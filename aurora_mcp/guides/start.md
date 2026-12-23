@@ -2,7 +2,8 @@
 You build only through the toolset's own interface. The file tools read the SAVED module, so you can prove what you did.
 
 1. `open_module`, then `look`. Wait until loading has finished. Ask the user to maximize it on the main monitor if needed.
-2. Read the guide for the task: terrain, objects, scripts, module, custom_content.
+2. Read the guide for the task: terrain, objects, transitions, loot, monsters, scripts, module,
+   custom_content.
 3. If a saved skill below already does a step, `run_skill` it.
 4. Act in small steps. Every action returns a picture: read it before the next one. Use `do_steps` once a sequence is known.
 5. `save_module`, then use a verify tool. Say something is built only if a check passed. Otherwise say it is unchecked.

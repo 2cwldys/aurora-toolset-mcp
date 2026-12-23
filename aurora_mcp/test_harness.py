@@ -96,9 +96,12 @@ class FakeDesktop:
     """A 3200x2000 screen shown at half size, with one window."""
     def __init__(self):
         self.size, self.did, self.garble, self.panic, self.on_save = (1600, 1000), [], False, False, None
+        self.moved = False
         self.win = {"hwnd": 1, "class": "TMain", "title": "NWN", "rect": (100, 100, 3100, 1900)}
 
     def windows(self): return [self.win]
+    def view_mark(self, points): return {"points": points}
+    def view_moved(self, mark): return self.moved
     def front(self): return "TMain"
     def controls(self): return "WINDOW TMain"
     def screenshot(self): return Image.effect_noise((1600, 1000), 90).convert("RGB")
@@ -178,6 +181,39 @@ class Tests(unittest.TestCase):
         self.call("press_key", keys="num5")
         self.assertIn("isn't calibrated", self.call("click_world", spots=[{"x": 1, "y": 1}], mode="corner")[1])
 
+    def test_view_moved_by_other_means_clicks_nothing(self):
+        self.calibrate()
+        self.desk.moved = True
+        self.assertIn("Nothing was clicked", self.call("click_world", spots=[{"x": 1, "y": 1}], mode="corner")[1])
+        self.assertEqual(self.desk.did, [])
+
+    def test_attach_refuses_another_module(self):
+        import toolset_window
+        shown, real = ["Aurora - t.mod"], toolset_window.ToolsetWindow
+
+        class Attached(FakeDesktop):
+            def __init__(self, *args, **kwargs): super().__init__()
+            def titles(self): return shown
+            shows_module = real.shows_module
+        toolset_window.ToolsetWindow = Attached
+        try:
+            error, text, _ = self.call("open_module", module=str(self.mod), attach=True)
+            self.assertTrue(error)
+            self.assertIn("Nothing was touched", text)
+            self.assertIs(aurora_mcp.session, self.drv)
+            shown[0] = "Aurora - t_agent.mod"
+            self.assertFalse(self.call("open_module", module=str(self.mod), attach=True)[0])
+            self.assertEqual(len(list((self.dir / "data" / "backups").glob("*.mod"))), 1)
+        finally:
+            toolset_window.ToolsetWindow = real
+
+    def test_blocked_keys_have_no_side_door(self):
+        from toolset_window import parse_keys
+        for combo in ("alt+f4", "altleft+f4", "altright+tab", "winleft", "ctrlleft+esc"):
+            with self.assertRaises(ValueError):
+                parse_keys(combo)
+        self.assertEqual(parse_keys("ctrl+s"), ["ctrl", "s"])
+
     def test_perspective_view(self):
         view = View([(0, 0), (80, 0), (80, 80), (0, 80)], [(100, 900), (900, 900), (700, 300), (300, 300)], (8, 8))
         self.assertEqual(view.pixel(80, 80), (700, 300))
@@ -228,6 +264,42 @@ class Tests(unittest.TestCase):
                         .startswith("FAILED"))
         self.assertIn("GUARD", self.call("read_fields", resource="area1.git", path="Creature List/0/Tag")[1])
         self.assertTrue(self.call("verify_object", area="area1", match="guard", x=5, y=6)[1].startswith("PASSED"))
+
+    def write_areas(self, back="D_A", chest_death="nw_o2_generallow"):
+        text, res = gff.CExoString, gff.ResRef
+        def door(tag, to): return gff.Struct(8, Tag=text(tag), LinkedTo=text(to), LinkedToFlags=gff.Byte(1))
+        orc = gff.Struct(4, Tag=text("ORC"), TemplateResRef=res("orc"), ChallengeRating=gff.Float(3),
+                         ClassList=gff.List([gff.Struct(2, Class=gff.Int(4), ClassLevel=gff.Short(2)),
+                                             gff.Struct(2, Class=gff.Int(0), ClassLevel=gff.Short(1))]),
+                         Equip_ItemList=gff.List([gff.Struct(16, TemplateResRef=res("nw_waxgr001"))]))
+        chest = gff.Struct(9, Tag=text("CHEST"), HasInventory=gff.Byte(1), Useable=gff.Byte(1), Static=gff.Byte(0),
+                           OnOpen=res("nw_o2_generallow"), OnDeath=res(chest_death))
+        one = struct(**{"Door List": gff.List([door("D_A", "D_B")]), "Creature List": gff.List([orc]),
+                        "Placeable List": gff.List([chest])})
+        two = struct(**{"Door List": gff.List([door("D_B", back)])})
+        write_mod(self.mod, {"one.git": as_gff(one, b"GIT "), "two.git": as_gff(two, b"GIT ")})
+
+    def test_transitions(self):
+        self.write_areas()
+        self.assertTrue(self.call("verify_transitions")[1].startswith("PASSED"))
+        self.write_areas(back="D_GONE")
+        text = self.call("verify_transitions")[1]
+        self.assertIn("one way", text)
+        self.assertIn("isn't in any saved area", text)
+
+    def test_loot(self):
+        self.write_areas()
+        self.assertTrue(self.call("verify_loot", area="one")[1].startswith("PASSED"))
+        self.write_areas(chest_death="")
+        self.assertIn("bashed", self.call("verify_loot", area="one")[1])
+
+    def test_creature_level_and_gear(self):
+        self.write_areas()
+        def check(**want): return self.call("verify_creature", area="one", match="orc", **want)[1]
+        self.assertTrue(check(level=3, min_cr=2, max_cr=4, equipped={"right hand": "nw_waxgr001"}).startswith("PASSED"))
+        self.assertIn("level is 3", check(level=5))
+        self.assertIn("left hand holds nothing", check(equipped={"left hand": "nw_ashsw001"}))
+        self.assertIn('"right hand": "nw_waxgr001"', self.call("inspect_monsters", area="one")[1])
 
     def test_custom_content(self):
         pack_zip = self.dir / "cep.zip"

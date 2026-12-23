@@ -15,6 +15,11 @@ class Halted(Exception):
     pass
 
 
+def back_up(copy, backups):
+    backups.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(copy, backups / f"{copy.stem}_{time.strftime('%Y%m%d_%H%M%S')}.mod")
+
+
 def working_copy(original, backups):
     """Your original is never opened: the agent works on NAME_agent.mod beside it."""
     original = Path(original).resolve()
@@ -22,8 +27,7 @@ def working_copy(original, backups):
         raise ValueError(f"Not a .mod file: {original}")
     copy = original if original.stem.endswith("_agent") else original.with_name(original.stem + "_agent.mod")
     if copy.exists():
-        backups.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(copy, backups / f"{copy.stem}_{time.strftime('%Y%m%d_%H%M%S')}.mod")
+        back_up(copy, backups)
     else:
         shutil.copy2(original, copy)
     return copy
@@ -112,6 +116,7 @@ class Driver:
         w, h = size[0] * 10, size[1] * 10
         self.view = View([(0, 0), (w, 0), (w, h), (0, h)], pixels, size)
         self.view_window = anchor(pixels[0], self.desktop.window_at(pixels[0]))
+        self.view_mark = self.desktop.view_mark(pixels)
 
     def click_world(self, spots, mode, keep_active):
         if self.view is None:
@@ -125,9 +130,15 @@ class Driver:
             if (now["class"], now["size"]) != (self.view_window["class"], self.view_window["size"]):
                 self.view = None
                 raise RuntimeError("A different window is covering the area view. Nothing was clicked.")
+        if self.desktop.view_moved(self.view_mark):
+            self.view = None
+            raise RuntimeError("The area view changed since it was calibrated (camera, window or area). Nothing was "
+                               "clicked. Call calibrate_view again.")
         for index, place in enumerate(places):
             self.desktop.click(place, "left", 1, "shift" if keep_active and index < len(places) - 1 else None)
             time.sleep(0.15)
+        time.sleep(0.3)
+        self.view_mark = self.desktop.view_mark(self.view_mark["points"])  # painting changes the picture too
 
     # ---- saving --------------------------------------------------------
     def save(self, timeout=60):

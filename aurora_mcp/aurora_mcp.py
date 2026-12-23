@@ -7,6 +7,7 @@ import functools
 import io
 import json
 import os
+import sys
 import threading
 import time
 from pathlib import Path
@@ -14,21 +15,23 @@ from typing import Any, Literal
 
 from mcp.server.mcpserver import Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import environ
 
 import content
-from driver import Driver, working_copy
+import gameplay
+from driver import Driver, back_up, working_copy
 from terrain import Tileset, game_file, read_corners
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "agent_data"
-GUIDES = ("start", "terrain", "objects", "scripts", "module", "custom_content")
+GUIDES = ("start", "terrain", "objects", "transitions", "loot", "monsters", "scripts", "module", "custom_content")
 Point = tuple[int, int]
 
 mcp = MCPServer("aurora-toolset", instructions=(
     "Builds Neverwinter Nights modules by operating the real Aurora toolset with mouse and keyboard. "
-    "Call guide('start') before anything else, then the guide for the task: terrain, objects, scripts, module, "
-    "custom_content. x and y are pixels in the latest full picture. After building, call save_module and a verify tool, "
+    "Call guide('start') before anything else, then the guide for the task: terrain, objects, transitions, "
+    "loot, monsters, scripts, module, custom_content. x and y are pixels in the latest full picture. After building, call save_module and a verify tool, "
     "and report only what a check confirmed. If a tool says the user stopped you, stop."))
 lock = threading.Lock()
 session: Driver | None = None
@@ -87,7 +90,8 @@ def checked(result):
 
 # ---- session ----------------------------------------------------------
 @tool
-def guide(topic: Literal["start", "terrain", "objects", "scripts", "module", "custom_content"]) -> str:
+def guide(topic: Literal["start", "terrain", "objects", "transitions", "loot", "monsters", "scripts",
+                         "module", "custom_content"]) -> str:
     """How to do one kind of task. Read 'start' first; it also lists saved skills and notes."""
     text = (HERE / "guides" / f"{topic}.md").read_text("utf-8")
     if topic == "start":
@@ -129,8 +133,15 @@ def open_module(module: str, create: bool = False, attach: bool = False):
         if not create:
             target = working_copy(path, DATA / "backups")
     window = ToolsetWindow(exe, None if create else target, attach=attach)
+    if attach:
+        if not window.shows_module(target.stem):
+            raise ToolError(f"The open toolset doesn't show {target.stem} in its title, so it may have the original or "
+                            f"another module open. Nothing was touched. Titles: {window.titles()}")
+        back_up(target, DATA / "backups")
     session = Driver(window, target, DATA)
     note = f"Create the module in the wizard and save it as {target.stem}." if create else f"Working on {target.name}."
+    if not create and path != target and path.exists() and path.stat().st_mtime > target.stat().st_mtime:
+        note += f" WARNING: {path.name} was changed after this copy was made; tell the user the copy lacks those changes."
     return shown(f"{note} It may still be loading: use wait and look until it is ready.", 2)
 
 
@@ -341,6 +352,38 @@ def verify_object(area: str, match: str, x: float | None = None, y: float | None
     return checked(now().check.verify_object(area, match, x, y, tolerance))
 
 
+# ---- gameplay ----------------------------------------------------------
+@tool
+def verify_transitions() -> str:
+    """List every door and trigger link between saved areas, and check that each leads to exactly one existing target and
+    that linked doors lead back."""
+    links, problems = gameplay.transitions(now().check.files())
+    return checked((bool(links) and not problems, "; ".join(problems[:30]) or f"{len(links)} links.")) + "\n" + \
+        json.dumps(links)[:10000]
+
+
+@tool
+def verify_loot(area: str) -> str:
+    """List the containers in a saved area with items, treasure scripts, locks and traps, and check they can work."""
+    found, problems = gameplay.containers(now().check.files(), area)
+    return checked((bool(found) and not problems, "; ".join(problems[:30]) or f"{len(found)} containers.")) + "\n" + \
+        json.dumps(found)[:10000]
+
+
+@tool
+def inspect_monsters(area: str) -> str:
+    """Creatures in a saved area with level, challenge rating and equipped items by slot, plus its encounters."""
+    return json.dumps(gameplay.monsters(now().check.files(), area))[:15000]
+
+
+@tool
+def verify_creature(area: str, match: str, level: int | None = None, min_cr: float | None = None,
+                    max_cr: float | None = None, equipped: dict[str, str] | None = None) -> str:
+    """Check placed creatures with this tag or resref. equipped maps a slot to an item resref, such as
+    {"right hand": "nw_wswls001", "chest": "nw_aarcl004"}."""
+    return checked(gameplay.verify_creature(now().check.files(), area, match, level, min_cr, max_cr, equipped))
+
+
 # ---- custom content ---------------------------------------------------
 @tool
 def list_custom_content() -> str:
@@ -388,5 +431,26 @@ def save_note(text: str) -> str:
     return now().memory.add_note(text)
 
 
+def self_check():
+    """Used by setup.cmd: finds the game without opening anything."""
+    good = True
+    for label, find in (
+            ("Toolset", lambda: Path(os.environ.get("AURORA_TOOLSET")
+                                     or environ.get_install_directory() / "bin" / "win32" / "nwtoolset.exe")),
+            ("Modules folder", lambda: Path(environ.resolve_alias(environ.Alias.MODULES)))):
+        try:
+            path = find()
+            found = path.exists()
+        except Exception as err:
+            path, found = err, False
+        good &= found
+        print(f"  {'OK     ' if found else 'MISSING'} {label}: {path}")
+    import toolset_window  # noqa: F401  proves the mouse and keyboard packages load
+    print("  OK      Mouse, keyboard and screen packages")
+    return 0 if good else 1
+
+
 if __name__ == "__main__":
+    if "--check" in sys.argv:
+        sys.exit(self_check())
     mcp.run()

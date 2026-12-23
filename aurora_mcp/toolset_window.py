@@ -7,6 +7,7 @@ Safety built in here:
   * slamming the mouse into a screen corner stops the run (pyautogui fail-safe)
 """
 import ctypes
+import re
 import subprocess
 import time
 from ctypes import wintypes
@@ -20,10 +21,11 @@ except (AttributeError, OSError):
 import pyautogui
 import pyperclip
 import win32api
+import win32clipboard
 import win32con
 import win32gui
 import win32process
-from PIL import Image, ImageGrab
+from PIL import Image, ImageChops, ImageGrab, ImageStat
 
 pyautogui.FAILSAFE = True
 pyautogui.PAUSE = 0.05
@@ -49,6 +51,8 @@ WindowText.restype = wintypes.LPARAM
 
 def parse_keys(combo):
     keys = [KEYS.get(k.strip().lower(), k.strip().lower()) for k in combo.split("+") if k.strip()]
+    # "altleft" and friends are the same keys, so they must meet the same blocks.
+    keys = [re.sub(r"^(alt|ctrl|shift|win)(left|right)$", r"\1", k) for k in keys]
     if not keys:
         keys = ["+"]
     for key in keys:
@@ -57,6 +61,50 @@ def parse_keys(combo):
     if any(k.startswith("win") for k in keys) or any(b <= set(keys) for b in BLOCKED):
         raise ValueError(f"{combo} is blocked because it leaves or closes the toolset")
     return keys
+
+
+def clipboard_contents():
+    """Everything on the clipboard that is plain memory: text, files, pictures (as DIB), app formats."""
+    saved = {}
+    for _ in range(10):
+        try:
+            win32clipboard.OpenClipboard()
+            break
+        except Exception:
+            time.sleep(0.05)
+    else:
+        return saved
+    try:
+        kind = win32clipboard.EnumClipboardFormats(0)
+        while kind:
+            # 2, 3, 9 and 14 are handles (bitmap, metafiles, palette), not memory. Windows rebuilds a bitmap from the DIB.
+            if kind not in (2, 3, 9, 14):
+                try:
+                    saved[kind] = win32clipboard.GetClipboardData(kind)
+                except Exception:
+                    pass
+            kind = win32clipboard.EnumClipboardFormats(kind)
+    finally:
+        win32clipboard.CloseClipboard()
+    return saved
+
+
+def restore_clipboard(saved):
+    try:
+        win32clipboard.OpenClipboard()
+    except Exception:
+        return
+    try:
+        win32clipboard.EmptyClipboard()
+        for kind, data in saved.items():
+            if kind == win32con.CF_HDROP:
+                continue  # a file list can't be put back from its names alone
+            try:
+                win32clipboard.SetClipboardData(kind, data)
+            except Exception:
+                pass
+    finally:
+        win32clipboard.CloseClipboard()
 
 
 def pid_of(hwnd):
@@ -101,6 +149,8 @@ class ToolsetWindow:
             raise RuntimeError("The toolset is already open. Close it first so the agent's own copy of the "
                                "module can be opened, or use attach if that copy is already open.")
         if not self.pid:
+            if attach:
+                raise RuntimeError("The toolset isn't running, so there is nothing to attach to.")
             if not exe:
                 raise RuntimeError("The toolset isn't running.")
             subprocess.Popen([str(exe)] + ([str(module)] if module else []))
@@ -116,14 +166,14 @@ class ToolsetWindow:
 
     # ---- windows -------------------------------------------------------
     @staticmethod
-    def _top_level():
+    def _top_level(minimized=False):
         found = []
         win32gui.EnumWindows(lambda h, _: found.append(h) or True, None)
-        return [h for h in found if win32gui.IsWindowVisible(h) and not win32gui.IsIconic(h)]
+        return [h for h in found if win32gui.IsWindowVisible(h) and (minimized or not win32gui.IsIconic(h))]
 
     @classmethod
     def _find_pid(cls):
-        for hwnd in cls._top_level():
+        for hwnd in cls._top_level(minimized=True):
             if exe_of(pid_of(hwnd)) == EXE:
                 return pid_of(hwnd)
         return None
@@ -138,6 +188,14 @@ class ToolsetWindow:
                             "title": win32gui.GetWindowText(hwnd),
                             "rect": (left, top, right, bottom)})
         return out
+
+    def titles(self):
+        return [win32gui.GetWindowText(h) for h in self._top_level(minimized=True) if pid_of(h) == self.pid]
+
+    def shows_module(self, stem):
+        """Whether a toolset title names exactly this module ('x' must not pass for 'x_agent')."""
+        name = re.compile(rf"(?<![\w-]){re.escape(stem)}(?:\.mod)?(?![\w-])", re.I)
+        return any(name.search(title) for title in self.titles())
 
     def focus(self):
         front = win32gui.GetForegroundWindow()
@@ -235,6 +293,21 @@ class ToolsetWindow:
         return {"hwnd": hwnd, "class": win32gui.GetClassName(hwnd),
                 "title": win32gui.GetWindowText(hwnd), "rect": win32gui.GetWindowRect(hwnd)}
 
+    # ---- noticing that the area view changed ---------------------------
+    def view_mark(self, points):
+        """What the area view looks like now: the control under each corner, and a small picture around it."""
+        controls = [win32gui.WindowFromPoint(p) for p in points]
+        image = self._grab()
+        return {"points": points, "controls": [(h, win32gui.GetWindowRect(h)) for h in controls],
+                "patches": [image.crop((x - 24, y - 24, x + 24, y + 24)) for x, y in points]}
+
+    def view_moved(self, mark):
+        now = self.view_mark(mark["points"])
+        if now["controls"] != mark["controls"]:
+            return True
+        return any(max(ImageStat.Stat(ImageChops.difference(a, b)).mean) > 12
+                   for a, b in zip(mark["patches"], now["patches"]))
+
     # ---- acting. All points here are real screen pixels. ---------------
     def click(self, point, button="left", count=1, held=None):
         self.window_at(point)
@@ -297,21 +370,21 @@ class ToolsetWindow:
             pyautogui.write(text, interval=0.015)
 
     def _paste(self, text):
-        old = pyperclip.paste()
+        old = clipboard_contents()
         try:
             pyperclip.copy(text.replace("\r\n", "\n").replace("\n", "\r\n"))
             time.sleep(0.1)
             pyautogui.hotkey("ctrl", "v")
             time.sleep(0.4)
         finally:
-            pyperclip.copy(old)
+            restore_clipboard(old)
 
     def replace_editor_text(self, code):
         """Replace everything in the focused editor, then copy it back out to compare."""
         self.focus()
         pyautogui.hotkey("ctrl", "a")
         self._paste(code)
-        old, marker = pyperclip.paste(), "aurora-agent-nothing-copied"
+        old, marker = clipboard_contents(), "aurora-agent-nothing-copied"
         try:
             pyperclip.copy(marker)
             pyautogui.hotkey("ctrl", "a")
@@ -319,6 +392,6 @@ class ToolsetWindow:
             time.sleep(0.4)
             got = pyperclip.paste()
         finally:
-            pyperclip.copy(old)
+            restore_clipboard(old)
         pyautogui.hotkey("ctrl", "home")
         return "" if got == marker else got
