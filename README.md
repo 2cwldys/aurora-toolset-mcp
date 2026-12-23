@@ -57,6 +57,10 @@ These are pictures from the real toolset, one after each step.
 
 <img src="docs/images/item.gif" alt="A plain longsword gets a new name, an enhancement bonus, cold damage and two descriptions, and starts to glow with frost" width="640">
 
+### It equips characters
+
+<img src="docs/images/character.gif" alt="A copy of a guard gets full plate, a shield, the frost sword, a name, a portrait and a better Spot skill" width="640">
+
 ### It writes conversations
 
 <img src="docs/images/conversation.gif" alt="Lines and replies are added in the conversation editor, and a reply gets a script" width="640">
