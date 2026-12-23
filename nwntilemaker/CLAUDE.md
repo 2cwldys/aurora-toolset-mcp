@@ -38,7 +38,7 @@ NWN hak folder. Run those only when the user asks.
 | `tools/research/` | Readers for stock game files, used to look up real values |
 | `tilesets/<prefix>_<name>/` | `tileset.json`, optional `art/`, generated `out/` |
 | `export/` | Finished haks (generated, not in git), named after the theme, such as `timber_hall.hak` |
-| `archive/zsd01_first_test/` | First working build. `regress.js` compares against its `proven/` folder, so keep it |
+| `archive/zsd01_first_test/` | First working build. `regress.js` compares against its `proven/` folder. Those files are generated, so not in git; without them give it an older `.hak` |
 
 ## Rules
 

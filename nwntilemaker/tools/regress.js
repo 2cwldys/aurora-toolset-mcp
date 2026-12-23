@@ -15,6 +15,10 @@ const sha = (data) => crypto.createHash("sha256").update(data).digest("hex");
 
 function proven() {
   const folder = path.join(ROOT, "archive", "zsd01_first_test", "proven");
+  if (!fs.existsSync(path.join(folder, "zsd01_a01_01.mdl"))) {
+    console.error(`The proven models aren't in ${folder}: generated files are not in git.\nCompare with a .hak you built before your change: node tools/regress.js ${name} <older .hak>`);
+    process.exit(1);
+  }
   const files = new Map(fs.readdirSync(folder).filter((f) => f !== "sha256.json").map((f) => [f, fs.readFileSync(path.join(folder, f))]));
   return { files, hashes: JSON.parse(fs.readFileSync(path.join(folder, "sha256.json"), "utf8")) };
 }

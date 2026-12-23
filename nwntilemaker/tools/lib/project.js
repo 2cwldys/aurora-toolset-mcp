@@ -8,6 +8,7 @@ import { parseTileset, starterDesign } from "./spec.js";
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const TILESETS = path.join(ROOT, "tilesets");
 export const EXPORT = path.join(ROOT, "export");
+export const MODEL_SCRIPT = "art/make_buildings.py";
 export const BLENDER_SCRIPT = path.join(ROOT, "tools", "blender", "build_tileset.py");
 
 /** Blender's usual places, the newest version first. */
@@ -60,11 +61,16 @@ export function hakClashes(specs) {
 
 export function loadTileset(folder) {
   const file = path.join(TILESETS, folder, "tileset.json");
-  const spec = parseTileset(JSON.parse(fs.readFileSync(file, "utf8")), file, path.dirname(file));
+  const dir = path.dirname(file);
+  const raw = JSON.parse(fs.readFileSync(file, "utf8"));
+  // Models aren't in git. A tileset with a script for them makes them when it is built; until then its design is read as it is.
+  const unmade = fs.existsSync(path.join(dir, MODEL_SCRIPT))
+    && (raw.features ?? []).some((f) => f.parts.some((p) => p.shape === "model" && !fs.existsSync(path.join(dir, p.file))));
+  const spec = unmade ? raw : parseTileset(raw, file, dir);
   if (!folder.startsWith(`${spec.prefix}_`)) {
     throw new Error(`${file}: prefix ${spec.prefix} doesn't match its folder name`);
   }
-  return { id: folder, dir: path.join(TILESETS, folder), out: path.join(TILESETS, folder, "out"), spec };
+  return { id: folder, dir, out: path.join(dir, "out"), spec, unmade };
 }
 
 export function allTilesets() {

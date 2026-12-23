@@ -96,7 +96,12 @@ Nobody can walk where the model stands, up to 2 m high.<br>
 For an arch, an L-shaped house or a porch, set `"solid": false` and add `{"shape": "blocker", "x": .., "y": .., "width": .., "depth": ..}` where walls are.
 A door can sit on a blocker too.
 
-`tilesets/ztf10_village_green` is a complete example. `art/make_buildings.py` makes its cottage and tower.
+`tilesets/ztf10_village_green` is a complete example. Its `art/make_buildings.py` makes the cottage and the tower when you build it.
+
+## What is in git
+
+Only code and the designs of the examples. Everything made here stays on your computer: `export/`, models, textures, previews, and your own tilesets.<br>
+To share a design of your own with git, add its folder by hand: `git add -f tilesets/ztf11_my_set/tileset.json`.
 
 Without Blender models, features can be put together from `box`, `cylinder` and `roof` parts. See `tilesets/ztf06_market_square`.
 
@@ -113,4 +118,5 @@ node --test "tools/test/*.test.js"
 node tools/regress.js
 ```
 
-`regress.js` confirms that the stone dungeon still matches the first tileset that was proven in Aurora.
+`regress.js zsd01 older.hak` compares a tileset with a `.hak` you built before a change.
+Without names it uses the first tileset that was proven in Aurora, whose files are not in git.

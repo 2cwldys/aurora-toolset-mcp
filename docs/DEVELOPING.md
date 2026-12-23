@@ -18,7 +18,7 @@ GitHub runs them too, on each push (`.github\workflows`): setup, compiling, test
 checksums on Linux, the tests under Wine, and CodeQL.
 
 The tile maker has its own: `node --test "tools/test/*.test.js"` in `nwntilemaker`. After a change to how tiles are built, also run
-`node tools/regress.js`: it compares a tileset with the one proven in Aurora.
+`node tools/regress.js ztf01 older.hak`: it compares a tileset with a `.hak` you built before. Nothing generated belongs in git.
 
 ## Trying it on the real toolset
 Unit tests can't show whether the toolset accepts a click. Keep one server session open with an MCP client script (a

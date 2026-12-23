@@ -222,7 +222,8 @@ The result is an ordinary `.hak` file that works without this project.
 **To let the agent model by itself:** connect one of the two Blender tools in [`submodules`](submodules).<br>
 **By hand, and all details:** see the [tile maker](nwntilemaker).
 
-Finished tilesets are in `nwntilemaker\export`. That folder stays on your computer and is never uploaded.
+Finished tilesets are in `nwntilemaker\export`.<br>
+Everything you make stays on your computer: git ignores your models, pictures and tilesets.
 
 **The tile maker was made by Gryphoth.** Thank you!
 

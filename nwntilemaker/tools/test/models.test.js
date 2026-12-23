@@ -104,9 +104,12 @@ test("a design is saved with what it left out, and changed by its prefix", () =>
   assert.throws(() => saveDesign({}), /needs a name/);
 });
 
-const PROVEN = path.join(TILESETS, "..", "archive", "zsd01_first_test", "proven", "zsd01_a02_01.mdl");
+// Generated models aren't in git: the proven one if it is here, or the one built last.
+const PROVEN = [["..", "archive", "zsd01_first_test", "proven"], ["zsd01_stone_dungeon", "out", "models"]]
+  .map((where) => path.join(TILESETS, ...where, "zsd01_a02_01.mdl")).find((file) => fs.existsSync(file));
+const skip = PROVEN ? false : "build zsd01 first";
 
-test("models are compared by what they mean", () => {
+test("models are compared by what they mean", { skip }, () => {
   const model = fs.readFileSync(PROVEN, "latin1");
   assert.deepEqual(modelDifferences(model, model), []);
   assert.match(modelDifferences(model, model.replace(/tilefade 1/, "tilefade 0"))[0], /tilefade was 1, is 0/);
@@ -114,7 +117,7 @@ test("models are compared by what they mean", () => {
   assert.deepEqual(modelDifferences(model, model.replace("position  0.00000", "position -0.00000")), []);
 });
 
-test("a broken walkmesh tree is noticed", () => {
+test("a broken walkmesh tree is noticed", { skip }, () => {
   const model = fs.readFileSync(PROVEN, "latin1");
   assert.deepEqual(treeProblems(model), []);
   const lines = model.split("\r\n");

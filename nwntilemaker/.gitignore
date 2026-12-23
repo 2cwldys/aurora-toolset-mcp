@@ -1,13 +1,36 @@
 node_modules/
 .env
 .trial-*/
-
-# Finished tilesets: made here, kept here
-export/
-
-# Everything here is rebuilt by the tile maker
-tilesets/*/out/
-
-*.blend1
 *.log
 __pycache__/
+
+# Everything the tile maker or Blender makes stays on your computer. Only code and the examples' designs are in git.
+export/
+tilesets/*/out/
+*.hak
+*.set
+*.itp
+*.mdl
+*.wok
+*.tga
+*.glb
+*.gltf
+*.blend
+*.blend1
+*.png
+*.jpg
+*.jpeg
+
+# Your own tilesets too. These are the examples:
+tilesets/*
+!tilesets/zsd01_stone_dungeon/
+!tilesets/ztf01_timber_hall/
+!tilesets/ztf02_desert_ruin/
+!tilesets/ztf03_starship_deck/
+!tilesets/ztf04_terraced_ruin/
+!tilesets/ztf05_split_level_deck/
+!tilesets/ztf06_market_square/
+!tilesets/ztf07_palette_test/
+!tilesets/ztf08_city_streets/
+!tilesets/ztf09_hill_road/
+!tilesets/ztf10_village_green/

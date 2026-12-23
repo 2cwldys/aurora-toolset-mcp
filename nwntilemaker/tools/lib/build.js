@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { hakFile, minimapFile, paletteFile, setFile } from "./aurora.js";
-import { BLENDER_SCRIPT, EXPORT, blenderPath, hakName } from "./project.js";
+import { BLENDER_SCRIPT, EXPORT, MODEL_SCRIPT, blenderPath, hakName, loadTileset } from "./project.js";
 import { DEMO_DOORS, DEMO_MAP, DOOR_HOOKS, HEIGHT_DEMO, STREET_DEMO, SURFACES, tilesFor } from "./tiles.js";
 
 const modelParts = (spec) => (spec.features ?? []).flatMap((f) => f.parts).filter((p) => p.shape === "model");
@@ -54,24 +54,29 @@ function blenderJob(tileset) {
   };
 }
 
-function runBlender(tileset, threads, render) {
+function runBlender(tileset, threads, script, args, logName, sign) {
   fs.mkdirSync(tileset.out, { recursive: true });
-  const jobFile = path.join(tileset.out, "job.json");
-  fs.writeFileSync(jobFile, JSON.stringify(blenderJob(tileset), null, 2));
-  const logFile = path.join(tileset.out, "build.log");
+  const logFile = path.join(tileset.out, logName);
   const log = fs.openSync(logFile, "w");
-  const args = ["-b", "--factory-startup", "--python-exit-code", "1", "-t", String(threads),
-    "--python", BLENDER_SCRIPT, "--", jobFile, tileset.out, render];
+  args = ["-b", "--factory-startup", "--python-exit-code", "1", "-t", String(threads), "--python", script, "--", ...args];
   return new Promise((resolve, reject) => {
     const child = spawn(blenderPath(), args, { stdio: ["ignore", log, log], windowsHide: true });
     child.on("error", reject);
     child.on("close", (code) => {
       fs.closeSync(log);
-      const finished = fs.readFileSync(logFile, "utf8").includes("BUILD_OK");
+      const finished = fs.readFileSync(logFile, "utf8").includes(sign);
       if (code === 0 && finished) resolve();
       else reject(new Error(`Blender failed for ${tileset.id} (exit ${code}). See ${logFile}`));
     });
   });
+}
+
+/** The tileset's own script makes its buildings, if they aren't there yet. */
+async function makeBuildings(tileset, threads) {
+  await runBlender(tileset, threads, path.join(tileset.dir, MODEL_SCRIPT), [], "buildings.log", "");
+  const made = loadTileset(tileset.id);
+  if (made.unmade) throw new Error(`${MODEL_SCRIPT} of ${tileset.id} didn't make every model that tileset.json names.`);
+  return Object.assign(tileset, made);
 }
 
 export function pack(tileset) {
@@ -99,13 +104,17 @@ export const hakPath = (tileset) => path.join(EXPORT, `${hakName(tileset.spec)}.
 
 /** render: "render", "fast" (quick previews) or "norender". Returns "built" or "skipped". */
 export async function buildTileset(tileset, { jobs = 1, render = "render", force = false } = {}) {
+  const threads = Math.max(1, Math.floor(os.availableParallelism() / jobs));
+  if (tileset.unmade) await makeBuildings(tileset, threads);
   const hashFile = path.join(tileset.out, ".buildhash");
   const hash = buildHash(tileset, render);
   const current = fs.existsSync(hashFile) && fs.readFileSync(hashFile, "utf8") === hash;
   if (current && !force && fs.existsSync(hakPath(tileset))) return "skipped";
 
-  const threads = Math.max(1, Math.floor(os.availableParallelism() / jobs));
-  await runBlender(tileset, threads, render);
+  fs.mkdirSync(tileset.out, { recursive: true });
+  const jobFile = path.join(tileset.out, "job.json");
+  fs.writeFileSync(jobFile, JSON.stringify(blenderJob(tileset), null, 2));
+  await runBlender(tileset, threads, BLENDER_SCRIPT, [jobFile, tileset.out, render], "build.log", "BUILD_OK");
   pack(tileset);
   fs.writeFileSync(hashFile, hash);
   return "built";
