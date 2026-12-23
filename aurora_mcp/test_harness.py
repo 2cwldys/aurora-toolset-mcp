@@ -686,6 +686,8 @@ class Tests(unittest.TestCase):
             for picture in re.findall(r'src="images/([^"]+)"', text):
                 self.assertTrue(picture in make_wiki.DRAWN or (make_wiki.IMAGES / picture).is_file(), f"{name}: {picture}")
             for page, part in re.findall(r"\]\(([\w-]*)(?:#([^)]*))?\)", re.sub(r"```.*?```", "", text, flags=re.S)):
+                if page and not make_wiki.repository() and (make_wiki.ROOT / page).exists():
+                    continue  # no git here, so its address on GitHub is unknown
                 self.assertIn(page or name, pages, name)
                 if part:
                     self.assertIn(part, [anchor for _, _, anchor in make_wiki.look.headings(pages[page or name])], name)
