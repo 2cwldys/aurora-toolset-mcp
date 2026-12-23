@@ -365,9 +365,15 @@ def change_script(name: str, changes: list[dict[str, str]], save_as: str | None 
     text, origin = script_text(name)
     for number, change in enumerate(changes, 1):
         old, new = (str(change.get(part, "")).replace("\r\n", "\n") for part in ("old", "new"))
-        if not old or (count := text.count(old)) != 1:
+        count = text.count(old) if old.strip() else 0
+        if not count and old.strip():  # copied with other spaces at the ends of lines
+            lines = r"[ \t]*\n[ \t]*".join(re.escape(line.strip()) for line in old.strip().split("\n"))
+            alike = list(re.finditer((r"[ \t]*" if old[0] in " \t" else "") + lines + (r"[ \t]*\n" if old.endswith("\n") else ""), text))
+            old, count = alike[0].group() if len(alike) == 1 else old, len(alike)
+            count = max(count, text.count(old))
+        if count != 1:
             raise ToolError(f"Change {number}: its old text is " + (f"{count} times in the script. Give more of the lines around it."
-                            if old and count else "not in the script. Copy it exactly from read_script.") + " Nothing was changed.")
+                            if count else "not in the script. Copy it exactly from read_script.") + " Nothing was changed.")
         text = text.replace(old, new)
     target = (save_as or name).lower().removesuffix(".nss")
     now().seen[target] = saved_script(target)

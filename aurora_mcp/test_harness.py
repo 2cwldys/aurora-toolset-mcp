@@ -284,12 +284,18 @@ class Tests(unittest.TestCase):
         self.assertFalse(error)
         self.assertIn("taken from the hak core", text)
         self.assertEqual(self.drv.codes["my_long"], long.replace(old, "    int n7 = 70;\n"))
+        # Other spaces around the lines still match, if only one place does.
+        self.call("change_script", name="nw_long", changes=[{"old": "\tint n7 = 7; \n  int n8 = 8;\n", "new": "    int n78;\n"}], save_as="other")
+        self.assertEqual(self.drv.codes["other"], long.replace(old + "    int n8 = 8;\n", "    int n78;\n"))
         # The next change builds on the first, unless someone saved another version by hand in between.
         self.call("change_script", name="my_long", changes=[{"old": "n8 = 8;", "new": "n8 = 80;"}])
         self.assertIn("n7 = 70;", self.drv.codes["my_long"])
         write_mod(self.mod, {"my_long.nss": b"void main() { int nByHand; }"})
         self.assertIn("nByHand", self.call("read_script", name="my_long")[1])
-        self.assertIn("no script", self.call("read_script", name="nothing_here")[1])
+        import terrain
+        from unittest import mock
+        with mock.patch.object(terrain.resman, "create", dict):  # so that it doesn't need the game
+            self.assertIn("no script", self.call("read_script", name="nothing_here")[1])
 
     def test_save_that_does_nothing_is_reported(self):
         self.assertFalse(self.drv.save(timeout=0)[0])
