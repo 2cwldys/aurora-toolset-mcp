@@ -18,8 +18,8 @@ Settings > Developer > Edit Config, then restart it:
 {
   "mcpServers": {
     "aurora": {
-      "command": "C:\\path\\to\\aurora-mcp\\runtime\\python.exe",
-      "args": ["C:\\path\\to\\aurora-mcp\\aurora_mcp\\aurora_mcp.py"]
+      "command": "C:\\path\\to\\aurora-toolset-mcp\\runtime\\python.exe",
+      "args": ["C:\\path\\to\\aurora-toolset-mcp\\aurora_mcp\\aurora_mcp.py"]
     }
   }
 }
