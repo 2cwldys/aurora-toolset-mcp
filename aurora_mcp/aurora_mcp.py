@@ -1,0 +1,816 @@
+"""MCP server that lets Claude build in the real Aurora toolset.
+
+It moves the mouse and keyboard in nwtoolset.exe, and reads the saved module only to check the result.
+Run it from an MCP client (Claude Desktop, Claude Code). See README.md.
+"""
+import functools
+import io
+import json
+import os
+import re
+import sys
+import threading
+import time
+from pathlib import Path
+from typing import Any, Literal
+
+from mcp.server.mcpserver import Image, MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+import find_game  # noqa: F401  must come before nwn.environ is used
+from nwn import environ
+
+import compiler
+import content
+import gameplay
+import inbox
+import popups
+import preview
+from leftovers import Leftovers
+from driver import Driver, back_up, working_copy
+from terrain import Tileset, door_slots, doors_near, game_file, read_corners
+
+HERE = Path(__file__).resolve().parent
+DATA = HERE / "agent_data"
+PREVIEWS = HERE.parent / "previews"
+GUIDES = ("start", "terrain", "areas", "transitions", "objects", "monsters", "creatures", "encounters", "loot",
+          "items", "module", "conversations", "custom_content", "scripts", "nwscript", "events", "recipes")
+Point = tuple[int, int]
+
+mcp = MCPServer("aurora-toolset", instructions=(
+    "Builds Neverwinter Nights modules by operating the real Aurora toolset in the background. "
+    "Call guide('start') before anything else: it names the guide for each task. x and y are pixels in the latest full picture. After building, call save_module and a verify tool, "
+    "and report only what a check confirmed. If a tool says the user stopped you, stop. If an answer carries words from the "
+    "user, adjust to them before the next step if they are about this module. Keep the toolset and its windows open between requests; close it only when asked."))
+lock = threading.Lock()
+recording: preview.Recorder | None = None
+session: Driver | None = None
+
+
+def tool(fn):
+    """One action at a time, with errors the model can actually read."""
+    @functools.wraps(fn)
+    def run(*args, **kwargs):
+        with lock:
+            try:
+                answer = fn(*args, **kwargs)
+            except Exception as err:
+                text = str(err) if isinstance(err, ToolError) else f"{type(err).__name__}: {err}"
+                raise ToolError(text + heard()) from err
+            if said := heard():
+                answer = [*answer, said] if isinstance(answer, list) else f"{answer}{said}"
+            return answer
+    mcp.tool(structured_output=False)(run)
+    return fn
+
+
+def heard():
+    """What the user left with tell.cmd since the last answer."""
+    said = inbox.take(DATA / "inbox")
+    return "".join(f"\n\nTHE USER SAYS, WHILE YOU WORK: {text}" for text in said) + (
+        "\nIf this is about the open module: adjust before your next step and keep what is already right. If it is about "
+        "something else: finish this step, save_module, and answer that apart from this work." if said else "")
+
+
+def now() -> Driver:
+    if session is None:
+        raise ToolError("No module is open. Call open_module first.")
+    return session
+
+
+def picture(image, limit=700_000):
+    """JPEG small enough for clients that cap tool results at about 1 MB."""
+    for quality in (88, 75, 60, 40):
+        buf = io.BytesIO()
+        image.save(buf, "JPEG", quality=quality)
+        if buf.tell() <= limit:
+            break
+    return Image(data=buf.getvalue(), format="jpeg")
+
+
+def shown(text, pause=0.4):
+    """The answer to an action: what was done, any question the toolset asks now, and a picture."""
+    time.sleep(pause)
+    try:
+        if waiting := now().question():
+            text += "\n" + popups.describe(waiting)
+        if about := getattr(now().desktop, "about_file_window", str)():
+            text += "\n" + about
+        return [text, picture(now().desktop.screenshot())]
+    except Exception as err:
+        return [f"{text}\n(No picture: {err})"]
+
+
+def act(name, **data):
+    number = now().act(name, data)
+    return shown(f"Done (action {number}).")
+
+
+def checked(result):
+    passed, why = result
+    if passed:
+        now().memory.mark_verified()
+    return ("PASSED: " if passed else "FAILED: ") + why
+
+
+# ---- session ----------------------------------------------------------
+@tool
+def guide(topic: Literal["start", "terrain", "areas", "transitions", "objects", "monsters", "creatures",
+                         "encounters", "loot", "items", "module", "conversations", "custom_content", "scripts",
+                         "nwscript", "events", "recipes"]) -> str:
+    """How to do one kind of task. Read 'start' first; it also lists saved skills and notes."""
+    text = (HERE / "guides" / f"{topic}.md").read_text("utf-8")
+    if topic == "start":
+        from skills import Memory
+        memory = session.memory if session else Memory(DATA)
+        text += f"\n# Saved skills\n{memory.catalog()}\n\n# Notes from earlier sessions\n{memory.notes() or '(none yet)'}"
+    return text
+
+
+def leftovers():
+    return Leftovers(environ.resolve_alias(environ.Alias.MODULES), DATA / "temp_folders.json")
+
+
+@tool
+def open_module(module: str, create: bool = False, attach: bool = False, use_real_mouse: bool = False):
+    """Start the toolset. module is a path, or a name in the modules folder. Works on a copy called NAME_agent.mod.
+    create=true opens the toolset empty, for making a new module with that name through its wizard.
+    attach=true reconnects to a toolset that already has the copy open.
+    The toolset normally gets its own pointer and the user keeps theirs. use_real_mouse=true takes over the user's mouse
+    and keyboard instead: only when they agreed to it."""
+    global session
+    from toolset_window import ToolsetWindow  # Windows only
+    if not use_real_mouse:
+        from background import BackgroundWindow as ToolsetWindow
+    path = Path(module).expanduser()
+    if path.suffix.lower() != ".mod":
+        path = path.with_name(path.name + ".mod")
+    if not path.is_absolute():
+        path = Path(environ.resolve_alias(environ.Alias.MODULES)) / path
+    if create:
+        if path.exists():
+            raise ToolError(f"{path} already exists")
+        target = path
+    elif attach:
+        target = path if path.stem.endswith("_agent") else path.with_name(path.stem + "_agent.mod")
+        if not target.exists():
+            raise ToolError(f"{target} doesn't exist, so it can't be the open module")
+    else:
+        target = path
+    if session and not create and not attach and ToolsetWindow._find_pid():
+        ours = path.stem.removesuffix("_agent") == session.module.stem.removesuffix("_agent")
+        if ours and session.desktop.shows_module(session.module.stem):
+            return shown(f"{session.module.name} is still open, with everything as you left it. Go on there.", 0)
+    exe = os.environ.get("AURORA_TOOLSET") or environ.get_install_directory() / "bin" / "win32" / "nwtoolset.exe"
+    if not attach:
+        if not Path(exe).is_file():
+            raise ToolError(f"nwtoolset.exe isn't at {exe}. Set AURORA_TOOLSET to its full path.")
+        if ToolsetWindow._find_pid():
+            raise ToolError("The toolset is already open. Ask the user to save and close it, or use attach=true if it "
+                            "has the _agent copy open.")
+        if not create:
+            target = working_copy(path, DATA / "backups")
+        leftovers().clean(keep_last=True)
+        preview.tidy(PREVIEWS)
+        leftovers().watch(target)
+    window = ToolsetWindow(exe, None if create else target, attach=attach)
+    if attach:
+        if not window.shows_module(target.stem):
+            raise ToolError(f"The open toolset doesn't show {target.stem} in its title, so it may have the original or "
+                            f"another module open. Nothing was touched. Titles: {window.titles()}")
+        back_up(target, DATA / "backups")
+    session = Driver(window, target, DATA)
+    window.panic.clear()
+    note = f"Create the module in the wizard and save it as {target.stem}." if create else f"Working on {target.name}."
+    if not create and path != target and path.exists() and path.stat().st_mtime > target.stat().st_mtime:
+        note += f" WARNING: {path.name} was changed after this copy was made; tell the user the copy lacks those changes."
+    if not window.takes_mouse and not window.shielded:
+        note += " The toolset may briefly move the user's pointer; it is put back at once."
+    return shown(f"{note} It may still be loading: use wait and look until it is ready.", 2)
+
+
+@tool
+def resume() -> str:
+    """Continue after the user stopped you. Only call this once the user has said to go on in a new message."""
+    now().desktop.panic.clear()
+    now().halted = False
+    return "Ready."
+
+
+@tool
+def close_toolset(keep_changes: bool) -> str:
+    """Close the toolset and answer all its questions about unsaved scripts, areas and the module: keep_changes=true saves
+    everything, false throws unsaved work away. Ask the user which, unless they already said. Only when the user wants it
+    closed or wants another module: otherwise save_module and leave it open for their next request."""
+    global session, recording
+    drv = background() and now()
+    if drv.halted or drv.desktop.panic.pressed.is_set():
+        raise ToolError("The user stopped you. Wait until they tell you to go on, then call resume.")
+    asked = drv.desktop.close(keep_changes)
+    session = None
+    if recording:  # never finished, so nobody asked for it
+        recording.done.set()
+        recording = None
+    preview.tidy(PREVIEWS)
+    for _ in range(20):
+        if not type(drv.desktop)._find_pid():
+            leftovers().clean()
+            break
+        time.sleep(0.25)
+    return f"Closed. Questions answered with {'Yes' if keep_changes else 'No'}: {asked or 'none'}"
+
+
+# ---- seeing -----------------------------------------------------------
+@tool
+def look(region: tuple[int, int, int, int] | None = None):
+    """Picture of the toolset. Give region [left, top, right, bottom] to enlarge that part; x and y for actions always
+    refer to the full picture."""
+    desk = now().desktop
+    return [picture(desk.zoom(region) if region else desk.screenshot())]
+
+
+@tool
+def list_controls() -> str:
+    """Windows, buttons, boxes and lists that Windows can name, with positions as [left, top, right, bottom]."""
+    return now().desktop.controls()
+
+
+# ---- hands ------------------------------------------------------------
+@tool
+def click(x: int, y: int, button: Literal["left", "right", "middle"] = "left", count: Literal[1, 2, 3] = 1,
+          held: str | None = None):
+    """Click. count=2 double-clicks. held is a modifier such as 'shift' or 'ctrl'."""
+    return act("click", x=x, y=y, button=button, count=count, held=held)
+
+
+@tool
+def drag(x: int, y: int, x2: int, y2: int, button: Literal["left", "right", "middle"] = "left",
+         held: str | None = None):
+    """Drag from (x, y) to (x2, y2)."""
+    return act("drag", x=x, y=y, x2=x2, y2=y2, button=button, held=held)
+
+
+@tool
+def scroll(x: int, y: int, direction: Literal["up", "down", "left", "right"], amount: int = 3, held: str | None = None):
+    """Turn the mouse wheel over a spot."""
+    return act("scroll", x=x, y=y, direction=direction, amount=amount, held=held)
+
+
+@tool
+def type_text(text: str):
+    """Type into the focused box. For code use write_script."""
+    return act("type", text=text)
+
+
+@tool
+def press_key(keys: str, repeat: int = 1):
+    """Press a key or combination: 'enter', 'ctrl+s', 'f7', 'num5', 'delete'."""
+    return act("key", keys=keys, repeat=repeat)
+
+
+@tool
+def wait(seconds: float):
+    """Wait, then return a picture."""
+    return act("wait", seconds=seconds)
+
+
+STEP_KEYS = {"click": {"x", "y"}, "drag": {"x", "y", "x2", "y2"}, "scroll": {"x", "y", "direction", "amount"},
+             "type": {"text"}, "key": {"keys"}, "wait": {"seconds"},
+             "menu": {"command"}, "popup": {"command"}, "tab": {"tab"}, "field": {"id", "value"},
+             "button": {"text"}, "cell": {"row"}, "choose": {"path"}, "camera": {"move"}}
+
+
+@tool
+def do_steps(steps: list[dict[str, Any]]):
+    """Several actions at once, with one picture at the end. Stops at the first failure, or when the user
+    says something. Use when you know each result.
+    Each step has "action" (click, drag, scroll, type, key, wait, menu, popup, choose, tab, button, cell, field or camera) and that action's fields, for example
+    [{"action":"click","x":40,"y":60},{"action":"type","text":"Inn"},{"action":"key","keys":"enter"}]."""
+    if not 1 <= len(steps) <= 40:
+        raise ToolError("Give 1 to 40 steps")
+    for number, step in enumerate(steps, 1):
+        needed = STEP_KEYS.get(step.get("action"))
+        if needed is None or needed - set(step):
+            raise ToolError(f"Step {number} is incomplete or unknown: {step}. Nothing was done.")
+    for number, step in enumerate(steps, 1):
+        try:
+            last = now().act(step["action"], {k: v for k, v in step.items() if k != "action"})
+        except Exception as err:
+            return shown(f"STOPPED at step {number} of {len(steps)}: {err}")
+        time.sleep(0.25)
+        if number < len(steps) and inbox.waiting(DATA / "inbox"):
+            return shown(f"PAUSED after step {number} of {len(steps)}: the user has something to say. The rest was not done.")
+    return shown(f"All {len(steps)} steps done (actions {last - len(steps) + 1} to {last}).")
+
+
+@tool
+def write_script(name: str, code: str):
+    """Replace ALL text in the script tab that is in front. Open the script editor first. name is what the script is or
+    will be saved as. After saving, verify_script compares the saved script with this text."""
+    return act("write_script", script=name, code=code)
+
+
+@tool
+def compile_script(name: str):
+    """Save and compile the script tab that is in front, under this name, and read the compiler's answer. Errors come with
+    their line, the code around it and the likely cause. Use after write_script."""
+    drv, desk = now(), background()
+    script, began, named, messages = name.lower().removesuffix(".nss"), time.time(), False, []
+    if desk.form()["class"] != "TdlgScriptEditor":
+        raise ToolError("The script editor isn't in front.")
+    drv.act("key", {"keys": "f7"})
+    while time.time() - began < 25:
+        desk.panic.sleep(0.6)
+        if waiting := drv.question():
+            if "void main" in waiting[1] and re.search(r"\bint\s+StartingConditional\s*\(", drv.codes.get(script, "")):
+                drv.act("button", {"text": "Yes"})  # a condition for a conversation has no main()
+                continue
+            if waiting[2] != ["OK"]:
+                return shown("Not compiled yet.", 0)
+            messages.append(f"It said: {waiting[1]}\n  {popups.advice(waiting[1])}")
+            drv.act("button", {"text": "OK"})
+            continue
+        if desk.form()["title"] == "Save Resource":
+            if named:
+                return shown("The name wasn't accepted.", 0)
+            drv.act("type", {"text": script})
+            drv.act("button", {"text": "Save"})
+            named = True
+        elif found := compiler.result(desk.pid, script, round(time.time() - began) + 1,
+                                      getattr(desk, "compiled", ())):
+            summary, details, desk.compiled = found
+            good = "0 errors" in summary.lower() or "successfully" in summary.lower()
+            details = [] if good else details
+            told = [compiler.explain(line, script, drv.codes.get(script, "")) for line in details]
+            return shown("\n".join([("COMPILED: " if good else "NOT COMPILED: ") + summary, *messages, *told]
+                                   + ([] if good or told or messages else ["Read the error in the picture."])), 0)
+    return shown("The compiler's answer couldn't be read. Read it in the picture.", 0)
+
+
+# ---- by name (background mode) -----------------------------------------
+def background():
+    if now().desktop.takes_mouse:
+        raise ToolError("This needs background mode. Use clicks and keys instead.")
+    return now().desktop
+
+
+@tool
+def choose_menu(command: str):
+    """Choose a main menu command by name, such as 'file save', 'area wizard', 'script editor' or 'undo'. An unknown name
+    lists them all."""
+    background()
+    return act("menu", command=command)
+
+
+@tool
+def choose_popup(command: str):
+    """Pick a command by name from the right-click menu that is open now, such as 'Edit Copy' or 'Properties'."""
+    background()
+    return act("popup", command=command)
+
+
+@tool
+def save_preview(name: str) -> str:
+    """Save a small, low-quality picture of the toolset for the user, when they ask for one. Returns its path: give it to
+    them. It is deleted after a day."""
+    path = preview.picture(now().desktop.screenshot(), PREVIEWS, name)
+    return f"{path} ({path.stat().st_size // 1024} KB)"
+
+
+@tool
+def clear_previews() -> str:
+    """Delete all pictures and videos that save_preview and stop_recording made, when the user asks. Without this they are
+    deleted after a day, and never more than 20 (50 MB) are kept. To keep one, the user copies it elsewhere."""
+    return f"Deleted {preview.tidy(PREVIEWS, 0)}."
+
+
+@tool
+def start_recording(width: int = 1024, frames_per_second: int = 4) -> str:
+    """Start a small, low-quality video of the toolset while you go on working, when the user asks for one. Up to 5
+    minutes. End it with stop_recording."""
+    global recording
+    desk = background()
+    if recording:
+        raise ToolError("Already recording")
+    recording = preview.Recorder(desk.frame, max(320, min(width, 1280)), max(1, min(frames_per_second, 8)))
+    return "Recording."
+
+
+@tool
+def stop_recording(name: str) -> str:
+    """End the video and save it as an animated AVIF, which any browser plays. Returns its path: give it to the user. It
+    is deleted after a day."""
+    global recording
+    if not recording:
+        raise ToolError("Nothing is being recorded")
+    done, recording = recording, None
+    path, length = done.finish(PREVIEWS, name)
+    return f"{path} ({length:.0f} seconds, {path.stat().st_size // 1024} KB)"
+
+
+@tool
+def read_lists(under: list[str] | None = None, contains: str | None = None) -> str:
+    """Rows of the trees and lists on screen, such as palettes and the module contents. Without arguments: the top level.
+    under gives one branch, such as ["Weapons", "Bladed"]: go down step by step. contains searches everything, which can
+    take minutes in the item and creature palettes, so use under there."""
+    desk, out = background(), []
+    for hwnd, kind, box in desk.lists():
+        if kind == "TTreeView" and not contains:
+            rows = [" > ".join(names) for names in desk.branch(hwnd, under or [])]
+        else:
+            rows = [" > ".join(names) for names, _ in desk.list_rows(hwnd)]
+        if contains:
+            rows = [r for r in rows if contains.lower() in r.lower()]
+        if rows:
+            out.append(f"{kind} at {desk._box(box)}:\n  " + "\n  ".join(rows[:200])
+                       + (f"\n  ...and {len(rows) - 200} more; use contains" if len(rows) > 200 else ""))
+    return ("\n".join(out) or "Nothing found.") + f"\nStatus bar: {desk.status() or '(empty)'}"
+
+
+@tool
+def choose_item(path: list[str], count: Literal[1, 2] = 1, right_click_command: str | None = None,
+                drag_onto: list[int] | None = None, number: int | None = None):
+    """Click a row in a tree or list by its full path from the top, such as ["Terrain", "Water"]. (Less than the full path
+    also works, but slowly.) count=2 opens it. right_click_command opens
+    its right-click menu instead and picks that command, such as 'Edit Copy', 'Edit' or 'Properties'.
+    drag_onto=[x, y] drags the row to that spot of the last picture, such as an item onto an equipment slot.
+    A name may end in * to give only its beginning, such as a long line of dialogue.
+    number picks one of several rows with the same name, from the top."""
+    background()
+    return act("choose", path=path, count=count, then=right_click_command, onto=drag_onto, number=number)
+
+
+@tool
+def read_form() -> str:
+    """The front window's tabs, text boxes, choices, ticks and buttons, with values and ids for set_field. Most fields
+    have their label, followed by the toolset's own name for it in brackets, which is unique: set_field and press_button take
+    either, such as press_button('bBrowseOnClosed') for one of many '...' buttons."""
+    desk = background()
+    form = desk.form()
+    lines = [f"{form['title']!r} ({form['class']})"]
+    if (desk.question() or re.search("izard|ImportExport", form["class"])) and (words := desk.message(form["hwnd"])):
+        lines.append(f"It says: {words}")
+    if about := desk.about_file_window():
+        lines.append(about)
+    for _, names, front in desk.tabs():
+        lines.append("Tabs: " + ", ".join(f"[{n}]" if i == front else n for i, n in enumerate(names)))
+    for hwnd, _, name in desk.tables():
+        rows, columns = desk.table_size(hwnd)
+        lines.append(f"Table {name}: {rows} rows, columns {', '.join(columns)} (see read_table)")
+    fields = desk.fields()
+    if icons := [f for f in fields if f.get("drawn")]:
+        lines.append("Icons for press_button: " + "; ".join(f"{f['name']} ({f['part']})" for f in icons))
+    for f in fields:
+        if f.get("drawn"):
+            continue
+        lines.append(f"{f['id']} {f['kind']} {f.get('name') or f.get('label', '')!r} ({f.get('part', '')}) = {str(f.get('value', ''))[:120]!r} at {f['box']}"
+                     + (f" ({f['choices']} choices)" if "choices" in f else "") + (" greyed out" if "disabled" in f else ""))
+    return "\n".join(lines[:250])
+
+
+@tool
+def set_parameters(values: dict[str, str]):
+    """In the conversation editor: give the script of the selected line its parameters (the Name and Value table under it), on the
+    tab 'Text Appears When ...' or 'Actions Taken'. Replaces what is there; {} empties it. Choose the script first. The
+    script reads them with GetScriptParam("name"), always as text."""
+    background()
+    number = now().act("parameters", {"values": values})
+    return shown(f"{now().said} (action {number}).")
+
+
+@tool
+def pick_color(part: str, number: int):
+    """In the open color chart of a creature or item: part is Skin, Hair, Leather 1 ... as in its list, number the square,
+    0 to 175, 16 in a row from the top left. The saved field (such as Color_Hair) holds the same number."""
+    background()
+    return act("color", part=part, number=number)
+
+
+@tool
+def choose_file(name: str, folder: str | None = None, replace: bool = False):
+    """Finish an open Save or Open window, such as for exporting or importing: name is the file's name, folder the whole path
+    of the place the person asked for. Without a folder it stays in the one the window shows. Answers with the full path:
+    tell it to the person. An existing file is only replaced with replace=true, when the person wants that."""
+    background()
+    number = now().act("file", {"name": name, "folder": folder, "replace": replace})
+    return shown(f"{now().said} (action {number}).")
+
+
+@tool
+def read_table(contains: str | None = None, table: str | None = None) -> str:
+    """Rows of a table in the front window, such as skills, feats, spells, variables, portraits or load screens. contains
+    keeps rows with that text. table is its name from read_form, needed if there are several."""
+    desk = background()
+    columns, rows = desk.table_rows(desk.table(table)[0])
+    lines = [" | ".join(cells) for cells in rows.values() if any(cells)]
+    lines = [line for line in lines if not contains or contains.lower() in line.lower()]
+    return " | ".join(columns) + f"\n{len(lines)} rows\n" + "\n".join(lines[:300]) + ("\n...more: use contains" if len(lines) > 300 else "")
+
+
+@tool
+def choose_cell(row: str, column: str | None = None, value: str | None = None, table: str | None = None,
+                button: Literal["left", "right"] = "left", count: Literal[1, 2] = 1):
+    """Click a table cell: row is the text of a cell in that row, such as 'Hide', or of several cells if names repeat, such as
+    'Animate Dead | Spells'. With value, make the
+    cell hold it: a number, or true and false for ticks. For example choose_cell('Hide', 'Rank', '8') or
+    choose_cell('Power Attack', 'Assigned', 'true')."""
+    background()
+    return act("cell", row=row, column=column, value=value, table=table, button=button, count=count)
+
+
+@tool
+def read_choices(id: int | str, contains: str | None = None) -> str:
+    """What a choice box from read_form offers. In very long ones, such as script names, contains is needed and matches the
+    beginning of the name."""
+    names = background().choices(background().field_id(id), contains)
+    return "\n".join(n for n in names if not contains or contains.lower() in n.lower()) or "Nothing matches."
+
+
+@tool
+def set_field(id: int | str, value: str):
+    """Fill in a text box, pick a choice by its exact text, set a tick with 'true' or 'false', a slider with a number, or a color with '#RRGGBB'. id is the number from
+    read_form, or the field's label if only one has it, such as 'OnEnter' or 'Tag', or its name in brackets, such as 'eTag'."""
+    background()
+    return act("field", id=id, value=value)
+
+
+@tool
+def choose_tab(name: str):
+    """Open a tab of the front window by name, such as 'Statistics' or 'Classes'."""
+    background()
+    return act("tab", tab=name)
+
+
+@tool
+def press_button(text: str, number: int = 1):
+    """Press a button of the front window by its text, such as 'OK' or 'Inventory', or an icon by its name from read_form, such
+    as 'Paint Doors'. number picks among equal texts."""
+    background()
+    return act("button", text=text, number=number)
+
+
+@tool
+def move_camera(move: Literal["left", "right", "up", "down", "rotate_left", "rotate_right", "tilt_down", "tilt_up",
+                              "zoom_in", "zoom_out", "reset"], amount: int = 1):
+    """Move the camera in the open area to see it better. amount is the number of small steps. 'reset' looks straight down
+    again. Afterwards calibrate again before click_world."""
+    background()
+    if not 1 <= amount <= 40:
+        raise ToolError("amount is 1 to 40")
+    return act("camera", move=move, amount=amount)
+
+
+@tool
+def fit_view(area: str):
+    """Look straight down, zoom until the whole saved area is visible, and calibrate, so click_world is ready."""
+    from background import GridCut
+    desk, drv = background(), now()
+    size = [drv.check.fields(f"{area.lower().removesuffix('.are')}.are", side) for side in ("Width", "Height")]
+    drv.act("camera", {"move": "reset"})
+    desk.panic.sleep(0.5)
+    for _ in range(25):
+        try:
+            corners = desk.find_grid(size)
+            break
+        except GridCut:
+            drv.act("camera", {"move": "zoom_out"})
+            desk.panic.sleep(0.25)
+    else:
+        raise ToolError("The area's outline wasn't found. Is this area's tab in front, and the grid on "
+                        "(choose_menu 'display grid')? Hiding sounds or encounters can help. Otherwise zoom by hand and use "
+                        "calibrate_view.")
+    drv.set_view(corners, size, on_screen=True)
+    return shown(f"Ready: all {size[0]} x {size[1]} tiles are in view and click_world is calibrated.")
+
+
+# ---- the area view ----------------------------------------------------
+@tool
+def calibrate_view(area: str, southwest: Point, southeast: Point, northeast: Point, northwest: Point) -> str:
+    """Tell the server where the area's four grid corners are in the picture, so click_world can hit exact positions.
+    Needs the whole grid in view (num5 looks straight down). The area must have been saved once."""
+    drv = now()
+    size = [drv.check.fields(f"{area}.are", side) for side in ("Width", "Height")]
+    drv.set_view([southwest, southeast, northeast, northwest], size)
+    return (f"Calibrated: {size[0]} x {size[1]} tiles, {size[0] * 10} x {size[1] * 10} m. Test one off-center spot and "
+            "check it in the saved file. Calibrate again after moving the camera or opening another area.")
+
+
+@tool
+def click_world(spots: list[dict[str, float]], mode: Literal["corner", "tile", "meters"], keep_active: bool = False,
+                outline: bool = False):
+    """Click positions in the area with the brush or object already chosen in the palette. Each spot is {"x":..,"y":..}
+    from the southwest. mode: 'corner' = grid corners for base terrain, 'tile' = center of a tile for features and
+    buildings, 'meters' = exact ground position for objects. keep_active holds Shift to place an object repeatedly.
+    outline=true draws a trigger or encounter: the spots are its corners in order, and the last one finishes the shape."""
+    return act("click_world", spots=spots, mode=mode, keep_active=keep_active, outline=outline or None)
+
+
+@tool
+def describe_tileset(tileset: str) -> str:
+    """Terrain, crosser and building group names of a tileset resref such as 'ttr01', from the module's haks or the
+    base game."""
+    name = tileset.lower().removesuffix(".set")
+    ts = tileset_named(name)
+    return json.dumps({"tileset": name, "interior": ts.interior, "terrain": ts.terrains, "crossers": ts.crossers,
+                       "groups": ts.groups})
+
+
+def tileset_named(name):
+    haks = []
+    if session and session.module.exists():
+        haks = content.in_module(session.check)[0]
+    return Tileset(game_file(f"{name.lower()}.set", haks))
+
+
+def corners_of(area):
+    drv = now()
+    name = f"{area.lower().removesuffix('.are')}.are"
+    data = drv.check.files().get(name)
+    if data is None:
+        raise ToolError(f"{name} is not in the saved module")
+    return read_corners(data, tileset_named(drv.check.fields(name, "Tileset")))
+
+
+@tool
+def area_map(area: str) -> str:
+    """Terrain at every grid corner of a SAVED area, north at the top, as a text map."""
+    width, height, seen, clashes = corners_of(area)
+    names = sorted({v[0] for v in seen.values()})
+    marks = {n: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[i % 26] for i, n in enumerate(names)}
+    lines = [f"{y:>3} " + " ".join(f"{marks[seen[(x, y)][0]]}{seen[(x, y)][1] or ' '}" if (x, y) in seen else "? "
+                                   for x in range(width + 1)) for y in range(height, -1, -1)]
+    lines.append("    " + " ".join(f"{x:<2}" for x in range(width + 1)))
+    key = ", ".join(f"{m} = {n or '(none)'}" for n, m in marks.items())
+    note = f"\nTiles disagree at {len(clashes)} corners, first {clashes[:10]}." if clashes else ""
+    return "\n".join(lines) + f"\nKey: {key}. A digit is the height level.{note}"
+
+
+@tool
+def list_door_slots(area: str) -> str:
+    """Where doors can stand in a SAVED area: the exact spots its buildings and walls have for them, in meters for
+    click_world, the tag of the door already there, and generic=false where the tile dictates the door's look."""
+    drv, name = now(), f"{area.lower().removesuffix('.are')}"
+    files = drv.check.files()
+    if f"{name}.are" not in files:
+        raise ToolError(f"{name}.are is not in the saved module")
+    slots = door_slots(files[f"{name}.are"], tileset_named(drv.check.fields(f"{name}.are", "Tileset")))
+    return json.dumps(doors_near(slots, drv.check.fields(f"{name}.git", "Door List"))) if slots else "No door slots."
+
+
+@tool
+def verify_terrain(area: str, corners: list[dict[str, Any]]) -> str:
+    """Check saved terrain. Each entry is {"x": corner, "y": corner, "terrain": name}."""
+    _, _, seen, _ = corners_of(area)
+    wrong = []
+    for want in corners:
+        got = seen.get((int(want["x"]), int(want["y"])), ("nothing", 0))[0]
+        if got != str(want["terrain"]).lower():
+            wrong.append(f"({want['x']}, {want['y']}) is {got}, not {want['terrain']}")
+    return checked((bool(corners) and not wrong, "; ".join(wrong[:30]) or f"{len(corners)} corners match."))
+
+
+# ---- saving and checking ----------------------------------------------
+@tool
+def save_module():
+    """Save the module and wait until the module file on disk really changes. Lists what the save
+    changed."""
+    passed, why = now().save()
+    return shown(("SAVED: " if passed else "NOT SAVED: ") + why)
+
+
+@tool
+def inspect_module(name: str | None = None) -> str:
+    """Read the saved module. No name: areas, scripts and what the latest save changed. With a resource such as
+    'my_script.nss' or 'area001.git': its contents (.git gives placed objects with positions in meters)."""
+    return now().check.inspect(name)
+
+
+@tool
+def read_fields(resource: str, path: str | None = None) -> str:
+    """Read a saved resource's fields: 'module.ifo' (module settings), 'guard.utc' (creature), 'area001.git' (placed
+    objects). path digs deeper, such as 'Creature List/0/Tag'."""
+    text = json.dumps(now().check.fields(resource, path))
+    return text if len(text) <= 15000 else text[:15000] + " ...(cut: use path to read a smaller part)"
+
+
+@tool
+def verify_field(resource: str, path: str, expected: str) -> str:
+    """Check one saved value, such as ('module.ifo', 'Mod_OnModLoad', 'my_load')."""
+    return checked(now().check.verify_field(resource, path, expected))
+
+
+@tool
+def verify_script(name: str) -> str:
+    """Check that the saved module holds this script as last entered, and that it compiled."""
+    drv = now()
+    return checked(drv.check.verify_script(name, drv.codes.get(name.lower().removesuffix(".nss"))))
+
+
+@tool
+def verify_object(area: str, match: str, x: float | None = None, y: float | None = None, tolerance: float = 1.0) -> str:
+    """Check that an object with this tag or resref is in the saved area, optionally near x, y in meters."""
+    return checked(now().check.verify_object(area, match, x, y, tolerance))
+
+
+# ---- gameplay ----------------------------------------------------------
+@tool
+def verify_transitions() -> str:
+    """List every door and trigger link between saved areas, and check that each leads to exactly one existing target and
+    that linked doors lead back."""
+    links, problems = gameplay.transitions(now().check.files())
+    return checked((bool(links) and not problems, "; ".join(problems[:30]) or f"{len(links)} links.")) + "\n" + \
+        json.dumps(links)[:10000]
+
+
+@tool
+def verify_loot(area: str) -> str:
+    """List the containers in a saved area with items, treasure scripts, locks and traps, and check they can work."""
+    found, problems = gameplay.containers(now().check.files(), area)
+    return checked((bool(found) and not problems, "; ".join(problems[:30]) or f"{len(found)} containers.")) + "\n" + \
+        json.dumps(found)[:10000]
+
+
+@tool
+def inspect_monsters(area: str) -> str:
+    """Creatures in a saved area with level, challenge rating and equipped items by slot, plus its encounters."""
+    return json.dumps(gameplay.monsters(now().check.files(), area))[:15000]
+
+
+@tool
+def verify_creature(area: str, match: str, level: int | None = None, min_cr: float | None = None,
+                    max_cr: float | None = None, equipped: dict[str, str] | None = None) -> str:
+    """Check placed creatures with this tag or resref. equipped maps a slot to an item resref, such as
+    {"right hand": "nw_wswls001", "chest": "nw_aarcl004"}."""
+    return checked(gameplay.verify_creature(now().check.files(), area, match, level, min_cr, max_cr, equipped))
+
+
+# ---- custom content ---------------------------------------------------
+@tool
+def list_custom_content() -> str:
+    """Installed haks, tlks and erfs, and which ones the saved module uses, in priority order."""
+    out = content.installed()
+    if session and session.module.exists():
+        out["module_haks_in_order"], out["module_tlk"] = content.in_module(session.check)
+    return json.dumps(out)
+
+
+@tool
+def install_custom_content(source: str) -> str:
+    """Copy .hak, .tlk, .erf and .bmu files from a folder, .zip or file the user named into the game's folders. Never
+    overwrites. This makes them available; adding them to the module is done in Module Properties."""
+    return json.dumps(content.install(source))
+
+
+@tool
+def verify_custom_content(haks: list[str], tlk: str | None = None) -> str:
+    """Check that the saved module uses exactly these haks in this order (first wins), and that every file exists."""
+    return checked(content.verify(now().check, [h.removesuffix(".hak") for h in haks], tlk))
+
+
+# ---- learning ---------------------------------------------------------
+@tool
+def save_skill(name: str, description: str, first_action: int, last_action: int,
+               params: dict[str, str] | None = None) -> str:
+    """Save a range of numbered actions to replay later. params maps a parameter name to the exact example value that
+    was typed. Start from a state that is easy to return to, and leave out wrong turns."""
+    return now().memory.save_skill(name, description, first_action, last_action, params or {})
+
+
+@tool
+def run_skill(name: str, args: dict[str, str] | None = None):
+    """Replay a saved skill. It stops if the windows don't match what was learned."""
+    drv = now()
+    if drv.halted:
+        raise ToolError("The user stopped you. Wait until they tell you to go on, then call resume.")
+    return shown(drv.memory.run_skill(name, args or {}, drv.guarded, drv.desktop))
+
+
+@tool
+def save_note(text: str) -> str:
+    """Remember one short, lasting fact about the toolset's interface."""
+    return now().memory.add_note(text)
+
+
+def self_check():
+    """Used by setup.cmd: finds the game without opening anything."""
+    good = True
+    for label, find in (
+            ("Toolset", lambda: Path(os.environ.get("AURORA_TOOLSET")
+                                     or environ.get_install_directory() / "bin" / "win32" / "nwtoolset.exe")),
+            ("Modules folder", lambda: Path(environ.resolve_alias(environ.Alias.MODULES)))):
+        try:
+            path = find()
+            found = path.exists()
+        except Exception as err:
+            path, found = err, False
+        good &= found
+        print(f"  {'OK     ' if found else 'MISSING'} {label}: {path}")
+    import toolset_window  # noqa: F401  proves the mouse and keyboard packages load
+    print("  OK      Mouse, keyboard and screen packages")
+    return 0 if good else 1
+
+
+if __name__ == "__main__":
+    if "--check" in sys.argv:
+        sys.exit(self_check())
+    preview.tidy(PREVIEWS)
+    mcp.run()

@@ -1,0 +1,225 @@
+"""One building session: the toolset window, the module being built, and what has been learned."""
+import json
+import re
+import shutil
+import time
+from pathlib import Path
+
+from panic import KEY, PanicStop
+from popups import describe
+from module_check import ModuleCheck, normal_code
+from skills import Memory, anchor
+from terrain import View, meters
+
+ANSWERS = {"button", "key", "click", "wait"}  # what may be done while a question is waiting
+TYPING = {"type", "key", "write_script"}
+
+
+class Halted(Exception):
+    pass
+
+
+KEEP = 10  # backups of the agent's own copy, per module
+
+
+def back_up(copy, backups):
+    backups.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(copy, backups / f"{copy.stem}_{time.strftime('%Y%m%d_%H%M%S')}.mod")
+    ours = re.compile(re.escape(copy.stem) + r"_\d{8}_\d{6}\.mod")
+    for old in sorted((p for p in backups.iterdir() if ours.fullmatch(p.name)), reverse=True)[KEEP:]:
+        old.unlink(missing_ok=True)
+
+
+def working_copy(original, backups):
+    """Your original is never opened: the agent works on NAME_agent.mod beside it."""
+    original = Path(original).resolve()
+    if original.suffix.lower() != ".mod" or not original.is_file():
+        raise ValueError(f"Not a .mod file: {original}")
+    copy = original if original.stem.endswith("_agent") else original.with_name(original.stem + "_agent.mod")
+    if copy.exists():
+        back_up(copy, backups)
+    else:
+        shutil.copy2(original, copy)
+    return copy
+
+
+class Driver:
+    def __init__(self, desktop, module, data):
+        self.desktop, self.module = desktop, Path(module)
+        self.check, self.memory = ModuleCheck(self.module), Memory(data)
+        self.log_file = Path(data) / "actions.jsonl"
+        if self.log_file.exists() and self.log_file.stat().st_size > 1_000_000:
+            self.log_file.write_text("".join(self.log_file.read_text("utf-8").splitlines(True)[-2000:]), "utf-8")
+        self.codes, self.view, self.halted = {}, None, False
+
+    # ---- acting --------------------------------------------------------
+    def act(self, name, data):
+        """Do one action and record it, so it can become part of a skill."""
+        if self.halted or self.desktop.panic.pressed.is_set():
+            self.halted = True
+            raise Halted("The user stopped you. Do nothing more until they tell you to go on, then call resume.")
+        data = {k: v for k, v in data.items() if v is not None}
+        points = [self.desktop.to_screen((data[a], data[b]))
+                  for a, b in (("x", "y"), ("x2", "y2")) if a in data and b in data]
+        spots = [anchor(p, self.desktop.window_at(p)) for p in points]  # before acting: a click may close it
+        front = self.desktop.front() if name in TYPING else None
+        self.guarded(name, data, points)
+        kept = {k: v for k, v in data.items() if k not in ("x", "y", "x2", "y2")}
+        number = self.memory.record({"name": name, "input": kept, "points": spots, "front": front})
+        with self.log_file.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps({"action": number, "name": name, "input": data}) + "\n")
+        return number
+
+    def guarded(self, name, data, points):
+        try:
+            if settle := getattr(self.desktop, "settle", None):
+                settle()
+            if name not in ANSWERS and (waiting := self.question()):
+                raise RuntimeError(f"Nothing was done. {describe(waiting)}")
+            self.perform(name, data, points)
+        except Exception as err:
+            if isinstance(err, PanicStop):
+                self.halted = True
+                raise Halted(f"The user pressed the panic key ({KEY}). Do nothing more. Tell them you have stopped and "
+                             "what was left half done, and wait until they say to go on.") from err
+            if type(err).__name__ == "FailSafeException":
+                self.halted = True
+                raise Halted("The user stopped you by moving the mouse into a corner. Ask what they want.") from err
+            raise
+
+    def question(self):
+        ask = getattr(self.desktop, "question", None)  # only background mode can read windows
+        return ask() if ask else None
+
+    def perform(self, name, data, points):
+        """points are real screen pixels. Also used to replay skills."""
+        desk, held = self.desktop, data.get("held")
+        if self.moves_camera(name, data):
+            self.view = None
+        if name == "click":
+            desk.click(points[0], data.get("button", "left"), data.get("count", 1), held)
+        elif name == "drag":
+            desk.drag(points[0], points[1], held, data.get("button", "left"))
+        elif name == "scroll":
+            desk.scroll(points[0], data["direction"], data["amount"], held)
+        elif name == "type":
+            desk.type(data["text"])
+        elif name == "key":
+            desk.press(data["keys"], data.get("repeat", 1))
+        elif name == "wait":
+            desk.panic.sleep(min(float(data["seconds"]), 30))
+        elif name == "write_script":
+            self.enter_code(data["script"], data["code"])
+        elif name == "save":
+            desk.save()
+        elif name == "menu":
+            desk.choose_menu(data["command"])
+        elif name == "popup":
+            desk.choose_popup(data["command"])
+        elif name == "choose":
+            if data.get("then"):
+                desk.right_click_choose(data["path"], data["then"], data.get("number"))
+            elif data.get("onto"):
+                desk.drag(desk.row_spot(data["path"], data.get("number")), desk.to_screen(data["onto"]))
+            else:
+                desk.click(desk.row_spot(data["path"], data.get("number")), data.get("button", "left"), data.get("count", 1), held)
+        elif name == "tab":
+            desk.choose_tab(data["tab"])
+        elif name == "field":
+            desk.set_field(desk.field_id(data["id"]), data["value"])
+        elif name == "cell":
+            self.said = desk.choose_cell(data["row"], data.get("column"), data.get("value"), data.get("table"),
+                                         data.get("button", "left"), data.get("count", 1))
+        elif name == "parameters":
+            self.said = f"The table holds {desk.set_parameters(data['values'])}."
+        elif name == "color":
+            desk.pick_color(data["part"], int(data["number"]))
+        elif name == "file":
+            self.said = desk.choose_file(data["name"], data.get("folder"), data.get("replace", False))
+        elif name == "button":
+            desk.press_button(data["text"], int(data.get("number", 1)))
+        elif name == "camera":
+            desk.camera(data["move"], int(data.get("amount", 1)))
+        elif name == "click_world":
+            self.click_world(data["spots"], data["mode"], data.get("keep_active", False), data.get("outline", False))
+        else:
+            raise ValueError(f"Unknown action {name}")
+
+    @staticmethod
+    def moves_camera(name, data):
+        held = str(data.get("held", "")).lower()
+        keys = str(data.get("keys", "")).lower()
+        return (name == "scroll" and "ctrl" not in held
+                or name == "drag" and (data.get("button", "left") != "left" or "ctrl" in held or held == "a")
+                or name == "camera"
+                or name == "key" and ("num" in keys or "kp_" in keys or keys == "f11"))
+
+    def enter_code(self, script, code):
+        code = code.expandtabs(4)
+        got = self.desktop.replace_editor_text(code)
+        if normal_code(got) != normal_code(code):
+            raise RuntimeError("The text read back doesn't match what was entered. The cursor may not be in the code "
+                               f"area. Read back {len(got)} characters, starting {got[:120]!r}")
+        self.codes[script.lower().removesuffix(".nss")] = code
+
+    # ---- the area view -------------------------------------------------
+    def set_view(self, corners, size, on_screen=False):
+        """corners: screenshot pixels of the area's SW, SE, NE, NW corners."""
+        pixels = list(corners) if on_screen else [self.desktop.to_screen(c) for c in corners]
+        owners = {self.desktop.window_at(p)["hwnd"] for p in pixels}
+        if len(owners) != 1:
+            raise ValueError("Those corners aren't all in one window")
+        w, h = size[0] * 10, size[1] * 10
+        self.view = View([(0, 0), (w, 0), (w, h), (0, h)], pixels, size)
+        self.view_window = anchor(pixels[0], self.desktop.window_at(pixels[0]))
+        self.view_mark = self.desktop.view_mark(pixels)
+
+    def click_world(self, spots, mode, keep_active, outline=False):
+        if self.view is None:
+            raise RuntimeError("The view isn't calibrated, or the camera moved since. Call calibrate_view first.")
+        if not 1 <= len(spots) <= 100:
+            raise ValueError("Give 1 to 100 spots")
+        if outline and len(spots) < 3:
+            raise ValueError("An outline needs at least 3 corners")
+        places = [self.view.pixel(*meters(s, mode)) for s in spots]
+        # Check every spot before clicking any, so a bad one can't leave half a job.
+        for place in places:
+            now = anchor(place, self.desktop.window_at(place))
+            if (now["class"], now["size"]) != (self.view_window["class"], self.view_window["size"]):
+                self.view = None
+                raise RuntimeError("A different window is covering the area view. Nothing was clicked.")
+        if self.desktop.view_moved(self.view_mark):
+            self.view = None
+            raise RuntimeError("The area view changed since it was calibrated (camera, window or area). Nothing was "
+                               "clicked. Call calibrate_view again.")
+        for index, place in enumerate(places):
+            last = index == len(places) - 1
+            self.desktop.click(place, "left", 2 if outline and last else 1, "shift" if keep_active and not last else None)
+            self.desktop.panic.sleep(0.15)
+        time.sleep(0.3)
+        self.view_mark = self.desktop.view_mark(self.view_mark["points"])  # painting changes the picture too
+
+    # ---- saving --------------------------------------------------------
+    def save(self, timeout=60):
+        self.check.before_save()
+        old = self.stamp()
+        self.act("save", {})
+        deadline = time.time() + timeout
+        while self.stamp() == old:
+            self.desktop.panic.check()
+            if time.time() > deadline:
+                return False, (f"{self.module.name} didn't change on disk. Either there was nothing to save, a dialog is "
+                               "waiting, or the main window isn't in front (in the script editor Ctrl+S saves the "
+                               "script only).")
+            time.sleep(0.5)
+        while True:  # wait for the write to finish
+            last = self.stamp()
+            time.sleep(0.7)
+            if self.stamp() == last:
+                break
+        self.check.after_save()
+        said = "" if self.desktop.takes_mouse else self.desktop.output()
+        return True, f"{self.module.name} saved. " + (f"The toolset says: {said[-600:]!r}. " if said else "") + self.check.inspect()
+
+    def stamp(self):
+        return (self.module.stat().st_mtime_ns, self.module.stat().st_size) if self.module.exists() else None

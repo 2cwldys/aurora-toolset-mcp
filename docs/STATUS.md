@@ -1,0 +1,51 @@
+# Status
+
+Last updated 2026-12-23. "Proven" means done on the real toolset and then confirmed in the saved module file.
+**Nothing has been played in the game yet.** The checks show that the data is right, not how it plays.
+
+## Proven
+| Area | What was done |
+|---|---|
+| Running beside the user | Own cursor, menus at that cursor, no focus taken, also with the game open (slower) |
+| Areas | New interior through the wizard; terrain painted; house and home interior placed on the intended tiles |
+| Views | `fit_view` outdoors and indoors, camera moves |
+| Doors | One in a house and one in its interior, both in the computed slots, linked both ways |
+| Transitions | Trigger to trigger both ways, with arrival waypoints |
+| Creatures | Stats, tag, equipment, backpack, conversation |
+| Encounters | Drawn, with a spawn point |
+| Loot | Locked chest with items and random treasure |
+| Items | Custom weapon with an extra property |
+| Merchants | Store placed, tag and prices changed |
+| Conversations | Lines, replies, condition ("Text Appears When"), action ("Actions Taken"), their parameters, animation, order |
+| Script wizard | The one in the conversation editor: a condition on class, item and variable, start to finish |
+| Journal, factions | One category with an entry; one faction |
+| Creature details | Skills, feats, spells, special abilities, portrait |
+| Factions table | Feelings between groups changed on the Advanced tab |
+| Lighting and weather | Light colors, wind, rain, fog, sky, always night |
+| Sounds, traps, waypoints | Placed; trap difficulty, patrol waypoint tags and map note text set |
+| Start location | Moved by placing it |
+| Item wizard | A magical sword, start to finish |
+| Creature wizard | A human fighter, start to finish |
+| Area size | An area made one row larger |
+| Looks and tile lights | Head and hair color of a person; the light of one tile |
+| Verify Module | Run to the end (over a minute), its complaints read |
+| Find Instance, area statistics | Searched and read |
+| Export and import | A script exported to a chosen folder; import tried up to the page that lists what it would replace |
+| Warnings and questions | Read word for word, also the toolset's own drawn ones |
+| Scripts | Written, compiled, errors explained; attached to a module, area and placeable event and to dialogue |
+| Closing | With unsaved changes, both keeping and dropping them |
+| Previews | Pictures and videos, and their cleanup |
+
+## Built, not tried on the real toolset
+- Pressing Ctrl+Alt+End for real. The code behind it is tested with a simulated press.
+- Real-mouse mode.
+- Haks and the CEP.
+- The local agent: tested with a pretend model, not with a real one.
+- Linux: scripts written, never run with the real toolset.
+- Messages with `tell.cmd` while a job runs: tested with the pretend toolset.
+
+## Not done yet
+- Choosing monsters by level for a party, start to finish.
+- Opened and read, not finished: store, encounter, door, placeable, sound, trigger, waypoint and plot wizards; Rotate Area.
+- Item colors and shapes.
+- Starting the game to preview a module.

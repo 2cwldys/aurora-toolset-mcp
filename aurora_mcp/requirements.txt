@@ -1,0 +1,6 @@
+mcp>=2.3,<3
+nwn>=0.0.23
+pillow
+pyautogui
+pyperclip
+pywin32; sys_platform == "win32"

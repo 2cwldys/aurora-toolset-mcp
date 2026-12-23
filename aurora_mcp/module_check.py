@@ -1,0 +1,214 @@
+"""Reads the saved .mod so the agent can prove what its clicks really changed.
+
+This file only ever READS the module. All building happens in the toolset.
+"""
+import hashlib
+import io
+import json
+import re
+import time
+
+from nwn import erf, gff
+
+LISTS = {
+    "Creature List": "creature", "Placeable List": "placeable", "Door List": "door",
+    "WaypointList": "waypoint", "SoundList": "sound", "StoreList": "store",
+    "TriggerList": "trigger", "Encounter List": "encounter", "List": "item",
+}
+ENTRY_POINT = re.compile(r"\b(void\s+main|int\s+StartingConditional)\s*\(")
+
+
+def normal_code(text):
+    """Compare code by content: ignore line endings, tabs and trailing spaces."""
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").expandtabs(4).split("\n")
+    return "\n".join(line.rstrip() for line in lines).strip()
+
+
+def without_comments(code):
+    return re.sub(r"/\*.*?\*/|//[^\n]*", "", code, flags=re.S)
+
+
+def read_module(path, tries=10):
+    """All resources in the module. Retries, as the toolset may be mid-save."""
+    for attempt in range(tries):
+        try:
+            with open(path, "rb") as handle:
+                archive = erf.Reader(io.BytesIO(handle.read()))
+            return {name: archive.read_file(name) for name in archive.filenames}
+        except Exception as err:
+            if attempt == tries - 1:
+                raise RuntimeError(f"Could not read {path}: {err}") from err
+            time.sleep(0.5)
+
+
+def digest(files):
+    return {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
+
+
+def load_gff(data):
+    return gff.read(io.BytesIO(data))
+
+
+def objects_in(git_data):
+    root, _ = load_gff(git_data)
+    found = []
+    for list_name, kind in LISTS.items():
+        for entry in root.get(list_name, []):
+            def pick(*names):
+                return next((entry[n] for n in names if n in entry), None)
+            found.append({
+                "kind": kind,
+                "tag": str(pick("Tag") or ""),
+                "resref": str(pick("TemplateResRef", "ResRef") or ""),
+                "x": round(float(pick("XPosition", "X") or 0), 2),
+                "y": round(float(pick("YPosition", "Y") or 0), 2),
+                "z": round(float(pick("ZPosition", "Z") or 0), 2),
+            })
+    return found
+
+
+def plain(value):
+    """GFF value -> something JSON can hold."""
+    if isinstance(value, dict):
+        return {k: plain(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [plain(v) for v in value]
+    if isinstance(value, bytes):
+        return value.hex()
+    if isinstance(value, float):
+        return round(float(value), 4)
+    if isinstance(value, int):
+        return int(value)
+    return str(value)
+
+
+def follow(value, path):
+    """Walk a path such as 'Creature List/0/Tag'."""
+    for part in [p for p in (path or "").split("/") if p]:
+        if isinstance(value, list):
+            if not part.isdigit() or int(part) >= len(value):
+                raise ValueError(f"{part!r} isn't a valid index; the list has {len(value)} entries (from 0)")
+            value = value[int(part)]
+        elif isinstance(value, dict):
+            if part not in value:
+                raise ValueError(f"No field {part!r}. Fields here: {', '.join(value)}")
+            value = value[part]
+        else:
+            raise ValueError(f"{part!r}: there is nothing below this value")
+    return value
+
+
+class ModuleCheck:
+    def __init__(self, path):
+        self.path = path
+        self.stale = {}  # script -> .ncs hash that didn't change when its source did
+        self.baseline = digest(self.files()) if path.exists() else {}
+
+    def files(self):
+        if not self.path.exists():
+            raise RuntimeError(f"{self.path.name} hasn't been saved yet")
+        return read_module(self.path)
+
+    def before_save(self):
+        """Call just before saving, so 'changed' means 'changed by the latest save'."""
+        self.baseline = digest(self.files()) if self.path.exists() else {}
+
+    def after_save(self):
+        now = digest(self.files())
+        for name, new in now.items():
+            if name.endswith(".nss"):
+                ncs = name[:-4] + ".ncs"
+                old = self.baseline.get(name)
+                if old and old != new and ncs in now and self.baseline.get(ncs) == now[ncs]:
+                    self.stale[name[:-4]] = now[ncs]
+
+    def fields(self, name, path=None):
+        files, name = self.files(), name.lower()
+        if name not in files:
+            raise ValueError(f"{name} is not in the saved module")
+        root, _ = load_gff(files[name])
+        return plain(follow(root, path))
+
+    def verify_field(self, name, path, expected):
+        actual = self.fields(name, path)
+        if isinstance(actual, (int, float)):
+            try:
+                same = abs(float(actual) - float(expected)) < 0.01
+            except ValueError:
+                same = False
+        else:
+            same = str(actual) == str(expected)
+        return same, f"{name} {path} is {json.dumps(actual)}" + ("" if same else f", not {expected!r}")
+
+    def inspect(self, name=None):
+        files = self.files()
+        if name:
+            name = name.lower()
+            if name not in files:
+                close = [n for n in files if name.split(".")[0] in n][:20]
+                return f"{name} is not in the saved module. Similar names: {close}"
+            data = files[name]
+            if name.endswith(".nss"):
+                return data.decode("cp1252", "replace")[:12000]
+            if name.endswith(".git"):
+                return json.dumps(objects_in(data))[:12000]
+            try:
+                return json.dumps(plain(load_gff(data)[0]))[:12000]
+            except Exception:
+                return f"{name}: {len(data)} bytes, not a readable text or GFF resource"
+        now, old = digest(files), self.baseline
+        areas = []
+        for res, data in files.items():
+            if res.endswith(".are"):
+                root, _ = load_gff(data)
+                git = files.get(res[:-4] + ".git")
+                areas.append({
+                    "area": res[:-4], "tag": str(root.get("Tag", "")),
+                    "tileset": str(root.get("Tileset", "")),
+                    "size": [int(root.get("Width", 0)), int(root.get("Height", 0))],
+                    "objects": len(objects_in(git)) if git else 0,
+                })
+        return json.dumps({
+            "added": sorted(set(now) - set(old)),
+            "removed": sorted(set(old) - set(now)),
+            "changed": sorted(n for n in now if n in old and now[n] != old[n]),
+            "areas": areas,
+            "scripts": sorted(n[:-4] for n in files if n.endswith(".nss")),
+        })[:12000]
+
+    def verify_script(self, name, expected=None):
+        """-> (passed, explanation)"""
+        name = name.lower().removesuffix(".nss")
+        files = self.files()
+        source, compiled = files.get(name + ".nss"), files.get(name + ".ncs")
+        if source is None:
+            return False, f"{name}.nss is not in the saved module. Was the MODULE saved, not just the script?"
+        text = source.decode("cp1252", "replace")
+        if expected is not None and normal_code(text) != normal_code(expected):
+            return False, f"{name}.nss was saved, but its text differs from what was entered."
+        if not ENTRY_POINT.search(without_comments(text)):
+            return True, f"{name}.nss is saved. It has no main() or StartingConditional(), so it's an include and compiles to nothing."
+        if compiled is None or not compiled.startswith(b"NCS V1.0"):
+            return False, f"{name}.nss is saved but there is no compiled {name}.ncs. Compiling failed or didn't run."
+        if self.stale.get(name) == hashlib.sha256(compiled).hexdigest():
+            return False, (f"{name}.nss changed but {name}.ncs is identical to before, so the compiled "
+                           "file may be stale. Compile again and read the compiler message on screen. "
+                           "If only comments changed, this is expected: say so to the user.")
+        return True, f"{name}.nss is saved and compiled ({len(compiled)} byte .ncs)."
+
+    def verify_object(self, area, match, x=None, y=None, tolerance=1.0):
+        files = self.files()
+        git = files.get(area.lower().removesuffix(".git") + ".git")
+        if git is None:
+            return False, f"No area with resref {area!r} in the saved module."
+        hits = [o for o in objects_in(git) if match.lower() in (o["tag"].lower(), o["resref"].lower())]
+        if not hits:
+            return False, f"No object with tag or resref {match!r} in {area}."
+        if (x is None) != (y is None):
+            return False, "Give both x and y, or neither."
+        if x is None:
+            return True, f"Found: {json.dumps(hits[:10])}"
+        near = [o for o in hits if abs(o["x"] - x) <= tolerance and abs(o["y"] - y) <= tolerance]
+        if near:
+            return True, f"Found within {tolerance} m: {json.dumps(near[:10])}"
+        return False, f"Object exists but not at ({x}, {y}): {json.dumps(hits[:10])}"

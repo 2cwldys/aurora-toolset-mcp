@@ -1,0 +1,38 @@
+# Using it
+
+Close the toolset, then ask Claude for what you want in your own words. Start with a throwaway module. For example:
+
+1. `Open my module "test" in the Aurora toolset and tell me what is in it.`
+2. `Make a small 8x8 rural area with a pond and a house, and a cottage interior behind its door.`
+3. `Put a goblin warlord by the pond: level 9, handaxe and shield. Goblins should ambush players on the way.`
+4. `Lock a chest with low random treasure near him, DC 20.`
+5. `Give the guard a conversation that greets players differently the second time.`
+
+## While it works
+- You keep your mouse, keyboard and focus. The agent has its own blue cursor inside the toolset.
+- You can watch, cover the toolset with other windows, or play. Don't minimize it: the agent can't see it then.
+- Don't click in the toolset at the same time. Your click counts there, and gets in its way.
+- The toolset closes when Claude closes, and not before. The agent saves after each finished step.
+
+## Change your mind while it works
+Just say so in the chat: Claude reads it before its next step and adjusts, as long as it is about the same module. If your program
+can't pass on messages in between, use `tell.cmd`: type a line there and Claude gets it with its next answer.
+
+The toolset, and the area or editor you are in, stay open between requests. Ask if you want it closed.
+
+## Stop: Ctrl+Alt+End
+Works from any program, and stops everything at once, even halfway through a step. It stays stopped. To go on, tell Claude to
+continue. There is no key for that, so it never starts again by accident.
+
+## Pictures and videos
+Ask for a preview or a recording. They are small and low quality on purpose, but readable: a picture is about 50 KB, a
+100-second video about 150 KB. Videos are `.avif` files, which any browser plays. They go to `previews\`, are deleted after a
+day, and never take more than 20 files or 50 MB. Copy one elsewhere to keep it, or ask Claude to clear them all.
+
+## Your module is safe
+The agent works on `NAME_agent.mod`, a copy beside your module. To use the result, open that copy. More in
+[Safety](SAFETY.md).
+
+## Teaching it
+Edit the guides in `aurora_mcp\guides`: the agent reads them before each kind of task. It also keeps its own notes and
+replayable steps in `aurora_mcp\agent_data`.

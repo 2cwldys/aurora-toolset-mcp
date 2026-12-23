@@ -1,0 +1,96 @@
+"""Reads what the script editor's compiler said, and explains it.
+
+The editor draws its compiler output itself and never gives the text to other programs, so it is looked up in the memory of
+the running toolset. Nothing there is changed.
+"""
+import ctypes
+import re
+import time
+from ctypes import wintypes
+from pathlib import Path
+
+from shield import Memory, kernel32
+
+SUMMARY = re.compile(rb"\d[\d/.\- ]{5,12} (\d{1,2}):(\d\d):(\d\d)(?: ([AP])M)?: ([ -~]{3,200})")
+DETAIL = re.compile(rb"[A-Za-z0-9_]{1,16}\.nss(?:\(\d+\))?: [ -~]{3,300}")
+GUIDE = Path(__file__).with_name("guides") / "nwscript.md"
+
+
+class Region(ctypes.Structure):
+    _fields_ = [("base", ctypes.c_uint64), ("whole", ctypes.c_uint64), ("first", wintypes.DWORD), ("part", wintypes.WORD),
+                ("size", ctypes.c_uint64), ("state", wintypes.DWORD), ("protect", wintypes.DWORD), ("kind", wintypes.DWORD)]
+
+
+kernel32.VirtualQueryEx.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t]
+
+
+def regions(memory):
+    """[(address, bytes)] of the toolset's own data"""
+    at, found = 0, Region()
+    while at < 0xFFFFFFFF and kernel32.VirtualQueryEx(memory.handle, at, ctypes.byref(found), ctypes.sizeof(found)):
+        if found.state == 0x1000 and found.kind == 0x20000 and found.protect == 4 and found.size < 1 << 27:
+            try:
+                yield found.base, memory.read(found.base, found.size)
+            except RuntimeError:
+                pass  # given back to Windows just now
+        at = found.base + found.size
+
+
+def age(match):
+    """Seconds since the time written in a summary line."""
+    hour, minute, second, half = int(match[1]), int(match[2]), int(match[3]), match[4]
+    if half:
+        hour = hour % 12 + (12 if half == b"P" else 0)
+    now = time.localtime()
+    return ((now.tm_hour - hour) * 3600 + (now.tm_min - minute) * 60 + now.tm_sec - second) % 86400
+
+
+def pick(data, script, within, before=()):
+    """-> (summary, [error lines], everything found) of the newest compile of that script in the last `within` seconds, or
+    None. before: everything found after the compile before this one, because old lines stay in memory for a while."""
+    summaries, details = [], {}
+    for base, block in data:
+        for hit in SUMMARY.finditer(block):
+            if f"'{script}'".encode().lower() in hit[5].lower() and age(hit) <= within:
+                summaries.append((age(hit), hit[5].decode("latin1").strip()))
+        for hit in DETAIL.finditer(block):
+            details[base + hit.start()] = hit.group().decode("latin1").strip()
+    if not summaries:
+        return None
+    found = set(details.items())
+    said = {text for _, text in found - set(before)} or {text for _, text in found}
+    # a copy that was partly overwritten is the beginning or the end of the whole line
+    said = sorted(a for a in said if not any(a != b and (b.startswith(a) or b.endswith(a)) for b in said))
+    return min(summaries)[1], said, found
+
+
+def result(pid, script, within=15, before=()):
+    memory = Memory(pid)
+    try:
+        return pick(regions(memory), script, within, before)
+    finally:
+        memory.close()
+
+
+def causes():
+    """{message: real cause} from the table in the nwscript guide"""
+    table = GUIDE.read_text("utf-8").split("## Compiler errors")[1]
+    rows = re.findall(r"^\| ([A-Z][^|]+) \| ([^|]+) \|$", table, re.M)
+    return {re.sub(r" \(.*", "", name).strip(): cause.strip() for name, cause in rows}
+
+
+def explain(line, script="", code=""):
+    """An error with its likely cause and the code around it."""
+    out, known = [line], causes()
+    for name in sorted(known, key=len, reverse=True):
+        if name in line.upper():
+            out.append(f"  Likely cause: {known[name]}")
+            break
+    place = re.match(r"(\w+)\.nss\((\d+)\)", line)
+    if place and place[1].lower() == script.lower() and code:
+        lines, number = code.splitlines(), int(place[2])
+        out += [f"  {'>' if n == number else ' '} {n}: {lines[n - 1]}" for n in range(max(1, number - 2), number + 2)
+                if n <= len(lines)]
+    elif place and place[1].lower() != script.lower():
+        out.append(f"  The mistake is in the included file {place[1]}, not in {script}.")
+    return "\n".join(out)
