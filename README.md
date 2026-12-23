@@ -121,7 +121,6 @@ After saving, it reads the module file again to see that what you asked for is i
 
 > [!NOTE]
 > These steps were done in the real toolset, and most were confirmed in the saved module.<br>
-> **Nothing has been played in the game yet**, and custom content (haks, CEP) is still untried.<br>
 > [Status](docs/STATUS.md) lists exactly what is proven.
 
 <img src="docs/images/divider.svg" alt="" width="100%">
