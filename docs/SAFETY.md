@@ -1,5 +1,17 @@
 # Safety
 
+```mermaid
+flowchart LR
+    Mine[("📦 Your module")] -- "is copied" --> Copy[("NAME_agent.mod")]
+    Agent["🤖 The agent"] -- "builds in" --> Copy
+    Copy --> Play{"🎮 You play it.<br>All fine?"}
+    Play -- "not yet" --> Agent
+    Play -- "yes" --> Backup["💾 Your module<br>is backed up"]
+    Backup --> Done[("✅ Replaced<br>by the copy")]
+    Done ~~~ Room[" "]
+    style Room fill:none,stroke:none
+```
+
 - **Your original module is never opened in the toolset.** The agent works on the copy `NAME_agent.mod`, and that copy is backed up each time
   it is opened. The last 10 backups per module are kept in `aurora_mcp\agent_data\backups`.
 - **Your original is replaced only after you tested the copy.** The agent asks whether you played it and all is fine. Your yes

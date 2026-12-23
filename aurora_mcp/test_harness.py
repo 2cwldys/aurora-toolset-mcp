@@ -3,6 +3,7 @@ import asyncio
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -11,6 +12,7 @@ import unittest
 import zipfile
 from pathlib import Path
 from unittest import mock
+from xml.etree import ElementTree
 
 HOME = Path(tempfile.mkdtemp())
 for sub in ("hak", "tlk", "modules"):
@@ -670,15 +672,26 @@ class Tests(unittest.TestCase):
         pages, broken = make_wiki.build()
         self.assertEqual(broken, [])
         for topic in aurora_mcp.GUIDES:
-            self.assertIn(f"Guide-{topic}", pages["Home"])
+            self.assertIn(f"({make_wiki.look.guide_page(topic)})", pages["Home"])
+            self.assertIn(f"Guide-{topic}", make_wiki.look.looks(), "docs/wiki_look.py has no line for this guide")
         self.assertIn("### list_door_slots", pages["Tools"])
-        self.assertIn("(HOW_IT_WORKS)", pages["DEVELOPING"])
+        self.assertIn("(How-it-works)", pages["Working-on-it"])
         if make_wiki.repository():
-            self.assertNotRegex(pages["README"] + pages["SETUP"], r"\]\((\.\./)?(submodules|nwntilemaker)")
+            self.assertNotRegex(pages["Full-tour"] + pages["Setup"], r"\]\((\.\./)?(submodules|nwntilemaker)")
         self.assertIn("(Update-0001)", pages["Patch-notes"])
         self.assertIn("(Patch-notes)", pages["_Sidebar"])
-        self.assertIn('src="images/banner.jpg"', pages["README"])
-        self.assertNotIn("docs/images", pages["README"])
+        self.assertIn('src="images/banner.jpg"', pages["Full-tour"])
+        self.assertNotIn("docs/images", pages["Full-tour"])
+        for name, text in pages.items():  # every picture is there, and every link leads to a page and a part of it
+            for picture in re.findall(r'src="images/([^"]+)"', text):
+                self.assertTrue(picture in make_wiki.DRAWN or (make_wiki.IMAGES / picture).is_file(), f"{name}: {picture}")
+            for page, part in re.findall(r"\]\(([\w-]*)(?:#([^)]*))?\)", re.sub(r"```.*?```", "", text, flags=re.S)):
+                self.assertIn(page or name, pages, name)
+                if part:
+                    self.assertIn(part, [anchor for _, _, anchor in make_wiki.look.headings(pages[page or name])], name)
+            self.assertNotIn("[[", re.sub(r"```.*?```|`[^`\n]*`", "", text, flags=re.S), f"{name}: GitHub would make a link of it")
+        for svg in make_wiki.DRAWN.values():
+            ElementTree.fromstring(svg)
 
     def test_loot(self):
         self.write_areas()

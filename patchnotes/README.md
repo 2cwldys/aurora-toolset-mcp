@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 14 | 2026-12-23 | [A wiki you can find your way in](0014-a-wiki-you-can-find-your-way-in.md) |
 | 13 | 2026-12-23 | [The docs as a wiki](0013-the-docs-as-a-wiki.md) |
 | 12 | 2026-12-23 | [It looks up how the original game does it](0012-look-up-the-original-game.md) |
 | 11 | 2026-12-23 | [Fast mode in one take, and Blender in three commands](0011-fast-mode-in-one-take.md) |

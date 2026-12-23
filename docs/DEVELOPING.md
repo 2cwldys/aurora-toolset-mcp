@@ -51,7 +51,7 @@ Replace the files in `vendor\wheels` and run `py vendor\make_lock.py`. Each pack
 
 ## Docs and wiki
 Edit the files in `docs\` and `aurora_mcp\guides\`. `docs\make_wiki.cmd` turns them into a GitHub wiki in `build\wiki`; the top of
-`docs\make_wiki.py` says how to publish it. A test fails if a link between docs is broken.
+`docs\make_wiki.py` says how to publish it. `docs\wiki_look.py` holds the pages' names, order, icons and pictures: give a new page or guide a line there. A test fails if a link between docs is broken.
 
 ## Pitfalls of tables and drawn controls
 - The offsets in `delphi.py` belong to this toolset version (v89.8193.37-17). After an update of the game, open Creature

@@ -6,14 +6,16 @@
     ... --out <clone of the .wiki repo> --clean            the same, removing the pages it finds there first
     ... --check                                            convert everything, write nothing, report broken links
 
+How it looks is in wiki_look.py: the pages' names and order, their headers, Home and the sidebar.
+
 Pages:
-  - every .md in docs\\, named after its file;
-  - README.md of the repository;
+  - every .md in docs\\, under the name wiki_look.py gives it;
+  - README.md of the repository, as Full-tour;
   - the patch notes: their list as Patch-notes, and every update as Update-NUMBER;
   - every guide in aurora_mcp\\guides, as Guide-NAME. These are what the agent itself reads;
   - Tools: a reference of every MCP tool, read from the code, so it is never out of date;
   - Home, _Sidebar and _Footer;
-  - the pictures of docs\\images, in the wiki's own images folder.
+  - the pictures of docs\\images, in the wiki's own images folder, with the headers and cards drawn for the pages.
 
 Nothing is sent anywhere: the script only writes files. To publish the wiki:
   1. On github.com, the repository's Wiki tab: create the first page (any text). That makes the wiki's own repository.
@@ -33,21 +35,18 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import wiki_look as look  # noqa: E402  (beside this file)
+
 ROOT = HERE.parent
 NOTES = ROOT / "patchnotes"
 GUIDES = ROOT / "aurora_mcp" / "guides"
 SERVER = ROOT / "aurora_mcp" / "aurora_mcp.py"
 IMAGES = HERE / "images"
 
-# Home and the sidebar, in order. A page that isn't named here goes under "More".
-TOPICS = (
-    ("Using it", ("README", "SETUP", "USING", "LOCAL_AGENT", "SAFETY", "LINUX")),
-    ("Working on it", ("HOW_IT_WORKS", "DEVELOPING", "STATUS", "Tools")),
-)
-GUIDE_ORDER = ("start", "areas", "terrain", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items",
-               "conversations", "scripts", "nwscript", "events", "recipes", "module", "custom_content", "tilesets")
 LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s#]+\.md)(#[^)]*)?\)")
 OTHER = re.compile(r"(?<!!)\[([^\]]+)\]\((?![a-z]+:|#)([^)\s#]+)(#[^)]*)?\)")
+DRAWN = {}  # {file: svg}, the pictures build() drew
 PICTURE = re.compile(r'(!\[[^\]]*\]\(|<img\b[^>]*?\bsrc=")([^)"\s]+)')
 
 
@@ -108,22 +107,29 @@ def title(text, name):
 def tools_page():
     """The MCP tools with their arguments and descriptions, grouped as in the code."""
     source = SERVER.read_text("utf-8")
-    lines, out, group, count = source.splitlines(), [], None, 0
+    lines, out, index, group, count = source.splitlines(), [], [], None, 0
     for node in ast.parse(source).body:
         if not isinstance(node, ast.FunctionDef) or not any(getattr(d, "id", "") == "tool" for d in node.decorator_list):
             continue
         heading = next((m[1] for line in reversed(lines[:node.lineno]) if (m := re.match(r"# -+ (.+?) -+$", line))), "Tools")
         if heading != group:
             group = heading
-            out += [f"## {heading[0].upper()}{heading[1:]}", ""]
+            shown = look.TOOL_GROUPS.get(heading, f"{heading[0].upper()}{heading[1:]}")
+            out += [f"## {shown}", ""]
+            index += ["", f"**{shown}**", "", "| Tool | What it does |", "|---|---|"]
         spare = [None] * (len(node.args.args) - len(node.args.defaults)) + node.args.defaults
         given = ", ".join(a.arg + (f": {ast.unparse(a.annotation)}" if a.annotation else "")
                           + (f" = {ast.unparse(d)}" if d is not None else "") for a, d in zip(node.args.args, spare))
-        out += [f"### {node.name}", "", "```python", f"{node.name}({given})", "```", "", ast.get_docstring(node) or "", ""]
+        words = ast.get_docstring(node) or ""
+        out += [f"### {node.name}", "", "```python", f"{node.name}({given})", "```", "", words, ""]
+        words = re.sub(r"^QUICKEST way to (\w)", lambda m: m[1].upper(), words).replace(", or to ", ", or ")
+        first = re.split(r"(?<=[.:;])\s", " ".join(words.split()), maxsplit=1)[0].rstrip(".:;").replace("|", "\\|")
+        index.append(f"| [`{node.name}`](#{node.name}) | {first} |")
         count += 1
     if not count:
         raise SystemExit("No tools were found in aurora_mcp.py: has the way they are declared changed?")
-    return "\n".join([f"# Tools", "", f"All {count} tools the server gives an agent, read from `aurora_mcp/aurora_mcp.py`.", "", *out])
+    return "\n".join(["# Tools", "", f"All {count} tools the server gives an agent. You never call them yourself: say what you want, and the agent picks them.",
+                      "", "Click a name for the details.", *index, "", "<br>", "", *out])
 
 
 @functools.cache
@@ -139,35 +145,55 @@ def repository():
 def build():
     """-> ({page: text}, [broken links])"""
     files, broken = sources(), []
-    by_file = {path.resolve(): name for name, path in files.items()}
-    pages = {name: linked(path.read_text("utf-8"), path, by_file, broken) for name, path in files.items()}
-    pages["Tools"] = tools_page()
-    guides = [f"Guide-{n}" for n in GUIDE_ORDER if f"Guide-{n}" in pages]
-    guides += sorted(n for n in pages if n.startswith("Guide-") and n not in guides)
-    topics = [(head, [n for n in names if n in pages]) for head, names in TOPICS]
-    updates = [n for n in ("Patch-notes",) if n in pages] + sorted((n for n in pages if n.startswith("Update-")), reverse=True)
-    placed = {n for _, names in topics for n in names} | set(guides) | set(updates)
-    topics.insert(1, ("What is new", updates[:4]))  # the list has them all
-    topics += [("Guides the agent reads", guides), ("More", sorted(set(pages) - placed))]
-    banner = ['<img src="images/banner.jpg" alt="Aurora toolset MCP" width="100%">', ""] if (IMAGES / "banner.jpg").exists() else []
-    home = ["# Aurora toolset MCP", "", *banner, "Lets an AI agent build Neverwinter Nights modules in the real Aurora toolset, in the "
-            "background, while you do other things.", ""]
-    side = ["**[Home](Home)**", ""]
-    for head, names in topics:
-        if names:
-            home += [f"## {head}", "", *[f"- [{title(pages[n], n)}]({n})" for n in names], ""]
-            side += [f"**{head}**", "", *[f"- [{n.removeprefix('Guide-').replace('_', ' ').replace('-', ' ')}]({n})" for n in names], ""]
-    url = repository()
-    pages["Home"], pages["_Sidebar"] = "\n".join(home), "\n".join(side)
-    pages["_Footer"] = (f"Made by docs/make_wiki.py from {f'[the repository]({url})' if url else 'the repository'}. "
-                        "Edit the docs there, never here: the next run replaces every page.\n")
+    known = look.looks()
+    named = {key: known[key].name if key in known else key for key in [*files, "Tools"]}
+    by_file = {path.resolve(): named[key] for key, path in files.items()}
+    texts = {key: linked(path.read_text("utf-8"), path, by_file, broken) for key, path in files.items()}
+    texts["Tools"] = tools_page()
+    alts = {m[1]: m[2] for m in re.finditer(r'src="docs/images/([^"]+)" alt="([^"]+)"', (ROOT / "README.md").read_text("utf-8"))}
+    pages = {}
+
+    def chain(keys, guide=False):
+        """Pages that follow each other: their buttons lead from one to the next"""
+        found = [(key, known[key]) for key in keys if key in texts]
+        for i, (key, page) in enumerate(found):
+            before, after = (found[i - 1][1] if i else None), (found[i + 1][1] if i + 1 < len(found) else None)
+            pages[page.name] = look.dressed(texts[key], page, alts, before, after, guide)
+        return [page for _, page in found]
+
+    chain([key for group in look.PAGES.values() for key in group])
+    groups = {head: [f"Guide-{topic}" for topic in topics] for head, topics in look.GUIDE_GROUPS.items()}
+    chain([key for keys in groups.values() for key in keys], guide=True)
+    guides = {head: [known[key] for key in keys if key in texts] for head, keys in groups.items()}
+    chain(["Patch-notes"])
+    numbers = sorted(key for key in texts if key.startswith("Update-"))
+    shown = {key: look.Page(key, "📰", *update_title(texts[key], key)) for key in numbers}
+    for i, key in enumerate(numbers):
+        pages[key] = look.dressed(texts[key], shown[key], alts, shown[numbers[i - 1]] if i else None,
+                                  shown[numbers[i + 1]] if i + 1 < len(numbers) else None)
+    updates = [(title(texts[key], key), key) for key in reversed(numbers)]
+    more = []
+    for key in sorted(set(texts) - set(known) - set(numbers)):  # new, and not in wiki_look.py yet
+        page = look.Page(key, "📄", title(texts[key], key), "")
+        pages[key] = look.dressed(texts[key], page, alts)
+        more.append((page.title, key))
+        shown[key] = page
+    pages["Home"], pages["_Sidebar"] = look.home(alts, guides, updates, more), look.sidebar(guides, updates, more)
+    pages["_Footer"] = look.footer(repository())
+    DRAWN.clear()
+    DRAWN.update(look.drawings({**{page.name: page for key, page in known.items() if key in texts and page.name != "Full-tour"}, **shown}))
     return pages, broken
+
+
+def update_title(text, key):
+    """"Update 13: The docs as a wiki" -> ("Update 13", "The docs as a wiki")"""
+    return (*title(text, key).split(": ", 1), "")[:2]
 
 
 def main():
     parser = argparse.ArgumentParser(description="Builds a GitHub wiki from the docs. Writes files only; never publishes.")
     parser.add_argument("--out", type=Path, help="folder for the pages, such as a clone of <repo>.wiki.git")
-    parser.add_argument("--clean", action="store_true", help="first remove the .md pages in --out")
+    parser.add_argument("--clean", action="store_true", help="first remove the .md pages and drawn pictures in --out")
     parser.add_argument("--check", action="store_true", help="write nothing, report broken links")
     args = parser.parse_args()
     if not args.check and not args.out:
@@ -181,12 +207,15 @@ def main():
     if out:
         out.mkdir(parents=True, exist_ok=True)
         if args.clean:
-            for old in out.glob("*.md"):
+            for old in [*out.glob("*.md"), *out.glob("images/header-*.svg"), *out.glob("images/card-*.svg")]:
                 old.unlink()
         for name, text in pages.items():
             (out / f"{name}.md").write_text(text, "utf-8", newline="\n")
         if IMAGES.is_dir():
             shutil.copytree(IMAGES, out / "images", dirs_exist_ok=True)
+        (out / "images").mkdir(exist_ok=True)
+        for name, svg in DRAWN.items():
+            (out / "images" / name).write_text(svg, "utf-8", newline="\n")
         print(f"Written to {out}. Nothing was published: the top of docs\\make_wiki.py says how.")
     return 1 if broken else 0
 

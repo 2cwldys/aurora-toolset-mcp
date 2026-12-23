@@ -290,6 +290,8 @@ flowchart LR
     Toolset -- "text and pictures" --> Server
     Toolset -- "saves" --> Module[("NAME_agent.mod")]
     Module -- "is read to check the result" --> Server
+    Module ~~~ Room[" "]
+    style Room fill:none,stroke:none
 ```
 
 Its clicks and keys go to the toolset only, not through your real mouse. More in [How it works](docs/HOW_IT_WORKS.md).
@@ -317,7 +319,7 @@ The limits are in [Safety](docs/SAFETY.md).
 
 **[Patch notes](patchnotes/README.md)** tell what each update changed and what it does for you.
 
-`docs\make_wiki.cmd` turns these, the agent's guides and a list of all tools into a GitHub wiki.
+All of it, with the agent's guides and a list of all tools, is in the **[wiki](https://github.com/2cwldys/aurora-toolset-mcp/wiki)**.
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
