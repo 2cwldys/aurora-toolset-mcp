@@ -67,7 +67,7 @@ class Forms:
             with self.inside() as toolset:
                 things = {h: toolset.object(h) for h in boxes}
                 names = {h: name for h, thing in things.items() if (name := toolset.name(thing))}
-                colors = {h: toolset.color(things[h]) for h, name in names.items() if re.fullmatch(r"p\w*Color|Panel\d+", name)}
+                colors = {h: toolset.color(things[h]) for h, name in names.items() if re.fullmatch(r"p\w*(Color|Light\d)|Panel\d+", name)}
                 drawn = [part for h in [form["hwnd"], *boxes] for part in toolset.drawn(h)
                          if part[0] in ("TSpeedButton", "TToolButton", "TImage", "TLabel") and "eparator" not in part[1]]
             return names, self.labels.of(form["class"]), colors, drawn
@@ -100,8 +100,8 @@ class Forms:
                 entry.update(kind="tick", name=control_text(hwnd).replace("&", ""), value=bool(ask(hwnd, 0xF0)))
             elif kind == "TTrackBar":
                 entry.update(kind="slider", value=ask(hwnd, 0x400), range=(ask(hwnd, 0x401), ask(hwnd, 0x402)))
-            elif hwnd in colors and (part.endswith("Color") or entry["box"][2] - entry["box"][0] < 80):
-                entry.update({"kind": "color", "value": colors[hwnd]} if part.endswith("Color") else
+            elif hwnd in colors and (not part.startswith("Panel") or entry["box"][2] - entry["box"][0] < 80):
+                entry.update({"kind": "color", "value": colors[hwnd]} if not part.startswith("Panel") else
                              {"kind": "button", "name": part, "value": colors[hwnd]})
             elif "utton" in kind and not kind.startswith("TSpin"):
                 entry.update(kind="button", name=control_text(hwnd).replace("&", ""))
@@ -223,10 +223,19 @@ class Forms:
         for _ in range(20):
             self.panic.sleep(0.15)
             window = self.form()
-            if window["hwnd"] != before and window["class"] == "#32770":
+            if window["hwnd"] != before and window["class"] in ("#32770", "TdlgColorSelection"):
                 break
         else:
             raise RuntimeError("No color window opened. Look at the picture.")
+        if window["class"] == "TdlgColorSelection":  # lights of a tile: 32 fixed colors
+            chart = {f["value"].upper(): f["name"] for f in self.fields() if f.get("part", "").startswith("Panel")}
+            self.press_button(chart.get(value.upper(), "Cancel"))
+            self.panic.sleep(0.2)
+            if value.upper() not in chart:
+                raise ValueError(f"This light can only be: {', '.join(chart)}")
+            self.press_button("OK")
+            self.panic.sleep(0.4)
+            return self._now_color(field, value)
         boxes = lambda: {win32gui.GetDlgCtrlID(h): h for h in self._children(window["hwnd"])}
         if 706 not in boxes():
             win32gui.PostMessage(boxes()[719], 0xF5, 0, 0)  # Define Custom Colors
@@ -236,6 +245,9 @@ class Forms:
             ask(boxes()[number], 0xC, 0, ctypes.addressof(text))
         win32gui.PostMessage(boxes()[1], 0xF5, 0, 0)
         self.panic.sleep(0.4)
+        return self._now_color(field, value)
+
+    def _now_color(self, field, value):
         got = next((f["value"] for f in self.fields() if f["id"] == field["id"]), "")
         if got.lower() != value.lower():
             raise RuntimeError(f"The color is now {got}, not {value}")

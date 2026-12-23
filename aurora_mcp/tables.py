@@ -134,6 +134,22 @@ class Tables:
                 raise RuntimeError("That column couldn't be brought into view")
         return win32gui.ClientToScreen(hwnd, (x, (row - now["top"] + 1) * high + high // 2))
 
+    def pick_color(self, part, number):
+        """A square of the chart for skin, hair, tattoo, leather, cloth and metal: 16 in a row, counted from 0 at the top left."""
+        if self.form()["class"] != "TColorPicker":
+            raise RuntimeError("Open the color chart first, with the button 'Color ...'")
+        fields = self.fields()
+        layer = next(f for f in fields if f.get("part") == "TexLayerList")
+        if not 0 <= number < 176:
+            raise ValueError("The chart has the colors 0 to 175")
+        self.set_field(layer["id"], part)
+        with self.inside() as toolset:
+            left, top, right, bottom = max((box for h in [self.form()["hwnd"], *self._children(self.form()["hwnd"])]
+                                            for kind, *_, box in toolset.drawn(h) if kind == "TImage"),
+                                           key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
+        size = (right - left) / 16
+        self.click((round(left + (number % 16 + 0.5) * size), round(top + (number // 16 + 0.5) * size)))
+
     def choose_cell(self, row, column=None, value=None, table=None, button="left", count=1):
         """Click a cell, found by the texts in its row and its column's name. With a value: make it hold that."""
         hwnd, kind, _ = self.table(table)

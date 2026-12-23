@@ -23,6 +23,13 @@ Open the tab, then `read_table(contains)` and `choose_cell(row, column, value)`:
 `choose_cell("Animate Dead | Spells", "Uses", "2")` (two rows have that name). Portrait: `press_button("Portrait")`, then
 `choose_cell("GobChiefA_")` and OK. OK may warn about too many spells for the class: many standard creatures have that; Yes keeps them.
 
+Colors: Appearance > "Color ..." opens a chart: `pick_color("Hair", 100)`. Numbers are the saved Color_* values.
+
+## Creature Wizard
+`choose_menu` "creature wizard" (all object wizards exist only while an area is open). Next stays grey until the page is
+complete: the palette category must be the deepest one, and a portrait must be chosen. Going Back forgets the portrait.
+The last page before Finish is "Review Statistics". The result is a blueprint in the Custom palette, not a placed creature.
+
 ## Stats
 - Saved abilities are BASE values: racial modifiers, feats and gear are added in game. The dialog shows the total.
 - HitPoints is the rolled base without Constitution; MaxHitPoints includes it (Con bonus x level, at least 1 per level). The toolset

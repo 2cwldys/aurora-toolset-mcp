@@ -448,6 +448,14 @@ def read_form() -> str:
 
 
 @tool
+def pick_color(part: str, number: int):
+    """In the open color chart of a creature or item: part is Skin, Hair, Leather 1 ... as in its list, number the square,
+    0 to 175, 16 in a row from the top left. The saved field (such as Color_Hair) holds the same number."""
+    background()
+    return act("color", part=part, number=number)
+
+
+@tool
 def choose_file(name: str, folder: str | None = None, replace: bool = False):
     """Finish an open Save or Open window, such as for exporting or importing: name is the file's name, folder the whole path
     of the place the person asked for. Without a folder it stays in the one the window shows. Answers with the full path:

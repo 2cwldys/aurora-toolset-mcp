@@ -11,7 +11,8 @@ Pages:
   - README.md and WISHLIST.md of the repository;
   - every guide in aurora_mcp\\guides, as Guide-NAME. These are what the agent itself reads;
   - Tools: a reference of every MCP tool, read from the code, so it is never out of date;
-  - Home, _Sidebar and _Footer.
+  - Home, _Sidebar and _Footer;
+  - the pictures of docs\\images, in the wiki's own images folder.
 
 Nothing is sent anywhere: the script only writes files. To publish the wiki:
   1. On github.com, the repository's Wiki tab: create the first page (any text). That makes the wiki's own repository.
@@ -24,6 +25,7 @@ Python 3 standard library only.
 import argparse
 import ast
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -32,6 +34,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 GUIDES = ROOT / "aurora_mcp" / "guides"
 SERVER = ROOT / "aurora_mcp" / "aurora_mcp.py"
+IMAGES = HERE / "images"
 
 # Home and the sidebar, in order. A page that isn't named here goes under "More".
 TOPICS = (
@@ -41,6 +44,7 @@ TOPICS = (
 GUIDE_ORDER = ("start", "areas", "terrain", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items",
                "conversations", "scripts", "nwscript", "events", "recipes", "module", "custom_content")
 LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s#]+\.md)(#[^)]*)?\)")
+PICTURE = re.compile(r'(!\[[^\]]*\]\(|<img\b[^>]*?\bsrc=")([^)"\s]+)')
 
 
 def sources():
@@ -61,11 +65,20 @@ def linked(text, path, by_file, broken):
             broken.append(f"{path.relative_to(ROOT)} -> {match[2]}")
             return match[0]
         return f"[{match[1]}]({by_file[target]}{match[3] or ''})"
+
+    def picture(match):
+        target = (path.parent / match[2]).resolve()
+        if "://" in match[2]:
+            return match[0]
+        if IMAGES not in target.parents or not target.is_file():
+            broken.append(f"{path.relative_to(ROOT)} -> {match[2]}")
+            return match[0]
+        return f"{match[1]}images/{target.relative_to(IMAGES).as_posix()}"
     out, code = [], False
     for line in text.replace("\r\n", "\n").split("\n"):
         if line.lstrip().startswith("```"):
             code = not code
-        out.append(line if code else LINK.sub(one, line))
+        out.append(line if code else PICTURE.sub(picture, LINK.sub(one, line)))
     return "\n".join(out).strip() + "\n"
 
 
@@ -114,7 +127,8 @@ def build():
     topics = [(head, [n for n in names if n in pages]) for head, names in TOPICS]
     placed = {n for _, names in topics for n in names} | set(guides)
     topics += [("Guides the agent reads", guides), ("More", sorted(set(pages) - placed))]
-    home = ["# Aurora toolset MCP", "", "Lets an AI agent build Neverwinter Nights modules in the real Aurora toolset, in the "
+    banner = ['<img src="images/banner.jpg" alt="Aurora toolset MCP" width="100%">', ""] if (IMAGES / "banner.jpg").exists() else []
+    home = ["# Aurora toolset MCP", "", *banner, "Lets an AI agent build Neverwinter Nights modules in the real Aurora toolset, in the "
             "background, while you do other things.", ""]
     side = ["**[Home](Home)**", ""]
     for head, names in topics:
@@ -149,6 +163,8 @@ def main():
                 old.unlink()
         for name, text in pages.items():
             (out / f"{name}.md").write_text(text, "utf-8", newline="\n")
+        if IMAGES.is_dir():
+            shutil.copytree(IMAGES, out / "images", dirs_exist_ok=True)
         print(f"Written to {out}. Nothing was published: the top of docs\\make_wiki.py says how.")
     return 1 if broken else 0
 

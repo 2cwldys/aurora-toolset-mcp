@@ -545,10 +545,11 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             pass  # windows with no children raise here
         return [h for h in found if win32gui.IsWindowVisible(h)]
 
-    def menu_items(self):
-        """{menu name: command number}. The menu draws itself, so the names come from the program file."""
+    def menu_items(self, fresh=False):
+        """{menu name: command number}. The menu draws itself, so the names come from the program file. It grows when an area
+        is opened: ask for it fresh when something is missing."""
         main = self.main()
-        if not hasattr(self, "_menu"):
+        if fresh or not hasattr(self, "_menu"):
             self._menu = read_menu(main, exe_path(self.pid))
         return self._menu
 
@@ -557,13 +558,16 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         main, wanted = self.main(), re.sub(r"[^a-z0-9]", "", name.lower())
         if not win32gui.IsWindowEnabled(main):
             raise RuntimeError("The main window is waiting for a dialog. Answer that first.")
-        items = self.menu_items()
         wanted = {"moduleproperties": "viewproperties"}.get(wanted, wanted)  # its odd name inside the program
-        alike = [n for n in items if wanted and wanted in n]
-        if wanted not in items and len(alike) == 1:
-            wanted = alike[0]
-        if wanted not in items:
-            raise ValueError(f"No menu command {name!r}. Commands: {', '.join(items)}")
+        for fresh in (False, True):
+            items = self.menu_items(fresh)
+            alike = [n for n in items if wanted and wanted in n]
+            if wanted not in items and len(alike) == 1:
+                wanted = alike[0]
+            if wanted in items:
+                break
+        else:
+            raise ValueError(f"No menu command {name!r}. Some only appear while an area is open. Commands: {', '.join(items)}")
         with PointerGuard(4):
             win32gui.PostMessage(main, 0x111, items[wanted], 0)
 
@@ -618,11 +622,14 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
     def question(self):
         """(title, words, [buttons]) of a question or error window that waits for an answer, or None."""
         window = next((w for w in self.windows() if win32gui.IsWindowEnabled(w["hwnd"])), None)
-        if not window or window["class"] in ("TfrmFrame", "TdlgScriptEditor", "TdlgConversationEditor") or BUSY.search(window["title"]):
+        if not window or window["class"] in ("TfrmFrame", "TdlgScriptEditor", "TdlgConversationEditor",
+                                                "TdlgColorSelection", "TColorPicker") or "Wizard" in window["class"] or BUSY.search(window["title"]):
             return None
         kinds = [(win32gui.GetClassName(h), h) for h in self._children(window["hwnd"]) if win32gui.IsWindowVisible(h)]
         if any(re.search("edit|memo|combo|tree|list|tab|page", kind, re.I) for kind, _ in kinds):
             return None  # a normal form
+        if sum("check" in kind.lower() or "radio" in kind.lower() for kind, _ in kinds) > 1:  # one can be "never warn again"
+            return None
         buttons = [control_text(h).replace("&", "") for kind, h in kinds if "button" in kind.lower()]
         if not 1 <= len([b for b in buttons if b]) <= 5:
             return None

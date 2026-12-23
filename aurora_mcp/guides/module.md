@@ -58,7 +58,7 @@ Ask the user before starting the game: it opens on their screen and may already 
 Save first. Build > Test Module or F9 loads the module with a test character. F9 is unreliable for combat and AI timing: for a
 real test start the game normally (or `nwnmain.exe +TestNewModule "<mod file name>"`). Don't save from the F9 prompt.
 Build > Build Module compiles all scripts and palettes, recalculates creature CR and reports missing or unused resources.
-Run it before handing over; read every error. "Missing blueprint" means a placed or encounter creature has no source.
+Run it before handing over (it can take over a minute); read every error. "Missing blueprint" means a placed or encounter creature has no source.
 In game: DebugMode 1 in the console, then dm_god, dm_jump, dm_givexp 1000 for testing (unconfirmed for all versions).
 
 ## Performance

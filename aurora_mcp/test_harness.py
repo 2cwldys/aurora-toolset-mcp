@@ -324,6 +324,8 @@ class Tests(unittest.TestCase):
             self.assertIn(f"Guide-{topic}", pages["Home"])
         self.assertIn("### list_door_slots", pages["Tools"])
         self.assertIn("(HOW_IT_WORKS)", pages["DEVELOPING"])
+        self.assertIn('src="images/banner.jpg"', pages["README"])
+        self.assertNotIn("docs/images", pages["README"])
 
     def test_loot(self):
         self.write_areas()
@@ -626,6 +628,39 @@ class Tests(unittest.TestCase):
         for wrong in (("Animate Dead",), ("Nothing",), ("Hide", "Level")):
             with self.assertRaises(ValueError):
                 desk.choose_cell(*wrong)
+
+    def test_menus_that_grow_charts_and_wizards(self):
+        from contextlib import nullcontext
+        from unittest import mock
+        import background
+        desk = background.BackgroundWindow.__new__(background.BackgroundWindow)
+        desk.panic, desk.main, desk.click = mock.Mock(), lambda: 1, mock.Mock()
+        menus = [{"save": 3}, {"save": 3, "creaturewizard": 7}]
+        desk.menu_items = lambda fresh=False: menus[fresh]
+        with mock.patch.object(background, "win32gui") as gui, mock.patch.object(background, "PointerGuard"):
+            desk.choose_menu("Creature Wizard")
+            gui.PostMessage.assert_called_with(1, 0x111, 7, 0)
+            with self.assertRaisesRegex(ValueError, "while an area is open"):
+                desk.choose_menu("Nothing")
+
+            gui.GetClassName.side_effect = lambda h: h
+            gui.IsWindowEnabled.return_value = gui.IsWindowVisible.return_value = True
+            gui.GetWindowText.return_value = "Yes"
+            desk._children = lambda h: ["TButton"] + ["TCheckBox"] * 2
+            for kind in ("TfrmCreatureWizard", "TColorPicker", "TdlgTileProperties"):  # none of them is a question
+                desk.windows = lambda: [{"hwnd": 5, "class": kind, "title": "x"}]
+                self.assertIsNone(desk.question())
+
+        desk.form = lambda: {"class": "TColorPicker", "hwnd": 5}
+        desk.fields = lambda: [{"part": "TexLayerList", "id": 9}]
+        desk.set_field, desk._children = mock.Mock(), lambda h: []
+        chart = mock.Mock(drawn=lambda h: [("TImage", "a", (0, 0, 9, 9)), ("TImage", "b", (100, 200, 420, 420))])
+        desk.inside = lambda: nullcontext(chart)
+        desk.pick_color("Hair", 100)  # row 6, column 4
+        desk.set_field.assert_called_with(9, "Hair")
+        desk.click.assert_called_with((190, 330))
+        with self.assertRaises(ValueError):
+            desk.pick_color("Hair", 176)
 
 
 if __name__ == "__main__":

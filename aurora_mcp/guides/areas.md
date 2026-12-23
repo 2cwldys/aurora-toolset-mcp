@@ -22,6 +22,10 @@ Interior: set Interior, usually Always Day or Night, no sky, rain or snow. Caves
 Exterior: Cycle Day and Night, light fog, a skybox. The flags change hearing through walls, map reveal and some feats.
 Night areas and dungeons need light: per tile lights (Tile_MainLight1/2, source lights) or light placeables.
 Avoid area heartbeat scripts. Note old values before changing them.
+Lights of one tile: `press_button` "Select Terrain", right-click the tile > Tile Properties, `set_field` a light. It has 32 fixed
+colors; a wrong one gives an error that lists them.
+Size: `choose_menu` "resize", `set_field` Rows or Columns, OK, `save_module`, then `fit_view` again.
+Too dark to see? The toolbar's "tbUseAreaLighting" switches to plain light. It changes only the view; switch it back after.
 
 ## Doors and building pairs
 Doors snap only to a tile's door slot. A slot either forces the tile's own door look or takes generic doors.

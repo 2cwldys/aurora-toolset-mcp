@@ -24,6 +24,10 @@ Last updated 2026-12-23. "Proven" means done on the real toolset and then confir
 | Sounds, traps, waypoints | Placed; trap difficulty, patrol waypoint tags and map note text set |
 | Start location | Moved by placing it |
 | Item wizard | A magical sword, start to finish |
+| Creature wizard | A human fighter, start to finish |
+| Area size | An area made one row larger |
+| Looks and tile lights | Head and hair color of a person; the light of one tile |
+| Verify Module | Run to the end (over a minute), its complaints read |
 | Find Instance, area statistics | Searched and read |
 | Export and import | A script exported to a chosen folder; import tried up to the page that lists what it would replace |
 | Warnings and questions | Read word for word, also the toolset's own drawn ones |
@@ -38,7 +42,7 @@ Last updated 2026-12-23. "Proven" means done on the real toolset and then confir
 
 ## Not done yet
 - Choosing monsters by level for a party, start to finish.
-- Looked at, not changed: Resize Area, body parts and colors of human-like creatures.
-- Not opened: store, creature, encounter, door and plot wizards, Rotate Area, Verify Module, lights of single tiles, item colors.
+- Opened and read, not finished: store, encounter, door, placeable, sound, trigger, waypoint and plot wizards; Rotate Area.
+- Item colors and shapes.
 - Starting the game to preview a module.
 - A small local model with a terminal prompt (second stage).
