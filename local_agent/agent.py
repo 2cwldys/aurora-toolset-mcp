@@ -39,7 +39,7 @@ SIZES = ((4, "qwen3.5:4b", 3.3, 24576, "small: quick, check its work"),
          (24, "qwen3.8:27b", 18, 32768, "large: should be the most able"))
 STEPS = 60             # tool calls for one request, then it asks whether to go on
 SKIP = {"list_controls", "save_skill", "run_skill", "save_note", "resume", "calibrate_view", "scroll", "drag", "start_recording", "stop_recording",
-        "save_preview", "clear_previews", "fast_mode"}  # not useful to a small model, or not its decision
+        "save_preview", "clear_previews", "fast_mode", "make_tileset"}  # not useful to a small model, or not its decision
 SLOW = 4               # seconds for one answer: a model slower than this waits while the user types
 WHOLE_JOBS = {"new_area", "place", "set_properties", "link_areas", "shape_terrain", "edit_blueprint", "write_conversation", "make_script"}
 FAST = re.compile(r"\b(fast mode|fast-mode|autopilot|auto pilot|quickly|as fast as|as quick(ly)? as|asap)\b", re.I)
@@ -203,7 +203,7 @@ WORDS = {"guide": "Reads the guide: {topic}", "open_module": "Opens the module {
          "edit_blueprint": "Edits the {kind} {name}", "write_conversation": "Writes the conversation {name}", "make_script": "Writes and compiles {name}",
          "write_script": "Writes the script {name}", "compile_script": "Compiles {name}",
          "read_script": "Reads the script {name}", "change_script": "Changes the script {name}", "save_module": "Saves the module",
-         "update_original": "Your own module: {module}",
+         "update_original": "Your own module: {module}", "use_tileset": "Puts the tileset {name} into the module", "add_haks": "Adds {haks}",
          "set_parameters": "Sets the script's parameters: {values}", "close_toolset": "Closes the toolset"}
 
 

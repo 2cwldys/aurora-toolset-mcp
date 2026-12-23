@@ -1,0 +1,50 @@
+{
+  "prefix": "ztf10",
+  "name": "Village Green",
+  "description": "Example: buildings made in Blender on grass, with a road",
+  "interior": false,
+  "floorSurface": "Grass",
+  "doors": true,
+  "paletteLabels": true,
+  "geometry": {
+    "wallHeight": 3.5,
+    "plinthHeight": 0.4,
+    "plinthDepth": 0.12,
+    "corniceHeight": 0.25,
+    "corniceDepth": 0.1,
+    "pillarRadius": 0.3,
+    "pilasters": false,
+    "glowStrip": null
+  },
+  "features": [
+    {
+      "name": "Cottage",
+      "strref": 63344,
+      "size": [1, 1],
+      "parts": [{ "shape": "model", "file": "art/cottage.glb" }],
+      "doors": [{ "part": 0, "side": "S" }]
+    },
+    {
+      "name": "Watchtower",
+      "strref": 63344,
+      "size": [1, 1],
+      "parts": [{ "shape": "model", "file": "art/watchtower.glb" }],
+      "doors": [{ "part": 0, "side": "S" }]
+    }
+  ],
+  "crossers": [
+    {
+      "name": "Road",
+      "strref": 63641,
+      "width": 3.5,
+      "surface": "Dirt",
+      "texture": { "pattern": "rough", "size": 512, "rows": 1, "cols": 1, "stagger": false, "tint": [0.52, 0.4, 0.26], "mortar": [0.36, 0.27, 0.17], "joint": 1, "seed": 311 }
+    }
+  ],
+  "textures": {
+    "floor": { "pattern": "rough", "size": 1024, "rows": 1, "cols": 1, "stagger": false, "tint": [0.32, 0.45, 0.17], "mortar": [0.2, 0.31, 0.1], "joint": 1, "seed": 301 },
+    "wall": { "pattern": "blocks", "size": 1024, "rows": 6, "cols": 4, "stagger": true, "tint": [0.55, 0.53, 0.48], "mortar": [0.24, 0.23, 0.2], "joint": 5, "seed": 302 },
+    "trim": { "pattern": "blocks", "size": 512, "rows": 2, "cols": 2, "stagger": false, "tint": [0.62, 0.59, 0.53], "mortar": [0.28, 0.27, 0.24], "joint": 5, "seed": 303 },
+    "cap": { "pattern": "rough", "size": 512, "rows": 1, "cols": 1, "stagger": false, "tint": [0.27, 0.38, 0.15], "mortar": [0.17, 0.26, 0.09], "joint": 1, "seed": 304 }
+  }
+}

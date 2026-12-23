@@ -5,8 +5,8 @@ A module uses .hak files (models, tilesets, 2da tables) and at most one custom .
    overwrites. `list_custom_content` shows what is installed and what the module uses.
 2. Get the hak ORDER from the pack's own readme for that exact version. Don't rely on memory. The higher hak wins.
 3. If the toolset was open during copying, have the user close it and open the module again, so it sees the files.
-4. `save_module` first. Then Edit > Module Properties > Custom Content: choose the .tlk, add each hak from the dropdown,
-   and put them in order. Look after every few haks. Confirm; the toolset may take a while to rebuild.
+4. `add_haks` adds them by name, the highest first, below the ones the module has. The toolset then builds the module again, which takes minutes.
+   For a .tlk or another order: `save_module` first, then Edit > Module Properties > Custom Content.
 5. `save_module`, then `verify_custom_content` with the full ordered list.
 6. New tilesets then appear in the area wizard, and new appearances in object properties. Some packs also ship .erf files
    of ready-made blueprints: File > Import. Read any overwrite warning.

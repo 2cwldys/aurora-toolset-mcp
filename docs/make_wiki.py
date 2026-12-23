@@ -42,7 +42,7 @@ TOPICS = (
     ("Working on it", ("HOW_IT_WORKS", "DEVELOPING", "STATUS", "Tools")),
 )
 GUIDE_ORDER = ("start", "areas", "terrain", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items",
-               "conversations", "scripts", "nwscript", "events", "recipes", "module", "custom_content")
+               "conversations", "scripts", "nwscript", "events", "recipes", "module", "custom_content", "tilesets")
 LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s#]+\.md)(#[^)]*)?\)")
 PICTURE = re.compile(r'(!\[[^\]]*\]\(|<img\b[^>]*?\bsrc=")([^)"\s]+)')
 

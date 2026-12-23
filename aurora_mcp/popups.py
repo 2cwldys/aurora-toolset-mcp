@@ -16,6 +16,7 @@ KNOWN = (
     (r"script resource .* not found", "An #include names a file that doesn't exist. OK, then correct the name, or write and save that "
                                       "include first."),
     (r"maximum of \d+ .*spells", "Many standard creatures have more spells than their class allows. Yes keeps them."),
+    (r"change the list of Hak", "Normal when adding a hak: Yes. The toolset then builds the whole module again, which can take minutes."),
     (r"could not delete the temporary", "Harmless: OK. The folder is removed when the toolset closes."),
     (r"save.*(changes|modified)|(changes|modified).*save", "Yes keeps the work. No throws it away: only if the user said so."),
     (r"already exists|overwrite|replace", "Yes only if it is the thing you are changing on purpose. Otherwise No, and use another name."),

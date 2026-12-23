@@ -34,6 +34,16 @@ Documents in OneDrive is handled. Otherwise set these as Windows environment var
 
 In the toolset's options, keep the built-in script editor.
 
+## Making your own tilesets
+Optional. The [tile maker](../nwntilemaker) by Gryphoth needs two programs that are not in this repository, and internet once:
+
+1. Install [Node.js](https://nodejs.org) 22 or later and [Blender](https://www.blender.org) 4.2 or later.
+2. Run `nwntilemaker\setup.cmd`. It gets its packages, looks for Blender and your game, and runs its tests.
+3. To let the agent model buildings by itself, set up one of the two Blender tools in [submodules](../submodules).
+   In a clone, `git submodule update --init --depth 1` fetches them.
+
+Then ask: `Make a tileset of a desert town with two houses and a well, and add it to this module.`
+
 ## CEP and other custom content
 Download and extract it yourself, then ask:
 `Install the CEP from C:\Downloads\CEP and add it to this module, using the hak order in its readme: <paste the order>.`

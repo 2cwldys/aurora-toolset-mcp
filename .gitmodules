@@ -1,0 +1,12 @@
+[submodule "submodules/rust-blender-mcp"]
+	path = submodules/rust-blender-mcp
+	url = https://github.com/EL4CTEO/rust-blender-mcp.git
+	shallow = true
+	ignore = dirty
+	branch = main
+[submodule "submodules/baku"]
+	path = submodules/baku
+	url = https://github.com/anomalyco/baku.git
+	shallow = true
+	ignore = dirty
+	branch = dev

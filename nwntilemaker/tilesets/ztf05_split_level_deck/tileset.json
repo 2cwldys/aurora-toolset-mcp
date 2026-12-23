@@ -1,0 +1,106 @@
+{
+  "prefix": "ztf05",
+  "heights": {
+    "step": 5
+  },
+  "name": "Split Level Deck",
+  "description": "Example: interior deck testing raise and lower",
+  "interior": true,
+  "floorSurface": "Metal",
+  "doors": true,
+  "geometry": {
+    "wallHeight": 5,
+    "plinthHeight": 0.4,
+    "plinthDepth": 0.12,
+    "corniceHeight": 0.25,
+    "corniceDepth": 0.1,
+    "pillarRadius": 0.3,
+    "pilasters": true,
+    "glowStrip": {
+      "height": 2.6,
+      "color": [
+        0.1,
+        0.75,
+        1
+      ]
+    }
+  },
+  "textures": {
+    "floor": {
+      "pattern": "panels",
+      "size": 1024,
+      "rows": 4,
+      "cols": 4,
+      "stagger": false,
+      "tint": [
+        0.3,
+        0.33,
+        0.36
+      ],
+      "mortar": [
+        0.05,
+        0.05,
+        0.06
+      ],
+      "joint": 4,
+      "seed": 301
+    },
+    "wall": {
+      "pattern": "panels",
+      "size": 1024,
+      "rows": 2,
+      "cols": 3,
+      "stagger": false,
+      "tint": [
+        0.42,
+        0.45,
+        0.48
+      ],
+      "mortar": [
+        0.07,
+        0.07,
+        0.08
+      ],
+      "joint": 4,
+      "seed": 302
+    },
+    "trim": {
+      "pattern": "solid",
+      "size": 256,
+      "rows": 1,
+      "cols": 1,
+      "stagger": false,
+      "tint": [
+        0.2,
+        0.22,
+        0.24
+      ],
+      "mortar": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "joint": 1,
+      "seed": 303
+    },
+    "cap": {
+      "pattern": "blocks",
+      "size": 256,
+      "rows": 2,
+      "cols": 2,
+      "stagger": false,
+      "tint": [
+        0.05,
+        0.05,
+        0.055
+      ],
+      "mortar": [
+        0.02,
+        0.02,
+        0.025
+      ],
+      "joint": 3,
+      "seed": 41
+    }
+  }
+}

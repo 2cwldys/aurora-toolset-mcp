@@ -575,6 +575,42 @@ class Jobs:
         return done
 
     # ---- areas -----------------------------------------------------------------
+    def add_haks(self, haks):
+        """Add installed haks to the module, below the ones it has. -> the haks that were new"""
+        there = [h.lower() for h in content.in_module(self.drv.check)[0]]
+        new = [h for h in dict.fromkeys(h.lower().removesuffix(".hak") for h in haks) if h not in there]
+        missing = [h for h in new if not (content.destination("x.hak") / f"{h}.hak").is_file()]
+        if missing:
+            raise ValueError(f"Not in the game's hak folder: {', '.join(missing)}. Copy them there with install_custom_content first.")
+        if not new:
+            return []
+        self.do("menu", command="module properties")
+        try:
+            self.do("tab", tab="Custom Content")
+            for hak in new:
+                self.do("field", id="cbHakFile", value=hak)
+                self.do("button", text="Add")
+            for hak in reversed(new) if there else ():  # the toolset puts them on top, where they would win over the ones before
+                self.do("choose", path=[hak])
+                for _ in there:
+                    self.do("button", text="Move Down")
+        except Exception:
+            self.do("button", text="Cancel")
+            raise
+        self.do("button", text="OK")
+        if (asked := self.drv.question()) and "change the list of Hak" in asked[1]:  # it builds the whole module again
+            self.do("button", text="Yes")
+            self.desk.settle(900)
+            self.drv.rest(0.5)
+            if "Build" in self.desk.form()["title"]:
+                self.do("button", text="Done")
+        self.waiting()
+        self.saved()
+        now = [h.lower() for h in content.in_module(self.drv.check)[0]]
+        if now != there + new:
+            raise RuntimeError(f"The saved module uses {now}, not {there + new}")
+        return new
+
     def new_area(self, name, tileset, width, height):
         if not (2 <= width <= 32 and 2 <= height <= 32):
             raise ValueError("Width and height are 2 to 32 tiles of 10 m")

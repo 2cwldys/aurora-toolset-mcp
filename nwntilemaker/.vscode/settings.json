@@ -1,0 +1,14 @@
+{
+  "files.exclude": {
+    "**/node_modules": true
+  },
+  "search.exclude": {
+    "archive": true,
+    "export": true,
+    "tilesets/*/out": true
+  },
+  "files.watcherExclude": {
+    "**/tilesets/*/out/**": true,
+    "**/export/**": true
+  }
+}

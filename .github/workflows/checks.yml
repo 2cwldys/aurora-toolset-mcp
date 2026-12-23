@@ -51,6 +51,23 @@ jobs:
           for file in *.whl; do
             grep -q "$(sha256sum "$file" | cut -d' ' -f1)" ../requirements.lock || [[ $file == pip-* ]] || { echo "$file isn't in requirements.lock"; exit 1; }
           done
+  tilesets:
+    name: Tile maker
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: nwntilemaker
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Packages, exactly the locked ones
+        run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Tests
+        run: node --test "tools/test/*.test.js"
+      - name: Every example is a valid design
+        run: node tools/tileforge.js list
   wine:
     name: Linux through Wine (experimental)
     runs-on: ubuntu-latest

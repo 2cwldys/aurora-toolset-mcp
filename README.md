@@ -8,7 +8,7 @@
 <br>
 <img src="docs/images/badge_windows.svg" alt="Windows 11"> <img src="docs/images/badge_python.svg" alt="Python 3.13 included"> <img src="docs/images/badge_mouse.svg" alt="Your mouse stays yours"> <img src="docs/images/badge_stop.svg" alt="Stop with Ctrl+Alt+End">
 
-**[Start](#-start)** · **[Fast mode](#-fast-mode)** · **[See it work](#-see-it-work)** · **[What it can build](#-what-it-can-build)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)**
+**[Start](#-start)** · **[Fast mode](#-fast-mode)** · **[New tilesets](#-build-your-own-tilesets)** · **[See it work](#-see-it-work)** · **[What it can build](#-what-it-can-build)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)**
 
 </div>
 
@@ -37,6 +37,8 @@ An **orange frame** around the toolset shows that the agent is in control.
 > *Make a longsword that deals cold damage, with a description that hints at its past.*
 
 > *When a goblin dies, its friends should flee. Change a copy of the default script for that.*
+
+> *Make a new tileset of a snowy village with timber houses, and build an area with it.*
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
@@ -111,6 +113,9 @@ Conversations with conditions, actions and script parameters, and journal entrie
 
 **🧩 Scripts**<br>
 Written, compiled and attached to events, errors explained; changes to the game's default scripts too
+
+**🧱 New tilesets**<br>
+Made from nothing, with [your own buildings from Blender](#-build-your-own-tilesets)
 
 **📦 Files**<br>
 Exports to the folder you name, and tells you the full path
@@ -198,6 +203,31 @@ The agent's own thinking comes on top.
 
 </details>
 
+## 🧱 Build your own tilesets
+
+Nothing fits your world? **Build a tileset from scratch, and the agent uses it in the toolset right away.**
+
+> *Make a tileset of a green village with a cottage and a stone watchtower. Then build a small village with it.*
+
+<img src="docs/images/tileset.jpg" alt="A cottage and a watchtower modeled in Blender, and the same buildings placed in the Aurora toolset with a road" width="100%">
+
+1. **It designs the tileset:** ground, walls, doors, roads, cliffs with stairs, colors and textures.
+2. **It models the buildings in Blender,** or you give it your own `.glb` files.
+3. **It builds and checks** hundreds of details in seconds, and looks at the pictures.
+4. **It puts the tileset into your module,** makes an area with it, and places the buildings.
+
+The result is an ordinary `.hak` file that works without this project.
+
+**You need:** [Node.js](https://nodejs.org) 22 or later and [Blender](https://www.blender.org) 4.2 or later (tested with 5.3). Then run **`nwntilemaker\setup.cmd`** once.<br>
+**To let the agent model by itself:** connect one of the two Blender tools in [`submodules`](submodules).<br>
+**By hand, and all details:** see the [tile maker](nwntilemaker).
+
+Finished tilesets are in `nwntilemaker\export`. That folder stays on your computer and is never uploaded.
+
+**The tile maker was made by Gryphoth.** Thank you!
+
+<img src="docs/images/divider.svg" alt="" width="100%">
+
 ## 🏠 No Claude? Use the local agent
 
 A model on **your own computer** can use the same tools, with no account and no usage limit.<br>
@@ -271,7 +301,7 @@ The limits are in [Safety](docs/SAFETY.md).
 | [Using it](docs/USING.md) | [Working on it](docs/DEVELOPING.md) |
 | [The local agent](docs/LOCAL_AGENT.md) | [Status](docs/STATUS.md) |
 | [Safety](docs/SAFETY.md) | |
-| [Linux](docs/LINUX.md) | |
+| [Linux](docs/LINUX.md) | [Tile maker](nwntilemaker) |
 
 `docs\make_wiki.cmd` turns these, the agent's guides and a list of all tools into a GitHub wiki.
 
@@ -279,7 +309,8 @@ The limits are in [Safety](docs/SAFETY.md).
 
 <div align="center">
 
-[GPLv3](LICENSE). The bundled packages in `vendor` keep their own licenses.
+[GPLv3](LICENSE). The bundled packages in `vendor` and the projects in `submodules` keep their own licenses.<br>
+Tile maker by **Gryphoth** · [rust-blender-mcp](https://github.com/EL4CTEO/rust-blender-mcp) by EL4CTEO · [baku](https://github.com/anomalyco/baku) by anomalyco
 
 <sub>A fan project, not made or endorsed by BioWare, Beamdog or Anthropic.<br>
 Neverwinter Nights and the Aurora toolset belong to their owners.</sub>

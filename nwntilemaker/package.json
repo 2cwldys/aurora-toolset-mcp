@@ -1,0 +1,22 @@
+{
+  "name": "nwntilemaker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Makes NWN:EE tilesets. By Gryphoth.",
+  "bin": {
+    "tileforge": "tools/tileforge.js"
+  },
+  "scripts": {
+    "forge": "node tools/tileforge.js",
+    "regress": "node tools/regress.js",
+    "test": "node --test \"tools/test/*.test.js\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.4.0",
+    "zod": "^4.6.7"
+  }
+}

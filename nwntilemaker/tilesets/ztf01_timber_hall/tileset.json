@@ -1,0 +1,96 @@
+{
+  "prefix": "ztf01",
+  "name": "Timber Hall",
+  "description": "Example: log walls over a flagstone floor",
+  "interior": true,
+  "floorSurface": "Stone",
+  "doors": true,
+  "geometry": {
+    "wallHeight": 4.5,
+    "plinthHeight": 0.4,
+    "plinthDepth": 0.12,
+    "corniceHeight": 0.25,
+    "corniceDepth": 0.1,
+    "pillarRadius": 0.3,
+    "pilasters": true,
+    "glowStrip": null
+  },
+  "textures": {
+    "floor": {
+      "pattern": "blocks",
+      "size": 1024,
+      "rows": 5,
+      "cols": 5,
+      "stagger": false,
+      "tint": [
+        0.46,
+        0.44,
+        0.4
+      ],
+      "mortar": [
+        0.12,
+        0.1,
+        0.08
+      ],
+      "joint": 4,
+      "seed": 103
+    },
+    "wall": {
+      "pattern": "planks",
+      "size": 1024,
+      "rows": 1,
+      "cols": 10,
+      "stagger": false,
+      "tint": [
+        0.42,
+        0.27,
+        0.15
+      ],
+      "mortar": [
+        0.06,
+        0.04,
+        0.03
+      ],
+      "joint": 3,
+      "seed": 101
+    },
+    "trim": {
+      "pattern": "planks",
+      "size": 512,
+      "rows": 1,
+      "cols": 3,
+      "stagger": false,
+      "tint": [
+        0.3,
+        0.19,
+        0.11
+      ],
+      "mortar": [
+        0.05,
+        0.03,
+        0.02
+      ],
+      "joint": 3,
+      "seed": 102
+    },
+    "cap": {
+      "pattern": "blocks",
+      "size": 256,
+      "rows": 2,
+      "cols": 2,
+      "stagger": false,
+      "tint": [
+        0.05,
+        0.05,
+        0.055
+      ],
+      "mortar": [
+        0.02,
+        0.02,
+        0.025
+      ],
+      "joint": 3,
+      "seed": 41
+    }
+  }
+}

@@ -30,6 +30,7 @@ from jobs import Jobs, listed, ready
 from land import Land
 import popups
 import preview
+import tilesets
 from leftovers import Leftovers
 from original import Original, stamp
 from driver import Driver, back_up, working_copy
@@ -1116,6 +1117,37 @@ def install_custom_content(source: str) -> str:
     """Copy .hak, .tlk, .erf and .bmu files from a folder, .zip or file the user named into the game's folders. Never
     overwrites. This makes them available; adding them to the module is done in Module Properties."""
     return json.dumps(content.install(source))
+
+
+@tool
+def make_tileset(design: dict[str, Any], files: dict[str, str] | None = None):
+    """Make a new tileset from nothing with the tile maker, check it, and show it. Read guide('tilesets') first. design is its tileset.json;
+    what you leave out comes from a neutral starter, or from the tileset with the same prefix if you change one. files: models and
+    pictures to use, {"art/house.glb": "C:/where/it/is/now.glb"}. Example: {"name": "Red Desert", "description": "Sand and ruins",
+    "interior": false, "floorSurface": "Sand", "features": [{"name": "House", "strref": 63344, "size": [1, 1],
+    "parts": [{"shape": "model", "file": "art/house.glb"}], "doors": [{"part": 0, "side": "S"}]}]}. Then use_tileset."""
+    folder, hak, checks = tilesets.make(design, files)
+    return [f"Made {hak.stem} (tileset {folder.name[:5]}), {hak}\n{checks}\nLook at the pictures, then use_tileset({hak.stem!r}).",
+            *(Image(data=path.read_bytes(), format="jpeg") for path in tilesets.pictures(folder))]
+
+
+@tool
+def use_tileset(name: str) -> str:
+    """Put a finished tileset into the open module: copies its .hak to the game's hak folder, adds it to the module, saves and checks. The
+    toolset then builds the whole module again, which can take minutes. After that new_area can use it."""
+    hak, prefix, new = tilesets.install(name)
+    added = jobs().add_haks([hak])
+    if new and not added:
+        return f"{hak}.hak was renewed, but the open module still shows the old one. close_toolset, then open_module, to see the new one."
+    return f"{hak} is in the module and saved. Make an area with it: new_area(.., tileset={prefix!r}, ..)" if added else "The module uses it already"
+
+
+@tool
+def add_haks(haks: list[str]) -> str:
+    """Add installed haks to the open module by name, the highest first, save, and check. They go below the ones it already
+    uses. A tileset in one of them can then be used with new_area."""
+    new = jobs().add_haks(haks)
+    return f"Added and saved: {', '.join(new)}" if new else "The module uses them already"
 
 
 @tool

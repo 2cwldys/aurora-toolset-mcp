@@ -1022,6 +1022,46 @@ class Tests(unittest.TestCase):
         self.assertEqual({n: found[n] for n in ("eTag", "eHard", "eSecretDoorDC")},
                          {"eTag": {"Tag"}, "eHard": {"Hardness"}, "eSecretDoorDC": {"Secret Door DC"}})
 
+    def test_a_tileset_goes_to_the_game_without_replacing_something_else(self):
+        import tilesets
+        with tempfile.TemporaryDirectory() as folder:
+            game, export = Path(folder) / "game", Path(folder) / "export"
+            export.mkdir()
+
+            def hak(path, name, text):
+                with path.open("wb") as file, erf.Writer(file) as out:
+                    out.add_file_data(f"{name}.set", text)
+            hak(export / "desert.hak", "ztf11", b"one")
+            with mock.patch.object(tilesets, "EXPORT", export), mock.patch.object(content, "destination", lambda name: game):
+                self.assertEqual(tilesets.install("desert"), ("desert", "ztf11", True))
+                self.assertEqual(tilesets.install("Desert.hak"), ("desert", "ztf11", False))
+                hak(export / "desert.hak", "ztf11", b"newer")
+                self.assertEqual(tilesets.install("desert"), ("desert", "ztf11", True))
+                self.assertEqual((game / "desert.hak").read_bytes(), (export / "desert.hak").read_bytes())
+                hak(game / "desert.hak", "other", b"not ours")
+                kept = (game / "desert.hak").read_bytes()
+                with self.assertRaisesRegex(ValueError, "left alone"):
+                    tilesets.install("desert")
+                self.assertEqual((game / "desert.hak").read_bytes(), kept)
+                for name in ("nothing", "../desert"):
+                    with self.assertRaisesRegex(ValueError, "Finished: desert"):
+                        tilesets.install(name)
+
+    def test_models_are_written_as_the_game_reads_them(self):
+        sys.path.insert(0, str(Path(aurora_mcp.__file__).parent.parent / "nwntilemaker" / "tools" / "blender"))
+        import nwn_mdl
+        square = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+        node = nwn_mdl.mesh("t_floor", "t", "t_tex", [*square, (2, 2, 2)], [(0, 1, 2, 3), (0, 0, 1)], [(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)])
+        text = nwn_mdl.model("t", [node, nwn_mdl.dummy("t_D01", "t", (5, 0, 0), 270)]).decode("ascii")
+        self.assertIn("  faces 2\r\n    1 3 0 0  1 3 0 0\r\n    1 2 3 0  1 2 3 0\r\n", text)  # the flat triangle is left out
+        self.assertIn("orientation   0.00000   0.00000   1.00000  -1.57080", text)
+        self.assertLess(text.index("t_D01"), text.index("t_floor"))
+        round_one = nwn_mdl.mesh("r", "t", "x", [*square[:3], *square[:1], *square[2:]], [(0, 1, 2), (3, 4, 5)], [(0, 0)] * 6, smooth=[True, True])
+        self.assertIn("  verts 4", round_one)  # shared corners, so that it is shaded round
+        rows = nwn_mdl.aabb_tree([(x, y, 0) for y in range(4) for x in range(4)], [(i, i + 1, i + 4) for i in (0, 1, 2, 4, 5, 6, 8, 9, 10)])
+        self.assertEqual(sorted(row[2] for row in rows if row[2] >= 0), list(range(9)))
+        self.assertEqual((len(rows), rows[0][:2]), (17, ([0, 0, 0], [3, 3, 0])))
+
     def test_a_door_with_its_first_tag_is_not_linked(self):
         door = gff.Struct(8, Tag=gff.CExoString("CaveExit"), TemplateResRef=gff.ResRef("some_door"))
         blueprint = io.BytesIO()

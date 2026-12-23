@@ -1,0 +1,96 @@
+{
+  "prefix": "zsd01",
+  "name": "Stone Dungeon",
+  "description": "Six-tile wall and floor test tileset",
+  "interior": true,
+  "floorSurface": "Stone",
+  "doors": false,
+  "geometry": {
+    "wallHeight": 5,
+    "plinthHeight": 0.4,
+    "plinthDepth": 0.12,
+    "corniceHeight": 0.25,
+    "corniceDepth": 0.1,
+    "pillarRadius": 0.3,
+    "pilasters": true,
+    "glowStrip": null
+  },
+  "textures": {
+    "floor": {
+      "pattern": "blocks",
+      "size": 1024,
+      "rows": 4,
+      "cols": 4,
+      "stagger": false,
+      "tint": [
+        0.5,
+        0.46,
+        0.41
+      ],
+      "mortar": [
+        0.13,
+        0.12,
+        0.1
+      ],
+      "joint": 4,
+      "seed": 11
+    },
+    "wall": {
+      "pattern": "blocks",
+      "size": 1024,
+      "rows": 8,
+      "cols": 4,
+      "stagger": true,
+      "tint": [
+        0.47,
+        0.46,
+        0.46
+      ],
+      "mortar": [
+        0.11,
+        0.11,
+        0.12
+      ],
+      "joint": 4,
+      "seed": 23
+    },
+    "trim": {
+      "pattern": "blocks",
+      "size": 512,
+      "rows": 2,
+      "cols": 2,
+      "stagger": false,
+      "tint": [
+        0.66,
+        0.63,
+        0.58
+      ],
+      "mortar": [
+        0.14,
+        0.13,
+        0.12
+      ],
+      "joint": 5,
+      "seed": 37
+    },
+    "cap": {
+      "pattern": "blocks",
+      "size": 256,
+      "rows": 2,
+      "cols": 2,
+      "stagger": false,
+      "tint": [
+        0.05,
+        0.05,
+        0.055
+      ],
+      "mortar": [
+        0.02,
+        0.02,
+        0.025
+      ],
+      "joint": 3,
+      "seed": 41
+    }
+  }
+}

@@ -17,6 +17,9 @@ for each fault you fix.
 GitHub runs them too, on each push (`.github\workflows`): setup, compiling, tests and doc links on Windows, the shell script and package
 checksums on Linux, the tests under Wine, and CodeQL.
 
+The tile maker has its own: `node --test "tools/test/*.test.js"` in `nwntilemaker`. After a change to how tiles are built, also run
+`node tools/regress.js`: it compares a tileset with the one proven in Aurora.
+
 ## Trying it on the real toolset
 Unit tests can't show whether the toolset accepts a click. Keep one server session open with an MCP client script (a
 `mcp.Client` over `stdio_client`), send it lists of tool calls, and stop at the first error. Always:

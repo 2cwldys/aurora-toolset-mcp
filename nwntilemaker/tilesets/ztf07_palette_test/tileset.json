@@ -1,0 +1,179 @@
+{
+  "prefix": "ztf07",
+  "paletteLabels": true,
+  "features": [
+    {
+      "name": "Stone House",
+      "strref": 63344,
+      "size": [
+        2,
+        2
+      ],
+      "parts": [
+        {
+          "shape": "box",
+          "x": 0,
+          "y": 0,
+          "width": 13,
+          "depth": 11,
+          "height": 4.5,
+          "material": "wall"
+        },
+        {
+          "shape": "roof",
+          "x": 0,
+          "y": 0,
+          "z": 4.5,
+          "width": 13,
+          "depth": 11,
+          "height": 3,
+          "ridge": "x",
+          "material": "cap"
+        },
+        {
+          "shape": "box",
+          "x": 4,
+          "y": 3,
+          "z": 6,
+          "width": 1.2,
+          "depth": 1.2,
+          "height": 3.5,
+          "material": "trim",
+          "solid": false
+        }
+      ],
+      "doors": [
+        {
+          "part": 0,
+          "side": "S",
+          "offset": -2.5
+        }
+      ]
+    },
+    {
+      "name": "Palm",
+      "strref": 63380,
+      "size": [
+        1,
+        1
+      ],
+      "parts": [
+        {
+          "shape": "cylinder",
+          "x": 0,
+          "y": 0,
+          "radius": 0.35,
+          "radiusTop": 0.2,
+          "height": 5,
+          "sides": 8,
+          "material": "trim"
+        },
+        {
+          "shape": "cylinder",
+          "x": 0,
+          "y": 0,
+          "z": 4.6,
+          "radius": 2.4,
+          "radiusTop": 0,
+          "height": 1.8,
+          "sides": 7,
+          "material": "cap",
+          "solid": false
+        }
+      ]
+    }
+  ],
+  "name": "Palette Test",
+  "description": "Experiment: custom palette names",
+  "interior": false,
+  "floorSurface": "Sand",
+  "doors": true,
+  "geometry": {
+    "wallHeight": 3.5,
+    "plinthHeight": 0.4,
+    "plinthDepth": 0.12,
+    "corniceHeight": 0.25,
+    "corniceDepth": 0.1,
+    "pillarRadius": 0.3,
+    "pilasters": false,
+    "glowStrip": null
+  },
+  "textures": {
+    "floor": {
+      "pattern": "rough",
+      "size": 1024,
+      "rows": 1,
+      "cols": 1,
+      "stagger": false,
+      "tint": [
+        0.68,
+        0.55,
+        0.36
+      ],
+      "mortar": [
+        0.45,
+        0.34,
+        0.2
+      ],
+      "joint": 1,
+      "seed": 201
+    },
+    "wall": {
+      "pattern": "blocks",
+      "size": 1024,
+      "rows": 5,
+      "cols": 3,
+      "stagger": true,
+      "tint": [
+        0.66,
+        0.52,
+        0.34
+      ],
+      "mortar": [
+        0.3,
+        0.22,
+        0.13
+      ],
+      "joint": 5,
+      "seed": 202
+    },
+    "trim": {
+      "pattern": "blocks",
+      "size": 512,
+      "rows": 2,
+      "cols": 2,
+      "stagger": false,
+      "tint": [
+        0.7,
+        0.58,
+        0.4
+      ],
+      "mortar": [
+        0.34,
+        0.26,
+        0.16
+      ],
+      "joint": 5,
+      "seed": 203
+    },
+    "cap": {
+      "pattern": "rough",
+      "size": 512,
+      "rows": 1,
+      "cols": 1,
+      "stagger": false,
+      "tint": [
+        0.5,
+        0.39,
+        0.25
+      ],
+      "mortar": [
+        0.3,
+        0.22,
+        0.13
+      ],
+      "joint": 1,
+      "seed": 204
+    }
+  }
+}

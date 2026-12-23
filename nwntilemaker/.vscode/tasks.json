@@ -1,0 +1,42 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "tileforge: build all",
+      "type": "process",
+      "command": "node",
+      "args": ["tools/tileforge.js", "build", "--all", "--jobs", "2"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "tileforge: verify all",
+      "type": "process",
+      "command": "node",
+      "args": ["tools/tileforge.js", "verify", "--all"],
+      "problemMatcher": []
+    },
+    {
+      "label": "tileforge: list",
+      "type": "process",
+      "command": "node",
+      "args": ["tools/tileforge.js", "list"],
+      "problemMatcher": []
+    },
+    {
+      "label": "tileforge: regression check",
+      "type": "process",
+      "command": "node",
+      "args": ["tools/regress.js"],
+      "problemMatcher": []
+    },
+    {
+      "label": "tileforge: tests",
+      "type": "process",
+      "command": "node",
+      "args": ["--test", "tools/test/*.test.js"],
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    }
+  ]
+}
