@@ -1,6 +1,6 @@
 # Status
 
-Last updated 2026-12-22. "Proven" means done on the real toolset and then confirmed in the saved module file.
+Last updated 2026-12-23. "Proven" means done on the real toolset and then confirmed in the saved module file.
 **Nothing has been played in the game yet.** The checks show that the data is right, not how it plays.
 
 ## Proven
@@ -18,6 +18,15 @@ Last updated 2026-12-22. "Proven" means done on the real toolset and then confir
 | Merchants | Store placed, tag and prices changed |
 | Conversations | Lines, replies, condition ("Text Appears When"), action ("Actions Taken"), order |
 | Journal, factions | One category with an entry; one faction |
+| Creature details | Skills, feats, spells, special abilities, portrait |
+| Factions table | Feelings between groups changed on the Advanced tab |
+| Lighting and weather | Light colors, wind, rain, fog, sky, always night |
+| Sounds, traps, waypoints | Placed; trap difficulty, patrol waypoint tags and map note text set |
+| Start location | Moved by placing it |
+| Item wizard | A magical sword, start to finish |
+| Find Instance, area statistics | Searched and read |
+| Export and import | A script exported to a chosen folder; import tried up to the page that lists what it would replace |
+| Warnings and questions | Read word for word, also the toolset's own drawn ones |
 | Scripts | Written, compiled, errors explained; attached to a module, area and placeable event and to dialogue |
 | Closing | With unsaved changes, both keeping and dropping them |
 | Previews | Pictures and videos, and their cleanup |
@@ -29,6 +38,7 @@ Last updated 2026-12-22. "Proven" means done on the real toolset and then confir
 
 ## Not done yet
 - Choosing monsters by level for a party, start to finish.
-- Sounds, traps, patrol waypoints, item and store wizards.
+- Looked at, not changed: Resize Area, body parts and colors of human-like creatures.
+- Not opened: store, creature, encounter, door and plot wizards, Rotate Area, Verify Module, lights of single tiles, item colors.
 - Starting the game to preview a module.
 - A small local model with a terminal prompt (second stage).

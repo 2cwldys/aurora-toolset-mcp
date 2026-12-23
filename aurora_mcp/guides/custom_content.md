@@ -14,3 +14,15 @@ A module uses .hak files (models, tilesets, 2da tables) and at most one custom .
 - Don't remove a hak that the module still uses. Missing content can crash the toolset or the game.
 - Two packs that change the same 2da need a merge hak. Tell the user; adding both is not enough.
 - A pack that can't be found in the dropdown is usually in the wrong folder.
+
+## Export and import (.erf)
+1. Where should it go? If the person named a folder or a file name, that is what counts. If not, use the folder the window
+   shows (normally `Documents/Neverwinter Nights/erf`) and tell them. Never guess a different one.
+2. Export: `choose_menu("fileexport")`, `press_button("Add Resources...")`, set the field "Resources of Type",
+   `choose_cell(name)`, `press_button("Export")`. Repeat for more, then `press_button("OK")`. A whole area: right-click it
+   in the tree, "Export Area".
+3. The answer names the folder that is open. `choose_file(name, folder)` finishes it. Names have at most 16 letters.
+   A page for comments follows; the file is written after its OK, and the answer then says so.
+4. Import: `choose_menu("fileimport")`, then `choose_file(name, folder)`. If it says that things exist already, ask the
+   person before replacing any.
+5. Always end by telling the person the full path that `choose_file` gave.

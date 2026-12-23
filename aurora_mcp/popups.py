@@ -30,7 +30,7 @@ def advice(words):
 def describe(question):
     title, words, buttons = question
     meaning = advice(words)
-    if buttons == ["OK"] and meaning.startswith("Not a known"):
-        meaning = "Only a message: OK, then deal with what it says."
+    if len(buttons) == 1 and meaning.startswith("Not a known"):
+        meaning = f"Only a message: {buttons[0]}, then deal with what it says."
     said = words or "(its text can't be read: see the picture)"
     return f"A WINDOW IS WAITING FOR AN ANSWER: {title!r}: {said}\nButtons: {', '.join(buttons)}\nMeaning: {meaning}"

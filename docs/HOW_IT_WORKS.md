@@ -16,6 +16,9 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `background.py` | Clicks, keys, menus, trees and camera without the real mouse; closing; finding the area grid |
 | `forms.py` | Tabs, fields, choices and buttons of dialogs, by name |
 | `labels.py` | What each box in a dialog is called |
+| `delphi.py` | Reads the toolset's own list of controls: drawn labels, icons, colors, text grids. Never writes |
+| `tables.py` | Reads and changes tables: skills, feats, spells, faction feelings, search results |
+| `file_window.py` | Open and Save windows: says the folder, uses the one the person asked for, reports the full path |
 | `popups.py` | What the toolset's questions mean |
 | `compiler.py` | Reads the script compiler's answer and explains it |
 | `shield.py` | Keeps the toolset away from the user's pointer and focus |

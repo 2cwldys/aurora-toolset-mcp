@@ -81,6 +81,8 @@ def shown(text, pause=0.4):
     try:
         if waiting := now().question():
             text += "\n" + popups.describe(waiting)
+        if about := getattr(now().desktop, "about_file_window", str)():
+            text += "\n" + about
         return [text, picture(now().desktop.screenshot())]
     except Exception as err:
         return [f"{text}\n(No picture: {err})"]
@@ -256,14 +258,14 @@ def wait(seconds: float):
 
 STEP_KEYS = {"click": {"x", "y"}, "drag": {"x", "y", "x2", "y2"}, "scroll": {"x", "y", "direction", "amount"},
              "type": {"text"}, "key": {"keys"}, "wait": {"seconds"},
-             "menu": {"command"}, "popup": {"command"}, "tab": {"tab"},
-             "button": {"text"}, "choose": {"path"}, "camera": {"move"}}
+             "menu": {"command"}, "popup": {"command"}, "tab": {"tab"}, "field": {"id", "value"},
+             "button": {"text"}, "cell": {"row"}, "choose": {"path"}, "camera": {"move"}}
 
 
 @tool
 def do_steps(steps: list[dict[str, Any]]):
     """Several actions at once, with one picture at the end. Stops at the first failure. Use when you know each result.
-    Each step has "action" (click, drag, scroll, type, key, wait, menu, popup, choose, tab, button or camera) and that action's fields, for example
+    Each step has "action" (click, drag, scroll, type, key, wait, menu, popup, choose, tab, button, cell, field or camera) and that action's fields, for example
     [{"action":"click","x":40,"y":60},{"action":"type","text":"Inn"},{"action":"key","keys":"enter"}]."""
     if not 1 <= len(steps) <= 40:
         raise ToolError("Give 1 to 40 steps")
@@ -425,14 +427,56 @@ def read_form() -> str:
     desk = background()
     form = desk.form()
     lines = [f"{form['title']!r} ({form['class']})"]
-    if words := desk.message(form["hwnd"]):
+    if (desk.question() or re.search("izard|ImportExport", form["class"])) and (words := desk.message(form["hwnd"])):
         lines.append(f"It says: {words}")
+    if about := desk.about_file_window():
+        lines.append(about)
     for _, names, front in desk.tabs():
         lines.append("Tabs: " + ", ".join(f"[{n}]" if i == front else n for i, n in enumerate(names)))
-    for f in desk.fields():
+    for hwnd, _, name in desk.tables():
+        rows, columns = desk.table_size(hwnd)
+        lines.append(f"Table {name}: {rows} rows, columns {', '.join(columns)} (see read_table)")
+    fields = desk.fields()
+    if icons := [f for f in fields if f.get("drawn")]:
+        lines.append("Icons for press_button: " + "; ".join(f"{f['name']} ({f['part']})" for f in icons))
+    for f in fields:
+        if f.get("drawn"):
+            continue
         lines.append(f"{f['id']} {f['kind']} {f.get('name') or f.get('label', '')!r} ({f.get('part', '')}) = {str(f.get('value', ''))[:120]!r} at {f['box']}"
                      + (f" ({f['choices']} choices)" if "choices" in f else "") + (" greyed out" if "disabled" in f else ""))
     return "\n".join(lines[:250])
+
+
+@tool
+def choose_file(name: str, folder: str | None = None, replace: bool = False):
+    """Finish an open Save or Open window, such as for exporting or importing: name is the file's name, folder the whole path
+    of the place the person asked for. Without a folder it stays in the one the window shows. Answers with the full path:
+    tell it to the person. An existing file is only replaced with replace=true, when the person wants that."""
+    background()
+    number = now().act("file", {"name": name, "folder": folder, "replace": replace})
+    return shown(f"{now().said} (action {number}).")
+
+
+@tool
+def read_table(contains: str | None = None, table: str | None = None) -> str:
+    """Rows of a table in the front window, such as skills, feats, spells, variables, portraits or load screens. contains
+    keeps rows with that text. table is its name from read_form, needed if there are several."""
+    desk = background()
+    columns, rows = desk.table_rows(desk.table(table)[0])
+    lines = [" | ".join(cells) for cells in rows.values() if any(cells)]
+    lines = [line for line in lines if not contains or contains.lower() in line.lower()]
+    return " | ".join(columns) + f"\n{len(lines)} rows\n" + "\n".join(lines[:300]) + ("\n...more: use contains" if len(lines) > 300 else "")
+
+
+@tool
+def choose_cell(row: str, column: str | None = None, value: str | None = None, table: str | None = None,
+                button: Literal["left", "right"] = "left", count: Literal[1, 2] = 1):
+    """Click a table cell: row is the text of a cell in that row, such as 'Hide', or of several cells if names repeat, such as
+    'Animate Dead | Spells'. With value, make the
+    cell hold it: a number, or true and false for ticks. For example choose_cell('Hide', 'Rank', '8') or
+    choose_cell('Power Attack', 'Assigned', 'true')."""
+    background()
+    return act("cell", row=row, column=column, value=value, table=table, button=button, count=count)
 
 
 @tool
@@ -445,7 +489,7 @@ def read_choices(id: int, contains: str | None = None) -> str:
 
 @tool
 def set_field(id: int | str, value: str):
-    """Fill in a text box, pick a choice by its exact text, or set a tick with 'true' or 'false'. id is the number from
+    """Fill in a text box, pick a choice by its exact text, set a tick with 'true' or 'false', a slider with a number, or a color with '#RRGGBB'. id is the number from
     read_form, or the field's label if only one has it, such as 'OnEnter' or 'Tag', or its name in brackets, such as 'eTag'."""
     background()
     return act("field", id=id, value=value)
@@ -460,7 +504,8 @@ def choose_tab(name: str):
 
 @tool
 def press_button(text: str, number: int = 1):
-    """Press a button of the front window by its text, such as 'OK' or 'Inventory'. number picks among equal texts."""
+    """Press a button of the front window by its text, such as 'OK' or 'Inventory', or an icon by its name from read_form, such
+    as 'Paint Doors'. number picks among equal texts."""
     background()
     return act("button", text=text, number=number)
 

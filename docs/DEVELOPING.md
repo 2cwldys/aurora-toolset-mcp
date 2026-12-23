@@ -40,3 +40,12 @@ Replace the files in `vendor\wheels` and run `py vendor\make_lock.py`. Each pack
 ## Docs and wiki
 Edit the files in `docs\` and `aurora_mcp\guides\`. `docs\make_wiki.cmd` turns them into a GitHub wiki in `build\wiki`; the top of
 `docs\make_wiki.py` says how to publish it. A test fails if a link between docs is broken.
+
+## Pitfalls of tables and drawn controls
+- The offsets in `delphi.py` belong to this toolset version (v89.8193.37-17). After an update of the game, open Creature
+  Properties and compare `read_form` and `read_table` with the picture. If labels are gone, the offsets moved.
+- The feats grid never notices its own ticks. The summary box under it has the real list.
+- Row heights differ between grids. Tick boxes are at the left of their cell.
+- On the Spells tab the toolset answers one message per drawn picture (16 ms). `table_rows` therefore asks in parallel.
+- Clicking a row of a list may open a small typing box, and everything stays slow until that closes (`end_edit`).
+- Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.

@@ -127,6 +127,11 @@ class Driver:
             desk.choose_tab(data["tab"])
         elif name == "field":
             desk.set_field(desk.field_id(data["id"]), data["value"])
+        elif name == "cell":
+            self.said = desk.choose_cell(data["row"], data.get("column"), data.get("value"), data.get("table"),
+                                         data.get("button", "left"), data.get("count", 1))
+        elif name == "file":
+            self.said = desk.choose_file(data["name"], data.get("folder"), data.get("replace", False))
         elif name == "button":
             desk.press_button(data["text"], int(data.get("number", 1)))
         elif name == "camera":

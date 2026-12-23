@@ -20,7 +20,9 @@ from PIL import Image, ImageChops
 from capture import Camera
 from forms import Forms
 from pointer import Pointer
+from file_window import FileWindow
 from shield import shield
+from tables import Tables
 from toolset_window import (WindowText, ToolsetWindow, control_text, parse_keys, pid_of, user32)
 
 MODIFIERS = {"shift": (0x10, 0xA0), "ctrl": (0x11, 0xA2), "alt": (0x12, 0xA4)}
@@ -126,7 +128,7 @@ def mouse_holder(thread):
     return info.capture if ctypes.windll.user32.GetGUIThreadInfo(thread, ctypes.byref(info)) else None
 
 
-class BackgroundWindow(Forms, ToolsetWindow):
+class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
     takes_mouse = False
 
     def __init__(self, *args, **kwargs):
@@ -607,7 +609,11 @@ class BackgroundWindow(Forms, ToolsetWindow):
 
     def message(self, window):
         """What a question or error window says."""
-        return " ".join(control_text(h) for h in self._children(window) if win32gui.GetClassName(h) == "Static").strip()
+        words = [control_text(h) for h in self._children(window) if win32gui.GetClassName(h) == "Static"]
+        if not any(words):  # the toolset's own windows only draw their words
+            with self.inside() as toolset:
+                words = [words for h in [window, *self._children(window)] for kind, _, words, *_ in toolset.drawn(h) if kind == "TLabel"]
+        return " ".join(words).strip()
 
     def question(self):
         """(title, words, [buttons]) of a question or error window that waits for an answer, or None."""
@@ -706,7 +712,7 @@ class BackgroundWindow(Forms, ToolsetWindow):
         """Every tree and list box on screen: [(control, class, box)]."""
         return [(h, win32gui.GetClassName(h), win32gui.GetWindowRect(h)) for w in self.windows()
                 if win32gui.IsWindowEnabled(w["hwnd"]) for h in self._children(w["hwnd"])
-                if win32gui.GetClassName(h) in ("TTreeView", "TListBox")]
+                if win32gui.GetClassName(h) in ("TTreeView", "TListBox", "TCheckListBox")]
 
     def children_of(self, hwnd, item, memory):
         """[(name, handle)] directly under a tree row. item 0 is the top level."""
@@ -739,7 +745,7 @@ class BackgroundWindow(Forms, ToolsetWindow):
     def list_rows(self, hwnd):
         """[(path, handle or index)] of a tree or list box, including rows that are scrolled away or folded."""
         rows = []
-        if win32gui.GetClassName(hwnd) == "TListBox":
+        if win32gui.GetClassName(hwnd).endswith("ListBox"):
             for index in range(ask(hwnd, 0x18B)):
                 buf = ctypes.create_unicode_buffer(500)
                 ask(hwnd, 0x189, index, ctypes.cast(buf, ctypes.c_void_p).value)
@@ -790,14 +796,14 @@ class BackgroundWindow(Forms, ToolsetWindow):
             raise ValueError("More than one row matches. Give the full path from the top, and number for equal names: "
                              + "; ".join(" > ".join(h[2]) for h in hits[:10]))
         hwnd, kind, _, item = hits[0]
-        if kind == "TListBox":
+        if kind.endswith("ListBox"):
             top = ask(hwnd, 0x18E)
             high = ask(hwnd, 0x1A1)
             fits = max(1, win32gui.GetClientRect(hwnd)[3] // high)
             if not top <= item < top + fits:
                 ask(hwnd, 0x197, max(0, item - fits // 2))
                 top = ask(hwnd, 0x18E)
-            return win32gui.ClientToScreen(hwnd, (12, (item - top) * high + high // 2))
+            return win32gui.ClientToScreen(hwnd, (7 if kind == "TCheckListBox" else 12, (item - top) * high + high // 2))
         ask(hwnd, 0x1114, 0, item)
         time.sleep(0.15)
         with Scratch(self.pid) as memory:

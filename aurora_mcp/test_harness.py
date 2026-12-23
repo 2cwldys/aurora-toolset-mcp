@@ -560,6 +560,73 @@ class Tests(unittest.TestCase):
             self.assertEqual(rest.clean(keep_last=True), [] if later > 0 else ["temp4"])
             rest.clean()
 
+    def test_file_window(self):
+        from unittest import mock
+        from file_window import FileWindow, problem
+        self.assertIn("16", problem("aurora_demo_export", True))
+        self.assertIsNone(problem("demo_export", True))
+        self.assertIsNone(problem("a much longer module name", True, module=True))
+        self.assertIn("folder", problem("C:/x/y", True))
+        place = self.dir / "chosen"
+        place.mkdir()
+        desk = FileWindow()
+        desk.panic = mock.Mock()
+        found = {"hwnd": 0, "box": 0, "saves": True, "folder": str(self.dir), "name": "", "kinds": "(*.erf)"}
+        desk.file_window = lambda: found
+        self.assertIn(str(self.dir), desk.about_file_window())  # says where it would go
+        desk.form = lambda: {"hwnd": 1, "class": "TfrmFrame", "title": ""}
+        desk.question = lambda: None
+        desk._press = lambda *_: (place / "house.erf").write_bytes(b"new")
+        with mock.patch("background.ask"):
+            self.assertIn(str(place / "house.erf"), desk.choose_file("house", str(place)))
+            for name, folder in (("house", str(place)), ("house", "relative"), ("house", str(place / "none"))):
+                with self.assertRaises(ValueError):  # exists already, not a whole path, no such folder
+                    desk.choose_file(name, folder)
+            desk._press = lambda *_: None
+            desk.form = lambda: {"hwnd": 1, "class": "TdlgImportExport", "title": "Export Resources"}
+            self.assertIn("nothing is written yet", desk.choose_file("later", str(place)))
+        desk.file_window = lambda: None
+        self.assertEqual(desk.about_file_window(), "")
+        (place / "later.erf").write_bytes(b"new")
+        self.assertIn(str(place / "later.erf"), desk.about_file_window())
+        self.assertEqual(desk.about_file_window(), "")  # said once
+
+    def test_tables(self):
+        import struct
+        from unittest import mock
+        from delphi import Inside
+        from tables import Tables
+        space = bytearray(0x9000)
+
+        class Memory:
+            def read(self, at, size):
+                if not 0x20000 <= at <= 0x20000 + len(space) - size:
+                    raise RuntimeError("outside")
+                return bytes(space[at - 0x20000:at - 0x20000 + size])
+        inside = Inside(Memory())
+        for number, letter in enumerate("Hide\0"):
+            struct.pack_into("<H", space, 0x100 + 2 * number, ord(letter))
+        struct.pack_into("<I", space, 0x184, 0x20100)
+        self.assertEqual(inside.caption(0x20000), "Hide")
+        struct.pack_into("<I", space, 0x7C, 0x503020)
+        self.assertEqual(inside.color(0x20000), "#203050")
+        self.assertEqual((inside.kind(5), inside.name(0), inside.text(12)), ("", "", ""))  # nonsense gives nothing
+
+        rows = {1: ["Hide", "0"], 2: ["Animate Dead", "Spells"], 3: ["Animate Dead", "Monster Abilities"]}
+        desk = Tables()
+        desk.panic, desk.hotkey = mock.Mock(), mock.Mock()
+        desk.table = lambda name: (1, "TStringGrid", "sg")
+        desk.table_rows = lambda hwnd, only=None: (["Name", "Rank"], rows)
+        desk.cell_spot = lambda hwnd, row, column: (row, column)
+        desk.click = mock.Mock()
+        desk._letters = lambda hwnd, text: rows[1].__setitem__(1, text)
+        self.assertEqual(desk.choose_cell("hide", "rank", "8"), "8")
+        desk.choose_cell("Animate Dead | Spells")
+        desk.click.assert_called_with((2, 0), "left", 1)
+        for wrong in (("Animate Dead",), ("Nothing",), ("Hide", "Level")):
+            with self.assertRaises(ValueError):
+                desk.choose_cell(*wrong)
+
 
 if __name__ == "__main__":
     unittest.main()

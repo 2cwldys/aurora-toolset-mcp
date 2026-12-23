@@ -17,6 +17,12 @@ Placed = `"Creature List"` in <area>.git; blueprint = <resref>.utc. Buttons: Inv
 | Advanced | see below | |
 | Comments | builder notes | Comment |
 
+## Changing skills, feats, spells and special abilities
+Open the tab, then `read_table(contains)` and `choose_cell(row, column, value)`:
+`choose_cell("Hide", "Rank", "8")`, `choose_cell("Power Attack", "Assigned", "true")`, `choose_cell("Fireball", "Known", "1")`,
+`choose_cell("Animate Dead | Spells", "Uses", "2")` (two rows have that name). Portrait: `press_button("Portrait")`, then
+`choose_cell("GobChiefA_")` and OK. OK may warn about too many spells for the class: many standard creatures have that; Yes keeps them.
+
 ## Stats
 - Saved abilities are BASE values: racial modifiers, feats and gear are added in game. The dialog shows the total.
 - HitPoints is the rolled base without Constitution; MaxHitPoints includes it (Con bonus x level, at least 1 per level). The toolset

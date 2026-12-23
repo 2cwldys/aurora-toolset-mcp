@@ -1,38 +1,17 @@
 """Names for the boxes in the toolset's windows.
 
 Most labels in its dialogs are only drawn, so Windows can't say what a box is for. Two sources fix that, both only read:
-the running toolset knows each box by its internal name (eTag, cbFaction), and nwtoolset.exe holds the layout of every
+the running toolset knows each box by its internal name (eTag, cbFaction; see delphi.py), and nwtoolset.exe holds the layout of every
 dialog with its label texts.
 """
-import ctypes
 import re
 import struct
-from ctypes import wintypes
 
 import win32api
-import win32process
 
-user32, kernel32 = ctypes.WinDLL("user32"), ctypes.WinDLL("kernel32")
-user32.GetPropW.argtypes, user32.GetPropW.restype = [wintypes.HWND, ctypes.c_void_p], ctypes.c_void_p
-kernel32.GlobalFindAtomW.argtypes, kernel32.GlobalFindAtomW.restype = [wintypes.LPCWSTR], wintypes.ATOM
-PREFIX = re.compile(r"^(?:lbl|cmb|chk|spn|edt|txt|btn|me|mm|lb|cb|xb|rb|se|sg|gb|ud|l|e|m|b|p)(?=[A-Z])")
+PREFIX = re.compile(r"^(?:lbl|sld|cmb|chk|spn|edt|txt|btn|me|mm|lb|cb|xb|rb|tb|sb|im|img|se|sg|gb|ud|l|e|m|b|p)(?=[A-Z])")
 SIZED = {2: "<b", 3: "<h", 4: "<i", 15: "<f", 16: "<q", 17: "<d", 19: "<q"}
 COUNTED = {10: None, 12: "cp1252", 18: "utf-16-le", 20: "utf-8"}
-
-
-def component(hwnd, memory, base=0x400000):
-    """The internal name of a box in the running toolset, or ''. memory is a shield.Memory on it."""
-    atom = kernel32.GlobalFindAtomW(f"ControlOfs{base:08X}{win32process.GetWindowThreadProcessId(hwnd)[0]:08X}")
-    thing = user32.GetPropW(hwnd, atom) if atom else None
-    if not thing:
-        return ""
-    try:
-        at = struct.unpack("<I", memory.read(thing + 8, 4))[0]
-        length = struct.unpack("<I", memory.read(at - 4, 4))[0] if at else 0
-        name = memory.read(at, length * 2).decode("utf-16-le", "replace") if 0 < length < 128 else ""
-    except (RuntimeError, OSError):
-        return ""
-    return name if re.fullmatch(r"\w+", name) else ""
 
 
 class Stored:

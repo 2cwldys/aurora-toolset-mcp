@@ -1,5 +1,6 @@
 """Editor windows by name: tabs, text boxes, drop-downs, check boxes and buttons. Used by the background mode."""
 import ctypes
+import re
 import struct
 import time
 
@@ -55,41 +56,53 @@ class Forms:
             return
         raise ValueError(f"No tab {name!r}. Tabs: {'; '.join(', '.join(names) for _, names, _ in found) or 'none'}")
 
-    def names(self, form_class, boxes):
-        """{box: (its internal name, its label)} for a window's boxes. Empty if the toolset can't be read."""
-        from labels import Labels, component
-        from shield import Memory
+    def parts(self, form):
+        """({box: internal name}, {name: label}, {box: color}, [what is only drawn]) of a window. Empty if it can't be read."""
+        from background import exe_path
+        from labels import Labels
         try:
             if not getattr(self, "labels", None):
-                from background import exe_path
                 self.labels = Labels(exe_path(self.pid))
-            known, memory = self.labels.of(form_class), Memory(self.pid)
+            boxes = self._children(form["hwnd"])
+            with self.inside() as toolset:
+                things = {h: toolset.object(h) for h in boxes}
+                names = {h: name for h, thing in things.items() if (name := toolset.name(thing))}
+                colors = {h: toolset.color(things[h]) for h, name in names.items() if re.fullmatch(r"p\w*Color|Panel\d+", name)}
+                drawn = [part for h in [form["hwnd"], *boxes] for part in toolset.drawn(h)
+                         if part[0] in ("TSpeedButton", "TToolButton", "TImage", "TLabel") and "eparator" not in part[1]]
+            return names, self.labels.of(form["class"]), colors, drawn
         except Exception:  # names are a help, never a reason to fail
-            return {}
-        try:
-            parts = {hwnd: component(hwnd, memory) for hwnd in boxes}
-        finally:
-            memory.close()
-        return {hwnd: (part, known.get(part, "")) for hwnd, part in parts.items() if part}
+            return {}, {}, {}, []
 
     def fields(self):
         """Boxes of the front window: [{id, kind, value, box, ...}]. id is only valid until the window changes."""
         from background import ask
+        from labels import spoken
         from toolset_window import control_text
         out, labels, form = [], [], self.form()
+        names, known, colors, drawn = self.parts(form)
         for hwnd in self._children(form["hwnd"]):
-            if win32gui.GetClassName(hwnd) in ("TStaticText", "TPanel") and (words := control_text(hwnd).strip()):
-                labels.append((words, win32gui.GetWindowRect(hwnd)))
-        named = self.names(form["class"], self._children(form["hwnd"]))
+            if win32gui.GetClassName(hwnd) in ("TStaticText", "TPanel", "Static") and (words := control_text(hwnd).replace("&", "").strip()):
+                at = win32gui.GetWindowRect(hwnd)
+                if win32gui.IsWindowVisible(hwnd) and at[3] - at[1] < 40:  # not a big panel with a forgotten text
+                    labels.append((words, at))
+        labels += [(words, box) for kind, _, words, _, box in drawn if kind == "TLabel" and words]
         for hwnd in self._children(form["hwnd"]):
-            kind, usable = win32gui.GetClassName(hwnd), win32gui.IsWindowEnabled(hwnd)
+            kind, usable, part = win32gui.GetClassName(hwnd), win32gui.IsWindowEnabled(hwnd), names.get(hwnd, "")
             entry = {"id": hwnd, "box": self._box(win32gui.GetWindowRect(hwnd))}
+            if part:
+                entry["part"] = part
             if kind in BOXES or kind.endswith("Edit") and kind != "TSEdit" and kind != "Edit":
                 entry.update(kind="text", value=control_text(hwnd, 2000))
             elif "ComboBox" in kind:
                 entry.update(kind="choice", value=control_text(hwnd), choices=ask(hwnd, 0x146))
-            elif "CheckBox" in kind or "RadioButton" in kind:
-                entry.update(kind="tick", name=control_text(hwnd), value=bool(ask(hwnd, 0xF0)))
+            elif "CheckBox" in kind or "RadioButton" in kind or kind == "TGroupButton":
+                entry.update(kind="tick", name=control_text(hwnd).replace("&", ""), value=bool(ask(hwnd, 0xF0)))
+            elif kind == "TTrackBar":
+                entry.update(kind="slider", value=ask(hwnd, 0x400), range=(ask(hwnd, 0x401), ask(hwnd, 0x402)))
+            elif hwnd in colors and (part.endswith("Color") or entry["box"][2] - entry["box"][0] < 80):
+                entry.update({"kind": "color", "value": colors[hwnd]} if part.endswith("Color") else
+                             {"kind": "button", "name": part, "value": colors[hwnd]})
             elif "utton" in kind and not kind.startswith("TSpin"):
                 entry.update(kind="button", name=control_text(hwnd).replace("&", ""))
             else:
@@ -97,15 +110,22 @@ class Forms:
             if not usable:
                 entry["disabled"] = True
             left, top, _, bottom = win32gui.GetWindowRect(hwnd)
-            beside = [(at[2], words) for words, at in labels if at[2] <= left + 6 and at[1] <= (top + bottom) / 2 <= at[3]]
-            part, label = named.get(hwnd, ("", ""))
-            if part:
-                entry["part"] = part
-            if label and entry["kind"] in ("text", "choice"):
-                entry["label"] = label
-            elif beside:  # the nearest one to the left
+            beside = [(at[2], words.rstrip(":")) for words, at in labels if words not in ("Min", "Max") and at[2] <= left + 30 and at[1] <= (top + bottom) / 2 <= at[3]]
+            if entry.get("name"):
+                pass  # it says itself what it is
+            elif beside:  # text that is really there, the nearest one to the left
                 entry["label"] = max(beside)[1]
+            elif part and entry["kind"] in ("text", "choice", "slider", "color"):
+                entry["label"] = known.get(part) or spoken(part)
+            elif part and entry["kind"] == "tick" and not entry["name"]:
+                entry["label"] = spoken(part)
             out.append(entry)
+        for kind, part, hint, usable, box in drawn:
+            if kind == "TLabel":
+                continue
+            entry = {"id": 0, "kind": "button", "name": hint or spoken(part), "part": part, "drawn": True, "box": self._box(box),
+                     "spot": ((box[0] + box[2]) // 2, (box[1] + box[3]) // 2)}
+            out.append(entry if usable else {**entry, "disabled": True})
         return sorted(out, key=lambda e: (e["box"][1] // 12, e["box"][0]))
 
     def choices(self, hwnd, begins=None):
@@ -162,6 +182,17 @@ class Forms:
             if got != wanted:
                 raise RuntimeError("The tick didn't change")
             return str(got)
+        if field["kind"] == "slider":
+            low, high = field["range"]
+            wanted = int(value)
+            if not low <= wanted <= high:
+                raise ValueError(f"The slider goes from {low} to {high}")
+            ask(hwnd, 0x405, 1, wanted)
+            for note in (5 | wanted << 16, 8):  # moved, and let go
+                ask(win32gui.GetParent(hwnd), 0x114, note, hwnd)
+            return str(ask(hwnd, 0x400))
+        if field["kind"] == "color":
+            return self._set_color(field, str(value))
         if field["kind"] == "choice":
             index = self.find_choice(hwnd, str(value))
             if index is None:
@@ -180,6 +211,35 @@ class Forms:
         if field["kind"] == "text":
             return self._fill(hwnd, str(value))
         raise ValueError("That is a button: use press_button")
+
+    def _set_color(self, field, value):
+        """Through the color window that the toolset opens. value is #RRGGBB."""
+        from background import ask
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+            raise ValueError("Give the color as #RRGGBB")
+        left, top, right, bottom = win32gui.GetWindowRect(field["id"])
+        before = self.form()["hwnd"]
+        self.click(((left + right) // 2, (top + bottom) // 2))
+        for _ in range(20):
+            self.panic.sleep(0.15)
+            window = self.form()
+            if window["hwnd"] != before and window["class"] == "#32770":
+                break
+        else:
+            raise RuntimeError("No color window opened. Look at the picture.")
+        boxes = lambda: {win32gui.GetDlgCtrlID(h): h for h in self._children(window["hwnd"])}
+        if 706 not in boxes():
+            win32gui.PostMessage(boxes()[719], 0xF5, 0, 0)  # Define Custom Colors
+            self.panic.sleep(0.4)
+        for number, at in ((706, 1), (707, 3), (708, 5)):  # red, green, blue
+            text = ctypes.create_unicode_buffer(str(int(value[at:at + 2], 16)))
+            ask(boxes()[number], 0xC, 0, ctypes.addressof(text))
+        win32gui.PostMessage(boxes()[1], 0xF5, 0, 0)
+        self.panic.sleep(0.4)
+        got = next((f["value"] for f in self.fields() if f["id"] == field["id"]), "")
+        if got.lower() != value.lower():
+            raise RuntimeError(f"The color is now {got}, not {value}")
+        return got
 
     def _fill(self, hwnd, text):
         from background import ask
@@ -217,7 +277,12 @@ class Forms:
         if hits[number - 1].get("disabled"):
             raise ValueError(f"{name} is greyed out")
         self.panic.check()
-        left, top, right, bottom = win32gui.GetWindowRect(hits[number - 1]["id"])
+        hit = hits[number - 1]
+        if hit.get("drawn") or "value" in hit:  # not a real button to Windows
+            left, top, right, bottom = win32gui.GetWindowRect(hit["id"]) if hit["id"] else (0, 0, 0, 0)
+            self.click(hit.get("spot") or ((left + right) // 2, (top + bottom) // 2))
+            return
+        left, top, right, bottom = win32gui.GetWindowRect(hit["id"])
         self.point_at(((left + right) // 2, (top + bottom) // 2), pressed=True)
         win32gui.PostMessage(hits[number - 1]["id"], 0xF5, 0, 0)
         time.sleep(0.4)
