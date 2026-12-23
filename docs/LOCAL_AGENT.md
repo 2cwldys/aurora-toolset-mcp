@@ -7,13 +7,15 @@ account and no usage limit. It is a smaller model than Claude, so give it smalle
 > `qwen3.5:9b` has answered questions here on a 16 GB card. How well each model builds has hardly been tried yet.
 
 ## Install
-1. Run `install_agent.cmd`. It looks at your graphics card, advises a model and asks once. If the download is interrupted, run it
+Everything about it is in the folder `local_agent`.
+
+1. Run `install_agent.cmd` there. It looks at your graphics card, advises a model and asks once. If the download is interrupted, run it
    again: it goes on where it stopped.
 2. Run `agent.cmd`.
 
 **It is self-contained.** It gets [Ollama](https://ollama.com), the program that runs the model, as a private copy. Ollama (1.8 GB
-to download) and the model go into `ollama\` in this folder. Nothing is installed into Windows, and Ollama only runs
-while the agent does. Once it is there it needs no internet, and you can copy the whole folder to another computer.
+to download) and the model go into `local_agent\ollama`. Nothing is installed into Windows, and Ollama only runs
+while the agent does. Once it is there it needs no internet, and you can copy the whole project folder to another computer.
 
 | | |
 |---|---|

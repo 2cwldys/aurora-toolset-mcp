@@ -5,7 +5,7 @@
 #   linux/aurora.sh test             run the tests under Wine
 #   linux/aurora.sh connect          add it to Claude Code (connect --remove takes it out)
 #   linux/aurora.sh tell [words]     tell Claude something while it works
-#   linux/aurora.sh install-agent    get Ollama and a model for the local agent into ollama/ here (install-agent NAME: that model)
+#   linux/aurora.sh install-agent    get Ollama and a model for the local agent into local_agent/ollama/ (install-agent NAME: that model)
 #   linux/aurora.sh setup-ollama     get only Ollama
 #   linux/aurora.sh remove-agent     delete both again
 #   linux/aurora.sh agent [...]      talk to the local agent
@@ -53,20 +53,20 @@ connect() {
 
 fetch() {  # name, checksum: download, check and unpack one file of Ollama
 	echo "  Downloading $1"
-	curl --fail --location --retry 5 --continue-at - --output "ollama/download/$1" "$ollama_site/$1" || die "The download stopped. Run this again to go on."
-	echo "$2  ollama/download/$1" | sha256sum --check --quiet || { rm -f "ollama/download/$1"; die "$1 was damaged on the way. Run this again."; }
-	tar --zstd -xf "ollama/download/$1" -C ollama/program.partial
+	curl --fail --location --retry 5 --continue-at - --output "local_agent/ollama/download/$1" "$ollama_site/$1" || die "The download stopped. Run this again to go on."
+	echo "$2  local_agent/ollama/download/$1" | sha256sum --check --quiet || { rm -f "local_agent/ollama/download/$1"; die "$1 was damaged on the way. Run this again."; }
+	tar --zstd -xf "local_agent/ollama/download/$1" -C local_agent/ollama/program.partial
 }
 
 setup_ollama() {
-	[ ! -x ollama/program/bin/ollama ] || return 0
+	[ ! -x local_agent/ollama/program/bin/ollama ] || return 0
 	[ "$(uname -m)" = x86_64 ] || die "Only x86-64 computers are supported here."
 	need curl; need tar; need zstd; need sha256sum
-	rm -rf ollama/program.partial && mkdir -p ollama/download ollama/program.partial
+	rm -rf local_agent/ollama/program.partial && mkdir -p local_agent/ollama/download local_agent/ollama/program.partial
 	fetch ollama-linux-amd64.tar.zst "$ollama_sum"
 	if grep -qs 0x1002 /sys/class/drm/card*/device/vendor; then fetch ollama-linux-amd64-rocm.tar.zst "$rocm_sum"; fi  # an AMD card
-	rm -rf ollama/program && mv ollama/program.partial ollama/program && rm -rf ollama/download
-	echo "  Ollama is ready in $PWD/ollama"
+	rm -rf local_agent/ollama/program && mv local_agent/ollama/program.partial local_agent/ollama/program && rm -rf local_agent/ollama/download
+	echo "  Ollama is ready in $PWD/local_agent/ollama"
 }
 
 with_ollama() {  # run a command while our Ollama runs; an address in AURORA_OLLAMA goes first
@@ -76,18 +76,18 @@ with_ollama() {  # run a command while our Ollama runs; an address in AURORA_OLL
 		if [ -n "$AURORA_GPU_GB" ]; then export AURORA_GPU_GB; fi
 	fi
 	if [ -n "${AURORA_OLLAMA:-}" ]; then "$@"; return; fi
-	[ -x ollama/program/bin/ollama ] || die "Run linux/aurora.sh install-agent first."
-	mkdir -p ollama/models ollama/home
+	[ -x local_agent/ollama/program/bin/ollama ] || die "Run linux/aurora.sh install-agent first."
+	mkdir -p local_agent/ollama/models local_agent/ollama/home
 	port=$((20000 + RANDOM % 20000))
 	export AURORA_OLLAMA="http://127.0.0.1:$port"
-	HOME="$PWD/ollama/home" OLLAMA_MODELS="$PWD/ollama/models" OLLAMA_HOST="127.0.0.1:$port" OLLAMA_NO_CLOUD=1 \
-		ollama/program/bin/ollama serve >ollama/ollama.log 2>&1 &
+	HOME="$PWD/local_agent/ollama/home" OLLAMA_MODELS="$PWD/local_agent/ollama/models" OLLAMA_HOST="127.0.0.1:$port" OLLAMA_NO_CLOUD=1 \
+		local_agent/ollama/program/bin/ollama serve >local_agent/ollama/ollama.log 2>&1 &
 	pid=$!
 	# shellcheck disable=SC2064  # the number as it is now
 	trap "kill $pid 2>/dev/null || true" EXIT
 	for try in $(seq 120); do
 		if curl --silent --fail "$AURORA_OLLAMA/api/version" >/dev/null; then break; fi
-		if [ "$try" = 120 ] || ! kill -0 "$pid" 2>/dev/null; then die "Ollama didn't start. Its messages are in ollama/ollama.log"; fi
+		if [ "$try" = 120 ] || ! kill -0 "$pid" 2>/dev/null; then die "Ollama didn't start. Its messages are in local_agent/ollama/ollama.log"; fi
 		sleep 0.5
 	done
 	"$@" || result=$?
@@ -104,8 +104,8 @@ install_agent() {
 
 remove_agent() {
 	local answer
-	read -r -p "  Delete $PWD/ollama with Ollama and its models? (y / n) " answer
-	case "$answer" in y | Y | yes) rm -rf ollama; echo "  Deleted." ;; esac
+	read -r -p "  Delete $PWD/local_agent/ollama with Ollama and its models? (y / n) " answer
+	case "$answer" in y | Y | yes) rm -rf local_agent/ollama; echo "  Deleted." ;; esac
 }
 
 command="${1:-help}"

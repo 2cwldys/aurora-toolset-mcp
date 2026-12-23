@@ -6,6 +6,6 @@ agent_data/
 *.partial
 previews/
 build/
-ollama/
+local_agent/ollama/
 # Notes for ourselves
 WISHLIST.md

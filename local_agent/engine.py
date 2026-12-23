@@ -1,4 +1,4 @@
-"""Our own copy of Ollama, the program that runs the model. Everything stays in the folder ollama/ of this project:
+"""Our own copy of Ollama, the program that runs the model. Everything stays in the folder ollama/ beside this file:
 
     ollama/program    Ollama itself, unpacked from its official release; nothing is installed into Windows
     ollama/models     the models
@@ -20,7 +20,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-HOME = Path(__file__).resolve().parent.parent / "ollama"
+HOME = Path(__file__).resolve().parent / "ollama"
 VERSION = "0.40.25"  # with its files and checksums below; linux/aurora.sh has its own
 SITE = f"https://github.com/ollama/ollama/releases/download/v{VERSION}/"
 FILES = {"ollama-windows-amd64.zip": (1808745969, "200af8fb0c11526e1f35fff6302edd18908e571da77d30a228eeed49a73b0ec1")}

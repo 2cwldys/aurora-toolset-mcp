@@ -26,7 +26,7 @@ export NWN_HOME='C:\users\me\Documents\Neverwinter Nights'
 ```
 
 For the local agent: `linux/aurora.sh install-agent`, then `linux/aurora.sh agent`. Ollama itself runs as a normal Linux program, from
-`ollama/` in this folder. It needs `curl`, `tar` and `zstd`.
+`local_agent/ollama/`. It needs `curl`, `tar` and `zstd`.
 
 `linux/aurora.sh` without anything lists all commands. Set `WINE` to use another
 Wine, such as the one inside a Proton version.

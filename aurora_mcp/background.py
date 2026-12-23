@@ -504,10 +504,16 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         def area(hwnd):
             left, top, right, bottom = win32gui.GetWindowRect(hwnd)
             return (right - left) * (bottom - top)
-        window = self.form()
-        boxes = [h for h in self._children(window["hwnd"])
-                 if win32gui.GetClassName(h) == "TSEdit" and win32gui.IsWindowVisible(h)]
-        if window["class"] != "TdlgScriptEditor" or not boxes:
+        for _ in range(30):  # it takes a moment to open
+            window = self.form()
+            boxes = [h for h in self._children(window["hwnd"])
+                     if win32gui.GetClassName(h) == "TSEdit" and win32gui.IsWindowVisible(h)]
+            if window["class"] == "TdlgScriptEditor" and boxes:
+                break
+            if window["class"] != "TfrmFrame" and window["class"] != "TdlgScriptEditor":
+                raise RuntimeError(f"The script editor isn't in front, {window['title']!r} is. Close that first.")
+            self.panic.sleep(0.1)
+        else:
             raise RuntimeError("The script editor isn't in front. Open it with choose_menu 'script editor'.")
         return max(boxes, key=area)
 
@@ -563,7 +569,11 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
     def choose_menu(self, name):
         self.panic.check()
         main, wanted = self.main(), re.sub(r"[^a-z0-9]", "", name.lower())
-        if not win32gui.IsWindowEnabled(main):
+        for _ in range(20):  # a window that is just closing still blocks it for a moment
+            if win32gui.IsWindowEnabled(main):
+                break
+            self.panic.sleep(0.1)
+        else:
             raise RuntimeError("The main window is waiting for a dialog. Answer that first.")
         wanted = {"moduleproperties": "viewproperties", "conversationeditor": "conveditor"}.get(wanted, wanted)  # its odd name inside the program
         for fresh in (False, True):

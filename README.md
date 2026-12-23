@@ -149,10 +149,10 @@ You talk to it in a terminal. It is smaller than Claude, so give it smaller task
   Noted, for the next step.
 ```
 
-1. Run **`install_agent.cmd`**. It looks at your graphics card, advises a model and asks once.
-2. Run **`agent.cmd`** and type what you want.
+1. In the folder `local_agent`, run **`install_agent.cmd`**. It looks at your graphics card, advises a model and asks once.
+2. Run **`agent.cmd`** there, and type what you want.
 
-Everything stays in this folder: a private copy of [Ollama](https://ollama.com), which runs the model, and the model itself.<br>
+Everything stays in that folder: a private copy of [Ollama](https://ollama.com), which runs the model, and the model itself.<br>
 Nothing is installed into Windows. `install_agent.cmd --remove` deletes it all again.
 
 | Your graphics memory | Model | Download, plus 1.8 GB for Ollama |

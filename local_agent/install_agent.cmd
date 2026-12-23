@@ -6,10 +6,10 @@ REM   install_agent.cmd --yes           the same without asking, with the advise
 REM   install_agent.cmd --model NAME    another model from ollama.com that can use tools
 REM   install_agent.cmd --remove        deletes Ollama and its models again
 REM
-REM Nothing is installed into Windows: it all goes into ollama\ here. This is the only part that needs the internet, and only
+REM Nothing is installed into Windows: it all goes into local_agent\ollama. This is the only part that needs the internet, and only
 REM once. Afterwards the whole folder can be copied to another computer.
 setlocal
-cd /d "%~dp0"
+cd /d "%~dp0.."
 if not exist runtime\python.exe call setup.cmd --quiet || (pause & exit /b 1)
 runtime\python.exe local_agent\agent.py --install %*
 set "RESULT=%errorlevel%"
