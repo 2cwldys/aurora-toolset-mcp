@@ -4,6 +4,8 @@ import io
 import json
 import os
 import tempfile
+import threading
+import time
 import unittest
 import zipfile
 from pathlib import Path
@@ -19,6 +21,7 @@ from PIL import Image
 
 import aurora_mcp
 import content
+from panic import PanicKey
 from driver import Driver, working_copy
 from terrain import Tileset, View, read_corners
 
@@ -95,8 +98,8 @@ def write_mod(path, extra=None, haks=("top", "core"), tiles=None):
 class FakeDesktop:
     """A 3200x2000 screen shown at half size, with one window."""
     def __init__(self):
-        self.size, self.did, self.garble, self.panic, self.on_save = (1600, 1000), [], False, False, None
-        self.moved = False
+        self.size, self.did, self.garble, self.corner, self.on_save = (1600, 1000), [], False, False, None
+        self.moved, self.panic, self.takes_mouse = False, PanicKey(), True
         self.win = {"hwnd": 1, "class": "TMain", "title": "NWN", "rect": (100, 100, 3100, 1900)}
 
     def windows(self): return [self.win]
@@ -116,7 +119,8 @@ class FakeDesktop:
             raise ValueError("outside")
         return p[0] * 2, p[1] * 2
     def click(self, p, button, count, held):
-        if self.panic:
+        self.panic.check()
+        if self.corner:
             raise FailSafeException()
         self.did.append(("click", p, held))
     def scroll(self, p, direction, amount, held): self.did.append(("scroll", p))
@@ -125,6 +129,7 @@ class FakeDesktop:
         self.did.append(("key", keys))
         if keys == "ctrl+s" and self.on_save:
             self.on_save()
+    def save(self): self.press("ctrl+s")
     def replace_editor_text(self, code): return "junk" if self.garble else code.replace("\n", "\r\n")
 
 
@@ -188,14 +193,14 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.desk.did, [])
 
     def test_attach_refuses_another_module(self):
-        import toolset_window
-        shown, real = ["Aurora - t.mod"], toolset_window.ToolsetWindow
+        import background
+        shown, real = ["Aurora - t.mod"], background.BackgroundWindow
 
         class Attached(FakeDesktop):
             def __init__(self, *args, **kwargs): super().__init__()
             def titles(self): return shown
             shows_module = real.shows_module
-        toolset_window.ToolsetWindow = Attached
+        background.BackgroundWindow = Attached
         try:
             error, text, _ = self.call("open_module", module=str(self.mod), attach=True)
             self.assertTrue(error)
@@ -205,7 +210,7 @@ class Tests(unittest.TestCase):
             self.assertFalse(self.call("open_module", module=str(self.mod), attach=True)[0])
             self.assertEqual(len(list((self.dir / "data" / "backups").glob("*.mod"))), 1)
         finally:
-            toolset_window.ToolsetWindow = real
+            background.BackgroundWindow = real
 
     def test_blocked_keys_have_no_side_door(self):
         from toolset_window import parse_keys
@@ -322,13 +327,38 @@ class Tests(unittest.TestCase):
         self.assertIn("aren't in the hak folder", content.verify(self.drv.check, ["top", "core"])[1])
 
     def test_corner_stop_holds_until_resume(self):
-        self.desk.panic = True
+        self.desk.corner = True
         self.assertIn("stopped you", self.call("click", x=300, y=200)[1])
-        self.desk.panic = False
+        self.desk.corner = False
         self.assertTrue(self.call("press_key", keys="f7")[0])
         self.assertEqual(self.desk.did, [])
         self.call("resume")
         self.assertFalse(self.call("press_key", keys="f7")[0])
+
+    def test_panic_key_stops_everything_until_resume(self):
+        self.calibrate()
+        real = self.desk.click
+
+        def click(*args):  # pressed halfway through a batch
+            real(*args)
+            if len(self.desk.did) == 2:
+                self.desk.panic.stop_now()
+        self.desk.click = click
+        text = self.call("click_world", spots=[{"x": x, "y": 1} for x in (0, 1, 2)], mode="corner")[1]
+        self.assertIn("panic key", text)
+        self.assertEqual(len(self.desk.did), 2)
+        for name, args in (("press_key", {"keys": "f7"}), ("save_module", {}), ("wait", {"seconds": 1}),
+                           ("do_steps", {"steps": [{"action": "key", "keys": "f7"}]})):
+            self.assertIn("stopped you", self.call(name, **args)[1], name)
+        self.assertEqual(len(self.desk.did), 2)
+        self.call("resume")
+        self.assertFalse(self.call("press_key", keys="f7")[0])
+
+    def test_panic_key_cuts_a_wait_short(self):
+        threading.Timer(0.2, self.desk.panic.stop_now).start()
+        began = time.time()
+        self.assertTrue(self.call("wait", seconds=20)[0])
+        self.assertLess(time.time() - began, 5)
 
     def test_steps_stop_at_first_failure(self):
         _, text, _ = self.call("do_steps", steps=[{"action": "click", "x": 300, "y": 200},

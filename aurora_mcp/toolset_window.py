@@ -7,6 +7,7 @@ Safety built in here:
   * slamming the mouse into a screen corner stops the run (pyautogui fail-safe)
 """
 import ctypes
+import os
 import re
 import subprocess
 import time
@@ -25,6 +26,7 @@ import win32clipboard
 import win32con
 import win32gui
 import win32process
+from panic import PanicKey
 from PIL import Image, ImageChops, ImageGrab, ImageStat
 
 pyautogui.FAILSAFE = True
@@ -143,7 +145,12 @@ def control_text(hwnd, limit=400):
 
 
 class ToolsetWindow:
+    """Uses the real mouse and keyboard. See background.py for the mode that leaves them free."""
+    takes_mouse = True
+    origin = (0, 0)  # where the pictured monitor starts
+
     def __init__(self, exe=None, module=None, attach=False, wait=90):
+        self.panic = PanicKey().start()
         self.pid = self._find_pid()
         if self.pid and not attach:
             raise RuntimeError("The toolset is already open. Close it first so the agent's own copy of the "
@@ -153,14 +160,20 @@ class ToolsetWindow:
                 raise RuntimeError("The toolset isn't running, so there is nothing to attach to.")
             if not exe:
                 raise RuntimeError("The toolset isn't running.")
-            subprocess.Popen([str(exe)] + ([str(module)] if module else []))
+            self._launch([str(exe)] + ([str(module)] if module else []), os.path.dirname(str(exe)))
             deadline = time.time() + wait
             while not self.pid and time.time() < deadline:
                 time.sleep(1)
                 self.pid = self._find_pid()
             if not self.pid:
                 raise RuntimeError("The toolset didn't open a window in time.")
-        self.screen = (user32.GetSystemMetrics(0), user32.GetSystemMetrics(1))
+        self._measure((user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)))
+
+    def _launch(self, command, folder):
+        subprocess.Popen(command, cwd=folder)
+
+    def _measure(self, screen):
+        self.screen = screen
         self.scale = min(1.0, MAX_W / self.screen[0], MAX_H / self.screen[1])
         self.size = (round(self.screen[0] * self.scale), round(self.screen[1] * self.scale))
 
@@ -296,10 +309,14 @@ class ToolsetWindow:
     # ---- noticing that the area view changed ---------------------------
     def view_mark(self, points):
         """What the area view looks like now: the control under each corner, and a small picture around it."""
-        controls = [win32gui.WindowFromPoint(p) for p in points]
+        controls = self._controls_under(points)
         image = self._grab()
+        ox, oy = self.origin
         return {"points": points, "controls": [(h, win32gui.GetWindowRect(h)) for h in controls],
-                "patches": [image.crop((x - 24, y - 24, x + 24, y + 24)) for x, y in points]}
+                "patches": [image.crop((x - ox - 24, y - oy - 24, x - ox + 24, y - oy + 24)) for x, y in points]}
+
+    def _controls_under(self, points):
+        return [win32gui.WindowFromPoint(p) for p in points]
 
     def view_moved(self, mark):
         now = self.view_mark(mark["points"])
@@ -310,11 +327,13 @@ class ToolsetWindow:
 
     # ---- acting. All points here are real screen pixels. ---------------
     def click(self, point, button="left", count=1, held=None):
+        self.panic.check()
         self.window_at(point)
         keys = parse_keys(held) if held else []
         self._with_keys(keys, lambda: pyautogui.click(*point, clicks=count, interval=0.08, button=button))
 
     def drag(self, start, end, held=None, button="left"):
+        self.panic.check()
         self.window_at(start)
         self.window_at(end)
 
@@ -332,6 +351,7 @@ class ToolsetWindow:
         pyautogui.moveTo(*point)
 
     def scroll(self, point, direction, amount, held=None):
+        self.panic.check()
         self.move(point)
         step = 120 * int(amount)
 
@@ -357,41 +377,51 @@ class ToolsetWindow:
         keys = parse_keys(combo)
         self.focus()
         for _ in range(int(repeat)):
+            self.panic.check()
             if hold:
                 self._with_keys(keys, lambda: time.sleep(min(float(hold), 10)))
             else:
-                pyautogui.hotkey(*keys)
+                self.hotkey(*keys)
+
+    def hotkey(self, *keys):
+        pyautogui.hotkey(*keys)
+
+    def save(self):
+        self.press("ctrl+s")
 
     def type(self, text):
         self.focus()
         if len(text) > 40 or not text.isascii():
             self._paste(text)
         else:
-            pyautogui.write(text, interval=0.015)
+            for letter in text:
+                self.panic.check()
+                pyautogui.write(letter)
 
     def _paste(self, text):
         old = clipboard_contents()
         try:
             pyperclip.copy(text.replace("\r\n", "\n").replace("\n", "\r\n"))
             time.sleep(0.1)
-            pyautogui.hotkey("ctrl", "v")
+            self.hotkey("ctrl", "v")
             time.sleep(0.4)
         finally:
             restore_clipboard(old)
 
     def replace_editor_text(self, code):
         """Replace everything in the focused editor, then copy it back out to compare."""
+        self.panic.check()
         self.focus()
-        pyautogui.hotkey("ctrl", "a")
+        self.hotkey("ctrl", "a")
         self._paste(code)
         old, marker = clipboard_contents(), "aurora-agent-nothing-copied"
         try:
             pyperclip.copy(marker)
-            pyautogui.hotkey("ctrl", "a")
-            pyautogui.hotkey("ctrl", "c")
+            self.hotkey("ctrl", "a")
+            self.hotkey("ctrl", "c")
             time.sleep(0.4)
             got = pyperclip.paste()
         finally:
             restore_clipboard(old)
-        pyautogui.hotkey("ctrl", "home")
+        self.hotkey("ctrl", "home")
         return "" if got == marker else got

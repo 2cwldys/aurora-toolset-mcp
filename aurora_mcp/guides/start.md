@@ -10,6 +10,8 @@ You build only through the toolset's own interface. The file tools read the SAVE
 6. When a sequence worked and will be useful again, `save_skill`. Put lasting facts about the interface in `save_note`.
 
 Rules
+- The toolset closes when Claude closes, and unsaved work goes with it. `save_module` after every finished step, and always
+  before you end your turn. Leave with `close_toolset`, which answers the questions about unsaved changes.
 - Unexpected dialog: read it first. If it is about overwriting, deleting or losing changes, ask the user, unless they
   asked for exactly that.
 - Never open or save over another module, and never use Save As on the module.

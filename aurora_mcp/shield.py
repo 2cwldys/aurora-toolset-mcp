@@ -1,0 +1,150 @@
+"""Keeps the toolset away from the user's pointer and focus.
+
+The toolset now and then moves the real pointer to the middle of the screen and pulls itself to the front. In the copy
+that we start, those few Windows calls are made to answer "done" without doing anything. When it asks where the pointer
+is, it is told where the agent's own cursor is, so its menus open there and not at the user's mouse. This changes only the
+memory of that running toolset, never a file, and is gone when it closes.
+"""
+import ctypes
+import struct
+import time
+from ctypes import wintypes
+
+# Windows call -> bytes of arguments it takes off the stack
+CALLS = {"SetCursorPos": 8, "SetPhysicalCursorPos": 8, "ClipCursor": 4, "SetForegroundWindow": 4}
+ASK = "GetCursorPos"
+kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+psapi = ctypes.WinDLL("psapi", use_last_error=True)
+kernel32.OpenProcess.restype = wintypes.HANDLE
+kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+for _call in (kernel32.ReadProcessMemory, kernel32.WriteProcessMemory):
+    _call.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t,
+                      ctypes.POINTER(ctypes.c_size_t)]
+kernel32.VirtualProtectEx.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.c_size_t, wintypes.DWORD,
+                                      ctypes.POINTER(wintypes.DWORD)]
+kernel32.FlushInstructionCache.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.c_size_t]
+psapi.EnumProcessModulesEx.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD,
+                                       ctypes.POINTER(wintypes.DWORD), wintypes.DWORD]
+psapi.GetModuleBaseNameW.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.LPWSTR, wintypes.DWORD]
+
+
+def answer(argument_bytes):
+    """mov eax, 1 / ret n: say it worked, and do nothing."""
+    return b"\xb8\x01\x00\x00\x00\xc2" + struct.pack("<H", argument_bytes)
+
+
+class Memory:
+    def __init__(self, pid):
+        self.handle = kernel32.OpenProcess(0x0438, False, pid)  # query, read, write, change protection
+        if not self.handle:
+            raise RuntimeError("Windows doesn't allow it")
+
+    def close(self):
+        kernel32.CloseHandle(self.handle)
+
+    def read(self, at, size):
+        buf = ctypes.create_string_buffer(size)
+        if not kernel32.ReadProcessMemory(self.handle, at, buf, size, None):
+            raise RuntimeError("could not read the toolset's memory")
+        return buf.raw
+
+    def patch(self, at, code):
+        old = wintypes.DWORD()
+        if not kernel32.VirtualProtectEx(self.handle, at, len(code), 0x80, ctypes.byref(old)):  # private copy
+            raise RuntimeError("could not change the toolset's memory")
+        try:
+            kernel32.WriteProcessMemory(self.handle, at, code, len(code), None)
+        finally:
+            kernel32.VirtualProtectEx(self.handle, at, len(code), old.value, ctypes.byref(old))
+        kernel32.FlushInstructionCache(self.handle, at, len(code))
+        if self.read(at, len(code)) != code:
+            raise RuntimeError("the change didn't hold")
+
+    def user32(self):
+        """Where the 32-bit user32.dll sits in the toolset, or None while it is still starting."""
+        found, needed = (ctypes.c_void_p * 512)(), wintypes.DWORD()
+        if not psapi.EnumProcessModulesEx(self.handle, found, ctypes.sizeof(found), ctypes.byref(needed), 1):
+            return None
+        for module in found[:needed.value // ctypes.sizeof(ctypes.c_void_p)]:
+            name = ctypes.create_unicode_buffer(260)
+            psapi.GetModuleBaseNameW(self.handle, module, name, 260)
+            if name.value.lower() == "user32.dll":
+                return module
+        return None
+
+    def exports(self, base):
+        head = self.read(base, 4096)
+        pe = struct.unpack_from("<I", head, 0x3C)[0]
+        if struct.unpack_from("<H", head, pe + 24)[0] != 0x10B:
+            raise RuntimeError("this isn't the 32-bit toolset")
+        table = struct.unpack_from("<I", head, pe + 24 + 96)[0]
+        count, functions, names, ordinals = struct.unpack("<IIII", self.read(base + table + 24, 16))
+        addresses = struct.unpack(f"<{count}I", self.read(base + names, count * 4))
+        order = struct.unpack(f"<{count}H", self.read(base + ordinals, count * 2))
+        out = {}
+        for index, at in enumerate(addresses):
+            name = self.read(base + at, 40).split(b"\0")[0].decode("latin1")
+            if name in CALLS or name == ASK:
+                out[name] = base + struct.unpack("<I", self.read(base + functions + 4 * order[index], 4))[0]
+        return out
+
+
+    def spare_room(self, base, size):
+        """Unused zero bytes at the end of the library's code, which nothing else ever reads."""
+        head = self.read(base, 4096)
+        pe = struct.unpack_from("<I", head, 0x3C)[0]
+        sections, extra = struct.unpack_from("<H", head, pe + 6)[0], struct.unpack_from("<H", head, pe + 20)[0]
+        for index in range(sections):
+            name, length, start = struct.unpack_from("<8sII", head, pe + 24 + extra + 40 * index)
+            if name.rstrip(b"\0") == b".text":
+                end = base + start + length
+                at = (end + 15) // 16 * 16
+                if at + size <= (end + 4095) // 4096 * 4096 and not any(self.read(at, size)):
+                    return at
+        return None
+
+
+def tell_position(spot):
+    """The replacement for GetCursorPos: copy the two numbers at spot into the caller's POINT."""
+    return (b"\x8b\x44\x24\x04" + b"\x8b\x0d" + struct.pack("<I", spot) + b"\x89\x08"
+            + b"\x8b\x0d" + struct.pack("<I", spot + 4) + b"\x89\x48\x04" + answer(4))
+
+
+class OwnCursor:
+    """The agent's cursor position, as the toolset sees it."""
+    def __init__(self, pid, spot):
+        self.pid, self.spot = pid, spot
+
+    def set(self, x, y):
+        memory = Memory(self.pid)
+        try:
+            memory.patch(self.spot, struct.pack("<ii", int(x), int(y)))
+        finally:
+            memory.close()
+
+
+def shield(pid, wait=10):
+    """-> (the calls that are now harmless, the toolset's own cursor or None). Raises if nothing could be changed."""
+    memory = Memory(pid)
+    try:
+        deadline = time.time() + wait
+        while not (base := memory.user32()):
+            if time.time() > deadline:
+                raise RuntimeError("the toolset didn't start in time")
+            time.sleep(0.01)
+        calls = memory.exports(base)
+        own, ask = None, calls.pop(ASK, None)
+        for name, at in calls.items():
+            memory.patch(at, answer(CALLS[name]))
+        first = memory.read(ask, 5) if ask else b""
+        if first[:1] == b"\xe9":  # shielded before, by an earlier session: find its place again
+            code = ask + 5 + struct.unpack("<i", first[1:])[0]
+            own = OwnCursor(pid, code - 16)
+        elif ask and (room := memory.spare_room(base, 64)):
+            own = OwnCursor(pid, room)
+            memory.patch(room, struct.pack("<ii", 0, 0))
+            memory.patch(room + 16, tell_position(room))
+            memory.patch(ask, b"\xe9" + struct.pack("<i", room + 16 - ask - 5))  # last, once all is in place
+        return sorted(calls), own
+    finally:
+        memory.close()

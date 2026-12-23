@@ -39,3 +39,15 @@ truststore==0.10.5 --hash=sha256:9aaaedaefaf06d8b206278cf8b5012bc897f485a8745035
 typing-extensions==4.16.0 --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8
 typing-inspection==0.4.5 --hash=sha256:bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39
 uvicorn==0.58.0 --hash=sha256:438461e63406d4d7688c70cfe5b83ac9bbb3dae0554e653fe4d154c64665603e
+winrt-runtime==4.2.1 --hash=sha256:63c1105fd84c96e5db9757364333645d4f5cfe56907d40538a1bb3b19394c32c
+winrt-windows-foundation==4!10.0.28000.3231 --hash=sha256:6ea26d3eba0a2ca7652f7aabb86d4d6887506a5ea2daad9c5784ee0359d4097d
+winrt-windows-foundation-collections==4!10.0.28000.3231 --hash=sha256:a4bf6ec4f714c7feb00edb2bb3bd04231828eb81ae7a21ae50c19e3ad703f5a7
+winrt-windows-graphics==4!10.0.28000.3231 --hash=sha256:3159f06736eb4c84bc0817be4b7f20b93d494ec88d53415283de31e88809792e
+winrt-windows-graphics-capture==4!10.0.28000.3231 --hash=sha256:6734ae89cefd4a865b3f371938c0d1fd98efbba350264a38fa397daec527fdd7
+winrt-windows-graphics-capture-interop==4.0.0 --hash=sha256:2ae0571f53a0c3b9adcd27e2932849a13785f7162de1ad7ba8ef3720b7719ac9
+winrt-windows-graphics-directx==4!10.0.28000.3231 --hash=sha256:7c5624c7e7c47666be4973e9df4d052126f806a17bfe00833677022a6ce31b25
+winrt-windows-graphics-directx-direct3d11==4!10.0.28000.3231 --hash=sha256:092ed85bdf02c318cc1e6a9446aefbffd23cbcb67ac05ccda878abf550f60a4a
+winrt-windows-graphics-directx-direct3d11-interop==4.1.0 --hash=sha256:565d20518e358d28e958fa18ba6efb43ad0747168097784f64c72338d2a614df
+winrt-windows-graphics-imaging==4!10.0.28000.3231 --hash=sha256:302b8568c3b0a390754a5bc2c9d98f41173014833330d858da354181cf6ec0dd
+winrt-windows-storage-streams==4!10.0.28000.3231 --hash=sha256:b6ac387a83520ee3c4f27ee728612c108751fcbeaa1af7cddc75e786ec8fe7c3
+winrt-windows-ui==4!10.0.28000.3231 --hash=sha256:598f38670eb9e255c7406d95a7ec6dd8506507ab1b24848a013a24782c72679e

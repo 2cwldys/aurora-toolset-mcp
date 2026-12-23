@@ -102,11 +102,11 @@ class Memory:
                         wait_for_front(step["front"], desktop)
                     perform(step["name"], data, points)
                 except Exception as err:
-                    if type(err).__name__ in ("FailSafeException", "Halted"):
+                    if type(err).__name__ in ("FailSafeException", "PanicStop", "Halted"):
                         raise
                     skill["failures"] += 1
                     raise RuntimeError(f"{name} stopped at step {number} of {len(skill['steps'])}: {err}") from err
-                time.sleep(pause)
+                desktop.panic.sleep(pause)
         finally:
             self._write()
         return f"Replayed all {len(skill['steps'])} steps. Look at the screen to confirm the result."

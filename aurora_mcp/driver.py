@@ -4,6 +4,7 @@ import shutil
 import time
 from pathlib import Path
 
+from panic import KEY, PanicStop
 from module_check import ModuleCheck, normal_code
 from skills import Memory, anchor
 from terrain import View, meters
@@ -43,7 +44,8 @@ class Driver:
     # ---- acting --------------------------------------------------------
     def act(self, name, data):
         """Do one action and record it, so it can become part of a skill."""
-        if self.halted:
+        if self.halted or self.desktop.panic.pressed.is_set():
+            self.halted = True
             raise Halted("The user stopped you. Do nothing more until they tell you to go on, then call resume.")
         data = {k: v for k, v in data.items() if v is not None}
         points = [self.desktop.to_screen((data[a], data[b]))
@@ -61,6 +63,10 @@ class Driver:
         try:
             self.perform(name, data, points)
         except Exception as err:
+            if isinstance(err, PanicStop):
+                self.halted = True
+                raise Halted(f"The user pressed the panic key ({KEY}). Do nothing more. Tell them you have stopped and "
+                             "what was left half done, and wait until they say to go on.") from err
             if type(err).__name__ == "FailSafeException":
                 self.halted = True
                 raise Halted("The user stopped you by moving the mouse into a corner. Ask what they want.") from err
@@ -82,9 +88,28 @@ class Driver:
         elif name == "key":
             desk.press(data["keys"], data.get("repeat", 1))
         elif name == "wait":
-            time.sleep(min(float(data["seconds"]), 30))
+            desk.panic.sleep(min(float(data["seconds"]), 30))
         elif name == "write_script":
             self.enter_code(data["script"], data["code"])
+        elif name == "save":
+            desk.save()
+        elif name == "menu":
+            desk.choose_menu(data["command"])
+        elif name == "popup":
+            desk.choose_popup(data["command"])
+        elif name == "choose":
+            if data.get("then"):
+                desk.right_click_choose(data["path"], data["then"])
+            else:
+                desk.click(desk.row_spot(data["path"]), data.get("button", "left"), data.get("count", 1), held)
+        elif name == "tab":
+            desk.choose_tab(data["tab"])
+        elif name == "field":
+            desk.set_field(int(data["id"]), data["value"])
+        elif name == "button":
+            desk.press_button(data["text"], int(data.get("number", 1)))
+        elif name == "camera":
+            desk.camera(data["move"], int(data.get("amount", 1)))
         elif name == "click_world":
             self.click_world(data["spots"], data["mode"], data.get("keep_active", False))
         else:
@@ -96,6 +121,7 @@ class Driver:
         keys = str(data.get("keys", "")).lower()
         return (name == "scroll" and "ctrl" not in held
                 or name == "drag" and (data.get("button", "left") != "left" or "ctrl" in held or held == "a")
+                or name == "camera"
                 or name == "key" and ("num" in keys or "kp_" in keys or keys == "f11"))
 
     def enter_code(self, script, code):
@@ -107,9 +133,9 @@ class Driver:
         self.codes[script.lower().removesuffix(".nss")] = code
 
     # ---- the area view -------------------------------------------------
-    def set_view(self, corners, size):
+    def set_view(self, corners, size, on_screen=False):
         """corners: screenshot pixels of the area's SW, SE, NE, NW corners."""
-        pixels = [self.desktop.to_screen(c) for c in corners]
+        pixels = list(corners) if on_screen else [self.desktop.to_screen(c) for c in corners]
         owners = {self.desktop.window_at(p)["hwnd"] for p in pixels}
         if len(owners) != 1:
             raise ValueError("Those corners aren't all in one window")
@@ -136,7 +162,7 @@ class Driver:
                                "clicked. Call calibrate_view again.")
         for index, place in enumerate(places):
             self.desktop.click(place, "left", 1, "shift" if keep_active and index < len(places) - 1 else None)
-            time.sleep(0.15)
+            self.desktop.panic.sleep(0.15)
         time.sleep(0.3)
         self.view_mark = self.desktop.view_mark(self.view_mark["points"])  # painting changes the picture too
 
@@ -144,9 +170,10 @@ class Driver:
     def save(self, timeout=60):
         self.check.before_save()
         old = self.stamp()
-        self.act("key", {"keys": "ctrl+s"})
+        self.act("save", {})
         deadline = time.time() + timeout
         while self.stamp() == old:
+            self.desktop.panic.check()
             if time.time() > deadline:
                 return False, (f"{self.module.name} didn't change on disk. Either there was nothing to save, a dialog is "
                                "waiting, or the main window isn't in front (in the script editor Ctrl+S saves the "
