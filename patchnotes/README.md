@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 13 | 2026-12-23 | [The docs as a wiki](0013-the-docs-as-a-wiki.md) |
 | 12 | 2026-12-23 | [It looks up how the original game does it](0012-look-up-the-original-game.md) |
 | 11 | 2026-12-23 | [Fast mode in one take, and Blender in three commands](0011-fast-mode-in-one-take.md) |
 | 10 | 2026-12-23 | [Build your own tilesets](0010-build-your-own-tilesets.md) |

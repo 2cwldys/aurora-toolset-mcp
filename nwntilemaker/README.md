@@ -3,7 +3,7 @@
 Makes complete tilesets for Neverwinter Nights: Enhanced Edition from a description: ground, walls, doors, cliffs, roads and buildings.<br>
 It designs, builds, checks and exports them, one or many at once, in seconds.
 
-**Made by Gryphoth.** This copy is part of the [Aurora toolset MCP](../README.md), which uses the finished tilesets right away.
+**Made by Gryphoth,** and published here under the GPLv3 with his permission. This copy is part of the [Aurora toolset MCP](../README.md), which uses the finished tilesets right away.
 
 ## Set up
 

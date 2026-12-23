@@ -673,6 +673,8 @@ class Tests(unittest.TestCase):
             self.assertIn(f"Guide-{topic}", pages["Home"])
         self.assertIn("### list_door_slots", pages["Tools"])
         self.assertIn("(HOW_IT_WORKS)", pages["DEVELOPING"])
+        if make_wiki.repository():
+            self.assertNotRegex(pages["README"] + pages["SETUP"], r"\]\((\.\./)?(submodules|nwntilemaker)")
         self.assertIn("(Update-0001)", pages["Patch-notes"])
         self.assertIn("(Patch-notes)", pages["_Sidebar"])
         self.assertIn('src="images/banner.jpg"', pages["README"])

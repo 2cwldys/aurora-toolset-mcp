@@ -236,7 +236,7 @@ The result is an ordinary `.hak` file that works without this project.
 Finished tilesets are in `nwntilemaker\export`.<br>
 Everything you make stays on your computer: git ignores your models, pictures and tilesets.
 
-**The tile maker was made by Gryphoth.** Thank you!
+**The tile maker was made by Gryphoth,** and is published here with his permission. Thank you!
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 

@@ -25,6 +25,7 @@ Python 3 standard library only.
 """
 import argparse
 import ast
+import functools
 import re
 import shutil
 import subprocess
@@ -46,6 +47,7 @@ TOPICS = (
 GUIDE_ORDER = ("start", "areas", "terrain", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items",
                "conversations", "scripts", "nwscript", "events", "recipes", "module", "custom_content", "tilesets")
 LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s#]+\.md)(#[^)]*)?\)")
+OTHER = re.compile(r"(?<!!)\[([^\]]+)\]\((?![a-z]+:|#)([^)\s#]+)(#[^)]*)?\)")
 PICTURE = re.compile(r'(!\[[^\]]*\]\(|<img\b[^>]*?\bsrc=")([^)"\s]+)')
 
 
@@ -79,11 +81,23 @@ def linked(text, path, by_file, broken):
             broken.append(f"{path.relative_to(ROOT)} -> {match[2]}")
             return match[0]
         return f"{match[1]}images/{target.relative_to(IMAGES).as_posix()}"
+
+    def elsewhere(match):
+        """A link to a folder or another file of the repository leads to it on GitHub"""
+        target = (path.parent / match[2]).resolve()
+        if match[2].endswith(".md") or match[2] in by_file.values():
+            return match[0]
+        if ROOT not in target.parents or not target.exists():
+            broken.append(f"{path.relative_to(ROOT)} -> {match[2]}")
+            return match[0]
+        kind = "tree" if target.is_dir() else "blob"
+        return f"[{match[1]}]({url}/{kind}/main/{target.relative_to(ROOT).as_posix()}{match[3] or ''})" if url else match[0]
+    url = repository()
     out, code = [], False
     for line in text.replace("\r\n", "\n").split("\n"):
         if line.lstrip().startswith("```"):
             code = not code
-        out.append(line if code else PICTURE.sub(picture, LINK.sub(one, line)))
+        out.append(line if code else PICTURE.sub(picture, OTHER.sub(elsewhere, LINK.sub(one, line))))
     return "\n".join(out).strip() + "\n"
 
 
@@ -112,6 +126,7 @@ def tools_page():
     return "\n".join([f"# Tools", "", f"All {count} tools the server gives an agent, read from `aurora_mcp/aurora_mcp.py`.", "", *out])
 
 
+@functools.cache
 def repository():
     try:
         url = subprocess.run(["git", "-C", str(ROOT), "remote", "get-url", "origin"], capture_output=True, text=True,
@@ -141,7 +156,7 @@ def build():
     for head, names in topics:
         if names:
             home += [f"## {head}", "", *[f"- [{title(pages[n], n)}]({n})" for n in names], ""]
-            side += [f"**{head}**", "", *[f"- [{n.removeprefix('Guide-').replace('_', ' ')}]({n})" for n in names], ""]
+            side += [f"**{head}**", "", *[f"- [{n.removeprefix('Guide-').replace('_', ' ').replace('-', ' ')}]({n})" for n in names], ""]
     url = repository()
     pages["Home"], pages["_Sidebar"] = "\n".join(home), "\n".join(side)
     pages["_Footer"] = (f"Made by docs/make_wiki.py from {f'[the repository]({url})' if url else 'the repository'}. "
