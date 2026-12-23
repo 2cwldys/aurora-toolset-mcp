@@ -7,6 +7,7 @@
    #9 Close, #10 Test, #11 Spell Check.
 3. Select a line, then use its tabs: "Text Appears When" takes a conditional script (`int StartingConditional()`), "Actions Taken" a
    normal script (`void main()`). Compile them first, then `set_field` "cbCondition" or "cbActionScript". In both, GetPCSpeaker() is the player and OBJECT_SELF the NPC.
+   The other tabs are explained below.
 4. NPC lines at one level are tried from top to bottom, and the first whose condition is true is said. Put the line without a
    condition last.
    Lines can't be moved. To put one last: "#3" (Cut) on it, then "#4" (Paste) on Root. Its replies come along.
@@ -17,6 +18,24 @@
 6. Attach it: the creature's Properties > Basic > Conversation, `set_field` "cbConversation". A creature that is
    hostile to players doesn't talk. Its OnConversation script must be the standard one, or call BeginConversation().
 7. Check: `read_fields` "NAME.dlg", and the creature's Conversation field in the area's .git.
+
+## The tabs beside a line's text
+- **Text Appears When / Actions Taken.** Script: `set_field` "cbCondition" / "cbActionScript". "..." browses, Edit opens the script.
+  Under it a table of Name and Value gives the script parameters: `set_parameters({"sVar": "MET_MILLER", "nValue": "1"})`, after the
+  script is chosen. The script reads them with `GetScriptParam("sVar")`. That is always text: `StringToInt(GetScriptParam("nValue"))`.
+  So one script can serve many lines. Saved as ConditionParams (StartingList, RepliesList, EntriesList) and ActionParams
+  (EntryList, ReplyList), each with Key and Value.
+- **Script Wizard** (the red icon: `press_button` "bConditionWizard" or "bActionWizard") writes a simple script without code.
+  Conditions: abilities, class, gender, race, alignment, feats, skills, skill check, item in inventory, local variable, random.
+  Actions: give rewards, take from the player, set local variables, perform an action (such as open a store or attack).
+  Tick with `set_field`, Next, then one page per tick. On each page fill the boxes, press its Add button ("bCondClass_Add") and check
+  the list, then Next. On the last page `set_field` "eDone_ScriptName", then Finish: the script is saved, compiled and attached.
+  For anything it doesn't offer, write the script yourself.
+- **Other Actions.** "cbAnimation" (what the speaker does, such as Greeting), "cbSound", and the journal: "cbQuest" is the category,
+  then "cbQuestEntry" the entry. That needs no script.
+- **Comments** are notes for builders. **Current File** is about the whole conversation: scripts for when it ends normally or is
+  aborted ("cbEndConvScript", "cbEndConvAbortScript"), and "Stop camera zoom in".
+- **Speaker Tag** lets another creature say an NPC line: its tag, which must be near.
 
 ## Journal
 `choose_menu` "journal editor". Select Root, press the Add icon at the left, and give the category a Name and a Tag. Select the category

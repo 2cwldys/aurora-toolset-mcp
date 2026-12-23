@@ -38,7 +38,7 @@ IMAGES = HERE / "images"
 
 # Home and the sidebar, in order. A page that isn't named here goes under "More".
 TOPICS = (
-    ("Using it", ("README", "SETUP", "USING", "SAFETY")),
+    ("Using it", ("README", "SETUP", "USING", "LOCAL_AGENT", "SAFETY", "LINUX")),
     ("Working on it", ("HOW_IT_WORKS", "DEVELOPING", "STATUS", "WISHLIST", "Tools")),
 )
 GUIDE_ORDER = ("start", "areas", "terrain", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items",

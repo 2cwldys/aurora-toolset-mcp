@@ -30,10 +30,14 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `terrain.py` | Map positions to clicks, reading terrain back, door slots |
 | `module_check.py`, `gameplay.py` | Checks on the saved module: fields, scripts, transitions, loot, creatures |
 | `content.py` | Haks, tlks and the CEP |
+| `inbox.py` | What the user says with `tell.cmd` while the agent works |
 | `skills.py` | Notes and replayable steps, in `agent_data` |
 | `find_game.py` | Finds the game's folders |
 | `guides\` | What the agent reads for each kind of task |
 | `test_harness.py` | Tests with a pretend toolset |
+
+`local_agent\` is a second client of the same server: `agent.py` talks to a model in Ollama, `terminal.py` is its chat window, `talks.py`
+keeps and cleans up its talks. `linux\aurora.sh` runs everything through Wine.
 
 ## Clicks without a mouse
 The toolset is a 32-bit Delphi program. Its controls accept posted window messages, so nothing goes through the real mouse or

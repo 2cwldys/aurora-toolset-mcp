@@ -12,7 +12,13 @@ Close the toolset, then ask Claude for what you want in your own words. Start wi
 - You keep your mouse, keyboard and focus. The agent has its own blue cursor inside the toolset.
 - You can watch, cover the toolset with other windows, or play. Don't minimize it: the agent can't see it then.
 - Don't click in the toolset at the same time. Your click counts there, and gets in its way.
-- The toolset closes when Claude closes. The agent saves after each finished step.
+- The toolset closes when Claude closes, and not before. The agent saves after each finished step.
+
+## Change your mind while it works
+Just say so in the chat: Claude reads it before its next step and adjusts, as long as it is about the same module. If your program
+can't pass on messages in between, use `tell.cmd`: type a line there and Claude gets it with its next answer.
+
+The toolset, and the area or editor you are in, stay open between requests. Ask if you want it closed.
 
 ## Stop: Ctrl+Alt+End
 Works from any program, and stops everything at once, even halfway through a step. It stays stopped. To go on, tell Claude to

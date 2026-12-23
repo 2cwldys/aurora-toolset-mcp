@@ -121,7 +121,7 @@ class Tables:
                 if not now["top"] <= row < now["top"] + fits:
                     raise RuntimeError("That row couldn't be brought into view")
             widths = now["widths"] or [width // now["columns"]] * now["columns"]
-            still = 0 if toolset.cells(hwnd, [0])[0][0] else 1  # a first column without a name holds names and doesn't scroll
+            still = 0 if win32gui.GetClassName(hwnd) == "TValueListEditor" or toolset.cells(hwnd, [0])[0][0] else 1  # a first column without a name holds names and doesn't scroll
             for _ in range(2 * now["columns"]):
                 left = max(still, now["left"])
                 shown = [*range(still), *range(left, now["columns"])]
@@ -133,6 +133,55 @@ class Tables:
             else:
                 raise RuntimeError("That column couldn't be brought into view")
         return win32gui.ClientToScreen(hwnd, (x, (row - now["top"] + 1) * high + high // 2))
+
+    def set_parameters(self, values):
+        """Fill the Name and Value table under a conversation's script with exactly these. -> what it holds afterwards"""
+        from background import ask
+        from toolset_window import control_text
+        shown = [h for h in self._children(self.form()["hwnd"]) if win32gui.GetClassName(h) == "TValueListEditor"]
+        if len(shown) != 1:
+            raise RuntimeError("Select a line of the conversation, then the tab 'Text Appears When ...' or 'Actions Taken'.")
+        for name, value in values.items():
+            if not str(name).strip() or "=" in str(name) or "\n" in f"{name}{value}":
+                raise ValueError(f"Not a parameter name and value: {name!r}, {value!r}")
+        grid = shown[0]
+        with self.inside() as toolset:
+            kind = "Condition" if "Condition" in toolset.name(toolset.object(grid)) else "Action"
+
+        def rows():
+            with self.inside() as toolset:
+                return toolset.grid(grid)["rows"] - 1
+
+        def cell(row, column, new=None):
+            self.click(self.cell_spot(grid, row, column))
+            for _ in range(20):  # the box to type in follows the click
+                self.panic.sleep(0.05)
+                if box := next((h for h in self._children(grid) if "Inplace" in win32gui.GetClassName(h)), None):
+                    break
+            else:
+                raise RuntimeError(f"No box to type in opened. Is a script chosen for this {kind.lower()}?")
+            if new is not None:
+                ask(box, 0xB1, 0, -1)
+                self._letters(box, str(new) or "\b")
+                self.panic.sleep(0.15)
+            return control_text(box)
+
+        for _ in range(100):
+            if rows() == 1 and not cell(1, 0) and not cell(1, 1):
+                break
+            cell(1, 0)
+            self.press_button(f"bRemove{kind}Parameter")
+        else:
+            raise RuntimeError("The old parameters couldn't be removed")
+        for row, (name, value) in enumerate(values.items(), 1):
+            if row > 1:
+                self.press_button(f"bAdd{kind}Parameter")
+            cell(row, 0, name)
+            cell(row, 1, value)
+        got = {cell(row, 0): cell(row, 1) for row in range(1, len(values) + 1)}
+        if got != {str(n): str(v) for n, v in values.items()}:
+            raise RuntimeError(f"The table now holds {got}, not {values}")
+        return got
 
     def pick_color(self, part, number):
         """A square of the chart for skin, hair, tattoo, leather, cloth and metal: 16 in a row, counted from 0 at the top left."""

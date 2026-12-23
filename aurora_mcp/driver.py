@@ -130,6 +130,8 @@ class Driver:
         elif name == "cell":
             self.said = desk.choose_cell(data["row"], data.get("column"), data.get("value"), data.get("table"),
                                          data.get("button", "left"), data.get("count", 1))
+        elif name == "parameters":
+            self.said = f"The table holds {desk.set_parameters(data['values'])}."
         elif name == "color":
             desk.pick_color(data["part"], int(data["number"]))
         elif name == "file":

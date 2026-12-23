@@ -1,4 +1,9 @@
 * text=auto
+*.sh text eol=lf
 *.cmd text eol=crlf
+*.py text eol=lf
+*.md text eol=lf
+*.svg text eol=lf
+*.lock text eol=lf
 *.whl binary
 *.zip binary

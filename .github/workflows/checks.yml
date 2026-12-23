@@ -1,0 +1,62 @@
+# Runs on every push and pull request: does it set up, compile and pass its tests?
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    name: Windows setup, tests and docs
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up from the bundled files, as a user would
+        shell: cmd
+        run: call setup.cmd --quiet
+      - name: Compile all Python files
+        run: runtime\python.exe -m compileall -q aurora_mcp local_agent docs vendor
+      - name: Tests
+        shell: cmd
+        run: call test.cmd
+      - name: Links in the docs, and the wiki
+        run: runtime\python.exe docs\make_wiki.py --check
+  scripts:
+    name: Shell script and bundled packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Shell script
+        run: bash -n linux/aurora.sh && shellcheck linux/aurora.sh
+      - name: Bundled packages match their checksums
+        run: |
+          cd vendor/wheels
+          for file in *.whl; do
+            grep -q "$(sha256sum "$file" | cut -d' ' -f1)" ../requirements.lock || [[ $file == pip-* ]] || { echo "$file isn't in requirements.lock"; exit 1; }
+          done
+  wine:
+    name: Linux through Wine (experimental)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Wine
+        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends wine wine64 xvfb unzip
+      - name: Set up
+        run: xvfb-run -a linux/aurora.sh setup
+      - name: Tests
+        run: xvfb-run -a linux/aurora.sh test

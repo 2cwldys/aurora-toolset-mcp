@@ -7,6 +7,8 @@ or administrator rights needed.
 2. Run `connect.cmd` to add it to Claude Code, then start a new Claude session. `connect.cmd --remove` takes it out.
 3. Optional: `test.cmd` runs the tests. They use a pretend toolset.
 
+**Without Claude:** [the local agent](LOCAL_AGENT.md) runs on your own computer. **On Linux:** see [Linux](LINUX.md).
+
 If you move this folder, run `setup.cmd` again, then `connect.cmd --remove` and `connect.cmd`.
 
 ## By hand, or for Claude Desktop

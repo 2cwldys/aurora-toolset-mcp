@@ -401,6 +401,39 @@ class Tests(unittest.TestCase):
         self.assertIn("STOPPED at step 2", text)
         self.assertNotIn(("type", "no"), self.desk.did)
 
+    def test_user_can_talk_while_it_works(self):
+        import inbox
+        from unittest import mock
+        box = aurora_mcp.DATA / "inbox"
+        steps = [{"action": "click", "x": 300, "y": 200}, {"action": "type", "text": "no"}]
+        inbox.leave("make the pond larger", box)
+        _, text, _ = self.call("do_steps", steps=steps)
+        self.assertIn("PAUSED after step 1 of 2", text)
+        self.assertIn("make the pond larger", text)
+        self.assertNotIn(("type", "no"), self.desk.did)
+        _, text, _ = self.call("do_steps", steps=steps)  # told once, and it goes on
+        self.assertNotIn("pond", text)
+        self.assertIn(("type", "no"), self.desk.did)
+        inbox.leave("first", box); inbox.leave("second", box)
+        failed, text, _ = self.call("click", x=5000, y=5000)
+        self.assertTrue(failed and text.index("first") < text.index("second"))
+        inbox.leave("from yesterday", box)
+        with mock.patch.object(inbox, "TOO_OLD", -1):
+            self.assertEqual(inbox.take(box), [])
+        self.assertFalse(inbox.waiting(box))
+
+    def test_open_module_stays_open(self):
+        from unittest import mock
+        import background
+        with mock.patch.object(background.BackgroundWindow, "_find_pid", return_value=1):
+            self.desk.shows_module = lambda stem: stem == "t_agent"
+            for name in ("t", "t_agent.mod"):
+                failed, text, pictures = self.call("open_module", module=name)
+                self.assertFalse(failed)
+                self.assertIn("still open", text)
+            self.assertIs(aurora_mcp.session, self.drv)
+            self.assertTrue(self.call("open_module", module="other")[0])
+
     def test_skill_replays_after_restart_and_window_move(self):
         self.call("do_steps", steps=[{"action": "click", "x": 300, "y": 200}, {"action": "type", "text": "Old Inn"}])
         self.assertFalse(self.call("save_skill", name="name_it", description="d", first_action=1, last_action=2,
@@ -661,6 +694,69 @@ class Tests(unittest.TestCase):
         desk.click.assert_called_with((190, 330))
         with self.assertRaises(ValueError):
             desk.pick_color("Hair", 176)
+
+    def test_conversation_rows_tabs_and_parameters(self):
+        from contextlib import nullcontext
+        from unittest import mock
+        import background, forms, tables, toolset_window
+        desk = background.BackgroundWindow.__new__(background.BackgroundWindow)
+        desk.pid, desk.panic, desk.click = 1, mock.Mock(), mock.Mock()
+
+        tree = {0: [("Root", 1)], 1: [("[OWNER] - Hello", 2)], 2: [("Farewell.[END DIALOGUE]", 3), ("Farewell. Now", 4)]}
+        desk.children_of = lambda hwnd, item, memory: tree.get(item, [])
+        with mock.patch.object(background, "Scratch"):
+            rows = desk.follow(9, ["root", "[OWNER] - Hello", "Farewell."])  # a last reply is shown with a suffix
+        self.assertEqual([row for _, row in rows], [3])
+
+        # Five tabs of 100 pixels in a row of 250: the arrows at 210 scroll it one tab at a time.
+        first, opened = [0], [0]
+        class Memory:
+            at = 0
+            def __init__(self, pid): pass
+            def __enter__(self): return self
+            def __exit__(self, *error): pass
+            def read(self, size): return forms.struct.pack("<iiii", (self.tab - first[0]) * 100, 0, (self.tab - first[0]) * 100 + 100, 20)
+        def ask(hwnd, message, *args):
+            if message == 0x130A:
+                Memory.tab = args[0]
+            elif message == 0x114:
+                first[0] = args[0] >> 16
+            elif message == 0x130B:
+                return opened[0]
+        def click(spot): opened[0] = first[0] + spot[0] // 100
+        desk.tabs, desk.click, desk._children = lambda: [(7, ["One", "Two", "Three", "Four", "Current File"], 0)], click, lambda h: [8]
+        with mock.patch.object(background, "Scratch", Memory), mock.patch.object(background, "ask", ask), \
+                mock.patch.object(forms, "win32gui") as gui, mock.patch.object(forms.time, "sleep"):
+            gui.GetClassName.return_value, gui.GetParent.return_value = "msctls_updown32", 7
+            gui.GetWindowRect.return_value = (210, 0, 250, 20)
+            gui.ScreenToClient.side_effect = gui.ClientToScreen.side_effect = lambda hwnd, spot: spot
+            desk.choose_tab("current file")
+            self.assertEqual(opened, [4])
+            desk.click = lambda spot: None  # something is in the way
+            with self.assertRaisesRegex(RuntimeError, "didn't open"):
+                desk.choose_tab("One")
+
+        table, at = [["old", "1"], ["older", "2"]], [0, 0]
+        def spot(grid, row, column): return row - 1, column
+        def letters(box, text): table[at[0]][at[1]] = text.strip("\b")
+        def press(name):
+            if "Remove" in name:
+                table.pop(at[0])
+            if "Add" in name or not table:
+                table.append(["", ""])
+        desk.form, desk._children, desk.cell_spot = lambda: {"hwnd": 5}, lambda h: ["TValueListEditor", "TInplaceEditList"], spot
+        desk.click, desk._letters, desk.press_button = lambda where: at.__setitem__(slice(None), where), letters, press
+        inside = mock.Mock(name="toolset", grid=lambda h: {"rows": len(table) + 1})
+        inside.name = lambda thing: "vlConditionParameters"
+        desk.inside = lambda: nullcontext(inside)
+        with mock.patch.object(tables, "win32gui") as gui, mock.patch.object(background, "ask"), \
+                mock.patch.object(toolset_window, "control_text", lambda box: table[at[0]][at[1]]):
+            gui.GetClassName.side_effect = lambda h: h
+            self.assertEqual(desk.set_parameters({"sVar": "MET", "nValue": 1}), {"sVar": "MET", "nValue": "1"})
+            self.assertEqual(table, [["sVar", "MET"], ["nValue", "1"]])
+            self.assertEqual(desk.set_parameters({}), {})
+            with self.assertRaises(ValueError):
+                desk.set_parameters({"a=b": "1"})
 
 
 if __name__ == "__main__":

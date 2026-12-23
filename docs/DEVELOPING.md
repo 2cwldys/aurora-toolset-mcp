@@ -14,6 +14,9 @@ owner wants is in [the wish list](../WISHLIST.md): keep it current.
 `test.cmd` runs everything; with names, only those: `test.cmd Tests.test_transitions`. They never open the toolset. Add a test
 for each fault you fix.
 
+GitHub runs them too, on each push (`.github\workflows`): setup, compiling, tests and doc links on Windows, the shell script and package
+checksums on Linux, the tests under Wine, and CodeQL.
+
 ## Trying it on the real toolset
 Unit tests can't show whether the toolset accepts a click. Keep one server session open with an MCP client script (a
 `mcp.Client` over `stdio_client`), send it lists of tool calls, and stop at the first error. Always:
@@ -25,6 +28,7 @@ Unit tests can't show whether the toolset accepts a click. Keep one server sessi
 ## Pitfalls we hit
 - **An object's right-click menu shows only "Focus on Object"** if its area isn't the one in front. Open the area first.
 - **Next in a wizard is greyed out** until everything on the page is chosen, such as a tileset.
+- **Tabs can be scrolled out of sight**, as in the conversation editor. `choose_tab` scrolls the row and checks which tab opened.
 - **Script boxes hold over 4,000 names.** Let Windows search them (`find_choice`), never read them all.
 - **OneDrive marks folders read-only**, so deleting needs `writable_then_again`.
 - **Palette folders look like blueprints.** "Area Transition" is a folder; "New Area Transition" in it is the thing to place.

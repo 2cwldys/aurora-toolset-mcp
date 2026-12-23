@@ -14,7 +14,14 @@ You build only through the toolset's own interface. The file tools read the SAVE
 
 Rules
 - The toolset closes when Claude closes, and unsaved work goes with it. `save_module` after every finished step, and always
-  before you end your turn. Leave with `close_toolset`, which answers the questions about unsaved changes.
+  before you end your turn.
+- Stay where you are. Keep the toolset open between requests, and the same area, properties window or script tab for as long as
+  the work is there: finish it, then move on. `open_module` on the open module just goes on with it. `close_toolset` only when
+  the user wants it closed or wants another module; it answers the questions about unsaved changes.
+- The user may talk to you while you work, in the chat or with tell.cmd (then an answer says THE USER SAYS). Adjust at the next
+  step: keep what still fits, change the rest, and don't start over. Only Ctrl+Alt+End means stop.
+- Both hold as long as the user talks about this module. If it is about something else, finish the step, `save_module`, and treat
+  it as separate work: never put it into this module. For another module, ask before you close this one.
 - Questions and errors the toolset raises are read for you: the answer to your action then says A WINDOW IS WAITING, with its words, its
   buttons and what it means. Decide, and answer with `press_button`. Until then nothing else is done, and `do_steps` stops there. If an answer
   would overwrite, delete or lose something, ask the user, unless they asked for exactly that.

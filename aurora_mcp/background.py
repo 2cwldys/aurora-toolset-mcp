@@ -17,7 +17,6 @@ import win32process
 import win32ui
 from PIL import Image, ImageChops
 
-from capture import Camera
 from forms import Forms
 from pointer import Pointer
 from file_window import FileWindow
@@ -242,10 +241,11 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
     def _picture_of(self, win):
         if win["class"] != "#32768":  # Windows doesn't offer its menus for capture
             try:
+                from capture import Camera  # Wine lacks what this needs
                 if self.camera_eye is None:
                     self.camera_eye = Camera()
                 return self.camera_eye.picture(win["hwnd"])
-            except (RuntimeError, OSError):
+            except (RuntimeError, OSError, ImportError):
                 pass
         return self._printed(win)
 
@@ -558,7 +558,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         main, wanted = self.main(), re.sub(r"[^a-z0-9]", "", name.lower())
         if not win32gui.IsWindowEnabled(main):
             raise RuntimeError("The main window is waiting for a dialog. Answer that first.")
-        wanted = {"moduleproperties": "viewproperties"}.get(wanted, wanted)  # its odd name inside the program
+        wanted = {"moduleproperties": "viewproperties", "conversationeditor": "conveditor"}.get(wanted, wanted)  # its odd name inside the program
         for fresh in (False, True):
             items = self.menu_items(fresh)
             alike = [n for n in items if wanted and wanted in n]
@@ -738,6 +738,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             for name in path:
                 level = [(names + [n], row) for names, item in level for n, row in self.children_of(hwnd, item, memory)
                          if n.lower() == name.strip().lower()
+                         or n.lower().removesuffix("[end dialogue]") == name.strip().lower().removesuffix("[end dialogue]")
                          or name.endswith("*") and n.lower().startswith(name[:-1].lower())]
                 if not level:
                     return []

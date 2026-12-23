@@ -22,6 +22,7 @@ from nwn import environ
 import compiler
 import content
 import gameplay
+import inbox
 import popups
 import preview
 from leftovers import Leftovers
@@ -38,7 +39,8 @@ Point = tuple[int, int]
 mcp = MCPServer("aurora-toolset", instructions=(
     "Builds Neverwinter Nights modules by operating the real Aurora toolset in the background. "
     "Call guide('start') before anything else: it names the guide for each task. x and y are pixels in the latest full picture. After building, call save_module and a verify tool, "
-    "and report only what a check confirmed. If a tool says the user stopped you, stop."))
+    "and report only what a check confirmed. If a tool says the user stopped you, stop. If an answer carries words from the "
+    "user, adjust to them before the next step if they are about this module. Keep the toolset and its windows open between requests; close it only when asked."))
 lock = threading.Lock()
 recording: preview.Recorder | None = None
 session: Driver | None = None
@@ -50,13 +52,23 @@ def tool(fn):
     def run(*args, **kwargs):
         with lock:
             try:
-                return fn(*args, **kwargs)
-            except ToolError:
-                raise
+                answer = fn(*args, **kwargs)
             except Exception as err:
-                raise ToolError(f"{type(err).__name__}: {err}") from err
+                text = str(err) if isinstance(err, ToolError) else f"{type(err).__name__}: {err}"
+                raise ToolError(text + heard()) from err
+            if said := heard():
+                answer = [*answer, said] if isinstance(answer, list) else f"{answer}{said}"
+            return answer
     mcp.tool(structured_output=False)(run)
     return fn
+
+
+def heard():
+    """What the user left with tell.cmd since the last answer."""
+    said = inbox.take(DATA / "inbox")
+    return "".join(f"\n\nTHE USER SAYS, WHILE YOU WORK: {text}" for text in said) + (
+        "\nIf this is about the open module: adjust before your next step and keep what is already right. If it is about "
+        "something else: finish this step, save_module, and answer that apart from this work." if said else "")
 
 
 def now() -> Driver:
@@ -144,6 +156,10 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
             raise ToolError(f"{target} doesn't exist, so it can't be the open module")
     else:
         target = path
+    if session and not create and not attach and ToolsetWindow._find_pid():
+        ours = path.stem.removesuffix("_agent") == session.module.stem.removesuffix("_agent")
+        if ours and session.desktop.shows_module(session.module.stem):
+            return shown(f"{session.module.name} is still open, with everything as you left it. Go on there.", 0)
     exe = os.environ.get("AURORA_TOOLSET") or environ.get_install_directory() / "bin" / "win32" / "nwtoolset.exe"
     if not attach:
         if not Path(exe).is_file():
@@ -183,7 +199,8 @@ def resume() -> str:
 @tool
 def close_toolset(keep_changes: bool) -> str:
     """Close the toolset and answer all its questions about unsaved scripts, areas and the module: keep_changes=true saves
-    everything, false throws unsaved work away. Ask the user which, unless they already said."""
+    everything, false throws unsaved work away. Ask the user which, unless they already said. Only when the user wants it
+    closed or wants another module: otherwise save_module and leave it open for their next request."""
     global session, recording
     drv = background() and now()
     if drv.halted or drv.desktop.panic.pressed.is_set():
@@ -264,7 +281,8 @@ STEP_KEYS = {"click": {"x", "y"}, "drag": {"x", "y", "x2", "y2"}, "scroll": {"x"
 
 @tool
 def do_steps(steps: list[dict[str, Any]]):
-    """Several actions at once, with one picture at the end. Stops at the first failure. Use when you know each result.
+    """Several actions at once, with one picture at the end. Stops at the first failure, or when the user
+    says something. Use when you know each result.
     Each step has "action" (click, drag, scroll, type, key, wait, menu, popup, choose, tab, button, cell, field or camera) and that action's fields, for example
     [{"action":"click","x":40,"y":60},{"action":"type","text":"Inn"},{"action":"key","keys":"enter"}]."""
     if not 1 <= len(steps) <= 40:
@@ -279,6 +297,8 @@ def do_steps(steps: list[dict[str, Any]]):
         except Exception as err:
             return shown(f"STOPPED at step {number} of {len(steps)}: {err}")
         time.sleep(0.25)
+        if number < len(steps) and inbox.waiting(DATA / "inbox"):
+            return shown(f"PAUSED after step {number} of {len(steps)}: the user has something to say. The rest was not done.")
     return shown(f"All {len(steps)} steps done (actions {last - len(steps) + 1} to {last}).")
 
 
@@ -448,6 +468,16 @@ def read_form() -> str:
 
 
 @tool
+def set_parameters(values: dict[str, str]):
+    """In the conversation editor: give the script of the selected line its parameters (the Name and Value table under it), on the
+    tab 'Text Appears When ...' or 'Actions Taken'. Replaces what is there; {} empties it. Choose the script first. The
+    script reads them with GetScriptParam("name"), always as text."""
+    background()
+    number = now().act("parameters", {"values": values})
+    return shown(f"{now().said} (action {number}).")
+
+
+@tool
 def pick_color(part: str, number: int):
     """In the open color chart of a creature or item: part is Skin, Hair, Leather 1 ... as in its list, number the square,
     0 to 175, 16 in a row from the top left. The saved field (such as Color_Hair) holds the same number."""
@@ -488,10 +518,10 @@ def choose_cell(row: str, column: str | None = None, value: str | None = None, t
 
 
 @tool
-def read_choices(id: int, contains: str | None = None) -> str:
+def read_choices(id: int | str, contains: str | None = None) -> str:
     """What a choice box from read_form offers. In very long ones, such as script names, contains is needed and matches the
     beginning of the name."""
-    names = background().choices(id, contains)
+    names = background().choices(background().field_id(id), contains)
     return "\n".join(n for n in names if not contains or contains.lower() in n.lower()) or "Nothing matches."
 
 

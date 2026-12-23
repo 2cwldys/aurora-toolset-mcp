@@ -16,7 +16,8 @@ Last updated 2026-12-23. "Proven" means done on the real toolset and then confir
 | Loot | Locked chest with items and random treasure |
 | Items | Custom weapon with an extra property |
 | Merchants | Store placed, tag and prices changed |
-| Conversations | Lines, replies, condition ("Text Appears When"), action ("Actions Taken"), order |
+| Conversations | Lines, replies, condition ("Text Appears When"), action ("Actions Taken"), their parameters, animation, order |
+| Script wizard | The one in the conversation editor: a condition on class, item and variable, start to finish |
 | Journal, factions | One category with an entry; one faction |
 | Creature details | Skills, feats, spells, special abilities, portrait |
 | Factions table | Feelings between groups changed on the Advanced tab |
@@ -39,10 +40,12 @@ Last updated 2026-12-23. "Proven" means done on the real toolset and then confir
 - Pressing Ctrl+Alt+End for real. The code behind it is tested with a simulated press.
 - Real-mouse mode.
 - Haks and the CEP.
+- The local agent: tested with a pretend model, not with a real one.
+- Linux: scripts written, never run with the real toolset.
+- Messages with `tell.cmd` while a job runs: tested with the pretend toolset.
 
 ## Not done yet
 - Choosing monsters by level for a party, start to finish.
 - Opened and read, not finished: store, encounter, door, placeable, sound, trigger, waypoint and plot wizards; Rotate Area.
 - Item colors and shapes.
 - Starting the game to preview a module.
-- A small local model with a terminal prompt (second stage).

@@ -46,13 +46,29 @@ class Forms:
             index = next((i for i, n in enumerate(names) if n.strip().lower() == name.strip().lower()), None)
             if index is None:
                 continue
-            with Scratch(self.pid) as memory:
-                ask(hwnd, 0x130A, index, memory.at)
-                left, top, right, bottom = struct.unpack("<iiii", memory.read(16))
+            def place():
+                with Scratch(self.pid) as memory:
+                    ask(hwnd, 0x130A, index, memory.at)
+                    return struct.unpack("<iiii", memory.read(16))
+            left, top, right, bottom = place()
+            # More tabs than fit: two small arrows at the end of the row scroll it.
+            arrows = next((h for h in self._children(hwnd) if win32gui.GetClassName(h) == "msctls_updown32"
+                           and win32gui.GetParent(h) == hwnd), None)
+            if arrows:
+                end = win32gui.ScreenToClient(hwnd, win32gui.GetWindowRect(arrows)[:2])[0]
+                for first in range(index, -1, -1):
+                    if left >= 0 and right <= end:
+                        break
+                    ask(hwnd, 0x114, 4 | first << 16, arrows)
+                    self.panic.sleep(0.05)
+                    left, top, right, bottom = place()
+                    if left >= 0:  # as far to the left as it can be, so it is in view
+                        right = min(right, end)
+                        break
             self.click(win32gui.ClientToScreen(hwnd, ((left + right) // 2, (top + bottom) // 2)))
             time.sleep(0.25)
-            if ask(hwnd, 0x130B) not in range(len(names)):
-                raise RuntimeError(f"The {name} tab didn't open")
+            if ask(hwnd, 0x130B) != index:
+                raise RuntimeError(f"The {name} tab didn't open. Something may be waiting for an answer: look at the picture.")
             return
         raise ValueError(f"No tab {name!r}. Tabs: {'; '.join(', '.join(names) for _, names, _ in found) or 'none'}")
 

@@ -33,7 +33,7 @@ runtime\python.exe vendor\wheels\pip-26.3.1-py3-none-any.whl\pip install --quiet
 
 echo --- looking for Neverwinter Nights
 runtime\python.exe aurora_mcp\aurora_mcp.py --check
-if errorlevel 1 echo   Something is missing. See "If the game isn't found" in README.md.
+if errorlevel 1 echo   Something is missing. See "If the game isn't found" in docs\SETUP.md.
 
 echo.
 echo   Done. Next: connect.cmd adds it to Claude Code. test.cmd runs the tests.
