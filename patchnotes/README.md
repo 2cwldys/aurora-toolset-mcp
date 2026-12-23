@@ -1,0 +1,25 @@
+# Patch notes
+
+What each update of the Aurora toolset MCP changed, and what it does for you. The newest is on top.
+
+Every update has its own numbered file and names the one before it. Together they are the whole history of the tool.<br>
+To see the changes in the code itself, look at the [commits](https://github.com/2cwldys/aurora-toolset-mcp/commits/main).
+
+**For people who change the tool:** `runtime\python.exe patchnotes\notes.py new "Short title"` starts the next note. GitHub checks that a change to the code has one.
+
+<!-- list -->
+
+| Update | Date | What it brought |
+|---|---|---|
+| 12 | 2026-12-23 | [It looks up how the original game does it](0012-look-up-the-original-game.md) |
+| 11 | 2026-12-23 | [Fast mode in one take, and Blender in three commands](0011-fast-mode-in-one-take.md) |
+| 10 | 2026-12-23 | [Build your own tilesets](0010-build-your-own-tilesets.md) |
+| 9 | 2026-12-23 | [Fast mode, and it understands tiles](0009-fast-mode-and-tiles.md) |
+| 8 | 2026-12-23 | [Whole jobs in one call, and saving by itself](0008-whole-jobs-in-one-call.md) |
+| 7 | 2026-12-23 | [Buildings turn, areas switch by name](0007-turning-buildings-and-switching-areas.md) |
+| 6 | 2026-12-23 | [It asks before it replaces your module](0006-asks-before-replacing.md) |
+| 5 | 2026-12-23 | [Items, characters, and the game's own scripts](0005-items-characters-and-game-scripts.md) |
+| 4 | 2026-12-23 | [A local agent, talking while it works, and Linux scripts](0004-local-agent-and-linux.md) |
+| 3 | 2026-12-23 | [Tables, colors, wizards and warnings](0003-tables-colors-and-warnings.md) |
+| 2 | 2026-12-22 | [It works in the background](0002-in-the-background.md) |
+| 1 | 2026-12-22 | [Everything in one folder](0001-self-contained.md) |

@@ -10,3 +10,21 @@
 	shallow = true
 	ignore = dirty
 	branch = dev
+[submodule "submodules/NWNEEGameData"]
+	path = submodules/NWNEEGameData
+	url = https://github.com/Finaldeath/NWNEEGameData.git
+	branch = master
+	shallow = true
+	ignore = dirty
+[submodule "submodules/nwscript_utility_scripts"]
+	path = submodules/nwscript_utility_scripts
+	url = https://github.com/Finaldeath/nwscript_utility_scripts.git
+	branch = master
+	shallow = true
+	ignore = dirty
+[submodule "submodules/nwnexplorer"]
+	path = submodules/nwnexplorer
+	url = https://github.com/virusman/nwnexplorer.git
+	branch = master
+	shallow = true
+	ignore = dirty

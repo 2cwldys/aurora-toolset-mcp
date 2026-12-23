@@ -9,6 +9,7 @@
 Pages:
   - every .md in docs\\, named after its file;
   - README.md of the repository;
+  - the patch notes: their list as Patch-notes, and every update as Update-NUMBER;
   - every guide in aurora_mcp\\guides, as Guide-NAME. These are what the agent itself reads;
   - Tools: a reference of every MCP tool, read from the code, so it is never out of date;
   - Home, _Sidebar and _Footer;
@@ -32,6 +33,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+NOTES = ROOT / "patchnotes"
 GUIDES = ROOT / "aurora_mcp" / "guides"
 SERVER = ROOT / "aurora_mcp" / "aurora_mcp.py"
 IMAGES = HERE / "images"
@@ -52,6 +54,9 @@ def sources():
     pages = {path.stem: path for path in sorted(HERE.glob("*.md"))}
     pages.update({name: ROOT / f"{name}.md" for name in ("README",) if (ROOT / f"{name}.md").exists()})
     pages.update({f"Guide-{path.stem}": path for path in sorted(GUIDES.glob("*.md"))})
+    pages.update({f"Update-{path.stem[:4]}": path for path in sorted(NOTES.glob("[0-9]*.md"))})
+    if (NOTES / "README.md").is_file():
+        pages["Patch-notes"] = NOTES / "README.md"
     return pages
 
 
@@ -125,7 +130,9 @@ def build():
     guides = [f"Guide-{n}" for n in GUIDE_ORDER if f"Guide-{n}" in pages]
     guides += sorted(n for n in pages if n.startswith("Guide-") and n not in guides)
     topics = [(head, [n for n in names if n in pages]) for head, names in TOPICS]
-    placed = {n for _, names in topics for n in names} | set(guides)
+    updates = [n for n in ("Patch-notes",) if n in pages] + sorted((n for n in pages if n.startswith("Update-")), reverse=True)
+    placed = {n for _, names in topics for n in names} | set(guides) | set(updates)
+    topics.insert(1, ("What is new", updates[:4]))  # the list has them all
     topics += [("Guides the agent reads", guides), ("More", sorted(set(pages) - placed))]
     banner = ['<img src="images/banner.jpg" alt="Aurora toolset MCP" width="100%">', ""] if (IMAGES / "banner.jpg").exists() else []
     home = ["# Aurora toolset MCP", "", *banner, "Lets an AI agent build Neverwinter Nights modules in the real Aurora toolset, in the "

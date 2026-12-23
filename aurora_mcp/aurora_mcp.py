@@ -30,6 +30,7 @@ from jobs import Jobs, listed, ready
 from land import Land
 import popups
 import preview
+import reference
 import tilesets
 from leftovers import Leftovers
 from original import Original, stamp
@@ -535,6 +536,11 @@ def script_text(name):
     try:
         data, origin = found_file(name + ".nss", content.in_module(drv.check)[0] if drv else ())
     except ValueError as err:
+        try:
+            if other := reference.script(name):
+                return other
+        except ValueError as several:
+            raise ToolError(str(several)) from err
         raise ToolError(f"There is no script {name} in the module, its haks or the base game.") from err
     return data.decode("cp1252", "replace").replace("\r\n", "\n"), origin
 
@@ -560,6 +566,18 @@ def read_script(name: str, contains: str | None = None, first_line: int = 1) -> 
             break
         out.append((n + 1, f"{n + 1:>5}  {lines[n]}"))
     return f"{name}, {len(lines)} lines, from {origin}. {head}.\n" + "\n".join(line for _, line in out)
+
+
+@tool
+def search_scripts(text: str, where: Literal["game", "campaigns", "tables", "utility"] = "game") -> str:
+    """Find how the original game does something: every line that contains the text, such as "SurrenderToEnemies" or "nw_it_torch001".
+    game: its standard scripts. campaigns: the scripts of all official modules. tables: rows of the .2da tables, or a whole one by its name,
+    such as "armor.2da". utility: Finaldeath's helper functions (MIT license). read_script then shows a script it names."""
+    try:
+        said = "\n".join(reference.search(text, where))
+    except ValueError as err:
+        raise ToolError(str(err)) from err
+    return (said[:14000] + "\nCUT: search for something longer" if len(said) > 14000 else said) or f"Nothing in {where} contains {text!r}"
 
 
 @tool

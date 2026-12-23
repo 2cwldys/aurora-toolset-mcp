@@ -40,9 +40,13 @@ Optional. The [tile maker](../nwntilemaker) by Gryphoth needs two programs that 
 1. Install [Node.js](https://nodejs.org) 22 or later and [Blender](https://www.blender.org) 4.2 or later.
 2. Run `nwntilemaker\setup.cmd`. It gets its packages, looks for Blender and your game, and runs its tests.
 3. To let the agent model buildings by itself, set up one of the two Blender tools in [submodules](../submodules).
-   In a clone, `git submodule update --init --depth 1` fetches them.
+   They work without the folders here being filled.
 
 Then ask: `Make a tileset of a desert town with two houses and a well, and add it to this module.`
+
+## The original game's scripts, to search
+Optional, for scripters: `git submodule update --init --depth 1 submodules/NWNEEGameData submodules/nwscript_utility_scripts`.
+The agent can then look up how the original game does something. More, and whose work it is: [submodules](../submodules).
 
 ## CEP and other custom content
 Download and extract it yourself, then ask:

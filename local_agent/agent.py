@@ -39,7 +39,7 @@ SIZES = ((4, "qwen3.5:4b", 3.3, 24576, "small: quick, check its work"),
          (24, "qwen3.8:27b", 18, 32768, "large: should be the most able"))
 STEPS = 60             # tool calls for one request, then it asks whether to go on
 SKIP = {"list_controls", "save_skill", "run_skill", "save_note", "resume", "calibrate_view", "scroll", "drag", "start_recording", "stop_recording",
-        "save_preview", "clear_previews", "fast_mode", "make_tileset"}  # not useful to a small model, or not its decision
+        "save_preview", "clear_previews", "fast_mode", "make_tileset", "search_scripts"}  # not useful to a small model, or not its decision
 SLOW = 4               # seconds for one answer: a model slower than this waits while the user types
 WHOLE_JOBS = {"new_area", "place", "set_properties", "link_areas", "shape_terrain", "edit_blueprint", "write_conversation", "make_script"}
 FAST = re.compile(r"\b(fast mode|fast-mode|autopilot|auto pilot|quickly|as fast as|as quick(ly)? as|asap)\b", re.I)

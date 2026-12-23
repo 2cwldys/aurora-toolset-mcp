@@ -25,6 +25,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `original.py` | Puts the copy into the user's module, after they tested it or with `dont_ask.txt` |
 | `file_window.py` | Open and Save windows: says the folder, uses the one the person asked for, reports the full path |
 | `popups.py` | What the toolset's questions mean |
+| `reference.py` | Searches the original game's scripts and tables, if that submodule is there |
+| `tilesets.py` | Runs the tile maker in `nwntilemaker` and brings its haks to the game |
 | `compiler.py` | Reads the script compiler's answer and explains it |
 | `shield.py` | Keeps the toolset away from the user's pointer and focus |
 | `pointer.py` | The agent's visible cursor, and the orange frames |

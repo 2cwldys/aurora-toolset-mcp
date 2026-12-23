@@ -13,7 +13,9 @@ Last updated 2026-12-23. "Proven" means done on the real toolset and then confir
 | Where buildings fit | The forecast compared with the toolset itself in 8 places, all the same |
 | Empty floor | 80 and 36 tiles changed to their plainest look |
 | New tilesets | A tileset made from nothing, with a cottage and a tower from Blender: added to a module, area made, road painted, buildings and doors placed, all read back from the saved area. "Area verified successfully", says the toolset |
-| Modeling by the agent | A windmill with a doorway, made through rust-blender-mcp in a Blender without a window, exported, and built into a tileset that passes all checks. Not placed in the toolset yet |
+| Modeling by the agent | A windmill with a doorway, made through rust-blender-mcp in a Blender without a window, exported, built into a tileset, and placed in the toolset with a road and its door |
+| Looking things up | Searches of the game's scripts, the campaigns, the tables and the utility scripts, and reading what they found |
+| Patch notes | The chain is checked by a test and on GitHub |
 | More of the tile maker | Cliffs raised, a plaza painted and roads laid exactly as planned; stairs and lift fit; a house of 2 x 2 tiles placed; own names in the palette |
 | The tile maker's models | Ten tilesets compared with those of the original exporter: same shapes, settings and walkable ground |
 | Haks | Added to a module by name; the module built again and saved |

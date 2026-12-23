@@ -10,6 +10,11 @@ For people and agents who continue this project. Read [How it works](HOW_IT_WORK
 - Never remove existing things unless asked.
 - Don't start the toolset in a way that outlives the server. It closes with Claude on purpose.
 
+## Patch notes
+Every update has a numbered note in `patchnotes`, which also goes into the wiki. `runtime\python.exe patchnotes\notes.py new "Short title"` starts the next one and
+links it to the one before. Write it for people who use the tool: what changed, and what it does for them. GitHub's check fails if code changed without a note.
+For something nobody notices, put `Patch-Notes: skip <the reason>` on a line of its own in the commit message.
+
 ## Tests
 `test.cmd` runs everything; with names, only those: `test.cmd Tests.test_transitions`. They never open the toolset. Add a test
 for each fault you fix.

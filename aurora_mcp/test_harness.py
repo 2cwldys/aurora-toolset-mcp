@@ -631,6 +631,39 @@ class Tests(unittest.TestCase):
                 gameplay.areas = real
             self.assertEqual(len(problems), int(wrong), problems)
 
+    def test_the_original_game_can_be_searched(self):
+        import reference
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(reference, "HOME", Path(folder)):
+            with self.assertRaisesRegex(ValueError, "submodule update.*NWNEEGameData"):
+                reference.search("GetLastKiller")
+            self.assertIsNone(reference.script("notice"))
+            for name, text in {"NWNEEGameData/nwscript/game/nw_flee.nss": "void main()\r\n{\r\n    ActionMoveAwayFromObject(oPC);\r\n}",
+                               "NWNEEGameData/nwscript/module/One/notice.nss": "// one", "NWNEEGameData/nwscript/module/Two/notice.nss": "// two",
+                               "NWNEEGameData/2da/game/armor.2da": "2DA V2.0\n\n   ACBONUS COST\n0  0  1\n1  1  5\n",
+                               "nwscript_utility_scripts/maths/utl_i_maths.nss": "// maths"}.items():
+                path = Path(folder) / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(text.encode())
+            self.assertEqual(reference.search("actionmoveaway"), ["nw_flee:3  ActionMoveAwayFromObject(oPC);"])
+            self.assertEqual(reference.search("1  5", "tables"), ["game/armor.2da  ACBONUS COST", "    1 1 5"])
+            self.assertIn("ACBONUS", reference.search("armor.2da", "tables")[0])
+            self.assertIn("MIT", reference.script("utl_i_maths")[1])
+            self.assertEqual(reference.script("Two/notice")[0], "// two")
+            with self.assertRaisesRegex(ValueError, "One/notice, Two/notice"):
+                reference.script("notice")
+            self.assertIsNone(reference.script("../../secret"))
+
+    def test_patch_notes_are_a_whole_chain(self):
+        sys.path.insert(0, str(Path(aurora_mcp.__file__).parent.parent / "patchnotes"))
+        import notes
+        self.assertEqual(notes.chain(), [])
+        code, note = "aurora_mcp/jobs.py", "patchnotes/0012-look-up-the-original-game.md"
+        self.assertEqual(notes.unexplained([code, "docs/USING.md"], "Faster"), [code])
+        self.assertEqual(notes.unexplained([code, note], "Faster"), [])
+        self.assertEqual(notes.unexplained([code], "Faster\n\nPatch-Notes: skip only a comment"), [])
+        self.assertEqual(notes.unexplained(["aurora_mcp/test_harness.py", "README.md", "nwntilemaker/tools/test/a.test.js"], "Tests"), [])
+        self.assertEqual(notes.unexplained(["submodules/baku"], "Newer"), ["submodules/baku"])
+
     def test_docs_make_a_whole_wiki(self):
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "docs"))
         import make_wiki
@@ -640,6 +673,8 @@ class Tests(unittest.TestCase):
             self.assertIn(f"Guide-{topic}", pages["Home"])
         self.assertIn("### list_door_slots", pages["Tools"])
         self.assertIn("(HOW_IT_WORKS)", pages["DEVELOPING"])
+        self.assertIn("(Update-0001)", pages["Patch-notes"])
+        self.assertIn("(Patch-notes)", pages["_Sidebar"])
         self.assertIn('src="images/banner.jpg"', pages["README"])
         self.assertNotIn("docs/images", pages["README"])
 

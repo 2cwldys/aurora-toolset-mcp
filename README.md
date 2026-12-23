@@ -8,7 +8,7 @@
 <br>
 <img src="docs/images/badge_windows.svg" alt="Windows 11"> <img src="docs/images/badge_python.svg" alt="Python 3.13 included"> <img src="docs/images/badge_mouse.svg" alt="Your mouse stays yours"> <img src="docs/images/badge_stop.svg" alt="Stop with Ctrl+Alt+End">
 
-**[Start](#-start)** · **[Fast mode](#-fast-mode)** · **[New tilesets](#-build-your-own-tilesets)** · **[See it work](#-see-it-work)** · **[What it can build](#-what-it-can-build)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)**
+**[Start](#-start)** · **[Fast mode](#-fast-mode)** · **[New tilesets](#-build-your-own-tilesets)** · **[See it work](#-see-it-work)** · **[What it can build](#-what-it-can-build)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)** · **[Patch notes](patchnotes/README.md)**
 
 </div>
 
@@ -113,6 +113,9 @@ Conversations with conditions, actions and script parameters, and journal entrie
 
 **🧩 Scripts**<br>
 Written, compiled and attached to events, errors explained; changes to the game's default scripts too
+
+**🔎 The original game as an example**<br>
+Searches the game's own scripts and tables to see how something was done
 
 **🧱 New tilesets**<br>
 Made from nothing, with [your own buildings from Blender](#-build-your-own-tilesets)
@@ -312,6 +315,8 @@ The limits are in [Safety](docs/SAFETY.md).
 | [Safety](docs/SAFETY.md) | |
 | [Linux](docs/LINUX.md) | [Tile maker](nwntilemaker) |
 
+**[Patch notes](patchnotes/README.md)** tell what each update changed and what it does for you.
+
 `docs\make_wiki.cmd` turns these, the agent's guides and a list of all tools into a GitHub wiki.
 
 <img src="docs/images/divider.svg" alt="" width="100%">
@@ -319,7 +324,10 @@ The limits are in [Safety](docs/SAFETY.md).
 <div align="center">
 
 [GPLv3](LICENSE). The bundled packages in `vendor` and the projects in `submodules` keep their own licenses.<br>
-Tile maker by **Gryphoth** · [rust-blender-mcp](https://github.com/EL4CTEO/rust-blender-mcp) by EL4CTEO · [baku](https://github.com/anomalyco/baku) by anomalyco
+Tile maker by **Gryphoth** · [rust-blender-mcp](https://github.com/EL4CTEO/rust-blender-mcp) by EL4CTEO · [baku](https://github.com/anomalyco/baku) by anomalyco<br>
+[NWNEEGameData](https://github.com/Finaldeath/NWNEEGameData) and [nwscript_utility_scripts](https://github.com/Finaldeath/nwscript_utility_scripts) by Finaldeath<br>
+[nwnexplorer](https://github.com/virusman/nwnexplorer) by Edward T. Smith and the Open Knights Consortium, kept by virusman<br>
+Whose work is what, and what each license asks: [submodules](submodules)
 
 <sub>A fan project, not made or endorsed by BioWare, Beamdog or Anthropic.<br>
 Neverwinter Nights and the Aurora toolset belong to their owners.</sub>

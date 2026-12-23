@@ -1,6 +1,45 @@
-# Blender tools for agents
+# Other people's projects
 
-Two other projects, linked here so that an agent can model buildings for your own [tilesets](../nwntilemaker). Neither is needed for anything else.
+They are linked here, not copied. All are optional, and each keeps its own license. Thank you to everyone who made them!
+
+| Folder | What it is | License |
+|---|---|---|
+| [NWNEEGameData](https://github.com/Finaldeath/NWNEEGameData), collected by Finaldeath | The original game's scripts and .2da tables. The agent searches them to see how the game does something | None: see below |
+| [nwscript_utility_scripts](https://github.com/Finaldeath/nwscript_utility_scripts) by Finaldeath | Ready NWScript functions | MIT |
+| [nwnexplorer](https://github.com/virusman/nwnexplorer) by Edward T. Smith (Torlack) and the Open Knights Consortium, kept up to date by virusman | Source code of NWN Explorer and NWN Tools: shows how the game's files are built | BSD style: see below |
+| [rust-blender-mcp](#the-blender-tools), [baku](#the-blender-tools) | Let an agent model in Blender | Apache 2.0, GPLv3 |
+
+## The game's scripts and tables
+
+```text
+git submodule update --init --depth 1 submodules/NWNEEGameData submodules/nwscript_utility_scripts
+```
+
+NWNEEGameData is about 170 MB. Without git, download it from its own page and put its content into its folder here.<br>
+After that, ask for example: *"How do the original scripts make a creature surrender? Do the same for my bandit."*
+
+## What the licenses ask
+
+**NWNEEGameData has no license.** The files belong to the makers of Neverwinter Nights, BioWare and Beamdog. Finaldeath offers them
+"only usable in NWN:EE here as a searchable reference for scripters". So this project only searches them: they are not part of it, not under
+its GPLv3, and not to be reused outside the game.
+
+**nwscript_utility_scripts: MIT License, Copyright (c) 2020 Finaldeath.** Use it for anything. A copy of a substantial part keeps the copyright line and the license text.
+
+**nwnexplorer: Copyright (c) 2002-2003, Edward T. Smith. Copyright (c) 2003, The Open Knights Consortium. All rights reserved.** Its `COPYING` allows use, change
+and redistribution if you:
+
+1. keep the copyright notice, the conditions, the disclaimer and the acknowledgement in source code;
+2. repeat them in the documentation of a program you give away;
+3. don't use the names of the Open Knights, Edward T. Smith, NWN Tools or its contributors to advertise your work without written permission.
+
+It also acknowledges BioWare: what such a program makes from or for the game's data stays under the Neverwinter Nights license agreement.
+Some files in it have other licenses of their own, among them GPLv2 or later, Ms-PL, CPL and MIT (Expat), and it includes the FMOD library, which is not open source.
+Nothing of it is built into this project. Read `COPYING` and the top of a file before you take code from it.
+
+## The Blender tools
+
+With one of these an agent can model buildings for your own [tilesets](../nwntilemaker):
 
 | Folder | What it is | License |
 |---|---|---|
@@ -31,5 +70,5 @@ You don't need it for the setup above.
 A download of this repository leaves these folders empty. To fill them in a clone:
 
 ```text
-git submodule update --init --depth 1
+git submodule update --init --depth 1 submodules/rust-blender-mcp submodules/baku
 ```

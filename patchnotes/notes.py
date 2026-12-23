@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""The chain of patch notes: one numbered file for each update, and each names the one before it.
+
+    runtime\\python.exe patchnotes\\notes.py new "Short title"     start the next note, then fill it in
+    runtime\\python.exe patchnotes\\notes.py index                 write the list in patchnotes\\README.md again
+    runtime\\python.exe patchnotes\\notes.py check [--base REV]    is the chain whole? With --base: did code change since then without a note?
+
+GitHub runs the check on every push. A change that nobody will notice (a comment, a test) can say why in its commit message instead,
+on a line of its own:  Patch-Notes: skip <the reason>
+Python 3 standard library only.
+"""
+import argparse
+import datetime
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+NAME = re.compile(r"(\d{4})-[a-z0-9-]+\.md")
+PARTS = ("## What changed", "## What it does for you")
+# A change to one of these needs a note, unless it only touches tests
+CODE = re.compile(r"(aurora_mcp|local_agent|linux|nwntilemaker/tools|nwntilemaker/tilesets)/|submodules/[^/]+$|[^/]+\.(cmd|ps1|py)$|nwntilemaker/[^/]+\.(cmd|ps1|json)$")
+TESTS = re.compile(r"(^|/)(test|tests)/|(^|/)test[_a-z]*\.(py|cmd)$|/submodules/README")
+START = "<!-- list -->"
+
+
+def notes():
+    """[(number, file)], oldest first"""
+    return sorted((int(m[1]), path) for path in HERE.glob("*.md") if (m := NAME.fullmatch(path.name)))
+
+
+def head(path):
+    """-> (title, date) of a note"""
+    text = path.read_text("utf-8")
+    title = re.match(r"# Update (\d+): (.+)", text)
+    date = re.search(r"^(\d{4}-\d\d-\d\d)", text, re.M)
+    return (title[2].strip() if title else "", date[1] if date else "")
+
+
+def index():
+    rows = [f"| {number} | {head(path)[1]} | [{head(path)[0]}]({path.name}) |" for number, path in reversed(notes())]
+    return "\n".join([START, "", "| Update | Date | What it brought |", "|---|---|---|", *rows, ""])
+
+
+def readme(write=False):
+    """Is the list in README.md up to date?"""
+    path = HERE / "README.md"
+    text = path.read_text("utf-8")
+    wanted = text[:text.index(START)] + index()
+    if write:
+        path.write_text(wanted, "utf-8", newline="\n")
+    return text == wanted
+
+
+def chain():
+    """What is wrong with the notes themselves"""
+    wrong, before = [], None
+    for place, (number, path) in enumerate(notes(), 1):
+        text = path.read_text("utf-8")
+        if number != place:
+            wrong.append(f"{path.name}: number {place:04} was expected here. The chain has a gap or a number twice.")
+        if not text.startswith(f"# Update {number}: ") or not all(head(path)):
+            wrong.append(f"{path.name}: it starts with '# Update {number}: TITLE', and has a line with its date, such as 2026-12-23")
+        for part in PARTS:
+            if not re.search(re.escape(part) + r"\s+[^\s#]", text):
+                wrong.append(f"{path.name}: nothing is under '{part}'")
+        if before and f"]({before.name})" not in text:
+            wrong.append(f"{path.name}: it doesn't link to the update before it, {before.name}")
+        before = path
+    if not before:
+        wrong.append("There are no notes")
+    if not readme():
+        wrong.append("README.md: its list is old. Run: python patchnotes/notes.py index")
+    return wrong
+
+
+def git(*args):
+    return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, encoding="utf-8", check=True).stdout
+
+
+def unexplained(changed, messages):
+    """The files that changed without a note. Empty if there is a note, or a reason to leave it out."""
+    if any(name.startswith("patchnotes/") and NAME.fullmatch(name.split("/")[-1]) for name in changed):
+        return []
+    if re.search(r"^Patch-Notes: skip \S", messages, re.M):
+        return []
+    return [name for name in changed if CODE.match(name) and not TESTS.search(name)]
+
+
+def new(title):
+    last, slug = notes()[-1], re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:50].strip("-")
+    path = HERE / f"{last[0] + 1:04}-{slug}.md"
+    path.write_text(f"# Update {last[0] + 1}: {title}\n\n{datetime.date.today()} · follows [update {last[0]}]({last[1].name})\n\n{PARTS[0]}\n\n\n{PARTS[1]}\n\n", "utf-8", newline="\n")
+    readme(write=True)
+    return path
+
+
+def main():
+    parser = argparse.ArgumentParser(description="The chain of patch notes")
+    parser.add_argument("do", choices=("new", "index", "check"))
+    parser.add_argument("title", nargs="?")
+    parser.add_argument("--base", help="check the changes since this commit")
+    args = parser.parse_args()
+    if args.do == "new":
+        if not args.title:
+            parser.error('give a title: new "Short title"')
+        print(f"Fill in {new(args.title)}")
+        return 0
+    if args.do == "index":
+        readme(write=True)
+        return 0
+    wrong = chain()
+    if args.base and args.base.strip("0"):  # only zeros: a new branch, nothing to compare with
+        files = unexplained(git("diff", "--name-only", f"{args.base}...HEAD").split("\n"), git("log", "--format=%B", f"{args.base}..HEAD"))
+        if files:
+            wrong.append("Code changed without a patch note: " + ", ".join(files[:12]) + '\nRun: python patchnotes/notes.py new "Short title"')
+    print("\n".join(wrong) or f"{len(notes())} patch notes, all in order")
+    return 1 if wrong else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

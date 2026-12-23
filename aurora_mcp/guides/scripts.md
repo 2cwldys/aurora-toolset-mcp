@@ -13,6 +13,14 @@ and call it again. The steps below are for changing a few lines, and for the res
    called Scripts on creatures, doors and placeables, and Events on areas and the module.
 5. `press_button` Exit, `save_module`, `verify_script`, and `verify_field` for the event.
 
+## Looking up how the game does it
+`search_scripts("SurrenderToEnemies")` finds examples in the game's own scripts, with where="campaigns" in the official modules, with where="tables" rows of
+the .2da tables. Use it before guessing how a function is used or what a number means. `read_script` shows a script that it names.
+- The game's scripts and tables belong to its makers: look things up and write your own, or call them. Don't put long pieces of them into other projects.
+- where="utility" has Finaldeath's ready functions. If you take one over, keep this line above it:
+  `// From nwscript_utility_scripts, Copyright (c) 2020 Finaldeath, MIT License`
+- They are optional downloads. If they are missing, the answer says how to get them; `read_script` still reads the game's own scripts.
+
 ## Changing the game's own scripts
 `read_script` shows them too: "nw_c2_default7", or "nw_i0_generic" with contains="DetermineCombatRound". The game's files are never
 changed: the module gets its own version. Choose with the user what it should apply to:
