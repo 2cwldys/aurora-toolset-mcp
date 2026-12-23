@@ -1,0 +1,392 @@
+"""MCP server that lets Claude build in the real Aurora toolset.
+
+It moves the mouse and keyboard in nwtoolset.exe, and reads the saved module only to check the result.
+Run it from an MCP client (Claude Desktop, Claude Code). See README.md.
+"""
+import functools
+import io
+import json
+import os
+import threading
+import time
+from pathlib import Path
+from typing import Any, Literal
+
+from mcp.server.mcpserver import Image, MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from nwn import environ
+
+import content
+from driver import Driver, working_copy
+from terrain import Tileset, game_file, read_corners
+
+HERE = Path(__file__).resolve().parent
+DATA = HERE / "agent_data"
+GUIDES = ("start", "terrain", "objects", "scripts", "module", "custom_content")
+Point = tuple[int, int]
+
+mcp = MCPServer("aurora-toolset", instructions=(
+    "Builds Neverwinter Nights modules by operating the real Aurora toolset with mouse and keyboard. "
+    "Call guide('start') before anything else, then the guide for the task: terrain, objects, scripts, module, "
+    "custom_content. x and y are pixels in the latest full picture. After building, call save_module and a verify tool, "
+    "and report only what a check confirmed. If a tool says the user stopped you, stop."))
+lock = threading.Lock()
+session: Driver | None = None
+
+
+def tool(fn):
+    """One action at a time, with errors the model can actually read."""
+    @functools.wraps(fn)
+    def run(*args, **kwargs):
+        with lock:
+            try:
+                return fn(*args, **kwargs)
+            except ToolError:
+                raise
+            except Exception as err:
+                raise ToolError(f"{type(err).__name__}: {err}") from err
+    mcp.tool(structured_output=False)(run)
+    return fn
+
+
+def now() -> Driver:
+    if session is None:
+        raise ToolError("No module is open. Call open_module first.")
+    return session
+
+
+def picture(image, limit=700_000):
+    """JPEG small enough for clients that cap tool results at about 1 MB."""
+    for quality in (88, 75, 60, 40):
+        buf = io.BytesIO()
+        image.save(buf, "JPEG", quality=quality)
+        if buf.tell() <= limit:
+            break
+    return Image(data=buf.getvalue(), format="jpeg")
+
+
+def shown(text, pause=0.4):
+    time.sleep(pause)
+    try:
+        return [text, picture(now().desktop.screenshot())]
+    except Exception as err:
+        return [f"{text}\n(No picture: {err})"]
+
+
+def act(name, **data):
+    number = now().act(name, data)
+    return shown(f"Done (action {number}).")
+
+
+def checked(result):
+    passed, why = result
+    if passed:
+        now().memory.mark_verified()
+    return ("PASSED: " if passed else "FAILED: ") + why
+
+
+# ---- session ----------------------------------------------------------
+@tool
+def guide(topic: Literal["start", "terrain", "objects", "scripts", "module", "custom_content"]) -> str:
+    """How to do one kind of task. Read 'start' first; it also lists saved skills and notes."""
+    text = (HERE / "guides" / f"{topic}.md").read_text("utf-8")
+    if topic == "start":
+        from skills import Memory
+        memory = session.memory if session else Memory(DATA)
+        text += f"\n# Saved skills\n{memory.catalog()}\n\n# Notes from earlier sessions\n{memory.notes() or '(none yet)'}"
+    return text
+
+
+@tool
+def open_module(module: str, create: bool = False, attach: bool = False):
+    """Start the toolset. module is a path, or a name in the modules folder. Works on a copy called NAME_agent.mod.
+    create=true opens the toolset empty, for making a new module with that name through its wizard.
+    attach=true reconnects to a toolset that already has the copy open."""
+    global session
+    from toolset_window import ToolsetWindow  # Windows only
+    path = Path(module).expanduser()
+    if path.suffix.lower() != ".mod":
+        path = path.with_name(path.name + ".mod")
+    if not path.is_absolute():
+        path = Path(environ.resolve_alias(environ.Alias.MODULES)) / path
+    if create:
+        if path.exists():
+            raise ToolError(f"{path} already exists")
+        target = path
+    elif attach:
+        target = path if path.stem.endswith("_agent") else path.with_name(path.stem + "_agent.mod")
+        if not target.exists():
+            raise ToolError(f"{target} doesn't exist, so it can't be the open module")
+    else:
+        target = path
+    exe = os.environ.get("AURORA_TOOLSET") or environ.get_install_directory() / "bin" / "win32" / "nwtoolset.exe"
+    if not attach:
+        if not Path(exe).is_file():
+            raise ToolError(f"nwtoolset.exe isn't at {exe}. Set AURORA_TOOLSET to its full path.")
+        if ToolsetWindow._find_pid():
+            raise ToolError("The toolset is already open. Ask the user to save and close it, or use attach=true if it "
+                            "has the _agent copy open.")
+        if not create:
+            target = working_copy(path, DATA / "backups")
+    window = ToolsetWindow(exe, None if create else target, attach=attach)
+    session = Driver(window, target, DATA)
+    note = f"Create the module in the wizard and save it as {target.stem}." if create else f"Working on {target.name}."
+    return shown(f"{note} It may still be loading: use wait and look until it is ready.", 2)
+
+
+@tool
+def resume() -> str:
+    """Continue after the user stopped you. Only call this once the user has said to go on."""
+    now().halted = False
+    return "Ready."
+
+
+# ---- seeing -----------------------------------------------------------
+@tool
+def look(region: tuple[int, int, int, int] | None = None):
+    """Picture of the toolset. Give region [left, top, right, bottom] to enlarge that part; x and y for actions always
+    refer to the full picture."""
+    desk = now().desktop
+    return [picture(desk.zoom(region) if region else desk.screenshot())]
+
+
+@tool
+def list_controls() -> str:
+    """Windows, buttons, boxes and lists that Windows can name, with positions as [left, top, right, bottom]."""
+    return now().desktop.controls()
+
+
+# ---- hands ------------------------------------------------------------
+@tool
+def click(x: int, y: int, button: Literal["left", "right", "middle"] = "left", count: Literal[1, 2, 3] = 1,
+          held: str | None = None):
+    """Click. count=2 double-clicks. held is a modifier such as 'shift' or 'ctrl'."""
+    return act("click", x=x, y=y, button=button, count=count, held=held)
+
+
+@tool
+def drag(x: int, y: int, x2: int, y2: int, button: Literal["left", "right", "middle"] = "left",
+         held: str | None = None):
+    """Drag from (x, y) to (x2, y2)."""
+    return act("drag", x=x, y=y, x2=x2, y2=y2, button=button, held=held)
+
+
+@tool
+def scroll(x: int, y: int, direction: Literal["up", "down", "left", "right"], amount: int = 3, held: str | None = None):
+    """Turn the mouse wheel over a spot."""
+    return act("scroll", x=x, y=y, direction=direction, amount=amount, held=held)
+
+
+@tool
+def type_text(text: str):
+    """Type into the focused box. For code use write_script."""
+    return act("type", text=text)
+
+
+@tool
+def press_key(keys: str, repeat: int = 1):
+    """Press a key or combination: 'enter', 'ctrl+s', 'f7', 'num5', 'delete'."""
+    return act("key", keys=keys, repeat=repeat)
+
+
+@tool
+def wait(seconds: float):
+    """Wait, then return a picture."""
+    return act("wait", seconds=seconds)
+
+
+STEP_KEYS = {"click": {"x", "y"}, "drag": {"x", "y", "x2", "y2"}, "scroll": {"x", "y", "direction", "amount"},
+             "type": {"text"}, "key": {"keys"}, "wait": {"seconds"}}
+
+
+@tool
+def do_steps(steps: list[dict[str, Any]]):
+    """Several actions at once, with one picture at the end. Stops at the first failure. Use when you know each result.
+    Each step has "action" (click, drag, scroll, type, key or wait) and that action's fields, for example
+    [{"action":"click","x":40,"y":60},{"action":"type","text":"Inn"},{"action":"key","keys":"enter"}]."""
+    if not 1 <= len(steps) <= 40:
+        raise ToolError("Give 1 to 40 steps")
+    for number, step in enumerate(steps, 1):
+        needed = STEP_KEYS.get(step.get("action"))
+        if needed is None or needed - set(step):
+            raise ToolError(f"Step {number} is incomplete or unknown: {step}. Nothing was done.")
+    for number, step in enumerate(steps, 1):
+        try:
+            last = now().act(step["action"], {k: v for k, v in step.items() if k != "action"})
+        except Exception as err:
+            return shown(f"STOPPED at step {number} of {len(steps)}: {err}")
+        time.sleep(0.25)
+    return shown(f"All {len(steps)} steps done (actions {last - len(steps) + 1} to {last}).")
+
+
+@tool
+def write_script(name: str, code: str):
+    """Replace ALL text in the script tab that has the cursor, then copy it back to confirm it arrived intact.
+    name is what the script is or will be saved as. Click in the code area first."""
+    return act("write_script", script=name, code=code)
+
+
+# ---- the area view ----------------------------------------------------
+@tool
+def calibrate_view(area: str, southwest: Point, southeast: Point, northeast: Point, northwest: Point) -> str:
+    """Tell the server where the area's four grid corners are in the picture, so click_world can hit exact positions.
+    Needs the whole grid in view (num5 looks straight down). The area must have been saved once."""
+    drv = now()
+    size = [drv.check.fields(f"{area}.are", side) for side in ("Width", "Height")]
+    drv.set_view([southwest, southeast, northeast, northwest], size)
+    return (f"Calibrated: {size[0]} x {size[1]} tiles, {size[0] * 10} x {size[1] * 10} m. Test one off-center spot and "
+            "check it in the saved file. Calibrate again after moving the camera or opening another area.")
+
+
+@tool
+def click_world(spots: list[dict[str, float]], mode: Literal["corner", "tile", "meters"], keep_active: bool = False):
+    """Click positions in the area with the brush or object already chosen in the palette. Each spot is {"x":..,"y":..}
+    from the southwest. mode: 'corner' = grid corners for base terrain, 'tile' = center of a tile for features and
+    buildings, 'meters' = exact ground position for objects. keep_active holds Shift to place an object repeatedly."""
+    return act("click_world", spots=spots, mode=mode, keep_active=keep_active)
+
+
+@tool
+def describe_tileset(tileset: str) -> str:
+    """Terrain, crosser and building group names of a tileset resref such as 'ttr01', from the module's haks or the
+    base game."""
+    name = tileset.lower().removesuffix(".set")
+    ts = tileset_named(name)
+    return json.dumps({"tileset": name, "interior": ts.interior, "terrain": ts.terrains, "crossers": ts.crossers,
+                       "groups": ts.groups})
+
+
+def tileset_named(name):
+    haks = []
+    if session and session.module.exists():
+        haks = content.in_module(session.check)[0]
+    return Tileset(game_file(f"{name.lower()}.set", haks))
+
+
+def corners_of(area):
+    drv = now()
+    name = f"{area.lower().removesuffix('.are')}.are"
+    data = drv.check.files().get(name)
+    if data is None:
+        raise ToolError(f"{name} is not in the saved module")
+    return read_corners(data, tileset_named(drv.check.fields(name, "Tileset")))
+
+
+@tool
+def area_map(area: str) -> str:
+    """Terrain at every grid corner of a SAVED area, north at the top, as a text map."""
+    width, height, seen, clashes = corners_of(area)
+    names = sorted({v[0] for v in seen.values()})
+    marks = {n: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[i % 26] for i, n in enumerate(names)}
+    lines = [f"{y:>3} " + " ".join(f"{marks[seen[(x, y)][0]]}{seen[(x, y)][1] or ' '}" if (x, y) in seen else "? "
+                                   for x in range(width + 1)) for y in range(height, -1, -1)]
+    lines.append("    " + " ".join(f"{x:<2}" for x in range(width + 1)))
+    key = ", ".join(f"{m} = {n or '(none)'}" for n, m in marks.items())
+    note = f"\nTiles disagree at {len(clashes)} corners, first {clashes[:10]}." if clashes else ""
+    return "\n".join(lines) + f"\nKey: {key}. A digit is the height level.{note}"
+
+
+@tool
+def verify_terrain(area: str, corners: list[dict[str, Any]]) -> str:
+    """Check saved terrain. Each entry is {"x": corner, "y": corner, "terrain": name}."""
+    _, _, seen, _ = corners_of(area)
+    wrong = []
+    for want in corners:
+        got = seen.get((int(want["x"]), int(want["y"])), ("nothing", 0))[0]
+        if got != str(want["terrain"]).lower():
+            wrong.append(f"({want['x']}, {want['y']}) is {got}, not {want['terrain']}")
+    return checked((bool(corners) and not wrong, "; ".join(wrong[:30]) or f"{len(corners)} corners match."))
+
+
+# ---- saving and checking ----------------------------------------------
+@tool
+def save_module():
+    """Press Ctrl+S in the main window and wait until the module file on disk really changes. Lists what the save
+    changed."""
+    passed, why = now().save()
+    return shown(("SAVED: " if passed else "NOT SAVED: ") + why)
+
+
+@tool
+def inspect_module(name: str | None = None) -> str:
+    """Read the saved module. No name: areas, scripts and what the latest save changed. With a resource such as
+    'my_script.nss' or 'area001.git': its contents (.git gives placed objects with positions in meters)."""
+    return now().check.inspect(name)
+
+
+@tool
+def read_fields(resource: str, path: str | None = None) -> str:
+    """Read a saved resource's fields: 'module.ifo' (module settings), 'guard.utc' (creature), 'area001.git' (placed
+    objects). path digs deeper, such as 'Creature List/0/Tag'."""
+    text = json.dumps(now().check.fields(resource, path))
+    return text if len(text) <= 15000 else text[:15000] + " ...(cut: use path to read a smaller part)"
+
+
+@tool
+def verify_field(resource: str, path: str, expected: str) -> str:
+    """Check one saved value, such as ('module.ifo', 'Mod_OnModLoad', 'my_load')."""
+    return checked(now().check.verify_field(resource, path, expected))
+
+
+@tool
+def verify_script(name: str) -> str:
+    """Check that the saved module holds this script as last entered, and that it compiled."""
+    drv = now()
+    return checked(drv.check.verify_script(name, drv.codes.get(name.lower().removesuffix(".nss"))))
+
+
+@tool
+def verify_object(area: str, match: str, x: float | None = None, y: float | None = None, tolerance: float = 1.0) -> str:
+    """Check that an object with this tag or resref is in the saved area, optionally near x, y in meters."""
+    return checked(now().check.verify_object(area, match, x, y, tolerance))
+
+
+# ---- custom content ---------------------------------------------------
+@tool
+def list_custom_content() -> str:
+    """Installed haks, tlks and erfs, and which ones the saved module uses, in priority order."""
+    out = content.installed()
+    if session and session.module.exists():
+        out["module_haks_in_order"], out["module_tlk"] = content.in_module(session.check)
+    return json.dumps(out)
+
+
+@tool
+def install_custom_content(source: str) -> str:
+    """Copy .hak, .tlk, .erf and .bmu files from a folder, .zip or file the user named into the game's folders. Never
+    overwrites. This makes them available; adding them to the module is done in Module Properties."""
+    return json.dumps(content.install(source))
+
+
+@tool
+def verify_custom_content(haks: list[str], tlk: str | None = None) -> str:
+    """Check that the saved module uses exactly these haks in this order (first wins), and that every file exists."""
+    return checked(content.verify(now().check, [h.removesuffix(".hak") for h in haks], tlk))
+
+
+# ---- learning ---------------------------------------------------------
+@tool
+def save_skill(name: str, description: str, first_action: int, last_action: int,
+               params: dict[str, str] | None = None) -> str:
+    """Save a range of numbered actions to replay later. params maps a parameter name to the exact example value that
+    was typed. Start from a state that is easy to return to, and leave out wrong turns."""
+    return now().memory.save_skill(name, description, first_action, last_action, params or {})
+
+
+@tool
+def run_skill(name: str, args: dict[str, str] | None = None):
+    """Replay a saved skill. It stops if the windows don't match what was learned."""
+    drv = now()
+    if drv.halted:
+        raise ToolError("The user stopped you. Wait until they tell you to go on, then call resume.")
+    return shown(drv.memory.run_skill(name, args or {}, drv.guarded, drv.desktop))
+
+
+@tool
+def save_note(text: str) -> str:
+    """Remember one short, lasting fact about the toolset's interface."""
+    return now().memory.add_note(text)
+
+
+if __name__ == "__main__":
+    mcp.run()

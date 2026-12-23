@@ -1,0 +1,123 @@
+"""Terrain: turns map positions into clicks, and reads painted tiles back out of the saved area."""
+import configparser
+from pathlib import Path
+
+from nwn import erf, environ, resman
+
+from module_check import load_gff
+
+TILE = 10.0  # meters
+CORNERS = ("topleft", "topright", "bottomright", "bottomleft")  # clockwise
+
+
+# ---- world position <-> screen pixel ----------------------------------
+def solve(rows, answer):
+    n = len(rows)
+    grid = [list(map(float, r)) + [float(a)] for r, a in zip(rows, answer)]
+    for col in range(n):
+        best = max(range(col, n), key=lambda r: abs(grid[r][col]))
+        if abs(grid[best][col]) < 1e-9:
+            raise ValueError("Those points don't define a view. Use four corners, no three in a line.")
+        grid[col], grid[best] = grid[best], grid[col]
+        for r in range(n):
+            if r != col:
+                f = grid[r][col] / grid[col][col]
+                grid[r] = [a - f * b for a, b in zip(grid[r], grid[col])]
+    return [grid[i][n] / grid[i][i] for i in range(n)]
+
+
+class View:
+    """Maps ground positions in meters to screen pixels, from four known points (handles perspective)."""
+    def __init__(self, world, pixels, size):
+        if len(world) != 4 or len(pixels) != 4:
+            raise ValueError("Exactly four points are needed")
+        rows, answer = [], []
+        for (x, y), (u, v) in zip(world, pixels):
+            rows += [[x, y, 1, 0, 0, 0, -u * x, -u * y], [0, 0, 0, x, y, 1, -v * x, -v * y]]
+            answer += [u, v]
+        self.h, self.size = solve(rows, answer), size
+        # Turning direction must agree, or two corners were swapped.
+        turns = [self._turn(*(pixels[(i + k) % 4] for k in range(3))) for i in range(4)]
+        if not (all(t > 0 for t in turns) or all(t < 0 for t in turns)):
+            raise ValueError("The four pixels cross over each other. Give the corners in order around the area.")
+
+    @staticmethod
+    def _turn(a, b, c):
+        return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+
+    def pixel(self, x, y):
+        if not (0 <= x <= self.size[0] * TILE and 0 <= y <= self.size[1] * TILE):
+            raise ValueError(f"({x}, {y}) m is outside this {self.size[0]}x{self.size[1]} tile area")
+        a, b, c, d, e, f, g, h = self.h
+        w = g * x + h * y + 1
+        return round((a * x + b * y + c) / w), round((d * x + e * y + f) / w)
+
+
+def meters(spot, mode):
+    x, y = float(spot["x"]), float(spot["y"])
+    if mode == "corner":
+        return x * TILE, y * TILE
+    if mode == "tile":
+        return (x + 0.5) * TILE, (y + 0.5) * TILE
+    if mode == "meters":
+        return x, y
+    raise ValueError("mode must be corner, tile or meters")
+
+
+# ---- tilesets ---------------------------------------------------------
+class Tileset:
+    def __init__(self, data):
+        conf = configparser.ConfigParser(strict=False, interpolation=None, allow_no_value=True)
+        conf.read_string(data.decode("cp1252", "replace"))
+        self.tiles, self.groups, self.terrains, self.crossers = {}, [], [], []
+        self.name = conf.get("GENERAL", "Name", fallback="")
+        self.interior = conf.get("GENERAL", "Interior", fallback="0") == "1"
+        for section in conf.sections():
+            kind, digits = section.rstrip("0123456789"), section[len(section.rstrip("0123456789")):]
+            part = conf[section]
+            if not digits:
+                continue
+            if kind == "TERRAIN":
+                self.terrains.append(part.get("name", ""))
+            elif kind == "CROSSER":
+                self.crossers.append(part.get("name", ""))
+            elif kind == "GROUP":
+                self.groups.append({"name": part.get("name", ""), "rows": int(part.get("rows") or 1),
+                                    "columns": int(part.get("columns") or 1)})
+            elif kind == "TILE":
+                self.tiles[int(digits)] = [((part.get(c) or "").lower(), int(part.get(c + "height") or 0))
+                                           for c in CORNERS]
+
+
+def game_file(name, haks=()):
+    """Find a resource in the module's haks (first one wins), then the base game."""
+    for hak in haks:
+        path = Path(environ.resolve_alias(environ.Alias.HAK)) / f"{hak}.hak"
+        if path.is_file():
+            archive = erf.Reader(path)
+            if name in archive:
+                return archive[name]
+    base = resman.create()
+    if name not in base:
+        raise ValueError(f"{name} wasn't found in the module's haks or the base game")
+    return base[name]
+
+
+def read_corners(are_data, tileset):
+    """-> (width, height, {(x, y): (terrain, height)}, mismatched corners). (0, 0) is the southwest corner."""
+    root, _ = load_gff(are_data)
+    width, height = int(root["Width"]), int(root["Height"])
+    seen, clashes = {}, set()
+    for index, tile in enumerate(root["Tile_List"]):
+        col, row = index % width, index // width
+        corners = tileset.tiles.get(int(tile["Tile_ID"]))
+        if corners is None:
+            continue
+        turn, lift = int(tile["Tile_Orientation"]) % 4, int(tile.get("Tile_Height", 0))
+        # Each orientation step turns the tile a quarter counterclockwise.
+        corners = corners[turn:] + corners[:turn]
+        for (dx, dy), (name, high) in zip(((0, 1), (1, 1), (1, 0), (0, 0)), corners):
+            spot, value = (col + dx, row + dy), (name, high + lift)
+            if seen.setdefault(spot, value) != value:
+                clashes.add(spot)
+    return width, height, seen, sorted(clashes)

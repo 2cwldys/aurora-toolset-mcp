@@ -1,0 +1,153 @@
+"""One building session: the toolset window, the module being built, and what has been learned."""
+import json
+import shutil
+import time
+from pathlib import Path
+
+from module_check import ModuleCheck, normal_code
+from skills import Memory, anchor
+from terrain import View, meters
+
+TYPING = {"type", "key", "write_script"}
+
+
+class Halted(Exception):
+    pass
+
+
+def working_copy(original, backups):
+    """Your original is never opened: the agent works on NAME_agent.mod beside it."""
+    original = Path(original).resolve()
+    if original.suffix.lower() != ".mod" or not original.is_file():
+        raise ValueError(f"Not a .mod file: {original}")
+    copy = original if original.stem.endswith("_agent") else original.with_name(original.stem + "_agent.mod")
+    if copy.exists():
+        backups.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(copy, backups / f"{copy.stem}_{time.strftime('%Y%m%d_%H%M%S')}.mod")
+    else:
+        shutil.copy2(original, copy)
+    return copy
+
+
+class Driver:
+    def __init__(self, desktop, module, data):
+        self.desktop, self.module = desktop, Path(module)
+        self.check, self.memory = ModuleCheck(self.module), Memory(data)
+        self.log_file = Path(data) / "actions.jsonl"
+        self.codes, self.view, self.halted = {}, None, False
+
+    # ---- acting --------------------------------------------------------
+    def act(self, name, data):
+        """Do one action and record it, so it can become part of a skill."""
+        if self.halted:
+            raise Halted("The user stopped you. Do nothing more until they tell you to go on, then call resume.")
+        data = {k: v for k, v in data.items() if v is not None}
+        points = [self.desktop.to_screen((data[a], data[b]))
+                  for a, b in (("x", "y"), ("x2", "y2")) if a in data and b in data]
+        spots = [anchor(p, self.desktop.window_at(p)) for p in points]  # before acting: a click may close it
+        front = self.desktop.front() if name in TYPING else None
+        self.guarded(name, data, points)
+        kept = {k: v for k, v in data.items() if k not in ("x", "y", "x2", "y2")}
+        number = self.memory.record({"name": name, "input": kept, "points": spots, "front": front})
+        with self.log_file.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps({"action": number, "name": name, "input": data}) + "\n")
+        return number
+
+    def guarded(self, name, data, points):
+        try:
+            self.perform(name, data, points)
+        except Exception as err:
+            if type(err).__name__ == "FailSafeException":
+                self.halted = True
+                raise Halted("The user stopped you by moving the mouse into a corner. Ask what they want.") from err
+            raise
+
+    def perform(self, name, data, points):
+        """points are real screen pixels. Also used to replay skills."""
+        desk, held = self.desktop, data.get("held")
+        if self.moves_camera(name, data):
+            self.view = None
+        if name == "click":
+            desk.click(points[0], data.get("button", "left"), data.get("count", 1), held)
+        elif name == "drag":
+            desk.drag(points[0], points[1], held, data.get("button", "left"))
+        elif name == "scroll":
+            desk.scroll(points[0], data["direction"], data["amount"], held)
+        elif name == "type":
+            desk.type(data["text"])
+        elif name == "key":
+            desk.press(data["keys"], data.get("repeat", 1))
+        elif name == "wait":
+            time.sleep(min(float(data["seconds"]), 30))
+        elif name == "write_script":
+            self.enter_code(data["script"], data["code"])
+        elif name == "click_world":
+            self.click_world(data["spots"], data["mode"], data.get("keep_active", False))
+        else:
+            raise ValueError(f"Unknown action {name}")
+
+    @staticmethod
+    def moves_camera(name, data):
+        held = str(data.get("held", "")).lower()
+        keys = str(data.get("keys", "")).lower()
+        return (name == "scroll" and "ctrl" not in held
+                or name == "drag" and (data.get("button", "left") != "left" or "ctrl" in held or held == "a")
+                or name == "key" and ("num" in keys or "kp_" in keys or keys == "f11"))
+
+    def enter_code(self, script, code):
+        code = code.expandtabs(4)
+        got = self.desktop.replace_editor_text(code)
+        if normal_code(got) != normal_code(code):
+            raise RuntimeError("The text read back doesn't match what was entered. The cursor may not be in the code "
+                               f"area. Read back {len(got)} characters, starting {got[:120]!r}")
+        self.codes[script.lower().removesuffix(".nss")] = code
+
+    # ---- the area view -------------------------------------------------
+    def set_view(self, corners, size):
+        """corners: screenshot pixels of the area's SW, SE, NE, NW corners."""
+        pixels = [self.desktop.to_screen(c) for c in corners]
+        owners = {self.desktop.window_at(p)["hwnd"] for p in pixels}
+        if len(owners) != 1:
+            raise ValueError("Those corners aren't all in one window")
+        w, h = size[0] * 10, size[1] * 10
+        self.view = View([(0, 0), (w, 0), (w, h), (0, h)], pixels, size)
+        self.view_window = anchor(pixels[0], self.desktop.window_at(pixels[0]))
+
+    def click_world(self, spots, mode, keep_active):
+        if self.view is None:
+            raise RuntimeError("The view isn't calibrated, or the camera moved since. Call calibrate_view first.")
+        if not 1 <= len(spots) <= 100:
+            raise ValueError("Give 1 to 100 spots")
+        places = [self.view.pixel(*meters(s, mode)) for s in spots]
+        # Check every spot before clicking any, so a bad one can't leave half a job.
+        for place in places:
+            now = anchor(place, self.desktop.window_at(place))
+            if (now["class"], now["size"]) != (self.view_window["class"], self.view_window["size"]):
+                self.view = None
+                raise RuntimeError("A different window is covering the area view. Nothing was clicked.")
+        for index, place in enumerate(places):
+            self.desktop.click(place, "left", 1, "shift" if keep_active and index < len(places) - 1 else None)
+            time.sleep(0.15)
+
+    # ---- saving --------------------------------------------------------
+    def save(self, timeout=60):
+        self.check.before_save()
+        old = self.stamp()
+        self.act("key", {"keys": "ctrl+s"})
+        deadline = time.time() + timeout
+        while self.stamp() == old:
+            if time.time() > deadline:
+                return False, (f"{self.module.name} didn't change on disk. Either there was nothing to save, a dialog is "
+                               "waiting, or the main window isn't in front (in the script editor Ctrl+S saves the "
+                               "script only).")
+            time.sleep(0.5)
+        while True:  # wait for the write to finish
+            last = self.stamp()
+            time.sleep(0.7)
+            if self.stamp() == last:
+                break
+        self.check.after_save()
+        return True, f"{self.module.name} saved. " + self.check.inspect()
+
+    def stamp(self):
+        return (self.module.stat().st_mtime_ns, self.module.stat().st_size) if self.module.exists() else None
