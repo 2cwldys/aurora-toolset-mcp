@@ -467,7 +467,7 @@ class Tests(unittest.TestCase):
             jobs.talk_line({"text": "Hi", "answer": []}, 0)
         work = jobs.Jobs(self.drv, None, None)
         for name, line, why in (("a_name_that_is_too_long", {"text": "Hi"}, "16 letters"), ("talk", {"text": "Hi", "do": "no_such"}, "'no_such' isn't in the module")):
-            with self.assertRaisesRegex(ValueError, why):
+            with mock.patch.object(terrain, "game_files", dict), self.assertRaisesRegex(ValueError, why):  # it doesn't need the game
                 work.conversation(name, [line])
         self.assertEqual(self.desk.did, [])
 
