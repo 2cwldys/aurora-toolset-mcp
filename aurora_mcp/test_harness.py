@@ -17,13 +17,14 @@ for sub in ("hak", "tlk", "modules"):
 os.environ["NWN_HOME"] = str(HOME)
 
 from mcp import Client
-from nwn import FileMagic, erf, gff
+from nwn import FileMagic, GenderedLanguage, erf, gff
 from PIL import Image
 
 import aurora_mcp
 import content
 import compiler
 import driver
+import module_check
 import popups
 import preview
 import shield
@@ -296,6 +297,12 @@ class Tests(unittest.TestCase):
         from unittest import mock
         with mock.patch.object(terrain.resman, "create", dict):  # so that it doesn't need the game
             self.assertIn("no script", self.call("read_script", name="nothing_here")[1])
+
+    def test_changed_name_of_a_copied_item_is_plain(self):
+        english = GenderedLanguage.from_id(0)
+        for number in (166, 0xFFFFFFFF):
+            self.assertEqual(module_check.plain(gff.CExoLocString(gff.Dword(number), {english: "Pondsteel"})), "Pondsteel")
+        self.assertIn("166", module_check.plain(gff.CExoLocString(gff.Dword(166), {})))
 
     def test_save_that_does_nothing_is_reported(self):
         self.assertFalse(self.drv.save(timeout=0)[0])

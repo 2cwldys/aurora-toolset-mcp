@@ -486,7 +486,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             raise RuntimeError("A menu is open, so the text would go into it. Choose from it, or press escape.")
         self._letters(self.target(), text)
 
-    def _letters(self, hwnd, text):
+    def _letters(self, hwnd, text, pause=0.008):
         """The user's clipboard is never used: they may be copying something themselves."""
         text = text.replace("\r\n", "\n").replace("\n", "\r")
         for start in range(0, len(text), 100):
@@ -494,8 +494,8 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             for letter in text[start:start + 100]:
                 for unit in struct.unpack(f"<{len(letter.encode('utf-16le')) // 2}H", letter.encode("utf-16le")):
                     user32.PostMessageW(wintypes.HWND(hwnd), 0x102, unit, 1)
-                if len(text) < 200:
-                    time.sleep(0.008)
+                if pause and len(text) < 200:
+                    time.sleep(pause)
             if not self.caught_up():
                 raise RuntimeError("The toolset stopped answering while text went in. Look at how far it got.")
 
@@ -533,7 +533,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
                 to_start()
                 self._with_keys((), lambda: self._hand_over(box, 13, 0x1C0001, (), "enter"))  # it ignores a typed one
                 to_start()
-            self._letters(box, line)
+            self._letters(box, line, 0)
         return code
 
     # ---- things only this mode can do ----------------------------------

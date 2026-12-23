@@ -28,8 +28,14 @@ by class, race or alignment. Which ones are offered depends on the base type.
 
 ## Changing an existing item
 - An item in the module (palette, Custom): right-click > Edit. A standard item can't be changed: Edit Copy makes the module's own.
-- Name: `set_field` "Name" on General. Texts: the Description tab, one box for unidentified and one for identified.
-- Properties tab: `choose_item` under Available and `press_button` the arrow; then the row under Assigned and Edit Property for its value.
+- General: `set_field` "eName", "eTag", "eResRef" (the blueprint's file name; only for a new copy).
+- Description: `set_field` "meDescUnidentified" and "meDescIdentified". What the effects do is listed there by itself.
+- Effects, on the Properties tab: `choose_item` ["Enhancement Bonus"] or ["Damage Bonus", "Cold"], `press_button` "bAdd". It starts at its
+  lowest value and is listed under Assigned, such as "Enhancement Bonus [+1]" or "Damage Bonus : Cold [1 Damage]". To set the value:
+  `choose_item` that row, `press_button` "Edit Property", `choose_item` the value (["+3"], ["1d6 Damage"]), `press_button` "bCostSelect"
+  (or "bParam1Select" for the right-hand list), OK. "bRemove" takes the chosen row away.
+- `read_lists` shows all available effects; don't search them with contains, that takes a minute.
+- Adding an effect can switch Identified off: look at it before OK. Check the new Total Cost and Required Level on General.
 - **Items already placed, carried or in a store are copies.** They keep the old values: change those one by one through their own
   Properties, or place the item again. After saving, `verify_field("NAME.uti", ...)`.
 - What a player reads about a property comes from the property itself. Effects no property offers need a script: a "Unique Power" property

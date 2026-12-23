@@ -31,6 +31,10 @@ Watch it, talk to it while it works, or do something else.
 
 > *Give the guard a conversation that greets players differently the second time.*
 
+> *Make a longsword that deals cold damage, with a description that hints at its past.*
+
+> *When a goblin dies, its friends should flee. Change a copy of the default script for that.*
+
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🎬 See it work
@@ -48,6 +52,10 @@ These are pictures from the real toolset, one after each step.
 <img src="docs/images/script.gif" alt="A script is written, fails to compile because of a missing semicolon, is fixed, and compiles" width="640">
 
 <sub>The missing semicolon was put in on purpose, to show what happens.</sub>
+
+### It makes items
+
+<img src="docs/images/item.gif" alt="A plain longsword gets a new name, an enhancement bonus, cold damage and two descriptions, and starts to glow with frost" width="640">
 
 ### It writes conversations
 
@@ -79,13 +87,13 @@ Ambushes with their own spawn points
 <td width="50%" valign="top">
 
 **💎 Loot and shops**<br>
-Custom items, locked chests, traps, random treasure, merchants and prices
+Items with their own names, effects and descriptions, locked chests, traps, random treasure, merchants
 
 **📜 Stories**<br>
 Conversations with conditions, actions and script parameters, and journal entries
 
 **🧩 Scripts**<br>
-Written, compiled, and attached to events; compiler errors are explained
+Written, compiled and attached to events, errors explained; changes to the game's default scripts too
 
 **📦 Files**<br>
 Exports to the folder you name, and tells you the full path

@@ -79,6 +79,8 @@ def plain(value):
         return round(float(value), 4)
     if isinstance(value, int):
         return int(value)
+    if isinstance(value, gff.CExoLocString) and len(value.entries) == 1:
+        return next(iter(value.entries.values()))  # a text of its own; a number beside it is only the original's
     return str(value)
 
 

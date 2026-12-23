@@ -14,7 +14,8 @@ Last updated 2026-12-23. "Proven" means done on the real toolset and then confir
 | Creatures | Stats, tag, equipment, backpack, conversation |
 | Encounters | Drawn, with a spawn point |
 | Loot | Locked chest with items and random treasure |
-| Items | Custom weapon with an extra property |
+| Items | A copied weapon with its own name, tag, both descriptions and two effects with chosen strength |
+| The game's own scripts | Read; a changed copy of the default death script compiled and saved |
 | Merchants | Store placed, tag and prices changed |
 | Conversations | Lines, replies, condition ("Text Appears When"), action ("Actions Taken"), their parameters, animation, order |
 | Script wizard | The one in the conversation editor: a condition on class, item and variable, start to finish |
@@ -40,9 +41,8 @@ Last updated 2026-12-23. "Proven" means done on the real toolset and then confir
 - Pressing Ctrl+Alt+End for real. The code behind it is tested with a simulated press.
 - Real-mouse mode.
 - Haks and the CEP.
-- The local agent: tested with a pretend model, not with a real one.
+- The local agent building something: `qwen3.5:9b` has only read guides and scripts and answered questions.
 - Linux: scripts written, never run with the real toolset.
-- Messages with `tell.cmd` while a job runs: tested with the pretend toolset.
 
 ## Not done yet
 - Choosing monsters by level for a party, start to finish.
