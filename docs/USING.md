@@ -16,7 +16,7 @@ Close the toolset, then ask Claude for what you want in your own words. Start wi
 
 ## Change your mind while it works
 Just say so in the chat: Claude reads it before its next step and adjusts, as long as it is about the same module. If your program
-can't pass on messages in between, use `tell.cmd`: type a line there and Claude gets it with its next answer.
+can't pass on messages in between, use `local_agent\tell.cmd`: type a line there and Claude gets it with its next answer.
 
 The toolset, and the area or editor you are in, stay open between requests. Ask if you want it closed.
 
