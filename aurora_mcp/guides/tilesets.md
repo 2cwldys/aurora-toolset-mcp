@@ -30,6 +30,8 @@ What you leave out comes from a neutral starter. `prefix` is five characters suc
 
 ## Buildings from Blender
 With Blender tools (a Blender MCP; two are in `submodules`), model the building, look at it from all sides, and export it as .glb.
+With rust-blender-mcp: `session` launch with `headless: true` and `factory_startup: true`, so that no window opens and the person's own scene is left alone. Build with `exec`,
+judge it with `look` (shading material, then face_orientation: all blue from outside), `file` export the object as .glb, `session` close.
 Without them, write a Blender script like `nwntilemaker/tilesets/ztf10_village_green/art/make_buildings.py`.
 Give the file in `files`: `{"art/tower.glb": "C:/full/path/tower.glb"}`.
 - Meters, standing on z = 0, the front looks to -y. The model's origin becomes the middle of the feature.

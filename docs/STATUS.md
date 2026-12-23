@@ -13,11 +13,12 @@ Last updated 2026-12-23. "Proven" means done on the real toolset and then confir
 | Where buildings fit | The forecast compared with the toolset itself in 8 places, all the same |
 | Empty floor | 80 and 36 tiles changed to their plainest look |
 | New tilesets | A tileset made from nothing, with a cottage and a tower from Blender: added to a module, area made, road painted, buildings and doors placed, all read back from the saved area. "Area verified successfully", says the toolset |
+| Modeling by the agent | A windmill with a doorway, made through rust-blender-mcp in a Blender without a window, exported, and built into a tileset that passes all checks. Not placed in the toolset yet |
 | More of the tile maker | Cliffs raised, a plaza painted and roads laid exactly as planned; stairs and lift fit; a house of 2 x 2 tiles placed; own names in the palette |
 | The tile maker's models | Ten tilesets compared with those of the original exporter: same shapes, settings and walkable ground |
 | Haks | Added to a module by name; the module built again and saved |
 | Trapped creatures | One in new woods was moved to free ground, and the area saved |
-| Fast mode | All one-call tools; also with the local agent |
+| Fast mode | All one-call tools; also with the local agent. Eight kinds of jobs in one run of 90 seconds, recorded |
 | Views | `fit_view` outdoors and indoors, camera moves; changing between five open areas, one with 149 objects |
 | Turning buildings | Houses, inn, barn and farm by one, two and three quarters; read back from the saved tiles |
 | Doors | One in a house and one in its interior, both in the computed slots, linked both ways |

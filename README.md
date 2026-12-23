@@ -172,6 +172,14 @@ Don't want to watch, just want it done? **Say so in your request:**
 
 > ***Quickly** give all three guards a shield and a greeting.*
 
+<div align="center">
+
+<img src="docs/images/fastmode.gif" alt="One run in fast mode with a clock: a new area, a hill, a pond, woods and a road, seven buildings, a magic sword, a script, a conversation, a captain, and people and lamps, all in 90 seconds" width="100%">
+
+<sub>One run without a cut: a village, a sword, a script, a conversation and the people for it, in 90 seconds. Every step was saved and checked.</sub>
+
+</div>
+
 There is nothing to switch on. It lasts for that one request, then the normal pace is back.
 
 | | Normal | Fast mode |
@@ -219,7 +227,7 @@ Nothing fits your world? **Build a tileset from scratch, and the agent uses it i
 The result is an ordinary `.hak` file that works without this project.
 
 **You need:** [Node.js](https://nodejs.org) 22 or later and [Blender](https://www.blender.org) 4.2 or later (tested with 5.3). Then run **`nwntilemaker\setup.cmd`** once.<br>
-**To let the agent model by itself:** connect one of the two Blender tools in [`submodules`](submodules).<br>
+**To let the agent model by itself:** connect a Blender tool, with [three commands](submodules#set-up-rust-blender-mcp).<br>
 **By hand, and all details:** see the [tile maker](nwntilemaker).
 
 Finished tilesets are in `nwntilemaker\export`.<br>
