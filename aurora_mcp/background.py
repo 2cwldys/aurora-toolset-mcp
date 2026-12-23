@@ -14,7 +14,6 @@ import win32api
 import win32con
 import win32gui
 import win32process
-import win32ui
 from PIL import Image, ImageChops
 
 from forms import Forms
@@ -23,6 +22,9 @@ from file_window import FileWindow
 from shield import shield
 from tables import Tables
 from toolset_window import (WindowText, ToolsetWindow, control_text, parse_keys, pid_of, user32)
+
+gdi32 = ctypes.WinDLL("gdi32")
+gdi32.CreateDIBSection.restype = gdi32.SelectObject.restype = ctypes.c_void_p
 
 MODIFIERS = {"shift": (0x10, 0xA0), "ctrl": (0x11, 0xA2), "alt": (0x12, 0xA4)}
 BUTTONS = {"left": (0x201, 0x202, 0x203, 1), "right": (0x204, 0x205, 0x206, 2), "middle": (0x207, 0x208, 0x209, 16)}
@@ -225,7 +227,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         for win in reversed(self.windows()):  # back to front
             try:
                 image, (left, top) = self._picture_of(win)
-            except (win32gui.error, win32ui.error):
+            except (win32gui.error, RuntimeError):
                 if win32gui.IsWindow(win["hwnd"]):
                     raise
                 continue  # it closed just now, such as the loading picture
@@ -253,20 +255,25 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
     def _printed(win):
         """The older way: asks the window to draw itself, which can flicker."""
         left, top, right, bottom = win["rect"]
-        size, hwnd = (right - left, bottom - top), win["hwnd"]
-        window_dc = win32gui.GetWindowDC(hwnd)
-        source = win32ui.CreateDCFromHandle(window_dc)
-        target, bitmap = source.CreateCompatibleDC(), win32ui.CreateBitmap()
+        (width, height), hwnd = (right - left, bottom - top), win["hwnd"]
+        # 32 bits a pixel, first row at the top. Without win32ui, which needs files that Wine doesn't have.
+        head = struct.pack("<IiiHHIIiiII", 40, width, -height, 1, 32, 0, 0, 0, 0, 0, 0)
+        window_dc, bits = win32gui.GetWindowDC(hwnd), ctypes.c_void_p()
+        target = win32gui.CreateCompatibleDC(window_dc)
+        bitmap = gdi32.CreateDIBSection(wintypes.HDC(target), head, 0, ctypes.byref(bits), None, 0)
         try:
-            bitmap.CreateCompatibleBitmap(source, *size)
-            target.SelectObject(bitmap)
-            user32.PrintWindow(wintypes.HWND(hwnd), wintypes.HDC(target.GetSafeHdc()), 2)
-            return Image.frombuffer("RGB", size, bitmap.GetBitmapBits(True), "raw", "BGRX", 0, 1), (left, top)
+            if not bitmap:
+                raise RuntimeError("Windows gave no memory for a picture")
+            before = gdi32.SelectObject(wintypes.HDC(target), wintypes.HGDIOBJ(bitmap))
+            user32.PrintWindow(wintypes.HWND(hwnd), wintypes.HDC(target), 2)
+            gdi32.GdiFlush()
+            data = ctypes.string_at(bits, width * height * 4)
+            gdi32.SelectObject(wintypes.HDC(target), wintypes.HGDIOBJ(before))
+            return Image.frombuffer("RGB", (width, height), data, "raw", "BGRX", 0, 1), (left, top)
         finally:
-            target.DeleteDC()
-            source.DeleteDC()
+            gdi32.DeleteObject(wintypes.HGDIOBJ(bitmap))
+            win32gui.DeleteDC(target)
             win32gui.ReleaseDC(hwnd, window_dc)
-            win32gui.DeleteObject(bitmap.GetHandle())
 
     def _controls_under(self, points):
         return [self.control_at(p)[0] for p in points]
