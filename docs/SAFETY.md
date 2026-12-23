@@ -1,7 +1,12 @@
 # Safety
 
-- **Your original module is never opened.** The agent works on the copy `NAME_agent.mod`, and that copy is backed up each time
+- **Your original module is never opened in the toolset.** The agent works on the copy `NAME_agent.mod`, and that copy is backed up each time
   it is opened. The last 10 backups per module are kept in `aurora_mcp\agent_data\backups`.
+- **Your original is replaced only after you tested the copy.** The agent asks whether you played it and all is fine. Your yes
+  counts once, and only for the version it asked about. The version before goes to the same backups folder.
+- **You can turn that question off:** put an empty file `dont_ask.txt` in the main folder, beside `setup.cmd`. Delete it to be
+  asked again. Backups are still made, and it still asks if you changed the original yourself since the copy was made,
+  because those changes would be lost.
 - **Only the toolset gets its clicks and keys.** They are sent to that one program and nothing else.
 - **Reconnecting** to a toolset that is already open is refused unless its title shows the `_agent` copy.
 - **Pictures show only the toolset**, also when other windows cover it.
@@ -18,6 +23,7 @@ a few Windows calls are replaced in memory so it can't. No file of the game is c
 See [How it works](HOW_IT_WORKS.md).
 
 ## Limits
+- With Claude, your yes is passed on by Claude: the server can't hear you itself. The local agent asks you in its own window.
 - A file dialog inside the toolset could still reach another module. The agent is told not to, but that is an instruction, not
   a lock. Keep backups of modules you care about.
 - With `use_real_mouse` the agent takes over your mouse and keyboard instead. It only does so if you agreed. Then you can also

@@ -39,6 +39,7 @@ Last updated 2026-12-23. "Proven" means done on the real toolset and then confir
 
 ## Built, not tried on the real toolset
 - Pressing Ctrl+Alt+End for real. The code behind it is tested with a simulated press.
+- Replacing the original module after your yes, or with `dont_ask.txt`: done with real module files, not yet at the end of a real session.
 - Real-mouse mode.
 - Haks and the CEP.
 - The local agent building something: `qwen3.5:9b` has only read guides and scripts and answered questions.

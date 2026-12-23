@@ -86,7 +86,7 @@ class Toolset:
 
 
 TOOLS = [SimpleNamespace(name=n, description=n, input_schema={"type": "object", "properties": {"use_real_mouse": {}, "a": {}}})
-         for n in ("look", "bad", "open_module", "close_toolset", "resume")]
+         for n in ("look", "bad", "open_module", "close_toolset", "resume", "update_original")]
 
 
 class Tests(unittest.TestCase):
@@ -173,6 +173,18 @@ class Tests(unittest.TestCase):
         asyncio.run(it.work("x"))
         self.assertEqual(len(self.tools.did), 4)
         self.assertIn("repeating", self.out.getvalue())
+
+    def test_own_module_is_replaced_only_after_the_users_yes(self):
+        go = {"module": "m", "user_said": "yes"}
+        for answer, did in (("no", []), ("yes", [go])):
+            it = self.make([[use("update_original", **go)], [words("Ok.")]])
+            self.screen._enter(answer)
+            asyncio.run(it.work("x"))
+            self.assertEqual([args for _, args in self.tools.did], did)
+            self.assertIn("Did you test", self.out.getvalue())
+        it = self.make([[use("update_original", module="m")], [words("Ok.")]])  # only fetches the question
+        asyncio.run(it.work("x"))
+        self.assertEqual(len(self.tools.did), 1)
 
     def test_long_talk_becomes_a_summary(self):
         it = self.make([[words("The user wants a pond in area1.")], [words("Going on.")]])

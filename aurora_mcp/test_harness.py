@@ -517,6 +517,38 @@ class Tests(unittest.TestCase):
         preview.tidy(folder, 0)
         self.assertFalse(folder.exists())
 
+    def test_original_is_replaced_only_after_the_user_tested(self):
+        theirs, notes = self.dir / "t.mod", self.dir / "optout"
+        notes.mkdir()
+        write_mod(theirs, {"old.nss": b"old"})
+        before, work = theirs.read_bytes(), self.mod.read_bytes()
+        kept, aurora_mcp.OPT_OUT = aurora_mcp.OPT_OUT, notes
+        self.addCleanup(setattr, aurora_mcp, "OPT_OUT", kept)
+
+        def update(**said):
+            return self.call("update_original", module=str(theirs), **said)[1]
+        self.assertIn("NOTHING WAS CHANGED", update(user_said="yes"))  # nobody was asked yet
+        self.assertIn("isn't known", update())
+        write_mod(self.mod, {"more.nss": b"more"})  # saved again: not what the user tested
+        self.assertIn("NOTHING WAS CHANGED", update(user_said="yes"))
+        self.assertEqual(theirs.read_bytes(), before)
+        self.assertNotEqual(self.mod.read_bytes(), work)
+        self.assertIn("REPLACED", update(user_said="yes, tested"))
+        self.assertEqual(theirs.read_bytes(), self.mod.read_bytes())
+        saved = list((self.dir / "data" / "backups").glob("t_2*.mod"))
+        self.assertEqual([p.read_bytes() for p in saved], [before])
+        self.assertIn("NOTHING WAS CHANGED", update(user_said="yes"))  # one yes counts once
+
+        (notes / "dont_ask.txt").write_text("")
+        write_mod(self.mod, {"third.nss": b"third"})
+        self.assertIn("REPLACED", update())
+        self.assertEqual(theirs.read_bytes(), self.mod.read_bytes())
+        write_mod(theirs, {"by_the_user.nss": b"their own work"})  # never lost without a question
+        self.assertIn("would be lost", update())
+        self.assertNotEqual(theirs.read_bytes(), self.mod.read_bytes())
+        self.mod.write_bytes(b"damaged")
+        self.assertTrue(self.call("update_original", module=str(theirs))[0])
+
     def test_old_backups_go_but_only_this_modules(self):
         folder = self.dir / "old"
         folder.mkdir()

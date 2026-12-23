@@ -70,7 +70,7 @@ On an RTX 5060 Ti the start takes about 15 seconds, and each step then about one
 It cleans up after itself: the last 10 talks are kept, for at most 30 days.
 
 ## Limits
-- It asks you before it closes the toolset or installs custom content. It can never use your real mouse.
+- It asks you before it closes the toolset, installs custom content or replaces your own module ([`dont_ask.txt`](SAFETY.md) turns only the last one off). It can never use your real mouse.
 - The server and the model run on this computer, and nothing is sent elsewhere. Only the install needs the internet.
 - Running a model and the game together may be too much for one graphics card.
 

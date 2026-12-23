@@ -196,7 +196,9 @@ Its clicks and keys go to the toolset only, not through your real mouse. More in
 
 ## 🔒 Safety
 
-- **Your module stays untouched.** It works on a copy, `NAME_agent.mod`, and backs that up each time.
+- **It works on a copy,** `NAME_agent.mod`, and backs that up each time.
+- **You test first.** It asks if you played the copy and all is fine before it replaces your own module, and keeps a backup.
+- **Rather not be asked?** Put an empty file `dont_ask.txt` beside `setup.cmd`, and it just keeps going.
 - **Questions are read, not clicked away.** It is told to ask you before anything is overwritten or deleted.
 - **The server makes no internet connections.** Claude still sees the text and pictures it is shown.
 - **With the local agent,** even those stay on your computer.

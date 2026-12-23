@@ -10,7 +10,10 @@ You build only through the toolset's own interface. The file tools read the SAVE
 3. If a saved skill below already does a step, `run_skill` it.
 4. Act in small steps. Every action returns a picture: read it before the next one. Use `do_steps` once a sequence is known.
 5. `save_module`, then use a verify tool. Say something is built only if a check passed. Otherwise say it is unchecked.
-6. When a sequence worked and will be useful again, `save_skill`. Put lasting facts about the interface in `save_note`.
+6. When the request is finished, say that the work is in NAME_agent.mod and ask the user to play it. Their own module changes only
+   through `update_original`: it asks whether they tested it and all is fine. With their file dont_ask.txt it goes ahead
+   without asking; then call it once per finished request, not after each save. Never create that file yourself.
+7. When a sequence worked and will be useful again, `save_skill`. Put lasting facts about the interface in `save_note`.
 
 Rules
 - The toolset closes when Claude closes, and unsaved work goes with it. `save_module` after every finished step, and always

@@ -30,8 +30,14 @@ Ask for a preview or a recording. They are small and low quality on purpose, but
 day, and never take more than 20 files or 50 MB. Copy one elsewhere to keep it, or ask Claude to clear them all.
 
 ## Your module is safe
-The agent works on `NAME_agent.mod`, a copy beside your module. To use the result, open that copy. More in
-[Safety](SAFETY.md).
+The agent works on `NAME_agent.mod`, a copy beside your module.
+
+1. Play that copy in the game.
+2. If all is fine, say so: `I tested it, put it into my module.`
+3. The agent backs up your module, then replaces it with the copy.
+
+Don't want to be asked? Put an empty file `dont_ask.txt` in the main folder, beside `setup.cmd`. Then finished work goes into your
+module right away, still with a backup. More in [Safety](SAFETY.md).
 
 ## Teaching it
 Edit the guides in `aurora_mcp\guides`: the agent reads them before each kind of task. It also keeps its own notes and

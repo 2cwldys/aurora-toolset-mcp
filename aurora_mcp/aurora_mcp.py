@@ -26,12 +26,14 @@ import inbox
 import popups
 import preview
 from leftovers import Leftovers
+from original import Original, stamp
 from driver import Driver, back_up, working_copy
 from terrain import Tileset, door_slots, doors_near, found_file, game_file, read_corners
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "agent_data"
 PREVIEWS = HERE.parent / "previews"
+OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 GUIDES = ("start", "terrain", "areas", "transitions", "objects", "monsters", "creatures", "encounters", "loot",
           "items", "module", "conversations", "custom_content", "scripts", "nwscript", "events", "recipes")
 Point = tuple[int, int]
@@ -40,7 +42,8 @@ mcp = MCPServer("aurora-toolset", instructions=(
     "Builds Neverwinter Nights modules by operating the real Aurora toolset in the background. "
     "Call guide('start') before anything else: it names the guide for each task. x and y are pixels in the latest full picture. After building, call save_module and a verify tool, "
     "and report only what a check confirmed. If a tool says the user stopped you, stop. If an answer carries words from the "
-    "user, adjust to them before the next step if they are about this module. Keep the toolset and its windows open between requests; close it only when asked."))
+    "user, adjust to them before the next step if they are about this module. Keep the toolset and its windows open between requests; close it only when asked. "
+    "The work is in a copy, NAME_agent.mod: ask the user to test it, and use update_original only as it says."))
 lock = threading.Lock()
 recording: preview.Recorder | None = None
 session: Driver | None = None
@@ -130,6 +133,13 @@ def leftovers():
     return Leftovers(environ.resolve_alias(environ.Alias.MODULES), DATA / "temp_folders.json")
 
 
+def module_path(module):
+    path = Path(module).expanduser()
+    if path.suffix.lower() != ".mod":
+        path = path.with_name(path.name + ".mod")
+    return path if path.is_absolute() else Path(environ.resolve_alias(environ.Alias.MODULES)) / path
+
+
 @tool
 def open_module(module: str, create: bool = False, attach: bool = False, use_real_mouse: bool = False):
     """Start the toolset. module is a path, or a name in the modules folder. Works on a copy called NAME_agent.mod.
@@ -141,11 +151,7 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
     from toolset_window import ToolsetWindow  # Windows only
     if not use_real_mouse:
         from background import BackgroundWindow as ToolsetWindow
-    path = Path(module).expanduser()
-    if path.suffix.lower() != ".mod":
-        path = path.with_name(path.name + ".mod")
-    if not path.is_absolute():
-        path = Path(environ.resolve_alias(environ.Alias.MODULES)) / path
+    path = module_path(module)
     if create:
         if path.exists():
             raise ToolError(f"{path} already exists")
@@ -168,7 +174,11 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
             raise ToolError("The toolset is already open. Ask the user to save and close it, or use attach=true if it "
                             "has the _agent copy open.")
         if not create:
+            mine = Original(path, DATA, OPT_OUT)
+            fresh = not mine.copy.exists()
             target = working_copy(path, DATA / "backups")
+            if fresh:
+                mine.remember(original=stamp(mine.original))
         leftovers().clean(keep_last=True)
         preview.tidy(PREVIEWS)
         leftovers().watch(target)
@@ -748,6 +758,17 @@ def save_module():
     changed."""
     passed, why = now().save()
     return shown(("SAVED: " if passed else "NOT SAVED: ") + why)
+
+
+@tool
+def update_original(module: str, user_said: str | None = None) -> str:
+    """Replace the user's own module with the saved work from its copy NAME_agent.mod. A backup is made first. Call it when a
+    piece of work is finished and saved, first without user_said: it changes nothing and gives the question for the user,
+    who must have tested the copy. After their yes call it again with user_said = their own words, never yours. If the
+    user has turned the question off with a file dont_ask.txt, the first call replaces it at once. Never make that file."""
+    if session and (session.halted or session.desktop.panic.pressed.is_set()):
+        raise ToolError("The user stopped you. Wait until they tell you to go on, then call resume.")
+    return Original(module_path(module), DATA, OPT_OUT).replace(user_said)
 
 
 @tool
