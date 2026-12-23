@@ -1,9 +1,14 @@
 # Areas, doors, triggers, waypoints and sounds
 
 ## New area
-`choose_menu` "area wizard": type the name, `choose_item` the tileset (Next stays grey until then), Next, `set_field` Width and
-Height (2-32 tiles, 10 m each), Next, tick Open Area, Finish, `save_module`. Start small: 4x4 to 8x8 for
-interiors, 8x8 to 16x16 for exteriors. Large areas and many objects cost performance. Tileset can't be changed in the dialog.
+Size: use what the user asked for, in tiles of 10 m, 2-32 each way; width and height need not be equal. If they gave meters, divide
+by 10. If they gave none, choose by purpose and tell them: 4x4 to 8x8 for interiors, 8x8 to 16x16 for exteriors. Large areas
+and many objects cost performance.
+1. `choose_menu` "area wizard": type the name, `choose_item` the tileset (Next stays grey until then), Next, `set_field` Width and Height, Next.
+2. On the last page tick "Launch Area Properties Dialog" (xbLaunchAreaDialog) to set the properties below at once, Finish.
+3. `save_module`, then `fit_view`. The file name and tag are made from the name. The tileset can't be changed later.
+An interior starts as a small room or as solid wall: paint more, and give it an exit from Features ("Door Inn" for an inn room,
+"Corridor Exit" ...) away from the area's edge, or the edge stays open.
 Exterior tilesets: ttr01 (rural), ttf01/ttf02 (forest), tcn01/tcm02 (city), tts01 (snow), ttd01 (desert), ttu01, tno01, trm02.
 Interior: tin01, tni01/tni02, tic01 (castle), tdc01 (crypt), tde01 (dungeon), tdm01 (mines/caves), tds01 (sewers), tsw01.
 Confirm what a code is with `describe_tileset` or the wizard's list.
@@ -24,7 +29,12 @@ Night areas and dungeons need light: per tile lights (Tile_MainLight1/2, source 
 Avoid area heartbeat scripts. Note old values before changing them.
 Lights of one tile: `press_button` "Select Terrain", right-click the tile > Tile Properties, `set_field` a light. It has 32 fixed
 colors; a wrong one gives an error that lists them.
-Size: `choose_menu` "resize", `set_field` Rows or Columns, OK, `save_module`, then `fit_view` again.
+Size of an existing area: open it, `choose_menu` "resize", `set_field` Rows (height) and Columns (width), OK, `save_module`, `fit_view` again.
+The southwest corner stays. Making it smaller cuts off the north and east with all that stands there: say so first.
+
+## Changing areas
+`fit_view` with the area's name opens it or brings it to the front, also if it takes a while to load. `click_world` works only in the
+area it was set up for, so nothing lands in the wrong one. Palettes, "resize" and Area Properties apply to the area in front.
 Too dark to see? The toolbar's "tbUseAreaLighting" switches to plain light. It changes only the view; switch it back after.
 
 ## Doors and building pairs
@@ -33,7 +43,7 @@ Properties tabs: Basic, Lock (Key Tag, Open/Close Lock DC, Locked, Key required,
 Events, Advanced, Description. Saved in `"Door List"`: Tag, LinkedTo, LinkedToFlags (1 door, 2 waypoint), Locked, KeyName.
 Building with an interior, tried on the real toolset:
 1. Exterior: `fit_view`, palette Features or Groups > a house, `click_world` mode "tile". Interior: Groups > "Home Lower 1 2x2" or such;
-   the tile you click becomes the group's southwest one. `save_module`.
+   the tile you click becomes the group's southwest one (unturned). `save_module`.
 2. `list_door_slots` for both areas. An interior can have slots for inner doors and stairs too: take the one in the outer wall.
 3. In each area: the door icon above the palette, a door (Universal > Wood...), `click_world` mode "meters" on the slot. It snaps in.
 4. Open the area, then in the left list its door > Properties: a unique Tag. `save_module`, and link them (transitions guide).

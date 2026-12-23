@@ -78,11 +78,15 @@ class Scratch:
         return self.read(500, offset).decode("utf-16le", "replace").split("\0")[0]
 
 
+class Busy(RuntimeError):
+    pass
+
+
 def ask(hwnd, message, first=0, second=0):
     """Send a message and get its answer, without hanging if the toolset is busy."""
     out = ctypes.c_size_t()
     if not WindowText(hwnd, message, first, second, win32con.SMTO_ABORTIFHUNG, 3000, ctypes.byref(out)):
-        raise RuntimeError("The toolset isn't answering. It may be busy: wait, then look.")
+        raise Busy("The toolset isn't answering. It may be busy: wait, then look.")
     return out.value
 
 

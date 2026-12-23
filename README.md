@@ -47,6 +47,16 @@ These are pictures from the real toolset, one after each step.
 
 <img src="docs/images/building.gif" alt="Woods, a windmill, houses, a garden, a well and an orchard appear in a meadow; then the camera moves down to look at the hamlet by day and by night" width="640">
 
+### It turns buildings, and gives them doors and interiors
+
+<img src="docs/images/buildings.gif" alt="A new 10 by 7 area; an inn is turned on the brush and placed, a barn, a farm, a house and a well follow; the inn gets a door, an interior and a link between both doors" width="640">
+
+<sub>You name the size of an area. Its properties and size can be changed later too.</sub>
+
+### It links areas
+
+<img src="docs/images/transition.gif" alt="A transition zone is painted at the edge of the village and one at the edge of the meadow; both get a tag, are linked both ways, and players arrive beside the zone" width="640">
+
 ### It writes scripts, and fixes its mistakes
 
 <img src="docs/images/script.gif" alt="A script is written, fails to compile because of a missing semicolon, is fixed, and compiles" width="640">

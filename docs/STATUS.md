@@ -8,9 +8,10 @@ Last updated 2026-12-23. "Proven" means done on the real toolset and then confir
 |---|---|
 | Running beside the user | Own cursor, menus at that cursor, no focus taken, also with the game open (slower) |
 | Areas | New interior through the wizard; terrain painted; house and home interior placed on the intended tiles |
-| Views | `fit_view` outdoors and indoors, camera moves |
+| Views | `fit_view` outdoors and indoors, camera moves; changing between five open areas, one with 149 objects |
+| Turning buildings | Houses, inn, barn and farm by one, two and three quarters; read back from the saved tiles |
 | Doors | One in a house and one in its interior, both in the computed slots, linked both ways |
-| Transitions | Trigger to trigger both ways, with arrival waypoints |
+| Transitions | Door to door (also of a turned building) and trigger to trigger, both ways, with arrival waypoints |
 | Creatures | Stats, tag, equipment, backpack, conversation |
 | Encounters | Drawn, with a spawn point |
 | Loot | Locked chest with items and random treasure |
@@ -27,7 +28,8 @@ Last updated 2026-12-23. "Proven" means done on the real toolset and then confir
 | Start location | Moved by placing it |
 | Item wizard | A magical sword, start to finish |
 | Creature wizard | A human fighter, start to finish |
-| Area size | An area made one row larger |
+| Area size | New areas of 10x7 and 6x3; an area made larger one way and smaller the other, its links kept |
+| Area properties | Set while creating (rest, listening) and changed later (name, PvP, rest) |
 | Looks and tile lights | Head and hair color of a person; the light of one tile |
 | Verify Module | Run to the end (over a minute), its complaints read |
 | Find Instance, area statistics | Searched and read |

@@ -71,7 +71,7 @@ class Tileset:
     def __init__(self, data):
         conf = configparser.ConfigParser(strict=False, interpolation=None, allow_no_value=True)
         conf.read_string(data.decode("cp1252", "replace"))
-        self.tiles, self.groups, self.terrains, self.crossers, self.doors = {}, [], [], [], {}
+        self.tiles, self.groups, self.terrains, self.crossers, self.doors, self.group_tiles = {}, [], [], [], {}, []
         self.name = conf.get("GENERAL", "Name", fallback="")
         self.interior = conf.get("GENERAL", "Interior", fallback="0") == "1"
         for section in conf.sections():
@@ -89,6 +89,8 @@ class Tileset:
             elif kind == "GROUP":
                 self.groups.append({"name": part.get("name", ""), "rows": int(part.get("rows") or 1),
                                     "columns": int(part.get("columns") or 1)})
+                self.group_tiles.append([int(part.get(f"tile{i}") or -1) for i in
+                                         range(self.groups[-1]["rows"] * self.groups[-1]["columns"])])
             elif kind == "TILE":
                 self.tiles[int(digits)] = [((part.get(c) or "").lower(), int(part.get(c + "height") or 0))
                                            for c in CORNERS]
@@ -105,6 +107,31 @@ def door_slots(are_data, tileset):
                 x, y = -y, x
             out.append({"x": round((col + 0.5) * TILE + x, 2), "y": round((row + 0.5) * TILE + y, 2), "z": round(z, 2),
                         "facing": round(facing + 90 * turn) % 360, "tile": [col, row], "generic": kind == 0})
+    return out
+
+
+def buildings(are_data, tileset):
+    """The tileset's features and groups that stand complete in the area: name, the tile that was clicked, quarter turns."""
+    root, _ = load_gff(are_data)
+    width, height = int(root["Width"]), int(root["Height"])
+    placed = {(i % width, i // width): (int(t["Tile_ID"]), int(t["Tile_Orientation"]) % 4) for i, t in enumerate(root["Tile_List"])}
+    out, taken = [], set()
+    order = sorted(range(len(tileset.groups)), key=lambda g: -len(tileset.group_tiles[g]))  # the largest first
+    for group in order:
+        info, ids = tileset.groups[group], tileset.group_tiles[group]
+        parts = [(i % info["columns"], i // info["columns"], tile) for i, tile in enumerate(ids) if tile >= 0]
+        if not parts:
+            continue
+        for col, row in placed:
+            for turn in range(4):
+                spots = {}
+                for x, y, tile in parts:
+                    for _ in range(turn):
+                        x, y = -y, x
+                    spots[(col + x, row + y)] = (tile, turn)
+                if not taken & set(spots) and all(placed.get(s) == want for s, want in spots.items()):
+                    taken |= set(spots)
+                    out.append({"name": info["name"], "tile": [col, row], "turns": turn})
     return out
 
 

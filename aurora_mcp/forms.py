@@ -39,11 +39,25 @@ class Forms:
                 out.append((hwnd, names, ask(hwnd, 0x130B)))
         return out
 
+    def area_tabs(self, areas):
+        """([open areas], the one in front or None). areas: the file names of the module's areas."""
+        for _, names, front in self.tabs():
+            names = [n.strip(" *").lower() for n in names]
+            if any(n in areas for n in names):
+                return [n for n in names if n in areas], names[front] if 0 <= front < len(names) and names[front] in areas else None
+        return [], None
+
     def choose_tab(self, name):
         from background import Scratch, ask
-        found = self.tabs()
+        wanted = name.strip(" *").lower()
+        for attempt in range(12):  # a window that is still opening gets its tabs a moment later
+            if attempt:
+                self.panic.sleep(0.25)
+            found = self.tabs()
+            if any(wanted == n.strip(" *").lower() for _, names, _ in found for n in names):
+                break
         for hwnd, names, _ in found:
-            index = next((i for i, n in enumerate(names) if n.strip().lower() == name.strip().lower()), None)
+            index = next((i for i, n in enumerate(names) if n.strip(" *").lower() == wanted), None)  # * is unsaved
             if index is None:
                 continue
             def place():
@@ -164,8 +178,13 @@ class Forms:
         if str(name).isdigit():
             return int(name)
         plain = lambda text: text.replace(" ", "").strip(":.").lower()
-        fields = [f for f in self.fields() if f["kind"] != "button"]
-        hits = [f["id"] for f in fields if plain(str(name)) in [plain(f.get(k, "")) for k in ("name", "label", "part")]]
+        for attempt in range(12):  # a window that is still opening gets its fields a moment later
+            if attempt:
+                self.panic.sleep(0.25)
+            fields = [f for f in self.fields() if f["kind"] != "button"]
+            hits = [f["id"] for f in fields if plain(str(name)) in [plain(f.get(k, "")) for k in ("name", "label", "part")]]
+            if hits:
+                break
         if len(hits) != 1:
             names = sorted({f.get("name") or f.get("label", "") for f in fields} - {""})
             raise ValueError(f"{len(hits)} fields are called {name!r}. Named here: {', '.join(names)}. It may be on another "
@@ -295,7 +314,7 @@ class Forms:
         """Press a button of the front window by its text. number picks one of several with the same text."""
         for _ in range(12):  # a window that is still opening gets its buttons a moment later
             hits = [f for f in self.fields() if f["kind"] == "button"
-                    and name.strip(" .").lower() in (f["name"].strip(" .").lower(), f.get("part", "").lower())]
+                    and name.strip(" .<>").lower() in (f["name"].strip(" .<>").lower(), f.get("part", "").lower())]
             if len(hits) >= number and not hits[number - 1].get("disabled"):
                 break
             self.panic.sleep(0.25)

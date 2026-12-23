@@ -28,6 +28,7 @@ import module_check
 import popups
 import preview
 import shield
+import terrain
 from leftovers import Leftovers
 from panic import PanicKey
 from driver import Driver, working_copy
@@ -548,6 +549,44 @@ class Tests(unittest.TestCase):
         self.assertNotEqual(theirs.read_bytes(), self.mod.read_bytes())
         self.mod.write_bytes(b"damaged")
         self.assertTrue(self.call("update_original", module=str(theirs))[0])
+
+    def test_buildings_are_turned_before_they_are_placed(self):
+        self.calibrate()
+        did = []
+        self.desk.click = lambda p, button, count, held: did.append((p, button))
+        self.assertFalse(self.call("click_world", spots=[{"x": 0, "y": 0}], mode="tile", turns=3)[0])
+        self.assertEqual(did, [((1000, 1400), "right")] * 3 + [((1000, 1400), "left")])
+        self.assertTrue(self.call("click_world", spots=[{"x": 1, "y": 1}], mode="corner", turns=1)[0])
+        self.assertTrue(self.call("click_world", spots=[{"x": 0, "y": 0}, {"x": 1, "y": 1}], mode="tile", turns=1)[0])
+        self.assertEqual(len(did), 4)
+        self.desk.popup = lambda: (1, [])  # a menu came up, so nothing was on the brush
+        self.assertIn("Nothing was placed", self.call("click_world", spots=[{"x": 0, "y": 0}], mode="tile", turns=1)[1])
+        self.assertEqual(did[4:], [((1000, 1400), "right")])
+
+    def test_turned_buildings_are_read_back(self):
+        tiles = "[GROUP0]\nName=Inn\nRows=1\nColumns=2\nTile0=8\nTile1=9\n[GROUP1]\nName=Well\nRows=1\nColumns=1\nTile0=8\n"
+        tileset = Tileset(b"[GENERAL]\nName=x\n" + tiles.encode())
+        # southwest, southeast, northwest, northeast
+        for places, found in (([(8, 0), (9, 0), (1, 0), (1, 0)], [("Inn", [0, 0], 0)]),
+                              ([(8, 1), (1, 0), (9, 1), (1, 0)], [("Inn", [0, 0], 1)]),
+                              ([(9, 2), (8, 2), (1, 0), (1, 0)], [("Inn", [1, 0], 2)]),
+                              ([(9, 3), (1, 0), (8, 3), (1, 0)], [("Inn", [0, 1], 3)]),
+                              ([(8, 0), (9, 1), (1, 0), (1, 0)], [("Well", [0, 0], 0)])):
+            write_mod(self.mod, tiles=places)
+            built = terrain.buildings(self.drv.check.files()["area1.are"], tileset)
+            self.assertEqual([(b["name"], b["tile"], b["turns"]) for b in built], found)
+
+    def test_clicks_stay_in_the_area_they_were_meant_for(self):
+        front, asked = ["area1"], []
+        self.desk.area_tabs = lambda areas: (["area1", "area2"], front[0])
+        self.desk.choose_tab = lambda name: (asked.append(name), front.__setitem__(0, name))
+        self.calibrate()
+        front[0] = "area2"
+        self.assertIn("another area is in front", self.call("click_world", spots=[{"x": 0, "y": 0}], mode="tile")[1])
+        self.assertEqual(self.desk.did, [])
+        self.drv.show_area("area1")
+        self.assertEqual(asked, ["area1"])
+        self.assertFalse(self.call("click_world", spots=[{"x": 0, "y": 0}], mode="tile")[0])
 
     def test_old_backups_go_but_only_this_modules(self):
         folder = self.dir / "old"

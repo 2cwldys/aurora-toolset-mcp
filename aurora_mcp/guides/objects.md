@@ -16,7 +16,10 @@ Modifying
   ask which is meant if it isn't clear.
 - Properties opens its dialog: name, tag, appearance, stats, classes, feats, inventory, faction, scripts,
   conversation. Use `choose_tab`, `read_form` and `set_field` with the field's label ("Tag", "Hardness"), one tab at a time.
-- Make a new blueprint for a reusable NPC. Use unique tags, since scripts find objects by tag.
+- Tags: the user needn't think of them. A placed object has its blueprint's tag, so all copies share it. Give everything that a link, key,
+  script or quest refers to a unique tag of its own, by kind and place: D_TOWN_INN (door), T_ (trigger), WP_ (waypoint), and a
+  plain name for people. Keep to a scheme the module already has, and list the tags for the user at the end.
+- Make a new blueprint for a reusable NPC.
 - Check with `read_fields` on "<area>.git" (placed) or "<blueprint>.utc" (creature blueprint), then `verify_field`.
   Lists are "Creature List", "Placeable List", "Door List", "WaypointList", "TriggerList", "Encounter List",
   "SoundList", "StoreList" and "List" (items).

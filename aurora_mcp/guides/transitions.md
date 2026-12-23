@@ -7,9 +7,10 @@ A transition is a door or a trigger that names the TAG of a door or waypoint som
 3. Door to door (buildings, caves): `list_door_slots` gives the exact spots. Place a door in each area (areas guide). Open edges (a road leaving the map): draw an Area Transition
    trigger across the path in each area (objects guide). Give each its own tag and OK, then save.
 4. Link them in one go. On one of the two: Properties, tab Area Transition, `press_button` "Setup Area Transition". Set the
-   Target Area, Target Type (Door or Trigger) and Both Ways, `choose_item` the target's tag in the list, OK, Yes to saving the area, and OK again in the door's own window.
+   Target Area, Target Type (Door, or `set_field` "rbTargetTrigger" true for a trigger) and Both Ways, `choose_item` the target's tag in the list, OK, Yes to saving the area, and OK again in the door's own window.
    For triggers the toolset makes the arrival waypoints itself (WP_ plus the trigger's tag) and sets both sides. They may
-   land inside the trigger, which can send players straight back: `verify_transitions` reports it. Move them out with Adjust Location.
+   land inside the trigger, which can send players straight back: `verify_transitions` reports it. Move them out with Adjust Location
+   (ePositionX, ePositionY), towards the middle of the area.
 5. Leave the transition trigger's OnClick alone unless the user wants a custom script.
 6. A locked door uses the same lock and key settings as chests (loot guide). Lock both sides if both should be closed.
 7. Set Mod_Entry_Area by placing the module's start location, or players can't start.

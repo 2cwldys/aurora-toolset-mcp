@@ -50,7 +50,8 @@ class Driver:
         self.log_file = Path(data) / "actions.jsonl"
         if self.log_file.exists() and self.log_file.stat().st_size > 1_000_000:
             self.log_file.write_text("".join(self.log_file.read_text("utf-8").splitlines(True)[-2000:]), "utf-8")
-        self.codes, self.seen, self.view, self.halted = {}, {}, None, False  # seen: what was saved when code was entered
+        self.known_areas = None, []
+        self.codes, self.seen, self.view, self.view_area, self.halted = {}, {}, None, None, False  # seen: what was saved when code was entered
 
     # ---- acting --------------------------------------------------------
     def act(self, name, data):
@@ -141,7 +142,8 @@ class Driver:
         elif name == "camera":
             desk.camera(data["move"], int(data.get("amount", 1)))
         elif name == "click_world":
-            self.click_world(data["spots"], data["mode"], data.get("keep_active", False), data.get("outline", False))
+            self.click_world(data["spots"], data["mode"], data.get("keep_active", False), data.get("outline", False),
+                             data.get("turns", 0))
         else:
             raise ValueError(f"Unknown action {name}")
 
@@ -172,15 +174,52 @@ class Driver:
         w, h = size[0] * 10, size[1] * 10
         self.view = View([(0, 0), (w, 0), (w, h), (0, h)], pixels, size)
         self.view_window = anchor(pixels[0], self.desktop.window_at(pixels[0]))
-        self.view_mark = self.desktop.view_mark(pixels)
+        self.view_mark, self.view_area = self.desktop.view_mark(pixels), self.front_area()
 
-    def click_world(self, spots, mode, keep_active, outline=False):
+    def areas(self):
+        if self.known_areas[0] != self.stamp():
+            self.known_areas = self.stamp(), [name[:-4] for name in self.check.files() if name.endswith(".are")]
+        return self.known_areas[1]
+
+    def front_area(self):
+        tabs = getattr(self.desktop, "area_tabs", None)  # only background mode can read them
+        return tabs(self.areas())[1] if tabs else None
+
+    def show_area(self, area):
+        """Bring the area to the front, opening it if needed."""
+        tabs = getattr(self.desktop, "area_tabs", None)
+        if not tabs or self.front_area() == area:
+            return
+        from background import Busy
+        deadline = time.time() + 90  # a large area with many objects loads for a while, and answers nothing meanwhile
+        try:
+            if area in tabs(self.areas())[0]:
+                self.act("tab", {"tab": area})
+            else:
+                self.act("choose", {"path": ["Areas", str(self.check.fields(f"{area}.are", "Name"))], "count": 2})
+        except Busy:
+            pass
+        while time.time() < deadline:
+            self.desktop.panic.sleep(0.25)
+            try:
+                if self.front_area() == area:
+                    return self.desktop.panic.sleep(0.5)
+            except Busy:
+                continue
+        raise RuntimeError(f"{area} didn't come to the front. Open it with a double-click in the left list.")
+
+    def click_world(self, spots, mode, keep_active, outline=False, turns=0):
         if self.view is None:
             raise RuntimeError("The view isn't calibrated, or the camera moved since. Call calibrate_view first.")
+        if self.view_area and self.front_area() != self.view_area:
+            raise RuntimeError(f"Nothing was clicked: the view was set up for {self.view_area}, and another area is in front now. "
+                               "Call fit_view with the area you want to work on.")
         if not 1 <= len(spots) <= 100:
             raise ValueError("Give 1 to 100 spots")
         if outline and len(spots) < 3:
             raise ValueError("An outline needs at least 3 corners")
+        if turns and (mode != "tile" or len(spots) > 1 or not 1 <= turns <= 3):
+            raise ValueError("turns is 1 to 3, for one feature or building at a time, with mode 'tile'")
         places = [self.view.pixel(*meters(s, mode)) for s in spots]
         # Check every spot before clicking any, so a bad one can't leave half a job.
         for place in places:
@@ -192,12 +231,22 @@ class Driver:
             self.view = None
             raise RuntimeError("The area view changed since it was calibrated (camera, window or area). Nothing was "
                                "clicked. Call calibrate_view again.")
+        for _ in range(turns):  # a right-click turns what is on the brush. Without a brush it opens a menu instead
+            self.desktop.click(places[0], "right", 1, None)
+            self.desktop.panic.sleep(0.3)
+            if self.question_menu():
+                self.desktop.press("escape")
+                raise RuntimeError("Nothing was placed: no feature or building is on the brush. Choose it in the palette first.")
         for index, place in enumerate(places):
             last = index == len(places) - 1
             self.desktop.click(place, "left", 2 if outline and last else 1, "shift" if keep_active and not last else None)
             self.desktop.panic.sleep(0.15)
         time.sleep(0.3)
         self.view_mark = self.desktop.view_mark(self.view_mark["points"])  # painting changes the picture too
+
+    def question_menu(self):
+        popup = getattr(self.desktop, "popup", None)
+        return bool(popup and popup()[0])
 
     # ---- saving --------------------------------------------------------
     def save(self, timeout=60):

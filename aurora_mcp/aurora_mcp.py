@@ -28,7 +28,7 @@ import preview
 from leftovers import Leftovers
 from original import Original, stamp
 from driver import Driver, back_up, working_copy
-from terrain import Tileset, door_slots, doors_near, found_file, game_file, read_corners
+from terrain import Tileset, buildings, door_slots, doors_near, found_file, game_file, read_corners
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "agent_data"
@@ -644,10 +644,11 @@ def move_camera(move: Literal["left", "right", "up", "down", "rotate_left", "rot
 
 @tool
 def fit_view(area: str):
-    """Look straight down, zoom until the whole saved area is visible, and calibrate, so click_world is ready."""
+    """Open the area or bring it to the front, look straight down, zoom until the whole saved area is visible, and calibrate, so click_world is ready."""
     from background import GridCut
-    desk, drv = background(), now()
-    size = [drv.check.fields(f"{area.lower().removesuffix('.are')}.are", side) for side in ("Width", "Height")]
+    desk, drv, area = background(), now(), area.lower().removesuffix(".are")
+    size = [drv.check.fields(f"{area}.are", side) for side in ("Width", "Height")]
+    drv.show_area(area)
     drv.act("camera", {"move": "reset"})
     desk.panic.sleep(0.5)
     for _ in range(25):
@@ -679,12 +680,14 @@ def calibrate_view(area: str, southwest: Point, southeast: Point, northeast: Poi
 
 @tool
 def click_world(spots: list[dict[str, float]], mode: Literal["corner", "tile", "meters"], keep_active: bool = False,
-                outline: bool = False):
+                outline: bool = False, turns: Literal[0, 1, 2, 3] = 0):
     """Click positions in the area with the brush or object already chosen in the palette. Each spot is {"x":..,"y":..}
     from the southwest. mode: 'corner' = grid corners for base terrain, 'tile' = center of a tile for features and
     buildings, 'meters' = exact ground position for objects. keep_active holds Shift to place an object repeatedly.
-    outline=true draws a trigger or encounter: the spots are its corners in order, and the last one finishes the shape."""
-    return act("click_world", spots=spots, mode=mode, keep_active=keep_active, outline=outline or None)
+    outline=true draws a trigger or encounter: the spots are its corners in order, and the last one finishes the shape.
+    turns rotates a feature or building before it is placed, in quarter turns counterclockwise: one spot, mode 'tile'."""
+    return act("click_world", spots=spots, mode=mode, keep_active=keep_active, outline=outline or None,
+               turns=turns or None)
 
 
 @tool
@@ -715,7 +718,8 @@ def corners_of(area):
 
 @tool
 def area_map(area: str) -> str:
-    """Terrain at every grid corner of a SAVED area, north at the top, as a text map."""
+    """Terrain at every grid corner of a SAVED area, north at the top, as a text map. Also its features and buildings, with
+    their quarter turns counterclockwise."""
     width, height, seen, clashes = corners_of(area)
     names = sorted({v[0] for v in seen.values()})
     marks = {n: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[i % 26] for i, n in enumerate(names)}
@@ -723,8 +727,12 @@ def area_map(area: str) -> str:
                                    for x in range(width + 1)) for y in range(height, -1, -1)]
     lines.append("    " + " ".join(f"{x:<2}" for x in range(width + 1)))
     key = ", ".join(f"{m} = {n or '(none)'}" for n, m in marks.items())
+    drv, name = now(), f"{area.lower().removesuffix('.are')}.are"
+    built = buildings(drv.check.files()[name], tileset_named(drv.check.fields(name, "Tileset")))
+    built = "\nFeatures and buildings, by the tile that was clicked: " + ", ".join(
+        f"{b['name']} at {tuple(b['tile'])}" + (f" turned {b['turns']}x" if b["turns"] else "") for b in built) if built else ""
     note = f"\nTiles disagree at {len(clashes)} corners, first {clashes[:10]}." if clashes else ""
-    return "\n".join(lines) + f"\nKey: {key}. A digit is the height level.{note}"
+    return "\n".join(lines) + f"\nKey: {key}. A digit is the height level.{note}{built}"
 
 
 @tool
