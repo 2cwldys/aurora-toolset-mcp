@@ -24,7 +24,9 @@ import aurora_mcp
 import content
 import compiler
 import driver
+import jobs
 import module_check
+import palette
 import popups
 import preview
 import shield
@@ -203,16 +205,24 @@ class Tests(unittest.TestCase):
 
     def test_attach_refuses_another_module(self):
         import background
-        shown, real = ["Aurora - t.mod"], background.BackgroundWindow
+        shown, real, asks = ["Aurora - t.mod"], background.BackgroundWindow, [None]
 
         root = os.environ.get("NWN_ROOT")
         os.environ["NWN_ROOT"] = root or str(HOME)  # so that it doesn't need the game
         self.addCleanup(lambda: os.environ.__setitem__("NWN_ROOT", root) if root else os.environ.pop("NWN_ROOT", None))
 
         class Attached(FakeDesktop):
-            def __init__(self, *args, **kwargs): super().__init__()
+            def __init__(self, *args, **kwargs):
+                super().__init__()
+                self.takes_mouse, self.shielded = False, True
             def titles(self): return shown
+            def form(self): return self.win
             shows_module = real.shows_module
+            def settle(self): pass
+            def question(self): return asks[0]
+            def press_button(self, *_): asks[0] = None
+            def lists(self): return [(1, "TTreeView", None)]
+            def branch(self, hwnd, path): return [["Areas", "One"]] if path else [["Areas"]]
         background.BackgroundWindow = Attached
         try:
             error, text, _ = self.call("open_module", module=str(self.mod), attach=True)
@@ -222,6 +232,12 @@ class Tests(unittest.TestCase):
             shown[0] = "Aurora - t_agent.mod"
             self.assertFalse(self.call("open_module", module=str(self.mod), attach=True)[0])
             self.assertEqual(len(list((self.dir / "data" / "backups").glob("*.mod"))), 1)
+            asks[0], began = ("Confirmation", "The toolset did not close properly", ["Yes", "No"]), time.time()
+            text = self.call("open_module", module=str(self.mod), attach=True)[1]
+            self.assertIn("NOT open yet", text)  # at once, not after waiting for a module that can't open
+            self.assertIn("did not close properly", text)
+            self.assertLess(time.time() - began, 5)
+            self.assertIn("It is ready", self.call("press_button", text="No")[1])
         finally:
             background.BackgroundWindow = real
 
@@ -576,6 +592,102 @@ class Tests(unittest.TestCase):
             built = terrain.buildings(self.drv.check.files()["area1.are"], tileset)
             self.assertEqual([(b["name"], b["tile"], b["turns"]) for b in built], found)
 
+    def test_unsaved_work_is_saved_by_itself(self):
+        self.desk.takes_mouse, self.desk.popup, self.desk.output = False, lambda: (None, []), lambda: ""
+        window = {"class": "TfrmFrame", "title": "Aurora - t_agent.mod*"}
+        self.desk.form = lambda: window
+        saves = []
+        self.desk.on_save = lambda: (saves.append(1), write_mod(self.mod, {f"n{len(saves)}.nss": b"x"}))
+        self.assertNotIn("Saved in between", self.call("wait", seconds=0)[1])  # saved a moment ago
+        for change in ({"title": "Aurora - t_agent.mod"}, {"class": "TdlgDoorEdit"}, {}):
+            self.drv.last_save, kept = 0, dict(window)
+            window.update(change)
+            text = self.call("wait", seconds=0)[1]
+            self.assertEqual("Saved in between" in text, not change)
+            window.update(kept)
+        self.drv.last_save, self.drv.last_act = 0, "choose"  # something may be on the brush
+        self.assertFalse(self.drv.save_often())
+        self.assertEqual(len(saves), 1)
+        window["title"], began, self.desk.on_save = "Aurora - t_agent.mod", time.time(), lambda: None
+        self.assertIn("Nothing to save", self.call("save_module")[1])  # at once, not after a minute of waiting
+        self.assertLess(time.time() - began, 12)
+        self.assertEqual(len(saves), 1)
+
+    def test_save_never_picks_another_file(self):
+        self.desk.takes_mouse = False
+        self.desk.form = lambda: {"class": "TdlgModuleSelect", "title": "Save As"}
+        pressed, self.desk.press_button, self.desk.question = [], lambda text, *_: pressed.append(text), lambda: None
+        began = time.time()
+        passed, why = self.drv.save()
+        self.assertFalse(passed)
+        self.assertIn("lost track of its file", why)
+        self.assertEqual(pressed, ["Cancel"])
+        self.assertLess(time.time() - began, 5)
+
+    def test_ready_only_when_the_file_is_in_the_title(self):
+        titled, lists = [False], [[(1, "TTreeView", None)]]
+        menus = []
+
+        class Desk:
+            panic = PanicKey()
+            def settle(self): pass
+            def question(self): return None
+            def shows_module(self, name): return titled[0]
+            def lists(self): return lists[0]
+            def branch(self, hwnd, path): return [["Areas", "One"]] if path else [["Areas"], ["Scripts"]]
+            def choose_menu(self, name, anyway=False): menus.append((name, anyway))
+        self.assertFalse(jobs.ready(Desk(), 1, "t_agent", 0.4))  # its areas are listed, but it isn't done
+        titled[0] = True
+        self.assertTrue(jobs.ready(Desk(), 1, "t_agent", 2))
+        self.assertFalse(jobs.ready(Desk(), 2, "t_agent", 0.4))
+        self.assertEqual(menus, [])
+
+    def test_whole_jobs_find_what_is_meant(self):
+        rows = [["Features", "Well"], ["Groups", "Inn 1"], ["Groups", "Inn 2"], ["Groups", "Dwelling"]]
+        self.assertEqual(jobs.best(rows, ["well"]), [rows[0]])  # not the dwelling
+        self.assertEqual(len(jobs.best(rows, ["inn"])), 2)
+        self.assertEqual(jobs.best(rows, ["Features", "inn"]), [])
+        self.assertEqual(jobs.best([["Garden01"], ["Garden10"]], ["Garden 1"]), [["Garden01"]])
+        old = [("A", 1, 1), ("B", 5, 5)]
+        self.assertIsNone(jobs.landed(old, old, (1, 1)))  # what stood there before is no proof
+        self.assertEqual(jobs.landed(old, [*old, ("A", 1, 1)], (1, 1)), "OK")
+        self.assertIn("(12.3, 35.0), 2.3 m away", jobs.landed(old, [*old, ("C", 12.3, 35)], (10, 35)))
+        self.assertIsNone(jobs.landed(old, [*old, ("C", 1, 1)], (1, 1), tag="D"))
+        self.assertIsNone(jobs.beside((10, 10, 20, 20), (5, 5), (100, 100)))  # it is outside already
+        x, y = jobs.beside((10, 10, 20, 20), (15, 15), (100, 100))
+        self.assertFalse(10 <= x <= 20 and 10 <= y <= 20)
+
+    def test_next_to_finds_the_building(self):
+        job, area = jobs.Jobs.__new__(jobs.Jobs), "area1"
+        job.drv = self.drv
+        stands = [{"name": "Well", "covers": [(0, 0)]}]
+        job.standing = lambda _: stands
+        self.assertEqual(job.next_to(area, "well"), (11, 5))  # beside its tile, towards the middle
+        x, y = job.next_to(area, "guard")  # an object, by its tag
+        self.assertTrue(1.5 < jobs.math.dist((x, y), (5, 6)) < 3)
+        with self.assertRaisesRegex(ValueError, "build it first. There are: GUARD, Well"):
+            job.next_to(area, "Inn")
+        stands.append({"name": "Well", "covers": [(1, 1)]})
+        with self.assertRaisesRegex(ValueError, "2 that fit"):
+            job.next_to(area, "Well")
+        self.assertEqual(job.next_to(area, "Well", 16, 16)[0] < 10 or job.next_to(area, "Well", 16, 16)[1] < 10, True)
+
+    def test_kind_is_corrected_when_only_one_other_fits(self):
+        have = {"placeable": ["Barrel", "Crate"], "item": ["Torch", "Skull"], "creature": ["Skull"], "sound": ["Skull"]}
+        job = jobs.Jobs.__new__(jobs.Jobs)
+        job.blueprints = lambda kind: [{"path": ["All", n], "resref": f"{kind}_{n}".lower(), "tab": "Standard"} for n in have.get(kind, [])]
+        self.assertEqual(job.right_kind("item", "barrel"), "placeable")
+        self.assertEqual(job.right_kind("item", "Torch"), "item")
+        self.assertEqual(job.right_kind("placeable", "Skull"), "placeable")  # three kinds have one: don't guess
+        self.assertEqual(job.right_kind("item", "Nothing"), "item")
+
+    def test_palette_names_come_from_the_files(self):
+        chest = struct(NAME=gff.CExoString("Old Chest"), RESREF=gff.ResRef("plc_old"), CR=gff.Float(2))
+        root = as_gff(struct(MAIN=gff.List([struct(NAME=gff.CExoString("Chests"), LIST=gff.List([chest]))])), b"ITP ")
+        rows = palette.rows("placeable", {"placeablepalstd.itp": root, "placeablepalcus.itp": root})
+        self.assertEqual([(r["path"], r["resref"], r["tab"], r["cr"]) for r in rows],
+                         [(["Chests", "Old Chest"], "plc_old", tab, 2.0) for tab in ("Standard", "Custom")])
+
     def test_clicks_stay_in_the_area_they_were_meant_for(self):
         front, asked = ["area1"], []
         self.desk.area_tabs = lambda areas: (["area1", "area2"], front[0])
@@ -788,6 +900,12 @@ class Tests(unittest.TestCase):
             gui.PostMessage.assert_called_with(1, 0x111, 7, 0)
             with self.assertRaisesRegex(ValueError, "while an area is open"):
                 desk.choose_menu("Nothing")
+            menus[1].update({"fileopen": 8, "filesaveas": 9, "modulecontents": 10})
+            sent = gui.PostMessage.call_count
+            for wrong, why in (("File Open", "another module"), ("save as", "another module"), ("Module Contents", "hide a panel")):
+                with self.assertRaisesRegex(ValueError, why):
+                    desk.choose_menu(wrong)
+            self.assertEqual(gui.PostMessage.call_count, sent)
 
             gui.GetClassName.side_effect = lambda h: h
             gui.IsWindowEnabled.return_value = gui.IsWindowVisible.return_value = True

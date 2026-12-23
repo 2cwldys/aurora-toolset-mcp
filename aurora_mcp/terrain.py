@@ -131,7 +131,7 @@ def buildings(are_data, tileset):
                     spots[(col + x, row + y)] = (tile, turn)
                 if not taken & set(spots) and all(placed.get(s) == want for s, want in spots.items()):
                     taken |= set(spots)
-                    out.append({"name": info["name"], "tile": [col, row], "turns": turn})
+                    out.append({"name": info["name"], "tile": [col, row], "turns": turn, "covers": sorted(spots)})
     return out
 
 

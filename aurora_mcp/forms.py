@@ -173,19 +173,23 @@ class Forms:
             out.append(buf.value)
         return out
 
+    def field_hits(self, name):
+        """The boxes of the front window with this label or internal name."""
+        plain = lambda text: text.replace(" ", "").strip(":.").lower()
+        return [f["id"] for f in self.fields() if f["kind"] != "button"
+                and plain(str(name)) in [plain(f.get(k) or "") for k in ("name", "label", "part")]]
+
     def field_id(self, name):
         """The number of a box, from its number, its label or its internal name."""
         if str(name).isdigit():
             return int(name)
-        plain = lambda text: text.replace(" ", "").strip(":.").lower()
         for attempt in range(12):  # a window that is still opening gets its fields a moment later
             if attempt:
                 self.panic.sleep(0.25)
-            fields = [f for f in self.fields() if f["kind"] != "button"]
-            hits = [f["id"] for f in fields if plain(str(name)) in [plain(f.get(k, "")) for k in ("name", "label", "part")]]
-            if hits:
+            if hits := self.field_hits(name):
                 break
         if len(hits) != 1:
+            fields = [f for f in self.fields() if f["kind"] != "button"]
             names = sorted({f.get("name") or f.get("label", "") for f in fields} - {""})
             raise ValueError(f"{len(hits)} fields are called {name!r}. Named here: {', '.join(names)}. It may be on another "
                              "tab. For equal names use the word in brackets or the id from read_form.")

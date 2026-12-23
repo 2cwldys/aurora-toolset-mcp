@@ -12,6 +12,7 @@ Last updated 2026-12-23. "Proven" means done on the real toolset and then confir
 | Turning buildings | Houses, inn, barn and farm by one, two and three quarters; read back from the saved tiles |
 | Doors | One in a house and one in its interior, both in the computed slots, linked both ways |
 | Transitions | Door to door (also of a turned building) and trigger to trigger, both ways, with arrival waypoints |
+| Whole jobs in one call | `place` (features, doors, placeables), `new_area`, `set_properties`, `link_areas`; most take 5 to 17 seconds |
 | Creatures | Stats, tag, equipment, backpack, conversation |
 | Encounters | Drawn, with a spawn point |
 | Loot | Locked chest with items and random treasure |

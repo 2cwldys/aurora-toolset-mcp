@@ -51,6 +51,7 @@ class Terminal:
         self.real = bool(keys) or (sys.stdin.isatty() and self.out.isatty())
         self.typed, self.at, self.past, self.back = "", 0, [], 0
         self.lines, self.arrived = [], threading.Event()
+        self.last_key = 0.0
         self.doing, self.since, self.drawn = "", 0.0, 0
         self.on_escape = lambda: None
         self.closed = False
@@ -164,6 +165,7 @@ class Terminal:
 
     def press(self, key):
         """What a key does to the typing line."""
+        self.last_key = time.time()
         with self.lock:
             if key in ("\r", "\n"):
                 line = self.typed.strip()
@@ -211,6 +213,10 @@ class Terminal:
             if line.strip():
                 self._enter(line.strip())
         self._enter("/quit")
+
+    def typing(self, patience=20):
+        """Is the user in the middle of a line?"""
+        return bool(self.typed.strip()) and not self.typed.startswith("/") and time.time() - self.last_key < patience
 
     def said(self):
         """What was typed since last time."""

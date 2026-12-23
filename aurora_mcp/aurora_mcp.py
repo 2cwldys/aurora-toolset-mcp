@@ -12,7 +12,9 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, NotRequired
+
+from typing_extensions import TypedDict
 
 from mcp.server.mcpserver import Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -23,6 +25,7 @@ import compiler
 import content
 import gameplay
 import inbox
+from jobs import Jobs, listed, ready
 import popups
 import preview
 from leftovers import Leftovers
@@ -59,11 +62,20 @@ def tool(fn):
             except Exception as err:
                 text = str(err) if isinstance(err, ToolError) else f"{type(err).__name__}: {err}"
                 raise ToolError(text + heard()) from err
-            if said := heard():
+            said = heard() + saved_by_itself()
+            if said:
                 answer = [*answer, said] if isinstance(answer, list) else f"{answer}{said}"
             return answer
     mcp.tool(structured_output=False)(run)
     return fn
+
+
+def saved_by_itself():
+    """Saving often must not depend on a model remembering it."""
+    try:
+        return "\n(Saved in between, so nothing gets lost.)" if session and session.save_often() else ""
+    except Exception:  # it will be tried again after the next step
+        return ""
 
 
 def heard():
@@ -133,6 +145,15 @@ def leftovers():
     return Leftovers(environ.resolve_alias(environ.Alias.MODULES), DATA / "temp_folders.json")
 
 
+def area_list():
+    drv = now()
+    named = []
+    for area in drv.areas():
+        root = drv.check.fields(f"{area}.are")
+        named.append(f"{area} ({root.get('Name', '')}, {root['Tileset']}, {root['Width']} x {root['Height']} tiles)")
+    return f"{len(named)} areas: " + ", ".join(named) + "."
+
+
 def module_path(module):
     path = Path(module).expanduser()
     if path.suffix.lower() != ".mod":
@@ -195,7 +216,20 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
         note += f" WARNING: {path.name} was changed after this copy was made; tell the user the copy lacks those changes."
     if not window.takes_mouse and not window.shielded:
         note += " The toolset may briefly move the user's pointer; it is put back at once."
-    return shown(f"{note} It may still be loading: use wait and look until it is ready.", 2)
+    if use_real_mouse or create:
+        return shown(f"{note} It may still be loading: use wait and look until it is ready.", 2)
+    session.opening = note
+    return finish_opening()
+
+
+def finish_opening():
+    drv = now()
+    if ready(drv.desktop, len(drv.areas()), drv.module.stem):
+        note, drv.opening = drv.opening, None
+        return shown(f"{note} It is ready. " + area_list())
+    if drv.question():
+        return shown("The module is NOT open yet: the toolset asks something first. It opens after press_button.")
+    return shown(f"{drv.opening} It is still loading: use wait and look until it is ready.")
 
 
 @tool
@@ -227,6 +261,66 @@ def close_toolset(keep_changes: bool) -> str:
             break
         time.sleep(0.25)
     return f"Closed. Questions answered with {'Yes' if keep_changes else 'No'}: {asked or 'none'}"
+
+
+# ---- whole jobs in one call ------------------------------------------
+class Thing(TypedDict):
+    what: str  # its name in the palette, such as "Orchard" or "Barrel", or its blueprint name, such as "plc_chest1"
+    x: NotRequired[float]
+    y: NotRequired[float]
+    next_to: NotRequired[str]
+    kind: NotRequired[Literal["building", "creature", "door", "item", "merchant", "placeable", "sound", "waypoint"]]
+    turns: NotRequired[Literal[0, 1, 2, 3]]
+    tag: NotRequired[str]
+
+
+def jobs():
+    background()
+    return Jobs(now(), lambda area: tileset_named(now().check.fields(f"{area}.are", "Tileset")), fit)
+
+
+@tool
+def place(area: str, things: list[Thing]):
+    """QUICKEST way to put things into an area: opens the area, takes each thing from the palette, places it, saves and checks.
+    kind "building" (the default) is any feature or group of the tileset: x and y are TILES from the southwest, and turns
+    rotates it by quarters counterclockwise. All other kinds: x and y are METERS (a tile is 10 m), and tag gives
+    it its own tag. next_to, instead of x and y, puts an object beside a building or object that is already there, by its name or
+    tag, such as {"kind": "placeable", "what": "Barrel", "next_to": "Well"}. A door goes to the nearest free doorway of a building that is already placed."""
+    return shown("\n".join(jobs().place(area, things)))
+
+
+@tool
+def find_blueprints(kind: Literal["creature", "door", "encounter", "item", "merchant", "placeable", "sound", "trigger", "waypoint"],
+                    contains: str) -> str:
+    """Names in the palette that contain a word, at once: with folder, blueprint name and, for creatures, challenge rating (CR,
+    their strength). For place: what = the name, or the blueprint name if several have the same name."""
+    rows = jobs().blueprints(kind)
+    found = [r for r in rows if contains.lower() in " > ".join(r["path"]).lower() or contains.lower() in r["resref"].lower()]
+    return listed(found, 80) or f"No {kind} contains {contains!r}. Features and buildings of the tileset are not blueprints: call place " \
+        "with kind building and the name. Folders: " + ", ".join(sorted({' > '.join(r['path'][:-1]) for r in rows}))
+
+
+@tool
+def set_properties(what: str, values: dict[str, str | int | float | bool]):
+    """QUICKEST way to change settings: opens the properties, finds each setting on its tab, fills it in, saves. what is
+    "module", an area such as "millbrook", or a placed object as "millbrook > ITS_TAG". values by the labels in the window,
+    such as {"No Rest": true, "Name": "Old Mill", "Tag": "MILL"}. An unknown label changes nothing and lists all labels."""
+    return shown("Set and saved: " + ", ".join(jobs().properties(what, values)))
+
+
+@tool
+def new_area(name: str, tileset: str, width: int, height: int):
+    """Make a new area with the size the user wants, in tiles of 10 m (2 to 32), and save it. tileset as in the wizard, such as
+    "Rural", "Forest", "City Exterior", "City Interior", "Crypt", "Mines and Caverns". A wrong one lists them all."""
+    return shown("Made and saved: " + jobs().new_area(name, tileset, width, height))
+
+
+@tool
+def link_areas(area: str, tag: str, to_area: str, to_tag: str):
+    """Link two doors or transition triggers both ways, by their tags, save, and check all links of the module. Players
+    arrive beside a trigger, not in it. Both must be placed, saved, and have unique tags."""
+    jobs().link(area, tag, to_area, to_tag)
+    return shown("Linked and saved.\n" + verify_transitions())
 
 
 # ---- seeing -----------------------------------------------------------
@@ -628,6 +722,9 @@ def press_button(text: str, number: int = 1):
     """Press a button of the front window by its text, such as 'OK' or 'Inventory', or an icon by its name from read_form, such
     as 'Paint Doors'. number picks among equal texts."""
     background()
+    if now().opening:
+        now().act("button", {"text": text, "number": number})
+        return finish_opening()
     return act("button", text=text, number=number)
 
 
@@ -644,7 +741,12 @@ def move_camera(move: Literal["left", "right", "up", "down", "rotate_left", "rot
 
 @tool
 def fit_view(area: str):
-    """Open the area or bring it to the front, look straight down, zoom until the whole saved area is visible, and calibrate, so click_world is ready."""
+    """Open the area or bring it to the front, look straight down, zoom until the whole saved area is visible, and
+    calibrate, so click_world is ready."""
+    return shown(fit(area))
+
+
+def fit(area):
     from background import GridCut
     desk, drv, area = background(), now(), area.lower().removesuffix(".are")
     size = [drv.check.fields(f"{area}.are", side) for side in ("Width", "Height")]
@@ -663,7 +765,7 @@ def fit_view(area: str):
                         "(choose_menu 'display grid')? Hiding sounds or encounters can help. Otherwise zoom by hand and use "
                         "calibrate_view.")
     drv.set_view(corners, size, on_screen=True)
-    return shown(f"Ready: all {size[0]} x {size[1]} tiles are in view and click_world is calibrated.")
+    return f"Ready: all {size[0]} x {size[1]} tiles are in view and click_world is calibrated."
 
 
 # ---- the area view ----------------------------------------------------

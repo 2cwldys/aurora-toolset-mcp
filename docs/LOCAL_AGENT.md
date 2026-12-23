@@ -4,7 +4,7 @@ Talk to a model that runs **on your own computer**, and it builds in the toolset
 account and no usage limit. It is a smaller model than Claude, so give it smaller tasks and check its work.
 
 > [!NOTE]
-> `qwen3.5:9b` has answered questions here on a 16 GB card. How well each model builds has hardly been tried yet.
+> The two smaller models have built in the real toolset here. They were tried on short jobs, not on whole modules.
 
 ## Install
 Everything about it is in the folder `local_agent`.
@@ -26,9 +26,20 @@ while the agent does. Once it is there it needs no internet, and you can copy th
 
 | Graphics memory | Model | Download | Good for |
 |---|---|---|---|
-| 8 GB | `qwen3.5:4b` | 3.3 GB | Single, clear tasks |
+| 4 to 8 GB | `qwen3.5:4b` | 3.3 GB | Clear tasks. Needs about 5 GB, so it is slower on a 4 GB card |
 | 12 to 16 GB | `qwen3.5:9b` | 6.6 GB | The usual choice |
-| 24 GB or more | `qwen3.6:27b` | 18 GB | Longer tasks |
+| 24 GB or more | `qwen3.8:27b` | 18 GB | Longer tasks; not tried here yet |
+
+**How they were chosen:** each got the same kind of job on an RTX 5060 Ti with 16 GB: open a module and place a building, and while it works,
+change an area setting and place an object next to something.
+
+| Model | Result |
+|---|---|
+| `qwen3.5:9b` | All three right, in 57 seconds |
+| `qwen3.5:4b` | All three right, in 53 seconds; earlier tries had a wrong spot |
+| `qwen3.5:2b` | Placed the wrong things |
+| `gemma4:12b-it-qat` | Wrote a call that could not be read; several detours |
+| `gemma4:26b-a4b-it-qat` | Too large for 16 GB: not loaded after almost three minutes |
 
 With less memory it still runs, but slowly. NVIDIA cards are recognized, and AMD Radeon RX and Pro cards too, though AMD is untried.
 Change the size with `agent.cmd --setup`.
@@ -45,7 +56,14 @@ Type what you want, as you would to Claude. It shows each step while it works.
   Noted, for the next step.
 ```
 
-**You can type at any time.** It reads that before its next step.
+**You can type at any time,** also several wishes, one after the other. Your words come first: it drops the steps it had planned but
+not begun, and plans anew with what you said. When it thinks it is finished, the program compares your wishes with the steps that
+really ran, and sends it back for what is missing.
+
+**A slow model waits while you type,** so it doesn't build on what you are about to change. After 20 seconds without a key it goes on.
+A quick one, under 4 seconds an answer, just keeps working.
+
+**It saves often:** after each job, and by itself every two minutes between steps.
 
 | | |
 |---|---|

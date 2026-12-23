@@ -178,15 +178,20 @@ Nothing is installed into Windows. `install_agent.cmd --remove` deletes it all a
 
 | Your graphics memory | Model | Download, plus 1.8 GB for Ollama |
 |---|---|---|
-| 8 GB | `qwen3.5:4b` | 3.3 GB |
+| 4 to 8 GB | `qwen3.5:4b` | 3.3 GB |
 | 12 to 16 GB | `qwen3.5:9b` | 6.6 GB |
-| 24 GB or more | `qwen3.6:27b` | 18 GB |
+| 24 GB or more | `qwen3.8:27b` | 18 GB |
+
+On a 16 GB card, the first two each opened a module and did three requests in under a minute.<br>
+The 4B needs about 5 GB, so it is slower on a 4 GB card. The 27B is not tried yet.
 
 - **Same stop key:** Ctrl+Alt+End, or Esc in its window.
+- **Say several things at once,** or while it works. It does them all, and the program checks that none was forgotten.
+- **It saves often,** into its own copy of your module.
 - **Long talks don't end:** the older part becomes a summary. `/resume` goes on with your last talk.
 - **It cleans up after itself:** talks stay on your computer, at most 10 of them, for at most 30 days.
 
-It is new, and has hardly been tried with real models. More in [The local agent](docs/LOCAL_AGENT.md).
+It is new: check its work. More in [The local agent](docs/LOCAL_AGENT.md).
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 

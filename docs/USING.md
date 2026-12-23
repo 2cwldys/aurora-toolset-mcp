@@ -12,7 +12,8 @@ Close the toolset, then ask Claude for what you want in your own words. Start wi
 - You keep your mouse, keyboard and focus. The agent has its own blue cursor inside the toolset.
 - You can watch, cover the toolset with other windows, or play. Don't minimize it: the agent can't see it then.
 - Don't click in the toolset at the same time. Your click counts there, and gets in its way.
-- The toolset closes when Claude closes, and not before. The agent saves after each finished step.
+- The toolset closes when Claude closes, and not before. The agent saves after each finished step, and
+  the server saves by itself every two minutes between steps. Both save the agent's copy, never your own module.
 
 ## Change your mind while it works
 Just say so in the chat: Claude reads it before its next step and adjusts, as long as it is about the same module. If your program

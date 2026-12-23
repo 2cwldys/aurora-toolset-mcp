@@ -18,6 +18,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `labels.py` | What each box in a dialog is called |
 | `delphi.py` | Reads the toolset's own list of controls: drawn labels, icons, colors, text grids. Never writes |
 | `tables.py` | Reads and changes tables: skills, feats, spells, faction feelings, search results |
+| `jobs.py` | Whole jobs in one call: place, new area, properties, links; each saved and checked |
+| `palette.py` | The palettes' names, read from the game's files, which is instant |
 | `original.py` | Puts the copy into the user's module, after they tested it or with `dont_ask.txt` |
 | `file_window.py` | Open and Save windows: says the folder, uses the one the person asked for, reports the full path |
 | `popups.py` | What the toolset's questions mean |

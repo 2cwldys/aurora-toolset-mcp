@@ -47,6 +47,10 @@ class Ollama:
                     return self.send({"capabilities": ["tools", "vision"]})
                 outer.asked.append(asked)
                 reply = outer.replies.pop(0) if outer.replies else [words("Done.")]
+                if isinstance(reply, str):
+                    self.send_response(500)
+                    self.end_headers()
+                    return self.wfile.write(json.dumps({"error": reply}).encode())
                 self.send_response(200)
                 self.end_headers()
                 try:
@@ -116,13 +120,14 @@ class Tests(unittest.TestCase):
         self.assertNotIn("cGlj", json.dumps(saved[2]))
 
     def test_model_is_loaded_once_and_stays(self):
-        it = self.make([[words("H")], [words("Ok.")], [words("Ok.")]])
+        it = self.make([[words("H")], [words("H")], [words("Ok.")], [words("Ok.")]])
         it.model.can_think, it.model.stay = True, -1
         it.model.warm(it.messages, it.tools)
         asyncio.run(it.work("a pond"))
         it.model.think = True
         asyncio.run(it.work("a house"))
-        first, second, third = self.ollama.asked
+        picture, first, second, third = self.ollama.asked
+        self.assertTrue(picture["messages"][-1]["images"][0])  # the first picture takes long, so it comes before the user does
         self.assertEqual(first["options"]["num_predict"], 1)
         for part in ("tools", "model", "keep_alive"):  # the same beginning, or it would be read again
             self.assertEqual(first[part], second[part])
@@ -164,9 +169,60 @@ class Tests(unittest.TestCase):
         self.assertLess(asyncio.run(go()), 5)
         self.assertIn("Stopped", self.out.getvalue())
 
+    def answers(self, line):
+        """The user types this as soon as they are asked."""
+        ask = self.screen.answer
+        self.screen.answer = lambda text: (ask(text), "(yes / no)" in text and self.screen._enter(line))
+
+    def test_new_words_come_before_the_rest_of_the_plan(self):
+        async def during(name):
+            if len(self.tools.did) == 1:
+                self.screen._enter("a well too")
+                self.screen._enter("and a barn")
+        it = self.make([[use("look", a=1), use("look", a=2), use("look", a=3)], [use("look", a=4)], [words("Built.")], [words("All done.")]], during)
+        asyncio.run(it.work("a pond"))
+        self.assertEqual([a["a"] for _, a in self.tools.did], [1, 4])
+        told = [m["content"] for m in self.ollama.asked[1]["messages"]]
+        self.assertEqual(told[-3:-1] if told[-1].startswith("(The") else told[-2:], ["a well too", 'and a barn\n(Still not done from before: look {"a": 2} | look {"a": 3}. Do that first, unless my words change it.)'])  # both in one go
+        self.assertEqual(sum(t.startswith("NOT DONE YET") for t in told), 2)
+        check = self.ollama.asked[3]["messages"][-1]["content"]
+        self.assertIn("1. a pond | 2. a well too | 3. and a barn", check)
+        self.assertIn('NEVER RAN: look {"a": 2} | look {"a": 3}', check)  # the program knows, whatever the model believes
+        self.assertEqual(len(self.ollama.asked), 4)
+
+    def test_a_garbled_call_is_tried_again(self):
+        bad = 'invalid arguments in call to tool "look": invalid character'
+        it = self.make([bad, [use("look", a=1)], [words("Ok.")]])
+        asyncio.run(it.work("a pond"))
+        self.assertEqual(self.tools.did, [("look", {"a": 1})])
+        self.assertIn("could not be read", self.ollama.asked[1]["messages"][-1]["content"])
+        for replies in ([bad] * 5, ["out of memory"]):  # but not for ever, and nothing else is hidden
+            it = self.make(replies)
+            with self.assertRaises(agent.Problem):
+                asyncio.run(it.work("a pond"))
+
+    def test_slow_model_waits_while_the_user_types(self):
+        for slow, waits in ((0, True), (99, False)):
+            it = self.make([[use("look", a=1)], [words("Ok.")], [words("Ok.")]])
+            self.addCleanup(setattr, agent, "SLOW", agent.SLOW)
+            agent.SLOW = slow
+            self.screen.typed, self.screen.last_key = "wait, not th", time.time()
+
+            async def go():
+                job = asyncio.ensure_future(it.work("x"))
+                await asyncio.sleep(0.6)
+                before = len(self.tools.did)
+                self.screen.typed = ""
+                self.screen._enter("wait, not that")
+                await job
+                return before
+            self.assertEqual(asyncio.run(go()), 0 if waits else 1)
+        self.screen.typed, self.screen.last_key = "half a line", time.time() - 60
+        self.assertFalse(self.screen.typing())  # they went away: go on
+
     def test_closing_is_asked_and_repeating_ends(self):
         it = self.make([[use("close_toolset")], [words("Ok.")]])
-        self.screen._enter("no")
+        self.answers("no")
         asyncio.run(it.work("x"))
         self.assertEqual(self.tools.did, [])
         it = self.make([[use("look")]] * 9)
@@ -178,7 +234,7 @@ class Tests(unittest.TestCase):
         go = {"module": "m", "user_said": "yes"}
         for answer, did in (("no", []), ("yes", [go])):
             it = self.make([[use("update_original", **go)], [words("Ok.")]])
-            self.screen._enter(answer)
+            self.answers(answer)
             asyncio.run(it.work("x"))
             self.assertEqual([args for _, args in self.tools.did], did)
             self.assertIn("Did you test", self.out.getvalue())
@@ -265,7 +321,7 @@ class Tests(unittest.TestCase):
 
     def test_sizes(self):
         names = [agent.SIZES[agent.advised(gb)][1] for gb in (None, 7.9, 11.9, 15.9, 23.9)]
-        self.assertEqual(names, ["qwen3.5:4b", "qwen3.5:4b", "qwen3.5:9b", "qwen3.5:9b", "qwen3.6:27b"])
+        self.assertEqual(names, ["qwen3.5:4b", "qwen3.5:4b", "qwen3.5:9b", "qwen3.5:9b", "qwen3.8:27b"])
 
     def test_typing_line(self):
         out = io.StringIO()

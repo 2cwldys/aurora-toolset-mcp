@@ -6,7 +6,11 @@ agent_data/
 *.partial
 previews/
 build/
+# The local agent's program and models: many GB, downloaded by setup_ollama.cmd
 local_agent/ollama/
+local_agent/models/
+*.gguf
+*.safetensors
 # Notes for ourselves
 WISHLIST.md
 # The user's choice not to be asked

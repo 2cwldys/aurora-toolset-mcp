@@ -78,6 +78,11 @@ class Scratch:
         return self.read(500, offset).decode("utf-16le", "replace").split("\0")[0]
 
 
+# The agent works in its own copy only: these would open another module, or write over one.
+LOCKED = {"fileopen", "filesaveas", "fileclose", "fileexit"}
+PANELS = {"modulecontents", "palette"}  # these menu commands show or hide a panel, and the toolset remembers it
+
+
 class Busy(RuntimeError):
     pass
 
@@ -570,7 +575,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             self._menu = read_menu(main, exe_path(self.pid))
         return self._menu
 
-    def choose_menu(self, name):
+    def choose_menu(self, name, anyway=False):
         self.panic.check()
         main, wanted = self.main(), re.sub(r"[^a-z0-9]", "", name.lower())
         for _ in range(20):  # a window that is just closing still blocks it for a moment
@@ -589,6 +594,11 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
                 break
         else:
             raise ValueError(f"No menu command {name!r}. Some only appear while an area is open. Commands: {', '.join(items)}")
+        if wanted in PANELS and not anyway:
+            raise ValueError(f"{name} would hide a panel that is needed here. read_lists reads the module's list and the palette.")
+        if wanted in LOCKED and not anyway:
+            raise ValueError(f"{name} is locked: it could change another module. open_module opens modules, save_module saves, "
+                             "close_toolset closes. For an area, use fit_view.")
         with PointerGuard(4):
             win32gui.PostMessage(main, 0x111, items[wanted], 0)
 
@@ -614,7 +624,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             elif front["class"] == "TfrmFrame":
                 stuck += 1
                 if not sent:
-                    self.choose_menu("file exit")
+                    self.choose_menu("file exit", anyway=True)
                     sent = True
             else:
                 words = self.message(front["hwnd"])

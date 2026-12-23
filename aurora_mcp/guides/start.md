@@ -1,7 +1,10 @@
 # How to work in the toolset
 You build only through the toolset's own interface. The file tools read the SAVED module, so you can prove what you did.
 
-1. `open_module`, then `look`. Actions wait for loading windows by themselves.
+1. `open_module` waits until the module is ready and lists its areas. Actions wait for loading windows by themselves.
+   For the usual jobs, use the tools that do everything in one call, save and check: `place` (buildings with turns, doors, creatures,
+   placeables, items ..., many at once, with tag and settings), `new_area`, `set_properties` (module, area or object), `link_areas`.
+   `find_blueprints` gives exact names. The steps below are for everything else.
 2. Read the guide for the task:
    - terrain, areas (new areas, light, sound, doors, triggers, waypoints), transitions
    - objects (placing and editing anything), monsters (by level, equipment), creatures (every creature setting), encounters
@@ -16,8 +19,8 @@ You build only through the toolset's own interface. The file tools read the SAVE
 7. When a sequence worked and will be useful again, `save_skill`. Put lasting facts about the interface in `save_note`.
 
 Rules
-- The toolset closes when Claude closes, and unsaved work goes with it. `save_module` after every finished step, and always
-  before you end your turn.
+- The toolset closes when Claude closes, and unsaved work goes with it. `save_module` after every finished step, and always before you
+  end your turn. The server also saves by itself every two minutes, but only between steps and with no window open.
 - Stay where you are. Keep the toolset open between requests, and the same area, properties window or script tab for as long as
   the work is there: finish it, then move on. `open_module` on the open module just goes on with it. `close_toolset` only when
   the user wants it closed or wants another module; it answers the questions about unsaved changes.

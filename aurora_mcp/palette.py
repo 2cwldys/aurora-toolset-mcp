@@ -1,0 +1,55 @@
+"""The names in the toolset's palettes, read from the game's files: instant, where reading the screen row by row takes a minute."""
+import functools
+import struct
+from pathlib import Path
+
+from nwn import environ
+
+from module_check import load_gff, plain
+from terrain import found_file
+
+FILES = {"creature": "creature", "door": "door", "encounter": "encounter", "item": "item", "merchant": "store",
+         "placeable": "placeable", "sound": "sound", "trigger": "trigger", "waypoint": "waypoint"}
+
+
+@functools.cache
+def talk_table():
+    """Where the game's own texts are."""
+    root = Path(environ.get_install_directory())
+    found = [p for p in (root / "lang" / "en" / "data" / "dialog.tlk", *sorted(root.glob("lang/*/data/dialog.tlk"))) if p.is_file()]
+    return found[0] if found else None
+
+
+@functools.cache
+def text_of(number):
+    table = talk_table()
+    if not table or not 0 <= number < 0x1000000:  # higher ones are from a custom table
+        return ""
+    with table.open("rb") as handle:
+        count, texts = struct.unpack("<4s4sIII", handle.read(20))[3:]
+        if number >= count:
+            return ""
+        handle.seek(20 + 40 * number)
+        at, size = struct.unpack("<II", handle.read(40)[28:36])
+        handle.seek(texts + at)
+        return handle.read(size).decode(environ.get_codepage(), "replace").strip()
+
+
+def rows(kind, files, haks=()):
+    """[{path, resref, tab, cr}] of one palette. files: the resources of the module, for its own blueprints."""
+    out = []
+    for tab, name in (("Standard", f"{FILES[kind]}palstd.itp"), ("Custom", f"{FILES[kind]}palcus.itp")):
+        try:
+            data = files.get(name) or found_file(name, haks)[0]
+        except ValueError:
+            continue
+
+        def walk(entries, path):
+            for entry in entries:
+                shown = plain(entry.get("NAME", "")) or text_of(int(entry.get("STRREF", 0xFFFFFFFF))) or str(entry.get("RESREF", ""))
+                if "RESREF" in entry:
+                    out.append({"path": [*path, shown], "resref": str(entry["RESREF"]), "tab": tab,
+                                **({"cr": round(float(entry["CR"]), 2)} if "CR" in entry else {})})
+                walk(entry.get("LIST", []), [*path, shown])
+        walk(load_gff(data)[0].get("MAIN", []), [])
+    return out

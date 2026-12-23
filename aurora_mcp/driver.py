@@ -19,6 +19,7 @@ class Halted(Exception):
     pass
 
 
+OFTEN = 120  # seconds: unsaved work never gets much older than this
 KEEP = 10  # backups of the agent's own copy, per module
 
 
@@ -51,6 +52,8 @@ class Driver:
         if self.log_file.exists() and self.log_file.stat().st_size > 1_000_000:
             self.log_file.write_text("".join(self.log_file.read_text("utf-8").splitlines(True)[-2000:]), "utf-8")
         self.known_areas = None, []
+        self.last_save, self.last_act = time.time(), ""
+        self.opening = None  # what to say once the module is open, while it isn't yet
         self.codes, self.seen, self.view, self.view_area, self.halted = {}, {}, None, None, False  # seen: what was saved when code was entered
 
     # ---- acting --------------------------------------------------------
@@ -66,6 +69,7 @@ class Driver:
         front = self.desktop.front() if name in TYPING else None
         self.guarded(name, data, points)
         kept = {k: v for k, v in data.items() if k not in ("x", "y", "x2", "y2")}
+        self.last_act = name
         number = self.memory.record({"name": name, "input": kept, "points": spots, "front": front})
         with self.log_file.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps({"action": number, "name": name, "input": data}) + "\n")
@@ -106,6 +110,8 @@ class Driver:
         elif name == "type":
             desk.type(data["text"])
         elif name == "key":
+            if re.sub(r"left|right|\s", "", str(data["keys"]).lower()) == "ctrl+o" and desk.front() == "TfrmFrame":
+                raise ValueError("Opening another module here is locked. Use open_module.")
             desk.press(data["keys"], data.get("repeat", 1))
         elif name == "wait":
             desk.panic.sleep(min(float(data["seconds"]), 30))
@@ -138,6 +144,8 @@ class Driver:
         elif name == "file":
             self.said = desk.choose_file(data["name"], data.get("folder"), data.get("replace", False))
         elif name == "button":
+            if str(data["text"]).strip().lower() in ("sbfileopen", "open an existing module"):
+                raise ValueError("Opening another module here is locked. Use open_module.")
             desk.press_button(data["text"], int(data.get("number", 1)))
         elif name == "camera":
             desk.camera(data["move"], int(data.get("amount", 1)))
@@ -251,11 +259,18 @@ class Driver:
     # ---- saving --------------------------------------------------------
     def save(self, timeout=60):
         self.check.before_save()
+        unmarked = self.module.exists() and self.nothing_to_save()  # saved anyway, but without waiting long for it
         old = self.stamp()
         self.act("save", {})
         deadline = time.time() + timeout
         while self.stamp() == old:
             self.desktop.panic.check()
+            if not self.desktop.takes_mouse and self.desktop.form()["class"] == "TdlgModuleSelect":
+                self.act("button", {"text": "Cancel"})  # never save under another name: that could be another module
+                return False, ("the toolset asked for a file name, so it has lost track of its file. That window was cancelled. "
+                               "Tell the user, then close_toolset and open_module again.")
+            if unmarked and time.time() > deadline - timeout + 5:
+                return True, f"Nothing to save: {self.module.name} has no changes since the last save. " + self.check.inspect()
             if time.time() > deadline:
                 return False, (f"{self.module.name} didn't change on disk. Either there was nothing to save, a dialog is "
                                "waiting, or the main window isn't in front (in the script editor Ctrl+S saves the "
@@ -267,8 +282,33 @@ class Driver:
             if self.stamp() == last:
                 break
         self.check.after_save()
+        self.last_save = time.time()
         said = "" if self.desktop.takes_mouse else self.desktop.output()
         return True, f"{self.module.name} saved. " + (f"The toolset says: {said[-600:]!r}. " if said else "") + self.check.inspect()
+
+    def nothing_to_save(self, seconds=1.5):
+        """The main window's title ends in * while something is unsaved. It may take a moment to appear."""
+        if self.desktop.takes_mouse:
+            return False
+        end = time.time() + seconds
+        while time.time() < end:
+            window = self.desktop.form()
+            if window["class"] != "TfrmFrame" or window["title"].rstrip().endswith("*"):
+                return False
+            self.desktop.panic.sleep(0.1)
+        return True
+
+    def save_often(self):
+        """Between two steps: save by itself if there is unsaved work and the last save is a while ago. Never in the middle of
+        something: not with a window open, nor right after something was chosen, which may be on the brush."""
+        desk = self.desktop
+        if (desk.takes_mouse or self.halted or time.time() - self.last_save < OFTEN or not self.module.exists()
+                or self.last_act in ("choose", "menu", "popup", "button", "tab")):
+            return False
+        window = desk.form()
+        if window["class"] != "TfrmFrame" or not window["title"].rstrip().endswith("*") or self.question() or desk.popup()[0]:
+            return False
+        return self.save(timeout=20)[0]
 
     def stamp(self):
         return (self.module.stat().st_mtime_ns, self.module.stat().st_size) if self.module.exists() else None
