@@ -1,7 +1,8 @@
 # Scripts
 1. `choose_menu` "script editor". An existing script: `choose_item` ["Scripts","NAME"] with count=2. First read it with
-   `inspect_module("NAME.nss")`, and keep what should stay.
-2. `write_script` replaces the whole tab in front. It needs no click, and doesn't use the user's clipboard.
+   `read_script("NAME")`, and keep what should stay.
+2. New script, or most of it: `write_script` replaces the whole tab in front. A few lines of an existing one: `change_script`, which
+   leaves the rest alone. Neither needs a click, and neither uses the user's clipboard.
 3. `compile_script` saves it under the name and compiles. It answers COMPILED, or NOT COMPILED with the line, the code around it and the
    likely cause. Names: at most 16 characters, lowercase letters, digits, underscore.
    The compiler shows only the FIRST error, and a missing ; is reported one line too low. Fix, `write_script`, compile again.
@@ -9,6 +10,19 @@
    `set_field` with the event's name as id, such as "OnOpen". Area: `choose_menu` "area properties"; module: "module properties". The tab is
    called Scripts on creatures, doors and placeables, and Events on areas and the module.
 5. `press_button` Exit, `save_module`, `verify_script`, and `verify_field` for the event.
+
+## Changing the game's own scripts
+`read_script` shows them too: "nw_c2_default7", or "nw_i0_generic" with contains="DetermineCombatRound". The game's files are never
+changed: the module gets its own version. Choose with the user what it should apply to:
+- **Some creatures or objects** (the usual, safest way): open a new script tab, `change_script("nw_c2_default7", [...], save_as="my_death")`,
+  compile, and set that event of the blueprint to it.
+- **Something extra, nothing changed:** a new script that calls `ExecuteScript("nw_c2_default7", OBJECT_SELF);` and does its own part.
+- **Everything in the module that uses it:** the same name, without save_as. The toolset then warns that the name exists in the base
+  game; that is what the user asked for here. Say that it affects every object with that script, also ones placed later.
+- **An include** (no main, such as nw_i0_generic): a changed include does nothing until every script that uses it is compiled again. The
+  game's own compiled scripts keep the old version, so those must come into the module too. Prefer a changed copy of the one script.
+Spell scripts are nw_s0_*, nw_s1_* and nw_s2_*, x0_s0_*, x2_s0_*; their names are in spells.2da. Afterwards test in the game: compiling
+proves only that it is valid.
 
 - "There was no void main()": right only for include files (No is fine) and conditional scripts (Yes). Otherwise the text is broken.
 - A warning about a script with the same name in the base game or a hak needs the user's decision. A hak's version wins, so your edit would

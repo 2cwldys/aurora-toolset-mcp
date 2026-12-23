@@ -27,7 +27,7 @@ import popups
 import preview
 from leftovers import Leftovers
 from driver import Driver, back_up, working_copy
-from terrain import Tileset, door_slots, doors_near, game_file, read_corners
+from terrain import Tileset, door_slots, doors_near, found_file, game_file, read_corners
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "agent_data"
@@ -306,7 +306,74 @@ def do_steps(steps: list[dict[str, Any]]):
 def write_script(name: str, code: str):
     """Replace ALL text in the script tab that is in front. Open the script editor first. name is what the script is or
     will be saved as. After saving, verify_script compares the saved script with this text."""
+    drv = now()
+    drv.seen[name.lower().removesuffix(".nss")] = saved_script(name)
     return act("write_script", script=name, code=code)
+
+
+def saved_script(name):
+    if not session:
+        return None
+    data = now().check.files().get(name.lower().removesuffix(".nss") + ".nss")
+    return None if data is None else data.decode("cp1252", "replace").replace("\r\n", "\n")
+
+
+def script_text(name):
+    """The newest text of a script. -> (text, where it is from)"""
+    drv, name = session, name.lower().removesuffix(".nss")  # the game's own can be read before a module is open
+    saved = saved_script(name)
+    if drv and name in drv.codes and saved == drv.seen.get(name):  # entered since, and nobody else saved another version
+        return drv.codes[name].replace("\r\n", "\n"), "what you entered last, not saved in the module yet"
+    if saved is not None:
+        return saved, "the saved module"
+    try:
+        data, origin = found_file(name + ".nss", content.in_module(drv.check)[0] if drv else ())
+    except ValueError as err:
+        raise ToolError(f"There is no script {name} in the module, its haks or the base game.") from err
+    return data.decode("cp1252", "replace").replace("\r\n", "\n"), origin
+
+
+@tool
+def read_script(name: str, contains: str | None = None, first_line: int = 1) -> str:
+    """Read any script with line numbers: from the module, else its haks, else the game's own, such as 'nw_c2_default7' or
+    the include 'nw_i0_generic'. contains shows only the lines with that text and a few around them, such as a function's
+    name; 'nwscript' holds every engine function. Long scripts come in parts: first_line starts further down."""
+    text, origin = script_text(name)
+    lines = text.split("\n")
+    if contains:
+        hits = [n for n, line in enumerate(lines) if contains.lower() in line.lower()]
+        rows = sorted({n for hit in hits[:25] for n in range(max(0, hit - 3), min(len(lines), hit + 4))})
+        head = f"{len(hits)} lines contain {contains!r}" + (", the first 25 follow" if len(hits) > 25 else "")
+    else:
+        rows, head = range(max(0, first_line - 1), len(lines)), f"From line {max(1, first_line)} to the end"
+    out, room = [], 14000
+    for n in rows:
+        room -= len(lines[n]) + 6
+        if room < 0:
+            head = f"CUT after line {out[-1][0] if out else n}: go on with first_line"
+            break
+        out.append((n + 1, f"{n + 1:>5}  {lines[n]}"))
+    return f"{name}, {len(lines)} lines, from {origin}. {head}.\n" + "\n".join(line for _, line in out)
+
+
+@tool
+def change_script(name: str, changes: list[dict[str, str]], save_as: str | None = None):
+    """Change parts of a script and leave the rest exactly as it is. Each change is {"old": text that is in the script
+    exactly once, "new": its replacement}, copied without line numbers. Takes the script as read_script finds it, also one of
+    the game's own, and puts the result into the script tab that is in front: have the right tab open. save_as gives the result
+    another name, for a changed copy. Then compile_script."""
+    text, origin = script_text(name)
+    for number, change in enumerate(changes, 1):
+        old, new = (str(change.get(part, "")).replace("\r\n", "\n") for part in ("old", "new"))
+        if not old or (count := text.count(old)) != 1:
+            raise ToolError(f"Change {number}: its old text is " + (f"{count} times in the script. Give more of the lines around it."
+                            if old and count else "not in the script. Copy it exactly from read_script.") + " Nothing was changed.")
+        text = text.replace(old, new)
+    target = (save_as or name).lower().removesuffix(".nss")
+    now().seen[target] = saved_script(target)
+    done = act("write_script", script=target, code=text)
+    note = f"{len(changes)} changes in {name}, taken from {origin}. Now compile_script({target!r})."
+    return [note, *done] if isinstance(done, list) else done
 
 
 @tool
@@ -680,7 +747,8 @@ def save_module():
 @tool
 def inspect_module(name: str | None = None) -> str:
     """Read the saved module. No name: areas, scripts and what the latest save changed. With a resource such as
-    'my_script.nss' or 'area001.git': its contents (.git gives placed objects with positions in meters)."""
+    'guard.utc' or 'area001.git': its contents (.git gives placed objects with positions in meters). For scripts use
+    read_script."""
     return now().check.inspect(name)
 
 

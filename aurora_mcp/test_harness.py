@@ -203,6 +203,10 @@ class Tests(unittest.TestCase):
         import background
         shown, real = ["Aurora - t.mod"], background.BackgroundWindow
 
+        root = os.environ.get("NWN_ROOT")
+        os.environ["NWN_ROOT"] = root or str(HOME)  # so that it doesn't need the game
+        self.addCleanup(lambda: os.environ.__setitem__("NWN_ROOT", root) if root else os.environ.pop("NWN_ROOT", None))
+
         class Attached(FakeDesktop):
             def __init__(self, *args, **kwargs): super().__init__()
             def titles(self): return shown
@@ -261,6 +265,31 @@ class Tests(unittest.TestCase):
         self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": new.encode(), "hello.ncs": NCS + b"new"})
         self.call("save_module")
         self.assertTrue(self.call("verify_script", name="hello")[1].startswith("PASSED"))
+
+    def test_scripts_are_read_and_changed_in_parts(self):
+        long = "// the hak's own\nvoid main()\n{\n" + "".join(f"    int n{n} = {n};\n" for n in range(2000)) + "}\n"
+        pack(HOME / "hak" / "core.hak", b"HAK ", {"ttest.set": SET, "nw_long.nss": long.replace("\n", "\r\n").encode()})
+        text = self.call("read_script", name="nw_long")[1]
+        self.assertIn("from the hak core", text)
+        self.assertIn("CUT after line", text)
+        self.assertIn(" 2003      int n1999 = 1999;", self.call("read_script", name="nw_long.nss", first_line=1990)[1])
+        self.assertIn("1 lines contain", self.call("read_script", name="nw_long", contains="N1500 =")[1])
+        old = "    int n7 = 7;\n"
+        self.assertIn("not in the script", self.call("change_script", name="nw_long", changes=[{"old": "n7 = 8", "new": ""}])[1])
+        self.assertIn("2 times", self.call("change_script", name="nw_long", changes=[{"old": "int n1999", "new": "x"}, {"old": "= 7;", "new": "= 1;"},
+                                                                                     {"old": "{\n", "new": "{\n    int n1;\n    int n1;\n"},
+                                                                                     {"old": "    int n1;\n", "new": ""}])[1])
+        self.assertEqual(self.drv.codes, {})
+        error, text, _ = self.call("change_script", name="nw_long", changes=[{"old": old, "new": "    int n7 = 70;\n"}], save_as="my_long")
+        self.assertFalse(error)
+        self.assertIn("taken from the hak core", text)
+        self.assertEqual(self.drv.codes["my_long"], long.replace(old, "    int n7 = 70;\n"))
+        # The next change builds on the first, unless someone saved another version by hand in between.
+        self.call("change_script", name="my_long", changes=[{"old": "n8 = 8;", "new": "n8 = 80;"}])
+        self.assertIn("n7 = 70;", self.drv.codes["my_long"])
+        write_mod(self.mod, {"my_long.nss": b"void main() { int nByHand; }"})
+        self.assertIn("nByHand", self.call("read_script", name="my_long")[1])
+        self.assertIn("no script", self.call("read_script", name="nothing_here")[1])
 
     def test_save_that_does_nothing_is_reported(self):
         self.assertFalse(self.drv.save(timeout=0)[0])

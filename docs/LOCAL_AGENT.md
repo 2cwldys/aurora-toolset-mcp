@@ -4,7 +4,7 @@ Talk to a model that runs **on your own computer**, and it builds in the toolset
 account and no usage limit. It is a smaller model than Claude, so give it smaller tasks and check its work.
 
 > [!NOTE]
-> The program is tested with a pretend model. How well each real model builds has not been tried yet.
+> `qwen3.5:9b` has answered questions here on a 16 GB card. How well each model builds has hardly been tried yet.
 
 ## Install
 1. Run `install_agent.cmd`. It looks at your graphics card, advises a model and asks once. If the download is interrupted, run it
@@ -52,9 +52,13 @@ Type what you want, as you would to Claude. It shows each step while it works.
 | `/new` | Starts a new talk |
 | `/resume` | Goes on with the last one, also days later |
 | `/forget` | Deletes all saved talks |
+| `/think` | Lets it think before each step: slower, but better for hard tasks. Again turns it off |
 | `/model`, `/help`, `/quit` | |
 
 After a stop, just type how to go on.
+
+**Leave its window open.** The model is loaded once, when you start it, and stays in the graphics card's memory until you type `/quit`.
+On an RTX 5060 Ti the start takes about 15 seconds, and each step then about one second plus the time the toolset needs.
 
 ## What it remembers
 - **Its talks** are saved in `aurora_mcp\agent_data\talks`, without pictures.

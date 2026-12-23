@@ -50,7 +50,7 @@ class Driver:
         self.log_file = Path(data) / "actions.jsonl"
         if self.log_file.exists() and self.log_file.stat().st_size > 1_000_000:
             self.log_file.write_text("".join(self.log_file.read_text("utf-8").splitlines(True)[-2000:]), "utf-8")
-        self.codes, self.view, self.halted = {}, None, False
+        self.codes, self.seen, self.view, self.halted = {}, {}, None, False  # seen: what was saved when code was entered
 
     # ---- acting --------------------------------------------------------
     def act(self, name, data):

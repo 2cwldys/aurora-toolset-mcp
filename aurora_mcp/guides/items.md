@@ -26,6 +26,15 @@ by class, race or alignment. Which ones are offered depends on the base type.
 - A Cast Spell property with a charge cost needs Charges above 0 or it cannot be used.
 - AC or attack bonuses of the same kind don't stack in game; the highest applies (unconfirmed).
 
+## Changing an existing item
+- An item in the module (palette, Custom): right-click > Edit. A standard item can't be changed: Edit Copy makes the module's own.
+- Name: `set_field` "Name" on General. Texts: the Description tab, one box for unidentified and one for identified.
+- Properties tab: `choose_item` under Available and `press_button` the arrow; then the row under Assigned and Edit Property for its value.
+- **Items already placed, carried or in a store are copies.** They keep the old values: change those one by one through their own
+  Properties, or place the item again. After saving, `verify_field("NAME.uti", ...)`.
+- What a player reads about a property comes from the property itself. Effects no property offers need a script: a "Unique Power" property
+  and a script named like the item's tag (see recipes).
+
 ## Armor
 The TORSO part decides the base armor value, and with it AC, max Dex bonus, armor check penalty, arcane spell failure, weight
 and required proficiency (parts_chest.2da ACBONUS, armor.2da). Changing the torso model can silently turn light armor into heavy.

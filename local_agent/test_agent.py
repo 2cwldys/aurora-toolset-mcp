@@ -115,6 +115,22 @@ class Tests(unittest.TestCase):
         self.assertEqual(saved[0], "build")
         self.assertNotIn("cGlj", json.dumps(saved[2]))
 
+    def test_model_is_loaded_once_and_stays(self):
+        it = self.make([[words("H")], [words("Ok.")], [words("Ok.")]])
+        it.model.can_think, it.model.stay = True, -1
+        it.model.warm(it.messages, it.tools)
+        asyncio.run(it.work("a pond"))
+        it.model.think = True
+        asyncio.run(it.work("a house"))
+        first, second, third = self.ollama.asked
+        self.assertEqual(first["options"]["num_predict"], 1)
+        for part in ("tools", "model", "keep_alive"):  # the same beginning, or it would be read again
+            self.assertEqual(first[part], second[part])
+        self.assertEqual(first["messages"][0], second["messages"][0])
+        self.assertEqual(first["options"]["num_ctx"], second["options"]["num_ctx"])
+        self.assertEqual((second["think"], third["think"], second["keep_alive"]), (False, True, -1))
+        self.assertEqual(len(it.messages), 5)  # the greeting isn't part of the talk
+
     def test_user_talks_while_it_works(self):
         async def during(name):
             self.screen._enter("make it larger")

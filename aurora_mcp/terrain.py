@@ -117,16 +117,21 @@ def doors_near(slots, doors):
 
 def game_file(name, haks=()):
     """Find a resource in the module's haks (first one wins), then the base game."""
+    return found_file(name, haks)[0]
+
+
+def found_file(name, haks=()):
+    """-> (its contents, where it is from)"""
     for hak in haks:
         path = Path(environ.resolve_alias(environ.Alias.HAK)) / f"{hak}.hak"
         if path.is_file():
             archive = erf.Reader(path)
             if name in archive:
-                return archive[name]
+                return archive[name], f"the hak {hak}"
     base = resman.create()
     if name not in base:
         raise ValueError(f"{name} wasn't found in the module's haks or the base game")
-    return base[name]
+    return base[name], "the base game"
 
 
 def read_corners(are_data, tileset):

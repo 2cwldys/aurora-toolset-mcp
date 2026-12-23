@@ -8,7 +8,8 @@
 
 Type at any time, also while it works: it reads that before its next step. Esc stops the current job, and so does Ctrl+Alt+End, from any
 program and in the middle of a step. /new starts a new talk, /resume goes on with the last one, /forget deletes all saved talks,
-/model says which model this is, /quit leaves.
+/model says which model this is, /think lets it think longer before each step, /quit leaves.
+The model is loaded once, at the start, and stays in the graphics card's memory until you leave, so it answers at once.
 The model runs in Ollama on this computer. Nothing is sent anywhere else.
 """
 import argparse
@@ -55,6 +56,7 @@ class Stopped(Exception):
 class Model:
     def __init__(self, name, host):
         self.name, self.host, self.sees = name, host.rstrip("/"), True
+        self.can_think, self.think, self.stay = False, False, "30m"  # stay: how long it remains loaded without questions
         self.holds = next((tokens for _, known, _, tokens, _ in SIZES if known == name), 32768)
         self.room = (self.holds - 11500) * 3  # characters of talk, beside the tools, one picture and the answer
 
@@ -89,12 +91,22 @@ class Model:
         if able and "tools" not in able:
             raise Problem(f"{self.name} can't use tools. Choose a model with 'tools' on ollama.com.")
         self.sees = not able or "vision" in able
+        self.can_think = "thinking" in able
+
+    def question(self, messages, tools, **options):
+        return {"model": self.name, "messages": messages, "tools": tools, "stream": True, "keep_alive": self.stay,
+                **({"think": self.think} if self.can_think else {}),
+                "options": {"num_ctx": self.holds, "temperature": 0.2, **options}}
+
+    def warm(self, messages, tools):
+        """Load the model and let it read its rules and tools, so that the first real answer doesn't wait for that."""
+        for _ in self.parts("/api/chat", self.question([*messages, {"role": "user", "content": "Hello"}], tools, num_predict=1)):
+            pass
 
     def reply(self, messages, tools, stop, line):
         """The model's next message. line gets each finished line of text at once. Ends early when stop is set."""
         text, shown, calls = "", 0, []
-        for piece in self.parts("/api/chat", {"model": self.name, "messages": messages, "tools": tools, "stream": True, "keep_alive": "30m",
-                                              "options": {"num_ctx": self.holds, "temperature": 0.2}}):
+        for piece in self.parts("/api/chat", self.question(messages, tools)):
             if stop.is_set():
                 raise Stopped  # closing the connection makes Ollama stop as well
             message = piece.get("message") or {}
@@ -150,7 +162,8 @@ WORDS = {"guide": "Reads the guide: {topic}", "open_module": "Opens the module {
          "set_field": "Sets {id} to {value}", "press_button": "Presses {text}", "choose_tab": "Opens the tab {name}",
          "choose_cell": "Table: {row} {value}", "type_text": "Types: {text}", "press_key": "Presses {keys}", "wait": "Waits",
          "click_world": "Places it in the area", "fit_view": "Brings {area} into view", "move_camera": "Moves the camera: {move}",
-         "write_script": "Writes the script {name}", "compile_script": "Compiles {name}", "save_module": "Saves the module",
+         "write_script": "Writes the script {name}", "compile_script": "Compiles {name}",
+         "read_script": "Reads the script {name}", "change_script": "Changes the script {name}", "save_module": "Saves the module",
          "set_parameters": "Sets the script's parameters: {values}", "close_toolset": "Closes the toolset"}
 
 
@@ -340,6 +353,10 @@ async def talk(model):
                 screen.note(f"Last talk, {before[1]}: \"{before[0][:60]}\". /resume goes on with it.")
             screen.redraw()
             try:
+                screen.status("Loading the model. You can type already")
+                await asyncio.to_thread(model.warm, agent.messages, agent.tools)
+                screen.status()
+                screen.note("Ready.")
                 while True:
                     wish = await screen.next()
                     if wish == "/quit":
@@ -359,8 +376,12 @@ async def talk(model):
                         screen.note(f"Deleted {talks.forget()} saved talks.")
                     elif wish == "/model":
                         screen.note(f"{model.name}. Change it with agent.cmd --setup.")
+                    elif wish == "/think":
+                        model.think = model.can_think and not model.think
+                        screen.note("It now thinks before each step: slower, better for hard tasks. /think turns that off." if model.think else
+                                    "It answers at once again." if model.can_think else f"{model.name} has no such mode.")
                     elif wish.startswith("/"):
-                        screen.note("/new starts a new talk\n/resume goes on with the last one\n/forget deletes all saved talks\n/model says which model this is\n/quit leaves")
+                        screen.note("/new starts a new talk\n/resume goes on with the last one\n/forget deletes all saved talks\n/model says which model this is\n/think lets it think before each step, or not\n/quit leaves")
                     else:
                         try:
                             await agent.work(wish)
@@ -468,6 +489,8 @@ def main():
             return 0
         if args.install and not args.host:
             return install(args.model, ask)
+        if not (args.setup or args.install or args.check):
+            print("  Starting ...", end="\r", flush=True)
         with ollama(args.host) as host:
             if args.setup or args.install:
                 Model("", host).ask("/api/tags", timeout=10)
@@ -475,6 +498,8 @@ def main():
                 return get(name, host) if name else 1
             model = Model(args.model or chosen(), host)
             model.check()
+            if not args.host and engine.installed():  # our own Ollama ends with us, so the model can stay loaded until then
+                model.stay = -1
             if not model.sees:
                 print(f"  {model.name} can't see pictures. It works by names only, which is weaker for terrain and placing things.")
             if args.check:
