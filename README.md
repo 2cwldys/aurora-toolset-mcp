@@ -8,7 +8,7 @@
 <br>
 <img src="docs/images/badge_windows.svg" alt="Windows 11"> <img src="docs/images/badge_python.svg" alt="Python 3.13 included"> <img src="docs/images/badge_mouse.svg" alt="Your mouse stays yours"> <img src="docs/images/badge_stop.svg" alt="Stop with Ctrl+Alt+End">
 
-**[Start](#-start)** · **[See it work](#-see-it-work)** · **[What it can build](#-what-it-can-build)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)**
+**[Start](#-start)** · **[Fast mode](#-fast-mode)** · **[See it work](#-see-it-work)** · **[What it can build](#-what-it-can-build)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)**
 
 </div>
 
@@ -19,7 +19,8 @@ It uses the same windows, tiles and forms as you would.<br>
 The result is an ordinary module that you can open and change by hand.
 
 It works in the background with **its own cursor**, so your mouse and keyboard stay yours.<br>
-Watch it, talk to it while it works, or do something else.
+Watch it, talk to it while it works, or do something else.<br>
+An **orange frame** around the toolset shows that the agent is in control.
 
 <img src="docs/images/collage.jpg" alt="Areas, interiors, characters and scripts, all made in the toolset" width="100%">
 
@@ -28,6 +29,8 @@ Watch it, talk to it while it works, or do something else.
 > *Make a small 8x8 rural area with a pond and a house, and a cottage interior behind its door.*
 
 > *Put a goblin warlord by the pond: level 9, handaxe and shield. Goblins should ambush players on the way.*
+
+> *Raise a hill in the north, lead a road up to it, and put a cave mouth into its side.*
 
 > *Give the guard a conversation that greets players differently the second time.*
 
@@ -86,7 +89,7 @@ These are pictures from the real toolset, one after each step.
 <td width="50%" valign="top">
 
 **🌲 Areas**<br>
-Outdoors and interiors, terrain, buildings, lighting, weather, sounds
+Outdoors, interiors and caves, hills, water, roads, buildings, lighting, weather, sounds
 
 **🚪 Ways between them**<br>
 Doors and transitions, linked in both directions
@@ -156,6 +159,45 @@ After saving, it reads the module file again to see that what you asked for is i
 > **Changed your mind?** Just say so while it works, and it adjusts.<br>
 > **Ctrl+Alt+End** stops it at once, from any program, until you tell it to go on.
 
+## ⚡ Fast mode
+
+Don't want to watch, just want it done? **Say so in your request:**
+
+> *Use **fast mode**: a village with six houses, a well, and a road to the gate.*
+
+> ***Quickly** give all three guards a shield and a greeting.*
+
+There is nothing to switch on. It lasts for that one request, then the normal pace is back.
+
+| | Normal | Fast mode |
+|---|---|---|
+| **Good for** | Watching, and changing your mind on the way | Getting results |
+| **Pace** | Short pauses, so you can follow | As fast as the toolset itself can go |
+| **Open details** | It may ask you | It decides, and tells you at the end |
+| **Checks and saving** | Yes | Yes, the same |
+
+It still asks before anything is deleted or overwritten.<br>
+You can still talk to it, and **Ctrl+Alt+End** still stops it at once.
+
+<details>
+<summary><b>How long things take in fast mode</b></summary>
+<br>
+
+Measured on one PC, each saved and checked:
+
+| Job | Seconds |
+|---|---|
+| A hill, a pond, woods and a road up the hill | 10 |
+| Two cave rooms and a corridor between them | 13 |
+| A sword with a name, a description and three effects | 8 |
+| New name, strength and conversation for a creature | 4 |
+| A conversation of eight lines with a condition and an action | 9 |
+| A script: written, compiled and saved | 4 to 7 |
+
+The agent's own thinking comes on top.
+
+</details>
+
 ## 🏠 No Claude? Use the local agent
 
 A model on **your own computer** can use the same tools, with no account and no usage limit.<br>
@@ -187,6 +229,7 @@ The 4B needs about 5 GB, so it is slower on a 4 GB card. The 27B is not tried ye
 
 - **Same stop key:** Ctrl+Alt+End, or Esc in its window.
 - **Say several things at once,** or while it works. It does them all, and the program checks that none was forgotten.
+- **[Fast mode](#-fast-mode)** works here too: say "quickly", or type `/fast` before a request.
 - **It saves often,** into its own copy of your module.
 - **Long talks don't end:** the older part becomes a summary. `/resume` goes on with your last talk.
 - **It cleans up after itself:** talks stay on your computer, at most 10 of them, for at most 30 days.

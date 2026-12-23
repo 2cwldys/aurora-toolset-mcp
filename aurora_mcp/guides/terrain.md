@@ -1,28 +1,58 @@
 # Terrain and buildings
-An area is a grid of 10 m tiles. (0, 0) is the southwest corner. Each tile has a terrain type at each of its four
-corners, and the toolset picks tiles whose corners fit. So plan by CORNER, not by tile.
+An area is a grid of 10 m tiles. Tile (0, 0) is in the southwest. The toolset can only show what its tileset has a tile for.
+**A tile is known by three things:**
+- its four CORNERS: each has a terrain (grass, water, trees ...) and a height level. Corners go from (0, 0) to (width, height).
+- its four EDGES: roads, streams, walls, corridors and fences cross them. They lie on the line between two tiles, never in the middle of one.
+- whether it belongs to a feature or building. Such a tile keeps its ground.
+So plan terrain and height by corner, roads by tile to tile, buildings by tile.
 
-1. New area: use the toolset's area wizard. Choose the tileset and size, then save the module.
-2. `describe_tileset`: its terrain, crosser (roads, walls, streams) and group (building) names.
-3. Plan the whole layout as a small text map and show it to the user before a large job.
-4. `fit_view` with the area's name does steps 4 and 5 in one go, and is the way to change to another area. By hand:
-   open the area, press num5 to look straight down, and zoom until the WHOLE grid is visible.
-5. `look` with a region to find the four grid corners exactly, then `calibrate_view`. Do this again after moving the
-   camera, resizing the window or opening another area. A swapped north and south is easy to miss, so paint one
-   off-center spot, save, and check it with `area_map` before painting the rest.
-6. Choose the terrain in the right-hand palette, then `click_world`:
-   - base terrain: mode "corner". One click sets the four tiles meeting at that corner.
-   - features and groups (buildings, bridges): mode "tile". They sit on tiles. Test how one lands relative to the
-     cursor before placing several, and leave room for its rows and columns.
-     They can be turned before they are placed: `click_world` with one spot and turns=1, 2 or 3, in quarter turns
-     counterclockwise. A building of 1x2 that ran east from its tile then runs north, west or south, and its door turns too.
-     Ask or decide which way the door should face, usually to the road or square. `list_door_slots` tells which way it
-     faces after saving, `area_map` lists every building with its turns. To turn one that stands: Undo, or select its tile,
-     Delete, and place it anew.
-   - roads, walls, streams: paint in order along the path.
-7. Look after each batch. Save, then `area_map` or `verify_terrain`.
+## The quick way
+1. `describe_tileset`: its terrains, crossers and buildings. `area_map`: the ground as it is, with heights, roads and buildings. You always
+   know where every tile is from these. The grid doesn't have to show.
+2. `shape_terrain` does all of the ground in one call. It checks every tile first. If something is impossible, it changes nothing and says
+   which tile and why. `plan_only` shows the result as a map.
+   - `paint`: a terrain on corners. A pond needs at least 2x2 corners to look like one. Leave one corner of the usual ground between two
+     different terrains.
+   - `raise`, `lower`, `level`: heights. A level is one steep step (5 m in Rural). The ground around follows by itself, so that
+     neighbors never differ by more than one level. `level` makes ground even: do it before building there.
+     Many tilesets are flat (forest, desert, dungeons, interiors): then it says so.
+   - `path`: a road, stream, wall or corridor from tile to tile. It finds its own way. **To get up a hill**, lead a road from low to high
+     ground: it goes straight up the slope where there is a tile for that. Without a road, ramp or stairs a cliff can't be climbed.
+   - `erase` takes roads, streams and walls away, `remove` a whole building.
+   - `clear` empties the floor, see below.
+3. `where_fits` lists every tile and turn where a building or feature fits, such as a cave mouth or ramp in a cliff, a gate in a wall or a bridge
+   over a stream. Then `place` it. A building may stand on trees or grass, and the ground changes for it, but never on a slope.
+4. Large areas: draw the plan as a small text map and show it to the user first. Not in fast mode.
 
-Order: ground, height, water, roads and walls, buildings, then single features. Large base changes later can wipe features.
-Shift+right-click a base tile cycles its look. Select a tile and press Delete to remove a feature; connected pieces can
-go too. The toolset refuses combinations that the tileset has no tile for: leave a gap or use an in-between terrain.
+**Caves and dungeons** ("Mines and Caverns", "Crypt", "City Interior" ...) begin as solid wall. `paint` the floor of each room, 2x2 corners or more,
+with at least one row of wall between rooms. Join them with `path` and "Corridor" (or "Doorway" where the tileset has it).
+The way in: a cave mouth outside and an exit inside, both from `where_fits`. They bring their own doors, all with the same tag ("CaveExit"):
+give each its own with `set_properties`, then `link_areas`.
+
+**Order:** ground, heights, water, roads and walls, clearing, buildings, features, objects, creatures. Ground painted later takes what stands on it.
+
+## An empty floor
+The toolset strews rocks, bushes, puddles and rubble over the floor at random: they belong to the tiles and can't be selected or deleted.
+- `shape_terrain` with `{"do": "clear", "box": [x1, y1, x2, y2]}` gives every tile there its plainest look. This is the quick way.
+- By hand, exact: with no brush chosen (`press_button` "sbModeTerrain"), Shift+right-click on a tile shows its next look, always in the same order:
+  one version in its quarter turns, then the next version. Only that tile changes. Click until it is bare.
+- By hand, by luck: click the same terrain on the same corner again and again. Each click deals the four tiles around it anew.
+Clear before you place things, and only where the floor should be bare: a wild meadow looks better with some of it.
+
+## Creatures and the ground
+The toolset refuses to save an area with a creature where nobody can walk: in trees, deep water, walls. `place` and `shape_terrain` see to that: they put
+or move the creature to the nearest free spot and say so. Tell the user. By hand: its right-click command "Adjust Location".
+
+## By hand
+1. `fit_view` with the area's name shows it from straight above and calibrates `click_world`. If that fails: num5 looks straight down, zoom until
+   the whole area is visible, find its four corners with `look`, then `calibrate_view`. Again after moving the camera.
+2. Choose the terrain in the right-hand palette, then `click_world`:
+   - terrain: mode "corner". Its brush stays active.
+   - Raise/Lower: a left click raises a corner by one level, button "right" lowers it. On raised ground give z, or the click lands beside it.
+   - roads, walls, streams: click the middle of the edge between two tiles, mode "meters". The Eraser removes them, and buildings too.
+   - features and groups: mode "tile". turns=1, 2 or 3 turns it in quarters counterclockwise before it is placed; its door turns too.
+     `list_door_slots` tells which way a door faces after saving. To turn one that stands: remove it and place it anew.
+   - A red outline means that no tile fits there.
+3. Save, then `area_map` or `verify_terrain`.
+
 Good areas have an entrance, a focal point, a reason for each building, uneven edges, and clear walking routes.

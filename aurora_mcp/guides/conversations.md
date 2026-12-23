@@ -1,5 +1,8 @@
 # Conversations, journal and factions (tried on the real toolset)
 ## Conversation
+**Quickest:** `write_conversation` takes the whole talk at once, with conditions, actions, their parameters, animations and journal entries, and
+compares it after saving. Write and compile its scripts first (`make_script`). Then `set_properties` on the creature: {"Conversation": "NAME"}.
+What follows is for changing a conversation that is there, and for the rest.
 1. `choose_menu` "conversation editor". The lines are a tree under Root: the NPC speaks first, then player replies, in turn.
 2. Add a line: `choose_item` ["Root"] with right_click_command "#1", `type_text`, `press_button` OK. To add under a line, use that
    line's row instead of Root. A player reply without text shows as "Continue", or ends the talk if nothing follows.

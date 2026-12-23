@@ -3,6 +3,7 @@
 The toolset can sit behind other windows. Pictures come from the toolset itself, not from the screen.
 """
 import ctypes
+import math
 import re
 import struct
 import subprocess
@@ -17,7 +18,7 @@ import win32process
 from PIL import Image, ImageChops
 
 from forms import Forms
-from pointer import Pointer
+from pointer import Pointer, Ring
 from file_window import FileWindow
 from shield import shield
 from tables import Tables
@@ -110,7 +111,7 @@ class PointerGuard:
         self.until = time.time() + self.seconds  # it can happen a moment after the action
 
     def _watch(self):
-        last = win32api.GetCursorPos()
+        last = self.middle
         while self.until is None or time.time() < self.until:
             try:
                 here = win32api.GetCursorPos()
@@ -147,7 +148,8 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         super().__init__(*args, **kwargs)
         self._shield(self.pid)  # does nothing new if the toolset was started here
         self._place()
-        self.pointer = Pointer(lambda: next((w["hwnd"] for w in self.windows()), None))
+        front = lambda: next((w["hwnd"] for w in self.windows()), None)
+        self.pointer, self.ring = Pointer(front), Ring(self.windows, lambda: not self.panic.pressed.is_set())
 
     def _launch(self, command, folder):
         info = subprocess.STARTUPINFO()
@@ -320,7 +322,8 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
     def _post(self, hwnd, message, flags, at):
         win32gui.PostMessage(hwnd, message, flags, win32api.MAKELONG(at[0] & 0xFFFF, at[1] & 0xFFFF))
 
-    def click(self, point, button="left", count=1, held=None):
+    def click(self, point, button="left", count=1, held=None, times=1):
+        """count 2 is a double click. times: that many single ones, one after the other, with the keys held all the while."""
         self.panic.check()
         keys, (hwnd, at) = self._held(held), self.control_at(point)
         down, up, double, flag = BUTTONS[button]
@@ -329,13 +332,13 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         def go():
             self.point_at(point)
             self._post(hwnd, 0x200, extra, at)
-            time.sleep(0.05)
+            time.sleep(0 if self.fast else 0.05)
             self.point_at(point, pressed=True)
-            for number in range(count):
-                self._post(hwnd, double if number == 1 else down, flag | extra, at)
-                time.sleep(0.04)
+            for number in range(count * times):
+                self._post(hwnd, double if number == 1 and count == 2 else down, flag | extra, at)
+                time.sleep(0 if self.fast else 0.04)
                 self._post(hwnd, up, extra, at)
-                time.sleep(0.05)
+                time.sleep(0 if self.fast else 0.05)
         with PointerGuard():
             self._with_keys(keys, go, hwnd)
         self.pointer.show(*point)
@@ -642,6 +645,26 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             raise RuntimeError(f"The toolset is still open. Answered so far: {asked}")
         return asked
 
+    def stuck_objects(self, wait=0):
+        """After refusing to save, the toolset lists what stands where nobody can walk: [names of the creatures]. The list is closed, as it
+        lies over the area and takes its clicks."""
+        end = time.time() + wait
+        while True:
+            window = next((w["hwnd"] for w in self.windows() if w["class"] == "TfrmObjectList"), None)
+            if window or time.time() > end:
+                break
+            self.panic.sleep(0.05)
+        if not window:
+            return []
+        tree = next(h for h in self._children(window) if win32gui.GetClassName(h) == "TTreeView")
+        names = [name.lower() for name, _ in self.branch_rows(tree, ["Creatures"])]
+        win32gui.PostMessage(window, win32con.WM_CLOSE, 0, 0)
+        for _ in range(40):
+            if not win32gui.IsWindow(window) or not win32gui.IsWindowVisible(window):
+                break
+            self.panic.sleep(0.05)
+        return names
+
     def message(self, window):
         """What a question or error window says."""
         words = [control_text(h) for h in self._children(window) if win32gui.GetClassName(h) == "Static"]
@@ -702,7 +725,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         with PointerGuard(3):
             for _ in range(4):
                 win32gui.PostMessage(window, 0x1E5, index, 0)  # MN_SELECTITEM
-                self.panic.sleep(0.15)
+                self.panic.sleep(0.03 if self.fast else 0.15)
                 if self.popup()[0] != window:
                     break
                 win32gui.PostMessage(window, 0x100, CODES["enter"], 1)
@@ -716,7 +739,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             else:
                 self.press("escape")
                 raise RuntimeError(f"The menu didn't react to {name!r}. It may be greyed out. Nothing was chosen.")
-            self.panic.sleep(0.3)
+            self.rest(0.3)
 
     def right_click_choose(self, path, command, number=None):
         """Open a row's right-click menu and pick from it in one go, before anything can close it."""
@@ -754,7 +777,12 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
 
     def children_of(self, hwnd, item, memory):
         """[(name, handle)] directly under a tree row. item 0 is the top level."""
-        out, row = [], ask(hwnd, 0x110A, 4, item) if item else ask(hwnd, 0x110A)
+        row = ask(hwnd, 0x110A) if not item else None
+        with self.inside() as toolset:
+            quick = toolset.rows_from(row) if row else toolset.rows_under(item)
+        if quick is not None:
+            return quick
+        out, row = [], row if row is not None else ask(hwnd, 0x110A, 4, item)
         while row and len(out) < 2000:
             memory.write(struct.pack("<IIIIIiiiII", 1, row, 0, 0, memory.at + 100, 240, 0, 0, 0, 0))
             ask(hwnd, 0x113E, 0, memory.at)
@@ -781,6 +809,16 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         with Scratch(self.pid) as memory:
             return [names + [n] for names, item in spots for n, _ in self.children_of(hwnd, item, memory)]
 
+    def branch_rows(self, hwnd, path):
+        """[(name, handle)] directly under a full path. A handle stays with its row, so equal names can be told apart."""
+        with Scratch(self.pid) as memory:
+            return [row for _, item in self.follow(hwnd, path) for row in self.children_of(hwnd, item, memory)]
+
+    def rows_below(self, hwnd, item):
+        """The same for a row of which the handle is known."""
+        with Scratch(self.pid) as memory:
+            return self.children_of(hwnd, item, memory)
+
     def list_rows(self, hwnd):
         """[(path, handle or index)] of a tree or list box, including rows that are scrolled away or folded."""
         rows = []
@@ -796,14 +834,11 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             return self._rows[hwnd][1]
         with Scratch(self.pid) as memory:
             def walk(item, path):
-                while item and len(rows) < 5000:
-                    memory.write(struct.pack("<IIIIIiiiII", 1, item, 0, 0, memory.at + 100, 240, 0, 0, 0, 0))
-                    ask(hwnd, 0x113E, 0, memory.at)
-                    here = path + [memory.text(100).strip()]
-                    rows.append((here, item))
-                    walk(ask(hwnd, 0x110A, 4, item), here)
-                    item = ask(hwnd, 0x110A, 1, item)
-            walk(ask(hwnd, 0x110A), [])
+                for name, row in self.children_of(hwnd, item, memory):
+                    if len(rows) < 5000:
+                        rows.append((path + [name], row))
+                        walk(row, path + [name])
+            walk(0, [])
         self._rows[hwnd] = (stamp, rows)
         return rows
 
@@ -844,7 +879,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
                 top = ask(hwnd, 0x18E)
             return win32gui.ClientToScreen(hwnd, (7 if kind == "TCheckListBox" else 12, (item - top) * high + high // 2))
         ask(hwnd, 0x1114, 0, item)
-        time.sleep(0.15)
+        self.rest(0.15)
         with Scratch(self.pid) as memory:
             memory.write(struct.pack("<Iiii", item, 0, 0, 0))
             ask(hwnd, 0x1104, 1, memory.at)
@@ -875,6 +910,98 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             self._post(buttons[CAMERA.index(move)], 0x202, 0, (12, 12))
             time.sleep(0.07)
 
+    def ground_at(self, point):
+        """(x, y) in meters of the ground under a spot of the area view, as the toolset itself says in its status bar. None if it is none."""
+        hwnd, at = self.control_at(point)
+        self.point_at(point)
+        self._post(hwnd, 0x200, 0, at)
+        self.caught_up(2)
+        found = re.search(r"Mouse\(x:(-?\d+) y:(-?\d+)\)", self.status())
+        return (int(found[1]), int(found[2])) if found else None
+
+    def tile_at(self, point):
+        """The model name of the tile under a spot of the area view, from the status bar."""
+        self.ground_at(point)
+        found = re.search(r"Tile\((\w+)\)", self.status())
+        return found[1].lower() if found else None
+
+    def view_mark(self, points):
+        """Where the view is: the toolset says itself which ground lies under two spots. Unlike a picture of them, that doesn't change
+        with flowing water or with a building on the brush."""
+        (west, south), (east, north) = (tuple(f(p[i] for p in points) for i in (0, 1)) for f in (min, max))
+        spots = [(round(west + (east - west) * part), round(south + (north - south) * part)) for part in (0.3, 0.7)]
+        self.ground_at(spots[0])  # right after a move of the camera, the first answer may still be the old one
+        return {"points": points, "controls": [(h, win32gui.GetWindowRect(h)) for h in self._controls_under(points)],
+                "ground": [self.ground_at(s) for s in spots]}
+
+    def view_moved(self, mark):
+        now = self.view_mark(mark["points"])
+        same = lambda a, b: a == b or bool(a and b) and max(abs(a[0] - b[0]), abs(a[1] - b[1])) <= 1
+        return now["controls"] != mark["controls"] or not all(map(same, now["ground"], mark["ground"]))
+
+    def camera_above(self):
+        """(x, y) in meters of the ground in the middle of the view. None while the area is still loading."""
+        view = self._view()
+        left, top = win32gui.ClientToScreen(view, (0, 0))
+        width, height = win32gui.GetClientRect(view)[2:]
+        spot = round(left + width / 2), round(top + height / 2)
+        self.ground_at(spot)  # right after a move of the camera, the first answer may still be the old one
+        return self.ground_at(spot)
+
+    def find_ground(self, tiles, land, above=None):
+        """Like find_grid, but exact when the edge of the area is raised, and without any grid or outline to see. Looking straight down
+        after a reset, the camera is above the middle of the area, so one scale is all there is to find. land: the saved ground. above: where in
+        meters the camera is, if it isn't the middle."""
+        size = tiles[0] * 10, tiles[1] * 10
+        half = above or (size[0] / 2, size[1] / 2)  # what is west and south of the camera
+        rest = size[0] - half[0], size[1] - half[1]
+        view = self._view()
+        left, top = win32gui.ClientToScreen(view, (0, 0))
+        width, height = win32gui.GetClientRect(view)[2:]
+        middle, focus = (left + width / 2, top + height / 2), height / 2 / math.tan(math.radians(22.5))  # its camera sees 45 degrees
+        self.lens = (*middle, focus)
+
+        def corners(scale):
+            west, south, east, north = middle[0] - half[0] * scale, middle[1] + half[1] * scale, middle[0] + rest[0] * scale, middle[1] - rest[1] * scale
+            return [(round(x), round(y)) for x, y in ((west, south), (east, south), (east, north), (west, north))]
+
+        def off(scale):
+            """How many meters the toolset disagrees, at four spots."""
+            worst, seen = 0, 0
+            for dx, dy in ((-0.6, -0.6), (0.6, 0.6), (0.6, -0.6), (-0.6, 0.6)):
+                x, y = size[0] / 2 * (1 + dx), size[1] / 2 * (1 + dy)
+                away = focus / scale
+                grow = scale * away / (away - land.high_at(x, y) * land.set.step)
+                spot = round(middle[0] + (x - half[0]) * grow), round(middle[1] - (y - half[1]) * grow)
+                if not (left < spot[0] < left + width and top < spot[1] < top + height) or not (real := self.ground_at(spot)):
+                    continue
+                seen += 1
+                worst = max(worst, abs(real[0] - x), abs(real[1] - y))
+            return worst if seen > 1 else 99
+        try:
+            (west, south), _, (east, north), _ = self.find_grid(tiles)
+        except GridCut:
+            west = None
+        self.lens = (*middle, focus)
+        if west is not None:
+            rim = lambda spots: max(land.corner[s][1] for s in spots) * land.set.step
+            columns, rows = range(tiles[0] + 1), range(tiles[1] + 1)
+            sides = [(middle[0] - west, half[0], rim((0, y) for y in rows)), (east - middle[0], rest[0], rim((tiles[0], y) for y in rows)),
+                     (middle[1] - north, rest[1], rim((x, tiles[1]) for x in columns)), (south - middle[1], half[1], rim((x, 0) for x in columns))]
+            scales = sorted(seen * focus / (meters * focus + seen * up) for seen, meters, up in sides)
+            scale = (scales[1] + scales[2]) / 2
+            if off(scale) < 3:
+                return corners(scale)
+        # Ask at two spots far apart. The farther, the more exact, but both must be on the ground.
+        for part in (0.42, 0.3, 0.2, 0.1):
+            a, b = (self.ground_at((round(middle[0] + side * part * width), round(middle[1]))) for side in (-1, 1))
+            if a and b and b[0] - a[0] > 15 and a[0] > 0 and b[0] < tiles[0] * 10:
+                scale = 2 * part * width / (b[0] - a[0])
+                if max(half[1], rest[1]) * scale < height / 2 and max(half[0], rest[0]) * scale < width / 2 and off(scale) < 4:
+                    return corners(scale)
+                break
+        raise GridCut("The whole area isn't in view")
+
     def find_grid(self, tiles):
         """Screen position of the area's corners (SW, SE, NE, NW), from its red outline while looking straight down.
         tiles is its width and height: when terrain or objects hide one side of the outline, the shape gives it back."""
@@ -889,6 +1016,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             west, north, east, south = outline_in(image, tiles)
         except GridCut:
             west, north, east, south = block_in(image, tiles)
+        self.lens = left + width / 2, top + height / 2, height / 2 / math.tan(math.radians(22.5))  # its camera sees 45 degrees
         west, east, north, south = left + west, left + east, top + north, top + south
         return [(west, south), (east, south), (east, north), (west, north)]
 

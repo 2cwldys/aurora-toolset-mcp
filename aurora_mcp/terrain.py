@@ -1,5 +1,6 @@
 """Terrain: turns map positions into clicks, and reads painted tiles back out of the saved area."""
 import configparser
+import functools
 import math
 import re
 from pathlib import Path
@@ -10,6 +11,7 @@ from module_check import load_gff
 
 TILE = 10.0  # meters
 CORNERS = ("topleft", "topright", "bottomright", "bottomleft")  # clockwise
+EDGES = ("top", "right", "bottom", "left")  # clockwise too
 
 
 # ---- world position <-> screen pixel ----------------------------------
@@ -30,14 +32,16 @@ def solve(rows, answer):
 
 class View:
     """Maps ground positions in meters to screen pixels, from four known points (handles perspective)."""
-    def __init__(self, world, pixels, size):
+    def __init__(self, world, pixels, size, lens=None):
+        """lens: (x, y) of the middle of the view and its focal length, in pixels, when looking straight down."""
         if len(world) != 4 or len(pixels) != 4:
             raise ValueError("Exactly four points are needed")
         rows, answer = [], []
         for (x, y), (u, v) in zip(world, pixels):
             rows += [[x, y, 1, 0, 0, 0, -u * x, -u * y], [0, 0, 0, x, y, 1, -v * x, -v * y]]
             answer += [u, v]
-        self.h, self.size = solve(rows, answer), size
+        self.h, self.size, self.lens = solve(rows, answer), size, lens
+        self.scale = math.dist(pixels[0], pixels[1]) / math.dist(world[0], world[1])  # pixels for a meter
         # Turning direction must agree, or two corners were swapped.
         turns = [self._turn(*(pixels[(i + k) % 4] for k in range(3))) for i in range(4)]
         if not (all(t > 0 for t in turns) or all(t < 0 for t in turns)):
@@ -47,12 +51,17 @@ class View:
     def _turn(a, b, c):
         return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
 
-    def pixel(self, x, y):
+    def pixel(self, x, y, z=0):
+        """z: height of the ground there, in meters. From above, raised ground seems further from the middle."""
         if not (0 <= x <= self.size[0] * TILE and 0 <= y <= self.size[1] * TILE):
             raise ValueError(f"({x}, {y}) m is outside this {self.size[0]}x{self.size[1]} tile area")
         a, b, c, d, e, f, g, h = self.h
         w = g * x + h * y + 1
-        return round((a * x + b * y + c) / w), round((d * x + e * y + f) / w)
+        u, v = (a * x + b * y + c) / w, (d * x + e * y + f) / w
+        if z and self.lens:
+            away = self.lens[2] / self.scale  # of the camera, in meters
+            u, v = (middle + (at - middle) * away / (away - z) for at, middle in zip((u, v), self.lens))
+        return round(u), round(v)
 
 
 def meters(spot, mode):
@@ -72,7 +81,10 @@ class Tileset:
         conf = configparser.ConfigParser(strict=False, interpolation=None, allow_no_value=True)
         conf.read_string(data.decode("cp1252", "replace"))
         self.tiles, self.groups, self.terrains, self.crossers, self.doors, self.group_tiles = {}, [], [], [], {}, []
+        self.edges, self.models = {}, {}
         self.name = conf.get("GENERAL", "Name", fallback="")
+        self.heights = conf.get("GENERAL", "HasHeightTransition", fallback="0") == "1"
+        self.step = float(conf.get("GENERAL", "Transition", fallback="5") or 5)  # meters between two height levels
         self.interior = conf.get("GENERAL", "Interior", fallback="0") == "1"
         for section in conf.sections():
             kind, digits = section.rstrip("0123456789"), section[len(section.rstrip("0123456789")):]
@@ -94,6 +106,19 @@ class Tileset:
             elif kind == "TILE":
                 self.tiles[int(digits)] = [((part.get(c) or "").lower(), int(part.get(c + "height") or 0))
                                            for c in CORNERS]
+                self.models[int(digits)] = (part.get("model") or "").lower()
+                self.edges[int(digits)] = [(part.get(e) or "").lower() for e in EDGES]
+
+    @functools.cached_property
+    def shapes(self):
+        """{shape: [(tile, quarter turns)]} of what the terrain brushes can use: every tile that is no part of a feature or group."""
+        from land import shape, turned
+        out, built = {}, {tile for ids in self.group_tiles for tile in ids}
+        for number, corners in self.tiles.items():
+            if number not in built:
+                for turns in range(4):
+                    out.setdefault(shape(turned(corners, turns), turned(self.edges[number], turns)), []).append((number, turns))
+        return out
 
 
 def door_slots(are_data, tileset):
@@ -142,6 +167,11 @@ def doors_near(slots, doors):
     return slots
 
 
+@functools.cache
+def game_files():
+    return resman.create()
+
+
 def game_file(name, haks=()):
     """Find a resource in the module's haks (first one wins), then the base game."""
     return found_file(name, haks)[0]
@@ -155,7 +185,7 @@ def found_file(name, haks=()):
             archive = erf.Reader(path)
             if name in archive:
                 return archive[name], f"the hak {hak}"
-    base = resman.create()
+    base = game_files()
     if name not in base:
         raise ValueError(f"{name} wasn't found in the module's haks or the base game")
     return base[name], "the base game"

@@ -1,4 +1,6 @@
 # Scripts
+**Quickest:** `make_script` opens the editor, enters the whole script, compiles, saves the module and compares. If it doesn't compile, correct the code
+and call it again. The steps below are for changing a few lines, and for the rest.
 1. `choose_menu` "script editor". An existing script: `choose_item` ["Scripts","NAME"] with count=2. First read it with
    `read_script("NAME")`, and keep what should stay.
 2. New script, or most of it: `write_script` replaces the whole tab in front. A few lines of an existing one: `change_script`, which

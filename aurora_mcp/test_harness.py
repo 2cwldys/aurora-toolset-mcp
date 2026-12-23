@@ -10,6 +10,7 @@ import time
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 HOME = Path(tempfile.mkdtemp())
 for sub in ("hak", "tlk", "modules"):
@@ -25,12 +26,14 @@ import content
 import compiler
 import driver
 import jobs
+import land
 import module_check
 import palette
 import popups
 import preview
 import shield
 import terrain
+import walk
 from leftovers import Leftovers
 from panic import PanicKey
 from driver import Driver, working_copy
@@ -70,6 +73,39 @@ Rows=2
 Columns=2
 Tile0=0
 """
+
+
+def hill_set():
+    """Grass, water and hills of one step in every mix, roads on flat grass and straight up a slope, a Hut, and a Gate that needs a road."""
+    parts = ["[GENERAL]\nName=THILL\nHasHeightTransition=1\nTransition=5\nDisplayName=1606", "[TERRAIN0]\nName=Grass", "[TERRAIN1]\nName=Water",
+             "[CROSSER0]\nName=Road"]
+    names, number = ("TopLeft", "TopRight", "BottomRight", "BottomLeft"), 0
+
+    def tile(corners, edges=("", "", "", "")):
+        nonlocal number
+        parts.append(f"[TILE{number}]\nModel=m{number}\n" + "\n".join(f"{n}={t}\n{n}Height={h}" for n, (t, h) in zip(names, corners))
+                     + "\n" + "\n".join(f"{n}={e}" for n, e in zip(("Top", "Right", "Bottom", "Left"), edges)))
+        number += 1
+        return number - 1
+    for bits in range(16):
+        on = [bits >> k & 1 for k in range(4)]
+        tile([("Water" if b else "Grass", 0) for b in on])
+        if bits:
+            tile([("Grass", b) for b in on])
+            tile([("Grass", 0)] * 4, ["Road" if b else "" for b in on])
+    tile([("Grass", 1), ("Grass", 1), ("Grass", 0), ("Grass", 0)], ("Road", "", "Road", ""))
+    hut, gate = tile([("Grass", 0)] * 4), tile([("Grass", 0)] * 4, ("", "Road", "", "Road"))
+    parts += [f"[GROUP{n}]\nName={name}\nRows=1\nColumns=1\nTile0={t}" for n, (name, t) in enumerate((("Hut", hut), ("Gate", gate)))]
+    return "\n".join(parts).encode()
+
+
+def field(width, height, tileset, tiles=None):
+    """A flat, empty area of grass, with some other tiles: {(x, y): (tile, turns)}."""
+    tiles = tiles or {}
+    data = as_gff(struct(Width=gff.Int(width), Height=gff.Int(height), Tile_List=gff.List([
+        gff.Struct(1, Tile_ID=gff.Int(tiles.get((x, y), (0, 0))[0]), Tile_Orientation=gff.Int(tiles.get((x, y), (0, 0))[1]), Tile_Height=gff.Int(0))
+        for y in range(height) for x in range(width)])), b"ARE ")
+    return land.Land(data, tileset)
 
 
 class FailSafeException(Exception):
@@ -266,6 +302,227 @@ class Tests(unittest.TestCase):
                         .startswith("FAILED"))
         self.assertIn("water", self.call("area_map", area="area1")[1])
         self.assertIn("Inn", self.call("describe_tileset", tileset="ttest")[1])
+
+    def test_ground_is_planned_with_the_tiles_there_are(self):
+        hills = Tileset(hill_set())
+        ground = field(8, 8, hills)
+        self.assertEqual(ground.missing(), [])
+        ground.plan([{"do": "raise", "box": [4, 4, 6, 6]}, {"do": "paint", "what": "water", "box": [1, 1, 2, 2]},
+                     {"do": "path", "what": "road", "tiles": [[3, 0], [5, 4]]}])
+        self.assertEqual(ground.missing(), [])
+        self.assertEqual((ground.corner[(5, 5)], ground.corner[(1, 1)], ground.high_at(50, 50), ground.high_at(50, 35)),
+                         (("grass", 1), ("water", 0), 1, 0.5))
+        self.assertIn((5, 4, "h"), ground.edge)  # up the slope, from the south, as there is no other tile for it
+        brushes = [(brush, button) for brush, button, _ in ground.clicks()]
+        self.assertEqual(brushes, [("water", "left"), ("Raise/Lower", "left"), ("road", "left")])
+        for step, why in (({"do": "path", "what": "road", "tiles": [[0, 0], [5, 5]]}, "no way for road.*could get to"),
+                          ({"do": "paint", "what": "lava", "box": [0, 0, 1, 1]}, "has: Grass, Water"), ({"do": "raise", "box": [0, 0, 9, 9]}, "outside"),
+                          ({"do": "paint", "box": [0, 0, 1, 1]}, "'what' is missing"), ({"do": "dig"}, "not 'dig'")):
+            with self.assertRaisesRegex(ValueError, f"Step 1: .*{why}"):
+                other = field(8, 8, hills)
+                other.set_heights({(5, 5): 1})
+                other.plan([step])
+        # Water on a slope: this tileset has no tile for it, and that is known before a click.
+        ground.plan([{"do": "paint", "what": "Water", "corners": [[4, 4]]}])
+        self.assertIn("no tile has", ground.missing()[0][1])
+
+    def test_ground_is_lowered_with_the_other_button_and_leveled(self):
+        ground = field(6, 6, Tileset(hill_set()), {(2, 2): (1, 0)})
+        ground.set_heights({(3, 3): 3})
+        self.assertEqual([ground.corner[(x, 3)][1] for x in range(7)], [0, 1, 2, 3, 2, 1, 0])  # the ground around follows
+        ground.was = dict(ground.corner), dict(ground.edge)
+        ground.plan([{"do": "level", "box": [0, 0, 6, 6], "height": 0}])
+        (brush, button, spots), = ground.clicks()
+        self.assertEqual((brush, button, spots[0]), ("Raise/Lower", "right", (30, 30, 3)))
+        with self.assertRaisesRegex(ValueError, "flat"):
+            field(3, 3, Tileset(SET)).set_heights({(1, 1): 1})
+
+    def test_buildings_only_where_the_toolset_takes_them(self):
+        hills = Tileset(hill_set())
+        hut, gate = (group[0] for group in hills.group_tiles)
+        ground = field(6, 6, hills, {(1, 1): (hut, 0)})
+        self.assertRegex(ground.group_problem(0, 1, 1, 0), "Hut stands there")
+        self.assertRegex(ground.group_problem(0, 6, 1, 0), "outside")
+        self.assertIsNone(ground.group_problem(1, 3, 3, 0))  # the road beside the gate comes along
+        self.assertRegex(ground.group_problem(1, 3, 3, 0, exact=True), "needs road")
+        self.assertRegex(ground.group_problem(1, 2, 1, 0), "needs road")  # there the hut is in the way
+        ground.link([(3, 4), (4, 4), (5, 4)], "road")
+        self.assertEqual(ground.spots_for(1), [(4, 4, 0), (4, 4, 2)])  # where a road is, only there
+        ground.set_heights({(4, 1): 1})
+        self.assertRegex(ground.group_problem(0, 3, 1, 0), "ground of tile")
+        ground.plan([{"do": "remove", "tiles": [[1, 1]]}, {"do": "clear", "box": [0, 0, 2, 2]}])
+        self.assertEqual((ground.remove, len(ground.clear), ground.fixed), ([(1, 1)], 4, {}))
+        self.assertEqual(ground.clicks()[0][:2], ("Eraser", "left"))
+
+    def test_new_objects_and_tags_are_told_apart(self):
+        barrel = lambda tag, name=None: gff.Struct(9, Tag=gff.CExoString(tag), LocName=gff.CExoLocString(
+            0xFFFFFFFF, {GenderedLanguage.from_id(0): name or "Barrel"}))
+        self.drv.check = mock.Mock(files=lambda: {"a.git": as_gff(struct(**{"Placeable List": gff.List(
+            [barrel("ONE"), barrel("TWO"), barrel("THREE", "Keg")])}), b"GIT ")}, fields=lambda *_: "A")
+        work, tried = jobs.Jobs(self.drv, None, None), []
+        rows = [("Barrel", 11), ("Keg", 12), ("Barrel", 13)]
+        self.desk.branch_rows = lambda hwnd, path: rows
+        self.desk.field_hits = lambda name: [5]
+        self.desk.fields = lambda values: [{"id": 5, "value": tried[-1]}]
+        def do(name, **data):
+            if name == "choose":
+                tried.append({1: "TWO", 2: "ONE"}[data["number"]])  # the list's order differs from the file's
+        with mock.patch.multiple(work, tree=lambda module: 1, do=do, opened=lambda: None):
+            self.assertEqual(work.find_object("a", "three"), (["Areas", "A", "Placeables", "Keg"], None))
+            self.assertEqual(tried, [])  # there is only one: no need to look
+            self.assertEqual(work.find_object("a", "ONE"), (["Areas", "A", "Placeables", "Barrel"], 2))
+            self.assertEqual(tried, ["TWO", "ONE"])
+            with self.assertRaisesRegex(ValueError, "0 objects"):
+                work.find_object("a", "FOUR")
+
+    def test_creatures_stand_only_where_one_can_walk(self):
+        # The west half of the tile is grass (3), the east half can't be walked on (7).
+        mesh = b"""beginwalkmeshgeom t
+  position 0.0 0.0 0.0
+  orientation 1.0 0.0 0.0 0.0
+  verts 6
+    -5 -5 0
+    0 -5 0
+    0 5 0
+    -5 5 0
+    5 -5 0
+    5 5 0
+  faces 4
+    0 1 2 1 0 0 0 3
+    0 2 3 1 0 0 0 3
+    1 4 5 1 0 0 0 7
+    1 5 2 1 0 0 0 7
+"""
+        kinds = b"2DA V2.0\n\n  Label Walk\n3 Grass 1\n7 Nonwalk 0\n"
+        files = {"t.wok": mesh, "surfacemat.2da": kinds}
+        for cached in (walk.solid, walk.floor):
+            cached.cache_clear()
+            self.addCleanup(cached.cache_clear)
+        def found(name, haks=()):
+            if name not in files:
+                raise ValueError(name)
+            return files[name], "here"
+        with mock.patch.object(walk, "found_file", found):
+            self.assertEqual([walk.stands("t", (), x, 0) for x in (-3, 3, -0.3)], [True, False, False])  # the last one has no room
+            self.assertEqual([walk.stands("t", (), 0, y, turns=1) for y in (-3, 3)], [True, False])  # a quarter turn counterclockwise
+            self.assertIsNone(walk.stands("unknown", (), 0, 0))
+            ground = field(2, 1, Tileset(b"[GENERAL]\nName=X\n[TILE0]\nModel=t\n"))
+            data = as_gff(struct(Width=gff.Int(2), Height=gff.Int(1), Tile_List=gff.List([gff.Struct(1, Tile_ID=gff.Int(0), Tile_Orientation=gff.Int(0))
+                                                                                         for _ in range(2)])), b"ARE ")
+            area = walk.Walk(data, ground.set)
+            self.assertEqual(area.nearest(3, 5), (3, 5))
+            x, y = area.nearest(8, 5)
+            self.assertTrue(area.stands(x, y) and abs(x - 8) < 4)
+
+    def test_a_refused_save_is_noticed_at_once(self):
+        said = [("Error", "This area contains 1 creature(s) located in invalid locations. Area was NOT saved!!", ["OK"])]
+        pressed = []
+        self.desk.question = lambda: said[0] if said else None
+        self.desk.stuck_objects = lambda wait: ["goblin"]
+        self.desk.press_button = lambda text, number=1: (pressed.append(text), said.clear())
+        self.drv.guarded = lambda name, data, points: self.drv.perform(name, data, points)
+        began = time.time()
+        passed, why = self.drv.save()
+        self.assertFalse(passed)
+        self.assertLess(time.time() - began, 5)
+        self.assertEqual((pressed, self.drv.stuck), (["OK"], ["goblin"]))
+        self.assertRegex(why, "NOT SAVED: a creature stands.*It is: goblin")
+        said.append(("Confirm", "Overwrite the file?", ["Yes", "No"]))  # a real question is left for the agent
+        self.assertRegex(self.drv.save()[1], "WAITING FOR AN ANSWER")
+        self.assertEqual(pressed, ["OK"])
+
+    def test_floor_is_cleared_with_the_counted_clicks(self):
+        hills, clicks = Tileset(hill_set()), []
+        grass = sorted({n for n, _ in hills.shapes[land.shape([("grass", 0)] * 4, [""] * 4)]})
+        for extra in (900, 901):
+            hills.tiles[extra], hills.edges[extra], hills.models[extra] = hills.tiles[0], hills.edges[0], f"m{extra}"
+        del hills.__dict__["shapes"]
+        now = {(0, 0): (900, 1), (1, 0): (0, 2), (2, 0): (901, 3)}
+        order = [(n, t) for n in (*grass, 900, 901) for t in range(4)]
+        def click(spot, button, count, held, times):
+            self.assertEqual((button, held), ("right", "shift"))
+            tile = int(spot[0] // 10), 0
+            clicks.append((tile, times))
+            now[tile] = order[(order.index(now[tile]) + times) % len(order)]
+        self.drv.view, self.drv.view_mark = mock.Mock(pixel=lambda x, y, z: (x, y)), {"points": []}
+        self.desk.click = click
+        work = jobs.Jobs(self.drv, None, None)
+        with mock.patch.multiple(work, land=lambda area: field(3, 1, hills, now), view=lambda area: None, do=lambda *a, **k: None, saved=lambda: None):
+            self.assertEqual(work.sweep("a", [(0, 0), (1, 0), (2, 0)], {0}), [])
+        self.assertEqual(clicks, [((0, 0), 7), ((2, 0), 1)])
+
+    def test_conversations_are_checked_before_and_after(self):
+        lines = [jobs.talk_line({"text": "Hello  there", "do": "met", "do_values": {"n": 1}, "replies": ["Bye.", {"text": ""}]}, 0)]
+        self.assertEqual([line["text"] for line in jobs.every_line(lines)], ["Hello there", "Bye.", ""])
+        text = lambda words: gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): words})
+        link = lambda index: gff.Struct(0, Index=gff.Dword(index), Active=gff.ResRef(""), IsChild=gff.Byte(0))
+        saved = as_gff(struct(StartingList=gff.List([link(0)]), EntryList=gff.List([gff.Struct(
+            0, Text=text("Hello there"), Script=gff.ResRef("met"), RepliesList=gff.List([link(0), link(1)]),
+            ActionParams=gff.List([gff.Struct(0, Key=gff.CExoString("n"), Value=gff.CExoString("1"))]))]),
+            ReplyList=gff.List([gff.Struct(0, Text=text(words), Script=gff.ResRef(""), EntriesList=gff.List([])) for words in ("Bye.", "")])), b"DLG ")
+        self.assertEqual(jobs.talk_differs(lines, jobs.talk_in(saved)), [])
+        lines[0]["replies"][0]["text"] = "Farewell."
+        self.assertRegex(jobs.talk_differs(lines, jobs.talk_in(saved))[0], "Farewell.*'Bye.'")
+        with self.assertRaisesRegex(ValueError, "not answer"):
+            jobs.talk_line({"text": "Hi", "answer": []}, 0)
+        work = jobs.Jobs(self.drv, None, None)
+        for name, line, why in (("a_name_that_is_too_long", {"text": "Hi"}, "16 letters"), ("talk", {"text": "Hi", "do": "no_such"}, "'no_such' isn't in the module")):
+            with self.assertRaisesRegex(ValueError, why):
+                work.conversation(name, [line])
+        self.assertEqual(self.desk.did, [])
+
+    def test_blueprints_say_what_is_wrong_before_anything_opens(self):
+        work = jobs.Jobs(self.drv, None, None)
+        with self.assertRaisesRegex(ValueError, "make your own with copy_of"):
+            work.blueprint("item", "nw_wswls001", {})
+        with self.assertRaisesRegex(ValueError, "Only items"):
+            work.blueprint("creature", "x", {}, effects=[{"effect": "Keen"}])
+        with self.assertRaisesRegex(ValueError, "16 letters"):
+            work.blueprint("item", "a name with spaces", {}, copy_of="nw_wswls001")
+
+    def test_frames_go_away_with_their_windows(self):
+        import pointer
+        ring = pointer.Ring.__new__(pointer.Ring)
+        here, gone, on = [{"hwnd": 1, "class": "TfrmFrame"}, {"hwnd": 2, "class": "TdlgItemEdit"}, {"hwnd": 3, "class": "#32768"}], [], [True]
+        ring.windows, ring.lit, ring.frames = lambda: here, lambda: on[0], {}
+        ring._frame, ring._put = lambda: 77, lambda window: None
+        with mock.patch.object(pointer.win32gui, "DestroyWindow", gone.append):
+            ring.follow()
+            self.assertEqual(set(ring.frames), {1, 2})  # a menu gets none
+            here.pop(1)
+            ring.follow()
+            self.assertEqual((set(ring.frames), gone), ({1}, [77]))
+            on[0] = False  # the user pressed the stop key
+            ring.follow()
+            self.assertEqual(ring.frames, {})
+
+    def test_fast_mode_is_for_one_request(self):
+        self.addCleanup(aurora_mcp.set_pace, False)
+        self.assertEqual(self.call("press_key", keys="a")[2], 1)
+        self.assertIn("this request only", self.call("fast_mode", on=True)[1])
+        self.assertTrue(self.desk.fast)
+        self.assertEqual(self.call("press_key", keys="a")[2], 0)  # no picture, unless asked for
+        self.assertEqual(self.call("look")[2], 1)
+        aurora_mcp.fast_until = time.time() - 1  # forgotten for a while
+        self.assertEqual(self.call("press_key", keys="a")[2], 1)
+        self.assertFalse(self.desk.fast)
+        self.call("fast_mode", on=True)
+        self.call("fast_mode", on=False)
+        self.assertFalse(self.desk.fast)
+
+    def test_camera_is_walked_to_the_middle_if_a_reset_misses_it(self):
+        at, did = [0, 0], []
+        def act(name, data):
+            did.append(data["move"])
+            step = {"right": (0, 1), "left": (0, -1), "up": (1, 1), "down": (1, -1)}.get(data["move"])
+            if step:
+                at[step[0]] += step[1] * data["amount"] * 3.75
+        desk = mock.Mock(camera_above=lambda: tuple(int(v) for v in at))
+        self.assertEqual(aurora_mcp.over_middle(desk, mock.Mock(act=act), [8, 6]), (41.25, 30))
+        at[:] = 40, 30
+        did.clear()
+        self.assertIsNone(aurora_mcp.over_middle(desk, mock.Mock(act=act), [8, 6]))
+        self.assertEqual(did, [])
 
     def test_save_and_script_checks(self):
         self.call("write_script", name="hello", code=CODE)
@@ -764,6 +1021,18 @@ class Tests(unittest.TestCase):
         found = label_boxes(merged(form, {"tfrabasic": frame}), {})
         self.assertEqual({n: found[n] for n in ("eTag", "eHard", "eSecretDoorDC")},
                          {"eTag": {"Tag"}, "eHard": {"Hardness"}, "eSecretDoorDC": {"Secret Door DC"}})
+
+    def test_a_door_with_its_first_tag_is_not_linked(self):
+        door = gff.Struct(8, Tag=gff.CExoString("CaveExit"), TemplateResRef=gff.ResRef("some_door"))
+        blueprint = io.BytesIO()
+        gff.write(blueprint, gff.Struct(0xFFFFFFFF, Tag=gff.CExoString("CaveExit")), FileMagic(b"UTD "))
+        work = jobs.Jobs(self.drv, None, None)
+        with mock.patch.object(self.drv.check, "fields", lambda file, rows: [door] if rows == "Door List" else []), \
+                mock.patch.object(self.drv.check, "files", lambda: {"some_door.utd": blueprint.getvalue()}):
+            with self.assertRaisesRegex(ValueError, "Nothing was linked"):
+                work.passage("area1", "CaveExit")
+            door["Tag"] = gff.CExoString("D_CAVE")
+            self.assertEqual(work.passage("area1", "D_CAVE"), "door")
 
     def test_door_slots_turn_with_their_tile(self):
         from module_check import load_gff

@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 
 from panic import KEY, PanicStop
-from popups import describe
+from popups import advice, describe
 from module_check import ModuleCheck, normal_code
 from skills import Memory, anchor
 from terrain import View, meters
@@ -92,6 +92,9 @@ class Driver:
                 raise Halted("The user stopped you by moving the mouse into a corner. Ask what they want.") from err
             raise
 
+    def rest(self, seconds):
+        getattr(self.desktop, "rest", self.desktop.panic.sleep)(seconds)
+
     def question(self):
         ask = getattr(self.desktop, "question", None)  # only background mode can read windows
         return ask() if ask else None
@@ -151,7 +154,7 @@ class Driver:
             desk.camera(data["move"], int(data.get("amount", 1)))
         elif name == "click_world":
             self.click_world(data["spots"], data["mode"], data.get("keep_active", False), data.get("outline", False),
-                             data.get("turns", 0))
+                             data.get("turns", 0), data.get("button", "left"))
         else:
             raise ValueError(f"Unknown action {name}")
 
@@ -173,14 +176,14 @@ class Driver:
         self.codes[script.lower().removesuffix(".nss")] = code
 
     # ---- the area view -------------------------------------------------
-    def set_view(self, corners, size, on_screen=False):
+    def set_view(self, corners, size, on_screen=False, lens=None):
         """corners: screenshot pixels of the area's SW, SE, NE, NW corners."""
         pixels = list(corners) if on_screen else [self.desktop.to_screen(c) for c in corners]
         owners = {self.desktop.window_at(p)["hwnd"] for p in pixels}
         if len(owners) != 1:
             raise ValueError("Those corners aren't all in one window")
         w, h = size[0] * 10, size[1] * 10
-        self.view = View([(0, 0), (w, 0), (w, h), (0, h)], pixels, size)
+        self.view = View([(0, 0), (w, 0), (w, h), (0, h)], pixels, size, lens)
         self.view_window = anchor(pixels[0], self.desktop.window_at(pixels[0]))
         self.view_mark, self.view_area = self.desktop.view_mark(pixels), self.front_area()
 
@@ -208,15 +211,15 @@ class Driver:
         except Busy:
             pass
         while time.time() < deadline:
-            self.desktop.panic.sleep(0.25)
+            self.rest(0.25)
             try:
                 if self.front_area() == area:
-                    return self.desktop.panic.sleep(0.5)
+                    return self.rest(0.5)
             except Busy:
                 continue
         raise RuntimeError(f"{area} didn't come to the front. Open it with a double-click in the left list.")
 
-    def click_world(self, spots, mode, keep_active, outline=False, turns=0):
+    def click_world(self, spots, mode, keep_active, outline=False, turns=0, button="left"):
         if self.view is None:
             raise RuntimeError("The view isn't calibrated, or the camera moved since. Call calibrate_view first.")
         if self.view_area and self.front_area() != self.view_area:
@@ -228,7 +231,7 @@ class Driver:
             raise ValueError("An outline needs at least 3 corners")
         if turns and (mode != "tile" or len(spots) > 1 or not 1 <= turns <= 3):
             raise ValueError("turns is 1 to 3, for one feature or building at a time, with mode 'tile'")
-        places = [self.view.pixel(*meters(s, mode)) for s in spots]
+        places = [self.view.pixel(*meters(s, mode), float(s.get("z") or 0)) for s in spots]
         # Check every spot before clicking any, so a bad one can't leave half a job.
         for place in places:
             now = anchor(place, self.desktop.window_at(place))
@@ -247,9 +250,9 @@ class Driver:
                 raise RuntimeError("Nothing was placed: no feature or building is on the brush. Choose it in the palette first.")
         for index, place in enumerate(places):
             last = index == len(places) - 1
-            self.desktop.click(place, "left", 2 if outline and last else 1, "shift" if keep_active and not last else None)
-            self.desktop.panic.sleep(0.15)
-        time.sleep(0.3)
+            self.desktop.click(place, button, 2 if outline and last else 1, "shift" if keep_active and not last else None)
+            self.rest(0.15)
+        self.rest(0.3)
         self.view_mark = self.desktop.view_mark(self.view_mark["points"])  # painting changes the picture too
 
     def question_menu(self):
@@ -269,22 +272,40 @@ class Driver:
                 self.act("button", {"text": "Cancel"})  # never save under another name: that could be another module
                 return False, ("the toolset asked for a file name, so it has lost track of its file. That window was cancelled. "
                                "Tell the user, then close_toolset and open_module again.")
+            if refused := self.refused():
+                return False, refused
             if unmarked and time.time() > deadline - timeout + 5:
                 return True, f"Nothing to save: {self.module.name} has no changes since the last save. " + self.check.inspect()
             if time.time() > deadline:
                 return False, (f"{self.module.name} didn't change on disk. Either there was nothing to save, a dialog is "
                                "waiting, or the main window isn't in front (in the script editor Ctrl+S saves the "
                                "script only).")
-            time.sleep(0.5)
+            self.rest(0.5)
         while True:  # wait for the write to finish
             last = self.stamp()
-            time.sleep(0.7)
+            time.sleep(0.25 if getattr(self.desktop, "fast", False) else 0.7)
             if self.stamp() == last:
                 break
+        if refused := self.refused():  # the module is written, but without the area
+            return False, refused
         self.check.after_save()
         self.last_save = time.time()
         said = "" if self.desktop.takes_mouse else self.desktop.output()
         return True, f"{self.module.name} saved. " + (f"The toolset says: {said[-600:]!r}. " if said else "") + self.check.inspect()
+
+    def refused(self):
+        """What the toolset says instead of saving, or None. A mere message is closed: it would only be in the way."""
+        find = getattr(self.desktop, "stuck_objects", lambda wait: [])
+        if not (asked := self.question()):
+            find(0)
+            return None
+        if asked[2] != ["OK"]:
+            return describe(asked)
+        self.act("button", {"text": "OK"})
+        if "temporary" in asked[1]:  # harmless
+            return None
+        self.stuck = find(2) if "invalid locations" in asked[1] else []
+        return f"the toolset said: {asked[1]!r} (That window is closed.) {advice(asked[1])}" + (f" It is: {', '.join(self.stuck)}." if self.stuck else "")
 
     def nothing_to_save(self, seconds=1.5):
         """The main window's title ends in * while something is unsaved. It may take a moment to appear."""
@@ -308,7 +329,8 @@ class Driver:
         window = desk.form()
         if window["class"] != "TfrmFrame" or not window["title"].rstrip().endswith("*") or self.question() or desk.popup()[0]:
             return False
-        return self.save(timeout=20)[0]
+        passed, self.save_trouble = self.save(timeout=20)
+        return passed
 
     def stamp(self):
         return (self.module.stat().st_mtime_ns, self.module.stat().st_size) if self.module.exists() else None

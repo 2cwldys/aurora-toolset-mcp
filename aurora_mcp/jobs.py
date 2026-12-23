@@ -1,16 +1,20 @@
 """Whole jobs in one call: the steps between are always the same, so no model has to think about each of them.
 
 Every step still goes through Driver.act, so the stop key, the log and the questions of the toolset work as always."""
+import functools
 import json
 import math
 import re
 import time
 
 import content
+import gameplay
 import palette
-from module_check import objects_in
+import walk
+from land import Land, shape as land_shape
+from module_check import LISTS, load_gff, objects_in
 from popups import describe
-from terrain import TILE, buildings, door_slots, doors_near
+from terrain import TILE, buildings, door_slots, doors_near, found_file
 
 # kind: (icon above the palette, folder in the module's list)
 KINDS = {"creature": ("tbCreatures", "Creatures"), "door": ("tbDoors", "Doors"), "item": ("tbItems", "Items"),
@@ -18,15 +22,26 @@ KINDS = {"creature": ("tbCreatures", "Creatures"), "door": ("tbDoors", "Doors"),
          "waypoint": ("tbWaypoints", "Waypoints")}
 
 
+ENDINGS = {"creature": "utc", "door": "utd", "encounter": "ute", "item": "uti", "merchant": "utm", "placeable": "utp", "sound": "uts",
+           "trigger": "utt", "waypoint": "utw"}
+TRAPPED = "located in invalid locations"
+ON_TAB = {}  # (kind of window, setting): the tab it was seen on, to go there directly next time
+
+
+def plain(name):
+    return str(name).replace(" ", "").strip(":.").lower()
+
+
 class Jobs:
     def __init__(self, driver, tileset, fit):
         """tileset: gives an area's Tileset. fit: looks straight down on an area and calibrates."""
         self.drv, self.desk, self.tileset, self.fit = driver, driver.desktop, tileset, fit
+        self.notes = []  # what had to be done besides
 
     # ---- small helpers -----------------------------------------------------
     def do(self, name, **data):
         self.drv.act(name, data)
-        self.desk.panic.sleep(0.15)
+        self.drv.rest(0.15)
 
     def area(self, name):
         """The file name of an area, also from the name people see."""
@@ -64,8 +79,62 @@ class Jobs:
 
     def saved(self):
         passed, why = self.drv.save()
+        if not passed and TRAPPED in why:
+            return self.free_creatures(why)
         if not passed:
             raise RuntimeError(f"Built, but NOT SAVED: {why}")
+
+    def free_creatures(self, why):
+        """New ground can leave a creature in trees or a wall, and then the toolset saves the area no more. Move it to the nearest free tile."""
+        area = self.drv.front_area()
+        land, haks = self.land(area), tuple(content.in_module(self.drv.check)[0])
+        middle = lambda tile: ((tile[0] + 0.5) * TILE, (tile[1] + 0.5) * TILE)
+        self.view(area)
+
+        def free(x, y, turns=range(4)):
+            """In how many turns of the tile that is there now a creature could stand there. In the middle, all are the same."""
+            tile = middle((int(x // TILE), int(y // TILE)))
+            model = self.desk.tile_at(self.drv.view.pixel(x, y, self.meters_up(land, x, y)))
+            return sum(walk.stands(model or "", haks, x - tile[0], y - tile[1], t) is not False for t in turns)
+        root, stuck = load_gff(self.drv.check.files()[f"{area}.git"])[0], []
+        for entry in root.get("Creature List", []):
+            x, y = float(entry["XPosition"]), float(entry["YPosition"])
+            if self.drv.stuck and not ({str(entry["Tag"]).lower()} | names_of(entry)) & set(self.drv.stuck):
+                continue  # the toolset said which ones it means
+            if (ways := free(x, y)) < 4 or self.drv.stuck:
+                stuck.append((ways, x, y, entry))
+        for _, x, y, entry in sorted(stuck, key=lambda s: s[:3]):
+            around = sorted(land.tiles(), key=lambda t: math.dist(middle(t), (x, y)))
+            spot = next((middle(t) for t in around if free(*middle(t), turns=[0])), None)
+            if not spot or not self.relocate(area, names_of(entry) | {str(entry["Tag"]).lower()}, (x, y), spot):
+                continue
+            passed, now = self.drv.save()
+            if passed or TRAPPED not in now or now != why:  # one less is stuck
+                self.notes.append(f"MOVED {entry['Tag']} from ({x:g}, {y:g}) to ({spot[0]:g}, {spot[1]:g}) m: nobody can stand on the new ground there. Tell the user.")
+            else:
+                self.relocate(area, names_of(entry) | {str(entry["Tag"]).lower()}, spot, (x, y))  # it was another one
+            if passed:
+                return
+            why = now
+        raise RuntimeError(f"Built, but NOT SAVED: {why}")
+
+    def relocate(self, area, called, old, new):
+        """Move the creature at one spot to another. The list shows only names, so its position tells which one it is."""
+        path = ["Areas", self.shown(area), "Creatures"]
+        rows = [name for name, _ in self.desk.branch_rows(self.tree(True), path)]
+        for n, name in enumerate(rows):
+            if name.lower() not in called:
+                continue
+            self.do("choose", path=[*path, name], then="Adjust Location", **({"number": rows[:n].count(name) + 1} if rows.count(name) > 1 else {}))
+            self.opened()
+            at = [float(next(f["value"] for f in self.desk.fields() if f.get("part") == part).replace(",", ".")) for part in ("ePositionX", "ePositionY")]
+            if math.dist(at, old) < 0.1:
+                self.do("field", id="ePositionX", value=f"{new[0]:.2f}")
+                self.do("field", id="ePositionY", value=f"{new[1]:.2f}")
+                self.do("button", text="OK")
+                return True
+            self.do("button", text="Cancel")
+        return False
 
     def choose_building(self, what):
         """Put a feature or group of the tileset on the brush."""
@@ -90,7 +159,7 @@ class Jobs:
         others = [k for k in KINDS if k != kind and named(k)]
         return others[0] if len(others) == 1 else kind
 
-    def choose_blueprint(self, kind, what):
+    def choose_blueprint(self, kind, what, then=None):
         """Put an object on the brush, by its name, 'Folder > Name' or blueprint name."""
         rows = self.blueprints(kind)
         exact = [r for r in rows if r["resref"].lower() == what.strip().lower()]
@@ -108,12 +177,103 @@ class Jobs:
         self.do("button", text=KINDS[kind][0])
         if any("Custom" in names for _, names, _ in self.desk.tabs()):
             self.do("tab", tab=choice["tab"])
-        self.do("choose", path=choice["path"], number=same.index(choice) + 1 if len(same) > 1 else None)
+        self.do("choose", path=choice["path"], number=same.index(choice) + 1 if len(same) > 1 else None, **({"then": then} if then else {}))
         return choice["path"][-1]
+
+    # ---- blueprints ------------------------------------------------------------
+    def blueprint(self, kind, name, values, copy_of=None, effects=(), remove=()):
+        """Change a blueprint of the module, or make one as a copy of any other."""
+        ending = ENDINGS[kind]
+        if (effects or remove) and kind != "item":
+            raise ValueError("Only items have effects")
+        name, values = name.strip().lower(), dict(values)
+        files = self.drv.check.files()
+        if copy_of:
+            if not re.fullmatch(r"\w{1,16}", name):
+                raise ValueError("A blueprint's name has 1 to 16 letters, digits and _")
+            if f"{name}.{ending}" in files:
+                raise ValueError(f"{name} is there already. Nothing was changed. Leave out copy_of to change it, or take another name.")
+        elif f"{name}.{ending}" not in files:
+            raise ValueError(f"The module has no {kind} blueprint {name!r}. A standard one can't be changed: make your own with copy_of. "
+                             f"There are: {', '.join(sorted(n[:-4] for n in files if n.endswith('.' + ending))[:60]) or 'none yet'}")
+        self.any_area()
+        self.choose_blueprint(kind, copy_of or name, then="Edit Copy" if copy_of else "Edit")
+        self.opened()
+        try:
+            listed_now = self.effects(effects, remove) if effects or remove else []
+        except (ValueError, RuntimeError):
+            if not self.drv.question():
+                self.do("button", text="Cancel")
+            raise
+        done = self.fill({**({"Blueprint ResRef" if kind != "item" else "eResRef": name} if copy_of else {}), **values}, save=True)
+        after = self.drv.check.files().get(f"{name}.{ending}")
+        if after is None:
+            raise RuntimeError(f"{name} is not in the saved module. Look.")
+        return [*done, *(["Its effects: " + ("; ".join(listed_now) or "none")] if effects or remove else [])]
+
+    def any_area(self):
+        """The palette with the blueprints is only there while an area is open: open the smallest."""
+        if not self.drv.front_area():
+            size = lambda area: math.prod(int(self.drv.check.fields(f"{area}.are", side)) for side in ("Width", "Height"))
+            if not (areas := self.drv.areas()):
+                raise ValueError("The toolset shows blueprints only while an area is open, and this module has none yet. Make one with new_area.")
+            self.drv.show_area(min(areas, key=size))
+
+    def in_tree(self, tree, path, last=False):
+        """How to choose a row of one certain tree, if others on screen have the same."""
+        rows = [(hwnd, row) for hwnd, kind, _ in self.desk.lists() if kind == "TTreeView" for _, row in self.desk.follow(hwnd, path)]
+        mine = [n for n, (hwnd, _) in enumerate(rows, 1) if hwnd == tree]
+        return {"path": path, **({"number": mine[-1 if last else 0]} if len(rows) > 1 and mine else {})}
+
+    def effects(self, add, remove):
+        """Add and remove effects of the item whose window is open. -> all it has then, as the toolset shows them"""
+        self.do("tab", tab="Properties")
+        trees = [hwnd for hwnd, kind, _ in self.desk.lists() if kind == "TTreeView"]
+        offered = max(trees, key=lambda h: len(self.desk.branch_rows(h, [])))
+        has = next(h for h in trees if h != offered)
+        for name in remove:
+            rows = [n for n, _ in self.desk.branch_rows(has, [])]
+            hit = [[n] for n in rows if n.lower() == name.lower()] or [[n] for n in rows if n.lower().startswith(name.lower())]
+            if len(hit) != 1:
+                raise ValueError(f"{len(hit)} effects are called {name!r}. Nothing was changed. It has: {'; '.join(rows) or 'none'}")
+            self.do("choose", **self.in_tree(has, hit[0]))
+            self.do("button", text="bRemove")
+        for effect in add:
+            path = [part.strip() for part in str(effect["effect"]).split(">")]
+            for depth in range(len(path)):
+                rows = [n for n, _ in self.desk.branch_rows(offered, path[:depth])]
+                if path[depth].lower() not in [n.lower() for n in rows]:
+                    raise ValueError(f"No effect {' > '.join(path[:depth + 1])} for this kind of item. Nothing was changed. There are: {'; '.join(rows[:120])}")
+            if rows := [n for n, _ in self.desk.branch_rows(offered, path)]:
+                raise ValueError(f"{' > '.join(path)} needs one of these after it: {'; '.join(rows[:120])}. Nothing was changed.")
+            before = {row for _, row in self.desk.branch_rows(has, [])}
+            self.do("choose", **self.in_tree(offered, path))
+            self.do("button", text="bAdd")
+            new = [n for n, row in self.desk.branch_rows(has, []) if row not in before]
+            if len(new) != 1:
+                raise ValueError(f"{' > '.join(path)} was not added. This kind of item may not take it, or has it already.")
+            wishes = [(str(effect[part]), button) for part, button in (("value", "bCostSelect"), ("extra", "bParam1Select")) if effect.get(part)]
+            if not wishes:
+                continue
+            self.do("choose", **self.in_tree(has, [new[0]], last=True))
+            self.do("button", text="Edit Property")
+            try:
+                for value, button in wishes:
+                    rows = [n for hwnd, kind, _ in self.desk.lists() if kind == "TTreeView" for n, _ in self.desk.branch_rows(hwnd, [])]
+                    if len(hit := best([[n] for n in rows], [value])) != 1:
+                        raise ValueError(f"{new[0]} has no single value {value!r}. Nothing was changed. There are: {'; '.join(rows[:80])}")
+                    self.do("choose", path=hit[0])
+                    self.do("button", text=button)
+            except ValueError:
+                self.do("button", text="Cancel")
+                raise
+            self.do("button", text="OK")
+        return [n for n, _ in self.desk.branch_rows(has, [])]
 
     # ---- placing -------------------------------------------------------------
     def place(self, area, things):
         area, done = self.area(area), []
+        doors = self.objects(area, "door") if any(thing.get("kind", "building") == "building" for thing in things) else None
         try:
             for thing in things:
                 if thing.get("next_to") and done:
@@ -125,7 +285,12 @@ class Jobs:
                 raise RuntimeError(f"Placed and saved: {'; '.join(text for text, _ in done)}. Then: {err}") from err
             raise
         self.saved()
-        return [f"{check() or 'NOT FOUND in the saved module, look at it'}: {text}" for text, check in done]
+        if doors is not None and not any(thing.get("kind") == "door" for thing in things):
+            for tag, x, y in self.objects(area, "door"):
+                if (tag, x, y) not in doors:
+                    self.notes.append(f"A door came with it at ({x:g}, {y:g}) m, with the tag {tag}. All of this kind get that tag: before linking it, "
+                                      f"give it one of its own with set_properties {area + ' > ' + tag!r}.")
+        return [f"{check() or 'NOT FOUND in the saved module, look at it'}: {text}" for text, check in done] + self.notes
 
     def place_one(self, area, thing):
         kind = thing.get("kind", "building")
@@ -140,11 +305,17 @@ class Jobs:
         if kind == "building":
             if not (0 <= x < size[0] and 0 <= y < size[1]):
                 raise ValueError(f"Tile ({x:g}, {y:g}) is outside {area}, which has {size[0]} x {size[1]} tiles, counted from 0")
+            turns, land = int(thing.get("turns") or 0) % 4, self.land(area)
+            if (group := self.group(land, thing["what"])) is not None and (why := land.group_problem(group, int(x), int(y), turns)):
+                raise ValueError(f"{thing['what']} can't stand at tile ({x:g}, {y:g}) with {turns} turns: {why}. Nothing was placed. "
+                                 + self.fitting(land, group, x, y))
             self.view(area)
+            follows = group is not None and land.group_problem(group, int(x), int(y), turns, exact=True)
             name = self.choose_building(thing["what"])
-            turns = int(thing.get("turns") or 0) % 4
-            self.do("click_world", spots=[{"x": int(x), "y": int(y)}], mode="tile", turns=turns or None)
-            return f"{name} at tile ({x:g}, {y:g})" + (f", turned {turns}x" if turns else ""), lambda: any(
+            self.do("click_world", spots=[{"x": int(x), "y": int(y), "z": self.meters_up(land, (x + 0.5) * TILE, (y + 0.5) * TILE)}],
+                    mode="tile", turns=turns or None)
+            return f"{name} at tile ({x:g}, {y:g})" + (f", turned {turns}x" if turns else "") + (
+                f". The ground there changed for it: {follows}" if follows else ""), lambda: any(
                 b["tile"] == [int(x), int(y)] and b["turns"] == turns for b in self.standing(area)) and "OK"
         if kind not in KINDS:
             raise ValueError(f"kind is building, {', '.join(KINDS)}, not {kind!r}")
@@ -152,20 +323,26 @@ class Jobs:
         folder = KINDS[kind][1]
         if kind == "door":
             x, y = self.free_slot(area, x, y)
+        if kind == "creature":
+            ground = walk.Walk(self.drv.check.files()[f"{area}.are"], self.tileset(area), content.in_module(self.drv.check)[0])
+            if not (spot := ground.nearest(x, y)):
+                raise ValueError(f"Nobody can stand at ({x:g}, {y:g}) m or near it, and the toolset wouldn't save the area. Nothing was placed there.")
+            if spot != (x, y):
+                self.notes.append(f"At ({x:g}, {y:g}) m nobody can stand, so {thing['what']} is at the nearest free spot.")
+                x, y = spot
         self.view(area)
         rows, old = ["Areas", self.shown(area), folder], self.objects(area, kind)
-        before = self.names(rows)
+        before = self.desk.branch_rows(self.tree(True), rows)
         name = self.choose_blueprint(kind, thing["what"])
-        self.do("click_world", spots=[{"x": x, "y": y}], mode="meters")
+        self.do("click_world", spots=[{"x": x, "y": y, "z": self.meters_up(self.land(area), x, y)}], mode="meters")
         self.waiting()
         if wishes:
-            new = list(self.names(rows))
-            for old in before:
-                if old in new:
-                    new.remove(old)
-            if len(new) != 1 or self.names(rows).count(new[0]) != 1:
-                raise RuntimeError(f"{name} was placed, but {', '.join(wishes)} not set: it can't be told from others of the same tag")
-            self.edit([*rows, new[0]], wishes)
+            after = self.desk.branch_rows(self.tree(True), rows)
+            new = [row for row in after if row not in before]
+            if len(new) != 1:
+                raise RuntimeError(f"{name} was placed, but {', '.join(wishes)} not set: {len(new)} rows are new in the list of {folder}")
+            same = [row for row in after if row[0].lower() == new[0][0].lower()]
+            self.edit([*rows, new[0][0]], wishes, number=same.index(new[0]) + 1 if len(same) > 1 else None)
         return f"{kind} {name} at ({x:g}, {y:g}) m" + (f", {json.dumps(wishes)}" if wishes else ""), lambda: landed(
             old, self.objects(area, kind), (x, y), wishes.get("Tag"))
 
@@ -194,6 +371,105 @@ class Jobs:
     def names(self, path):
         return [row[-1] for row in self.desk.branch(self.tree(True), path)]
 
+    # ---- ground --------------------------------------------------------------
+    def land(self, area):
+        return Land(self.drv.check.files()[f"{area}.are"], self.tileset(area))
+
+    def meters_up(self, land, x, y):
+        size = [side * TILE for side in land.size]
+        return round(land.high_at(min(max(x, 0), size[0]), min(max(y, 0), size[1])) * land.set.step, 2)
+
+    def group(self, land, what):
+        """The number of a feature or group in the tileset's file. None if the palette calls it something else."""
+        hits = best([[g["name"], n] for n, g in enumerate(land.set.groups)], [what.split(">")[-1].strip()], lambda row: row[:1])
+        return hits[0][1] if len(hits) == 1 else None
+
+    def fitting(self, land, group, x=None, y=None, most=8):
+        """Where a building fits, the nearest first, in words."""
+        spots = land.spots_for(group)
+        if x is not None and y is not None:
+            spots.sort(key=lambda s: math.dist(s[:2], (x, y)))
+        if not spots:
+            return "It fits nowhere in this area as the ground is."
+        return ("It fits at (x, y, turns): " if x is None else "Nearest places where it fits, as (x, y, turns): ") + ", ".join(
+            f"({a}, {b}, {t})" for a, b, t in spots[:most]) + (f" and {len(spots) - most} more" if len(spots) > most else "")
+
+    def shape(self, area, steps, plan_only=False):
+        """Change ground, heights and roads as planned. All of it is checked against the tileset before the first click."""
+        area = self.area(area)
+        goal = self.land(area)
+        notes = goal.plan(steps)
+        if missing := goal.missing():
+            raise ValueError("Nothing was changed: the tileset can't show this. " + "; ".join(f"tile {spot}: {why}" for spot, why in missing[:8])
+                             + (f"; and {len(missing) - 8} more" if len(missing) > 8 else "")
+                             + ". Leave more room between different kinds of ground, heights and roads, or choose another place.")
+        clicks = sum(len(spots) for _, _, spots in goal.clicks())
+        plain = {number for tile in goal.clear for number in self.plainest(goal, tile)}
+        if goal.clear:
+            notes.append(f"{len(goal.clear)} tiles get their plainest look, without rocks, bushes and such")
+        if plan_only:
+            return [f"This is possible, with {clicks} clicks. Nothing was changed yet.", *notes, goal.picture()]
+        if not clicks and not goal.clear:
+            return ["The ground is like that already.", *notes]
+        for attempt in range(3):  # painting can change what is next to it: compare with the plan, and do the rest again
+            now = self.land(area)
+            now.corner, now.edge = dict(goal.corner), dict(goal.edge)
+            now.remove = [t for t in goal.remove if t in now.fixed]
+            for brush, button, spots in now.clicks():
+                self.view(area)
+                self.do("button", text="sbTerrain")
+                hwnd = self.tree(False)
+                row = best(self.desk.branch(hwnd, ["Terrain"]), [brush])
+                if len(row) != 1:
+                    raise RuntimeError(f"No brush {brush!r} in the palette. There are: {', '.join(r[-1] for r in self.desk.branch(hwnd, ['Terrain']))}")
+                self.do("choose", path=row[0])
+                for start in range(0, len(spots), 100):
+                    self.do("click_world", spots=[{"x": within(x, now.width), "y": within(y, now.height), "z": high * now.set.step}
+                                                  for x, y, high in spots[start:start + 100]],
+                            mode="meters", button=button if button != "left" else None)
+            self.waiting()
+            if goal.clear and (clicks or not attempt):
+                if now.clicks():
+                    self.saved()  # what lies there now decides how to clear it
+                left_over = self.sweep(area, goal.clear, plain)
+                if left_over:
+                    notes.append(f"NOT cleared: {left_over}")
+            self.saved()
+            after = self.land(area)
+            if not (left := goal.differs(after) + [t for t in goal.remove if t in after.fixed]):
+                return [f"OK, saved, and it is exactly as planned ({clicks} clicks).", *notes, *self.notes]
+        done = self.land(area)
+        return [f"SAVED, BUT NOT AS PLANNED in {len(left)} places, first {left[:10]}. The toolset refused some of it. Look at it, and use Undo or "
+                "another plan.", *notes, done.picture()]
+
+    def plainest(self, land, tile):
+        """The versions of a tile's look without rocks, bushes and such: the smallest models with a simple floor."""
+        numbers = {n for n, _ in land.set.shapes.get(land_shape(land.corners_of(*tile), land.edges_of(*tile)), ())}
+        haks = content.in_module(self.drv.check)[0] if len(numbers) > 1 else ()
+        weights = {n: look_of(land.set.models[n], tuple(haks)) for n in numbers}
+        size, faces = min(weights.values(), default=(0, 0))[0], min((f for _, f in weights.values()), default=0)
+        return {n for n, (bytes_, floor) in weights.items() if bytes_ <= 1.3 * size and floor <= max(8, faces)} or numbers
+
+    def sweep(self, area, tiles, plain):
+        """Shift+right-click without a brush shows the next look of a single tile: each version in its turns, by number. The saved file says
+        what is there now, so it can be counted how often to click until a plain one comes. -> the tiles where it didn't work"""
+        for attempt in range(5):
+            land, todo = self.land(area), []
+            for x, y in tiles:
+                looks = sorted(set(land.set.shapes.get(land_shape(land.corners_of(x, y), land.edges_of(x, y)), ())))
+                if (now := land.looks.get((x, y))) in looks and now[0] not in plain:
+                    if ahead := next((k for k in range(1, len(looks)) if looks[(looks.index(now) + k) % len(looks)][0] in plain), 0):
+                        todo.append((x, y, ahead))
+            if not todo or attempt == 4:
+                return [(x, y) for x, y, _ in todo]
+            self.view(area)
+            self.do("button", text="sbModeTerrain")
+            for x, y, ahead in todo:
+                at = (x + 0.5) * TILE, (y + 0.5) * TILE
+                self.desk.click(self.drv.view.pixel(*at, self.meters_up(land, *at)), "right", 1, "shift", times=ahead)
+            self.drv.view_mark = self.desk.view_mark(self.drv.view_mark["points"])
+            self.saved()
+
     def standing(self, area):
         return buildings(self.drv.check.files()[f"{area}.are"], self.tileset(area))
 
@@ -219,34 +495,65 @@ class Jobs:
             area, tag = (part.strip() for part in what.split(">", 1))
             area = self.area(area)
             self.drv.show_area(area)
-            top = ["Areas", self.shown(area)]
-            hits = [[*top, folder[-1], name] for folder in self.desk.branch(self.tree(True), top)
-                    for name in self.names([*top, folder[-1]]) if name.lower() == tag.lower()]
-            if len(hits) != 1:
-                raise ValueError(f"{len(hits)} objects in {area} have the tag {tag!r}. inspect_module '{area}.git' lists them.")
-            return self.edit(hits[0], values, save=True)
+            path, number = self.find_object(area, tag)
+            return self.edit(path, values, save=True, number=number)
         return self.fill(values, save=True)
 
-    def edit(self, path, values, save=False):
-        self.do("choose", path=path, then="Properties")
+    def find_object(self, area, tag):
+        """(path, number among equal names) of the object with a tag. The toolset lists names, not tags, so with several of the same name
+        their windows are opened until the tag fits."""
+        root = load_gff(self.drv.check.files()[f"{area}.git"])[0]
+        found = [(kind, name, entry) for name, kind in LISTS.items() for entry in root.get(name, []) if str(entry.get("Tag", "")).lower() == tag.lower()]
+        if len(found) != 1:
+            raise ValueError(f"{len(found)} objects in {area} have the tag {tag!r}. inspect_module '{area}.git' lists them.")
+        kind, listed_in, entry = found[0]
+        called = {tag.lower(), *names_of(entry)}
+        path = ["Areas", self.shown(area), {"store": "Merchants"}.get(kind, f"{kind.capitalize()}s")]
+        rows = [name for name, _ in self.desk.branch_rows(self.tree(True), path)]
+        hits = [(name, rows[:n].count(name) + 1 if rows.count(name) > 1 else None) for n, name in enumerate(rows) if name.lower() in called]
+        same = [str(e.get("Tag", "")).lower() for e in root[listed_in] if names_of(e) & names_of(entry)]
+        if tag.lower() in same and len(same) == len(hits):  # most likely in the file's order
+            hits.insert(0, hits.pop(same.index(tag.lower())))
+        for name, number in hits:
+            if len(hits) == 1:
+                return [*path, name], number
+            self.do("choose", path=[*path, name], then="Properties", number=number)
+            self.opened()
+            hits_here = self.desk.field_hits("Tag")
+            fields = [f for f in self.desk.fields(hits_here[0]) if f["id"] == hits_here[0]] if hits_here else []
+            self.do("button", text="Cancel")
+            if fields and str(fields[0].get("value", "")).lower() == tag.lower():
+                return [*path, name], number
+        raise RuntimeError(f"{tag} is in the saved module, but not found in the toolset's list under {' > '.join(path)}. Look.")
+
+    def edit(self, path, values, save=False, number=None):
+        self.do("choose", path=path, then="Properties", **({"number": number} if number else {}))
         return self.fill(values, save)
 
-    def fill(self, values, save=False):
-        """Fill in the open properties window, tab by tab, and close it with OK. All of it or nothing."""
-        for _ in range(40):  # it may still be opening
+    def opened(self):
+        """Wait for the properties window."""
+        for _ in range(200):  # it may still be opening
             if self.desk.form()["class"] != "TfrmFrame":
                 break
-            self.desk.panic.sleep(0.25)
+            self.desk.panic.sleep(0.05)
         else:
             raise RuntimeError("No properties window opened. Look.")
         self.waiting()
+
+    def fill(self, values, save=False):
+        """Fill in the open properties window, tab by tab, and close it with OK. All of it or nothing."""
+        self.opened()
         left, seen, done = dict(values), {}, []
         try:
-            for tab in next((names for _, names, _ in self.desk.tabs()), [None]):
-                if tab:
+            window = self.desk.form()["class"]
+            _, tabs, front = next(iter(self.desk.tabs()), (0, [None], 0))
+            known = {ON_TAB.get((window, plain(name))) for name in left}
+            for tab in sorted(tabs, key=lambda t: (t not in known, t != tabs[front] if 0 <= front < len(tabs) else False)):  # sorted keeps the order
+                if tab and next(iter(self.desk.tabs()), (0, tabs, -1))[2] != tabs.index(tab):
                     self.do("tab", tab=tab)
-                names = {f.get("name") or f.get("label") or f.get("part") for f in self.desk.fields() if f["kind"] != "button"}
+                names = {f.get("name") or f.get("label") or f.get("part") for f in self.desk.fields(False) if f["kind"] != "button"}
                 seen[tab] = sorted(names - {"", None})
+                ON_TAB.update({(window, plain(name)): tab for name in seen[tab]})
                 for name in list(left):
                     if len(self.desk.field_hits(name)) == 1:
                         value = left.pop(name)
@@ -276,6 +583,12 @@ class Jobs:
         self.do("field", id="eName", value=name)
         names = [row[-1] for hwnd, kind, _ in self.desk.lists() if kind == "TListBox" for row, _ in self.desk.list_rows(hwnd)]
         hit = best([[n] for n in names], [tileset])
+        if not hit and re.fullmatch(r"\w{3,16}", tileset):  # its file name, such as ttr01
+            try:
+                known = set_name(found_file(f"{tileset.lower()}.set", tuple(content.in_module(self.drv.check)[0]))[0])
+                hit = best([[n] for n in names], [known]) if known else []
+            except ValueError:
+                pass  # there is no such file: the list below helps
         if len(hit) != 1:
             self.do("button", text="Cancel")
             raise ValueError(f"No single tileset {tileset!r}. Nothing was made. Tilesets: {', '.join(names)}")
@@ -294,12 +607,101 @@ class Jobs:
         size = [self.drv.check.fields(f"{new[0]}.are", side) for side in ("Width", "Height")]
         return f"{new[0]} ({name}), {hit[0][0]}, {size[0]} x {size[1]} tiles"
 
+    # ---- conversations ----------------------------------------------------------
+    def conversation(self, name, lines):
+        """Write a whole conversation: lines as in write_conversation."""
+        name = name.strip().lower()
+        if not re.fullmatch(r"\w{1,16}", name):
+            raise ValueError("The name has 1 to 16 letters, digits and _")
+        files = self.drv.check.files()
+        if f"{name}.dlg" in files:
+            raise ValueError(f"{name} is there already. Nothing was changed. Take another name, or change it in the conversation editor: guide('conversations').")
+        lines = [talk_line(line, 0) for line in lines]
+        if not lines:
+            raise ValueError("Give at least one line")
+        haks, count = content.in_module(self.drv.check)[0], 0
+        for line in every_line(lines):
+            count += 1
+            for key in ("if", "do"):
+                script = str(line.get(key) or "").lower()
+                if script and f"{script}.ncs" not in files:
+                    try:
+                        found_file(f"{script}.ncs", haks)
+                    except ValueError:
+                        raise ValueError(f"The script {script!r} isn't in the module, or not compiled. Nothing was written. "
+                                         "Write and compile it first.") from None
+        self.do("menu", command="conversation editor")
+        self.waiting()
+        try:
+            for line in lines:
+                self.add_line(["Root"], None, line)
+            self.do("choose", path=["Root"], then="#8")
+            self.do("field", id="cbResRef", value=name)
+            self.do("button", text="Save")
+            self.waiting()
+            self.do("button", text="Done")
+        except Exception as err:
+            raise RuntimeError(f"{err} The conversation editor is still open with what was written so far. Look: finish it there, or close it.") from err
+        self.waiting()
+        self.saved()
+        data = self.drv.check.files().get(f"{name}.dlg")
+        if data is None:
+            raise RuntimeError(f"{name} is not in the saved module. Look.")
+        if wrong := talk_differs(lines, talk_in(data)):
+            return [f"SAVED as {name}, BUT NOT AS WANTED: {'; '.join(wrong[:6])}"]
+        return [f"OK: the conversation {name} is saved, with all {count} lines as wanted. Give it to a creature with set_properties, setting \"Conversation\"."]
+
+    def talk_tree(self):
+        for _ in range(100):  # it may still be opening
+            for hwnd, kind, _ in self.desk.lists():
+                if kind == "TTreeView" and [row[0] for row in self.desk.branch_rows(hwnd, [])][:1] == ["Root"]:
+                    return hwnd
+            self.desk.panic.sleep(0.1)
+        raise RuntimeError("The conversation editor isn't in front.")
+
+    def add_line(self, path, parent, line):
+        """Add a line under a row, and all that follows it. path: the rows on the way as they are shown, parent: the row's handle."""
+        tree = self.talk_tree()
+
+        def spot(way, handle):
+            rows = [row for _, row in self.desk.follow(tree, way)]
+            return {"path": way, **({"number": rows.index(handle) + 1} if len(rows) > 1 else {})}
+        before = {handle for _, handle in self.desk.branch_rows(tree, path)} if parent is None else {
+            handle for _, handle in self.desk.rows_below(tree, parent)}
+        self.do("choose", **spot(path, parent), then="#1")
+        if line["text"]:
+            self.do("type", text=line["text"])
+        self.do("button", text="OK")
+        after = self.desk.branch_rows(tree, path) if parent is None else self.desk.rows_below(tree, parent)
+        new = [row for row in after if row[1] not in before]
+        if len(new) != 1:
+            raise RuntimeError(f"The line {line['text'][:60]!r} was not added.")
+        way, handle = [*path, new[0][0]], new[0][1]
+        settings = [(tab, box, line.get(key), line.get(values)) for tab, box, key, values in (
+            ("Text Appears When", "cbCondition", "if", "if_values"), ("Actions Taken", "cbActionScript", "do", "do_values"),
+            ("Other Actions", "cbAnimation", "animation", None), ("Other Actions", "cbQuest", "quest", None),
+            ("Other Actions", "cbQuestEntry", "quest_entry", None)) if line.get(key)]
+        if settings:
+            self.do("choose", **spot(way, handle))
+        for tab, box, value, values in settings:
+            tabs = next(t for _, t, _ in self.desk.tabs() if any("Actions" in name for name in t))
+            self.do("tab", tab=next(name for name in tabs if name.lower().startswith(tab.lower())))
+            self.do("field", id=box, value=str(value))
+            if values:
+                self.do("parameters", values={str(k): str(v) for k, v in values.items()})
+        for reply in line["replies"]:
+            self.add_line(way, handle, reply)
+
     # ---- links -------------------------------------------------------------------
     def link(self, area, tag, to_area, to_tag):
         area, to_area = self.area(area), self.area(to_area)
         kind, other = self.passage(area, tag), self.passage(to_area, to_tag)
+        ways = {(way["from_area"], way["tag"], way["to_area"], way["to_tag"].removeprefix("WP_")) for way in gameplay.transitions(self.drv.check.files())[0]}
+        if {(area, tag, to_area, to_tag), (to_area, to_tag, area, tag)} <= ways:
+            return  # it is done already
         self.drv.show_area(area)
-        self.do("choose", path=["Areas", self.shown(area), {"door": "Doors", "trigger": "Triggers"}[kind], tag], then="Properties")
+        path, number = self.find_object(area, tag)
+        self.do("choose", path=path, then="Properties", **({"number": number} if number else {}))
         self.do("tab", tab="Area Transition")
         self.do("button", text="Setup Area Transition")
         self.do("field", id="Target Area", value=self.shown(to_area))
@@ -317,12 +719,25 @@ class Jobs:
         if any(moved):
             self.saved()
 
+    def first_tag(self, thing, ending):
+        """The tag its blueprint gives. None if the blueprint can't be found."""
+        name = f"{str(thing.get('TemplateResRef', '')).lower()}.{ending}"
+        files = self.drv.check.files()
+        try:
+            data = files.get(name) or found_file(name, tuple(content.in_module(self.drv.check)[0]))[0]
+        except ValueError:
+            return None
+        return str(load_gff(data)[0].get("Tag", ""))
+
     def passage(self, area, tag):
         for kind, rows in (("door", "Door List"), ("trigger", "TriggerList")):
             found = [o for o in self.drv.check.fields(f"{area}.git", rows) if str(o["Tag"]) == tag]
             if len(found) > 1:
                 raise ValueError(f"{len(found)} {kind}s in {area} have the tag {tag}. Give each its own first.")
             if found:
+                if tag == self.first_tag(found[0], "utd" if kind == "door" else "utt"):
+                    raise ValueError(f"{area} > {tag} still has the tag that every {kind} of its kind gets. Nothing was linked. Give it one of its own "
+                                     f"first: set_properties {area + ' > ' + tag!r} with a new Tag.")
                 return kind
         raise ValueError(f"{area} has no door or trigger with the tag {tag} in the saved module")
 
@@ -344,6 +759,94 @@ class Jobs:
         self.do("field", id="ePositionY", value=f"{spot[1]:.2f}")
         self.do("button", text="OK")
         return True
+
+
+TALK = {"text", "replies", "if", "if_values", "do", "do_values", "animation", "quest", "quest_entry"}
+
+
+def talk_line(line, depth):
+    """A line of a conversation as it should be, or what is wrong with it."""
+    line = {"text": line} if isinstance(line, str) else dict(line)
+    who = "player" if depth % 2 else "NPC"
+    if unknown := set(line) - TALK:
+        raise ValueError(f"A line has {', '.join(sorted(TALK))}, not {', '.join(sorted(unknown))}. Nothing was written.")
+    line["text"] = " ".join(str(line.get("text") or "").split())
+    if not line["text"] and who == "NPC" and not line.get("replies"):
+        raise ValueError("An NPC line needs a text. Nothing was written.")
+    line["replies"] = [talk_line(reply, depth + 1) for reply in line.get("replies") or []]
+    return line
+
+
+def every_line(lines):
+    for line in lines:
+        yield line
+        yield from every_line(line["replies"])
+
+
+def talk_in(data):
+    """The lines of a saved conversation, in the same form."""
+    root = load_gff(data)[0]
+    entries, answers = root.get("EntryList", []), root.get("ReplyList", [])
+
+    def values(entry, field):
+        return {str(p["Key"]): str(p["Value"]) for p in entry.get(field, [])}
+
+    def read(links, npc, depth):
+        out = []
+        for link in links:
+            line = (entries if npc else answers)[int(link["Index"])]
+            out.append({"text": next(iter(line["Text"].entries.values()), ""), "if": str(link.get("Active", "")), "do": str(line.get("Script", "")),
+                        "if_values": values(link, "ConditionParams"), "do_values": values(line, "ActionParams"), "quest": str(line.get("Quest", "")),
+                        "replies": [] if int(link.get("IsChild", 0)) or depth > 60 else read(
+                            line.get("RepliesList" if npc else "EntriesList", []), not npc, depth + 1)})
+        return out
+    return read(root.get("StartingList", []), True, 0)
+
+
+def talk_differs(want, have, where="start"):
+    if len(want) != len(have):
+        return [f"{len(have)} instead of {len(want)} lines after {where}"]
+    out = []
+    for a, b in zip(want, have):
+        out += [f"{key} of {a['text'][:40]!r} is {b[key]!r}" for key in ("text", "if", "do", "if_values", "do_values")
+                if (str(a.get(key) or "").lower() if key in ("if", "do") else {str(k): str(v) for k, v in (a.get(key) or {}).items()}
+                    if "_" in key else a[key]) != b[key]]
+        out += [f"{a['text'][:40]!r} has no journal entry"] if a.get("quest") and not b["quest"] else []
+        out += talk_differs(a["replies"], b["replies"], repr(a["text"][:40]))
+    return out
+
+
+def names_of(entry):
+    """What an object in the saved file may be called in the toolset's list."""
+    parts = []
+    for field in ("FirstName", "LastName", "LocName", "LocalizedName"):
+        value = entry.get(field)
+        own = next(iter(getattr(value, "entries", {}).values()), "")
+        parts.append(str(own or palette.text_of(int(getattr(value, "strref", -1)))).strip().lower())
+    first, last, *others = parts
+    return {n for n in (first, f"{first} {last}".strip(), *others) if n}
+
+
+def set_name(data):
+    """What a tileset file calls itself in plain words."""
+    own, number = (re.search(rb"(?im)^[ \t]*" + key + rb"[ \t]*=[ \t]*(\S.*?)[ \t]*\r?$", data) for key in (b"UnlocalizedName", b"DisplayName"))
+    return (palette.text_of(int(number[1])) if number and number[1].isdigit() else "") or (own[1].decode("latin1") if own else "")
+
+
+@functools.cache
+def look_of(model, haks):
+    """(size of a tile's model, faces of its floor): the plain ones have the least of both."""
+    try:
+        size, floor = len(found_file(f"{model}.mdl", haks)[0]), found_file(f"{model}.wok", haks)[0].decode("latin1")
+    except ValueError:
+        return 10 ** 9, 10 ** 9
+    faces = re.search(r"faces\s+(\d+)", floor)
+    return size, int(faces[1]) if faces else 10 ** 6
+
+
+def within(at, tiles):
+    """A little inside the area: a click exactly on its border may miss the ground."""
+    return min(max(at, 1.5), tiles * TILE - 1.5)
 
 
 def landed(old, now, spot, tag=None):

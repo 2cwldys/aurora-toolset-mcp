@@ -1,6 +1,9 @@
 # Items, custom gear and merchants
 
 ## Item blueprints
+**Quickest:** `edit_blueprint` with kind "item": copies or opens one, fills in name, tag, descriptions ("meDescIdentified", "meDescUnidentified") and cost, adds
+and removes effects with their values, and saves. An unknown effect or value changes nothing and lists the right ones. Below: what it all means,
+and the steps by hand for looks and the rest.
 New: Wizards > Item Wizard (type, name, quality, category), or better, right-click a standard item > Edit Copy.
 Blueprint = <resref>.uti. Loose items in an area are `"List"` in the .git.
 

@@ -1,4 +1,6 @@
 # Creature Properties
+**Quickest:** `edit_blueprint` with kind "creature" and copy_of makes your own from any creature, with all settings at once; then `place` it by its
+file name. `set_properties` changes one that is placed. Skills, feats, spells and equipment need the steps below.
 Open: right-click a placed creature or a palette blueprint > Properties. Standard blueprints are read-only: right-click > Edit Copy
 (Custom palette) and change the copy. Only one creature editor can be open. Set a short unique Tag and Blueprint ResRef (16 max).
 Placed = `"Creature List"` in <area>.git; blueprint = <resref>.utc. Buttons: Inventory, OK, Cancel.

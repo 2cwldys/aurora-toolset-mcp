@@ -18,14 +18,16 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `labels.py` | What each box in a dialog is called |
 | `delphi.py` | Reads the toolset's own list of controls: drawn labels, icons, colors, text grids. Never writes |
 | `tables.py` | Reads and changes tables: skills, feats, spells, faction feelings, search results |
-| `jobs.py` | Whole jobs in one call: place, new area, properties, links; each saved and checked |
+| `jobs.py` | Whole jobs in one call: ground, place, new area, properties, blueprints, conversations, links; each saved and checked |
+| `land.py` | Plans ground, heights and roads from the tileset's own tiles, before anything is clicked |
+| `walk.py` | Where a creature can stand, from the tiles' walk maps |
 | `palette.py` | The palettes' names, read from the game's files, which is instant |
 | `original.py` | Puts the copy into the user's module, after they tested it or with `dont_ask.txt` |
 | `file_window.py` | Open and Save windows: says the folder, uses the one the person asked for, reports the full path |
 | `popups.py` | What the toolset's questions mean |
 | `compiler.py` | Reads the script compiler's answer and explains it |
 | `shield.py` | Keeps the toolset away from the user's pointer and focus |
-| `pointer.py` | The agent's visible cursor |
+| `pointer.py` | The agent's visible cursor, and the orange frames |
 | `panic.py` | Ctrl+Alt+End |
 | `capture.py`, `preview.py` | Pictures; small previews and videos, and their cleanup |
 | `leftovers.py` | Removes the temp folders of our own sessions |
@@ -71,9 +73,18 @@ The script editor draws compiler output itself. `compiler.py` searches the tools
 the previous compile is the new answer.
 
 ## Positions in an area
-`fit_view` looks straight down, zooms out until the whole area shows, and finds its corners: outdoors by the red outline, indoors
-by the block that the area forms on the flat grey. Four corners give exact pixels for any position in meters. If the camera or
-area changes, clicking is refused until it is calibrated again.
+`fit_view` looks straight down and zooms out until the whole area shows. The camera is then above the middle of the area, so one scale gives exact
+pixels for any position in meters, also on raised ground. The toolset's status bar, which names the spot under the pointer, confirms it.
+No grid is needed. If the camera or area changes, those spots no longer agree, and clicking is refused until it is calibrated again.
+
+## Planning the ground
+`land.py` knows a tile by its four corners (terrain, height) and four edges (road, stream, wall ...). The toolset can only show a combination
+that the tileset has a tile for, so a plan is checked in full before the first click. A road finds its way like a route planner, and takes a slope
+only where there is a tile for it. After saving, the area is read back and compared with the plan.
+
+## Fast mode
+Each question to the toolset is answered between two pictures it draws, about 8 milliseconds. So fast mode asks less: rows of trees come from its memory,
+only the value that is needed is read, and fixed pauses are replaced by `caught_up()`.
 
 `list_door_slots` computes where doors fit from the tileset's `.set` file and the placed tiles. It matches all 7 doors in the
 test module's original areas exactly.

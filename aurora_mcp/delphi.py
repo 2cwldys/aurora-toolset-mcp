@@ -96,6 +96,30 @@ class Inside:
                 out.append((kind, self.name(part), self.caption(part) if kind == "TLabel" else self.hint(part), bool(state[1]), (x, y, x + width, y + height)))
         return out
 
+    # ---- trees ---------------------------------------------------------
+    def rows_from(self, row):
+        """[(name, handle)] of a tree row and those after it on the same level. Asking the toolset takes two questions for each, and
+        every question waits until it has drawn its window. None if anything doesn't fit: then ask."""
+        out = []
+        while row:
+            after, node = self.number(row + 4), self.number(row + 20)
+            if len(out) >= 5000 or self.kind(node) != "TTreeNode" or self.number(node + 16) != row:  # the node names its row
+                return None
+            words = self.number(node + 8)
+            name = self.text(words)
+            if words and not name:
+                return None
+            out.append((name.strip(), row))
+            row = after
+        return out
+
+    def rows_under(self, row):
+        """The same for the rows directly under one. None if that row can't be read."""
+        node = self.number(row + 20)
+        if self.kind(node) != "TTreeNode" or self.number(node + 16) != row:
+            return None
+        return self.rows_from(self.number(row + 8))
+
     # ---- grids ---------------------------------------------------------
     def _slot(self, holder, index):
         """Entry of Delphi's sparse list: a list of pages that are only there if used."""

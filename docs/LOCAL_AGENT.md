@@ -63,6 +63,10 @@ really ran, and sends it back for what is missing.
 **A slow model waits while you type,** so it doesn't build on what you are about to change. After 20 seconds without a key it goes on.
 A quick one, under 4 seconds an answer, just keeps working.
 
+**Fast mode:** say "quickly", "fast mode" or "autopilot" in your request, or type `/fast` before it. The program itself listens for these words, so it works
+with every model. In one try the 4B opened a module, raised a hill, led a road up to it and placed two things in 27 seconds, against 44 at the
+normal pace. The model thinks as long as before; only the toolset gets quicker.
+
 **It saves often:** after each job, and by itself every two minutes between steps.
 
 | | |
@@ -72,6 +76,7 @@ A quick one, under 4 seconds an answer, just keeps working.
 | `/new` | Starts a new talk |
 | `/resume` | Goes on with the last one, also days later |
 | `/forget` | Deletes all saved talks |
+| `/fast` | Your next request runs in fast mode |
 | `/think` | Lets it think before each step: slower, but better for hard tasks. Again turns it off |
 | `/model`, `/help`, `/quit` | |
 

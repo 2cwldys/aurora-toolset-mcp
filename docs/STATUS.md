@@ -8,11 +8,17 @@ Last updated 2026-12-23. "Proven" means done on the real toolset and then confir
 |---|---|
 | Running beside the user | Own cursor, menus at that cursor, no focus taken, also with the game open (slower) |
 | Areas | New interior through the wizard; terrain painted; house and home interior placed on the intended tiles |
+| Ground | Hills raised and leveled, water, trees, roads (also up a slope), streams; checked tile by tile against the plan; Rural, Forest, City Exterior |
+| Caves | Two rooms and a corridor in "Mines and Caverns"; a cave mouth and a ramp put into a cliff |
+| Where buildings fit | The forecast compared with the toolset itself in 8 places, all the same |
+| Empty floor | 80 and 36 tiles changed to their plainest look |
+| Trapped creatures | One in new woods was moved to free ground, and the area saved |
+| Fast mode | All one-call tools; also with the local agent |
 | Views | `fit_view` outdoors and indoors, camera moves; changing between five open areas, one with 149 objects |
 | Turning buildings | Houses, inn, barn and farm by one, two and three quarters; read back from the saved tiles |
 | Doors | One in a house and one in its interior, both in the computed slots, linked both ways |
 | Transitions | Door to door (also of a turned building) and trigger to trigger, both ways, with arrival waypoints |
-| Whole jobs in one call | `place` (features, doors, placeables), `new_area`, `set_properties`, `link_areas`; most take 5 to 17 seconds |
+| Whole jobs in one call | `place`, `new_area`, `shape_terrain`, `set_properties`, `edit_blueprint` (item with effects, creature, placeable), `write_conversation`, `make_script`, `link_areas` |
 | Creatures | Stats, tag, equipment, backpack, conversation |
 | Encounters | Drawn, with a spawn point |
 | Loot | Locked chest with items and random treasure |
@@ -45,7 +51,6 @@ Last updated 2026-12-23. "Proven" means done on the real toolset and then confir
 - Replacing the original module after your yes, or with `dont_ask.txt`: done with real module files, not yet at the end of a real session.
 - Real-mouse mode.
 - Haks and the CEP.
-- The local agent building something: `qwen3.5:9b` has only read guides and scripts and answered questions.
 - Linux: scripts written, never run with the real toolset.
 
 ## Not done yet

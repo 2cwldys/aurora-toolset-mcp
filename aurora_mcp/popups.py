@@ -6,6 +6,12 @@ KNOWN = (
                                 "Not sure: ask the user, because No deletes that backup."),
     (r"no .?void main", "Fine only for an include file or a conditional script (StartingConditional: Yes). For any other script "
                         "its text is broken: No, look at the code, and write it again."),
+    (r"invalid locations", "THE AREA IS NOT SAVED: a creature stands where nobody can walk, such as in trees, in a wall or in deep water. "
+                           "OK, then move it: its right-click command 'Adjust Location'."),
+    (r"original link will be overwritten", "One of the two leads somewhere already, and that way would be lost. Yes only if the user wants "
+                                           "it changed. Otherwise No, and take another door or trigger."),
+    (r"has not been given a tag", "Its tag is the one every object of its kind gets, so the link could lead to the wrong one. No, then Cancel until "
+                                  "the area is back, give it a tag of its own with set_properties, and link again."),
     (r"requires that the current area be saved", "Normal when linking two areas: Yes."),
     (r"script resource .* not found", "An #include names a file that doesn't exist. OK, then correct the name, or write and save that "
                                       "include first."),

@@ -137,8 +137,14 @@ def see_through(hwnd):
     return bool(cloaked.value) or bool(style & win32con.WS_EX_TRANSPARENT)
 
 
+CAPTIONED = {"TButton", "TBitBtn", "TPanel", "TStaticText", "Static", "TCheckBox", "TRadioButton", "TGroupButton"}
+
+
 def control_text(hwnd, limit=400):
     buf, got = ctypes.create_unicode_buffer(limit), ctypes.c_size_t()
+    if win32gui.GetClassName(hwnd) in CAPTIONED:  # Windows keeps these itself. Asking the toolset waits until it has drawn its window
+        user32.InternalGetWindowText(wintypes.HWND(hwnd), buf, limit)
+        return buf.value
     WindowText(hwnd, win32con.WM_GETTEXT, limit, ctypes.cast(buf, wintypes.LPVOID),
                win32con.SMTO_ABORTIFHUNG, 500, ctypes.byref(got))
     return buf.value
@@ -146,7 +152,7 @@ def control_text(hwnd, limit=400):
 
 class ToolsetWindow:
     """Uses the real mouse and keyboard. See background.py for the mode that leaves them free."""
-    takes_mouse = True
+    takes_mouse, fast = True, False
     origin = (0, 0)  # where the pictured monitor starts
 
     def __init__(self, exe=None, module=None, attach=False, wait=90):
@@ -195,12 +201,23 @@ class ToolsetWindow:
         """Toolset windows, front to back."""
         out = []
         for hwnd in self._top_level():
-            left, top, right, bottom = win32gui.GetWindowRect(hwnd)
-            if pid_of(hwnd) == self.pid and right - left > 1 and bottom - top > 1:
-                out.append({"hwnd": hwnd, "class": win32gui.GetClassName(hwnd),
-                            "title": win32gui.GetWindowText(hwnd),
-                            "rect": (left, top, right, bottom)})
+            try:
+                left, top, right, bottom = win32gui.GetWindowRect(hwnd)
+                if pid_of(hwnd) == self.pid and right - left > 1 and bottom - top > 1:
+                    out.append({"hwnd": hwnd, "class": win32gui.GetClassName(hwnd),
+                                "title": win32gui.GetWindowText(hwnd),
+                                "rect": (left, top, right, bottom)})
+            except win32gui.error:
+                continue  # it closed just now
         return out
+
+    def rest(self, seconds):
+        """A pause that gives the toolset, and whoever watches, a moment. Fast mode only waits until the toolset has handled everything."""
+        if self.fast and hasattr(self, "caught_up"):
+            self.caught_up(2)
+            self.panic.check()
+        else:
+            self.panic.sleep(seconds)
 
     def titles(self):
         return [win32gui.GetWindowText(h) for h in self._top_level(minimized=True) if pid_of(h) == self.pid]

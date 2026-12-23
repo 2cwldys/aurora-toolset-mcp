@@ -24,9 +24,14 @@ class Forms:
     def tabs(self):
         """[(tab control, [names], which is in front)] in the front window."""
         from background import Scratch, ask
-        out = []
-        for hwnd in self._children(self.form()["hwnd"]):
+        out, form = [], self.form()
+        steady = "Properties" in form["title"]  # its tabs stay as they are. Elsewhere they are open files, and change
+        kept = getattr(self, "_tabs", {}) if steady else {}
+        for hwnd in self._children(form["hwnd"]):
             if win32gui.GetClassName(hwnd) not in ("TPageControl", "TTabControl"):
+                continue
+            if names := kept.get((form["hwnd"], form["title"], hwnd)):
+                out.append((hwnd, names, ask(hwnd, 0x130B)))
                 continue
             names = []
             with Scratch(self.pid) as memory:
@@ -37,6 +42,8 @@ class Forms:
                     names.append(memory.text(100))
             if any(names):
                 out.append((hwnd, names, ask(hwnd, 0x130B)))
+        if steady:
+            self._tabs = {(form["hwnd"], form["title"], hwnd): names for hwnd, names, _ in out}
         return out
 
     def area_tabs(self, areas):
@@ -80,7 +87,11 @@ class Forms:
                         right = min(right, end)
                         break
             self.click(win32gui.ClientToScreen(hwnd, ((left + right) // 2, (top + bottom) // 2)))
-            time.sleep(0.25)
+            for _ in range(25):
+                self.panic.sleep(0.01)
+                if ask(hwnd, 0x130B) == index:
+                    break
+            self.rest(0.2)
             if ask(hwnd, 0x130B) != index:
                 raise RuntimeError(f"The {name} tab didn't open. Something may be waiting for an answer: look at the picture.")
             return
@@ -104,8 +115,10 @@ class Forms:
         except Exception:  # names are a help, never a reason to fail
             return {}, {}, {}, []
 
-    def fields(self):
-        """Boxes of the front window: [{id, kind, value, box, ...}]. id is only valid until the window changes."""
+    def fields(self, values=True):
+        """Boxes of the front window: [{id, kind, value, box, ...}]. id is only valid until the window changes. values: True, or the id of
+        the only box whose value matters, or False. Each value is a question to the toolset, and it answers only between two pictures
+        it draws: in a large window that adds up to a second."""
         from background import ask
         from labels import spoken
         from toolset_window import control_text
@@ -122,14 +135,15 @@ class Forms:
             entry = {"id": hwnd, "box": self._box(win32gui.GetWindowRect(hwnd))}
             if part:
                 entry["part"] = part
+            asked = values is True or values == hwnd and values is not False
             if kind in BOXES or kind.endswith("Edit") and kind != "TSEdit" and kind != "Edit":
-                entry.update(kind="text", value=control_text(hwnd, 2000))
+                entry.update(kind="text", **({"value": control_text(hwnd, 2000)} if asked else {}))
             elif "ComboBox" in kind:
-                entry.update(kind="choice", value=control_text(hwnd), choices=ask(hwnd, 0x146))
+                entry.update(kind="choice", **({"value": control_text(hwnd), "choices": ask(hwnd, 0x146)} if asked else {}))
             elif "CheckBox" in kind or "RadioButton" in kind or kind == "TGroupButton":
-                entry.update(kind="tick", name=control_text(hwnd).replace("&", ""), value=bool(ask(hwnd, 0xF0)))
+                entry.update(kind="tick", name=control_text(hwnd).replace("&", ""), **({"value": bool(ask(hwnd, 0xF0))} if asked else {}))
             elif kind == "TTrackBar":
-                entry.update(kind="slider", value=ask(hwnd, 0x400), range=(ask(hwnd, 0x401), ask(hwnd, 0x402)))
+                entry.update(kind="slider", **({"value": ask(hwnd, 0x400), "range": (ask(hwnd, 0x401), ask(hwnd, 0x402))} if asked else {}))
             elif hwnd in colors and (not part.startswith("Panel") or entry["box"][2] - entry["box"][0] < 80):
                 entry.update({"kind": "color", "value": colors[hwnd]} if not part.startswith("Panel") else
                              {"kind": "button", "name": part, "value": colors[hwnd]})
@@ -176,7 +190,7 @@ class Forms:
     def field_hits(self, name):
         """The boxes of the front window with this label or internal name."""
         plain = lambda text: text.replace(" ", "").strip(":.").lower()
-        return [f["id"] for f in self.fields() if f["kind"] != "button"
+        return [f["id"] for f in self.fields(False) if f["kind"] != "button"
                 and plain(str(name)) in [plain(f.get(k) or "") for k in ("name", "label", "part")]]
 
     def field_id(self, name):
@@ -206,7 +220,7 @@ class Forms:
         """Fill in one box the way a person would, and read it back."""
         from background import ask
         from toolset_window import control_text
-        known = {f["id"]: f for f in self.fields()}
+        known = {f["id"]: f for f in self.fields(hwnd)}
         if hwnd not in known:
             raise ValueError("That box isn't in the front window any more. Use read_form again.")
         field = known[hwnd]
@@ -216,8 +230,11 @@ class Forms:
             wanted = str(value).strip().lower() in ("true", "yes", "on", "1")
             if field["value"] != wanted:
                 win32gui.PostMessage(hwnd, 0xF5, 0, 0)
-                self.panic.sleep(0.25)
-            got = bool(ask(hwnd, 0xF0))
+            for _ in range(12):
+                got = bool(ask(hwnd, 0xF0))
+                if got == wanted:
+                    break
+                self.panic.sleep(0.03)
             if got != wanted:
                 raise RuntimeError("The tick didn't change")
             return str(got)
@@ -245,7 +262,7 @@ class Forms:
             parent, number = win32gui.GetParent(hwnd), win32gui.GetDlgCtrlID(hwnd) & 0xFFFF
             for note in (1, 9):  # selection changed, and confirmed
                 win32gui.PostMessage(parent, 0x111, note << 16 | number, hwnd)
-            self.panic.sleep(0.25)
+            self.rest(0.25)
             return control_text(hwnd)
         if field["kind"] == "text":
             return self._fill(hwnd, str(value))
@@ -300,16 +317,19 @@ class Forms:
         ask(hwnd, 0xB1, 0, 0xFFFFFFFF)  # select everything
         if text:
             self.clicked = hwnd
-            for letter in text.replace("\r\n", "\n").replace("\n", "\r"):
+            for count, letter in enumerate(text.replace("\r\n", "\n").replace("\n", "\r"), 1):
                 self.panic.check()
                 win32gui.PostMessage(hwnd, 0x102, ord(letter), 1)
-                time.sleep(0.004)
+                if not self.fast:
+                    time.sleep(0.004)
+                elif not count % 200:
+                    self.rest(0)
         else:
             win32gui.PostMessage(hwnd, 0x100, 0x2E, 1)
-        time.sleep(0.15)
+        self.rest(0.15)
         got = control_text(hwnd, len(text) + 200)
         self.hotkey("tab")  # leaving the box is what makes some editors accept the value
-        time.sleep(0.15)
+        self.rest(0.15)
         if got.replace("\r\n", "\n") != text.replace("\r\n", "\n"):
             raise RuntimeError(f"The box now holds {got[:100]!r}. It may have a limit or accept only numbers.")
         return control_text(hwnd, len(text) + 200) if win32gui.IsWindow(hwnd) else got
@@ -317,7 +337,7 @@ class Forms:
     def press_button(self, name, number=1):
         """Press a button of the front window by its text. number picks one of several with the same text."""
         for _ in range(12):  # a window that is still opening gets its buttons a moment later
-            hits = [f for f in self.fields() if f["kind"] == "button"
+            hits = [f for f in self.fields(False) if f["kind"] == "button"
                     and name.strip(" .<>").lower() in (f["name"].strip(" .<>").lower(), f.get("part", "").lower())]
             if len(hits) >= number and not hits[number - 1].get("disabled"):
                 break
@@ -336,4 +356,4 @@ class Forms:
         left, top, right, bottom = win32gui.GetWindowRect(hit["id"])
         self.point_at(((left + right) // 2, (top + bottom) // 2), pressed=True)
         win32gui.PostMessage(hits[number - 1]["id"], 0xF5, 0, 0)
-        time.sleep(0.4)
+        self.rest(0.4)

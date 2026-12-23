@@ -21,6 +21,27 @@ can't pass on messages in between, use `local_agent\tell.cmd`: type a line there
 
 The toolset, and the area or editor you are in, stay open between requests. Ask if you want it closed.
 
+## Fast mode
+Say it in your request: "use fast mode", "quickly", "on autopilot". Nothing has to be switched on.
+
+- It is for that one request. Afterwards the normal pace is back; it also ends by itself after three minutes without a step.
+- Pauses go down to what the toolset itself needs, and the agent works without pictures unless something looks wrong.
+- What you left open, the agent decides, and tells you at the end.
+- Saving, checks, talking to it in between and Ctrl+Alt+End stay the same. It still asks before anything is deleted or overwritten.
+
+Take the normal pace when you want to watch closely and catch what you don't like.
+
+## The orange frame
+While the agent is in control, the toolset's windows have an orange frame. It goes away when you press Ctrl+Alt+End and when the agent's
+session ends. It is only a sign: clicks go through it.
+
+## Hills, roads, caves and empty floors
+You can ask for ground in plain words: "raise a hill there", "make the ground even", "lead a road up to it", "dig two rooms with a corridor".
+The agent first works out whether the tileset has tiles for it, and says so if not.
+
+The toolset strews rocks, bushes and rubble over new ground, and they can't be deleted. Ask for "an empty floor", and the agent swaps each tile for
+its plainest look. By hand: without a brush, Shift+right-click a tile until it is bare. Or click the same terrain on the same spot again and again.
+
 ## Stop: Ctrl+Alt+End
 Works from any program, and stops everything at once, even halfway through a step. It stays stopped. To go on, tell Claude to
 continue. There is no key for that, so it never starts again by accident.

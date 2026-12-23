@@ -1,0 +1,360 @@
+"""Plans ground, heights and roads before anything is clicked: which tiles a tileset has, what fits where, and how a road gets there.
+
+A tile is known by its four corners (terrain and height) and what crosses its four edges (road, stream, wall ...). The toolset can
+only show a combination that the tileset has a tile for, so all of it can be worked out from the tileset's file."""
+import copy
+import heapq
+
+from module_check import load_gff
+from terrain import TILE, buildings
+
+AROUND = ((0, 1), (1, 1), (1, 0), (0, 0))  # corners of a tile, clockwise from the northwest
+SIDES = ((0, 1), (1, 0), (0, -1), (-1, 0))  # north, east, south, west: the order of its edges
+SIDE_NAMES = ("north", "east", "south", "west")
+
+
+def edge(x, y, side):
+    """One name for an edge from either of its two tiles: 'h' lies at the south of tile (x, y), 'v' at its west."""
+    return [(x, y + 1, "h"), (x + 1, y, "v"), (x, y, "h"), (x, y, "v")][side]
+
+
+def shape(corners, edges):
+    """The same for every height a tile can be lifted to."""
+    low = min(h for _, h in corners)
+    return tuple((name, h - low) for name, h in corners), tuple(edges)
+
+
+def turned(four, turns):
+    """What is where after quarter turns counterclockwise."""
+    return four[turns:] + four[:turns]
+
+
+class Land:
+    """The ground of an area as it could be. Change it, then ask missing() what the tileset has no tile for."""
+    def __init__(self, are_data, tileset):
+        self.set, self.corner, self.edge, self.fixed = tileset, {}, {}, {}
+        self.looks = {}  # {tile: (its number in the tileset, quarter turns)}
+        root, _ = load_gff(are_data)
+        self.width, self.height = int(root["Width"]), int(root["Height"])
+        self.size = self.width, self.height
+        for index, tile in enumerate(root["Tile_List"]):
+            x, y, number = index % self.width, index // self.width, int(tile["Tile_ID"])
+            if number not in tileset.tiles:
+                continue
+            turn, lift = int(tile["Tile_Orientation"]) % 4, int(tile.get("Tile_Height", 0))
+            self.looks[(x, y)] = number, turn
+            for (dx, dy), (name, high) in zip(AROUND, turned(tileset.tiles[number], turn)):
+                self.corner.setdefault((x + dx, y + dy), (name, high + lift))
+            for side, what in enumerate(turned(tileset.edges[number], turn)):
+                if what:
+                    self.edge[edge(x, y, side)] = what
+        for building in buildings(are_data, tileset):
+            for spot in building["covers"]:
+                self.fixed[tuple(spot)] = building["name"]
+        self.remove, self.clear = [], []  # tiles whose building goes, tiles that get their plainest look
+        self.was = copy.copy(self.corner), copy.copy(self.edge)
+
+    def inside(self, x, y):
+        return 0 <= x < self.width and 0 <= y < self.height
+
+    def tiles(self):
+        return [(x, y) for y in range(self.height) for x in range(self.width)]
+
+    def corners_of(self, x, y):
+        return [self.corner[(x + dx, y + dy)] for dx, dy in AROUND]
+
+    def edges_of(self, x, y):
+        return [self.edge.get(edge(x, y, side), "") for side in range(4)]
+
+    def fits(self, x, y, edges=None):
+        """Is there a tile for this place as it is now? Under a building nothing may change."""
+        if (x, y) in self.fixed:
+            now = self.corner, self.edge
+            here = self.corners_of(x, y), edges or self.edges_of(x, y)
+            self.corner, self.edge = self.was
+            before = self.corners_of(x, y), self.edges_of(x, y)
+            self.corner, self.edge = now
+            return here == before
+        return shape(self.corners_of(x, y), edges or self.edges_of(x, y)) in self.set.shapes
+
+    def missing(self):
+        """[(tile, why)]: places that would have no tile."""
+        out = []
+        for x, y in self.tiles():
+            if self.fits(x, y):
+                continue
+            if (x, y) in self.fixed:
+                out.append(((x, y), f"{self.fixed[(x, y)]} stands there"))
+                continue
+            corners = [f"{side} {name}" + (f" {high}" if len({h for _, h in self.corners_of(x, y)}) > 1 else "")
+                       for side, (name, high) in zip(("NW", "NE", "SE", "SW"), self.corners_of(x, y))]
+            crossing = [f"{what} to the {side}" for side, what in zip(SIDE_NAMES, self.edges_of(x, y)) if what]
+            out.append(((x, y), "no tile has " + ", ".join(corners) + (" with " + ", ".join(crossing) if crossing else "")))
+        return out
+
+    # ---- changing it ---------------------------------------------------
+    def paint(self, corners, name):
+        for spot in corners:
+            self.corner[spot] = (name, self.corner[spot][1])
+
+    def set_heights(self, heights):
+        """{corner: level}. Next to them the ground follows, as in the toolset: neighbours never differ by more than one level."""
+        if not self.set.heights:
+            raise ValueError("This tileset is flat: its ground can't be raised or lowered")
+        for spot, high in heights.items():
+            self.corner[spot] = (self.corner[spot][0], max(0, high))
+        todo, keep = list(heights), set(heights)
+        while todo:
+            x, y = todo.pop()
+            high = self.corner[(x, y)][1]
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    spot = (x + dx, y + dy)
+                    if spot not in self.corner or spot in keep:
+                        continue
+                    name, now = self.corner[spot]
+                    to = min(max(now, high - 1), high + 1)
+                    if to != now:
+                        self.corner[spot] = (name, to)
+                        todo.append(spot)
+
+    def link(self, tiles, what):
+        """Lead a road, stream or wall from the middle of each tile to the next one."""
+        for (x, y), (x2, y2) in zip(tiles, tiles[1:]):
+            if (x2 - x, y2 - y) not in SIDES:
+                raise ValueError(f"({x}, {y}) and ({x2}, {y2}) aren't next to each other")
+            self.edge[edge(x, y, SIDES.index((x2 - x, y2 - y)))] = what
+
+    def route(self, start, end, what, straight=0.3):
+        """The shortest way for a road or such, over slopes only where the tileset has a tile for it: (tiles, None). If there is none,
+        (None, the nearest tile it could reach). It may use pieces of the same kind that are there already, which costs less."""
+        if not self.inside(*start) or not self.inside(*end):
+            raise ValueError(f"A path runs from tile to tile inside the area, 0 to {self.width - 1} and 0 to {self.height - 1}")
+
+        def with_edges(tile, sides):
+            edges = self.edges_of(*tile)
+            for side in sides:
+                if side is not None:
+                    if edges[side] not in ("", what):
+                        return None
+                    edges[side] = what
+            return edges
+        queue, seen = [(0, 0, start, None, (start,))], set()
+        count = 0
+        while queue:
+            cost, _, tile, came, way = heapq.heappop(queue)
+            if tile == end:
+                edges = with_edges(tile, [came])
+                if edges and self.fits(*tile, edges):
+                    return list(way), None
+                continue
+            if (tile, came) in seen:
+                continue
+            seen.add((tile, came))
+            for side, (dx, dy) in enumerate(SIDES):
+                to = tile[0] + dx, tile[1] + dy
+                if side == came or not self.inside(*to) or to in way:
+                    continue
+                edges = with_edges(tile, [came, side])
+                if not edges or not self.fits(*tile, edges):
+                    continue
+                there = self.edge.get(edge(*tile, side)) == what
+                bend = straight if came is not None and side != (came + 2) % 4 else 0
+                count += 1
+                heapq.heappush(queue, (cost + (0.2 if there else 1) + bend, count, to, (side + 2) % 4, (*way, to)))
+        reached = [t for t, came in seen if came is not None and self.fits(*t, with_edges(t, [came]) or ["?"] * 4)]
+        return None, min(reached, key=lambda t: abs(t[0] - end[0]) + abs(t[1] - end[1]), default=None)
+
+    # ---- buildings and features ------------------------------------------
+    def group_problem(self, group, x, y, turns, exact=False):
+        """Why a feature or group can't stand there with this turn, or None if it can. Like the toolset, it changes the terrain below
+        and lets the tiles around follow: a gate brings the ends of its wall along. Heights stay. exact: only if everything around fits already."""
+        info, ids = self.set.groups[group], self.set.group_tiles[group]
+        place = {}
+        for index, number in enumerate(ids):
+            if number < 0:
+                continue
+            dx, dy = index % info["columns"], index // info["columns"]
+            for _ in range(turns):
+                dx, dy = -dy, dx
+            place[(x + dx, y + dy)] = number
+        if outside := [spot for spot in place if not self.inside(*spot)]:
+            return f"it needs {len(place)} tiles and {outside[0]} is outside the area"
+        if taken := sorted({self.fixed[spot] for spot in place if spot in self.fixed}):
+            return f"{', '.join(taken)} stands there"
+        lifts, new, below, reasons = set(), {}, {}, []
+        for spot, number in place.items():
+            corners, edges = turned(self.set.tiles[number], turns), turned(self.set.edges[number], turns)
+            lifts.add(min(h for _, h in self.corners_of(*spot)) - min(h for _, h in corners))
+            here = self.corners_of(*spot)
+            if shape(corners, "")[0] != shape(here, "")[0]:
+                want = ", ".join(f"{side} {name} {high}" for side, (name, high) in zip(("NW", "NE", "SE", "SW"), corners))
+                have = ", ".join(f"{side} {name} {high}" for side, (name, high) in zip(("NW", "NE", "SE", "SW"), self.corners_of(*spot)))
+                reasons.append(f"the ground of tile {spot} doesn't fit: it needs {want} and has {have}")
+                if exact or [h - min(h for _, h in corners) for _, h in corners] != [h - min(h for _, h in here) for _, h in here]:
+                    return reasons[-1]
+                below.update({(spot[0] + a, spot[1] + b): (name, now[1]) for (a, b), (name, _), now in zip(AROUND, corners, here)})
+            for side, (dx, dy) in enumerate(SIDES):
+                if (spot[0] + dx, spot[1] + dy) in place:
+                    continue
+                if (here := self.edge.get(edge(*spot, side), "")) != edges[side]:
+                    new[edge(*spot, side)] = (spot[0] + dx, spot[1] + dy), edges[side], (
+                        f"at the {SIDE_NAMES[side]} of tile {spot} it needs {edges[side] or 'nothing crossing'}, and there is {here or 'nothing'}")
+        if len(lifts) > 1:
+            return "its tiles would lie at different heights"
+        reasons += [why for _, _, why in new.values()]
+        if exact or not reasons:
+            return reasons[0] if reasons else None
+        before = self.corner, self.edge
+        self.corner, self.edge = {**self.corner, **below}, {**self.edge, **{line: what for line, (_, what, _) in new.items()}}
+        try:
+            around = {(a + dx, b + dy) for a, b in place for dx in (-1, 0, 1) for dy in (-1, 0, 1)} - set(place)
+            return reasons[0] if any(self.inside(*spot) and not self.fits(*spot) for spot in around) else None
+        finally:
+            self.corner, self.edge = before
+
+    def spots_for(self, group):
+        """[(x, y, turns)] where it fits. If it fits somewhere without any change around it, such as a gate in a wall, only those."""
+        every = [(x, y, turns) for x, y in self.tiles() for turns in range(4) if not self.group_problem(group, x, y, turns)]
+        return [spot for spot in every if not self.group_problem(group, *spot, exact=True)] or every
+
+    # ---- what to click -----------------------------------------------------
+    def clicks(self):
+        """[(brush, button, [(x, y) in meters with the height of the ground there])] from the ground as it was to what it should be."""
+        before, crossing = self.was
+        out, now = [], dict(before)
+        if gone := [e for e in sorted(crossing) if e not in self.edge]:
+            out.append(("Eraser", "left", [self.middle_of(e) for e in gone]))
+        if self.remove:
+            out.append(("Eraser", "left", [((x + 0.5) * TILE, (y + 0.5) * TILE, before[(x, y)][1]) for x, y in self.remove]))
+        for name in dict.fromkeys(n for n, _ in self.corner.values()):
+            if spots := [s for s in sorted(self.corner) if self.corner[s][0] == name != before[s][0]]:
+                out.append((name, "left", [(x * TILE, y * TILE, before[(x, y)][1]) for x, y in spots]))
+        heights = {s: h for s, (_, h) in now.items()}
+        for step, button in ((1, "left"), (-1, "right")):  # level by level, so that no slope is ever too steep
+            spots, tops = [], range(0, 40) if step > 0 else range(40, 0, -1)
+            for high in tops:
+                for s in sorted(self.corner):
+                    if heights[s] == high and (self.corner[s][1] - high) * step > 0:
+                        spots.append((s[0] * TILE, s[1] * TILE, high))
+                        heights[s] = high + step
+            if spots:
+                out.append(("Raise/Lower", button, spots))
+        for what in dict.fromkeys(self.edge.values()):
+            lines = [e for e in sorted(self.edge) if self.edge[e] == what != crossing.get(e)]
+            if lines:
+                out.append((what, "left", [self.middle_of(e) for e in lines]))
+        return out
+
+    def middle_of(self, line):
+        """The middle of an edge, in meters, and its height level."""
+        x, y, direction = line
+        other = (x + 1, y) if direction == "h" else (x, y + 1)
+        return (x + other[0]) / 2 * TILE, (y + other[1]) / 2 * TILE, (self.corner[(x, y)][1] + self.corner[other][1]) / 2
+
+    def high_at(self, x, y):
+        """Height level of the ground at a spot given in meters."""
+        col, row = min(int(x // TILE), self.width - 1), min(int(y // TILE), self.height - 1)
+        a, b = x / TILE - col, y / TILE - row
+        nw, ne, se, sw = (h for _, h in self.corners_of(col, row))
+        return (sw * (1 - a) + se * a) * (1 - b) + (nw * (1 - a) + ne * a) * b
+
+    def differs(self, other):
+        """What is not yet as in another Land: corners and edges."""
+        return ([s for s in self.corner if self.corner[s] != other.corner.get(s)]
+                + [e for e in {*self.edge, *other.edge} if self.edge.get(e) != other.edge.get(e)])
+
+    def plan(self, steps):
+        """Change it by steps in words, see shape_terrain. -> [what was decided on the way]"""
+        notes = []
+        for number, step in enumerate(steps, 1):
+            try:
+                self._step(step, notes)
+            except (ValueError, KeyError, TypeError) as err:
+                raise ValueError(f"Step {number}: {f'{err} is missing' if isinstance(err, KeyError) else err}. Nothing was changed.") from err
+        return notes
+
+    def _name(self, what, among):
+        plain = lambda text: str(text).lower().replace(" ", "").replace("_", "")
+        hits = [n for n in among if plain(n) == plain(what)]
+        if not hits:
+            raise ValueError(f"This tileset has no {what!r} here. It has: {', '.join(among)}")
+        return hits[0].lower()
+
+    def _corners(self, step):
+        if box := step.get("box"):
+            x1, y1, x2, y2 = (int(v) for v in box)
+            spots = [(x, y) for x in range(min(x1, x2), max(x1, x2) + 1) for y in range(min(y1, y2), max(y1, y2) + 1)]
+        else:
+            spots = [(int(x), int(y)) for x, y in step["corners"]]
+        if bad := [s for s in spots if s not in self.corner]:
+            raise ValueError(f"{bad[0]} is outside. Corners go from (0, 0) to ({self.width}, {self.height})")
+        return spots
+
+    def _step(self, step, notes):
+        do = step["do"]
+        if do == "paint":
+            self.paint(self._corners(step), self._name(step["what"], self.set.terrains))
+        elif do in ("raise", "lower"):
+            by = int(step.get("height") or 1) * (1 if do == "raise" else -1)
+            self.set_heights({s: self.corner[s][1] + by for s in self._corners(step)})
+        elif do == "level":
+            spots = self._corners(step)
+            heights = sorted(self.corner[s][1] for s in spots)
+            high = heights[len(heights) // 2] if step.get("height") is None else int(step["height"])
+            self.set_heights({s: high for s in spots})
+            notes.append(f"leveled at height {high}")
+        elif do == "path":
+            what = self._name(step["what"], self.set.crossers)
+            stops = [tuple(int(v) for v in t) for t in step["tiles"]]
+            way = stops[:1]
+            for a, b in zip(stops, stops[1:]):
+                leg, near = self.route(a, b, what)
+                if not leg:
+                    raise ValueError(f"no way for {what} from {a} to {b}: the tileset has no fitting tiles, or something is in the way. "
+                                     + (f"It could get to {near}" if near else f"It can't even leave {a}"))
+                self.link(leg, what)
+                way += leg[1:]
+            notes.append(f"{what} over tiles " + " ".join(f"({x},{y})" for x, y in way))
+        elif do == "erase":
+            tiles = {tuple(int(v) for v in t) for t in step["tiles"]}
+            for x, y in tiles:
+                for side in range(4):
+                    self.edge.pop(edge(x, y, side), None)
+        elif do == "remove":
+            for tile in {tuple(int(v) for v in t) for t in step["tiles"]}:
+                if tile not in self.fixed:
+                    raise ValueError(f"no feature or building stands on tile {tile}. area_map lists them")
+                name = self.fixed[tile]
+                self.remove.append(tile)
+                todo = [tile]  # all of its tiles
+                while todo:
+                    x, y = todo.pop()
+                    if self.fixed.get((x, y)) == name:
+                        del self.fixed[(x, y)]
+                        todo += [(x + dx, y + dy) for dx, dy in SIDES]
+                notes.append(f"{name} on tile {tile} goes")
+        elif do == "clear":
+            spots = set(self._corners(step))
+            self.clear += [t for t in self.tiles() if t not in self.fixed and t not in self.clear and all((t[0] + a, t[1] + b) in spots for a, b in AROUND)]
+        else:
+            raise ValueError(f"do is paint, raise, lower, level, path, erase, remove or clear, not {do!r}")
+
+    # ---- in words ------------------------------------------------------------
+    def picture(self):
+        """Text maps: the corners with height, and one of what crosses the tiles."""
+        names = sorted({name for name, _ in self.corner.values()})
+        marks = {n: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[i % 26] for i, n in enumerate(names)}
+        lines = ["Corners (letter = terrain, digit = height level):"]
+        lines += [f"{y:>3} " + " ".join(f"{marks[self.corner[(x, y)][0]]}{self.corner[(x, y)][1] or ' '}" for x in range(self.width + 1))
+                  for y in range(self.height, -1, -1)]
+        lines += ["    " + " ".join(f"{x:<2}" for x in range(self.width + 1)), "Key: " + ", ".join(f"{m} = {n}" for n, m in marks.items())]
+        for what in sorted(set(self.edge.values())):
+            lines.append(f"{what}, tile by tile (its lines go to the sides it crosses):")
+            for y in range(self.height - 1, -1, -1):
+                lines.append(f"{y:>3} " + "".join(LINES[sum(1 << side for side in range(4) if self.edge.get(edge(x, y, side)) == what)]
+                                                  for x in range(self.width)))
+        return "\n".join(lines)
+
+
+LINES = "·╵╶└╷│┌├╴┘─┴┐┤┬┼"  # by which sides are crossed: 1 north, 2 east, 4 south, 8 west

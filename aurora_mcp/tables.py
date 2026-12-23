@@ -155,7 +155,7 @@ class Tables:
         def cell(row, column, new=None):
             self.click(self.cell_spot(grid, row, column))
             for _ in range(20):  # the box to type in follows the click
-                self.panic.sleep(0.05)
+                self.rest(0.05)
                 if box := next((h for h in self._children(grid) if "Inplace" in win32gui.GetClassName(h)), None):
                     break
             else:
@@ -163,7 +163,7 @@ class Tables:
             if new is not None:
                 ask(box, 0xB1, 0, -1)
                 self._letters(box, str(new) or "\b")
-                self.panic.sleep(0.15)
+                self.rest(0.15)
             return control_text(box)
 
         for _ in range(100):

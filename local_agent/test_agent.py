@@ -119,6 +119,20 @@ class Tests(unittest.TestCase):
         self.assertEqual(saved[0], "build")
         self.assertNotIn("cGlj", json.dumps(saved[2]))
 
+    def test_fast_mode_is_heard_in_plain_words(self):
+        for wish, fast in (("Quickly put a well in the village", True), ("use fast mode and build three houses", True), ("full autopilot please", True),
+                           ("don't use fast mode", False), ("fast mode off", False), ("build a fast food tavern", False), ("put a quick sand pit there", False)):
+            it = self.make([[use("look")], [words("Done.")]])
+            asyncio.run(it.work(wish))
+            did = [args["on"] for name, args in self.tools.did if name == "fast_mode"]
+            self.assertEqual(did, [True, False] if fast else [], wish)  # and normal again after the request
+            self.assertEqual("Fast mode for this request" in self.ollama.asked[0]["messages"][-1]["content"], fast)
+        it = self.make([[words("Done.")], [words("Done.")]])
+        it.fast_next = True  # /fast
+        asyncio.run(it.work("a well"))
+        asyncio.run(it.work("a tree"))
+        self.assertEqual([args["on"] for name, args in self.tools.did if name == "fast_mode"], [True, False])
+
     def test_model_is_loaded_once_and_stays(self):
         it = self.make([[words("H")], [words("H")], [words("Ok.")], [words("Ok.")]])
         it.model.can_think, it.model.stay = True, -1

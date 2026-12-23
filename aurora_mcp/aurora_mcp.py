@@ -6,6 +6,7 @@ Run it from an MCP client (Claude Desktop, Claude Code). See README.md.
 import functools
 import io
 import json
+import math
 import os
 import re
 import sys
@@ -26,6 +27,7 @@ import content
 import gameplay
 import inbox
 from jobs import Jobs, listed, ready
+from land import Land
 import popups
 import preview
 from leftovers import Leftovers
@@ -56,12 +58,17 @@ def tool(fn):
     """One action at a time, with errors the model can actually read."""
     @functools.wraps(fn)
     def run(*args, **kwargs):
+        global fast_until
         with lock:
+            if fast_until and time.time() > fast_until:  # it was forgotten: the next request starts at the normal pace
+                set_pace(False)
             try:
                 answer = fn(*args, **kwargs)
             except Exception as err:
                 text = str(err) if isinstance(err, ToolError) else f"{type(err).__name__}: {err}"
                 raise ToolError(text + heard()) from err
+            if fast_until:
+                fast_until = time.time() + FAST_IDLE
             said = heard() + saved_by_itself()
             if said:
                 answer = [*answer, said] if isinstance(answer, list) else f"{answer}{said}"
@@ -70,10 +77,23 @@ def tool(fn):
     return fn
 
 
+fast_until, FAST_IDLE = 0, 180
+
+
+def set_pace(on):
+    global fast_until
+    fast_until = time.time() + FAST_IDLE if on else 0
+    if session:
+        session.desktop.fast = on
+
+
 def saved_by_itself():
     """Saving often must not depend on a model remembering it."""
     try:
-        return "\n(Saved in between, so nothing gets lost.)" if session and session.save_often() else ""
+        if session and session.save_often():
+            return "\n(Saved in between, so nothing gets lost.)"
+        trouble, session.save_trouble = getattr(session, "save_trouble", ""), ""
+        return f"\n(NOT SAVED in between: {trouble})" if trouble else ""
     except Exception:  # it will be tried again after the next step
         return ""
 
@@ -102,14 +122,17 @@ def picture(image, limit=700_000):
     return Image(data=buf.getvalue(), format="jpeg")
 
 
-def shown(text, pause=0.4):
+def shown(text, pause=0.4, look=False):
     """The answer to an action: what was done, any question the toolset asks now, and a picture."""
-    time.sleep(pause)
+    fast = getattr(session.desktop, "fast", False) if session else False
+    time.sleep(0.05 if fast else pause)
     try:
         if waiting := now().question():
             text += "\n" + popups.describe(waiting)
         if about := getattr(now().desktop, "about_file_window", str)():
             text += "\n" + about
+        if fast and not look:
+            return [text]
         return [text, picture(now().desktop.screenshot())]
     except Exception as err:
         return [f"{text}\n(No picture: {err})"]
@@ -210,6 +233,7 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
                             f"another module open. Nothing was touched. Titles: {window.titles()}")
         back_up(target, DATA / "backups")
     session = Driver(window, target, DATA)
+    window.fast = bool(fast_until)
     window.panic.clear()
     note = f"Create the module in the wizard and save it as {target.stem}." if create else f"Working on {target.name}."
     if not create and path != target and path.exists() and path.stat().st_mtime > target.stat().st_mtime:
@@ -230,6 +254,19 @@ def finish_opening():
     if drv.question():
         return shown("The module is NOT open yet: the toolset asks something first. It opens after press_button.")
     return shown(f"{drv.opening} It is still loading: use wait and look until it is ready.")
+
+
+@tool
+def fast_mode(on: bool) -> str:
+    """Only when the user asks for speed ("quickly", "fast mode", "just get it done"): for that one request. Pauses become very short and
+    answers come without pictures; look still gives one. Saving, checks and questions stay. Turn it off when the request is done.
+    It also ends by itself after three minutes without a step."""
+    set_pace(on)
+    if not on:
+        return "Normal pace again."
+    return ("Fast mode, for this request only. So: decide yourself where the user left something open, use the one-call tools with everything "
+            "in one call, don't describe your steps, look only if an answer is not OK. Never skip a question that would delete or overwrite "
+            "something. At the end say in short what was done, and call fast_mode(false).")
 
 
 @tool
@@ -289,6 +326,41 @@ def place(area: str, things: list[Thing]):
     return shown("\n".join(jobs().place(area, things)))
 
 
+class Ground(TypedDict):
+    do: Literal["paint", "raise", "lower", "level", "path", "erase", "remove", "clear"]
+    what: NotRequired[str]  # paint: a terrain such as "Water". path: what crosses tiles, such as "Road", "Stream", "Corridor"
+    box: NotRequired[list[int]]  # paint, raise, lower, level, clear: [x1, y1, x2, y2], the CORNERS of the grid from x1 to x2 and y1 to y2
+    corners: NotRequired[list[list[int]]]  # or single corners [[x, y], ...]
+    height: NotRequired[int]  # raise, lower: how many levels, 1 if left out. level: the height, or the usual one there if left out
+    tiles: NotRequired[list[list[int]]]  # path: TILES to pass, at least start and end; the way between is found.
+    # erase: tiles whose roads, streams or walls go. remove: one tile of each building or feature that goes
+
+
+@tool
+def shape_terrain(area: str, steps: list[Ground], plan_only: bool = False):
+    """QUICKEST way to shape the ground: water, trees and other terrain, hills and cliffs, flat building ground, roads, streams, walls,
+    corridors. Everything is checked against the tileset's own tiles first: if something is impossible nothing is changed, and the answer
+    says where and why. Then it paints, saves and compares. plan_only shows the result as a map without changing anything.
+    Heights are levels from 0, each a steep step; next to a raised corner the ground follows. A path finds its own way and climbs
+    slopes by itself where the tileset has a ramp for it, so a road from low to high ground makes a hill walkable.
+    clear gives tiles their plainest look: the toolset strews rocks, bushes and trees at random, and this empties the floor for building.
+    Example: [{"do": "raise", "box": [6, 4, 9, 7]}, {"do": "path", "what": "Road", "tiles": [[0, 2], [7, 5]]}]"""
+    return shown("\n".join(jobs().shape(area, steps, plan_only)))
+
+
+@tool
+def where_fits(area: str, what: str, near: list[int] | None = None) -> str:
+    """Every tile and turn where a feature or building of the tileset fits the saved ground: free, inside, right terrain and height, matching
+    roads. Use it for cave mouths, ramps, gates, bridges and large buildings. near: [x, y] of a tile, to list the closest first."""
+    work = jobs()
+    land = work.land(work.area(area))
+    group = work.group(land, what)
+    if group is None:
+        raise ToolError(f"No single feature {what!r}. There are: {', '.join(g['name'] for g in land.set.groups)}")
+    info = land.set.groups[group]
+    return f"{info['name']}, {info['columns']} wide and {info['rows']} deep. " + work.fitting(land, group, *(near or (None, None)), most=24)
+
+
 @tool
 def find_blueprints(kind: Literal["creature", "door", "encounter", "item", "merchant", "placeable", "sound", "trigger", "waypoint"],
                     contains: str) -> str:
@@ -308,11 +380,40 @@ def set_properties(what: str, values: dict[str, str | int | float | bool]):
     return shown("Set and saved: " + ", ".join(jobs().properties(what, values)))
 
 
+class Effect(TypedDict):
+    effect: str  # as in the item window, with > between levels: "Enhancement Bonus", "Damage Bonus > Cold"
+    value: NotRequired[str]  # such as "+3" or "1d6 Damage". Left out, it is the lowest
+    extra: NotRequired[str]  # the second list some effects have
+
+
+@tool
+def edit_blueprint(kind: Literal["creature", "door", "item", "merchant", "placeable", "sound", "waypoint"], name: str,
+                   values: dict[str, str | int | float | bool] | None = None, copy_of: str | None = None,
+                   effects: list[Effect] | None = None, remove_effects: list[str] | None = None):
+    """QUICKEST way to change a blueprint of the module, or to make a new one: opens it, fills everything in, saves. name is its file name
+    (at most 16 characters). For a new one give copy_of: the name in the palette or file name of any blueprint to start from, also a
+    standard one. values by the labels in its window, as in set_properties, such as {"Item Name": "Frostbite", "Tag": "FROSTBITE",
+    "Additional Cost": 200}. Items: effects adds effects, such as [{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}], and
+    remove_effects takes some away. Objects that are placed or carried already are copies and stay as they are."""
+    return shown(f"Saved {name}: " + ", ".join(jobs().blueprint(kind, name, values or {}, copy_of, effects or (), remove_effects or ())))
+
+
 @tool
 def new_area(name: str, tileset: str, width: int, height: int):
     """Make a new area with the size the user wants, in tiles of 10 m (2 to 32), and save it. tileset as in the wizard, such as
     "Rural", "Forest", "City Exterior", "City Interior", "Crypt", "Mines and Caverns". A wrong one lists them all."""
     return shown("Made and saved: " + jobs().new_area(name, tileset, width, height))
+
+
+@tool
+def write_conversation(name: str, lines: list[dict[str, Any]]):
+    """QUICKEST way to write a new conversation: all lines at once, then it saves and compares. lines are what the NPC may say first; the first
+    one whose condition is true is said, so put the one without a condition last. Each line is {"text": .., "replies": [..]}: replies to
+    an NPC line are the player's choices, replies to a player's line are what the NPC says next, and so on. Optional for each line:
+    "if": a compiled condition script, "do": a compiled script to run, "if_values" and "do_values": their parameters {"name": "value"},
+    "animation": such as "Greeting", "quest" and "quest_entry": a journal category and entry.
+    Example: [{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "do": "inn_rent", "replies": [{"text": "Sleep well."}]}, {"text": "No."}]}]"""
+    return shown("\n".join(jobs().conversation(name, lines)))
 
 
 @tool
@@ -487,6 +588,30 @@ def change_script(name: str, changes: list[dict[str, str]], save_as: str | None 
 
 
 @tool
+def make_script(name: str, code: str):
+    """QUICKEST way to write a script: opens the editor, puts in ALL of the code, compiles, saves the module and compares. For a new script,
+    or to replace one completely; for a few lines use change_script. If it doesn't compile, the answer says why and the editor stays
+    open: call make_script again with the corrected code."""
+    drv, desk, script = now(), background(), name.lower().removesuffix(".nss")
+    if not re.fullmatch(r"\w{1,16}", script):
+        raise ToolError("The name has 1 to 16 letters, digits and _")
+    if desk.form()["class"] != "TdlgScriptEditor":
+        if f"{script}.nss" in drv.check.files():
+            drv.act("choose", {"path": ["Scripts", script], "count": 2})
+        else:
+            drv.act("menu", {"command": "script editor"})
+        desk.code_box()  # waits until it is open
+    write_script(script, code)
+    told = compile_script(script)
+    if not str(told[0]).startswith("COMPILED"):
+        return told
+    drv.act("button", {"text": "Exit"})
+    jobs().waiting()
+    jobs().saved()
+    return shown(f"{told[0]}\nSaved. {verify_script(script)}")
+
+
+@tool
 def compile_script(name: str):
     """Save and compile the script tab that is in front, under this name, and read the compiler's answer. Errors come with
     their line, the code around it and the likely cause. Use after write_script."""
@@ -496,7 +621,7 @@ def compile_script(name: str):
         raise ToolError("The script editor isn't in front.")
     drv.act("key", {"keys": "f7"})
     while time.time() - began < 25:
-        desk.panic.sleep(0.6)
+        desk.panic.sleep(0.1 if desk.fast else 0.6)
         if waiting := drv.question():
             if "void main" in waiting[1] and re.search(r"\bint\s+StartingConditional\s*\(", drv.codes.get(script, "")):
                 drv.act("button", {"text": "Yes"})  # a condition for a conversation has no main()
@@ -517,6 +642,8 @@ def compile_script(name: str):
             summary, details, desk.compiled = found
             good = "0 errors" in summary.lower() or "successfully" in summary.lower()
             details = [] if good else details
+            if good:
+                drv.check.stale.pop(script, None)  # it did compile now, also if only comments changed and the result is the same
             told = [compiler.explain(line, script, drv.codes.get(script, "")) for line in details]
             return shown("\n".join([("COMPILED: " if good else "NOT COMPILED: ") + summary, *messages, *told]
                                    + ([] if good or told or messages else ["Read the error in the picture."])), 0)
@@ -746,25 +873,54 @@ def fit_view(area: str):
     return shown(fit(area))
 
 
+CAMERA_STEP = 3.75  # meters the camera moves with one press right after a reset
+
+
+def over_middle(desk, drv, size):
+    """Get the camera above the middle of the area. -> where exactly it is, if a reset doesn't put it there: None otherwise."""
+    middle = size[0] * 5, size[1] * 5
+    for again in range(4):  # an area that is only just opening ignores the reset
+        at = desk.camera_above()
+        if at and math.dist(at, middle) < 3:
+            return None
+        desk.panic.sleep(0.05 + 0.1 * again)
+        drv.act("camera", {"move": "reset"})
+        desk.panic.sleep(0.1)
+    if not at:
+        return None
+    # For a few areas the toolset takes the corner for the middle.
+    where = list(at)
+    for axis, (more, less) in enumerate((("right", "left"), ("up", "down"))):
+        presses = round((middle[axis] - at[axis]) / CAMERA_STEP)
+        if presses:
+            drv.act("camera", {"move": more if presses > 0 else less, "amount": abs(presses)})
+            where[axis] += presses * CAMERA_STEP
+    desk.panic.sleep(0.1)
+    now_at = desk.camera_above()
+    return tuple(where) if now_at and math.dist(now_at, where) < 3 else None
+
+
 def fit(area):
     from background import GridCut
     desk, drv, area = background(), now(), area.lower().removesuffix(".are")
     size = [drv.check.fields(f"{area}.are", side) for side in ("Width", "Height")]
     drv.show_area(area)
+    land = Land(drv.check.files()[f"{area}.are"], tileset_named(drv.check.fields(f"{area}.are", "Tileset")))
     drv.act("camera", {"move": "reset"})
-    desk.panic.sleep(0.5)
+    desk.panic.sleep(0.15 if desk.fast else 0.5)
+    above = over_middle(desk, drv, size)
     for _ in range(25):
         try:
-            corners = desk.find_grid(size)
+            corners = desk.find_ground(size, land, above)
             break
         except GridCut:
             drv.act("camera", {"move": "zoom_out"})
-            desk.panic.sleep(0.25)
+            desk.panic.sleep(0.1 if desk.fast else 0.25)
     else:
         raise ToolError("The area's outline wasn't found. Is this area's tab in front, and the grid on "
                         "(choose_menu 'display grid')? Hiding sounds or encounters can help. Otherwise zoom by hand and use "
                         "calibrate_view.")
-    drv.set_view(corners, size, on_screen=True)
+    drv.set_view(corners, size, on_screen=True, lens=desk.lens)
     return f"Ready: all {size[0]} x {size[1]} tiles are in view and click_world is calibrated."
 
 
@@ -782,14 +938,15 @@ def calibrate_view(area: str, southwest: Point, southeast: Point, northeast: Poi
 
 @tool
 def click_world(spots: list[dict[str, float]], mode: Literal["corner", "tile", "meters"], keep_active: bool = False,
-                outline: bool = False, turns: Literal[0, 1, 2, 3] = 0):
+                outline: bool = False, turns: Literal[0, 1, 2, 3] = 0, button: Literal["left", "right"] = "left"):
     """Click positions in the area with the brush or object already chosen in the palette. Each spot is {"x":..,"y":..}
     from the southwest. mode: 'corner' = grid corners for base terrain, 'tile' = center of a tile for features and
     buildings, 'meters' = exact ground position for objects. keep_active holds Shift to place an object repeatedly.
     outline=true draws a trigger or encounter: the spots are its corners in order, and the last one finishes the shape.
-    turns rotates a feature or building before it is placed, in quarter turns counterclockwise: one spot, mode 'tile'."""
+    turns rotates a feature or building before it is placed, in quarter turns counterclockwise: one spot, mode 'tile'.
+    button "right" lowers the ground with the Raise/Lower brush. On raised ground give z, its height in meters, with each spot."""
     return act("click_world", spots=spots, mode=mode, keep_active=keep_active, outline=outline or None,
-               turns=turns or None)
+               turns=turns or None, button=button if button != "left" else None)
 
 
 @tool
@@ -820,21 +977,15 @@ def corners_of(area):
 
 @tool
 def area_map(area: str) -> str:
-    """Terrain at every grid corner of a SAVED area, north at the top, as a text map. Also its features and buildings, with
-    their quarter turns counterclockwise."""
-    width, height, seen, clashes = corners_of(area)
-    names = sorted({v[0] for v in seen.values()})
-    marks = {n: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[i % 26] for i, n in enumerate(names)}
-    lines = [f"{y:>3} " + " ".join(f"{marks[seen[(x, y)][0]]}{seen[(x, y)][1] or ' '}" if (x, y) in seen else "? "
-                                   for x in range(width + 1)) for y in range(height, -1, -1)]
-    lines.append("    " + " ".join(f"{x:<2}" for x in range(width + 1)))
-    key = ", ".join(f"{m} = {n or '(none)'}" for n, m in marks.items())
+    """The ground of a SAVED area as text maps, north at the top: terrain and height at every corner, and the roads, streams and walls
+    tile by tile. Also its features and buildings, with their quarter turns counterclockwise."""
+    clashes = corners_of(area)[3]
     drv, name = now(), f"{area.lower().removesuffix('.are')}.are"
     built = buildings(drv.check.files()[name], tileset_named(drv.check.fields(name, "Tileset")))
     built = "\nFeatures and buildings, by the tile that was clicked: " + ", ".join(
         f"{b['name']} at {tuple(b['tile'])}" + (f" turned {b['turns']}x" if b["turns"] else "") for b in built) if built else ""
     note = f"\nTiles disagree at {len(clashes)} corners, first {clashes[:10]}." if clashes else ""
-    return "\n".join(lines) + f"\nKey: {key}. A digit is the height level.{note}{built}"
+    return Land(drv.check.files()[name], tileset_named(drv.check.fields(name, "Tileset"))).picture() + note + built
 
 
 @tool
@@ -851,12 +1002,14 @@ def list_door_slots(area: str) -> str:
 
 @tool
 def verify_terrain(area: str, corners: list[dict[str, Any]]) -> str:
-    """Check saved terrain. Each entry is {"x": corner, "y": corner, "terrain": name}."""
+    """Check saved terrain. Each entry is {"x": corner, "y": corner, "terrain": name}, and "height": level if wanted."""
     _, _, seen, _ = corners_of(area)
     wrong = []
     for want in corners:
-        got = seen.get((int(want["x"]), int(want["y"])), ("nothing", 0))[0]
-        if got != str(want["terrain"]).lower():
+        got, high = seen.get((int(want["x"]), int(want["y"])), ("nothing", 0))
+        if "height" in want and high != int(want["height"]):
+            wrong.append(f"({want['x']}, {want['y']}) is at height {high}, not {want['height']}")
+        if "terrain" in want and got != str(want["terrain"]).lower():
             wrong.append(f"({want['x']}, {want['y']}) is {got}, not {want['terrain']}")
     return checked((bool(corners) and not wrong, "; ".join(wrong[:30]) or f"{len(corners)} corners match."))
 

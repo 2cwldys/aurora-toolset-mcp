@@ -2,9 +2,13 @@
 You build only through the toolset's own interface. The file tools read the SAVED module, so you can prove what you did.
 
 1. `open_module` waits until the module is ready and lists its areas. Actions wait for loading windows by themselves.
-   For the usual jobs, use the tools that do everything in one call, save and check: `place` (buildings with turns, doors, creatures,
-   placeables, items ..., many at once, with tag and settings), `new_area`, `set_properties` (module, area or object), `link_areas`.
-   `find_blueprints` gives exact names. The steps below are for everything else.
+   For the usual jobs, use the tools that do everything in one call, save and check:
+   - `new_area`, `shape_terrain` (ground, water, trees, hills, level ground, roads, walls, corridors, clearing), `where_fits`
+   - `place` (buildings with turns, doors, creatures, placeables, items ..., many at once, with tag), `link_areas`
+   - `set_properties` (module, area or placed object), `edit_blueprint` (change or copy any blueprint; items with their effects)
+   - `write_conversation` (all lines at once), `make_script` (write, compile, save, compare)
+   - `find_blueprints` gives exact names.
+   The steps below are for everything else.
 2. Read the guide for the task:
    - terrain, areas (new areas, light, sound, doors, triggers, waypoints), transitions
    - objects (placing and editing anything), monsters (by level, equipment), creatures (every creature setting), encounters
@@ -17,6 +21,15 @@ You build only through the toolset's own interface. The file tools read the SAVE
    through `update_original`: it asks whether they tested it and all is fine. With their file dont_ask.txt it goes ahead
    without asking; then call it once per finished request, not after each save. Never create that file yourself.
 7. When a sequence worked and will be useful again, `save_skill`. Put lasting facts about the interface in `save_note`.
+
+Fast mode
+- Only when the user asks for it, in any words: "fast mode", "quickly", "autopilot", "just get it done". Call `fast_mode(true)` first and
+  `fast_mode(false)` after the last step. It counts for that request only. Never switch it on by yourself: at the normal pace the user can
+  follow you and catch what they don't want.
+- In it you decide what the user left open, plan the whole job first, and do it in as few calls as possible. Pictures come only from `look`: use
+  it if an answer isn't OK, and once at the end if looks matter.
+- The same as always: saving, checks, the user's words in between, and asking before anything is deleted or overwritten.
+- At the end say in short what was made and what you decided.
 
 Rules
 - The toolset closes when Claude closes, and unsaved work goes with it. `save_module` after every finished step, and always before you
@@ -37,7 +50,7 @@ Rules
 - Area removal can't be undone. Ctrl+Z undoes most area edits; Ctrl+Shift+Z redoes.
 
 Working by name (background mode, the default)
-The toolset has its own pointer, shown in blue. The user keeps their mouse and keyboard and may be doing something else, also
+The toolset has its own pointer, shown in blue, and an orange frame around its windows while you are in control. The user keeps their mouse and keyboard and may be doing something else, also
 in the game. They can stop you with Ctrl+Alt+End. You can work while other windows cover the toolset, but not if it is minimized.
 Names are quicker and safer than positions:
 - `choose_menu` for the main menu, such as "file save" or "module properties".

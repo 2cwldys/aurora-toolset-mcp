@@ -1,6 +1,6 @@
 # NPCs, placeables, doors, items, waypoints, triggers, encounters, sounds, stores
 Placing
-1. Calibrate the view (terrain guide, steps 4 and 5).
+1. Set up the view with `fit_view`.
 2. Choose the blueprint in the palette on the right (standard or custom), then `click_world` with mode "meters".
    keep_active=true holds Shift, so the same object can be placed at several spots.
 3. Every placed object is a row in the left list: Areas > area name > Creatures, Placeables, Triggers and so on. Work on it
