@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { parseTileset, starterDesign } from "./spec.js";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-export const TILESETS = path.join(ROOT, "tilesets");
+export const TILESETS = process.env.TILEFORGE_TILESETS ?? path.join(ROOT, "tilesets"); // the tests use a folder of their own
 export const EXPORT = path.join(ROOT, "export");
 export const MODEL_SCRIPT = "art/make_buildings.py";
 export const BLENDER_SCRIPT = path.join(ROOT, "tools", "blender", "build_tileset.py");

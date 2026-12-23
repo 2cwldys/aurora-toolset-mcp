@@ -4,17 +4,17 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
+import "./own_folder.js";
 import { glbTriangles, measureModel } from "../lib/glb.js";
 import { modelDifferences, treeProblems } from "../lib/models.js";
-import { TILESETS, saveDesign } from "../lib/project.js";
+import { ROOT, TILESETS, saveDesign } from "../lib/project.js";
 import { parseTileset, starterDesign } from "../lib/spec.js";
 import { groupTiles } from "../lib/tiles.js";
 
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), "tileforge-"));
-const made = [];
 after(() => {
   fs.rmSync(folder, { recursive: true, force: true });
-  made.forEach((id) => fs.rmSync(path.join(TILESETS, id), { recursive: true, force: true }));
+  fs.rmSync(TILESETS, { recursive: true, force: true });
 });
 
 /** A box as Blender exports it: y up, with a node that moves it. Sizes are in Blender's x, y and z. */
@@ -90,7 +90,6 @@ test("models that can't work are refused with the reason", () => {
 
 test("a design is saved with what it left out, and changed by its prefix", () => {
   const first = saveDesign({ prefix: "ztf98", name: "Save Trial", features: [{ name: "Hut", parts: [{ shape: "model", file: "art/hut.glb" }] }] }, { "art/hut.glb": hut });
-  made.push(first.id);
   assert.deepEqual(first, { id: "ztf98_save_trial", prefix: "ztf98", hak: "save_trial" });
   const read = () => JSON.parse(fs.readFileSync(path.join(TILESETS, first.id, "tileset.json"), "utf8"));
   assert.equal(read().paletteLabels, true);
@@ -105,8 +104,8 @@ test("a design is saved with what it left out, and changed by its prefix", () =>
 });
 
 // Generated models aren't in git: the proven one if it is here, or the one built last.
-const PROVEN = [["..", "archive", "zsd01_first_test", "proven"], ["zsd01_stone_dungeon", "out", "models"]]
-  .map((where) => path.join(TILESETS, ...where, "zsd01_a02_01.mdl")).find((file) => fs.existsSync(file));
+const PROVEN = [["archive", "zsd01_first_test", "proven"], ["tilesets", "zsd01_stone_dungeon", "out", "models"]]
+  .map((where) => path.join(ROOT, ...where, "zsd01_a02_01.mdl")).find((file) => fs.existsSync(file));
 const skip = PROVEN ? false : "build zsd01 first";
 
 test("models are compared by what they mean", { skip }, () => {
