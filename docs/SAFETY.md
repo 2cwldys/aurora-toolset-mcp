@@ -1,0 +1,24 @@
+# Safety
+
+- **Your original module is never opened.** The agent works on the copy `NAME_agent.mod`, and that copy is backed up each time
+  it is opened. The last 10 backups per module are kept in `aurora_mcp\agent_data\backups`.
+- **Only the toolset gets its clicks and keys.** They are sent to that one program and nothing else.
+- **Reconnecting** to a toolset that is already open is refused unless its title shows the `_agent` copy.
+- **Pictures show only the toolset**, also when other windows cover it.
+- **Ctrl+Alt+End stops it.** See [Using it](USING.md).
+- **Questions are read, not clicked away.** If the toolset asks something, the agent gets the words and what they mean, and
+  nothing else is done until it is answered. It is told to ask you before anything is overwritten or deleted.
+- **Only its own leftovers are removed.** The toolset leaves `modules\tempN` folders behind. Those of the agent's sessions are
+  removed, if everything in them was saved. Folders of your own sessions are never touched.
+- **Nothing goes online.** The server makes no internet connections.
+
+## What it changes in the running toolset
+The toolset sometimes throws the mouse to the middle of the screen and pulls itself to the front. In the copy the agent starts,
+a few Windows calls are replaced in memory so it can't. No file of the game is changed, and it is gone when the toolset closes.
+See [How it works](HOW_IT_WORKS.md).
+
+## Limits
+- A file dialog inside the toolset could still reach another module. The agent is told not to, but that is an instruction, not
+  a lock. Keep backups of modules you care about.
+- With `use_real_mouse` the agent takes over your mouse and keyboard instead. It only does so if you agreed. Then you can also
+  stop it by pushing the mouse into a corner of the screen.

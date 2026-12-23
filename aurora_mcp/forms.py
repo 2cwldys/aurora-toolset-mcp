@@ -13,7 +13,12 @@ class Forms:
 
     def form(self):
         """The window that is waiting for input now."""
-        return next(w for w in self.windows() if win32gui.IsWindowEnabled(w["hwnd"]))
+        for _ in range(40):  # while a window opens, none takes input for a moment
+            for window in self.windows():
+                if win32gui.IsWindowEnabled(window["hwnd"]):
+                    return window
+            time.sleep(0.25)
+        raise RuntimeError("No toolset window takes input. It is busy: wait, then look.")
 
     def tabs(self):
         """[(tab control, [names], which is in front)] in the front window."""
@@ -50,12 +55,33 @@ class Forms:
             return
         raise ValueError(f"No tab {name!r}. Tabs: {'; '.join(', '.join(names) for _, names, _ in found) or 'none'}")
 
+    def names(self, form_class, boxes):
+        """{box: (its internal name, its label)} for a window's boxes. Empty if the toolset can't be read."""
+        from labels import Labels, component
+        from shield import Memory
+        try:
+            if not getattr(self, "labels", None):
+                from background import exe_path
+                self.labels = Labels(exe_path(self.pid))
+            known, memory = self.labels.of(form_class), Memory(self.pid)
+        except Exception:  # names are a help, never a reason to fail
+            return {}
+        try:
+            parts = {hwnd: component(hwnd, memory) for hwnd in boxes}
+        finally:
+            memory.close()
+        return {hwnd: (part, known.get(part, "")) for hwnd, part in parts.items() if part}
+
     def fields(self):
         """Boxes of the front window: [{id, kind, value, box, ...}]. id is only valid until the window changes."""
         from background import ask
         from toolset_window import control_text
-        out = []
-        for hwnd in self._children(self.form()["hwnd"]):
+        out, labels, form = [], [], self.form()
+        for hwnd in self._children(form["hwnd"]):
+            if win32gui.GetClassName(hwnd) in ("TStaticText", "TPanel") and (words := control_text(hwnd).strip()):
+                labels.append((words, win32gui.GetWindowRect(hwnd)))
+        named = self.names(form["class"], self._children(form["hwnd"]))
+        for hwnd in self._children(form["hwnd"]):
             kind, usable = win32gui.GetClassName(hwnd), win32gui.IsWindowEnabled(hwnd)
             entry = {"id": hwnd, "box": self._box(win32gui.GetWindowRect(hwnd))}
             if kind in BOXES or kind.endswith("Edit") and kind != "TSEdit" and kind != "Edit":
@@ -70,17 +96,52 @@ class Forms:
                 continue
             if not usable:
                 entry["disabled"] = True
+            left, top, _, bottom = win32gui.GetWindowRect(hwnd)
+            beside = [(at[2], words) for words, at in labels if at[2] <= left + 6 and at[1] <= (top + bottom) / 2 <= at[3]]
+            part, label = named.get(hwnd, ("", ""))
+            if part:
+                entry["part"] = part
+            if label and entry["kind"] in ("text", "choice"):
+                entry["label"] = label
+            elif beside:  # the nearest one to the left
+                entry["label"] = max(beside)[1]
             out.append(entry)
         return sorted(out, key=lambda e: (e["box"][1] // 12, e["box"][0]))
 
-    def choices(self, hwnd):
+    def choices(self, hwnd, begins=None):
         from background import ask
-        out = []
-        for index in range(ask(hwnd, 0x146)):
+        out, rows = [], range(ask(hwnd, 0x146))
+        if len(rows) > 400:
+            if not begins:
+                raise ValueError(f"This box has {len(rows)} choices. Say how the name begins.")
+            rows, at = [], -1
+            while len(rows) < 100 and (at := self.find_choice(hwnd, begins, at, whole=False)) is not None and at not in rows:
+                rows.append(at)
+        for index in rows:
             buf = ctypes.create_unicode_buffer(500)
             ask(hwnd, 0x148, index, ctypes.cast(buf, ctypes.c_void_p).value)
             out.append(buf.value)
         return out
+
+    def field_id(self, name):
+        """The number of a box, from its number, its label or its internal name."""
+        if str(name).isdigit():
+            return int(name)
+        plain = lambda text: text.replace(" ", "").strip(":.").lower()
+        fields = [f for f in self.fields() if f["kind"] != "button"]
+        hits = [f["id"] for f in fields if plain(str(name)) in [plain(f.get(k, "")) for k in ("name", "label", "part")]]
+        if len(hits) != 1:
+            names = sorted({f.get("name") or f.get("label", "") for f in fields} - {""})
+            raise ValueError(f"{len(hits)} fields are called {name!r}. Named here: {', '.join(names)}. It may be on another "
+                             "tab. For equal names use the word in brackets or the id from read_form.")
+        return hits[0]
+
+    def find_choice(self, hwnd, name, after=-1, whole=True):
+        """Where a name is in a choice box, or None. Windows does the search: script boxes hold thousands of names."""
+        from background import ask
+        text = ctypes.create_unicode_buffer(name)
+        at = ask(hwnd, 0x158 if whole else 0x14C, after & 0xFFFFFFFF, ctypes.addressof(text)) & 0xFFFFFFFF
+        return None if at == 0xFFFFFFFF else at
 
     def set_field(self, hwnd, value):
         """Fill in one box the way a person would, and read it back."""
@@ -102,14 +163,14 @@ class Forms:
                 raise RuntimeError("The tick didn't change")
             return str(got)
         if field["kind"] == "choice":
-            names = self.choices(hwnd)
-            index = next((i for i, n in enumerate(names) if n.strip().lower() == str(value).strip().lower()), None)
+            index = self.find_choice(hwnd, str(value))
             if index is None:
-                near = [n for n in names if str(value).strip().lower() in n.lower()] or names
                 inner = next((h for h in self._children(hwnd) if win32gui.GetClassName(h) == "Edit"), None)
                 if inner:  # this kind can also be typed into
                     return self._fill(inner, str(value))
-                raise ValueError(f"No choice {value!r}. Choices: {', '.join(near[:60])}")
+                near = [] if ask(hwnd, 0x146) > 400 else self.choices(hwnd)
+                near = [n for n in near if str(value).strip().lower() in n.lower()] or near
+                raise ValueError(f"No choice {value!r}. Choices: {', '.join(near[:60]) or 'see read_choices'}")
             ask(hwnd, 0x14E, index)
             parent, number = win32gui.GetParent(hwnd), win32gui.GetDlgCtrlID(hwnd) & 0xFFFF
             for note in (1, 9):  # selection changed, and confirmed
@@ -144,10 +205,14 @@ class Forms:
 
     def press_button(self, name, number=1):
         """Press a button of the front window by its text. number picks one of several with the same text."""
-        hits = [f for f in self.fields() if f["kind"] == "button"
-                and f["name"].strip(" .").lower() == name.strip(" .").lower()]
+        for _ in range(12):  # a window that is still opening gets its buttons a moment later
+            hits = [f for f in self.fields() if f["kind"] == "button"
+                    and name.strip(" .").lower() in (f["name"].strip(" .").lower(), f.get("part", "").lower())]
+            if len(hits) >= number and not hits[number - 1].get("disabled"):
+                break
+            self.panic.sleep(0.25)
         if len(hits) < number:
-            raise ValueError("Buttons here: " + ", ".join(f["name"] or "(no text)" for f in self.fields()
+            raise ValueError("Buttons here: " + ", ".join(f["name"].strip(" .") or f.get("part") or "(no text)" for f in self.fields()
                                                           if f["kind"] == "button"))
         if hits[number - 1].get("disabled"):
             raise ValueError(f"{name} is greyed out")

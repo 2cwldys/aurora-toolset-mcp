@@ -12,6 +12,17 @@ def areas(files):
     return {n[:-4]: load_gff(d)[0] for n, d in files.items() if n.endswith(".git")}
 
 
+def inside(x, y, trigger):
+    """Is this spot within the trigger's outline?"""
+    left, low = float(trigger.get("XPosition", 0)), float(trigger.get("YPosition", 0))
+    points = [(left + float(p["PointX"]), low + float(p["PointY"])) for p in trigger.get("Geometry", [])]
+    within = False
+    for (x1, y1), (x2, y2) in zip(points, points[1:] + points[:1]):
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            within = not within
+    return within
+
+
 def transitions(files):
     """-> (every door and trigger link, what is wrong with them)"""
     gits, targets, links, problems = areas(files), {}, [], []
@@ -38,6 +49,13 @@ def transitions(files):
                     problems.append(f"{here} leads to {links[-1]['to_kind']} {goal!r}, which isn't in any saved area")
                 elif len(found) > 1:
                     problems.append(f"{here} leads to {goal!r}, but {len(found)} objects have that tag")
+                elif flag == 2:
+                    there, spot = found[0]
+                    x, y = float(spot.get("XPosition", 0)), float(spot.get("YPosition", 0))
+                    for other in gits[there].get("TriggerList", []):
+                        if (other.get("LinkedTo") or int(other.get("Type", 0)) == 1) and inside(x, y, other):
+                            problems.append(f"waypoint {goal!r} in {there} stands inside the transition trigger "
+                                            f"{str(other.get('Tag', ''))!r}, so players may be sent on at once: move it outside")
                 elif flag == 1:
                     back = found[0][1]
                     if str(back.get("LinkedTo", "")).lower() != tag.lower() or int(back.get("LinkedToFlags", 0)) != 1:
@@ -67,7 +85,7 @@ def containers(files, area):
         if not items and not scripts:
             problems.append(f"{tag!r} is empty and has no script that could fill it")
         opening = scripts.get("OnOpen", "").lower()
-        if opening.startswith(TREASURE) and scripts.get("OnDeath", "").lower() != opening:
+        if opening.startswith("x0_o2_") and scripts.get("OnDeath", "").lower() != opening:
             problems.append(f"{tag!r} makes treasure when opened but not when bashed open (OnDeath differs)")
     return out, problems
 

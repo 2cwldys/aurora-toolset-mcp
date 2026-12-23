@@ -1,0 +1,36 @@
+"""What the toolset's question and error windows mean, so that they are noticed and answered sensibly."""
+import re
+
+KNOWN = (
+    (r"did not close properly", "A backup of a session that was cut off. If everything was saved, No. If unsaved work is missing, Yes. "
+                                "Not sure: ask the user, because No deletes that backup."),
+    (r"no .?void main", "Fine only for an include file or a conditional script (StartingConditional: Yes). For any other script "
+                        "its text is broken: No, look at the code, and write it again."),
+    (r"requires that the current area be saved", "Normal when linking two areas: Yes."),
+    (r"script resource .* not found", "An #include names a file that doesn't exist. OK, then correct the name, or write and save that "
+                                      "include first."),
+    (r"maximum of \d+ .*spells", "Many standard creatures have more spells than their class allows. Yes keeps them."),
+    (r"could not delete the temporary", "Harmless: OK. The folder is removed when the toolset closes."),
+    (r"save.*(changes|modified)|(changes|modified).*save", "Yes keeps the work. No throws it away: only if the user said so."),
+    (r"already exists|overwrite|replace", "Yes only if it is the thing you are changing on purpose. Otherwise No, and use another name."),
+    (r"delete|remove|undone|destroy|lose|lost", "Something would be gone for good. Ask the user, unless they asked for exactly this."),
+    (r"resref|invalid|illegal|must be|cannot be empty|not valid", "The value isn't allowed. OK, then correct it. Resource names: at most 16 "
+                                                                  "characters, lowercase letters, digits, underscore."),
+)
+
+
+def advice(words):
+    for pattern, meaning in KNOWN:
+        if re.search(pattern, words, re.I | re.S):
+            return meaning
+    return ("Not a known question. Choose the answer that keeps the user's work. If an answer could delete or overwrite something "
+            "they didn't mention, ask them.")
+
+
+def describe(question):
+    title, words, buttons = question
+    meaning = advice(words)
+    if buttons == ["OK"] and meaning.startswith("Not a known"):
+        meaning = "Only a message: OK, then deal with what it says."
+    said = words or "(its text can't be read: see the picture)"
+    return f"A WINDOW IS WAITING FOR AN ANSWER: {title!r}: {said}\nButtons: {', '.join(buttons)}\nMeaning: {meaning}"

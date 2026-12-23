@@ -2,8 +2,9 @@
 
 The toolset now and then moves the real pointer to the middle of the screen and pulls itself to the front. In the copy
 that we start, those few Windows calls are made to answer "done" without doing anything. When it asks where the pointer
-is, it is told where the agent's own cursor is, so its menus open there and not at the user's mouse. This changes only the
-memory of that running toolset, never a file, and is gone when it closes.
+is, it is told where the agent's own cursor is, so its menus open there and not at the user's mouse. When it asks which
+window is under a point, it is told its own one there, so dropping an item works even while other windows cover it. While
+the agent acts, it is told that exactly the agent's shift, ctrl and alt are down, whatever the user is typing elsewhere. This changes only the memory of that running toolset, never a file, and is gone when it closes.
 """
 import ctypes
 import struct
@@ -13,6 +14,9 @@ from ctypes import wintypes
 # Windows call -> bytes of arguments it takes off the stack
 CALLS = {"SetCursorPos": 8, "SetPhysicalCursorPos": 8, "ClipCursor": 4, "SetForegroundWindow": 4}
 ASK = "GetCursorPos"
+UNDER = "WindowFromPoint"
+KEYS = "GetKeyState"
+START = b"\x8b\xff\x55\x8b\xec"  # how Windows begins such a call; these five bytes can be moved safely
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 psapi = ctypes.WinDLL("psapi", use_last_error=True)
 kernel32.OpenProcess.restype = wintypes.HANDLE
@@ -84,7 +88,7 @@ class Memory:
         out = {}
         for index, at in enumerate(addresses):
             name = self.read(base + at, 40).split(b"\0")[0].decode("latin1")
-            if name in CALLS or name == ASK:
+            if name in CALLS or name in (ASK, UNDER, KEYS):
                 out[name] = base + struct.unpack("<I", self.read(base + functions + 4 * order[index], 4))[0]
         return out
 
@@ -110,17 +114,44 @@ def tell_position(spot):
             + b"\x8b\x0d" + struct.pack("<I", spot + 4) + b"\x89\x48\x04" + answer(4))
 
 
+def tell_window(spot):
+    """The replacement for WindowFromPoint: mov eax, [window kept beside the position] / ret 8."""
+    return b"\xa1" + struct.pack("<I", spot + 8) + b"\xc2\x08\x00"
+
+
+def tell_keys(at, spot, call):
+    """The replacement for GetKeyState, placed at `at`: for shift, ctrl and alt what the agent says (0x80 down, 1 up),
+    and while it says nothing (0), and for other keys, what Windows says."""
+    ours = (b"\x8b\x44\x24\x04\x83\xe8\x10\x83\xf8\x03\x73\x13"  # key - 16; 3 or more: ask Windows
+            + b"\x80\xb8" + struct.pack("<I", spot + 12) + b"\x00\x74\x0a"  # 0: ask Windows
+            + b"\x0f\xbe\x80" + struct.pack("<I", spot + 12) + b"\xc2\x04\x00")  # that byte is the answer
+    return ours + START + b"\xe9" + struct.pack("<i", call - (at + len(ours) + 5))
+
+
 class OwnCursor:
-    """The agent's cursor position, as the toolset sees it."""
+    """The agent's cursor position and held keys, as the toolset sees them."""
+    holds_keys = False
+
     def __init__(self, pid, spot):
         self.pid, self.spot = pid, spot
 
-    def set(self, x, y):
+    def set(self, x, y, window=0):
         memory = Memory(self.pid)
         try:
-            memory.patch(self.spot, struct.pack("<ii", int(x), int(y)))
+            memory.patch(self.spot, struct.pack("<iiI", int(x), int(y), window & 0xFFFFFFFF))
         finally:
             memory.close()
+
+
+    def hold(self, keys):
+        """Which of shift, ctrl and alt the agent holds down now. None: the real keys count again."""
+        if self.holds_keys:
+            memory = Memory(self.pid)
+            try:
+                memory.patch(self.spot + 12, bytes(0 if keys is None else 0x80 if key in keys else 1
+                                                    for key in ("shift", "ctrl", "alt")))
+            finally:
+                memory.close()
 
 
 def shield(pid, wait=10):
@@ -133,18 +164,29 @@ def shield(pid, wait=10):
                 raise RuntimeError("the toolset didn't start in time")
             time.sleep(0.01)
         calls = memory.exports(base)
-        own, ask = None, calls.pop(ASK, None)
+        own, ask, under, keys = None, calls.pop(ASK, None), calls.pop(UNDER, None), calls.pop(KEYS, None)
         for name, at in calls.items():
             memory.patch(at, answer(CALLS[name]))
         first = memory.read(ask, 5) if ask else b""
         if first[:1] == b"\xe9":  # shielded before, by an earlier session: find its place again
             code = ask + 5 + struct.unpack("<i", first[1:])[0]
             own = OwnCursor(pid, code - 16)
-        elif ask and (room := memory.spare_room(base, 64)):
+        elif ask and (room := memory.spare_room(base, 128)):
             own = OwnCursor(pid, room)
-            memory.patch(room, struct.pack("<ii", 0, 0))
+            memory.patch(room, bytes(16))
             memory.patch(room + 16, tell_position(room))
             memory.patch(ask, b"\xe9" + struct.pack("<i", room + 16 - ask - 5))  # last, once all is in place
+        if own and under:
+            memory.patch(under, tell_window(own.spot))
+        if own and keys:
+            began, code = memory.read(keys, 5), own.spot + 64
+            if began == START and not any(memory.read(code, 48)):
+                memory.patch(code, tell_keys(code, own.spot, keys))
+                memory.patch(keys, b"\xe9" + struct.pack("<i", code - keys - 5))
+                own.holds_keys = True
+            elif began == b"\xe9" + struct.pack("<i", code - keys - 5):  # by an earlier session
+                own.holds_keys = True
+                own.hold(None)
         return sorted(calls), own
     finally:
         memory.close()

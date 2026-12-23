@@ -1,0 +1,80 @@
+# Creature Properties
+Open: right-click a placed creature or a palette blueprint > Properties. Standard blueprints are read-only: right-click > Edit Copy
+(Custom palette) and change the copy. Only one creature editor can be open. Set a short unique Tag and Blueprint ResRef (16 max).
+Placed = `"Creature List"` in <area>.git; blueprint = <resref>.utc. Buttons: Inventory, OK, Cancel.
+
+| Tab | What is there | GFF fields |
+|---|---|---|
+| Basic | names, Tag, Race, Appearance, Phenotype, Gender, Description, Portrait, Conversation, No Interrupt, palette Category | FirstName, LastName, Tag, Race, Appearance_Type, Phenotype, Gender, PortraitId, Conversation, Interruptable |
+| Statistics | 6 abilities (base, min 3), Natural AC, save Bonus (may be negative), Base Hit Points, Movement Rate | Str Dex Con Int Wis Cha, NaturalAC, fortbonus, refbonus, willbonus, HitPoints, CurrentHitPoints, MaxHitPoints, WalkRate |
+| Appearance | body parts, head, colors, wings, tail (part-based models only) | Appearance_Head, BodyPart_*, Color_*, Wings_New, Tail_New (older files: Wings, Tail) |
+| Classes | Alignment, up to 8 classes (levels 1-60), Package, Levelup Wizard | ClassList[Class, ClassLevel], StartingPackage, GoodEvil, LawfulChaotic |
+| Skills | ranks | SkillList (one entry per skills.2da row, field Rank) |
+| Feats | filter, tick feats | FeatList[Feat] |
+| Spells | pick class, spell level, metamagic; Save/Load/Clear class spell list | in ClassList: MemorizedList0-9, KnownList0-9 |
+| Special Abilities | spell-like abilities with caster level | SpecAbilityList[Spell, SpellCasterLevel, SpellFlags] |
+| Scripts | 13 events; Load/Save Script Set | Script* below |
+| Advanced | see below | |
+| Comments | builder notes | Comment |
+
+## Stats
+- Saved abilities are BASE values: racial modifiers, feats and gear are added in game. The dialog shows the total.
+- HitPoints is the rolled base without Constitution; MaxHitPoints includes it (Con bonus x level, at least 1 per level). The toolset
+  keeps CurrentHitPoints = HitPoints, so a new creature spawns at full health.
+- Base saves are not stored (they come from class levels); only the three bonus fields are.
+- Spellcasting needs the casting ability high enough for the spell level (usually 10 + spell level, unconfirmed). NPC wizards have no spellbook: only memorized
+  spells are cast. Bards and sorcerers use the Known lists. NPC clerics have no domain choice (add domain feats by hand).
+- Special abilities: one entry per daily use (unlimited is SpellFlags bit 4). Caster level in game is capped at 15.
+
+## Levelling: use the Levelup Wizard
+Classes > choose Package (decides the feats, skills, spells and raised ability) > Levelup Wizard > set classes and levels.
+It adds hit points (average die), an ability point every 4th level, skills, feats and spells. Typing a level straight into the
+Classes boxes may not add those (unconfirmed): afterwards check HitPoints, FeatList, skills, spells and CR.
+The wizard only adds levels. To go down, start again from a lower blueprint. It can shift alignment to fit a class.
+It does not check much: the toolset allows illegal feats, HP and abilities.
+
+## Advanced tab
+- Faction (FactionID) and Edit Factions. Monsters: Hostile (1). Townsfolk: Commoner (2). Guards: Defender (4).
+- Challenge Rating: Calculated, Adjustment (CRAdjust), Challenge Rating (ChallengeRating). In base-game files ChallengeRating
+  already INCLUDES the adjustment (BioWare's doc says to add them: don't add twice). Adjustment changes XP and encounter picks, not power.
+- Lootable corpse (Lootable), Corpse Decay Time (DecayTime), Treasure Model (BodyBag), Disarmable, Plot (Plot),
+  Immortal (IsImmortal: stays at 1 HP), No Permanent Death (NoPermDeath), Perception Range (PerceptionRange 9-13; 11 = default),
+  Sound Set (SoundSetFile), Subrace, Deity, Apply Template (vampire, half-dragon ...), Variables (VarTable).
+
+## Scripts
+Fields: ScriptHeartbeat, ScriptOnNotice, ScriptSpellAt, ScriptAttacked, ScriptDamaged, ScriptDisturbed, ScriptEndRound,
+ScriptDialogue, ScriptSpawn, ScriptRested, ScriptDeath, ScriptUserDefine, ScriptOnBlocked.
+Standard set: nw_c2_default1-7, 9, a, b, d, e (newer set: x2_def_*). Never leave them empty: the AI stops working.
+The default OnSpawn (nw_c2_default9) walks waypoints AND gives the creature random treasure. Turn treasure off with local int
+X2_L_NOTREASURE = 1 on the creature or module. Behaviour switches, local int = 1 on the creature: X2_L_SPAWN_USE_STEALTH,
+X2_L_SPAWN_USE_SEARCH, X2_L_SPAWN_USE_AMBIENT, X2_L_SPAWN_USE_AMBIENT_IMMOBILE, X2_L_IS_INCORPOREAL.
+Other flags (day/night posts, combat style) need an edited copy of the spawn script under a NEW name.
+
+## Inventory
+Tabs: Standard Equipment, Natural Equipment (Claw 1, Claw 2, Special Attack = bite, Hide); backpack below.
+Per selected item: Dropable, Pickpocketable (only Dropable items end up as loot).
+Equip_ItemList: struct id = slot: head 1, chest 2, boots 4, arms 8, right 16, left 32, cloak 64, rings 128/256, neck 512, belt 1024,
+arrows 2048, bullets 4096, bolts 8192, claw left 16384, claw right 32768, bite 65536, hide 131072. Blueprint entries hold
+EquippedRes; placed creatures hold the whole item. Backpack: ItemList (InventoryRes in blueprints).
+Creature weapons and hides are items (palette creature items: nw_it_crew*, nw_it_creitem*). Damage and natural resistances live
+there, so keep them when re-equipping a monster.
+
+## Placed copies
+A placed creature is a copy. Changing the blueprint does nothing to it until you right-click the custom blueprint >
+Update Instances, which overwrites EVERY placed copy, including hand edits. Right-click a placed creature > Add to Palette makes
+a blueprint from it. Verify both the .utc and the .git entry.
+
+## Making a monster stronger or weaker
+Change one lever, read CR, then play test. From gentle to large:
+1. Count: more or fewer creatures.
+2. HitPoints and NaturalAC (quick, predictable).
+3. Weapon/hide properties, armor, potions.
+4. Abilities (Str = hit and damage, Dex = AC, Con = HP, casting stat = DC and spell access).
+5. Class levels through the wizard (BAB, saves, feats, spells).
+Weaker: the reverse, plus remove special abilities, spells and on-hit properties (poison, paralysis, level drain), which CR
+undervalues. A low-level party cannot hurt damage reduction without magic weapons.
+
+Sources:
+- https://nwn.wiki/download/attachments/327727/Bioware_Aurora_Creature_Format.pdf?api=v2
+- https://nwn.wiki/x/bYBGAg
+- Local game data: nwtoolset.exe dialog definitions, base .utc files, nw_c2_default9, x2_inc_switches

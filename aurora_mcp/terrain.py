@@ -1,5 +1,7 @@
 """Terrain: turns map positions into clicks, and reads painted tiles back out of the saved area."""
 import configparser
+import math
+import re
 from pathlib import Path
 
 from nwn import erf, environ, resman
@@ -69,7 +71,7 @@ class Tileset:
     def __init__(self, data):
         conf = configparser.ConfigParser(strict=False, interpolation=None, allow_no_value=True)
         conf.read_string(data.decode("cp1252", "replace"))
-        self.tiles, self.groups, self.terrains, self.crossers = {}, [], [], []
+        self.tiles, self.groups, self.terrains, self.crossers, self.doors = {}, [], [], [], {}
         self.name = conf.get("GENERAL", "Name", fallback="")
         self.interior = conf.get("GENERAL", "Interior", fallback="0") == "1"
         for section in conf.sections():
@@ -77,6 +79,9 @@ class Tileset:
             part = conf[section]
             if not digits:
                 continue
+            if door := re.fullmatch(r"TILE(\d+)DOOR\d+", section):  # meters from the middle of the tile, and degrees
+                self.doors.setdefault(int(door[1]), []).append(
+                    [float(part.get(k) or 0) for k in ("x", "y", "z", "orientation")] + [int(part.get("type") or 0)])
             if kind == "TERRAIN":
                 self.terrains.append(part.get("name", ""))
             elif kind == "CROSSER":
@@ -87,6 +92,27 @@ class Tileset:
             elif kind == "TILE":
                 self.tiles[int(digits)] = [((part.get(c) or "").lower(), int(part.get(c + "height") or 0))
                                            for c in CORNERS]
+
+
+def door_slots(are_data, tileset):
+    """Every place in the area where its tiles take a door: position in meters, facing in degrees."""
+    root, _ = load_gff(are_data)
+    out = []
+    for index, tile in enumerate(root["Tile_List"]):
+        col, row, turn = index % int(root["Width"]), index // int(root["Width"]), int(tile["Tile_Orientation"]) % 4
+        for x, y, z, facing, kind in tileset.doors.get(int(tile["Tile_ID"]), ()):
+            for _ in range(turn):  # quarter turns counterclockwise
+                x, y = -y, x
+            out.append({"x": round((col + 0.5) * TILE + x, 2), "y": round((row + 0.5) * TILE + y, 2), "z": round(z, 2),
+                        "facing": round(facing + 90 * turn) % 360, "tile": [col, row], "generic": kind == 0})
+    return out
+
+
+def doors_near(slots, doors):
+    """Adds to each slot the tag of the door standing in it."""
+    for slot in slots:
+        slot["door"] = next((str(d["Tag"]) for d in doors if math.dist((slot["x"], slot["y"]), (d["X"], d["Y"])) < 1.5), None)
+    return slots
 
 
 def game_file(name, haks=()):

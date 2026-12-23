@@ -5,3 +5,4 @@ __pycache__/
 agent_data/
 *.partial
 previews/
+build/

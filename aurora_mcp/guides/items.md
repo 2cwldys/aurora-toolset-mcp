@@ -1,0 +1,72 @@
+# Items, custom gear and merchants
+
+## Item blueprints
+New: Wizards > Item Wizard (type, name, quality, category), or better, right-click a standard item > Edit Copy.
+Blueprint = <resref>.uti. Loose items in an area are `"List"` in the .git.
+
+| Tab | What is there | GFF fields |
+|---|---|---|
+| General | Name, Tag, Blueprint Name (resref, 16), Category, Charges (0-250), Stack Size, Additional Cost, Plot Item, Stolen. Read-only: Total Cost, damage, AC, Required Level, Required Lore | LocalizedName, Tag, TemplateResRef, Charges, StackSize, AddCost, Plot, Stolen, Cost |
+| Appearance | icon or parts and colors; armor: per body part, robe | ModelPart1-3, ArmorPart_*, Cloth1/2Color, Leather1/2Color, Metal1/2Color |
+| Properties | Available -> Assigned, Edit Property, Identified, Undroppable | PropertiesList, Identified, Cursed |
+| Description | unidentified and identified text, Variables | Description, DescIdentified, VarTable |
+| Comments | notes | Comment |
+
+- Base type (BaseItem) is fixed by the source item. It decides slot, damage dice, critical range and needed proficiency.
+- Plot items can't be sold. Undroppable (Cursed) items can't be removed, sold or stolen.
+- Unidentified items (Identified 0) need Lore or an identify service before use.
+- Stack Size only matters for stackable types (ammunition, thrown weapons, potions, gold, etc).
+
+## Item properties
+Each PropertiesList entry: PropertyName (row of itempropdef.2da), Subtype, CostTable, CostValue, Param1, Param1Value.
+The numbers are row indexes, not bonus values: verify by looking them up in the 2da files, or read back the dialog.
+Common choices: Enhancement Bonus or Attack Bonus, Damage Bonus, AC Bonus, Ability Bonus, Saving Throw Bonus, Damage
+Resistance / Immunity / Reduction, Regeneration, On Hit, Cast Spell (uses charges or per-day uses), Light, Keen, and use limits
+by class, race or alignment. Which ones are offered depends on the base type.
+- A Cast Spell property with a charge cost needs Charges above 0 or it cannot be used.
+- AC or attack bonuses of the same kind don't stack in game; the highest applies (unconfirmed).
+
+## Armor
+The TORSO part decides the base armor value, and with it AC, max Dex bonus, armor check penalty, arcane spell failure, weight
+and required proficiency (parts_chest.2da ACBONUS, armor.2da). Changing the torso model can silently turn light armor into heavy.
+Check the AC shown on the General tab after every appearance change. Clothing is torso value 0. Armor shows on part-based
+(player-race) creatures only.
+
+## Cost and level restriction
+- Cost = (base cost + 1000 x (positive property weight squared - negative squared) + spell costs) x stack x base multiplier +
+  Additional Cost. Properties grow in price with the square of their total, so stacked bonuses get expensive fast.
+- Required Level comes from cost via itemvalue.2da. Max single item cost per level: 1:1000, 2:1500, 3:2500, 4:3500, 5:5000,
+  6:6500, 7:9000, 8:12000, 9:15000, 10:19500, 11:25000, 12:30000, 13:35000, 14:40000, 15:50000, 16:65000, 17:75000,
+  18:90000, 19:110000, 20:130000. Custom content may replace this table.
+- It only blocks use when the server or game enforces item level restrictions (ILR), a player/server option.
+- Additional Cost changes the price (and so the required level) without changing power.
+
+## Custom weapons and armor for monsters
+1. Edit Copy a standard item of the wanted base type; give it a new name, tag and resref.
+2. Add properties; check Total Cost and Required Level.
+3. Equip it in the creature's Inventory. The creature needs the proficiency feat, and size limits apply (Small creatures can't
+   use large weapons; Large ones hold bigger ones).
+4. Leave Dropable off unless it is meant as loot. Very expensive gear also raises the creature's CR.
+5. Natural attacks: use creature weapon items on the Claw 1 / Claw 2 / bite slots and a creature hide for damage reduction,
+   resistances, immunities or regeneration. Edit Copy them too; never change the standard ones.
+6. Verify the .uti, then the creature's Equip_ItemList.
+
+## Merchants and stores
+A store is a toolset-only object (`"StoreList"` in the .git, blueprint .utm) that a conversation opens. It is invisible to players.
+- Easiest: Wizards > Merchant Wizard. It asks for the store and shopkeeper and writes the conversation and open script.
+- By hand: place a store beside an NPC; in the NPC's dialogue give the "show me your wares" reply an Actions Taken script:
+  `void main() { OpenStore(GetNearestObjectByTag("MY_STORE"), GetPCSpeaker()); }`
+- Basic tab: Name, Tag, Inventory, Sell Mark Up (MarkUp, player pays this %), Buy Mark Down (MarkDown, store pays this %),
+  Identify Price (-1 = won't identify), Buy Stolen Goods + its mark down (BlackMarket, BM_MarkDown), Has Limited Gold /
+  Gold Amount (StoreGold, -1 = unlimited), Has Maximum Buy Price (MaxBuyPrice, -1 = none).
+- Standard general store values: MarkUp 150, MarkDown 35, identify 100, unlimited gold. Keep MarkDown well under MarkUp.
+  The BioWare PDF's wording for these two is swapped; go by the dialog labels.
+- Advanced: resref, OnOpenStore, OnStoreClosed, Update instances. Restrictions: "will NOT buy" or "will ONLY buy" item types.
+- Inventory: drag items; tick Infinite for goods that never run out. StoreList struct ids are the panels: 0 armor, 1 misc,
+  2 potions, 3 rings, 4 weapons; items are in each one's ItemList with Infinite.
+- Stores keep their stock during a game, including what players sell to them (unconfirmed).
+
+Sources:
+- https://nwn.wiki/download/attachments/327727/Bioware_Aurora_Item_Format.pdf?api=v2
+- https://nwn.wiki/download/attachments/327727/Bioware_Aurora_Store_Format.pdf?api=v2
+- Local game data: nwtoolset.exe dialog definitions, itemvalue.2da, nw_storgenral001.utm, Chapter1.nwm

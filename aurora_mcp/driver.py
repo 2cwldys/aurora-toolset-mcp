@@ -1,14 +1,17 @@
 """One building session: the toolset window, the module being built, and what has been learned."""
 import json
+import re
 import shutil
 import time
 from pathlib import Path
 
 from panic import KEY, PanicStop
+from popups import describe
 from module_check import ModuleCheck, normal_code
 from skills import Memory, anchor
 from terrain import View, meters
 
+ANSWERS = {"button", "key", "click", "wait"}  # what may be done while a question is waiting
 TYPING = {"type", "key", "write_script"}
 
 
@@ -16,9 +19,15 @@ class Halted(Exception):
     pass
 
 
+KEEP = 10  # backups of the agent's own copy, per module
+
+
 def back_up(copy, backups):
     backups.mkdir(parents=True, exist_ok=True)
     shutil.copy2(copy, backups / f"{copy.stem}_{time.strftime('%Y%m%d_%H%M%S')}.mod")
+    ours = re.compile(re.escape(copy.stem) + r"_\d{8}_\d{6}\.mod")
+    for old in sorted((p for p in backups.iterdir() if ours.fullmatch(p.name)), reverse=True)[KEEP:]:
+        old.unlink(missing_ok=True)
 
 
 def working_copy(original, backups):
@@ -39,6 +48,8 @@ class Driver:
         self.desktop, self.module = desktop, Path(module)
         self.check, self.memory = ModuleCheck(self.module), Memory(data)
         self.log_file = Path(data) / "actions.jsonl"
+        if self.log_file.exists() and self.log_file.stat().st_size > 1_000_000:
+            self.log_file.write_text("".join(self.log_file.read_text("utf-8").splitlines(True)[-2000:]), "utf-8")
         self.codes, self.view, self.halted = {}, None, False
 
     # ---- acting --------------------------------------------------------
@@ -61,6 +72,10 @@ class Driver:
 
     def guarded(self, name, data, points):
         try:
+            if settle := getattr(self.desktop, "settle", None):
+                settle()
+            if name not in ANSWERS and (waiting := self.question()):
+                raise RuntimeError(f"Nothing was done. {describe(waiting)}")
             self.perform(name, data, points)
         except Exception as err:
             if isinstance(err, PanicStop):
@@ -71,6 +86,10 @@ class Driver:
                 self.halted = True
                 raise Halted("The user stopped you by moving the mouse into a corner. Ask what they want.") from err
             raise
+
+    def question(self):
+        ask = getattr(self.desktop, "question", None)  # only background mode can read windows
+        return ask() if ask else None
 
     def perform(self, name, data, points):
         """points are real screen pixels. Also used to replay skills."""
@@ -99,19 +118,21 @@ class Driver:
             desk.choose_popup(data["command"])
         elif name == "choose":
             if data.get("then"):
-                desk.right_click_choose(data["path"], data["then"])
+                desk.right_click_choose(data["path"], data["then"], data.get("number"))
+            elif data.get("onto"):
+                desk.drag(desk.row_spot(data["path"], data.get("number")), desk.to_screen(data["onto"]))
             else:
-                desk.click(desk.row_spot(data["path"]), data.get("button", "left"), data.get("count", 1), held)
+                desk.click(desk.row_spot(data["path"], data.get("number")), data.get("button", "left"), data.get("count", 1), held)
         elif name == "tab":
             desk.choose_tab(data["tab"])
         elif name == "field":
-            desk.set_field(int(data["id"]), data["value"])
+            desk.set_field(desk.field_id(data["id"]), data["value"])
         elif name == "button":
             desk.press_button(data["text"], int(data.get("number", 1)))
         elif name == "camera":
             desk.camera(data["move"], int(data.get("amount", 1)))
         elif name == "click_world":
-            self.click_world(data["spots"], data["mode"], data.get("keep_active", False))
+            self.click_world(data["spots"], data["mode"], data.get("keep_active", False), data.get("outline", False))
         else:
             raise ValueError(f"Unknown action {name}")
 
@@ -144,11 +165,13 @@ class Driver:
         self.view_window = anchor(pixels[0], self.desktop.window_at(pixels[0]))
         self.view_mark = self.desktop.view_mark(pixels)
 
-    def click_world(self, spots, mode, keep_active):
+    def click_world(self, spots, mode, keep_active, outline=False):
         if self.view is None:
             raise RuntimeError("The view isn't calibrated, or the camera moved since. Call calibrate_view first.")
         if not 1 <= len(spots) <= 100:
             raise ValueError("Give 1 to 100 spots")
+        if outline and len(spots) < 3:
+            raise ValueError("An outline needs at least 3 corners")
         places = [self.view.pixel(*meters(s, mode)) for s in spots]
         # Check every spot before clicking any, so a bad one can't leave half a job.
         for place in places:
@@ -161,7 +184,8 @@ class Driver:
             raise RuntimeError("The area view changed since it was calibrated (camera, window or area). Nothing was "
                                "clicked. Call calibrate_view again.")
         for index, place in enumerate(places):
-            self.desktop.click(place, "left", 1, "shift" if keep_active and index < len(places) - 1 else None)
+            last = index == len(places) - 1
+            self.desktop.click(place, "left", 2 if outline and last else 1, "shift" if keep_active and not last else None)
             self.desktop.panic.sleep(0.15)
         time.sleep(0.3)
         self.view_mark = self.desktop.view_mark(self.view_mark["points"])  # painting changes the picture too
@@ -185,7 +209,8 @@ class Driver:
             if self.stamp() == last:
                 break
         self.check.after_save()
-        return True, f"{self.module.name} saved. " + self.check.inspect()
+        said = "" if self.desktop.takes_mouse else self.desktop.output()
+        return True, f"{self.module.name} saved. " + (f"The toolset says: {said[-600:]!r}. " if said else "") + self.check.inspect()
 
     def stamp(self):
         return (self.module.stat().st_mtime_ns, self.module.stat().st_size) if self.module.exists() else None

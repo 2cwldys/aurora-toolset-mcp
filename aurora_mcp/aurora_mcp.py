@@ -7,6 +7,7 @@ import functools
 import io
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -18,22 +19,25 @@ from mcp.server.mcpserver.exceptions import ToolError
 import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import environ
 
+import compiler
 import content
 import gameplay
+import popups
 import preview
+from leftovers import Leftovers
 from driver import Driver, back_up, working_copy
-from terrain import Tileset, game_file, read_corners
+from terrain import Tileset, door_slots, doors_near, game_file, read_corners
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "agent_data"
 PREVIEWS = HERE.parent / "previews"
-GUIDES = ("start", "terrain", "objects", "transitions", "loot", "monsters", "scripts", "module", "custom_content")
+GUIDES = ("start", "terrain", "areas", "transitions", "objects", "monsters", "creatures", "encounters", "loot",
+          "items", "module", "conversations", "custom_content", "scripts", "nwscript", "events", "recipes")
 Point = tuple[int, int]
 
 mcp = MCPServer("aurora-toolset", instructions=(
-    "Builds Neverwinter Nights modules by operating the real Aurora toolset with mouse and keyboard. "
-    "Call guide('start') before anything else, then the guide for the task: terrain, objects, transitions, "
-    "loot, monsters, scripts, module, custom_content. x and y are pixels in the latest full picture. After building, call save_module and a verify tool, "
+    "Builds Neverwinter Nights modules by operating the real Aurora toolset in the background. "
+    "Call guide('start') before anything else: it names the guide for each task. x and y are pixels in the latest full picture. After building, call save_module and a verify tool, "
     "and report only what a check confirmed. If a tool says the user stopped you, stop."))
 lock = threading.Lock()
 recording: preview.Recorder | None = None
@@ -72,8 +76,11 @@ def picture(image, limit=700_000):
 
 
 def shown(text, pause=0.4):
+    """The answer to an action: what was done, any question the toolset asks now, and a picture."""
     time.sleep(pause)
     try:
+        if waiting := now().question():
+            text += "\n" + popups.describe(waiting)
         return [text, picture(now().desktop.screenshot())]
     except Exception as err:
         return [f"{text}\n(No picture: {err})"]
@@ -93,8 +100,9 @@ def checked(result):
 
 # ---- session ----------------------------------------------------------
 @tool
-def guide(topic: Literal["start", "terrain", "objects", "transitions", "loot", "monsters", "scripts",
-                         "module", "custom_content"]) -> str:
+def guide(topic: Literal["start", "terrain", "areas", "transitions", "objects", "monsters", "creatures",
+                         "encounters", "loot", "items", "module", "conversations", "custom_content", "scripts",
+                         "nwscript", "events", "recipes"]) -> str:
     """How to do one kind of task. Read 'start' first; it also lists saved skills and notes."""
     text = (HERE / "guides" / f"{topic}.md").read_text("utf-8")
     if topic == "start":
@@ -102,6 +110,10 @@ def guide(topic: Literal["start", "terrain", "objects", "transitions", "loot", "
         memory = session.memory if session else Memory(DATA)
         text += f"\n# Saved skills\n{memory.catalog()}\n\n# Notes from earlier sessions\n{memory.notes() or '(none yet)'}"
     return text
+
+
+def leftovers():
+    return Leftovers(environ.resolve_alias(environ.Alias.MODULES), DATA / "temp_folders.json")
 
 
 @tool
@@ -139,6 +151,9 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
                             "has the _agent copy open.")
         if not create:
             target = working_copy(path, DATA / "backups")
+        leftovers().clean(keep_last=True)
+        preview.tidy(PREVIEWS)
+        leftovers().watch(target)
     window = ToolsetWindow(exe, None if create else target, attach=attach)
     if attach:
         if not window.shows_module(target.stem):
@@ -167,12 +182,21 @@ def resume() -> str:
 def close_toolset(keep_changes: bool) -> str:
     """Close the toolset and answer all its questions about unsaved scripts, areas and the module: keep_changes=true saves
     everything, false throws unsaved work away. Ask the user which, unless they already said."""
-    global session
+    global session, recording
     drv = background() and now()
     if drv.halted or drv.desktop.panic.pressed.is_set():
         raise ToolError("The user stopped you. Wait until they tell you to go on, then call resume.")
     asked = drv.desktop.close(keep_changes)
     session = None
+    if recording:  # never finished, so nobody asked for it
+        recording.done.set()
+        recording = None
+    preview.tidy(PREVIEWS)
+    for _ in range(20):
+        if not type(drv.desktop)._find_pid():
+            leftovers().clean()
+            break
+        time.sleep(0.25)
     return f"Closed. Questions answered with {'Yes' if keep_changes else 'No'}: {asked or 'none'}"
 
 
@@ -258,9 +282,46 @@ def do_steps(steps: list[dict[str, Any]]):
 
 @tool
 def write_script(name: str, code: str):
-    """Replace ALL text in the script tab that has the cursor, then copy it back to confirm it arrived intact.
-    name is what the script is or will be saved as. Click in the code area first."""
+    """Replace ALL text in the script tab that is in front. Open the script editor first. name is what the script is or
+    will be saved as. After saving, verify_script compares the saved script with this text."""
     return act("write_script", script=name, code=code)
+
+
+@tool
+def compile_script(name: str):
+    """Save and compile the script tab that is in front, under this name, and read the compiler's answer. Errors come with
+    their line, the code around it and the likely cause. Use after write_script."""
+    drv, desk = now(), background()
+    script, began, named, messages = name.lower().removesuffix(".nss"), time.time(), False, []
+    if desk.form()["class"] != "TdlgScriptEditor":
+        raise ToolError("The script editor isn't in front.")
+    drv.act("key", {"keys": "f7"})
+    while time.time() - began < 25:
+        desk.panic.sleep(0.6)
+        if waiting := drv.question():
+            if "void main" in waiting[1] and re.search(r"\bint\s+StartingConditional\s*\(", drv.codes.get(script, "")):
+                drv.act("button", {"text": "Yes"})  # a condition for a conversation has no main()
+                continue
+            if waiting[2] != ["OK"]:
+                return shown("Not compiled yet.", 0)
+            messages.append(f"It said: {waiting[1]}\n  {popups.advice(waiting[1])}")
+            drv.act("button", {"text": "OK"})
+            continue
+        if desk.form()["title"] == "Save Resource":
+            if named:
+                return shown("The name wasn't accepted.", 0)
+            drv.act("type", {"text": script})
+            drv.act("button", {"text": "Save"})
+            named = True
+        elif found := compiler.result(desk.pid, script, round(time.time() - began) + 1,
+                                      getattr(desk, "compiled", ())):
+            summary, details, desk.compiled = found
+            good = "0 errors" in summary.lower() or "successfully" in summary.lower()
+            details = [] if good else details
+            told = [compiler.explain(line, script, drv.codes.get(script, "")) for line in details]
+            return shown("\n".join([("COMPILED: " if good else "NOT COMPILED: ") + summary, *messages, *told]
+                                   + ([] if good or told or messages else ["Read the error in the picture."])), 0)
+    return shown("The compiler's answer couldn't be read. Read it in the picture.", 0)
 
 
 # ---- by name (background mode) -----------------------------------------
@@ -288,13 +349,20 @@ def choose_popup(command: str):
 @tool
 def save_preview(name: str) -> str:
     """Save a small, low-quality picture of the toolset for the user, when they ask for one. Returns its path: give it to
-    them."""
+    them. It is deleted after a day."""
     path = preview.picture(now().desktop.screenshot(), PREVIEWS, name)
     return f"{path} ({path.stat().st_size // 1024} KB)"
 
 
 @tool
-def start_recording(width: int = 800, frames_per_second: int = 4) -> str:
+def clear_previews() -> str:
+    """Delete all pictures and videos that save_preview and stop_recording made, when the user asks. Without this they are
+    deleted after a day, and never more than 20 (50 MB) are kept. To keep one, the user copies it elsewhere."""
+    return f"Deleted {preview.tidy(PREVIEWS, 0)}."
+
+
+@tool
+def start_recording(width: int = 1024, frames_per_second: int = 4) -> str:
     """Start a small, low-quality video of the toolset while you go on working, when the user asks for one. Up to 5
     minutes. End it with stop_recording."""
     global recording
@@ -307,7 +375,8 @@ def start_recording(width: int = 800, frames_per_second: int = 4) -> str:
 
 @tool
 def stop_recording(name: str) -> str:
-    """End the video and save it as an animated WebP, which any browser plays. Returns its path: give it to the user."""
+    """End the video and save it as an animated AVIF, which any browser plays. Returns its path: give it to the user. It
+    is deleted after a day."""
     global recording
     if not recording:
         raise ToolError("Nothing is being recorded")
@@ -336,39 +405,48 @@ def read_lists(under: list[str] | None = None, contains: str | None = None) -> s
 
 
 @tool
-def choose_item(path: list[str], count: Literal[1, 2] = 1, right_click_command: str | None = None):
+def choose_item(path: list[str], count: Literal[1, 2] = 1, right_click_command: str | None = None,
+                drag_onto: list[int] | None = None, number: int | None = None):
     """Click a row in a tree or list by its full path from the top, such as ["Terrain", "Water"]. (Less than the full path
     also works, but slowly.) count=2 opens it. right_click_command opens
-    its right-click menu instead and picks that command, such as 'Edit Copy', 'Edit' or 'Properties'."""
+    its right-click menu instead and picks that command, such as 'Edit Copy', 'Edit' or 'Properties'.
+    drag_onto=[x, y] drags the row to that spot of the last picture, such as an item onto an equipment slot.
+    A name may end in * to give only its beginning, such as a long line of dialogue.
+    number picks one of several rows with the same name, from the top."""
     background()
-    return act("choose", path=path, count=count, then=right_click_command)
+    return act("choose", path=path, count=count, then=right_click_command, onto=drag_onto, number=number)
 
 
 @tool
 def read_form() -> str:
-    """The front window's tabs, text boxes, choices, ticks and buttons, with values and ids for set_field. Labels are only
-    in the picture: match them by position."""
+    """The front window's tabs, text boxes, choices, ticks and buttons, with values and ids for set_field. Most fields
+    have their label, followed by the toolset's own name for it in brackets, which is unique: set_field and press_button take
+    either, such as press_button('bBrowseOnClosed') for one of many '...' buttons."""
     desk = background()
     form = desk.form()
     lines = [f"{form['title']!r} ({form['class']})"]
+    if words := desk.message(form["hwnd"]):
+        lines.append(f"It says: {words}")
     for _, names, front in desk.tabs():
         lines.append("Tabs: " + ", ".join(f"[{n}]" if i == front else n for i, n in enumerate(names)))
     for f in desk.fields():
-        lines.append(f"{f['id']} {f['kind']} {f.get('name', '')!r} = {str(f.get('value', ''))[:120]!r} at {f['box']}"
+        lines.append(f"{f['id']} {f['kind']} {f.get('name') or f.get('label', '')!r} ({f.get('part', '')}) = {str(f.get('value', ''))[:120]!r} at {f['box']}"
                      + (f" ({f['choices']} choices)" if "choices" in f else "") + (" greyed out" if "disabled" in f else ""))
     return "\n".join(lines[:250])
 
 
 @tool
 def read_choices(id: int, contains: str | None = None) -> str:
-    """What a choice box from read_form offers."""
-    names = background().choices(id)
+    """What a choice box from read_form offers. In very long ones, such as script names, contains is needed and matches the
+    beginning of the name."""
+    names = background().choices(id, contains)
     return "\n".join(n for n in names if not contains or contains.lower() in n.lower()) or "Nothing matches."
 
 
 @tool
-def set_field(id: int, value: str):
-    """Fill in a text box, pick a choice by its exact text, or set a tick with 'true' or 'false'. id is from read_form."""
+def set_field(id: int | str, value: str):
+    """Fill in a text box, pick a choice by its exact text, or set a tick with 'true' or 'false'. id is the number from
+    read_form, or the field's label if only one has it, such as 'OnEnter' or 'Tag', or its name in brackets, such as 'eTag'."""
     background()
     return act("field", id=id, value=value)
 
@@ -408,18 +486,15 @@ def fit_view(area: str):
     desk.panic.sleep(0.5)
     for _ in range(25):
         try:
-            corners = desk.find_grid()
+            corners = desk.find_grid(size)
             break
         except GridCut:
             drv.act("camera", {"move": "zoom_out"})
             desk.panic.sleep(0.25)
     else:
-        raise ToolError("The area's outline wasn't found. Is the grid on (choose_menu 'display grid')? Otherwise zoom by hand and use "
+        raise ToolError("The area's outline wasn't found. Is this area's tab in front, and the grid on "
+                        "(choose_menu 'display grid')? Hiding sounds or encounters can help. Otherwise zoom by hand and use "
                         "calibrate_view.")
-    wide, high = corners[1][0] - corners[0][0], corners[0][1] - corners[3][1]
-    if abs(wide / size[0] - high / size[1]) > 0.03 * wide / size[0]:
-        raise ToolError("The outline that was found doesn't have the area's shape. Is this area's tab in front? "
-                        "Otherwise use calibrate_view.")
     drv.set_view(corners, size, on_screen=True)
     return shown(f"Ready: all {size[0]} x {size[1]} tiles are in view and click_world is calibrated.")
 
@@ -437,11 +512,13 @@ def calibrate_view(area: str, southwest: Point, southeast: Point, northeast: Poi
 
 
 @tool
-def click_world(spots: list[dict[str, float]], mode: Literal["corner", "tile", "meters"], keep_active: bool = False):
+def click_world(spots: list[dict[str, float]], mode: Literal["corner", "tile", "meters"], keep_active: bool = False,
+                outline: bool = False):
     """Click positions in the area with the brush or object already chosen in the palette. Each spot is {"x":..,"y":..}
     from the southwest. mode: 'corner' = grid corners for base terrain, 'tile' = center of a tile for features and
-    buildings, 'meters' = exact ground position for objects. keep_active holds Shift to place an object repeatedly."""
-    return act("click_world", spots=spots, mode=mode, keep_active=keep_active)
+    buildings, 'meters' = exact ground position for objects. keep_active holds Shift to place an object repeatedly.
+    outline=true draws a trigger or encounter: the spots are its corners in order, and the last one finishes the shape."""
+    return act("click_world", spots=spots, mode=mode, keep_active=keep_active, outline=outline or None)
 
 
 @tool
@@ -482,6 +559,18 @@ def area_map(area: str) -> str:
     key = ", ".join(f"{m} = {n or '(none)'}" for n, m in marks.items())
     note = f"\nTiles disagree at {len(clashes)} corners, first {clashes[:10]}." if clashes else ""
     return "\n".join(lines) + f"\nKey: {key}. A digit is the height level.{note}"
+
+
+@tool
+def list_door_slots(area: str) -> str:
+    """Where doors can stand in a SAVED area: the exact spots its buildings and walls have for them, in meters for
+    click_world, the tag of the door already there, and generic=false where the tile dictates the door's look."""
+    drv, name = now(), f"{area.lower().removesuffix('.are')}"
+    files = drv.check.files()
+    if f"{name}.are" not in files:
+        raise ToolError(f"{name}.are is not in the saved module")
+    slots = door_slots(files[f"{name}.are"], tileset_named(drv.check.fields(f"{name}.are", "Tileset")))
+    return json.dumps(doors_near(slots, drv.check.fields(f"{name}.git", "Door List"))) if slots else "No door slots."
 
 
 @tool
@@ -640,4 +729,5 @@ def self_check():
 if __name__ == "__main__":
     if "--check" in sys.argv:
         sys.exit(self_check())
+    preview.tidy(PREVIEWS)
     mcp.run()

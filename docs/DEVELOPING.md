@@ -1,0 +1,42 @@
+# Working on it
+
+For people and agents who continue this project. Read [How it works](HOW_IT_WORKS.md) first, then [Status](STATUS.md). What the
+owner wants is in [the wish list](../WISHLIST.md): keep it current.
+
+## Rules from the owner
+- Never take over their mouse, keyboard or focus, and no flickering or stray windows.
+- Try things only on the throwaway module `aurora_demo`.
+- Ask before touching a running game, and before running `connect.cmd`.
+- Never remove existing things unless asked.
+- Don't start the toolset in a way that outlives the server. It closes with Claude on purpose.
+
+## Tests
+`test.cmd` runs everything; with names, only those: `test.cmd Tests.test_transitions`. They never open the toolset. Add a test
+for each fault you fix.
+
+## Trying it on the real toolset
+Unit tests can't show whether the toolset accepts a click. Keep one server session open with an MCP client script (a
+`mcp.Client` over `stdio_client`), send it lists of tool calls, and stop at the first error. Always:
+
+1. Look at the picture after a step you haven't done before.
+2. End with `save_module` and a verify tool. "Done" only means that the click was sent.
+3. End with `close_toolset`. A session that is cut off makes the toolset ask about recovery next time.
+
+## Pitfalls we hit
+- **An object's right-click menu shows only "Focus on Object"** if its area isn't the one in front. Open the area first.
+- **Next in a wizard is greyed out** until everything on the page is chosen, such as a tileset.
+- **Script boxes hold over 4,000 names.** Let Windows search them (`find_choice`), never read them all.
+- **OneDrive marks folders read-only**, so deleting needs `writable_then_again`.
+- **Palette folders look like blueprints.** "Area Transition" is a folder; "New Area Transition" in it is the thing to place.
+- **Several palette rows share a name.** Ask for `number`, don't guess.
+- **Menus without readable text** are listed as #1, #2 and so on.
+- **Conversation lines can't be moved by key.** Cut and paste puts a line last.
+- **Adding a faction** makes the next save rewrite many blueprints in today's format. Checked: no faction changed.
+- **A transition's arrival waypoint** may be made inside the trigger. `verify_transitions` reports it.
+
+## Updating the bundled packages
+Replace the files in `vendor\wheels` and run `py vendor\make_lock.py`. Each package keeps its own license inside its file.
+
+## Docs and wiki
+Edit the files in `docs\` and `aurora_mcp\guides\`. `docs\make_wiki.cmd` turns them into a GitHub wiki in `build\wiki`; the top of
+`docs\make_wiki.py` says how to publish it. A test fails if a link between docs is broken.

@@ -1,0 +1,69 @@
+# How it works
+
+An MCP server in Python. It starts `nwtoolset.exe`, operates it by sending messages to its windows, and reads the saved `.mod`
+to prove what changed. It never writes a module file itself.
+
+```text
+agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (messages) > nwtoolset.exe
+                              > module_check.py, gameplay.py, terrain.py  <  saved .mod
+```
+
+## Files in aurora_mcp\
+| File | Job |
+|---|---|
+| `aurora_mcp.py` | The MCP tools. The wiki's Tools page is made from it |
+| `driver.py` | The session: numbered actions, working copy, backups, saving |
+| `background.py` | Clicks, keys, menus, trees and camera without the real mouse; closing; finding the area grid |
+| `forms.py` | Tabs, fields, choices and buttons of dialogs, by name |
+| `labels.py` | What each box in a dialog is called |
+| `popups.py` | What the toolset's questions mean |
+| `compiler.py` | Reads the script compiler's answer and explains it |
+| `shield.py` | Keeps the toolset away from the user's pointer and focus |
+| `pointer.py` | The agent's visible cursor |
+| `panic.py` | Ctrl+Alt+End |
+| `capture.py`, `preview.py` | Pictures; small previews and videos, and their cleanup |
+| `leftovers.py` | Removes the temp folders of our own sessions |
+| `toolset_window.py` | Shared window code, and the optional real-mouse mode |
+| `terrain.py` | Map positions to clicks, reading terrain back, door slots |
+| `module_check.py`, `gameplay.py` | Checks on the saved module: fields, scripts, transitions, loot, creatures |
+| `content.py` | Haks, tlks and the CEP |
+| `skills.py` | Notes and replayable steps, in `agent_data` |
+| `find_game.py` | Finds the game's folders |
+| `guides\` | What the agent reads for each kind of task |
+| `test_harness.py` | Tests with a pretend toolset |
+
+## Clicks without a mouse
+The toolset is a 32-bit Delphi program. Its controls accept posted window messages, so nothing goes through the real mouse or
+keyboard. Three things needed more:
+
+- **Is it done?** `caught_up()` gives a tree control a harmless setting and waits until it reads back. All earlier messages have
+  been handled by then. Without it, Ctrl+S could arrive as a plain "s".
+- **Shift, Ctrl and Alt.** While the agent acts, the toolset is told that exactly the agent's keys are down, whatever the user
+  is typing elsewhere.
+- **Dragging.** During a drag a hidden window holds the mouse. `mouse_holder()` finds it, and the moves are posted there.
+
+## The shield
+In the toolset that we start, these Windows calls are patched in memory: `SetCursorPos`, `ClipCursor` and `SetForegroundWindow`
+do nothing; `GetCursorPos` gives the agent's cursor, so menus open there; `WindowFromPoint` gives the toolset's own control, so
+drops work while other windows cover it; `GetKeyState` gives the agent's keys.
+
+## Names for every field
+Most labels in the dialogs are only drawn, so Windows can't say which box is "Tag". Two sources together can:
+
+- Delphi attaches its own object to each window (property `ControlOfs<module><thread>`). The object holds its name: `eTag`.
+- `nwtoolset.exe` stores the layout of all 105 dialogs, with label texts and positions. `labels.py` reads them, joins the shared
+  frames, and pairs each box with its label.
+
+Both are only read. If that fails, fields still work by id, without labels.
+
+## The compiler's answer
+The script editor draws compiler output itself. `compiler.py` searches the toolset's memory for it. Text that wasn't there after
+the previous compile is the new answer.
+
+## Positions in an area
+`fit_view` looks straight down, zooms out until the whole area shows, and finds its corners: outdoors by the red outline, indoors
+by the block that the area forms on the flat grey. Four corners give exact pixels for any position in meters. If the camera or
+area changes, clicking is refused until it is calibrated again.
+
+`list_door_slots` computes where doors fit from the tileset's `.set` file and the placed tiles. It matches all 7 doors in the
+test module's original areas exactly.

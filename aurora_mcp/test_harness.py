@@ -3,6 +3,7 @@ import asyncio
 import io
 import json
 import os
+import sys
 import tempfile
 import threading
 import time
@@ -21,6 +22,12 @@ from PIL import Image
 
 import aurora_mcp
 import content
+import compiler
+import driver
+import popups
+import preview
+import shield
+from leftovers import Leftovers
 from panic import PanicKey
 from driver import Driver, working_copy
 from terrain import Tileset, View, read_corners
@@ -270,7 +277,7 @@ class Tests(unittest.TestCase):
         self.assertIn("GUARD", self.call("read_fields", resource="area1.git", path="Creature List/0/Tag")[1])
         self.assertTrue(self.call("verify_object", area="area1", match="guard", x=5, y=6)[1].startswith("PASSED"))
 
-    def write_areas(self, back="D_A", chest_death="nw_o2_generallow"):
+    def write_areas(self, back="D_A", chest_death="x0_o2_anylow"):
         text, res = gff.CExoString, gff.ResRef
         def door(tag, to): return gff.Struct(8, Tag=text(tag), LinkedTo=text(to), LinkedToFlags=gff.Byte(1))
         orc = gff.Struct(4, Tag=text("ORC"), TemplateResRef=res("orc"), ChallengeRating=gff.Float(3),
@@ -278,7 +285,7 @@ class Tests(unittest.TestCase):
                                              gff.Struct(2, Class=gff.Int(0), ClassLevel=gff.Short(1))]),
                          Equip_ItemList=gff.List([gff.Struct(16, TemplateResRef=res("nw_waxgr001"))]))
         chest = gff.Struct(9, Tag=text("CHEST"), HasInventory=gff.Byte(1), Useable=gff.Byte(1), Static=gff.Byte(0),
-                           OnOpen=res("nw_o2_generallow"), OnDeath=res(chest_death))
+                           OnOpen=res("x0_o2_anylow"), OnDeath=res(chest_death))
         one = struct(**{"Door List": gff.List([door("D_A", "D_B")]), "Creature List": gff.List([orc]),
                         "Placeable List": gff.List([chest])})
         two = struct(**{"Door List": gff.List([door("D_B", back)])})
@@ -291,6 +298,32 @@ class Tests(unittest.TestCase):
         text = self.call("verify_transitions")[1]
         self.assertIn("one way", text)
         self.assertIn("isn't in any saved area", text)
+
+    def test_arrival_inside_a_transition_is_noticed(self):
+        import gameplay
+        box = [{"PointX": x, "PointY": y} for x, y in ((0, 0), (8, 0), (8, 4), (0, 4))]
+        real = gameplay.areas
+        for y, wrong in ((12, True), (15, False)):
+            gameplay.areas = lambda files: {
+                "one": {"TriggerList": [{"Tag": "T1", "Type": 1, "LinkedTo": "WP2", "LinkedToFlags": 2, "XPosition": 50, "YPosition": 50, "Geometry": box}],
+                        "WaypointList": [{"Tag": "WP1", "XPosition": 1, "YPosition": 1}]},
+                "two": {"TriggerList": [{"Tag": "T2", "Type": 1, "LinkedTo": "WP1", "LinkedToFlags": 2, "XPosition": 10, "YPosition": 10, "Geometry": box}],
+                        "WaypointList": [{"Tag": "WP2", "XPosition": 14, "YPosition": y}]}}
+            try:
+                problems = gameplay.transitions({})[1]
+            finally:
+                gameplay.areas = real
+            self.assertEqual(len(problems), int(wrong), problems)
+
+    def test_docs_make_a_whole_wiki(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "docs"))
+        import make_wiki
+        pages, broken = make_wiki.build()
+        self.assertEqual(broken, [])
+        for topic in aurora_mcp.GUIDES:
+            self.assertIn(f"Guide-{topic}", pages["Home"])
+        self.assertIn("### list_door_slots", pages["Tools"])
+        self.assertIn("(HOW_IT_WORKS)", pages["DEVELOPING"])
 
     def test_loot(self):
         self.write_areas()
@@ -383,6 +416,149 @@ class Tests(unittest.TestCase):
         copy.write_bytes(b"x")
         self.assertEqual(working_copy(original, self.dir / "b"), copy)
         self.assertEqual((copy.name, original.read_bytes()), ("mine_agent.mod", self.mod.read_bytes()))
+
+    def test_video_is_small_and_previews_clean_up(self):
+        folder, shades = self.dir / "previews", iter(range(0, 240, 20))
+        folder.mkdir()
+        (folder / "mine.jpg").write_bytes(b"keep me")
+        for number in range(25):
+            (folder / f"20200101_0000{number:02}_old.webp").write_bytes(b"x")
+        video = preview.Recorder(lambda: (Image.new("RGB", (1600, 960), (next(shades, 240),) * 3), (50, 50)), rate=20)
+        time.sleep(0.6)
+        path, _ = video.finish(folder, "a test!")
+        with Image.open(path) as film:
+            self.assertEqual((film.format, film.size), ("AVIF", (1024, 614)))
+            self.assertGreater(film.n_frames, 3)
+        self.assertEqual(len(list(folder.iterdir())), preview.MOST_FILES + 1)
+        self.assertTrue(path.exists() and (folder / "20200101_000024_old.webp").exists())
+        os.utime(path, (0, time.time() - 25 * 3600))  # the newest by name, but made over a day ago
+        self.assertEqual(preview.tidy(folder), 1)
+        self.assertFalse(path.exists())
+        preview.tidy(folder, 0)
+        self.assertEqual([p.name for p in folder.iterdir()], ["mine.jpg"])
+        (folder / "mine.jpg").rename(folder / "20200101_000000_last.jpg")
+        preview.tidy(folder, 0)
+        self.assertFalse(folder.exists())
+
+    def test_old_backups_go_but_only_this_modules(self):
+        folder = self.dir / "old"
+        folder.mkdir()
+        for name in [f"m_agent_20200101_0000{n:02}.mod" for n in range(14)] + ["other_20200101_000000.mod"]:
+            (folder / name).write_bytes(b"x")
+        copy = self.dir / "m_agent.mod"
+        copy.write_bytes(b"new")
+        driver.back_up(copy, folder)
+        self.assertEqual(len(list(folder.glob("m_agent_*"))), driver.KEEP)
+        self.assertEqual(max(folder.glob("m_agent_*")).read_bytes(), b"new")
+        self.assertTrue((folder / "other_20200101_000000.mod").exists())
+
+    def test_shield_code(self):
+        self.assertEqual(shield.answer(8).hex(), "b801000000c20800")
+        self.assertEqual(shield.tell_window(0x11223344).hex(), "a14c332211c20800")
+        self.assertEqual(len(shield.tell_position(0)), 29)
+        code = shield.tell_keys(0x1040, 0x1000, 0x2000)
+        self.assertEqual(code[31:36], shield.START)  # where both jumps land
+        self.assertEqual((code[11], code[20]), (31 - 12, 31 - 21))
+        self.assertEqual(0x1040 + len(code) + int.from_bytes(code[-4:], "little"), 0x2005)
+
+    def test_compiler_answers_are_read_and_explained(self):
+        def when(ago): return time.strftime("%m/%d/%Y %I:%M:%S %p", time.localtime(time.time() - ago)).encode()
+        old, new = when(40) + b": Error. 'bad' did not compile.\0", when(1) + b": Error. 'bad' did not compile.\0"
+        stale = b"bad.nss(9): ERROR: MISMATCHED TYPES\0"
+        fresh = b"bad.nss(3): ERROR: PARSING VARIABLE LIST [X(0,0):Y(3,4)]\0"
+        _, _, before = compiler.pick([(0x5000, old + stale)], "bad", 60)
+        block = old + stale + new + fresh + fresh[:30] + b"\0"
+        summary, details, _ = compiler.pick([(0x5000, block)], "bad", 15, before)
+        self.assertEqual((summary, details), ("Error. 'bad' did not compile.", [fresh[:-1].decode()]))
+        self.assertIsNone(compiler.pick([(0x5000, block)], "other", 15))
+        told = compiler.explain(details[0], "bad", "void main() {\nint a = 1\nint b = 2;\n}")
+        self.assertIn("line ABOVE", told)
+        self.assertIn("> 3: int b = 2;", told)
+        self.assertIn("included file", compiler.explain(details[0], "mine", "x"))
+
+    def test_questions_stop_the_work_until_answered(self):
+        asked = ("Confirm", "Overwrite the existing file?", ["Yes", "No"])
+        self.assertIn("on purpose", popups.describe(asked))
+        self.assertIn("ask them", popups.advice("Something new"))
+        window = self.desk
+        window.question = lambda: asked
+        work = self.drv
+        with self.assertRaisesRegex(RuntimeError, "Nothing was done.*Overwrite"):
+            work.act("type", {"text": "x"})
+        work.act("key", {"keys": "enter"})
+        self.assertEqual(window.did, [("key", "enter")])
+
+    def test_stored_dialogs_give_every_box_a_label(self):
+        from labels import Stored, label_boxes, merged
+        def word(text): return bytes([len(text)]) + text.encode()
+        def part(kind, name, kids=(), **props):
+            body = b"".join(word(k) + (b"\x03" + v.to_bytes(2, "little") if isinstance(v, int) else b"\x06" + word(v))
+                            for k, v in props.items())
+            return word(kind) + word(name) + body + b"\0" + b"".join(kids) + b"\0"
+        frame = Stored(b"TPF0" + part("TfraBasic", "fraBasic", [
+            part("TLabel", "lTag", Caption="&Tag:", Left=8, Top=40), part("TEdit", "eTag", Left=90, Top=38),
+            part("TLabel", "Label7", Caption="Hardness", Left=8, Top=70), part("TEdit", "eHard", Left=90, Top=68, Height=17)])).read()
+        form = Stored(b"TPF0" + part("TdlgDoor", "dlgDoor", [
+            part("TfraBasic", "fraBasic1", [part("TEdit", "eTag", Width=188)]),
+            part("TLabel", "Label1", Caption="+", Left=60, Top=200), part("TEdit", "eSecretDoorDC", Left=90, Top=198)])).read()
+        found = label_boxes(merged(form, {"tfrabasic": frame}), {})
+        self.assertEqual({n: found[n] for n in ("eTag", "eHard", "eSecretDoorDC")},
+                         {"eTag": {"Tag"}, "eHard": {"Hardness"}, "eSecretDoorDC": {"Secret Door DC"}})
+
+    def test_door_slots_turn_with_their_tile(self):
+        from module_check import load_gff
+        from terrain import door_slots
+        tiles = Tileset(SET + b"\n[TILE1DOOR0]\nType=0\nX=2\nY=-5\nZ=0\nOrientation=180\n")
+        files = self.drv.check.files()
+        root = load_gff(files["area1.are"])[0]
+        self.assertEqual(len(door_slots(files["area1.are"], tiles)), 4)
+        for slot in door_slots(files["area1.are"], tiles):
+            col, row = slot["tile"]
+            turn = int(root["Tile_List"][row * 2 + col]["Tile_Orientation"])
+            x, y = [(2, -5), (5, 2), (-2, 5), (-5, -2)][turn]
+            self.assertEqual((slot["x"], slot["y"], slot["facing"]), (col * 10 + 5 + x, row * 10 + 5 + y, (180 + 90 * turn) % 360))
+
+    def test_interior_block_is_found_without_its_outline(self):
+        from background import GridCut, block_in
+        def view(box):
+            image = Image.new("RGB", (700, 500), (192, 192, 192))
+            image.paste((0, 0, 0), box)
+            image.paste((120, 80, 40), (box[0] + 60, box[1] + 60, box[0] + 90, box[1] + 90))
+            return image
+        self.assertEqual(block_in(view((200, 100, 440, 260)), (6, 4)), (200, 100, 440, 260))
+        for box, tiles in (((200, 100, 440, 260), (4, 4)),  # wrong proportions
+                           ((500, 100, 740, 260), (6, 4))):  # runs out of the view
+            with self.assertRaises(GridCut):
+                block_in(view(box), tiles)
+
+    def test_only_our_temp_folders_go(self):
+        modules = self.dir / "modules"
+        (modules / "temp0").mkdir(parents=True)
+        (modules / "temp0" / "users.are").write_bytes(b"x")
+        rest = Leftovers(modules, self.dir / "notes.json")
+        rest.before = set(rest.folders())
+        for name in ("temp1", "temp2"):
+            (modules / name).mkdir()
+            (modules / name / "a.are").write_bytes(b"x")
+            time.sleep(0.02)
+        os.system(f'attrib +r "{modules / "temp1"}"')  # as OneDrive does
+        rest.note()
+        self.assertEqual(rest.clean(keep_last=True), ["temp1"])
+        self.assertEqual(rest.clean(), ["temp2"])
+        self.assertTrue((modules / "temp0" / "users.are").exists())
+        (modules / "temp1").mkdir()  # the user's own toolset takes a free name later
+        self.assertEqual(rest.clean(), [])
+        self.assertTrue((modules / "temp1").exists())
+        module = modules / "m.mod"
+        module.write_bytes(b"x")
+        for name, later in (("temp3", 60), ("temp4", -60)):  # changed after, and before, the module was saved
+            rest.before, rest.module = set(rest.folders()), str(module)
+            (modules / name).mkdir()
+            (modules / name / "a.are").write_bytes(b"x")
+            os.utime(modules / name / "a.are", (0, time.time() + later))
+            rest.note()
+            self.assertEqual(rest.clean(keep_last=True), [] if later > 0 else ["temp4"])
+            rest.clean()
 
 
 if __name__ == "__main__":

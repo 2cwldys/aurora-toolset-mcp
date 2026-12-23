@@ -15,7 +15,7 @@ import win32con
 import win32gui
 import win32process
 import win32ui
-from PIL import Image
+from PIL import Image, ImageChops
 
 from capture import Camera
 from forms import Forms
@@ -112,6 +112,20 @@ class PointerGuard:
             time.sleep(0.004)
 
 
+BUSY = re.compile(r"Toolset: |^(Loading|Saving|Closing)\b", re.I)  # titles of its progress windows
+
+
+class GuiThread(ctypes.Structure):
+    _fields_ = [("size", wintypes.DWORD), ("flags", wintypes.DWORD), *[(n, wintypes.HWND) for n in
+                ("active", "focus", "capture", "menu", "moving", "caret")], ("box", wintypes.RECT)]
+
+
+def mouse_holder(thread):
+    """The window that has captured the mouse in that thread, or None."""
+    info = GuiThread(size=ctypes.sizeof(GuiThread))
+    return info.capture if ctypes.windll.user32.GetGUIThreadInfo(thread, ctypes.byref(info)) else None
+
+
 class BackgroundWindow(Forms, ToolsetWindow):
     takes_mouse = False
 
@@ -167,7 +181,7 @@ class BackgroundWindow(Forms, ToolsetWindow):
             raise RuntimeError("The toolset has no open window. It may have been closed.")
 
     def front(self):
-        return next(w["class"] for w in self.windows() if win32gui.IsWindowEnabled(w["hwnd"]))
+        return self.form()["class"]
 
     def to_screen(self, point):
         x, y = super().to_screen(point)
@@ -208,7 +222,12 @@ class BackgroundWindow(Forms, ToolsetWindow):
         self._place()
         clean = Image.new("RGB", self.screen)
         for win in reversed(self.windows()):  # back to front
-            image, (left, top) = self._picture_of(win)
+            try:
+                image, (left, top) = self._picture_of(win)
+            except (win32gui.error, win32ui.error):
+                if win32gui.IsWindow(win["hwnd"]):
+                    raise
+                continue  # it closed just now, such as the loading picture
             clean.paste(image, (left - self.origin[0], top - self.origin[1]))
         return clean
 
@@ -262,11 +281,18 @@ class BackgroundWindow(Forms, ToolsetWindow):
         """Move the agent's own cursor: the one the toolset believes in, and the picture of it that the user sees."""
         if self.own:
             try:
-                self.own.set(*point)
+                self.own.set(*point, self._under(tuple(point)))
             except (RuntimeError, OSError):
                 self.own = None
         self.at = tuple(point)
         self.pointer.show(*point, pressed=pressed)
+
+    def _under(self, point):
+        """The toolset's control at a point, or 0."""
+        try:
+            return self.control_at(point)[0]
+        except (RuntimeError, ValueError, win32gui.error):
+            return 0
 
     def frame(self):
         """A picture and where the agent's cursor is in it."""
@@ -299,24 +325,28 @@ class BackgroundWindow(Forms, ToolsetWindow):
 
     def drag(self, start, end, held=None, button="left"):
         self.panic.check()
-        keys, (hwnd, at), (other, _) = self._held(held), self.control_at(start), self.control_at(end)
-        if other != hwnd:
-            raise RuntimeError("Dragging between two controls doesn't work in the background")
-        to = win32gui.ScreenToClient(hwnd, end)
+        keys, (hwnd, at) = self._held(held), self.control_at(start)
+        self.control_at(end)  # refuses a spot outside the toolset
         down, up, _, flag = BUTTONS[button]
         extra = (4 if "shift" in keys else 0) | (8 if "ctrl" in keys else 0)
 
         def go():
             self._post(hwnd, 0x200, extra, at)
             self._post(hwnd, down, flag | extra, at)
+            # Once an item is picked up, a hidden window of the toolset takes the mouse, so ask each time who has it.
+            thread = win32process.GetWindowThreadProcessId(hwnd)[0]
+            def holder():
+                return mouse_holder(thread) or hwnd
             try:
-                for step in range(1, 13):
-                    self.panic.sleep(0.03)
-                    self.point_at([round(a + (b - a) * step / 12) for a, b in zip(start, end)], pressed=True)
-                    self._post(hwnd, 0x200, flag | extra,
-                               tuple(round(a + (b - a) * step / 12) for a, b in zip(at, to)))
+                for step in range(1, 15):
+                    self.panic.sleep(0.04)
+                    spot = [round(a + (b - a) * min(step, 12) / 12) for a, b in zip(start, end)]
+                    self.point_at(spot, pressed=True)
+                    to = holder()
+                    self._post(to, 0x200, flag | extra, win32gui.ScreenToClient(to, tuple(spot)))
             finally:
-                self._post(hwnd, up, extra, to)
+                to = holder()
+                self._post(to, up, extra, win32gui.ScreenToClient(to, tuple(end)))
         with PointerGuard():
             self._with_keys(keys, go, hwnd)
 
@@ -337,17 +367,45 @@ class BackgroundWindow(Forms, ToolsetWindow):
     def target(self):
         """The control that would get typing."""
         info = GuiThreadInfo(size=ctypes.sizeof(GuiThreadInfo))
-        front = next(w["hwnd"] for w in self.windows() if win32gui.IsWindowEnabled(w["hwnd"]))
+        front = self.form()["hwnd"]
         user32.GetGUIThreadInfo(win32process.GetWindowThreadProcessId(front)[0], ctypes.byref(info))
         for hwnd in (info.focus, self.clicked):
             if hwnd and win32gui.IsWindow(hwnd) and user32.GetAncestor(hwnd, 2) == front:
                 return hwnd
         return front
 
+    def caught_up(self, seconds=15):
+        """Wait until the toolset has handled everything posted to it so far. -> did it?
+        A posted message can't be watched, so a harmless one that leaves a trace follows it: a tree's scroll time."""
+        tree = next((h for h in self._children(self.main()) if win32gui.GetClassName(h) == "TTreeView"), None)
+        if not tree:
+            time.sleep(0.3)
+            return True
+        self.token = 200 + (getattr(self, "token", 200) - 199) % 100
+        win32gui.PostMessage(tree, 0x1121, self.token, 0)
+        end = time.time() + seconds
+        while time.time() < end:
+            try:
+                if ask(tree, 0x1122) == self.token:
+                    return True
+            except RuntimeError:
+                pass  # too busy to answer yet
+            self.panic.sleep(0.01)
+        return False
+
     def _with_keys(self, keys, action, hwnd=None):
         """Hold modifiers for the toolset only, by lending its thread our key state for a moment."""
         if not keys:
-            return action()
+            try:
+                if self.own:
+                    self.own.hold(())  # the user may be holding shift in another window
+                action()
+                return self.caught_up()
+            finally:
+                if self.own:
+                    self.own.hold(None)
+        if not self.caught_up():
+            raise RuntimeError("The toolset is busy, so nothing was pressed. Wait and look.")
         mine, theirs = win32api.GetCurrentThreadId(), win32process.GetWindowThreadProcessId(hwnd or self.target())[0]
         if not user32.AttachThreadInput(mine, theirs, True):
             raise RuntimeError("Windows refused to hold that key for the toolset")
@@ -358,10 +416,14 @@ class BackgroundWindow(Forms, ToolsetWindow):
             for code in MODIFIERS[key]:
                 held[code] = 0x80
         try:
+            if self.own:
+                self.own.hold(keys)
             user32.SetKeyboardState(held)
             action()
-            time.sleep(0.2)
+            self.caught_up()  # let go only when the toolset has read the keys, or Ctrl+S types an s
         finally:
+            if self.own:
+                self.own.hold(None)
             user32.SetKeyboardState(before)
             user32.AttachThreadInput(mine, theirs, False)
 
@@ -385,17 +447,79 @@ class BackgroundWindow(Forms, ToolsetWindow):
             if win32gui.IsWindow(hwnd):
                 win32gui.PostMessage(hwnd, second, code, scan - (1 << 30))  # bits 30 and 31 set, as a signed number
         with PointerGuard():
-            self._with_keys(held, go, hwnd)
+            if held and not alt:
+                self._with_keys(held, lambda: self._hand_over(hwnd, code, scan, held, rest[0]), hwnd)
+            else:
+                self._with_keys(held, go, hwnd)
+
+    def _hand_over(self, hwnd, code, scan, held, key):
+        """Give a ctrl or shift combination straight to the control, in the steps Delphi itself uses: shortcut first,
+        then the key, then its character. A posted key gets its character from Windows, which types a plain letter
+        when anything resets the held keys in between (Ctrl+A typed an a)."""
+        def send(message, first, data):
+            """-> the answer, or None when it opened a window that is waiting"""
+            answer = ctypes.c_size_t()
+            done = WindowText(hwnd, message, first, data & 0xFFFFFFFF, 0, 4000, ctypes.byref(answer))
+            return answer.value if done else None
+        if send(0xBC00 + 0x100, code, scan) != 0:  # CN_KEYDOWN: it was a shortcut
+            return
+        if send(0x100, code, scan) is None or not win32gui.IsWindow(hwnd):
+            return
+        character = 0
+        if len(key) == 1 and key.isascii() and key.isalpha():
+            character = ord(key.upper()) - (64 if "ctrl" in held else 0)
+        if character and send(0x102, character, scan) is None or not win32gui.IsWindow(hwnd):
+            return
+        send(0x101, code, scan - (1 << 30))
 
     def type(self, text):
-        hwnd = self.target()
-        if "\n" in text or len(text) > 200:
-            return self._paste(text)
-        for letter in text:
+        if self.popup()[0]:
+            raise RuntimeError("A menu is open, so the text would go into it. Choose from it, or press escape.")
+        self._letters(self.target(), text)
+
+    def _letters(self, hwnd, text):
+        """The user's clipboard is never used: they may be copying something themselves."""
+        text = text.replace("\r\n", "\n").replace("\n", "\r")
+        for start in range(0, len(text), 100):
             self.panic.check()
-            for unit in struct.unpack(f"<{len(letter.encode('utf-16le')) // 2}H", letter.encode("utf-16le")):
-                user32.PostMessageW(wintypes.HWND(hwnd), 0x102, unit, 1)
-            time.sleep(0.008)
+            for letter in text[start:start + 100]:
+                for unit in struct.unpack(f"<{len(letter.encode('utf-16le')) // 2}H", letter.encode("utf-16le")):
+                    user32.PostMessageW(wintypes.HWND(hwnd), 0x102, unit, 1)
+                if len(text) < 200:
+                    time.sleep(0.008)
+            if not self.caught_up():
+                raise RuntimeError("The toolset stopped answering while text went in. Look at how far it got.")
+
+    def code_box(self):
+        """The script editor's code area."""
+        def area(hwnd):
+            left, top, right, bottom = win32gui.GetWindowRect(hwnd)
+            return (right - left) * (bottom - top)
+        window = self.form()
+        boxes = [h for h in self._children(window["hwnd"])
+                 if win32gui.GetClassName(h) == "TSEdit" and win32gui.IsWindowVisible(h)]
+        if window["class"] != "TdlgScriptEditor" or not boxes:
+            raise RuntimeError("The script editor isn't in front. Open it with choose_menu 'script editor'.")
+        return max(boxes, key=area)
+
+    def replace_editor_text(self, code):
+        """Typed from the last line to the first, each on an empty first line: the editor copies the indent of the line
+        above, and there is none. The text can't be read back here, so it is compared after saving."""
+        left, top, right, bottom = win32gui.GetWindowRect(self.code_box())
+        self.click(((left + right) // 2, (top + bottom) // 2))
+        self.hotkey("ctrl", "a")
+        self.hotkey("delete")
+        box, scan = self.target(), user32.MapVirtualKeyW(36, 0) << 16 | 1 << 24 | 1
+
+        def to_start():
+            self._with_keys(["ctrl"], lambda: self._hand_over(box, 36, scan, ["ctrl"], "home"), box)
+        for number, line in enumerate(reversed(code.replace("\r\n", "\n").rstrip("\n").split("\n"))):
+            if number:
+                to_start()
+                self._with_keys((), lambda: self._hand_over(box, 13, 0x1C0001, (), "enter"))  # it ignores a typed one
+                to_start()
+            self._letters(box, line)
+        return code
 
     # ---- things only this mode can do ----------------------------------
     def status(self):
@@ -432,6 +556,10 @@ class BackgroundWindow(Forms, ToolsetWindow):
         if not win32gui.IsWindowEnabled(main):
             raise RuntimeError("The main window is waiting for a dialog. Answer that first.")
         items = self.menu_items()
+        wanted = {"moduleproperties": "viewproperties"}.get(wanted, wanted)  # its odd name inside the program
+        alike = [n for n in items if wanted and wanted in n]
+        if wanted not in items and len(alike) == 1:
+            wanted = alike[0]
         if wanted not in items:
             raise ValueError(f"No menu command {name!r}. Commands: {', '.join(items)}")
         with PointerGuard(4):
@@ -440,25 +568,35 @@ class BackgroundWindow(Forms, ToolsetWindow):
     def close(self, keep):
         """Leave through File > Exit and answer every question about changes the same way."""
         asked, stuck = [], 0
-        for hwnd in [w["hwnd"] for w in self.windows() if w["class"] == "TdlgScriptEditor"]:
-            self._press(hwnd, "Exit")
-            time.sleep(0.8)
-        sent = False
+        editors, sent = {"TdlgScriptEditor": "Exit", "TdlgConversationEditor": "Done"}, False
         while self.windows() and stuck < 40:
             self.panic.sleep(0.25)
             front = next((w for w in self.windows() if win32gui.IsWindowEnabled(w["hwnd"])), None)
             if front is None:
                 stuck += 1
+            elif BUSY.search(front["title"]):
+                self.settle()
+            elif front["class"] in editors:
+                stuck += 1
+                try:
+                    self._press(front["hwnd"], editors[front["class"]])
+                except RuntimeError as error:  # half closed already, or still opening
+                    if stuck > 20:
+                        raise RuntimeError(f"{front['title']!r} won't close: {error}")
+                self.panic.sleep(0.6)
             elif front["class"] == "TfrmFrame":
                 stuck += 1
                 if not sent:
                     self.choose_menu("file exit")
                     sent = True
             else:
-                words = " ".join(control_text(h) for h in self._children(front["hwnd"])
-                                 if win32gui.GetClassName(h) == "Static").strip()
-                if not re.search(r"modified|save|changes", words, re.I) or len(asked) > 20:
+                words = self.message(front["hwnd"])
+                if not words and front["title"] == "Confirm":
+                    words = "(a yes or no question whose text can't be read)"
+                elif not re.search(r"modified|save|changes", words, re.I) or len(asked) > 20:
                     raise RuntimeError(f"A window is in the way: {front['title']!r} {words!r}. Look, and deal with it first.")
+                if len(asked) > 20:
+                    raise RuntimeError(f"It keeps asking: {asked[-1]}")
                 asked.append(words)
                 self._press(front["hwnd"], "Yes" if keep else "No")
                 time.sleep(0.6)
@@ -466,6 +604,24 @@ class BackgroundWindow(Forms, ToolsetWindow):
         if self.windows():
             raise RuntimeError(f"The toolset is still open. Answered so far: {asked}")
         return asked
+
+    def message(self, window):
+        """What a question or error window says."""
+        return " ".join(control_text(h) for h in self._children(window) if win32gui.GetClassName(h) == "Static").strip()
+
+    def question(self):
+        """(title, words, [buttons]) of a question or error window that waits for an answer, or None."""
+        window = next((w for w in self.windows() if win32gui.IsWindowEnabled(w["hwnd"])), None)
+        if not window or window["class"] in ("TfrmFrame", "TdlgScriptEditor", "TdlgConversationEditor") or BUSY.search(window["title"]):
+            return None
+        kinds = [(win32gui.GetClassName(h), h) for h in self._children(window["hwnd"]) if win32gui.IsWindowVisible(h)]
+        if any(re.search("edit|memo|combo|tree|list|tab|page", kind, re.I) for kind, _ in kinds):
+            return None  # a normal form
+        buttons = [control_text(h).replace("&", "") for kind, h in kinds if "button" in kind.lower()]
+        if not 1 <= len([b for b in buttons if b]) <= 5:
+            return None
+        words = self.message(window["hwnd"]) or " ".join(control_text(h) for kind, h in kinds if kind == "TStaticText")
+        return window["title"], words.strip(), [b for b in buttons if b]
 
     def _press(self, window, text):
         for hwnd in self._children(window):
@@ -483,7 +639,10 @@ class BackgroundWindow(Forms, ToolsetWindow):
         for index in range(win32gui.GetMenuItemCount(menu)):
             buf = ctypes.create_unicode_buffer(200)
             user32.GetMenuStringW(wintypes.HMENU(menu), index, buf, 200, 0x400)
-            rows.append((buf.value.replace("&", "").split("\t")[0], index))
+            label = buf.value.replace("&", "").split("\t")[0]
+            if not label and user32.GetMenuState(wintypes.HMENU(menu), index, 0x400) & 0x100:  # it draws its own text
+                label = f"#{index + 1}"
+            rows.append((label, index))
         return window, rows
 
     def choose_popup(self, name):
@@ -493,25 +652,55 @@ class BackgroundWindow(Forms, ToolsetWindow):
             raise RuntimeError("No right-click menu is open. Right-click something first.")
         index = next((i for label, i in rows if label.lower() == name.strip().lower()), None)
         if index is None:
-            raise ValueError(f"The menu has: {', '.join(label for label, _ in rows if label)}")
+            raise ValueError(f"The menu has: {', '.join(label for label, _ in rows if label)}. (#1, #2 ... are entries whose text is "
+                             "only in the picture: right-click by position with click, look, then use the number.)")
         self.panic.check()
         with PointerGuard(3):
-            win32gui.PostMessage(window, 0x1E5, index, 0)  # MN_SELECTITEM
-            time.sleep(0.15)
-            win32gui.PostMessage(window, 0x100, CODES["enter"], 1)
-            time.sleep(0.6)
+            for _ in range(4):
+                win32gui.PostMessage(window, 0x1E5, index, 0)  # MN_SELECTITEM
+                self.panic.sleep(0.15)
+                if self.popup()[0] != window:
+                    break
+                win32gui.PostMessage(window, 0x100, CODES["enter"], 1)
+                for _ in range(20):
+                    self.panic.sleep(0.05)
+                    if self.popup()[0] != window:
+                        break
+                else:
+                    continue  # now and then the menu misses it
+                break
+            else:
+                self.press("escape")
+                raise RuntimeError(f"The menu didn't react to {name!r}. It may be greyed out. Nothing was chosen.")
+            self.panic.sleep(0.3)
 
-    def right_click_choose(self, path, command):
+    def right_click_choose(self, path, command, number=None):
         """Open a row's right-click menu and pick from it in one go, before anything can close it."""
-        self.click(self.row_spot(path), "right")
+        self.click(self.row_spot(path, number), "right")
         for _ in range(60):
             if self.popup()[0]:
-                return self.choose_popup(command)
+                try:
+                    return self.choose_popup(command)
+                except ValueError:
+                    self.press("escape")
+                    raise
             self.panic.sleep(0.03)
         raise RuntimeError("No right-click menu opened")
 
     def save(self):
         self.choose_menu("file save")
+
+    def settle(self, seconds=90):
+        """Wait while the toolset shows a progress window, such as Loading Area."""
+        end = time.time() + seconds
+        while any(BUSY.search(w["title"]) for w in self.windows()):
+            if time.time() > end:
+                raise RuntimeError(f"The toolset is still loading after {seconds} seconds. Wait and look.")
+            self.panic.sleep(0.2)
+
+    def output(self):
+        """The toolset's own messages under the area view."""
+        return " ".join(control_text(h) for h in self._children(self.main()) if win32gui.GetClassName(h) == "TMemo").strip()
 
     def lists(self):
         """Every tree and list box on screen: [(control, class, box)]."""
@@ -535,7 +724,8 @@ class BackgroundWindow(Forms, ToolsetWindow):
             level = [([], 0)]
             for name in path:
                 level = [(names + [n], row) for names, item in level for n, row in self.children_of(hwnd, item, memory)
-                         if n.lower() == name.strip().lower()]
+                         if n.lower() == name.strip().lower()
+                         or name.endswith("*") and n.lower().startswith(name[:-1].lower())]
                 if not level:
                     return []
             return level
@@ -572,12 +762,18 @@ class BackgroundWindow(Forms, ToolsetWindow):
         self._rows[hwnd] = (stamp, rows)
         return rows
 
-    def row_spot(self, path):
+    def row_spot(self, path, number=None):
         """Bring a row into view and return its screen position. path is its names from the top, or just the last ones."""
         wanted, hits, lists = [p.strip().lower() for p in path], [], self.lists()
         for hwnd, kind, _ in lists:
             if kind == "TTreeView":
                 hits += [(hwnd, kind, names, item) for names, item in self.follow(hwnd, path)]
+        for keep in range(len(path) - 1, 0, -1) if not hits else ():  # a wrong name further down: say what is there
+            for hwnd, kind, _ in lists:
+                if kind == "TTreeView" and self.follow(hwnd, path[:keep]):
+                    names = [row[-1] for row in self.branch(hwnd, path[:keep])]
+                    raise ValueError(f"{' > '.join(path[:keep])} has no {path[keep]!r}. It has: "
+                                     + (", ".join(names[:60]) or "nothing"))
         for hwnd, kind, _ in [] if hits else lists:
             for names, item in self.list_rows(hwnd):
                 if [n.lower() for n in names][-len(wanted):] == wanted:
@@ -586,8 +782,12 @@ class BackgroundWindow(Forms, ToolsetWindow):
         hits = whole or hits
         if not hits:
             raise ValueError(f"No list on screen has {' > '.join(path)}. Use read_lists to see what there is.")
+        if number:
+            if number > len(hits):
+                raise ValueError(f"Only {len(hits)} rows match")
+            hits = [hits[number - 1]]
         if len(hits) > 1:
-            raise ValueError("More than one row matches. Give the full path from the top, or right-click by position: "
+            raise ValueError("More than one row matches. Give the full path from the top, and number for equal names: "
                              + "; ".join(" > ".join(h[2]) for h in hits[:10]))
         hwnd, kind, _, item = hits[0]
         if kind == "TListBox":
@@ -630,8 +830,9 @@ class BackgroundWindow(Forms, ToolsetWindow):
             self._post(buttons[CAMERA.index(move)], 0x202, 0, (12, 12))
             time.sleep(0.07)
 
-    def find_grid(self):
-        """Screen position of the area's corners (SW, SE, NE, NW), from its red outline while looking straight down."""
+    def find_grid(self, tiles):
+        """Screen position of the area's corners (SW, SE, NE, NW), from its red outline while looking straight down.
+        tiles is its width and height: when terrain or objects hide one side of the outline, the shape gives it back."""
         view = self._view()
         if not view:
             raise RuntimeError("No area is open")
@@ -639,31 +840,68 @@ class BackgroundWindow(Forms, ToolsetWindow):
         width, height = win32gui.GetClientRect(view)[2:]
         image = self._grab().crop((left - self.origin[0], top - self.origin[1], left - self.origin[0] + width,
                                    top - self.origin[1] + height))
-        red = image.point([255 if v > 150 else 0 for v in range(256)] + [255 if v < 75 else 0 for v in range(256)] * 2)
-        r, g, b = red.split()
-        from PIL import ImageChops
-        mask = ImageChops.darker(r, ImageChops.darker(g, b))
-        columns = [mask.crop((x, 0, x + 1, height)).histogram()[255] for x in range(width)]
-        rows = [mask.crop((0, y, width, y + 1)).histogram()[255] for y in range(height)]
-        # A line down or across the whole area is far longer than any red thing standing in it.
-        xs = [x for x, n in enumerate(columns) if n > max(columns) * 0.5]
-        ys = [y for y, n in enumerate(rows) if n > max(rows) * 0.5]
-        if not xs or not ys or xs[-1] - xs[0] < 40 or ys[-1] - ys[0] < 40:
-            raise GridCut("The area's outline wasn't found")  # often just too close, or a blurred frame
-        def empty(points):
-            """The flat grey that the toolset draws where there is no area."""
-            seen = [image.getpixel(p) for p in points if 0 <= p[0] < width and 0 <= p[1] < height]
-            grey = [p for p in seen if max(p) - min(p) < 6 and 150 < p[0] < 230]
-            return len(seen) > 10 and len(grey) > 0.6 * len(seen)
-        across, down = range(xs[0] + 5, xs[-1] - 5, 7), range(ys[0] + 5, ys[-1] - 5, 7)
-        edges = ([(xs[0] - 4, y) for y in down], [(xs[-1] + 4, y) for y in down],
-                 [(x, ys[0] - 4) for x in across], [(x, ys[-1] + 4) for x in across])
-        if not all(empty(edge) for edge in edges):
-            raise GridCut("The whole area isn't in view")
-        if xs[0] < 3 or ys[0] < 3 or xs[-1] > width - 4 or ys[-1] > height - 4:
-            raise GridCut("The whole area isn't in view")
-        west, east, north, south = left + xs[0], left + xs[-1], top + ys[0], top + ys[-1]
+        try:
+            west, north, east, south = outline_in(image, tiles)
+        except GridCut:
+            west, north, east, south = block_in(image, tiles)
+        west, east, north, south = left + west, left + east, top + north, top + south
         return [(west, south), (east, south), (east, north), (west, north)]
+
+
+def block_in(image, tiles):
+    """(west, north, east, south) of the area as one block on the flat grey around it. For interiors, whose black walls
+    cover the outline. Only trusted when the whole block is in view and has the area's proportions."""
+    width, height = image.size
+    away = ImageChops.difference(image, Image.new("RGB", image.size, (192, 192, 192)))
+    r, g, b = away.point([255 if v > 14 else 0 for v in range(256)] * 3).split()
+    mask = ImageChops.lighter(r, ImageChops.lighter(g, b))
+    xs = [x for x in range(width) if mask.crop((x, 0, x + 1, height)).histogram()[255] > 0]
+    if xs:
+        columns = [mask.crop((x, 0, x + 1, height)).histogram()[255] for x in xs]
+        xs = [x for x, n in zip(xs, columns) if n > max(columns) * 0.5]
+        rows = [mask.crop((0, y, width, y + 1)).histogram()[255] for y in range(height)]
+        ys = [y for y, n in enumerate(rows) if n > max(rows) * 0.5]
+        west, east, north, south = xs[0], xs[-1] + 1, ys[0], ys[-1] + 1
+        tile = (east - west) / tiles[0], (south - north) / tiles[1]
+        if (min(tile) > 10 and abs(tile[0] - tile[1]) < 0.03 * max(tile)
+                and west > 2 and north > 2 and east < width - 3 and south < height - 3):
+            return west, north, east, south
+    raise GridCut("The whole area isn't in view")
+
+
+def outline_in(image, tiles):
+    """(west, north, east, south) of the area's red outline in the picture."""
+    width, height = image.size
+    red = image.point([255 if v > 150 else 0 for v in range(256)] + [255 if v < 75 else 0 for v in range(256)] * 2)
+    r, g, b = red.split()
+    mask = ImageChops.darker(r, ImageChops.darker(g, b))
+    columns = [mask.crop((x, 0, x + 1, height)).histogram()[255] for x in range(width)]
+    rows = [mask.crop((0, y, width, y + 1)).histogram()[255] for y in range(height)]
+    # A line down or across the whole area is far longer than any red thing standing in it.
+    xs = [x for x, n in enumerate(columns) if n > max(columns) * 0.5]
+    ys = [y for y, n in enumerate(rows) if n > max(rows) * 0.5]
+    if not xs or not ys or xs[-1] - xs[0] < 40 or ys[-1] - ys[0] < 40:
+        raise GridCut("The area's outline wasn't found")  # often just too close, or a blurred frame
+    def empty(points):
+        """The flat grey that the toolset draws where there is no area."""
+        seen = [image.getpixel(p) for p in points if 0 <= p[0] < width and 0 <= p[1] < height]
+        grey = [p for p in seen if max(p) - min(p) < 6 and 150 < p[0] < 230]
+        return len(seen) > 10 and len(grey) > 0.6 * len(seen)
+    tile = max((xs[-1] - xs[0]) / tiles[0], (ys[-1] - ys[0]) / tiles[1])
+    def spans(lines, count):
+        """The seen lines, or if they are too short: the full length from either end."""
+        size = round(tile * count)
+        if abs(lines[-1] - lines[0] - size) <= 0.03 * size:
+            return [(lines[0], lines[-1])]
+        return [(lines[0], lines[0] + size), (lines[-1] - size, lines[-1])]
+    for west, east in spans(xs, tiles[0]):
+        for north, south in spans(ys, tiles[1]):
+            across, down = range(west + 5, east - 5, 7), range(north + 5, south - 5, 7)
+            edges = ([(west - 5, y) for y in down], [(east + 5, y) for y in down],
+                     [(x, north - 5) for x in across], [(x, south + 5) for x in across])
+            if west > 2 and north > 2 and east < width - 3 and south < height - 3 and all(map(empty, edges)):
+                return west, north, east, south
+    raise GridCut("The whole area isn't in view")
 
 
 class GridCut(RuntimeError):
