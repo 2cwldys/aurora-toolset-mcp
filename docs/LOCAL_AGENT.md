@@ -7,10 +7,20 @@ account and no usage limit. It is a smaller model than Claude, so give it smalle
 > The program is tested with a pretend model. How well each real model builds has not been tried yet.
 
 ## Install
-1. Run `setup.cmd`, if you haven't.
-2. Run `install_agent.cmd`. It installs [Ollama](https://ollama.com), the program that runs the model, looks at your graphics card and
-   advises a size. It asks before each download.
-3. Run `agent.cmd`.
+1. Run `install_agent.cmd`. It looks at your graphics card, advises a model and asks once. If the download is interrupted, run it
+   again: it goes on where it stopped.
+2. Run `agent.cmd`.
+
+**It is self-contained.** It gets [Ollama](https://ollama.com), the program that runs the model, as a private copy. Ollama (1.8 GB
+to download) and the model go into `ollama\` in this folder. Nothing is installed into Windows, and Ollama only runs
+while the agent does. Once it is there it needs no internet, and you can copy the whole folder to another computer.
+
+| | |
+|---|---|
+| `install_agent.cmd --yes` | Doesn't ask, and takes the advised model |
+| `install_agent.cmd --model NAME` | Another model from ollama.com that can use tools; it should also be able to see pictures |
+| `install_agent.cmd --remove` | Deletes Ollama and its models |
+| `setup_ollama.cmd` | Gets only Ollama, without a model |
 
 | Graphics memory | Model | Download | Good for |
 |---|---|---|---|
@@ -18,8 +28,8 @@ account and no usage limit. It is a smaller model than Claude, so give it smalle
 | 12 to 16 GB | `qwen3.5:9b` | 6.6 GB | The usual choice |
 | 24 GB or more | `qwen3.6:27b` | 18 GB | Longer tasks |
 
-With less memory it still runs, but slowly. Change the size with `agent.cmd --setup`. Any other Ollama model works if it can use
-tools: `install_agent.cmd NAME`. It should also be able to see pictures.
+With less memory it still runs, but slowly. NVIDIA cards are recognized, and AMD Radeon RX and Pro cards too, though AMD is untried.
+Change the size with `agent.cmd --setup`.
 
 ## Talk to it
 Type what you want, as you would to Claude. It shows each step while it works.
@@ -58,5 +68,5 @@ It cleans up after itself: the last 10 talks are kept, for at most 30 days.
 - The server and the model run on this computer, and nothing is sent elsewhere. Only the install needs the internet.
 - Running a model and the game together may be too much for one graphics card.
 
-Settings, as environment variables: `AURORA_MODEL` (another model) and `AURORA_OLLAMA` (where Ollama answers, normally
-`http://127.0.0.1:11434`).
+Settings, as environment variables: `AURORA_MODEL` (another model) and `AURORA_OLLAMA`. Set the second to `http://127.0.0.1:11434` to
+use an Ollama you installed yourself, with its models, instead of the private copy.

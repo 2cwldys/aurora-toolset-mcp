@@ -1,7 +1,7 @@
 # Working on it
 
-For people and agents who continue this project. Read [How it works](HOW_IT_WORKS.md) first, then [Status](STATUS.md). What the
-owner wants is in [the wish list](../WISHLIST.md): keep it current.
+For people and agents who continue this project. Read [How it works](HOW_IT_WORKS.md) first, then [Status](STATUS.md). If there is a
+`WISHLIST.md` beside the README, it holds what the owner wants. It is not in the repository.
 
 ## Rules from the owner
 - Never take over their mouse, keyboard or focus, and no flickering or stray windows.

@@ -7,3 +7,4 @@
 *.lock text eol=lf
 *.whl binary
 *.zip binary
+*.yml text eol=lf

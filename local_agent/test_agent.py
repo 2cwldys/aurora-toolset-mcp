@@ -1,5 +1,6 @@
 """Tests the local agent with a pretend model and a pretend toolset."""
 import asyncio
+import hashlib
 import io
 import json
 import re
@@ -8,12 +9,15 @@ import tempfile
 import threading
 import time
 import unittest
+import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import agent
+import engine
 from talks import MOST, Talks
 from terminal import Terminal, safe, wrapped
 
@@ -187,6 +191,49 @@ class Tests(unittest.TestCase):
         self.make([])
         with self.assertRaisesRegex(agent.Problem, "isn't installed"):
             agent.Model("other", self.ollama.host).check()
+
+    def test_ollama_goes_into_its_own_folder(self):
+        packed = io.BytesIO()
+        with zipfile.ZipFile(packed, "w") as archive:
+            archive.writestr("ollama.exe", "program" * 9999)
+        data, asked = packed.getvalue() + b"", []
+
+        class Site(BaseHTTPRequestHandler):
+            def log_message(self, *args): pass
+
+            def do_GET(self):
+                asked.append(self.headers.get("Range"))
+                start = int(asked[-1].split("=")[1][:-1]) if asked[-1] else 0
+                self.send_response(206 if start else 200)
+                self.send_header("Content-Length", str(len(data) - start))
+                self.end_headers()
+                self.wfile.write(data[start:len(data) // 2 if not start else None])  # the first time it breaks off halfway
+        site = ThreadingHTTPServer(("127.0.0.1", 0), Site)
+        threading.Thread(target=site.serve_forever, daemon=True).start()
+        self.addCleanup(site.server_close)
+        self.addCleanup(site.shutdown)
+        home = Path(tempfile.mkdtemp()) / "ollama"
+        files = {"o.zip": (len(data), hashlib.sha256(data).hexdigest())}
+        address = f"http://127.0.0.1:{site.server_port}/"
+        with mock.patch.object(engine, "HOME", home), mock.patch.object(engine, "wanted", lambda: files), \
+                mock.patch.object(engine.download, "__defaults__", (address,)), mock.patch.object(engine.sys, "platform", "win32"), \
+                mock.patch("sys.stdout", io.StringIO()):
+            engine.install()
+            self.assertEqual(asked, [None, f"bytes={len(data) // 2}-"])
+            self.assertTrue(engine.installed())
+            self.assertEqual(sorted(p.name for p in home.iterdir()), ["program"])  # no archive is left behind
+            self.assertEqual(engine.to_download(), 0)
+            where = engine.environment(5)
+            self.assertTrue(all(where[k].startswith(str(home)) for k in ("OLLAMA_MODELS", "USERPROFILE")))
+            self.assertTrue(where["OLLAMA_HOST"].startswith("127.0.0.1:"))
+            engine.remove()
+            self.assertFalse(home.exists())
+            files["o.zip"] = (len(data), "0" * 64)
+            with self.assertRaisesRegex(engine.Problem, "damaged"):
+                engine.install()
+            self.assertFalse(engine.installed() or (home / "download" / "o.zip").exists())
+            with self.assertRaisesRegex(engine.Problem, "is free"):
+                engine.room(10 ** 6)
 
     def test_sizes(self):
         names = [agent.SIZES[agent.advised(gb)][1] for gb in (None, 7.9, 11.9, 15.9, 23.9)]

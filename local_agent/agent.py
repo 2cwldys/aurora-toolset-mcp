@@ -4,6 +4,7 @@
     agent.cmd --setup              choose and download a model that fits this computer
     agent.cmd --model NAME         another Ollama model for now; it must be able to use tools, and should be able to see pictures
     agent.cmd --check              say whether everything it needs is there
+    install_agent.cmd              get everything: our own Ollama (see engine.py) and a model
 
 Type at any time, also while it works: it reads that before its next step. Esc stops the current job, and so does Ctrl+Alt+End, from any
 program and in the middle of a step. /new starts a new talk, /resume goes on with the last one, /forget deletes all saved talks,
@@ -12,10 +13,9 @@ The model runs in Ollama on this computer. Nothing is sent anywhere else.
 """
 import argparse
 import asyncio
+import contextlib
 import json
 import os
-import shutil
-import subprocess
 import sys
 import threading
 import urllib.error
@@ -23,6 +23,8 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import engine
+from engine import Problem
 from talks import Talks
 from terminal import DIM, GOLD, PLAIN, Terminal
 
@@ -46,10 +48,6 @@ you work: adjust to that, keep what is already right.
 - When you are finished, or need an answer, reply in short plain sentences without calling a tool."""
 
 
-class Problem(Exception):
-    """Something the user can fix. Shown without a traceback."""
-
-
 class Stopped(Exception):
     pass
 
@@ -68,7 +66,7 @@ class Model:
         except urllib.error.HTTPError as err:
             raise Problem(f"Ollama says: {err.read().decode('utf-8', 'replace')[:400]}") from err
         except (urllib.error.URLError, OSError) as err:
-            raise Problem(f"Ollama doesn't answer at {self.host} ({getattr(err, 'reason', err)}). Start Ollama, or run install_agent.") from err
+            raise Problem(f"Ollama doesn't answer at {self.host} ({getattr(err, 'reason', err)}). Run install_agent first.") from err
 
     def ask(self, path, data=None, timeout=900):
         with self.open(path, data, timeout) as answer:
@@ -86,7 +84,7 @@ class Model:
     def check(self):
         names = [m["name"] for m in self.ask("/api/tags", timeout=10).get("models", [])]
         if self.name not in names and f"{self.name}:latest" not in names:
-            raise Problem(f"The model {self.name} isn't installed. Run install_agent, or: ollama pull {self.name}")
+            raise Problem(f"The model {self.name} isn't installed. Run install_agent to choose and download one.")
         able = self.ask("/api/show", {"model": self.name}, 30).get("capabilities") or []
         if able and "tools" not in able:
             raise Problem(f"{self.name} can't use tools. Choose a model with 'tools' on ollama.com.")
@@ -372,36 +370,53 @@ async def talk(model):
                 screen.close()
 
 
-def graphics_memory():
-    """GB of the largest graphics card, or None if that can't be told."""
-    tool = shutil.which("nvidia-smi")
-    if not tool:
-        return None
-    try:
-        out = subprocess.run([tool, "--query-gpu=memory.total", "--format=csv,noheader,nounits"], capture_output=True, text=True,
-                             timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
-        return max(int(n) for n in out.split()) / 1024
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return None
-
-
 def advised(memory):
     """Which of SIZES suits this much graphics memory. Cards report a little less than their name says."""
     fits = [n for n, size in enumerate(SIZES) if memory and size[0] <= memory + 0.6]
     return fits[-1] if fits else 0
 
 
-def setup(host, ask=input):
+def graphics_memory():
+    """GB of the largest graphics card, or None if there is none a model can run on."""
+    return max((memory for _, memory in engine.cards()), default=None)
+
+
+def pick(ask=input):
+    """The size the user wants, or None."""
     memory = graphics_memory()
-    print(f"\n  Graphics memory: {f'{memory:.0f} GB' if memory else 'unknown (no NVIDIA card found)'}\n")
+    print(f"\n  {f'{engine.cards()[0][0]}, {memory:.0f} GB' if memory else 'No NVIDIA or AMD graphics card found: it will run on the processor, slowly'}\n")
     best = advised(memory)
     for number, (wants, name, load, _, words) in enumerate(SIZES, 1):
         print(f"   {number}  {name:<13} {load:>4} GB download, for {wants} GB or more   {words}{'   <- suits you' if number - 1 == best else ''}")
     said = ask(f"\n  Which one? Enter for {best + 1}, 0 for none: ").strip() or str(best + 1)
     if said not in [str(n) for n in range(1, len(SIZES) + 1)]:
         print("  Nothing was downloaded.")
+        return None
+    return SIZES[int(said) - 1]
+
+
+def install(name, ask=input):
+    """Everything the agent needs, after one question: our own Ollama, and a model."""
+    size = next((s for s in SIZES if s[1] == name), None) if name else pick(ask)
+    if not name and not size:
         return 1
-    return get(SIZES[int(said) - 1][1], host)
+    first, load = engine.to_download(), size[2] if size else 0
+    engine.room(first * engine.UNPACKED + load)
+    print(f"\n  Into {engine.HOME}: " + (f"Ollama {engine.VERSION}, {first:.1f} GB, and " if first else "") + f"the model {name or size[1]}"
+          + (f", {load} GB" if load else "") + ". If it is interrupted, run it again: it goes on where it stopped.\n")
+    engine.install()
+    with engine.running() as host:
+        return get(name or size[1], host)
+
+
+@contextlib.contextmanager
+def ollama(host):
+    """Where Ollama answers: the address the user gave, our own copy, or one that is installed on this computer."""
+    if host or not engine.installed():
+        yield host or "http://127.0.0.1:11434"
+    else:
+        with engine.running() as own:
+            yield own
 
 
 def get(name, host):
@@ -431,22 +446,41 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="A local model that builds in the Aurora toolset.")
     parser.add_argument("--model", default=os.environ.get("AURORA_MODEL"))
-    parser.add_argument("--host", default=os.environ.get("AURORA_OLLAMA", "http://127.0.0.1:11434"), help="where Ollama answers")
+    parser.add_argument("--host", default=os.environ.get("AURORA_OLLAMA"), help="use the Ollama at this address, not our own")
+    parser.add_argument("--install", action="store_true", help="get our own Ollama and a model; with --model, that one")
+    parser.add_argument("--ollama", action="store_true", help="get only our own Ollama")
+    parser.add_argument("--remove", action="store_true", help="delete our own Ollama and its models")
+    parser.add_argument("--yes", action="store_true", help="with --install or --remove: don't ask, take what is advised")
     parser.add_argument("--setup", action="store_true", help="choose and download a model; with --model, that one")
     parser.add_argument("--check", action="store_true", help="only say whether Ollama and the model are there")
     args = parser.parse_args()
+    ask = (lambda question: "") if args.yes else input
     try:
-        if args.setup:
-            Model("", args.host).ask("/api/tags", timeout=10)
-            return get(args.model, args.host) if args.model else setup(args.host)
-        model = Model(args.model or chosen(), args.host)
-        model.check()
-        if not model.sees:
-            print(f"  {model.name} can't see pictures. It works by names only, which is weaker for terrain and placing things.")
-        if args.check:
-            print(f"  Ready: {model.name}")
-        else:
-            asyncio.run(talk(model))
+        if args.remove:
+            if not args.yes and input(f"  Delete {engine.HOME} with Ollama and its models? (y / n) ").strip().lower() not in ("y", "yes"):
+                return 1
+            print(f"  Deleted, {engine.remove():.1f} GB.")
+            return 0
+        if args.ollama:
+            engine.install()
+            with engine.running():
+                print(f"  Ollama {engine.VERSION} is ready in {engine.HOME}")
+            return 0
+        if args.install and not args.host:
+            return install(args.model, ask)
+        with ollama(args.host) as host:
+            if args.setup or args.install:
+                Model("", host).ask("/api/tags", timeout=10)
+                name = args.model or (pick(ask) or (0, None))[1]
+                return get(name, host) if name else 1
+            model = Model(args.model or chosen(), host)
+            model.check()
+            if not model.sees:
+                print(f"  {model.name} can't see pictures. It works by names only, which is weaker for terrain and placing things.")
+            if args.check:
+                print(f"  Ready: {model.name}")
+            else:
+                asyncio.run(talk(model))
     except Problem as err:
         print(f"  {err}")
         return 1

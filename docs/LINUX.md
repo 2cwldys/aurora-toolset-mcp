@@ -25,7 +25,10 @@ export NWN_ROOT='Z:\home\me\games\Neverwinter Nights'
 export NWN_HOME='C:\users\me\Documents\Neverwinter Nights'
 ```
 
-`linux/aurora.sh` without anything lists the other commands: `test`, `tell`, `install-agent` and `agent`. Set `WINE` to use another
+For the local agent: `linux/aurora.sh install-agent`, then `linux/aurora.sh agent`. Ollama itself runs as a normal Linux program, from
+`ollama/` in this folder. It needs `curl`, `tar` and `zstd`.
+
+`linux/aurora.sh` without anything lists all commands. Set `WINE` to use another
 Wine, such as the one inside a Proton version.
 
 ## What may differ

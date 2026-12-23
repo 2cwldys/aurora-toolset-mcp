@@ -8,7 +8,7 @@
 
 Pages:
   - every .md in docs\\, named after its file;
-  - README.md and WISHLIST.md of the repository;
+  - README.md of the repository;
   - every guide in aurora_mcp\\guides, as Guide-NAME. These are what the agent itself reads;
   - Tools: a reference of every MCP tool, read from the code, so it is never out of date;
   - Home, _Sidebar and _Footer;
@@ -39,7 +39,7 @@ IMAGES = HERE / "images"
 # Home and the sidebar, in order. A page that isn't named here goes under "More".
 TOPICS = (
     ("Using it", ("README", "SETUP", "USING", "LOCAL_AGENT", "SAFETY", "LINUX")),
-    ("Working on it", ("HOW_IT_WORKS", "DEVELOPING", "STATUS", "WISHLIST", "Tools")),
+    ("Working on it", ("HOW_IT_WORKS", "DEVELOPING", "STATUS", "Tools")),
 )
 GUIDE_ORDER = ("start", "areas", "terrain", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items",
                "conversations", "scripts", "nwscript", "events", "recipes", "module", "custom_content")
@@ -50,7 +50,7 @@ PICTURE = re.compile(r'(!\[[^\]]*\]\(|<img\b[^>]*?\bsrc=")([^)"\s]+)')
 def sources():
     """{page name: file}"""
     pages = {path.stem: path for path in sorted(HERE.glob("*.md"))}
-    pages.update({name: ROOT / f"{name}.md" for name in ("README", "WISHLIST") if (ROOT / f"{name}.md").exists()})
+    pages.update({name: ROOT / f"{name}.md" for name in ("README",) if (ROOT / f"{name}.md").exists()})
     pages.update({f"Guide-{path.stem}": path for path in sorted(GUIDES.glob("*.md"))})
     return pages
 

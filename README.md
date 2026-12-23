@@ -14,12 +14,12 @@
 
 # Aurora toolset MCP
 
-Describe an area, a monster or a quest in plain words, and Claude builds it in **the Aurora toolset you already have**. It
-opens the same windows, paints the same tiles and fills in the same forms as you would, so the result is an ordinary module
-that you can open and change by hand.
+Describe an area, a monster or a quest, and Claude builds it in **the Aurora toolset you already have**.<br>
+It uses the same windows, tiles and forms as you would.<br>
+The result is an ordinary module that you can open and change by hand.
 
-It works in the background with **its own cursor**. You keep your mouse and keyboard, and can watch it, talk to it while it
-works, or do something else.
+It works in the background with **its own cursor**, so your mouse and keyboard stay yours.<br>
+Watch it, talk to it while it works, or do something else.
 
 <img src="docs/images/collage.jpg" alt="Areas, interiors, characters and scripts, all made in the toolset" width="100%">
 
@@ -100,11 +100,10 @@ Exports to the folder you name, and tells you the full path
 <td>
 
 ### It reads the windows
-Claude doesn't guess from pictures alone. It reads fields, lists, tables, and warnings as text, and scrolls through long
-lists by itself.
+Fields, lists, tables and warnings are read as text, not guessed from pictures. It scrolls through long lists by itself.
 
 ### It checks its work
-After saving, it reads the module file again to confirm that what you asked for is really in there.
+After saving, it reads the module file again to see that what you asked for is in there.
 
 *This guard was made with the toolset's own Creature Wizard.*
 
@@ -113,17 +112,18 @@ After saving, it reads the module file again to confirm that what you asked for 
 </table>
 
 > [!NOTE]
-> These building steps were done in the real toolset, and most were confirmed in the saved module. **Nothing has been played in
-> the game yet**, and custom content (haks, CEP) is still untried. [Status](docs/STATUS.md) lists exactly what is proven.
+> These steps were done in the real toolset, and most were confirmed in the saved module.<br>
+> **Nothing has been played in the game yet**, and custom content (haks, CEP) is still untried.<br>
+> [Status](docs/STATUS.md) lists exactly what is proven.
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🚀 Start
 
-You need Windows, Neverwinter Nights: Enhanced Edition with its toolset, and Claude Code or
-[Claude Desktop](docs/SETUP.md). For Linux there are [experimental scripts](docs/LINUX.md).
+**You need:** Windows, Neverwinter Nights: Enhanced Edition with its toolset, and Claude Code or [Claude Desktop](docs/SETUP.md).<br>
+**On Linux:** there are [experimental scripts](docs/LINUX.md).
 
-1. Download this repository and run **`setup.cmd`**. Everything it needs is in the folder: no internet, no administrator rights.
+1. Download this repository and run **`setup.cmd`**. It needs no internet and no administrator rights.
 2. Run **`connect.cmd`**, then start a new Claude session.
 3. Close the toolset and ask:
 
@@ -132,13 +132,13 @@ You need Windows, Neverwinter Nights: Enhanced Edition with its toolset, and Cla
    ```
 
 > [!TIP]
-> **Changed your mind?** Just say so while it works, and it adjusts.
-> **Ctrl+Alt+End** stops it at once, from any program. It stays stopped until you tell it to go on.
+> **Changed your mind?** Just say so while it works, and it adjusts.<br>
+> **Ctrl+Alt+End** stops it at once, from any program, until you tell it to go on.
 
 ## 🏠 No Claude? Use the local agent
 
-A model on **your own computer** can use the same tools. There is no account and no usage limit, and you talk to it in a
-terminal. It is smaller than Claude, so give it smaller tasks.
+A model on **your own computer** can use the same tools, with no account and no usage limit.<br>
+You talk to it in a terminal. It is smaller than Claude, so give it smaller tasks.
 
 ```text
 ❯ Add a goblin camp north of the pond
@@ -149,10 +149,13 @@ terminal. It is smaller than Claude, so give it smaller tasks.
   Noted, for the next step.
 ```
 
-1. Run **`setup.cmd`**, then **`install_agent.cmd`**. It looks at your graphics card, advises a size and asks before each download.
+1. Run **`install_agent.cmd`**. It looks at your graphics card, advises a model and asks once.
 2. Run **`agent.cmd`** and type what you want.
 
-| Your graphics memory | Model | Download |
+Everything stays in this folder: a private copy of [Ollama](https://ollama.com), which runs the model, and the model itself.<br>
+Nothing is installed into Windows. `install_agent.cmd --remove` deletes it all again.
+
+| Your graphics memory | Model | Download, plus 1.8 GB for Ollama |
 |---|---|---|
 | 8 GB | `qwen3.5:4b` | 3.3 GB |
 | 12 to 16 GB | `qwen3.5:9b` | 6.6 GB |
@@ -162,7 +165,7 @@ terminal. It is smaller than Claude, so give it smaller tasks.
 - **Long talks don't end:** the older part becomes a summary. `/resume` goes on with your last talk.
 - **It cleans up after itself:** talks stay on your computer, at most 10 of them, for at most 30 days.
 
-It is new: tested with a pretend model, not yet with real ones. More in [The local agent](docs/LOCAL_AGENT.md).
+It is new, and has hardly been tried with real models. More in [The local agent](docs/LOCAL_AGENT.md).
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
@@ -178,14 +181,14 @@ flowchart LR
     Module -- "is read to check the result" --> Server
 ```
 
-It sends its clicks and keys to the toolset only, not through your real mouse. More in [How it works](docs/HOW_IT_WORKS.md).
+Its clicks and keys go to the toolset only, not through your real mouse. More in [How it works](docs/HOW_IT_WORKS.md).
 
 ## 🔒 Safety
 
-- **Your module stays untouched.** It works on a copy, `NAME_agent.mod`, and backs that up each time it is opened.
-- **Questions are read, not clicked away.** The agent is told to ask you before anything is overwritten or deleted.
-- **The server makes no internet connections.** Claude itself still sees what the server shows it: text and pictures of the
-  toolset. With the local agent, that stays on your computer too.
+- **Your module stays untouched.** It works on a copy, `NAME_agent.mod`, and backs that up each time.
+- **Questions are read, not clicked away.** It is told to ask you before anything is overwritten or deleted.
+- **The server makes no internet connections.** Claude still sees the text and pictures it is shown.
+- **With the local agent,** even those stay on your computer.
 
 The limits are in [Safety](docs/SAFETY.md).
 
@@ -196,7 +199,7 @@ The limits are in [Safety](docs/SAFETY.md).
 | [Setup](docs/SETUP.md) | [How it works](docs/HOW_IT_WORKS.md) |
 | [Using it](docs/USING.md) | [Working on it](docs/DEVELOPING.md) |
 | [The local agent](docs/LOCAL_AGENT.md) | [Status](docs/STATUS.md) |
-| [Safety](docs/SAFETY.md) | [Wish list](WISHLIST.md) |
+| [Safety](docs/SAFETY.md) | |
 | [Linux](docs/LINUX.md) | |
 
 `docs\make_wiki.cmd` turns these, the agent's guides and a list of all tools into a GitHub wiki.
@@ -207,7 +210,7 @@ The limits are in [Safety](docs/SAFETY.md).
 
 [GPLv3](LICENSE). The bundled packages in `vendor` keep their own licenses.
 
-<sub>A fan project, not made or endorsed by BioWare, Beamdog or Anthropic. Neverwinter Nights and the Aurora toolset belong to
-their owners.</sub>
+<sub>A fan project, not made or endorsed by BioWare, Beamdog or Anthropic.<br>
+Neverwinter Nights and the Aurora toolset belong to their owners.</sub>
 
 </div>

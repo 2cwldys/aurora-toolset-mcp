@@ -25,8 +25,14 @@ jobs:
       - name: Compile all Python files
         run: runtime\python.exe -m compileall -q aurora_mcp local_agent docs vendor
       - name: Tests
-        shell: cmd
-        run: call test.cmd
+        shell: pwsh
+        run: |
+          cmd /c .\test.cmd 2>&1 | Tee-Object tests.txt
+          if ($LASTEXITCODE) {
+            $said = (Get-Content tests.txt -Tail 70) -join '%0A'
+            Write-Output "::error title=Failed tests::$said"
+            exit 1
+          }
       - name: Links in the docs, and the wiki
         run: runtime\python.exe docs\make_wiki.py --check
   scripts:
@@ -59,4 +65,9 @@ jobs:
       - name: Set up
         run: xvfb-run -a linux/aurora.sh setup
       - name: Tests
-        run: xvfb-run -a linux/aurora.sh test
+        run: |
+          if ! xvfb-run -a linux/aurora.sh test > tests.txt 2>&1; then
+            cat tests.txt
+            echo "::error title=Failed tests::$(tail -n 70 tests.txt | tr -d '\r' | sed ':a;N;$!ba;s/\n/%0A/g')"
+            exit 1
+          fi

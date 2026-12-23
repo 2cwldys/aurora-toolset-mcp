@@ -5,7 +5,9 @@
 #   linux/aurora.sh test             run the tests under Wine
 #   linux/aurora.sh connect          add it to Claude Code (connect --remove takes it out)
 #   linux/aurora.sh tell [words]     tell Claude something while it works
-#   linux/aurora.sh install-agent    get the local agent's model (needs Ollama for Linux)
+#   linux/aurora.sh install-agent    get Ollama and a model for the local agent into ollama/ here (install-agent NAME: that model)
+#   linux/aurora.sh setup-ollama     get only Ollama
+#   linux/aurora.sh remove-agent     delete both again
 #   linux/aurora.sh agent [...]      talk to the local agent
 #
 # The toolset is a Windows program, so it and this server run in the same Wine prefix: set WINEPREFIX if it isn't ~/.wine,
@@ -16,6 +18,10 @@ export WINE="${WINE:-wine}" WINEPREFIX="${WINEPREFIX:-$HOME/.wine}" WINEDEBUG="$
 python=runtime/python.exe
 zip=vendor/python-3.13.17-embed-amd64.zip
 sum=9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb38
+# The same version as in local_agent/engine.py.
+ollama_site=https://github.com/ollama/ollama/releases/download/v0.40.25
+ollama_sum=48dae470e2cf4a5d42d36dcf8a9364facef4bd277bf2a7a5e7518a9991d4ef99
+rocm_sum=7f2078a8515bfb6f01a272469e012e602ac6957e05c4b136e44c755f5ad5b265
 
 die() { echo "  $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null || die "$1 is needed. Install it with your package manager."; }
@@ -45,11 +51,61 @@ connect() {
 	claude mcp add --scope user aurora "${settings[@]}" -- "$(command -v "$WINE")" "$PWD/$python" "$PWD/aurora_mcp/aurora_mcp.py"
 }
 
+fetch() {  # name, checksum: download, check and unpack one file of Ollama
+	echo "  Downloading $1"
+	curl --fail --location --retry 5 --continue-at - --output "ollama/download/$1" "$ollama_site/$1" || die "The download stopped. Run this again to go on."
+	echo "$2  ollama/download/$1" | sha256sum --check --quiet || { rm -f "ollama/download/$1"; die "$1 was damaged on the way. Run this again."; }
+	tar --zstd -xf "ollama/download/$1" -C ollama/program.partial
+}
+
+setup_ollama() {
+	[ ! -x ollama/program/bin/ollama ] || return 0
+	[ "$(uname -m)" = x86_64 ] || die "Only x86-64 computers are supported here."
+	need curl; need tar; need zstd; need sha256sum
+	rm -rf ollama/program.partial && mkdir -p ollama/download ollama/program.partial
+	fetch ollama-linux-amd64.tar.zst "$ollama_sum"
+	if grep -qs 0x1002 /sys/class/drm/card*/device/vendor; then fetch ollama-linux-amd64-rocm.tar.zst "$rocm_sum"; fi  # an AMD card
+	rm -rf ollama/program && mv ollama/program.partial ollama/program && rm -rf ollama/download
+	echo "  Ollama is ready in $PWD/ollama"
+}
+
+with_ollama() {  # run a command while our Ollama runs; an address in AURORA_OLLAMA goes first
+	local port pid result=0 try
+	if [ -z "${AURORA_GPU_GB:-}" ] && command -v nvidia-smi >/dev/null; then
+		AURORA_GPU_GB="$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | sort -n | tail -1 | awk '{print $1 / 1024}')"
+		if [ -n "$AURORA_GPU_GB" ]; then export AURORA_GPU_GB; fi
+	fi
+	if [ -n "${AURORA_OLLAMA:-}" ]; then "$@"; return; fi
+	[ -x ollama/program/bin/ollama ] || die "Run linux/aurora.sh install-agent first."
+	mkdir -p ollama/models ollama/home
+	port=$((20000 + RANDOM % 20000))
+	export AURORA_OLLAMA="http://127.0.0.1:$port"
+	HOME="$PWD/ollama/home" OLLAMA_MODELS="$PWD/ollama/models" OLLAMA_HOST="127.0.0.1:$port" OLLAMA_NO_CLOUD=1 \
+		ollama/program/bin/ollama serve >ollama/ollama.log 2>&1 &
+	pid=$!
+	# shellcheck disable=SC2064  # the number as it is now
+	trap "kill $pid 2>/dev/null || true" EXIT
+	for try in $(seq 120); do
+		if curl --silent --fail "$AURORA_OLLAMA/api/version" >/dev/null; then break; fi
+		if [ "$try" = 120 ] || ! kill -0 "$pid" 2>/dev/null; then die "Ollama didn't start. Its messages are in ollama/ollama.log"; fi
+		sleep 0.5
+	done
+	"$@" || result=$?
+	return "$result"
+}
+
 install_agent() {
-	command -v ollama >/dev/null || die "Install Ollama first: https://ollama.com/download/linux"
+	[ -f "$python" ] || setup
 	ready
+	setup_ollama
 	if [ -n "${1:-}" ]; then set -- --model "$1"; fi
-	"$WINE" "$python" 'local_agent\agent.py' --setup "$@"
+	with_ollama "$WINE" "$python" 'local_agent\agent.py' --setup "$@"
+}
+
+remove_agent() {
+	local answer
+	read -r -p "  Delete $PWD/ollama with Ollama and its models? (y / n) " answer
+	case "$answer" in y | Y | yes) rm -rf ollama; echo "  Deleted." ;; esac
 }
 
 command="${1:-help}"
@@ -58,8 +114,10 @@ case "$command" in
 	setup) setup ;;
 	connect) connect "$@" ;;
 	install-agent) install_agent "$@" ;;
+	setup-ollama) setup_ollama ;;
+	remove-agent) remove_agent ;;
 	test) ready; "$WINE" "$python" 'aurora_mcp\test_harness.py' "$@"; "$WINE" "$python" 'local_agent\test_agent.py' ;;
 	tell) ready; exec "$WINE" "$python" 'aurora_mcp\inbox.py' "$@" ;;
-	agent) ready; exec "$WINE" "$python" 'local_agent\agent.py' "$@" ;;
-	*) sed -n '2,14p' linux/aurora.sh | sed 's/^# \{0,1\}//' ;;
+	agent) ready; with_ollama "$WINE" "$python" 'local_agent\agent.py' "$@" ;;
+	*) sed -n '2,16p' linux/aurora.sh | sed 's/^# \{0,1\}//' ;;
 esac
