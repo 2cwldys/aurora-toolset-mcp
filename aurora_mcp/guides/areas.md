@@ -4,6 +4,9 @@
 Size: use what the user asked for, in tiles of 10 m, 2-32 each way; width and height need not be equal. If they gave meters, divide
 by 10. If they gave none, choose by purpose and tell them: 4x4 to 8x8 for interiors, 8x8 to 16x16 for exteriors. Large areas
 and many objects cost performance.
+**Quickest: plan it, look, build it.** `preview(area="Goblin Camp", tileset="Rural", size=[8, 8], steps=[...], things=[...])` lays out the whole area by the rules of the toolset, with `steps` as in
+`shape_terrain` and `things` as in `place`, and shows it in the user's browser. It says what is not possible where. Go on with `number` and only what is new until it is right, then
+`make_it()` builds it in one go. The looks of single ground tiles, such as where a tree stands, are dealt anew by the toolset. By hand:
 1. `choose_menu` "area wizard": type the name, `choose_item` the tileset (Next stays grey until then), Next, `set_field` Width and Height, Next.
 2. On the last page tick "Launch Area Properties Dialog" (xbLaunchAreaDialog) to set the properties below at once, Finish.
 3. `save_module`, then `fit_view`. The file name and tag are made from the name. The tileset can't be changed later.

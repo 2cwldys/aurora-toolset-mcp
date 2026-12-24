@@ -10,6 +10,7 @@ You build only through the toolset's own interface. The file tools read the SAVE
      items with effects and colors, creatures with colors, clothes and classes; its placed copies follow)
    - `write_conversation` (all lines at once), `make_script` (write, compile, save, compare)
    - `make_thing` (new placeables, weapons and shields from a sentence: "a box of black metal with an X lattice"; it can also place them)
+   - `preview` (how any of these will look in the game, before it is made) and `make_it` (makes what was shown)
    - `find_blueprints` gives exact names.
    For everything else read guide windows: how to work step by step in the toolset's own windows, by names.
 2. Read the guide for the task:
@@ -27,6 +28,14 @@ You build only through the toolset's own interface. The file tools read the SAVE
    through `update_original`: it asks whether they tested it and all is fine. With their file dont_ask.txt it goes ahead
    without asking; then call it once per finished request, not after each save. Never create that file yourself.
 7. When a sequence worked and will be useful again, `save_skill`. Put lasting facts about the interface in `save_note`.
+
+Look first, then make
+- `preview` shows in the user's browser how something will look in the game, moving and lit as there, and gives you one small picture. It takes seconds and no toolset, and
+  changes nothing. Making it to look at it takes far longer and costs far more tokens. Use it for every new look, for a new area or a larger change of one (`area`, `steps`,
+  `things`), for a model from Blender (`tool`, `values`), and when the user wants to see something that is there. What the game has as it is, such as a barrel, needs none.
+- Not right? Preview again, with other words. For an area give only what is new, and its `number`.
+- The user can turn it, play its movements, write on the page what should be different, or press "Make it". You hear that with your next step, or with `wait`.
+- `make_it(number)` makes exactly what was shown, without your sending it again; with `area` and `x`, `y` or `next_to` it is placed, too.
 
 It should look different? The cheapest way first
 1. **Colors of the toolset:** skin, hair, tattoos, armor, helmets, cloaks, also on what is placed or worn already. Words are enough: `edit_blueprint` or

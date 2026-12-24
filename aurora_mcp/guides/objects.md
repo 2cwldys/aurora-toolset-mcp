@@ -2,8 +2,9 @@
 **Quickest:** `place` for many at once, `set_properties` for what stands there already:
 - `place("millbrook", [{"kind": "placeable", "what": "Bench", "x": 20, "y": 31, "facing": "south"}, {"kind": "creature", "what": "Old Marta", "next_to": "Bench"}])`
 - **facing** is where the front looks: "north" to "northwest", degrees counterclockwise from north (90 is west), or the name of something there. **scale** 1.5 is half as large
-  again. **z** lifts it above the ground: 0.94 puts a candle onto a table.
-- **To move, turn or size it later:** `set_properties("millbrook > BENCH", {"Next To": "Well", "Facing": "Well", "Scale": 1.2})`, or X, Y and Z in meters. One of several with the
+  again. **z** lifts it above the ground: 0.94 puts a candle onto a table. **tilt** leans it to its front and to its left, in degrees: [90, 0] is a toppled statue, [0, 90] a barrel
+  on its side, [10, 5] a crooked gravestone. It lies on the ground then, not in it.
+- **To move, turn or size it later:** `set_properties("millbrook > BENCH", {"Next To": "Well", "Facing": "Well", "Scale": 1.2, "Tilt": "90 0"})`, or X, Y and Z in meters. One of several with the
   same tag is "millbrook > CHAIR at 30, 41". The name alone is enough if no other area has it.
 - Nothing is put onto something else: it gets the nearest free spot, and the answer says where.
 
