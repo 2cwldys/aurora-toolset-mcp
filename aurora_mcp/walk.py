@@ -1,12 +1,16 @@
-"""Where a creature can stand, read from the walk maps of the tiles. The toolset doesn't save an area with a creature anywhere else."""
+"""Where a creature can stand, read from the walk maps of the tiles. The toolset doesn't save an area with a creature anywhere else. Placeables have walk maps
+as well, so there is also an answer to where nothing stands yet."""
 import functools
 import math
 import re
 
+import hakbox
+import tilebook
 from module_check import load_gff
 from terrain import TILE, found_file
 
 ROOM = 0.6  # meters a creature needs around it
+GAP = 0.4  # and what is left free between two of them at least
 
 
 @functools.cache
@@ -23,16 +27,72 @@ def floor(model, haks=()):
         text = found_file(f"{model}.wok", haks)[0].decode("latin1")
     except ValueError:
         return None
+    return [(corners, int(kind) not in solid()) for corners, kind in triangles(text)] or None
+
+
+def triangles(text):
+    """[(three corners, the number of its kind of ground)] of a walk map, seen from above"""
     block = lambda word: re.search(rf"(?m)^\s*{word}\s+(\d+)\s*$", text)
     verts, faces = block("verts"), block("faces")
     if not verts or not faces:
-        return None
+        return []
     lines = lambda found: [line.split() for line in text[found.end():].split("\n")[1:int(found[1]) + 1]]
     numbers = lambda word: [float(v) for v in m[1].split()] if (m := re.search(rf"(?m)^\s*{word}\s+([-\d.e+ \t]+?)\s*$", text)) else [0.0] * 4
     (px, py, *_), (_, _, axis, angle) = numbers("position"), numbers("orientation")
     cos, sin = math.cos(angle * axis), math.sin(angle * axis)
     spots = [(px + float(x) * cos - float(y) * sin, py + float(x) * sin + float(y) * cos) for x, y, *_ in lines(verts)]
-    return [(tuple(spots[int(v)] for v in face[:3]), int(face[7]) not in solid()) for face in lines(faces)]
+    return [(tuple(spots[int(v)] for v in face[:3]), face[7]) for face in lines(faces)]
+
+
+@functools.lru_cache(maxsize=2000)
+def footprint(model, haks=()):
+    """(left, low, right, high): the ground a placeable takes up, in meters around its spot. None: people walk through it"""
+    try:
+        text = found_file(f"{model}.pwk", haks)[0].decode("latin1")
+    except ValueError:
+        return None
+    mesh = re.search(r"(?ims)^\s*node\s+trimesh\b.*?^\s*endnode", text)
+    spots = [spot for corners, _ in (triangles(mesh[0]) if mesh else ()) for spot in corners]
+    return (min(x for x, _ in spots), min(y for _, y in spots), max(x for x, _ in spots), max(y for _, y in spots)) if spots else None
+
+
+tilebook.forget += [floor, footprint]
+
+
+def ground_of(kind, entry, haks=()):
+    """The same for a creature, placeable or door as it is in a file, or None if it is in nobody's way"""
+    try:
+        if kind == "placeable":
+            table = hakbox.read_table("placeables", haks)[0]
+            return footprint(str(table.rows[int(entry["Appearance"])][table.column("ModelName")]).lower(), haks)
+        if kind == "creature":
+            table = hakbox.read_table("appearance", haks)[0]
+            far = max(0.3, float(table.rows[int(entry["Appearance_Type"])][table.column("CREPERSPACE")]))
+            return -far, -far, far, far
+    except (ValueError, KeyError, IndexError, TypeError):  # a row that no table has
+        return -0.5, -0.5, 0.5, 0.5
+    return (-1, -1, 1, 1) if kind == "door" else None
+
+
+def away(thing, x, y):
+    """How many meters it is from a spot to (x, y, turn, its ground). 0 inside"""
+    at_x, at_y, turn, (left, low, right, high) = thing
+    cos, sin = math.cos(turn), math.sin(turn)
+    a, b = (x - at_x) * cos + (y - at_y) * sin, (y - at_y) * cos - (x - at_x) * sin
+    return math.hypot(max(left - a, 0, a - right), max(low - b, 0, b - high))
+
+
+def around(thing, gap, to):
+    """Spots all around a thing with this gap: the one in the middle of the side that looks to a spot first, then the other sides, then what is between"""
+    at_x, at_y, turn, (left, low, right, high) = thing
+    left, low, right, high = left - gap, low - gap, right + gap, high + gap
+    a, b = (left + right) / 2, (low + high) / 2
+    sides = [(left, b), (right, b), (a, low), (a, high)]
+    steps = lambda low, high: [low + (high - low) * n / max(1, round((high - low) / 0.5)) for n in range(max(1, round((high - low) / 0.5)) + 1)]
+    between = [(x, y) for x in steps(left, right) for y in (low, high)] + [(x, y) for y in steps(low, high) for x in (left, right)]
+    placed = lambda spot: (round(at_x + spot[0] * math.cos(turn) - spot[1] * math.sin(turn), 2), round(at_y + spot[0] * math.sin(turn) + spot[1] * math.cos(turn), 2))
+    first = sorted(map(placed, sides), key=lambda spot: math.dist(spot, to))
+    return list(dict.fromkeys(first + sorted(map(placed, between), key=lambda spot: math.dist(spot, first[0]))))
 
 
 def inside(spot, corners):
@@ -56,11 +116,17 @@ def stands(model, haks, x, y, turns=0):
 
 
 class Walk:
-    """The walk map of a saved area."""
-    def __init__(self, are_data, tileset, haks=()):
+    """The walk map of a saved area. git_data: its objects, if they count, too."""
+    def __init__(self, are_data, tileset, haks=(), git_data=None):
         root, _ = load_gff(are_data)
         self.width, self.height, self.set, self.haks = int(root["Width"]), int(root["Height"]), tileset, tuple(haks)
         self.tiles = [(int(t["Tile_ID"]), int(t["Tile_Orientation"]) % 4) for t in root["Tile_List"]]
+        self.things, self.people = [], []  # people: where they are, for nobody stands in somebody else
+        for kind, key in (("creature", "Creature List"), ("placeable", "Placeable List"), ("door", "Door List")) if git_data else ():
+            for entry in load_gff(git_data)[0].get(key, []):
+                if ground := ground_of(kind, entry, self.haks):
+                    self.things.append((*(float(entry.get(name[0], entry.get(name[1], 0))) for name in (("XPosition", "X"), ("YPosition", "Y"))), float(entry.get("Bearing", 0)), ground))
+                    self.people += [self.things[-1][:2]] if kind == "creature" else []
 
     def stands(self, x, y):
         col, row = int(x // TILE), int(y // TILE)
@@ -68,6 +134,30 @@ class Walk:
             return False
         number, turns = self.tiles[row * self.width + col]
         return stands(self.set.models.get(number, ""), self.haks, x - (col + 0.5) * TILE, y - (row + 0.5) * TILE, turns)
+
+    def free(self, x, y, room=ROOM):
+        """Whether something that needs so much room can go there: on ground for walking, inside of the area, and not on another thing"""
+        return (1 <= x <= self.width * TILE - 1 and 1 <= y <= self.height * TILE - 1 and self.stands(x, y) is not False
+                and all(away(thing, x, y) >= room for thing in self.things))
+
+    def beside(self, thing, room=ROOM, many=1, close=True, gap=1.0):
+        """Free spots next to a thing, on the side of the middle of the area if there is room. close: all of them together, such as guards, else on all sides, such as
+        chairs. thing: (x, y, turn, its ground)"""
+        middle, out = (self.width * TILE / 2, self.height * TILE / 2), []
+        for more in (0, 0.5, 1.5, 3, 4.5, 6):
+            spots = [spot for spot in around(thing, max(gap, room + GAP) + more, middle) if self.free(*spot, room)]
+            while len(out) < many and (left := [spot for spot in spots if all(math.dist(spot, other) >= 2 * room + GAP / 2 for other in out)]):
+                out.append(min(left, key=lambda spot: math.dist(spot, out[0])) if out and close else left[0])
+        if not out:
+            out = [(x, y) for x, y in around(thing, max(gap, room + GAP), middle) if 1 < x < self.width * TILE - 1 and 1 < y < self.height * TILE - 1][:1] or [thing[:2]]
+        return out + self.row(many, *out[0], room, told=False)[:many - len(out)]
+
+    def row(self, many, x, y, room=ROOM, told=True):
+        """So many spots in rows of four from there, away from the border. What is taken is left out, but for a first one that somebody told"""
+        across, back, step = (-1 if x > self.width * TILE / 2 else 1), (-1 if y > self.height * TILE / 2 else 1), 2 * room + GAP
+        every = [(round(x + across * step * (n % 4), 2), round(y + back * step * (n // 4), 2)) for n in range(4 * many + 40)]
+        spots = [spot for n, spot in enumerate(every) if told and not n or self.free(*spot, room)][:many]
+        return spots + [spot for spot in every if spot not in spots][:many - len(spots)]
 
     def nearest(self, x, y, reach=15):
         """The closest spot where a creature can stand: (x, y) itself if it can, or None if there is none near."""

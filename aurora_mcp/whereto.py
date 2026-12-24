@@ -1,0 +1,141 @@
+"""Where something shall stand, if its own sentence says so: "a guard next to the well", "a chest at 30, 30 in the Goblin Meadow". Small models and people in a
+hurry write it like that. Only names that are there count: "a scar near his eye" stays what it is."""
+import re
+from typing import NamedTuple
+
+POINT = r"\b(?:at|on|near|around|to)\s+(?:(?:the\s+)?(?:position|spot|point|coordinates?|x)\s+)?\(?\s*(?:x\s*[:=]?\s*)?(\d+(?:\.\d+)?)\s*m?\s*(?:,\s*(?:and\s+)?|/|\s)\s*(?:y\s*[:=]?\s*)?(\d+(?:\.\d+)?)(?!\s*(?:%|m\w* (?:wide|high|deep|long|tall)))\s*(?:m(?:eters)?\b)?(?:\s*\))?(?:\s*m(?:eters)?\b)?"
+BESIDE = r"\b(?:right\s+|directly\s+|just\s+|all\s+)?(next to|beside|besides|close to|near(?: to)?|in front of|alongside|by|at|around|round)\s+(?:(?:the|an?|my|our|that)\s+)?"
+FACING = r"[\s,]*\b(?:(?:and|all|that|who|which|is|are)\s+)*(?:facing|looking|turned)\s+(?:(?:to|towards?|at)\s+)?(?:the\s+)?"
+COUNTS = r"two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|a dozen|a couple of|a pair of|a few|several|some|\d{1,2}"
+LEFT = r"(?:[\s,]*\b(?:(?:put|place|set|stand)\s+(?:him|her|it|them|one|these|those)|and|then|also|please|put|placed?|stands?|standing|sitting|waiting|there|should|who|which|that|is|are|be))+[\s,]*$|[\s,]+$"
+THEY = r"him|her|it|them|that one|this one"
+THERE = "(what stands there)"  # as next_to: whatever is at x, y
+
+
+class Where(NamedTuple):
+    area: str
+    x: float | None = None  # meters
+    y: float | None = None
+    next_to: str | tuple = ""  # a name, THERE, or (the number of a line before it, the words)
+    around: bool = False  # on all sides of it, and looking at it
+    facing: str = ""  # a direction, or the name of something
+
+
+def area_called(name, shown):
+    """The file name of an area, from it or from the name people see, however it is written: "Goblin Meadow", "the goblin_meadow". None if no area or several are
+    called so. shown: {file name: the name people see}"""
+    said = str(name).lower().strip().removesuffix(".are")
+    if said in shown:
+        return said
+    for bare in (str.strip, lambda text: re.sub(r"^the[\W_]+|[\W_]", "", text.strip())):
+        hits = [code for code, seen in shown.items() if bare(said) and bare(said) in (bare(code), bare(str(seen).lower()))]
+        if len(hits) == 1:
+            return hits[0]
+    return None
+
+
+def apart(lines, own=None):
+    """"A table and four chairs around it" are two lines: the table, and four chairs around it. So are "a king with two guards next to him", and, if own says that the
+    second one is something of its own, "a chest and a table". own(words, those before them, "and", "with" or ",")"""
+    out = []
+    for line in lines:
+        found, last = re.match(rf"(.+)[\s,]+(?:and|with|plus)\s+((?:{COUNTS}|an?|one)\s+[^,.;:\"“]+?\s+(?:(?:standing|sitting|placed|waiting|lying)\s+)?(?:next to|beside|close to|near|in front of|around)\s+(?:{THEY}))(?!\w)(.*)$", line, re.I | re.S), []
+        if found and (re.match(COUNTS, found[2], re.I) or not re.search(r"\baround\b", found[2], re.I)):  # but "a man with a cloak around him" is one
+            line, last = found[1] + found[3], [found[2]]
+        out += [*(listed(line, own, bool(last)) if own else [line]), *last]
+    return out
+
+
+def listed(line, own, goes_on=False):
+    """"a chest, a table and a lamp" are three, but "an old man, a farmer" is one"""
+    parts = re.split(rf"(\s*,\s*(?:and\s+)?|\s+(?:and|plus|with|as well as)\s+)(?=(?:{COUNTS}|an?|one)\s)", line, flags=re.I)
+    joints = ["," if joint.strip() == "," else "with" if joint.strip().lower() == "with" else "and" for joint in parts[1::2]]
+    out = parts[:1]
+    for joint, between, piece in zip(joints, parts[1::2], parts[2::2]):
+        if (joint != "," or goes_on or joints[-1] == "and") and own(piece, out[-1], joint):
+            out.append(piece)
+        else:
+            out[-1] += between + piece
+    return out
+
+
+def plain(name):
+    return " ".join(re.sub(r"0*(\d+)", r" \1 ", str(name).lower().replace("_", " ")).split())
+
+
+def fits(said, name):
+    """Whether "the well" may be the "Stone Well", and "the guards" the "Dwarf Guard" """
+    said, name = (re.sub(r"(?<=[^s\W])s\b", "", plain(text)) for text in (said, name))
+    return len(said) > 2 and (said == name or name.startswith(f"{said} ") or name.endswith(f" {said}") or said.replace(" ", "") == name.replace(" ", ""))
+
+
+def called_by(line):
+    """What the next line may call that which this one makes: "Old Marta: a fat innkeeper with a broom" is Old Marta and an innkeeper"""
+    name, _, rest = ("", "", str(line)) if ":" not in str(line) else str(line).partition(":")
+    pieces = re.split(r"[,.;\"“”]", rest)[:2]
+    return [name.strip(), *(re.split(r"\b(?:with|in|of|on|at|by|near|next to|beside|who|that|which|wearing|holding|and|has|is|made)\b", piece)[0].strip() for piece in pieces)]
+
+
+def taken_out(text, areas=None, names=None, area="", last=None, lost=None, lines=()):
+    """-> (the sentence without its place, {"area", "x", "y", "next_to", "around", "facing"} as far as they are said, as in Where). areas: {file name: the name people see}.
+    names: gives the names of all that stands in an area. area: where it is if the sentence says nothing. last: (area, x, y) of what was placed before, for "next to him".
+    lost: a list for what somebody shall stand next to, but which is not there; without it that stays in the sentence. lines: those before this one, whose things
+    can be meant as well: next_to is (number of the line, the words) then"""
+    text, found, known = str(text), {}, {}
+    hidden = lambda: re.sub(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']*'(?!\w)", lambda m: "\0" * len(m[0]), text)  # what is written on it says nothing about its place
+
+    def cut(start, end):
+        before, after = text[:start], text[end:]
+        return (re.sub(LEFT, "", before) + (f", {rest}" if (rest := after.strip(" ,.")) else "")) or text
+
+    def there():
+        if "names" not in known:
+            here = found.get("area") or area
+            known["names"] = list(dict.fromkeys(name for name in (names(here) if names and here else ()) if name))
+        return known["names"]
+
+    def named(start):
+        """(what the words from there name, as next_to has it, where they end)"""
+        words = [(start + m.end(), m[0]) for m in re.finditer(r"[^\s,.;!?\0]+", hidden()[start:])][:6]
+        if words and re.match(rf"(?:{THEY})\b", hidden()[start:], re.I):
+            end = start + re.match(rf"(?:{THEY})\b", hidden()[start:], re.I).end()
+            return ((len(lines) - 1, text[start:end]) if lines else THERE if last and (found.get("area") or area) in ("", last[0]) else None), end, words
+        for size in range(len(words), 0, -1):
+            said, end = " ".join(word for _, word in words[:size]), words[size - 1][0]
+            if (line := next((n for n in reversed(range(len(lines))) if any(fits(said, name) for name in called_by(lines[n]))), None)) is not None:
+                return (line, said), end, words
+            if meant := next((name for name in there() if fits(said, name)), None):
+                return said if plain(said) in plain(meant) else meant, end, words
+        return None, 0, words
+
+    called = sorted({(name, code) for code, shown in (areas or {}).items() for name in (code, str(shown)) if len(name) > 2}, key=lambda one: -len(one[0]))
+    for name, code in called:
+        if hit := re.search(rf"\b(?:in|inside|into|within|at|to)\s+(?:the\s+)?(?:area\s+)?{re.escape(name)}(?:\s+area)?(?!\w)", hidden(), re.I):
+            text, found["area"] = cut(*hit.span()), code
+            break
+    if hit := re.search(rf"{FACING}(north|south|east|west)(?:[\s-]?(east|west))?(?!\w)", hidden(), re.I):
+        text, found["facing"] = cut(*hit.span()), (hit[1] + (hit[2] or "")).lower()
+    elif hit := re.search(FACING, hidden(), re.I):
+        thing, end, _ = named(hit.end())
+        if thing:
+            text, found["facing"] = cut(hit.start(), end), thing if thing != THERE else last[1:]
+    if hit := re.search(POINT, hidden(), re.I):
+        text, found["x"], found["y"] = cut(*hit.span()), float(hit[1]), float(hit[2])
+        return text, found
+    for hit in re.finditer(BESIDE, hidden(), re.I):
+        around = bool(re.search("round", hit[1], re.I))
+        if around and not re.match(rf"\s*(?:[^:]*:\s*)?(?:{COUNTS})\b", text, re.I):
+            continue  # "three goblins around the fire", but not "a cloak around him"
+        thing, end, words = named(hit.end())
+        if text[hit.end():end].lower() == "it" and re.search(r"\b(?:tables?|desks?|chests?|beds?|chairs?|altars?|shel(?:f|ves)|box(?:es)?)\b[^,.;]* with (?:an?|one) [^,.;]*$", text[:hit.start()], re.I):
+            continue  # "a table with a candle next to it": beside the table
+        if thing:
+            found |= {"next_to": thing} | ({"around": True} if around else {})
+            if thing == THERE:
+                found |= {"area": last[0], "x": last[1], "y": last[2]}
+            return cut(hit.start(), end), found
+        if lost is not None and words and re.search("next|beside|front|along", hit[1], re.I) and not re.match(rf"(?:{THEY})\b", hidden()[hit.end():], re.I):
+            size = next((n for n, (_, word) in enumerate(words) if n and word.lower() in ("with", "and", "in", "who", "holding", "wearing")), len(words))
+            lost.append(" ".join(word for _, word in words[:size]))
+            return cut(hit.start(), words[size - 1][0]), found
+    return text, found
