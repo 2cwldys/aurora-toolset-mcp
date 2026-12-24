@@ -49,6 +49,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `tilemix.py` | Changes a tileset, or bases a new one on it |
 | `hardplaces.py` | Buildings in cliffs, castles, walls and water: cuts the rock, sets the building in, makes the walk map, and checks doors and gaps |
 | `hakbox.py` | Reads haks and 2da tables, and writes haks of our own |
+| `release.py` | A module made ready for others: what it points to, what is missing, folder, text and .zip |
+| `ingame.py` | Haks for the user's own game: the folder `development` and `userpatch.ini`, with a list of what was put there |
 | `rulebook.py`, `meanings.py` | What tables and columns mean, what is broken in a hak, and tables of several haks made one |
 | `modeltext.py` | Whole models of the game, binary or text, read, changed and written |
 | `glb.py` | Reads 3D models as Blender exports them, and draws them |
@@ -93,9 +95,9 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `content.py` | Haks, tlks and the CEP |
 | `inbox.py` | What the user says with `local_agent\tell.cmd` while the agent works |
 | `skills.py` | Notes and replayable steps, in `agent_data` |
-| `find_game.py` | Finds the game's folders |
+| `find_game.py` | Finds the game's folders: from `settings.txt`, the registry (only read), the usual places, or by asking |
 | `guides\` | What the agent reads for each kind of task |
-| `test_harness.py`, `test_preview.py`, `test_sounds.py` | Tests with a pretend toolset, of the preview, and of the sounds with a pretend internet |
+| `test_harness.py`, `test_preview.py`, `test_sounds.py`, `test_release.py` | Tests with a pretend toolset, of the preview, of the sounds with a pretend internet, and of releases with a pretend game folder |
 
 `previewer\` is the preview page: `server.mjs` its server for Node.js, `page\` the page, `three\` the library that draws.
 

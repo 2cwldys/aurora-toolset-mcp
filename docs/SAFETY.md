@@ -74,6 +74,17 @@ Delete a line to take it back. It counts from the next step on.
 
 **The easy way:** put files into the `workspace` folder. The agent may use everything there without asking, by its name alone.
 
+**Where the game is:** the entries of Steam, GOG and Beamdog in the Windows registry are read, never written. No disk is searched. If you wrote the folders into `settings.txt` yourself, those count.
+The agent can't change these two lines, because they decide where it may go.
+
+## What it changes in your game
+Normally nothing. Your haks, modules and other files lie in your Neverwinter Nights folder, as always. Only if you want to see changes at once, or a hak in every module:
+
+- **Folder `development`:** gets the loose files of your haks. A list remembers them. "Take it away again" removes these and nothing else. A file that you put there or changed stays.
+- **`userpatch.ini`:** one line for each hak. Your own lines stay. Haks with tables, scripts or areas are refused, because they would change the rules of all modules and servers.
+- **Old files that hide new ones:** if something in `development` differs from the haks of a module, you are told when the module opens.
+- To see whether the game took a hak, only its technical log is read, never the one with your chats.
+
 ## What it changes in the running toolset
 The toolset sometimes throws the mouse to the middle of the screen and pulls itself to the front. In the copy the agent starts,
 a few Windows calls are replaced in memory so it can't. No file of the game is changed, and it is gone when the toolset closes.

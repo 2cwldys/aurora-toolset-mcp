@@ -8,7 +8,7 @@
 <br>
 <img src="docs/images/badge_windows.svg" alt="Windows 11"> <img src="docs/images/badge_python.svg" alt="Python 3.13 included"> <img src="docs/images/badge_mouse.svg" alt="Your mouse stays yours"> <img src="docs/images/badge_stop.svg" alt="Stop with Ctrl+Alt+End">
 
-**[Start](#-start)** · **[Fast mode](#-fast-mode)** · **[Tilesets](#-tilesets)** · **[People and colors](#-people-clothes-and-colors)** · **[Things from a sentence](#-things-from-a-sentence)** · **[Sounds](#-sounds)** · **[New models](#-new-models)** · **[See it work](#-see-it-work)** · **[What it can build](#-what-it-can-build)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)** · **[Patch notes](patchnotes/README.md)**
+**[Start](#-start)** · **[Fast mode](#-fast-mode)** · **[Tilesets](#-tilesets)** · **[People and colors](#-people-clothes-and-colors)** · **[Things from a sentence](#-things-from-a-sentence)** · **[Sounds](#-sounds)** · **[New models](#-new-models)** · **[Give it to others](#-give-it-to-others)** · **[See it work](#-see-it-work)** · **[What it can build](#-what-it-can-build)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)** · **[Patch notes](patchnotes/README.md)**
 
 </div>
 
@@ -137,6 +137,9 @@ Turns models from Blender into [placeables, items, armor and monsters](#-new-mod
 
 **📦 Files**<br>
 Exports to the folder you name, and tells you the full path
+
+**🎁 Ready for others**<br>
+Packs [one folder and one .zip](#-give-it-to-others) with all that players need, and checks that nothing is missing
 
 </td>
 </tr>
@@ -518,6 +521,32 @@ Left the icons on a grid like the inventory's, right three guards in the toolset
 **Once before the first time:** run **`upscaler\setup.cmd`**, a download of about 90 MB. More about the [upscaler](upscaler).
 
 **To let the agent model by itself:** connect a Blender tool, with [three commands](submodules#set-up-rust-blender-mcp).
+
+<img src="docs/images/divider.svg" alt="" width="100%">
+
+## 🎁 Give it to others
+
+> *Pack my module for my players.*
+
+```text
+Millbrook 1.0
+├── READ ME.txt    how to install it, what is in it, who made what
+├── modules        your module
+├── hak            its haks
+└── music ...      only what it needs, each in the folder where the game looks for it
+```
+
+- **You also get a .zip** of it.
+- **Nothing is forgotten:** scripts, music, portraits, movies and texts that the module points to are looked for, one by one.
+- **You hear what is missing or broken,** before your players do.
+- **Haks of other makers** can be left out: then the text says that players need them, too.
+
+### See changes in the running game
+
+> *Show it in my game.*
+
+- **No closing, no waiting:** a new color or model is there when you enter the area again.
+- **It cleans up:** say *I'm done*, and only what was put there is taken away.
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 

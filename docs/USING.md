@@ -215,6 +215,35 @@ Say what should look sharper: a tileset, a monster, a face, a weapon, all chainm
 "all weapons", "all monsters", "all placeables", "all tilesets". The agent tells you how long it takes and how large the hak gets. The agent makes the pictures larger on your graphics card
 and puts them into a hak of your own. Colors, seams and dyes stay. Run `upscaler\setup.cmd` once before, or let the agent do it. More: [upscaler](../upscaler).
 
+## See changes in the running game
+You have the game open, and the agent works on your hak. Normally you would close the game, or at least the module, to see a change. Instead say:
+
+- `Show it in my game.` The files of your haks also go into the folder `development` of your Neverwinter Nights folder. The game looks there by itself while it runs.
+- An area shows them when you enter it again. Tables (.2da) count when you load the module again. Areas, blueprints and scripts are in the module itself, so save it and load it again.
+- `I'm done.` or `Take it away again.` Do say it: what lies there counts in every module, on every server, and in the toolset. Only what the agent put there goes away.
+- `Always show changes in my game.` Then every change goes there at once. It is the line `development: on` in `settings.txt`.
+
+**In your whole game:** `I want this sword in every module.` The hak then goes into the folder `patch` and into `userpatch.ini`, from the next start of the game. Only looks and sounds can do that. A list
+that you have there already stays as it is, with one line more.
+
+## Give your module to others
+Say `Pack it for my players.` You get a folder and a .zip in `workspace\releases`:
+
+```mermaid
+flowchart LR
+    Mod[("📦 Your module")] --> Look{"🔍 What does it<br>point to?"}
+    Look -- "haks, .tlk, music,<br>movies, portraits" --> Pack["🎁 Sorted into folders<br>+ READ ME.txt"]
+    Look -- "in the game anyway" --> Leave["stays out"]
+    Look -- "nowhere to be found" --> Say["⚠️ You are told"]
+    Pack --> Zip[("Millbrook 1.0.zip")]
+```
+
+- **Players copy its folders** into their Neverwinter Nights folder and start the module. That is what the text says, too. You can add your own words: `Write that it is for levels 3 to 6.`
+- **Haks of others,** such as the CEP: say `Leave the CEP out.` The text then tells players to get it from its makers. The agent asks you about haks that it didn't make.
+- **Private words** in scripts and texts, such as the folders of your computer or a mail address, are named, so that you can take them out.
+- **Versions** count up by themselves: 1.0, 1.1, 1.2. Or say which one it is.
+- Let somebody try the .zip who has none of your files. That is the best check there is.
+
 ## Stop: Ctrl+Alt+End
 Works from any program, and stops everything at once, even halfway through a step. It stays stopped. To go on, tell Claude to
 continue. There is no key for that, so it never starts again by accident.
