@@ -4,5 +4,7 @@ setlocal
 cd /d "%~dp0"
 if not exist runtime\python.exe (echo   Run setup.cmd first. & exit /b 1)
 runtime\python.exe aurora_mcp\test_harness.py %* || exit /b 1
-if "%~1"=="" runtime\python.exe local_agent\test_agent.py
+if not "%~1"=="" exit /b 0
+runtime\python.exe aurora_mcp\test_preview.py || exit /b 1
+runtime\python.exe local_agent\test_agent.py
 exit /b %errorlevel%

@@ -1,0 +1,774 @@
+"""Tests of the preview page: what is written for it, its two servers, plans of areas, and the tools that show before they make. Without the game, a toolset or a window"""
+import base64
+import contextlib
+import functools
+import http.client
+import io
+import json
+import math
+import os
+import shutil
+import struct as raw_bytes
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import test_harness as base  # first: it keeps the tests away from the user's own files
+from nwn import gff
+from PIL import Image
+
+import aurora_mcp
+import browser
+import doll
+import hakbox
+import jobs
+import land
+import modelbox
+import modeltext
+import palette
+import plans
+import scenes
+import settings
+import stage
+import tailor
+import terrain
+import tryout
+import walk
+import wardrobe
+
+HERE = Path(__file__).resolve().parents[1] / "previewer"
+FLOOR = """beginwalkmeshgeom t
+  position 0 0 0
+  orientation 0 0 0 0
+  verts 6
+    -5 -5 0
+    0 -5 0
+    0 5 0
+    -5 5 0
+    5 -5 {up}
+    5 5 {up}
+  faces 4
+    0 1 2 1 0 0 0 3
+    0 2 3 1 0 0 0 3
+    1 4 5 1 0 0 0 {kind}
+    1 5 2 1 0 0 0 {kind}
+"""
+KINDS = b"2DA V2.0\n\n  Label Walk\n3 Grass 1\n7 Nonwalk 0\n"
+
+
+def picture(alpha=None, color=(120, 90, 60)):
+    """32 x 32 dots. alpha: a list for the columns, or None"""
+    page = Image.new("RGBA", (32, 32), (*color, 255))
+    if alpha:
+        page.putalpha(Image.frombytes("L", (len(alpha), 1), bytes(alpha)).resize((32, 32), Image.Resampling.NEAREST))
+    return modelbox.tga(page)
+
+
+def box(name, low, high, bitmap="wall", parent=None, group=1, **values):
+    """A node with six sides"""
+    node = modeltext.Node("trimesh", name, parent)
+    node.values |= {"bitmap": [bitmap], "render": [1], **{key: value if isinstance(value, list) else [value] for key, value in values.items()}}
+    spots = [[(low, high)[n >> i & 1][i] for i in range(3)] for n in range(8)]
+    faces = []
+    for side, (a, b, c, d) in enumerate(((0, 4, 6, 2), (1, 3, 7, 5), (0, 1, 5, 4), (2, 6, 7, 3), (0, 2, 3, 1), (4, 5, 7, 6))):
+        faces += [[a, b, c, group << side if group else 0, a, b, c, 0], [a, c, d, group << side if group else 0, a, c, d, 0]]
+    node.tables = {"verts": spots, "tverts": [[n & 1, n >> 1 & 1, 0] for n in range(8)], "faces": faces}
+    return node
+
+
+def dummy(name, parent=None, at=(0, 0, 0), kind="dummy", **values):
+    node = modeltext.Node(kind, name, parent)
+    node.values |= {"position": list(at), **{key: value if isinstance(value, list) else [value] for key, value in values.items()}}
+    return node
+
+
+def model(name, *nodes, moves=(), over="null", scale=1.0):
+    whole = modeltext.Model(name, "other", over, scale)
+    whole.nodes = [dummy(name)]
+    for node in nodes:
+        node.parent = node.parent or name
+        whole.nodes.append(node)
+    whole.moves = list(moves)
+    return modeltext.write(whole)
+
+
+def told(data):
+    """What a .glb says about itself, and its numbers by the number of the accessor"""
+    kind, version, size, long = raw_bytes.unpack("<4sIII", data[:16])
+    assert (kind, version, size) == (b"glTF", 2, len(data))
+    what, rest = json.loads(data[20:20 + long]), data[28 + long:]
+
+    def numbers(at):
+        about = what["accessors"][at]
+        view, form = what["bufferViews"][about["bufferView"]], {5126: "f", 5125: "I", 5123: "H"}[about["componentType"]]
+        wide = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}[about["type"]]
+        flat = raw_bytes.unpack_from(f"<{about['count'] * wide}{form}", rest, view["byteOffset"])
+        return [flat[i:i + wide] for i in range(0, len(flat), wide)]
+    return what, numbers
+
+
+def hills():
+    """The tileset of the other tests, as it would be in the game"""
+    made = terrain.Tileset(base.hill_set())
+    made.file, made.title, made.haks = "thill", "Hills", ()
+    made.usual["default"] = "Grass"
+    made.entries = [{"path": ["Features", made.groups[n]["name"]], "group": n} for n in range(len(made.groups))]
+    return made
+
+
+class Tried(unittest.TestCase):
+    """A small game of its own, which lies in self.game"""
+    call, setUp_, tearDown_ = base.Tests.call, base.Tests.setUp, getattr(base.Tests, "tearDown", lambda self: None)
+
+    def setUp(self):
+        self.setUp_()
+        self.folder, self.game = self.dir / "stage", {"wall.tga": picture(), "ttr01__ref01.tga": picture(color=(200, 200, 220)), "surfacemat.2da": KINDS}
+        for name in (modulus for modulus in ("stage", "walk", "plans", "tilebook", "hakbox", "jobs") if hasattr(sys.modules[modulus], "found_file")):
+            self.enterContext(mock.patch.object(sys.modules[name], "found_file", self.found))
+        for cached in (walk.solid, walk.floor, walk.footprint):
+            cached.cache_clear()
+            self.addCleanup(cached.cache_clear)
+        self.enterContext(mock.patch.object(scenes.Stage, "person", lambda on: "models/somebody.glb"))
+
+    def tearDown(self):
+        self.tearDown_()
+
+    def found(self, name, haks=()):
+        if name.lower() not in self.game:
+            raise ValueError(f"There is no {name}")
+        return self.game[name.lower()], "a small game"
+
+    def pictures(self, **files):
+        return stage.Pictures(self.folder / "pictures", {name.replace("__", "."): data for name, data in files.items()})
+
+    def stage(self, files=None, own=None):
+        return scenes.Stage(self.folder, (), files or {}, own or {})
+
+    def scene(self, code):
+        return json.loads((self.folder / "scenes" / f"{code}.json").read_text("utf-8"))
+
+
+class Models(Tried):
+    def test_a_picture_is_laid_on_as_the_game_does(self):
+        half = [0, 255] * 8
+        self.game |= {"holes.tga": picture(half), "glass.tga": picture([90, 140] * 8), "metal.tga": picture([90, 140] * 8), "fire.tga": picture([90, 140] * 8), "fire.txi": b"blending additive\r\n",
+                      "ice.tga": picture([90, 140] * 8), "ice.txi": b"envmaptexture sky\r\n", "sky.tga": picture(color=(10, 20, 250)), "sea.tga": picture(), "sea.txi": b"proceduretype arturo\n",
+                      "new.mtr": b"// x\ntexture0 wall\n"}
+        on = self.pictures()
+        self.assertEqual([on.look(name, hint).kind for name, hint in (("wall", False), ("holes", False), ("glass", False), ("glass", True), ("fire", True), ("new", False))],
+                         ["plain", "holes", "clear", "clear", "add", "plain"])
+        self.assertEqual((on.look("new").file, on.look("WALL").file), (on.look("wall").file,) * 2)
+        self.assertTrue(on.look("holes").file.endswith(".png") and on.look("wall").file.endswith(".jpg"))
+        shiny, ice = on.look("metal", mirrors="ttr01__ref01"), on.look("ice")
+        self.assertEqual([(look.kind, look.around, look.mirror[-6:]) for look in (shiny, ice)], [("shiny", on.look("ttr01__ref01").file, "_m.jpg"), ("shiny", on.look("sky").file, "_m.jpg")])
+        with Image.open(self.folder / "pictures" / shiny.mirror) as page:  # what lets less through mirrors less
+            self.assertGreater(page.getpixel((0, 0))[0] if isinstance(page.getpixel((0, 0)), tuple) else page.getpixel((0, 0)), 150)
+        self.assertTrue(on.look("sea").flows)
+        self.assertEqual([on.look(name) for name in ("nowhere", "null", "")], [None] * 3)
+        with mock.patch.object(stage, "read_picture", side_effect=AssertionError("it lies there already")):
+            self.assertEqual(self.pictures().look("ice"), ice)
+
+    def test_a_model_keeps_everything_it_has(self):
+        turn = modeltext.Node("dummy", "arm", "body")
+        turn.tables = {"orientationkey": [[0, 0, 0, 1, 0], [1, 0, 0, 1, math.pi / 2]], "positionkey": [[0, 1, 0, 0], [1, 2, 0, 0]]}
+        lamp = dummy("lamp", "body", (0, 0, 2), "light", color=[1, 0.5, 0.25], radius=14, ambientonly=0)
+        fire = dummy("fire", "arm", (0, 1, 0), "emitter", texture="glow", birthrate=20, colorstart=[1, 0.8, 0], update="Fountain")
+        self.game |= {"glow.tga": picture([90, 140] * 8), "thing.mdl": model("thing", box("body", (-1, -1, 0), (1, 1, 2)), dummy("arm", "body", (1, 0, 1)), box("hand", (0, 0, 0), (1, 1, 1), "nowhere", "arm"),
+                                                                                 lamp, fire, moves=[modeltext.Move("wave", 1.0, 0.25, "thing", [(0.5, "hit")], [modeltext.Node("dummy", "thing", None), turn])])}
+        on = self.pictures()
+        whole = on.model("Thing")
+        moves = stage.moves_of(whole, on)
+        self.assertEqual([(name, seconds) for name, seconds, *_ in moves], [("wave", 1.0)])
+        what, numbers = told(stage.exported(whole, on, moves))
+        nodes = {node["name"]: node for node in what["nodes"]}
+        self.assertEqual(nodes["arm"]["translation"], [1, 0, 1])
+        self.assertEqual([what["nodes"][n]["name"] for n in nodes["arm"]["children"]], ["hand", "fire"])
+        self.assertEqual((nodes["lamp"]["extras"]["light"]["color"], nodes["lamp"]["extras"]["light"]["radius"]), ([1, 0.5, 0.25], 14))
+        self.assertEqual((nodes["fire"]["extras"]["flame"]["file"], nodes["fire"]["extras"]["flame"]["birthrate"]), (on.look("glow", True).file, 20))
+        self.assertEqual([image["uri"] for image in what["images"]], [f"../pictures/{on.look('wall').file}"])
+        self.assertEqual([m["extras"].get("missing") for m in what["materials"]], [None, "nowhere"])
+        first = what["meshes"][nodes["body"]["mesh"]]["primitives"][0]
+        self.assertEqual((what["accessors"][first["attributes"]["POSITION"]]["min"], what["accessors"][first["attributes"]["POSITION"]]["max"]), ([-1, -1, 0], [1, 1, 2]))
+        self.assertEqual(len(numbers(first["indices"])), 36)
+        wave = what["animations"][0]
+        self.assertEqual((wave["name"], wave["extras"]["seconds"], wave["extras"]["events"]), ("wave", 1.0, [[0.5, "hit"]]))
+        paths = {what["nodes"][c["target"]["node"]]["name"] + " " + c["target"]["path"]: numbers(wave["samplers"][c["sampler"]]["output"]) for c in wave["channels"]}
+        self.assertEqual(paths["arm translation"], [(1, 0, 0), (2, 0, 0)])
+        self.assertAlmostEqual(paths["arm rotation"][1][2], math.sin(math.pi / 4), 4)
+
+    def test_edges_are_hard_or_round_as_the_model_says(self):
+        hard, soft = box("a", (0, 0, 0), (1, 1, 1)), box("b", (0, 0, 0), (1, 1, 1))
+        for face in soft.tables["faces"]:
+            face[3] = 1
+        self.assertEqual([len(stage.corners_of(node)[0]) for node in (hard, soft)], [24, 8])
+        self.assertTrue(all(abs(max(map(abs, normal)) - 1) < 1e-6 for normal in stage.corners_of(hard)[1]))
+        self.assertTrue(all(max(map(abs, normal)) < 0.9 for normal in stage.corners_of(soft)[1]))
+
+    def test_a_tile_becomes_one_piece_for_each_picture(self):
+        self.game["roof.tga"] = picture(color=(200, 0, 0))
+        self.game["tile.mdl"] = model("tile", box("a", (-5, -5, 0), (5, 5, 1)), box("b", (0, 0, 0), (1, 1, 1), position=[3, 0, 1]), box("c", (0, 0, 2), (1, 1, 3), "roof"), box("d", (0, 0, 0), (9, 9, 9), render=0))
+        what, _ = told(stage.exported(self.pictures().model("tile"), self.pictures(), still=True))
+        self.assertEqual([len(mesh["primitives"]) for mesh in what["meshes"]], [2])
+        spots = [what["accessors"][piece["attributes"]["POSITION"]] for piece in what["meshes"][0]["primitives"]]
+        self.assertEqual((spots[0]["max"], spots[0]["count"]), ([5, 5, 2], 48))  # the one that is not to be seen is not there
+
+    def test_what_is_joined_moves_with_its_joint(self):
+        body = modeltext.read(model("body", dummy("torso", None, (0, 0, 1)), dummy("rhand", "torso", (0.5, 0, 0.5))))
+        sword = modeltext.read(model("sword", box("blade", (0, 0, 0), (0.1, 0.1, 1))))
+        names = stage.joined(body, sword, "rhand", {"metal1": 3})
+        blade = next(node for node in body.nodes if node.name == names["blade"])
+        self.assertEqual((blade.parent, blade.dyes), ("rhand", {"metal1": 3}))
+        self.assertEqual([round(v, 3) for v in stage.whole_places(body)[blade.name.lower()][0]], [0.5, 0, 1.5])
+        low, high = stage.sized(body)
+        self.assertEqual([round(v, 2) for v in (*low, *high)], [0.5, 0, 1.5, 0.6, 0.1, 2.5])
+
+    def test_movements_come_from_the_model_it_borrows_from(self):
+        step = modeltext.Node("dummy", "leg", "big")
+        step.tables = {"positionkey": [[0, 0, 0, 1], [1, 0, 0, 2]]}
+        walk_, stand = (modeltext.Move(name, 1.0, 0.25, "big", [], [modeltext.Node("dummy", "big", None), step]) for name in ("walk", "stand"))
+        self.game["big.mdl"] = model("big", dummy("leg"), moves=[walk_, stand])
+        small = modeltext.read(model("small", dummy("leg"), over="big", scale=0.5))
+        moves = {name: changes for name, _, _, changes in stage.moves_of(small, self.pictures(), {"walk", "run"})}
+        self.assertEqual([row[1:] for row in moves["walk"]["leg"]["place"]], [(0, 0, 0.5), (0, 0, 1)])
+        self.assertEqual(list(moves), ["walk"])
+
+
+class Figures(Tried):
+    """People that are put together from parts"""
+    def setUp(self):
+        super().setUp()
+        joints = [dummy("rootdummy", None, (0, 0, 1)), *(dummy(name, "rootdummy", at) for name, at in (("torso_g", (0, 0, 0.2)), ("rhand", (0.5, 0, 0)), ("lhand", (-0.5, 0, 0)), ("lforearm", (-0.4, 0, 0)), ("tail", (0, -0.1, 0))))]
+        joints += [dummy("head_g", "torso_g", (0, 0, 0.5)), dummy("wings", "torso_g", (0, -0.2, 0.3))]
+        still = modeltext.Move("pause1", 2.0, 0.25, "pmh0", [], [modeltext.Node("dummy", "pmh0", None)])
+        self.game |= {"pmh0.mdl": model("pmh0", *joints, moves=[still, modeltext.Move("walk", 1.0, 0.25, "pmh0", [], [modeltext.Node("dummy", "pmh0", None)])]), "c_ogre.mdl": model("c_ogre", box("all", (-1, -1, 0), (1, 1, 3)), dummy("rhand"), moves=[still])}
+        for part in ("chest001", "chest007", "head001", "head012", "robe003"):
+            self.game[f"pmh0_{part}.mdl"] = model(f"pmh0_{part}", box(f"{part}_mesh", (-0.2, -0.1, 0), (0.2, 0.1, 0.4)))
+        for name in ("helm_004", "wswls_b_011", "wswls_m_011", "wswls_t_021", "wswls_fxhol", "c_wing", "ashto_011"):
+            self.game[f"{name}.mdl"] = model(name, box(f"{name}_mesh", (0, 0, 0), (0.1, 0.1, 0.5)))
+        table = lambda columns, *rows: f"2DA V2.0\n\n{' '.join(columns)}\n".encode() + "".join(f"{n} {' '.join(row)}\n" for n, row in enumerate(rows)).encode()
+        self.tables = {"appearance": table(("LABEL", "RACE", "MODELTYPE", "ENVMAP", "WING_TAIL_SCALE", "HELMET_SCALE_M"), ("Human", "H", "P", "default", "1", "1"), ("Ogre", "c_ogre", "S", "****", "****", "****")),
+                       "phenotype": table(("Label", "DefaultPhenoType"), ("Normal", "****")), "wingmodel": table(("LABEL", "MODEL"), ("None", "****"), ("Demon", "c_wing")), "tailmodel": table(("LABEL", "MODEL"), ("None", "****")),
+                       "parts_robe": table(("COSTMODIFIER", "HIDECHEST"), *[("0", "0")] * 3, ("0", "1")), "cloakmodel": table(("LABEL", "MODEL"), ("None", "****")), "iprp_visualfx": table(("Name", "ModelSuffix"), *[("1", "x")] * 5, ("1", "hol"))}
+        self.tables = {name: hakbox.Table(data) for name, data in self.tables.items()}
+        items = {0: {"label": "Longsword", "ItemClass": "WSwLs", "ModelType": 2, "WeaponWield": "****", "WeaponSize": "3"}, 1: {"label": "Tower Shield", "ItemClass": "AShTo", "ModelType": 0, "WeaponWield": "7", "WeaponSize": "4"},
+                 16: {"label": "Armor", "ItemClass": "****", "ModelType": 3}, 17: {"label": "Helmet", "ItemClass": "Helm", "ModelType": 1}}
+        self.enterContext(mock.patch.object(wardrobe, "base_items", lambda haks=(): items))
+        self.on = types.SimpleNamespace(pictures=self.pictures(), haks=(), item=lambda code: None,
+                                        row=lambda name, n: {c.upper(): cell for c, cell in zip(self.tables[name].columns, self.tables[name].rows[n])} if 0 <= n < len(self.tables[name].rows) else {})
+
+    def wearing(self, slot, **fields):
+        return gff.Struct(slot, **fields)
+
+    def shape(self, **fields):
+        made = doll.creature({"Appearance_Type": 0, "Appearance_Head": 1, "BodyPart_Torso": 1} | fields, self.on)
+        return made, {node.name.split("#")[0]: node for node in made.model.nodes if stage.is_seen(node)}
+
+    def test_a_body_wears_what_its_file_says(self):
+        made, seen = self.shape(Color_Skin=5)
+        self.assertEqual((set(seen), made.start, made.mirrors), ({"chest001_mesh", "head001_mesh"}, "pause1", "default"))
+        self.assertEqual((seen["head001_mesh"].parent, seen["head001_mesh"].dyes["skin"]), ("head_g", 5))
+        plate = self.wearing(doll.CHEST, BaseItem=gff.Int(16), ArmorPart_Torso=gff.Byte(7), Metal1Color=gff.Byte(3))
+        made, seen = self.shape(Equip_ItemList=[plate], Appearance_Head=12)
+        self.assertEqual((set(seen), seen["chest007_mesh"].dyes["metal1"]), ({"chest007_mesh", "head012_mesh"}, 3))
+        self.assertTrue(any("pmh0_pelvis001" in note for note in made.notes))
+        robe = self.wearing(doll.CHEST, BaseItem=gff.Int(16), ArmorPart_Torso=gff.Byte(7), ArmorPart_Robe=gff.Byte(3))
+        self.assertEqual(set(self.shape(Equip_ItemList=[robe])[1]), {"robe003_mesh", "head001_mesh"})  # the robe hides the chest
+        helmet = self.wearing(doll.HEAD, BaseItem=gff.Int(17), ModelPart1=gff.Byte(4))
+        self.assertEqual(set(self.shape(Equip_ItemList=[helmet])[1]), {"chest001_mesh", "helm_004_mesh"})  # and a helmet the head
+
+    def test_it_holds_its_weapon_and_has_its_wings(self):
+        glows = gff.List([gff.Struct(0, PropertyName=gff.Word(83), Subtype=gff.Word(5))])
+        sword = self.wearing(doll.RIGHT, BaseItem=gff.Int(0), ModelPart1=gff.Byte(11), ModelPart2=gff.Byte(11), ModelPart3=gff.Byte(21), PropertiesList=glows)
+        shield = self.wearing(doll.LEFT, BaseItem=gff.Int(1), ModelPart1=gff.Byte(11))
+        made, seen = self.shape(Equip_ItemList=[sword, shield], Wings_New=1)
+        self.assertEqual({name: seen[name].parent for name in seen if name[:2] in ("ws", "as", "c_")},
+                         {"wswls_b_011_mesh": "rhand", "wswls_m_011_mesh": "rhand", "wswls_t_021_mesh": "rhand", "wswls_fxhol_mesh": "rhand", "ashto_011_mesh": "lforearm", "c_wing_mesh": "wings"})
+        self.assertEqual(doll.fighting({doll.RIGHT: sword, doll.LEFT: shield})[0], "1hreadyr")
+        self.assertEqual(doll.fighting({doll.RIGHT: sword, doll.LEFT: sword})[0], "2wreadyr")
+        self.assertEqual(doll.fighting({})[0], "nwreadyr")
+
+    def test_a_monster_is_one_model_and_a_wrong_look_is_told(self):
+        made = doll.creature({"Appearance_Type": 1}, self.on)
+        self.assertEqual((made.look, made.start, made.mirrors, len([n for n in made.model.nodes if stage.is_seen(n)])), ("Ogre", "pause1", "", 1))
+        with self.assertRaisesRegex(ValueError, "no look 7"):
+            doll.creature({"Appearance_Type": 7}, self.on)
+
+
+class Scenes(Tried):
+    def test_things_stand_side_by_side(self):
+        on = self.stage()
+        make = lambda name, wide, high: scenes.Piece({"model": f"models/{name}.glb", "name": name}, (-wide / 2, -0.5, 0), (wide / 2, 0.5, high), [["Size", str(wide)]], [f"{name} is new"])
+        scene = self.scene(on.together("Two Things", "Two things", [make("box", 1, 1), make("chest", 2, 1.5)], "a box and a chest", number=4))
+        (left, _, _), (right, _, _) = (thing["at"] for thing in scene["things"])
+        self.assertGreater(right - left, 1.5)  # they don't touch
+        self.assertAlmostEqual(left - 0.5, -(right + 1), 2)  # and their middle is the middle
+        self.assertEqual((scene["state"], scene["number"], [tag[3] for tag in scene["tags"]], scene["facts"], scene["notes"]),
+                         ("preview", 4, ["box", "chest"], [["box", "1"], ["chest", "2"]], ["box is new", "chest is new"]))
+        alone = self.scene(on.together("box", "Box", [make("box", 1, 1)]))
+        self.assertEqual((alone["facts"], "tags" in alone, alone["things"][0]["at"]), ([["Size", "1"]], False, [0, 0, 0]))
+
+    def test_the_sun_stands_where_the_game_has_it(self):
+        outside, inside = types.SimpleNamespace(interior=False), types.SimpleNamespace(interior=True)
+        lights, fixed = scenes.lights_of(None, outside)
+        self.assertEqual((fixed, lights["day"]["from"], lights["day"]["shade"], lights["day"]["around"]), (False, [4000, 7000, -4500], 0.5, "#323264"))
+        are = {"SunAmbientColor": 0x102030, "SunDiffuseColor": 0x0000FF, "MoonAmbientColor": 0, "MoonDiffuseColor": 0x00FF00, "DayNightCycle": 1, "SunShadows": 1, "MoonShadows": 0, "ShadowOpacity": 70}
+        lights, fixed = scenes.lights_of(are, outside)
+        self.assertEqual([(lights[name]["around"], lights[name]["sun"], lights[name]["shade"]) for name in ("day", "night")], [("#302010", "#ff0000", 0.7), ("#000000", "#00ff00", 0)])
+        self.assertFalse(fixed)
+        lights, fixed = scenes.lights_of(are | {"DayNightCycle": 0, "IsNight": 1}, inside)
+        self.assertEqual((fixed, lights["day"]["sun"], lights["day"]["shade"]), (True, "#00ff00", 0))
+        self.assertEqual(scenes.lights_of(None, inside)[0]["day"]["shade"], 0)
+
+    def test_an_area_has_its_tiles_lamps_and_things(self):
+        self.game |= {"a.mdl": model("a", box("ground", (-5, -5, -1), (5, 5, 0)), dummy("aml1", None, (3, 1, 2), "light", radius=14, color=[0, 0, 0]), dummy("asl1", None, (0, 4, 1))),
+                      "b.mdl": model("b", box("ground", (-5, -5, -1), (5, 5, 0))), "fx_flame01.mdl": model("fx_flame01", dummy("fire", None, (0, 0, 0), "emitter", texture="wall")), "barrel.mdl": model("barrel", box("all", (-1, -1, 0), (1, 1, 2)))}
+        files = {"lightcolor.2da": b"2DA V2.0\n\n RED GREEN BLUE\n0 0 0 0\n1 1.5 1 0.5\n", "placeables.2da": b"2DA V2.0\n\n ModelName LightColor LightOffsetX LightOffsetY LightOffsetZ\n0 barrel **** 0 0 0\n1 barrel 1 0 0 2\n"}
+        tiles = gff.List([gff.Struct(1, Tile_ID=gff.Int(n), Tile_Orientation=gff.Int(turn), Tile_Height=gff.Int(up), Tile_MainLight1=gff.Byte(1), Tile_SrcLight1=gff.Byte(1)) for n, turn, up in ((0, 0, 0), (0, 1, 1), (1, 0, 0), (9, 0, 0))])
+        are = {"Width": 2, "Height": 2, "Tile_List": tiles, "DayNightCycle": 1}
+        thing = gff.Struct(9, Appearance=gff.Dword(1), X=gff.Float(12), Y=gff.Float(3), Z=gff.Float(5), Bearing=gff.Float(math.pi / 2), Tag=gff.CExoString("KEG"), VisTransformList=scenes.sized(times=1.5))
+        broken = gff.Struct(9, Appearance=gff.Dword(8), X=gff.Float(1), Y=gff.Float(1), Z=gff.Float(0), Tag=gff.CExoString("GHOST"))
+        tileset = terrain.Tileset(base.SET)
+        tileset.file, tileset.title = "ttest", "Test"
+        scene = self.scene(self.stage(files).area("yard", "Yard", are, {"Placeable List": [thing, broken]}, tileset))
+        self.assertEqual(sorted(spot for tile in scene["tiles"] for spot in tile["spots"]), [[5, 5, 0, 0], [5, 15, 0, 0], [15, 5, tileset.step, 1]])
+        self.assertEqual([lamp[:3] for lamp in scene["lamps"]], [[8, 6, 2], [14, 8, 2 + tileset.step], [12, 3, 7]])  # the second tile is turned by a quarter, the last lamp is the keg's
+        self.assertEqual((scene["lamps"][0][3:], [t["start"] for t in scene["things"] if "fx" not in t.get("name", "")][:1]), ([1.5, 1, 0.5, 14], ["1"]))
+        keg = scene["things"][-1]
+        self.assertEqual((keg["at"], keg["turn"], keg["scale"], keg["name"], keg.keys() & {"lamp", "tilt", "off"}), ([12, 3, 5], 90, [1.5] * 3, "KEG", set()))
+        self.assertEqual(scene["notes"], ["GHOST: placeables.2da has no look 8"])
+        self.assertEqual(scene["facts"], [["Size", "2 × 2 tiles"], ["Tileset", "Test"]])
+
+    def test_a_thing_can_be_larger_tilted_and_moved(self):
+        entry = gff.Struct(9, VisTransformList=scenes.sized())
+        self.assertEqual((scenes.adjusted(entry), scenes.adjusted({})), ({}, {}))
+        look = entry["VisTransformList"][0]
+        look["ScaleZ"]["ValueTo"], look["RotateX"]["ValueTo"], look["TranslateY"]["ValueTo"] = gff.Float(2), gff.Float(-30), gff.Float(0.5)
+        self.assertEqual(scenes.adjusted(entry), {"scale": [1, 1, 2], "tilt": [-30, 0, 0], "off": [0, 0.5, 0]})
+
+    def test_an_own_model_without_its_picture_is_told(self):
+        table = b"2DA V2.0\n\n ModelName\n0 altar\n"
+        mine = {"placeables.2da": table, "altar.mdl": model("altar", box("all", (-1, -1, 0), (1, 1, 1), "lost_picture"))}
+        self.assertEqual(self.stage(mine).placeable({"Appearance": 0}, "Altar").notes, ["The picture lost_picture is nowhere, so what should have it is white"])
+        self.game |= mine
+        self.assertEqual(self.stage().placeable({"Appearance": 0}, "Altar").notes, [])  # the game's own are as they are
+
+
+class Plans(Tried):
+    """Areas that only exist as a plan"""
+    def setUp(self):
+        super().setUp()
+        self.set = hills()
+        self.game["barrel.utp"] = base.template("UTP ", LocName="Barrel", Appearance=gff.Dword(0))
+        self.game["goblin.utc"] = base.template("UTC ", FirstName="Goblin", Appearance_Type=gff.Word(1))
+        self.rows = {"placeable": [("barrel", "Barrel")], "creature": [("goblin", "Goblin")]}
+        self.enterContext(mock.patch.object(palette, "rows", lambda kind, *_: [{"resref": code, "path": ["All", name], "tab": "Standard"} for code, name in self.rows.get(kind, ())]))
+        self.plan = plans.Plan({}, (), lambda name: self.set)
+
+    def placed(self, area, word):
+        return jobs.load_gff(self.plan.drv.check.files()[f"{area}.git"])[0].get(word, [])
+
+    def test_a_new_area_is_planned_by_the_rules_of_the_toolset(self):
+        area = self.plan.new_area("Old Mill", self.set, 6, 5)
+        self.assertEqual((area, self.plan.shown(area)), ("oldmill", "Old Mill"))
+        self.assertEqual(self.plan.shape(area, [{"do": "path", "what": "Road", "tiles": [[0, 1], [5, 1]]}, {"do": "raise", "box": [4, 4, 5, 4]}])[0], "OK, as planned.")
+        ground = land.Land(self.plan.drv.check.files()["oldmill.are"], self.set)
+        self.assertEqual({edge for edge in ground.edge.values() if edge}, {"road"})
+        said, good = self.plan.place(area, [{"what": "Hut", "x": 1, "y": 4}, {"what": "Hut", "x": 3, "y": 3}, {"kind": "placeable", "what": "Barrel", "x": 33, "y": 41, "facing": "east", "scale": 2},
+                                            {"kind": "creature", "what": "Goblin", "x": 400, "y": 5}, {"kind": "creature", "what": "Goblin", "x": 20, "y": 5}])
+        self.assertEqual(([thing["what"] for thing in good], said[0]), (["Hut", "Barrel", "Goblin"], "Hut at tile (1, 4)"))
+        self.assertEqual([note[:32] for note in self.plan.notes if "NOT POSSIBLE" in note], ["NOT POSSIBLE, thing 2, Hut: Hut ", "NOT POSSIBLE, thing 4, Goblin: ("])
+        barrel, = self.placed(area, "Placeable List")
+        self.assertEqual([round(float(barrel[key]), 2) for key in ("X", "Y", "Bearing")], [33, 41, 1.57])
+        self.assertEqual(scenes.adjusted(barrel), {"scale": [2, 2, 2]})
+        self.assertEqual({len(name) > 16 for name in barrel["VisTransformList"][0]}, {False})  # a longer name would be cut off
+        self.assertEqual(str(barrel["TemplateResRef"]), "barrel")
+        self.assertEqual(len(self.placed(area, "Creature List")), 1)
+        with self.assertRaisesRegex(ValueError, "There is an area oldmill already"):
+            self.plan.new_area("Old Mill", self.set, 4, 4)
+        with self.assertRaisesRegex(ValueError, "2 to 32 tiles"):
+            self.plan.new_area("Huge", self.set, 40, 4)
+
+    def test_what_leans_lies_on_the_ground(self):
+        self.game |= {"placeables.2da": b"2DA V2.0\n\n ModelName\n0 post\n", "post.mdl": model("post", box("all", (-0.5, -0.3, 0), (0.5, 0.3, 2)))}
+        lean = lambda kind, tilt, **more: tuple(self.plan.leaning(kind, {"Appearance": 0}, tilt, **more).values())
+        self.assertEqual([lean("placeable", tilt) for tilt in ([90, 0], [-90], "0 -90", 0, [45, 0])], [(90, 0, 0.3), (-90, 0, 0.3), (0, -90, 0.5), (0, 0, 0), (45, 0, 0.21)])
+        self.assertEqual((lean("placeable", [90, 0], times=2), lean("creature", [90, 10])), ((90, 0, 0.6), (-90, -10, 0)))  # people look to the north at first
+        area = self.plan.new_area("Yard", self.set, 2, 2)
+        self.plan.place(area, [{"kind": "placeable", "what": "Barrel", "x": 5, "y": 5, "tilt": [90, 0], "scale": 2}])
+        self.assertEqual(scenes.adjusted(self.placed(area, "Placeable List")[0]), {"scale": [2] * 3, "tilt": [0, 90, 0], "off": [0, 0, 0.6]})
+
+    def test_a_plan_can_be_followed_again(self):
+        steps = [["new_area", {"name": "Yard", "tileset": "thill", "width": 4, "height": 4}], ["shape_terrain", {"area": "Yard", "steps": [{"do": "path", "what": "Road", "tiles": [[0, 1], [3, 1]]}]}],
+                 ["place", {"area": "Yard", "things": [{"kind": "placeable", "what": "Barrel", "x": 5, "y": 5}]}]]
+        files = []
+        for _ in range(2):
+            plan = plans.Plan({}, (), lambda name: self.set)
+            plan.follow(steps)
+            files.append(plan.drv.check.files())
+        self.assertEqual(files[0], files[1])
+        self.assertEqual(sorted(files[0]), ["yard.are", "yard.git"])
+
+    def test_a_door_that_belongs_to_a_house_comes_with_it(self):
+        self.game |= {"doortypes.2da": b"2DA V2.0\n\n TemplateResRef\n0 ****\n1 mill_door\n", "mill_door.utd": base.template("UTD ", LocName="Mill Door")}
+        slots = [{"tile": (1, 1), "type": 1, "x": 12.5, "y": 11, "z": 0, "facing": 180}, {"tile": (1, 1), "type": 0, "x": 18, "y": 11, "z": 0, "facing": 0}, {"tile": (3, 3), "type": 1, "x": 35, "y": 35, "z": 0, "facing": 0}]
+        area = self.plan.new_area("The Mill", self.set, 4, 4)
+        with mock.patch.object(plans, "door_slots", lambda *_: slots):
+            self.plan.place(area, [{"what": "Hut", "x": 1, "y": 1}])
+        door, = self.placed(area, "Door List")
+        self.assertEqual((float(door["X"]), round(float(door["Bearing"]), 2), int(door["Appearance"]), str(door["LocName"].entries[next(iter(door["LocName"].entries))])), (12.5, 3.14, 1, "Mill Door"))
+
+    def test_the_ground_of_a_turned_tile_is_as_high_as_it_looks(self):
+        self.game["t.wok"] = FLOOR.format(up=2, kind=7).encode()  # its west is flat, its east goes up to 2 m and nobody walks there
+        tile = lambda turn, up: gff.Struct(1, Tile_ID=gff.Int(0), Tile_Orientation=gff.Int(turn), Tile_Height=gff.Int(up))
+        area = base.as_gff(base.struct(Width=gff.Int(2), Height=gff.Int(1), Tile_List=gff.List([tile(0, 0), tile(1, 1)])), b"ARE ")
+        ground = walk.Walk(area, types.SimpleNamespace(models={0: "t"}, step=5.0))
+        self.assertEqual([round(ground.up(x, y), 2) for x, y in ((2, 5), (7.5, 5), (10 - 1e-6, 1), (15, 2.5), (15, 7.5))], [0, 1, 2, 5, 6])  # the second one lies turned by a quarter, a level up
+        self.assertEqual([ground.up(x, y, free=True) for x, y in ((2, 5), (7.5, 5), (15, 7.5))], [0, None, None])
+        self.assertEqual([ground.up(x, y) for x, y in ((25, 5), (-1, 5), (5, 11))], [None] * 3)
+
+    def test_things_stand_on_the_ground(self):
+        self.game |= {f"m{n}.wok": FLOOR.format(up=2, kind=3).encode() for n in range(80)}
+        area = self.plan.new_area("Slope", self.set, 2, 2)
+        self.plan.lay(area, land.Land(self.plan.drv.check.files()["slope.are"], self.set), None)
+        self.plan.place(area, [{"kind": "placeable", "what": "Barrel", "x": 9, "y": 5}, {"kind": "placeable", "what": "Barrel", "x": 2, "y": 5, "z": 1}])
+        turned = [int(tile["Tile_Orientation"]) for tile in jobs.load_gff(self.plan.drv.check.files()["slope.are"])[0]["Tile_List"]]
+        ground = walk.Walk(self.plan.drv.check.files()["slope.are"], self.set)
+        first, second = self.placed(area, "Placeable List")
+        self.assertEqual([round(float(first["Z"]), 2), round(float(second["Z"]), 2)], [round(ground.up(9, 5), 2), round(ground.up(2, 5) + 1, 2)])
+        self.assertEqual(turned[0] % 4, turned[0])
+
+    def test_clothes_from_a_sentence_are_an_item_of_the_module(self):
+        plate = base.template("UTI ", LocalizedName="Full Plate", BaseItem=gff.Int(16), Metal1Color=gff.Byte(3))
+        row = {"resref": "black_full_plate", "path": ["Special", "Black Full Plate"], "tab": "Custom"}
+
+        def outfit(plan, wears, somebody, later):
+            plan.made["black_full_plate"] = plate
+            plan.notes.append("new item black_full_plate (Black Full Plate): Metal 1: 3 (black)")
+            return {"chest": row}, {}
+        with mock.patch.object(plans.Plan, "outfit", outfit):
+            sewn, files = tailor.made("black full plate", "Night Watch")
+            self.assertEqual((sewn.code, sewn.title, sewn.said, sewn.fresh, list(files)), ("night_watch", "Night Watch", "Metal 1: 3 (black)", True, ["night_watch.uti"]))
+            again, _ = tailor.made("black full plate", "Night Watch", own=files)
+            self.assertEqual((again.code, again.fresh), ("night_watch", False))
+            self.assertIsNone(tailor.made("a gold plate on the table"))
+        self.assertIn("Changed 'Night Watch', blueprint night_watch", tailor.told_of(again))
+
+
+class Pages(Tried):
+    """The page's two servers obey the same rules, and the agent gets its picture"""
+    def servers(self):
+        return [[sys.executable, str(HERE.parent / "aurora_mcp" / "pageserver.py")], *([[node, str(HERE / "server.mjs")]] if (node := shutil.which("node")) else [])]
+
+    @contextlib.contextmanager
+    def running(self, command):
+        (self.folder / "scenes").mkdir(parents=True, exist_ok=True)
+        (self.folder / "scenes" / "one-1.json").write_text('{"id": "one-1"}')
+        (self.folder / "scenes" / "bad.exe").write_text("no")
+        (self.folder / "secret.json").write_text('{"mine": 1}')
+        server = subprocess.Popen([*command, str(self.folder)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, creationflags=browser.NO_WINDOW)
+        lines = iter(server.stdout.readline, b"")
+        try:
+            url = json.loads(next(lines))["ready"]
+            yield server, url, lines
+        finally:
+            with contextlib.suppress(OSError):
+                server.stdin.close()
+            server.wait(10)
+            server.stdout.close()
+
+    def ask(self, port, path, method="GET", body=None, **headers):
+        """As it is written, for a browser tidies up what is not nice"""
+        line = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        try:
+            line.putrequest(method, path, skip_host="Host" in headers)
+            for name, value in headers.items():
+                line.putheader(name, value)
+            if body is not None:
+                line.putheader("Content-Length", str(len(body)))
+            line.endheaders(body)
+            got = line.getresponse()
+            return got.status, got.read(), got
+        finally:
+            line.close()
+
+    def test_only_who_knows_the_address_sees_anything(self):
+        for command in self.servers():
+            with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
+                port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+                self.assertGreater(len(secret), 20)
+                code, page, got = self.ask(port, f"/{secret}/")
+                self.assertEqual((code, b"{nonce}" in page, got.getheader("X-Frame-Options")), (200, False, "DENY"))
+                self.assertRegex(got.getheader("Content-Security-Policy"), r"default-src 'none'; script-src 'self' 'nonce-")
+                self.assertEqual(self.ask(port, f"/{secret}/scenes/one-1.json")[:2], (200, b'{"id": "one-1"}'))
+                self.assertEqual(self.ask(port, f"/{secret}/page/page.js")[0], 200)
+                wrong = ["/", "/wrong/", f"/{secret}x/", f"/{secret}/scenes/nothing.json", f"/{secret}/scenes/bad.exe", f"/{secret}/scenes/../secret.json", f"/{secret}/scenes/%2e%2e/secret.json", f"/{secret}/scenes/..%2fsecret.json",
+                         f"/{secret}/scenes/..%5csecret.json", f"/{secret}/other/x.json", f"/{secret}/shots/one-1.jpg", f"/{secret}/three/../server.mjs"]
+                self.assertEqual({path: self.ask(port, path)[0] for path in wrong}, {path: 404 for path in wrong})
+                self.assertEqual(self.ask(port, f"/{secret}/", Host="evil.example")[0], 404)  # another page that points its name here
+
+    def test_it_takes_only_what_its_own_page_sends(self):
+        for command in self.servers():
+            with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
+                port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+                own = {"Origin": f"http://127.0.0.1:{port}"}
+                self.assertEqual(self.ask(port, f"/{secret}/said/one-1", "POST", b'{"words": "larger", "yes": true}', **own)[0], 200)
+                self.assertEqual(json.loads(next(lines)), {"said": "larger", "yes": True, "scene": "one-1"})
+                self.assertEqual(self.ask(port, f"/{secret}/picture/one-1", "POST", b"a picture", **own)[0], 200)
+                heard = json.loads(next(lines))
+                self.assertEqual(heard["scene"], "one-1")
+                self.assertTrue(os.path.samefile(heard["picture"], self.folder / "shots" / "one-1.jpg"))
+                self.assertEqual((self.folder / "shots" / "one-1.jpg").read_bytes(), b"a picture")
+                for origin in ({}, {"Origin": "http://evil.example"}, {"Origin": "null"}):
+                    self.assertEqual(self.ask(port, f"/{secret}/said/one-1", "POST", b"{}", **origin)[0], 403)
+                self.assertEqual(self.ask(port, f"/{secret}/picture/..%2fx", "POST", b"no", **own)[0], 404)
+                self.assertEqual(self.ask(port, f"/{secret}/scenes/one-1", "POST", b"no", **own)[0], 404)
+                self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["bad.exe", "one-1.jpg", "one-1.json", "secret.json"])
+
+    def test_nothing_too_large_is_kept(self):
+        for command in self.servers():
+            with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
+                port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+                with contextlib.suppress(OSError, http.client.HTTPException):
+                    self.assertGreaterEqual(self.ask(port, f"/{secret}/picture/one-1", "POST", b"x" * (7 * 2**20), Origin=f"http://127.0.0.1:{port}")[0], 400)
+                self.assertFalse((self.folder / "shots" / "one-1.jpg").exists())
+
+    def test_an_open_page_hears_what_to_show(self):
+        for command in self.servers():
+            with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
+                server.stdin.write(b'{"show": "one-1"}\n')
+                server.stdin.flush()
+                port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+                line = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+                time.sleep(0.2)
+                line.request("GET", f"/{secret}/news")
+                news = line.getresponse()
+                self.assertEqual(news.readline(), b'data: {"show": "one-1"}\n' if "pageserver" in command[-1] else b'data: {"show":"one-1"}\n')
+                self.assertEqual(json.loads(next(lines)), {"pages": 1})
+                news.readline()
+                server.stdin.write(b'not json\n{"show": "two"}\n')
+                server.stdin.flush()
+                self.assertIn(b"two", news.readline())
+                self.assertIn("not understood", json.loads(next(lines))["trouble"])
+                server.stdin.close()  # whoever started it is gone
+                self.assertEqual(server.wait(10), 0)
+                line.close()
+
+    def reader(self, url, draws=True, says=None):
+        """Acts as an open page: draws what it shall show"""
+        port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+
+        def read():
+            line = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
+            with contextlib.suppress(OSError, http.client.HTTPException, AttributeError, ValueError):
+                line.request("GET", f"/{secret}/news")
+                news = line.getresponse()
+                while text := news.readline():
+                    if text.startswith(b"data: ") and (scene := json.loads(text[6:]).get("show")):
+                        place, body = ("picture", b"drawn " + scene.encode()) if draws else ("trouble", b"no light")
+                        self.ask(port, f"/{secret}/{place}/{scene}", "POST", body, Origin=f"http://127.0.0.1:{port}")
+                        if says:
+                            self.ask(port, f"/{secret}/said/{scene}", "POST", json.dumps(says).encode(), Origin=f"http://127.0.0.1:{port}")
+            line.close()
+        threading.Thread(target=read, daemon=True).start()
+
+    def browser(self, **more):
+        self.heard = []
+        made = browser.Browser(self.folder, lambda *said: self.heard.append(said), **more)
+        self.addCleanup(made.close)
+        self.enterContext(mock.patch.object(browser, "server", lambda folder: [sys.executable, str(HERE.parent / "aurora_mcp" / "pageserver.py"), str(folder)]))
+        return made
+
+    def test_the_browser_opens_once_and_the_agent_gets_the_picture(self):
+        opened = []
+        page = self.browser(opens=lambda url: opened.append(url) or self.reader(url) or True)
+        with mock.patch.object(browser, "in_the_way", lambda: ""):
+            shot, said = page.show("a-1")
+            self.assertEqual((shot.read_bytes(), said), (b"drawn a-1", ""))
+            self.assertEqual(page.show("a-2")[0].read_bytes(), b"drawn a-2")
+        self.assertEqual(opened, [page.url])
+        server = page.server
+        page.close()
+        self.assertIsNotNone(server.poll())
+
+    def test_it_does_not_open_over_a_game(self):
+        page = self.browser(opens=lambda url: self.fail("it opened a window"))
+        hidden = mock.Mock(side_effect=lambda url, folder, gently: self.reader(url) or mock.Mock())
+        with mock.patch.object(browser, "in_the_way", lambda: "a game is running"), mock.patch.object(browser, "hidden", hidden):
+            shot, said = page.show("a-1")
+        self.assertEqual(shot.read_bytes(), b"drawn a-1")
+        self.assertIn(f"did not open by itself: a game is running. Tell the user its address: {page.url}", said)
+        self.assertTrue(hidden.call_args.kwargs["gently"])
+
+    def test_it_can_stay_closed(self):
+        page = self.browser(opens=lambda url: self.fail("it opened a window"))
+        with mock.patch.object(browser, "hidden", lambda url, folder, gently: self.reader(url) or mock.Mock()):
+            self.assertEqual(page.show("a-1", how="off")[1], "")
+        page.close()
+        with mock.patch.object(browser, "hidden", lambda *_, **__: None):
+            self.assertEqual(page.show("a-1", how="off"), (None, ""))
+            self.assertEqual(page.show("a-1", how=""), (None, ""))
+            self.assertIn(page.url, page.show("a-1", how="address")[1])
+
+    def test_what_the_page_can_not_draw_and_what_the_user_says_is_told(self):
+        page = self.browser(opens=lambda url: self.reader(url, draws=False, says={"words": "make it blue", "yes": False}) or True)
+        with mock.patch.object(browser, "in_the_way", lambda: ""):
+            self.assertEqual(page.show("a-1"), (None, "The page can't show it: no light"))
+        self.assertEqual(page.answer(5), ("make it blue", False))
+        self.assertEqual(self.heard, [("make it blue", False, "a-1")])
+        self.assertIsNone(page.answer(0.1))
+        (self.folder / "scenes").mkdir(exist_ok=True)
+        (self.folder / "scenes" / "a-1.json").write_text('{"id": "a-1", "state": "preview"}')
+        page.made("a-1")
+        self.assertEqual(self.scene("a-1")["state"], "made")
+        page.made("gone-1")  # it was tidied away, and nobody minds
+
+    def test_old_scenes_go_with_all_that_only_they_need(self):
+        for name in ("scenes", "models", "pictures", "shots", "things"):
+            (self.folder / name).mkdir(parents=True)
+        words = lambda picture: (json.dumps({"images": [{"uri": f"../pictures/{picture}"}]}) + "   ").encode()
+        for scene, glb, image in (("new-1", "m1", "p1.jpg"), ("old-1", "m2", "p2.jpg")):
+            text = words(image)
+            (self.folder / "models" / f"{glb}.glb").write_bytes(raw_bytes.pack("<4sIII4s", b"glTF", 2, 20 + len(text), len(text), b"JSON") + text)
+            (self.folder / "models" / f"{glb}.json").write_text("{}")
+            (self.folder / "pictures" / image).write_bytes(b"x")
+            (self.folder / "shots" / f"{scene}.jpg").write_bytes(b"x")
+            (self.folder / "scenes" / f"{scene}.json").write_text(json.dumps({"things": [{"model": f"models/{glb}.glb"}]}))
+        (self.folder / "things" / "just_made.glb").write_bytes(b"x")
+        long_ago = time.time() - 20 * 86400
+        for path in self.folder.rglob("*"):
+            if path.is_file() and path.name not in ("new-1.json", "just_made.glb"):
+                os.utime(path, (long_ago, long_ago))
+        browser.tidy(self.folder)
+        self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["just_made.glb", "m1.glb", "m1.json", "new-1.jpg", "new-1.json", "p1.jpg"])
+        browser.tidy(self.folder, most=-1)
+        self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["just_made.glb"])
+
+    def test_node_is_taken_if_it_is_new_enough(self):
+        answers = mock.Mock(stdout="v20.1.0\n")
+        with mock.patch.object(browser.shutil, "which", lambda name: "node.exe"), mock.patch.object(browser.subprocess, "run", lambda *_, **__: answers):
+            self.assertTrue(browser.server(self.folder)[1].endswith("server.mjs"))
+            answers.stdout = "v12.0.0"
+            self.assertTrue(browser.server(self.folder)[1].endswith("pageserver.py"))
+        with mock.patch.object(browser.shutil, "which", lambda name: None):
+            self.assertEqual(browser.server(self.folder)[0], sys.executable)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+    def test_the_scripts_of_the_page_can_be_read(self):
+        for path in [HERE / "server.mjs", *(HERE / "page").glob("*.js")]:
+            got = subprocess.run([shutil.which("node"), "--check", str(path)], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+            self.assertEqual((path.name, got.returncode, got.stderr), (path.name, 0, ""))
+        asks = f"import('{(HERE / 'page' / 'names.js').as_uri()}').then((m) => console.log(JSON.stringify([m.called('pause1'), m.called('odd1'), m.sorted(['odd1', 'walk', 'pause1'])])))"
+        got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+        self.assertEqual(json.loads(got.stdout), ["Stands", "odd1", {"known": ["pause1", "walk"], "others": ["odd1"]}])
+
+
+class Tools(Tried):
+    """preview, make_it and prefer, as a client calls them"""
+    def setUp(self):
+        super().setUp()
+        self.shot = self.dir / "shot.jpg"
+        Image.new("RGB", (64, 48), "#446688").save(self.shot)
+        self.shown = []
+        self.page = mock.Mock(show=lambda scene, how="browser": self.shown.append((scene, how)) or (self.shot, ""))
+        self.recipes = browser.Recipes(self.dir / "stage" / "shown.json")
+        self.enterContext(mock.patch.multiple(aurora_mcp, page=self.page, recipes=self.recipes))
+        self.enterContext(mock.patch.object(settings, "FILE", self.dir / "settings.txt"))
+
+    def test_a_preview_is_kept_and_made_without_sending_it_again(self):
+        piece = scenes.Piece({"model": "models/x.glb", "name": "Black Box"}, (0, 0, 0), (1, 1, 1), [], [])
+        with mock.patch.multiple(aurora_mcp, are_people=lambda *_: lambda line: "guard" in line, there_already=lambda *_: None, module_haks=lambda: []), mock.patch.multiple(
+                aurora_mcp, seen_things=lambda lines, name, hak, **more: ([piece] * len(lines), [f"Shown: {line}" for line in lines]), seen_people=lambda lines, name, hak: ([piece], ["Shown: somebody"])):
+            error, text, pictures = self.call("preview", what="a black box; a guard with a spear\na red chest")
+        self.assertEqual((error, pictures, text.splitlines()), (False, 1, ["Shown: somebody", "Shown: a black box", "Shown: a red chest", "Only shown, nothing is made. make_it(1) makes it."]))
+        self.assertEqual(self.recipes.get(1)["steps"], [["make_person", {"who": "a guard with a spear", "name": "", "hak": "my_things"}], ["make_thing", {"what": "a black box\na red chest", "name": "", "hak": "my_things"}]])
+        made, calls = [], lambda name: lambda **values: made.append((name, values)) or f"Made by {name}"
+        with mock.patch.multiple(aurora_mcp, make_person=calls("make_person"), make_thing=calls("make_thing")):
+            error, text, _ = self.call("make_it", area="area1", x=5, y=6)
+        self.assertEqual((error, text), (False, "Made by make_person\nMade by make_thing"))
+        self.assertEqual([(name, values["area"], values["x"]) for name, values in made], [("make_person", "area1", 5), ("make_thing", "area1", 5)])
+        self.page.made.assert_called_once()
+        self.assertFalse(aurora_mcp.calm)
+        self.assertTrue(self.call("make_it", number=7)[0])
+
+    def test_nothing_is_written_while_it_is_only_tried(self):
+        before = {path: path.stat().st_mtime_ns for path in self.dir.rglob("*") if path.is_file()}
+        haks = {path.name for path in (base.HOME / "hak").iterdir()}
+        with aurora_mcp.only_tried() as files:
+            answer = aurora_mcp.into_hak("zz_new", {"a.mdl": b"1"}, ["Looks good"])
+            aurora_mcp.brought_in("zz_new", {"b.mdl": b"2"}, {"b.uti": b"3"})
+        self.assertEqual(sorted(files), ["a.mdl", "b.mdl", "b.uti"])
+        self.assertIn("Looks good", answer if isinstance(answer, str) else answer[0])
+        self.assertEqual({path.name for path in (base.HOME / "hak").iterdir()}, haks)
+        self.assertEqual({path: path.stat().st_mtime_ns for path in self.dir.rglob("*") if path.is_file()}, before)
+        self.assertIsNone(aurora_mcp.dry)
+        with contextlib.suppress(ZeroDivisionError), aurora_mcp.only_tried():
+            raise ZeroDivisionError
+        self.assertIsNone(aurora_mcp.dry)  # also when something went wrong
+
+    def test_a_plan_goes_on_by_its_number(self):
+        steps = [["new_area", {"name": "Goblin Camp", "tileset": "thill", "width": 4, "height": 4}]]
+        self.recipes.add(3, "scene-3", "Goblin Camp", steps)
+        found = hills()
+        stage_ = mock.Mock(area=lambda *args, **more: "scene-4", person=lambda: "models/p.glb")
+        with mock.patch.multiple(aurora_mcp, tileset_named=lambda name: found, tileset_by=lambda name: found, stage_for=lambda **_: stage_, module_haks=lambda: [], own_files=dict):
+            error, text, _ = self.call("preview", number=3, things=[{"what": "Hut", "x": 1, "y": 1}, {"what": "Palace", "x": 2, "y": 2}])
+            self.assertFalse(error, text)
+            self.assertIn("Hut at tile (1, 1)", text)
+            self.assertIn("NOT POSSIBLE, thing 2, Palace: Nothing is called 'Palace'", text)
+            self.assertIn("preview(number=4, things=[...])", text)
+            self.assertEqual(self.recipes.get(4)["steps"], [*steps, ["place", {"area": "Goblin Camp", "things": [{"what": "Hut", "x": 1, "y": 1}]}]])
+            error, text, _ = self.call("preview", area="Yard", tileset="thill")
+            self.assertEqual((error, "needs tileset and size" in text), (True, True))
+        self.recipes.add(5, "scene-5", "A box", [["make_thing", {"what": "a box"}]])
+        self.assertIn("Preview 5 is no plan", self.call("preview", number=5, things=[{"what": "Hut", "x": 1, "y": 1}])[1])
+
+    def test_what_the_user_says_on_the_page_reaches_the_agent(self):
+        self.recipes.add(2, "box-1", "Black Box", [])
+        with mock.patch.object(aurora_mcp.inbox, "leave") as left:
+            aurora_mcp.on_page("a bit larger", False, "box-1")
+            aurora_mcp.on_page("", True, "box-1")
+        self.assertEqual([call.args[0] for call in left.call_args_list], ["On the preview page, about 'Black Box' (preview 2): a bit larger", "On the preview page, about 'Black Box' (preview 2): Yes, make it: make_it(2)"])
+
+    def test_a_tool_that_is_only_tried_gets_the_same_checks(self):
+        self.assertEqual(aurora_mcp.called_so("change_armor", {"name": "x", "pieces": {"torso": 3}}), {"name": "x", "pieces": {"torso": 3}})
+        for tool, values, words in (("change_armor", {"name": "x", "shoulders": 3}, "change_armor has no shoulders. It takes: name, pieces"), ("open_module", {}, "tool is one of"), ("make_monster", {"hak": "x"}, "Field required")):
+            error, text, _ = self.call("preview", tool=tool, values=values)
+            self.assertEqual((error, words in text), (True, True), text)
+        self.assertIn("Say what", self.call("preview")[1])
+
+    def test_recipes_and_likings_are_kept(self):
+        for n in range(1, 5):
+            browser.Recipes(self.dir / "r.json", most=3).add(n, f"s{n}", f"Thing {n}", [])
+        kept = browser.Recipes(self.dir / "r.json", most=3)
+        self.assertEqual(([one["number"] for one in kept.all()], kept.next(), kept.get()["title"], kept.get(3)["scene"], kept.get(1), kept.get(scene="s2")["number"]), ([2, 3, 4], 5, "Thing 4", "s3", None, 2))
+        self.assertEqual(settings.of("preview"), "browser")
+        self.assertIn("preview: address", self.call("prefer", what="preview", choice="Address")[1])
+        self.assertEqual((settings.of("preview"), "browser = the page opens" in settings.FILE.read_text("utf-8")), ("address", True))
+        settings.FILE.write_text("Preview = off  # as I like it\ncolor: red\npreview\n", "utf-8")
+        self.assertEqual(settings.said(), {"preview": "off"})
+        settings.FILE.write_text("preview: sideways\n", "utf-8")
+        self.assertEqual(settings.of("preview"), "browser")
+        self.assertIn("preview is one of browser", self.call("prefer", what="preview", choice="sideways")[1])
+        self.assertIn("There is no setting", self.call("prefer", what="weather", choice="sun")[1])
+
+    def test_fast_mode_opens_no_page(self):
+        with mock.patch.multiple(aurora_mcp, seen_words=lambda *_: ("a-1", "A", ["A thing"], []), module_haks=lambda: []):
+            self.call("preview", what="Barrel")
+            self.desk.fast = True
+            self.call("preview", what="Barrel")
+        self.assertEqual(self.shown, [("a-1", "browser"), ("a-1", "")])
+
+    def test_a_tileset_is_shown_by_some_of_every_folder(self):
+        entries = [{"path": [folder, f"{folder} {n}"], "group": n} for folder, many in (("Features", 5), ("Groups", 2)) for n in range(many)]
+        found = tryout.some(types.SimpleNamespace(entries=entries), 5)
+        self.assertEqual([entry["path"][1] for entry in found], ["Features 0", "Groups 0", "Features 1", "Groups 1", "Features 2"])
+
+
+if __name__ == "__main__":
+    unittest.main()

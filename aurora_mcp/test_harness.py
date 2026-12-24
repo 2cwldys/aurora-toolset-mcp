@@ -1786,9 +1786,10 @@ class Tests(unittest.TestCase):
             self.assertEqual(work.find_object("a", "Barrel at 2.1, 0")[1], 1)
 
     def test_placed_objects_are_turned_and_sized(self):
-        work, did = jobs.Jobs(self.drv, None, None), []
-        work.do, work.opened, work.waiting = lambda name, **data: did.append((name, *data.values())), lambda: None, lambda: None
-        work.land, work.meters_up = lambda area: None, lambda land, x, y: 5.0
+        work, did, boxes = jobs.Jobs(self.drv, None, None), [], {}
+        work.do, work.opened, work.waiting = lambda name, **data: did.append((name, *data.values())) or name == "field" and boxes.update({data["id"]: data["value"]}), lambda: None, lambda: None
+        self.desk.fields = lambda: [{"part": part, "value": value} for part, value in boxes.items()]
+        work.on_ground = lambda area, x, y: 5.0
         work.meant = lambda area, name, *at: (10, 10, 0, (-1, -1, 3, 1))  # its middle is at 11, 10
         self.desk.field_hits = lambda name: [7]
         work.locate("a", "placeable", ["Areas", "A", "Placeables", "Chair"], 2, {"facing": "south", "scale": 1.5, "z": 0.8}, (3, 4))
@@ -1798,9 +1799,35 @@ class Tests(unittest.TestCase):
         work.locate("a", "placeable", ["Chair"], None, {"scale": 2}, (3, 4))  # static scenery has no size of its own
         self.assertEqual([step if step == "edit" else step[-1] for step in did], ["Adjust Location", "Cancel", "edit", "Adjust Location", "2.00", "OK"])
         self.assertIn("not static any more", work.notes[0])
+        did.clear()
+        boxes.clear()
+        self.desk.fields = lambda: [{"part": "eBearing", "value": "90.00"}]  # the window kept what it had
+        with self.assertRaisesRegex(ValueError, "The toolset doesn't take 0 for facing of Chair: 90.00 stays there"):
+            work.locate("a", "placeable", ["Chair"], None, {"facing": "south"}, (3, 4))
+        self.assertEqual(did[-1], ("button", "Cancel"))
+        did.clear()
+        boxes.update(ePositionX="5.04", ePositionY="4.10", ePositionZ="5,01", eBearing="90.0")
+        self.desk.fields = lambda: [{"part": part, "value": value} for part, value in boxes.items()]
+        work.locate("a", "placeable", ["Chair"], None, {"x": 5, "y": 4, "z": 0, "facing": "east"}, (5, 4), 0.06)
+        self.assertEqual([step[1:] for step in did if step[0] == "field"], [("ePositionY", "4.00")])  # what is near enough stays
         turn = lambda kind, facing, at=(11, 5): work.bearing("a", kind, facing, at)
         self.assertEqual([turn("creature", facing) for facing in ("north", "South-West", "the east", 90, "-90", (1, 5), "Well")], [0, 135, 270, 90, 270, 90, 0])
         self.assertEqual([turn("placeable", facing) for facing in ("north", "south", "Well", (11, 0))], [180, 0, 180, 0])  # the front of a model looks to the south at first
+
+    def test_what_hangs_in_a_tree_comes_down(self):
+        self.assertEqual(jobs.newest([("A", 1, 1), ("A", 1, 1)], [("A", 1, 1, 0), ("A", 9, 9, 0), ("A", 5.2, 5, 6.5), ("A", 1, 1, 0)], (5, 5)), ("A", 5.2, 5, 6.5))
+        self.assertIsNone(jobs.newest([("A", 1, 1)], [("A", 1, 1, 0), ("B", 5, 5, 0)], (5, 5), "A"))
+        self.assertEqual([jobs.landed([], now, (5, 5)) for now in ([("A", 5.5, 5)], [("A", 8, 5)], [])], ["OK", "OK, but it stands at (8.0, 5.0), 3.0 m away, because something is in the way", None])
+        work, did = jobs.Jobs(self.drv, None, None), []
+        ground = mock.Mock(up=lambda x, y, free=False: None if free and x == 3 else 5.0 if x > 7 else 0.0)  # at 3 lies a rock, and beyond 7 is a hill
+        self.drv.check = mock.Mock(files=lambda: {"a.git": b"", "a.are": b""})
+        with mock.patch.multiple(work, tileset=lambda area: None, haks=lambda: (), find_object=lambda area, what: ([what], None), locate=lambda *told: did.append(told[2:])), mock.patch.object(
+                jobs.walk, "Walk", lambda *_: ground), mock.patch.object(self.drv, "show_area", lambda area: None, create=True):
+            for kind, spot, up, at, moved in (("placeable", (5, 5), 0, (5.1, 5, 6.5), True), ("placeable", (5, 5), 0, (5.1, 5, 0.2), False), ("placeable", (5, 5), 1, (5, 5, 1.1), False), ("placeable", (8, 8), 0, (8, 8, 5.1), False),
+                                              ("placeable", (3, 3), 0, (3, 3, 4), False), ("creature", (5, 5), 0, (5, 5, 6.5), False), ("creature", (5, 5), 0, (6, 5, 0), True)):
+                with mock.patch.object(jobs, "objects_in", lambda data: [{"kind": kind, "tag": "FIRE", "x": at[0], "y": at[1], "z": at[2]}]):
+                    self.assertEqual(work.put_right("a", kind, spot, up, []), moved, (kind, at))
+        self.assertEqual(did, [(["FIRE at 5.1, 5"], None, {"x": 5, "y": 5, "z": 0}, (5.1, 5)), (["FIRE at 6, 5"], None, {"x": 5, "y": 5, "z": 0}, (6, 5))])
 
     def test_blueprints_go_by_the_name_people_see(self):
         named = lambda text: gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): text})
@@ -1870,18 +1897,18 @@ class Tests(unittest.TestCase):
         self.assertEqual((workshop.each_of("Oak Chairs", 4), workshop.each_of("Oak Chairs", 1), workshop.each_of("", 3)), ("Oak Chair", "Oak Chairs", ""))
 
     def test_an_object_is_moved_by_its_settings(self):
-        chest = gff.Struct(9, Tag=gff.CExoString("CHEST"), LocName=gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): "Chest"}), X=gff.Float(5), Y=gff.Float(5))
+        chest = gff.Struct(9, Tag=gff.CExoString("CHEST"), LocName=gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): "Chest"}), X=gff.Float(5), Y=gff.Float(5), Z=gff.Float(0.75))
         self.drv.check = mock.Mock(files=lambda: {"a.git": as_gff(struct(**{"Placeable List": gff.List([chest])}), b"GIT ")}, fields=lambda *_: "A")
         work, did = jobs.Jobs(self.drv, None, None), []
         work.dyes = {}
         with mock.patch.multiple(work, area=lambda name: name, find_object=lambda area, tag: (["Chest"], None), locate=lambda *told: did.append(told[4:]), saved=lambda: did.append("saved"),
                                  edit=lambda path, values, **more: did.append(values) or ["Locked True"], as_wanted=lambda *_: None, haks=lambda: (), meant=lambda area, name, *at: (20, 5, 0, (-0.5, -0.5, 0.5, 0.5)),
-                                 ground=lambda area: self.field((5, 5, 0, (-0.5, -0.5, 0.5, 0.5)))), mock.patch.object(self.drv, "show_area", lambda area: None, create=True):
+                                 on_ground=lambda area, x, y: 1.0 if x > 6 else 0.5, ground=lambda area: self.field((5, 5, 0, (-0.5, -0.5, 0.5, 0.5)))), mock.patch.object(self.drv, "show_area", lambda area: None, create=True):
             self.assertEqual(work.properties("a > chest", {"X": 7, "facing": "north"}), ["x 7", "facing north"])
-            self.assertEqual(did, [({"x": 7, "facing": "north"}, (5.0, 5.0)), "saved"])
+            self.assertEqual(did, [({"z": 0.25, "x": 7, "facing": "north"}, (5.0, 5.0)), "saved"])  # it stood a bit over the ground, and does so there
             did.clear()
             self.assertEqual(work.properties("a > CHEST", {"Next To": "Well", "Locked": True}), ["x 20", "y 6.5", "Locked True"])
-            self.assertEqual(did, [({"x": 20, "y": 6.5}, (5.0, 5.0)), {"Locked": True}])
+            self.assertEqual(did, [({"z": 0.25, "x": 20, "y": 6.5}, (5.0, 5.0)), {"Locked": True}])
             did.clear()
             self.drv.areas, work.shown = lambda: ["a"], lambda area: "The Mill"
             self.assertEqual(work.properties("Chest", {"Y": 3}), ["y 3"])  # there is only one
@@ -2640,6 +2667,25 @@ class Tests(unittest.TestCase):
         self.assertEqual([smithy.code_of(t) for t in ("Battleaxe", "Black Battleaxe", "Doomcleaver")], ["my_battleaxe", "black_battlea", "doomcleaver"])  # "battleaxe" stays the game's
         self.assertEqual(smithy.asked({"Glow": "green", "Tag": "X", "blade": "black"}), {"Glow": "green", "blade": "black"})
         self.assertEqual(smithy.in_words({"Glow": "ice blue", "Trim": "gold", "Gem": "none"}), "with an ice blue glow and a gold trim and no gem")
+        self.assertEqual([smithy.asked(wish) for wish in ({"Color": "gold"}, {"Color": "gold", "Glow": "green"}, {"Metal": 3, "Glow": "green"})], [{}, {"Color": "gold", "Glow": "green"}, {"Glow": "green"}])  # a color alone is the toolset's work
+        self.assertEqual(smithy.in_words({"Color": "gold", "Glow": "green"}, "longsword"), "gold longsword with a green glow")
+        wish = smithy.understood(smithy.in_words({"Color": "gold", "Glow": "green"}, "longsword"), rows)
+        self.assertEqual((wish.row["resref"], wish.looks, shade(wish.glow[1])), ("nw_wswls001", {"main": "gold"}, "light green"))
+
+    def test_the_parts_of_a_weapon_get_the_nearest_of_their_metals(self):
+        self.armory()
+        sword, work = {"BaseItem": 4, "ModelPart1": 11, "ModelPart2": 21, "ModelPart3": 31}, jobs.Jobs(self.drv, None, None)
+        metals = {1: (129, 138, 150), 2: (180, 168, 107), 4: (52, 50, 54)}
+        with mock.patch.object(wardrobe, "variants", lambda stem, part, shape, haks: metals if part == "top" else {1: metals[1], 2: metals[2]}), mock.patch.object(work, "haks", lambda: ()):
+            self.assertEqual([wardrobe.weapon_fields(sword, {"Color": color}) for color in ("silver", "gold")], [{f"cbWeapon{part}Color": n for part in wardrobe.PLACE} for n in (1, 2)])
+            self.assertEqual(wardrobe.weapon_fields(sword, {"Top": "black"}), {"cbWeaponTopColor": 4})
+            with self.assertRaisesRegex(ValueError, "no longsword of this shape with a green top"):
+                wardrobe.weapon_fields(sword, {"Top": "green"})
+            fields, said, like = work.colored(sword, {"Color": "gold"})
+            self.assertEqual((fields, said), ({"ModelPart1": 12, "ModelPart2": 22, "ModelPart3": 32}, "top gold, middle gold, bottom gold"))
+            self.assertEqual([like({**sword, **more}) for more in ({}, fields)], [False, True])
+            self.assertEqual(work.colored(sword, {"top": "gold"})[:2], ({"ModelPart3": 32}, "top gold"))
+            self.assertEqual(work.colored(sword, {"cbWeaponTop": 5, "cbWeaponTopColor": 4})[:2], ({"ModelPart3": 54}, "top 54"))
 
     def test_a_weapon_gets_a_look_and_a_glow_of_its_own(self):
         rows, tables, game = self.armory()
@@ -3914,6 +3960,17 @@ endnode
         for wrong in (("Animate Dead",), ("Nothing",), ("Hide", "Level")):
             with self.assertRaises(ValueError):
                 desk.choose_cell(*wrong)
+
+    def test_a_box_that_drops_a_zero_gets_it_shorter(self):
+        import background
+        desk, box = background.BackgroundWindow.__new__(background.BackgroundWindow), ["90.00"]
+        desk.fields = lambda window=None: [{"id": 9, "kind": "text", "value": box[0]}]
+
+        def fill(hwnd, text):  # as the box for the angle does it
+            box[0] = text if float(text) or text == "0" else box[0]
+            return box[0]
+        desk._fill = fill
+        self.assertEqual([desk.set_field(9, value) for value in ("45.50", "0.00", "7", "-0.00")], ["45.50", "0", "7", "0"])
 
     def test_menus_that_grow_charts_and_wizards(self):
         from contextlib import nullcontext

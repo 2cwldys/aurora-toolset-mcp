@@ -116,7 +116,7 @@ case "$command" in
 	install-agent) install_agent "$@" ;;
 	setup-ollama) setup_ollama ;;
 	remove-agent) remove_agent ;;
-	test) ready; "$WINE" "$python" 'aurora_mcp\test_harness.py' "$@"; "$WINE" "$python" 'local_agent\test_agent.py' ;;
+	test) ready; "$WINE" "$python" 'aurora_mcp\test_harness.py' "$@"; "$WINE" "$python" 'aurora_mcp\test_preview.py'; "$WINE" "$python" 'local_agent\test_agent.py' ;;
 	tell) ready; exec "$WINE" "$python" 'aurora_mcp\inbox.py' "$@" ;;
 	agent) ready; with_ollama "$WINE" "$python" 'local_agent\agent.py' "$@" ;;
 	*) sed -n '2,16p' linux/aurora.sh | sed 's/^# \{0,1\}//' ;;
