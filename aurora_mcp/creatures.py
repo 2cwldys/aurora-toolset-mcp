@@ -1,0 +1,197 @@
+"""The file of a creature (.utc), written from the settings of its window in the toolset: name, race, look, colors, picture, voice, faction, abilities, what it wears.
+The toolset's own import brings it into the module together with its new things, in a third of the time that typing into its windows takes. What the toolset
+knows best stays with it: the templates and the Levelup Wizard."""
+import io
+import re
+
+from nwn import gff
+
+import colors
+import faces
+import hakbox
+import levels
+import palette
+import wardrobe
+from module_check import load_gff
+from terrain import found_file
+
+TEXTS = {"firstname": "FirstName", "lastname": "LastName", "description": "Description"}
+WORDS = {"tag": "Tag", "subrace": "Subrace", "deity": "Deity", "comment": "Comment", "comments": "Comment"}
+SCORES = {name.lower(): key for key, name in levels.SCORES.items()}
+SIDES = {f"{side}{part}": f"BodyPart_{side[0].upper()}{field}" for side in ("left", "right") for part, field in (("bicep", "Bicep"), ("forearm", "FArm"), ("hand", "Hand"), ("thigh", "Thigh"), ("shin", "Shin"), ("shoulder", "Shoul"))}
+PARTS = {"head": "Appearance_Head", "neck": "BodyPart_Neck", "torso": "BodyPart_Torso", "belt": "BodyPart_Belt", "pelvis": "BodyPart_Pelvis", **SIDES, "leftfoot": "BodyPart_LFoot", "rightfoot": "ArmorPart_RFoot"}
+NAKED = {field: 0 if re.search("Belt|Shoul", field) else 1 for field in PARTS.values()}  # what the toolset writes for a body made of parts
+DYES = {"Skin": "Color_Skin", "Hair": "Color_Hair", "Tattoo 1": "Color_Tattoo1", "Tattoo 2": "Color_Tattoo2"}
+YES = ("true", "yes", "1")
+PROTECTED = ((1, 3), (4, 4), (6, 2))  # from this armor class on, this feat is needed
+SHIELDS = 32
+
+
+def plain(name):
+    return str(name).replace(" ", "").strip(":.").lower()
+
+
+def text(words):
+    from nwn.types import Gender, GenderedLanguage, Language
+    return gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage(Language.ENGLISH, Gender.MALE): str(words)} if str(words) else {})
+
+
+def row_of(table, column, wish, haks=(), other=None):
+    """The number of the row with that name, or the number itself"""
+    table, wish = hakbox.read_table(table, haks)[0], str(wish).strip().lower()
+    at = table.column(column)
+    name = lambda row: palette.text_of(int(row[at])) if str(row[at] or "").isdigit() and column != "LABEL" else str(row[at] or "")
+    also = table.column(other) if other else at
+    for n, row in enumerate(table.rows):
+        if wish and wish in (name(row).lower(), str(row[also] or "").lower(), str(row[also] or "").lower().replace("_", "-"), str(row[also] or "").lower().replace("_", " ")):
+            return n
+    if wish.isdigit() and int(wish) < len(table.rows):
+        return int(wish)
+    raise ValueError(f"There is no {wish!r} in {column} of this table. Nothing was changed.")
+
+
+def factions(files):
+    """The names of the module's factions, in the order of their numbers"""
+    return [str(one["FactionName"]) for one in load_gff(files["repute.fac"])[0]["FactionList"]] if "repute.fac" in files else ["PC", "Hostile", "Commoner", "Merchant", "Defender"]
+
+
+def side_of(wish, files):
+    names = [name.lower() for name in factions(files)]
+    if str(wish).strip().lower() not in names:
+        raise ValueError(f"The module has no faction {wish!r}. It has: {', '.join(factions(files)[1:])}. Nothing was changed.")
+    return names.index(str(wish).strip().lower())
+
+
+def feats_for(item, haks=()):
+    """The feats of which one is needed to wear or hold it"""
+    base = hakbox.read_table("baseitems", haks)[0]
+    row = base.rows[int(item["BaseItem"])]
+    wanted = [int(row[base.column(f"ReqFeat{n}")]) for n in range(5) if str(row[base.column(f"ReqFeat{n}")] or "").isdigit()]
+    if "ArmorPart_Torso" in item:
+        chest = hakbox.read_table("parts_chest", haks)[0]
+        torso = int(item["ArmorPart_Torso"])
+        protects = float(chest.rows[torso][chest.column("ACBONUS")] or 0) if torso < len(chest.rows) else 0
+        wanted = [feat for least, feat in PROTECTED if protects >= least][-1:]
+    return wanted
+
+
+def born_with(race, rules):
+    """The feats that a race has"""
+    table = str(rules.rows("racialtypes")[race].get("FeatsTable") or "") if 0 <= race < len(rules.rows("racialtypes")) else ""
+    return [int(row["FeatIndex"]) for row in rules.rows(table) if str(row.get("FeatIndex")).isdigit()] if table else []
+
+
+def written(fields, kind, code, values, climb, puts, items, files, haks=()):
+    """-> (the file, {setting: value} that only the toolset's window can do). fields: of the blueprint it begins with; climb: the plan for its levels or None;
+    puts: {slot: file name of an item or None}, items: gives the fields of an item by its file name"""
+    rules, left, now = levels.Rules(haks), {}, dict(fields)
+    dyes, others = colors.numbers(values, haks, colors.BODY)
+    look = next((values[name] for name in values if plain(name) == "appearance"), None)
+    if look is not None:
+        fields["Appearance_Type"] = gff.Word(row_of("appearance", "STRING_REF", look, haks, other="LABEL"))
+    whole = not wardrobe.body(now | {"Appearance_Type": int(fields["Appearance_Type"])}, {}, haks)[1]
+    if not whole:
+        for field, number in NAKED.items():
+            if field not in fields:
+                fields |= {field: gff.Byte(number), f"x{field}": gff.Word(number)}
+        for field in DYES.values():
+            fields.setdefault(field, gff.Byte(1))
+        fields.setdefault("Wings_New", gff.Dword(0))
+        fields.setdefault("Tail_New", gff.Dword(0))
+    known, ranks = [int(f["Feat"]) for f in fields.get("FeatList", [])], [int(s["Rank"]) for s in fields.get("SkillList", [])]
+    named = levels.cells([name for name in others if plain(name) not in (*TEXTS, *WORDS, *PARTS)], haks)
+    for name in others:
+        key, value = plain(name), values[name]
+        if key == "appearance":
+            continue
+        if key in TEXTS:
+            fields[TEXTS[key]] = text(value)
+        elif key in WORDS:
+            fields[WORDS[key]] = gff.CExoString(str(value))
+        elif key in SCORES:
+            fields[SCORES[key]] = gff.Byte(int(value))
+        elif key in PARTS and not whole:
+            fields |= {PARTS[key]: gff.Byte(int(value) & 255), f"x{PARTS[key]}": gff.Word(int(value))}
+        elif key in ("wings", "tail"):
+            fields[f"{key.title()}_New"] = gff.Dword(row_of("wingmodel" if key == "wings" else "tailmodel", "LABEL", value, haks))
+        elif key == "race":
+            race = levels.race_of(value, now, rules)
+            if race < 0:
+                raise ValueError(f"There is no race {value!r}. Nothing was changed.")
+            old, new = born_with(int(now.get("Race", 6)), rules), born_with(race, rules)
+            known = [f for f in known if f not in old or f in new] + [f for f in new if f not in known]
+            fields["Race"] = gff.Byte(race)
+        elif key == "gender":
+            fields["Gender"] = gff.Byte(["male", "female", "both", "other", "none"].index(str(value).strip().lower()))
+        elif key == "phenotype":
+            fields["Phenotype"] = gff.Int(row_of("phenotype", "Name", value, haks, other="Label"))
+        elif key == "faction":
+            fields["FactionID"] = gff.Word(side_of(value, files))
+        elif key in ("portrait", "picture"):
+            fields["PortraitId"] = gff.Word(faces.picture_row(value, haks)[0])
+        elif key in ("soundset", "voice", "voiceset"):
+            fields["SoundSetFile"] = gff.Word(faces.voice_row(value, haks)[0])
+        elif key == "alignment" and any(plain(other) in ("template", "applytemplate") for other in values):  # which would change it again
+            left[name] = value
+        elif key == "alignment":
+            sides = rules.alignments([])
+            law, good = next((pair for side, pair in sides.items() if side.lower() == str(value).strip().lower() or side == "True Neutral" and str(value).strip().lower() == "neutral"), (None, None))
+            if law is None:
+                raise ValueError(f"There is no alignment {value!r}, only {', '.join(sides)}. Nothing was changed.")
+            fields |= {"LawfulChaotic": gff.Byte(law), "GoodEvil": gff.Byte(good)}
+        elif key == "conversation":
+            fields["Conversation"] = gff.ResRef(str(value))
+        elif key in ("category", "palettecategory"):
+            path = tuple(part.strip().lower() for part in str(value).split(">") if part.strip())
+            folders = {tuple(p.lower() for p in where): number for where, number in palette.folders("creature", files, haks).items()}
+            if path not in folders:
+                raise ValueError(f"The palette has no folder {value!r}. Nothing was changed.")
+            fields["PaletteID"] = gff.Byte(folders[path])
+        elif key in ("specialabilities", "specialability"):
+            has = [entry for entry in fields.get("SpecAbilityList", [])]
+            for number, uses, level in levels.abilities_in(value, haks):
+                has = [entry for entry in has if int(entry["Spell"]) != number]
+                has += [gff.Struct(4, Spell=gff.Word(number), SpellFlags=gff.Byte(1), SpellCasterLevel=gff.Byte(level or sum(n for _, _, n in climb.levels) if climb or level else 10)) for _ in range(uses)]
+            fields["SpecAbilityList"] = gff.List(has)
+        elif name in named and named[name][0] == "Skills":
+            ranks = ranked(ranks, rules, name, value)
+        elif name in named:
+            feat = next(n for n, row in enumerate(rules.rows("feat")) if str(row.get("FEAT")).isdigit() and rules.feat(n).lower() == name.strip().lower())
+            known = [f for f in known if f != feat] + [feat] * (str(value).strip().lower() in YES)
+        else:
+            left[name] = value
+    for layer, number in dyes.items():
+        fields[DYES[layer]] = gff.Byte(number)
+    if climb:
+        for name, value in climb.scores.items():
+            fields[SCORES[name.lower()]] = gff.Byte(value)
+        if climb.alignment:
+            law, good = rules.alignments([])[climb.alignment]
+            fields |= {"LawfulChaotic": gff.Byte(law), "GoodEvil": gff.Byte(good)}
+        if climb.fresh:  # level 1 of its first class. The wizard goes on from there
+            first = climb.levels[0][1]
+            fields["ClassList"] = gff.List([gff.Struct(2, Class=gff.Int(first), ClassLevel=gff.Short(1))])
+            fields |= {"HitPoints": gff.Short(climb.points), "CurrentHitPoints": gff.Short(climb.points), "MaxHitPoints": gff.Short(climb.points), "StartingPackage": gff.Byte(first if first < 11 else 0)}
+        for name, rank in climb.skills.items():
+            ranks = ranked(ranks, rules, name, rank)
+        by_name = {rules.feat(n).lower(): n for n, row in reversed(list(enumerate(rules.rows("feat")))) if str(row.get("FEAT")).isdigit() and row.get("LABEL")}
+        known += [by_name[name.lower()] for name in climb.feats if by_name[name.lower()] not in known]
+    worn = {entry.struct_id: str(entry.get("EquippedRes") or entry.get("TemplateResRef") or "") for entry in fields.get("Equip_ItemList", [])}
+    for slot, resref in puts.items():
+        worn[wardrobe.SLOTS[slot][1]] = resref or ""
+        if resref and slot not in wardrobe.NATURAL and (wanted := feats_for(items(resref), haks)) and not set(wanted) & set(known):
+            known.append(wanted[0])
+    fields["Equip_ItemList"] = gff.List([gff.Struct(slot, EquippedRes=gff.ResRef(resref)) for slot, resref in sorted(worn.items()) if resref])
+    fields["FeatList"] = gff.List([gff.Struct(1, Feat=gff.Word(feat)) for feat in dict.fromkeys(known)])
+    fields["SkillList"] = gff.List([gff.Struct(0, Rank=gff.Byte(rank)) for rank in ranks])
+    fields["TemplateResRef"] = gff.ResRef(code)
+    out = io.BytesIO()
+    gff.write(out, fields, kind)
+    return out.getvalue(), left
+
+
+def ranked(ranks, rules, name, value):
+    skill = next(n for n, row in enumerate(rules.rows("skills")) if str(row.get("Name")).isdigit() and rules.skill(n).lower() == name.strip().lower())
+    ranks = [*ranks, *[0] * (len(rules.rows("skills")) - len(ranks))]
+    ranks[skill] = int(value)
+    return ranks
