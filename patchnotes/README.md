@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 37 | 2026-12-24 | [Colors, clothes and classes in words](0037-colors-clothes-and-classes-in-words.md) |
 | 36 | 2026-12-24 | [The checks pass on every computer](0036-the-checks-pass-on-every-computer.md) |
 | 35 | 2026-12-24 | [It stays where it belongs](0035-it-stays-where-it-belongs.md) |
 | 34 | 2026-12-24 | [Things from a plain sentence](0034-things-from-a-plain-sentence.md) |
