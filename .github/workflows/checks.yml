@@ -1,8 +1,9 @@
 # Runs on every push and pull request: does it set up, compile and pass its tests?
+# A branch named try/... is for trying: what is green there can go to main.
 name: Checks
 on:
   push:
-    branches: [main]
+    branches: [main, "try/**"]
   pull_request:
   workflow_dispatch:
 permissions:

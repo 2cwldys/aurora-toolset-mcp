@@ -23,6 +23,9 @@ For something nobody notices, put `Patch-Notes: skip <the reason>` on a line of 
 `test.cmd` runs everything; with names, only those: `test.cmd Tests.test_transitions`. They never open the toolset. Add a test
 for each fault you fix.
 
+Keep `main` green: push to a branch named `try/...` first, where the same checks run, and to `main` when every job there has passed. Look at each job, not only at the result of
+the whole run: the one for Linux is experimental and doesn't turn it red.
+
 GitHub runs them too, on each push (`.github\workflows`): setup, compiling, tests and doc links on Windows, the shell script and package
 checksums on Linux, the tests under Wine, and CodeQL.
 

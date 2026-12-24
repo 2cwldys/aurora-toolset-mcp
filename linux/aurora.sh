@@ -108,6 +108,16 @@ remove_agent() {
 	case "$answer" in y | Y | yes) rm -rf local_agent/ollama; echo "  Deleted." ;; esac
 }
 
+run_tests() {  # all of them, also after one that failed. With names only those
+	local failed=0
+	"$WINE" "$python" 'aurora_mcp\test_harness.py' "$@" || failed=1
+	if [ $# -eq 0 ]; then
+		"$WINE" "$python" 'aurora_mcp\test_preview.py' || failed=1
+		"$WINE" "$python" 'local_agent\test_agent.py' || failed=1
+	fi
+	return $failed
+}
+
 command="${1:-help}"
 [ $# -eq 0 ] || shift
 case "$command" in
@@ -116,7 +126,7 @@ case "$command" in
 	install-agent) install_agent "$@" ;;
 	setup-ollama) setup_ollama ;;
 	remove-agent) remove_agent ;;
-	test) ready; "$WINE" "$python" 'aurora_mcp\test_harness.py' "$@"; "$WINE" "$python" 'aurora_mcp\test_preview.py'; "$WINE" "$python" 'local_agent\test_agent.py' ;;
+	test) ready; run_tests "$@" ;;
 	tell) ready; exec "$WINE" "$python" 'aurora_mcp\inbox.py' "$@" ;;
 	agent) ready; with_ollama "$WINE" "$python" 'local_agent\agent.py' "$@" ;;
 	*) sed -n '2,16p' linux/aurora.sh | sed 's/^# \{0,1\}//' ;;

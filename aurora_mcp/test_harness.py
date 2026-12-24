@@ -2332,9 +2332,13 @@ class Tests(unittest.TestCase):
             if os.name == "nt":  # a link inside leads to the place itself
                 import _winapi
                 link = HOME / "hak" / "link"
-                _winapi.CreateJunction(str(far), str(link))
-                self.addCleanup(os.rmdir, link)
-                self.assertFalse(allowed.may(link / "x.glb"))
+                try:
+                    _winapi.CreateJunction(str(far), str(link))
+                except OSError as err:  # Wine can't make one
+                    self.assertEqual(err.winerror, 50)
+                else:
+                    self.addCleanup(os.rmdir, link)
+                    self.assertFalse(allowed.may(link / "x.glb"))
             with self.assertRaisesRegex(allowed.NotAllowed, "add this line"):
                 allowed.opened(far / "x.glb")
             with self.assertRaises(allowed.NotAllowed):
