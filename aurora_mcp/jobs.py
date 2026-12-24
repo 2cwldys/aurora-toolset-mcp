@@ -334,7 +334,7 @@ class Jobs:
         if model in (wardrobe.LAYERED, wardrobe.ARMOR) and not parts:
             return {**{name: value for name, value in values.items() if name not in dyes}, **wardrobe.spread(dyes, item, self.haks())}
         if model != wardrobe.THREE:
-            raise ValueError(f"A {label} has no colors in the toolset, only ready-made looks: read_choices on its Appearance tab. For a color of its own it takes a repainted copy.")
+            raise ValueError(f"A {label} has no colors in the toolset, only ready-made looks: read_choices on its Appearance tab. make_thing makes one in any color: 'a red {label}'.")
         wish = {**({"Color": next(iter(dyes.values()))} if dyes else {}), **{name.strip().capitalize(): text for name, text in parts.items()}}
         return {**{name: value for name, value in values.items() if name not in dyes and name not in parts}, **wardrobe.weapon_fields(item, wish, self.haks())}
 
@@ -998,20 +998,33 @@ class Jobs:
                 missing |= {n: path for n in hakbox.files_of(path) if n[-4:] in kinds and n[:-4] not in listed_now}
         if not missing:
             return []
+        name = sorted(missing)[0]
+        self.imported({name: hakbox.contents(missing[name])[name]}, folder, replace=False)
+        there = {r["resref"].lower() for kind in FILES for r in self.blueprints(kind)}
+        if lost := [n for n in missing if n[:-4] not in there]:
+            raise RuntimeError(f"The palette doesn't show {', '.join(lost)}")
+        return sorted(missing)
+
+    def imported(self, files, folder, replace=True):
+        """Brings blueprints into the module through the toolset's own import, in place of those with the same name, or leaving those as they are.
+        It reads all blueprints of the haks anew then, too"""
         folder.mkdir(parents=True, exist_ok=True)
-        file, name = folder / "blueprints.erf", sorted(missing)[0]
+        file = folder / "blueprints.erf"
         with file.open("wb") as handle, erf.Writer(handle, FileMagic(b"ERF ")) as out:
-            out.add_file_data(name, hakbox.contents(missing[name])[name])
+            for name, data in files.items():
+                out.add_file_data(name, data)
         self.do("menu", command="fileimport")
         for _ in range(40):
             if self.desk.file_window():
                 break
             self.drv.rest(0.25)
         self.drv.act("file", {"name": file.name, "folder": str(folder), "replace": False})
-        for _ in range(40):  # it asks what of the hak's to replace: nothing
+        for _ in range(40):  # it asks which of those that are there already to replace
             self.drv.rest(0.25)
             title = self.desk.form()["title"]
             if title == "Import Resources":
+                if replace and any(str(f.get("name", "")).strip(" .") == "Select All" for f in self.desk.fields()):
+                    self.do("button", text="Select All")
                 self.do("button", text="OK")
             elif "Loading" not in title:
                 break
@@ -1022,10 +1035,10 @@ class Jobs:
         except PermissionError:
             pass  # the toolset still holds it; the next time it is written anew
         self.saved()
-        there = {r["resref"].lower() for kind in FILES for r in self.blueprints(kind)}
-        if lost := [n for n in missing if n[:-4] not in there]:
-            raise RuntimeError(f"The palette doesn't show {', '.join(lost)}")
-        return sorted(missing)
+        if replace:
+            there, wanted = self.drv.check.files(), {n: load_gff(data)[0] for n, data in files.items()}
+            if lost := [n for n, fields in wanted.items() if n not in there or load_gff(there[n])[0].get("PropertiesList") != fields.get("PropertiesList")]:
+                raise RuntimeError(f"Not in the saved module as wanted: {', '.join(lost)}. Look.")
 
     def new_area(self, name, tileset, width, height):
         if not (2 <= width <= 32 and 2 <= height <= 32):

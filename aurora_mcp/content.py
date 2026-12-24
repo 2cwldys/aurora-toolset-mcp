@@ -1,11 +1,15 @@
 """Custom content such as the CEP: puts files where the game looks for them, and reports what is there."""
+import io
 import shutil
+import struct
 import zipfile
 from pathlib import Path
 
+from nwn import gff
 from nwn.environ import Alias, resolve_alias
 
 import allowed
+from module_check import read_module
 
 FOLDERS = {".hak": Alias.HAK, ".tlk": Alias.TLK, ".bmu": Alias.MUSIC}
 
@@ -78,6 +82,32 @@ def in_module(check):
     if not haks and info.get("Mod_Hak"):
         haks = [h for h in info["Mod_Hak"].split(";") if h]
     return haks, info.get("Mod_CustomTlk", "")
+
+
+def put_on_top(module, hak):
+    """Writes a hak above all others into the list of a module that no program has open. The toolset would build every area and script anew for that,
+    which takes minutes in a large module; a hak that only adds new things doesn't need it. Everything else in the file stays as it is, byte for byte."""
+    before, data = read_module(module), bytearray(module.read_bytes())
+    many, keys, places = struct.unpack_from("<I", data, 16)[0], *struct.unpack_from("<2I", data, 24)
+    at = next(n for n in range(many) if data[keys + 24 * n:keys + 24 * n + 16].rstrip(b"\0").lower() == b"module" and struct.unpack_from("<H", data, keys + 24 * n + 20)[0] == 2014)
+    info, kind = gff.read(io.BytesIO(before["module.ifo"]))
+    old = [str(h["Mod_Hak"]) for h in info.get("Mod_HakList", [])] or [h for h in str(info.get("Mod_Hak", "")).split(";") if h]
+    names = [hak, *(h for h in old if h.lower() != hak.lower())]
+    info["Mod_HakList"] = gff.List([gff.Struct(8, Mod_Hak=gff.CExoString(name)) for name in names])
+    out = io.BytesIO()
+    gff.write(out, info, kind)
+    struct.pack_into("<2I", data, places + 8 * at, len(data), len(out.getvalue()))
+    data += out.getvalue()
+    partial = module.with_name(module.name + ".partial")
+    try:
+        partial.write_bytes(data)
+        after = read_module(partial)
+        if after.keys() != before.keys() or any(after[n] != before[n] for n in before if n != "module.ifo") or gff.read(io.BytesIO(after["module.ifo"]))[0] != info:
+            raise RuntimeError(f"{module.name} did not read back as it was written. Nothing was changed.")
+        partial.replace(module)
+    finally:
+        partial.unlink(missing_ok=True)
+    return names
 
 
 def verify(check, haks, tlk=None):
