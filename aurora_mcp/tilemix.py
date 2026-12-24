@@ -168,18 +168,18 @@ def grounds_named(tileset, haks=()):
 
 # ---- how the ground looks -----------------------------------------------------------
 def read_picture(data, name):
-    """The game's .dds has a short header of its own; everything else is as usual."""
+    """The game's .dds has a short header of its own, and its lowest line comes first; everything else is as usual."""
     if name.endswith(".dds") and data[:4] != b"DDS ":
         width, height, parts = struct.unpack_from("<3I", data)
         head = struct.pack("<4s7I44x8I5I", b"DDS ", 124, 0x81007, height, width, max(1, len(data) - 20), 0, 1,
                            32, 4, int.from_bytes(b"DXT1" if parts == 3 else b"DXT5", "little"), 0, 0, 0, 0, 0, 0x1000, 0, 0, 0, 0)
-        data = head + data[20:]
+        return Image.open(io.BytesIO(head + data[20:])).convert("RGBA").transpose(Image.Transpose.FLIP_TOP_BOTTOM)
     return Image.open(io.BytesIO(data)).convert("RGBA")
 
 
 def dds(picture):
     """A picture as the game's own .dds, with its smaller versions for the distance"""
-    solid = picture.getextrema()[3][0] == 255
+    solid, picture = picture.getextrema()[3][0] == 255, picture.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
     out, size = [], picture.size
     while True:
         file = io.BytesIO()

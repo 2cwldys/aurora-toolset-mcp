@@ -14,7 +14,7 @@ You build only through the toolset's own interface. The file tools read the SAVE
    - objects (placing and editing anything), monsters (by level, equipment), creatures (every creature setting), encounters
    - loot, items (custom gear, merchants), module (settings, factions, journal, testing), conversations (also journal and factions), custom_content
    - tilesets (a new tileset from nothing, one based on an existing one, or changes to one), haks (haks and 2da tables)
-   - models (new things from Blender or a .glb: placeables)
+   - models (new things from Blender or a .glb: placeables, weapons, shields, helmets and other items with their icons)
    - scripts (editor steps), nwscript (language, limits, compiler errors), events (what goes where), recipes (ready code)
 3. If a saved skill below already does a step, `run_skill` it.
 4. Act in small steps. Every action returns a picture: read it before the next one. Use `do_steps` once a sequence is known.

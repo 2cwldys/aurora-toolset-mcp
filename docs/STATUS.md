@@ -23,6 +23,7 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 | More of the tile maker | Cliffs raised, a plaza painted and roads laid exactly as planned; stairs and lift fit; a house of 2 x 2 tiles placed; own names in the palette |
 | The tile maker's models | Ten tilesets compared with those of the original exporter: same shapes, settings and walkable ground |
 | New placeables | A roofed well and a windmill from Blender: put into a hak with walk map, table row and blueprint, found in the palette, placed beside the game's own well and a person, and looked at |
+| New items | A sword, a shield, three helmets and a lantern from Blender: in the toolset's item windows, on the ground beside the game's own, and worn by guards. The sword copied and given cold damage. Icons compared with the game's in size and format |
 | Haks | Added to a module by name; the module built again and saved |
 | Trapped creatures | One in new woods was moved to free ground, and the area saved |
 | Fast mode | All one-call tools; also with the local agent. Eight kinds of jobs in one run of 90 seconds, recorded |

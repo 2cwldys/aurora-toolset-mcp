@@ -141,7 +141,7 @@ def box(parts):
     return tuple(min(p[i] for p in spots) for i in range(3)), tuple(max(p[i] for p in spots) for i in range(3))
 
 
-def draw(parts, size, view, margin=0.04, back=None):
+def draw(parts, size, view, margin=0.04, back=None, soft=True):
     """A picture with its real textures and a see-through background. view: turns a spot into (right, up, towards the eye)."""
     width, height = (s * 2 for s in size)  # twice as large, then made smaller
     seen = [[view(p) for p in part.spots] for part in parts]
@@ -181,7 +181,7 @@ def draw(parts, size, view, margin=0.04, back=None):
                         depth[at], dots[at] = z, (min(255, int(r * light)), min(255, int(g * light)), min(255, int(b * light)), 255)
     page = Image.new("RGBA", (width, height))
     page.putdata(dots)
-    page = page.resize(size, Image.Resampling.LANCZOS)
+    page = page.resize(size, Image.Resampling.LANCZOS if soft else Image.Resampling.NEAREST)
     if back:
         whole = Image.new("RGBA", size, back)
         whole.alpha_composite(page)

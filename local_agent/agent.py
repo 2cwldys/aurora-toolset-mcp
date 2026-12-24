@@ -41,7 +41,7 @@ STEPS = 60             # tool calls for one request, then it asks whether to go 
 SKIP = {"list_controls", "save_skill", "run_skill", "save_note", "resume", "calibrate_view", "scroll", "drag", "start_recording", "stop_recording",
         "save_preview", "clear_previews", "fast_mode", "make_tileset", "search_scripts",
         "change_tileset", "original_areas", "look_in_hak", "read_2da", "change_2da", "make_hak",
-        "make_placeable"}  # not useful to a small model, or not its decision
+        "make_placeable", "make_item"}  # not useful to a small model, or not its decision
 SLOW = 4               # seconds for one answer: a model slower than this waits while the user types
 WHOLE_JOBS = {"new_area", "place", "set_properties", "link_areas", "shape_terrain", "edit_blueprint", "write_conversation", "make_script"}
 FAST = re.compile(r"\b(fast mode|fast-mode|autopilot|auto pilot|quickly|as fast as|as quick(ly)? as|asap)\b", re.I)

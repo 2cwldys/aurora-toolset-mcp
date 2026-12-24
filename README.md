@@ -124,7 +124,7 @@ Knows every tileset you have, [changes them, and makes new ones](#-tilesets)
 Looks into haks, finds what they fight over, changes table rows, and packs your own
 
 **🔨 New models**<br>
-Turns models from Blender into [placeables of the game](#-new-models)
+Turns models from Blender into [placeables and items](#-new-models), with their inventory icons
 
 **📦 Files**<br>
 Exports to the folder you name, and tells you the full path
@@ -295,6 +295,16 @@ Everything you make stays on your computer: git ignores your models, pictures an
 - **Placeables:** scenery, things that react to clicks, and containers.
 - **People walk around them,** and through an arch if there is room.
 - **Your own hak** holds everything: model, pictures, walk map, table row and blueprint.
+
+> *Forge a longsword with glowing blue runes, and give it to the captain of the guard.*
+
+<img src="docs/images/items.jpg" alt="A rune sword, a blue round shield, horned helmets and a lantern: their inventory icons, and the same things worn in the Aurora toolset" width="100%">
+
+Left the icons on a grid like the inventory's, right two guards in the toolset. The second and third helmet are the same model in other colors.
+
+- **Weapons, shields, helmets and other items:** one model, and it is right in the hand, on the head and on the ground.
+- **Inventory icons** are made from the model, in the size that kind of item has.
+- **Helmets can take colors,** like the game's own: one model, many looks.
 - **You can bring your own models** as `.glb` files, from Blender or any other program.
 
 **To let the agent model by itself:** connect a Blender tool, with [three commands](submodules#set-up-rust-blender-mcp).

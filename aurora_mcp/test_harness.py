@@ -408,6 +408,70 @@ class Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no .glb"):
             glb.read(HOME / "no.glb")
 
+    def test_a_model_becomes_an_item(self):
+        """A stick of 1 m with a crossbar: as a sword, and as a helmet with a picture or with the player's colors"""
+        rows = [b"0 1 longsword 1 4 2 WSwLs 10 100", b"1 2 helmet 2 2 1 helm 0 50", b"2 3 miscmedium 2 2 0 it_midmisc 0 200", b"3 4 armor 2 3 3 AArCl 0 100"]
+        table = hakbox.Table(b"2DA V2.0\n\n Name label InvSlotWidth InvSlotHeight ModelType ItemClass MinRange MaxRange\n" + b"\n".join(rows))
+        path = HOME / "stick.glb"
+        path.write_bytes(glb_of([((0, 0, 0.4), (0.03, 0.01, 0.5), 0), ((0, 0, 0.1), (0.15, 0.02, 0.02), 1)]))
+        there = {"wswls_b_011.mdl": b"", "helm_001.mdl": b"", "it_midmisc_001.mdl": b""}
+        own = template("UTI ", LocalizedName="x", BaseItem=gff.Int(0), PropertiesList=gff.List([gff.Struct(0)]))
+        plain = template("UTI ", LocalizedName="x", BaseItem=gff.Int(0), Cost=gff.Dword(30), ModelPart1=gff.Byte(1), PropertiesList=gff.List([]))
+        self.assertEqual((modelbox.field(own, "BaseItem"), modelbox.field(own, "PropertiesList")[1], modelbox.field(plain, "PropertiesList")[1]), ((0, 0), 1, 0))
+        bright = lambda number, color: [(v, v // 2 if number == 2 else v, 0) for v in range(256)]
+        modelbox.plain_items.cache_clear()
+        self.addCleanup(modelbox.plain_items.cache_clear)
+        with mock.patch.object(modelbox, "game", lambda: {**there, "nw_a.uti": own, "nw_b.uti": plain}), mock.patch.object(modelbox, "palette_row", bright), \
+                mock.patch.object(modelbox, "original_blueprint", lambda file: plain if file == "nw_b.uti" else self.fail(file)):
+            files, said, _, icon = modelbox.item("stick", "Big Stick", path, "Longsword", "sticks", table=table)
+            self.assertEqual(sorted(n for n in files if n.startswith("iw")), ["iwswls_b_021.tga", "iwswls_m_021.tga", "iwswls_t_021.tga"])  # 011 is taken
+            corners = [p for _, face in tilemix.meshes(files["wswls_m_021.mdl"]) for p, _ in face]
+            for axis, (low, high) in enumerate(((-0.02, 0.02), (-0.1, 0.9), (-0.15, 0.15))):  # the blade along y, its flat side to x
+                self.assertAlmostEqual(min(p[axis] for p in corners), low, 4)
+                self.assertAlmostEqual(max(p[axis] for p in corners), high, 4)
+            self.assertEqual(tilemix.meshes(files["wswls_t_021.mdl"]), [])
+            self.assertEqual((icon.size, Image.open(io.BytesIO(files["iwswls_m_021.tga"])).mode), ((32, 128), "RGBA"))
+            self.assertEqual(Image.open(io.BytesIO(files["iwswls_b_021.tga"])).getextrema()[3], (0, 0))
+            blueprint = gff.read(io.BytesIO(files["stick.uti"]))[0]
+            self.assertEqual((blueprint["ModelPart1"], blueprint["ModelPart3"], blueprint["Cost"]), (21, 21, 30))
+            hakbox.write("sticks", files)
+            self.addCleanup((HOME / "hak" / "sticks.hak").unlink)
+            self.assertIn("wswls_m_021.mdl", modelbox.item("stick", "Stick", path, "longsword", "sticks", table=table)[0])  # the same number again
+            self.assertIn("wswls_m_031.mdl", modelbox.item("stick2", "Stick", path, "longsword", "sticks", table=table)[0])
+
+            files, *_ = modelbox.item("hat", "Hat", path, "helmet", "sticks", table=table)
+            self.assertEqual(sorted(files), ["hat.uti", "helm_002.dds", "helm_002.mdl", "ihelm_002.tga"])  # one picture, named like the model
+            self.assertEqual({name for name, _ in tilemix.meshes(files["helm_002.mdl"])}, {"helm_002"})
+            read = glb.read
+
+            def named(path):
+                parts = read(path)
+                for part, name in zip(parts, ("metal1", "Cloth_2.001")):
+                    part.material.name = name
+                return parts
+            with mock.patch.object(glb, "read", named):
+                files, said, _, icon = modelbox.item("hat", "Hat", path, "helmet", "sticks", colors={"metal1": 3}, table=table)
+            self.assertEqual(sorted(files), ["hat.uti", "helm_002.mdl", "helm_002.plt", "ihelm_002.plt"])
+            self.assertEqual(set(files["helm_002.plt"][25::2]), {2, 5})  # metal1 and cloth2
+            self.assertEqual((len(files["ihelm_002.plt"]), files["ihelm_002.plt"][24:26]), (24 + 64 * 64 * 2, b"\xff\0"))
+            self.assertEqual(gff.read(io.BytesIO(files["hat.uti"]))[0]["Metal1Color"], 3)
+            with mock.patch.object(glb, "read", lambda path: (parts := read(path), setattr(parts[0].material, "name", "metal1"))[0]):
+                with self.assertRaisesRegex(ValueError, "all or none"):
+                    modelbox.item("hat", "Hat", path, "helmet", "sticks", table=table)
+            for base, why in (("armor", "parts of the body"), ("spoon", "There are: armor, helmet")):
+                with self.assertRaisesRegex(ValueError, why):
+                    modelbox.item("x1", "x", path, base, "sticks", table=table)
+            with self.assertRaisesRegex(ValueError, "0 to 175"):
+                modelbox.item("x1", "x", path, "helmet", "sticks", colors={"metal1": 900}, table=table)
+
+    def test_pictures_stand_the_right_way_up(self):
+        two = Image.new("RGBA", (64, 64), (250, 0, 0, 255))
+        two.paste((0, 0, 250, 255), (0, 32, 64, 64))  # blue is below
+        made = tilemix.dds(two)
+        color = int.from_bytes(made[20:22], "little")  # the first block of the file
+        self.assertGreater(color & 31, color >> 11)  # is blue: the game begins with the lowest line
+        self.assertGreater(tilemix.read_picture(made, "x.dds").getpixel((5, 5))[0], 200)
+
     def test_a_flat_surface_and_a_round_one_are_shaded_right(self):
         around = lambda n: [(math.cos(k * math.tau / n), math.sin(k * math.tau / n)) for k in range(n)]
         spots, normals, faces = [], [], []

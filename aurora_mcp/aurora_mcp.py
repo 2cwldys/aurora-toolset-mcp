@@ -1317,11 +1317,15 @@ def after_hak(path):
     return f"\nThe module doesn't use it yet: add_haks([{path.stem!r}]). With on_top=True it wins over the haks the module has."
 
 
-def into_hak(hak, files, said, parts=None):
+def into_hak(hak, files, said, parts=None, icon=None):
     """Writes what a model became, and answers with how it looks"""
+    kinds = {n[-4:]: n[:-4] for n in files if n[-4:] in (".utp", ".uti", ".utc")}
+    for ending, code in kinds.items():  # the pictures of both would have the same names
+        if other := [n for n in hakbox.files_of(hakbox.hak_path(hak), missing=()) if n[:-4] == code and n[-4:] in (".utp", ".uti", ".utc") and n[-4:] != ending]:
+            raise ToolError(f"{hak} already uses the code {code} for something else ({other[0]}). Choose another one.")
     path, fresh = hakbox.write(hak, files, backups=DATA / "backups")
     text = f"{'Made' if fresh else 'Changed'} {path}.\n" + "\n".join(said) + after_hak(path)
-    return [text, picture(modelbox.sheet(parts))] if parts else text
+    return [text, picture(modelbox.sheet(parts, icon=icon))] if parts else text
 
 
 def table_for(hak, table):
@@ -1341,6 +1345,19 @@ def make_placeable(hak: str, code: str, name: str, model: str, height: float | N
     usable reacts to clicks, container holds items. solid false: people walk through. cells: other columns of placeables.2da. Look at the picture in
     the answer. Then add_haks([hak], on_top=True), and place(kind placeable, what = name)."""
     return into_hak(hak, *modelbox.placeable(code, name, model, height, solid, use, table=table_for(hak, "placeables"), cells=cells))
+
+
+@tool
+def make_item(hak: str, code: str, name: str, model: str, base: str, height: float | None = None, colors: dict[str, int] | None = None,
+              description: str | None = None, icon_view: list[float] | None = None):
+    """Make a new look for an item from a 3D model (.glb; read guide('models') first), in a hak of your own: the model in the hand, on the body and on
+    the ground, the inventory icon in the right size, and a blueprint. base: a base item such as longsword, smallshield, helmet, miscmedium, amulet:
+    it decides the damage, the slot and the size of the icon. height in meters, else as modeled. Shields, weapons: the grip is the origin. Materials
+    named metal1, metal2, cloth1, cloth2, leather1 or leather2 take the item's colors on a helmet: colors {"metal1": 3}. icon_view: [turn, tilt] in
+    degrees, if the icon should show it from another side. Then add_haks([hak], on_top=True); the item is in the palette. edit_blueprint with copy_of=code gives it magic."""
+    files, said, parts, shown_icon = modelbox.item(code, name, model, base, hak, module_haks(), height, icon_view and tuple(icon_view), description, colors,
+                                                   table_for(hak, "baseitems"))
+    return into_hak(hak, files, said, parts, shown_icon)
 
 
 # from: the tileset to take buildings from: one made with make_tileset (its hak name), an installed hak, or one of the game (its code).

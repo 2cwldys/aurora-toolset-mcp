@@ -203,7 +203,7 @@ class Jobs:
                              f"There are: {', '.join(sorted(n[:-4] for n in files if n.endswith('.' + ending))[:60]) or 'none yet'}")
         self.any_area()
         self.choose_blueprint(kind, copy_of or name, then="Edit Copy" if copy_of else "Edit")
-        self.opened()
+        self.opened(new_name=bool(copy_of))
         try:
             listed_now = self.effects(effects, remove) if effects or remove else []
         except (ValueError, RuntimeError):
@@ -570,14 +570,17 @@ class Jobs:
         self.do("choose", path=path, then="Properties", **({"number": number} if number else {}))
         return self.fill(values, save)
 
-    def opened(self):
-        """Wait for the properties window."""
+    def opened(self, new_name=False):
+        """Wait for the properties window. new_name: it is a copy, so the toolset's warning that a hak has the original means nothing."""
         for _ in range(200):  # it may still be opening
             if self.desk.form()["class"] != "TfrmFrame":
                 break
             self.desk.panic.sleep(0.05)
         else:
             raise RuntimeError("No properties window opened. Look.")
+        if new_name and (asked := self.drv.question()) and "Hak Paks attached" in asked[1]:
+            self.do("button", text="OK")
+            return self.opened()
         self.waiting()
 
     def fill(self, values, save=False):

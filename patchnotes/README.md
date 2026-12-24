@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 19 | 2026-12-24 | [New items with inventory icons](0019-new-items-with-inventory-icons.md) |
 | 18 | 2026-12-24 | [New placeables from Blender](0018-new-placeables-from-blender.md) |
 | 17 | 2026-12-24 | [New buildings blend in](0017-new-buildings-blend-in.md) |
 | 16 | 2026-12-24 | [It sees what tiles show](0016-it-sees-what-tiles-show.md) |
