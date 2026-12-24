@@ -41,6 +41,7 @@ import driver
 import glb
 import hakbox
 import hardplaces
+import ingame
 import jobs
 import land
 import levels
@@ -276,6 +277,7 @@ class FakeDesktop:
 # never the user's own, in any test of any file
 allowed.FILE, settings.FILE, soundbook.shelf, aurora_mcp.DATA = HOME / "permissions.txt", HOME / "settings.txt", soundbook.Shelf(HOME / "sounds"), HOME / "data"
 aurora_mcp.page.folder, aurora_mcp.recipes.path = HOME / "data" / "stage", HOME / "data" / "stage" / "shown.json"
+ingame.LIST, allowed.WORKSPACE = HOME / "data" / "in_game.json", HOME / "workspace"
 
 
 class Tests(unittest.TestCase):

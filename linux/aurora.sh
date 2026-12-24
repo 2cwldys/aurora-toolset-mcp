@@ -114,6 +114,7 @@ run_tests() {  # all of them, also after one that failed. With names only those
 	if [ $# -eq 0 ]; then
 		"$WINE" "$python" 'aurora_mcp\test_preview.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_sounds.py' || failed=1
+		"$WINE" "$python" 'aurora_mcp\test_release.py' || failed=1
 		"$WINE" "$python" 'local_agent\test_agent.py' || failed=1
 	fi
 	return $failed
