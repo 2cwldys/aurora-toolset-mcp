@@ -25,7 +25,7 @@ os.environ["NWN_HOME"] = str(HOME)
 
 from mcp import Client
 from nwn import FileMagic, GenderedLanguage, erf, gff
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageStat
 
 import allowed
 import aurora_mcp
@@ -56,6 +56,7 @@ import preview
 import sharper
 import shapebox
 import shield
+import smithy
 import swatchbook
 import terrain
 import tilebook
@@ -2352,6 +2353,266 @@ class Tests(unittest.TestCase):
             work.of_parts({"Hair": "red"}, [], self.person(look=7, race=12))
         self.assertEqual(work.of_parts({}, ["full plate"], self.person(look=7, race=12)), {})
         self.assertIn("does not show", work.notes[-1])
+
+    def armory(self):
+        """A small game of its own with an axe, a longsword, a tower shield, a staff and arrows, in which the smithy can work"""
+        page = Image.new("RGBA", (256, 256), (0, 0, 0, 255))
+        paints = {"steel": (150, 152, 160, 90), "gold": (205, 160, 50, 200), "wood": (124, 84, 44, 255), "wrap": (96, 60, 36, 255), "red": (190, 20, 24, 200), "dark": (60, 60, 66, 120), "white": (225, 225, 220, 255)}
+        for field, (a, b, c, d) in smithy.FIELDS.items():
+            page.paste(paints.get(field, (128, 128, 128, 255)), (a, b, c, d))
+        for x in range(0, 256, 5):  # scratches
+            page.putpixel((x, x), (20, 20, 20, 255))
+
+        def model(name, *boxes, picture="W_metal_tex"):
+            whole = modeltext.Model(name)
+            whole.nodes.append(modeltext.Node("dummy", name, None))
+            node = modeltext.Node("trimesh", f"g_{name}", name)
+            node.values |= {"position": [0, 0.1, 0], "bitmap": [picture], "render": [1], "selfillumcolor": [0, 0, 0]}
+            spots, laid, faces = [], [], []
+            for field, low, high in boxes:
+                (x0, y0, x1, y1), first = smithy.FIELDS.get(field, (0, 0, 256, 256)), len(spots)
+                spots += [[(low, high)[n >> i & 1][i] for i in range(3)] for n in range(8)]
+                laid += [[((x0 + 4) if n & 4 else (x1 - 4)) / 256, 1 - ((y1 - 4) if n & 2 else (y0 + 4)) / 256, 0] for n in range(8)]
+                for a, b, c, d in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
+                    faces += [[first + a, first + b, first + c, 1, first + a, first + b, first + c, 0], [first + a, first + c, first + d, 1, first + a, first + c, first + d, 0]]
+            node.tables = {"verts": spots, "tverts": laid, "faces": faces}
+            whole.nodes.append(node)
+            return modeltext.write(whole)
+
+        def cloud(name, *drops):
+            whole = modeltext.Model(name)
+            whole.nodes.append(modeltext.Node("dummy", name, None))
+            for n, mass in enumerate(drops):
+                node = modeltext.Node("emitter", f"e{n}", name)
+                node.values |= {"position": [0, 0.4, 0], "colorstart": [0.25, 0.92, 0], "colorend": [0.06, 0.55, 0], "mass": [mass], "sizestart": [0.1], "sizeend": [0.4], "texture": ["fxpa_flare"]}
+                whole.nodes.append(node)
+            return modeltext.write(whole)
+        icon = Image.new("RGBA", (32, 64))
+        ImageDraw.Draw(icon).rectangle((12, 4, 20, 40), fill=(150, 150, 158, 255))
+        ImageDraw.Draw(icon).rectangle((14, 40, 18, 60), fill=(120, 78, 40, 255))
+        ImageDraw.Draw(icon).rectangle((12, 30, 20, 34), fill=(210, 170, 40, 255))
+        head = lambda gold: (("steel", (-0.01, 0, -0.15), (0.01, 0.2, 0.15)), ("gold" if gold else "steel", (-0.02, 0.05, -0.02), (0.02, 0.1, 0.02)))
+        game = {"w_metal_tex.tga": modelbox.tga(page), "waxbt_t_011.mdl": model("WAxBt_t_011", *head(False)), "waxbt_t_012.mdl": model("WAxBt_t_012", *head(True)),
+                "waxbt_t_031.mdl": model("WAxBt_t_031", ("steel", (-0.01, 0, -0.3), (0.01, 0.2, 0.3)), ("red", (-0.02, 0.05, -0.02), (0.02, 0.1, 0.02))),
+                "waxbt_m_011.mdl": model("WAxBt_m_011", ("wood", (-0.01, -0.4, -0.01), (0.01, 0, 0.01))), "waxbt_b_011.mdl": model("WAxBt_b_011", ("steel", (-0.02, -0.5, -0.02), (0.02, -0.4, 0.02))),
+                "ashto_011.mdl": model("AShTo_011", ("", (-0.3, -0.5, 0), (0.3, 0.5, 0.04)), picture="shield_pic"), "shield_pic.tga": modelbox.tga(Image.effect_noise((64, 64), 30).convert("RGBA")),
+                "wmgst_t_011.mdl": model("WMgSt_t_011", ("steel", (-0.02, 0, -0.02), (0.02, 0.2, 0.02))), "wmgst_m_011.mdl": model("WMgSt_m_011", ("white", (-0.02, -1, -0.02), (0.02, 0, 0.02))),
+                "wmgst_b_011.mdl": model("WMgSt_b_011", ("steel", (-0.02, -1.2, -0.02), (0.02, -1, 0.02))),
+                "waxbt_fxacid.mdl": cloud("WAxBt_fxacid", 0, 1.5, 0), "waxbt_fxsonic.mdl": cloud("WAxBt_fxsonic", 0), "waxbt_fxfire.mdl": cloud("WAxBt_fxfire", 0), "wmgst_fxacid.mdl": cloud("WMgSt_fxacid", 0)}
+        for stem, numbers in (("waxbt_t", (11, 12, 31)), ("waxbt_m", (11,)), ("waxbt_b", (11,)), ("wmgst_t", (11,)), ("wmgst_m", (11,)), ("wmgst_b", (11,)), ("ashto", (11,)), ("wamar_t", (11,)), ("wamar_m", (11,)), ("wamar_b", (11,))):
+            game |= {f"i{stem}_{n:03}.tga": modelbox.tga(icon) for n in numbers}
+        for file, base, more in (("nw_waxbt001", 0, {}), ("nw_ashto001", 1, {}), ("nw_wmgst001", 45, {"PropertiesList": gff.List([smithy.glows(3), gff.Struct(0, PropertyName=gff.Word(15), Subtype=gff.Word(1))])}),
+                                 ("nw_wamar001", 3, {}), ("nw_wswls001", 4, {}), ("nw_wdbqs001", 2, {})):
+            game[f"{file}.uti"] = as_gff(struct(**{"BaseItem": gff.Int(base), "TemplateResRef": gff.ResRef(file), "Tag": gff.CExoString(file), "Comment": gff.CExoString(""), "ModelPart1": gff.Byte(11),
+                                                   "LocalizedName": gff.CExoLocString(0xFFFFFFFF, {}), "ModelPart2": gff.Byte(11), "ModelPart3": gff.Byte(11), "PropertiesList": gff.List([]), **more}), b"UTI ")
+        kinds = {0: "battleaxe WAxBt 2 0x1C030 **** 3", 1: "towershield AShTo 0 0x00020 7 ****", 2: "quarterstaff WDbQs 2 0x1C010 **** 4", 3: "arrow WAmAr 2 0x00800 **** 1", 4: "longsword WSwLs 2 0x1C030 **** 3",
+                 5: "largebox It_box 0 0 **** ****", 45: "magicstaff WMgSt 2 0x1C010 **** 4"}
+        texts = {"baseitems": "2DA V2.0\n\n label ItemClass ModelType EquipableSlots WeaponWield WeaponSize Name\n" + "".join(f"{n} {kinds.get(n, '**** **** 0 0 **** ****')} 1\n" for n in range(46)),
+                 "iprp_visualfx": "2DA V2.0\n\n Label Name ModelSuffix\n0 Acid 1 acid\n1 Cold 1 frost\n2 Electrical 1 elect\n3 Fire 1 fire\n4 Sonic 1 sonic\n5 Holy 1 holy\n6 Evil 1 neg\n"}
+        tables = {name: hakbox.Table(text.encode()) for name, text in texts.items()}
+        cached = [each for module in (smithy, wardrobe, modelbox) for each in vars(module).values() if hasattr(each, "cache_clear")]
+        for one in (*self.materials(), self.color_charts(), mock.patch.object(terrain, "game_files", lambda: game), mock.patch.object(tilebook, "game_files", lambda: game),
+                    mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test")), mock.patch.object(modelbox, "taken", lambda hak, haks: set(game)),
+                    mock.patch.object(palette, "text_of", lambda number: "")):
+            one.start()
+            self.addCleanup(one.stop)
+        for each in cached:
+            each.cache_clear()
+            self.addCleanup(each.cache_clear)
+        names = {"nw_waxbt001": "Battleaxe", "nw_ashto001": "Tower Shield", "nw_wmgst001": "Staff of Command", "nw_wamar001": "Arrow", "nw_wswls001": "Longsword", "nw_wdbqs001": "Quarterstaff"}
+        return [{"path": ["Weapons", name], "resref": file, "tab": "Standard"} for file, name in names.items()], tables, game
+
+    def test_weapons_go_by_their_words(self):
+        rows, *_ = self.armory()
+        shade = lambda color: color and colors.called(smithy.full(color))
+        glow = lambda wish: {k: shade(v) for k, v in wish.shining.items()} or (wish.glow if wish.glow is None or isinstance(wish.glow, int) else (wish.glow[0], shade(wish.glow[1])))
+        for sentence, item, looks, light, title in (
+                ("a black battleaxe with gold trim and a purplish red glow", "nw_waxbt001", {"main": "black", "trim": "gold"}, ("glow", "red"), "Black Battleaxe"),
+                ("a glowing red axe", "nw_waxbt001", {"main": "red"}, ("glow", "red"), "Glowing Red Axe"), ("a purplish red glowing axe", "nw_waxbt001", {}, ("glow", "red"), "Purplish Red Glowing Axe"),
+                ("a longsword with an ice blue glow", "nw_wswls001", {}, ("glow", "blue"), "Glowing Longsword"), ("a longsword with a golden glow", "nw_wswls001", {}, ("glow", "yellow"), "Glowing Longsword"),
+                ("a steel longsword that glows green", "nw_wswls001", {"main": "steel"}, ("glow", "light green"), "Steel Longsword"),
+                ("a flaming longsword", "nw_wswls001", {}, ("flames", None), "Flaming Longsword"), ("a holy sword", "nw_wswls001", {}, 5, "Holy Sword"),
+                ("a tower shield in dark red with gold trim", "nw_ashto001", {"main": "dark red", "trim": "gold"}, None, "Dark Red Tower Shield"),
+                ("an axe with a red blade and a black grip", "nw_waxbt001", {"blade": "red", "grip": "black"}, None, "Red Axe"),
+                ("Doomcleaver: a rusty old axe with a ruby", "nw_waxbt001", {"main": "rusty old steel", "gem": "ruby"}, None, "Doomcleaver"),
+                ("a wizard's staff of black oak with a glowing purple crystal", "nw_wmgst001", {"main": "black oak", "gem": "purple"}, {"gem": "purple"}, "Wizard's Staff"),
+                ("a longsword with glowing blue runes", "nw_wswls001", {"runes": "blue"}, {"runes": "blue"}, "Runed Longsword"), ("a longsword with gold trim", "nw_wswls001", {"trim": "gold"}, None, "Gold Trimmed Longsword"),
+                ("a black axe with ancient runes of gold", "nw_waxbt001", {"main": "black", "runes": "gold"}, None, "Black Axe"),
+                ("arrows with red feathers", "nw_wamar001", {"trim": "red"}, None, "Red Trimmed Arrows")):
+            wish = smithy.understood(sentence, rows)
+            self.assertIsNotNone(wish, sentence)
+            self.assertEqual((wish.row["resref"], wish.looks, glow(wish), wish.unused), (item, looks, light, []), sentence)
+            self.assertEqual(wish.title, title)
+        both = smithy.understood("a battleaxe with a green glow and glowing red runes", rows)
+        self.assertEqual((shade(both.glow[1]), shade(both.shining["runes"])), ("light green", "red"))
+        self.assertEqual(smithy.understood("a cursed longsword with a red dragon", rows).unused, ["red dragon"])  # it says what it left out
+        for sentence in ("a sword rack", "a statue of a knight holding a sword", "a sword in a stone", "a chest", "an anvil with an axe", "a longsword on the wall", "a barrel of arrows", ""):
+            self.assertIsNone(smithy.understood(sentence, rows), sentence)
+        self.assertEqual([smithy.code_of(t) for t in ("Battleaxe", "Black Battleaxe", "Doomcleaver")], ["my_battleaxe", "black_battlea", "doomcleaver"])  # "battleaxe" stays the game's
+        self.assertEqual(smithy.asked({"Glow": "green", "Tag": "X", "blade": "black"}), {"Glow": "green", "blade": "black"})
+        self.assertEqual(smithy.in_words({"Glow": "ice blue", "Trim": "gold", "Gem": "none"}), "with an ice blue glow and a gold trim and no gem")
+
+    def test_a_weapon_gets_a_look_and_a_glow_of_its_own(self):
+        rows, tables, game = self.armory()
+        own, sentence = {}, "a black battleaxe with gold trim and a purplish red glow"
+        now = lambda: rows + [{"path": ["Special", title], "resref": code, "tab": "Custom"} for code, (title, _) in smithy.those_of(own).items()]
+
+        def forge(text, name=""):
+            wish, said = smithy.wish_of(name, text, now(), own)
+            self.assertIsNotNone(wish, text)
+            files, blueprints, made = smithy.built([(name, said, wish)], "zz_arms", tables.__getitem__, own)
+            own.update(blueprints)
+            return files, load_gff(own[f"{made[0].code}.uti"])[0], made[0]
+        load_gff = module_check.load_gff
+        with mock.patch.object(smithy, "item_rows", lambda *_: now()):
+            files, item, made = forge(sentence)
+            self.assertEqual((made.code, made.fresh, made.said), ("black_battlea", True, []))
+            self.assertEqual({k: int(item[k]) for k in ("ModelPart1", "ModelPart2", "ModelPart3")}, {"ModelPart1": 15, "ModelPart2": 11, "ModelPart3": 15})  # the wood stays the game's
+            self.assertEqual([(int(p["PropertyName"]), int(p["Subtype"])) for p in item["PropertiesList"]], [(83, 7)])
+            self.assertIn(sentence, str(item["Comment"]))
+            self.assertNotIn("black_battlea.uti", files)  # it goes into the module, where it can be edited
+            top = modeltext.read(files["waxbt_t_015.mdl"])
+            self.assertEqual({str(n.values["bitmap"][0]) for n in smithy.painted_nodes(top)}, {"black_battlea_1"})
+            lit = [n for n in smithy.painted_nodes(top) if max(n.numbers("selfillumcolor")) > 0.2]
+            self.assertEqual((len(lit), len(lit[0].tables["faces"])), (1, 12))  # the blade shines, its golden middle does not
+            self.assertGreater(lit[0].numbers("selfillumcolor")[0], 2 * lit[0].numbers("selfillumcolor")[1])
+            page = tilemix.read_picture(files["black_battlea_1.dds"], "x.dds").convert("RGB")
+            dot = lambda field: page.getpixel(tuple(2 * (a + b) // 2 for a, b in zip(smithy.FIELDS[field][:2], smithy.FIELDS[field][2:])))
+            self.assertLess(max(dot("steel")), 90)
+            self.assertGreater(dot("gold")[0], 1.4 * dot("gold")[2])
+            self.assertIn(b"envmaptexture", files["black_battlea_1.txi"])  # or the game takes what mirrors for holes
+            row = hakbox.Table(files["iprp_visualfx.2da"]).rows[7]
+            self.assertRegex(row[2], r"^g[0-9a-f]{3}$")
+            glow = modeltext.read(files[f"waxbt_fx{row[2]}.mdl"])
+            lights = [n for n in glow.nodes if n.kind == "emitter"]
+            self.assertEqual(len(lights), 2)  # without the drops of acid
+            self.assertGreater(lights[0].numbers("colorend")[0], 3 * lights[0].numbers("colorend")[1])
+            self.assertIn(f"wmgst_fx{row[2]}.mdl", files)  # a glow is there for every kind of weapon
+            self.assertGreater(made.picture.width, 300)
+            self.assertIn("glow in ", smithy.told_of(made))
+            # the same again is the same item, and somebody can be given it
+            self.assertEqual(smithy.made_before(f"A {sentence[2:]}.", own), "black_battlea")
+            need = smithy.needed(f"left hand: {sentence}", now(), own)
+            self.assertEqual((need.slot, need.code), ("left hand: ", "black_battlea"))
+            self.assertIsNone(smithy.needed("Battleaxe", now(), own))  # the game's own
+            self.assertIsNone(smithy.needed("no helmet", now(), own))
+            self.assertEqual(smithy.needed("a green glowing axe", now(), own).wish.glow[0], "glow")
+            # what somebody did to it in the editor stays when its look changes
+            item["PropertiesList"].append(gff.Struct(0, PropertyName=gff.Word(6), Subtype=gff.Word(0), CostValue=gff.Word(3)))
+            item["Cost"] = gff.Dword(500)
+            own["black_battlea.uti"] = as_gff(item, b"UTI ")
+            files, item, made = forge("with a green glow", "Black Battleaxe")
+            self.assertEqual((made.code, made.fresh, int(item["Cost"])), ("black_battlea", False, 500))
+            self.assertEqual([int(p["PropertyName"]) for p in item["PropertiesList"]], [6, 83])
+            self.assertIn(f"{sentence} | with a green glow", str(item["Comment"]))
+            _, item, made = forge("no glow", "black_battlea")  # its file name does, too
+            self.assertEqual(([int(p["PropertyName"]) for p in item["PropertiesList"]], made.title, made.wish.looks), ([6], "Black Battleaxe", {"main": "black", "trim": "gold"}))
+            self.assertEqual(forge("red instead of black", "Black Battleaxe")[2].wish.looks, {"main": "red", "trim": "gold"})
+            self.assertEqual(forge("without the trim but with a ruby", "Black Battleaxe")[2].wish.looks, {"main": "red", "gem": "ruby"})
+            # an axe made by hand keeps its shape, its name and what it can do
+            own["old_axe.uti"] = as_gff(struct(BaseItem=gff.Int(0), LocalizedName=gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage(0, 0): "Widowmaker"}), Comment=gff.CExoString("mine"), Tag=gff.CExoString("WIDOW"),
+                                               ModelPart1=gff.Byte(11), ModelPart2=gff.Byte(11), ModelPart3=gff.Byte(31), PropertiesList=gff.List([gff.Struct(0, PropertyName=gff.Word(6))])), b"UTI ")
+            rows.append({"path": ["Special", "Widowmaker"], "resref": "old_axe", "tab": "Custom"})
+            files, item, made = forge("with a blue glow", "Widowmaker")
+            self.assertEqual((made.code, made.title, str(item["Tag"]), int(item["ModelPart3"]), len(item["PropertiesList"])), ("old_axe", "Widowmaker", "WIDOW", 35, 2))
+            self.assertTrue(str(item["Comment"]).startswith("mine\n"))
+            self.assertIsNone(smithy.wish_of("Nobody", "with a blue glow", now(), own)[0])
+
+    def test_gems_shields_staves_and_arrows(self):
+        rows, tables, game = self.armory()
+        forge = lambda text: (lambda built: (built[0], module_check.load_gff(next(iter(built[1].values())))[0], built[2][0]))(
+            smithy.built([("", text, smithy.understood(text, rows))], "zz_arms", tables.__getitem__, {}))
+        with mock.patch.object(smithy, "item_rows", lambda *_: rows):
+            files, item, _ = forge("a battleaxe with a glowing ruby")  # one shape of the game has a gem
+            self.assertEqual(int(item["ModelPart3"]), 35)
+            self.assertIn("emitter", {n.kind for n in modeltext.read(files["waxbt_t_035.mdl"]).nodes})  # the light sits on the gem
+            lights = [n for n in modeltext.read(game["waxbt_fxacid.mdl"]).nodes if n.kind == "emitter"][:1]
+            smithy.tinted(lights, (160, 16, 255))  # and what shone already gets the new color
+            self.assertEqual((lights[0].values["colorstart"], lights[0].values["colorend"]), ([0.577, 0.058, 0.92], [0.345, 0.035, 0.55]))
+            self.assertEqual(len(item["PropertiesList"]), 0)  # and not around the blade
+            files, item, _ = forge("a wizard's staff of black oak with a glowing purple crystal")  # here one is set onto it
+            top = modeltext.read(files["wmgst_t_015.mdl"])
+            self.assertTrue(any(n.name.endswith("_gem") for n in top.nodes))
+            self.assertEqual(len(item["PropertiesList"]), 0)  # the magic of the game's staff is gone: nobody asked for it
+            self.assertIn("wmgst_m_015.mdl", files)
+            files, item, _ = forge("a dark red tower shield")
+            self.assertEqual((int(item["ModelPart1"]), "iashto_015.tga" in files), (15, True))
+            files, item, made = forge("arrows with red feathers")  # they have no model, only icons
+            self.assertEqual((sorted(n for n in files if "wamar" in n), int(item["ModelPart1"])), (["iwamar_b_015.tga"], 15))
+            files, item, made = forge("a battleaxe with glowing blue runes")
+            top = modeltext.read(files["waxbt_t_015.mdl"])
+            runes = next(n for n in top.nodes if n.name.endswith("_runes"))
+            self.assertEqual((runes.values["bitmap"], runes.values["selfillumcolor"], len(item["PropertiesList"])), (["runed_battlea_r"], [1, 1, 1], 0))
+            self.assertEqual({row[0] > 0 for row in runes.tables["verts"]}, {True, False})  # on both sides
+            self.assertTrue(all(0.01 < abs(row[0]) < 0.0125 and abs(row[2]) < 0.15 for row in runes.tables["verts"]), "they lie on the blade")
+            page = tilemix.read_picture(files["runed_battlea_r.dds"], "x.dds")
+            self.assertEqual(page.getchannel("A").getextrema(), (0, 255))
+            red, _, blue = ImageStat.Stat(page.convert("RGB"), page.getchannel("A").point(lambda v: 255 if v > 200 else 0)).mean
+            self.assertGreater(blue, 1.5 * red)
+            self.assertIn("glowing runes blue", smithy.told_of(made))
+            ring = smithy.rune_spots({(i, k): 0.1 for i in range(-60, 60) for k in range(-50, 50) if abs(i) + abs(k) > 12}, True)
+            self.assertEqual((len(ring), len({round(y, 2) for y, *_ in ring})), (8, 5))  # around the middle of a shield
+            self.assertEqual(smithy.rune_spots({(i, 0): 0.0 for i in range(20)}), [])  # no room
+            row = smithy.rune_spots({(i, k): 0.0 for i in range(200) for k in range(-7, 8)})
+            self.assertTrue(len(row) >= 5 and all(z == 0 for _, z, _ in row))
+            wide = smithy.understood("a huge battleaxe", rows)
+            self.assertEqual((wide.shape, smithy.shaped("waxbt", {"ModelPart3": 11, "ModelPart2": 11, "ModelPart1": 11}, "wide")["ModelPart3"]), ("wide", 31))
+            self.assertEqual(int(forge("a flaming battleaxe")[1]["PropertiesList"][0]["Subtype"]), 3)  # the game's own flames, and no file for them
+            self.assertEqual(forge("a flaming battleaxe")[0], {})
+            with self.assertRaisesRegex(ValueError, "no column 'ModelSuffix'"):
+                smithy.effect(("glow", (255, 0, 0)), hakbox.Table(b"2DA V2.0\n\n Label Name\n0 a 1\n"))
+
+    def test_weapons_are_made_where_they_are_needed(self):
+        rows, tables, _ = self.armory()
+        brought = []
+        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(palette, "rows", lambda *_: rows), mock.patch.object(aurora_mcp, "table_for", lambda hak, name: tables[name]), \
+                mock.patch.object(aurora_mcp, "brought_in", lambda hak, files, blueprints=None: brought.append((sorted(files), sorted(blueprints or ()))) or "Brought in."):
+            phrases, said, pictures = aurora_mcp.armed(["black full plate", "a black battleaxe with a purplish red glow", "left hand: Tower Shield"])
+            self.assertEqual((phrases, len(pictures), len(brought)), (["black full plate", "black_battlea", "left hand: Tower Shield"], 1, 1))
+            self.assertIn("Brought in.", said)
+            self.assertEqual(aurora_mcp.armed(None), ([], [], []))
+            self.assertEqual(aurora_mcp.armed(["Battleaxe"])[0], ["Battleaxe"])
+            self.assertEqual(len(brought), 1)  # nothing was made for that
+            with self.assertRaisesRegex(aurora_mcp.ToolError, "No weapon or shield is understood in 'with a green glow'"):
+                aurora_mcp.forge([("Nobody", "with a green glow")])
+            text = self.call("make_thing", what="Doomcleaver: a black battleaxe with gold trim\na red longsword")[1]
+            self.assertIn("Made 'Doomcleaver', blueprint doomcleaver, from Battleaxe: black, trim gold.", text)
+            self.assertIn("wears=['doomcleaver']", text)
+            self.assertEqual(brought[-1][1], ["doomcleaver.uti", "red_longsword.uti"])
+
+    def test_a_hak_goes_on_top_without_the_toolset(self):
+        path = Path(tempfile.mkdtemp()) / "m.mod"
+        write_mod(path, {"notes.txt": b"x" * 5000})
+        before = module_check.read_module(path)
+        self.assertEqual(content.put_on_top(path, "my_things"), ["my_things", "top", "core"])
+        after = module_check.read_module(path)
+        self.assertEqual({n: d for n, d in after.items() if n != "module.ifo"}, {n: d for n, d in before.items() if n != "module.ifo"})
+        info, was = (module_check.load_gff(files["module.ifo"])[0] for files in (after, before))
+        self.assertEqual([str(h["Mod_Hak"]) for h in info["Mod_HakList"]], ["my_things", "top", "core"])
+        self.assertEqual({k: v for k, v in info.items() if k != "Mod_HakList"}, {k: v for k, v in was.items() if k != "Mod_HakList"})
+        self.assertEqual(content.put_on_top(path, "core"), ["core", "my_things", "top"])  # it isn't there twice
+        whole = path.read_bytes()
+        with mock.patch.object(content, "read_module", side_effect=[module_check.read_module(path), {}]), self.assertRaisesRegex(RuntimeError, "Nothing was changed"):
+            content.put_on_top(path, "x")
+        self.assertEqual((path.read_bytes(), list(path.parent.glob("*.partial"))), (whole, []))
+
+    def test_blueprints_come_in_through_the_import(self):
+        work, did = jobs.Jobs(self.drv, None, None), []
+        item = as_gff(struct(PropertiesList=gff.List([gff.Struct(0, PropertyName=gff.Word(83))])), b"UTI ")
+        pages = [{"title": "Import Resources"}, {"title": "Import Resources"}, {"title": "Loading 5%"}, {"title": "NWN"}]
+        buttons = [[{"kind": "text", "value": "comments"}, {"name": "OK"}], [{"name": "Select All"}, {"name": "OK"}]]  # only the second page asks what to replace
+        work.do = lambda name, **data: did.append((name, *data.values())) or (name == "button" and data["text"] == "OK" and pages.pop(0))
+        work.saved = lambda: did.append("saved")
+        folder = Path(tempfile.mkdtemp())
+        with mock.patch.object(self.desk, "file_window", lambda: 1, create=True), mock.patch.object(self.desk, "form", lambda: pages[0] if len(pages) > 2 else pages.pop(0), create=True), \
+                mock.patch.object(self.desk, "fields", lambda *_: buttons[4 - len(pages)] if len(pages) > 2 else [], create=True), mock.patch.object(self.drv, "act", lambda name, data: did.append((name, data["name"]))), \
+                mock.patch.object(self.drv, "rest", lambda seconds: None), mock.patch.object(self.desk, "settle", lambda seconds: None, create=True), \
+                mock.patch.object(self.drv, "question", lambda: None), mock.patch.object(self.drv.check, "files", lambda: {"axe.uti": item}):
+            work.imported({"axe.uti": item}, folder)
+            self.assertEqual(did, [("menu", "fileimport"), ("file", "blueprints.erf"), ("button", "OK"), ("button", "Select All"), ("button", "OK"), "saved"])
+            pages[:] = [{"title": "NWN"}]
+            with self.assertRaisesRegex(RuntimeError, "Not in the saved module as wanted: sword.uti"):
+                work.imported({"sword.uti": item}, folder)
 
     def class_tables(self):
         text = {
