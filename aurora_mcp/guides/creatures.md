@@ -1,7 +1,7 @@
 # Creature Properties
 **Quickest:** `edit_blueprint` makes your own from any creature, with settings, colors, clothes and levels in one call; then `place` it by its file name:
 `edit_blueprint("creature", "duskhorn", copy_of="nw_bandit001", values={"First Name": "Zariel", "Subrace": "Tiefling", "Skin": "red", "Hair": "black",
-"Classes": "Fighter 6, Blackguard 4", "Intimidate": 9}, wears=["black full plate with gold trim", "Battleaxe"])`
+"Classes": "Fighter 6, Blackguard 4", "Intimidate": 9}, wears=["black full plate with gold trim", "a black battleaxe with a purplish red glow"])`
 `set_properties` does the same to one that is placed. Only spells and special abilities need the steps below.
 Open: right-click a placed creature or a palette blueprint > Properties. Standard blueprints are read-only: right-click > Edit Copy
 (Custom palette) and change the copy. Only one creature editor can be open. Set a short unique Tag and Blueprint ResRef (16 max).
@@ -29,6 +29,8 @@ Placed = `"Creature List"` in <area>.git; blueprint = <resref>.utc. Buttons: Inv
 - **wears:** an item of the palette, with colors before it or after "with": "dark red leather armor with black trim", "Longsword", "Torch". Trim is the second of the two
   metals, cloths and leathers. Colored ones become the module's own items. "armor: dark red" dyes what it wears, "left hand: Torch" names the place, "no helmet"
   empties it. What it had there is gone, not in its backpack.
+- **Weapons and shields in any look:** "a flaming black greatsword", "a longsword with glowing blue runes", "a dark red tower shield with gold trim". What the game doesn't have
+  is made on the way (guide items). For that the module is closed and opened once: put all of it into one call.
 - The toolset never draws a cloak on people: a picture without one is right. In the window's preview, a drag with the right button turns the figure, the left one moves it.
 - A weapon for both hands leaves none for a shield: the tool knows which, also for small creatures.
 - **Classes:** "Fighter 6, Blackguard 4", "Wizard 5", or "8" for its own class. The levels bring hit points, feats, skills, spells and ability points. A prestige class gets what it

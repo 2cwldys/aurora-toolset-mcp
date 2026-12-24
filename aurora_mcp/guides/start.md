@@ -14,7 +14,7 @@ You build only through the toolset's own interface. The file tools read the SAVE
 2. Read the guide for the task:
    - terrain (also how to choose and understand a tileset), areas (new areas, light, sound, doors, triggers, waypoints), transitions
    - objects (placing and editing anything), monsters (by level, equipment), creatures (every creature setting), encounters
-   - loot, items (custom gear, merchants), module (settings, factions, journal, testing), conversations (also journal and factions), custom_content
+   - loot, items (custom gear, weapons that glow, merchants), module (settings, factions, journal, testing), conversations (also journal and factions), custom_content
    - tilesets (a new tileset from nothing, one based on an existing one, or changes to one; buildings set into cliffs, castles, walls and shores), haks (understand, repair and merge haks and 2da tables)
    - things (new placeables from a plain sentence, without Blender: shapes, materials, patterns, writing on them, larger ones from parts)
    - models (new things from Blender or a .glb: placeables, weapons, shields, helmets, armor and other items with their icons, monsters; their movements, sounds and textures; the game's textures found by words; repair of models; sharper textures for anything of the game)
@@ -31,7 +31,7 @@ It should look different? The cheapest way first
 1. **Colors of the toolset:** skin, hair, tattoos, armor, helmets, cloaks, also on what is placed or worn already. Words are enough: `edit_blueprint` or
    `set_properties` with {"Skin": "red", "Hair": "black"}, {"Color": "dark green", "Metal 2": "gold"}, or wears ["armor: black"].
 2. **Another look that the game has:** Appearance, Head, Wings, Tail, Portrait; pieces of an armor (`change_armor`); the shapes and colors of a weapon; another blueprint.
-3. **The same shape, painted anew:** `make_monster` without model, with textures. `make_thing` for placeables.
+3. **The same shape, painted anew:** `make_thing` for weapons and shields in any color, with a glow, runes or gems, and for placeables. `make_monster` without model for monsters.
 4. **A new model in Blender,** only for a shape that the game doesn't have (guide models).
 
 Fast mode

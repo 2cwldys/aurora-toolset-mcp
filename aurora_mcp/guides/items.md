@@ -25,9 +25,24 @@ Blueprint = <resref>.uti. Loose items in an area are `"List"` in the .git.
 - **Armor, helmets, cloaks** have two metals, two cloths and two leathers: Metal, Cloth, Leather for both of a kind, "Metal 1" for one, Color for all. A word, "#304050", or a
   number from `color_chart` (0 to 175). From a single color the second of each pair gets a darker shade. Cloth and leather armor keeps its buckles and studs.
 - **Weapons** come ready-made in few colors, mostly steel, gold, copper and greenish: {"Color": "gold"}, or Top, Middle, Bottom (blade, guard, grip). If this shape
-  doesn't have it, the answer names those that do.
+  doesn't have it, the answer names those that do. For any other look see the next section.
 - Everything else only has ready-made pictures: read_choices on the Appearance tab.
 - On a creature it goes with wears, in one step: guide creatures.
+
+## Weapons and shields with a look of their own
+`make_thing("Doomcleaver: a black battleaxe with gold trim and a purplish red glow")`, or the same words in the `wears` of a creature: `["a flaming black greatsword"]`.
+No Blender. The shape is the game's, everything else comes from the words, with an icon that fits. It goes into the hak `my_things`, its blueprint into the module.
+- **Which:** all weapons, staffs, wands, shields and ammunition of the game, by their names or as people say it: axe, sword, bow, shield, wizard's staff.
+- **Made of:** any material or color of the guide `things`: "black steel", "gold", "bone", "rusty", "blue ice", "oak". A color alone is that color on its metal or wood.
+- **Its parts:** "with a red blade", "with gold trim", "with a black leather grip", "with a ruby in the pommel".
+- **Runes:** "with runes", "with silver runes", "with glowing blue runes".
+- **Light:** glow in any color, flames, lightning, frost or mist, sparks, stars, each also in a color: "green flames", "a purplish red glow". Or holy, evil, acid. "With a glowing
+  emerald" only the stone shines, with "glowing runes" only the runes.
+- **Its shape:** jagged, ornate, plain, single-bladed, double-bladed, huge, slim chooses among the game's shapes.
+- **To change it:** `make_thing("with a green glow", name="Doomcleaver")`, "red instead of black", "no glow", or `edit_blueprint("item", "doomcleaver", {"Glow": "green"})`. That works
+  for every weapon of the module, also one made by hand: it keeps its name and what it can do. The look changes everywhere; a new effect such as a glow, however, only shows on new copies.
+- **What it can do** is another matter: `edit_blueprint` with effects.
+- A new shape needs a model: guide models.
 
 ## Armor is made of pieces
 Neck, torso, belt, pelvis, right and left shoulder, bicep, forearm and hand, thighs, shins, feet, and a robe over it: each is a model of its own with a

@@ -36,6 +36,8 @@ an iron brazier with burning coals
 a wooden sign called "The Crooked Goose"
 ```
 
+**Weapons and shields** go the same way: `make_thing("a black battleaxe with gold trim and a purplish red glow")`. What can be said about them is in the guide `items`.
+
 ## Read the answer
 - It says what was understood. "I did not use these words" names the rest: say it another way, or give `material`, `pattern`, `trim`, `size=[wide, deep, high]` in meters, `use`.
 - An unknown shape gives the whole list and changes nothing. Take the nearest shape, or build it from parts.
