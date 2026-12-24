@@ -1,7 +1,9 @@
 """What the toolset's question and error windows mean, so that they are noticed and answered sensibly."""
 import re
 
+STUMBLED = "address 00453EF9"
 KNOWN = (
+    (STUMBLED, "A fault of the toolset itself, now and then, when it draws somebody with a cloak. Nothing is lost: OK, and go on where you were."),
     (r"did not close properly", "A backup of a session that was cut off. If everything was saved, No. If unsaved work is missing, Yes. "
                                 "Not sure: ask the user, because No deletes that backup."),
     (r"no .?void main", "Fine only for an include file or a conditional script (StartingConditional: Yes). For any other script "
