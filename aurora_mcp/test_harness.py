@@ -2165,7 +2165,7 @@ class Tests(unittest.TestCase):
         self.assertFalse(allowed.FILE.exists())  # only now is written nowhere
         allowed.once.clear()
         self.assertIn("is no .glb", run(["Always this folder"])[1])
-        self.assertIn(f"read {far.parent}", allowed.FILE.read_text("utf-8"))
+        self.assertIn(f"read {allowed.folder_of(far)}", allowed.FILE.read_text("utf-8"))  # its full name, also where the temp folder has a short one: RUNNER~1
         self.assertEqual(run([])[0], 0)  # not asked again
         allowed.FILE.unlink()
 
