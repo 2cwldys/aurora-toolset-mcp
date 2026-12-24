@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 44 | 2026-12-24 | [Ready for others, and changes in the running game](0044-ready-for-others-and-changes-in-the-running-game.md) |
 | 43 | 2026-12-24 | [Sounds you choose by listening](0043-sounds-you-choose-by-listening.md) |
 | 42 | 2026-12-24 | [See it in your browser first](0042-see-it-in-your-browser-first.md) |
 | 41 | 2026-12-24 | [Things stand where they should, and can lean](0041-things-stand-where-they-should-and-can-lean.md) |
