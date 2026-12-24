@@ -36,6 +36,7 @@ from module_check import objects_in
 import popups
 import preview
 import reference
+import rulebook
 import sharper
 import tilebook
 import tilemix
@@ -1267,8 +1268,49 @@ def read_2da(table: str, contains: str = "", rows: list[int] | None = None, colu
     return hakbox.show_table(table, module_haks(), contains, rows, columns)
 
 
+@tool
+def study_2da(table: str, row: int | str | None = None) -> str:
+    """Understand a .2da table before you change it. Without row: what it is for, what each column means and points to, usual values, which tables use
+    its rows, and where there is room for your own. With row (a number or a name): every cell in words, with the texts, files and rows it points
+    to, what is broken, what a hak changed, and what uses it. Examples: study_2da("spells"), study_2da("spells", "Fireball"), study_2da("baseitems", 1)."""
+    shelf = rulebook.Shelf(module_haks())
+    return rulebook.about_table(shelf, table) if row is None else rulebook.about_row(shelf, table, row)
+
+
+@tool
+def check_haks(hak: str | None = None) -> str:
+    """Find what is wrong in haks: missing pictures, models and movements, table rows that point to nothing, blueprints without a row, doors without a walk
+    map, unused files, and what several haks fight over. Without hak: all of the open module, in their order. Do it before you give a hak to
+    anybody, and first of all when something looks white, invisible or wrong."""
+    haks = [h.lower() for h in module_haks()]
+    if hak:
+        name = hakbox.hak_path(hak).stem
+        return rulebook.check(rulebook.Shelf(haks if name in haks else [name, *haks]), name)
+    if not haks:
+        return "No module with haks is open. Give the name of a hak."
+    shelf = rulebook.Shelf(haks)
+    there = [h for h in haks if h in shelf.archives]
+    return "\n\n".join(["In this order: " + ", ".join(haks), *rulebook.order(shelf), *(rulebook.check(shelf, h, 50 / len(there)) for h in there)])
+
+
+@tool
+def merge_2da(tables: list[str], hak: str, haks: list[str] | None = None) -> str:
+    """Make one table out of the versions of several haks, so that the rows of all of them count, and put it into a hak of your own. Without haks: those of
+    the open module, the highest first, which also wins where two change the same cell. Says which rows clash. Then add_haks([hak], on_top=True).
+    Example: merge_2da(["appearance", "placeables"], "my_merged")."""
+    order = [hakbox.hak_path(h).stem for h in haks or module_haks()]
+    mine = hakbox.hak_path(hak).stem
+    shelf = rulebook.Shelf([h for h in order if h != mine])  # the merged one of last time is made new, not merged again
+    files, said = {}, []
+    for table in tables:
+        whole, words, _ = rulebook.merged(shelf, table, shelf.haks)
+        files[hakbox.table_name(table)] = whole.data()
+        said += words
+    return into_hak(hak, files, said)
+
+
 class Row(TypedDict):
-    row: int | Literal["new"]  # new is added at the end; rows are never taken out, because everything counts them
+    row: int | Literal["new"]  # new takes the first row the game keeps free for users, else the end; rows are never taken out, because everything counts them
     set: NotRequired[dict[str, str | int | float | None]]  # {column: value}; null empties a cell
     copy_of: NotRequired[int]  # new: start as a copy of this row
 

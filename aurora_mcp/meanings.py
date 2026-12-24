@@ -1,0 +1,171 @@
+"""What the game's tables are for and what their columns mean. "text >table": the number is a row of that table; >table-1: counted from 1, so it is the row before. Each link was compared with the game's own data.
+What is not here is worked out from the values: names of files, numbers of texts, the choices in use (see rulebook.py)."""
+import re
+
+ABOUT = {
+    "appearance": "Every body a creature can have. A blueprint's Appearance_Type is the row",
+    "placeables": "Every placeable's model. A blueprint's Appearance is the row",
+    "placeableobjsnds": "Sets of sounds for placeables and doors",
+    "baseitems": "Every kind of item: size in the inventory, slot, damage, model, who can use it. A blueprint's BaseItem is the row",
+    "spells": "Every spell, special ability, feat with an effect and item power: who can cast it, how it looks and sounds, and its script",
+    "iprp_spells": "Spells as they are on items (Cast Spell, scrolls, potions, wands), each with a caster level",
+    "iprp_onhitspell": "Spells an item can cast when it hits",
+    "iprp_feats": "Feats an item can give",
+    "itempropdef": "Every kind of item property, and which tables hold its choices, its strengths and its extra choice",
+    "itemprops": "Which kinds of item can have which property: a column for each PropColumn of baseitems.2da",
+    "iprp_costtable": "The list of tables with strengths and prices of item properties",
+    "iprp_paramtable": "The list of tables with extra choices of item properties",
+    "feat": "Every feat: what it needs, what it gives, which spell row it casts",
+    "masterfeats": "Groups in the feat list, such as Weapon Focus",
+    "classes": "Every class. Its feats, skills, saves and spells are in tables of its own",
+    "racialtypes": "Every race: abilities, feats, favored class",
+    "skills": "Every skill",
+    "domains": "Cleric domains: their spells and feat",
+    "visualeffects": "Every visual effect. Scripts use the row, or its constant VFX_...",
+    "progfx": "Effects without a model of their own: skins, glows, lights, transparency, beams, several projectiles",
+    "vfx_persistent": "Areas of effect: a circle or rectangle on the ground with scripts and looping models",
+    "vfx_fire_forget": "Models of short effects by number",
+    "effecticons": "Small icons on the portrait for effects that last. Scripts use the row (EFFECT_ICON_...)",
+    "portraits": "Every portrait. Its pictures are po_ + BaseResRef + h, l, m, s or t",
+    "soundset": "Every voice: a .ssf file with the sounds of a creature",
+    "polymorph": "Every shape somebody can change into",
+    "poison": "Poisons", "disease": "Diseases", "traps": "Traps: script, difficulties, item",
+    "doortypes": "Doors that belong to one tileset", "genericdoors": "Doors that fit every tileset",
+    "loadscreens": "Loading screens", "skyboxes": "Skies: a model for each time of day",
+    "ambientmusic": "Music of areas (.bmu in the music folder)", "ambientsound": "Background sounds of areas (.wav, .bmu in the ambient folder)",
+    "cloakmodel": "Shapes of cloaks", "wingmodel": "Wings", "tailmodel": "Tails", "phenotype": "Builds of bodies: normal, heavy, riding",
+    "parts_robe": "Robes, and which parts of the body each hides", "armor": "What an armor class means: weight, dexterity limit, spell failure",
+    "capart": "Parts of the body that armor covers", "damagetypes": "Kinds of damage", "damagehitvisual": "The effect that shows when damage of a kind hits",
+    "creaturespeed": "Speeds of creatures", "lightcolor": "Colors of lights on placeables", "tilecolor": "Colors of the lights of tiles",
+    "footstepsounds": "Steps on each kind of ground", "weaponsounds": "How weapons sound on each kind of armor", "inventorysnds": "Sounds of picking items up",
+    "appearancesndset": "Sounds of a body: swings, falls", "surfacemat": "Kinds of ground in walk maps: can one walk or see through, how it sounds",
+    "bodybag": "What a dead creature leaves its things in", "ranges": "Distances in meters: spells, sight", "ruleset": "Numbers and switches of the game's rules",
+    "xptable": "Experience for kills", "exptable": "Experience for levels", "environment": "Ready settings of light and weather for areas",
+    "metamagic": "Metamagic and how many levels it costs", "spellschools": "Schools of magic", "statescripts": "Scripts of poison, disease and other states",
+    "ammunitiontypes": "How missiles look and sound", "categories": "What the AI uses a spell or feat for", "packages": "Ready choices for leveling a class up",
+    "gender": "Sexes", "creaturesize": "Sizes of creatures", "savingthrowtypes": "What a saving throw is against", "keymap": "Keys of the game",
+    "chargenclothes": "Clothes of new characters", "hen_companion": "Animal companions", "hen_familiar": "Familiars", "loadhints": "Tips on loading screens",
+}
+
+FAMILIES = (  # tables with many brothers
+    (r"cls_feat_.*", "Feats a class gets or may choose", {"FeatIndex": "the feat >feat", "List": "0 may be chosen, 1 also as a bonus feat, 2 only as a bonus feat, 3 given for free",
+                                                          "GrantedOnLevel": "the level that gives it, -1: not given", "OnMenu": "1: a button in the radial menu"}),
+    (r"cls_skill_.*", "Skills of a class", {"SkillIndex": "the skill >skills", "ClassSkill": "1: costs one point, 0: two"}),
+    (r"cls_bfeat_.*", "How many bonus feats a class gets at each level", {}), (r"cls_atk_.*", "Attack bonus at each level", {}),
+    (r"cls_savthr_.*", "Saving throws at each level", {}), (r"cls_spgn_.*", "Spells per day at each level", {}), (r"cls_spkn_.*", "Spells known at each level", {}),
+    (r"cls_stat_.*", "Abilities and armor a class gains by level", {}),
+    (r"cls_pres_.*", "What a prestige class needs", {}), (r"race_feat_.*", "Feats of a race", {"FeatIndex": "the feat >feat"}),
+    (r"parts_.*", "Numbers of a piece of armor the toolset offers. The row is the number in the model's name", {}),
+    (r"itmwiz.*", "What the toolset's item wizard may give at random", {}), (r".*_edge", "How the tiles of a tileset meet the area's edge", {}),
+    (r"iprp_.*", "Choices or strengths of an item property", {}),
+)
+
+EFFECT = "effect model on the caster's {} while {}"
+COLUMNS = {
+    "spells": {
+        "IconResRef": "icon, 32 x 32", "School": "A abjuration, C conjuration, D divination, E enchantment, V evocation, I illusion, N necromancy, T transmutation, G general",
+        "Range": "P self, T touch, S 8 m, M 20 m, L 40 m", "VS": "v: spoken, fails when silenced; s: gestures, fails in armor",
+        "MetaMagic": "added up: 0x01 empower, 0x02 extend, 0x04 maximize, 0x08 quicken, 0x10 silent, 0x20 still",
+        "TargetType": "added up: 0x01 self, 0x02 creature, 0x04 ground, 0x08 item, 0x10 door, 0x20 placeable, 0x40 trigger", "ImpactScript": "script that does the effect",
+        "Bard": "spell level for bards, empty: can't", "Cleric": "spell level for clerics", "Druid": "spell level for druids", "Paladin": "spell level for paladins",
+        "Ranger": "spell level for rangers", "Wiz_Sorc": "spell level for wizards and sorcerers", "Innate": "its own level, for items and creatures",
+        "ConjTime": "milliseconds of chanting", "ConjAnim": "chanting: head (hands up) or hand (hands in front)", "ConjHeadVisual": EFFECT.format("head", "chanting"),
+        "ConjHandVisual": EFFECT.format("hands", "chanting"), "ConjGrndVisual": EFFECT.format("feet", "chanting"), "ConjSoundVFX": "sound of the magic while chanting",
+        "ConjSoundMale": "a man's chant", "ConjSoundFemale": "a woman's chant", "CastAnim": "letting go: out, up, area, self, touch, attack (weapon)",
+        "CastTime": "milliseconds of letting go", "CastHeadVisual": EFFECT.format("head", "letting go"), "CastHandVisual": EFFECT.format("hands", "letting go"),
+        "CastGrndVisual": EFFECT.format("feet", "letting go"), "CastSound": "sound of letting go", "Proj": "1: something flies to the target", "ProjModel": "model that flies",
+        "ProjType": "how it flies: homing, ballistic (in a curve), accelerating, spiral, bounce, linked", "ProjSpwnPoint": "where it begins: hand, head, monster0-4, halo",
+        "ProjSound": "sound in flight", "ProjOrientation": "path: turns along its way", "ImmunityType": "what immunity protects from it", "ItemImmunity": "1: items can protect from this very spell",
+        **{f"SubRadSpell{n}": "choice in its radial menu >spells" for n in range(1, 6)}, "Category": "what the AI uses it for >categories-1", "Master": "spell whose choice this is >spells",
+        "UserType": "1 spell, 2 special ability, 3 feat, 4 item power", "SpellDesc": "description", "UseConcentration": "1: a hit can break it",
+        "SpontaneouslyCast": "1: a cleric can cast it in place of another (healing, harming)", "AltMessage": "message in place of 'casts ...'", "HostileSetting": "1: hostile, the target fights back",
+        "FeatID": "the feat that casts it; for a choice of a feat 65536 x number + feat >feat", "Counter1": "spell that counters it >spells", "Counter2": "spell that counters it >spells",
+        "HasProjectile": "1: the script waits until it lands", "TargetShape": "area shown while aiming: sphere, cone, rectangle, hsphere",
+        "TargetSizeX": "its radius or length in meters", "TargetSizeY": "its width in meters",
+        "TargetFlags": "added up: 1 harms enemies, 2 harms allies, 4 helps allies, 8 leaves the caster out, 16 begins at the caster, 32 not with a chosen target"},
+    "visualeffects": {
+        "Type_FD": "D lasts (duration), F once (instant), B beam, P projectiles", "OrientWithGround": "1: lies along the ground", "Imp_HeadCon_Node": "model at the head when it begins",
+        "Imp_Impact_Node": "model in the middle of the body", **{f"Imp_Root_{s}_Node": f"model at the feet of {w} targets" for s, w in zip("SMLH", ("small", "medium", "large", "huge"))},
+        "ProgFX_Impact": "extra effect at the beginning >progfx", "SoundImpact": "sound at the beginning", "ProgFX_Duration": "effect that lasts >progfx", "SoundDuration": "looping sound",
+        "ProgFX_Cessation": "extra effect at the end >progfx", "SoundCessastion": "sound at the end", "Ces_HeadCon_Node": "model at the head when it ends", "Ces_Impact_Node": "model in the middle when it ends",
+        **{f"Ces_Root_{s}_Node": f"model at the feet of {w} targets when it ends" for s, w in zip("SMLH", ("small", "medium", "large", "huge"))},
+        "ShakeType": "the screen shakes: 1 or 2", "ShakeDelay": "seconds until it shakes", "ShakeDuration": "seconds it shakes", "LowViolence": "model for the setting without blood", "LowQuality": "model for weak computers",
+        "OrientWithObject": "1: turns with the target"},
+    "progfx": {"Type": "1 skin over the body, 2 shiny surface, 3 glow, 4 light, 5 transparency, 6 pulsing aura, 7 beam, 8 removes the model, 9 breaks into pieces, 10 and 11 several projectiles, "
+                       "12 failed spell, 13 freezes movements"},
+    "vfx_persistent": {"SHAPE": "C circle, R rectangle", "RADIUS": "meters", "WIDTH": "meters", "LENGTH": "meters", "ONENTER": "script for whoever enters", "ONEXIT": "script for whoever leaves",
+                       "HEARTBEAT": "script every 6 seconds", "DurationVFX": "effect on the creature that carries it >visualeffects", **{f"MODEL0{n}": "model that appears again and again in it" for n in (1, 2, 3)},
+                       **{f"NUMACT0{n}": f"how many of model {n} at a time" for n in (1, 2, 3)}, **{f"DURATION0{n}": f"milliseconds model {n} lives" for n in (1, 2, 3)}},
+    "appearance": {
+        "RACE": "its model (type P: the letter of the body, as d in pmd0)", "MODELTYPE": "P a body of parts that wears armor, S one model without held items, F with weapons, L large with weapons; W wings and T tail can be put on",
+        "ENVMAP": "shine of the skin", "BLOODCOLR": "R red, G green, Y yellow, W white (bones), N none", "WEAPONSCALE": "size of what it holds",
+        "MOVERATE": "its speed, a 2DAName of creaturespeed.2da", "WALKDIST": "meters its feet push back per walk loop: wrong ones slide", "RUNDIST": "the same for a run",
+        "PERSPACE": "radius in meters it takes when walking", "CREPERSPACE": "radius in a fight", "HEIGHT": "height in meters for the camera and texts", "HITDIST": "how near others come to hit it",
+        "PREFATCKDIST": "how near it goes to hit", "TARGETHEIGHT": "blows at it go H high or L low", "RACIALTYPE": "left over: a creature's race is in its blueprint", "HASLEGS": "1: has legs", "HASARMS": "1: has arms",
+        "PORTRAIT": "portrait of the toolset, a file name", "SIZECATEGORY": "its size >creaturesize", "PERCEPTIONDIST": "how far it sees >ranges", "FOOTSTEPTYPE": "its steps, -1 none >footstepsounds",
+        "SOUNDAPPTYPE": "sounds of its body >appearancesndset", "HEADTRACK": "1: its head follows people", "HEAD_ARC_H": "how far its head turns sideways, degrees", "HEAD_ARC_V": "and up and down",
+        "HEAD_NAME": "the bone of its head", "BODY_BAG": "what it leaves when dead >bodybag", "TARGETABLE": "1: can be clicked"},
+    "placeables": {"LightColor": "light it gives >lightcolor", "LightOffsetX": "meters", "LightOffsetY": "meters", "LightOffsetZ": "how high the light is, meters", "SoundAppType": "its sounds >placeableobjsnds",
+                   "ShadowSize": "1: throws a shadow", "BodyBag": "what stays when it is destroyed >bodybag", "LowGore": "model for the setting without blood", "Reflection": "picture it reflects", "Static": "1: may be scenery without states"},
+    "baseitems": {
+        "label": "name for the toolset", "InvSlotWidth": "squares in the inventory", "InvSlotHeight": "squares in the inventory",
+        "EquipableSlots": "added up: 0x1 head, 0x2 chest, 0x4 boots, 0x8 arms, 0x10 right hand, 0x20 left hand, 0x40 cloak, 0x80 and 0x100 rings, 0x200 neck, 0x400 belt, 0x800 arrows, 0x1000 bullets, 0x2000 bolts, 0x1C000 creature weapons",
+        "CanRotateIcon": "1: lies across in the quick bar", "ModelType": "0 one model, 1 one model with colors, 2 three parts, 3 armor", "ItemClass": "beginning of its files: wswls gives wswls_t_011 and iwswls_t_011",
+        "GenderSpecific": "1: other pictures for women", "DefaultModel": "model on the ground", "DefaultIcon": "icon if it has none", "Container": "1: holds items",
+        "WeaponWield": "how it is held: empty one hand, 1 not a weapon, 4 pole, 5 bow, 6 crossbow, 7 shield, 8 double, 9 creature weapon, 10 sling, 11 thrown",
+        "WeaponType": "1 piercing, 2 bludgeoning, 3 slashing, 4 slashing and piercing, 5 bludgeoning and piercing", "WeaponSize": "1 tiny, 2 small, 3 medium, 4 large",
+        "RangedWeapon": "left over from the makers, filled for ranged weapons", "NumDice": "dice of damage", "DieToRoll": "their sides", "CritThreat": "critical hits: 1 on 20, 2 on 19-20, 3 on 18-20", "CritHitMult": "damage of a critical hit times this",
+        "BaseCost": "price", "Stacking": "how many lie on one square", "ItemMultiplier": "price of its properties times this", "InvSoundType": "sound of picking it up >inventorysnds",
+        "PropColumn": "which column of itemprops.2da says what properties it can have", "StorePanel": "page in shops: 0 armor, 1 weapons, 2 potions and scrolls, 3 magic, 4 other",
+        **{f"ReqFeat{n}": "one of these feats is needed to use it >feat" for n in range(5)}, "AC_Enchant": "kind of armor bonus: 0 dodge, 1 natural, 2 armor, 3 shield, 4 deflection", "BaseAC": "armor class", "ArmorCheckPen": "penalty on skills",
+        "TenthLBS": "weight in tenths of a pound", "WeaponMatType": "its sounds >weaponsounds", "AmmunitionType": "what it shoots: 1 arrow, 2 bolt, 3 bullet, 4 dart, 5 shuriken, 6 throwing axe >ammunitiontypes-1", "ArcaneSpellFailure": "percent",
+        "ILRStackSize": "how many count for the level needed to use it", "IsMonkWeapon": "1: monks get their extra attacks", "WeaponFinesseMinimumCreatureSize": "smallest creature that can use Weapon Finesse with it",
+        **{c: "the feat for this weapon >feat" for c in ("WeaponFocusFeat", "EpicWeaponFocusFeat", "WeaponSpecializationFeat", "EpicWeaponSpecializationFeat", "WeaponImprovedCriticalFeat",
+                                                          "EpicWeaponOverwhelmingCriticalFeat", "EpicWeaponDevastatingCriticalFeat", "WeaponOfChoiceFeat")}},
+    "feat": {
+        "FEAT": "its name", **{f"MIN{a}": f"{w} it needs" for a, w in zip(("STR", "DEX", "INT", "WIS", "CON", "CHA"), ("strength", "dexterity", "intelligence", "wisdom", "constitution", "charisma"))},
+        "MINATTACKBONUS": "attack bonus it needs", "MINSPELLLVL": "spell level one must cast", "PREREQFEAT1": "needs this feat >feat", "PREREQFEAT2": "and this one >feat", "GAINMULTIPLE": "1: can be taken again",
+        "EFFECTSSTACK": "1: adds up", "ALLCLASSESCANUSE": "1: everybody may take it, else the cls_feat_ tables say who", "CATEGORY": "what the AI uses it for >categories-1", "SPELLID": "the row it casts >spells",
+        "SUCCESSOR": "the better feat that takes its place >feat", "USESPERDAY": "uses per day, -1 without limit", "MASTERFEAT": "its group in the list >masterfeats", "TARGETSELF": "1: works on oneself at once",
+        **{f"OrReqFeat{n}": "one of these is enough >feat" for n in range(5)}, "REQSKILL": "skill it needs >skills", "ReqSkillMinRanks": "points in it", "REQSKILL2": "second skill >skills", "Constant": "its name in scripts",
+        "TOOLSCATEGORIES": "page in the toolset: 1 fighting, 2 active fighting, 3 defense, 4 magic, 5 skills and others, 6 class and race", "MinLevel": "level it needs", "MinLevelClass": "in this class >classes", "MaxLevel": "not after this level",
+        "PreReqEpic": "1: only from level 21 on", "ReqAction": "0: takes no action"},
+    "racialtypes": {"Appearance": "its usual body >appearance", "Favored": "favored class, empty: any >classes", "PlayerRace": "1: players may choose it", "ToolsetDefaultClass": "class the toolset begins with >classes",
+                    "FavoredEnemyFeat": "the ranger's feat against it >feat", "FeatsTable": "table of its feats"},
+    "classes": {"HitDie": "hit points per level", "PlayerClass": "1: players may choose it", "SpellCaster": "1: casts spells", "SkillPointBase": "skill points per level", "PrimaryAbil": "its main ability",
+                "AlignRestrict": "added up, not allowed: 0x01 neutral, 0x02 lawful, 0x04 chaotic, 0x08 good, 0x10 evil", "AlignRstrctType": "what that is about: 0x1 lawful to chaotic, 0x2 good to evil",
+                "InvertRestrict": "1: only those are allowed", "Package": "its usual package >packages", "Constant": "its name in scripts", "MaxLevel": "last level, 0: no limit"},
+    "skills": {"Untrained": "1: works without points", "KeyAbility": "its ability", "ArmorCheckPenalty": "1: armor hinders", "AllClassesCanUse": "1: everybody may learn it", "Constant": "its name in scripts", "HostileSkill": "1: angers its target"},
+    "domains": {**{f"Level_{n}": f"extra spell of level {n} >spells" for n in range(1, 10)}, "GrantedFeat": "its feat >feat", "CastableFeat": "1: the feat is used, 0: it always works"},
+    "iprp_spells": {"CasterLvl": "caster level", "InnateLvl": "spell level", "SpellIndex": "the spell >spells", "PotionUse": "1: on potions", "WandUse": "1: on wands", "GeneralUse": "1: on other items", "Icon": "icon of its scroll"},
+    "iprp_onhitspell": {"SpellIndex": "the spell >spells"}, "iprp_feats": {"FeatIndex": "the feat >feat"},
+    "itempropdef": {"SubTypeResRef": "table with its choices", "CostTableResRef": "its strengths and prices >iprp_costtable", "Param1ResRef": "its extra choice >iprp_paramtable", "Cost": "price, or empty if the choice has it",
+                    "GameStrRef": "text on the item in the game", "Name": "name in the toolset"},
+    "iprp_onhit": {"Param1ResRef": "extra choice >iprp_paramtable"}, "iprp_monsterhit": {"Param1ResRef": "extra choice >iprp_paramtable"}, "iprp_saveelement": {"SavingThrowType": ">savingthrowtypes"},
+    "polymorph": {"AppearanceType": "the body >appearance", "RacialType": "the race >racialtypes", "PortraitId": "the portrait >portraits", "Portrait": "the portrait's file", "HideItem": "skin with its properties", "EQUIPPED": "weapon in its hand",
+                  "NATURALACBONUS": "armor bonus", "HPBONUS": "extra hit points", "SoundSet": "its voice >soundset", **{f"SPELL{n}": "ability with 3 uses >spells" for n in (1, 2, 3)},
+                  "MergeW": "1: keeps the properties of the weapon", "MergeI": "1: of jewelry and boots", "MergeA": "1: of armor, helmet and shield"},
+    "portraits": {"BaseResRef": "its pictures: po_ + this + h, l, m, s, t", "Sex": "0 man, 1 woman, 2 both, 3 other, 4 none", "Race": "for the toolset's filter >racialtypes", "InanimateType": "kind of thing, for things: a row of placeabletypes", "Plot": "1: not offered to players",
+                  "LowGore": "without blood"},
+    "soundset": {"RESREF": "the .ssf file", "GENDER": "0 man, 1 woman", "TYPE": "0 player, 1 henchman, 2 full, 3 part, 4 monster >soundsettype"},
+    "genericdoors": {"BlockSight": "1: one can't see through", "VisibleModel": "1: has a model, 0: only a passage", "SoundAppType": "its sounds >placeableobjsnds"},
+    "doortypes": {"TileSet": "the tileset it belongs to", "BlockSight": "1: one can't see through", "VisibleModel": "1: has a model, 0: only a passage", "SoundAppType": "its sounds >placeableobjsnds"},
+    "traps": {"TrapScript": "what it does", "SetDC": "to set it", "DetectDCMod": "to find it", "DisarmDCMod": "to disarm it", "TrapName": "its name", "ResRef": "its kit"},
+    "damagetypes": {"DamageTypeGroup": ">damagetypegroups"}, "damagehitvisual": {"VisualEffectID": ">visualeffects", "RangedEffectID": ">visualeffects"},
+    "metamagic": {"FeatRequired": "needs >feat", "LevelAdjustment": "levels it costs"}, "cloakmodel": {"HIDEWING": "1: hides wings", "HIDETAIL": "1: hides a tail"},
+    "skyboxes": {"CYCLICAL": "1: changes with the time of day"}, "loadscreens": {"BMPResRef": "its picture", "TileSet": "offered for this tileset"},
+}
+
+
+def columns_of(name):
+    """-> (what the table is, {column in small letters: (what it means, the table it points to or None)})"""
+    about, own = ABOUT.get(name, ""), dict(COLUMNS.get(name, {}))
+    for pattern, text, more in FAMILIES:
+        if re.fullmatch(pattern, name):
+            about, own = about or text, {**more, **own}
+            break
+    out = {}
+    for column, text in own.items():
+        words, _, target = text.partition(">")
+        out[column.lower()] = words.strip(), target.strip() or None
+    return about, out

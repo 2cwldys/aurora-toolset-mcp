@@ -61,8 +61,9 @@ Buildings you made with the tile maker take on the roofs, walls and wood of the 
 Changes go into a hak of your own, and the agent adds it to the module. Your areas stay as they are. Whoever plays the module needs that hak.
 
 ## Haks and 2da tables
-Ask what is in a hak, why two haks don't work together, or what a row of a table says. The agent can change rows and add new ones: it starts from the
-table your module uses now, and puts the result into a hak of your own. It never changes a hak that someone else made.
+Ask what is in a hak, what is broken in it, why two haks don't work together, or what a table, a column or a row means. The agent can change rows and add new
+ones: it starts from the table your module uses now, and puts the result into a hak of your own. It can also join the tables of several haks, so that the
+rows of all of them count. It never changes a hak that someone else made.
 
 ## New models
 Say what you want, such as "a well with a roof and a lantern", or give the agent a `.glb` file. It makes a placeable of it in a hak of your own: you

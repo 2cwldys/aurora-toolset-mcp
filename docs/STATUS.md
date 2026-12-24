@@ -30,6 +30,8 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 | Sharper textures | Wood, stone, cloth, chainmail and skin of the game at four times the size: colors compared, seams looked at, a mill with them seen in the toolset, and an armor of 1024 pixels in the item's colors |
 | Armor pieces | Torso, both shoulders, hands and feet of a copied chainmail changed in the toolset's window and read back from the saved module; the other pieces unchanged |
 | New monsters | A soft one on the troll's bones and a hard one on the stone golem's, also at 0.45 of the size: poses, shadows, portraits and blueprints seen in the toolset beside the originals. Bones and skin weights read from all 495 visible whole-model creatures of the game. Walking and fighting only show in the game |
+| Tables explained | 72 tables and over 300 columns; every link to another table compared with all rows of the game |
+| Haks checked and joined | Two haks of this project looked through, real leftovers found; two versions of a table joined and read back; a new row in the free numbers placed in the toolset |
 | Haks | Added to a module by name; the module built again and saved |
 | Trapped creatures | One in new woods was moved to free ground, and the area saved |
 | Fast mode | All one-call tools; also with the local agent. Eight kinds of jobs in one run of 90 seconds, recorded |

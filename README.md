@@ -121,7 +121,7 @@ Searches the game's own scripts and tables to see how something was done
 Knows every tileset you have, [changes them, and makes new ones](#-tilesets)
 
 **🗃️ Haks and 2da tables**<br>
-Looks into haks, finds what they fight over, changes table rows, and packs your own
+Explains any table and row in plain words, finds what is missing or broken in a hak, joins tables that fight, and packs your own
 
 **🔨 New models**<br>
 Turns models from Blender into [placeables, items, armor and monsters](#-new-models), with inventory icons and portraits

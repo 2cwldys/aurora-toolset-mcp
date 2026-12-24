@@ -1,0 +1,482 @@
+"""Understands 2da tables and haks: what a column means and points to, a row in words, what is broken, what belongs together, and tables of several haks made one."""
+import difflib
+import functools
+import io
+import re
+import struct
+import time
+from collections import Counter, defaultdict
+from pathlib import Path
+
+from nwn import erf, gff
+
+import content
+import hakbox
+import meanings
+import palette
+from sharper import ICONS
+from hakbox import Table, spans, table_name
+from tilebook import base
+from tilemix import meshes
+
+MODELS, PICTURES, SOUNDS, SCRIPTS = ("mdl",), ("tga", "dds", "plt"), ("wav", "bmu"), ("ncs", "nss")
+KINDS = {"mdl": "model", "tga": "picture", "dds": "picture", "plt": "picture", "wav": "sound", "ncs": "script", "nss": "script", "2da": "table", "uti": "item", "utc": "creature", "utd": "door",
+         "utp": "placeable", "utm": "shop", "ssf": "voice", "set": "tileset", "ids": "tileset", "mtr": "material", "shd": "shader"}
+SAME = {"picture": PICTURES, "sound": SOUNDS, "script": SCRIPTS, "tileset": ("set",)}
+NUMBER = re.compile(r"-?\d+(\.\d+)?|0x[0-9a-fA-F]+")
+OWN_TEXT = 0x1000000  # numbers from here on are texts of the module's own .tlk
+
+
+class Shelf:
+    """The files of some haks, the first one first, and below them the game's"""
+    def __init__(self, haks=()):
+        self.haks, self.game, self.tables, self.archives = [h.lower().removesuffix(".hak") for h in haks], base(), {}, {}
+        for hak in self.haks:
+            if (path := hakbox.hak_path(hak)).is_file():
+                self.archives[hak] = erf.Reader(io.BytesIO(path.read_bytes()) if path.stat().st_size < 3e8 else path.open("rb"))
+        self.names = {hak: {n.lower(): n for n in archive.filenames} for hak, archive in self.archives.items()}
+        self.endings = defaultdict(set)
+        for names in (self.game, *self.names.values()):
+            for name in names:
+                stem, _, ending = name.lower().rpartition(".")
+                self.endings[stem].add(ending)
+
+    def holders(self, name):
+        return [hak for hak in self.haks if name in self.names.get(hak, ())]
+
+    def get(self, name):
+        if holders := self.holders(name):
+            return self.archives[holders[0]][self.names[holders[0]][name]]
+        return self.game[name] if name in self.game else None
+
+    def table(self, name):
+        name = table_name(name)
+        if name not in self.tables:
+            try:
+                data = self.get(name)
+                self.tables[name] = Table(data) if data else None
+            except ValueError:
+                self.tables[name] = None
+        return self.tables[name]
+
+    @functools.cache
+    def original(self, name):
+        """The game's own version of a table, or None"""
+        try:
+            return Table(self.game[name]) if name in self.game else None
+        except ValueError:
+            return None
+
+
+# ---- what a column is ------------------------------------------------------------
+class Column:
+    """kind: text (a number of the game's texts), file, row (of another table), table, choice, number or name; ending: the usual file; to: the other table"""
+    def __init__(self, shelf, table, name, index):
+        plain, header = name.removesuffix(".2da"), table.columns[index]
+        self.name, (_, known) = header, meanings.columns_of(plain)
+        self.means, to = known.get(header.lower(), ("", None))
+        self.to, _, back = (to or "").partition("-")
+        self.back = int(back or 0)  # some count from 1
+        own = shelf.original(table_name(name))
+        cells = [r[index] for r in table.rows if index < len(r) and r[index] is not None]
+        if own:  # what is usual says the game's own table, not one that may be broken
+            at = next((n for n, c in enumerate(own.columns) if c.lower() == header.lower()), None)
+            cells = at is not None and [r[at] for r in own.rows if r[at] is not None] or cells
+        self.values = Counter(cells)
+        words = [v for v in self.values if not NUMBER.fullmatch(v)]
+        self.kind, self.ending, self.share = "name", None, 0
+        if self.to:
+            self.kind = "row"
+        elif words and len(words) * 2 >= len(self.values):
+            found = Counter(KINDS[e] for v in words for e in {min(k) for k in [shelf.endings.get(v.lower(), set()) & set(KINDS)] if k})
+            kind, hits = found.most_common(1)[0] if found else ("", 0)
+            if hits >= 0.6 * len(words):
+                self.kind, self.ending, self.share = "table" if kind == "table" else "file", kind, hits / len(words)
+            elif len(self.values) <= 12:
+                self.kind = "choice"
+        elif self.values and all(NUMBER.fullmatch(v) for v in self.values):
+            whole = [int(v) for v in self.values if v.isdigit()]
+            large = [v for v in whole if v >= 100]
+            named = re.search(r"(?i)str_?ref|name|desc|plural|lower|text|^feat$|statref|biography|^short$|altmessage", header)
+            if named and whole and len(large) * 2 >= len(whole) and sum(bool(palette.text_of(v)) for v in large[:40]) >= 0.5 * len(large[:40]):
+                self.kind = "text"
+            else:
+                self.kind = "choice" if len(self.values) <= 8 else "number"
+
+    def usual(self):
+        if self.kind in ("choice", "row") and len(self.values) <= 14:
+            return "values " + ", ".join(f"{v} ({n}x)" for v, n in self.values.most_common(14))
+        if self.kind == "number":
+            numbers = sorted(float(v) if "x" not in v.lower() else int(v, 16) for v in self.values.elements())
+            return f"{numbers[0]:g} to {numbers[-1]:g}, usually {numbers[len(numbers) // 2]:g}" if numbers else ""
+        return f"for example {', '.join(v for v, _ in self.values.most_common(3))}" if self.values else "never used"
+
+    def what(self):
+        kind = {"text": "text in the game, by number", "file": f"name of a {self.ending}", "table": "name of another table", "row": f"row of {self.to}.2da", "choice": "", "number": "", "name": ""}[self.kind]
+        return ", ".join(w for w in (self.means, kind) if w)
+
+
+def label(table, number):
+    """What people call a row"""
+    if table is None or not 0 <= number < len(table.rows):
+        return None
+    row = table.rows[number]
+    if hakbox.unused(row):
+        return None
+    at = next((n for n, c in enumerate(table.columns) if c.lower() in ("label", "lable", "featlabel", "skilllabel", "scriptingname")), 0)
+    name = row[at] or next((c for c in row if c), None)
+    if name and name.isdigit():
+        name = text(int(name)) or name
+    return name
+
+
+def text(number, custom=None):
+    if number >= OWN_TEXT:
+        return (custom or {}).get(number - OWN_TEXT) or f"text {number - OWN_TEXT} of the module's own .tlk"
+    return palette.text_of(number)
+
+
+def told(shelf, column, value, short=90):
+    """-> (what a cell says in words, what is wrong with it or None)"""
+    if value is None:
+        return "", None
+    if column.kind == "text" and value.isdigit():
+        words = text(int(value))
+        return (f'"{words[:short]}{"..." if len(words) > short else ""}"', None) if words else ("", None if value in column.values or value == "0" else f"there is no text {value}")
+    if column.kind == "row" and re.fullmatch(r"-?\d+", value):
+        number = int(value) - column.back
+        if number < 0:
+            return "none", None
+        other = shelf.table(column.to)
+        if column.to == "feat" and number >= 65536:  # a choice of a feat
+            number %= 65536
+        name = label(other, number)
+        if other is None or name:
+            return (f"{column.to} {number}" + (f" {name}" if name else ""), None)
+        return "", None if value in column.values else f"{column.to}.2da has no row {number}" if number >= len(other.rows) else f"row {number} of {column.to}.2da is empty"
+    if column.kind in ("file", "table") and not NUMBER.fullmatch(value):
+        endings = {"table": ("2da",)}.get(column.ending) or SAME.get(column.ending) or [e for e, k in KINDS.items() if k == column.ending]
+        if set(endings) & shelf.endings.get(value.lower(), set()):
+            return "", None
+        return "", f"there is no {column.ending} {value}" if column.share > 0.9 and value not in column.values else None
+    return "", None
+
+
+def chosen(means, value):
+    """Of a list such as "S 8 m, M 20 m" only what this value says; "added up" is taken apart"""
+    head, _, rest = means.partition("added up: ")
+    if rest and not head and NUMBER.fullmatch(value):
+        number, bits = int(value, 0) if "." not in value else 0, []
+        for part in rest.split(", "):
+            if bit := re.match(r"(0x[0-9a-fA-F]+|\d+) (.+)", part):
+                bits += [bit[2]] if number & int(bit[1], 0) else []
+        return ", ".join(bits) or "none"
+    parts = [m.groups() for p in means.split(", ") if (m := re.match(r"(?:.*: )?(-?\w+)(?: and \w+)?:? (.+)", p))]
+    if yes := re.match(r"1: (.+)", means):
+        return yes[1] if value == "1" else f"no: {yes[1]}" if value == "0" else means
+    if len(parts) > 1 and (hit := [w for v, w in parts if v.lower() == value.lower()]):
+        return hit[0]
+    return means
+
+
+def columns(shelf, name):
+    table = shelf.table(name)
+    return [Column(shelf, table, table_name(name), n) for n in range(len(table.columns))]
+
+
+# ---- a whole table, and one row -----------------------------------------------------
+def pointed_at_by(shelf, name):
+    """[(table, column)] whose numbers are rows of this table"""
+    plain, out = name.removesuffix(".2da"), []
+    here = lambda words: ">" in words and words.rpartition(">")[2].partition("-")[0] == plain
+    for table, cells in meanings.COLUMNS.items():
+        out += [(table, c) for c, words in cells.items() if here(words)]
+    for pattern, _, cells in meanings.FAMILIES:
+        for column, words in cells.items():
+            if here(words):
+                out += [(n[:-4], column) for n in sorted(shelf.game) if n.endswith(".2da") and re.fullmatch(pattern, n[:-4])]
+    return out
+
+
+def found_row(table, wanted):
+    """A number, or what somebody calls it"""
+    if re.fullmatch(r"\d+", str(wanted)):
+        if int(wanted) >= len(table.rows):
+            raise ValueError(f"There is no row {wanted}: the table has rows 0 to {len(table.rows) - 1}")
+        return int(wanted)
+    plain = lambda v: re.sub(r"[^a-z0-9]+", "", str(v).lower())
+    names = {}
+    for n in range(len(table.rows)):
+        for cell in (label(table, n), *[c for c in table.rows[n][:4] if c]):
+            names.setdefault(plain(text(int(cell)) if cell and cell.isdigit() and int(cell) > 100 else cell or ""), n)
+    key = plain(wanted)
+    if key in names:
+        return names[key]
+    near = [n for n in names if key and key in n] or difflib.get_close_matches(key, names, 8, 0.6)
+    if len(near) == 1:
+        return names[near[0]]
+    raise ValueError(f"No row is called {wanted!r}." + (f" Similar: {', '.join(f'{names[n]} {label(table, names[n])}' for n in near[:12])}" if near else ""))
+
+
+def about_table(shelf, name):
+    """What it is for, what each column means, and where there is room"""
+    name, table = table_name(name), shelf.table(name)
+    if table is None:
+        near = difflib.get_close_matches(name, [n for n in shelf.game if n.endswith(".2da")], 8, 0.6)
+        raise ValueError(f"There is no {name} in the module's haks or the game." + (f" Similar: {', '.join(near)}" if near else ""))
+    holders, about = shelf.holders(name), meanings.columns_of(name[:-4])[0]
+    out = [f"{name}, from {f'the hak {holders[0]}' if holders else 'the base game'}: {len(table.rows)} rows. {about + '.' if about else ''}".strip()]
+    if len(holders) > 1:
+        out.append(f"CONFLICT: {', '.join(holders)} all have it, and only {holders[0]}'s counts. merge_2da makes one of them.")
+    out += [f"Note: {note}" for note in table.notes]
+    for column in columns(shelf, name):
+        out.append(f"- {column.name}: " + "; ".join(w for w in (column.what(), column.usual()) if w))
+    if users := pointed_at_by(shelf, name):
+        by = defaultdict(list)
+        for other, column in users:
+            by[other].append(column)
+        out.append("Its rows are used by: " + "; ".join(f"{t} ({', '.join(c[:4])}{' ...' if len(c) > 4 else ''})" for t, c in list(by.items())[:12])
+                   + (f"; and {len(by) - 12} more tables" if len(by) > 12 else "") + ".")
+    if free := hakbox.room(table):
+        out.append(f"Free for your own rows: {spans(free)}. change_2da with \"row\": \"new\" takes the first one.")
+    else:
+        out.append("New rows go to the end.")
+    return "\n".join(out)
+
+
+def about_row(shelf, name, wanted):
+    """Every cell in words, what is broken, and what uses this row"""
+    name = table_name(name)
+    if shelf.table(name) is None:
+        return about_table(shelf, name)
+    table = shelf.table(name)
+    number = found_row(table, wanted)
+    row, wrong, out = table.rows[number], [], []
+    origin = shelf.holders(name)
+    out.append(f"{name} row {number}, {label(table, number) or 'empty'} (from {f'the hak {origin[0]}' if origin else 'the base game'})")
+    for column, value in zip(columns(shelf, name), row):
+        if value is None:
+            continue
+        said, problem = told(shelf, column, value, 300)
+        if problem:
+            wrong.append(f"{column.name}: {problem}")
+        if column.kind == "file" and not problem:
+            said = said or f"a {column.ending}"
+        out.append(f"- {column.name} = {value}" + "".join(f"; {w}" for w in (said, chosen(column.means, value)) if w))
+    if empty := [c for c, v in zip(table.columns, row) if v is None]:
+        out.append(f"Empty: {', '.join(empty)}")
+    if origin and (before := shelf.original(name)):
+        if number < len(before.rows):
+            changed = [f"{c} {before.rows[number][before.column(c)] or '****'} -> {v or '****'}" for c, v in zip(table.columns, row)
+                       if c in before.columns and before.rows[number][before.column(c)] != v]
+            out.append(f"Changed from the game's: {', '.join(changed)}" if changed else "The same as the game's.")
+        else:
+            out.append("The game itself has no such row.")
+    users = []
+    for other, column in pointed_at_by(shelf, name):
+        there = shelf.table(other)
+        if there is None or column.lower() not in [c.lower() for c in there.columns]:
+            continue
+        at, counted = there.column(column), 1 if meanings.COLUMNS.get(other, {}).get(column, "").endswith("-1") else 0
+        users += [f"{other} {n} {label(there, n) or ''}".strip() + f" ({column})" for n, r in enumerate(there.rows) if r[at] and r[at].isdigit() and (
+            int(r[at]) - counted == number or name == "feat.2da" and int(r[at]) >= 65536 and int(r[at]) % 65536 == number)]
+    if users:
+        out.append(f"Used by {len(users)} rows of other tables: {'; '.join(users[:15])}{' ...' if len(users) > 15 else ''}")
+    out += [f"BROKEN: {w}" for w in wrong]
+    return "\n".join(out)
+
+
+def broken(shelf, name, rows=None, most=12):
+    """What rows of a table point to that isn't there. rows: only these, else those that differ from the game's"""
+    table, out = shelf.table(name), []
+    if table is None:
+        return [f"{table_name(name)} can't be read"]
+    if rows is None:
+        own = shelf.original(table_name(name))
+        rows = [n for n, r in enumerate(table.rows) if own is None or n >= len(own.rows) or r != own.rows[n]]
+    kinds = columns(shelf, name) if rows else []
+    for n in rows:
+        for column, value in zip(kinds, table.rows[n]):
+            if problem := told(shelf, column, value)[1]:
+                out.append(f"row {n} {label(table, n) or ''}".strip() + f", {column.name}: {problem}")
+    return out[:most] + ([f"and {len(out) - most} more"] if len(out) > most else [])
+
+
+# ---- haks -------------------------------------------------------------------------------
+def bones_from(data):
+    """The model whose movements it takes over"""
+    if data[:4] == b"\0\0\0\0":
+        return data[12 + 0x88:12 + 0x88 + 64].split(b"\0")[0].decode("latin1").lower()
+    found = re.search(rb"(?mi)^\s*setsupermodel\s+\S+\s+(\S+)", data)
+    return found[1].decode("latin1").lower() if found else "null"
+
+
+def of_model(data):
+    """-> (pictures it shows, the model it takes its movements from)"""
+    return {p for p, _ in meshes(data)} - {"", "null"}, bones_from(data).replace("null", "")
+
+
+ROW_OF = {"utp": ("placeables", "Appearance"), "utc": ("appearance", "Appearance_Type"), "uti": ("baseitems", "BaseItem")}
+
+
+def check(shelf, hak, seconds=50):
+    """What in a hak belongs together, what is missing, what is broken, and what nothing uses"""
+    hak, begun = hak.lower().removesuffix(".hak"), time.time()
+    if hak not in shelf.archives:
+        hakbox.files_of(hakbox.hak_path(hak))  # says what there is
+    names, archive = shelf.names[hak], shelf.archives[hak]
+    size = hakbox.hak_path(hak).stat().st_size
+    kinds = Counter(n.rsplit(".", 1)[-1] for n in names)
+    out = [f"{hak}.hak: {len(names)} files, {size / 1e6:.1f} MB. " + ", ".join(f"{n} {k}" for k, n in kinds.most_common(12))]
+    wrong, used, unread, things = [], set(), 0, []
+    # models: their pictures and movements
+    lacking = defaultdict(list)
+    for name in sorted(n for n in names if n.endswith(".mdl")):
+        if time.time() - begun > seconds:
+            unread += 1
+            continue
+        try:
+            shown, older = of_model(archive[names[name]])
+        except (struct.error, ValueError, IndexError, UnicodeDecodeError) as problem:
+            wrong.append(f"{name} can't be read as a model ({problem})")
+            continue
+        used |= {name[:-4], older, *shown}
+        for picture in shown:
+            if not shelf.endings.get(picture, set()) & {*PICTURES, "mtr"}:
+                lacking[f"the picture {picture}"].append(name)
+        if older and "mdl" not in shelf.endings.get(older, set()):
+            lacking[f"the model {older}, which has its movements"].append(name)
+    wrong += [f"{', '.join(models[:4])}{f' and {len(models) - 4} more' if len(models) > 4 else ''}: {what} is missing" for what, models in lacking.items()]
+    # tables: rows that point to nothing, and what they use
+    rows_with = defaultdict(list)
+    for name in sorted(n for n in names if n.endswith(".2da")):
+        table = shelf.table(name) if shelf.holders(name)[0] == hak else None
+        if table is None:
+            if shelf.holders(name)[0] != hak:
+                things.append(f"{name} has no effect: {shelf.holders(name)[0]} is higher in the list and has it too. merge_2da joins them")
+            else:
+                wrong.append(f"{name} can't be read as a table")
+            continue
+        wrong += [f"{name}, {w}" for w in broken(shelf, name, most=6)]
+        for number, row in enumerate(table.rows):
+            for cell in row:
+                if cell and not cell.isdigit():
+                    used.add(cell.lower())
+                    if f"{cell.lower()}.mdl" in names and not name.endswith("snds.2da"):
+                        rows_with[cell.lower()].append(f"{name[:-4]} {number}")
+        wrong += [f"{name}: {note}" for note in table.notes]
+    # blueprints: do their rows and scripts exist
+    for name in sorted(n for n in names if n[-3:] in ROW_OF):
+        try:
+            fields = gff.read(io.BytesIO(archive[names[name]]))[0]
+        except (ValueError, struct.error, KeyError) as problem:
+            wrong.append(f"{name} can't be read ({problem})")
+            continue
+        table, field = ROW_OF[name[-3:]]
+        if (there := shelf.table(table)) is not None and field in fields and not label(there, int(fields[field])):
+            wrong.append(f"{name}: {table}.2da has no row {int(fields[field])}")
+        for key, value in fields.items():
+            if key.startswith("On") and value and not shelf.endings.get(str(value).lower(), set()) & {"ncs"}:
+                things.append(f"{name}: the script {value} ({key}) isn't in the haks or the game, so the module must have it")
+    # what belongs together
+    tiles = {m.lower() for n in names if n.endswith(".set") for m in re.findall(r"(?mi)^\s*Model\s*=\s*(\S+)", archive[names[n]].decode("latin1"))}
+    complete = Counter()
+    for stem in sorted({n[:-4] for n in names if n.endswith(".mdl")}):
+        if stem in tiles:
+            complete["tiles" if f"{stem}.wok" in names else "tiles WITHOUT a walk map"] += 1
+        elif stem in rows_with:
+            kind = rows_with[stem][0].split()[0]
+            complete[{"placeables": "placeables", "appearance": "creatures", "genericdoors": "doors", "doortypes": "doors"}.get(kind, f"models of {kind}.2da")] += 1
+            if kind == "placeables" and "pwk" not in shelf.endings[stem]:
+                things.append(f"{stem} has no walk map (.pwk), so people walk through it")
+            if kind in ("genericdoors", "doortypes") and "dwk" not in shelf.endings[stem]:
+                wrong.append(f"{stem} is a door without a walk map (.dwk)")
+    if complete:
+        out.append("Complete things: " + ", ".join(f"{n} {what}" for what, n in complete.most_common()) + ".")
+    if missing := [t for t in tiles if "mdl" not in shelf.endings.get(t, set())]:
+        wrong.append(f"tiles without a model: {', '.join(sorted(missing)[:10])}")
+    drawn = lambda stem: ICONS.match(stem) or re.match(r"(po_|mi_|p[mf][a-z]\d_|w[a-z]{4}_|helm_|cloak_|gui|fnt)", stem)
+    idle = sorted({n[:-4] for n in names if n[-3:] in PICTURES} - used)
+    idle = [n for n in idle if not drawn(n) and "mdl" not in shelf.endings[n]] if not unread and "set" not in kinds and "mtr" not in kinds and "txi" not in kinds else []
+    if idle:
+        things.append(f"{len(idle)} pictures that nothing in this hak uses: {', '.join(idle[:15])}{' ...' if len(idle) > 15 else ''}")
+    heavy = sorted(((archive_size(archive, names[n]), n) for n in names), reverse=True)[:3] if size > 5e7 else []
+    if heavy:
+        things.append("The largest files: " + ", ".join(f"{n} {s / 1e6:.1f} MB" for s, n in heavy))
+    out += [f"BROKEN: {w}" for w in wrong[:40]] + ([f"... and {len(wrong) - 40} more broken things"] if len(wrong) > 40 else []) + [f"Note: {t}" for t in things[:20]]
+    if unread:
+        out.append(f"{unread} models were not looked at, because it took too long.")
+    if not wrong:
+        out.append("Nothing is broken or missing" + (" in what was looked at." if unread else "."))
+    return "\n".join(out)
+
+
+def archive_size(archive, name):
+    try:
+        return len(archive[name])
+    except (OSError, KeyError):
+        return 0
+
+
+def order(shelf):
+    """What several haks have, and which one counts"""
+    double = defaultdict(list)
+    for hak in shelf.haks:
+        for name in shelf.names.get(hak, ()):
+            double[name].append(hak)
+    pairs = defaultdict(list)
+    for name, haks in double.items():
+        if len(haks) > 1:
+            pairs[tuple(haks)].append(name)
+    out = [f"{haks[0]} wins over {', '.join(haks[1:])}: {', '.join(sorted(names, key=lambda n: (not n.endswith('.2da'), n))[:12])}{f' and {len(names) - 12} more' if len(names) > 12 else ''}"
+           for haks, names in sorted(pairs.items(), key=lambda p: -len(p[1]))]
+    tables = sorted({n for names in pairs.values() for n in names if n.endswith(".2da")})
+    if tables:
+        out.append(f"Tables don't add up, so rows are lost. merge_2da(...) for: {', '.join(tables)}")
+    if gone := [h for h in shelf.haks if h not in shelf.archives]:
+        out.append(f"BROKEN: these haks aren't installed: {', '.join(gone)}")
+    return out
+
+
+# ---- tables of several haks made one ----------------------------------------------------
+def merged(shelf, name, haks):
+    """The game's table with the changes of all these haks. The first hak wins where two change the same. -> (Table, what to say)"""
+    name = table_name(name)
+    versions = [(hak, Table(shelf.archives[hak][shelf.names[hak][name]])) for hak in haks if name in shelf.names.get(hak, ())]
+    if len(versions) < 2:
+        raise ValueError(f"{name} is in {f'only one of them, {versions[0][0]}' if versions else 'none of them'}: there is nothing to merge")
+    whole = Table(shelf.game[name]) if name in shelf.game else Table(versions[-1][1].data())
+    first, by, clashes, said = [list(r) for r in whole.rows], {}, defaultdict(list), []
+    nothing = hakbox.unused
+    for hak, table in reversed(versions):  # the first hak last, so that it wins
+        for column in table.columns:
+            if column.lower() not in [c.lower() for c in whole.columns]:
+                whole.columns.append(column)
+                for row in (*whole.rows, *first):
+                    row.append(None)
+        there, count = [whole.column(c) for c in table.columns], 0
+        while len(whole.rows) < len(table.rows):
+            whole.rows.append([None] * len(whole.columns))
+        for number, row in enumerate(table.rows):
+            old = first[number] if number < len(first) else [None] * len(whole.columns)
+            new = {at: cell for at, cell in zip(there, row) if cell != old[at]}
+            if not new or nothing(row) and nothing(old):
+                continue
+            count += 1
+            if number in by and nothing(old):  # two different things have the same number
+                if any(whole.rows[number][at] != cell for at, cell in new.items()):
+                    clashes[number].append((by[number], hak))
+                    whole.rows[number] = [None] * len(whole.columns)
+            elif number in by and any(whole.rows[number][at] not in (old[at], cell) for at, cell in new.items()):
+                clashes[number].append((by[number], hak))
+            for at, cell in new.items():
+                whole.rows[number][at] = cell
+            by[number] = hak
+        said.append(f"{hak}: {count} rows")
+    said = [f"{name} with the changes of " + "; ".join(reversed(said)) + f". {len(whole.rows)} rows."]
+    for number, pairs in sorted(clashes.items())[:15]:
+        said.append(f"CLASH in row {number}: {pairs[-1][1]} ({label(whole, number)}) wins over {pairs[0][0]}. "
+                    + ("Both use the same number for different things: what the other one placed looks wrong. One of them needs new numbers." if number >= len(first) or nothing(first[number]) else ""))
+    if len(clashes) > 15:
+        said.append(f"... and {len(clashes) - 15} more clashes")
+    return whole, said, len(clashes)

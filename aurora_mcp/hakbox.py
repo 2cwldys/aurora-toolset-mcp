@@ -132,8 +132,34 @@ def spans(numbers):
     return ", ".join(f"{a}-{b}" if a != b else str(a) for a, b in out[:15]) + (" ..." if len(out) > 15 else "")
 
 
+def unused(row):
+    """Empty, or only marked as kept free"""
+    cells = [c for c in row if c is not None]
+    return not cells or len(cells) <= 2 and any(re.fullmatch(r"(?i)((os|bd)_)?(user|reserved|user_reserved)", c) for c in cells)
+
+
+def room(table, least=50):
+    """The rows the game keeps free for makers of content: a long stretch that is empty or says USER. An update of the game never fills them."""
+    best, run = [], []
+    for number, row in enumerate(table.rows):
+        if number and unused(row) and not any("OS_" in c or "BD_" in c for c in row if c):
+            run.append(number)
+            best = run if len(run) > len(best) else best
+        else:
+            run = []
+    return best if len(best) >= least else []
+
+
+def new_row(table):
+    """The number for a row of our own"""
+    if free := room(table):
+        return free[0]
+    table.rows.append([None] * len(table.columns))
+    return len(table.rows) - 1
+
+
 def change_table(table, changes):
-    """Changes rows and adds new ones at the end. -> what was done, in words"""
+    """Changes rows and adds new ones. -> what was done, in words"""
     done = []
     for change in changes:
         cells = {table.column(name): value for name, value in (change.get("set") or {}).items()}
@@ -141,8 +167,8 @@ def change_table(table, changes):
         if which == "new":
             if like is not None and not 0 <= int(like) < len(table.rows):
                 raise ValueError(f"copy_of: there is no row {like}")
-            table.rows.append(list(table.rows[int(like)]) if like is not None else [None] * len(table.columns))
-            which = len(table.rows) - 1
+            which = new_row(table)
+            table.rows[which] = list(table.rows[int(like)]) if like is not None else [None] * len(table.columns)
         elif not 0 <= int(which) < len(table.rows):
             raise ValueError(f"There is no row {which}: the table has rows 0 to {len(table.rows) - 1}. A row is added with \"row\": \"new\"")
         if not cells and like is None:

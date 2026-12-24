@@ -913,8 +913,11 @@ def put_row(table, key, code, cells):
     at = table.column(key)
     row = next((n for n in range(len(table.rows) - 1, -1, -1) if (table.rows[n][at] or "").lower() == code), "new")
     there = {c.lower() for c in table.columns}
+    if row == "new":
+        row = hakbox.new_row(table)
+        table.rows[row] = [None] * len(table.columns)
     hakbox.change_table(table, [{"row": row, "set": {k: v for k, v in cells.items() if k.lower() in there}}])
-    return len(table.rows) - 1 if row == "new" else row
+    return row
 
 
 @functools.lru_cache

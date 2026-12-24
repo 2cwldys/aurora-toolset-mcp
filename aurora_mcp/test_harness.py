@@ -39,6 +39,7 @@ import monsters
 import moves
 import module_check
 import palette
+import rulebook
 import popups
 import preview
 import sharper
@@ -415,6 +416,82 @@ class Tests(unittest.TestCase):
         (HOME / "no.glb").write_bytes(b"not a model at all")
         with self.assertRaisesRegex(ValueError, "no .glb"):
             glb.read(HOME / "no.glb")
+
+    def test_tables_and_haks_are_understood(self):
+        """A small game with spells, icons and placeables; one hak with mistakes in it, and one that has the same table"""
+        rows = lambda *lines: "\n".join(("2DA V2.0", "", *lines)).encode()
+        spells = rows(" Label Name IconResRef School TargetType Counter1 Category FeatID", "0 Bless 201 is_bless V 0x09 1 1 ****", "1 Bane 202 is_bane E 0x02 0 2 65537",
+                      "2 Light 203 is_light V 0x01 **** 1 0", "3 Dark 204 is_bane N 0x3 2 1 ****")
+        game = {"spells.2da": spells, "categories.2da": rows(" Category", "0 Harm", "1 Help"), "feat.2da": rows(" LABEL FEAT", "0 Alert 301", "1 Brave 302"),
+                "iprp_spells.2da": rows(" Label Name SpellIndex", "0 Bane_(3) 202 1"), "is_bless.tga": b"", "is_bane.tga": b"", "is_light.tga": b"",
+                "placeables.2da": rows(" Label StrRef ModelName Static", "0 Chest 5645 plc_a01 0", *(f"{n} **** **** USER ****" for n in range(1, 71)), "71 Late 1 plc_a01 0"),
+                "plc_a01.mdl": b"", "plc_a01.pwk": b"", "wood.tga": b""}
+        box = lambda picture: modelbox.model("x", [modelbox.mesh(glb.Part(glb.Material("m", (1, 1, 1, 1), None, False), [(0, 0, 0), (1, 0, 0), (0, 0, 1)], [(0, 1, 0)] * 3,
+                                                                          [(0, 0)] * 3, [(0, 1, 2)]), "g", "x", picture)])
+        texts = {201: "Bless", 202: "Bane", 203: "Light", 204: "Darkness", 301: "Alertness", 302: "Bravery", 5645: "Chest"}
+        with mock.patch.object(rulebook, "base", lambda: game), mock.patch.object(palette, "text_of", lambda n: texts.get(n, "")):
+            shelf = rulebook.Shelf()
+            whole = rulebook.about_table(shelf, "spells")
+            for part in ("Every spell", "Name: text in the game", "IconResRef: icon, 32 x 32, name of a picture", "row of spells.2da", "used by: spells (SubRadSpell1", "iprp_spells (SpellIndex)",
+                         "go to the end"):
+                self.assertIn(part, whole)
+            self.assertIn("Free for your own rows: 1-70", rulebook.about_table(shelf, "placeables"))
+            row = rulebook.about_row(shelf, "spells", "bane")
+            for part in ('Name = 202; "Bane"', "School = E; enchantment", "TargetType = 0x02; creature", "Counter1 = 0; spells 0 Bless", "Category = 2; categories 1 Help", "FeatID = 65537; feat 1 Brave",
+                         "iprp_spells 0 Bane_(3) (SpellIndex)", "spells 0 Bless (Counter1)"):
+                self.assertIn(part, row)
+            self.assertNotIn("BROKEN", row)
+            with self.assertRaisesRegex(ValueError, "Similar: .*Light"):
+                rulebook.about_row(shelf, "spells", "lihgt")
+            with self.assertRaisesRegex(ValueError, "Similar: spells"):
+                rulebook.about_table(shelf, "spels")
+
+            table = hakbox.Table(spells)
+            hakbox.change_table(table, [{"row": "new", "copy_of": 0, "set": {"Label": "Blast", "IconResRef": "is_blast", "Counter1": 44}}, {"row": 2, "set": {"School": "N"}}])
+            things_in = hakbox.Table(game["placeables.2da"])
+            self.assertEqual(modelbox.put_row(things_in, "ModelName", "my_box", {"Label": "Box", "ModelName": "my_box", "Static": 1}), 1)  # where the game keeps room
+            self.assertEqual((len(things_in.rows), things_in.rows[1]), (72, ["Box", None, "my_box", "1"]))
+            self.assertEqual(modelbox.put_row(things_in, "ModelName", "my_box", {"Label": "Boxes"}), 1)  # the same one again
+            hakbox.write("zz_one", {"spells.2da": table.data(), "placeables.2da": things_in.data(), "my_box.mdl": box("wood"), "my_tree.mdl": box("bark"), "idle.tga": b"",
+                                    "my_box.utp": template("UTP ", Appearance=gff.Dword(1)), "my_lost.utp": template("UTP ", Appearance=gff.Dword(9))})
+            shelf = rulebook.Shelf(["zz_one"])
+            said = rulebook.check(shelf, "zz_one")
+            for part in ("1 placeables", "my_tree.mdl: the picture bark is missing", "row 4 Blast, IconResRef: there is no picture is_blast", "Counter1: spells.2da has no row 44",
+                         "my_lost.utp: placeables.2da has no row 9", "my_box has no walk map", "nothing in this hak uses: idle"):
+                self.assertIn(part, said)
+            self.assertNotIn("my_box.utp", said)
+            self.assertNotIn("Light", said)  # changed, but nothing wrong with it
+            self.assertIn("BROKEN: Counter1", rulebook.about_row(shelf, "spells", 4))
+            self.assertIn("Changed from the game's: School V -> N", rulebook.about_row(shelf, "spells", 2))
+
+            other = hakbox.Table(spells)
+            hakbox.change_table(other, [{"row": "new", "copy_of": 1, "set": {"Label": "Gust"}}, {"row": "new", "copy_of": 1, "set": {"Label": "Rain"}}, {"row": 2, "set": {"IconResRef": "is_bless"}}])
+            hakbox.write("zz_two", {"spells.2da": other.data()})
+            shelf = rulebook.Shelf(["zz_one", "zz_two", "zz_none"])
+            self.assertRegex(" ".join(rulebook.order(shelf)), "zz_one wins over zz_two: spells.2da .*merge_2da.*aren't installed: zz_none")
+            both, said, clashes = rulebook.merged(shelf, "spells", shelf.haks)
+            self.assertEqual([r[0] for r in both.rows], ["Bless", "Bane", "Light", "Dark", "Blast", "Rain"])
+            self.assertEqual((both.rows[2][2], both.rows[2][3], clashes), ("is_bless", "N", 1))  # what each of them changed
+            self.assertIn("CLASH in row 4: zz_one (Blast) wins over zz_two", " ".join(said))
+            with self.assertRaisesRegex(ValueError, "only one of them, zz_one"):
+                rulebook.merged(shelf, "placeables", shelf.haks)
+        for hak in ("zz_one", "zz_two"):
+            hakbox.hak_path(hak).unlink()
+
+    def test_what_the_tables_mean_fits_the_game(self):
+        """Every column that is explained exists, and every row it points to too"""
+        game = rulebook.base()
+        if "spells.2da" not in game:
+            self.skipTest("the game isn't here")
+        shelf = rulebook.Shelf()
+        for name, cells in rulebook.meanings.COLUMNS.items():
+            table = shelf.table(name)
+            for column in rulebook.columns(shelf, name):
+                if column.to:
+                    there = shelf.table(column.to)
+                    numbers = [int(v) for v in column.values if v.isdigit()]
+                    self.assertGreater(sum(n % 65536 - column.back < len(there.rows) for n in numbers), 0.9 * len(numbers) - 1, (name, column.name))
+            self.assertEqual({c.lower() for c in cells} - {c.lower() for c in table.columns}, set(), name)
 
     def test_a_material_of_the_game(self):
         """game:NAME takes a picture of the game: no file of its own, and a wrong name is told"""
