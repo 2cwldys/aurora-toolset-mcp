@@ -10,10 +10,10 @@ You build only through the toolset's own interface. The file tools read the SAVE
    - `find_blueprints` gives exact names.
    The steps below are for everything else.
 2. Read the guide for the task:
-   - terrain, areas (new areas, light, sound, doors, triggers, waypoints), transitions
+   - terrain (also how to choose and understand a tileset), areas (new areas, light, sound, doors, triggers, waypoints), transitions
    - objects (placing and editing anything), monsters (by level, equipment), creatures (every creature setting), encounters
    - loot, items (custom gear, merchants), module (settings, factions, journal, testing), conversations (also journal and factions), custom_content
-   - tilesets (a new tileset made from nothing, with your own buildings)
+   - tilesets (a new tileset from nothing, one based on an existing one, or changes to one), haks (haks and 2da tables)
    - scripts (editor steps), nwscript (language, limits, compiler errors), events (what goes where), recipes (ready code)
 3. If a saved skill below already does a step, `run_skill` it.
 4. Act in small steps. Every action returns a picture: read it before the next one. Use `do_steps` once a sequence is known.

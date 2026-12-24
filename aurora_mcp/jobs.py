@@ -1,6 +1,7 @@
 """Whole jobs in one call: the steps between are always the same, so no model has to think about each of them.
 
 Every step still goes through Driver.act, so the stop key, the log and the questions of the toolset work as always."""
+import difflib
 import functools
 import json
 import math
@@ -10,6 +11,7 @@ import time
 import content
 import gameplay
 import palette
+import tilebook
 import walk
 from land import Land, shape as land_shape
 from module_check import LISTS, load_gff, objects_in
@@ -136,17 +138,14 @@ class Jobs:
             self.do("button", text="Cancel")
         return False
 
-    def choose_building(self, what):
-        """Put a feature or group of the tileset on the brush."""
+    def choose_building(self, entry):
+        """Put a feature or group of the tileset on the brush: an entry of its palette, in whatever folder it is."""
         self.do("button", text="sbTerrain")
-        hwnd = self.tree(False)
-        rows = [row for top in ("Features", "Groups") for row in self.desk.branch(hwnd, [top])]
-        found = best(rows, [part.strip() for part in what.split(">")])
-        if len(found) != 1:
-            raise ValueError(f"{'Several are' if found else 'Nothing is'} called {what!r} in this tileset. Nothing was placed. Name one: "
-                             + ", ".join(r[-1] for r in found or rows))
-        self.do("choose", path=found[0])
-        return found[0][-1]
+        rows = self.desk.branch(self.tree(False), entry["path"][:-1])
+        if entry["path"] not in rows:
+            raise RuntimeError(f"{tilebook.shown(entry)} isn't in the palette on the right. Nothing was placed. Look.")
+        self.do("choose", path=entry["path"], **({"number": entry["number"]} if entry["number"] else {}))
+        return entry["path"][-1]
 
     def blueprints(self, kind):
         return palette.rows(kind, self.drv.check.files(), content.in_module(self.drv.check)[0])
@@ -306,17 +305,28 @@ class Jobs:
             if not (0 <= x < size[0] and 0 <= y < size[1]):
                 raise ValueError(f"Tile ({x:g}, {y:g}) is outside {area}, which has {size[0]} x {size[1]} tiles, counted from 0")
             turns, land = int(thing.get("turns") or 0) % 4, self.land(area)
-            if (group := self.group(land, thing["what"])) is not None and (why := land.group_problem(group, int(x), int(y), turns)):
+            entry = self.building(land, thing["what"])
+            group = entry["group"]
+            why, before = land.group_problem(group, int(x), int(y), turns), ""
+            if why and thing.get("prepare") and (goal := self.ready_for(land, group, int(x), int(y), turns)):
+                changed = len(goal.differs(land))
+                if not (said := self.shape_as(area, goal, []))[0].startswith("OK"):
+                    raise RuntimeError(f"The ground for {thing['what']} could not be prepared. {said[0]}")
+                land, why = self.land(area), None
+                before = f". The ground was prepared for it in {changed} places"
+            if why:
                 raise ValueError(f"{thing['what']} can't stand at tile ({x:g}, {y:g}) with {turns} turns: {why}. Nothing was placed. "
-                                 + self.fitting(land, group, x, y))
+                                 + self.fitting(land, group, x, y)
+                                 + (' With "prepare": true the ground there would be raised or painted for it first.'
+                                    if not thing.get("prepare") and self.ready_for(land, group, int(x), int(y), turns) else ""))
             self.view(area)
-            follows = group is not None and land.group_problem(group, int(x), int(y), turns, exact=True)
-            name = self.choose_building(thing["what"])
+            follows = land.group_problem(group, int(x), int(y), turns, exact=True)
+            name = self.choose_building(entry)
             self.do("click_world", spots=[{"x": int(x), "y": int(y), "z": self.meters_up(land, (x + 0.5) * TILE, (y + 0.5) * TILE)}],
                     mode="tile", turns=turns or None)
             return f"{name} at tile ({x:g}, {y:g})" + (f", turned {turns}x" if turns else "") + (
-                f". The ground there changed for it: {follows}" if follows else ""), lambda: any(
-                b["tile"] == [int(x), int(y)] and b["turns"] == turns for b in self.standing(area)) and "OK"
+                f". The ground there changed for it: {follows}" if follows else "") + before, lambda: any(
+                b["tile"] == [int(x), int(y)] and b["turns"] == turns and same_look(land.set, b["group"], group) for b in self.standing(area)) and "OK"
         if kind not in KINDS:
             raise ValueError(f"kind is building, {', '.join(KINDS)}, not {kind!r}")
         kind = self.right_kind(kind, thing["what"])
@@ -379,10 +389,25 @@ class Jobs:
         size = [side * TILE for side in land.size]
         return round(land.high_at(min(max(x, 0), size[0]), min(max(y, 0), size[1])) * land.set.step, 2)
 
-    def group(self, land, what):
-        """The number of a feature or group in the tileset's file. None if the palette calls it something else."""
-        hits = best([[g["name"], n] for n, g in enumerate(land.set.groups)], [what.split(">")[-1].strip()], lambda row: row[:1])
-        return hits[0][1] if len(hits) == 1 else None
+    def building(self, land, what):
+        """The one feature or group of the tileset's palette with this name."""
+        found = tilebook.find(land.set, what)
+        if len(found) == 1:
+            return found[0]
+        if found:
+            raise ValueError(f"{len(found)} are called {what!r} in this tileset. Nothing was placed. Name one: " + "; ".join(map(tilebook.shown, found[:40])))
+        names = [e["path"][-1] for e in land.set.entries]
+        near = difflib.get_close_matches(what.split(">")[-1].strip(), names, 12, 0.5) or sorted(set(names))[:60]
+        raise ValueError(f"Nothing is called {what!r} in this tileset. Nothing was placed. "
+                         + (f"The nearest names: {'; '.join(near)}" if near else "It has no buildings and features") + ". describe_tileset lists and shows them.")
+
+    def ready_for(self, land, group, x, y, turns):
+        """The land with the ground this building needs there, if the tileset has tiles for all of it"""
+        try:
+            goal = land.prepared(group, x, y, turns)
+        except ValueError:
+            return None
+        return goal if goal and not goal.missing() and not goal.group_problem(group, x, y, turns) else None
 
     def fitting(self, land, group, x=None, y=None, most=8):
         """Where a building fits, the nearest first, in words."""
@@ -390,7 +415,7 @@ class Jobs:
         if x is not None and y is not None:
             spots.sort(key=lambda s: math.dist(s[:2], (x, y)))
         if not spots:
-            return "It fits nowhere in this area as the ground is."
+            return f"It fits nowhere in this area as the ground is. It needs: {tilebook.needs(land.set, group) or 'more free room'}."
         return ("It fits at (x, y, turns): " if x is None else "Nearest places where it fits, as (x, y, turns): ") + ", ".join(
             f"({a}, {b}, {t})" for a, b, t in spots[:most]) + (f" and {len(spots) - most} more" if len(spots) > most else "")
 
@@ -398,7 +423,10 @@ class Jobs:
         """Change ground, heights and roads as planned. All of it is checked against the tileset before the first click."""
         area = self.area(area)
         goal = self.land(area)
-        notes = goal.plan(steps)
+        return self.shape_as(area, goal, goal.plan(steps), plan_only)
+
+    def shape_as(self, area, goal, notes, plan_only=False):
+        """Make the ground of an area as in this Land"""
         if missing := goal.missing():
             raise ValueError("Nothing was changed: the tileset can't show this. " + "; ".join(f"tile {spot}: {why}" for spot, why in missing[:8])
                              + (f"; and {len(missing) - 8} more" if len(missing) > 8 else "")
@@ -419,7 +447,7 @@ class Jobs:
                 self.view(area)
                 self.do("button", text="sbTerrain")
                 hwnd = self.tree(False)
-                row = best(self.desk.branch(hwnd, ["Terrain"]), [brush])
+                row = best(self.desk.branch(hwnd, ["Terrain"]), [now.set.called.get(brush, brush)])
                 if len(row) != 1:
                     raise RuntimeError(f"No brush {brush!r} in the palette. There are: {', '.join(r[-1] for r in self.desk.branch(hwnd, ['Terrain']))}")
                 self.do("choose", path=row[0])
@@ -575,8 +603,8 @@ class Jobs:
         return done
 
     # ---- areas -----------------------------------------------------------------
-    def add_haks(self, haks):
-        """Add installed haks to the module, below the ones it has. -> the haks that were new"""
+    def add_haks(self, haks, on_top=False):
+        """Add installed haks to the module, below the ones it has or above them. -> the haks that were new"""
         there = [h.lower() for h in content.in_module(self.drv.check)[0]]
         new = [h for h in dict.fromkeys(h.lower().removesuffix(".hak") for h in haks) if h not in there]
         missing = [h for h in new if not (content.destination("x.hak") / f"{h}.hak").is_file()]
@@ -590,7 +618,7 @@ class Jobs:
             for hak in new:
                 self.do("field", id="cbHakFile", value=hak)
                 self.do("button", text="Add")
-            for hak in reversed(new) if there else ():  # the toolset puts them on top, where they would win over the ones before
+            for hak in reversed(new) if there and not on_top else ():  # the toolset puts them on top, where they would win over the ones before
                 self.do("choose", path=[hak])
                 for _ in there:
                     self.do("button", text="Move Down")
@@ -607,8 +635,9 @@ class Jobs:
         self.waiting()
         self.saved()
         now = [h.lower() for h in content.in_module(self.drv.check)[0]]
-        if now != there + new:
-            raise RuntimeError(f"The saved module uses {now}, not {there + new}")
+        wanted = new + there if on_top else there + new
+        if now != wanted:
+            raise RuntimeError(f"The saved module uses {now}, not {wanted}")
         return new
 
     def new_area(self, name, tileset, width, height):
@@ -878,6 +907,11 @@ def look_of(model, haks):
         return 10 ** 9, 10 ** 9
     faces = re.search(r"faces\s+(\d+)", floor)
     return size, int(faces[1]) if faces else 10 ** 6
+
+
+def same_look(tileset, one, other):
+    """Two names in the palette can stand for the same tiles."""
+    return tileset.group_tiles[one] == tileset.group_tiles[other]
 
 
 def within(at, tiles):

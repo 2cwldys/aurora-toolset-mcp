@@ -6,6 +6,14 @@ An area is a grid of 10 m tiles. Tile (0, 0) is in the southwest. The toolset ca
 - whether it belongs to a feature or building. Such a tile keeps its ground.
 So plan terrain and height by corner, roads by tile to tile, buildings by tile.
 
+## Know the tileset first
+- `list_tilesets` has every tileset in a line, with its code, its kinds of ground and whether it is indoors. Choose by what the area needs.
+- `describe_tileset` says what can lie side by side, what roads and streams can do, and what each building needs. With `pictures` you see them:
+  choose by look, not by name.
+- `original_areas(tileset)` lists the areas of the original campaigns made with it. Look at one or two of a similar kind (`show`): how dense they
+  are, how roads lead, where the houses stand. Learn from them, don't copy them.
+- Names are those of the toolset's palette. Several with one name: "House 1 #2", or with the folder, "City > House 1 2x2".
+
 ## The quick way
 1. `describe_tileset`: its terrains, crossers and buildings. `area_map`: the ground as it is, with heights, roads and buildings. You always
    know where every tile is from these. The grid doesn't have to show.
@@ -22,6 +30,8 @@ So plan terrain and height by corner, roads by tile to tile, buildings by tile.
    - `clear` empties the floor, see below.
 3. `where_fits` lists every tile and turn where a building or feature fits, such as a cave mouth or ramp in a cliff, a gate in a wall or a bridge
    over a stream. Then `place` it. A building may stand on trees or grass, and the ground changes for it, but never on a slope.
+   Some need a slope, a stream or another ground, such as mills, harbors and cliff houses. `place` with `"prepare": true` makes that ground first.
+   Is even that not enough (ships: Sea Ships), `paint` the whole area with the ground that `describe_tileset` names, then place.
 4. Large areas: draw the plan as a small text map and show it to the user first. Not in fast mode.
 
 **Caves and dungeons** ("Mines and Caverns", "Crypt", "City Interior" ...) begin as solid wall. `paint` the floor of each room, 2x2 corners or more,

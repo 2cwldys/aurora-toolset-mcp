@@ -27,6 +27,7 @@ import aurora_mcp
 import content
 import compiler
 import driver
+import hakbox
 import jobs
 import land
 import module_check
@@ -35,6 +36,8 @@ import popups
 import preview
 import shield
 import terrain
+import tilebook
+import tilemix
 import walk
 from leftovers import Leftovers
 from panic import PanicKey
@@ -217,6 +220,101 @@ class Tests(unittest.TestCase):
     def test_every_guide_loads(self):
         for topic in aurora_mcp.GUIDES:
             self.assertFalse(self.call("guide", topic=topic)[0])
+        self.assertEqual(set(aurora_mcp.GUIDES), {p.stem for p in (Path(aurora_mcp.__file__).parent / "guides").glob("*.md")})
+
+    def test_tables_are_changed_in_a_hak_of_our_own(self):
+        table = '2DA V2.0\r\n\r\n   LABEL Cost\r\n0  Barrel 5\r\n1  "Big Barrel" ****\r\n'
+        pack(HOME / "hak" / "core.hak", b"HAK ", {"ttest.set": SET, "things.2da": table.encode()})
+        again = hakbox.Table(hakbox.Table(table.encode()).data())
+        self.assertEqual((again.columns, again.rows), (["LABEL", "Cost"], [["Barrel", "5"], ["Big Barrel", None]]))
+        self.assertIn("1: LABEL=Big Barrel", self.call("read_2da", table="things", contains="big")[1])
+        changes = [{"row": 1, "set": {"cost": 7}}, {"row": "new", "copy_of": 0, "set": {"LABEL": "Tun"}}]
+        error, text, _ = self.call("change_2da", table="things", changes=changes, hak="core")
+        self.assertTrue(error and "someone else" in text, text)
+        error, text, _ = self.call("change_2da", table="things", changes=changes, hak="mine")
+        self.assertIn("add_haks(['mine'])", text)
+        self.call("change_2da", table="things", changes=[{"row": 0, "set": {"Cost": None}}], hak="mine")  # goes on with what was made
+        self.assertEqual(hakbox.Table(hakbox.contents(HOME / "hak" / "mine.hak")["things.2da"]).rows, [["Barrel", None], ["Big Barrel", "7"], ["Tun", "5"]])
+        self.assertEqual(len(list((self.dir / "data" / "backups").glob("mine_*.hak"))), 1)
+        self.assertIn("1 rows added", hakbox.compare(hakbox.read_table("things", ["mine"])[0], hakbox.Table(table.encode())))
+        for bad, why in (({"row": 9, "set": {"Cost": 1}}, "no row 9"), ({"row": 0, "set": {"Price": 1}}, "no column"), ({"row": 0}, "set says")):
+            self.assertIn(why, self.call("change_2da", table="things", changes=[bad], hak="mine")[1])
+        (HOME / "hak" / "mine.hak").unlink()
+
+    def tilesets_to_mix(self):
+        """thill with a palette and its ground 5 m up; vill, a tileset of the tile maker with a Tent that has a door"""
+        flat = lambda name, picture, up: "\n".join((
+            f"# Made by nwntilemaker\nnewmodel {name}\nbeginmodelgeom {name}\nnode dummy {name}\n  parent NULL\nendnode", f"node trimesh {name}_floor",
+            f"  parent {name}", f"  position 0.0 0.0 {up}", "  orientation 0 1 0 0", f"  bitmap {picture}", "  render 1", "  verts 4", "    -5 -5 0", "    5 -5 0",
+            "    5 5 0", "    -5 5 0", "  tverts 4", "    0 0 0", "    2 0 0", "    2 2 0", "    0 2 0", "  faces 2", "    0 1 2 1 0 1 2 1", "    0 2 3 1 0 2 3 1",
+            "endnode", f"endmodelgeom {name}", f"donemodel {name}", ""))
+        entry = lambda name, model: gff.Struct(0, NAME=gff.CExoString(name), RESREF=gff.ResRef(model))
+        folder = lambda number, name, rows: gff.Struct(0, NAME=gff.CExoString(name), ID=gff.Byte(number), LIST=gff.List(rows))
+        hills = Tileset(hill_set())
+        hut, gate = (hills.models[ids[0]] for ids in hills.group_tiles)
+        pack(HOME / "hak" / "core.hak", b"HAK ", {
+            "ttest.set": SET, "thill.set": hill_set(), "m0.mdl": flat("m0", "meadow", "5.0").encode(),
+            "thillpalstd.itp": as_gff(struct(MAIN=gff.List([folder(1, "Features", [entry("Shepherd's Hut", hut), entry("Gate", gate)]), folder(2, "Groups", [])])), b"ITP ")})
+        tent = ("[GENERAL]\nName=VILL\nDefault=Floor\nFloor=Floor\n[TERRAIN0]\nName=Floor\n[TILES]\nCount=1\n[TILE0]\nModel=vill_01\nTopLeft=Floor\nTopRight=Floor\n"
+                "BottomLeft=Floor\nBottomRight=Floor\nDoors=1\n[TILE0DOOR0]\nType=0\nX=0\nY=-3\nZ=0.00\nOrientation=180\n[GROUP0]\nName=Tent\nRows=1\nColumns=1\nTile0=0\n")
+        pack(HOME / "hak" / "vill.hak", b"HAK ", {"vill.set": tent.encode(), "vill_01.mdl": flat("vill_01", "vill_floor", "0.00000").encode(), "vill_floor.tga": b"x",
+                                                   "vill_01.wok": b"beginwalkmeshgeom vill_01\nnode aabb vill_01_wg\n  position 0.0 0.0 0.0\nendnode\n"})
+        self.addCleanup(lambda: [(HOME / "hak" / f"{n}.hak").unlink(missing_ok=True) for n in ("vill", "mine")])
+        return hills
+
+    def test_a_tileset_is_changed_without_moving_its_tiles(self):
+        hills = self.tilesets_to_mix()
+        error, text, pictures = self.call("change_tileset", base="thill", hak="mine", add=[{"from": "vill", "ground": {"Floor": "Grass"}}], hide=["Shepherd's Hut"])
+        self.assertEqual((error, pictures), (False, 1), text)
+        files = hakbox.contents(HOME / "hak" / "mine.hak")
+        made, last = Tileset(files["thill.set"]), max(hills.tiles) + 1
+        self.assertEqual(({n: made.tiles[n] for n in hills.tiles}, made.group_tiles[:2]), (hills.tiles, hills.group_tiles))
+        self.assertEqual((made.group_tiles[2], made.models[last], made.tiles[last]), ([last], "xthill_n001", [("grass", 0)] * 4))
+        self.assertNotRegex(files["thill.set"].decode(), r"(?<!\r)\n")  # the toolset crashes on the others
+        self.assertIn(f"[TILE{last}DOOR0]\r\nType=0\r\nX=0\r\nY=-3\r\nZ=5.00", files["thill.set"].decode())
+        # its floor lies as high as the ground around it and shows the same picture, in the same place
+        (picture, corners), *_ = tilemix.meshes(files["xthill_n001.mdl"])
+        self.assertEqual((picture, corners[0][0][2]), ("meadow", 5))
+        for got, want in zip(sum(tilemix.layout_of(corners), ()), (.2, 0, 1, 0, .2, 1)):
+            self.assertAlmostEqual(got, want, 4)
+        self.assertIn(b"position 0.0 0.0 5.0", files["xthill_n001.wok"])
+        self.assertEqual([e["path"][-1] for e in tilebook.load("thill", ["mine", "core"]).entries], ["Gate", "Tent"])
+        # again: it adds up, and no model is overwritten. With a code it is a tileset of its own.
+        self.call("change_tileset", base="thill", hak="mine", add=[{"from": "vill", "ground": {"floor": "grass"}}])
+        self.assertIn("xthill_n002.mdl", hakbox.contents(HOME / "hak" / "mine.hak"))
+        text = self.call("change_tileset", base="thill", hak="mine", code="myr01", title="Mine: Hills")[1]
+        self.assertIn("tileset myr01, Mine - Hills", text)
+        for wrong, why in ((dict(add=[{"from": "vill", "what": ["Tower"]}]), "Nothing is called 'Tower'"), (dict(code="thill"), "already"), (dict(), "Say what"),
+                           (dict(add=[{"from": "thill", "what": ["Gate"]}], base="ttest"), "ttestpalstd.itp wasn't found")):
+            error, text, _ = self.call("change_tileset", **{"base": "thill", "hak": "mine", **wrong})
+            self.assertTrue(error, wrong)
+            self.assertRegex(text, why)
+
+    def test_the_games_pictures_are_read_and_repainted(self):
+        grass = Image.new("RGBA", (16, 8), (100, 100, 100, 255))
+        pack(HOME / "hak" / "core.hak", b"HAK ", {"ttest.set": SET, "meadow.dds": tilemix.dds(grass)})
+        made = tilemix.repainted({"meadow": [2, 1, 0.5]}, ["core"])
+        self.assertEqual(list(made), ["meadow.dds"])
+        for got, want in zip(tilemix.read_picture(made["meadow.dds"], "meadow.dds").getpixel((5, 5)), (200, 100, 50, 255)):
+            self.assertAlmostEqual(got, want, delta=8)
+        with self.assertRaisesRegex(ValueError, "no picture nothing"):
+            tilemix.repainted({"nothing": [1, 1, 1]}, ["core"])
+
+    def test_buildings_go_by_the_names_of_the_palette(self):
+        self.tilesets_to_mix()
+        hills = tilebook.load("thill", ["core"])
+        for name in ("Shepherd's Hut", "features > shepherd's hut", "Hut"):
+            self.assertEqual([e["group"] for e in tilebook.find(hills, name)], [0], name)
+        text = self.call("describe_tileset", tileset="thill")[1]
+        self.assertIn("Shepherd's Hut", text)
+        self.assertIn("Grass meadow", text)
+        self.assertEqual(self.call("describe_tileset", tileset="thill", what="Gate", pictures=True)[2], 1)
+        self.assertRegex(self.call("list_tilesets")[1], "(?s)thill.*ttest")
+        # ground made ready for a building: the hut needs it even
+        ground = field(6, 6, hills)
+        ground.set_heights({(3, 3): 1})
+        self.assertTrue(ground.group_problem(0, 3, 3, 0))
+        self.assertIsNone(ground.prepared(0, 3, 3, 0).group_problem(0, 3, 3, 0))
 
     def test_painting_hits_the_right_pixels(self):
         self.assertIn("isn't calibrated", self.call("click_world", spots=[{"x": 1, "y": 1}], mode="corner")[1])

@@ -8,7 +8,7 @@
 <br>
 <img src="docs/images/badge_windows.svg" alt="Windows 11"> <img src="docs/images/badge_python.svg" alt="Python 3.13 included"> <img src="docs/images/badge_mouse.svg" alt="Your mouse stays yours"> <img src="docs/images/badge_stop.svg" alt="Stop with Ctrl+Alt+End">
 
-**[Start](#-start)** · **[Fast mode](#-fast-mode)** · **[New tilesets](#-build-your-own-tilesets)** · **[See it work](#-see-it-work)** · **[What it can build](#-what-it-can-build)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)** · **[Patch notes](patchnotes/README.md)**
+**[Start](#-start)** · **[Fast mode](#-fast-mode)** · **[Tilesets](#-tilesets)** · **[See it work](#-see-it-work)** · **[What it can build](#-what-it-can-build)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)** · **[Patch notes](patchnotes/README.md)**
 
 </div>
 
@@ -117,8 +117,11 @@ Written, compiled and attached to events, errors explained; changes to the game'
 **🔎 The original game as an example**<br>
 Searches the game's own scripts and tables to see how something was done
 
-**🧱 New tilesets**<br>
-Made from nothing, with [your own buildings from Blender](#-build-your-own-tilesets)
+**🧱 Tilesets**<br>
+Knows every tileset you have, [changes them, and makes new ones](#-tilesets)
+
+**🗃️ Haks and 2da tables**<br>
+Looks into haks, finds what they fight over, changes table rows, and packs your own
 
 **📦 Files**<br>
 Exports to the folder you name, and tells you the full path
@@ -214,9 +217,35 @@ The agent's own thinking comes on top.
 
 </details>
 
-## 🧱 Build your own tilesets
+## 🧱 Tilesets
 
-Nothing fits your world? **Build a tileset from scratch, and the agent uses it in the toolset right away.**
+### Use the ones you have
+
+**The agent knows every tileset of the game and of your haks before it builds.**
+
+- It knows which kinds of ground fit together, where roads and streams can run, and what each building needs.
+- It sees every building from above, and chooses by look.
+- It looks at the original campaigns' areas to see how a tileset is meant to be used.
+- It prepares the ground for buildings that need a slope or a stream, such as a mill.
+
+> *Which tilesets have a harbor? Show me the buildings, then make a small fishing village.*
+
+### Change one, or base a new one on it
+
+<img src="docs/images/tileset_autumn.jpg" alt="The game's Rural tileset with autumn grass, a new cottage and a new tower beside one of the original houses" width="100%">
+
+The game's own Rural tileset with autumn grass, and two new buildings beside an original house.
+
+> *Make an autumn version of the rural tileset, and add my cottage and my tower to it.*
+
+- **Add buildings** from your own models or from other tilesets: your models get the ground around them, without a seam.
+- **Give the ground another look,** with a tint or your own picture.
+- **Hide buildings** you don't want in the palette.
+- **Your old areas stay as they are:** everything goes into a hak of your own, and nobody else's file is touched.
+
+### Build one from scratch
+
+Nothing fits your world? **Build a tileset from nothing, and the agent uses it in the toolset right away.**
 
 > *Make a tileset of a green village with a cottage and a stone watchtower. Then build a small village with it.*
 

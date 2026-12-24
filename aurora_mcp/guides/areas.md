@@ -11,7 +11,7 @@ An interior starts as a small room or as solid wall: paint more, and give it an 
 "Corridor Exit" ...) away from the area's edge, or the edge stays open.
 Exterior tilesets: ttr01 (rural), ttf01/ttf02 (forest), tcn01/tcm02 (city), tts01 (snow), ttd01 (desert), ttu01, tno01, trm02.
 Interior: tin01, tni01/tni02, tic01 (castle), tdc01 (crypt), tde01 (dungeon), tdm01 (mines/caves), tds01 (sewers), tsw01.
-Confirm what a code is with `describe_tileset` or the wizard's list.
+`list_tilesets` has them all, also those of the module's haks. `original_areas` shows how the game's own makers used one.
 Files: <area>.are (properties, tiles), .git (objects, sound settings), .gic (comments). ResRef can't be renamed.
 
 ## Area Properties (Edit > Area Properties)

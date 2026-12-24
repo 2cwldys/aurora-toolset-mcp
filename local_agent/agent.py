@@ -39,7 +39,8 @@ SIZES = ((4, "qwen3.5:4b", 3.3, 24576, "small: quick, check its work"),
          (24, "qwen3.8:27b", 18, 32768, "large: should be the most able"))
 STEPS = 60             # tool calls for one request, then it asks whether to go on
 SKIP = {"list_controls", "save_skill", "run_skill", "save_note", "resume", "calibrate_view", "scroll", "drag", "start_recording", "stop_recording",
-        "save_preview", "clear_previews", "fast_mode", "make_tileset", "search_scripts"}  # not useful to a small model, or not its decision
+        "save_preview", "clear_previews", "fast_mode", "make_tileset", "search_scripts",
+        "change_tileset", "original_areas", "look_in_hak", "read_2da", "change_2da", "make_hak"}  # not useful to a small model, or not its decision
 SLOW = 4               # seconds for one answer: a model slower than this waits while the user types
 WHOLE_JOBS = {"new_area", "place", "set_properties", "link_areas", "shape_terrain", "edit_blueprint", "write_conversation", "make_script"}
 FAST = re.compile(r"\b(fast mode|fast-mode|autopilot|auto pilot|quickly|as fast as|as quick(ly)? as|asap)\b", re.I)
@@ -51,7 +52,7 @@ RULES = """You build Neverwinter Nights modules in the real Aurora toolset, only
 Be quick:
 - Act at once. Don't announce or describe a step: the user sees each one. Speak only when all is done or you need an answer, in short plain sentences.
 - Use the tools that do a whole job in one call: open_module, new_area, shape_terrain, place, set_properties, edit_blueprint,
-  write_conversation, make_script, link_areas, find_blueprints. Ground, water, trees, hills, roads and caves are shape_terrain; where_fits tells where a building fits. Work step by step in the windows only for what they can't do; then call guide for the task first.
+  write_conversation, make_script, link_areas, find_blueprints. Ground, water, trees, hills, roads and caves are shape_terrain; where_fits tells where a building fits. list_tilesets and describe_tileset say which tileset has what. Work step by step in the windows only for what they can't do; then call guide for the task first.
 - place takes many things in one call. Buildings count in tiles, everything else in meters: tile (4, 3) is about (45, 35) m.
   "Next to the well" is next_to: "Well", without x and y.
 - The user may name several things, at once or one after the other. Do all of them, in order, without asking in between. A new wish is added to the
@@ -199,6 +200,7 @@ WORDS = {"guide": "Reads the guide: {topic}", "open_module": "Opens the module {
          "click_world": "Places it in the area", "fit_view": "Brings {area} into view", "move_camera": "Moves the camera: {move}",
          "place": "Places things in {area}", "set_properties": "Settings of {what}", "new_area": "New area {name}, {width} x {height}",
          "shape_terrain": "Shapes the ground of {area}", "where_fits": "Looks where {what} fits in {area}", "area_map": "Reads the map of {area}",
+         "list_tilesets": "Looks through the tilesets", "describe_tileset": "Looks at the tileset {tileset}",
          "link_areas": "Links {tag} with {to_tag}", "find_blueprints": "Looks for {contains}",
          "edit_blueprint": "Edits the {kind} {name}", "write_conversation": "Writes the conversation {name}", "make_script": "Writes and compiles {name}",
          "write_script": "Writes the script {name}", "compile_script": "Compiles {name}",

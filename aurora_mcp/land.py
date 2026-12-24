@@ -213,6 +213,32 @@ class Land:
         finally:
             self.corner, self.edge = before
 
+    def prepared(self, group, x, y, turns):
+        """This land with the heights and terrain the building needs there, as a new Land, or None if its tiles can't lie there. The tileset
+        may still have no tiles for it: ask missing()."""
+        info, ids = self.set.groups[group], self.set.group_tiles[group]
+        want = {}
+        for index, number in enumerate(ids):
+            if number < 0:
+                continue
+            dx, dy = index % info["columns"], index // info["columns"]
+            for _ in range(turns):
+                dx, dy = -dy, dx
+            if not self.inside(x + dx, y + dy) or (x + dx, y + dy) in self.fixed:
+                return None
+            for (a, b), corner in zip(AROUND, turned(self.set.tiles[number], turns)):
+                if want.setdefault((x + dx + a, y + dy + b), corner) != corner:
+                    return None
+        lifts = sorted(self.corner[s][1] - h for s, (_, h) in want.items())
+        lift = max(0, lifts[len(lifts) // 2], *(-h for _, h in want.values()))  # as little change as possible
+        goal = copy.copy(self)
+        goal.corner, goal.edge, goal.fixed = dict(self.corner), dict(self.edge), dict(self.fixed)
+        for spot, (name, _) in want.items():
+            goal.corner[spot] = name, goal.corner[spot][1]
+        if any(goal.corner[s][1] != h + lift for s, (_, h) in want.items()):
+            goal.set_heights({s: h + lift for s, (_, h) in want.items()})
+        return goal
+
     def spots_for(self, group):
         """[(x, y, turns)] where it fits. If it fits somewhere without any change around it, such as a gate in a wall, only those."""
         every = [(x, y, turns) for x, y in self.tiles() for turns in range(4) if not self.group_problem(group, x, y, turns)]
@@ -276,9 +302,10 @@ class Land:
 
     def _name(self, what, among):
         plain = lambda text: str(text).lower().replace(" ", "").replace("_", "")
-        hits = [n for n in among if plain(n) == plain(what)]
+        called = self.set.called
+        hits = [n for n in among if plain(what) in (plain(n), plain(called.get(n.lower(), n)))]
         if not hits:
-            raise ValueError(f"This tileset has no {what!r} here. It has: {', '.join(among)}")
+            raise ValueError(f"This tileset has no {what!r} here. It has: {', '.join(called.get(n.lower(), n) for n in among)}")
         return hits[0].lower()
 
     def _corners(self, step):
@@ -348,9 +375,9 @@ class Land:
         lines = ["Corners (letter = terrain, digit = height level):"]
         lines += [f"{y:>3} " + " ".join(f"{marks[self.corner[(x, y)][0]]}{self.corner[(x, y)][1] or ' '}" for x in range(self.width + 1))
                   for y in range(self.height, -1, -1)]
-        lines += ["    " + " ".join(f"{x:<2}" for x in range(self.width + 1)), "Key: " + ", ".join(f"{m} = {n}" for n, m in marks.items())]
+        lines += ["    " + " ".join(f"{x:<2}" for x in range(self.width + 1)), "Key: " + ", ".join(f"{m} = {self.set.called.get(n, n)}" for n, m in marks.items())]
         for what in sorted(set(self.edge.values())):
-            lines.append(f"{what}, tile by tile (its lines go to the sides it crosses):")
+            lines.append(f"{self.set.called.get(what, what)}, tile by tile (its lines go to the sides it crosses):")
             for y in range(self.height - 1, -1, -1):
                 lines.append(f"{y:>3} " + "".join(LINES[sum(1 << side for side in range(4) if self.edge.get(edge(x, y, side)) == what)]
                                                   for x in range(self.width)))

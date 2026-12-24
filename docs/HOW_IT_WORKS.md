@@ -34,6 +34,9 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `tables.py` | Reads and changes tables: skills, feats, spells, faction feelings, search results |
 | `jobs.py` | Whole jobs in one call: ground, place, new area, properties, blueprints, conversations, links; each saved and checked |
 | `land.py` | Plans ground, heights and roads from the tileset's own tiles, before anything is clicked |
+| `tilebook.py` | What an existing tileset holds, with the names of its palette, its pictures and the original areas made with it |
+| `tilemix.py` | Changes a tileset, or bases a new one on it |
+| `hakbox.py` | Reads haks and 2da tables, and writes haks of our own |
 | `walk.py` | Where a creature can stand, from the tiles' walk maps |
 | `palette.py` | The palettes' names, read from the game's files, which is instant |
 | `original.py` | Puts the copy into the user's module, after they tested it or with `dont_ask.txt` |

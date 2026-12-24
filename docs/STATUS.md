@@ -1,6 +1,6 @@
 # Status
 
-Last updated 2026-12-23. "Proven" means done on the real toolset and then confirmed in the saved module file.
+Last updated 2026-12-24. "Proven" means done on the real toolset and then confirmed in the saved module file.
 **Nothing has been played in the game yet.** The checks show that the data is right, not how it plays.
 
 ## Proven
@@ -12,6 +12,9 @@ Last updated 2026-12-23. "Proven" means done on the real toolset and then confir
 | Caves | Two rooms and a corridor in "Mines and Caverns"; a cave mouth and a ramp put into a cliff |
 | Where buildings fit | The forecast compared with the toolset itself in 8 places, all the same |
 | Empty floor | 80 and 36 tiles changed to their plainest look |
+| Existing tilesets | All 33 of the game read. Every tile of 532 areas of the original campaigns (about 30,000) recognized. All buildings found by the names in the palette, also in its subfolders. 1,622 of 1,856 fit on empty ground at once, 103 with the ground prepared for them. Placed live in Castle Exterior, Medieval City 2 and Rural Winter, a mill with its stream and slope among them |
+| Changed tilesets | A new one based on Rural and a changed Castle Exterior and Rural, with buildings from the tile maker and from another tileset: accepted by the toolset, areas made, buildings and a door placed, an old area still right; the grass repainted. The tile maker's cottage and tower fit all of the game's tilesets on paper |
+| 2da and haks | All 601 tables of the game read and written back without a difference. A row added to the appearances and used by the module |
 | New tilesets | A tileset made from nothing, with a cottage and a tower from Blender: added to a module, area made, road painted, buildings and doors placed, all read back from the saved area. "Area verified successfully", says the toolset |
 | Modeling by the agent | A windmill with a doorway, made through rust-blender-mcp in a Blender without a window, exported, built into a tileset, and placed in the toolset with a road and its door |
 | Looking things up | Searches of the game's scripts, the campaigns, the tables and the utility scripts, and reading what they found |
@@ -58,7 +61,7 @@ Last updated 2026-12-23. "Proven" means done on the real toolset and then confir
 - Replacing the original module after your yes, or with `dont_ask.txt`: done with real module files, not yet at the end of a real session.
 - Real-mouse mode.
 - The CEP.
-- New tilesets in the game itself: light, fading walls, and walking up stairs and past buildings.
+- New and changed tilesets in the game itself: light, fading walls, and walking up stairs and past buildings.
 - Linux: scripts written, never run with the real toolset.
 
 ## Not done yet

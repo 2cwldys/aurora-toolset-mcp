@@ -1,7 +1,31 @@
-# New tilesets, made from nothing
+# New and changed tilesets
+First see whether an existing one does it: `list_tilesets`, `describe_tileset` with pictures (guide `terrain`). If not, there are three ways:
+
+| The person wants | Way |
+|---|---|
+| A few new buildings in a tileset, fewer in its palette, or another look of its ground | change it: `change_tileset` without a code |
+| A tileset of their own that is mostly like an existing one | base it on that: `change_tileset` with `code` and `title` |
+| A world of its own | make it from nothing: `make_tileset` |
+
+## Change one, or base a new one on it
+1. `describe_tileset(base)`: its buildings, kinds of ground, and the names of its ground pictures.
+2. New buildings of your own? Make them with `make_tileset` first, see below. A tileset with only these buildings is enough.
+3. `change_tileset(base, hak, add, hide, pictures, code, title)`. All of it can be done again and adds up. Look at the picture.
+   - `add` takes buildings from the tile maker, from another tileset of the game, or from an installed hak (ask whether its maker allows that).
+   - Buildings of the tile maker adapt: they get the ground picture and height of the base, so there is no seam. Finished ones of other tilesets
+     keep their own floor: they fit between relatives such as Rural and Rural Winter. If one would sink in or float, it is refused and says why.
+   - `ground` says which ground of the base to use for one it doesn't have: `{"dirt": "grass"}`.
+   - `pictures` tints or replaces the ground. The new picture counts for every tileset of the module that uses the same one, also for the base.
+     A picture of your own must fit together at its edges.
+   - `hide` takes buildings out of the palette only. Areas that have them keep them.
+4. `add_haks([hak], on_top=True)`; if the module has the hak already, `close_toolset` and `open_module`. Then `new_area` with the code, or `place`.
+Nothing is ever moved or taken out of a tileset, because areas count its tiles: old areas stay as they are. The files of the game and of
+other haks are not touched. Without a code the change holds in every module that has your hak, and only there.
+
+## Make one from nothing
 The tile maker in `nwntilemaker` turns a design into a complete tileset: ground, walls, doors, cliffs, roads, and buildings from Blender.
 
-1. Only if the person wants a new tileset, or something no installed tileset has. Otherwise use what is there.
+1. Only if the person wants that, or something no installed tileset has.
 2. `make_tileset(design, files)` saves, builds and checks it in seconds, and shows pictures. Look at them critically, and call it again with
    the same `prefix` and only what changes, until it looks right.
 3. `use_tileset(name)` copies the .hak to the game, adds it to the open module and saves. The toolset builds the module again: a minute or more.

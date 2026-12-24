@@ -4,6 +4,7 @@ It moves the mouse and keyboard in nwtoolset.exe, and reads the saved module onl
 Run it from an MCP client (Claude Desktop, Claude Code). See README.md.
 """
 import functools
+import inspect
 import io
 import json
 import math
@@ -13,7 +14,7 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import Any, Literal, NotRequired
+from typing import Any, Literal, NotRequired, get_args
 
 from typing_extensions import TypedDict
 
@@ -25,24 +26,28 @@ from nwn import environ
 import compiler
 import content
 import gameplay
+import hakbox
 import inbox
 from jobs import Jobs, listed, ready
 from land import Land
 import popups
 import preview
 import reference
+import tilebook
+import tilemix
 import tilesets
 from leftovers import Leftovers
 from original import Original, stamp
 from driver import Driver, back_up, working_copy
-from terrain import Tileset, buildings, door_slots, doors_near, found_file, game_file, read_corners
+from terrain import buildings, door_slots, doors_near, found_file, read_corners
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "agent_data"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
-GUIDES = ("start", "terrain", "areas", "transitions", "objects", "monsters", "creatures", "encounters", "loot",
-          "items", "module", "conversations", "custom_content", "scripts", "nwscript", "events", "recipes")
+Topic = Literal["start", "terrain", "areas", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module",
+                "conversations", "custom_content", "tilesets", "haks", "scripts", "nwscript", "events", "recipes"]
+GUIDES = get_args(Topic)
 Point = tuple[int, int]
 
 mcp = MCPServer("aurora-toolset", instructions=(
@@ -58,6 +63,8 @@ session: Driver | None = None
 
 def tool(fn):
     """One action at a time, with errors the model can actually read."""
+    names = list(inspect.signature(fn).parameters)
+
     @functools.wraps(fn)
     def run(*args, **kwargs):
         global fast_until
@@ -65,7 +72,8 @@ def tool(fn):
             if fast_until and time.time() > fast_until:  # it was forgotten: the next request starts at the normal pace
                 set_pace(False)
             try:
-                answer = fn(*args, **kwargs)
+                given = {**dict(zip(names, args)), **kwargs}
+                answer = fn(**{k: area_file(v) if k in ("area", "to_area") else v for k, v in given.items()})
             except Exception as err:
                 text = str(err) if isinstance(err, ToolError) else f"{type(err).__name__}: {err}"
                 raise ToolError(text + heard()) from err
@@ -98,6 +106,18 @@ def saved_by_itself():
         return f"\n(NOT SAVED in between: {trouble})" if trouble else ""
     except Exception:  # it will be tried again after the next step
         return ""
+
+
+def area_file(name):
+    """An area's file name, also from the name people see. Anything else stays as it is: the tool then says what is wrong."""
+    try:
+        wanted, areas = str(name).lower().removesuffix(".are").strip(), now().areas()
+        if name and wanted not in areas:
+            hits = [a for a in areas if str(session.check.fields(f"{a}.are", "Name")).lower() == wanted]
+            return hits[0] if len(hits) == 1 else name
+    except Exception:
+        pass  # no module is open, or it can't be read right now
+    return name
 
 
 def heard():
@@ -154,9 +174,7 @@ def checked(result):
 
 # ---- session ----------------------------------------------------------
 @tool
-def guide(topic: Literal["start", "terrain", "areas", "transitions", "objects", "monsters", "creatures",
-                         "encounters", "loot", "items", "module", "conversations", "custom_content", "scripts",
-                         "nwscript", "events", "recipes"]) -> str:
+def guide(topic: Topic) -> str:
     """How to do one kind of task. Read 'start' first; it also lists saved skills and notes."""
     text = (HERE / "guides" / f"{topic}.md").read_text("utf-8")
     if topic == "start":
@@ -311,6 +329,7 @@ class Thing(TypedDict):
     kind: NotRequired[Literal["building", "creature", "door", "item", "merchant", "placeable", "sound", "waypoint"]]
     turns: NotRequired[Literal[0, 1, 2, 3]]
     tag: NotRequired[str]
+    prepare: NotRequired[bool]  # building: raise or paint the ground there first, if it needs a slope or another terrain
 
 
 def jobs():
@@ -356,11 +375,9 @@ def where_fits(area: str, what: str, near: list[int] | None = None) -> str:
     roads. Use it for cave mouths, ramps, gates, bridges and large buildings. near: [x, y] of a tile, to list the closest first."""
     work = jobs()
     land = work.land(work.area(area))
-    group = work.group(land, what)
-    if group is None:
-        raise ToolError(f"No single feature {what!r}. There are: {', '.join(g['name'] for g in land.set.groups)}")
-    info = land.set.groups[group]
-    return f"{info['name']}, {info['columns']} wide and {info['rows']} deep. " + work.fitting(land, group, *(near or (None, None)), most=24)
+    entry = work.building(land, what)
+    group, info = entry["group"], land.set.groups[entry["group"]]
+    return f"{tilebook.shown(entry)}, {info['columns']} wide and {info['rows']} deep. " + work.fitting(land, group, *(near or (None, None)), most=24)
 
 
 @tool
@@ -969,20 +986,59 @@ def click_world(spots: list[dict[str, float]], mode: Literal["corner", "tile", "
 
 
 @tool
-def describe_tileset(tileset: str) -> str:
-    """Terrain, crosser and building group names of a tileset resref such as 'ttr01', from the module's haks or the
-    base game."""
-    name = tileset.lower().removesuffix(".set")
-    ts = tileset_named(name)
-    return json.dumps({"tileset": name, "interior": ts.interior, "terrain": ts.terrains, "crossers": ts.crossers,
-                       "groups": ts.groups})
+def list_tilesets(contains: str = "") -> str:
+    """Every tileset of the game and of the open module's haks, in a line each: its code such as ttr01, name, indoors or outdoors, kinds of
+    ground, number of buildings. contains: only those with this word in that line, such as "Water", "indoors" or "castle". Use it to choose."""
+    lines = [tilebook.summary(tileset_named(name)) for name in tilebook.every(module_haks())]
+    return "\n".join(line for line in lines if contains.lower() in line.lower()) or f"No tileset with {contains!r}. Without contains, all are listed."
+
+
+@tool
+def describe_tileset(tileset: str, what: str = "", pictures: bool = False):
+    """What an existing tileset can do and how it is meant to be used: which kinds of ground can lie side by side, hills, where roads, streams,
+    walls and corridors can run, and every building with its size, doors and the ground it needs. tileset: its code such as 'ttr01', or its name.
+    what: only buildings with this word or in this folder, such as "Barn". pictures shows them from above, to choose by look."""
+    found = tileset_by(tileset)
+    text = tilebook.describe(found, what)
+    if not what:
+        text += "\n" + tilemix.grounds_named(found, module_haks())
+    if not pictures:
+        return text
+    entries = [e for e in found.entries if not what or what.lower() in tilebook.shown(e).lower()] or found.entries
+    more = f"\nThe picture has the first 48 of {len(entries)}: ask with what for others." if len(entries) > 48 else ""
+    return [text + more, picture(tilebook.sheet(found, entries))] if entries else text
+
+
+@tool
+def original_areas(tileset: str, show: str = "", contains: str = ""):
+    """How the game's own makers used a tileset: lists the areas of the original campaigns made with it, by name and size. show = one of
+    these names shows it from above, with its ground, roads, buildings and furniture, as an example to learn from. contains: only names with this word, such
+    as "inn". Look at one or two before you design an area in a tileset you don't know. Nothing is copied into the module."""
+    found = tileset_by(tileset)
+    if not show:
+        return tilebook.examples(found, contains)
+    text, image = tilebook.example(found, show)
+    return [text, picture(image)]
+
+
+def module_haks():
+    return content.in_module(session.check)[0] if session and session.module.exists() else []
 
 
 def tileset_named(name):
-    haks = []
-    if session and session.module.exists():
-        haks = content.in_module(session.check)[0]
-    return Tileset(game_file(f"{name.lower()}.set", haks))
+    return tilebook.load(name, module_haks())
+
+
+def tileset_by(name):
+    """By its code or by the name people see"""
+    try:
+        return tileset_named(name)
+    except ValueError:
+        every = [tileset_named(n) for n in tilebook.every(module_haks())]
+        hits = [t for t in every if t.title.lower() == name.lower()] or [t for t in every if name.lower() in t.title.lower()]
+        if len(hits) == 1:
+            return hits[0]
+        raise ToolError(f"{'Several tilesets are' if hits else 'No tileset is'} called {name!r}: " + "; ".join(f"{t.file} {t.title}" for t in hits or every)) from None
 
 
 def corners_of(area):
@@ -995,16 +1051,19 @@ def corners_of(area):
 
 
 @tool
-def area_map(area: str) -> str:
+def area_map(area: str, picture_too: bool = False):
     """The ground of a SAVED area as text maps, north at the top: terrain and height at every corner, and the roads, streams and walls
-    tile by tile. Also its features and buildings, with their quarter turns counterclockwise."""
+    tile by tile. Also its features and buildings, with their quarter turns counterclockwise. picture_too adds the whole area from above, with
+    its doors (yellow), creatures (red) and placeables (white)."""
     clashes = corners_of(area)[3]
     drv, name = now(), f"{area.lower().removesuffix('.are')}.are"
     built = buildings(drv.check.files()[name], tileset_named(drv.check.fields(name, "Tileset")))
     built = "\nFeatures and buildings, by the tile that was clicked: " + ", ".join(
         f"{b['name']} at {tuple(b['tile'])}" + (f" turned {b['turns']}x" if b["turns"] else "") for b in built) if built else ""
     note = f"\nTiles disagree at {len(clashes)} corners, first {clashes[:10]}." if clashes else ""
-    return Land(drv.check.files()[name], tileset_named(drv.check.fields(name, "Tileset"))).picture() + note + built
+    tileset, files = tileset_named(drv.check.fields(name, "Tileset")), drv.check.files()
+    text = Land(files[name], tileset).picture() + note + built
+    return [text, picture(tilebook.drawn(files[name], files.get(f"{name[:-4]}.git"), tileset))] if picture_too else text
 
 
 @tool
@@ -1138,6 +1197,100 @@ def install_custom_content(source: str) -> str:
 
 
 @tool
+def look_in_hak(hak: str, contains: str = "") -> str:
+    """What an installed hak holds: its tilesets, which rows its .2da tables change compared with the game, which files of the game it replaces,
+    and what it fights over with the module's other haks (only the highest one counts). contains: list the files with this in their name."""
+    return hakbox.look(hak, module_haks(), contains)
+
+
+@tool
+def read_2da(table: str, contains: str = "", rows: list[int] | None = None, columns: list[str] | None = None) -> str:
+    """Read a .2da table as the game would use it: from the open module's haks in their order, else the game's own. Says where it is from, and
+    which other haks have a version that loses. contains: only rows with this text. rows: [first, last]. columns: only these.
+    Example: read_2da("placeables", contains="barrel", columns=["Label", "ModelName"])."""
+    return hakbox.show_table(table, module_haks(), contains, rows, columns)
+
+
+class Row(TypedDict):
+    row: int | Literal["new"]  # new is added at the end; rows are never taken out, because everything counts them
+    set: NotRequired[dict[str, str | int | float | None]]  # {column: value}; null empties a cell
+    copy_of: NotRequired[int]  # new: start as a copy of this row
+
+
+@tool
+def change_2da(table: str, changes: list[Row], hak: str) -> str:
+    """Change rows of a .2da table or add new ones, and put the whole table into a hak of your own; read guide('haks') first. It starts from the version
+    the module uses now, so nothing of its haks is lost. A hak made by someone else is never changed: give a new name, then add_haks puts it into the
+    module. Example: change_2da("appearance", [{"row": "new", "copy_of": 6, "set": {"LABEL": "Frost_Giant_King", "WALKDIST": 1.8}}], "my_rules")."""
+    found, origin = hakbox.read_table(table, module_haks())
+    name = hakbox.table_name(table)
+    mine = hakbox.files_of(hakbox.hak_path(hak), missing=())
+    if name in mine and hakbox.ours(hakbox.hak_path(hak)) and hakbox.hak_path(hak).stem not in [h.lower() for h in module_haks()]:
+        found, origin = hakbox.Table(hakbox.contents(hakbox.hak_path(hak))[name]), f"{hak}.hak, which the module doesn't use yet"
+    done = hakbox.change_table(found, changes)
+    path, fresh = hakbox.write(hak, {name: found.data()}, backups=DATA / "backups")
+    return f"{'Made' if fresh else 'Changed'} {path}, {name} starting from {origin}:\n" + "\n".join(done) + after_hak(path)
+
+
+@tool
+def make_hak(hak: str, files: list[str] | None = None, remove: list[str] | None = None) -> str:
+    """Make a hak of your own, or add and remove files in one you made. files: full paths of files or folders, or a file of another installed hak as
+    "other_hak > plc_x01.mdl" (ask the user whether its maker allows that). A hak made by someone else is never changed. Then add_haks."""
+    add, folder = {}, None
+    for source in files or []:
+        if ">" in source:
+            other, wanted = (part.strip() for part in source.split(">", 1))
+            held = hakbox.contents(hakbox.hak_path(other))
+            if wanted.lower() not in held:
+                raise ToolError(f"{other} has no {wanted}. look_in_hak lists its files.")
+            add[wanted.lower()] = held[wanted.lower()]
+            continue
+        folder = Path(source).expanduser()
+        if not folder.exists():
+            raise ToolError(f"There is no {folder}")
+        for path in sorted(p for p in folder.iterdir() if p.is_file()) if folder.is_dir() else [folder]:
+            add[path.name.lower()] = path.read_bytes()
+    if not add and not remove:
+        raise ToolError("Nothing to add or remove")
+    path, fresh = hakbox.write(hak, add, remove or (), DATA / "backups")
+    return (f"{'Made' if fresh else 'Changed'} {path}: " + "; ".join(([f"{len(add)} files added or replaced ({', '.join(list(add)[:12])}{' ...' if len(add) > 12 else ''})"] if add else [])
+            + ([f"removed {', '.join(remove)}"] if remove else [])) + after_hak(path))
+
+
+def after_hak(path):
+    if path.stem in [h.lower() for h in module_haks()]:
+        return "\nThe toolset still shows the old version: close_toolset, then open_module, to see the change."
+    return f"\nThe module doesn't use it yet: add_haks([{path.stem!r}]). With on_top=True it wins over the haks the module has."
+
+
+# from: the tileset to take buildings from: one made with make_tileset (its hak name), an installed hak, or one of the game (its code).
+# what: names as describe_tileset gives them, all if left out. ground: {ground there: ground here}, if the base lacks that kind.
+Added = TypedDict("Added", {"from": str, "what": NotRequired[list[str]], "ground": NotRequired[dict[str, str]]})
+
+
+@tool
+def change_tileset(base: str, hak: str, add: list[Added] | None = None, hide: list[str] | None = None, code: str | None = None,
+                   title: str | None = None, pictures: dict[str, str | list[float]] | None = None):
+    """Make a new tileset based on an existing one, or change an existing one, and put it into a hak of your own; read guide('tilesets') first.
+    add: buildings from other tilesets, [{"from": "village_green", "what": ["Cottage"], "ground": {"Floor": "Grass"}}]. from is a hak made with
+    make_tileset, an installed hak, or a tileset's code; without what it adds all; ground only if the base has no such ground. hide: buildings to
+    take out of the palette. pictures: a new look for the ground, {"ttr01_grass02": [1.3, 0.8, 0.4]} to tint it red, green, blue, or a picture file.
+    With code (3 to 8 letters and digits, such as "myr01") and title it becomes a new tileset beside the old one. Without them the base itself gets
+    the change, in this module only: its areas stay as they are and can use the new buildings. Then add_haks([hak], on_top=True)."""
+    found, own = tileset_by(base), hakbox.hak_path(hak)
+    haks = module_haks()
+    if own.is_file() and hakbox.ours(own) and own.stem not in [h.lower() for h in haks]:
+        haks = [own.stem, *haks]  # go on with what was made before
+    files, notes, code = tilemix.mix(found.file, add or [], hide or [], code, title, haks, pictures)
+    path, fresh = hakbox.write(hak, files, backups=DATA / "backups")
+    made = tilebook.load(code, [own.stem, *module_haks()])
+    new = [e for e in made.entries if e["group"] >= len(found.groups)] if len(made.groups) > len(found.groups) else []
+    text = (f"{'Made' if fresh else 'Changed'} {path} with tileset {code}, {made.title}: {len(made.tiles)} tiles, {len(made.entries)} buildings.\n"
+            + "\n".join(notes) + after_hak(path))
+    return [text, picture(tilebook.sheet(made, new))] if new else text
+
+
+@tool
 def make_tileset(design: dict[str, Any], files: dict[str, str] | None = None):
     """Make a new tileset from nothing with the tile maker, check it, and show it. Read guide('tilesets') first. design is its tileset.json;
     what you leave out comes from a neutral starter, or from the tileset with the same prefix if you change one. files: models and
@@ -1161,10 +1314,10 @@ def use_tileset(name: str) -> str:
 
 
 @tool
-def add_haks(haks: list[str]) -> str:
+def add_haks(haks: list[str], on_top: bool = False) -> str:
     """Add installed haks to the open module by name, the highest first, save, and check. They go below the ones it already
-    uses. A tileset in one of them can then be used with new_area."""
-    new = jobs().add_haks(haks)
+    uses, or above them with on_top: the higher one wins if both have the same file. A tileset in one of them can then be used with new_area."""
+    new = jobs().add_haks(haks, on_top)
     return f"Added and saved: {', '.join(new)}" if new else "The module uses them already"
 
 

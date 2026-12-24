@@ -39,7 +39,8 @@ GUIDE_GROUPS = {
         "areas": Page("", "🌲", "Areas", "New areas, doors, triggers, waypoints and sounds", "buildings.gif"),
         "terrain": Page("", "⛰️", "Terrain", "Hills, water, roads, caves and buildings", "building.gif"),
         "transitions": Page("", "🚪", "Transitions", "Ways between areas, linked in both directions", "transition.gif"),
-        "tilesets": Page("", "🧱", "New tilesets", "Your own tiles and buildings, made from nothing", "tileset.jpg"),
+        "tilesets": Page("", "🧱", "New and changed tilesets", "From nothing, based on an existing one, or changed", "tileset.jpg"),
+        "haks": Page("", "🗃️", "Haks and 2da tables", "Look into them, change rows, make your own"),
         "custom_content": Page("", "📦", "Custom content", "CEP, haks, and files to share"),
     },
     "Who lives there": {

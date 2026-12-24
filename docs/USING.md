@@ -44,6 +44,21 @@ The agent first works out whether the tileset has tiles for it, and says so if n
 The toolset strews rocks, bushes and rubble over new ground, and they can't be deleted. Ask for "an empty floor", and the agent swaps each tile for
 its plainest look. By hand: without a brush, Shift+right-click a tile until it is bare. Or click the same terrain on the same spot again and again.
 
+## Tilesets
+Ask which tilesets there are, what one can do, or to see its buildings. The agent reads all of it from the game's files and your haks, in seconds.
+Tell it what the place should feel like, and it chooses by look and by what the area needs.
+
+There are three ways to something new:
+- **Change a tileset:** "add my tower to the rural tileset", "make its grass look like autumn", "take the chessboard out of the palette".
+- **Base a new one on it:** the same, with a name of its own beside the old one.
+- **Make one from nothing,** with the tile maker.
+
+Changes go into a hak of your own, and the agent adds it to the module. Your areas stay as they are. Whoever plays the module needs that hak.
+
+## Haks and 2da tables
+Ask what is in a hak, why two haks don't work together, or what a row of a table says. The agent can change rows and add new ones: it starts from the
+table your module uses now, and puts the result into a hak of your own. It never changes a hak that someone else made.
+
 ## Stop: Ctrl+Alt+End
 Works from any program, and stops everything at once, even halfway through a step. It stays stopped. To go on, tell Claude to
 continue. There is no key for that, so it never starts again by accident.

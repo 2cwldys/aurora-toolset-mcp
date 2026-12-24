@@ -1,0 +1,265 @@
+"""Looks into haks and 2da tables, and makes and changes haks of our own. A hak made by anyone else is only ever read."""
+import difflib
+import re
+import shutil
+import time
+from collections import Counter
+from pathlib import Path
+
+from nwn import environ, erf
+from nwn.res import extension_to_restype
+from nwn.types import FileMagic, GenderedLanguage, Language, Gender
+
+from terrain import found_file, game_files
+
+MARK = "Made with aurora-toolset-mcp"  # in the description of our own haks: only those may be changed
+NAME = re.compile(r"[a-z0-9_]{1,16}")
+KEEP = 10  # older versions of a hak
+
+
+# ---- 2da tables ----------------------------------------------------------------
+class Table:
+    """A 2da table. An empty cell is None. Lines are kept as they are read: some tables in use are a little out of shape."""
+    def __init__(self, data):
+        lines = [line for line in data.decode("cp1252", "replace").replace("\r", "").split("\n") if line.strip()]
+        if not lines or not lines[0].strip().upper().startswith("2DA V2"):
+            raise ValueError("That is not a 2da table")
+        self.default = lines.pop(1).strip() if len(lines) > 1 and lines[1].upper().lstrip().startswith("DEFAULT:") else None
+        if len(lines) < 2:
+            raise ValueError("The table has no columns")
+        self.columns = lines[1].split()
+        self.rows, self.notes = [], []
+        for number, line in enumerate(lines[2:]):
+            cells = [quoted if quoted or not bare else bare for quoted, bare in re.findall(r'"([^"]*)"?|(\S+)', line)]
+            if cells[0] != str(number) and len(self.notes) < 5:
+                self.notes.append(f"line {number} is labelled {cells[0]!r}: the game counts lines, so this is row {number}")
+            cells = [None if c in ("****", "") else c for c in cells[1:]]
+            if len(cells) > len(self.columns) and len(self.notes) < 5:
+                self.notes.append(f"row {number} has more cells than there are columns")
+            self.rows.append((cells + [None] * len(self.columns))[:max(len(self.columns), len(cells))])
+
+    def column(self, name):
+        hits = [n for n, c in enumerate(self.columns) if c.lower() == name.lower()]
+        if not hits:
+            near = difflib.get_close_matches(name, self.columns, 5, 0.5)
+            raise ValueError(f"There is no column {name!r}. " + (f"Do you mean {', '.join(near)}? " if near else "") + f"Columns: {', '.join(self.columns)}")
+        return hits[0]
+
+    def data(self):
+        say = lambda cell: "****" if cell in (None, "") else f'"{cell}"' if re.search(r"\s", cell) else cell
+        grid = [["", *self.columns]] + [[str(n), *map(say, row)] for n, row in enumerate(self.rows)]
+        across = [max(len(row[i]) for row in grid if i < len(row)) for i in range(max(map(len, grid)))]
+        lines = [" ".join(cell.ljust(across[i]) for i, cell in enumerate(row)).rstrip() for row in grid]
+        return "\r\n".join(["2DA V2.0", self.default or "", *lines, ""]).encode("cp1252")
+
+    def row(self, number, columns=None):
+        cells = zip(self.columns, self.rows[number])
+        return f"{number}: " + (", ".join(f"{c}={v}" for c, v in cells if (v is not None if columns is None else c in columns)) or "(empty)")
+
+
+def table_name(name):
+    name = name.lower().strip().removesuffix(".2da")
+    if not NAME.fullmatch(name):
+        raise ValueError(f"{name!r} can't be the name of a table: up to 16 letters, digits and _")
+    return f"{name}.2da"
+
+
+def read_table(name, haks=()):
+    """-> (Table, where it is from)"""
+    name = table_name(name)
+    try:
+        data, origin = found_file(name, haks)
+    except ValueError:
+        near = difflib.get_close_matches(name, [n for n in game_files() if n.endswith(".2da")], 8, 0.6)
+        raise ValueError(f"There is no {name} in the module's haks or the game." + (f" Similar: {', '.join(near)}" if near else "")) from None
+    return Table(data), origin
+
+
+def show_table(name, haks=(), contains="", rows=None, columns=None):
+    """Rows of the table the game would use now, and which other haks have a version that loses."""
+    table, origin = read_table(name, haks)
+    if columns:
+        columns = [table.columns[table.column(c)] for c in columns]
+    holders = [hak for hak in haks if table_name(name) in files_of(hak_path(hak), missing=())]
+    out = [f"{table_name(name)} from {origin}: {len(table.rows)} rows, columns {', '.join(table.columns)}"]
+    if len(holders) > 1:
+        out.append(f"CONFLICT: these haks of the module all have it, and only the first counts: {', '.join(holders)}")
+    out += [f"Note: {note}" for note in table.notes]
+    picked = range(len(table.rows))
+    if rows:
+        first, last = (rows + rows[-1:])[:2]
+        picked = range(max(0, first), min(len(table.rows), last + 1))
+    if contains:
+        picked = [n for n in picked if any(contains.lower() in (cell or "").lower() for cell in table.rows[n])]
+    if not rows and not contains:
+        used = [n for n in picked if any(cell is not None for cell in table.rows[n])]
+        out.append(f"{len(table.rows) - len(used)} rows are empty. The first and the last ones:" if len(used) > 12 else "All rows:")
+        picked = used if len(used) <= 12 else used[:6] + used[-3:]
+    out += [table.row(n, columns) for n in list(picked)[:80]]
+    if len(picked) > 80:
+        out.append(f"... and {len(picked) - 80} more rows")
+    return "\n".join(out if len(out) > 2 or picked else [*out, "No row fits."])
+
+
+def compare(ours, theirs):
+    """What a table changes compared with another version of it, in words"""
+    shared = [c for c in ours.columns if c in theirs.columns]
+    changed = {}
+    for n, (a, b) in enumerate(zip(ours.rows, theirs.rows)):
+        if cells := [c for c in shared if a[ours.columns.index(c)] != b[theirs.columns.index(c)]]:
+            changed[n] = cells
+    words = []
+    if extra := [c for c in ours.columns if c not in theirs.columns]:
+        words.append(f"new columns {', '.join(extra)}")
+    if gone := [c for c in theirs.columns if c not in ours.columns]:
+        words.append(f"WITHOUT the columns {', '.join(gone)}")
+    if changed:
+        words.append(f"{len(changed)} rows changed ({spans(changed)})")
+    if more := len(ours.rows) - len(theirs.rows):
+        words.append(f"{more} rows added ({len(theirs.rows)} to {len(ours.rows) - 1})" if more > 0 else f"{-more} rows FEWER")
+    return ", ".join(words) or "the same"
+
+
+def spans(numbers):
+    """1, 2, 3, 7 -> 1-3, 7"""
+    out = []
+    for n in sorted(numbers):
+        if out and out[-1][1] == n - 1:
+            out[-1][1] = n
+        else:
+            out.append([n, n])
+    return ", ".join(f"{a}-{b}" if a != b else str(a) for a, b in out[:15]) + (" ..." if len(out) > 15 else "")
+
+
+def change_table(table, changes):
+    """Changes rows and adds new ones at the end. -> what was done, in words"""
+    done = []
+    for change in changes:
+        cells = {table.column(name): value for name, value in (change.get("set") or {}).items()}
+        which, like = change.get("row", "new"), change.get("copy_of")
+        if which == "new":
+            if like is not None and not 0 <= int(like) < len(table.rows):
+                raise ValueError(f"copy_of: there is no row {like}")
+            table.rows.append(list(table.rows[int(like)]) if like is not None else [None] * len(table.columns))
+            which = len(table.rows) - 1
+        elif not 0 <= int(which) < len(table.rows):
+            raise ValueError(f"There is no row {which}: the table has rows 0 to {len(table.rows) - 1}. A row is added with \"row\": \"new\"")
+        if not cells and like is None:
+            raise ValueError(f"Row {which}: set says what to change, such as {{\"{table.columns[0]}\": \"...\"}}")
+        before = list(table.rows[int(which)])
+        for at, value in cells.items():
+            value = None if value is None or str(value).strip() in ("", "****") else str(value).strip()
+            if value and ('"' in value or "\n" in value):
+                raise ValueError(f"A cell can't hold quotation marks or line breaks: {value!r}")
+            table.rows[int(which)][at] = value
+        done.append(f"row {which}: " + ", ".join(f"{table.columns[at]} {before[at] or '****'} -> {table.rows[int(which)][at] or '****'}" for at in cells)
+                    + (f" (a copy of row {like})" if like is not None else ""))
+    return done
+
+
+# ---- haks ------------------------------------------------------------------------
+def hak_folder():
+    return Path(environ.resolve_alias(environ.Alias.HAK))
+
+
+def hak_path(name):
+    name = Path(str(name)).name.lower().removesuffix(".hak")
+    if not NAME.fullmatch(name):
+        raise ValueError(f"{name!r} can't be the name of a hak: up to 16 letters, digits and _")
+    return hak_folder() / f"{name}.hak"
+
+
+def files_of(path, missing=None):
+    if not path.is_file():
+        if missing is not None:
+            return missing
+        there = sorted(p.stem for p in path.parent.glob("*.hak"))
+        raise ValueError(f"There is no {path.name} in {path.parent}. There are: {', '.join(there[:60]) or 'none'}")
+    with path.open("rb") as file:
+        return erf.Reader(file).filenames
+
+
+def ours(path):
+    with path.open("rb") as file:
+        return any(MARK in text for text in erf.Reader(file).localized_strings.values())
+
+
+def contents(path):
+    with path.open("rb") as file:
+        archive = erf.Reader(file)
+        return {name: archive[name] for name in archive.filenames}
+
+
+def look(name, haks=(), contains=""):
+    """What is in a hak, what it replaces, and what it fights over with the module's other haks."""
+    path = hak_path(name)
+    names = files_of(path)
+    if contains:
+        hits = [n for n in names if contains.lower() in n]
+        return f"{len(hits)} files in {path.name} contain {contains!r}: " + ", ".join(hits[:200]) + (" ..." if len(hits) > 200 else "")
+    kinds, game = Counter(n.rsplit(".", 1)[-1] for n in names), game_files()
+    out = [f"{path.name}: {len(names)} files, {path.stat().st_size / 1e6:.1f} MB, {'made here, so it can be changed' if ours(path) else 'made by someone else: it is only read'}. "
+           + ", ".join(f"{n} {kind}" for kind, n in kinds.most_common())]
+    if sets := [n[:-4] for n in names if n.endswith(".set")]:
+        out.append(f"Tilesets: {', '.join(sets)}. describe_tileset explains them once the module uses the hak.")
+    with path.open("rb") as file:
+        archive = erf.Reader(file)
+        for table in [n for n in names if n.endswith(".2da")][:60]:
+            try:
+                out.append(f"{table}: " + (f"compared with the game's, {compare(Table(archive[table]), Table(game[table]))}" if table in game else
+                                           f"new, {len(Table(archive[table]).rows)} rows"))
+            except ValueError as err:
+                out.append(f"{table}: can't be read ({err})")
+    if replaced := [n for n in names if n in game and not n.endswith(".2da")]:
+        out.append(f"Replaces {len(replaced)} other files of the game: {', '.join(replaced[:40])}{' ...' if len(replaced) > 40 else ''}")
+    order = [h.lower() for h in haks]
+    for other in order:
+        if other != path.stem and (same := sorted(set(names) & set(files_of(hak_path(other), missing=())))):
+            first = path.stem in order and order.index(path.stem) < order.index(other)
+            out.append(f"In both this and {other}.hak: {', '.join(same[:25])}{' ...' if len(same) > 25 else ''}. "
+                       + (f"{path.stem if first else other} comes first in the module, so its version counts." if path.stem in order else "The one higher in the module's list would count."))
+    return "\n".join(out)
+
+
+def write(name, add, remove=(), backups=None, about=""):
+    """Make a hak, or change one that was made here. add: {file name: bytes}. -> (its path, is it new)"""
+    path = hak_path(name)
+    fresh = not path.exists()
+    if not fresh and not ours(path):
+        raise ValueError(f"{path.name} was made by someone else, so it stays as it is. Use another name: a small hak of your own above it in the "
+                         "module's list wins, and holds only what you change.")
+    files = {} if fresh else contents(path)
+    for file in add:
+        base, _, ending = file.rpartition(".")
+        if not NAME.fullmatch(base.lower()):
+            raise ValueError(f"{file!r} can't be used in the game: names have up to 16 letters, digits and _")
+        try:
+            extension_to_restype(ending.lower())
+        except (KeyError, ValueError):
+            raise ValueError(f"The game doesn't know files that end in .{ending}: {file}") from None
+    if unknown := [n for n in remove if n.lower() not in files]:
+        raise ValueError(f"{path.name} has no {', '.join(unknown)}")
+    files.update({n.lower(): data for n, data in add.items()})
+    for gone in remove:
+        files.pop(gone.lower())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not fresh and backups:
+        backups.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, backups / f"{path.stem}_{time.strftime('%Y%m%d_%H%M%S')}.hak")
+        mine = re.compile(re.escape(path.stem) + r"_\d{8}_\d{6}\.hak")
+        for old in sorted((p for p in backups.iterdir() if mine.fullmatch(p.name)), reverse=True)[KEEP:]:
+            old.unlink(missing_ok=True)
+    partial = path.with_name(path.name + ".partial")
+    try:
+        with partial.open("wb") as handle, erf.Writer(handle, FileMagic(b"HAK ")) as out:
+            out.add_localized_string(GenderedLanguage(Language.ENGLISH, Gender.MALE), f"{MARK}. {about}".strip())
+            for file, data in sorted(files.items()):
+                out.add_file_data(file, data)
+        if contents(partial) != files:
+            raise RuntimeError(f"{path.name} did not read back as it was written. Nothing was changed.")
+        partial.replace(path)
+    except PermissionError:
+        raise ValueError(f"{path.name} is in use by the toolset or the game. close_toolset, make the change, then open_module again.") from None
+    finally:
+        partial.unlink(missing_ok=True)
+    return path, fresh

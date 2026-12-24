@@ -81,7 +81,11 @@ class Tileset:
         conf = configparser.ConfigParser(strict=False, interpolation=None, allow_no_value=True)
         conf.read_string(data.decode("cp1252", "replace"))
         self.tiles, self.groups, self.terrains, self.crossers, self.doors, self.group_tiles = {}, [], [], [], {}, []
-        self.edges, self.models = {}, {}
+        self.edges, self.models, self.icons = {}, {}, {}
+        self.group_numbers, self.called = [], {}  # texts of the groups' names in dialog.tlk; {terrain or crosser: its name in the palette}
+        self.usual = {key: conf.get("GENERAL", key, fallback="") for key in ("default", "border", "floor")}
+        number = conf.get("GENERAL", "DisplayName", fallback="") or ""
+        self.title_number, self.own_title = int(number) if number.isdigit() else -1, conf.get("GENERAL", "UnlocalizedName", fallback="") or ""
         self.name = conf.get("GENERAL", "Name", fallback="")
         self.heights = conf.get("GENERAL", "HasHeightTransition", fallback="0") == "1"
         self.step = float(conf.get("GENERAL", "Transition", fallback="5") or 5)  # meters between two height levels
@@ -101,13 +105,18 @@ class Tileset:
             elif kind == "GROUP":
                 self.groups.append({"name": part.get("name", ""), "rows": int(part.get("rows") or 1),
                                     "columns": int(part.get("columns") or 1)})
+                self.group_numbers.append(int(number) if (number := part.get("strref") or "").isdigit() else -1)
                 self.group_tiles.append([int(part.get(f"tile{i}") or -1) for i in
                                          range(self.groups[-1]["rows"] * self.groups[-1]["columns"])])
             elif kind == "TILE":
                 self.tiles[int(digits)] = [((part.get(c) or "").lower(), int(part.get(c + "height") or 0))
                                            for c in CORNERS]
                 self.models[int(digits)] = (part.get("model") or "").lower()
+                self.icons[int(digits)] = (part.get("imagemap2d") or "").lower()
                 self.edges[int(digits)] = [(part.get(e) or "").lower() for e in EDGES]
+        self.own_names = [g["name"] for g in self.groups]
+        self.entries = [{"path": ["Groups" if g["rows"] * g["columns"] > 1 else "Features", g["name"]], "group": n, "number": None}
+                        for n, g in enumerate(self.groups)]  # tilebook.load gives the palette's own instead
 
     @functools.cached_property
     def shapes(self):
@@ -156,7 +165,7 @@ def buildings(are_data, tileset):
                     spots[(col + x, row + y)] = (tile, turn)
                 if not taken & set(spots) and all(placed.get(s) == want for s, want in spots.items()):
                     taken |= set(spots)
-                    out.append({"name": info["name"], "tile": [col, row], "turns": turn, "covers": sorted(spots)})
+                    out.append({"name": info["name"], "group": group, "tile": [col, row], "turns": turn, "covers": sorted(spots)})
     return out
 
 
