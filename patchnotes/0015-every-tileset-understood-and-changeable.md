@@ -12,6 +12,7 @@
 - New tilesets can be based on an existing one, and an existing one can be changed: more buildings, fewer in the palette, another look of the ground.
 - The agent looks into haks and says what they fight over. It reads and changes 2da tables, and packs haks of your own.
 - `add_haks` can put a hak above the others.
+- On a computer without the game it says so clearly, instead of failing.
 - Two guides: one on haks and tables, and a longer one on tilesets. The one on tilesets could not be opened by the agent before.
 
 ## What it does for you

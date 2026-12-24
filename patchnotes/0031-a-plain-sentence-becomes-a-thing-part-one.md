@@ -8,6 +8,7 @@
 - **88 ready-made shapes:** chests, barrels, tables, thrones, wells, market stalls, tents, altars, braziers, portals, crystals and more.
 - **Materials by name:** black metal, brass, old oak, white marble, sandstone, velvet, clay, ice and many others, in any color.
 - **Patterns by name:** X lattice, studs, bands, planks, panels, bricks, runes, checks, stripes. Runes can glow.
+- **Finer model files:** what the agent writes for the game or for Blender keeps its light directions, its glow and its see-through parts.
 - **Properly made:** bevelled edges, one picture that fits all sides, worn rims, and soft shadows in the corners.
 
 ## What it does for you

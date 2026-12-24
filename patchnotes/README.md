@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 33 | 2026-12-24 | [Every change has its patch note](0033-every-change-has-its-patch-note.md) |
 | 32 | 2026-12-24 | [Ready-made shapes, clean at every edge](0032-ready-made-shapes-clean-at-every-edge.md) |
 | 31 | 2026-12-24 | [A plain sentence becomes a thing, part one](0031-a-plain-sentence-becomes-a-thing-part-one.md) |
 | 30 | 2026-12-24 | [Sharper faces, monsters, weapons and armor with one word](0030-sharper-faces-monsters-weapons-and-armor-with-one.md) |
