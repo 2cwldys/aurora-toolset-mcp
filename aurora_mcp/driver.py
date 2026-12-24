@@ -285,7 +285,7 @@ class Driver:
             if refused := self.refused():
                 return False, refused
             if unmarked and time.time() > deadline - timeout + 5:
-                return True, f"Nothing to save: {self.module.name} has no changes since the last save. " + self.check.inspect()
+                return True, f"Nothing to save: {self.module.name} has no changes since the last save."
             if time.time() > deadline:
                 return False, (f"{self.module.name} didn't change on disk. Either there was nothing to save, a dialog is "
                                "waiting, or the main window isn't in front (in the script editor Ctrl+S saves the "
@@ -301,7 +301,7 @@ class Driver:
         self.check.after_save()
         self.last_save = time.time()
         said = "" if self.desktop.takes_mouse else self.desktop.output()
-        return True, f"{self.module.name} saved. " + (f"The toolset says: {said[-600:]!r}. " if said else "") + self.check.inspect()
+        return True, f"{self.module.name} saved. " + (f"The toolset says: {said[-600:]!r}. " if said else "") + f"In it: {self.check.changes()}"
 
     def refused(self):
         """What the toolset says instead of saving, or None. A mere message is closed: it would only be in the way."""

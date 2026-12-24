@@ -29,6 +29,7 @@ from PIL import Image, ImageDraw, ImageStat
 
 import allowed
 import aurora_mcp
+import brief
 import cloaks
 import colors
 import content
@@ -3367,7 +3368,7 @@ endnode
         self.assertTrue(check(level=3, min_cr=2, max_cr=4, equipped={"right hand": "nw_waxgr001"}).startswith("PASSED"))
         self.assertIn("level is 3", check(level=5))
         self.assertIn("left hand holds nothing", check(equipped={"left hand": "nw_ashsw001"}))
-        self.assertIn('"right hand": "nw_waxgr001"', self.call("inspect_monsters", area="one")[1])
+        self.assertIn("right hand: nw_waxgr001", self.call("inspect_monsters", area="one")[1])
 
     def test_custom_content(self):
         pack_zip = self.dir / "cep.zip"

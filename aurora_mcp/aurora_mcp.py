@@ -30,6 +30,7 @@ import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import environ
 
 import allowed
+import brief
 import colors
 import compiler
 import content
@@ -1237,7 +1238,7 @@ def list_door_slots(area: str) -> str:
     if f"{name}.are" not in files:
         raise ToolError(f"{name}.are is not in the saved module")
     slots = door_slots(files[f"{name}.are"], tileset_named(drv.check.fields(f"{name}.are", "Tileset")))
-    return json.dumps(doors_near(slots, drv.check.fields(f"{name}.git", "Door List"))) if slots else "No door slots."
+    return brief.table(doors_near(slots, drv.check.fields(f"{name}.git", "Door List"))) if slots else "No door slots."
 
 
 @tool
@@ -1315,22 +1316,21 @@ def verify_transitions() -> str:
     """List every door and trigger link between saved areas, and check that each leads to exactly one existing target and
     that linked doors lead back."""
     links, problems = gameplay.transitions(now().check.files())
-    return checked((bool(links) and not problems, "; ".join(problems[:30]) or f"{len(links)} links.")) + "\n" + \
-        json.dumps(links)[:10000]
+    return checked((bool(links) and not problems, "; ".join(problems[:30]) or f"{len(links)} links.")) + "\n" + brief.table(links)
 
 
 @tool
 def verify_loot(area: str) -> str:
     """List the containers in a saved area with items, treasure scripts, locks and traps, and check they can work."""
     found, problems = gameplay.containers(now().check.files(), area)
-    return checked((bool(found) and not problems, "; ".join(problems[:30]) or f"{len(found)} containers.")) + "\n" + \
-        json.dumps(found)[:10000]
+    return checked((bool(found) and not problems, "; ".join(problems[:30]) or f"{len(found)} containers.")) + "\n" + brief.table(found)
 
 
 @tool
 def inspect_monsters(area: str) -> str:
     """Creatures in a saved area with level, challenge rating and equipped items by slot, plus its encounters."""
-    return json.dumps(gameplay.monsters(now().check.files(), area))[:15000]
+    found = gameplay.monsters(now().check.files(), area)
+    return f"Creatures:\n{brief.table(found['creatures'])}\nEncounters:\n{brief.table(found['encounters'])}"
 
 
 @tool
@@ -1348,7 +1348,7 @@ def list_custom_content() -> str:
     out = content.installed()
     if session and session.module.exists():
         out["module_haks_in_order"], out["module_tlk"] = content.in_module(session.check)
-    return json.dumps(out)
+    return "\n".join(f"{name}: {brief.word(value)}" for name, value in out.items())
 
 
 @tool

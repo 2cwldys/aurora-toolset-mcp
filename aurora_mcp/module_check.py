@@ -10,6 +10,8 @@ import time
 
 from nwn import erf, gff
 
+import brief
+
 LISTS = {
     "Creature List": "creature", "Placeable List": "placeable", "Door List": "door",
     "WaypointList": "waypoint", "SoundList": "sound", "StoreList": "store",
@@ -153,12 +155,11 @@ class ModuleCheck:
             if name.endswith(".nss"):
                 return data.decode("cp1252", "replace")[:12000]
             if name.endswith(".git"):
-                return json.dumps(objects_in(data))[:12000]
+                return brief.table(objects_in(data))
             try:
                 return json.dumps(plain(load_gff(data)[0]))[:12000]
             except Exception:
                 return f"{name}: {len(data)} bytes, not a readable text or GFF resource"
-        now, old = digest(files), self.baseline
         areas = []
         for res, data in files.items():
             if res.endswith(".are"):
@@ -170,13 +171,14 @@ class ModuleCheck:
                     "size": [int(root.get("Width", 0)), int(root.get("Height", 0))],
                     "objects": len(objects_in(git)) if git else 0,
                 })
-        return json.dumps({
-            "added": sorted(set(now) - set(old)),
-            "removed": sorted(set(old) - set(now)),
-            "changed": sorted(n for n in now if n in old and now[n] != old[n]),
-            "areas": areas,
-            "scripts": sorted(n[:-4] for n in files if n.endswith(".nss")),
-        })[:12000]
+        scripts = sorted(n[:-4] for n in files if n.endswith(".nss"))
+        return f"The latest save: {self.changes(60)}\n{len(areas)} areas:\n{brief.table(areas)}\n{len(scripts)} scripts: {', '.join(scripts) or 'none'}"[:12000]
+
+    def changes(self, most=15):
+        """What the latest save changed, in short"""
+        now, old = digest(self.files()), self.baseline
+        kinds = {"new": sorted(set(now) - set(old)), "changed": sorted(n for n in now if n in old and now[n] != old[n]), "gone": sorted(set(old) - set(now))}
+        return "; ".join(f"{word} {', '.join(names[:most])}" + (f" and {len(names) - most} more" if len(names) > most else "") for word, names in kinds.items() if names) or "nothing changed"
 
     def verify_script(self, name, expected=None):
         """-> (passed, explanation)"""
