@@ -1,13 +1,12 @@
 # Scripts
 **Quickest:** `make_script` opens the editor, enters the whole script, compiles, saves the module and compares. If it doesn't compile, correct the code
-and call it again. The steps below are for changing a few lines, and for the rest.
-1. `choose_menu` "script editor". An existing script: `choose_item` ["Scripts","NAME"] with count=2. First read it with
-   `read_script("NAME")`, and keep what should stay.
-2. New script, or most of it: `write_script` replaces the whole tab in front. A few lines of an existing one: `change_script`, which
-   leaves the rest alone. Neither needs a click, and neither uses the user's clipboard.
+and call it again. Each script has a tab of its own, so one with a mistake can wait beside the next. The steps below are for changing a few lines, and for the rest.
+1. Read it first with `read_script("NAME")`, and keep what should stay.
+2. `change_script` opens it, puts in what changes and leaves the rest alone. No click is needed, and the user's clipboard isn't used.
+   (`write_script` replaces all of the tab that is in front.)
 3. `compile_script` saves it under the name and compiles. It answers COMPILED, or NOT COMPILED with the line, the code around it and the
    likely cause. Names: at most 16 characters, lowercase letters, digits, underscore.
-   The compiler shows only the FIRST error, and a missing ; is reported one line too low. Fix, `write_script`, compile again.
+   The compiler shows only the FIRST error, and a missing ; is reported one line too low. Fix it with `change_script`, compile again.
 4. Attach it to an event, or it never runs (see events). `choose_item` the object with right_click_command "Properties", open the tab, then
    `set_field` with the event's name as id, such as "OnOpen". Area: `choose_menu` "area properties"; module: "module properties". The tab is
    called Scripts on creatures, doors and placeables, and Events on areas and the module.
@@ -24,7 +23,7 @@ the .2da tables. Use it before guessing how a function is used or what a number 
 ## Changing the game's own scripts
 `read_script` shows them too: "nw_c2_default7", or "nw_i0_generic" with contains="DetermineCombatRound". The game's files are never
 changed: the module gets its own version. Choose with the user what it should apply to:
-- **Some creatures or objects** (the usual, safest way): open a new script tab, `change_script("nw_c2_default7", [...], save_as="my_death")`,
+- **Some creatures or objects** (the usual, safest way): `change_script("nw_c2_default7", [...], save_as="my_death")`,
   compile, and set that event of the blueprint to it.
 - **Something extra, nothing changed:** a new script that calls `ExecuteScript("nw_c2_default7", OBJECT_SELF);` and does its own part.
 - **Everything in the module that uses it:** the same name, without save_as. The toolset then warns that the name exists in the base

@@ -793,8 +793,8 @@ def search_scripts(text: str, where: Literal["game", "campaigns", "tables", "uti
 def change_script(name: str, changes: list[dict[str, str]], save_as: str | None = None):
     """Change parts of a script and leave the rest exactly as it is. Each change is {"old": text that is in the script
     exactly once, "new": its replacement}, copied without line numbers. Takes the script as read_script finds it, also one of
-    the game's own, and puts the result into the script tab that is in front: have the right tab open. save_as gives the result
-    another name, for a changed copy. Then compile_script."""
+    the game's own, and puts the result into its tab of the script editor. save_as gives the result another name, for a
+    changed copy. Then compile_script."""
     text, origin = script_text(name)
     for number, change in enumerate(changes, 1):
         old, new = (str(change.get(part, "")).replace("\r\n", "\n") for part in ("old", "new"))
@@ -810,9 +810,40 @@ def change_script(name: str, changes: list[dict[str, str]], save_as: str | None 
         text = text.replace(old, new)
     target = (save_as or name).lower().removesuffix(".nss")
     now().seen[target] = saved_script(target)
+    if not now().desktop.takes_mouse:
+        open_script(target)
     done = act("write_script", script=target, code=text)
     note = f"{len(changes)} changes in {name}, taken from {origin}. Now compile_script({target!r})."
     return [note, *done] if isinstance(done, list) else done
+
+
+def scripts_open(desk):
+    """The scripts that are open in the script editor, and which one is in front: ([names], number). A * behind a name says that it isn't saved"""
+    names, front = next(((names, front) for _, names, front in desk.tabs() if not {"Compiler", "Functions"} & set(names)), ([], 0))
+    return [name.strip(" *").lower() for name in names], front
+
+
+def open_script(script):
+    """Brings the script to the front in the script editor: its own tab, or a new one. Others that are open there stay as they are"""
+    desk, work = background(), jobs()
+    there = f"{script}.nss" in now().check.files()
+    if desk.form()["class"] != "TdlgScriptEditor":
+        work.do("choose", path=["Scripts", script], count=2) if there else work.do("menu", command="script editor")
+        return desk.code_box()  # waits until it is open
+    names, front = scripts_open(desk)
+    if script in names:
+        if names[front] != script:
+            work.do("tab", tab=script)
+        return None
+    if not there:
+        work.do("button", text="Create a new file")
+    else:
+        work.do("button", text="Open an existing file")
+        work.expect("TdlgResOpen")
+        work.do("field", id="Resource Name", value=script)
+        work.do("button", text="Open")
+    if not desk.until(lambda: (now_open := scripts_open(desk))[0] and now_open[0][now_open[1]] not in names, 5):
+        raise ToolError(f"{script} didn't open beside {', '.join(names)}. Look.")
 
 
 @tool
@@ -820,15 +851,10 @@ def make_script(name: str, code: str):
     """QUICKEST way to write a script: opens the editor, puts in ALL of the code, compiles, saves the module and compares. For a new script,
     or to replace one completely; for a few lines use change_script. If it doesn't compile, the answer says why and the editor stays
     open: call make_script again with the corrected code."""
-    drv, desk, script = now(), background(), name.lower().removesuffix(".nss")
+    drv, script = now(), name.lower().removesuffix(".nss")
     if not re.fullmatch(r"\w{1,16}", script):
         raise ToolError("The name has 1 to 16 letters, digits and _")
-    if desk.form()["class"] != "TdlgScriptEditor":
-        if f"{script}.nss" in drv.check.files():
-            drv.act("choose", {"path": ["Scripts", script], "count": 2})
-        else:
-            drv.act("menu", {"command": "script editor"})
-        desk.code_box()  # waits until it is open
+    open_script(script)
     write_script(script, code)
     told = compile_script(script)
     if not str(told[0]).startswith("COMPILED"):
@@ -847,6 +873,9 @@ def compile_script(name: str):
     script, began, named, messages = name.lower().removesuffix(".nss"), time.time(), False, []
     if desk.form()["class"] != "TdlgScriptEditor":
         raise ToolError("The script editor isn't in front.")
+    names, front = scripts_open(desk)
+    if names and names[front] != script and not names[front].startswith("untitled"):
+        raise ToolError(f"The tab in front is {names[front]}, not {script}. Nothing was compiled. choose_tab brings another one to the front.")
     drv.act("key", {"keys": "f7"})
     while time.time() - began < 25:
         desk.panic.sleep(0.1 if desk.fast else 0.6)
