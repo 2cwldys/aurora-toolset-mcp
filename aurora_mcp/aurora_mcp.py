@@ -146,7 +146,7 @@ MORE = {}  # tool -> all about it, if its description is only the beginning
 
 
 def slim(shape):
-    """A schema without what says nothing: that something left out is empty, or that it may be null"""
+    """A schema without what says nothing: that something left out is empty, that it may be null, or that it is a text, a number or a yes"""
     if isinstance(shape, list):
         return [slim(part) for part in shape]
     if not isinstance(shape, dict):
@@ -154,7 +154,7 @@ def slim(shape):
     kept = {key: value if key == "default" else slim(value) for key, value in shape.items()
             if (key != "default" or value not in (None, "", False, [], {})) and not (key == "title" and isinstance(value, str) and "properties" in shape)}
     if kinds := [kind for kind in kept.pop("anyOf", []) if kind != {"type": "null"}]:
-        kept = {**kinds[0], **kept} if len(kinds) == 1 else {"anyOf": kinds, **kept}
+        kept = {**kinds[0], **kept} if len(kinds) == 1 else kept if len(kinds) > 2 and all(kind.keys() == {"type"} for kind in kinds) else {"anyOf": kinds, **kept}
     if (parts := kept.get("prefixItems")) and all(part == parts[0] for part in parts):  # such as x and y
         kept["items"] = kept.pop("prefixItems")[0]
     return kept
@@ -192,7 +192,8 @@ def tool(fn):
     words, _, more = inspect.getdoc(fn).partition("\n\n")
     if more:
         MORE[fn.__name__] = f"# {fn.__name__}\n{words}\n\n{more}"
-    mcp.tool(description=words + (f"\nMore: guide('{fn.__name__}')." if more else ""), structured_output=False)(run)
+    hint = f"guide('{fn.__name__}')"
+    mcp.tool(description=words + (f"\nMore: {hint}." if more and hint not in words else ""), structured_output=False)(run)
     made = mcp._tool_manager.get_tool(fn.__name__)
     made.parameters = slim(made.parameters)
     return fn
@@ -474,11 +475,10 @@ def jobs():
 
 @tool
 def place(area: str, things: list[Thing]):
-    """QUICKEST way to put things into an area: opens the area, takes each thing from the palette, places it, saves and checks.
-    kind "building" (the default) is any feature or group of the tileset: x and y are TILES from the southwest, and turns
-    rotates it by quarters counterclockwise. All other kinds: x and y are METERS (a tile is 10 m), and tag gives
-    it its own tag. next_to, instead of x and y, puts an object beside a building or object that is already there, by its name or
-    tag, such as {"kind": "placeable", "what": "Barrel", "next_to": "Well"}. A door goes to the nearest free doorway of a building that is already placed."""
+    """QUICKEST way to put things into an area: opens it, takes each thing from the palette, places it, saves and checks. kind "building" (the default) is any
+    feature or group of the tileset: x and y are TILES from the southwest, turns rotates it by quarters counterclockwise. All other kinds: x and y are METERS (a tile
+    is 10 m). next_to, instead of x and y, puts an object beside something that is there, by its name or tag: {"kind": "placeable", "what": "Barrel", "next_to":
+    "Well"}. A door goes to the nearest free doorway of a placed building."""
     return shown("\n".join(jobs().place(area, things)))
 
 
@@ -1164,11 +1164,10 @@ def calibrate_view(area: str, southwest: Point, southeast: Point, northeast: Poi
 @tool
 def click_world(spots: list[dict[str, float]], mode: Literal["corner", "tile", "meters"], keep_active: bool = False,
                 outline: bool = False, turns: Literal[0, 1, 2, 3] = 0, button: Literal["left", "right"] = "left"):
-    """Click positions in the area with the brush or object already chosen in the palette. Each spot is {"x":..,"y":..} from the southwest. mode: 'corner' =
-    grid corners for base terrain, 'tile' = center of a tile for features and buildings, 'meters' = exact ground position for objects. keep_active places an
-    object repeatedly. outline=true draws a trigger or encounter: the spots are its corners in order. turns rotates a feature or building in quarter turns
-    counterclockwise: one spot, mode 'tile'. button "right" lowers the ground with the Raise/Lower brush. On raised ground give z, its height in meters, with
-    each spot."""
+    """Click positions in the area with the brush or object already chosen in the palette. Each spot is {"x":..,"y":..} from the southwest, on raised ground also
+    with "z", its height in meters. mode: 'corner' = grid corners for base terrain, 'tile' = center of a tile for buildings, 'meters' = exact place of objects.
+    keep_active places an object repeatedly. outline=true draws a trigger or encounter: the spots are its corners in order. turns: quarter turns
+    counterclockwise of a building (one spot, mode 'tile'). button "right" lowers the ground with the Raise/Lower brush."""
     return act("click_world", spots=spots, mode=mode, keep_active=keep_active, outline=outline or None,
                turns=turns or None, button=button if button != "left" else None)
 
@@ -1283,10 +1282,9 @@ def area_map(area: str, picture_too: bool = False, seen_from: Literal["south", "
 
 @tool
 def review_area(area: str):
-    """Look at a SAVED area as a person would, before you call it finished: places and doors nobody can walk to, roads that end in the open, the same tile again
-    and again, empty stretches, and too much or too little of something compared with the game's own areas of this tileset. With a picture. The remarks are
-    questions: fix what isn't meant so, and judge the picture yourself: is there an entrance, a focal point, a reason for each thing, and does it look like the
-    place the user described?"""
+    """Look at a SAVED area as a person would, before you call it finished: places and doors nobody can walk to, roads that end in the open, repeated tiles, empty
+    stretches, too much or too little compared with the game's own areas of this tileset. With a picture. The remarks are questions: fix what isn't meant so, and
+    judge the picture: is there an entrance, a focal point, a reason for each thing? Is it what the user described?"""
     drv, name = now(), f"{area.lower().removesuffix('.are')}.are"
     files = drv.check.files()
     if name not in files:
@@ -1943,10 +1941,10 @@ def make_placeable(hak: str, code: str, name: str, model: str, height: float | N
 @tool
 def make_item(hak: str, code: str, name: str, model: str, base: str, height: float | None = None, colors: dict[str, int | str] | None = None,
               description: str | None = None, icon_view: list[float] | None = None, repair: bool = True):
-    """Make a new shape for an item from a 3D model (.glb), in a hak of your own: the model in the hand, on the body and on the ground, the icon and a
-    blueprint; read guide('models') and guide('make_item') first (only another color or a shape of the game: edit_blueprint; a weapon from a sentence:
-    make_thing). base: a base item such as longsword, smallshield, helmet, miscmedium, amulet: it decides the damage, the slot and the size of the icon. Then
-    add_haks([hak], on_top=True); the item is in the palette, and edit_blueprint with copy_of=code gives it magic.
+    """Make a new shape for an item from a 3D model (.glb), in a hak of your own: in the hand, on the body, on the ground, its icon and a blueprint; read
+    guide('models') and guide('make_item') first (only another color or a shape of the game: edit_blueprint; a weapon from a sentence: make_thing). base: a
+    base item such as longsword, smallshield, helmet, miscmedium, amulet: it decides damage, slot and size of the icon. Then add_haks([hak], on_top=True);
+    edit_blueprint with copy_of=code gives it magic.
 
     height in meters, else as modeled. Shields, weapons: the grip is the origin. Materials named metal1, metal2, cloth1, cloth2, leather1 or leather2 take the
     item's colors on a helmet: colors {"metal1": "black"}.
@@ -2300,10 +2298,10 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
 
 @tool
 def repair_model(model: str, triangles: int | None = None, from_below: bool = False):
-    """Look for faults in a 3D model (.glb or .gltf, from Blender or elsewhere) and repair them in a copy, for Blender or the make_ tools: faces that look
-    inwards, flicker, gaps, holes, stray bits, too many triangles (triangles: so many at most), and pictures that are missing, stretched, out of scale or with a
-    seam. The picture shows before and after, and "left for you" is what only you can decide. The make_ tools and build_into repair by themselves: use this to
-    look closer, or to go on in Blender. from_below: it will also be seen from below.
+    """Look for faults in a 3D model (.glb or .gltf) and repair them in a copy: faces that look inwards or flicker, gaps, holes, stray bits, too many triangles
+    (triangles: so many at most), pictures that are missing, stretched, out of scale or with a seam. The picture shows before and after, and "left for you" is
+    what only you can decide. The make_ tools and build_into repair by themselves: use this to look closer, or to go on in Blender. from_below: it is also seen
+    from below.
 
     Your file stays as it is. The copy keeps objects, origins, bones and movements. It also finds missing normals, and painted corners, which the game doesn't
     show."""
@@ -2398,10 +2396,10 @@ def make_sound(what: str, sounds: list[str] | None = None, name: str = "", area:
 
 @tool
 def sharpen_textures(what: list[str], hak: str | None = None, times: Literal[2, 4] = 4, largest: Literal[512, 1024, 2048] = 1024) -> Any:
-    """Make textures 2 or 4 times as large with an AI model for game textures, on the user's graphics card: same colors, pattern, seams, cutouts and dye colors,
-    only sharper. For anything: "c_troll" (all of a model), "Ogre", "Chest1", "pmh0_head001", a picture "tcn01_roof01", "wswls_*", "tileset:tcn01",
-    "hak:my_things" (all you made there), or "all faces", "all armor", "all weapons", "all monsters", "all placeables", "all tilesets". A long job stops after a
-    minute and says how long the rest takes and how large it gets: tell the user, and call it again the same way. Then add_haks([hak], on_top=True).
+    """Make textures 2 or 4 times as large with an AI model, on the user's graphics card: same colors, pattern, seams and dye colors, only sharper. what:
+    "c_troll" (all of a model), "Ogre", "pmh0_head001", a picture "tcn01_roof01", "wswls_*", "tileset:tcn01", "hak:my_things" (all you made there), or "all
+    faces", "all armor", "all weapons", "all monsters", "all placeables", "all tilesets". A long job stops after a minute and says how long the rest takes:
+    tell the user, and call it again the same way. Then add_haks([hak], on_top=True).
 
     They go into your hak under the same names, so everything that uses them gets sharp, and the originals stay. Without hak: as .png, to paint on or to use in
     Blender. largest: pixels of a side. Look at the picture: old, new, and both from near."""
