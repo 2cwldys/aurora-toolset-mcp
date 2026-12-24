@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 31 | 2026-12-24 | [A plain sentence becomes a thing, part one](0031-a-plain-sentence-becomes-a-thing-part-one.md) |
 | 30 | 2026-12-24 | [Sharper faces, monsters, weapons and armor with one word](0030-sharper-faces-monsters-weapons-and-armor-with-one.md) |
 | 29 | 2026-12-24 | [Models and textures repair themselves](0029-models-and-textures-repair-themselves.md) |
 | 28 | 2026-12-24 | [Buildings in cliffs, castles and walls](0028-buildings-in-cliffs-castles-and-walls.md) |

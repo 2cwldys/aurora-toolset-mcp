@@ -1,0 +1,418 @@
+"""From a plain sentence to a thing: "a box, black metal, with an X lattice" -> its shape, materials, pattern and size, and then a model with its picture.
+The shapes are in recipes.py, materials and patterns in paintbox.py, the bodies in shapebox.py."""
+import difflib
+import math
+import re
+from collections import namedtuple
+
+import glb
+import paintbox
+import recipes
+import shapebox
+
+Wish = namedtuple("Wish", "shape main trim light lit other patterns fine size use solid unused")  # light: what the patterns in lit glow in; other: the second color of stripes
+FILL = r"\b(hey|hi|please|can|could|would|you|we|us|me|my|i|i'd|i'll|want|wants|need|like|make|makes|create|build|give|get|let|lets|let's|have|placeables?|objects?|things?|models?|textures?|" \
+       r"textured|its|it's|it|is|be|will|should|gonna|going|to|the|an?|some|properly|proper|nice(ly)?|good|beautiful(ly)?|cool|really|very|just|also|then|so|new|custom|own|made|done|for|" \
+       r"looks?|looking|style|styled|kind|sort|type|this|that|which|has|there|on|in|at|as|or|and|with|of|from|out|all|over|every|each|sides?|front|back|top|surface|pattern(ed|s)?|material|" \
+       r"color(ed)?|colou?red|painted|carved|engraved|etched|embossed|inlaid|decorated|decorations?|covered|trimmed|around|about|by|one|pair|set|x|m|meters?|metres?|high|tall|wide|long|deep|" \
+       r"thick|height|width|size|sized|standing|lying|sitting|ground|wall|room|module|area|game|neverwinter|nights|nwn|placed?|where|people|player|players|someone|something|not|no|without|" \
+       r"simple|plain|hollow|empty|closed|normal|regular|standard|usual|medieval|fantasy|old|look|both|two|three|four|five|six|only|does|do|when|if|into|onto|up|down|off|but|too|more|less|than|bit|little)\b"
+CUT = re.compile(r"\s*(?:[,;:!?]|\.(?!\d)|\b(?:with|having|has|have|whose|made (?:of|from|out of)|out of|of|in|covered|decorated|trimmed|inlaid|studded with|bound in|plus|but|and|"
+                 r"is|are|it'?s|its|gonna be|going to be|will be|should be|on (?:the|its|it|all|every|each|top)|from|for)\b)\s*")
+UNITS = {"m": 1.0, "meter": 1.0, "metre": 1.0, "meters": 1.0, "metres": 1.0, "cm": 0.01, "ft": 0.3048, "feet": 0.3048, "foot": 0.3048, "inch": 0.0254, "inches": 0.0254}
+UNIT = r"(meters?|metres?|cm|ft|feet|foot|inch(?:es)?|m)\b"
+NUMBER = r"(\d+(?:\.\d+)?)"
+WAYS = {"wide": 0, "width": 0, "long": 0, "length": 0, "broad": 0, "across": 0, "deep": 1, "depth": 1, "thick": 1, "high": 2, "tall": 2, "height": 2}
+LARGER = {"tiny": 0.45, "miniature": 0.4, "small": 0.7, "little": 0.7, "medium": 1.0, "big": 1.4, "large": 1.4, "huge": 2.0, "giant": 2.4, "gigantic": 2.8, "massive": 1.9, "enormous": 2.4}
+LONGER = {"tall": (2, 1.35), "high": (2, 1.35), "low": (2, 0.65), "short": (2, 0.65), "wide": (0, 1.4), "broad": (0, 1.4), "long": (0, 1.5), "narrow": (0, 0.65), "slim": (0, 0.7), "slender": (0, 0.7),
+          "deep": (1, 1.4), "flat": (2, 0.5)}
+FINE = {"fine": 0.6, "tight": 0.6, "dense": 0.6, "small": 0.65, "thin": 0.65, "narrow": 0.65, "tiny": 0.45, "large": 1.5, "big": 1.5, "wide": 1.4, "coarse": 1.6, "thick": 1.3, "huge": 2.0}
+VARIANTS = (("table", r"\bround\b", "round table"), ("pillar", r"\b(broken|ruined|fallen|toppled|crumbling)\b", "broken pillar"), ("cylinder", r"\bbox\b", "cylinder"),
+            ("box", r"\blid(ded)?\b|\b(that|it|can|which) (can )?opens?\b|\bopen(able|ing)\b", "lidded box"), ("crate", r"\blid(ded)?\b|\b(that|it|can|which) (can )?opens?\b|\bopen(able|ing)\b", "lidded box"),
+            ("box", r"\b(open|empty|hollow)\b", "open box"), ("crate", r"\b(open|empty|hollow)\b", "open box"))
+FITTINGS = r"\b(bands?|straps?|hoops?|fittings?|trims?|hinges?|handles?|corners?|edges?|feet|foot|legs?|caps?|rims?|lids?|tops?|base|locks?|borders?|frames?|roofs?|canopy|awning|cushions?|bars|spokes|" \
+           r"chains?|hilt|guard|pommel|grip|ornaments?|inlays?)\b"
+MANY = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "some": 3, "several": 4, "pair of": 2, "a pair of": 2, "the": 1}
+PARTS = ("what", "name", "size", "at", "turn", "on", "from", "to", "thick", "outline", "profile", "repeat", "step", "around", "radius", "mirror", "material", "pattern", "trim")
+
+
+def words(text):
+    text = re.sub(r"[\"“”()\[\]]", " ", str(text).lower().replace("’", "'").replace("×", " x "))
+    return re.sub(r"\s+", " ", re.sub(r"(?<=[a-z])[-/](?=[a-z])", " ", text)).strip()
+
+
+def shapes_in(text, inside=()):
+    """[(end, length, name)] of all shapes that a text names, and not only as a material or a pattern"""
+    out = []
+    for name, shape in recipes.SHAPES.items():
+        for m in shape.words.finditer(text):
+            if not any(a <= m.start() and m.end() <= b for a, b in inside):
+                out.append((m.end(), m.end() - m.start(), name))
+    return sorted(out)
+
+
+def sizes_in(text):
+    """-> ({0: wide, 1: deep, 2: high} in m, a size for the largest side or None, how much larger, {axis: how much longer}, the text without them)"""
+    given, whole, larger, longer = {}, None, 1.0, {}
+    m = re.search(rf"{NUMBER} ?(?:{UNIT})? ?(?:x|by) ?{NUMBER} ?(?:{UNIT})?(?: ?(?:x|by) ?{NUMBER} ?(?:{UNIT})?)?", text)
+    if m:
+        unit = UNITS[m[6] or m[4] or m[2] or "m"]
+        given = dict(zip((0, 1, 2) if m[5] else (0, 2), (float(v) * unit for v in (m[1], m[3], m[5]) if v)))
+        text = text[:m.start()] + " " + text[m.end():]
+    for pattern in (rf"{NUMBER} ?{UNIT} (?:in )?({'|'.join(WAYS)})\b", rf"\b({'|'.join(WAYS)}) (?:of |is |= ?)?{NUMBER} ?{UNIT}"):
+        for m in [*re.finditer(pattern, text)]:
+            number, unit, way = m.groups() if m[1][0].isdigit() else (m[2], m[3], m[1])
+            given[WAYS[way]] = float(number) * UNITS[unit]
+        text = re.sub(pattern, " ", text)
+    if m := re.search(rf"{NUMBER} ?{UNIT}", text):
+        whole, text = float(m[1]) * UNITS[m[2]], text[:m.start()] + " " + text[m.end():]
+    for word, much in LARGER.items():
+        if re.search(rf"\b{word}\b", text):
+            larger, text = larger * much, re.sub(rf"\b{word}\b", " ", text)
+    for word, (axis, much) in LONGER.items():
+        if re.search(rf"\b{word}\b", text) and axis not in given:
+            longer[axis], text = much, re.sub(rf"\b{word}\b", " ", text)
+    return given, whole, larger, longer, text
+
+
+def sized(shape, given=None, whole=None, larger=1.0, longer=None):
+    """(wide, deep, high) of a shape, as somebody wants it. If only one side is given, the others follow, unless such things keep their height, as tables do"""
+    size = [v * (larger ** 0.3 if axis == 2 and shape.free else larger) for axis, v in enumerate(shape.size)]
+    if whole:
+        size = [v * whole / max(size) for v in size]
+    if given:
+        much = [v / size[axis] for axis, v in given.items()]
+        if not shape.free:
+            size = [v * math.prod(much) ** (1 / len(much)) for v in size]
+        for axis, v in given.items():
+            size[axis] = v
+        if abs(shape.size[0] - shape.size[1]) < 0.01 and len({0, 1} & set(given)) == 1:  # what is round or square stays so
+            size[0] = size[1] = given.get(0, given.get(1))
+    for axis, much in (longer or {}).items():
+        size[axis] *= much
+    if not all(0.01 <= v <= 40 for v in size):
+        raise ValueError(f"{size[0]:g} x {size[1]:g} x {size[2]:g} m can't be made. A side has 0.01 to 40 m; people are about 1.9 m high")
+    return tuple(size)
+
+
+def understood(text, material="", pattern="", trim=""):
+    """What somebody wants, from their words. What is given beside them counts more"""
+    whole = words(text)
+    solid = False if re.search(r"\b(walk through|walks through|not solid|no collision)\b", whole) else None
+    use = "container" if re.search(r"\b(containers?|holds? (items|loot|things)|with loot|lootable|loot|for loot|store items|has items)\b", whole) else \
+          "usable" if re.search(r"\b(usable|useable|clickable|interactive|can be used|to click)\b", whole) else \
+          "static" if re.search(r"\b(static|decoration only|scenery|just decoration)\b", whole) else None
+    gone = {m[1] for m in re.finditer(r"\b(?:without|no) (?:an? |any )?(\w+)", whole)}
+    rest = re.sub(r"\b(?:without|no) (?:an? |any )?\w+", " ", whole)
+    rest = re.sub(r"\b(walks? through|not solid|containers?|usable|useable|clickable|interactive|static|scenery|lootable|loot)\b", " ", rest)
+    rest = re.sub(rf"\b((?:dark |light |pale )?(?:{'|'.join(paintbox.COLORS)}|gold|silver)) and ((?:dark |light |pale )?(?:{'|'.join(paintbox.COLORS)}|gold|silver)) (?=stripe|check|diamond|lattice|tile|x )", r"\1 & \2 ", rest)
+    given, all_, larger, longer, rest = sizes_in(rest) if re.search(r"\d", rest) else ({}, None, 1.0, {}, rest)
+    clauses, other = [c.strip() for c in CUT.split(rest) if c and c.strip()], ""
+    for n, clause in enumerate(clauses):
+        if m := re.search(r"& (\S+(?: \S+)?) (?=stripe|check|diamond|lattice|tile|x\b)", clause):  # "green & white striped"
+            other, clauses[n] = m[1], clause[:m.start()] + clause[m.end():]
+    head, at, used = None, 0, []
+    for strict in (True, False):  # "stone wall" is a wall and no stone, but "a mossy stone" is one
+        for n, clause in enumerate(clauses):
+            inside = [(a, b) for a, b, _ in paintbox.materials_in(clause)] + [(a, b) for a, b, _ in paintbox.marks_in(clause)] if strict else []
+            if found := shapes_in(clause, inside):
+                head, at = found[-1], n
+                break
+        if head:
+            break
+    if head is None:
+        raise ValueError(unknown(whole))
+    name = next((new for old, pattern_, new in VARIANTS if old == head[2] and re.search(pattern_, whole)), head[2])
+    shape = recipes.SHAPES[name]
+    main, second, light, lit, patterns, fine = "", "", "", [], [], 1.0
+    for n, clause in enumerate(clauses):
+        span = [(head[0] - head[1], head[0])] if n == at else []
+        used += [clause[a:b] for a, b in span]
+        found = [(a, b, phrase) for a, b, phrase in paintbox.materials_in(clause) if not any(x <= a and b <= y for x, y in span) or name in ("boulder", "gem")]
+        marks = [(a, b, mark) for a, b, mark in paintbox.marks_in(clause) if not any(a < y and x < b for x, y in [*span, *((c, d) for c, d, _ in found)])]
+        marks = [m for m in marks if not (m[2] == "frame" and gone & {"frame", "border", "rim", "trim"})]
+        for one, two in zip(found, found[1:]):  # "stone bricks": bricks of stone
+            if re.fullmatch(r"bricks?|cobble ?stones?|cobbles", two[2]) and two[0] - one[1] <= 1:
+                found, marks = [f for f in found if f is not two], [*marks, (two[0], two[1], "bricks" if "brick" in two[2] else "blocks")]
+        fits = re.search(FITTINGS, clause)
+        if n == at:  # "a small box": how large it is; "large studs": how large they are
+            _, _, more, longer_, _ = sizes_in(clause)
+            larger, longer = larger * more, {**longer_, **longer}
+        elif marks:
+            for word, much in FINE.items():
+                if re.search(rf"\b{word}\b", clause):
+                    fine *= much
+        patterns += [mark for _, _, mark in marks if mark not in shape.has]
+        if not found:  # only a color: "glowing blue runes", "a red chest"
+            if phrase := paintbox.only_color(clause):
+                like = shape.trim if (fits or set(m[2] for m in marks) & set(shape.has)) and shape.trim else main or material or shape.material
+                kind = ("glowing " + phrase.replace("glowing", "").strip() + " light").replace("  ", " ") if "glowing" in phrase else f"{phrase} {plain_kind(like)}"
+                if "glowing" in phrase and marks:
+                    light, lit = light or kind, [*lit, *(m[2] for m in marks)]
+                elif (marks or fits) and n != at:
+                    second = second or kind
+                else:
+                    main = main or kind
+                used.append(phrase)
+        for a, b, phrase in found:
+            if marks and re.search(r"\bglowing\b", phrase) and (main or n != at):
+                light, lit = light or phrase, [*lit, *(m[2] for m in marks)]
+            elif (marks or fits) and n != at:
+                second = second or phrase
+            elif not main:
+                main = phrase
+            else:
+                second = second or phrase
+            used.append(clause[a:b])
+        used += [clause[a:b] for a, b, _ in marks]
+    if pattern:
+        patterns = paintbox.patterns_in(words(pattern))
+        fine = next((much for word, much in FINE.items() if re.search(rf"\b{word}\b", words(pattern))), fine)
+    if any(p in ("lattice", "cross", "grid") for p in patterns) and "frame" not in patterns and not gone & {"frame", "border", "rim", "trim", "edges"}:
+        patterns.append("frame")  # so that the bars end somewhere
+    left = " ".join(clauses)
+    for bit in sorted(used, key=len, reverse=True):
+        left = left.replace(bit, " ")
+    left = re.sub(rf"\b({'|'.join((*LARGER, *LONGER, *FINE))}|round|open|opens|broken)\b", " ", re.sub(FITTINGS, " ", left))
+    left = re.sub(r"\s+", " ", re.sub(FILL, " ", left)).strip(" .'-")
+    if other:
+        other = other if paintbox.materials_in(other) else f"{other} {plain_kind(second or shape.trim or main or shape.material)}"
+        if not second and not set(shape.has) & {"stripes"}:
+            second, other = other, ""
+    if light and "frame" not in lit and "frame" in patterns and not second and not trim:
+        lit.append("frame")
+    return Wish(name, material or main, trim or second, light, tuple(lit), other, tuple(dict.fromkeys(patterns)), fine, sized(shape, given, all_, larger, longer), use, solid, left)
+
+
+def plain_kind(material):
+    """A word for the kind of a material, to put a color before it"""
+    return {"metal": "metal", "wood": "wood", "stone": "stone", "polished": "marble", "cloth": "cloth", "leather": "leather"}.get(paintbox.stuff(material).kind, "stone")
+
+
+def unknown(text):
+    names = [w for shape in recipes.SHAPES for w in shape.split()]
+    near = [n for w in text.split() for n in difflib.get_close_matches(w, names, 2, 0.78)]
+    near = [s for s in recipes.SHAPES if any(n in s.split() for n in near)]
+    groups = "; ".join(f"{group}: {', '.join(n for n, s in recipes.SHAPES.items() if s.group == group)}" for group in recipes.GROUPS)
+    return (f"No shape is known in {text!r}." + (f" Do you mean {' or '.join(near[:3])}?" if near else "") + f" Known are {groups}. Anything else is put together from them with parts: "
+            '[{"what": "stone block", "size": [2, 1, 0.3]}, {"what": "brass ring", "on": 1, "at": [0, 0]}]; something round or odd has a "profile" or an "outline"')
+
+
+# ---- putting it together ----------------------------------------------------------------------------------------------------
+def looks(wish, shape, unit):
+    """(what it is made of with its patterns, its bands and fittings)"""
+    main = paintbox.stuff(wish.main or shape.material)
+    alike = main.kind == paintbox.stuff(shape.material).kind
+    other = wish.trim or (shape.trim if alike else paintbox.TRIMS[main.kind] if shape.trim else "")
+    trim = paintbox.stuff(other) if other else main
+    patterns = wish.patterns or (tuple(paintbox.patterns_in(shape.pattern)) if alike and not main.busy else ())
+    if not other and wish.patterns and main.kind in ("wood", "cloth", "leather", "polished") and set(wish.patterns) & {"lattice", "cross", "grid", "studs", "bands", "frame", "meander", "stripes", "checker"}:
+        trim = paintbox.stuff(paintbox.TRIMS[main.kind] or main.name)  # iron bars on wood, gold on marble
+    light, lit = wish.light and paintbox.stuff(wish.light) or None, wish.lit
+    if trim.glows and not main.glows and not light and patterns and not shape.trim:  # only the pattern shines, not the feet and rims, too
+        trim, light, lit = main, trim, patterns
+    return shapebox.Look(main, patterns, trim if trim is not main else None, unit, "", light, lit), shapebox.Look(trim, (), None, unit)
+
+
+def numbers(value, many, what):
+    value = [value] if isinstance(value, (int, float)) else list(value)
+    if not 1 <= len(value) <= many or not all(isinstance(v, (int, float)) for v in value):
+        raise ValueError(f"{what} is a list of {many} numbers, not {value}")
+    return tuple(map(float, value))
+
+
+def put_in(b, wish, shape, size, at, turn, number, mirror=""):
+    """Builds one shape at a spot"""
+    unit = 0.25 * shape.unit * wish.fine * min(1.6, max(0.22, sorted(size)[1]))
+    b.main, b.trim = looks(wish, shape, unit)
+    b.plain, b.prefix, b.other, b.light = b.main.with_(), f"p{number}_" if number > 1 else "", paintbox.stuff(wish.other) if wish.other else None, wish.light
+    b.name = b.prefix + "body"
+    with b.put(at, turn, mirror):
+        shape.build(b, *size)
+
+
+def odd(b, part, wish, number):
+    """A part that no shape is ready for: a bar between two spots, an outline or a profile"""
+    look, flat = shapebox.Look(paintbox.stuff(wish.main or "stone"), wish.patterns, paintbox.stuff(wish.trim) if wish.trim else None, 0.25), None
+    b.main = b.trim = look
+    b.plain, b.prefix = look.with_(), f"p{number}_" if number > 1 else ""
+    b.name = b.prefix + "body"
+    thick = float(part.get("thick") or 0.08)
+    if "from" in part or "to" in part:
+        start, end = numbers(part["from"], 3, "from"), numbers(part["to"], 3, "to")
+        (b.beam if re.search(r"\b(square|beam|board|plank|timber|block)\b", str(part.get("what", ""))) else b.rod)(*((start, end, thick) if "beam" in str(part.get("what", "")) else ([start, end], thick)), look=look) \
+            if not re.search(r"\b(square|beam|board|plank|timber|block)\b", str(part.get("what", ""))) else b.beam(start, end, thick, look=look, without=())
+    elif "outline" in part:
+        flat = [numbers(p, 2, "a spot of an outline") for p in part["outline"]]
+        if len(flat) < 3:
+            raise ValueError("outline is a list of at least three spots [x, z], seen from the front")
+        if sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(flat, flat[1:] + flat[:1])) < 0:
+            flat = flat[::-1]
+        b.plate(flat, thick, look, rim=b.plain)
+    else:
+        rows = [numbers(p, 2, "a spot of a profile") for p in part["profile"]]
+        if len(rows) < 2 or any(r < 0 for r, _ in rows):
+            raise ValueError("profile is a list of at least two spots [radius, height], from below, around the middle")
+        b.turned(rows, look, low=b.plain if rows[0][0] else None, high=b.plain if rows[-1][0] else None)
+
+
+def composed(parts, seed=0):
+    """[{"what": ..., "at": ...}] -> (Builder, movements, hinges, sounds, [what each is])"""
+    b, moves, hinges, sounds, told, places = shapebox.Builder(None, None, seed), {}, {}, None, [], []
+    if len(parts) > 60:
+        raise ValueError("60 parts are the most for one thing. repeat, around and mirror make many of one")
+    number = 0
+    for n, part in enumerate(parts, 1):
+        part = {"what": part} if isinstance(part, str) else {k: v for k, v in dict(part).items() if v not in (None, "")}
+        ready = part.pop("thing", None)  # already understood
+        if strange := set(part) - set(PARTS):
+            raise ValueError(f"Part {n}: {', '.join(sorted(strange))}? A part has {', '.join(PARTS)}")
+        free = next((k for k in ("from", "to", "outline", "profile") if k in part), None)
+        try:
+            text = str(part.get("what", ""))
+            if free:
+                text = re.sub(r"\b(bars?|beams?|boards?|planks?|timbers?|rods?|blocks?|plates?|square|outline|profile|shape)\b", " ", text.lower())
+                wish = Wish("", part.get("material") or next((p for _, _, p in paintbox.materials_in(words(text))), ""), part.get("trim", ""), "", (), "",
+                            tuple(paintbox.patterns_in(words(part["pattern"]))) if part.get("pattern") else (), 1.0, None, None, None, "")
+            else:
+                wish = ready or understood(text, part.get("material", ""), part.get("pattern", ""), part.get("trim", ""))
+        except ValueError as err:
+            raise ValueError(f"Part {n}: {err}") from None
+        shape = recipes.SHAPES.get(wish.shape)
+        size = wish.size
+        if "size" in part and shape:
+            given = numbers(part["size"], 3, "size: [wide, deep, high]")
+            size = given if len(given) == 3 else sized(shape, whole=given[0])
+        at = numbers(part.get("at", (0, 0, 0)), 3, "at: [x, y, z]")
+        x, y, z = (*at, 0.0, 0.0)[:3]
+        turn = numbers(part.get("turn", 0), 3, "turn")
+        turn = (0.0, 0.0, turn[0]) if len(turn) == 1 else (*turn, 0.0)[:3]
+        if on := part.get("on"):
+            under = places[-1] if on is True or str(on).lower() in ("top", "previous", "last") else next((p for p in places if str(on).lower() in (p[0], str(p[1]))), None)
+            if under is None:
+                raise ValueError(f"Part {n} is on {on!r}, but there is no such part before it. Use its number (1 is the first) or its name")
+            a = math.radians(under[5])
+            x, y, z = under[2] + x * math.cos(a) - y * math.sin(a), under[3] + x * math.sin(a) + y * math.cos(a), under[4] + z
+            turn = turn[0], turn[1], turn[2] + under[5]
+        copies, around = max(1, int(part.get("repeat", 1))), int(part.get("around", 0))
+        if copies * max(1, around) > 100:
+            raise ValueError(f"Part {n}: 100 of one part are the most")
+        step = (*numbers(part.get("step", (0, 0, 0)), 3, "step: [x, y, z]"), 0.0, 0.0)[:3]
+        spots = [((x + step[0] * k, y + step[1] * k, z + step[2] * k), turn) for k in range(copies)]
+        if around:
+            far = float(part.get("radius") or 1.0)
+            spots = [((p[0] + far * math.sin(a), p[1] - far * math.cos(a), p[2]), (t[0], t[1], t[2] + math.degrees(a))) for p, t in spots for a in (2 * math.pi * k / around for k in range(around))]
+        if mirror := str(part.get("mirror", "")).lower():
+            if mirror not in ("x", "y"):
+                raise ValueError(f"Part {n}: mirror is \"x\" (left and right) or \"y\" (front and back)")
+            spots = [s for p, t in spots for s in ((p, t, ""), ((-p[0], p[1], p[2]) if mirror == "x" else (p[0], -p[1], p[2]), (t[0], -t[1], -t[2]) if mirror == "x" else (-t[0], t[1], -t[2]), mirror))]
+        for spot, way, *flip in spots:
+            number += 1
+            first = len(b.faces)
+            if shape:
+                put_in(b, wish, shape, size, spot, way, number, *flip)
+            else:
+                with b.put(spot, way, *flip):
+                    odd(b, part, wish, number)
+            if part.get("name"):  # so that movements find it
+                b.faces[first:] = [(str(part["name"]) if name == b.prefix + "body" else name, *rest) for name, *rest in b.faces[first:]]
+            if shape and shape.moves:
+                for word, spec in shape.moves(*size).items():
+                    whole = moves.setdefault(word, {"seconds": spec["seconds"]})
+                    for what, rows in spec.items():
+                        if isinstance(rows, dict):
+                            whole.setdefault(what, {}).update({b.prefix + k: v for k, v in rows.items()})
+                sounds = sounds or shape.sounds
+            if shape and shape.hinges and not any(way[:2]):
+                for name, where in shape.hinges(*size).items():
+                    if isinstance(where, (list, tuple)):
+                        a, (hx, hy, hz) = math.radians(way[2]), where
+                        where = [spot[0] + hx * math.cos(a) - hy * math.sin(a), spot[1] + hx * math.sin(a) + hy * math.cos(a), spot[2] + hz]
+                    hinges[b.prefix + name] = where
+        tall = max((p[2] for _, _, rows in b.faces[first:] for p, _, _ in rows), default=0.0)
+        places.append((str(part.get("name", n)).lower(), n, x, y, z + size[2] * shape.top if shape and shape.top is not None else tall, turn[2]))
+        told.append((wish, shape, size, len(spots)))
+    return b, moves, hinges, sounds, told
+
+
+def spread(text):
+    """"a table with two candles and a book on it" or "a candle on a table" -> parts; else None"""
+    text = words(text)
+    if m := re.fullmatch(r"(.+?) (?:with|and) (.+?) (?:standing |lying |placed |sitting )?on (?:it|top|top of it)\W*", text):
+        under, above = m[1], m[2]
+    elif m := re.fullmatch(r"(.+?) (?:standing |lying |placed |sitting )?on (?:top of )?(?:an?|the) (.+)", text):
+        under, above = m[2], m[1]
+    else:
+        return None
+    try:
+        ground = understood(under)
+        things = []
+        for bit in re.split(r"\s*(?:,|\band\b)\s*", above):
+            if bit:
+                count = re.match(rf"(?:.*\b)?({'|'.join(sorted(MANY, key=len, reverse=True))}|\d+) ", bit + " ")
+                things += [understood(bit)] * (min(12, int(count[1]) if count[1].isdigit() else MANY[count[1]]) if count else 1)
+    except ValueError:
+        return None
+    shape = recipes.SHAPES[ground.shape]
+    if shape.top is None or not things or not under:
+        return None
+    room, wide = ground.size[0] * 0.8, sum(t.size[0] for t in things)
+    fit = min(1.0, room / wide, ground.size[1] * 0.8 / max(t.size[1] for t in things))
+    gap, x, out = (room - wide * fit) / (len(things) + 1), -room / 2, [{"what": under}]
+    for n, thing in enumerate(things):
+        x += gap + thing.size[0] * fit / 2
+        out.append({"thing": thing._replace(size=tuple(v * fit for v in thing.size)), "at": [round(x, 3), round(ground.size[1] * 0.08 * (-1) ** n, 3)], "on": 1, "turn": (0, 14, -9, 21)[n % 4]})
+        x += thing.size[0] * fit / 2
+    return out
+
+
+def told_of(wish, shape, size):
+    """A sentence about what a thing is"""
+    main = wish.main or shape.material
+    patterns = wish.patterns or (tuple(paintbox.patterns_in(shape.pattern)) if paintbox.stuff(main).kind == paintbox.stuff(shape.material).kind and not paintbox.stuff(main).busy else ())
+    return (f"{shape.name}, {size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f} m, of {main}" + (f", pattern {' and '.join(patterns)}" if patterns else "")
+            + (f", with {wish.trim}" if wish.trim else "") + (f", in {wish.light}" if wish.light else "") + (f" (I did not use these words: {wish.unused})" if wish.unused else ""))
+
+
+def title_of(wish):
+    """A name for it: Black Metal Box"""
+    return " ".join(w.capitalize() for w in f"{wish.main} {wish.shape}".split())
+
+
+def code_of(title, most=13):
+    """A short file name: black_metal_box is too long, so blackmetalbox"""
+    bits = [re.sub(r"[^a-z0-9]", "", w) for w in title.lower().split()]
+    bits = [w for w in bits if w and w not in ("the", "a", "an", "of", "and", "with")] or ["thing"]
+    if bits[0][0].isdigit():
+        bits.insert(0, "my")
+    if len(whole := "_".join(bits)) <= most:
+        return whole if len(whole) > 1 else whole + "_1"
+    while sum(map(len, bits)) > most:
+        longest = max(range(len(bits)), key=lambda n: (len(bits[n]), -n))
+        bits[longest] = bits[longest][:-1]
+        bits = [w for w in bits if w]
+    return "".join(bits)
+
+
+def made(what, parts=None, size=None, material="", pattern="", trim="", code="thing", seed=None):
+    """-> ([glb.Part], movements or None, sounds, [(Wish, Shape, size, how many)], solid)"""
+    seed = sum(ord(c) * (n + 1) for n, c in enumerate(code)) % 97 if seed is None else seed
+    if parts and what and not re.search(r"\w", what):
+        what = ""
+    if not parts:
+        parts = spread(what) if not (material or pattern or trim or size) else None
+    if not parts:
+        one = {"what": what, "material": material, "pattern": pattern, "trim": trim}
+        parts = [{**one, "size": size} if size else one]
+    b, moves, hinges, sounds, told = composed(parts, seed)
+    fields = list(dict.fromkeys(field for _, field, _ in b.faces))
+    large = sum((f.wide + 0.05) * (f.high + 0.05) for f in fields) > 24  # m² of its own: a picture twice as large
+    movements = {**moves, **({"hinges": hinges} if hinges else {})} if moves else None
+    solid = next((w.solid for w, *_ in told if w.solid is not None), any(s is None or s.solid for _, s, _, _ in told))
+    return shapebox.finished(b, code, most=2048 if large else 1024), movements, sounds, told, solid
+
+
+def written(path, made_parts):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    glb.write(path, made_parts)
+    return path
