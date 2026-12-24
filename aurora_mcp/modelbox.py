@@ -369,7 +369,7 @@ def placeable(code, title, path, height=None, solid=True, use="static", haks=(),
     opens, switches, noise = "open" in made if films else False, "on" in made if films else False, 0
     if sounds or opens or switches:
         more, noise, told = things.sounding(code, title, sounds or {}, tables("placeableobjsnds") if tables else hakbox.read_table("placeableobjsnds", haks)[0],
-                                            "lever" if switches and not opens else "chest_large")
+                                            "lever" if switches and not opens else "chest_large", haks)
         files |= more
         said.append(told)
     row = put_row(table, "ModelName", code, {"Label": title.replace('"', "'"), "StrRef": None, "ModelName": code, "SoundAppType": noise, "ShadowSize": 1,

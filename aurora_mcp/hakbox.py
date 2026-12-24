@@ -185,6 +185,19 @@ def change_table(table, changes):
 
 
 # ---- haks ------------------------------------------------------------------------
+CREDITS = "credits.txt"  # goes along in the hak itself, so that nobody can lose it
+
+
+def credits(lines):
+    """The list of what others made in a hak. Each line: the file | what it is, by whom | license | where it is from | what was changed"""
+    return ("Made by others in this hak. Leave this list in it: some of them only ask to be named.\r\n\r\n" + "".join(f"{line}\r\n" for line in lines)).encode()
+
+
+def credited(data):
+    """{file: its line} of such a list"""
+    return {line.split(" | ")[0]: line for line in (data or b"").decode("utf-8", "replace").splitlines() if " | " in line}
+
+
 def hak_folder():
     return Path(environ.resolve_alias(environ.Alias.HAK))
 
@@ -229,6 +242,9 @@ def look(name, haks=(), contains=""):
            + ", ".join(f"{n} {kind}" for kind, n in kinds.most_common())]
     if sets := [n[:-4] for n in names if n.endswith(".set")]:
         out.append(f"Tilesets: {', '.join(sets)}. describe_tileset explains them once the module uses the hak.")
+    if CREDITS in names:
+        with path.open("rb") as file:
+            out.append("Made by others: " + "; ".join(credited(erf.Reader(file)[CREDITS]).values()))
     with path.open("rb") as file:
         archive = erf.Reader(file)
         for table in [n for n in names if n.endswith(".2da")][:60]:
@@ -266,9 +282,14 @@ def write(name, add, remove=(), backups=None, about=""):
             raise ValueError(f"The game doesn't know files that end in .{ending}: {file}") from None
     if unknown := [n for n in remove if n.lower() not in files]:
         raise ValueError(f"{path.name} has no {', '.join(unknown)}")
+    named = credited(files.get(CREDITS)) | {n.lower(): "" for n in add} | credited(add.get(CREDITS))  # what is written anew is not the other's any more
     files.update({n.lower(): data for n, data in add.items()})
     for gone in remove:
         files.pop(gone.lower())
+    if lines := [line for file, line in sorted(named.items()) if line and file in files]:
+        files[CREDITS] = credits(lines)
+    else:
+        files.pop(CREDITS, None)
     path.parent.mkdir(parents=True, exist_ok=True)
     if not fresh and backups:
         backups.mkdir(parents=True, exist_ok=True)

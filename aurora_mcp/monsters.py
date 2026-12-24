@@ -14,6 +14,7 @@ import glb
 import hakbox
 import modelbox
 import moves
+import soundbook
 import voices
 from modelbox import FACING, field, game
 from terrain import found_file
@@ -444,7 +445,7 @@ def effects(base):
     return there(u32(72))
 
 
-def sounding(code, title, plain, wanted, size, table):
+def sounding(code, title, plain, wanted, size, table, haks=()):
     """Its sound set: a row of soundset.2da and the files -> ({file: bytes}, the row, what to say)"""
     like = wanted.pop("like", None)
     name, label = table.column("RESREF"), table.column("LABEL")
@@ -460,8 +461,7 @@ def sounding(code, title, plain, wanted, size, table):
     given = table.rows[old][name] if old is not None and old < len(table.rows) else None
     if not wanted:
         return {}, old, f"It sounds like {table.rows[old][label]}."
-    before = voices.read_set(game()[f"{given.lower()}.ssf"]) if given and f"{given.lower()}.ssf" in game() else {}
-    files, told = voices.sound_set(code, wanted, before, size)
+    files, told = soundbook.sound_set(code, wanted, before := soundbook.set_of(given, haks), size, haks)
     row = modelbox.put_row(table, "RESREF", code, {"LABEL": title.replace(" ", "_"), "RESREF": code, "STRREF": None, "GENDER": 0, "TYPE": 4})
     files["soundset.2da"] = table.data()
     return files, row, f"Its own sounds, soundset.2da row {row}: {'; '.join(told)}." + (f" All others from {table.rows[old][label]}." if before else "")

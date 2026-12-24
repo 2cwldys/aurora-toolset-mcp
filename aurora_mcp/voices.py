@@ -1,13 +1,10 @@
-"""The sounds of a monster: a sound set (.ssf) from files, from another creature, or from voices that are made here"""
+"""The voices of beasts, made here, and the file that lists the sounds of a creature (.ssf). Finding and choosing sounds: soundbook.py"""
 import array
 import io
 import math
 import random
 import struct
 import wave
-from pathlib import Path
-
-import allowed
 
 RATE = 22050
 KINDS = {"battlecry": (1, 2, 3), "taunt": (8,), "attack": (11, 12, 13), "hurt": (14, 15, 16), "near death": (17,), "death": (18,), "select": (33,), "hello": (34,)}
@@ -57,30 +54,6 @@ def written(samples, rate):
     return out.getvalue()
 
 
-def from_file(path):
-    """A .wav as the game wants it (one channel, 16 bits), or an .mp3, which it takes with its own mark in front"""
-    path = allowed.opened(path)
-    data = path.read_bytes()
-    if data[:8] == b"BMU V1.0":
-        return data
-    if data[:3] == b"ID3" or path.suffix.lower() == ".mp3" and data[:1] == b"\xff":
-        return b"BMU V1.0" + data
-    try:
-        with wave.open(io.BytesIO(data)) as file:
-            channels, width, rate, frames = file.getnchannels(), file.getsampwidth(), file.getframerate(), file.readframes(file.getnframes())
-    except (wave.Error, EOFError) as error:
-        raise ValueError(f"{path.name} is no .wav with plain samples and no .mp3 ({error}). Save it as WAV, 16 bit PCM.") from None
-    if width == 1:
-        values = [(v - 128) / 128 for v in frames]
-    elif width in (2, 4):
-        values = [v / (1 << 8 * width - 1) for v in array.array("h" if width == 2 else "i", frames)]
-    else:
-        values = [int.from_bytes(frames[n:n + 3], "little", signed=True) / (1 << 23) for n in range(0, len(frames) - 2, 3)]
-    if len(values) / channels / rate > 20:
-        raise ValueError(f"{path.name} is {len(values) / channels / rate:.0f} s long. The sound of a monster has 0.3 to 3 s.")
-    return written([sum(values[n:n + channels]) / channels for n in range(0, len(values), channels)] if channels > 1 else values, rate)
-
-
 def read_set(data):
     """{number of the entry: (file, text number)}"""
     many, table = struct.unpack_from("<2I", data, 8)
@@ -99,29 +72,3 @@ def write_set(entries, many=49):
         name, text = entries.get(n, ("", 0xFFFFFFFF))
         out += name.encode("latin1").ljust(16, b"\0") + struct.pack("<I", text)
     return out
-
-
-def sound_set(code, wanted, donor=None, large=1.0):
-    """wanted {"attack": ["C:/a.wav", "growl"], "death": "roar"}; donor: the entries of another set for all others -> ({file: bytes}, [what was made])"""
-    entries, files, said = dict(donor or {}), {}, []
-    for kind, given in wanted.items():
-        if kind not in KINDS:
-            raise ValueError(f"No sound {kind!r}. There are: {', '.join(KINDS)}; and like: another creature for all others")
-        given = [given] if isinstance(given, str) else list(given)
-        if not given or len(given) > len(KINDS[kind]):
-            raise ValueError(f"{kind} takes 1 to {len(KINDS[kind])} sounds")
-        names = []
-        for n, sound in enumerate(given, 1):
-            name = f"{code}_{SHORT[kind]}{n}"
-            if sound.lower() in VOICES:
-                files[f"{name}.wav"] = made(sound.lower(), name, large)
-            elif allowed.file(sound):
-                files[f"{name}.wav"] = from_file(sound)
-            else:
-                raise ValueError(f"{kind}: {sound!r} is no file and no voice. Voices: {', '.join(VOICES)}")
-            names.append(name)
-        for n, entry in enumerate(KINDS[kind]):
-            entries[entry] = names[n % len(names)], 0xFFFFFFFF
-        said.append(f"{kind}: {', '.join(Path(s).name for s in given)}")
-    files[f"{code}.ssf"] = write_set(entries)
-    return files, said
