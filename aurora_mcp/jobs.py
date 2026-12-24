@@ -58,6 +58,7 @@ DRAGONS = {"red": ("Chaotic Evil", "Fire"), "gold": ("Lawful Good", "Fire"), "br
            "copper": ("Chaotic Good", "Acid"), "green": ("Lawful Evil", "Poison"), "blue": ("Lawful Evil", "Lightning"), "bronze": ("Lawful Good", "Lightning")}
 HIDES = {"Fire": "nw_creitemhdr", "Frost": "nw_creitemhd2"}  # items of the game that make immune against it
 AGAINST = {"Acid": (20, 6, 7), "Poison": (20, 6, 7), "Lightning": (20, 9, 7)}  # the same as properties, for the breaths without such an item
+CALLED = {"TdlgItemEdit": {"name": "Item Name", "description": "Identified Description"}, "TdlgCreatureEdit": {"name": "First Name"}}  # what people say: the label there
 ON_TAB = {}  # (kind of window, setting): the tab it was seen on, to go there directly next time
 
 
@@ -1462,7 +1463,8 @@ class Jobs:
         """Fill in the open properties window, tab by tab, and close it with OK. All of it or nothing. Colors are chosen in its chart, puts goes into the inventory,
         climb are the levels of a creature, and its skills and feats go by their names"""
         self.opened()
-        left, seen, done, window = dict(values), {}, [], self.desk.form()["class"]
+        seen, done, window = {}, [], self.desk.form()["class"]
+        values = left = {CALLED.get(window, {}).get(plain(name), name): value for name, value in values.items()}
         try:
             dyes, plain_ones = colors.numbers(values, self.haks(), DYED[window]) if window in DYED else ({}, list(values))
             left, self.dyes = {name: values[name] for name in plain_ones}, dyes
