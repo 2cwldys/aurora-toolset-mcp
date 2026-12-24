@@ -82,7 +82,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `reference.py` | Searches the original game's scripts and tables, if that submodule is there |
 | `tilesets.py` | Runs the tile maker in `nwntilemaker` and brings its haks to the game |
 | `compiler.py` | Reads the script compiler's answer and explains it |
-| `shield.py` | Keeps the toolset away from the user's pointer and focus |
+| `shield.py` | Keeps the toolset away from the user's pointer and focus, and lets it answer faster in fast mode |
 | `pointer.py` | The agent's visible cursor, and the orange frames |
 | `panic.py` | Ctrl+Alt+End |
 | `capture.py`, `preview.py` | Pictures; small previews and videos, and their cleanup |
@@ -117,7 +117,7 @@ keyboard. Three things needed more:
 ## The shield
 In the toolset that we start, these Windows calls are patched in memory: `SetCursorPos`, `ClipCursor` and `SetForegroundWindow`
 do nothing; `GetCursorPos` gives the agent's cursor, so menus open there; `WindowFromPoint` gives the toolset's own control, so
-drops work while other windows cover it; `GetKeyState` gives the agent's keys.
+drops work while other windows cover it; `GetKeyState` gives the agent's keys. In fast mode, `SwapBuffers` waits for the screen only now and then.
 
 ## Names for every field
 Most labels in the dialogs are only drawn, so Windows can't say which box is "Tag". Two sources together can:
@@ -186,8 +186,17 @@ An agent pays for every word and every picture it reads, and a picture of the wh
 Measured on the same work: 17 steps by hand took 20,400 tokens for pictures, now 7,100. The 103 tools took 15,800, now 13,400. A test keeps an eye on that.
 
 ## Fast mode
-Each question to the toolset is answered between two pictures it draws, about 8 milliseconds. So fast mode asks less: rows of trees come from its memory,
-only the value that is needed is read, and fixed pauses are replaced by `caught_up()`.
+The toolset draws a new picture after each thing it does, and each time it waits for the screen: 60 answers a second, and not one more. Fast mode gets rid of that wait.
+
+- **No waiting for the screen.** `Pace` in `shield.py` puts 31 bytes of its own before the call `SwapBuffers`, in the memory of the toolset that we started. Three of four pictures then count as shown
+  at once. One question takes about 1 millisecond instead of 17. It holds for three seconds and is renewed while the agent works, so it ends by itself.
+- **Many questions at a time.** While a whole form or list is read, four small threads keep sending an empty message. The toolset then always has something to answer, and doesn't stop to draw
+  (`attention()`).
+- **No fixed pauses.** `caught_up()` waits until everything sent has been handled, `until()` until something is really there: a window, a new row, a brush.
+- **Fewer questions.** Rows of trees come from the toolset's memory, and only the value that is needed is read.
+
+At that pace a habit of Windows shows: half a second after a click, a tree scrolls back to the row that was clicked, even if another one was brought into view since. The agent tells it right after
+each click that the time is over.
 
 `list_door_slots` computes where doors fit from the tileset's `.set` file and the placed tiles. It matches all 7 doors in the
 test module's original areas exactly.

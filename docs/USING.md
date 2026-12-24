@@ -24,7 +24,7 @@ The toolset, and the area or editor you are in, stay open between requests. Ask 
 ## Fast mode
 Say it in your request: "use fast mode", "quickly", "on autopilot". Nothing has to be switched on.
 
-<img src="images/fastmode.gif" alt="One run in fast mode with a clock: a new area, a hill, a pond, woods and a road, seven buildings, a magic sword, a script, a conversation, a captain, and people and lamps, all in 90 seconds" width="100%">
+<img src="images/fastmode.gif" alt="One run in fast mode with a clock: a new area, a hill, a pond, woods and a road, seven buildings, a magic sword, a script, a conversation, a captain, and people and lamps, all in 43 seconds" width="100%">
 
 - It is for that one request. Afterwards the normal pace is back; it also ends by itself after three minutes without a step.
 - Pauses go down to what the toolset itself needs, and the agent works without pictures unless something looks wrong.

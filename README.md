@@ -195,9 +195,9 @@ Don't want to watch, just want it done? **Say so in your request:**
 
 <div align="center">
 
-<img src="docs/images/fastmode.gif" alt="One run in fast mode with a clock: a new area, a hill, a pond, woods and a road, seven buildings, a magic sword, a script, a conversation, a captain, and people and lamps, all in 90 seconds" width="100%">
+<img src="docs/images/fastmode.gif" alt="One run in fast mode with a clock: a new area, a hill, a pond, woods and a road, seven buildings, a magic sword, a script, a conversation, a captain, and people and lamps, all in 43 seconds" width="100%">
 
-<sub>One run without a cut: a village, a sword, a script, a conversation and the people for it, in 90 seconds. Every step was saved and checked.</sub>
+<sub>One run without a cut: a village, a sword, a script, a conversation and the people for it, in 43 seconds. Every step was saved and checked.</sub>
 
 </div>
 
@@ -221,12 +221,15 @@ Measured on one PC, each saved and checked:
 
 | Job | Seconds |
 |---|---|
-| A hill, a pond, woods and a road up the hill | 10 |
-| Two cave rooms and a corridor between them | 13 |
-| A sword with a name, a description and three effects | 8 |
-| New name, strength and conversation for a creature | 4 |
-| A conversation of eight lines with a condition and an action | 9 |
-| A script: written, compiled and saved | 4 to 7 |
+| A new area | 2 |
+| A hill, a pond, woods and a road up the hill | 3 |
+| Seven buildings | 4 |
+| Two cave rooms and a corridor between them | 3 |
+| A sword with a name, a description and three effects | 4 |
+| New name, tag and strength for a creature | 3 |
+| A conversation of seven lines with a condition and an action | 4 |
+| A script: written, compiled and saved | 5 |
+| Three people and three things placed, one with a tag of its own | 8 |
 
 The agent's own thinking comes on top.
 

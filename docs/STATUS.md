@@ -44,7 +44,7 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 | Haks checked and joined | Two haks of this project looked through, real leftovers found; two versions of a table joined and read back; a new row in the free numbers placed in the toolset |
 | Haks | Added to a module by name; the module built again and saved |
 | Trapped creatures | One in new woods was moved to free ground, and the area saved |
-| Fast mode | All one-call tools; also with the local agent. Eight kinds of jobs in one run of 90 seconds, recorded |
+| Fast mode | All one-call tools; also with the local agent. Eight kinds of jobs in one run of 43 seconds, recorded. That run and a longer one with 13 kinds of jobs were repeated many times, with the same result |
 | Views | `fit_view` outdoors and indoors, camera moves; changing between five open areas, one with 149 objects |
 | Turning buildings | Houses, inn, barn and farm by one, two and three quarters; read back from the saved tiles |
 | Doors | One in a house and one in its interior, both in the computed slots, linked both ways |
