@@ -10,6 +10,7 @@ from nwn import gff
 from nwn.gff import CExoLocString
 from nwn.types import Gender, GenderedLanguage, Language
 
+import colors as chart
 import glb
 import hakbox
 import mender
@@ -609,12 +610,12 @@ def tga(picture):
     return out.getvalue()
 
 
-def checked_colors(colors):
-    """{"metal1": 3, ...}: numbers of the game's palettes"""
-    for name, value in (colors or {}).items():
-        if name not in DYES[2:8] or not 0 <= int(value) <= 175:
-            raise ValueError(f"colors: {name}={value} can't be used. Names: {', '.join(DYES[2:8])}, each 0 to 175, as in the color window of the toolset")
-    return {name: int(value) for name, value in (colors or {}).items()}
+def checked_colors(colors, haks=()):
+    """{"metal1": 3, "metal2": 3} of {"metal": "black"} or {"metal1": 3, "metal2": 3}: numbers of the toolset's chart"""
+    found, others = chart.numbers(colors or {}, haks, chart.WORN)
+    if others:
+        raise ValueError(f"colors: {', '.join(others)} can't be used. Names: {', '.join(DYES[2:8])}, or metal, cloth, leather for two at once, and all")
+    return {layer.replace(" ", "").lower(): number for layer, number in found.items()}
 
 
 def color_fields(colors):
@@ -691,7 +692,7 @@ def item(code, title, path, base, hak, haks=(), height=None, view=None, about=No
     number = exists or next((n for n in numbers if free(n)), None)
     if not number:
         raise ValueError(f"All numbers for the look of a {base} are taken")
-    colors, numbers = checked_colors(colors), None
+    colors, numbers = checked_colors(colors, haks), None
     if on_body and (holes := openings(parts)):
         raise ValueError(f"The helmet is open: one looks into it from {', '.join(holes)}. The game takes the head away under a helmet, so a helmet covers all of "
                          "it. Close it with a visor, cheeks and a neck; behind a slit for the eyes goes a dark plate. A look with an open face is a choice of head, not a helmet.")
@@ -811,7 +812,7 @@ def suit(path, repair=True):
 
 def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=None, about=None, tables=None, repair=True):
     """-> ({file: bytes}, [what to say], [parts], its icon)"""
-    code, colors = short(code), checked_colors(colors)
+    code, colors = short(code), checked_colors(colors, haks)
     if not 0 <= ac <= 8:
         raise ValueError("ac is 0 (clothes) to 8 (full plate): it also decides the weight, the penalties and the most dexterity that counts")
     suits, (suits["m"], told) = {}, suit(path, repair)
