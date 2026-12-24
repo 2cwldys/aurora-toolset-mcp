@@ -319,6 +319,23 @@ All 176 colors with their numbers: [the charts](docs/USING.md#the-color-charts).
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
+## ⚔️ Weapons from a sentence
+
+**Say how it looks, and somebody holds it.** No Blender, no model, no texture.
+
+> *Give him a black battleaxe with gold trim and a purplish red glow.*
+
+<img src="docs/images/weapons.jpg" alt="Eight weapons and shields with their inventory icons, each above the sentence that made it: a black battleaxe with gold trim and a purplish red glow, a longsword with glowing blue runes, a dark red tower shield with gold trim, a staff with a glowing purple crystal, a jagged greatsword with a green glow, a golden warhammer with a ruby, an oak shield with silver runes, a rusty scimitar. Below them a red skinned man in the toolset holds six of them: glowing, with runes, with lightning, in flames, with stars" width="100%">
+
+- **Every weapon and shield of the game** in any color and material: black steel, gold, bone, ice, rust, oak.
+- **Any glow:** purplish red, ice blue, green. Also flames, lightning, frost, sparks and stars.
+- **Runes and gems,** plain or glowing.
+- **The parts by their names:** a red blade, a gold trim, a black leather grip, a ruby in the pommel.
+- **The icon** for the inventory changes with it.
+- **What you have already, too:** *"Make Frostbite glow blue."* It keeps its name, its effects and its shape.
+
+<img src="docs/images/divider.svg" alt="" width="100%">
+
 ## 🪄 Things from a sentence
 
 **Say what it looks like, and it stands in your area.** No Blender, no model, no texture.

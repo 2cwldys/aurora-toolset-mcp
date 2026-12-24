@@ -81,9 +81,24 @@ all of it in the toolset's own window, and compares it with the saved file. It w
 - **Six dyes:** armor, helmets and cloaks have two leathers, two cloths and two metals. One color is enough for all of it. "Trim" is the second of each.
 - **Only a change:** "dye the captain's armor dark red", "no helmet", "a torch in the left hand".
 - **Classes:** "Wizard 5" or "Fighter 6, Blackguard 4". The levels bring hit points, feats, skills and spells. For a prestige class the agent adds what it asks for.
-- **Weapons** come in a few ready-made colors for blade, guard and grip. The agent says which there are.
+- **Weapons** in a color that the game has are chosen there: steel, gold, copper. For any other look see [Weapons and shields](#weapons-and-shields).
 - **Good to know:** colors and clothes only show on people. A goblin or a wolf is one whole model: for another color the agent makes a repainted copy.
   The toolset never draws cloaks on people.
+
+### Weapons and shields
+Say how it looks, and give it to somebody or put it into an area: "a black battleaxe with gold trim and a purplish red glow". It takes no Blender.
+The shape is one of the game's. Picture, glow, icon and blueprint are made from your words, and the pictures go into your own hak.
+
+<img src="images/weapons.jpg" alt="Eight weapons and shields with their inventory icons, each above the sentence that made it, and below them a man in the toolset who holds six of them: glowing, with runes, with lightning, in flames, with stars" width="100%">
+
+- **Made of:** any material or color: "black steel", "gold", "bone", "blue ice", "rusty", "oak".
+- **Parts:** "with a red blade", "with gold trim", "with a black leather grip", "with a ruby in the pommel".
+- **Runes:** "with silver runes", "with glowing blue runes".
+- **Light:** a glow in any color, flames, lightning, frost, sparks or stars. These take a color, too: "green flames". A glowing gem or glowing runes shine alone.
+- **Shape:** "jagged", "ornate", "single-bladed", "huge", "slim" choose among the shapes of the game.
+- **Later:** "make Doomcleaver glow green", "red instead of black", "no glow". That works for each weapon of your module, and it keeps its effects.
+  Copies that lie in an area or in a chest already keep their old glow. Give them out anew.
+- **Good to know:** the game shows a glow around weapons, but not around shields: there the shield itself shines.
 
 ### The color charts
 Say a color in words, or its number from here: "skin 102", "metal 1 number 58". A hak can bring other colors: the agent then reads those.

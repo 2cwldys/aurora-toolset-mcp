@@ -34,6 +34,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `delphi.py` | Reads the toolset's own list of controls: drawn labels, icons, colors, text grids. Never writes |
 | `tables.py` | Reads and changes tables: skills, feats, spells, faction feelings, search results |
 | `jobs.py` | Whole jobs in one call: ground, place, new area, properties, blueprints, conversations, links; each saved and checked |
+| `smithy.py` | Weapons and shields from a sentence: other materials, runes, gems, glows and icons for the shapes of the game |
 | `colors.py` | Colors by their names: reads the game's color charts, finds the number for a word, and draws the charts |
 | `wardrobe.py` | Clothes in words: which item is meant, where it goes, and its dyes |
 | `levels.py` | Classes in words: what a class asks for, and the levels before it |
@@ -118,6 +119,17 @@ No grid is needed. If the camera or area changes, those spots no longer agree, a
 `land.py` knows a tile by its four corners (terrain, height) and four edges (road, stream, wall ...). The toolset can only show a combination
 that the tileset has a tile for, so a plan is checked in full before the first click. A road finds its way like a route planner, and takes a slope
 only where there is a tile for it. After saving, the area is read back and compared with the plan.
+
+## Weapons in any look
+Nearly all weapons of the game take their picture from one sheet, with a field for steel, for gold, for wood and for leather. So each face of a weapon tells what
+it is made of. A new sheet in other materials gives a new look without a new shape, and the model only gets another picture's name. The number for the look is one that
+the game leaves free, so the toolset's own list still shows which shape it is.
+
+A glow is a row in the table `iprp_visualfx.2da` and a small model for each kind of weapon. A new color is a new row, with the game's own effect in that color.
+The blade shines a little by itself, too, as if lit by it. Runes are thin faces that follow the surface of the blade, and gems are cut stones, or a shape of the game that has one.
+
+The toolset reads a hak only when it opens a module. If a hak is new to a module, its name is written into the closed file, and nothing else in there changes:
+that is compared byte for byte. The toolset would build the whole module anew for the same thing.
 
 ## Fast mode
 Each question to the toolset is answered between two pictures it draws, about 8 milliseconds. So fast mode asks less: rows of trees come from its memory,
