@@ -5,6 +5,8 @@ from pathlib import Path
 
 from nwn.environ import Alias, resolve_alias
 
+import allowed
+
 FOLDERS = {".hak": Alias.HAK, ".tlk": Alias.TLK, ".bmu": Alias.MUSIC}
 
 
@@ -30,7 +32,7 @@ def destination(name):
 
 def install(source):
     """Copy .hak/.tlk/.erf/.bmu from a folder, .zip or single file. Never overwrites."""
-    source = Path(source).expanduser()
+    source = allowed.opened(source)
     if source.suffix.lower() in (".7z", ".rar"):
         raise ValueError("Extract that archive to a folder first, then give me the folder")
     copied, kept, skipped = [], [], []

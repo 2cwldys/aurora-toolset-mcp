@@ -7,6 +7,8 @@ import struct
 import wave
 from pathlib import Path
 
+import allowed
+
 RATE = 22050
 KINDS = {"battlecry": (1, 2, 3), "taunt": (8,), "attack": (11, 12, 13), "hurt": (14, 15, 16), "near death": (17,), "death": (18,), "select": (33,), "hello": (34,)}
 SHORT = {"battlecry": "bat", "taunt": "tnt", "attack": "atk", "hurt": "hit", "near death": "ndt", "death": "ded", "select": "slc", "hello": "hel"}
@@ -57,7 +59,7 @@ def written(samples, rate):
 
 def from_file(path):
     """A .wav as the game wants it (one channel, 16 bits), or an .mp3, which it takes with its own mark in front"""
-    path = Path(path).expanduser()
+    path = allowed.opened(path)
     data = path.read_bytes()
     if data[:8] == b"BMU V1.0":
         return data
@@ -113,7 +115,7 @@ def sound_set(code, wanted, donor=None, large=1.0):
             name = f"{code}_{SHORT[kind]}{n}"
             if sound.lower() in VOICES:
                 files[f"{name}.wav"] = made(sound.lower(), name, large)
-            elif Path(sound).expanduser().is_file():
+            elif allowed.file(sound):
                 files[f"{name}.wav"] = from_file(sound)
             else:
                 raise ValueError(f"{kind}: {sound!r} is no file and no voice. Voices: {', '.join(VOICES)}")

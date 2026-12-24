@@ -5,6 +5,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import win32gui
 
+from toolset_window import post
+
 KINDS = ("TStringGrid", "TListView")
 
 
@@ -85,7 +87,7 @@ class Tables:
         """A clicked list row may open a small box to type in. The toolset is very slow until that is closed."""
         from background import ask
         if box := ask(hwnd, 0x1018):
-            win32gui.PostMessage(box, 0x100, 13, 0x1C0001)
+            post(box, 0x100, 13, 0x1C0001)
             for _ in range(20):
                 self.panic.sleep(0.05)
                 if not ask(hwnd, 0x1018):

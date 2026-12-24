@@ -8,6 +8,7 @@ from pathlib import Path
 
 from nwn import erf
 
+import allowed
 import content
 
 HOME = Path(__file__).resolve().parent.parent / "nwntilemaker"
@@ -42,8 +43,11 @@ def indoors(design):
 def make(design, files, repair=True):
     """-> (folder of the tileset, its .hak, what the checks said)"""
     import modelbox  # it builds on this module
-    sources, said = {name: str(Path(source).expanduser()) for name, source in (files or {}).items()}, []
-    with tempfile.TemporaryDirectory(prefix="tileset_") as folder:
+    sources, said = {name: str(allowed.opened(source)) for name, source in (files or {}).items()}, []
+    for path in allowed.named_in(design):
+        allowed.opened(path)
+    allowed.TEMP.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="tileset_", dir=allowed.TEMP) as folder:
         for n, (name, source) in enumerate(sources.items()):
             if source.lower().endswith((".glb", ".gltf")):
                 target = Path(folder) / f"{n}.glb"

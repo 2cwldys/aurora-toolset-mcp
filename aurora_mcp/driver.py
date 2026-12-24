@@ -12,6 +12,7 @@ from skills import Memory, anchor
 from terrain import View, meters
 
 ANSWERS = {"button", "key", "click", "wait"}  # what may be done while a question is waiting
+HANDS = {"button", "click", "drag", "field", "key", "type"}  # what could finish an Open or Save window without looking at its folder
 TYPING = {"type", "key", "write_script"}
 
 
@@ -81,6 +82,8 @@ class Driver:
                 settle()
             if name not in ANSWERS and (waiting := self.question()):
                 raise RuntimeError(f"Nothing was done. {describe(waiting)}")
+            if name in HANDS and str(data.get("text", data.get("keys", ""))).strip().lower() not in ("cancel", "esc") and self.in_file_window():
+                raise RuntimeError("Nothing was done. An Open or Save window is in front: finish it with choose_file, which checks the folder, or press_button('Cancel').")
             self.perform(name, data, points)
         except Exception as err:
             if isinstance(err, PanicStop):
@@ -91,6 +94,10 @@ class Driver:
                 self.halted = True
                 raise Halted("The user stopped you by moving the mouse into a corner. Ask what they want.") from err
             raise
+
+    def in_file_window(self):
+        there = getattr(self.desktop, "file_window", None)
+        return bool(there and there())
 
     def rest(self, seconds):
         getattr(self.desktop, "rest", self.desktop.panic.sleep)(seconds)

@@ -10,6 +10,8 @@ from urllib.parse import unquote
 
 from PIL import Image, ImageChops
 
+import allowed
+
 KINDS = {5120: ("b", 1), 5121: ("B", 1), 5122: ("h", 2), 5123: ("H", 2), 5125: ("I", 4), 5126: ("f", 4)}
 SIZES = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
@@ -82,7 +84,7 @@ def placed(node):
 class File:
     """A .glb, or a .gltf with its files beside it. what: its description; raw: [bytes of its data]"""
     def __init__(self, path):
-        self.path = Path(path).expanduser()
+        self.path = allowed.opened(path)
         data, self.what, inside = self.path.read_bytes(), None, b""
         if data[:4] == b"glTF":
             at = 12

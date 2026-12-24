@@ -14,6 +14,7 @@ from nwn import gff
 from nwn.types import FileMagic
 from PIL import Image
 
+import allowed
 import hakbox
 import tilebook
 import tilesets
@@ -207,7 +208,7 @@ def repainted(pictures, haks=()):
             raise ValueError(f"There is no picture {name}. describe_tileset names those of the ground.")
         old = read_picture(*next((data, f".{ending}") for ending, data in there.items()))
         if isinstance(new, str):
-            picture = Image.open(Path(new).expanduser()).convert("RGBA")
+            picture = Image.open(allowed.opened(new)).convert("RGBA")
             size = tuple(min(2048, 2 ** max(2, round(math.log2(side)))) for side in picture.size)  # the game wants powers of two
             picture = picture.resize(size, Image.Resampling.LANCZOS)
         else:

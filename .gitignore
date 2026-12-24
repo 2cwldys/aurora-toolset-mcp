@@ -15,6 +15,9 @@ local_agent/models/
 WISHLIST.md
 # The user's choice not to be asked
 /dont_ask*
+# What the user lets the agent open outside of this project, and the agent's own place for files
+/permissions.txt
+/workspace/
 # The texture upscaler: downloaded by upscaler/setup.cmd
 upscaler/packages/
 upscaler/model/

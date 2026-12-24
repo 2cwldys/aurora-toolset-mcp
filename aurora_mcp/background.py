@@ -22,7 +22,7 @@ from pointer import Pointer, Ring
 from file_window import FileWindow
 from shield import shield
 from tables import Tables
-from toolset_window import (WindowText, ToolsetWindow, control_text, parse_keys, pid_of, user32)
+from toolset_window import (WindowText, ToolsetWindow, control_text, ours, parse_keys, pid_of, post, user32)
 
 gdi32 = ctypes.WinDLL("gdi32")
 gdi32.CreateDIBSection.restype = gdi32.SelectObject.restype = ctypes.c_void_p
@@ -91,7 +91,7 @@ class Busy(RuntimeError):
 def ask(hwnd, message, first=0, second=0):
     """Send a message and get its answer, without hanging if the toolset is busy."""
     out = ctypes.c_size_t()
-    if not WindowText(hwnd, message, first, second, win32con.SMTO_ABORTIFHUNG, 3000, ctypes.byref(out)):
+    if not WindowText(ours(hwnd), message, first, second, win32con.SMTO_ABORTIFHUNG, 3000, ctypes.byref(out)):
         raise Busy("The toolset isn't answering. It may be busy: wait, then look.")
     return out.value
 
@@ -320,7 +320,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         return image, (self.at[0] - self.origin[0], self.at[1] - self.origin[1]) if self.at else None
 
     def _post(self, hwnd, message, flags, at):
-        win32gui.PostMessage(hwnd, message, flags, win32api.MAKELONG(at[0] & 0xFFFF, at[1] & 0xFFFF))
+        post(hwnd, message, flags, win32api.MAKELONG(at[0] & 0xFFFF, at[1] & 0xFFFF))
 
     def click(self, point, button="left", count=1, held=None, times=1):
         """count 2 is a double click. times: that many single ones, one after the other, with the keys held all the while."""
@@ -380,7 +380,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         self.point_at(point)
         for _ in range(int(amount)):
             self.panic.check()
-            win32gui.PostMessage(hwnd, 0x20E if sideways else 0x20A, win32api.MAKELONG(extra, step & 0xFFFF),
+            post(hwnd, 0x20E if sideways else 0x20A, win32api.MAKELONG(extra, step & 0xFFFF),
                                  win32api.MAKELONG(point[0] & 0xFFFF, point[1] & 0xFFFF))
             time.sleep(0.03)
 
@@ -403,7 +403,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             time.sleep(0.3)
             return True
         self.token = 200 + (getattr(self, "token", 200) - 199) % 100
-        win32gui.PostMessage(tree, 0x1121, self.token, 0)
+        post(tree, 0x1121, self.token, 0)
         end = time.time() + seconds
         while time.time() < end:
             try:
@@ -463,10 +463,10 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         first, second = (0x104, 0x105) if alt else (0x100, 0x101)
 
         def go():
-            win32gui.PostMessage(hwnd, first, code, scan | (1 << 29 if alt else 0))
+            post(hwnd, first, code, scan | (1 << 29 if alt else 0))
             time.sleep(0.05)
             if win32gui.IsWindow(hwnd):
-                win32gui.PostMessage(hwnd, second, code, scan - (1 << 30))  # bits 30 and 31 set, as a signed number
+                post(hwnd, second, code, scan - (1 << 30))  # bits 30 and 31 set, as a signed number
         with PointerGuard():
             if held and not alt:
                 self._with_keys(held, lambda: self._hand_over(hwnd, code, scan, held, rest[0]), hwnd)
@@ -505,7 +505,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             self.panic.check()
             for letter in text[start:start + 100]:
                 for unit in struct.unpack(f"<{len(letter.encode('utf-16le')) // 2}H", letter.encode("utf-16le")):
-                    user32.PostMessageW(wintypes.HWND(hwnd), 0x102, unit, 1)
+                    user32.PostMessageW(wintypes.HWND(ours(hwnd)), 0x102, unit, 1)
                 if pause and len(text) < 200:
                     time.sleep(pause)
             if not self.caught_up():
@@ -586,7 +586,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
                 break
             self.panic.sleep(0.1)
         else:
-            raise RuntimeError("The main window is waiting for a dialog. Answer that first.")
+            raise RuntimeError(f"{self.in_front() or 'The main window is waiting for a dialog.'} Nothing was done.")
         wanted = {"moduleproperties": "viewproperties", "conversationeditor": "conveditor"}.get(wanted, wanted)  # its odd name inside the program
         for fresh in (False, True):
             items = self.menu_items(fresh)
@@ -603,7 +603,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             raise ValueError(f"{name} is locked: it could change another module. open_module opens modules, save_module saves, "
                              "close_toolset closes. For an area, use fit_view.")
         with PointerGuard(4):
-            win32gui.PostMessage(main, 0x111, items[wanted], 0)
+            post(main, 0x111, items[wanted], 0)
 
     def close(self, keep):
         """Leave through File > Exit and answer every question about changes the same way."""
@@ -658,7 +658,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             return []
         tree = next(h for h in self._children(window) if win32gui.GetClassName(h) == "TTreeView")
         names = [name.lower() for name, _ in self.branch_rows(tree, ["Creatures"])]
-        win32gui.PostMessage(window, win32con.WM_CLOSE, 0, 0)
+        post(window, win32con.WM_CLOSE, 0, 0)
         for _ in range(40):
             if not win32gui.IsWindow(window) or not win32gui.IsWindowVisible(window):
                 break
@@ -693,7 +693,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
     def _press(self, window, text):
         for hwnd in self._children(window):
             if control_text(hwnd).replace("&", "") == text and "utton" in win32gui.GetClassName(hwnd):
-                win32gui.PostMessage(hwnd, 0xF5, 0, 0)
+                post(hwnd, 0xF5, 0, 0)
                 return
         raise RuntimeError(f"There is no {text} button")
 
@@ -724,11 +724,11 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         self.panic.check()
         with PointerGuard(3):
             for _ in range(4):
-                win32gui.PostMessage(window, 0x1E5, index, 0)  # MN_SELECTITEM
+                post(window, 0x1E5, index, 0)  # MN_SELECTITEM
                 self.panic.sleep(0.03 if self.fast else 0.15)
                 if self.popup()[0] != window:
                     break
-                win32gui.PostMessage(window, 0x100, CODES["enter"], 1)
+                post(window, 0x100, CODES["enter"], 1)
                 for _ in range(20):
                     self.panic.sleep(0.05)
                     if self.popup()[0] != window:
@@ -861,7 +861,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         whole = [h for h in hits if len(h[2]) == len(wanted)]
         hits = whole or hits
         if not hits:
-            raise ValueError(f"No list on screen has {' > '.join(path)}. Use read_lists to see what there is.")
+            raise ValueError(f"No list on screen has {' > '.join(path)}. {self.in_front() or 'Use read_lists to see what there is.'}")
         if number:
             if number > len(hits):
                 raise ValueError(f"Only {len(hits)} rows match")
@@ -895,9 +895,9 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         if move == "reset":
             view = next(h for h in kids if win32gui.GetClassName(h) == "TScrollBox")
             scan = user32.MapVirtualKeyW(0x65, 0) << 16 | 1
-            win32gui.PostMessage(view, 0x100, 0x65, scan)
+            post(view, 0x100, 0x65, scan)
             time.sleep(0.05)
-            win32gui.PostMessage(view, 0x101, 0x65, scan - (1 << 30))
+            post(view, 0x101, 0x65, scan - (1 << 30))
             return
         buttons = sorted((h for h in kids if win32gui.GetClassName(h) == "TBitBtn"),
                          key=lambda h: win32gui.GetWindowRect(h)[0])

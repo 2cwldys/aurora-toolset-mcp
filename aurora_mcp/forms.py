@@ -6,6 +6,8 @@ import time
 
 import win32gui
 
+from toolset_window import post
+
 BOXES = ("TEdit", "TMemo", "TRichEdit", "TAuroraEdit", "TSpinEdit", "TMaskEdit", "TLabeledEdit")
 
 
@@ -20,6 +22,11 @@ class Forms:
                     return window
             time.sleep(0.25)
         raise RuntimeError("No toolset window takes input. It is busy: wait, then look.")
+
+    def in_front(self):
+        """What to do about a dialog that keeps the main window waiting, or None"""
+        front = self.form()
+        return None if front["class"] == "TfrmFrame" else f"The window {front['title']!r} is in front and has to be finished first: use it, or press its Cancel or OK."
 
     def tabs(self):
         """[(tab control, [names], which is in front)] in the front window."""
@@ -229,7 +236,7 @@ class Forms:
         if field["kind"] == "tick":
             wanted = str(value).strip().lower() in ("true", "yes", "on", "1")
             if field["value"] != wanted:
-                win32gui.PostMessage(hwnd, 0xF5, 0, 0)
+                post(hwnd, 0xF5, 0, 0)
             for _ in range(12):
                 got = bool(ask(hwnd, 0xF0))
                 if got == wanted:
@@ -263,7 +270,7 @@ class Forms:
             ask(hwnd, 0x14E, index)
             parent, number = win32gui.GetParent(hwnd), win32gui.GetDlgCtrlID(hwnd) & 0xFFFF
             for note in (1, 9):  # selection changed, and confirmed
-                win32gui.PostMessage(parent, 0x111, note << 16 | number, hwnd)
+                post(parent, 0x111, note << 16 | number, hwnd)
             self.rest(0.25)
             return control_text(hwnd)
         if field["kind"] == "text":
@@ -296,12 +303,12 @@ class Forms:
             return self._now_color(field, value)
         boxes = lambda: {win32gui.GetDlgCtrlID(h): h for h in self._children(window["hwnd"])}
         if 706 not in boxes():
-            win32gui.PostMessage(boxes()[719], 0xF5, 0, 0)  # Define Custom Colors
+            post(boxes()[719], 0xF5, 0, 0)  # Define Custom Colors
             self.panic.sleep(0.4)
         for number, at in ((706, 1), (707, 3), (708, 5)):  # red, green, blue
             text = ctypes.create_unicode_buffer(str(int(value[at:at + 2], 16)))
             ask(boxes()[number], 0xC, 0, ctypes.addressof(text))
-        win32gui.PostMessage(boxes()[1], 0xF5, 0, 0)
+        post(boxes()[1], 0xF5, 0, 0)
         self.panic.sleep(0.4)
         return self._now_color(field, value)
 
@@ -321,13 +328,13 @@ class Forms:
             self.clicked = hwnd
             for count, letter in enumerate(text.replace("\r\n", "\n").replace("\n", "\r"), 1):
                 self.panic.check()
-                win32gui.PostMessage(hwnd, 0x102, ord(letter), 1)
+                post(hwnd, 0x102, ord(letter), 1)
                 if not self.fast:
                     time.sleep(0.004)
                 elif not count % 200:
                     self.rest(0)
         else:
-            win32gui.PostMessage(hwnd, 0x100, 0x2E, 1)
+            post(hwnd, 0x100, 0x2E, 1)
         self.rest(0.15)
         got = control_text(hwnd, len(text) + 200)
         self.hotkey("tab")  # leaving the box is what makes some editors accept the value
@@ -357,5 +364,5 @@ class Forms:
             return
         left, top, right, bottom = win32gui.GetWindowRect(hit["id"])
         self.point_at(((left + right) // 2, (top + bottom) // 2), pressed=True)
-        win32gui.PostMessage(hits[number - 1]["id"], 0xF5, 0, 0)
+        post(hits[number - 1]["id"], 0xF5, 0, 0)
         self.rest(0.4)

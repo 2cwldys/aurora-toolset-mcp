@@ -113,6 +113,20 @@ def pid_of(hwnd):
     return win32process.GetWindowThreadProcessId(hwnd)[1]
 
 
+OURS = set()  # the toolset this server works with, as Windows numbers its programs
+
+
+def ours(hwnd):
+    """The window, if it is the toolset's. Nothing is ever sent to a window of another program, or read from one"""
+    if OURS and (owner := pid_of(hwnd)) and owner not in OURS:
+        raise RuntimeError("That window belongs to another program. Nothing was done: only the toolset's own windows, popups and menus may be used.")
+    return hwnd
+
+
+def post(hwnd, message, first, second):
+    win32gui.PostMessage(ours(hwnd), message, first, second)
+
+
 def exe_of(pid):
     try:
         handle = win32api.OpenProcess(0x1000, False, pid)  # QUERY_LIMITED_INFORMATION
@@ -142,6 +156,7 @@ CAPTIONED = {"TButton", "TBitBtn", "TPanel", "TStaticText", "Static", "TCheckBox
 
 def control_text(hwnd, limit=400):
     buf, got = ctypes.create_unicode_buffer(limit), ctypes.c_size_t()
+    ours(hwnd)
     if win32gui.GetClassName(hwnd) in CAPTIONED:  # Windows keeps these itself. Asking the toolset waits until it has drawn its window
         user32.InternalGetWindowText(wintypes.HWND(hwnd), buf, limit)
         return buf.value
@@ -173,6 +188,8 @@ class ToolsetWindow:
                 self.pid = self._find_pid()
             if not self.pid:
                 raise RuntimeError("The toolset didn't open a window in time.")
+        OURS.clear()
+        OURS.add(self.pid)
         self._measure((user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)))
 
     def _launch(self, command, folder):

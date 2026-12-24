@@ -9,6 +9,7 @@ from pathlib import Path
 
 from nwn.gff import CExoLocString
 
+import allowed
 import glb
 import hakbox
 import modelbox
@@ -307,8 +308,8 @@ def repainted(material, wish):
         color = tuple(int(wish.strip()[n:n + 2], 16) for n in (1, 3, 5))
         new = ImageOps.colorize(ImageOps.autocontrast(old.convert("L"), 1), (0, 0, 0), tuple(255 - (255 - c) // 3 for c in color), color).convert("RGBA")
         new.putalpha(old.getchannel("A"))
-    elif Path(wish).expanduser().is_file():
-        new = Image.open(Path(wish).expanduser()).convert("RGBA")
+    elif allowed.file(wish):
+        new = Image.open(allowed.opened(wish)).convert("RGBA")
     else:
         raise ValueError(f"{wish!r} is no picture and no color such as #3050a0")
     return glb.Material(material.name, (1, 1, 1, 1), new, False)

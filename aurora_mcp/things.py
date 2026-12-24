@@ -3,6 +3,7 @@ import math
 import re
 from pathlib import Path
 
+import allowed
 import glb
 import hakbox
 import modelbox
@@ -387,7 +388,7 @@ def sounding(code, title, wanted, table, like):
         if f"{str(what).lower()}.wav" in game():
             cells[columns[word]] = str(what).lower()
         else:
-            if what not in voices.VOICES and not Path(what).expanduser().is_file():
+            if what not in voices.VOICES and not allowed.file(what):
                 raise ValueError(f"{word}: {what!r} is no file, no sound of the game and no voice ({', '.join(voices.VOICES)})")
             name = f"{code}_{word[0]}"
             files[f"{name}.wav"] = voices.made(what, hash_of(code + word), 1.0) if what in voices.VOICES else voices.from_file(what)

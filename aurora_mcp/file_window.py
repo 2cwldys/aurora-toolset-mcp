@@ -5,6 +5,8 @@ from pathlib import Path
 
 import win32gui
 
+import allowed
+
 LONGEST = 16  # letters in the name of a game resource; the toolset refuses more
 
 
@@ -67,7 +69,7 @@ class FileWindow:
         kind = re.search(r"\*(\.\w+)", found["kinds"])
         if not Path(name).suffix and kind:
             name += kind[1]
-        place = Path(folder or found["folder"])
+        place = allowed.opened(folder or found["folder"], write=found["saves"])
         if not place.is_absolute():
             raise ValueError(f"Give the whole path of the folder, for example {found['folder']}")
         if not place.is_dir():
