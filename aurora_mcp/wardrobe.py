@@ -259,11 +259,17 @@ def look_of(picture):
 
 @functools.cache
 def variants(item_class, part, shape, haks=()):
-    """{color number: (red, green, blue)} in which the game has this shape of a weapon's top, middle or bottom"""
+    """{color number: (red, green, blue)} in which the game has this shape of a weapon's top, middle or bottom: as one sees it in the hand, for some
+    icons show another metal than the model has"""
+    import smithy
     out = {}
     for number in range(1, 10):
+        name = f"{item_class}_{part[0]}_{shape:02}{number}".lower()
+        if color := smithy.color_of(name, haks):
+            out[number] = color
+            continue
         try:
-            data = found_file(f"i{item_class}_{part[0]}_{shape:02}{number}.tga".lower(), haks)[0]
+            data = found_file(f"i{name}.tga", haks)[0]
         except ValueError:
             continue
         if color := look_of(Image.open(io.BytesIO(data))):
@@ -290,10 +296,11 @@ def weapon_fields(item, dyes, haks=()):
         want = colors.meant(plain) or colors.lab(colors.seen("Metal 1", haks)[known])
         away = lambda color: sum(f * (a - b) ** 2 for f, a, b in zip((0.4, 1, 1), colors.lab(color), want)) ** 0.5
         best = min(there, key=lambda n: away(there[n]))
-        if away(there[best]) > NEAR and (dyes.get(part) or part == "Top"):
-            others = [(s, n) for s in range(1, 26) if s != shape for n, c in variants(base["ItemClass"], part.lower(), s, haks).items() if away(c) <= NEAR]
+        near = NEAR if want[1] ** 2 + want[2] ** 2 < 0.06 ** 2 else NEAR * 0.7  # brown is no red
+        if away(there[best]) > near and (dyes.get(part) or part == "Top"):
+            others = [(s, n) for s in range(1, 26) if s != shape for n, c in variants(base["ItemClass"], part.lower(), s, haks).items() if away(c) <= near]
             raise ValueError(f"The game has no {base['label']} of this shape with a {wish} {part.lower()}: it comes in " + ", ".join(f"{colors.called(c)} ({n})" for n, c in there.items())
                              + ". Nothing was changed. " + ("Another shape has it, for edit_blueprint: " + ", ".join(f'{{"cbWeapon{part}": {s}, "cbWeapon{part}Color": {n}}}' for s, n in others[:4])
-                                                            if others else "No other shape has it either: it takes a repainted copy of your own."))
+                                                            if others else f"No other shape has it either. make_thing makes one of its own: 'a {wish} {base['label']}'."))
         out[f"cbWeapon{part}Color"] = best
     return out

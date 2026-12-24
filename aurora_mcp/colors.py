@@ -81,6 +81,14 @@ def lab(rgb):
     return 0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s
 
 
+def rgb(color):
+    """The way back: (red, green, blue) of what lab() gives"""
+    light, a, b = color
+    l, m, s = ((light + p * a + q * b) ** 3 for p, q in ((0.39634, 0.2158), (-0.10556, -0.06385), (-0.08948, -1.29149)))
+    out = 4.07674 * l - 3.30771 * m + 0.23097 * s, -1.26844 * l + 2.60976 * m - 0.34132 * s, -0.0042 * l - 0.70342 * m + 1.70761 * s
+    return tuple(round(255 * min(1.0, max(0.0, 12.92 * v if v <= 0.00313 else 1.055 * v ** (1 / 2.4) - 0.055))) for v in out)
+
+
 @functools.cache
 def page(chart, haks=()):
     """The game's chart, or the one of a hak that changes it: a row of 256 shades for each color"""

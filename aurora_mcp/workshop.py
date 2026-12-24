@@ -46,7 +46,7 @@ def those_in(hak):
     return out
 
 
-def named(title, sentence, given, there, names):
+def named(title, sentence, given, there, names, coded=maker.code_of):
     """(its code, its title): a name somebody gave, or the same sentence again, means the same thing; everything else gets a name of its own"""
     if given:
         if same := next((code for code, (old, _) in there.items() if old.lower() == title.lower()), None):
@@ -57,7 +57,7 @@ def named(title, sentence, given, there, names):
     while title.lower() in taken:
         n += 1
         title = f"{first} {n}"
-    base, n = maker.code_of(title), 1
+    base, n = coded(title), 1
     code = base
     while code in there or any(f"{code}{more}.{ending}" in names for more in ("", "_1") for ending in ("mdl", "utp", "uti", "utc", "tga", "dds", "pwk")):
         n += 1
