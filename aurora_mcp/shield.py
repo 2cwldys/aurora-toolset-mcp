@@ -4,7 +4,8 @@ The toolset now and then moves the real pointer to the middle of the screen and 
 that we start, those few Windows calls are made to answer "done" without doing anything. When it asks where the pointer
 is, it is told where the agent's own cursor is, so its menus open there and not at the user's mouse. When it asks which
 window is under a point, it is told its own one there, so dropping an item works even while other windows cover it. While
-the agent acts, it is told that exactly the agent's shift, ctrl and alt are down, whatever the user is typing elsewhere. This changes only the memory of that running toolset, never a file, and is gone when it closes.
+the agent acts, it is told that exactly the agent's shift, ctrl and alt are down, whatever the user is typing elsewhere. In fast mode it doesn't
+wait for the screen while it works. This changes only the memory of that running toolset, never a file, and is gone when it closes.
 """
 import ctypes
 import struct
@@ -17,6 +18,8 @@ ASK = "GetCursorPos"
 UNDER = "WindowFromPoint"
 KEYS = "GetKeyState"
 START = b"\x8b\xff\x55\x8b\xec"  # how Windows begins such a call; these five bytes can be moved safely
+SHOW = "SwapBuffers"  # shows a finished picture of the view, and waits for the screen to do so
+CLOCK, CLOCK_STEP = 0x7FFE0320, 0x7FFE0004  # Windows keeps its clock here in every program, and beside it how long one tick is
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 psapi = ctypes.WinDLL("psapi", use_last_error=True)
 kernel32.OpenProcess.restype = wintypes.HANDLE
@@ -64,15 +67,15 @@ class Memory:
         if self.read(at, len(code)) != code:
             raise RuntimeError("the change didn't hold")
 
-    def user32(self):
-        """Where the 32-bit user32.dll sits in the toolset, or None while it is still starting."""
+    def library(self, wanted="user32.dll"):
+        """Where a 32-bit library sits in the toolset, or None while it is still starting. Without a name: the toolset itself"""
         found, needed = (ctypes.c_void_p * 512)(), wintypes.DWORD()
         if not psapi.EnumProcessModulesEx(self.handle, found, ctypes.sizeof(found), ctypes.byref(needed), 1):
             return None
         for module in found[:needed.value // ctypes.sizeof(ctypes.c_void_p)]:
             name = ctypes.create_unicode_buffer(260)
             psapi.GetModuleBaseNameW(self.handle, module, name, 260)
-            if name.value.lower() == "user32.dll":
+            if wanted in ("", name.value.lower()):
                 return module
         return None
 
@@ -92,6 +95,24 @@ class Memory:
                 out[name] = base + struct.unpack("<I", self.read(base + functions + 4 * order[index], 4))[0]
         return out
 
+
+    def slot(self, call):
+        """Where the toolset itself keeps the address of a Windows call that it uses, or None"""
+        base = self.library("")
+        head = self.read(base, 4096)
+        pe = struct.unpack_from("<I", head, 0x3C)[0]
+        library = base + struct.unpack_from("<I", head, pe + 24 + 104)[0]
+        while True:
+            names, _, _, called, addresses = struct.unpack("<5I", self.read(library, 20))
+            if not called:
+                return None
+            for index in range(5000):
+                name = struct.unpack("<I", self.read(base + names + 4 * index, 4))[0]
+                if not name:
+                    break
+                if not name >> 31 and self.read(base + name + 2, len(call) + 1) == call.encode() + b"\0":  # others have only a number
+                    return base + addresses + 4 * index
+            library += 20
 
     def spare_room(self, base, size):
         """Unused zero bytes at the end of the library's code, which nothing else ever reads."""
@@ -128,6 +149,49 @@ def tell_keys(at, spot, call):
     return ours + START + b"\xe9" + struct.pack("<i", call - (at + len(ours) + 5))
 
 
+def show_fewer(spot):
+    """The replacement for SwapBuffers. Until the time at spot it says "done" at once, except at every fourth tick of the clock: then, and at any other
+    time, the real call shows the picture. Its address is kept behind the time."""
+    return (b"\xa1" + struct.pack("<I", CLOCK) + b"\xa8\x03\x74\x10\x2b\x05" + struct.pack("<I", spot) + b"\x79\x08"
+            + answer(4) + b"\xff\x25" + struct.pack("<I", spot + 4))
+
+
+class Pace:
+    """The toolset shows a new picture after all it does, and each time waits for the screen: 60 times a second. In a hurry it doesn't, and answers
+    ten times as fast. The hurry ends by itself, so nothing is left of it if the agent is gone."""
+    def __init__(self, pid):
+        self.pid, memory = pid, Memory(pid)
+        try:
+            slot = memory.slot(SHOW)
+            real = memory.read(slot, 4) if slot else b""
+            if not real:
+                raise RuntimeError("this toolset shows its pictures in another way")
+            code = struct.unpack("<I", real)[0]
+            if memory.read(code, 5) == b"\xa1" + struct.pack("<I", CLOCK):  # by an earlier session
+                self.spot = code - 8
+                return
+            self.spot = memory.spare_room(memory.library("gdi32.dll"), 48)
+            if not self.spot:
+                raise RuntimeError("no room for it")
+            memory.patch(self.spot, struct.pack("<I", self.ticks()) + real)
+            memory.patch(self.spot + 8, show_fewer(self.spot))
+            memory.patch(slot, struct.pack("<I", self.spot + 8))  # last, once all is in place
+        finally:
+            memory.close()
+
+    @staticmethod
+    def ticks(seconds=0):
+        now, step = (ctypes.c_uint32.from_address(at).value for at in (CLOCK, CLOCK_STEP))
+        return now + int(seconds * 1000 * 2 ** 24 / step) & 0xFFFFFFFF
+
+    def hurry(self, seconds):
+        memory = Memory(self.pid)
+        try:
+            memory.patch(self.spot, struct.pack("<I", self.ticks(seconds)))
+        finally:
+            memory.close()
+
+
 class OwnCursor:
     """The agent's cursor position and held keys, as the toolset sees them."""
     holds_keys = False
@@ -159,7 +223,7 @@ def shield(pid, wait=10):
     memory = Memory(pid)
     try:
         deadline = time.time() + wait
-        while not (base := memory.user32()):
+        while not (base := memory.library()):
             if time.time() > deadline:
                 raise RuntimeError("the toolset didn't start in time")
             time.sleep(0.01)

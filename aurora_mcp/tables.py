@@ -1,11 +1,10 @@
 """Tables in dialogs: skills, feats, spells, variables, portraits, load screens, faction feelings. Part of the background mode."""
 import ctypes
 import struct
-from concurrent.futures import ThreadPoolExecutor
 
 import win32gui
 
-from toolset_window import post
+from toolset_window import in_one_go, post
 
 KINDS = ("TStringGrid", "TListView")
 
@@ -39,8 +38,12 @@ class Tables:
                 for cells in rows.values():
                     cells[2] = "1" if cells[0] in feats else "0"
             return heads, rows
-        from background import Scratch, ask
         self.end_edit(hwnd)
+        return self._list_view(hwnd, only)
+
+    @in_one_go
+    def _list_view(self, hwnd, only):
+        from background import Scratch, ask
         head = ask(hwnd, 0x101F)
         columns = max(1, ask(head, 0x1200) if head else 1)
         head_item = lambda at, c: struct.pack("<IiiIiiii", 4, 0, 0, at, 450, 0, 0, 0)
@@ -58,12 +61,7 @@ class Tables:
                 return texts
         names = read([(0x105F, c, c, head_item) for c in range(columns)])
         wanted = [only] if only is not None else list(range(min(ask(hwnd, 0x1004), 3000)))
-        # Some pages answer one message per drawn picture. Questions that come together are answered together.
-        jobs = [(0x1073, r, c, row_item) for r in wanted for c in range(columns)]
-        lanes = min(16, len(jobs)) or 1
-        with ThreadPoolExecutor(lanes) as pool:
-            parts = list(pool.map(read, [jobs[lane::lanes] for lane in range(lanes)]))
-        texts = [parts[at % lanes][at // lanes] for at in range(len(jobs))]
+        texts = read([(0x1073, r, c, row_item) for r in wanted for c in range(columns)])
         return names, {r: texts[n * columns:(n + 1) * columns] for n, r in enumerate(wanted)}
 
     def table_size(self, hwnd):

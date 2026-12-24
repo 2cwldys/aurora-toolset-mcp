@@ -83,6 +83,8 @@ class Jobs:
     # ---- small helpers -----------------------------------------------------
     def do(self, name, **data):
         self.drv.act(name, data)
+        if name in ("button", "menu", "popup", "choose", "wear") and self.desk.fast:
+            self.desk.panic.sleep(0.02)  # a window that opens or closes now also changes the one behind it
         self.drv.rest(0.15)
         self.stumbled()
 
@@ -787,7 +789,7 @@ class Jobs:
             before = {row for _, row in self.desk.branch_rows(has, [])}
             self.do("choose", **self.in_tree(offered, path))
             self.do("button", text="bAdd")
-            new = [n for n, row in self.desk.branch_rows(has, []) if row not in before]
+            new = self.desk.until(lambda: [n for n, row in self.desk.branch_rows(has, []) if row not in before], 1)
             if len(new) != 1:
                 raise ValueError(f"{' > '.join(path)} was not added. This kind of item may not take it, or has it already.")
             wishes = [(str(effect[part]), button) for part, button in (("value", "bCostSelect"), ("extra", "bParam1Select")) if effect.get(part)]
@@ -806,6 +808,7 @@ class Jobs:
                 self.do("button", text="Cancel")
                 raise
             self.do("button", text="OK")
+            self.desk.until(lambda: new[0] not in [n for n, _ in self.desk.branch_rows(has, [])], 0.3)  # it says the value there now. Only a value that it had already changes nothing
         return [n for n, _ in self.desk.branch_rows(has, [])]
 
     # ---- placing -------------------------------------------------------------
@@ -1018,6 +1021,8 @@ class Jobs:
         for last in (False, True):
             self.view(area)
             name = brush()
+            if not self.desk.until(lambda: "Paint" in self.desk.status(), 1):  # it says so as soon as something is on the brush
+                name = brush()
             try:
                 self.do("click_world", spots=spots, **how)
                 return name
@@ -1028,11 +1033,7 @@ class Jobs:
 
     def one_more(self, rows, before):
         """Whether the module's list has a new row there, as soon as it does"""
-        for _ in range(8):
-            if len(self.desk.branch_rows(self.tree(True), rows)) > len(before):
-                return True
-            self.desk.panic.sleep(0.12)
-        return False
+        return self.desk.until(lambda: len(self.desk.branch_rows(self.tree(True), rows)) > len(before), 1)
 
     def ground(self, area):
         """Where somebody can stand in the saved area, and what stands there already"""
@@ -1308,6 +1309,8 @@ class Jobs:
         root = load_gff(self.drv.check.files()[f"{area}.git"])[0]
         every = [(kind, name, entry) for name, kind in LISTS.items() for entry in root.get(name, [])]
         found = [one for one in every if str(one[2].get("Tag", "")).lower() == said.lower()] or [one for one in every if said.lower() in names_of(one[2])]
+        if not found and (plain := re.sub(r"\W", "", said).lower()):  # its window makes "Chest1" of the tag "Chest - 1", when it is closed
+            found = [one for one in every if re.sub(r"\W", "", str(one[2].get("Tag", ""))).lower() == plain]
         if spot[0] and found:
             found = [min(found, key=lambda one: math.dist(spot_of(one[2]), tuple(map(float, spot))))]
         if len(found) != 1:
@@ -1354,11 +1357,7 @@ class Jobs:
 
     def opened(self, new_name=False):
         """Wait for the properties window. new_name: it is a copy, so the toolset's warning that a hak has the original means nothing."""
-        for _ in range(200):  # it may still be opening
-            if self.desk.form()["class"] != "TfrmFrame":
-                break
-            self.desk.panic.sleep(0.05)
-        else:
+        if not self.desk.until(lambda: self.desk.form()["class"] != "TfrmFrame", 10):  # it may still be opening
             raise RuntimeError("No properties window opened. Look.")
         if new_name and (asked := self.drv.question()) and "Hak Paks attached" in asked[1]:
             self.do("button", text="OK")
@@ -1367,12 +1366,10 @@ class Jobs:
 
     # ---- settings with a window of their own ------------------------------------------------------
     def expect(self, kind):
-        for _ in range(200):
-            if self.desk.form()["class"] == kind:
-                return
-            self.waiting()
-            self.desk.panic.sleep(0.05)
-        raise RuntimeError("The window for that didn't open. Look.")
+        def there():
+            return self.desk.form()["class"] == kind or self.waiting()
+        if not self.desk.until(there, 10):
+            raise RuntimeError("The window for that didn't open. Look.")
 
     def portrait(self, wish):
         """Its picture, by its name or number in portraits.2da"""
@@ -1648,7 +1645,8 @@ class Jobs:
         self.do("field", id="Height", value=str(height))
         self.do("button", text="Next")
         self.do("button", text="Finish")
-        self.desk.panic.sleep(1)
+        self.desk.until(lambda: self.desk.form()["class"] == "TfrmFrame" and not self.desk.in_progress(), 20)
+        self.drv.rest(1)
         self.waiting()
         self.saved()
         new = sorted(set(self.drv.areas()) - before)

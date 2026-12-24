@@ -2,6 +2,7 @@
 
 The toolset can sit behind other windows. Pictures come from the toolset itself, not from the screen.
 """
+import contextlib
 import ctypes
 import math
 import re
@@ -20,9 +21,9 @@ from PIL import Image, ImageChops
 from forms import Forms
 from pointer import Pointer, Ring
 from file_window import FileWindow
-from shield import shield
+from shield import Pace, shield
 from tables import Tables
-from toolset_window import (WindowText, ToolsetWindow, control_text, ours, parse_keys, pid_of, post, user32)
+from toolset_window import (Busy, Gone, WindowText, ToolsetWindow, control_text, in_one_go, ours, parse_keys, pid_of, post, user32)
 
 gdi32 = ctypes.WinDLL("gdi32")
 gdi32.CreateDIBSection.restype = gdi32.SelectObject.restype = ctypes.c_void_p
@@ -35,6 +36,7 @@ CODES = {"enter": 13, "esc": 27, "tab": 9, "space": 32, "backspace": 8, "delete"
 EXTENDED = {33, 34, 35, 36, 37, 38, 39, 40, 45, 46, 93}
 # Buttons under the area view, left to right. Three more act on the selected object.
 CAMERA = ("left", "right", "up", "down", "rotate_left", "rotate_right", "tilt_down", "tilt_up", "zoom_in", "zoom_out")
+KEYPAD = {"reset": 0x65, "left": 0x64, "right": 0x66, "up": 0x68, "down": 0x62, "zoom_in": 0x6B, "zoom_out": 0x6D}  # the same on the number pad
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 kernel32.OpenProcess.restype = wintypes.HANDLE
 kernel32.VirtualAllocEx.restype = ctypes.c_void_p
@@ -84,14 +86,12 @@ LOCKED = {"fileopen", "filesaveas", "fileclose", "fileexit"}
 PANELS = {"modulecontents", "palette"}  # these menu commands show or hide a panel, and the toolset remembers it
 
 
-class Busy(RuntimeError):
-    pass
-
-
 def ask(hwnd, message, first=0, second=0):
     """Send a message and get its answer, without hanging if the toolset is busy."""
     out = ctypes.c_size_t()
     if not WindowText(ours(hwnd), message, first, second, win32con.SMTO_ABORTIFHUNG, 3000, ctypes.byref(out)):
+        if not win32gui.IsWindow(hwnd):
+            raise Gone("That window has just closed. Look what is in front now.")
         raise Busy("The toolset isn't answering. It may be busy: wait, then look.")
     return out.value
 
@@ -125,6 +125,7 @@ class PointerGuard:
             time.sleep(0.004)
 
 
+ROW_WAITS = 43  # the clock of a tree of Windows: half a second after a click it brings that row into view again, whatever was done since. Told now, it is over
 BUSY = re.compile(r"Toolset: |^(Loading|Saving|Closing)\b", re.I)  # titles of its progress windows
 
 
@@ -141,6 +142,7 @@ def mouse_holder(thread):
 
 class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
     takes_mouse = False
+    pace, hurried = None, 0  # see hurry()
 
     def __init__(self, *args, **kwargs):
         self.at, self.camera_eye, self._rows = None, None, {}
@@ -164,6 +166,24 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
                 self.shielded = "SetCursorPos" in calls
             except (RuntimeError, OSError):
                 self.shielded = False
+
+    def hurry(self):
+        """In fast mode the toolset doesn't wait for the screen for the next seconds. calm() ends it"""
+        if self.fast and time.time() > self.hurried:
+            self.hurried = time.time() + 1
+            try:
+                self.pace = self.pace or Pace(self.pid)
+                self.pace.hurry(3)
+            except (RuntimeError, OSError, struct.error):  # it works without it, only not as fast
+                self.hurried = math.inf
+
+    def calm(self):
+        if self.pace and self.hurried < math.inf:
+            self.hurried = 0
+            try:
+                self.pace.hurry(0)
+            except (RuntimeError, OSError):
+                pass  # the toolset is closed
 
     # ---- windows -------------------------------------------------------
     def main(self):
@@ -322,8 +342,9 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
     def _post(self, hwnd, message, flags, at):
         post(hwnd, message, flags, win32api.MAKELONG(at[0] & 0xFFFF, at[1] & 0xFFFF))
 
-    def click(self, point, button="left", count=1, held=None, times=1):
-        """count 2 is a double click. times: that many single ones, one after the other, with the keys held all the while."""
+    def click(self, point, button="left", count=1, held=None, times=1, then=None):
+        """count 2 is a double click. times: that many single ones, one after the other, with the keys held all the while. then: more places to
+        click with what is on the brush. The toolset keeps it there while shift is held, and has to see that key itself go down."""
         self.panic.check()
         keys, (hwnd, at) = self._held(held), self.control_at(point)
         down, up, double, flag = BUTTONS[button]
@@ -339,12 +360,28 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
                 time.sleep(0 if self.fast else 0.04)
                 self._post(hwnd, up, extra, at)
                 time.sleep(0 if self.fast else 0.05)
+
+        def go_on():
+            nonlocal point, hwnd, at
+            if then is not None:
+                post(hwnd, 0x100, 0x10, 0x2A0001)
+            go()
+            for point in then or ():
+                self.rest(0.15)
+                hwnd, at = self.control_at(point)
+                go()
+            if then is not None:
+                self.rest(0.15)
+                post(hwnd, 0x101, 0x10, 0xC02A0001 - (1 << 32))
         with PointerGuard():
-            self._with_keys(keys, go, hwnd)
+            self._with_keys(keys, go_on, hwnd)
+        if win32gui.IsWindow(hwnd) and win32gui.GetClassName(hwnd) == "TTreeView":
+            post(hwnd, 0x113, ROW_WAITS, 0)
         self.pointer.show(*point)
         self.clicked = hwnd
 
-    def drag(self, start, end, held=None, button="left"):
+    def drag(self, start, end, held=None, button="left", quick=False):
+        """quick: only a few steps on the way, for selecting tiles"""
         self.panic.check()
         keys, (hwnd, at) = self._held(held), self.control_at(start)
         self.control_at(end)  # refuses a spot outside the toolset
@@ -359,9 +396,10 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             def holder():
                 return mouse_holder(thread) or hwnd
             try:
-                for step in range(1, 15):
-                    self.panic.sleep(0.04)
-                    spot = [round(a + (b - a) * min(step, 12) / 12) for a, b in zip(start, end)]
+                steps = 3 if quick else 12
+                for step in range(1, steps + 3):
+                    self.panic.sleep(0.02 if quick else 0.04)
+                    spot = [round(a + (b - a) * min(step, steps) / steps) for a, b in zip(start, end)]
                     self.point_at(spot, pressed=True)
                     to = holder()
                     self._post(to, 0x200, flag | extra, win32gui.ScreenToClient(to, tuple(spot)))
@@ -398,6 +436,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
     def caught_up(self, seconds=15):
         """Wait until the toolset has handled everything posted to it so far. -> did it?
         A posted message can't be watched, so a harmless one that leaves a trace follows it: a tree's scroll time."""
+        self.hurry()
         tree = next((h for h in self._children(self.main()) if win32gui.GetClassName(h) == "TTreeView"), None)
         if not tree:
             time.sleep(0.3)
@@ -411,7 +450,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
                     return True
             except RuntimeError:
                 pass  # too busy to answer yet
-            self.panic.sleep(0.01)
+            self.panic.sleep(0.001 if self.fast else 0.01)
         return False
 
     def _with_keys(self, keys, action, hwnd=None):
@@ -464,7 +503,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
 
         def go():
             post(hwnd, first, code, scan | (1 << 29 if alt else 0))
-            time.sleep(0.05)
+            time.sleep(0 if self.fast else 0.05)
             if win32gui.IsWindow(hwnd):
                 post(hwnd, second, code, scan - (1 << 30))  # bits 30 and 31 set, as a signed number
         with PointerGuard():
@@ -506,7 +545,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             for letter in text[start:start + 100]:
                 for unit in struct.unpack(f"<{len(letter.encode('utf-16le')) // 2}H", letter.encode("utf-16le")):
                     user32.PostMessageW(wintypes.HWND(ours(hwnd)), 0x102, unit, 1)
-                if pause and len(text) < 200:
+                if pause and len(text) < 200 and not self.fast:
                     time.sleep(pause)
             if not self.caught_up():
                 raise RuntimeError("The toolset stopped answering while text went in. Look at how far it got.")
@@ -516,18 +555,15 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         def area(hwnd):
             left, top, right, bottom = win32gui.GetWindowRect(hwnd)
             return (right - left) * (bottom - top)
-        for _ in range(30):  # it takes a moment to open
+
+        def boxes():
             window = self.form()
-            boxes = [h for h in self._children(window["hwnd"])
-                     if win32gui.GetClassName(h) == "TSEdit" and win32gui.IsWindowVisible(h)]
-            if window["class"] == "TdlgScriptEditor" and boxes:
-                break
-            if window["class"] != "TfrmFrame" and window["class"] != "TdlgScriptEditor":
+            if window["class"] not in ("TfrmFrame", "TdlgScriptEditor"):
                 raise RuntimeError(f"The script editor isn't in front, {window['title']!r} is. Close that first.")
-            self.panic.sleep(0.1)
-        else:
+            return window["class"] == "TdlgScriptEditor" and [h for h in self._children(window["hwnd"]) if win32gui.GetClassName(h) == "TSEdit" and win32gui.IsWindowVisible(h)]
+        if not (found := self.until(boxes, 3)):  # it takes a moment to open
             raise RuntimeError("The script editor isn't in front. Open it with choose_menu 'script editor'.")
-        return max(boxes, key=area)
+        return max(found, key=area)
 
     def replace_editor_text(self, code):
         """Typed from the last line to the first, each on an empty first line: the editor copies the indent of the line
@@ -549,6 +585,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         return code
 
     # ---- things only this mode can do ----------------------------------
+    @in_one_go
     def status(self):
         """The status bar: map position under the pointer (when known) and the current mode, such as Paint."""
         bar = next((h for h in self._children(self.main()) if win32gui.GetClassName(h) == "TStatusBar"), None)
@@ -702,8 +739,14 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         window = next((w["hwnd"] for w in self.windows() if w["class"] == "#32768"), None)
         if not window:
             return None, []
-        menu, rows = ask(window, 0x1E1), []  # MN_GETHMENU
-        for index in range(win32gui.GetMenuItemCount(menu)):
+        try:
+            menu, rows = ask(window, 0x1E1), []  # MN_GETHMENU
+            many = win32gui.GetMenuItemCount(menu)
+        except (Gone, win32gui.error):
+            if win32gui.IsWindow(window):
+                raise
+            return None, []  # it closed just now
+        for index in range(many):
             buf = ctypes.create_unicode_buffer(200)
             user32.GetMenuStringW(wintypes.HMENU(menu), index, buf, 200, 0x400)
             label = buf.value.replace("&", "").split("\t")[0]
@@ -726,16 +769,11 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             for _ in range(4):
                 post(window, 0x1E5, index, 0)  # MN_SELECTITEM
                 self.panic.sleep(0.03 if self.fast else 0.15)
-                if self.popup()[0] != window:
+                if self.popup()[0] == window:
+                    with contextlib.suppress(Gone):  # then it has reacted
+                        post(window, 0x100, CODES["enter"], 1)
+                if self.until(lambda: self.popup()[0] != window, 1):  # now and then the menu misses it
                     break
-                post(window, 0x100, CODES["enter"], 1)
-                for _ in range(20):
-                    self.panic.sleep(0.05)
-                    if self.popup()[0] != window:
-                        break
-                else:
-                    continue  # now and then the menu misses it
-                break
             else:
                 self.press("escape")
                 raise RuntimeError(f"The menu didn't react to {name!r}. It may be greyed out. Nothing was chosen.")
@@ -744,21 +782,24 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
     def right_click_choose(self, path, command, number=None):
         """Open a row's right-click menu and pick from it in one go, before anything can close it."""
         self.click(self.row_spot(path, number), "right")
-        for _ in range(60):
-            if self.popup()[0]:
-                try:
-                    return self.choose_popup(command)
-                except ValueError:
-                    self.press("escape")
-                    raise
-            self.panic.sleep(0.03)
-        raise RuntimeError("No right-click menu opened")
+        if not self.until(lambda: self.popup()[0], 2):
+            raise RuntimeError("No right-click menu opened")
+        try:
+            return self.choose_popup(command)
+        except ValueError:
+            self.press("escape")
+            raise
 
     def save(self):
         self.choose_menu("file save")
 
+    def in_progress(self):
+        """Whether it shows its bar for saving or loading"""
+        return any(w["class"] == "TdlgProgress" for w in self.windows())
+
     def settle(self, seconds=90):
         """Wait while the toolset shows a progress window, such as Loading Area."""
+        self.hurry()
         end = time.time() + seconds
         while any(BUSY.search(w["title"]) for w in self.windows()):
             if time.time() > end:
@@ -783,6 +824,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         view = self._view()
         return view and tuple(self._box(win32gui.GetWindowRect(view)))
 
+    @in_one_go
     def output(self):
         """The toolset's own messages under the area view."""
         return " ".join(control_text(h) for h in self._children(self.main()) if win32gui.GetClassName(h) == "TMemo").strip()
@@ -808,6 +850,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             row = ask(hwnd, 0x110A, 1, row)
         return out
 
+    @in_one_go
     def follow(self, hwnd, path):
         """Rows reached by a full path from the top. Only opens the branches on the way, so it is quick in big palettes."""
         with Scratch(self.pid) as memory:
@@ -821,22 +864,26 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
                     return []
             return level
 
+    @in_one_go
     def branch(self, hwnd, path):
         """The rows directly under a full path, or the top level."""
         spots = self.follow(hwnd, path) if path else [([], 0)]
         with Scratch(self.pid) as memory:
             return [names + [n] for names, item in spots for n, _ in self.children_of(hwnd, item, memory)]
 
+    @in_one_go
     def branch_rows(self, hwnd, path):
         """[(name, handle)] directly under a full path. A handle stays with its row, so equal names can be told apart."""
         with Scratch(self.pid) as memory:
             return [row for _, item in self.follow(hwnd, path) for row in self.children_of(hwnd, item, memory)]
 
+    @in_one_go
     def rows_below(self, hwnd, item):
         """The same for a row of which the handle is known."""
         with Scratch(self.pid) as memory:
             return self.children_of(hwnd, item, memory)
 
+    @in_one_go
     def list_rows(self, hwnd):
         """[(path, handle or index)] of a tree or list box, including rows that are scrolled away or folded."""
         rows = []
@@ -860,6 +907,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         self._rows[hwnd] = (stamp, rows)
         return rows
 
+    @in_one_go
     def lines_with(self, hwnd, text):
         """The numbers of the rows of a list box that say exactly this, found by the list itself"""
         found, at = [], -1
@@ -912,24 +960,35 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             return win32gui.ClientToScreen(hwnd, (7 if kind == "TCheckListBox" else 12, (item - top) * high + high // 2))
         ask(hwnd, 0x1114, 0, item)
         self.rest(0.15)
-        with Scratch(self.pid) as memory:
-            memory.write(struct.pack("<Iiii", item, 0, 0, 0))
-            ask(hwnd, 0x1104, 1, memory.at)
-            left, top, _, bottom = struct.unpack("<iiii", memory.read(16))
-        return win32gui.ClientToScreen(hwnd, (max(left + 6, 2), (top + bottom) // 2))
 
-    def camera(self, move, amount):
-        """Press one of the camera buttons under the area view, or look straight down again."""
+        def place():
+            with Scratch(self.pid) as memory:
+                memory.write(struct.pack("<Iiii", item, 0, 0, 0))
+                if ask(hwnd, 0x1104, 1, memory.at):
+                    box = struct.unpack("<iiii", memory.read(16))
+                    if box[1] >= 0 and box[3] <= max(win32gui.GetClientRect(hwnd)[3], box[3] - box[1]):
+                        return box
+                ask(hwnd, 0x1114, 0, item)  # the list was just being filled anew, or moved by itself
+        if not (box := self.until(place, 2)):
+            raise RuntimeError(f"{' > '.join(path)} couldn't be brought into view. Look.")
+        return win32gui.ClientToScreen(hwnd, (max(box[0] + 6, 2), (box[1] + box[3]) // 2))
+
+    def camera(self, move, amount, fine=False):
+        """Press one of the camera buttons under the area view, or look straight down again. fine: by the keys of the number pad instead, 1.25 m or 5 % each. The buttons
+        only count while they are held for a moment, but of the keys any number can be sent at once."""
         viewer = next((h for h in self._children(self.main()) if win32gui.GetClassName(h) == "TfrmViewerArea"), None)
         if not viewer:
             raise RuntimeError("No area is open")
         kids = self._children(viewer)
-        if move == "reset":
-            view = next(h for h in kids if win32gui.GetClassName(h) == "TScrollBox")
-            scan = user32.MapVirtualKeyW(0x65, 0) << 16 | 1
-            post(view, 0x100, 0x65, scan)
-            time.sleep(0.05)
-            post(view, 0x101, 0x65, scan - (1 << 30))
+        if move == "reset" or fine:
+            view, key = next(h for h in kids if win32gui.GetClassName(h) == "TScrollBox"), KEYPAD[move]
+            scan = user32.MapVirtualKeyW(key, 0) << 16 | 1
+            for _ in range(amount if fine else 1):
+                post(view, 0x100, key, scan)
+                time.sleep(0 if fine else 0.05)
+                post(view, 0x101, key, scan - (1 << 30))
+            if fine:
+                self.caught_up()
             return
         buttons = sorted((h for h in kids if win32gui.GetClassName(h) == "TBitBtn"),
                          key=lambda h: win32gui.GetWindowRect(h)[0])

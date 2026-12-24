@@ -3,11 +3,10 @@ import ctypes
 import re
 import struct
 import time
-from concurrent.futures import ThreadPoolExecutor
 
 import win32gui
 
-from toolset_window import post
+from toolset_window import in_one_go, post
 
 BOXES = ("TEdit", "TMemo", "TRichEdit", "TAuroraEdit", "TSpinEdit", "TMaskEdit", "TLabeledEdit")
 
@@ -17,12 +16,10 @@ class Forms:
 
     def form(self):
         """The window that is waiting for input now."""
-        for _ in range(40):  # while a window opens, none takes input for a moment
-            for window in self.windows():
-                if win32gui.IsWindowEnabled(window["hwnd"]):
-                    return window
-            time.sleep(0.25)
-        raise RuntimeError("No toolset window takes input. It is busy: wait, then look.")
+        front = self.until(lambda: next((w for w in self.windows() if win32gui.IsWindowEnabled(w["hwnd"])), None), 10)  # while a window opens, none takes input for a moment
+        if not front:
+            raise RuntimeError("No toolset window takes input. It is busy: wait, then look.")
+        return front
 
     def figure(self):
         """The creature as its window shows it, or None"""
@@ -38,6 +35,7 @@ class Forms:
         front = self.form()
         return None if front["class"] == "TfrmFrame" else f"The window {front['title']!r} is in front and has to be finished first: use it, or press its Cancel or OK."
 
+    @in_one_go
     def tabs(self):
         """[(tab control, [names], which is in front)] in the front window."""
         from background import Scratch, ask
@@ -104,10 +102,7 @@ class Forms:
                         right = min(right, end)
                         break
             self.click(win32gui.ClientToScreen(hwnd, ((left + right) // 2, (top + bottom) // 2)))
-            for _ in range(25):
-                self.panic.sleep(0.01)
-                if ask(hwnd, 0x130B) == index:
-                    break
+            self.until(lambda: ask(hwnd, 0x130B) == index, 1)
             self.rest(0.2)
             if ask(hwnd, 0x130B) != index:
                 raise RuntimeError(f"The {name} tab didn't open. Something may be waiting for an answer: look at the picture.")
@@ -134,13 +129,16 @@ class Forms:
 
     def fields(self, values=True):
         """Boxes of the front window: [{id, kind, value, box, ...}]. id is only valid until the window changes. values: True, or the id of
-        the only box whose value matters, or False. Each value is a question to the toolset, and it answers only between two pictures
-        it draws: in a large window that adds up to a second."""
+        the only box whose value matters, or False: each value is a question to the toolset."""
+        form = self.form()
+        return self._fields(form, self.parts(form), values)
+
+    @in_one_go
+    def _fields(self, form, parts, values):
         from background import ask
         from labels import spoken
         from toolset_window import control_text
-        out, labels, form = [], [], self.form()
-        names, known, colors, drawn = self.parts(form)
+        out, labels, (names, known, colors, drawn) = [], [], parts
         for hwnd in self._children(form["hwnd"]):
             if win32gui.GetClassName(hwnd) in ("TStaticText", "TPanel", "Static") and (words := control_text(hwnd).replace("&", "").strip()):
                 at = win32gui.GetWindowRect(hwnd)
@@ -189,6 +187,7 @@ class Forms:
             out.append(entry if usable else {**entry, "disabled": True})
         return sorted(out, key=lambda e: (e["box"][1] // 12, e["box"][0]))
 
+    @in_one_go
     def choices(self, hwnd, begins=None):
         from background import ask
         out, rows = [], range(ask(hwnd, 0x146))
@@ -246,11 +245,11 @@ class Forms:
         at = ask(hwnd, 0x158 if whole else 0x14C, after & 0xFFFFFFFF, ctypes.addressof(text)) & 0xFFFFFFFF
         return None if at == 0xFFFFFFFF else at
 
+    @in_one_go
     def choice_rows(self, hwnd, indexes):
-        """The row of a game table that the toolset keeps with each of these choices. Asked all at once: one after the other, each waits for a drawn picture"""
+        """The row of a game table that the toolset keeps with each of these choices"""
         from background import ask
-        with ThreadPoolExecutor(32) as pool:
-            return list(pool.map(lambda n: ask(hwnd, 0x150, n), indexes))
+        return [ask(hwnd, 0x150, n) for n in indexes]
 
     def set_field(self, hwnd, value):
         """Fill in one box the way a person would, and read it back."""
@@ -266,14 +265,9 @@ class Forms:
             wanted = str(value).strip().lower() in ("true", "yes", "on", "1")
             if field["value"] != wanted:
                 post(hwnd, 0xF5, 0, 0)
-            for _ in range(12):
-                got = bool(ask(hwnd, 0xF0))
-                if got == wanted:
-                    break
-                self.panic.sleep(0.03)
-            if got != wanted:
+            if not self.until(lambda: bool(ask(hwnd, 0xF0)) == wanted, 1):
                 raise RuntimeError("The tick didn't change")
-            return str(got)
+            return str(wanted)
         if field["kind"] == "slider":
             low, high = field["range"]
             wanted = int(value)
@@ -326,38 +320,40 @@ class Forms:
         left, top, right, bottom = win32gui.GetWindowRect(field["id"])
         before = self.form()["hwnd"]
         self.click(((left + right) // 2, (top + bottom) // 2))
-        for _ in range(20):
-            self.panic.sleep(0.15)
+
+        def opened():
             window = self.form()
-            if window["hwnd"] != before and window["class"] in ("#32770", "TdlgColorSelection"):
-                break
-        else:
+            return window if window["hwnd"] != before and window["class"] in ("#32770", "TdlgColorSelection") else None
+        if not (window := self.until(opened, 3)):
             raise RuntimeError("No color window opened. Look at the picture.")
+
+        def closed():
+            if not self.until(lambda: self.form()["hwnd"] == before, 2):
+                raise RuntimeError("The color window didn't close. Look at the picture.")
+            return self._now_color(field, value)
         if window["class"] == "TdlgColorSelection":  # lights of a tile: 32 fixed colors
             chart = {f["value"].upper(): f["name"] for f in self.fields() if f.get("part", "").startswith("Panel")}
             self.press_button(chart.get(value.upper(), "Cancel"))
-            self.panic.sleep(0.2)
             if value.upper() not in chart:
                 raise ValueError(f"This light can only be: {', '.join(chart)}")
+            self.caught_up(2)
             self.press_button("OK")
-            self.panic.sleep(0.4)
-            return self._now_color(field, value)
+            return closed()
         boxes = lambda: {win32gui.GetDlgCtrlID(h): h for h in self._children(window["hwnd"])}
         if 706 not in boxes():
             post(boxes()[719], 0xF5, 0, 0)  # Define Custom Colors
-            self.panic.sleep(0.4)
+            self.until(lambda: {706, 707, 708} <= boxes().keys(), 2)
         for number, at in ((706, 1), (707, 3), (708, 5)):  # red, green, blue
             text = ctypes.create_unicode_buffer(str(int(value[at:at + 2], 16)))
             ask(boxes()[number], 0xC, 0, ctypes.addressof(text))
         post(boxes()[1], 0xF5, 0, 0)
-        self.panic.sleep(0.4)
-        return self._now_color(field, value)
+        return closed()
 
     def _now_color(self, field, value):
-        got = next((f["value"] for f in self.fields() if f["id"] == field["id"]), "")
-        if got.lower() != value.lower():
-            raise RuntimeError(f"The color is now {got}, not {value}")
-        return got
+        now = lambda: next((f["value"] for f in self.fields(False) if f["id"] == field["id"]), "")
+        if not self.until(lambda: now().lower() == value.lower(), 1):  # the window paints it a moment later
+            raise RuntimeError(f"The color is now {now()}, not {value}")
+        return now()
 
     def _fill(self, hwnd, text):
         from background import ask

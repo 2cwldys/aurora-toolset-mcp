@@ -180,6 +180,9 @@ def tool(fn):
             except Exception as err:
                 text = str(err) if isinstance(err, (ToolError, allowed.NotAllowed)) else f"{type(err).__name__}: {err}"
                 raise ToolError(text + heard()) from err
+            finally:
+                if calm := getattr(session and session.desktop, "calm", None):
+                    calm()
             if fast_until:
                 fast_until = time.time() + FAST_IDLE
             said = heard() + saved_by_itself()
@@ -1095,16 +1098,20 @@ def fit_view(area: str):
     return shown(fit(area), near=True)
 
 
-CAMERA_STEP = 3.75  # meters the camera moves with one press right after a reset
+CAMERA_STEP, ZOOM_STEP = 1.25, 0.95  # what one press on the number pad moves the camera in meters, and what is left of its distance
+CAMERA_FAR = 49  # meters from the ground after a reset
 
 
 def over_middle(desk, drv, size):
     """Get the camera above the middle of the area. -> where exactly it is, if a reset doesn't put it there: None otherwise."""
-    middle = size[0] * 5, size[1] * 5
+    middle, before = (size[0] * 5, size[1] * 5), None
     for again in range(4):  # an area that is only just opening ignores the reset
         at = desk.camera_above()
         if at and math.dist(at, middle) < 3:
             return None
+        if at and at == before:  # it does listen, and this is where it goes
+            break
+        before = at
         desk.panic.sleep(0.05 + 0.1 * again)
         drv.act("camera", {"move": "reset"})
         desk.panic.sleep(0.1)
@@ -1115,11 +1122,23 @@ def over_middle(desk, drv, size):
     for axis, (more, less) in enumerate((("right", "left"), ("up", "down"))):
         presses = round((middle[axis] - at[axis]) / CAMERA_STEP)
         if presses:
-            drv.act("camera", {"move": more if presses > 0 else less, "amount": abs(presses)})
+            drv.act("camera", {"move": more if presses > 0 else less, "amount": abs(presses), "fine": True})
             where[axis] += presses * CAMERA_STEP
     desk.panic.sleep(0.1)
     now_at = desk.camera_above()
     return tuple(where) if now_at and math.dist(now_at, where) < 3 else None
+
+
+def far_enough(desk, drv, size, land, above):
+    """Take the camera so far away in one go that the whole area is in view, with a little space around it"""
+    left, top, right, bottom = desk.view_box()
+    wide, high = (right - left) / 2 - 12, (bottom - top) / 2 - 12
+    x, y = above or (size[0] * 5, size[1] * 5)
+    scale = min(wide / max(x, size[0] * 10 - x), high / max(y, size[1] * 10 - y))  # pixels for a meter
+    away = (bottom - top) / 2 / math.tan(math.radians(22.5)) / scale + max(h for _, h in land.corner.values()) * land.set.step
+    if presses := math.ceil(math.log(CAMERA_FAR / away) / math.log(ZOOM_STEP)):
+        drv.act("camera", {"move": "zoom_out" if presses > 0 else "zoom_in", "amount": abs(presses), "fine": True})
+        desk.panic.sleep(0.1)
 
 
 def fit(area):
@@ -1133,6 +1152,7 @@ def fit(area):
         drv.act("camera", {"move": "reset"})
         desk.panic.sleep(0.15 if desk.fast else 0.5)
         above = over_middle(desk, drv, size)
+        far_enough(desk, drv, size, land, above)
         for _ in range(25):
             try:
                 corners = desk.find_ground(size, land, above)

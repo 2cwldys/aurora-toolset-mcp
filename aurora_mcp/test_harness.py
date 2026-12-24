@@ -259,11 +259,11 @@ class FakeDesktop:
         if not (0 <= p[0] < 1600 and 0 <= p[1] < 1000):
             raise ValueError("outside")
         return p[0] * 2, p[1] * 2
-    def click(self, p, button, count, held):
+    def click(self, p, button, count, held, then=()):
         self.panic.check()
         if self.corner:
             raise FailSafeException()
-        self.did.append(("click", p, held))
+        self.did += [("click", place, held) for place in (p, *then)]
     def scroll(self, p, direction, amount, held): self.did.append(("scroll", p))
     def type(self, text): self.did.append(("type", text))
     def press(self, keys, repeat=1):
@@ -1634,10 +1634,10 @@ class Tests(unittest.TestCase):
         self.assertFalse(self.calibrate()[0])
         self.call("click_world", spots=[{"x": 1, "y": 1}, {"x": 0, "y": 2}], mode="corner")
         self.call("click_world", spots=[{"x": 0, "y": 0}], mode="tile")
-        self.call("click_world", spots=[{"x": 5, "y": 5}, {"x": 20, "y": 0}], mode="meters", keep_active=True)
+        self.call("click_world", spots=[{"x": 5, "y": 5}, {"x": 10, "y": 10}, {"x": 20, "y": 0}], mode="meters", keep_active=True)
         self.assertEqual(self.desk.did, [("click", (1200, 1200), None), ("click", (800, 800), None),
                                          ("click", (1000, 1400), None),
-                                         ("click", (1000, 1400), "shift"), ("click", (1600, 1600), None)])
+                                         ("click", (1000, 1400), "shift"), ("click", (1200, 1200), "shift"), ("click", (1600, 1600), None)])
 
     def test_bad_spot_clicks_nothing_and_camera_move_expires_view(self):
         self.calibrate()
@@ -1790,6 +1790,7 @@ class Tests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "2 objects in a have the tag 'Barrel'. Say which: Barrel at 1, 0, Barrel at 2, 0"):
                 work.find_object("a", "Barrel")  # the name people see
             self.assertEqual(work.find_object("a", "Barrel at 2.1, 0")[1], 1)
+            self.assertEqual(work.find_object("a", "T - hree")[0][-1], "Keg")  # a window of the toolset makes "Three" of such a tag
 
     def test_placed_objects_are_turned_and_sized(self):
         work, did, boxes = jobs.Jobs(self.drv, None, None), [], {}
@@ -2062,9 +2063,9 @@ class Tests(unittest.TestCase):
             did.append(data["move"])
             step = {"right": (0, 1), "left": (0, -1), "up": (1, 1), "down": (1, -1)}.get(data["move"])
             if step:
-                at[step[0]] += step[1] * data["amount"] * 3.75
+                at[step[0]] += step[1] * data["amount"] * (1.25 if data.get("fine") else 3.75)
         desk = mock.Mock(camera_above=lambda: tuple(int(v) for v in at))
-        self.assertEqual(aurora_mcp.over_middle(desk, mock.Mock(act=act), [8, 6]), (41.25, 30))
+        self.assertEqual(aurora_mcp.over_middle(desk, mock.Mock(act=act), [8, 6]), (40, 30))
         at[:] = 40, 30
         did.clear()
         self.assertIsNone(aurora_mcp.over_middle(desk, mock.Mock(act=act), [8, 6]))

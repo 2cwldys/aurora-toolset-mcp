@@ -161,7 +161,7 @@ class Driver:
                 raise ValueError("Opening another module here is locked. Use open_module.")
             desk.press_button(data["text"], int(data.get("number", 1)))
         elif name == "camera":
-            desk.camera(data["move"], int(data.get("amount", 1)))
+            desk.camera(data["move"], int(data.get("amount", 1)), *([True] if data.get("fine") else []))
         elif name == "click_world":
             self.click_world(data["spots"], data["mode"], data.get("keep_active", False), data.get("outline", False),
                              data.get("turns", 0), data.get("button", "left"))
@@ -254,13 +254,16 @@ class Driver:
                                "clicked. Call calibrate_view again.")
         for _ in range(turns):  # a right-click turns what is on the brush. Without a brush it opens a menu instead
             self.desktop.click(places[0], "right", 1, None)
-            self.desktop.panic.sleep(0.3)
+            self.rest(0.3)
             if self.question_menu():
                 self.desktop.press("escape")
                 raise RuntimeError("Nothing was placed: no feature or building is on the brush. Choose it in the palette first.")
+        if keep_active and len(places) > 1:  # shift keeps the brush, and has to stay down between them. The last one puts it away
+            self.desktop.click(places[0], button, 1, "shift", then=places[1:-1])
+            self.rest(0.15)
+            places = places[-1:]
         for index, place in enumerate(places):
-            last = index == len(places) - 1
-            self.desktop.click(place, button, 2 if outline and last else 1, "shift" if keep_active and not last else None)
+            self.desktop.click(place, button, 2 if outline and index == len(places) - 1 else 1, None)
             self.rest(0.15)
         self.rest(0.3)
         self.view_mark = self.desktop.view_mark(self.view_mark["points"])  # painting changes the picture too
@@ -293,8 +296,8 @@ class Driver:
             self.rest(0.5)
         while True:  # wait for the write to finish
             last = self.stamp()
-            time.sleep(0.25 if getattr(self.desktop, "fast", False) else 0.7)
-            if self.stamp() == last:
+            time.sleep(0.06 if getattr(self.desktop, "fast", False) else 0.7)
+            if self.stamp() == last and not getattr(self.desktop, "in_progress", bool)():
                 break
         if refused := self.refused():  # the module is written, but without the area
             return False, refused

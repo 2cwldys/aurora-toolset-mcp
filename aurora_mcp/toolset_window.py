@@ -6,10 +6,13 @@ Safety built in here:
   * typing is refused unless the toolset has keyboard focus
   * slamming the mouse into a screen corner stops the run (pyautogui fail-safe)
 """
+import contextlib
 import ctypes
+import functools
 import os
 import re
 import subprocess
+import threading
 import time
 from ctypes import wintypes
 
@@ -49,6 +52,43 @@ WindowText = user32.SendMessageTimeoutW
 WindowText.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPVOID,
                        wintypes.UINT, wintypes.UINT, ctypes.POINTER(ctypes.c_size_t)]
 WindowText.restype = wintypes.LPARAM
+
+
+HELD = threading.Lock()
+
+
+@contextlib.contextmanager
+def attention(hwnd):
+    """All questions to the toolset inside of this are answered in one go. It answers what waits for it, draws its view, and listens again only
+    after that: one question in 1/60 second. While four helpers keep asking it something harmless, there is always a question waiting, and
+    a hundred real ones go through before the next picture. For questions only: a click or key that is posted to it has to wait until this ends."""
+    if not hwnd or not HELD.acquire(blocking=False):  # it listens already
+        yield
+        return
+    going, out = [True], ctypes.c_size_t()
+
+    def keep_asking():
+        while going and WindowText(hwnd, 0, 0, None, win32con.SMTO_ABORTIFHUNG, 1000, ctypes.byref(out)):
+            pass
+    helpers = [threading.Thread(target=keep_asking, daemon=True) for _ in range(4)]
+    try:
+        for helper in helpers:
+            helper.start()
+        yield
+    finally:
+        going.clear()
+        for helper in helpers:
+            helper.join()
+        HELD.release()
+
+
+def in_one_go(work):
+    """For a method that only reads from the toolset"""
+    @functools.wraps(work)
+    def reading(self, *args, **kwargs):
+        with attention(self.main() if hasattr(self, "main") else None):
+            return work(self, *args, **kwargs)
+    return reading
 
 
 def parse_keys(combo):
@@ -109,8 +149,17 @@ def restore_clipboard(saved):
         win32clipboard.CloseClipboard()
 
 
+class Busy(RuntimeError):
+    """The toolset doesn't answer"""
+
+
+class Gone(Busy):
+    """A window that was there a moment ago"""
+
+
 def pid_of(hwnd):
-    return win32process.GetWindowThreadProcessId(hwnd)[1]
+    thread, pid = win32process.GetWindowThreadProcessId(hwnd)
+    return pid if thread else 0  # of a window that has just closed Windows names anybody as the owner
 
 
 OURS = set()  # the toolset this server works with, as Windows numbers its programs
@@ -124,7 +173,12 @@ def ours(hwnd):
 
 
 def post(hwnd, message, first, second):
-    win32gui.PostMessage(ours(hwnd), message, first, second)
+    try:
+        win32gui.PostMessage(ours(hwnd), message, first, second)
+    except win32gui.error:
+        if win32gui.IsWindow(hwnd):
+            raise
+        raise Gone("That window has just closed. Look what is in front now.") from None
 
 
 def exe_of(pid):
@@ -235,6 +289,18 @@ class ToolsetWindow:
             self.panic.check()
         else:
             self.panic.sleep(seconds)
+
+    def until(self, ready, seconds=5):
+        """Waits until ready() answers something. -> that answer, or the last empty one when the time is over"""
+        end = time.time() + seconds
+        while True:
+            try:
+                got = ready()
+            except Gone:  # a window closed while it was asked
+                got = None
+            if got or time.time() >= end:
+                return got
+            self.panic.sleep(0.004 if self.fast else 0.03)
 
     def titles(self):
         return [win32gui.GetWindowText(h) for h in self._top_level(minimized=True) if pid_of(h) == self.pid]
@@ -360,11 +426,14 @@ class ToolsetWindow:
                    for a, b in zip(mark["patches"], now["patches"]))
 
     # ---- acting. All points here are real screen pixels. ---------------
-    def click(self, point, button="left", count=1, held=None):
+    def click(self, point, button="left", count=1, held=None, then=None):
+        """then: more places to click without letting go of the keys"""
         self.panic.check()
-        self.window_at(point)
+        places = [point, *(then or ())]
+        for place in places:
+            self.window_at(place)
         keys = parse_keys(held) if held else []
-        self._with_keys(keys, lambda: pyautogui.click(*point, clicks=count, interval=0.08, button=button))
+        self._with_keys(keys, lambda: [pyautogui.click(*place, clicks=count, interval=0.08, button=button) for place in places])
 
     def drag(self, start, end, held=None, button="left"):
         self.panic.check()
