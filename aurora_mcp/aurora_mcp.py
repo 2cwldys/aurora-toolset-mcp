@@ -54,6 +54,7 @@ from module_check import load_gff, objects_in
 import popups
 import preview as pictures_of
 import reference
+import release
 import rulebook
 import scenes
 import seen
@@ -1461,11 +1462,13 @@ def check_haks(hak: str | None = None) -> str:
     if hak:
         name = hakbox.hak_path(hak).stem
         return rulebook.check(rulebook.Shelf(haks if name in haks else [name, *haks]), name)
-    if not haks:
-        return "No module with haks is open. Give the name of a hak."
+    if not session or not session.module.exists():
+        return "No module is open. Give the name of a hak."
     shelf = rulebook.Shelf(haks)
     there = [h for h in haks if h in shelf.archives]
-    return "\n\n".join(["In this order: " + ", ".join(haks), *rulebook.order(shelf), *(rulebook.check(shelf, h, 50 / len(there)) for h in there)])
+    gone = release.lacking(own_files(), shelf, content.in_module(session.check)[1])[0]
+    return "\n\n".join(["In this order: " + (", ".join(haks) or "no haks"), *rulebook.order(shelf), *(rulebook.check(shelf, h, 50 / len(there)) for h in there),
+                        "The module itself: " + ("\n".join(["", *(f"MISSING: {one}" for one in gone)]) if gone else "nothing it points to is missing.")])
 
 
 @tool
@@ -1575,6 +1578,25 @@ def show_in_game(how: Literal["", "now", "every module", "off"] = "", haks: list
     written, theirs, used = ingame.loose(chosen, order)
     return (f"{len(written)} new or changed files of {', '.join(used)} lie loose in {ingame.place('DEVELOPMENT')}. A running game takes them at once; what is on the screen already changes when the "
             f"area loads anew.{ingame.kept(theirs)} They count in every module and on every server: when the user is done, show_in_game(\"off\").")
+
+
+@tool
+def make_release(version: str = "", about: str = "", leave_out: list[str] | None = None, module: str = "") -> str:
+    """Make a module ready for others: a folder and a .zip with the module, haks, .tlk, music and so on where players put them, a text for players, and what is missing, broken or private.
+    Save first. about: some lines for players, else the module's description. leave_out: haks they get elsewhere, such as the CEP. Without version: 1.0, then 1.1. Without module: the open
+    one."""
+    if module:
+        mine = Original(module_path(module), DATA, OPT_OUT)
+        there = [p for p in (mine.copy, mine.original) if p.is_file()]
+        if not there:
+            raise ToolError(f"There is no {mine.original}")
+        path = max(there, key=lambda p: p.stat().st_mtime)
+    else:
+        path = now().module
+        if not path.is_file():
+            raise ToolError("The module isn't saved yet.")
+    text = release.make(path, allowed.WORKSPACE / "releases", DATA / "releases.json", version, about, leave_out or ())
+    return text + f"\nIt holds {path.name} as saved on {time.strftime('%Y-%m-%d %H:%M', time.localtime(path.stat().st_mtime))}. Tell the user what is missing, and that somebody should try the .zip in a clean game."
 
 
 def into_hak(hak, files, said, parts=None, icon=None):

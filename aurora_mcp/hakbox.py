@@ -203,11 +203,20 @@ def hak_folder():
     return Path(environ.resolve_alias(environ.Alias.HAK))
 
 
+def games_own(name):
+    """A hak that comes with the game, for its premium modules"""
+    try:
+        return Path(environ.get_install_directory()) / "data" / "hk" / f"{name}.hak"
+    except OSError:
+        return Path(f"{name}.hak")
+
+
 def hak_path(name):
     name = Path(str(name)).name.lower().removesuffix(".hak")
     if not NAME.fullmatch(name):
         raise ValueError(f"{name!r} can't be the name of a hak: up to 16 letters, digits and _")
-    return hak_folder() / f"{name}.hak"
+    mine = hak_folder() / f"{name}.hak"
+    return games_own(name) if not mine.is_file() and games_own(name).is_file() else mine
 
 
 def files_of(path, missing=None):
@@ -316,6 +325,6 @@ def write(name, add, remove=(), backups=None, about=""):
         raise ValueError(f"{path.name} is in use by the toolset or the game. close_toolset, make the change, then open_module again.") from None
     finally:
         partial.unlink(missing_ok=True)
-    return path, fresh
     for call in after:
         call(path)
+    return path, fresh
