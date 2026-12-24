@@ -126,6 +126,9 @@ Explains any table and row in plain words, finds what is missing or broken in a 
 **🪄 Things from a sentence**<br>
 *"A box of black metal with an X lattice"*: [it makes one](#-things-from-a-sentence), with texture, sounds and light
 
+**👀 A look before it is made**<br>
+Shows it [in your browser](#-look-first-then-make), as the game will draw it, before anything goes into your module
+
 **🔨 New models**<br>
 Turns models from Blender into [placeables, items, armor and monsters](#-new-models), with inventory icons and portraits
 
@@ -222,6 +225,34 @@ Measured on one PC, each saved and checked:
 The agent's own thinking comes on top.
 
 </details>
+
+## 👀 Look first, then make
+
+*"Show me a red skinned tiefling blackguard in black armor with a purplish red glowing axe"*
+
+Your browser opens and shows it as the game will draw it: with its movements, its glow and the game's own light.<br>
+Nothing is in your module yet.
+
+<img src="docs/images/preview.jpg" alt="The preview page in a browser, twice. On the left a red skinned tiefling in black armor with a glowing axe, and a list of movements to play. On the right a planned village with a mill, an inn, a barn, a field, roads and a shore" width="100%">
+
+| On the page | |
+|---|---|
+| 🖱️ Drag, scroll | Turn it and come closer |
+| ☀️ Day, Dusk, Night, Torch | Change the light |
+| 🏃 Movements | It walks, fights, casts, dances or dies |
+| 🧍 Person | Somebody stands beside it, so you see how large it is |
+| ✏️ The line at the bottom | Write what should be different |
+| ✅ Make it | Your agent makes exactly this |
+
+It shows people, monsters, weapons, armor, things, models from Blender, buildings and whole areas.<br>
+A planned area follows the rules of the toolset, so it can be built as you see it.<br>
+You can also look at what the game already has: *"Show me the troll and the ogre side by side"*
+
+> [!TIP]
+> **It saves time and tokens.** A preview takes seconds and no toolset.<br>
+> Don't want a page to open? Say *"don't open the browser"*, and your agent remembers it.
+
+<img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🧱 Tilesets
 

@@ -61,7 +61,14 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `things.py` | Placeables that move |
 | `monsters.py`, `moves.py`, `voices.py` | New monsters on the bones of one of the game, their movements and their sounds |
 | `sharper.py` | Larger, sharper textures, with the upscaler |
-| `walk.py` | Where a creature can stand, from the walk maps of the tiles and of what stands there, and the nearest free spot |
+| `walk.py` | Where a creature can stand, from the walk maps of the tiles and of what stands there, the nearest free spot, and how high the ground is |
+| `scenes.py` | Scenes for the preview page: things side by side, areas with their tiles, lamps and light |
+| `stage.py` | Writes a model of the game as `.glb` for the page, with its movements, flames and lamps |
+| `doll.py` | Puts a person together as the game does: body, head, armor, robe, weapons, wings |
+| `plans.py` | An area that exists only as a plan, laid out by the same rules as in the toolset |
+| `tailor.py`, `tryout.py` | Clothes for a preview, and what a tool would put into a hak |
+| `browser.py`, `pageserver.py` | Starts the page and hears what is said on it; its server for computers without Node.js |
+| `settings.py` | What the user likes, kept in `settings.txt` |
 | `palette.py` | The palettes' names, read from the game's files, which is instant |
 | `original.py` | Puts the copy into the user's module, after they tested it or with `dont_ask.txt` |
 | `file_window.py` | Open and Save windows: says the folder, uses the one the person asked for, reports the full path |
@@ -84,7 +91,9 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `skills.py` | Notes and replayable steps, in `agent_data` |
 | `find_game.py` | Finds the game's folders |
 | `guides\` | What the agent reads for each kind of task |
-| `test_harness.py` | Tests with a pretend toolset |
+| `test_harness.py`, `test_preview.py` | Tests with a pretend toolset, and of the preview |
+
+`previewer\` is the preview page: `server.mjs` its server for Node.js, `page\` the page, `three\` the library that draws.
 
 `local_agent\` is a second client of the same server: `agent.py` talks to a model in Ollama, `engine.py` gets and runs that Ollama, `terminal.py` is its chat window, `talks.py`
 keeps and cleans up its talks. `linux\aurora.sh` runs everything through Wine.
@@ -147,6 +156,15 @@ The blade shines a little by itself, too, as if lit by it. Runes are thin faces 
 The toolset reads a hak only when it opens a module. If a hak is new to a module, its name is written into the closed file, and nothing else in there changes:
 that is compared byte for byte. The toolset would build the whole module anew for the same thing.
 
+## The preview
+The page draws the game's own files. `stage.py` turns a model into a `.glb` once and keeps it, so the second look is there at once. What the game does on its graphics card is done
+again in the page: which pictures have holes, which are see-through and which mirror their surroundings, how sun, moon and lamps add up, how flames are born and fade.
+
+A plan uses the same code as the toolset jobs, only that nothing is clicked: `plans.py` keeps the area as a file in memory. So the preview says "not possible" where the toolset would.
+`make_it` repeats the call that was previewed, and the agent doesn't have to send it again.
+
+The tools that make something for a hak run as always, but what they would write is caught and only shown.
+
 ## Few tokens
 An agent pays for every word and every picture it reads, and a picture of the whole toolset costs as much as two pages of text. So:
 
@@ -156,6 +174,7 @@ An agent pays for every word and every picture it reads, and a picture of the wh
 - **Never too early.** A picture is taken when the toolset has done its work, not of an area that is still loading.
 - **Short descriptions.** Every talk begins with all tools. A description holds what the agent needs to choose and use one. The rest stands behind an empty line in the code, and
   `guide` gives it with the tool's name.
+- **Look before you make.** A preview is one small picture and a few lines, about 600 tokens. To make something, open it in the toolset and look at it takes many times that.
 - **Short answers.** Saving says what the save changed, and a list says each name once.
 
 Measured on the same work: 17 steps by hand took 20,400 tokens for pictures, now 7,100. The 103 tools took 15,800, now 13,400. A test keeps an eye on that.

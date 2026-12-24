@@ -28,4 +28,7 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: none
+          config: |
+            paths-ignore:
+              - previewer/three
       - uses: github/codeql-action/analyze@v4

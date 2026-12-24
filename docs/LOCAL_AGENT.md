@@ -67,6 +67,9 @@ really ran, and sends it back for what is missing.
 **A slow model waits while you type,** so it doesn't build on what you are about to change. After 20 seconds without a key it goes on.
 A quick one, under 4 seconds an answer, just keeps working.
 
+**See it first:** "show me a black box with an X lattice" opens it in your browser before anything is made. "Make it" then makes exactly that. More in
+[Using it](USING.md#see-it-before-it-is-made).
+
 **Fast mode:** say "quickly", "fast mode" or "autopilot" in your request, or type `/fast` before it. The program itself listens for these words, so it works
 with every model. In one try the 4B opened a module, raised a hill, led a road up to it and placed two things in 27 seconds, against 44 at the
 normal pace. The model thinks as long as before; only the toolset gets quicker.

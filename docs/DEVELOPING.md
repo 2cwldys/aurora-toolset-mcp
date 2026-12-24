@@ -26,6 +26,8 @@ for each fault you fix.
 GitHub runs them too, on each push (`.github\workflows`): setup, compiling, tests and doc links on Windows, the shell script and package
 checksums on Linux, the tests under Wine, and CodeQL.
 
+The page itself: `node --check` runs over its scripts in the tests, but only a browser shows whether it draws right. Look at it, and compare with the toolset.
+
 The tile maker has its own: `node --test "tools/test/*.test.js"` in `nwntilemaker`. After a change to how tiles are built, also run
 `node tools/regress.js ztf01 older.hak`: it compares a tileset with a `.hak` you built before. Nothing generated belongs in git.
 

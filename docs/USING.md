@@ -37,6 +37,23 @@ Take the normal pace when you want to watch closely and catch what you don't lik
 While the agent is in control, the toolset's windows have an orange frame. It goes away when you press Ctrl+Alt+End and when the agent's
 session ends. It is only a sign: clicks go through it.
 
+## See it before it is made
+Say "show me", "how would it look" or "plan it first". The agent makes a preview, and your browser opens a page with it. Your module, your haks and the toolset aren't touched.
+
+<img src="images/preview.jpg" alt="The preview page with a tiefling and with a planned village" width="100%">
+
+- **What it can show:** somebody or something from a sentence, a model from Blender, new clothes or colors for somebody who is there, a changed tileset, a whole area with its
+  ground, roads, buildings and people. And everything that the game or your module has already.
+- **It looks as in the game:** its textures, shiny metal, glow, fire, the light of the area, and all movements. Only what a script does is missing.
+- **Change it:** write what should be different on the page or in the chat. The new version appears in the same page, and the older ones stay in the corner to compare.
+- **Make it:** press the button or say so. The agent then makes exactly what you saw.
+- **An area** is planned by the rules of its tileset. What is not possible is left out, and the agent says why. When it is built, the toolset deals the trees and stones
+  on empty ground anew; ground, roads, buildings and everything placed are as you saw them.
+- **Keys:** 1 to 4 for the light, T turns it, P puts a person beside it, W shows its shape, B compares with how it was, R goes back, space pauses.
+
+The page doesn't open while a game or a film fills the screen: the agent then tells you its address. Say "don't open the browser" to always have only the address, or "no preview page"
+for small pictures in the chat. That is kept in `settings.txt`, beside `setup.cmd`, where you can change it, too.
+
 ## Hills, roads, caves and empty floors
 You can ask for ground in plain words: "raise a hill there", "make the ground even", "lead a road up to it", "dig two rooms with a corridor".
 The agent first works out whether the tileset has tiles for it, and says so if not.
@@ -87,6 +104,7 @@ Say who it is, and where: "a red skinned tiefling blackguard in black armor with
 ### Where things and people stand
 "At 40, 30", "next to the well", "facing the gate", "a table and four chairs around it". Nobody is put onto something else: they get the nearest free spot.
 What stands there already can be moved, turned and sized: "turn the bench to the well", "make the statue twice as large", "lift the candle onto the table".
+Things can also lean or lie: "a toppled statue", "two barrels on their side", "crooked gravestones".
 
 ## Clothes and colors
 Say who it is, which colors, and what it wears: "a half-orc barbarian of level 4, green skin, black hair, dark red studded leather, a greataxe". The agent sets
@@ -174,7 +192,7 @@ Works from any program, and stops everything at once, even halfway through a ste
 continue. There is no key for that, so it never starts again by accident.
 
 ## Pictures and videos
-Ask for a preview or a recording. They are small and low quality on purpose, but readable: a picture is about 50 KB, a
+Ask for a picture of the toolset, or a recording. They are small and low quality on purpose, but readable: a picture is about 50 KB, a
 100-second video about 150 KB. Videos are `.avif` files, which any browser plays. They go to `previews\`, are deleted after a
 day, and never take more than 20 files or 50 MB. Copy one elsewhere to keep it, or ask Claude to clear them all.
 

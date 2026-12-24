@@ -44,6 +44,10 @@ Optional. The [tile maker](../nwntilemaker) by Gryphoth needs two programs that 
 
 Then ask: `Make a tileset of a desert town with two houses and a well, and add it to this module.`
 
+## The preview page
+Nothing to do. If [Node.js](https://nodejs.org) 18 or later is there, the page runs on it, otherwise on the Python of this folder. Both do the same.
+Any browser of the last years shows it.
+
 ## Sharper textures
 Optional: run `upscaler\setup.cmd` once. It downloads about 90 MB into its own folder. More: [upscaler](../upscaler).
 

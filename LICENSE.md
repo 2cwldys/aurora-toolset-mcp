@@ -19,6 +19,7 @@ Thank you to everyone who made these. Each keeps its own license.
 | [nwnexplorer](https://github.com/virusman/nwnexplorer) | Edward T. Smith and the Open Knights Consortium, kept by virusman | BSD style |
 | [ES](https://github.com/voidtools/ES) | voidtools | MIT |
 | [4xTextureDAT2_otf](https://github.com/Phhofm/models), the upscaler's model | Philip Hofmann | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [three.js](https://threejs.org), which draws the [preview page](previewer/three) | The three.js authors | MIT |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime), [NumPy](https://numpy.org), which run it | Microsoft, the NumPy developers | MIT, BSD |
 | Python and its packages in `runtime` and `vendor` | Their authors | In each package |
 
