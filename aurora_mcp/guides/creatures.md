@@ -1,6 +1,8 @@
 # Creature Properties
-**Quickest:** `edit_blueprint` with kind "creature" and copy_of makes your own from any creature, with all settings at once; then `place` it by its
-file name. `set_properties` changes one that is placed. Skills, feats, spells and equipment need the steps below.
+**Quickest:** `edit_blueprint` makes your own from any creature, with settings, colors, clothes and levels in one call; then `place` it by its file name:
+`edit_blueprint("creature", "duskhorn", copy_of="nw_bandit001", values={"First Name": "Zariel", "Subrace": "Tiefling", "Skin": "red", "Hair": "black",
+"Classes": "Fighter 6, Blackguard 4", "Intimidate": 9}, wears=["black full plate with gold trim", "Battleaxe"])`
+`set_properties` does the same to one that is placed. Only spells and special abilities need the steps below.
 Open: right-click a placed creature or a palette blueprint > Properties. Standard blueprints are read-only: right-click > Edit Copy
 (Custom palette) and change the copy. Only one creature editor can be open. Set a short unique Tag and Blueprint ResRef (16 max).
 Placed = `"Creature List"` in <area>.git; blueprint = <resref>.utc. Buttons: Inventory, OK, Cancel.
@@ -19,13 +21,25 @@ Placed = `"Creature List"` in <area>.git; blueprint = <resref>.utc. Buttons: Inv
 | Advanced | see below | |
 | Comments | builder notes | Comment |
 
-## Changing skills, feats, spells and special abilities
+## Colors, clothes and classes in words
+- **Colors:** Skin, Hair, Tattoo 1 and 2: a word ("red", "pale", "drow", "dark green", "blond"), "#304050", or a number from `color_chart` (0 to 175).
+- They only show on a look made of parts: Human, Elf, Dwarf, Gnome, Halfling, Half-Elf, Half-Orc. So do clothes. People with a ready-made look ("Human, Male 03") get that
+  of their race by themselves, and the answer says so. Monsters have none: `make_monster` without model repaints them.
+- **Wings and Tail** by name, "Demon", "Devil", or by the row of wingmodel.2da and tailmodel.2da. Head by its number. The race stays: a tiefling is a Human with a Subrace.
+- **wears:** an item of the palette, with colors before it or after "with": "dark red leather armor with black trim", "Longsword", "Torch". Trim is the second of the two
+  metals, cloths and leathers. Colored ones become the module's own items. "armor: dark red" dyes what it wears, "left hand: Torch" names the place, "no helmet"
+  empties it. What it had there is gone, not in its backpack.
+- The toolset never draws a cloak on people: a picture without one is right. In the window's preview, a drag with the right button turns the figure, the left one moves it.
+- A weapon for both hands leaves none for a shield: the tool knows which, also for small creatures.
+- **Classes:** "Fighter 6, Blackguard 4", "Wizard 5", or "8" for its own class. The levels bring hit points, feats, skills, spells and ability points. A prestige class gets what it
+  needs: skills, feats, alignment, and if you name no other class the levels before it. Another first class or fewer levels: it starts again at level 1.
+- **Skills and feats** by name: {"Hide": 8, "Cleave": true}. What you set yourself, such as {"Strength": 18}, counts last.
+
+## Changing skills, feats, spells and special abilities by hand
 Open the tab, then `read_table(contains)` and `choose_cell(row, column, value)`:
 `choose_cell("Hide", "Rank", "8")`, `choose_cell("Power Attack", "Assigned", "true")`, `choose_cell("Fireball", "Known", "1")`,
 `choose_cell("Animate Dead | Spells", "Uses", "2")` (two rows have that name). Portrait: `press_button("Portrait")`, then
 `choose_cell("GobChiefA_")` and OK. OK may warn about too many spells for the class: many standard creatures have that; Yes keeps them.
-
-Colors: Appearance > "Color ..." opens a chart: `pick_color("Hair", 100)`. Numbers are the saved Color_* values.
 
 ## Creature Wizard
 `choose_menu` "creature wizard" (all object wizards exist only while an area is open). Next stays grey until the page is
@@ -41,12 +55,11 @@ The last page before Finish is "Review Statistics". The result is a blueprint in
   spells are cast. Bards and sorcerers use the Known lists. NPC clerics have no domain choice (add domain feats by hand).
 - Special abilities: one entry per daily use (unlimited is SpellFlags bit 4). Caster level in game is capped at 15.
 
-## Levelling: use the Levelup Wizard
-Classes > choose Package (decides the feats, skills, spells and raised ability) > Levelup Wizard > set classes and levels.
-It adds hit points (average die), an ability point every 4th level, skills, feats and spells. Typing a level straight into the
-Classes boxes may not add those (unconfirmed): afterwards check HitPoints, FeatList, skills, spells and CR.
-The wizard only adds levels. To go down, start again from a lower blueprint. It can shift alignment to fit a class.
-It does not check much: the toolset allows illegal feats, HP and abilities.
+## Levelling by hand: the Levelup Wizard
+`"Classes": "Fighter 6"` does all of this. By hand: Classes > choose Package (decides the feats, skills, spells and raised ability) > Levelup Wizard > set classes and levels.
+It adds hit points (average die), an ability point every 4th level, skills, feats and spells. A level typed straight into the Classes boxes adds none of them.
+The wizard only adds levels, shifts alignment to fit a class, and refuses a prestige class until its skills and feats are there. Otherwise the toolset
+allows illegal feats, HP and abilities.
 
 ## Advanced tab
 - Faction (FactionID) and Edit Factions. Monsters: Hostile (1). Townsfolk: Commoner (2). Guards: Defender (4).

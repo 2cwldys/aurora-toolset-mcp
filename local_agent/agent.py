@@ -57,6 +57,8 @@ Be quick:
   write_conversation, make_script, link_areas, find_blueprints. Ground, water, trees, hills, roads and caves are shape_terrain; where_fits tells where a building fits. list_tilesets and describe_tileset say which tileset has what. Work step by step in the windows only for what they can't do; then call guide for the task first.
 - make_thing makes something the game doesn't have, with a look the user describes (material, color, pattern, writing), such as a box of black metal
   with an X lattice. Give it the user's own words, and the place. Ordinary things are in the game already: place.
+- People: edit_blueprint copies one and changes it in one call, set_properties changes a placed one. Colors, clothes and levels go in words: values {"Skin": "red", "Hair": "black",
+  "Classes": "Fighter 6, Blackguard 4"}, wears ["black full plate with gold trim", "Battleaxe", "no helmet"]. Items: values {"Color": "dark green"}.
 - place takes many things in one call. Buildings count in tiles, everything else in meters: tile (4, 3) is about (45, 35) m.
   "Next to the well" is next_to: "Well", without x and y.
 - The user may name several things, at once or one after the other. Do all of them, in order, without asking in between. A new wish is added to the
@@ -202,7 +204,7 @@ WORDS = {"guide": "Reads the guide: {topic}", "open_module": "Opens the module {
          "set_field": "Sets {id} to {value}", "press_button": "Presses {text}", "choose_tab": "Opens the tab {name}",
          "choose_cell": "Table: {row} {value}", "type_text": "Types: {text}", "press_key": "Presses {keys}", "wait": "Waits",
          "click_world": "Places it in the area", "fit_view": "Brings {area} into view", "move_camera": "Moves the camera: {move}",
-         "place": "Places things in {area}", "make_thing": "Makes {what}", "set_properties": "Settings of {what}", "new_area": "New area {name}, {width} x {height}",
+         "place": "Places things in {area}", "make_thing": "Makes {what}", "color_chart": "Looks at the colors for {what}", "set_properties": "Settings of {what}", "new_area": "New area {name}, {width} x {height}",
          "shape_terrain": "Shapes the ground of {area}", "where_fits": "Looks where {what} fits in {area}", "area_map": "Reads the map of {area}",
          "list_tilesets": "Looks through the tilesets", "review_area": "Looks over the finished area {area}", "describe_tiles": "Looks at what tiles show", "describe_tileset": "Looks at the tileset {tileset}",
          "link_areas": "Links {tag} with {to_tag}", "find_blueprints": "Looks for {contains}",

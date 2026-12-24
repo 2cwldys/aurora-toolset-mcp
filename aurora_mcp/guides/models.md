@@ -2,6 +2,9 @@
 Everything here goes: model it in Blender, export a `.glb`, call one tool, `add_haks`, and it is in the toolset's palette. Without Blender tools
 (the server `blender`), ask the user for a .glb. Never use a model whose maker you don't know: ask the user where it is from and whether it may be used.
 
+**Is a new model needed?** Another color of skin, hair, armor or cloth, another head, weapon shape or armor piece is in the toolset already (guide `start`, "It should look
+different?"). Only a new shape needs Blender.
+
 **Try `make_thing` first** for placeables: "a mossy oak chest with iron bands" needs one call and no Blender (guide `things`). What it made can be improved here: its
 answer names the .glb.
 

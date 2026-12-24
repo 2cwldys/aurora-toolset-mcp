@@ -20,6 +20,15 @@ Blueprint = <resref>.uti. Loose items in an area are `"List"` in the .git.
 - Unidentified items (Identified 0) need Lore or an identify service before use.
 - Stack Size only matters for stackable types (ammunition, thrown weapons, potions, gold, etc).
 
+## Colors in words
+`edit_blueprint("item", "night_plate", copy_of="Full Plate", values={"Item Name": "Night Plate", "Color": "black", "Metal 2": "gold", "Cloth": "dark red"})`
+- **Armor, helmets, cloaks** have two metals, two cloths and two leathers: Metal, Cloth, Leather for both of a kind, "Metal 1" for one, Color for all. A word, "#304050", or a
+  number from `color_chart` (0 to 175). From a single color the second of each pair gets a darker shade. Cloth and leather armor keeps its buckles and studs.
+- **Weapons** come ready-made in few colors, mostly steel, gold, copper and greenish: {"Color": "gold"}, or Top, Middle, Bottom (blade, guard, grip). If this shape
+  doesn't have it, the answer names those that do.
+- Everything else only has ready-made pictures: read_choices on the Appearance tab.
+- On a creature it goes with wears, in one step: guide creatures.
+
 ## Armor is made of pieces
 Neck, torso, belt, pelvis, right and left shoulder, bicep, forearm and hand, thighs, shins, feet, and a robe over it: each is a model of its own with a
 number, and each can be changed alone.
@@ -28,7 +37,7 @@ number, and each can be changed alone.
 - The torso decides the armor class (0 cloth to 8 full plate), and with it weight and penalties. The others only change the look.
 - Left and right may differ: one large shoulder pad looks like a gladiator.
 - 1 is bare skin for most pieces. Robe 0 is none; a robe hides much of the rest.
-- Colors go for the whole armor: metal, leather and cloth, two of each. The button Color... on the Appearance tab, `pick_color`.
+- Colors go for the whole armor, not for a piece.
 - A helmet is an item of its own, always closed. An open face is only possible as a choice of head of the creature.
 - New pieces: `make_armor` with only those, such as shol and shor, and `over` for the rest. See the guide models.
 

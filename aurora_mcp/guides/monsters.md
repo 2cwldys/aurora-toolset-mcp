@@ -6,8 +6,8 @@ Choosing
    is a fair fight; for a lone player start near CR L minus 2 or lower. More creatures at once are much harder than one.
 3. Go up through the area: easy near the entrance, hardest at the end, with room to rest between.
 
-Changing level: make a copy of the blueprint first (never edit a standard one). Use the
-Levelup Wizard on its Classes tab, then look at hit points, feats, skills and spells again. Read the new CR.
+Changing level: `edit_blueprint` with copy_of and values {"Classes": "Ranger 7"}, or "7" for the class it has: hit points, feats, skills and spells come with it.
+Read the new CR.
 
 Placing
 - Fixed creature: place it from the palette (objects guide). It is always there and doesn't come back by itself.
@@ -17,6 +17,7 @@ Placing
 - Hostile creatures need the Hostile faction. Guards and townsfolk must not have it.
 
 Equipment
+0. `edit_blueprint` or `set_properties` with wears does it all: ["black full plate", "Longsword", "left hand: Large Shield"]. The steps by hand:
 1. `press_button` Inventory, find the item with `read_lists` under=["Weapons"] and so on, then `choose_item` with its path and
    drag_onto the slot in the picture (weapon left, armor, shield, helmet and cloak on the right, small slots below). If the
    creature lacks the proficiency feat, the toolset offers to add it: Yes. What was in the slot moves to its contents.
