@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 16 | 2026-12-24 | [It sees what tiles show](0016-it-sees-what-tiles-show.md) |
 | 15 | 2026-12-24 | [Every tileset, understood and changeable](0015-every-tileset-understood-and-changeable.md) |
 | 14 | 2026-12-23 | [A wiki you can find your way in](0014-a-wiki-you-can-find-your-way-in.md) |
 | 13 | 2026-12-23 | [The docs as a wiki](0013-the-docs-as-a-wiki.md) |

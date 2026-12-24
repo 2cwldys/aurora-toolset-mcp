@@ -12,6 +12,7 @@ import content
 import gameplay
 import palette
 import tilebook
+import tilesense
 import walk
 from land import Land, shape as land_shape
 from module_check import LISTS, load_gff, objects_in
@@ -432,12 +433,18 @@ class Jobs:
                              + (f"; and {len(missing) - 8} more" if len(missing) > 8 else "")
                              + ". Leave more room between different kinds of ground, heights and roads, or choose another place.")
         clicks = sum(len(spots) for _, _, spots in goal.clicks())
-        plain = {number for tile in goal.clear for number in self.plainest(goal, tile)}
         if goal.clear:
             notes.append(f"{len(goal.clear)} tiles get their plainest look, without rocks, bushes and such")
+        wanted = {tile: self.plainest(goal, tile) for tile in goal.clear}
+        if goal.wear:
+            chosen, without = tilesense.choose(goal)
+            wanted.update(chosen)
+            notes.append(f"{len(chosen)} tiles get a look of their own" + "".join(f"; {what}: no such look for {len(spots)} tiles, as {spots[0]}" for what, spots in without.items()))
         if plan_only:
+            self.planned = goal, {tile: next((n, t) for n, t in goal.set.shapes[land_shape(goal.corners_of(*tile), goal.edges_of(*tile))] if n in numbers)
+                                  for tile, numbers in wanted.items() if numbers}
             return [f"This is possible, with {clicks} clicks. Nothing was changed yet.", *notes, goal.picture()]
-        if not clicks and not goal.clear:
+        if not clicks and not wanted:
             return ["The ground is like that already.", *notes]
         for attempt in range(3):  # painting can change what is next to it: compare with the plan, and do the rest again
             now = self.land(area)
@@ -456,12 +463,12 @@ class Jobs:
                                                   for x, y, high in spots[start:start + 100]],
                             mode="meters", button=button if button != "left" else None)
             self.waiting()
-            if goal.clear and (clicks or not attempt):
+            if wanted and (clicks or not attempt):
                 if now.clicks():
                     self.saved()  # what lies there now decides how to clear it
-                left_over = self.sweep(area, goal.clear, plain)
+                left_over = self.sweep(area, wanted)
                 if left_over:
-                    notes.append(f"NOT cleared: {left_over}")
+                    notes.append(f"NOT changed to the look: {left_over}")
             self.saved()
             after = self.land(area)
             if not (left := goal.differs(after) + [t for t in goal.remove if t in after.fixed]):
@@ -478,12 +485,12 @@ class Jobs:
         size, faces = min(weights.values(), default=(0, 0))[0], min((f for _, f in weights.values()), default=0)
         return {n for n, (bytes_, floor) in weights.items() if bytes_ <= 1.3 * size and floor <= max(8, faces)} or numbers
 
-    def sweep(self, area, tiles, plain):
+    def sweep(self, area, wanted):
         """Shift+right-click without a brush shows the next look of a single tile: each version in its turns, by number. The saved file says
-        what is there now, so it can be counted how often to click until a plain one comes. -> the tiles where it didn't work"""
+        what is there now, so it can be counted how often to click until a wanted one comes. wanted: {tile: numbers}. -> the tiles where it didn't work"""
         for attempt in range(5):
             land, todo = self.land(area), []
-            for x, y in tiles:
+            for (x, y), plain in wanted.items():
                 looks = sorted(set(land.set.shapes.get(land_shape(land.corners_of(x, y), land.edges_of(x, y)), ())))
                 if (now := land.looks.get((x, y))) in looks and now[0] not in plain:
                     if ahead := next((k for k in range(1, len(looks)) if looks[(looks.index(now) + k) % len(looks)][0] in plain), 0):

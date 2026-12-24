@@ -1,18 +1,16 @@
 """What an existing tileset holds and how it is meant to be used: from its own file, its palette in the toolset, the small pictures the
 game has of every tile, and the areas its makers built with it. Reads only."""
 import functools
-import io
 import statistics
 from collections import Counter
 from pathlib import Path
 
 from nwn import environ, erf
-from PIL import Image, ImageDraw
 
 import palette
-from land import AROUND, shape, turned
+from land import shape
 from module_check import load_gff, objects_in
-from terrain import TILE, Tileset, buildings, found_file, game_files
+from terrain import Tileset, buildings, found_file, game_files
 
 NONE = ("", "", "", "")
 MODULES = ("mod/*.mod", "nwm/*.nwm")  # the original campaigns, in the game's data folder
@@ -28,7 +26,15 @@ def stamps(haks):
 
 def load(name, haks=()):
     """A Tileset whose buildings and brushes have the names people see in the toolset's palette."""
-    return _load(name.lower().removesuffix(".set"), tuple(haks), stamps(haks))
+    haks, now = tuple(haks), stamps(haks)
+    if last.setdefault(haks, now) != now:
+        last[haks] = now
+        for cached in forget:
+            cached.cache_clear()
+    return _load(name.lower().removesuffix(".set"), haks, now)
+
+
+last, forget = {}, []  # {haks: when they were written}; what was read from the haks and has to be read again if one changes
 
 
 @functools.lru_cache(maxsize=16)
@@ -230,69 +236,6 @@ def describe(tileset, what=""):
     return "\n".join(lines + [building(tileset, e, used.get(e["group"])) for e in entries])
 
 
-# ---- pictures -----------------------------------------------------------------------
-def icons(tileset, numbers):
-    """{tile: the game's own small picture of it from above}"""
-    wanted = {n: tileset.icons.get(n, "") for n in numbers}
-    files = {f"{icon}.tga" for icon in wanted.values() if icon}
-    found = {}
-    for hak in getattr(tileset, "haks", ()):
-        path = Path(environ.resolve_alias(environ.Alias.HAK)) / f"{hak}.hak"
-        if files - set(found) and path.is_file():
-            with path.open("rb") as file:
-                archive = erf.Reader(file)
-                found.update({name: archive[name] for name in files - set(found) if name in archive})
-    game = base()
-    found.update({name: game[name] for name in files - set(found) if name in game})
-    out = {}
-    for number, icon in wanted.items():
-        try:
-            out[number] = Image.open(io.BytesIO(found[f"{icon}.tga"])).convert("RGB")
-        except (KeyError, OSError):
-            pass  # a tile without a picture stays dark
-    return out
-
-
-def sheet(tileset, entries, across=6, cell=190):
-    """The buildings from above, north at the top, each with its name and size."""
-    entries = entries[:48]
-    small = icons(tileset, {t for e in entries for t in tileset.group_tiles[e["group"]] if t >= 0})
-    across = min(across, max(1, len(entries)))
-    page = Image.new("RGB", (across * cell, -(-len(entries) // across) * (cell + 22)), "#20242e")
-    draw = ImageDraw.Draw(page)
-    for index, entry in enumerate(entries):
-        info, ids = tileset.groups[entry["group"]], tileset.group_tiles[entry["group"]]
-        size = min(80, (cell - 12) // max(info["columns"], info["rows"]))
-        left, top = index % across * cell + 6, index // across * (cell + 22) + 6
-        for i, tile in enumerate(ids):
-            if tile in small:
-                page.paste(small[tile].resize((size, size), Image.Resampling.LANCZOS),
-                           (left + i % info["columns"] * size, top + (info["rows"] - 1 - i // info["columns"]) * size))
-        draw.text((left, top + cell - 8), f"{entry['path'][-1]}"[:30], fill="white")
-    return page
-
-
-def drawn(are_data, git_data, tileset):
-    """A whole area from above, made of its tiles' small pictures. Yellow: doors, red: creatures, white: placeables."""
-    root = load_gff(are_data)[0]
-    width, height = int(root["Width"]), int(root["Height"])
-    size = max(24, min(64, 1000 // max(width, height)))
-    tiles = [(int(t["Tile_ID"]), int(t["Tile_Orientation"]) % 4) for t in root["Tile_List"]]
-    small = icons(tileset, {n for n, _ in tiles})
-    page = Image.new("RGB", (width * size, height * size), "#20242e")
-    for index, (number, turns) in enumerate(tiles):
-        if number in small:
-            page.paste(small[number].resize((size, size), Image.Resampling.LANCZOS).rotate(90 * turns),
-                       (index % width * size, (height - 1 - index // width) * size))
-    draw = ImageDraw.Draw(page)
-    for thing in objects_in(git_data) if git_data else ():
-        color = {"door": "#ffd23e", "creature": "#ff4d4d", "placeable": "#ffffff"}.get(thing["kind"])
-        if color:
-            x, y = thing["x"] / TILE * size, (height - thing["y"] / TILE) * size
-            draw.ellipse((x - 2, y - 2, x + 2, y + 2), fill=color, outline="black")
-    return page
-
-
 # ---- the original campaigns as examples --------------------------------------------
 @functools.cache
 def originals():
@@ -368,7 +311,7 @@ def examples(tileset, contains=""):
 
 
 def example(tileset, name):
-    """-> (one original area in words, its picture)"""
+    """-> (one original area in words, its .are, its .git)"""
     from land import Land
     wanted = name.lower().removesuffix(".are").strip()
     hits = [a for a in original(tileset.file) if wanted in (a["file"], a["name"].lower())]
@@ -383,7 +326,7 @@ def example(tileset, name):
         words.append("Buildings and features: " + ", ".join(f"{n}x {b}" if n > 1 else b for b, n in stands.most_common()))
     if things:
         words.append("Placeables: " + ", ".join(f"{n}x {t}" if n > 1 else t for t, n in things.most_common(40)))
-    return "\n".join(words), drawn(are, git, tileset)
+    return "\n".join(words), are, git
 
 
 def palette_name(thing):

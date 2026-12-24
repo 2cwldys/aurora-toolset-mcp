@@ -38,6 +38,7 @@ import shield
 import terrain
 import tilebook
 import tilemix
+import tilesense
 import walk
 from leftovers import Leftovers
 from panic import PanicKey
@@ -192,7 +193,7 @@ class Tests(unittest.TestCase):
         write_mod(self.mod)
         pack(HOME / "hak" / "core.hak", b"HAK ", {"ttest.set": SET})
         self.desk = FakeDesktop()
-        aurora_mcp.DATA = self.dir / "data"
+        aurora_mcp.DATA, tilesense.NOTES = self.dir / "data", self.dir / "data" / "tile_notes"
         aurora_mcp.session = self.drv = Driver(self.desk, self.mod, self.dir / "data")
 
     def call(self, name, /, **args):
@@ -315,6 +316,49 @@ class Tests(unittest.TestCase):
         ground.set_heights({(3, 3): 1})
         self.assertTrue(ground.group_problem(0, 3, 3, 0))
         self.assertIsNone(ground.prepared(0, 3, 3, 0).group_problem(0, 3, 3, 0))
+
+    def test_what_tiles_show_is_known_and_used(self):
+        """Grass with looks of its own: 0 bare, 1 a tree, 2 a boulder, 3 a rock all the way across that nobody passes"""
+        box = lambda picture, size, high, x=0, y=0: "\n".join((
+            f"node trimesh {picture}x", "  parent tile", f"  position {x} {y} 0", f"  bitmap {picture}", "  verts 4", f"    {-size} 0 0", f"    {size} 0 0", f"    {size} 0 {high}",
+            f"    {-size} 0 {high}", "  tverts 1", "    0 0 0", "  faces 2", "    0 1 2 1 0 0 0 1", "    0 2 3 1 0 0 0 1", "endnode"))
+        flat = "node trimesh floor\n  parent tile\n  bitmap tst01_grass02\n  verts 4\n    -5 -5 0\n    5 -5 0\n    5 5 0\n    -5 5 0\n  tverts 1\n    0 0 0\n  faces 2\n    0 1 2 1 0 0 0 1\n    0 2 3 1 0 0 0 1\nendnode"
+        model = lambda *more: "\n".join(("newmodel tile", "beginmodelgeom tile", "node dummy tile\n  parent NULL\nendnode", flat, *more, "endmodelgeom tile", "donemodel tile", "")).encode()
+        walls = lambda *rows: ("beginwalkmeshgeom a\nnode aabb a_wg\n  position 0 0 0\n  verts 8\n    -5 -5 0\n    5 -5 0\n    5 0 0\n    -5 0 0\n    -5 1 0\n    5 1 0\n    5 5 0\n    -5 5 0\n"
+                               f"  faces {len(rows)}\n" + "".join(f"    {row}\n" for row in rows) + "endnode\n").encode()
+        free = walls("0 1 6 0 0 0 0 1", "0 6 7 0 0 0 0 1")
+        across = walls("0 1 2 0 0 0 0 1", "0 2 3 0 0 0 0 1", "4 5 6 0 0 0 0 1", "4 6 7 0 0 0 0 1")
+        tile = lambda n: f"[TILE{n}]\nModel=look{n}\n" + "".join(f"{c}=Grass\n{c}Height=0\n" for c in ("TopLeft", "TopRight", "BottomLeft", "BottomRight"))
+        pack(HOME / "hak" / "core.hak", b"HAK ", {
+            "ttest.set": ("[GENERAL]\nName=TEST\nInterior=0\n[TERRAIN0]\nName=Grass\n" + "".join(map(tile, range(4)))).encode(),
+            "look0.mdl": model(), "look1.mdl": model(box("tst01_bark01", 0.3, 4, 3), box("tst01_treefol04", 3, 7, 3)), "look2.mdl": model(box("tst01_stone06", 2, 1.5, y=-3)),
+            "look3.mdl": model(box("tst01_rock01", 5, 3)), **{f"look{n}.wok": across if n == 3 else free for n in range(4)}, "surfacemat.2da": b"2DA V2.0\n\n  Label Walk\n0 Dirt 0\n1 Dirt 1\n"})
+        grass = tilebook.load("ttest", ["core"])
+        with mock.patch.object(walk, "solid", lambda: {0}):
+            self.assertEqual([tilesense.in_words(grass, n) for n in (0, 1, 2)], ["bare ground", "trees up to 7 m (east)", "rocks (south)"])
+            self.assertEqual(tilesense.in_words(grass, 1, 1), "trees up to 7 m (north)")
+            self.assertIn("trees on 1", self.call("describe_tiles", tileset="ttest")[1])
+            self.assertEqual(self.call("describe_tiles", tileset="ttest", what="boulders", pictures=True)[1:], ("2: rocks (south); on Grass\n3: rocks up to 3 m; on Grass", 1))
+            self.call("describe_tiles", tileset="ttest", note={3: "a wall of rock, a hideout behind it"})
+            self.assertIn('hideout behind it"', self.call("describe_tiles", tileset="ttest", what="hideout")[1])
+            # asked for by what it shows, and never the same beside itself
+            ground = field(6, 6, grass)
+            ground.plan([{"do": "look", "what": "trees", "box": [0, 0, 2, 2]}, {"do": "look", "what": "varied", "box": [2, 0, 6, 6]}, {"do": "look", "what": "a dragon", "box": [0, 4, 1, 5]}])
+            chosen, without = tilesense.choose(ground)
+            self.assertEqual(([chosen[t] for t in ((0, 0), (1, 1))], without), ([{1}, {1}], {"a dragon": [(0, 4)]}))
+            self.assertFalse([t for t in chosen if t[0] >= 2 and chosen[t] == chosen.get((t[0] + 1, t[1]))])
+            # a wall of rock from west to east: the smaller part behind it can't be reached
+            shut = {(x, 2): (3, 0) for x in range(6)}
+            look = lambda tiles, things=(): " ".join(text for _, text in tilesense.review(as_gff(struct(Width=gff.Int(6), Height=gff.Int(6), Tile_List=gff.List([
+                gff.Struct(1, Tile_ID=gff.Int(tiles.get((x, y), (0, 0))[0]), Tile_Orientation=gff.Int(tiles.get((x, y), (0, 0))[1]), Tile_Height=gff.Int(0))
+                for y in range(6) for x in range(6)])), b"ARE "), grass, things)[0])
+            self.assertRegex(look(shut, [("the door Vault", 25, 5)]), "Nobody can walk from the main part of the area to the door Vault")
+            self.assertNotIn("Nobody", look({(2, 2): (3, 0)}, [("the door Vault", 25, 5)]))
+            self.assertRegex(look({}), "Nothing but bare ground on 6 x 6 tiles")
+            write_mod(self.mod, tiles=[(0, 0), (1, 0), (2, 0), (1, 1)])
+            error, text, pictures = self.call("review_area", area="area1")
+            self.assertEqual((error, pictures), (False, 1), text)
+            self.assertEqual(self.call("area_map", area="area1", picture_too=True, seen_from="east")[2], 1)
 
     def test_painting_hits_the_right_pixels(self):
         self.assertIn("isn't calibrated", self.call("click_world", spots=[{"x": 1, "y": 1}], mode="corner")[1])
@@ -548,7 +592,7 @@ class Tests(unittest.TestCase):
         self.desk.click = click
         work = jobs.Jobs(self.drv, None, None)
         with mock.patch.multiple(work, land=lambda area: field(3, 1, hills, now), view=lambda area: None, do=lambda *a, **k: None, saved=lambda: None):
-            self.assertEqual(work.sweep("a", [(0, 0), (1, 0), (2, 0)], {0}), [])
+            self.assertEqual(work.sweep("a", {(0, 0): {0}, (1, 0): {0}, (2, 0): {0}}), [])
         self.assertEqual(clicks, [((0, 0), 7), ((2, 0), 1)])
 
     def test_conversations_are_checked_before_and_after(self):

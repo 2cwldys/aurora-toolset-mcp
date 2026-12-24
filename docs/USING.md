@@ -48,6 +48,10 @@ its plainest look. By hand: without a brush, Shift+right-click a tile until it i
 Ask which tilesets there are, what one can do, or to see its buildings. The agent reads all of it from the game's files and your haks, in seconds.
 Tell it what the place should feel like, and it chooses by look and by what the area needs.
 
+It also knows what single tiles show, so you can ask for "a loose grove with boulders", "mushrooms in the damp corner" or "no two tiles alike beside each other".
+Before a larger area it can draw the plan for you: ask to see it first. After building, ask it to look over the area, and what it would improve.
+Its remarks come from comparing your area with the original campaigns. They are suggestions: what is right for your story, you decide.
+
 There are three ways to something new:
 - **Change a tileset:** "add my tower to the rural tileset", "make its grass look like autumn", "take the chessboard out of the palette".
 - **Base a new one on it:** the same, with a name of its own beside the old one.

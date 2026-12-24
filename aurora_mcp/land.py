@@ -4,6 +4,7 @@ A tile is known by its four corners (terrain and height) and what crosses its fo
 only show a combination that the tileset has a tile for, so all of it can be worked out from the tileset's file."""
 import copy
 import heapq
+import random
 
 from module_check import load_gff
 from terrain import TILE, buildings
@@ -51,7 +52,7 @@ class Land:
         for building in buildings(are_data, tileset):
             for spot in building["covers"]:
                 self.fixed[tuple(spot)] = building["name"]
-        self.remove, self.clear = [], []  # tiles whose building goes, tiles that get their plainest look
+        self.remove, self.clear, self.wear = [], [], {}  # tiles whose building goes, that get their plainest look, {tile: what it should show}
         self.was = copy.copy(self.corner), copy.copy(self.edge)
 
     def inside(self, x, y):
@@ -364,8 +365,30 @@ class Land:
         elif do == "clear":
             spots = set(self._corners(step))
             self.clear += [t for t in self.tiles() if t not in self.fixed and t not in self.clear and all((t[0] + a, t[1] + b) in spots for a, b in AROUND)]
+        elif do == "look":
+            spots, what, share = set(self._corners(step)), str(step["what"]).lower().strip(), float(step.get("share") or 1)
+            tiles = [t for t in self.tiles() if t not in self.fixed and all((t[0] + a, t[1] + b) in spots for a, b in AROUND)]
+            if what == "bare":
+                self.clear += [t for t in tiles if t not in self.clear]
+            else:  # always the same ones for the same place, so that a plan is what gets built
+                chosen = random.Random(f"{what}{tiles}").sample(tiles, max(1, round(len(tiles) * min(1, share)))) if tiles else []
+                self.wear.update({t: what for t in chosen})
         else:
-            raise ValueError(f"do is paint, raise, lower, level, path, erase, remove or clear, not {do!r}")
+            raise ValueError(f"do is paint, raise, lower, level, path, erase, remove, clear or look, not {do!r}")
+
+    def as_tiles(self, looks=None):
+        """[(x, y, tile, quarter turns, meters up)], to draw it. Where the ground changes, any look that fits: the toolset deals them at random."""
+        out = []
+        for x, y in self.tiles():
+            corners, edges = self.corners_of(x, y), self.edges_of(x, y)
+            fits = self.set.shapes.get(shape(corners, edges), [])
+            now = self.looks.get((x, y))
+            if (x, y) not in self.fixed and now not in fits or (x, y) in (looks or {}):
+                now = (looks or {}).get((x, y)) or (fits[(x * 7 + y * 13) % len(fits)] if fits else None)
+            if now:
+                own = min(h for _, h in self.set.tiles[now[0]])
+                out.append((x, y, *now, (min(h for _, h in corners) - own) * self.set.step))
+        return out
 
     # ---- in words ------------------------------------------------------------
     def picture(self):

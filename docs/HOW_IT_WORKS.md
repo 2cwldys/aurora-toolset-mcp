@@ -35,6 +35,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `jobs.py` | Whole jobs in one call: ground, place, new area, properties, blueprints, conversations, links; each saved and checked |
 | `land.py` | Plans ground, heights and roads from the tileset's own tiles, before anything is clicked |
 | `tilebook.py` | What an existing tileset holds, with the names of its palette, its pictures and the original areas made with it |
+| `tilesense.py` | What each tile shows, drawings of tiles, plans and areas, and the look over a finished area |
 | `tilemix.py` | Changes a tileset, or bases a new one on it |
 | `hakbox.py` | Reads haks and 2da tables, and writes haks of our own |
 | `walk.py` | Where a creature can stand, from the tiles' walk maps |

@@ -12,6 +12,8 @@ So plan terrain and height by corner, roads by tile to tile, buildings by tile.
   choose by look, not by name.
 - `original_areas(tileset)` lists the areas of the original campaigns made with it. Look at one or two of a similar kind (`show`): how dense they
   are, how roads lead, where the houses stand. Learn from them, don't copy them.
+- `describe_tiles` says what single tiles show: boulders, a fallen log, mine timber, mushrooms, a pond with reeds. With `pictures` you see them.
+  You found out something the words don't say ("good hideout", "looks like a dried-up well")? Give it as `note`: it is remembered for every later area.
 - Names are those of the toolset's palette. Several with one name: "House 1 #2", or with the folder, "City > House 1 2x2".
 
 ## The quick way
@@ -28,11 +30,26 @@ So plan terrain and height by corner, roads by tile to tile, buildings by tile.
      ground: it goes straight up the slope where there is a tile for that. Without a road, ramp or stairs a cliff can't be climbed.
    - `erase` takes roads, streams and walls away, `remove` a whole building.
    - `clear` empties the floor, see below.
+   - `look` chooses what the tiles show without changing the terrain: `"what": "trees"` with `"share": 0.3` for a loose grove, `"rocks"` below a cliff,
+     `"varied"` against repeats, `"bare"` for a square or a field. The words are those of `describe_tiles`.
 3. `where_fits` lists every tile and turn where a building or feature fits, such as a cave mouth or ramp in a cliff, a gate in a wall or a bridge
    over a stream. Then `place` it. A building may stand on trees or grass, and the ground changes for it, but never on a slope.
    Some need a slope, a stream or another ground, such as mills, harbors and cliff houses. `place` with `"prepare": true` makes that ground first.
    Is even that not enough (ships: Sea Ships), `paint` the whole area with the ground that `describe_tileset` names, then place.
 4. Large areas: draw the plan as a small text map and show it to the user first. Not in fast mode.
+
+## An area that makes sense
+The tileset's rules only say what fits. That it looks like a place is your work:
+1. **Say first what the place is,** in two or three sentences: who made it or lives there, what one sees on arriving, where the ways lead and why.
+2. **Give every part a reason.** Water runs downhill and collects at the lowest point. Roads join entrances and doors. Houses face the road, fields lie
+   behind them, a mill stands at the stream, graves away from the inn. Rocks lie below cliffs, reeds at the water, bushes at the edge of a wood.
+3. **Edges and centers:** thick wood, cliffs or water along the border, so that the end of the area looks natural. One focal point that is seen from the
+   entrance. Open ground where people walk and fight, dense ground beside it. No straight rows and no squares, unless people built them.
+4. **Draw it before you build it:** `shape_terrain` with `plan_only` shows the whole plan as a picture. Look at it as a player would, change it, look again.
+   That costs seconds. Painting costs minutes.
+5. **Look at it after building:** `review_area` finds places nobody can walk to, roads that end in the open, repeats and empty stretches, and compares
+   the area with the original ones. Its remarks are questions, not rules. Then judge the picture yourself, also from another side (`area_map` with
+   `picture_too` and `seen_from`), and improve the weakest spot. Do that at least once for every area. In fast mode: once, without asking.
 
 **Caves and dungeons** ("Mines and Caverns", "Crypt", "City Interior" ...) begin as solid wall. `paint` the floor of each room, 2x2 corners or more,
 with at least one row of wall between rooms. Join them with `path` and "Corridor" (or "Doorway" where the tileset has it).

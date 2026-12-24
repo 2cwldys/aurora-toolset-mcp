@@ -200,7 +200,7 @@ WORDS = {"guide": "Reads the guide: {topic}", "open_module": "Opens the module {
          "click_world": "Places it in the area", "fit_view": "Brings {area} into view", "move_camera": "Moves the camera: {move}",
          "place": "Places things in {area}", "set_properties": "Settings of {what}", "new_area": "New area {name}, {width} x {height}",
          "shape_terrain": "Shapes the ground of {area}", "where_fits": "Looks where {what} fits in {area}", "area_map": "Reads the map of {area}",
-         "list_tilesets": "Looks through the tilesets", "describe_tileset": "Looks at the tileset {tileset}",
+         "list_tilesets": "Looks through the tilesets", "review_area": "Looks over the finished area {area}", "describe_tiles": "Looks at what tiles show", "describe_tileset": "Looks at the tileset {tileset}",
          "link_areas": "Links {tag} with {to_tag}", "find_blueprints": "Looks for {contains}",
          "edit_blueprint": "Edits the {kind} {name}", "write_conversation": "Writes the conversation {name}", "make_script": "Writes and compiles {name}",
          "write_script": "Writes the script {name}", "compile_script": "Compiles {name}",

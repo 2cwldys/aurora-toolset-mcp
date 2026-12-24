@@ -30,11 +30,13 @@ import hakbox
 import inbox
 from jobs import Jobs, listed, ready
 from land import Land
+from module_check import objects_in
 import popups
 import preview
 import reference
 import tilebook
 import tilemix
+import tilesense
 import tilesets
 from leftovers import Leftovers
 from original import Original, stamp
@@ -43,6 +45,7 @@ from terrain import buildings, door_slots, doors_near, found_file, read_corners
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "agent_data"
+tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 Topic = Literal["start", "terrain", "areas", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module",
@@ -348,9 +351,11 @@ def place(area: str, things: list[Thing]):
 
 
 class Ground(TypedDict):
-    do: Literal["paint", "raise", "lower", "level", "path", "erase", "remove", "clear"]
-    what: NotRequired[str]  # paint: a terrain such as "Water". path: what crosses tiles, such as "Road", "Stream", "Corridor"
-    box: NotRequired[list[int]]  # paint, raise, lower, level, clear: [x1, y1, x2, y2], the CORNERS of the grid from x1 to x2 and y1 to y2
+    do: Literal["paint", "raise", "lower", "level", "path", "erase", "remove", "clear", "look"]
+    what: NotRequired[str]  # paint: a terrain such as "Water". path: what crosses tiles, such as "Road", "Stream", "Corridor".
+    # look: what the tiles should show, a word from describe_tiles such as "trees" or "rocks"; "varied" for no repeats, "bare" for nothing
+    share: NotRequired[float]  # look: only this part of the tiles, such as 0.3, so that it looks grown and not planted
+    box: NotRequired[list[int]]  # paint, raise, lower, level, clear, look: [x1, y1, x2, y2], the CORNERS of the grid from x1 to x2 and y1 to y2
     corners: NotRequired[list[list[int]]]  # or single corners [[x, y], ...]
     height: NotRequired[int]  # raise, lower: how many levels, 1 if left out. level: the height, or the usual one there if left out
     tiles: NotRequired[list[list[int]]]  # path: TILES to pass, at least start and end; the way between is found.
@@ -364,9 +369,15 @@ def shape_terrain(area: str, steps: list[Ground], plan_only: bool = False):
     says where and why. Then it paints, saves and compares. plan_only shows the result as a map without changing anything.
     Heights are levels from 0, each a steep step; next to a raised corner the ground follows. A path finds its own way and climbs
     slopes by itself where the tileset has a ramp for it, so a road from low to high ground makes a hill walkable.
-    clear gives tiles their plainest look: the toolset strews rocks, bushes and trees at random, and this empties the floor for building.
+    The toolset strews rocks, bushes and trees at random. clear gives tiles their plainest look, to empty the floor for building. look chooses on purpose
+    what the tiles show, without changing the terrain. plan_only also draws what it would look like: look at it before you build something larger.
     Example: [{"do": "raise", "box": [6, 4, 9, 7]}, {"do": "path", "what": "Road", "tiles": [[0, 2], [7, 5]]}]"""
-    return shown("\n".join(jobs().shape(area, steps, plan_only)))
+    work = jobs()
+    text = "\n".join(work.shape(area, steps, plan_only))
+    if plan_only:
+        goal, looks = work.planned
+        return [text, picture(tilesense.draw(goal.as_tiles(looks), goal.set, goal.width, goal.height, room=1000))]
+    return shown(text)
 
 
 @tool
@@ -1005,8 +1016,31 @@ def describe_tileset(tileset: str, what: str = "", pictures: bool = False):
     if not pictures:
         return text
     entries = [e for e in found.entries if not what or what.lower() in tilebook.shown(e).lower()] or found.entries
-    more = f"\nThe picture has the first 48 of {len(entries)}: ask with what for others." if len(entries) > 48 else ""
-    return [text + more, picture(tilebook.sheet(found, entries))] if entries else text
+    more = f"\nThe picture has the first 36 of {len(entries)}: ask with what for others." if len(entries) > 36 else ""
+    return [text + more, picture(tilesense.building_sheet(found, entries))] if entries else text
+
+
+@tool
+def describe_tiles(tileset: str, what: str = "", pictures: bool = False, note: dict[int, str] | None = None):
+    """What the single tiles of a tileset SHOW: trees and how tall, rocks, a pond with reeds, a fallen log, graves, crates, mine timber ...
+    Without what: everything there is, and on how many tiles. what: the tiles that show it, such as "logs" or "mushrooms"; pictures draws up to 36 of
+    them at an angle from the south. The same words work in shape_terrain's "look". note: remember for good what you saw on a tile, in a few words
+    about what it is and what it is good for, {131: "hollow log across a path, a hideout"}: later you find it by these words."""
+    found = tileset_by(tileset)
+    if note:
+        tilesense.note(found, note)
+    if not what:
+        kinds = ", ".join(f"{kind} on {n}" for kind, n in tilesense.kinds_of(found).most_common())
+        return f"{found.file}, {found.title}: {len({n for looks in found.shapes.values() for n, _ in looks})} single tiles, buildings not counted.\nThey show {kinds or 'nothing but ground'}."
+    hits = tilesense.find_tiles(found, what)
+    if not hits:
+        return f"No single tile of {found.file} shows {what!r}. Without what, everything there is is listed. Buildings and features: describe_tileset."
+    proper = {name.lower(): name for name in (*found.terrains, *found.crossers)}
+    say = lambda n: found.called.get(n) or proper.get(n, n)
+    text = "\n".join(f"{n}: {tilesense.in_words(found, n)}; on {', '.join(sorted({say(t) for t, _ in found.tiles[n]}))}"
+                     + (" on a slope" if len({h for _, h in found.tiles[n]}) > 1 else "")
+                     + (f" with {', '.join(sorted({say(e) for e in found.edges[n] if e}))}" if any(found.edges[n]) else "") for n in hits)
+    return [text, picture(tilesense.tile_sheet(found, hits))] if pictures else text
 
 
 @tool
@@ -1017,8 +1051,9 @@ def original_areas(tileset: str, show: str = "", contains: str = ""):
     found = tileset_by(tileset)
     if not show:
         return tilebook.examples(found, contains)
-    text, image = tilebook.example(found, show)
-    return [text, picture(image)]
+    text, are, git = tilebook.example(found, show)
+    remarks, share = tilesense.review(are, found)
+    return [f"{text}\n{share}", picture(tilesense.draw_area(are, git, found))]
 
 
 def module_haks():
@@ -1051,10 +1086,10 @@ def corners_of(area):
 
 
 @tool
-def area_map(area: str, picture_too: bool = False):
+def area_map(area: str, picture_too: bool = False, seen_from: Literal["south", "west", "north", "east"] = "south"):
     """The ground of a SAVED area as text maps, north at the top: terrain and height at every corner, and the roads, streams and walls
-    tile by tile. Also its features and buildings, with their quarter turns counterclockwise. picture_too adds the whole area from above, with
-    its doors (yellow), creatures (red) and placeables (white)."""
+    tile by tile. Also its features and buildings, with their quarter turns counterclockwise. picture_too draws the whole area at an angle, as seen
+    from one side, with dots for doors (yellow), creatures (red) and placeables (white). It takes a second and doesn't need the toolset's view."""
     clashes = corners_of(area)[3]
     drv, name = now(), f"{area.lower().removesuffix('.are')}.are"
     built = buildings(drv.check.files()[name], tileset_named(drv.check.fields(name, "Tileset")))
@@ -1063,7 +1098,25 @@ def area_map(area: str, picture_too: bool = False):
     note = f"\nTiles disagree at {len(clashes)} corners, first {clashes[:10]}." if clashes else ""
     tileset, files = tileset_named(drv.check.fields(name, "Tileset")), drv.check.files()
     text = Land(files[name], tileset).picture() + note + built
-    return [text, picture(tilebook.drawn(files[name], files.get(f"{name[:-4]}.git"), tileset))] if picture_too else text
+    turn = ("south", "west", "north", "east").index(seen_from)
+    return [text, picture(tilesense.draw_area(files[name], files.get(f"{name[:-4]}.git"), tileset, turn))] if picture_too else text
+
+
+@tool
+def review_area(area: str):
+    """Look at a SAVED area as a person would, after building it and before you call it finished: places and doors nobody can walk to, roads that
+    end in the open, the same tile again and again, empty stretches, and too much or too little of something compared with the original areas made
+    with this tileset. With a picture. The remarks are questions: fix what isn't meant so, and judge the picture yourself: is there an entrance, a
+    focal point, a reason for each thing, and does it look like the place the user described?"""
+    drv, name = now(), f"{area.lower().removesuffix('.are')}.are"
+    files = drv.check.files()
+    if name not in files:
+        raise ToolError(f"{name} is not in the saved module")
+    tileset, git = tileset_named(drv.check.fields(name, "Tileset")), files.get(f"{name[:-4]}.git")
+    things = [(f"the {o['kind']} {o['tag'] or o['resref']}", o["x"], o["y"]) for o in (objects_in(git) if git else ()) if o["kind"] in ("creature", "door")]
+    remarks, share = tilesense.review(files[name], tileset, things)
+    said = "\n".join(f"{'IMPORTANT' if weight == 3 else 'Question' if weight == 2 else 'Maybe'}: {text}" for weight, text in remarks[:14])
+    return [f"{said or 'Nothing stands out.'}\n{share}", picture(tilesense.draw_area(files[name], git, tileset))]
 
 
 @tool
@@ -1287,7 +1340,7 @@ def change_tileset(base: str, hak: str, add: list[Added] | None = None, hide: li
     new = [e for e in made.entries if e["group"] >= len(found.groups)] if len(made.groups) > len(found.groups) else []
     text = (f"{'Made' if fresh else 'Changed'} {path} with tileset {code}, {made.title}: {len(made.tiles)} tiles, {len(made.entries)} buildings.\n"
             + "\n".join(notes) + after_hak(path))
-    return [text, picture(tilebook.sheet(made, new))] if new else text
+    return [text, picture(tilesense.building_sheet(made, new))] if new else text
 
 
 @tool

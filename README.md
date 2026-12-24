@@ -226,9 +226,16 @@ The agent's own thinking comes on top.
 - It knows which kinds of ground fit together, where roads and streams can run, and what each building needs.
 - It sees every building from above, and chooses by look.
 - It looks at the original campaigns' areas to see how a tileset is meant to be used.
+- **It knows what each tile shows:** boulders, a fallen log, mine timber, a pond with reeds. So it picks tiles for a reason, not only because they fit.
+- **It draws its plan and looks at it** before it builds, in a second.
+- **It looks over the finished area:** places nobody can reach, roads to nowhere, repeats, empty stretches.
 - It prepares the ground for buildings that need a slope or a stream, such as a mill.
 
 > *Which tilesets have a harbor? Show me the buildings, then make a small fishing village.*
+
+<img src="docs/images/plan_and_result.jpg" alt="Left: the agent's own drawing of its plan with a wood, a road, boulders and a pond. Right: the finished area in the toolset, the same tile for tile" width="100%">
+
+Left: the plan as the agent draws it. Right: the finished area in the toolset.
 
 ### Change one, or base a new one on it
 
