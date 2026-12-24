@@ -12,7 +12,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const FOLDER = resolve(process.argv[2] ?? 'scenes');
 const WORD = process.env.PREVIEW_WORD ?? randomBytes(18).toString('base64url'); // every address begins with it, and only who was told it gets in
 const KINDS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.glb': 'model/gltf-binary',
-  '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wav': 'audio/wav' };
+  '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.mp3': 'audio/mpeg' };
 const PLACES = { page: join(HERE, 'page'), three: join(HERE, 'three'), scenes: join(FOLDER, 'scenes'), models: join(FOLDER, 'models'), pictures: join(FOLDER, 'pictures'), sounds: join(FOLDER, 'sounds') };
 const SHOTS = join(FOLDER, 'shots');
 const LASTING = new Set(['models', 'pictures', 'three', 'sounds']); // their names change with what is in them

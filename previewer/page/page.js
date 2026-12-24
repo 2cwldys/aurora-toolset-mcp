@@ -1,6 +1,7 @@
 // The page around the stage: it hears from Python which scene to show, and tells it what the user says.
 import * as THREE from 'three';
 import { called, sorted } from './names.js';
+import { buttons, cover, list, stop } from './sounds.js';
 import { World } from './world.js';
 
 const $ = (id) => document.getElementById(id);
@@ -50,7 +51,7 @@ async function show(id, again = false) {
   await settled();
   if (last !== id) return;
   world.frame(0);
-  const page = world.picture();
+  const page = scene.sounds ? cover(scene.sounds) : world.picture();
   if (!again) {
     page.toBlob((blob) => send('picture', blob, id), 'image/jpeg', 0.86);
     remember(page.toDataURL('image/jpeg', 0.7));
@@ -62,8 +63,17 @@ function about() {
   document.title = `${scene.title} · Aurora preview`;
   $('title').textContent = scene.title;
   $('said').textContent = scene.said ?? '';
+  const listen = Boolean(scene.sounds);
+  document.body.classList.toggle('listening', listen);
+  $('sounds').hidden = !listen;
+  list($('sounds'), scene.sounds ?? [], (take, name) => {
+    send('said', JSON.stringify({ words: `Take this sound: ${take} (${name})` }));
+    notice('Taken. Your agent uses it with its next step. If it has stopped, tell it in the chat.', 5200);
+  });
+  $('heard').hidden = !scene.heard?.length;
+  buttons($('heard').querySelector('.list'), scene.heard ?? []);
   $('state').hidden = !scene.state;
-  $('state').textContent = { preview: `${scene.number ? `Preview ${scene.number}` : 'Only a preview'}. Nothing is in your module yet`, made: 'It is in your module', game: 'From the game', saved: 'As it was last saved' }[scene.state] ?? '';
+  $('state').textContent = { preview: `${scene.number ? `Preview ${scene.number}` : 'Only a preview'}. Nothing is in your module yet`, made: 'It is in your module', game: 'From the game', sounds: 'Listen, and take the one you like', saved: 'As it was last saved' }[scene.state] ?? '';
   $('state').classList.toggle('made', scene.state === 'made');
   $('yes').hidden = scene.state !== 'preview';
   $('facts').querySelector('dl').replaceChildren(...(scene.facts ?? []).flatMap(([name, value, color]) => {

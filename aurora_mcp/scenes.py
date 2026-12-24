@@ -5,6 +5,7 @@ import hashlib
 import itertools
 import json
 import math
+import struct
 import time
 from pathlib import Path
 from typing import NamedTuple
@@ -17,10 +18,13 @@ import doll
 import hakbox
 import modeltext
 import palette
+import soundbook
 import stage
 import tilebook
 import tilesense
+import voices
 import wardrobe
+import wavebox
 from module_check import load_gff
 from terrain import TILE
 
@@ -45,6 +49,7 @@ class Piece(NamedTuple):
     high: tuple
     facts: list = []  # [name, value, color or nothing]
     notes: list = []
+    voice: tuple | None = None  # (table, row) that says how it sounds
 
 
 def adjusted(entry):
@@ -158,7 +163,8 @@ class Stage:
             self.dolls[key] = made._replace(model=None, moves=[move[0] for move in made.moves]), file, low, high
         made, file, low, high = self.dolls[key]
         thing = {"model": file, "turn": 180, "name": name or made.look, "start": start if start in made.moves else made.start}
-        return Piece(thing, (-high[0], -high[1], low[2]), (-low[0], -low[1], high[2]), [["Height", f"{high[2] - max(0, low[2]):.2f} m"]], made.notes)
+        return Piece(thing, (-high[0], -high[1], low[2]), (-low[0], -low[1], high[2]), [["Height", f"{high[2] - max(0, low[2]):.2f} m"]], made.notes,
+                     ("soundset", fields.get("SoundSetFile", 0xFFFF)))
 
     def placeable(self, fields, name=""):
         cells = self.row("placeables", int(fields.get("Appearance", 0)))
@@ -175,7 +181,7 @@ class Stage:
             facts.append(["Opens", "yes"])
         if thing.get("lamp"):
             facts.append(["Gives light", "yes", hex_of(thing["lamp"][3:6])])
-        return Piece(thing, low, high, facts, about.get("missing", []))
+        return Piece(thing, low, high, facts, about.get("missing", []), None if fields.get("Static", 1) else ("placeableobjsnds", cells.get("SOUNDAPPTYPE") or 0))
 
     def door(self, fields, name=""):
         kind = int(fields.get("Appearance", 0) or 0)
@@ -247,9 +253,54 @@ class Stage:
         scene = {"title": title, "said": said, "state": state, "things": things, "size": box, "facts": facts, "notes": [note for p in pieces for note in p.notes]}
         if len(pieces) > 1:
             scene["tags"] = [[round(tag[0] - middle, 3), round(tag[1], 3), 0, tag[3]] for tag in tags]
+        if len(pieces) == 1:
+            scene["heard"] = self.heard(*pieces[0].voice) if pieces[0].voice else None
         if highest > BIG and not any("pause1" == p.thing.get("start") for p in pieces):
             scene["person"] = self.person()
         return self.written(name, scene | more)
+
+    # ---- sounds ------------------------------------------------------------------------------------------------
+    def sound(self, data):
+        """Keeps a sound for the page -> its file, or None if nobody can play it. A browser knows .mp3, but not the packed .wav of the game"""
+        data = data.removeprefix(wavebox.MARK)
+        plain, ending = data[:4] == b"RIFF" and data[20:22] == b"\1\0", "wav" if data[:4] == b"RIFF" else "mp3"
+        path = self.folder / "sounds" / f"{hashlib.sha1(data).hexdigest()[:20]}.{ending}"
+        if not path.exists():
+            path.parent.mkdir(exist_ok=True)
+            try:
+                path.write_bytes(data if plain or ending == "mp3" else wavebox.written(wavebox.read(data)))
+            except ValueError:
+                return None
+        return f"sounds/{path.name}"
+
+    def voices_of(self, names):
+        """[[what it is, [files]]] from {what it is: names of sounds}"""
+        out = []
+        for what, some in names.items():
+            files = [self.sound(data) for name in dict.fromkeys(filter(None, some)) if (data := self.pictures.find(f"{name.lower()}.wav") or soundbook.data_of(name))]
+            if files := [file for file in files if file]:
+                out.append([{"battlecry": "Battle cry", "select": "Selected"}.get(what, what.capitalize()), files])
+        return out
+
+    def heard(self, table, row):
+        """How a creature or a placeable sounds, from its row in soundset.2da or placeableobjsnds.2da"""
+        try:
+            cells = self.row(table, int(row))
+            if table == "soundset":
+                entries = voices.read_set(self.pictures.find(f"{str(cells.get('RESREF')).lower()}.ssf") or b"SSF V1.0" + bytes(32))
+                return self.voices_of({what: [entries.get(n, ("",))[0] for n in numbers] for what, numbers in voices.KINDS.items()})
+            return self.voices_of({what: [cells.get(column)] for what, column in (("opens", "OPENED"), ("closes", "CLOSED"), ("used", "USED"), ("breaks", "DESTROYED"), ("locked", "LOCKED"))})
+        except (ValueError, struct.error):
+            return []
+
+    def listen(self, title, rows):
+        """A list to listen to. rows: see soundbook.find"""
+        shown = []
+        for row in rows:
+            files = [[name, self.sound(data)] for name in row.get("variants", ())[:9] if (data := soundbook.data_of(name, self.haks))]
+            one = {**row, "data": None, "near": None, "file": self.sound(row["data"]), "variants": [pair for pair in files if pair[1]]}
+            shown.append({key: value for key, value in one.items() if value not in (None, [], False)})
+        return self.written(title, {"title": title, "state": "sounds", "sounds": shown})
 
     def written(self, name, scene):
         """-> its id. The page reads the file"""

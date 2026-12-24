@@ -52,6 +52,9 @@ def tidy(folder, old=OLD, most=MOST):
             scene.unlink(missing_ok=True)
             continue
         used.add(f"{scene.stem}.jpg")
+        for sound in {name.decode() for name in re.findall(rb"sounds/(\w+\.\w+)", scene.read_bytes())} - used:
+            used.add(sound)
+            size += (folder / "sounds" / sound).stat().st_size if (folder / "sounds" / sound).is_file() else 0
         for model in set(re.findall(rb"models/(\w+)\.glb", scene.read_bytes())):
             path = folder / "models" / f"{model.decode()}.glb"
             if path.name in used or not path.is_file():
@@ -63,7 +66,7 @@ def tidy(folder, old=OLD, most=MOST):
             for picture in {name.decode() for name in re.findall(rb"pictures/(\w+\.\w+)", words)} - used:
                 used.add(picture)
                 size += (folder / "pictures" / picture).stat().st_size if (folder / "pictures" / picture).is_file() else 0
-    for path in [p for name in ("models", "pictures", "shots", "things") for p in (folder / name).glob("*") if p.is_file()]:
+    for path in [p for name in ("models", "pictures", "shots", "sounds", "things") for p in (folder / name).glob("*") if p.is_file()]:
         if path.name not in used and age(path) > 3600:
             path.unlink(missing_ok=True)
 
@@ -118,9 +121,9 @@ class Browser:
         self.server.stdin.write(json.dumps(what).encode() + b"\n")
         self.server.stdin.flush()
 
-    def show(self, scene, seconds=25, how="browser"):
+    def show(self, scene, seconds=25, how="browser", picture=True):
         """Shows a scene -> (the page's own picture of it or None, what to say about it). how: "browser" opens it by itself, "address" only tells where it is, "off" only draws the
-        picture for the agent, "" shows it only on a page that is open"""
+        picture for the agent, "" shows it only on a page that is open. picture: false if nobody needs one"""
         self.start()
         while not self.said.empty():
             self.said.get_nowait()
@@ -135,10 +138,12 @@ class Browser:
                         why = "no browser is set as the usual one"
             if why or how == "address":
                 said = f"The page did not open by itself{f': {why}' if why else ''}. Tell the user its address: {self.url}"
-            if said or how == "off":
+            if picture and (said or how == "off"):
                 unseen = hidden(self.url, self.folder, gently=bool(why))
             if not unseen and (said or how in ("off", "")):
                 return None, said
+        if not picture:
+            return None, said
         try:
             shot, trouble = self.drawn(scene, seconds)
         finally:
