@@ -34,6 +34,9 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `delphi.py` | Reads the toolset's own list of controls: drawn labels, icons, colors, text grids. Never writes |
 | `tables.py` | Reads and changes tables: skills, feats, spells, faction feelings, search results |
 | `jobs.py` | Whole jobs in one call: ground, place, new area, properties, blueprints, conversations, links; each saved and checked |
+| `colors.py` | Colors by their names: reads the game's color charts, finds the number for a word, and draws the charts |
+| `wardrobe.py` | Clothes in words: which item is meant, where it goes, and its dyes |
+| `levels.py` | Classes in words: what a class asks for, and the levels before it |
 | `land.py` | Plans ground, heights and roads from the tileset's own tiles, before anything is clicked |
 | `tilebook.py` | What an existing tileset holds, with the names of its palette, its pictures and the original areas made with it |
 | `tilesense.py` | What each tile shows, drawings of tiles, plans and areas, and the look over a finished area |

@@ -8,7 +8,7 @@
 <br>
 <img src="docs/images/badge_windows.svg" alt="Windows 11"> <img src="docs/images/badge_python.svg" alt="Python 3.13 included"> <img src="docs/images/badge_mouse.svg" alt="Your mouse stays yours"> <img src="docs/images/badge_stop.svg" alt="Stop with Ctrl+Alt+End">
 
-**[Start](#-start)** · **[Fast mode](#-fast-mode)** · **[Tilesets](#-tilesets)** · **[Things from a sentence](#-things-from-a-sentence)** · **[New models](#-new-models)** · **[See it work](#-see-it-work)** · **[What it can build](#-what-it-can-build)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)** · **[Patch notes](patchnotes/README.md)**
+**[Start](#-start)** · **[Fast mode](#-fast-mode)** · **[Tilesets](#-tilesets)** · **[People and colors](#-people-clothes-and-colors)** · **[Things from a sentence](#-things-from-a-sentence)** · **[New models](#-new-models)** · **[See it work](#-see-it-work)** · **[What it can build](#-what-it-can-build)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)** · **[Patch notes](patchnotes/README.md)**
 
 </div>
 
@@ -298,6 +298,24 @@ Finished tilesets are in `nwntilemaker\export`.<br>
 Everything you make stays on your computer: git ignores your models, pictures and tilesets.
 
 **The tile maker was made by Gryphoth,** and is published here with his permission. Thank you!
+
+<img src="docs/images/divider.svg" alt="" width="100%">
+
+## 🎨 People, clothes and colors
+
+**Say who they are and what they wear.** They stand there dressed, in the colors you named.
+
+> *Make a red skinned tiefling Blackguard in black full plate with gold trim, with a battleaxe.*
+
+<img src="docs/images/people.jpg" alt="Five people in the toolset, each with the words that made them: a red skinned Blackguard in black armor with gold trim, a ranger in green leather, a Paladin in blue full plate with silver trim, a drow wizard in a purple robe, a half-orc barbarian in dark red leather" width="100%">
+
+- **Colors by their names:** skin, hair, tattoos, and all six dyes of armor, helmets and cloaks.
+- **Dressed in one go:** armor, weapons, shield, rings and boots, each in its place.
+- **Classes in words:** *"Fighter 6, Blackguard 4"* brings hit points, feats, skills and spells, and what a prestige class asks for.
+- **Those you have, too:** *"Dye the captain's armor dark red, and give the guard a green cloak."*
+- **The toolset's own colors come first.** A new texture or model is only made if the game has nothing that fits.
+
+All 176 colors with their numbers: [the charts](docs/USING.md#the-color-charts).
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 

@@ -46,6 +46,7 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 | Transitions | Door to door (also of a turned building) and trigger to trigger, both ways, with arrival waypoints |
 | Whole jobs in one call | `place`, `new_area`, `shape_terrain`, `set_properties`, `edit_blueprint` (item with effects, creature, placeable), `write_conversation`, `make_script`, `link_areas` |
 | Creatures | Stats, tag, equipment, backpack, conversation |
+| People, clothes and colors | Nine made or changed with one call each, with colors, clothes and levels: a Blackguard, an Assassin, two wizards, a cleric, a Paladin, a ranger, a barbarian and a sorcerer. A wolf with claws, a bite and six levels. Rings, helmets and cloaks in other colors. All read back from the saved module. How metal looks was compared with 38 pictures of the toolset |
 | Encounters | Drawn, with a spawn point |
 | Loot | Locked chest with items and random treasure |
 | Items | A copied weapon with its own name, tag, both descriptions and two effects with chosen strength |
@@ -84,5 +85,5 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 ## Not done yet
 - Choosing monsters by level for a party, start to finish.
 - Opened and read, not finished: store, encounter, door, placeable, sound, trigger, waypoint and plot wizards; Rotate Area.
-- Item colors and shapes.
+- Weapons in any color, and glowing ones.
 - Starting the game to preview a module.

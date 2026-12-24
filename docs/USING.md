@@ -71,6 +71,43 @@ Ask what is in a hak, what is broken in it, why two haks don't work together, or
 ones: it starts from the table your module uses now, and puts the result into a hak of your own. It can also join the tables of several haks, so that the
 rows of all of them count. It never changes a hak that someone else made.
 
+## People, clothes and colors
+Say who it is, which colors, and what it wears: "a half-orc barbarian of level 4, green skin, black hair, dark red studded leather, a greataxe". The agent sets
+all of it in the toolset's own window, and compares it with the saved file. It works the same for someone who already stands in an area.
+
+<img src="images/people.jpg" alt="Five people in the toolset, each with the words that made them: a red skinned Blackguard in black armor with gold trim, a ranger in green leather, a Paladin in blue full plate with silver trim, a drow wizard in a purple robe, a half-orc barbarian in dark red leather" width="100%">
+
+- **Clothes:** any item of the palette, with a color before it or after "with": "black full plate with gold trim". Colored ones become items of your module.
+- **Six dyes:** armor, helmets and cloaks have two leathers, two cloths and two metals. One color is enough for all of it. "Trim" is the second of each.
+- **Only a change:** "dye the captain's armor dark red", "no helmet", "a torch in the left hand".
+- **Classes:** "Wizard 5" or "Fighter 6, Blackguard 4". The levels bring hit points, feats, skills and spells. For a prestige class the agent adds what it asks for.
+- **Weapons** come in a few ready-made colors for blade, guard and grip. The agent says which there are.
+- **Good to know:** colors and clothes only show on people. A goblin or a wolf is one whole model: for another color the agent makes a repainted copy.
+  The toolset never draws cloaks on people.
+
+### The color charts
+Say a color in words, or its number from here: "skin 102", "metal 1 number 58". A hak can bring other colors: the agent then reads those.
+
+**Skin**
+
+<img src="images/colors_skin.png" alt="The game's 176 skin colors with their numbers" width="100%">
+
+**Hair**
+
+<img src="images/colors_hair.png" alt="The game's 176 hair colors with their numbers" width="100%">
+
+**Cloth, leather and tattoos**
+
+<img src="images/colors_cloth.png" alt="The game's 176 colors for cloth, leather and tattoos with their numbers" width="100%">
+
+**Metal 1**
+
+<img src="images/colors_metal1.png" alt="The game's 176 colors for the first metal with their numbers" width="100%">
+
+**Metal 2**
+
+<img src="images/colors_metal2.png" alt="The game's 176 colors for the second metal with their numbers" width="100%">
+
 ## Things from a sentence
 Describe a thing and say where it goes: "a mossy oak chest with iron bands, next to the well". The agent makes it without Blender, puts it into a hak of your
 own, `my_things`, and into the palette under Custom.
