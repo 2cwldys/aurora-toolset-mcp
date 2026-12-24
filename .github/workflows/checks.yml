@@ -29,7 +29,10 @@ jobs:
         run: |
           cmd /c .\test.cmd 2>&1 | Tee-Object tests.txt
           if ($LASTEXITCODE) {
-            $said = (Get-Content tests.txt -Tail 70) -join '%0A'
+            # GitHub cuts long messages off: start with the first test that failed
+            $lines = Get-Content tests.txt
+            $first = ($lines | Select-String -Pattern '^(FAIL|ERROR): ' | Select-Object -First 1).LineNumber
+            $said = ($lines | Select-Object -Skip ([Math]::Max(0, $(if ($first) { $first } else { $lines.Count - 50 }) - 1)) -First 60) -join '%0A'
             Write-Output "::error title=Failed tests::$said"
             exit 1
           }
@@ -98,6 +101,7 @@ jobs:
         run: |
           if ! xvfb-run -a linux/aurora.sh test > tests.txt 2>&1; then
             cat tests.txt
-            echo "::error title=Failed tests::$(tail -n 70 tests.txt | tr -d '\r' | sed ':a;N;$!ba;s/\n/%0A/g')"
+            grep -qE '^(FAIL|ERROR): ' tests.txt && sed -nE '/^(FAIL|ERROR): /,$p' tests.txt | head -n 60 > said.txt || tail -n 50 tests.txt > said.txt
+            echo "::error title=Failed tests::$(tr -d '\r' < said.txt | sed ':a;N;$!ba;s/\n/%0A/g')"
             exit 1
           fi
