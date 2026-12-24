@@ -38,6 +38,7 @@ import hardplaces
 import inbox
 import modelbox
 import monsters
+import palette
 from jobs import Jobs, listed, ready
 from land import Land
 from module_check import objects_in
@@ -46,11 +47,13 @@ import preview
 import reference
 import rulebook
 import sharper
+import smithy
 import swatchbook
 import tilebook
 import tilemix
 import tilesense
 import tilesets
+import wardrobe
 from leftovers import Leftovers
 import workshop
 from original import Original, stamp
@@ -463,8 +466,9 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
     edit_blueprint: {"Skin": "red"}, ["armor: black"]."""
     if not values and not wears:
         raise ToolError("Give values, or wears for a creature")
+    wears, forged, pictures = armed(wears)
     work = jobs()
-    return shown("\n".join(["Set and saved: " + ", ".join(work.properties(what, values or {}, wears or ())), *work.notes]))
+    return shown("\n".join(["Set and saved: " + ", ".join(work.properties(what, values or {}, wears)), *work.notes, *forged])) + pictures
 
 
 class Effect(TypedDict):
@@ -483,11 +487,19 @@ def edit_blueprint(kind: Literal["creature", "door", "item", "merchant", "placea
     "Additional Cost": 200}. Items: effects adds effects, such as [{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}], and
     remove_effects takes some away. Objects that are placed or carried already are copies and stay as they are.
     COLORS go here by words, from the toolset's own chart, not by repainting: creatures {"Skin": "red", "Hair": "black", "Tattoo": "blue"}; armor, helmets,
-    cloaks {"Color": "black", "Metal 2": "gold", "Cloth": "dark red"}; weapons {"Color": "gold"}. Creatures: {"Classes": "Fighter 6, Blackguard 4"} brings
-    hit points, feats, skills and spells; skills and feats by name, {"Hide": 8, "Cleave": true}. wears dresses them: ["black full plate with gold trim",
-    "Battleaxe", "left hand: Torch", "armor: dark red" (dyes what it wears), "no helmet"]."""
+    cloaks {"Color": "black", "Metal 2": "gold", "Cloth": "dark red"}; weapons {"Color": "gold"}, and any look at all: {"Glow": "green", "Blade": "black steel",
+    "Runes": "glowing blue", "Gem": "ruby"}. Creatures: {"Classes": "Fighter 6, Blackguard 4"} brings hit points, feats, skills and spells; skills and feats by
+    name, {"Hide": 8, "Cleave": true}. wears dresses them: ["black full plate with gold trim", "a black battleaxe with a purplish red glow", "left hand: Torch",
+    "armor: dark red" (dyes what it wears), "no helmet"]."""
+    wears, forged, pictures = armed(wears)
+    if kind == "item" and (look := smithy.asked(values or {})):  # {"Glow": "green"}
+        title = str((values or {}).get("Item Name") or (copy_of and wardrobe.titled(name.replace("_", " "))) or name)
+        name, forged, pictures = forge([(title, f"{copy_of} {smithy.in_words(look)}" if copy_of else smithy.in_words(look))])
+        values, copy_of = {k: v for k, v in values.items() if k not in look and k != "Item Name"}, None
+        if not values and not effects and not remove_effects:
+            return ["\n".join(forged), *pictures]
     work = jobs()
-    return shown("\n".join([f"Saved {name}: " + ", ".join(work.blueprint(kind, name, values or {}, copy_of, effects or (), remove_effects or (), wears or ())), *work.notes]))
+    return shown("\n".join([f"Saved {name}: " + ", ".join(work.blueprint(kind, name, values or {}, copy_of, effects or (), remove_effects or (), wears)), *work.notes, *forged])) + pictures
 
 
 @tool
@@ -1475,41 +1487,83 @@ class Part(TypedDict):
     profile: NotRequired[list[list[float]]]  # [[radius, z], ...] from below to above
 
 
-def brought_in(hak, files):
-    """Writes the files into a hak and brings it into the open module, if there is one -> what to say. The toolset reads a hak only when it opens a module"""
+def brought_in(hak, files, blueprints=None):
+    """Writes the files into a hak and brings it into the open module, if there is one -> what to say. The toolset reads a hak only when it opens a module.
+    blueprints: {file: bytes} that go into the module itself"""
     write = lambda: hakbox.write(hak, files, backups=DATA / "backups")
     if not (session and session.module.exists() and type(session.desktop)._find_pid()):
+        files = files | (blueprints or {})
         path, fresh = write()
         return f"{'Made' if fresh else 'Changed'} {path}. No module is open: open_module, then add_haks([{path.stem!r}], on_top=True), and it is in the palette."
-    if hakbox.hak_path(hak).stem not in [h.lower() for h in module_haks()]:
+    if not files:
+        jobs().imported(blueprints, DATA / "import")
+        return "The blueprint is in the module and in the palette under Custom. It needed no hak."
+    module, new = session.module, hakbox.hak_path(hak).stem not in [h.lower() for h in module_haks()]
+    close_toolset(True)
+    try:
         path, _ = write()
-        jobs().add_haks([path.stem], on_top=True)
-        how = "is now one of the module's haks"
-    else:
-        module = session.module
-        close_toolset(True)
-        try:
-            path, _ = write()
-        finally:
-            open_module(str(module))
-            for _ in range(4):
-                if not now().opening or now().question():
-                    break
-                finish_opening()
-        if now().opening:
-            raise ToolError(f"{path} is written, but the module isn't open again yet: look, answer what the toolset asks, then add_haks([{path.stem!r}]) for the palette.")
-        how = "was read anew, for which the module was saved, closed and opened again"
+        if new:
+            back_up(module, DATA / "backups")
+            content.put_on_top(module, path.stem)
+    finally:
+        open_module(str(module))
+        for _ in range(4):
+            if not now().opening or now().question():
+                break
+            finish_opening()
+    if now().opening:
+        raise ToolError(f"{path} is written, but the module isn't open again yet: look, answer what the toolset asks, then add_haks([{path.stem!r}]) for the palette.")
+    how = f"{'is now one of the haks of the module' if new else 'was read anew'}, for which the module was saved, closed and opened again"
+    if blueprints:
+        jobs().imported(blueprints, DATA / "import")
     jobs().show_blueprints(DATA / "import")
     return f"{path} {how}. New things are in the palette under Custom."
+
+
+def own_files():
+    """The files of the module that is open, or {}"""
+    return session.check.files() if session and session.module.exists() else {}
+
+
+def item_rows():
+    """The items of the palette, also without a module"""
+    return palette.rows("item", own_files(), module_haks())
+
+
+def forge(lines, hak="my_things"):
+    """Weapons and shields for [(name, sentence)] -> (the code of the first, [what to say], [pictures])"""
+    items, own, haks = item_rows(), own_files(), tuple(module_haks())
+    wishes = [(name, *smithy.wish_of(name, sentence, items, own, haks)) for name, sentence in lines]
+    if unclear := [sentence for (_, sentence), (_, wish, _) in zip(lines, wishes) if not wish]:
+        raise ToolError(f"No weapon or shield is understood in {unclear[0]!r}. Nothing was changed. Such as 'a black battleaxe with gold trim and a purplish red glow', or for the "
+                        "name of a weapon of the module 'with a green glow'.")
+    files, blueprints, made = smithy.built([(name, said, wish) for name, wish, said in wishes], hak, functools.cache(functools.partial(table_for, hak)), own, haks)
+    return made[0].code, [*(smithy.told_of(one) for one in made), brought_in(hak, files, blueprints)], [picture(smithy.picture_of(made))]
+
+
+def armed(wears, hak="my_things"):
+    """What somebody shall wear, after weapons and shields that the editor alone can't make were forged -> (the phrases, [what to say], [pictures])"""
+    phrases = [wears] if isinstance(wears, str) else list(wears or ())
+    if not phrases:
+        return phrases, [], []
+    items, own, haks = item_rows(), own_files(), tuple(module_haks())
+    wishes = [smithy.needed(phrase, items, own, haks) for phrase in phrases]
+    phrases = [f"{wish.slot}{wish.code}" if wish and wish.code else phrase for phrase, wish in zip(phrases, wishes)]
+    if not (new := [wish for wish in wishes if wish and not wish.code]):
+        return phrases, [], []
+    files, blueprints, made = smithy.built([("", wish.sentence, wish.wish) for wish in new], hak, functools.cache(functools.partial(table_for, hak)), own, haks)
+    said, codes = [smithy.told_of(one) for one in made] + [brought_in(hak, files, blueprints)], iter(made)
+    return [f"{wish.slot}{next(codes).code}" if wish and not wish.code else phrase for phrase, wish in zip(phrases, wishes)], said, [picture(smithy.picture_of(made))]
 
 
 @tool
 def make_thing(what: str, name: str = "", area: str = "", x: float | None = None, y: float | None = None, next_to: str = "", size: list[float] | None = None,
                material: str = "", pattern: str = "", trim: str = "", use: Literal["", "static", "usable", "container"] = "", solid: bool | None = None,
                parts: list[Part] | None = None, hak: str = "my_things"):
-    """QUICKEST way to a new placeable with a look of its own, from a plain sentence: "a box of black metal with an X lattice", "a mossy stone altar with
-    glowing blue runes, 2 m wide", "an oak table with two candles and a book on it", "a gravestone that says 'Here lies Bob'". Model, texture, walk map, a lid or
-    lever that moves, sounds and light come by themselves, and it goes into your own hak, the open module and its palette. area with x and y in meters, or next_to,
+    """QUICKEST way to a new placeable, weapon or shield with a look of its own, from a plain sentence: "a box of black metal with an X lattice", "a mossy stone
+    altar with glowing blue runes, 2 m wide", "an oak table with two candles and a book on it", "a gravestone that says 'Here lies Bob'", "a black battleaxe with
+    gold trim and a purplish red glow", "a longsword with a ruby and glowing blue runes", "a flaming scimitar". Model, texture, icon, walk map, a lid or lever that
+    moves, sounds and light come by themselves, and it goes into your own hak, the open module and its palette. area with x and y in meters, or next_to,
     also places it. Several things: one sentence in each line, "Old Chest: a mossy oak chest" gives a name. The same name again changes that thing. Words that were
     not used are named in the answer: say them another way, or use size [wide, deep, high] in meters, material, pattern, trim (material of bands and frames), use.
     Look at the picture in the answer: is it what was wanted? parts: a larger thing of your own from several ones, read guide('things') first."""
@@ -1518,19 +1572,37 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
     if not area and (next_to or x is not None):  # "next to the well": the area that is in front
         if not (area := session and session.front_area() or ""):
             raise ToolError("In which area shall it stand? Give area, too. Nothing was made.")
-    tables = functools.cache(functools.partial(table_for, hak))
-    files, made = workshop.built(what, name, hak, module_haks(), tables, DATA / "for_blender" / "things", size, material, pattern, trim, use, solid, parts)
-    text = [workshop.told_of(one, short=len(made) > 3) for one in made]
-    text.append(brought_in(hak, files))
-    answer = [picture(workshop.picture_of(made))] + [picture(one.film) for one in made if one.film][:2]
+    tables, arms, rest = functools.cache(functools.partial(table_for, hak)), [], str(what)
+    if not parts:
+        items, own, lines = item_rows(), own_files(), workshop.lines_of(what)
+        extra = "".join(f" of {w}" if w is material else f" with {w} trim" for w in (material, trim) if w)
+        named = lambda title: name if len(lines) == 1 and name else title
+        wishes = [smithy.wish_of(named(title), sentence + extra, items, own, tuple(module_haks())) for title, sentence in lines]
+        arms = [(named(title), said, wish) for (title, _), (wish, said) in zip(lines, wishes) if wish]
+        rest = "\n".join(f"{title}: {sentence}" if title else sentence for (title, sentence), (wish, _) in zip(lines, wishes) if not wish)
+    files, blueprints, text, answer, made, held = {}, {}, [], [], [], []
+    if arms:
+        files, blueprints, held = smithy.built(arms, hak, tables, own, tuple(module_haks()))
+        text, answer = [smithy.told_of(one) for one in held], [picture(smithy.picture_of(held))]
+    if rest or not arms:
+        more, made = workshop.built(rest, "" if arms else name, hak, module_haks(), tables, DATA / "for_blender" / "things", size, material, pattern, trim, use, solid, parts)
+        files |= more
+        text += [workshop.told_of(one, short=len(made) > 3) for one in made]
+        answer += [picture(workshop.picture_of(made))] + [picture(one.film) for one in made if one.film][:2]
+    text.append(brought_in(hak, files, blueprints))
     if area:
-        placing = workshop.spots(made, x, y, next_to, lambda: now().check.fields(f"{area}.are"))
+        placing = workshop.spots(made, x, y, next_to, lambda: now().check.fields(f"{area}.are")) if made else []
+        for n, one in enumerate(held):
+            placing.append({"kind": "item", "what": one.code} | ({"next_to": next_to} if x is None and next_to else {"x": (x or 5.0) + 0.8 * n + len(made), "y": y or 5.0}))
         done = shown("\n".join(jobs().place(area, placing)))
-        text.insert(0, f"{done[0]}\nMade, placed in {area} and saved: nothing more to do for {'it' if len(made) == 1 else 'them'}.")
+        text.insert(0, f"{done[0]}\nMade, placed in {area} and saved: nothing more to do for {'it' if len(placing) == 1 else 'them'}.")
         answer += done[1:]
-    else:
+    elif made:
         text.append(f"To place it: place(area, [{{'kind': 'placeable', 'what': {made[0].code!r}, 'x': ..., 'y': ...}}]), in meters.")
-    text.append(f"To change it: make_thing again with name={made[0].title!r}. To go on by hand in Blender: {made[0].file}, then make_placeable.")
+    if held:
+        text.append(f"To give it to somebody: edit_blueprint or set_properties with wears=[{held[0].code!r}]. To change it: make_thing again with name={held[0].title!r}.")
+    if made:
+        text.append(f"To change it: make_thing again with name={made[0].title!r}. To go on by hand in Blender: {made[0].file}, then make_placeable.")
     return ["\n".join(text), *answer]
 
 
