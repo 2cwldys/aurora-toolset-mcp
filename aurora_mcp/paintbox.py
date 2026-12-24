@@ -237,6 +237,7 @@ class Relief:
         self.wide, self.high, self.fine, self.pad = wide, high, scale * 2, 16
         self.size = round(wide * scale) * 2 + 2 * self.pad, round(high * scale) * 2 + 2 * self.pad
         self.heights, self.trim, self.colors = Image.new("L", self.size, 128), Image.new("L", self.size, 0), None  # colors: instead of the material's own
+        self.within = []  # the insides of panels, for what comes into them: [(left, low, right, high)]
 
     def at(self, x, y):
         return self.pad + x * self.fine, self.size[1] - self.pad - y * self.fine
@@ -377,6 +378,7 @@ def panels(relief, unit, around):
     for more, up in ((0, -0.3), (t * 0.12, -0.6), (t * 0.24, -0.9)):
         relief.boxes(fields(more), up)
     relief.boxes(fields(t * 0.9), -0.55 + 0.6)
+    relief.within = fields(t * 0.9)
 
 
 def blocks(relief, unit, around, high=0.55, long=1.3):
@@ -427,28 +429,37 @@ RUNES = ("0024 0422", "0004 0422 2402", "0004 0413 2413", "0004 0412 0212", "000
 
 
 def runes(relief, unit, around):
-    """A row of runes, cut in"""
-    w, h = relief.wide, relief.high
-    chance, lines = random.Random(round(w * 100)), []
+    """A row of runes, cut in; in panels, each has its own"""
+    chance = random.Random(round(relief.wide * 100))
+    if relief.within:
+        for left, low, right, high in relief.within:
+            carved(relief, chance, left, low, right - left, high - low, min(high - low, right - left) * 0.8, False)
+    else:
+        carved(relief, chance, 0, 0, relief.wide, relief.high, unit * 1.2, around)
+
+
+def carved(relief, chance, x0, y0, w, h, most, around):
+    """A row of runes on w x h meters from x0, y0 on, none of them higher than most"""
+    lines = []
 
     def rune(x, low, tall):
         for stroke in chance.choice(RUNES).split():
             a, b, c, d = (int(v) for v in stroke)
             lines.append(((x + (a - 1) * tall / 4, low + b * tall / 4), (x + (c - 1) * tall / 4, low + d * tall / 4)))
     if h > 2.2 * w and not around:  # one below the other
-        tall = min(unit * 1.2, w * 0.6)
+        tall = min(most, w * 0.6)
         many, step = spaced(h * 0.88, tall * 1.45)
         for n in range(many):
-            rune(w / 2, h * 0.06 + step * (n + 0.5) - tall / 2, tall)
+            rune(x0 + w / 2, y0 + h * 0.06 + step * (n + 0.5) - tall / 2, tall)
         relief.bars(lines, tall * 0.1, -0.9, True)
         return
-    tall = min(unit * 1.1, h * 0.5)
+    tall = min(most * 0.92, h * (0.74 if relief.within else 0.5))
     many, step = spaced(w * (1 if around else 0.86), tall * 0.85, around)
-    left, low = 0 if around else w * 0.07, h / 2 - tall / 2
+    left, low = x0 + (0 if around else w * 0.07), y0 + h / 2 - tall / 2
     for n in range(many):
         rune(left + step * (n + 0.5), low, tall)
     relief.bars(lines, tall * 0.1, -0.9, True)
-    if h > tall * 1.6:
+    if h > tall * 1.6 and not relief.within:
         relief.boxes([(-1, y - tall * 0.04, w + 1, y + tall * 0.04) for y in (low - tall * 0.3, low + tall * 1.3)], -0.7)
 
 
