@@ -27,6 +27,7 @@ class Part:
 class Material:
     def __init__(self, name, color, picture, shines):
         self.name, self.color, self.picture, self.shines = name, color, picture, shines  # color: 0 to 1; picture: an RGBA image or None
+        self.ready = None  # what draw() made of it, for the next frame of a film
         self.numbers = None  # for a picture of the game that takes the player's colors: which color where
 
     def image(self, most=1024):
@@ -135,8 +136,9 @@ def read(path):
     return parts
 
 
-def write(path, parts, points=None):
-    """The other way: parts (Blender's directions) as a .glb that Blender opens, an object for each name. points {name: spot}: empties"""
+def write(path, parts, bones=None):
+    """The other way: parts (Blender's directions) as a .glb that Blender opens, an object for each name. bones {name: (the one above, spot, turn)}: empties,
+    one inside the other, in the directions of the game, so the first is turned around"""
     raw, views, forms, objects, images, materials, known = bytearray(), [], [], {}, [], [], {}
 
     def put(data):
@@ -163,14 +165,95 @@ def write(path, parts, points=None):
                   {"bufferView": put(b"".join(struct.pack("<2f", u, 1 - v) for u, v in part.laid)), "componentType": 5126, "count": len(spots), "type": "VEC2"},
                   {"bufferView": put(b"".join(struct.pack("<3I", *f) for f in part.faces)), "componentType": 5125, "count": 3 * len(part.faces), "type": "SCALAR"}]
         objects.setdefault(part.name or "model", []).append({"attributes": {"POSITION": at, "TEXCOORD_0": at + 1}, "indices": at + 2, "material": known[id(part.material)]})
-    what = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": list(range(len(objects) + len(points or {})))}], "materials": materials, "accessors": forms, "bufferViews": views,
+    what = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [*range(len(objects)), *([len(objects)] if bones else [])]}], "materials": materials, "accessors": forms, "bufferViews": views,
             "nodes": [{"name": name, "mesh": n} for n, name in enumerate(objects)]
-            + [{"name": name, "translation": [x, z, -y]} for name, (x, y, z) in (points or {}).items()], "meshes": [{"name": name, "primitives": p} for name, p in objects.items()],
+            + empties(bones or {}, len(objects)), "meshes": [{"name": name, "primitives": p} for name, p in objects.items()],
             "buffers": [{"byteLength": len(raw)}], **({"images": images, "textures": [{"source": n} for n in range(len(images))]} if images else {})}
     text = json.dumps(what).encode()
     text += b" " * (-len(text) % 4)
     Path(path).write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(raw)) + struct.pack("<I4s", len(text), b"JSON") + text
                            + struct.pack("<I4s", len(raw), b"BIN\0") + bytes(raw))
+
+
+def empties(bones, first):
+    out, number = [], {name: first + n for n, name in enumerate(bones)}
+    for name, (above, (x, y, z), (a, b, c, w)) in bones.items():
+        if above is None:  # half a turn around the height: people of the game look to +y, Blender's to -y
+            x, y, (a, b, c, w) = -x, -y, (-b, a, w, -c)
+        inside = [n for other, n in number.items() if bones[other][0] == name]
+        out.append({"name": name, "translation": [x, z, -y], "rotation": [a, c, -b, w], **({"children": inside} if inside else {})})
+    return out
+
+
+class Node:
+    """An object of a .glb. above: the name of the one it is on; spot, turn: in the whole; over: from inside the one above it into the whole"""
+    def __init__(self, above, matrix, over):
+        turned = lambda p: (p[0], -p[2], p[1])
+        self.above, self.spot, self.turn, self.over_turn = above, turned(matrix[12:15]), turn_of(matrix), turn_of(over)
+        self.over = lambda p: turned([over[r] * p[0] + over[4 + r] * p[2] - over[8 + r] * p[1] + over[12 + r] for r in range(3)])
+
+
+def turn_of(m):
+    """The turn in a matrix of the file, as a quaternion in Blender's directions"""
+    a, b, c = (unit(m[4 * n:4 * n + 3]) for n in range(3))
+    if sum(x * y for x, y in zip((a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]), c)) < 0:  # mirrored
+        c = tuple(-v for v in c)
+    four = [1 + a[0] + b[1] + c[2], 1 + a[0] - b[1] - c[2], 1 - a[0] + b[1] - c[2], 1 - a[0] - b[1] + c[2]]
+    most = max(range(4), key=lambda n: four[n])
+    s = 2 * math.sqrt(four[most])
+    w, x, y, z = [(s / 4, (b[2] - c[1]) / s, (c[0] - a[2]) / s, (a[1] - b[0]) / s), ((b[2] - c[1]) / s, s / 4, (b[0] + a[1]) / s, (c[0] + a[2]) / s),
+                  ((c[0] - a[2]) / s, (b[0] + a[1]) / s, s / 4, (c[1] + b[2]) / s), ((a[1] - b[0]) / s, (c[0] + a[2]) / s, (c[1] + b[2]) / s, s / 4)][most]
+    return x, -z, y, w
+
+
+def nodes(path):
+    """{name: Node} of a .glb, the ones above first"""
+    data = Path(path).expanduser().read_bytes()
+    what, out = json.loads(data[20:20 + struct.unpack_from("<I", data, 12)[0]]), {}
+    one = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+
+    def walk(number, above, matrix):
+        node = what["nodes"][number]
+        name, m = node.get("name", f"object {number}"), times(matrix, placed(node))
+        out[name] = Node(above, m, matrix)
+        for child in node.get("children", ()):
+            walk(child, name, m)
+    scene = what["scenes"][what.get("scene", 0)] if what.get("scenes") else {"nodes": range(len(what.get("nodes", ())))}
+    for number in scene.get("nodes", ()):
+        walk(number, None, one)
+    return out
+
+
+def animations(path):
+    """{name: (seconds, {object: {"turn": [(time, (x, y, z, w))], "place": [(time, (x, y, z))]}})} of a .glb, in Blender's directions"""
+    data = Path(path).expanduser().read_bytes()
+    size, = struct.unpack_from("<I", data, 12)
+    what, raw = json.loads(data[20:20 + size]), data[28 + size:]
+    out = {}
+
+    def rows(number):
+        spec = what["accessors"][number]
+        code, width = KINDS[spec["componentType"]]
+        many, view = SIZES[spec["type"]], what["bufferViews"][spec["bufferView"]]
+        start, step = view.get("byteOffset", 0) + spec.get("byteOffset", 0), view.get("byteStride") or width * many
+        most = (1 << (8 * width - (code in "bh"))) - 1 if spec.get("normalized") and code != "f" else 1
+        return [tuple(v / most for v in struct.unpack_from(f"<{many}{code}", raw, start + step * n)) for n in range(spec["count"])]
+    for n, spec in enumerate(what.get("animations", ())):
+        found, first, last = {}, 1e9, 0.0
+        for channel in spec["channels"]:
+            kind = {"rotation": "turn", "translation": "place"}.get(channel["target"]["path"])
+            if kind is None or "node" not in channel["target"]:
+                continue
+            sampler = spec["samplers"][channel["sampler"]]
+            times, values = [t for t, in rows(sampler["input"])], rows(sampler["output"])
+            if sampler.get("interpolation") == "CUBICSPLINE":
+                values = values[1::3]
+            first, last = min(first, times[0]), max(last, times[-1])
+            change = (lambda v: (v[0], -v[2], v[1], v[3])) if kind == "turn" else (lambda v: (v[0], -v[2], v[1]))
+            found.setdefault(what["nodes"][channel["target"]["node"]].get("name", ""), {})[kind] = list(zip(times, map(change, values)))
+        if found:
+            out[spec.get("name", f"animation {n}")] = last - first, {name: {k: [(t - first, v) for t, v in keys] for k, keys in both.items()} for name, both in found.items()}
+    return out
 
 
 def unit(v):
@@ -195,9 +278,11 @@ def draw(parts, size, view, margin=0.04, back=None, soft=True, frame=None):
     cx, cy = (left + right) / 2, (low + high) / 2
     depth, dots = [-1e9] * (width * height), [(0, 0, 0, 0)] * (width * height)
     for part, spots in zip(parts, seen):
-        image = part.material.image(256)
-        across, down = image.size
-        pixels = image.get_flattened_data()
+        look = part.material
+        if look.ready is None or look.ready[0] is not look.picture or look.ready[1] != look.color:
+            image = look.image(256)
+            look.ready = look.picture, look.color, image.size, image.get_flattened_data()
+        (across, down), pixels = look.ready[2:]
         for face in part.faces:
             (ax, ay, az), (bx, by, bz), (gx, gy, gz) = (((spots[i][0] - cx) * scale + width / 2, height / 2 - (spots[i][1] - cy) * scale, spots[i][2]) for i in face)
             whole = (bx - ax) * (gy - ay) - (gx - ax) * (by - ay)

@@ -5,12 +5,13 @@ import json
 import math
 import os
 import re
-from struct import pack as bits
+from struct import pack as bits, unpack_from
 import sys
 import tempfile
 import threading
 import time
 import unittest
+import wave
 import zipfile
 from pathlib import Path
 from unittest import mock
@@ -35,6 +36,7 @@ import jobs
 import land
 import modelbox
 import monsters
+import moves
 import module_check
 import palette
 import popups
@@ -44,6 +46,8 @@ import terrain
 import tilebook
 import tilemix
 import tilesense
+import things
+import voices
 import walk
 from leftovers import Leftovers
 from panic import PanicKey
@@ -89,7 +93,7 @@ def glb_of(boxes):
 
 def template(kind, **fields):
     """A small blueprint in place of the game's"""
-    say = lambda v: gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): v}) if isinstance(v, str) else v
+    say = lambda v: gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): v}) if type(v) is str else v
     out = io.BytesIO()
     gff.write(out, gff.Struct(0, TemplateResRef=gff.ResRef("x"), Tag=gff.CExoString("X"), Comment=gff.CExoString(""), **{k: say(v) for k, v in fields.items()}), FileMagic(kind.encode()))
     return out.getvalue()
@@ -389,10 +393,12 @@ class Tests(unittest.TestCase):
         table = hakbox.Table(b"2DA V2.0\n\n Label StrRef ModelName Static SoundAppType\n0 Chest 5645 PLC_A01 0 1\n")
         with mock.patch.object(modelbox, "original_blueprint", lambda file: template("UTP ", LocName="x", Appearance=gff.Dword(3), Static=gff.Byte(1),
                                                                                     Useable=gff.Byte(0), HasInventory=gff.Byte(0), PortraitId=gff.Word(5))):
-            files, said, parts = modelbox.placeable("my_arch", "Old Arch", path, height=4.8, use="usable", table=table)
+            files, said, parts, film = modelbox.placeable("my_arch", "Old Arch", path, height=4.8, use="usable", table=table)
         self.assertEqual(sorted(files), ["my_arch.dds", "my_arch.mdl", "my_arch.pwk", "my_arch.utp", "my_arch_1.dds", "placeables.2da"])
         seen = tilemix.meshes(files["my_arch.mdl"])
         self.assertEqual((len(seen), {name for name, _ in seen}), (36, {"my_arch", "my_arch_1"}))
+        self.assertIsNone(film)  # nothing of it moves, but it shakes when it is hit, and is gone when it breaks
+        self.assertEqual(set(things.checked(files["my_arch.mdl"].decode(), "my_arch")), {"default", "damage", "die", "dead"})
         self.assertAlmostEqual(max(p[2] for _, corners in seen for p, _ in corners), 4.8, 3)
         self.assertIn(b"selfillumcolor 1 1 1", files["my_arch.mdl"])
         self.assertIn("2 separate parts", " ".join(said))  # people can walk through it
@@ -408,6 +414,117 @@ class Tests(unittest.TestCase):
         (HOME / "no.glb").write_bytes(b"not a model at all")
         with self.assertRaisesRegex(ValueError, "no .glb"):
             glb.read(HOME / "no.glb")
+
+    def chest(self, named, back=0.0):
+        """A box with a lid on it, as a .glb with names. back: where the lid has its origin"""
+        def box(name, low, high):
+            spots = [tuple((low, high)[n >> i & 1][i] for i in range(3)) for n in range(8)]
+            faces = [(0, 2, 3), (0, 3, 1), (4, 5, 7), (4, 7, 6), (0, 1, 5), (0, 5, 4), (2, 6, 7), (2, 7, 3), (0, 4, 6), (0, 6, 2), (1, 3, 7), (1, 7, 5)]
+            return glb.Part(wood, spots, [(0, 0, 1)] * 8, [(0, 0)] * 8, faces, name)
+        wood = glb.Material("wood", (0.4, 0.2, 0.1, 1), None, False)
+        path = HOME / named
+        glb.write(path, [box("body", (-0.5, -0.3, 0), (0.5, 0.3, 0.5)), box("lid", (-0.5, -0.3, 0.5), (0.5, 0.3, 0.7))])
+        return path
+
+    PLACEABLES = b"2DA V2.0\n\n Label StrRef ModelName Static SoundAppType\n0 Chest 5645 PLC_A01 0 1\n"
+    NOISES = b"2DA V2.0\n\n Label ArmorType Opened Closed Destroyed Used Locked\n0 chest_large wood op cl br **** lk\n1 lever wood **** **** br us lk\n"
+
+    def thing(self, path, use="usable", **more):
+        old = template("UTP ", LocName="x", Appearance=gff.Dword(3), Static=gff.Byte(1), Useable=gff.Byte(0), HasInventory=gff.Byte(0), PortraitId=gff.Word(5),
+                       AnimationState=gff.Byte(0), OnUsed=gff.ResRef(""), Plot=gff.Byte(0))
+        with mock.patch.object(modelbox, "original_blueprint", lambda file: old), mock.patch.object(things, "game", lambda: {"as_creak.wav": b""}):
+            files, said, parts, film = modelbox.placeable("my_box", "My Box", path, use=use, table=hakbox.Table(self.PLACEABLES),
+                                                          tables=lambda name: hakbox.Table(self.NOISES), **more)
+        return files, " ".join(said), things.checked(files["my_box.mdl"].decode(), "my_box"), gff.read(io.BytesIO(files["my_box.utp"]))[0], film
+
+    def test_a_placeable_opens(self):
+        path = self.chest("chest.glb")
+        files, said, made, blueprint, film = self.thing(path, wanted={"open": {"seconds": 0.6, "parts": {"lid": [-90, 0, 0]}}, "hinges": {"lid": "back bottom"}},
+                                                        sounds={"open": "as_creak", "close": "grunt"})
+        self.assertEqual(set(made), {"default", "close", "close2open", "open", "open2close", "damage", "die", "dead"})
+        there = {"my_box.mdl": files["my_box.mdl"]}
+        with mock.patch.object(monsters, "game", lambda: there), mock.patch.object(moves, "game", lambda: there):
+            bones, _, _ = monsters.skeleton("my_box")
+            opened = moves.places_at(bones, made["open"], 0)
+            shut = moves.places_at(bones, made["close2open"], 0)
+            self.assertEqual([round(v, 3) for v in opened["lid"][0]], [0, 0.3, 0.5])  # it turns around the edge at the back
+            front = moves.rotated((0, -0.6, 0), opened["lid"][1])
+            self.assertEqual([round(v, 3) for v in front], [0, 0, 0.6])  # and its front is on top
+            self.assertEqual([round(v, 3) for v in moves.rotated((0, -0.6, 0), shut["lid"][1])], [0, -0.6, 0])
+            self.assertIn("lid 90°", " ".join(moves.studied(bones, moves.found_in("my_box", None))))
+        self.assertEqual((blueprint["Static"], blueprint["Useable"], blueprint["AnimationState"], str(blueprint["OnUsed"])), (0, 1, 2, "x2_plc_used_opn"))
+        noises = hakbox.Table(files["placeableobjsnds.2da"])
+        self.assertEqual(noises.rows[2], ["my_box", "wood", "as_creak", "my_box_c", "br", None, "lk"])
+        self.assertEqual(files["my_box_c.wav"][:4], b"RIFF")
+        self.assertEqual(hakbox.Table(files["placeables.2da"]).rows[1][-1], "2")
+        self.assertEqual((film.width, film.height), (6 * 170, 184))
+        self.assertNotIn("CHECK", said)
+        text = files["my_box.mdl"].decode()  # a state that doesn't fit the next one is found
+        broken = re.sub(r"(newanim open .*?node dummy lid\n.*?orientationkey\n)[^\n]+", r"\1      0.0 1 0 0 0.3", text, count=1, flags=re.S)
+        with self.assertRaisesRegex(ValueError, "lid jumps from close2open to open"):
+            things.checked(broken, "my_box")
+
+    def test_a_placeable_is_switched_and_never_stops(self):
+        path = self.chest("lamp.glb")
+        files, said, made, blueprint, _ = self.thing(path, wanted={"switch": {"seconds": 1, "slide": {"lid": [0, 0, 0.4]}, "glow": {"lid": [0.2, 0.8, 1]}},
+                                                     "on": {"seconds": 4, "parts": {"lid": [[0, 0, 0, 0], [4, 0, 0, 360]]}, "glow": {"lid": [[0, 0.2, 0.8, 1], [4, 0.2, 0.8, 1]]}}})
+        self.assertEqual(set(made) - {"damage", "die", "dead", "default"}, {"on", "off", "on2off", "off2on"})
+        self.assertAlmostEqual(moves.widest(made["on"])[1][0], 90, 0)  # a whole turn in 4 s, always at the same speed
+        self.assertAlmostEqual(made["on"].places["lid"][0][1][2], 0.4, 3)  # and as high as the switch has lifted it
+        self.assertEqual((blueprint["AnimationState"], str(blueprint["OnUsed"])), (5, "x2_plc_used_act"))
+        text = files["my_box.mdl"].decode()
+        state = lambda name: text.split(f"newanim {name} ")[1].split(f"doneanim {name} ")[0]
+        self.assertIn("selfillumcolorkey\n      0.0000 0.000 0.000 0.000\n      1.0000 0.200 0.800 1.000", state("off2on"))
+        self.assertIn("selfillumcolorkey\n      0.0000 0.000 0.000 0.000\n    endlist", state("off"))
+        files, said, made, blueprint, _ = self.thing(path, use="static", wanted={"idle": {"seconds": 2, "parts": {"lid": [[0, 0, 0, 0], [1, 0, 0, 40]]}}})
+        self.assertIn("goes back to its beginning", said)
+        self.assertEqual((blueprint["Static"], blueprint["Plot"]), (0, 1))
+        for wanted, wrong in (({"jump": {}}, "No movement 'jump'"), ({"open": {"parts": {"door": [0, 0, 9]}}}, "No object fits 'door'"),
+                              ({"open": {"part": {}}}, "A movement has"), ({"open": {"glow": {"lid": [0, 0, 3]}}}, "0 to 1")):
+            with self.assertRaisesRegex(ValueError, wrong):
+                self.thing(path, wanted=wanted)
+
+    def test_movements_keyframed_in_blender(self):
+        """The lid turns by 90 degrees around the height in one second, and jerks when the keys are too close"""
+        data = self.chest("keyed.glb").read_bytes()
+        size, = unpack_from("<I", data, 12)
+        what, raw = json.loads(data[20:20 + size]), data[28 + size:]
+        for seconds, jerks in ((1.0, False), (0.05, True)):
+            made, more = json.loads(json.dumps(what)), bits("<2f", 0, seconds) + bits("<8f", 0, 0, 0, 1, 0, math.sin(math.pi / 4), 0, math.cos(math.pi / 4))
+            at = len(made["accessors"])
+            made["bufferViews"] += [{"buffer": 0, "byteOffset": len(raw), "byteLength": 8}, {"buffer": 0, "byteOffset": len(raw) + 8, "byteLength": 32}]
+            made["accessors"] += [{"bufferView": len(made["bufferViews"]) - 2, "componentType": 5126, "count": 2, "type": "SCALAR"},
+                                  {"bufferView": len(made["bufferViews"]) - 1, "componentType": 5126, "count": 2, "type": "VEC4"}]
+            lid = next(n for n, node in enumerate(made["nodes"]) if node["name"] == "lid")
+            made["animations"] = [{"name": "open.001", "samplers": [{"input": at, "output": at + 1}], "channels": [{"sampler": 0, "target": {"node": lid, "path": "rotation"}}]}]
+            text = json.dumps(made).encode()
+            text += b" " * (-len(text) % 4)
+            path = HOME / "keyed2.glb"
+            path.write_bytes(bits("<4sII", b"glTF", 2, 28 + len(text) + len(raw + more)) + bits("<I4s", len(text), b"JSON") + text + bits("<I4s", len(raw + more), b"BIN\0") + raw + more)
+            _, said, states, _, _ = self.thing(path)
+            self.assertEqual("jerks" in said, jerks)
+            self.assertEqual([round(v, 3) for v in moves.rotated((1, 0, 0), states["open"].turns["lid"][0][1])], [0, 1, 0])  # against the clock from above, as in Blender
+
+    def test_sounds_of_a_monster(self):
+        entries = {1: ("a_bat1", 0xFFFFFFFF), 18: ("a_ded", 5)}
+        self.assertEqual({k: v for k, v in voices.read_set(voices.write_set(entries)).items() if v[0]}, entries)
+        files, said = voices.sound_set("my_ape", {"attack": ["growl", "hiss"], "death": "moan"}, entries)
+        made = voices.read_set(files["my_ape.ssf"])
+        self.assertEqual([made[n][0] for n in (1, 11, 12, 13, 18)], ["a_bat1", "my_ape_atk1", "my_ape_atk2", "my_ape_atk1", "my_ape_ded1"])
+        with wave.open(io.BytesIO(files["my_ape_atk1.wav"])) as file:
+            self.assertEqual((file.getnchannels(), file.getsampwidth()), (1, 2))
+        self.assertNotEqual(voices.made("growl", 1), voices.made("growl", 2))
+        stereo = io.BytesIO()
+        with wave.open(stereo, "wb") as file:
+            file.setnchannels(2)
+            file.setsampwidth(1)
+            file.setframerate(8000)
+            file.writeframes(bytes([128, 255] * 400))
+        (HOME / "two.wav").write_bytes(stereo.getvalue())
+        with wave.open(io.BytesIO(voices.from_file(HOME / "two.wav"))) as file:
+            self.assertEqual((file.getnchannels(), file.getnframes()), (1, 400))
+        with self.assertRaisesRegex(ValueError, "no file and no voice"):
+            voices.sound_set("my_ape", {"attack": "meow"})
 
     def test_a_model_becomes_an_item(self):
         """A stick of 1 m with a crossbar: as a sword, and as a helmet with a picture or with the player's colors"""
@@ -585,7 +702,7 @@ class Tests(unittest.TestCase):
         self.addCleanup(monsters.blueprints.cache_clear)
         with mock.patch.object(monsters, "game", lambda: there), mock.patch.object(modelbox, "game", lambda: there), mock.patch.object(glb, "read", named), \
                 mock.patch.object(modelbox, "original_blueprint", lambda file: there[file]):
-            files, said, parts, face = monsters.monster("my_beast", "My Beast", path, "test beast", 2, tables=tables.get)
+            files, said, parts, face, film = monsters.monster("my_beast", "My Beast", path, "test beast", 2, tables=tables.get)
             text = files["my_beast.mdl"].decode()
             self.assertIn("setsupermodel my_beast c_older\n", text)
             self.assertIn("setanimationscale 1.0000\n", text)  # 0.5 of the creature, twice as large
@@ -605,6 +722,28 @@ class Tests(unittest.TestCase):
             self.assertEqual((made["Appearance_Type"], made["PortraitId"]), (2, 1))
             self.assertEqual([Image.open(io.BytesIO(files[f"po_my_beast_{c}.tga"])).size for c in "hlmst"], [(256, 512), (128, 256), (64, 128), (32, 64), (16, 32)])
             self.assertNotIn("CHECK", " ".join(said))
+            older = "\n".join(f"newanim {name} c_test\n  length {long}\n  transtime 0.2\n  animroot c_test\n{more}  node dummy c_test\n    parent NULL\n  endnode\n"
+                              "  node dummy trunk\n    parent c_test\n  endnode\n  node dummy arm\n    parent trunk\n    orientationkey\n      0.0 0 1 0 1.5708\n"
+                              f"      {long / 2} 0 1 0 1.2\n      {long} 0 1 0 1.5708\n    endlist\n  endnode\n  node dummy head\n    parent trunk\n  endnode\n"
+                              f"doneanim {name} c_test" for name, long, more in (("cpause1", 2.0, ""), ("ca1slashl", 1.0, "  event 0.5 hit\n")))
+            there["c_older.mdl"] = beast.replace(b"c_test", b"c_older").replace(b"donemodel", older.replace("c_test", "c_older").encode() + b"\ndonemodel")
+            moves.whole.cache_clear()
+            self.addCleanup(moves.whole.cache_clear)
+            with mock.patch.object(moves, "game", lambda: there):
+                moved, told, *_, film = monsters.monster("my_beast", "My Beast", path, "test beast", 2, tables=tables.get, wanted={
+                    "idle": {"seconds": 4, "bones": {"head": [[0, 0, 0, 0], [2, 0, 0, 30]]}}, "attack": {"bones": {"arm": [[0, 0, 0, 0], [0.5, 0, 40, 0], [1, 0, 0, 0]]}}})
+                self.assertIn("all 2 movements there, 2 of them its own", " ".join(told))
+                own = moved["my_beast.mdl"].decode()
+                idle = moves.from_text("cpause1", own.split("newanim cpause1")[1].split("doneanim")[0], 1.0)
+                self.assertEqual((idle.long, idle.turns["head"][0][1], idle.turns["head"][-1][1]), (4, idle.turns["head"][-1][1], idle.turns["head"][0][1]))  # a loop
+                self.assertIn("event 0.5000 hit", own.split("newanim ca1slashl")[1])  # the moment of the blow stays
+                self.assertEqual(film.height, 2 * 184)
+                for bad, why in ((own.replace("event 0.5000 hit", "event 0.5000 miss"), "lost its events"), (own.replace("newanim ca1slashl", "newanim cslap"), "is no movement"),
+                                 (own.replace("  node dummy arm\n    parent trunk", "  node dummy arm\n    parent head", 1), "other bones")):
+                    with self.assertRaisesRegex(ValueError, why):
+                        moves.compatible(bad, "my_beast", monsters.skeleton("c_test")[0], "c_test", 2)
+                with self.assertRaisesRegex(ValueError, "The game times ca1slashl itself"):
+                    monsters.monster("my_beast", "x", path, 1, tables=tables.get, wanted={"attack": {"seconds": 3}})
             again = monsters.monster("my_beast", "My Beast", path, 1, tables=tables.get)[0]  # made again: the same row
             self.assertEqual(len(hakbox.Table(again["appearance.2da"]).rows), 3)
             written, parts, points = monsters.for_blender(1, tables["appearance"], HOME / "for_blender")

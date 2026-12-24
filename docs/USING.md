@@ -68,7 +68,9 @@ table your module uses now, and puts the result into a hak of your own. It never
 Say what you want, such as "a well with a roof and a lantern", or give the agent a `.glb` file. It makes a placeable of it in a hak of your own: you
 find it in the palette under Custom. Say whether people can use it, whether it holds items, and how tall it is. Whoever plays the module needs that hak.
 Weapons, shields, helmets, armor, monsters and other things work the same way. They come with an inventory icon, and look right in the hand and on the ground.
-Only use models that are yours or that you may use.
+Say what should move: "the lid opens", "the wheel turns all the time", "it looks around while it waits". Monsters and placeables can also have their own
+sounds, from your files or made by the agent. Listen to them: the agent can't.
+Only use models, pictures and sounds that are yours or that you may use.
 
 ## Stop: Ctrl+Alt+End
 Works from any program, and stops everything at once, even halfway through a step. It stays stopped. To go on, tell Claude to

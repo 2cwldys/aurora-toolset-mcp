@@ -23,6 +23,22 @@ Everything here goes: model it in Blender, export a `.glb`, call one tool, `add_
 - `height` makes it as tall as you say. Without it the size is as modeled.
 - `cells` sets other columns, such as `{"LightColor": "...", "SoundAppType": 18}`. Look at a similar row with `read_2da("placeables", ...)` first.
 
+### Placeables that move
+Keep what moves as an object of its own, with a clear name, its origin where it turns (Blender: Set Origin): a lid at its hinge, a wheel at its axle.
+What sits on it is its child (parent it), then it goes along. `study_movements("Chest1")` shows how the game's own do it.
+- The game knows these: **idle** (all the time: a mill, a floating stone), **open** (from closed to open), **switch** (from off to on: a lever), **on** (a loop
+  while it is on). Closing and switching off run backwards by themselves. A shake when hit and sinking when destroyed are always added.
+- **By numbers:** `movements={"open": {"seconds": 0.7, "parts": {"lid": [-105, 0, 0]}}}`: degrees around Blender's x, y, z. -x opens a lid that is hinged
+  at the back. Rows of [time, x, y, z] for more: `{"idle": {"parts": {"rotor": [[0,0,0,0], [8,0,360,0]]}}}`. "slide": the same in meters. "glow": rows of
+  time, r, g, b (0 to 1). "fade": rows of time and 0 to 1. A loop ends as it begins; whole turns do.
+- Origin in the wrong place? `"hinges": {"lid": "back bottom"}` or a spot [x, y, z].
+- **In Blender:** one action for each movement, pushed to an NLA track called idle, open, switch or on; export with animations, mode NLA_TRACKS. With
+  quaternions use `q.make_compatible(the key before)`, linear keys for steady turning.
+- `sounds="chest_small"` takes a set of the game (placeableobjsnds.2da); `{"open": "C:/creak.wav", "use": "as_sw_lever1", "like": "lever"}` its own: open,
+  close, use, break, locked, from files, sounds of the game or voices made here.
+- `use="container"`: the game opens and closes it. `use="usable"`: a click opens it or switches it on, the next one back, by a script of the game.
+- The toolset plays idle (and on, if the blueprint's initial state says so). Opening is only seen in the game. Look at the film strip in the answer.
+
 ## Items
 `make_item(hak, code, name, model, base)`, for example `make_item("my_things", "rune_sword", "Rune Sword", "C:/work/sword.glb", "longsword")`. One
 model gives all of it: in the hand or on the body, on the ground, and the picture in the inventory, in the size of that kind of item.
@@ -61,7 +77,7 @@ model gives all of it: in the hand or on the body, on the ground, and the pictur
 - Look at it worn: give it to creatures of different races, place them, and look from the front. Bends and walking only show in the game.
 
 ## Monsters, animals and people
-1. Choose a creature of the game with a similar build: its bones and movements become those of the new one. Two legs and long arms: Troll, Ogre,
+1. Choose a creature of the game with a similar build, the donor: its bones and movements become those of the new one. Two legs and long arms: Troll, Ogre,
    Golem_Stone, Umberhulk. Four legs: Wolf, Bear_Dire, Boar. More: Spider_Giant, Dragon_Red, Bat.
 2. `model_for_blender("Troll")` writes it with its bones. Import it: base_... is its body, the empties bone_... are where each bone begins.
 3. Model the new one around it: same pose, same height, shoulders, elbows, hips and knees in the same places. Everything else is free: horns, a
@@ -76,7 +92,39 @@ model gives all of it: in the hand or on the body, on the ground, and the pictur
 - The blueprint has the abilities, attacks and scripts of the creature. Change them with edit_blueprint, then verify_creature.
 - The portrait shows the head: the bones with head, face, jaw, skull or neck in their names.
 - Look at it beside the original, from the front. How it walks and fights only shows in the game: ask the user to look.
-- Not possible yet: movements of its own, and creatures that change their clothes. People who wear armor get a new armor instead (above).
+- Not possible yet: creatures that change their clothes. People who wear armor get a new armor instead (above).
+
+### A creature of the game, repainted
+Leave out `model`: then it is the donor's own body. `textures={"all": "#5a9ad0"}` gives it a color and keeps light and dark; `{"c_troll": "C:/ice.png"}` puts
+another picture in place of one. The answer lists its pictures. To paint on the old one: `model_for_blender` has it inside. Its flames and lights are left out.
+
+### Movements of its own
+**Study first:** `study_movements("Troll")` lists all, `study_movements("Troll", ["attack"])` tells one in full. What makes a movement good, in the game's own:
+- It begins against its direction, then goes: a blow winds up for a third of its time, hits in the middle, and swings out.
+- The body leads, the limbs follow a moment later: pelvis, torso, upper arm, forearm, hand. Not all at the same time.
+- Weight: heavy ones are slow, bend more, and the hip sinks before a blow. Small ones are quick with small angles.
+- One foot is always on the ground, except in a run. An idle breathes: 2 to 8 degrees in the torso, less in the head, arms a little later.
+- In a walk the feet push back as far as WALKDIST in appearance.2da says. It is measured and set for you.
+- CHECK lines in the answer name what sinks, floats or jerks. Correct it and make it again.
+
+All movements come from the donor. Only what you name becomes new: idle, walk, run, attack, bite, reach, ready, hurt, taunt, dodge, parry, knocked down, dying,
+dead, spasm, cast, conjure, talk, or a name of the game such as ca1stab.
+- **Quickest, the donor's changed:** `movements={"idle": {"seconds": 4, "bones": {"torso_g": [[0,0,0,0], [2,20,0,0], [4,0,0,0]], "neck_g": [0,0,25]}}}`. A row is
+  time and degrees: nodding forward, leaning to its right, turning to its left. One row [x, y, z] holds for all the time. "lift": rows of time and meters
+  move the whole body. "alone": true starts from the standing pose without the donor's movement.
+- **In Blender:** `model_for_blender` has the bones as empties inside one another. Rotate the empties bone_..., one action for each movement, each pushed to
+  an NLA track with the name of the movement: "walk", "taunt". Export with animations, mode NLA_TRACKS, and give it as `movements_file`. What has no keys
+  does what it does in the donor's movement.
+- The answer shows each new movement as a row of pictures. Look at it: feet on the ground, no arm through the belly, a blow that hits in the middle.
+- **Compatible, or nothing is made:** the same bones as the donor, the same moment of the blow and the steps, loops that close, and every movement of the
+  donor still there. Only idle, taunt and spasm may have another length; the game times the others.
+- `seconds` for a calm idle: 3 to 6. Small angles (5 to 15) look alive, large ones like a puppet.
+
+### Sounds of its own
+`sounds={"attack": ["C:/a.wav", "growl"], "hurt": "grunt", "death": "moan", "battlecry": "roar"}`. Also near death, select, hello, taunt. What is missing comes from
+the donor; `"like": "Wolf"` takes another creature's. Voices made here: growl, roar, grunt, screech, hiss, moan, squeal, rumble (stone), chitter (insects).
+They are deeper for a larger size, and different for each monster. You can't hear them: ask the user to listen. Files: .wav or .mp3, 0.3 to 3 s, one channel is
+best, and only what the user may use.
 
 ## The game's models as a measure
 `model_for_blender("wswls_t_011")` writes any model of the game for Blender, to compare size and style. Don't put the game's or anyone else's models into

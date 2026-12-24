@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 25 | 2026-12-24 | [Movements, understood and made](0025-movements.md) |
 | 24 | 2026-12-24 | [Armor piece by piece](0024-armor-piece-by-piece.md) |
 | 23 | 2026-12-24 | [Helmets are closed](0023-helmets-are-closed.md) |
 | 22 | 2026-12-24 | [Every open helmet has a face](0022-every-open-helmet-has-a-face.md) |

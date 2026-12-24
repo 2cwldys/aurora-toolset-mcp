@@ -134,9 +134,9 @@ def dummy(name, parent, spot):
     return f"node dummy {name}\n  parent {parent}\n  position " + " ".join(f"{v:.4f}" for v in spot) + "\n  orientation 0 0 0 0\nendnode"
 
 
-def model(name, nodes, kind="CHARACTER", over="NULL", scale=1):
+def model(name, nodes, kind="CHARACTER", over="NULL", scale=1, moves=()):
     return "\n".join([f"newmodel {name}", f"setsupermodel {name} {over}", f"classification {kind}", f"setanimationscale {scale:.4f}", f"beginmodelgeom {name}",
-                      f"node dummy {name}\n  parent NULL\nendnode", *nodes, f"endmodelgeom {name}", f"donemodel {name}", ""]).encode("ascii")
+                      f"node dummy {name}\n  parent NULL\nendnode", *nodes, f"endmodelgeom {name}", *moves, f"donemodel {name}", ""]).encode("ascii")
 
 
 # ---- placeables ------------------------------------------------------------------
@@ -217,37 +217,80 @@ def walk_map(name, areas, low, high):
                       dummy(f"{name[-3:]}_pwk_use02", base, (middle, high[1] + 0.45, 0)), ""]).encode("ascii")
 
 
-def placeable(code, title, path, height=None, solid=True, use="static", haks=(), table=None, cells=None):
-    """-> ({file: bytes}, [what to say], [parts])"""
+def placeable(code, title, path, height=None, solid=True, use="static", haks=(), table=None, cells=None, wanted=None, sounds=None, tables=None):
+    """wanted: movements by numbers (see things.py), more of them may be in the file. sounds: a kind of the game, or {"open": file...}
+    -> ({file: bytes}, [what to say], [parts], a picture of its movements or None)"""
+    import moves
+    import things
     code = short(code)
     parts, said = opened(path, height)
     low, high = glb.box(parts)
+    raw, shift = glb.box(glb.read(path)), (0.0, 0.0, 0.0)
+    scale = height / (raw[1][2] - raw[0][2]) if height else 1.0
     if not (low[0] - 0.05 <= 0 <= high[0] + 0.05 and low[1] - 0.05 <= 0 <= high[1] + 0.05):
-        parts = [p.moved(lambda q: (q[0] - (low[0] + high[0]) / 2, q[1] - (low[1] + high[1]) / 2, q[2])) for p in parts]
+        shift = -(low[0] + high[0]) / 2, -(low[1] + high[1]) / 2, 0.0
+        parts = [p.moved(lambda q: tuple(a + b for a, b in zip(q, shift))) for p in parts]
         low, high = glb.box(parts)
         said.append("Its origin was outside of it, so it was moved to the middle.")
     if abs(low[2]) > 0.02:
         said.append(f"Its lowest spot is {abs(low[2]):.2f} m {'above' if low[2] > 0 else 'under'} the ground, as it was modeled.")
     names, files = pictures(parts, code)
     middle, tall = ((low[0] + high[0]) / 2, (low[1] + high[1]) / 2), high[2]
-    nodes = [mesh(p, f"{code}_g{n}", code, bitmap) for n, (p, bitmap) in enumerate(zip(parts, names))]
+    moved, film, films = bool(wanted or glb.animations(path)), None, []
+    if moved or use != "static":  # what can be hit or used gets states
+        by_material = {p.material.name + str(p.material.color): bitmap for p, bitmap in zip(parts, names)}
+        pieces = [p.moved(lambda q: tuple(v * scale + d for v, d in zip(q, shift))) for p in glb.read(path)]
+        bones, grouped, made, by_bone, told = things.moving(code, pieces, path, wanted, scale, shift, high[2], True)
+        nodes, films = things.written(code, bones, grouped, made, by_bone, lambda m: by_material[m.name + str(m.color)])
+        said += told
+        if moved:
+            film = moves.film(pieces, bones, {k: made[k][0] for k in ("default", "close2open", "off2on", "on") if k in made and (made[k][0].long > 0.1 or len(made) < 5)}
+                              or {"default": made["default"][0]})
+            said.append(f"Its states: {', '.join(sorted(made))}. Moving objects: {', '.join(t.name for t in by_bone.values())}.")
+    else:
+        nodes = [mesh(p, f"{code}_g{n}", code, bitmap) for n, (p, bitmap) in enumerate(zip(parts, names))]
     nodes += [dummy(f"{code}_{what}", code, spot) for what, spot in (
         ("hand", (middle[0], low[1], tall * 0.5)), ("head", (*middle, tall)), ("head_hit", (*middle, tall * 0.8)), ("impact", (*middle, tall * 0.5)),
         ("ground", (0, 0, 0)))]
-    files[f"{code}.mdl"] = model(code, nodes)
-    areas = feet(parts) if solid else []
+    files[f"{code}.mdl"] = model(code, nodes, moves=films)
+    if films:
+        things.checked(files[f"{code}.mdl"].decode("ascii"), code)
+    standing = [p for bone, some in grouped.items() for p in some if not any(k.get(bone) and len(k[bone]) > 1 for s in ("default", "on") if s in made
+                                                                             for k in (made[s][0].turns, made[s][0].places))] if moved else parts
+    areas = feet(standing) if solid else []  # what turns all the time, such as the sails of a mill, is in nobody's way
     files[f"{code}.pwk"] = walk_map(code, areas, low, high)
     said.append(f"People walk around {'it' if len(areas) == 1 else f'its {len(areas)} separate parts, and between them where there is room'}." if areas else
                 "People walk through it: it has no walk map." if not solid else "Nothing of it is in the way of people.")
     table = table or hakbox.read_table("placeables", haks)[0]
-    row = put_row(table, "ModelName", code, {"Label": title.replace('"', "'"), "StrRef": None, "ModelName": code, "SoundAppType": 0, "ShadowSize": 1,
+    opens, switches, noise = "open" in made if films else False, "on" in made if films else False, 0
+    if sounds or opens or switches:
+        more, noise, told = things.sounding(code, title, sounds or {}, tables("placeableobjsnds") if tables else hakbox.read_table("placeableobjsnds", haks)[0],
+                                            "lever" if switches and not opens else "chest_large")
+        files |= more
+        said.append(told)
+    row = put_row(table, "ModelName", code, {"Label": title.replace('"', "'"), "StrRef": None, "ModelName": code, "SoundAppType": noise, "ShadowSize": 1,
                                              "BodyBag": 0, "LowGore": None, "Static": 1, **(cells or {})})
     files["placeables.2da"] = table.data()
     say = {"static": (1, 0, 0), "usable": (0, 1, 0), "container": (0, 1, 1)}[use]
-    files[f"{code}.utp"] = blueprint("utp", code, title, {"Appearance": row, "Static": say[0], "Useable": say[1], "HasInventory": say[2], "PortraitId": 0},
+    how = {}
+    if moved:  # what is static stands still in the game
+        say = 0, say[1], say[2]
+        if use == "static":
+            how["Plot"] = 1
+            said.append("Its blueprint is not static, since static things don't move, and it can't be destroyed.")
+        if opens or switches:
+            how["AnimationState"] = 2 if opens else 5
+        if use == "usable" and (opens or switches):
+            how["OnUsed"] = things.SCRIPTS["open" if opens else "on"]
+            said.append(f"A click {'opens it, the next closes it' if opens else 'switches it on, the next off'} (OnUsed: {how['OnUsed']}, a script of the game).")
+        elif use == "container" and opens:
+            said.append("The game opens and closes it by itself when somebody looks inside.")
+        elif opens or switches:
+            said.append(f"A script moves it: AssignCommand(oThing, ActionPlayAnimation({'ANIMATION_PLACEABLE_OPEN' if opens else 'ANIMATION_PLACEABLE_ACTIVATE'})).")
+    files[f"{code}.utp"] = blueprint("utp", code, title, {"Appearance": row, "Static": say[0], "Useable": say[1], "HasInventory": say[2], "PortraitId": 0, **how},
                                      "x3_plc_alchem1", "LocName")
     said.append(f"placeables.2da row {row}, blueprint {code}, {use}.")
-    return files, said, parts
+    return files, said, parts, film
 
 
 # ---- what is worn: one picture for all of it, named like the model ------------------

@@ -293,6 +293,7 @@ Everything you make stays on your computer: git ignores your models, pictures an
 <img src="docs/images/models.jpg" alt="A roofed well modeled in Blender, and the same well in the Aurora toolset beside the game's own well and a villager" width="100%">
 
 - **Placeables:** scenery, things that react to clicks, and containers.
+- **They can move:** a chest that opens, a mill that never stops, an altar that lights up at a click.
 - **People walk around them,** and through an arch if there is room.
 - **Your own hak** holds everything: model, pictures, walk map, table row and blueprint.
 
@@ -324,6 +325,14 @@ Left the icons on a grid like the inventory's, right three guards in the toolset
 - **Monsters** get the bones and all movements of a creature of the game. Nobody has to rig them.
 - **One model, many sizes:** a whelp and a giant from the same one.
 - **With portrait and blueprint:** abilities and attacks come from the creature it moves like.
+
+> *Turn the troll into a frost troll that looks around while it waits, with a roar of its own.*
+
+<img src="docs/images/movements.jpg" alt="Two film strips of a blue frost troll: it looks around while it waits, and winds up and strikes" width="100%">
+
+- **Movements of their own:** the agent studies the original's, changes them, or takes yours from Blender.
+- **New colors, pictures and sounds** for any creature, without modeling.
+- **Checked before it is written:** the bones, the moment of the blow and the steps stay as the game needs them.
 - **You can bring your own models** as `.glb` files, from Blender or any other program.
 
 **To let the agent model by itself:** connect a Blender tool, with [three commands](submodules#set-up-rust-blender-mcp).

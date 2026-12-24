@@ -1340,12 +1340,18 @@ def table_for(hak, table):
 
 @tool
 def make_placeable(hak: str, code: str, name: str, model: str, height: float | None = None, use: Literal["static", "usable", "container"] = "static",
-                   solid: bool = True, cells: dict[str, str | int | float | None] | None = None):
+                   solid: bool = True, cells: dict[str, str | int | float | None] | None = None, movements: dict[str, dict[str, Any]] | None = None,
+                   sounds: str | dict[str, str] | None = None):
     """Make a new placeable from a 3D model (.glb, made in Blender; read guide('models') first), in a hak of your own: model, pictures, walk map, its
     row in placeables.2da, and a blueprint. code: its short file name, such as "my_well". height in meters, else as modeled. use: static is scenery,
-    usable reacts to clicks, container holds items. solid false: people walk through. cells: other columns of placeables.2da. Look at the picture in
+    usable reacts to clicks, container holds items. solid false: people walk through. cells: other columns of placeables.2da.
+    movements: objects of the file turn, slide, glow or fade: idle (all the time), open (from closed to open), switch (from off to on), on (a loop while
+    on): {"open": {"seconds": 0.7, "parts": {"lid": [-105, 0, 0]}}}: degrees around Blender's x, y, z and the object's origin, or rows of [time, x, y, z].
+    Or keyframed in Blender, with those names. sounds: "chest_large", or {"open": "C:/a.wav", "use": "growl", "like": "lever"}. Look at the pictures in
     the answer. Then add_haks([hak], on_top=True), and place(kind placeable, what = name)."""
-    return into_hak(hak, *modelbox.placeable(code, name, model, height, solid, use, table=table_for(hak, "placeables"), cells=cells))
+    files, said, parts, film = modelbox.placeable(code, name, model, height, solid, use, module_haks(), table_for(hak, "placeables"), cells, movements, sounds,
+                                                  functools.partial(table_for, hak))
+    return into_hak(hak, files, said, parts) + ([picture(film)] if film else [])
 
 
 @tool
@@ -1397,15 +1403,30 @@ def change_armor(name: str, pieces: dict[str, int], copy_of: str | None = None, 
 
 
 @tool
-def make_monster(hak: str, code: str, name: str, model: str, moves_like: str, size: float = 1.0, description: str | None = None,
-                 cells: dict[str, str | int | float | None] | None = None):
-    """Make a new monster, animal or person from a 3D model (.glb; read guide('models') first), in a hak of your own: it has the bones and all
-    animations of a creature of the game, a row in appearance.2da, a portrait, and a blueprint with that creature's abilities. moves_like: "Troll",
-    "Wolf", "Golem_Stone": model it around model_for_blender of the same one, in the same pose. No rigging is needed. An object whose name begins with
-    the name of a bone moves only with that one; all others bend like the skin of the creature. size 0.5: half as large as modeled. cells: other columns
-    of appearance.2da. Then add_haks([hak], on_top=True), and place(kind creature, what = name)."""
-    files, said, parts, face = monsters.monster(code, name, model, moves_like, size, description, cells, functools.partial(table_for, hak))
-    return into_hak(hak, files, said, parts, face)
+def make_monster(hak: str, code: str, name: str, moves_like: str, model: str | None = None, size: float = 1.0, description: str | None = None,
+                 textures: dict[str, str] | None = None, movements: dict[str, dict[str, Any]] | None = None, movements_file: str | None = None,
+                 sounds: dict[str, str | list[str]] | None = None, cells: dict[str, str | int | float | None] | None = None):
+    """Make a new monster, animal or person in a hak of your own (read guide('models') first): bones and animations of a creature of the game, a row in
+    appearance.2da, a portrait, a blueprint with that creature's abilities. moves_like: the donor, "Troll", "Wolf", "Golem_Stone".
+    model: a .glb modeled around model_for_blender of the donor, in the same pose; no rigging. An object named after a bone moves only with that one,
+    all others bend like skin. Without model it is the donor's own body: textures {"all": "#5a9ad0"} or {"c_troll": "C:/ice.png"} repaint it.
+    movements: the donor's, changed: {"idle": {"seconds": 4, "bones": {"torso_g": [[0,0,0,0], [2,20,0,0], [4,0,0,0]]}}}: rows of time, degrees of nodding
+    forward, leaning right, turning left. Or keyframed in Blender on the empties bone_...: movements_file, or in model. sounds: {"attack": ["growl",
+    "C:/roar.wav"], "death": "moan", "like": "Wolf"}: files (.wav, .mp3), voices made here (growl, roar, grunt, screech, hiss, moan, squeal, rumble,
+    chitter), or another creature's. size 0.5: half as large. cells: other columns of appearance.2da. It is checked to be compatible with the donor.
+    Then add_haks([hak], on_top=True), and place(kind creature, what = name)."""
+    files, said, parts, face, film = monsters.monster(code, name, model, moves_like, size, description, cells, functools.partial(table_for, hak), None, textures,
+                                                      movements, sounds, movements_file)
+    return into_hak(hak, files, said, parts, face) + ([picture(film)] if film else [])
+
+
+@tool
+def study_movements(what: str, movements: list[str] | None = None):
+    """Understand how something moves before you change it or make its like: every movement of a creature ("Troll"), a placeable ("Chest1", "plc_a01")
+    or any model of the game or the module's haks: its length, whether it repeats, the moment of the blow and of the steps, which parts turn how far, and
+    a film strip. movements: ["attack", "cwalk"]: then these in full: the order in which the parts move, feet, stride and speed. Look at the strip."""
+    text, film = monsters.study(what, module_haks(), movements)
+    return [text, picture(film)] if film else text
 
 
 @tool
