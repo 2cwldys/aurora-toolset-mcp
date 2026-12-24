@@ -9,8 +9,12 @@ KNOWN = {
                 "What the agent shows before it makes something"),
     "sounds": ({"game": "the game's own first, then those the agent makes, and from the internet if you ask", "made": "those the agent makes first", "online": "free ones from the internet first",
                 "offline": "never from the internet"}, "Where the agent looks for sounds"),
-    "freesound key": (None, "Only if you want more than ten searches a day: your own free key from https://freesound.org/apiv2/apply"),
+    "development": ({"off": "changes of a hak stay in the hak", "on": "they also go into the game's folder development at once, for a game that is running"}, "Seeing changes in the running game"),
+    "freesound key": (r"\w{0,80}", "Only if you want more than ten searches a day: your own free key from https://freesound.org/apiv2/apply"),
+    "game folder": (r"[^\n]{0,300}", "Only if your game isn't found by itself: its folder, the one that holds bin and data"),
+    "user folder": (r"[^\n]{0,300}", "Only if it isn't found by itself: your folder Neverwinter Nights, the one that holds modules and hak"),
 }
+BY_HAND = {"game folder", "user folder"}  # where the agent may read and write: only the user says that
 
 
 def said():
@@ -19,16 +23,23 @@ def said():
         text = FILE.read_text("utf-8-sig")
     except OSError:
         return {}
-    lines = [re.match(r"\s*([\w ]+?)\s*[:=]\s*([\w ]+?)\s*(?:#.*)?$", line) for line in text.splitlines()]
+    lines = [re.match(r"\s*([\w ]+?)\s*[:=]\s*(.+?)\s*(?:#.*)?$", line) for line in text.splitlines()]
     out = {}
     for name, choice in ((line[1].lower(), line[2]) for line in lines if line):
-        if name in KNOWN and (KNOWN[name][0] is None or choice.lower() in KNOWN[name][0]):
-            out[name] = choice if KNOWN[name][0] is None else choice.lower()
+        choices = KNOWN.get(name, ((),))[0]
+        if isinstance(choices, str) and re.fullmatch(choices, choice):
+            out[name] = choice
+        elif choice.lower() in choices and not isinstance(choices, str):
+            out[name] = choice.lower()
     return out
 
 
 def of(name):
-    return said().get(name) or next(iter(KNOWN[name][0] or [""]))
+    return said().get(name) or usual(KNOWN[name][0])
+
+
+def usual(choices):
+    return "" if isinstance(choices, str) else next(iter(choices))
 
 
 def put(name, choice):
@@ -36,13 +47,17 @@ def put(name, choice):
     name, choice = name.strip().lower(), choice.strip()
     if name not in KNOWN:
         raise ValueError(f"There is no setting {name!r}. There are: {', '.join(KNOWN)}")
+    if name in BY_HAND:
+        raise ValueError(f"Only the user sets that, by hand in {FILE.name}, in a line such as {name}: D:\\Games\\Neverwinter Nights")
     choices = KNOWN[name][0]
-    if choices is None and not re.fullmatch(r"\w{0,80}", choice):
-        raise ValueError(f"{name} has only letters and digits")
-    if choices and (choice := choice.lower()) not in choices:
+    if isinstance(choices, str):
+        if not re.fullmatch(choices, choice):
+            raise ValueError(f"{choice!r} can't be the {name}")
+    elif (choice := choice.lower()) not in choices:
         raise ValueError(f"{name} is one of " + "; ".join(f"{one} ({means})" for one, means in choices.items()))
     now, text = {**said(), name: choice}, "# What you like. Change it here, or tell the agent.\n"
     for key, (some, about) in KNOWN.items():
-        text += f"\n# {about}" + (": " + "; ".join(f"{one} = {means}" for one, means in some.items()) if some else "") + f"\n{key}: {now.get(key) or next(iter(some or ['']))}\n"
+        if key not in BY_HAND or now.get(key):
+            text += f"\n# {about}" + ("" if isinstance(some, str) else ": " + "; ".join(f"{one} = {means}" for one, means in some.items())) + f"\n{key}: {now.get(key) or usual(some)}\n"
     FILE.write_text(text, "utf-8")
-    return f"{name}: {choice}, {choices[choice]}" if choices else f"{name} is set"
+    return f"{name} is set" if isinstance(choices, str) else f"{name}: {choice}, {choices[choice]}"

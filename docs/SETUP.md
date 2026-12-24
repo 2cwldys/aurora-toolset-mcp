@@ -26,10 +26,22 @@ Settings > Developer > Edit Config, then restart it:
 ```
 
 ## If the game isn't found
-Documents in OneDrive is handled. Otherwise set these as Windows environment variables, or in an `env` block beside `args`:
+It looks where Steam, GOG or Beamdog told Windows they put it, on any drive, then in the usual places. Documents in OneDrive is handled. If that doesn't help, `setup.cmd` asks you. If the free program
+[Everything](https://www.voidtools.com) runs and its command line tool [`es.exe`](../submodules) is there, you can also let it look.
 
-- `NWN_ROOT`: the install folder
-- `NWN_HOME`: usually `Documents\Neverwinter Nights`
+You can write the folders into `settings.txt` yourself, beside `setup.cmd`:
+
+```text
+game folder: D:\Games\Neverwinter Nights
+user folder: E:\Documents\Neverwinter Nights
+```
+
+The first one holds `bin` and `data`, the second one `modules` and `hak`. Only you can set them, the agent can't.
+
+Or set these as Windows environment variables, or in an `env` block beside `args`. They come before everything else:
+
+- `NWN_ROOT`: the game folder
+- `NWN_HOME`: the user folder
 - `AURORA_TOOLSET`: full path of `nwtoolset.exe`
 
 In the toolset's options, keep the built-in script editor.
