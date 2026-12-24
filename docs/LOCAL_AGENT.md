@@ -41,6 +41,10 @@ change an area setting and place an object next to something.
 | `gemma4:12b-it-qat` | Wrote a call that could not be read; several detours |
 | `gemma4:26b-a4b-it-qat` | Too large for 16 GB: not loaded after almost three minutes |
 
+**People and things from a sentence:** `qwen3.5:4b` got these five wishes at once and did all of them right, in 214 seconds: open a module; a red skinned tiefling blackguard
+in black armor with a purplish red glowing axe at a certain spot; two dwarf guards with red beards and red cloaks next to him; white hair for the tiefling; a big oak
+table with four chairs around it.
+
 With less memory it still runs, but slowly. NVIDIA cards are recognized, and AMD Radeon RX and Pro cards too, though AMD is untried.
 Change the size with `agent.cmd --setup`.
 

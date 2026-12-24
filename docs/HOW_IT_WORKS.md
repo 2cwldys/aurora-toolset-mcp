@@ -34,6 +34,11 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `delphi.py` | Reads the toolset's own list of controls: drawn labels, icons, colors, text grids. Never writes |
 | `tables.py` | Reads and changes tables: skills, feats, spells, faction feelings, search results |
 | `jobs.py` | Whole jobs in one call: ground, place, new area, properties, blueprints, conversations, links; each saved and checked |
+| `people.py` | Somebody from one sentence: race, class, trade, looks, clothes and weapons, and what fits if it isn't said |
+| `faces.py` | The game's heads, portraits and voices in words, so that they fit |
+| `creatures.py` | Writes the blueprint of somebody new, which the toolset's own import brings into the module |
+| `cloaks.py` | Cloaks without magic in any color, and how they look, for the toolset shows none |
+| `whereto.py` | Where something shall stand, from its own sentence: "next to the well", "four chairs around it" |
 | `smithy.py` | Weapons and shields from a sentence: other materials, runes, gems, glows and icons for the shapes of the game |
 | `colors.py` | Colors by their names: reads the game's color charts, finds the number for a word, and draws the charts |
 | `wardrobe.py` | Clothes in words: which item is meant, where it goes, and its dyes |
@@ -56,7 +61,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `things.py` | Placeables that move |
 | `monsters.py`, `moves.py`, `voices.py` | New monsters on the bones of one of the game, their movements and their sounds |
 | `sharper.py` | Larger, sharper textures, with the upscaler |
-| `walk.py` | Where a creature can stand, from the tiles' walk maps |
+| `walk.py` | Where a creature can stand, from the walk maps of the tiles and of what stands there, and the nearest free spot |
 | `palette.py` | The palettes' names, read from the game's files, which is instant |
 | `original.py` | Puts the copy into the user's module, after they tested it or with `dont_ask.txt` |
 | `file_window.py` | Open and Save windows: says the folder, uses the one the person asked for, reports the full path |
@@ -119,6 +124,15 @@ No grid is needed. If the camera or area changes, those spots no longer agree, a
 `land.py` knows a tile by its four corners (terrain, height) and four edges (road, stream, wall ...). The toolset can only show a combination
 that the tileset has a tile for, so a plan is checked in full before the first click. A road finds its way like a route planner, and takes a slope
 only where there is a tile for it. After saving, the area is read back and compared with the plan.
+
+## People from a sentence
+`people.py` takes the sentence apart: who, looks, clothes, weapons, place. What is left out is chosen to fit, and always the same for the same words, so that a
+second try doesn't bring somebody else. `faces.py` knows each head and portrait by a few words of somebody who looked at it.
+
+The blueprint is written as a file and comes in through the toolset's own import, together with new weapons and clothes: a third of the time that typing into the
+windows takes. What the toolset knows best stays with it: levels, feats and spells come from its Levelup Wizard, and templates such as Vampire from its own window.
+
+Copies follow through the toolset's Update Instances. The saved areas are compared with the old blueprint first: a copy that somebody changed by hand is left alone.
 
 ## Weapons in any look
 Nearly all weapons of the game take their picture from one sheet, with a field for steel, for gold, for wood and for leather. So each face of a weapon tells what

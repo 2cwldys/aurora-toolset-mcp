@@ -97,7 +97,7 @@ Outdoors, interiors and caves, hills, water, roads, buildings, lighting, weather
 Doors and transitions, linked in both directions
 
 **🧙 Creatures**<br>
-Classes, skills, feats, spells, equipment, portraits, colors, factions
+[From one sentence](#-people-clothes-and-colors), or step by step: classes, skills, feats, spells, equipment, portraits, colors, factions
 
 **🐺 Encounters**<br>
 Ambushes with their own spawn points
@@ -303,7 +303,20 @@ Everything you make stays on your computer: git ignores your models, pictures an
 
 ## 🎨 People, clothes and colors
 
-**Say who they are and what they wear.** They stand there dressed, in the colors you named.
+**One sentence, and somebody stands in your area:** dressed, armed, with a face, a voice and what the class can do.
+
+> *Make a red skinned human subrace tiefling blackguard in black armor with a purplish red glowing axe, and put him next to the well.*
+
+<img src="docs/images/persons.jpg" alt="Six people in the toolset, each above the one sentence that made them: a red skinned tiefling blackguard with a purplish red glowing axe, an old innkeeper in a brown dress, a dwarf guard with a red beard, a drow wizard whose staff has a glowing blue crystal, a green half-orc with a flaming greataxe, and a goblin with a red glowing dagger" width="100%">
+
+- **Who you like:** humans, elves, dwarves and the other races, tieflings, drow, vampires, more than 50 trades from the innkeeper to the pirate, and the monsters of the game.
+- **What you don't say, it chooses:** head, clothes, weapons, portrait, voice, skills and spells that fit.
+- **Several at once:** *"two dwarf guards with red beards and red cloaks next to him"*.
+- **Change them later:** *"Give Old Marta long red hair and a blue dress."* Everybody who was placed from her changes, too.
+
+### Clothes and colors
+
+**Say what they wear.** They stand there dressed, in the colors you named.
 
 > *Make a red skinned tiefling Blackguard in black full plate with gold trim, with a battleaxe.*
 
@@ -312,6 +325,7 @@ Everything you make stays on your computer: git ignores your models, pictures an
 - **Colors by their names:** skin, hair, tattoos, and all six dyes of armor, helmets and cloaks.
 - **Dressed in one go:** armor, weapons, shield, rings and boots, each in its place.
 - **Classes in words:** *"Fighter 6, Blackguard 4"* brings hit points, feats, skills and spells, and what a prestige class asks for.
+- **Cloaks without magic** in any color, hooded or with a dragon on them.
 - **Those you have, too:** *"Dye the captain's armor dark red, and give the guard a green cloak."*
 - **The toolset's own colors come first.** A new texture or model is only made if the game has nothing that fits.
 
@@ -332,7 +346,7 @@ All 176 colors with their numbers: [the charts](docs/USING.md#the-color-charts).
 - **Runes and gems,** plain or glowing.
 - **The parts by their names:** a red blade, a gold trim, a black leather grip, a ruby in the pommel.
 - **The icon** for the inventory changes with it.
-- **What you have already, too:** *"Make Frostbite glow blue."* It keeps its name, its effects and its shape.
+- **What you have already, too:** *"Make Frostbite glow blue."* It keeps its name, its effects and its shape, and whoever carries it has the new one at once.
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
@@ -349,7 +363,7 @@ All 176 colors with their numbers: [the charts](docs/USING.md#the-color-charts).
 - **Patterns:** X lattice, bands, studs, bricks, stripes, runes that glow.
 - **Writing:** a gravestone, an inn's sign or a signpost says what you want.
 - **It works at once:** chests open, levers move, fire gives light, and people walk around it.
-- **Many in one go,** and you can change each of them later with another sentence.
+- **Many in one go:** *"an oak table and four chairs around it"*. The chairs stand on its sides and face it. You can change each of them later with another sentence.
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 

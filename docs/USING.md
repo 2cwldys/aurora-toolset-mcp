@@ -71,7 +71,24 @@ Ask what is in a hak, what is broken in it, why two haks don't work together, or
 ones: it starts from the table your module uses now, and puts the result into a hak of your own. It can also join the tables of several haks, so that the
 rows of all of them count. It never changes a hak that someone else made.
 
-## People, clothes and colors
+## People from a sentence
+Say who it is, and where: "a red skinned tiefling blackguard in black armor with a purplish red glowing axe, next to the well".
+
+<img src="images/persons.jpg" alt="Six people in the toolset, each above the one sentence that made them: a red skinned tiefling blackguard with a purplish red glowing axe, an old innkeeper in a brown dress, a dwarf guard with a red beard, a drow wizard whose staff has a glowing blue crystal, a green half-orc with a flaming greataxe, and a goblin with a red glowing dagger" width="100%">
+
+- **Who:** the races of the game, and drow, wood elves, duergar, tieflings, aasimar, genasi, half-dragons, vampires and more. Man, woman or child, old or young, stout.
+- **What they do:** a trade such as guard, smith, innkeeper, priest, pirate, witch or king, or a class with its level. It brings clothes, weapons, skills and spells.
+- **How they look:** skin, hair, beard, horns, scars, an eyepatch, a hood, wings, a tail.
+- **What you leave out,** the agent chooses to fit, also portrait and voice. It tells you what it chose, and which of your words it could not use.
+- **Monsters, too:** "an orc shaman with a purple glowing staff", "three wolves around the campfire".
+- **Several:** "two dwarf guards with red beards next to him", or a list with one of them in each line. All at once is much quicker than one by one.
+- **Change somebody:** "give Old Marta long red hair and a blue dress". Everybody who was placed from her changes, too. Only those you changed by hand stay as they are.
+
+### Where things and people stand
+"At 40, 30", "next to the well", "facing the gate", "a table and four chairs around it". Nobody is put onto something else: they get the nearest free spot.
+What stands there already can be moved, turned and sized: "turn the bench to the well", "make the statue twice as large", "lift the candle onto the table".
+
+## Clothes and colors
 Say who it is, which colors, and what it wears: "a half-orc barbarian of level 4, green skin, black hair, dark red studded leather, a greataxe". The agent sets
 all of it in the toolset's own window, and compares it with the saved file. It works the same for someone who already stands in an area.
 
@@ -82,8 +99,9 @@ all of it in the toolset's own window, and compares it with the saved file. It w
 - **Only a change:** "dye the captain's armor dark red", "no helmet", "a torch in the left hand".
 - **Classes:** "Wizard 5" or "Fighter 6, Blackguard 4". The levels bring hit points, feats, skills and spells. For a prestige class the agent adds what it asks for.
 - **Weapons** in a color that the game has are chosen there: steel, gold, copper. For any other look see [Weapons and shields](#weapons-and-shields).
+- **Cloaks:** "a red hooded cloak", "a black cloak with a dragon on it". The palette of the game has only magic ones, so yours becomes an item without magic.
+  The toolset never draws cloaks on people. The game does.
 - **Good to know:** colors and clothes only show on people. A goblin or a wolf is one whole model: for another color the agent makes a repainted copy.
-  The toolset never draws cloaks on people.
 
 ### Weapons and shields
 Say how it looks, and give it to somebody or put it into an area: "a black battleaxe with gold trim and a purplish red glow". It takes no Blender.
@@ -97,7 +115,7 @@ The shape is one of the game's. Picture, glow, icon and blueprint are made from 
 - **Light:** a glow in any color, flames, lightning, frost, sparks or stars. These take a color, too: "green flames". A glowing gem or glowing runes shine alone.
 - **Shape:** "jagged", "ornate", "single-bladed", "huge", "slim" choose among the shapes of the game.
 - **Later:** "make Doomcleaver glow green", "red instead of black", "no glow". That works for each weapon of your module, and it keeps its effects.
-  Copies that lie in an area or in a chest already keep their old glow. Give them out anew.
+  Whoever carries, sells or keeps one has the new one at once. A name you gave stays. One that came by itself follows the look.
 - **Good to know:** the game shows a glow around weapons, but not around shields: there the shield itself shines.
 
 ### The color charts
@@ -129,7 +147,7 @@ own, `my_things`, and into the palette under Custom.
 Say the shape, what it is made of, a pattern, a color, the size, or what is written on it: "a gravestone that says 'Here lies Bob'", "a torch with blue flames",
 "a red and white striped tent, 4 m wide". Chests open, levers move, and fire gives light by itself.
 Say "make it taller" or "with gold instead" to change it. Every place where it stands shows the new one.
-Name several things at once: that is much quicker, since the module opens again only once.
+Name several things at once: that is much quicker, since the module opens again only once. "Four chairs around the table" and "a dozen barrels" work, too.
 The agent answers with a picture and names the words it could not use. Whoever plays the module needs that hak.
 
 ## New models
