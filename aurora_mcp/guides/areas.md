@@ -72,7 +72,7 @@ The default spawn script reads these, using the CREATURE'S tag (waypoint tags ma
 - NW_STOP, NW_HOME, NW_TAVERN, NW_SHOP waypoints affect ambient animation wandering.
 
 ## Sounds and ambience
-Area-wide ambient and music come from the Audio tab. Choosing an ambient can auto-place some sound objects (GeneratedType 1),
+`make_sound("crows now and then by day", area=...)` does it in one call, guide sounds tells all about it. By hand: area-wide ambient and music come from the Audio tab. Choosing an ambient can auto-place some sound objects (GeneratedType 1),
 which are removed when you change it. Placed sounds (`"SoundList"`): Positioning: everywhere, specific position, or random
 position; min/max distance; elevation. Advanced: Active, when (Always/Day/Night/hours), looping/repeat/once, order, interval,
 volume and pitch variation. Fields: Active, Positional, Looping, Continuous, Times (0 hours, 1 day, 2 night, 3 always), Volume,

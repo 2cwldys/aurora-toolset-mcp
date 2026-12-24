@@ -57,12 +57,14 @@ import people
 import recipes
 import rulebook
 import seen
+import settings
 import popups
 import preview
 import sharper
 import shapebox
 import shield
 import smithy
+import soundbook
 import swatchbook
 import terrain
 import tilebook
@@ -271,7 +273,9 @@ class FakeDesktop:
     def replace_editor_text(self, code): return "junk" if self.garble else code.replace("\n", "\r\n")
 
 
-allowed.FILE = HOME / "permissions.txt"  # never the user's own
+# never the user's own, in any test of any file
+allowed.FILE, settings.FILE, soundbook.shelf, aurora_mcp.DATA = HOME / "permissions.txt", HOME / "settings.txt", soundbook.Shelf(HOME / "sounds"), HOME / "data"
+aurora_mcp.page.folder, aurora_mcp.recipes.path = HOME / "data" / "stage", HOME / "data" / "stage" / "shown.json"
 
 
 class Tests(unittest.TestCase):
@@ -1210,7 +1214,7 @@ class Tests(unittest.TestCase):
     def thing(self, path, use="usable", **more):
         old = template("UTP ", LocName="x", Appearance=gff.Dword(3), Static=gff.Byte(1), Useable=gff.Byte(0), HasInventory=gff.Byte(0), PortraitId=gff.Word(5),
                        AnimationState=gff.Byte(0), OnUsed=gff.ResRef(""), Plot=gff.Byte(0))
-        with mock.patch.object(modelbox, "original_blueprint", lambda file: old), mock.patch.object(things, "game", lambda: {"as_creak.wav": b""}):
+        with mock.patch.object(modelbox, "original_blueprint", lambda file: old), mock.patch.object(soundbook, "data_of", lambda name, haks=(): b"" if name == "as_creak" else None):
             files, said, parts, film = modelbox.placeable("my_box", "My Box", path, use=use, table=hakbox.Table(self.PLACEABLES),
                                                           tables=lambda name: hakbox.Table(self.NOISES), **more)
         return files, " ".join(said), things.checked(files["my_box.mdl"].decode(), "my_box"), gff.read(io.BytesIO(files["my_box.utp"]))[0], film
@@ -1286,7 +1290,7 @@ class Tests(unittest.TestCase):
     def test_sounds_of_a_monster(self):
         entries = {1: ("a_bat1", 0xFFFFFFFF), 18: ("a_ded", 5)}
         self.assertEqual({k: v for k, v in voices.read_set(voices.write_set(entries)).items() if v[0]}, entries)
-        files, said = voices.sound_set("my_ape", {"attack": ["growl", "hiss"], "death": "moan"}, entries)
+        files, said = soundbook.sound_set("my_ape", {"attack": ["growl", "hiss"], "death": "moan"}, entries)
         made = voices.read_set(files["my_ape.ssf"])
         self.assertEqual([made[n][0] for n in (1, 11, 12, 13, 18)], ["a_bat1", "my_ape_atk1", "my_ape_atk2", "my_ape_atk1", "my_ape_ded1"])
         with wave.open(io.BytesIO(files["my_ape_atk1.wav"])) as file:
@@ -1297,12 +1301,12 @@ class Tests(unittest.TestCase):
             file.setnchannels(2)
             file.setsampwidth(1)
             file.setframerate(8000)
-            file.writeframes(bytes([128, 255] * 400))
+            file.writeframes(bytes([128, 255, 128, 0] * 2000))
         (HOME / "two.wav").write_bytes(stereo.getvalue())
-        with wave.open(io.BytesIO(voices.from_file(HOME / "two.wav"))) as file:
-            self.assertEqual((file.getnchannels(), file.getnframes()), (1, 400))
-        with self.assertRaisesRegex(ValueError, "no file and no voice"):
-            voices.sound_set("my_ape", {"attack": "meow"})
+        with wave.open(io.BytesIO(soundbook.from_file(HOME / "two.wav"))) as file:
+            self.assertEqual((file.getnchannels(), file.getsampwidth(), file.getframerate(), file.getnframes()), (1, 2, 8000, 4000))
+        with self.assertRaisesRegex(ValueError, "no file and nothing that is made here"):
+            soundbook.sound_set("my_ape", {"attack": "meow"})
 
     def test_a_model_becomes_an_item(self):
         """A stick of 1 m with a crossbar: as a sword, and as a helmet with a picture or with the player's colors"""

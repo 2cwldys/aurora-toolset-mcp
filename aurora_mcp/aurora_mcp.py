@@ -31,6 +31,7 @@ import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import environ
 
 import allowed
+import ambience
 import brief
 import browser
 import colors
@@ -46,7 +47,7 @@ import monsters
 import palette
 import people
 import plans
-from jobs import Jobs, listed, ready
+from jobs import ENDINGS, Jobs, listed, ready
 from land import Land
 from module_check import load_gff, objects_in
 import popups
@@ -58,6 +59,7 @@ import seen
 import settings
 import sharper
 import smithy
+import soundbook
 import swatchbook
 import tailor
 import tilebook
@@ -80,7 +82,7 @@ tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 Topic = Literal["start", "windows", "terrain", "areas", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module",
-                "conversations", "custom_content", "tilesets", "haks", "things", "models", "scripts", "nwscript", "events", "recipes"]
+                "conversations", "custom_content", "tilesets", "haks", "things", "models", "sounds", "scripts", "nwscript", "events", "recipes"]
 GUIDES = get_args(Topic)
 Point = tuple[int, int]
 
@@ -99,26 +101,39 @@ class Permission(BaseModel):
     answer: Literal["Only now", "Always this folder", "No"] = Field(title="May it?")
 
 
+class Online(BaseModel):
+    answer: Literal["Only now", "Always", "No"] = Field(title="May it?")
+
+
 WRITES = {"choose_file", "open_module"}  # they also save where they are told to
+ONLINE = {"find_sounds": lambda given: soundbook.goes_online(given["words"], given.get("where") or "")}  # the only ones that go to the internet, and when
 
 
 def asks_first(fn):
-    """What the user, not the model, is asked before a tool goes anywhere outside of its own folders"""
+    """What the user, not the model, is asked before a tool goes anywhere outside of its own folders, or to the internet"""
+    form = Online if fn.__name__ in ONLINE else Permission
+
     def ask(ctx, **given):
         outside = [path for path in allowed.named_in(given) if not allowed.may(path, fn.__name__ in WRITES)]
-        if not outside or not ctx.session.check_client_capability(ClientCapabilities(elicitation=ElicitationCapability())):
+        net = form is Online and not allowed.may_go_online() and ONLINE[fn.__name__](given)
+        if not (net or outside and form is Permission) or not ctx.session.check_client_capability(ClientCapabilities(elicitation=ElicitationCapability())):
             return None  # a client that can't show the question: the tool then refuses, and says how the user can allow it
-        return Elicit(allowed.question(outside, fn.__name__ in WRITES), Permission)
+        return Elicit(allowed.question_online(given["words"]) if net else allowed.question(outside, fn.__name__ in WRITES), form)
     kind = inspect.Parameter.KEYWORD_ONLY
     ask.__signature__ = inspect.Signature([inspect.Parameter("ctx", kind, annotation=Context), *(inspect.Parameter(name, kind) for name in inspect.signature(fn).parameters)])
-    ask.__annotations__, ask.__qualname__ = {"ctx": Context, "return": Elicit[Permission] | None}, f"permission_{fn.__name__}"
-    return ask
+    ask.__annotations__, ask.__qualname__ = {"ctx": Context, "return": Elicit[form] | None}, f"permission_{fn.__name__}"
+    return ask, form
 
 
-def allowed_now(given, write, said):
-    """Notes what the user answered. Then nothing outside may be left among what the tool was given"""
+def allowed_now(given, write, said, net=False):
+    """Notes what the user answered. Then nothing outside may be left among what the tool was given. net: it was about the internet"""
     outside = [path for path in allowed.named_in(given) if not allowed.may(path, write)]
     answer = getattr(getattr(said, "data", None), "answer", None)
+    if net and not outside:  # without a yes the tool does what it can without the internet
+        allowed.stay_offline(said is not None and (said.action != "accept" or answer == "No"))
+        if answer in ("Only now", "Always"):
+            allowed.go_online(answer == "Always")
+        return
     if outside and said is not None and (said.action == "decline" or answer == "No"):
         raise ToolError(f"The user did not allow {'; '.join(outside[:6])}. Nothing was done. Don't try another way there: ask them what to do instead.")
     for path in outside:
@@ -136,7 +151,8 @@ def slim(shape):
         return [slim(part) for part in shape]
     if not isinstance(shape, dict):
         return shape
-    kept = {key: value if key == "default" else slim(value) for key, value in shape.items() if key != "default" or value not in (None, "", False, [], {})}
+    kept = {key: value if key == "default" else slim(value) for key, value in shape.items()
+            if (key != "default" or value not in (None, "", False, [], {})) and not (key == "title" and isinstance(value, str) and "properties" in shape)}
     if kinds := [kind for kind in kept.pop("anyOf", []) if kind != {"type": "null"}]:
         kept = {**kinds[0], **kept} if len(kinds) == 1 else {"anyOf": kinds, **kept}
     if (parts := kept.get("prefixItems")) and all(part == parts[0] for part in parts):  # such as x and y
@@ -157,7 +173,7 @@ def tool(fn):
                 set_pace(False)
             try:
                 given = {**dict(zip(names, args)), **kwargs}
-                allowed_now(given, fn.__name__ in WRITES, permission)
+                allowed_now(given, fn.__name__ in WRITES, permission, fn.__name__ in ONLINE)
                 answer = fn(**{k: area_file(v) if k in ("area", "to_area") else v for k, v in given.items()})
             except Exception as err:
                 text = str(err) if isinstance(err, (ToolError, allowed.NotAllowed)) else f"{type(err).__name__}: {err}"
@@ -169,7 +185,8 @@ def tool(fn):
                 answer = [*answer, said] if isinstance(answer, list) else f"{answer}{said}"
             return answer
     if names:
-        before, how = inspect.signature(fn), Annotated[ElicitationResult[Permission], Resolve(asks_first(fn))]
+        ask, form = asks_first(fn)
+        before, how = inspect.signature(fn), Annotated[ElicitationResult[form], Resolve(ask)]
         run.__signature__ = before.replace(parameters=[*before.parameters.values(), inspect.Parameter("permission", inspect.Parameter.KEYWORD_ONLY, annotation=how)])
         run.__annotations__ = {**fn.__annotations__, "permission": how}
     words, _, more = inspect.getdoc(fn).partition("\n\n")
@@ -529,6 +546,21 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
     return shown("\n".join(["Set and saved: " + ", ".join(work.properties(what, values or {}, wears)), *work.notes, *forged])) + pictures
 
 
+def sounds_of(values, kind):
+    """What edit_blueprint shall set besides the sounds, and those, or None"""
+    key = next((key for key in values or () if key.strip().lower() == "sounds"), None)
+    return ({name: value for name, value in values.items() if name != key}, ambience.wanted_in(values[key], kind)) if key else (values, None)
+
+
+def sounding(kind, name, wanted, hak="my_things"):
+    """Gives a creature or a placeable of the module other sounds, also its copies -> [what to say]"""
+    file, own = f"{name.lower()}.{ENDINGS[kind]}", own_files()
+    before = people.load_gff(own[file])[0]
+    files, fields, told = ambience.given_to(kind, name.lower(), before, wanted, functools.cache(functools.partial(table_for, hak)), tuple(module_haks()))
+    said = brought_in(hak, files, {file: ambience.with_fields(own[file], fields)})
+    return [told, said, *jobs().renew({name.lower(): before}, kind)]
+
+
 class Effect(TypedDict):
     effect: str  # as in the item window, with > between levels: "Enhancement Bonus", "Damage Bonus > Cold"
     value: NotRequired[str]  # such as "+3" or "1d6 Damage". Left out, it is the lowest
@@ -547,8 +579,12 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
     2": "gold", "Cloth": "dark red"}; weapons {"Color": "gold", "Glow": "green", "Blade": "black steel", "Runes": "glowing blue", "Gem": "ruby"}.
     Creatures: {"Classes": "Fighter 6, Blackguard 4"} brings hit points, feats, skills and spells; skills and feats by name, {"Hide": 8, "Cleave": true}. wears
     dresses them: ["black full plate with gold trim", "a black battleaxe with a purplish red glow", "left hand: Torch", "armor: dark red" (dyes what it wears),
-    "no helmet"]."""
+    "no helmet"]. Creatures and placeables: {"Sounds": "attack: 14, growl; death: 15"}, {"Sounds": "open: 14; close: creak"}, see find_sounds."""
     kind, name = (kind or jobs().called("", copy_of, copy=True)[0], name) if copy_of else jobs().called(kind, name)
+    values, heard = sounds_of(values, kind)
+    if heard:
+        done = edit_blueprint(name, kind, values, copy_of, effects, remove_effects, wears) if any((values, copy_of, effects, remove_effects, wears)) else [""]
+        return ["\n".join(filter(None, [done[0] if isinstance(done, list) else done, *sounding(kind, name, heard)])), *(done[1:] if isinstance(done, list) else ())]
     wears, forged, pictures = armed(wears)
     if kind == "item" and (look := smithy.asked(values or {})):  # {"Glow": "green"}
         title = str((values or {}).get("Item Name") or (copy_of and wardrobe.titled(name.replace("_", " "))) or name)
@@ -1986,8 +2022,8 @@ def make_monster(hak: str, code: str, name: str, moves_like: str, model: str | N
 def on_page(words, yes, scene):
     """What the user says on the preview page, for the next answer to the agent"""
     one = recipes.get(scene=scene) or {}
-    about = f"{one.get('title', scene)!r}" + (f" (preview {one['number']})" if one else "")
-    inbox.leave(f"On the preview page, about {about}: {words or ''}" + (f"{' ' if words else ''}Yes, make it: make_it({one['number']})" if yes and one else ""), DATA / "inbox")
+    about = f", about {one['title']!r} (preview {one['number']})" if one else ""
+    inbox.leave(f"On the preview page{about}: {words or ''}" + (f"{' ' if words else ''}Yes, make it: make_it({one['number']})" if yes and one else ""), DATA / "inbox")
 
 
 page = browser.Browser(DATA / "stage", on_page)
@@ -2107,7 +2143,8 @@ def seen_tool(name, values):
         return on.together(values["code"], values["name"], pieces, number=recipes.next()), values["name"], text
     plan = plans.Plan(own_files(), module_haks())
     kind, code = plan.called(values.get("kind", "item" if name == "change_armor" else ""), values.get("copy_of") or values["name"], copy=True)
-    new, wishes, files = values["name"].lower() if values.get("copy_of") else code, dict(values.get("values") or {}), {}
+    (wishes, heard), files = sounds_of(dict(values.get("values") or {}), kind), {}
+    new = values["name"].lower() if values.get("copy_of") else code
     if kind == "creature":
         made = {}
         with only_tried() as files:
@@ -2139,10 +2176,16 @@ def seen_tool(name, values):
         if values.get("pieces"):
             changed, file_kind = load_gff(plan.drv.check.files().get(file) or found_file(file, plan.haks())[0])
             plan.kept(file, modelbox.with_pieces(changed, values["pieces"]), file_kind)
+    elif kind == "placeable" and heard:
+        file = f"{code}.utp"
     else:
         raise ToolError(f"A {kind} changes nothing about its look with edit_blueprint. Give what={code!r} to see it.")
+    fields = stage_for(files, plan.drv.check.files()).fields(file)
+    if heard:
+        more, changed, told = ambience.given_to(kind, new, fields, heard, functools.cache(functools.partial(table_for, "my_things")), tuple(module_haks()))
+        files, fields = files | more, {**fields, **changed}
+        plan.notes.append(told)
     on = stage_for(files, plan.drv.check.files())
-    fields = on.fields(file)
     title = str(wishes.get("Item Name") or wishes.get("Name") or scenes.palette_name(fields) or new)
     return on.together(new, title, tryout.pieces(on, file[-3:], fields, title, both=True), number=recipes.next()), title, plan.notes
 
@@ -2293,6 +2336,64 @@ def find_textures(what: str = "", tileset: str | None = None, write: list[str] |
         page.save(path)
         said.append(f"Written: {path}. Keep the material's name game:{path.stem}.")
     return ["\n".join(said), *pages]
+
+
+@tool
+def find_sounds(words: str, where: Literal["", "game", "made", "online"] = "", wait: int = 0):
+    """Sounds by what one hears, such as "old door creaks", of the game and made here; where="online": free ones from the internet, if the user likes none of these or prefers those.
+    The page plays them, and the user takes one there: wait up to so many seconds for it, or go on and hear it later. What a line begins with is what make_sound,
+    make_placeable, make_monster and edit_blueprint take. 14.2 is the second part of 14."""
+    try:
+        rows, said = soundbook.find(words, where, tuple(module_haks()))
+    finally:
+        allowed.stay_offline()
+    if not rows:
+        raise ToolError(" ".join([f"No sound for {words!r}.", *said, "Try other words" + ("." if where == "online" or said else ", or where='online'.")]))
+    more = lambda row: f" | {len(row['variants'])} of them, to {row['variants'][-1]}" if row.get("variants") else f" | {len(row['parts'])} parts" if len(row.get("parts") or ()) > 1 else ""
+    lines = [f"{row['take']} | {'fits partly: ' if row.get('near') else ''}{row['name']} | {row['from']} | {row['like']}{more(row)}" for row in rows]
+    how = settings.of("preview")
+    if how != "off" and not getattr(getattr(session, "desktop", None), "fast", False):
+        scene = stage_for().listen(words, rows)
+        _, told = page.show(scene, how=how, picture=False)
+        said.append(told or "The page plays them, and the user can take one there.")
+        if wait:
+            answer = page.answer(min(wait, 240))
+            said.append(f"THE USER SAYS: {answer[0]}" if answer else "The user has not taken one yet.")
+            inbox.take(DATA / "inbox")
+    if where != "online" and not any(row["take"].isdigit() for row in rows) and settings.of("sounds") != "offline":
+        said.append("Not what they want? where='online' finds free ones on the internet.")
+    return "\n".join([*lines, *filter(None, said)])
+
+
+@tool
+def make_sound(what: str, sounds: list[str] | None = None, name: str = "", area: str = "", x: float | None = None, y: float | None = None, next_to: str = "", hak: str = "my_things"):
+    """QUICKEST way to a sound in an area, from a sentence: "a waterfall, heard 30 m far, next to the mill", "crows now and then by day, everywhere", "whispers around the tomb at
+    night, quietly, every 20 to 40 seconds", "a deep bell for scripts". What is not said gets what fits. sounds: from find_sounds, such as ["14.2", "as_an_crow1"], or .wav
+    and .mp3 files; without them the best there is. area with x and y in meters, or next_to, also places it.
+
+    The same name again changes it, also the placed ones, and only what is said: "quieter, heard 8 m far". How it goes: on and on, now and then, every 20 to 40 seconds, once or for
+    scripts. When: by day, at night, at dawn, in the evening, from 20 to 5 o'clock. Where: everywhere, heard 30 m far, around something. How loud: loud, quietly, very quietly.
+    Several sounds play in turn, by chance. One that ends is made into a loop for "on and on". Several sentences: one in each line, without sounds.
+    For scripts: PlaySound("code") by a creature or a thing, or SoundObjectPlay(GetObjectByTag("TAG")) and SoundObjectStop for one that is placed.
+    What creatures and placeables sound like: edit_blueprint with {"Sounds": "attack: 14, growl; death: 15"} or {"Sounds": "open: 14; close: creak"}."""
+    lines = [line for line in re.split(LINES, str(what)) if line.strip()]
+    if not lines:
+        raise ToolError("Say what shall be heard, such as 'crows now and then by day'")
+    if sounds and len(lines) > 1:
+        raise ToolError("sounds are for one sentence: call make_sound for each of them")
+    near = [re.sub(r"\b(?:all )?a?round (?=(?:the|an?|my|our|that)\s)", "near ", line, flags=re.I) for line in lines]
+    lines, wheres, lost = places_of(near, area, x, y, next_to)
+    rows, own = [workshop.lines_of(line)[0] for line in lines], own_files()
+    spots = ["" if not where else "area" if where.x is None and not where.next_to else "around" if near[min(n, len(near) - 1)] not in str(what) else "spot" for n, where in enumerate(wheres)]
+    files, blueprints, made = ambience.built([ambience.understood(sentence, name if len(rows) == 1 and name else title) for title, sentence in rows], sounds or (), own, tuple(module_haks()), hak, spots)
+    text = [*map(ambience.line_of, made), brought_in(hak, files, blueprints)]
+    if old := {one.code: people.load_gff(own[f"{one.code}.uts"])[0] for one in made if not one.fresh}:
+        text += jobs().renew(old, "sound")
+    if any(wheres):
+        text += put(jobs(), wheres, [Put("sound", one.code, one.title, 1, 0, one.fresh) for one in made])
+    elif any(one.fresh and one.goes != ambience.ONCE for one in made):
+        text.append(f"To place it: place(area, [{{'kind': 'sound', 'what': {made[0].code!r}, 'x': ..., 'y': ...}}]), in meters.")
+    return "\n".join([*text, *lost])
 
 
 @tool

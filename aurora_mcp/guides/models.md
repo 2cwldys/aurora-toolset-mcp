@@ -77,7 +77,7 @@ What sits on it is its child (parent it), then it goes along. `study_movements("
 - **In Blender:** one action for each movement, pushed to an NLA track called idle, open, switch or on; export with animations, mode NLA_TRACKS. With
   quaternions use `q.make_compatible(the key before)`, linear keys for steady turning.
 - `sounds="chest_small"` takes a set of the game (placeableobjsnds.2da); `{"open": "creak.wav", "use": "as_sw_lever1", "like": "lever"}` its own: open,
-  close, use, break, locked, from files, sounds of the game or voices made here.
+  close, use, break, locked, from files, sounds of the game, those made here or numbers of `find_sounds`.
 - `use="container"`: the game opens and closes it. `use="usable"`: a click opens it or switches it on, the next one back, by a script of the game.
 - The toolset plays idle (and on, if the blueprint's initial state says so). Opening is only seen in the game. Look at the film strip in the answer.
 
@@ -165,8 +165,8 @@ dead, spasm, cast, conjure, talk, or a name of the game such as ca1stab.
 ### Sounds of its own
 `sounds={"attack": ["a.wav", "growl"], "hurt": "grunt", "death": "moan", "battlecry": "roar"}`. Also near death, select, hello, taunt. What is missing comes from
 the donor; `"like": "Wolf"` takes another creature's. Voices made here: growl, roar, grunt, screech, hiss, moan, squeal, rumble (stone), chitter (insects).
-They are deeper for a larger size, and different for each monster. You can't hear them: ask the user to listen. Files: .wav or .mp3, 0.3 to 3 s, one channel is
-best, and only what the user may use.
+They are deeper for a larger size, and different for each monster. You can't hear them: `find_sounds` lets the user listen, also to free ones from the internet, and its numbers go in
+here, `{"attack": [14, "growl"]}`. Files: .wav or .mp3, 0.3 to 3 s, one channel is best, and only what the user may use.
 
 ## The game's models as a measure
 `model_for_blender("wswls_t_011")` writes any model of the game for Blender, to compare size and style. Don't put the game's or anyone else's models into
