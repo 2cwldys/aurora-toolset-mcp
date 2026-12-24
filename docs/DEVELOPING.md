@@ -29,6 +29,10 @@ checksums on Linux, the tests under Wine, and CodeQL.
 The tile maker has its own: `node --test "tools/test/*.test.js"` in `nwntilemaker`. After a change to how tiles are built, also run
 `node tools/regress.js ztf01 older.hak`: it compares a tileset with a `.hak` you built before. Nothing generated belongs in git.
 
+## A new tool
+Its description is read again in every talk. Write what the agent needs to choose and use it, an empty line, and then the rest: `guide` gives that with the tool's name. Answer with
+words or `brief.table`, not with JSON. The local agent has its own list of tools it doesn't get, `SKIP` in `local_agent\agent.py`.
+
 ## Trying it on the real toolset
 Unit tests can't show whether the toolset accepts a click. Keep one server session open with an MCP client script (a
 `mcp.Client` over `stdio_client`), send it lists of tool calls, and stop at the first error. Always:

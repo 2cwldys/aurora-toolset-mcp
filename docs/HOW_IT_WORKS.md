@@ -73,6 +73,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `pointer.py` | The agent's visible cursor, and the orange frames |
 | `panic.py` | Ctrl+Alt+End |
 | `capture.py`, `preview.py` | Pictures; small previews and videos, and their cleanup |
+| `seen.py` | What is new in a picture, so that an answer carries only that |
+| `brief.py` | Lists as short tables |
 | `leftovers.py` | Removes the temp folders of our own sessions |
 | `toolset_window.py` | Shared window code, and the optional real-mouse mode |
 | `terrain.py` | Map positions to clicks, reading terrain back, door slots |
@@ -144,6 +146,19 @@ The blade shines a little by itself, too, as if lit by it. Runes are thin faces 
 
 The toolset reads a hak only when it opens a module. If a hak is new to a module, its name is written into the closed file, and nothing else in there changes:
 that is compared byte for byte. The toolset would build the whole module anew for the same thing.
+
+## Few tokens
+An agent pays for every word and every picture it reads, and a picture of the whole toolset costs as much as two pages of text. So:
+
+- **Only what is new.** After an action it gets the window that opened, the parts that changed, or the words "nothing changed". Behind a window that closes only what is different from
+  before counts. In the area's view water ripples and torches flicker, so only more than that counts there, and an overview is smaller. `look` shows everything, and now and
+  then the agent gets the whole picture again, since it forgets.
+- **Never too early.** A picture is taken when the toolset has done its work, not of an area that is still loading.
+- **Short descriptions.** Every talk begins with all tools. A description holds what the agent needs to choose and use one. The rest stands behind an empty line in the code, and
+  `guide` gives it with the tool's name.
+- **Short answers.** Saving says what the save changed, and a list says each name once.
+
+Measured on the same work: 17 steps by hand took 20,400 tokens for pictures, now 7,100. The 103 tools took 15,800, now 13,400. A test keeps an eye on that.
 
 ## Fast mode
 Each question to the toolset is answered between two pictures it draws, about 8 milliseconds. So fast mode asks less: rows of trees come from its memory,
