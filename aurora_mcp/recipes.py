@@ -26,6 +26,7 @@ class Shape(NamedTuple):
     unit: float = 1.0      # how large its patterns are, against others of its size
     free: bool = False     # a longer one is not higher, as with tables and fences
     has: tuple = ()        # patterns that it has as parts of its own, in its trim: the bands of a barrel
+    fire: bool = False     # it burns or shines by itself: "with blue flames" is the color of that
     top: float | None = 1.0  # the height on which things stand, against its own; None: nothing stands on it
 
 
@@ -92,7 +93,7 @@ def bulge(low, middle, h, many=6, high=None):
 
 def flame(b, size, at):
     """A flame, or the glow of a candle"""
-    fire = b.look("glowing yellow light", "flames")
+    fire = b.fire("flames")
     b.turned([(0.0, 0.0), (size * 0.32, size * 0.22), (size * 0.36, size * 0.42), (size * 0.2, size * 0.8), (0.0, size * 1.35)], fire, at, sides=6 if size < 0.1 else 8)
 
 
@@ -302,8 +303,8 @@ def bed(b, w, d, h):
 
 # ---- posts, stones, holy places ----
 @shape("post", "posts?|poles?|stakes?", (0.2, 0.2, 1.8), "oak", "", "", "structures")
-def post(b, w, d, h):
-    b.block(w, d, h - 0.6 * w, at=(0, 0, 0), without=("bottom", "top"), edge=0.06 * w)
+def post(b, w, d, h, look=None):
+    b.block(w, d, h - 0.6 * w, look, at=(0, 0, 0), without=("bottom", "top"), edge=0.06 * w)
     b.tapered((w * 1.0, d * 1.0), (0, 0), 0.6 * w, b.plain, (0, 0, h - 0.6 * w))
 
 
@@ -509,26 +510,31 @@ def sign(b, w, d, h):
 
 @shape("signpost", "sign ?posts?|way ?posts?|way ?signs?|direction signs?", (1.3, 0.2, 2.4), "old oak", "", "", "signs", top=None)
 def signpost(b, w, d, h):
-    post(b, 0.13, 0.13, h)
-    for z, s, turn, long in ((0.8, 1, 8, 0.62), (0.66, -1, -12, 0.58), (0.52, 1, 30, 0.5)):
+    post(b, 0.13, 0.13, h, b.main._replace(text=""))
+    names = [n for n in re.split(r"\s*(?:[,/|;]|\band\b)\s*", b.main.text) if n]
+    arms = ((0.8, 1, 8, 0.62), (0.66, -1, -12, 0.58), (0.52, 1, 30, 0.5), (0.4, -1, 24, 0.55), (0.28, 1, -20, 0.55))[:min(5, len(names)) or 3]
+    for (z, s, turn, long), name in zip(arms, names or [""] * 3):  # each arm has its own place
         with b.put((0, 0, z * h), (0, 0, turn)):
             t, x = 0.085, w * long
             b.plate([(p * s, q) for p, q in ([(-0.12, 0), (x - 0.1, 0), (x, t), (x - 0.1, 2 * t), (-0.12, 2 * t)] if s > 0 else [(-0.12, 2 * t), (x - 0.1, 2 * t), (x, t), (x - 0.1, 0), (-0.12, 0)])],
-                    0.035, b.main, (0, -0.08, 0))
+                    0.035, b.main._replace(text=name), (0, -0.08, 0))
 
 
 @shape("noticeboard", "notice ?boards?|bulletin ?boards?|quest ?boards?|job ?boards?|bounty ?boards?", (1.8, 0.35, 2.2), "oak", "", "planks", "signs", use="usable", top=None, free=True)
 def noticeboard(b, w, d, h):
     for s in (-1, 1):
         b.block(0.12, 0.12, h * 0.9, b.plain, (s * (w / 2 - 0.06), 0, 0), without=("bottom",))
-    b.block(w - 0.24, 0.05, h * 0.44, at=(0, 0, h * 0.4), without=("left", "right"), edge=0.004)
+    says, board = b.main.text, b.main._replace(patterns=tuple(p for p in b.main.patterns if p != "text"))
+    b.block(w - 0.24, 0.05, h * 0.44, board, (0, 0, h * 0.4), without=("left", "right"), edge=0.004)
     b.block(w - 0.24, 0.09, 0.07, b.plain, (0, 0, h * 0.84), without=("left", "right"))
     b.block(w - 0.24, 0.09, 0.07, b.plain, (0, 0, h * 0.375), without=("left", "right"))
     for s in (-1, 1):
         with b.put((0, s * d * 0.27, h * 0.93), (-s * 32, 0, 0)):
             b.block(w * (1.1 - 0.01 * s), d * 0.72, 0.03, b.plain.with_("planks"), edge=0)
     chance = random.Random(2)
-    for x, z in ((-0.3, 0.6), (-0.1, 0.5), (0.12, 0.63), (0.31, 0.52), (0.02, 0.72), (-0.27, 0.45)):
+    if says:  # on a large sheet, with the others around it
+        b.block(w * 0.4, 0.01, h * 0.34, b.look("parchment").with_("text", text=says), (0, -0.034, h * 0.45), edge=0, without=("back", "bottom"))
+    for x, z in ((-0.33, 0.62), (0.34, 0.6), (-0.35, 0.44), (0.31, 0.45)) if says else ((-0.3, 0.6), (-0.1, 0.5), (0.12, 0.63), (0.31, 0.52), (0.02, 0.72), (-0.27, 0.45)):
         with b.put((x * w, -0.032, z * h), (0, chance.uniform(-7, 7), 0)):
             b.block(0.2, 0.008, 0.26 * chance.uniform(0.8, 1.05), b.look("parchment"), edge=0, without=("back", "bottom"))
 
@@ -554,21 +560,21 @@ def rug(b, w, d, h):
 
 
 # ---- fire and light ----
-@shape("brazier", "braziers?|fire ?bowls?|fire ?pits?", (0.8, 0.8, 1.15), "black metal", "", "", "light", top=None)
+@shape("brazier", "braziers?|fire ?bowls?|fire ?pits?", (0.8, 0.8, 1.15), "black metal", "", "", "light", fire=True, top=None)
 def brazier(b, w, d, h):
     r = w / 2
     bowl = [(r * 0.25, h * 0.64), (r * 0.62, h * 0.68), (r * 0.88, h * 0.78), (r, h * 0.94)]
     vessel(b, bowl, 0.03, b.main, b.plain)
     b.turned([(r * 1.0, h * 0.93), (r * 1.07, h * 0.935), (r * 1.07, h * 0.965), (r * 0.96, h * 0.97)], b.trim)
     with b.rough(0.05 * w, 0.12, 3):
-        b.turned([(r * 0.9, h * 0.86), (r * 0.6, h * 0.95), (r * 0.25, h * 1.0), (0, h * 1.01)], b.look("lava"))
+        b.turned([(r * 0.9, h * 0.86), (r * 0.6, h * 0.95), (r * 0.25, h * 1.0), (0, h * 1.01)], b.fire(other="lava"))
     for n in range(3):
         with b.put((0, 0, 0), (0, 0, 30 + 120 * n)):
             b.rod([(r * 0.95, 0, 0.012), (r * 0.8, 0, 0.05 * h), (r * 0.42, 0, h * 0.35), (r * 0.5, 0, h * 0.55), (r * 0.86, 0, h * 0.77)], 0.045, b.plain, sides=6)
     b.ring(r * 0.46, 0.03, b.plain, (0, 0, h * 0.36), many=12, sides=5)
 
 
-@shape("campfire", "camp ?fires?|bonfires?|fires?", (1.3, 1.3, 0.8), "dark stone", "", "", "light", top=None)
+@shape("campfire", "camp ?fires?|bonfires?|fires?", (1.3, 1.3, 0.8), "dark stone", "", "", "light", fire=True, top=None)
 def campfire(b, w, d, h):
     r, chance = w / 2, random.Random(6)
     for n in range(11):
@@ -581,12 +587,12 @@ def campfire(b, w, d, h):
         a = math.radians(60 * n + 12)
         b.rod([(math.cos(a) * r * 0.62, math.sin(a) * r * 0.62, 0.04), (math.cos(a + 0.2) * r * 0.05, math.sin(a + 0.2) * r * 0.05, h * 0.45)], 0.09, wood, sides=6)
     with b.rough(0.03, 0.2, 4):
-        b.turned([(r * 0.55, 0.0), (r * 0.42, h * 0.08), (r * 0.15, h * 0.13), (0, h * 0.14)], b.look("lava"), sides=12)
+        b.turned([(r * 0.55, 0.0), (r * 0.42, h * 0.08), (r * 0.15, h * 0.13), (0, h * 0.14)], b.fire(other="lava"), sides=12)
     for x, y, size in ((0, 0, 0.62), (0.12, 0.06, 0.45), (-0.1, 0.08, 0.42), (0.03, -0.12, 0.4)):
         flame(b, size * h, (x * w, y * w, h * 0.12))
 
 
-@shape("lamp post", "lamp ?posts?|street ?(lamp|light|lantern)s?|lantern ?posts?", (0.9, 0.36, 3.2), "black metal", "", "", "light", top=None)
+@shape("lamp post", "lamp ?posts?|street ?(lamp|light|lantern)s?|lantern ?posts?", (0.9, 0.36, 3.2), "black metal", "", "", "light", fire=True, top=None)
 def lamp_post(b, w, d, h):
     b.turned([(0.17, 0), (0.17, 0.06), (0.12, 0.09), (0.13, 0.22), (0.07, 0.3), (0.055, 0.5), (0.045, h * 0.9), (0.07, h * 0.91), (0.02, h * 0.95), (0, h * 0.97)], b.main, sides=10)
     arm = w - 0.32
@@ -595,12 +601,12 @@ def lamp_post(b, w, d, h):
     lantern(b, 0.3, 0.3, 0.5, (arm, 0, h * 0.84 - 0.53))
 
 
-@shape("lantern", "lanterns?|lamps?", (0.28, 0.28, 0.48), "black metal", "", "", "light", top=None)
+@shape("lantern", "lanterns?|lamps?", (0.28, 0.28, 0.48), "black metal", "", "", "light", fire=True, top=None)
 def lantern(b, w, d, h, at=(0, 0, 0)):
     with b.put(at):
         body, low = w * 0.8, 0.09 * h
         b.block(w, d, low, b.plain)
-        b.block(body * 0.86, body * 0.86, h * 0.52, b.look("glowing yellow light"), (0, 0, low), edge=0, without=("bottom", "top"))
+        b.block(body * 0.86, body * 0.86, h * 0.52, b.fire(), (0, 0, low), edge=0, without=("bottom", "top"))
         for x, y in corners(body * 0.94, body * 0.94):
             b.block(w * 0.09, w * 0.09, h * 0.52, b.plain, (x, y, low), edge=0, without=("bottom", "top"))
         for n in range(4):
@@ -611,7 +617,7 @@ def lantern(b, w, d, h, at=(0, 0, 0)):
         b.ring(w * 0.14, w * 0.045, b.trim, (0, 0, h * 0.95), (90, 0, 0), 10, 5)
 
 
-@shape("torch", "torch(es)?|sconces?|torch ?stands?", (0.4, 0.4, 1.9), "dark oak", "black metal", "", "light", top=None)
+@shape("torch", "torch(es)?|sconces?|torch ?stands?", (0.4, 0.4, 1.9), "dark oak", "black metal", "", "light", fire=True, top=None)
 def torch(b, w, d, h):
     b.turned([(w * 0.45, 0), (w * 0.47, 0.03), (w * 0.15, 0.08), (0.035, 0.14)], b.trim, sides=10)
     b.rod([(0, 0, 0.1), (0, 0, h * 0.8)], 0.06, b.plain, sides=8)
@@ -620,7 +626,7 @@ def torch(b, w, d, h):
     flame(b, 0.3, (0, 0, h * 0.84))
 
 
-@shape("candle", "candles?", (0.12, 0.12, 0.26), "wax", "brass", "", "light", top=None, solid=False)
+@shape("candle", "candles?", (0.12, 0.12, 0.26), "wax", "brass", "", "light", fire=True, top=None, solid=False)
 def candle(b, w, d, h, at=(0, 0, 0), plate=True):
     with b.put(at):
         r = w * 0.5
@@ -631,7 +637,7 @@ def candle(b, w, d, h, at=(0, 0, 0), plate=True):
         flame(b, h * 0.18, (0, 0, tall))
 
 
-@shape("candelabra", "candelabras?|candelabrums?|candle ?(holders?|sticks?)|chandeliers?", (0.7, 0.7, 1.7), "brass", "", "", "light", top=None)
+@shape("candelabra", "candelabras?|candelabrums?|candle ?(holders?|sticks?)|chandeliers?", (0.7, 0.7, 1.7), "brass", "", "", "light", fire=True, top=None)
 def candelabra(b, w, d, h):
     foot = 0.32 * w
     b.turned([(foot, 0), (foot * 0.95, 0.03), (foot * 0.35, 0.07), (0.05 * w, 0.12), (0.035 * w, h * 0.4), (0.07 * w, h * 0.42), (0.035 * w, h * 0.45), (0.03 * w, h * 0.74), (0.08 * w, h * 0.79), (0.02 * w, h * 0.83)], b.main, sides=12)

@@ -15,15 +15,20 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import Any, Literal, NotRequired, get_args
+from typing import Annotated, Any, Literal, NotRequired, get_args
 
+from pydantic import BaseModel, Field
 from typing_extensions import TypedDict
 
-from mcp.server.mcpserver import Image, MCPServer
+from mcp.server.elicitation import ElicitationResult
+from mcp.server.mcpserver import Context, Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.mcpserver.resolve import Elicit, Resolve
+from mcp_types import ClientCapabilities, ElicitationCapability
 import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import environ
 
+import allowed
 import compiler
 import content
 import gameplay
@@ -46,6 +51,7 @@ import tilemix
 import tilesense
 import tilesets
 from leftovers import Leftovers
+import workshop
 from original import Original, stamp
 from driver import Driver, back_up, working_copy
 from terrain import buildings, door_slots, doors_near, found_file, read_corners
@@ -56,7 +62,7 @@ tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 Topic = Literal["start", "terrain", "areas", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module",
-                "conversations", "custom_content", "tilesets", "haks", "models", "scripts", "nwscript", "events", "recipes"]
+                "conversations", "custom_content", "tilesets", "haks", "things", "models", "scripts", "nwscript", "events", "recipes"]
 GUIDES = get_args(Topic)
 Point = tuple[int, int]
 
@@ -71,21 +77,54 @@ recording: preview.Recorder | None = None
 session: Driver | None = None
 
 
+class Permission(BaseModel):
+    answer: Literal["Only now", "Always this folder", "No"] = Field(title="May it?")
+
+
+WRITES = {"choose_file", "open_module"}  # they also save where they are told to
+
+
+def asks_first(fn):
+    """What the user, not the model, is asked before a tool goes anywhere outside of its own folders"""
+    def ask(ctx, **given):
+        outside = [path for path in allowed.named_in(given) if not allowed.may(path, fn.__name__ in WRITES)]
+        if not outside or not ctx.session.check_client_capability(ClientCapabilities(elicitation=ElicitationCapability())):
+            return None  # a client that can't show the question: the tool then refuses, and says how the user can allow it
+        return Elicit(allowed.question(outside, fn.__name__ in WRITES), Permission)
+    kind = inspect.Parameter.KEYWORD_ONLY
+    ask.__signature__ = inspect.Signature([inspect.Parameter("ctx", kind, annotation=Context), *(inspect.Parameter(name, kind) for name in inspect.signature(fn).parameters)])
+    ask.__annotations__, ask.__qualname__ = {"ctx": Context, "return": Elicit[Permission] | None}, f"permission_{fn.__name__}"
+    return ask
+
+
+def allowed_now(given, write, said):
+    """Notes what the user answered. Then nothing outside may be left among what the tool was given"""
+    outside = [path for path in allowed.named_in(given) if not allowed.may(path, write)]
+    answer = getattr(getattr(said, "data", None), "answer", None)
+    if outside and said is not None and (said.action == "decline" or answer == "No"):
+        raise ToolError(f"The user did not allow {'; '.join(outside[:6])}. Nothing was done. Don't try another way there: ask them what to do instead.")
+    for path in outside:
+        if answer:
+            allowed.allow(path, write, answer.startswith("Always"))
+        allowed.opened(path, write)
+
+
 def tool(fn):
     """One action at a time, with errors the model can actually read."""
     names = list(inspect.signature(fn).parameters)
 
     @functools.wraps(fn)
-    def run(*args, **kwargs):
+    def run(*args, permission=None, **kwargs):
         global fast_until
         with lock:
             if fast_until and time.time() > fast_until:  # it was forgotten: the next request starts at the normal pace
                 set_pace(False)
             try:
                 given = {**dict(zip(names, args)), **kwargs}
+                allowed_now(given, fn.__name__ in WRITES, permission)
                 answer = fn(**{k: area_file(v) if k in ("area", "to_area") else v for k, v in given.items()})
             except Exception as err:
-                text = str(err) if isinstance(err, ToolError) else f"{type(err).__name__}: {err}"
+                text = str(err) if isinstance(err, (ToolError, allowed.NotAllowed)) else f"{type(err).__name__}: {err}"
                 raise ToolError(text + heard()) from err
             if fast_until:
                 fast_until = time.time() + FAST_IDLE
@@ -93,6 +132,10 @@ def tool(fn):
             if said:
                 answer = [*answer, said] if isinstance(answer, list) else f"{answer}{said}"
             return answer
+    if names:
+        before, how = inspect.signature(fn), Annotated[ElicitationResult[Permission], Resolve(asks_first(fn))]
+        run.__signature__ = before.replace(parameters=[*before.parameters.values(), inspect.Parameter("permission", inspect.Parameter.KEYWORD_ONLY, annotation=how)])
+        run.__annotations__ = {**fn.__annotations__, "permission": how}
     mcp.tool(structured_output=False)(run)
     return fn
 
@@ -186,7 +229,7 @@ def checked(result):
 @tool
 def guide(topic: Topic) -> str:
     """How to do one kind of task. Read 'start' first; it also lists saved skills and notes."""
-    text = (HERE / "guides" / f"{topic}.md").read_text("utf-8")
+    text = (HERE / "guides" / f"{topic}.md").read_text("utf-8").replace("{workspace}", str(allowed.WORKSPACE))
     if topic == "start":
         from skills import Memory
         memory = session.memory if session else Memory(DATA)
@@ -211,7 +254,9 @@ def module_path(module):
     path = Path(module).expanduser()
     if path.suffix.lower() != ".mod":
         path = path.with_name(path.name + ".mod")
-    return path if path.is_absolute() else Path(environ.resolve_alias(environ.Alias.MODULES)) / path
+    place = path if path.is_absolute() else Path(environ.resolve_alias(environ.Alias.MODULES)) / path
+    allowed.opened(module if path.is_absolute() else place, write=True)
+    return place
 
 
 @tool
@@ -1353,7 +1398,7 @@ def make_hak(hak: str, files: list[str] | None = None, remove: list[str] | None 
                 raise ToolError(f"{other} has no {wanted}. look_in_hak lists its files.")
             add[wanted.lower()] = held[wanted.lower()]
             continue
-        folder = Path(source).expanduser()
+        folder = allowed.opened(source)
         if not folder.exists():
             raise ToolError(f"There is no {folder}")
         for path in sorted(p for p in folder.iterdir() if p.is_file()) if folder.is_dir() else [folder]:
@@ -1391,16 +1436,98 @@ def table_for(hak, table):
     return hakbox.read_table(table, haks)[0]
 
 
+class Part(TypedDict):
+    what: NotRequired[str]  # a ready-made shape in words, such as "round oak table" or "candle", or for from/to "iron rod", "oak board"
+    size: NotRequired[list[float]]  # [wide, deep, high] in meters
+    at: NotRequired[list[float]]  # [x, y, z] of the middle of its base in meters: x to the right, y to the back, z up
+    turn: NotRequired[float | list[float]]  # degrees around the upright axis, or [x, y, z]
+    on: NotRequired[int | str]  # it stands on that part: its number, beginning with 1, or its name; at then counts from there
+    material: NotRequired[str]
+    pattern: NotRequired[str]
+    trim: NotRequired[str]  # the material of bands, frames and fittings
+    says: NotRequired[str]  # what is written on it
+    name: NotRequired[str]
+    repeat: NotRequired[int]  # so many in a row, each a step [x, y, z] further
+    step: NotRequired[list[float]]
+    around: NotRequired[int]  # so many in a circle of this radius
+    radius: NotRequired[float]
+    mirror: NotRequired[Literal["x", "y"]]
+    # a bar from one spot to another:
+    thick: NotRequired[float]
+    # or a shape of your own: a flat outline seen from the front, or a profile turned around the middle
+    outline: NotRequired[list[list[float]]]  # [[x, z], ...]
+    profile: NotRequired[list[list[float]]]  # [[radius, z], ...] from below to above
+
+
+def brought_in(hak, files):
+    """Writes the files into a hak and brings it into the open module, if there is one -> what to say. The toolset reads a hak only when it opens a module"""
+    write = lambda: hakbox.write(hak, files, backups=DATA / "backups")
+    if not (session and session.module.exists() and type(session.desktop)._find_pid()):
+        path, fresh = write()
+        return f"{'Made' if fresh else 'Changed'} {path}. No module is open: open_module, then add_haks([{path.stem!r}], on_top=True), and it is in the palette."
+    if hakbox.hak_path(hak).stem not in [h.lower() for h in module_haks()]:
+        path, _ = write()
+        jobs().add_haks([path.stem], on_top=True)
+        how = "is now one of the module's haks"
+    else:
+        module = session.module
+        close_toolset(True)
+        try:
+            path, _ = write()
+        finally:
+            open_module(str(module))
+            for _ in range(4):
+                if not now().opening or now().question():
+                    break
+                finish_opening()
+        if now().opening:
+            raise ToolError(f"{path} is written, but the module isn't open again yet: look, answer what the toolset asks, then add_haks([{path.stem!r}]) for the palette.")
+        how = "was read anew, for which the module was saved, closed and opened again"
+    jobs().show_blueprints(DATA / "import")
+    return f"{path} {how}. New things are in the palette under Custom."
+
+
+@tool
+def make_thing(what: str, name: str = "", area: str = "", x: float | None = None, y: float | None = None, next_to: str = "", size: list[float] | None = None,
+               material: str = "", pattern: str = "", trim: str = "", use: Literal["", "static", "usable", "container"] = "", solid: bool | None = None,
+               parts: list[Part] | None = None, hak: str = "my_things"):
+    """QUICKEST way to a new placeable with a look of its own, from a plain sentence: "a box of black metal with an X lattice", "a mossy stone altar with
+    glowing blue runes, 2 m wide", "an oak table with two candles and a book on it", "a gravestone that says 'Here lies Bob'". Model, texture, walk map, a lid or
+    lever that moves, sounds and light come by themselves, and it goes into your own hak, the open module and its palette. area with x and y in meters, or next_to,
+    also places it. Several things: one sentence in each line, "Old Chest: a mossy oak chest" gives a name. The same name again changes that thing. Words that were
+    not used are named in the answer: say them another way, or use size [wide, deep, high] in meters, material, pattern, trim (material of bands and frames), use.
+    Look at the picture in the answer: is it what was wanted? parts: a larger thing of your own from several ones, read guide('things') first."""
+    if (x is None) != (y is None):
+        raise ToolError("Give both x and y, in meters, or next_to")
+    if not area and (next_to or x is not None):  # "next to the well": the area that is in front
+        if not (area := session and session.front_area() or ""):
+            raise ToolError("In which area shall it stand? Give area, too. Nothing was made.")
+    tables = functools.cache(functools.partial(table_for, hak))
+    files, made = workshop.built(what, name, hak, module_haks(), tables, DATA / "for_blender" / "things", size, material, pattern, trim, use, solid, parts)
+    text = [workshop.told_of(one, short=len(made) > 3) for one in made]
+    text.append(brought_in(hak, files))
+    answer = [picture(workshop.picture_of(made))] + [picture(one.film) for one in made if one.film][:2]
+    if area:
+        placing = workshop.spots(made, x, y, next_to, lambda: now().check.fields(f"{area}.are"))
+        done = shown("\n".join(jobs().place(area, placing)))
+        text.insert(0, f"{done[0]}\nMade, placed in {area} and saved: nothing more to do for {'it' if len(made) == 1 else 'them'}.")
+        answer += done[1:]
+    else:
+        text.append(f"To place it: place(area, [{{'kind': 'placeable', 'what': {made[0].code!r}, 'x': ..., 'y': ...}}]), in meters.")
+    text.append(f"To change it: make_thing again with name={made[0].title!r}. To go on by hand in Blender: {made[0].file}, then make_placeable.")
+    return ["\n".join(text), *answer]
+
+
 @tool
 def make_placeable(hak: str, code: str, name: str, model: str, height: float | None = None, use: Literal["static", "usable", "container"] = "static",
                    solid: bool = True, cells: dict[str, str | int | float | None] | None = None, movements: dict[str, dict[str, Any]] | None = None,
                    sounds: str | dict[str, str] | None = None, repair: bool = True):
-    """Make a new placeable from a 3D model (.glb, made in Blender; read guide('models') first), in a hak of your own: model, pictures, walk map, its
-    row in placeables.2da, and a blueprint. code: its short file name, such as "my_well". height in meters, else as modeled. use: static is scenery,
+    """Make a new placeable from a 3D model of your own (.glb, made in Blender; read guide('models') first; make_thing makes simple things from a sentence), in a hak
+    of your own: model, pictures, walk map, its row in placeables.2da, and a blueprint. code: its short file name, such as "my_well". height in meters, else as modeled. use: static is scenery,
     usable reacts to clicks, container holds items. solid false: people walk through. cells: other columns of placeables.2da.
     movements: objects of the file turn, slide, glow or fade: idle (all the time), open (from closed to open), switch (from off to on), on (a loop while
     on): {"open": {"seconds": 0.7, "parts": {"lid": [-105, 0, 0]}}}: degrees around Blender's x, y, z and the object's origin, or rows of [time, x, y, z].
-    Or keyframed in Blender, with those names. sounds: "chest_large", or {"open": "C:/a.wav", "use": "growl", "like": "lever"}. Faults of the model are
+    Or keyframed in Blender, with those names. sounds: "chest_large", or {"open": "a.wav", "use": "growl", "like": "lever"}. Faults of the model are
     repaired, and the answer says which; repair=false leaves them. Look at the pictures in the answer. Then add_haks([hak], on_top=True), and place(kind placeable, what = name)."""
     files, said, parts, film = modelbox.placeable(code, name, model, height, solid, use, module_haks(), table_for(hak, "placeables"), cells, movements, sounds,
                                                   functools.partial(table_for, hak), repair)
@@ -1462,10 +1589,10 @@ def make_monster(hak: str, code: str, name: str, moves_like: str, model: str | N
     """Make a new monster, animal or person in a hak of your own (read guide('models') first): bones and animations of a creature of the game, a row in
     appearance.2da, a portrait, a blueprint with that creature's abilities. moves_like: the donor, "Troll", "Wolf", "Golem_Stone".
     model: a .glb modeled around model_for_blender of the donor, in the same pose; no rigging. An object named after a bone moves only with that one,
-    all others bend like skin. Without model it is the donor's own body: textures {"all": "#5a9ad0"} or {"c_troll": "C:/ice.png"} repaint it.
+    all others bend like skin. Without model it is the donor's own body: textures {"all": "#5a9ad0"} or {"c_troll": "ice.png"} repaint it.
     movements: the donor's, changed: {"idle": {"seconds": 4, "bones": {"torso_g": [[0,0,0,0], [2,20,0,0], [4,0,0,0]]}}}: rows of time, degrees of nodding
     forward, leaning right, turning left. Or keyframed in Blender on the empties bone_...: movements_file, or in model. sounds: {"attack": ["growl",
-    "C:/roar.wav"], "death": "moan", "like": "Wolf"}: files (.wav, .mp3), voices made here (growl, roar, grunt, screech, hiss, moan, squeal, rumble,
+    "roar.wav"], "death": "moan", "like": "Wolf"}: files (.wav, .mp3), voices made here (growl, roar, grunt, screech, hiss, moan, squeal, rumble,
     chitter), or another creature's. size 0.5: half as large. cells: other columns of appearance.2da. It is checked to be compatible with the donor.
     repair as in make_placeable. Then add_haks([hak], on_top=True), and place(kind creature, what = name)."""
     files, said, parts, face, film = monsters.monster(code, name, model, moves_like, size, description, cells, functools.partial(table_for, hak), None, textures,
@@ -1647,7 +1774,7 @@ def build_into(base: str, hak: str, name: str, place: str, model: str, wide: int
 def make_tileset(design: dict[str, Any], files: dict[str, str] | None = None, repair: bool = True):
     """Make a new tileset from nothing with the tile maker, check it, and show it. Read guide('tilesets') first. design is its tileset.json;
     what you leave out comes from a neutral starter, or from the tileset with the same prefix if you change one. files: models and
-    pictures to use, {"art/house.glb": "C:/where/it/is/now.glb"}. Example: {"name": "Red Desert", "description": "Sand and ruins",
+    pictures to use, {"art/house.glb": "house.glb"}. Example: {"name": "Red Desert", "description": "Sand and ruins",
     "interior": false, "floorSurface": "Sand", "features": [{"name": "House", "strref": 63344, "size": [1, 1],
     "parts": [{"shape": "model", "file": "art/house.glb"}], "doors": [{"part": 0, "side": "S"}]}]}. Faults of the models are repaired, and
     materials called game:NAME work here, too. Then use_tileset."""
@@ -1731,4 +1858,5 @@ if __name__ == "__main__":
     if "--check" in sys.argv:
         sys.exit(self_check())
     preview.tidy(PREVIEWS)
+    allowed.started()
     mcp.run()

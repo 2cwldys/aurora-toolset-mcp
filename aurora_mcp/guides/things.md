@@ -1,0 +1,60 @@
+# New things from a sentence
+`make_thing("a box of black metal with an X lattice")`: one call, and the module has a new placeable. Shape, texture, walk map, a lid that opens, sounds, light, its
+own hak and its place in the palette come by themselves. No Blender. Give it the user's own words first, then look at the picture in the answer.
+
+`make_thing("a mossy oak chest with iron bands", name="Old Chest", area="millbrook", x=42, y=30)` also puts it into the area. `next_to="Well"` instead of x and y works, too.
+
+## What a sentence can say
+- **A shape** (needed), the first or the main word:
+  - to keep things in: box, lidded box, open box, crate, chest, barrel, cabinet, sack
+  - furniture: table, round table, bench, stool, chair, throne, bed, shelf, bookcase, mirror, weapon rack
+  - buildings and graves: post, pillar, broken pillar, obelisk, pedestal, altar, sarcophagus, coffin, gravestone, grave cross, fence, gate, wall, arch, stairs, platform,
+    barricade, well, fountain, tent, market stall
+  - signs: sign, signpost, noticeboard, banner, rug
+  - light: brazier, campfire, lamp post, lantern, torch, candle, candelabra
+  - vessels: cauldron, pot, urn, bowl, goblet, bottle, bucket, trough
+  - tools: ladder, cage, wheel, cart, anvil, lever, bell, target
+  - nature and magic: log pile, hay bale, crystal, gem, boulder, stalagmite, mushroom, heap, portal, orb, book
+  - plain bodies: cylinder, cone, ball, dome, pyramid, ring, ramp, roof, prism
+- **What it is made of:** black metal, iron, steel, silver, gold, brass, bronze, copper, lead; oak, walnut, mahogany, pine, driftwood, ebony, bamboo, wicker, bark; stone, granite,
+  sandstone, limestone, slate, basalt, marble, black marble, jade, obsidian, brick, cobblestone, plaster, clay, porcelain; velvet, silk, linen, canvas, burlap, leather, parchment;
+  bone, ice, snow, water, glass, crystal, ruby, emerald, sapphire, amethyst, amber, straw, thatch, earth, moss, sand, wax, lava, goo. With a color or a state before it: "dark
+  green velvet", "rusty iron", "mossy stone", "old oak", "snowy", "bloody", "dirty", "glowing blue crystal". `#5a3020` is a color, too, and `game:tcn01_roof11` a picture of the game.
+- **A pattern:** X lattice, cross (one big X), grid, panels, frame, bands, studs, planks, bricks, blocks, tiles, checker, stripes, scales, flutes, spiral, swirl, meander, runes, flames,
+  books. "with fine silver lattice", "with glowing blue runes", "red and white striped".
+- **What is on it:** "bound in iron", "with gold trim", "with black metal legs" is the second material, for bands, frames and fittings.
+- **How large:** "2 m high", "1.5 x 1 x 0.8 m", "small", "huge", "tall", "wide".
+- **Words written on it:** a gravestone that says "Here lies Bob". A sign called "The Crooked Goose" shows its name. A signpost pointing to Millbrook, Old Mine and Harbor.
+- **Its fire:** a torch with blue flames, a campfire with green fire. What glows gives light in the game.
+- **What stands on it:** an oak table with two candles and a book on it; a goblet on a pedestal.
+- **What it is for:** "container", "usable", "just scenery", "people can walk through it".
+
+Several things in one call, one in each line, are much quicker than one by one, since the module is opened again only once:
+```
+Old Chest: a mossy oak chest with iron bands
+an iron brazier with burning coals
+a wooden sign called "The Crooked Goose"
+```
+
+## Read the answer
+- It says what was understood. "I did not use these words" names the rest: say it another way, or give `material`, `pattern`, `trim`, `size=[wide, deep, high]` in meters, `use`.
+- An unknown shape gives the whole list and changes nothing. Take the nearest shape, or build it from parts.
+- **To change it,** call it again with the same `name` and a new sentence. All places where it stands show the new one. A new name makes a second thing.
+- The hak is `my_things` unless you name another. Players need it, too.
+
+## Larger things from parts
+`parts` puts several shapes and bars together. x goes to the right, y to the back, z up, in meters; the front looks to -y. Example, a shrine:
+```
+make_thing("a small forest shrine", name="Forest Shrine", parts=[
+  {"what": "stone platform", "size": [2, 2, 0.3]},
+  {"what": "stone pillar", "size": [0.25, 0.25, 2], "at": [0.8, 0.8], "on": 1, "around": 4, "radius": 1.1},
+  {"what": "thatch roof", "size": [2.4, 2.4, 1], "at": [0, 0, 2.3]},
+  {"what": "small altar", "material": "mossy stone", "on": 1},
+  {"what": "candle", "on": 4, "at": [0.2, 0]}])
+```
+- `on` puts a part on an earlier one, by its number (the first is 1) or its `name`. `at` then counts from the middle of its top.
+- `turn` in degrees around the upright axis, or [x, y, z]. `mirror` "x" makes the same on the other side, `repeat` with `step` a row, `around` with `radius` a circle.
+- A bar: `{"what": "oak beam", "from": [0, 0, 0], "to": [1, 0, 2], "thick": 0.1}`; "rod" is round, "beam" is square.
+- A shape of your own: `"outline": [[x, z], ...]` seen from the front, `thick` deep, or `"profile": [[radius, z], ...]` from below, turned around the middle, for vases and posts.
+- Every part has its own `material`, `pattern`, `trim`, and `says` for what is written on it.
+- For anything finer, go on by hand: the answer names the .glb for Blender. Guide `models`.

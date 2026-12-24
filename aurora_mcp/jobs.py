@@ -306,6 +306,10 @@ class Jobs:
 
     def place_one(self, area, thing):
         kind = thing.get("kind", "building")
+        if kind == "building" and not tilebook.find(self.land(area).set, thing["what"]):
+            for other in KINDS:  # a thing by its name alone is taken for a building
+                if any(thing["what"].strip().lower() in (r["resref"].lower(), r["path"][-1].lower()) for r in self.blueprints(other)):
+                    raise ValueError(f"{thing['what']!r} is no building but a {other}. Nothing was placed. Give it \"kind\": \"{other}\", and x and y in meters, not tiles.")
         if thing.get("next_to") and kind != "building":
             x, y = self.next_to(area, thing["next_to"], thing.get("x"), thing.get("y"))
         elif thing.get("x") is None or thing.get("y") is None:

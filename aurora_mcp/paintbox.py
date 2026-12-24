@@ -5,7 +5,7 @@ import math
 import random
 import re
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageStat
 
 import swatchbook
 
@@ -238,6 +238,8 @@ class Relief:
         self.size = round(wide * scale) * 2 + 2 * self.pad, round(high * scale) * 2 + 2 * self.pad
         self.heights, self.trim, self.colors = Image.new("L", self.size, 128), Image.new("L", self.size, 0), None  # colors: instead of the material's own
         self.within = []  # the insides of panels, for what comes into them: [(left, low, right, high)]
+        self.text, self.ink, self.letters, self.deep = "", None, None, 0.12  # what is written on it, in which color, where, and how far that stands out
+        self.shade = None  # the color of flames, if they are not as fire is
 
     def at(self, x, y):
         return self.pad + x * self.fine, self.size[1] - self.pad - y * self.fine
@@ -463,6 +465,60 @@ def carved(relief, chance, x0, y0, w, h, most, around):
         relief.boxes([(-1, y - tall * 0.04, w + 1, y + tall * 0.04) for y in (low - tall * 0.3, low + tall * 1.3)], -0.7)
 
 
+@functools.lru_cache(16)
+def letters(size):
+    """An old-looking face, if the computer has one"""
+    for face in ("palab.ttf", "georgiab.ttf", "timesbd.ttf", "DejaVuSerif-Bold.ttf", "LiberationSerif-Bold.ttf"):
+        try:
+            return ImageFont.truetype(face, size)
+        except OSError:
+            continue
+    return ImageFont.load_default(size)
+
+
+def lettered(relief, unit, around):
+    """What is written on it, in as many lines as let the letters be largest"""
+    said = relief.text.split()
+    if not said:
+        return
+    if relief.within:
+        left, low, right, high = max(relief.within, key=lambda r: (r[2] - r[0]) * (r[3] - r[1]))
+    else:
+        rim = min(0.16 * min(relief.wide, relief.high), unit * 0.55)
+        left, low, right, high = rim, rim, relief.wide - rim, relief.high - rim
+        if around:  # on one side of something round
+            left, right = relief.wide * 0.32, relief.wide * 0.68
+    wide, tall = (right - left) * relief.fine * 0.94, (high - low) * relief.fine * 0.9
+    face = letters(100)
+    long = {n: face.getlength(" ".join(said[n[0]:n[1]])) for n in ((a, b) for a in range(len(said)) for b in range(a + 1, len(said) + 1))}
+
+    def largest(wide, tall):
+        best = 0, []
+        for many in range(1, min(8, len(said)) + 1):
+            cuts = {(0, 0): (0, [])}  # (words used, lines) -> (the longest line, where it was cut)
+            for line in range(1, many + 1):
+                for end in range(line, len(said) + 1):
+                    if found := [(max(cuts[a, line - 1][0], long[a, end]), [*cuts[a, line - 1][1], (a, end)]) for a in range(line - 1, end) if (a, line - 1) in cuts]:
+                        cuts[end, line] = min(found)
+            longest, rows = cuts[len(said), many]
+            best = max(best, (min(100 * wide / longest, tall / (1.12 * many)), rows))
+        return best
+    (size, rows), (size_up, rows_up) = largest(wide, tall), largest(tall, wide)
+    upright = size_up > 1.6 * size  # on something tall and narrow it runs upwards
+    size, rows = (size_up, rows_up) if upright else (size, rows)
+    size = min(size, 0.6 * min(relief.size))
+    small = Image.new("L", (round(tall), round(wide)) if upright else (round(wide), round(tall)))
+    face, pen = letters(max(6, round(size))), ImageDraw.Draw(small)
+    for n, (a, b) in enumerate(rows):
+        pen.text((small.width / 2, small.height / 2 + size * 1.12 * (n - (len(rows) - 1) / 2)), " ".join(said[a:b]), font=face, fill=255, anchor="mm")
+    small, mask = small.transpose(Image.Transpose.ROTATE_90) if upright else small, Image.new("L", relief.size)
+    for middle in (0, relief.wide) if around else ((left + right) / 2,):  # the front of what is round is where its picture begins and ends
+        x, y = relief.at(middle, (low + high) / 2)
+        mask.paste(small, (round(x - small.width / 2), round(y - small.height / 2)))
+    relief.put(mask, relief.deep, True)
+    relief.letters = mask
+
+
 def meander(relief, unit, around):
     """The Greek key along the upper and the lower edge"""
     w, h, t = relief.wide, relief.high, min(unit * 0.5, relief.high * 0.22)
@@ -497,6 +553,10 @@ def flames(relief, unit, around):
     """From nearly white below to red above, in tongues"""
     (wide, high), chance = relief.size, random.Random(round(relief.wide * 1e3))
     steps = ((0.0, (255, 236, 150)), (0.25, (255, 205, 84)), (0.5, (250, 142, 38)), (0.78, (214, 72, 20)), (1.0, (140, 30, 14)))
+    if relief.shade:
+        full = [v * 255 / max(1, *relief.shade) for v in relief.shade]
+        mixed = lambda white, much: tuple(round((v + (255 - v) * white) * much) for v in full)
+        steps = (0.0, mixed(0.75, 1)), (0.25, mixed(0.5, 1)), (0.5, mixed(0.15, 1)), (0.78, mixed(0, 0.8)), (1.0, mixed(0, 0.45))
     rows = Image.new("RGB", (1, 256))
     for y in range(256):
         t = 1 - y / 255
@@ -506,7 +566,7 @@ def flames(relief, unit, around):
     pen, many = ImageDraw.Draw(relief.colors), max(4, round(relief.wide / max(0.02, relief.high * 0.16)))
     for n in range(-1, many + 1):
         x, top = wide * (n + 0.5) / many, high * chance.uniform(0.1, 0.45)
-        pen.polygon([(x - wide * 0.3 / many, high), (x + wide * 0.3 / many, high), (x + chance.uniform(-0.3, 0.3) * wide / many, top)], fill=(255, 226, 130))
+        pen.polygon([(x - wide * 0.3 / many, high), (x + wide * 0.3 / many, high), (x + chance.uniform(-0.3, 0.3) * wide / many, top)], fill=steps[0][1] if relief.shade else (255, 226, 130))
     relief.colors = relief.colors.filter(ImageFilter.GaussianBlur(max(2, wide / many / 9)))
 
 
@@ -553,7 +613,7 @@ PATTERNS = (  # what people call it; the larger things first, for what is drawn 
     ("cross", r"x|x[- ]?brace[ds]?|cross(ed|es)?|cross[- ]brac(es?|ed|ing)|saltire|big x", cross_), ("spiral", r"spirals?|spiral(l?ed|ling)|twist(ed)?|winding", spiral),
     ("bands", r"bands?|banded|straps?|strapped|hoops?|hooped|bound", bands), ("meander", r"meanders?|greek key|key pattern|ornaments?|ornate|knotwork|knots?", meander),
     ("runes", r"runes?|runic|glyphs?|symbols|inscriptions?|letters|writing", runes), ("frame", r"frames?|framed|borders?|rims?|edges?|edged|trim(med)?", frame),
-    ("studs", r"studs?|studded|rivets?|riveted|nails?|nailed|knobs?", studs))
+    ("studs", r"studs?|studded|rivets?|riveted|nails?|nailed|knobs?", studs), ("text", r"(?!)", lettered))  # text comes from says, never from a word for it
 PLAIN = r"plain|none|no pattern|smooth|simple|nothing|"
 
 
@@ -564,15 +624,22 @@ def patterns_in(words):
         return []
     out = list(dict.fromkeys(name for _, _, name in marks_in(text)))
     if not out:
-        raise ValueError(f"No pattern is known as {words!r}. Known are: {', '.join(['x lattice', *(n for n, _, _ in PATTERNS if n != 'lattice')])}, or several: \"panels with studs\"")
+        raise ValueError(f"No pattern is known as {words!r}. Known are: {', '.join(['x lattice', *(n for n, _, _ in PATTERNS if n not in ('lattice', 'text'))])}, or several: \"panels with studs\"")
     return out
 
 
-def painted(wide, high, scale, material, patterns=(), trim=None, around=False, grain="", unit=0.25, seed=0, edges=(True, True, True, True), dark=None, border=0, light=None, lit=()):
+def painted(wide, high, scale, material, patterns=(), trim=None, around=False, grain="", unit=0.25, seed=0, edges=(True, True, True, True), dark=None, border=0, light=None, lit=(), text=""):
     """The picture of a piece of surface of wide x high meters, with scale dots for a meter. patterns: names of PATTERNS; trim: the material of what is laid on it;
     edges: which of its edges are worn: left, low, right, high; dark: a small picture of the shadows that the shape itself throws (255: none);
-    border: so many dots more on each side (up to 8); light: what the patterns in lit are made of: it glows -> (picture, a second one with nothing but that light, or None)"""
+    border: so many dots more on each side (up to 8); light: what the patterns in lit are made of: it glows; text: what the pattern "text" writes -> (picture, a second one with nothing but that light, or None)"""
     relief = Relief(wide, high, scale)
+    if material.glows and "yellow" not in material.name:
+        relief.shade = material.mean
+    if text:  # painted on, unless it is cut into stone, or of a metal one sees well
+        bright = lambda color: sum(a * b for a, b in zip((0.3, 0.59, 0.11), color))
+        stone, seen = material.kind == "stone", trim is not None and abs(bright(trim.mean) - bright(material.mean)) > 40
+        relief.text, relief.ink = text, trim if seen else None if stone or "text" in lit else (30, 23, 18) if bright(material.mean) > 122 else (232, 217, 182)
+        relief.deep = (-0.2 if relief.ink else -0.9) if stone else 0.4 if seen and trim.kind == "metal" else 0.12
     shining = Image.new("L", relief.size)
     for name, _, draw in PATTERNS:
         if name in patterns:
@@ -600,6 +667,14 @@ def painted(wide, high, scale, material, patterns=(), trim=None, around=False, g
     shine, corners, wear, bare = KINDS[material.kind]
     if trim is not None and mask.getextrema()[1]:
         page = Image.composite(laid(trim, grown, scale, "", seed + 9, both), page, mask)
+    if relief.ink and relief.letters:
+        ink = relief.letters.resize(grown, Image.Resampling.BOX)
+        ink = round_(ink.crop((pad, 0, pad + size[0], grown[1])), pad) if around else ink
+        flat = isinstance(relief.ink, tuple)
+        if not flat or sum(relief.ink) > 380:  # light letters get a dark rim, so that one can read them on rough stone
+            wider = ink.filter(ImageFilter.GaussianBlur(max(1.0, scale * 0.006))).point(lambda v: min(200, v * 3))
+            page = Image.composite(page.point(lambda v: v // 3), page, wider)
+        page = Image.composite(Image.new("RGB", grown, relief.ink) if flat else laid(relief.ink, grown, scale, "", seed + 9, both).point(lambda v: min(255, round(v * 1.25))), page, ink)
     if shining:
         page = Image.composite(laid(light, grown, scale, "", seed + 5, both), page, shining)
     spots = clouds((2 * size[0], grown[1]) if around else grown, seed=7 + seed % 5)

@@ -2,6 +2,9 @@
 Everything here goes: model it in Blender, export a `.glb`, call one tool, `add_haks`, and it is in the toolset's palette. Without Blender tools
 (the server `blender`), ask the user for a .glb. Never use a model whose maker you don't know: ask the user where it is from and whether it may be used.
 
+**Try `make_thing` first** for placeables: "a mossy oak chest with iron bands" needs one call and no Blender (guide `things`). What it made can be improved here: its
+answer names the .glb.
+
 A building that people enter, or one in a cliff, a castle or a wall, is a tile and not a placeable: guide `tilesets`.
 
 ## In Blender
@@ -23,7 +26,7 @@ Every tool that takes a model repairs it on the way, and your file stays as it i
 - Textures: a picture that isn't laid on, drawn out of shape or in the wrong scale, seams where it repeats, a light rim around leaves, painted corners (the game
   shows only pictures), the same picture twice, and beside a tileset a color that is far off.
 - Not repairable: a missing picture file, one painted for this model whose layout got lost, a blurry one (`sharpen_textures`), a missing wall.
-- `repair_model("C:/work/hut.glb")` does it alone: a repaired .glb for Blender with the same objects, origins, bones and movements, and a picture of before and
+- `repair_model("hut.glb")` does it alone: a repaired .glb for Blender with the same objects, origins, bones and movements, and a picture of before and
   after. `triangles=1500` also makes it lighter. `from_below=True` if it will be seen from below.
 - `repair=False` in the other tools leaves a model exactly as it is, if something was meant that way.
 
@@ -44,7 +47,8 @@ Plain colors look like a toy beside the game's things. Give everything a real pi
   .png files, to paint on.
 
 ## Placeables
-`make_placeable(hak, code, name, model)`, for example `make_placeable("my_things", "my_well", "Roofed Well", "C:/work/well.glb", use="usable")`.
+`make_placeable(hak, code, name, model)`, for example `make_placeable("my_things", "my_well", "Roofed Well", "well.glb", use="usable")`. A name alone is a file in
+your workspace, `{workspace}`: export to there.
 1. Look at the picture in the answer, and at its lines Repaired and LOOK. Gray parts have no picture.
 2. `add_haks([hak], on_top=True)`. The toolset builds the module again, about a minute. Make all your models first, so that this happens once.
 3. `place(area, [{"kind": "placeable", "what": "Roofed Well", "x": 12, "y": 8}])`, then look at it beside a person or a house: is the size right?
@@ -65,13 +69,13 @@ What sits on it is its child (parent it), then it goes along. `study_movements("
 - Origin in the wrong place? `"hinges": {"lid": "back bottom"}` or a spot [x, y, z].
 - **In Blender:** one action for each movement, pushed to an NLA track called idle, open, switch or on; export with animations, mode NLA_TRACKS. With
   quaternions use `q.make_compatible(the key before)`, linear keys for steady turning.
-- `sounds="chest_small"` takes a set of the game (placeableobjsnds.2da); `{"open": "C:/creak.wav", "use": "as_sw_lever1", "like": "lever"}` its own: open,
+- `sounds="chest_small"` takes a set of the game (placeableobjsnds.2da); `{"open": "creak.wav", "use": "as_sw_lever1", "like": "lever"}` its own: open,
   close, use, break, locked, from files, sounds of the game or voices made here.
 - `use="container"`: the game opens and closes it. `use="usable"`: a click opens it or switches it on, the next one back, by a script of the game.
 - The toolset plays idle (and on, if the blueprint's initial state says so). Opening is only seen in the game. Look at the film strip in the answer.
 
 ## Items
-`make_item(hak, code, name, model, base)`, for example `make_item("my_things", "rune_sword", "Rune Sword", "C:/work/sword.glb", "longsword")`. One
+`make_item(hak, code, name, model, base)`, for example `make_item("my_things", "rune_sword", "Rune Sword", "sword.glb", "longsword")`. One
 model gives all of it: in the hand or on the body, on the ground, and the picture in the inventory, in the size of that kind of item.
 - `base` decides damage, slot, weight and the squares in the inventory. The names are the labels in `read_2da("baseitems")`. For a kind of its own, such
   as a sword that needs 2 x 5 squares, first add a row: `change_2da("baseitems", [{"row": "new", "copy_of": 1, "set": {"label": "warblade",
@@ -126,7 +130,7 @@ model gives all of it: in the hand or on the body, on the ground, and the pictur
 - Not possible yet: creatures that change their clothes. People who wear armor get a new armor instead (above).
 
 ### A creature of the game, repainted
-Leave out `model`: then it is the donor's own body. `textures={"all": "#5a9ad0"}` gives it a color and keeps light and dark; `{"c_troll": "C:/ice.png"}` puts
+Leave out `model`: then it is the donor's own body. `textures={"all": "#5a9ad0"}` gives it a color and keeps light and dark; `{"c_troll": "ice.png"}` puts
 another picture in place of one. The answer lists its pictures. To paint on the old one: `model_for_blender` has it inside. Its flames and lights are left out.
 
 ### Movements of its own
@@ -152,7 +156,7 @@ dead, spasm, cast, conjure, talk, or a name of the game such as ca1stab.
 - `seconds` for a calm idle: 3 to 6. Small angles (5 to 15) look alive, large ones like a puppet.
 
 ### Sounds of its own
-`sounds={"attack": ["C:/a.wav", "growl"], "hurt": "grunt", "death": "moan", "battlecry": "roar"}`. Also near death, select, hello, taunt. What is missing comes from
+`sounds={"attack": ["a.wav", "growl"], "hurt": "grunt", "death": "moan", "battlecry": "roar"}`. Also near death, select, hello, taunt. What is missing comes from
 the donor; `"like": "Wolf"` takes another creature's. Voices made here: growl, roar, grunt, screech, hiss, moan, squeal, rumble (stone), chitter (insects).
 They are deeper for a larger size, and different for each monster. You can't hear them: ask the user to listen. Files: .wav or .mp3, 0.3 to 3 s, one channel is
 best, and only what the user may use.

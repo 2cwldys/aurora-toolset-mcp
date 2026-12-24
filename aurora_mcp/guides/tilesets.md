@@ -88,7 +88,7 @@ With Blender tools (a Blender MCP; two are in `submodules`), model the building,
 With rust-blender-mcp: `session` launch with `headless: true` and `factory_startup: true`, so that no window opens and the person's own scene is left alone. Build with `exec`,
 judge it with `look` (shading material, then face_orientation: all blue from outside), `file` export the object as .glb, `session` close.
 Without them, write a Blender script like `nwntilemaker/tilesets/ztf10_village_green/art/make_buildings.py`.
-Give the file in `files`: `{"art/tower.glb": "C:/full/path/tower.glb"}`.
+Give the file in `files`: `{"art/tower.glb": "tower.glb"}`. A name alone is a file in your workspace, `{workspace}`.
 - Meters, standing on z = 0, the front looks to -y. The model's origin becomes the middle of the feature.
 - Half a meter free all around inside the tiles: at most 9 x 9 m on one tile, 19 x 19 m on 2 x 2.
 - A doorway is a real hole: 2 m wide, 3 m high, 1.4 m deep, dark behind, in the middle of a flat front. The game puts its own door in it; `place` a door there.

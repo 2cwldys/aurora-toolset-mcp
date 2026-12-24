@@ -29,6 +29,7 @@ class Look(NamedTuple):
     grain: str = ""
     light: paintbox.Stuff | None = None
     lit: tuple = ()
+    text: str = ""  # what the pattern "text" writes
 
     def with_(self, *patterns, **more):
         return self._replace(patterns=patterns, **more)
@@ -73,12 +74,16 @@ class Builder:
     """Collects triangles: each lies in a Field, and belongs to an object by its name. seed: for what is made by chance; sides: how many, if somebody says it"""
     def __init__(self, main, trim, seed=0, sides=None):
         self.main, self.trim, self.plain, self.seed, self.sides = main, trim, main and main.with_(), seed, sides
-        self.faces, self.name, self.place, self.prefix, self.size, self.other = [], "body", STILL, "", 1.0, None  # prefix: before the names of what moves, if there are several things; size: of all of it
+        self.faces, self.name, self.place, self.prefix, self.size, self.other, self.light = [], "body", STILL, "", 1.0, None, ""  # prefix: before the names of what moves, if there are several things; size: of all of it
 
     # ---- what things are made of ----
     @staticmethod
     def stuff(words):
         return paintbox.stuff(words)
+
+    def fire(self, *patterns, other="glowing yellow light"):
+        """What burns: in the color somebody wants, or as fire does"""
+        return self.look(self.light.replace(" light", " lava") if self.light and other == "lava" else self.light or other, *patterns)
 
     def look(self, words, *patterns, **more):
         """Another material, by its name"""
@@ -512,7 +517,7 @@ def finished(builder, name, sharp=SHARP, most=PAGE):
         for seed, (field, (x, y)) in enumerate(zip(fields, places)):
             look = field.look
             piece, light = paintbox.painted(field.wide, field.high, scale, look.stuff, look.patterns, look.trim, field.around, look.grain, look.unit, seed,
-                                            (field.worn,) * 4, None if shines else dark[field], AROUND, look.light, look.lit)
+                                            (field.worn,) * 4, None if shines else dark[field], AROUND, look.light, look.lit, look.text)
             page.paste(piece, (x, y))
             if light:
                 glow.paste(light, (x, y))

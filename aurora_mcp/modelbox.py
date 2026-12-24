@@ -318,8 +318,8 @@ def walk_map(name, areas, low, high):
                       dummy(f"{name[-3:]}_pwk_use02", base, (middle, high[1] + 0.45, 0)), ""]).encode("ascii")
 
 
-def placeable(code, title, path, height=None, solid=True, use="static", haks=(), table=None, cells=None, wanted=None, sounds=None, tables=None, repair=True):
-    """wanted: movements by numbers (see things.py), more of them may be in the file. sounds: a kind of the game, or {"open": file...}
+def placeable(code, title, path, height=None, solid=True, use="static", haks=(), table=None, cells=None, wanted=None, sounds=None, tables=None, repair=True, comment=""):
+    """wanted: movements by numbers (see things.py), more of them may be in the file. sounds: a kind of the game, or {"open": file...}. comment: for the blueprint
     -> ({file: bytes}, [what to say], [parts], a picture of its movements or None)"""
     import moves
     import things
@@ -375,7 +375,7 @@ def placeable(code, title, path, height=None, solid=True, use="static", haks=(),
                                              "BodyBag": 0, "LowGore": None, "Static": 1, **(cells or {})})
     files["placeables.2da"] = table.data()
     say = {"static": (1, 0, 0), "usable": (0, 1, 0), "container": (0, 1, 1)}[use]
-    how = {}
+    how = {"Comment": comment}
     if moved:  # what is static stands still in the game
         say = 0, say[1], say[2]
         if use == "static":

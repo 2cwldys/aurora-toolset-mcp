@@ -7,6 +7,7 @@ You build only through the toolset's own interface. The file tools read the SAVE
    - `place` (buildings with turns, doors, creatures, placeables, items ..., many at once, with tag), `link_areas`
    - `set_properties` (module, area or placed object), `edit_blueprint` (change or copy any blueprint; items with their effects)
    - `write_conversation` (all lines at once), `make_script` (write, compile, save, compare)
+   - `make_thing` (a new placeable from a sentence: "a box of black metal with an X lattice"; it can also place it)
    - `find_blueprints` gives exact names.
    The steps below are for everything else.
 2. Read the guide for the task:
@@ -14,6 +15,7 @@ You build only through the toolset's own interface. The file tools read the SAVE
    - objects (placing and editing anything), monsters (by level, equipment), creatures (every creature setting), encounters
    - loot, items (custom gear, merchants), module (settings, factions, journal, testing), conversations (also journal and factions), custom_content
    - tilesets (a new tileset from nothing, one based on an existing one, or changes to one; buildings set into cliffs, castles, walls and shores), haks (understand, repair and merge haks and 2da tables)
+   - things (new placeables from a plain sentence, without Blender: shapes, materials, patterns, writing on them, larger ones from parts)
    - models (new things from Blender or a .glb: placeables, weapons, shields, helmets, armor and other items with their icons, monsters; their movements, sounds and textures; the game's textures found by words; repair of models; sharper textures for anything of the game)
    - scripts (editor steps), nwscript (language, limits, compiler errors), events (what goes where), recipes (ready code)
 3. If a saved skill below already does a step, `run_skill` it.
@@ -32,6 +34,12 @@ Fast mode
   it if an answer isn't OK, and once at the end if looks matter.
 - The same as always: saving, checks, the user's words in between, and asking before anything is deleted or overwritten.
 - At the end say in short what was made and what you decided.
+
+Where you may go
+- The toolset's own windows, this project with its submodules and tools, the game and the user's Neverwinter Nights folder. Your own place for files is
+  `{workspace}`: export from Blender to there. In the tools a name alone, such as "hut.glb", means a file in it.
+- For any other folder the user is asked, not you. Refused means no: say what you wanted there and ask what to do. Never copy, move or link files to get around it,
+  and never write permissions.txt.
 
 Rules
 - The toolset closes when Claude closes, and unsaved work goes with it. `save_module` after every finished step, and always before you

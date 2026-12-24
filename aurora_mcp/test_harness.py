@@ -1,5 +1,6 @@
 """Tests everything except the Windows layer, through a real MCP client and a pretend toolset."""
 import asyncio
+import contextlib
 import io
 import json
 import math
@@ -26,6 +27,7 @@ from mcp import Client
 from nwn import FileMagic, GenderedLanguage, erf, gff
 from PIL import Image, ImageDraw
 
+import allowed
 import aurora_mcp
 import content
 import compiler
@@ -35,17 +37,21 @@ import hakbox
 import hardplaces
 import jobs
 import land
+import maker
 import mender
 import modelbox
 import modeltext
 import monsters
 import moves
 import module_check
+import paintbox
 import palette
+import recipes
 import rulebook
 import popups
 import preview
 import sharper
+import shapebox
 import shield
 import swatchbook
 import terrain
@@ -56,6 +62,7 @@ import tilesets
 import things
 import voices
 import walk
+import workshop
 from leftovers import Leftovers
 from panic import PanicKey
 from driver import Driver, working_copy
@@ -247,9 +254,12 @@ class FakeDesktop:
     def replace_editor_text(self, code): return "junk" if self.garble else code.replace("\n", "\r\n")
 
 
+allowed.FILE = HOME / "permissions.txt"  # never the user's own
+
+
 class Tests(unittest.TestCase):
     def setUp(self):
-        self.dir = Path(tempfile.mkdtemp())
+        self.dir = Path(tempfile.mkdtemp(dir=HOME))  # in the user folder, where the agent may go
         self.mod = self.dir / "t_agent.mod"
         write_mod(self.mod)
         pack(HOME / "hak" / "core.hak", b"HAK ", {"ttest.set": SET})
@@ -1967,6 +1977,226 @@ class Tests(unittest.TestCase):
                 reference.script("notice")
             self.assertIsNone(reference.script("../../secret"))
 
+    def materials(self):
+        """The materials without the game: gray noise instead of its pictures"""
+        noise = Image.effect_noise((64, 64), 40).convert("RGB")
+        swatch = mock.Mock(meters=1.0, kind="stone")
+        for each in (paintbox.stuff, paintbox.opened):
+            each.cache_clear()
+            self.addCleanup(each.cache_clear)
+        return (mock.patch.object(paintbox.swatchbook, "opened", lambda name, haks: noise), mock.patch.object(paintbox.swatchbook, "swatches", lambda: mock.MagicMock(
+            __getitem__=lambda _, name: swatch, get=lambda name: swatch)), mock.patch.object(modelbox, "original_blueprint", lambda file: template("UTP ", LocName="x",
+            Appearance=gff.Dword(3), Static=gff.Byte(1), Useable=gff.Byte(0), HasInventory=gff.Byte(0), PortraitId=gff.Word(5), AnimationState=gff.Byte(0), Plot=gff.Byte(0), OnUsed=gff.ResRef(""))),
+            mock.patch.object(modelbox, "taken", lambda hak, haks: {"crate.mdl"}))
+
+    def test_a_sentence_is_understood(self):
+        pictures, swatches, *_ = self.materials()
+        with pictures, swatches:
+            wish = maker.understood("hey I want a box placeable and its gonna be black metal with a X lattice on the texture, and properly made")
+            self.assertEqual((wish.shape, wish.main, wish.patterns, wish.unused), ("box", "black metal", ("lattice", "frame"), ""))
+            for sentence, shape, main, trim in (("an old oak chest bound in brass", "chest", "old oak", "brass"), ("a table of white marble with golden legs", "table", "white marble", "gold"),
+                                                ("a stone wall", "wall", "stone", ""), ("a mossy stone", "boulder", "mossy stone", ""), ("a red chest", "chest", "red wood", ""),
+                                                ("Two thrones, black marble, with gold trim", "throne", "black marble", "gold")):
+                wish = maker.understood(sentence)
+                self.assertEqual((wish.shape, wish.main, wish.trim), (shape, main, trim), sentence)
+            wish = maker.understood("a stone altar with glowing blue runes, 2 m wide, that people can walk through")
+            self.assertEqual((wish.patterns, wish.light, wish.lit, wish.size[0], wish.solid), (("runes",), "glowing blue light", ("runes",), 2.0, None if wish.solid is None else False))
+            for sentence, colors in (("a green and white striped market stall", ("", "green cloth", "white cloth")), ("a banner with blue and gold stripes", ("blue cloth", "gold", "")),
+                                     ("a black and white checkered table", ("black wood", "white wood", "")), ("a red striped market stall", ("", "red cloth", ""))):
+                wish = maker.understood(sentence)  # the colors of the stripes go where the stripes are
+                self.assertEqual((wish.main, wish.trim, wish.other), colors, sentence)
+            self.assertEqual(maker.understood("a rusty cage, 3 m high").size[2], 3.0)
+            self.assertEqual(maker.understood("a barrel with loot").use, "container")
+            self.assertIn("wobbly", maker.understood("a wobbly table").unused)
+            # its fire has a color, and burning coals are no trim
+            self.assertEqual([maker.understood(s).light for s in ("a torch with blue flames", "a campfire with green fire", "an iron brazier with burning coals")],
+                             ["glowing blue light", "glowing green light", ""])
+            self.assertEqual(maker.understood("an iron brazier with burning coals").trim, "")
+            with self.assertRaisesRegex(ValueError, "chest, .*barrel"):
+                maker.understood("a spaceship")
+
+    def test_what_is_written_on_a_thing(self):
+        pictures, swatches, *_ = self.materials()
+        with pictures, swatches:
+            for sentence, says, shape in (('a gravestone that says "Here lies Bob, who fed the dragon"', "Here lies Bob, who fed the dragon", "gravestone"),
+                                          ("a crate that says 'FRAGILE'", "FRAGILE", "crate"), ("a sign reading Beware of the Dog", "Beware of the Dog", "sign"),
+                                          ("a signpost pointing to Millbrook, Old Mine and Harbor", "Millbrook, Old Mine and Harbor", "signpost"),
+                                          ('a banner with the words "Widow\'s Watch" on it', "Widow's Watch", "banner"), ("a chest that people read about", "", "chest")):
+                wish = maker.understood(sentence)
+                self.assertEqual((wish.says, wish.shape), (says, shape), sentence)
+            wish = maker.understood('a blue banner with golden letters "Castle Guard"')
+            self.assertEqual((wish.trim, wish.patterns, wish.says), ("gold", ("text",), "Castle Guard"))
+            wish = maker.understood('an obelisk with glowing red letters "Remember"')
+            self.assertEqual((wish.light, wish.lit), ("glowing red light", ("text",)))
+            stone, dark = paintbox.stuff("stone"), paintbox.stuff("black metal")
+            plain = paintbox.painted(1, 0.5, 200, stone)[0]
+            for more in ({}, {"around": True}, {"trim": paintbox.stuff("gold")}):  # it changes the picture where the letters are, and nowhere at the rim
+                said = paintbox.painted(1, 0.5, 200, stone, ("text",), text="Old Mine", **more)[0]
+                self.assertEqual(said.size, plain.size)
+                self.assertNotEqual(said.tobytes(), plain.tobytes())
+            tall = paintbox.Relief(0.3, 2, 100)
+            tall.text = "Remember"
+            paintbox.lettered(tall, 0.2, False)
+            left, top, right, low = tall.letters.getbbox()
+            self.assertGreater(low - top, 3 * (right - left))  # it runs upwards on what is narrow
+            self.assertIsNotNone(dark)
+
+    def test_things_get_names_of_their_own(self):
+        self.assertEqual(workshop.lines_of("Old Chest: a mossy chest\n- a sign called \"The Goose\"; 2. a table named Long Board\n\na sign that says: Beware"),
+                         [("Old Chest", "a mossy chest"), ("The Goose", "a sign"), ("Long Board", "a table"), ("", "a sign that says: Beware")])
+        self.assertEqual([maker.code_of(t) for t in ("Black Metal Box", "The Crooked Goose", "Chest", "Extraordinarily", "3 Kings")], ["metal_box", "crooked_goose", "chest", "extraordinari", "my_3_kings"])
+        there = {"metal_box": ("Black Metal Box", "a box of black metal")}
+        named = lambda title, sentence, given=False, names=(): workshop.named(title, sentence, given, there, set(names))
+        self.assertEqual(named("Black Metal Box", "A box of black metal"), ("metal_box", "Black Metal Box"))  # the same sentence: the same thing
+        self.assertEqual(named("Black Metal Box", "a box of black metal with runes"), ("metal_box_2", "Black Metal Box 2"))  # another one beside it
+        self.assertEqual(named("Black Metal Box", "a box of black metal with runes", True), ("metal_box", "Black Metal Box"))  # its name was given: it changes
+        self.assertEqual(named("Crate", "a crate", names=["crate.mdl"]), ("crate2", "Crate"))  # the game has a crate
+
+    def test_sentences_become_things(self):
+        table = "2DA V2.0\n\n Label StrRef ModelName LightColor LightOffsetX LightOffsetY LightOffsetZ SoundAppType Static\n0 Chest 5645 PLC_A01 **** **** **** **** 1 1\n"
+        sounds = "2DA V2.0\n\n Label Opened Closed Destroyed Used Locked ArmorType\n0 chest_large a b c **** d wood\n1 lever a b c d **** wood\n"
+        lights = "2DA V2.0\n\n RED GREEN BLUE LABEL\n" + "".join(f"{n} {r} {g} {b} {name}\n" for n, (r, g, b, name) in enumerate((
+            (0, 0, 0, "Black"), (1, 1, 1, "DimWhite"), (1, 0, 0, "DarkRed"), (0, 0, 1, "DarkBlue"), (2, 0, 0, "Red"), (0, 0, 2, "Blue"), (2, 2, 1, "PaleYellow"))))
+        tables = {"placeables": hakbox.Table(table.encode()), "placeableobjsnds": hakbox.Table(sounds.encode()), "lightcolor": hakbox.Table(lights.encode())}
+        folder = HOME / "things"
+        with contextlib.ExitStack() as patched:
+            for one in (*self.materials(), mock.patch.object(shapebox.finished, "__defaults__", (96, 512))):  # small pictures: quicker
+                patched.enter_context(one)
+            files, made = workshop.built("Loot Box: a box of black metal with an X lattice\na crate that says 'FRAGILE'\na stone altar with glowing blue runes\nan oak chest",
+                                         hak="zz_things", tables=tables.__getitem__, folder=folder)
+            self.assertEqual([(m.code, m.title, m.use) for m in made], [("loot_box", "Loot Box", "static"), ("crate2", "Crate", "static"), ("stone_altar", "Stone Altar", "static"),
+                                                                       ("oak_chest", "Oak Chest", "container")])
+            rows = hakbox.Table(files["placeables.2da"])
+            self.assertEqual([r[rows.column("ModelName")] for r in rows.rows[-4:]], ["loot_box", "crate2", "stone_altar", "oak_chest"])  # all in one table
+            light = dict(zip(rows.columns, rows.rows[-2]))
+            self.assertIn(light["LightColor"], ("3", "5"))  # the runes are blue, and so is their light
+            self.assertLess(0.2, float(light["LightOffsetZ"]))
+            self.assertIsNone(rows.rows[-1][rows.column("LightColor")])
+            self.assertEqual(gff.read(io.BytesIO(files["crate2.utp"]))[0]["Comment"], "a crate that says 'FRAGILE'")
+            self.assertIn(b"newanim open oak_chest", files["oak_chest.mdl"])
+            self.assertTrue((folder / "oak_chest.glb").is_file())
+            self.assertIn("a container", workshop.told_of(made[3]))
+            self.assertNotIn("Repaired", workshop.told_of(made[0]))
+            self.assertEqual(len(mender.mended(glb.read(folder / "loot_box.glb"))[1]), 0)  # nothing to repair
+            with mock.patch.object(workshop, "person", lambda: ()):
+                self.assertGreater(workshop.picture_of(made).width, 900)
+                self.assertEqual(workshop.picture_of(made[:1]).size, (990, 346))
+            with self.assertRaisesRegex(ValueError, "Line 2, 'a spaceship'"):
+                workshop.built("a crate\na spaceship", hak="zz_things", tables=tables.__getitem__, folder=folder)
+            _, made = workshop.built("a shrine", "Shrine", hak="zz_things", tables=tables.__getitem__, folder=folder, parts=[
+                {"what": "stone platform", "size": [2, 2, 0.3]}, {"what": "stone pillar", "size": [0.25, 0.25, 2], "on": 1, "at": [-0.8, -0.8], "repeat": 2, "step": [1.6, 0, 0], "mirror": "y"},
+                {"what": "iron rod", "from": [-0.8, -0.8, 2], "to": [0.8, -0.8, 2], "thick": 0.1}, {"profile": [[0.1, 0], [0.2, 0.3], [0.1, 0.4]], "material": "clay", "on": 1}])
+            self.assertAlmostEqual(made[0].size[2], 2.3, 1)
+            self.assertEqual([many for *_, many in made[0].told], [1, 4, 1, 1])
+        area = lambda: {"Width": 6, "Height": 4}
+        self.assertEqual(workshop.spots(made, None, None, "", area), [{"kind": "placeable", "what": "shrine", "x": 30.0, "y": 20.0}])
+        self.assertEqual(workshop.spots(made, None, None, "Well", area), [{"kind": "placeable", "what": "shrine", "next_to": "Well"}])
+
+    def test_the_guide_names_every_shape_pattern_and_material(self):
+        text = (Path(aurora_mcp.__file__).parent / "guides" / "things.md").read_text("utf-8").lower()
+        self.assertEqual([name for name in recipes.SHAPES if not re.search(rf"(?<!\w){name}(?!\w)", text)], [])
+        self.assertEqual([name for name, *_ in paintbox.PATTERNS if name != "text" and name not in text], [])
+        named = [words for words, *_ in paintbox.STUFF if not words.search(text)]
+        self.assertLess(len(named), 10, [w.pattern for w in named])  # the rest are other words for the same
+
+    def test_it_goes_only_where_it_may(self):
+        game, far = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())
+        (far / "sub").mkdir()
+        (far / "x.glb").write_bytes(b"far away")
+        with mock.patch.object(allowed.environ, "get_install_directory", lambda: game):
+            project = Path(allowed.__file__).resolve().parent.parent
+            for path in (project / "submodules" / "any" / "file.py", project / "upscaler", "hut.glb", "workspace/hut.glb", HOME / "hak" / "a.hak", HOME / "modules"):
+                self.assertTrue(allowed.may(path) and allowed.may(path, write=True), path)
+            self.assertTrue(allowed.may(game / "data" / "x.key"))
+            self.assertFalse(allowed.may(game / "data" / "x.key", write=True))  # the game is only read
+            for path in (far / "x.glb", far, "C:/Windows/win.ini", "../../x.glb", str(project / ".." / "other"), "\\\\server\\share\\x.glb", "~/x.glb", str(HOME) + "2/x"):
+                self.assertFalse(allowed.may(path), path)
+            self.assertEqual(allowed.place("hut.glb"), allowed.WORKSPACE / "hut.glb")
+            if os.name == "nt":  # a link inside leads to the place itself
+                import _winapi
+                link = HOME / "hak" / "link"
+                _winapi.CreateJunction(str(far), str(link))
+                self.addCleanup(os.rmdir, link)
+                self.assertFalse(allowed.may(link / "x.glb"))
+            with self.assertRaisesRegex(allowed.NotAllowed, "add this line"):
+                allowed.opened(far / "x.glb")
+            with self.assertRaises(allowed.NotAllowed):
+                glb.read(far / "x.glb")
+            with self.assertRaises(allowed.NotAllowed):
+                content.install(str(far))
+            with self.assertRaises(allowed.NotAllowed):
+                aurora_mcp.module_path(str(far / "x"))
+            for text, read, write in ((f"read {far}", True, False), (f'WRITE "{far}"', True, True), (f"# read {far}", False, False), ("read all", False, False), (f"please {far}", False, False)):
+                for coding in ("utf-8", "utf-8-sig", "utf-16"):  # Notepad knows them all
+                    allowed.FILE.write_text(f"{allowed.HEAD}{text}\n", coding)
+                    self.assertEqual((allowed.may(far / "sub" / "x"), allowed.may(far / "x", write=True)), (read, write), text)
+            allowed.FILE.unlink()
+        self.assertEqual(allowed.named_in({"a": ["C:/x.glb", {"b": '"D:\\\\y z.wav"'}], "c": "a box", "d": 3, "e": "// a comment", "e2": "//SetLocalInt(oPC, 1);", "e3": "//server/share/x.glb", "f": "C:/x.glb\nand more text", "g": "~/z"}),
+                         ["C:/x.glb", "D:\\\\y z.wav", "//server/share/x.glb", "~/z"])
+
+    def test_only_the_user_gives_permission(self):
+        from mcp_types import ElicitResult
+        far = Path(tempfile.mkdtemp()) / "x.glb"
+        far.write_bytes(b"far away")
+
+        async def ask(answers, **more):
+            asked = []
+
+            async def user(_, params):
+                asked.append(params.message)
+                said = answers.pop(0)
+                return ElicitResult(action=said) if said in ("decline", "cancel") else ElicitResult(action="accept", content={"answer": said})
+            async with Client(aurora_mcp.mcp, elicitation_callback=user if answers is not None else None) as client:
+                if not more:
+                    for tool in (await client.list_tools()).tools:
+                        self.assertNotIn("permission", json.dumps(tool.input_schema), tool.name)
+                done = await client.call_tool("repair_model", {"model": str(far), **more})
+                return len(asked), done.content[0].text
+        run = lambda answers, **more: asyncio.run(ask(answers, **more))
+        self.addCleanup(allowed.once.clear)
+        times, text = run(None)
+        self.assertEqual(times, 0)
+        self.assertRegex(text, "outside of what the agent may open")
+        self.assertIn("outside of what", run(None, permission={"answer": "Always this folder"})[1])  # a model can't give it to itself
+        for said, times, words in ((["decline"], 1, "did not allow"), (["No"], 1, "did not allow"), (["cancel"], 1, "add this line"), (["Only now"], 1, "is no .glb"), ([], 0, "is no .glb")):
+            got = run(said)
+            self.assertEqual(got[0], times)
+            self.assertIn(words, got[1])
+        self.assertFalse(allowed.FILE.exists())  # only now is written nowhere
+        allowed.once.clear()
+        self.assertIn("is no .glb", run(["Always this folder"])[1])
+        self.assertIn(f"read {far.parent}", allowed.FILE.read_text("utf-8"))
+        self.assertEqual(run([])[0], 0)  # not asked again
+        allowed.FILE.unlink()
+
+    def test_a_dialog_in_the_way_is_named(self):
+        import background
+        desk = background.BackgroundWindow.__new__(background.BackgroundWindow)
+        desk.panic, desk.lists, desk.main = mock.Mock(), lambda: [], lambda: 1
+        with mock.patch.object(background, "win32gui") as gui:
+            gui.IsWindowEnabled.return_value = False
+            for kind, words in (("TdlgImportExport", "'Export Resources' is in front"), ("TfrmFrame", "read_lists")):
+                desk.form = lambda: {"class": kind, "title": "Export Resources"}
+                with self.assertRaisesRegex(ValueError, words):
+                    desk.row_spot(["Areas", "Mill"])
+            desk.form = lambda: {"class": "TdlgImportExport", "title": "Export Resources"}
+            with self.assertRaisesRegex(RuntimeError, "'Export Resources' is in front"):
+                desk.choose_menu("save")
+
+    def test_messages_only_go_to_the_toolset(self):
+        import background
+        import toolset_window
+        import win32gui
+        other = win32gui.GetDesktopWindow()  # it belongs to Windows
+        with mock.patch.object(toolset_window, "OURS", {os.getpid()}), mock.patch.object(toolset_window.win32gui, "PostMessage") as sent:
+            for send in (lambda: toolset_window.post(other, 0x10, 0, 0), lambda: background.ask(other, 0xD), lambda: toolset_window.control_text(other)):
+                with self.assertRaisesRegex(RuntimeError, "another program"):
+                    send()
+            sent.assert_not_called()
+        for name in ("background", "forms", "tables", "file_window", "delphi", "jobs", "driver", "pointer"):  # there is no other way
+            text = (Path(aurora_mcp.__file__).parent / f"{name}.py").read_text("utf-8")
+            self.assertNotRegex(text, r"win32gui\.(PostMessage|SendMessage)\(|user32\.PostMessageW\(wintypes\.HWND\((?!ours\()", name)
+
     def test_patch_notes_are_a_whole_chain(self):
         sys.path.insert(0, str(Path(aurora_mcp.__file__).parent.parent / "patchnotes"))
         import notes
@@ -2574,7 +2804,7 @@ class Tests(unittest.TestCase):
         desk.panic, desk.main, desk.click = mock.Mock(), lambda: 1, mock.Mock()
         menus = [{"save": 3}, {"save": 3, "creaturewizard": 7}]
         desk.menu_items = lambda fresh=False: menus[fresh]
-        with mock.patch.object(background, "win32gui") as gui, mock.patch.object(background, "PointerGuard"):
+        with mock.patch.object(background, "win32gui") as gui, mock.patch("toolset_window.win32gui", gui), mock.patch.object(background, "PointerGuard"):
             desk.choose_menu("Creature Wizard")
             gui.PostMessage.assert_called_with(1, 0x111, 7, 0)
             with self.assertRaisesRegex(ValueError, "while an area is open"):

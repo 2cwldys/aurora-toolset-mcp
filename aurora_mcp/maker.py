@@ -10,7 +10,11 @@ import paintbox
 import recipes
 import shapebox
 
-Wish = namedtuple("Wish", "shape main trim light lit other patterns fine size use solid unused")  # light: what the patterns in lit glow in; other: the second color of stripes
+Wish = namedtuple("Wish", "shape main trim light lit other patterns fine size use solid unused says", defaults=("",))  # light: what the patterns in lit glow in; other: the second
+# color of stripes; says: what is written on it
+SAYS = re.compile(r"""[,;]?\s*\b(?:(?:that |which |it )?(?:says?|reads?|saying|reading)|(?:with|has|having|bearing|carrying) (?:the |an? |some )?((?:[a-z]+ ){0,3}?)(?:words?|text|name|inscription|writing|letters?|"""
+                  r"""lettering)(?: (?:on it|of|that says|saying|reading))?|inscribed(?: with)?|labell?ed|written on it|pointing to(?: the)?)\s*:?\s*(?:["“«]([^"”»]+)["”»]|'(.+)'(?!\w)|((?-i:[A-Z])(?:[^,;.]|,(?= (?:and )?(?-i:[A-Z])))*))""", re.I)
+FIRE = r"flames?|fire|light|glow|coals?|embers?"
 FILL = r"\b(hey|hi|please|can|could|would|you|we|us|me|my|i|i'd|i'll|want|wants|need|like|make|makes|create|build|give|get|let|lets|let's|have|placeables?|objects?|things?|models?|textures?|" \
        r"textured|its|it's|it|is|be|will|should|gonna|going|to|the|an?|some|properly|proper|nice(ly)?|good|beautiful(ly)?|cool|really|very|just|also|then|so|new|custom|own|made|done|for|" \
        r"looks?|looking|style|styled|kind|sort|type|this|that|which|has|there|on|in|at|as|or|and|with|of|from|out|all|over|every|each|sides?|front|back|top|surface|pattern(ed|s)?|material|" \
@@ -33,7 +37,7 @@ VARIANTS = (("table", r"\bround\b", "round table"), ("pillar", r"\b(broken|ruine
 FITTINGS = r"\b(bands?|straps?|hoops?|fittings?|trims?|hinges?|handles?|corners?|edges?|feet|foot|legs?|caps?|rims?|lids?|tops?|base|locks?|borders?|frames?|roofs?|canopy|awning|cushions?|bars|spokes|" \
            r"chains?|hilt|guard|pommel|grip|ornaments?|inlays?)\b"
 MANY = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "some": 3, "several": 4, "pair of": 2, "a pair of": 2, "the": 1}
-PARTS = ("what", "name", "size", "at", "turn", "on", "from", "to", "thick", "outline", "profile", "repeat", "step", "around", "radius", "mirror", "material", "pattern", "trim")
+PARTS = ("what", "name", "says", "size", "at", "turn", "on", "from", "to", "thick", "outline", "profile", "repeat", "step", "around", "radius", "mirror", "material", "pattern", "trim")
 
 
 def words(text):
@@ -95,8 +99,11 @@ def sized(shape, given=None, whole=None, larger=1.0, longer=None):
     return tuple(size)
 
 
-def understood(text, material="", pattern="", trim=""):
+def understood(text, material="", pattern="", trim="", says=""):
     """What somebody wants, from their words. What is given beside them counts more"""
+    if said := SAYS.search(str(text)):  # "with golden letters 'Inn'": the letters are as runes would be
+        says = says or next(filter(None, said.groups()[1:])).strip()
+        text = text[:said.start()] + (f" with {said[1]}runes " if (said[1] or "").strip() else " ") + text[said.end():]
     whole = words(text)
     solid = False if re.search(r"\b(walk through|walks through|not solid|no collision)\b", whole) else None
     use = "container" if re.search(r"\b(containers?|holds? (items|loot|things)|with loot|lootable|loot|for loot|store items|has items)\b", whole) else \
@@ -125,6 +132,13 @@ def understood(text, material="", pattern="", trim=""):
     name = next((new for old, pattern_, new in VARIANTS if old == head[2] and re.search(pattern_, whole)), head[2])
     shape = recipes.SHAPES[name]
     main, second, light, lit, patterns, fine = "", "", "", [], [], 1.0
+    if shape.fire:  # "with blue flames", "with burning coals": it has a fire of its own
+        shade = rf"(?:(?:dark|light|pale|bright) )?(?:{'|'.join(paintbox.COLORS)}|gold|silver)"
+        if color := re.search(rf"\b({shade}) (?:{FIRE})\b|\b(?:burns|glows|shines|glowing|burning) (?:in )?({shade})\b", whole):
+            light = f"glowing {color[1] or color[2]} light"
+        plain = lambda clause: re.sub(rf"\b(?:{shade} )?(?:(?:burning|glowing|bright|hot|small|large|big) )*(?:{FIRE})\b|\b(?:burning|lit|flaming|blazing|glowing|shining)\b", " ", clause)
+        clauses = [clause if n != at else clause[:head[0] - head[1]] + " " * 0 + clause[head[0] - head[1]:head[0]] + plain(clause[head[0]:]) for n, clause in enumerate(clauses)]
+        clauses = [clause if n == at else plain(clause) for n, clause in enumerate(clauses)]
     for n, clause in enumerate(clauses):
         span = [(head[0] - head[1], head[0])] if n == at else []
         used += [clause[a:b] for a, b in span]
@@ -143,13 +157,14 @@ def understood(text, material="", pattern="", trim=""):
                 if re.search(rf"\b{word}\b", clause):
                     fine *= much
         patterns += [mark for _, _, mark in marks if mark not in shape.has]
+        beside = marks and (n != at or {m[2] for m in marks} & set(shape.has)) or fits and n != at  # it speaks of a part: "with gold trim", "a red striped market stall"
         if not found:  # only a color: "glowing blue runes", "a red chest"
             if phrase := paintbox.only_color(clause):
                 like = shape.trim if (fits or set(m[2] for m in marks) & set(shape.has)) and shape.trim else main or material or shape.material
-                kind = ("glowing " + phrase.replace("glowing", "").strip() + " light").replace("  ", " ") if "glowing" in phrase else f"{phrase} {plain_kind(like)}"
+                kind = ("glowing " + phrase.replace("glowing", "").strip() + " light").replace("  ", " ") if "glowing" in phrase else "gold" if phrase == "golden" else f"{phrase} {plain_kind(like)}"
                 if "glowing" in phrase and marks:
                     light, lit = light or kind, [*lit, *(m[2] for m in marks)]
-                elif (marks or fits) and n != at:
+                elif beside:
                     second = second or kind
                 else:
                     main = main or kind
@@ -157,7 +172,7 @@ def understood(text, material="", pattern="", trim=""):
         for a, b, phrase in found:
             if marks and re.search(r"\bglowing\b", phrase) and (main or n != at):
                 light, lit = light or phrase, [*lit, *(m[2] for m in marks)]
-            elif (marks or fits) and n != at:
+            elif beside:
                 second = second or phrase
             elif not main:
                 main = phrase
@@ -177,11 +192,16 @@ def understood(text, material="", pattern="", trim=""):
     left = re.sub(r"\s+", " ", re.sub(FILL, " ", left)).strip(" .'-")
     if other:
         other = other if paintbox.materials_in(other) else f"{other} {plain_kind(second or shape.trim or main or shape.material)}"
-        if not second and not set(shape.has) & {"stripes"}:
-            second, other = other, ""
+        if not set(shape.has) & {"stripes"}:
+            if second and not main:  # "a banner with blue and gold stripes": these two and no third
+                main, second, other = second, other, ""
+            elif not second:
+                second, other = other, ""
     if light and "frame" not in lit and "frame" in patterns and not second and not trim:
         lit.append("frame")
-    return Wish(name, material or main, trim or second, light, tuple(lit), other, tuple(dict.fromkeys(patterns)), fine, sized(shape, given, all_, larger, longer), use, solid, left)
+    if says:
+        patterns, lit = [[p for p in some if p != "runes"] + (["text"] if some is patterns or "runes" in some else []) for some in (patterns, lit)]
+    return Wish(name, material or main, trim or second, light, tuple(lit), other, tuple(dict.fromkeys(patterns)), fine, sized(shape, given, all_, larger, longer), use, solid, left, says)
 
 
 def plain_kind(material):
@@ -205,13 +225,14 @@ def looks(wish, shape, unit):
     alike = main.kind == paintbox.stuff(shape.material).kind
     other = wish.trim or (shape.trim if alike else paintbox.TRIMS[main.kind] if shape.trim else "")
     trim = paintbox.stuff(other) if other else main
-    patterns = wish.patterns or (tuple(paintbox.patterns_in(shape.pattern)) if alike and not main.busy else ())
+    own = tuple(paintbox.patterns_in(shape.pattern)) if alike and not main.busy else ()
+    patterns = (wish.patterns if wish.patterns != ("text",) else (*(p for p in own if p not in ("runes", "flutes")), "text")) or own
     if not other and wish.patterns and main.kind in ("wood", "cloth", "leather", "polished") and set(wish.patterns) & {"lattice", "cross", "grid", "studs", "bands", "frame", "meander", "stripes", "checker"}:
         trim = paintbox.stuff(paintbox.TRIMS[main.kind] or main.name)  # iron bars on wood, gold on marble
     light, lit = wish.light and paintbox.stuff(wish.light) or None, wish.lit
     if trim.glows and not main.glows and not light and patterns and not shape.trim:  # only the pattern shines, not the feet and rims, too
         trim, light, lit = main, trim, patterns
-    return shapebox.Look(main, patterns, trim if trim is not main else None, unit, "", light, lit), shapebox.Look(trim, (), None, unit)
+    return shapebox.Look(main, patterns, trim if trim is not main else None, unit, "", light, lit, wish.says), shapebox.Look(trim, (), None, unit)
 
 
 def numbers(value, many, what):
@@ -240,8 +261,10 @@ def odd(b, part, wish, number):
     thick = float(part.get("thick") or 0.08)
     if "from" in part or "to" in part:
         start, end = numbers(part["from"], 3, "from"), numbers(part["to"], 3, "to")
-        (b.beam if re.search(r"\b(square|beam|board|plank|timber|block)\b", str(part.get("what", ""))) else b.rod)(*((start, end, thick) if "beam" in str(part.get("what", "")) else ([start, end], thick)), look=look) \
-            if not re.search(r"\b(square|beam|board|plank|timber|block)\b", str(part.get("what", ""))) else b.beam(start, end, thick, look=look, without=())
+        if re.search(r"\b(square|beams?|boards?|planks?|timbers?|blocks?)\b", str(part.get("what", "")).lower()):
+            b.beam(start, end, thick, look=look)
+        else:
+            b.rod([start, end], thick, look)
     elif "outline" in part:
         flat = [numbers(p, 2, "a spot of an outline") for p in part["outline"]]
         if len(flat) < 3:
@@ -275,7 +298,7 @@ def composed(parts, seed=0):
                 wish = Wish("", part.get("material") or next((p for _, _, p in paintbox.materials_in(words(text))), ""), part.get("trim", ""), "", (), "",
                             tuple(paintbox.patterns_in(words(part["pattern"]))) if part.get("pattern") else (), 1.0, None, None, None, "")
             else:
-                wish = ready or understood(text, part.get("material", ""), part.get("pattern", ""), part.get("trim", ""))
+                wish = ready or understood(text, part.get("material", ""), part.get("pattern", ""), part.get("trim", ""), str(part.get("says", "")))
         except ValueError as err:
             raise ValueError(f"Part {n}: {err}") from None
         shape = recipes.SHAPES.get(wish.shape)
@@ -369,9 +392,10 @@ def spread(text):
 def told_of(wish, shape, size):
     """A sentence about what a thing is"""
     main = wish.main or shape.material
-    patterns = wish.patterns or (tuple(paintbox.patterns_in(shape.pattern)) if paintbox.stuff(main).kind == paintbox.stuff(shape.material).kind and not paintbox.stuff(main).busy else ())
+    patterns = [p for p in wish.patterns if p != "text"] or ([p for p in paintbox.patterns_in(shape.pattern) if not wish.says or p not in ("runes", "flutes")]
+                                                             if paintbox.stuff(main).kind == paintbox.stuff(shape.material).kind and not paintbox.stuff(main).busy else [])
     return (f"{shape.name}, {size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f} m, of {main}" + (f", pattern {' and '.join(patterns)}" if patterns else "")
-            + (f", with {wish.trim}" if wish.trim else "") + (f", in {wish.light}" if wish.light else "") + (f" (I did not use these words: {wish.unused})" if wish.unused else ""))
+            + (f", with {wish.trim}" if wish.trim else "") + (f", in {wish.light}" if wish.light else "") + (f", it says {wish.says!r}" if wish.says else "") + (f" (I did not use these words: {wish.unused})" if wish.unused else ""))
 
 
 def title_of(wish):
@@ -380,9 +404,11 @@ def title_of(wish):
 
 
 def code_of(title, most=13):
-    """A short file name: black_metal_box is too long, so blackmetalbox"""
+    """A short file name: black_metal_box is too long, so metal_box"""
     bits = [re.sub(r"[^a-z0-9]", "", w) for w in title.lower().split()]
     bits = [w for w in bits if w and w not in ("the", "a", "an", "of", "and", "with")] or ["thing"]
+    while len("_".join(bits)) > most and len(bits) > 1 and not bits[1][0].isdigit():
+        bits = bits[1:]
     if bits[0][0].isdigit():
         bits.insert(0, "my")
     if len(whole := "_".join(bits)) <= most:
@@ -394,15 +420,30 @@ def code_of(title, most=13):
     return "".join(bits)
 
 
-def made(what, parts=None, size=None, material="", pattern="", trim="", code="thing", seed=None):
+def first_of(what, parts=None, size=None, material="", pattern="", trim=""):
+    """What the main part of it is: the thing gets its name from that"""
+    rows = parts or (None if material or pattern or trim or size else spread(what)) or [{"what": what, "material": material, "trim": trim}]
+    for part in rows:
+        part = {"what": part} if isinstance(part, str) else part
+        if part.get("thing"):
+            return part["thing"]
+        try:
+            return understood(str(part.get("what", "")), part.get("material") or "", "", part.get("trim") or "")
+        except ValueError:
+            if not parts:
+                raise
+    return Wish("thing", material, trim, "", (), "", (), 1.0, None, None, None, "")
+
+
+def made(what, parts=None, size=None, material="", pattern="", trim="", code="thing", seed=None, says=""):
     """-> ([glb.Part], movements or None, sounds, [(Wish, Shape, size, how many)], solid)"""
     seed = sum(ord(c) * (n + 1) for n, c in enumerate(code)) % 97 if seed is None else seed
     if parts and what and not re.search(r"\w", what):
         what = ""
     if not parts:
-        parts = spread(what) if not (material or pattern or trim or size) else None
+        parts = spread(what) if not (material or pattern or trim or size or says) else None
     if not parts:
-        one = {"what": what, "material": material, "pattern": pattern, "trim": trim}
+        one = {"what": what, "material": material, "pattern": pattern, "trim": trim, "says": says}
         parts = [{**one, "size": size} if size else one]
     b, moves, hinges, sounds, told = composed(parts, seed)
     fields = list(dict.fromkeys(field for _, field, _ in b.faces))
