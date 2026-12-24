@@ -13,11 +13,13 @@ You build only through the toolset's own interface. The file tools read the SAVE
    - `make_sound` (a sound in an area, from a sentence: "crows now and then by day") and `find_sounds` (the user listens and takes one, also free ones from the internet)
    - `preview` (how any of these will look in the game, before it is made) and `make_it` (makes what was shown)
    - `find_blueprints` gives exact names.
+   - `show_in_game` (changes of your haks at once in the game that is running) and `make_release` (a folder and a .zip with all that players need)
    For everything else read guide windows: how to work step by step in the toolset's own windows, by names.
 2. Read the guide for the task:
    - terrain (also how to choose and understand a tileset), areas (new areas, light, doors, triggers, waypoints), transitions
    - objects (placing and editing anything), monsters (by level, equipment), creatures (every creature setting), encounters
    - loot, items (custom gear, weapons that glow, merchants), module (settings, factions, journal, testing), conversations (also journal and factions), custom_content
+     (module also tells how to give a finished one to others)
    - tilesets (a new tileset from nothing, one based on an existing one, or changes to one; buildings set into cliffs, castles, walls and shores), haks (understand, repair and merge haks and 2da tables)
    - things (new placeables from a plain sentence, without Blender: shapes, materials, patterns, writing on them, larger ones from parts)
    - models (new things from Blender or a .glb: placeables, weapons, shields, helmets, armor and other items with their icons, monsters; their movements, sounds and textures; the game's textures found by words; repair of models; sharper textures for anything of the game)

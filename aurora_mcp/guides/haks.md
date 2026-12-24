@@ -35,10 +35,12 @@ use one number for different things. Then give the things of one a new row (`cha
 
 ## When something looks wrong
 White or black: a picture is missing. Invisible or an error in the toolset: the model or its row is missing. Someone lies stiff on the floor: the model with its
-movements is missing. The wrong thing appears: another hak's table wins. `check_haks()` names all of these. Before you give a hak away: `check_haks(hak)`.
+movements is missing. The wrong thing appears: another hak's table wins, or an old file lies in the game's folder `development` (`show_in_game()` tells, `open_module` warns). `check_haks()` names
+all of these, also what the module itself points to and is missing. Before you give a hak away: `check_haks(hak)`. A whole module with its haks: `make_release` (guide module).
 
 ## Rules
 - A hak of someone else is never changed. Yours lies above it and holds only the difference.
 - Files from other people's haks: ask the user whether the maker allows it before you copy any.
-- Everybody who plays the module needs its haks. Say which are new, and that they are in the `hak` folder.
+- Everybody who plays the module needs its haks. Say which are new, and that they are in the `hak` folder. `make_release` packs all of them.
+- The user looks at your work in the running game: `show_in_game("now")` (guide module) shows each change of a hak without closing anything.
 - Older versions of your haks are kept in the tool's `backups` folder.

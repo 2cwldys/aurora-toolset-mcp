@@ -59,7 +59,28 @@ Save first. Build > Test Module or F9 loads the module with a test character. F9
 real test start the game normally (or `nwnmain.exe +TestNewModule "<mod file name>"`). Don't save from the F9 prompt.
 Build > Build Module compiles all scripts and palettes, recalculates creature CR and reports missing or unused resources.
 Run it before handing over (it can take over a minute); read every error. "Missing blueprint" means a placed or encounter creature has no source.
+The user has the game open while you change a hak: next part.
 In game: DebugMode 1 in the console, then dm_god, dm_jump, dm_givexp 1000 for testing (unconfirmed for all versions).
+
+## See changes in the running game
+- `show_in_game("now")` puts the files of your haks loose into the game's folder `development`. A running game takes them at once: an area shows them when it is entered anew, tables (.2da)
+  count when the module is loaded anew. From then on every change you make to these haks goes there by itself.
+- Areas, blueprints and scripts are in the module, not in a hak: `save_module`, and the user loads it anew.
+- **When the user is done: `show_in_game("off")`.** What lies in `development` wins over every module, every server and the toolset. It takes away only what was put there.
+- "I want this sword in my whole game", "on every server": `show_in_game("every module", ["my_things"])`, from the next start of the game. Only looks and sounds: a hak with tables or scripts would mix
+  up the rules of other modules.
+- `show_in_game()` tells what is there now. The user always wants it: `prefer("development", "on")`.
+
+## Ready for others
+1. The user has played it. `review_area` for the areas, Build > Build Module, `check_haks()`: it also says what the module itself points to and is missing.
+2. `save_module`, then `make_release(about="...")`: a folder and a .zip in `{workspace}/releases`, with everything in the folders where players put it, and a text for them: how to install it, what is
+   in it, who made the free sounds. Files that lie only in this user's folders (music, movies, portraits) go along. What the game has anyway doesn't.
+3. Read the answer to the end:
+   - MISSING OR BROKEN: repair it, `save_module`, and call it again with the same `version`.
+   - Not made with this tool: ask the user whether the makers of these haks allow passing them on. If not, or if they are large packs such as the CEP: `leave_out=["cep3_core"]`.
+   - Only in this user's override or development folder: better in a hak, `make_hak`.
+   - Private words: names of folders or mail addresses in scripts and texts that everybody could read.
+4. Say where the .zip is, and that somebody should try it in a clean game. After later changes `make_release()` takes the next version.
 
 ## Performance
 - Prefer several medium areas joined by transitions to one huge area; 32x32 full of objects runs badly.

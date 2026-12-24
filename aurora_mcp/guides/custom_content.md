@@ -14,6 +14,7 @@ A module uses .hak files (models, tilesets, 2da tables) and at most one custom .
 - Don't remove a hak that the module still uses. Missing content can crash the toolset or the game.
 - Two packs that change the same 2da need a merge hak: adding both is not enough. `look_in_hak` shows such fights, guide `haks` how to solve them.
 - A pack that can't be found in the dropdown is usually in the wrong folder.
+- Giving a module with such packs to others: `make_release` with `leave_out`, so that players get them from their makers (guide module).
 
 ## Export and import (.erf)
 1. Where should it go? If the person named a folder or a file name, that is what counts. If not, use the folder the window
