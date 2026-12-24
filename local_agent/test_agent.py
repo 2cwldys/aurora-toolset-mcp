@@ -204,6 +204,26 @@ class Tests(unittest.TestCase):
         self.assertIn('NEVER RAN: look {"a": 2} | look {"a": 3}', check)  # the program knows, whatever the model believes
         self.assertEqual(len(self.ollama.asked), 4)
 
+    def test_only_the_user_opens_other_folders(self):
+        it = self.make([])
+        asked = SimpleNamespace(message="May it open D:/models?", requested_schema={"properties": {"answer": {"enum": ["Only now", "Always this folder", "No"]}}})
+        for typed, action, answer in (("1", "accept", "Only now"), ("2", "accept", "Always this folder"), ("always", "accept", "Always this folder"), ("yes", "accept", "Only now"),
+                                      ("no", "accept", "No"), ("what?", "decline", None), ("", "decline", None)):
+            self.screen.real, self.screen.lines = True, [typed]
+            said = asyncio.run(it.permit(None, asked))
+            self.assertEqual((said.action, (said.content or {}).get("answer")), (action, answer), typed)
+        self.assertIn("May it open D:/models?", self.out.getvalue())
+        self.screen.real, self.screen.lines = False, ["1"]  # wishes from a file are no answer
+        self.assertEqual(asyncio.run(it.permit(None, asked)).action, "cancel")
+        self.assertEqual(self.screen.lines, ["1"])
+
+    def test_the_end_of_a_file_with_wishes_stops_nothing(self):
+        it = self.make([[use("look", a=1)], [words("Built.")], [words("All done.")]])
+        self.screen.lines = ["/quit"]  # comes at once, when the wishes come from a file or another program
+        asyncio.run(it.work("a pond"))
+        self.assertEqual(self.tools.did, [("look", {"a": 1})])
+        self.assertEqual(self.screen.lines, ["/quit"])  # after the work it leaves
+
     def test_a_garbled_call_is_tried_again(self):
         bad = 'invalid arguments in call to tool "look": invalid character'
         it = self.make([bad, [use("look", a=1)], [words("Ok.")]])
