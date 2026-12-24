@@ -92,7 +92,8 @@ Give the file in `files`: `{"art/tower.glb": "C:/full/path/tower.glb"}`.
 - Meters, standing on z = 0, the front looks to -y. The model's origin becomes the middle of the feature.
 - Half a meter free all around inside the tiles: at most 9 x 9 m on one tile, 19 x 19 m on 2 x 2.
 - A doorway is a real hole: 2 m wide, 3 m high, 1.4 m deep, dark behind, in the middle of a flat front. The game puts its own door in it; `place` a door there.
-- Each material becomes one texture: a picture, or a plain color. Share materials. Light from a material shines at night. Apply modifiers when exporting.
+- Each material becomes one texture: a picture, a plain color, or the game's own if it is called game:NAME (`find_textures`). Share materials. Light from a
+  material shines at night. Apply modifiers when exporting. Faults are repaired: read the lines Repaired and LOOK (guide `models`).
 - At most 20000 triangles, better under 3000. Leave out faces nobody sees.
 - Nobody walks where it stands. For arches, L-shapes or porches: `"solid": false`, and a `{"shape": "blocker", "x", "y", "width", "depth"}` per wall.
   A door can sit on a blocker: `"part"` is the blocker's number.

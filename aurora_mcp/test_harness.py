@@ -24,7 +24,7 @@ os.environ["NWN_HOME"] = str(HOME)
 
 from mcp import Client
 from nwn import FileMagic, GenderedLanguage, erf, gff
-from PIL import Image
+from PIL import Image, ImageDraw
 
 import aurora_mcp
 import content
@@ -35,6 +35,7 @@ import hakbox
 import hardplaces
 import jobs
 import land
+import mender
 import modelbox
 import modeltext
 import monsters
@@ -46,10 +47,12 @@ import popups
 import preview
 import sharper
 import shield
+import swatchbook
 import terrain
 import tilebook
 import tilemix
 import tilesense
+import tilesets
 import things
 import voices
 import walk
@@ -612,6 +615,414 @@ class Tests(unittest.TestCase):
                     numbers = [int(v) for v in column.values if v.isdigit()]
                     self.assertGreater(sum(n % 65536 - column.back < len(there.rows) for n in numbers), 0.9 * len(numbers) - 1, (name, column.name))
             self.assertEqual({c.lower() for c in cells} - {c.lower() for c in table.columns}, set(), name)
+
+    # ---- repairing models ----
+    def solid(self, low=(-0.5, -0.5, 0), high=(0.5, 0.5, 1), material=None, name="box", laid=1.0):
+        """A closed box of 12 triangles that is fine: laid so many times for a meter"""
+        spots, normals, rows, faces = [], [], [], []
+        for axis in range(3):
+            for end, sign in ((low, -1), (high, 1)):
+                at, (u, v) = len(spots), ((axis + 1) % 3, (axis + 2) % 3)
+                for a, b in ((low[u], low[v]), (high[u], low[v]), (high[u], high[v]), (low[u], high[v])):
+                    spots.append(tuple({axis: end[axis], u: a, v: b}[i] for i in range(3)))
+                    normals.append(tuple(sign if i == axis else 0 for i in range(3)))
+                    rows.append((a * laid, b * laid))
+                faces += [(at, at + 1, at + 2), (at, at + 2, at + 3)] if sign > 0 else [(at, at + 2, at + 1), (at, at + 3, at + 2)]
+        return glb.Part(material or self.stuff(), spots, normals, rows, faces, name)
+
+    def stuff(self, name="stone", picture=None, color=(1, 1, 1, 1)):
+        """A material whose picture fits together at its edges"""
+        if picture is None:
+            noise = Image.effect_noise((64, 64), 40).convert("RGB")
+            picture = Image.merge("RGBA", (*noise.split(), Image.new("L", (64, 64), 255)))
+        return glb.Material(name, color, picture, False)
+
+    def outward(self, parts):
+        """How much of the triangles looks away from the middle of its own piece"""
+        good = every = 0
+        for p in parts:
+            middle = [sum(s[i] for s in p.spots) / len(p.spots) for i in range(3)]
+            for a, b, c in p.faces:
+                way = mender.across(p.spots[a], p.spots[b], p.spots[c])
+                good += mender.dot(way, mender.less(p.spots[a], middle)) > 0
+                every += 1
+        return good / every
+
+    def test_a_sound_model_is_left_alone(self):
+        for parts in ([self.solid()], [self.solid(), self.solid((-0.6, -0.6, 1), (0.6, 0.6, 1.2), name="lid")]):
+            out, done, left = mender.mended(parts)
+            self.assertEqual((done, left), ([], []))
+            self.assertEqual([(p.spots, p.normals, p.laid, p.faces) for p in out], [(p.spots, p.normals, p.laid, p.faces) for p in parts])
+
+    def test_the_shape_of_a_model_is_repaired(self):
+        box = self.solid()
+        inside_out = box.like(box.spots, [tuple(-v for v in n) for n in box.normals], box.laid, [(a, c, b) for a, b, c in box.faces])
+        out, done, _ = mender.mended([inside_out])
+        self.assertIn("12 triangles of 12 showed the back", done[0])
+        self.assertEqual(self.outward(out), 1)
+        self.assertEqual({n for p in out for n in p.normals}, set(box.normals))
+
+        one_side = box.like(box.spots, box.normals, box.laid, [(a, c, b) if n in (2, 3) else (a, b, c) for n, (a, b, c) in enumerate(box.faces)])
+        out, done, _ = mender.mended([one_side])
+        self.assertIn("2 triangles of 12", done[0])
+        self.assertEqual(self.outward(out), 1)
+
+        at = len(box.spots)  # a triangle that is there twice, one without a surface, and a crumb far away
+        crumb = [(3, 3, 3), (3.0005, 3, 3), (3, 3.0005, 3)]
+        messy = box.like(box.spots + crumb, box.normals + [(0, 0, 1)] * 3, box.laid + [(0, 0)] * 3, [*box.faces, box.faces[0], (0, 0, 1), (at, at + 1, at + 2)])
+        out, done, _ = mender.mended([messy])
+        self.assertEqual(sum(len(p.faces) for p in out), 12)
+        self.assertEqual(len([d for d in done if "removed" in d]), 3)
+
+        half = lambda x: [glb.Part(box.material, [(x, 0, 0), (x + 1, 0, 0), (x + 1, 0, 1), (x, 0, 1)], [(0, -1, 0)] * 4, [(x, 0), (x + 1, 0), (x + 1, 1), (x, 1)], [(0, 1, 2), (0, 2, 3)], "wall")]
+        out, done, _ = mender.mended([*half(0), *half(1.002)])  # two millimeters apart
+        self.assertTrue(any("almost touched joined" in d for d in done), done)
+        self.assertEqual(len({round(p[0], 4) for q in out for p in q.spots}), 3)
+
+        out, done, _ = mender.mended(half(0))  # like a flag: whoever goes around it sees nothing
+        self.assertTrue(any("got a back" in d for d in done), done)
+        self.assertEqual(sum(len(p.faces) for p in out), 4)
+
+        plate = glb.Part(self.stuff("sign"), [(-0.2, -0.5, 0.4), (0.2, -0.5, 0.4), (0.2, -0.5, 0.7), (-0.2, -0.5, 0.7)], [(0, -1, 0)] * 4, [(0, 0), (0.4, 0), (0.4, 0.3), (0, 0.3)],
+                         [(0, 1, 2), (0, 2, 3)], "sign")
+        out, done, _ = mender.mended([box, plate])
+        self.assertTrue(any("flicker" in d for d in done), done)
+        self.assertLess(max(p[1] for q in out if q.name == "sign" for p in q.spots), -0.501)
+        self.assertEqual({p for q in out if q.name == "box" for p in q.spots}, set(box.spots))  # the larger one stays
+        self.assertEqual(mender.mended(out)[1], [])
+
+        dark = box.like(box.spots, [(0, 0, 0)] * len(box.spots), box.laid, box.faces)
+        out, done, _ = mender.mended([dark])
+        self.assertIn("without a direction for the light", done[0])
+        self.assertEqual({tuple(round(v, 3) + 0.0 for v in n) for p in out for n in p.normals}, {tuple(v + 0.0 for v in n) for n in box.normals})
+
+    def ball(self, r=1.0, at=(0, 0, 0), rings=12, material=None, name="ball"):
+        spots = [tuple(m + r * v for m, v in zip(at, (math.sin(math.pi * i / rings) * math.cos(2 * math.pi * j / rings), math.sin(math.pi * i / rings) * math.sin(2 * math.pi * j / rings),
+                                                       math.cos(math.pi * i / rings)))) for i in range(rings + 1) for j in range(rings + 1)]
+        faces = [f for i in range(rings) for j in range(rings) for n in (i * (rings + 1) + j,) for f in ((n, n + rings + 1, n + 1), (n + 1, n + rings + 1, n + rings + 2))]
+        faces = [f for f in faces if len({tuple(round(v, 6) for v in spots[c]) for c in f}) == 3]
+        return glb.Part(material or self.stuff(), spots, [glb.unit(mender.less(p, at)) for p in spots], [(j / rings * 2, 1 - i / rings) for i in range(rings + 1) for j in range(rings + 1)], faces, name)
+
+    def test_holes_are_closed_and_eyes_stay(self):
+        ball = self.ball(rings=24)
+        hole = next(n for n, f in enumerate(ball.faces) if all(abs(ball.spots[c][2]) < 0.6 and ball.spots[c][1] < -0.5 for c in f))
+        open_ = ball.like(ball.spots, ball.normals, ball.laid, [f for n, f in enumerate(ball.faces) if n not in (hole, hole + 1)])
+        out, done, _ = mender.mended([open_])
+        self.assertTrue(any("1 small hole closed" in d for d in done), done)
+        self.assertEqual([e for e, both in mender.Body(out).edges.items() if len(both) == 1], [])
+        middle = [sum(ball.spots[c][i] for n in (hole, hole + 1) for c in ball.faces[n]) / 6 for i in range(3)]
+        eye = self.ball(0.25, [v * 0.8 for v in middle], 8, self.stuff("eye"), "eye")
+        out, done, _ = mender.mended([open_, eye])
+        self.assertFalse(any("hole" in d for d in done), done)
+
+    def test_missing_halves_are_closed_and_openings_stay(self):
+        box = self.solid(material=self.stuff("wood"))
+        around = [n for n, f in enumerate(box.faces) if {(0.5, -0.5, 1), (0.5, 0.5, 1)} <= {box.spots[c] for c in f}]  # both at the edge between the top and the right side
+        halves = box.like(box.spots, box.normals, box.laid, [f for n, f in enumerate(box.faces) if n not in around])
+        self.assertEqual(len(halves.faces), 10)
+        out, done, _ = mender.mended([halves])
+        self.assertIn("1 small hole closed.", done)
+        self.assertEqual([e for e, both in mender.Body(out).edges.items() if len(both) != 2], [])
+        laid = lambda parts: {(tuple(round(v, 4) + 0.0 for v in p.spots[c]), tuple(round(v, 4) + 0.0 for v in p.laid[c]), p.normals[c]) for p in parts for f in p.faces for c in f}
+        self.assertEqual(laid(out), laid([box]))  # the picture goes on as it was
+        top = [n for n, f in enumerate(box.faces) if all(box.spots[c][2] == 1 for c in f)]
+        self.assertEqual(mender.holes(mender.Body([box.like(box.spots, box.normals, box.laid, [f for n, f in enumerate(box.faces) if n not in top])]))[1], 0)  # no lid
+        spots = [(x, 0, z) for z in range(4) for x in range(4)]
+        wall = glb.Part(self.stuff(), spots, [(0, -1, 0)] * 16, [(x / 3, z / 3) for x, _, z in spots],
+                        [f for z in range(3) for x in range(3) if (x, z) != (1, 1) for n in (4 * z + x,) for f in ((n, n + 1, n + 5), (n, n + 5, n + 4))], "wall")
+        self.assertEqual(mender.holes(mender.Body([wall]))[1], 0)  # a window
+
+    def test_too_many_triangles_become_fewer(self):
+        ball = self.ball(rings=40)
+        out, done, _ = mender.mended([ball], most=700)
+        self.assertLessEqual(sum(len(p.faces) for p in out), 700)
+        self.assertTrue(all(0.93 < math.hypot(*p) < 1.01 for q in out for p in q.spots))
+        self.assertIn("became", done[0])
+        with mock.patch.object(modelbox, "HUGE", 100), self.assertRaisesRegex(ValueError, "more than 100 are refused"):
+            modelbox.mended([ball])
+        with mock.patch.object(modelbox, "MOST", 1000), mock.patch.object(modelbox, "EASY", 500):
+            self.assertLessEqual(sum(len(p.faces) for p in modelbox.mended([ball])[0]), 500)
+            with self.assertRaisesRegex(ValueError, "more than 1000 are refused"):
+                modelbox.mended([ball], repair=False)
+
+    def test_a_room_keeps_its_open_walls(self):
+        """In a room one looks at walls from inside. What stands in it is still turned around if it is inside out"""
+        room = self.solid((-4, -4, 0), (4, 4, 3), name="room")
+        room = room.like(room.spots, room.normals, room.laid, [(a, c, b) for a, b, c in room.faces])
+        pot = self.solid((-0.3, -0.3, 0.1), (0.3, 0.3, 0.8), name="pot")
+        pot = pot.like(pot.spots, pot.normals, pot.laid, [(a, c, b) for a, b, c in pot.faces])
+        out, done, _ = mender.mended([room, pot], room=True)
+        self.assertIn("12 triangles of 24 showed the back", done[0])
+        self.assertEqual([round(self.outward([p])) for p in out], [0, 1])
+
+    def test_the_pictures_of_a_model_are_repaired(self):
+        boards = Image.new("RGB", (64, 64), "#7a5a3a")
+        pen = ImageDraw.Draw(boards)
+        for x in range(0, 64, 16):
+            pen.line((x, 0, x, 63), fill="#2a1a0a", width=2)
+        wood = lambda: self.stuff("wood", boards.convert("RGBA"))
+        box = self.solid(material=wood())
+        none = box.like(box.spots, box.normals, [(0.3, 0.3)] * len(box.spots), box.faces, material=box.material)
+        out, done, _ = mender.mended([none])
+        self.assertIn("was not laid on 100% of the surface", " ".join(done))
+        dots = [h[0] for p in out for h in mender.laid_out(p, (64, 64))]
+        self.assertLess(max(dots) / min(dots), 1.01)  # everywhere at the same scale
+        self.assertEqual(mender.mended(out)[1], [])
+
+        long = self.solid((-2, -0.5, 0), (2, 0.5, 1), wood())  # one side is drawn out over four meters
+        smeared = long.like(long.spots, long.normals, [(u * 0.02, v) if long.normals[n][1] < 0 else (u, v) for n, (u, v) in enumerate(long.laid)], long.faces)
+        out, done, _ = mender.mended([smeared])
+        self.assertIn("drawn out of shape", " ".join(done))
+        self.assertLess(max(h[1] for p in out for h in mender.laid_out(p, (64, 64))), 2)
+
+        noise = Image.effect_noise((128, 128), 60).convert("RGBA")
+        painted = noise.copy()  # for this model: different scales are meant
+        painted.paste("#402010", (0, 40, 128, 90))
+        self.assertEqual([mender.same_all_over(p) for p in (noise, painted, boards)], [True, False, True])
+        for picture in (noise, painted):
+            skin = self.ball(material=self.stuff("skin", picture))
+            skin.laid = [(u / 2, v) for u, v in skin.laid]
+            self.assertEqual(mender.mended([skin])[1], [])
+
+        def three(picture, much, last):  # three boxes with one picture, the last one laid in another way
+            parts, stuff = [self.solid((n * 1.2, 0, 0), (n * 1.2 + 1, 1, 1), name=f"box{n}", laid=much) for n in range(3)], self.stuff("skin", picture)
+            parts[2].laid = [last(u, v) for u, v in parts[2].laid]
+            return [p.like(p.spots, p.normals, p.laid, p.faces, material=stuff) for p in parts]
+        out, done, _ = mender.mended(three(noise, 1.7, lambda u, v: (u * 5, v * 5)))  # the same stuff all over
+        self.assertIn("was far too large or too small on 33% of the surface", " ".join(done))
+        dots = [h[0] for p in out for h in mender.laid_out(p, noise.size)]
+        self.assertLess(max(dots) / min(dots), 1.01)
+        tiny = [p.like(p.spots, p.normals, [(u * 20, v * 20) for u, v in p.laid] if n else p.laid, p.faces) for n, p in enumerate(three(noise, 1.7, lambda u, v: (u, v)))]
+        out, done, _ = mender.mended(tiny)  # the one that can be right counts, not the most
+        self.assertTrue(all(128 * 1.4 < h[0] < 128 * 2.1 for p in out for h in mender.laid_out(p, noise.size)), done)
+        self.assertEqual(mender.mended(three(painted, 0.25, lambda u, v: (0.2, 0.9)))[1], [])  # takes its color from one spot of the picture
+        self.assertIn("is wrong on 33% of the surface", " ".join(mender.mended(three(painted, 0.25, lambda u, v: (0, 0)))[2]))  # has no layout
+
+        own = glb.Material("game:tcn01_wall01", (1, 1, 1, 1), painted, False)
+        own.of_game = "tcn01_wall01"
+        wall = self.solid((0, 0, 0), (4, 0.3, 3), own)
+        smeared = wall.like(wall.spots, wall.normals, [(u * 0.02, v * 3) for u, v in wall.laid], wall.faces)
+        self.assertEqual(mender.layouts([smeared])[1], [])
+        out, done, _ = mender.layouts([smeared], lambda name: 2.0)  # the game repeats it every 2 m, so it was never painted for this wall
+        self.assertIn("2 m for one repeat", " ".join(done))
+        self.assertTrue(all(48 < h[0] < 90 and h[1] < 1.5 for h in mender.laid_out(out[0], (128, 128))))
+
+        slope = Image.merge("RGBA", (*[Image.linear_gradient("L").rotate(90).resize((64, 64))] * 3, Image.new("L", (64, 64), 255)))
+        wide = self.solid((-2, -0.5, 0), (2, 0.5, 1), self.stuff("slope", slope))
+        out, done, _ = mender.mended([wide])
+        self.assertIn("left and right edges didn't fit", " ".join(done))
+        self.assertTrue(mender.seam(slope, 0) and not mender.seam(out[0].material.picture, 0))
+
+        leaf = Image.new("RGBA", (64, 64), (255, 255, 255, 0))
+        ImageDraw.Draw(leaf).ellipse((12, 12, 52, 52), fill=(30, 90, 20, 255))
+        out, done, _ = mender.mended([self.solid(material=self.stuff("leaf", leaf))])
+        self.assertIn("a rim of another color", " ".join(done))
+        page = out[0].material.picture
+        self.assertEqual(page.getchannel("A").tobytes(), leaf.getchannel("A").tobytes())
+        self.assertLess(page.getpixel((10, 32))[0], 60)  # beside the leaf it is green now, too
+
+        same = [self.stuff("a", boards.convert("RGBA")), self.stuff("b", boards.convert("RGBA"))]
+        out, done, _ = mender.mended([self.solid(material=same[0]), self.solid((1, 0, 0), (2, 1, 1), same[1], "other")])
+        self.assertIn("1 picture that was there twice is used once now.", done)
+        self.assertEqual(len({id(p.material) for p in out}), 1)
+
+        pink = self.stuff("pink", Image.new("RGBA", (64, 64), "#ff40ff"))
+        pink.picture.paste("#e030e0", (0, 0, 32, 32))
+        out, done, _ = mender.mended([self.solid(material=pink)], like=[(90, 80, 70), (110, 100, 90)])  # among gray stones
+        self.assertIn("its color was far from what is around it", " ".join(done))
+        self.assertLess(mender.light(out[0].material.picture.getpixel((40, 40))), 140)
+        self.assertGreater(mender.compared([none], out).width, 1000)
+
+    def gltf_with_everything(self, path, **material):
+        """A file with an object in another one, mirrored; bones with weights; a shape key; painted corners; a movement; and two layouts"""
+        box, raw, views, forms = self.solid(), bytearray(), [], []
+
+        def put(rows, kind, code="f"):
+            data = bits(f"<{len(rows) * len(rows[0])}{code}", *(v for row in rows for v in row))
+            views.append({"buffer": 0, "byteOffset": len(raw), "byteLength": len(data)})
+            raw.extend(data + b"\0" * (-len(data) % 4))
+            forms.append({"bufferView": len(views) - 1, "componentType": {"f": 5126, "H": 5123}[code], "count": len(rows), "type": kind})
+            return len(forms) - 1
+        flip = lambda p: (p[0], p[2], -p[1])
+        many = len(box.spots)
+        weights = [(p[2], 1 - p[2], 0, 0) for p in box.spots]
+        faces = [(c,) for f in box.faces[1:] + [(box.faces[0][0], box.faces[0][2], box.faces[0][1])] for c in f]  # one triangle is turned the wrong way
+        piece = {"attributes": {"POSITION": put([flip(p) for p in box.spots], "VEC3"), "NORMAL": put([flip(n) for n in box.normals], "VEC3"),
+                                "TEXCOORD_0": put([(0.5, 0.5)] * many, "VEC2"), "TEXCOORD_1": put([(u, 1 - v) for u, v in box.laid], "VEC2"),
+                                "JOINTS_0": put([(1, 0, 0, 0)] * many, "VEC4", "H"), "WEIGHTS_0": put(weights, "VEC4"),
+                                "COLOR_0": put([(0.5, 0.25, 1.0)] * many, "VEC3")},
+                 "indices": put(faces, "SCALAR", "H"), "material": 0, "targets": [{"POSITION": put([(0, p[2] * 0.1, 0) for p in box.spots], "VEC3")}]}
+        still = [1.0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+        times, turns = put([(0.0,), (0.5,), (1.0,)], "SCALAR"), put([(0, 0, 0, 1), (0, 0.7071, 0, 0.7071), (0, 0, 0, 1)], "VEC4")
+        what = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "bufferViews": views, "accessors": forms,
+                "nodes": [{"name": "root", "translation": [1, 2, 3], "rotation": [0, 0.3826834, 0, 0.9238795], "children": [1, 2]},
+                          {"name": "coat", "mesh": 0, "skin": 0, "scale": [-2, 1, 0.5], "translation": [0, 1, 0]},
+                          {"name": "hip", "children": [3]}, {"name": "head", "translation": [0, 1, 0]}],
+                "skins": [{"joints": [2, 3], "inverseBindMatrices": put([still, still], "MAT4")}], "meshes": [{"name": "coat", "primitives": [piece], "weights": [0.0]}],
+                "animations": [{"name": "nod", "samplers": [{"input": times, "output": turns}], "channels": [{"sampler": 0, "target": {"node": 3, "path": "rotation"}}]}],
+                "materials": [{"name": "cloth", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0, "texCoord": 1, "extensions": {"KHR_texture_transform": {"offset": [0.25, 0], "scale": [2, 2]}}}}, **material}],
+                "textures": [{"source": 0}], "images": [{"uri": "pictures/cloth%20one.png"}]}
+        what["buffers"] = [{"byteLength": len(raw), "uri": "data.bin"}]
+        (path.parent / "pictures").mkdir(parents=True, exist_ok=True)
+        painted = Image.effect_noise((32, 32), 50).convert("RGB")
+        painted.paste("#503010", (0, 0, 16, 32))
+        painted.save(path.parent / "pictures" / "cloth one.png")
+        (path.parent / "data.bin").write_bytes(raw)
+        path.write_text(json.dumps(what))
+        return path
+
+    def test_a_repaired_file_keeps_bones_and_movements(self):
+        """Also of a .gltf with its files beside it: objects, origins, weights, shape keys, movements and painted corners stay, and only the fault is gone"""
+        path = self.gltf_with_everything(HOME / "whole" / "coat.gltf")
+        target, said, page = modelbox.repaired(path, HOME / "mended")
+        self.assertEqual(target, HOME / "mended" / "coat.glb")
+        self.assertIn("1 triangle of 12 showed the back", " ".join(said))
+        one, two = glb.File(path), glb.File(target)
+        before, after = glb.read(one), glb.read(two)
+        near = lambda rows: {tuple(round(v, 4) + 0.0 for v in row) for row in rows}
+        self.assertEqual(near(before[0].spots), near(after[0].spots))
+        self.assertEqual(near(before[0].laid), near(after[0].laid))  # the change that the material made to the layout is in it once
+        self.assertEqual(self.outward(after), 1)
+        self.assertEqual({n: (node.above, near([node.spot, node.turn])) for n, node in glb.nodes(path).items()}, {n: (node.above, near([node.spot, node.turn])) for n, node in glb.nodes(target).items()})
+        self.assertEqual(glb.animations(path).keys(), glb.animations(target).keys())
+        self.assertEqual(near(v for _, v in glb.animations(target)["nod"][1]["head"]["turn"]), near(v for _, v in glb.animations(path)["nod"][1]["head"]["turn"]))
+        piece = two.what["meshes"][two.what["nodes"][1]["mesh"]]["primitives"][0]
+        heights = [p[1] for p in two.rows(piece["attributes"]["POSITION"])]
+        for name, want in (("WEIGHTS_0", lambda h: (h, 1 - h, 0, 0)), ("COLOR_0", lambda h: (0.5, 0.25, 1)), ("JOINTS_0", lambda h: (1, 0, 0, 0)), ("TEXCOORD_0", lambda h: (0.5, 0.5))):
+            for h, row in zip(heights, two.rows(piece["attributes"][name]), strict=True):
+                for a, b in zip(row, want(h)):
+                    self.assertAlmostEqual(a, b, 5)
+        self.assertEqual([round(v[1], 4) for v in two.rows(piece["targets"][0]["POSITION"])], [round(h * 0.1, 4) for h in heights])
+        self.assertEqual(two.what["skins"][0]["joints"], [2, 3])
+        self.assertEqual(after[0].material.picture.tobytes(), before[0].material.picture.tobytes())
+        self.assertTrue(any("its corners are painted, too" in line for line in said), said)
+        self.assertGreater(page.width, 500)
+        # in the same folder the file itself stays
+        again, said, _ = modelbox.repaired(target, target.parent)
+        self.assertIsNone(again)
+        self.assertIn("Nothing had to be repaired.", said)
+        copy = (HOME / "mended" / "bad.glb")
+        copy.write_bytes(glb_of([((0, 0, 1), (1, 1, 1), 0), ((0, 0, 1), (1, 1, 1), 0)]))
+        self.assertEqual(modelbox.repaired(copy, copy.parent)[0].name, "bad_2.glb")
+
+    def test_files_with_something_missing(self):
+        path = self.gltf_with_everything(HOME / "missing" / "coat.gltf")
+        (path.parent / "pictures" / "cloth one.png").unlink()
+        parts = glb.read(path)
+        self.assertIsNone(parts[0].material.picture)
+        self.assertIn("Find Missing Files", parts[0].material.trouble)
+        _, said = modelbox.mended(parts)
+        self.assertTrue(any(line.startswith("LOOK: cloth: ") for line in said), said)
+        (HOME / "secret.png").write_bytes(b"x")
+        what = json.loads(path.read_text())
+        what["images"][0]["uri"] = "../secret.png"  # only its own folder is looked at
+        path.write_text(json.dumps(what))
+        self.assertIn("not beside it", glb.read(path)[0].material.trouble)
+        what["extensionsRequired"] = ["KHR_draco_mesh_compression"]
+        path.write_text(json.dumps(what))
+        with self.assertRaisesRegex(ValueError, "without compression"):
+            glb.read(path)
+
+    def test_painted_corners_become_a_picture(self):
+        """The game doesn't draw them. Blender writes no layout then"""
+        box = self.solid(material=glb.Material("paint", (1, 1, 1, 1), None, False))
+        box.origin, box.paint = (0, 0), [(1, 0, 0) if p[2] > 0.5 else (0, 0, 1) for p in box.spots]
+        out, done, left = mender.mended([box])
+        self.assertIn("the painted corners became a picture", " ".join(done))
+        self.assertEqual(left, [])
+        look = out[0].material.picture
+        wide, high = look.size
+        top = next(f for f in out[0].faces if all(out[0].spots[c][2] > 0.9 for c in f))
+        r, g, b, _ = look.getpixel((int(out[0].laid[top[0]][0] * wide), int((1 - out[0].laid[top[0]][1]) * high)))
+        self.assertTrue(r > 240 and g < 10 and b < 10, (r, g, b))
+
+    def test_what_moves_gets_a_back(self):
+        """Behind a lid nothing is seen until it opens"""
+        body, lid = self.solid((-0.5, -0.3, 0), (0.5, 0.3, 0.5), name="body"), self.solid((-0.5, -0.3, 0.5), (0.5, 0.3, 0.7), name="lid")
+        open_ = [p.like(p.spots, p.normals, p.laid, [f for f in p.faces if not all(abs(p.spots[c][2] - 0.5) < 1e-6 for c in f)]) for p in (body, lid)]
+        self.assertEqual(mender.mended(open_)[1], [])
+        out, done, _ = mender.mended(open_, moving=["lid"])
+        self.assertIn("seen from behind when lid moves got a back", " ".join(done))
+
+    def test_repair_can_be_left_out(self):
+        """The tools repair by themselves, say what, and leave everything as it is if asked"""
+        box = self.solid()
+        path = HOME / "turned.glb"
+        glb.write(path, [box.like(box.spots, box.normals, box.laid, [(a, c, b) for a, b, c in box.faces])])
+        table = lambda: hakbox.Table(b"2DA V2.0\n\n Label StrRef ModelName Static SoundAppType\n0 Chest 5645 PLC_A01 0 1\n")
+        with mock.patch.object(modelbox, "original_blueprint", lambda file: template("UTP ", LocName="x", Appearance=gff.Dword(3), Static=gff.Byte(1), Useable=gff.Byte(0),
+                                                                                    HasInventory=gff.Byte(0), PortraitId=gff.Word(5))):
+            _, said, parts, _ = modelbox.placeable("a_box", "Box", path, table=table())
+            _, plain, as_it_was, _ = modelbox.placeable("a_box", "Box", path, table=table(), repair=False)
+        self.assertTrue(any(line.startswith("Repaired: 12 triangles of 12") for line in said), said)
+        self.assertEqual((self.outward(parts), self.outward(as_it_was)), (1, 0))
+        self.assertFalse(any("epaired" in line for line in plain), plain)
+        with mock.patch.object(aurora_mcp, "DATA", HOME / "data"):
+            text, page = aurora_mcp.repair_model(str(path))
+            self.assertIn("Written: ", text)
+            self.assertEqual(self.outward(glb.read(HOME / "data" / "repaired" / "turned.glb")), 1)
+            text, page = aurora_mcp.repair_model(str(HOME / "data" / "repaired" / "turned.glb"))
+        self.assertNotIn("Written", text)
+
+    def test_models_of_a_new_tileset_are_repaired(self):
+        """What the tile maker gets: no faults, the game's picture and the color of the material in a picture, and in a room open walls stay open"""
+        grain, seen, told = Image.new("RGBA", (64, 64), "#804020"), {}, []
+        box = self.solid(material=glb.Material("game:tcn01_wood04", (1, 1, 1, 1), None, False))
+        path = HOME / "tower.glb"
+        glb.write(path, [box.like(box.spots, box.normals, box.laid, [(a, c, b) for a, b, c in box.faces])])
+
+        def run(command, *args):
+            if command == "save":
+                wish = json.loads(Path(args[0]).read_text("utf-8"))
+                seen.update({name: glb.read(source) for name, source in wish["files"].items() if name.endswith(".glb")}, design=wish["design"], files=wish["files"])
+                return "a line\n" + json.dumps({"prefix": "ztf77", "id": "ztf77_x", "hak": "x"})
+            return "ok"
+        with mock.patch.object(tilesets, "run", run), mock.patch.object(modelbox, "game", lambda: {"tcn01_wood04.dds": tilemix.dds(grain)}), \
+                mock.patch.object(modelbox, "repeats", lambda name: 2.0):
+            design = {"name": "X", "interior": False}
+            _, _, said = tilesets.make(design, {"art/tower.glb": str(path), "art/floor.png": str(HOME / "floor.png")})
+            self.assertEqual(seen["design"], design)
+            self.assertEqual(self.outward(seen["art/tower.glb"]), 1)
+            self.assertEqual(seen["art/tower.glb"][0].material.picture.getpixel((5, 5)), Image.open(io.BytesIO(modelbox.tga(tilemix.read_picture(tilemix.dds(grain), ".dds")))).convert("RGBA").getpixel((5, 5)))
+            self.assertIn("art/tower.glb: Repaired: 12 triangles", said)
+            self.assertFalse(Path(seen["files"]["art/tower.glb"]).exists())  # it was only for the tile maker
+            _, _, said = tilesets.make(design, {"art/tower.glb": str(path)}, repair=False)
+            self.assertEqual((self.outward(seen["art/tower.glb"]), said), (0, "ok"))
+            self.assertIsNotNone(seen["art/tower.glb"][0].material.picture)  # the game's picture comes along anyway
+        self.assertTrue(tilesets.indoors({}))
+        self.assertFalse(tilesets.indoors({"interior": False, "prefix": "ztf01"}))
+        self.assertFalse(tilesets.indoors({"prefix": "ztf10"}))
+        self.assertTrue(path.is_file())
+
+    # ---- pictures of the game by words ----
+    def test_pictures_are_found_by_words(self):
+        rows = swatchbook.swatches()
+        self.assertGreater(len(rows), 1500)
+        self.assertGreater(sum(s.seen for s in rows.values()), 450)
+        self.assertEqual({s.same for s in rows.values() if s.same} - set(rows), set())
+        first = lambda what: swatchbook.found(what)[0]
+        for what, kind, words in (("black metal", "metal", "black"), ("old oak", "wood", "oak"), ("red roof tiles", "roof", "red"), ("church window", "glass", "church"), ("ivy", "leaves", "ivy"),
+                                  ("leather", "hide", "leather"), ("a carpet", "cloth", "carpet"), ("Marble", "stone", "marble"), ("lava", "lava", "lava")):
+            self.assertEqual((first(what).kind, words in first(what).words), (kind, True), what)
+        self.assertEqual([s.name for s in swatchbook.found("game:tcn01_wood05")], ["tcn01_wood05"])
+        self.assertTrue(all(s.name.startswith("ttr01_wood") for s in swatchbook.found("ttr01_wood*")))
+        self.assertEqual(swatchbook.found("qwertz"), [])
+        self.assertIn("repeats every 4.51 m", rows["tcn01_wood05"].text())
+        self.assertIn("one covers", rows["tin01_door065"].text())
+        self.assertEqual([swatchbook.color_words(c) for c in ((0, 0, 0), (250, 250, 250), (90, 60, 40), (30, 30, 90), (200, 40, 30), (60, 110, 50))],
+                         ["black", "white", "brown", "dark blue", "red", "green"])
+
+    def test_the_picture_tool(self):
+        noise = Image.effect_noise((64, 64), 60).convert("RGBA")
+        with mock.patch.object(swatchbook, "opened", lambda name, haks=(): noise), mock.patch.object(aurora_mcp, "DATA", HOME / "data"):
+            text, page = aurora_mcp.find_textures("dark planks")
+            self.assertIn("1. ", text)
+            self.assertGreater(Image.open(io.BytesIO(page.data)).width, 800)
+            out = aurora_mcp.find_textures(write=["game:tcn01_wood05", "../../tcn01_wood04"])
+            self.assertEqual((len(out), sorted(p.name for p in (HOME / "data" / "for_blender").glob("*.png"))), (1, ["tcn01_wood04.png", "tcn01_wood05.png"]))
+        for wrong in ({}, {"what": "qwertz"}):
+            with self.assertRaises(aurora_mcp.ToolError):
+                aurora_mcp.find_textures(**wrong)
 
     def test_a_material_of_the_game(self):
         """game:NAME takes a picture of the game: no file of its own, and a wrong name is told"""

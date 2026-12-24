@@ -12,11 +12,15 @@ from nwn.types import Gender, GenderedLanguage, Language
 
 import glb
 import hakbox
+import mender
+import tilemix
 from terrain import found_file
 from tilebook import base as game
 from tilemix import dds, meshes, read_picture
 
 MOST = 20000  # triangles
+EASY = 5000  # what a model with more than that is made of after the repair
+HUGE = 400000  # that would take minutes
 STEP = 1.8  # m: what hangs higher than this is no obstacle
 
 
@@ -36,15 +40,99 @@ def read(path):
             if not ending:
                 near = difflib.get_close_matches(name, [n[:-4] for n in game() if n.endswith((".dds", ".tga"))], 6, 0.6)
                 raise ValueError(f"The game has no picture {name!r} for the material {material.name}." + (f" Similar: {', '.join(near)}" if near else ""))
-            material.picture, material.of_game, material.color = read_picture(game()[f"{name}.{ending}"], f"{name}.{ending}"), name, (1, 1, 1, 1)
+            material.picture, material.of_game, material.color, material.trouble = read_picture(game()[f"{name}.{ending}"], f"{name}.{ending}"), name, (1, 1, 1, 1), None
     return parts
 
 
-def opened(path, height=None, up=2, skip=None):
-    """The parts of a .glb, as tall as wanted, and what to say about it. skip: how the names of objects begin that were only a help"""
-    parts, said = [p for p in read(path) if not (skip and p.name.lower().startswith(skip))], []
+@functools.lru_cache(maxsize=512)
+def repeats(name):
+    """How many m it is until a picture of the game repeats, as its own tileset lays it. None if it doesn't repeat, such as a door, or no tile has it"""
+    import swatchbook
+    if swatch := swatchbook.swatches().get(name.lower()):
+        return swatch.meters if swatch.again and swatch.kind not in swatchbook.SINGLE else None
+    found = []
+    for model in sorted(n for n in game() if n.startswith(name[:5]) and n.endswith(".mdl")):
+        data = game()[model]
+        if name.encode() in data.lower():
+            found += [m for m in meshes(data) if m[0] == name]
+            if len(found) > 400:
+                break
+    return tilemix.measured(found).get(name, {}).get("scale")
+
+
+def pieces_of(path, repair=True, skip=None, **how):
+    """-> ([Part] of a .glb, each with the name of its object, what to say about it). skip: how the names of objects begin that were only a help. What is wrong
+    with it is repaired; how: see mender.mended"""
+    parts = [p for p in read(path) if not (skip and p.name.lower().startswith(skip))]
     if not parts:
-        raise ValueError(f"There is nothing new in {path}: every object is called {skip}...")
+        raise ValueError(f"There is nothing new in {path}: every object is called {' or '.join(skip)}...")
+    return mended(parts, repair, **how)
+
+
+def mended(parts, repair=True, **how):
+    """-> (the parts without what was wrong with them, what to say)"""
+    many = sum(len(p.faces) for p in parts)
+    if many > (HUGE if repair else MOST):
+        raise ValueError(f"The model has {many} triangles. The game's own have 100 to 2000; more than {HUGE if repair else MOST} are refused. Use Blender's Decimate, and paint details.")
+    if not repair:
+        return parts, []
+    parts, done, left = mender.mended(parts, scales=repeats, **{"most": EASY if many > MOST else None, **how})
+    return parts, ["Repaired: " + " ".join(done)] * bool(done) + [f"LOOK: {line}" for line in left]
+
+
+def repaired(path, folder, most=None, below=False):
+    """A repaired copy of a .glb -> (its path, or None if nothing was wrong, what to say, a picture of before and after)"""
+    import things
+    file = glb.File(path)
+    every, helps = read(file), ("place_", "base_", "bone_", "body_")
+    if any(p.name.lower().startswith("place_") for p in every):  # a building for a difficult place
+        helps += ("door", "cut", "walk", "block")
+    for p in every:
+        p.links = list(range(len(p.spots)))  # so each corner keeps its bones and other marks
+    own = [p for p in every if not p.name.lower().startswith(helps)]
+    if not own:
+        raise ValueError(f"There is nothing to repair in {file.path.name}: every object is called {', '.join(helps)}...")
+    many = sum(len(p.faces) for p in own)
+    if many > HUGE:
+        raise ValueError(f"The model has {many} triangles, and {HUGE} is the most here. Use Blender's Decimate first.")
+    out, done, left = mender.mended(own, most=most or (EASY if many > MOST else None), below=below, moving=things.movers(path, {}), scales=repeats)
+    page = mender.compared(own, out)
+    said = [f"{many} triangles in {len({p.name for p in own})} objects.", *(["Repaired:", *(f"- {line}" for line in done)] if done else ["Nothing had to be repaired."]),
+            *(["Left for you:", *(f"- {line}" for line in left)] if left else [])]
+    if not done:
+        return None, said, page
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / f"{file.path.stem}.glb"
+    if target.resolve() == file.path.resolve():
+        target = folder / f"{file.path.stem}_2.glb"
+    glb.changed(file, out + [p for p in every if p.name.lower().startswith(helps)], target)
+    return target, said, page
+
+
+def for_tiles(path, target, repair=True, room=False):
+    """Writes a .glb as the tile maker wants it: without faults, with the game's pictures and the colors of the materials in its own pictures.
+    -> (whether it had to be, what to say). room: it is for a tileset indoors"""
+    file = glb.File(path)
+    every, change = read(file), file.path.suffix.lower() != ".glb"
+    for p in every:
+        p.links = list(range(len(p.spots)))
+    parts, said = mended(every, repair, room=room)
+    for material in {id(p.material): p.material for p in parts}.values():
+        if material.picture and (material.of_game or min(material.color) < 0.99):
+            material.picture, material.color, material.of_game, change = material.image(), (1, 1, 1, 1), None, True
+    if change := change or any(line.startswith("Repaired") for line in said):
+        glb.changed(file, parts, target)
+    return change, said
+
+
+def opened(path, height=None, up=2, skip=None, repair=True, **how):
+    """The parts of a .glb, one for each material and as tall as wanted, and what to say about it"""
+    parts, said = sized(*pieces_of(path, repair, skip, **how), height, up)
+    return together(parts), said
+
+
+def sized(parts, said, height=None, up=2):
+    """-> (the parts, as tall as wanted, what to say with their size first)"""
     low, high = glb.box(parts)
     tall = high[up] - low[up]
     if tall < 1e-4 or max(b - a for a, b in zip(low, high)) < 1e-4:
@@ -54,12 +142,8 @@ def opened(path, height=None, up=2, skip=None):
         parts = [p.moved(lambda q: tuple(c * height / tall for c in q)) for p in parts]
         low, high = glb.box(parts)
     many = sum(len(p.faces) for p in parts)
-    if many > MOST:
-        raise ValueError(f"The model has {many} triangles. The game's own have 100 to 2000; more than {MOST} are refused. Use Blender's Decimate, and paint details.")
-    if many > 5000:
-        said.append(f"It has {many} triangles, a lot for this game: use it once or twice in an area, not dozens of times.")
-    said.insert(0, "Size {:.2f} x {:.2f} x {:.2f} m (wide, deep, tall), {} triangles.".format(*(b - a for a, b in zip(low, high)), many))
-    return together(parts), said
+    heavy = [f"It has {many} triangles, a lot for this game: use it once or twice in an area, not dozens of times."] if many > 1.2 * EASY else []
+    return parts, ["Size {:.2f} x {:.2f} x {:.2f} m (wide, deep, tall), {} triangles.".format(*(b - a for a, b in zip(low, high)), many), *said, *heavy]
 
 
 def together(parts):
@@ -234,15 +318,17 @@ def walk_map(name, areas, low, high):
                       dummy(f"{name[-3:]}_pwk_use02", base, (middle, high[1] + 0.45, 0)), ""]).encode("ascii")
 
 
-def placeable(code, title, path, height=None, solid=True, use="static", haks=(), table=None, cells=None, wanted=None, sounds=None, tables=None):
+def placeable(code, title, path, height=None, solid=True, use="static", haks=(), table=None, cells=None, wanted=None, sounds=None, tables=None, repair=True):
     """wanted: movements by numbers (see things.py), more of them may be in the file. sounds: a kind of the game, or {"open": file...}
     -> ({file: bytes}, [what to say], [parts], a picture of its movements or None)"""
     import moves
     import things
     code = short(code)
-    parts, said = opened(path, height)
+    every, told = pieces_of(path, repair, moving=things.movers(path, wanted))
+    parts, said = sized(every, told, height)
+    parts = together(parts)
     low, high = glb.box(parts)
-    raw, shift = glb.box(read(path)), (0.0, 0.0, 0.0)
+    raw, shift = glb.box(every), (0.0, 0.0, 0.0)
     scale = height / (raw[1][2] - raw[0][2]) if height else 1.0
     if not (low[0] - 0.05 <= 0 <= high[0] + 0.05 and low[1] - 0.05 <= 0 <= high[1] + 0.05):
         shift = -(low[0] + high[0]) / 2, -(low[1] + high[1]) / 2, 0.0
@@ -255,10 +341,10 @@ def placeable(code, title, path, height=None, solid=True, use="static", haks=(),
     middle, tall = ((low[0] + high[0]) / 2, (low[1] + high[1]) / 2), high[2]
     moved, film, films = bool(wanted or glb.animations(path)), None, []
     if moved or use != "static":  # what can be hit or used gets states
-        by_material = {p.material.name + str(p.material.color): bitmap for p, bitmap in zip(parts, names)}
-        pieces = [p.moved(lambda q: tuple(v * scale + d for v, d in zip(q, shift))) for p in read(path)]
+        by_material = {id(p.material): bitmap for p, bitmap in zip(parts, names)}
+        pieces = [p.moved(lambda q: tuple(v * scale + d for v, d in zip(q, shift))) for p in every]
         bones, grouped, made, by_bone, told = things.moving(code, pieces, path, wanted, scale, shift, high[2], True)
-        nodes, films = things.written(code, bones, grouped, made, by_bone, lambda m: by_material[m.name + str(m.color)])
+        nodes, films = things.written(code, bones, grouped, made, by_bone, lambda m: by_material[id(m)])
         said += told
         if moved:
             film = moves.film(pieces, bones, {k: made[k][0] for k in ("default", "close2open", "off2on", "on") if k in made and (made[k][0].long > 0.1 or len(made) < 5)}
@@ -572,7 +658,15 @@ def openings(parts):
     return out
 
 
-def item(code, title, path, base, hak, haks=(), height=None, view=None, about=None, colors=None, table=None):
+def under_a_helmet():
+    """The body without its head, as triangles around the joint of the head"""
+    if "pmh0.mdl" not in game():
+        return ()
+    joint = FACING(joints("pmh0")["head_g"])
+    return [tuple(tuple(v - w for v, w in zip(p.spots[c], joint)) for c in f) for p in figure() if p.name != "body_head" for f in p.faces]
+
+
+def item(code, title, path, base, hak, haks=(), height=None, view=None, about=None, colors=None, table=None, repair=True):
     """-> ({file: bytes}, [what to say], [parts], its icon)"""
     code = short(code)
     table = table or hakbox.read_table("baseitems", haks)[0]
@@ -583,8 +677,8 @@ def item(code, title, path, base, hak, haks=(), height=None, view=None, about=No
         raise ValueError("Armor is made of parts of the body: use make_armor")
     if kind == "cloak":
         raise ValueError("Cloaks move with the body in a way these tools can't make yet")
-    parts, said = opened(path, height)
     weapon, on_body = kind.startswith("w"), kind == "helm"
+    parts, said = opened(path, height, repair=repair, below=True, others=under_a_helmet() if on_body and repair and not height else ())
     held = weapon or kind.startswith("ashi") or kind in ("ashsw", "ashlw", "ashto") or kind.startswith("it_torch")
     names, exists = taken(hak, haks), None
     mine = hakbox.hak_path(hak)
@@ -698,32 +792,30 @@ def part_of(name):
     return next((p for p in sorted(BODY, key=len, reverse=True) if name.startswith(p)), None)
 
 
-def suit(path):
-    """{part of the body: [Part] in its joint's own directions} of an armor that was modeled around the figure"""
-    model_body = "pfh0" if "female" in str(path).lower() else "pmh0"
-    out, strange = {}, set()
-    for p in read(path):
-        if p.name.lower().startswith("body"):
-            continue  # the figure itself
-        if not (part := part_of(p.name)):
-            strange.add(p.name)
-            continue
+def suit(path, repair=True):
+    """-> ({part of the body: [Part] in its joint's own directions} of an armor that was modeled around the figure, what to say)"""
+    model_body, out = "pfh0" if "female" in str(path).lower() else "pmh0", {}
+    parts = [p for p in read(path) if not p.name.lower().startswith("body")]  # without the figure itself
+    if strange := {p.name for p in parts if not part_of(p.name)}:
+        raise ValueError(f"Which part of the body are these objects for: {', '.join(sorted(strange)[:12])}? Their names must begin with one of {', '.join(BODY)}")
+    if not parts:
+        raise ValueError(f"There is no object whose name begins with a part of the body: {', '.join(BODY)}")
+    within = [tuple(p.spots[c] for c in f) for p in figure(model_body) for f in p.faces] if repair else ()  # nobody looks into a sleeve
+    parts, said = mended(parts, repair, others=within)
+    for p in parts:
+        part = part_of(p.name)
         joint = joints(model_body)[BODY[part][0]]
         out.setdefault(part, []).append(p.moved(lambda q: tuple(a - b for a, b in zip(FACING(q), joint)), FACING))
-    if strange:
-        raise ValueError(f"Which part of the body are these objects for: {', '.join(sorted(strange)[:12])}? Their names must begin with one of {', '.join(BODY)}")
-    if not out:
-        raise ValueError(f"There is no object whose name begins with a part of the body: {', '.join(BODY)}")
-    return out
+    return out, said
 
 
-def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=None, about=None, tables=None):
+def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=None, about=None, tables=None, repair=True):
     """-> ({file: bytes}, [what to say], [parts], its icon)"""
     code, colors = short(code), checked_colors(colors)
     if not 0 <= ac <= 8:
         raise ValueError("ac is 0 (clothes) to 8 (full plate): it also decides the weight, the penalties and the most dexterity that counts")
-    suits = {"m": suit(path)}
-    suits["f"] = suit(female) if female else suits["m"]
+    suits, (suits["m"], told) = {}, suit(path, repair)
+    suits["f"], more = suit(female, repair) if female else (suits["m"], [])
     if set(suits["m"]) != set(suits["f"]):
         raise ValueError(f"The two models have different parts: {', '.join(sorted(set(suits['m']) ^ set(suits['f'])))}")
     names, mine = taken(hak, haks), hakbox.hak_path(hak)
@@ -765,7 +857,7 @@ def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=
     files[f"{code}.uti"] = blueprint("uti", code, title, {**values, **({n: v for n, v in color_fields(colors).items()} if dyes else {}), "AddCost": gff.Dword(0),
                                                           "Identified": gff.Byte(1)}, like, "LocalizedName", about)
     missing = [p for p in BODY if p not in suits["m"]]
-    said = [f"Armor class {ac}, {many} triangles, look {number}, fitted to {len(BODIES)} bodies: both sexes of six races, slim and heavy. Blueprint {code}."]
+    said = [f"Armor class {ac}, {many} triangles, look {number}, fitted to {len(BODIES)} bodies: both sexes of six races, slim and heavy. Blueprint {code}.", *told, *more]
     if missing:
         said.append(f"Not modeled, so as on {like}: {', '.join(f"{p} {kept.get('ArmorPart_' + BODY[p][2], 0)}" for p in missing)}.")
     if dyes:

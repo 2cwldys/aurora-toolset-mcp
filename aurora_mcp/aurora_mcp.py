@@ -39,6 +39,7 @@ import preview
 import reference
 import rulebook
 import sharper
+import swatchbook
 import tilebook
 import tilemix
 import tilesense
@@ -1392,43 +1393,43 @@ def table_for(hak, table):
 @tool
 def make_placeable(hak: str, code: str, name: str, model: str, height: float | None = None, use: Literal["static", "usable", "container"] = "static",
                    solid: bool = True, cells: dict[str, str | int | float | None] | None = None, movements: dict[str, dict[str, Any]] | None = None,
-                   sounds: str | dict[str, str] | None = None):
+                   sounds: str | dict[str, str] | None = None, repair: bool = True):
     """Make a new placeable from a 3D model (.glb, made in Blender; read guide('models') first), in a hak of your own: model, pictures, walk map, its
     row in placeables.2da, and a blueprint. code: its short file name, such as "my_well". height in meters, else as modeled. use: static is scenery,
     usable reacts to clicks, container holds items. solid false: people walk through. cells: other columns of placeables.2da.
     movements: objects of the file turn, slide, glow or fade: idle (all the time), open (from closed to open), switch (from off to on), on (a loop while
     on): {"open": {"seconds": 0.7, "parts": {"lid": [-105, 0, 0]}}}: degrees around Blender's x, y, z and the object's origin, or rows of [time, x, y, z].
-    Or keyframed in Blender, with those names. sounds: "chest_large", or {"open": "C:/a.wav", "use": "growl", "like": "lever"}. Look at the pictures in
-    the answer. Then add_haks([hak], on_top=True), and place(kind placeable, what = name)."""
+    Or keyframed in Blender, with those names. sounds: "chest_large", or {"open": "C:/a.wav", "use": "growl", "like": "lever"}. Faults of the model are
+    repaired, and the answer says which; repair=false leaves them. Look at the pictures in the answer. Then add_haks([hak], on_top=True), and place(kind placeable, what = name)."""
     files, said, parts, film = modelbox.placeable(code, name, model, height, solid, use, module_haks(), table_for(hak, "placeables"), cells, movements, sounds,
-                                                  functools.partial(table_for, hak))
+                                                  functools.partial(table_for, hak), repair)
     return into_hak(hak, files, said, parts) + ([picture(film)] if film else [])
 
 
 @tool
 def make_item(hak: str, code: str, name: str, model: str, base: str, height: float | None = None, colors: dict[str, int] | None = None,
-              description: str | None = None, icon_view: list[float] | None = None):
+              description: str | None = None, icon_view: list[float] | None = None, repair: bool = True):
     """Make a new look for an item from a 3D model (.glb; read guide('models') first), in a hak of your own: the model in the hand, on the body and on
     the ground, the inventory icon in the right size, and a blueprint. base: a base item such as longsword, smallshield, helmet, miscmedium, amulet:
     it decides the damage, the slot and the size of the icon. height in meters, else as modeled. Shields, weapons: the grip is the origin. Materials
     named metal1, metal2, cloth1, cloth2, leather1 or leather2 take the item's colors on a helmet: colors {"metal1": 3}. icon_view: [turn, tilt] in
     degrees, if the icon should show it from another side. A helmet covers the whole head and is
-    closed on all sides, since the game takes the head away under it: open ones are refused. Then add_haks([hak], on_top=True); the item is in the palette. edit_blueprint with copy_of=code gives it magic."""
+    closed on all sides, since the game takes the head away under it: open ones are refused. repair as in make_placeable. Then add_haks([hak], on_top=True); the item is in the palette. edit_blueprint with copy_of=code gives it magic."""
     files, said, parts, shown_icon = modelbox.item(code, name, model, base, hak, module_haks(), height, icon_view and tuple(icon_view), description, colors,
-                                                   table_for(hak, "baseitems"))
+                                                   table_for(hak, "baseitems"), repair)
     return into_hak(hak, files, said, parts, shown_icon)
 
 
 @tool
 def make_armor(hak: str, code: str, name: str, model: str, armor_class: int = 5, colors: dict[str, int] | None = None, model_woman: str | None = None,
-               over: str | None = None, description: str | None = None):
+               over: str | None = None, description: str | None = None, repair: bool = True):
     """Make armor or clothes from a 3D model (.glb; read guide('models') first), in a hak of your own, fitted to both sexes of all six races, slim and
     heavy: every part of the body, icons, table rows and a blueprint. Model it around the figure from model_for_blender("man"). The name of every
     object begins with its part: chest, neck, belt, pelvis, and with l or r at the end sho, bicep, fore, hand, leg, shin, foot (shol, bicepr, ...).
     armor_class 0 to 8. Parts that you leave out stay as on over, the file name of an armor of the game. Materials named metal1, metal2, cloth1,
-    cloth2, leather1, leather2 take the item's colors: colors {"metal1": 3}. model_woman: one of its own for women. Then add_haks([hak], on_top=True)."""
+    cloth2, leather1, leather2 take the item's colors: colors {"metal1": 3}. model_woman: one of its own for women. repair as in make_placeable. Then add_haks([hak], on_top=True)."""
     files, said, parts, shown_icon = modelbox.armor(code, name, model, hak, module_haks(), armor_class, model_woman, colors, over, description,
-                                                    functools.partial(table_for, hak))
+                                                    functools.partial(table_for, hak), repair)
     return into_hak(hak, files, said, parts, shown_icon)
 
 
@@ -1456,7 +1457,7 @@ def change_armor(name: str, pieces: dict[str, int], copy_of: str | None = None, 
 @tool
 def make_monster(hak: str, code: str, name: str, moves_like: str, model: str | None = None, size: float = 1.0, description: str | None = None,
                  textures: dict[str, str] | None = None, movements: dict[str, dict[str, Any]] | None = None, movements_file: str | None = None,
-                 sounds: dict[str, str | list[str]] | None = None, cells: dict[str, str | int | float | None] | None = None):
+                 sounds: dict[str, str | list[str]] | None = None, cells: dict[str, str | int | float | None] | None = None, repair: bool = True):
     """Make a new monster, animal or person in a hak of your own (read guide('models') first): bones and animations of a creature of the game, a row in
     appearance.2da, a portrait, a blueprint with that creature's abilities. moves_like: the donor, "Troll", "Wolf", "Golem_Stone".
     model: a .glb modeled around model_for_blender of the donor, in the same pose; no rigging. An object named after a bone moves only with that one,
@@ -1465,10 +1466,46 @@ def make_monster(hak: str, code: str, name: str, moves_like: str, model: str | N
     forward, leaning right, turning left. Or keyframed in Blender on the empties bone_...: movements_file, or in model. sounds: {"attack": ["growl",
     "C:/roar.wav"], "death": "moan", "like": "Wolf"}: files (.wav, .mp3), voices made here (growl, roar, grunt, screech, hiss, moan, squeal, rumble,
     chitter), or another creature's. size 0.5: half as large. cells: other columns of appearance.2da. It is checked to be compatible with the donor.
-    Then add_haks([hak], on_top=True), and place(kind creature, what = name)."""
+    repair as in make_placeable. Then add_haks([hak], on_top=True), and place(kind creature, what = name)."""
     files, said, parts, face, film = monsters.monster(code, name, model, moves_like, size, description, cells, functools.partial(table_for, hak), None, textures,
-                                                      movements, sounds, movements_file)
+                                                      movements, sounds, movements_file, repair)
     return into_hak(hak, files, said, parts, face) + ([picture(film)] if film else [])
+
+
+@tool
+def repair_model(model: str, triangles: int | None = None, from_below: bool = False):
+    """Look for faults in a 3D model (.glb or .gltf, from Blender or elsewhere) and repair them: faces that look inwards, surfaces that flicker, gaps, small
+    holes, stray bits, missing normals, too many triangles (triangles: so many at most); a picture that is missing, not laid on, drawn out of shape or in the
+    wrong scale, with a seam or a rim; painted corners, which the game doesn't show. Your file stays as it is. The repaired copy keeps objects, origins, bones
+    and movements, for Blender or the make_ tools. The picture shows before and after, and "left for you" is what only you can decide. The make_ tools and
+    build_into repair by themselves: use this to look closer, or to go on in Blender. from_below: it will also be seen from below."""
+    path, said, page = modelbox.repaired(model, DATA / "repaired", triangles, from_below)
+    return ["\n".join([*said, *([f"Written: {path}"] if path else [])]), picture(page)]
+
+
+@tool
+def find_textures(what: str = "", tileset: str | None = None, write: list[str] | None = None):
+    """Find pictures of the game for your models by what they show: "dark oak planks", "rusty iron", "church window", "red roof tiles", "ivy"; also by file
+    name, "ttr01_wood*". The answer has a numbered sheet of them, best first, their names, and how many meters one covers. In Blender call the material
+    game:NAME, such as game:tcn01_wood05, and lay it at that scale: the make_ tools and build_into then use the game's own picture. tileset: only pictures
+    that it uses, so that something new matches its houses; without what, those it uses most. write: names to get as .png files, to see them in Blender, too."""
+    if not (what or tileset or write):
+        raise ToolError("Say what the picture shows, or name a tileset, or both")
+    said, pages = [], []
+    if what or tileset:
+        among = swatchbook.of_tileset(tileset_by(tileset)) if tileset else None
+        rows = swatchbook.found(what, among) if what else among[:swatchbook.MANY]
+        if not rows:
+            raise ToolError(f"Nothing{f' of {tileset}' if tileset else ''} looks like {what!r}. Try a material (stone, brick, plaster, roof, wood, metal, cloth, hide, rock, "
+                            "ground, glass, door, leaves, ...) with a color or a detail.")
+        said, pages = [f"{n}. {row.text()}" for n, row in enumerate(rows, 1)], [picture(swatchbook.sheet(rows, module_haks()))]
+    for name in write or ():
+        path = DATA / "for_blender" / f"{Path(name.lower().removeprefix('game:')).name}.png"
+        page = swatchbook.opened(path.stem, module_haks())
+        path.parent.mkdir(parents=True, exist_ok=True)
+        page.save(path)
+        said.append(f"Written: {path}. Keep the material's name game:{path.stem}.")
+    return ["\n".join(said), *pages]
 
 
 @tool
@@ -1583,30 +1620,31 @@ Doorway = TypedDict("Doorway", {"x": float, "y": float, "z": NotRequired[float],
 @tool
 def build_into(base: str, hak: str, name: str, place: str, model: str, wide: int = 1, front: int = 0, behind: int = 0, doors: list[Doorway] | None = None,
                at: tuple[float, float, float] = (0, 0, 0), turn: float = 0, foundation: bool | str = True, keep_all: bool = False, code: str | None = None,
-               title: str | None = None):
+               title: str | None = None, repair: bool = True):
     """Set a building into a difficult place of an existing tileset, as a new building of it in your hak; first study_places and guide('tilesets').
     model: a .glb modeled around the place, or a model of the game; at and turn (degrees) move it. place, wide, front, behind as in study_places.
     Objects of the .glb with these names are help and not seen: "door..." a thin box where the game's door stands; "cut..." a box in which the rock, wall
     or ground is taken away; "walk_wood...", "walk_stone..." a floor, ramp or steps people walk on; "block..." where nobody gets through. Where the ground
-    falls away under the walls a foundation goes down to it (foundation: false, or a picture's name). The answer checks doors and paths, and the
+    falls away under the walls a foundation goes down to it (foundation: false, or a picture's name). Faults of the model are repaired. The answer checks doors and paths, and the
     picture shows green where people can walk. The same name again renews it. code and title: a new tileset, else the base gets it in this module only.
     Then add_haks([hak], on_top=True), and where_fits and place like any building."""
     found, own, haks = tileset_by(base), hakbox.hak_path(hak), module_haks()
     if own.is_file() and hakbox.ours(own) and own.stem not in [h.lower() for h in haks]:
         haks = [own.stem, *haks]
-    files, notes, code, page = hardplaces.build(found.file, name, place, model, wide, front, behind, at, turn, doors, foundation, keep_all, code, title, haks)
+    files, notes, code, page = hardplaces.build(found.file, name, place, model, wide, front, behind, at, turn, doors, foundation, keep_all, code, title, haks, repair)
     path, fresh = hakbox.write(hak, files, backups=DATA / "backups")
     return [f"{'Made' if fresh else 'Changed'} {path}, tileset {code}.\n" + "\n".join(notes) + after_hak(path), picture(page)]
 
 
 @tool
-def make_tileset(design: dict[str, Any], files: dict[str, str] | None = None):
+def make_tileset(design: dict[str, Any], files: dict[str, str] | None = None, repair: bool = True):
     """Make a new tileset from nothing with the tile maker, check it, and show it. Read guide('tilesets') first. design is its tileset.json;
     what you leave out comes from a neutral starter, or from the tileset with the same prefix if you change one. files: models and
     pictures to use, {"art/house.glb": "C:/where/it/is/now.glb"}. Example: {"name": "Red Desert", "description": "Sand and ruins",
     "interior": false, "floorSurface": "Sand", "features": [{"name": "House", "strref": 63344, "size": [1, 1],
-    "parts": [{"shape": "model", "file": "art/house.glb"}], "doors": [{"part": 0, "side": "S"}]}]}. Then use_tileset."""
-    folder, hak, checks = tilesets.make(design, files)
+    "parts": [{"shape": "model", "file": "art/house.glb"}], "doors": [{"part": 0, "side": "S"}]}]}. Faults of the models are repaired, and
+    materials called game:NAME work here, too. Then use_tileset."""
+    folder, hak, checks = tilesets.make(design, files, repair)
     return [f"Made {hak.stem} (tileset {folder.name[:5]}), {hak}\n{checks}\nLook at the pictures, then use_tileset({hak.stem!r}).",
             *(Image(data=path.read_bytes(), format="jpeg") for path in tilesets.pictures(folder))]
 

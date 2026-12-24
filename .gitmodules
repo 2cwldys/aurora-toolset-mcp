@@ -28,3 +28,9 @@
 	branch = master
 	shallow = true
 	ignore = dirty
+[submodule "submodules/ES"]
+	path = submodules/ES
+	url = https://github.com/voidtools/ES.git
+	branch = main
+	shallow = true
+	ignore = dirty

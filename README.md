@@ -352,13 +352,29 @@ Left the icons on a grid like the inventory's, right three guards in the toolset
 - **Checked before it is written:** the bones, the moment of the blow and the steps stay as the game needs them.
 - **You can bring your own models** as `.glb` files, from Blender or any other program.
 
+### It repairs its own mistakes
+
+<img src="docs/images/repaired.jpg" alt="A windmill and a well with a black roof, smeared walls and missing stones, and the same two after the repair, with shingles, planks and whole walls" width="100%">
+
+- **Every model is checked and repaired** before it goes into your hak, whether the agent or you made it.
+- **The shape:** holes, faces turned inside out, missing backs, and surfaces that flicker.
+- **The textures:** missing, smeared, far too large or small, with seams, or with a pale rim around leaves.
+- **Your file stays as it is.** The agent tells you what was wrong, and what only you can decide.
+
+### It finds textures by words
+
+> *I need dark oak planks and a rusty iron for a jail door.*
+
+- **More than 2,000 pictures of the game,** found by what they show, as a sheet to choose from.
+- **In the right size:** it knows how many meters each one is made for.
+
 ### Sharper textures, for old things too
 
 > *Make the textures of the city tileset and of all chainmail four times as sharp.*
 
 <img src="docs/images/sharper.jpg" alt="Roof shingles, a cuirass and chainmail of the game, each before and after: the same picture, but sharp from near" width="100%">
 
-- **For anything:** tilesets, buildings, monsters, weapons and armor of the game, and what the agent made.
+- **For anything:** tilesets, buildings, monsters, faces, weapons and armor of the game, and what the agent made.
 - **It matches:** same colors, same pattern, no seams, and armor still takes its dyes.
 - **It runs on your own graphics card,** about a second for a small picture. Nothing is sent anywhere.
 - **Your game stays as it is:** the sharp pictures are in a hak of your own.

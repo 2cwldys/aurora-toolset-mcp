@@ -1,0 +1,2075 @@
+# The pictures on the tiles and placeables of Neverwinter Nights: name, kind, what it shows (~: only its file name), m that one covers, laid again and
+# again or once, mean color, how much is see-through, size, the same picture under another name. Made by swatchbook.py; the words are written by hand.
+amp01_decor01	other	~decor	4.22	once	9c8d7c	0.05	512 x 512	
+ashlw_011	other	~ashlw	0.672	again	605e41	0	64 x 64	
+beg_chest	other	~beg chest	0.667	once	806446	0	256 x 256	
+beg_leg	other	~beg leg	0.491	once	b48d62	0	128 x 128	
+c_bearblck	creature	~c bearblck	1.56	once	1b1611	0	512 x 512	
+c_direboar	creature	~c direboar	1.22	once	42392c	0	512 x 512	
+c_golbone	bone	~c golbone	1.37	once	8e7c62	0	512 x 512	
+c_golclay	creature	~c golclay	2.27	once	764b34	0	256 x 256	
+c_golem_iron	statue	~c golem iron	3.48	again	3f434a	0	512 x 512	
+c_golstone	stone	~c golstone	1.5	again	373737	0	256 x 256	
+c_horse	creature	~c horse	0.737	once	595243	0	512 x 512	
+c_jaguar	creature	~c jaguar	1.34	once	a18e67	0	512 x 512	
+c_ox	creature	~c ox	2.17	again	392d2e	0	512 x 512	
+c_ruby	stone	~c ruby	0.462	again	5a0d0c	0	512 x 512	
+c_ske_com_foot	bone	~c ske com foot	0.289	again	9d8e87	0	64 x 128	
+c_ske_com_head	bone	~c ske com head	0.394	once	ccc3bd	0	256 x 256	
+c_ske_com_pelvi	bone	~c ske com pelvi	0.371	again	c6b7af	0	128 x 128	
+c_ske_com_thigh	bone	~c ske com thigh	0.278	once	c9bcb4	0	128 x 128	
+c_ske_com_torso	bone	~c ske com torso	0.507	again	d6c5bc	0	256 x 256	
+dag_brstone	stone	~brstone	2.84	again	a2896f	0	512 x 512	
+dag_flag01	flag	coats of arms, sword and griffin	1.76	again	5e5864	0	512 x 512	
+dag_floorblood1	shadow	~floorblood	4	again	6d211c	0.34	256 x 256	
+dag_floorblood2	shadow	~floorblood	4	again	6c211d	0.31	256 x 256	
+dag_floorblood3	shadow	~floorblood	4	again	6d241e	0.55	256 x 256	
+dag_floorblood4	shadow	~floorblood	4	again	551e19	0.52	256 x 256	
+dag_floorblood5	shadow	~floorblood	4	again	501915	0.7	256 x 256	
+dag_floorblood6	shadow	~floorblood	4	again	531d19	0.61	256 x 256	
+dag_flrsoot1	shadow	~flrsoot	4	again	27211d	0.55	256 x 256	
+dag_flrsoot2	shadow	~flrsoot	4	again	25201b	0.38	256 x 256	
+dag_flrsoot3	shadow	~flrsoot	4	again	26211c	0.38	256 x 256	
+dag_invtex	other	~invtex	3.33	again	57574e	0.47	256 x 256	
+dag_painting1	picture	~painting	0.907	again	664427	0	64 x 64	
+dag_rock01	rock	light brown rock	10	again	73685a	0	512 x 512	
+dag_schest	crate	stone chest with a skull lock, gray	1.56	again	5d5856	0	512 x 512	
+dag_theend	other	~theend	1.73	again	f0f0f0	0.95	128 x 128	
+dag_tnorock	rock	gray rock with yellow green lichen	1.01	again	6a6954	0	256 x 256	
+dag_treefolred	bark	~treefolred	7.16	again	511c0c	0.59	512 x 512	
+dr_01	other	~dr	3.71	again	793e25	0	512 x 512	
+gi_000	other	~gi	0.677	again	896e3e	0	256 x 256	
+gi_armor_01	stone	~gi armor	0.623	again	6d6556	0	256 x 256	
+id_canvas_01	cloth	~id canvas	1	again	9f8761	0	512 x 512	
+id_canvas_02	cloth	~id canvas	1.01	again	b2996a	0	512 x 512	
+id_dung_01	other	~id dung	1.02	again	8c8e8c	0.91	512 x 512	
+id_dung_02	other	~id dung	1.02	again	e72c31	0.91	512 x 512	
+id_dung_04	other	~id dung	1.02	again	3175ff	0.91	512 x 512	
+id_micon_01	other	~id micon	0.8	again	694c6f	0.72	512 x 512	
+kelp	leaves	~kelp	1.92	once	416410	0.6	512 x 512	
+net	rope	~net	5.25	again	807368	0.43	256 x 256	
+pdag_bnpl	other	~bnpl	2.01	again	37312c	0	512 x 512	
+pdag_bottles	other	~bottles	0.679	again	32312f	0	256 x 256	
+pdag_bush2	leaves	~bush	1.06	once	3a381d	0.45	512 x 512	
+pdag_clay	other	~clay	1.16	once	7a4615	0	256 x 256	
+pdag_clayi	other	~clayi	0.976	again	3e240b	0	256 x 256	
+pdag_cliff03	rock	~cliff	3.01	once	26201c	0	512 x 512	
+pdag_crys	rock	~crys	2.76	again	b3c5c8	0.02	128 x 128	
+pdag_dkgrs	other	~dkgrs	0.524	once	2b2915	0	128 x 128	
+pdag_dkgrs2	other	~dkgrs	0.524	once	262112	0	256 x 256	
+pdag_dkstn	other	~dkstn	2.74	once	463d38	0	256 x 256	
+pdag_dkstn2	other	~dkstn	2.74	once	36352a	0	256 x 256	
+pdag_dmgwal	other	~dmgwal	3.77	again	8f6f56	0.6	512 x 512	
+pdag_dmgwal2	other	~dmgwal	3.82	again	947c62	0.83	512 x 512	
+pdag_evase1	other	~evase	0.629	again	637b54	0.39	512 x 512	
+pdag_fdaisy	other	~fdaisy	0.36	again	ccc6c2	0.73	128 x 128	
+pdag_floorf	stone	~floorf	1.03	once	2f2b2b	0	128 x 128	
+pdag_fpurp	other	~fpurp	0.417	again	9435bd	0.73	128 x 128	
+pdag_fred	other	~fred	0.38	again	7c6855	0.64	128 x 128	
+pdag_fylow	other	~fylow	0.393	again	e0c820	0.76	128 x 128	
+pdag_gourd2a	leaves	~gourd	1.81	once	8d7c47	0	512 x 512	
+pdag_gourd2b	leaves	~gourd	1.12	once	9c8951	0	512 x 512	
+pdag_gourd3a	leaves	~gourd	1.81	once	697436	0	512 x 512	
+pdag_gourd3b	leaves	~gourd	1.12	once	6f8045	0	512 x 512	
+pdag_gourd4a	leaves	~gourd	1.81	once	6e6080	0	512 x 512	
+pdag_gourd4b	leaves	~gourd	1.12	once	8b8091	0	512 x 512	
+pdag_grsbed	straw	bird's nest, cut out	4.53	again	4f4127	0.39	512 x 512	
+pdag_hcob	other	~hcob	1.26	again	32312b	0	512 x 512	
+pdag_hcob2	stone	black rough stone, coal	3.32	again	3b3b39	0	512 x 512	
+pdag_hcob3	other	~hcob	5.65	again	3c3b3a	0.66	512 x 512	
+pdag_hfast	other	~hfast	1.67	again	4d4243	0	512 x 512	
+pdag_hrope	rope	~hrope	1.41	again	423b26	0	256 x 256	
+pdag_htha2	other	~htha	1.48	once	6e633c	0.52	256 x 256	
+pdag_hthat	roof	~hthat	0.585	again	50452d	0	256 x 256	
+pdag_hwev1	cloth	woven green reeds, mat	0.777	again	312d15	0	512 x 512	
+pdag_lash1	rope	~lash	1.07	again	3b311c	0	256 x 256	
+pdag_lute1	other	~lute	0.978	again	6d470f	0	512 x 512	
+pdag_lute2	other	~lute	0.978	again	401818	0	512 x 512	
+pdag_lute3	other	~lute	0.978	again	142e4d	0	512 x 512	
+pdag_platewht	other	~platewht	0.819	again	898885	0	512 x 512	
+pdag_prt1	other	~prt	4.25	again	ddd8c9	0	512 x 512	
+pdag_prt2	other	~prt	2.94	once	3a6e32	0	128 x 128	
+pdag_prtl	other	~prtl	3.48	once	632e5e	0	256 x 256	
+pdag_rcliff	rock	~rcliff	1.69	once	34281d	0	512 x 512	
+pdag_rock01	rock	~rock	2.21	again	1e1a1a	0	512 x 512	
+pdag_rub01	stone	~rub	1.29	again	544d46	0	256 x 256	
+pdag_rub02	stone	~rub	1.68	again	564336	0	256 x 256	
+pdag_rub03	stone	~rub	0.854	again	44423e	0	256 x 256	
+pdag_rub04	stone	~rub	1.92	again	473e32	0	256 x 256	
+pdag_sign01	sign	wooden signs: anvil, mug, cow	1.9	again	534434	0	512 x 512	
+pdag_sign02	sign	~sign	0.894	again	716a66	0	256 x 256	
+pdag_sjwp	other	~sjwp	0.272	again	8a7b4b	0.03	512 x 512	
+pdag_sleepch	cloth	~sleepch	0.617	again	ae876b	0	256 x 256	
+pdag_stew	food	~stew	1.31	once	6a472d	0	256 x 256	
+pdag_stones	stone	~stones	0.35	again	625a57	0	256 x 256	
+pdag_tblfncy	fence	~tblfncy	0.817	again	4e2619	0	256 x 256	
+pdag_tdrwal1	other	~tdrwal	2.49	again	564c3f	0.07	256 x 256	
+pdag_tn1drt1a	ground	~tn1drt	4.67	again	443925	0.35	512 x 512	
+pdag_tnoflrb	stone	~tnoflrb	5.08	again	493930	0.15	512 x 512	
+pdag_tnoroot	bark	~tnoroot	1.23	once	201e1d	0.35	256 x 256	
+pdag_tnost02	other	~tnost	3.67	again	6a6457	0.18	512 x 512	
+pdag_tnost11b	other	~tnost	3.67	again	554f42	0.24	512 x 512	
+pdag_torlth	other	~torlth	1.07	again	51443e	0	512 x 512	
+pdag_vatch1	other	~vatch	2.58	again	d6b212	0	256 x 256	
+pdag_wickbsk2	cloth	woven red wicker with staves	0.665	again	4c3031	0	256 x 256	
+pdag_wickbskt	cloth	woven wicker basket, violet brown	0.467	again	513333	0	256 x 256	
+plc_archtarg	stone	~archtarg	1.12	again	5d513e	0	256 x 256	
+plc_arrows01	other	~arrows	4.26	again	806866	0.66	512 x 512	
+plc_bookcover	furniture	~bookcover	1.29	again	423930	0	256 x 256	
+plc_creats	other	~creats	1.92	again	72503f	0	512 x 512	tin01_creats
+plc_crpsbksrp	other	~crpsbksrp	2.46	again	6a5541	0	512 x 512	
+plc_cushions	furniture	~cushions	1.86	again	764d30	0	512 x 512	
+plc_cushions1	furniture	~cushions	1.86	again	5c5253	0	512 x 512	
+plc_dolphin	creature	~dolphin	3.04	again	736c66	0	256 x 256	
+plc_driftwood	wood	~driftwood	1.84	again	7f7466	0	256 x 256	ttz01_drift01
+plc_drow	cloth	dark red and black velvet	1.5	again	282225	0	256 x 256	
+plc_drowtrans	grate	~drowtrans	1.73	again	2f363b	0.73	512 x 512	
+plc_fabric	cloth	beige linen	3.2	again	b79e7f	0	256 x 256	
+plc_fabric1	cloth	blue linen	3.42	again	54587a	0	256 x 256	
+plc_fabric2	cloth	green linen	3.42	again	6b9165	0	256 x 256	
+plc_fabric3	cloth	red linen	3.42	again	975e58	0	256 x 256	
+plc_fen01	ground	~fen	0.15	again	a77936	0.69	64 x 64	
+plc_fern_tex	leaves	~fern tex	0.583	again	4b5b2a	0.73	512 x 512	
+plc_fish	food	~fish	0.806	again	363736	0	512 x 256	
+plc_flag01	flag	green and white wool	0.895	once	749777	0	128 x 128	
+plc_flag02	flag	blue and gray wool	0.895	once	67657b	0	128 x 128	
+plc_flag03	flag	white wool with a red stripe	0.895	again	a57d7d	0	128 x 128	
+plc_flag04	flag	black and white checkered wool	0.895	once	757575	0	128 x 128	
+plc_flag05	flag	white wool with blue chevrons	0.895	once	726aa7	0	128 x 128	
+plc_flag06	flag	gray wool with a violet cross	0.895	once	897f8a	0	128 x 128	
+plc_flag07	flag	gray wool with a red oval	0.895	again	5f4a4a	0	128 x 128	
+plc_flag08	flag	yellow wool with a black stripe	0.895	again	928242	0	128 x 128	
+plc_floorbhaal	stone	~floorbhaal	4	again	4e231b	0.78	256 x 256	
+plc_floordes01	stone	~floordes	8	again	c43234	0.67	512 x 512	
+plc_fungus01	other	~fungus	0.742	again	589195	0	128 x 128	
+plc_gold	metal	~gold	0.469	again	86812c	0	64 x 64	
+plc_grate	grate	~grate	0.361	again	8f8c84	0.18	64 x 64	
+plc_gray	other	~gray	3.26	again	848284	0	64 x 64	
+plc_ilithid	hide	black gray wrinkled skin, alien	1	again	49484a	0	256 x 256	
+plc_leaf01	leaves	~leaf	0.572	again	494b1b	0	32 x 32	
+plc_moss_tex	leaves	~moss tex	5.25	again	323110	0.55	512 x 512	
+plc_paint	picture	four paintings in frames, landscapes	1.73	again	85715f	0	128 x 128	
+plc_palmbark01	bark	~palmbark	1.07	again	785850	0	128 x 128	
+plc_palmfrond	leaves	~palmfrond	4.57	again	38512f	0.61	256 x 256	
+plc_parrot	creature	~parrot	0.864	again	5d3227	0	256 x 256	
+plc_pirateflg	flag	~pirateflg	0.895	again	2f2d32	0.26	128 x 128	
+plc_piratex	other	~piratex	2	again	bd0000	0.81	128 x 128	
+plc_puddle	water	~puddle	1.65	once	192f3c	0	64 x 64	
+plc_rck	rock	~rck	2.16	again	7a6856	0	512 x 512	
+plc_rck02	rock	~rck	1.33	again	8d8179	0	512 x 512	
+plc_rock01	rock	~rock	2.29	again	5f5b4d	0	256 x 256	
+plc_rope01	rope	thick pale rope	0.154	again	978e76	0	32 x 32	
+plc_rugdmtlbrk	brick	~rugdmtlbrk	2	again	554e45	0	512 x 512	
+plc_runes	rune	red glowing runes, cut out	2.76	again	8e3134	0.86	128 x 128	
+plc_sand01	ground	yellow sand	5	again	a19766	0	512 x 512	
+plc_seachair	furniture	~seachair	1.58	again	b29c88	0	256 x 256	
+plc_seatable	furniture	~seatable	2.85	again	b79f8d	0	256 x 256	
+plc_shell01	other	~shell	2.63	again	bbb1a5	0	128 x 128	
+plc_shrine01	other	~shrine	3.11	again	5a5744	0	512 x 512	
+plc_trans	grate	~trans	10.6	again	655842	0.54	512 x 512	
+plc_treefern01	bark	~treefern	5.49	again	3f4c09	0.65	256 x 256	
+plc_trogegg	other	~trogegg	1.02	again	4e4259	0	128 x 128	
+plc_trognest	straw	~trognest	2.36	again	8b7668	0.35	256 x 256	
+plc_trogthrone	stone	green brown spotted stone	1.01	again	727154	0	256 x 256	
+plc_umbflg	flag	~umbflg	0.895	again	a6996c	0	128 x 128	
+plc_wood256	hide	orange brown leather, plain	1.62	again	5e3724	0	256 x 256	
+plc_woodb256	wood	brown floor boards	1.31	again	654a35	0	256 x 256	
+plc_x0_ssp	other	~x0 ssp	3.88	again	474747	0	512 x 512	
+plc_x0ice	ice	blue white ice, frozen	1.69	once	b4bfca	0	512 x 512	
+plc_x0parts	other	~x0parts	1.09	once	514b30	0	512 x 512	
+plc_x0rug4	cloth	round carpet, blue and green	7.19	again	2f4c62	0	512 x 512	
+plc_x0rug5	hide	bear skin rug	3.2	again	54341b	0	256 x 256	
+ptm_boat_fun_tx0	wood	~ptm boat fun tx	2.25	again	4e4646	0.12	512 x 512	
+px2_gold	metal	~gold	0.184	again	96923d	0	32 x 32	
+px2_mold	other	~mold	0.962	again	443b2c	0.6	128 x 128	
+rainbow	other	~rainbow	61.2	again	639b65	0.43	512 x 512	
+t_chess01	other	~t chess	2.15	once	9a938c	0	512 x 512	
+t_portal01	picture	~t portal	4.32	again	8c7d70	0	512 x 512	
+tbw01_earthflr1	ground	~earthflr	5	again	382e16	0	512 x 512	
+tbw01_earthflr2	ground	~earthflr	5	again	382e16	0	512 x 512	tbw01_earthflr1
+tbw01_ptstones01	stone	~ptstones	5.02	again	47462e	0.57	512 x 512	
+tbw01_rock1	rock	~rock	5.08	again	4e4830	0	512 x 512	
+tbw01_rock2	rock	~rock	5.24	again	4d4732	0	512 x 512	
+tbw01_rock3	rock	~rock	5.09	once	2a271b	0	512 x 512	
+tbw01_shroom	leaves	~shroom	1.42	again	785b3c	0	512 x 512	
+tbw01_stone1	stone	~stone	4	again	413f25	0	512 x 512	
+tbw01_stone2	stone	~stone	0.687	again	3a3821	0	512 x 512	tbw01_stone3
+tbw01_stone3	stone	~stone	3.14	again	3a3821	0	512 x 512	
+tbw01_stone4	stone	~stone	3.61	again	383620	0	512 x 512	
+tbw01_stonewall1	stone	~stonewall	3.46	once	3b3925	0	512 x 512	
+tbw01_stonewall2	stone	~stonewall	3.43	once	32301b	0	512 x 512	
+tbw01_stonewall3	stone	~stonewall	3.53	once	383522	0	512 x 512	
+tbw01_stonewall4	stone	~stonewall	3.44	once	393724	0	512 x 512	
+tbw01_stonewall5	stone	~stonewall	3.5	once	35331e	0	512 x 512	
+tbw01_stonewall6	stone	~stonewall	3.42	once	32301b	0	512 x 512	
+tbw01_tomb	stone	~tomb	2.59	again	302c1c	0	512 x 512	
+tbw01_trans	grate	~trans	5.5	again	272312	0	512 x 512	
+tbw01_water01	water	~water	5	again	31474a	0	256 x 256	tni02_water01
+tcm02_anthill	rock	~anthill	5.01	again	524b2e	0	512 x 512	trm02_anthill
+tcm02_arch01	stone	~arch	3.07	once	575147	0.56	512 x 512	
+tcm02_archwall01	stone	~archwall	5.38	once	544d3c	0	512 x 512	
+tcm02_arrowin01	glass	small gothic windows in stone, cut out	1.62	again	615a4f	0.35	512 x 512	
+tcm02_bakery01	food	bakery stall, red and white awning	2.5	again	7d6153	0	512 x 512	
+tcm02_bark01	bark	~bark	3.13	again	39311f	0	512 x 512	trm02_bark01
+tcm02_bark02	bark	~bark	1.7	again	38301d	0	512 x 512	trm02_bark02
+tcm02_bark04	bark	~bark	2.25	again	93948f	0	512 x 512	
+tcm02_barrel01	barrel	~barrel	1.9	again	342e22	0	512 x 512	
+tcm02_barrel02	barrel	dark brown staves with iron hoops	3.36	again	393225	0	512 x 512	
+tcm02_blst02	other	~blst	2.2	again	3f4036	0.44	256 x 256	
+tcm02_branch02	bark	~branch	3.4	again	232118	0.86	512 x 512	tno01_branch02
+tcm02_bricks01	brick	~bricks	3	again	46372d	0	512 x 512	
+tcm02_bridge01	wood	~bridge	3.81	again	4d4d45	0	512 x 512	
+tcm02_bronze01	metal	brown bronze, copper, plain	1.19	again	6d442f	0	512 x 512	
+tcm02_bush01	leaves	~bush	2.43	again	292908	0.56	512 x 512	trm02_bush01
+tcm02_castle01	stone	~castle	1.53	again	615844	0	512 x 128	
+tcm02_chimtop01	other	~chimtop	0.596	once	2c2a21	0	128 x 128	
+tcm02_cliff01	rock	~cliff	5.06	again	323120	0	512 x 512	
+tcm02_cliff02	rock	~cliff	5.07	again	302f1f	0	512 x 512	
+tcm02_clock01s	furniture	~clock	1.01	again	353124	0.28	256 x 256	
+tcm02_clothes01	cloth	~clothes	3.1	again	757a74	0.65	512 x 128	
+tcm02_cobble01	stone	dark cobbles laid in arcs, street	5.01	again	403d30	0	512 x 512	
+tcm02_column01	stone	~column	4.6	again	312e25	0	512 x 512	
+tcm02_corner01	stone	~corner	1.92	again	58554c	0.73	512 x 512	
+tcm02_corner02	stone	~corner	3.01	again	47443c	0.73	512 x 512	
+tcm02_corner03	stone	~corner	1.61	again	524f45	0	128 x 512	
+tcm02_crate01	crate	four sides of dark crates	1.71	again	392f25	0	512 x 512	
+tcm02_decor01	grate	dark wooden star shapes, cut out	0.993	again	23201c	0.63	256 x 256	
+tcm02_decor02	other	~decor	0.993	again	23201b	0.67	256 x 256	
+tcm02_decor03	grate	dark wooden lattice, crossed laths, cut out	0.853	again	28241f	0.37	256 x 256	
+tcm02_decowd01	wood	dark wood with a painted sun	1.03	again	2a2218	0	512 x 512	
+tcm02_dirt02	ground	black earth	5.04	again	121211	0	512 x 512	
+tcm02_dirt03	ground	dark brown earth	5.01	again	3b2f13	0	512 x 512	
+tcm02_dirt04a	ground	~dirt	4.72	again	48391f	0.47	512 x 512	trm02_dirt04a
+tcm02_dirt06	ground	~dirt	5.22	again	413f2e	0	512 x 512	trm02_dirt06
+tcm02_door01	door	dark plank door with a brace	2.98	again	2c241b	0	512 x 512	
+tcm02_door02	door	~door	3.5	again	3b3a30	0	512 x 512	
+tcm02_door03	door	dark carved door	3.08	again	32281d	0	512 x 512	
+tcm02_doorway01	door	~doorway	2.99	again	27241e	0	512 x 512	
+tcm02_elfroof01	roof	~elfroof	2.24	again	2c2d09	0	512 x 512	trm02_elfroof01
+tcm02_elfwin01	glass	elven arch of roots in stone, cut out	2.04	again	524d40	0.21	256 x 512	
+tcm02_fabric02	cloth	~fabric	5.13	again	8b7657	0	512 x 512	trm02_fabric02
+tcm02_fence03	grate	crossed green laths, lattice, cut out	0.244	again	60594a	0.39	64 x 64	
+tcm02_fern	leaves	~fern	3.52	again	47492c	0.85	512 x 512	
+tcm02_fern01	leaves	fern, two fronds, cut out	1.3	again	4e5c1b	0.64	256 x 256	
+tcm02_flowers01	leaves	garden flowers, orange and blue, cut out	0.586	once	7a714f	0.41	512 x 512	
+tcm02_flrslabs01	stone	dark mossy flagstones	5.01	again	444437	0	512 x 512	
+tcm02_food01	food	~food	1.93	again	574233	0	512 x 512	
+tcm02_glass02	glass	colored church windows, oval and tall	1.52	again	595d5c	0	512 x 256	
+tcm02_grass01	ground	~grass	5.01	again	494421	0	512 x 512	trm02_grass01
+tcm02_grassrim01	leaves	~grassrim	1.39	again	494421	0.19	256 x 256	
+tcm02_grassrim02	leaves	~grassrim	0.583	again	494421	0.38	256 x 128	
+tcm02_gravel	ground	~gravel	5.01	again	4a4433	0	512 x 512	
+tcm02_gravel02	ground	fine light gravel	5.06	again	7a7a78	0	512 x 512	
+tcm02_ivy01	leaves	ivy, cut out	1.16	again	383712	0.56	256 x 256	
+tcm02_ivy03	leaves	ivy climbing up, cut out	3.19	again	313303	0.74	256 x 256	
+tcm02_ivy04	leaves	~ivy	2.44	again	373d02	0.81	256 x 256	
+tcm02_lattice01	grate	dark iron lattice like a flower, cut out	1.15	again	272522	0.33	512 x 512	
+tcm02_leaf01	leaves	~leaf	0.402	again	3f4416	0	128 x 128	trm02_leaf01
+tcm02_leaf02	leaves	~leaf	0.328	again	4b551a	0	128 x 128	trm02_leaf02
+tcm02_leaf03	leaves	~leaf	0.499	again	213318	0.39	64 x 64	trm02_leaf03
+tcm02_leaves02	leaves	dark leaves with red berries, cut out	2.31	again	272918	0.53	512 x 512	
+tcm02_leaves03	leaves	~leaves	2.07	again	473814	0.69	512 x 512	trm02_leaves03
+tcm02_lillies01	leaves	water lily leaves, cut out	2.61	again	263819	0.62	256 x 256	
+tcm02_litwin01	glass	~litwin	1.69	again	27231b	0	512 x 512	trm02_litwin01
+tcm02_marbl01	stone	beige blocks, smooth and even	4.34	again	847863	0	512 x 512	
+tcm02_marbl05	stone	~marbl	3.03	again	787062	0	512 x 512	
+tcm02_metal01	metal	brown gray worn bronze, plain	1.52	again	5b5246	0	512 x 512	
+tcm02_metaltop	metal	yellow gray brass with rust spots, plain	2.36	again	605744	0	512 x 512	
+tcm02_mtlcage01	grate	~mtlcage	0.157	again	373326	0.54	256 x 256	
+tcm02_nature	other	~nature	0.74	again	685e4b	0.27	256 x 512	
+tcm02_ornam01	stone	~ornam	1.67	again	28241e	0	512 x 512	
+tcm02_ornam02	stone	~ornam	1.56	again	1f1c16	0.62	512 x 512	
+tcm02_ornam03	grate	round window of stone, wheel, cut out	0.487	again	464135	0.18	128 x 128	
+tcm02_planks01	wood	~planks	2.65	again	241f15	0.13	512 x 512	
+tcm02_planks02	wood	~planks	2.64	again	27221a	0	512 x 512	
+tcm02_planks03	wood	dark gray level planks	5	again	29271f	0	512 x 512	
+tcm02_planks04	wood	very dark brown planks	3.53	again	231e14	0	512 x 512	
+tcm02_planter	leaves	~planter	0.949	again	4d4537	0.26	512 x 512	
+tcm02_plants	leaves	~plants	1.47	again	454e2d	0.67	256 x 256	ttf02_plants
+tcm02_plaster01	frame	gray green plaster between slanted dark timber	3.47	again	56554c	0	512 x 512	
+tcm02_plaster02	plaster	gray green plaster	3	again	76776e	0	512 x 512	
+tcm02_plaster03	plaster	gray green plaster with a dark stone foot	3	again	54534c	0	512 x 512	
+tcm02_plaster04	plaster	blue gray plaster	3.58	again	70747b	0	512 x 512	
+tcm02_post03	wood	dark planks with iron bands	3.69	again	35332b	0	256 x 256	
+tcm02_postlamp01	lamp	street lamp of glowing glass, bronze	0.865	once	675341	0	512 x 512	
+tcm02_pt_dirt01	ground	~pt dirt	4.65	again	3a3019	0.5	512 x 512	
+tcm02_pt_grass01	ground	~pt grass	6.22	again	36300b	0.5	512 x 512	
+tcm02_pt_rock01	rock	~pt rock	3.52	again	4c4837	0.53	512 x 512	trm02_pt_rock01
+tcm02_rail01	fence	black iron fence with scrolls, cut out	0.329	again	1d1d1d	0.64	512 x 512	
+tcm02_rail02	fence	~rail	1.33	again	1c1c1c	0.6	512 x 512	
+tcm02_reeds01	leaves	~reeds	1.07	again	393612	0.6	128 x 256	
+tcm02_rim02	other	~rim	3.44	again	514c41	0	512 x 512	
+tcm02_road01	ground	~road	3.87	again	453923	0.11	512 x 512	trm02_road01
+tcm02_road02	ground	~road	4.48	once	453a23	0.34	512 x 512	trm02_road02
+tcm02_road03	ground	~road	4	again	463a23	0.08	512 x 512	trm02_road03
+tcm02_rock01	rock	~rock	4.33	again	302d22	0	512 x 512	
+tcm02_rock02	rock	~rock	5.49	again	53503e	0	512 x 512	
+tcm02_roof01	roof	green copper plates, verdigris	3.11	again	778161	0	512 x 512	
+tcm02_roof02	roof	~roof	4.42	again	402d18	0	512 x 512	
+tcm02_roof03	roof	dark gray mossy wooden shingles	3.48	again	37362a	0	512 x 512	
+tcm02_roof04	roof	dark red brown thin shingles	3.8	again	382921	0	512 x 512	
+tcm02_roofin01	roof	orange tiles seen from below, rafters	2.91	again	4f3925	0	256 x 256	
+tcm02_rope02	rope	braided rope, herringbone	0.377	again	736b54	0	256 x 256	
+tcm02_shpflr1	wood	ship's deck, narrow dark planks	5	again	352f26	0	512 x 512	
+tcm02_shpmisc	wood	~shpmisc	4.98	again	343028	0.13	512 x 512	trm02_shpmisc
+tcm02_shutters01	door	dark wooden shutters	1.58	again	312a21	0	512 x 512	
+tcm02_splotch01	ground	~splotch	7.42	again	3a391c	0.63	512 x 512	trm02_splotch01
+tcm02_splotch02	ground	~splotch	9.99	again	3a3318	0.66	512 x 512	trm02_splotch02
+tcm02_splotch03	ground	~splotch	6.14	again	3c3622	0.31	512 x 512	
+tcm02_stairs01	stone	~stairs	3.02	again	3f3b33	0	512 x 512	
+tcm02_stone05	stone	gray dry stone wall	3.09	again	57564c	0	512 x 512	
+tcm02_stone052	stone	dark gray rough wall with moss	3.37	again	4f4f44	0	512 x 512	
+tcm02_stone06	stone	~stone	2.5	again	454136	0	512 x 512	
+tcm02_stone11	stone	brown thin layers of slate	2.97	again	4f4b3a	0	512 x 512	
+tcm02_stone11b	stone	dark thin layers of slate	2.57	again	3d392b	0	512 x 512	
+tcm02_stonemoss	stone	gray blocks with moss at the edges	5.1	again	5f5b4e	0	512 x 512	
+tcm02_temple02	stone	~temple	9.06	again	545246	0	2048 x 2048	
+tcm02_tempwin01	glass	temple window, blue and white, evening	1.91	again	5d627f	0	512 x 1024	
+tcm02_transwin01	glass	~transwin	2.68	again	706a5a	0.47	256 x 256	
+tcm02_transwin02	glass	gothic stone tracery, cut out	1.59	again	534d40	0.35	256 x 512	
+tcm02_treefol01	leaves	dark green foliage, hedge	4.15	again	323318	0	512 x 512	
+tcm02_treefol03	bark	~treefol	3.58	again	2a2d19	0.54	512 x 512	trm02_treefol03
+tcm02_treefol04	bark	~treefol	4.04	again	3e3c1f	0.77	512 x 512	trm02_treefol04
+tcm02_treefol05	bark	~treefol	2.89	again	4b5937	0.57	512 x 512	
+tcm02_treewall	bark	~treewall	4.5	again	181108	0	512 x 512	tno01_treewall
+tcm02_triang01	other	~triang	2.56	again	454036	0	512 x 512	
+tcm02_trim01	stone	~trim	1.16	again	564f41	0	512 x 128	
+tcm02_tusk01	bone	~tusk	0.975	again	625440	0	256 x 256	tts02_tusk01
+tcm02_typha	leaves	~typha	0.358	once	624a2e	0	64 x 128	trm02_typha
+tcm02_vines01	leaves	~vines	2.77	again	3e401b	0.44	512 x 512	
+tcm02_wall01	stone	beige field stones	2.47	again	756c57	0	512 x 512	
+tcm02_wall01a	stone	~wall	3.53	again	554e40	0	512 x 512	
+tcm02_wall02	plaster	light yellow plaster, old	2.76	again	aba188	0	512 x 512	
+tcm02_wall03	stone	gray brown field stones with mortar	2.55	again	59534b	0	512 x 512	
+tcm02_wall03a	stone	gray brown field stones, water stains	4.02	again	565049	0	512 x 512	
+tcm02_wall03b	stone	~wall	3.05	again	4d4840	0	512 x 512	
+tcm02_wall04	stone	~wall	4.37	again	716952	0	512 x 512	
+tcm02_watcliff03	rock	~watcliff	4.08	again	443f2d	0	512 x 512	trm02_watcliff03
+tcm02_water01	water	~water	3.33	again	373a2a	0	256 x 256	trm02_water01
+tcm02_wdbrn01	wood	charred black boards	3.03	again	282722	0	512 x 512	
+tcm02_willow02	leaves	~willow	3.49	again	2b3308	0.56	512 x 512	trm02_willow02
+tcm02_window01	glass	~window	2.49	again	79705c	0	512 x 512	
+tcm02_window02	glass	window of four panes, dark frame	1.03	again	3d3b34	0	512 x 512	
+tcm02_window05	glass	church window, blue glass, stone tracery	2.29	once	484941	0	256 x 512	
+tcm02_windows01	glass	~windows	3.04	again	271d17	0	512 x 512	
+tcm02_winglass01	glass	colored church window, red and blue	1.37	again	585a52	0	256 x 256	
+tcm02_winglass02	glass	leaded glass, day and lit at night, blue and yellow	3.43	again	665742	0	512 x 512	
+tcm02_winwall01	glass	church window in a wall of beige stones	1.05	again	736b59	0	256 x 256	
+tcm02_wood01	wood	black wood, plain, ebony	2.6	again	23201b	0	512 x 512	
+tcm02_wood02	wood	~wood	1.15	again	2a281a	0	512 x 512	trm02_wood02
+tcm02_wood03	wood	dark brown upright grain, oak	2.75	again	252018	0	512 x 512	
+tcm02_wood05	wood	very dark level boards	1.7	again	1f1c12	0	512 x 512	
+tcm02_wood07	wood	~wood	0.228	again	382f1f	0	256 x 256	
+tcm02_wool01	cloth	~wool	1.28	again	7a6f57	0	512 x 256	
+tcm02_wtcliff01	rock	~wtcliff	5.14	again	33311f	0	512 x 512	
+tcm02_wtfall01	water	~wtfall	3.3	again	9db1b5	0.29	128 x 1024	
+tcn01_banner02	flag	colored festival banners	2.48	once	70624d	0	512 x 512	
+tcn01_bark02	bark	red brown bark, tree	2.25	again	53392a	0	512 x 512	
+tcn01_barl02	barrel	light brown staves, hoops and lid	3.03	again	795a49	0	512 x 512	ttr01_barl02
+tcn01_barnicle02	other	~barnicle	3.21	once	5f4b43	0	256 x 256	
+tcn01_blst02	other	~blst	3.49	again	525451	0.44	256 x 256	
+tcn01_brick03	brick	pale pink gray bricks	4	again	9b8a80	0	512 x 512	
+tcn01_brick04	metal	gray wall with streaks of rust	2.38	again	75665a	0	256 x 256	
+tcn01_bridge02	wood	~bridge	2.58	again	5c4130	0	512 x 512	ttr01_bridge02
+tcn01_cbgr101	other	~cbgr	5.01	again	5e5a41	0	512 x 512	
+tcn01_cbgr102	other	~cbgr	5.01	again	575334	0	512 x 512	
+tcn01_cloth01	cloth	brown patchwork with stitches	3.96	again	4e3e33	0	512 x 512	
+tcn01_cobb02	stone	gray cobbles, large and small rectangles, street	5	again	756e65	0	512 x 512	
+tcn01_cobb03	stone	gray small cobbles, street	5	again	79756e	0	512 x 512	
+tcn01_cobb05	stone	gray fine paving, street	5.03	again	645f60	0	512 x 512	
+tcn01_crtes01	crate	four sides of brown crates	5.64	again	74503e	0	512 x 512	
+tcn01_dir01t	ground	brown dirt	5	again	654b34	0	512 x 512	
+tcn01_doorway	door	dark entrance, black in the middle	6.93	again	211c18	0	256 x 256	
+tcn01_evil02	metal	violet iron plates with rivets	4.34	again	60494c	0	512 x 512	
+tcn01_evil03	metal	violet plates with rows of spikes	2.61	again	634d50	0	512 x 512	
+tcn01_evil04	stone	~evil	4	again	725758	0	512 x 512	
+tcn01_evil05	metal	violet wall of pointed arches, evil temple	3.47	again	634544	0	512 x 512	
+tcn01_fence01	grate	crossed brown laths, lattice, cut out	0.25	again	6e4838	0.39	64 x 64	
+tcn01_fence02	fence	wooden fence with crossed bars, cut out	1.02	again	57413f	0.62	256 x 256	
+tcn01_flower02	leaves	~flower	2	again	524943	0.39	512 x 512	
+tcn01_food01	food	market stall, vegetables and bread	1.91	again	7e533e	0	512 x 512	
+tcn01_gear02	wheel	~gear	2.66	again	8f7165	0	256 x 256	
+tcn01_glas02	glass	leaded diamonds, lit orange and day gray	1.53	again	5b4236	0	256 x 256	
+tcn01_grad02	shadow	~grad	2.07	again	3f3f3f	0	128 x 128	
+tcn01_grass02	ground	~grass	5.01	again	4f4c26	0	512 x 512	ttr01_grass02
+tcn01_grassrim02	leaves	~grassrim	2.06	again	4d4a25	0.74	128 x 128	
+tcn01_grate01	grate	single iron mesh, square, cut out	0.313	again	403536	0.61	64 x 64	
+tcn01_grill01	grate	~grill	2.88	again	2a2a2a	0.81	128 x 128	
+tcn01_hrdwd01	wood	red brown planks with nails, floor	3.09	again	4f3429	0	512 x 512	
+tcn01_hrdwd02	wood	carved boards, red brown	2.83	again	734f3f	0	512 x 512	
+tcn01_ivy01	leaves	ivy hanging down, cut out	3.09	again	344118	0.53	512 x 512	
+tcn01_leaf01	leaves	~leaf	0.585	again	767830	0	64 x 64	ttr01_leaf02
+tcn01_marbl01	stone	light beige marble blocks, smooth	5.28	again	a19284	0	512 x 512	
+tcn01_marbl05	stone	~marbl	4	again	928375	0	512 x 512	tin01_marbl05
+tcn01_material01	cloth	~material	6.56	again	8f9191	0	512 x 512	ttr01_material01
+tcn01_metl03	metal	dark gray cast iron, plain	3	again	35352d	0	512 x 512	
+tcn01_panel10	other	~panel	3.47	again	7f5f4f	0	512 x 512	
+tcn01_plstr00	plaster	~plstr	3.47	again	a49f9b	0	512 x 512	
+tcn01_plstr05	wood	broken boards over plaster	1.51	again	745942	0	256 x 256	
+tcn01_plstr06	plaster	light gray plaster, white wall	3.47	again	938b85	0	512 x 512	
+tcn01_plstr10	plaster	~plstr	3.47	again	948881	0	512 x 512	
+tcn01_plstr16	frame	white plaster in curved red timber	3	again	786861	0	512 x 512	
+tcn01_rock01	rock	~rock	3.63	again	6a6057	0	512 x 512	
+tcn01_roof01	roof	gray brown rough wooden shingles	3	again	50423c	0	256 x 256	
+tcn01_roof11	roof	dark brown wooden shingles	4.09	again	342216	0	512 x 512	
+tcn01_roof20	roof	orange clay tiles in columns	4.23	again	7e563a	0	512 x 512	
+tcn01_sand	ground	orange beige sand with ripples	5	again	bd9968	0	256 x 256	
+tcn01_sawdust	other	~sawdust	4.67	again	b99d7b	0.35	256 x 256	
+tcn01_sign01	sign	~sign	1.23	again	8c7d77	0	256 x 256	
+tcn01_slum01	other	~slum	3.29	again	836858	0	512 x 512	
+tcn01_slum02	other	~slum	3.47	again	897465	0	512 x 512	
+tcn01_spear	other	~spear	0.816	once	73635c	0	128 x 128	ttr01_spear
+tcn01_splotch01	ground	~splotch	8.78	again	443920	0.74	512 x 512	
+tcn01_splotch02	ground	~splotch	8.58	once	665443	0.47	512 x 512	
+tcn01_stat02	statue	~stat	3.14	again	847568	0	256 x 256	
+tcn01_stone00	stone	~stone	3.22	again	8d6c59	0	512 x 512	
+tcn01_stone01	stone	light gray castle blocks, rows of small stones between them	3.36	again	625c59	0	512 x 512	
+tcn01_stone04	stone	~stone	4.01	again	97877c	0	512 x 512	
+tcn01_stone05	stone	~stone	3.67	again	9d897c	0	512 x 512	tin01_stone05
+tcn01_stone15	stone	~stone	3.46	again	8b7f78	0	512 x 512	
+tcn01_stone18	stone	~stone	3.01	again	8d8986	0	512 x 512	
+tcn01_stone20	stone	gray brown slabs with a frieze in the middle	3.24	again	6f6155	0	512 x 512	
+tcn01_treefol02	bark	~treefol	3.92	again	303517	0.59	512 x 512	ttr01_treefol02
+tcn01_water01	water	blue green water	3.33	again	33494d	0	256 x 256	
+tcn01_watrstn02	other	~watrstn	4.55	again	776d67	0	512 x 512	
+tcn01_wdbrn01	wood	burnt boards	3.34	again	47362b	0	512 x 512	
+tcn01_wood04	wood	dark red boards with gold fittings at the side	2.43	again	3f1f16	0	512 x 512	
+tcn01_wood05	wood	dark red planks with nails, mahogany	4.51	again	432722	0	512 x 512	
+tcwsky01	picture	~tcwsky	8.83	again	453d57	0	512 x 512	
+tdc01_alpha	other	~alpha	4.02	again	a8a290	0.74	512 x 512	
+tdc01_arc	other	~arc	4.16	again	3c2f1e	0	512 x 512	
+tdc01_bridge00	wood	~bridge	2.56	again	894f34	0	512 x 512	
+tdc01_chain	chain	~chain	1.46	again	785846	0.56	128 x 128	
+tdc01_copper00	metal	~copper	1.44	once	744335	0	512 x 512	
+tdc01_dirt00_01	ground	yellow gray dirt	5.18	again	695f45	0	512 x 512	
+tdc01_dirt00_02	ground	~dirt	1.06	again	675d43	0.54	128 x 128	
+tdc01_fence_02	fence	golden railing with posts, cut out	1.95	again	845d3d	0.64	512 x 512	
+tdc01_flrcrack	shadow	~flrcrack	4	again	706046	0	256 x 256	
+tdc01_fltile00	stone	~fltile	8	again	635339	0	512 x 512	
+tdc01_grate	grate	bronze gate with knots, cut out	2.25	again	6c4028	0.52	512 x 512	
+tdc01_grbrick	brick	olive brown bricks	3.34	again	5f4e32	0	512 x 512	
+tdc01_lion2	statue	lion's head with a ring	0.879	again	735b46	0	128 x 128	
+tdc01_lion3	statue	gold lion, relief	2.94	again	514631	0	256 x 256	
+tdc01_metl	metal	~metl	2.03	once	967250	0	256 x 256	
+tdc01_mummy	other	~mummy	1.8	again	61584a	0.59	256 x 256	
+tdc01_patrn	other	~patrn	1.06	again	322b1f	0	64 x 64	
+tdc01_phile	bone	pile of bones	1.91	again	3f3221	0	512 x 512	
+tdc01_pitwall00	stone	~pitwall	3.26	again	382e1d	0	512 x 512	
+tdc01_pitwall01	stone	~pitwall	4.3	again	342919	0	512 x 512	
+tdc01_rock02	rock	~rock	2.7	again	62563d	0	512 x 512	
+tdc01_rock025	rock	~rock	6.54	once	352f21	0	512 x 512	
+tdc01_sandstone	stone	brown marble with light veins	1.5	again	59482c	0	512 x 512	
+tdc01_scater	other	~scater	2	again	8f7c5f	0.66	256 x 256	
+tdc01_scull	bone	skull burnt into a brick wall	3.07	again	71543c	0	256 x 256	
+tdc01_skelly2	bone	~skelly	2.24	again	614d34	0.76	512 x 512	ttf01_skel
+tdc01_statue00	statue	bronze face, relief	2.57	again	473528	0	512 x 512	
+tdc01_statue02	statue	two standing figures, relief	3.25	again	423624	0	512 x 512	
+tdc01_stone00	stone	yellow blocks with round red courses	3.3	again	786b56	0	256 x 256	
+tdc01_sun_big	other	~sun big	7.93	again	716247	0	512 x 512	
+tdc01_thron2	other	~thron	2.87	again	5e4d42	0	512 x 512	
+tdc01_trim00	stone	~trim	1.83	again	71543b	0	256 x 256	
+tdc01_trim01	stone	~trim	0.341	again	5e4d36	0	64 x 64	
+tdc01_wall_uni	stone	~wall uni	3.88	again	978066	0	512 x 512	
+tdc01_wallstn	stone	brown wall with pointed arches at its foot, dungeon	3.44	again	5e4738	0	512 x 512	
+tde01_chain	chain	~chain	2.77	again	5b222c	0.85	512 x 512	
+tde01_crystal01	crystal	red crystal, blood	5.41	once	390000	0.54	512 x 512	
+tde01_floor1	stone	~floor	5	again	2c333b	0	512 x 512	
+tde01_floor2	stone	~floor	5	again	383b40	0	512 x 512	
+tde01_grate	grate	gray iron grate like a maze, cut out	2.02	again	544c46	0.36	512 x 512	
+tde01_grate2a	grate	~grate	2	again	343430	0.34	512 x 512	
+tde01_grate2b	grate	~grate	1.58	again	3f443a	0.34	512 x 512	
+tde01_lava01	lava	glowing bright red lava	5	again	eb2e0b	0	256 x 256	
+tde01_lavaspot	lava	~lavaspot	6.83	again	a22f0e	0.61	256 x 256	
+tde01_rock1a	rock	~rock	5.52	once	322d2f	0	512 x 512	
+tde01_sripts	rune	~sripts	6.65	again	df0000	0.85	512 x 512	
+tde01_statue01	stone	dark brown cracked stone	1.43	again	433b37	0	512 x 512	
+tde01_symbols3	rune	round summoning circle in stone, red signs	5.76	again	656058	0	512 x 512	
+tde01_symbolsa	rune	round stone circle with rings	5	again	5d5750	0.47	512 x 512	
+tde01_symbolsb	rune	~symbolsb	3.77	again	5e5951	0.47	512 x 512	
+tde01_wall1	stone	~wall	2.89	again	353843	0	512 x 512	
+tde01_wall2	stone	dark blue tiles, worn	2.5	again	343942	0	512 x 512	
+tde01_wall3	brick	dark blue bricks, light joints	2.5	again	434953	0	512 x 512	
+tde01_wall4	stone	rough wall smeared with blood, red and black	0.999	again	372422	0	512 x 512	
+tde01_wall6	stone	dark gray smooth stone, plain	2.13	again	373a33	0	512 x 512	
+tde01_wall7	metal	dark violet metal with rows of studs	2.5	again	413c44	0	512 x 512	
+tde01_wall8	stone	~wall	2.83	again	403a41	0	512 x 512	
+tde01_wall9	stone	~wall	2.27	again	3b3a38	0	512 x 512	
+tde01_wall9c	stone	dark stone with a band of black metal	4.18	again	3b3c3b	0	512 x 512	
+tde01_wall9d	stone	~wall	3.18	again	595c64	0	512 x 512	
+tde01_wall9e	stone	~wall	3	again	433f3c	0	512 x 512	
+tde01_wall9f	stone	blue gray slate, plain	2.52	again	716f65	0	512 x 512	
+tde01_wall9fa	stone	~wall9fa	6.62	again	54524a	0	512 x 512	
+tde01_wall9g	stone	~wall	3	again	3d3537	0	512 x 512	
+tde01_wall9h	stone	dark gray square slabs	2.96	again	4a4b4f	0	512 x 512	
+tde01_wall9k	stone	~wall	3	again	494750	0	512 x 512	
+tde01_wall9k1	stone	~wall9k	2	again	aa6449	0	512 x 512	
+tde01_wall9l	stone	~wall	2.53	again	5e5a51	0	512 x 512	
+tde01_wall9m	stone	~wall	2.09	again	4f4d49	0	512 x 512	
+tde01_wall9o	stone	~wall	3.04	again	47474a	0	512 x 512	
+tde01_wall9p	stone	black marble with white veins	2.51	again	2a3132	0	512 x 512	
+tdm01_bone01	bone	pale weathered bone	5.11	again	a29785	0	256 x 256	tdt01_bone01
+tdm01_crtes01	crate	crate with iron corners, brown	1	again	745446	0	256 x 256	
+tdm01_crysliz	rock	~crysliz	2.37	again	505c5d	0	128 x 128	
+tdm01_crystal01	crystal	blue crystal veins	5.66	again	515b68	0.27	512 x 512	
+tdm01_dirt01	ground	~dirt	3.87	again	654b34	0	512 x 512	tcn01_dir01t
+tdm01_dirtrim02	ground	~dirtrim	2.76	again	654b35	0.31	128 x 128	
+tdm01_floor01	stone	~floor	5	again	5c5453	0	512 x 512	
+tdm01_floor02	stone	~floor	5	again	6a6a68	0	512 x 512	
+tdm01_hrdwd01	wood	red brown planks with nails, mine	3.05	again	603f32	0	512 x 512	
+tdm01_lava01	lava	~lava	2.85	again	94280b	0	256 x 256	
+tdm01_leg01	other	~leg	3.4	once	332c2f	0	128 x 128	
+tdm01_metl01	metal	~metl	1.92	again	4e4e50	0	256 x 256	tdt01_metl01
+tdm01_metl02	metal	~metl	2.14	again	35352d	0	256 x 256	tdt01_metl02
+tdm01_metl03	metal	~metl	2.41	again	644c44	0	512 x 512	
+tdm01_moss01	leaves	~moss	1.72	again	4f4c26	0	128 x 128	
+tdm01_mush01	leaves	~mush	1.12	again	656a76	0	256 x 256	
+tdm01_mush03	leaves	~mush	1.81	again	76646c	0	256 x 256	
+tdm01_rock01	rock	~rock	3.78	again	514645	0	512 x 512	
+tdm01_rock02	rock	~rock	4.16	once	4b4847	0	512 x 512	tdt01_rock02
+tdm01_rock03	rock	~rock	2.83	again	66645f	0	256 x 256	
+tdm01_rockwat	rock	~rockwat	5.38	again	554a44	0	512 x 512	
+tdm01_roof02	roof	~roof	4	again	66544a	0	512 x 512	ttr01_roof02
+tdm01_rope01	rope	~rope	0.223	again	9c7d5a	0	32 x 32	ttr01_rope01
+tdm01_rrties01	other	~rrties	1.43	again	6a493c	0.57	256 x 256	
+tdm01_sripts02	rune	~sripts	5.16	again	6f4634	0.66	512 x 512	
+tdm01_testa	other	~testa	2.5	again	807f7c	0.23	256 x 256	
+tdm01_testc	other	~testc	2.48	again	645a5a	0.16	512 x 128	
+tdm01_wall04	stone	~wall	2.88	again	786a5d	0	512 x 512	
+tdm01_water01	water	~water	3.33	again	33494d	0	256 x 256	tcn01_water01
+tdm01_wood03	wood	~wood	4.04	again	57462f	0	512 x 512	ttr01_wood03
+tdr01_blocks	other	~blocks	0.967	again	998363	0	512 x 512	
+tdr01_e_bed01	cloth	red brocade with a pattern, silk	3.4	again	6e0616	0	512 x 512	
+tdr01_e_bst01	other	~e bst	3.46	again	525451	0.44	256 x 256	tcn01_blst02
+tdr01_e_drw01	other	~e drw	2.8	again	211c18	0	256 x 256	tcn01_doorway
+tdr01_e_flr01	stone	floor of small bricks laid in rings	3.34	again	655342	0	512 x 512	
+tdr01_e_flr02	stone	flagstones of all sizes, brown and beige	3.66	again	6e5e4e	0	512 x 512	
+tdr01_e_flr03	stone	beige square tiles, cracked	2	again	947e6a	0	256 x 256	
+tdr01_e_fn01	stone	~e fn	2.57	again	7c6e5c	0	256 x 256	
+tdr01_e_fn02	stone	~e fn	2.06	again	7d7160	0	256 x 256	
+tdr01_e_obl01	other	~e obl	2.74	again	69605b	0	512 x 512	
+tdr01_e_obl02	stone	dark gray smooth stone, obelisk	0.547	again	515251	0	256 x 256	
+tdr01_e_plt01	other	~e plt	2.9	once	5b6939	0.77	256 x 256	ttf01_plants
+tdr01_e_spl01	other	~e spl	10.2	once	665443	0.47	512 x 512	tcn01_splotch02
+tdr01_e_spl02	other	~e spl	7.13	again	60522f	0.62	512 x 512	ttf01_splotch01
+tdr01_e_wat01	other	~e wat	4.16	again	374e40	0	256 x 256	
+tdr01_e_wl01	stone	~e wl	4.79	again	837663	0	512 x 512	
+tdr01_e_wl02	stone	~e wl	4.9	again	817360	0	512 x 512	
+tdr01_i_adb01	stone	~i adb	2.69	again	a18d67	0	512 x 512	
+tdr01_i_adb02	stone	~i adb	3.34	again	ae8a5c	0	512 x 512	
+tdr01_i_adb03	stone	~i adb	2.69	again	a8895e	0	512 x 512	
+tdr01_i_adb04	stone	~i adb	3.34	again	a68359	0	512 x 512	
+tdr01_i_brk01	brick	~i brk	2.09	again	815943	0	256 x 256	
+tdr01_i_cap01	stone	~i cap	1.5	again	9a816c	0	256 x 256	
+tdr01_i_cap03	stone	~i cap	1.14	again	6b5c4a	0	256 x 256	
+tdr01_i_cap04	stone	~i cap	2.02	again	574c3d	0	256 x 256	
+tdr01_i_fen01	ground	~i fen	1.56	again	ad7e38	0.71	512 x 512	
+tdr01_i_flr02	stone	~i flr	2	again	856e5a	0	512 x 512	
+tdr01_i_flr03	stone	~i flr	3.54	again	765640	0	512 x 512	
+tdr01_i_flr04	stone	broken slabs over bricks, ruin	2.7	again	7d634f	0	512 x 512	
+tdr01_i_flr05	stone	~i flr	3.12	again	775b47	0	512 x 512	
+tdr01_i_flr06	stone	~i flr	2.05	again	1d1510	0	512 x 512	
+tdr01_i_flr07	stone	sand colored tiles, polished	1.8	again	9e805d	0	256 x 256	
+tdr01_i_msc01	stone	~i msc	10	again	826b56	0	512 x 512	
+tdr01_i_msc02	stone	~i msc	10	again	826b56	0	512 x 512	
+tdr01_i_msc03	stone	~i msc	10	again	836b56	0	512 x 512	
+tdr01_i_msc04	stone	~i msc	10	again	836b56	0	512 x 512	
+tdr01_i_pill03	stone	~i pill	2.64	again	ac8668	0	256 x 256	
+tdr01_i_pill04	stone	~i pill	2.6	again	af845c	0	256 x 256	
+tdr01_i_tnt03	cloth	~i tnt	9.54	once	ada491	0	512 x 512	
+tdr01_i_tnt04	cloth	~i tnt	2	again	7e6d5e	0	512 x 512	
+tdr01_i_tsk01	stone	~i tsk	1.85	again	c09f71	0	256 x 256	ttr01_tusk01
+tdr01_i_wall01	stone	orange marble panels with gold borders	2.68	again	ae9377	0	256 x 256	
+tdr01_i_wall02	stone	~i wall	2.28	again	aa9373	0	256 x 256	
+tdr01_i_wall03	stone	~i wall	2.45	again	9c8168	0	256 x 256	
+tdr01_i_wdf01	wood	orange boards with iron bands	1.98	again	674026	0	256 x 256	
+tdr01_p_fts01	other	~p fts	1	again	161616	0.82	256 x 256	
+tdr01_p_run01	other	~p run	7.95	again	a44133	0.96	512 x 512	
+tdr01_pitw00_ex	other	~pitw00 ex	4.62	again	53483b	0	256 x 256	
+tdr01_plstr06	plaster	~plstr	3.57	again	938b85	0	512 x 512	tcn01_plstr06
+tdr01_rock02	rock	~rock	6.02	again	62563d	0	128 x 128	
+tdr01_rock25_ex	rock	~rock25 ex	6.54	once	352f21	0	128 x 128	
+tdr01_rub01	stone	~rub	2.41	again	413b33	0	512 x 512	
+tdr01_stone05	stone	~stone	5.27	again	9d897c	0	512 x 512	tin01_stone05
+tdr01_wall01	plaster	beige plaster falling off, ruin	2.22	again	897965	0	256 x 256	
+tdr01_webs	web	spider webs, cut out	8.26	once	aba592	0.73	256 x 256	
+tdr01_window01	glass	~window	1.38	again	4a3c36	0	256 x 256	ttr01_window01
+tdr01_wood01	wood	~wood	3.1	again	694d38	0	512 x 512	ttr01_wood01
+tds01_barl01	barrel	~barl	1.54	again	49412f	0	512 x 512	
+tds01_blast1	ground	~blast	2.5	once	323332	0.35	512 x 512	
+tds01_blast2	ground	~blast	4.1	again	525451	0.43	512 x 512	
+tds01_blast7	ground	~blast	3.14	again	55514e	0.31	512 x 512	
+tds01_crtes01	crate	~crtes	1.21	again	443725	0	512 x 512	
+tds01_floor01	stone	blue gray flagstones	5	again	6d706c	0	512 x 512	
+tds01_floor02	stone	gray narrow paving stones	5	again	635f58	0	512 x 512	
+tds01_grate01	metal	rusty grates, solid	1.9	again	504642	0	512 x 512	
+tds01_grate02	grate	~grate	2.24	again	424642	0	512 x 512	
+tds01_grate03	grate	~grate	1	again	534b45	0.37	512 x 512	
+tds01_grate1a	grate	rusty fine grate, cut out	2.48	again	764f42	0.21	512 x 512	
+tds01_metal01	metal	violet red smooth iron with rivets	3.27	again	60494c	0	512 x 512	tcn01_evil02
+tds01_metal02	metal	~metal	1.02	again	3a3422	0	512 x 512	
+tds01_metal03	metal	~metal	2.78	again	45352f	0	512 x 512	
+tds01_metal04	metal	rust brown plate, plain	2.5	again	5a473f	0	512 x 512	
+tds01_metalgear	wheel	large rusty gear wheel	6.09	again	2d221c	0	512 x 512	
+tds01_metalgear2	wheel	~metalgear	3.38	again	372d22	0	512 x 512	tsw01_metalgear2
+tds01_mfen	ground	~mfen	1.75	again	523d3b	0.64	512 x 512	
+tds01_npipe1	metal	~npipe	2.11	again	6a5442	0	512 x 512	
+tds01_npipe2	metal	rusty pipe with a band	2.37	again	624b39	0	512 x 512	
+tds01_npipe3	metal	yellow brown rust, plain	2.08	again	745d47	0	512 x 512	
+tds01_patches	cloth	~patches	1.52	again	6a5548	0	512 x 512	tsw01_patches
+tds01_patchesint	cloth	~patchesint	3.1	again	1e1814	0	512 x 512	
+tds01_pillar01	stone	blue gray stained concrete	2.5	again	42403e	0	512 x 512	
+tds01_pillar1a	stone	~pillar	2.5	again	4b4e4a	0	512 x 512	
+tds01_pillar3	stone	~pillar	2.5	again	645f54	0	512 x 512	
+tds01_pipe03	metal	steel pipes, solid	3	again	454340	0	512 x 512	
+tds01_pipe04	metal	steel pipes, solid	2.56	again	373532	0	512 x 512	
+tds01_pipe6	metal	~pipe	1.21	again	525351	0	512 x 512	
+tds01_scull	bone	~scull	0.869	again	4b4c42	0	256 x 256	
+tds01_sheet	metal	rusty corrugated sheet	0.943	again	4a3329	0	512 x 512	
+tds01_slundge1	ground	~slundge	2.16	again	253c19	0.43	512 x 512	
+tds01_slundge2	ground	~slundge	3.63	again	44533d	0.4	512 x 512	
+tds01_statue1	stone	dark olive stone, plain	1.72	again	3e3420	0	512 x 512	
+tds01_wall01	stone	white bricks with two rusty drains	5	again	746c5f	0	512 x 512	
+tds01_wall02	brick	white bricks with rust stains	1.9	again	7b7365	0	512 x 512	
+tds01_wall02a	stone	~wall	3	again	796d5d	0	512 x 512	
+tds01_wall03	stone	dark blue gray mosaic, worn	1.04	again	373a3c	0	512 x 512	
+tds01_wall05	stone	~wall	2.5	again	575954	0	512 x 512	
+tds01_wall08	stone	~wall	3	again	444742	0	512 x 512	
+tds01_wall09	stone	~wall	2.56	again	6c6457	0	512 x 512	
+tds01_wall09a	brick	dark olive small bricks	2.5	again	413828	0	512 x 512	
+tds01_wall09b	stone	dark grimy blocks, sewer	2.5	again	312c27	0	512 x 512	
+tds01_wallgr	stone	~wallgr	2.24	once	606461	0	512 x 512	
+tds01_wallm01	brick	pale bricks with rust stains	5	again	847663	0	512 x 512	
+tds01_water01	water	sewage, green	3.33	again	3e5532	0	256 x 256	
+tds01_wood1	wood	~wood	4.8	again	615b54	0	512 x 512	
+tds01_wood2	wood	~wood	2.5	again	686358	0	512 x 512	tsw01_wood2
+tdt01_bone01	bone	pale weathered bone	2	again	a29785	0	256 x 256	
+tdt01_coral01	rock	~coral	1.17	again	b34532	0	128 x 128	
+tdt01_coral02	rock	yellow green coral	1.59	again	61602b	0	256 x 256	
+tdt01_drift01	wood	gray driftwood	1.59	again	737373	0	128 x 128	
+tdt01_drift02	other	~drift	2.25	again	686b24	0	256 x 256	
+tdt01_floor01	stone	~floor	5	again	594c2b	0	512 x 512	
+tdt01_floor02	stone	~floor	5	again	314237	0	512 x 512	
+tdt01_floor03	stone	painted tiles, turquoise and orange flowers	5	again	887c69	0	512 x 512	
+tdt01_hrdwd01	wood	red brown wide planks with nails	4.91	again	603f32	0	512 x 512	tdm01_hrdwd01
+tdt01_metl01	metal	blue gray iron with rust, rivets in a line	2.45	again	4e4e50	0	256 x 256	
+tdt01_metl02	metal	~metl	1.7	again	35352d	0	256 x 256	
+tdt01_metl03	metal	~metl	1.93	again	644c44	0	512 x 512	tdm01_metl03
+tdt01_moss01	leaves	~moss	0.502	again	4f4c26	0	128 x 128	tdm01_moss01
+tdt01_rock01	rock	~rock	3.66	again	3f472d	0	512 x 512	
+tdt01_rock02	rock	dark gray rock	3.67	again	4b4847	0	512 x 512	
+tdt01_rock03	rock	~rock	3.86	again	435846	0	256 x 256	
+tdt01_rockwat	rock	~rockwat	5.39	again	554a44	0	512 x 512	tdm01_rockwat
+tdt01_rope01	rope	~rope	0.203	again	9c7d5a	0	32 x 32	ttr01_rope01
+tdt01_sandtrim01	ground	~sandtrim	1.05	again	584c2b	0.42	256 x 64	
+tdt01_shell01	other	~shell	2.14	once	bbb1a5	0	512 x 512	
+tdt01_testa	other	~testa	2.5	again	3c4e33	0.45	256 x 256	
+tdt01_testc	other	~testc	2.17	again	3d5031	0.39	512 x 128	
+tdt01_wall03	stone	red sandstone blocks, blue gray foot	2.91	again	7b6258	0	256 x 256	
+tdt01_water01	water	~water	3.33	again	31474a	0	256 x 256	
+tdt01_wood03	wood	~wood	5	again	57462f	0	512 x 512	ttr01_wood03
+tib01_border	other	~border	1.69	again	2d2a2a	0.43	256 x 256	
+tib01_drips	other	~drips	3.29	again	482a25	0.12	512 x 512	
+tib01_lava	lava	glowing lava with dark crust	1.86	again	a02600	0	256 x 256	
+tib01_lavavein2	lava	~lavavein	6.22	again	ea2e0c	0.85	512 x 512	
+tib01_wallbase	stone	~wallbase	3.61	again	353132	0	512 x 512	
+tib01_wallbasic	stone	~wallbasic	4.45	again	343132	0	512 x 512	
+tib_ground	ground	~tib ground	5	again	3e3e3f	0	512 x 512	
+tic01_bandc00	barrel	~bandc	4	again	4d4038	0	512 x 512	
+tic01_banner00	flag	four red banners with emblems	3.11	once	703c1f	0.01	256 x 256	
+tic01_barrel00	barrel	light staves, lid and steel	1.39	again	6e6358	0	128 x 128	
+tic01_bed01	furniture	bed with green blanket and pillow	2.35	again	616855	0	512 x 512	
+tic01_beef00	food	~beef	3.02	again	31211d	0	256 x 256	
+tic01_bodyc00	other	~bodyc	1.76	again	968a7b	0	256 x 256	
+tic01_book00	furniture	open book, golden	3.04	once	8a732c	0	512 x 512	
+tic01_books00	furniture	~books	2.16	again	21170f	0	512 x 512	
+tic01_books01	furniture	~books	3.06	again	613f21	0	512 x 512	
+tic01_cbrddr02	door	~cbrddr	2.71	again	5f4f47	0	512 x 512	
+tic01_chain00	chain	~chain	2.82	again	262822	0.89	256 x 256	
+tic01_clothes00	cloth	~clothes	3.21	once	4b3643	0.74	256 x 256	
+tic01_couch00	cloth	red oriental carpet with a border	2.04	again	8b614e	0	512 x 512	
+tic01_crate01	crate	four sides of orange crates, one broken	1.5	again	764d38	0	512 x 512	
+tic01_floor00	stone	~floor	2.5	again	8f8980	0	256 x 256	
+tic01_floor01	stone	~floor	5	again	867b70	0	512 x 512	
+tic01_food00	food	~food	0.515	again	76645d	0.64	128 x 128	
+tic01_furnat01	furniture	carved cupboard, red brown	2.69	again	5c3526	0	512 x 512	
+tic01_furnat02	furniture	~furnat	2.83	again	714e3c	0	512 x 512	
+tic01_goose00	food	~goose	1.09	again	efd7c2	0.43	128 x 128	
+tic01_grate01	grate	~grate	1.26	again	533f3d	0.59	256 x 256	
+tic01_grate02	grate	wooden lattice of square holes, cut out	1.5	again	5b402e	0.19	256 x 256	
+tic01_halflr	stone	~halflr	2.55	once	787067	0	256 x 256	
+tic01_hrdwd02	wood	boards of many red browns, parquet	3.18	again	735142	0	512 x 512	
+tic01_jailflr01	stone	~jailflr	5	again	473e3b	0	512 x 512	
+tic01_jailwall	stone	~jailwall	3.46	again	665e5f	0	512 x 512	
+tic01_leaf01	leaves	~leaf	0.542	again	4c4d1c	0	64 x 64	ttr01_leaf01
+tic01_librflr02	furniture	~librflr	5.01	again	64544c	0	256 x 256	
+tic01_librflrb2	furniture	~librflrb	2.5	again	635a56	0	256 x 256	
+tic01_librwall	furniture	~librwall	3.47	again	5b5d63	0	512 x 512	
+tic01_metal02	metal	dark red hammered iron with rivets	2.85	again	4b3836	0	512 x 512	
+tic01_patch00	cloth	~patch	3	again	6f5133	0.37	256 x 256	
+tic01_pipe01	metal	~pipe	3.58	again	4d3221	0	256 x 256	
+tic01_plant00	leaves	~plant	2.29	again	573e21	0.26	128 x 128	
+tic01_richwall	stone	light beige smooth blocks, rich house	3.53	again	918479	0	512 x 512	
+tic01_slop01	wood	~slop	0.983	again	1d140f	0	256 x 256	
+tic01_stone20	stone	gray slabs with a frieze in the middle	3.27	again	5b524e	0	512 x 512	
+tic01_tooth00	bone	~tooth	0.233	again	73391b	0.51	32 x 32	
+tic01_water01	water	~water	5	again	33494d	0	256 x 256	tcn01_water01
+tid01_barel	barrel	~barel	1.09	again	764431	0	256 x 256	ttd01_barel
+tid01_bed	furniture	bed with black blanket and pillow	5.99	once	53565b	0	512 x 512	
+tid01_books	furniture	~books	2.65	again	1f1514	0	512 x 512	
+tid01_brik	brick	~brik	3.5	again	9e7458	0	512 x 512	
+tid01_floor	stone	~floor	5	again	48474a	0	512 x 512	
+tid01_floor2	stone	~floor	5	again	353234	0	512 x 512	
+tid01_floor2trim	stone	~floor2trim	5	again	2b201f	0	512 x 512	
+tid01_mural	picture	~mural	3.66	again	332f2f	0	512 x 512	
+tid01_statue	statue	black stone figure, relief	2.27	again	1d2023	0	512 x 512	
+tid01_stonerim	stone	~stonerim	2.62	again	2e3237	0	256 x 256	
+tid01_stonfloor	stone	black slate slab, plain, obsidian	2.69	again	232628	0	256 x 256	
+tid01_stonfloor2	stone	~stonfloor	4.99	again	231b1e	0	512 x 512	
+tii01_blkstone	stone	~blkstone	5	again	151b1d	0	512 x 512	
+tii01_brain	creature	~brain	3.54	again	856461	0	512 x 512	
+tii01_brup	other	~brup	3.87	again	32232a	0	512 x 512	
+tii01_brup_flr	stone	~brup flr	5	again	2f2128	0	512 x 512	
+tii01_flr	hide	dark red smooth panels, alien	3.51	again	4c3836	0	512 x 512	
+tii01_goo	hide	red wet flesh, slime	3.5	again	623735	0	256 x 256	
+tii01_grate	grate	~grate	2.01	again	545262	0.8	512 x 512	
+tii01_stoned	stone	~stoned	3.32	again	222328	0	512 x 512	
+tii01_tentcles	cloth	~tentcles	1.85	again	222a2e	0.6	256 x 256	
+tii01_trim	stone	~trim	2.49	again	1a1a19	0	512 x 512	
+tii01_vein	other	~vein	2.79	again	d59f94	0	256 x 256	
+tii_scullwall	statue	skull with gold claws on red marble	3.3	again	372e2b	0	512 x 512	
+tii_skingraph	hide	stretched skin, torn edges	4.76	again	946d58	0.28	512 x 512	
+tin01__metal01	metal	violet gray hammered iron with rivets	2.5	again	4a4141	0	512 x 512	
+tin01_barel	barrel	~barel	2.01	again	764431	0	512 x 512	
+tin01_bark01	bark	~bark	1.88	again	523d30	0	512 x 512	ttf01_bark01
+tin01_bed02	furniture	bed with patchwork blanket and pillow	3.01	once	89786a	0	512 x 512	
+tin01_book2	furniture	~book	1.66	again	896a59	0	512 x 512	
+tin01_books	furniture	bookshelf, red brown	1.86	again	281b12	0	512 x 512	
+tin01_burlap	cloth	~burlap	4.1	again	816953	0.05	512 x 512	
+tin01_cloack	cloth	~cloack	2.49	again	552f1d	0	512 x 512	
+tin01_creats	other	~creats	1.89	again	72503f	0	512 x 512	
+tin01_deco	lamp	glowing lantern and carved wood	1.78	again	6a5d51	0	512 x 512	
+tin01_dirt	ground	~dirt	5	again	614636	0	512 x 512	
+tin01_door065	door	orange plank door with iron hinges and a latch	3	again	703822	0	512 x 512	
+tin01_door2	door	~door	2.72	again	55423a	0	512 x 512	
+tin01_fire	stone	beige slabs of a fireplace	2.11	again	9d8f7b	0	512 x 512	
+tin01_flood	water	~flood	2.18	once	6b523e	0	512 x 512	
+tin01_floor	stone	~floor	5	again	8e6140	0	512 x 512	
+tin01_floor01	stone	~floor	5	again	503717	0	512 x 512	ttf01_floor01
+tin01_floor2	stone	~floor	5	again	81644e	0	512 x 512	
+tin01_floortran2	stone	~floortran	5	again	886245	0	512 x 512	
+tin01_floortran4	stone	~floortran	5	once	795d47	0	512 x 512	
+tin01_flower2	leaves	~flower	1.56	again	6b4638	0.67	512 x 512	
+tin01_furnish2	furniture	~furnish	3.32	again	583422	0	512 x 512	
+tin01_great	other	~great	0.736	again	614136	0	256 x 256	
+tin01_hey2	straw	golden straw, hay	3	again	865b2a	0	512 x 512	
+tin01_heyalpha	straw	~heyalpha	1.52	again	885d2b	0.26	256 x 256	
+tin01_innrug	cloth	light brown woven rug	5	again	967c5e	0	512 x 512	
+tin01_irony	metal	red brown iron, streaks of rust	3.11	again	5f3b34	0	512 x 512	
+tin01_lwalls	stone	~lwalls	4	again	825841	0	512 x 512	
+tin01_marbl05	stone	beige marble with a carved frieze	3	again	928375	0	512 x 512	
+tin01_metaldoor	door	dark red iron door with rivets	3.1	again	5d3d38	0	512 x 512	
+tin01_net	rope	fishing net, cut out	1.6	again	5e4739	0.49	512 x 512	
+tin01_paint04	picture	four paintings in frames	1.74	again	695549	0	512 x 512	
+tin01_plank	wood	~plank	5	again	664b36	0	512 x 512	
+tin01_plates	metal	~plates	2.38	again	b4ae9b	0	512 x 512	
+tin01_post	wood	red brown smooth wood with an iron foot	2.51	again	53301e	0	512 x 512	
+tin01_rock1	rock	~rock	5	again	4e4239	0	512 x 512	
+tin01_sac	cloth	~sac	2.41	again	594940	0	512 x 512	
+tin01_seat	furniture	carved panel of a chair, brown	3.02	again	693d24	0	512 x 512	
+tin01_shelf2	furniture	~shelf	2.74	again	48322a	0	512 x 512	
+tin01_shp	wood	~shp	3.46	once	512b25	0	512 x 512	
+tin01_shpflr1	wood	~shpflr	5	again	905e44	0	512 x 512	
+tin01_shpflr2	wood	~shpflr	2.65	again	996145	0	512 x 512	
+tin01_shpwal	wood	~shpwal	3.3	again	89654b	0	512 x 512	
+tin01_stone05	stone	beige slabs, inside wall or floor	4.97	again	9d897c	0	512 x 512	
+tin01_tent	cloth	~tent	2.28	again	9c7550	0	256 x 256	
+tin01_transp	grate	~transp	3.94	again	644435	0.19	256 x 256	
+tin01_transp1	grate	~transp	5.01	again	563f58	0.19	256 x 256	
+tin01_transp2	grate	~transp	5.01	again	4d5d3c	0.19	256 x 256	
+tin01_transp3	grate	~transp	5.01	again	3c525c	0.19	256 x 256	
+tin01_transp4	grate	~transp	5.01	again	5b563d	0.19	256 x 256	
+tin01_tree	bark	~tree	1.11	again	4d4831	0.43	128 x 128	
+tin01_velvet	cloth	~velvet	3.04	again	a56f9c	0	512 x 512	
+tin01_wall1	stone	~wall	4	again	8f7155	0	512 x 512	
+tin01_wall_iinn	stone	~wall iinn	4	again	624838	0	512 x 512	
+tin01_wallbrick	frame	orange timber arch filled with bricks	2.3	again	653c24	0	512 x 512	
+tin01_wallcord	rope	~wallcord	3.02	again	88664b	0	512 x 512	
+tin01_water02	water	~water	4.99	again	43555b	0	256 x 256	ttr01_water01
+tin01_wizgroove	other	~wizgroove	1.48	again	3c3d3c	0.75	256 x 256	
+tm_anchor1	metal	~anchor	2.2	again	100f0e	0	512 x 512	
+tm_banner03a	flag	~banner	0.827	again	655d47	0.55	512 x 512	
+tm_banner03b	flag	~banner	1.77	once	6d654b	0.48	512 x 512	
+tm_bark01	bark	~bark	1.27	again	5a5042	0	1024 x 1024	
+tm_bark02	bark	~bark	3.83	again	483624	0	512 x 512	
+tm_boarsign	sign	~boarsign	0.937	again	9b8b70	0.77	512 x 512	
+tm_bracket1	other	~bracket	2.33	again	392f2a	0	512 x 512	
+tm_candle01	lamp	white candle wax	0.23	once	c3bda4	0	256 x 256	
+tm_caravan02	wood	~caravan	2.92	again	5f4527	0	512 x 512	
+tm_caravan02f	wood	~caravan	3.25	again	5c4325	0	512 x 512	
+tm_cardtable1	furniture	~cardtable	3.12	again	423634	0	512 x 512	
+tm_dicetable01	ice	~dicetable	5.26	again	543c2f	0	512 x 512	
+tm_dominogame1	other	~dominogame	4.15	again	56442d	0	512 x 512	
+tm_drums01	other	~drums	5.09	again	584839	0	512 x 512	
+tm_flower01	leaves	~flower	4.14	once	a79328	0.76	1024 x 1024	
+tm_glass04	glass	~glass	0.373	again	3c566a	0.88	512 x 512	
+tm_gong01	other	~gong	1.62	again	8c7b36	0.21	512 x 512	
+tm_gongstick1	other	~gongstick	0.964	again	19140f	0	512 x 512	
+tm_harp01	other	~harp	1.84	again	54250e	0	512 x 512	
+tm_marble01	stone	~marble	1.99	again	646968	0	512 x 512	
+tm_marble02	stone	~marble	1.09	again	a17e88	0	512 x 512	
+tm_marble03	stone	~marble	4.68	again	3c403f	0	512 x 512	
+tm_metal01	glass	clear smooth sheet, see-through	0.261	again	6a6a6a	0.22	512 x 512	
+tm_metal02	metal	~metal	2.78	again	9a8244	0.99	512 x 512	
+tm_metal03	metal	~metal	0.864	again	383738	0.05	512 x 512	
+tm_metal04	metal	black iron, plain	1.32	again	1e1e1e	0	512 x 512	
+tm_planks01	wood	~planks	2.96	once	593d27	0	512 x 512	
+tm_planks02	wood	olive brown smooth wood, plain	2.69	again	3a2617	0	1024 x 1024	
+tm_planks03	wood	olive brown smooth planks	2.4	again	392516	0	1024 x 1024	
+tm_signhang01	sign	~signhang	1.87	again	382d27	0	512 x 512	
+tm_spinwheel1	wheel	~spinwheel	5.56	again	57422a	0	512 x 512	
+tm_stool01	furniture	~stool	1	again	655746	0	512 x 512	
+tm_tcnwater01	water	~tcnwater	5	again	324b4f	0	256 x 256	
+tm_tnowtsea01	water	~tnowtsea	5	again	302e46	0	256 x 256	
+tm_trmwater01	water	~trmwater	5	again	373a2a	0	256 x 256	trm02_water01
+tm_ttzwater01	water	~ttzwater	5	again	395e56	0	256 x 256	ttz01_water01
+tm_wallplate1	stone	~wallplate	2.09	again	89730d	0.05	512 x 512	
+tm_woodleg01	wood	~woodleg	0.838	again	4b3f36	0	256 x 256	
+tni01__metal01	metal	iron plates with rivets, rusty edges	2.49	again	3b3431	0	512 x 512	
+tni01_barel	barrel	brown staves with iron hoops	2.01	again	4b3725	0	512 x 512	
+tni01_bark01	bark	brown bark, tree	1.88	again	4c3b2d	0	512 x 512	
+tni01_bed02	furniture	bed with striped blanket and pillow	3.03	once	84847c	0	512 x 512	
+tni01_book2	furniture	~book	1.67	again	766857	0	512 x 512	
+tni01_books	furniture	~books	1.86	again	251c15	0	512 x 512	
+tni01_burlap	cloth	~burlap	4.1	again	644f43	0.05	512 x 512	
+tni01_cloack	cloth	~cloack	2.5	again	34231c	0	512 x 512	
+tni01_creats	other	~creats	1.89	again	413530	0	512 x 512	tni02_crate01
+tni01_deco	lamp	glowing lantern with knots, dark wood	1.68	again	685c50	0	512 x 512	
+tni01_dirt	ground	~dirt	5	again	45352c	0	512 x 512	
+tni01_dirt02	ground	~dirt	5	again	4d3b29	0	512 x 512	
+tni01_door065	door	dark plank door with iron hinges	3	again	3b2d25	0	512 x 512	
+tni01_door2	door	~door	2.72	again	46382c	0	512 x 512	
+tni01_fire	stone	dark brown stones of a fireplace	2	again	585042	0	512 x 512	
+tni01_flood	water	~flood	2.18	again	6c5847	0	512 x 512	
+tni01_floor	stone	~floor	5	again	48382f	0	512 x 512	tni01_plank
+tni01_floor2	stone	~floor	5	again	584234	0	512 x 512	
+tni01_floortran2	stone	~floortran	5	again	4f3c31	0	512 x 512	
+tni01_floortran4	stone	~floortran	5	again	5a4335	0	512 x 512	
+tni01_flower2	leaves	~flower	1.57	again	444329	0.68	512 x 512	
+tni01_flrslab	stone	~flrslab	2.56	again	5a5243	0	512 x 512	tno01_flrslabs06
+tni01_furnish2	furniture	plain cupboard with drawers, dark	3.32	again	46362e	0	512 x 512	
+tni01_great	other	~great	0.736	again	251c14	0	256 x 256	
+tni01_hey2	straw	brown straw, hay	3	again	67563b	0	512 x 512	tno01_thatch5
+tni01_heyalpha	straw	~heyalpha	1.52	once	50422d	0.26	256 x 256	
+tni01_innrug	cloth	dark brown woven rug	5	once	644f43	0	512 x 512	
+tni01_irony	metal	dark brown iron, plain	3.01	again	3f3734	0	512 x 512	
+tni01_lwalls	stone	~lwalls	4	again	7f7569	0	512 x 512	
+tni01_marbl05	stone	~marbl	3	again	756f62	0	512 x 512	
+tni01_metaldoor	door	dark iron door with long hinges	3.1	again	433c38	0	512 x 512	
+tni01_net	rope	~net	1.59	again	5a4638	0.49	512 x 512	
+tni01_paint04	picture	~paint	1.74	again	4b3e32	0	512 x 512	
+tni01_plank	wood	~plank	5	again	48382f	0	512 x 512	
+tni01_plates	metal	~plates	1.98	again	3b281b	0	512 x 512	
+tni01_post	wood	dark brown wood with an iron foot	2.51	again	44362e	0	512 x 512	
+tni01_pt_stone01	ground	~pt stone	2.71	again	61573f	0.3	512 x 512	tnp_dirta01
+tni01_rock1	rock	~rock	5	again	453f35	0	512 x 512	
+tni01_rough01a	rock	~rough	3	again	585343	0	512 x 512	
+tni01_rough02	rock	~rough	2.5	again	494337	0	256 x 256	tno01_rough02
+tni01_sac	cloth	~sac	2.41	again	4c3a30	0	512 x 512	
+tni01_seat	furniture	carved panel of a chair, dark	3.01	again	483528	0	512 x 512	
+tni01_shelf2	furniture	~shelf	2.74	again	3f3129	0	512 x 512	
+tni01_shp	wood	~shp	3.45	again	43352b	0	512 x 512	
+tni01_shpflr1	wood	~shpflr	5	again	5b4436	0	512 x 512	
+tni01_shpflr2	wood	~shpflr	2.65	again	5b4436	0	512 x 512	
+tni01_shpwal	wood	~shpwal	3.3	again	615a4e	0	512 x 512	tno01_stone11
+tni01_stair01	stone	~stair	2	again	554f45	0	512 x 512	twc03_stair01
+tni01_stone05	stone	beige thin stones in rows	4.94	again	817867	0	512 x 512	
+tni01_stone12b	stone	~stone	3.87	again	5b523f	0	512 x 512	
+tni01_stucco1	frame	~stucco	3	once	a49a88	0	512 x 512	
+tni01_tent	cloth	~tent	2.68	once	857c5c	0	256 x 256	
+tni01_transp	grate	~transp	3.88	again	725c3f	0.19	256 x 256	
+tni01_tree	bark	~tree	1.11	again	523f20	0.43	128 x 128	
+tni01_velvet	cloth	~velvet	2.86	again	226328	0	512 x 512	
+tni01_wall1	stone	~wall	4	again	b9ae99	0	512 x 512	
+tni01_wall_iinn	stone	~wall iinn	4	again	73695c	0	512 x 512	
+tni01_wallbrick	brick	~wallbrick	2.3	once	675b48	0	512 x 512	
+tni01_wallcord	rope	~wallcord	3.02	again	948877	0	512 x 512	
+tni01_water02	water	~water	4.99	again	44555c	0	256 x 256	
+tni01_wizgroove	other	~wizgroove	1.48	again	3a3b3a	0.75	256 x 256	
+tni02_bandc00	barrel	~bandc	4	again	52453a	0	512 x 512	
+tni02_banner00	flag	four gray banners with emblems	3.11	again	5e5443	0	512 x 512	
+tni02_barrel00	barrel	brown staves, lid and iron	1.39	again	4b3d33	0	128 x 128	
+tni02_bed01	furniture	bed with brown blanket and pillow	2.35	again	7d6e5e	0	512 x 512	
+tni02_beef00	food	~beef	3.01	again	2f201c	0	256 x 256	
+tni02_bodyc00	other	~bodyc	1.99	again	94876e	0	256 x 256	
+tni02_book00	furniture	open book, empty pages	3.12	again	b38f62	0	512 x 512	
+tni02_books00	furniture	bookshelf, dark	2.16	again	1e1710	0	512 x 512	
+tni02_books01	furniture	book covers and pages	3.06	again	574530	0	512 x 512	
+tni02_cbrddr02	door	~cbrddr	2.75	again	635542	0	512 x 512	
+tni02_chain00	chain	~chain	2.88	again	281c11	0.89	256 x 256	
+tni02_clothes00	cloth	~clothes	3.21	once	4a3642	0.74	256 x 256	
+tni02_couch00	furniture	~couch	2.04	again	797561	0	512 x 512	
+tni02_cracks01	shadow	~cracks	7.47	again	3c3c3c	0.96	1024 x 1024	
+tni02_crate01	crate	four sides of dark brown crates	1.5	again	413530	0	512 x 512	
+tni02_fade1	shadow	~fade	3	again	33302a	0	512 x 512	
+tni02_fade2	shadow	~fade	5.91	again	292621	0	512 x 512	
+tni02_fade3	shadow	~fade	7.58	again	585349	0	512 x 512	
+tni02_floor00	stone	white square tiles, worn	2.5	again	9e947e	0	256 x 256	
+tni02_floor01	stone	~floor	5	again	6a6050	0	512 x 512	
+tni02_floor03a	stone	~floor	2.5	again	817867	0	512 x 512	tni01_stone05
+tni02_floor04	stone	dark brown square tiles	5	again	4d473e	0	512 x 512	
+tni02_floor04a	stone	~floor	2.5	again	4d473e	0	512 x 512	tni02_floor04
+tni02_floor20	stone	~floor	3.5	again	5c523f	0	512 x 512	
+tni02_floor21	stone	~floor	1.06	again	3b3426	0	512 x 512	tni02_floor21b
+tni02_floor21b	stone	~floor	3.5	again	3b3426	0	512 x 512	
+tni02_food00	food	~food	0.515	again	72625a	0.64	128 x 128	
+tni02_furnat01	furniture	carved cupboard, dark brown	2.67	again	432d1e	0	512 x 512	
+tni02_furnat02	furniture	~furnat	2.83	again	452c1c	0	512 x 512	
+tni02_goose00	food	~goose	1.09	once	e8d3bb	0.43	128 x 128	
+tni02_grate01	grate	~grate	1.26	again	2b1e17	0.54	256 x 256	
+tni02_grate02	grate	dark wooden lattice of square holes, cut out	1.5	again	231912	0.2	256 x 256	
+tni02_halflr	stone	~halflr	2.55	again	837862	0	256 x 256	
+tni02_hrdwd02	wood	boards of many browns	3.22	again	4d392b	0	512 x 512	
+tni02_jailflr01	stone	~jailflr	5	again	817867	0	512 x 512	tni01_stone05
+tni02_jailwall	stone	~jailwall	3.46	again	676154	0	512 x 512	
+tni02_leaf01	leaves	~leaf	0.533	again	2c2f09	0	64 x 64	
+tni02_librflr02	furniture	~librflr	5.01	again	323232	0	512 x 512	
+tni02_librflrb2	furniture	~librflrb	2.5	again	5a584e	0	256 x 256	
+tni02_librwall	furniture	~librwall	3.47	again	797162	0	512 x 512	
+tni02_metal02	metal	dark iron plates with rivets, rusty	2.83	again	2c2927	0	512 x 512	
+tni02_patch00	cloth	~patch	3	again	3f3221	0.25	256 x 256	
+tni02_pipe01	metal	~pipe	3.58	again	231a15	0	512 x 512	
+tni02_plant00	leaves	~plant	2.29	again	543d21	0.26	128 x 128	
+tni02_plaster03	plaster	~plaster	3.12	again	908b79	0	512 x 512	
+tni02_richwall	stone	~richwall	3.47	again	7c7361	0	512 x 512	
+tni02_richwall02	stone	~richwall	3	again	534d42	0	512 x 512	
+tni02_rough06	rock	~rough	6.24	again	474135	0	512 x 512	twc03_rock01
+tni02_slop01	wood	~slop	1.29	again	1b130d	0	256 x 256	
+tni02_stair01	stone	~stair	2	again	554f45	0	512 x 512	twc03_stair01
+tni02_stair02	stone	~stair	2	again	494237	0	512 x 512	
+tni02_stone01	stone	~stone	5.73	again	756f62	0	512 x 512	tni01_marbl05
+tni02_stone02	stone	~stone	3	again	676154	0	512 x 512	tni02_jailwall
+tni02_stone11b	stone	~stone	4.05	again	544e41	0	512 x 512	tno01_stone11b
+tni02_stone12	stone	~stone	3	again	4a402f	0	512 x 512	
+tni02_stone20	stone	gray brown slabs with joints	3.82	again	716655	0	512 x 512	
+tni02_tooth00	bone	~tooth	0.233	again	6f381b	0.51	32 x 32	
+tni02_wall10	stone	~wall	3	again	463c2a	0	512 x 512	
+tni02_wall11	stone	dark brown old blocks with moss	3.13	again	3f3824	0	512 x 512	
+tni02_water01	water	~water	5	again	31474a	0	256 x 256	
+tnisky01	picture	~tnisky	79.6	once	595767	0	512 x 512	
+tno01_arrowin1	glass	arrow slits, a cross, cut out	2.23	again	453f34	0.58	512 x 512	
+tno01_arrowin2	glass	~arrowin	2.3	again	3e392d	0.47	512 x 512	
+tno01_bark01	bark	~bark	4.7	again	4c3b2d	0	512 x 512	tni01_bark01
+tno01_bark02	bark	~bark	1.04	again	4d4333	0	512 x 512	
+tno01_bark04	bark	~bark	0.979	again	47372a	0	512 x 512	
+tno01_beach	ground	~beach	5.11	again	816c4d	0	512 x 512	
+tno01_birch01	other	~birch	3.1	again	7f7e78	0	512 x 512	
+tno01_bramble03	leaves	~bramble	2.92	again	343618	0.73	512 x 512	
+tno01_branch01	leaves	bare branches, cut out	6.61	again	070707	0.95	512 x 512	
+tno01_branch02	bark	~branch	5.44	again	232118	0.86	512 x 512	
+tno01_bridge01	wood	~bridge	9.6	again	49443a	0	512 x 512	
+tno01_bush03	leaves	~bush	2.43	again	5a4522	0.92	512 x 512	
+tno01_chimtop01	other	~chimtop	0.427	again	34312a	0	128 x 128	
+tno01_circus01	cloth	~circus	2.15	again	6a543e	0	512 x 512	
+tno01_coals	lava	~coals	4.5	again	292929	0.34	256 x 256	
+tno01_coping1	other	~coping	2.96	again	4a4335	0	512 x 512	
+tno01_corner01	stone	~corner	2.69	again	685d4a	0.73	512 x 512	
+tno01_corner02	stone	~corner	2.86	again	605644	0.73	512 x 512	
+tno01_crate01	crate	~crate	2.01	again	413530	0	512 x 512	tni02_crate01
+tno01_deco01	other	~deco	1.86	once	88818d	0	512 x 512	
+tno01_dirt01	ground	~dirt	5	again	443925	0	512 x 512	
+tno01_dirt02	ground	~dirt	5	again	423621	0	512 x 512	
+tno01_dirt03	ground	~dirt	5.01	again	3f3523	0	512 x 512	
+tno01_dirt04	ground	~dirt	4.96	again	3a2e20	0.55	512 x 512	
+tno01_dirt05	ground	~dirt	5	again	3e3320	0.39	512 x 512	
+tno01_dirt06	ground	~dirt	5.57	again	2f2614	0	512 x 512	
+tno01_dirtcave	rock	~dirtcave	4.8	once	2b2212	0	512 x 512	
+tno01_doorfrm	door	~doorfrm	3.23	again	39342d	0	512 x 512	
+tno01_doorway01	door	~doorway	4.19	again	27241e	0	512 x 512	tcm02_doorway01
+tno01_fabric01	cloth	~fabric	5	once	644f43	0	512 x 512	tni01_innrug
+tno01_fabric02	cloth	~fabric	5.25	again	63645b	0	512 x 512	
+tno01_fern01	leaves	~fern	3.04	again	47492c	0.85	512 x 512	tcm02_fern
+tno01_fish01	food	~fish	0.552	again	6e6e64	0.65	256 x 256	
+tno01_flag_01	flag	~flag	3.49	again	8c7d6f	0	256 x 256	
+tno01_flag_02	flag	~flag	3.49	again	86848b	0	256 x 256	
+tno01_flag_03	flag	~flag	3.49	again	665e67	0	256 x 256	
+tno01_flag_04	flag	~flag	3.49	again	867f74	0	256 x 256	
+tno01_flag_05	flag	~flag	3.49	again	867669	0	256 x 256	
+tno01_flag_06	flag	~flag	3.49	again	6e7371	0	256 x 256	
+tno01_flag_07	flag	~flag	3.49	again	91897d	0	256 x 256	
+tno01_flag_08	flag	~flag	3.49	again	918180	0	256 x 256	
+tno01_flag_09	flag	~flag	3.49	again	69615c	0	256 x 256	
+tno01_flag_10	flag	~flag	3.49	again	72767a	0	256 x 256	
+tno01_flag_11	flag	~flag	3.49	again	7b6963	0	256 x 256	
+tno01_flag_12	flag	~flag	3.49	again	948b84	0	256 x 256	
+tno01_flower00	leaves	~flower	2.95	again	545529	0.63	256 x 256	
+tno01_flrslabs06	stone	brown broken slabs, floor	2.5	again	5a5243	0	512 x 512	
+tno01_glass02	glass	colored diamonds and a rose window	1.37	again	2e2c1f	0	512 x 256	
+tno01_grass	ground	olive grass	5	again	483f22	0	512 x 512	
+tno01_grassrim01	leaves	~grassrim	1.53	again	4a4022	0.24	128 x 128	
+tno01_grassrim02	leaves	~grassrim	0.609	again	4a4022	0.47	128 x 64	
+tno01_grave02	stone	~grave	3.39	again	656452	0	512 x 512	
+tno01_grave1	stone	~grave	4.37	once	676758	0	512 x 512	
+tno01_ivy01	leaves	~ivy	1.19	again	383712	0.56	256 x 256	
+tno01_ivy02	leaves	~ivy	1.34	again	383e02	0.84	256 x 256	
+tno01_ivy03	leaves	~ivy	3.14	again	2d320c	0.84	256 x 256	
+tno01_ivy04	leaves	~ivy	2.5	again	373d02	0.81	256 x 256	tcm02_ivy04
+tno01_ivy05	leaves	~ivy	2.24	again	363f1f	0.82	512 x 512	
+tno01_leaded01	glass	black glass with a lattice of lead, diamonds	0.847	again	222520	0	256 x 256	
+tno01_leaf01	leaves	~leaf	0.344	again	504711	0	128 x 128	
+tno01_leaves04	leaves	~leaves	5.63	again	383019	0.39	512 x 512	
+tno01_leaves10	leaves	~leaves	6.33	again	413a1e	0.33	512 x 512	
+tno01_lillies01	leaves	~lillies	2.61	again	263819	0.62	256 x 256	tcm02_lillies01
+tno01_metal01	metal	blue gray steel, spotted, plain	1.22	again	534d4b	0	512 x 512	
+tno01_mtlcage01	grate	~mtlcage	0.377	again	373326	0.54	256 x 256	tcm02_mtlcage01
+tno01_names	other	~names	1.03	again	737369	0.52	512 x 512	
+tno01_oranges	food	~oranges	2.64	again	be7a2c	0.93	512 x 512	
+tno01_path01	ground	~path	2.43	again	4b3823	0.16	512 x 512	
+tno01_path02	ground	~path	2.27	again	4c3923	0.54	512 x 512	
+tno01_planks01	wood	~planks	2.19	again	513f2c	0.11	512 x 512	
+tno01_planks02	wood	gray brown upright planks	3.97	again	463d39	0	512 x 512	
+tno01_planks03	wood	~planks	5.29	again	4c3625	0	512 x 512	
+tno01_planks03b	wood	~planks	5.21	again	4c3625	0	512 x 512	
+tno01_post	wood	light brown wood with iron bands	4.04	again	6b5139	0	256 x 256	
+tno01_pt_dirt01	ground	~pt dirt	5	again	4f3b25	0.5	512 x 512	
+tno01_pt_grass01	ground	~pt grass	6.03	again	403515	0.5	512 x 512	
+tno01_pt_moss01	leaves	~pt moss	6.27	again	3a3121	0.5	512 x 512	
+tno01_pt_sand01	ground	~pt sand	5.32	again	7b6648	0.39	512 x 512	
+tno01_pt_stone01	ground	~pt stone	3.57	again	463d32	0.39	512 x 512	
+tno01_raven01	creature	~raven	1.76	again	baa88d	0	512 x 512	
+tno01_raven02	creature	~raven	1.33	again	d5b889	0	512 x 512	
+tno01_road01	ground	~road	3.85	again	3d2d1e	0.16	512 x 512	
+tno01_road02	ground	~road	4.48	again	3d2d1e	0.54	512 x 512	
+tno01_road03	ground	~road	4	again	3c2d20	0.1	512 x 512	
+tno01_rock00	rock	~rock	4.97	again	6a6954	0	512 x 512	tno01_stone06
+tno01_roof3	roof	pale gray shingles	5.74	again	636255	0	512 x 512	
+tno01_roof7	roof	dark gray slate	4.66	again	454238	0	512 x 512	
+tno01_rope01	rope	~rope	0.237	again	3d3015	0.15	64 x 64	
+tno01_rope02	rope	~rope	0.359	again	957a58	0	32 x 32	
+tno01_rough01	rock	light brown rock in layers	3.47	again	615c4a	0	512 x 512	
+tno01_rough01a	rock	~rough	2.6	again	585343	0	512 x 512	
+tno01_rough01d	rock	~rough	2.01	again	544e41	0	512 x 512	tno01_stone11b
+tno01_rough02	rock	~rough	1.92	again	494337	0	256 x 256	
+tno01_rough06	rock	~rough	2.5	again	474135	0	512 x 512	twc03_rock01
+tno01_rough06e	rock	~rough	1.04	again	312a19	0	512 x 512	
+tno01_rubble01	stone	~rubble	2.78	again	393730	0	256 x 256	
+tno01_salt01	other	~salt	1.57	again	aea3a3	0.23	128 x 128	
+tno01_shieldrope	rope	~shieldrope	1.17	again	6b7e6d	0	512 x 512	
+tno01_shpflr1	wood	ship's deck, narrow light brown planks	5	again	6b4e35	0	512 x 512	
+tno01_shpmisc	wood	~shpmisc	5.01	again	443627	0	512 x 512	
+tno01_shutters01	door	gray wooden shutters	2.24	again	3d3530	0	512 x 512	
+tno01_sign01	sign	wooden signs: anvil, mug, dragon	2.13	again	5a4034	0.24	512 x 512	
+tno01_splotch01	ground	~splotch	9.85	again	413119	0.64	512 x 512	
+tno01_stag01	creature	~stag	1.79	again	d3bf91	0	512 x 512	
+tno01_stag02	creature	~stag	1.33	again	d7bc8a	0	512 x 512	
+tno01_stone06	stone	~stone	3.17	again	6a6954	0	512 x 512	
+tno01_stone06a	stone	yellow green moss and lichen on stone	4.94	again	535039	0	512 x 512	
+tno01_stone10a	stone	~stone	0.935	again	4c473d	0.25	256 x 256	
+tno01_stone11	stone	brown rough stones in rows	3.32	again	615a4e	0	512 x 512	
+tno01_stone11b	stone	brown small rough stones	3.35	again	544e41	0	512 x 512	
+tno01_stone11c	stone	~stone	2.51	again	60594d	0	512 x 512	
+tno01_stone11d	stone	~stone	2.54	again	544e41	0	512 x 512	tno01_stone11b
+tno01_stone11e	stone	dark brown rough small stones	3.49	again	322a1c	0	512 x 512	
+tno01_stone12	stone	dry stone wall, brown	3.47	again	555047	0	512 x 512	
+tno01_stone12b	stone	dry stone wall, gray brown	4.89	again	4e4a41	0	512 x 512	
+tno01_stone14	stone	~stone	5.02	again	555047	0	512 x 512	tno01_stone12
+tno01_stream01	water	~stream	3.67	again	574a37	0	512 x 512	
+tno01_stucco1	frame	~stucco	5	again	a39987	0	512 x 512	
+tno01_stucco4a	frame	broken white plaster in brown timber	3.62	again	8d8170	0	512 x 512	
+tno01_stucco4b	frame	broken white plaster in brown timber	3.28	again	968a79	0	512 x 512	
+tno01_stucco4c	frame	broken white plaster in brown timber, holes	3	again	938876	0	512 x 512	
+tno01_stucco4d	frame	broken white plaster in brown timber, slanted beam	2.85	again	8c8170	0	512 x 512	
+tno01_tent1	cloth	red and white stripes, tent	3.61	again	6e5c56	0	512 x 512	
+tno01_tent2	cloth	blue and white stripes, tent	5.44	again	595f6a	0	512 x 512	
+tno01_tent4	cloth	black and red stripes, tent	5.5	again	2c1816	0	512 x 512	
+tno01_thatch06	roof	light straw thatch	2.31	again	867252	0	512 x 512	
+tno01_thatch5	roof	yellow straw thatch	4.52	again	67563b	0	512 x 512	
+tno01_treefol01	bark	~treefol	4.16	again	323318	0	512 x 512	
+tno01_treefol02	bark	~treefol	5.89	again	3d391e	0.59	512 x 512	
+tno01_treefol03	bark	~treefol	3.69	again	37381b	0.26	512 x 512	
+tno01_treefol04	bark	~treefol	4.76	again	42290a	0.59	512 x 512	
+tno01_treewall	bark	~treewall	4.58	again	181108	0	512 x 512	
+tno01_water01	water	~water	5.01	again	475759	0	256 x 256	
+tno01_watgr01	other	~watgr	5	again	766143	0	512 x 512	
+tno01_willow02	leaves	~willow	3.69	again	626342	0.73	512 x 512	
+tno01_window01	glass	green leaded glass in a brown frame	2.61	again	47413a	0	512 x 512	
+tno01_window03	glass	leaded church windows in mossy stone	4.84	again	42453a	0	512 x 512	
+tno01_window05	glass	green leaded glass in a brown frame, tall	1.61	again	46423b	0	512 x 512	
+tno01_window05b	glass	~window	0.911	again	48372a	0.49	512 x 512	
+tno01_window07	glass	green leaded glass in a brown frame, crossed	2.27	again	47423b	0	512 x 512	
+tno01_wood011	wood	dark brown boards	4.93	again	46362d	0	512 x 512	
+tno01_wood02	wood	warm brown polished boards	1.88	again	502f19	0	512 x 512	
+tno01_wood04	wood	gray brown weathered boards	3.54	again	5c4d3d	0	512 x 512	twc03_wood02
+tno01_wood05	wood	old boards with dark gaps	3.8	again	443a2b	0	512 x 512	
+tno01_wood07	wood	~wood	0.502	again	55421f	0	256 x 256	
+tno01_wood08	wood	~wood	2.13	again	5e481f	0	256 x 256	
+tno01_wtcliff01	rock	~wtcliff	5.09	again	4b4031	0	512 x 512	
+tno01_wtcliff02	rock	~wtcliff	5.04	again	4a4136	0	512 x 512	twc03_cliff01
+tno01_wtcliff03	rock	~wtcliff	5.09	again	373128	0	512 x 512	
+tno01_wtcliff05	rock	~wtcliff	4.61	again	322e28	0	512 x 512	
+tno01_wtcliff06	rock	~wtcliff	3.3	again	595145	0	512 x 512	
+tno01_wtfall01	water	~wtfall	3.18	again	9db1b5	0.29	128 x 1024	tcm02_wtfall01
+tno01_wtsea01	water	~wtsea	5	again	3b4b4d	0	256 x 256	
+tno02_planks01	wood	pale olive level grain	1.68	again	4d4535	0	1024 x 1024	
+tno02_planks02	wood	yellow brown level grain	2.01	again	695037	0	1024 x 1024	
+tno02_stump01	bark	~stump	0.721	again	594c46	0	512 x 512	
+tnp_bird02	creature	~tnp bird	0.36	again	4a392d	0.92	256 x 256	
+tnp_dirta01	ground	~tnp dirta	2.56	again	61573f	0.3	512 x 512	
+tnp_wyv	other	~tnp wyv	3.55	again	494543	0	512 x 512	
+trm02_anthill	rock	~anthill	5.01	again	524b2e	0	512 x 512	
+trm02_arrowin01	glass	~arrowin	2.4	again	615a4f	0.35	512 x 512	tcm02_arrowin01
+trm02_bark01	bark	olive bark, tree	3.18	again	39311f	0	512 x 512	
+trm02_bark02	bark	dark olive bark, tree	1.52	again	38301d	0	512 x 512	
+trm02_bark02b	bark	~bark	1.91	again	3d351e	0	512 x 512	ttf02_bark02b
+trm02_bark03	bark	~bark	3.11	again	383627	0	512 x 512	ttf02_bark21
+trm02_bark04	bark	~bark	3.18	once	93948f	0	512 x 512	tcm02_bark04
+trm02_barrel01	barrel	~barrel	2.08	again	342e22	0	512 x 512	tcm02_barrel01
+trm02_bone01	bone	~bone	2.04	again	645842	0	256 x 256	
+trm02_branch02	bark	~branch	3.42	again	232118	0.86	512 x 512	tno01_branch02
+trm02_bridge01	wood	~bridge	9.08	once	4d4d45	0	512 x 512	tcm02_bridge01
+trm02_bush01	leaves	~bush	2.43	again	292908	0.56	512 x 512	
+trm02_cabbage01	food	~cabbage	1.04	once	2e442b	0.57	256 x 256	trs02_cabbage01
+trm02_cliff01	rock	~cliff	5.24	again	323120	0	512 x 512	tcm02_cliff01
+trm02_cliff02	rock	~cliff	5.12	again	302f1f	0	512 x 512	tcm02_cliff02
+trm02_collumn01	stone	~collumn	2.15	again	3e392c	0	512 x 512	
+trm02_colprt01	other	~colprt	1.69	again	91856d	0	256 x 256	
+trm02_colprt02	other	~colprt	1.12	again	8b816f	0	256 x 512	
+trm02_colprt03	other	~colprt	0.858	again	7d7568	0	256 x 128	
+trm02_corner02	stone	~corner	2.97	again	545046	0.57	512 x 512	
+trm02_crate01	crate	~crate	2.09	again	392f25	0	512 x 512	tcm02_crate01
+trm02_croses01	other	~croses	2.91	again	573917	0.43	512 x 512	
+trm02_detail1	other	~detail	4.33	once	94795f	0.57	512 x 512	ttf02_detail1
+trm02_dirt01	ground	~dirt	1.16	again	2f2610	0.21	256 x 256	
+trm02_dirt02	ground	~dirt	0	again	121211	0	512 x 512	tcm02_dirt02
+trm02_dirt03	ground	~dirt	5	again	3b2f13	0	512 x 512	tcm02_dirt03
+trm02_dirt04a	ground	~dirt	4.71	again	48391f	0.47	512 x 512	
+trm02_dirt05	ground	~dirt	5.24	again	382d1b	0.28	512 x 512	
+trm02_dirt06	ground	~dirt	5.13	again	413f2e	0	512 x 512	
+trm02_doorway01	door	~doorway	5.01	again	27241e	0	512 x 512	tcm02_doorway01
+trm02_elfroof01	roof	green scales like leaves, elven	8	again	2c2d09	0	512 x 512	
+trm02_elfwall01	plaster	beige smooth plaster with soft waves	4.65	again	7e7567	0	512 x 512	
+trm02_elfwin01	glass	gray panes with a brass grid	1.37	again	403e3a	0	512 x 512	
+trm02_fabric02	cloth	~fabric	5.37	again	8b7657	0	512 x 512	
+trm02_fence01	fence	dark fence of planks with iron bands	2.83	again	393326	0	512 x 512	
+trm02_fern	leaves	~fern	2.24	again	47492c	0.85	512 x 512	tcm02_fern
+trm02_fern01	leaves	~fern	1.36	again	4e5c1b	0.64	256 x 256	tcm02_fern01
+trm02_flowers01	leaves	~flowers	0.603	once	7a714f	0.41	512 x 512	tcm02_flowers01
+trm02_flrslabs01	stone	~flrslabs	4.91	again	444437	0	512 x 512	tcm02_flrslabs01
+trm02_flrslabs02	stone	light gray square slabs	4.24	again	a09783	0	512 x 512	
+trm02_grass01	ground	~grass	5.01	again	494421	0	512 x 512	
+trm02_grassrim01	leaves	~grassrim	1.53	again	4f4927	0.38	256 x 256	
+trm02_grassrim02	leaves	~grassrim	0.609	again	494421	0.38	256 x 128	tcm02_grassrim02
+trm02_gravel	ground	~gravel	5.01	again	4a4433	0	512 x 512	tcm02_gravel
+trm02_halfwin02	glass	dark panes, brass frame	1.64	again	3d3b34	0	512 x 512	tcm02_window02
+trm02_haybl01	straw	~haybl	0.561	again	8b744f	0	128 x 128	tts02_haybl01
+trm02_haybl02	straw	~haybl	0.731	again	8d7959	0	256 x 256	tts02_haybl02
+trm02_hole01	other	~hole	2.86	again	353021	0.16	512 x 512	
+trm02_ivy01	leaves	~ivy	1.04	again	383712	0.56	256 x 256	tcm02_ivy01
+trm02_ivy04	leaves	~ivy	3.61	again	373d02	0.81	256 x 256	tcm02_ivy04
+trm02_leaf01	leaves	~leaf	0.434	again	3f4416	0	128 x 128	
+trm02_leaf02	leaves	~leaf	0.42	again	4b551a	0	128 x 128	
+trm02_leaf03	leaves	~leaf	0.499	again	213318	0.39	64 x 64	
+trm02_leaf05	leaves	~leaf	0.869	again	363b1f	0.57	128 x 128	
+trm02_leaves02	leaves	~leaves	3.9	again	272918	0.53	512 x 512	tcm02_leaves02
+trm02_leaves03	leaves	~leaves	3.95	again	473814	0.69	512 x 512	
+trm02_lillies01	leaves	~lillies	2.6	again	263819	0.62	256 x 256	tcm02_lillies01
+trm02_litwin01	glass	window in dark planks, day	1.68	again	27231b	0	512 x 512	
+trm02_metal01	metal	~metal	1.91	again	5b5246	0	512 x 512	tcm02_metal01
+trm02_metal02	metal	green corroded bronze with rivets	1.56	again	2c3123	0	256 x 256	
+trm02_metaltop	metal	~metaltop	3.74	again	605744	0	512 x 512	tcm02_metaltop
+trm02_mush01	leaves	mushrooms, brown and white	2.35	again	453b2a	0	512 x 512	
+trm02_nature	other	~nature	1.12	again	685e4b	0.27	256 x 512	tcm02_nature
+trm02_net00	rope	wire net of diamonds, cut out	1.06	again	9f8f72	0.71	512 x 512	
+trm02_ornam01	wood	dark carved wood with a frieze	1.18	again	2a2720	0	512 x 512	
+trm02_pearl01	other	~pearl	6.61	again	bcd9d9	0.06	512 x 512	
+trm02_pillar01	stone	~pillar	3.18	again	867b68	0	512 x 512	
+trm02_planks01	wood	~planks	2.65	again	241f15	0.13	512 x 512	tcm02_planks01
+trm02_planks02	wood	~planks	2.41	again	27221a	0	512 x 512	tcm02_planks02
+trm02_planks03	wood	~planks	5.09	again	29271f	0	512 x 512	tcm02_planks03
+trm02_planks04	wood	~planks	2.81	again	231e14	0	512 x 512	tcm02_planks04
+trm02_plants	leaves	~plants	2.49	again	454e2d	0.67	256 x 256	ttf02_plants
+trm02_post03	wood	~post	3.76	again	35332b	0	256 x 256	tcm02_post03
+trm02_postlamp01	lamp	~postlamp	0.876	once	675341	0	512 x 512	tcm02_postlamp01
+trm02_pt_dirt01	ground	~pt dirt	5.2	again	3a3019	0.5	512 x 512	tcm02_pt_dirt01
+trm02_pt_grass01	ground	~pt grass	5.16	again	332d10	0.5	512 x 512	
+trm02_pt_rock01	rock	~pt rock	4.84	again	4c4837	0.53	512 x 512	
+trm02_pumpkin01	leaves	~pumpkin	0.522	again	5e3719	0	128 x 128	
+trm02_rails01	fence	~rails	1.43	again	342e2a	0.56	512 x 512	trs02_rails01
+trm02_road01	ground	~road	4.08	again	453923	0.11	512 x 512	
+trm02_road02	ground	~road	4.48	once	453a23	0.34	512 x 512	
+trm02_road03	ground	~road	4	again	463a23	0.08	512 x 512	
+trm02_road11	ground	~road	4.32	again	595745	0.13	512 x 512	
+trm02_road12	ground	~road	4.3	once	585644	0.38	512 x 512	
+trm02_road13	ground	~road	3.79	once	595745	0.1	512 x 512	
+trm02_rock01	rock	~rock	4.13	again	302d22	0	512 x 512	tcm02_rock01
+trm02_rock02	rock	~rock	5.68	again	4e4b37	0	512 x 512	
+trm02_rock03	rock	~rock	4.13	again	413f2d	0	512 x 512	
+trm02_roof02	roof	yellow brown small shingles	5.2	again	402d18	0	1024 x 1024	
+trm02_roof03	roof	~roof	3.11	again	38362a	0	1024 x 1024	
+trm02_roofin01	roof	~roofin	4.65	again	4f3925	0	256 x 256	tcm02_roofin01
+trm02_rope01	rope	~rope	0.222	again	6f6951	0	32 x 32	trs02_rope01
+trm02_rope02	rope	~rope	0.376	again	736b54	0	256 x 256	tcm02_rope02
+trm02_sand01	ground	olive sand	5	again	685938	0	512 x 512	
+trm02_shpflr1	wood	~shpflr	5.01	again	352f26	0	512 x 512	tcm02_shpflr1
+trm02_shpmisc	wood	~shpmisc	4.98	again	343028	0.13	512 x 512	
+trm02_smith01	other	~smith	2.06	again	5b554c	0	512 x 512	
+trm02_splotch01	ground	~splotch	9.82	again	3a391c	0.63	512 x 512	
+trm02_splotch02	ground	~splotch	9.6	again	3a3318	0.66	512 x 512	
+trm02_splotch03	ground	~splotch	5.01	again	55492c	0.64	512 x 512	
+trm02_stone01	stone	~stone	3.98	again	3e3f3c	0	512 x 512	
+trm02_stone02	stone	dark gray rough slabs	5.39	again	3c3b36	0	512 x 512	
+trm02_stone05	stone	~stone	3.06	again	57564c	0	512 x 512	tcm02_stone05
+trm02_stone052	stone	~stone	3.99	again	4f4f44	0	512 x 512	tcm02_stone052
+trm02_stone06	stone	~stone	2.87	again	454136	0	512 x 512	tcm02_stone06
+trm02_stone14	stone	~stone	3.34	again	50514d	0	512 x 512	
+trm02_stonemoss	leaves	~stonemoss	2.05	again	5f5b4e	0	512 x 512	tcm02_stonemoss
+trm02_stucco1	frame	~stucco	5.5	once	958974	0	512 x 512	
+trm02_thatch01	roof	dark brown thatch	3.57	again	2e261c	0	512 x 512	
+trm02_thicket01	leaves	~thicket	2.03	again	111109	0.75	512 x 512	
+trm02_tooth01	bone	~tooth	0.377	once	948771	0.27	32 x 32	
+trm02_treefol01	bark	~treefol	4.15	again	323318	0	512 x 512	tcm02_treefol01
+trm02_treefol02	bark	~treefol	3.46	again	1e2d13	0.6	512 x 512	
+trm02_treefol03	bark	~treefol	3.48	again	2a2d19	0.54	512 x 512	
+trm02_treefol04	bark	~treefol	4.06	again	3e3c1f	0.77	512 x 512	
+trm02_treefol05	bark	~treefol	4.09	again	4b5937	0.57	512 x 512	tcm02_treefol05
+trm02_treewall	bark	~treewall	4.67	again	181108	0	512 x 512	tno01_treewall
+trm02_triang01	other	~triang	3.08	once	504b41	0	512 x 512	
+trm02_tusk01	bone	~tusk	0.854	again	625440	0	256 x 256	tts02_tusk01
+trm02_typha	leaves	~typha	0.352	once	624a2e	0	64 x 128	
+trm02_vines01	leaves	~vines	2.91	again	353712	0.44	512 x 512	
+trm02_wall01	stone	~wall	3.29	again	756c57	0	512 x 512	
+trm02_wall02	plaster	light yellow plaster, old	3.21	again	aba188	0	512 x 512	tcm02_wall02
+trm02_wall03	stone	~wall	3.77	again	59534b	0	512 x 512	tcm02_wall03
+trm02_wall03a	stone	~wall	3.98	again	565049	0	512 x 512	tcm02_wall03a
+trm02_wall03b	stone	~wall	4.62	again	4d4840	0	512 x 512	tcm02_wall03b
+trm02_wall04	stone	dark green gray small blocks	3.65	again	4d4c3f	0	512 x 512	
+trm02_wall05	stone	~wall	4.37	again	615b45	0	512 x 512	
+trm02_wall06	stone	~wall	2.22	again	93876f	0	512 x 512	
+trm02_watcliff03	rock	~watcliff	3.93	again	443f2d	0	512 x 512	
+trm02_water01	water	~water	3.33	again	373a2a	0	256 x 256	
+trm02_watsand01	ground	~watsand	5.21	again	574d35	0	512 x 512	
+trm02_wbase01	other	~wbase	1.27	again	706756	0	512 x 128	
+trm02_wdbrn01	wood	~wdbrn	4.38	once	282722	0	512 x 512	tcm02_wdbrn01
+trm02_willow02	leaves	~willow	3.49	again	2b3308	0.56	512 x 512	
+trm02_windows01	glass	~windows	1.93	again	271d17	0	512 x 512	tcm02_windows01
+trm02_winwall01	glass	window in a wall of dark planks	2.57	again	27231b	0	512 x 512	
+trm02_wood01	wood	~wood	4.19	again	23201b	0	512 x 512	tcm02_wood01
+trm02_wood02	wood	dark olive wood, plain	2.11	again	2a281a	0	512 x 512	
+trm02_wood03	wood	~wood	4.32	again	584b39	0	512 x 512	
+trm02_wood04	wood	dark gray weathered grain	4.01	again	2d2b22	0	512 x 512	
+trm02_wood05	wood	~wood	2.9	again	1f1c12	0	512 x 512	tcm02_wood05
+trm02_wood07	wood	~wood	0.956	again	382f1f	0	256 x 256	tcm02_wood07
+trm02_wool01	cloth	~wool	1.28	again	7a6f57	0	512 x 256	tcm02_wool01
+trm02_wtcliff01	rock	~wtcliff	5.25	again	33311f	0	512 x 512	tcm02_wtcliff01
+trm02_wtcliff03	rock	~wtcliff	4.89	again	464231	0	512 x 512	
+trm02_wtfall01	water	~wtfall	3.31	again	9db1b5	0.29	128 x 1024	tcm02_wtfall01
+trs02_anthill	rock	~anthill	5.01	again	aeabab	0	512 x 512	
+trs02_arrowin01	glass	small gothic windows, lit, cut out	2.21	again	5d554b	0.34	512 x 512	
+trs02_bark01	bark	pale gray bark, tree	3.24	again	99968e	0	512 x 512	
+trs02_bark02	bark	bark with snow, tree	1.57	again	8c847a	0	512 x 512	
+trs02_bark02b	bark	~bark	1.91	again	8c8c79	0	512 x 512	
+trs02_bark03	bark	~bark	3.41	again	616057	0	512 x 512	
+trs02_bark04	bark	~bark	2.57	once	716c60	0.05	512 x 512	
+trs02_branch01	bark	~branch	3.83	once	5c5b50	0.92	512 x 256	
+trs02_bridge01	wood	~bridge	5.29	once	646259	0	512 x 512	
+trs02_bush01	leaves	~bush	2.43	once	37352f	0.56	512 x 512	
+trs02_cabbage01	food	~cabbage	1.04	once	2e442b	0.57	256 x 256	
+trs02_cliff01	rock	~cliff	5.26	again	7b7c75	0	512 x 512	
+trs02_cliff02	rock	~cliff	5.12	again	424239	0	512 x 512	
+trs02_detail1	other	~detail	1.01	once	94795f	0.57	512 x 512	
+trs02_dirt01	ground	~dirt	1.14	again	736d5f	0.18	256 x 256	
+trs02_dirt03	ground	~dirt	5	again	6b6a62	0	512 x 512	tts02_dirt03
+trs02_dirt04	ground	~dirt	4.6	once	dee3ee	0.53	512 x 512	
+trs02_dirt05	ground	~dirt	5.71	once	9f9a92	0.27	512 x 512	
+trs02_dirt06	ground	~dirt	5.11	again	605e55	0	512 x 512	
+trs02_doorway01	door	~doorway	11.4	again	27241e	0	512 x 512	tcm02_doorway01
+trs02_dragon01	other	~dragon	4.05	once	4c4130	0.07	512 x 512	
+trs02_fabric02	cloth	~fabric	5.22	once	766f59	0	512 x 512	
+trs02_fern	leaves	~fern	2.35	again	47492c	0.85	512 x 512	tcm02_fern
+trs02_fern01	leaves	~fern	1.28	again	4e3d16	0.64	256 x 256	
+trs02_grass01	ground	~grass	5.01	again	d5d7e1	0	1024 x 1024	
+trs02_grassrim01	leaves	~grassrim	1.53	again	c9d2d6	0.38	256 x 256	
+trs02_grassrim02	leaves	~grassrim	0.613	again	c6ced4	0.38	256 x 128	
+trs02_gravel	ground	~gravel	5.02	again	43412f	0	512 x 512	
+trs02_hole01	other	~hole	4.8	again	535548	0.1	512 x 512	
+trs02_ivy01	leaves	ivy with some snow, cut out	2.28	once	534526	0.56	256 x 256	
+trs02_ivy04	leaves	~ivy	3.61	again	373d02	0.81	256 x 256	tcm02_ivy04
+trs02_leaf01	leaves	~leaf	0.456	again	504931	0	128 x 128	
+trs02_leaf02	leaves	~leaf	0.425	again	56432c	0	128 x 128	
+trs02_leaf03	leaves	~leaf	0.499	once	5d7188	0.49	64 x 64	
+trs02_leaf05	leaves	~leaf	0.869	again	363b1f	0.57	128 x 128	trm02_leaf05
+trs02_leaves02	leaves	~leaves	2.06	again	3a3e20	0.57	512 x 512	
+trs02_leaves03	leaves	~leaves	3.75	again	473912	0.71	512 x 512	
+trs02_lillies01	leaves	~lillies	2.43	once	63788e	0.72	256 x 256	
+trs02_metal01	metal	brown and blue tarnished bronze, plain	1.91	again	4c463c	0	512 x 512	
+trs02_metal02	metal	~metal	1.56	again	2c3123	0	256 x 256	trm02_metal02
+trs02_mush01	leaves	~mush	2.4	again	453b2a	0	512 x 512	trm02_mush01
+trs02_nature	other	~nature	1.12	again	635a38	0.35	256 x 512	
+trs02_planks01	wood	~planks	2.65	again	646055	0.11	512 x 512	
+trs02_planks02	wood	~planks	2.73	again	222111	0	512 x 512	
+trs02_planks03	wood	~planks	5.04	again	29271f	0	512 x 512	tcm02_planks03
+trs02_planks04	wood	~planks	3.36	again	27251a	0	512 x 512	
+trs02_plants	leaves	~plants	2.4	again	494b3a	0.68	256 x 256	
+trs02_post03	wood	~post	3.69	again	35332b	0	256 x 256	tcm02_post03
+trs02_pt_dirt01	ground	~pt dirt	5.1	again	3a3019	0.5	512 x 512	tcm02_pt_dirt01
+trs02_pt_grass01	ground	~pt grass	5.07	again	c3c5ca	0.5	512 x 512	
+trs02_pt_rock01	rock	~pt rock	4.92	again	878a83	0.52	512 x 512	
+trs02_pumpkin01	leaves	~pumpkin	0.522	again	5e3719	0	128 x 128	trm02_pumpkin01
+trs02_rails01	fence	~rails	1.43	again	342e2a	0.56	512 x 512	
+trs02_road11	ground	~road	4.32	again	6b665b	0.16	512 x 512	
+trs02_road12	ground	~road	4.31	again	6e6960	0.45	512 x 512	
+trs02_road13	ground	~road	3.78	again	6e685d	0.13	512 x 512	
+trs02_rock01	rock	~rock	4.77	again	767775	0	512 x 512	
+trs02_rock02	rock	~rock	5.71	again	8a8d87	0	512 x 512	
+trs02_rock03	rock	~rock	3.54	again	969793	0	512 x 512	
+trs02_roof02	roof	golden brown small shingles	5.16	again	554027	0	512 x 512	
+trs02_roof03	roof	~roof	3.11	once	979694	0	512 x 512	
+trs02_rope01	rope	~rope	0.222	again	6f6951	0	32 x 32	
+trs02_rope02	rope	~rope	0.404	again	736b54	0	256 x 256	tcm02_rope02
+trs02_shpflr1	wood	~shpflr	5	again	352f26	0	512 x 512	tcm02_shpflr1
+trs02_shpmisc	wood	~shpmisc	4.9	again	343028	0.13	512 x 512	trm02_shpmisc
+trs02_splotch01	ground	~splotch	9.84	again	b2b4bc	0.66	512 x 512	tts02_splotch01
+trs02_splotch02	ground	~splotch	8.26	once	979186	0.66	512 x 512	
+trs02_stone052	stone	~stone	3.6	again	4f4f45	0	512 x 512	
+trs02_stone06	stone	~stone	2.97	again	5a594c	0	512 x 512	tts02_stone06b
+trs02_stone14	stone	~stone	0.989	again	67655d	0	512 x 512	
+trs02_stonemoss	leaves	~stonemoss	2.02	again	5d5a4b	0	512 x 512	
+trs02_thatch01	roof	~thatch	3.64	again	6c6966	0	512 x 512	tts02_thatch05
+trs02_thicket01	leaves	~thicket	2.03	again	333326	0.77	512 x 512	
+trs02_treefol01	bark	~treefol	4.15	again	564b40	0	512 x 512	tts02_treefol01
+trs02_treefol02	bark	~treefol	3.51	again	808277	0.54	512 x 512	
+trs02_treefol03	bark	~treefol	3.51	again	808681	0.66	512 x 512	
+trs02_treefol04	bark	~treefol	4.06	again	776f68	0.77	512 x 512	
+trs02_treefol05	bark	~treefol	3.43	again	828275	0.95	512 x 256	
+trs02_treewall	bark	~treewall	4.67	once	221f1a	0	512 x 512	
+trs02_tusk01	bone	~tusk	0.83	again	625440	0	256 x 256	tts02_tusk01
+trs02_typha	leaves	~typha	0.351	once	a29b98	0	64 x 128	
+trs02_wall03	stone	blue gray cut blocks	4.27	again	69675c	0	512 x 512	
+trs02_wall03a	stone	gray blocks, stained by rain	3.98	again	58564b	0	512 x 512	
+trs02_wall03b	stone	~wall	5.15	again	5c5b4f	0	512 x 512	
+trs02_wall04	stone	~wall	4.65	once	65645d	0	512 x 512	
+trs02_wall07	stone	~wall	2.61	again	72705f	0	512 x 512	
+trs02_water01	water	~water	3.33	again	283a3c	0	256 x 256	
+trs02_windows01	glass	~windows	2.24	again	2a2118	0	512 x 512	
+trs02_winwall01	glass	~winwall	2.57	again	2c2b21	0	512 x 512	
+trs02_wood01	wood	~wood	4.1	once	989695	0	512 x 512	
+trs02_wood02	wood	~wood	2.5	again	66665f	0	512 x 512	
+trs02_wood03	wood	~wood	5.31	once	888674	0	512 x 512	
+trs02_wood04	wood	~wood	2.53	again	2d2b22	0	512 x 512	trm02_wood04
+trs02_wood05	wood	dark greenish level boards	4.31	again	2c2a1e	0	512 x 512	
+trs02_wood06	wood	dark weathered wide boards, old oak	4.76	again	2c281e	0	512 x 512	
+trs02_wood07	wood	~wood	1.04	once	857c76	0	256 x 256	
+trs02_wtcliff01	rock	~wtcliff	5.24	once	5a5b55	0	512 x 512	
+trs02_wtcliff03	rock	~wtcliff	4.31	again	535142	0	512 x 512	
+trs02_wtfall01	water	~wtfall	3.31	again	9db1b5	0.29	128 x 1024	tcm02_wtfall01
+tsw01_barl01	barrel	~barl	2.09	again	4a433e	0	512 x 512	
+tsw01_blast1	ground	~blast	2.19	once	323332	0.35	512 x 512	tds01_blast1
+tsw01_blast2	ground	~blast	4.1	again	585a57	1	512 x 512	
+tsw01_blast7	ground	~blast	3.14	again	55514e	0.31	512 x 512	tds01_blast7
+tsw01_crtes01	crate	four sides of gray crates and a grate	1.21	again	3e3b35	0	512 x 512	
+tsw01_floor01	stone	blue gray square tiles, wet	5	again	484a45	0	512 x 512	
+tsw01_fog01	other	~fog	5	again	b4b4b4	0.07	256 x 256	
+tsw01_grate01	metal	dark iron grates, solid	2.17	again	2e2f2c	0	512 x 512	
+tsw01_grate02	metal	grate in a dirty floor, drain	2.24	again	312f26	0	512 x 512	
+tsw01_grate03	grate	~grate	1	again	534b45	0.37	512 x 512	tds01_grate03
+tsw01_grate1a	grate	dark fine grate, cut out	4.99	again	3a3c36	0.21	512 x 512	
+tsw01_metal01	metal	dark green gray iron with rivets	2.53	again	353732	0	512 x 512	
+tsw01_metal02	metal	~metal	2.09	again	3c2f26	0	512 x 512	
+tsw01_metal03	metal	~metal	2.78	again	3c3d38	0	512 x 512	
+tsw01_metal04	metal	blue gray checker plate, fine	2.5	again	4f514b	0	512 x 512	
+tsw01_metalgear	wheel	~metalgear	7	again	2d221c	0	512 x 512	
+tsw01_metalgear2	wheel	~metalgear	3.29	again	372d22	0	512 x 512	
+tsw01_mfen	ground	~mfen	1.75	again	2c2d29	0.58	512 x 512	
+tsw01_molten01	lava	glowing orange molten metal	2.5	again	e32d0b	0	256 x 256	
+tsw01_npipe1	metal	~npipe	2.09	again	35352f	0	512 x 512	
+tsw01_npipe2	metal	~npipe	2.43	again	3a3c36	0	512 x 512	
+tsw01_npipe3	metal	dark green gray iron, stained, plain	2.08	again	3d3f39	0	512 x 512	
+tsw01_panel01	other	~panel	0.74	again	434833	0.77	256 x 256	
+tsw01_patches	cloth	~patches	1.52	again	6a5548	0	512 x 512	
+tsw01_patchesint	cloth	~patchesint	3.1	again	1e1814	0	512 x 512	tds01_patchesint
+tsw01_pillar01	stone	~pillar	2.5	again	3d3f39	0	512 x 512	tsw01_npipe3
+tsw01_pillar1a	stone	~pillar	2.5	again	3f3d36	0	512 x 512	
+tsw01_pillar3	stone	~pillar	2.5	again	563f2b	0	512 x 512	
+tsw01_pipe03	metal	~pipe	3	again	454340	0	512 x 512	
+tsw01_pipe04	metal	~pipe	2.5	again	373532	0	512 x 512	tds01_pipe04
+tsw01_pipe6	metal	light gray corroded iron with a band	1.21	again	4a4c47	0	512 x 512	
+tsw01_pit01	other	~pit	5	again	191918	0	256 x 256	
+tsw01_scull	bone	~scull	0.869	again	4b4c42	0	256 x 256	
+tsw01_sheet	other	~sheet	1.01	again	4a3329	0	512 x 512	
+tsw01_slundge1	ground	~slundge	2.16	again	2c2c2c	0.43	512 x 512	
+tsw01_slundge2	ground	~slundge	4.28	again	212121	0.41	512 x 512	
+tsw01_statue1	stone	dark blue gray stone, plain	2.07	again	3d3f39	0	512 x 512	tsw01_npipe3
+tsw01_wall01	stone	~wall	5.25	again	563f2d	0	512 x 512	
+tsw01_wall01a	stone	~wall	3	again	433123	0	512 x 512	
+tsw01_wall02	brick	rust brown bricks, stained	3.23	again	59402c	0	512 x 512	
+tsw01_wall02a	stone	~wall	2.6	again	5f4938	0	512 x 512	
+tsw01_wall03	stone	~wall	1.32	again	42433d	0	512 x 512	
+tsw01_wall05	stone	~wall	2.5	again	39372f	0	512 x 512	
+tsw01_wall08	stone	~wall	3	again	3e3c36	0	512 x 512	
+tsw01_wall09	stone	~wall	2.57	again	574535	0	512 x 512	
+tsw01_wall09a	stone	dark gray dirty concrete, plain	2.5	again	403e34	0	512 x 512	
+tsw01_wall09b	wood	dark brown level boards	2.5	again	3f342c	0	512 x 512	
+tsw01_wallgr	stone	~wallgr	2.24	again	35342e	0	512 x 512	
+tsw01_wallm01	brick	old rust brown bricks	3.86	again	5f4531	0	512 x 512	
+tsw01_water01	water	sewage, black and violet	3.33	again	2a2327	0	256 x 256	
+tsw01_wheel02	wheel	~wheel	0.5	again	4e433b	0.53	256 x 256	
+tsw01_wood1	wood	broken gray boards	2.16	again	5e5951	0	512 x 512	
+tsw01_wood2	wood	gray yellow narrow level boards	2.5	again	686358	0	512 x 512	
+ttd01_adobe01	plaster	yellow clay, adobe	3.65	again	ba9771	0	512 x 512	
+ttd01_barel	barrel	red staves with iron hoops	2.05	again	764431	0	256 x 256	
+ttd01_bark01	bark	~bark	1.83	again	513d30	0	128 x 128	
+ttd01_bark02	bark	~bark	2.46	again	483221	0	128 x 128	
+ttd01_bigtent01	cloth	~bigtent	12.1	once	908978	0	512 x 512	
+ttd01_bigtent02	cloth	~bigtent	10.4	once	aea695	0	512 x 512	
+ttd01_bridge01	wood	~bridge	3.64	again	684f43	0.21	128 x 128	
+ttd01_cactus01	leaves	~cactus	0.12	again	626529	0	64 x 256	
+ttd01_cactus02	leaves	~cactus	0.455	again	595e33	0	128 x 256	
+ttd01_caravan01	wood	~caravan	2.98	again	4f4a34	0	512 x 512	ttr01_caravan01
+ttd01_caravan02	wood	~caravan	2.92	again	754c3e	0	512 x 512	ttr01_caravan02
+ttd01_cblock01	brick	~cblock	7.97	again	bc9387	0	512 x 512	
+ttd01_cblock02	brick	~cblock	7.48	again	b49b88	0	512 x 512	
+ttd01_cblock03	brick	~cblock	6.91	once	beb2ac	0	512 x 512	
+ttd01_cblock04	brick	~cblock	7.89	once	ac9c8e	0	512 x 512	
+ttd01_cblock05	brick	~cblock	2.62	again	cbc5c0	0	512 x 512	
+ttd01_chasm01	rock	~chasm	5.23	again	4b3428	0	512 x 512	
+ttd01_cliff01	rock	~cliff	5.35	once	795641	0	512 x 512	
+ttd01_cliff02	rock	red brown cliff in layers, canyon	5.1	again	76523f	0	512 x 512	
+ttd01_crtes01	crate	~crtes	1.7	again	73503d	0	128 x 128	
+ttd01_crvn02f	wood	~crvn	3.26	again	73493c	0	512 x 512	ttr01_crvn02f
+ttd01_crvn02rf	roof	~crvn02rf	2.78	again	86624f	0	512 x 512	ttr01_crvn02rf
+ttd01_detail0	other	~detail	2.59	again	90704f	0	128 x 128	
+ttd01_doorway	door	~doorway	4.84	again	211c18	0	256 x 256	
+ttd01_driedmud01	ground	dried cracked mud, orange	3.34	again	9a7857	0	512 x 512	
+ttd01_evil02	stone	~evil	3.66	again	60494c	0	128 x 128	
+ttd01_evil04	stone	~evil	4.05	again	735858	0	128 x 128	
+ttd01_evil05	stone	~evil	3.47	again	634543	0	128 x 128	
+ttd01_fabric	cloth	~fabric	4.3	again	665044	0	128 x 128	
+ttd01_facade01	other	~facade	5.31	again	754c38	0	512 x 512	
+ttd01_fence02	fence	~fence	1.02	again	54403e	0.6	64 x 64	
+ttd01_floor01	stone	~floor	5	again	bd9969	0	512 x 512	
+ttd01_glas02	glass	~glas	2.19	again	615651	0	64 x 64	
+ttd01_grassrim02	leaves	~grassrim	1.71	once	a6865e	0	128 x 128	
+ttd01_gravel01	ground	large pebbles	2.52	again	746755	0	128 x 128	
+ttd01_leaf01	leaves	~leaf	0.542	again	4a4b1c	0	16 x 16	
+ttd01_leave01	other	~leave	0.154	once	5b6e20	0	128 x 128	
+ttd01_log01	bark	~log	0.991	again	413025	0	64 x 64	
+ttd01_logend	bark	~logend	0.98	once	533826	0	64 x 64	
+ttd01_market01	food	~market	8.12	again	584333	0	512 x 512	
+ttd01_metal00	metal	~metal	2.72	again	7d5043	0	128 x 128	
+ttd01_metl03	metal	~metl	5	again	35352c	0	128 x 128	
+ttd01_oasis01	other	~oasis	3.25	again	786f40	0.6	512 x 512	
+ttd01_parts01	other	~parts	5.17	again	817269	0.12	512 x 512	
+ttd01_patches	hide	sewn patches of brown hide, leather	1.52	again	695447	0	128 x 128	
+ttd01_plank02	wood	~plank	1.47	again	5d4a3f	0	128 x 128	
+ttd01_rckwll01	rock	~rckwll	2.9	again	b08e6b	0	512 x 512	
+ttd01_rcroof	roof	red round clay tiles	3.51	again	673938	0	512 x 512	
+ttd01_road01	ground	~road	4.37	again	b3895a	0.16	512 x 512	
+ttd01_road02	ground	~road	4.48	again	b3885a	0.46	512 x 512	
+ttd01_road03	ground	~road	3.93	again	b2875a	0.1	512 x 512	
+ttd01_rock00	rock	~rock	4	again	82604f	0	512 x 512	
+ttd01_rock03a	rock	yellow brown cliff, large shapes	4.87	again	56493c	0	256 x 256	
+ttd01_rock04	rock	~rock	6.5	once	b18b66	0	512 x 512	
+ttd01_rock04b	rock	~rock	4.79	once	4e3d2b	0	512 x 512	
+ttd01_skull01	bone	~skull	1.1	again	b2a68c	0	32 x 32	
+ttd01_skull02	bone	~skull	1.35	again	aa9f89	0	32 x 32	
+ttd01_splotch01	ground	~splotch	5.36	again	bda17b	0.58	128 x 128	
+ttd01_splotch03	ground	~splotch	5.3	once	866e48	0.48	512 x 512	
+ttd01_splotch04	ground	~splotch	5	again	a17f59	0.58	512 x 512	
+ttd01_stcco_w01	frame	~stcco w	3.43	again	ab8c5f	0	512 x 512	
+ttd01_stcco_w02	frame	~stcco w	5.51	again	a48f68	0	512 x 512	
+ttd01_tent01	cloth	~tent	7.2	once	ada491	0	512 x 512	tdr01_i_tnt03
+ttd01_tower01	other	~tower	5.13	again	a7885b	0	512 x 512	
+ttd01_trnchrim01	other	~trnchrim	2.57	again	d3c1ae	0	256 x 256	
+ttd01_tusk01	bone	yellow ivory, old parchment, plain	1.7	again	bf9f71	0	256 x 256	
+ttd01_wall01	stone	yellow brown field stones	4.81	again	916c49	0	128 x 128	
+ttd01_water01	water	green water	4.17	again	7a8757	0	128 x 128	
+ttd01_wdwhl01	wheel	~wdwhl	2.44	again	544138	0	512 x 512	ttr01_wdwhl01
+ttd01_window01	glass	~window	1.37	again	4a3c36	0	64 x 64	
+ttd01_wood01	wood	brown weathered planks, cracks	2.15	again	644935	0	128 x 128	
+ttd01_wood04	wood	~wood	5.14	again	5d4e3d	0	512 x 512	
+ttd01_wood1	wood	~wood	1.41	again	615a54	0	128 x 128	
+ttd01_wood2	wood	pale gray level boards, worn	2.45	again	7a6e5f	0	128 x 128	
+ttd01_wtrgrad	shadow	~wtrgrad	1.99	again	77794f	0.28	128 x 128	
+ttf01_barel	barrel	~barel	2.2	again	764431	0	512 x 512	tin01_barel
+ttf01_bark01	bark	red gray bark, tree	2.18	again	523d30	0	512 x 512	
+ttf01_bark02	bark	~bark	2.31	again	493322	0	512 x 512	
+ttf01_bark03	bark	~bark	2.39	once	2f2118	0	512 x 512	
+ttf01_bark04	bark	gray bark with moss, tree	2.61	again	453c2a	0	512 x 512	
+ttf01_bridge01	wood	~bridge	3.64	again	684f43	0.21	512 x 512	
+ttf01_chain00	chain	~chain	0.359	again	2f2f2f	0.65	128 x 128	
+ttf01_chasm01	rock	~chasm	5.25	again	382f2b	0	512 x 512	
+ttf01_cliff01	rock	~cliff	5.33	once	5c4d43	0	512 x 512	
+ttf01_cliff02	rock	gray brown upright cliff	5.35	again	68564f	0	512 x 512	
+ttf01_detail0	other	~detail	2.13	again	90704f	0	512 x 512	
+ttf01_detail1	other	~detail	3.62	once	968b5c	0.55	256 x 256	
+ttf01_fabric	cloth	~fabric	4.15	again	685144	0	512 x 512	
+ttf01_fern01	leaves	~fern	1.3	again	44460e	0.64	128 x 128	
+ttf01_floor01	stone	~floor	5	again	503717	0	512 x 512	
+ttf01_floor02	stone	~floor	5.02	again	5d4728	0	512 x 512	
+ttf01_glas03	glass	leaded diamonds with a frame, lit orange and day gray	1.89	once	574337	0	256 x 256	
+ttf01_grass01	ground	~grass	5	again	282908	0	512 x 512	
+ttf01_grassrim01	leaves	~grassrim	1.56	again	352909	0.46	128 x 128	
+ttf01_grassrim02	leaves	~grassrim	2.55	again	b1a699	0	256 x 256	
+ttf01_gravel01	ground	~gravel	3.34	again	736654	0	512 x 512	
+ttf01_leaf01	leaves	~leaf	0.513	again	4c4d1c	0	64 x 64	ttr01_leaf01
+ttf01_log01	bark	~log	2.85	again	413025	0	256 x 256	
+ttf01_logend	bark	~logend	1.21	once	523725	0	128 x 128	
+ttf01_logend2	bark	~logend	0.572	once	674c33	0	256 x 256	
+ttf01_metal00	metal	red painted plates with rivets	3.78	again	7d5042	0	512 x 512	
+ttf01_net00	rope	~net	4.48	again	5e4739	0.49	512 x 512	tin01_net
+ttf01_plank02	wood	~plank	4.38	again	5d493f	0	512 x 512	
+ttf01_plank03	wood	~plank	4.68	again	5e4739	0	512 x 512	
+ttf01_plants	leaves	~plants	2.63	once	5b6939	0.77	256 x 256	
+ttf01_road01	ground	~road	4.37	again	785744	0.16	512 x 512	
+ttf01_road02	ground	~road	4.48	again	775542	0.46	512 x 512	
+ttf01_road03	ground	~road	3.93	again	755340	0.1	512 x 512	
+ttf01_rock	rock	~rock	2.61	once	5b5146	0	512 x 512	
+ttf01_rock00	rock	light brown smooth rock	5	again	756456	0	512 x 512	
+ttf01_rock01	rock	~rock	2.23	again	7a6a5c	0	256 x 256	
+ttf01_rock02	rock	gray brown rough rock	2.01	again	685a52	0	256 x 256	
+ttf01_rock04	rock	~rock	6.5	once	7e7463	0	512 x 512	
+ttf01_rock04b	rock	~rock	4.79	once	36322c	0	512 x 512	
+ttf01_roof02	roof	gray rough shingles, thick	3.13	again	443d30	0	512 x 512	
+ttf01_skel	bone	two skeletons, cut out	2.57	again	614d34	0.76	512 x 512	
+ttf01_skull01	bone	~skull	1.08	again	b2a68c	0	128 x 128	
+ttf01_skull02	bone	~skull	1.37	again	aa9f89	0	128 x 128	
+ttf01_slabs02	stone	~slabs	4.63	again	68523e	0	512 x 512	
+ttf01_splotch01	ground	~splotch	7.76	again	60522f	0.62	512 x 512	
+ttf01_stone052	stone	~stone	4.03	again	515142	0	512 x 512	
+ttf01_treefol02	bark	~treefol	4.82	again	303517	0.59	512 x 512	ttr01_treefol02
+ttf01_treefol03	bark	~treefol	2.8	once	584e29	0.75	512 x 512	
+ttf01_water01	water	black water	3.34	again	151515	0	256 x 256	
+ttf01_webs	web	~webs	6.31	again	a8a290	0.74	512 x 512	tdc01_alpha
+ttf01_wood2	wood	pale beige level boards	3.03	again	7a6e5f	0	512 x 512	
+ttf02_barel	barrel	~barel	2.2	again	32301e	0	512 x 512	
+ttf02_bark01	bark	~bark	3.01	again	39311f	0	512 x 512	trm02_bark01
+ttf02_bark02	bark	~bark	1.77	again	38301d	0	512 x 512	trm02_bark02
+ttf02_bark02b	bark	bark with green moss, tree	1.77	again	3d351e	0	512 x 512	
+ttf02_bark03	bark	~bark	3.4	again	2b2b20	0	512 x 512	
+ttf02_bark04	bark	~bark	1.96	again	56563e	0	512 x 512	
+ttf02_bark11	bark	~bark	12.4	once	372e24	0	512 x 512	
+ttf02_bark21	bark	gray green deep bark, tree	2.57	again	383627	0	512 x 512	
+ttf02_bark22	bark	~bark	2.79	again	393726	0	512 x 512	
+ttf02_bark23	bark	~bark	2.39	once	29281c	0	512 x 512	
+ttf02_beams01	wood	~beams	9.09	again	6b5a37	0	1024 x 1024	
+ttf02_bridge01	wood	~bridge	3.64	again	382719	0.21	512 x 512	
+ttf02_burlap01	cloth	~burlap	4.86	again	896d44	0	512 x 512	
+ttf02_burlap02	cloth	~burlap	5.84	again	351e14	0	512 x 512	
+ttf02_bush01	leaves	~bush	6.99	once	3f4c0a	0.9	1024 x 1024	
+ttf02_chain01	chain	~chain	0.658	again	848484	0.9	256 x 512	
+ttf02_chasm01	rock	~chasm	38.1	again	17150c	0	1024 x 1024	
+ttf02_chasm02	rock	~chasm	5.23	again	242317	0	512 x 512	
+ttf02_cliff01	rock	~cliff	5.3	again	3c3923	0	512 x 512	
+ttf02_cliff02	rock	dark mossy cliff	5.01	again	3e3c27	0	512 x 512	
+ttf02_corner01	stone	~corner	1.79	again	58554c	0.73	512 x 512	tcm02_corner01
+ttf02_deck01	wood	~deck	9.91	again	595236	0	1024 x 1024	
+ttf02_deck02	wood	~deck	13	again	60523a	0	1024 x 1024	
+ttf02_deck03	wood	~deck	12	again	5d4f39	0	1024 x 1024	
+ttf02_deck04	wood	~deck	15.8	again	5a5235	0	1024 x 1024	
+ttf02_deck05	wood	~deck	11.5	again	5b5334	0	1024 x 1024	
+ttf02_deck06	wood	~deck	11.6	again	63593c	0	1024 x 1024	
+ttf02_deck07	wood	~deck	13.3	again	5b5236	0	1024 x 1024	
+ttf02_detail0	other	~detail	2.46	again	735d41	0	512 x 512	
+ttf02_detail1	other	~detail	3.44	once	94795f	0.57	512 x 512	
+ttf02_dirt11	ground	~dirt	10.6	again	322c19	0.55	512 x 512	tts02_dirt04
+ttf02_doorwy03	door	~doorwy	7.07	again	4d452f	0	512 x 512	
+ttf02_doorwy04	door	~doorwy	9.55	again	68583f	0	512 x 512	
+ttf02_fabric	cloth	~fabric	4.01	again	8b7657	0	512 x 512	trm02_fabric02
+ttf02_fern01	leaves	~fern	1.41	again	474a1c	0.64	256 x 256	
+ttf02_fern03	leaves	~fern	3.6	again	47492c	0.85	512 x 512	tcm02_fern
+ttf02_floor01	stone	~floor	5	again	2f230f	0	512 x 512	
+ttf02_floor02	stone	~floor	5.06	again	382f1b	0.14	512 x 512	
+ttf02_glas03	glass	dark windows with a warm light, wooden frame	1.87	again	30241d	0	512 x 512	
+ttf02_glass01	glass	~glass	2.28	again	474947	0.01	512 x 512	
+ttf02_glass02	glass	~glass	2.19	again	656673	0	512 x 512	
+ttf02_grass01	ground	dark green grass	5.01	again	2a280d	0	512 x 512	
+ttf02_grassrim01	leaves	~grassrim	1.47	again	332c14	0.49	128 x 128	
+ttf02_grassrim02	leaves	~grassrim	2.55	again	342b19	0	512 x 512	
+ttf02_grassrim03	leaves	~grassrim	1.21	again	2a2b10	0.47	128 x 64	
+ttf02_gravel01	ground	~gravel	3.34	again	4a4433	0	512 x 512	tcm02_gravel
+ttf02_leaf01	leaves	~leaf	0.529	again	3f4416	0	128 x 128	trm02_leaf01
+ttf02_leaves02	leaves	round bunch of leaves, cut out	4.42	again	3a3e1a	0.55	512 x 512	
+ttf02_leaves03	leaves	leaves on branches, cut out	3.87	again	463912	0.71	512 x 512	
+ttf02_log01	bark	~log	0.991	again	22160f	0	512 x 512	
+ttf02_log02	bark	~log	3.05	again	181a0c	0	512 x 512	
+ttf02_logend	bark	~logend	1.89	again	382f1f	0	256 x 256	tcm02_wood07
+ttf02_logend2	bark	~logend	3.56	again	3e3623	0	256 x 256	
+ttf02_metal00	metal	dark green gray plates with rivets	3.72	again	373b32	0	512 x 512	
+ttf02_monumnt1	other	~monumnt	18.7	again	47473a	0	1024 x 1024	
+ttf02_mush01	leaves	mushrooms, red with white dots	2.4	again	583720	0	512 x 512	
+ttf02_net00	rope	~net	4.5	again	857159	0.69	512 x 512	
+ttf02_oakleaf1	leaves	~oakleaf	4.29	once	4b5f1f	0.75	512 x 512	
+ttf02_plank02	wood	~plank	4.38	again	32301d	0	512 x 512	
+ttf02_plank03	wood	~plank	4.68	again	373522	0	512 x 512	
+ttf02_planks01	wood	~planks	4.13	again	4e3f2d	0	512 x 512	
+ttf02_plant01	leaves	~plant	10.7	again	555d20	0.87	1024 x 1024	
+ttf02_plant02	leaves	climbing plants, cut out	3.08	once	485d04	0.82	512 x 512	
+ttf02_plant03	leaves	~plant	4.69	once	485023	0.86	1024 x 1024	
+ttf02_plant04	leaves	~plant	4.45	once	355203	0.73	512 x 512	
+ttf02_plants	leaves	~plants	2.52	again	454e2d	0.67	256 x 256	
+ttf02_ramp01	other	~ramp	12.4	again	2c2819	0	1024 x 1024	
+ttf02_ramp02	other	~ramp	14.4	again	1b1709	0	1024 x 1024	
+ttf02_road01	ground	~road	4.46	again	3d311a	0.16	512 x 512	
+ttf02_road02	ground	~road	4.48	again	3e311a	0.44	512 x 512	
+ttf02_road03	ground	~road	3.93	again	3a2f19	0.13	512 x 512	
+ttf02_rock	rock	~rock	2.6	again	3a3727	0	512 x 512	
+ttf02_rock00	rock	~rock	3	again	474332	0	512 x 512	tts02_rock03
+ttf02_rock01	rock	~rock	2.48	again	504e3f	0	256 x 256	
+ttf02_rock02	rock	gray rock in layers with moss	5	again	5f5a4a	0	512 x 512	
+ttf02_rock04	rock	~rock	6.5	once	5b5235	0	512 x 512	
+ttf02_rock04b	rock	~rock	4.79	once	262317	0	512 x 512	
+ttf02_roof02	roof	~roof	3.51	again	38362a	0	1024 x 1024	trm02_roof03
+ttf02_shroom	leaves	~shroom	1.85	again	453b2a	0	512 x 512	trm02_mush01
+ttf02_shroom01	leaves	~shroom	2.99	once	b98c72	0	512 x 512	
+ttf02_shutter1	other	~shutter	2.62	again	1b1506	0	512 x 512	
+ttf02_shutter2	other	~shutter	2.66	again	3c342a	0	1024 x 1024	
+ttf02_shutters01	other	~shutters	1.32	again	312a21	0	512 x 512	tcm02_shutters01
+ttf02_skel	bone	~skel	2.27	again	58572f	0.76	512 x 512	
+ttf02_skeltorso	bone	~skeltorso	0.524	once	8a7754	0	256 x 256	
+ttf02_skull01	bone	~skull	1.11	once	9c946f	0	256 x 256	
+ttf02_skull02	bone	~skull	1.37	again	aba08a	0	128 x 128	
+ttf02_slabs02	stone	~slabs	4.63	again	454132	0	512 x 512	
+ttf02_splotch01	ground	~splotch	7.76	again	3a3217	0.66	1024 x 1024	
+ttf02_stone01	stone	~stone	3.4	again	767262	0	512 x 512	
+ttf02_stone02	stone	~stone	4.34	again	62514d	0	512 x 512	
+ttf02_stone03	stone	~stone	4.66	again	434632	0	512 x 512	
+ttf02_stone04	stone	~stone	4.07	again	58533e	0	512 x 512	
+ttf02_stone05	stone	~stone	2.51	again	766955	0	512 x 512	
+ttf02_stone051	stone	~stone	2.6	again	57584d	0	512 x 512	
+ttf02_stone052	stone	~stone	3.86	again	4f5045	0	512 x 512	
+ttf02_stone06	stone	~stone	1.27	again	adaba6	0	1024 x 1024	
+ttf02_stump01	bark	~stump	2.65	again	cfb792	0	512 x 512	
+ttf02_stwall01	stone	~stwall	3.37	again	64543c	0	512 x 512	
+ttf02_thicket01	leaves	~thicket	2.01	again	111109	0.75	512 x 512	trm02_thicket01
+ttf02_tree01	bark	~tree	41.7	again	282417	0	1024 x 1024	
+ttf02_treefol01	bark	~treefol	3.52	again	1c260f	0.67	512 x 512	
+ttf02_treefol02	bark	~treefol	3.51	again	3f4830	0.71	512 x 512	
+ttf02_treefol03	bark	~treefol	3.44	again	404216	0.34	512 x 512	
+ttf02_treefol04	bark	~treefol	4.03	again	3e3c1f	0.78	512 x 512	
+ttf02_treefol06	bark	~treefol	2.18	again	55502a	0.75	512 x 512	
+ttf02_treefol07	bark	~treefol	4.1	again	423602	0.57	512 x 512	
+ttf02_treehs01	bark	~treehs	61.2	again	2f2a1b	0	2048 x 2048	
+ttf02_treehs02	bark	~treehs	95.7	again	494333	0	2048 x 2048	
+ttf02_treehs03	bark	~treehs	56.1	again	3c392a	0	2048 x 2048	
+ttf02_trim01	stone	~trim	1.7	again	3d392b	0	512 x 512	
+ttf02_walkwy01	other	~walkwy	10	again	6a5b39	0	1024 x 1024	
+ttf02_webs	web	~webs	6.95	again	a8a28f	0.74	512 x 512	
+ttf02_window01	glass	~window	4.34	again	271c08	0	512 x 512	
+ttf02_window02	glass	~window	4.83	again	1f1507	0	512 x 512	
+ttf02_window03	glass	~window	6.08	again	4b3a27	0	512 x 512	
+ttf02_window04	glass	~window	5.81	again	312c20	0	1024 x 1024	
+ttf02_wood2	wood	mossy level boards	3	again	423d31	0	512 x 512	
+ttf02_wtcliff01	rock	~wtcliff	5.69	again	403e29	0	512 x 512	
+tti01_evil02	stone	~evil	4.35	again	8b878c	0	512 x 512	
+tti01_evil03	metal	violet plates with rows of spikes, frost	2.62	again	6f6063	0	512 x 512	
+tti01_evil04	stone	~evil	4	again	867678	0	512 x 512	
+tti01_icealpha	ice	~icealpha	4.54	again	b5c8cf	0.56	512 x 512	
+tti01_iceclear	ice	pale blue clear ice	3.9	again	b3c5c8	0.02	512 x 512	
+tti01_iceclear2d	ice	~iceclear	4.49	once	5c6668	0	512 x 512	
+tti01_icefloor	ice	pale blue ice	5	again	c0d4db	0	512 x 512	
+tti01_icetrim	ice	~icetrim	1.62	again	c2d6dc	0.39	256 x 256	
+tti01_metaltop	metal	~metaltop	3.34	again	746968	0	512 x 512	
+tti01_metl03	metal	~metl	4.99	again	34342c	0	256 x 256	
+tti01_rock3	rock	blue gray rock, ice cave	3.66	again	464a4f	0	512 x 512	ttu01_rock3
+tti01_rock32dark	rock	~rock32dark	4.48	again	242629	0	512 x 512	
+tti01_stone05	stone	~stone	2.52	again	868584	0	512 x 512	
+tti01_stone06	stone	~stone	4	again	9b8d83	0	512 x 512	
+tti01_wall02	stone	orange tiles with frost	4	again	c09e8d	0	512 x 512	
+ttr01_anthill	rock	~anthill	5.01	again	5f4c30	0	512 x 512	
+ttr01_bark01	bark	~bark	4.28	again	53392a	0	512 x 512	tcn01_bark02
+ttr01_bark02	bark	~bark	5.51	again	49382c	0	512 x 512	
+ttr01_barl02	barrel	light brown staves and lid	4.2	again	795a49	0	512 x 512	
+ttr01_branches	bark	~branches	2.11	again	100400	0.79	256 x 256	
+ttr01_brick01	brick	~brick	3	again	936b50	0	512 x 512	tts01_brick01
+ttr01_brick02	brick	orange red bricks, dirty foot	3.25	again	7f5742	0	512 x 512	
+ttr01_bridge01	wood	~bridge	3.51	again	6c6459	0	512 x 512	
+ttr01_bridge02	wood	brown bridge boards with a beam at the side	3.11	again	5c4130	0	512 x 512	
+ttr01_caravan01	wood	side of a green wagon with a window	2.98	again	4f4a34	0	512 x 512	
+ttr01_caravan02	wood	~caravan	2.92	again	754c3e	0	512 x 512	
+ttr01_chain01	chain	one dark iron link, cut out	0.0802	again	312b2b	0.59	64 x 64	
+ttr01_crate01	crate	four sides of orange crates, one with a lock	3	again	794f3b	0	512 x 512	
+ttr01_crvn01rf	roof	~crvn01rf	5.22	again	56513c	0	512 x 512	
+ttr01_crvn01u	wood	~crvn	2.12	again	663d2d	0	512 x 512	
+ttr01_crvn02f	wood	front of a red wagon with a door	3.26	again	73493c	0	512 x 512	
+ttr01_crvn02rf	wood	reddish smooth planks with nails	1.83	again	86624f	0	512 x 512	
+ttr01_crystal01	rock	~crystal	3.53	once	777076	0.54	512 x 512	
+ttr01_dirt01	ground	~dirt	5.6	once	846449	0	512 x 512	
+ttr01_dirt03	ground	~dirt	5	again	3f2617	0	512 x 512	
+ttr01_dirt04	ground	~dirt	4.72	again	705136	0.55	512 x 512	
+ttr01_dirt05	ground	~dirt	5.2	again	77593e	0.39	512 x 512	
+ttr01_dirt06	ground	~dirt	1.14	again	341d10	0.21	128 x 128	
+ttr01_door01	door	~door	3.54	again	7b4933	0	512 x 512	
+ttr01_doorway	door	~doorway	3.03	again	211c18	0	512 x 512	
+ttr01_flag01	flag	white and blue flag, torn edge	1.26	once	a3b29c	0.11	128 x 128	
+ttr01_flgstn01	flag	~flgstn	5.01	again	97948f	0	512 x 512	
+ttr01_flowers01	leaves	garden flowers, red and violet, cut out	1.49	again	604048	0.37	128 x 128	
+ttr01_grass02	ground	~grass	5	again	4f4c26	0	512 x 512	
+ttr01_grassrim01	leaves	~grassrim	1.59	again	6e5b57	0.51	128 x 128	
+ttr01_grate01	grate	~grate	0.313	again	403536	0.61	64 x 64	tcn01_grate01
+ttr01_haybl01	straw	~haybl	0.705	again	a08341	0	128 x 128	
+ttr01_haybl02	straw	~haybl	0.935	once	8f773e	0	128 x 128	
+ttr01_leaf01	leaves	green reed, stalk	0.593	again	4c4d1c	0	64 x 64	
+ttr01_leaf02	leaves	~leaf	0.542	again	767830	0	64 x 64	
+ttr01_leaf03	leaves	~leaf	0.499	once	5a632d	0	64 x 64	
+ttr01_logend	bark	~logend	0.756	again	5b463e	0	128 x 128	
+ttr01_material01	cloth	light gray canvas with folds, sail	3.03	again	8f9191	0	512 x 512	
+ttr01_metaltop	metal	violet gray metal, plain	3.34	again	554745	0	512 x 512	
+ttr01_net01	rope	~net	0.287	again	2d2104	0.79	64 x 64	
+ttr01_plaster02	plaster	~plaster	5.03	again	b89f88	0	512 x 512	
+ttr01_plaster04	frame	pinkish plaster between dark posts	3.24	again	927f70	0	512 x 512	
+ttr01_post01	wood	~post	3.03	once	515850	0	256 x 256	
+ttr01_post02	wood	gray green weathered wood	3.09	again	665b4d	0	256 x 256	
+ttr01_pumpkin01	leaves	~pumpkin	0.528	again	ad730f	0	128 x 128	
+ttr01_rail01	fence	bronze fence with spear heads, cut out	1.55	again	574241	0.58	512 x 512	
+ttr01_rail02	fence	bronze fence with curves, cut out	1.57	again	564544	0.49	512 x 512	
+ttr01_road01	ground	~road	4.32	again	906a54	0.16	512 x 512	
+ttr01_road02	ground	~road	4.48	again	8e6952	0.46	512 x 512	
+ttr01_road03	ground	~road	4	again	8d6750	0.1	512 x 512	
+ttr01_rock00	rock	~rock	5.03	again	a5866b	0	512 x 512	
+ttr01_roof02	roof	gray brown shingles	3.4	again	66544a	0	512 x 512	
+ttr01_rope01	rope	~rope	0.0706	again	9c7d5a	0	32 x 32	
+ttr01_runes	rune	stone runes, cut out	1.76	again	4a3f37	0.71	128 x 128	
+ttr01_spear	other	~spear	1.56	once	73635c	0	128 x 128	
+ttr01_splotch01	ground	~splotch	9.99	again	4d4122	0.66	512 x 512	
+ttr01_stone05	stone	gray blocks with mortar, brown foot	3.46	again	6b6967	0	512 x 512	
+ttr01_stone06	stone	~stone	4.23	again	8a786c	0	512 x 512	
+ttr01_tomb01	stone	~tomb	2.88	again	726551	0	512 x 512	
+ttr01_treefol01	bark	~treefol	4.16	again	3e3e20	0	512 x 512	
+ttr01_treefol02	bark	~treefol	4.86	again	303517	0.59	512 x 512	
+ttr01_treefol03	bark	~treefol	3.76	again	404122	0.26	512 x 512	
+ttr01_treefol04	bark	~treefol	1.29	again	643300	0.47	256 x 256	
+ttr01_treewall	bark	~treewall	3.88	again	211c12	0	512 x 512	
+ttr01_trim01	wood	carved red brown boards with bands of ornament	0.998	again	6c4b3e	0	256 x 256	
+ttr01_trim02	stone	~trim	0.676	again	3b3b3b	0	128 x 128	
+ttr01_tusk01	bone	~tusk	1.49	again	c09f71	0	256 x 256	
+ttr01_wall01	stone	~wall	3.42	again	926c49	0	512 x 512	
+ttr01_wall02	stone	orange terracotta tiles	4.78	again	a97359	0	512 x 512	
+ttr01_watcliff	rock	~watcliff	3.91	again	6d5d4e	0	512 x 512	
+ttr01_water01	water	gray blue water	3.33	again	43555b	0	256 x 256	
+ttr01_wdfence	fence	brown fence of planks with iron bands	4.01	again	663f25	0	512 x 512	
+ttr01_wdwhl01	wheel	wooden cart wheel with a hub	2.44	again	544138	0	512 x 512	
+ttr01_window01	glass	~window	1.4	again	4a3c36	0	256 x 256	
+ttr01_wood01	wood	light brown planks	3.24	again	694d38	0	512 x 512	
+ttr01_wood02	wood	golden orange boards, pine	2.94	again	a37946	0	256 x 256	
+ttr01_wood03	wood	old boards, white paint peeling off	4.99	again	57462f	0	512 x 512	
+tts01_anthill	rock	~anthill	5	again	d1cfd5	0	512 x 512	
+tts01_bark01	bark	~bark	4.24	again	745f53	0	512 x 512	
+tts01_bark02	bark	~bark	5.09	again	4c3d30	0	512 x 512	
+tts01_barl02	barrel	~barl	2.8	again	795a49	0	512 x 512	ttr01_barl02
+tts01_branches	bark	~branches	2.06	again	0f0600	0.79	256 x 256	
+tts01_brick01	brick	orange brown bricks	3.6	again	936b50	0	512 x 512	
+tts01_bridge02	wood	~bridge	3.26	again	765f55	0	512 x 512	
+tts01_caravan01	wood	~caravan	2.97	again	4f4a34	0	512 x 512	ttr01_caravan01
+tts01_caravan02	wood	~caravan	2.92	again	754c3e	0	512 x 512	ttr01_caravan02
+tts01_cobb03	stone	~cobb	3.98	again	79756e	0	256 x 256	
+tts01_crtes01	crate	~crtes	3	again	74503e	0	512 x 512	tcn01_crtes01
+tts01_crvn02f	wood	~crvn	3.26	again	73493c	0	512 x 512	ttr01_crvn02f
+tts01_crvn02rf	roof	~crvn02rf	3.01	again	86624f	0	512 x 512	ttr01_crvn02rf
+tts01_crystal01	rock	~crystal	3.53	once	515b68	0.27	512 x 512	tdm01_crystal01
+tts01_dirt01	ground	~dirt	5.52	once	8b6d55	0	512 x 512	
+tts01_dirt03	ground	~dirt	5.05	again	b5aea8	0	512 x 512	
+tts01_dirt04	ground	~dirt	4.72	again	705136	0.55	512 x 512	ttr01_dirt04
+tts01_dirt05	ground	~dirt	5.2	again	77593e	0.39	512 x 512	ttr01_dirt05
+tts01_doorway	door	~doorway	3.61	again	211c18	0	256 x 256	tcn01_doorway
+tts01_evil02	stone	~evil	3.71	again	60494c	0	512 x 512	tcn01_evil02
+tts01_evil04	stone	~evil	4.05	again	725758	0	512 x 512	tcn01_evil04
+tts01_evil05	stone	~evil	3.47	again	634544	0	512 x 512	tcn01_evil05
+tts01_fence02	fence	~fence	1.03	again	574140	0.62	256 x 256	
+tts01_flag01	flag	~flag	1.79	once	a2b19c	0.1	128 x 128	
+tts01_flgstn01	stone	light gray square flagstones, clean	2.5	again	96948e	0	256 x 256	
+tts01_flowers01	leaves	~flowers	1.49	again	604148	0.37	128 x 128	
+tts01_grass02	ground	~grass	5	again	dde2e7	0	512 x 512	
+tts01_grassrim01	leaves	~grassrim	1.56	again	b7a7b4	0.51	128 x 128	
+tts01_grassrim02	leaves	~grassrim	1.81	again	4e4b26	0.73	32 x 32	
+tts01_grate01	grate	~grate	0.313	again	3d3233	0.59	32 x 32	
+tts01_haybl01	straw	~haybl	0.701	again	a08342	0	128 x 128	
+tts01_haybl02	straw	~haybl	0.894	once	90783f	0	128 x 128	
+tts01_leaf01	leaves	~leaf	0.612	again	5d412b	0	64 x 64	
+tts01_leaf02	leaves	~leaf	0.542	again	89613a	0	64 x 64	
+tts01_leaf03	leaves	~leaf	0.499	once	5b632d	0	32 x 32	
+tts01_logend	bark	~logend	1.44	again	d6cfcd	0	128 x 128	
+tts01_marbl01	stone	~marbl	3.48	again	a19284	0	512 x 512	tcn01_marbl01
+tts01_marbl05	stone	~marbl	3.47	again	928375	0	512 x 512	tin01_marbl05
+tts01_material01	cloth	~material	3.28	again	8f9191	0	512 x 512	ttr01_material01
+tts01_metaltop	metal	~metaltop	3.54	again	cdd2d3	0	512 x 512	
+tts01_metl03	metal	dark gray cast iron, plain	1.83	again	34342c	0	256 x 256	
+tts01_net01	rope	~net	0.303	again	2b1f05	0.76	32 x 32	
+tts01_post01	wood	~post	3.03	once	525850	0	256 x 256	
+tts01_post02	wood	~post	3.13	again	8c847a	0	256 x 256	
+tts01_rail01	fence	~rail	1.55	again	564140	0.57	256 x 256	
+tts01_rail02	fence	~rail	1.57	again	534342	0.47	256 x 256	
+tts01_road01	ground	~road	4.32	again	906b54	0.16	512 x 512	
+tts01_road02	ground	~road	4.48	again	8f6953	0.46	512 x 512	
+tts01_road03	ground	~road	4	again	8e6751	0.1	512 x 512	
+tts01_rock00	rock	~rock	5.03	again	a5866b	0	512 x 512	ttr01_rock00
+tts01_roof02	roof	shingles under snow	3.46	again	aca8a6	0	512 x 512	
+tts01_roof20	roof	~roof	4.12	again	7e563a	0	512 x 512	tcn01_roof20
+tts01_rope01	rope	~rope	0.0772	again	9d7e5a	0	16 x 16	
+tts01_runes	rune	~runes	1.76	again	4b3f37	0.72	128 x 128	
+tts01_snow06	snow	~snow	5.21	again	eef2f6	0.39	256 x 256	
+tts01_spear	other	~spear	1.63	once	73635d	0	128 x 128	
+tts01_splotch01	ground	~splotch	10	again	eff7ff	0.66	256 x 256	
+tts01_stone05	stone	gray blocks with snow in the joints	3.46	again	6f6d6c	0	512 x 512	
+tts01_stone05b	stone	~stone	3	again	888786	0	512 x 512	
+tts01_stone05c	stone	~stone	2.56	once	878685	0	512 x 512	
+tts01_stone06b	stone	~stone	4.07	again	9c8e85	0	512 x 512	
+tts01_stone07	stone	~stone	4.06	again	938378	0	512 x 512	
+tts01_stone18	stone	~stone	3.39	again	8c8987	0	256 x 256	
+tts01_tomb01	stone	~tomb	2.93	again	aea9a4	0	512 x 512	
+tts01_treefol01	bark	~treefol	4.16	once	685a49	0	512 x 512	
+tts01_treefol02	bark	~treefol	4.68	again	786a56	0.59	512 x 512	
+tts01_treefol03	bark	~treefol	3.76	again	6c5d4d	0.26	512 x 512	
+tts01_treefol06	bark	~treefol	2.87	again	4e5a49	0.66	512 x 512	
+tts01_treewall	bark	~treewall	3.88	again	211c12	0	512 x 512	ttr01_treewall
+tts01_trim01	stone	~trim	1.01	again	6c4c3e	0	256 x 256	
+tts01_tusk01	bone	~tusk	1.49	again	bf9f71	0	256 x 256	ttd01_tusk01
+tts01_wall01a	stone	yellow brown field stones with snow	3.26	again	9b7757	0	512 x 512	
+tts01_wall02	stone	~wall	4.02	again	9c9591	0	512 x 512	
+tts01_wall02b	stone	gray tiles with snow	4	again	9b9390	0	512 x 512	
+tts01_watcliff	rock	~watcliff	3.77	again	6d5e4f	0	512 x 512	
+tts01_water01	water	~water	3.33	again	44555c	0	128 x 128	tts02_water01
+tts01_wdfence	fence	~wdfence	4.12	again	6f5a4b	0	512 x 512	
+tts01_wdwhl01	wheel	~wdwhl	2.45	again	544138	0	512 x 512	ttr01_wdwhl01
+tts01_window01	glass	cracked panes, lit orange and day gray	1.82	again	4b3c36	0	128 x 128	
+tts01_wood02	wood	~wood	1.64	again	a07644	0	64 x 64	
+tts01_wood03	wood	~wood	3.07	once	7a6d5c	0	512 x 512	
+tts02_anthill	rock	~anthill	5	again	aeabab	0	512 x 512	
+tts02_banner01	flag	~banner	2.48	once	70624d	0	512 x 512	tcn01_banner02
+tts02_bark01	bark	~bark	3.23	again	99968e	0	512 x 512	trs02_bark01
+tts02_bark02	bark	~bark	4.27	again	616057	0	512 x 512	trs02_bark03
+tts02_bark03	bark	~bark	2.89	again	68625a	0	512 x 512	
+tts02_barl02	barrel	dark staves and lid	3.31	again	262218	0	512 x 512	
+tts02_barrel	barrel	~barrel	2.54	again	32301e	0	512 x 512	ttf02_barel
+tts02_blst02	other	~blst	3.41	again	3f4036	0.44	256 x 256	tcm02_blst02
+tts02_branches	bark	~branches	2.19	again	0f0600	0.79	256 x 256	tts01_branches
+tts02_brick01	brick	dark red bricks, light joints	3.09	again	705e57	0	512 x 512	
+tts02_brick02	brick	~brick	3.24	again	705f59	0	512 x 512	
+tts02_brick03	frame	dark timber filled with red bricks	3.19	again	4f4139	0	512 x 512	
+tts02_bridge02	wood	~bridge	3.17	again	262319	0	512 x 512	
+tts02_bridge02b	wood	~bridge	2.29	once	9c9c9f	0	512 x 512	
+tts02_bushes01	leaves	~bushes	1.93	once	4e452a	0.74	512 x 512	
+tts02_caravan01	wood	~caravan	2.98	again	4f4a34	0	512 x 512	
+tts02_caravan02	wood	~caravan	2.92	again	754c3e	0	512 x 512	
+tts02_cobb02	stone	dark cobbles with snow	4.39	again	505046	0	512 x 512	
+tts02_crate01	crate	~crate	3	again	392f25	0	512 x 512	tcm02_crate01
+tts02_crtes01	crate	~crtes	1.44	again	724f3d	0	64 x 64	
+tts02_crvn01rf	roof	~crvn01rf	1.6	again	56513c	0	512 x 512	
+tts02_crvn02bot	wood	~crvn02bot	2.09	again	724d3f	0	512 x 512	
+tts02_crvn02f	wood	~crvn	3.26	again	73493c	0	512 x 512	
+tts02_crvn02rf	roof	~crvn02rf	3.5	again	86624f	0	512 x 512	
+tts02_crystal01	rock	~crystal	3.53	once	515b68	0.27	512 x 512	
+tts02_dirt01	ground	~dirt	5.57	again	605e55	0	512 x 512	trs02_dirt06
+tts02_dirt03	ground	~dirt	4.09	again	6b6a62	0	512 x 512	
+tts02_dirt04	ground	~dirt	4.72	again	322c19	0.55	512 x 512	
+tts02_dirt05	ground	~dirt	5.2	again	a8a098	0.36	512 x 512	
+tts02_dirt06	ground	~dirt	1.14	again	6a6861	0.21	256 x 256	
+tts02_dirt07	ground	~dirt	5	again	ceced0	0	512 x 512	
+tts02_dirtrim01	ground	~dirtrim	3.86	again	453c32	0.23	512 x 512	
+tts02_doorway	door	~doorway	3.03	once	211b18	0	32 x 32	
+tts02_doorway01	door	~doorway	3.61	again	27241e	0	512 x 512	tcm02_doorway01
+tts02_evil02	stone	~evil	3.91	again	26221e	0	512 x 512	
+tts02_evil04	stone	~evil	3.97	again	25201b	0	512 x 512	
+tts02_evil05	stone	~evil	3.47	again	252017	0	512 x 512	
+tts02_fence01	fence	~fence	7.94	again	706b62	0	512 x 512	
+tts02_fencetop01	fence	~fencetop	1.35	again	82786c	0	512 x 512	
+tts02_flag01	flag	olive and red flag, torn edge	1.26	once	5b4c34	0.11	256 x 256	
+tts02_flgstn01	stone	white gray blocks, frost	5.67	again	a3a3a5	0	512 x 512	
+tts02_flowers01	leaves	~flowers	1.49	again	616e6f	0.48	1024 x 1024	
+tts02_foliage01	leaves	~foliage	3.87	once	34231a	0.09	512 x 512	
+tts02_forest01	other	~forest	5.02	again	63696b	0	1024 x 1024	
+tts02_glas03	glass	~glas	1.82	again	30241d	0	512 x 512	ttf02_glas03
+tts02_grass02	ground	~grass	5	again	dadae8	0	512 x 512	
+tts02_grassrim01	leaves	~grassrim	1.6	again	9e8e9f	0.45	128 x 128	
+tts02_grassrim02	leaves	~grassrim	1.81	again	acadb1	0.2	256 x 128	
+tts02_grate01	grate	~grate	1.04	again	362d1f	0.54	256 x 256	
+tts02_gravel01	ground	~gravel	5.04	again	4a4433	0	512 x 512	tcm02_gravel
+tts02_haybl01	straw	~haybl	0.701	again	8b744f	0	128 x 128	
+tts02_haybl02	straw	~haybl	0.894	again	8d7959	0	256 x 256	
+tts02_ivy01	leaves	~ivy	3.77	again	20240f	0.53	512 x 512	
+tts02_ivy05	leaves	~ivy	1.6	again	252910	0.82	512 x 512	
+tts02_leaf01	leaves	~leaf	0.642	again	443a16	0	128 x 128	
+tts02_leaf02	leaves	~leaf	0.561	once	55441a	0	128 x 128	
+tts02_leaf03	leaves	~leaf	0.499	again	213318	0.39	64 x 64	
+tts02_lillies01	leaves	~lillies	2.03	again	263819	0.62	256 x 256	tcm02_lillies01
+tts02_logend	bark	~logend	1.14	again	453d2e	0	256 x 256	
+tts02_marbl01	stone	~marbl	4.46	again	9e8f82	0	64 x 64	
+tts02_marbl05	stone	~marbl	3.59	again	9b9998	0	512 x 512	
+tts02_material01	cloth	olive brown canvas with folds	3.08	again	675840	0	512 x 512	
+tts02_metal01	metal	~metal	1.75	again	534b41	0	512 x 512	
+tts02_metal03	metal	dark rusty iron, plain	5	again	332f2a	0	512 x 512	
+tts02_metaltop	metal	~metaltop	3.34	again	645c4b	0	512 x 512	
+tts02_net00	rope	~net	1.24	again	9f8f72	0.71	512 x 512	trm02_net00
+tts02_plank02	wood	~plank	3.52	again	262319	0	512 x 512	
+tts02_plaster01	frame	yellow plaster in curved dark timber	3.19	again	6e6754	0	512 x 512	
+tts02_plaster03	plaster	~plaster	3.24	again	847d6b	0	512 x 512	
+tts02_post02	wood	~post	2.67	again	56512f	0	512 x 512	
+tts02_post03	wood	~post	3.18	once	242114	0	512 x 512	
+tts02_post04	wood	~post	3.52	again	35311d	0	512 x 512	
+tts02_rail01	fence	~rail	1.94	again	1d1d1d	0.64	512 x 512	tcm02_rail01
+tts02_rail02	fence	~rail	1.77	again	1c1c1c	0.6	512 x 512	tcm02_rail02
+tts02_road01	ground	~road	4.43	again	6b665b	0.16	512 x 512	trs02_road11
+tts02_road02	ground	~road	4.48	again	6e6960	0.45	512 x 512	trs02_road12
+tts02_road03	ground	~road	4	again	6e685d	0.13	512 x 512	trs02_road13
+tts02_rock00	rock	~rock	4	again	8a8d87	0	512 x 512	trs02_rock02
+tts02_rock01	rock	~rock	3.45	again	554e45	0	16 x 16	
+tts02_rock03	rock	olive brown rock with moss	1.76	again	474332	0	512 x 512	
+tts02_roof01	roof	~roof	3.79	again	443f39	0	512 x 512	
+tts02_roof03	roof	mossy shingles with snow	3.21	again	76766f	0	512 x 512	
+tts02_roof20	roof	~roof	4.39	again	65402b	0	512 x 512	
+tts02_rope01	rope	~rope	0.08	again	584f33	0	64 x 64	
+tts02_rope02	rope	~rope	0.318	again	736b54	0	256 x 256	tcm02_rope02
+tts02_runes	rune	~runes	1.76	again	4b3f37	0.72	128 x 128	tts01_runes
+tts02_snow06	snow	~snow	6.81	again	ecf2f7	0.38	32 x 32	
+tts02_spear	other	~spear	1.63	once	837d76	0	256 x 256	
+tts02_splotch01	ground	~splotch	10	again	b2b4bc	0.66	512 x 512	
+tts02_splotch02	ground	~splotch	9.69	once	443e30	0.47	512 x 512	
+tts02_stone04	stone	~stone	3	again	5e6254	0	512 x 256	
+tts02_stone05	stone	gray stone wall with snow at its foot	3	again	6a6a62	0	512 x 512	
+tts02_stone05b	stone	gray rough stone wall	3	again	55554a	0	512 x 512	
+tts02_stone06	stone	~stone	4.1	again	666457	0	512 x 512	
+tts02_stone06b	stone	~stone	4.55	again	5a594c	0	512 x 512	
+tts02_stone09	stone	~stone	3.46	again	5b5b51	0	512 x 512	
+tts02_stone10	stone	~stone	3.26	once	636359	0	512 x 512	
+tts02_stone11	stone	dark olive mossy stone, plain	3.54	again	464435	0	512 x 512	
+tts02_stone20	stone	~stone	3.1	again	4b4739	0	512 x 512	
+tts02_stream01	water	~stream	5.74	again	62686b	0	1024 x 1024	
+tts02_thatch05	roof	dark thatch with snow	2.98	again	6c6966	0	512 x 512	
+tts02_tomb01	stone	~tomb	2.86	once	75756e	0	512 x 512	
+tts02_treefol01	leaves	foliage with snow	4.15	again	564b40	0	512 x 512	
+tts02_treefol02	bark	~treefol	2.08	again	463524	0.57	512 x 512	
+tts02_treefol04	bark	~treefol	4.09	again	776f68	0.77	512 x 512	trs02_treefol04
+tts02_treefol05	bark	~treefol	0.995	again	808681	0.66	512 x 512	trs02_treefol03
+tts02_treewall	bark	~treewall	4.4	once	221f1a	0	512 x 512	trs02_treewall
+tts02_trim01	wood	very dark brown level boards, plain	4.99	again	1f1c12	0	512 x 512	
+tts02_tusk01	bone	~tusk	2.68	again	625440	0	256 x 256	
+tts02_wall01	stone	~wall	3.03	again	6e6956	0	512 x 512	
+tts02_wall01a	stone	~wall	3.42	once	6e6956	0	512 x 512	tts02_wall01
+tts02_wall02	stone	~wall	4.32	again	605e4b	0	512 x 512	
+tts02_wall03	stone	~wall	5.47	once	5b594e	0	512 x 512	
+tts02_wall04	stone	~wall	4.24	again	47463a	0	512 x 512	
+tts02_wall05	stone	brown smooth blocks, dark foot	3.88	again	655a45	0	512 x 512	
+tts02_wall10	stone	~wall	4	again	6f634b	0	512 x 512	
+tts02_watcliff	rock	~watcliff	3.78	again	46463b	0	512 x 512	
+tts02_water01	water	~water	3.33	again	44555c	0	128 x 128	
+tts02_wdfence	fence	~wdfence	3.15	again	575850	0	512 x 512	
+tts02_wdfence02	fence	~wdfence	2.82	again	575850	0	512 x 512	tts02_wdfence
+tts02_wdwhl01	wheel	~wdwhl	2.45	again	554238	0	64 x 64	
+tts02_window05	glass	leaded window with diamonds, dark wood	1.81	again	383730	0	512 x 512	
+tts02_wood01	wood	white boards, painted or frozen	2.84	again	a7a8ad	0	512 x 512	
+tts02_wood01b	wood	~wood	3.15	again	252218	0	512 x 512	
+tts02_wood02	wood	dark boards with snow	2.97	again	57564d	0	512 x 512	
+tts02_wood03	wood	dark wood with frost	2.92	again	333028	0	512 x 512	
+tts02_wood04	wood	black brown upright planks	3.47	again	1e1c11	0	512 x 512	
+tts02_wood04b	wood	~wood	2.58	again	a1a1a4	0	512 x 512	
+tts02_wood05	wood	~wood	1.97	again	534f49	0	512 x 512	
+tts02_wood06	wood	~wood	2.19	again	3b382d	0	512 x 512	
+tts02_wood07	wood	~wood	0.279	once	857c76	0	256 x 256	trs02_wood07
+tts02_wood08	wood	~wood	2.23	again	66665f	0	512 x 512	trs02_wood02
+tts02_wood09	wood	~wood	3.14	again	7a6953	0	512 x 256	
+tts02_wool01	cloth	~wool	1.28	again	7a6f57	0	512 x 256	tcm02_wool01
+ttu01_beetle	creature	~beetle	4.46	again	521f13	0	256 x 256	
+ttu01_beetle2	rune	red glowing signs on dark red stone	3.56	again	4e241a	0	256 x 256	
+ttu01_boat	wood	~boat	3.29	again	4c382e	0	512 x 512	
+ttu01_bridge	wood	~bridge	2.18	again	363d40	0.78	512 x 512	
+ttu01_chain	chain	steel links, cut out	0.474	again	41474b	0.6	32 x 32	
+ttu01_creats	other	~creats	1.85	again	5a4c42	0	512 x 512	
+ttu01_crstllight	crystal	pale blue white crystal	1.06	again	9ba2a2	0	128 x 128	
+ttu01_drkcrystl	crystal	dark red cracked crystal	3.56	again	311d1f	0.06	256 x 256	
+ttu01_fabric	cloth	~fabric	4.24	again	694b6d	0	256 x 256	
+ttu01_fabric2	cloth	coarse sackcloth, burlap, brown	1.6	again	564230	0	256 x 256	
+ttu01_floor	stone	~floor	5	again	4c473f	0	512 x 512	
+ttu01_florrck	ground	blue gray gravel, cave floor	5	again	585958	0	512 x 512	
+ttu01_flrtrans	grate	~flrtrans	2.58	again	514f4b	0	256 x 256	
+ttu01_fnc	fence	~fnc	2.21	again	4f5c63	0.85	512 x 512	
+ttu01_gliphs	rune	~gliphs	3.54	again	333133	0	512 x 512	
+ttu01_grate	grate	~grate	0.25	again	435159	0.5	128 x 128	
+ttu01_lith	rock	~lith	5	again	3b383b	0	512 x 512	
+ttu01_moss	leaves	~moss	3.65	again	4e4534	0.6	512 x 512	
+ttu01_muck	other	~muck	5	again	474139	0.33	512 x 512	
+ttu01_pillar	stone	drow relief of roots, blue gray, carved	3.15	again	39444b	0	512 x 512	
+ttu01_pit	other	~pit	4.59	again	2b2623	0	512 x 512	
+ttu01_rock01	rock	violet brown cave rock	4.17	again	61554d	0	512 x 512	
+ttu01_rock02	rock	~rock	3.77	again	4b413c	0	512 x 512	
+ttu01_rock3	rock	blue gray rock, cave	3.59	again	464a4f	0	512 x 512	
+ttu01_rock3ptr	rock	~rock3ptr	0.851	again	3c4145	0	128 x 128	
+ttu01_shroom	leaves	~shroom	1.54	once	6c6b51	0	256 x 256	
+ttu01_stonegld	stone	~stonegld	3.62	again	2f2f32	0	512 x 512	
+ttu01_stonespdr	stone	~stonespdr	3.2	again	4e4743	0	512 x 512	
+ttu01_stonewall	stone	dark green gray blocks with a border	3.51	again	424746	0	512 x 512	
+ttu01_trim	stone	~trim	3.25	again	3a312e	0	512 x 512	
+ttu01_water	water	deep blue water	5	again	2b3f60	0	64 x 64	
+ttu01_webs	web	thick white spider silk	2.4	again	faf1df	0.04	256 x 256	
+ttz01_drift01	other	~drift	1.82	again	7f7466	0	256 x 256	
+ttz01_grass02	ground	~grass	5	again	546424	0	512 x 512	
+ttz01_grassrim01	leaves	~grassrim	1.62	again	6d6653	0.51	128 x 128	
+ttz01_jaws01	creature	~jaws	2.04	again	e3d3b8	0	128 x 128	
+ttz01_palmbark01	bark	~palmbark	0.701	again	785850	0	128 x 128	
+ttz01_palmfrond	leaves	~palmfrond	4.58	again	3b5632	0.64	512 x 512	
+ttz01_post01	wood	~post	2.97	once	597360	0	64 x 64	
+ttz01_sand01	ground	~sand	5	again	a7996a	0	512 x 512	
+ttz01_splotch03	ground	~splotch	5.01	again	928a6c	0.64	512 x 512	
+ttz01_tooth02	bone	~tooth	0.377	once	8a8b7b	0.27	32 x 32	
+ttz01_treefern01	bark	~treefern	5.94	again	3f4c08	0.67	512 x 512	
+ttz01_treefol02	bark	~treefol	5.1	again	385d1c	0.52	512 x 512	
+ttz01_treefol04	bark	~treefol	1.3	again	6e6c45	0.52	256 x 256	
+ttz01_watcliff	rock	~watcliff	3.81	again	707e68	0	512 x 512	
+ttz01_water01	water	turquoise water	3.33	again	395e56	0	256 x 256	
+ttz01_watsand	ground	~watsand	5.24	once	70a57b	0	512 x 512	
+ttz01_wood04	wood	~wood	2.49	again	3f1f16	0	512 x 512	tcn01_wood04
+ttz01_wood05	wood	~wood	4.5	again	432722	0	512 x 512	tcn01_wood05
+ttz01_wood06	wood	~wood	2.29	again	5d4e3d	0	512 x 512	ttd01_wood04
+ttz01_wood07	wood	~wood	3.73	again	453b2c	0	512 x 512	
+twc03_banner00	flag	~banner	2.46	again	5e5443	0	512 x 512	tni02_banner00
+twc03_barrel01	barrel	~barrel	1.27	again	4b3725	0	512 x 512	tni01_barel
+twc03_bed02	furniture	~bed	2.92	once	857666	0	512 x 512	
+twc03_books	furniture	~books	174	again	1e1710	0	512 x 512	tni02_books00
+twc03_cbrddr02	door	~cbrddr	2.76	again	635542	0	512 x 512	tni02_cbrddr02
+twc03_cliff01	rock	brown upright cliff	5.21	again	4a4136	0	512 x 512	
+twc03_cliff02	rock	~cliff	5.26	again	373128	0	512 x 512	tno01_wtcliff03
+twc03_collumn01	stone	~collumn	2.5	again	554839	0	512 x 512	
+twc03_corr01	other	~corr	3	again	635b45	0	512 x 512	
+twc03_cracks01	shadow	~cracks	5.02	again	3c3c3c	0.96	1024 x 1024	tni02_cracks01
+twc03_crystal01	rock	~crystal	2.66	again	9ba2a2	0	128 x 128	ttu01_crstllight
+twc03_details01	other	~details	1.6	again	4d3e33	0	512 x 512	
+twc03_dirt01	ground	~dirt	5.01	again	4b3823	0	512 x 512	
+twc03_e_bst01	other	~e bst	3.11	again	525451	0.44	256 x 256	tcn01_blst02
+twc03_floor01	stone	broken flagstones, dark joints	5	again	4f4834	0	512 x 512	
+twc03_floor02	stone	~floor	5	once	5e5039	0	1024 x 1024	
+twc03_floor03	stone	~floor	5.05	again	413a26	0	512 x 512	
+twc03_furnish2	furniture	plain cupboard with drawers, brown	2.56	again	563422	0	512 x 512	
+twc03_lance2	other	~lance	0.902	again	775b59	0	512 x 512	
+twc03_metal01	metal	blue gray steel, spotted, plain	2.64	again	534d4b	0	512 x 512	tno01_metal01
+twc03_metal02	metal	dark iron plates with rivets	3.16	again	3b3431	0	512 x 512	tni01__metal01
+twc03_planks	wood	reddish brown planks with nails	2.5	again	5d3e32	0	512 x 512	
+twc03_rock01	rock	dark brown cave rock	5	again	474135	0	512 x 512	
+twc03_rock1	rock	~rock	4.21	once	4b4137	0	512 x 512	
+twc03_rubble01	stone	~rubble	2.57	again	393730	0	256 x 256	tno01_rubble01
+twc03_rubble01a	stone	~rubble	1.63	again	393730	0.54	256 x 256	
+twc03_sac	cloth	~sac	2.36	again	56473f	0	512 x 512	
+twc03_sand	ground	~sand	9.44	again	747473	0.5	512 x 512	
+twc03_seaweed01	leaves	~seaweed	2.98	again	583c36	0.63	512 x 512	
+twc03_seaweed02	leaves	~seaweed	2.98	again	4e4946	0.63	512 x 512	
+twc03_seaweed03	leaves	~seaweed	2.98	again	313f16	0.63	512 x 512	
+twc03_seaweed04	leaves	~seaweed	7.36	again	2c3916	0.56	512 x 512	
+twc03_stair01	stone	~stair	2.5	again	554f45	0	512 x 512	
+twc03_stone03	stone	beige rough stone, plain	2.5	again	7d7461	0	512 x 512	
+twc03_stucco01	plaster	brown mud plaster	3	again	6c5947	0	512 x 512	
+twc03_torch01	lamp	~torch	0.445	again	48371c	0	512 x 512	
+twc03_twood01	wood	~twood	3.09	again	5e3724	0	256 x 256	plc_wood256
+twc03_wall01	stone	brown hewn blocks	3.8	again	675e48	0	512 x 512	
+twc03_wall01fb	stone	~wall01fb	2.65	again	413b2e	0	512 x 512	
+twc03_wall01fr	stone	~wall01fr	3.8	once	403a2d	0	512 x 512	
+twc03_wall03	stone	light brown hewn blocks	3.45	again	655e48	0	512 x 512	
+twc03_wall03fr	stone	~wall03fr	2.5	once	3f3a2d	0	512 x 512	
+twc03_wall04	stone	~wall	3	again	3e3739	0	512 x 512	
+twc03_water01	water	clear water over stones, nets of light	3.34	again	6a6856	0	256 x 256	
+twc03_window_06a	glass	~window	1.26	again	655e4f	0.51	512 x 512	
+twc03_wood02	wood	gray brown weathered boards	2.5	again	5c4d3d	0	512 x 512	
+twc03_wood06	wood	~wood	1.27	again	402d0e	0	512 x 512	
+twc03_wood08	wood	~wood	1.25	again	5e481f	0	256 x 256	tno01_wood08
+twc03_wtsea01	water	~wtsea	5	again	3b4b4d	0	256 x 256	tno01_wtsea01
+w_metal_tex	metal	~w metal tex	1.25	again	6f5b45	0.01	256 x 256	
+wc_horn_hawk	other	~wc horn hawk	1.8	once	3d3a36	0	128 x 256	
+wc_horn_pdk	other	~wc horn pdk	0.904	once	8f8b87	0	128 x 256	
+wc_horn_split	other	~wc horn split	1.8	again	604c3b	0	128 x 256	
+wc_horn_tston	other	~wc horn tston	0.889	again	4e2d16	0	128 x 256	
+wmb_worldmap	picture	map of a region with a border, parchment	15.9	again	858e79	0	2048 x 1152	

@@ -8,6 +8,7 @@ They are linked here, not copied. All are optional, and each keeps its own licen
 | [nwscript_utility_scripts](https://github.com/Finaldeath/nwscript_utility_scripts) by Finaldeath | Ready NWScript functions | MIT |
 | [nwnexplorer](https://github.com/virusman/nwnexplorer) by Edward T. Smith (Torlack) and the Open Knights Consortium, kept up to date by virusman | Source code of NWN Explorer and NWN Tools: shows how the game's files are built | BSD style: see below |
 | [rust-blender-mcp](#the-blender-tools), [baku](#the-blender-tools) | Let an agent model in Blender | Apache 2.0, GPLv3 |
+| [ES](https://github.com/voidtools/ES) by voidtools | Finds files in a moment through the program Everything, if you have it: a last way to find the game's folders | MIT |
 
 ## The game's scripts and tables
 

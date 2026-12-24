@@ -1,6 +1,5 @@
 """Makes new tilesets with the tile maker in nwntilemaker, and puts their .hak where the game looks for it."""
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -32,17 +31,31 @@ def run(*args, timeout=900):
     return said
 
 
-def make(design, files):
+def indoors(design):
+    """Whether a design is for rooms: as it says, else as the tileset it changes, else as the tile maker starts"""
+    if "interior" in design:
+        return bool(design["interior"])
+    old = next((HOME / "tilesets").glob(f"{design['prefix']}_*/tileset.json"), None) if re.fullmatch(r"[a-z0-9]{5}", str(design.get("prefix"))) else None
+    return json.loads(old.read_text(encoding="utf-8")).get("interior", True) if old else True
+
+
+def make(design, files, repair=True):
     """-> (folder of the tileset, its .hak, what the checks said)"""
-    handle, path = tempfile.mkstemp(suffix=".json", prefix="tileset_")
-    try:
-        with os.fdopen(handle, "w", encoding="utf-8") as out:
-            json.dump({"design": design, "files": {name: str(Path(source).expanduser()) for name, source in (files or {}).items()}}, out)
-        saved = json.loads(run("save", path).splitlines()[-1])
-    finally:
-        Path(path).unlink(missing_ok=True)
+    import modelbox  # it builds on this module
+    sources, said = {name: str(Path(source).expanduser()) for name, source in (files or {}).items()}, []
+    with tempfile.TemporaryDirectory(prefix="tileset_") as folder:
+        for n, (name, source) in enumerate(sources.items()):
+            if source.lower().endswith((".glb", ".gltf")):
+                target = Path(folder) / f"{n}.glb"
+                written, told = modelbox.for_tiles(source, target, repair, indoors(design))
+                said += [f"{name}: {line}" for line in told]
+                if written:
+                    sources[name] = str(target)
+        path = Path(folder) / "design.json"
+        path.write_text(json.dumps({"design": design, "files": sources}), encoding="utf-8")
+        saved = json.loads(run("save", str(path)).splitlines()[-1])
     run("build", saved["prefix"], "--fast")
-    return HOME / "tilesets" / saved["id"], EXPORT / f"{saved['hak']}.hak", run("verify", saved["prefix"])
+    return HOME / "tilesets" / saved["id"], EXPORT / f"{saved['hak']}.hak", "\n".join([*said, run("verify", saved["prefix"])])
 
 
 def pictures(folder):

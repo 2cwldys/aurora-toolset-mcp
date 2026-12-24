@@ -12,13 +12,27 @@ A building that people enter, or one in a cliff, a castle or a wall, is a tile a
 - Unwrap everything (UVs), or the pictures don't show. Repeat a picture every 1 to 2 m on small things, so that wood and stone look like the game's.
 - The game's look: muted colors, painted light and grain, sturdy shapes. Look at the result beside something of the game.
 - 2 to 6 materials. Join what doesn't move. No loose or doubled faces, normals outside.
-- `file` export, preset godot or web, or `bpy.ops.export_scene.gltf(filepath=..., export_format='GLB', export_apply=True)`. No Draco compression.
+- `file` export, preset godot or web, or `bpy.ops.export_scene.gltf(filepath=..., export_format='GLB', export_apply=True)`. No Draco compression. A .gltf
+  with its files beside it works, too.
+
+## Faults are repaired
+Every tool that takes a model repairs it on the way, and your file stays as it is. The answer says it: **Repaired:** what was wrong and is right now,
+**LOOK:** what only you can decide or do in Blender. Read both, then look at the picture.
+- Shape: faces that look inward or have no back where one sees it, surfaces that lie in one another and would flicker, small gaps and holes, stray bits,
+  doubled faces, missing normals, more than 20000 triangles (made about 5000).
+- Textures: a picture that isn't laid on, drawn out of shape or in the wrong scale, seams where it repeats, a light rim around leaves, painted corners (the game
+  shows only pictures), the same picture twice, and beside a tileset a color that is far off.
+- Not repairable: a missing picture file, one painted for this model whose layout got lost, a blurry one (`sharpen_textures`), a missing wall.
+- `repair_model("C:/work/hut.glb")` does it alone: a repaired .glb for Blender with the same objects, origins, bones and movements, and a picture of before and
+  after. `triangles=1500` also makes it lighter. `from_below=True` if it will be seen from below.
+- `repair=False` in the other tools leaves a model exactly as it is, if something was meant that way.
 
 ## Good textures
 Plain colors look like a toy beside the game's things. Give everything a real picture:
-- **The game's own, the best match:** name the material `game:tcn01_roof11`. Then it gets that picture of the game and needs no file. In Blender it
-  stays white; the answer's picture shows it. Good ones: tcn01_stone20 and _stone01 (walls), _stone18 (rough plaster), _roof11 (shingles), _roof20 (clay tiles),
-  ttr01_wood01 (planks), tde01_wall9h (dark stone), tcn01_cloth01 (sack cloth). `describe_tileset` names a tileset's: take those of the tileset it will stand in.
+- **The game's own, the best match:** name the material `game:tcn01_roof11`. Then it gets that picture of the game and needs no file.
+  `find_textures("dark oak planks")` finds them by what they show, with a sheet to look at, and says how many meters one covers: lay it at that scale.
+  `find_textures("wall", tileset="ttr01")` takes only those of the tileset it will stand in. In Blender the material stays white; `write=["tcn01_roof11"]` gives you
+  the picture as a file to see it there, too, and the name game:tcn01_roof11 stays.
 - **Photo textures:** with the server `blender`, `assets` finds free ones (Poly Haven, CC0) for wood, iron, leather. Tint them darker and less colorful.
 - **One picture for all of a detailed thing:** unwrap it a second time without overlaps, bake color and soft shadows (ambient occlusion, times 0.85) into
   one 1024 picture. Shadows in the corners make the most difference. If the picture is much darker than the game's, brighten it: they have no light of their own.
@@ -29,7 +43,7 @@ Plain colors look like a toy beside the game's things. Give everything a real pi
 
 ## Placeables
 `make_placeable(hak, code, name, model)`, for example `make_placeable("my_things", "my_well", "Roofed Well", "C:/work/well.glb", use="usable")`.
-1. Look at the picture in the answer: holes are faces that look inward, gray parts have no picture.
+1. Look at the picture in the answer, and at its lines Repaired and LOOK. Gray parts have no picture.
 2. `add_haks([hak], on_top=True)`. The toolset builds the module again, about a minute. Make all your models first, so that this happens once.
 3. `place(area, [{"kind": "placeable", "what": "Roofed Well", "x": 12, "y": 8}])`, then look at it beside a person or a house: is the size right?
 - `use`: "static" for scenery (the quickest for the game), "usable" for what a script or a conversation reacts to, "container" for what holds items.

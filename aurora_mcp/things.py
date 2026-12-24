@@ -25,6 +25,14 @@ class Thing:
         self.name, self.bone, self.spot, self.turn, self.above, self.glow, self.fade = name, bone, spot, turn, above, {}, {}
 
 
+def movers(path, wanted):
+    """The names of the objects that move, with what is on them"""
+    nodes = glb.nodes(path)
+    named = {find(nodes, name) for spec in (wanted or {}).values() if isinstance(spec, dict) for what in ("parts", "slide", "glow", "fade")
+             for name in (spec.get(what) or ()) if isinstance(spec.get(what), dict)} | {n for _, both in glb.animations(path).values() for n in both if n in nodes}
+    return sorted({n for name in named for n in family(nodes, name)})
+
+
 def built(path, wanted, scale, shift):
     """-> ([Thing], {name of an object: Thing it moves with}, {state: Move} from Blender)"""
     nodes, drawn = glb.nodes(path), {}

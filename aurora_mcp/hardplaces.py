@@ -7,7 +7,7 @@ import math
 import re
 from collections import Counter
 
-from PIL import Image
+from PIL import Image, ImageStat
 
 import glb
 import modelbox
@@ -798,7 +798,27 @@ def map_picture(tileset, number, parts, back, haks):
     return modelbox.tga(page.convert("RGBA"))
 
 
-def build(base_name, name, what, path, wide=1, front=0, behind=0, at=(0, 0, 0), turn=0, doors=None, foundation=None, keep_all=False, code=None, title=None, haks=()):
+def land_around(floor, wide, deep):
+    """The land goes on around the place, so nobody looks under its ground from the side: triangles from the ground at its edge downwards"""
+    out, step = [], 1.0
+    for a, b in (((-wide, -deep), (wide, -deep)), ((wide, -deep), (wide, deep)), ((wide, deep), (-wide, deep)), ((-wide, deep), (-wide, -deep))):
+        many = max(1, round(math.dist(a, b) / step))
+        spots = [tuple(p + (q - p) * n / many for p, q in zip(a, b)) for n in range(many + 1)]
+        heights = [height(floor, x * 0.995, y * 0.995) for x, y in spots]
+        for (p, h), (q, k) in zip(zip(spots, heights), list(zip(spots, heights))[1:]):
+            if h is not None and k is not None:
+                one, two, three, four = (*p, h), (*q, k), (*q, -20.0), (*p, -20.0)
+                out += [(one, two, three), (one, three, four)]
+    return out
+
+
+def tones(ground):
+    """The mean colors of what is around the building: rock, ground and the houses of the tileset"""
+    out = [ImageStat.Stat(p.material.picture.convert("RGB")).mean for p in ground.parts() if p.material.picture and p.material.picture.getchannel("A").getextrema()[0] > 200]
+    return out + [m[1] for some in tilemix.wardrobe(ground.set).values() for m in some]
+
+
+def build(base_name, name, what, path, wide=1, front=0, behind=0, at=(0, 0, 0), turn=0, doors=None, foundation=None, keep_all=False, code=None, title=None, haks=(), repair=True):
     """-> ({file: bytes} for a hak, [what to say], code of the tileset, a picture)"""
     label = re.sub(r"[^\x20-\x7e]", " ", name).strip()
     if not label:
@@ -818,9 +838,6 @@ def build(base_name, name, what, path, wide=1, front=0, behind=0, at=(0, 0, 0), 
     own = [p for p in every if not p.name.lower().startswith(HELPERS)]
     if not own:
         raise ValueError("There is no building in the file: every object is called " + ", ".join(HELPERS))
-    many = sum(len(p.faces) for p in own)
-    if many > modelbox.MOST:
-        raise ValueError(f"The building has {many} triangles, and {modelbox.MOST} is the most. Under 3000 is good.")
     wide_m, deep_m = ground.wide * TILE / 2, ground.deep * TILE / 2
     low, high = glb.box(own)
     over = max(-wide_m - low[0], high[0] - wide_m, -deep_m - low[1], high[1] - deep_m)
@@ -865,6 +882,11 @@ def build(base_name, name, what, path, wide=1, front=0, behind=0, at=(0, 0, 0), 
                      + ", ".join(f"{n} x {name}" for name, n in Counter(removed).most_common()) + ". keep_all=true leaves them.")
     if gone > 0.01:
         notes.append(f"{gone:.1f} m2 of the ground or rock were cut away for openings.")
+    own, told = modelbox.mended(own, repair, room=ground.set.interior, like=tones(ground), others=land_around(floor, wide_m, deep_m) + [
+        [way(tuple(map(float, node.tables["verts"][int(c)][:3]))) for c in f[:3]] for node, way in ways.items()
+        if node.kind in ("trimesh", "animmesh") and node.tables.get("faces") for f in node.tables["faces"]])
+    notes += told
+    many = sum(len(p.faces) for p in own)
     # a way that crosses a spot where nothing lies is shown itself
     around_it = [([way(tuple(map(float, node.tables["verts"][int(c)][:3]))) for c in f[:3]], 0) for node, way in ways.items()
                  if node.kind in ("trimesh", "animmesh") and node.tables.get("faces") for f in node.tables["faces"]] + [([p.spots[n] for n in f], 0) for p in own for f in p.faces]

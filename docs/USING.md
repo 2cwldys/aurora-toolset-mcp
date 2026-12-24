@@ -79,8 +79,14 @@ Say what should move: "the lid opens", "the wheel turns all the time", "it looks
 sounds, from your files or made by the agent. Listen to them: the agent can't.
 Only use models, pictures and sounds that are yours or that you may use.
 
+Every model is repaired on the way: holes, faces turned inside out, surfaces that flicker, missing or smeared textures. Your file stays as it is. The answer
+lists what was wrong, and under LOOK what only you can decide. To repair a file for yourself, say "repair this model" and name it: you get a new `.glb`
+for Blender, with the same objects and movements. If something was meant that way, say "leave the model as it is".
+
+Ask for a texture by what it shows: "dark oak planks", "mossy stone", "what roofs does the city tileset have?" You get a sheet with numbers to choose from.
+
 ## Sharper textures
-Say what should look sharper: a tileset, a monster, a weapon, all chainmail, or something you made. The agent makes the pictures larger on your graphics card
+Say what should look sharper: a tileset, a monster, a face, a weapon, all chainmail, or something you made. The agent makes the pictures larger on your graphics card
 and puts them into a hak of your own. Colors, seams and dyes stay. Run `upscaler\setup.cmd` once before, or let the agent do it. More: [upscaler](../upscaler).
 
 ## Stop: Ctrl+Alt+End

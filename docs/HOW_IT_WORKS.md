@@ -43,6 +43,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `modeltext.py` | Whole models of the game, binary or text, read, changed and written |
 | `glb.py` | Reads 3D models as Blender exports them, and draws them |
 | `modelbox.py` | New models: placeables, items and armor with their pictures, walk maps, table rows and blueprints |
+| `mender.py` | Repairs a model and its textures: holes, wrong or missing sides, flicker, missing and smeared layouts, seams |
+| `swatchbook.py`, `textures.txt` | The game's pictures by what they show, with the size each is made for |
 | `things.py` | Placeables that move |
 | `monsters.py`, `moves.py`, `voices.py` | New monsters on the bones of one of the game, their movements and their sounds |
 | `sharper.py` | Larger, sharper textures, with the upscaler |
