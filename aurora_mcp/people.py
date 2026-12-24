@@ -223,10 +223,33 @@ CALLED = re.compile(rf",?\s*\b(?:(?:who|that|which) (?:is|are) |(?:whose|his|her
                     rf"(?:[\"“']([^\"“”]+?)[\"”']|((?:[A-ZÀ-Þ][\w'’-]*|{SMALL})(?:\s+(?:[A-ZÀ-Þ][\w'’-]*|{SMALL}))*)|([a-z][\w'’-]*(?: the [a-z]+)?))")
 
 
-def name_in(text, is_thing):
+HOW_MANY = set("the a an some two three four five six seven eight nine ten several many both all another".split())
+NO_NAMES = set("""old young elderly ancient aged big large huge small little tiny tall short fat thin slim ugly pretty beautiful
+    handsome dead undead evil good holy brave poor rich drunk blind lame wounded armed next here there""".split())  # what else may stand first in a sentence
+
+
+@functools.cache
+def beings(haks=()):
+    """What people and creatures are called: races, kinds, trades, titles, classes"""
+    return "|".join((*RACES.values(), *(kind.words for kind in KINDS.values()), *(job.words for job in JOBS), TITLES, WOMAN, MAN, CHILD, *(name.lower() + "s?" for name in class_names(haks))))
+
+
+def name_first(text, haks=()):
+    """("Tom the Miller", "the miller, fat") of "Tom the miller, fat", ("Tom", "a fat miller") of "Tom, a fat miller", else None"""
+    start = re.match(ASKED, text, re.I)
+    text = text[start.end():] if start else text
+    hit = re.match(r"\s*((?:[A-ZÀ-Þ][\w'’-]+\s+){0,2}[A-ZÀ-Þ][\w'’-]+)(?:\s+(the\s+([\w-]+).*)|\s*,\s+((?:an?|the|our|my|some|who|that)\s.*))$", text, re.S)
+    if not hit or hit[1].split()[0].lower() in HOW_MANY or all(re.fullmatch(beings(haks), word.lower()) or word.lower() in shades() or word.lower() in NO_NAMES for word in hit[1].split()):
+        return None
+    return (titled(f"{hit[1]} the {hit[3]}"), hit[2]) if hit[2] else (hit[1], hit[4])
+
+
+def name_in(text, is_thing, haks=()):
     """-> (the name somebody gave it, "" if none, the text without it). A name behind a thing is that of the thing: "an axe called Doom" becomes "an axe «Doom»" """
     if named := re.match(r"\s*[\"“']?([^:,\"“”]{2,40}?)[\"”']?\s*:\s+(\S.*)$", text, re.S):
         return named[1].strip(), named[2]
+    if not CALLED.search(text) and (named := name_first(text, haks)):
+        return named
     person = ""
     while hit := CALLED.search(text):
         said = next(g for g in hit.groups() if g)
@@ -555,7 +578,7 @@ class Sentence:
     def __init__(self, sentence, items, creatures, files, haks=(), given="", there=None):
         self.read, self.haks, self.files, self.rules = Reader(items, creatures, files, haks), haks, files, levels.Rules(haks)
         self.there, self.sentence = there or {}, " ".join(str(sentence).split())
-        name, text = name_in(unfolded(spoken(sentence), self.read.thing_in), self.read.thing_in)
+        name, text = name_in(unfolded(spoken(sentence), self.read.thing_in), self.read.thing_in, haks)
         self.text = lowered(text)
         self.many, self.text = number_in(re.sub(ASKED, "", self.text))
         if given and self.many > 1 and re.search(rf"(?<!\w){re.escape(given.split()[-1])}(?!\w)", self.text, re.I):
@@ -955,8 +978,7 @@ def is_somebody(words, items, creatures, files, haks=()):
     head, read = re.sub(r"\s*\b(?:level|lvl)?\s*\d+$", "", head), Reader(items, creatures, files, haks)
     if not head or re.search(r"'s?\s", head) or read.thing_in(head) or re.search(r"\b(?:on|over|across) (?:his|her|its|their|the)\b", str(words), re.I):  # "a dragon on his robe"
         return False
-    beings = "|".join((*RACES.values(), *(kind.words for kind in KINDS.values()), *(job.words for job in JOBS), TITLES, WOMAN, MAN, CHILD, *(name.lower() + "s?" for name in class_names(haks))))
-    if re.search(rf"(?<![\w-])(?:{beings})$", head):
+    if re.search(rf"(?<![\w-])(?:{beings(haks)})$", head):
         return True
     read.text = f" {head} "
     return bool(hit := read.monster()) and not read.text[hit[0].end():].strip()
