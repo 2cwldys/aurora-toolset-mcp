@@ -50,6 +50,7 @@ import preview
 import reference
 import rulebook
 import sharper
+import seen
 import smithy
 import swatchbook
 import tilebook
@@ -205,8 +206,17 @@ def picture(image, limit=700_000):
     return Image(data=buf.getvalue(), format="jpeg")
 
 
-def shown(text, pause=0.4, look=False):
-    """The answer to an action: what was done, any question the toolset asks now, and a picture."""
+eyes = seen.Eyes()
+
+
+def windows():
+    """[(number, box in the picture)] of what the toolset has open"""
+    desk = now().desktop
+    return [(win["hwnd"], tuple(desk._box(win["rect"]))) for win in desk.windows()]
+
+
+def shown(text, pause=0.4, near=False):
+    """The answer to an action: what was done, any question the toolset asks now, and a picture of what changed."""
     fast = getattr(session.desktop, "fast", False) if session else False
     time.sleep(0.05 if fast else pause)
     try:
@@ -216,14 +226,17 @@ def shown(text, pause=0.4, look=False):
             text += "\n" + about
         if fast and not look:
             return [text]
-        return [text, picture(now().desktop.screenshot())]
+        desk = now().desktop
+        getattr(desk, "at_rest", int)()
+        parts, words = eyes.news(desk.screenshot(), windows(), getattr(desk, "view_box", lambda: None)(), near)
+        return [f"{text}\n{words}".strip(), *(picture(part) for part, _ in parts)]
     except Exception as err:
         return [f"{text}\n(No picture: {err})"]
 
 
-def act(name, **data):
+def act(name, near=False, **data):
     number = now().act(name, data)
-    return shown(f"Done (action {number}).")
+    return shown(f"Done (action {number}).", near=near)
 
 
 def checked(result):
@@ -546,10 +559,10 @@ def link_areas(area: str, tag: str, to_area: str, to_tag: str):
 # ---- seeing -----------------------------------------------------------
 @tool
 def look(region: tuple[int, int, int, int] | None = None):
-    """Picture of the toolset. Give region [left, top, right, bottom] to enlarge that part; x and y for actions always
+    """Picture of the whole toolset. Give region [left, top, right, bottom] to enlarge that part; x and y for actions always
     refer to the full picture."""
     desk = now().desktop
-    return [picture(desk.zoom(region) if region else desk.screenshot())]
+    return [picture(desk.zoom(region) if region else eyes.all(desk.screenshot(), windows()))]
 
 
 @tool
@@ -999,14 +1012,14 @@ def move_camera(move: Literal["left", "right", "up", "down", "rotate_left", "rot
     background()
     if not 1 <= amount <= 40:
         raise ToolError("amount is 1 to 40")
-    return act("camera", move=move, amount=amount)
+    return act("camera", near=True, move=move, amount=amount)
 
 
 @tool
 def fit_view(area: str):
     """Open the area or bring it to the front, look straight down, zoom until the whole saved area is visible, and
     calibrate, so click_world is ready."""
-    return shown(fit(area))
+    return shown(fit(area), near=True)
 
 
 CAMERA_STEP = 3.75  # meters the camera moves with one press right after a reset

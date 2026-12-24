@@ -765,6 +765,24 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
                 raise RuntimeError(f"The toolset is still loading after {seconds} seconds. Wait and look.")
             self.panic.sleep(0.2)
 
+    def at_rest(self, seconds=30):
+        """Waits until it has done what it was told, so that a picture shows the result: a click is only put into its queue, and an area takes a moment to load."""
+        end = time.time() + seconds
+        for _ in range(2):
+            while time.time() < end:
+                try:
+                    ask(self.main(), 0)  # an empty message: it answers between two pieces of work
+                    break
+                except Busy:
+                    self.panic.sleep(0.1)
+            self.settle(seconds)
+            self.panic.sleep(0.05)
+
+    def view_box(self):
+        """Where the open area is in the picture. None if there is none."""
+        view = self._view()
+        return view and tuple(self._box(win32gui.GetWindowRect(view)))
+
     def output(self):
         """The toolset's own messages under the area view."""
         return " ".join(control_text(h) for h in self._children(self.main()) if win32gui.GetClassName(h) == "TMemo").strip()

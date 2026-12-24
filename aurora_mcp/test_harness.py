@@ -56,6 +56,7 @@ import people
 import recipes
 import rulebook
 import popups
+import seen
 import preview
 import sharper
 import shapebox
@@ -236,10 +237,14 @@ class FakeDesktop:
 
     def windows(self): return [self.win]
     def view_mark(self, points): return {"points": points}
+    def _box(self, rect): return [side // 2 for side in rect]
     def view_moved(self, mark): return self.moved
     def front(self): return "TMain"
     def controls(self): return "WINDOW TMain"
-    def screenshot(self): return Image.effect_noise((1600, 1000), 90).convert("RGB")
+    def screenshot(self):
+        image, self.shots = Image.effect_noise((1600, 1000), 90).convert("RGB"), getattr(self, "shots", 0) + 1
+        image.paste((self.shots * 50 % 256, 0, 0), (0, 0, 1200, 900))  # no two are the same
+        return image
     def zoom(self, region): return Image.new("RGB", (800, 400))
     def window_at(self, p):
         l, t, r, b = self.win["rect"]
@@ -278,6 +283,7 @@ class Tests(unittest.TestCase):
         aurora_mcp.DATA, tilesense.NOTES = self.dir / "data", self.dir / "data" / "tile_notes"
         aurora_mcp.session = self.drv = Driver(self.desk, self.mod, self.dir / "data")
 
+        aurora_mcp.eyes.__init__()
     def call(self, name, /, **args):
         """-> (is_error, text, number of pictures), the way a client sees it"""
         async def go():
@@ -301,6 +307,71 @@ class Tests(unittest.TestCase):
         self.assertIn("not part of the toolset", text)
 
     def test_every_guide_loads(self):
+    def test_a_picture_shows_what_is_new(self):
+        eyes, main, dialog, view = seen.Eyes(), (1, (0, 0, 1600, 960)), (2, (400, 200, 1000, 700)), (200, 100, 1360, 820)
+        area = Image.new("RGB", (1600, 960), "#808080")
+        area.paste(Image.effect_noise((1160, 720), 60).convert("RGB"), view)
+        places = lambda image, *windows, **more: [place for _, place in eyes.news(image, windows, **more)[0]]
+        self.assertEqual(places(area, main, view=view), [None])  # nothing is known yet
+        self.assertEqual(eyes.news(area, [main], view), ([], "Picture: nothing changed since the last one."))
+        ripples = area.copy()
+        ripples.paste(area.crop(view).point(lambda v: min(255, v + 9)), view)
+        self.assertEqual(places(ripples, main, view=view), [])
+        with_tree = ripples.copy()
+        with_tree.paste("white", (20, 300, 90, 320))
+        with_tree.paste("red", (700, 400, 760, 470))  # something new in the area
+        tree, thing = places(with_tree, main, view=view)
+        for (left, top, right, bottom), (x0, y0, x1, y1) in ((tree, (20, 300, 90, 320)), (thing, (700, 400, 760, 470))):
+            self.assertTrue(left <= x0 and top <= y0 and right >= x1 and bottom >= y1 and (right - left) * (bottom - top) < 20_000, (left, top, right, bottom))
+        asks = with_tree.copy()
+        asks.paste("white", dialog[1])
+        parts, words = eyes.news(asks, [dialog, main], view)
+        self.assertEqual([(part.size, place) for part, place in parts], [((600, 500), dialog[1])])
+        self.assertIn("the window that opened, at x, y 400, 200 to 1000, 700", words)
+        typed = asks.copy()
+        typed.paste("black", (450, 250, 500, 262))
+        self.assertEqual(len(places(typed, dialog, main, view=view)), 1)
+        self.assertEqual(places(with_tree, main, view=view), [])  # it is closed, and all looks as before
+        night = with_tree.copy()
+        night.paste("#101030", view)
+        parts, words = eyes.news(night, [main], view)
+        self.assertEqual([(part.size, place) for part, place in parts], [((640, 397), view)])
+        self.assertIn("the area, at 55% of its size", words)
+        self.assertEqual([part.size for part, _ in eyes.news(with_tree, [main], view, near=True)[0]], [(1160, 720)])  # the view was asked for
+        self.assertEqual(places(Image.new("RGB", (1600, 960)), main), [None])
+        eyes.__init__()
+        whole = [n for n in range(seen.AGAIN + 9) if None in places(area if n % 2 else with_tree, main, view=view, near=True)]
+        self.assertEqual(whole, [0, seen.AGAIN + 1])  # now and then all of it, since an agent forgets
+
+    def test_the_tools_cost_little(self):
+        """What every talk with the tools costs before anything is done. If this fails: details belong behind an empty line in the description, where guide(tool) finds them."""
+        tools = asyncio.run(aurora_mcp.mcp.list_tools())
+        spent = {tool.name: len(tool.description) + len(json.dumps(tool.input_schema, separators=(",", ":"))) for tool in tools}
+        self.assertLess(sum(spent.values()), 56_000, sorted(spent.items(), key=lambda one: -one[1])[:8])
+        self.assertLess(max(spent.values()), 2300)
+        for tool in tools:
+            self.assertNotIn('"type": "null"', json.dumps(tool.input_schema), tool.name)
+        self.assertEqual(aurora_mcp.slim({"anyOf": [{"type": "number"}, {"type": "null"}], "default": None}), {"type": "number"})
+        self.assertEqual(aurora_mcp.slim({"properties": {"a": {"default": 2, "type": "integer"}, "b": {"default": "", "type": "string"}}, "required": ["a"]}),
+                         {"properties": {"a": {"default": 2, "type": "integer"}, "b": {"type": "string"}}, "required": ["a"]})
+        self.assertIn("nodding forward", self.call("guide", topic="make_monster")[1])
+        self.assertIn("The torso decides", self.call("guide", topic="change_armor")[1])
+        self.assertIn("There are: start, windows", self.call("guide", topic="nonsense")[1])
+
+    def test_long_lists_become_short_tables(self):
+        rows = [{"tag": f"T{n}", "z": 0.0, "open": n == 1, "items": ["gold", "gold", "ring"] if n else []} for n in range(3)]
+        self.assertEqual(brief.table(rows), "All 3: z 0.0\ntag | open | items\nT0 | no | -\nT1 | yes | 2 x gold, ring\nT2 | no | 2 x gold, ring")
+        self.assertEqual(brief.table([]), "none")
+        self.assertEqual(brief.word({"a": [{"b": 1}, {"b": 2}], "c": None}), "a: b: 1; b: 2, c: -")
+        self.assertRegex(brief.table([{"n": n, "text": "x" * 50} for n in range(99)], 500), r"(?s)^All 99: text x+\nn\n0\n1\n.*98$")
+        self.assertRegex(brief.table([{"n": n, "text": f"{n}" * 50} for n in range(99)], 500), r"\n\.\.\. and 9\d more$")
+        check = self.drv.check
+        check.before_save()
+        write_mod(self.mod, extra={"new.nss": b"void main() {}"})
+        self.assertEqual(check.changes(), "new new.nss")
+        self.assertIn("The latest save: new new.nss\n1 areas:\narea | tag", check.inspect())
+        self.assertIn("kind | tag | resref", check.inspect("area1.git"))
+
         for topic in aurora_mcp.GUIDES:
             self.assertFalse(self.call("guide", topic=topic)[0])
         self.assertEqual(set(aurora_mcp.GUIDES), {p.stem for p in (Path(aurora_mcp.__file__).parent / "guides").glob("*.md")})

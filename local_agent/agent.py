@@ -38,6 +38,7 @@ SIZES = ((4, "qwen3.5:4b", 3.3, 24576, "small: quick, check its work"),
          (12, "qwen3.5:9b", 6.6, 32768, "middle: the usual choice"),
          (24, "qwen3.8:27b", 18, 32768, "large: should be the most able"))
 STEPS = 60             # tool calls for one request, then it asks whether to go on
+PICTURES = 3           # the newest ones it sees after its calls
 SKIP = {"list_controls", "save_skill", "run_skill", "save_note", "resume", "calibrate_view", "scroll", "drag", "start_recording", "stop_recording",
         "save_preview", "clear_previews", "fast_mode", "make_tileset", "search_scripts",
         "change_tileset", "original_areas", "look_in_hak", "read_2da", "change_2da", "make_hak",
@@ -308,26 +309,26 @@ class Agent:
         return any(line != "/quit" or self.screen.real for line in self.screen.lines)  # the end of a file with wishes is no new word
 
     async def call(self, name, args):
-        """-> (text, picture or None)"""
+        """-> (text, [picture])"""
         if name not in self.names:
-            return f"There is no tool {name!r}. Tools: {', '.join(sorted(self.names))}", None
+            return f"There is no tool {name!r}. Tools: {', '.join(sorted(self.names))}", []
         if not isinstance(args, dict):
-            return "The arguments must be a JSON object.", None
+            return "The arguments must be a JSON object.", []
         if args.pop("use_real_mouse", None):
-            return "use_real_mouse is not available here.", None
+            return "use_real_mouse is not available here.", []
         if name == "update_original" and args.get("user_said") and not await self.confirm(
                 f"Did you test the copy of {args.get('module')} in the game, and may it replace your own module?"):
-            return "The user said no. Their module stays as it is. Ask what should be changed.", None
+            return "The user said no. Their module stays as it is. Ask what should be changed.", []
         if name in ASK and not await self.confirm(f"May I {ASK[name]}?"):
-            return "The user said no. Ask what they want instead.", None
+            return "The user said no. Ask what they want instead.", []
         try:
             answer = await self.client.call_tool(name, args)
         except Exception as err:  # the server's own errors come back as answers; this is a broken connection or bad arguments
-            return f"The call failed: {err}", None
+            return f"The call failed: {err}", []
         text = "\n".join(c.text for c in answer.content if c.type == "text")
         if answer.is_error and text:
             self.screen.trouble(text.removeprefix(f"Error executing tool {name}: ")[:300])
-        return text, next((c.data for c in answer.content if c.type == "image"), None)
+        return text, [c.data for c in answer.content if c.type == "image"]
 
     async def work(self, wish):
         """One request, until the model answers in words or the user stops it."""
@@ -404,7 +405,7 @@ class Agent:
                                                                  "Every name and text needs double quotes. Call it again.)"})
                 continue
             self.messages.append(answer)
-            calls, picture, slow = answer.get("tool_calls") or [], None, time.time() - began > SLOW
+            calls, pictures, slow = answer.get("tool_calls") or [], [], time.time() - began > SLOW
             for call in calls:
                 if await self.users_turn(slow):  # first hear them, then plan anew
                     put_off.append(call["function"])
@@ -415,7 +416,8 @@ class Agent:
                 words = in_words(name, args if isinstance(args, dict) else {})
                 self.screen.step(words)
                 self.screen.status(words)
-                text, picture = await self.until_stopped(self.call(name, args))
+                text, new = await self.until_stopped(self.call(name, args))
+                pictures += new
                 if self.stop.is_set():
                     raise Stopped
                 again = again + 1 if (name, args, text) == last else 0
@@ -427,8 +429,8 @@ class Agent:
                 if again:
                     text += "\nThis is the same call with the same answer as before. Do something else, or ask the user."
                 self.messages.append({"role": "tool", "tool_name": name, "content": text or "Done."})
-            if picture and self.model.sees:
-                self.messages.append({"role": "user", "content": "(The toolset now.)", "images": [picture]})
+            if pictures and self.model.sees:
+                self.messages.append({"role": "user", "content": "(The toolset now.)", "images": pictures[-PICTURES:]})
             said = []
             for words in self.screen.said():
                 if words == "/quit":
