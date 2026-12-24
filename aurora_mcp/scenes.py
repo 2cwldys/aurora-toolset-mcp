@@ -1,0 +1,408 @@
+"""What the preview page shows: people, things, items, areas, plans of areas, tilesets and any model of the game. A scene is a few lines of .json that name models,
+and every model is converted only once. Nothing here changes a module, a hak or the game."""
+import copy
+import hashlib
+import itertools
+import json
+import math
+import time
+from pathlib import Path
+from typing import NamedTuple
+
+from nwn import gff
+from PIL import Image, ImageStat
+
+import colors
+import doll
+import hakbox
+import modeltext
+import palette
+import stage
+import tilebook
+import tilesense
+import wardrobe
+from module_check import load_gff
+from terrain import TILE
+
+UPRIGHT = [1 / math.sqrt(3)] * 3 + [2 * math.pi / 3]  # from the way it lies in the hand to a blade that points up and shows its flat side
+LYING = (0.02, 0.35, 0.6)  # gaps between small, middling and large things that stand side by side
+STATES = ("default", "open", "close", "dead", "on", "off")  # AnimationState of a placeable
+BIG = 0.6  # meters: beside anything larger somebody can stand, to compare
+FLAME = "fx_flame01"  # burns where a tile has its source lights, in a color for each number
+VOID, NIGHT = ["#000000", "#000000"], ["#0d1222", "#1b2338"]  # behind an indoor area, behind one that lies in the night
+HALL = {"around": "#3c3c3c", "sun": "#aaaaaa", "sky": VOID}  # inside, as the toolset begins an area
+SUN = [4000, 7000, -4500]  # the game has its sun and its moon at x 4000, y 4500, z 7000: always in the northeast. Here as east, up, south
+OUTSIDE = {"day": {"around": "#323264", "sun": "#ffffff"}, "night": {"around": "#000000", "sun": "#6464c8"}}
+MAIN, SECOND, SOURCE = 4, 14, 3  # rows of lightcolor.2da that new indoor tiles mostly get
+CLOTHES = "nw_cloth001"  # what somebody wears who only shows a helmet or a cloak
+number = itertools.count(1)
+
+
+class Piece(NamedTuple):
+    """One thing that is shown"""
+    thing: dict  # as the page takes it
+    low: tuple  # its box where it stands, in meters
+    high: tuple
+    facts: list = []  # [name, value, color or nothing]
+    notes: list = []
+
+
+def adjusted(entry):
+    """What the toolset's window Adjust Location does to a look besides its spot: {"scale": [x, y, z], "tilt": degrees [like a top, to its front, to its left], "off": meters},
+    as far as it does"""
+    look, out = next(iter(entry.get("VisTransformList") or ()), {}), {}
+    for name, field, usual in (("scale", "Scale", 1), ("tilt", "Rotate", 0), ("off", "Translate", 0)):
+        values = [round(float((look.get(field + axis) or {}).get("ValueTo", usual)), 3) for axis in "XYZ"]
+        if values != [usual] * 3:
+            out[name] = values
+    return out
+
+
+def sized(tilt=(0, 0, 0), off=(0, 0, 0), times=1):
+    """How the toolset saves that something is tilted, moved beside its spot, and so many times as large"""
+    still = lambda value: gff.Struct(0, TimerType=gff.Int(0), ValueTo=gff.Float(value), LerpType=gff.Int(0))
+    return gff.List([gff.Struct(6, Scope=gff.Int(0), AnimationSpeed=still(1), **{f"{what}{axis}": still(value) for what, values in (("Scale", [times] * 3), ("Rotate", tilt), ("Translate", off)) for axis, value in zip("XYZ", values)})])
+
+
+class Stage:
+    """Converts and keeps what the scenes need. folder: of the page; files: {name: bytes} that are in no hak yet, own: those of the module"""
+    def __init__(self, folder, haks=(), files=None, own=None):
+        self.folder, self.haks, self.files, self.own = Path(folder), tuple(haks), files or {}, own or {}
+        for name in ("models", "scenes"):
+            (self.folder / name).mkdir(parents=True, exist_ok=True)
+        self.pictures = stage.Pictures(self.folder / "pictures", self.files, haks)
+        self.tables, self.dolls = {}, {}
+        self.mark = repr((tilebook.stamps(haks), haks, stage.VERSION))
+
+    # ---- what the game would read ------------------------------------------------------------------
+    def table(self, name):
+        if name not in self.tables:
+            data = self.pictures.find(f"{name}.2da")
+            if data is None:
+                raise ValueError(f"There is no {name}.2da")
+            self.tables[name] = hakbox.Table(data)
+        return self.tables[name]
+
+    def row(self, name, row):
+        """{COLUMN: cell}, empty if there is no such row"""
+        table = self.table(name)
+        return {column.upper(): cell for column, cell in zip(table.columns, table.rows[row])} if 0 <= row < len(table.rows) else {}
+
+    def fields(self, file):
+        """Of a blueprint, or None"""
+        data = self.files.get(file) or self.own.get(file) or self.pictures.find(file)
+        return load_gff(data)[0] if data else None
+
+    def item(self, code):
+        return self.fields(f"{code.lower()}.uti") if code else None
+
+    def light(self, row):
+        """The color of a lamp, up to 2"""
+        cells = self.row("lightcolor", row)
+        return [round(float(cells[name] or 0), 3) for name in ("RED", "GREEN", "BLUE")] if cells else [1, 1, 1]
+
+    # ---- models for the page ---------------------------------------------------------------------------
+    def model(self, name, still=False, mirrors="", moves="all"):
+        """-> (its file, {size: [low, high], moves: [names], spots: {end of a node's name: [x, y, z, radius]}}). still: a tile, where nothing moves"""
+        name = name.lower()
+        own = self.files.get(f"{name}.mdl")
+        code = hashlib.sha1(repr((name, still, mirrors, moves, own and hashlib.sha1(own).hexdigest(), sorted(self.files) if own else "", self.mark)).encode()).hexdigest()[:20]
+        path, about = self.folder / "models" / f"{code}.glb", self.folder / "models" / f"{code}.json"
+        if about.exists() and path.exists():
+            return f"models/{path.name}", json.loads(about.read_text("utf-8"))
+        model = self.pictures.model(name)
+        what = [] if still else stage.moves_of(model, self.pictures, None if moves == "all" else moves)
+        spots = {}
+        if still:
+            where = stage.whole_places(model)
+            for node in list(model.nodes):
+                if (end := node.name.lower()[-3:]) in ("ml1", "ml2", "sl1", "sl2"):  # what burns there is said by the area
+                    spots[end] = [round(v, 3) for v in where[node.name.lower()][0]] + [stage.number(node, "radius", 7)]
+                    model.nodes.remove(node)
+        size = stage.sized(model)
+        path.write_bytes(stage.exported(model, self.pictures, what, mirrors=mirrors, still=still))
+        told = {"size": [[round(v, 3) for v in side] for side in size], "moves": [move[0] for move in what], "spots": spots, "void": still and self.is_void(model),
+                "missing": self.missing(model) if own else []}
+        about.write_text(json.dumps(told), "utf-8")
+        return f"models/{path.name}", told
+
+    def missing(self, model):
+        """[what to say about pictures that are nowhere]"""
+        names = {str((node.values.get("bitmap") or ["null"])[0]).lower() for node in model.nodes if stage.is_seen(node)} - {"", "null"}
+        return [f"The picture {name} is nowhere, so what should have it is white" for name in sorted(names) if not self.pictures.look(name)]
+
+    def is_void(self, model):
+        """Whether a tile is only the darkness between the rooms"""
+        files = {look.file for node in model.nodes if stage.is_seen(node) if (look := self.pictures.look(str((node.values.get("bitmap") or [""])[0])))}
+        return len(files) < 3 and all(max(ImageStat.Stat(Image.open(self.folder / "pictures" / file).convert("RGB")).mean) < 8 for file in files)
+
+    def kept(self, model, moves=(), mirrors=""):
+        """The same for a model that was put together here -> (its file, its box)"""
+        data = stage.exported(model, self.pictures, moves, mirrors=mirrors)
+        path = self.folder / "models" / f"{hashlib.sha1(data).hexdigest()[:20]}.glb"
+        if not path.exists():
+            path.write_bytes(data)
+        return f"models/{path.name}", stage.sized(model)
+
+    def person(self):
+        """Somebody to compare a size with"""
+        return self.creature({"Appearance_Type": 6}, moves=["pause1"]).thing["model"]
+
+    # ---- one of each kind ----------------------------------------------------------------------------------
+    def creature(self, fields, name="", moves=None, start=""):
+        """It looks to the south, to whoever looks at the page"""
+        key = repr((sorted((k, str(v)) for k, v in fields.items() if k.startswith(("Appearance", "BodyPart", "ArmorPart", "xBodyPart", "xArmorPart", "Color_", "Wings", "Tail", "Gender", "Phenotype", "Equip_"))), moves))
+        if key not in self.dolls:
+            made = doll.creature(fields, self, moves)
+            file, (low, high) = self.kept(made.model, made.moves, doll.MIRROR if made.mirrors == "default" else made.mirrors)
+            self.dolls[key] = made._replace(model=None, moves=[move[0] for move in made.moves]), file, low, high
+        made, file, low, high = self.dolls[key]
+        thing = {"model": file, "turn": 180, "name": name or made.look, "start": start if start in made.moves else made.start}
+        return Piece(thing, (-high[0], -high[1], low[2]), (-low[0], -low[1], high[2]), [["Height", f"{high[2] - max(0, low[2]):.2f} m"]], made.notes)
+
+    def placeable(self, fields, name=""):
+        cells = self.row("placeables", int(fields.get("Appearance", 0)))
+        if not cells.get("MODELNAME"):
+            raise ValueError(f"placeables.2da has no look {fields.get('Appearance')}")
+        file, about = self.model(cells["MODELNAME"])
+        state = STATES[int(fields.get("AnimationState", 0) or 0) % len(STATES)]
+        low, high = map(tuple, about["size"])
+        thing = {"model": file, "name": name, "start": next((move for move in (state, "default", "on") if move in about["moves"]), None)}
+        if cells.get("LIGHTCOLOR"):
+            thing["lamp"] = [*(float(cells.get(f"LIGHTOFFSET{axis}") or 0) for axis in "XYZ"), *self.light(int(cells["LIGHTCOLOR"])), 10]
+        facts = [["Size", " × ".join(f"{b - a:.2f}" for a, b in zip(low, high)) + " m"]]
+        if {"open", "close"} <= set(about["moves"]):
+            facts.append(["Opens", "yes"])
+        if thing.get("lamp"):
+            facts.append(["Gives light", "yes", hex_of(thing["lamp"][3:6])])
+        return Piece(thing, low, high, facts, about.get("missing", []))
+
+    def door(self, fields, name=""):
+        kind = int(fields.get("Appearance", 0) or 0)
+        model = self.row("doortypes", kind).get("MODEL") if kind else self.row("genericdoors", int(fields.get("GenericType_New", fields.get("GenericType", 0)) or 0)).get("MODELNAME")
+        if not model:
+            raise ValueError("Its tileset gives this door its look, so there is nothing to show")
+        file, about = self.model(model)
+        low, high = map(tuple, about["size"])
+        start = {0: "closed", 1: "opened1", 2: "opened2"}.get(int(fields.get("AnimationState", 0) or 0), "closed")
+        return Piece({"model": file, "name": name, "start": start if start in about["moves"] else None}, low, high)
+
+    def any(self, name, title=""):
+        """A model of the game by its file name"""
+        file, about = self.model(name, mirrors=doll.MIRROR if name.startswith("c_") else "")
+        low, high = map(tuple, about["size"])
+        thing = {"model": file, "name": title or name, "start": next((move for move in ("cpause1", "pause1", "default", "on", "animloop01") if move in about["moves"]), None)}
+        if name.startswith(("c_", "p")) and not name.startswith("plc"):  # creatures look to the north
+            thing["turn"], low, high = 180, (-high[0], -high[1], low[2]), (-low[0], -low[1], high[2])
+        return Piece(thing, low, high, [["Size", " × ".join(f"{b - a:.2f}" for a, b in zip(low, high)) + " m"]], about.get("missing", []))
+
+    def carried(self, fields, name=""):
+        """An item: a weapon or shield on its own, clothes on somebody, all else as the picture it has in the inventory"""
+        base = wardrobe.base_items(self.haks).get(int(fields.get("BaseItem", -1)), {})
+        kind = str(base.get("label") or "").lower()
+        slot = {"armor": doll.CHEST, "helmet": doll.HEAD, "cloak": doll.CLOAK}.get(kind)
+        if slot:
+            entry = copy.copy(fields)
+            clothes = [Worn(doll.CHEST, plain)] if slot != doll.CHEST and (plain := self.item(CLOTHES)) else []
+            piece = self.creature({"Appearance_Type": 6, "Equip_ItemList": [Worn(slot, entry), *clothes]}, name)
+            return piece._replace(facts=dyes_of(fields, self.haks))
+        names = [n for n in [*doll.models_of(fields, self.haks), doll.glow_of(fields, self)] if n and self.pictures.find(f"{n}.mdl")]
+        if not names:
+            return self.card(fields, base, name)
+        whole = modeltext.Model("thing")
+        root, hand = modeltext.Node("dummy", "thing", None), modeltext.Node("dummy", "hand", "thing")
+        whole.nodes = [root, hand]
+        hand.values["orientation"] = UPRIGHT
+        for n in names:
+            stage.joined(whole, self.pictures.model(n), "hand")
+        low, _ = stage.sized(whole)
+        hand.values["position"] = [0, 0, 0.03 - low[2]]
+        file, (low, high) = self.kept(whole, (), doll.MIRROR)
+        return Piece({"model": file, "name": name}, low, high, [["Length", f"{high[2] - low[2]:.2f} m"]])
+
+    def card(self, fields, base, name=""):
+        """The picture it has in the inventory"""
+        cls, n = str(base.get("ItemClass") or "").lower(), doll.number_in(fields, "ModelPart1")
+        look = next((look for file in (f"i{cls}_{n:03}", f"i{cls}") if (look := self.pictures.look(file, True))), None)
+        if not look:
+            raise ValueError(f"The game has no model and no picture for {name or cls}")
+        wide, high = (int(base.get(column) or 1) for column in ("InvSlotWidth", "InvSlotHeight"))
+        return Piece({"card": look.file, "wide": wide * 0.2, "high": high * 0.2, "name": name}, (-wide * 0.1, -0.01, 0), (wide * 0.1, 0.01, high * 0.2 + 0.03))
+
+    # ---- scenes ------------------------------------------------------------------------------------------------
+    def together(self, name, title, pieces, said="", state="preview", **more):
+        """Things side by side"""
+        x, highest, things, tags = 0.0, 0.0, [], []
+        for piece in pieces:
+            wide = piece.high[0] - piece.low[0]
+            things.append(piece.thing | {"at": [round(x - piece.low[0], 3), 0, 0]})
+            tags.append([x + wide / 2, piece.low[1], 0, piece.thing.get("name") or ""])
+            x += wide + LYING[0 if wide < 0.3 else 1 if wide < 2 else 2]
+            highest = max(highest, piece.high[2])
+        middle = (x - LYING[0 if wide < 0.3 else 1 if wide < 2 else 2]) / 2
+        for thing in things:
+            thing["at"][0] = round(thing["at"][0] - middle, 3)
+        box = [[-middle, min(p.low[1] for p in pieces), 0], [middle, max(p.high[1] for p in pieces), highest]]
+        facts = pieces[0].facts if len(pieces) == 1 else [[p.thing.get("name") or str(n), *(p.facts[0][1:] if p.facts else [""])] for n, p in enumerate(pieces, 1)][:12]
+        scene = {"title": title, "said": said, "state": state, "things": things, "size": box, "facts": facts, "notes": [note for p in pieces for note in p.notes]}
+        if len(pieces) > 1:
+            scene["tags"] = [[round(tag[0] - middle, 3), round(tag[1], 3), 0, tag[3]] for tag in tags]
+        if highest > BIG and not any("pause1" == p.thing.get("start") for p in pieces):
+            scene["person"] = self.person()
+        return self.written(name, scene | more)
+
+    def written(self, name, scene):
+        """-> its id. The page reads the file"""
+        code = f"{''.join(c if c.isalnum() else '_' for c in name.lower())[:32]}-{int(time.time()):x}{next(number):x}"
+        (self.folder / "scenes" / f"{code}.json").write_text(json.dumps({"id": code, "name": name} | {k: v for k, v in scene.items() if v not in (None, "", [])}, ensure_ascii=False), "utf-8")
+        return code
+
+    # ---- areas and tilesets ------------------------------------------------------------------------------------------
+    def ground(self, tiles, tileset, lights=None):
+        """[(x, y, tile, quarter turns, meters up)] -> (the tiles for the page, lamps, flames, its box in meters). lights: {(x, y): (main 1, main 2, source 1, source 2)}, rows of
+        lightcolor.2da; None: as in a new area"""
+        rows, lamps, flames, seen, top = {}, [], [], [], 4
+        usual = (MAIN, SECOND, SOURCE, SOURCE) if tileset.interior else (0, 0, 0, 0)
+        for x, y, tile, turns, up in tiles:
+            if not (name := tileset.models.get(tile)):
+                continue
+            try:
+                file, about = self.model(name, still=True)
+            except (ValueError, KeyError, IndexError):  # a tile whose model is missing or broken leaves a hole, as in the game
+                continue
+            if about["void"]:
+                continue
+            middle, top = ((x + 0.5) * TILE, (y + 0.5) * TILE), max(top, up + min(12, about["size"][1][2]))
+            seen.append((x, y))
+            rows.setdefault(file, []).append([*middle, round(up, 3), turns])
+            for end, row in zip(("ml1", "ml2", "sl1", "sl2"), (lights or {}).get((x, y), usual)):
+                if not row or end not in about["spots"]:
+                    continue
+                a, b, c, radius = about["spots"][end]
+                for _ in range(turns):
+                    a, b = -b, a
+                at = [round(middle[0] + a, 2), round(middle[1] + b, 2), round(up + c, 2)]
+                if end[0] == "m":
+                    lamps.append([*at, *self.light(row), radius])
+                else:
+                    flames.append({"model": self.model(FLAME)[0], "at": at, "start": str(row)})
+        xs, ys = [x for x, _ in seen] or [0], [y for _, y in seen] or [0]
+        box = [[min(xs) * TILE, min(ys) * TILE, 0], [(max(xs) + 1) * TILE, (max(ys) + 1) * TILE, round(top, 1)]]
+        return [{"model": file, "spots": spots} for file, spots in rows.items()], lamps, flames, box
+
+    def area(self, name, title, are, git, tileset, **words):
+        """A whole area. are and git: the fields of its files"""
+        wide, high = int(are["Width"]), int(are["Height"])
+        spots = [((i % wide, i // wide), tile) for i, tile in enumerate(are["Tile_List"])]
+        lights = {spot: tuple(int(tile.get(f"Tile_{word}", 0)) for word in ("MainLight1", "MainLight2", "SrcLight1", "SrcLight2")) for spot, tile in spots}
+        tiles = [(*spot, int(tile["Tile_ID"]), int(tile["Tile_Orientation"]) % 4, int(tile.get("Tile_Height", 0)) * tileset.step) for spot, tile in spots]
+        ground, lamps, flames, box = self.ground(tiles, tileset, lights)
+        things, notes = [*flames], []
+        for kind, entry in placed(git):
+            try:
+                things.append(self.standing(kind, entry))
+            except (ValueError, KeyError, IndexError) as err:
+                notes.append(f"{palette_name(entry)}: {err}")
+        for thing in things:
+            if lamp := thing.pop("lamp", None):
+                lamps.append([thing["at"][0] + lamp[0], thing["at"][1] + lamp[1], thing["at"][2] + lamp[2], *lamp[3:]])
+        light, fixed = lights_of(are, tileset)
+        return self.written(name, {"title": title, "tiles": ground, "lamps": lamps, "things": things, "ground": "none", "size": box, "view": [28, 40],
+                                   "light": light, "fixed": fixed, "notes": notes[:6], "facts": [["Size", f"{wide} × {high} tiles"], ["Tileset", tileset.title]]} | words)
+
+    def standing(self, kind, entry):
+        """A placed creature, placeable or door where it stands"""
+        at = [round(float(entry.get(name, entry.get(name[0], 0)) or 0), 3) for name in ("XPosition", "YPosition", "ZPosition")]
+        name = palette_name(entry)
+        if kind == "creature":
+            piece = self.creature(entry, name, ["pause1", "cpause1"])
+            turn = math.degrees(math.atan2(float(entry.get("YOrientation", 1)), float(entry.get("XOrientation", 0)))) - 90
+        else:
+            piece = self.placeable(entry, name) if kind == "placeable" else self.door(entry, name)
+            turn = math.degrees(float(entry.get("Bearing", 0) or 0))
+        return piece.thing | {"at": at, "turn": round(turn, 1)} | adjusted(entry)
+
+    def buildings(self, name, title, tileset, entries, **words):
+        """Buildings of a tileset side by side"""
+        x = y = deep = 0
+        tiles, places, most = [], [], max(9, round(math.sqrt(sum((tileset.groups[e["group"]]["columns"] + 1) * (tileset.groups[e["group"]]["rows"] + 1) for e in entries)) * 1.5))
+        for entry in sorted(entries, key=lambda e: -tileset.groups[e["group"]]["rows"]):
+            info = tileset.groups[entry["group"]]
+            if x and x + info["columns"] > most:
+                x, y, deep = 0, y - deep - 1, 0
+            for a, b, tile, turns, up in tilesense.group_tiles(tileset, entry["group"]):
+                tiles.append((x + a, y - info["rows"] + b, tile, turns, up))
+            places.append([x * TILE, (y - info["rows"]) * TILE, (x + info["columns"]) * TILE, y * TILE, entry["path"][-1], f"{info['columns']} × {info['rows']} tiles"])
+            x, deep = x + info["columns"] + 1, max(deep, info["rows"])
+        ground, lamps, flames, box = self.ground(tiles, tileset)
+        light, fixed = lights_of(None, tileset) if tileset.interior else (None, False)  # houses are shown from the front, and out there that is the dark side
+        return self.written(name, {"title": title, "tiles": ground, "lamps": lamps, "things": flames, "places": places, "tags": [[(p[0] + p[2]) / 2, p[1], 0, p[4]] for p in places], "shot": [960, 640] if len(places) > 6 else None, "size": box, "view": [-20, 42],
+                                   "light": light, "fixed": fixed, "facts": [["Buildings", str(len(entries))], ["Tileset", tileset.title]]} | words)
+
+
+class Worn(dict):
+    """An item in a slot, as a file has it"""
+    def __init__(self, slot, fields):
+        super().__init__(fields)
+        self.struct_id = slot
+
+
+# ---- small helpers ------------------------------------------------------------------------------------------------------
+def hex_of(color):
+    """[r, g, b] up to 1, or more"""
+    most = max(1, *color)
+    return "#" + bytes(min(255, round(v / most * 255)) for v in color).hex()
+
+
+def ints_of(value):
+    """A color as a file has it: red comes last"""
+    return "#" + bytes((int(value) & 255, int(value) >> 8 & 255, int(value) >> 16 & 255)).hex()
+
+
+def lights_of(are, tileset):
+    """-> ({day, dusk, night}, does it always stay the same) of an area, or of a new one with this tileset"""
+    lights, fixed = colors_of(are, tileset)
+    for name, light in lights.items():
+        sky = "Moon" if name == "night" or fixed and are and int(are.get("IsNight", 0)) else "Sun"
+        shadows = int(are.get(f"{sky}Shadows", 0)) * int(are.get("ShadowOpacity", 50)) if are else 0 if tileset.interior else 50
+        lights[name] = light | {"from": SUN, "shade": round(shadows / 100, 2)}
+    return lights, fixed
+
+
+def colors_of(are, tileset):
+    if not are:
+        if tileset.interior:
+            return {name: HALL for name in ("day", "dusk", "night")}, True
+        day, night = OUTSIDE["day"], OUTSIDE["night"]
+    else:
+        day, night = ({"around": ints_of(are.get(f"{sky}AmbientColor", 0)), "sun": ints_of(are.get(f"{sky}DiffuseColor", 0))} for sky in ("Sun", "Moon"))
+        if not int(are.get("DayNightCycle", 0)):
+            now = (night if int(are.get("IsNight", 0)) else day) | ({"sky": VOID} if tileset.interior else {"sky": NIGHT, "grid": "#a9bcff"} if int(are.get("IsNight", 0)) else {})
+            return {name: now for name in ("day", "dusk", "night")}, True
+    middle = lambda a, b: "#" + bytes((p + q) // 2 for p, q in zip(bytes.fromhex(a[1:]), bytes.fromhex(b[1:]))).hex()
+    return {"day": day, "dusk": {name: middle(day[name], night[name]) for name in day}, "night": night}, False
+
+
+def placed(git):
+    for word, kind in (("Creature List", "creature"), ("Placeable List", "placeable"), ("Door List", "door")):
+        for entry in git.get(word, []):
+            yield kind, entry
+
+
+def palette_name(entry):
+    """What people see: its name, else its tag"""
+    for field in ("FirstName", "LocName", "LocalizedName"):
+        if (value := entry.get(field)) is not None:
+            own = next(iter(getattr(value, "entries", {}).values()), "") or palette.text_of(int(getattr(value, "strref", -1)))
+            if own:
+                return str(own)
+    return str(entry.get("Tag") or entry.get("TemplateResRef") or "")
+
+
+def dyes_of(fields, haks=()):
+    """[name, words, color] of the dyes of clothes"""
+    out = []
+    for layer in ("Metal 1", "Cloth 1", "Leather 1", "Metal 2", "Cloth 2", "Leather 2"):
+        seen = colors.seen(layer, haks)[int(fields.get(f"{layer.replace(' ', '')}Color", 0))]
+        out.append([layer, colors.called(seen), "#" + bytes(seen).hex()])
+    return out
