@@ -9,6 +9,9 @@ For people and agents who continue this project. Read [How it works](HOW_IT_WORK
 - Ask before touching a running game, and before running `connect.cmd`.
 - Never remove existing things unless asked.
 - Don't start the toolset in a way that outlives the server. It closes with Claude on purpose.
+- The agent stays in the toolset, this project, the game and the user's Neverwinter Nights folder. Every path that somebody names goes through
+  `allowed.opened` before it is used, and every message to a window through `post` or `ours`. Only the user answers the question for another folder:
+  never write `permissions.txt` for them.
 
 ## Patch notes
 Every update has a numbered note in `patchnotes`, which also goes into the wiki. `runtime\python.exe patchnotes\notes.py new "Short title"` starts the next one and

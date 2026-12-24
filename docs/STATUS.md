@@ -25,6 +25,7 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 | More of the tile maker | Cliffs raised, a plaza painted and roads laid exactly as planned; stairs and lift fit; a house of 2 x 2 tiles placed; own names in the palette |
 | The tile maker's models | Ten tilesets compared with those of the original exporter: same shapes, settings and walkable ground |
 | New placeables | A roofed well and a windmill from Blender: put into a hak with walk map, table row and blueprint, found in the palette, placed beside the game's own well and a person, and looked at |
+| Things from a sentence | Eleven in the toolset in three calls: made, put into a hak, found in the palette, placed and read back from the saved area, the second and third time with the module closed and opened again. All 88 shapes built and looked at, and the repair finds next to nothing on them. The chest's lid checked by reading the finished model back |
 | New items | A sword, a shield, closed helmets in three colors and a lantern from Blender: in the toolset's item windows, on the ground beside the game's own, and worn by guards. The sword copied and given cold damage. Icons compared with the game's in size and format |
 | New armor | A suit from Blender, 17 parts in the item's colors, fitted to 24 bodies: worn by human men and women, a dwarf, an elf, a half-orc and a heavy human in the toolset. |
 | Movements of placeables | A mill and an altar seen turning, floating and glowing in the toolset; the states of a chest that opens checked by reading the finished model back |
@@ -70,6 +71,7 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 | Scripts | Written, compiled, errors explained; attached to a module, area and placeable event and to dialogue |
 | Closing | With unsaved changes, both keeping and dropping them |
 | Previews | Pictures and videos, and their cleanup |
+| Where it may go | Other folders refused without the user's yes, also through links and `..`; every answer to the question tried with a real client; a model that gives itself permission gets nothing |
 
 ## Built, not tried on the real toolset
 - Pressing Ctrl+Alt+End for real. The code behind it is tested with a simulated press.

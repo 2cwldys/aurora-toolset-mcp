@@ -8,7 +8,7 @@
 <br>
 <img src="docs/images/badge_windows.svg" alt="Windows 11"> <img src="docs/images/badge_python.svg" alt="Python 3.13 included"> <img src="docs/images/badge_mouse.svg" alt="Your mouse stays yours"> <img src="docs/images/badge_stop.svg" alt="Stop with Ctrl+Alt+End">
 
-**[Start](#-start)** · **[Fast mode](#-fast-mode)** · **[Tilesets](#-tilesets)** · **[New models](#-new-models)** · **[See it work](#-see-it-work)** · **[What it can build](#-what-it-can-build)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)** · **[Patch notes](patchnotes/README.md)**
+**[Start](#-start)** · **[Fast mode](#-fast-mode)** · **[Tilesets](#-tilesets)** · **[Things from a sentence](#-things-from-a-sentence)** · **[New models](#-new-models)** · **[See it work](#-see-it-work)** · **[What it can build](#-what-it-can-build)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)** · **[Patch notes](patchnotes/README.md)**
 
 </div>
 
@@ -122,6 +122,9 @@ Knows every tileset you have, [changes them, and makes new ones](#-tilesets)
 
 **🗃️ Haks and 2da tables**<br>
 Explains any table and row in plain words, finds what is missing or broken in a hak, joins tables that fight, and packs your own
+
+**🪄 Things from a sentence**<br>
+*"A box of black metal with an X lattice"*: [it makes one](#-things-from-a-sentence), with texture, sounds and light
 
 **🔨 New models**<br>
 Turns models from Blender into [placeables, items, armor and monsters](#-new-models), with inventory icons and portraits
@@ -298,6 +301,23 @@ Everything you make stays on your computer: git ignores your models, pictures an
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
+## 🪄 Things from a sentence
+
+**Say what it looks like, and it stands in your area.** No Blender, no model, no texture.
+
+> *Hey, I want a box made of black metal, with an X lattice on it.*
+
+<img src="docs/images/things.jpg" alt="Eight things beside a person, each made from the sentence below it: a box of black metal with an X lattice, a mossy oak chest, a table with candles and a book, an inn sign, a gravestone with writing, a striped market stall, a torch with blue flames and an obelisk with glowing green runes" width="100%">
+
+- **88 shapes:** chests, tables, thrones, altars, wells, market stalls, signs, lamps, portals and more, and larger things put together from them.
+- **Any material and color:** black metal, old oak, white marble, dark red leather, painted from the pictures of your own game.
+- **Patterns:** X lattice, bands, studs, bricks, stripes, runes that glow.
+- **Writing:** a gravestone, an inn's sign or a signpost says what you want.
+- **It works at once:** chests open, levers move, fire gives light, and people walk around it.
+- **Many in one go,** and you can change each of them later with another sentence.
+
+<img src="docs/images/divider.svg" alt="" width="100%">
+
 ## 🔨 New models
 
 **The agent models something in Blender, and you find it in the toolset's palette.**
@@ -452,6 +472,8 @@ Its clicks and keys go to the toolset only, not through your real mouse. More in
 - **It works on a copy,** `NAME_agent.mod`, and backs that up each time.
 - **You test first.** It asks if you played the copy and all is fine before it replaces your own module, and keeps a backup.
 - **Rather not be asked?** Put an empty file `dont_ask.txt` beside `setup.cmd`, and it just keeps going.
+- **It stays where it belongs:** the toolset with its windows and menus, this project, the game and your Neverwinter Nights folder.
+- **Any other folder needs your yes.** The question goes to you, not to the agent, and `permissions.txt` keeps your answer.
 - **Questions are read, not clicked away.** It is told to ask you before anything is overwritten or deleted.
 - **The server makes no internet connections.** Claude still sees the text and pictures it is shown.
 - **With the local agent,** even those stay on your computer.

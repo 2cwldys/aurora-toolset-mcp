@@ -71,6 +71,15 @@ Ask what is in a hak, what is broken in it, why two haks don't work together, or
 ones: it starts from the table your module uses now, and puts the result into a hak of your own. It can also join the tables of several haks, so that the
 rows of all of them count. It never changes a hak that someone else made.
 
+## Things from a sentence
+Describe a thing and say where it goes: "a mossy oak chest with iron bands, next to the well". The agent makes it without Blender, puts it into a hak of your
+own, `my_things`, and into the palette under Custom.
+Say the shape, what it is made of, a pattern, a color, the size, or what is written on it: "a gravestone that says 'Here lies Bob'", "a torch with blue flames",
+"a red and white striped tent, 4 m wide". Chests open, levers move, and fire gives light by itself.
+Say "make it taller" or "with gold instead" to change it. Every place where it stands shows the new one.
+Name several things at once: that is much quicker, since the module opens again only once.
+The agent answers with a picture and names the words it could not use. Whoever plays the module needs that hak.
+
 ## New models
 Say what you want, such as "a well with a roof and a lantern", or give the agent a `.glb` file. It makes a placeable of it in a hak of your own: you
 find it in the palette under Custom. Say whether people can use it, whether it holds items, and how tall it is. Whoever plays the module needs that hak.
@@ -120,6 +129,12 @@ flowchart LR
 
 Don't want to be asked? Put an empty file `dont_ask.txt` in the main folder, beside `setup.cmd`. Then finished work goes into your
 module right away, still with a backup. More in [Safety](SAFETY.md).
+
+## Your own files
+Put models, sounds and pictures into the `workspace` folder, and name them: `Make a well from well.glb.` The agent may use everything there.
+
+For a file somewhere else, you are asked first: only now, always this folder, or no. Your answer is kept in `permissions.txt`, which you can change
+at any time. More in [Safety](SAFETY.md).
 
 ## Teaching it
 Edit the guides in `aurora_mcp\guides`: the agent reads them before each kind of task. It also keeps its own notes and

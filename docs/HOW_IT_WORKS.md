@@ -26,6 +26,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | File | Job |
 |---|---|
 | `aurora_mcp.py` | The MCP tools. The wiki's Tools page is made from it |
+| `allowed.py` | Where the agent may go: its own folders, the game's, and what the user allowed in `permissions.txt` |
 | `driver.py` | The session: numbered actions, working copy, backups, saving |
 | `background.py` | Clicks, keys, menus, trees and camera without the real mouse; closing; finding the area grid |
 | `forms.py` | Tabs, fields, choices and buttons of dialogs, by name |
@@ -44,6 +45,9 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `glb.py` | Reads 3D models as Blender exports them, and draws them |
 | `modelbox.py` | New models: placeables, items and armor with their pictures, walk maps, table rows and blueprints |
 | `mender.py` | Repairs a model and its textures: holes, wrong or missing sides, flicker, missing and smeared layouts, seams |
+| `workshop.py` | Things from a sentence: names, light, the files for the hak, and the picture beside a person |
+| `maker.py` | Understands the sentence: shape, materials, patterns, sizes, writing, and parts put together |
+| `recipes.py`, `shapebox.py`, `paintbox.py` | The 88 shapes, how a shape is built, and how its texture is painted from words |
 | `swatchbook.py`, `textures.txt` | The game's pictures by what they show, with the size each is made for |
 | `things.py` | Placeables that move |
 | `monsters.py`, `moves.py`, `voices.py` | New monsters on the bones of one of the game, their movements and their sounds |
