@@ -291,6 +291,38 @@ class Tests(unittest.TestCase):
             self.assertTrue(error, wrong)
             self.assertRegex(text, why)
 
+    def test_new_buildings_wear_the_materials_of_their_neighbors(self):
+        """A tileset with one house of its own, and a new one with a brown roof, light walls, and a window that shines"""
+        side = lambda name, picture, wide, tall, slope=0, more="", back=0: "\n".join((
+            f"node trimesh {name}", "  parent home", f"  position 0 {back} 0", f"  bitmap {picture}", *([more] if more else []), "  verts 4", f"    0 0 {3 * bool(slope)}",
+            f"    {wide} 0 {3 * bool(slope)}", f"    {wide} {slope} {tall + 3 * bool(slope)}", f"    0 {slope} {tall + 3 * bool(slope)}", "  faces 2", "    0 1 2 1 0 1 2 1",
+            "    0 2 3 1 0 2 3 1", "  tverts 4", "    0 0 0", "    4 0 0", "    4 4 0", "    0 4 0", "endnode"))
+        home = lambda *sides: "\n".join(("newmodel home", "beginmodelgeom home", "node dummy home\n  parent NULL\nendnode", *sides, "endmodelgeom home", "donemodel home", "")).encode()
+        paint = lambda color: tilemix.dds(Image.new("RGBA", (128, 128), (*color, 255)))
+
+        def tga(color):
+            out = io.BytesIO()
+            Image.new("RGB", (128, 128), color).save(out, "TGA")
+            return out.getvalue()
+        pack(HOME / "hak" / "core.hak", b"HAK ", {"thill.set": hill_set(), **{f"{name}.dds": paint(color) for name, color in (
+            ("abc01_roof1", (240, 240, 250)), ("abc01_roof2", (90, 50, 30)), ("abc01_plaster1", (220, 210, 190)), ("abc01_wood1", (90, 60, 30)))},
+            f"{Tileset(hill_set()).models[Tileset(hill_set()).group_tiles[0][0]]}.mdl": home(
+                side("a", "abc01_roof1", 16, 10, 10), side("b", "abc01_roof2", 12, 6, 6), side("c", "abc01_plaster1", 16, 16), side("d", "abc01_wood1", 12, 12))})
+        shine = "  selfillumcolor 1.00 1.00 1.00"
+        new = home(side("top", "mine_a", 8, 5, 5), side("wall", "mine_b", 8, 8), side("pane", "mine_c", 8, 8, more=shine), side("home_floor", "mine_f", 8, 8, 0.0)).decode()
+        hills = tilebook.load("thill", ["core"])
+        files = {f"mine_{k}.tga": tga(c) for k, c in (("a", (90, 50, 30)), ("b", (215, 205, 180)), ("c", (255, 220, 150)), ("f", (60, 110, 40)))}
+        text, worn = tilemix.dress(new, files, hills)
+        self.assertEqual(worn, {"mine_a": ("abc01_roof1", "roof"), "mine_b": ("abc01_plaster1", "plaster")})  # the roof most have, not the one like ours
+        now = tilemix.measured(tilemix.meshes(text.encode()))
+        self.assertAlmostEqual(now["abc01_plaster1"]["scale"], 4, 2)  # 16 m for 4 repeats, as on the house that is there; ours had 2
+        self.assertAlmostEqual(now["mine_c"]["scale"], 2, 2)
+        text, worn = tilemix.dress(new, files, hills, {"mine_a": "abc01_roof2", "mine_b": None})
+        self.assertEqual(worn, {"mine_a": ("abc01_roof2", "as asked")})
+        for wish, why in (({"mine_z": "abc01_roof2"}, "has no picture mine_z"), ({"mine_a": "abc01_roof9"}, "no picture abc01_roof9")):
+            with self.assertRaisesRegex(ValueError, why):
+                tilemix.dress(new, files, hills, wish)
+
     def test_the_games_pictures_are_read_and_repainted(self):
         grass = Image.new("RGBA", (16, 8), (100, 100, 100, 255))
         pack(HOME / "hak" / "core.hak", b"HAK ", {"ttest.set": SET, "meadow.dds": tilemix.dds(grass)})

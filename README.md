@@ -245,10 +245,15 @@ The game's own Rural tileset with autumn grass, and two new buildings beside an 
 
 > *Make an autumn version of the rural tileset, and add my cottage and my tower to it.*
 
-- **Add buildings** from your own models or from other tilesets: your models get the ground around them, without a seam.
+- **Add buildings** from your own models or from other tilesets. Your models get the ground around them, without a seam.
+- **They blend in:** the same cottage wears shingles in the countryside, clay tiles in the desert, and snow in winter.
 - **Give the ground another look,** with a tint or your own picture.
 - **Hide buildings** you don't want in the palette.
 - **Your old areas stay as they are:** everything goes into a hak of your own, and nobody else's file is touched.
+
+<img src="docs/images/blend.jpg" alt="The same cottage in three tilesets: with shingles and plaster beside a house of the game, with clay tiles in the desert, and with a snowy roof in winter" width="100%">
+
+The same cottage, made once, in three of the game's tilesets. The large houses in front of it are the game's own.
 
 ### Build one from scratch
 

@@ -57,6 +57,7 @@ There are three ways to something new:
 - **Base a new one on it:** the same, with a name of its own beside the old one.
 - **Make one from nothing,** with the tile maker.
 
+Buildings you made with the tile maker take on the roofs, walls and wood of the tileset they join. Say so if one should keep its own look.
 Changes go into a hak of your own, and the agent adds it to the module. Your areas stay as they are. Whoever plays the module needs that hak.
 
 ## Haks and 2da tables

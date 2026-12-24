@@ -1,5 +1,7 @@
 """Changes existing tilesets, or makes new ones based on them. The new .set points to the tiles of the old one, which stay where they are, and
 gets buildings of other tilesets after them. Tiles and groups are only ever added at the end: areas count them, so none may move."""
+import colorsys
+import functools
 import io
 import math
 import re
@@ -223,6 +225,128 @@ def repainted(pictures, haks=()):
     return out
 
 
+# ---- dressing a building in the materials of its new neighbors ------------------------------
+MATERIALS = (("roof", r"roof|thatch"), ("plaster", r"plaster|plstr|stucco|stcco|adobe"), ("brick", r"brick"), ("stone", r"^stone\d|marbl|castle|^wall\d|stonewall"),
+             ("wood", r"^wood|^post\d|plank|hrdwd|^timber"))
+
+
+def measured(triangles):
+    """{picture: {"size": m2, "up": how much of it faces up, "scale": m until it repeats, "top": m}} of [(picture, corners)]"""
+    out = {}
+    for name, ((a, ua), (b, ub), (c, uc)) in triangles:
+        cross = [(b[i - 2] - a[i - 2]) * (c[i - 1] - a[i - 1]) - (b[i - 1] - a[i - 1]) * (c[i - 2] - a[i - 2]) for i in range(3)]
+        size = math.hypot(*cross) / 2
+        laid = abs((ub[0] - ua[0]) * (uc[1] - ua[1]) - (uc[0] - ua[0]) * (ub[1] - ua[1])) / 2
+        if size > 1e-4:
+            row = out.setdefault(name, {"size": 0, "up": 0, "scales": [], "top": -99})
+            row["size"], row["up"], row["top"] = row["size"] + size, row["up"] + max(0, cross[2]) / 2, max(row["top"], a[2], b[2], c[2])
+            if laid > 1e-6:
+                row["scales"].append((math.sqrt(size / laid), size))
+    for row in out.values():
+        half, row["scale"] = sum(s for _, s in row["scales"]) / 2, 0
+        for scale, size in sorted(row.pop("scales")):
+            row["scale"], half = scale, half - size
+            if half <= 0:
+                break
+        row["up"] /= row["size"]
+    return out
+
+
+def mean_color(data, name):
+    dots = [d for d in read_picture(data, name).resize((8, 8), Image.Resampling.BOX).getdata() if d[3] > 40] or [(120, 120, 120, 255)]
+    return tuple(sum(d[i] for d in dots) / len(dots) for i in range(3))
+
+
+@functools.lru_cache(maxsize=8)
+def wardrobe(tileset):
+    """{material: [(picture, its color, m until it repeats, m2 in use)]}: what the buildings of a tileset are made of"""
+    shapes, out = [], {}
+    for number in {t for ids in tileset.group_tiles for t in ids if t in tileset.models}:
+        try:
+            shapes += meshes(found_file(f"{tileset.models[number]}.mdl", tileset.haks)[0])
+        except (ValueError, IndexError, struct.error):
+            continue
+    for name, row in measured(shapes).items():
+        plain = re.sub(r"^[a-z]{3}\d\d_", "", name)
+        kind = next((kind for kind, words in MATERIALS if re.search(words, plain)), None)
+        if not kind or row["size"] < 60 or not 1.2 <= row["scale"] <= 7 or kind == "roof" and row["up"] < 0.25:
+            continue
+        for ending in ("dds", "tga"):
+            try:
+                out.setdefault(kind, []).append((name, mean_color(found_file(f"{name}.{ending}", tileset.haks)[0], f".{ending}"), row["scale"], row["size"]))
+                break
+            except (ValueError, OSError, struct.error):
+                continue
+    return out
+
+
+def material_of(row, color):
+    """What a part of a new building is, by its place, its slope and its color"""
+    hue, _, _ = colorsys.rgb_to_hsv(*(v / 255 for v in color))
+    strong, light = (max(color) - min(color)) / (max(color) or 1), sum(color) / 3
+    if 0.3 < row["up"] < 0.93 and row["top"] > 2.5:
+        return "roof"
+    if light > 135 and strong < 0.45:
+        return "plaster"
+    if strong < 0.22:
+        return "stone"
+    return "brick" if (hue < 0.04 or hue > 0.95) and light > 70 else "wood"
+
+
+def dress(text, files, tileset, wish=True):
+    """A tile maker's building in the materials of a tileset, at that tileset's scale. Windows that shine and dark openings stay as they are.
+    wish: {picture: other picture} decides for single ones, and None keeps one. -> (text, {old picture: (new one, material)})"""
+    wish, worn = wish if isinstance(wish, dict) else {}, {}
+    has, rows = wardrobe(tileset), measured(meshes(text.encode("latin1")))
+    shining = set(re.findall(r"(?m)^\s*bitmap (\S+)(?:\n(?!endnode).*)*?\n\s*selfillumcolor (?!0\.00 0\.00 0\.00)", text))
+    floor = re.search(r"(?ms)^node trimesh \S+_floor\s*$.*?^\s*bitmap (\S+)", text)
+    for picture, row in rows.items():
+        data = files.get(f"{picture}.tga")
+        if picture in wish or not data or picture in shining or floor and picture == floor[1].lower():
+            continue
+        with Image.open(io.BytesIO(data)) as image:
+            small = max(image.size) <= 64  # one color: an opening, or paint
+        color = mean_color(data, ".tga")
+        if small and sum(color) / 3 < 60:
+            continue
+        kind = material_of(row, color)
+        for instead in {"plaster": ("plaster", "brick", "stone"), "brick": ("brick", "stone", "plaster"), "stone": ("stone", "brick"), "wood": ("wood",), "roof": ("roof",)}[kind]:
+            if has.get(instead):  # the roof most houses there have: snow, straw or tiles. Else the closest color, and the more used one if two are close
+                foreign = lambda m: not m[0].startswith(getattr(tileset, "file", "")[:5])  # borrowed from another tileset by its makers
+                best = max(has[instead], key=lambda m: m[3] / (4 if foreign(m) else 1)) if instead == "roof" else min(
+                    has[instead], key=lambda m: math.dist(m[1], color) - 12 * math.log10(m[3]) + 40 * ("post" in m[0]) + 15 * foreign(m))
+                worn[picture] = best[0], instead, best[2]
+                break
+    known = {m[0]: m[2] for rows_ in has.values() for m in rows_}
+    for picture, new in wish.items():
+        if picture not in rows:
+            raise ValueError(f"The building has no picture {picture}. It has: {', '.join(rows)}")
+        if new:
+            found_picture(new, tileset.haks)
+            worn[picture] = new.lower(), "as asked", known.get(new.lower(), 3.3)
+
+    def node(found):
+        body = found[0]
+        picture = m[1].lower() if (m := re.search(r"(?m)^\s*bitmap (\S+)", body)) else ""
+        if picture not in worn:
+            return body
+        new, _, scale = worn[picture]
+        by = (rows[picture]["scale"] or scale) / scale
+        body = re.sub(r"(?m)^(\s*bitmap ).*$", rf"\g<1>{new}", body, count=1)
+        return re.sub(r"(?m)^(\s*tverts \d+\s*\n)((?:\s*-?\d[^\n]*\n)*)", lambda m: m[1] + "".join(
+            f"    {float(u) * by:.5f} {float(v) * by:.5f} 0\n" for u, v, *_ in (line.split() for line in m[2].splitlines() if line.strip())), body, count=1)
+    return re.sub(r"(?ms)^node trimesh \S+\s*$.*?^endnode", node, text), {old: new[:2] for old, new in worn.items()}
+
+
+def found_picture(name, haks=()):
+    for ending in ("dds", "tga"):
+        try:
+            return found_file(f"{name.lower()}.{ending}", haks)[0]
+        except ValueError:
+            pass
+    raise ValueError(f"There is no picture {name}")
+
+
 # ---- the .set and the palette ------------------------------------------------------
 def sections(text):
     """[(name, its lines)] of a .set, in order. The first one is what stands above them."""
@@ -388,6 +512,9 @@ def mix(base_name, add=(), hide=(), code=None, title=None, haks=(), pictures=Non
                         if under not in grounds:
                             grounds[under] = ground_of(base, under, haks)
                         text = made.decode("latin1").replace("\r\n", "\n").replace(model, renamed[model])
+                        if wish.get("blend", True):
+                            text, worn = dress(text, source.files, base, wish.get("blend", True))
+                            notes += [n for n in [f"{label} wears the tileset's own materials: " + ", ".join(f"{old} is now {new} ({kind})" for old, (new, kind) in worn.items())] if worn]
                         if grounds[under]:
                             text = lifted(on_ground(text, *grounds[under][:2]), grounds[under][2])
                         elif (note := f"The ground picture of {base.called.get(under, under)} wasn't found, so new buildings keep their own floor.") not in notes:

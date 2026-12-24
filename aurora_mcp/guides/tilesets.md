@@ -12,8 +12,12 @@ First see whether an existing one does it: `list_tilesets`, `describe_tileset` w
 2. New buildings of your own? Make them with `make_tileset` first, see below. A tileset with only these buildings is enough.
 3. `change_tileset(base, hak, add, hide, pictures, code, title)`. All of it can be done again and adds up. Look at the picture.
    - `add` takes buildings from the tile maker, from another tileset of the game, or from an installed hak (ask whether its maker allows that).
-   - Buildings of the tile maker adapt: they get the ground picture and height of the base, so there is no seam. Finished ones of other tilesets
-     keep their own floor: they fit between relatives such as Rural and Rural Winter. If one would sink in or float, it is refused and says why.
+   - Buildings of the tile maker adapt: they get the ground picture and height of the base, so there is no seam, and its roofs, plaster, brick, stone and
+     wood at its scale, so that they look like the houses beside them. The answer says what became what. Look at it in the toolset. Not right?
+     `"blend": {"ztf10_m5": "tts01_roof02"}` gives a part another picture, null keeps its own, `"blend": false` keeps all of them, for a building
+     that should stand out. For good results give each material one job: one for the roof, one for the walls, one for beams.
+   - Finished ones of other tilesets keep their own look and floor: they fit between relatives such as Rural and Rural Winter. If one would sink in or
+     float, it is refused and says why.
    - `ground` says which ground of the base to use for one it doesn't have: `{"dirt": "grass"}`.
    - `pictures` tints or replaces the ground. The new picture counts for every tileset of the module that uses the same one, also for the base.
      A picture of your own must fit together at its edges.

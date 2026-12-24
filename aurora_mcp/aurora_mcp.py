@@ -1318,7 +1318,9 @@ def after_hak(path):
 
 # from: the tileset to take buildings from: one made with make_tileset (its hak name), an installed hak, or one of the game (its code).
 # what: names as describe_tileset gives them, all if left out. ground: {ground there: ground here}, if the base lacks that kind.
-Added = TypedDict("Added", {"from": str, "what": NotRequired[list[str]], "ground": NotRequired[dict[str, str]]})
+# blend: false keeps the building's own pictures, {picture: other picture or null} decides for single ones.
+Added = TypedDict("Added", {"from": str, "what": NotRequired[list[str]], "ground": NotRequired[dict[str, str]],
+                          "blend": NotRequired[bool | dict[str, str | None]]})
 
 
 @tool
@@ -1326,7 +1328,9 @@ def change_tileset(base: str, hak: str, add: list[Added] | None = None, hide: li
                    title: str | None = None, pictures: dict[str, str | list[float]] | None = None):
     """Make a new tileset based on an existing one, or change an existing one, and put it into a hak of your own; read guide('tilesets') first.
     add: buildings from other tilesets, [{"from": "village_green", "what": ["Cottage"], "ground": {"Floor": "Grass"}}]. from is a hak made with
-    make_tileset, an installed hak, or a tileset's code; without what it adds all; ground only if the base has no such ground. hide: buildings to
+    make_tileset, an installed hak, or a tileset's code; without what it adds all; ground only if the base has no such ground. Buildings from the tile maker get the ground around them and the base's own
+    roofs, plaster, brick, stone and wood, so that they look like its houses; "blend": false keeps their own look, and "blend": {"ztf10_m5":
+    "ttr01_roof02", "ztf10_m1": null} decides for single pictures (the answer names them). hide: buildings to
     take out of the palette. pictures: a new look for the ground, {"ttr01_grass02": [1.3, 0.8, 0.4]} to tint it red, green, blue, or a picture file.
     With code (3 to 8 letters and digits, such as "myr01") and title it becomes a new tileset beside the old one. Without them the base itself gets
     the change, in this module only: its areas stay as they are and can use the new buildings. Then add_haks([hak], on_top=True)."""
