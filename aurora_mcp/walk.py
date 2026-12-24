@@ -31,16 +31,16 @@ def floor(model, haks=()):
 
 
 def triangles(text):
-    """[(three corners, the number of its kind of ground)] of a walk map, seen from above"""
+    """[(three corners with their height, the number of its kind of ground)] of a walk map"""
     block = lambda word: re.search(rf"(?m)^\s*{word}\s+(\d+)\s*$", text)
     verts, faces = block("verts"), block("faces")
     if not verts or not faces:
         return []
     lines = lambda found: [line.split() for line in text[found.end():].split("\n")[1:int(found[1]) + 1]]
     numbers = lambda word: [float(v) for v in m[1].split()] if (m := re.search(rf"(?m)^\s*{word}\s+([-\d.e+ \t]+?)\s*$", text)) else [0.0] * 4
-    (px, py, *_), (_, _, axis, angle) = numbers("position"), numbers("orientation")
+    (px, py, pz, *_), (_, _, axis, angle) = numbers("position"), numbers("orientation")
     cos, sin = math.cos(angle * axis), math.sin(angle * axis)
-    spots = [(px + float(x) * cos - float(y) * sin, py + float(x) * sin + float(y) * cos) for x, y, *_ in lines(verts)]
+    spots = [(px + float(x) * cos - float(y) * sin, py + float(x) * sin + float(y) * cos, pz + float(z)) for x, y, z, *_ in lines(verts)]
     return [(tuple(spots[int(v)] for v in face[:3]), face[7]) for face in lines(faces)]
 
 
@@ -53,18 +53,23 @@ def footprint(model, haks=()):
         return None
     mesh = re.search(r"(?ims)^\s*node\s+trimesh\b.*?^\s*endnode", text)
     spots = [spot for corners, _ in (triangles(mesh[0]) if mesh else ()) for spot in corners]
-    return (min(x for x, _ in spots), min(y for _, y in spots), max(x for x, _ in spots), max(y for _, y in spots)) if spots else None
+    return (min(p[0] for p in spots), min(p[1] for p in spots), max(p[0] for p in spots), max(p[1] for p in spots)) if spots else None
 
 
 tilebook.forget += [floor, footprint]
+
+
+def model_of(entry, haks=()):
+    """The model of a placeable as it is in a file"""
+    table = hakbox.read_table("placeables", haks)[0]
+    return str(table.rows[int(entry["Appearance"])][table.column("ModelName")]).lower()
 
 
 def ground_of(kind, entry, haks=()):
     """The same for a creature, placeable or door as it is in a file, or None if it is in nobody's way"""
     try:
         if kind == "placeable":
-            table = hakbox.read_table("placeables", haks)[0]
-            return footprint(str(table.rows[int(entry["Appearance"])][table.column("ModelName")]).lower(), haks)
+            return footprint(model_of(entry, haks), haks)
         if kind == "creature":
             table = hakbox.read_table("appearance", haks)[0]
             far = max(0.3, float(table.rows[int(entry["Appearance_Type"])][table.column("CREPERSPACE")]))
@@ -101,6 +106,21 @@ def inside(spot, corners):
     return min(sides) >= -1e-6 or max(sides) <= 1e-6
 
 
+def height(floor, x, y):
+    """How high the ground is at a spot, or None beside it"""
+    best = None
+    for corners, _ in floor:
+        a, b, c = corners
+        whole = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+        if abs(whole) < 1e-9 or not inside((x, y), corners):
+            continue
+        v = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / whole
+        w = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / whole
+        z = a[2] + v * (b[2] - a[2]) + w * (c[2] - a[2])
+        best = z if best is None else max(best, z)
+    return best
+
+
 def stands(model, haks, x, y, turns=0):
     """Whether a creature fits at x, y meters from the middle of a tile that was turned counterclockwise. None: not known."""
     if (ground := floor(model, haks)) is None:
@@ -121,6 +141,7 @@ class Walk:
         root, _ = load_gff(are_data)
         self.width, self.height, self.set, self.haks = int(root["Width"]), int(root["Height"]), tileset, tuple(haks)
         self.tiles = [(int(t["Tile_ID"]), int(t["Tile_Orientation"]) % 4) for t in root["Tile_List"]]
+        self.levels = [int(t.get("Tile_Height", 0)) * tileset.step for t in root["Tile_List"]]
         self.things, self.people = [], []  # people: where they are, for nobody stands in somebody else
         for kind, key in (("creature", "Creature List"), ("placeable", "Placeable List"), ("door", "Door List")) if git_data else ():
             for entry in load_gff(git_data)[0].get(key, []):
@@ -134,6 +155,19 @@ class Walk:
             return False
         number, turns = self.tiles[row * self.width + col]
         return stands(self.set.models.get(number, ""), self.haks, x - (col + 0.5) * TILE, y - (row + 0.5) * TILE, turns)
+
+    def up(self, x, y, free=False):
+        """How high the ground is at a spot, in meters. None where the walk map has a hole, and outside. free: also None where nobody walks, for a rock or a wall
+        may be higher there than the walk map says"""
+        col, row = int(x // TILE), int(y // TILE)
+        if not (0 <= col < self.width and 0 <= row < self.height):
+            return None
+        number, turns = self.tiles[row * self.width + col]
+        a, b = x - (col + 0.5) * TILE, y - (row + 0.5) * TILE
+        for _ in range(turns):
+            a, b = b, -a
+        here = height([one for one in floor(self.set.models.get(number, ""), self.haks) or () if one[1] or not free], a, b)
+        return None if here is None else here + self.levels[row * self.width + col]
 
     def free(self, x, y, room=ROOM):
         """Whether something that needs so much room can go there: on ground for walking, inside of the area, and not on another thing"""

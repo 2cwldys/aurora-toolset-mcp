@@ -39,12 +39,17 @@ last, forget = {}, []  # {haks: when they were written}; what was read from the 
 
 @functools.lru_cache(maxsize=16)
 def _load(name, haks, _):
-    data = found_file(f"{name}.set", haks)[0]
-    tileset = Tileset(data)
+    return read(name, haks)
+
+
+def read(name, haks=(), files=None):
+    """The same without keeping it. files: {name: bytes} that are in no hak yet"""
+    data = lambda file: (files or {}).get(file) or found_file(file, haks)[0]
+    tileset = Tileset(data(f"{name}.set"))
     tileset.file, tileset.haks = name, haks
     tileset.title = palette.text_of(tileset.title_number) or tileset.own_title or name
     try:
-        root = load_gff(found_file(f"{name}palstd.itp", haks)[0])[0].get("MAIN", [])
+        root = load_gff(data(f"{name}palstd.itp"))[0].get("MAIN", [])
     except (ValueError, OSError):
         root = []  # without a palette file: the names in the tileset are all there is
     named(tileset, root)

@@ -167,18 +167,33 @@ class Land:
         return None, min(reached, key=lambda t: abs(t[0] - end[0]) + abs(t[1] - end[1]), default=None)
 
     # ---- buildings and features ------------------------------------------
-    def group_problem(self, group, x, y, turns, exact=False):
-        """Why a feature or group can't stand there with this turn, or None if it can. Like the toolset, it changes the terrain below
-        and lets the tiles around follow: a gate brings the ends of its wall along. Heights stay. exact: only if everything around fits already."""
-        info, ids = self.set.groups[group], self.set.group_tiles[group]
+    def covers(self, group, x, y, turns):
+        """{tile of the area: number of the tile that lies there} for a feature or group whose first tile is at x, y"""
         place = {}
-        for index, number in enumerate(ids):
+        for index, number in enumerate(self.set.group_tiles[group]):
             if number < 0:
                 continue
-            dx, dy = index % info["columns"], index // info["columns"]
+            dx, dy = index % self.set.groups[group]["columns"], index // self.set.groups[group]["columns"]
             for _ in range(turns):
                 dx, dy = -dy, dx
             place[(x + dx, y + dy)] = number
+        return place
+
+    def put(self, group, x, y, turns):
+        """Now it stands there, and the terrain below and what crosses the edges follow. Ask group_problem() first"""
+        for spot, number in self.covers(group, x, y, turns).items():
+            for (a, b), (name, _) in zip(AROUND, turned(self.set.tiles[number], turns)):
+                self.corner[(spot[0] + a, spot[1] + b)] = name, self.corner[(spot[0] + a, spot[1] + b)][1]
+            for side, what in enumerate(turned(self.set.edges[number], turns)):
+                self.edge.pop(edge(*spot, side), None)
+                if what:
+                    self.edge[edge(*spot, side)] = what
+            self.fixed[spot], self.looks[spot] = self.set.groups[group]["name"], (number, turns)
+
+    def group_problem(self, group, x, y, turns, exact=False):
+        """Why a feature or group can't stand there with this turn, or None if it can. Like the toolset, it changes the terrain below
+        and lets the tiles around follow: a gate brings the ends of its wall along. Heights stay. exact: only if everything around fits already."""
+        place = self.covers(group, x, y, turns)
         if outside := [spot for spot in place if not self.inside(*spot)]:
             return f"it needs {len(place)} tiles and {outside[0]} is outside the area"
         if taken := sorted({self.fixed[spot] for spot in place if spot in self.fixed}):
@@ -217,18 +232,12 @@ class Land:
     def prepared(self, group, x, y, turns):
         """This land with the heights and terrain the building needs there, as a new Land, or None if its tiles can't lie there. The tileset
         may still have no tiles for it: ask missing()."""
-        info, ids = self.set.groups[group], self.set.group_tiles[group]
         want = {}
-        for index, number in enumerate(ids):
-            if number < 0:
-                continue
-            dx, dy = index % info["columns"], index // info["columns"]
-            for _ in range(turns):
-                dx, dy = -dy, dx
-            if not self.inside(x + dx, y + dy) or (x + dx, y + dy) in self.fixed:
+        for spot, number in self.covers(group, x, y, turns).items():
+            if not self.inside(*spot) or spot in self.fixed:
                 return None
             for (a, b), corner in zip(AROUND, turned(self.set.tiles[number], turns)):
-                if want.setdefault((x + dx + a, y + dy + b), corner) != corner:
+                if want.setdefault((spot[0] + a, spot[1] + b), corner) != corner:
                     return None
         lifts = sorted(self.corner[s][1] - h for s, (_, h) in want.items())
         lift = max(0, lifts[len(lifts) // 2], *(-h for _, h in want.values()))  # as little change as possible

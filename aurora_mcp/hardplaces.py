@@ -16,7 +16,7 @@ import tilebook
 import tilemix
 from land import turned
 from terrain import TILE, found_file
-from walk import inside, solid
+from walk import height, inside, solid
 
 TALL = 1.8  # m a person needs above the ground
 SMALL = 6.0  # m: rocks, bushes and the like are not wider than this
@@ -246,21 +246,6 @@ def collect(nodes, found):
                 size += flat([tuple(map(float, spots[int(c)][:3])) for c in f[:3]])
             found.setdefault(str((node.values.get("bitmap") or [""])[0]).lower(), Counter())[tint_of(node)] += size
     return found
-
-
-def height(floor, x, y):
-    """How high the ground is at a spot, or None beside it"""
-    best = None
-    for corners, _ in floor:
-        a, b, c = corners
-        whole = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
-        if abs(whole) < 1e-9 or not inside((x, y), [p[:2] for p in corners]):
-            continue
-        v = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / whole
-        w = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / whole
-        z = a[2] + v * (b[2] - a[2]) + w * (c[2] - a[2])
-        best = z if best is None else max(best, z)
-    return best
 
 
 def measured(ground):
