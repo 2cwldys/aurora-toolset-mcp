@@ -2071,6 +2071,148 @@ class Tests(unittest.TestCase):
         self.assertIsNone(aurora_mcp.over_middle(desk, mock.Mock(act=act), [8, 6]))
         self.assertEqual(did, [])
 
+    def test_camera_goes_as_far_away_as_the_area_needs(self):
+        did, flat = [], mock.Mock(corner={(0, 0): ("Grass", 0)}, set=mock.Mock(step=5))
+        desk, drv = mock.Mock(view_box=lambda: (0, 0, 1000, 800)), mock.Mock(act=lambda name, data: did.append((data["move"], data["amount"])))
+        for size in ((2, 2), (8, 6), (32, 32)):
+            aurora_mcp.far_enough(desk, drv, size, flat, None)
+        (near, few), (middle, some), (far, many) = did[0], did[1], did[-1]
+        self.assertEqual((near, far), ("zoom_in", "zoom_out"))
+        # after so many steps of 5 percent, half the height of the picture shows half the area and a little more
+        self.assertAlmostEqual(aurora_mcp.CAMERA_FAR / 0.95 ** many * 0.4142, 160, delta=13)
+
+    def test_many_questions_are_answered_before_the_next_picture(self):
+        import toolset_window
+        asked = []
+        with mock.patch.object(toolset_window, "WindowText", lambda *given: asked.append(given[1]) or 1):
+            with toolset_window.attention(5):
+                self.assertFalse(toolset_window.HELD.acquire(blocking=False))
+                with toolset_window.attention(5):  # it listens already
+                    time.sleep(0.02)
+            calls = len(asked)
+            time.sleep(0.02)
+            self.assertEqual((len(asked), set(asked)), (calls, {0}))  # only an empty message, and none once it is over
+            with self.assertRaises(ZeroDivisionError), toolset_window.attention(5):
+                1 / 0
+            with toolset_window.attention(None):  # no window, no questions
+                self.assertTrue(toolset_window.HELD.acquire(blocking=False))
+                toolset_window.HELD.release()
+        with mock.patch.object(toolset_window, "WindowText", lambda *given: 0), toolset_window.attention(5):  # the toolset hangs: the helpers give up
+            pass
+
+    def test_a_hurry_ends_by_itself(self):
+        import background
+        code = shield.show_fewer(0x5000)
+        self.assertEqual(code.hex(), "a12003fe7f" "a8037410" "2b0500500000" "7908" "b801000000c20400" "ff2504500000")
+        after = {7: 9, 15: 17}  # where the two jumps stand, and where the code goes on behind them
+        self.assertEqual({at + size + code[at + 1] for (at, size) in ((7, 2), (15, 2))}, {25}, after)  # both land on the real call
+        self.assertEqual(code[25:27], b"\xff\x25")
+        self.assertGreater(shield.Pace.ticks(10) - shield.Pace.ticks() & 0xFFFFFFFF, 100)
+        desk, told = background.BackgroundWindow.__new__(background.BackgroundWindow), []
+        desk.pid, desk.fast = 7, False
+        with mock.patch.object(background, "Pace", lambda pid: mock.Mock(hurry=told.append)):
+            desk.hurry()
+            self.assertEqual(told, [])  # only in fast mode
+            desk.fast = True
+            desk.hurry(), desk.hurry()
+            self.assertEqual(told, [3])  # not anew for every click
+            desk.calm()
+            desk.hurry()
+            self.assertEqual(told, [3, 0, 3])
+        desk = background.BackgroundWindow.__new__(background.BackgroundWindow)
+        desk.pid, desk.fast = 7, True
+        with mock.patch.object(background, "Pace", mock.Mock(side_effect=RuntimeError("another toolset"))) as tried:
+            desk.hurry(), desk.hurry(), desk.calm()
+            self.assertEqual(tried.call_count, 1)  # it works without it
+
+    def test_waiting_ends_with_the_answer(self):
+        import toolset_window
+        desk = toolset_window.ToolsetWindow.__new__(toolset_window.ToolsetWindow)
+        desk.panic, desk.fast, answers = PanicKey(), True, iter(["", None, "here"])
+        self.assertEqual(desk.until(lambda: next(answers)), "here")
+        self.assertEqual(desk.until(lambda: 0, 0.02), 0)
+
+    def test_a_window_that_has_just_closed_is_not_another_programs(self):
+        from unittest import mock
+        import background, toolset_window
+        with mock.patch.object(toolset_window, "win32process") as system, mock.patch.object(toolset_window, "OURS", {7}), \
+                mock.patch.object(background, "WindowText", lambda *_: 0), mock.patch.object(toolset_window, "win32gui") as gui:
+            gui.error, gui.IsWindow.return_value = background.win32gui.error, False
+            gui.PostMessage.side_effect = gui.error(1400, "PostMessage", "Invalid window handle.")
+            system.GetWindowThreadProcessId.return_value = 0, 1857115360  # what Windows says of one that is gone
+            with mock.patch.object(background, "win32gui", gui):
+                for step in (lambda: background.ask(5, 0), lambda: background.post(5, 0, 0, 0)):
+                    with self.assertRaisesRegex(toolset_window.Gone, "just closed"):
+                        step()
+            system.GetWindowThreadProcessId.return_value = 3, 8  # there, and somebody else's
+            with self.assertRaisesRegex(RuntimeError, "another program"):
+                background.post(5, 0, 0, 0)
+        desk = toolset_window.ToolsetWindow.__new__(toolset_window.ToolsetWindow)
+        desk.panic, desk.fast, tries = PanicKey(), True, []
+
+        def closing():
+            tries.append(1)
+            if len(tries) < 3:
+                raise toolset_window.Gone("closed")
+            return "the next one"
+        self.assertEqual(desk.until(closing), "the next one")
+
+    def test_a_row_is_only_clicked_where_it_can_be_seen(self):
+        """Half a second after a click a tree of Windows moves back to the row that was clicked, whatever is in view by then"""
+        from unittest import mock
+        import background
+        desk, tops, shown, sent = background.BackgroundWindow.__new__(background.BackgroundWindow), [784, 784, 640], [], []
+        desk.pid, desk.panic, desk.fast, desk.rest = 1, PanicKey(), True, lambda seconds: None
+        desk.lists, desk.follow = lambda: [(9, "TTreeView", "")], lambda hwnd, path: [(path, 3)]
+        memory = mock.MagicMock()
+        memory.return_value.__enter__.return_value.read = lambda size: background.struct.pack("<iiii", 41, tops[0], 104, tops.pop(0) + 16)
+        with mock.patch.object(background, "Scratch", memory), mock.patch.object(background, "win32gui") as gui, \
+                mock.patch.object(background, "ask", lambda hwnd, message, *_: shown.append(message) or 1):
+            gui.GetClientRect.return_value, gui.ClientToScreen.side_effect = (0, 0, 199, 659), lambda hwnd, spot: spot
+            self.assertEqual(desk.row_spot(["Groups", "Windmill 2x2"]), (47, 648))
+            self.assertEqual(shown.count(0x1114), 3)  # brought into view until it was
+            desk.control_at, desk.point_at, desk.pointer = lambda point: (9, point), lambda *_, **__: None, mock.Mock()
+            desk._with_keys = lambda keys, action, hwnd: action()
+            gui.GetClassName.return_value = "TTreeView"
+            with mock.patch.object(background, "post", lambda hwnd, message, *rest: sent.append((message, rest[0]))):
+                desk.click((47, 648))
+            self.assertEqual(sent, [(0x200, 0), (0x201, 1), (0x202, 0), (0x113, 43)])  # and then its clock is told that the time is over
+
+    def test_each_script_has_a_tab_of_its_own(self):
+        """Another one that is still open, such as one with a mistake in it, is never written over"""
+        from unittest import mock
+        did, there = [], [["wrong *", "first"], 0]
+        desk = mock.Mock(form=lambda: {"class": "TdlgScriptEditor"}, until=lambda ready, seconds=5: ready(),
+                         tabs=lambda: [(1, ["Compiler", "Help"], 0), (2, there[0], there[1]), (3, ["Functions", "Variables"], 0)])
+
+        def do(name, **data):
+            did.append((name, *data.values()))
+            if data.get("text") in ("Create a new file", "Open"):
+                there[:] = [*there[0], "old" if data["text"] == "Open" else "untitled000"], len(there[0])
+        work, driver = mock.Mock(do=do), mock.Mock(check=mock.Mock(files=lambda: {"old.nss": b""}))
+        with mock.patch.object(aurora_mcp, "background", lambda: desk), mock.patch.object(aurora_mcp, "jobs", lambda: work), mock.patch.object(aurora_mcp, "now", lambda: driver):
+            aurora_mcp.open_script("wrong")
+            self.assertEqual(did, [])  # it is in front already
+            aurora_mcp.open_script("first")
+            self.assertEqual(did.pop(), ("tab", "first"))
+            with self.assertRaisesRegex(Exception, "tab in front is wrong, not other"):
+                aurora_mcp.compile_script("other")
+            aurora_mcp.open_script("new")
+            self.assertEqual((did.pop(), there[1]), (("button", "Create a new file"), 2))
+            aurora_mcp.open_script("old")
+            self.assertEqual(did, [("button", "Open an existing file"), ("field", "Resource Name", "old"), ("button", "Open")])
+            work.expect.assert_called_with("TdlgResOpen")
+        driver.act.assert_not_called()
+
+    def test_settings_go_by_what_people_call_them(self):
+        work, did = jobs.Jobs(self.drv, None, None), []
+        self.desk.form, self.desk.tabs = lambda: {"class": "TdlgItemEdit", "hwnd": 1}, lambda: []
+        self.desk.fields, self.desk.field_hits = lambda values=True: [{"kind": "text", "label": "Item Name"}, {"kind": "text", "label": "Identified Description"}], lambda name: [1] * (name in ("Item Name", "Identified Description"))
+        work.opened = work.waiting = lambda: None
+        work.do = lambda name, **data: did.append((data.get("id") or data.get("text"), data.get("value")))
+        work.fill({"Name": "Frostbite", "Description": "Cold."})
+        self.assertEqual(did[:2], [("Item Name", "Frostbite"), ("Identified Description", "Cold.")])
+
     def test_save_and_script_checks(self):
         self.call("write_script", name="hello", code=CODE)
         self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": CODE.encode()})
