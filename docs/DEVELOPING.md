@@ -12,7 +12,8 @@ For people and agents who continue this project. Read [How it works](HOW_IT_WORK
 
 ## Patch notes
 Every update has a numbered note in `patchnotes`, which also goes into the wiki. `runtime\python.exe patchnotes\notes.py new "Short title"` starts the next one and
-links it to the one before. Write it for people who use the tool: what changed, and what it does for them. GitHub's check fails if code changed without a note.
+links it to the one before. Write it for people who use the tool: what changed, and what it does for them. GitHub's check fails if a push changes code without a note,
+so run `runtime\python.exe patchnotes\notes.py check --base origin/main` before each push.
 For something nobody notices, put `Patch-Notes: skip <the reason>` on a line of its own in the commit message.
 
 ## Tests
