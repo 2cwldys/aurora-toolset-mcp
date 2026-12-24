@@ -36,9 +36,10 @@ PAGES = {
 }
 GUIDE_GROUPS = {
     "The world": {
-        "areas": Page("", "🌲", "Areas", "New areas, doors, triggers, waypoints and sounds", "buildings.gif"),
+        "areas": Page("", "🌲", "Areas", "New areas, doors, triggers and waypoints", "buildings.gif"),
         "terrain": Page("", "⛰️", "Terrain", "Hills, water, roads, caves and buildings", "building.gif"),
         "transitions": Page("", "🚪", "Transitions", "Ways between areas, linked in both directions", "transition.gif"),
+        "sounds": Page("", "🔊", "Sounds", "Found by words, chosen by listening, placed with a sentence", "sounds.jpg"),
         "tilesets": Page("", "🧱", "New and changed tilesets", "From nothing, based on an existing one, or changed", "tileset.jpg"),
         "haks": Page("", "🗃️", "Haks and 2da tables", "Look into them, change rows, make your own"),
         "things": Page("", "🪄", "Things from a sentence", "Say what it looks like, and it stands in your area", "things.jpg"),

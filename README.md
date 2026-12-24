@@ -8,7 +8,7 @@
 <br>
 <img src="docs/images/badge_windows.svg" alt="Windows 11"> <img src="docs/images/badge_python.svg" alt="Python 3.13 included"> <img src="docs/images/badge_mouse.svg" alt="Your mouse stays yours"> <img src="docs/images/badge_stop.svg" alt="Stop with Ctrl+Alt+End">
 
-**[Start](#-start)** · **[Fast mode](#-fast-mode)** · **[Tilesets](#-tilesets)** · **[People and colors](#-people-clothes-and-colors)** · **[Things from a sentence](#-things-from-a-sentence)** · **[New models](#-new-models)** · **[See it work](#-see-it-work)** · **[What it can build](#-what-it-can-build)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)** · **[Patch notes](patchnotes/README.md)**
+**[Start](#-start)** · **[Fast mode](#-fast-mode)** · **[Tilesets](#-tilesets)** · **[People and colors](#-people-clothes-and-colors)** · **[Things from a sentence](#-things-from-a-sentence)** · **[Sounds](#-sounds)** · **[New models](#-new-models)** · **[See it work](#-see-it-work)** · **[What it can build](#-what-it-can-build)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)** · **[Patch notes](patchnotes/README.md)**
 
 </div>
 
@@ -91,7 +91,7 @@ These are pictures from the real toolset, one after each step.
 <td width="50%" valign="top">
 
 **🌲 Areas**<br>
-Outdoors, interiors and caves, hills, water, roads, buildings, lighting, weather, sounds
+Outdoors, interiors and caves, hills, water, roads, buildings, lighting, weather
 
 **🚪 Ways between them**<br>
 Doors and transitions, linked in both directions
@@ -125,6 +125,9 @@ Explains any table and row in plain words, finds what is missing or broken in a 
 
 **🪄 Things from a sentence**<br>
 *"A box of black metal with an X lattice"*: [it makes one](#-things-from-a-sentence), with texture, sounds and light
+
+**🔊 Sounds**<br>
+Crows at dawn, a mill that creaks, a chest that groans: [from the game, made here, or free ones from the internet](#-sounds)
 
 **👀 A look before it is made**<br>
 Shows it [in your browser](#-look-first-then-make), as the game will draw it, before anything goes into your module
@@ -398,6 +401,33 @@ All 176 colors with their numbers: [the charts](docs/USING.md#the-color-charts).
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
+## 🔊 Sounds
+
+*"Crows now and then by day, everywhere in Millbrook"*<br>
+*"A waterfall beside the mill, that one hears 30 m far"*<br>
+*"The old chest should creak when it opens. Let me choose"*
+
+<img src="docs/images/sounds.jpg" alt="The page with a list of creaking doors to listen to, each with its author, its license and a button to take it. Beside it a wolf with buttons that play its sounds" width="100%">
+
+You listen in your browser and take the one you like.<br>
+They come from three places:
+
+| | |
+|---|---|
+| 🎮 **The game** | All of its own sounds, found by what you hear |
+| 🛠️ **Made here** | 36 kinds: knocks, creaks, chains, bells, fire, wind, rain, growls and more |
+| 🌐 **The internet** | Free sounds from Freesound and Wikimedia, if none of the others fits |
+
+- **Areas:** on and on, now and then, by day, at night or at dawn, loud or quiet, near or far.
+- **Monsters and things:** what a wolf sounds like when it attacks, or a chest when it opens.
+- **Only free ones:** public domain, or free with the author's name. Who made each sound is kept in your hak.
+- **You are asked first.** Before it looks on the internet you see the words that go out, and nothing else goes out.
+
+> [!TIP]
+> Say what you prefer, such as *"always look online for sounds"* or *"never go online"*. Your agent remembers it.
+
+<img src="docs/images/divider.svg" alt="" width="100%">
+
 ## 🔨 New models
 
 **The agent models something in Blender, and you find it in the toolset's palette.**
@@ -555,7 +585,7 @@ Its clicks and keys go to the toolset only, not through your real mouse. More in
 - **It stays where it belongs:** the toolset with its windows and menus, this project, the game and your Neverwinter Nights folder.
 - **Any other folder needs your yes.** The question goes to you, not to the agent, and `permissions.txt` keeps your answer.
 - **Questions are read, not clicked away.** It is told to ask you before anything is overwritten or deleted.
-- **The server makes no internet connections.** Claude still sees the text and pictures it is shown.
+- **It goes online for one thing only: free sounds,** if you want them, and after your yes. Only the words it looks for go out. Claude still sees the text and pictures it is shown.
 - **With the local agent,** even those stay on your computer.
 
 The limits are in [Safety](docs/SAFETY.md).

@@ -168,12 +168,40 @@ Say "make it taller" or "with gold instead" to change it. Every place where it s
 Name several things at once: that is much quicker, since the module opens again only once. "Four chairs around the table" and "a dozen barrels" work, too.
 The agent answers with a picture and names the words it could not use. Whoever plays the module needs that hak.
 
+## Sounds
+Say what one should hear, and where: "crows now and then by day, everywhere in Millbrook", "a waterfall beside the mill, heard 30 m far", "whispers around the tomb at night, quietly".
+
+<img src="images/sounds.jpg" alt="A list of sounds to listen to, and a wolf with buttons that play its sounds" width="100%">
+
+- **Want to choose?** Say "let me listen to some creaking doors". Your browser plays them. "Take it" gives one to the agent. Has a sound several parts or variants, listen to each and take
+  the best.
+- **None is right?** Say "look online". The agent finds free sounds: those in the public domain first, then those whose author only wants to be named.
+- **You are asked before it goes online.** You see the words it wants to look for. Answer "Only now" for this one search, "Always", or "No". Nothing else goes out, neither your name nor anything
+  about your module.
+- **Ten searches a day** are free without an account. The same words again don't count. Want more? Get your own free key at [freesound.org](https://freesound.org/apiv2/apply) and write it into
+  `settings.txt`: `freesound key: ...`
+- **What you prefer** is kept in `settings.txt`, beside `setup.cmd`. Tell the agent, or change it there:
+
+  | `sounds:` | What it does |
+  |---|---|
+  | `game` | The game's own first, then those made here. Online only if you ask for it |
+  | `made` | Those made here first |
+  | `online` | Free ones from the internet first |
+  | `offline` | Never from the internet |
+
+- **How it goes:** on and on, now and then, every 20 to 40 seconds, once for a script. By day, at night, at dawn, from 20 to 5 o'clock. Loud, quiet, near or far.
+- **Say it again to change it:** "the crows quieter", "the bell only at night". What is placed already changes, too.
+- **Creatures and things:** "the wolf king growls when he attacks", "the chest should creak when it opens". The preview of a creature has buttons that play its sounds.
+- **Your own files:** put a `.wav` or `.mp3` into the `workspace` folder and name it.
+
+Sounds that the game doesn't have go into your hak, `my_things`. Players need it. With it goes the list `credits.txt`: who made each sound from the internet, and its license. If you publish your
+module, name those authors, for example in its description: some of them ask only for that.
+
 ## New models
 Say what you want, such as "a well with a roof and a lantern", or give the agent a `.glb` file. It makes a placeable of it in a hak of your own: you
 find it in the palette under Custom. Say whether people can use it, whether it holds items, and how tall it is. Whoever plays the module needs that hak.
 Weapons, shields, helmets, armor, monsters and other things work the same way. They come with an inventory icon, and look right in the hand and on the ground.
-Say what should move: "the lid opens", "the wheel turns all the time", "it looks around while it waits". Monsters and placeables can also have their own
-sounds, from your files or made by the agent. Listen to them: the agent can't.
+Say what should move: "the lid opens", "the wheel turns all the time", "it looks around while it waits". Monsters and placeables can also have [their own sounds](#sounds).
 Only use models, pictures and sounds that are yours or that you may use.
 
 Every model is repaired on the way: holes, faces turned inside out, surfaces that flicker, missing or smeared textures. Your file stays as it is. The answer

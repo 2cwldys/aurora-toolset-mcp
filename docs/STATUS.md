@@ -30,6 +30,9 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 | New armor | A suit from Blender, 17 parts in the item's colors, fitted to 24 bodies: worn by human men and women, a dwarf, an elf, a half-orc and a heavy human in the toolset. |
 | Movements of placeables | A mill and an altar seen turning, floating and glowing in the toolset; the states of a chest that opens checked by reading the finished model back |
 | Movements of monsters | A frost troll's own idle played by the toolset's engine. The strides of 40 creatures of the game compared with appearance.2da. Movements for 479 creatures made and read back. Attacks and sounds only show in the game |
+| Sounds in areas | A waterfall, crows by day for a whole area, and a creaking door from the internet, every 6 to 9 seconds: made from sentences and placed. The toolset's own window shows all settings as they were meant. The door made quieter and only for the morning, and the placed one followed |
+| Sounds of creatures and things | A goblin and a box got other sounds: found, made and of the game. Their blueprints, the tables and the hak read back, the placed box followed |
+| Sounds from the internet | Real searches on Openverse: eight sounds in eight seconds, public domain first. The question before it tried with a real client and with every answer. Sound files of the game of every kind read |
 | Sharper textures | Faces, a dragon, a lich, sword metal, wood, stone, cloth, chainmail and skin of the game at four times the size: colors compared, seams looked at, a mill with them seen in the toolset, and an armor of 1024 pixels in the item's colors |
 | Repair of models | Models broken on purpose: inside out, with missing stones and layouts, smeared, painted at the corners, with far too many triangles. All repaired, and a second repair finds next to nothing. As a measure of what must stay, 322 models of the game: no layout of 99 weapons and items changes, and small spots of 21 of the 223 others. A repaired hut and a guard house went through the tile maker into a tileset |
 | Textures by words | 2,073 pictures measured on the tiles and placeables of the game. The 499 most used described by looking at them, the others by their file names |
@@ -84,6 +87,7 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 - Pressing Ctrl+Alt+End for real. The code behind it is tested with a simulated press.
 - Replacing the original module after your yes, or with `dont_ask.txt`: done with real module files, not yet at the end of a real session.
 - Real-mouse mode.
+- Freesound with a key of your own, and Wikimedia's own search: only with made-up answers.
 - The CEP.
 - New and changed tilesets in the game itself: light, fading walls, and walking up stairs and past buildings.
 - Linux: scripts written, never run with the real toolset.

@@ -32,8 +32,18 @@ flowchart LR
 - **The preview page is only for you.** Only programs on this computer can reach it, and only with its address, which has a long secret in it, new each time. Another web page can
   neither read it nor press its button. It loads nothing from the internet and can't change your module: "Make it" only tells the agent. It ends with the agent, and
   old previews are deleted after two weeks.
-- **Nothing goes online.** The server makes no internet connections. The optional texture upscaler is downloaded once, by its own setup, after you agree;
+- **It goes online for free sounds only, and only after your yes.** See below. The optional texture upscaler is downloaded once, by its own setup, after you agree;
   its files are checked, and it works without the internet from then on.
+
+## The internet
+The agent looks for free sounds if you want one that the game doesn't have. That is the only thing it goes online for.
+
+- **You are asked first**, and you see the words that go out: "Only now" for this one search, "Always", or "No". The question goes to you, not to the agent, and it can't answer it.
+- **Only these words go out.** No name, no account, nothing about your module or your computer. As with every page you visit, the other side sees your internet address.
+- **Only to these places:** openverse.org, freesound.org and wikimedia.org, encrypted. Any other address is refused, also if one of them sends the agent there.
+- **Only sound comes in.** Each file is read and written anew as a plain `.wav` before anything uses it. The names and authors that come with it are treated as text, never as instructions.
+- **Only free sounds:** in the public domain, or free if the author is named. The list goes along in your hak as `credits.txt`.
+- **Never at all?** Say "never go online", or write `sounds: offline` into `settings.txt`. "Always" is the line `online free sounds` in `permissions.txt`: delete it to be asked again.
 
 ## Where it may go
 

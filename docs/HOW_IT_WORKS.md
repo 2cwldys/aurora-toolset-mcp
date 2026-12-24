@@ -59,7 +59,11 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `recipes.py`, `shapebox.py`, `paintbox.py` | The 88 shapes, how a shape is built, and how its texture is painted from words |
 | `swatchbook.py`, `textures.txt` | The game's pictures by what they show, with the size each is made for |
 | `things.py` | Placeables that move |
-| `monsters.py`, `moves.py`, `voices.py` | New monsters on the bones of one of the game, their movements and their sounds |
+| `monsters.py`, `moves.py`, `voices.py` | New monsters on the bones of one of the game, their movements and their voices |
+| `soundbook.py` | Finds sounds by words: the game's, those made here, and what was found on the internet, with its author and license |
+| `online.py` | The only way to the internet: free sounds, from three places, after the user's yes |
+| `ambience.py` | A sound in an area from a sentence, and what a creature or a thing sounds like |
+| `noises.py`, `wavebox.py` | Sounds of things, made here; reads, describes, cuts and writes sound files |
 | `sharper.py` | Larger, sharper textures, with the upscaler |
 | `walk.py` | Where a creature can stand, from the walk maps of the tiles and of what stands there, the nearest free spot, and how high the ground is |
 | `scenes.py` | Scenes for the preview page: things side by side, areas with their tiles, lamps and light |
@@ -91,7 +95,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `skills.py` | Notes and replayable steps, in `agent_data` |
 | `find_game.py` | Finds the game's folders |
 | `guides\` | What the agent reads for each kind of task |
-| `test_harness.py`, `test_preview.py` | Tests with a pretend toolset, and of the preview |
+| `test_harness.py`, `test_preview.py`, `test_sounds.py` | Tests with a pretend toolset, of the preview, and of the sounds with a pretend internet |
 
 `previewer\` is the preview page: `server.mjs` its server for Node.js, `page\` the page, `three\` the library that draws.
 
