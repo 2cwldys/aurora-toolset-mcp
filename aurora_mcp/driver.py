@@ -140,6 +140,9 @@ class Driver:
                 desk.drag(desk.row_spot(data["path"], data.get("number")), desk.to_screen(data["onto"]))
             else:
                 desk.click(desk.row_spot(data["path"], data.get("number")), data.get("button", "left"), data.get("count", 1), held)
+        elif name == "wear":  # without a path: what is in the slot goes into the trash can
+            slot = desk.drawn_spot(data["slot"])
+            desk.drag(desk.row_spot(data["path"], data.get("number")) if data.get("path") else slot, slot if data.get("path") else desk.drawn_spot("imTrash"))
         elif name == "tab":
             desk.choose_tab(data["tab"])
         elif name == "field":

@@ -3,6 +3,7 @@ import ctypes
 import re
 import struct
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import win32gui
 
@@ -154,8 +155,8 @@ class Forms:
             elif hwnd in colors and (not part.startswith("Panel") or entry["box"][2] - entry["box"][0] < 80):
                 entry.update({"kind": "color", "value": colors[hwnd]} if not part.startswith("Panel") else
                              {"kind": "button", "name": part, "value": colors[hwnd]})
-            elif "utton" in kind and not kind.startswith("TSpin"):
-                entry.update(kind="button", name=control_text(hwnd).replace("&", ""))
+            elif ("utton" in kind or kind == "TBitBtn") and not kind.startswith("TSpin"):  # a TBitBtn has a picture and often no text
+                entry.update(kind="button", name=control_text(hwnd).replace("&", "") or (spoken(part) if part and kind == "TBitBtn" else ""))
             else:
                 continue
             if not usable:
@@ -194,6 +195,19 @@ class Forms:
             out.append(buf.value)
         return out
 
+    def drawn_spot(self, name):
+        """Where the middle of a picture is that the front window only draws, such as a slot of the inventory, by the toolset's own name for it"""
+        window = self.form()["hwnd"]
+        with self.inside() as toolset:
+            for hwnd in [window, *self._children(window)]:
+                if not win32gui.IsWindowVisible(hwnd):
+                    continue
+                for _, called, _, _, box in toolset.drawn(hwnd):
+                    if called.lower() == name.lower():
+                        left, top, right, bottom = win32gui.GetWindowRect(hwnd)  # the picture can be larger than the part of it that is shown
+                        return (max(left, box[0]) + min(right, box[2])) // 2, (max(top, box[1]) + min(bottom, box[3])) // 2
+        raise ValueError(f"The window in front has no {name}. Look.")
+
     def field_hits(self, name):
         """The boxes of the front window with this label or internal name."""
         plain = lambda text: text.replace(" ", "").strip(":.").lower()
@@ -222,6 +236,12 @@ class Forms:
         text = ctypes.create_unicode_buffer(name)
         at = ask(hwnd, 0x158 if whole else 0x14C, after & 0xFFFFFFFF, ctypes.addressof(text)) & 0xFFFFFFFF
         return None if at == 0xFFFFFFFF else at
+
+    def choice_rows(self, hwnd, indexes):
+        """The row of a game table that the toolset keeps with each of these choices. Asked all at once: one after the other, each waits for a drawn picture"""
+        from background import ask
+        with ThreadPoolExecutor(32) as pool:
+            return list(pool.map(lambda n: ask(hwnd, 0x150, n), indexes))
 
     def set_field(self, hwnd, value):
         """Fill in one box the way a person would, and read it back."""
@@ -258,6 +278,15 @@ class Forms:
             return self._set_color(field, str(value))
         if field["kind"] == "choice":
             index = self.find_choice(hwnd, str(value))
+            if index is not None:  # two tails are called Devil: a devil's, and a whole devil to ride on. The older row is meant
+                same = [index]
+                while (again := self.find_choice(hwnd, str(value), same[-1])) is not None and again not in same:
+                    same.append(again)
+                if len(same) > 1:
+                    index = min(zip(self.choice_rows(hwnd, same), same))[1]
+            elif re.fullmatch(r"(?:row )?\d{1,5}", str(value).strip().lower()):  # "Head": 5
+                wanted, count = int(str(value).lower().replace("row", "")), ask(hwnd, 0x146)
+                index = next((n for n, row in enumerate(self.choice_rows(hwnd, range(count))) if row == wanted), None)
             if index is None and re.fullmatch(r"Part \d{3}", str(value)):  # a piece of armor: "014 (Part 005)"
                 index = next((n for n, text in enumerate(self.choices(hwnd)) if text.endswith(f"({value})")), None)
             if index is None:

@@ -11,13 +11,16 @@ import time
 from nwn import erf
 from nwn.types import FileMagic
 
+import colors
 import content
 import gameplay
 import hakbox
+import levels
 import palette
 import tilebook
 import tilesense
 import walk
+import wardrobe
 from land import Land, shape as land_shape
 from module_check import LISTS, load_gff, objects_in
 from palette import FILES
@@ -33,6 +36,8 @@ KINDS = {"creature": ("tbCreatures", "Creatures"), "door": ("tbDoors", "Doors"),
 ENDINGS = {"creature": "utc", "door": "utd", "encounter": "ute", "item": "uti", "merchant": "utm", "placeable": "utp", "sound": "uts",
            "trigger": "utt", "waypoint": "utw"}
 TRAPPED = "located in invalid locations"
+DYED = {"TdlgCreatureEdit": colors.BODY, "TdlgItemEdit": colors.WORN}  # the windows with a chart of colors, and what it is for there
+SAVED = {"Skin": "Color_Skin", "Hair": "Color_Hair", "Tattoo 1": "Color_Tattoo1", "Tattoo 2": "Color_Tattoo2", **{name: f"{name.replace(' ', '')}Color" for name in colors.WORN}}
 ON_TAB = {}  # (kind of window, setting): the tab it was seen on, to go there directly next time
 
 
@@ -186,11 +191,13 @@ class Jobs:
         return choice["path"][-1]
 
     # ---- blueprints ------------------------------------------------------------
-    def blueprint(self, kind, name, values, copy_of=None, effects=(), remove=()):
+    def blueprint(self, kind, name, values, copy_of=None, effects=(), remove=(), wears=()):
         """Change a blueprint of the module, or make one as a copy of any other."""
         ending = ENDINGS[kind]
         if (effects or remove) and kind != "item":
             raise ValueError("Only items have effects")
+        if wears and kind != "creature":
+            raise ValueError("Only creatures wear something")
         name, values = name.strip().lower(), dict(values)
         files = self.drv.check.files()
         if copy_of:
@@ -202,6 +209,13 @@ class Jobs:
             raise ValueError(f"The module has no {kind} blueprint {name!r}. A standard one can't be changed: make your own with copy_of. "
                              f"There are: {', '.join(sorted(n[:-4] for n in files if n.endswith('.' + ending))[:60]) or 'none yet'}")
         self.any_area()
+        source = self.source(kind, copy_of or name) if kind in ("creature", "item") else None
+        climb = None
+        if kind == "item":
+            values = self.item_values(values, source)
+        elif kind == "creature":
+            values, climb = self.classes(self.of_parts(values, wears, source), source)
+        puts, worn = self.outfit(wears, source, values) if wears else ({}, {})
         self.choose_blueprint(kind, copy_of or name, then="Edit Copy" if copy_of else "Edit")
         self.opened(new_name=bool(copy_of))
         try:
@@ -210,11 +224,246 @@ class Jobs:
             if not self.drv.question():
                 self.do("button", text="Cancel")
             raise
-        done = self.fill({**({"Blueprint ResRef" if kind != "item" else "eResRef": name} if copy_of else {}), **values}, save=True)
+        done = self.fill({**({"Blueprint ResRef" if kind != "item" else "eResRef": name} if copy_of else {}), **values}, save=True, puts=puts, worn=worn, climb=climb)
         after = self.drv.check.files().get(f"{name}.{ending}")
         if after is None:
             raise RuntimeError(f"{name} is not in the saved module. Look.")
+        self.as_wanted(load_gff(after)[0], puts, self.dyes, climb)
         return [*done, *(["Its effects: " + ("; ".join(listed_now) or "none")] if effects or remove else [])]
+
+    def source(self, kind, what):
+        """The fields of a blueprint, by its name in the palette or its file name"""
+        rows, name = self.blueprints(kind), what.strip().lower()
+        hits = [r for r in rows if r["resref"].lower() == name] or best(rows, [part.strip() for part in what.split(">")], lambda r: r["path"])
+        name = f"{hits[0]['resref'].lower() if hits else name}.{ENDINGS[kind]}"
+        return load_gff(self.drv.check.files().get(name) or found_file(name, tuple(content.in_module(self.drv.check)[0]))[0])[0]
+
+    # ---- classes and levels ----------------------------------------------------------
+    def classes(self, values, creature):
+        """-> (the other values, the plan for "Classes": "Fighter 6, Blackguard 4" or None)"""
+        if not (names := [name for name in values if name.strip().lower() in levels.ASKED]):
+            return values, None
+        rest = {name: value for name, value in values.items() if name not in names}
+        plan = levels.plan(", ".join(str(values[name]) for name in names), creature, self.haks(), rest)
+        self.notes += plan.notes
+        return rest, plan
+
+    def climb(self, plan):
+        """In the open window of a creature: first what its classes ask for, then the levels through the toolset's Levelup Wizard. It adds hit points, feats, skills
+        and spells, which a number typed into the box for the level does not."""
+        self.cells({**{name: ("Skills", "Rank", rank) for name, rank in plan.skills.items()}, **{name: ("Feats", "Assigned", True) for name in plan.feats}})
+        if plan.scores or plan.fresh:
+            self.do("tab", tab="Statistics")
+            for name, value in {**plan.scores, **({"Base Hit Points": plan.points} if plan.fresh else {})}.items():
+                self.do("field", id=name, value=str(value))
+        self.do("tab", tab="Classes")
+        if plan.alignment:
+            self.do("field", id="Alignment", value=plan.alignment)
+        if plan.fresh:
+            has = {f.get("label"): str(f.get("value") or "").strip() for f in self.desk.fields()}
+            for n in range(8, 1, -1):
+                if has.get(f"Class{n}"):
+                    self.do("field", id=f"Class{n} Level", value="1")  # or the toolset still counts them, and says that 180 levels are too many
+                    self.do("field", id=f"Class{n}", value=" ")
+            self.do("field", id="Class1", value=plan.levels[0][0])
+            self.do("field", id="Class1 Level", value="1")
+        self.do("button", text="Levelup Wizard")
+        boxes = {f.get("part"): str(f.get("value") or "") for f in self.desk.fields()}
+        there = [boxes.get(f"eClass{n}", "").strip() for n in range(1, 9)]
+        for name, _, level in plan.levels:
+            if name not in there:
+                self.do("choose", path=[name])
+                self.do("button", text="Add Class")
+                there[there.index("")] = name
+            self.do("field", id=f"eClass{there.index(name) + 1}Level", value=str(level))
+        self.do("button", text="OK")
+        for _ in range(60):
+            if self.drv.question() or self.desk.form()["class"] == "TdlgCreatureEdit":
+                break
+            self.desk.panic.sleep(0.1)
+        if asked := self.drv.question():
+            self.do("button", text="OK")
+            self.do("button", text="Cancel")
+            raise ValueError(f"The toolset refused: {' '.join(asked[1].split())} Nothing was changed.")
+
+    def cells(self, wanted):
+        """Skills and feats of the open creature. wanted: {name: (tab, column, value)}"""
+        for name, (tab, column, value) in sorted(wanted.items(), key=lambda one: one[1][0]):
+            tabs, front = next(iter(self.desk.tabs()), (0, [None], 0))[1:]
+            if not (0 <= front < len(tabs)) or tabs[front] != tab:
+                self.do("tab", tab=tab)
+            self.do("cell", row=name, column=column, value=str(value).lower())
+
+    # ---- colors and equipment --------------------------------------------------------
+    def of_parts(self, values, wears, creature):
+        """Skin, hair, head, gender and clothes only show on a look that is made of parts. Many of the game's people have a ready-made one: they get that of their
+        race. For monsters there is none."""
+        dyed = [name for name in values if set(colors.layers_of(name)) & set(colors.BODY)]
+        wishes = [wardrobe.understood(phrase, self.blueprints("item")) for phrase in ([wears] if isinstance(wears, str) else wears)]
+        into = lambda wish: wish.slot or next(iter(wardrobe.kind_of(wardrobe.blueprint(wish.row["resref"], self.drv.check.files(), self.haks()), self.haks())[2]), "")
+        dressed = any(into(wish) in wardrobe.CLOTHES for wish in wishes if wish.row or wish.dyes)
+        if not dyed and not dressed and not {name.strip().lower() for name in values} & {"head", "gender", "phenotype"}:
+            return values
+        look, parts, _ = wardrobe.body(creature, values, self.haks())
+        if parts:
+            return values
+        race = int(creature.get("Race", -1))
+        if 0 <= race <= 6 and not any(name.strip().lower() == "appearance" for name in values):
+            whole = look
+            look, _, _ = wardrobe.body({"Appearance_Type": race}, {}, self.haks())
+            self.notes.append(f"its look is now {look}, made of parts. {whole} is one whole model, on which no color and no clothes show")
+            return {"Appearance": look, **values}
+        if dyed:
+            raise ValueError(f"{look} is one whole model, and the toolset can't color it. Looks made of parts can be colored: set Appearance to Human, Elf, Dwarf, Gnome, Halfling, "
+                             "Half-Elf or Half-Orc in the same call. For a color of its own on a whole model: make_monster with textures. Nothing was changed.")
+        if dressed:
+            self.notes.append(f"{look} is one whole model: what it wears works, but does not show. Weapons do")
+        return values
+
+    def haks(self):
+        return tuple(content.in_module(self.drv.check)[0])
+
+    def item_values(self, values, item):
+        """Colors of an item by words. Armor, helmets and cloaks have a chart with six dyes, which fill() uses. The three parts of a weapon come in a few
+        ready-made colors, each a choice of its own; all other things only have pictures."""
+        parts = {name: values[name] for name in values if name.strip().capitalize() in wardrobe.HAFT and not str(values[name]).strip().isdigit()}
+        dyes = {name: values[name] for name in values if colors.layers_of(name)}
+        if not dyes and not parts:
+            return values
+        label, model, _ = wardrobe.kind_of(item, self.haks())
+        if model in (wardrobe.LAYERED, wardrobe.ARMOR) and not parts:
+            return {**{name: value for name, value in values.items() if name not in dyes}, **wardrobe.spread(dyes, item, self.haks())}
+        if model != wardrobe.THREE:
+            raise ValueError(f"A {label} has no colors in the toolset, only ready-made looks: read_choices on its Appearance tab. For a color of its own it takes a repainted copy.")
+        wish = {**({"Color": next(iter(dyes.values()))} if dyes else {}), **{name.strip().capitalize(): text for name, text in parts.items()}}
+        return {**{name: value for name, value in values.items() if name not in dyes and name not in parts}, **wardrobe.weapon_fields(item, wish, self.haks())}
+
+    def outfit(self, wears, creature, values=None):
+        """-> ({slot: palette row, or None to empty it}, {slot: what is worn there now}). Things in colors of their own become blueprints of the module first."""
+        rows, haks = self.blueprints("item"), self.haks()
+        worn = {gameplay.SLOTS.get(i.struct_id): str(i.get("EquippedRes") or i.get("TemplateResRef") or "").lower() for i in creature.get("Equip_ItemList", [])}
+        wishes, puts = [wardrobe.understood(phrase, rows) for phrase in ([wears] if isinstance(wears, str) else wears)], {}
+        plan = []
+        for wish in wishes:  # everything is looked up before anything is made
+            row = wish.row
+            if not row and not wish.dyes:
+                puts[wish.slot] = None
+                continue
+            if not row:
+                if not worn.get(wish.slot):
+                    raise ValueError(f"It wears nothing there ({wish.slot}): name the item, such as 'black full plate'. Nothing was changed.")
+                row = wardrobe.found(worn[wish.slot], rows)
+                if not row:
+                    raise ValueError(f"What it wears there ({worn[wish.slot]}) is in no palette, so it can't be copied and dyed. Name another item. Nothing was changed.")
+            item = wardrobe.blueprint(row["resref"], self.drv.check.files(), haks)
+            label, _, slots = wardrobe.kind_of(item, haks)
+            free = [s for s in slots if s not in puts]
+            slot = wish.slot or next(iter(free or slots), None)
+            if slot not in slots:
+                raise ValueError(f"A {label} can't be worn there ({slot or 'anywhere'})." + (f" It goes to: {', '.join(slots)}." if slots else "") + " Nothing was changed.")
+            title = wish.title if wish.row else wardrobe.renamed(row["path"][-1], wish.title, rows)
+            puts[slot] = row
+            plan.append((slot, row, item, wish.dyes, title))
+        right, left = (puts[hand]["resref"] if puts.get(hand) else None if hand in puts else worn.get(hand) for hand in ("right hand", "left hand"))
+        if right and left and wardrobe.both_hands(held := wardrobe.blueprint(right, self.drv.check.files(), haks), wardrobe.body(creature, values or {}, haks)[2], haks):
+            if puts.get("left hand"):
+                raise ValueError(f"It needs both hands for the {wardrobe.kind_of(held, haks)[0]} in its right one ({right}), so nothing fits into the left one. Nothing was changed.")
+            puts["left hand"] = None
+            self.notes.append(f"left hand: emptied ({left}), for the {wardrobe.kind_of(held, haks)[0]} needs both")
+        for slot, row, item, dyes, title in plan:
+            if dyes:
+                puts[slot] = self.dyed(row, item, dyes, title)
+        return puts, worn
+
+    def dyed(self, row, item, dyes, title):
+        """The palette row of an item in other colors: the module's own copy of it, made now if there is none yet"""
+        files, haks = self.drv.check.files(), self.haks()
+        _, model, _ = wardrobe.kind_of(item, haks)
+        wanted = self.item_values(dyes, item)
+        if model in (wardrobe.LAYERED, wardrobe.ARMOR):
+            found, _ = colors.numbers(wanted, haks, colors.WORN)
+            like = lambda e: all(int(e.get(SAVED[layer], -1)) == n for layer, n in found.items())
+        else:
+            like = lambda e: all(int(e.get(f"ModelPart{n}", 0)) % 10 == wanted.get(f"cbWeapon{part}Color", int(e.get(f"ModelPart{n}", 0)) % 10) for part, n in wardrobe.PLACE.items())
+        for name, data in files.items():
+            if name.endswith(".uti") and (e := load_gff(data)[0]) and int(e["BaseItem"]) == int(item["BaseItem"]) and like(e) and title.lower() in names_of(e):
+                if again := wardrobe.found(name[:-4], self.blueprints("item")):
+                    return again
+        code = wardrobe.code_of(title, {n[:-4] for n in files if n.endswith(".uti")})
+        told = self.blueprint("item", code, {"Item Name": title, "Tag": code.upper(), **wanted}, copy_of=row["resref"])
+        self.notes.append(f"new item {code} ({title}): " + ", ".join(t for t in told if any(t.startswith(c) for c in (*colors.LAYERS, "cbWeapon"))))
+        return wardrobe.found(code, self.blueprints("item"))
+
+    def dye(self, found):
+        """Chooses squares in the color chart of the open window. found: {layer: number}"""
+        self.do("tab", tab="Appearance")
+        try:
+            self.do("button", text="Color ...")
+        except ValueError as err:
+            if "greyed out" not in str(err):
+                raise
+            raise ValueError("The toolset can't color this look. Set Appearance to one that is made of parts, such as Human, in the same call. Nothing was changed.") from None
+        for layer, number in found.items():
+            self.do("color", part=layer, number=number)
+        self.do("button", text="OK")
+
+    def dress(self, puts, worn):
+        """In the open window of a creature: takes off what is in the way, and puts on what is wanted"""
+        self.do("button", text="Inventory ...")
+        for _ in range(100):  # first it warns that the game may take things off again that somebody can't use
+            if self.desk.form()["class"] == "TdlgInventory":
+                break
+            if self.drv.question():
+                self.do("button", text="OK")
+            self.desk.panic.sleep(0.1)
+        else:
+            raise RuntimeError("The inventory didn't open. Look.")
+        side = None
+        for slot, row in sorted([*((slot, None) for slot in puts if worn.get(slot)), *((slot, row) for slot, row in puts.items() if row)],
+                                key=lambda both: (bool(both[1]), both[0] in wardrobe.NATURAL)):  # first everything off: a greatsword would put the shield into the backpack
+            wanted = "Natural Equipment" if slot in wardrobe.NATURAL else "Standard Equipment"
+            if wanted != side:
+                self.do("tab", tab=wanted)
+                side = wanted
+            picture = wardrobe.SLOTS[slot][0]
+            if not row:
+                self.do("wear", slot=picture)
+                self.answered(slot)
+            else:
+                self.do("tab", tab=f"{row['tab']} Items")
+                same = [r for r in self.blueprints("item") if (r["tab"], r["path"]) == (row["tab"], row["path"])]
+                self.do("wear", slot=picture, path=row["path"], number=[r["resref"] for r in same].index(row["resref"]) + 1 if len(same) > 1 else None)
+                self.answered(slot)
+        self.do("button", text="OK")
+        for _ in range(60):
+            if asked := self.drv.question():
+                if "access violation" not in asked[1].lower():
+                    raise RuntimeError(f"Not finished. {describe(asked)}")
+                self.do("button", text="OK")  # every other time the toolset stumbles over a cloak here. It has taken over everything by then, and what is saved gets compared
+            elif self.desk.form()["class"] == "TdlgCreatureEdit":
+                break
+            self.desk.panic.sleep(0.1)
+
+    def answered(self, slot):
+        """What the toolset asks when something is put on: a feat that is needed for it is added"""
+        for _ in range(8):
+            if not (asked := self.drv.question()):
+                return
+            if re.search(r"\bfeats?\b|proficien", asked[1], re.I) and any(b.lower() == "yes" for b in asked[2]):
+                self.do("button", text="Yes")
+                self.notes.append(f"{slot}: it got the feat it needs for that")
+            else:
+                raise RuntimeError(f"Nothing was saved. {describe(asked)}")
+
+    def as_wanted(self, entry, puts, dyes, climb=None):
+        """Compares what was saved with what was wanted. entry: the creature's or item's fields"""
+        has = {gameplay.SLOTS.get(i.struct_id): str(i.get("EquippedRes") or i.get("TemplateResRef") or "").lower() for i in entry.get("Equip_ItemList", [])}
+        wrong = [f"{slot} has {has.get(slot) or 'nothing'}" for slot, row in puts.items() if has.get(slot, "") != (row["resref"].lower() if row else "")]
+        wrong += [f"{layer} is {entry.get(SAVED[layer])}, not {n}" for layer, n in dyes.items() if int(entry.get(SAVED[layer], -1)) != n]
+        if climb and (got := {int(c["Class"]): int(c["ClassLevel"]) for c in entry.get("ClassList", [])}) != (want := {n: level for _, n, level in climb.levels}):
+            wrong.append(f"its classes are {got}, not {want}")
+        if wrong:
+            raise RuntimeError(f"Saved, but not as wanted: {', '.join(wrong)}. Look at it.")
 
     def any_area(self):
         """The palette with the blueprints is only there while an area is open: open the smallest."""
@@ -565,8 +814,10 @@ class Jobs:
         return slots[near[0][1]]
 
     # ---- properties ------------------------------------------------------------
-    def properties(self, what, values):
+    def properties(self, what, values, wears=()):
         """what: 'module', 'area NAME', or an object as 'AREA > TAG'."""
+        if wears and ">" not in what:
+            raise ValueError("Only a creature wears something: 'AREA > TAG'")
         if what.strip().lower() == "module":
             self.do("menu", command="module properties")
         elif ">" not in what:
@@ -575,10 +826,27 @@ class Jobs:
         else:
             area, tag = (part.strip() for part in what.split(">", 1))
             area = self.area(area)
+            entry = self.placed(area, tag)
+            climb = None
+            if "ClassList" in entry:
+                values, climb = self.classes(self.of_parts(values, wears, entry), entry)
+            puts, worn = self.outfit(wears, entry, values) if wears else ({}, {})
+            if "BaseItem" in entry:
+                values = self.item_values(values, entry)
             self.drv.show_area(area)
             path, number = self.find_object(area, tag)
-            return self.edit(path, values, save=True, number=number)
+            done = self.edit(path, values, save=True, number=number, puts=puts, worn=worn, climb=climb)
+            self.as_wanted(self.placed(area, str(values.get("Tag", tag))), puts, self.dyes, climb)
+            return done
         return self.fill(values, save=True)
+
+    def placed(self, area, tag):
+        """The fields of the object with this tag in the saved area"""
+        root = load_gff(self.drv.check.files()[f"{area}.git"])[0]
+        found = [entry for name in LISTS for entry in root.get(name, []) if str(entry.get("Tag", "")).lower() == tag.lower()]
+        if len(found) != 1:
+            raise ValueError(f"{len(found)} objects in {area} have the tag {tag!r}. inspect_module '{area}.git' lists them.")
+        return found[0]
 
     def find_object(self, area, tag):
         """(path, number among equal names) of the object with a tag. The toolset lists names, not tags, so with several of the same name
@@ -607,9 +875,9 @@ class Jobs:
                 return [*path, name], number
         raise RuntimeError(f"{tag} is in the saved module, but not found in the toolset's list under {' > '.join(path)}. Look.")
 
-    def edit(self, path, values, save=False, number=None):
+    def edit(self, path, values, save=False, number=None, **more):
         self.do("choose", path=path, then="Properties", **({"number": number} if number else {}))
-        return self.fill(values, save)
+        return self.fill(values, save, **more)
 
     def opened(self, new_name=False):
         """Wait for the properties window. new_name: it is a copy, so the toolset's warning that a hak has the original means nothing."""
@@ -624,12 +892,24 @@ class Jobs:
             return self.opened()
         self.waiting()
 
-    def fill(self, values, save=False):
-        """Fill in the open properties window, tab by tab, and close it with OK. All of it or nothing."""
+    def fill(self, values, save=False, puts=None, worn=None, climb=None):
+        """Fill in the open properties window, tab by tab, and close it with OK. All of it or nothing. Colors are chosen in its chart, puts goes into the inventory,
+        climb are the levels of a creature, and its skills and feats go by their names"""
         self.opened()
         left, seen, done = dict(values), {}, []
         try:
             window = self.desk.form()["class"]
+            dyes, plain_ones = colors.numbers(values, self.haks(), DYED[window]) if window in DYED else ({}, list(values))
+            left, self.dyes = {name: values[name] for name in plain_ones}, dyes
+            if window == "TdlgCreatureEdit":
+                if climb:
+                    if race := next((name for name in left if name.strip().lower() == "race"), None):  # some classes ask for one
+                        self.do("field", id="Race", value=str(left[race]))
+                    self.climb(climb)
+                    done.append("classes: " + ", ".join(f"{name} {level}" for name, _, level in climb.levels))
+                if skilled := levels.cells([name for name in left if (window, plain(name)) not in ON_TAB], self.haks()):
+                    self.cells({name: (*place, left[name]) for name, place in skilled.items()})
+                    done += [f"{name} = {left.pop(name)}" for name in skilled]
             _, tabs, front = next(iter(self.desk.tabs()), (0, [None], 0))
             known = {ON_TAB.get((window, plain(name))) for name in left}
             for tab in sorted(tabs, key=lambda t: (t not in known, t != tabs[front] if 0 <= front < len(tabs) else False)):  # sorted keeps the order
@@ -647,12 +927,23 @@ class Jobs:
                     break
             if left:
                 raise ValueError(f"No setting called {', '.join(map(repr, left))}. Nothing was changed. There are: " + "; ".join(
-                    f"{tab}: {', '.join(names)}" for tab, names in seen.items() if names))
+                    f"{tab}: {', '.join(names)}" for tab, names in seen.items() if names) + (f"; colors: {', '.join(DYED[window])}" if window in DYED else ""))
+            if dyes:
+                self.dye(dyes)
+                done += [text for text in colors.told(dyes, self.haks())]
+            if puts:
+                self.dress(puts, worn or {})
+                done += [f"{slot}: {row['path'][-1] if row else 'nothing'}" for slot, row in puts.items()]
+            self.waiting()  # or the OK would answer a message that nobody read
         except (ValueError, RuntimeError):
             if not self.drv.question():
                 self.do("button", text="Cancel")
             raise
         self.do("button", text="OK")
+        while climb and (asked := self.drv.question()) and re.search(r"assigned .*spells", asked[1]) and "Yes" in asked[2]:  # the wizard's own choice, which it doubts then
+            self.do("button", text="Yes")
+            if "too low" in asked[1]:
+                self.notes.append(asked[1].split(" Do you wish")[0].strip())
         self.waiting()
         if save:
             self.saved()

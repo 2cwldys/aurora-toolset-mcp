@@ -29,6 +29,7 @@ import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import environ
 
 import allowed
+import colors
 import compiler
 import content
 import gameplay
@@ -455,11 +456,15 @@ def find_blueprints(kind: Literal["creature", "door", "encounter", "item", "merc
 
 
 @tool
-def set_properties(what: str, values: dict[str, str | int | float | bool]):
+def set_properties(what: str, values: dict[str, str | int | float | bool] | None = None, wears: list[str] | None = None):
     """QUICKEST way to change settings: opens the properties, finds each setting on its tab, fills it in, saves. what is
     "module", an area such as "millbrook", or a placed object as "millbrook > ITS_TAG". values by the labels in the window,
-    such as {"No Rest": true, "Name": "Old Mill", "Tag": "MILL"}. An unknown label changes nothing and lists all labels."""
-    return shown("Set and saved: " + ", ".join(jobs().properties(what, values)))
+    such as {"No Rest": true, "Name": "Old Mill", "Tag": "MILL"}. An unknown label changes nothing and lists all labels. Colors, classes and wears as in
+    edit_blueprint: {"Skin": "red"}, ["armor: black"]."""
+    if not values and not wears:
+        raise ToolError("Give values, or wears for a creature")
+    work = jobs()
+    return shown("\n".join(["Set and saved: " + ", ".join(work.properties(what, values or {}, wears or ())), *work.notes]))
 
 
 class Effect(TypedDict):
@@ -471,13 +476,24 @@ class Effect(TypedDict):
 @tool
 def edit_blueprint(kind: Literal["creature", "door", "item", "merchant", "placeable", "sound", "waypoint"], name: str,
                    values: dict[str, str | int | float | bool] | None = None, copy_of: str | None = None,
-                   effects: list[Effect] | None = None, remove_effects: list[str] | None = None):
+                   effects: list[Effect] | None = None, remove_effects: list[str] | None = None, wears: list[str] | None = None):
     """QUICKEST way to change a blueprint of the module, or to make a new one: opens it, fills everything in, saves. name is its file name
     (at most 16 characters). For a new one give copy_of: the name in the palette or file name of any blueprint to start from, also a
     standard one. values by the labels in its window, as in set_properties, such as {"Item Name": "Frostbite", "Tag": "FROSTBITE",
     "Additional Cost": 200}. Items: effects adds effects, such as [{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}], and
-    remove_effects takes some away. Objects that are placed or carried already are copies and stay as they are."""
-    return shown(f"Saved {name}: " + ", ".join(jobs().blueprint(kind, name, values or {}, copy_of, effects or (), remove_effects or ())))
+    remove_effects takes some away. Objects that are placed or carried already are copies and stay as they are.
+    COLORS go here by words, from the toolset's own chart, not by repainting: creatures {"Skin": "red", "Hair": "black", "Tattoo": "blue"}; armor, helmets,
+    cloaks {"Color": "black", "Metal 2": "gold", "Cloth": "dark red"}; weapons {"Color": "gold"}. Creatures: {"Classes": "Fighter 6, Blackguard 4"} brings
+    hit points, feats, skills and spells; skills and feats by name, {"Hide": 8, "Cleave": true}. wears dresses them: ["black full plate with gold trim",
+    "Battleaxe", "left hand: Torch", "armor: dark red" (dyes what it wears), "no helmet"]."""
+    work = jobs()
+    return shown("\n".join([f"Saved {name}: " + ", ".join(work.blueprint(kind, name, values or {}, copy_of, effects or (), remove_effects or (), wears or ())), *work.notes]))
+
+
+@tool
+def color_chart(what: Literal["skin", "hair", "cloth", "leather", "tattoo", "metal1", "metal2"]):
+    """The toolset's chart of 176 colors with their numbers, as they look on what wears them. Words such as "dark red" mostly do without it."""
+    return [picture(colors.chart({"leather": "cloth", "tattoo": "cloth"}.get(what, what), tuple(module_haks()) if session else ()))]
 
 
 @tool
@@ -1535,12 +1551,12 @@ def make_placeable(hak: str, code: str, name: str, model: str, height: float | N
 
 
 @tool
-def make_item(hak: str, code: str, name: str, model: str, base: str, height: float | None = None, colors: dict[str, int] | None = None,
+def make_item(hak: str, code: str, name: str, model: str, base: str, height: float | None = None, colors: dict[str, int | str] | None = None,
               description: str | None = None, icon_view: list[float] | None = None, repair: bool = True):
-    """Make a new look for an item from a 3D model (.glb; read guide('models') first), in a hak of your own: the model in the hand, on the body and on
+    """Make a new shape for an item (only another color or a shape of the game: edit_blueprint) from a 3D model (.glb; read guide('models') first), in a hak of your own: the model in the hand, on the body and on
     the ground, the inventory icon in the right size, and a blueprint. base: a base item such as longsword, smallshield, helmet, miscmedium, amulet:
     it decides the damage, the slot and the size of the icon. height in meters, else as modeled. Shields, weapons: the grip is the origin. Materials
-    named metal1, metal2, cloth1, cloth2, leather1 or leather2 take the item's colors on a helmet: colors {"metal1": 3}. icon_view: [turn, tilt] in
+    named metal1, metal2, cloth1, cloth2, leather1 or leather2 take the item's colors on a helmet: colors {"metal1": "black"}. icon_view: [turn, tilt] in
     degrees, if the icon should show it from another side. A helmet covers the whole head and is
     closed on all sides, since the game takes the head away under it: open ones are refused. repair as in make_placeable. Then add_haks([hak], on_top=True); the item is in the palette. edit_blueprint with copy_of=code gives it magic."""
     files, said, parts, shown_icon = modelbox.item(code, name, model, base, hak, module_haks(), height, icon_view and tuple(icon_view), description, colors,
@@ -1549,13 +1565,13 @@ def make_item(hak: str, code: str, name: str, model: str, base: str, height: flo
 
 
 @tool
-def make_armor(hak: str, code: str, name: str, model: str, armor_class: int = 5, colors: dict[str, int] | None = None, model_woman: str | None = None,
+def make_armor(hak: str, code: str, name: str, model: str, armor_class: int = 5, colors: dict[str, int | str] | None = None, model_woman: str | None = None,
                over: str | None = None, description: str | None = None, repair: bool = True):
-    """Make armor or clothes from a 3D model (.glb; read guide('models') first), in a hak of your own, fitted to both sexes of all six races, slim and
+    """Make armor or clothes of a new shape (only other colors: edit_blueprint; other pieces: change_armor) from a 3D model (.glb; read guide('models') first), in a hak of your own, fitted to both sexes of all six races, slim and
     heavy: every part of the body, icons, table rows and a blueprint. Model it around the figure from model_for_blender("man"). The name of every
     object begins with its part: chest, neck, belt, pelvis, and with l or r at the end sho, bicep, fore, hand, leg, shin, foot (shol, bicepr, ...).
     armor_class 0 to 8. Parts that you leave out stay as on over, the file name of an armor of the game. Materials named metal1, metal2, cloth1,
-    cloth2, leather1, leather2 take the item's colors: colors {"metal1": 3}. model_woman: one of its own for women. repair as in make_placeable. Then add_haks([hak], on_top=True)."""
+    cloth2, leather1, leather2 take the item's colors: colors {"metal1": "black"}. model_woman: one of its own for women. repair as in make_placeable. Then add_haks([hak], on_top=True)."""
     files, said, parts, shown_icon = modelbox.armor(code, name, model, hak, module_haks(), armor_class, model_woman, colors, over, description,
                                                     functools.partial(table_for, hak), repair)
     return into_hak(hak, files, said, parts, shown_icon)
@@ -1586,7 +1602,7 @@ def change_armor(name: str, pieces: dict[str, int], copy_of: str | None = None, 
 def make_monster(hak: str, code: str, name: str, moves_like: str, model: str | None = None, size: float = 1.0, description: str | None = None,
                  textures: dict[str, str] | None = None, movements: dict[str, dict[str, Any]] | None = None, movements_file: str | None = None,
                  sounds: dict[str, str | list[str]] | None = None, cells: dict[str, str | int | float | None] | None = None, repair: bool = True):
-    """Make a new monster, animal or person in a hak of your own (read guide('models') first): bones and animations of a creature of the game, a row in
+    """Make a new monster, animal or person in a hak of your own (read guide('models') first; colors of people's skin, hair and clothes: edit_blueprint): bones and animations of a creature of the game, a row in
     appearance.2da, a portrait, a blueprint with that creature's abilities. moves_like: the donor, "Troll", "Wolf", "Golem_Stone".
     model: a .glb modeled around model_for_blender of the donor, in the same pose; no rigging. An object named after a bone moves only with that one,
     all others bend like skin. Without model it is the donor's own body: textures {"all": "#5a9ad0"} or {"c_troll": "ice.png"} repaint it.

@@ -29,14 +29,17 @@ from PIL import Image, ImageDraw
 
 import allowed
 import aurora_mcp
+import colors
 import content
 import compiler
+import gameplay
 import driver
 import glb
 import hakbox
 import hardplaces
 import jobs
 import land
+import levels
 import maker
 import mender
 import modelbox
@@ -62,6 +65,7 @@ import tilesets
 import things
 import voices
 import walk
+import wardrobe
 import workshop
 from leftovers import Leftovers
 from panic import PanicKey
@@ -2196,6 +2200,233 @@ class Tests(unittest.TestCase):
         for name in ("background", "forms", "tables", "file_window", "delphi", "jobs", "driver", "pointer"):  # there is no other way
             text = (Path(aurora_mcp.__file__).parent / f"{name}.py").read_text("utf-8")
             self.assertNotRegex(text, r"win32gui\.(PostMessage|SendMessage)\(|user32\.PostMessageW\(wintypes\.HWND\((?!ours\()", name)
+
+    def color_charts(self):
+        """The game's color charts without the game: 16 hues in each row, darker from row to row, and metal that mirrors"""
+        import colorsys
+        page = Image.new("RGBA", (256, 176))
+        for n in range(176):
+            bright = [c * 255 for c in colorsys.hsv_to_rgb(n % 16 / 16, 0.85, 1 - n // 16 / 13)]
+            for x in range(256):
+                page.putpixel((x, n), (*(round(c * (0.4 + 0.6 * x / 255)) for c in bright), 255))
+        colors.seen.cache_clear()
+        self.addCleanup(colors.seen.cache_clear)
+        return mock.patch.object(colors, "page", lambda chart, haks=(): page)
+
+    def test_colors_have_names(self):
+        with self.color_charts():
+            for layer, wish, number in (("Skin", "red", 102), ("Skin", "Dark Red", 103), ("Hair", "blond", 9), ("Hair", "black hair", 23), ("Cloth 1", "a dark green", 107), ("Metal 1", "gold", 9),
+                                        ("Metal 2", "polished steel", 0), ("Metal 1", "rusty", 51), ("Skin", 41, 41), ("Skin", "no. 41", 41), ("Tattoo 1", "175", 175), ("Leather 2", "grey", 21)):
+                self.assertEqual(colors.number(layer, wish), number, (layer, wish))
+            self.assertEqual(colors.number("Metal 2", "purplish red"), colors.number("Metal 1", "purplish red"))
+            for wish, order in (("purplish red", "rbg"), ("#1040a0", "bgr"), ("light lime", "grb"), ("reddish orange", "rgb"), ("deep magenta", "rbg")):  # what has no number of its own: the closest
+                seen = dict(zip("rgb", colors.seen("Cloth 1")[colors.number("Cloth 1", wish)]))
+                self.assertEqual("".join(sorted(seen, key=seen.get, reverse=True)), order, (wish, seen))
+            dark, light = (colors.lab(colors.seen("Cloth 1")[colors.number("Cloth 1", w)])[0] for w in ("dark teal", "bright teal"))
+            self.assertLess(dark, light)
+            for wish in ("176", "sparkly", "", "sword"):
+                with self.assertRaises(ValueError, msg=wish):
+                    colors.number("Skin", wish)
+            self.assertEqual(colors.numbers({"Color": "black", "Metal 2": "gold", "Cloth": "red", "Name": "x"}),
+                             ({"Leather 1": 23, "Leather 2": 23, "Cloth 1": 37, "Cloth 2": 37, "Metal 1": 3, "Metal 2": 9}, ["Name"]))
+            self.assertEqual(colors.numbers({"Metal 2": "gold", "Color": "black"})[0]["Metal 2"], 9)  # in any order
+            self.assertEqual(colors.told({"Metal 1": 9, "Skin": 102}), ["Metal 1 9 (gold)", "Skin 102 (red)"])
+            self.assertEqual([colors.layers_of(n) for n in ("skin", "Hair color", "Metal1Color", "Tattoo", "Leather 2", "Head", "Tag", "Color")],
+                             [["Skin"], ["Hair"], ["Metal 1"], ["Tattoo 1", "Tattoo 2"], ["Leather 2"], [], [], list(colors.WORN)])
+            self.assertEqual(colors.chart("skin", mark=(102,)).size, (934, 666))
+            self.assertEqual(self.call("color_chart", what="leather")[2], 1)
+        self.assertEqual((colors.mirrored((10, 20, 30, 255)), colors.mirrored((10, 20, 30, 0))), ((10, 20, 30), colors.AROUND))
+        for known in (colors.SKIN, colors.HAIR, colors.METAL, colors.CLOTH):
+            self.assertTrue(all(0 <= n <= colors.MOST for n in known.values()))
+
+    ITEMS = [{"path": path.split(" > "), "resref": resref, "tab": tab} for path, resref, tab in (
+        ("Armor > Heavy > Full Plate", "nw_aarcl007", "Standard"), ("Armor > Light > Leather Armor", "nw_aarcl001", "Standard"), ("Armor > Clothing > Conjurer's Robe", "nw_cloth012", "Standard"),
+        ("Armor > Helmets > Pot Helmet", "nw_arhe001", "Standard"), ("Armor > Medium > Black Mail", "x3_mail", "Standard"), ("Weapons > Axes > Battleaxe", "nw_waxbt001", "Standard"),
+        ("Weapons > Bladed > Greatsword", "nw_wswgs001", "Standard"), ("Armor > Shields > Large Shield", "nw_ashlw001", "Standard"), ("Miscellaneous > Other > Torch", "nw_it_torch001", "Standard"),
+        ("Jewelry > Rings > Gold Ring", "nw_it_mring023", "Standard"), ("Special > Custom 1 > Black Full Plate with Gold Trim", "black_full_plate", "Custom"))]
+
+    def test_clothes_go_by_their_words(self):
+        for phrase, slot, item, dyes, title in (
+                ("white full plate with gold trim", None, "nw_aarcl007", {"Color": "white", "Metal 2": "gold"}, "White Full Plate with Gold Trim"),
+                ("black full plate with gold trim", None, "black_full_plate", {}, "Black Full Plate with Gold Trim"),  # the module has one already
+                ("dark red leather armor, black trim", None, "nw_aarcl001", {"Color": "dark red", "Metal 2": "black", "Cloth 2": "black", "Leather 2": "black"}, "Dark Red Leather Armor, Black Trim"),
+                ("a purple robe with silver trim", None, "nw_cloth012", {"Color": "purple", "Metal 2": "silver", "Cloth 2": "silver", "Leather 2": "silver"}, "Purple Robe with Silver Trim"),
+                ("golden helm", None, "nw_arhe001", {"Metal": "golden"}, "Golden Helm"), ("Battleaxe", None, "nw_waxbt001", {}, "Battleaxe"), ("Black Mail", None, "x3_mail", {}, "Black Mail"),
+                ("battleaxe with a gold blade", None, "nw_waxbt001", {"Top": "gold"}, "Battleaxe with a Gold Blade"), ("left hand: Torch", "left hand", "nw_it_torch001", {}, "Torch"),
+                ("armor: dark red", "chest", None, {"Color": "dark red"}, "Dark Red {}"), ("black armor", "chest", None, {"Color": "black"}, "Black {}"),
+                ("armor: gold trim", "chest", None, {"Metal 2": "gold"}, "{} with Gold Trim"), ("no helmet", "head", None, {}, ""), ("off hand: none", "left hand", None, {}, "")):
+            wish = wardrobe.understood(phrase, self.ITEMS)
+            self.assertEqual((wish.slot, wish.row and wish.row["resref"], wish.dyes, wish.title), (slot, item, dyes, title), phrase)
+        for phrase, words in (("flaming sword of doom", "which item"), ("sparkly full plate", "which item"), ("", "which item"), ("full plate with sparkly trim", "is no color")):
+            with self.assertRaisesRegex(ValueError, words, msg=phrase):
+                wardrobe.understood(phrase, self.ITEMS)
+        for now, title, after in (("Black Full Plate with Gold Trim", "{} with Blue Trim", "Black Full Plate with Blue Trim"), ("Black Full Plate with Gold Trim", "Green {}", "Green Full Plate"),
+                                  ("Full Plate with Red Cloth", "{} with Gold Trim", "Full Plate with Red Cloth and Gold Trim"), ("Black Mail", "Red {}", "Red Black Mail")):
+            self.assertEqual(wardrobe.renamed(now, title, self.ITEMS), after)
+        self.assertEqual([wardrobe.code_of(t, taken) for t, taken in (("Black Full Plate with Gold Trim", ()), ("Black Full Plate with Gold Trim", ("black_full_plate",)), ("9 Lives", ()))],
+                         ["black_full_plate", "black_full_plat2", "i9_lives"])
+        self.assertEqual({slot: gameplay.SLOTS[bit] for slot, (_, bit) in wardrobe.SLOTS.items()}, {slot: slot for slot in wardrobe.SLOTS})
+
+    def item_tables(self):
+        base = "2DA V2.0\n\n label ItemClass ModelType EquipableSlots WeaponWield WeaponSize\n0 battleaxe WAxBt 2 0x1C030 **** 3\n1 greatsword WSwGs 2 0x1C010 **** 4\n2 armor AArCl 3 0x00002 **** ****\n" \
+               "3 largeshield AShLw 0 0x00020 7 ****\n4 helmet helm 1 0x00001 **** ****\n5 ring it_ring 0 0x00180 **** ****\n6 torch it_torch 0 0x00020 1 2\n7 longbow WBwLn 2 0x00010 5 4\n"
+        look = "2DA V2.0\n\n LABEL STRING_REF NAME MODELTYPE SIZECATEGORY\n0 Dwarf **** a P 3\n1 Elf **** a P 3\n2 Gnome **** a P 2\n3 Halfling **** a P 2\n4 Half_Elf **** a P 3\n5 Half_Orc **** a P 3\n6 Human **** a P 3\n7 Goblin **** a F 2\n" \
+               "8 Bandit **** a F 3\n"
+        chest = "2DA V2.0\n\n COSTMODIFIER ACBONUS\n0 0 0.00\n1 0 2.00\n2 0 8.00\n"
+        tables = {name: hakbox.Table(text.encode()) for name, text in (("baseitems", base), ("appearance", look), ("parts_chest", chest))}
+        wardrobe.base_items.cache_clear()
+        self.addCleanup(wardrobe.base_items.cache_clear)
+        return mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test"))
+
+    def test_hands_bodies_and_dyes(self):
+        with self.item_tables(), self.color_charts():
+            hands = lambda base: [wardrobe.both_hands({"BaseItem": base}, size) for size in (2, 3, 4)]
+            self.assertEqual([hands(n) for n in (0, 1, 3, 6, 7)], [[True, False, False], [True, True, False], [False] * 3, [False] * 3, [True] * 3])
+            self.assertEqual(wardrobe.kind_of({"BaseItem": 5}), ("ring", 0, ["left ring", "right ring"]))
+            self.assertEqual([wardrobe.body(c, v) for c, v in (({"Appearance_Type": 6}, {}), ({"Appearance_Type": 7}, {}), ({"Appearance_Type": 7}, {"appearance": "halfling"}))],
+                             [("Human", True, 3), ("Goblin", False, 2), ("Halfling", True, 2)])
+            plate, leather = {"BaseItem": 2, "ArmorPart_Torso": 2}, {"BaseItem": 2, "ArmorPart_Torso": 1}
+            self.assertEqual(colors.numbers(wardrobe.spread({"Color": "red"}, plate))[0], {"Leather 1": 37, "Leather 2": 103, "Cloth 1": 37, "Cloth 2": 103, "Metal 1": 88, "Metal 2": 90})
+            self.assertEqual(wardrobe.spread({"Color": "red", "Cloth": "white"}, leather), {"Leather 1": "red", "Leather 2": "dark red", "Cloth": "white"})  # its studs stay as they are
+            self.assertEqual(wardrobe.spread({"Color": "black"}, plate)["Metal 2"], "black")
+            self.assertEqual(wardrobe.spread({"Metal 1": 3}, plate), {"Metal 1": 3})
+
+    def outfitter(self):
+        """Jobs that write down their steps instead of doing them"""
+        work, did = jobs.Jobs(self.drv, None, None), []
+        items = {"nw_aarcl007": {"BaseItem": 2, "ArmorPart_Torso": 2}, "nw_waxbt001": {"BaseItem": 0}, "nw_wswgs001": {"BaseItem": 1}, "nw_ashlw001": {"BaseItem": 3}, "nw_arhe001": {"BaseItem": 4},
+                 "nw_it_mring023": {"BaseItem": 5}, "nw_it_torch001": {"BaseItem": 6}, "black_full_plate": {"BaseItem": 2, "ArmorPart_Torso": 2}}
+        work.do = lambda name, **data: did.append((name, *data.values()))
+        work.blueprints, work.haks = lambda kind: self.ITEMS, lambda: ()
+        work.dyed = lambda row, item, dyes, title: did.append(("dyed", row["resref"], dyes, title)) or {**row, "resref": "new"}
+        for one in (self.item_tables(), self.color_charts(), mock.patch.object(wardrobe, "blueprint", lambda resref, files, haks=(): items[resref])):
+            one.start()
+            self.addCleanup(one.stop)
+        return work, did
+
+    @staticmethod
+    def person(look=6, race=6, **worn):
+        class Worn(dict):
+            struct_id = 0
+        gear = []
+        for slot, resref in worn.items():
+            gear.append(Worn(EquippedRes=resref))
+            gear[-1].struct_id = wardrobe.SLOTS[slot.replace("_", " ")][1]
+        return {"Appearance_Type": look, "Race": race, "Equip_ItemList": gear}
+
+    def test_a_creature_is_dressed(self):
+        work, did = self.outfitter()
+        puts, worn = work.outfit(["black full plate", "Battleaxe", "left hand: Torch", "no helmet"], self.person(chest="nw_x", head="nw_y"))
+        self.assertEqual({slot: row and row["resref"] for slot, row in puts.items()}, {"chest": "new", "right hand": "nw_waxbt001", "left hand": "nw_it_torch001", "head": None})
+        self.assertEqual(did, [("dyed", "nw_aarcl007", {"Color": "black"}, "Black Full Plate")])
+        puts, _ = work.outfit(["armor: blue trim"], self.person(chest="black_full_plate"))
+        self.assertEqual(did[-1], ("dyed", "black_full_plate", {"Metal 2": "blue", "Cloth 2": "blue", "Leather 2": "blue"}, "Black Full Plate with Blue Trim"))
+        self.assertEqual(list(work.outfit(["ring: Gold Ring", "Gold Ring"], self.person())[0]), ["left ring", "right ring"])
+        puts, _ = work.outfit(["Greatsword"], self.person(left_hand="nw_ashlw001"))  # both hands: the shield goes
+        self.assertEqual((puts["left hand"], puts["right hand"]["resref"]), (None, "nw_wswgs001"))
+        self.assertIn("needs both", work.notes[-1])
+        did.clear()
+        for wears, creature, words in ((["Greatsword", "left hand: Large Shield"], self.person(), "both hands"), (["Battleaxe", "left hand: Large Shield", "black full plate"], self.person(look=3), "both hands"),
+                                       (["armor: red"], self.person(), "wears nothing there"), (["head: Battleaxe"], self.person(), "can't be worn there")):
+            with self.assertRaisesRegex(ValueError, words):
+                work.outfit(wears, creature)
+        self.assertEqual(did, [])  # nothing was made for nothing
+        shown = iter([{"class": "TdlgWarning"}, {"class": "TdlgInventory"}, {"class": "TdlgCreatureEdit"}])
+        said = [("Toolset", "Access violation at address 00453EF9 in module 'nwtoolset.exe'.", ["OK"])]  # its own mistake, now and then
+        with mock.patch.object(self.desk, "form", lambda: next(shown), create=True), mock.patch.object(self.drv, "question", lambda: said.pop() if said and did[-1] == ("button", "OK") else None):
+            work.dress({"chest": self.ITEMS[0], "head": None, "left ring": self.ITEMS[9]}, {"chest": "a", "head": "b"})
+        self.assertEqual(did, [("button", "Inventory ..."), ("tab", "Standard Equipment"), ("wear", "imArmor"), ("wear", "imHelmet"), ("tab", "Standard Items"),
+                               ("wear", "imArmor", self.ITEMS[0]["path"], None), ("tab", "Standard Items"), ("wear", "imRing2", self.ITEMS[9]["path"], None), ("button", "OK"), ("button", "OK")])  # first everything off
+        with self.assertRaisesRegex(RuntimeError, "chest has nw_x.*Metal 1 is 5, not 3"):
+            work.as_wanted({**self.person(chest="nw_x"), "Metal1Color": 5}, {"chest": self.ITEMS[0]}, {"Metal 1": 3})
+        work.as_wanted({**self.person(chest="nw_aarcl007"), "Color_Skin": 102}, {"chest": self.ITEMS[0], "head": None}, {"Skin": 102})
+
+    def test_looks_without_colors_get_parts(self):
+        work, _ = self.outfitter()
+        self.assertEqual(work.of_parts({"Skin": "red"}, [], self.person(look=8)), {"Appearance": "Human", "Skin": "red"})
+        self.assertIn("Bandit is one whole model", work.notes[-1])
+        self.assertEqual(work.of_parts({}, ["full plate"], self.person(look=8, race=1)), {"Appearance": "Elf"})
+        for values, wears, creature in (({"Skin": "red"}, [], self.person()), ({"Tag": "X"}, ["Battleaxe", "no helmet"], self.person(look=8)), ({"Skin": "red", "Appearance": "Elf"}, [], self.person(look=7, race=12))):
+            self.assertEqual(work.of_parts(values, wears, creature), values)
+        with self.assertRaisesRegex(ValueError, "Goblin is one whole model.*make_monster"):
+            work.of_parts({"Hair": "red"}, [], self.person(look=7, race=12))
+        self.assertEqual(work.of_parts({}, ["full plate"], self.person(look=7, race=12)), {})
+        self.assertIn("does not show", work.notes[-1])
+
+    def class_tables(self):
+        text = {
+            "classes": "2DA V2.0\n\n Label Name HitDie AttackBonusTable FeatsTable SkillsTable SkillPointBase SpellGainTable PlayerClass Str Dex Con Wis Int Cha AlignRestrict AlignRstrctType InvertRestrict "
+                       "PreReqTable MaxLevel Arcane SpellcastingAbil\n"
+                       "0 Fighter 1 10 A1 FF SF 2 **** 1 16 13 16 10 10 9 0x00 0x1 0 **** 0 **** ****\n1 Rogue 1 6 A2 FR SR 8 **** 1 12 16 14 8 14 12 0x00 0x0 0 **** 0 **** ****\n"
+                       "2 Wizard 1 4 A2 FW SF 2 GW 1 10 14 14 12 16 10 0x00 0x0 0 **** 0 1 INT\n3 Paladin 1 10 A1 FF SF 2 **** 1 15 9 14 13 10 15 0x15 0x3 0 **** 0 **** ****\n"
+                       "4 Druid 1 8 A2 FF SF 4 **** 1 14 13 13 16 10 10 0x01 0x3 1 **** 0 **** ****\n5 Blackguard 1 10 A1 FF SF 2 **** 1 12 16 14 8 14 12 0x09 0x2 0 PB 40 **** ****\n"
+                       "6 Arcane_Archer 1 8 A1 FF SF 4 **** 1 12 16 14 8 14 12 0x00 0x0 0 PA 40 **** ****\n7 Assassin 1 6 A2 FF SF 4 **** 1 12 16 14 8 14 12 0x09 0x2 0 PS 5 **** ****\n",
+            "a1": "2DA V2.0\n\n BAB\n" + "".join(f"{n} {n + 1}\n" for n in range(60)), "a2": "2DA V2.0\n\n BAB\n" + "".join(f"{n} {(n + 1) * 3 // 4}\n" for n in range(60)),
+            "gw": "2DA V2.0\n\n Level SpellLevel0 SpellLevel1 SpellLevel2 SpellLevel3\n" + "".join(f"{n} {n + 1} 3 1 {'1' if n > 1 else '****'} {'1' if n > 3 else '****'}\n" for n in range(60)),
+            "ff": "2DA V2.0\n\n FeatLabel FeatIndex List GrantedOnLevel\n0 Armor 0 3 1\n", "fr": "2DA V2.0\n\n FeatLabel FeatIndex List GrantedOnLevel\n0 Sneak 1 3 1\n1 Dodge 2 1 -1\n",
+            "fw": "2DA V2.0\n\n FeatLabel FeatIndex List GrantedOnLevel\n0 Scribe 3 3 1\n1 Later 4 3 5\n",
+            "sf": "2DA V2.0\n\n SkillLabel SkillIndex ClassSkill\n0 Hide 0 0\n1 Ride 1 1\n", "sr": "2DA V2.0\n\n SkillLabel SkillIndex ClassSkill\n0 Hide 0 1\n1 Ride 1 0\n",
+            "pb": "2DA V2.0\n\n LABEL ReqType ReqParam1 ReqParam2\n0 Hide SKILL 0 5\n1 Cleave FEAT 5 ****\n2 Base BAB 6 ****\n3 Var VAR X1_Allow 0\n",
+            "pa": "2DA V2.0\n\n LABEL ReqType ReqParam1 ReqParam2\n0 Bow FEATOR 6 ****\n1 Bow2 FEATOR 7 ****\n2 Elf RACE 1 ****\n3 Base BAB 6 ****\n4 Arc ARCSPELL 1 ****\n",
+            "ps": "2DA V2.0\n\n LABEL ReqType ReqParam1 ReqParam2\n0 Hide SKILL 0 8\n",
+            "skills": "2DA V2.0\n\n Label Name\n0 Hide 1\n1 Ride 1\n", "racialtypes": "2DA V2.0\n\n Label Name IntAdjust\n0 Dwarf 1 0\n1 Elf 1 0\n2 Gnome 1 0\n3 Halfling 1 0\n4 HalfElf 1 0\n5 HalfOrc 1 -2\n6 Human 1 0\n",
+            "feat": "2DA V2.0\n\n LABEL FEAT\n" + "".join(f"{n} {name} 1\n" for n, name in enumerate(("Armor", "Sneak", "Dodge", "Scribe", "Later", "Cleave", "Focus_Bow", "Focus_Short")))}
+        tables = {name: hakbox.Table(body.encode()) for name, body in text.items()}
+        for one in (mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test")), mock.patch.object(levels, "text_of", lambda number: "")):
+            one.start()
+            self.addCleanup(one.stop)
+
+    def test_classes_go_by_their_words(self):
+        self.class_tables()
+        for text, found in (("Fighter 6, Blackguard 4", [("fighter", 6), ("blackguard", 4)]), ("level 6 fighter / 4 blackguard", [("fighter", 6), ("blackguard", 4)]), ("a 10th level wizard", [("wizard", 10)]),
+                            ("rogue", [("rogue", None)]), ("8", [("", 8)]), ("wizard12 and Arcane Archer (3)", [("wizard", 12), ("arcane archer", 3)])):
+            self.assertEqual(levels.said(text), found)
+        one = {"ClassList": [{"Class": 0, "ClassLevel": 2}], "Race": 6, "FeatList": [{"Feat": 0}], "SkillList": [{"Rank": 0}] * 2, "LawfulChaotic": 100, "GoodEvil": 50, "Int": 10}
+        plan = lambda wish, creature=one, **values: levels.plan(wish, creature, values=values)
+        up = plan("Fighter 6, Blackguard 4")
+        self.assertEqual(([(name, level) for name, _, level in up.levels], up.fresh, up.skills, up.feats, up.alignment, up.scores, up.points),
+                         ([("Fighter", 6), ("Blackguard", 4)], False, {"Hide": 5}, ["Cleave"], "Lawful Evil", {}, None))
+        alone = plan("blackguard 4")  # nobody said what came before
+        self.assertEqual(alone.levels, up.levels)
+        self.assertIn("Blackguard needs a base attack bonus of 6, so it got 6 levels of Fighter first", alone.notes)
+        self.assertEqual(plan("5").levels, [("Fighter", 0, 5)])
+        new = plan("Wizard 5", {**one, "Race": 5})
+        self.assertEqual((new.fresh, new.feats, new.points, new.scores["Intelligence"], new.scores["Strength"]), (True, ["Scribe"], 4, 16, 10))
+        self.assertEqual(plan("Fighter 2, Wizard 5", {**one, "Race": 5}).scores, {"Intelligence": 15})  # 10 + spells of level 3, and 2 more for a half-orc
+        self.assertEqual(plan("Fighter 2, Wizard 5", Intelligence=11).scores, {})  # what the user says counts
+        self.assertEqual([(name, level) for name, _, level in plan("Assassin 2").levels], [("Rogue", 5), ("Assassin", 2)])  # hiding is what a rogue learns
+        self.assertEqual([(name, level) for name, _, level in plan("Arcane Archer 1", Race="Elf").levels], [("Fighter", 6), ("Wizard", 1), ("Arcane Archer", 1)])
+        self.assertEqual(plan("Arcane Archer 1", Race="Elf").feats, ["Focus_Bow"])
+        self.assertEqual(plan("Arcane Archer 1", Race="Elf", focus_short=True).feats, [])  # another one of them was named
+        self.assertEqual(plan("Paladin 3", alignment="lawful good").alignment, "Lawful Good")
+        self.assertEqual(plan("Druid 3").alignment, "")  # lawful neutral will do
+        for wish, values, words in (("Fighter 4, Blackguard 2", {}, r"bonus of 6 \(it has 4\) first. For example: Fighter 6, Blackguard 2"), ("Arcane Archer 2", {}, "Only Elf can be"),
+                                    ("Assassin 9", {}, "ends at level 5"), ("Paladin 3", {"alignment": "Chaotic Evil"}, "can't be Chaotic Evil, only Lawful Good"), ("ninja 3", {}, "no class 'ninja'"),
+                                    ("Fighter 61", {}, "at most 60"), ("", {}, "Which classes")):
+            with self.assertRaisesRegex(ValueError, words, msg=wish):
+                plan(wish, **values)
+        self.assertEqual(levels.cells(["Hide", "Tag"]), {})  # without the game's texts none is known
+        with mock.patch.object(levels, "text_of", lambda number: "Hide"):
+            self.assertEqual(levels.cells(["hide", "Tag"]), {"hide": ("Skills", "Rank")})
+
+    def test_levels_go_through_the_wizard(self):
+        work, did = self.outfitter()
+        window = {"class": "TdlgCreatureEdit"}
+        boxes = [{"label": "Class1", "part": "eClass1", "value": "Rogue"}, {"label": "Class2", "part": "eClass2", "value": "Assassin"}, {"label": "Class3", "part": "eClass3", "value": " "}]
+        asked = []
+        tabs = [(1, ["Basic", "Skills", "Feats", "Classes"], 0)]
+        plan = levels.Climb([("Fighter", 4, 6), ("Blackguard", 31, 4)], True, {"Hide": 5}, ["Cleave"], "Neutral Evil", {"Strength": 16}, 10, [])
+        with mock.patch.object(self.desk, "form", lambda: window, create=True), mock.patch.object(self.desk, "tabs", lambda: tabs, create=True), \
+                mock.patch.object(self.drv, "question", lambda: asked and asked.pop() or None), mock.patch.object(self.desk, "fields", lambda *_: boxes, create=True):
+            work.climb(plan)
+            self.assertEqual(did, [("tab", "Feats"), ("cell", "Cleave", "Assigned", "true"), ("tab", "Skills"), ("cell", "Hide", "Rank", "5"), ("tab", "Statistics"), ("field", "Strength", "16"),
+                                   ("field", "Base Hit Points", "10"), ("tab", "Classes"), ("field", "Alignment", "Neutral Evil"), ("field", "Class2 Level", "1"), ("field", "Class2", " "),
+                                   ("field", "Class1", "Fighter"), ("field", "Class1 Level", "1"), ("button", "Levelup Wizard"), ("choose", ["Fighter"]), ("button", "Add Class"), ("field", "eClass3Level", "6"),
+                                   ("choose", ["Blackguard"]), ("button", "Add Class"), ("field", "eClass4Level", "4"), ("button", "OK")])
+            asked[:] = [("Error", "Must have at least 5 ranks\r\nin 'Hide' skill", ["OK"])] * 2
+            with self.assertRaisesRegex(ValueError, "refused: Must have at least 5 ranks in 'Hide' skill Nothing was changed"):
+                work.climb(plan)
+            self.assertEqual(did[-2:], [("button", "OK"), ("button", "Cancel")])
 
     def test_patch_notes_are_a_whole_chain(self):
         sys.path.insert(0, str(Path(aurora_mcp.__file__).parent.parent / "patchnotes"))
