@@ -379,7 +379,7 @@ class Jobs:
     def spots_for(self, wishes):
         """[[(x, y, what it faces or None)]] in meters for [(Where or None, how many, the room each of them needs around its middle, are they people)]: from a spot, beside
         something, or in the middle of the area, in rows of four, and never where something stands. next_to can be (number of a wish before it, words), for what is
-        not placed yet"""
+        not placed yet. What needs no room, such as a sound, is right where the other thing is"""
         grounds, out, before = {}, [], set()
         for where, many, room, people in wishes:
             if not where or not many:
@@ -397,6 +397,10 @@ class Jobs:
             if told and people and any(math.dist((x, y), spot) < 0.5 for spot in ground.people):
                 told = False
             try:
+                if not room:
+                    told = x is not None and y is not None and not next_to
+                    out.append([(*((x, y) if told else middle_of(self.meant(area, next_to, x, y, ground)) if next_to else (ground.width * TILE / 2, ground.height * TILE / 2)), None)] * many)
+                    continue
                 if next_to:
                     thing = self.meant(area, next_to, x, y, ground)
                     spots = ground.beside(thing, room, many, people and not around)
@@ -417,7 +421,7 @@ class Jobs:
         toolset's own Update Instances. before: {file name: the old fields of the blueprint} -> what to say. It replaces everything of a copy but its place, its
         size and where it looks to, so those with a tag or a conversation of their own stay as they are"""
         same, others = {}, {}
-        own = {"Equip_ItemList", "ItemList", "StoreList", "Comment", "PaletteID", "TemplateResRef", "VisTransformList", *(("StackSize", "Charges", "Identified", "Dropable", "Pickpocketable") if kind == "item" else ())}
+        own = {"Equip_ItemList", "ItemList", "StoreList", "Comment", "PaletteID", "Priority", "TemplateResRef", "VisTransformList", *(("StackSize", "Charges", "Identified", "Dropable", "Pickpocketable") if kind == "item" else ())}
         carried = lambda one: {i.struct_id: str(i.get("EquippedRes") or i.get("TemplateResRef") or "").lower() for i in one.get("Equip_ItemList", [])}
         for name, data in self.drv.check.files().items():
             for its_kind, entry in copies_in(load_gff(data)[0]) if name.endswith(".git") else ():

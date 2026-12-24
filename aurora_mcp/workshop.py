@@ -92,7 +92,7 @@ def named(title, sentence, given, there, names, coded=maker.code_of):
         title = f"{first} {n}"
     base, n = coded(title), 1
     code = base
-    while code in there or any(f"{code}{more}.{ending}" in names for more in ("", "_1") for ending in ("mdl", "utp", "uti", "utc", "tga", "dds", "pwk")):
+    while code in there or any(f"{code}{more}.{ending}" in names for more in ("", "_1") for ending in ("mdl", "utp", "uti", "utc", "uts", "tga", "dds", "pwk", "wav")):
         n += 1
         code = f"{base[:13 - len(str(n))]}{n}"
     return code, title
