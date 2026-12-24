@@ -15,7 +15,7 @@ import modelbox
 from nwn import gff
 from mender import across
 
-Made = namedtuple("Made", "code title sentence parts size use told said film file fresh")
+Made = namedtuple("Made", "code title sentence parts size use told said film file fresh many", defaults=[1])
 FIRE = 6, 4  # the light the game's own braziers and candles give, in lightcolor.2da
 
 
@@ -31,6 +31,39 @@ def lines_of(what):
         if line:
             out.append((name.strip(), line))
     return out
+
+
+MANY = maker.MANY | {"seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "a dozen": 12, "a couple of": 2, "a few": 3, "a group of": 4, "a stack of": 1, "a pile of": 1}
+ONE = r"m\b|cm\b|ft\b|x\b|by\b|%|met(?:er|re)|foot|feet|inch|times\b|(?:legged|poster|handed|sided|headed|armed|stor(?:e?y|ied)|wheeled|step|seat|door|drawer|panel|part|piece|pronged|tier|level|crossed|colou?red|tone)"
+
+
+def singular(words):
+    """"guards" is a guard, "thieves" a thief, "benches" a bench, "zombies" a zombie"""
+    for many, one in ((r"(m)en$", r"\1an"), (r"(kni|wi)ves$", r"\1fe"), (r"(thie|shea|loa|[eo]l|hal|cal|dwar|scar|whar|hoo|\blea)ves$", r"\1f"), (r"(sta)ves$", r"\1ff"), (r"(ss|\wch|sh|[^a\W]x)es$", r"\1"),
+                      (r"(zomb|pix|gen|aer|brown|cook)ies$", r"\1ie"), (r"([^aeiou\W])ies$", r"\1y"), (r"([^s\W])s$", r"\1")):
+        if re.search(many, words, re.I):
+            return re.sub(many, one, words, flags=re.I)
+    return words
+
+
+def each_of(title, many):
+    """Each of several "Oak Chairs" is an Oak Chair"""
+    return " ".join([*title.split()[:-1], singular(title.split()[-1])]) if many > 1 and title.strip() else title
+
+
+def how_many(sentence):
+    """(how many copies, the words about one of them) of "two oak barrels". A "three legged stool" is one, and so are "three candles on a table" and "a pair of boots" """
+    names = "|".join(sorted(MANY, key=len, reverse=True))
+    found = re.match(rf"\s*(?:(?:please |now |then )?(?:make|build|place|put|add|create|set|give|i want|i need) (?:me |us |down |up )?)?({names}|\d{{1,2}})\s+(?!{ONE})(.+)$", sentence, re.I | re.S)
+    if not found or maker.spread(sentence):
+        return 1, sentence
+    count, rest = found[1].lower(), found[2]
+    many = int(count) if count.isdigit() else MANY[count]
+    head = re.split(r"\b(?:with|of|on|in|that|which|and|for|from|made)\b|[,.;]", rest.lower())[0]
+    if many < 2 or many > 40 or "pair" in count and re.search(r"boots|shoes|gloves|glasses|scissors|scales|tongs|bellows|trousers|pants|stocks|shears", head) \
+            or count in ("some", "several", "a few", "a couple of", "a group of") and not re.search(r"(?:[^s'\s]s|men|people|mice|sheep|oxen|geese)\s*$", head):
+        return 1, sentence
+    return many, rest
 
 
 # ---- names --------------------------------------------------------------------------------------------------
@@ -158,10 +191,12 @@ def built(what, name="", hak="my_things", haks=(), tables=None, folder=None, siz
         title = name or title
         given = {"size": size, "material": material, "pattern": pattern, "trim": trim}
         try:
-            first = maker.first_of(sentence, parts, **given)
+            many, one = (1, sentence) if parts else how_many(sentence)
+            first = maker.first_of(one, parts, **given)
+            title = each_of(title, many)
             code, title_ = named(title or maker.title_of(first), sentence, bool(title), there, names - mine)
             says = title_ if title and first.shape == "sign" and not first.says and not parts else ""  # an inn's sign has the inn's name on it
-            shapes, moves, sounds, told, whole = maker.made(sentence, parts, code=code, says=says, **given)
+            shapes, moves, sounds, told, whole = maker.made(one, parts, code=code, says=says, **given)
         except ValueError as err:
             raise ValueError(f"Line {number}, {sentence!r}: {err}" if len(rows) > 1 else str(err)) from None
         path = maker.written(folder / f"{code}.glb", shapes)
@@ -173,26 +208,9 @@ def built(what, name="", hak="my_things", haks=(), tables=None, folder=None, siz
         files |= more
         low, high = glb.box(shapes)
         said = [s for s in said if not s.startswith("Repaired:")] + ([f"It gives light: {tables('lightcolor').rows[cells['LightColor']][tables('lightcolor').column('LABEL')]}."] if cells else [])
-        out.append(Made(code, title_, sentence, seen, tuple(b - a for a, b in zip(low, high)), how, told, said, film, path, code not in there))
+        out.append(Made(code, title_, sentence, seen, tuple(b - a for a, b in zip(low, high)), how, told, said, film, path, code not in there, many))
         there[code] = title_, sentence
     return files, out
-
-
-def spots(made, x, y, next_to, area):
-    """[thing for place]: one where it was wanted, several in a row from there, or beside each other"""
-    out, before = [], next_to
-    if x is None and not next_to:
-        fields = area()
-        x, y = float(fields["Width"]) * 5, float(fields["Height"]) * 5
-    for one in made:
-        thing = {"kind": "placeable", "what": one.code}
-        if x is None:
-            thing["next_to"], before = before, one.title
-        else:
-            thing["x"], thing["y"] = round(x, 2), y
-            x += one.size[0] / 2 + 0.6 + (made[made.index(one) + 1].size[0] / 2 if one is not made[-1] else 0)
-        out.append(thing)
-    return out
 
 
 def told_of(made, short=False):

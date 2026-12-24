@@ -1,6 +1,7 @@
 """Weapons and shields in colors of their own, and glowing ones, from words: "a black battleaxe with gold trim and a purplish red glow".
 The shapes are the game's. Nearly all of them take their picture from one sheet with fields of steel, gold, wood, leather and stone, so every face tells
 what it is made of, and a new sheet gives all of them a new look. A glow is a row in iprp_visualfx.2da and a small model for each kind of weapon."""
+import colorsys
 import functools
 import io
 import math
@@ -70,6 +71,9 @@ class Wish(NamedTuple):
     title: str
     unused: list[str]
     parts: tuple = ()  # the numbers of the top, middle and bottom it begins with, if they are not those of the row
+    noun: str = ""  # what it was called: axe
+    tone: str = ""  # the color of the glow in the words that were said
+    changes: str = ""  # the file name of the item that it changes
 
 
 # ---- words ---------------------------------------------------------------------------------------------------
@@ -126,6 +130,12 @@ def plain_look(words, role="main", wooden=False):
     return ""
 
 
+def named_for(looks, glow, tone=""):
+    """What stands before the noun in a name nobody gave: "Black", "Blue Glowing", never the name of the game's own"""
+    shining = f"{tone} {GLOWING[glow if isinstance(glow, int) else glow[0]]}".strip() if glow is not None else ""
+    return (looks.get("main") or looks.get("blade") or shining or ("Runed" if "runes" in looks else "Jeweled" if "gem" in looks else f"{looks['trim']} trimmed" if "trim" in looks else f"{looks['grip']} bound" if "grip" in looks else ""))
+
+
 def understood(text, rows, own=None, haks=()):
     """-> Wish, or None if it is about no weapon and no shield. "Doomcleaver: a black battleaxe" gives it a name. rows: the items of the palette, own: the module's files"""
     text, name = " ".join(str(text).split()), ""
@@ -139,7 +149,10 @@ def understood(text, rows, own=None, haks=()):
         words = re.sub(r"\b(?:of|from) (?=\S)", "of ", piece).split()
         for size in range(len(words), 0, -1):
             for start in range(len(words) - size, -1, -1):
-                row = wardrobe.found(" ".join(words[start:start + size]), rows) or plain(" ".join(words[start:start + size]), rows)
+                said = " ".join(words[start:start + size])
+                row = wardrobe.found(said, rows)
+                if not row or row["tab"] == "Custom" and row["path"][-1].lower() not in (said, wardrobe.COMMON.get(said, "").lower()):  # an axe of the module whose file is called battleaxe
+                    row = plain(wardrobe.COMMON.get(said, said).lower(), rows) or row
                 if row and is_forged(wardrobe.blueprint(row["resref"], own or {}, haks), haks):
                     noun = number, row, " ".join(words[:start]), " ".join(words[start + size:]), " ".join(words[start:start + size])
                     break
@@ -154,7 +167,7 @@ def understood(text, rows, own=None, haks=()):
     number, row, before, after, called = noun
     if called == "staff" and re.search(r"\b(?:wizard|mage|sorcerer|warlock|witch|druid|magic|arcane|crystal|orb|gem|ruby|emerald|sapphire|amethyst|topaz|diamond)", low):
         row = next(({**r, "bare": True} for r in rows if r["resref"].lower() == modelbox.plain_items().get(45)), row)  # a magic staff, not one to fight with
-    looks, glow, unused, shape, seat, lit_in, tail, shining = {}, None, [], "", "", "", "", {}
+    looks, glow, unused, shape, seat, lit_in, tail, shining, tint = {}, None, [], "", "", "", "", {}, ""
     cls = str(wardrobe.base_items(haks)[int(wardrobe.blueprint(row["resref"], own or {}, haks)["BaseItem"])]["ItemClass"]).lower()
     wooden = of_wood(cls)
     if re.search(r"\b(?:of|for|holding|carrying|wielding|like|stuck|crossed|broken)\b", before):
@@ -185,7 +198,7 @@ def understood(text, rows, own=None, haks=()):
             if role in ("gem", "runes"):
                 shining[role] = colors.rgb(tone) if tone else PLAIN["glow"]
             else:
-                glow = (form, colors.rgb(tone) if tone else None) if isinstance(form, str) else form
+                glow, tint = (form, colors.rgb(tone) if tone else None) if isinstance(form, str) else form, color
             if leading and after_it:  # "a glowing red axe": it is red, too
                 lit_in = color
             piece = rest if role not in ("gem", "runes") else f"{own_color} {rest}".strip()
@@ -223,10 +236,9 @@ def understood(text, rows, own=None, haks=()):
     if lit_in and not looks.keys() & {"main", "blade"}:
         looks["main"] = lit_in
     if not before:  # "a tower shield in dark red": Dark Red Tower Shield
-        before = looks.get("main") or looks.get("blade") or (GLOWING[glow if isinstance(glow, int) else glow[0]] if glow is not None else "Runed" if "runes" in looks else "Jeweled" if "gem" in looks else
-                 f"{looks['trim']} trimmed" if "trim" in looks else f"{looks['grip']} bound" if "grip" in looks else "")  # never the name of the game's own
+        before = named_for(looks, glow, tint)
     before = re.sub(r"^(?:my|his|her|their|our|one) ", "", before)
-    return Wish(row, looks, shape, seat, glow, shining, name or wardrobe.titled(f"{before} {called}{tail}".strip()), unused)
+    return Wish(row, looks, shape, seat, glow, shining, name or wardrobe.titled(f"{before} {called}{tail}".strip()), unused, (), f"{called}{tail}", tint)
 
 
 @functools.cache
@@ -245,7 +257,7 @@ def base_names(haks=()):
 
 def plain(words, rows):
     """The palette's row for the plainest item of a kind of weapon: "tower shield". bare: without the magic it may have"""
-    number = base_names().get(words) if len(words) > 2 else None
+    number = base_names().get({"wand": "magic wand", "scepter": "magic rod", "sceptre": "magic rod"}.get(words, words)) if len(words) > 2 else None
     file = modelbox.plain_items().get(number) if number is not None else None
     return next(({**r, "bare": True} for r in rows if r["resref"].lower() == file), {"path": [wardrobe.titled(words)], "resref": file, "tab": "Standard", "bare": True} if file else None)
 
@@ -781,7 +793,9 @@ def forged(cls, item, looks, light, code, names, before=None, haks=(), seat="", 
         roles = {what_is(field) for field in has} | ({"gem"} if name == bare else set()) | ({"trim", "gem"} if shield else set())
         mine = {role: stuff(words, role, wooden) for role, words in mine.items() if role in roles}
         written = "runes" in looks and name in ({"wdbqs": "Bottom", "wmgst": "Middle"}.get(cls, "Top"), "", "Bottom" if cls in TWO_ENDS else "")
-        shines, sparkles, in_runes = light if blade else None, "gem" in roles and (shining or {}).get("gem"), written and (shining or {}).get("runes")
+        shines, sparkles, in_runes = light if blade or name == "Middle" and cls in WOODEN[1:] else None, "gem" in roles and (shining or {}).get("gem"), written and (shining or {}).get("runes")
+        if shines and "main" not in mine and swallows(color_of(source, haks), shines):
+            mine["main"] = paintbox.stuff(f"#{bytes(round(130 + c * 0.45) for c in shines).hex()} {'wood' if wooden and what_is('wood') == 'main' else 'steel'}")
         if not mine and not shines and not written and not sparkles:
             continue
         model = modeltext.read(found_file(f"{source}.mdl", haks)[0])
@@ -833,11 +847,23 @@ def free_number(stem, shape, names):
     raise ValueError(f"All numbers for the look of {stem} are taken")
 
 
+def swallows(color, light):
+    """Whether a light looks like another color on something of this color, as purple does on brown wood"""
+    hue = lambda c: colorsys.rgb_to_hsv(*(v / 255 for v in c))[0]
+    if not color or max(light) - min(light) < 60:
+        return False
+    away = abs(hue([a * (0.4 + 0.6 * b / 255) for a, b in zip(color, light)]) - hue(light))  # by day the sun falls on it, too
+    return min(away, 1 - away) > 0.07
+
+
 def lit(model, wooden, color, own, shield=False, what="main"):
     """Faces of the blade or the gem shine by themselves. They become a node of their own"""
-    strong = 0.3 if own else 0.62
-    for node in [n for n in painted_nodes(model) if n.kind == "trimesh"]:
-        which = [what == "main" if str(node.values["bitmap"][0]).lower() != SHEET else field in GEMS if what == "gem" else role_of(field, wooden, shield, True) == "main" for field, _ in faces_of(node)]
+    strong, nodes = 0.3 if own else 0.62, [n for n in painted_nodes(model) if n.kind == "trimesh"]
+    roles = {id(node): [what if field in GEMS or str(node.values["bitmap"][0]).lower() != SHEET and what == "main" else role_of(field, wooden, shield, True) for field, _ in faces_of(node)] for node in nodes}
+    if what == "main" and wooden is True and not any("main" in found for found in roles.values()):
+        what = "trim"  # the iron end of a club, the tips of a bow
+    for node in nodes:
+        which = [role == what for role in roles[id(node)]]
         if not any(which):
             continue
         glows = node
@@ -1044,6 +1070,11 @@ def new_item(wish, code, title, hak, tables, haks=(), own=None, sentence="", nam
         fields |= {k: gff.Byte(v) for k, v in other.items()}
     fields |= {f"ModelPart{n}": gff.Byte(number) for n, number in zip((3, 2, 1), wish.parts) if number}
     shining = {what: full(color) for what, color in wish.shining.items()}
+    if cls == "wmgrd" and "main" in looks:  # a golden scepter is golden all over
+        looks.setdefault("trim", looks["main"])
+    if of_wood(cls) == "staff" and light and not isinstance(wish.glow, int) and wish.glow[0] == "glow":  # a wizard's staff shines with its stone
+        looks.setdefault("gem", "#" + bytes(light).hex())
+        shining.setdefault("gem", light)
     if light and not looks.keys() & {"main", "blade"} and not of_wood(cls) and not isinstance(wish.glow, int) and wish.glow[1]:
         looks["blade"] = "#" + bytes(round(0.5 * a + 0.5 * b) for a, b in zip(light, (128, 132, 140))).hex()  # the steel takes the color of its light
     if looks.keys() == {"main"} and not light and (numbers := in_the_game(fields, looks["main"], haks)):
@@ -1075,6 +1106,7 @@ class Forged(NamedTuple):
     said: list[str]
     fresh: bool
     picture: Image.Image
+    was: str = ""  # its title before
 
 
 def those_of(own):
@@ -1111,7 +1143,7 @@ def changed(old, sentence, rows, own=None, haks=()):
         less = {role for role, pattern in ROLES.items() if re.search(rf"{off}(?:{pattern})\b", clause)}
         dark = re.search(rf"{off}(?:glow\w*|light|shin\w+|flames?|sparks?|lightning|mist|stars)\b", clause)
         if less or dark:
-            wish = old._replace(looks={k: v for k, v in old.looks.items() if k not in less}, unused=[], **({"glow": None, "shining": {}} if dark else {"shining": {k: v for k, v in old.shining.items() if k not in less}}))
+            wish = old._replace(looks={k: v for k, v in old.looks.items() if k not in less}, unused=[], **({"glow": None, "shining": {}, "tone": ""} if dark else {"shining": {k: v for k, v in old.shining.items() if k not in less}}))
             continue
         said = " ".join(re.sub(r"\b(?:instead|now|but|make it|please)\b", " ", clause).split())
         ways = [f"{said} {kind}", f"{kind} {said}", f"{kind} with {said}"]
@@ -1121,7 +1153,8 @@ def changed(old, sentence, rows, own=None, haks=()):
         if new and "main" in new.looks and "blade" in old.looks and not old.looks.keys() & {"main"} | new.looks.keys() & {"blade"}:  # "red instead"
             new.looks["blade"] = new.looks.pop("main")
         if new and (new.looks or new.glow is not None or new.shape):
-            wish = old._replace(looks=old.looks | new.looks, shape=new.shape or old.shape, seat=new.seat or old.seat, unused=new.unused, shining=old.shining | new.shining, glow=old.glow if new.glow is None else new.glow)
+            wish = old._replace(looks=old.looks | new.looks, shape=new.shape or old.shape, seat=new.seat or old.seat, unused=new.unused, shining=old.shining | new.shining, glow=old.glow if new.glow is None else new.glow,
+                                tone=old.tone if new.glow is None else new.tone)
     return wish
 
 
@@ -1133,21 +1166,47 @@ def code_of(title):
     return ("_".join((words[0], words[-1])) if len(words) > 1 else f"my_{code}")[:13].rstrip("_")
 
 
+def steps_of(history, rows, own=None, haks=()):
+    """[the wish an item began with, that after the first change, ...] from all that was said about it"""
+    first, *more = history.split(" | ")
+    shapes = re.search(r"\s*\[(\d+) (\d+) (\d+)\]$", first)
+    if not (wish := understood(first[:shapes.start()] if shapes else first, rows, own, haks)):
+        return []
+    out = [wish._replace(parts=tuple(int(n) for n in shapes.groups())) if shapes else wish]
+    for step in more:
+        out.append(changed(out[-1], step, rows, own, haks) or out[-1])
+    return out
+
+
+def own_title(wish):
+    """The name it gets by itself"""
+    return wardrobe.titled(f"{named_for(wish.looks, wish.glow, wish.tone)} {wish.noun}".strip())
+
+
 def titled_so(name, rows, own=None, haks=()):
-    """The code of the module's own weapon or shield with that title or file name, or None"""
+    """The code of the module's own weapon or shield with that title or file name, or None. The titles that it had before its look was changed mean it, too"""
     name = str(name or "").strip().lower()
     if not name:
         return None
-    if made := next((code for code, (title, _) in those_of(own).items() if name in (title.lower(), code)), None):
+    ours = those_of(own)
+    if made := next((code for code, (title, _) in ours.items() if name in (title.lower(), code)), None):
         return made
-    return next((r["resref"].lower() for r in rows if r["tab"] == "Custom" and name in (r["path"][-1].lower(), r["resref"].lower())
-                 and f"{r['resref'].lower()}.uti" in (own or {}) and is_forged(load_gff(own[f"{r['resref'].lower()}.uti"])[0], haks)), None)
+    if made := next((r["resref"].lower() for r in rows if r["tab"] == "Custom" and name in (r["path"][-1].lower(), r["resref"].lower())
+                     and f"{r['resref'].lower()}.uti" in (own or {}) and is_forged(load_gff(own[f"{r['resref'].lower()}.uti"])[0], haks)), None):
+        return made
+    others = [r for r in rows if r["resref"].lower() not in ours]
+    was = [code for code, (_, said) in ours.items() if " | " in said and any(name in (wish.title.lower(), own_title(wish).lower()) for wish in steps_of(said, others, own, haks))]
+    return was[0] if len(was) == 1 else None
 
 
 def wish_of(name, sentence, rows, own=None, haks=()):
     """-> (Wish or None, all that was said about it, which its comment keeps): understood(), or for the name of an item of the module what shall change about it"""
     ours = those_of(own)
     others = [r for r in rows if r["resref"].lower() not in ours]
+    many, one = workshop.how_many(sentence)
+    if many > 1:  # "two red longswords with a glow": each of them is a red longsword
+        head = re.split(r"(?=[,.;]|\s(?:with|of|in|made|that|which|and|on|from)\b)", one, maxsplit=1)
+        sentence = workshop.each_of(head[0], many) + "".join(head[1:])
     if wish := understood(sentence, others, own, haks):
         return wish, sentence
     if not (code := titled_so(name, rows, own, haks)):
@@ -1156,14 +1215,11 @@ def wish_of(name, sentence, rows, own=None, haks=()):
     if not before:  # made by hand: its kind and its shapes
         item = load_gff(own[f"{code}.uti"])[0]
         before = f"{wardrobe.base_items(haks)[int(item['BaseItem'])]['label']} [{' '.join(str(int(item.get(f'ModelPart{n}', 0))) for n in (3, 2, 1))}]"
-    first, *more = before.split(" | ")
-    shapes = re.search(r"\s*\[(\d+) (\d+) (\d+)\]$", first)
-    wish = understood(first[:shapes.start()] if shapes else first, others, own, haks)
-    if wish and shapes:
-        wish = wish._replace(parts=tuple(int(n) for n in shapes.groups()))
-    for step in more if wish else ():
-        wish = changed(wish, step, others, own, haks) or wish
-    wish = wish and changed(wish, sentence, others, own, haks)
+    steps, title = steps_of(before, others, own, haks), ours[code][0] if code in ours else title_of(own[f"{code}.uti"])
+    given = code not in ours or not steps or title.lower() not in (steps[0].title.lower(), own_title(steps[-1]).lower())  # somebody named it
+    if wish := steps and changed(steps[-1], sentence, others, own, haks) or None:
+        taken = {old.lower() for other, (old, _) in ours.items() if other != code} | {r["path"][-1].lower() for r in others}
+        wish = wish._replace(changes=code, title=title if given or own_title(wish).lower() in taken else own_title(wish))
     return wish, f"{before} | {sentence}"
 
 
@@ -1176,18 +1232,19 @@ def built(wishes, hak="my_things", tables=None, own=None, haks=()):
     """-> ({file for the hak: bytes}, {blueprint for the module: bytes}, [Forged]). wishes: [(a name or "", the sentence, Wish)]. tables: gives a table by its
     name, the same one each time. own: the module's files"""
     files, blueprints, out, known, names = {}, {}, [], those_of(own), modelbox.taken(hak, haks) | set(own or {})
-    for name, _, _ in wishes:
-        if (code := titled_so(name, item_rows(own, haks), own, haks)) and code not in known:
+    for name, _, wish in wishes:
+        if (code := wish.changes or titled_so(name, item_rows(own, haks), own, haks)) and code not in known:
             known[code] = title_of(own[f"{code}.uti"]), ""
     mine = set(hakbox.files_of(hakbox.hak_path(hak), missing=())) | {f"{code}.uti" for code in known}
     for name, sentence, wish in wishes:
         if name.strip().lower() in known:  # its file name
             name = known[name.strip().lower()][0]
-        code, title = workshop.named(name or wish.title, sentence, bool(name), known, names - mine, code_of)
+        code, title = (wish.changes, wish.title) if wish.changes else workshop.named(name or wish.title, sentence, bool(name), known, names - mine, code_of)
+        was = known[code][0] if code in known else title
         more, said = new_item(wish, code, title, hak, tables, haks, own, sentence, names)
         if wish.unused:
             said.append("Not used: " + ", ".join(repr(w) for w in wish.unused))
-        out.append(Forged(code, title, wish, said, code not in known, shown(files | more, code, haks)))
+        out.append(Forged(code, title, wish, said, code not in known, shown(files | more, code, haks), was))
         blueprints[f"{code}.uti"] = more.pop(f"{code}.uti")
         files |= more
         known[code] = title, sentence
@@ -1202,8 +1259,8 @@ def told_of(made):
     if wish.shape:
         looks.append(f"{wish.shape} shape")
     if wish.glow is not None:
-        looks.append(GLOWING[wish.glow].lower() if isinstance(wish.glow, int) else wish.glow[0] + (f" in {colors.called(full(wish.glow[1]))} (#{bytes(full(wish.glow[1])).hex()})" if wish.glow[1] else ""))
-    return " ".join([f"{'Made' if made.fresh else 'Changed'} {made.title!r}, blueprint {made.code}, from {wish.row['path'][-1]}: {', '.join(looks) or 'as it is'}.", *(f"{s}." for s in made.said)])
+        looks.append(GLOWING[wish.glow].lower() if isinstance(wish.glow, int) else wish.glow[0] + (f" in {wish.tone or colors.called(full(wish.glow[1]))} (#{bytes(full(wish.glow[1])).hex()})" if wish.glow[1] else ""))
+    return " ".join([f"{'Made' if made.fresh else 'Changed'} {made.title!r}{f' (was {made.was!r})' if made.was not in ('', made.title) else ''}, blueprint {made.code}, from {wish.row['path'][-1]}: {', '.join(looks) or 'as it is'}.", *(f"{s}." for s in made.said)])
 
 
 def picture_of(things):
@@ -1251,7 +1308,7 @@ def needed(phrase, rows, own=None, haks=()):
     except ValueError:
         pass
     wish, _ = wish_of("", text, rows, own, haks)
-    return Need(slot, "", text, wish) if wish and (wish.looks or wish.glow is not None or wish.shape) else None
+    return Need(slot, "", text, wish) if wish and (wish.looks or wish.glow is not None or wish.shape or re.match(r"[^:]{2,40}:\s", text)) else None  # or only a name of its own
 
 
 def shown(files, code, haks=(), size=(300, 420)):
