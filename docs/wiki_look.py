@@ -65,6 +65,7 @@ GUIDE_GROUPS = {
     "The whole module": {
         "module": Page("", "🏰", "Module setup", "Properties, factions, the journal and testing"),
         "start": Page("", "🧭", "How the agent works", "The first thing it reads before each job"),
+        "windows": Page("", "🪟", "Step by step", "Working in the toolset's own windows, by names"),
     },
 }
 TOOL_GROUPS = {
