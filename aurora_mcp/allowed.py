@@ -1,6 +1,6 @@
 """Where the agent may go. Always: the toolset's own windows, this project with its submodules, tools and workspace, the user's Neverwinter Nights folder, and the
-game's folder for reading. Any other folder only after the user said yes. The question goes to the user and past the model, and permissions.txt keeps the answer:
-git ignores that file, the user may change it, and the agent has no tool for it."""
+game's folder for reading. Any other folder, and the internet, only after the user said yes. The question goes to the user and past the model, and permissions.txt keeps
+the answer: git ignores that file, the user may change it, and the agent has no tool for it."""
 import os
 import re
 from pathlib import Path
@@ -15,8 +15,11 @@ HEAD = """# Folders the Aurora agent may use besides this project, the toolset, 
 # Only you change this file, or your answer when the agent asks. Examples:
 #   read  D:\\my models
 #   write D:\\my modules
+# It may look for free sounds on the internet (only the words it looks for go out) with this line, without the #:
+#   online free sounds
 """
 once: set[tuple[str, bool]] = set()  # what the user allowed for now only
+ONLINE = "online free sounds"  # the line that allows the internet, and only for that
 # a whole text that is the full name of a file or folder: C:\\..., \\\\server\\..., ~/... A comment in a script, //text, is none
 FULL = re.compile(r"\s*[\"']?(?:[A-Za-z]:[\\/]|\\\\|//[\w.$-]+/[\w.$-]+|~(?:[\\/]|$))[^\n\r]{0,500}\s*")
 
@@ -60,14 +63,48 @@ def always():
     return [(real(folder), write) for folder, write in out if folder and len(Path(folder).parts) > 1]  # never a whole drive
 
 
-def granted():
-    """[(folder, may it also be written to)] from the user's file"""
+def lines_of():
+    """What stands in the user's file, without its comments"""
     try:
         data = FILE.read_bytes()
     except OSError:
         return []
     lines = data.decode("utf-16" if data[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig", "replace").splitlines()  # Notepad can save both
-    found = [re.fullmatch(r"\s*(read|write)\s*[:=]?\s+[\"']?(.+?)[\"']?\s*", line, re.I) for line in lines if not line.lstrip().startswith("#")]
+    return [line for line in lines if not line.lstrip().startswith("#")]
+
+
+def may_go_online():
+    return (ONLINE, False) in once or any(re.sub(r"[\s:=]+", " ", line).strip().lower() == ONLINE for line in lines_of())
+
+
+def go_online(always_so=False):
+    """After the user's own yes, never before: for this one search, or from now on"""
+    if not always_so:
+        once.add((ONLINE, False))
+        return
+    started()
+    with FILE.open("a", encoding="utf-8") as file:
+        file.write(f"{ONLINE}\n")
+
+
+def stay_offline(user_said_no=False):
+    """The yes for one search ends with it"""
+    once.discard((ONLINE, False))
+    once.difference_update({("no", False)} if not user_said_no else ())
+    once.update({("no", False)} if user_said_no else ())
+
+
+def online():
+    """Everything that wants to go to the internet goes through here first"""
+    if ("no", False) in once:
+        raise NotAllowed("The user just said no to the internet, so nothing went out. Go on with sounds of the game or those made here, and don't ask for it again now.")
+    if not may_go_online():
+        raise NotAllowed(f"The agent may not look on the internet, and it did not. Ask the user: they can add this line to {FILE}: {ONLINE}\nOnly the user changes that file, never you.")
+
+
+def granted():
+    """[(folder, may it also be written to)] from the user's file"""
+    found = [re.fullmatch(r"\s*(read|write)\s*[:=]?\s+[\"']?(.+?)[\"']?\s*", line, re.I) for line in lines_of()]
     return [(real(m[2]), m[1].lower() == "write") for m in found if m and FULL.fullmatch(m[2])]
 
 
@@ -128,6 +165,12 @@ def named_in(value):
     if isinstance(value, dict):
         return [path for one in value.values() for path in named_in(one)]
     return [path for one in value for path in named_in(one)] if isinstance(value, (list, tuple, set)) else []
+
+
+def question_online(words):
+    """For the user, in plain words"""
+    return (f"The Aurora agent wants to look for free sounds on the internet (openverse.org, freesound.org, wikimedia.org). Only these words go out: {words!r}, nothing about you or "
+            "your module. Is that all right?")
 
 
 def question(paths, write):
