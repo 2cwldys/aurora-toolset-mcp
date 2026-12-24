@@ -313,6 +313,9 @@ Left the icons on a grid like the inventory's, right three guards in the toolset
 
 - **Armor and clothes:** modeled once, fitted to both sexes of all six races, slim and heavy.
 - **It takes the item's colors,** has its icons, and moves with the body.
+- **Piece by piece:** change only the shoulder pads, the torso, one hand or the boots of any armor.
+
+<img src="docs/images/pieces.jpg" alt="A chainmail in the toolset's item window with a new torso, a spiked pad on one shoulder, other gloves and boots" width="70%">
 
 > *Make a bog brute with horns and mushrooms on its shoulders. It should move like a troll.*
 

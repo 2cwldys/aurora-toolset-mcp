@@ -20,6 +20,18 @@ Blueprint = <resref>.uti. Loose items in an area are `"List"` in the .git.
 - Unidentified items (Identified 0) need Lore or an identify service before use.
 - Stack Size only matters for stackable types (ammunition, thrown weapons, potions, gold, etc).
 
+## Armor is made of pieces
+Neck, torso, belt, pelvis, right and left shoulder, bicep, forearm and hand, thighs, shins, feet, and a robe over it: each is a model of its own with a
+number, and each can be changed alone.
+1. `armor_pieces("shoulder")` shows every look with its number, also those of the module's haks. Choose by looking: the style must fit the other pieces.
+2. `change_armor("guard_plate", {"shoulders": 14, "torso": 57, "left hand": 5}, copy_of="nw_aarcl004")`. What you don't name stays.
+- The torso decides the armor class (0 cloth to 8 full plate), and with it weight and penalties. The others only change the look.
+- Left and right may differ: one large shoulder pad looks like a gladiator.
+- 1 is bare skin for most pieces. Robe 0 is none; a robe hides much of the rest.
+- Colors go for the whole armor: metal, leather and cloth, two of each. The button Color... on the Appearance tab, `pick_color`.
+- A helmet is an item of its own, always closed. An open face is only possible as a choice of head of the creature.
+- New pieces: `make_armor` with only those, such as shol and shor, and `over` for the rest. See the guide models.
+
 ## Item properties
 Each PropertiesList entry: PropertyName (row of itempropdef.2da), Subtype, CostTable, CostValue, Param1, Param1Value.
 The numbers are row indexes, not bonus values: verify by looking them up in the 2da files, or read back the dialog.

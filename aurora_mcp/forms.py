@@ -251,6 +251,8 @@ class Forms:
             return self._set_color(field, str(value))
         if field["kind"] == "choice":
             index = self.find_choice(hwnd, str(value))
+            if index is None and re.fullmatch(r"Part \d{3}", str(value)):  # a piece of armor: "014 (Part 005)"
+                index = next((n for n, text in enumerate(self.choices(hwnd)) if text.endswith(f"({value})")), None)
             if index is None:
                 inner = next((h for h in self._children(hwnd) if win32gui.GetClassName(h) == "Edit"), None)
                 if inner:  # this kind can also be typed into

@@ -1376,6 +1376,27 @@ def make_armor(hak: str, code: str, name: str, model: str, armor_class: int = 5,
 
 
 @tool
+def armor_pieces(piece: Literal["neck", "torso", "belt", "pelvis", "shoulder", "bicep", "forearm", "hand", "thighs", "shins", "feet", "robe"], woman: bool = False):
+    """See every look of one piece of armor with its number, also those of the module's haks. Armor in this game is put together from these pieces,
+    and each can be changed alone. For a torso also its armor class. Then change_armor."""
+    page, numbers, protects = modelbox.pieces(piece, woman, module_haks())
+    by_class = {}
+    for number, armor_class in protects:
+        by_class.setdefault(int(armor_class), []).append(number)
+    text = f"{len(numbers)} looks. The colors are only an example: the item's own are used." + "".join(f"\nArmor class {c}: {', '.join(map(str, n))}" for c, n in sorted(by_class.items()))
+    return [text, picture(page)]
+
+
+@tool
+def change_armor(name: str, pieces: dict[str, int], copy_of: str | None = None, values: dict[str, str | int | float | bool] | None = None):
+    """QUICKEST way to change single pieces of an armor: shoulder pads, torso, biceps, forearms, hands, belt, pelvis, thighs, shins, feet, neck, robe. All
+    others stay. pieces {"shoulders": 14, "left hand": 5, "torso": 30}: numbers from armor_pieces; without left or right it is both. name: file name of
+    the blueprint; copy_of starts a new one from any armor. values as in edit_blueprint. The torso decides the armor class. New pieces of your own:
+    make_armor."""
+    return shown(f"Saved {name}: " + ", ".join(jobs().blueprint("item", name, {**(values or {}), **modelbox.piece_fields(pieces)}, copy_of)))
+
+
+@tool
 def make_monster(hak: str, code: str, name: str, model: str, moves_like: str, size: float = 1.0, description: str | None = None,
                  cells: dict[str, str | int | float | None] | None = None):
     """Make a new monster, animal or person from a 3D model (.glb; read guide('models') first), in a hak of your own: it has the bones and all

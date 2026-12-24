@@ -496,6 +496,22 @@ class Tests(unittest.TestCase):
         light = modelbox.one_sheet([black, steel])[0].material.picture.getchannel("R").getextrema()
         self.assertTrue(light[0] < 30 and 110 < light[1] < 140)
 
+    def test_single_pieces_of_armor(self):
+        self.assertEqual(modelbox.piece_fields({"shoulder pads": 5, "Left Hand": 4, "torso": 30, "boots": 12, "thigh": 1}),
+                         {"Right Shoulder": "Part 005", "Left Shoulder": "Part 005", "Left Hand": "Part 004", "cbTorso": "Part 030", "Feet": "Part 012", "Thighs": "Part 001"})
+        for wrong in ({"wing": 2}, {"left torso": 2}, {"torso": "blue"}, {"feet": 300}):
+            with self.assertRaises(ValueError):
+                modelbox.piece_fields(wrong)
+        box = glb.Part(glb.Material("m", (1, 1, 1, 1), None, False), [(0, 0, 0), (1, 0, 0), (0, 0, 1)], [(0, 1, 0)] * 3, [(0, 0)] * 3, [(0, 1, 2), (2, 1, 0)])
+        model = modelbox.model("x", [modelbox.mesh(box, "g", "x", "m")])
+        table = hakbox.Table(b"2DA V2.0\n\n COSTMODIFIER ACBONUS\n0 0 ****\n1 0 0.0\n2 0 8.0\n")
+        with mock.patch.object(modelbox, "game", lambda: {f"pmh0_{n}.mdl": model for n in ("chest001", "chest002", "shor007", "head001")}), \
+                mock.patch.object(hakbox, "read_table", lambda name, haks: (table, "")):
+            page, numbers, protects = modelbox.pieces("torso")
+            self.assertEqual((numbers, protects), ([1, 2], [(1, 0.0), (2, 8.0)]))
+            self.assertEqual(page.width, 224)
+            self.assertEqual(modelbox.pieces("shoulder")[1], [7])
+
     def test_armor_is_fitted_to_every_body(self):
         """A chest and a left hand around a figure; the other body is half as wide, and its joints are elsewhere"""
         skeleton = lambda name, up: "\n".join((f"beginmodelgeom {name}", f"node dummy {name}\n  parent NULL\nendnode",

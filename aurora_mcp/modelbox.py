@@ -713,6 +713,54 @@ def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=
     return files, said, [in_colors(w, n, colors) for _, w, n in seen], icon_page
 
 
+PIECES = {"neck": "neck", "torso": "chest", "belt": "belt", "pelvis": "pelvis", "shoulder": "shor", "bicep": "bicepr", "forearm": "forer", "hand": "handr",
+          "thighs": "legr", "shins": "shinr", "feet": "footr", "robe": "robe"}  # as the toolset calls them, for the left side the same numbers
+
+
+def piece_fields(wanted):
+    """{"torso": 30, "shoulders": 5, "left hand": 4} -> {field of the toolset's window: its choice}"""
+    out = {}
+    for name, number in wanted.items():
+        words = name.lower().replace("_", " ").split()
+        side = [w for w in words if w in ("left", "right")]
+        piece = " ".join(w for w in words if w not in side)
+        piece = {"chest": "torso", "thigh": "thighs", "leg": "thighs", "legs": "thighs", "shin": "shins", "foot": "feet", "boots": "feet", "shoulder pads": "shoulder",
+                 "shoulder pad": "shoulder", "gloves": "hand", "upper arms": "bicep", "lower arms": "forearm"}.get(piece, piece)
+        piece = piece[:-1] if piece not in PIECES and piece[:-1] in PIECES else piece
+        if piece not in PIECES or side and piece not in ("shoulder", "bicep", "forearm", "hand"):
+            raise ValueError(f"No piece {name!r}. There are: {', '.join(PIECES)}; shoulder, bicep, forearm and hand also with left or right before it")
+        if not str(number).isdigit() or not 0 <= int(number) <= 255:
+            raise ValueError(f"{name}: give the number of its look, as armor_pieces shows them")
+        for s in side or (("right", "left") if piece in ("shoulder", "bicep", "forearm", "hand") else [""]):
+            out["cbTorso" if piece == "torso" else f"{s} {piece}".strip().title()] = f"Part {int(number):03}"  # the box with the armor class is called Torso, too
+    return out
+
+
+def pieces(piece, woman=False, haks=(), side=112, across=10):
+    """A picture of every look of one piece of armor, with its number -> (picture, [number], [(number, armor class)] for the torso)"""
+    from PIL import Image, ImageDraw
+    if piece not in PIECES:
+        raise ValueError(f"No piece {piece!r}. There are: {', '.join(PIECES)}")
+    part, body, more = PIECES[piece], "pfh0" if woman else "pmh0", {}
+    for path in reversed([hakbox.hak_path(h) for h in haks]):
+        if any(n.startswith(f"{body}_{part}") for n in hakbox.files_of(path, missing=())):
+            more |= {n: d for n, d in hakbox.contents(path).items() if n.startswith(("pmh0_", "pfh0_"))}
+    numbers = sorted({int(m[1]) for n in (*game(), *more) if (m := re.fullmatch(rf"{body}_{part}(\d{{3}})\.mdl", n))})
+    looks = [(n, parts) for n in numbers if (parts := of_game(f"{body}_{part}{n:03}", more))]
+    page = Image.new("RGB", (side * min(across, len(looks)), (side + 14) * math.ceil(len(looks) / across)), "#20242e")
+    pen, paint = ImageDraw.Draw(page), {"metal1": 0, "metal2": 8, "cloth1": 22, "cloth2": 60, "leather1": 3, "leather2": 1, "skin": 3, "hair": 5}
+    for i, (n, parts) in enumerate(looks):
+        for p in parts:
+            if p.material.numbers is not None:
+                p.material.picture = dyed(p.material.picture, p.material.numbers, paint)
+        x, y = i % across * side, i // across * (side + 14)
+        page.paste(glb.draw(parts, (side - 6, side - 6), glb.angle(-25, 10), back="#343a48"), (x + 3, y + 16))
+        pen.text((x + 6, y + 3), f"{n:03}", fill="#ffffff")
+    rows = hakbox.read_table("parts_chest", haks)[0] if piece == "torso" else None
+    protects = [(n, float(rows.rows[n][rows.column("ACBONUS")] or 0)) for n, _ in looks if n < len(rows.rows)] if rows else []
+    return page, [n for n, _ in looks], protects
+
+
 def armor_icons(seen, colors, number):
     """The icon is put together from those of the parts, for men and women: -> ({file: bytes}, how all of it looks)"""
     from PIL import Image
@@ -733,18 +781,18 @@ def armor_icons(seen, colors, number):
     return files, whole
 
 
-def of_game(name):
+def of_game(name, more=None):
     """A model of the game as [Part], in Blender's directions, the front to -y"""
     from PIL import Image
-    out = []
-    for picture, faces in sorted_meshes(game().get(f"{name}.mdl", b"")) if f"{name}.mdl" in game() else ():
+    out, there = [], (lambda file: (more or {}).get(file) or game().get(file))  # more: files of haks that go before the game's
+    for picture, faces in sorted_meshes(there(f"{name}.mdl")) if there(f"{name}.mdl") else ():
         material = glb.Material(picture, (0.8, 0.6, 0.5, 1), None, False)
-        if paint := game().get(f"{picture}.plt"):
+        if paint := there(f"{picture}.plt"):
             size = struct.unpack_from("<2I", paint, 16)
             light, material.numbers = (Image.frombytes("L", size, paint[24 + n::2]).transpose(Image.Transpose.FLIP_TOP_BOTTOM) for n in (0, 1))
             material.picture = Image.merge("RGBA", (light, light, light, Image.new("L", size, 255)))
-        elif paint := next((e for e in ("dds", "tga") if f"{picture}.{e}" in game()), None):
-            material.picture = read_picture(game()[f"{picture}.{paint}"], f".{paint}")
+        elif paint := next((e for e in ("dds", "tga") if there(f"{picture}.{e}")), None):
+            material.picture = read_picture(there(f"{picture}.{paint}"), f".{paint}")
         turned = (lambda p: p) if name.startswith("plc") else FACING  # placeables look to -y, all others to +y
         spots = [turned(p) for face in faces for p, _ in face]
         faces_now = [(n, n + 1, n + 2) for n in range(0, len(spots), 3)]
