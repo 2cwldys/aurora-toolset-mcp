@@ -45,16 +45,29 @@ def age(match):
     return ((now.tm_hour - hour) * 3600 + (now.tm_min - minute) * 60 + now.tm_sec - second) % 86400
 
 
+def places(block, words):
+    """Where they stand. Looking for a few letters takes a hundredth of the time that looking for a whole line takes, and there are hundreds of megabytes"""
+    at = block.find(words)
+    while at >= 0:
+        yield at
+        at = block.find(words, at + 1)
+
+
 def pick(data, script, within, before=()):
     """-> (summary, [error lines], everything found) of the newest compile of that script in the last `within` seconds, or
     None. before: everything found after the compile before this one, because old lines stay in memory for a while."""
-    summaries, details = [], {}
+    summaries, details, name = [], {}, f"'{script}'".encode().lower()
     for base, block in data:
-        for hit in SUMMARY.finditer(block):
-            if f"'{script}'".encode().lower() in hit[5].lower() and age(hit) <= within:
-                summaries.append((age(hit), hit[5].decode("latin1").strip()))
-        for hit in DETAIL.finditer(block):
-            details[base + hit.start()] = hit.group().decode("latin1").strip()
+        for at in places(block, name):
+            for hit in SUMMARY.finditer(block, max(0, at - 230), at + 230):
+                if hit.start(5) <= at < hit.end(5) and age(hit) <= within:
+                    summaries.append((age(hit), hit[5].decode("latin1").strip()))
+        for at in places(block, b".nss"):
+            start = at
+            while start > max(0, at - 16) and (block[start - 1:start].isalnum() or block[start - 1:start] == b"_"):
+                start -= 1
+            if hit := DETAIL.match(block, start):
+                details[base + start] = hit.group().decode("latin1").strip()
     if not summaries:
         return None
     found = set(details.items())
