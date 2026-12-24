@@ -19,7 +19,9 @@ import faces
 import gameplay
 import hakbox
 import levels
+import modeltext
 import palette
+import stage
 import tilebook
 import tilesense
 import walk
@@ -29,6 +31,7 @@ from land import Land, shape as land_shape
 from module_check import LISTS, load_gff, objects_in
 from palette import FILES
 from popups import STUMBLED, describe
+from scenes import adjusted
 from terrain import TILE, buildings, door_slots, doors_near, found_file
 
 # kind: (icon above the palette, folder in the module's list)
@@ -38,10 +41,13 @@ KINDS = {"creature": ("tbCreatures", "Creatures"), "door": ("tbDoors", "Doors"),
 
 
 COMPASS = {"north": 0, "northwest": 45, "west": 90, "southwest": 135, "south": 180, "southeast": 225, "east": 270, "northeast": 315}  # degrees as the toolset counts them
-SPOT = {"x": "ePositionX", "y": "ePositionY", "z": "ePositionZ", "facing": "eBearing", "scale": "eScale"}  # what its window Adjust Location has
+LOOKS = {"scale": "eScale", **{f"{word} {axis}": f"e{word.capitalize()}{axis.upper()}" for word in ("rotation", "translation") for axis in "xyz"}}
+NOT_STILL = "{}: not static any more, for the game can't scale or tilt static scenery"
+SPOT = {"x": "ePositionX", "y": "ePositionY", "z": "ePositionZ", "facing": "eBearing", **LOOKS}  # what its window Adjust Location has
 ENDINGS = {"creature": "utc", "door": "utd", "encounter": "ute", "item": "uti", "merchant": "utm", "placeable": "utp", "sound": "uts",
            "trigger": "utt", "waypoint": "utw"}
 TRAPPED = "located in invalid locations"
+NEARLY = 0.45  # meters that a click may be off, for in a large area a dot of the view is that wide
 DYED = {"TdlgCreatureEdit": colors.BODY, "TdlgItemEdit": colors.WORN}  # the windows with a chart of colors, and what it is for there
 SAVED = {"Skin": "Color_Skin", "Hair": "Color_Hair", "Tattoo 1": "Color_Tattoo1", "Tattoo 2": "Color_Tattoo2", **{name: f"{name.replace(' ', '')}Color" for name in colors.WORN}}
 # settings of a creature that the toolset asks for in a window of their own
@@ -72,6 +78,7 @@ class Jobs:
         self.notes = []  # what had to be done besides
         self.made = {}  # {file name: bytes} of items that are written, but not in the module yet
         self.last_at = None  # (x, y) of what was placed last
+        self.new_ones = []  # what was placed by this call, see put_right
 
     # ---- small helpers -----------------------------------------------------
     def do(self, name, **data):
@@ -127,7 +134,7 @@ class Jobs:
     def free_creatures(self, why):
         """New ground can leave a creature in trees or a wall, and then the toolset saves the area no more. Move it to the nearest free tile."""
         area = self.drv.front_area()
-        land, haks = self.land(area), tuple(content.in_module(self.drv.check)[0])
+        land, haks = self.land(area), self.haks()
         middle = lambda tile: ((tile[0] + 0.5) * TILE, (tile[1] + 0.5) * TILE)
         self.view(area)
 
@@ -187,7 +194,7 @@ class Jobs:
 
     def blueprints(self, kind):
         new = [{"path": ["New", next(iter(names_of(load_gff(data)[0])), code)], "resref": code, "tab": "Custom"} for code, data in self.made.items()] if kind == "item" else []
-        return palette.rows(kind, self.drv.check.files(), content.in_module(self.drv.check)[0]) + new
+        return palette.rows(kind, self.drv.check.files(), self.haks()) + new
 
     def files(self):
         """Those of the saved module, and the items that will be in it soon"""
@@ -208,8 +215,8 @@ class Jobs:
         others = [k for k in KINDS if k != kind and named(k)]
         return others[0] if len(others) == 1 else kind
 
-    def choose_blueprint(self, kind, what, then=None):
-        """Put an object on the brush, by its name, 'Folder > Name' or blueprint name."""
+    def choice(self, kind, what):
+        """The one row of the palette that is meant by a name, 'Folder > Name' or blueprint name"""
         rows = self.blueprints(kind)
         exact = [r for r in rows if r["resref"].lower() == what.strip().lower()]
         found = exact or best(rows, [part.strip() for part in what.split(">")], lambda r: r["path"])
@@ -221,8 +228,12 @@ class Jobs:
                 f"Similar: {listed(near)}" if near else "find_blueprints lists them."))
         if len(spots) > 1:
             raise ValueError(f"Several fit {what!r}: {listed(found)}. Nothing was placed. Name one, or give its blueprint name.")
-        choice = found[0]
-        same = [r for r in rows if (r["tab"], r["path"]) == (choice["tab"], choice["path"])]
+        return found[0]
+
+    def choose_blueprint(self, kind, what, then=None):
+        """Put an object on the brush"""
+        choice = self.choice(kind, what)
+        same = [r for r in self.blueprints(kind) if (r["tab"], r["path"]) == (choice["tab"], choice["path"])]
         self.do("button", text=KINDS[kind][0])
         if any("Custom" in names for _, names, _ in self.desk.tabs()):
             self.do("tab", tab=choice["tab"])
@@ -244,6 +255,10 @@ class Jobs:
             return found[0]
         if found:
             raise ValueError(f"{len(found)} blueprints are called {name!r}: {', '.join(f'{k} {code}' for k, code in found)}. Nothing was changed. Give kind, and its file name as name.")
+        if copy:
+            words = [w for w in re.findall(r"\w{3,}", said)]
+            near = sorted((row for _, row in every), key=lambda row: -sum(w in " ".join(row["path"]).lower() for w in words))[:12]
+            raise ValueError(f"No {kind or 'blueprint'} is called {name!r}. Nothing was changed. Similar: {listed(near)}")
         raise ValueError(f"The module has no {kind + ' ' if kind else ''}blueprint {name!r}. A standard one can't be changed: make your own with copy_of. There are: "
                          + (", ".join(f"{row['resref'].lower()}" + (f" ({row['path'][-1]})" if row["path"][-1].lower() != row["resref"].lower() else "") for _, row in every[:60]) or "none yet"))
 
@@ -290,11 +305,9 @@ class Jobs:
             self.notes += self.renew({name: before}, kind)
         return [*done, *(["Its effects: " + ("; ".join(listed_now) or "none")] if effects or remove else [])]
 
-    def people(self, wanted, look=True):
-        """Creatures in one go. Their files are written and brought in with the new things of theirs, which stand in self.made; the toolset's own windows do the
-        rest: templates, levels, hit points, challenge rating. wanted: [(file name, {setting: value}, blueprint to begin with or "" to change the one that is
-        there, [what it wears])]. -> [(what was set, or None if it is like that already, its picture or None)]"""
-        self.any_area()
+    def drafted(self, wanted):
+        """Writes the files of creatures, and does not bring them in yet. wanted: see people() -> ({file name: bytes}, [(file name, what is left to be set by the toolset or None if
+        it is like that already, the plan of its levels, {slot: palette row}, {layer: color})]). What they need besides stands in self.made"""
         files, haks, ready, later = self.files(), self.haks(), {}, []
         for code, values, base, wears in wanted:
             if base and f"{code}.utc" in files:
@@ -316,6 +329,15 @@ class Jobs:
                 later.append((code, None, None, {}, {}))
                 continue
             later.append((code, left, climb, puts, dyes))
+        return ready, later
+
+    def people(self, wanted, look=True):
+        """Creatures in one go. Their files are written and brought in with the new things of theirs, which stand in self.made; the toolset's own windows do the
+        rest: templates, levels, hit points, challenge rating. wanted: [(file name, {setting: value}, blueprint to begin with or "" to change the one that is
+        there, [what it wears])]. -> [(what was set, or None if it is like that already, its picture or None)]"""
+        self.any_area()
+        files, haks = self.files(), self.haks()
+        ready, later = self.drafted(wanted)
         self.bring_in(ready)
         out = []
         for code, left, climb, puts, dyes in later:
@@ -446,7 +468,7 @@ class Jobs:
         rows, name = self.blueprints(kind), what.strip().lower()
         hits = [r for r in rows if r["resref"].lower() == name] or best(rows, [part.strip() for part in what.split(">")], lambda r: r["path"])
         name = f"{hits[0]['resref'].lower() if hits else name}.{ENDINGS[kind]}"
-        return load_gff(self.drv.check.files().get(name) or found_file(name, tuple(content.in_module(self.drv.check)[0]))[0])[0]
+        return load_gff(self.drv.check.files().get(name) or found_file(name, self.haks())[0])[0]
 
     # ---- classes and levels ----------------------------------------------------------
     def classes(self, values, creature):
@@ -627,26 +649,30 @@ class Jobs:
     def dyed(self, row, item, dyes, title):
         """The palette row of an item in other colors: the module's own copy of it. If there is none yet, it stands in self.made now"""
         files, haks = self.files(), self.haks()
-        _, model, _ = wardrobe.kind_of(item, haks)
-        wanted = self.item_values(dyes, item)
-        if model in (wardrobe.LAYERED, wardrobe.ARMOR):
-            found, _ = colors.numbers(wanted, haks, colors.WORN)
-            like = lambda e: all(int(e.get(SAVED[layer], -1)) == n for layer, n in found.items())
-        else:
-            like = lambda e: all(int(e.get(f"ModelPart{n}", 0)) % 10 == wanted.get(f"cbWeapon{part}Color", int(e.get(f"ModelPart{n}", 0)) % 10) for part, n in wardrobe.PLACE.items())
+        fields, told, like = self.colored(item, dyes)
         for name, data in files.items():
             if name.endswith(".uti") and (e := load_gff(data)[0]) and int(e["BaseItem"]) == int(item["BaseItem"]) and like(e) and title.lower() in names_of(e):
                 if again := wardrobe.found(name[:-4], self.blueprints("item")):
                     return again
         code = wardrobe.code_of(title, {n[:-4] for n in files if n.endswith(".uti")})
-        if model in (wardrobe.LAYERED, wardrobe.ARMOR):
-            fields, told = {SAVED[layer]: n for layer, n in found.items()}, ", ".join(colors.told(found, haks))
-        else:
-            fields = {f"ModelPart{n}": int(item.get(f"ModelPart{n}", 11)) // 10 * 10 + wanted[f"cbWeapon{part}Color"] for part, n in wardrobe.PLACE.items() if f"cbWeapon{part}Color" in wanted}
-            told = ", ".join(f"{part.lower()} {dyes.get(part) or dyes.get('Color') or dyes.get('Metal')}" for part in wardrobe.PLACE if f"cbWeapon{part}Color" in wanted)
         self.made[code] = wardrobe.copied(row["resref"], code, title, fields, files, haks)
         self.notes.append(f"new item {code} ({title}): {told}")
         return wardrobe.found(code, self.blueprints("item"))
+
+    def colored(self, item, dyes):
+        """-> ({field of its file: number}, what to say, whether another item of this kind has these colors) for an item in other colors"""
+        haks, wanted = self.haks(), self.item_values(dyes, item)
+        if wardrobe.kind_of(item, haks)[1] in (wardrobe.LAYERED, wardrobe.ARMOR):
+            found, _ = colors.numbers(wanted, haks, colors.WORN)
+            return ({SAVED[layer]: n for layer, n in found.items()}, ", ".join(colors.told(found, haks)),
+                    lambda e: all(int(e.get(SAVED[layer], -1)) == n for layer, n in found.items()))
+        fields, said = {}, []
+        for part, n in wardrobe.PLACE.items():
+            shape, color = (int(wanted.get(f"cbWeapon{part}{word}", now)) for word, now in zip(("", "Color"), divmod(int(item.get(f"ModelPart{n}", 11)), 10)))
+            if any(f"cbWeapon{part}{word}" in wanted for word in ("", "Color")):
+                fields[f"ModelPart{n}"] = shape * 10 + color
+                said.append(f"{part.lower()} {next((dyes[name] for name in (part, part.lower(), 'Color', 'Metal') if name in dyes), f'{shape * 10 + color}')}")
+        return fields, ", ".join(said), lambda e: all(int(e.get(name, 0)) % 10 == value % 10 for name, value in fields.items())
 
     def dye(self, found):
         """Chooses squares in the color chart of the open window. found: {layer: number}"""
@@ -780,7 +806,7 @@ class Jobs:
 
     # ---- placing -------------------------------------------------------------
     def place(self, area, things):
-        area, done = self.area(area), []
+        area, done, self.new_ones = self.area(area), [], []
         houses = [thing.get("kind", "building") == "building" for thing in things]
         doors, standing = (self.objects(area, "door"), len(self.standing(area))) if any(houses) else (None, 0)
         try:
@@ -796,6 +822,8 @@ class Jobs:
                 raise RuntimeError(f"Placed and saved: {'; '.join(text for text, _ in done)}. Then: {err}") from err
             raise
         self.saved()
+        if any([self.put_right(area, *new) for new in self.new_ones]):  # all of them, not only the first
+            self.saved()
         lost = [n for n, (_, check) in enumerate(done) if houses[n] and not check()]
         if lost and len(self.standing(area)) == standing + sum(houses) - len(lost):  # it stands nowhere else either, so the click went by
             self.drv.view = None
@@ -842,19 +870,18 @@ class Jobs:
                                  + (' With "prepare": true the ground there would be raised or painted for it first.'
                                     if not thing.get("prepare") and self.ready_for(land, group, int(x), int(y), turns) else ""))
             follows = land.group_problem(group, int(x), int(y), turns, exact=True)
-            name = self.click(area, lambda: self.choose_building(entry), [{"x": int(x), "y": int(y), "z": self.meters_up(land, (x + 0.5) * TILE, (y + 0.5) * TILE)}],
-                              mode="tile", turns=turns or None)
+            name = self.build(area, land, entry, int(x), int(y), turns)
             return f"{name} at tile ({x:g}, {y:g})" + (f", turned {turns}x" if turns else "") + (
                 f". The ground there changed for it: {follows}" if follows else "") + before, lambda: any(
                 b["tile"] == [int(x), int(y)] and b["turns"] == turns and same_look(land.set, b["group"], group) for b in self.standing(area)) and "OK"
         if kind not in KINDS:
             raise ValueError(f"kind is building, {', '.join(KINDS)}, not {kind!r}")
+        if not (0 <= x <= size[0] * TILE and 0 <= y <= size[1] * TILE):
+            raise ValueError(f"({x:g}, {y:g}) m is outside {area}, which is {size[0] * TILE:g} x {size[1] * TILE:g} m. Nothing was placed.")
         kind = self.right_kind(kind, thing["what"])
-        folder = KINDS[kind][1]
-        land = self.land(area)
         # where four tiles meet the toolset finds no ground now and then, and places nothing: a hand's breadth beside it does
         near = [(0, 0), (0.2, 0.15), (-0.25, -0.2)] if min(x % TILE, -x % TILE) > 0.1 or min(y % TILE, -y % TILE) > 0.1 else [(0.2, 0.15), (-0.25, -0.2), (0.3, -0.25)]
-        spots = [(x + dx, y + dy, self.meters_up(land, x, y)) for dx, dy in near]
+        spots = [(x + dx, y + dy, self.on_ground(area, x, y)) for dx, dy in near]
         if kind == "door":
             slot = self.free_slot(area, x, y)
             x, y, way = slot["x"], slot["y"], math.radians(slot["facing"] - 90)
@@ -867,55 +894,106 @@ class Jobs:
             if spot != (x, y):
                 self.notes.append(f"At ({x:g}, {y:g}) m nobody can stand, so {thing['what']} is at the nearest free spot.")
                 x, y = spot
-                spots = [(x, y, self.meters_up(land, x, y))] * 2
+                spots = [(x, y, self.on_ground(area, x, y))] * 2
+        old, exact = self.objects(area, kind), {key: thing[key] for key in ("facing", "scale", "z") if thing.get(key) is not None}
+        if thing.get("tilt"):
+            exact |= {name: value for name, value in self.leaning(kind, self.source(kind, thing["what"]), thing["tilt"], exact.get("scale", 1)).items() if value}
+        name = self.put_down(area, kind, thing["what"], spots, wishes, exact, (x, y))
+        if kind not in ("door", "sound"):  # the slot of a door says where it goes, and a sound has no window for it
+            self.new_ones.append((kind, (x, y), float(exact.get("z", 0)), old, wishes.get("Tag")))
+        return f"{kind} {name} at ({x:g}, {y:g}) m" + (f", {json.dumps(wishes | exact)}" if wishes or exact else ""), lambda: landed(
+            old, self.objects(area, kind), (x, y), wishes.get("Tag"))
+
+    def build(self, area, land, entry, x, y, turns):
+        """Clicks a building into an area where it fits -> its name"""
+        return self.click(area, lambda: self.choose_building(entry), [{"x": x, "y": y, "z": self.meters_up(land, (x + 0.5) * TILE, (y + 0.5) * TILE)}], mode="tile", turns=turns or None)
+
+    def put_down(self, area, kind, what, spots, wishes, exact, at):
+        """Clicks an object into an area, at the first of these spots that takes it -> its name. wishes: {setting: value}, exact: see locate"""
         self.view(area)
-        rows, old = ["Areas", self.shown(area), folder], self.objects(area, kind)
+        rows = ["Areas", self.shown(area), KINDS[kind][1]]
         before = self.desk.branch_rows(self.tree(True), rows)
         for spot in spots:
-            name = self.click(area, lambda: self.choose_blueprint(kind, thing["what"]), [dict(zip("xyz", spot))], mode="meters")
+            name = self.click(area, lambda: self.choose_blueprint(kind, what), [dict(zip("xyz", spot))], mode="meters")
             self.waiting()
             if self.one_more(rows, before):
                 break
             self.drv.view = None  # the brush may be stuck, and setting up the view again frees it
-        exact = {key: thing[key] for key in ("facing", "scale", "z") if thing.get(key) is not None}
         after = self.desk.branch_rows(self.tree(True), rows) if wishes or exact else []
         if new := [row for row in after if row not in before]:
             if len(new) != 1:
-                raise RuntimeError(f"{name} was placed, but {', '.join([*wishes, *exact])} not set: {len(new)} rows are new in the list of {folder}")
+                raise RuntimeError(f"{name} was placed, but {', '.join([*wishes, *exact])} not set: {len(new)} rows are new in the list of {KINDS[kind][1]}")
             same = [row for row in after if row[0].lower() == new[0][0].lower()]
             row = [*rows, new[0][0]], same.index(new[0]) + 1 if len(same) > 1 else None
+            if exact.keys() & LOOKS.keys() and kind == "placeable" and int((its := self.source(kind, what)).get("Static", not its.get("Useable"))):  # an old blueprint doesn't say it
+                self.edit(row[0], {"Static": False}, number=row[1])
+                self.notes += [note for note in [NOT_STILL.format(name)] if note not in self.notes]
             if exact:
-                self.locate(area, kind, *row, exact, (x, y))
+                self.locate(area, kind, *row, exact if kind == "door" else {"x": at[0], "y": at[1], "z": 0, **exact}, at, 0.06)
             if wishes:
                 self.edit(row[0], wishes, number=row[1])
-        return f"{kind} {name} at ({x:g}, {y:g}) m" + (f", {json.dumps(wishes | exact)}" if wishes or exact else ""), lambda: landed(
-            old, self.objects(area, kind), (x, y), wishes.get("Tag"))
+        return name
 
-    def locate(self, area, kind, path, number, values, at):
+    def put_right(self, area, kind, spot, up, old, tag=None):
+        """A click may meet the leaves of a tree in front of the spot, and then the new thing hangs there: it is set on the ground of its spot. -> whether it had to be"""
+        now = [(o["tag"], o["x"], o["y"], o["z"]) for o in objects_in(self.drv.check.files()[f"{area}.git"]) if o["kind"] == kind or kind == "merchant"]
+        ground = walk.Walk(self.drv.check.files()[f"{area}.are"], self.tileset(area), self.haks())
+        if not (new := newest(old, now, spot, tag)) or ground.up(*spot, free=True) is None:
+            return False
+        its_tag, x, y, z = new
+        if math.dist((x, y), spot) < NEARLY and (kind == "creature" or abs(z - up - (ground.up(x, y) or 0)) < NEARLY):  # people go down to the ground by themselves
+            return False
+        self.drv.show_area(area)
+        self.locate(area, kind, *self.find_object(area, f"{its_tag} at {x}, {y}"), {"x": spot[0], "y": spot[1], "z": up}, (x, y))
+        return True
+
+    def locate(self, area, kind, path, number, values, at, near=0.005):
         """Exactly where a placed object stands, where its front looks to, and how large it is: {"x": 3.5, "facing": "south", "scale": 1.5}. at: where it is now.
-        z counts from the ground"""
+        z counts from the ground. near: how many meters off its spot are fine"""
         at = float(values.get("x", at[0])), float(values.get("y", at[1]))
         if "facing" in values:
             values = {**values, "facing": self.bearing(area, kind, values["facing"], at)}
         if "z" in values:
-            values = {**values, "z": float(values["z"]) + self.meters_up(self.land(area), *at)}
+            values = {**values, "z": float(values["z"]) + self.on_ground(area, *at)}
         where = {"path": path, **({"number": number} if number else {})}
         self.do("choose", **where, then="Adjust Location")
         self.opened()
-        if "scale" in values and not self.desk.field_hits(SPOT["scale"]):
+        if (look := next((LOOKS[name] for name in values if name in LOOKS), None)) and not self.desk.field_hits(look):
             self.do("button", text="Cancel")
             self.edit(path, {"Static": False}, number=number)
-            self.notes.append(f"{path[-1]}: not static any more, for the game can't scale static scenery")
+            self.notes.append(NOT_STILL.format(path[-1]))
             self.do("choose", **where, then="Adjust Location")
             self.opened()
+        boxes = lambda: {f.get("part"): str(f.get("value")) for f in self.desk.fields()}
+        is_so = lambda name, off: abs(float(re.sub(r"[^\d.-]", "", has.get(SPOT[name], "").replace(",", ".")) or "nan") - float(values[name])) <= off
         try:
+            has = boxes()
+            for name in [name for name in values if not is_so(name, near if name in "xyz" else 0.005)]:  # each box takes a moment
+                self.do("field", id=SPOT[name], value=f"{float(values[name]):.2f}")
+            has = boxes()
             for name, value in values.items():
-                self.do("field", id=SPOT[name], value=f"{float(value):.2f}")
+                if not is_so(name, 0.06):
+                    raise ValueError(f"The toolset doesn't take {value} for {name} of {path[-1]}: {has.get(SPOT[name])} stays there")
         except ValueError:
             self.do("button", text="Cancel")
             raise
         self.do("button", text="OK")
         self.waiting()
+
+    def leaning(self, kind, fields, tilt, times=1):
+        """The settings of Adjust Location for something that leans so many degrees [to its front, to its left]. A placeable is raised as far as it takes to lie on the
+        ground and not in it"""
+        ahead, left = [float(n) for n in [*(re.findall(r"-?\d+(?:\.\d+)?", tilt) if isinstance(tilt, str) else tilt if isinstance(tilt, (list, tuple)) else [tilt]), 0, 0][:2]]
+        up = 0
+        if kind == "placeable":
+            try:
+                model = modeltext.read(found_file(f"{walk.model_of(fields, self.haks())}.mdl", self.haks())[0])
+                up = (stage.lowest(model) - stage.lowest(model, ahead, left)) * float(times)
+            except (ValueError, KeyError, IndexError):  # a look that isn't there
+                pass
+        else:  # the others look to the north at first
+            ahead, left = -ahead, -left
+        return {"rotation y": ahead, "rotation z": left, "translation z": round(up, 2)}
 
     def bearing(self, area, kind, facing, at):
         """The toolset's degrees for something at a spot that shall look to the south, to 90 (counterclockwise from north), to (x, y), or to a thing by its name"""
@@ -1030,6 +1108,11 @@ class Jobs:
         size = [side * TILE for side in land.size]
         return round(land.high_at(min(max(x, 0), size[0]), min(max(y, 0), size[1])) * land.set.step, 2)
 
+    def on_ground(self, area, x, y):
+        """How high the ground is at a spot: by the walk map there, or else from the corners of the tile"""
+        up = walk.Walk(self.drv.check.files()[f"{area}.are"], self.tileset(area), self.haks()).up(x, y)
+        return round(self.meters_up(self.land(area), x, y) if up is None else up, 2)
+
     def building(self, land, what):
         """The one feature or group of the tileset's palette with this name."""
         found = tilebook.find(land.set, what)
@@ -1121,7 +1204,7 @@ class Jobs:
     def plainest(self, land, tile):
         """The versions of a tile's look without rocks, bushes and such: the smallest models with a simple floor."""
         numbers = {n for n, _ in land.set.shapes.get(land_shape(land.corners_of(*tile), land.edges_of(*tile)), ())}
-        haks = content.in_module(self.drv.check)[0] if len(numbers) > 1 else ()
+        haks = self.haks() if len(numbers) > 1 else ()
         weights = {n: look_of(land.set.models[n], tuple(haks)) for n in numbers}
         size, faces = min(weights.values(), default=(0, 0))[0], min((f for _, f in weights.values()), default=0)
         return {n for n, (bytes_, floor) in weights.items() if bytes_ <= 1.3 * size and floor <= max(8, faces)} or numbers
@@ -1182,8 +1265,10 @@ class Jobs:
             area = self.area(area)
             kind, _, entry = self.one_of(area, tag)
             tag, spot = str(entry.get("Tag", "")), spot_of(entry)
-            exact = {name.strip().lower(): value for name, value in values.items() if kind != "sound" and name.strip().lower() in (*SPOT, "next to")}
+            exact = {name.strip().lower(): value for name, value in values.items() if kind != "sound" and name.strip().lower() in (*SPOT, "next to", "tilt")}
             values = {name: value for name, value in values.items() if name.strip().lower() not in exact}
+            if (tilt := exact.pop("tilt", None)) is not None:
+                exact |= self.leaning(kind, entry, tilt, exact.get("scale", adjusted(entry).get("scale", [1])[0]))
             if beside_it := exact.pop("next to", None):
                 exact["x"], exact["y"] = self.ground_without(area, spot).beside(self.meant(area, str(beside_it), *spot), self.room_like(kind, entry))[0]
             climb = None
@@ -1196,8 +1281,10 @@ class Jobs:
             path, number = self.find_object(area, f"{tag} at {spot[0]}, {spot[1]}")
             done = []
             if exact:
-                self.locate(area, kind, path, number, exact, spot)
-                spot = float(exact.get("x", spot[0])), float(exact.get("y", spot[1]))
+                there, z = (float(exact.get("x", spot[0])), float(exact.get("y", spot[1]))), float(entry.get("ZPosition", entry.get("Z", 0)))
+                over = {"z": round(z - self.on_ground(area, *spot), 2)} if there != spot else {}  # up and down the hills with it
+                self.locate(area, kind, path, number, {**over, **exact}, spot)
+                spot = there
                 done = [f"{name} {value if isinstance(value, str) else format(value, 'g')}" for name, value in exact.items()]
             if not values and not puts:
                 self.saved()
@@ -1234,9 +1321,9 @@ class Jobs:
         path = ["Areas", self.shown(area), {"store": "Merchants"}.get(kind, f"{kind.capitalize()}s")]
         rows = [name for name, _ in self.desk.branch_rows(self.tree(True), path)]
         hits = [(name, rows[:n].count(name) + 1 if rows.count(name) > 1 else None) for n, name in enumerate(rows) if name.lower() in called]
-        same = [spot_of(e) for e in root[listed_in] if names_of(e) & names_of(entry)]
+        same = [e for e in root[listed_in] if names_of(e) & names_of(entry)]
         if len(same) == len(hits):  # most likely in the file's order
-            hits.insert(0, hits.pop(same.index(spot_of(entry))))
+            hits.insert(0, hits.pop(same.index(entry)))
         for name, number in hits:
             if len(hits) == 1:
                 return [*path, name], number
@@ -1446,7 +1533,7 @@ class Jobs:
     # ---- areas -----------------------------------------------------------------
     def add_haks(self, haks, on_top=False):
         """Add installed haks to the module, below the ones it has or above them. -> the haks that were new"""
-        there = [h.lower() for h in content.in_module(self.drv.check)[0]]
+        there = [h.lower() for h in self.haks()]
         new = [h for h in dict.fromkeys(h.lower().removesuffix(".hak") for h in haks) if h not in there]
         missing = [h for h in new if not (content.destination("x.hak") / f"{h}.hak").is_file()]
         if missing:
@@ -1475,7 +1562,7 @@ class Jobs:
                 self.do("button", text="Done")
         self.waiting()
         self.saved()
-        now = [h.lower() for h in content.in_module(self.drv.check)[0]]
+        now = [h.lower() for h in self.haks()]
         wanted = new + there if on_top else there + new
         if now != wanted:
             raise RuntimeError(f"The saved module uses {now}, not {wanted}")
@@ -1486,7 +1573,7 @@ class Jobs:
         anew, in seconds. The module gets no copy of it. -> the names that were missing"""
         listed_now = {r["resref"].lower() for kind in FILES for r in self.blueprints(kind) if r["tab"] == "Custom"}
         missing, kinds = {}, {f".{ending}" for ending in ENDINGS.values()}
-        for hak in content.in_module(self.drv.check)[0]:
+        for hak in self.haks():
             path = hakbox.hak_path(hak)
             if path.is_file() and hakbox.ours(path):
                 missing |= {n: path for n in hakbox.files_of(path) if n[-4:] in kinds and n[:-4] not in listed_now}
@@ -1544,7 +1631,7 @@ class Jobs:
         hit = best([[n] for n in names], [tileset])
         if not hit and re.fullmatch(r"\w{3,16}", tileset):  # its file name, such as ttr01
             try:
-                known = set_name(found_file(f"{tileset.lower()}.set", tuple(content.in_module(self.drv.check)[0]))[0])
+                known = set_name(found_file(f"{tileset.lower()}.set", self.haks())[0])
                 hit = best([[n] for n in names], [known]) if known else []
             except ValueError:
                 pass  # there is no such file: the list below helps
@@ -1578,7 +1665,7 @@ class Jobs:
         lines = [talk_line(line, 0) for line in lines]
         if not lines:
             raise ValueError("Give at least one line")
-        haks, count = content.in_module(self.drv.check)[0], 0
+        haks, count = self.haks(), 0
         for line in every_line(lines):
             count += 1
             for key in ("if", "do"):
@@ -1683,7 +1770,7 @@ class Jobs:
         name = f"{str(thing.get('TemplateResRef', '')).lower()}.{ending}"
         files = self.drv.check.files()
         try:
-            data = files.get(name) or found_file(name, tuple(content.in_module(self.drv.check)[0]))[0]
+            data = files.get(name) or found_file(name, self.haks())[0]
         except ValueError:
             return None
         return str(load_gff(data)[0].get("Tag", ""))
@@ -1842,15 +1929,20 @@ def within(at, tiles):
     return min(max(at, 1.5), tiles * TILE - 1.5)
 
 
-def landed(old, now, spot, tag=None):
-    """Where the newly placed object stands, or None if there is none."""
+def newest(old, now, spot, tag=None):
+    """The object that was not there before and is nearest to a spot, or None. (tag, x, y, more)"""
     left = list(old)
-    new = [o for o in now if not (o in left and not left.remove(o)) and tag in (None, o[0])]
-    if not new:
+    new = [o for o in now if not (o[:3] in left and not left.remove(o[:3])) and tag in (None, o[0])]
+    return min(new, key=lambda o: math.dist(o[1:3], spot), default=None)
+
+
+def landed(old, now, spot, tag=None):
+    """Whether the newly placed object stands where it was meant to, or None if there is none."""
+    if not (new := newest(old, now, spot, tag)):
         return None
-    _, x, y = min(new, key=lambda o: math.dist(o[1:], spot))
+    _, x, y = new
     away = math.dist((x, y), spot)
-    return "OK" if away < 2 else f"OK, but it stands at ({x:.1f}, {y:.1f}), {away:.1f} m away, because something is in the way"
+    return "OK" if away < 1 else f"OK, but it stands at ({x:.1f}, {y:.1f}), {away:.1f} m away, because something is in the way"
 
 
 def beside(box, at, size, gap=2.5):

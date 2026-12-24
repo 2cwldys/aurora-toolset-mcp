@@ -317,9 +317,10 @@ def weapon_fields(item, dyes, haks=()):
         plain = " ".join(re.sub(colors.FILLERS, " ", str(wish).lower()).split())
         known = colors.METAL.get(plain)
         want = colors.meant(plain) or colors.lab(colors.seen("Metal 1", haks)[known])
-        away = lambda color: sum(f * (a - b) ** 2 for f, a, b in zip((0.4, 1, 1), colors.lab(color), want)) ** 0.5
+        gray = want[1] ** 2 + want[2] ** 2 < 0.06 ** 2
+        away = lambda color: sum(f * (a - b) ** 2 for f, a, b in zip((0.25, 2, 2) if gray else (0.4, 1, 1), colors.lab(color), want)) ** 0.5  # silver may be darker, but never gold
         best = min(there, key=lambda n: away(there[n]))
-        near = NEAR if want[1] ** 2 + want[2] ** 2 < 0.06 ** 2 else NEAR * 0.7  # brown is no red
+        near = NEAR if gray else NEAR * 0.7  # brown is no red
         if away(there[best]) > near and (dyes.get(part) or part == "Top"):
             others = [(s, n) for s in range(1, 26) if s != shape for n, c in variants(base["ItemClass"], part.lower(), s, haks).items() if away(c) <= near]
             raise ValueError(f"The game has no {base['label']} of this shape with a {wish} {part.lower()}: it comes in " + ", ".join(f"{colors.called(c)} ({n})" for n, c in there.items())

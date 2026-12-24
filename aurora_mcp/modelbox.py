@@ -871,8 +871,24 @@ PIECES = {"neck": "neck", "torso": "chest", "belt": "belt", "pelvis": "pelvis", 
 
 
 def piece_fields(wanted):
-    """{"torso": 30, "shoulders": 5, "left hand": 4} -> {field of the toolset's window: its choice}"""
-    out = {}
+    """{"torso": 30, "shoulders": 5, "left hand": 4} -> {field of the toolset's window: its choice}"""  # the box with the armor class is called Torso, too
+    return {"cbTorso" if piece == "torso" else f"{side} {piece}".strip().title(): f"Part {number:03}" for piece, side, number in pieces_meant(wanted)}
+
+
+def with_pieces(fields, wanted):
+    """The fields of an armor with other pieces"""
+    from nwn import gff
+    names = {"shoulder": "Shoul", "forearm": "FArm", "thighs": "Thigh", "shins": "Shin", "feet": "Foot"}
+    for piece, side, number in pieces_meant(wanted):
+        for s in [side[0].upper()] if side else "LR" if piece in ("thighs", "shins", "feet") else [""]:
+            field = f"ArmorPart_{s}{names.get(piece, piece.title())}"
+            fields |= {field: gff.Byte(number), f"x{field}": gff.Word(number)}
+    return fields
+
+
+def pieces_meant(wanted):
+    """[(piece, "left", "right" or "", its number)]"""
+    out = []
     for name, number in wanted.items():
         words = name.lower().replace("_", " ").split()
         side = [w for w in words if w in ("left", "right")]
@@ -884,8 +900,7 @@ def piece_fields(wanted):
             raise ValueError(f"No piece {name!r}. There are: {', '.join(PIECES)}; shoulder, bicep, forearm and hand also with left or right before it")
         if not str(number).isdigit() or not 0 <= int(number) <= 255:
             raise ValueError(f"{name}: give the number of its look, as armor_pieces shows them")
-        for s in side or (("right", "left") if piece in ("shoulder", "bicep", "forearm", "hand") else [""]):
-            out["cbTorso" if piece == "torso" else f"{s} {piece}".strip().title()] = f"Part {int(number):03}"  # the box with the armor class is called Torso, too
+        out += [(piece, s, int(number)) for s in side or (("right", "left") if piece in ("shoulder", "bicep", "forearm", "hand") else [""])]
     return out
 
 

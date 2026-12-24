@@ -1274,15 +1274,20 @@ def picture_of(things):
     return page
 
 
+WHOLE = "color", "metal"  # what colors all of it
+
+
 def asked(values):
-    """The settings of an item that only a new look can give: {"Glow": "green"}"""
-    return {name: value for name, value in values.items() if name.strip().lower() in ("glow", "blade", "trim", "grip", "gem", "runes", "handle", "hilt")}
+    """The settings of an item that only a new look can give: {"Glow": "green"}, and then its color, too"""
+    own = {name: value for name, value in values.items() if name.strip().lower() in ("glow", "blade", "trim", "grip", "gem", "runes", "handle", "hilt")}
+    return own | {name: value for name, value in values.items() if own and name.strip().lower() in WHOLE and not str(value).strip().isdigit()}
 
 
-def in_words(look):
-    """ "with a green glow and a gold trim" """
-    words = [f"{'no' if str(value).strip().lower() in ('', 'no', 'none', 'false') else 'a ' + str(value).strip()} {name.strip().lower()}" for name, value in look.items()]
-    return "with " + " and ".join(re.sub(r"^a (?=[aeiou])", "an ", re.sub(r"^a true ", "a ", w, flags=re.I)) for w in words)
+def in_words(look, what=""):
+    """ "gold longsword with a green glow and a silver trim" """
+    words = [f"{'no' if str(value).strip().lower() in ('', 'no', 'none', 'false') else 'a ' + str(value).strip()} {name.strip().lower()}" for name, value in look.items() if name.strip().lower() not in WHOLE]
+    color = [str(value).strip() for name, value in look.items() if name.strip().lower() in WHOLE][:1]
+    return " ".join([*color, *([what] if what else []), "with " + " and ".join(re.sub(r"^a (?=[aeiou])", "an ", re.sub(r"^a true ", "a ", w, flags=re.I)) for w in words)])
 
 
 class Need(NamedTuple):

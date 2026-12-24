@@ -312,7 +312,10 @@ class Forms:
             self.rest(0.25)
             return control_text(hwnd)
         if field["kind"] == "text":
-            return self._fill(hwnd, str(value))
+            got = self._fill(hwnd, str(value))
+            if got != str(value) and re.fullmatch(r"-?0*[.,]0+", str(value).strip()):
+                got = self._fill(hwnd, "0")  # boxes for numbers drop 0.00 without a word, but take 0
+            return got
         raise ValueError("That is a button: use press_button")
 
     def _set_color(self, field, value):

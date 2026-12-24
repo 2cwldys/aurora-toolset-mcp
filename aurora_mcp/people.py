@@ -991,14 +991,14 @@ def understood(sentence, items, creatures, files, haks=(), given="", there=None)
     return one.again() or one.settle()
 
 
-def told_of(person, fields, files, haks=()):
-    """What it is now, for the answer. fields: of the saved creature"""
+def told_of(person, fields, files, haks=(), first=""):
+    """What it is now, for the answer. fields: of the saved creature. first: what the answer begins with, if not that it was made"""
     rules, values = levels.Rules(haks), person.values
     side = next((name for name, pair in rules.alignments([]).items() if pair == (int(fields["LawfulChaotic"]), int(fields["GoodEvil"]))), "")
     who = [f"{levels.race_name(int(fields['Race']), rules)}{'' if values.get('Appearance') is None else ' ' + ('woman' if int(fields.get('Gender', 0)) else 'man')}", str(fields.get("Subrace") or ""),
            ", ".join(f"{rules.name(int(c['Class']))} {c['ClassLevel']}" for c in fields["ClassList"]), side]
     look = [f"{name.lower()} {values[name]}" for name in ("Head", "Skin", "Hair", "Tattoo", "Wings", "Tail", "Faction", "Portrait", "Sound Set") if name in values]
-    lines = [f"{'Made' if person.base else 'There already:' if person.ready else 'Changed'} {person.title!r}, blueprint {person.code}: {', '.join(filter(None, who))}."]
+    lines = [f"{first or ('Made' if person.base else 'There already:' if person.ready else 'Changed')} {person.title!r}{'' if first else f', blueprint {person.code}'}: {', '.join(filter(None, who))}."]
     lines += [f"Chosen or said: {'; '.join(look)}."] if look else []
     worn = [wardrobe.blueprint(str(i.get("EquippedRes") or i.get("TemplateResRef")).lower(), files, haks) for i in fields.get("Equip_ItemList", []) if i.struct_id < 1 << 14]
     names = [called({"FirstName": item.get("LocalizedName")}) for item in worn if item]
