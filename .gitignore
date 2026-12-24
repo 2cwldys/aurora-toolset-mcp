@@ -15,3 +15,7 @@ local_agent/models/
 WISHLIST.md
 # The user's choice not to be asked
 /dont_ask*
+# The texture upscaler: downloaded by upscaler/setup.cmd
+upscaler/packages/
+upscaler/model/
+*.onnx

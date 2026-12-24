@@ -72,6 +72,10 @@ Say what should move: "the lid opens", "the wheel turns all the time", "it looks
 sounds, from your files or made by the agent. Listen to them: the agent can't.
 Only use models, pictures and sounds that are yours or that you may use.
 
+## Sharper textures
+Say what should look sharper: a tileset, a monster, a weapon, all chainmail, or something you made. The agent makes the pictures larger on your graphics card
+and puts them into a hak of your own. Colors, seams and dyes stay. Run `upscaler\setup.cmd` once before, or let the agent do it. More: [upscaler](../upscaler).
+
 ## Stop: Ctrl+Alt+End
 Works from any program, and stops everything at once, even halfway through a step. It stays stopped. To go on, tell Claude to
 continue. There is no key for that, so it never starts again by accident.

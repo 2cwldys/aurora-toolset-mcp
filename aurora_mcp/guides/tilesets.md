@@ -21,6 +21,7 @@ First see whether an existing one does it: `list_tilesets`, `describe_tileset` w
    - `ground` says which ground of the base to use for one it doesn't have: `{"dirt": "grass"}`.
    - `pictures` tints or replaces the ground. The new picture counts for every tileset of the module that uses the same one, also for the base.
      A picture of your own must fit together at its edges.
+   - Sharper pictures for all of it: `sharpen_textures(["tileset:ttr01"], hak)`, called again until nothing is left. They also count for every tileset with the same ones.
    - `hide` takes buildings out of the palette only. Areas that have them keep them.
 4. `add_haks([hak], on_top=True)`; if the module has the hak already, `close_toolset` and `open_module`. Then `new_area` with the code, or `place`.
 Nothing is ever moved or taken out of a tileset, because areas count its tiles: old areas stay as they are. The files of the game and of

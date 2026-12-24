@@ -27,6 +27,7 @@ class Part:
 class Material:
     def __init__(self, name, color, picture, shines):
         self.name, self.color, self.picture, self.shines = name, color, picture, shines  # color: 0 to 1; picture: an RGBA image or None
+        self.of_game = None  # the name of the game's picture, if it is one
         self.ready = None  # what draw() made of it, for the next frame of a film
         self.numbers = None  # for a picture of the game that takes the player's colors: which color where
 
@@ -280,7 +281,7 @@ def draw(parts, size, view, margin=0.04, back=None, soft=True, frame=None):
     for part, spots in zip(parts, seen):
         look = part.material
         if look.ready is None or look.ready[0] is not look.picture or look.ready[1] != look.color:
-            image = look.image(256)
+            image = look.image(512)
             look.ready = look.picture, look.color, image.size, image.get_flattened_data()
         (across, down), pixels = look.ready[2:]
         for face in part.faces:

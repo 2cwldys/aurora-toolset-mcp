@@ -36,6 +36,7 @@ from module_check import objects_in
 import popups
 import preview
 import reference
+import sharper
 import tilebook
 import tilemix
 import tilesense
@@ -1418,6 +1419,28 @@ def make_monster(hak: str, code: str, name: str, moves_like: str, model: str | N
     files, said, parts, face, film = monsters.monster(code, name, model, moves_like, size, description, cells, functools.partial(table_for, hak), None, textures,
                                                       movements, sounds, movements_file)
     return into_hak(hak, files, said, parts, face) + ([picture(film)] if film else [])
+
+
+@tool
+def sharpen_textures(what: list[str], hak: str | None = None, times: Literal[2, 4] = 4, largest: Literal[512, 1024, 2048] = 1024) -> Any:
+    """Make textures 2 or 4 times as large with an AI model for game textures, on the user's graphics card: same colors, pattern, seams, cutouts and dye
+    colors, only sharper. For anything: "c_troll" (all of a model), "Ogre", "Chest1", "wswls_t_011", "pmh0_chest005", a picture "tcn01_roof01",
+    "wswls_*", "tileset:tcn01", "hak:my_things" (all you made there). They go into your hak under the same names, so everything that uses them gets
+    sharp, and the originals stay. Without hak: as .png, to paint on or to use in Blender. largest: pixels of a side. A long job stops after a
+    minute and says what is left: call it again the same way. Look at the picture: old, new, and both from near. Then add_haks([hak], on_top=True)."""
+    names, there = sharper.names_for(what, ([Path(hak).stem] if hak and hakbox.hak_path(hak).is_file() else []) + module_haks())
+    files, left, said, page = sharper.sharpen(names, there, times, largest, as_png=not hak)
+    if left:
+        said.append(f"{len(left)} are left. Call it again the same way: it goes on where it stopped.")
+    if hak and files:
+        answer = into_hak(hak, files, said)
+    else:
+        folder = DATA / "for_blender" / "textures"
+        folder.mkdir(parents=True, exist_ok=True)
+        for name, data in files.items():
+            (folder / name).write_bytes(data)
+        answer = "\n".join([*said, f"In {folder}: {', '.join(list(files)[:20])}" if files else "Nothing was written."])
+    return [answer, picture(page)] if page else answer
 
 
 @tool

@@ -53,7 +53,7 @@ PICTURE = re.compile(r'(!\[[^\]]*\]\(|<img\b[^>]*?\bsrc=")([^)"\s]+)')
 def sources():
     """{page name: file}"""
     pages = {path.stem: path for path in sorted(HERE.glob("*.md"))}
-    pages.update({name: ROOT / f"{name}.md" for name in ("README",) if (ROOT / f"{name}.md").exists()})
+    pages.update({name: ROOT / f"{name}.md" for name in ("README", "LICENSE") if (ROOT / f"{name}.md").exists()})
     pages.update({f"Guide-{path.stem}": path for path in sorted(GUIDES.glob("*.md"))})
     pages.update({f"Update-{path.stem[:4]}": path for path in sorted(NOTES.glob("[0-9]*.md"))})
     if (NOTES / "README.md").is_file():

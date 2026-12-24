@@ -26,9 +26,23 @@ def short(name, most=13):  # its pictures get _1, _2 behind it, and 16 is the mo
     return name
 
 
+def read(path):
+    """A .glb. A material called game:NAME gets that picture of the game, which then needs no file of its own"""
+    parts = glb.read(path)
+    for material in {id(p.material): p.material for p in parts}.values():
+        if material.name.lower().startswith("game:"):
+            name = re.sub(r"\.\d+$", "", material.name[5:].strip().lower())
+            ending = next((e for e in ("dds", "tga") if f"{name}.{e}" in game()), None)
+            if not ending:
+                near = difflib.get_close_matches(name, [n[:-4] for n in game() if n.endswith((".dds", ".tga"))], 6, 0.6)
+                raise ValueError(f"The game has no picture {name!r} for the material {material.name}." + (f" Similar: {', '.join(near)}" if near else ""))
+            material.picture, material.of_game, material.color = read_picture(game()[f"{name}.{ending}"], f"{name}.{ending}"), name, (1, 1, 1, 1)
+    return parts
+
+
 def opened(path, height=None, up=2, skip=None):
     """The parts of a .glb, as tall as wanted, and what to say about it. skip: how the names of objects begin that were only a help"""
-    parts, said = [p for p in glb.read(path) if not (skip and p.name.lower().startswith(skip))], []
+    parts, said = [p for p in read(path) if not (skip and p.name.lower().startswith(skip))], []
     if not parts:
         raise ValueError(f"There is nothing new in {path}: every object is called {skip}...")
     low, high = glb.box(parts)
@@ -69,7 +83,9 @@ def pictures(parts, name):
     """[the picture's name for each part], {file: bytes}"""
     names, files = [], {}
     for n, part in enumerate(parts):
-        names.append(name if n == 0 else f"{name}_{n}")
+        names.append(part.material.of_game or (name if n == 0 else f"{name}_{n}"))
+        if part.material.of_game:
+            continue
         files[f"{names[-1]}.dds"] = dds(part.material.image())
     return names, files
 
@@ -225,7 +241,7 @@ def placeable(code, title, path, height=None, solid=True, use="static", haks=(),
     code = short(code)
     parts, said = opened(path, height)
     low, high = glb.box(parts)
-    raw, shift = glb.box(glb.read(path)), (0.0, 0.0, 0.0)
+    raw, shift = glb.box(read(path)), (0.0, 0.0, 0.0)
     scale = height / (raw[1][2] - raw[0][2]) if height else 1.0
     if not (low[0] - 0.05 <= 0 <= high[0] + 0.05 and low[1] - 0.05 <= 0 <= high[1] + 0.05):
         shift = -(low[0] + high[0]) / 2, -(low[1] + high[1]) / 2, 0.0
@@ -239,7 +255,7 @@ def placeable(code, title, path, height=None, solid=True, use="static", haks=(),
     moved, film, films = bool(wanted or glb.animations(path)), None, []
     if moved or use != "static":  # what can be hit or used gets states
         by_material = {p.material.name + str(p.material.color): bitmap for p, bitmap in zip(parts, names)}
-        pieces = [p.moved(lambda q: tuple(v * scale + d for v, d in zip(q, shift))) for p in glb.read(path)]
+        pieces = [p.moved(lambda q: tuple(v * scale + d for v, d in zip(q, shift))) for p in read(path)]
         bones, grouped, made, by_bone, told = things.moving(code, pieces, path, wanted, scale, shift, high[2], True)
         nodes, films = things.written(code, bones, grouped, made, by_bone, lambda m: by_material[m.name + str(m.color)])
         said += told
@@ -685,7 +701,7 @@ def suit(path):
     """{part of the body: [Part] in its joint's own directions} of an armor that was modeled around the figure"""
     model_body = "pfh0" if "female" in str(path).lower() else "pmh0"
     out, strange = {}, set()
-    for p in glb.read(path):
+    for p in read(path):
         if p.name.lower().startswith("body"):
             continue  # the figure itself
         if not (part := part_of(p.name)):

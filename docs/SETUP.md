@@ -44,6 +44,9 @@ Optional. The [tile maker](../nwntilemaker) by Gryphoth needs two programs that 
 
 Then ask: `Make a tileset of a desert town with two houses and a well, and add it to this module.`
 
+## Sharper textures
+Optional: run `upscaler\setup.cmd` once. It downloads about 90 MB into its own folder. More: [upscaler](../upscaler).
+
 ## The original game's scripts, to search
 Optional, for scripters: `git submodule update --init --depth 1 submodules/NWNEEGameData submodules/nwscript_utility_scripts`.
 The agent can then look up how the original game does something. More, and whose work it is: [submodules](../submodules).

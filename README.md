@@ -294,8 +294,11 @@ Everything you make stays on your computer: git ignores your models, pictures an
 
 - **Placeables:** scenery, things that react to clicks, and containers.
 - **They can move:** a chest that opens, a mill that never stops, an altar that lights up at a click.
+- **Real textures:** the game's own by name, so that a mill has the same wood and stone as the village, or photo textures.
 - **People walk around them,** and through an arch if there is room.
 - **Your own hak** holds everything: model, pictures, walk map, table row and blueprint.
+
+<img src="docs/images/moving.gif" alt="A windmill turns and a crystal floats over a stone altar beside an iron bound chest, in the Aurora toolset" width="70%">
 
 > *Forge a longsword with glowing blue runes, and give it to the captain of the guard.*
 
@@ -334,6 +337,19 @@ Left the icons on a grid like the inventory's, right three guards in the toolset
 - **New colors, pictures and sounds** for any creature, without modeling.
 - **Checked before it is written:** the bones, the moment of the blow and the steps stay as the game needs them.
 - **You can bring your own models** as `.glb` files, from Blender or any other program.
+
+### Sharper textures, for old things too
+
+> *Make the textures of the city tileset and of all chainmail four times as sharp.*
+
+<img src="docs/images/sharper.jpg" alt="Roof shingles, a cuirass and chainmail of the game, each before and after: the same picture, but sharp from near" width="100%">
+
+- **For anything:** tilesets, buildings, monsters, weapons and armor of the game, and what the agent made.
+- **It matches:** same colors, same pattern, no seams, and armor still takes its dyes.
+- **It runs on your own graphics card,** about a second for a small picture. Nothing is sent anywhere.
+- **Your game stays as it is:** the sharp pictures are in a hak of your own.
+
+**Once before the first time:** run **`upscaler\setup.cmd`**, a download of about 90 MB. More about the [upscaler](upscaler).
 
 **To let the agent model by itself:** connect a Blender tool, with [three commands](submodules#set-up-rust-blender-mcp).
 
@@ -424,11 +440,7 @@ All of it, with the agent's guides and a list of all tools, is in the **[wiki](h
 
 <div align="center">
 
-[GPLv3](LICENSE). The bundled packages in `vendor` and the projects in `submodules` keep their own licenses.<br>
-Tile maker by **Gryphoth** · [rust-blender-mcp](https://github.com/EL4CTEO/rust-blender-mcp) by EL4CTEO · [baku](https://github.com/anomalyco/baku) by anomalyco<br>
-[NWNEEGameData](https://github.com/Finaldeath/NWNEEGameData) and [nwscript_utility_scripts](https://github.com/Finaldeath/nwscript_utility_scripts) by Finaldeath<br>
-[nwnexplorer](https://github.com/virusman/nwnexplorer) by Edward T. Smith and the Open Knights Consortium, kept by virusman<br>
-Whose work is what, and what each license asks: [submodules](submodules)
+**[License](LICENSE.md)**
 
 <sub>A fan project, not made or endorsed by BioWare, Beamdog or Anthropic.<br>
 Neverwinter Nights and the Aurora toolset belong to their owners.</sub>

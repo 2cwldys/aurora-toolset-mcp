@@ -5,12 +5,25 @@ Everything here goes: model it in Blender, export a `.glb`, call one tool, `add_
 ## In Blender
 - Meters, z up, the front looks to -y (Blender's front view, numpad 1). A person is 1.8 m tall. Placeables stand on z = 0, their middle at the origin.
 - 300 to 2000 triangles for a thing people see often, up to 5000 for a centerpiece. Paint small details instead of modeling them.
-- One picture per material, its base color, best 128, 256 or 512 pixels. Only the base color counts (a picture, or a plain color), and emission: a
+- One picture per material, its base color, best 512 pixels, or 1024 for large and near things (see Good textures). Only the base color counts (a picture, or a plain color), and emission: a
   material that emits shines at night. Metal, roughness, normals and procedural nodes are lost: bake them into the base color first.
 - Unwrap everything (UVs), or the pictures don't show. Repeat a picture every 1 to 2 m on small things, so that wood and stone look like the game's.
 - The game's look: muted colors, painted light and grain, sturdy shapes. Look at the result beside something of the game.
 - 2 to 6 materials. Join what doesn't move. No loose or doubled faces, normals outside.
 - `file` export, preset godot or web, or `bpy.ops.export_scene.gltf(filepath=..., export_format='GLB', export_apply=True)`. No Draco compression.
+
+## Good textures
+Plain colors look like a toy beside the game's things. Give everything a real picture:
+- **The game's own, the best match:** name the material `game:tcn01_roof11`. Then it gets that picture of the game and needs no file. In Blender it
+  stays white; the answer's picture shows it. Good ones: tcn01_stone20 and _stone01 (walls), _stone18 (rough plaster), _roof11 (shingles), _roof20 (clay tiles),
+  ttr01_wood01 (planks), tde01_wall9h (dark stone), tcn01_cloth01 (sack cloth). `describe_tileset` names a tileset's: take those of the tileset it will stand in.
+- **Photo textures:** with the server `blender`, `assets` finds free ones (Poly Haven, CC0) for wood, iron, leather. Tint them darker and less colorful.
+- **One picture for all of a detailed thing:** unwrap it a second time without overlaps, bake color and soft shadows (ambient occlusion, times 0.85) into
+  one 1024 picture. Shadows in the corners make the most difference. If the picture is much darker than the game's, brighten it: they have no light of their own.
+- Size: the picture repeats every 2 m on walls (UV = meters x 0.5), every 1 m on small things. Boards run along the beam: turn the UVs for upright ones.
+- **Old or blurry ones:** `sharpen_textures(["my_mill"], hak)` makes them 4 times as large and keeps color, seams and dye colors. It takes a picture, model, creature,
+  placeable, `tileset:tcn01`, `hak:my_things` or `wswls_*`. Whoever wants a sharper world gets a hak with it. If the answer says the upscaler isn't
+  here, ask the user about the download first. 1024 is enough for nearly everything. Without hak it writes .png files, to paint on.
 
 ## Placeables
 `make_placeable(hak, code, name, model)`, for example `make_placeable("my_things", "my_well", "Roofed Well", "C:/work/well.glb", use="usable")`.

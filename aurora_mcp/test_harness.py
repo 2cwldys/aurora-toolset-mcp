@@ -41,6 +41,7 @@ import module_check
 import palette
 import popups
 import preview
+import sharper
 import shield
 import terrain
 import tilebook
@@ -414,6 +415,72 @@ class Tests(unittest.TestCase):
         (HOME / "no.glb").write_bytes(b"not a model at all")
         with self.assertRaisesRegex(ValueError, "no .glb"):
             glb.read(HOME / "no.glb")
+
+    def test_a_material_of_the_game(self):
+        """game:NAME takes a picture of the game: no file of its own, and a wrong name is told"""
+        grain = Image.new("RGBA", (64, 64), "#804020")
+        grain.paste("#c08040", (0, 0, 32, 32))
+        there = {"tcn01_wood04.dds": tilemix.dds(grain), "tcn01_roof01.dds": b""}
+        path, read = HOME / "barn.glb", glb.read
+
+        def named(name):
+            return lambda file: [setattr(p.material, "name", name) or p for p in read(file)]
+        path.write_bytes(glb_of([((0, 0, 1), (1, 1, 1), 0)]))
+        with mock.patch.object(modelbox, "game", lambda: there):
+            with mock.patch.object(glb, "read", named("game:TCN01_wood04.001")):
+                parts, _ = modelbox.opened(path)
+            self.assertEqual((parts[0].material.of_game, parts[0].material.picture.size, parts[0].material.color), ("tcn01_wood04", (64, 64), (1, 1, 1, 1)))
+            self.assertEqual(modelbox.pictures(parts, "my_barn"), (["tcn01_wood04"] * len(parts), {}))
+            with mock.patch.object(glb, "read", named("game:tcn01_wod04")), self.assertRaisesRegex(ValueError, "Similar: tcn01_wood04"):
+                modelbox.opened(path)
+        self.assertEqual(modelbox.opened(path)[0][0].material.of_game, None)
+
+    def test_sharper_textures(self):
+        """Which pictures belong to a name, and that a long job goes on where it stopped. The model itself is played by a plain enlargement."""
+        grain = Image.effect_noise((64, 64), 60).convert("RGBA")
+        numbers = Image.new("L", (64, 64), 4)
+        numbers.paste(2, (0, 0, 32, 64))
+        clear = Image.new("L", (64, 64), 1)
+        clear.paste(0, (0, 0, 64, 8))
+        box = modelbox.mesh(glb.Part(glb.Material("m", (1, 1, 1, 1), None, False), [(0, 0, 0), (1, 0, 0), (0, 0, 1)], [(0, 1, 0)] * 3, [(0, 0)] * 3, [(0, 1, 2)]), "g", "x", "aa_wood")
+        there = {"aa_wood.dds": tilemix.dds(grain), "aa_plain.dds": tilemix.dds(Image.new("RGBA", (64, 64), "red")), "aa_big.dds": tilemix.dds(grain.resize((1024, 1024))),
+                 "aa_steel.plt": modelbox.plt(grain.convert("L"), numbers, clear), "iwaa_icon.tga": b"", "x.mdl": modelbox.model("x", [box]),
+                 "aa01.set": b"[TILE0]\nModel=X\n[TILE1]\nModel=x\n"}
+        files = mock.Mock(get=there.get)
+        with mock.patch.object(monsters, "Files", lambda haks: files), mock.patch.object(sharper, "game", lambda: there):
+            for wish, found in (("aa_wood.dds", ["aa_wood"]), ("X", ["aa_wood"]), ("tileset:aa01", ["aa_wood"]), ("*aa_*", ["aa_big", "aa_plain", "aa_steel", "aa_wood"])):
+                self.assertEqual(sharper.names_for([wish], ())[0], found)
+            with self.assertRaisesRegex(ValueError, "no tileset"):
+                sharper.names_for(["tileset:zz"], ())
+            names = sharper.names_for(["aa_*"], ())[0]
+        folder, asked = HOME / "upscaler", []
+        with mock.patch.object(sharper, "FOLDER", folder), self.assertRaisesRegex(ValueError, "ask the user"):
+            sharper.sharpen(names, files)
+
+        def one_picture(command, **_):
+            """What upscale.py does in the time it has: one picture for each call"""
+            job = json.loads(Path(command[-1]).read_text("utf-8"))
+            asked.append(len(job["pictures"]))
+            old, new = job["pictures"][0]
+            with Image.open(old) as picture:
+                picture.resize((256, 256)).save(new)
+            return mock.Mock(returncode=0, stdout=json.dumps({"runs_on": "CPU"}) + "\n" + json.dumps({"done": new, "share": 0.5}) + "\n", stderr="")
+        for name in ("model", "packages"):
+            (folder / name).mkdir(parents=True)
+        with mock.patch.object(sharper, "FOLDER", folder), mock.patch.object(sharper, "KEPT", HOME / "sharper"), mock.patch.object(sharper.subprocess, "run", one_picture):
+            done, left, said, page = sharper.sharpen(names, files, most=1024)
+            self.assertEqual((list(done), left), (["aa_steel.plt"], ["aa_wood"]))
+            self.assertRegex(" ".join(said), "1 of 2 pictures.*Large enough already: aa_big.*Only a color.*aa_plain.*milder")
+            done, left, _, page = sharper.sharpen(names, files, most=1024)
+            self.assertEqual((sorted(done), left, asked), (["aa_steel.plt", "aa_wood.dds"], [], [2, 1]))
+            sharper.sharpen(names, files, most=1024)
+            self.assertEqual(len(asked), 2)  # everything is kept
+            self.assertEqual(list(sharper.sharpen(["aa_wood"], files, most=1024, as_png=True)[0]), ["aa_wood.png"])
+        self.assertEqual(tilemix.read_picture(done["aa_wood.dds"], "aa_wood.dds").size, (256, 256))
+        light, colors, seen = sharper.read_plt(done["aa_steel.plt"])
+        self.assertEqual((light.size, colors.getpixel((10, 200)), colors.getpixel((250, 200)), seen.getpixel((9, 9)), seen.getpixel((9, 99))), ((256, 256), 2, 4, 0, 1))
+        self.assertEqual({v for _, v in colors.crop((0, 40, 256, 256)).getcolors()}, {2, 4})  # no number in between, which would be another color
+        self.assertEqual(page.size, (1200, 600))
 
     def chest(self, named, back=0.0):
         """A box with a lid on it, as a .glb with names. back: where the lid has its origin"""

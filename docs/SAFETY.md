@@ -27,7 +27,8 @@ flowchart LR
   nothing else is done until it is answered. It is told to ask you before anything is overwritten or deleted.
 - **Only its own leftovers are removed.** The toolset leaves `modules\tempN` folders behind. Those of the agent's sessions are
   removed, if everything in them was saved. Folders of your own sessions are never touched.
-- **Nothing goes online.** The server makes no internet connections.
+- **Nothing goes online.** The server makes no internet connections. The optional texture upscaler is downloaded once, by its own setup, after you agree;
+  its files are checked, and it works without the internet from then on.
 
 ## What it changes in the running toolset
 The toolset sometimes throws the mouse to the middle of the screen and pulls itself to the front. In the copy the agent starts,

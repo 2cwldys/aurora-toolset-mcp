@@ -362,7 +362,7 @@ def monster(code, title, path, like, size=1.0, about=None, cells=None, tables=No
         raise ValueError("textures repaint the creature itself. A model of your own has its pictures from Blender")
     if path:
         said = modelbox.opened(path, skip=("base_", "bone_"))[1]
-        whole = [p.moved(FACING, FACING) for p in glb.read(path) if not p.name.lower().startswith(("base_", "bone_"))]
+        whole = [p.moved(FACING, FACING) for p in modelbox.read(path) if not p.name.lower().startswith(("base_", "bone_"))]
     else:
         whole, names_of = donor(bones, textures)
         said = [f"The body of {label} itself. Its pictures: {', '.join(names_of)}." + (" Its flames, lights and smoke are left out." if effects(base) else "")]
