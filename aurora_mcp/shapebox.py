@@ -73,7 +73,7 @@ class Builder:
     """Collects triangles: each lies in a Field, and belongs to an object by its name. seed: for what is made by chance; sides: how many, if somebody says it"""
     def __init__(self, main, trim, seed=0, sides=None):
         self.main, self.trim, self.plain, self.seed, self.sides = main, trim, main and main.with_(), seed, sides
-        self.faces, self.name, self.place, self.prefix = [], "body", STILL, ""  # prefix: before the names of what moves, if there are several things
+        self.faces, self.name, self.place, self.prefix, self.size, self.other = [], "body", STILL, "", 1.0, None  # prefix: before the names of what moves, if there are several things; size: of all of it
 
     # ---- what things are made of ----
     @staticmethod
@@ -119,7 +119,8 @@ class Builder:
                 ways[p] = tuple(a + b for a, b in zip(ways[p], flat))
         if smooth:
             for n, (name, field, rows) in enumerate(self.faces[first:], first):
-                self.faces[n] = name, field, [(p, glb.unit(ways[p]) if any(ways[p]) else way, laid) for p, way, laid in rows]
+                flat = glb.unit(across(*(p for p, _, _ in rows)))
+                self.faces[n] = name, field, [(p, way if dot(way := glb.unit(ways[p]), flat) > 0.4 else flat, laid) for p, _, laid in rows]
 
     @staticmethod
     def towards(way, roll=0.0):
@@ -157,6 +158,7 @@ class Builder:
     def block(self, wide, deep, high, look=None, at=(0, 0, 0), turn=(0, 0, 0), edge=None, looks=None, without=()):
         """A box whose base has its middle at a spot. edge: how much is taken off its edges. looks: other ones for "top", "bottom", "front", "back", "left", "right" """
         look, looks, e = look or self.main, looks or {}, min(0.014, 0.1 * min(wide, deep, high)) if edge is None else edge
+        e = 0 if e < 0.002 * self.size else e  # nobody sees it
         x, y, z = wide / 2, deep / 2, high
         sides = {"front": ((0, -1, 0), (1, 0, 0), (0, 0, 1), (-x, -y, 0), wide, high), "back": ((0, 1, 0), (-1, 0, 0), (0, 0, 1), (x, y, 0), wide, high),
                  "right": ((1, 0, 0), (0, 1, 0), (0, 0, 1), (x, -y, 0), deep, high), "left": ((-1, 0, 0), (0, -1, 0), (0, 0, 1), (-x, y, 0), deep, high),
@@ -164,15 +166,15 @@ class Builder:
         on = lambda side, p: (dot(less(p, side[3]), side[1]), dot(less(p, side[3]), side[2]))
         at_ = lambda side, u, v: tuple(o + r * u + s * v for o, r, s in zip(side[3], side[1], side[2]))
         with self.put(at, turn):
-            fields = {}
+            fields, cuts = {}, lambda long: max(1, math.ceil(long / LARGE))
+            steps = lambda long: [e, *(long * n / cuts(long) for n in range(1, cuts(long))), long - e]
             for name, side in sides.items():
                 if name in without:
                     continue
                 normal, _, _, _, w, h = side
-                many, rows = max(1, math.ceil(w / LARGE)), max(1, math.ceil(h / LARGE))
+                many, rows = cuts(w), cuts(h)
                 fields[name] = field = self.field(w / many, h / rows, looks.get(name, look), False, many * rows == 1 and e > 0, normal)
-                us = [e, *(w * n / many for n in range(1, many)), w - e]
-                vs = [e, *(h * n / rows for n in range(1, rows)), h - e]
+                us, vs = steps(w), steps(h)
                 for n in range(many):
                     for m in range(rows):
                         self.quad(field, [(at_(side, u, v), normal, (u - w * n / many, v - h * m / rows)) for u, v in
@@ -181,19 +183,24 @@ class Builder:
                 return
             names = list(sides)
             by_way = {side[0]: name for name, side in sides.items()}
-            inside = lambda field, laid: (min(field.wide, max(0, laid[0] % field.wide if laid[0] > field.wide else laid[0])), min(field.high, max(0, laid[1] % field.high if laid[1] > field.high else laid[1])))
+
+            def laid(name, spots):
+                """Where they lie in the picture of a side: each part of a long one has the same picture"""
+                field, spots = fields[name], [on(sides[name], p) for p in spots]
+                piece = [math.floor(sum(q[k] for q in spots) / len(spots) / long) * long for k, long in enumerate(field[:2])]
+                return [tuple(min(long, max(0, q[k] - piece[k])) for k, long in enumerate(field[:2])) for q in spots]
             for name, side in sides.items():
                 normal, right, up, _, w, h = side
-                for way, (a, b) in ((right, ((w - e, e), (w - e, h - e))), (up, ((e, h - e), (w - e, h - e))),
-                                    (tuple(-v for v in right), ((e, e), (e, h - e))), (tuple(-v for v in up), ((e, e), (w - e, e)))):
+                us, vs = steps(w), steps(h)
+                for way, rows in ((right, [(w - e, v) for v in vs]), (up, [(u, h - e) for u in us]), (tuple(-v for v in right), [(e, v) for v in vs]), (tuple(-v for v in up), [(u, e) for u in us])):
                     other = by_way[tuple(v + 0 for v in way)]
                     if names.index(name) > names.index(other) or name not in fields and other not in fields:
                         continue
-                    first = [at_(side, *a), at_(side, *b)]
-                    second = [tuple(p + (w_ - n) * e for p, w_, n in zip(q, way, normal)) for q in first]
-                    own, mine = (side, fields[name]) if name in fields else (sides[other], fields[other])
-                    ends = first + second[::-1]
-                    self.quad(mine, [(p, n, inside(mine, on(own, p))) for p, n in zip(ends, (normal, normal, way, way))])
+                    for a, b in zip(rows, rows[1:]):  # cut where the sides are, or there would be gaps
+                        first = [at_(side, *a), at_(side, *b)]
+                        ends = first + [tuple(p + (w_ - n) * e for p, w_, n in zip(q, way, normal)) for q in first[::-1]]
+                        mine = name if name in fields else other
+                        self.quad(fields[mine], list(zip(ends, (normal, normal, way, way), laid(mine, ends))))
             for sx in (-1, 1):
                 for sy in (-1, 1):
                     for sz in (0, 1):
@@ -203,12 +210,17 @@ class Builder:
                         corner, up = (sx * x, sy * y, sz * z), 2 * sz - 1
                         three = [((corner[0], corner[1] - sy * e, corner[2] - up * e), (sx, 0, 0)), ((corner[0] - sx * e, corner[1], corner[2] - up * e), (0, sy, 0)),
                                  ((corner[0] - sx * e, corner[1] - sy * e, corner[2]), (0, 0, up))]
-                        self.face(fields[name], [(p, n, inside(fields[name], on(sides[name], p))) for p, n in three])
+                        self.face(fields[name], [(p, n, uv) for (p, n), uv in zip(three, laid(name, [p for p, _ in three]))])
+
+    @staticmethod
+    def round(radius):
+        """How many sides something round gets"""
+        return 8 if radius < 0.05 else 10 if radius < 0.12 else 14 if radius < 0.34 else 18 if radius < 0.8 else 24
 
     def turned(self, profile, look=None, at=(0, 0, 0), turn=(0, 0, 0), sides=None, low=None, high=None, smooth=True, squash=1.0):
         """A body turned around its height: [(radius, height)] from below. low, high: how its ends look, else they stay open; squash: how deep it is for its width"""
         look, most = look or self.main, max(r for r, _ in profile)
-        sides = sides or (8 if most < 0.05 else 10 if most < 0.12 else 14 if most < 0.35 else 18 if most < 0.8 else 24)
+        sides = sides or self.round(most)
         long = [0.0]
         for a, b in zip(profile, profile[1:]):
             long.append(long[-1] + math.dist(a, b))
@@ -305,7 +317,7 @@ class Builder:
                 for a, b in zip(row, row[1:]):
                     self.face(page, [(p, way, (r, r)), *((s, way, (r + dot(less(s, p), row[0][1]), r + dot(less(s, p), cross(way, row[0][1])))) for s, _ in (a, b))])
 
-    def beam(self, start, end, wide, deep=None, look=None, edge=None, roll=0.0, without=("bottom", "top")):
+    def beam(self, start, end, wide, deep=None, look=None, edge=None, roll=0.0, without=()):
         """A square bar from one spot to another; wide: of what is level, deep: of the other side"""
         with self.put(start, axes=self.towards(less(end, start), roll)):
             self.block(wide, deep or wide, math.dist(start, end), look or self.trim, edge=edge, without=without)
@@ -322,7 +334,7 @@ class Builder:
             field = self.field(max(p[0] for p in outline) - left, max(p[1] for p in outline) - low, look)
             for three in ears(outline):
                 for side in (-1, 1):
-                    self.face(field, [((x, side * 0.002, z), (0, side, 0), (x - left, z - low)) for x, z in (outline[n] for n in three)])
+                    self.face(field, [((x, 0, z), (0, side, 0), (x - left, z - low)) for x, z in (outline[n] for n in three)])
 
     def cloth(self, wide, high, look=None, at=(0, 0, 0), turn=(0, 0, 0), end=lambda x: 0.0, sway=0.03, many=8):
         """Cloth that hangs from its upper edge, in folds. at: the middle of that edge; end: how much shorter it is at a spot, -1 to 1 from left to right"""
@@ -341,7 +353,7 @@ class Builder:
                     for side in (-1, 1):
                         slope = (four[1][0][1] - four[0][0][1]) / (wide / many)
                         way = glb.unit((-slope * side * -1, side, 0))
-                        self.quad(field, [((p[0], p[1] + side * 0.002, p[2]), way, uv) for p, uv in four])
+                        self.quad(field, [(p, way, uv) for p, uv in four])
 
     def ring(self, radius, thick, look=None, at=(0, 0, 0), turn=(0, 0, 0), many=16, sides=6):
         with self.put(at, turn):
