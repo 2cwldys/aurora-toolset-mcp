@@ -1350,12 +1350,14 @@ def make_placeable(hak: str, code: str, name: str, model: str, height: float | N
 
 @tool
 def make_item(hak: str, code: str, name: str, model: str, base: str, height: float | None = None, colors: dict[str, int] | None = None,
-              description: str | None = None, icon_view: list[float] | None = None, face: Literal["man", "woman"] | None = None):
+              description: str | None = None, icon_view: list[float] | None = None, face: str | None = None):
     """Make a new look for an item from a 3D model (.glb; read guide('models') first), in a hak of your own: the model in the hand, on the body and on
     the ground, the inventory icon in the right size, and a blueprint. base: a base item such as longsword, smallshield, helmet, miscmedium, amulet:
     it decides the damage, the slot and the size of the icon. height in meters, else as modeled. Shields, weapons: the grip is the origin. Materials
     named metal1, metal2, cloth1, cloth2, leather1 or leather2 take the item's colors on a helmet: colors {"metal1": 3}. icon_view: [turn, tilt] in
-    degrees, if the icon should show it from another side. face: puts one into an open helmet, since the game hides the head under it. Then add_haks([hak], on_top=True); the item is in the palette. edit_blueprint with copy_of=code gives it magic."""
+    degrees, if the icon should show it from another side. The game takes away the head under a
+    helmet. So every helmet with an opening gets a face inside, by itself: face chooses "man", "woman" or a head of the game such as "pmd0_head002"; or
+    model one, in an object named face. Then add_haks([hak], on_top=True); the item is in the palette. edit_blueprint with copy_of=code gives it magic."""
     files, said, parts, shown_icon = modelbox.item(code, name, model, base, hak, module_haks(), height, icon_view and tuple(icon_view), description, colors,
                                                    table_for(hak, "baseitems"), face)
     return into_hak(hak, files, said, parts, shown_icon)

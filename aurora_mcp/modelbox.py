@@ -492,6 +492,78 @@ def base_item(table, wanted):
     return rows[-1]
 
 
+def head_for(face):
+    """The game's head for an open helmet: of a man, a woman, or a certain one"""
+    name = {None: "pmh0_head001", "man": "pmh0_head001", "woman": "pfh0_head001"}.get(face, str(face).lower())
+    if not re.fullmatch(r"p[mf][a-z]\d_head\d{3}", name) or f"{name}.mdl" not in game():
+        some = sorted(n[:-4] for n in game() if re.fullmatch(r"p[mf][hdego]0_head00[1-4]\.mdl", n))
+        raise ValueError(f"face is man, woman, or a head of the game: {', '.join(some)}")
+    return of_game(name)
+
+
+def tucked(head, parts):
+    """The head with everything under the metal: hair that would stick through it is pushed in"""
+    low, high = glb.box(head)
+    middle = tuple((a + b) / 2 for a, b in zip(low, high))
+    minus = lambda a, b: (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+    cross = lambda a, b: (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+    dot = lambda a, b: a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+    metal = []
+    for p in parts:
+        for a, b, c in p.faces:
+            start = minus(p.spots[a], middle)
+            one, two = minus(p.spots[b], p.spots[a]), minus(p.spots[c], p.spots[a])
+            metal.append((start, one, two, cross(start, one)))
+    done = {}
+
+    def under(spot):
+        key = tuple(round(v, 5) for v in spot)
+        if key not in done:
+            way, near = minus(spot, middle), 1.0
+            for start, one, two, side in metal:  # where the line from the middle to this spot goes through the metal
+                across = cross(way, two)
+                flat = dot(one, across)
+                if abs(flat) < 1e-12:
+                    continue
+                u = -dot(start, across) / flat
+                if u < -1e-6 or u > 1 + 1e-6:
+                    continue
+                v = -dot(way, side) / flat
+                if v < -1e-6 or u + v > 1 + 1e-6:
+                    continue
+                far = -dot(two, side) / flat
+                if 0.3 < far < near:
+                    near = far
+            done[key] = spot if near == 1.0 else tuple(m + w * near * 0.95 for m, w in zip(middle, way))
+        return done[key]
+    return [p.moved(under) for p in head]
+
+
+def openings(parts, head, much=0.8):  # a larger head would also show through the metal of a tight helmet
+    """From where one sees into a helmet: the head is put in, much times as large, and looked for from all sides. A slit for the eyes counts."""
+    from PIL import Image
+    low, high = glb.box(head)
+    middle = [(a + b) / 2 for a, b in zip(low, high)]
+    chin = low[2] + 0.2 * (high[2] - low[2])  # what is under it is in the armor
+    probe = [p.moved(lambda q: tuple(m + (max(v, chin) if n == 2 else v) * much - m * much for n, (v, m) in enumerate(zip(q, middle)))) for p in head]
+    for p in probe:
+        p.material = glb.Material("probe", (1, 0, 0, 1), None, False)
+    shell = []
+    for p in parts:
+        clear = p.material.image(128).getchannel("A")
+        white = glb.Material("shell", (1, 1, 1, 1), Image.merge("RGBA", (*[Image.new("L", clear.size, 255)] * 3, clear)), False)
+        shell.append(glb.Part(white, p.spots, p.normals, p.laid, p.faces))
+    out = []
+    for name, view in (("the front", (0, 0)), ("the front", (0, 25)), ("one side", (50, 5)), ("one side", (90, 0)), ("the other side", (-50, 5)), ("the other side", (-90, 0)),
+                       ("behind", (180, 10)), ("above", (0, 85))):
+        eye = glb.angle(*view)
+        page = glb.draw([*shell, *probe], (110, 110), eye, soft=False, frame=probe)
+        red = sum(1 for r, g, _, a in page.get_flattened_data() if a and r > 40 and g < r / 4)
+        if red > 25 and name not in out:  # of 12100
+            out.append(name)
+    return out
+
+
 def item(code, title, path, base, hak, haks=(), height=None, view=None, about=None, colors=None, table=None, face=None):
     """-> ({file: bytes}, [what to say], [parts], its icon)"""
     code = short(code)
@@ -520,11 +592,24 @@ def item(code, title, path, base, hak, haks=(), height=None, view=None, about=No
     colors, numbers = checked_colors(colors), None
     if face and not on_body:
         raise ValueError("face is for helmets")
-    if face:
-        plain = one_sheet(parts)  # for the icon
-        parts += of_game(f"{'pfh0' if face == 'woman' else 'pmh0'}_head001")
-        said.append("With a face inside. Its skin and hair have the colors of the wearer, but it is the same face for everybody." if dye(parts[0].material) is not None
-                    else "With a face inside, always in the same color: name the helmet's materials after the player's colors, and it takes the wearer's.")
+    plain = None
+    if on_body:  # the game takes the head away, so what is open needs a face
+        inside = head_for(face)
+        own = [p for p in glb.read(path) if re.match("(face|head)", p.name.lower())]
+        holes = openings(parts, inside)
+        if own and face:
+            raise ValueError("The model has a face of its own. Leave face out, or that object")
+        if own and holes:
+            raise ValueError(f"One could look into the empty helmet from {', '.join(holes)}: its own face doesn't fill it. Make it a whole head with hair and "
+                             "neck, or leave it out, and the game's face is put in.")
+        if holes or face:
+            plain = one_sheet(parts)  # for the icon
+            parts += tucked(inside, parts)
+            said.append((f"It is open ({', '.join(holes)}), so there is a face inside" if holes else "It is closed, and has a face inside as you wanted") + f": {face or 'man'}. " +
+                        ("Its skin and hair have the colors of the wearer, but it is the same face for everybody." if dye(parts[0].material) is not None
+                         else "It always has the same color: name the helmet's materials after the player's colors, and it takes the wearer's."))
+        else:
+            said.append("It has a face of its own." if own else "It is closed on all sides, so it needs no face.")
     if on_body:
         whole, files, numbers = worn(parts, f"{kind}_{number:03}")
         parts, pics = [whole], [f"{kind}_{number:03}"]
@@ -538,7 +623,7 @@ def item(code, title, path, base, hak, haks=(), height=None, view=None, about=No
         turned = [p.moved(lambda q: (q[0], q[1], q[2] - low[2])) for p in turned]  # it lies on the ground
     look = view or ((0, 0) if held else (25, 15))
     seen = [in_colors(parts[0], numbers, colors)] if on_body else parts
-    whole, dyes = plain if face else (parts[0], numbers)
+    whole, dyes = plain or (parts[0], numbers)
     shown = icon([in_colors(whole, dyes, colors)] if on_body else seen, (slots[0] * SLOT, slots[1] * SLOT), look)
     from PIL import Image
     nothing = tga(Image.new("RGBA", shown.size))
@@ -745,7 +830,7 @@ def normals_of(spots, faces):
         n = u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]
         for corner in (a, b, c):
             total[near(spots[corner])] = tuple(p + q for p, q in zip(total.get(near(spots[corner]), (0, 0, 0)), n))
-    return [glb.unit(total[near(p)]) for p in spots]
+    return [glb.unit(total.get(near(p), (0, 0, 0))) for p in spots]
 
 
 def figure(body="pmh0"):
