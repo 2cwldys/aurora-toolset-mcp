@@ -56,8 +56,8 @@ import palette
 import people
 import recipes
 import rulebook
-import popups
 import seen
+import popups
 import preview
 import sharper
 import shapebox
@@ -237,8 +237,8 @@ class FakeDesktop:
         self.win = {"hwnd": 1, "class": "TMain", "title": "NWN", "rect": (100, 100, 3100, 1900)}
 
     def windows(self): return [self.win]
-    def view_mark(self, points): return {"points": points}
     def _box(self, rect): return [side // 2 for side in rect]
+    def view_mark(self, points): return {"points": points}
     def view_moved(self, mark): return self.moved
     def front(self): return "TMain"
     def controls(self): return "WINDOW TMain"
@@ -283,8 +283,8 @@ class Tests(unittest.TestCase):
         self.desk = FakeDesktop()
         aurora_mcp.DATA, tilesense.NOTES = self.dir / "data", self.dir / "data" / "tile_notes"
         aurora_mcp.session = self.drv = Driver(self.desk, self.mod, self.dir / "data")
-
         aurora_mcp.eyes.__init__()
+
     def call(self, name, /, **args):
         """-> (is_error, text, number of pictures), the way a client sees it"""
         async def go():
@@ -307,7 +307,6 @@ class Tests(unittest.TestCase):
         self.assertTrue(error)
         self.assertIn("not part of the toolset", text)
 
-    def test_every_guide_loads(self):
     def test_a_picture_shows_what_is_new(self):
         eyes, main, dialog, view = seen.Eyes(), (1, (0, 0, 1600, 960)), (2, (400, 200, 1000, 700)), (200, 100, 1360, 820)
         area = Image.new("RGB", (1600, 960), "#808080")
@@ -373,6 +372,7 @@ class Tests(unittest.TestCase):
         self.assertIn("The latest save: new new.nss\n1 areas:\narea | tag", check.inspect())
         self.assertIn("kind | tag | resref", check.inspect("area1.git"))
 
+    def test_every_guide_loads(self):
         for topic in aurora_mcp.GUIDES:
             self.assertFalse(self.call("guide", topic=topic)[0])
         self.assertEqual(set(aurora_mcp.GUIDES), {p.stem for p in (Path(aurora_mcp.__file__).parent / "guides").glob("*.md")})
@@ -2977,6 +2977,12 @@ class Tests(unittest.TestCase):
         self.assertTrue(one.values["Comment"].endswith("purplish red glowing battleaxe"))
         marta = who("Old Marta: a fat innkeeper, gray hair, in a brown dress")
         self.assertEqual(who("Old Marta: an innkeeper").values["Hair"], "gray")  # her name tells her age
+        for said, name in (("Tom the miller, fat, gray beard, brown clothes", "Tom the Miller"), ("Make Tom, a fat miller with a gray beard", "Tom"), ("Captain Vesper, an elven ranger", "Captain Vesper"),
+                           ("Guard, a tall one", None), ("Two Wolves, the big ones", None), ("The miller, the fat one", None), ("Old Miller, a fat one", None)):
+            self.assertEqual((people.name_first(said) or [None])[0], name, said)
+        tom = who("Tom the miller, fat, gray beard, brown clothes")
+        self.assertLessEqual({"First Name": "Tom the Miller", "Phenotype": "Large", "Hair": "gray", "Classes": "Commoner 1"}.items(), tom.values.items())
+        self.assertNotIn("tom", tom.unused)
         self.assertEqual((marta.code, marta.base, marta.wears), ("old_marta", "nw_comfemale", ["brown Conjurer's Robe"]))
         self.assertLessEqual({"First Name": "Old Marta", "Phenotype": "Large", "Hair": "gray", "Gender": "Female", "Classes": "Commoner 1", "Faction": "Commoner"}.items(), marta.values.items())
         guards = who("two dwarf guards with red beards, level 5, in chainmail and red cloaks with gold trim")
