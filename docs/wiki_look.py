@@ -41,7 +41,7 @@ GUIDE_GROUPS = {
         "transitions": Page("", "🚪", "Transitions", "Ways between areas, linked in both directions", "transition.gif"),
         "tilesets": Page("", "🧱", "New and changed tilesets", "From nothing, based on an existing one, or changed", "tileset.jpg"),
         "haks": Page("", "🗃️", "Haks and 2da tables", "Look into them, change rows, make your own"),
-        "models": Page("", "🛠️", "New models", "Placeables and items modeled in Blender, with inventory icons", "models.jpg"),
+        "models": Page("", "🛠️", "New models", "Placeables, items and armor modeled in Blender", "models.jpg"),
         "custom_content": Page("", "📦", "Custom content", "CEP, haks, and files to share"),
     },
     "Who lives there": {

@@ -13,17 +13,18 @@ SIZES = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
 class Part:
     """The triangles of one material. spots, normals, laid: a row for each corner; faces: three numbers of corners each"""
-    def __init__(self, material, spots, normals, laid, faces, bones=None):
-        self.material, self.spots, self.normals, self.laid, self.faces, self.bones = material, spots, normals, laid, faces, bones
+    def __init__(self, material, spots, normals, laid, faces, name=""):
+        self.material, self.spots, self.normals, self.laid, self.faces, self.name = material, spots, normals, laid, faces, name  # name: of the object
 
     def moved(self, change, turn=None):
         """The same with every spot changed; turn does it for directions"""
-        return Part(self.material, [change(p) for p in self.spots], [turn(n) for n in self.normals] if turn else self.normals, self.laid, self.faces, self.bones)
+        return Part(self.material, [change(p) for p in self.spots], [turn(n) for n in self.normals] if turn else self.normals, self.laid, self.faces, self.name)
 
 
 class Material:
     def __init__(self, name, color, picture, shines):
         self.name, self.color, self.picture, self.shines = name, color, picture, shines  # color: 0 to 1; picture: an RGBA image or None
+        self.numbers = None  # for a picture of the game that takes the player's colors: which color where
 
     def image(self, most=1024):
         """Its picture with its color in it, in a size the game takes"""
@@ -118,7 +119,8 @@ def read(path):
                 laid = rows(piece["attributes"]["TEXCOORD_0"]) if "TEXCOORD_0" in piece["attributes"] else [(0, 0)] * len(spots)
                 over = lambda p, w: tuple(m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r] * w for r in range(3))
                 parts.append(Part(materials[piece["material"]] if "material" in piece else plain, [turn(over(p, 1)) for p in spots],
-                                  [turn(unit(over(n, 0))) for n in normals], [(u, 1 - v) for u, v in laid], [f for f in faces if len(set(f)) == 3]))
+                                  [turn(unit(over(n, 0))) for n in normals], [(u, 1 - v) for u, v in laid], [f for f in faces if len(set(f)) == 3],
+                                  node.get("name", "")))
         for child in node.get("children", ()):
             walk(child, m)
     scene = what["scenes"][what.get("scene", 0)] if what.get("scenes") else {"nodes": range(len(what.get("nodes", ())))}
@@ -128,6 +130,43 @@ def read(path):
     if not parts:
         raise ValueError(f"{Path(path).name} has no mesh in it")
     return parts
+
+
+def write(path, parts):
+    """The other way: parts (Blender's directions) as a .glb that Blender opens, an object for each name"""
+    raw, views, forms, objects, images, materials, known = bytearray(), [], [], {}, [], [], {}
+
+    def put(data):
+        views.append({"buffer": 0, "byteOffset": len(raw), "byteLength": len(data)})
+        raw.extend(data + b"\0" * (-len(data) % 4))
+        return len(views) - 1
+    for part in parts:
+        if id(part.material) not in known:
+            known[id(part.material)] = len(materials)
+            look = {"name": part.material.name, "pbrMetallicRoughness": {"metallicFactor": 0, "roughnessFactor": 1}}
+            if part.material.picture:
+                file = io.BytesIO()
+                part.material.picture.save(file, "PNG")
+                images.append({"bufferView": put(file.getvalue()), "mimeType": "image/png"})
+                look["pbrMetallicRoughness"]["baseColorTexture"] = {"index": len(images) - 1}
+            else:
+                look["pbrMetallicRoughness"]["baseColorFactor"] = list(part.material.color)
+            materials.append(look)
+        at = len(forms)
+        flip = lambda p: (p[0], p[2], -p[1])
+        spots = [flip(p) for p in part.spots]
+        forms += [{"bufferView": put(b"".join(struct.pack("<3f", *p) for p in spots)), "componentType": 5126, "count": len(spots), "type": "VEC3",
+                   "min": [min(p[i] for p in spots) for i in range(3)], "max": [max(p[i] for p in spots) for i in range(3)]},
+                  {"bufferView": put(b"".join(struct.pack("<2f", u, 1 - v) for u, v in part.laid)), "componentType": 5126, "count": len(spots), "type": "VEC2"},
+                  {"bufferView": put(b"".join(struct.pack("<3I", *f) for f in part.faces)), "componentType": 5125, "count": 3 * len(part.faces), "type": "SCALAR"}]
+        objects.setdefault(part.name or "model", []).append({"attributes": {"POSITION": at, "TEXCOORD_0": at + 1}, "indices": at + 2, "material": known[id(part.material)]})
+    what = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": list(range(len(objects)))}], "materials": materials, "accessors": forms, "bufferViews": views,
+            "nodes": [{"name": name, "mesh": n} for n, name in enumerate(objects)], "meshes": [{"name": name, "primitives": p} for name, p in objects.items()],
+            "buffers": [{"byteLength": len(raw)}], **({"images": images, "textures": [{"source": n} for n in range(len(images))]} if images else {})}
+    text = json.dumps(what).encode()
+    text += b" " * (-len(text) % 4)
+    Path(path).write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(raw)) + struct.pack("<I4s", len(text), b"JSON") + text
+                           + struct.pack("<I4s", len(raw), b"BIN\0") + bytes(raw))
 
 
 def unit(v):
@@ -141,11 +180,12 @@ def box(parts):
     return tuple(min(p[i] for p in spots) for i in range(3)), tuple(max(p[i] for p in spots) for i in range(3))
 
 
-def draw(parts, size, view, margin=0.04, back=None, soft=True):
-    """A picture with its real textures and a see-through background. view: turns a spot into (right, up, towards the eye)."""
+def draw(parts, size, view, margin=0.04, back=None, soft=True, frame=None):
+    """A picture with its real textures and a see-through background. view: turns a spot into (right, up, towards the eye).
+    frame: other parts that decide place and scale, to draw one piece of a whole."""
     width, height = (s * 2 for s in size)  # twice as large, then made smaller
     seen = [[view(p) for p in part.spots] for part in parts]
-    every = [p for spots in seen for p in spots]
+    every = [view(p) for part in frame for p in part.spots] if frame else [p for spots in seen for p in spots]
     left, right, low, high = min(p[0] for p in every), max(p[0] for p in every), min(p[1] for p in every), max(p[1] for p in every)
     scale = min(width * (1 - 2 * margin) / max(right - left, 1e-6), height * (1 - 2 * margin) / max(high - low, 1e-6))
     cx, cy = (left + right) / 2, (low + high) / 2

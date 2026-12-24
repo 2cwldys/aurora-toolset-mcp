@@ -458,11 +458,59 @@ class Tests(unittest.TestCase):
             with mock.patch.object(glb, "read", lambda path: (parts := read(path), setattr(parts[0].material, "name", "metal1"))[0]):
                 with self.assertRaisesRegex(ValueError, "all or none"):
                     modelbox.item("hat", "Hat", path, "helmet", "sticks", table=table)
-            for base, why in (("armor", "parts of the body"), ("spoon", "There are: armor, helmet")):
+            for base, why in (("armor", "make_armor"), ("spoon", "There are: armor, helmet")):
                 with self.assertRaisesRegex(ValueError, why):
                     modelbox.item("x1", "x", path, base, "sticks", table=table)
             with self.assertRaisesRegex(ValueError, "0 to 175"):
                 modelbox.item("x1", "x", path, "helmet", "sticks", colors={"metal1": 900}, table=table)
+
+    def test_armor_is_fitted_to_every_body(self):
+        """A chest and a left hand around a figure; the other body is half as wide, and its joints are elsewhere"""
+        skeleton = lambda name, up: "\n".join((f"beginmodelgeom {name}", f"node dummy {name}\n  parent NULL\nendnode",
+            f"node dummy torso_g\n  parent {name}\n  position 0 0 {up}\nendnode", "node dummy lhand_g\n  parent torso_g\n  position -0.25 0 -0.2\nendnode",
+            f"endmodelgeom {name}")).encode()
+        naked = lambda half: modelbox.model("x", [modelbox.mesh(glb.Part(glb.Material("m", (1, 1, 1, 1), None, False),
+            [(-half, -0.1, 0), (half, -0.1, 0), (half, 0.1, 0.5)], [(0, 0, 1)] * 3, [(0, 0), (1, 0), (1, 1)], [(0, 1, 2)]), "g", "x", "m")])
+        there = {"pmh0.mdl": skeleton("pmh0", 1.2), "pma0.mdl": skeleton("pma0", 0.8), "pmh0_chest001.mdl": naked(0.2), "pma0_chest001.mdl": naked(0.1)}
+        path = HOME / "vest.glb"
+        path.write_bytes(glb_of([((0, 0, 1.45), (0.22, 0.12, 0.25), 0), ((0.25, 0, 1), (0.05, 0.05, 0.05), 0), ((0, 0, 0.5), (1, 1, 1), 0)]))
+        read = glb.read
+
+        def named(path):
+            parts = read(path)
+            for part, name in zip(parts, ("Chest_plate.001", "hand_L", "body_figure")):
+                part.name, part.material.name = name, "metal1"
+            return parts
+        tables = {}
+        table = lambda name: tables.setdefault(name, hakbox.Table(b"2DA V2.0\n\n COSTMODIFIER ACBONUS\n0 0 ****\n"))
+        plain = template("UTI ", LocalizedName="x", BaseItem=gff.Int(16), ArmorPart_Torso=gff.Byte(1), ArmorPart_Belt=gff.Byte(4))
+        for cache in (modelbox.joints, modelbox.extent, modelbox.measured):
+            cache.cache_clear()
+            self.addCleanup(cache.cache_clear)
+        with mock.patch.object(modelbox, "game", lambda: there), mock.patch.object(modelbox, "BODIES", ["pmh0", "pma0", "pfh0"]), mock.patch.object(glb, "read", named), \
+                mock.patch.object(modelbox, "original_blueprint", lambda file: plain), mock.patch.object(modelbox, "palette_row", lambda n, c: [(v, v, v) for v in range(256)]):
+            files, said, parts, icon = modelbox.armor("vest", "Vest", path, "vests", ac=4, colors={"metal1": 7}, tables=table)
+            wide = lambda file: [round(f([p[0] for _, face in tilemix.meshes(files[file]) for p, _ in face]), 3) for f in (min, max)]
+            self.assertEqual((wide("pmh0_chest180.mdl"), wide("pma0_chest180.mdl")), ([-0.22, 0.22], [-0.11, 0.11]))
+            self.assertEqual(wide("pmh0_handl180.mdl"), [-0.05, 0.05])  # around its own joint, which is at -x in the game
+            self.assertEqual({name for name, _ in tilemix.meshes(files["pfh0_chest180.mdl"])}, {"pfh0_chest180"})  # women look for their own picture
+            self.assertEqual(sorted(n for n in files if n.endswith(".plt")), ["ipf_chest180.plt", "ipm_chest180.plt", "pfh0_chest180.plt", "pfh0_handl180.plt",
+                                                                             "pmh0_chest180.plt", "pmh0_handl180.plt"])
+            chest = hakbox.Table(files["parts_chest.2da"])
+            self.assertEqual((len(chest.rows), chest.rows[180]), (181, ["0", "4.00"]))
+            blueprint = gff.read(io.BytesIO(files["vest.uti"]))[0]
+            self.assertEqual([blueprint[f"ArmorPart_{p}"] for p in ("Torso", "LHand", "Belt")] + [blueprint["Metal1Color"]], [180, 180, 4, 7])
+            self.assertIn("belt 4", " ".join(said))
+            self.assertEqual((icon.size, icon.getextrema()[3][1]), ((64, 128), 255))
+            with mock.patch.object(glb, "read", lambda path: (parts := named(path), setattr(parts[0], "name", "hat"))[0]):
+                with self.assertRaisesRegex(ValueError, "Which part of the body are these objects for: hat"):
+                    modelbox.armor("vest", "Vest", path, "vests", tables=table)
+        with mock.patch.object(modelbox, "game", lambda: there):  # and a model of the game goes the other way
+            path, parts = modelbox.for_blender("pmh0_chest001", HOME / "for_blender")
+            self.assertEqual([tuple(round(v, 3) for v in p) for p in glb.box(glb.read(path))], [(-0.2, -0.1, 0), (0.2, 0.1, 0.5)])
+            self.assertEqual(glb.read(path)[0].name, "pmh0_chest001")
+            with self.assertRaisesRegex(ValueError, "Similar: pmh0_chest001"):
+                modelbox.for_blender("pmh0_chest002", HOME / "for_blender")
 
     def test_pictures_stand_the_right_way_up(self):
         two = Image.new("RGBA", (64, 64), (250, 0, 0, 255))

@@ -1,4 +1,5 @@
 """New things for the game from 3D models (.glb): models, pictures, walk maps, table rows and blueprints, all for a hak of our own."""
+import difflib
 import functools
 import io
 import math
@@ -13,7 +14,7 @@ import glb
 import hakbox
 from terrain import found_file
 from tilebook import base as game
-from tilemix import dds
+from tilemix import dds, meshes, read_picture
 
 MOST = 20000  # triangles
 STEP = 1.8  # m: what hangs higher than this is no obstacle
@@ -257,7 +258,8 @@ def one_sheet(parts, size=256):
     What is repeated on the model is repeated on the sheet, so that every corner of the model finds its place."""
     from PIL import Image
     dyes = [dye(p.material) for p in parts]
-    if any(d is not None for d in dyes) and None in dyes:
+    own = [n for n, p in enumerate(parts) if p.material.numbers is not None]  # a face of the game: it goes along with either kind
+    if any(d is not None for n, d in enumerate(dyes) if n not in own) and None in [d for n, d in enumerate(dyes) if n not in own]:
         raise ValueError("Some materials have the name of a player color and some don't: " + ", ".join(p.material.name for p in parts)
                          + f". It is all or none, because the game keeps both apart. Player colors: {', '.join(DYES)}")
     spans = []
@@ -289,16 +291,23 @@ def one_sheet(parts, size=256):
     page, numbers, whole = Image.new("RGBA", (size, size), (128, 128, 128, 255)), Image.new("L", (size, size)), glb.Part(None, [], [], [], [])
     for n, p in enumerate(parts):
         (x, y, w, h), (u0, v0, du, dv), image = room[n], spans[n], p.material.image(256)
+        if n in own and None in [d for k, d in enumerate(dyes) if k not in own]:
+            image = dyed(image, p.material.numbers.resize(image.size, Image.Resampling.NEAREST), {"skin": 3, "hair": 5})
         across, down = max(2, round(du * image.width)), max(2, round(dv * image.height))
         scale = min(1, 1024 / max(across, down))
         tile = image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))))
-        cloth = Image.new("RGBA", (max(2, round(across * scale)), max(2, round(down * scale))))
-        left, top = -round(u0 % 1 * tile.width), -round((1 - (v0 + dv)) % 1 * tile.height)
-        for i in range(left, cloth.width, tile.width):
-            for j in range(top, cloth.height, tile.height):
-                cloth.paste(tile, (i, j))
-        page.paste(cloth.resize((w, h), Image.Resampling.LANCZOS), (x, y))
-        if dyes[n] is not None:
+
+        def spread(tile, how):
+            cloth = Image.new(tile.mode, (max(2, round(across * scale)), max(2, round(down * scale))))
+            left, top = -round(u0 % 1 * tile.width), -round((1 - (v0 + dv)) % 1 * tile.height)
+            for i in range(left, cloth.width, tile.width):
+                for j in range(top, cloth.height, tile.height):
+                    cloth.paste(tile, (i, j))
+            return cloth.resize((w, h), how)
+        page.paste(spread(tile, Image.Resampling.LANCZOS), (x, y))
+        if n in own:
+            numbers.paste(spread(p.material.numbers.resize(tile.size, Image.Resampling.NEAREST), Image.Resampling.NEAREST), (x, y))
+        elif dyes[n] is not None:
             numbers.paste(dyes[n], (x, y, x + w, y + h))
         at = len(whole.spots)
         whole.spots += p.spots
@@ -306,11 +315,13 @@ def one_sheet(parts, size=256):
         whole.laid += [((x + 1 + (u - u0) / du * (w - 2)) / size, 1 - (y + h - 1 - (v - v0) / dv * (h - 2)) / size) for u, v in p.laid]
         whole.faces += [tuple(i + at for i in f) for f in p.faces]
     whole.material = glb.Material("sheet", (1, 1, 1, 1), page, False)
-    if None in dyes:
+    if None in [d for n, d in enumerate(dyes) if n not in own]:
         return whole, None
     gray = page.convert("L")
     for n, p in enumerate(parts):  # the color itself comes from the player: here only light and dark, around the middle of the palette
         x, y, w, h = room[n]
+        if n in own:
+            continue
         piece = gray.crop((x, y, x + w, y + h))
         mean = sum(piece.histogram()[v] * v for v in range(256)) / (w * h)
         gray.paste(piece.point(lambda v: round(min(235, max(20, 125 + (v - mean) * 1.4)))), (x, y))
@@ -403,15 +414,15 @@ def plain_items():
     return {kind: name for kind, (_, name) in out.items()}
 
 
-def color_icon(whole, numbers, size, view):
-    """An icon that takes the player's colors, as a .plt"""
+def color_icon(whole, numbers, size, view, frame=None, on=None):
+    """An icon that takes the player's colors, as a .plt. on: (size, place) of a larger page for it"""
     from PIL import Image, ImageChops, ImageFilter
     inner, drawn = (size[0] - 4, size[1] - 4), []
     flat = Image.merge("RGBA", (numbers.point(lambda v: v * 25),) * 3 + (Image.new("L", numbers.size, 255),))
     for picture, shines in ((whole.material.picture, False), (flat, True)):
         part = glb.Part(glb.Material("x", (1, 1, 1, 1), picture, shines), whole.spots, whole.normals, whole.laid, whole.faces)
         page = Image.new("RGBA", size)
-        page.paste(glb.draw([part], inner, glb.angle(*view), margin=0, soft=not shines), (2, 2))
+        page.paste(glb.draw([part], inner, glb.angle(*view), margin=0, soft=not shines, frame=frame), (2, 2))
         drawn.append(page)
     solid = drawn[0].getchannel("A").point(lambda v: 255 if v > 100 else 0)
     solid = ImageChops.multiply(solid, drawn[1].getchannel("A").point(lambda v: 255 if v else 0))
@@ -419,13 +430,23 @@ def color_icon(whole, numbers, size, view):
     light, which = drawn[0].convert("L"), drawn[1].getchannel("R").point(lambda v: round(v / 25))
     light.paste(8, mask=edge)
     which.paste(2, mask=edge)
-    return plt(light, which, ImageChops.add(solid, edge))
+    clear = ImageChops.add(solid, edge)
+    if on:
+        light, which, clear = (place_on(page, *on) for page in (light, which, clear))
+    return plt(light, which, clear)
 
 
-def icon(parts, size, view):
+def place_on(page, size, at):
+    from PIL import Image
+    out = Image.new(page.mode, size)
+    out.paste(page, at)
+    return out
+
+
+def icon(parts, size, view, frame=None):
     """The picture in the inventory: the model on nothing, with a dark line around it as the game's have"""
     from PIL import Image, ImageChops, ImageFilter
-    small = glb.draw(parts, (size[0] - 4, size[1] - 4), glb.angle(*view), margin=0)
+    small = glb.draw(parts, (size[0] - 4, size[1] - 4), glb.angle(*view), margin=0, frame=frame)
     page = Image.new("RGBA", size)
     page.paste(small, (2, 2))
     solid = page.getchannel("A").point(lambda v: 255 if v > 100 else 0)
@@ -463,7 +484,7 @@ def base_item(table, wanted):
     return rows[-1]
 
 
-def item(code, title, path, base, hak, haks=(), height=None, view=None, about=None, colors=None, table=None):
+def item(code, title, path, base, hak, haks=(), height=None, view=None, about=None, colors=None, table=None, face=None):
     """-> ({file: bytes}, [what to say], [parts], its icon)"""
     code = short(code)
     table = table or hakbox.read_table("baseitems", haks)[0]
@@ -471,7 +492,7 @@ def item(code, title, path, base, hak, haks=(), height=None, view=None, about=No
     cell = lambda name: table.rows[row][table.column(name)]
     kind, made_as, slots = cell("ItemClass").lower(), int(cell("ModelType") or 0), (int(cell("InvSlotWidth")), int(cell("InvSlotHeight")))
     if made_as == 3:
-        raise ValueError("Armor is made of parts of the body, which these tools can't make yet")
+        raise ValueError("Armor is made of parts of the body: use make_armor")
     if kind == "cloak":
         raise ValueError("Cloaks move with the body in a way these tools can't make yet")
     parts, said = opened(path, height)
@@ -489,6 +510,13 @@ def item(code, title, path, base, hak, haks=(), height=None, view=None, about=No
     if not number:
         raise ValueError(f"All numbers for the look of a {base} are taken")
     colors, numbers = checked_colors(colors), None
+    if face and not on_body:
+        raise ValueError("face is for helmets")
+    if face:
+        plain = one_sheet(parts)  # for the icon
+        parts += of_game(f"{'pfh0' if face == 'woman' else 'pmh0'}_head001")
+        said.append("With a face inside. Its skin and hair have the colors of the wearer, but it is the same face for everybody." if dye(parts[0].material) is not None
+                    else "With a face inside, always in the same color: name the helmet's materials after the player's colors, and it takes the wearer's.")
     if on_body:
         whole, files, numbers = worn(parts, f"{kind}_{number:03}")
         parts, pics = [whole], [f"{kind}_{number:03}"]
@@ -502,7 +530,8 @@ def item(code, title, path, base, hak, haks=(), height=None, view=None, about=No
         turned = [p.moved(lambda q: (q[0], q[1], q[2] - low[2])) for p in turned]  # it lies on the ground
     look = view or ((0, 0) if held else (25, 15))
     seen = [in_colors(parts[0], numbers, colors)] if on_body else parts
-    shown = icon(seen, (slots[0] * SLOT, slots[1] * SLOT), look)
+    whole, dyes = plain if face else (parts[0], numbers)
+    shown = icon([in_colors(whole, dyes, colors)] if on_body else seen, (slots[0] * SLOT, slots[1] * SLOT), look)
     from PIL import Image
     nothing = tga(Image.new("RGBA", shown.size))
     lies = weapon or made_as != 2  # potions and boots have no model of their own, only an icon
@@ -512,7 +541,7 @@ def item(code, title, path, base, hak, haks=(), height=None, view=None, about=No
         if numbers is None:
             files[f"i{name}.tga"] = tga(shown) if full else nothing
         else:
-            files[f"i{name}.plt"] = color_icon(parts[0], numbers, shown.size, look)
+            files[f"i{name}.plt"] = color_icon(whole, dyes, shown.size, look)
         if lies:
             files[f"{name}.mdl"] = model(name, [mesh(p, f"{name}_g{n}", name, bitmap) for n, (p, bitmap) in enumerate(zip(turned, pics))] if full else [],
                                          "ITEM" if numbers is None else "CHARACTER")
@@ -529,6 +558,224 @@ def item(code, title, path, base, hak, haks=(), height=None, view=None, about=No
     if numbers is not None:
         said.append("It takes the colors of the item: they are chosen in its properties in the toolset, or with colors here.")
     return files, said, seen, shown
+
+
+# ---- armor -----------------------------------------------------------------------
+# part of the body: (its joint, its table, its field in the item)
+BODY = {"chest": ("torso_g", "chest", "Torso"), "neck": ("neck_g", "neck", "Neck"), "belt": ("belt_g", "belt", "Belt"), "pelvis": ("pelvis_g", "pelvis", "Pelvis"),
+        **{f"{part}{side}": (f"{side}{joint}_g", table, f"{side.upper()}{field}") for side in "lr" for part, joint, table, field in (
+            ("sho", "shoulder", "shoulder", "Shoul"), ("bicep", "bicep", "bicep", "Bicep"), ("fore", "forearm", "forearm", "FArm"), ("hand", "hand", "hand", "Hand"),
+            ("leg", "thigh", "legs", "Thigh"), ("shin", "shin", "shin", "Shin"), ("foot", "foot", "foot", "Foot"))}}
+BODIES = [f"p{sex}{race}{build}" for sex in "mf" for race in "hedgao" for build in (0, 2)]  # slim and heavy, of human, elf, dwarf, gnome, halfling, half-orc
+BIG = ("chest", "pelvis")  # their pictures have 256 pixels, the others 128
+
+
+@functools.lru_cache
+def joints(body):
+    """{joint: where it is on a body that stands still}"""
+    text, found = game()[f"{body}.mdl"].decode("latin1").split("beginmodelgeom", 1)[1].split("endmodelgeom")[0], {}
+    for name, inside in re.findall(r"(?ims)^\s*node\s+\S+\s+(\S+)[^\n]*\n(.*?)^\s*endnode", text):
+        words = lambda key: m[1].split() if (m := re.search(rf"(?mi)^\s*{key}\s+(\S[^\n]*)$", inside)) else []
+        above = found.get((words("parent") or ["null"])[0].lower(), (0.0, 0.0, 0.0))
+        found[name.lower()] = tuple(a + float(b) for a, b in zip(above, words("position") or (0, 0, 0)))
+    return found
+
+
+@functools.lru_cache
+def extent(file):
+    """((the middle), (half the size)) of a model"""
+    spots = [p for _, corners in meshes(game()[file]) for p, _ in corners]
+    if not spots:
+        return None
+    sides = [(min(p[i] for p in spots), max(p[i] for p in spots)) for i in range(3)]
+    return tuple((a + b) / 2 for a, b in sides), tuple(max(0.01, (b - a) / 2) for a, b in sides)
+
+
+@functools.lru_cache
+def measured(one, other, part):
+    """The same part of two bodies, naked if both have that, else the first one that both have"""
+    for build in dict.fromkeys((other, other[:3] + "0")):
+        for number in range(1, 200):
+            files = [f"{body}_{part}{number:03}.mdl" for body in (one, build)]
+            if all(f in game() for f in files) and all(found := [extent(f) for f in files]):
+                return found
+    return [((0, 0, 0), (1, 1, 1))] * 2
+
+
+def fitted(parts, body, part, model_body):
+    """A part of one body on another one: moved and stretched as the naked parts differ"""
+    (c0, s0), (c1, s1) = measured(model_body, body, part)
+    scale = [min(2.0, max(0.45, b / a)) for a, b in zip(s0, s1)]
+    return [p.moved(lambda q: tuple(m1 + (v - m0) * s for v, m0, m1, s in zip(q, c0, c1, scale))) for p in parts]
+
+
+def part_of(name):
+    """The part of the body an object is for, by its name, or None"""
+    name = re.sub(r"[^a-z]", "", name.lower())
+    return next((p for p in sorted(BODY, key=len, reverse=True) if name.startswith(p)), None)
+
+
+def suit(path):
+    """{part of the body: [Part] in its joint's own directions} of an armor that was modeled around the figure"""
+    model_body = "pfh0" if "female" in str(path).lower() else "pmh0"
+    out, strange = {}, set()
+    for p in glb.read(path):
+        if p.name.lower().startswith("body"):
+            continue  # the figure itself
+        if not (part := part_of(p.name)):
+            strange.add(p.name)
+            continue
+        joint = joints(model_body)[BODY[part][0]]
+        out.setdefault(part, []).append(p.moved(lambda q: tuple(a - b for a, b in zip(FACING(q), joint)), FACING))
+    if strange:
+        raise ValueError(f"Which part of the body are these objects for: {', '.join(sorted(strange)[:12])}? Their names must begin with one of {', '.join(BODY)}")
+    if not out:
+        raise ValueError(f"There is no object whose name begins with a part of the body: {', '.join(BODY)}")
+    return out
+
+
+def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=None, about=None, tables=None):
+    """-> ({file: bytes}, [what to say], [parts], its icon)"""
+    code, colors = short(code), checked_colors(colors)
+    if not 0 <= ac <= 8:
+        raise ValueError("ac is 0 (clothes) to 8 (full plate): it also decides the weight, the penalties and the most dexterity that counts")
+    suits = {"m": suit(path)}
+    suits["f"] = suit(female) if female else suits["m"]
+    if set(suits["m"]) != set(suits["f"]):
+        raise ValueError(f"The two models have different parts: {', '.join(sorted(set(suits['m']) ^ set(suits['f'])))}")
+    names, mine = taken(hak, haks), hakbox.hak_path(hak)
+    read = tables or (lambda name: hakbox.read_table(name, haks)[0])
+    lists = {part: read(f"parts_{BODY[part][1]}") for part in suits["m"]}
+    before = gff.read(io.BytesIO(hakbox.contents(mine)[f"{code}.uti"]))[0] if f"{code}.uti" in hakbox.files_of(mine, missing=()) else {}
+    number = next((before[f"ArmorPart_{BODY[p][2]}"] for p in suits["m"] if f"{code}.uti" in names and f"pmh0_{p}{before.get('ArmorPart_' + BODY[p][2], 0):03}.mdl"
+                   in hakbox.files_of(mine, missing=())), None)
+    number = number or next((n for n in range(180, 0, -1) if not any(f"{body}_{p}{n:03}.mdl" in names for p in suits["m"] for body in BODIES)), None)
+    if not number:
+        raise ValueError("No number is free for all parts of this armor")
+    files, values, seen, dyes, many = {}, {}, [], False, 0
+    for part in suits["m"]:
+        for sex, own in (("m", "pmh0"), ("f", "pfh0" if female else "pmh0")):
+            sheet_name = f"p{sex}h0_{part}{number:03}"  # men and women each look for their own
+            whole, picture, numbers = worn(together(suits[sex][part]), sheet_name, 256 if part in BIG else 128)
+            files |= picture  # every race takes the human one
+            dyes |= numbers is not None
+            for body in (b for b in BODIES if b[1] == sex):
+                name = f"{body}_{part}{number:03}"
+                files[f"{name}.mdl"] = model(name, [mesh(fitted([whole], body, part, own)[0], f"{name}g", name, sheet_name)])
+            if sex == "m":
+                many += len(whole.faces)
+                joint = joints("pmh0")[BODY[part][0]]
+                back = lambda q: FACING(tuple(a + b for a, b in zip(q, joint)))
+                seen.append((part, whole.moved(back, FACING), numbers))
+        table = lists[part]
+        while number >= len(table.rows):
+            hakbox.change_table(table, [{"row": "new", "set": {"COSTMODIFIER": 0}}])
+        hakbox.change_table(table, [{"row": number, "set": {"COSTMODIFIER": 0, "ACBONUS": f"{ac if part == 'chest' else 0.01:.2f}"}}])
+        files[f"parts_{BODY[part][1]}.2da"] = table.data()
+        values[f"ArmorPart_{BODY[part][2]}"] = gff.Byte(number)
+    look, icon_page = armor_icons(seen, colors, number)
+    files |= look
+    like = over or ("nw_aarcl004" if ac > 3 else "nw_cloth022")
+    kept = gff.read(io.BytesIO(original_blueprint(f"{like}.uti")))[0]
+    if ac and "chest" not in suits["m"]:
+        raise ValueError("The chest decides the armor class, and this model has no chest. Use ac=0, or give over: an armor to change the parts of")
+    files[f"{code}.uti"] = blueprint("uti", code, title, {**values, **({n: v for n, v in color_fields(colors).items()} if dyes else {}), "AddCost": gff.Dword(0),
+                                                          "Identified": gff.Byte(1)}, like, "LocalizedName", about)
+    missing = [p for p in BODY if p not in suits["m"]]
+    said = [f"Armor class {ac}, {many} triangles, look {number}, fitted to {len(BODIES)} bodies: both sexes of six races, slim and heavy. Blueprint {code}."]
+    if missing:
+        said.append(f"Not modeled, so as on {like}: {', '.join(f"{p} {kept.get('ArmorPart_' + BODY[p][2], 0)}" for p in missing)}.")
+    if dyes:
+        said.append("It takes the colors of the item: they are chosen in its properties in the toolset, or with colors here.")
+    return files, said, [in_colors(w, n, colors) for _, w, n in seen], icon_page
+
+
+def armor_icons(seen, colors, number):
+    """The icon is put together from those of the parts, for men and women: -> ({file: bytes}, how all of it looks)"""
+    from PIL import Image
+    order = ("pelvis", "chest", "belt", "shol", "shor")
+    shown, files, whole = sorted((s for s in seen if s[0] in order), key=lambda s: order.index(s[0])), {}, Image.new("RGBA", (64, 128))
+    frame = [w for _, w, _ in shown]
+    for part, w, numbers in shown:
+        name = f"_{part}{number:03}"
+        if numbers is None:
+            piece = icon([w], (56, 80), (0, 0), frame)
+            page = Image.new("RGBA", (64, 128))
+            page.paste(piece, (4, 9))
+            files |= {f"ip{sex}{name}.tga": tga(page) for sex in "mf"}
+        else:
+            files |= {f"ip{sex}{name}.plt": color_icon(w, numbers, (56, 80), (0, 0), frame, ((64, 128), (4, 9))) for sex in "mf"}
+            piece = icon([in_colors(w, numbers, colors)], (56, 80), (0, 0), frame)
+        whole.alpha_composite(piece, (4, 9))
+    return files, whole
+
+
+def of_game(name):
+    """A model of the game as [Part], in Blender's directions, the front to -y"""
+    from PIL import Image
+    out = []
+    for picture, faces in sorted_meshes(game().get(f"{name}.mdl", b"")) if f"{name}.mdl" in game() else ():
+        material = glb.Material(picture, (0.8, 0.6, 0.5, 1), None, False)
+        if paint := game().get(f"{picture}.plt"):
+            size = struct.unpack_from("<2I", paint, 16)
+            light, material.numbers = (Image.frombytes("L", size, paint[24 + n::2]).transpose(Image.Transpose.FLIP_TOP_BOTTOM) for n in (0, 1))
+            material.picture = Image.merge("RGBA", (light, light, light, Image.new("L", size, 255)))
+        elif paint := next((e for e in ("dds", "tga") if f"{picture}.{e}" in game()), None):
+            material.picture = read_picture(game()[f"{picture}.{paint}"], f".{paint}")
+        turned = (lambda p: p) if name.startswith("plc") else FACING  # placeables look to -y, all others to +y
+        spots = [turned(p) for face in faces for p, _ in face]
+        faces_now = [(n, n + 1, n + 2) for n in range(0, len(spots), 3)]
+        out.append(glb.Part(material, spots, normals_of(spots, faces_now), [u for face in faces for _, u in face], faces_now, name))
+    return out
+
+
+def normals_of(spots, faces):
+    """Round surfaces for a model that came without normals"""
+    total, near = {}, lambda p: tuple(round(v, 4) for v in p)
+    for a, b, c in faces:
+        u, v = [q - p for p, q in zip(spots[a], spots[b])], [q - p for p, q in zip(spots[a], spots[c])]
+        n = u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]
+        for corner in (a, b, c):
+            total[near(spots[corner])] = tuple(p + q for p, q in zip(total.get(near(spots[corner]), (0, 0, 0)), n))
+    return [glb.unit(total[near(p)]) for p in spots]
+
+
+def figure(body="pmh0"):
+    """The naked body as [Part] for Blender, to model armor around it"""
+    out = []
+    for part, joint in [("head", "head_g"), *((p, j) for p, (j, _, _) in BODY.items() if not p.startswith("sho"))]:
+        for p in of_game(f"{body}_{part}001"):
+            if p.material.numbers is not None:
+                p.material.picture = dyed(p.material.picture, p.material.numbers, {"skin": 3, "hair": 5})
+            place = FACING(joints(body)[joint])
+            out.append(p.moved(lambda q: tuple(a + b for a, b in zip(q, place))))
+            out[-1].name = f"body_{part}"
+    return out
+
+
+def sorted_meshes(data):
+    """[(picture, [its triangles])] of a model"""
+    out = {}
+    for name, corners in meshes(data):
+        out.setdefault(name, []).append(corners)
+    return list(out.items())
+
+
+def for_blender(what, folder):
+    """Writes the figure of a man or a woman, or any model of the game, as a .glb. -> (its path, [Part])"""
+    name = what.lower().strip().removesuffix(".mdl")
+    parts = figure("pfh0" if name == "woman" else "pmh0") if name in ("man", "woman") else of_game(name)
+    if not parts:
+        near = difflib.get_close_matches(name, [n[:-4] for n in game() if n.endswith(".mdl")], 8, 0.6)
+        raise ValueError(f"The game has no model {what!r} with something to see." + (f" Similar: {', '.join(near)}" if near else "") + " The tables name them: "
+                         "RACE in appearance.2da, ModelName in placeables.2da")
+    for p in parts:
+        if name not in ("man", "woman") and p.material.numbers is not None:
+            p.material.picture = dyed(p.material.picture, p.material.numbers, {"skin": 3, "hair": 5})
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{name}.glb"
+    glb.write(path, parts)
+    return path, parts
 
 
 def put_row(table, key, code, cells):

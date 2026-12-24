@@ -34,13 +34,34 @@ model gives all of it: in the hand or on the body, on the ground, and the pictur
   -0.35 to 0.6, a staff from -0.6 to 1.2.
 - **Shields** stand upright, the outside to the front (-y), the hand at the origin: small 0.35 to 0.55 m wide, large 0.5 x 0.7, tower 0.6 x 1.05.
 - **Helmets** are around the head's origin: a head is 0.18 wide, 0.23 deep, from z = -0.06 to 0.18, the face to the front (-y). The game leaves out the
-  head under a helmet, so close it with a visor or a dark inside, or model the face. One picture is made of all materials, so nothing in it shines.
+  head under a helmet. So close it with a visor or a dark inside, or give `face="man"` or `"woman"`: a face that takes the wearer's skin and hair color
+  if the materials have the names of the colors below. It is the same face for everybody, also on the ground: tell the user. One picture is made of
+  all materials, so nothing in it shines.
 - **Colors of the item:** name ALL of a helmet's materials metal1, metal2, cloth1, cloth2, leather1, leather2, skin or hair, and paint them in gray. The
   icon and the helmet then take the colors set in the toolset; `colors={"metal1": 3}` sets them here (0 to 175, as in the toolset's color window).
 - **Other things** (miscsmall, miscmedium, misclarge, amulet, ring, book): stand them as they should lie on the ground. Potions and boots only have an icon.
 - Look at the icon in the answer at its real size: can one tell at a glance what it is? Thin parts vanish. `icon_view=[30, 20]` turns the model for it.
 - Magic: `edit_blueprint("item", "rune_sword_1", copy_of="rune_sword", effects=[...])`. To see it worn, give it to a creature.
-- Not possible yet: cloaks, and armor for the body.
+- Not possible yet: cloaks and robes.
+
+## Armor and clothes
+1. `model_for_blender("man")` writes the figure. Import it in Blender. Its objects are called body_chest, body_legl and so on; leave them out of the export
+   (they are ignored if they come along).
+2. Model the parts around it. **The name of each object begins with its part:** chest, neck, belt, pelvis, and left and right (l is +x in Blender): shol,
+   bicepl, forel, handl, legl, shinl, footl and shor, bicepr... Several objects for one part are fine: chest, chest_ridge, chest_strap.
+3. A part takes the place of the body there: make it closed and a little larger than the figure (1 to 2 cm), and let neighbors overlap at the joints, so
+   that no gap opens when they bend. What moves with the shoulder belongs to sho, not to chest. A way that works: cut the figure's part at 5 to 8
+   heights, and put a ring around each cut.
+4. `make_armor(hak, code, name, model, armor_class, colors)`. It fits the suit to 24 bodies in seconds. Together 1500 to 3000 triangles.
+- Paint in gray and name the materials metal1, cloth1 and so on: then it works in every color, as the game's own does. `colors` chooses the first ones.
+- `armor_class`: 0 clothes, 1 padded, 2 leather, 3 hide, 4 chain shirt or scale, 5 chainmail or breastplate, 6 splint or banded, 7 half plate, 8 full plate.
+- Only some parts, such as new shoulders: leave the others out and give `over`, the armor whose other parts it keeps.
+- Women get the same shape, narrowed to their body. `model_woman` gives them one of their own, modeled around `model_for_blender("woman")`.
+- Look at it worn: give it to creatures of different races, place them, and look from the front. Bends and walking only show in the game.
+
+## The game's models as a measure
+`model_for_blender("wswls_t_011")` writes any model of the game for Blender, to compare size and style. Don't put the game's or anyone else's models into
+a hak as your own work.
 
 ## Change one later
 Call the tool again with the same `code`: its row and everything placed stay. If the module uses the hak already: `close_toolset`, make it,

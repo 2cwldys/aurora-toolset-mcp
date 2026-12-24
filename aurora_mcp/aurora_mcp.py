@@ -1349,15 +1349,36 @@ def make_placeable(hak: str, code: str, name: str, model: str, height: float | N
 
 @tool
 def make_item(hak: str, code: str, name: str, model: str, base: str, height: float | None = None, colors: dict[str, int] | None = None,
-              description: str | None = None, icon_view: list[float] | None = None):
+              description: str | None = None, icon_view: list[float] | None = None, face: Literal["man", "woman"] | None = None):
     """Make a new look for an item from a 3D model (.glb; read guide('models') first), in a hak of your own: the model in the hand, on the body and on
     the ground, the inventory icon in the right size, and a blueprint. base: a base item such as longsword, smallshield, helmet, miscmedium, amulet:
     it decides the damage, the slot and the size of the icon. height in meters, else as modeled. Shields, weapons: the grip is the origin. Materials
     named metal1, metal2, cloth1, cloth2, leather1 or leather2 take the item's colors on a helmet: colors {"metal1": 3}. icon_view: [turn, tilt] in
-    degrees, if the icon should show it from another side. Then add_haks([hak], on_top=True); the item is in the palette. edit_blueprint with copy_of=code gives it magic."""
+    degrees, if the icon should show it from another side. face: puts one into an open helmet, since the game hides the head under it. Then add_haks([hak], on_top=True); the item is in the palette. edit_blueprint with copy_of=code gives it magic."""
     files, said, parts, shown_icon = modelbox.item(code, name, model, base, hak, module_haks(), height, icon_view and tuple(icon_view), description, colors,
-                                                   table_for(hak, "baseitems"))
+                                                   table_for(hak, "baseitems"), face)
     return into_hak(hak, files, said, parts, shown_icon)
+
+
+@tool
+def make_armor(hak: str, code: str, name: str, model: str, armor_class: int = 5, colors: dict[str, int] | None = None, model_woman: str | None = None,
+               over: str | None = None, description: str | None = None):
+    """Make armor or clothes from a 3D model (.glb; read guide('models') first), in a hak of your own, fitted to both sexes of all six races, slim and
+    heavy: every part of the body, icons, table rows and a blueprint. Model it around the figure from model_for_blender("man"). The name of every
+    object begins with its part: chest, neck, belt, pelvis, and with l or r at the end sho, bicep, fore, hand, leg, shin, foot (shol, bicepr, ...).
+    armor_class 0 to 8. Parts that you leave out stay as on over, the file name of an armor of the game. Materials named metal1, metal2, cloth1,
+    cloth2, leather1, leather2 take the item's colors: colors {"metal1": 3}. model_woman: one of its own for women. Then add_haks([hak], on_top=True)."""
+    files, said, parts, shown_icon = modelbox.armor(code, name, model, hak, module_haks(), armor_class, model_woman, colors, over, description,
+                                                    functools.partial(table_for, hak))
+    return into_hak(hak, files, said, parts, shown_icon)
+
+
+@tool
+def model_for_blender(what: str):
+    """Write a model of the game as a .glb to open in Blender, for size, style and fit: "man" or "woman" is the body to model armor and helmets around,
+    else the name of a model, such as "c_ogre", "plc_a02" or "wswls_t_011". Only to compare and measure: the game's models belong to its makers."""
+    path, parts = modelbox.for_blender(what, DATA / "for_blender")
+    return [f"Written: {path}. In Blender: file import. Its objects: {', '.join(dict.fromkeys(p.name for p in parts))}", picture(modelbox.sheet(parts))]
 
 
 # from: the tileset to take buildings from: one made with make_tileset (its hak name), an installed hak, or one of the game (its code).

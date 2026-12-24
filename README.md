@@ -124,7 +124,7 @@ Knows every tileset you have, [changes them, and makes new ones](#-tilesets)
 Looks into haks, finds what they fight over, changes table rows, and packs your own
 
 **🔨 New models**<br>
-Turns models from Blender into [placeables and items](#-new-models), with their inventory icons
+Turns models from Blender into [placeables, items and armor](#-new-models), with their inventory icons
 
 **📦 Files**<br>
 Exports to the folder you name, and tells you the full path
@@ -305,6 +305,13 @@ Left the icons on a grid like the inventory's, right two guards in the toolset. 
 - **Weapons, shields, helmets and other items:** one model, and it is right in the hand, on the head and on the ground.
 - **Inventory icons** are made from the model, in the size that kind of item has.
 - **Helmets can take colors,** like the game's own: one model, many looks.
+
+> *Make a silver scale armor with gold trim that everybody in my town guard can wear.*
+
+<img src="docs/images/armor.jpg" alt="The same new armor worn by a human man and woman, a dwarf, an elf, a half-orc and two people with horned helmets, in the Aurora toolset" width="100%">
+
+- **Armor and clothes:** modeled once, fitted to both sexes of all six races, slim and heavy.
+- **It takes the item's colors,** has its icons, and moves with the body.
 - **You can bring your own models** as `.glb` files, from Blender or any other program.
 
 **To let the agent model by itself:** connect a Blender tool, with [three commands](submodules#set-up-rust-blender-mcp).
