@@ -23,8 +23,8 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 | More of the tile maker | Cliffs raised, a plaza painted and roads laid exactly as planned; stairs and lift fit; a house of 2 x 2 tiles placed; own names in the palette |
 | The tile maker's models | Ten tilesets compared with those of the original exporter: same shapes, settings and walkable ground |
 | New placeables | A roofed well and a windmill from Blender: put into a hak with walk map, table row and blueprint, found in the palette, placed beside the game's own well and a person, and looked at |
-| New items | A sword, a shield, three helmets and a lantern from Blender: in the toolset's item windows, on the ground beside the game's own, and worn by guards. The sword copied and given cold damage. Icons compared with the game's in size and format |
-| New armor | A suit from Blender, 17 parts in the item's colors, fitted to 24 bodies: worn by human men and women, a dwarf, an elf, a half-orc and a heavy human in the toolset. Open helmets with a face that takes each wearer's skin color |
+| New items | A sword, a shield, closed helmets in three colors and a lantern from Blender: in the toolset's item windows, on the ground beside the game's own, and worn by guards. The sword copied and given cold damage. Icons compared with the game's in size and format |
+| New armor | A suit from Blender, 17 parts in the item's colors, fitted to 24 bodies: worn by human men and women, a dwarf, an elf, a half-orc and a heavy human in the toolset. |
 | New monsters | A soft one on the troll's bones and a hard one on the stone golem's, also at 0.45 of the size: poses, shadows, portraits and blueprints seen in the toolset beside the originals. Bones and skin weights read from all 495 visible whole-model creatures of the game. Walking and fighting only show in the game |
 | Haks | Added to a module by name; the module built again and saved |
 | Trapped creatures | One in new woods was moved to free ground, and the area saved |

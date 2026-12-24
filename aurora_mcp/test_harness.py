@@ -411,10 +411,9 @@ class Tests(unittest.TestCase):
 
     def test_a_model_becomes_an_item(self):
         """A stick of 1 m with a crossbar: as a sword, and as a helmet with a picture or with the player's colors"""
-        for name, value in (("head_for", lambda face: []), ("openings", lambda *_: [])):  # the faces have a test of their own
-            patch = mock.patch.object(modelbox, name, value)
-            patch.start()
-            self.addCleanup(patch.stop)
+        patch = mock.patch.object(modelbox, "openings", lambda parts: [])  # that has a test of its own
+        patch.start()
+        self.addCleanup(patch.stop)
         rows = [b"0 1 longsword 1 4 2 WSwLs 10 100", b"1 2 helmet 2 2 1 helm 0 50", b"2 3 miscmedium 2 2 0 it_midmisc 0 200", b"3 4 armor 2 3 3 AArCl 0 100"]
         table = hakbox.Table(b"2DA V2.0\n\n Name label InvSlotWidth InvSlotHeight ModelType ItemClass MinRange MaxRange\n" + b"\n".join(rows))
         path = HOME / "stick.glb"
@@ -469,41 +468,33 @@ class Tests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "0 to 175"):
                 modelbox.item("x1", "x", path, "helmet", "sticks", colors={"metal1": 900}, table=table)
 
-    def test_no_open_helmet_without_a_face(self):
+    def test_open_helmets_are_refused(self):
         path, skin = HOME / "hood.glb", glb.Material("plain", (1, 1, 1, 1), None, False)
         ball = lambda r, keep=lambda x, y, z: True: (lambda spots, faces: glb.Part(skin, spots, modelbox.normals_of(spots, faces), [(0, 0)] * len(spots), faces, "hood"))(
             spots := [(r * math.cos(a) * math.cos(b), r * math.sin(a) * math.cos(b), 0.06 + r * math.sin(b)) for b in (math.radians(15 * t) for t in range(-6, 7))
                       for a in (math.radians(20 * s) for s in range(18))],
             [f for t in range(12) for s in range(18) for a, b in ((t * 18 + s, t * 18 + (s + 1) % 18),) for f in ((a, b, b + 18), (a, b + 18, a + 18))
              if keep(*(sum(spots[c][i] for c in f) / 3 for i in range(3)))])
-        head = lambda face: [ball(0.1)]
         shapes = {"closed": [ball(0.13)], "open": [ball(0.13, lambda x, y, z: y > -0.05)], "slit": [ball(0.13, lambda x, y, z: not (y < -0.08 and 0.06 < z < 0.1))]}
-        self.assertEqual({n: modelbox.openings(p, head(None)) for n, p in shapes.items()}["closed"], [])
-        self.assertIn("the front", modelbox.openings(shapes["open"], head(None)))
-        self.assertNotIn("behind", modelbox.openings(shapes["open"], head(None)))
-        self.assertIn("the front", modelbox.openings(shapes["slit"], head(None)))
-        self.assertEqual(modelbox.openings([*shapes["open"], *head(None)], head(None)), [])  # with a face in it
-        big = ball(0.16)  # hair that is wider than the metal
-        inside = modelbox.tucked([big], shapes["open"])[0].spots
-        size = lambda p: math.dist(p, (0, 0, 0.06))
-        self.assertTrue(all(size(p) < 0.131 for p in inside if p[1] > 0) and any(size(p) > 0.15 for p in inside if p[1] < 0))
+        shapes["dark"] = [*shapes["slit"], ball(0.125)]  # a plate behind the slit
         table = hakbox.Table(b"2DA V2.0\r\n\r\n name label InvSlotWidth InvSlotHeight ModelType ItemClass MinRange MaxRange\r\n0 2 helmet 2 2 1 helm 0 50\r\n")
         plain = template("UTI ", LocalizedName="x", BaseItem=gff.Int(0), PropertiesList=gff.List([]))
-        with mock.patch.object(modelbox, "head_for", head), mock.patch.object(modelbox, "game", dict), mock.patch.object(modelbox, "plain_items", lambda: {0: "p"}), \
-                mock.patch.object(modelbox, "original_blueprint", lambda file: plain):
-            many = {}
+        with mock.patch.object(modelbox, "of_game", lambda name: [ball(0.1)]), mock.patch.object(modelbox, "game", dict), \
+                mock.patch.object(modelbox, "plain_items", lambda: {0: "p"}), mock.patch.object(modelbox, "original_blueprint", lambda file: plain):
+            seen = {name: modelbox.openings(parts) for name, parts in shapes.items()}
+            self.assertEqual((seen["closed"], seen["dark"]), ([], []))
+            self.assertTrue("the front" in seen["open"] and "the front" in seen["slit"] and "behind" not in seen["open"])
             for name, parts in shapes.items():
                 with mock.patch.object(glb, "read", lambda path: list(parts)):
-                    files, said, seen, _ = modelbox.item("hood", "Hood", path, "helmet", "hoods", table=table)
-                    many[name] = len(seen[0].faces) - len(parts[0].faces), " ".join(said)
-            full = len(ball(0.1).faces)
-            self.assertEqual([many[n][0] for n in shapes], [0, full, full])
-            self.assertIn("face inside: man", many["open"][1])
-            own = ball(0.1, lambda x, y, z: x > 0)  # half a face
-            own.name = "Face.001"
-            with mock.patch.object(glb, "read", lambda path: [*shapes["open"], own]):
-                with self.assertRaisesRegex(ValueError, "look into the empty helmet from the front"):
-                    modelbox.item("hood", "Hood", path, "helmet", "hoods", table=table)
+                    if seen[name]:
+                        with self.assertRaisesRegex(ValueError, "The helmet is open: one looks into it from the front"):
+                            modelbox.item("hood", "Hood", path, "helmet", "hoods", table=table)
+                    else:
+                        self.assertIn("helm_001.mdl", modelbox.item("hood", "Hood", path, "helmet", "hoods", table=table)[0])
+        black = glb.Part(glb.Material("metal1 dark", (0.004, 0.004, 0.004, 1), None, False), *[getattr(ball(0.1), n) for n in ("spots", "normals", "laid", "faces")])
+        steel = glb.Part(glb.Material("metal1", (0.5, 0.5, 0.5, 1), None, False), *[getattr(ball(0.1), n) for n in ("spots", "normals", "laid", "faces")])
+        light = modelbox.one_sheet([black, steel])[0].material.picture.getchannel("R").getextrema()
+        self.assertTrue(light[0] < 30 and 110 < light[1] < 140)
 
     def test_armor_is_fitted_to_every_body(self):
         """A chest and a left hand around a figure; the other body is half as wide, and its joints are elsewhere"""

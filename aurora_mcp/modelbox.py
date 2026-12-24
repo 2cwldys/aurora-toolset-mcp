@@ -266,8 +266,7 @@ def one_sheet(parts, size=256):
     What is repeated on the model is repeated on the sheet, so that every corner of the model finds its place."""
     from PIL import Image
     dyes = [dye(p.material) for p in parts]
-    own = [n for n, p in enumerate(parts) if p.material.numbers is not None]  # a face of the game: it goes along with either kind
-    if any(d is not None for n, d in enumerate(dyes) if n not in own) and None in [d for n, d in enumerate(dyes) if n not in own]:
+    if any(d is not None for d in dyes) and None in dyes:
         raise ValueError("Some materials have the name of a player color and some don't: " + ", ".join(p.material.name for p in parts)
                          + f". It is all or none, because the game keeps both apart. Player colors: {', '.join(DYES)}")
     spans = []
@@ -299,23 +298,16 @@ def one_sheet(parts, size=256):
     page, numbers, whole = Image.new("RGBA", (size, size), (128, 128, 128, 255)), Image.new("L", (size, size)), glb.Part(None, [], [], [], [])
     for n, p in enumerate(parts):
         (x, y, w, h), (u0, v0, du, dv), image = room[n], spans[n], p.material.image(256)
-        if n in own and None in [d for k, d in enumerate(dyes) if k not in own]:
-            image = dyed(image, p.material.numbers.resize(image.size, Image.Resampling.NEAREST), {"skin": 3, "hair": 5})
         across, down = max(2, round(du * image.width)), max(2, round(dv * image.height))
         scale = min(1, 1024 / max(across, down))
         tile = image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))))
-
-        def spread(tile, how):
-            cloth = Image.new(tile.mode, (max(2, round(across * scale)), max(2, round(down * scale))))
-            left, top = -round(u0 % 1 * tile.width), -round((1 - (v0 + dv)) % 1 * tile.height)
-            for i in range(left, cloth.width, tile.width):
-                for j in range(top, cloth.height, tile.height):
-                    cloth.paste(tile, (i, j))
-            return cloth.resize((w, h), how)
-        page.paste(spread(tile, Image.Resampling.LANCZOS), (x, y))
-        if n in own:
-            numbers.paste(spread(p.material.numbers.resize(tile.size, Image.Resampling.NEAREST), Image.Resampling.NEAREST), (x, y))
-        elif dyes[n] is not None:
+        cloth = Image.new("RGBA", (max(2, round(across * scale)), max(2, round(down * scale))))
+        left, top = -round(u0 % 1 * tile.width), -round((1 - (v0 + dv)) % 1 * tile.height)
+        for i in range(left, cloth.width, tile.width):
+            for j in range(top, cloth.height, tile.height):
+                cloth.paste(tile, (i, j))
+        page.paste(cloth.resize((w, h), Image.Resampling.LANCZOS), (x, y))
+        if dyes[n] is not None:
             numbers.paste(dyes[n], (x, y, x + w, y + h))
         at = len(whole.spots)
         whole.spots += p.spots
@@ -323,15 +315,15 @@ def one_sheet(parts, size=256):
         whole.laid += [((x + 1 + (u - u0) / du * (w - 2)) / size, 1 - (y + h - 1 - (v - v0) / dv * (h - 2)) / size) for u, v in p.laid]
         whole.faces += [tuple(i + at for i in f) for f in p.faces]
     whole.material = glb.Material("sheet", (1, 1, 1, 1), page, False)
-    if None in [d for n, d in enumerate(dyes) if n not in own]:
+    if None in dyes:
         return whole, None
     gray = page.convert("L")
     for n, p in enumerate(parts):  # the color itself comes from the player: here only light and dark, around the middle of the palette
         x, y, w, h = room[n]
-        if n in own:
-            continue
         piece = gray.crop((x, y, x + w, y + h))
         mean = sum(piece.histogram()[v] * v for v in range(256)) / (w * h)
+        if mean < 30:  # painted black: a slit or a hole stays dark in every color
+            continue
         gray.paste(piece.point(lambda v: round(min(235, max(20, 125 + (v - mean) * 1.4)))), (x, y))
     whole.material.picture = Image.merge("RGBA", (gray, gray, gray, Image.new("L", gray.size, 255)))
     return whole, numbers
@@ -492,56 +484,12 @@ def base_item(table, wanted):
     return rows[-1]
 
 
-def head_for(face):
-    """The game's head for an open helmet: of a man, a woman, or a certain one"""
-    name = {None: "pmh0_head001", "man": "pmh0_head001", "woman": "pfh0_head001"}.get(face, str(face).lower())
-    if not re.fullmatch(r"p[mf][a-z]\d_head\d{3}", name) or f"{name}.mdl" not in game():
-        some = sorted(n[:-4] for n in game() if re.fullmatch(r"p[mf][hdego]0_head00[1-4]\.mdl", n))
-        raise ValueError(f"face is man, woman, or a head of the game: {', '.join(some)}")
-    return of_game(name)
-
-
-def tucked(head, parts):
-    """The head with everything under the metal: hair that would stick through it is pushed in"""
-    low, high = glb.box(head)
-    middle = tuple((a + b) / 2 for a, b in zip(low, high))
-    minus = lambda a, b: (a[0] - b[0], a[1] - b[1], a[2] - b[2])
-    cross = lambda a, b: (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
-    dot = lambda a, b: a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-    metal = []
-    for p in parts:
-        for a, b, c in p.faces:
-            start = minus(p.spots[a], middle)
-            one, two = minus(p.spots[b], p.spots[a]), minus(p.spots[c], p.spots[a])
-            metal.append((start, one, two, cross(start, one)))
-    done = {}
-
-    def under(spot):
-        key = tuple(round(v, 5) for v in spot)
-        if key not in done:
-            way, near = minus(spot, middle), 1.0
-            for start, one, two, side in metal:  # where the line from the middle to this spot goes through the metal
-                across = cross(way, two)
-                flat = dot(one, across)
-                if abs(flat) < 1e-12:
-                    continue
-                u = -dot(start, across) / flat
-                if u < -1e-6 or u > 1 + 1e-6:
-                    continue
-                v = -dot(way, side) / flat
-                if v < -1e-6 or u + v > 1 + 1e-6:
-                    continue
-                far = -dot(two, side) / flat
-                if 0.3 < far < near:
-                    near = far
-            done[key] = spot if near == 1.0 else tuple(m + w * near * 0.95 for m, w in zip(middle, way))
-        return done[key]
-    return [p.moved(under) for p in head]
-
-
-def openings(parts, head, much=0.8):  # a larger head would also show through the metal of a tight helmet
-    """From where one sees into a helmet: the head is put in, much times as large, and looked for from all sides. A slit for the eyes counts."""
+def openings(parts):
+    """From where one sees into a helmet: a head of the game is put in, and looked for from all sides. A slit for the eyes counts, too."""
     from PIL import Image
+    head, much = of_game("pmh0_head001"), 0.8  # a larger one would also show through the metal of a tight helmet
+    if not head:
+        return []
     low, high = glb.box(head)
     middle = [(a + b) / 2 for a, b in zip(low, high)]
     chin = low[2] + 0.2 * (high[2] - low[2])  # what is under it is in the armor
@@ -564,7 +512,7 @@ def openings(parts, head, much=0.8):  # a larger head would also show through th
     return out
 
 
-def item(code, title, path, base, hak, haks=(), height=None, view=None, about=None, colors=None, table=None, face=None):
+def item(code, title, path, base, hak, haks=(), height=None, view=None, about=None, colors=None, table=None):
     """-> ({file: bytes}, [what to say], [parts], its icon)"""
     code = short(code)
     table = table or hakbox.read_table("baseitems", haks)[0]
@@ -590,26 +538,9 @@ def item(code, title, path, base, hak, haks=(), height=None, view=None, about=No
     if not number:
         raise ValueError(f"All numbers for the look of a {base} are taken")
     colors, numbers = checked_colors(colors), None
-    if face and not on_body:
-        raise ValueError("face is for helmets")
-    plain = None
-    if on_body:  # the game takes the head away, so what is open needs a face
-        inside = head_for(face)
-        own = [p for p in glb.read(path) if re.match("(face|head)", p.name.lower())]
-        holes = openings(parts, inside)
-        if own and face:
-            raise ValueError("The model has a face of its own. Leave face out, or that object")
-        if own and holes:
-            raise ValueError(f"One could look into the empty helmet from {', '.join(holes)}: its own face doesn't fill it. Make it a whole head with hair and "
-                             "neck, or leave it out, and the game's face is put in.")
-        if holes or face:
-            plain = one_sheet(parts)  # for the icon
-            parts += tucked(inside, parts)
-            said.append((f"It is open ({', '.join(holes)}), so there is a face inside" if holes else "It is closed, and has a face inside as you wanted") + f": {face or 'man'}. " +
-                        ("Its skin and hair have the colors of the wearer, but it is the same face for everybody." if dye(parts[0].material) is not None
-                         else "It always has the same color: name the helmet's materials after the player's colors, and it takes the wearer's."))
-        else:
-            said.append("It has a face of its own." if own else "It is closed on all sides, so it needs no face.")
+    if on_body and (holes := openings(parts)):
+        raise ValueError(f"The helmet is open: one looks into it from {', '.join(holes)}. The game takes the head away under a helmet, so a helmet covers all of "
+                         "it. Close it with a visor, cheeks and a neck; behind a slit for the eyes goes a dark plate. A look with an open face is a choice of head, not a helmet.")
     if on_body:
         whole, files, numbers = worn(parts, f"{kind}_{number:03}")
         parts, pics = [whole], [f"{kind}_{number:03}"]
@@ -623,8 +554,7 @@ def item(code, title, path, base, hak, haks=(), height=None, view=None, about=No
         turned = [p.moved(lambda q: (q[0], q[1], q[2] - low[2])) for p in turned]  # it lies on the ground
     look = view or ((0, 0) if held else (25, 15))
     seen = [in_colors(parts[0], numbers, colors)] if on_body else parts
-    whole, dyes = plain or (parts[0], numbers)
-    shown = icon([in_colors(whole, dyes, colors)] if on_body else seen, (slots[0] * SLOT, slots[1] * SLOT), look)
+    shown = icon(seen, (slots[0] * SLOT, slots[1] * SLOT), look)
     from PIL import Image
     nothing = tga(Image.new("RGBA", shown.size))
     lies = weapon or made_as != 2  # potions and boots have no model of their own, only an icon
@@ -634,7 +564,7 @@ def item(code, title, path, base, hak, haks=(), height=None, view=None, about=No
         if numbers is None:
             files[f"i{name}.tga"] = tga(shown) if full else nothing
         else:
-            files[f"i{name}.plt"] = color_icon(whole, dyes, shown.size, look)
+            files[f"i{name}.plt"] = color_icon(parts[0], numbers, shown.size, look)
         if lies:
             files[f"{name}.mdl"] = model(name, [mesh(p, f"{name}_g{n}", name, bitmap) for n, (p, bitmap) in enumerate(zip(turned, pics))] if full else [],
                                          "ITEM" if numbers is None else "CHARACTER")

@@ -34,11 +34,10 @@ model gives all of it: in the hand or on the body, on the ground, and the pictur
   -0.35 to 0.6, a staff from -0.6 to 1.2.
 - **Shields** stand upright, the outside to the front (-y), the hand at the origin: small 0.35 to 0.55 m wide, large 0.5 x 0.7, tower 0.6 x 1.05.
 - **Helmets** are around the head's origin: a head is 0.18 wide, 0.23 deep, from z = -0.06 to 0.18, the face to the front (-y). The game leaves out the
-  head under a helmet. **So every helmet with an opening has a face inside, without exception**, also behind a slit for the eyes, and in a hood. make_item
-  looks from all sides, and puts one in where it is open. Choose it with `face`: `"man"`, `"woman"`, or a head of the game such as `"pmd0_head002"` (a
-  dwarf). Or model your own: a whole head with hair and neck, in objects whose names begin with `face` or `head`. Hair and
-  ears that would stick through the metal are pushed under it; look at the answer's picture all the same. The face takes the wearer's skin and hair color if the materials have the names of the
-  colors below. It is the same face for everybody, also on the ground: tell the user. One picture is made of all materials, so nothing in it shines.
+  head under a helmet. **So a helmet is a closed piece of its own that covers all of it:** crown, visor or face plate, cheeks, and the neck down to the
+  armor. Behind a slit for the eyes goes a dark plate, as in the game's own helmets: a black
+  material named `metal1 dark` stays dark in every color. make_item looks from all sides, and refuses one that is open: it says
+  where. **A helmet never shows an open face.** That is only possible as a choice of head (Appearance_Head), not as a helmet. One picture is made of all materials, so nothing in it shines.
 - **Colors of the item:** name ALL of a helmet's materials metal1, metal2, cloth1, cloth2, leather1, leather2, skin or hair, and paint them in gray. The
   icon and the helmet then take the colors set in the toolset; `colors={"metal1": 3}` sets them here (0 to 175, as in the toolset's color window).
 - **Other things** (miscsmall, miscmedium, misclarge, amulet, ring, book): stand them as they should lie on the ground. Potions and boots only have an icon.

@@ -298,14 +298,14 @@ Everything you make stays on your computer: git ignores your models, pictures an
 
 > *Forge a longsword with glowing blue runes, and give it to the captain of the guard.*
 
-<img src="docs/images/items.jpg" alt="A rune sword, a blue round shield, horned helmets and a lantern: their inventory icons, and the same things worn by a man and a woman whose faces show under the helmets" width="100%">
+<img src="docs/images/items.jpg" alt="A rune sword, a blue round shield, horned helmets and a lantern: their inventory icons, and the same things worn by a man, a woman and a dwarf" width="100%">
 
-Left the icons on a grid like the inventory's, right two guards in the toolset. Their helmets are one model in other colors, each with a face.
+Left the icons on a grid like the inventory's, right three guards in the toolset. Their helmets are one model in other colors.
 
 - **Weapons, shields, helmets and other items:** one model, and it is right in the hand, on the head and on the ground.
 - **Inventory icons** are made from the model, in the size that kind of item has.
 - **Helmets can take colors,** like the game's own: one model, many looks.
-- **Open helmets always have a face inside.** It has the wearer's skin color. The game takes the real head away under a helmet.
+- **Helmets are closed and cover the whole head,** as the game wants them.
 
 > *Make a silver scale armor with gold trim that everybody in my town guard can wear.*
 
