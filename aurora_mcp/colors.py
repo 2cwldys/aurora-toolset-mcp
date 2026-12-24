@@ -204,9 +204,16 @@ def numbers(wishes, haks=(), layers=tuple(LAYERS)):
 
 
 def told(found, haks=()):
-    """["Skin 102 (red)"]: the word that stands for this number here, or else what it looks like"""
+    """["Skin 102 (red)", "Cloth 1 and 2 23 (black)"]: the word that stands for this number here, or else what it looks like"""
     word = lambda layer, n: next((w for w, known in WORDS.get(layer, CLOTH).items() if known == n and w in COMMON), None) or called(seen(layer, haks)[n])
-    return [f"{layer} {n} ({word(layer, n)})" for layer, n in found.items()]
+    out = {}
+    for layer, n in found.items():  # cloth and leather have the same chart
+        same = out.setdefault(("" if layer.startswith(("Cloth", "Leather")) else layer.split()[0], n, word(layer, n)), [])
+        if same and same[-1].split()[0] == layer.split()[0]:
+            same[-1] += f" and {layer.split()[1]}"
+        else:
+            same.append(layer)
+    return [f"{', '.join(layers)} {n} ({name})" if layers[-1][-1].isalpha() else f"{', '.join(layers)}: {n} ({name})" for (_, n, name), layers in out.items()]
 
 
 # ---- the chart as a picture ------------------------------------------------------------------

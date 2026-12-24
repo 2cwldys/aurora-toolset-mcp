@@ -36,7 +36,7 @@ COMMON = {"plate": "Full Plate", "plate armor": "Full Plate", "plate mail": "Ful
           "outfit": "Commoner's Outfit", "tunic": "Commoner's Tunic", "helmet": "Pot Helmet", "helm": "Pot Helmet", "closed helmet": "Pot Helmet", "sword": "Longsword", "long sword": "Longsword",
           "great sword": "Greatsword", "two-handed sword": "Greatsword", "two handed sword": "Greatsword", "shortsword": "Short Sword", "axe": "Battleaxe", "battle axe": "Battleaxe",
           "great axe": "Greataxe", "two-handed axe": "Greataxe", "two handed axe": "Greataxe", "hand axe": "Handaxe", "double axe": "Double Axe", "hammer": "Warhammer", "war hammer": "Warhammer",
-          "flail": "Light Flail", "bow": "Longbow", "long bow": "Longbow", "short bow": "Shortbow", "crossbow": "Heavy Crossbow", "staff": "Quarterstaff", "knife": "Dagger", "arrows": "Arrow",
+          "flail": "Light Flail", "bow": "Longbow", "long bow": "Longbow", "short bow": "Shortbow", "crossbow": "Heavy Crossbow", "staff": "Quarterstaff", "cane": "Quarterstaff", "walking stick": "Quarterstaff", "knife": "Dagger", "arrows": "Arrow",
           "bolts": "Bolt", "bullets": "Bullet", "shield": "Large Shield", "buckler": "Small Shield", "kite shield": "Large Shield", "spears": "Spear"}
 CUT = re.compile(r"\s*[,;()]\s*|\s+(?:with|and|in|dyed|colou?red|painted|but|whose)\s+")
 ARTICLES = r"^(?:(?:an?|the|some|one|his|her|their|its|of|all|made)\s+)+"
@@ -128,12 +128,17 @@ def titled(words):
 
 
 def plain_name(name, rows):
-    """"Full Plate" of "Black Full Plate with Gold Trim", if that is one of our dyed copies"""
+    """"Full Plate" of "Black Full Plate with Gold Trim", if that is one of our dyed copies, and "Doom Armor" of "Red Doom Armor", a name of its own"""
     try:
         wish = understood(name, [r for r in rows if r["tab"] != "Custom"])
+        if wish.row:
+            return wish.row["path"][-1] if wish.dyes else name
     except ValueError:
-        return name
-    return wish.row["path"][-1] if wish.row and wish.dyes else name
+        pass
+    before, _, extras = name.partition(" with ")
+    words = (before if is_color(part_in(extras.split(" and ")[0].lower(), None)[1]) else name).split()
+    front = next((n for n in range(len(words) - 1, 0, -1) if is_color(words[n - 1].lower()) and is_color(" ".join(words[:n]).lower())), 0)
+    return " ".join(words[front:])
 
 
 def renamed(now, title, rows):
@@ -275,6 +280,24 @@ def variants(item_class, part, shape, haks=()):
         if color := look_of(Image.open(io.BytesIO(data))):
             out[number] = color
     return out
+
+
+def copied(resref, code, title, changes, files=None, haks=(), instead=None):
+    """The file of an item, a .uti, as a copy of another with some fields changed. instead: {(property, subtype): (property, subtype, value)} for its magic"""
+    from nwn import gff
+    from nwn.types import Gender, GenderedLanguage, Language
+    fields, kind = gff.read(io.BytesIO((files or {}).get(f"{resref}.uti") or found_file(f"{resref}.uti", haks)[0]))
+    for name, value in changes.items():
+        fields[name] = gff.Byte(value)
+        if f"x{name}" in fields:  # the same once more, for numbers over 255
+            fields[f"x{name}"] = gff.Word(value)
+    for entry in fields.get("PropertiesList", []) if instead else ():
+        if new := instead.get((int(entry["PropertyName"]), int(entry["Subtype"]))):
+            entry |= {"PropertyName": gff.Word(new[0]), "Subtype": gff.Word(new[1]), "CostValue": gff.Word(new[2])}
+    fields |= {"TemplateResRef": gff.ResRef(code), "Tag": gff.CExoString(code.upper()), "LocalizedName": gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage(Language.ENGLISH, Gender.MALE): title})}
+    out = io.BytesIO()
+    gff.write(out, fields, kind)
+    return out.getvalue()
 
 
 def weapon_fields(item, dyes, haks=()):

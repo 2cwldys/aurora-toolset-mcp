@@ -934,16 +934,22 @@ def armor_icons(seen, colors, number):
     return files, whole
 
 
+def painted(name, paint=None):
+    """(its picture in gray, which color where) of a .plt, the pictures of the game that take the colors of whoever wears them"""
+    from PIL import Image
+    paint = paint or game()[name]
+    size = struct.unpack_from("<2I", paint, 16)
+    light, numbers = (Image.frombytes("L", size, paint[24 + n::2]).transpose(Image.Transpose.FLIP_TOP_BOTTOM) for n in (0, 1))
+    return Image.merge("RGBA", (light, light, light, Image.new("L", size, 255))), numbers
+
+
 def of_game(name, more=None):
     """A model of the game as [Part], in Blender's directions, the front to -y"""
-    from PIL import Image
     out, there = [], (lambda file: (more or {}).get(file) or game().get(file))  # more: files of haks that go before the game's
     for picture, faces in sorted_meshes(there(f"{name}.mdl")) if there(f"{name}.mdl") else ():
         material = glb.Material(picture, (0.8, 0.6, 0.5, 1), None, False)
         if paint := there(f"{picture}.plt"):
-            size = struct.unpack_from("<2I", paint, 16)
-            light, material.numbers = (Image.frombytes("L", size, paint[24 + n::2]).transpose(Image.Transpose.FLIP_TOP_BOTTOM) for n in (0, 1))
-            material.picture = Image.merge("RGBA", (light, light, light, Image.new("L", size, 255)))
+            material.picture, material.numbers = painted(picture, paint)
         elif paint := next((e for e in ("dds", "tga") if there(f"{picture}.{e}")), None):
             material.picture = read_picture(there(f"{picture}.{paint}"), f".{paint}")
         turned = (lambda p: p) if name.startswith("plc") else FACING  # placeables look to -y, all others to +y
