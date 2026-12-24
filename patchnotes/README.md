@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 21 | 2026-12-24 | [New monsters that move](0021-new-monsters-that-move.md) |
 | 20 | 2026-12-24 | [New armor for every body](0020-new-armor-for-every-body.md) |
 | 19 | 2026-12-24 | [New items with inventory icons](0019-new-items-with-inventory-icons.md) |
 | 18 | 2026-12-24 | [New placeables from Blender](0018-new-placeables-from-blender.md) |

@@ -29,6 +29,7 @@ import gameplay
 import hakbox
 import inbox
 import modelbox
+import monsters
 from jobs import Jobs, listed, ready
 from land import Land
 from module_check import objects_in
@@ -1374,10 +1375,35 @@ def make_armor(hak: str, code: str, name: str, model: str, armor_class: int = 5,
 
 
 @tool
+def make_monster(hak: str, code: str, name: str, model: str, moves_like: str, size: float = 1.0, description: str | None = None,
+                 cells: dict[str, str | int | float | None] | None = None):
+    """Make a new monster, animal or person from a 3D model (.glb; read guide('models') first), in a hak of your own: it has the bones and all
+    animations of a creature of the game, a row in appearance.2da, a portrait, and a blueprint with that creature's abilities. moves_like: "Troll",
+    "Wolf", "Golem_Stone": model it around model_for_blender of the same one, in the same pose. No rigging is needed. An object whose name begins with
+    the name of a bone moves only with that one; all others bend like the skin of the creature. size 0.5: half as large as modeled. cells: other columns
+    of appearance.2da. Then add_haks([hak], on_top=True), and place(kind creature, what = name)."""
+    files, said, parts, face = monsters.monster(code, name, model, moves_like, size, description, cells, functools.partial(table_for, hak))
+    return into_hak(hak, files, said, parts, face)
+
+
+@tool
 def model_for_blender(what: str):
     """Write a model of the game as a .glb to open in Blender, for size, style and fit: "man" or "woman" is the body to model armor and helmets around,
-    else the name of a model, such as "c_ogre", "plc_a02" or "wswls_t_011". Only to compare and measure: the game's models belong to its makers."""
-    path, parts = modelbox.for_blender(what, DATA / "for_blender")
+    a creature ("Ogre", "Troll", its label, model or number in appearance.2da) comes with its bones to model a monster around, else the name of a
+    model, such as "plc_a02" or "wswls_t_011". Only to compare and measure: the game's models belong to its makers."""
+    table = hakbox.read_table("appearance", module_haks())[0]
+    try:
+        row = monsters.found(table, what)
+    except ValueError as error:
+        try:
+            path, parts = modelbox.for_blender(what, DATA / "for_blender")
+        except ValueError as other:
+            raise ToolError(f"{other} {error}") from None
+    else:
+        path, parts, points = monsters.for_blender(row, table, DATA / "for_blender")
+        where = "\n".join(f"{name}: " + " ".join(f"{v:.2f}" for v in spot) for name, spot in points.items())
+        return [f"Written: {path}. In Blender: file import. Objects base_... are its body, bone by bone; empties bone_... are where the bones begin (x y z):\n{where}",
+                picture(modelbox.sheet(parts))]
     return [f"Written: {path}. In Blender: file import. Its objects: {', '.join(dict.fromkeys(p.name for p in parts))}", picture(modelbox.sheet(parts))]
 
 

@@ -124,7 +124,7 @@ Knows every tileset you have, [changes them, and makes new ones](#-tilesets)
 Looks into haks, finds what they fight over, changes table rows, and packs your own
 
 **🔨 New models**<br>
-Turns models from Blender into [placeables, items and armor](#-new-models), with their inventory icons
+Turns models from Blender into [placeables, items, armor and monsters](#-new-models), with inventory icons and portraits
 
 **📦 Files**<br>
 Exports to the folder you name, and tells you the full path
@@ -312,6 +312,14 @@ Left the icons on a grid like the inventory's, right two guards in the toolset. 
 
 - **Armor and clothes:** modeled once, fitted to both sexes of all six races, slim and heavy.
 - **It takes the item's colors,** has its icons, and moves with the body.
+
+> *Make a bog brute with horns and mushrooms on its shoulders. It should move like a troll.*
+
+<img src="docs/images/monsters.jpg" alt="A new Bog Brute beside the game's troll whose movements it has, and a Geode Golem with its small copy beside the game's stone golem, in the Aurora toolset" width="100%">
+
+- **Monsters** get the bones and all movements of a creature of the game. Nobody has to rig them.
+- **One model, many sizes:** a whelp and a giant from the same one.
+- **With portrait and blueprint:** abilities and attacks come from the creature it moves like.
 - **You can bring your own models** as `.glb` files, from Blender or any other program.
 
 **To let the agent model by itself:** connect a Blender tool, with [three commands](submodules#set-up-rust-blender-mcp).

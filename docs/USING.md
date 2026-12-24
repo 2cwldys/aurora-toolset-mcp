@@ -67,7 +67,7 @@ table your module uses now, and puts the result into a hak of your own. It never
 ## New models
 Say what you want, such as "a well with a roof and a lantern", or give the agent a `.glb` file. It makes a placeable of it in a hak of your own: you
 find it in the palette under Custom. Say whether people can use it, whether it holds items, and how tall it is. Whoever plays the module needs that hak.
-Weapons, shields, helmets, armor and other items work the same way. They come with an inventory icon, and look right in the hand and on the ground.
+Weapons, shields, helmets, armor, monsters and other things work the same way. They come with an inventory icon, and look right in the hand and on the ground.
 Only use models that are yours or that you may use.
 
 ## Stop: Ctrl+Alt+End

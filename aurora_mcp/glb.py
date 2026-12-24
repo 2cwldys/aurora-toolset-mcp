@@ -15,10 +15,13 @@ class Part:
     """The triangles of one material. spots, normals, laid: a row for each corner; faces: three numbers of corners each"""
     def __init__(self, material, spots, normals, laid, faces, name=""):
         self.material, self.spots, self.normals, self.laid, self.faces, self.name = material, spots, normals, laid, faces, name  # name: of the object
+        self.links = None  # on a creature: for each corner {bone: how much it moves along}
 
     def moved(self, change, turn=None):
         """The same with every spot changed; turn does it for directions"""
-        return Part(self.material, [change(p) for p in self.spots], [turn(n) for n in self.normals] if turn else self.normals, self.laid, self.faces, self.name)
+        new = Part(self.material, [change(p) for p in self.spots], [turn(n) for n in self.normals] if turn else self.normals, self.laid, self.faces, self.name)
+        new.links = self.links
+        return new
 
 
 class Material:
@@ -132,8 +135,8 @@ def read(path):
     return parts
 
 
-def write(path, parts):
-    """The other way: parts (Blender's directions) as a .glb that Blender opens, an object for each name"""
+def write(path, parts, points=None):
+    """The other way: parts (Blender's directions) as a .glb that Blender opens, an object for each name. points {name: spot}: empties"""
     raw, views, forms, objects, images, materials, known = bytearray(), [], [], {}, [], [], {}
 
     def put(data):
@@ -160,8 +163,9 @@ def write(path, parts):
                   {"bufferView": put(b"".join(struct.pack("<2f", u, 1 - v) for u, v in part.laid)), "componentType": 5126, "count": len(spots), "type": "VEC2"},
                   {"bufferView": put(b"".join(struct.pack("<3I", *f) for f in part.faces)), "componentType": 5125, "count": 3 * len(part.faces), "type": "SCALAR"}]
         objects.setdefault(part.name or "model", []).append({"attributes": {"POSITION": at, "TEXCOORD_0": at + 1}, "indices": at + 2, "material": known[id(part.material)]})
-    what = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": list(range(len(objects)))}], "materials": materials, "accessors": forms, "bufferViews": views,
-            "nodes": [{"name": name, "mesh": n} for n, name in enumerate(objects)], "meshes": [{"name": name, "primitives": p} for name, p in objects.items()],
+    what = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": list(range(len(objects) + len(points or {})))}], "materials": materials, "accessors": forms, "bufferViews": views,
+            "nodes": [{"name": name, "mesh": n} for n, name in enumerate(objects)]
+            + [{"name": name, "translation": [x, z, -y]} for name, (x, y, z) in (points or {}).items()], "meshes": [{"name": name, "primitives": p} for name, p in objects.items()],
             "buffers": [{"byteLength": len(raw)}], **({"images": images, "textures": [{"source": n} for n in range(len(images))]} if images else {})}
     text = json.dumps(what).encode()
     text += b" " * (-len(text) % 4)
@@ -182,10 +186,10 @@ def box(parts):
 
 def draw(parts, size, view, margin=0.04, back=None, soft=True, frame=None):
     """A picture with its real textures and a see-through background. view: turns a spot into (right, up, towards the eye).
-    frame: other parts that decide place and scale, to draw one piece of a whole."""
+    frame: other parts that decide place and scale, to draw one piece of a whole, or (left, right, low, high) of the view."""
     width, height = (s * 2 for s in size)  # twice as large, then made smaller
     seen = [[view(p) for p in part.spots] for part in parts]
-    every = [view(p) for part in frame for p in part.spots] if frame else [p for spots in seen for p in spots]
+    every = [frame[::2], frame[1::2]] if isinstance(frame, tuple) else [view(p) for part in frame for p in part.spots] if frame else [p for spots in seen for p in spots]
     left, right, low, high = min(p[0] for p in every), max(p[0] for p in every), min(p[1] for p in every), max(p[1] for p in every)
     scale = min(width * (1 - 2 * margin) / max(right - left, 1e-6), height * (1 - 2 * margin) / max(high - low, 1e-6))
     cx, cy = (left + right) / 2, (low + high) / 2

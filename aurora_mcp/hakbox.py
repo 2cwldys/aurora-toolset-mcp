@@ -49,7 +49,7 @@ class Table:
     def data(self):
         say = lambda cell: "****" if cell in (None, "") else f'"{cell}"' if re.search(r"\s", cell) else cell
         grid = [["", *self.columns]] + [[str(n), *map(say, row)] for n, row in enumerate(self.rows)]
-        across = [max(len(row[i]) for row in grid if i < len(row)) for i in range(max(map(len, grid)))]
+        across = [max(len(row[i]) for row in grid if i < len(row)) if len(grid) < 3000 else 0 for i in range(max(map(len, grid)))]  # 15000 rows: no padding
         lines = [" ".join(cell.ljust(across[i]) for i, cell in enumerate(row)).rstrip() for row in grid]
         return "\r\n".join(["2DA V2.0", self.default or "", *lines, ""]).encode("cp1252")
 

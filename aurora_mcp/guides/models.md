@@ -59,6 +59,24 @@ model gives all of it: in the hand or on the body, on the ground, and the pictur
 - Women get the same shape, narrowed to their body. `model_woman` gives them one of their own, modeled around `model_for_blender("woman")`.
 - Look at it worn: give it to creatures of different races, place them, and look from the front. Bends and walking only show in the game.
 
+## Monsters, animals and people
+1. Choose a creature of the game with a similar build: its bones and movements become those of the new one. Two legs and long arms: Troll, Ogre,
+   Golem_Stone, Umberhulk. Four legs: Wolf, Bear_Dire, Boar. More: Spider_Giant, Dragon_Red, Bat.
+2. `model_for_blender("Troll")` writes it with its bones. Import it: base_... is its body, the empties bone_... are where each bone begins.
+3. Model the new one around it: same pose, same height, shoulders, elbows, hips and knees in the same places. Everything else is free: horns, a
+   belly, fur, armor. Leave base_ and bone_ in the file or not, they are ignored.
+4. `make_monster(hak, code, name, model, moves_like="Troll")`. No rigging is needed.
+- **Soft bodies** are one closed skin: it bends as the creature's own skin does. A way that works: metaballs along the bones, made one mesh, then Decimate
+  to 1000 to 2000 triangles. Give elbows and knees some rings of corners. Keep legs apart, else they stick together.
+- **Hard pieces** (rock, bone, armor plates, horns, eyes, teeth): name the object after the bone it moves with: `face_g horns`, `torso_g shell`. It
+  moves only with that bone. A golem is best made of such pieces, one for each base_ object.
+- Materials with an emission shine: eyes, crystals, runes.
+- `size` makes it larger or smaller with all its movements. So one model gives a whelp and a giant: two codes.
+- The blueprint has the abilities, attacks and scripts of the creature. Change them with edit_blueprint, then verify_creature.
+- The portrait shows the head: the bones with head, face, jaw, skull or neck in their names.
+- Look at it beside the original, from the front. How it walks and fights only shows in the game: ask the user to look.
+- Not possible yet: movements of its own, and creatures that change their clothes. People who wear armor get a new armor instead (above).
+
 ## The game's models as a measure
 `model_for_blender("wswls_t_011")` writes any model of the game for Blender, to compare size and style. Don't put the game's or anyone else's models into
 a hak as your own work.

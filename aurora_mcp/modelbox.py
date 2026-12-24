@@ -26,9 +26,11 @@ def short(name, most=13):  # its pictures get _1, _2 behind it, and 16 is the mo
     return name
 
 
-def opened(path, height=None, up=2):
-    """The parts of a .glb, as tall as wanted, and what to say about it"""
-    parts, said = glb.read(path), []
+def opened(path, height=None, up=2, skip=None):
+    """The parts of a .glb, as tall as wanted, and what to say about it. skip: how the names of objects begin that were only a help"""
+    parts, said = [p for p in glb.read(path) if not (skip and p.name.lower().startswith(skip))], []
+    if not parts:
+        raise ValueError(f"There is nothing new in {path}: every object is called {skip}...")
     low, high = glb.box(parts)
     tall = high[up] - low[up]
     if tall < 1e-4 or max(b - a for a, b in zip(low, high)) < 1e-4:
@@ -52,10 +54,13 @@ def together(parts):
     for p in parts:
         if (whole := out.get(id(p.material))) is None:
             whole = out[id(p.material)] = glb.Part(p.material, [], [], [], [])
+            whole.links = [] if p.links is not None else None
         at = len(whole.spots)
         whole.spots += p.spots
         whole.normals += p.normals
         whole.laid += p.laid
+        if p.links is not None:
+            whole.links += p.links
         whole.faces += [tuple(n + at for n in f) for f in p.faces]
     return list(out.values())
 
@@ -106,18 +111,21 @@ def rows(table):
     return list(kept), at
 
 
-def mesh(part, name, parent, bitmap, more=()):
-    """One node of a model as text"""
-    keys, corner = {}, []
+def mesh(part, name, parent, bitmap, more=(), seen=True):
+    """One node of a model as text. seen false: only its shadow is there"""
+    keys, corner, moves = {}, [], {}
     for spot, normal in zip(part.spots, part.normals):  # corners stay apart where the surface has an edge
         corner.append(keys.setdefault((tuple(round(v, 5) for v in spot), tuple(round(v, 1) for v in normal)), len(keys)))
+    for n, links in zip(corner, part.links or ()):
+        moves.setdefault(n, "    " + " ".join(f"{bone} {much:.4f}" for bone, much in links.items()))
     laid, picture = rows(part.laid)
     light = "1 1 1" if part.material.shines else "0 0 0"
     clear = part.material.image().getchannel("A").getextrema()[0] < 250
-    out = [f"node trimesh {name}", f"  parent {parent}", "  position 0 0 0", "  orientation 0 0 0 0", "  ambient 1 1 1", "  diffuse 1 1 1",
-           "  specular 0 0 0", "  shininess 1", f"  selfillumcolor {light}", "  render 1", "  shadow 1", *(["  transparencyhint 1"] if clear else []),
+    out = [f"node {'skin' if moves else 'trimesh'} {name}", f"  parent {parent}", "  position 0 0 0", "  orientation 0 0 0 0", "  ambient 1 1 1", "  diffuse 1 1 1",
+           "  specular 0 0 0", "  shininess 1", f"  selfillumcolor {light}", f"  render {int(seen)}", "  shadow 1", *(["  transparencyhint 1"] if clear else []),
            f"  bitmap {bitmap}", *more, f"  verts {len(keys)}", *("    " + " ".join(f"{v:.5f}" for v in spot) for spot, _ in keys),
-           f"  tverts {len(laid)}", *(f"    {row} 0" for row in laid)]
+           f"  tverts {len(laid)}", *(f"    {row} 0" for row in laid),
+           *([f"  weights {len(moves)}", *(moves[n] for n in range(len(moves)))] if moves else [])]
     faces = [(tuple(corner[c] for c in f), g, tuple(picture[c] for c in f)) for f, g in zip(part.faces, smooth(part)) if len({corner[c] for c in f}) == 3]
     return "\n".join([*out, f"  faces {len(faces)}", *("    {} {} {}  {}  {} {} {}  1".format(*a, g, *t) for a, g, t in faces), "endnode"])
 
@@ -126,8 +134,8 @@ def dummy(name, parent, spot):
     return f"node dummy {name}\n  parent {parent}\n  position " + " ".join(f"{v:.4f}" for v in spot) + "\n  orientation 0 0 0 0\nendnode"
 
 
-def model(name, nodes, kind="CHARACTER", over="NULL"):
-    return "\n".join([f"newmodel {name}", f"setsupermodel {name} {over}", f"classification {kind}", "setanimationscale 1", f"beginmodelgeom {name}",
+def model(name, nodes, kind="CHARACTER", over="NULL", scale=1):
+    return "\n".join([f"newmodel {name}", f"setsupermodel {name} {over}", f"classification {kind}", f"setanimationscale {scale:.4f}", f"beginmodelgeom {name}",
                       f"node dummy {name}\n  parent NULL\nendnode", *nodes, f"endmodelgeom {name}", f"donemodel {name}", ""]).encode("ascii")
 
 
