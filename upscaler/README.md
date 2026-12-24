@@ -21,6 +21,21 @@ Ask the agent:
 It knows what belongs to a tileset, a model or a creature, and packs the result into your hak. The game's files stay as they are.<br>
 A whole tileset has about 60 to 120 pictures, which take a few minutes.
 
+> *Make all faces of the game sharper.*
+
+Also: all armor, helmets, cloaks, robes, weapons, shields, monsters, placeables, tilesets, or everything:
+
+| | Pictures | Size of the hak, about |
+|:--|--:|--:|
+| All weapons | 22 | 30 MB |
+| All faces | 248 | 410 MB |
+| All placeables | 620 | 350 MB |
+| All armor and clothes | 910 | 630 MB |
+| All monsters | 1,600 | 460 MB |
+| All tilesets | 1,950 | 1,100 MB |
+
+Weapons need so few because nearly all of them share one picture. You hear first how long it takes. What is ready is kept, so you can stop and go on another day.
+
 **For pictures of your own,** without the agent:
 
 ```text
@@ -41,6 +56,7 @@ Inventory icons, portraits and buttons are left out: they are drawn dot by dot f
 
 ## Good to know
 
+- While a game fills your screen, it takes only half of the graphics card.
 - 1024 pixels are plenty for nearly everything. Four times the pixels need four times the memory in the game.
 - Look at the result. A few old textures are so small that the model has to guess.
 

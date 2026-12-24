@@ -15,7 +15,7 @@ from tilebook import base
 
 MARK = "Made with aurora-toolset-mcp"  # in the description of our own haks: only those may be changed
 NAME = re.compile(r"[a-z0-9_]{1,16}")
-KEEP = 10  # older versions of a hak
+KEEP, ROOM = 10, 1e9  # older versions of a hak, and how much room they may take
 
 
 # ---- 2da tables ----------------------------------------------------------------
@@ -274,16 +274,21 @@ def write(name, add, remove=(), backups=None, about=""):
         backups.mkdir(parents=True, exist_ok=True)
         shutil.copy2(path, backups / f"{path.stem}_{time.strftime('%Y%m%d_%H%M%S')}.hak")
         mine = re.compile(re.escape(path.stem) + r"_\d{8}_\d{6}\.hak")
-        for old in sorted((p for p in backups.iterdir() if mine.fullmatch(p.name)), reverse=True)[KEEP:]:
-            old.unlink(missing_ok=True)
+        much = 0
+        for number, old in enumerate(sorted((p for p in backups.iterdir() if mine.fullmatch(p.name)), reverse=True)):
+            much += old.stat().st_size
+            if number and (number >= KEEP or much > ROOM):
+                old.unlink(missing_ok=True)
     partial = path.with_name(path.name + ".partial")
     try:
         with partial.open("wb") as handle, erf.Writer(handle, FileMagic(b"HAK ")) as out:
             out.add_localized_string(GenderedLanguage(Language.ENGLISH, Gender.MALE), f"{MARK}. {about}".strip())
             for file, data in sorted(files.items()):
                 out.add_file_data(file, data)
-        if contents(partial) != files:
-            raise RuntimeError(f"{path.name} did not read back as it was written. Nothing was changed.")
+        with partial.open("rb") as handle:  # one after the other: a hak can be large
+            archive = erf.Reader(handle)
+            if sorted(archive.filenames) != sorted(files) or any(archive[file] != data for file, data in files.items()):
+                raise RuntimeError(f"{path.name} did not read back as it was written. Nothing was changed.")
         partial.replace(path)
     except PermissionError:
         raise ValueError(f"{path.name} is in use by the toolset or the game. close_toolset, make the change, then open_module again.") from None

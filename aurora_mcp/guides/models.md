@@ -38,8 +38,10 @@ Plain colors look like a toy beside the game's things. Give everything a real pi
   one 1024 picture. Shadows in the corners make the most difference. If the picture is much darker than the game's, brighten it: they have no light of their own.
 - Size: the picture repeats every 2 m on walls (UV = meters x 0.5), every 1 m on small things. Boards run along the beam: turn the UVs for upright ones.
 - **Old or blurry ones:** `sharpen_textures(["my_mill"], hak)` makes them 4 times as large and keeps color, seams and dye colors. It takes a picture, model, creature,
-  placeable, `tileset:tcn01`, `hak:my_things` or `wswls_*`. Whoever wants a sharper world gets a hak with it. If the answer says the upscaler isn't
-  here, ask the user about the download first. 1024 is enough for nearly everything. Without hak it writes .png files, to paint on.
+  placeable, `tileset:tcn01`, `hak:my_things`, `wswls_*`, or many at once: "all faces", "all armor", "all weapons", "all monsters", "all placeables",
+  "all tilesets", "everything". The answer says how long the rest takes and how large the hak gets: tell the user, then call it again the same way until
+  nothing is left. If it says the upscaler isn't here, ask the user about the download first. 1024 is enough for nearly everything. Without hak it writes
+  .png files, to paint on.
 
 ## Placeables
 `make_placeable(hak, code, name, model)`, for example `make_placeable("my_things", "my_well", "Roofed Well", "C:/work/well.glb", use="usable")`.

@@ -241,13 +241,17 @@ class Files:
     def __init__(self, haks):
         self.haks, self.known = haks, {}
 
-    def get(self, name):
-        if name not in self.known:
-            try:
-                self.known[name] = found_file(name, self.haks)[0]
-            except (ValueError, LookupError, OSError):
-                self.known[name] = None
-        return self.known[name]
+    def get(self, name, keep=True):
+        """keep: remember it. Not for thousands"""
+        if name in self.known:
+            return self.known[name]
+        try:
+            data = found_file(name, self.haks)[0]
+        except (ValueError, LookupError, OSError):
+            data = None
+        if keep:
+            self.known[name] = data
+        return data
 
 
 def study(what, haks, wanted=None, most=6):

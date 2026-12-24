@@ -1053,11 +1053,17 @@ class Tests(unittest.TestCase):
         box = modelbox.mesh(glb.Part(glb.Material("m", (1, 1, 1, 1), None, False), [(0, 0, 0), (1, 0, 0), (0, 0, 1)], [(0, 1, 0)] * 3, [(0, 0)] * 3, [(0, 1, 2)]), "g", "x", "aa_wood")
         there = {"aa_wood.dds": tilemix.dds(grain), "aa_plain.dds": tilemix.dds(Image.new("RGBA", (64, 64), "red")), "aa_big.dds": tilemix.dds(grain.resize((1024, 1024))),
                  "aa_steel.plt": modelbox.plt(grain.convert("L"), numbers, clear), "iwaa_icon.tga": b"", "x.mdl": modelbox.model("x", [box]),
-                 "aa01.set": b"[TILE0]\nModel=X\n[TILE1]\nModel=x\n"}
+                 "aa01.set": b"[TILE0]\nModel=X\n[TILE1]\nModel=x\n", "wswls_t_011.mdl": modelbox.model("x", [box]), "pmh0_head001.plt": b"", "pmh0_head001.mdl": b"\0" * 60,
+                 "pmh0_chest001.mdl": modelbox.model("x", [box])}
         files = mock.Mock(get=there.get)
+        forget = lambda: [kept.cache_clear() for kept in (sharper.pictures_there, sharper.group)]
+        forget()
+        self.addCleanup(forget)
         with mock.patch.object(monsters, "Files", lambda haks: files), mock.patch.object(sharper, "game", lambda: there):
-            for wish, found in (("aa_wood.dds", ["aa_wood"]), ("X", ["aa_wood"]), ("tileset:aa01", ["aa_wood"]), ("*aa_*", ["aa_big", "aa_plain", "aa_steel", "aa_wood"])):
+            for wish, found in (("aa_wood.dds", ["aa_wood"]), ("X", ["aa_wood"]), ("tileset:aa01", ["aa_wood"]), ("*aa_*", ["aa_big", "aa_plain", "aa_steel", "aa_wood"]),
+                                ("wswls_*", ["aa_wood"]), ("all faces", ["pmh0_head001"]), ("the original weapons", ["aa_wood"]), ("the whole world", ["aa_wood"])):
                 self.assertEqual(sharper.names_for([wish], ())[0], found)
+            self.assertEqual([sharper.groups_in(w) for w in ("all armors of the game", "everything", "troll")], [["armor"], list(sharper.WHOLE), []])
             with self.assertRaisesRegex(ValueError, "no tileset"):
                 sharper.names_for(["tileset:zz"], ())
             names = sharper.names_for(["aa_*"], ())[0]
@@ -1078,17 +1084,21 @@ class Tests(unittest.TestCase):
         with mock.patch.object(sharper, "FOLDER", folder), mock.patch.object(sharper, "KEPT", HOME / "sharper"), mock.patch.object(sharper.subprocess, "run", one_picture):
             done, left, said, page = sharper.sharpen(names, files, most=1024)
             self.assertEqual((list(done), left), (["aa_steel.plt"], ["aa_wood"]))
-            self.assertRegex(" ".join(said), "1 of 2 pictures.*Large enough already: aa_big.*Only a color.*aa_plain.*milder")
+            self.assertRegex(" ".join(said), "1 of 2 pictures.*The other 1 take about 1 minutes.*Large enough already: aa_big.*Only a color.*aa_plain.*milder")
+            self.assertEqual(sorted(p.suffix for p in (HOME / "sharper").iterdir()), [".json", ".plain", ".plt"])
             done, left, _, page = sharper.sharpen(names, files, most=1024)
             self.assertEqual((sorted(done), left, asked), (["aa_steel.plt", "aa_wood.dds"], [], [2, 1]))
             sharper.sharpen(names, files, most=1024)
             self.assertEqual(len(asked), 2)  # everything is kept
+            self.assertEqual(tilemix.read_picture(done["aa_wood.dds"].read_bytes(), "aa_wood.dds").size, (256, 256))
             self.assertEqual(list(sharper.sharpen(["aa_wood"], files, most=1024, as_png=True)[0]), ["aa_wood.png"])
-        self.assertEqual(tilemix.read_picture(done["aa_wood.dds"], "aa_wood.dds").size, (256, 256))
-        light, colors, seen = sharper.read_plt(done["aa_steel.plt"])
+            self.assertEqual([len(share) for share in sharper.shared_out(done, 1000)], [1, 1])
+            sharper.tidy({done["aa_steel.plt"]}, 0)
+            self.assertEqual([p.name for p in (HOME / "sharper").iterdir()], [done["aa_steel.plt"].name])
+        light, colors, seen = sharper.read_plt(done["aa_steel.plt"].read_bytes())
         self.assertEqual((light.size, colors.getpixel((10, 200)), colors.getpixel((250, 200)), seen.getpixel((9, 9)), seen.getpixel((9, 99))), ((256, 256), 2, 4, 0, 1))
         self.assertEqual({v for _, v in colors.crop((0, 40, 256, 256)).getcolors()}, {2, 4})  # no number in between, which would be another color
-        self.assertEqual(page.size, (1200, 600))
+        self.assertEqual(page.size, (1200, 300))
 
     def chest(self, named, back=0.0):
         """A box with a lid on it, as a .glb with names. back: where the lid has its origin"""

@@ -3,6 +3,7 @@
     ..\\runtime\\python.exe upscale.py PICTURE_OR_FOLDER... [--out FOLDER] [--times 4] [--most 2048]
     ..\\runtime\\python.exe upscale.py --job JOB.json          for the agent
 """
+import ctypes
 import json
 import sys
 import time
@@ -18,7 +19,19 @@ INSIDE, EDGE = 256, 16  # of one piece: always the same size, since the graphics
 FAR = 7.0               # how far a picture may move away from its original before it is mixed with a plain enlargement
 
 
+def somebody_plays():
+    """Whether a program fills the screen, as a game does"""
+    state = ctypes.c_int()
+    try:
+        ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state))
+    except (AttributeError, OSError):  # not on Windows
+        return False
+    return state.value in (2, 3)
+
+
 class Upscaler:
+    share = 1.0  # of the graphics card's time
+
     def __init__(self, model=HERE / "model" / "4xTextureDAT2_otf.onnx"):
         import onnxruntime
         quiet = onnxruntime.SessionOptions()
@@ -36,7 +49,10 @@ class Upscaler:
         raise RuntimeError(f"The model doesn't run here: {last}")
 
     def piece(self, rgb):
+        begun = time.perf_counter()
         out = self.session.run(None, {self.into: rgb.astype(np.float32).transpose(2, 0, 1)[None] / 255})[0][0]
+        if self.share < 1:
+            time.sleep(min(5, (time.perf_counter() - begun) * (1 / self.share - 1)))
         return np.clip(out.transpose(1, 2, 0), 0, 1) * 255
 
     def enlarged(self, rgb):
@@ -139,6 +155,7 @@ def run_job(path):
     for number, (source, target) in enumerate(job["pictures"]):
         if number and time.time() - begun > job.get("seconds", 60):
             break
+        machine.share = 0.5 if somebody_plays() else 1.0
         with Image.open(source) as picture:
             new, away, share = upscaled(machine, picture, job.get("times", 4), job.get("most", 2048))
         partial = Path(target).with_suffix(".partial")

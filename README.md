@@ -370,13 +370,19 @@ Left the icons on a grid like the inventory's, right three guards in the toolset
 
 ### Sharper textures, for old things too
 
-> *Make the textures of the city tileset and of all chainmail four times as sharp.*
+> *Make all faces and all monsters of the game four times as sharp.*
+
+<img src="docs/images/faces.jpg" alt="The face of the game's barkeep and the head of its red dragon, each before and after: hair, skin and scales are sharp now" width="100%">
+
+> *Do the same with the city tileset and all chainmail.*
 
 <img src="docs/images/sharper.jpg" alt="Roof shingles, a cuirass and chainmail of the game, each before and after: the same picture, but sharp from near" width="100%">
 
 - **For anything:** tilesets, buildings, monsters, faces, weapons and armor of the game, and what the agent made.
+- **Many at once:** say *all faces*, *all monsters*, *all armor* or *everything*. You hear first how long it takes.
 - **It matches:** same colors, same pattern, no seams, and armor still takes its dyes.
 - **It runs on your own graphics card,** about a second for a small picture. Nothing is sent anywhere.
+- **It leaves room for your game:** while you play, it takes only half of the graphics card.
 - **Your game stays as it is:** the sharp pictures are in a hak of your own.
 
 **Once before the first time:** run **`upscaler\setup.cmd`**, a download of about 90 MB. More about the [upscaler](upscaler).

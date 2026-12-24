@@ -86,7 +86,8 @@ for Blender, with the same objects and movements. If something was meant that wa
 Ask for a texture by what it shows: "dark oak planks", "mossy stone", "what roofs does the city tileset have?" You get a sheet with numbers to choose from.
 
 ## Sharper textures
-Say what should look sharper: a tileset, a monster, a face, a weapon, all chainmail, or something you made. The agent makes the pictures larger on your graphics card
+Say what should look sharper: a tileset, a monster, a face, a weapon, all chainmail, something you made, or many at once: "all faces", "all armor",
+"all weapons", "all monsters", "all placeables", "all tilesets". The agent tells you how long it takes and how large the hak gets. The agent makes the pictures larger on your graphics card
 and puts them into a hak of your own. Colors, seams and dyes stay. Run `upscaler\setup.cmd` once before, or let the agent do it. More: [upscaler](../upscaler).
 
 ## Stop: Ctrl+Alt+End
