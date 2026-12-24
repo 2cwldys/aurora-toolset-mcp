@@ -90,7 +90,7 @@ class Toolset:
 
 
 TOOLS = [SimpleNamespace(name=n, description=n, input_schema={"type": "object", "properties": {"use_real_mouse": {}, "a": {}}})
-         for n in ("look", "bad", "open_module", "close_toolset", "resume", "update_original")]
+         for n in ("look", "bad", "open_module", "close_toolset", "resume", "update_original", "show_in_game")]
 
 
 class Tests(unittest.TestCase):
@@ -270,6 +270,15 @@ class Tests(unittest.TestCase):
         asyncio.run(it.work("x"))
         self.assertEqual(len(self.tools.did), 4)
         self.assertIn("repeating", self.out.getvalue())
+
+    def test_the_users_game_changes_only_after_a_yes(self):
+        for how, answer, did in (("now", "no", 0), ("now", "yes", 1), ("every module", "no", 0), ("off", None, 1), ("", None, 1)):
+            it = self.make([[use("show_in_game", how=how)], [words("Ok.")]])
+            if answer:
+                self.answers(answer)
+            asyncio.run(it.work("x"))
+            self.assertEqual((how, len(self.tools.did)), (how, did))
+            self.assertEqual("May I let your game" in self.out.getvalue(), bool(answer), how)
 
     def test_own_module_is_replaced_only_after_the_users_yes(self):
         go = {"module": "m", "user_said": "yes"}

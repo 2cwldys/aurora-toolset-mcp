@@ -51,7 +51,8 @@ FAST = re.compile(r"\b(fast mode|fast-mode|autopilot|auto pilot|quickly|as fast 
 NOT_FAST = re.compile(r"\b(no|not|without|stop|end|leave|disable|off|don'?t)\b[^.,;!?]{0,20}\b(fast|autopilot|auto pilot|quickly)\b"
                       r"|\b(fast mode|autopilot)\b[^.,;!?]{0,6}\boff\b|\b(slow down|slower|slowly|normal pace)\b", re.I)
 FAST_NOTE = "\n(Fast mode for this request: decide yourself what I left open, put everything into as few calls as possible, one short sentence at the end.)"
-ASK = {"close_toolset": "close the toolset", "install_custom_content": "copy custom content into the game's folders"}
+ASK = {"close_toolset": "close the toolset", "install_custom_content": "copy custom content into the game's folders",
+       "show_in_game now": "let your game use these haks at once, in every module", "show_in_game every module": "let your game always use these haks, in every module"}
 RULES = """You build Neverwinter Nights modules in the real Aurora toolset, only through your tools. The user watches and types while you work.
 Be quick:
 - Act at once. Don't announce or describe a step: the user sees each one. Speak only when all is done or you need an answer, in short plain sentences.
@@ -64,6 +65,7 @@ Be quick:
   made. When they like it, make_it makes exactly that; if they want it different, preview again.
 - Sounds in an area: make_sound, with the user's own words and the place: "crows now and then by day, everywhere". Do they want to choose, or not like it? find_sounds plays some
   in their browser, where="online" also free ones from the internet. What they take goes into sounds.
+- "Pack it for my players", "a release": save_module, then make_release. Say what it names as missing. "Show it in my game", it is running: show_in_game("now"), and when they are done show_in_game("off").
 - For single settings: edit_blueprint copies one and changes it in one call, set_properties changes a placed one. Colors, clothes and levels go in words: values {"Skin": "red", "Hair": "black",
   "Classes": "Fighter 6, Blackguard 4"}, wears ["black full plate with gold trim", "a black axe with a red glow", "no helmet"]. Items: values {"Color": "dark green"}.
 - place takes many things in one call. Buildings count in tiles, everything else in meters: tile (4, 3) is about (45, 35) m.
@@ -217,6 +219,7 @@ WORDS = {"guide": "Reads the guide: {topic}", "open_module": "Opens the module {
          "click_world": "Places it in the area", "fit_view": "Brings {area} into view", "move_camera": "Moves the camera: {move}",
          "place": "Places things in {area}", "make_thing": "Makes {what}", "make_person": "Makes {name} {who}", "preview": "Shows {what} {area} in the browser", "make_it": "Makes what the preview showed",
          "find_sounds": "Looks for a sound: {words}", "make_sound": "Makes the sound {name} {what}",
+         "show_in_game": "The running game: {how} {haks}", "make_release": "Packs the module for others {version}",
          "prefer": "Keeps in mind: {what} {choice}", "color_chart": "Looks at the colors for {what}", "set_properties": "Settings of {what}", "new_area": "New area {name}, {width} x {height}",
          "shape_terrain": "Shapes the ground of {area}", "where_fits": "Looks where {what} fits in {area}", "area_map": "Reads the map of {area}",
          "list_tilesets": "Looks through the tilesets", "review_area": "Looks over the finished area {area}", "describe_tiles": "Looks at what tiles show", "describe_tileset": "Looks at the tileset {tileset}",
@@ -330,7 +333,7 @@ class Agent:
         if name == "update_original" and args.get("user_said") and not await self.confirm(
                 f"Did you test the copy of {args.get('module')} in the game, and may it replace your own module?"):
             return "The user said no. Their module stays as it is. Ask what should be changed.", []
-        if name in ASK and not await self.confirm(f"May I {ASK[name]}?"):
+        if (what := ASK.get(f"{name} {args.get('how', '')}".strip())) and not await self.confirm(f"May I {what}?"):
             return "The user said no. Ask what they want instead.", []
         try:
             answer = await self.client.call_tool(name, args)
