@@ -385,11 +385,17 @@ def write(path, parts, bones=None):
         if id(part.material) not in known:
             known[id(part.material)] = len(materials)
             look = {"name": part.material.name, "pbrMetallicRoughness": {"metallicFactor": 0, "roughnessFactor": 1}}
+            if part.material.shines:
+                look["emissiveFactor"] = [1, 1, 1]
+            if part.material.picture and part.material.picture.mode == "RGBA" and part.material.picture.getchannel("A").getextrema()[0] < 250:
+                look["alphaMode"] = "MASK"
             if part.material.picture:
                 file = io.BytesIO()
                 part.material.picture.save(file, "PNG")
                 images.append({"bufferView": put(file.getvalue()), "mimeType": "image/png"})
                 look["pbrMetallicRoughness"]["baseColorTexture"] = {"index": len(images) - 1}
+                if part.material.shines:
+                    look["emissiveTexture"] = {"index": len(images) - 1}
             else:
                 look["pbrMetallicRoughness"]["baseColorFactor"] = list(part.material.color)
             materials.append(look)
@@ -400,7 +406,11 @@ def write(path, parts, bones=None):
                    "min": [min(p[i] for p in spots) for i in range(3)], "max": [max(p[i] for p in spots) for i in range(3)]},
                   {"bufferView": put(b"".join(struct.pack("<2f", u, 1 - v) for u, v in part.laid)), "componentType": 5126, "count": len(spots), "type": "VEC2"},
                   {"bufferView": put(b"".join(struct.pack("<3I", *f) for f in part.faces)), "componentType": 5125, "count": 3 * len(part.faces), "type": "SCALAR"}]
-        objects.setdefault(part.name or "model", []).append({"attributes": {"POSITION": at, "TEXCOORD_0": at + 1}, "indices": at + 2, "material": known[id(part.material)]})
+        has = {"POSITION": at, "TEXCOORD_0": at + 1}
+        if part.normals and all(any(n) for n in part.normals):
+            forms.append({"bufferView": put(b"".join(struct.pack("<3f", *unit(flip(n))) for n in part.normals)), "componentType": 5126, "count": len(spots), "type": "VEC3"})
+            has["NORMAL"] = at + 3
+        objects.setdefault(part.name or "model", []).append({"attributes": has, "indices": at + 2, "material": known[id(part.material)]})
     what = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [*range(len(objects)), *([len(objects)] if bones else [])]}], "materials": materials, "accessors": forms, "bufferViews": views,
             "nodes": [{"name": name, "mesh": n} for n, name in enumerate(objects)]
             + empties(bones or {}, len(objects)), "meshes": [{"name": name, "primitives": p} for name, p in objects.items()],
