@@ -49,7 +49,7 @@ def inside(path, folder):
 def always():
     """[(folder, may it also be written to)] that need no question"""
     out = [(HOME, True)]
-    for name in ("HD0", "MODULES", "HAK", "TLK", "OVERRIDE", "PORTRAITS", "MUSIC", "AMBIENT", "DEVELOPMENT"):  # nwn.ini may put them anywhere
+    for name in ("HD0", "MODULES", "HAK", "TLK", "OVERRIDE", "PORTRAITS", "MUSIC", "AMBIENT", "MOVIES", "DEVELOPMENT", "PATCH"):  # nwn.ini may put them anywhere
         try:
             out.append((environ.resolve_alias(getattr(environ.Alias, name)), True))
         except (AttributeError, KeyError, ValueError, OSError):

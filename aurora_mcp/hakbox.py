@@ -16,6 +16,7 @@ from tilebook import base
 MARK = "Made with aurora-toolset-mcp"  # in the description of our own haks: only those may be changed
 NAME = re.compile(r"[a-z0-9_]{1,16}")
 KEEP, ROOM = 10, 1e9  # older versions of a hak, and how much room they may take
+after = []  # called with the path of every hak that was written
 
 
 # ---- 2da tables ----------------------------------------------------------------
@@ -316,3 +317,5 @@ def write(name, add, remove=(), backups=None, about=""):
     finally:
         partial.unlink(missing_ok=True)
     return path, fresh
+    for call in after:
+        call(path)

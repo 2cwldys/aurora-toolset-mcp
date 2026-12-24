@@ -41,6 +41,7 @@ import gameplay
 import hakbox
 import hardplaces
 import inbox
+import ingame
 import maker
 import modelbox
 import monsters
@@ -402,6 +403,9 @@ def finish_opening():
     drv = now()
     if ready(drv.desktop, len(drv.areas()), drv.module.stem):
         note, drv.opening = drv.opening, None
+        if hidden := ingame.hiding(module_haks()):
+            note += (f" WARNING: {len(hidden)} files in the game's folder development differ from those in the module's haks, and the toolset shows them instead: {', '.join(hidden[:8])}. "
+                     "show_in_game(\"off\") takes away those that were put there with it.")
         return shown(f"{note} It is ready. " + area_list())
     if drv.question():
         return shown("The module is NOT open yet: the toolset asks something first. It opens after press_button.")
@@ -612,10 +616,9 @@ def new_area(name: str, tileset: str, width: int, height: int):
 @tool
 def write_conversation(name: str, lines: list[dict[str, Any]]):
     """QUICKEST way to write a new conversation: all lines at once, then it saves and compares. lines are what the NPC may say first; the first one whose
-    condition is true is said, so put the one without a condition last. Each line is {"text": .., "replies": [..]}: replies to an NPC line are the player's
-    choices, replies to a player's line are what the NPC says next, and so on. Optional for each line: "if": a compiled condition script, "do": a compiled
-    script to run, "if_values" and "do_values": their parameters {"name": "value"}, "animation": such as "Greeting", "quest" and "quest_entry": a journal
-    category and entry.
+    condition is true is said, so the one without a condition comes last. Each line is {"text": .., "replies": [..]}: after a line of the NPC the player's
+    choices, after a player's line what the NPC says next. Optional: "if" and "do": compiled scripts, "if_values" and "do_values": their parameters
+    {"name": "value"}, "animation": "Greeting", "quest" and "quest_entry": of the journal.
     Example: [{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "do": "inn_rent", "replies": [{"text": "Sleep well."}]}, {"text": "No."}]}]"""
     return shown("\n".join(jobs().conversation(name, lines)))
 
@@ -1527,10 +1530,51 @@ def make_hak(hak: str, files: list[str] | None = None, remove: list[str] | None 
             + ([f"removed {', '.join(remove)}"] if remove else [])) + after_hak(path))
 
 
+followed: list[str] = []
+
+
+def follow_up(path):
+    """What is loose for a running game, or used in every module, gets the changes of a hak, too"""
+    try:
+        said = ingame.follow(path, module_haks())
+    except (OSError, ValueError) as problem:
+        said = f"The game still has the files from before: {problem}"
+    followed[:] = [said] if said else []
+
+
+hakbox.after.append(follow_up)
+
+
 def after_hak(path):
+    more = "".join(f"\n{one}" for one in followed)
     if path.stem in [h.lower() for h in module_haks()]:
-        return "\nThe toolset still shows the old version: close_toolset, then open_module, to see the change."
-    return f"\nThe module doesn't use it yet: add_haks([{path.stem!r}]). With on_top=True it wins over the haks the module has."
+        return more + "\nThe toolset still shows the old version: close_toolset, then open_module, to see the change."
+    return more + f"\nThe module doesn't use it yet: add_haks([{path.stem!r}]). With on_top=True it wins over the haks the module has."
+
+
+@tool
+def show_in_game(how: Literal["", "now", "every module", "off"] = "", haks: list[str] | None = None) -> str:
+    """Haks for the user's own game. "now": loose in its folder development, so a running game shows them, and later changes, at once. "every module": always, also on servers (only looks and
+    sounds). "off": takes all of it away. "": what is there. Without haks: those of the open module that were made here.
+
+    What is on the screen already changes when the area loads anew: go out and come back. Tables (.2da) count when the module is loaded anew. What lies in development wins over every module,
+    every server and the toolset, so use "off" when the user is done. prefer("development", "on") does it with every hak from then on."""
+    if how == "off":
+        taken, stay = ingame.away()
+        lines = ingame.nowhere()
+        return "\n".join([f"Taken away: {len(taken)} files from development" + (f" and {', '.join(lines)} from every module" if lines else "") + "."]
+                         + ([f"Somebody changed these since, so they stay: {', '.join(stay)}."] if stay else []) + [ingame.told()])
+    if not how:
+        return ingame.told()
+    order = module_haks()
+    chosen = haks or [h for h in order if hakbox.hak_path(h).is_file() and hakbox.ours(hakbox.hak_path(h))]
+    if not chosen:
+        raise ToolError("Which haks? The open module has none that was made here.")
+    if how == "every module":
+        return "\n".join(ingame.everywhere(hak) for hak in chosen)
+    written, theirs, used = ingame.loose(chosen, order)
+    return (f"{len(written)} new or changed files of {', '.join(used)} lie loose in {ingame.place('DEVELOPMENT')}. A running game takes them at once; what is on the screen already changes when the "
+            f"area loads anew.{ingame.kept(theirs)} They count in every module and on every server: when the user is done, show_in_game(\"off\").")
 
 
 def into_hak(hak, files, said, parts=None, icon=None):
