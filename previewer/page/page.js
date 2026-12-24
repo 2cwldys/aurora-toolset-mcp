@@ -1,0 +1,250 @@
+// The page around the stage: it hears from Python which scene to show, and tells it what the user says.
+import * as THREE from 'three';
+import { called, sorted } from './names.js';
+import { World } from './world.js';
+
+const $ = (id) => document.getElementById(id);
+const world = new World($('view'));
+const earlier = [];
+let scene = null;
+let last = null; // the newest one asked for: a slow scene must not replace a later one
+let sliding = false;
+
+let loading = false; // pictures of flames and mirrors come after the models that need them
+THREE.DefaultLoadingManager.onStart = () => { loading = true; };
+THREE.DefaultLoadingManager.onLoad = () => { loading = false; };
+async function settled() {
+  const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
+  await pause(40);
+  for (let n = 0; n < 180 && loading; n += 1) await pause(50);
+}
+const send = (place, what, id = scene?.id ?? '') => fetch(`${place}/${id}`, { method: 'POST', body: what }).catch(() => notice('Your agent is not there any more. What you see stays.', 6000));
+
+let quiet;
+function notice(words, long = 3200) {
+  $('notice').textContent = words;
+  $('notice').classList.add('on');
+  clearTimeout(quiet);
+  quiet = setTimeout(() => $('notice').classList.remove('on'), long);
+}
+
+function element(kind, text, more = {}) {
+  const made = Object.assign(document.createElement(kind), more);
+  if (text !== undefined) made.textContent = text;
+  return made;
+}
+
+async function show(id, again = false) {
+  last = id;
+  const read = await fetch(`scenes/${id}.json`, { cache: 'no-store' });
+  if (!read.ok) throw new Error(`The scene ${id} is missing`);
+  const wanted = await read.json();
+  if (last !== id) return;
+  const same = scene && scene.name === wanted.name && !again;
+  await world.show(wanted);
+  if (last !== id) return;
+  scene = wanted;
+  about();
+  if (!same) world.view();
+  await world.scale($('person').getAttribute('aria-pressed') === 'true');
+  await settled();
+  if (last !== id) return;
+  world.frame(0);
+  const page = world.picture();
+  if (!again) {
+    page.toBlob((blob) => send('picture', blob, id), 'image/jpeg', 0.86);
+    remember(page.toDataURL('image/jpeg', 0.7));
+  }
+  document.documentElement.dataset.ready = id;
+}
+
+function about() {
+  document.title = `${scene.title} · Aurora preview`;
+  $('title').textContent = scene.title;
+  $('said').textContent = scene.said ?? '';
+  $('state').hidden = !scene.state;
+  $('state').textContent = { preview: `${scene.number ? `Preview ${scene.number}` : 'Only a preview'}. Nothing is in your module yet`, made: 'It is in your module', game: 'From the game', saved: 'As it was last saved' }[scene.state] ?? '';
+  $('state').classList.toggle('made', scene.state === 'made');
+  $('yes').hidden = scene.state !== 'preview';
+  $('facts').querySelector('dl').replaceChildren(...(scene.facts ?? []).flatMap(([name, value, color]) => {
+    const told = element('dd');
+    if (color) told.append(Object.assign(element('i'), { style: `background:${color}` }));
+    told.append(value);
+    return [element('dt', name), told];
+  }));
+  $('facts').hidden = !scene.facts?.length;
+  $('notes').hidden = !scene.notes?.length;
+  $('notes').querySelector('ul').replaceChildren(...(scene.notes ?? []).map((note) => element('li', note)));
+  $('before').hidden = !scene.before;
+  for (const name of ['day', 'dusk', 'night']) document.querySelector(`[data-light=${name}]`).hidden = Boolean(scene.fixed) && name !== 'day';
+  document.querySelector('[data-light=day] span').textContent = scene.fixed ? 'As set' : 'Day';
+  if (scene.fixed && ['dusk', 'night'].includes(world.light)) light('day');
+  $('person').hidden = !scene.person;
+  $('tags').replaceChildren(...(scene.tags ?? []).map(([, , , name]) => element('span', name)));
+  moves();
+  $('about').hidden = [...$('about').children].every((part) => part.hidden);
+}
+
+const mover = () => (scene?.tiles ? null : world.models.find((model) => model.moves.length) ?? null); // in an area everybody just stands there
+
+function moves() {
+  const model = mover();
+  $('moves').hidden = !model;
+  if (!model) return;
+  const { known, others } = sorted(model.moves.map(({ name }) => name));
+  const button = (name) => {
+    const made = element('button', called(name), { type: 'button', title: name });
+    made.setAttribute('role', 'option');
+    made.dataset.move = name;
+    made.addEventListener('click', () => {
+      for (const one of world.models) if (one.moves.some((move) => move.name === name)) one.play(name);
+      world.moving = true;
+      playing();
+    });
+    return made;
+  };
+  const list = $('moves').querySelector('.list');
+  const few = known.length ? known : others;
+  list.replaceChildren(...few.map(button));
+  if (known.length && others.length) {
+    const more = element('button', `${others.length} more`, { type: 'button', className: 'more' });
+    more.addEventListener('click', () => more.replaceWith(...others.map(button)));
+    list.append(more);
+  }
+  playing();
+}
+
+function playing() {
+  const name = mover()?.now?.clip.name;
+  for (const button of $('moves').querySelectorAll('[data-move]')) button.setAttribute('aria-selected', button.dataset.move === name);
+  $('pause').innerHTML = world.moving ? '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>';
+  $('pause').setAttribute('aria-label', world.moving ? 'Pause' : 'Go on');
+}
+
+function remember(picture) {
+  const old = earlier.findIndex((one) => one.id === scene.id);
+  if (old >= 0) earlier.splice(old, 1);
+  earlier.push({ id: scene.id, title: scene.title, picture });
+  earlier.splice(0, Math.max(0, earlier.length - 7));
+  $('earlier').replaceChildren(...(earlier.length > 1 ? earlier.map((one) => {
+    const row = element('li');
+    const button = element('button', undefined, { type: 'button', title: one.title });
+    button.append(Object.assign(new Image(), { src: one.picture, alt: '' }), element('span', one.title));
+    button.setAttribute('aria-current', one.id === scene.id);
+    button.addEventListener('click', () => show(one.id, true).then(marked, trouble));
+    row.append(button);
+    row.dataset.scene = one.id;
+    return row;
+  }).reverse() : []));
+}
+
+function marked() {
+  for (const row of $('earlier').children) row.firstChild.setAttribute('aria-current', row.dataset.scene === scene.id);
+}
+
+function light(name) {
+  world.lit(name);
+  for (const button of document.querySelectorAll('[data-light]')) button.setAttribute('aria-pressed', button.dataset.light === name);
+}
+
+const pressed = (id, on = $(id).getAttribute('aria-pressed') !== 'true') => {
+  $(id).setAttribute('aria-pressed', on);
+  return on;
+};
+
+const looks = ['picture', 'shape', 'lines'];
+let look = 0;
+const act = {
+  person: () => world.scale(pressed('person')),
+  spin: () => { world.controls.autoRotate = pressed('spin'); },
+  plain: () => {
+    look = (look + 1) % 3;
+    world.plain(looks[look]);
+    $('plain').setAttribute('aria-pressed', look > 0);
+  },
+  home: () => world.view(),
+  pause: () => { world.moving = !world.moving; playing(); },
+  slow: () => { const on = pressed('slow'); for (const model of world.models) model.speed = on ? 0.25 : 1; },
+  before: () => { const back = scene.before; if (back) show(back, true).then(marked, trouble); },
+};
+for (const [id, what] of Object.entries(act)) $(id).addEventListener('click', what);
+for (const button of document.querySelectorAll('[data-light]')) button.addEventListener('click', () => light(button.dataset.light));
+
+addEventListener('keydown', (event) => {
+  if (event.target.matches('input') || event.ctrlKey || event.metaKey || event.altKey) return;
+  const what = { p: act.person, t: act.spin, w: act.plain, r: act.home, ' ': act.pause, b: act.before }[event.key.toLowerCase()];
+  const lights = ['day', 'dusk', 'night', 'torch'][Number(event.key) - 1];
+  if (lights) light(lights);
+  if (what && !(event.key === ' ' && event.target.matches('button'))) { event.preventDefault(); what(); }
+});
+
+$('time').addEventListener('input', () => {
+  sliding = true;
+  world.moving = false;
+  for (const model of world.models) model.at(Number($('time').value) * (model.now?.seconds ?? 1));
+  playing();
+});
+$('time').addEventListener('change', () => { sliding = false; });
+world.onframe = () => {
+  const { clientWidth, clientHeight } = $('view');
+  world.names(clientWidth, clientHeight).forEach(({ x, y, seen }, n) => {
+    const tag = $('tags').children[n];
+    if (tag) Object.assign(tag.style, { transform: `translate(${Math.round(x)}px, ${Math.round(y + 6)}px) translateX(-50%)`, visibility: seen ? '' : 'hidden' });
+  });
+  const now = mover()?.now;
+  if (!now) return;
+  const time = now.action.time % (now.seconds || 1);
+  if (!sliding) $('time').value = time / (now.seconds || 1);
+  $('seconds').textContent = `${time.toFixed(1)} s`;
+};
+
+$('say').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const words = $('words').value.trim();
+  if (!words) return;
+  send('said', JSON.stringify({ words }));
+  $('words').value = '';
+  notice('Your agent reads this with its next step. If it has stopped, tell it in the chat.', 5200);
+});
+$('yes').addEventListener('click', () => {
+  send('said', JSON.stringify({ words: $('words').value.trim(), yes: true }));
+  $('words').value = '';
+  notice('Said yes. If your agent has stopped, tell it in the chat.', 5200);
+});
+
+// what is under the pointer, by its name
+const ray = new THREE.Raycaster();
+const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const place = () => {
+  const at = scene.places && ray.ray.intersectPlane(ground, new THREE.Vector3());
+  const [, , , , name, size] = (at && scene.places.find(([x1, y1, x2, y2]) => at.x >= x1 && at.x <= x2 && -at.z >= y1 && -at.z <= y2)) ?? [];
+  return name && `${name}, ${size}`;
+};
+$('view').addEventListener('pointermove', (event) => {
+  if (event.buttons || !scene || ((scene.things?.length ?? 0) < 2 && !scene.places)) { $('name').hidden = true; return; }
+  const box = $('view').getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2((event.clientX - box.left) / box.width * 2 - 1, 1 - (event.clientY - box.top) / box.height * 2), world.camera);
+  const [hit] = world.models.flatMap((model) => ray.intersectObject(model.root, true).slice(0, 1).map(({ distance }) => ({ distance, model }))).sort((a, b) => a.distance - b.distance);
+  const name = hit?.model.about.name ?? place();
+  $('name').hidden = !name;
+  if (!name) return;
+  $('name').textContent = name;
+  Object.assign($('name').style, { left: `${event.clientX}px`, top: `${event.clientY}px` });
+});
+
+function trouble(err) {
+  console.error(err);
+  notice('That could not be shown. Your agent hears why.', 5000);
+  send('trouble', String(err?.stack ?? err), last ?? '');
+}
+addEventListener('error', (event) => trouble(event.error ?? event.message));
+addEventListener('unhandledrejection', (event) => trouble(event.reason));
+
+light('day');
+const news = new EventSource('news');
+news.addEventListener('message', (event) => {
+  const what = JSON.parse(event.data);
+  if (what.show) show(what.show).catch(trouble);
+  if (what.notice) notice(what.notice, 5000);
+});
+globalThis.stage = world;

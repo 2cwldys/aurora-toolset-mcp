@@ -1,0 +1,131 @@
+// The preview page: node server.mjs <folder of the scenes>
+// Python writes scenes into the folder and says on stdin which one to show. Every open page changes by itself, and what happens there comes out on stdout, a line of JSON each.
+// Only this computer reaches it, at a port of its own and with a secret in the address. It ends as soon as stdin closes, so it never outlives its owner.
+import { createServer } from 'node:http';
+import { randomBytes } from 'node:crypto';
+import { mkdir, open, readFile, writeFile } from 'node:fs/promises';
+import { dirname, extname, join, resolve, sep } from 'node:path';
+import { createInterface } from 'node:readline';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const FOLDER = resolve(process.argv[2] ?? 'scenes');
+const WORD = process.env.PREVIEW_WORD ?? randomBytes(18).toString('base64url'); // every address begins with it, and only who was told it gets in
+const KINDS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.glb': 'model/gltf-binary',
+  '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wav': 'audio/wav' };
+const PLACES = { page: join(HERE, 'page'), three: join(HERE, 'three'), scenes: join(FOLDER, 'scenes'), models: join(FOLDER, 'models'), pictures: join(FOLDER, 'pictures'), sounds: join(FOLDER, 'sounds') };
+const SHOTS = join(FOLDER, 'shots');
+const LASTING = new Set(['models', 'pictures', 'three', 'sounds']); // their names change with what is in them
+const MOST = 6 * 1024 * 1024;
+
+const pages = new Set();
+let shown = null;
+
+const say = (what) => process.stdout.write(`${JSON.stringify(what)}\n`);
+const tell = (page, what) => page.write(`data: ${JSON.stringify(what)}\n\n`);
+
+function answer(res, code, text, more = {}) {
+  res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...more });
+  res.end(text);
+}
+
+async function body(req) {
+  const parts = [];
+  let size = 0;
+  for await (const part of req) {
+    size += part.length;
+    if (size > MOST) throw new Error('too large');
+    parts.push(part);
+  }
+  return Buffer.concat(parts);
+}
+
+async function front(res) {
+  const nonce = randomBytes(12).toString('base64');
+  const text = (await readFile(join(HERE, 'page', 'index.html'), 'utf8')).replaceAll('{nonce}', nonce);
+  res.writeHead(200, { 'Content-Type': KINDS['.html'], 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY',
+    'Content-Security-Policy': `default-src 'none'; script-src 'self' 'nonce-${nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; media-src 'self'; `
+      + "base-uri 'none'; form-action 'none'; frame-ancestors 'none'" });
+  res.end(text);
+}
+
+async function file(res, place, name) {
+  const root = PLACES[place];
+  const path = resolve(root, name);
+  const kind = KINDS[extname(path)];
+  if (!path.startsWith(root + sep) || !kind) return answer(res, 404, 'not here');
+  const opened = await open(path).catch(() => null);
+  if (!opened) return answer(res, 404, 'not here');
+  try {
+    const about = await opened.stat();
+    if (!about.isFile()) return answer(res, 404, 'not here');
+    const data = await opened.readFile();
+    res.writeHead(200, { 'Content-Type': kind, 'Content-Length': data.length, 'Cache-Control': LASTING.has(place) ? 'max-age=31536000, immutable' : 'no-store' });
+    res.end(data);
+  } finally {
+    await opened.close();
+  }
+}
+
+function listen(req, res) {
+  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+  pages.add(res);
+  say({ pages: pages.size });
+  if (shown) tell(res, { show: shown });
+  req.on('close', () => {
+    pages.delete(res);
+    say({ pages: pages.size });
+  });
+}
+
+const server = createServer(async (req, res) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  try {
+    const { port } = server.address();
+    const own = [`127.0.0.1:${port}`, `localhost:${port}`];
+    const [, word, place = '', ...rest] = decodeURIComponent(new URL(req.url, 'http://x').pathname).split('/');
+    if (!own.includes(req.headers.host) || word !== WORD) return answer(res, 404, 'not here');
+    if (req.method === 'GET') {
+      if (place === '') return await front(res);
+      if (place === 'news') return listen(req, res);
+      if (Object.hasOwn(PLACES, place)) return await file(res, place, rest.join('/'));
+      return answer(res, 404, 'not here');
+    }
+    if (req.method !== 'POST' || !own.some((host) => req.headers.origin === `http://${host}`)) return answer(res, 403, 'no');
+    const data = await body(req);
+    const scene = /^[\w-]{1,60}$/.test(rest[0] ?? '') ? rest[0] : '';
+    if (place === 'picture' && scene) {
+      const path = resolve(SHOTS, `${scene}.jpg`);
+      if (!path.startsWith(SHOTS + sep)) return answer(res, 404, 'not here');
+      await mkdir(SHOTS, { recursive: true });
+      await writeFile(path, data);
+      say({ picture: path, scene });
+    } else if (place === 'said') {
+      const { words = '', yes = false } = JSON.parse(data.toString('utf8'));
+      say({ said: String(words).slice(0, 2000), yes: Boolean(yes), scene });
+    } else if (place === 'trouble') {
+      say({ trouble: data.toString('utf8').slice(0, 1500), scene });
+    } else {
+      return answer(res, 404, 'not here');
+    }
+    answer(res, 200, 'ok');
+  } catch (err) {
+    if (!res.headersSent) answer(res, 500, 'that went wrong');
+    say({ trouble: String(err?.message ?? err) });
+  }
+});
+
+server.listen(Number(process.env.PREVIEW_PORT ?? 0), '127.0.0.1', () => say({ ready: `http://127.0.0.1:${server.address().port}/${WORD}/` }));
+
+createInterface({ input: process.stdin }).on('line', (line) => {
+  try {
+    const what = JSON.parse(line);
+    if (what.show) shown = what.show;
+    for (const page of pages) tell(page, what);
+  } catch (err) {
+    say({ trouble: `not understood: ${err.message}` });
+  }
+}).on('close', () => process.exit(0));
+setInterval(() => { for (const page of pages) page.write(': still here\n\n'); }, 20000).unref();

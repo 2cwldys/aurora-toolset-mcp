@@ -1,0 +1,167 @@
+"""The same as previewer/server.mjs for a computer without Node.js: python pageserver.py <folder of the scenes>
+
+It shows the same page, speaks the same lines of JSON on stdin and stdout, and keeps the same rules: only this computer reaches it, at a port of its own, with a
+secret in the address, and it ends as soon as stdin closes."""
+import http.server
+import json
+import os
+import queue
+import re
+import secrets
+import sys
+import threading
+import urllib.parse
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parents[1] / "previewer"
+KINDS = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".glb": "model/gltf-binary",
+         ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml", ".wav": "audio/wav"}
+LASTING = {"models", "pictures", "three", "sounds"}  # their names change with what is in them
+MOST = 6 * 2**20
+SCENE = re.compile(r"[\w-]{1,60}")
+speaking = threading.Lock()
+
+
+def say(**what):
+    with speaking:
+        sys.stdout.buffer.write(json.dumps(what, ensure_ascii=False).encode() + b"\n")
+        sys.stdout.buffer.flush()
+
+
+class Page(http.server.ThreadingHTTPServer):
+    daemon_threads = True
+
+    def __init__(self, folder, port=0, word=""):
+        """word: every address begins with it, and only who was told it gets in"""
+        super().__init__(("127.0.0.1", port), Handler)
+        self.word, self.open, self.shown, self.at_open = word or secrets.token_urlsafe(18), set(), None, threading.Lock()
+        self.places = {name: os.path.realpath(path) for name, path in (("page", HERE / "page"), ("three", HERE / "three"), *((name, Path(folder) / name) for name in ("scenes", "models", "pictures", "sounds", "shots")))}
+        self.url = f"http://127.0.0.1:{self.server_address[1]}/{self.word}/"
+
+    def tell(self, what):
+        with self.at_open:
+            self.shown = what.get("show") or self.shown
+            for page in self.open:
+                page.put(what)
+
+    def handle_error(self, request, client_address):
+        pass  # somebody closed the page while it was loading
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *args):
+        pass
+
+    def answer(self, code, data=b"not here", kind="text/plain; charset=utf-8", keep="no-store", more=()):
+        self.send_response(code)
+        for name, value in (("Content-Type", kind), ("Content-Length", str(len(data))), ("Cache-Control", keep), ("X-Content-Type-Options", "nosniff"), ("Referrer-Policy", "no-referrer"),
+                            ("Cross-Origin-Resource-Policy", "same-origin"), *more):
+            self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(data)
+
+    def way(self):
+        """[place, name ...] behind the word, or None for somebody who doesn't know it"""
+        parts = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path).split("/")
+        port = self.server.server_address[1]
+        known = secrets.compare_digest((parts[1] if len(parts) > 1 else "").encode(), self.server.word.encode())
+        return parts[2:] or [""] if known and self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}") else None
+
+    def do_GET(self):
+        way = self.way()
+        if way is None:
+            return self.answer(404)
+        if way == [""]:
+            return self.front()
+        if way[0] == "news":
+            return self.news()
+        if way[0] == "shots" or way[0] not in self.server.places or any("\0" in part for part in way):
+            return self.answer(404)
+        root = self.server.places[way[0]]
+        path = os.path.realpath(os.path.join(root, *way[1:]))
+        if not path.startswith(root + os.sep) or os.path.splitext(path)[1] not in KINDS:
+            return self.answer(404)
+        try:
+            with open(path, "rb") as file:
+                data = file.read()
+        except OSError:
+            return self.answer(404)
+        self.answer(200, data, KINDS[os.path.splitext(path)[1]], "max-age=31536000, immutable" if way[0] in LASTING else "no-store")
+
+    def front(self):
+        nonce = secrets.token_urlsafe(12)
+        rules = (f"default-src 'none'; script-src 'self' 'nonce-{nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; media-src 'self'; "
+                 "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+        self.answer(200, (HERE / "page" / "index.html").read_text("utf-8").replace("{nonce}", nonce).encode(), KINDS[".html"], more=(("X-Frame-Options", "DENY"), ("Content-Security-Policy", rules)))
+
+    def news(self):
+        """An open page hears here what to show"""
+        mine, server = queue.Queue(), self.server
+        self.send_response(200)
+        for name, value in (("Content-Type", "text/event-stream"), ("Cache-Control", "no-store"), ("Connection", "close")):
+            self.send_header(name, value)
+        self.end_headers()
+        with server.at_open:
+            server.open.add(mine)
+            if server.shown:
+                mine.put({"show": server.shown})
+            say(pages=len(server.open))
+        try:
+            while True:
+                try:
+                    self.wfile.write(f"data: {json.dumps(mine.get(timeout=5))}\n\n".encode())
+                except queue.Empty:
+                    self.wfile.write(b": still here\n\n")
+                self.wfile.flush()
+        except OSError:
+            pass
+        finally:
+            self.close_connection = True
+            with server.at_open:
+                server.open.discard(mine)
+                say(pages=len(server.open))
+
+    def do_POST(self):
+        way, port = self.way(), self.server.server_address[1]
+        size = int(self.headers.get("Content-Length") or -1) if str(self.headers.get("Content-Length") or "").isdigit() else -1
+        if way is None or self.headers.get("Origin") not in (f"http://127.0.0.1:{port}", f"http://localhost:{port}") or not 0 <= size <= MOST:
+            self.close_connection = True
+            return self.answer(403, b"no")
+        data, scene = self.rfile.read(size), way[1] if len(way) > 1 and SCENE.fullmatch(way[1]) else ""
+        if way[0] == "picture" and scene:
+            shots = self.server.places["shots"]
+            path = os.path.realpath(os.path.join(shots, f"{scene}.jpg"))
+            if not path.startswith(shots + os.sep):
+                return self.answer(404)
+            os.makedirs(shots, exist_ok=True)
+            with open(path, "wb") as file:
+                file.write(data)
+            say(picture=path, scene=scene)
+        elif way[0] == "said":
+            try:
+                what = json.loads(data)
+                say(said=str(what.get("words", ""))[:2000], yes=bool(what.get("yes")), scene=scene)
+            except (ValueError, AttributeError):
+                return self.answer(400, b"not understood")
+        elif way[0] == "trouble":
+            say(trouble=data.decode("utf-8", "replace")[:1500], scene=scene)
+        else:
+            return self.answer(404)
+        self.answer(200, b"ok")
+
+
+def main():
+    page = Page(sys.argv[1] if len(sys.argv) > 1 else "scenes", int(os.environ.get("PREVIEW_PORT") or 0), os.environ.get("PREVIEW_WORD", ""))
+    threading.Thread(target=page.serve_forever, daemon=True).start()
+    say(ready=page.url)
+    for line in sys.stdin.buffer:
+        try:
+            page.tell(json.loads(line))
+        except (ValueError, AttributeError) as err:
+            say(trouble=f"not understood: {err}")
+
+
+if __name__ == "__main__":
+    main()

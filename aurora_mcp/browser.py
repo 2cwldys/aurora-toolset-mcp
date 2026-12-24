@@ -1,0 +1,219 @@
+"""The preview page in the user's own browser. A small Node.js server without any packages shows it, only on this computer, and it ends with this process. The first
+scene opens the default browser; after that the open page changes by itself."""
+import ctypes
+import json
+import os
+import queue
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import threading
+import time
+import webbrowser
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+NEEDED = 18  # the oldest Node that will do
+OLD, MOST = 14 * 86400, 600 * 2**20  # what the folder keeps: seconds, bytes
+BUSY = {1: "nobody is logged in", 2: "something fills the whole screen", 3: "a game is running", 4: "a presentation is running"}
+
+
+def server(folder):
+    """What to start: Node.js, or without it the same page through our own Python"""
+    path = shutil.which("node")
+    try:
+        number = subprocess.run([path, "--version"], capture_output=True, text=True, timeout=15, creationflags=NO_WINDOW, stdin=subprocess.DEVNULL).stdout.strip() if path else ""
+        if number and int(number.lstrip("v").split(".")[0]) >= NEEDED:
+            return [path, str(HERE.parent / "previewer" / "server.mjs"), str(folder)]
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass  # one that does not work
+    return [sys.executable, str(HERE / "pageserver.py"), str(folder)]
+
+
+def in_the_way():
+    """Why no browser window may open now, or "" """
+    if sys.platform != "win32":
+        return ""
+    state = ctypes.c_int(0)
+    try:
+        return BUSY.get(state.value, "") if ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state)) == 0 else ""
+    except (AttributeError, OSError):
+        return ""
+
+
+def tidy(folder, old=OLD, most=MOST):
+    """Takes away the scenes nobody looked at for two weeks, the oldest beyond a limit, and every model and picture that no scene needs any more"""
+    now, size, used, age = time.time(), 0, set(), lambda path: now - path.stat().st_mtime
+    for scene in sorted((folder / "scenes").glob("*.json"), key=age):
+        if age(scene) > old or size > most:
+            scene.unlink(missing_ok=True)
+            continue
+        used.add(f"{scene.stem}.jpg")
+        for model in set(re.findall(rb"models/(\w+)\.glb", scene.read_bytes())):
+            path = folder / "models" / f"{model.decode()}.glb"
+            if path.name in used or not path.is_file():
+                continue
+            used |= {path.name, f"{path.stem}.json"}
+            size += path.stat().st_size
+            with path.open("rb") as file:
+                words = file.read(struct.unpack("<5I", file.read(20))[3])  # what a .glb says about itself comes first
+            for picture in {name.decode() for name in re.findall(rb"pictures/(\w+\.\w+)", words)} - used:
+                used.add(picture)
+                size += (folder / "pictures" / picture).stat().st_size if (folder / "pictures" / picture).is_file() else 0
+    for path in [p for name in ("models", "pictures", "shots", "things") for p in (folder / name).glob("*") if p.is_file()]:
+        if path.name not in used and age(path) > 3600:
+            path.unlink(missing_ok=True)
+
+
+def hidden(url, folder, gently=False):
+    """A browser without any window, which draws the page only for the agent's picture. None if there is none that can. gently: the graphics card is needed elsewhere"""
+    places = [os.path.expandvars(rf"%{root}%\{path}") for path in (r"Microsoft\Edge\Application\msedge.exe", r"Google\Chrome\Application\chrome.exe") for root in ("ProgramFiles(x86)", "ProgramFiles", "LocalAppData")]
+    path = next((p for p in places if os.path.isfile(p)), None) or next(filter(None, map(shutil.which, ("chromium", "chromium-browser", "google-chrome", "microsoft-edge"))), None)
+    if not path:
+        return None
+    return subprocess.Popen([path, "--headless=new", "--mute-audio", "--no-first-run", "--disable-extensions", "--window-size=1280,860", f"--user-data-dir={folder / 'hidden'}",
+                             *(("--use-angle=swiftshader", "--enable-unsafe-swiftshader") if gently else ()), url],
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
+
+
+class Browser:
+    """heard: is called with what the user writes on the page, and whether they said yes to what is shown"""
+    def __init__(self, folder, heard=lambda words, yes, scene: None, opens=webbrowser.open):
+        self.folder, self.heard, self.opens = Path(folder), heard, opens
+        self.server, self.url, self.pages, self.opened, self.scene = None, "", 0, 0.0, ""
+        self.said = queue.Queue()  # what the page answers, as long as somebody waits for it
+
+    def start(self):
+        if self.server and self.server.poll() is None:
+            return
+        self.folder.mkdir(parents=True, exist_ok=True)
+        tidy(self.folder)
+        self.url, self.pages = "", 0
+        self.server = subprocess.Popen(server(self.folder), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
+        ready = threading.Event()
+        threading.Thread(target=self.listen, args=(self.server, ready), daemon=True).start()
+        if not ready.wait(15):
+            self.close()
+            raise RuntimeError("The preview page didn't start")
+
+    def listen(self, server, ready):
+        for line in server.stdout:
+            try:
+                what = json.loads(line)
+            except ValueError:
+                continue
+            if "ready" in what:
+                self.url = what["ready"]
+                ready.set()
+            elif "pages" in what:
+                self.pages = what["pages"]
+            elif "said" in what:
+                self.heard(what["said"], what.get("yes", False), what.get("scene", ""))
+            self.said.put(what)
+
+    def tell(self, **what):
+        self.server.stdin.write(json.dumps(what).encode() + b"\n")
+        self.server.stdin.flush()
+
+    def show(self, scene, seconds=25, how="browser"):
+        """Shows a scene -> (the page's own picture of it or None, what to say about it). how: "browser" opens it by itself, "address" only tells where it is, "off" only draws the
+        picture for the agent, "" shows it only on a page that is open"""
+        self.start()
+        while not self.said.empty():
+            self.said.get_nowait()
+        self.scene, said, unseen = scene, "", None
+        self.tell(show=scene)
+        if not self.pages:
+            why = in_the_way() if how == "browser" else ""
+            if how == "browser" and not why:
+                if time.time() - self.opened > 20:  # else it is just opening
+                    self.opened = time.time()
+                    if not self.opens(self.url):
+                        why = "no browser is set as the usual one"
+            if why or how == "address":
+                said = f"The page did not open by itself{f': {why}' if why else ''}. Tell the user its address: {self.url}"
+            if said or how == "off":
+                unseen = hidden(self.url, self.folder, gently=bool(why))
+            if not unseen and (said or how in ("off", "")):
+                return None, said
+        try:
+            shot, trouble = self.drawn(scene, seconds)
+        finally:
+            if unseen:
+                unseen.kill()
+        return shot, " ".join(filter(None, (said, trouble)))
+
+    def drawn(self, scene, seconds):
+        """Waits for the page's picture -> (its file or None, what went wrong)"""
+        until = time.time() + seconds
+        while (left := until - time.time()) > 0:
+            try:
+                what = self.said.get(timeout=left)
+            except queue.Empty:
+                break
+            if what.get("scene") == scene and "picture" in what:
+                return Path(what["picture"]), ""
+            if what.get("scene") == scene and "trouble" in what:
+                return None, f"The page can't show it: {what['trouble'][:300]}"
+        return None, "The page has not drawn it yet." if self.pages else f"The page is not open. Its address: {self.url}"
+
+    def made(self, scene):
+        """The page says that it is no preview any more, without a new picture for anybody"""
+        path = self.folder / "scenes" / f"{scene}.json"
+        try:
+            path.write_text(json.dumps(json.loads(path.read_text("utf-8")) | {"state": "made"}, ensure_ascii=False), "utf-8")
+        except (OSError, ValueError):
+            return  # it was tidied away
+        if self.pages and self.scene == scene and self.server and self.server.poll() is None:
+            self.tell(show=scene)
+
+    def answer(self, seconds):
+        """Waits for what the user says on the page -> (words, said yes), or None"""
+        until = time.time() + seconds
+        while (left := until - time.time()) > 0:
+            try:
+                what = self.said.get(timeout=min(left, 1))
+            except queue.Empty:
+                if not self.server or self.server.poll() is not None:
+                    return None
+                continue
+            if "said" in what:
+                return what["said"], what.get("yes", False)
+        return None
+
+    def close(self):
+        if self.server and self.server.poll() is None:
+            try:
+                self.server.stdin.close()  # that ends it
+                self.server.wait(3)
+            except (OSError, subprocess.TimeoutExpired):
+                self.server.kill()
+        self.server = None
+
+
+class Recipes:
+    """What it takes to make each preview, so that nobody sends it twice. In a file: the user may come back to one tomorrow"""
+    def __init__(self, path, most=60):
+        self.path, self.most = Path(path), most
+
+    def all(self):
+        try:
+            return json.loads(self.path.read_text("utf-8"))
+        except (OSError, ValueError):
+            return []
+
+    def next(self):
+        return max((one["number"] for one in self.all()), default=0) + 1
+
+    def add(self, number, scene, title, steps):
+        """steps: [[a tool, what it is called with]]"""
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps([*self.all(), {"number": number, "scene": scene, "title": title, "steps": steps}][-self.most:], ensure_ascii=False), "utf-8")
+
+    def get(self, number=0, scene=""):
+        """The one with this number or scene, or the last one. None if there is none"""
+        found = [one for one in self.all() if (one["scene"] == scene if scene else one["number"] == number if number else True)]
+        return found[-1] if found else None

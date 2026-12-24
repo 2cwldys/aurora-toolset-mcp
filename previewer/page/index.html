@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Aurora preview</title>
+<link rel="icon" href="page/icon.svg">
+<link rel="stylesheet" href="page/look.css">
+<script type="importmap" nonce="{nonce}">{"imports": {"three": "./three/three.module.js", "three/": "./three/"}}</script>
+</head>
+<body>
+<main id="stage"><canvas id="view" tabindex="0" aria-label="The model. Drag to turn it, scroll to come closer."></canvas></main>
+
+<div id="tags" aria-hidden="true"></div>
+
+<header>
+  <p id="state" class="badge" hidden></p>
+  <h1 id="title">Nothing here yet</h1>
+  <p id="said">Ask your agent for something, and it appears here before it is made.</p>
+</header>
+
+<aside id="about" hidden>
+  <section id="facts"><h2>What it is</h2><dl></dl></section>
+  <section id="moves" hidden>
+    <h2>Movements</h2>
+    <div class="list" role="listbox" aria-label="Movements"></div>
+    <div class="play">
+      <button id="pause" type="button" title="Pause (space)" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+      <input id="time" type="range" min="0" max="1" step="0.001" value="0" aria-label="Moment of the movement">
+      <output id="seconds">0.0 s</output>
+      <button id="slow" type="button" aria-pressed="false" title="Slow motion">¼</button>
+    </div>
+  </section>
+  <section id="notes" hidden><h2>Good to know</h2><ul></ul></section>
+</aside>
+
+<nav id="tools" aria-label="View">
+  <div role="group" aria-label="Light">
+    <button data-light="day" title="Day (1)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg><span>Day</span></button>
+    <button data-light="dusk" title="Dusk (2)"><svg viewBox="0 0 24 24"><path d="M7.5 16a4.5 4.5 0 0 1 9 0M2.5 16h2.6M18.9 16h2.6M12 6v3M5.4 9.4l2 2M18.6 9.4l-2 2M4 20h16"/></svg><span>Dusk</span></button>
+    <button data-light="night" title="Night (3)"><svg viewBox="0 0 24 24"><path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z"/></svg><span>Night</span></button>
+    <button data-light="torch" title="Torchlight (4)"><svg viewBox="0 0 24 24"><path d="M12 3c1 3 4 4.2 4 7.5a4 4 0 0 1-8 0C8 8.8 9 8 9.5 6.5 10.5 7 11 7.8 11 8.5 12 7 12.2 5 12 3zM9.5 17h5M10.5 17l.7 4.5h1.6l.7-4.5"/></svg><span>Torch</span></button>
+  </div>
+  <div role="group" aria-label="Look">
+    <button id="person" aria-pressed="false" title="Somebody next to it, for its size (P)"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.5"/><path d="M12 9v6.5M12 11l-4 3M12 11l4 3M12 15.5l-3 6M12 15.5l3 6"/></svg><span>Person</span></button>
+    <button id="spin" aria-pressed="false" title="Turn it (T)"><svg viewBox="0 0 24 24"><path d="M4 12c0-2.5 3.6-4.5 8-4.5s8 2 8 4.5-3.6 4.5-8 4.5M12 16.5l3-2.6M12 16.5l3 2.6"/></svg><span>Turn</span></button>
+    <button id="plain" title="Picture, shape, lines (W)"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span>Shape</span></button>
+    <button id="home" title="Back to the first view (R)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Reset</span></button>
+    <button id="before" title="How it was before (hold B)" hidden><svg viewBox="0 0 24 24"><path d="M12 3v18M4 6h5v12H4M15 6h5v12h-5"/></svg><span>Before</span></button>
+  </div>
+</nav>
+
+<ol id="earlier" aria-label="Earlier previews"></ol>
+
+<form id="say">
+  <label class="hidden" for="words">What should be different?</label>
+  <input id="words" autocomplete="off" maxlength="500" placeholder="What should be different? Your agent hears it with its next step.">
+  <button type="submit">Send</button>
+  <button type="button" id="yes">Make it</button>
+</form>
+<p id="notice" role="status"></p>
+<p id="name" hidden></p>
+<script type="module" src="page/page.js"></script>
+</body>
+</html>

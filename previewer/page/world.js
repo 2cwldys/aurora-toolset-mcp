@@ -1,0 +1,341 @@
+// The stage: light, ground, camera, and whatever stands on it. The game counts x to the east, y to the north and z up; here y is up and north is away from you.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/controls/OrbitControls.js';
+import { burning, laid, shared } from './light.js';
+import { Card, Model } from './model.js';
+
+THREE.ColorManagement.enabled = false; // the game multiplies the colors of its pictures as they are
+const strong = Math.PI; // three.js divides by this, the game doesn't
+export const spot = (x, y, z) => new THREE.Vector3(x, z, -y);
+
+// around: from everywhere; sun: from one side; sky: above and below behind it all; shade: how much of the sun a shadow takes away
+export const LIGHTS = {
+  day: { around: '#8f949c', sun: '#a59c8a', from: [-0.55, 1, 0.7], sky: ['#66758c', '#2b313c'], grid: '#ffffff' },
+  dusk: { around: '#63586c', sun: '#c07a4a', from: [-1, 0.42, 0.35], sky: ['#5a4560', '#a5653f'], grid: '#ffe2c4' },
+  night: { around: '#343d5c', sun: '#4e5f8a', from: [0.5, 1, 0.3], sky: ['#0d1222', '#1b2338'], grid: '#a9bcff' },
+  torch: { around: '#1d1915', sun: '#000000', from: [0, 1, 0], sky: ['#0b0a0a', '#1a1410'], grid: '#ffcf9a', torch: true },
+};
+
+const GRID = `
+  uniform float step_; uniform float reach; uniform vec3 tint; varying vec3 there;
+  float lines(vec2 at, float wide) { vec2 near = abs(fract(at - 0.5) - 0.5) / fwidth(at); return 1.0 - min(min(near.x, near.y) / wide, 1.0); }
+  void main() {
+    float seen = max(lines(there.xz / step_, 1.0) * 0.16, lines(there.xz / (step_ * 10.0), 1.4) * 0.34) * (1.0 - smoothstep(reach * 0.35, reach, length(there.xz)));
+    if (seen < 0.003) discard;
+    gl_FragColor = vec4(tint, seen);
+  }`;
+
+/** Puts a thing where the area's file has it, as large, tilted and moved as in the toolset's window Adjust Location */
+function placed(root, { at: [x = 0, y = 0, z = 0] = [], turn = 0, scale: [wide, deep, high] = [1, 1, 1], tilt = [0, 0, 0], off = [0, 0, 0] }) {
+  const { degToRad } = THREE.MathUtils;
+  root.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), degToRad(turn));
+  root.position.copy(spot(...off)).applyQuaternion(root.quaternion).add(spot(x, y, z));
+  const axes = [[0, 1, 0], [1, 0, 0], [0, 0, -1]]; // what the toolset calls rotation X turns it like a top, Y leans it forward, and Z to its left
+  axes.forEach((axis, n) => root.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(...axis), degToRad(tilt[n]))));
+  root.scale.set(wide, high, deep);
+}
+
+export class World {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(32, 1, 0.02, 2000);
+    this.controls = new OrbitControls(this.camera, canvas);
+    Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.09, maxPolarAngle: 1.62, autoRotateSpeed: 1.6, zoomToCursor: true });
+    this.around = new THREE.AmbientLight(0xffffff, strong);
+    this.sun = new THREE.DirectionalLight(0xffffff, strong);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    this.torch = new THREE.PointLight(0xffa858, 0, 0, 0.6);
+    this.scene.add(this.around, this.sun, this.sun.target, this.torch);
+    this.grid = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+      uniforms: { step_: { value: 1 }, reach: { value: 10 }, tint: { value: new THREE.Color('#ffffff') } }, transparent: true, depthWrite: false,
+      vertexShader: 'varying vec3 there; void main() { vec4 at = modelMatrix * vec4(position, 1.0); there = at.xyz; gl_Position = projectionMatrix * viewMatrix * at; }', fragmentShader: GRID }));
+    this.shade = new THREE.Mesh(this.grid.geometry, new THREE.ShadowMaterial({ opacity: 0.34, depthWrite: false }));
+    this.shade.receiveShadow = true;
+    this.grid.renderOrder = -2;
+    this.shade.renderOrder = -1;
+    this.scene.add(this.grid, this.shade);
+    this.models = [];
+    this.lamps = [];
+    this.still = [];
+    this.light = 'day';
+    this.moving = true;
+    this.clock = new THREE.Timer();
+    this.onframe = () => {};
+    this.lit('day');
+    addEventListener('resize', () => this.fit());
+    this.fit();
+    this.renderer.setAnimationLoop(() => this.frame());
+  }
+
+  fit() {
+    const { clientWidth: wide, clientHeight: high } = this.canvas.parentElement;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer.setSize(wide, high, false);
+    this.camera.aspect = wide / Math.max(1, high);
+    this.covered = Math.min(high * 0.09, 74); // half of what the tools below cover
+    this.camera.setViewOffset(wide, high, 0, this.covered, wide, high);
+    this.camera.updateProjectionMatrix();
+  }
+
+  /** Everything of a scene, loaded before anything of the old one goes, so that nothing flickers */
+  async show(scene) {
+    const wanted = await Promise.all((scene.things ?? []).map(async (thing) => {
+      const model = thing.card ? new Card(thing) : await Model.of(thing.model);
+      model.about = thing;
+      placed(model.root, thing);
+      return model;
+    }));
+    const tiles = await this.tiles(scene.tiles ?? []);
+    this.clear();
+    this.models = wanted;
+    this.ground = tiles.group;
+    if (tiles.group) this.scene.add(tiles.group);
+    for (const model of [...wanted, ...tiles.models]) {
+      if (!tiles.models.includes(model)) this.scene.add(model.root);
+      model.root.updateMatrixWorld(true);
+      for (const flame of model.flames) flame.on(this.scene);
+    }
+    this.burning = tiles.models;
+    this.lamps = [...wanted, ...tiles.models].flatMap((model) => model.lights);
+    for (const lamp of this.lamps) lamp.update();
+    this.still = (scene.lamps ?? []).map(([x, y, z, r, g, b, radius]) => ({ at: spot(x, y, z), color: new THREE.Color(r, g, b), radius })); // those of the tiles, in the colors of the area
+    this.about = scene;
+    this.size();
+    laid([...this.lamps, ...this.still], this.box.clone().expandByScalar(this.wide * 0.3));
+    this.grid.visible = this.shade.visible = scene.ground !== 'none';
+    this.lit(this.light);
+    for (const model of wanted) if (model.about.start) model.play(model.about.start);
+    for (let n = 0; n < 30; n += 1) for (const model of [...this.models, ...this.burning]) for (const flame of model.flames) flame.update(0.05); // a fire that already burns
+  }
+
+  /** Each tile once, drawn wherever it lies */
+  async tiles(rows) {
+    if (!rows.length) return { group: null, models: [] };
+    const group = new THREE.Group();
+    const models = [];
+    const turn = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    await Promise.all(rows.map(async ({ model: file, spots }) => {
+      const model = await Model.of(file);
+      model.root.updateMatrixWorld(true);
+      const places = spots.map(([x, y, z, turns]) => new THREE.Matrix4().compose(spot(x, y, z), turn.clone().setFromAxisAngle(up, turns * Math.PI / 2), new THREE.Vector3(1, 1, 1)));
+      const meshes = [];
+      model.root.traverse((node) => { if (node.isMesh) meshes.push(node); });
+      for (const mesh of meshes) {
+        const many = new THREE.InstancedMesh(mesh.geometry, mesh.material, places.length);
+        places.forEach((place, n) => many.setMatrixAt(n, place.clone().multiply(mesh.matrixWorld)));
+        many.castShadow = mesh.castShadow;
+        many.receiveShadow = true;
+        many.computeBoundingSphere();
+        group.add(many);
+      }
+      if (!model.flames.length && !model.lights.length) return;
+      for (const place of places) { // flames and lights burn on every one of them
+        const one = await Model.of(file);
+        const bare = [];
+        one.root.traverse((node) => { if (node.isMesh) bare.push(node); });
+        for (const mesh of bare) mesh.removeFromParent();
+        one.root.applyMatrix4(place);
+        one.root.updateMatrixWorld(true);
+        group.add(one.root);
+        models.push(one);
+      }
+    }));
+    return { group, models };
+  }
+
+  clear() {
+    for (const model of [...this.models, ...(this.burning ?? [])]) model.gone();
+    this.ground?.removeFromParent();
+    this.models = [];
+    this.burning = [];
+    this.lamps = [];
+    this.ground = null;
+    if (this.person) this.person.root.visible = false;
+  }
+
+  /** How large it all is, for camera, shadows and grid */
+  size() {
+    const box = new THREE.Box3();
+    if (this.about.size) {
+      const [low, high] = this.about.size;
+      box.expandByPoint(spot(...low)).expandByPoint(spot(...high));
+    } else {
+      for (const model of this.models) box.expandByObject(model.root);
+      if (this.ground) box.expandByObject(this.ground);
+    }
+    if (box.isEmpty()) box.set(new THREE.Vector3(-1, 0, -1), new THREE.Vector3(1, 2, 1));
+    this.box = box;
+    this.middle = box.getCenter(new THREE.Vector3());
+    this.wide = Math.max(0.05, box.getSize(new THREE.Vector3()).length() / 2);
+    const reach = Math.max(this.wide * 5, 0.8);
+    const { step_, reach: far } = this.grid.material.uniforms;
+    step_.value = this.wide < 0.8 ? 0.1 : this.wide < 40 ? 1 : 10;
+    far.value = reach;
+    for (const flat of [this.grid, this.shade]) {
+      flat.scale.setScalar(reach * 2.2);
+      flat.position.set(0, -0.002 - this.wide * 0.0005, 0);
+    }
+    Object.assign(this.controls, { minDistance: this.wide * 0.25, maxDistance: this.wide * 14 });
+    this.camera.near = Math.max(0.01, this.wide / 60);
+    this.camera.far = this.wide * 60 + 200;
+    this.camera.updateProjectionMatrix();
+  }
+
+  /** Where the eye is: degrees around it, counted from the south, and down; near: 1 fills the window */
+  view([side = -28, down = 14, near = 1] = this.about?.view ?? []) {
+    const [turn, tilt] = [side, down].map(THREE.MathUtils.degToRad);
+    const to = new THREE.Vector3(Math.sin(turn) * Math.cos(tilt), Math.sin(tilt), Math.cos(turn) * Math.cos(tilt));
+    const right = new THREE.Vector3(Math.cos(turn), 0, -Math.sin(turn));
+    const up = new THREE.Vector3().crossVectors(to, right);
+    const open = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const free = this.camera.view?.enabled ? 1 - 2.5 * this.covered / this.canvas.clientHeight : 0.94; // of the height: the tools stand below
+    let away = this.wide * 0.6;
+    for (let n = 0; n < 8; n += 1) { // each corner of the box has to be inside of the picture
+      const { min, max } = this.box;
+      const at = new THREE.Vector3(n & 1 ? max.x : min.x, n & 2 ? max.y : min.y, n & 4 ? max.z : min.z).sub(this.middle);
+      away = Math.max(away, at.dot(to) + Math.max(Math.abs(at.dot(right)) / (open * this.camera.aspect * 0.9), Math.abs(at.dot(up)) / (open * free * 0.94)));
+    }
+    this.controls.target.copy(this.middle);
+    this.camera.position.copy(this.middle).addScaledVector(to, away * near);
+    this.camera.lookAt(this.middle);
+    this.controls.update();
+  }
+
+  lit(name) {
+    this.light = name;
+    const base = LIGHTS[name];
+    const own = this.about?.light?.[name] ?? {};
+    const now = { ...base, ...own };
+    this.around.color.set(now.around);
+    this.sun.color.set(now.sun);
+    this.sun.visible = now.sun !== '#000000';
+    this.sky(now.sky);
+    this.scene.fog = now.fog ? new THREE.Fog(new THREE.Color(now.fog.color), now.fog.from, now.fog.to) : null;
+    this.grid.material.uniforms.tint.value.set(now.grid ?? base.grid);
+    this.torch.intensity = base.torch ? strong * 1.15 : 0;
+    const middle = this.middle ?? new THREE.Vector3();
+    const wide = this.wide ?? 1;
+    const from = new THREE.Vector3(...now.from).normalize();
+    this.sun.position.copy(middle).addScaledVector(from, wide * 4 + 1);
+    this.sun.target.position.copy(middle);
+    const eye = this.sun.shadow.camera;
+    Object.assign(eye, { left: -wide * 1.5, right: wide * 1.5, top: wide * 1.5, bottom: -wide * 1.5, near: 0.01, far: wide * 9 + 3 });
+    eye.updateProjectionMatrix();
+    this.sun.shadow.normalBias = wide * 0.004;
+    this.sun.shadow.intensity = now.shade ?? 1;
+    this.sun.shadow.bias = -0.0004;
+  }
+
+  sky([above, below]) {
+    const page = document.createElement('canvas');
+    [page.width, page.height] = [4, 256];
+    const pen = page.getContext('2d');
+    const shades = pen.createLinearGradient(0, 0, 0, 256);
+    shades.addColorStop(0, above);
+    shades.addColorStop(1, below);
+    pen.fillStyle = shades;
+    pen.fillRect(0, 0, 4, 256);
+    this.scene.background?.dispose?.();
+    this.scene.background = new THREE.CanvasTexture(page);
+  }
+
+  /** Somebody next to it, to see how large it is */
+  async scale(on) {
+    if (on && this.about?.person && (!this.person || this.person.file !== this.about.person)) {
+      this.person?.gone();
+      this.person = await Model.of(this.about.person);
+      this.person.file = this.about.person;
+      this.person.root.traverse((node) => {
+        if (node.isMesh) node.material = new THREE.MeshLambertMaterial({ color: 0x4a5160, transparent: true, opacity: 0.78 });
+      });
+      this.scene.add(this.person.root);
+    }
+    if (!this.person) return;
+    this.person.root.visible = Boolean(on && this.about?.person);
+    this.person.root.position.set(this.box.min.x - 0.55, 0, this.middle.z);
+    this.person.root.rotation.y = Math.PI;
+  }
+
+  plain(how) {
+    this.scene.overrideMaterial = how === 'shape' ? new THREE.MeshLambertMaterial({ color: 0xb9bcc4, side: THREE.DoubleSide }) : how === 'lines' ? new THREE.MeshBasicMaterial({ color: 0xd8b25f, wireframe: true }) : null;
+  }
+
+  frame(passed) {
+    if (passed === undefined) {
+      this.clock.update();
+      passed = Math.min(0.1, this.clock.getDelta());
+    }
+    if (this.moving) {
+      shared.time.value += passed;
+      for (const model of this.models) model.update(passed);
+      for (const model of this.burning ?? []) for (const flame of model.flames) flame.update(passed);
+    }
+    if (this.lamps.length && this.moving) {
+      for (const lamp of this.lamps) lamp.update();
+      burning([...this.lamps, ...this.still]);
+    }
+    this.controls.update();
+    if (this.torch.intensity) this.torch.position.copy(this.camera.position).lerp(this.middle ?? this.camera.position, 0.45).add(new THREE.Vector3(0, (this.wide ?? 1) * 0.5, 0));
+    this.renderer.render(this.scene, this.camera);
+    this.onframe();
+  }
+
+  /** Where the names stand in a picture of this size */
+  names(wide, high) {
+    const at = new THREE.Vector3();
+    return (this.about?.tags ?? []).map(([x, y, z, name]) => {
+      at.copy(spot(x, y, z)).project(this.camera);
+      return { x: (at.x + 1) / 2 * wide, y: (1 - at.y) / 2 * high, name, seen: at.z < 1 };
+    });
+  }
+
+  /** A picture for the agent and for the row of earlier ones. The page may be hidden meanwhile. Where it is dark, a little light is lent */
+  picture([wide, high] = this.about?.shot ?? [640, 480]) {
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(wide * 2, high * 2, false);
+    this.camera.aspect = wide / high;
+    this.camera.clearViewOffset();
+    const [place, target] = [this.camera.position.clone(), this.controls.target.clone()];
+    this.view();
+    const page = document.createElement('canvas');
+    [page.width, page.height] = [wide, high];
+    const pen = page.getContext('2d', { willReadFrequently: true });
+    pen.imageSmoothingQuality = 'high';
+    const drawn = () => {
+      this.renderer.render(this.scene, this.camera);
+      pen.drawImage(this.canvas, 0, 0, wide, high);
+    };
+    drawn();
+    const dots = pen.getImageData(wide * 0.2, high * 0.2, wide * 0.6, high * 0.6).data;
+    let light = 0;
+    for (let n = 0; n < dots.length; n += 64) light = light + dots[n] + dots[n + 1] + dots[n + 2];
+    if (light / (dots.length / 64) / 3 < 34) {
+      this.around.color.addScalar(0.4);
+      drawn();
+      this.lit(this.light);
+    }
+    pen.font = '600 13px "Segoe UI", sans-serif';
+    pen.textAlign = 'center';
+    pen.lineWidth = 3.5;
+    pen.strokeStyle = 'rgb(12 14 20 / 85%)';
+    pen.fillStyle = '#f4ecd8';
+    for (const { x, y, name } of this.names(wide, high)) {
+      pen.strokeText(name, x, y + 15);
+      pen.fillText(name, x, y + 15);
+    }
+    this.fit();
+    this.camera.position.copy(place);
+    this.controls.target.copy(target);
+    this.controls.update();
+    this.renderer.render(this.scene, this.camera);
+    return page;
+  }
+}
