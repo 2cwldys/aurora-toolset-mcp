@@ -38,6 +38,21 @@ def text_of(number):
         return handle.read(size).decode(environ.get_codepage(), "replace").strip()
 
 
+def folders(kind, files, haks=()):
+    """{(folder, folder in it): its number} of a palette: where a blueprint shows"""
+    out, name = {}, f"{FILES[kind]}palcus.itp"
+
+    def walk(entries, path):
+        for entry in entries:
+            if "RESREF" not in entry:
+                shown = plain(entry.get("NAME", "")) or text_of(int(entry.get("STRREF", 0xFFFFFFFF)))
+                if "ID" in entry:
+                    out[(*path, shown)] = int(entry["ID"])
+                walk(entry.get("LIST", []), [*path, shown])
+    walk(load_gff(files.get(name) or found_file(name.replace("cus", "std"), haks)[0])[0].get("MAIN", []), [])
+    return out
+
+
 def rows(kind, files, haks=()):
     """[{path, resref, tab, cr}] of one palette. files: the resources of the module, for its own blueprints."""
     out = []

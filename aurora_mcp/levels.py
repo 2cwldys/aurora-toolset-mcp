@@ -247,6 +247,22 @@ def scores_of(values, creature, levels, race, fresh, rules, notes):
     return {name: value for name, value in out.items() if name.lower() not in values}
 
 
+def abilities_in(wish, haks=()):
+    """[(row in spells.2da, how often a day, caster level or None)] of "Cone of Fire 2, Fireball 1 (level 9), no Fear" """
+    rows, names = Rules(haks).rows("spells"), {}
+    for n, row in enumerate(rows):
+        if str(row.get("Name")).isdigit() and (name := text_of(int(row["Name"]))):
+            names.setdefault(name.lower(), n)
+    listed = "|".join(sorted(map(re.escape, names), key=len, reverse=True))
+    found = list(re.finditer(rf"(?:(no|without)\s+)?(?<!\w)({listed})(?!\w)(?:\s*(?:x|:|=)?\s*(\d+)(?:\s*x)?)?(?:\s*[(]?\s*(?:caster )?level\s*:?\s*(\d+)\s*[)]?)?", str(wish), re.I))
+    left = str(wish)
+    for hit in found:
+        left = left.replace(hit[0], " ", 1)
+    if (left := " ".join(re.sub(r"[,;]|\band\b", " ", left).split())) or not found:
+        raise ValueError(f"No special ability is called {left or wish!r}. They have the names of the tab Special Abilities, such as 'Cone of Fire 2, Fireball 1 (level 9)'. Nothing was changed.")
+    return [(names[hit[2].lower()], 0 if hit[1] else int(hit[3] or 1), int(hit[4]) if hit[4] else None) for hit in found]
+
+
 def cells(names, haks=()):
     """{name: (tab, column)} of those that are skills or feats, by their names in the toolset: "Hide", "Cleave" """
     rules, out = Rules(haks), {}
