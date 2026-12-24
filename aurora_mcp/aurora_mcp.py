@@ -3,6 +3,7 @@
 It moves the mouse and keyboard in nwtoolset.exe, and reads the saved module only to check the result.
 Run it from an MCP client (Claude Desktop, Claude Code). See README.md.
 """
+from collections import namedtuple
 import functools
 import inspect
 import io
@@ -36,9 +37,11 @@ import gameplay
 import hakbox
 import hardplaces
 import inbox
+import maker
 import modelbox
 import monsters
 import palette
+import people
 from jobs import Jobs, listed, ready
 from land import Land
 from module_check import objects_in
@@ -53,7 +56,9 @@ import tilebook
 import tilemix
 import tilesense
 import tilesets
+import walk
 import wardrobe
+import whereto
 from leftovers import Leftovers
 import workshop
 from original import Original, stamp
@@ -168,10 +173,9 @@ def saved_by_itself():
 def area_file(name):
     """An area's file name, also from the name people see. Anything else stays as it is: the tool then says what is wrong."""
     try:
-        wanted, areas = str(name).lower().removesuffix(".are").strip(), now().areas()
-        if name and wanted not in areas:
-            hits = [a for a in areas if str(session.check.fields(f"{a}.are", "Name")).lower() == wanted]
-            return hits[0] if len(hits) == 1 else name
+        areas = now().areas()
+        if name and str(name).lower().removesuffix(".are").strip() not in areas:
+            return whereto.area_called(name, {a: str(session.check.fields(f"{a}.are", "Name")) for a in areas}) or name
     except Exception:
         pass  # no module is open, or it can't be read right now
     return name
@@ -389,6 +393,9 @@ class Thing(TypedDict):
     turns: NotRequired[Literal[0, 1, 2, 3]]
     tag: NotRequired[str]
     prepare: NotRequired[bool]  # building: raise or paint the ground there first, if it needs a slope or another terrain
+    facing: NotRequired[str | float]  # where its front looks: "south", 90 (counterclockwise from north), or the name of something there
+    scale: NotRequired[float]
+    z: NotRequired[float]  # meters above the ground, such as 0.9 for a candle on a table
 
 
 def jobs():
@@ -461,9 +468,10 @@ def find_blueprints(kind: Literal["creature", "door", "encounter", "item", "merc
 @tool
 def set_properties(what: str, values: dict[str, str | int | float | bool] | None = None, wears: list[str] | None = None):
     """QUICKEST way to change settings: opens the properties, finds each setting on its tab, fills it in, saves. what is
-    "module", an area such as "millbrook", or a placed object as "millbrook > ITS_TAG". values by the labels in the window,
-    such as {"No Rest": true, "Name": "Old Mill", "Tag": "MILL"}. An unknown label changes nothing and lists all labels. Colors, classes and wears as in
-    edit_blueprint: {"Skin": "red"}, ["armor: black"]."""
+    "module", an area such as "millbrook", or a placed object as "millbrook > ITS_TAG" ("... > CHAIR at 30, 41" is one of several). values by the labels in the
+    window, such as {"No Rest": true, "Name": "Old Mill", "Tag": "MILL"}. An unknown label changes nothing and lists all labels. Placed objects are also moved, turned
+    and sized: {"X": 12.5, "Y": 30}, {"Next To": "Well"}, {"Facing": "south"} (or 90, or a name it shall look at), {"Scale": 1.5}, {"Z": 0.9}. Colors, classes and
+    wears as in edit_blueprint: {"Skin": "red"}, ["armor: black"]."""
     if not values and not wears:
         raise ToolError("Give values, or wears for a creature")
     wears, forged, pictures = armed(wears)
@@ -478,19 +486,20 @@ class Effect(TypedDict):
 
 
 @tool
-def edit_blueprint(kind: Literal["creature", "door", "item", "merchant", "placeable", "sound", "waypoint"], name: str,
+def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "merchant", "placeable", "sound", "waypoint"] = "",
                    values: dict[str, str | int | float | bool] | None = None, copy_of: str | None = None,
                    effects: list[Effect] | None = None, remove_effects: list[str] | None = None, wears: list[str] | None = None):
-    """QUICKEST way to change a blueprint of the module, or to make a new one: opens it, fills everything in, saves. name is its file name
-    (at most 16 characters). For a new one give copy_of: the name in the palette or file name of any blueprint to start from, also a
-    standard one. values by the labels in its window, as in set_properties, such as {"Item Name": "Frostbite", "Tag": "FROSTBITE",
+    """QUICKEST way to change a blueprint of the module, or to make a new one: opens it, fills everything in, saves, and does the same to its copies in the areas
+    that nobody changed by hand. name: its file name or the one people see. For a new one give copy_of, the name of any blueprint to start from, also a standard one,
+    and as name a file name (at most 16 characters). values by the labels in its window, such as {"Item Name": "Frostbite", "Tag": "FROSTBITE",
     "Additional Cost": 200}. Items: effects adds effects, such as [{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}], and
-    remove_effects takes some away. Objects that are placed or carried already are copies and stay as they are.
+    remove_effects takes some away.
     COLORS go here by words, from the toolset's own chart, not by repainting: creatures {"Skin": "red", "Hair": "black", "Tattoo": "blue"}; armor, helmets,
     cloaks {"Color": "black", "Metal 2": "gold", "Cloth": "dark red"}; weapons {"Color": "gold"}, and any look at all: {"Glow": "green", "Blade": "black steel",
     "Runes": "glowing blue", "Gem": "ruby"}. Creatures: {"Classes": "Fighter 6, Blackguard 4"} brings hit points, feats, skills and spells; skills and feats by
     name, {"Hide": 8, "Cleave": true}. wears dresses them: ["black full plate with gold trim", "a black battleaxe with a purplish red glow", "left hand: Torch",
     "armor: dark red" (dyes what it wears), "no helmet"]."""
+    kind, name = (kind or jobs().called("", copy_of, copy=True)[0], name) if copy_of else jobs().called(kind, name)
     wears, forged, pictures = armed(wears)
     if kind == "item" and (look := smithy.asked(values or {})):  # {"Glow": "green"}
         title = str((values or {}).get("Item Name") or (copy_of and wardrobe.titled(name.replace("_", " "))) or name)
@@ -1520,6 +1529,110 @@ def brought_in(hak, files, blueprints=None):
     return f"{path} {how}. New things are in the palette under Custom."
 
 
+LAST = []  # (area, x, y) of what make_person and make_thing placed last, for "next to him"
+
+
+def places_of(lines, area="", x=None, y=None, next_to="", own=None, name=""):
+    """-> ([the sentences without their places], [their places], [why some of them have none]), each of them on its own, but in the area of the one before. A line about
+    several things becomes several, and they stand together. own: see whereto.apart. name: for the first of them, if there was only one line"""
+    out, wheres, lost, before = [], [], [], []
+    for line in lines:
+        group = whereto.apart([line], own)
+        for piece in group:
+            text, where = placed_so(piece, area, x, y, next_to, lost, tuple(before), next((w[0] for w in reversed(wheres) if w), ""))
+            before.append(piece)
+            out.append(text)
+            wheres.append(where)
+        there = next((w for w in wheres[-len(group):] if w and (w.x is not None or w.next_to and isinstance(w.next_to, str))), None)
+        wheres[-len(group):] = [there if there and (w is None or w and w.x is None and not w.next_to) else w for w in wheres[-len(group):]]
+    if name and len(lines) == 1 < len(out) and ":" not in out[0]:
+        out[0] = f"{name}: {out[0]}"
+    return out, wheres, [f"Not placed: {why}" for why in lost]
+
+
+def placed_so(sentence, area="", x=None, y=None, next_to="", lost=None, lines=(), front=""):
+    """-> (the sentence without its place, its whereto.Where, None without any, or () if it shall stand beside something that isn't there, which is told in the list
+    lost). What is said in the settings of their own counts first. lines: those before it. front: the area if none is said, else it is the open one"""
+    if (x is None) != (y is None):
+        raise ToolError("Give both x and y, in meters, or next_to")
+    if not session and not area:
+        if next_to or x is not None:
+            raise ToolError("In which area? Give area, too. Nothing was made.")
+        return sentence, None
+    work = jobs()
+    front = work.area(area) if area else front or session and session.front_area() or ""
+    names, known = lambda where: [name for name, _ in work.all_in(where)], len(lost or ())
+    sentence, said = whereto.taken_out(sentence, {code: work.shown(code) for code in work.drv.areas()}, names, front, LAST[0] if LAST else None, lost, lines)
+    if next_to or x is not None:  # the settings say it as well
+        area = area or said.get("area", "")
+        del (lost if lost is not None else [])[known:]
+        if not next_to and isinstance(said.get("next_to"), tuple):  # beside what the line before makes, which has that spot
+            x, y, next_to = None, None, said["next_to"]
+        elif not next_to and said.get("next_to") and (area or front) and any(walk.away(thing, x, y) < walk.ROOM for thing in work.ground(work.area(area or front)).things):
+            next_to = whereto.THERE  # "next to him" and the spot where he stands: beside him
+    else:
+        if len(lost or ()) > known:
+            here = said.get("area", front)
+            lost[-1] = f"nothing {f'in {here} ' if here else ''}is called {lost[-1]!r}." + (f" There are: {', '.join(sorted(set({thing: name for name, thing in work.all_in(here)}.values()))[:16])}." if here else " Give area, too.")
+            return sentence, ()
+        area, x, y, next_to = said.get("area", front if said else area), said.get("x"), said.get("y"), said.get("next_to", "")
+    if isinstance(next_to, tuple) and not (area or front):
+        return sentence, None
+    if (next_to or x is not None) and not (area := area or front):
+        raise ToolError("In which area? No area is open. Give area, too. Nothing was made.")
+    return sentence, whereto.Where(work.area(area), x, y, next_to, said.get("around", False), said.get("facing", "")) if area else None
+
+
+Put = namedtuple("Put", "kind code title many room again")  # again: another one of it may be wanted
+
+
+def put(work, wheres, wanted):
+    """Places what was made. wheres: a place for each, see placed_so. wanted: a Put for each, or None -> lines for the answer. What says no place goes to the others of
+    this call, if one of them has a place"""
+    first = [n for n, (where, want) in enumerate(zip(wheres, wanted)) if where and want]
+    if not first:
+        return []
+    wishes, plan, text = [], {}, []
+    for n, (where, want) in enumerate(zip(wheres, wanted)):
+        if want and where is None:
+            before = max((k for k in range(n) if wishes[k][0]), default=None)
+            where = whereto.Where(wheres[first[0]].area) if before is None else whereto.Where(wishes[before][0].area, next_to=(before, ""))
+        if want and where and (there := [(o["x"], o["y"]) for o in objects_in(own_files()[f"{where[0]}.git"]) if o["resref"].lower() == want.code]):
+            told = where.x is not None and not where.next_to
+            if told and min(math.dist(spot, (where.x, where.y)) for spot in there) < 0.5 or not want.again and (want.kind == "creature" or not told):  # it was changed, or the same call came again
+                text.append(f"{want.title}: {len(there)} in {where.area} already, at {', '.join(f'({a:g}, {b:g})' for a, b in there[:8])} m. For another one "
+                            + ("say only the name and a new place." if want.kind == "creature" else "give x and y."))
+                LAST[:], want = [(where.area, *there[-1])], None
+        wishes.append((where, want.many, want.room, want.kind == "creature") if want and where else (None, 0, 0, False))
+    for (where, *_), want, spots in zip(wishes, wanted, work.spots_for(wishes)):
+        for a, b, facing in spots:
+            plan.setdefault(where.area, []).append({"kind": want.kind, "what": want.code, "x": a, "y": b} | ({"facing": facing} if facing else {}))
+    for area, things in plan.items():
+        placed, spots, others = work.place(area, things), {}, []
+        for line in placed:
+            if found := re.fullmatch(r"OK: (.+) at (\(.+?\)) m(?:, \{.*\})?", line):
+                spots.setdefault(found[1], []).append(found[2])
+            else:
+                others.append(line)
+        LAST[:] = [(area, *work.last_at)] if work.last_at else LAST
+        if spots:
+            text.append(f"Placed in {area} and saved, nothing more to do: " + "; ".join(f"OK: {f'{len(at)} x ' if len(at) > 1 else ''}{line} at {', '.join(at)} m" for line, at in spots.items()) + ".")
+        text += others
+        work.notes = []
+    return text + work.notes
+
+
+def beside_each_other(pictures, high=430, most=6):
+    """Several pictures as one, which costs less to look at"""
+    from PIL import Image as Page
+    small = [p.convert("RGB").resize((round(p.width * high / p.height), high), Page.Resampling.LANCZOS) for p in pictures[:most]]
+    page, left = Page.new("RGB", (sum(p.width for p in small), high)), 0
+    for one in small:
+        page.paste(one, (left, 0))
+        left += one.width
+    return page
+
+
 def own_files():
     """The files of the module that is open, or {}"""
     return session.check.files() if session and session.module.exists() else {}
@@ -1538,11 +1651,18 @@ def forge(lines, hak="my_things"):
         raise ToolError(f"No weapon or shield is understood in {unclear[0]!r}. Nothing was changed. Such as 'a black battleaxe with gold trim and a purplish red glow', or for the "
                         "name of a weapon of the module 'with a green glow'.")
     files, blueprints, made = smithy.built([(name, said, wish) for name, wish, said in wishes], hak, functools.cache(functools.partial(table_for, hak)), own, haks)
-    return made[0].code, [*(smithy.told_of(one) for one in made), brought_in(hak, files, blueprints)], [picture(smithy.picture_of(made))]
+    return made[0].code, [*(smithy.told_of(one) for one in made), brought_in(hak, files, blueprints), *carried_on(made, own)], [picture(smithy.picture_of(made))]
 
 
-def armed(wears, hak="my_things"):
-    """What somebody shall wear, after weapons and shields that the editor alone can't make were forged -> (the phrases, [what to say], [pictures])"""
+def carried_on(made, before):
+    """Those who carry, sell or keep a weapon that was changed get the new one -> [what to say]. before: the files of the module as they were"""
+    old = {one.code: people.load_gff(before[f"{one.code}.uti"])[0] for one in made if not one.fresh and f"{one.code}.uti" in before}
+    return jobs().renew(old, "item") if old else []
+
+
+def armed(wears, hak="my_things", later=None):
+    """What somebody shall wear, after weapons and shields that the editor alone can't make were forged -> (the phrases, [what to say], [pictures]).
+    later: a dict that gets the blueprints instead of the module, for whoever brings them in with others"""
     phrases = [wears] if isinstance(wears, str) else list(wears or ())
     if not phrases:
         return phrases, [], []
@@ -1552,8 +1672,69 @@ def armed(wears, hak="my_things"):
     if not (new := [wish for wish in wishes if wish and not wish.code]):
         return phrases, [], []
     files, blueprints, made = smithy.built([("", wish.sentence, wish.wish) for wish in new], hak, functools.cache(functools.partial(table_for, hak)), own, haks)
-    said, codes = [smithy.told_of(one) for one in made] + [brought_in(hak, files, blueprints)], iter(made)
+    if later is not None:
+        later |= {name[:-4]: data for name, data in blueprints.items()}
+    said, codes = [smithy.told_of(one) for one in made] + ([brought_in(hak, files, blueprints)] if later is None else [brought_in(hak, files)] if files else []), iter(made)
     return [f"{wish.slot}{next(codes).code}" if wish and not wish.code else phrase for phrase, wish in zip(phrases, wishes)], said, [picture(smithy.picture_of(made))]
+
+
+@tool
+def make_person(who: str, name: str = "", area: str = "", x: float | None = None, y: float | None = None, next_to: str = "", hak: str = "my_things"):
+    """QUICKEST way to a person or monster, from a plain sentence, ready for the game: "a red skinned tiefling blackguard in black armor with a purplish red glowing axe",
+    "Old Marta: a fat innkeeper, gray hair, in a brown dress", "two dwarf guards with red beards, level 5, in chainmail and red cloaks", "an orc shaman with a purple glowing staff". Pass
+    on the user's own words. Race, class and levels with feats and spells, head, colors, picture, voice, faction, clothes and weapons come by themselves; what is not said gets something
+    that fits. area with x and y in meters, or next_to, also places it; so does "next to the well" in the sentence. Several people: one in each line. The name of somebody who is there changes
+    that one, also the placed copies: who="long red hair and a blue dress", name="Marta". Only the name with a place puts another one there. Words that were not used are named in the answer."""
+    lines, own, haks = people.lines_of(who), own_files(), tuple(module_haks())
+    if not lines:
+        raise ToolError("Who shall it be? Say it in a sentence, such as 'an old dwarf smith with a white beard'.")
+    items, creatures, there, crowd = item_rows(), palette.rows("creature", own, haks), people.of_module(own), []
+    somebody = lambda words: people.is_somebody(words, items, creatures, own, haks)
+    lines, wheres, lost = places_of(lines, area, x, y, next_to, None if name else lambda words, before, joint: somebody(words) and somebody(before), name)
+    for line in lines:
+        one = people.understood(line, items, creatures, own, haks, name if len(lines) == 1 else "", there)
+        if not one.base and not one.ready and f"{one.code}.utc" not in own:
+            raise ToolError(f"Two lines are about {one.title!r}. Put all that is about one person into one line. Nothing was made.")
+        crowd.append(one)
+        if one.base:  # somebody else in this call shall not get the same file name
+            there[one.code] = {"FirstName": people.text(one.title), "Comment": one.values["Comment"]}
+    todo, made = [one for one in crowd if not one.ready], {}
+    phrases, forged, pictures = armed([phrase for one in todo for phrase in one.wears], hak, made)
+    work, phrases = jobs(), iter(phrases)  # of the module as it is now: for a hak it was opened anew
+    if todo:
+        work.made = made
+        done = work.people([(one.code, one.values, one.base, [next(phrases) for _ in one.wears]) for one in todo])
+        same = {one.code for one, (told, _) in zip(todo, done) if told is None}
+        crowd = [one._replace(ready=True) if one.code in same else one for one in crowd]
+        todo = [one for one in todo if one.code not in same]
+        if seen := [figure for _, figure in done if figure]:
+            pictures = [picture(beside_each_other(seen)), *pictures]
+        if before := {one.code: there[one.code] for one in todo if not one.base}:
+            work.notes += work.renew(before)
+    files = own_files()
+    text = [people.told_of(one, people.load_gff(files[f"{one.code}.utc"])[0], files, haks) for one in crowd]
+    kept, work.notes = work.notes, []
+    text += put(work, wheres, [Put("creature", one.code, one.title, one.many, work.room_of("creature", one.code), bool(one.base) or one.named) if where is not None or one.base else None
+                               for one, where in zip(crowd, wheres)])
+    text += lost
+    if not any(wheres):
+        text.append(f"To place: make_person({crowd[0].title!r}, area=..., next_to=...).")
+    return shown("\n".join([*text, *kept, *forged])) + pictures
+
+
+def another_thing(items, own, words, before, joint):
+    """Whether "a chest" is a thing of its own in "a table and a chest", and no part of the one before, as in "a table with a candle and a book on it" """
+    def what_is(text):
+        if smithy.wish_of("", text, items, own, tuple(module_haks()))[0]:
+            return "weapon"
+        try:
+            return maker.first_of(workshop.how_many(text)[1]) and "thing"
+        except ValueError:
+            return ""
+    if joint == "with" or re.search(r"\b(?:on|in|inside|over|under|above|behind|onto) (?:it|them|top|his|her|its|their)\b", words, re.I) or not (kind := what_is(words)):
+        return False
+    held = re.search(r"\b(?:with|on|under|over|holding|carrying|bearing|showing|like|says?|saying|called|named|reading)\b|\b(?:of|for) (?:an?|the|two|three)\b|[\"“”:]", before, re.I)
+    return what_is(before) in (("weapon",) if held and kind == "weapon" else () if held else ("weapon", "thing"))
 
 
 @tool
@@ -1567,18 +1748,19 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
     also places it. Several things: one sentence in each line, "Old Chest: a mossy oak chest" gives a name. The same name again changes that thing. Words that were
     not used are named in the answer: say them another way, or use size [wide, deep, high] in meters, material, pattern, trim (material of bands and frames), use.
     Look at the picture in the answer: is it what was wanted? parts: a larger thing of your own from several ones, read guide('things') first."""
-    if (x is None) != (y is None):
-        raise ToolError("Give both x and y, in meters, or next_to")
-    if not area and (next_to or x is not None):  # "next to the well": the area that is in front
-        if not (area := session and session.front_area() or ""):
-            raise ToolError("In which area shall it stand? Give area, too. Nothing was made.")
-    tables, arms, rest = functools.cache(functools.partial(table_for, hak)), [], str(what)
+    items, own = item_rows(), own_files()
+    lines = [line for line in ([str(what)] if parts else re.split(r"[\n;]+", str(what))) if line.strip() or parts] or [""]
+    lines, wheres, lost = places_of(lines, area, x, y, next_to, None if parts else functools.partial(another_thing, items, own), "" if parts else name)
+    what, name = "\n".join(lines), name if len(lines) == 1 or not lines[0].startswith(f"{name}: ") else ""
+    tables, arms, rest, held_at, counts = functools.cache(functools.partial(table_for, hak)), [], what, [], []
     if not parts:
-        items, own, lines = item_rows(), own_files(), workshop.lines_of(what)
+        lines = workshop.lines_of(what)
         extra = "".join(f" of {w}" if w is material else f" with {w} trim" for w in (material, trim) if w)
         named = lambda title: name if len(lines) == 1 and name else title
         wishes = [smithy.wish_of(named(title), sentence + extra, items, own, tuple(module_haks())) for title, sentence in lines]
-        arms = [(named(title), said, wish) for (title, _), (wish, said) in zip(lines, wishes) if wish]
+        held_at = [n for n, (wish, _) in enumerate(wishes) if wish]
+        counts = [workshop.how_many(lines[n][1])[0] for n in held_at]
+        arms = [(workshop.each_of(named(lines[n][0]), many), wishes[n][1], wishes[n][0]) for n, many in zip(held_at, counts)]
         rest = "\n".join(f"{title}: {sentence}" if title else sentence for (title, sentence), (wish, _) in zip(lines, wishes) if not wish)
     files, blueprints, text, answer, made, held = {}, {}, [], [], [], []
     if arms:
@@ -1589,16 +1771,14 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
         files |= more
         text += [workshop.told_of(one, short=len(made) > 3) for one in made]
         answer += [picture(workshop.picture_of(made))] + [picture(one.film) for one in made if one.film][:2]
-    text.append(brought_in(hak, files, blueprints))
-    if area:
-        placing = workshop.spots(made, x, y, next_to, lambda: now().check.fields(f"{area}.are")) if made else []
-        for n, one in enumerate(held):
-            placing.append({"kind": "item", "what": one.code} | ({"next_to": next_to} if x is None and next_to else {"x": (x or 5.0) + 0.8 * n + len(made), "y": y or 5.0}))
-        done = shown("\n".join(jobs().place(area, placing)))
-        text.insert(0, f"{done[0]}\nMade, placed in {area} and saved: nothing more to do for {'it' if len(placing) == 1 else 'them'}.")
-        answer += done[1:]
+    text += [brought_in(hak, files, blueprints), *carried_on(held, own if held else {})]
+    wanted = dict(zip(held_at, (Put("item", one.code, one.title, many, 0.5, True) for one, many in zip(held, counts))))
+    wanted |= dict(zip([n for n in range(len(wheres)) if n not in wanted], (Put("placeable", one.code, one.title, one.many, max(one.size[:2]) / 2 + 0.1, one.fresh) for one in made)))
+    if any(wheres):
+        text = put(jobs(), wheres, [wanted.get(n) for n in range(len(wheres))]) + text
     elif made:
-        text.append(f"To place it: place(area, [{{'kind': 'placeable', 'what': {made[0].code!r}, 'x': ..., 'y': ...}}]), in meters.")
+        text.append(f"To place {'it' if made[0].many < 2 else f'all {made[0].many}, once for each'}: place(area, [{{'kind': 'placeable', 'what': {made[0].code!r}, 'x': ..., 'y': ...}}]), in meters.")
+    text += lost
     if held:
         text.append(f"To give it to somebody: edit_blueprint or set_properties with wears=[{held[0].code!r}]. To change it: make_thing again with name={held[0].title!r}.")
     if made:
