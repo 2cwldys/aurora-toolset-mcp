@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 42 | 2026-12-24 | [See it in your browser first](0042-see-it-in-your-browser-first.md) |
+| 41 | 2026-12-24 | [Things stand where they should, and can lean](0041-things-stand-where-they-should-and-can-lean.md) |
 | 40 | 2026-12-24 | [Fewer tokens](0040-fewer-tokens.md) |
 | 39 | 2026-12-24 | [People from one sentence](0039-people-from-one-sentence.md) |
 | 38 | 2026-12-24 | [Weapons and shields from a sentence](0038-weapons-and-shields-from-a-sentence.md) |

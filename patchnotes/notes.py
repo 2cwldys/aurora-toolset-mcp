@@ -22,7 +22,7 @@ ROOT = HERE.parent
 NAME = re.compile(r"(\d{4})-[a-z0-9-]+\.md")
 PARTS = ("## What changed", "## What it does for you")
 # A change to one of these needs a note, unless it only touches tests
-CODE = re.compile(r"(aurora_mcp|local_agent|linux|nwntilemaker/tools|nwntilemaker/tilesets|upscaler)/|submodules/[^/]+$|[^/]+\.(cmd|ps1|py)$|nwntilemaker/[^/]+\.(cmd|ps1|json)$")
+CODE = re.compile(r"(aurora_mcp|local_agent|linux|nwntilemaker/tools|nwntilemaker/tilesets|previewer|upscaler)/|submodules/[^/]+$|[^/]+\.(cmd|ps1|py)$|nwntilemaker/[^/]+\.(cmd|ps1|json)$")
 TESTS = re.compile(r"(^|/)(test|tests)/|(^|/)test[_a-z]*\.(py|cmd)$|/submodules/README")
 START = "<!-- list -->"
 
