@@ -194,7 +194,10 @@ def found_file(name, haks=()):
             archive = erf.Reader(path)
             if name in archive:
                 return archive[name], f"the hak {hak}"
-    base = game_files()
+    try:
+        base = game_files()
+    except OSError as err:
+        raise ValueError(f"{name} isn't in the module's haks, and the game's own files weren't found: {err}") from None
     if name not in base:
         raise ValueError(f"{name} wasn't found in the module's haks or the base game")
     return base[name], "the base game"

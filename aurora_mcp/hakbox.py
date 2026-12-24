@@ -10,7 +10,8 @@ from nwn import environ, erf
 from nwn.res import extension_to_restype
 from nwn.types import FileMagic, GenderedLanguage, Language, Gender
 
-from terrain import found_file, game_files
+from terrain import found_file
+from tilebook import base
 
 MARK = "Made with aurora-toolset-mcp"  # in the description of our own haks: only those may be changed
 NAME = re.compile(r"[a-z0-9_]{1,16}")
@@ -70,7 +71,7 @@ def read_table(name, haks=()):
     try:
         data, origin = found_file(name, haks)
     except ValueError:
-        near = difflib.get_close_matches(name, [n for n in game_files() if n.endswith(".2da")], 8, 0.6)
+        near = difflib.get_close_matches(name, [n for n in base() if n.endswith(".2da")], 8, 0.6)
         raise ValueError(f"There is no {name} in the module's haks or the game." + (f" Similar: {', '.join(near)}" if near else "")) from None
     return Table(data), origin
 
@@ -197,7 +198,7 @@ def look(name, haks=(), contains=""):
     if contains:
         hits = [n for n in names if contains.lower() in n]
         return f"{len(hits)} files in {path.name} contain {contains!r}: " + ", ".join(hits[:200]) + (" ..." if len(hits) > 200 else "")
-    kinds, game = Counter(n.rsplit(".", 1)[-1] for n in names), game_files()
+    kinds, game = Counter(n.rsplit(".", 1)[-1] for n in names), base()
     out = [f"{path.name}: {len(names)} files, {path.stat().st_size / 1e6:.1f} MB, {'made here, so it can be changed' if ours(path) else 'made by someone else: it is only read'}. "
            + ", ".join(f"{n} {kind}" for kind, n in kinds.most_common())]
     if sets := [n[:-4] for n in names if n.endswith(".set")]:

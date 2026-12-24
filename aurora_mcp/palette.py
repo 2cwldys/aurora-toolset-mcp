@@ -22,7 +22,10 @@ def talk_table():
 
 @functools.cache
 def text_of(number):
-    table = talk_table()
+    try:
+        table = talk_table()
+    except OSError:  # the game isn't there
+        return ""
     if not table or not 0 <= number < 0x1000000:  # higher ones are from a custom table
         return ""
     with table.open("rb") as handle:

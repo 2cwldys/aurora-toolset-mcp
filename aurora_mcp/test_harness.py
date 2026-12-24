@@ -285,7 +285,7 @@ class Tests(unittest.TestCase):
         text = self.call("change_tileset", base="thill", hak="mine", code="myr01", title="Mine: Hills")[1]
         self.assertIn("tileset myr01, Mine - Hills", text)
         for wrong, why in ((dict(add=[{"from": "vill", "what": ["Tower"]}]), "Nothing is called 'Tower'"), (dict(code="thill"), "already"), (dict(), "Say what"),
-                           (dict(add=[{"from": "thill", "what": ["Gate"]}], base="ttest"), "ttestpalstd.itp wasn't found")):
+                           (dict(add=[{"from": "thill", "what": ["Gate"]}], base="ttest"), "ttestpalstd.itp (wasn't found|isn't in)")):
             error, text, _ = self.call("change_tileset", **{"base": "thill", "hak": "mine", **wrong})
             self.assertTrue(error, wrong)
             self.assertRegex(text, why)
