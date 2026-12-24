@@ -52,11 +52,12 @@ def corners(w, d):
 def legs(b, w, d, h, thick, look=None, foot=0.75):
     """Four legs whose outsides stand on w x d, a little thinner below"""
     for x, y in corners(w - thick, d - thick):
-        b.tapered((thick * foot, thick * foot), (thick, thick), h, look or b.plain, (x, y, 0))
+        b.tapered((thick * foot, thick * foot), (thick, thick), h, look or b.plain, (x, y, 0), top=look or b.plain, bottom=look or b.plain)
 
 
 def vessel(b, outside, wall, look=None, inside=None, at=(0, 0, 0), sides=None):
     """Something hollow, from the profile of its outside"""
+    sides = sides or b.round(max(r for r, _ in outside))
     b.turned(outside, look or b.main, at, sides=sides)
     floor = outside[0][1] + wall
     inner = [(r - wall, z) for r, z in outside if r > wall and z > floor + 0.2 * wall]
@@ -74,7 +75,8 @@ def radius(outside, z):
 def hoop(b, outside, low, high, thick, look=None, at=(0, 0, 0)):
     """A band around a turned body, between two heights"""
     one, two = radius(outside, low), radius(outside, high)
-    b.turned([(one, low), (one + thick, low), (two + thick, high), (two, high)], look or b.trim, at)
+    between = [(r + thick, z) for r, z in outside if low < z < high]
+    b.turned([(one * 0.98, low), (one + thick, low), *between, (two + thick, high), (two * 0.98, high)], look or b.trim, at, sides=b.round(max(r for r, _ in outside)))
 
 
 def arc(radius, start, end, many, high=1.0, at=(0.0, 0.0)):
@@ -109,7 +111,7 @@ def lidded_box(b, w, d, h):
         b.block(w, d, top, b.plain, looks={"top": b.main})
         b.block(0.12 * w, 0.03, 0.8 * top, b.trim, (0, -d / 2 - 0.008, -0.35 * top), without=("back",))
     for s in (-1, 1):  # handles at the sides
-        b.rod([(s * w * 0.48, -0.1 * d, h * 0.5), (s * w * 0.53, -0.09 * d, h * 0.5), (s * w * 0.53, 0.09 * d, h * 0.5), (s * w * 0.48, 0.1 * d, h * 0.5)], 0.03 * w, b.trim, sides=6, ends=False)
+        b.rod([(s * w * 0.48, -0.1 * d, h * 0.5), (s * w * 0.53, -0.09 * d, h * 0.5), (s * w * 0.53, 0.09 * d, h * 0.5), (s * w * 0.48, 0.1 * d, h * 0.5)], 0.03 * w, b.trim, sides=6)
 
 
 @shape("open box", "(open|empty) (box|crate)(es|s)?|tubs?|trays?|bins?", (1.0, 0.8, 0.5), "oak", "", "planks", "containers", top=0.1)
@@ -125,8 +127,8 @@ def crate(b, w, d, h):
         b.block(beam, beam, h, b.plain, (x, y, 0), without=("bottom",))
     for z in (0, h - beam):
         for s in (-1, 1):
-            b.block(w - 2 * beam, beam, beam, b.plain, (0, s * (d - beam) / 2, z), edge=0, without=("left", "right"))
-            b.block(beam, d - 2 * beam, beam, b.plain, (s * (w - beam) / 2, 0, z), edge=0, without=("front", "back"))
+            b.block(w - 1.7 * beam, beam * 0.98, beam * 0.98, b.plain, (0, s * (d - beam) / 2, z + (0.0 if z else 0.01 * beam)), edge=0, without=("left", "right"))
+            b.block(beam * 0.98, d - 1.7 * beam, beam * 0.98, b.plain, (s * (w - beam) / 2, 0, z + (0.0 if z else 0.01 * beam)), edge=0, without=("front", "back"))
 
 
 @shape("chest", "chests?|coffers?|strongbox|treasure (box|chest)|trunk|locker", (1.1, 0.65, 0.75), "oak", "iron", "planks", "containers", use="container",
@@ -154,7 +156,7 @@ def barrel(b, w, d, h):
     side = bulge(w * 0.41, w * 0.5, h, 8)
     b.turned(side)
     r = side[-1][0]
-    b.turned([(r, h), (r - 0.05 * w, h), (r - 0.05 * w, h - 0.05 * h)], b.plain, high=b.plain.with_("planks", unit=b.plain.unit * 1.4))
+    b.turned([(r, h), (r - 0.05 * w, h), (r - 0.05 * w, h - 0.05 * h)], b.plain, high=b.plain.with_("planks", unit=b.plain.unit * 1.4), sides=b.round(w / 2))
     for low, high in ((0.03, 0.09), (0.22, 0.28), (0.72, 0.78), (0.91, 0.97)):
         hoop(b, side, low * h, high * h, 0.012 * w)
 
@@ -163,7 +165,7 @@ def barrel(b, w, d, h):
        moves=OPEN(door_left=[0, 0, -105], door_right=[0, 0, 105]), hinges=lambda w, d, h: {"door_left": "left back", "door_right": "right back"}, sounds="chest_large", top=1.0, free=True)
 def cabinet(b, w, d, h):
     foot, wall, door = 0.09 * h, 0.04 * w, 0.035
-    b.block(w * 0.98, d * 0.94, foot, b.plain, (0, 0, 0), without=("bottom", "top"))
+    b.block(w * 0.98, d * 0.94, foot + 0.02, b.plain, (0, 0, 0), without=("bottom",))
     with b.put((0, door / 2, foot), (90, 0, 0)):  # a tub that is open to the front
         with b.put((0, (h - foot - 0.07 * h) / 2, -(d - door) / 2)):
             b.tub(w, h - foot - 0.07 * h, d - door, wall, b.plain)
@@ -182,9 +184,9 @@ def shelf(b, w, d, h, many=4):
     wall = 0.035
     for s in (-1, 1):
         b.block(wall * 1.3, d, h, b.plain, (s * (w / 2 - wall * 0.65), 0, 0), without=("bottom",))
-    b.block(w - 2 * wall, 0.02, h - 0.04, b.plain.with_("planks"), (0, d / 2 - 0.012, 0.02), edge=0, without=("bottom", "top"))
+    b.block(w - 2 * wall, 0.02, h - 0.03 - wall, b.plain.with_("planks"), (0, d / 2 - 0.018, 0.02), edge=0)
     for n in range(many + 1):
-        b.block(w - 2.6 * wall, d - 0.02, wall, b.plain, (0, -0.005, 0.07 * h + n * (h * 0.93 - wall) / many), edge=0.004, without=("left", "right"))
+        b.block(w - 2.4 * wall, d - 0.012, wall, b.plain, (0, 0.002, 0.07 * h + n * (h * 0.93 - wall) / many), edge=0.004, without=("left", "right"))
 
 
 @shape("bookcase", "book ?(case|shel(f|ves))s?|library shel(f|ves)", (1.5, 0.42, 2.1), "dark oak", "", "", "furniture", top=1.0, free=True)
@@ -211,7 +213,7 @@ def table(b, w, d, h):
         b.block(w * 0.93 - 2 * leg, 0.035, 0.1, b.plain, (0, s * (d * 0.44 - leg / 2), h - top - 0.1), edge=0, without=("top", "left", "right"))
         b.block(0.035, d * 0.88 - 2 * leg, 0.1, b.plain, (s * (w * 0.465 - leg / 2), 0, h - top - 0.1), edge=0, without=("top", "front", "back"))
         b.block(0.05, d * 0.88 - 2 * leg, 0.05, b.trim, (s * (w * 0.465 - leg / 2), 0, 0.14 * h), edge=0.005, without=("front", "back"))
-    b.block(w * 0.93 - leg, 0.05, 0.05, b.trim, (0, 0, 0.14 * h), edge=0.005, without=("left", "right"))
+    b.block(w * 0.93 - leg, 0.05, 0.045, b.trim, (0, 0, 0.14 * h + 0.012), edge=0.005, without=("left", "right"))
 
 
 @shape("round table", "round tables?|tavern tables?", (1.3, 1.3, 0.85), "oak", "", "planks", "furniture", free=True)
@@ -250,7 +252,7 @@ def stool(b, w, d, h):
 @shape("chair", "chairs?|seats?|armchairs?", (0.55, 0.55, 1.15), "oak", "", "", "furniture", top=0.42)
 def chair(b, w, d, h):
     seat, leg = 0.5 if h > 0.9 else h * 0.44, 0.055
-    b.block(w, d, 0.05, at=(0, 0, seat - 0.05))
+    b.block(w * 1.03, d * 1.02, 0.05, at=(0, 0, seat - 0.05))
     for x, y in corners(w - leg, d - leg):
         if y < 0:
             b.block(leg, leg, seat - 0.05, b.trim, (x, y, 0), without=("top", "bottom"))
@@ -275,7 +277,8 @@ def throne(b, w, d, h):
             b.block(w * 0.2, d * 0.98, 0.05, b.trim, (s * w * 0.42, -0.02 * d, arm - 0.05 * h))
             b.ball(0.06 * w, b.trim, (s * w * 0.42, -0.45 * d, arm + 0.02 * h))
     back = [(-w / 2, 0), (w / 2, 0), (w / 2, 0.76 * h), (w * 0.3, 0.84 * h), (0, h), (-w * 0.3, 0.84 * h), (-w / 2, 0.76 * h)]
-    b.plate(back, d * 0.13, at=(0, d * 0.43, 0), rim=b.trim)
+    b.plate(back, d * 0.13, at=(0, d * 0.43, 0))
+    b.plate([(x * 1.08, z * 1.015 + 0.012 * h) for x, z in back], d * 0.07, b.trim, (0, d * 0.43, 0))
     for s in (-1, 1):
         b.turned([(0.05 * w, 0), (0.05 * w, 0.02 * h), (0.02 * w, 0.03 * h), (0.055 * w, 0.055 * h), (0, 0.1 * h)], b.trim, (s * w * 0.44, d * 0.43, 0.765 * h), sides=8)
 
@@ -292,7 +295,7 @@ def bed(b, w, d, h):
     for s in (-1, 1):
         b.block(0.045, d - 2 * post, 0.16 * h, b.plain, (s * (w - post) / 2, 0, low - 0.1 * h), edge=0, without=("front", "back"))
     b.block(w * 0.86, d - 2 * post - 0.02, 0.2 * h, b.look("linen"), (0, 0, low), edge=0.05)
-    b.block(w * 0.9, d * 0.62, 0.17 * h, b.look("dark red wool"), (0, -d * 0.145, low + 0.05 * h), edge=0.045)
+    b.block(w * 0.9, d * 0.62, 0.17 * h, b.look("dark red wool"), (0, -d * 0.152, low + 0.05 * h), edge=0.045)
     with b.put((0, d * 0.34, low + 0.2 * h), (12, 0, 0)):
         b.block(w * 0.62, d * 0.17, 0.1 * h, b.look("white linen"), edge=0.045)
 
@@ -301,7 +304,7 @@ def bed(b, w, d, h):
 @shape("post", "posts?|poles?|stakes?", (0.2, 0.2, 1.8), "oak", "", "", "structures")
 def post(b, w, d, h):
     b.block(w, d, h - 0.6 * w, at=(0, 0, 0), without=("bottom", "top"), edge=0.06 * w)
-    b.tapered((w * 1.0, d * 1.0), (w * 0.1, d * 0.1), 0.6 * w, b.plain, (0, 0, h - 0.6 * w), top=b.plain)
+    b.tapered((w * 1.0, d * 1.0), (0, 0), 0.6 * w, b.plain, (0, 0, h - 0.6 * w))
 
 
 @shape("pillar", "pillars?|columns?", (0.8, 0.8, 3.2), "stone", "", "flutes", "structures")
@@ -321,9 +324,9 @@ def broken_pillar(b, w, d, h):
     b.block(w, w, base, b.plain, without=("bottom",))
     b.turned([(r * 1.28, 0), (r * 1.34, 0.03 * w), (r * 1.28, 0.08 * w), (r * 1.1, 0.1 * w), (r * 1.02, 0.18 * w)], b.trim, (0, 0, base), high=b.plain)
     low = base + 0.18 * w
-    b.turned([(r, 0), (r * 0.99, h * 0.5), (r * 0.97, h - low - 0.18 * h)], b.main, (0, 0, low))
-    with b.rough(0.14 * w, 0.16, 5):
-        b.turned([(r * 0.98, h * 0.82), (r * 0.8, h * 0.92), (r * 0.45, h * 0.97), (0, h * 0.9)], b.plain)
+    b.turned([(r, 0), (r * 0.99, h * 0.5), (r * 0.97, h - low - 0.18 * h)], b.main, (0, 0, low), high=b.plain)
+    with b.rough(0.12 * w, 0.16, 5):
+        b.turned([(r * 0.8, h * 0.76), (r * 0.86, h * 0.86), (r * 0.7, h * 0.93), (r * 0.4, h * 0.97), (0, h * 0.9)], b.plain)
 
 
 @shape("obelisk", "obelisks?|monoliths?|menhirs?|standing stones?", (0.9, 0.9, 3.6), "dark stone", "", "runes", "structures", top=None, unit=1.3)
@@ -331,7 +334,7 @@ def obelisk(b, w, d, h):
     z = stack(b, (w, w, 0.05 * h), (w * 0.86, w * 0.86, 0.045 * h))
     tip = 0.1 * h
     b.tapered((w * 0.66, w * 0.66), (w * 0.44, w * 0.44), h - z - tip, b.main.with_(*b.main.patterns), (0, 0, z))
-    b.tapered((w * 0.44, w * 0.44), (0.01, 0.01), tip, b.trim, (0, 0, h - tip))
+    b.tapered((w * 0.44, w * 0.44), (0, 0), tip, b.trim, (0, 0, h - tip))
 
 
 @shape("pedestal", "pedestals?|plinths?|stands?|podiums?|lecterns?", (0.7, 0.7, 1.1), "stone", "", "panels", "structures")
@@ -346,12 +349,12 @@ def altar(b, w, d, h):
     z = stack(b, (w, d, 0.1 * h), (w * 0.93, d * 0.88, 0.07 * h))
     b.block(w * 0.84, d * 0.74, h * 0.64, at=(0, 0, z), without=("bottom", "top"))
     for x, y in corners(w * 0.84, d * 0.74):
-        b.turned([(0.055 * w, 0), (0.05 * w, h * 0.02), (0.04 * w, h * 0.06), (0.04 * w, h * 0.58), (0.055 * w, h * 0.64)], b.trim, (x, y, z), sides=10)
-    stack(b, (w * 0.93, d * 0.9, 0.05 * h, b.trim), (w, d, h * 0.14), z=z + h * 0.64)
+        b.turned([(0.048 * w, 0), (0.045 * w, h * 0.02), (0.036 * w, h * 0.06), (0.036 * w, h * 0.58), (0.048 * w, h * 0.65)], b.trim, (x * 0.99, y * 0.99, z), sides=10)
+    stack(b, (w * 0.96, d * 0.93, 0.05 * h, b.trim), (w, d, h * 0.14), z=z + h * 0.64)
 
 
 @shape("sarcophagus", "sarcophag(us|i|uses)|tombs?|crypts?", (1.15, 2.5, 1.1), "stone", "", "panels, runes", "structures", use="container",
-       moves=lambda w, d, h: {"open": {"seconds": 1.6, "slide": {"lid": [0.48 * w, 0, 0]}, "parts": {"lid": [0, 0, 7]}}}, sounds="sarcophagus", top=0.95)
+       moves=lambda w, d, h: {"open": {"seconds": 1.6, "slide": {"lid": [0.48 * w, 0, 0]}, "parts": {"lid": [0, 0, 7]}}}, sounds="large_stone_gears", top=0.95)
 def sarcophagus(b, w, d, h):
     low = 0.72 * h
     b.block(w, d, 0.1 * h, b.plain, without=("bottom",))
@@ -362,7 +365,7 @@ def sarcophagus(b, w, d, h):
 
 
 @shape("coffin", "coffins?|caskets?", (0.8, 2.1, 0.6), "dark oak", "", "planks", "structures", use="container",
-       moves=lambda w, d, h: {"open": {"seconds": 1.2, "slide": {"lid": [0.56 * w, 0, 0]}, "parts": {"lid": [0, 0, 9]}}}, sounds="sarcophagus")
+       moves=lambda w, d, h: {"open": {"seconds": 1.2, "slide": {"lid": [0.56 * w, 0, 0]}, "parts": {"lid": [0, 0, 9]}}}, sounds="generic_wood_large")
 def coffin(b, w, d, h):
     x, y = w / 2, d / 2
     outline = lambda s: [(-x * 0.55 * s, -y * s), (x * 0.55 * s, -y * s), (x * s, y * 0.45 * s), (x * 0.6 * s, y * s), (-x * 0.6 * s, y * s), (-x * s, y * 0.45 * s)]
@@ -375,8 +378,8 @@ def coffin(b, w, d, h):
     with b.put((0, 0, h * 0.84), name="lid"):
         flat(b, outline(1.0), 0.0, h * 0.09, b.main)
         flat(b, outline(0.8), h * 0.09, h * 0.07, b.plain)
-        b.block(0.07 * w, 0.42 * d, 0.02, b.trim, (0, 0.1 * d, h * 0.16), edge=0.004)
-        b.block(0.38 * w, 0.07 * w, 0.02, b.trim, (0, 0.2 * d, h * 0.16), edge=0.004)
+        b.block(0.07 * w, 0.42 * d, 0.02, b.trim, (0, 0.1 * d, h * 0.16), edge=0)
+        b.block(0.38 * w, 0.07 * w, 0.017, b.trim, (0, 0.2 * d, h * 0.16), edge=0)
 
 
 def flat(b, outline, z, thick, look):
@@ -415,8 +418,8 @@ def fence(b, w, d, h):
     for n in range(many):
         x = -w / 2 + d + (w - 2 * d) * (n + 0.5) / many
         if metal:
-            b.block(0.024, 0.024, 0.82 * h, b.plain, (x, 0.02, 0.06 * h), (0, 0, 45), edge=0, without=("top", "bottom"))
-            b.tapered((0.034, 0.034), (0.002, 0.002), 0.11, b.trim, (x, 0.02, 0.88 * h), (0, 0, 45), bottom=b.trim)
+            b.block(0.024, 0.024, 0.82 * h, b.plain, (x, 0.02, 0.06 * h), (0, 0, 45), edge=0)
+            b.tapered((0.034, 0.034), (0, 0), 0.11, b.trim, (x, 0.02, 0.88 * h), (0, 0, 45), bottom=b.trim)
         else:
             t, tall = 0.065, h * (0.88 + 0.05 * math.sin(n * 2.4))
             b.plate([(-t, 0.05), (t, 0.05), (t, tall - t), (0, tall), (-t, tall - t)], 0.028, b.plain, (x, -0.02, 0))
@@ -430,8 +433,8 @@ def gate(b, w, d, h):
     many, rows = max(3, round((w - 2 * d) / 0.26)), max(2, round(h / 0.7))
     for n in range(many):
         x = -(w - 2 * d) / 2 + (w - 2 * d) * (n + 0.5) / many
-        b.block(0.045, 0.045, h - d * 0.8 - 0.12, b.plain, (x, 0, 0.12), edge=0, without=("bottom", "top"))
-        b.tapered((0.008, 0.008), (0.05, 0.05), 0.12, b.plain, (x, 0, 0))
+        b.block(0.045, 0.045, h - d * 0.8 - 0.12, b.plain, (x, 0, 0.12), edge=0)
+        b.tapered((0, 0), (0.05, 0.05), 0.12, b.plain, (x, 0, 0), top=b.plain)
     for n in range(rows):
         b.block(w - 2 * d, 0.03, 0.06, b.plain, (0, -0.03, 0.3 + (h - 0.9) * n / max(1, rows - 1)), edge=0, without=("left", "right"))
 
@@ -439,7 +442,7 @@ def gate(b, w, d, h):
 @shape("wall", "walls?|ramparts?", (3.0, 0.5, 2.4), "stone", "", "blocks", "structures", unit=1.2, free=True)
 def wall(b, w, d, h):
     b.block(w, d * 1.16, 0.14 * h, b.plain, without=("bottom",))
-    b.block(w, d, h * 0.79, at=(0, 0, 0.14 * h), without=("bottom", "top"), edge=0)
+    b.block(w * 0.996, d, h * 0.79 + 0.04, at=(0, 0, 0.14 * h - 0.02), edge=0)
     b.block(w * 1.0, d * 1.2, 0.07 * h, b.plain, (0, 0, 0.93 * h))
 
 
@@ -453,7 +456,7 @@ def arch(b, w, d, h):
         b.block(side * 1.25, d * 1.18, 0.09 * h, b.plain, (s * (w / 2 - side / 2), 0, 0), without=("bottom",))
         b.block(side * 1.18, d * 1.12, 0.05 * h, b.trim, (s * (w / 2 - side / 2), 0, spring - 0.05 * h))
     b.block(w * 1.06, d * 1.16, 0.08 * h, b.plain, (0, 0, h * 0.92))
-    b.plate([(-0.05 * w, spring + inner * 0.96), (0.05 * w, spring + inner * 0.96), (0.075 * w, min(h * 0.92, spring + inner + 0.13 * h)), (-0.075 * w, min(h * 0.92, spring + inner + 0.13 * h))], d * 1.14, b.trim)
+    b.plate([(-0.05 * w, spring + inner * 0.96), (0.05 * w, spring + inner * 0.96), (0.075 * w, min(h * 0.925, spring + inner + 0.13 * h)), (-0.075 * w, min(h * 0.925, spring + inner + 0.13 * h))], d * 1.14, b.trim)
 
 
 @shape("stairs", "stairs?|steps|staircases?|stairway", (2.0, 2.4, 1.2), "stone", "", "", "structures", top=None, free=True)
@@ -469,8 +472,8 @@ def platform(b, w, d, h):
     top, beam = 0.07, 0.14
     b.block(w, d, top, at=(0, 0, h - top), looks={k: b.plain for k in ("front", "back", "left", "right", "bottom")})
     for s in (-1, 1):
-        b.block(w * 0.94, beam * 0.7, beam, b.plain, (0, s * (d / 2 - beam), h - top - beam), edge=0.008, without=("top",))
-        b.block(beam * 0.7, d * 0.9, beam, b.plain, (s * (w / 2 - beam), 0, h - top - beam * 1.02), edge=0.008, without=("top",))
+        b.block(w * 0.95, beam * 0.7, beam, b.plain, (0, s * (d / 2 - beam), h - top - beam), edge=0.008, without=("top",))
+        b.block(beam * 0.8, d * 0.92, beam * 0.9, b.plain, (s * (w / 2 - beam * 1.05), 0, h - top - beam * 0.9), edge=0.008, without=("top",))
     nx, ny = max(2, round(w / 1.5) + 1), max(2, round(d / 1.5) + 1)
     for i in range(nx):
         for j in range(ny):
@@ -486,7 +489,7 @@ def barricade(b, w, d, h):
         x = -w / 2 + w * (n + 0.5) / many
         for s in (-1, 1):
             low, high = (x + s * 0.05, s * d * 0.5, 0), (x + s * 0.05, -s * d * 0.42, h * 0.94)
-            b.rod([low, high], 0.075, b.plain, sides=6, ends=False)
+            b.rod([low, high], 0.075, b.plain, sides=6)
             tip = tuple(q + (q - p) * 0.13 for p, q in zip(low, high))
             b.cone(high, tip, 0.0375, b.plain, 6)
 
@@ -501,7 +504,7 @@ def sign(b, w, d, h):
     board, x = (w - t) * 0.76, t / 2 + (w - t) * 0.08
     b.block(board, 0.05, board * 0.72, at=(x, 0, h * 0.84 - board * 0.72 - 0.05), looks={k: b.plain for k in ("top", "bottom", "left", "right")})
     for s in (-1, 1):
-        b.rod([(x + s * board * 0.36, 0, h * 0.84 - 0.055), (x + s * board * 0.36, 0, h * 0.9 + 0.01)], 0.022, b.trim, sides=5, ends=False)
+        b.rod([(x + s * board * 0.36, 0, h * 0.84 - 0.055), (x + s * board * 0.36, 0, h * 0.9 + 0.01)], 0.022, b.trim, sides=5)
 
 
 @shape("signpost", "sign ?posts?|way ?posts?|way ?signs?|direction signs?", (1.3, 0.2, 2.4), "old oak", "", "", "signs", top=None)
@@ -523,7 +526,7 @@ def noticeboard(b, w, d, h):
     b.block(w - 0.24, 0.09, 0.07, b.plain, (0, 0, h * 0.375), without=("left", "right"))
     for s in (-1, 1):
         with b.put((0, s * d * 0.27, h * 0.93), (-s * 32, 0, 0)):
-            b.block(w * 1.1, d * 0.72, 0.03, b.plain.with_("planks"), edge=0.004)
+            b.block(w * (1.1 - 0.01 * s), d * 0.72, 0.03, b.plain.with_("planks"), edge=0)
     chance = random.Random(2)
     for x, z in ((-0.3, 0.6), (-0.1, 0.5), (0.12, 0.63), (0.31, 0.52), (0.02, 0.72), (-0.27, 0.45)):
         with b.put((x * w, -0.032, z * h), (0, chance.uniform(-7, 7), 0)):
@@ -534,7 +537,7 @@ def noticeboard(b, w, d, h):
 def banner(b, w, d, h):
     wood = b.look("dark oak")
     b.turned([(0.14, 0), (0.15, 0.05), (0.05, 0.1), (0.035, 0.16)], wood, sides=10)
-    b.rod([(0, 0, 0.1), (0, 0, h * 0.97)], 0.055, wood, sides=8, ends=False)
+    b.rod([(0, 0, 0.1), (0, 0, h * 0.97)], 0.055, wood, sides=8)
     b.turned([(0.03, 0), (0.05, 0.04), (0.02, 0.07), (0.045, 0.1), (0, 0.2)], b.trim, (0, 0, h * 0.97 - 0.06), sides=8)
     b.rod([(-w * 0.55, -0.05, h * 0.9), (w * 0.55, -0.05, h * 0.9)], 0.035, wood, sides=6)
     for s in (-1, 1):
@@ -611,7 +614,7 @@ def lantern(b, w, d, h, at=(0, 0, 0)):
 @shape("torch", "torch(es)?|sconces?|torch ?stands?", (0.4, 0.4, 1.9), "dark oak", "black metal", "", "light", top=None)
 def torch(b, w, d, h):
     b.turned([(w * 0.45, 0), (w * 0.47, 0.03), (w * 0.15, 0.08), (0.035, 0.14)], b.trim, sides=10)
-    b.rod([(0, 0, 0.1), (0, 0, h * 0.8)], 0.06, b.plain, sides=8, ends=False)
+    b.rod([(0, 0, 0.1), (0, 0, h * 0.8)], 0.06, b.plain, sides=8)
     b.turned([(0.035, h * 0.72), (0.05, h * 0.74), (0.09, h * 0.84)], b.trim, sides=8)
     b.turned([(0.09, h * 0.84), (0.08, h * 0.86), (0, h * 0.87)], b.look("charred wood"), sides=8)
     flame(b, 0.3, (0, 0, h * 0.84))
@@ -637,7 +640,7 @@ def candelabra(b, w, d, h):
     for n in range(4):
         a = math.radians(45 + 90 * n)
         c, s, r = math.cos(a), math.sin(a), w * 0.42
-        b.rod([(0, 0, h * 0.68), (c * r * 0.5, s * r * 0.5, h * 0.63), (c * r, s * r, h * 0.68), (c * r, s * r, h * 0.76)], 0.028, main, sides=6, ends=False)
+        b.rod([(0, 0, h * 0.68), (c * r * 0.5, s * r * 0.5, h * 0.63), (c * r, s * r, h * 0.68), (c * r, s * r, h * 0.76)], 0.028, main, sides=6)
         candle(b, 0.12, 0.12, 0.24, (c * r, s * r, h * 0.755))
     candle(b, 0.12, 0.12, 0.27, (0, 0, h * 0.82))
     b.plain, b.trim = main, trim
@@ -701,7 +704,7 @@ def bucket(b, w, d, h):
     vessel(b, side, 0.05 * w)
     for low, high in ((0.1, 0.2), (0.72, 0.82)):
         hoop(b, side, low * h, high * h, 0.008)
-    b.rod([(-r * 1.02, 0, h * 0.9), *[(x * r * 1.05, -0.42 * w * math.sin(math.pi * (x + 1) / 2) * 0.35, h * 0.9 + r * 0.75 * math.sin(math.pi * (x + 1) / 2)) for x in (-0.8, -0.4, 0, 0.4, 0.8)], (r * 1.02, 0, h * 0.9)], 0.016, b.trim, sides=5, ends=False)
+    b.rod([(-r * 1.02, 0, h * 0.9), *[(x * r * 1.05, -0.42 * w * math.sin(math.pi * (x + 1) / 2) * 0.35, h * 0.9 + r * 0.75 * math.sin(math.pi * (x + 1) / 2)) for x in (-0.8, -0.4, 0, 0.4, 0.8)], (r * 1.02, 0, h * 0.9)], 0.016, b.trim, sides=5)
 
 
 @shape("trough", "troughs?|feeders?|planters?", (1.8, 0.6, 0.55), "old oak", "iron", "planks", "vessels", top=None, free=True)
@@ -723,11 +726,11 @@ def well(b, w, d, h):
     wood = b.trim if b.trim.stuff.kind == "wood" else b.look("oak")
     for s in (-1, 1):
         b.block(0.13, 0.13, h * 0.82 - 0.05, wood, (s * r * 0.86, 0, 0.05), without=("bottom",))
-        b.beam((s * r * 0.86, -0.0, h * 0.62), (s * r * 0.86, -0.45, h * 0.8), 0.07, look=wood)
+        b.beam((s * r * 0.86, -0.0, h * 0.62), (s * r * 0.86, -0.45, h * 0.8), 0.06, look=wood)
         b.beam((s * r * 0.86, 0.0, h * 0.62), (s * r * 0.86, 0.45, h * 0.8), 0.07, look=wood)
     b.rod([(-r * 1.0, 0, h * 0.58), (r * 1.12, 0, h * 0.58)], 0.12, wood, sides=8)
     b.rod([(r * 1.12, 0, h * 0.58), (r * 1.12, 0, h * 0.5), (r * 1.3, 0, h * 0.5)], 0.035, b.look("iron"), sides=6)
-    b.rod([(0, -0.05, h * 0.57), (0, -0.05, h * 0.42)], 0.03, b.look("canvas"), sides=5, ends=False)
+    b.rod([(0, -0.05, h * 0.57), (0, -0.05, h * 0.42)], 0.03, b.look("canvas"), sides=5)
     with b.put((0, -0.05, h * 0.42 - 0.34)):
         main, b.main, plain, b.plain, trim, b.trim = b.main, wood.with_("planks", unit=0.12), b.plain, wood, b.trim, b.look("iron")
         bucket(b, 0.3, 0.3, 0.26)
@@ -758,7 +761,7 @@ def fountain(b, w, d, h):
     for n in range(4):
         a = math.radians(90 * n + 45)
         c, s = math.cos(a), math.sin(a)
-        b.rod([(c * r * t, s * r * t, z * h) for t, z in ((0.5, 0.69), (0.58, 0.68), (0.63, 0.55), (0.66, 0.4), (0.67, 0.19))], 0.045, water, sides=6, ends=False)
+        b.rod([(c * r * t, s * r * t, z * h) for t, z in ((0.5, 0.69), (0.58, 0.68), (0.63, 0.55), (0.66, 0.4), (0.67, 0.19))], 0.045, water, sides=6)
 
 
 # ---- work and travel ----
@@ -769,7 +772,7 @@ def ladder(b, w, d, h):
     many = max(2, round(h / 0.3))
     for n in range(many):
         z = h * (n + 0.5) / many
-        b.rod([(-w / 2 + 0.03, 0, z), (w / 2 - 0.03, 0, z)], 0.045, b.plain, sides=6, ends=False)
+        b.rod([(-w / 2 + 0.03, 0, z), (w / 2 - 0.03, 0, z)], 0.045, b.plain, sides=6)
 
 
 @shape("cage", "cages?|prison cells?", (1.4, 1.4, 2.1), "black metal", "", "", "tools", top=None)
@@ -779,8 +782,8 @@ def cage(b, w, d, h):
     b.block(w * 1.0, d * 1.0, base * 0.7, b.plain, (0, 0, h * 0.93))
     for z in (0.33, 0.63):
         for s in (-1, 1):
-            b.block(w * 0.96, 0.03, 0.05, b.plain, (0, s * (d / 2 - 0.05), z * h), edge=0, without=("left", "right"))
-            b.block(0.03, d * 0.96, 0.05, b.plain, (s * (w / 2 - 0.05), 0, z * h), edge=0, without=("front", "back"))
+            b.block(w * 0.96, 0.046, 0.05, b.plain, (0, s * (d / 2 - 0.05), z * h), edge=0)
+            b.block(0.046, d * 0.95, 0.044, b.plain, (s * (w / 2 - 0.05), 0, z * h + 0.003), edge=0)
     for long, turned in ((w, 0), (d, 90)):
         many = max(3, round(long / 0.17))
         other = d if turned == 0 else w
@@ -788,7 +791,7 @@ def cage(b, w, d, h):
             x = (long - 0.1) * ((n + (0 if turned == 0 else 1)) / many - 0.5)
             for s in (-1, 1):
                 spot = (x, s * (other / 2 - 0.05)) if turned == 0 else (s * (other / 2 - 0.05), x)
-                b.rod([(*spot, base), (*spot, h * 0.93)], bar, b.plain, sides=5, ends=False)
+                b.rod([(*spot, base * 0.9), (*spot, h * 0.94)], bar, b.plain, sides=5)
     b.ring(0.09, 0.028, b.trim, (0, 0, h * 0.93 + base * 0.7 + 0.07), (90, 0, 0), 12, 6)
 
 
@@ -826,10 +829,11 @@ def tent(b, w, d, h):
     slope, long = math.degrees(math.atan2(h, w / 2)), math.hypot(h, w / 2)
     for s in (-1, 1):
         with b.put((s * w / 4, 0, h / 2), (0, s * slope, 0)):
-            b.block(long, d, thick, b.main, (0, 0, -thick / 2), edge=0.004)
+            b.block(long, d, thick, b.main, (0, 0, -thick / 2), edge=0)
         for y in (-1, 1):
             b.rod([(s * w * 0.52, y * (d / 2 + 0.02), 0), (-s * 0.12, y * (d / 2 + 0.02), h * 1.09)], 0.07, wood, sides=6)
-            b.rod([(s * w * 0.5, y * d * 0.3, 0.1), (s * w * 0.68, y * d * 0.3, 0.0)], 0.018, b.look("burlap"), sides=4, ends=False)
+            b.rod([(s * w * 0.32, y * d * 0.3, h * 0.36), (s * w * 0.7, y * d * 0.3, 0.05)], 0.02, b.look("burlap"), sides=4)
+            b.rod([(s * w * 0.72, y * d * 0.3, 0.12), (s * w * 0.67, y * d * 0.3, -0.04)], 0.035, wood, sides=5)
     b.rod([(0, -d * 0.55, h * 1.0), (0, d * 0.55, h * 1.0)], 0.06, wood, sides=6)
     b.plate([(-w / 2 * 0.97, 0), (w / 2 * 0.97, 0), (0, h * 0.97)], 0.02, b.plain, (0, d / 2 - 0.05, 0))
     for s in (-1, 1):  # the front is open like a curtain
@@ -839,17 +843,20 @@ def tent(b, w, d, h):
 
 @shape("market stall", "(market |merchant'?s? |trade )?(stall|booth|stand)s?|market", (2.6, 1.5, 2.6), "oak", "red cloth", "planks", "structures", top=0.36, free=True, has=("stripes",))
 def market_stall(b, w, d, h):
-    post_, high = 0.09, 0.36 * h
-    for x, y in corners(w - post_, d - post_):
-        b.block(post_, post_, h * (0.93 if y > 0 else 0.78), b.plain, (x, y, 0), without=("bottom",))
-    b.block(w * 0.97, d * 0.62, 0.06, b.plain.with_("planks"), (0, -d * 0.2, high - 0.06))
-    b.block(w - 2 * post_, 0.03, high - 0.2, b.main, (0, -d / 2 + post_ * 0.6, 0.14), edge=0.004, without=("left", "right", "back"))
-    for s in (-1, 1):
-        b.block(0.03, d * 0.5, high - 0.2, b.main, (s * (w / 2 - post_ * 0.6), -d * 0.18, 0.14), edge=0.004, without=("front", "back"))
-    cloth = b.trim.with_("stripes", trim=b.other or b.stuff("linen"), unit=0.42)
+    post_, high, boards = 0.09, 0.36 * h, b.main.with_(*b.main.patterns, trim=b.stuff("iron"))
     slope, long = math.degrees(math.atan2(h * 0.17, d * 1.08)), math.hypot(h * 0.17, d * 1.12)
+    up = lambda y: h * 0.89 + 0.012 + (y + 0.02 * d) * math.tan(math.radians(slope))  # where the cloth is
+    for x, y in corners(w - post_, d - post_):
+        b.block(post_, post_, up(y - post_ / 2), b.plain, (x, y, 0), without=("bottom",))
+    for y in (-1, 1):
+        b.beam((-w * 0.54, y * (d - post_) / 2, up(y * d / 2) - 0.045), (w * 0.54, y * (d - post_) / 2, up(y * d / 2) - 0.045), 0.055, look=b.plain)
+    b.block(w * 0.985, d * 0.63, 0.06, boards.with_("planks"), (0, -d * 0.2, high - 0.06))
+    b.block(w - 1.6 * post_, 0.03, high - 0.19, boards, (0, -d / 2 + post_ * 0.6, 0.14), edge=0.004)
+    for s in (-1, 1):
+        b.block(0.03, d * 0.52, high - 0.19, boards, (s * (w / 2 - post_ * 0.6), -d * 0.18, 0.14), edge=0.004)
+    cloth = b.trim.with_("stripes", trim=b.other or b.stuff("linen"), unit=0.42)
     with b.put((0, -0.02 * d, h * 0.89), (slope, 0, 0)):
-        b.block(w * 1.1, long * 1.04, 0.03, cloth, edge=0.004)
+        b.block(w * 1.1, long * 1.04, 0.03, cloth, edge=0)
     many, t = 9, w * 1.1 / 9
     teeth = [(-w * 0.55, 0.2), (-w * 0.55, 0.05), *[(-w * 0.55 + t * (n + p), q) for n in range(many) for p, q in ((0.25, 0.0), (0.75, 0.0), (1.0, 0.05))], (w * 0.55, 0.2)]
     b.plate(teeth, 0.02, cloth, (0, -0.02 * d - math.cos(math.radians(slope)) * long * 0.52, h * 0.89 - math.sin(math.radians(slope)) * long * 0.52 - 0.17))
@@ -883,8 +890,8 @@ def hay_bale(b, w, d, h):
         b.block(w, d, h, b.main, edge=0.04, without=("bottom",))
     for x in (-0.22, 0.22):
         for s in (-1, 1):
-            b.block(0.025, 0.02, h * 1.01, b.trim, (x * w, s * (d / 2 + 0.004), 0), edge=0, without=("bottom", "back" if s < 0 else "front"))
-        b.block(0.025, d + 0.02, 0.014, b.trim, (x * w, 0, h - 0.002), edge=0, without=("bottom",))
+            b.block(0.025, 0.05, h * 1.0, b.trim, (x * w, s * (d / 2 - 0.008), 0), edge=0, without=("bottom",))
+        b.block(0.027, d + 0.036, 0.04, b.trim, (x * w, 0, h - 0.022), edge=0)
 
 
 @shape("sack", "sacks?|bags?|grain ?sacks?", (0.6, 0.5, 0.75), "burlap", "leather", "", "containers", top=None)
@@ -1019,7 +1026,7 @@ def book(b, w, d, h):
     b.block(w * 0.94, d * 0.94, h - 2 * t, b.look("parchment").with_("stripes", trim=b.stuff("tan parchment"), unit=0.012, grain="h"), (0.01 * w, 0, t), edge=0, without=("bottom", "top", "left"))
     for z in (0, h - t):
         b.block(w, d, t, at=(0, 0, z), edge=0.3 * t, looks={k: b.plain for k in ("front", "back", "left", "right")})
-    b.block(0.05 * w, d, h, b.plain, (-w * 0.49, 0, 0), edge=0.012 * w)
+    b.block(0.055 * w, d * 1.01, h * 1.04, b.plain, (-w * 0.49, 0, -0.02 * h), edge=0.012 * w)
     b.block(0.06 * w, 0.1 * d, h * 0.5, b.trim, (w * 0.5, 0, 0.25 * h), edge=0.003)
 
 
@@ -1038,7 +1045,7 @@ def target(b, w, d, h):
     wood = b.trim if b.trim.stuff.kind == "wood" else b.look("oak")
     with b.put((0, 0, h - r), (-12, 0, 0)):
         with b.put(turn=(90, 0, 0)):
-            b.turned([(r * 0.97, -0.09), (r, 0), (r * 0.97, 0.09)], b.main, sides=20, low=b.plain)
+            b.turned([(r * 0.97, -0.09), (r, 0), (r * 0.97, 0.09)], b.main, sides=20, low=b.plain, high=b.plain)
             for n, (k, color) in enumerate(((1.0, "white cloth"), (0.8, "black cloth"), (0.6, "blue cloth"), (0.4, "red cloth"), (0.2, "yellow cloth"))):
                 b.turned([(r * k * 0.96, 0.09), (r * k * 0.96, 0.094 + 0.004 * n)], b.look(color), sides=20, high=b.look(color))
     for x, y, z in ((-0.42, -0.24, 0.72), (0.42, -0.24, 0.72), (0, 0.5, 0.86)):
@@ -1088,7 +1095,7 @@ def dome(b, w, d, h):
 
 @shape("pyramid", "pyramids?", (1.5, 1.5, 1.2), "sandstone", "", "", "bodies", top=None)
 def pyramid(b, w, d, h):
-    b.tapered((w, d), (0.004, 0.004), h, b.main, bottom=b.plain)
+    b.tapered((w, d), (0, 0), h, b.main, bottom=b.plain)
 
 
 @shape("ring", "rings?|hoops?|torus|tori", (1.0, 1.0, 0.12), "stone", "", "", "bodies", top=None)

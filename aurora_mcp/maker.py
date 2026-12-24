@@ -226,7 +226,7 @@ def put_in(b, wish, shape, size, at, turn, number, mirror=""):
     unit = 0.25 * shape.unit * wish.fine * min(1.6, max(0.22, sorted(size)[1]))
     b.main, b.trim = looks(wish, shape, unit)
     b.plain, b.prefix, b.other, b.light = b.main.with_(), f"p{number}_" if number > 1 else "", paintbox.stuff(wish.other) if wish.other else None, wish.light
-    b.name = b.prefix + "body"
+    b.name, b.size = b.prefix + "body", max(size)
     with b.put(at, turn, mirror):
         shape.build(b, *size)
 
