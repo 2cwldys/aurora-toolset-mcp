@@ -149,7 +149,7 @@ class Driver:
             desk.set_field(desk.field_id(data["id"]), data["value"])
         elif name == "cell":
             self.said = desk.choose_cell(data["row"], data.get("column"), data.get("value"), data.get("table"),
-                                         data.get("button", "left"), data.get("count", 1))
+                                         data.get("button", "left"), data.get("count", 1), data.get("number"))
         elif name == "parameters":
             self.said = f"The table holds {desk.set_parameters(data['values'])}."
         elif name == "color":

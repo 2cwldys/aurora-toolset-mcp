@@ -201,13 +201,15 @@ class Tables:
         size = (right - left) / 16
         self.click((round(left + (number % 16 + 0.5) * size), round(top + (number // 16 + 0.5) * size)))
 
-    def choose_cell(self, row, column=None, value=None, table=None, button="left", count=1):
-        """Click a cell, found by the texts in its row and its column's name. With a value: make it hold that."""
+    def choose_cell(self, row, column=None, value=None, table=None, button="left", count=1, number=None):
+        """Click a cell, found by the texts in its row and its column's name. With a value: make it hold that. number: which of several rows that fit"""
         hwnd, kind, _ = self.table(table)
         names, rows = self.table_rows(hwnd)
         plain = lambda text: str(text).strip().lower()
         parts = [plain(part) for part in str(row).split("|")]
         hits = [r for r, cells in rows.items() if all(part in map(plain, cells) for part in parts)]
+        if number and number <= len(hits):
+            hits = [hits[number - 1]]
         if len(hits) != 1:
             near = [" | ".join(c) for c in rows.values() if any(plain(row) in plain(t) for t in c)]
             raise ValueError(f"{len(hits)} rows have a cell {row!r}. Close to it: {'; '.join(near[:15]) or 'nothing'}")

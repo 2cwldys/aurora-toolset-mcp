@@ -842,6 +842,17 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         self._rows[hwnd] = (stamp, rows)
         return rows
 
+    def lines_with(self, hwnd, text):
+        """The numbers of the rows of a list box that say exactly this, found by the list itself"""
+        found, at = [], -1
+        words = ctypes.create_unicode_buffer(text.strip())
+        while len(found) < 50:
+            at = ctypes.c_int(ask(hwnd, 0x1A2, at & 0xFFFFFFFF, ctypes.cast(words, ctypes.c_void_p).value) & 0xFFFFFFFF).value
+            if at < 0 or at in found:
+                break
+            found.append(at)
+        return found
+
     def row_spot(self, path, number=None):
         """Bring a row into view and return its screen position. path is its names from the top, or just the last ones."""
         wanted, hits, lists = [p.strip().lower() for p in path], [], self.lists()
@@ -855,6 +866,9 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
                     raise ValueError(f"{' > '.join(path[:keep])} has no {path[keep]!r}. It has: "
                                      + (", ".join(names[:60]) or "nothing"))
         for hwnd, kind, _ in [] if hits else lists:
+            if kind.endswith("ListBox") and len(path) == 1 and (at := self.lines_with(hwnd, path[0])):  # the list of voices has 5000 rows
+                hits += [(hwnd, kind, [path[0]], index) for index in at]
+                continue
             for names, item in self.list_rows(hwnd):
                 if [n.lower() for n in names][-len(wanted):] == wanted:
                     hits.append((hwnd, kind, names, item))

@@ -24,6 +24,15 @@ class Forms:
             time.sleep(0.25)
         raise RuntimeError("No toolset window takes input. It is busy: wait, then look.")
 
+    def figure(self):
+        """The creature as its window shows it, or None"""
+        form = self.form()["hwnd"]
+        box = next((win32gui.GetWindowRect(h) for h in self._children(form) if win32gui.GetClassName(h) == "TAuroraPanel"), None)
+        if not box:
+            return None
+        left, top = self.origin
+        return self.screenshot().crop((box[0] - left, box[1] - top, box[2] - left, box[3] - top))
+
     def in_front(self):
         """What to do about a dialog that keeps the main window waiting, or None"""
         front = self.form()
