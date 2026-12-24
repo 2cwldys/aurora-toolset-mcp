@@ -28,6 +28,8 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
 - **Its fire:** a torch with blue flames, a campfire with green fire. What glows gives light in the game.
 - **What stands on it:** an oak table with two candles and a book on it; a goblet on a pedestal.
 - **What it is for:** "container", "usable", "just scenery", "people can walk through it".
+- **How many:** "four wooden chairs", "a dozen barrels": one blueprint, placed that often.
+- **Where:** "at 40, 30", "next to the well", "facing south". "An oak table and four chairs around it" puts the chairs on its sides, facing it.
 
 Several things in one call, one in each line, are much quicker than one by one, since the module is opened again only once:
 ```

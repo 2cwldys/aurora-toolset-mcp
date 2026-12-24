@@ -5,10 +5,11 @@ You build only through the toolset's own interface. The file tools read the SAVE
    For the usual jobs, use the tools that do everything in one call, save and check:
    - `new_area`, `shape_terrain` (ground, water, trees, hills, level ground, roads, walls, corridors, clearing), `where_fits`
    - `place` (buildings with turns, doors, creatures, placeables, items ..., many at once, with tag), `link_areas`
-   - `set_properties` (module, area or placed object), `edit_blueprint` (change or copy any blueprint: items with effects and colors, creatures with
-     colors, clothes and classes)
+   - `make_person` (somebody new or changed, from a sentence, dressed, armed and placed: "a red skinned tiefling blackguard in black armor with a glowing axe")
+   - `set_properties` (module, area or placed object: settings, and where it stands, how large it is, where it looks), `edit_blueprint` (change or copy any blueprint:
+     items with effects and colors, creatures with colors, clothes and classes; its placed copies follow)
    - `write_conversation` (all lines at once), `make_script` (write, compile, save, compare)
-   - `make_thing` (a new placeable from a sentence: "a box of black metal with an X lattice"; it can also place it)
+   - `make_thing` (new placeables, weapons and shields from a sentence: "a box of black metal with an X lattice"; it can also place them)
    - `find_blueprints` gives exact names.
    The steps below are for everything else.
 2. Read the guide for the task:

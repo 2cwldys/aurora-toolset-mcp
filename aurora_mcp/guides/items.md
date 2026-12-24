@@ -21,7 +21,7 @@ Blueprint = <resref>.uti. Loose items in an area are `"List"` in the .git.
 - Stack Size only matters for stackable types (ammunition, thrown weapons, potions, gold, etc).
 
 ## Colors in words
-`edit_blueprint("item", "night_plate", copy_of="Full Plate", values={"Item Name": "Night Plate", "Color": "black", "Metal 2": "gold", "Cloth": "dark red"})`
+`edit_blueprint("night_plate", copy_of="Full Plate", values={"Item Name": "Night Plate", "Color": "black", "Metal 2": "gold", "Cloth": "dark red"})`
 - **Armor, helmets, cloaks** have two metals, two cloths and two leathers: Metal, Cloth, Leather for both of a kind, "Metal 1" for one, Color for all. A word, "#304050", or a
   number from `color_chart` (0 to 175). From a single color the second of each pair gets a darker shade. Cloth and leather armor keeps its buckles and studs.
 - **Weapons** come ready-made in few colors, mostly steel, gold, copper and greenish: {"Color": "gold"}, or Top, Middle, Bottom (blade, guard, grip). If this shape
@@ -39,8 +39,10 @@ No Blender. The shape is the game's, everything else comes from the words, with 
 - **Light:** glow in any color, flames, lightning, frost or mist, sparks, stars, each also in a color: "green flames", "a purplish red glow". Or holy, evil, acid. "With a glowing
   emerald" only the stone shines, with "glowing runes" only the runes.
 - **Its shape:** jagged, ornate, plain, single-bladed, double-bladed, huge, slim chooses among the game's shapes.
-- **To change it:** `make_thing("with a green glow", name="Doomcleaver")`, "red instead of black", "no glow", or `edit_blueprint("item", "doomcleaver", {"Glow": "green"})`. That works
-  for every weapon of the module, also one made by hand: it keeps its name and what it can do. The look changes everywhere; a new effect such as a glow, however, only shows on new copies.
+- **To change it:** `make_thing("with a green glow", name="Doomcleaver")`, "red instead of black", "no glow", or `edit_blueprint("Doomcleaver", values={"Glow": "green"})`. That works
+  for every weapon of the module, also one made by hand: it keeps what it can do. Whoever carries, sells or keeps one has the new look at once. A name somebody gave stays;
+  one that came by itself follows the look: "red instead of black" makes a Red Battleaxe of the Black Battleaxe.
+- **Several:** "two red longswords and a blue dagger", or one in each line.
 - **What it can do** is another matter: `edit_blueprint` with effects.
 - A new shape needs a model: guide models.
 

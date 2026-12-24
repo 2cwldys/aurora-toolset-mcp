@@ -1,8 +1,8 @@
 # Creature Properties
-**Quickest:** `edit_blueprint` makes your own from any creature, with settings, colors, clothes and levels in one call; then `place` it by its file name:
-`edit_blueprint("creature", "duskhorn", copy_of="nw_bandit001", values={"First Name": "Zariel", "Subrace": "Tiefling", "Skin": "red", "Hair": "black",
-"Classes": "Fighter 6, Blackguard 4", "Intimidate": 9}, wears=["black full plate with gold trim", "a black battleaxe with a purplish red glow"])`
-`set_properties` does the same to one that is placed. Only spells and special abilities need the steps below.
+**Quickest for somebody new:** `make_person` with the user's own words, see the next part.
+**For single settings:** `edit_blueprint` copies or changes any creature, with settings, colors, clothes and levels in one call. By its file name or the name people see:
+`edit_blueprint("Zariel", values={"Hair": "white", "Classes": "Fighter 6, Blackguard 4", "Intimidate": 9}, wears=["black full plate with gold trim", "a black battleaxe with a purplish red glow"])`
+`set_properties` does the same to one that is placed. Only spells need the steps below. {"Template": "Vampire"} applies a template, {"Special Abilities": "Darkness 2, Fear"} adds abilities.
 Open: right-click a placed creature or a palette blueprint > Properties. Standard blueprints are read-only: right-click > Edit Copy
 (Custom palette) and change the copy. Only one creature editor can be open. Set a short unique Tag and Blueprint ResRef (16 max).
 Placed = `"Creature List"` in <area>.git; blueprint = <resref>.utc. Buttons: Inventory, OK, Cancel.
@@ -21,6 +21,22 @@ Placed = `"Creature List"` in <area>.git; blueprint = <resref>.utc. Buttons: Inv
 | Advanced | see below | |
 | Comments | builder notes | Comment |
 
+## People and monsters from a sentence
+`make_person("a red skinned tiefling blackguard in black armor with a purplish red glowing axe", area="goblinmeadow", x=30, y=30)`
+One call: the blueprint, its clothes, weapons with a look of their own, and it stands there. Look at the picture in the answer.
+- **Who:** human, elf, dwarf, gnome, halfling, half-elf, half-orc. Drow, wood elf, duergar, deep gnome, tiefling, aasimar, genasi, half-dragon, vampire and more. Man, woman, child; old, young, fat.
+- **What:** a trade (guard, smith, innkeeper, priest, pirate, witch, beggar, king ...) or classes ("a level 5 wizard", "fighter 6, blackguard 4"). It brings clothes, weapons, faction,
+  portrait and voice that fit. What the sentence says counts before that.
+- **Or a creature of the game:** "a wolf", "an orc shaman", "a red dragon", also with other weapons. Its skin has no colors: `make_monster` repaints it.
+- **Looks:** hair in any color, long, short, ponytail, braids, bald; beard, moustache, eyepatch, scar, horns, hood, hat. Skin, tattoos, wings and tail by color or kind.
+- **Clothes and weapons:** "in chainmail and a red cloak with gold trim, with a flaming sword and a wooden shield". More about that in the next part.
+- **Also:** "hostile", "lawful good", "a priest of Torm", "called Old Marta".
+- **Where:** area with x and y or next_to, or in the sentence: "next to the well", "at 30, 31", "facing the gate", "around the campfire".
+- **Several:** one in each line, which is much quicker than one by one. "Two dwarf guards" are two copies of one blueprint; "a guard and a wolf" become two.
+- **To change somebody:** the name and only what changes: `make_person("long red hair, a blue dress", name="Old Marta")`. The placed copies change, too.
+- **Another one of somebody:** only the name, and a place.
+- The answer names the words it had no use for, such as "tall" or the color of the eyes.
+
 ## Colors, clothes and classes in words
 - **Colors:** Skin, Hair, Tattoo 1 and 2: a word ("red", "pale", "drow", "dark green", "blond"), "#304050", or a number from `color_chart` (0 to 175).
 - They only show on a look made of parts: Human, Elf, Dwarf, Gnome, Halfling, Half-Elf, Half-Orc. So do clothes. People with a ready-made look ("Human, Male 03") get that
@@ -31,7 +47,7 @@ Placed = `"Creature List"` in <area>.git; blueprint = <resref>.utc. Buttons: Inv
   empties it. What it had there is gone, not in its backpack.
 - **Weapons and shields in any look:** "a flaming black greatsword", "a longsword with glowing blue runes", "a dark red tower shield with gold trim". What the game doesn't have
   is made on the way (guide items). For that the module is closed and opened once: put all of it into one call.
-- The toolset never draws a cloak on people: a picture without one is right. In the window's preview, a drag with the right button turns the figure, the left one moves it.
+- **Cloaks** without magic in any color: "a red hooded cloak", "a black cloak with a dragon on it", "a blue cloak with gold trim". The toolset never draws a cloak on people: a picture without one is right. In the window's preview, a drag with the right button turns the figure, the left one moves it.
 - A weapon for both hands leaves none for a shield: the tool knows which, also for small creatures.
 - **Classes:** "Fighter 6, Blackguard 4", "Wizard 5", or "8" for its own class. The levels bring hit points, feats, skills, spells and ability points. A prestige class gets what it
   needs: skills, feats, alignment, and if you name no other class the levels before it. Another first class or fewer levels: it starts again at level 1.
@@ -90,9 +106,9 @@ Creature weapons and hides are items (palette creature items: nw_it_crew*, nw_it
 there, so keep them when re-equipping a monster.
 
 ## Placed copies
-A placed creature is a copy. Changing the blueprint does nothing to it until you right-click the custom blueprint >
-Update Instances, which overwrites EVERY placed copy, including hand edits. Right-click a placed creature > Add to Palette makes
-a blueprint from it. Verify both the .utc and the .git entry.
+A placed creature is a copy. `edit_blueprint` and `make_person` change the copies in all areas with it, and leave those alone that somebody changed by hand: the answer
+says how many. By hand it takes a right-click on the custom blueprint > Update Instances, which overwrites EVERY copy, including those. Where it stands, its size and
+where it looks stay. Right-click a placed creature > Add to Palette makes a blueprint from it.
 
 ## Making a monster stronger or weaker
 Change one lever, read CR, then play test. From gentle to large:

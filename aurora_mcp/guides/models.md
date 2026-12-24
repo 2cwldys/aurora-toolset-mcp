@@ -96,7 +96,7 @@ model gives all of it: in the hand or on the body, on the ground, and the pictur
   icon and the helmet then take the colors set in the toolset; `colors={"metal1": 3}` sets them here (0 to 175, as in the toolset's color window).
 - **Other things** (miscsmall, miscmedium, misclarge, amulet, ring, book): stand them as they should lie on the ground. Potions and boots only have an icon.
 - Look at the icon in the answer at its real size: can one tell at a glance what it is? Thin parts vanish. `icon_view=[30, 20]` turns the model for it.
-- Magic: `edit_blueprint("item", "rune_sword_1", copy_of="rune_sword", effects=[...])`. To see it worn, give it to a creature.
+- Magic: `edit_blueprint("rune_sword_1", copy_of="rune_sword", effects=[...])`. To see it worn, give it to a creature.
 - Not possible yet: cloaks and robes.
 
 ## Armor and clothes

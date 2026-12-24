@@ -1,5 +1,13 @@
 # NPCs, placeables, doors, items, waypoints, triggers, encounters, sounds, stores
-Placing
+**Quickest:** `place` for many at once, `set_properties` for what stands there already:
+- `place("millbrook", [{"kind": "placeable", "what": "Bench", "x": 20, "y": 31, "facing": "south"}, {"kind": "creature", "what": "Old Marta", "next_to": "Bench"}])`
+- **facing** is where the front looks: "north" to "northwest", degrees counterclockwise from north (90 is west), or the name of something there. **scale** 1.5 is half as large
+  again. **z** lifts it above the ground: 0.94 puts a candle onto a table.
+- **To move, turn or size it later:** `set_properties("millbrook > BENCH", {"Next To": "Well", "Facing": "Well", "Scale": 1.2})`, or X, Y and Z in meters. One of several with the
+  same tag is "millbrook > CHAIR at 30, 41". The name alone is enough if no other area has it.
+- Nothing is put onto something else: it gets the nearest free spot, and the answer says where.
+
+Placing step by step
 1. Set up the view with `fit_view`.
 2. Choose the blueprint in the palette on the right (standard or custom), then `click_world` with mode "meters".
    keep_active=true holds Shift, so the same object can be placed at several spots.
@@ -12,8 +20,8 @@ Placing
 5. `save_module`, then `verify_object`.
 
 Modifying
-- A placed object is a copy. Editing it changes only that one. Editing the blueprint in the palette affects new ones, so
-  ask which is meant if it isn't clear.
+- A placed object is a copy. `set_properties` changes only that one. `edit_blueprint` changes the blueprint and all its copies, in the areas and in what people carry,
+  but not those that somebody changed by hand. Ask which is meant if it isn't clear.
 - Properties opens its dialog: name, tag, appearance, stats, classes, feats, inventory, faction, scripts,
   conversation. Use `choose_tab`, `read_form` and `set_field` with the field's label ("Tag", "Hardness"), one tab at a time.
 - Tags: the user needn't think of them. A placed object has its blueprint's tag, so all copies share it. Give everything that a link, key,
