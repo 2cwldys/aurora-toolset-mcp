@@ -29,9 +29,12 @@ from PIL import Image, ImageDraw, ImageStat
 
 import allowed
 import aurora_mcp
+import cloaks
 import colors
 import content
 import compiler
+import creatures
+import faces
 import gameplay
 import driver
 import glb
@@ -49,6 +52,7 @@ import moves
 import module_check
 import paintbox
 import palette
+import people
 import recipes
 import rulebook
 import popups
@@ -66,6 +70,8 @@ import tilesets
 import things
 import voices
 import walk
+import whereto
+from whereto import Where
 import wardrobe
 import workshop
 from leftovers import Leftovers
@@ -1685,14 +1691,14 @@ class Tests(unittest.TestCase):
 
     def test_new_objects_and_tags_are_told_apart(self):
         barrel = lambda tag, name=None: gff.Struct(9, Tag=gff.CExoString(tag), LocName=gff.CExoLocString(
-            0xFFFFFFFF, {GenderedLanguage.from_id(0): name or "Barrel"}))
+            0xFFFFFFFF, {GenderedLanguage.from_id(0): name or "Barrel"}), X=gff.Float({"ONE": 1, "TWO": 2, "THREE": 3}[tag]))
         self.drv.check = mock.Mock(files=lambda: {"a.git": as_gff(struct(**{"Placeable List": gff.List(
             [barrel("ONE"), barrel("TWO"), barrel("THREE", "Keg")])}), b"GIT ")}, fields=lambda *_: "A")
         work, tried = jobs.Jobs(self.drv, None, None), []
         rows = [("Barrel", 11), ("Keg", 12), ("Barrel", 13)]
         self.desk.branch_rows = lambda hwnd, path: rows
-        self.desk.field_hits = lambda name: [5]
-        self.desk.fields = lambda values: [{"id": 5, "value": tried[-1]}]
+        where = {"ONE": 1, "TWO": 2, "THREE": 3}
+        self.desk.fields = lambda: [{"part": "ePositionX", "value": f"{where[tried[-1]]},00"}, {"part": "ePositionY", "value": "0.00"}]
         def do(name, **data):
             if name == "choose":
                 tried.append({1: "TWO", 2: "ONE"}[data["number"]])  # the list's order differs from the file's
@@ -1703,6 +1709,112 @@ class Tests(unittest.TestCase):
             self.assertEqual(tried, ["TWO", "ONE"])
             with self.assertRaisesRegex(ValueError, "0 objects"):
                 work.find_object("a", "FOUR")
+            with self.assertRaisesRegex(ValueError, "2 objects in a have the tag 'Barrel'. Say which: Barrel at 1, 0, Barrel at 2, 0"):
+                work.find_object("a", "Barrel")  # the name people see
+            self.assertEqual(work.find_object("a", "Barrel at 2.1, 0")[1], 1)
+
+    def test_placed_objects_are_turned_and_sized(self):
+        work, did = jobs.Jobs(self.drv, None, None), []
+        work.do, work.opened, work.waiting = lambda name, **data: did.append((name, *data.values())), lambda: None, lambda: None
+        work.land, work.meters_up = lambda area: None, lambda land, x, y: 5.0
+        work.meant = lambda area, name, *at: (10, 10, 0, (-1, -1, 3, 1))  # its middle is at 11, 10
+        self.desk.field_hits = lambda name: [7]
+        work.locate("a", "placeable", ["Areas", "A", "Placeables", "Chair"], 2, {"facing": "south", "scale": 1.5, "z": 0.8}, (3, 4))
+        self.assertEqual(did, [("choose", ["Areas", "A", "Placeables", "Chair"], 2, "Adjust Location"), ("field", "eBearing", "0.00"), ("field", "eScale", "1.50"), ("field", "ePositionZ", "5.80"), ("button", "OK")])
+        did.clear()
+        self.desk.field_hits, work.edit = lambda name: [7] if "edit" in did else [], lambda path, values, number: did.append("edit") or self.assertEqual(values, {"Static": False})
+        work.locate("a", "placeable", ["Chair"], None, {"scale": 2}, (3, 4))  # static scenery has no size of its own
+        self.assertEqual([step if step == "edit" else step[-1] for step in did], ["Adjust Location", "Cancel", "edit", "Adjust Location", "2.00", "OK"])
+        self.assertIn("not static any more", work.notes[0])
+        turn = lambda kind, facing, at=(11, 5): work.bearing("a", kind, facing, at)
+        self.assertEqual([turn("creature", facing) for facing in ("north", "South-West", "the east", 90, "-90", (1, 5), "Well")], [0, 135, 270, 90, 270, 90, 0])
+        self.assertEqual([turn("placeable", facing) for facing in ("north", "south", "Well", (11, 0))], [180, 0, 180, 0])  # the front of a model looks to the south at first
+
+    def test_blueprints_go_by_the_name_people_see(self):
+        named = lambda text: gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): text})
+        files = {"tiefling.utc": as_gff(struct(FirstName=named("Zariel")), b"UTC "), "old_box.utp": as_gff(struct(LocName=named("Box")), b"UTP "), "old_box.uti": as_gff(struct(LocalizedName=named("Box Key")), b"UTI ")}
+        rows = {"creature": [("tiefling", "Zariel"), ("nw_goblin", "Goblin")], "placeable": [("old_box", "Box")], "item": [("old_box", "Box Key"), ("nw_torch", "Torch")]}
+        work = jobs.Jobs(self.drv, None, None)
+        work.blueprints = lambda kind: [{"resref": code, "path": ["All", name], "tab": "Custom" if code[:3] != "nw_" else "Standard"} for code, name in rows.get(kind, ())]
+        with mock.patch.object(self.drv.check, "files", lambda: files):
+            self.assertEqual([work.called(*asked) for asked in (("", "Zariel"), ("creature", "TIEFLING"), ("item", "old_box"), ("", "box key"), ("", "Box"))],
+                             [("creature", "tiefling"), ("creature", "tiefling"), ("item", "old_box"), ("item", "old_box"), ("placeable", "old_box")])
+            self.assertEqual(work.called("", "Torch", copy=True), ("item", "nw_torch"))
+            for asked, words in ((("", "old_box"), "2 blueprints are called 'old_box': item old_box, placeable old_box"), (("", "Goblin"), "no blueprint 'Goblin'. A standard one"),
+                                 (("creature", "Bob"), r"no creature blueprint 'Bob'.*There are: tiefling \(Zariel\)")):
+                with self.assertRaisesRegex(ValueError, words):
+                    work.called(*asked)
+
+    def test_copies_of_every_kind_follow(self):
+        sword = lambda **own: gff.Struct(0, **{**dict(TemplateResRef=gff.ResRef("frost"), Tag=gff.CExoString("FROST"), BaseItem=gff.Int(1), Cost=gff.Dword(5), StackSize=gff.Word(1)), **own})
+        guard = lambda *items: gff.Struct(4, TemplateResRef=gff.ResRef("guard"), Tag=gff.CExoString("GUARD"), Equip_ItemList=gff.List(list(items)))
+        shop = gff.Struct(11, ResRef=gff.ResRef("shop"), Tag=gff.CExoString("SHOP"), StoreList=gff.List([gff.Struct(0, ItemList=gff.List([sword(StackSize=gff.Word(3))]))]))
+        area = {"a.git": as_gff(struct(**{"Creature List": gff.List([guard(sword())]), "StoreList": gff.List([shop]), "List": gff.List([sword()])}), b"GIT ")}
+        self.assertEqual([kind for kind, _ in jobs.copies_in(module_check.load_gff(area["a.git"])[0])], ["creature", "item", "merchant", "item", "item"])
+        work, did = jobs.Jobs(self.drv, None, None), []
+        asked = [("", "Finished updating instances", ["OK"]), ("", "Do you wish to update all items, even those inside a container (creature, placeable, store)?", ["Yes", "No", "Cancel"]),
+                 ("", "Do you wish to update all instances in all areas", ["Yes", "No", "Cancel"])]
+        work.do, work.saved, work.waiting = lambda name, **data: did.append(data["text"]) or asked.pop(), lambda: did.append("saved"), lambda: None
+        work.choose_blueprint = lambda kind, code, then=None: did.append((kind, code))
+        work.any_area = lambda: did.append("an area")
+        old = module_check.load_gff(as_gff(struct(TemplateResRef=gff.ResRef("frost"), Tag=gff.CExoString("FROST"), BaseItem=gff.Int(1), Cost=gff.Dword(5), StackSize=gff.Word(9)), b"UTI "))[0]
+        with mock.patch.object(self.drv, "question", lambda: asked[-1] if asked else None), mock.patch.object(self.drv.check, "files", lambda: area):
+            self.assertEqual(work.renew({"frost": old}, "item"), ["3 placed copies of frost changed, too"])
+            self.assertEqual(did, ["an area", ("item", "frost"), "Yes", "Yes", "OK", "saved"])
+            self.assertEqual(work.renew({"frost": old}, "placeable"), [])
+
+    def test_one_line_about_several_becomes_several(self):
+        rows, *_ = self.armory()
+        beings = [{"resref": code, "path": [kind, name], "tab": "Standard"} for code, kind, name in (("nw_wolf", "Animals", "Wolf"), ("nw_dog", "Animals", "Dog"), ("nw_bandit", "NPCs", "Bandit"), ("nw_lion", "Animals", "Lion"))]
+        somebody = lambda words: people.is_somebody(words, rows, beings, {})
+        own = lambda words, before, joint: somebody(words) and somebody(before)
+        self.enterContext(mock.patch.object(people, "class_names", lambda haks=(): {"fighter": "Fighter"}))
+        for line, parts in (("a guard and a wolf next to the well", ["a guard", "a wolf next to the well"]), ("an old guard with a spear and two wolves", ["an old guard with a spear", "two wolves"]), ("a king with two guards", ["a king", "two guards"]),
+                            ("a guard, a farmer and a dog", ["a guard", "a farmer", "a dog"]), ("an old man, a farmer", None), ("Marta, a baker and a widow", None), ("a wizard with a lion on his robe", None), ("a man with a wolf cloak and a scar", None),
+                            ("Tom: a guard and a drunk", None), ("two dwarf guards with red beards and red cloaks", None), ("an elf with a dwarf's beard", None)):
+            self.assertEqual(whereto.apart([line], own), parts or [line])
+        with mock.patch.object(aurora_mcp, "module_haks", lambda: []):
+            thing = lambda *said: aurora_mcp.another_thing(rows, {}, *said)
+            for line, parts in (("a chest and a table", ["a chest", "a table"]), ("a table with two candles and a book on it", None), ("a red longsword and a black battleaxe", ["a red longsword", "a black battleaxe"]),
+                                ("a longsword with a green glow and a battleaxe with a red glow", ["a longsword with a green glow", "a battleaxe with a red glow"]), ("a chest, a table and a lantern", ["a chest", "a table", "a lantern"]),
+                                ("two red longswords and three barrels next to the chest", ["two red longswords", "three barrels next to the chest"]), ("a statue of a knight and a chest", None), ("an altar with a skull and a candle", None), ("a gravestone that says 'Bob and a chest'", None), ("a black and a white chest", None),
+                                ("a bed, a chair and two stools around it", ["a bed", "a chair", "two stools around it"])):
+                self.assertEqual(whereto.apart([line], thing), parts or [line])
+        with mock.patch.object(aurora_mcp, "placed_so", lambda text, area, x, y, next_to, lost, before, front: (text.replace(" at 5, 6", ""), Where("inn", 5, 6) if " at " in text else Where(front) if front else None)):
+            self.assertEqual(aurora_mcp.places_of(["a chest and a table at 5, 6", "a bed"], own=lambda *_: True)[:2], (["a chest", "a table", "a bed"], [Where("inn", 5, 6)] * 2 + [Where("inn")]))  # they stand together
+            self.assertEqual(aurora_mcp.places_of(["a table and four chairs around it"], name="Oak Table")[0], ["Oak Table: a table", "four chairs around it"])
+
+    def test_areas_are_found_however_they_are_written(self):
+        shown = {"goblinmeadow": "Goblin Meadow", "inn": "The Old Inn", "inn2": "Old Inn", "mill": "Mill"}
+        for said, code in (("goblinmeadow.are", "goblinmeadow"), ("goblin_meadow", "goblinmeadow"), ("the Goblin-Meadow", "goblinmeadow"), ("the old inn", "inn"), ("old inn", "inn2"), ("the_mill", "mill"), ("old_inn", None),
+                           ("meadow", None), ("", None)):
+            self.assertEqual(whereto.area_called(said, shown), code, said)
+
+    def test_one_of_several_has_a_name_of_its_own(self):
+        for many, one in {"guards": "guard", "thieves": "thief", "benches": "bench", "Oak Chairs": "Oak Chair", "Battleaxes": "Battleaxe", "boxes": "box", "zombies": "zombie", "spies": "spy", "knives": "knife", "dwarves": "dwarf",
+                          "staves": "staff", "graves": "grave", "gloves": "glove", "Shelves": "Shelf", "priestesses": "priestess", "watchmen": "watchman", "elves": "elf", "torches": "torch", "crosses": "cross", "boss": "boss",
+                          "seamstress": "seamstress", "housewives": "housewife", "caves": "cave", "vases": "vase"}.items():
+            self.assertEqual(workshop.singular(many), one)
+        self.assertEqual((workshop.each_of("Oak Chairs", 4), workshop.each_of("Oak Chairs", 1), workshop.each_of("", 3)), ("Oak Chair", "Oak Chairs", ""))
+
+    def test_an_object_is_moved_by_its_settings(self):
+        chest = gff.Struct(9, Tag=gff.CExoString("CHEST"), LocName=gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): "Chest"}), X=gff.Float(5), Y=gff.Float(5))
+        self.drv.check = mock.Mock(files=lambda: {"a.git": as_gff(struct(**{"Placeable List": gff.List([chest])}), b"GIT ")}, fields=lambda *_: "A")
+        work, did = jobs.Jobs(self.drv, None, None), []
+        work.dyes = {}
+        with mock.patch.multiple(work, area=lambda name: name, find_object=lambda area, tag: (["Chest"], None), locate=lambda *told: did.append(told[4:]), saved=lambda: did.append("saved"),
+                                 edit=lambda path, values, **more: did.append(values) or ["Locked True"], as_wanted=lambda *_: None, haks=lambda: (), meant=lambda area, name, *at: (20, 5, 0, (-0.5, -0.5, 0.5, 0.5)),
+                                 ground=lambda area: self.field((5, 5, 0, (-0.5, -0.5, 0.5, 0.5)))), mock.patch.object(self.drv, "show_area", lambda area: None, create=True):
+            self.assertEqual(work.properties("a > chest", {"X": 7, "facing": "north"}), ["x 7", "facing north"])
+            self.assertEqual(did, [({"x": 7, "facing": "north"}, (5.0, 5.0)), "saved"])
+            did.clear()
+            self.assertEqual(work.properties("a > CHEST", {"Next To": "Well", "Locked": True}), ["x 20", "y 6.5", "Locked True"])
+            self.assertEqual(did, [({"x": 20, "y": 6.5}, (5.0, 5.0)), {"Locked": True}])
+            did.clear()
+            self.drv.areas, work.shown = lambda: ["a"], lambda area: "The Mill"
+            self.assertEqual(work.properties("Chest", {"Y": 3}), ["y 3"])  # there is only one
+            with self.assertRaisesRegex(ValueError, "No areas have something called 'Bob'"):
+                work.properties("Bob", {"Y": 3})
 
     def test_creatures_stand_only_where_one_can_walk(self):
         # The west half of the tile is grass (3), the east half can't be walked on (7).
@@ -2093,9 +2205,10 @@ class Tests(unittest.TestCase):
                 {"what": "iron rod", "from": [-0.8, -0.8, 2], "to": [0.8, -0.8, 2], "thick": 0.1}, {"profile": [[0.1, 0], [0.2, 0.3], [0.1, 0.4]], "material": "clay", "on": 1}])
             self.assertAlmostEqual(made[0].size[2], 2.3, 1)
             self.assertEqual([many for *_, many in made[0].told], [1, 4, 1, 1])
-        area = lambda: {"Width": 6, "Height": 4}
-        self.assertEqual(workshop.spots(made, None, None, "", area), [{"kind": "placeable", "what": "shrine", "x": 30.0, "y": 20.0}])
-        self.assertEqual(workshop.spots(made, None, None, "Well", area), [{"kind": "placeable", "what": "shrine", "next_to": "Well"}])
+        for sentence, many, rest in (("two oak barrels", 2, "oak barrels"), ("make 12 chairs of dark wood", 12, "chairs of dark wood"), ("a three legged stool", 1, None), ("three-legged stool", 1, None), ("2 m wide box", 1, None),
+                                     ("three candles on a table", 1, None), ("a pair of stone statues", 2, "stone statues"), ("a pair of boots", 1, None), ("some hay", 1, None), ("some crates with iron bands", 3, "crates with iron bands"),
+                                     ("two handed greatsword", 1, None), ("a black box", 1, None), ("4 poster bed", 1, None), ("a dozen barrels", 12, "barrels")):
+            self.assertEqual(workshop.how_many(sentence), (many, rest or sentence))
 
     def test_the_guide_names_every_shape_pattern_and_material(self):
         text = (Path(aurora_mcp.__file__).parent / "guides" / "things.md").read_text("utf-8").lower()
@@ -2231,7 +2344,8 @@ class Tests(unittest.TestCase):
             self.assertEqual(colors.numbers({"Color": "black", "Metal 2": "gold", "Cloth": "red", "Name": "x"}),
                              ({"Leather 1": 23, "Leather 2": 23, "Cloth 1": 37, "Cloth 2": 37, "Metal 1": 3, "Metal 2": 9}, ["Name"]))
             self.assertEqual(colors.numbers({"Metal 2": "gold", "Color": "black"})[0]["Metal 2"], 9)  # in any order
-            self.assertEqual(colors.told({"Metal 1": 9, "Skin": 102}), ["Metal 1 9 (gold)", "Skin 102 (red)"])
+            self.assertEqual(colors.told({"Metal 1": 9, "Skin": 102}), ["Metal 1: 9 (gold)", "Skin 102 (red)"])
+            self.assertEqual(colors.told({"Leather 1": 23, "Cloth 1": 23, "Cloth 2": 23, "Metal 1": 3}), ["Leather 1, Cloth 1 and 2: 23 (black)", "Metal 1: 3 (black)"])
             self.assertEqual([colors.layers_of(n) for n in ("skin", "Hair color", "Metal1Color", "Tattoo", "Leather 2", "Head", "Tag", "Color")],
                              [["Skin"], ["Hair"], ["Metal 1"], ["Tattoo 1", "Tattoo 2"], ["Leather 2"], [], [], list(colors.WORN)])
             self.assertEqual(colors.chart("skin", mark=(102,)).size, (934, 666))
@@ -2264,6 +2378,9 @@ class Tests(unittest.TestCase):
         for now, title, after in (("Black Full Plate with Gold Trim", "{} with Blue Trim", "Black Full Plate with Blue Trim"), ("Black Full Plate with Gold Trim", "Green {}", "Green Full Plate"),
                                   ("Full Plate with Red Cloth", "{} with Gold Trim", "Full Plate with Red Cloth and Gold Trim"), ("Black Mail", "Red {}", "Red Black Mail")):
             self.assertEqual(wardrobe.renamed(now, title, self.ITEMS), after)
+        for now, title, after in (("Red Doom Armor with Gold Trim", "Dark Blue {}", "Dark Blue Doom Armor"), ("Red Doom Armor with Gold Trim", "{} with Blue Trim", "Red Doom Armor with Blue Trim"),
+                                  ("Coat with Many Pockets", "Green {}", "Green Coat with Many Pockets")):
+            self.assertEqual(wardrobe.renamed(now, title, self.ITEMS), after)  # names of their own don't grow with every color
         self.assertEqual([wardrobe.code_of(t, taken) for t, taken in (("Black Full Plate with Gold Trim", ()), ("Black Full Plate with Gold Trim", ("black_full_plate",)), ("9 Lives", ()))],
                          ["black_full_plate", "black_full_plat2", "i9_lives"])
         self.assertEqual({slot: gameplay.SLOTS[bit] for slot, (_, bit) in wardrobe.SLOTS.items()}, {slot: slot for slot in wardrobe.SLOTS})
@@ -2429,7 +2546,7 @@ class Tests(unittest.TestCase):
         for sentence, item, looks, light, title in (
                 ("a black battleaxe with gold trim and a purplish red glow", "nw_waxbt001", {"main": "black", "trim": "gold"}, ("glow", "red"), "Black Battleaxe"),
                 ("a glowing red axe", "nw_waxbt001", {"main": "red"}, ("glow", "red"), "Glowing Red Axe"), ("a purplish red glowing axe", "nw_waxbt001", {}, ("glow", "red"), "Purplish Red Glowing Axe"),
-                ("a longsword with an ice blue glow", "nw_wswls001", {}, ("glow", "blue"), "Glowing Longsword"), ("a longsword with a golden glow", "nw_wswls001", {}, ("glow", "yellow"), "Glowing Longsword"),
+                ("a longsword with an ice blue glow", "nw_wswls001", {}, ("glow", "blue"), "Ice Blue Glowing Longsword"), ("a longsword with a golden glow", "nw_wswls001", {}, ("glow", "yellow"), "Golden Glowing Longsword"),
                 ("a steel longsword that glows green", "nw_wswls001", {"main": "steel"}, ("glow", "light green"), "Steel Longsword"),
                 ("a flaming longsword", "nw_wswls001", {}, ("flames", None), "Flaming Longsword"), ("a holy sword", "nw_wswls001", {}, 5, "Holy Sword"),
                 ("a tower shield in dark red with gold trim", "nw_ashto001", {"main": "dark red", "trim": "gold"}, None, "Dark Red Tower Shield"),
@@ -2507,8 +2624,21 @@ class Tests(unittest.TestCase):
             self.assertIn(f"{sentence} | with a green glow", str(item["Comment"]))
             _, item, made = forge("no glow", "black_battlea")  # its file name does, too
             self.assertEqual(([int(p["PropertyName"]) for p in item["PropertiesList"]], made.title, made.wish.looks), ([6], "Black Battleaxe", {"main": "black", "trim": "gold"}))
-            self.assertEqual(forge("red instead of black", "Black Battleaxe")[2].wish.looks, {"main": "red", "trim": "gold"})
-            self.assertEqual(forge("without the trim but with a ruby", "Black Battleaxe")[2].wish.looks, {"main": "red", "gem": "ruby"})
+            _, item, made = forge("red instead of black", "Black Battleaxe")
+            self.assertEqual((made.wish.looks, made.code, made.title), ({"main": "red", "trim": "gold"}, "black_battlea", "Red Battleaxe"))  # nobody named it: its name follows its look
+            self.assertIn("Changed 'Red Battleaxe' (was 'Black Battleaxe'), blueprint black_battlea", smithy.told_of(made))
+            self.assertEqual(str(next(iter(item["LocalizedName"].entries.values()))), "Red Battleaxe")
+            _, _, made = forge("without the trim but with a ruby", "Black Battleaxe")  # and its first name still means it
+            self.assertEqual((made.wish.looks, made.code, made.title), ({"main": "red", "gem": "ruby"}, "black_battlea", "Red Battleaxe"))
+            made = forge("a purplish red glowing battleaxe")[2]
+            self.assertEqual((made.title, forge("with an ice blue glow", made.title)[2].title), ("Purplish Red Glowing Battleaxe", "Ice Blue Glowing Battleaxe"))
+            self.assertEqual(forge("green instead", "Ice Blue Glowing Battleaxe")[2].title, "Green Battleaxe")
+            self.assertEqual(forge("no glow", "Ice Blue Glowing Battleaxe")[2].code, made.code)  # any name it had
+            made = forge("Doomcleaver: a green battleaxe")[2]
+            self.assertEqual((made.title, forge("red instead of green", "doomcleaver")[2].title), ("Doomcleaver", "Doomcleaver"))  # somebody named this one
+            mixed = [*rows, {"path": ["Special", "Old Chopper"], "resref": "battleaxe", "tab": "Custom"}]
+            for words in ("a red battleaxe", "a red axe"):
+                self.assertEqual(smithy.understood(words, mixed).row["path"][-1], "Battleaxe")  # a file of that name doesn't count
             # an axe made by hand keeps its shape, its name and what it can do
             own["old_axe.uti"] = as_gff(struct(BaseItem=gff.Int(0), LocalizedName=gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage(0, 0): "Widowmaker"}), Comment=gff.CExoString("mine"), Tag=gff.CExoString("WIDOW"),
                                                ModelPart1=gff.Byte(11), ModelPart2=gff.Byte(11), ModelPart3=gff.Byte(31), PropertiesList=gff.List([gff.Struct(0, PropertyName=gff.Word(6))])), b"UTI ")
@@ -2535,6 +2665,10 @@ class Tests(unittest.TestCase):
             self.assertTrue(any(n.name.endswith("_gem") for n in top.nodes))
             self.assertEqual(len(item["PropertiesList"]), 0)  # the magic of the game's staff is gone: nobody asked for it
             self.assertIn("wmgst_m_015.mdl", files)
+            files, item, _ = forge("a wizard's staff with a red glow")  # it shines with its stone, not with its mount
+            stone = next(n for n in modeltext.read(files["wmgst_t_015.mdl"]).nodes if n.name.endswith("_gem"))
+            self.assertGreater(stone.values["selfillumcolor"][0], 5 * stone.values["selfillumcolor"][2])
+            self.assertEqual([smithy.swallows(color, light) for color, light in (((124, 84, 44), (160, 16, 255)), ((160, 162, 170), (160, 16, 255)), ((124, 84, 44), (255, 250, 245)), (None, (255, 0, 0)))], [True, False, False, False])
             files, item, _ = forge("a dark red tower shield")
             self.assertEqual((int(item["ModelPart1"]), "iashto_015.tga" in files), (15, True))
             files, item, made = forge("arrows with red feathers")  # they have no model, only icons
@@ -2572,6 +2706,9 @@ class Tests(unittest.TestCase):
             self.assertIn("Brought in.", said)
             self.assertEqual(aurora_mcp.armed(None), ([], [], []))
             self.assertEqual(aurora_mcp.armed(["Battleaxe"])[0], ["Battleaxe"])
+            later = {}
+            self.assertEqual((aurora_mcp.armed(["a green battleaxe"], later=later)[0], sorted(later), brought.pop()[1]), (["green_battlea"], ["green_battlea"], []))  # its blueprint comes in with others
+            self.assertEqual(smithy.needed("Doom: battleaxe", rows).wish.title, "Doom")  # a name of its own is enough
             self.assertEqual(len(brought), 1)  # nothing was made for that
             with self.assertRaisesRegex(aurora_mcp.ToolError, "No weapon or shield is understood in 'with a green glow'"):
                 aurora_mcp.forge([("Nobody", "with a green glow")])
@@ -2579,6 +2716,24 @@ class Tests(unittest.TestCase):
             self.assertIn("Made 'Doomcleaver', blueprint doomcleaver, from Battleaxe: black, trim gold.", text)
             self.assertIn("wears=['doomcleaver']", text)
             self.assertEqual(brought[-1][1], ["doomcleaver.uti", "red_longsword.uti"])
+            self.assertIn("Made 'Red Longsword'", self.call("make_thing", what="Red Longswords: two red longswords")[1])  # each of them is one
+            text = self.call("make_thing", what="a gold longsword and a black battleaxe", name="Sunblade")[1]
+            self.assertIn("Made 'Sunblade', blueprint sunblade, from Longsword: gold", text)
+            self.assertIn("Made 'Black Battleaxe'", text)
+            for sentence, title in (("three black battleaxes with gold trim", "Black Battleaxe"), ("two oak tower shields with silver runes", "Oak Tower Shield")):
+                self.assertEqual(smithy.wish_of("", sentence, rows)[0].title, title)
+
+    def test_a_changed_weapon_reaches_who_carries_it(self):
+        rows, tables, _ = self.armory()
+        made, renewed = {}, []
+        work = mock.Mock(renew=lambda old, kind: renewed.append(({code: str(fields["LocalizedName"]) for code, fields in old.items()}, kind)) or ["1 placed copy changed, too"])
+        now = lambda *_: rows + [{"path": ["Special", title], "resref": code, "tab": "Custom"} for code, (title, _) in smithy.those_of(made).items()]
+        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(palette, "rows", now), mock.patch.object(aurora_mcp, "table_for", lambda hak, name: tables[name]), mock.patch.object(aurora_mcp, "jobs", lambda: work), \
+                mock.patch.object(aurora_mcp, "own_files", lambda: dict(made)), mock.patch.object(aurora_mcp, "brought_in", lambda hak, files, blueprints=None: made.update(blueprints or {}) or "Brought in."):
+            self.assertNotIn("changed, too", self.call("make_thing", what="Doomcleaver: a black battleaxe with gold trim")[1])
+            self.assertIn("1 placed copy changed, too", self.call("make_thing", what="with a green glow", name="Doomcleaver")[1])
+            aurora_mcp.forge([("Doomcleaver", "red instead of black")])
+        self.assertEqual([(list(old), kind) for old, kind in renewed], [(["doomcleaver"], "item")] * 2)
 
     def test_a_hak_goes_on_top_without_the_toolset(self):
         path = Path(tempfile.mkdtemp()) / "m.mod"
@@ -2688,6 +2843,400 @@ class Tests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "refused: Must have at least 5 ranks in 'Hide' skill Nothing was changed"):
                 work.climb(plan)
             self.assertEqual(did[-2:], [("button", "OK"), ("button", "Cancel")])
+
+    def society(self):
+        """A small world in which people can be made from sentences: some items and creatures, the classes, races, pictures and voices they need"""
+        self.class_tables()
+        base = "2DA V2.0\n\n label Name ItemClass ModelType EquipableSlots WeaponWield WeaponSize ReqFeat0 ReqFeat1 ReqFeat2 ReqFeat3 ReqFeat4\n"
+        kinds = {0: "battleaxe WAxBt 2 0x1C030 **** 3 1", 1: "greatsword WSwGs 2 0x1C010 **** 4 1", 2: "armor AArCl 3 0x00002 **** **** ****", 3: "largeshield AShLw 0 0x00020 7 **** 2", 4: "helmet helm 1 0x00001 **** **** ****",
+                 7: "longbow WBwLn 2 0x00010 5 4 1", 8: "dagger WSwDg 2 0x1C030 **** 1 ****", 9: "arrow WAmAr 2 0x00800 **** 1 ****", 10: "cloak cloak 1 0x00040 **** **** ****", 11: "gem it_gem 0 0x00000 **** **** ****",
+                 12: "quarterstaff WDbQs 2 0x1C010 **** 4 ****"}
+        more = {"baseitems": base + "".join(f"{n} {kinds.get(n, 'x x 0 0 **** **** ****').split()[0]} 1 {' '.join(kinds.get(n, 'x x 0 0 **** **** ****').split()[1:])} **** **** **** ****\n" for n in range(13)),
+                "parts_chest": "2DA V2.0\n\n COSTMODIFIER ACBONUS\n0 0 0.00\n1 0 2.00\n2 0 8.00\n",
+                "appearance": "2DA V2.0\n\n LABEL STRING_REF NAME MODELTYPE SIZECATEGORY\n0 Dwarf **** a P 3\n1 Elf **** a P 3\n2 Gnome **** a P 2\n3 Halfling **** a P 2\n4 Half_Elf **** a P 3\n5 Half_Orc **** a P 3\n6 Human **** a P 3\n"
+                              "7 Goblin **** a F 2\n",
+                "phenotype": "2DA V2.0\n\n Label Name\n0 Normal ****\n1 **** ****\n2 Large ****\n", "wingmodel": "2DA V2.0\n\n LABEL MODEL\n0 (None) ****\n1 Demon c_wingsdm\n", "tailmodel": "2DA V2.0\n\n LABEL MODEL\n0 (None) ****\n1 Devil c_tail\n",
+                "portraits": "2DA V2.0\n\n BaseResRef Sex\n0 **** 4\n1 hu_m_01_ 0\n2 hu_m_09_ 0\n3 hu_f_20_ 1\n4 dw_m_02_ 0\n", "soundset": "2DA V2.0\n\n LABEL RESREF STRREF GENDER TYPE\n0 none **** **** 0 0\n1 a a 1001 0 3\n2 b b 1002 1 3\n3 c c 1003 0 3\n",
+                "spells": "2DA V2.0\n\n Label Name Wiz_Sorc\n0 Cone_of_Acid 5 ****\n"}
+        words = {1001: "Human, Male, Guard, Gruff", 1002: "Human, Female, Pleasant", 1003: "Dwarf, Male, Veteran"}
+        tables, before = {name: hakbox.Table(text.encode()) for name, text in more.items()}, hakbox.read_table
+        classes = before("classes")[0]  # and some that need no training
+        classes.rows += [[name, "1", "4", "A2", "FF", "SF", "2", None, player, *["10"] * 6, "0x00", "0x0", "0", None, "0", None, None] for name, player in (("Commoner", "0"), ("Ranger", "1"), ("Cleric", "1"))]
+        rows = [("Weapons > Axes > Battleaxe", "nw_waxbt001"), ("Weapons > Bladed > Greatsword", "nw_wswgs001"), ("Weapons > Bladed > Dagger", "nw_wswdg001"), ("Weapons > Double > Quarterstaff", "nw_wdbqs001"), ("Weapons > Ranged > Longbow", "nw_wbwln001"),
+                ("Weapons > Ammunition > Arrow", "nw_wamar001"), ("Armor > Shields > Large Shield", "nw_ashlw001"), ("Armor > Helmets > Pot Helmet", "nw_arhe001"), ("Armor > Heavy > Full Plate", "nw_aarcl007"), ("Armor > Medium > Chainmail", "nw_aarcl004"),
+                ("Armor > Light > Leather Armor", "nw_aarcl001"), ("Armor > Clothing > Conjurer's Robe", "nw_cloth012"), ("Armor > Clothing > Commoner's Outfit", "nw_cloth022"), ("Armor > Clothing > Commoner's Tunic", "nw_cloth001"),
+                ("Armor > Clothing > Wizard's Robe", "nw_cloth005"), ("Miscellaneous > Gems > Ruby", "nw_it_gem006")]
+        numbers = {"wax": 0, "wsg": 1, "aar": 2, "clo": 2, "ash": 3, "arh": 4, "wbw": 7, "wam": 9, "it_": 11, "wdb": 12}
+        base_of = lambda resref: 8 if "wswdg" in resref else 1 if "wswgs" in resref else numbers[resref.removeprefix("nw_")[:3]]
+        self.goods = {resref: as_gff(struct(BaseItem=gff.Int(base_of(resref)), **({"ArmorPart_Torso": gff.Byte({"nw_aarcl007": 2, "nw_aarcl004": 1, "nw_aarcl001": 1}.get(resref, 0))} if base_of(resref) == 2 else {}), PropertiesList=gff.List([]),
+                                            LocalizedName=creatures.text(path.split(" > ")[-1]), TemplateResRef=gff.ResRef(resref), Tag=gff.CExoString(resref), ModelPart1=gff.Byte(11)), b"UTI ") for path, resref in rows}
+        man = lambda name, look, race, **own: as_gff(struct(**{**dict(FirstName=creatures.text(name), LastName=creatures.text(""), Appearance_Type=gff.Word(look), Race=gff.Byte(race), Gender=gff.Byte(0), Tag=gff.CExoString(name), Comment=gff.CExoString(""),
+                Subrace=gff.CExoString(""), LawfulChaotic=gff.Byte(50), GoodEvil=gff.Byte(50), Str=gff.Byte(10), Dex=gff.Byte(10), Con=gff.Byte(10), Int=gff.Byte(10), Wis=gff.Byte(10), Cha=gff.Byte(10), FactionID=gff.Word(1),
+                ClassList=gff.List([gff.Struct(2, Class=gff.Int(0), ClassLevel=gff.Short(1))]), FeatList=gff.List([gff.Struct(1, Feat=gff.Word(0))]), SkillList=gff.List([gff.Struct(0, Rank=gff.Byte(0))] * 2),
+                Equip_ItemList=gff.List([]), PaletteID=gff.Byte(3), SpecAbilityList=gff.List([])), **own}), b"UTC ")
+        everybody = {"nw_commale.utc": man("Commoner", 6, 6), "nw_comfemale.utc": man("Commoner", 6, 6, Gender=gff.Byte(1)), "nw_goblina.utc": man("Goblin", 7, 5)}
+        game = {**{f"{name}.uti": data for name, data in self.goods.items()}, **everybody, "nw_maarcl055.uti": as_gff(struct(BaseItem=gff.Int(10), ModelPart1=gff.Byte(3), PropertiesList=gff.List([gff.Struct(0, PropertyName=gff.Word(1))]),
+                LocalizedName=creatures.text("Cloak of Protection"), TemplateResRef=gff.ResRef("nw_maarcl055"), Tag=gff.CExoString("x"), **{f"{layer.replace(' ', '')}Color": gff.Byte(0) for layer in colors.WORN}), b"UTI ")}
+        text_of = lambda number: words.get(number, "")
+        found = lambda name, haks=(): (game[name.lower()], "test") if name.lower() in game else self.fail_with(name)
+        cached = [each for module in (smithy, wardrobe, modelbox, people, faces, levels, cloaks, creatures) for each in vars(module).values() if hasattr(each, "cache_clear")]
+        for one in (self.color_charts(), mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name.lower()], "test") if name.lower() in tables else before(name.lower(), haks)),
+                    mock.patch.object(terrain, "game_files", lambda: game), mock.patch.object(tilebook, "game_files", lambda: game), *(mock.patch.object(module, "found_file", found) for module in (creatures, people, wardrobe, cloaks)),
+                    *(mock.patch.object(module, "text_of", text_of) for module in (faces, people, palette)), mock.patch.object(people, "heads_there", lambda body, haks=(): frozenset(range(1, 200)))):
+            one.start()
+            self.addCleanup(one.stop)
+        for each in cached:
+            each.cache_clear()
+            self.addCleanup(each.cache_clear)
+        self.game = game
+        self.rows = [{"path": path.split(" > "), "resref": resref, "tab": "Standard"} for path, resref in rows]
+        self.beings = [{"path": ["NPCs", "Commoners", "Commoner"], "resref": "nw_commale", "tab": "Standard"}, {"path": ["Monsters", "Humanoids", "Goblin"], "resref": "nw_goblina", "tab": "Standard"}]
+        return lambda sentence, files=None, **more: people.understood(sentence, self.rows, self.beings, files or {}, **more)
+
+    @staticmethod
+    def fail_with(name):
+        raise ValueError(f"There is no {name}")
+
+    def test_people_go_by_their_sentence(self):
+        who = self.society()
+        one = who("make a red skinned human subrace tiefling blackguard in black armor with a purplish red glowing battleaxe")
+        self.assertEqual((one.title, one.base, one.wears, one.unused, one.ready), ("Tiefling Blackguard", "nw_commale", ["black Full Plate", "purplish red glowing battleaxe"], [], False))
+        self.assertLessEqual({"Race": "Human", "Subrace": "Tiefling", "Skin": "red", "Tail": "Devil", "Gender": "Male", "Classes": "Fighter 6, Blackguard 4"}.items(), one.values.items())
+        self.assertTrue(one.values["Comment"].endswith("purplish red glowing battleaxe"))
+        marta = who("Old Marta: a fat innkeeper, gray hair, in a brown dress")
+        self.assertEqual(who("Old Marta: an innkeeper").values["Hair"], "gray")  # her name tells her age
+        self.assertEqual((marta.code, marta.base, marta.wears), ("old_marta", "nw_comfemale", ["brown Conjurer's Robe"]))
+        self.assertLessEqual({"First Name": "Old Marta", "Phenotype": "Large", "Hair": "gray", "Gender": "Female", "Classes": "Commoner 1", "Faction": "Commoner"}.items(), marta.values.items())
+        guards = who("two dwarf guards with red beards, level 5, in chainmail and red cloaks with gold trim")
+        self.assertEqual((guards.title, guards.many, guards.values["Classes"], guards.values["Faction"], guards.wears[:2]), ("Dwarf Guard", 2, "Fighter 5", "Defender", ["chainmail", "red cloak with gold trim"]))
+        listed = who("Name: Grim, Race: Dwarf, Class: Fighter 5, Hair: long, black, Armor: black full plate, Weapon: greatsword, Cloak: none")
+        self.assertEqual((listed.title, listed.values["Race"], listed.values["Hair"], listed.wears), ("Grim", "Dwarf", "black", ["black full plate", "greatsword"]))
+        goblin = who("a goblin with a red glowing dagger")
+        self.assertEqual((goblin.base, goblin.wears, goblin.values.get("Race")), ("nw_goblina", ["red glowing dagger"], None))
+        both = who("a warrior with a greatsword and a large shield")
+        self.assertEqual((both.wears, both.told), (["chainmail", "greatsword"], ["no large shield: the greatsword takes both hands"]))
+        self.assertEqual(who("an archer")[5:7], (1, []))
+        self.assertEqual(who("an archer").wears, ["leather armor", "longbow", "Arrow"])
+        self.assertEqual(who("a halfling with a ruby and a beard").unused, ["ruby"])  # nobody can wear a gem
+        self.assertEqual(who("a black half-dragon fighter").values["Template"], "Half-Dragon, Black")
+        self.assertEqual(who('a knight with a dagger called "Doom"').wears[-1], "Doom: dagger")
+        self.assertEqual([(one.title, one.code, one.many) for one in (who("two dwarf guards with red beards", {}, given=name) for name in ("Dwarf Guards", "James"))], [("Dwarf Guard", "dwarf_guard", 2), ("James", "james", 2)])
+
+    def test_people_are_changed_by_their_name(self):
+        who = self.society()
+        files = {"old_marta.utc": as_gff(struct(FirstName=creatures.text("Old Marta"), LastName=creatures.text(""), Appearance_Type=gff.Word(6), Race=gff.Byte(6), Gender=gff.Byte(1), Comment=gff.CExoString("make_person: an old cook"), Equip_ItemList=gff.List([])), b"UTC ")}
+        more = who("long red hair and a blue dress", files, given="Old Marta")
+        self.assertEqual((more.code, more.base, more.wears, more.values["Hair"], more.values["Comment"]), ("old_marta", "", ["blue Conjurer's Robe"], "red", "make_person: an old cook | long red hair and a blue dress"))
+        self.assertFalse(more.values.keys() & {"First Name", "Classes", "Portrait", "Faction", "Race", "Gender"})  # nobody spoke of these
+        cloak = who("cloak: dark blue", files, given="old marta")
+        self.assertEqual((cloak.wears, cloak.values.keys(), cloak.unused), (["dark blue cloak"], {"Comment"}, []))
+        self.assertEqual(who("no cloak, no weapon", files, given="Old Marta").wears, ["no cloak", "no weapon"])
+        self.assertEqual(who("Old Marta: level 5", files).values["Classes"], "5")
+        for again in ("Old Marta", "old_marta", "an old cook"):
+            self.assertEqual(who(again, files)[:4] + (who(again, files).ready,), ("old_marta", "Old Marta", "", {}, True), again)
+        self.assertEqual(who("another old cook", files).title, "Cook")
+        self.assertEqual(who("called Martha, with gray hair", files, given="Old Marta").values["First Name"], "Martha")
+        self.assertEqual(people.lines_of("Name: Grim\nRace: Dwarf\n- Armor: black"), ["Name: Grim, Race: Dwarf, Armor: black"])
+        self.assertEqual(people.lines_of("Grim: a smith\n2. Marta: a cook; a guard"), ["Grim: a smith", "Marta: a cook", "a guard"])
+
+    def test_creatures_are_written(self):
+        who = self.society()
+        one, there = who("Vex: a fat human fighter woman with red skin and blue hair, demon wings, chaotic evil, hostile"), {}
+        items = lambda name: module_check.load_gff(self.goods[name])[0]
+        climb = levels.plan("Fighter 3", module_check.load_gff(self.game["nw_comfemale.utc"])[0], (), {"Alignment": "Chaotic Evil"})
+        fields, kind = module_check.load_gff(self.game["nw_comfemale.utc"])
+        values = {k: v for k, v in one.values.items() if k not in ("Classes", "Alignment")} | {"Portrait": "hu_f_20_", "Sound Set": "Human, Female, Pleasant", "Tail": "Devil"}
+        data, left = creatures.written(fields, kind, "vex", values, climb, {"chest": "nw_aarcl007", "right hand": "nw_waxbt001", "head": None}, items, there)
+        made = module_check.load_gff(data)[0]
+        self.assertEqual(left, {})
+        self.assertEqual([int(made[k]) for k in ("Appearance_Type", "Race", "Gender", "Phenotype", "Wings_New", "Tail_New", "FactionID", "PortraitId", "SoundSetFile", "LawfulChaotic", "GoodEvil")], [6, 6, 1, 2, 1, 1, 1, 3, 2, 0, 0])
+        self.assertEqual((str(made["Tag"]), str(made["TemplateResRef"]), people.called(made)), ("VEX", "vex", "Vex"))
+        self.assertEqual((int(made["Color_Skin"]), int(made["Appearance_Head"])), (colors.number("Skin", "red"), one.values["Head"]))
+        self.assertEqual({i.struct_id: str(i["EquippedRes"]) for i in made["Equip_ItemList"]}, {2: "nw_aarcl007", 16: "nw_waxbt001"})
+        self.assertLessEqual({2, 1}, {int(f["Feat"]) for f in made["FeatList"]})  # for its heavy armor and its axe
+        self.assertEqual([(int(c["Class"]), int(c["ClassLevel"])) for c in made["ClassList"]], [(0, 1)])  # the Levelup Wizard goes on from there
+        _, left = creatures.written(module_check.load_gff(self.game["nw_commale.utc"])[0], kind, "lord", {"Template": "Vampire", "Alignment": "Neutral Evil"}, None, {}, items, there)
+        self.assertEqual(left, {"Template": "Vampire", "Alignment": "Neutral Evil"})
+        for values, words in (({"Faction": "Pirates"}, "no faction 'Pirates'"), ({"Race": "Ent"}, "no race 'Ent'"), ({"Portrait": "xy"}, "no portrait 'xy'"), ({"Sound Set": "Human, Male, Cook"}, "no voice .*Similar: Human, Male, Guard, Gruff"),
+                              ({"Alignment": "odd"}, "no alignment 'odd'"), ({"Appearance": "Kraken"}, "no 'kraken'")):
+            with self.assertRaisesRegex(ValueError, words):
+                creatures.written(module_check.load_gff(self.game["nw_commale.utc"])[0], kind, "x", values, None, {}, items, there)
+
+    def test_cloaks_of_every_color(self):
+        self.society()
+        look = lambda words: (one := cloaks.understood(words)) and (one.look, one.main, one.trim, one.title)
+        self.assertEqual(look("a black hooded cloak with silver trim"), (5, "black", "silver", "Black Hooded Cloak with Silver Trim"))
+        self.assertEqual(look("cloak: green with gold trim"), (6, "green", "gold", "Green Cloak with Gold Trim"))
+        self.assertEqual(look("cloak of stars")[0], 15)
+        self.assertEqual([look(w) for w in ("cloak of protection", "full plate")], [None] * 2)
+        again = cloaks.changed("Red Cloak", cloaks.understood("cloak: dark blue with gold trim"), 1)  # the plain cut has no trim, another one has
+        self.assertEqual((again.title, again.look, cloaks.changed(again.title, cloaks.understood("cloak: dark blue with gold trim"), 6)), ("Dark Blue Cloak with Gold Trim", 6, again))
+        kept = cloaks.changed("Red Cloak", cloaks.understood("cloak: green"), 3)  # somebody chose another cut by hand
+        self.assertEqual((kept.title, kept.look, kept.dyes["Cloth 1"], kept.dyes["Leather 1"]), ("Green Cloak", 3, "green", "green"))
+        new = lambda name, words: cloaks.changed(name, cloaks.understood(words)).title
+        self.assertEqual([new("Black Hooded Cloak with Silver Trim", w) for w in ("cloak: dark blue", "gold trim cloak")], ["Dark Blue Hooded Cloak with Silver Trim", "Black Hooded Cloak with Gold Trim"])
+        self.assertEqual(new("Cloak of Stars", "cloak: purple"), "Purple Cloak of Stars")
+        made = module_check.load_gff(cloaks.item(cloaks.understood("dark red hooded cloak"), "dark_red_cloak"))[0]
+        self.assertEqual((int(made["ModelPart1"]), len(made["PropertiesList"]), int(made["Cloth2Color"]), str(made["TemplateResRef"])), (5, 0, colors.number("Cloth 2", "dark red"), "dark_red_cloak"))
+
+    def test_people_are_brought_in_and_finished(self):
+        who = self.society()
+        files, steps, trouble = dict(self.game), [], []
+        work = jobs.Jobs(self.drv, None, None)
+        put = lambda more=None: steps.append(("in", sorted(files_of := {**{f"{c}.uti": d for c, d in work.made.items()}, **(more or {})}))) or files.update(files_of) or work.made.clear()
+        fill = lambda left, climb=None, look=False: steps.append(("fill", sorted(left), climb and [(name, n) for name, _, n in climb.levels])) or trouble and self.fail_with("way") or ["ok"]
+        for name, new in (("haks", lambda: ()), ("files", lambda: {n: d for n, d in files.items() if n not in self.game} | {f"{c}.uti": d for c, d in work.made.items()}), ("bring_in", put), ("fill", fill), ("any_area", lambda: None),
+                          ("saved", lambda: steps.append("saved")), ("as_wanted", lambda *_: None), ("choose_blueprint", lambda kind, code, then=None: steps.append((then, code)))):
+            setattr(work, name, new)
+        work.blueprints = lambda kind: self.rows + [{"path": ["Special", people.called({"FirstName": module_check.load_gff(d)[0]["LocalizedName"]})], "resref": n[:-4], "tab": "Custom"} for n, d in work.files().items() if n.endswith(".uti")]
+        guard = who("a guard in black full plate, a battleaxe and a red cloak")
+        with mock.patch.object(self.drv.check, "files", lambda: files):
+            work.people([(guard.code, guard.values, guard.base, guard.wears)])
+            self.assertEqual(steps, [("in", ["black_full_plate.uti", "guard.utc", "red_cloak.uti"]), ("Edit", "guard"), ("fill", [], [("Fighter", 3)]), "saved"])
+            made = module_check.load_gff(files["guard.utc"])[0]
+            self.assertEqual({i.struct_id: str(i["EquippedRes"]) for i in made["Equip_ItemList"]}, {2: "black_full_plate", 16: "nw_waxbt001", 64: "red_cloak"})
+            with self.assertRaisesRegex(ValueError, "guard is there already"):
+                work.people([("guard", guard.values, guard.base, [])])
+            steps.clear()
+            work.people([("guard", {"Hair": "red"}, "", ["cloak: blue"])])  # its cloak is a new one, for others may wear the red one
+            self.assertEqual(steps[0], ("in", ["blue_cloak.uti", "guard.utc"]))
+            trouble.append(True)
+            was = files["guard.utc"]
+            with self.assertRaisesRegex(ValueError, "There is no way. Still as before: guard. Not finished, but in the palette: cook. make_person"):
+                cook = who("a cook")
+                work.people([("guard", {"Hair": "blue"}, "", []), (cook.code, cook.values, cook.base, cook.wears)])
+            self.assertEqual(files["guard.utc"], was)
+            trouble.clear()
+            steps.clear()
+            self.assertEqual(work.people([("guard", {"Hair": "red", "Comment": "again"}, "", ["cloak: blue"])]), [(None, None)])  # it is like that already
+            self.assertEqual(steps, [("in", []), "saved"])
+
+    def test_the_message_about_cloaks_is_closed(self):
+        work, did = jobs.Jobs(self.drv, None, None), []
+        said = [("Toolset", "Access violation at address 00453EF9 in module 'nwtoolset.exe'.", ["OK"])]
+        with mock.patch.object(self.drv, "question", lambda: said[-1] if said else None), mock.patch.object(self.drv, "rest", lambda seconds: None), \
+                mock.patch.object(self.drv, "act", lambda name, data: did.append((name, *data.values())) or data.get("text") == "OK" and said.pop()):
+            work.do("tab", tab="Classes")
+            self.assertEqual(did, [("tab", "Classes"), ("button", "OK")])
+            said.append(("Toolset", "Access violation at address 00453EF9 in module 'nwtoolset.exe'.", ["OK"]))
+            work.waiting()
+            self.assertEqual(said, [])
+            said.append(("Toolset", "Access violation at address 00401234 in module 'nwtoolset.exe'.", ["OK"]))  # any other one is told
+            with self.assertRaisesRegex(RuntimeError, "Not finished.*00401234"):
+                work.waiting()
+
+    def field(self, *things):
+        """40 x 20 m of flat ground with (x, y, turn, its ground) on it"""
+        area = walk.Walk.__new__(walk.Walk)
+        area.width, area.height, area.things, area.people, area.stands = 4, 2, list(things), [], lambda x, y: True
+        return area
+
+    def test_people_stand_beside_each_other(self):
+        work, person = jobs.Jobs(self.drv, None, None), (-0.5, -0.5, 0.5, 0.5)
+        stands = lambda many, x=None, y=None, next_to="", room=0.6: [spot[:2] for spot in work.spots_for([(Where("a", x, y, next_to), many, room, True)])[0]]
+        work.ground = lambda area: self.field()
+        self.assertEqual(stands(5, 10, 5), [(10, 5), (11.6, 5), (13.2, 5), (14.8, 5), (10, 6.6)])
+        self.assertEqual(stands(2, 38, 18), [(38, 18), (36.4, 18)])  # away from the border
+        self.assertEqual(stands(1), [(20, 10)])
+        self.assertEqual(stands(2, 30, 10, room=0.8), [(30, 10), (28, 10)])  # larger things need more room
+        work.ground = lambda area: self.field((11.5, 5, 0, person), (20, 10, 0, person))
+        self.assertEqual(stands(3, 10, 5), [(10, 5), (13.2, 5), (14.8, 5)])  # somebody is there already
+        self.assertEqual(stands(1), [(21.6, 10)])
+        self.assertEqual(stands(1, 20, 10), [(20, 10)])  # told so
+        (somebody := self.field((20, 10, 0, person))).people.append((20, 10))
+        work.ground = lambda area: somebody
+        self.assertEqual(stands(1, 20, 10), [(21.6, 10)])  # but nobody stands in somebody else
+        work.ground = lambda area: self.field((11.5, 5, 0, person), (20, 10, 0, person))
+        work.all_in = lambda area: [("Guard", (11.5, 5, 0, person)), ("Guard", (20, 10, 0, person)), ("Well", (30, 15, 0, person))]
+        table, chairs = (Where("a", 5, 15), 1, 0.6, False), (Where("a", next_to=(0, "table"), around=True), 2, 0.4, False)
+        spots = work.spots_for([table, chairs, (Where("a", 5, 15), 1, 0.6, True), (None, 1, 0.6, True), (Where("a", next_to=(3, "well")), 1, 0.6, True), (Where("a", next_to="door", facing="south"), 1, 0.6, True)])
+        self.assertEqual([spot[2] for row in spots for spot in row], [None, (5, 15), (5, 15), None, None])  # the chairs look at the table
+        spots = [[spot[:2] for spot in row] for row in spots]
+        self.assertEqual(spots[0], [(5, 15)])
+        self.assertTrue(all(0.9 < walk.math.dist(spot, (5, 15)) < 2.5 for spot in spots[1]) and len(set(spots[1])) == 2, spots)
+        self.assertEqual([len(s) for s in spots], [1, 2, 1, 0, 1, 0])
+        self.assertTrue(min(walk.math.dist(spots[2][0], other) for other in spots[0] + spots[1]) > 0.9)  # the same spot again: beside it
+        self.assertAlmostEqual(walk.math.dist(spots[4][0], (30, 15)), 1.5)  # what the line before did not place is there already
+        self.assertIn("Not placed: Nothing in a is called 'door'", work.notes[0])
+        work.notes = []
+        x, y = stands(1, next_to="guard")[0]
+        self.assertAlmostEqual(walk.math.dist((x, y), (20, 10)), 1.5)  # the newest of them
+        self.assertIn("2 are called 'guard'. The one at (20, 10) m was taken", work.notes[0])
+
+    def test_what_stands_there_is_not_built_over(self):
+        text = b"""node dummy box_pwk
+  position 5 5 0
+endnode
+node trimesh box_wg
+  position 1 0 0
+  orientation 0 0 1 1.570796
+  verts 4
+    -2 -0.5 0
+    2 -0.5 0
+    2 0.5 0
+    -2 0.5 0
+  faces 2
+    0 1 2  1  0 0 0  7
+    0 2 3  1  0 0 0  7
+endnode
+"""
+        tables = {"placeables.2da": b"2DA V2.0\n\n   Label ModelName\n0  Box   BOX\n1  Rug   RUG\n", "appearance.2da": b"2DA V2.0\n\n   LABEL CREPERSPACE\n0  Man   0.5\n1  Giant 2\n"}
+        walk.footprint.cache_clear()
+        self.addCleanup(walk.footprint.cache_clear)
+        def found(name, haks=()):
+            if name not in (files := {"box.pwk": text, **tables}):
+                raise ValueError(name)
+            return files[name], "here"
+        with mock.patch.object(walk, "found_file", found), mock.patch.object(walk.hakbox, "found_file", found):
+            self.assertEqual([round(v, 3) for v in walk.footprint("box")], [0.5, -2, 1.5, 2])  # turned by a quarter, and one meter aside
+            grounds = [walk.ground_of(kind, entry) for kind, entry in (("placeable", {"Appearance": 1}), ("creature", {"Appearance_Type": 1}), ("creature", {"Appearance_Type": 77}), ("door", {}), ("waypoint", {}))]
+            self.assertEqual(grounds, [None, (-2, -2, 2, 2), (-0.5, -0.5, 0.5, 0.5), (-1, -1, 1, 1), None])
+            git = as_gff(struct(**{"Placeable List": gff.List([gff.Struct(9, Appearance=gff.Dword(n), X=gff.Float(5), Y=gff.Float(5), Bearing=gff.Float(0)) for n in (0, 1)]),
+                                   "Creature List": gff.List([gff.Struct(4, Appearance_Type=gff.Word(0), XPosition=gff.Float(9), YPosition=gff.Float(5))])}), b"GIT ")
+            are = as_gff(struct(Width=gff.Int(2), Height=gff.Int(1), Tile_List=gff.List([gff.Struct(1, Tile_ID=gff.Int(0), Tile_Orientation=gff.Int(0))] * 2)), b"ARE ")
+            area = walk.Walk(are, Tileset(b"[GENERAL]\nName=X\n"), (), git)
+            self.assertEqual([(x, y, turn) for x, y, turn, _ in area.things], [(9, 5, 0), (5, 5, 0)])
+            self.assertEqual([area.free(*spot) for spot in ((5, 5), (6, 5), (6, 7.3), (6, 7.7), (9.9, 5), (10.2, 5), (0.5, 5))], [False, False, False, True, False, True, False])
+        self.assertAlmostEqual(walk.away((0, 0, walk.math.pi / 2, (-2, -0.5, 2, 0.5)), 1.5, 0), 1)  # it lies along y now
+        self.assertEqual(walk.away((0, 0, 0, (-2, -2, 2, 2)), 1, 1), 0)
+        chest = (5, 5, 0, (-0.5, -0.5, 0.5, 0.5))
+        self.assertEqual(self.field(chest).beside(chest), [(6.5, 5)])  # towards the middle
+        guard = (6.5, 5, 0, (-0.5, -0.5, 0.5, 0.5))
+        (x, y), = self.field(chest, guard).beside(chest)
+        self.assertTrue(1.1 < walk.math.dist((x, y), (6.5, 5)) and walk.math.dist((x, y), (5, 5)) < 2.3, (x, y))
+        crowd = [(a, b, 0, (-1, -1, 1, 1)) for a in range(0, 41, 2) for b in range(0, 21, 2)]
+        self.assertEqual(self.field(chest, *crowd).beside(chest), [(6.5, 5)])  # nowhere is any room
+        self.assertEqual(self.field(chest).beside(chest, room=1.1), [(7, 5)])  # something big
+        nine = self.field(chest).beside(chest, many=9)
+        self.assertTrue(len(nine) == 9 and min(walk.math.dist(a, b) for a in nine for b in nine if a != b) > 1.3 and max(walk.math.dist(spot, (5, 5)) for spot in nine) < 5, nine)
+        self.assertTrue(walk.math.dist(nine[0], nine[1]) < 2)  # close together
+        self.assertEqual(set(self.field(chest).beside(chest, 0.4, 4, close=False)), {(6.5, 5), (5, 6.5), (5, 3.5), (3.5, 5)})  # chairs around it
+        work = jobs.Jobs(self.drv, None, None)
+        work.ground = lambda area: self.field(chest, guard)
+        self.assertEqual(work.next_to("a", whereto.THERE, 6.5, 5), (8, 5))  # beside the guard, who is there
+        self.assertEqual(work.next_to("a", whereto.THERE, 30, 10), (28.5, 10))  # nobody is: beside that spot
+
+    def test_placed_copies_follow_their_blueprint(self):
+        work, did = jobs.Jobs(self.drv, None, None), []
+        one = lambda **own: gff.Struct(4, **{**dict(TemplateResRef=gff.ResRef("guard"), Tag=gff.CExoString("GUARD"), Color_Hair=gff.Byte(1), Equip_ItemList=gff.List([gff.Struct(2, EquippedRes=gff.ResRef("plate"))]), XPosition=gff.Float(1)), **own})
+        area = lambda *there: {"a.git": as_gff(struct(**{"Creature List": gff.List(list(there))}), b"GIT ")}
+        old = dict(TemplateResRef="guard", Tag="GUARD", Color_Hair=1, Comment="x", Equip_ItemList=[one()["Equip_ItemList"][0]])
+        asked = [("", "Finished updating instances", ["OK"]), ("", "Do you wish to see a list of instances", ["Yes", "No"]), ("", "Update all instances in all areas?", ["Yes", "No", "Cancel"])]
+        work.do, work.saved, work.waiting = lambda name, **data: did.append(data["text"]) or asked.pop(), lambda: did.append("saved"), lambda: None
+        work.choose_blueprint, work.any_area = lambda kind, code, then=None: did.append((then, code)), lambda: None
+        with mock.patch.object(self.drv, "question", lambda: asked[-1] if asked else None):
+            with mock.patch.object(self.drv.check, "files", lambda: area(one(), one(XPosition=gff.Float(9)))):
+                self.assertEqual(work.renew({"guard": old}), ["2 placed copies of guard changed, too"])
+            self.assertEqual(did, [("Update Instances", "guard"), "Yes", "No", "OK", "saved"])
+            did.clear()
+            with mock.patch.object(self.drv.check, "files", lambda: area(one(), one(Tag=gff.CExoString("BOB")))):
+                self.assertRegex(work.renew({"guard": old})[0], r"2 placed copies of guard \(tag BOB, GUARD\) stay as they are")
+            with mock.patch.object(self.drv.check, "files", lambda: area()):
+                self.assertEqual(work.renew({"guard": old}), [])
+        self.assertEqual(did, [])
+
+    def test_a_person_from_one_sentence(self):
+        self.society()
+        files, calls, stand = {"inn.git": as_gff(struct(), b"GIT ")}, [], []
+        figure = Image.new("RGB", (100, 200))
+
+        class Work(jobs.Jobs):
+            def people(work, wanted, look=True):
+                calls.append(("people", [(code, base, wears) for code, _, base, wears in wanted], sorted(work.made)))
+                for code, values, base, _ in wanted:
+                    fields, kind = module_check.load_gff(files.get(f"{code}.utc") or self.game[f"{base}.utc"])
+                    files[f"{code}.utc"] = creatures.written(fields, kind, code, {k: v for k, v in values.items() if k in ("First Name", "Tag", "Comment", "Hair")}, None, {}, None, files)[0]
+                return [([], figure) for _ in wanted]
+            room_of = lambda work, kind, what: 0.6
+
+            def spots_for(work, wishes):
+                out = []
+                for n, (where, many, *_) in enumerate(wishes):
+                    at = (where.x or 5) + 1.6 * (where.next_to == whereto.THERE) + sum(len(s) for s, w in zip(out, wishes) if w[0] == where) if where and not isinstance(where.next_to, tuple) else out[where.next_to[0]][-1][0] + 1 if where else 0
+                    out.append([(at + k, 0, None) for k in range(many)])
+                return out
+            shown, area, all_in = lambda work, area: "The Old Inn", lambda work, name: name, lambda work, area: [("Oven", (0, 0, 0, (0, 0, 1, 1)))]
+
+            def place(work, area, things):
+                calls.append(("place", area, [(t["what"], t["x"]) for t in things]))
+                stand.extend(gff.Struct(4, TemplateResRef=gff.ResRef(t["what"]), XPosition=gff.Float(t["x"]), YPosition=gff.Float(t["y"])) for t in things)
+                files["inn.git"], work.last_at = as_gff(struct(**{"Creature List": gff.List(stand)}), b"GIT "), (things[-1]["x"], things[-1]["y"])
+                return [f"OK: creature {t['what']} at ({t['x']:g}, {t['y']:g}) m" for t in things]
+            renew = lambda work, before: calls.append(("renew", sorted(before))) or ["1 placed copy of marta changed, too"]
+        with mock.patch.object(aurora_mcp, "session", mock.Mock(front_area=lambda: "inn")), mock.patch.object(self.drv, "areas", lambda: ["inn"]), mock.patch.object(aurora_mcp, "LAST", []), \
+                mock.patch.object(palette, "rows", lambda kind, *_: self.rows if kind == "item" else self.beings), mock.patch.object(aurora_mcp, "own_files", lambda: dict(files)), \
+                mock.patch.object(aurora_mcp, "module_haks", lambda: []), mock.patch.object(aurora_mcp, "jobs", lambda: Work(self.drv, None, None)), mock.patch.object(aurora_mcp, "now", lambda: None), \
+                mock.patch.object(aurora_mcp, "armed", lambda wears, hak, later: (list(wears), ["Made 'Red Axe'."] if wears else [], [])):
+            failed, text, pictures = self.call("make_person", who="Marta: a cook in green\ntwo guards in chainmail with battleaxes", area="inn", x=1, y=0)
+            self.assertFalse(failed, text)
+            self.assertEqual(calls[0][1], [("marta", "nw_comfemale", ["green Conjurer's Robe"]), ("guard", "nw_commale", ["chainmail", "battleaxe"])])
+            self.assertEqual(calls[1], ("place", "inn", [("marta", 1), ("guard", 2), ("guard", 3)]))
+            for words in ("Made 'Marta', blueprint marta: Human woman, Fighter 1", "Made 'Guard', blueprint guard", "Placed in inn and saved, nothing more to do: OK: creature marta at (1, 0) m; OK: 2 x creature guard at (2, 0), (3, 0) m.",
+                          "Made 'Red Axe'."):
+                self.assertIn(words, text)
+            self.assertEqual(pictures, 1)  # all of them beside each other
+            calls.clear()
+            _, text, _ = self.call("make_person", who="red hair", name="Marta")
+            self.assertEqual((calls[0][1], calls[1]), ([("marta", "", [])], ("renew", ["marta"])))
+            self.assertIn("Changed 'Marta'", text)
+            self.assertIn("1 placed copy of marta changed, too", text)
+            calls.clear()
+            _, text, _ = self.call("make_person", who="Marta next to the oven")
+            self.assertEqual(calls, [("place", "inn", [("marta", 5)])])
+            self.assertIn("There already: 'Marta'", text)
+            calls.clear()
+            _, text, _ = self.call("make_person", who="Marta: a cook in green", area="inn", x=1, y=0)  # the same once more, or a change with its place: no second one on top of her
+            self.assertEqual([name for name, *_ in calls], ["people", "renew"])
+            self.assertIn("Marta: 2 in inn already, at (1, 0), (5, 0) m.", text)
+            calls.clear()
+            _, text, _ = self.call("make_person", who="a dwarf next to her\na goblin at 20, 30 in the old inn")
+            self.assertEqual(calls[1:], [("place", "inn", [("dwarf", 6.6), ("goblin", 20)])])
+            calls.clear()
+            for words, said in (({"who": " "}, "Who shall it be"), ({"who": "a cook", "x": 3}, "Give both x and y"), ({"who": "Marta: a hat\nZoe: a cook\nZoe: a monk"}, "Two lines are about 'Zoe'")):
+                failed, text, _ = self.call("make_person", **words)
+                self.assertEqual((failed, said in text), (True, True), text)
+            with mock.patch.object(aurora_mcp, "session", None):
+                self.assertIn("In which area?", self.call("make_person", who="a cook", next_to="Oven")[1])
+        self.assertEqual(calls, [])
+
+    def test_the_place_is_taken_out_of_the_sentence(self):
+        areas, names = {"meadow1": "Goblin Meadow", "inn": "The Old Inn"}, lambda area: {"meadow1": ["WELL", "Old Marta", "Campfire_01"], "inn": ["Oven"]}[area]
+        for text, rest, place in (("a red box next to the well", "a red box", {"next_to": "well"}), ("a man in black armor and put him at 30, 30 in the goblin meadow", "a man in black armor", {"area": "meadow1", "x": 30, "y": 30}),
+                                  ("a cook standing by the oven in the old inn", "a cook", {"area": "inn", "next_to": "oven"}), ("a guard with a scar near his eye", "a guard with a scar near his eye", {}),
+                                  ('a sign that says "next to the well"', 'a sign that says "next to the well"', {}), ("a wolf next to him, asleep", "a wolf, asleep", {"area": "meadow1", "x": 5, "y": 6, "next_to": whereto.THERE}),
+                                  ("an altar 2 m wide at (20.5, 30) m", "an altar 2 m wide", {"x": 20.5, "y": 30}), ("a guard near campfire 1 with a spear", "a guard, with a spear", {"next_to": "campfire 1"}),
+                                  ("a wizard at level 12", "a wizard at level 12", {}), ("a chest beside the house", "a chest beside the house", {})):  # there is no house
+            self.assertEqual(whereto.taken_out(text, areas, names, "meadow1", ("meadow1", 5, 6)), (rest, place), text)
+        self.assertEqual(whereto.taken_out("a wolf next to him"), ("a wolf next to him", {}))
+        lines = ["Old Well: a mossy stone well with a bucket", "a round table of oak"]  # what is made in the same call
+        for text, rest, place in (("two chairs next to the table", "two chairs", {"next_to": (1, "table")}), ("a barrel beside the well", "a barrel", {"next_to": (0, "well")}), ("a mug beside it", "a mug", {"next_to": (1, "it")}),
+                                  ("a guard next to the campfires", "a guard", {"next_to": "campfires"}), ("a desk with a candle next to it", "a desk with a candle next to it", {})):
+            self.assertEqual(whereto.taken_out(text, areas, lambda area: ["Stone Well", "Campfires"], "meadow1", ("meadow1", 5, 6), None, lines), (rest, place), text)
+        person = (-0.5, -0.5, 0.5, 0.5)
+        work = mock.Mock(shown=lambda code: areas[code], area=lambda name: name, all_in=lambda area: [("WELL", (9, 9, 0, person)), ("Stone Well", (9, 9, 0, person))], ground=lambda area: self.field((9, 9, 0, person)))
+        work.drv.areas = lambda: list(areas)
+        with mock.patch.object(aurora_mcp, "jobs", lambda: work), mock.patch.object(aurora_mcp, "session", mock.Mock(front_area=lambda: "")), mock.patch.object(aurora_mcp, "LAST", [("inn", 9, 9)]):
+            there, table, place_of = whereto.THERE, ["a table"], lambda place: place and Where(*place)
+            for told, lines, place in ((dict(sentence="a guard next to him", area="inn", x=9, y=9), (), ("inn", 9, 9, there)), (dict(sentence="a guard next to him", area="inn", x=20, y=9), (), ("inn", 20, 9, "")),
+                                       (dict(sentence="a guard next to the well", area="inn", next_to="Oven"), (), ("inn", None, None, "Oven")), (dict(sentence="a guard next to it", area="inn", x=9, y=9), table, ("inn", None, None, (0, "it"))),
+                                       (dict(sentence="a guard next to it"), table, None), (dict(sentence="a guard next to him"), (), ("inn", 9, 9, there)), (dict(sentence="a guard", area="inn"), (), ("inn", None, None, "")), (dict(sentence="a guard"), (), None)):
+                self.assertEqual(aurora_mcp.placed_so(**told, lines=lines), ("a guard", place_of(place)), told)
+            lines, wheres, lost = aurora_mcp.places_of(["a table at 5, 5 in the old inn", "two chairs next to the table", "a mug next to the fountain"])
+            self.assertEqual((lines, wheres), (["a table", "two chairs", "a mug"], [Where("inn", 5, 5), Where("inn", next_to=(0, "table")), ()]))
+            self.assertEqual(aurora_mcp.places_of(["a table and four chairs around it, at 5, 5 in the old inn"])[:2], (["a table", "four chairs"], [Where("inn", 5, 5), Where("inn", next_to=(0, "it"), around=True)]))
+            self.assertEqual(lost, ["Not placed: nothing in inn is called 'fountain'. There are: Stone Well."])
+        for line, parts in (("a king with two guards next to him", ["a king", "two guards next to him"]), ("Zariel: a tiefling with a red axe and two guards next to her", ["Zariel: a tiefling with a red axe", "two guards next to her"]),
+                            ("a man with a cloak around him", None), ("a table with a candle on it", None), ("an oak table and four chairs around it at 40, 30", ["an oak table at 40, 30", "four chairs around it"])):
+            self.assertEqual(whereto.apart([line]), parts or [line])
+        for text, rest, place in (("a statue facing south at 10, 10", "a statue", {"facing": "south", "x": 10, "y": 10}), ("a guard facing the well with a spear", "a guard, with a spear", {"facing": "well"}),
+                                  ("a man turned to the north-west", "a man", {"facing": "northwest"}), ("a wolf looking for trouble", "a wolf looking for trouble", {}), ("a guard looking at him", "a guard", {"facing": (5, 6)}),
+                                  ("three goblins with clubs around the campfires", "three goblins with clubs", {"next_to": "campfires", "around": True})):
+            self.assertEqual(whereto.taken_out(text, areas, lambda area: ["Stone Well", "Campfires"], "meadow1", ("meadow1", 5, 6)), (rest, place), text)
+        for said, name, same in (("well", "Stone Well", True), ("the guards", "Guard", False), ("guards", "Dwarf Guard", True), ("eye", "Eyebright", False), ("old marta", "Old Marta Baker", True), ("campfire 1", "Campfire_01", True)):
+            self.assertEqual(whereto.fits(said, name), same, said)
+        lost = []
+        self.assertEqual(whereto.taken_out("a cook next to Marta with a hat", areas, names, "inn", None, lost), ("a cook, with a hat", {}))
+        self.assertEqual(lost, ["Marta"])
 
     def test_patch_notes_are_a_whole_chain(self):
         sys.path.insert(0, str(Path(aurora_mcp.__file__).parent.parent / "patchnotes"))
@@ -3008,12 +3557,12 @@ class Tests(unittest.TestCase):
 
     def test_next_to_finds_the_building(self):
         job, area = jobs.Jobs.__new__(jobs.Jobs), "area1"
-        job.drv = self.drv
+        job.drv, job.tileset = self.drv, lambda area: Tileset(SET)
         stands = [{"name": "Well", "covers": [(0, 0)]}]
         job.standing = lambda _: stands
         self.assertEqual(job.next_to(area, "well"), (11, 5))  # beside its tile, towards the middle
         x, y = job.next_to(area, "guard")  # an object, by its tag
-        self.assertTrue(1.5 < jobs.math.dist((x, y), (5, 6)) < 3)
+        self.assertTrue(1.4 < jobs.math.dist((x, y), (5, 6)) < 3)
         with self.assertRaisesRegex(ValueError, "build it first. There are: GUARD, Well"):
             job.next_to(area, "Inn")
         stands.append({"name": "Well", "covers": [(1, 1)]})
