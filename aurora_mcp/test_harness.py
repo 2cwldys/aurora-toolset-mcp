@@ -1977,6 +1977,12 @@ class Tests(unittest.TestCase):
         self.assertEqual(notes.unexplained([code], "Faster\n\nPatch-Notes: skip only a comment"), [])
         self.assertEqual(notes.unexplained(["aurora_mcp/test_harness.py", "README.md", "nwntilemaker/tools/test/a.test.js"], "Tests"), [])
         self.assertEqual(notes.unexplained(["submodules/baku"], "Newer"), ["submodules/baku"])
+        # code that is committed after the newest note is in no note, however it is published
+        shapes, before = "aurora_mcp/shapebox.py", [("The note", [note, "patchnotes/README.md"]), ("Older", ["aurora_mcp/glb.py"])]
+        self.assertEqual(notes.late(before, note), [])
+        self.assertEqual(notes.late([("Docs", ["docs/USING.md"]), ("A test\n\nPatch-Notes: skip a test", [code]), *before], note), [])
+        self.assertEqual(notes.late([("Finer", [shapes]), ("Faster", [code, shapes]), *before], note), [shapes, code])
+        self.assertEqual(notes.late([("An old note corrected", [shapes, "patchnotes/0002-in-the-background.md"]), *before], note), [shapes])
 
     def test_docs_make_a_whole_wiki(self):
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "docs"))

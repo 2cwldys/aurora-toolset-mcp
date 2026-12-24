@@ -8,3 +8,4 @@
 *.whl binary
 *.zip binary
 *.yml text eol=lf
+.githooks/* text eol=lf

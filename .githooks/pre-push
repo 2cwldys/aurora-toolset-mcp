@@ -1,0 +1,6 @@
+#!/bin/sh
+# Nothing is published without its patch note. Turn it on once: git config core.hooksPath .githooks
+root=$(git rev-parse --show-toplevel) || exit 0
+python="$root/runtime/python.exe"
+[ -x "$python" ] || python=python3
+exec "$python" "$root/patchnotes/notes.py" check

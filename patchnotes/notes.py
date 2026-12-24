@@ -3,10 +3,11 @@
 
     runtime\\python.exe patchnotes\\notes.py new "Short title"     start the next note, then fill it in
     runtime\\python.exe patchnotes\\notes.py index                 write the list in patchnotes\\README.md again
-    runtime\\python.exe patchnotes\\notes.py check [--base REV]    is the chain whole? With --base: did code change since then without a note?
+    runtime\\python.exe patchnotes\\notes.py check [--base REV]    is the chain whole, and is every change of the code in it? --base: also since that commit
 
-GitHub runs the check on every push. A change that nobody will notice (a comment, a test) can say why in its commit message instead,
-on a line of its own:  Patch-Notes: skip <the reason>
+Code that is committed after the newest note is in no note, so the check fails: commit the note last, or together with the code. GitHub runs it on
+every push, and git runs it before one after  git config core.hooksPath .githooks
+A change that nobody will notice (a comment, a test) can say why in its commit message instead, on a line of its own:  Patch-Notes: skip <the reason>
 Python 3 standard library only.
 """
 import argparse
@@ -89,6 +90,22 @@ def unexplained(changed, messages):
     return [name for name in changed if CODE.match(name) and not TESTS.search(name)]
 
 
+def commits():
+    """[(message, [files])], the newest first. Merges are left out: what they bring is there by itself"""
+    rows = git("log", "-n", "400", "--no-merges", "--name-only", "--format=%x00%B%x01").split("\0")[1:]
+    return [(message, [name for name in files.split("\n") if name]) for message, files in (row.split("\1") for row in rows)]
+
+
+def late(commits, newest):
+    """The code that changed after the newest note was written: no note tells about it"""
+    files = []
+    for message, changed in commits:
+        if newest in changed:
+            break
+        files += unexplained([name for name in changed if not name.startswith("patchnotes/")], message)
+    return list(dict.fromkeys(files))
+
+
 def new(title):
     last, slug = notes()[-1], re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:50].strip("-")
     path = HERE / f"{last[0] + 1:04}-{slug}.md"
@@ -112,6 +129,17 @@ def main():
         readme(write=True)
         return 0
     wrong = chain()
+    try:
+        rows = commits()
+        there = {name for _, files in rows for name in files}
+        newest = next((path for _, path in reversed(notes()) if path.relative_to(ROOT).as_posix() in there), None)
+        if newest and (files := late(rows, newest.relative_to(ROOT).as_posix())):
+            wrong.append(f"Code changed after the newest note that is committed, {newest.name}: " + ", ".join(files[:12]) + '\nStart a note for it, and commit it: '
+                         'python patchnotes/notes.py new "Short title"')
+    except (OSError, subprocess.CalledProcessError) as err:
+        if args.base:
+            raise
+        print(f"Without git, only the notes themselves are checked ({type(err).__name__})")
     if args.base and args.base.strip("0"):  # only zeros: a new branch, nothing to compare with
         files = unexplained(git("diff", "--name-only", f"{args.base}...HEAD").split("\n"), git("log", "--format=%B", f"{args.base}..HEAD"))
         if files:
