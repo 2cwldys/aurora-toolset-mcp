@@ -1,11 +1,12 @@
 # New and changed tilesets
-First see whether an existing one does it: `list_tilesets`, `describe_tileset` with pictures (guide `terrain`). If not, there are three ways:
+First see whether an existing one does it: `list_tilesets`, `describe_tileset` with pictures (guide `terrain`). If not, there are these ways:
 
 | The person wants | Way |
 |---|---|
 | A few new buildings in a tileset, fewer in its palette, or another look of its ground | change it: `change_tileset` without a code |
 | A tileset of their own that is mostly like an existing one | base it on that: `change_tileset` with `code` and `title` |
 | A world of its own | make it from nothing: `make_tileset` |
+| A building, cave or gate IN a cliff, a castle or city wall, at or over water, over a road | `study_places`, Blender, `build_into`: see "Difficult places" |
 
 ## Change one, or base a new one on it
 1. `describe_tileset(base)`: its buildings, kinds of ground, and the names of its ground pictures.
@@ -26,6 +27,31 @@ First see whether an existing one does it: `list_tilesets`, `describe_tileset` w
 4. `add_haks([hak], on_top=True)`; if the module has the hak already, `close_toolset` and `open_module`. Then `new_area` with the code, or `place`.
 Nothing is ever moved or taken out of a tileset, because areas count its tiles: old areas stay as they are. The files of the game and of
 other haks are not touched. Without a code the change holds in every module that has your hak, and only there.
+
+## Difficult places: in a cliff, a castle, a wall, the water
+A finished house can't be pushed into a cliff: the rock would show in its rooms and its door would be blocked. `build_into` makes a new tile instead: a copy
+of the tileset's own cliff or wall with the building set into it. It joins the palette and fits wherever the tileset has that kind of place.
+
+1. `study_places(base)` lists the kinds: "cliff", "cliff corner", "cliff inner corner", "Goodcastle beside Cobble", "Wall", "Water beside Grass", "Road" ...
+   `study_places(base, place)` measures one: how high the ground is at the front and the back, where the steep face stands, what can be walked on, and the names
+   of the pictures there and on the tileset's houses. It writes a .glb of the place. `wide` puts tiles side by side for a large building; `front` and `behind`
+   add rows of open ground, such as for a deep cave.
+2. In Blender: `file` import that .glb and model around it. The front with the low ground looks to -y. Don't move its `place_...` objects; whether you export them doesn't matter.
+   - Name materials after pictures of the place, `game:ttr01_dirt01`: rock beside rock then looks the same, also its tint. Roofs, walls and beams take those of the houses.
+   - What goes into the rock goes in at least half a meter, so that no gap shows where the rock is uneven. A roof ends inside the rock, not before it.
+   - These names are helpers and not seen: **`door_1`** a thin box where the game's door stands. Your model has the dark doorway of 2 x 3 x 1.4 m behind it, and the rock
+     there is cut away for you. **`cut_1`** a closed box: rock, wall and ground inside it go, for a cave or a passage. **`walk_stone_1`**, `walk_wood_...`, `walk_dirt_...`
+     a floor, ramp or steps to walk on, one surface, its edge on the ground and nowhere steeper than stairs. **`block_1`** where nobody gets through.
+   - Whatever is cut open must be closed by your model: sides, ceiling and back of a cave, with the faces to the one who looks in (`shading=face_orientation`).
+   - One floor above each spot: the game can't walk over and under the same place. A bridge is walked over, a gate walked through.
+3. `build_into(base, hak, name, place, model, doors=[..])`, with the same `wide`, `front` and `behind`. Read every line and look at the picture: **green** is where people
+   walk, **red** is blocked, yellow lines are doors. A line with WRONG has to be repaired, also "one looks into nothing". Plants and rocks that stuck out of the walls or
+   stood before the door are gone by themselves. Where the ground falls away under the walls a foundation goes down to it.
+4. `add_haks([hak], on_top=True)`, or `close_toolset` and `open_module` if the module has the hak already. The ground has to be there first: `shape_terrain` raises
+   a cliff, paints GoodCastle or Water, or draws the Wall as a path. Then `where_fits` and `place` with the turns it says, and `place` a door like at any house.
+5. The same name again renews the building wherever it stands. Another kind of place needs another name: "Lodge at the cliff", "Lodge at the corner".
+
+Only one spot, and nothing has to be open or walked on, such as a lean-to before the rock or a balcony on a castle? A placeable is quicker: `make_placeable` (guide `models`).
 
 ## Make one from nothing
 The tile maker in `nwntilemaker` turns a design into a complete tileset: ground, walls, doors, cliffs, roads, and buildings from Blender.

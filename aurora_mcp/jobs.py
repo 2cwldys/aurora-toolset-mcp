@@ -278,7 +278,8 @@ class Jobs:
     # ---- placing -------------------------------------------------------------
     def place(self, area, things):
         area, done = self.area(area), []
-        doors = self.objects(area, "door") if any(thing.get("kind", "building") == "building" for thing in things) else None
+        houses = [thing.get("kind", "building") == "building" for thing in things]
+        doors, standing = (self.objects(area, "door"), len(self.standing(area))) if any(houses) else (None, 0)
         try:
             for thing in things:
                 if thing.get("next_to") and done:
@@ -290,6 +291,12 @@ class Jobs:
                 raise RuntimeError(f"Placed and saved: {'; '.join(text for text, _ in done)}. Then: {err}") from err
             raise
         self.saved()
+        lost = [n for n, (_, check) in enumerate(done) if houses[n] and not check()]
+        if lost and len(self.standing(area)) == standing + sum(houses) - len(lost):  # it stands nowhere else either, so the click went by
+            self.drv.view = None
+            for n in lost:
+                done[n] = self.place_one(area, things[n])
+            self.saved()
         if doors is not None and not any(thing.get("kind") == "door" for thing in things):
             for tag, x, y in self.objects(area, "door"):
                 if (tag, x, y) not in doors:
@@ -325,11 +332,9 @@ class Jobs:
                                  + self.fitting(land, group, x, y)
                                  + (' With "prepare": true the ground there would be raised or painted for it first.'
                                     if not thing.get("prepare") and self.ready_for(land, group, int(x), int(y), turns) else ""))
-            self.view(area)
             follows = land.group_problem(group, int(x), int(y), turns, exact=True)
-            name = self.choose_building(entry)
-            self.do("click_world", spots=[{"x": int(x), "y": int(y), "z": self.meters_up(land, (x + 0.5) * TILE, (y + 0.5) * TILE)}],
-                    mode="tile", turns=turns or None)
+            name = self.click(area, lambda: self.choose_building(entry), [{"x": int(x), "y": int(y), "z": self.meters_up(land, (x + 0.5) * TILE, (y + 0.5) * TILE)}],
+                              mode="tile", turns=turns or None)
             return f"{name} at tile ({x:g}, {y:g})" + (f", turned {turns}x" if turns else "") + (
                 f". The ground there changed for it: {follows}" if follows else "") + before, lambda: any(
                 b["tile"] == [int(x), int(y)] and b["turns"] == turns and same_look(land.set, b["group"], group) for b in self.standing(area)) and "OK"
@@ -337,8 +342,13 @@ class Jobs:
             raise ValueError(f"kind is building, {', '.join(KINDS)}, not {kind!r}")
         kind = self.right_kind(kind, thing["what"])
         folder = KINDS[kind][1]
+        land = self.land(area)
+        spots = [(x, y, self.meters_up(land, x, y))]
         if kind == "door":
-            x, y = self.free_slot(area, x, y)
+            slot = self.free_slot(area, x, y)
+            x, y, way = slot["x"], slot["y"], math.radians(slot["facing"] - 90)
+            # a step before the door: in some doorways the toolset finds no ground to stand on, and then it places nothing
+            spots = [(x + step * math.cos(way), y + step * math.sin(way), slot["z"]) for step in (0.7, 0, -0.7)]
         if kind == "creature":
             ground = walk.Walk(self.drv.check.files()[f"{area}.are"], self.tileset(area), content.in_module(self.drv.check)[0])
             if not (spot := ground.nearest(x, y)):
@@ -346,12 +356,16 @@ class Jobs:
             if spot != (x, y):
                 self.notes.append(f"At ({x:g}, {y:g}) m nobody can stand, so {thing['what']} is at the nearest free spot.")
                 x, y = spot
+                spots = [(x, y, self.meters_up(land, x, y))]
         self.view(area)
         rows, old = ["Areas", self.shown(area), folder], self.objects(area, kind)
         before = self.desk.branch_rows(self.tree(True), rows)
-        name = self.choose_blueprint(kind, thing["what"])
-        self.do("click_world", spots=[{"x": x, "y": y, "z": self.meters_up(self.land(area), x, y)}], mode="meters")
-        self.waiting()
+        for spot in spots if len(spots) > 1 else spots * 2:
+            name = self.click(area, lambda: self.choose_blueprint(kind, thing["what"]), [dict(zip("xyz", spot))], mode="meters")
+            self.waiting()
+            if self.one_more(rows, before):
+                break
+            self.drv.view = None  # the brush may be stuck, and setting up the view again frees it
         if wishes:
             after = self.desk.branch_rows(self.tree(True), rows)
             new = [row for row in after if row not in before]
@@ -361,6 +375,28 @@ class Jobs:
             self.edit([*rows, new[0][0]], wishes, number=same.index(new[0]) + 1 if len(same) > 1 else None)
         return f"{kind} {name} at ({x:g}, {y:g}) m" + (f", {json.dumps(wishes)}" if wishes else ""), lambda: landed(
             old, self.objects(area, kind), (x, y), wishes.get("Tag"))
+
+    def click(self, area, brush, spots, **how):
+        """Choose what is on the brush, and click in the area. While an area is still opening its view can change by itself: then nothing was clicked yet,
+        and the view is set up again. -> what brush() says"""
+        for last in (False, True):
+            self.view(area)
+            name = brush()
+            try:
+                self.do("click_world", spots=spots, **how)
+                return name
+            except RuntimeError as err:
+                if last or "Nothing was clicked" not in str(err):
+                    raise
+                self.drv.view = None
+
+    def one_more(self, rows, before):
+        """Whether the module's list has a new row there, as soon as it does"""
+        for _ in range(8):
+            if len(self.desk.branch_rows(self.tree(True), rows)) > len(before):
+                return True
+            self.desk.panic.sleep(0.12)
+        return False
 
     def next_to(self, area, name, x=None, y=None):
         """A spot beside a building or object, on the side of the middle of the area."""
@@ -453,20 +489,21 @@ class Jobs:
             return ["The ground is like that already.", *notes]
         for attempt in range(3):  # painting can change what is next to it: compare with the plan, and do the rest again
             now = self.land(area)
+            if attempt:  # now and then the toolset's brush stays where it last painted. Setting up the view again frees it
+                self.drv.view = None
             now.corner, now.edge = dict(goal.corner), dict(goal.edge)
             now.remove = [t for t in goal.remove if t in now.fixed]
             for brush, button, spots in now.clicks():
-                self.view(area)
-                self.do("button", text="sbTerrain")
-                hwnd = self.tree(False)
-                row = best(self.desk.branch(hwnd, ["Terrain"]), [now.set.called.get(brush, brush)])
-                if len(row) != 1:
-                    raise RuntimeError(f"No brush {brush!r} in the palette. There are: {', '.join(r[-1] for r in self.desk.branch(hwnd, ['Terrain']))}")
-                self.do("choose", path=row[0])
+                def chosen(brush=brush):
+                    self.do("button", text="sbTerrain")
+                    hwnd = self.tree(False)
+                    row = best(self.desk.branch(hwnd, ["Terrain"]), [now.set.called.get(brush, brush)])
+                    if len(row) != 1:
+                        raise RuntimeError(f"No brush {brush!r} in the palette. There are: {', '.join(r[-1] for r in self.desk.branch(hwnd, ['Terrain']))}")
+                    self.do("choose", path=row[0])
                 for start in range(0, len(spots), 100):
-                    self.do("click_world", spots=[{"x": within(x, now.width), "y": within(y, now.height), "z": high * now.set.step}
-                                                  for x, y, high in spots[start:start + 100]],
-                            mode="meters", button=button if button != "left" else None)
+                    self.click(area, chosen, [{"x": within(x, now.width), "y": within(y, now.height), "z": high * now.set.step} for x, y, high in spots[start:start + 100]],
+                               mode="meters", button=button if button != "left" else None)
             self.waiting()
             if wanted and (clicks or not attempt):
                 if now.clicks():
@@ -517,11 +554,11 @@ class Jobs:
         """Doors stand only where a building or wall has a place for one: the nearest free one."""
         slots = doors_near(door_slots(self.drv.check.files()[f"{area}.are"], self.tileset(area)),
                            self.drv.check.fields(f"{area}.git", "Door List"))
-        near = sorted((math.dist((s["x"], s["y"]), (x, y)), s["x"], s["y"]) for s in slots if not s["door"])
+        near = sorted((math.dist((s["x"], s["y"]), (x, y)), n) for n, s in enumerate(slots) if not s["door"])
         if not near or near[0][0] > 1.5 * TILE:
             raise ValueError(f"No free place for a door within 15 m of ({x:g}, {y:g}). Free ones: "
-                             f"{[(a, b) for _, a, b in near] or 'none'}. A building must be saved first.")
-        return near[0][1:]
+                             f"{[(slots[n]['x'], slots[n]['y']) for _, n in near] or 'none'}. A building must be saved first.")
+        return slots[near[0][1]]
 
     # ---- properties ------------------------------------------------------------
     def properties(self, what, values):

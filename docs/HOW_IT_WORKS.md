@@ -37,7 +37,15 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `tilebook.py` | What an existing tileset holds, with the names of its palette, its pictures and the original areas made with it |
 | `tilesense.py` | What each tile shows, drawings of tiles, plans and areas, and the look over a finished area |
 | `tilemix.py` | Changes a tileset, or bases a new one on it |
+| `hardplaces.py` | Buildings in cliffs, castles, walls and water: cuts the rock, sets the building in, makes the walk map, and checks doors and gaps |
 | `hakbox.py` | Reads haks and 2da tables, and writes haks of our own |
+| `rulebook.py`, `meanings.py` | What tables and columns mean, what is broken in a hak, and tables of several haks made one |
+| `modeltext.py` | Whole models of the game, binary or text, read, changed and written |
+| `glb.py` | Reads 3D models as Blender exports them, and draws them |
+| `modelbox.py` | New models: placeables, items and armor with their pictures, walk maps, table rows and blueprints |
+| `things.py` | Placeables that move |
+| `monsters.py`, `moves.py`, `voices.py` | New monsters on the bones of one of the game, their movements and their sounds |
+| `sharper.py` | Larger, sharper textures, with the upscaler |
 | `walk.py` | Where a creature can stand, from the tiles' walk maps |
 | `palette.py` | The palettes' names, read from the game's files, which is instant |
 | `original.py` | Puts the copy into the user's module, after they tested it or with `dont_ask.txt` |

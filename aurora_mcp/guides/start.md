@@ -13,7 +13,7 @@ You build only through the toolset's own interface. The file tools read the SAVE
    - terrain (also how to choose and understand a tileset), areas (new areas, light, sound, doors, triggers, waypoints), transitions
    - objects (placing and editing anything), monsters (by level, equipment), creatures (every creature setting), encounters
    - loot, items (custom gear, merchants), module (settings, factions, journal, testing), conversations (also journal and factions), custom_content
-   - tilesets (a new tileset from nothing, one based on an existing one, or changes to one), haks (understand, repair and merge haks and 2da tables)
+   - tilesets (a new tileset from nothing, one based on an existing one, or changes to one; buildings set into cliffs, castles, walls and shores), haks (understand, repair and merge haks and 2da tables)
    - models (new things from Blender or a .glb: placeables, weapons, shields, helmets, armor and other items with their icons, monsters; their movements, sounds and textures; sharper textures for anything of the game)
    - scripts (editor steps), nwscript (language, limits, compiler errors), events (what goes where), recipes (ready code)
 3. If a saved skill below already does a step, `run_skill` it.

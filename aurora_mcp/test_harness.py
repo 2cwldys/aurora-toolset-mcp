@@ -32,9 +32,11 @@ import compiler
 import driver
 import glb
 import hakbox
+import hardplaces
 import jobs
 import land
 import modelbox
+import modeltext
 import monsters
 import moves
 import module_check
@@ -59,7 +61,7 @@ from terrain import Tileset, View, read_corners
 
 
 def glb_of(boxes):
-    """A .glb as Blender writes it: one box used several times. boxes: (place, half its size, material) in Blender's directions"""
+    """A .glb as Blender writes it: one box used several times. boxes: (place, half its size, material, maybe a name) in Blender's directions"""
     spots, normals, laid, faces = [], [], [], []
     for axis in range(3):
         for sign in (-1, 1):
@@ -86,7 +88,7 @@ def glb_of(boxes):
             "images": [{"bufferView": 4, "mimeType": "image/png"}], "textures": [{"source": 0}],
             "materials": [{"name": "stone", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}, {"name": "lamp", "emissiveFactor": [1, 0.8, 0.4]}],
             "meshes": [{"primitives": [{"attributes": look, "indices": 3, "material": m}]} for m in (0, 1)],
-            "nodes": [{"mesh": m, "translation": [x, z, -y], "scale": [sx, sz, sy]} for (x, y, z), (sx, sy, sz), m in boxes]}
+            "nodes": [{"mesh": m, "translation": [x, z, -y], "scale": [sx, sz, sy], **({"name": name[0]} if name else {})} for (x, y, z), (sx, sy, sz), m, *name in boxes]}
     text = json.dumps(what).encode()
     text += b" " * (-len(text) % 4)
     return (bits("<4sII", b"glTF", 2, 28 + len(text) + len(raw)) + bits("<I4s", len(text), b"JSON") + text
@@ -318,6 +320,124 @@ class Tests(unittest.TestCase):
                                                    "vill_01.wok": b"beginwalkmeshgeom vill_01\nnode aabb vill_01_wg\n  position 0.0 0.0 0.0\nendnode\n"})
         self.addCleanup(lambda: [(HOME / "hak" / f"{n}.hak").unlink(missing_ok=True) for n in ("vill", "mine")])
         return hills
+
+    def cliff_to_build_into(self):
+        """thill with a real cliff: low ground in the south, a steep face in the middle, and the ground 5 m higher behind it, with a bush"""
+        hills = self.tilesets_to_mix()
+        files = hakbox.contents(HOME / "hak" / "core.hak")
+        grass, cliff = hills.models[0], hills.models[next(n for n, t in hills.tiles.items() if t == [("grass", 1)] * 2 + [("grass", 0)] * 2 and not any(hills.edges.get(n, ())))]
+        rows = lambda word, lines: f"  {word} {len(lines)}\n" + "".join(f"    {line}\n" for line in lines)
+        def mesh(name, picture, quads):
+            verts = [" ".join(map(str, p)) for q in quads for p in q]
+            faces = [f"{4 * n} {4 * n + 1} {4 * n + 2} 1 {4 * n} {4 * n + 1} {4 * n + 2} 0\n    {4 * n} {4 * n + 2} {4 * n + 3} 1 {4 * n} {4 * n + 2} {4 * n + 3} 0" for n in range(len(quads))]
+            return (f"node trimesh {name}\n  parent MODEL\n  position 0 0 0\n  orientation 0 0 0 0\n  bitmap {picture}\n  diffuse 0.8 0.7 0.7\n  ambient 0.8 0.7 0.7\n  render 1\n"
+                    + rows("verts", verts) + rows("tverts", ["0 0 0", "1 0 0", "1 1 0", "0 1 0"] * len(quads)) + f"  faces {2 * len(quads)}\n    " + "\n    ".join(faces) + "\nendnode\n")
+        def model(name, meshes, floor):
+            """floor: [(four corners, material)]"""
+            body = f"newmodel {name}\nsetsupermodel {name} NULL\nclassification TILE\nsetanimationscale 1\nbeginmodelgeom {name}\nnode dummy {name}\n  parent NULL\nendnode\n"
+            walk = (f"node aabb {name}_wok\n  parent {name}\n  position 0 0 0\n  orientation 0 0 0 0\n  bitmap NULL\n" + rows("verts", [" ".join(map(str, p)) for q, _ in floor for p in q])
+                    + f"  faces {2 * len(floor)}\n" + "".join(f"    {4 * n} {4 * n + 1} {4 * n + 2} 1 0 0 0 {kind}\n    {4 * n} {4 * n + 2} {4 * n + 3} 1 0 0 0 {kind}\n" for n, (_, kind) in enumerate(floor)))
+            files[f"{name}.mdl"] = (body + "".join(meshes).replace("MODEL", name) + walk + f"endnode\nendmodelgeom {name}\ndonemodel {name}\n").encode()
+            files[f"{name}.wok"] = f"beginwalkmeshgeom {name}\n{walk}endnode\nendwalkmeshgeom {name}\n".encode()
+        low, face, top = ([(-5, a, h), (5, a, h), (5, b, k), (-5, b, k)] for a, h, b, k in ((-5, 0, 0, 0), (0, 0, 0.5, 5), (0.5, 5, 5, 5)))
+        flat = [(-5, -5, 0), (5, -5, 0), (5, 5, 0), (-5, 5, 0)]
+        model(cliff, [mesh("low", "meadow", [low]), mesh("rock", "crag", [face]), mesh("top", "meadow", [top]), mesh("bush", "leaf_bush", [[(0.2, -3.6, 0), (0.6, -3.6, 0), (0.6, -3.6, 0.6), (0.2, -3.6, 0.6)]])],
+              [(low, 3), (face, 7), (top, 3)])
+        model(grass, [mesh("low", "meadow", [flat])], [(flat, 3)])
+        pack(HOME / "hak" / "core.hak", b"HAK ", files)
+        walk.solid.cache_clear()
+        self.addCleanup(walk.solid.cache_clear)
+        with mock.patch.object(walk, "found_file", lambda name, haks=(): (b"2DA V2.0\n\n  Label Walk\n3 Grass 1\n4 Stone 1\n7 Nonwalk 0\n", "here")):
+            walk.solid()  # known from now on, also without the game
+        return hills
+
+    def test_a_building_is_set_into_a_cliff(self):
+        hills = self.cliff_to_build_into()
+        error, text, _ = self.call("study_places", tileset="thill")
+        self.assertFalse(error, text)
+        self.assertIn("cliff", text)
+        error, text, pictures = self.call("study_places", tileset="thill", place="cliff")
+        self.assertEqual((error, pictures), (False, 1), text)
+        self.assertIn("crag", text)
+        where = HOME / "hut.glb"
+        house = [((0, 0, 1.5), (2, 3, 1.5), 0, "house"), ((0, -3, 1), (0.6, 0.02, 1), 0, "door_1")]
+        where.write_bytes(glb_of(house))
+        error, text, pictures = self.call("build_into", base="thill", hak="mine", name="Cliff Hut", place="cliff", model=str(where))
+        self.assertEqual((error, pictures), (False, 1), text)
+        self.assertRegex(text, r"Door 1 at \(0\.0, -3\.0, 0\.0\) can be reached")
+        self.assertIn("leaf_bush", text)  # it stood before the door
+        self.assertNotIn("WRONG", text)
+        files, last = hakbox.contents(HOME / "hak" / "mine.hak"), max(hills.tiles) + 1
+        made = Tileset(files["thill.set"])
+        self.assertEqual({n: made.tiles[n] for n in hills.tiles}, hills.tiles)  # all others are as before
+        self.assertEqual((made.groups[-1]["name"], made.group_tiles[-1], made.models[last]), ("Cliff Hut", [last], "xthill_b001"))
+        self.assertEqual(sorted(made.tiles[last]), sorted([("grass", 0)] * 2 + [("grass", 1)] * 2))
+        (x, y, z, facing, _), = made.doors[last]
+        self.assertAlmostEqual(math.hypot(x, y), 3, 2)
+        # its walk map: before the door one can stand, inside the house not, and on the cliff behind it again
+        model = modeltext.read(files["xthill_b001.mdl"])
+        floor = [([tuple(map(float, n.tables["verts"][int(c)][:3])) for c in f[:3]], int(f[7])) for n in modeltext.nodes_of(files["xthill_b001.wok"].decode()) for f in n.tables["faces"]]
+        turn = next(k for k in range(4) if all(abs(p - q) < 0.01 for p, q in zip(hardplaces.around((0, -3, 0), -k), (x, y, 0))))
+        solid = lambda x, y: {k in hardplaces.solid() for t, k in floor if hardplaces.inside(hardplaces.around((x, y, 0), -turn)[:2], [p[:2] for p in t])}
+        self.assertEqual([solid(0, -4), solid(0.3, -1), solid(-4, -2), solid(3, 4)], [{False}, {True}, {False}, {False}])
+        self.assertNotIn("leaf_bush", files["xthill_b001.mdl"].decode())
+        self.assertTrue(any(n.kind == "aabb" and n.tables["aabb"] for n in model.nodes))
+        # the same name again renews it where it is, and in another kind of place it is refused
+        where.write_bytes(glb_of([*house, ((3.5, 0, 1), (0.8, 2.5, 1), 0, "cut_way"), ((3.5, -0.3, 0.02), (0.8, 2.9, 0.02), 0, "walk_stone_way")]))
+        text = self.call("build_into", base="thill", hak="mine", name="Cliff Hut", place="cliff", model=str(where))[1]
+        self.assertIn("were cut away", text)
+        self.assertRegex(text, "WRONG: where the rock or ground was cut away one looks into nothing")  # nothing closes the hole
+        again = Tileset(hakbox.contents(HOME / "hak" / "mine.hak")["thill.set"])
+        self.assertEqual((len(again.tiles), len(again.groups)), (len(made.tiles), len(made.groups)))
+        for wrong, why in ((dict(place="only grass"), "another kind of place"), (dict(place="volcano"), "volcano"), (dict(at=(4, 0, 0)), "over the edge"), (dict(wide=9), "wide is 1 to 4")):
+            error, text, _ = self.call("build_into", **{**dict(base="thill", hak="mine", name="Cliff Hut", place="cliff", model=str(where)), **wrong})
+            self.assertTrue(error)
+            self.assertRegex(text, why)
+
+    def test_a_model_is_read_and_written_whole(self):
+        """Every kind of node keeps its words and tables, and movements their keys"""
+        numbers = lambda *rows: "\n".join("    " + " ".join(map(str, r)) for r in rows)
+        spots = numbers((0, 0, 0), (1, 0, 0), (0, 1, 0))
+        shape = f"  verts 3\n{spots}\n  tverts 3\n{spots}\n  faces 1\n    0 1 2 1 0 1 2 3"
+        text = "\n".join(("newmodel zz", "setsupermodel zz c_wolf", "classification CHARACTER", "setanimationscale 0.9", "beginmodelgeom zz", "node dummy zz", "  parent NULL", "endnode",
+            "node trimesh body", "  parent zz", "  position 1 2 3", "  orientation 0 0 1 1.5", "  bitmap fur", "  alpha 0.5", shape, "endnode",
+            "node danglymesh tail", "  parent body", "  bitmap fur", "  period 5", "  tightness 2", "  displacement 0.3", "  constraints 3", numbers((0,), (128,), (255,)), shape, "endnode",
+            "node skin coat", "  parent zz", "  bitmap fur", "  weights 3", "    body 1.0", "    body 0.5 tail 0.5", "    tail 1.0", shape, "endnode",
+            "node light lamp", "  parent zz", "  radius 5", "  multiplier 1", "  color 1 0.8 0.5", "endnode",
+            "node emitter smoke", "  parent zz", "  update Fountain", "  render Normal", "  birthrate 12", "  lifeexp 2", "endnode", "endmodelgeom zz",
+            "newanim walk zz", "  length 1", "  transtime 0.25", "  animroot zz", "  event 0.5 snd_footstep", "node dummy zz", "  parent NULL", "endnode",
+            "node dummy body", "  parent zz", "  positionkey 2", numbers((0, 1, 2, 3), (1, 1, 2, 4)), "  orientationkey 2", numbers((0, 0, 0, 1, 0), (1, 0, 0, 1, 1.5)), "endnode",
+            "doneanim walk zz", "donemodel zz", ""))
+        one = modeltext.read(text.encode())
+        two = modeltext.read(modeltext.write(one))
+        word = lambda v: float(v) if re.fullmatch(r"-?[\d.]+", str(v)) else str(v).lower()
+        whole = lambda n: {**({"position": [0.0] * 3, "orientation": [0.0] * 4} if n.parent else {}), **{k: list(map(word, vs)) for k, vs in n.values.items()}}
+        look = lambda model: (model.name, model.over, model.scale, [(n.kind, n.name, n.parent, whole(n),
+                                                                     {k: [list(map(word, r)) for r in rows] for k, rows in n.tables.items()}) for n in model.nodes])
+        self.assertEqual(look(one), look(two))
+        self.assertEqual([(n.kind, n.name) for n in two.nodes], [("dummy", "zz"), ("trimesh", "body"), ("danglymesh", "tail"), ("skin", "coat"), ("light", "lamp"), ("emitter", "smoke")])
+        self.assertEqual([(m.name, len(m.nodes)) for m in two.moves], [("walk", 2)])
+        self.assertIn(b"positionkey", modeltext.write(two))
+        self.assertIn(b"snd_footstep", modeltext.write(two))
+        for got, want in zip(one.ways()[one.node("tail")]((1, 0, 0)), (1 + math.cos(1.5), 2 + math.sin(1.5), 3)):
+            self.assertAlmostEqual(got, want, 5)
+
+    def test_models_of_the_game_are_read_and_written_whole(self):
+        """Binary ones become text with the same shape, for a few of every kind"""
+        try:
+            found = terrain.game_files()
+            datas = {n: terrain.found_file(f"{n}.mdl")[0] for n in ("c_wolf", "plc_chest1", "ttr01_h02_01", "pmh0", "a_ba", "vim_fire", "tcn01_a01_01")
+                     if found and f"{n}.mdl" in found}
+        except Exception:
+            datas = {}
+        if not datas:
+            self.skipTest("the game isn't here")
+        for name, data in datas.items():
+            one = modeltext.read(data)
+            two = modeltext.read(modeltext.write(one))
+            count = lambda model: (model.over, len(model.nodes), [(n.kind, n.name, n.parent, len(n.tables.get("verts", ())), len(n.tables.get("faces", ()))) for n in model.nodes],
+                                   [(m.name, len(m.nodes)) for m in model.moves])
+            self.assertEqual(count(one), count(two), name)
 
     def test_a_tileset_is_changed_without_moving_its_tiles(self):
         hills = self.tilesets_to_mix()

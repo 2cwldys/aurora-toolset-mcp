@@ -76,7 +76,7 @@ def text_meshes(text):
         places[name.lower()] = place = lambda spot, here=here, turn=turn, above=above: above(tuple(a + b for a, b in zip(rotated(spot, turn), here)))
         rows = lambda key: ([line.split() for line in body[m.end():].split("\n")[:int(m[1])]] if (m := re.search(rf"(?mi)^\s*{key}\s+(\d+)[^\n]*\n", body)) else [])
         spots, laid, faces = rows("verts"), rows("tverts"), rows("faces")
-        if kind.lower() in ("trimesh", "danglymesh", "skin") and laid and words("render")[:1] != ["0"]:
+        if kind.lower() in ("trimesh", "danglymesh", "animmesh", "skin") and laid and words("render")[:1] != ["0"]:
             points = [place(tuple(map(float, row[:3]))) for row in spots]
             for f in faces:
                 out.append(((words("bitmap") or [""])[0].lower(), [(points[int(v)], tuple(map(float, laid[int(t)][:2]))) for v, t in zip(f[:3], f[4:7])]))
@@ -325,11 +325,16 @@ def dress(text, files, tileset, wish=True):
             found_picture(new, tileset.haks)
             worn[picture] = new.lower(), "as asked", known.get(new.lower(), 3.3)
 
+    from hardplaces import tints  # it builds on this module
+    shades = tints(tileset) if worn else {}
+
     def node(found):
         body = found[0]
         picture = m[1].lower() if (m := re.search(r"(?m)^\s*bitmap (\S+)", body)) else ""
         if picture not in worn:
             return body
+        if shade := shades.get(worn[picture][0]):  # the tileset's own houses may darken or color this picture
+            body = re.sub(r"(?m)^(\s*(?:diffuse|ambient) ).*$", lambda m: m[1] + " ".join(f"{v:.2f}" for v in shade), body)
         new, _, scale = worn[picture]
         by = (rows[picture]["scale"] or scale) / scale
         body = re.sub(r"(?m)^(\s*bitmap ).*$", rf"\g<1>{new}", body, count=1)
@@ -456,10 +461,8 @@ def terrain_for(source, base, given):
 
 
 # ---- putting it together ------------------------------------------------------------------
-def mix(base_name, add=(), hide=(), code=None, title=None, haks=(), pictures=None):
-    """-> ({file: bytes} for a hak, notes, code of the tileset)"""
-    if not (add or hide or code or pictures):
-        raise ValueError("Say what to add, hide or repaint, or give a code to make a new tileset out of it")
+def begun(base_name, code=None, title=None, haks=()):
+    """-> (the sections of the .set, notes, files, code, the base, whether it keeps its name)"""
     if title and not code:
         raise ValueError("A title needs a code too: only a new tileset gets its own name")
     base = tilebook.load(base_name, haks)
@@ -479,6 +482,14 @@ def mix(base_name, add=(), hide=(), code=None, title=None, haks=(), pictures=Non
         name, body = parts[where["GENERAL"]]
         body = put(put(put(body, "UnlocalizedName", clean(title or f"{base.title}, changed")), "DisplayName", "-1"), "Name", code.upper())
         parts[where["GENERAL"]] = name, body
+    return parts, notes, files, code, base, same
+
+
+def mix(base_name, add=(), hide=(), code=None, title=None, haks=(), pictures=None):
+    """-> ({file: bytes} for a hak, notes, code of the tileset)"""
+    if not (add or hide or code or pictures):
+        raise ValueError("Say what to add, hide or repaint, or give a code to make a new tileset out of it")
+    parts, notes, files, code, base, same = begun(base_name, code, title, haks)
     tiles, groups = max(base.tiles, default=-1) + 1, len(base.groups)
     new_tiles, new_groups, new_rows, grounds, known = [], [], [], {}, {}
     for wish in add:
@@ -570,8 +581,14 @@ def mix(base_name, add=(), hide=(), code=None, title=None, haks=(), pictures=Non
             raise ValueError(f"{'Several are' if found else 'Nothing is'} called {what!r}: " + "; ".join(map(tilebook.shown, found or base.entries[:40])))
         hidden.add((tuple(found[0]["path"]), base.models[next(t for t in base.group_tiles[found[0]["group"]] if t >= 0)]))
         notes.append(f"{tilebook.shown(found[0])} is no longer in the palette")
+    finished(base, parts, files, code, haks, same, tiles, groups, new_tiles, new_groups, new_rows, hidden)
+    return files, notes, code
+
+
+def finished(base, parts, files, code, haks, same, tiles, groups, new_tiles, new_groups, new_rows, hidden=()):
+    """Writes the .set and the palette into files, and checks them"""
     # the new tiles go right after the old ones, the new groups after the old ones, and both are counted
-    at_groups = where["GROUPS"]
+    at_groups = next(n for n, (name, _) in enumerate(parts) if name.upper() == "GROUPS")
     last = parts[-1]
     parts[-1] = last[0], last[1].rstrip("\n") + "\n\n"
     parts = [*parts[:at_groups], *new_tiles, *parts[at_groups:], *new_groups]
@@ -586,7 +603,6 @@ def mix(base_name, add=(), hide=(), code=None, title=None, haks=(), pictures=Non
             except ValueError:
                 pass  # this one does without
     checked(base, files, code, [row[1] for row in new_rows])
-    return files, notes, code
 
 
 def higher(door, up):

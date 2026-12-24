@@ -29,7 +29,9 @@ class Material:
         self.name, self.color, self.picture, self.shines = name, color, picture, shines  # color: 0 to 1; picture: an RGBA image or None
         self.of_game = None  # the name of the game's picture, if it is one
         self.ready = None  # what draw() made of it, for the next frame of a film
+        self.tint = None  # (red, green, blue) the game multiplies its light with, on what stands beside it
         self.numbers = None  # for a picture of the game that takes the player's colors: which color where
+        self.trouble = None  # what is wrong with its picture, in words
 
     def image(self, most=1024):
         """Its picture with its color in it, in a size the game takes"""

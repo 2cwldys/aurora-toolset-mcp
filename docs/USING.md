@@ -60,6 +60,12 @@ There are three ways to something new:
 Buildings you made with the tile maker take on the roofs, walls and wood of the tileset they join. Say so if one should keep its own look.
 Changes go into a hak of your own, and the agent adds it to the module. Your areas stay as they are. Whoever plays the module needs that hak.
 
+## Buildings in cliffs, castles and walls
+Ask for "a lodge in the cliff side", "a cave with a wooden gate", "a guard house in the castle wall", "a gatehouse in the city wall" or "a boathouse at the shore".
+The agent measures the place in the tileset, models the building around it, cuts the rock away where it is open, and checks that people reach the door.
+What it makes is a new building of that tileset. You find it in the palette, and it fits wherever the tileset has the same kind of place.
+Ask for the picture from above: green is where people can walk.
+
 ## Haks and 2da tables
 Ask what is in a hak, what is broken in it, why two haks don't work together, or what a table, a column or a row means. The agent can change rows and add new
 ones: it starts from the table your module uses now, and puts the result into a hak of your own. It can also join the tables of several haks, so that the

@@ -306,7 +306,7 @@ def broken(shelf, name, rows=None, most=12):
 def bones_from(data):
     """The model whose movements it takes over"""
     if data[:4] == b"\0\0\0\0":
-        return data[12 + 0x88:12 + 0x88 + 64].split(b"\0")[0].decode("latin1").lower()
+        return data[180:244].split(b"\0")[0].decode("latin1").lower()
     found = re.search(rb"(?mi)^\s*setsupermodel\s+\S+\s+(\S+)", data)
     return found[1].decode("latin1").lower() if found else "null"
 

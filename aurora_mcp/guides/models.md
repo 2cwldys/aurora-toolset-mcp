@@ -2,6 +2,8 @@
 Everything here goes: model it in Blender, export a `.glb`, call one tool, `add_haks`, and it is in the toolset's palette. Without Blender tools
 (the server `blender`), ask the user for a .glb. Never use a model whose maker you don't know: ask the user where it is from and whether it may be used.
 
+A building that people enter, or one in a cliff, a castle or a wall, is a tile and not a placeable: guide `tilesets`.
+
 ## In Blender
 - Meters, z up, the front looks to -y (Blender's front view, numpad 1). A person is 1.8 m tall. Placeables stand on z = 0, their middle at the origin.
 - 300 to 2000 triangles for a thing people see often, up to 5000 for a centerpiece. Paint small details instead of modeling them.

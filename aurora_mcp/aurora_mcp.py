@@ -27,6 +27,7 @@ import compiler
 import content
 import gameplay
 import hakbox
+import hardplaces
 import inbox
 import modelbox
 import monsters
@@ -957,17 +958,24 @@ def fit(area):
     size = [drv.check.fields(f"{area}.are", side) for side in ("Width", "Height")]
     drv.show_area(area)
     land = Land(drv.check.files()[f"{area}.are"], tileset_named(drv.check.fields(f"{area}.are", "Tileset")))
-    drv.act("camera", {"move": "reset"})
-    desk.panic.sleep(0.15 if desk.fast else 0.5)
-    above = over_middle(desk, drv, size)
-    for _ in range(25):
-        try:
-            corners = desk.find_ground(size, land, above)
+    corners = None
+    for last in (False, False, True):  # an area that was still opening may have ignored the reset: then once more
+        drv.act("camera", {"move": "reset"})
+        desk.panic.sleep(0.15 if desk.fast else 0.5)
+        above = over_middle(desk, drv, size)
+        for _ in range(25):
+            try:
+                corners = desk.find_ground(size, land, above)
+                break
+            except GridCut:
+                at = desk.camera_above()
+                if not last and at and math.dist(at, above or (size[0] * 5, size[1] * 5)) > 6:
+                    break  # the camera isn't where it should be
+                drv.act("camera", {"move": "zoom_out"})
+                desk.panic.sleep(0.1 if desk.fast else 0.25)
+        if corners:
             break
-        except GridCut:
-            drv.act("camera", {"move": "zoom_out"})
-            desk.panic.sleep(0.1 if desk.fast else 0.25)
-    else:
+    if not corners:
         raise ToolError("The area's outline wasn't found. Is this area's tab in front, and the grid on "
                         "(choose_menu 'display grid')? Hiding sounds or encounters can help. Otherwise zoom by hand and use "
                         "calibrate_view.")
@@ -1544,6 +1552,51 @@ def change_tileset(base: str, hak: str, add: list[Added] | None = None, hide: li
     text = (f"{'Made' if fresh else 'Changed'} {path} with tileset {code}, {made.title}: {len(made.tiles)} tiles, {len(made.entries)} buildings.\n"
             + "\n".join(notes) + after_hak(path))
     return [text, picture(tilesense.building_sheet(made, new))] if new else text
+
+
+@tool
+def study_places(tileset: str, place: str | None = None, wide: int = 1, front: int = 0, behind: int = 0):
+    """The difficult places of a tileset, to set a building into: in a cliff, against or into a castle or city wall, at or in the water, over a road or
+    bridge. Without place: every kind it has. With place, such as "cliff", "Goodcastle", "Water beside Grass", "Wall" or the number of a tile: how high
+    the ground is, where the steep face or the wall stands, the names of the pictures there and of the tileset's houses, how it looks, and a .glb of it
+    to model the building around in Blender. wide: so many tiles side by side; front, behind: rows of open ground before and after it. Then build_into."""
+    found = tileset_by(tileset)
+    if not place:
+        every = hardplaces.places(found)
+        single = {p.name: p for p in reversed(every)}
+        return [f"{found.title} ({found.file}): kinds of places, with a tile of each:\n" + "; ".join(f"{p.name} ({p.tiles[0][0]})" for p in every if single[p.name] is p),
+                picture(tilesense.tile_sheet(found, [p.tiles[0][0] for p in every if single[p.name] is p][:36]))]
+    ground = hardplaces.Ground(found, place, wide, front, behind)
+    (DATA / "for_blender").mkdir(parents=True, exist_ok=True)
+    path, parts = DATA / "for_blender" / f"{found.file}_place_{ground.tiles[0][2]}.glb", ground.parts()
+    hardplaces.glb.write(path, parts)
+    others = f" Other tiles of this kind: {', '.join(str(n) for n, _ in ground.place.tiles[1:9])}." if len(ground.place.tiles) > 1 else ""
+    return [f"{ground.place.name} in {found.title}, tile {ground.place.tiles[0][0] if not place.strip().isdigit() else place}.{others}\n{hardplaces.measured(ground)}\n"
+            f"Written: {path}. In Blender: file import, then model around it, and leave its objects place_... as they are.",
+            picture(hardplaces.stacked([hardplaces.views(parts, ground.floor()), hardplaces.swatches(found)]))]
+
+
+# x, y, z: the middle of its sill, in meters from the middle of the place. looks: front, back, left, right, or degrees
+Doorway = TypedDict("Doorway", {"x": float, "y": float, "z": NotRequired[float], "looks": NotRequired[str | float]})
+
+
+@tool
+def build_into(base: str, hak: str, name: str, place: str, model: str, wide: int = 1, front: int = 0, behind: int = 0, doors: list[Doorway] | None = None,
+               at: tuple[float, float, float] = (0, 0, 0), turn: float = 0, foundation: bool | str = True, keep_all: bool = False, code: str | None = None,
+               title: str | None = None):
+    """Set a building into a difficult place of an existing tileset, as a new building of it in your hak; first study_places and guide('tilesets').
+    model: a .glb modeled around the place, or a model of the game; at and turn (degrees) move it. place, wide, front, behind as in study_places.
+    Objects of the .glb with these names are help and not seen: "door..." a thin box where the game's door stands; "cut..." a box in which the rock, wall
+    or ground is taken away; "walk_wood...", "walk_stone..." a floor, ramp or steps people walk on; "block..." where nobody gets through. Where the ground
+    falls away under the walls a foundation goes down to it (foundation: false, or a picture's name). The answer checks doors and paths, and the
+    picture shows green where people can walk. The same name again renews it. code and title: a new tileset, else the base gets it in this module only.
+    Then add_haks([hak], on_top=True), and where_fits and place like any building."""
+    found, own, haks = tileset_by(base), hakbox.hak_path(hak), module_haks()
+    if own.is_file() and hakbox.ours(own) and own.stem not in [h.lower() for h in haks]:
+        haks = [own.stem, *haks]
+    files, notes, code, page = hardplaces.build(found.file, name, place, model, wide, front, behind, at, turn, doors, foundation, keep_all, code, title, haks)
+    path, fresh = hakbox.write(hak, files, backups=DATA / "backups")
+    return [f"{'Made' if fresh else 'Changed'} {path}, tileset {code}.\n" + "\n".join(notes) + after_hak(path), picture(page)]
 
 
 @tool

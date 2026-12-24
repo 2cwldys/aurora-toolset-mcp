@@ -258,6 +258,20 @@ The game's own Rural tileset with autumn grass, and two new buildings beside an 
 
 The same cottage, made once, in three of the game's tilesets. The large houses in front of it are the game's own.
 
+### Set buildings into cliffs, castles and walls
+
+<img src="docs/images/cliff.jpg" alt="Left: a rocky cave and a half-timbered lodge set into the cliff of the Rural tileset. Right: a gatehouse in a city wall and a guard house in the side of a castle" width="100%">
+
+Left: a cave and a lodge in the cliff of the game's Rural tileset. Right: a gatehouse in the city wall, and a guard house in the side of a castle.
+
+> *Make a dwarven lodge that sits half in the cliff side, with a door people can use.*
+
+- **It measures the place first:** how high the cliff is, where its face stands, where people can walk, which pictures it wears.
+- **It opens the rock** where a door, a cave or a passage needs it, and closes every gap.
+- **It lays the walkable ground,** and checks that people really reach the door.
+- **It clears the way:** no bush in front of the door, no boulder through the wall.
+- **It joins the palette** and fits wherever that tileset has the same kind of place: cliffs, corners, castles, walls, shores, roads.
+
 ### Build one from scratch
 
 Nothing fits your world? **Build a tileset from nothing, and the agent uses it in the toolset right away.**

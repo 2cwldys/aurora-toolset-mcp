@@ -136,8 +136,9 @@ def mesh(part, name, parent, bitmap, more=(), seen=True):
         moves.setdefault(n, "    " + " ".join(f"{bone} {much:.4f}" for bone, much in links.items()))
     laid, picture = rows(part.laid)
     light = "1 1 1" if part.material.shines else "0 0 0"
+    tint = " ".join(f"{v:.4g}" for v in part.material.tint or (1, 1, 1))
     clear = part.material.image().getchannel("A").getextrema()[0] < 250
-    out = [f"node {'skin' if moves else 'trimesh'} {name}", f"  parent {parent}", "  position 0 0 0", "  orientation 0 0 0 0", "  ambient 1 1 1", "  diffuse 1 1 1",
+    out = [f"node {'skin' if moves else 'trimesh'} {name}", f"  parent {parent}", "  position 0 0 0", "  orientation 0 0 0 0", f"  ambient {tint}", f"  diffuse {tint}",
            "  specular 0 0 0", "  shininess 1", f"  selfillumcolor {light}", f"  render {int(seen)}", "  shadow 1", *(["  transparencyhint 1"] if clear else []),
            f"  bitmap {bitmap}", *more, f"  verts {len(keys)}", *("    " + " ".join(f"{v:.5f}" for v in spot) for spot, _ in keys),
            f"  tverts {len(laid)}", *(f"    {row} 0" for row in laid),

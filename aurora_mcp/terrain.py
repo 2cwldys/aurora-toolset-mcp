@@ -139,7 +139,8 @@ def door_slots(are_data, tileset):
         for x, y, z, facing, kind in tileset.doors.get(int(tile["Tile_ID"]), ()):
             for _ in range(turn):  # quarter turns counterclockwise
                 x, y = -y, x
-            out.append({"x": round((col + 0.5) * TILE + x, 2), "y": round((row + 0.5) * TILE + y, 2), "z": round(z, 2),
+            out.append({"x": round((col + 0.5) * TILE + x, 2), "y": round((row + 0.5) * TILE + y, 2),
+                        "z": round(z + int(tile.get("Tile_Height", 0)) * tileset.step, 2),
                         "facing": round(facing + 90 * turn) % 360, "tile": [col, row], "generic": kind == 0})
     return out
 
