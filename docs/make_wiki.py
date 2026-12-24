@@ -148,7 +148,8 @@ def build():
     known = look.looks()
     named = {key: known[key].name if key in known else key for key in [*files, "Tools"]}
     by_file = {path.resolve(): named[key] for key, path in files.items()}
-    texts = {key: linked(path.read_text("utf-8"), path, by_file, broken) for key, path in files.items()}
+    # {workspace} in the guides is the real folder when the agent reads them
+    texts = {key: linked(path.read_text("utf-8").replace("{workspace}", "workspace"), path, by_file, broken) for key, path in files.items()}
     texts["Tools"] = tools_page()
     alts = {m[1]: m[2] for m in re.finditer(r'src="docs/images/([^"]+)" alt="([^"]+)"', (ROOT / "README.md").read_text("utf-8"))}
     pages = {}
