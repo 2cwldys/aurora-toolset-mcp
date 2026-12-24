@@ -119,6 +119,13 @@ class Tests(unittest.TestCase):
         self.assertEqual(saved[0], "build")
         self.assertNotIn("cGlj", json.dumps(saved[2]))
 
+    def test_a_small_model_gets_the_short_preview(self):
+        shape = {"type": "object", "properties": {name: {"type": "string"} for name in ("what", "tool", "values", "wait")}}
+        got = agent.for_model(SimpleNamespace(name="preview", description="Look.\nwhat: the sentence.\ntool with values: much more.\nwait: seconds.", input_schema=shape))["function"]
+        self.assertEqual((got["description"], list(got["parameters"]["properties"])), ("Look.\nwhat: the sentence.", ["what"]))
+        self.assertEqual(len(shape["properties"]), 4)  # everybody else still has it all
+        self.assertEqual([agent.in_words(*step) for step in (("preview", {"what": "a black box"}), ("make_it", {"number": 3}))], ["Shows a black box in the browser", "Makes what the preview showed"])
+
     def test_fast_mode_is_heard_in_plain_words(self):
         for wish, fast in (("Quickly put a well in the village", True), ("use fast mode and build three houses", True), ("full autopilot please", True),
                            ("don't use fast mode", False), ("fast mode off", False), ("build a fast food tavern", False), ("put a quick sand pit there", False)):
