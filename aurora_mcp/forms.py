@@ -374,6 +374,10 @@ class Forms:
             post(hwnd, 0x100, 0x2E, 1)
         self.rest(0.15)
         got = control_text(hwnd, len(text) + 200)
+        if text and len(got) > len(text) and got.lower().startswith(text.lower()):  # boxes for file names complete "goblin" to "goblin_death", a name used before
+            post(hwnd, 0x100, 0x2E, 1)  # what they added is selected
+            self.rest(0.15)
+            got = control_text(hwnd, len(text) + 200)
         self.hotkey("tab")  # leaving the box is what makes some editors accept the value
         self.rest(0.15)
         if got.replace("\r\n", "\n") != text.replace("\r\n", "\n"):

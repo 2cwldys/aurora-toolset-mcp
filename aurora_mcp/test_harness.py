@@ -2204,6 +2204,26 @@ class Tests(unittest.TestCase):
             work.expect.assert_called_with("TdlgResOpen")
         driver.act.assert_not_called()
 
+    def test_names_that_begin_alike_stay_apart(self):
+        """The toolset's boxes for file names complete "goblin" to "goblin_death", when that was used before"""
+        from unittest import mock
+        import background, forms, toolset_window
+        desk, typed, box = background.BackgroundWindow.__new__(background.BackgroundWindow), [""], [""]
+        desk.panic, desk.fast, desk.rest, desk.click, desk.hotkey = PanicKey(), True, lambda seconds: None, mock.Mock(), mock.Mock()
+
+        def post(hwnd, message, key, data):
+            if message == 0x102:
+                typed[0] += chr(key)
+                box[0] = "goblin_death" if "goblin_death".startswith(typed[0]) else typed[0]
+            elif key == 0x2E:
+                box[0] = typed[0]
+        with mock.patch.object(forms, "win32gui") as gui, mock.patch.object(background, "ask"), mock.patch.object(forms, "post", post), \
+                mock.patch.object(toolset_window, "control_text", lambda hwnd, size=0: box[0]):
+            gui.GetClientRect.return_value = (0, 0, 90, 20)
+            for name in ("goblin", "goblin_death", "goblin_dance"):
+                typed[0] = ""
+                self.assertEqual(desk._fill(5, name), name)
+
     def test_settings_go_by_what_people_call_them(self):
         work, did = jobs.Jobs(self.drv, None, None), []
         self.desk.form, self.desk.tabs = lambda: {"class": "TdlgItemEdit", "hwnd": 1}, lambda: []

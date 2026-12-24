@@ -891,7 +891,7 @@ def compile_script(name: str):
         if desk.form()["title"] == "Save Resource":
             if named:
                 return shown("The name wasn't accepted.", 0)
-            drv.act("type", {"text": script})
+            jobs().do("field", id="Resource Name", value=script)
             drv.act("button", {"text": "Save"})
             named = True
         elif found := compiler.result(desk.pid, script, round(time.time() - began) + 1,
