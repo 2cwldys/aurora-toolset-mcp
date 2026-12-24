@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 18 | 2026-12-24 | [New placeables from Blender](0018-new-placeables-from-blender.md) |
 | 17 | 2026-12-24 | [New buildings blend in](0017-new-buildings-blend-in.md) |
 | 16 | 2026-12-24 | [It sees what tiles show](0016-it-sees-what-tiles-show.md) |
 | 15 | 2026-12-24 | [Every tileset, understood and changeable](0015-every-tileset-understood-and-changeable.md) |

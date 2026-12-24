@@ -64,6 +64,11 @@ Changes go into a hak of your own, and the agent adds it to the module. Your are
 Ask what is in a hak, why two haks don't work together, or what a row of a table says. The agent can change rows and add new ones: it starts from the
 table your module uses now, and puts the result into a hak of your own. It never changes a hak that someone else made.
 
+## New models
+Say what you want, such as "a well with a roof and a lantern", or give the agent a `.glb` file. It makes a placeable of it in a hak of your own: you
+find it in the palette under Custom. Say whether people can use it, whether it holds items, and how tall it is. Whoever plays the module needs that hak.
+Only use models that are yours or that you may use.
+
 ## Stop: Ctrl+Alt+End
 Works from any program, and stops everything at once, even halfway through a step. It stays stopped. To go on, tell Claude to
 continue. There is no key for that, so it never starts again by accident.

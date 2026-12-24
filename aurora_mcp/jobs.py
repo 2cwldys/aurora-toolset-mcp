@@ -8,14 +8,19 @@ import math
 import re
 import time
 
+from nwn import erf
+from nwn.types import FileMagic
+
 import content
 import gameplay
+import hakbox
 import palette
 import tilebook
 import tilesense
 import walk
 from land import Land, shape as land_shape
 from module_check import LISTS, load_gff, objects_in
+from palette import FILES
 from popups import describe
 from terrain import TILE, buildings, door_slots, doors_near, found_file
 
@@ -646,6 +651,46 @@ class Jobs:
         if now != wanted:
             raise RuntimeError(f"The saved module uses {now}, not {wanted}")
         return new
+
+    def show_blueprints(self, folder):
+        """The palettes show the blueprints in haks, but only since the module was last built. Importing one makes the toolset read all of them
+        anew, in seconds. The module gets no copy of it. -> the names that were missing"""
+        listed_now = {r["resref"].lower() for kind in FILES for r in self.blueprints(kind) if r["tab"] == "Custom"}
+        missing, kinds = {}, {f".{ending}" for ending in ENDINGS.values()}
+        for hak in content.in_module(self.drv.check)[0]:
+            path = hakbox.hak_path(hak)
+            if path.is_file() and hakbox.ours(path):
+                missing |= {n: path for n in hakbox.files_of(path) if n[-4:] in kinds and n[:-4] not in listed_now}
+        if not missing:
+            return []
+        folder.mkdir(parents=True, exist_ok=True)
+        file, name = folder / "blueprints.erf", sorted(missing)[0]
+        with file.open("wb") as handle, erf.Writer(handle, FileMagic(b"ERF ")) as out:
+            out.add_file_data(name, hakbox.contents(missing[name])[name])
+        self.do("menu", command="fileimport")
+        for _ in range(40):
+            if self.desk.file_window():
+                break
+            self.drv.rest(0.25)
+        self.drv.act("file", {"name": file.name, "folder": str(folder), "replace": False})
+        for _ in range(40):  # it asks what of the hak's to replace: nothing
+            self.drv.rest(0.25)
+            title = self.desk.form()["title"]
+            if title == "Import Resources":
+                self.do("button", text="OK")
+            elif "Loading" not in title:
+                break
+        self.desk.settle(60)
+        self.waiting()
+        try:
+            file.unlink(missing_ok=True)
+        except PermissionError:
+            pass  # the toolset still holds it; the next time it is written anew
+        self.saved()
+        there = {r["resref"].lower() for kind in FILES for r in self.blueprints(kind)}
+        if lost := [n for n in missing if n[:-4] not in there]:
+            raise RuntimeError(f"The palette doesn't show {', '.join(lost)}")
+        return sorted(missing)
 
     def new_area(self, name, tileset, width, height):
         if not (2 <= width <= 32 and 2 <= height <= 32):

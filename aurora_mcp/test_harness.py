@@ -2,8 +2,10 @@
 import asyncio
 import io
 import json
+import math
 import os
 import re
+from struct import pack as bits
 import sys
 import tempfile
 import threading
@@ -27,9 +29,11 @@ import aurora_mcp
 import content
 import compiler
 import driver
+import glb
 import hakbox
 import jobs
 import land
+import modelbox
 import module_check
 import palette
 import popups
@@ -44,6 +48,51 @@ from leftovers import Leftovers
 from panic import PanicKey
 from driver import Driver, working_copy
 from terrain import Tileset, View, read_corners
+
+
+
+def glb_of(boxes):
+    """A .glb as Blender writes it: one box used several times. boxes: (place, half its size, material) in Blender's directions"""
+    spots, normals, laid, faces = [], [], [], []
+    for axis in range(3):
+        for sign in (-1, 1):
+            at = len(spots)
+            for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                spot = [0, 0, 0]
+                spot[axis], spot[(axis + 1) % 3], spot[(axis + 2) % 3] = sign, a, b
+                spots.append(spot)
+                normals.append([sign if i == axis else 0 for i in range(3)])
+                laid.append((a, b))
+            faces += [at, at + 1, at + 2, at, at + 2, at + 3] if sign > 0 else [at, at + 2, at + 1, at, at + 3, at + 2]
+    paint = io.BytesIO()
+    Image.effect_noise((64, 64), 60).convert("RGB").save(paint, "PNG")
+    packed = [b"".join(bits("<3f", *p) for p in spots), b"".join(bits("<3f", *p) for p in normals),
+              b"".join(bits("<2f", *p) for p in laid), bits(f"<{len(faces)}H", *faces), paint.getvalue()]
+    views, raw = [], b""
+    for piece in packed:
+        views.append({"buffer": 0, "byteOffset": len(raw), "byteLength": len(piece)})
+        raw += piece + b"\0" * (-len(piece) % 4)
+    form = lambda view, kind, code, count: {"bufferView": view, "componentType": code, "count": count, "type": kind}
+    look = {"POSITION": 0, "NORMAL": 1, "TEXCOORD_0": 2}
+    what = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": list(range(len(boxes)))}], "buffers": [{"byteLength": len(raw)}], "bufferViews": views,
+            "accessors": [form(0, "VEC3", 5126, 24), form(1, "VEC3", 5126, 24), form(2, "VEC2", 5126, 24), form(3, "SCALAR", 5123, 36)],
+            "images": [{"bufferView": 4, "mimeType": "image/png"}], "textures": [{"source": 0}],
+            "materials": [{"name": "stone", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}, {"name": "lamp", "emissiveFactor": [1, 0.8, 0.4]}],
+            "meshes": [{"primitives": [{"attributes": look, "indices": 3, "material": m}]} for m in (0, 1)],
+            "nodes": [{"mesh": m, "translation": [x, z, -y], "scale": [sx, sz, sy]} for (x, y, z), (sx, sy, sz), m in boxes]}
+    text = json.dumps(what).encode()
+    text += b" " * (-len(text) % 4)
+    return (bits("<4sII", b"glTF", 2, 28 + len(text) + len(raw)) + bits("<I4s", len(text), b"JSON") + text
+            + bits("<I4s", len(raw), b"BIN\0") + raw)
+
+
+def template(kind, **fields):
+    """A small blueprint in place of the game's"""
+    say = lambda v: gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): v}) if isinstance(v, str) else v
+    out = io.BytesIO()
+    gff.write(out, gff.Struct(0, TemplateResRef=gff.ResRef("x"), Tag=gff.CExoString("X"), Comment=gff.CExoString(""), **{k: say(v) for k, v in fields.items()}), FileMagic(kind.encode()))
+    return out.getvalue()
+
 
 CODE = 'void main()\n{\n\tSpeakString("hi");\n}\n'
 NCS = b"NCS V1.0B" + b"\0" * 20
@@ -322,6 +371,58 @@ class Tests(unittest.TestCase):
         for wish, why in (({"mine_z": "abc01_roof2"}, "has no picture mine_z"), ({"mine_a": "abc01_roof9"}, "no picture abc01_roof9")):
             with self.assertRaisesRegex(ValueError, why):
                 tilemix.dress(new, files, hills, wish)
+
+    def test_a_model_becomes_a_placeable(self):
+        """An arch: two posts and a beam on top, the right post a mirrored copy, with a painted material and one that shines"""
+        path = HOME / "arch.glb"
+        path.write_bytes(glb_of([((-1, 0, 1), (0.2, 0.2, 1), 0), ((1, 0, 1), (-0.2, 0.2, 1), 0), ((0, 0, 2.2), (1.2, 0.2, 0.2), 1)]))
+        parts = glb.read(path)
+        self.assertEqual(glb.box(parts)[0], (-1.2, -0.2, 0))  # z is up again, and the front looks to -y
+        for part in parts:  # every side looks outward, also of what is mirrored
+            middle = [sum(p[i] for p in part.spots) / len(part.spots) for i in range(3)]
+            for face in part.faces:
+                a, b, c = (part.spots[i] for i in face)
+                u, v = [q - p for p, q in zip(a, b)], [q - p for p, q in zip(a, c)]
+                normal = u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]
+                self.assertGreater(sum(n * (p - m) for n, p, m in zip(normal, a, middle)), 0)
+        table = hakbox.Table(b"2DA V2.0\n\n Label StrRef ModelName Static SoundAppType\n0 Chest 5645 PLC_A01 0 1\n")
+        with mock.patch.object(modelbox, "original_blueprint", lambda file: template("UTP ", LocName="x", Appearance=gff.Dword(3), Static=gff.Byte(1),
+                                                                                    Useable=gff.Byte(0), HasInventory=gff.Byte(0), PortraitId=gff.Word(5))):
+            files, said, parts = modelbox.placeable("my_arch", "Old Arch", path, height=4.8, use="usable", table=table)
+        self.assertEqual(sorted(files), ["my_arch.dds", "my_arch.mdl", "my_arch.pwk", "my_arch.utp", "my_arch_1.dds", "placeables.2da"])
+        seen = tilemix.meshes(files["my_arch.mdl"])
+        self.assertEqual((len(seen), {name for name, _ in seen}), (36, {"my_arch", "my_arch_1"}))
+        self.assertAlmostEqual(max(p[2] for _, corners in seen for p, _ in corners), 4.8, 3)
+        self.assertIn(b"selfillumcolor 1 1 1", files["my_arch.mdl"])
+        self.assertIn("2 separate parts", " ".join(said))  # people can walk through it
+        self.assertEqual(files["my_arch.pwk"].count(b"  1  0 0 0  7"), 4)
+        blueprint = gff.read(io.BytesIO(files["my_arch.utp"]))[0]
+        self.assertEqual((blueprint["Appearance"], blueprint["Useable"], str(blueprint["LocName"]), blueprint["Tag"]), (1, 1, "Old Arch", "MY_ARCH"))
+        again = hakbox.Table(files["placeables.2da"])
+        modelbox.put_row(again, "ModelName", "my_arch", {"Label": "New Arch", "NoSuchColumn": 1})
+        self.assertEqual([r[0] for r in again.rows], ["Chest", "New Arch"])  # the same row
+        self.assertGreater(modelbox.sheet(parts).getcolors(1 << 20).__len__(), 20)
+        with self.assertRaisesRegex(ValueError, "small letters"):
+            modelbox.placeable("My Arch!", "x", path, table=table)
+        (HOME / "no.glb").write_bytes(b"not a model at all")
+        with self.assertRaisesRegex(ValueError, "no .glb"):
+            glb.read(HOME / "no.glb")
+
+    def test_a_flat_surface_and_a_round_one_are_shaded_right(self):
+        around = lambda n: [(math.cos(k * math.tau / n), math.sin(k * math.tau / n)) for k in range(n)]
+        spots, normals, faces = [], [], []
+        for x, y in around(12):  # a tube: round at the side
+            spots += [(x, y, 0), (x, y, 1)]
+            normals += [(x, y, 0)] * 2
+        for k in range(12):
+            a, b = 2 * k, 2 * (k + 1) % 24
+            faces += [(a, b, b + 1), (a, b + 1, a + 1)]
+        top = len(spots)
+        spots += [(x, y, 1) for x, y in around(12)]
+        normals += [(0, 0, 1)] * 12
+        faces += [(top, top + k, top + k + 1) for k in range(1, 11)]
+        groups = modelbox.smooth(glb.Part(None, spots, normals, [(0, 0)] * len(spots), faces))
+        self.assertEqual((len(set(groups[:24])), len(set(groups[24:])), len(set(groups))), (1, 1, 2))
 
     def test_the_games_pictures_are_read_and_repainted(self):
         grass = Image.new("RGBA", (16, 8), (100, 100, 100, 255))

@@ -28,6 +28,7 @@ import content
 import gameplay
 import hakbox
 import inbox
+import modelbox
 from jobs import Jobs, listed, ready
 from land import Land
 from module_check import objects_in
@@ -49,7 +50,7 @@ tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 Topic = Literal["start", "terrain", "areas", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module",
-                "conversations", "custom_content", "tilesets", "haks", "scripts", "nwscript", "events", "recipes"]
+                "conversations", "custom_content", "tilesets", "haks", "models", "scripts", "nwscript", "events", "recipes"]
 GUIDES = get_args(Topic)
 Point = tuple[int, int]
 
@@ -1316,6 +1317,32 @@ def after_hak(path):
     return f"\nThe module doesn't use it yet: add_haks([{path.stem!r}]). With on_top=True it wins over the haks the module has."
 
 
+def into_hak(hak, files, said, parts=None):
+    """Writes what a model became, and answers with how it looks"""
+    path, fresh = hakbox.write(hak, files, backups=DATA / "backups")
+    text = f"{'Made' if fresh else 'Changed'} {path}.\n" + "\n".join(said) + after_hak(path)
+    return [text, picture(modelbox.sheet(parts))] if parts else text
+
+
+def table_for(hak, table):
+    """The table as the module will have it: the hak's own version if the module doesn't use that hak yet"""
+    path = hakbox.hak_path(hak)
+    haks = module_haks()
+    if path.is_file() and hakbox.ours(path) and path.stem not in [h.lower() for h in haks]:
+        haks = [path.stem, *haks]
+    return hakbox.read_table(table, haks)[0]
+
+
+@tool
+def make_placeable(hak: str, code: str, name: str, model: str, height: float | None = None, use: Literal["static", "usable", "container"] = "static",
+                   solid: bool = True, cells: dict[str, str | int | float | None] | None = None):
+    """Make a new placeable from a 3D model (.glb, made in Blender; read guide('models') first), in a hak of your own: model, pictures, walk map, its
+    row in placeables.2da, and a blueprint. code: its short file name, such as "my_well". height in meters, else as modeled. use: static is scenery,
+    usable reacts to clicks, container holds items. solid false: people walk through. cells: other columns of placeables.2da. Look at the picture in
+    the answer. Then add_haks([hak], on_top=True), and place(kind placeable, what = name)."""
+    return into_hak(hak, *modelbox.placeable(code, name, model, height, solid, use, table=table_for(hak, "placeables"), cells=cells))
+
+
 # from: the tileset to take buildings from: one made with make_tileset (its hak name), an installed hak, or one of the game (its code).
 # what: names as describe_tileset gives them, all if left out. ground: {ground there: ground here}, if the base lacks that kind.
 # blend: false keeps the building's own pictures, {picture: other picture or null} decides for single ones.
@@ -1373,9 +1400,12 @@ def use_tileset(name: str) -> str:
 @tool
 def add_haks(haks: list[str], on_top: bool = False) -> str:
     """Add installed haks to the open module by name, the highest first, save, and check. They go below the ones it already
-    uses, or above them with on_top: the higher one wins if both have the same file. A tileset in one of them can then be used with new_area."""
+    uses, or above them with on_top: the higher one wins if both have the same file. A tileset in one of them can then be used with new_area,
+    a blueprint with place. After you renewed a hak that the module has, and opened the module again, it brings new blueprints into the palette."""
     new = jobs().add_haks(haks, on_top)
-    return f"Added and saved: {', '.join(new)}" if new else "The module uses them already"
+    shown_now = jobs().show_blueprints(DATA / "import")
+    return ((f"Added and saved: {', '.join(new)}" if new else "The module uses them already")
+            + (f". New in the palette: {', '.join(shown_now)}" if shown_now else ""))
 
 
 @tool

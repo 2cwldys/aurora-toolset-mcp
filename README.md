@@ -8,7 +8,7 @@
 <br>
 <img src="docs/images/badge_windows.svg" alt="Windows 11"> <img src="docs/images/badge_python.svg" alt="Python 3.13 included"> <img src="docs/images/badge_mouse.svg" alt="Your mouse stays yours"> <img src="docs/images/badge_stop.svg" alt="Stop with Ctrl+Alt+End">
 
-**[Start](#-start)** · **[Fast mode](#-fast-mode)** · **[Tilesets](#-tilesets)** · **[See it work](#-see-it-work)** · **[What it can build](#-what-it-can-build)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)** · **[Patch notes](patchnotes/README.md)**
+**[Start](#-start)** · **[Fast mode](#-fast-mode)** · **[Tilesets](#-tilesets)** · **[New models](#-new-models)** · **[See it work](#-see-it-work)** · **[What it can build](#-what-it-can-build)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)** · **[Patch notes](patchnotes/README.md)**
 
 </div>
 
@@ -122,6 +122,9 @@ Knows every tileset you have, [changes them, and makes new ones](#-tilesets)
 
 **🗃️ Haks and 2da tables**<br>
 Looks into haks, finds what they fight over, changes table rows, and packs your own
+
+**🔨 New models**<br>
+Turns models from Blender into [placeables of the game](#-new-models)
 
 **📦 Files**<br>
 Exports to the folder you name, and tells you the full path
@@ -278,6 +281,23 @@ Finished tilesets are in `nwntilemaker\export`.<br>
 Everything you make stays on your computer: git ignores your models, pictures and tilesets.
 
 **The tile maker was made by Gryphoth,** and is published here with his permission. Thank you!
+
+<img src="docs/images/divider.svg" alt="" width="100%">
+
+## 🔨 New models
+
+**The agent models something in Blender, and you find it in the toolset's palette.**
+
+> *Make me an old well with a roof and a lantern, and put it into the village.*
+
+<img src="docs/images/models.jpg" alt="A roofed well modeled in Blender, and the same well in the Aurora toolset beside the game's own well and a villager" width="100%">
+
+- **Placeables:** scenery, things that react to clicks, and containers.
+- **People walk around them,** and through an arch if there is room.
+- **Your own hak** holds everything: model, pictures, walk map, table row and blueprint.
+- **You can bring your own models** as `.glb` files, from Blender or any other program.
+
+**To let the agent model by itself:** connect a Blender tool, with [three commands](submodules#set-up-rust-blender-mcp).
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
