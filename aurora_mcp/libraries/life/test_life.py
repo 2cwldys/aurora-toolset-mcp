@@ -259,6 +259,16 @@ class Places(World):
                     self.assertLess(min(company.Company.gap_to(thing, *spot_of(entry)) for thing in things), 2.2)
                 self.well(layout)
 
+    def test_who_gets_married_stands_before_the_altar(self):
+        """Bride and groom stood 20 m apart in a chapel, for nobody knew where they belong"""
+        plan, area, layout, _ = self.hall("a chapel")
+        said = self.settle(plan, area, ("a priest", "commoner", 1, "Priest"), ("Bride: a woman in a white dress", "commoner", 1, "Bride"), ("Groom: a man in black", "commoner", 1, "Groom"), ("two bridesmaids", "commoner", 2, "Bridesmaid"))
+        priest, bride, groom, *maids = (spot_of(entry) for entry, _ in self.people())
+        altar = next(thing for thing in layout.things if thing.role == "altar")
+        self.assertLess(math.dist(bride, groom), 4, said)
+        self.assertLess(max(math.dist(spot, (altar.x, altar.y)) for spot in (priest, bride, groom, *maids)), 7, said)
+        self.assertEqual([doing.trade_of(who) for who in ("a bride", "two bridesmaids", "the groomsmen", "wedding guests", "a stable groom's horse")], ["couple", "witness", "witness", "guest", ""])
+
     def test_a_patrol_walks_waypoints_of_its_own(self):
         plan, area, layout, _ = self.hall()
         said = self.settle(plan, area, ("two guards who patrol between the throne and the door", "guard", 2, "Guard"))

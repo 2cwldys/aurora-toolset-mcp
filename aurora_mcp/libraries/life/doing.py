@@ -194,6 +194,8 @@ def settled(acts, says=(), huddle=False):
 # ---- by trade --------------------------------------------------------------------------------------
 # The first one whose word comes first in the sentence, before "with", "of", "in" and the like, is it
 TRADES = {
+    "couple": r"brides?|(?:bride)?grooms?|newly-?weds",
+    "witness": r"bridesmaids?|groomsm[ae]n|best m[ae]n|maids? of honou?r|ring bearers?|flower girls?",
     "consort": r"queens?(?= consort)|consorts?|princess(?:es)?|princes?|(?:king|lord|emperor)'?s (?:wife|son|daughter)|heirs?|crown prince(?:ss)?",
     "ruler": r"kings?|queens?|emperors?|empress(?:es)?|monarchs?|sultans?|warlords?|overlords?|high lords?|regents?|chieftains?",
     "guard": r"(?:[\w]+ )?guards?(?:m[ae]n|wom[ae]n)?|knights?|soldiers?|sentr(?:y|ies)|sentinels?|watchm[ae]n|gatekeepers?|bodyguards?|jailers?|paladins?|militia(?:m[ae]n)?|captains?|commanders?|lieutenants?|sergeants?|men[- ]at[- ]arms|mercenar(?:y|ies)",
@@ -227,7 +229,8 @@ def trade_of(sentence, ruled=False):
 
 
 USUAL = {"ruler": Act("sit"), "consort": Act("sit"), "guest": Act("sit"), "guard": Act("guard"), "servant": Act("stand"), "cook": Act("work"), "jester": Act("dance"), "bard": Act("play"), "innkeeper": Act("stand"), "smith": Act("work"),
-         "priest": Act("stand"), "worshipper": Act("pray"), "prisoner": Act("rest"), "beggar": Act("beg"), "merchant": Act("stand"), "scholar": Act("read"), "child": Act("cheer"), "farmer": Act("work")}
+         "priest": Act("stand"), "worshipper": Act("pray"), "prisoner": Act("rest"), "beggar": Act("beg"), "merchant": Act("stand"), "scholar": Act("read"), "child": Act("cheer"), "farmer": Act("work"),
+         "couple": Act("stand"), "witness": Act("stand")}
 TALKERS = ("ruler", "consort", "guest", "innkeeper", "merchant", "jester")  # who says something without being told to
 SOUNDS = {"smith": ("as_cv_smithhamr", 3), "bard": ("as_cv_lute1", 0), "farmer": ("", 0)}
 LINES = {
