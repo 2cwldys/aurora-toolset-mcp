@@ -69,6 +69,7 @@ async function show(id, again = false, live = false) {
   await world.scale($('person').getAttribute('aria-pressed') === 'true');
   await settled();
   if (last !== id) return;
+  if (scene.magic) world.begin(); // a spell may be over before all of its pictures are here
   world.frame(0);
   const page = scene.sounds ? cover(scene.sounds) : world.picture();
   if (!again) {
