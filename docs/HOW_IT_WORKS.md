@@ -20,6 +20,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 |---|---|
 | `aurora_mcp.py` | The MCP tools. The wiki's Tools page is made from it |
 | `shelf.py` | Finds the libraries in `libraries` and hands the server what each brings: tools, guides, permissions, places to search |
+| `shelving.py` | A new library that works at once, and the check that says what one still lacks: `shelf.py new NAME`, `shelf.py check` |
 | `allowed.py` | Where the agent may go: its own folders, the game's, and what the user allowed in `permissions.txt` |
 | `driver.py` | The session: numbered actions, saving, and what happens after a fault |
 | `pitfalls.py` | Faults of the toolset: their types, known causes, the logbook of this computer, and the search in what others wrote about them |
@@ -87,6 +88,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `libraries/wishes` | What the words of a wish name and the saved area doesn't have, with the call that brings it |
 | `libraries/villages` | Buildings from everyday words, "three cottages around a well", in new areas outside, and a house for a name that the tileset doesn't have |
 | `libraries/nwnx` | NWNX for a server on Linux: which plugin does what, its include files, the folder with everything a server needs, and what its log means |
+| `libraries/armor` | Armor of an own shape and whole sets from a sentence. `armorforms.py` holds kinds, shoulders, signs and helmets, a new one is one more entry; `armory.py` the words and later changes; `shells.py` lays the pieces around a body; `relief.py` paints them in gray, so that they take the toolset's colors |
 | `libraries/bodies` | Tails, wings and horns from words, in the colors of who has them. `bodyforms.py` holds the forms, a new one is one more entry; `growths.py` the words; `limbs.py` builds them with bones, and with movements worked out from those of the body |
 | `libraries/rules` | Own spells, feats, classes and races from a sentence. `spellparts.py` and `ruleparts.py` hold only lists of what they can do: something new is one more entry. `spellbook.py`, `callings.py` and `ancestry.py` make them from those, `spellfx.py` their light, icon and sound in any color, `rulebench.py` rows, texts and the script for what works all the time |
 | `outside.py` | Programs of Linux for this server, which runs through Wine there |

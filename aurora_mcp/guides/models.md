@@ -96,8 +96,8 @@ model gives all of it: in the hand or on the body, on the ground, and the pictur
   armor. Behind a slit for the eyes goes a dark plate, as in the game's own helmets: a black
   material named `metal1 dark` stays dark in every color. make_item looks from all sides, and refuses one that is open: it says
   where. **A helmet never shows an open face.** That is only possible as a choice of head (Appearance_Head), not as a helmet. One picture is made of all materials, so nothing in it shines.
-- **Colors of the item:** name ALL of a helmet's materials metal1, metal2, cloth1, cloth2, leather1, leather2, skin or hair, and paint them in gray. The
-  icon and the helmet then take the colors set in the toolset; `colors={"metal1": 3}` sets them here (0 to 175, as in the toolset's color window).
+- **Colors of the item:** name a helmet's materials metal1, metal2, cloth1, cloth2, leather1, leather2, skin or hair, and paint them in gray. The
+  icon and the helmet then take the colors set in the toolset. Other names ("iron", "gold trim", "red cloth") are understood, too, and what has none goes by its look: the answer says what became which; `colors={"metal1": 3}` sets them here (0 to 175, as in the toolset's color window).
 - **Other things** (miscsmall, miscmedium, misclarge, amulet, ring, book): stand them as they should lie on the ground. Potions and boots only have an icon.
 - Look at the icon in the answer at its real size: can one tell at a glance what it is? Thin parts vanish. `icon_view=[30, 20]` turns the model for it.
 - Magic: `edit_blueprint("rune_sword_1", copy_of="rune_sword", effects=[...])`. To see it worn, give it to a creature.
@@ -112,7 +112,8 @@ model gives all of it: in the hand or on the body, on the ground, and the pictur
    that no gap opens when they bend. What moves with the shoulder belongs to sho, not to chest. A way that works: cut the figure's part at 5 to 8
    heights, and put a ring around each cut.
 4. `make_armor(hak, code, name, model, armor_class, colors)`. It fits the suit to 24 bodies in seconds. Together 1500 to 3000 triangles.
-- Paint in gray and name the materials metal1, cloth1 and so on: then it works in every color, as the game's own does. `colors` chooses the first ones.
+- Paint in gray and name the materials metal1, cloth1 and so on: then it works in every color, as the game's own does. `colors` chooses the first ones. Without such names it goes by their words
+  ("steel", "gold trim", "strap") or by their look, and the answer says which part became which. Clear parts of a picture stay clear.
 - `armor_class`: 0 clothes, 1 padded, 2 leather, 3 hide, 4 chain shirt or scale, 5 chainmail or breastplate, 6 splint or banded, 7 half plate, 8 full plate.
 - Only some parts, such as new shoulders: leave the others out and give `over`, the armor whose other parts it keeps.
 - Women get the same shape, narrowed to their body. `model_woman` gives them one of their own, modeled around `model_for_blender("woman")`.

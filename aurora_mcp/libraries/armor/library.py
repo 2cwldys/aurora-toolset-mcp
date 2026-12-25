@@ -1,0 +1,66 @@
+"""Armor and clothes of an own shape: what this library brings along. It has no tool of its own: make_thing, make_person and preview ask it. armorforms.py holds the forms, one more is one more entry
+there; relief.py paints them; shells.py lays them around a body; armory.py understands the words and makes the items"""
+import re
+
+import armory
+import palette
+import wardrobe
+from module_check import load_gff
+from shelf import GIVERS, MAKERS, Giver, Library, Maker, bench
+
+here = Library(__file__, "1.0", "armor and clothes of an own shape and whole sets, from a sentence, in every color of the toolset")
+
+
+def opened(data):
+    return load_gff(data)[0]
+
+
+def heard(line, haks=()):
+    """"in the full Frostguard set", "in spiked black plate with a red skull on the chest" -> (the line without it, ("set", its name, that line) or ("own", the words, that line))"""
+    own = bench.own_files() if hasattr(bench, "own_files") else {}
+    if hit := armory.group_in(line, armory.those_of(own, opened)):
+        rest = " ".join(line.replace(hit[0], " ", 1).split())
+        return rest, ("set", hit[1], rest)
+    if hit := armory.worn_in(line):
+        rest = " ".join(line.replace(hit[0], " ", 1).split())
+        return rest, ("own", hit[1], rest)
+    return line, None
+
+
+def before(person, gift, old, tools):
+    """Makes what they shall wear, and puts it on instead of the usual clothes"""
+    if not gift:
+        return person, {}, {}, []
+    kind, what, rest = gift
+    files, prints, things = ({}, {}, []) if kind == "set" else armory.made([("", what)], tools)
+    own = tools.own | prints
+    codes = armory.codes_of(what, own, tools.opened) if kind == "set" else [things[0].code]
+    rows = palette.rows("item", own, tools.haks)
+    said = [phrase for phrase in person.wears if kind == "set" and was_said(phrase, rest)]  # "in the full Frostguard set, with a flaming axe": the axe counts
+    wanted = {place for phrase in said for place in places(phrase, rows, own, tools.haks)}
+    codes = [code for code in codes if not wanted & {*places(code, rows, own, tools.haks)}]
+    taken = wanted | {place for code in codes for place in places(code, rows, own, tools.haks)}
+    usual = [phrase for phrase in person.wears if phrase not in said and not taken & {*places(phrase, rows, own, tools.haks)}]
+    return person._replace(wears=[*codes, *said, *usual], ready=False, named=False), files, prints, [thing.told for thing in things]
+
+
+def was_said(phrase, rest):
+    """Whether the user named that thing, or it only belongs to the trade"""
+    noun = re.split(r" with |: ", phrase.lower().removeprefix("left hand: "))[0].split()
+    return bool(noun) and re.search(rf"\b{re.escape(noun[-1])}s?\b", rest.lower()) is not None
+
+
+def places(phrase, rows, own, haks):
+    """The places on the body that a thing takes, given as its code or in words"""
+    try:
+        wear = wardrobe.understood(phrase, rows)
+    except ValueError:  # a weapon or shield with a look of its own, which isn't made yet
+        return ["left hand"] if re.search(r"\bshield\b|^left hand:", phrase.lower()) else ["right hand"]
+    if wear.slot or not wear.row:
+        return [wear.slot]
+    item = wardrobe.blueprint(wear.row["resref"], own, haks)
+    return ["right hand", "left hand"] if wardrobe.both_hands(item, 3, haks) else wardrobe.kind_of(item, haks)[2][:1]
+
+
+MAKERS.append(Maker(armory.claims, armory.made))
+GIVERS.append(Giver(heard, lambda fields, gift, files, haks, title: [], lambda gift: "", None, before))
