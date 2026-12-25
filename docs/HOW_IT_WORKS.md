@@ -53,7 +53,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `scripts/` | The three scripts for it, as source and compiled in the toolset |
 | `space.py` | How deep a room is: its floor, walls, front, tabletops and seats, read from the models of its tiles |
 | `ontop.py` | Small things stand on something: which table somebody has before them, and where on it there is still room |
-| `whole.py`, `handover.py` | Writes a planned area as the toolset would, and hands it over to the open toolset |
+| `whole.py`, `handover.py` | Writes a planned area as the toolset would, with all that people wear and chests hold, and hands it over to the open toolset |
 | `tilebook.py` | What an existing tileset holds, with the names of its palette, its pictures and the original areas made with it |
 | `tilesense.py` | What each tile shows, drawings of tiles, plans and areas, and the look over a finished area |
 | `hakbox.py` | Reads haks and 2da tables, and writes haks of our own |
@@ -145,6 +145,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_linux.py` | Tests of all that runs on Linux |
 | `test_rehearsal.py` | Tests of what is shown first: one preview for a whole wish, the yes, steps that fail, a wish that is changed or dropped |
 | `test_progress.py`, `test_drafts.py` | Tests of how far a long step is, and of helpers: they only draft, and reach neither the module nor a window |
+| `test_whole.py` | Tests of finished areas: what people wear, chests hold and shops sell arrives whole, from the wish to the module |
 | `test_harness.py`, `test_preview.py`, `test_switcher.py`, `test_phone.py`, `test_release.py` | Tests with a pretend toolset, of the preview and its list of all there is, of mobile mode with a pretend browser, and of releases with a pretend game folder |
 
 `workflow_harness\` finds here what would turn GitHub's checks red: `harness.py` runs them all and waits for GitHub's, `what_changed.py` skips those of which nothing changed, `as_github.py` hides the game and gives the names of Linux, `causes.py` knows what each error means.

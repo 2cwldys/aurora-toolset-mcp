@@ -100,7 +100,7 @@ Then it stands in the one line for this computer and keeps to the user's `limits
 |---|---|
 | `bench.now()` | The session with the open module. Raises an error that tells the agent what to do if none is open |
 | `bench.open_now()` | The same, or None |
-| `bench.jobs()` | Whole pieces of work in the open module: `place`, `imported`, `plan`, `brought`, `haks`, `land`, `standing` and more, see `jobs.py` |
+| `bench.jobs()` | Whole pieces of work in the open module: `place`, `imported`, `plan`, `brought`, `haks`, `land`, `standing` and more, see `jobs.py`. An area goes into the module with `brought(plan)`: in the plan the names of clothes, weapons, loot and goods are enough, on the way they become whole things. Of a bare name the toolset would make an empty one |
 | `bench.saved_one(module)` | The newest file of the module with this name, or of the open one with `""` |
 | `bench.own_files()` | `{"hall.git": bytes}`: all files of the open module, or `{}` |
 | `bench.module_haks()` | The names of its haks, the most important one first |

@@ -375,16 +375,6 @@ class Places(World):
         self.assertFalse(self.waypoints())
         self.assertEqual(str(self.people()[0][1]["AU_AT"]), first)
 
-    def test_what_somebody_wears_is_whole_in_the_area(self):
-        out = io.BytesIO()
-        gff.write(out, gff.Struct(0xFFFFFFFF, BaseItem=gff.Int(16), Comment=gff.CExoString("x"), PaletteID=gff.Byte(1), TemplateResRef=gff.ResRef("coat")), FileMagic(b"UTI "))
-        fields = gff.Struct(0xFFFFFFFF, Comment=gff.CExoString("x"), Tail=gff.Byte(2), Tag=gff.CExoString("A"), Equip_ItemList=gff.List([gff.Struct(2, EquippedRes=gff.ResRef("coat")), gff.Struct(16, EquippedRes=gff.ResRef("gone"))]),
-                            ItemList=gff.List([gff.Struct(0, InventoryRes=gff.ResRef("coat"), Repos_PosX=gff.Word(3))]))
-        made = living.as_placed(fields, {"coat.uti": out.getvalue()})
-        (worn,), (carried,) = made["Equip_ItemList"], made["ItemList"]  # one that isn't there is left out
-        self.assertEqual((worn.struct_id, int(worn["BaseItem"]), "EquippedRes" in worn, "Comment" in worn, float(worn["XPosition"])), (2, 16, False, False, -1.0))
-        self.assertEqual((int(carried["Repos_PosX"]), "InventoryRes" in carried, int(made["Tail_New"]), "Comment" in made), (3, False, 2, False))
-
     def test_before_the_throne_is_before_it(self):
         plan, area, layout, _ = self.hall()
         self.settle(plan, area, ("a jester who dances before the throne", "commoner", 1, "Jester"))

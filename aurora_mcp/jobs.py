@@ -2467,8 +2467,9 @@ class Jobs:
         scripts = {name: changed.pop(name) for name in [*changed] if name[-4:] in (".nss", ".ncs")}  # the import knows only blueprints and areas
         areas = list(dict.fromkeys(name[:-4] for name in changed if name[-4:] in (".are", ".git")))
         files = {name: data for name, data in changed.items() if name[-4:] not in (".are", ".git", ".gic")}
+        find = whole.finder(after, tuple(plan.haks()))
         with footprint.by_the_last():
-            those = {area: footprint.marked(whole.area_files(after, area), again=not signed) for area in areas}  # last: what reads a file takes its line out
+            those = {area: footprint.marked(whole.area_files(after, area, find), again=not signed) for area in areas}  # last: what reads a file takes its line out
         new, old = ({area: made for area, made in those.items() if (f"{area}.are" in before) == known} for known in (False, True))
         if not self.drv.areas():
             start = plan.entry(areas[0])

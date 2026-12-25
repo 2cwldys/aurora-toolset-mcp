@@ -695,12 +695,12 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
                             "has the _agent copy open.")
         if path == staying:
             back_up(path, DATA / "backups")
-            mended = copies.mend(target, DATA / "backups")
+            mended = copies.put_right(target, DATA / "backups")
         elif not create:
             mine = Original(path, DATA, OPT_OUT)
             fresh = not mine.copy.exists()
             target = working_copy(path, DATA / "backups")
-            mended = copies.mend(target, DATA / "backups")
+            mended = copies.put_right(target, DATA / "backups")
             if fresh:
                 mine.remember(original=stamp(mine.original))
         if create:

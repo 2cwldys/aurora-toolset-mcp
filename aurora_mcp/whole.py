@@ -1,11 +1,13 @@
 """A finished area, field by field as the toolset itself saves it: its ground (.are), what stands in it (.git) and the notes of the maker (.gic). So one that was planned here can go
 into a module as a whole, with one import instead of hundreds of clicks, and nobody can tell it from one that was clicked together."""
+import functools
 import io
 
 from nwn import gff
 from nwn.types import FileMagic, Gender, GenderedLanguage, Language
 
 from module_check import load_gff
+from terrain import found_file
 
 NOBODY = 0xFFFFFFFF
 number, text, script, small, big = gff.Int, gff.CExoString, gff.ResRef, gff.Byte, gff.Dword
@@ -28,6 +30,8 @@ PLACE = {"X": gff.Float(0), "Y": gff.Float(0), "Z": gff.Float(0), "Bearing": gff
 KINDS = {"Door List": {**STANDS, "LinkedTo": text(""), "LinkedToFlags": small(0), "LoadScreenID": gff.Word(0), "GenericType_New": big(0), "OnFailToOpen": script(""), **PLACE},
          "Placeable List": {**STANDS, "HasInventory": small(0), "BodyBag": small(0), "Static": small(0), "Type": small(0), "Useable": small(0), "OnInvDisturbed": script(""), "OnUsed": script(""), **PLACE}}
 ONLY_BLUEPRINT = ("Comment", "PaletteID")  # they stay behind when a blueprint is placed; the comment goes into the notes
+HOLDS = {"Creature List": "utc", "Placeable List": "utp", "StoreList": "utm"}  # who wears, carries, holds and sells something, and the ending of their blueprints
+IN_NO_PLACE = {"XPosition": -1, "YPosition": -1, "ZPosition": -1, "XOrientation": 0, "YOrientation": 1}  # what the toolset writes as the place of a thing that somebody has
 
 
 def words(said=""):
@@ -42,9 +46,71 @@ def filled(fields, wanted, number=None):
     return gff.Struct(fields.struct_id if number is None else number, **out, **{name: value for name, value in fields.items() if name not in wanted})
 
 
+def finder(files, haks=()):
+    """-> a function: the fields of a file such as "coat.uti", of the module, of its haks or of the game, or None if there is none"""
+    @functools.cache
+    def find(file):
+        try:
+            return load_gff(files.get(file) or found_file(file, haks)[0])[0]
+        except ValueError:
+            return None
+    return find
+
+
+def is_empty(item):
+    """What the toolset makes of a thing that it knows only by its name: a thing without a name, a blueprint and a kind"""
+    return not any(str(item.get(name) or "") for name in ("EquippedRes", "InventoryRes", "TemplateResRef", "Tag")) and not int(item.get("BaseItem", 0))
+
+
+def lacking(root):
+    """Who and what in the .git of an area has things that are empty or only names -> their entries"""
+    has = lambda one: (item for part in (one, *one.get("StoreList", ())) for key in ("Equip_ItemList", "ItemList") for item in part.get(key, ()))
+    return [one for name in HOLDS for one in root.get(name, ()) if any("BaseItem" not in item or is_empty(item) for item in has(one))]
+
+
+def refilled(data, find):
+    """A .git in which whoever lacks things has them again -> (the new bytes, the tags of who got something back). find: see finder"""
+    root, magic = load_gff(data)
+    before = {id(one) for one in lacking(root)}
+    if not before:
+        return data, []
+    those = [(name, n) for name in HOLDS for n, one in enumerate(root.get(name, ())) if id(one) in before]
+    for name, n in those:
+        one = root[name][n]
+        root[name][n] = with_things(one, find, find(f"{str(one.get('TemplateResRef') or one.get('ResRef') or '').lower()}.{HOLDS[name]}"))
+    still = {id(one) for one in lacking(root)}
+    back = [str(root[name][n].get("Tag") or root[name][n].get("TemplateResRef") or "") for name, n in those if id(root[name][n]) not in still]
+    return (written(root, magic), back) if back else (data, [])
+
+
+def with_things(entry, find, blueprint=None):
+    """Somebody, a chest or a page of a shop as they stand in an area: what they wear, carry, hold and sell is whole in there. A blueprint only names it, and of a name alone the toolset
+    makes an empty thing when it opens the area: people stood there without their clothes. An empty one becomes again what the blueprint has in that place. What is nowhere stays behind,
+    as the toolset leaves it out, too. find: see finder"""
+    out = gff.Struct(entry.struct_id, **entry)
+    for key in ("Equip_ItemList", "ItemList"):
+        has, rows = (blueprint or {}).get(key, ()), []
+        for n, item in enumerate(entry.get(key, ())):
+            if is_empty(item):
+                item = next((one for one in has if one.struct_id == item.struct_id), item) if key == "Equip_ItemList" else has[n] if len(has) == len(entry[key]) else item
+            if "BaseItem" not in item:
+                fields = find(f"{str(item.get('EquippedRes') or item.get('InventoryRes') or '').lower()}.uti")
+                if fields is None:
+                    continue
+                own = {name: value for name, value in item.items() if name not in ("EquippedRes", "InventoryRes")}  # where it lies in the bag, and whether it can be stolen
+                item = gff.Struct(item.struct_id, **{name: gff.Float(value) for name, value in IN_NO_PLACE.items()}, **{name: value for name, value in fields.items() if name not in (*ONLY_BLUEPRINT, *IN_NO_PLACE)} | own)
+            rows.append(item)
+        if key in entry:
+            out[key] = gff.List(rows)
+    if "StoreList" in entry:  # the pages of a shop
+        pages = {page.struct_id: page for page in (blueprint or {}).get("StoreList", ())}
+        out["StoreList"] = gff.List([with_things(page, find, pages.get(page.struct_id)) for page in entry["StoreList"]])
+    return out
+
+
 def written(root, magic):
     out = io.BytesIO()
-    gff.write(out, root, FileMagic(magic))
+    gff.write(out, root, magic if isinstance(magic, FileMagic) else FileMagic(magic))
     return out.getvalue()
 
 
@@ -56,8 +122,8 @@ def ground(data, area, version=1):
     return written(root, b"ARE ")
 
 
-def things(data, notes=None):
-    """The .git and .gic files of an area, complete. notes: the .gic file there is"""
+def things(data, notes=None, find=None):
+    """The .git and .gic files of an area, complete. notes: the .gic file there is, find: see finder; without it things that somebody has stay as they are in there"""
     old, kept = load_gff(data)[0], load_gff(notes)[0] if notes else {}
     root = gff.Struct(NOBODY, AreaProperties=filled(old.get("AreaProperties") or gff.Struct(100), SOUND, 100))
     remarks = gff.Struct(NOBODY)
@@ -70,6 +136,11 @@ def things(data, notes=None):
                 remark["Comment"] = had.get("Comment", entry.get("Comment", text("")))
             said.append(gff.Struct(kind, **remark))
             fields = gff.Struct(kind, **{field: value for field, value in entry.items() if field not in ONLY_BLUEPRINT})
+            if find and name in HOLDS:
+                fields = with_things(fields, find, find(f"{str(entry.get('TemplateResRef') or entry.get('ResRef') or '').lower()}.{HOLDS[name]}"))
+            for older in ("Wings", "Tail") if name == "Creature List" else ():
+                if older in fields and f"{older}_New" not in fields:
+                    fields[f"{older}_New"] = big(int(fields.pop(older)))
             if name == "Door List" and "GenericType" in fields:
                 fields.setdefault("GenericType_New", big(int(fields.pop("GenericType"))))
             rows.append(filled(fields, KINDS[name], kind) if name in KINDS else fields)
@@ -78,9 +149,9 @@ def things(data, notes=None):
     return written(root, b"GIT "), written(remarks, b"GIC ")
 
 
-def area_files(files, area):
-    """{name: bytes} of an area, complete. files: those of the module, with at least its .are and .git"""
-    git, gic = things(files[f"{area}.git"], files.get(f"{area}.gic"))
+def area_files(files, area, find=None):
+    """{name: bytes} of an area, complete. files: those of the module, with at least its .are and .git. find: see finder"""
+    git, gic = things(files[f"{area}.git"], files.get(f"{area}.gic"), find)
     return {f"{area}.are": ground(files[f"{area}.are"], area), f"{area}.git": git, f"{area}.gic": gic}
 
 

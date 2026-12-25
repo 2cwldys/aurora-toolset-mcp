@@ -54,31 +54,6 @@ def waypoint(tag, x, y, z, turn, variables, name=""):
     return stood(entry, x, y, z, turn)
 
 
-def as_placed(fields, files, haks=()):
-    """The fields of somebody who was placed, from those of the blueprint. What it wears and carries is whole in there: with names alone, as a blueprint has them, the toolset breaks when it
-    opens the area. files: those of the module"""
-    out = gff.Struct(4, **{name: value for name, value in fields.items() if name not in ("Comment", "PaletteID", "Equip_ItemList", "ItemList")})
-    for old in ("Wings", "Tail"):  # an older file
-        if old in out and f"{old}_New" not in out:
-            out[f"{old}_New"] = gff.Dword(int(out.pop(old)))
-    for key in ("Equip_ItemList", "ItemList"):
-        every = []
-        for one in fields.get(key, ()):
-            if "BaseItem" not in one:
-                code = str(one.get("EquippedRes") or one.get("InventoryRes") or "").lower()
-                try:
-                    item = load_gff(files.get(f"{code}.uti") or found_file(f"{code}.uti", haks)[0])[0]
-                except ValueError:  # the toolset leaves such a thing out, too
-                    continue
-                more = {name: value for name, value in one.items() if name not in ("EquippedRes", "InventoryRes")}
-                one = gff.Struct(one.struct_id, **{name: value for name, value in item.items() if name not in ("Comment", "PaletteID")} | more)
-                for name, value in (("XPosition", -1), ("YPosition", -1), ("ZPosition", -1), ("XOrientation", 0), ("YOrientation", 1)):
-                    one[name] = gff.Float(value)
-            every.append(one)
-        out[key] = gff.List(every)
-    return out
-
-
 def can_be_sat_on(entry):
     """A chair that its sitter and a click of a player can use"""
     entry["Static"], entry["Useable"] = gff.Byte(0), gff.Byte(1)
@@ -372,7 +347,7 @@ class Writer:
         return f"{start}_{n}"
 
     def somebody(self, fields):
-        entry = as_placed(fields, self.plan.drv.check.kept, self.plan.haks())
+        entry = gff.Struct(4, **{name: value for name, value in fields.items() if name not in whole.ONLY_BLUEPRINT})  # what they wear is only a name in here: the engine makes it whole, see whole.py
         self.git(self.area)["Creature List"].append(entry)
         self.tags[str(entry.get("Tag", ""))] += 1
         return entry

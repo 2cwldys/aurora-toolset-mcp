@@ -145,13 +145,22 @@ class Module(plans.Still):
 
     def take(self, files):
         """Files come into the module as the toolset's import brings them: it enters new areas into its list, and lists new blueprints in the palette"""
-        self.check.kept |= files
+        self.check.kept |= {name: self.opened(data) if name.endswith(".git") else data for name, data in files.items()}
         info, kind = load_gff(self.check.kept["module.ifo"])
         there = [str(one["Area_Name"]).lower() for one in info.get("Mod_Area_list", [])]
         if new := [name[:-4] for name in files if name.endswith(".are") and name[:-4] not in there]:
             info["Mod_Area_list"] = gff.List([*info.get("Mod_Area_list", []), *(gff.Struct(6, Area_Name=gff.ResRef(area)) for area in new)])
             self.check.kept["module.ifo"] = packed(info, kind)
         self.palettes()
+
+    @staticmethod
+    def opened(data):
+        """The things of an area as the toolset has them once it was open: what somebody only has by its name is an empty thing from then on"""
+        root, kind = load_gff(data)
+        named = [part[key] for one in whole.lacking(root) for part in (one, *one.get("StoreList", ())) for key in ("Equip_ItemList", "ItemList") if key in part]
+        for items in named:
+            items[:] = [item if "BaseItem" in item else gff.Struct(item.struct_id, TemplateResRef=gff.ResRef(""), BaseItem=gff.Int(0), Tag=gff.CExoString("")) for item in items]
+        return packed(root, kind) if named else data
 
     def folders(self, file):
         """The folders of a palette of the game, without what is in them -> [entries], fresh ones each time"""
@@ -202,6 +211,10 @@ class Work(plans.Plan):
 
     def do(self, name, **data):
         self.drv.act(name, data)
+
+    def add(self, area, kind, fields, at, turn):
+        """With a click the toolset puts a whole thing there, and all that it wears or holds is whole, too"""
+        super().add(area, kind, whole.with_things(fields, whole.finder(self.drv.check.kept, tuple(self.haks()))), at, turn)
 
     def people(self, wanted, look=False, more=None):
         done = super().people(wanted)
