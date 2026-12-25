@@ -35,8 +35,7 @@ def world(*says):
     os.environ.update(AURORA_OLLAMA=ollama.host, AURORA_MODEL="m:1")
     lending.loan.given_back()  # the model of the case before, which has nothing more to say
     errands.jobs.clear()
-    errands.clock = thinktank.clock = lambda: 0.0
-    return test_kept.world()
+    return test_kept.world()._replace(instead=((errands, "clock", lambda: 0.0), (thinktank, "clock", lambda: 0.0)))
 
 
 def names():
