@@ -74,6 +74,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `online.py` | The only way to the internet: free sounds and known faults, from six places, after the user's yes |
 | `ambience.py` | A sound in an area from a sentence, and what a creature or a thing sounds like |
 | `noises.py`, `wavebox.py` | Sounds of things, made here; reads, describes, cuts and writes sound files |
+| `nwnx.py` | NWNX for a server on Linux: which plugin does what, its include files, the folder with everything a server needs, and what its log means |
+| `outside.py` | Programs of Linux for this server, which runs through Wine there |
 | `sharper.py` | Larger, sharper textures, with the upscaler |
 | `walk.py` | Where a creature can stand, from the walk maps of the tiles and of what stands there, the nearest free spot, and how high the ground is |
 | `scenes.py` | Scenes for the preview page: things side by side, areas with their tiles, lamps and light |
@@ -106,16 +108,17 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `content.py` | Haks, tlks and the CEP |
 | `inbox.py` | What the user says with `local_agent\tell.cmd` while the agent works |
 | `skills.py` | Notes and replayable steps, in `agent_data` |
-| `find_game.py` | Finds the game's folders: from `settings.txt`, the registry (only read), the usual places, or by asking |
+| `find_game.py` | Finds the game's folders: from `settings.txt`, the registry (only read), the usual places, the lists of Steam, Heroic, Lutris and Bottles on Linux, or by asking |
 | `guides\` | What the agent reads for each kind of task |
 | `test_pitfalls.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, restarts, backups and the search, of areas that grow, and of new modules |
+| `test_nwnx.py`, `test_linux.py` | Tests of the server folder and its log with made-up scripts, and of all that runs on Linux |
 | `test_harness.py`, `test_preview.py`, `test_sounds.py`, `test_release.py` | Tests with a pretend toolset, of the preview, of the sounds with a pretend internet, and of releases with a pretend game folder |
 
 `previewer\` is the preview page: `server.mjs` its server for Node.js, `page\` the page, `three\` the library that draws.
 
 `local_agent\` is a second client of the same server: `agent.py` talks to a model in Ollama, `calls.py` reads a call with a slip in it, `engine.py` gets and runs that Ollama, `terminal.py` is its chat window, `talks.py`
 keeps and cleans up its talks. `toolbox.py` sorts the server's tools for small models: a few strong ones are always there, the others in groups that open by a word of the user, by what an answer names, or when the model asks.
-`trials.py` measures how well a model builds. `linux\aurora.sh` runs everything through Wine.
+`trials.py` measures how well a model builds. `linux\aurora.sh` runs everything through Wine, `linux\outside.sh` starts programs of Linux for it, and `linux\server.sh` goes into the folder of each server.
 
 ## Clicks without a mouse
 The toolset is a 32-bit Delphi program. Its controls accept posted window messages, so nothing goes through the real mouse or

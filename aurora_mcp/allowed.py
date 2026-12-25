@@ -19,9 +19,11 @@ HEAD = """# Folders the Aurora agent may use besides this project, the toolset, 
 #   online free sounds
 # and look up a fault of the toolset that it doesn't know, in the public lists of the game's makers and players (only the fault's own message goes out), with this one:
 #   online toolset faults
+# It may start a server for your module on Linux, which downloads that server and opens a port for players, with this one:
+#   start game server
 """
 once: set[tuple[str, bool]] = set()  # what the user allowed for now only
-ONLINE = {"sounds": "online free sounds", "faults": "online toolset faults"}  # the lines that allow the internet, each only for that
+ONLINE = {"sounds": "online free sounds", "faults": "online toolset faults", "server": "start game server"}  # the lines that allow the internet, each only for that
 # a whole text that is the full name of a file or folder: C:\\..., \\\\server\\..., ~/... A comment in a script, //text, is none
 FULL = re.compile(r"\s*[\"']?(?:[A-Za-z]:[\\/]|\\\\|//[\w.$-]+/[\w.$-]+|~(?:[\\/]|$))[^\n\r]{0,500}\s*")
 
@@ -172,6 +174,9 @@ def named_in(value):
 
 def question_online(words, what="sounds"):
     """For the user, in plain words"""
+    if what == "server":
+        return ("The Aurora agent wants to start a server for your module on this computer. The first time that downloads the game's server and NWNX with Docker (about 300 MB), and it opens a port "
+                "for players. Is that all right?")
     if what == "faults":
         return ("The Aurora agent wants to look up a fault of the toolset on the internet, in the public lists of the game's makers and players (github.com/Beamdog/nwn-issues, nwn.wiki, "
                 "forums.beamdog.com). Only the fault's own message and words such as \"start location\" go out, nothing about you or your module. Is that all right?")

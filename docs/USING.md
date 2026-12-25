@@ -292,7 +292,7 @@ Ask for a texture by what it shows: "dark oak planks", "mossy stone", "what roof
 ## Sharper textures
 Say what should look sharper: a tileset, a monster, a face, a weapon, all chainmail, something you made, or many at once: "all faces", "all armor",
 "all weapons", "all monsters", "all placeables", "all tilesets". The agent tells you how long it takes and how large the hak gets. The agent makes the pictures larger on your graphics card
-and puts them into a hak of your own. Colors, seams and dyes stay. Run `upscaler\setup.cmd` once before, or let the agent do it. More: [upscaler](../upscaler).
+and puts them into a hak of your own. Colors, seams and dyes stay. Run `upscaler\setup.cmd` (on Linux `upscaler/setup.sh`) once before, or let the agent do it. More: [upscaler](../upscaler).
 
 ## See changes in the running game
 You have the game open, and the agent works on your hak. Normally you would close the game, or at least the module, to see a change. Instead say:
@@ -318,6 +318,17 @@ Say `Pack it for my players.` You get a folder and a .zip in `workspace\releases
 - **Private words** in scripts and texts, such as the folders of your computer or a mail address, are named, so that you can take them out.
 - **Versions** count up by themselves: 1.0, 1.1, 1.2. Or say which one it is.
 - Let somebody try the .zip who has none of your files. That is the best check there is.
+
+## Your module on a server
+A server of the game runs on Linux, and [NWNX:EE](https://github.com/nwnxee/unified) gives it more script functions and events. Say what you want:
+
+- `Prepare a server for my module, 20 players, called Old Harbor, no fights between players.` You get a folder in `workspace\servers` with the module, its haks and .tlk, the settings, and a script that starts it.
+  On Windows you copy it to your server, with the three commands that you are told. On Linux the agent can start it here, after your yes.
+- `Can a script rename players?` or `Run my script when somebody drops an item.` It looks up which part of NWNX does it, writes the script, and brings the files it needs into your module.
+- `Check my scripts.` It names those that would stop in the game alone or in the toolset, where there is no NWNX, and puts the question in front.
+- `What went wrong?` Copy the server's `logs/nwnx.txt` into `workspace`: you hear in plain words which part or script failed, and what helps.
+
+Only the parts of NWNX that your scripts use are switched on. For all of it the agent needs `submodules/nwnx` once, about 65 MB: [submodules](../submodules).
 
 ## Stop: Ctrl+Alt+End
 Works from any program, and stops everything at once, even halfway through a step. It stays stopped. To go on, tell Claude to

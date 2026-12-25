@@ -49,6 +49,8 @@ GROUPS = {
                   r"\b(?:haks?|2das?|cep|tlk|erf|custom content|tables?\.2da|(?:own|new|custom) (?:rules|spells?|feats?|class\w*|races?|subraces?))\b", ("haks", "custom_content")),
     "players": Group("pack a release for players, show haks in the running game, close the toolset", ("make_release", "show_in_game", "close_toolset"),
                      r"\b(?:releases?|publish\w*|pack (?:it|up|my|everything|the module|the haks?)|packaged?|zip|share (?:it|my|the module)|for (?:my|the|other) players|(?:in|to) (?:my|the) (?:running )?game|(?:close|shut|quit) (?:down )?(?:the toolset|aurora|the program))\b", ("module",)),
+    "server": Group("a Linux server with NWNX: find its functions and events, get its include files, prepare, start and stop a server, read its log", ("nwnx_server",),
+                    r"\b(?:nwnx\w*|(?:dedicated |linux |game |my |a )servers?|docker)\b", ("nwnx",)),
     "keep": Group("what the user likes, notes, steps to replay, pictures and videos for the user",
                   ("prefer", "save_note", "save_skill", "run_skill", "save_preview", "clear_previews", "start_recording", "stop_recording"),
                   r"\b(?:screenshots?|gifs?|(?:take|make|save|send me|give me) (?:a |an |some |the |me a )?(?:\w+ )?(?:pictures?|videos?)|film (?:it|this|the|me)|record (?:it|this|a|the|what|me)|recording|remember (?:that|this|my|it)|"

@@ -2131,8 +2131,8 @@ class Jobs:
             first()
         self.saved()
         if replace:
-            there, wanted = self.drv.check.files(), {n: load_gff(data)[0] for n, data in files.items()}
-            if lost := [n for n, fields in wanted.items() if n not in there or load_gff(there[n])[0].get("PropertiesList") != fields.get("PropertiesList")]:
+            there, wanted = self.drv.check.files(), {n: {} if n.endswith(".nss") else load_gff(data)[0] for n, data in files.items()}  # a script has no fields
+            if lost := [n for n, fields in wanted.items() if n not in there or fields and load_gff(there[n])[0].get("PropertiesList") != fields.get("PropertiesList")]:
                 raise RuntimeError(f"Not in the saved module as wanted: {', '.join(lost)}. Look.")
 
     def new_area(self, name, tileset, width, height):

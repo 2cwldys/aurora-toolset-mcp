@@ -89,6 +89,7 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 | Verify Module | Run to the end (over a minute), its complaints read |
 | Find Instance, area statistics | Searched and read |
 | Export and import | A script exported to a chosen folder; import tried up to the page that lists what it would replace |
+| NWNX | Its include files brought into a module through the toolset, and four scripts for it compiled against them; the one that wouldn't work without NWNX was named |
 | Warnings and questions | Read word for word, also the toolset's own drawn ones |
 | Scripts | Written, compiled, errors explained; attached to a module, area and placeable event and to dialogue |
 | Closing | With unsaved changes, both keeping and dropping them |
@@ -105,7 +106,8 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 - The CEP.
 - Faults of graphics drivers, overlays and a full memory: only from what others wrote, and with made-up ones.
 - New and changed tilesets in the game itself: light, fading walls, and walking up stairs and past buildings.
-- Linux: scripts written, never run with the real toolset.
+- Linux: never run with the real toolset. Finding the game and Blender, starting programs of Linux from Wine and the upscaler there: only with made-up folders and programs. [Linux](LINUX.md) says it for each part.
+- A server with NWNX: the folder is made and its script run with a pretend Docker and a pretend server. Never with a real one.
 
 ## Not done yet
 - Claude giving small work to the local model while it does the larger part: planned, only when the user asks for it. [How it shall share the toolset](DEVELOPING.md#planned-a-local-helper-for-claude).

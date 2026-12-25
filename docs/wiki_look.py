@@ -67,6 +67,7 @@ GUIDE_GROUPS = {
     },
     "The whole module": {
         "module": Page("", "🏰", "Module setup", "Properties, factions, the journal and testing"),
+        "nwnx": Page("", "🐧", "A server with NWNX", "More functions and events for a server on Linux"),
         "start": Page("", "🧭", "How the agent works", "The first thing it reads before each job"),
         "pitfalls": Page("", "🩹", "When the toolset stumbles", "Faults, what they mean, and the ways around them"),
         "windows": Page("", "🪟", "Step by step", "Working in the toolset's own windows, by names"),

@@ -8,7 +8,8 @@ from pathlib import Path
 HOME = Path(__file__).resolve().parent.parent / "submodules"
 # what to search -> (repository, folder in it, kind of file)
 PLACES = {"game": ("NWNEEGameData", "nwscript/game", ".nss"), "campaigns": ("NWNEEGameData", "nwscript/module", ".nss"),
-          "tables": ("NWNEEGameData", "2da", ".2da"), "utility": ("nwscript_utility_scripts", ".", ".nss")}
+          "tables": ("NWNEEGameData", "2da", ".2da"), "utility": ("nwscript_utility_scripts", ".", ".nss"),
+          "nwnx": ("nwnx", ".", ".nss")}
 
 
 def files(where):
@@ -64,7 +65,7 @@ def search(text, where="game", most=60):
 def script(name):
     """A campaign's or utility script by its name, or by its path as search gives it. -> (text, where it is from), or None"""
     wanted, matches = name.lower().removesuffix(".nss").strip("/"), []
-    for where in ("utility", "campaigns"):
+    for where in ("utility", "campaigns", "nwnx"):
         try:
             folder, found = files(where)
         except ValueError:
@@ -80,4 +81,4 @@ def script(name):
         return None
     path, folder, where = matches[0]
     return read(path), (f"Finaldeath's utility scripts, {named(path, folder)} (MIT license, (c) 2020 Finaldeath: keep that notice in a copy)"
-                        if where == "utility" else f"the original campaigns, {named(path, folder)}")
+                        if where == "utility" else f"NWNX:EE, {named(path, folder)} (GPLv3, https://github.com/nwnxee/unified)" if where == "nwnx" else f"the original campaigns, {named(path, folder)}")
