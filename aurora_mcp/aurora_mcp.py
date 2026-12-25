@@ -1750,11 +1750,11 @@ def tileset_by(name):
     try:
         return tileset_named(name)
     except ValueError:
-        every = [tileset_named(n) for n in tilebook.every(module_haks())]
-        hits = [t for t in every if t.title.lower() == name.lower()] or [t for t in every if name.lower() in t.title.lower()]
+        every = {n: tilebook.title(n, module_haks()) for n in tilebook.every(module_haks())}
+        hits = [n for n, title in every.items() if title.lower() == name.lower()] or [n for n, title in every.items() if name.lower() in title.lower()]
         if len(hits) == 1:
-            return hits[0]
-        raise ToolError(f"{'Several tilesets are' if hits else 'No tileset is'} called {name!r}: " + "; ".join(f"{t.file} {t.title}" for t in hits or every)) from None
+            return tileset_named(hits[0])
+        raise ToolError(f"{'Several tilesets are' if hits else 'No tileset is'} called {name!r}: " + "; ".join(f"{n} {every[n]}" for n in hits or every)) from None
 
 
 def corners_of(area):
@@ -2957,7 +2957,7 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
     files, found = plan.drv.check.files(), plan.tileset(area)
     are, git = load_gff(files[f"{area}.are"])[0], load_gff(files[f"{area}.git"])[0]
     reached = [(f"the {o['kind']} {o['tag'] or o['resref']}", o["x"], o["y"]) for o in objects_in(files[f"{area}.git"]) if o["kind"] in ("creature", "door")]
-    remarks = [f"{'IMPORTANT' if weight == 3 else 'Question'}: {what}" for weight, what in tilesense.review(files[f"{area}.are"], found, reached)[0] if weight > (2 if fitted else 1) or does and not fitted][:5]
+    remarks = [f"{'IMPORTANT' if weight == 3 else 'Question'}: {what}" for weight, what in tilesense.review(files[f"{area}.are"], found, reached, grave=fitted or not does)[0] if weight > (2 if fitted else 1) or does and not fitted][:5]
     if any(note.startswith("NOT POSSIBLE") for note in plan.notes):
         remarks.append(f"All else is in the plan. Give only those again, elsewhere: preview(number={recipes.next()}, things=[...]).")
     on, more = stage_for(own=files), {}
@@ -3401,7 +3401,7 @@ def area_seen(on, plan, area, was, ground):
     if phone.on:
         more["way"] = phones.way_through(walk.Walk(state[0], found, plan.haks(), state[1]))
     reached = [(f"the {o['kind']} {o['tag'] or o['resref']}", o["x"], o["y"]) for o in objects_in(state[1]) if o["kind"] in ("creature", "door")]
-    notes = [f"{'IMPORTANT' if weight == 3 else 'Question'}: {what}" for weight, what in tilesense.review(state[0], found, reached)[0] if weight > 1][:4] if ground else []
+    notes = [f"{'IMPORTANT' if weight == 3 else 'Question'}: {what}" for weight, what in tilesense.review(state[0], found, reached, grave=True)[0] if weight > 1][:4] if ground else []
     return on.area(area, plan.shown(area), are, git, found, None, 38, changes.between(was, state) if was else None, state="preview", number=recipes.next(), person=on.person(), **more), notes
 
 
@@ -3451,13 +3451,22 @@ def at_once(number, steps, seen=None):
     except Exception as err:
         if own_files() == before:
             return 0, []  # nothing came of it. One by one it says why
-        raise HalfWay(f"The toolset stopped while all of preview {number} came into the module: {brief_of(err)}\nA part of it is there already, in {where_it_is()}. Look what is missing with review_area or "
-                      "inspect_module, and do that with its own tools: the user's yes counts for it.") from err
+        there = own_files()
+        lacks = [file for file, data in seen.changes.items() if not file.endswith(".itp") and (file not in there or file in before and there[file] == before[file] != data)]
+        lower = [code for code in shown if f"{code}.utc" in there and levels_of(load_gff(there[f"{code}.utc"])[0]) != levels_of(shown[code])]
+        rest = [*([f"these files are missing or as before: {', '.join(lacks)}"] if lacks else []), *([f"these people miss levels: {', '.join(lower)}"] if lower else [])]
+        raise HalfWay(f"The toolset stopped while all of preview {number} came into the module: {brief_of(err)}\n" +
+                      (f"A part of it is there already, in {where_it_is()}, but {'; '.join(rest)}. Do only that, with its own tools: the user's yes counts for it."
+                       if rest else f"All its files are there, in {where_it_is()}. Look at it with review_area, and don't make it again.")) from err
     LAST[:] = seen.last or LAST
     made_here.extend(seen.calls)
     del made_here[:-100]
     follow_along({"area": seen.front})
     return len(seen.steps), [*said, *work.notes]
+
+
+def levels_of(fields):
+    return [(int(one["Class"]), int(one["ClassLevel"])) for one in fields.get("ClassList", [])]
 
 
 class HalfWay(ToolError):
@@ -3501,7 +3510,9 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
     if not one:
         raise ToolError(f"There is no preview{f' {number}' if number else ''} of something new. Call preview first.")
     if one.get("made") and not area:
-        raise ToolError(f"Preview {one['number']} is made already, all of it. Do they want the same once more? Then give area and a place.")
+        raise ToolError(one.get("half") or f"Preview {one['number']} is made already, all of it. Do they want the same once more? Then give area and a place.")
+    if one.get("made") and any(name == "new_area" for name, _ in one["steps"]):
+        raise ToolError(one.get("half") or f"Preview {one['number']} is made already, with an area of its own. It can't be put into another one, and nothing of it has to be made again.")
     if not (one.get("yes") or user_said.strip() or free_to_make()):
         raise ToolError(f"{UNASKED} Preview {one['number']} shows {one['title']!r}, and the user has not said yes to it. Ask them whether you shall make it like that, and wait for their answer. "
                         f"After a yes: make_it({one['number']}, user_said=\"their own words\"). Do they want it different? preview again.")
@@ -3529,9 +3540,9 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
                 text += (said_ := made_so(name, values, where))
                 remember(name, {**values, **(where if name in ("make_person", "make_thing") else {})}, files, "\n".join(map(str, said_)))
                 follow_along(values)
-            except HalfWay:
+            except HalfWay as err:
                 stopped, agreed_until = 0, time.time() + rehearsal.PAUSE
-                recipes.note(number, made=True)
+                recipes.note(number, made=True, half=str(err))
                 raise
             except Exception as err:
                 stopped, agreed_until = number, time.time() + rehearsal.PAUSE

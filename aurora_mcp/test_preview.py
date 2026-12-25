@@ -417,6 +417,22 @@ class Figures(Tried):
 
 
 class Scenes(Tried):
+    def test_who_was_seen_in_one_step_is_not_put_together_again_in_the_next(self):
+        """Each step of a wish has a Stage of its own, and people take most of its time"""
+        made, file = [], "models/ann.glb"
+
+        def kept(on, model, moves=(), mirrors=""):
+            (on.folder / file).write_bytes(b"glb")
+            return file, ((0, 0, 0), (1, 1, 2))
+        ann, coat = {"Appearance_Type": 6, "Equip_ItemList": [gff.Struct(2, EquippedRes=gff.ResRef("coat"))]}, lambda color: {"coat.uti": bytes([color])}
+        self.enterContext(mock.patch.object(scenes, "DOLLS", {}))
+        with mock.patch.object(doll, "creature", lambda *_: made.append(1) or doll.Doll(None, [("pause1",)], "pause1", "Human", "", [])), mock.patch.object(scenes.Stage, "kept", kept), mock.patch.object(scenes.Stage, "whole", lambda *_: True):
+            seen = lambda own=None, files=None, **more: (self.stage(files, own).creature(ann | more).thing["model"], len(made))[1]
+            self.assertEqual([seen(coat(1)), seen(coat(1)), seen(coat(1) | {"yard.git": b"other"})], [1, 1, 1])
+            self.assertEqual([seen(coat(2)), seen(coat(1), {"pmh0_head001.mdl": b"new"}), seen(coat(1), Gender=1), seen(coat(1))], [2, 3, 4, 4])  # another coat, head, or somebody else
+            (self.folder / file).unlink()  # tidied away
+            self.assertEqual(seen(coat(1)), 5)
+
     def test_things_stand_side_by_side(self):
         on = self.stage()
         make = lambda name, wide, high: scenes.Piece({"model": f"models/{name}.glb", "name": name}, (-wide / 2, -0.5, 0), (wide / 2, 0.5, high), [["Size", str(wide)]], [f"{name} is new"])
@@ -1263,7 +1279,7 @@ class Tools(Tried):
             self.assertEqual(scenes_[0][0][:2], ("goblincamp", "Goblin Camp"))
             self.assertIn("Field required", self.call("preview", tool="new_area", values={"tileset": "thill"})[1])
             made = []
-            with mock.patch.object(aurora_mcp, "new_area", lambda **what: made.append(what) or "Made and saved"):
+            with mock.patch.multiple(aurora_mcp, new_area=lambda **what: made.append(what) or "Made and saved", at_once=lambda *_: (0, [])):
                 self.assertIn("NOTHING WAS MADE YET", self.call("make_it", number=1)[1])
                 self.assertTrue(self.call("make_it", number=1, user_said="yes")[1].startswith("Made and saved\nIt is in "))
         self.assertEqual([{key: value for key, value in what.items() if value} for what in made], [values])
@@ -1303,7 +1319,7 @@ class Tools(Tried):
             self.recipes.add(n, f"s-{n}", f"Box {n}", [["make_thing", {"what": f"box {n}"}]])
         aurora_mcp.on_page("", True, "s-1")  # the button of the page
         aurora_mcp.heard()
-        with mock.patch.object(aurora_mcp, "make_thing", lambda what, area="": made.append(what) or "Made"):
+        with mock.patch.multiple(aurora_mcp, make_thing=lambda what, area="": made.append(what) or "Made", at_once=lambda *_: (0, [])):
             self.assertEqual(self.call("make_it", number=1)[0], False)
             error, text, _ = self.call("make_it")
             self.assertEqual((error, "NOTHING WAS MADE YET. Preview 3 shows 'Box 3', and the user has not said yes to it" in text), (True, True), text)

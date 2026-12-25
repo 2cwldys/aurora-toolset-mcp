@@ -2484,13 +2484,20 @@ class Jobs:
             if old:
                 self.handed({name: data for made in old.values() for name, data in made.items()})
         if show:
-            self.drv.show_area(show)
+            self.to_front(show)
         now = self.drv.check.files()
         wrong = [f"{name}: {one}" for made in those.values() for name, data in made.items() if not name.endswith(".gic") for one in (whole.differences(data, now[name], 3) if name in now else ["missing"])]
         wrong += [f"{name}: missing" for name, data in scripts.items() if now.get(name) != data]
         if wrong:
             raise NotAsPlanned(f"It is in the module, but {len(wrong)} things are not as planned. Look at them: {'; '.join(wrong[:6])}")
         return said + locked
+
+    def to_front(self, area):
+        """Shows an area whose files are in place already: if it takes too long to open, that is told, and nothing that still has to be saved is left behind for it"""
+        try:
+            self.drv.show_area(area)
+        except RuntimeError as err:
+            self.notes.append(f"LOOK: {err}")
 
     def handed(self, files):
         """Gives changed areas to the toolset while it runs: {name: bytes} of the .are, .git and .gic files of areas that are there"""
@@ -2508,7 +2515,7 @@ class Jobs:
         self.drv.view = None
         handover.put(folder, files)
         self.drv.replaced |= {area for area in areas if self.start_in(area)}
-        self.drv.show_area(front if front in areas else areas[0])
+        self.to_front(front if front in areas else areas[0])
         self.do("menu", command="module properties")  # with a click on OK there the module counts as changed: it saves nothing else
         self.do("button", text="OK")
         self.waiting()

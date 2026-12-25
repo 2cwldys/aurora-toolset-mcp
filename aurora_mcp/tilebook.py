@@ -1,6 +1,7 @@
 """What an existing tileset holds and how it is meant to be used: from its own file, its palette in the toolset, the small pictures the
 game has of every tile, and the areas its makers built with it. Reads only."""
 import functools
+import re
 import statistics
 from collections import Counter
 from pathlib import Path
@@ -37,6 +38,20 @@ def load(name, haks=()):
         for cached in forget:
             cached.cache_clear()
     return _load(name.lower().removesuffix(".set"), haks, now)
+
+
+def title(name, haks=()):
+    """The name that people see, without reading all of the tileset: that takes a tenth of a second, and a game has dozens"""
+    haks = tuple(haks)
+    return _title(name.lower().removesuffix(".set"), haks, stamps(haks))
+
+
+@functools.lru_cache(maxsize=400)
+def _title(name, haks, _):
+    head = re.search(r"(?ims)^\s*\[GENERAL\](.*?)(?=^\s*\[|\Z)", found_file(f"{name}.set", haks)[0].decode("cp1252", "replace"))
+    said = {key.strip().lower(): value.strip() for key, _, value in (line.partition("=") for line in (head[1] if head else "").splitlines())}
+    number = said.get("displayname", "")
+    return palette.text_of(int(number) if number.isdigit() else -1) or said.get("unlocalizedname") or name
 
 
 last, forget = {}, []  # {haks: when they were written}; what was read from the haks and has to be read again if one changes

@@ -1,4 +1,5 @@
 """Tests of "nothing new without a look": what is only shown changes nothing, one wish of many calls has one preview, and it is made after one yes. The toolset and the game are made up"""
+import inspect
 import io
 import json
 import os
@@ -411,8 +412,32 @@ class Wishes(base.WithToolset):
         with meanwhile:
             error, text, _ = self.call("make_it", user_said="yes")
         self.assertTrue(error)
-        self.assertIn("The toolset stopped while all of preview 2 came into the module: the toolset is busy\nA part of it is there already, in ", text)
-        self.assertIn("made already", self.call("make_it", number=2)[1])  # and nothing is made twice
+        self.assertIn("The toolset stopped while all of preview 2 came into the module: the toolset is busy\nAll its files are there, in ", text)
+        self.assertIn("don't make it again", self.call("make_it", number=2)[1])  # and nothing is made twice
+        self.assertIn("don't make it again", self.call("make_it", number=2, area="Second Camp")[1])  # a local model tried that, and was told that step 1 stopped
+
+    def test_an_import_that_stops_says_what_is_missing(self):
+        self.camp()
+        did, meanwhile = self.importing(fails="halfway")
+        real = base.write_mod
+        with meanwhile, mock.patch.object(base, "write_mod", lambda mod, files: real(mod, {name: data for name, data in files.items() if name != "goblincamp.git"})):
+            text = self.call("make_it", user_said="yes")[1]
+        self.assertIn("but these files are missing or as before: goblincamp.git. Do only that", text)
+        self.assertEqual(self.call("make_it")[1].split("the toolset is busy")[1][:60], text.split("the toolset is busy")[1][:60])  # asked again, it says the same and not that all is made
+
+    def test_a_talk_comes_in_with_the_rest_of_the_wish(self):
+        """Each conversation came in by an import of its own, for a mistake in the stage itself was taken for something that only the toolset can do"""
+        self.camp()
+        text = self.fine("write_conversation", name="camp_talk", speaker="the goblin in Goblin Camp", lines=[{"text": "Halt!"}])
+        self.assertIn("NOTHING WAS MADE YET", text)
+        self.assertEqual((aurora_mcp.wish.by_hand, aurora_mcp.wish.unseen), (set(), set()), text)
+
+    def test_the_stage_takes_what_the_jobs_take(self):
+        for name, own in vars(rehearsal.Staged).items():
+            if inspect.isfunction(own) and inspect.isfunction(real := getattr(aurora_mcp.Jobs, name, None)) and name != "__init__":
+                has = inspect.signature(own).parameters
+                if not any(one.kind in (one.VAR_POSITIONAL, one.VAR_KEYWORD) for one in has.values()):
+                    self.assertEqual(set(inspect.signature(real).parameters) - set(has), set(), name)
 
     def test_levels_are_left_to_the_toolset(self):
         self.camp()
