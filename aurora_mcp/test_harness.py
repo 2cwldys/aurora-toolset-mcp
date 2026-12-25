@@ -1874,6 +1874,12 @@ class Tests(unittest.TestCase):
             server.tidied({}, "press_button")  # somebody works in it
             self.assertEqual((pressed, server.left_open), ([("Cancel", 3)], {}))
 
+    def test_red_eyes_are_no_beholder(self):
+        read = people.Reader([], [{"path": ["Monsters", "Aberrations", name], "resref": "x"} for name in ("Gorm, the All-Seeing Eye", "Troll Chieftain")], {})
+        for text, found in ((" a gaunt old man with glowing red eyes ", None), (" an eye ", None), (" a huge troll chieftain ", "Troll Chieftain")):
+            read.text = text
+            self.assertEqual((read.monster() or (0, {"path": [None]}))[1]["path"][-1], found, text)
+
     def test_placed_objects_are_turned_and_sized(self):
         work, did, boxes = jobs.Jobs(self.drv, None, None), [], {}
         work.do, work.opened, work.waiting = lambda name, **data: did.append((name, *data.values())) or name == "field" and boxes.update({data["id"]: data["value"]}), lambda: None, lambda: None

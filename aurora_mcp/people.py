@@ -515,7 +515,7 @@ class Reader:
                 span = words[start].start(), words[start + size - 1].end()
                 said = " ".join(self.text[span[0]:span[1]].split())
                 trades = "|".join((WOMAN, MAN, TITLES, *(job.words for job in JOBS), *(words for words, _ in RANKS)))
-                if not re.sub(rf"\b(?:{trades})\b", "", said).strip():  # a bandit leader is one of the people
+                if not re.sub(rf"\b(?:{trades})\b", "", said).strip() or re.search(rf"\b(?:{BODY})$", said):  # a bandit leader is one of the people, and red eyes are no beholder, the All-Seeing Eye
                     continue
                 row = named.get(said) or named.get(singular(said))
                 if not row and not re.search(rf"\b(?:{trades})$", said):  # "red dragon": the adult one
