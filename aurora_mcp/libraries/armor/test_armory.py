@@ -25,6 +25,7 @@ import plans
 import shelf
 import shells
 import test_rehearsal
+import test_smallgame
 from module_check import load_gff
 from shelf import Thing
 
@@ -373,12 +374,15 @@ class Tools(unittest.TestCase):
         self.assertRegex(str(worn[1]["Comment"]), "lion")
         self.assertNotEqual(int(worn[0]["ArmorPart_Torso"]), int(worn[1]["ArmorPart_Torso"]))
 
+
+class OnPaper(unittest.TestCase):
+    """As an agent calls it, in a small made-up game, so also where no game is"""
     def test_two_of_one_wish_stay_two_and_a_change_leaves_nothing_behind(self):
         """Before the yes nothing is in the hak yet: each change of a suit took a new number, and the 478 files of the one before stayed there for good"""
         self.enterContext(few_bodies())
-        calls = [("new_area", dict(name="Hall", tileset="Castle Interior", width=4, height=4, rooms="an empty hall")),
+        calls = [("new_area", dict(name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")),
                  *(("make_thing", dict(what=what, name=name)) for name, what in (("Thorn", "spiked black plate"), ("Wave", "a blue robe with silver runes"), ("Thorn", "no spikes, a red skull on the chest"), ("Wave", "shorter, with gold runes")))]
-        (at_once, _), (hak, files) = (test_rehearsal.after(calls, first) for first in (False, True))
+        (at_once, _), (hak, files) = (test_rehearsal.after(calls, first, test_smallgame.world()) for first in (False, True))
         self.assertEqual(sorted(hak), sorted(at_once))
         self.assertEqual([name for name, data in hak.items() if data != at_once[name]], [])
         thorn, wave = (load_gff(files[name])[0] for name in sorted(files) if name.endswith(".uti"))

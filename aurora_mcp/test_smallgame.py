@@ -69,11 +69,11 @@ def tiles():
     return out + [(*end, ((0, -4),), "Exit 1"), (*end, ((0, -4),), "Stairs Down 1"), (*end, (), "Storage Room 1")]
 
 
-def mesh(name, faces, picture, on="keep", at=(0, 0, 0)):
-    """A part of a model as text. faces: [three corners]. on, at: what it hangs on, and where"""
+def mesh(name, faces, picture, on="keep", at=(0, 0, 0), bones=None):
+    """A part of a model as text. faces: [three corners]. on, at: what it hangs on, and where. bones: {corner: the one that it follows}"""
     spots = [spot for corners in faces for spot in corners]
-    return "\n".join([f"node trimesh {name}", f"  parent {on}", "  position %g %g %g" % at, "  orientation 0 0 0 0", f"  bitmap {picture}", "  render 1", "  ambient 1 1 1", "  diffuse 1 1 1", f"  verts {len(spots)}",
-                      *("    %g %g %g" % spot for spot in spots), f"  tverts {len(spots)}", *("    %g %g 0" % (x / 2 + y / 7, z / 2 + y / 3) for x, y, z in spots), f"  faces {len(faces)}",
+    return "\n".join([f"node {'skin' if bones else 'trimesh'} {name}", f"  parent {on}", "  position %g %g %g" % at, "  orientation 0 0 0 0", f"  bitmap {picture}", "  render 1", "  ambient 1 1 1", "  diffuse 1 1 1", f"  verts {len(spots)}",
+                      *("    %g %g %g" % spot for spot in spots), f"  tverts {len(spots)}", *("    %g %g 0" % (x / 2 + y / 7, z / 2 + y / 3) for x, y, z in spots), *([f"  weights {len(spots)}", *(f"    {bones[spot]} 1" for spot in spots)] if bones else []), f"  faces {len(faces)}",
                       *(f"    {3 * n} {3 * n + 1} {3 * n + 2} 1 {3 * n} {3 * n + 1} {3 * n + 2} 1" for n in range(len(faces))), "endnode"])
 
 
@@ -350,8 +350,14 @@ CLASSES = {"Fighter": (10, "a1", "0x00", "0x1", 1), "Rogue": (6, "a2", "0x00", "
            "Bard": (6, "a2", "0x02", "0x1", 1)}
 KINDS = ("battleaxe WAxBt 2 0x1C030 **** 3", "longsword WSwLs 2 0x1C030 **** 3", "armor **** 3 0x00002 **** ****", "largeshield AShLw 0 0x00020 7 ****", "helmet helm 1 0x00001 **** ****", "dagger WSwDg 2 0x1C030 **** 1",
          "quarterstaff WDbQs 2 0x1C010 **** 4", "cloak cloak 1 0x00040 **** ****", "gem it_gem 0 0x00000 **** ****")
-GOODS = {"nw_waxbt001": ("Battleaxe", 0), "nw_wswls001": ("Longsword", 1), "nw_aarcl007": ("Full Plate", 2, 2), "nw_aarcl004": ("Chainmail", 2, 1), "nw_aarcl001": ("Leather Armor", 2, 1), "nw_cloth012": ("Conjurer's Robe", 2), "nw_cloth003": ("Noble Outfit", 2),
-         "nw_cloth022": ("Commoner's Outfit", 2), "nw_cloth001": ("Commoner's Tunic", 2), "nw_cloth013": ("Jester's Outfit", 2), "nw_ashlw001": ("Large Shield", 3), "nw_arhe001": ("Pot Helmet", 4), "nw_wswdg001": ("Dagger", 5), "nw_wdbqs001": ("Quarterstaff", 6)}
+GOODS = {"nw_waxbt001": ("Battleaxe", 0), "nw_wswls001": ("Longsword", 1), "nw_aarcl007": ("Full Plate", 2, 2), "nw_aarcl004": ("Chainmail", 2, 4), "nw_aarcl001": ("Leather Armor", 2, 5), "nw_cloth012": ("Conjurer's Robe", 2, 3), "nw_cloth003": ("Noble Outfit", 2, 3),
+         "nw_cloth022": ("Commoner's Outfit", 2, 3), "nw_cloth001": ("Commoner's Tunic", 2, 3), "nw_cloth013": ("Jester's Outfit", 2, 3), "nw_ashlw001": ("Large Shield", 3), "nw_arhe001": ("Pot Helmet", 4), "nw_wswdg001": ("Dagger", 5), "nw_wdbqs001": ("Quarterstaff", 6),
+         "nw_maarcl055": ("Cloak of Shelter", 7)}
+# the looks of a part of the body: which colors each has, a stripe for every word, and how well it protects as a chest: bare skin, plate, cloth, chain and leather
+LOOKS = {1: ("skin", 0), 2: ("metal1 metal1 metal2 leather1", 8), 3: ("cloth1 cloth1 cloth2 leather2", 0), 4: ("metal1 cloth1 metal2 cloth2", 5), 5: ("leather1 leather1 leather2 cloth1", 2)}
+RACES = {"h": 1.0, "e": 0.95, "d": 0.75, "g": 0.6, "a": 0.65, "o": 1.1}  # how tall they are, for a human
+CUTS = 16  # rows of the table of cloaks
+HIDDEN = {f"HIDE{part}": part not in ("FOOTR", "FOOTL", "NECK", "HANDR", "HANDL", "HEAD") for part in "FOOTR FOOTL SHINR SHINL LEGR LEGL PELVIS CHEST BELT NECK FORER FOREL BICEPR BICEPL SHOR SHOL HANDR HANDL HEAD".split()}  # whether a robe does
 VOICES = {1001: "Human, Male, Guard, Gruff", 1002: "Human, Female, Pleasant", 1003: "Dwarf, Male, Veteran", 1004: "Human, Male, Noble, Older", 1005: "Animal, Wolf"}
 
 
@@ -373,26 +379,61 @@ def rules():
         "portraits": table("BaseResRef Sex", "**** 4", "hu_m_01_ 0", "hu_m_09_ 0", "hu_f_20_ 1", "dw_m_02_ 0", "wolf_ 4"), "soundset": table("LABEL RESREF STRREF GENDER TYPE", "none **** **** 0 0", "a a 1001 0 3", "b b 1002 1 3", "c c 1003 0 3", "d d 1004 0 3", "Wolf c_wolf 1005 0 4"),
         "baseitems": table("label Name ItemClass ModelType EquipableSlots WeaponWield WeaponSize ReqFeat0 ReqFeat1 ReqFeat2 ReqFeat3 ReqFeat4 InvSlotWidth InvSlotHeight", *(f"{row.split()[0]} 1 {' '.join(row.split()[1:])} **** **** **** **** **** 1 2" for row in KINDS)),
         "iprp_visualfx": table("Label Name ModelSuffix", *(f"{name} 1 {ending}" for name, ending in GLOWS)),
-        "parts_chest": table("COSTMODIFIER ACBONUS", "0 0.00", "0 2.00", "0 8.00"), "parts_robe": table("COSTMODIFIER HIDECHEST", "0 0", "0 0", "0 0", "0 1", "0 1"), "cloakmodel": table("LABEL MODEL", "None ****"), "spells": table("Label Name Wiz_Sorc", "Cone_of_Acid 5 ****")}.items()}
+        **{f"parts_{name}": table("COSTMODIFIER ACBONUS", *(f"0 {ac if name == 'chest' else 0:.2f}" for ac in (0, *(ac for _, ac in LOOKS.values()))), *["0 ****"] * 195) for name in sorted({name for _, name, _ in modelbox.BODY.values()})},
+        "parts_robe": table(f"COSTMODIFIER ACBONUS {' '.join(HIDDEN)}", *(f"0 0.00 {' '.join(str(int(n > 2 and those)) for those in HIDDEN.values())}" for n in range(5)), *[f"0 ****{' ****' * len(HIDDEN)}"] * 196),  # as in the game there is a row for each number, also for those that nothing has
+        "cloakmodel": table("LABEL MODEL TEXTURE ICON HIDEWING HIDETAIL HIDESHOL HIDESHOR ENVMAP", "**** 0 0 0 0 0 0 0 ****", *(f"Cut{n} 1 {n} {n} 1 0 1 1 default" for n in range(1, CUTS + 1))), "spells": table("Label Name Wiz_Sorc", "Cone_of_Acid 5 ****")}.items()}
+
+
+# their joints: what each hangs on, and where. The one that hangs on nothing hangs on the body itself
+JOINTS = {"rootdummy": ("", 0, 0, 0.9), "torso_g": ("rootdummy", 0, 0, 0.2), "neck_g": ("torso_g", 0, 0, 0.4), "head_g": ("neck_g", 0, 0, 0.1), "belt_g": ("rootdummy", 0, 0, 0.1), "pelvis_g": ("rootdummy", 0, 0, 0), "wings": ("torso_g", 0, -0.1, 0.3),
+          "tail": ("pelvis_g", 0, -0.1, 0),
+          **{f"{side}{joint}": (on.format(side), x * way, 0, z) for side, way in (("r", 1), ("l", -1)) for joint, on, x, z in (
+              ("shoulder_g", "torso_g", 0.2, 0.35), ("bicep_g", "{}shoulder_g", 0, -0.05), ("forearm_g", "{}bicep_g", 0, -0.25), ("forearm", "{}forearm_g", 0, 0), ("hand_g", "{}forearm_g", 0, -0.25), ("hand", "{}hand_g", 0, 0),
+              ("thigh_g", "pelvis_g", 0.1, -0.05), ("shin_g", "{}thigh_g", 0, -0.4), ("foot_g", "{}shin_g", 0, -0.4))}}
+# those of a cloak: three rows of four down the back, and what holds them at the shoulders
+HANGS = {"rootdummy": JOINTS["rootdummy"], "torso_g": JOINTS["torso_g"], "cloak_g": ("torso_g", 0, -0.1, 0.4), "cloak_shl": ("cloak_g", -0.1, 0, 0.05), "cloak_shr": ("cloak_g", 0.1, 0, 0.05), "cl1_fg": ("cloak_g", -0.22, 0, 0.03), "cr1_fg": ("cloak_g", 0.22, 0, 0.03),
+         **{f"c{side}{n}_g": ("cloak_g", *first) if n == 1 else (f"c{side}{n - 1}_g", *then) for side, first, then in (("l", (-0.22, 0, 0), (-0.02, -0.02, -0.35)), ("m", (0, -0.05, -0.05), (0, -0.02, -0.35)), ("r", (0.22, 0, 0), (0.02, -0.02, -0.35))) for n in (1, 2, 3, 4)}}
+
+
+@functools.cache
+def striped(words):
+    """A picture that takes the colors of whoever wears it: a stripe of two dots for each word, from below, again and again"""
+    numbers, light = Image.new("L", (64, 64)), Image.new("L", (64, 64))
+    numbers.putdata([modelbox.DYES.index(words.split()[(63 - y) // 2 % len(words.split())]) for y in range(64) for _ in range(64)])
+    light.putdata([110 + 40 * ((x // 4 + y // 4) % 2) for y in range(64) for x in range(64)])
+    return modelbox.plt(light, numbers)
+
+
+def bones(joints, name, tall):
+    return [f"node dummy {joint}\n  parent {above or name}\n  position {x * tall:g} {y * tall:g} {z * tall:g}\n  orientation 0 0 0 0\nendnode" for joint, (above, x, y, z) in joints.items()]
+
+
+def cloak(name, tall):
+    """The cloth of all cloaks, on its bones: a sheet from the shoulders down"""
+    at = {}
+    for joint, (above, *place) in HANGS.items():
+        at[joint] = tuple(round(a + b * tall, 4) for a, b in zip(at.get(above, (0, 0, 0)), place))
+    rows = [("cloak_shl", "cloak_g", "cloak_shr"), *(tuple(f"c{side}{n}_g" for side in "lmr") for n in (1, 2, 3, 4))]
+    faces = [face for high, low in zip(rows, rows[1:]) for a, b, c, d in ((high[0], low[0], low[1], high[1]), (high[1], low[1], low[2], high[2])) for face in square(at[a], at[b], at[c], at[d])]
+    return "\n".join([f"newmodel {name}", f"setsupermodel {name} {name[:4]}", "classification CHARACTER", "setanimationscale 1", f"beginmodelgeom {name}", f"node dummy {name}", "  parent NULL", "endnode", *bones(HANGS, name, tall),
+                      mesh("cloth", faces, "cloak_001", name, bones={at[joint]: joint for row in rows for joint in row}), f"endmodelgeom {name}", f"donemodel {name}", ""]).encode()
 
 
 def body():
-    """{name: bytes}: a man and a woman of parts, each a box at its joint, who stand and breathe"""
-    files, joints = {}, {"rootdummy": ("NULL", 0, 0, 0.9), "torso_g": ("rootdummy", 0, 0, 0.2), "neck_g": ("torso_g", 0, 0, 0.4), "head_g": ("neck_g", 0, 0, 0.1), "belt_g": ("rootdummy", 0, 0, 0.1), "pelvis_g": ("rootdummy", 0, 0, 0), "wings": ("torso_g", 0, -0.1, 0.3),
-                         "tail": ("pelvis_g", 0, -0.1, 0)}
-    for side, way in (("r", 1), ("l", -1)):
-        joints |= {f"{side}shoulder_g": ("torso_g", 0.2 * way, 0, 0.35), f"{side}bicep_g": (f"{side}shoulder_g", 0, 0, -0.05), f"{side}forearm_g": (f"{side}bicep_g", 0, 0, -0.25), f"{side}forearm": (f"{side}forearm_g", 0, 0, 0), f"{side}hand_g": (f"{side}forearm_g", 0, 0, -0.25),
-                   f"{side}hand": (f"{side}hand_g", 0, 0, 0), f"{side}thigh_g": ("pelvis_g", 0.1 * way, 0, -0.05), f"{side}shin_g": (f"{side}thigh_g", 0, 0, -0.4), f"{side}foot_g": (f"{side}shin_g", 0, 0, -0.4)}
-    for sex in "mf":
-        name = f"p{sex}h0"
-        nodes = [f"node dummy {joint}\n  parent {name if above == 'NULL' else above}\n  position {x:g} {y:g} {z:g}\n  orientation 0 0 0 0\nendnode" for joint, (above, x, y, z) in joints.items()]
-        moves = [f"newanim {move} {name}\n  length 2\n  transtime 0.25\n  animroot {name}\n  node dummy {name}\n    parent NULL\n  endnode\n  node dummy torso_g\n    parent {name}\n    positionkey 2\n      0 0 0 0.2\n      1 0 0 0.21\n  endnode\ndoneanim {move} {name}"
+    """{name: bytes}: men and women of all races, slim and heavy, of parts, each a box at its joint, who stand and breathe, with a helmet and cloaks. As in the game all races take the pictures of the humans, and whoever is heavy has the clothes of the slim ones"""
+    files = {"helm_011.mdl": model("helm_011", mesh("helm", box(0.2, 0.22, 0.26), "helm_011")), "helm_011.plt": striped("metal1 metal1 metal2 leather1"), "ihelm_011.plt": striped("metal1 metal2")}
+    files |= {f"cloak_{number:03}.plt": striped("cloth1 cloth1 cloth2 leather1 leather2 metal1 metal2") for number in range(1, CUTS + 1)}
+    for sex, (race, tall), heavy in itertools.product("mf", RACES.items(), (0, 2)):
+        name, human, wide = f"p{sex}{race}{heavy}", f"p{sex}h0", tall * (1.3 if heavy else 1)
+        moves = [f"newanim {move} {name}\n  length 2\n  transtime 0.25\n  animroot {name}\n  node dummy {name}\n    parent NULL\n  endnode\n  node dummy torso_g\n    parent {name}\n    positionkey 2\n      0 0 0 {0.2 * tall:g}\n      1 0 0 {0.21 * tall:g}\n  endnode\ndoneanim {move} {name}"
                  for move in ("pause1", "walk", "sit", "tlknorm", "tlklaugh", "tlkplead", "listen", "victoryfr", "drink", "read", "getmid", "getlow", "meditate", "worship", "deadbck", "sitcrossps")]
-        files[f"{name}.mdl"] = "\n".join([f"newmodel {name}", f"setsupermodel {name} NULL", "classification CHARACTER", "setanimationscale 1", f"beginmodelgeom {name}", f"node dummy {name}", "  parent NULL", "endnode", *nodes, f"endmodelgeom {name}", *moves, f"donemodel {name}", ""]).encode()
-        for part in modelbox.BODY:
-            files |= {f"{name}_{part}{number:03}.mdl": model(f"{name}_{part}{number:03}", mesh(f"{part}{number}", box(0.2, 0.15, 0.25, -0.1), "keep_wood")) for number in (1, 2, 3)}
-        files |= {f"{name}_head{number:03}.mdl": model(f"{name}_head{number:03}", mesh(f"head{number}", box(0.18, 0.2, 0.25), "keep_wall")) for number in range(1, 26)}
-        files |= {f"{name}_robe{number:03}.mdl": model(f"{name}_robe{number:03}", mesh(f"robe{number}", box(0.4, 0.3, 1.2, 0.1), "keep_water")) for number in (3, 4)}
+        files[f"{name}.mdl"] = "\n".join([f"newmodel {name}", f"setsupermodel {name} NULL", "classification CHARACTER", "setanimationscale 1", f"beginmodelgeom {name}", f"node dummy {name}", "  parent NULL", "endnode", *bones(JOINTS, name, tall), f"endmodelgeom {name}", *moves, f"donemodel {name}", ""]).encode()
+        files[f"{name}_cloak_001.mdl"] = cloak(f"{name}_cloak_001", tall)
+        looks = {**{f"{part}{number:03}": (box(0.2 * wide, 0.15 * wide, 0.25 * tall, -0.1 * tall), LOOKS[number][0]) for part in modelbox.BODY for number in (LOOKS if part == "chest" else (1, 2, 3)) if number == 1 or not heavy},
+                 **{f"head{number:03}": (box(0.18 * tall, 0.2 * tall, 0.25 * tall), "skin skin skin hair") for number in range(1, 2 if heavy else 26)},
+                 **{f"robe{number:03}": (box(0.4 * tall, 0.3 * tall, 1.2 * tall, 0.1 * tall), LOOKS[3][0]) for number in (() if heavy else (3, 4))}}
+        files |= {f"{name}_{look}.mdl": model(f"{name}_{look}", mesh(look, faces, f"{human}_{look}")) for look, (faces, _) in looks.items()}
+        files |= {f"{name}_{look}.plt": striped(words) for look, (_, words) in looks.items()} if name == human else {}
     return files
 
 
@@ -400,9 +441,9 @@ def people():
     files = rules() | body()
     for code, (name, kind, *torso) in GOODS.items():
         robe = {"ArmorPart_Robe": gff.Byte(3)} if "Robe" in name else {}
-        worn = {"ArmorPart_Torso": gff.Byte(*torso or [0]), **robe, **{f"{layer}Color": gff.Byte(4) for layer in ("Leather1", "Leather2", "Cloth1", "Cloth2", "Metal1", "Metal2")}} if kind == 2 else {}
+        worn = {**({"ArmorPart_Torso": gff.Byte(*torso)} if torso else {}), **robe, **{f"{layer}Color": gff.Byte(4) for layer in ("Leather1", "Leather2", "Cloth1", "Cloth2", "Metal1", "Metal2")}} if kind in (2, 4, 7) else {}
         worn |= {"ModelPart2": gff.Byte(11), "ModelPart3": gff.Byte(11)} if KINDS[kind].split()[2] == "2" else {}
-        files |= paper.prints("item", {code: name}, BaseItem=gff.Int(kind), ModelPart1=gff.Byte(11), PropertiesList=gff.List([]), Comment=gff.CExoString(""), **worn)
+        files |= paper.prints("item", {code: name}, BaseItem=gff.Int(kind), ModelPart1=gff.Byte(11), PropertiesList=gff.List([gff.Struct(0, PropertyName=gff.Word(1), Subtype=gff.Word(0), CostTable=gff.Byte(2), CostValue=gff.Word(1), Param1=gff.Byte(255), ChanceAppear=gff.Byte(100))] if kind == 7 else []), Comment=gff.CExoString(""), **worn)
     files |= {name: data for name, data in paper.prints("item", {code: one[0] for code, one in GOODS.items()}).items() if name.endswith(".itp")}
     look = dict(Appearance_Type=gff.Word(6), Race=gff.Byte(6), Appearance_Head=gff.Byte(1), LastName=whole.words(""), Subrace=gff.CExoString(""), Comment=gff.CExoString(""), LawfulChaotic=gff.Byte(50), GoodEvil=gff.Byte(50), **{ability: gff.Byte(10) for ability in ("Str", "Dex", "Con", "Int", "Wis", "Cha")},
                 FactionID=gff.Word(2), ClassList=gff.List([gff.Struct(2, Class=gff.Int(3), ClassLevel=gff.Short(1))]), FeatList=gff.List([gff.Struct(1, Feat=gff.Word(0))]), SkillList=gff.List([gff.Struct(0, Rank=gff.Byte(0))] * 2),
@@ -542,11 +583,18 @@ class Small(unittest.TestCase):
         self.assertEqual(world().files, before)
 
     def test_somebody_is_whole(self):
-        """Each part of a body that the engine asks for hangs at a joint that is there"""
-        for sex in "mf":
-            joints = {node.name.lower() for node in modeltext.read(world().files[f"p{sex}h0.mdl"]).nodes}
-            self.assertLessEqual({joint for joint, *_ in modelbox.BODY.values()} | {"head_g", "lhand", "rhand", "lforearm", "wings", "tail"}, joints)
-            self.assertFalse([part for part in modelbox.BODY if f"p{sex}h0_{part}001.mdl" not in world().files])
+        """Each part of a body that the engine asks for hangs at a joint that is there. Whoever is no human wears the pictures of the humans, and a cloak hangs on bones that the body has a place for"""
+        files = world().files
+        nodes = lambda name: {node.name.lower(): node for node in modeltext.read(files[f"{name}.mdl"]).nodes}
+        for body in modelbox.BODIES:
+            joints = nodes(body)
+            self.assertLessEqual({joint for joint, *_ in modelbox.BODY.values()} | {"head_g", "lhand", "rhand", "lforearm", "wings", "tail"}, {*joints})
+            self.assertFalse([part for part in (*modelbox.BODY, "head") if f"{body}_{part}001.mdl" not in files])
+            pictures = {str(node.values["bitmap"][0]) for part in modelbox.BODY for node in nodes(f"{body}_{part}001").values() if node.kind == "trimesh"}
+            self.assertEqual({(name[:4], f"{name}.plt" in files) for name in pictures}, {(f"p{body[1]}h0", True)})
+            cloak = nodes(f"{body}_cloak_001")
+            cloth, = (node for node in cloak.values() if node.kind == "skin")
+            self.assertLessEqual({bone for weights in cloth.tables["weights"] for bone in weights[::2]}, {*cloak})
 
     def test_every_script_of_ours_compiles_with_its_functions(self):
         """Whoever writes a script that calls something new adds the function above, or no kept result with that script can be made on GitHub"""

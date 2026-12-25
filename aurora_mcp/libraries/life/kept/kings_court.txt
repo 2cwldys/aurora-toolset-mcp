@@ -7,6 +7,7 @@ also: shown first, and made after a yes
 shows: bodies shelf.GIVERS, life jobs.FINISHES, life scenes.POSERS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 217, 2026-12-25, fbc54803: the first one
 accepted: after update 232, 2026-12-25, 70d4406c: the answer now says which room is meant by the user's own word for it
+accepted: after update 253, 2026-12-25, a0998b1e: in the small game all races have a body now, and its clothes cover the chest and take their colors
 ---
 said 1
   - Made and saved: throneroom (Throne Room), Keep, 6 x 6 tiles
@@ -45,7 +46,7 @@ said 3
 module
   au_barred.nss and its like: 3 files, as in libraries/life/scripts
     each: barred, life, talk
-  blue_dress.uti: ArmorPart_Robe 3, BaseItem 2, Cloth1Color 27, Cloth2Color 25, Leather1Color 27, Leather2Color 25, LocalizedName "Blue Dress", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  blue_dress.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 27, Cloth2Color 25, Leather1Color 27, Leather2Color 25, LocalizedName "Blue Dress", Metal1Color 4, Metal2Color 4, ModelPart1 11
   guard.utc
     fields: Appearance_Head 16, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
@@ -88,7 +89,7 @@ module
     Equip_ItemList: nw_cloth003
     FeatList: 0
     SkillList
-  purple_conjurers.uti: ArmorPart_Robe 3, BaseItem 2, Cloth1Color 41, Cloth2Color 55, Leather1Color 41, Leather2Color 55, LocalizedName "Purple Conjurer's Robe with Gold Trim", Metal1Color 4, Metal2Color 9, ModelPart1 11
+  purple_conjurers.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 41, Cloth2Color 55, Leather1Color 41, Leather2Color 55, LocalizedName "Purple Conjurer's Robe with Gold Trim", Metal1Color 4, Metal2Color 9, ModelPart1 11
   queen.utc
     fields: Appearance_Head 23, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Queen", Gender 1, GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 3, Race 6, SoundSetFile 2, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
@@ -245,10 +246,10 @@ module
       VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
 hak my_things
   pmh0_head200.dds: 512 x 64
-    | #b37023 #733b76 #c19070 #ad5118
-    | #b87425 #723e75 #be8d6d #ad5118
-    | #ba7628 #4c1f4e #a47455 #ad5118
-    | #ac6a21 #3b173c #936345 #ad5118
+    | #a37a2d #733b76 #c19070 #ad5118
+    | #a87e2f #723e75 #be8d6d #ad5118
+    | #aa8032 #4c1f4e #a47455 #ad5118
+    | #9c742b #3b173c #936345 #ad5118
   pmh0_head200.mdl: 1290 triangles, 0.27 x 0.30 x 0.26 m
     pictures: pmh0_head200 1290 triangles
 page

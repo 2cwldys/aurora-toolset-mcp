@@ -4,6 +4,7 @@ call: new_area(name="Hall", tileset="tkeep", width=2, height=2)
 call: make_person(who="a guard in chainmail, level 3\na level 6 guard in chainmail")
 shows: people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 253, 2026-12-25, 7d40a1dd: the first one
+accepted: after update 253, 2026-12-25, 2e3dadec: in the small game chain mail protects like chain mail now, so whoever wears it gets the feat for medium armor, no longer the one for light armor
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 2 x 2 tiles
@@ -19,7 +20,7 @@ module
     Color: Hair 6, Tattoo1 1, Tattoo2 1
     ClassList 2: ClassLevel 3
     Equip_ItemList: nw_aarcl004, nw_wswls001, nw_ashlw001
-    FeatList: 0, 3, 6, 7
+    FeatList: 0, 4, 6, 7
     SkillList
   guard2.utc
     fields: Appearance_Head 21, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
@@ -27,7 +28,7 @@ module
     Color: Hair 12, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: ClassLevel 6
     Equip_ItemList: nw_aarcl004, nw_wswls001, nw_ashlw001
-    FeatList: 0, 3, 10, 6, 7, 9, 2
+    FeatList: 0, 4, 10, 6, 7, 9, 2
     SkillList
   hall.are: "Hall", tileset tkeep, 2 x 2 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
     tiles, north on top: number/turns^height
