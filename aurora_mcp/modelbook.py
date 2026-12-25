@@ -511,21 +511,20 @@ def shadow(some, axes, scale, side):
 
 
 def likeness(some, others, side=72):
-    """(how much of their outlines two things have in common, 0 to 1, how many times as long the first is). From the front, the side and above, the least of the three counts, at the scale at which they fit best: a slab is no chest
-    from the front, whatever it is from above. A chest beside a plain box has about 0.8, the same thing with something on it 0.6 and more. It tells a measure and no verdict: a wish may want something quite different"""
+    """(how much of their outlines two things have in common, 0 to 1, how many times as long the first is). From the front, the side and above, at the scale at which they fit best, and the second best of the three counts: a slab
+    is no chest whatever it is from above, and a lamp post that was bent to the front still is one. A slab has less than 0.2 beside any thing of the game, a plain box beside a chest 0.8, a bent lamp post beside a straight one 0.35.
+    It is a measure and no verdict: a wish may want something quite different"""
     long, other = (max(b - a for a, b in zip(*glb.box(one))) or 0.01 for one in (some, others))
     views = ((0, 2), (1, 2), (0, 1))
     own, best = [shadow(some, axes, 0.55 * side / long, side) for axes in views], 0.0
     filled = lambda page: page.histogram()[1]
     for scale in SCALES:
-        least = 1.0
+        shares = []
         for axes, one in zip(views, own):
             two = shadow(others, axes, 0.55 * side / other * scale, side)
             both = filled(ImageChops.multiply(one.point(lambda v: 255 * v), two))
-            least = min(least, both / max(1, filled(one) + filled(two) - both))
-            if least <= best:
-                break
-        best = max(best, least)
+            shares.append(both / max(1, filled(one) + filled(two) - both))
+        best = max(best, sorted(shares)[1])
     return round(best, 2), round(long / other, 2)
 
 

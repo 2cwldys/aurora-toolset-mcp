@@ -133,7 +133,9 @@ class Books(base.WithToolset):
         box, slab, tall, spiked = thing(((-0.5, -0.3, 0), (0.5, 0.3, 0.7))), thing(((-1, -1, 0), (1, 1, 0.12))), thing(((-0.1, -0.1, 0), (0.1, 0.1, 2.5))), [*chest, *thing(((-0.1, -0.1, 1), (0.1, 0.1, 1.5)))]
         self.assertGreater(modelbook.likeness(box, chest)[0], 0.7)
         self.assertGreater(modelbook.likeness(spiked, chest)[0], 0.7)
-        self.assertLess(modelbook.likeness(slab, chest)[0], 0.4)
+        self.assertLess(modelbook.likeness(slab, chest)[0], 0.2)
+        post = lambda *more: thing(((-0.1, -0.1, 0), (0.1, 0.1, 2.5)), *more)
+        self.assertGreater(modelbook.likeness(post(((-0.1, -1, 2.3), (0.1, 0, 2.5))), post())[0], 0.25)  # with an arm to the front
         self.assertLess(modelbook.likeness(tall, chest)[0], 0.3)
         self.assertEqual(modelbook.likeness(slab, chest)[1], 1.54)
 
