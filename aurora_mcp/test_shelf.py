@@ -196,6 +196,13 @@ class Server(unittest.TestCase):
             crafted = aurora_mcp.crafted(["a snail shell"], "", "h")
             self.assertEqual(([one.code for one in crafted.things], crafted.of[0].code), (["zz_shell"], "zz_shell"))
 
+    def test_things_of_one_step_have_names_of_their_own(self):
+        with mock.patch.object(aurora_mcp, "module_haks", list):
+            tools, taken = shelf.bench.made_for("no_such_hak", {"ice_boots.uti": b""}), {}
+            for title in ("Ice Plate", "Ice Boots", "Ice Plate", "Frostguard Plate"):
+                taken[f"{tools.code(title, taken)}.uti"] = b""
+        self.assertEqual([*taken], ["ice_plate.uti", "ice_boots2.uti", "ice_plate2.uti", "plate.uti"])
+
     def test_a_library_helps_before_somebody_is_made(self):
         one = aurora_mcp.people.Person("bob", "Bob", "base", {"Skin": "red"}, [], 1, [], [])
         there = one._replace(code="ann", base="", ready=True)

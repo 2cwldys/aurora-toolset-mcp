@@ -2300,7 +2300,7 @@ def made_for(hak, own=None, tables=None, without=None, trying=False, parts=None,
             return people.found_file(name, haks)[0]
 
     def code(title, taken=()):
-        return naming.named(title, "", False, {name[:-4]: ("", "") for name in {*own, *taken} if name.endswith((".uti", ".utc", ".utp"))}, modelbox.taken(hak, haks) | {*taken})[0]
+        return naming.named(title, title, False, {name[:-4]: ("", "") for name in {*own, *taken} if name.endswith((".uti", ".utc", ".utp"))}, modelbox.taken(hak, haks) | {*taken})[0]
 
     def others(rows):
         made = crafted([f"{name}: {sentence}" for name, sentence in rows], "", hak, tables=tables, without=without)
@@ -2496,7 +2496,7 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
         heard = []
         lines = [dialogs.spoken(line, heard) for line in lines]
     whole, (lines, given) = lines, gifts_in(lines, haks)
-    each, first = [(text, *says, some) for (text, says), some in zip((dialogs.taken(line, heard) for line in lines), given)], {}
+    each, first = [(text, *says, repr(some)) for (text, says), some in zip((dialogs.taken(line, heard) for line in lines), given)], {}
     for n, one in enumerate(each):
         first.setdefault(one, n)  # four guards of the same sentence have one blueprint
     crowd, there = crowd_of([lines[n] for n in first.values()], name, own, haks, heard, talks, [whole[n] for n in first.values()])

@@ -3090,6 +3090,11 @@ endnode
             _, text, _ = self.call("make_person", who="a dwarf next to her\na goblin at 20, 30 in the old inn")
             self.assertEqual(calls[1:], [("place", "inn", [("dwarf", 6.6), ("goblin", 20)])])
             calls.clear()
+            scar = shelf.Giver(lambda line, haks: (line.replace(" with a scar", ""), {"scar": ["deep"]} if "scar" in line else None), lambda *_: [], lambda gift: "")  # a gift may be of any kind
+            with mock.patch.object(shelf, "GIVERS", [scar]):
+                failed, text, _ = self.call("make_person", who="Ada: a cook with a scar\nBea: a cook with a scar\nCid: a cook", area="inn", x=8, y=0)
+                self.assertFalse(failed, text)
+            calls.clear()
             for words, said in (({"who": " "}, "Who shall it be"), ({"who": "a cook", "x": 3}, "Give both x and y"), ({"who": "Marta: a hat\nZoe: a cook\nZoe: a monk"}, "Two lines are about 'Zoe'")):
                 failed, text, _ = self.call("make_person", **words)
                 self.assertEqual((failed, said in text), (True, True), text)
