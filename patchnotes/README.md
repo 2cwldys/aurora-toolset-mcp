@@ -11,6 +11,29 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 199 | 2026-12-25 | [One way to set variables](0199-one-way-to-set-variables.md) |
+| 198 | 2026-12-25 | [A conversation finds its speaker](0198-a-conversation-finds-its-speaker.md) |
+| 197 | 2026-12-25 | [Checks are much faster](0197-checks-are-much-faster.md) |
+| 196 | 2026-12-25 | [What you look at comes first](0196-what-you-look-at-comes-first.md) |
+| 195 | 2026-12-25 | [The finished scene isn't black](0195-the-finished-scene-isn-t-black.md) |
+| 194 | 2026-12-25 | [The first people of a module have their levels](0194-the-first-people-of-a-module-have-their-levels.md) |
+| 193 | 2026-12-25 | [Spoken words stay apart](0193-spoken-words-stay-apart.md) |
+| 192 | 2026-12-25 | [Clothes stay on](0192-clothes-stay-on.md) |
+| 191 | 2026-12-25 | [A crown costs no second window](0191-a-crown-costs-no-second-window.md) |
+| 190 | 2026-12-25 | [The king gets his cloak](0190-the-king-gets-his-cloak.md) |
+| 189 | 2026-12-25 | [Everybody has something to say](0189-everybody-has-something-to-say.md) |
+| 188 | 2026-12-25 | [Beside the king's throne](0188-beside-the-king-s-throne.md) |
+| 187 | 2026-12-25 | [Areas are told in their real size](0187-areas-are-told-in-their-real-size.md) |
+| 186 | 2026-12-25 | [Everybody stands among their own](0186-everybody-stands-among-their-own.md) |
+| 185 | 2026-12-25 | [Which hak was written](0185-which-hak-was-written.md) |
+| 184 | 2026-12-25 | [Names in another .tlk are noticed](0184-names-in-another-tlk-are-noticed.md) |
+| 183 | 2026-12-25 | [Encounters for a level](0183-encounters-for-a-level.md) |
+| 182 | 2026-12-25 | [Traps where people have to walk](0182-traps-where-people-have-to-walk.md) |
+| 181 | 2026-12-25 | [Chests with loot for a level](0181-chests-with-loot-for-a-level.md) |
+| 180 | 2026-12-25 | [How hard is this area?](0180-how-hard-is-this-area.md) |
+| 179 | 2026-12-25 | [Learn from other modules, and take things over](0179-learn-from-other-modules-and-take-things-over.md) |
+| 178 | 2026-12-25 | [Helpers can draft, and never reach your module](0178-helpers-can-draft-and-never-reach-your-module.md) |
+| 177 | 2026-12-25 | [The agent says how far it is](0177-the-agent-says-how-far-it-is.md) |
 | 176 | 2026-12-25 | [Everything in your module, one click away](0176-everything-in-your-module-one-click-away.md) |
 | 175 | 2026-12-25 | [A world in one sentence](0175-a-world-in-one-sentence.md) |
 | 174 | 2026-12-25 | [No check forgets a new folder](0174-no-check-forgets-a-new-folder.md) |
