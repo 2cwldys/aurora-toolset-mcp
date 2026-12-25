@@ -1,7 +1,6 @@
 """Own spells from a sentence: "a ball of blue fire, wizard 3, 5d6 cold damage in a small circle, reflex half, leaves frost on the ground". The words become a Spell, and that becomes
 all that the game needs: the row in spells.2da, the ones for scrolls, wands and potions, the text the player reads, icons, a scroll, and the script, put together from building blocks
-and written so that people can read it. How it looks and sounds is in spellfx.py.
-Library "spells"."""
+and written so that people can read it. How it looks and sounds is in spellfx.py."""
 import dataclasses
 import io
 import re
@@ -14,6 +13,7 @@ import modelbox
 import palette
 import spellfx
 from levels import Rules
+from module_check import packed
 from spellparts import ABILITIES, CURES, DAMAGE, DEALS, DOES, FINE, GONE, KINDS_OF_DAMAGE, LIKE, RANGES, SCHOOLS, SIZES, SKILLS, STAYS, UNITS, WAYS, apart
 
 MARK = "make_rule: "  # stands in the script of a spell made here, before its sentence
@@ -1129,12 +1129,6 @@ def known_by(lines, haks=()):
     """The same for each line about people -> (the lines without that, [their spells])"""
     pairs = [known_in(line, haks) for line in lines]
     return [line for line, _ in pairs], [some for _, some in pairs]
-
-
-def packed(fields, kind):
-    out = io.BytesIO()
-    gff.write(out, fields, kind)
-    return out.getvalue()
 
 
 def taught(fields, spells, haks=(), uses=2):

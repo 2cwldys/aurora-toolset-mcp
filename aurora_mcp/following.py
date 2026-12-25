@@ -28,6 +28,7 @@ class Follower:
     def __init__(self, page):
         self.page, self.turn = page, threading.Condition()
         self.wanted, self.thread, self.stamp, self.trouble = None, None, None, ""
+        self.busy, self.then = False, lambda module, files, haks, scene: None  # then: is told what was saved, and the scene of it, if there is one
         self.known = {}  # module: what areas_in said when it was looked at last
         self.written = {}  # (module, area): the scenes made for it, the newest last
 
@@ -52,14 +53,18 @@ class Follower:
             with self.turn:
                 while not self.wanted:
                     self.turn.wait()
-                job, self.wanted = self.wanted, None
+                job, self.wanted, self.busy = self.wanted, None, True
             try:
-                if self.show(*job):
+                scene = self.show(*job)
+                self.then(*job[:3], scene)
+                self.trouble, self.busy = "", False
+                if scene:
                     time.sleep(PAUSE)
-                self.trouble = ""
             except Exception as err:  # nothing that is built depends on this picture
                 self.trouble = f"{type(err).__name__}: {err}"
                 self.page.says(f"The newest state can't be shown: {str(err)[:160]}")
+            finally:
+                self.busy = False
 
     def show(self, module, files, haks, area=""):
         """-> the id of the new scene, or "" if there is nothing to show"""

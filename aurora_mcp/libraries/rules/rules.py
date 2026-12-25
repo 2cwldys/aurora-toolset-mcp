@@ -1,6 +1,5 @@
 """Own rules from sentences: what is meant by each line, and all of it together: the files of the hak, the texts, and the scripts. Spells are in spellbook.py, races in ancestry.py, classes and
-feats in callings.py.
-Library "races and classes", on top of the libraries "spells" and "sounds"."""
+feats in callings.py."""
 import functools
 import re
 from typing import NamedTuple

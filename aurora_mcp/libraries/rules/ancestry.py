@@ -1,6 +1,5 @@
 """Own races from a sentence: "a race of frost dwarves, +2 constitution, -2 charisma, resistant to cold, bluish skin". A race begins as the one of the game that it is most like, which lends it
-the body, the voices and the faces: a player's body belongs to one of the game's seven. What is its own are the abilities, the feats, the names and the enemies who hate it.
-Library "races and classes", on top of the libraries "spells" and "people"."""
+the body, the voices and the faces: a player's body belongs to one of the game's seven. What is its own are the abilities, the feats, the names and the enemies who hate it."""
 import re
 
 from nwn import gff

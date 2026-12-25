@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
 import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import gff
 
@@ -18,6 +18,7 @@ import newmodule
 import owntext
 import palette
 import rules
+import shelf
 import spellbook
 import spellparts
 import spellfx
@@ -78,7 +79,7 @@ def game():
              "vfx_persistent.2da": table(["LABEL", "SHAPE", "RADIUS", "ONENTER", "ONEXIT", "HEARTBEAT", "NUMACT01", "MODEL01"], [{"LABEL": f"VFX_PER_{n}", "SHAPE": "C", "RADIUS": 5, "NUMACT01": 4, "MODEL01": "vim_test"} for n in range(47)]),
              "iprp_spells.2da": table(["Label", "Name", "CasterLvl", "InnateLvl", "Cost", "SpellIndex", "PotionUse", "WandUse", "GeneralUse", "Icon"], [{"Label": "Fireball", "SpellIndex": 0}]),
              "des_crft_scroll.2da": table(["Label", "Wiz_Sorc", "Cleric", "Paladin", "Druid", "Ranger", "Bard"], [{"Label": "FIREBALL", "Wiz_Sorc": "NW_X"}]),
-             "nw_it_sparscr309.uti": spellbook.packed(gff.Struct(0xFFFFFFFF, TemplateResRef=gff.ResRef("nw_it_sparscr309"), BaseItem=gff.Int(75), PropertiesList=gff.List([])), b"UTI "),
+             "nw_it_sparscr309.uti": module_check.packed(gff.Struct(0xFFFFFFFF, TemplateResRef=gff.ResRef("nw_it_sparscr309"), BaseItem=gff.Int(75), PropertiesList=gff.List([])), b"UTI "),
              "x_odd.nss": SCRIPT.encode(), "vim_test.mdl": MODEL.encode(), "vco_mehanfire02.mdl": MODEL.replace("vim_test", "vco_mehanfire02").encode()}
     return files
 
@@ -300,14 +301,20 @@ class Texts(Made):
 
 class Tool(Made):
     def test_it_needs_a_module(self):
-        with mock.patch.object(aurora_mcp, "session", None), self.assertRaisesRegex(aurora_mcp.ToolError, "open_module first"):
-            aurora_mcp.make_rule("a fire spell")
+        with mock.patch.object(aurora_mcp, "session", None), self.assertRaisesRegex(ValueError, "open_module first"):
+            shelf.called("make_rule").do("a fire spell")
 
     def test_a_preview_writes_nothing(self):
         with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(hakbox, "hak_path", lambda name: self.dir / f"{name}.hak"), aurora_mcp.only_tried() as files:
-            self.assertIn("Made the spell Fire Bolt", aurora_mcp.make_rule("a fire spell"))
+            self.assertIn("Made the spell Fire Bolt", shelf.called("make_rule").do("a fire spell"))
         self.assertIn("spells.2da", files)
         self.assertEqual(list(self.dir.iterdir()), [])
+
+    def test_what_a_sentence_gives_to_somebody(self):
+        giver = next(one for one in shelf.GIVERS if one.heard.__name__ == "heard")
+        line, gift = giver.heard("a wizard who knows Fireball", ())
+        self.assertNotIn("Fireball", line)
+        self.assertEqual((giver.told(gift), giver.told(None), giver.heard("an old smith", ())), ("will know Fireball", "", ("an old smith", None)))
 
 
 if __name__ == "__main__":

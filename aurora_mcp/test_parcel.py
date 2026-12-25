@@ -12,8 +12,7 @@ from nwn import gff
 import content
 from creatures import text
 import parcel
-from module_check import read_module
-from spellbook import packed
+from module_check import packed, read_module
 
 
 def blueprint(kind, **fields):

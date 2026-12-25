@@ -1,5 +1,6 @@
 // The preview page: node server.mjs <folder of the scenes>
 // Python writes scenes into the folder and says on stdin which one to show. Every open page changes by itself, and what happens there comes out on stdout, a line of JSON each.
+// What a hidden page takes for the phone goes into the folder albums.
 // Only this computer reaches it, at a port of its own and with a secret in the address. It ends as soon as stdin closes, so it never outlives its owner.
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
@@ -15,6 +16,7 @@ const KINDS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
   '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.mp3': 'audio/mpeg' };
 const PLACES = { page: join(HERE, 'page'), three: join(HERE, 'three'), scenes: join(FOLDER, 'scenes'), models: join(FOLDER, 'models'), pictures: join(FOLDER, 'pictures'), sounds: join(FOLDER, 'sounds') };
 const SHOTS = join(FOLDER, 'shots');
+const ALBUMS = join(FOLDER, 'albums'); // pictures for the phone, until Python takes them
 const LASTING = new Set(['models', 'pictures', 'three', 'sounds']); // their names change with what is in them
 const MOST = 6 * 1024 * 1024;
 
@@ -102,6 +104,15 @@ const server = createServer(async (req, res) => {
       await mkdir(SHOTS, { recursive: true });
       await writeFile(path, data);
       say({ picture: path, scene });
+    } else if (place === 'album' && scene && /^\w{1,20}$/.test(rest[1] ?? '')) {
+      const kind = data.subarray(0, 4).toString('latin1') === 'RIFF' ? 'webp' : data[0] === 0xff && data[1] === 0xd8 ? 'jpg' : '';
+      const path = resolve(ALBUMS, `${scene}-${rest[1]}.${kind}`);
+      if (!kind || !path.startsWith(ALBUMS + sep)) return answer(res, 400, 'no picture');
+      await mkdir(ALBUMS, { recursive: true });
+      await writeFile(path, data);
+    } else if (place === 'captured' && scene) {
+      const captured = JSON.parse(data.toString('utf8'));
+      say({ captured, scene });
     } else if (place === 'said') {
       const { words = '', yes = false } = JSON.parse(data.toString('utf8'));
       say({ said: String(words).slice(0, 2000), yes: Boolean(yes), scene });

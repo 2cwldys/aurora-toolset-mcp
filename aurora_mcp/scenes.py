@@ -69,6 +69,8 @@ def sized(tilt=(0, 0, 0), off=(0, 0, 0), times=1):
     still = lambda value: gff.Struct(0, TimerType=gff.Int(0), ValueTo=gff.Float(value), LerpType=gff.Int(0))
     return gff.List([gff.Struct(6, Scope=gff.Int(0), AnimationSpeed=still(1), **{f"{what}{axis}": still(value) for what, values in (("Scale", [times] * 3), ("Rotate", tilt), ("Translate", off)) for axis, value in zip("XYZ", values)})])
 
+POSERS = []  # libraries that know how somebody who was placed is seen: poser(entry, the placeables of the area) -> (the name of a movement or "", the thing they sit on or None)
+
 
 class Stage:
     """Converts and keeps what the scenes need. folder: of the page; files: {name: bytes} that are in no hak yet, own: those of the module"""
@@ -380,7 +382,7 @@ class Stage:
         things, notes = [*flames], []
         for kind, entry in placed(git):
             try:
-                things.append(self.standing(kind, entry))
+                things.append(self.standing(kind, entry, git.get("Placeable List", ())))
             except (ValueError, KeyError, IndexError) as err:
                 notes.append(f"{palette_name(entry)}: {err}")
         for thing in things:
@@ -396,13 +398,16 @@ class Stage:
         return self.written(name, {"title": title, "area": name, "inside": bool(tileset.interior), "tiles": ground, "lamps": lamps, "things": things, "ground": "none", "size": box, "view": [28, 40],
                                    "light": light, "fixed": fixed, "notes": notes[:6], "facts": [["Size", f"{wide} × {high} tiles"], ["Tileset", tileset.title]]} | words)
 
-    def standing(self, kind, entry):
-        """A placed creature, placeable or door where it stands"""
+    def standing(self, kind, entry, around=()):
+        """A placed creature, placeable or door where it stands. around: the things of the area: who sits on one of them is seen there"""
         at = [round(float(entry.get(name, entry.get(name[0], 0)) or 0), 3) for name in ("XPosition", "YPosition", "ZPosition")]
         name = palette_name(entry)
         if kind == "creature":
-            piece = self.creature(entry, name, ["pause1", "cpause1"])
+            pose, seat = next((found for one in POSERS if (found := one(entry, around)) != ("", None)), ("", None))
+            piece = self.creature(entry, name, [pose, "pause1", "cpause1"] if pose else ["pause1", "cpause1"], start=pose)
             turn = math.degrees(math.atan2(float(entry.get("YOrientation", 1)), float(entry.get("XOrientation", 0)))) - 90
+            if seat is not None:
+                at, turn = [round(float(seat.get(name, 0) or 0), 3) for name in "XYZ"], math.degrees(float(seat.get("Bearing", 0) or 0)) + 180
         else:
             piece = self.placeable(entry, name) if kind == "placeable" else self.door(entry, name)
             turn = math.degrees(float(entry.get("Bearing", 0) or 0))

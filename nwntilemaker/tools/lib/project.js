@@ -11,8 +11,24 @@ export const EXPORT = path.join(ROOT, "export");
 export const MODEL_SCRIPT = "art/make_buildings.py";
 export const BLENDER_SCRIPT = path.join(ROOT, "tools", "blender", "build_tileset.py");
 
+/** Where Linux keeps it: the PATH, Snap, Flatpak, Steam, or unpacked from blender.org into the home folder, /opt or a folder of programs. */
+export function blenderOnLinux(home = os.homedir(), onPath = process.env.PATH ?? "", root = "/") {
+  const unpacked = (folder) => (fs.existsSync(folder) ? fs.readdirSync(folder).filter((name) => /^blender/i.test(name))
+    .sort((a, b) => b.localeCompare(a, "en", { numeric: true })).map((name) => path.join(folder, name, "blender")) : []);
+  return [
+    ...onPath.split(path.delimiter).filter(Boolean).map((folder) => path.join(folder, "blender")),
+    ...["usr/local/bin", "usr/bin", "snap/bin"].map((folder) => path.join(root, folder, "blender")),
+    ...["opt", "usr/local"].flatMap((folder) => unpacked(path.join(root, folder))),
+    ...["", "Applications", "Apps", "Programs", ".local/opt", ".local/share", "blender"].flatMap((folder) => unpacked(path.join(home, folder))),
+    ...[".steam/steam", ".local/share/Steam"].map((folder) => path.join(home, folder, "steamapps/common/Blender/blender")),
+    path.join(root, "var/lib/flatpak/exports/bin/org.blender.Blender"),
+    path.join(home, ".local/share/flatpak/exports/bin/org.blender.Blender"),
+  ].filter((file) => fs.existsSync(file) && fs.statSync(file).isFile());
+}
+
 /** Blender's usual places, the newest version first. */
 function blenderGuesses() {
+  if (process.platform === "linux") return blenderOnLinux();
   const programs = path.join(os.homedir(), "AppData", "Local", "Programs");
   const inside = (folder, wanted) => (fs.existsSync(folder) ? fs.readdirSync(folder).filter((name) => wanted.test(name)).sort()
     .reverse().map((name) => path.join(folder, name)) : []);
@@ -22,21 +38,20 @@ function blenderGuesses() {
     ...inside(programs, /^Blender/i).flatMap((folder) => [path.join(folder, "blender.exe"), ...versions(path.join(folder, "Blender Foundation")), ...versions(folder)]),
     "C:/Program Files (x86)/Steam/steamapps/common/Blender/blender.exe",
     "C:/Games/Steam/steamapps/common/Blender/blender.exe",
-    "/usr/bin/blender",
     "/Applications/Blender.app/Contents/MacOS/Blender",
   ];
 }
 
 export function blenderPath() {
   const found = [process.env.BLENDER_PATH, ...blenderGuesses()].find((p) => p && fs.existsSync(p));
-  if (!found) throw new Error("Blender not found. Install it from blender.org, or set BLENDER_PATH in .env to your blender.exe.");
+  if (!found) throw new Error(`Blender not found. Install it from blender.org, or set BLENDER_PATH in .env to your ${process.platform === "win32" ? "blender.exe" : "blender"}.`);
   return found;
 }
 
 export function nwnHakFolder() {
   const home = os.homedir();
-  const guesses = [path.join(home, "OneDrive", "Documents"), path.join(home, "Documents")].map((p) => path.join(p, "Neverwinter Nights", "hak"));
-  const folder = process.env.NWN_HAK_DIR ?? guesses.find((p) => fs.existsSync(p)) ?? guesses[1];
+  const guesses = [...(process.platform === "linux" ? [path.join(home, ".local", "share")] : []), path.join(home, "OneDrive", "Documents"), path.join(home, "Documents")].map((p) => path.join(p, "Neverwinter Nights", "hak"));
+  const folder = process.env.NWN_HAK_DIR ?? guesses.find((p) => fs.existsSync(p)) ?? guesses.at(-1);
   if (!fs.existsSync(folder)) throw new Error(`NWN hak folder not found: ${folder}. Set NWN_HAK_DIR in .env.`);
   return folder;
 }

@@ -1,6 +1,5 @@
 """What classes, feats and races are made of, in lists: which class or race of the game a word means, sets of powers, words for scores. callings.py and ancestry.py work with it.
-A new set of powers or a new word is one more entry.
-Library "races and classes"."""
+A new set of powers or a new word is one more entry."""
 
 # ---- classes
 DONORS = [("Paladin", r"paladins?|holy (?:knights?|warriors?|fighters?)|crusaders?|templars?"), ("Blackguard", r"blackguards?"), ("Barbarian", r"barbarians?|berserkers?|savages?"), ("Monk", r"monks?|martial artists?"), ("Bard", r"bards?|minstrels?|singers?"),

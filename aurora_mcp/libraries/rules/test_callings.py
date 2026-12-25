@@ -5,10 +5,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
 import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import gff
 
+import aurora_mcp  # noqa: F401  puts the libraries on their shelf
 import ancestry
 import callings
 import hakbox

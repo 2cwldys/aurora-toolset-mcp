@@ -1,5 +1,4 @@
-"""The workbench for own rules: writes rows, texts and files, and the scripts that give what works all the time. It knows nothing of what is made on it.
-Library "races and classes", on top of the library "spells"."""
+"""The workbench for own rules: writes rows, texts and files, and the scripts that give what works all the time. It knows nothing of what is made on it."""
 import re
 from typing import NamedTuple
 

@@ -20,7 +20,25 @@ This is an MCP engine first. What it knows to make stands on top of it, as libra
 - **Library:** knowledge of what to make, such as rooms, people, clothes, monsters, tilesets or sounds, with its own words, tables, recipes, guide and tests.
 
 A library uses the engine. The engine never imports a library: let the library register itself, or hand over what is needed as an argument. Some older engine files still break this rule. Don't add
-to them, and take one out where you work on it anyway.
+to them, and take one out where you work on it anyway. `aurora_mcp/test_layers.py` holds the list of
+them, and fails when the engine imports something new from a library.
+
+**Pull requests:** anything for one theme, world or project is a library. A change to the engine is welcome when every library gains from it. If you need something from the engine for your library, make that a
+pull request of its own, without the library in it.
+
+**To add a library:** make a folder `aurora_mcp/libraries/NAME`. The engine finds it by itself, and nothing else has to be changed:
+
+| In the folder | What it is |
+|---|---|
+| `library.py` | What it brings: name, version, what it is for, the words that call for it, its tools, what it asks the user before it goes online, and where scripts can be searched |
+| `*.py` | Its code. Each file is imported by its name, so the names must be new ones |
+| `guides/*.md` | One guide or several. The first line is for the wiki: `<!-- wiki: icon | title | one line about it | part of the wiki -->` |
+| `test_*.py` | Its tests. `test.cmd` and GitHub run them |
+
+`aurora_mcp/shelf.py` begins with a small example, and `libraries/nwnx` is a whole one. Its tools may use the engine through `shelf.bench`. Claude and local agents get them at once: they open when somebody says
+one of the library's words. A library with a fault is left out, and `guide("start")` says why.
+
+The older libraries still lie among the files of the engine and move out one after another. Bring only what you may pass on: no files of the game, and nothing of others without a license that allows it.
 
 ## Patch notes
 Every update has a numbered note in `patchnotes`, which also goes into the wiki. `runtime\python.exe patchnotes\notes.py new "Short title"` starts the next one and
@@ -45,7 +63,13 @@ The tile maker has its own: `node --test "tools/test/*.test.js"` in `nwntilemake
 
 ## A new tool
 Its description is read again in every talk. Write what the agent needs to choose and use it, an empty line, and then the rest: `guide` gives that with the tool's name. Answer with
-words or `brief.table`, not with JSON. The local agent has its own list of tools it doesn't get, `SKIP` in `local_agent\agent.py`.
+words or `brief.table`, not with JSON.
+
+**Local agents can use everything.** The tools of a library in its own folder reach them by themselves. Each other tool stands in `local_agent\toolbox.py`: in `ALWAYS`, if nearly every request needs it, or in a group with the words that open it. A test fails if one is missing. Each patch note says
+how local agents use what is new, on a line that begins with `- **Local agents**`; the check asks for it.
+
+`local_agent\trials.py` types the same everyday wishes into the local agent, one after the other, and looks into the saved module for what came out right. It needs the toolset and the graphics card for some minutes, and works in
+modules of its own.
 
 ## Planned: which version made this
 Not built yet. What the MCP makes or changes gets one short line in its comment, such as `Aurora toolset MCP, update 58 | clothes 1.2 | 2026-12-25`, so that a fault can be traced to the version it came from.

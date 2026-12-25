@@ -14,6 +14,7 @@ from stage import keep
 from terrain import TILE
 
 MOST, LONG = 30, 300  # flags of a scene, letters on each
+numbering = False  # whether what has no tag of the user gets a number by itself: only while they are on the phone, see phone.py
 OLD = 2 * 86400  # seconds: older ones don't come back in a new preview
 FLAT = 0.7  # how far up a face looks that is a floor or a top
 NEAR = 6  # meters: what is so close is named
@@ -67,6 +68,8 @@ def clean(rows):
                "shot": shot if re.fullmatch(r"[\w-]{1,60}", shot := str(row.get("shot") or "")) else "",  # the name of its picture
                "part": [str(name)[:40] for name in row.get("part") or () if isinstance(name, str)][:8], "seen": [v for v in row.get("seen") or () if isinstance(v, int)][:MOST]}
         on = row.get("on") if isinstance(row.get("on"), dict) else {}
+        if row.get("auto"):  # the user didn't set it
+            new["auto"] = True
         if isinstance(row.get("thing"), int) and row["thing"] >= 0:
             new["thing"] = row["thing"]
             if isinstance(on.get("mesh"), int) and numbers(on.get("face"), 3) and numbers(on.get("share"), 3):
@@ -109,7 +112,7 @@ def carried_on(folder, name, things=()):
                 break
             scene = json.loads(path.read_text("utf-8"))
             if name in (scene.get("name"), scene.get("area")):
-                return [on_the_same(row, scene.get("things") or (), things) for row in scene.get("flags") or ()]
+                return [on_the_same(row, scene.get("things") or (), things) for row in scene.get("flags") or () if numbering or not row.get("auto")]
     except (OSError, ValueError):
         pass
     return []

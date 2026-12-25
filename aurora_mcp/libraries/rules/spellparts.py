@@ -1,6 +1,5 @@
 """What spells, feats, classes and races can do, in lists: words, numbers and pieces of script. Nothing here does anything: spellbook.py and callings.py work with it.
-A new building block is one more entry.
-Library "spells"."""
+A new building block is one more entry."""
 import re
 from typing import NamedTuple
 

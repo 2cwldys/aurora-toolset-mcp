@@ -1,7 +1,6 @@
 """Own feats and classes from a sentence: "a feat: once per day a cone of fire, 4d6 fire damage, needs wisdom 13" and "a storm knight: a warrior who gets lightning powers, d10, only lawful".
 A feat that is used is a spell without the casting, so its words, light and script are those of spellbook.py. One that always works is an effect that a script gives, since the game has no words
-for it in its tables. A class begins as the one of the game that is most like it, and gets tables of its own only where it differs.
-Library "races and classes", on top of the library "spells"."""
+for it in its tables. A class begins as the one of the game that is most like it, and gets tables of its own only where it differs."""
 import dataclasses
 import re
 from typing import NamedTuple

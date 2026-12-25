@@ -8,7 +8,7 @@
 <br>
 <img src="docs/images/badge_windows.svg" alt="Windows 11"> <img src="docs/images/badge_python.svg" alt="Python 3.13 included"> <img src="docs/images/badge_mouse.svg" alt="Your mouse stays yours"> <img src="docs/images/badge_stop.svg" alt="Stop with Ctrl+Alt+End">
 
-**[Start](#-start)** · **[See it work](#-see-it-work)** · **[Fast mode](#-fast-mode)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)** · **[Patch notes](patchnotes/README.md)**
+**[Start](#-start)** · **[See it work](#-see-it-work)** · **[Fast mode](#-fast-mode)** · **[Mobile mode](#-mobile-mode)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Engine and libraries](#-one-engine-many-libraries)** · **[Safety](#-safety)** · **[Documentation](#-documentation)** · **[Patch notes](patchnotes/README.md)**
 
 </div>
 
@@ -208,6 +208,17 @@ Pictures from the real toolset, one after each step.
 > **No module yet?** Just say what you want: *"a dining hall in a castle"*. You get a new module.<br>
 > **Changed your mind?** Just say so while it works, and it adjusts.<br>
 > **Ctrl+Alt+End** stops it at once, from any program, until you tell it to go on.
+
+## 📱 Mobile mode
+
+Away from the PC? **Say so:** *"I'm on my phone now, go on with the village."*
+
+- **A picture after each change,** with one line of text.
+- **A page for the phone** when you ask to see something: turn it with a finger, by day and by night, or walk through the area.
+- **Numbers on everything:** *"make #3 bigger"*.
+- **Nothing opens on your PC,** and only pictures leave it.
+
+Say *"I'm back"*, and all is as before. More in [Using it](docs/USING.md#mobile-mode).
 
 ## ⚡ Fast mode
 
@@ -741,6 +752,31 @@ It is new: check its work. More in [The local agent](docs/LOCAL_AGENT.md).
 </picture>
 
 Its clicks and keys go to the toolset only, not through your real mouse. More in [How it works](docs/HOW_IT_WORKS.md).
+
+<img src="docs/images/divider.svg" alt="" width="100%">
+
+## 🧩 One engine, many libraries
+
+**The engine knows how to build. Libraries know what to build.**
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/images/flow_engine_tall.svg">
+  <img src="docs/images/flow_engine.svg" alt="A shelf with a book for each library: rooms, people, clothes, weapons, things, monsters, tilesets, sounds, and an empty one for yours. Libraries know what to build. They all stand on the engine, which knows how to build: it has the toolset, files, backups, safety, preview and checks" width="100%">
+</picture>
+
+- **The engine** works the toolset and the game's files, and keeps your module safe. It has never heard of a tavern or a goblin.
+- **A library** knows one subject well: its words, its recipes, its looks. All of them use the same engine.
+
+### Want to add something?
+
+- 📚 **It fits one theme, world or project?** Make it a library. Most pull requests belong here.
+- ⚙️ **Every library gets better by it?** Then it belongs in the engine.
+
+*A ship with its crew is a library. A quicker way to place anything is the engine.*
+
+[How to add a library](docs/DEVELOPING.md#engine-and-libraries). <sub>The code is being sorted into the two step by step.</sub>
+
+<img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🔒 Safety
 
