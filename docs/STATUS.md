@@ -10,6 +10,8 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 | Areas | New interior through the wizard; terrain painted; house and home interior placed on the intended tiles |
 | Ground | Hills raised and leveled, water, trees, roads (also up a slope), streams; checked tile by tile against the plan; Rural, Forest, City Exterior |
 | Caves | Two rooms and a corridor in "Mines and Caverns"; a cave mouth and a ramp put into a cliff |
+| Caves and houses from words | Two mines joined by stairs, the Underdark with a chasm, and with a lake and a ledge, and a drow house behind its door, each from one sentence: ground exactly as planned, doors hung and linked, light, fog and sounds read back from the saved area. All 47 kinds of insides planned without the toolset, and every room reachable on the game's walk maps |
+| Buildings in cave walls | A gate two tiles wide in the rock of the Underdark and the front of a mine with rails, from Blender: placed in the toolset with their doors, no gap to be seen |
 | Where buildings fit | The forecast compared with the toolset itself in 8 places, all the same |
 | Empty floor | 80 and 36 tiles changed to their plainest look |
 | Existing tilesets | All 33 of the game read. Every tile of 532 areas of the original campaigns (about 30,000) recognized. All buildings found by the names in the palette, also in its subfolders. 1,622 of 1,856 fit on empty ground at once, 103 with the ground prepared for them. Placed live in Castle Exterior, Medieval City 2 and Rural Winter, a mill with its stream and slope among them |

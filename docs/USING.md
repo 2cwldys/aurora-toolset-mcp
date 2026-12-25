@@ -54,12 +54,27 @@ Say "show me", "how would it look" or "plan it first". The agent makes a preview
 The page doesn't open while a game or a film fills the screen: the agent then tells you its address. Say "don't open the browser" to always have only the address, or "no preview page"
 for small pictures in the chat. That is kept in `settings.txt`, beside `setup.cmd`, where you can change it, too.
 
-## Hills, roads, caves and empty floors
-You can ask for ground in plain words: "raise a hill there", "make the ground even", "lead a road up to it", "dig two rooms with a corridor".
+## Hills, roads and empty floors
+You can ask for ground in plain words: "raise a hill there", "make the ground even", "lead a road up to it", "a pond by the mill".
 The agent first works out whether the tileset has tiles for it, and says so if not.
 
 The toolset strews rocks, bushes and rubble over new ground, and they can't be deleted. Ask for "an empty floor", and the agent swaps each tile for
 its plainest look. By hand: without a brush, Shift+right-click a tile until it is bare. Or click the same terrain on the same spot again and again.
+
+## Caves, castles and houses from a sentence
+Say what it is and what it should feel like: "a crypt with five tombs, one large, evil and dark, with green fog". Or name a door that is there: "what is behind the
+mill's door?", "the level below the mine". The agent plans rooms, passages, doors, stairs, light, fog, music and sounds, builds it, and links the doors.
+
+<img src="images/caves.jpg" alt="Six insides as a player sees them: an old mine with a lake, a crypt in red light, a tavern, a bridge over a chasm in the Underdark, a slope up to a ledge there, and the hall of a castle" width="100%">
+
+- **Rooms:** "six chambers, one large, two tiny ones", "a kitchen, a library, three guest rooms, a jail", "in a row", "a maze", "stairs down in the north".
+- **In them:** "a lake with a bridge", "a chasm", "lava", "tracks for mine carts", in the Underdark "two ledges".
+- **Mood:** "torchlight", "pitch black", "cozy", "purple mist", "glowing mushrooms", "haunted", "wind", "silent", or "like" and the name of an area that you know.
+- **Another one:** ask for "plan 2" or "another plan". The same words give the same plan again.
+- **See it first:** ask to see it before it is made, also as a player: "show me the cave from its entrance". The same works for areas you have.
+- **Light in one room:** "a red glow in room 3". The agent tells you the number of each room.
+
+What it doesn't understand it says, and also if there is no space for a room. If it can't lead a way to every room, it doesn't build that plan.
 
 ## Tilesets
 Ask which tilesets there are, what one can do, or to see its buildings. The agent reads all of it from the game's files and your haks, in seconds.

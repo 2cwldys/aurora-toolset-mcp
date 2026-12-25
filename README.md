@@ -32,6 +32,8 @@ An **orange frame** around the toolset shows that the agent is in control.
 
 > *Raise a hill in the north, lead a road up to it, and put a cave mouth into its side.*
 
+> *What lies behind that cave mouth? An old mine with a lake and a bridge, dark, with dripping water.*
+
 > *Give the guard a conversation that greets players differently the second time.*
 
 > *Make a longsword that deals cold damage, with a description that hints at its past.*
@@ -92,6 +94,9 @@ These are pictures from the real toolset, one after each step.
 
 **🌲 Areas**<br>
 Outdoors, interiors and caves, hills, water, roads, buildings, lighting, weather
+
+**🦇 Caves, castles and houses**<br>
+Say what is behind a door, and [rooms, light, fog and sounds](#-caves-castles-and-houses) follow
 
 **🚪 Ways between them**<br>
 Doors and transitions, linked in both directions
@@ -260,6 +265,26 @@ You can also look at what the game already has: *"Show me the troll and the ogre
 > [!TIP]
 > **It saves time and tokens.** A preview takes seconds and no toolset.<br>
 > Don't want a page to open? Say *"don't open the browser"*, and your agent remembers it.
+
+<img src="docs/images/divider.svg" alt="" width="100%">
+
+## 🦇 Caves, castles and houses
+
+<img src="docs/images/caves.jpg" alt="Six insides as a player sees them: an old mine with a lake, a crypt in red light, a tavern, a bridge over a chasm in the Underdark, a slope up to a ledge there, and the hall of a castle" width="100%">
+
+Six places, each made from one sentence, as a player sees them in the preview.
+
+> *Make an old mine with six chambers, one large, a lake with a bridge, tracks, and stairs down. Dark, with blue mist and dripping water.*
+
+> *What is behind the inn's door?*
+
+- **Rooms in words:** how many, how large, what for, and what is in them: a lake, a chasm, a jail, a kitchen, a throne room.
+- **Or no words at all:** name a door, a cave mouth, a crypt or stairs, and what fits behind it is made. A mine leads into a mine, a drow tower into drow rooms.
+- **The mood comes along:** light, fog, music and sounds, as in the game's own areas, or as you say.
+- **Built like the original:** much rock, few straight lines, spots of light in the dark, dead ends for treasure. Learned from the areas of the game's campaigns.
+- **The Underdark, too:** wide caverns, chasms, mushrooms, and ledges with a slope to walk up.
+- **Every room can be reached.** It checks that on the game's own walk maps before anything is built.
+- **Doors hang, and are linked** in both directions.
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 

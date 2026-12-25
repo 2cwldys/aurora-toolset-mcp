@@ -44,6 +44,9 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `wardrobe.py` | Clothes in words: which item is meant, where it goes, and its dyes |
 | `levels.py` | Classes in words: what a class asks for, and the levels before it |
 | `land.py` | Plans ground, heights and roads from the tileset's own tiles, before anything is clicked |
+| `rooms.py` | Plans caves, crypts, castles and houses from words: rooms, passages, water, bridges, ledges, stairs and doors |
+| `moods.py` | Light, fog, weather, sky, music and sounds of an area from words, and which tiles are lit |
+| `insides.py` | What lies behind which building, cave mouth or stairs: tileset, size, rooms and mood |
 | `tilebook.py` | What an existing tileset holds, with the names of its palette, its pictures and the original areas made with it |
 | `tilesense.py` | What each tile shows, drawings of tiles, plans and areas, and the look over a finished area |
 | `tilemix.py` | Changes a tileset, or bases a new one on it |
@@ -141,6 +144,16 @@ No grid is needed. If the camera or area changes, those spots no longer agree, a
 `land.py` knows a tile by its four corners (terrain, height) and four edges (road, stream, wall ...). The toolset can only show a combination
 that the tileset has a tile for, so a plan is checked in full before the first click. A road finds its way like a route planner, and takes a slope
 only where there is a tile for it. After saving, the area is read back and compared with the plan.
+
+## Planning rooms
+`rooms.py` turns words into a list of rooms and tries many plans before anything is built. Rooms are laid down one near the other, a lake or chasm fills
+what is left, the way in goes to the edge, and passages wind through the rock from room to room, with few loops. The best plans are compared: how
+the rooms are spread, how far the last one lies, how the shores run. The first one whose rooms can all be reached on the game's walk maps is taken.
+How much rock, how large the rooms are and how many are dead ends comes from the original areas: in their mines only about a quarter of the ground is open,
+and two of three rooms are dead ends. The dice are thrown from the words, so the same words always give the same plan.
+
+`moods.py` takes the light of the game that fits the words, changes fog, weather, music and sounds as they say, and deals lights to the tiles: most stay dark.
+`insides.py` knows what belongs behind which door, and `jobs.py` builds all of it with the toolset's own brushes and windows, hangs the doors and links them.
 
 ## People from a sentence
 `people.py` takes the sentence apart: who, looks, clothes, weapons, place. What is left out is chosen to fit, and always the same for the same words, so that a
