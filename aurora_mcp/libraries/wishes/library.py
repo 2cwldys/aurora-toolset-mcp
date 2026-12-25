@@ -4,4 +4,4 @@ import wanted
 from shelf import Library
 
 here = Library(__file__, "1.0", "compares the user's words with what stands in the saved area")
-jobs.LACKS.append(wanted.told)
+jobs.LACKS += [wanted.told, wanted.filled]
