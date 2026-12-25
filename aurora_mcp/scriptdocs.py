@@ -10,6 +10,8 @@ from functools import cached_property
 from typing import NamedTuple
 
 import allowed
+import entries
+from entries import stem
 
 PAGE_NAME = "nwscript_reference.html"
 BASE = ("void", "int", "float", "string", "object", "vector", "action")
@@ -62,16 +64,6 @@ class Constant(NamedTuple):
 
 def short(text, most):
     return text if len(text) <= most else text[:most - 3].rsplit(" ", 1)[0] + "..."
-
-
-def stem(word):
-    for end in ("ing", "ed", "es", "s"):
-        if word.endswith(end) and len(word) - len(end) >= 3 and not (end == "s" and word.endswith("ss")):
-            word = word[:-len(end)]
-            if end in ("ing", "ed") and len(word) > 3 and word[-1] == word[-2] and word[-1] not in "ls":
-                word = word[:-1]
-            break
-    return word[:-1] if len(word) > 3 and word.endswith("e") else word
 
 
 def stems(text):
@@ -150,7 +142,7 @@ class Library:
         for line in function.doc:
             if head := re.match(r"(?:-(?!>)|\*)\s*(\w+)", line):
                 current = head[1] if head[1] in found else None
-            named = [n for n in params if re.search(rf"\b{n}\b", line)]
+            named = [n for n in params if re.search(rf"\b{n}\b.*[A-Z]{{2,}}_", line)]  # "(CLASS_TYPE_*) based on nPosition" says nothing about nPosition
             target = current or (named[0] if len(named) == 1 else None)
             if target:
                 for prefix, star, name in re.findall(r"\b([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_)(\*|[Xx]+\b)|\b([A-Z][A-Z0-9_]{2,})\b", line):
@@ -357,8 +349,10 @@ class Library:
         return out[:5]
 
     # ---- the page for people -----------------------------------------------
-    def page(self):
-        rows = [[f.name, f.signature, "\n".join(f.doc)] for f in self.functions.values()]
+    def page(self, notes=()):
+        ours = {e.name.lower(): e for e in notes}
+        rows = [[f.name, f.signature, "\n".join(f.doc) + (f"\n\nOur notes:\n{note.whole()}" if (note := ours.pop(f.name.lower(), None)) else "")] for f in self.functions.values()]
+        rows = [[e.name, f"{e.name}: our note", e.whole()] for e in ours.values()] + rows
         rows += [[c.name, f"{c.kind} {c.name} = {c.value}", c.note] for c in self.constants.values()]
         data = json.dumps(rows, ensure_ascii=False).replace("<", "\\u003c")
         count = f"{len(self.functions)} functions, {len(self.constants)} constants"
@@ -418,19 +412,33 @@ def write_page(haks=()):
     """-> the path of the page, which nothing opens by itself"""
     allowed.WORKSPACE.mkdir(exist_ok=True)
     path = allowed.WORKSPACE / PAGE_NAME
-    path.write_text(load(haks).page(), "utf-8")
+    path.write_text(load(haks).page(entries.everything().values()), "utf-8")
     return path
 
 
-def ask(text, haks=(), notes=""):
-    """The answer of search_scripts(where='functions'). notes: what was learned earlier, one fact a line"""
-    if text.strip().lower() in ("html", "html page", "page"):
+def ask(text, haks=(), notes="", learned=None):
+    """The answer of search_scripts(where='functions'): our own note that fits, then what the game's file says. notes: what was noted
+    earlier, one fact a line. learned: the folder of what was learned on this computer"""
+    wanted = text.strip().removesuffix("()")
+    if wanted.lower() in ("html", "html page", "page"):
         path = write_page(haks)
         return f"Made {path} ({path.stat().st_size // 1024} KB). The user opens it in a browser, without internet."
-    said = load(haks).answer(text)
-    wanted = text.strip().removesuffix("()")
+    if wanted.lower().startswith("contribute "):
+        return entries.contribution(wanted[11:], learned or "")
+    more = wanted.lower().endswith(" more")
+    wanted = wanted[:-5].strip() if more else wanted
+    found = entries.find(wanted, learned)
+    ours = "\n\n".join(e.whole() if more else e.brief() for e in found[:1])
+    if found and found[0].name.lower() == wanted.lower() and wanted not in load(haks).functions:
+        return ours  # a topic of ours, not a function
+    library = load(haks)
+    exact = wanted in library.functions
+    related = [library.functions[n] for n in re.split(r",\s*", found[0].fields.get("related", "")) if n in library.functions] if found and not re.fullmatch(r"\w+", wanted) else []
+    said = "\n".join(["Its functions (one name gives all about it):", *library.lines(related[:4])]) if related else library.answer(wanted)
+    also = [f"Also noted: {', '.join(e.name for e in found[1:4])}"] if found[1:] else []
     known = [line for line in notes.splitlines() if len(wanted) > 3 and re.search(rf"\b{re.escape(wanted)}\b", line, re.I)]
-    return "\n".join([said, *(["Noted earlier:", *known[-4:]] if known else [])])
+    tail = entries.corrected_before(wanted, learned) if learned and exact else []
+    return "\n".join([*([said, ours] if exact else [ours, said]), *also, *(["Noted earlier:", *known[-4:]] if known else []), *tail]).strip()
 
 
 def hint(code, number, message):

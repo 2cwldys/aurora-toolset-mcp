@@ -67,6 +67,9 @@ void ApplyEffectToObject(int nHoldType, effect eEffect, object oTarget, float fS
 //   -> TRUE or FALSE if nCriteria was CRITERIA_ALIVE
 object GetCreatureBy(int nCriteria, int nValue);
 
+// The creature's class (CLASS_KIND_*) at nPosition.
+int GetClassAt(int nPosition);
+
 // Get where oObject stands.
 location GetLocation(object oObject);
 
@@ -100,6 +103,7 @@ class Index(unittest.TestCase):
         lib = self.library
         self.assertEqual(lib.fitting(lib.functions["CreateObject"]), {"nObjectType": ["OBJECT_TYPE_"]})
         self.assertEqual(lib.fitting(lib.functions["GetCreatureBy"]), {"nCriteria": ["CRITERIA_"], "nValue": ["CLASS_KIND_"]})
+        self.assertEqual(lib.fitting(lib.functions["GetClassAt"]), {})
         self.assertIn("nObjectType takes OBJECT_TYPE_* (3): OBJECT_TYPE_CREATURE=1", lib.answer("CreateObject"))
         self.assertIn("Taken by: CreateObject(nObjectType)", lib.answer("OBJECT_TYPE_DOOR"))
 
