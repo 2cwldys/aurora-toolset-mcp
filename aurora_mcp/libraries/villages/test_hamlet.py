@@ -2,6 +2,7 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
 import find_game  # noqa: E402, F401  must come before nwn.environ is used
@@ -77,6 +78,15 @@ class Hamlet(unittest.TestCase):
             self.assertEqual((self.plan.doorway(f"{self.area} > {word}")[1], self.plan.meant(self.area, word)[3]), (name, box), word)
         with self.assertRaisesRegex(ValueError, "has no building or door 'windmill' with a doorway"):
             self.plan.doorway(f"{self.area} > windmill")
+
+    def test_its_houses_have_doors(self):
+        hung = []
+        with mock.patch.object(self.plan, "hang_doors", lambda area, wanted: hung.append(wanted) or ["Doors: all"]):
+            self.assertIn("Doors: all", hamlet.built(self.plan, self.area, "a tavern and a cottage around a well"))
+            self.assertEqual(sorted(hung[0].values()), ["nw_door_normal"] * 3)
+            self.assertEqual({tuple(tile) for one in self.plan.standing(self.area) for tile in one["covers"]}, {*hung[0]})
+            hamlet.built(self.plan, self.area, "a temple, without doors")
+        self.assertEqual(len(hung), 1)
 
     def test_place_finds_the_spot_and_a_house_of_that_kind(self):
         said = "\n".join(self.plan.place(self.area, [{"kind": "building", "what": "House 7"}, {"kind": "building", "what": "Well", "next_to": "House 1"}])[0] + self.plan.notes)
