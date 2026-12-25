@@ -158,6 +158,7 @@ COVERS = {
     "leaves": Cover(r"lea(?:f|ves|fy)|foliage|bark", "leather1", 128, 0.1, lambda r, m: (r.bumps(r.tiled(shingles(1.0, 1, 1.2), 0.075), 95, m, 0.32), r.clouds(9, 14, 2, mask=m))),
     "feathers": Cover(r"feather\w*|plume\w*", "cloth2", 128, 0.05, lambda r, m: (r.bumps(r.tiled(shingles(0.55, 1, 1.9), 0.05), 90, m, 0.3), r.clouds(9, 12, 2, mask=m))),
     "boots": Cover(r"(?!)", "leather2", 112, 0.12, wrinkled),  # of the second leather, so that it shows beside belt and straps
+    "other cloth": Cover(r"(?!)", "cloth2", 116, 0.0, folded),  # trousers under a robe or a coat
     "other plate": Cover(r"(?!)", "metal2", 96, 1.0, polished),  # "with gold shoulders"
 }
 
@@ -304,7 +305,6 @@ FORMS = {
     "pelvis": {
         "fauld": ((0.0, 0.03, "hem"), (0.12, 0.031, "hem"), (0.2, 0.032, "hem"), (0.24, 0.05, "main"), (0.44, 0.028, "main"), (0.44, 0.04, "main"), (0.64, 0.02, "main"), (0.64, 0.031, "main"), (0.86, 0.012, "main"), (1, 0.008, "main"), (1.0, 0.0, "under"), (1.45, -0.012, "under")),
         "skirt": ((0.0, 0.004, "under"), (0.14, 0.006, "under"), (0.2, 0.034, "main"), (0.4, 0.025, "main"), (0.6, 0.017, "main"), (0.8, 0.012, "main"), (1, 0.008, "main"), (1.0, 0.0, "under"), (1.45, -0.012, "under")),
-        "long": ((-1.25, 0.085, "robe"), (-0.9, 0.075, "robe"), (-0.5, 0.072, "robe"), (-0.15, 0.066, "robe"), (0.2, 0.046, "robe"), (0.6, 0.018, "robe"), (0.8, 0.012, "robe"), (1, 0.008, "robe"), (1.0, 0.0, "under"), (1.45, -0.012, "under")),
         "trousers": ((0.0, 0.004, "under"), (0.2, 0.006, "under"), (0.4, 0.007, "under"), (0.6, 0.007, "under"), (0.8, 0.007, "under"), (1, 0.007, "under"), (1.45, -0.012, "under")),
     },
     "belt": {
@@ -321,6 +321,7 @@ FORMS = {
         "plate": ((0.02, 0.004, "under"), (0.07, 0.005, "under"), (0.08, 0.02, "main"), (0.15, 0.012, "main"), (0.4, 0.012, "main"), (0.68, 0.016, "main"), (0.7, 0.007, "under"), (0.76, 0.007, "under"), (0.77, 0.021, "second"), (0.89, 0.028, "second"), (1.0, 0.02, "second")),
         "bracer": ((0.02, 0.004, "under"), (0.08, 0.006, "under"), (0.1, 0.017, "second"), (0.2, 0.012, "second"), (0.5, 0.013, "second"), (0.72, 0.018, "second"), (0.74, 0.007, "main"), (0.88, 0.008, "main"), (1, 0.005, "main")),
         "wrapped": ((0.02, 0.0, "skin"), (0.08, 0.0, "skin"), (0.1, 0.012, "second"), (0.3, 0.009, "second"), (0.6, 0.011, "second"), (0.66, 0.013, "second"), (0.67, 0.0, "skin"), (0.85, 0.0, "skin"), (1, 0.0, "skin")),
+        "wide": ((0.02, 0.0, "under"), (0.02, 0.064, "main"), (0.1, 0.058, "main"), (0.3, 0.04, "main"), (0.55, 0.022, "main"), (0.8, 0.011, "main"), (1, 0.005, "main")),
         "sleeve": ((0.02, 0.02, "main"), (0.1, 0.018, "main"), (0.4, 0.012, "main"), (0.7, 0.01, "main"), (0.9, 0.008, "main"), (1, 0.005, "main")),
     },
     "leg": {
@@ -387,10 +388,10 @@ KINDS = {
     "chain": Kind(r"chain ?(?:mail|shirt)?|ring ?mail|mail(?:shirt)?|hauberk", 5, "chain", "chain", "leather", SOFT | {"chest": "coat"}, trim=0.013, legs="chain"),
     "scale": Kind(r"scale ?(?:mail|armou?r)?|scaled|dragon ?scales?|dragonhide", 4, "scales", "leather", "leather", SOFT | {"fore": "bracer"}, "layered", legs="leather"),
     "hide": Kind(r"hides?|furs?|furry|pelts?|barbarian\w*|savage|tribal", 3, "leather", "leather", "fur", SOFT | {"bicep": "bare", "fore": "wrapped", "neck": "bare"}, "fur", rivets=False, legs="leather"),
-    "studded": Kind(r"studded(?: leather)?|brigandine", 3, "studded", "leather", "leather", SOFT, legs="leather"),
+    "studded": Kind(r"studded(?: leather)?|brigandine|coat of plates", 3, "studded", "leather", "leather", SOFT, legs="leather"),
     "leather": Kind(r"leathers?|ranger\w*|rogue\w*|thie\w+|assassin\w*|hunter\w*|scout\w*", 2, "leather", "cloth", "leather", SOFT),
     "padded": Kind(r"padded|gambeson|quilted|aketon", 1, "quilt", "cloth", "leather", SOFT, "none", rivets=False),
-    "cloth": Kind(r"cloth(?:es|ing)?|robes?|tunic|silk\w*|linen|velvet|outfit|vestments?|dress", 0, "cloth", "cloth", "cloth", SOFT | {"chest": "coat", "fore": "sleeve"}, "none", 0.016, "cloth", rivets=False),
+    "cloth": Kind(r"cloth(?:es|ing)?|robes?|(?:great|trench|over|frock ?|tail ?)?coats?(?! of)|gowns?|cassocks?|tunic|silk\w*|linen|velvet|outfit|vestments?|dress", 0, "cloth", "cloth", "cloth", SOFT | {"chest": "coat", "fore": "sleeve"}, "none", 0.016, "cloth", rivets=False),
 }
 SHOULDERS = {
     "round": r"round(?:ed)?|smooth|plain", "layered": r"layer\w*|lames?|overlapping|banded|segmented|articulated", "spiked": r"spik\w*|thorn\w*|horned", "leaf": r"lea(?:f|ves|fy)", "winged": r"wing\w*|flared|swept|high|massive|huge|big|large",
@@ -409,6 +410,7 @@ class Look(NamedTuple):
     extras: frozenset = frozenset()  # spikes, studs, ridges, scrolls, runes, fur, chains, straps, pouches
     glow: tuple | None = None  # (red, green, blue) of the runes
     seed: int = 3
+    robe: Any = None  # a robes.Robe: a cloth from the belt down that moves with the legs
 
     def form(self, part):
         return self.forms.get(part) or KINDS[self.kind].forms.get(part, "")
@@ -699,19 +701,13 @@ def pelvis(body, look):
     rows = FORMS["pelvis"][form]
     if form != "fauld":  # below a short skirt one sees the trousers
         look = look._replace(covers=look.covers | {"under": look.cover("legs")[0]})
-    if form == "long":  # folds that open to the ground
-        shape = lambda u, k: 0.016 * big * math.sin(u * TAU * 8) * max(0, 5 - k) / 4 + (0.15, 0.125, 0.09, 0.055, 0.025, 0, 0, 0)[min(k, 7)] * big * math.cos(u * TAU) ** 2
-        lift = None
-    elif form == "skirt":
+    if form == "skirt":
         shape = lambda u, k: 0.012 * big * math.sin(u * TAU * 7) * (k in (2, 3))
         lift = lambda u, k: 0.012 * big * math.cos(u * TAU * 6) * (k == 2)
     else:
         shape, lift = None, lambda u, k: 0.03 * big * (hill(u, 0.25, 0.1) + hill(u, 0.75, 0.1)) * (k in (3,)) - 0.0
     grid, r, v = built(body, "pelvis", rows, look, shape=shape, lift=lift if form != "trousers" else None)
     covered(r, rows, v, look)
-    if form == "long":
-        for u in (0.44, 0.56, 0.0):
-            r.put(r.line([(u, 0.0), (u + (0.5 - u) * 0.3 if u else u, 0.72)], 0.012), None, -70, 0.006, 60, None, 0)
     if form == "skirt":
         for u in (0.12, 0.31, 0.42, 0.58, 0.69, 0.88):
             r.put(r.line([(u, v[2]), (u, v[2] + (1 - v[2]) * 0.75)], 0.005), None, -70, 0.003, 48, None, 0)

@@ -14,6 +14,7 @@ import dyelayers
 import glb
 import hakbox
 import modelbox
+import robes
 import shells
 from module_check import load_gff
 from shelf import Thing
@@ -33,8 +34,9 @@ CHEST = {name: words for name, (words, _) in forms.SIGNS.items()}
 OWN = r"\b(?:own|custom|unique|new shape|hand[- ]?made|one of a kind|special)\b"
 SAID = {  # words of a piece that has a form of its own: (words, {piece: form}, {zone: covering}, the field of its color on metal, leather, cloth)
     "trousers": (r"trousers|pants|breeches|leggings", {"leg": "trousers"}, {"legs": "cloth"}, ("Cloth 1", "Cloth 1", "Cloth 2")), "boots": (r"boots?|shoes?", {"shin": "boot", "foot": "boot"}, {}, ("Leather 2",) * 3),
-    "bracers": (r"bracers?|cuffs?", {"fore": "bracer"}, {}, ("Leather 2",) * 3), "sleeves": (r"sleeves?", {"bicep": "sleeve", "fore": "sleeve"}, {"arms": "cloth"}, ("Cloth 1", "Cloth 1", "Cloth 1")),
-    "gorget": (r"gorget", {"neck": "gorget"}, {}, ("", "", "")), "collar": (r"collar", {"neck": "collar"}, {}, ("", "", "")), "sash": (r"sash(?:es)?", {"belt": "sash"}, {}, ("Cloth 2", "Cloth 2", "Cloth 1")),
+    "bracers": (r"bracers?|cuffs?", {"fore": "bracer"}, {}, ("Leather 2",) * 3), "sleeves": (r"(?<!wide )(?<!flared )(?<!bell )(?<!trailing )(?<!flowing )sleeves?", {"bicep": "sleeve", "fore": "sleeve"}, {"arms": "cloth"}, ("Cloth 1", "Cloth 1", "Cloth 1")),
+    "wide sleeves": (r"(?:wide|flared|bell|trailing|flowing|long wide) sleeves?", {"fore": "wide"}, {}, ("Cloth 1", "Cloth 1", "Cloth 1")),
+    "gorget": (r"gorget", {"neck": "gorget"}, {}, ("", "", "")), "collar": (r"collar", {"neck": "collar"}, {}, ("", "", "")), "sash": (r"sash(?:es)?", {"belt": "sash"}, {}, ("Cloth 2",) * 3),
 }
 SLOTS = {"sho": r"shoulders?(?: ?(?:pads?|plates?|guards?|pieces?))?|pauldrons?|spaulders?|shoulderpads?|epaulett?es", "chest": r"chest(?: ?plate)?|torso|breast|front|body|cuirass", "fore": r"forearms?|bracers?|vambraces?|cuffs?|sleeves?",
          "bicep": r"biceps?|upper arms?", "hand": r"gloves?|gauntlets?|hands?", "belt": r"belt|girdle|sash|buckle|waist", "pelvis": r"skirt|kilt|fauld|tassets?|hips?|loincloth", "leg": r"thighs?|legs?|trousers|pants|breeches|leggings|cuisses?",
@@ -99,7 +101,7 @@ def is_about(text):
     if re.search(r"\b(?:stand|rack|statue|dummy|display|chest of|crate|barrel|sign|painting|table|sword|axe|mace|bow|dagger|hammer|staff|spear|helmet|helm|shield|cloak)\b", re.sub(r"\bset\b.*", "", low)) and not is_set(low):
         return False
     kind = kind_in(low) or re.search(rf"\b(?:{SLOTS['sho']})\b", low) or re.search(r"\barmou?r\b", low)
-    more = re.search(OWN, low) or any(re.search(rf"\b(?:{words})\b", low) for words in (SAID["sash"][0], *(one.words for one in forms.HANGS.values()))) or sign_in(low) or any(re.search(rf"\b(?:{words})\b", low) for name, words in ORNAMENTS.items() if name not in ("studs", "fur")) or re.search(
+    more = re.search(OWN, low) or any(re.search(rf"\b(?:{words})\b", low) for words in (SAID["sash"][0], *(one.words for one in forms.HANGS.values()))) or sign_in(low) or (robe := robes.heard(low)) and (robe.cut != "robe" or robe.edge != "straight") or re.search(SAID["wide sleeves"][0], low) or any(re.search(rf"\b(?:{words})\b", low) for name, words in ORNAMENTS.items() if name not in ("studs", "fur")) or re.search(
         rf"\b(?:{SLOTS['sho']})\b", low) or re.search(r"\b(?:lea(?:f|ves)|layer\w*|feather\w*|robe-like|fur[- ]\w+)\b", low)
     return bool(is_set(low) or kind and more)
 
@@ -176,6 +178,7 @@ def understood(sentence, name="", like="", piece="", taken=None):
     # one piece of the sentence after the other: what it is about, and its color
     low = re.sub(rf"\b(?:{'|'.join(TRADES)})'s\b", " ", low)  # "a knight's plate"
     dyes, covers, shapes, extras, signs, shoulder, unused, main, glow = {}, {}, {}, set(), {}, ["", ""], [], "", ""
+    robe = robes.heard(low) if not only and piece != "helmet" else None
     marks = []  # signs wait for the end: (places, sign, its words, whether as a head, color)
 
     def dye(layer, color, what=""):
@@ -213,6 +216,8 @@ def understood(sentence, name="", like="", piece="", taken=None):
             glow = glow or (re.sub(r"^dark ", "", color) if color and not color.endswith(METALS) and not (part.index(re.search(ORNAMENTS["runes"], part)[0]) > 40) else "white" if lit else "")
             if color and re.search(rf"{re.escape(color)}[\w ]* (?:{ORNAMENTS['runes']})\b", part):
                 left = re.sub(rf"\b(?:{SHADES}|glow\w*|shin\w*|burning|lit)\b", " ", left)
+                if color.endswith(METALS):
+                    dye("Metal 2", color, "runes")
                 color = ""
         left = re.sub(r"\b(?:glow\w*|shin(?:y|ing)|burning)\b", " ", left)
         for style, words in forms.SHOULDERS.items():
@@ -239,11 +244,7 @@ def understood(sentence, name="", like="", piece="", taken=None):
                     dyes["Cloth 2"], color = color, ""
                     left = re.sub(rf"(?<![\w-])(?:{SHADES})(?![\w-])", " ", left)
                 left = eat(words + "|helm(?:et)?")
-        if re.search(r"\brobes?[- ]like|\blong (?:coat|skirt|robe)|\brobes?\b", part):
-            shapes["pelvis"] = "long"
-            covers.setdefault("robe", "cloth" if sort_of(kind) == "metal" else forms.KINDS[kind].main)
-            covers.setdefault("legs", covers["robe"])  # of the same stuff, for the legs come through a skirt that can't move
-            left = eat(r"robes?[- ]like|long (?:coat|skirt|robe)|robes?|long")
+        left = robes.left_of(left) if robe else left
         if re.search(r"\b(?:bare|naked|sleeveless|open)\b.*\barms?\b|\bsleeveless\b", part):
             shapes["bicep"], left = "bare", eat(r"bare|naked|sleeveless|open|arms?")
         stuff = ""
@@ -257,7 +258,7 @@ def understood(sentence, name="", like="", piece="", taken=None):
             if re.search(rf"(?<![\w-])(?:{words})(?![\w-])", part) and not only and not color.endswith(METALS if words == SAID["bracers"][0] or words == SAID["boots"][0] else ("?",)):
                 left, slot = eat(words), ""
                 shapes |= more
-                covers = {**cloths, **covers}
+                covers = {**({"legs": "other cloth"} if "legs" in cloths and sort == 2 else cloths), **covers}
                 if color and fields[sort]:
                     stuff = fields[sort]
                 elif color:
@@ -314,7 +315,13 @@ def understood(sentence, name="", like="", piece="", taken=None):
             inks.append(ink)
         for spot in place:
             signs[spot] = (sign_name, (ink or "Metal 2").replace(" ", "").lower(), *(["head"] if spot not in ("chest", "belt") and (headed or sign_name in ("lion", "wolf", "dragon", "skull")) else []))
-    look = forms.Look(kind, covers, shapes, tuple(shoulder), signs, frozenset(extras), tuple(round(v) for v in rgb_of(glow)) if glow else None)
+    if robe:
+        covers.setdefault("robe", "cloth" if sort_of(kind) == "metal" else forms.KINDS[kind].main)
+        covers.setdefault("legs", "leather" if sort_of(kind) == "cloth" else "cloth")  # what one sees of them under an open coat
+        shapes["pelvis"] = "trousers"
+        if shapes.pop("hang", ""):
+            unused.append(f"{hang} (there is a {robes.CUTS[robe.cut].title.lower()} already)")
+    look = forms.Look(kind, covers, shapes, tuple(shoulder), signs, frozenset(extras), tuple(round(v) for v in rgb_of(glow)) if glow else None, robe=robe)
     return Order(look, palette(kind, main, dyes, shapes.get("hang", "")), forms.KINDS[kind].ac, only, trade, helm or ("knight" if forms.KINDS[kind].ac > 3 else "mask"), tuple(sorted(helm_more)), main, glow, tuple(dict.fromkeys(unused)), name, whole, dyes, kind if found else "", tuple(inks))
 
 
@@ -377,11 +384,14 @@ def armor(order, code, title, hak, haks=(), tables=None, over=None, was=None, al
     parts = order.only or None
     suits = {who: forms.suit(shells.Body(name), order.look, parts) for who, name in FIGURES.items()}
     layers = {}
-    for part, (whole, _) in suits["man"].items():
+    robe = robes.worn(order.look) if order.look.robe and not parts else None
+    for part, (whole, _) in (*suits["man"].items(), *([("robe", (robe[0][FIGURES["man"]], None))] if robe else [])):
+        if robe and f"HIDE{part.upper()}" in robe[1]:
+            continue
         for layer, much in dyelayers.on_model(whole).items():
             layers[layer] = layers.get(layer, 0) + much
     base = over or ("nw_aarcl004" if order.ac > 3 else "nw_cloth022")
-    files, said, seen, icon = modelbox.armor(code, title, suits["man"], hak, haks, 0 if parts and "chest" not in parts else order.ac, suits["woman"], numbers_of(order), base, about, tables, False, was, also)
+    files, said, seen, icon = modelbox.armor(code, title, suits["man"], hak, haks, 0 if parts and "chest" not in parts else order.ac, suits["woman"], numbers_of(order), base, about, tables, False, was, also, robe)
     blueprint = {name: files.pop(name) for name in [n for n in files if n.endswith(".uti")]}
     return Made(code, title, told(order, layers) + (f", on the pieces of {base}" if parts else ""), files, blueprint, "chest", shown(seen, icon))
 
@@ -393,10 +403,11 @@ def told(order, layers=None):
     hidden = [f"{color} ({layer.lower()})" for layer, color in order.dyes.items() if layers is not None and not shows(layer)]
     hidden = f"hardly to be seen on these pieces: {', '.join(hidden)}" if hidden else ""
     signs = [f"{'an' if name[0] in 'aeiou' else 'a'} {name}{' head' if 'head' in more else ''} on the {({'chest': 'chest', 'shol': 'left shoulder', 'shor': 'right shoulder', 'belt': 'buckle'})[spot]}" for spot, (name, _, *more) in look.signs.items()]
+    gown = f"a {robes.CUTS[look.robe.cut].title.lower()} that moves with the legs{', its hem ' + look.robe.edge if look.robe.edge != 'straight' else ''}" if look.robe else ""
     shoulder = " and ".join(dict.fromkeys(style or kind.shoulder for style in look.shoulder))
     extras = [e for e in sorted(look.extras) if e != "runes"] + ([f"runes that glow {order.glow}" if look.glow else "runes"] if "runes" in look.extras else [])
     pieces = f"only {', '.join({'sho': 'shoulders', 'fore': 'forearms', 'leg': 'thighs', 'foot': 'feet'}.get(p, p) for p in order.only)}" if order.only else f"{look.kind}, armor class {order.ac}"
-    return "; ".join(filter(None, (pieces, f"shoulders {shoulder}" if not order.only or "sho" in order.only else "", *(f"a {name}" for name in (look.forms.get("hang"), "sash" * (look.forms.get("belt") == "sash")) if name), ", ".join(signs), ", ".join(extras), "colors " + ", ".join(f"{layer.lower()} {wish}" for layer, wish in order.colors.items() if layers is None or shows(layer)), hidden)))
+    return "; ".join(filter(None, (pieces, f"shoulders {shoulder}" if not order.only or "sho" in order.only else "", gown, *(f"a {name}" for name in (look.forms.get("hang"), "sash" * (look.forms.get("belt") == "sash")) if name), ", ".join(signs), ", ".join(extras), "colors " + ", ".join(f"{layer.lower()} {wish}" for layer, wish in order.colors.items() if layers is None or shows(layer)), hidden)))
 
 
 def as_item(layers, dyes, order):
@@ -517,16 +528,18 @@ def changed(order, sentence, piece=""):
     extras = {e for e in look.extras if not less(ORNAMENTS[e])}
     signs = {spot: one for spot, one in look.signs.items() if not less(CHEST[one[0]] + "|emblem|crest|sign")}
     helm_more = {m for m in order.helm_more if not less(forms.HELM_EXTRAS[m])}
-    unused = tuple(one for one in off if not any(re.search(rf"\b(?:{words})\b", one) for words in (*ORNAMENTS.values(), *CHEST.values(), *forms.HELM_EXTRAS.values(), *(h.words for h in forms.HANGS.values()), SAID["sash"][0], "emblem|crest|sign|glow")))
+    unused = tuple(one for one in off if not any(re.search(rf"\b(?:{words})\b", one) for words in (*ORNAMENTS.values(), *CHEST.values(), *forms.HELM_EXTRAS.values(), *(h.words for h in forms.HANGS.values()), *(c.words for c in robes.CUTS.values()), "coat", SAID["sash"][0], "emblem|crest|sign|glow")))
     if look.forms.get("hang") and less(forms.HANGS[look.forms["hang"]].words):
         look = look._replace(forms={k: v for k, v in look.forms.items() if k != "hang"})
+    if look.robe and less(robes.CUTS[look.robe.cut].words + "|coat|robe"):
+        look = look._replace(robe=None, forms={k: v for k, v in look.forms.items() if k != "pelvis"}, covers={k: v for k, v in look.covers.items() if k not in ("robe", "legs")})
     if less(SAID["sash"][0]):
         look = look._replace(forms={k: v for k, v in look.forms.items() if k != "belt"})
     glow = "" if less("glow|" + ORNAMENTS["runes"]) else order.glow
     if new:
         more = new.look
         covers, shapes = (more.covers, more.forms) if new.kind and new.kind != look.kind else (look.covers | more.covers, look.forms | more.forms)
-        look = forms.Look(more.kind, covers, shapes, tuple(b or a for a, b in zip(look.shoulder, more.shoulder)), signs | more.signs, frozenset(extras | more.extras), None, look.seed)
+        look = forms.Look(more.kind, covers, shapes, tuple(b or a for a, b in zip(look.shoulder, more.shoulder)), signs | more.signs, frozenset(extras | more.extras), None, look.seed, more.robe or look.robe)
         same = [w for w in new.dyes if w in order.dyes]
         dyes, main = order.dyes | new.dyes, new.main or order.main
         glow, helm_more, unused = new.glow or glow, helm_more | set(new.helm_more), (*unused, *new.unused)
@@ -553,7 +566,7 @@ def named(order, piece):
     if order.only:
         return f"{(order.name or order.main or 'Own').title()} {'Shoulders' if 'sho' in order.only else 'Armor'}"
     first = next((e for e, word in (("spikes", "Spiked"), ("runes", "Runed"), ("fur", "Fur-Trimmed")) if e in order.look.extras), "")
-    return " ".join(filter(None, (order.name, *((dict(spikes="Spiked", runes="Runed", fur="Fur-Trimmed").get(first, ""), order.main.title()) if not order.name else ()), SUITS[order.look.kind])))
+    return " ".join(filter(None, (order.name, *((dict(spikes="Spiked", runes="Runed", fur="Fur-Trimmed").get(first, ""), order.main.title()) if not order.name else ()), robes.CUTS[order.look.robe.cut].title if order.look.robe and sort_of(order.look.kind) != "metal" else SUITS[order.look.kind])))
 
 
 def made(rows, tools):
@@ -584,6 +597,8 @@ def made(rows, tools):
             fields = tools.opened(data)
             if old:  # its magic, its price and what was written about it stay
                 look = {k: v for k, v in fields.items() if re.match(r"ModelPart|ArmorPart|\w+Color$|xModel|xArmor", k)}
+                if piece == "armor" and not order.only:
+                    look.setdefault("ArmorPart_Robe", gff.Byte(0))  # "no coat"
                 fields = copy.deepcopy(old.fields)
                 fields.update(look | dyed)
             fields["Comment"] = note

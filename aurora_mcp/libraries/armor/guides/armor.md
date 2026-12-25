@@ -9,7 +9,7 @@ A game armor in other colors ("black full plate with gold trim") needs no new sh
 | Kind (armor class) | plate 8, half plate 7, banded 6, breastplate 5, chain 5, scale 4, hide 3, studded 3, leather 2, padded 1, cloth or a robe 0 |
 | Shoulders | round, layered, spiked, leaf, winged, fur, a lion's or other head |
 | Sign, "on the chest", "on the left shoulder", "on the belt" | skull, lion, wolf, dragon, eagle, sun, moon, star, cross, tree, leaf, flame, snowflake, crown, sword, hammer, eye, rose, spider |
-| More | spikes, studs, engraved, runes ("glowing green runes"), fur, chains, straps, pouches, ridges, "robe-like", "sleeveless" |
+| More | spikes, studs, engraved, runes ("glowing green runes"), fur, chains, straps, pouches, ridges, "sleeveless" |
 | Cloth over it | tabard, surcoat, loincloth, skirt, sash. They go along with the legs |
 | Single pieces | "red breeches", "black boots", "brown bracers", "blue sleeves", "gold shoulders" |
 | Helmet, always closed | "a great helm with horns", knight, mask; with plume, crest, horns, wings |
@@ -25,10 +25,23 @@ Nothing is painted in. Every part takes one of the six fields of the toolset's o
 | Cloth 1, Cloth 2 | tabard, breeches, robes; hems, borders, sash, painted signs | "red cloth", "cloth 2 dark red" |
 | Leather 1, Leather 2 | belt, straps, leather armor; gloves, boots, bracers | "brown straps", "black boots" |
 
-- "black plate with gold trim, red cloth, brown straps" sets four fields, the others fit by themselves. The answer names all that show, and says so if two colors want the same field.
+- "black plate with gold trim, red cloth, brown straps" sets four fields, the others fit by themselves. The answer names all that show, and says so if two colors want the same field ("silver trim (Metal 2 is gold already)").
+- A sign takes Metal 2 or Cloth 2. If those are taken, it shares the field of a color that is near (silver on steel, painted lighter), or takes a free one, so that trim and cloth stay as you said.
 - **Another color later is only a number:** `make_thing("swap the trim to silver", name="Spiked Black Plate")`, or `set_properties` with `"Metal 2"`, or the user in the toolset. No model is made again.
 - What the user chose in the toolset stays when you change something else.
 - Only the light of glowing runes has a color of its own. Tails, wings and heads with horns are different: see their guide.
+
+## Robes and long coats
+`make_thing("a long red coat, open in front, with gold trim")`, `"a ragged black robe with wide sleeves and silver runes"`, `"robe-like half plate, dark blue cloth"`. From the belt down it is one cloth that goes along
+with the legs in walking, running and fighting, on all bodies. The upper part is made of the pieces above, so shoulders, signs and trims go with it.
+| | |
+|---|---|
+| Cut | robe, gown or wide robe, long coat open in front, coat tails, knee-length |
+| Hem and sleeves | ragged, pointed; wide sleeves |
+
+- **Colors:** of cloth Cloth 1, of leather Leather 1, over metal armor always Cloth 1. Border and lining Cloth 2, the fine lines in it Metal 2. Trousers under a cloth coat are Leather 1 unless you name them.
+- "a blue robe" alone is one of the game's. No tabard fits over a robe. **Later:** `make_thing("no coat", name="...")`.
+- In a wide stride a shin may show beside the cloth, as with the game's robes.
 
 ## A cloak of its own cut
 `make_thing("a ragged black cloak with a silver skull on the back and a fur collar")`. It hangs on the bones of the game's cloaks, so it swings in walking, running and fighting, on all bodies.
@@ -53,4 +66,4 @@ Nothing is painted in. Every part takes one of the six fields of the toolset's o
 
 ## On somebody
 `make_person("a dwarf in spiked black plate with a red skull on the chest and a longsword")`, or for somebody who is there `wears=["armor: spiked black plate"]`. Making it needs a few seconds.
-Not possible yet: robes that move with the wind. A robe here is a split skirt that moves with the hips. For a shape that no word above has: `make_armor` with a model of your own, see guide models.
+For a shape that no word above has: `make_armor` with a model of your own, see guide models.
