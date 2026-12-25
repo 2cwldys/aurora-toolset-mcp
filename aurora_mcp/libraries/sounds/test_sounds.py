@@ -7,6 +7,7 @@ import functools
 import io
 import json
 import math
+import re
 import struct as raw_bytes
 import sys
 import tempfile
@@ -412,6 +413,16 @@ class Sounds(unittest.TestCase):
         self.assertEqual([str(one["Sound"]) for one in fields["Sounds"]], ["as_an_crow1", "as_an_crow2"])
         self.assertEqual([int(fields[key]) for key in ("Times", "Volume", "MaxDistance", "Interval", "Positional")], [2, 75, 8, 25000, 1])
         self.assertTrue(said.startswith("Changed 'Crows', sound crows"))
+
+    def test_a_list_of_sounds_is_several_sounds(self):
+        """A model wished for seagulls, waves and a horn in one sentence, and a beggar called out for all three"""
+        there = {"seagulls": "gull", "waves": "surf", "horn": "horn", "bell": "bell", "door": "door", "creaking": "creak", "glasses": "clink"}
+        with mock.patch.object(soundbook, "chosen", lambda words, loop=None: ([one for word, one in there.items() if word in words.split()], False, [])), mock.patch.object(
+                soundbook, "sorted_out", lambda text, fillers=(): (re.findall(r"[a-z]+", text), [])):
+            for said, parts in (("seagulls calling far away, gentle waves on the shore, a distant horn", 3), ("clinking glasses, a bell", 2), ("a bell, quietly, every 20 to 40 seconds", 1), ("a door, creaking", 1),
+                                ("a door, creaking in the wind", 1), ("a bell, a zither", 1), ("a bell and a horn", 1)):
+                self.assertEqual(len(ambience.several(said)), parts, said)
+            self.assertEqual(ambience.several("seagulls, a zither, waves"), ["seagulls, a zither", "waves"])
 
     def test_of_several_sounds_the_one_that_is_there(self):
         """Small models put a whole evening into one call"""
