@@ -743,13 +743,13 @@ def place(area: str, things: list[Thing]):
 @tool
 def furnish(area: str, what: str, where: str = "", anew: bool = False):
     """Furnishes a room that is there already, each piece where it makes sense: at the wall, chairs at their table, doorways and ways free. what: a whole room ("a poor
-    kitchen"), or pieces and their places ("a long table, two statues beside the throne, a chest in the corner, four stools at the bar"); a name of the palette
-    works, too. where: "bedroom", a room's number, a thing in it, or "x, y" in meters. What is there stays; anew=true clears it first.
+    kitchen"), or pieces and their places ("a long table, two statues beside the throne, a chest in the corner, four stools at the bar"). where: "bedroom", a room's number, a thing in it, or "x, y" in meters. What is there stays; anew=true clears it first.
 
     Styles come from the words, the name of the area and what stands there: royal, rich, plain, poor, holy, dark, dwarven, elven, drow, goblin. "no rugs" leaves something out.
     Kinds of rooms: dining hall, throne room, kitchen, bedroom, guest room, library, study, classroom, theater, barracks, armory, smithy, temple, crypt, prison, treasury, laboratory, tavern, shop,
     storage, council, entrance hall, music room, living room, workshop, stable, camp, lair. area_map lists the rooms with their numbers. Outside, where is needed: a spot or a thing.
-    New rooms of new_area are furnished already."""
+    New rooms of new_area are furnished already.
+    A name of the palette works for what, too."""
     return shown("\n".join(jobs().fitted_out(area, what, where, anew)))
 
 
@@ -1828,9 +1828,10 @@ def list_custom_content() -> str:
 @tool
 def install_custom_content(source: str, into_module: bool = False) -> str:
     """Copy .hak, .tlk, .erf and .bmu files from a folder, .zip or file the user named into the game's folders. Never
-    overwrites. This makes them available; adding them to the module is done in Module Properties. into_module: what an .erf holds comes into the open one, too.
+    overwrites. Then add_haks. into_module: what an .erf holds comes into the open one, too.
 
-    Nothing that is in the module is replaced. With into_module the name of one in the erf folder is enough."""
+    Nothing that is in the module is replaced. With into_module the name of one in the erf folder is enough.
+    A .tlk is chosen in Module Properties."""
     path = content.destination("x.erf") / Path(source).name if into_module else None
     said = "" if path and path.is_file() and Path(source).name == source else json.dumps(content.install(source))
     if not into_module:
