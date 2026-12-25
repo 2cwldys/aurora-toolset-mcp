@@ -1050,9 +1050,9 @@ class Trials(unittest.TestCase):
         wishes = [wish for talk in (first, later) for wish in proven.wishes_of(talk)]
         self.assertEqual([proven.judged(name, wishes)[0] for name in ("make_thing", "new_area", "wield", "dance", "sing")], [0, 1, 2, 3, 3])
         self.assertEqual([wish.libraries for wish in wishes], [{"swords"}, {"rooms"}, {"swords"}])  # of a call that failed nobody's work counts
-        said = proven.table({"make_thing": "", "new_area": "", "wield": "swords", "dance": "", "sing": "songs"}, ["songs", "swords", "steps"], wishes, {"steps", "swords"})
+        said = proven.table({"make_thing": "", "new_area": "", "wield": "swords", "dance": "", "sing": "songs"}, ["songs", "swords", "steps"], wishes)
         for line in ("| tool make_thing | proven | 1 of 2 | little-4b, 2026-01-02 | forge: a sword |", "| tool new_area | worked, but not all of the wish was right: a king missing | 0 of 1 |",
-                     "| tool wield | called, never worked |", "| library swords | proven | 1 of 2 |", "| library songs | not proven yet |", "| tool sing | not proven yet |", "| library steps | can't be proven yet",
+                     "| tool wield | called, never worked |", "| library swords | proven | 1 of 2 |", "| library songs | not proven yet |", "| tool sing | not proven yet |", "| library steps | not proven yet",
                      "Tools: 1 of 5 proven, 1 worked in a wish that wasn't all right, 1 never worked, 2 not proven yet.", "Libraries: 1 of 3 proven", "From 3 judged wishes, built by big-9b, little-4b."):
             self.assertIn(line, said)
         self.assertLess(said.index("library swords"), said.index("tool wield"))
