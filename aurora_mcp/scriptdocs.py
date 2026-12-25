@@ -28,8 +28,8 @@ ALIKE = {"make": "action create", "spawn": "create object", "teleport": "jump", 
          "tell": "message speak", "walk": "move", "go": "move jump", "run": "move", "wait": "delay pause", "later": "delay", "after": "delay", "money": "gold", "monster": "creature", "npc": "creature",
          "person": "creature", "chest": "placeable", "hp": "hit point", "health": "hit point", "hurt": "damage", "dialog": "conversation", "dialogue": "conversation", "shop": "store",
          "merchant": "store", "quest": "journal", "player": "pc", "find": "get", "read": "get", "check": "get", "change": "set", "exp": "xp", "experience": "xp", "visual": "vfx", "glow": "visual vfx",
-         "vanish": "destroy invisibility", "invisible": "invisibility", "name": "name", "title": "name", "follow": "follow", "fight": "attack", "angry": "hostile", "enemy": "hostile", "wear": "equip",
-         "start": "start begin", "stop": "clear stop", "random": "random", "number": "int", "text": "string", "noise": "sound", "weather": "weather", "dark": "darkness", "effect": "effect"}
+         "vanish": "destroy invisibility", "invisible": "invisibility", "title": "name", "fight": "attack", "angry": "hostile", "enemy": "hostile", "wear": "equip",
+         "start": "start begin", "stop": "clear stop", "number": "int", "text": "string", "noise": "sound", "dark": "darkness"}
 # parameters whose constants are not called like them: SetTrapDisarmDC's nSlot, EffectVisualEffect's nVisualEffectId
 FAMILIES = {"VISUAL_EFFECT_ID": "VFX_", "VISUAL_EFFECT": "VFX_", "SLOT": "INVENTORY_SLOT_", "RACE": "RACIAL_TYPE_", "TRAP_TYPE": "TRAP_BASE_TYPE_"}
 ORDERS = ("make", "let", "have", "force", "tell", "order")  # "make him sit": an Action.. function
@@ -429,10 +429,10 @@ def write_page(haks=()):
 
 def reading(text, most=2):
     """Pages of the map in guides/web.md that fit the words: ['link (what it answers)']"""
-    asked = {stem(w) for w in WORD.findall(text.lower()) if w not in STOP}
+    words = {stem(w) for w in WORD.findall(text.lower()) if w not in STOP}
     rows = [[cell.strip() for cell in line.split("|")[1:-1]] for line in MAP.read_text("utf-8").splitlines() if line.startswith("| ") and "https://" in line]
-    scored = [(-len(asked & stems(f"{row[0]} {row[1]}")), number, row) for number, row in enumerate(rows)]
-    return [f"{row[2]} ({row[3]})" for score, _, row in sorted(scored)[:most] if -score >= min(2, len(asked)) > 0]
+    scored = [(-len(words & stems(f"{row[0]} {row[1]}")), number, row) for number, row in enumerate(rows)]
+    return [f"{row[2]} ({row[3]})" for score, _, row in sorted(scored)[:most] if -score >= min(2, len(words)) > 0]
 
 
 def ask(text, haks=(), notes="", learned=None):
