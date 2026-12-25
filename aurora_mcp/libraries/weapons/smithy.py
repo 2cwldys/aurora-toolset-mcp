@@ -689,9 +689,9 @@ def forged(cls, item, looks, light, code, names, before=None, haks=(), seat="", 
             number = shape * 10 + 1
         source, has = f"{stem}_{number:03}", shares(f"{stem}_{number:03}", haks)
         mine = {role: looks[role] for role in ("main", "trim", "grip", "gem") if role in looks}
-        if blade and "blade" in looks:
-            mine["main"] = looks["blade"]
         roles = {what_is(field) for field in has} | ({"gem"} if name == bare else set()) | ({"trim", "gem"} if shield else set())
+        if blade and "blade" in looks:
+            mine["main" if "main" in roles else "trim"] = looks["blade"]  # the head of many a staff and club is nothing but fittings
         mine = {role: stuff(words, role, wooden) for role, words in mine.items() if role in roles}
         written = "runes" in looks and name in ({"wdbqs": "Bottom", "wmgst": "Middle"}.get(cls, "Top"), "", "Bottom" if cls in TWO_ENDS else "")
         shines, sparkles, in_runes = light if blade or name == "Middle" and cls in WOODEN[1:] else None, "gem" in roles and (shining or {}).get("gem"), written and (shining or {}).get("runes")

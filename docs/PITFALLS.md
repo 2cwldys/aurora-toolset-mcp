@@ -50,6 +50,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Clothes stay where they were when somebody moves** (`easel.py`): what hangs on bones moves by how far each bone went from where it stood when the model was made, not from where it stands in the
   pose.
 - **A part of a body is silver in the toolset** (`modelbox.py`): its picture has another name than its model. See the guide.
+- **The golden head of a staff stays gray, though the answer says golden** (`smithy.py`): the color went to the material "main", and the head of many a staff and club is only fittings. Whatever is
+  there takes the color; `test_the_head_of_a_staff_looks_as_it_was_said`.
 
 ## The user's words
 - **A small word is told as one that nobody could use** (`people.py`): "Not used: 'in'" makes a small model try again. What means nothing alone stands in one list, `IDLE`, for all readers of a

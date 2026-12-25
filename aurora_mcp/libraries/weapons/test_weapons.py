@@ -19,7 +19,9 @@ import jobs  # noqa: E402
 import modeltext  # noqa: E402
 import module_check  # noqa: E402
 import palette  # noqa: E402
+import paper  # noqa: E402
 import smithy  # noqa: E402
+import test_smallgame  # noqa: E402
 import wardrobe  # noqa: E402
 from test_harness import as_gff, struct  # noqa: E402
 
@@ -69,6 +71,18 @@ class Weapons(base.WithToolset):
         rows, *_ = self.armory(smithy)
         for sentence in ("a longsword of holy light", "a battleaxe with a faint blue shimmer", "a longsword that shines with a pale blue light"):
             self.assertEqual((wish := smithy.understood(sentence, rows)).looks | {"unused": wish.unused}, {"unused": []}, sentence)
+
+    def test_the_head_of_a_staff_looks_as_it_was_said(self):
+        """The head of many a staff and club of the game is nothing but fittings. "With a golden head" was answered, and it stayed gray"""
+        with paper.opened(test_smallgame.world()) as module:
+            for name, metal in (("Goldstaff", "golden"), ("Redstaff", "copper")):
+                self.assertIn(f"from Quarterstaff: black, blade {metal}", "\n".join(map(str, module.call("make_thing", what=f"a black staff with a {metal} head", name=name))))
+            files = hakbox.contents(hakbox.hak_path("my_things"))
+            for number, name in ((15, "goldstaff"), (16, "redstaff")):
+                self.assertEqual([str(node.values["bitmap"][0]) for node in modeltext.read(files[f"wdbqs_t_0{number}.mdl"]).nodes if node.kind == "trimesh"], [f"{name}_1"])
+                red, green, blue = ImageStat.Stat(gamepictures.opened(f"iwdbqs_t_0{number}", ("my_things",)).convert("RGB").crop((13, 5, 19, 36))).mean
+                self.assertGreater(red, 2 * blue)
+                self.assertGreater(red, green + 20)
 
     def test_the_parts_of_a_weapon_get_the_nearest_of_their_metals(self):
         self.armory(smithy)
