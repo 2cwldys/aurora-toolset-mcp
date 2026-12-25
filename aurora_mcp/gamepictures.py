@@ -61,7 +61,7 @@ def read_picture(data, name):
 
 
 def even(size):
-    """The next sides that are powers of two. With any other the toolset shows a .dds on a part of a body like silver"""
+    """The next sides that are powers of two: the smaller versions of a .dds halve them again and again"""
     return tuple(1 << (max(1, side) - 1).bit_length() for side in size)
 
 

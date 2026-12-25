@@ -434,16 +434,21 @@ def check(shelf, hak, seconds=50):
         wrong += [f"{name}: {note}" for note in table.notes]
         if name == "phenotype.2da":
             wrong += [f"{name}, row {n} {label(table, n) or ''}: it has no Name, so the toolset takes this body from everybody it saves. change_2da gives it one, such as {hakbox.NORMAL}" for n in hakbox.nameless(table)]
-    # pictures that are fine in a preview and like silver on a body
+    # pictures of bodies, and their sides
     odd = {}
     for name in sorted(n for n in names if n.endswith(".dds")):
         if time.time() - begun > seconds:
             break
         if size_ := odd_sides(archive[names[name]]):
             odd[name] = size_
+        if (part := re.match(r"(p[mf][a-z])[1-9]\d*(_.+)\.dds$", name)) and f"{name[:-4]}.mdl" in names and "plt" not in shelf.endings[name[:-4]]:
+            usual = f"{part[1]}0{part[2]}"
+            same = [file for file in (f"{usual}.plt", f"{usual}.dds") if (held := shelf.holders(file))]
+            if not same or same[0] in names and archive[names[same[0]]] != archive[names[name]]:
+                wrong.append(f"{name}: the toolset takes this picture from {usual}, which {'is another one' if same else 'is not there, so the part is like silver'}. Put a copy in under that name")
     if odd:
-        wrong.append(f"{', '.join(f'{name} ({wide} x {high})' for name, (wide, high) in [*odd.items()][:4])}{f' and {len(odd) - 4} more' if len(odd) > 4 else ''}: the sides of a .dds must be powers "
-                     "of two, or the toolset shows it like silver on a part of a body. make_hak with this file mends it in a hak of your own")
+        things.append(f"{', '.join(f'{name} ({wide} x {high})' for name, (wide, high) in [*odd.items()][:4])}{f' and {len(odd) - 4} more' if len(odd) > 4 else ''}: the sides of a .dds should be powers "
+                      "of two, for its smaller versions halve them. make_hak with this file mends it in a hak of your own")
     # blueprints: do their rows and scripts exist
     for name in sorted(n for n in names if n[-3:] in ROW_OF):
         try:

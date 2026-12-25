@@ -296,7 +296,7 @@ def nameless(table):
 
 
 def mended(add):
-    """What goes into a hak, without two faults that only show in the toolset: pictures with odd sides, and bodies without a name. {file name: bytes}"""
+    """What goes into a hak, with .dds whose sides are powers of two, and with a name for each body. {file name: bytes}"""
     import gamepictures  # it reads haks itself
     out = dict(add)
     for file, data in add.items():
