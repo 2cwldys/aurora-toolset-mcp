@@ -57,7 +57,7 @@ def make_rule(what: str, name: str = "", hak: str = "my_things") -> str:
         raise ValueError("Scripts go into a module: open_module first. preview needs none.")
     one = planned(what, name, hak)
     if trying is not None:
-        trying.update(one.files)
+        trying.update(one.files | ({f"{one.talk.name}.tlk": one.talk.data()} if one.talk.changed else {}))  # with their names, for "a wizard who knows Ice Burst" may come next
         return "\n".join(made.told for made in one.made)
     path = hakbox.hak_path(hak)
     if lost := owntext.speechless((hakbox.contents(path) if path.is_file() else {}) | one.files, one.talk.texts):

@@ -313,6 +313,103 @@ class Tests(unittest.TestCase):
         self.assertEqual(says("show me a box", "make it darker", asked="no"), [None])  # that is no yes
         self.assertEqual(says("show me a box", "do you like it?", asked="yes"), [None, "yes"])
 
+    def shows_first(self, replies, answers=(), made=(), more=("new_area", "make_person", "place", "preview", "make_it", "resume")):
+        """An agent whose server shows what is new and makes nothing without a yes. answers: what the user says when the program asks, made: what make_it answers, one after the other"""
+        test, made = self, [*made]
+
+        class Shows(Toolset):
+            steps = 0
+
+            async def call_tool(self, name, args):
+                self.did.append((name, args))
+                fine, text = True, f"{name} done"
+                if name in ("new_area", "make_person", "place"):
+                    self.steps += 1
+                    text = (f"SHOWN ONLY. {agent.UNASKED} Preview 7, step {self.steps}: {name}.\nOK: there\nIs there more to this wish? Go on with the same tools, as if it was there: all of it joins preview 7. "
+                            'Then ask the user once whether you shall make it like that. After their yes: make_it(7, user_said="their own words").')
+                elif name == "preview" and args.get("drop"):
+                    text = "Preview 7 is gone. Nothing of it was made."
+                elif name == "make_it":
+                    fine, text = made.pop(0) if made else (True, "Made a hall.\nIt is in the working copy hall_agent.mod.")
+                    fine, text = (fine, text) if args.get("user_said") else (False, f"{agent.UNASKED} Ask them.")
+                return SimpleNamespace(is_error=not fine, content=[SimpleNamespace(type="text", text=text)])
+        it = self.make(replies, more=more)
+        it.client, it.looks, it.box.livelier = Shows(), False, lambda words: ()  # its other questions have tests of their own
+        self.enterContext(mock.patch.object(agent, "ALIVE", ()))
+        test.tools, asked, answers = it.client, [], [*answers]
+
+        async def answered(question):
+            asked.append(question)
+            return answers.pop(0)
+        it.answered = answered
+        return it, asked
+
+    def test_all_of_a_wish_is_shown_and_asked_for_once(self):
+        it, asked = self.shows_first([[use("new_area", a=1)], [use("make_it")], [use("make_person", what="a king")], [words("The hall and its king.")]], ["yes please"])
+        asyncio.run(it.work("a hall with a king"))
+        self.assertEqual([name for name, _ in self.tools.did if name not in ("guide", "review_area")], ["new_area", "make_person", "make_it"])  # the model can't make it halfway, and needn't at the end
+        self.assertEqual((self.tools.did[-1][1], len(asked)), ({"number": 7, "user_said": "yes please"}, 1))
+        heard = self.ollama.asked[1]["messages"][-1]["content"]
+        self.assertIn("The program asks the user when all is shown", heard)  # and it is told so, instead of what others are told
+        self.assertNotIn("ask the user once", heard)
+        self.assertIn("The program asks the user", self.ollama.asked[2]["messages"][-1]["content"])
+        self.assertEqual((it.waiting, it.agreed, len(self.ollama.asked)), (0, True, 4))  # nothing is left for the model to say
+        self.assertIn("It is made. It is in the working copy hall_agent.mod.", self.out.getvalue())
+        self.assertEqual([m["role"] for m in it.messages[-4:]], ["user", "assistant", "tool", "assistant"])  # and it knows of it in the next talk
+        asyncio.run(it.work("and a dog"))
+        self.assertIn(("resume", {}), self.tools.did)  # their yes was for what they had seen
+        self.assertFalse(it.agreed)
+
+    def test_who_says_no_loses_nothing(self):
+        it, asked = self.shows_first([[use("new_area", a=1)], [words("A hall.")], [use("place", a=2)], [words("Now with a dog.")]], ["no", "yes"])
+        asyncio.run(it.work("a hall"))
+        self.assertEqual(it.waiting, 7)
+        self.assertIn("Tell me what shall be different", self.out.getvalue())
+        asyncio.run(it.work("put a dog there"))  # it joins what they have seen
+        self.assertEqual(([name for name, _ in self.tools.did], it.waiting), (["new_area", "place", "make_it"], 0))
+        it, asked = self.shows_first([[use("new_area", a=1)], [words("A hall.")], [use("place", a=2)], [words("Darker now.")]], ["make it darker", "yes"])
+        asyncio.run(it.work("a hall"))  # other words than yes and no are a wish, and it is asked again
+        self.assertEqual(([name for name, _ in self.tools.did], len(asked)), (["new_area", "place", "make_it"], 2))
+        self.assertIn("make it darker", str(self.ollama.asked[2]["messages"][-1]))
+
+    def test_a_plain_yes_or_no_later_needs_no_model(self):
+        for said, last, waiting in (("ok, make it like that", ("make_it", {"number": 7, "user_said": "ok, make it like that"}), 0), ("forget it", ("preview", {"number": 7, "drop": "all"}), 0),
+                                    ("On the preview page, about 'Dining Chamber' (preview 7): Yes, make it: make_it(7)", ("make_it", {"number": 7, "user_said": "yes"}), 0)):
+            it, _ = self.shows_first([[use("new_area", a=1)], [words("A hall.")]], ["no"])
+            asyncio.run(it.work("a hall"))
+            asyncio.run(it.work(said))
+            self.assertEqual((self.tools.did[-1], it.waiting, len(self.ollama.asked)), (last, waiting, 2), said)
+        it, _ = self.shows_first([[use("new_area", a=1)], [words("A hall.")], [words("Which dog?")]], ["no", "no"])
+        asyncio.run(it.work("a hall"))
+        asyncio.run(it.work("leave it as it is but add a dog"))  # there is more in it, so a model reads it
+        self.assertEqual((it.waiting, len(self.ollama.asked)), (7, 3))
+
+    def test_what_was_left_out_is_done_another_way(self):
+        stopped = "STOPPED at step 2 of 3, a king: no room. make_it(7) goes on with step 2, and leaves it out if it fails again."
+        it, asked = self.shows_first([[use("new_area", a=1)], [words("A hall.")], [words("The king has no room, the rest is there.")]], ["yes"],
+                                     [(False, stopped), (True, "LEFT OUT: step 2, a king. no room\nIt is in the working copy hall_agent.mod.")])
+        asyncio.run(it.work("a hall with a king and a dog"))
+        self.assertEqual([name for name, _ in self.tools.did], ["new_area", "make_it", "make_it"])  # it goes on by itself to the end
+        self.assertIn("What is LEFT OUT or not made: do that another way now", self.ollama.asked[2]["messages"][-1]["content"])
+        self.assertEqual(len(asked), 1)
+
+    def test_the_yes_on_the_page_counts_while_it_works(self):
+        it, asked = self.shows_first([[use("new_area", a=1)], [words("A hall.")]])
+        call = it.client.call_tool
+
+        async def pressed(name, args):
+            answer = await call(name, args)
+            answer.content[0].text += "\n\nTHE USER SAYS, WHILE YOU WORK: On the preview page, about 'Hall' (preview 7): Yes, make it: make_it(7)" if name == "new_area" else ""
+            return answer
+        it.client.call_tool = pressed
+        asyncio.run(it.work("a hall"))
+        self.assertEqual((asked, self.tools.did[-1]), ([], ("make_it", {"number": 7, "user_said": "yes"})))
+
+    def test_fast_mode_asks_nobody(self):
+        it, asked = self.shows_first([[use("new_area", a=1)], [words("A hall.")]], more=("new_area", "make_it", "fast_mode"))
+        asyncio.run(it.work("a hall, quickly"))
+        self.assertEqual((asked, it.waiting), ([], 7))
+
     def test_tags_of_the_preview_page_go_along_with_the_wish(self):
         class Tagged(Toolset):
             async def call_tool(self, name, args):
@@ -1001,6 +1098,25 @@ class Trials(unittest.TestCase):
         self.assertEqual(asyncio.run(go()), ["a hall", True, False, "yes, make it", False, "show me a king", False, "a cloak", "/quit"])
         self.assertEqual(len(typist.rows), 3)
 
+    def test_the_question_when_all_is_shown_is_answered_at_once(self):
+        typist = self.trials.Typist([("a hall", []), ("show me a king", [], False)], self.trials.Own(self.folder, self.data), until=time.time() + 60)
+        it = type("Watched", (self.trials.Watched,), {"typist": typist})(SimpleNamespace(tags=False, sees=False, holds=9999), Toolset(), of_server("look"), typist, Talks(self.data))
+
+        async def go():
+            said = []
+            for _ in range(2):
+                said.append(await typist.next())
+                typist.began -= 7
+                said.append(await it.answered(f"{agent.SHALL_I} (yes, no, or what shall be different)"))
+                typist.began -= 5
+            return [*said, await typist.next()]
+        said = asyncio.run(go())
+        self.assertEqual(said, ["a hall", "yes, make it", "show me a king", "not yet", "/quit"])
+        self.assertTrue(agent.AGREED.match(said[1]) and agent.A_NO.match(said[3]))  # as the agent understands them
+        self.assertTrue(all(map(agent.AGREED.match, ("go ahead and make it", "yes, make it now"))) and not any(map(agent.AGREED.match, ("and", "make it bigger", "yes and a well"))))
+        self.assertEqual([(row["shown"], row["seconds"]) for row in typist.rows], [(7, 12), (7, 12)])
+        self.assertIn("| 12 (all shown after 7) |", self.trials.table(typist.rows))
+
     def test_no_check_fails_with_an_error(self):
         """In an empty module most is wrong, but each check has an answer: one that fails with an error would count as missing for ever"""
         nothing = self.trials.Built()
@@ -1018,6 +1134,23 @@ class Trials(unittest.TestCase):
         typist.wishes, typist.began = [("a village", [], True)], time.time()
         typist.look()
         self.assertIn("a village | 0 of 0, ended with a question", self.trials.table(typist.rows))
+
+    def test_a_script_is_saved_only_where_a_trial_is_about_that(self):
+        typist = self.trials.Typist([], self.trials.Own(self.folder, self.data))
+        it = type("Watched", (self.trials.Watched,), {"typist": typist})(SimpleNamespace(tags=False, sees=False, holds=9999), Toolset(), of_server("save_skill"), typist, Talks(self.data))
+        said = [asyncio.run(it.call("save_skill", {}))[2]]
+        typist.saves = True
+        self.assertEqual([*said, asyncio.run(it.call("save_skill", {}))[2]], [False, True])
+
+    def test_two_posts_of_guards_are_two_groups(self):
+        built = self.trials.Built()
+        built.people = [{"area": "a", "words": "guard", "at": at} for at in ((1, 1), (3, 1), (30, 1), (31, 1), (60, 60))]
+        self.assertEqual((self.trials.posts(built, "guard"), self.trials.posts(built, "king")), (2, 0))  # one alone is no post
+        with mock.patch.object(self.trials.worlds, "path_of", lambda name: self.folder / f"{name}.txt"):
+            built.path = self.folder / "zz_north.mod"
+            self.assertEqual(self.trials.world_of(built), "")
+            (self.folder / "zz_north.txt").write_text("Theme: a cold NORTHERN kingdom", "utf-8")
+            self.assertIn("northern", self.trials.world_of(built))
 
     def test_the_wishes_of_a_library_are_typed_as_all_others(self):
         import shelf

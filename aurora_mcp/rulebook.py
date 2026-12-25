@@ -18,7 +18,7 @@ import walk
 from gamepictures import ICONS
 from hakbox import Table, spans, table_name
 from module_check import load_gff
-from tilebook import base
+from tilebook import base, shipped
 from gamemodels import meshes
 
 MODELS, PICTURES, SOUNDS, SCRIPTS = ("mdl",), ("tga", "dds", "plt"), ("wav", "bmu"), ("ncs", "nss")
@@ -30,9 +30,10 @@ OWN_TEXT = 0x1000000  # numbers from here on are texts of the module's own .tlk
 
 
 class Shelf:
-    """The files of some haks, the first one first, and below them the game's. module: names of the files in the module, which a table may speak of, too"""
-    def __init__(self, haks=(), module=()):
-        self.haks, self.game, self.tables, self.archives = [h.lower().removesuffix(".hak") for h in haks], base(), {}, {}
+    """The files of some haks, the first one first, and below them the game's. module: names of the files in the module, which a table may speak of, too.
+    for_others: only what other players have as well, so nothing from this user's own folders"""
+    def __init__(self, haks=(), module=(), for_others=False):
+        self.haks, self.game, self.tables, self.archives = [h.lower().removesuffix(".hak") for h in haks], shipped() if for_others else base(), {}, {}
         for hak in self.haks:
             if (path := hakbox.hak_path(hak)).is_file():
                 self.archives[hak] = erf.Reader(io.BytesIO(path.read_bytes()) if path.stat().st_size < 3e8 else path.open("rb"))

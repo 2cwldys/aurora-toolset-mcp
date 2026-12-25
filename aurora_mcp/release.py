@@ -13,7 +13,7 @@ import content
 import hakbox
 import rulebook
 from module_check import load_gff, read_module, without_comments
-from tilebook import base, said as words
+from tilebook import said as words, shipped
 
 TEXT, MOST = "READ ME.txt", 1.5e9  # larger ones are not zipped
 GFFS = {"are", "git", "ifo", "utc", "utp", "uti", "utd", "utt", "ute", "uts", "utm", "dlg"}
@@ -134,7 +134,7 @@ def lacking(files, shelf, tlk=""):
 @functools.cache
 def the_games():
     """What the game's own creatures, conversations and scripts point to: some of it was never there, and that is nobody's fault"""
-    game = base()
+    game = shipped()
     return set(references({name: game[name] for name in game if name.rpartition(".")[2] in GFFS or name.endswith(".nss")}))
 
 
@@ -175,7 +175,7 @@ class Parcel:
         self.info = load_gff(self.files["module.ifo"])[0]
         self.haks, self.tlk = content.in_module(self)
         self.tlk = self.tlk.lower().removesuffix(".tlk")
-        self.shelf = rulebook.Shelf(self.haks)
+        self.shelf = rulebook.Shelf(self.haks, for_others=True)
         self.title = words(self.info.get("Mod_Name")) or Path(module).stem.removesuffix("_agent")
         self.about = words(self.info.get("Mod_Description"))
         self.game = str(self.info.get("Mod_MinGameVer") or "")
@@ -195,7 +195,7 @@ def check(parcel):
     for hak in parcel.shelf.archives:
         if hakbox.ours(hakbox.hak_path(hak)):
             wrong += [f"{hak}.hak: {line[8:]}" for line in rulebook.check(parcel.shelf, hak, 40).splitlines() if line.startswith("BROKEN: ")][:8]
-            archive, game = parcel.shelf.archives[hak], base()
+            archive, game = parcel.shelf.archives[hak], parcel.shelf.game
             if same := [n for n in archive.filenames if n.lower() in game and archive[n] == game[n.lower()]]:
                 known.append(f"{hak}.hak holds {len(same)} files exactly as the game has them ({', '.join(same[:4])}): they can go, make_hak(hak, remove=[...])")
     known += [line for line in rulebook.order(parcel.shelf) if line.startswith("Tables don't")]

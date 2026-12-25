@@ -41,6 +41,9 @@ COMMON = {"plate": "Full Plate", "plate armor": "Full Plate", "plate mail": "Ful
           "great axe": "Greataxe", "two-handed axe": "Greataxe", "two handed axe": "Greataxe", "hand axe": "Handaxe", "double axe": "Double Axe", "hammer": "Warhammer", "war hammer": "Warhammer",
           "flail": "Light Flail", "bow": "Longbow", "long bow": "Longbow", "short bow": "Shortbow", "crossbow": "Heavy Crossbow", "staff": "Quarterstaff", "cane": "Quarterstaff", "walking stick": "Quarterstaff", "knife": "Dagger", "arrows": "Arrow",
           "bolts": "Bolt", "bullets": "Bullet", "shield": "Large Shield", "buckler": "Small Shield", "kite shield": "Large Shield", "spears": "Spear"}
+COMMON |= {word: name for name, words in {  # clothes that the palette has under no such name: the nearest in shape
+    "Conjurer's Robe": "dress dresses gown gowns frock toga kimono", "Priest's Robe": "vestment vestments habit cassock", "Soldier's Tunic": "uniform uniforms livery",
+    "Commoner's Tunic": "shirt vest blouse jerkin doublet coat jacket waistcoat apron smock", "Noble Outfit": "finery regalia"}.items() for word in words.split()}
 CUT = re.compile(r"\s*[,;()]\s*|\s+(?:with|and|in|dyed|colou?red|painted|but|whose)\s+")
 ARTICLES = r"^(?:(?:an?|the|some|one|his|her|their|its|of|all|made)\s+)+"
 # which colors of an armor a word means: the main ones or the second of each pair
@@ -100,6 +103,11 @@ def found(words, rows):
     return next((r for r in hits if r["tab"] == "Custom"), hits[0] if hits else None)
 
 
+def spaced(text, rows):
+    """"crimson_robe" is read as two words, unless an item has exactly this file name"""
+    return " ".join(word if "_" not in word or found(word.strip(",.;:()"), rows) else word.replace("_", " ") for word in text.split())
+
+
 def understood(phrase, rows):
     """-> Wear. rows: the items of the palette. ValueError says what was not understood"""
     text, slot = fine(" ".join(str(phrase if phrase is not None else "").split())), None
@@ -109,7 +117,7 @@ def understood(phrase, rows):
     off = re.match(r"(?:no|without|take off|remove)\s+(.+)$", low)
     if low in OFF and slot or off and slot_of(off[1]):
         return Wear(slot or slot_of(off[1]), None, {}, "")
-    if row := found(low, rows):
+    if row := found(low, rows) or found(low := spaced(low, rows), rows):
         return Wear(slot, row, {}, row["path"][-1])
     first, *others = [p for p in CUT.split(low) if p] or [""]
     words, row, left = first.split(), None, []

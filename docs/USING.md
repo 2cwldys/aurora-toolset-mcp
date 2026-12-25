@@ -56,15 +56,22 @@ While the agent is in control, the toolset's windows have an orange frame. It go
 session ends. It is only a sign: clicks go through it.
 
 ## See it before it is made
-Say "show me", "how would it look" or "plan it first". The agent makes a preview, and your browser opens a page with it. Your module, your haks and the toolset aren't touched.
+Whatever is new is shown to you first, without your asking. Your browser opens a page with it. Your module, your haks and the toolset aren't touched.
+
+> Make me a dining hall with the king and his loyal servants.
+
+The hall appears on the page after a few seconds, then the king, his clothes, his servants and what they say. **All of a wish is one preview, and one question at the end:** shall I make it like that?
+Say yes, or what should be different. Then only that changes, and you are asked again. "Forget it" drops all of it.
 
 <img src="images/preview.jpg" alt="The preview page with a tiefling and with a planned village" width="100%">
 
 - **What it can show:** somebody or something from a sentence, a model from Blender, new clothes or colors for somebody who is there, a changed tileset, a whole area with its
-  ground, roads, buildings and people. And everything that the game or your module has already.
+  ground, roads, buildings and people. And everything that the game or your module has already: "show me the troll and the ogre side by side".
+- **What is made at once:** up to three things that the game has ("a barrel next to the well"), settings of what is there, and repairs of what you said yes to. In fast mode everything is.
 - **It looks as in the game:** its textures, shiny metal, glow, fire, the light of the area, and all movements. Only what a script does is missing.
 - **Change it:** write what should be different on the page or in the chat. The new version appears in the same page, and the older ones stay in the corner to compare.
-- **Make it:** press the button or say so. Nothing is made before that. The agent then makes exactly what you saw, in its copy of your module (`NAME_agent.mod`), and the page says in which file it is.
+- **Make it:** press the button or say so. Nothing is made before that. The agent then makes what you saw, in its copy of your module (`NAME_agent.mod`), and the page says in which file it is.
+  If the toolset refuses a step, the agent does that one another way or leaves it out, and tells you.
   Your own module changes only after you tested the copy and agreed to that as well.
 - **Tag it:** point at what you mean, see below.
 - **Watch:** leave the page open, and it shows what the agent builds, see below.
@@ -73,7 +80,7 @@ Say "show me", "how would it look" or "plan it first". The agent makes a preview
 - **Keys:** 1 to 4 for the light, G tags, F follows, T turns it, P puts a person beside it, W shows its shape, B compares with how it was, R goes back, space pauses.
 
 The page doesn't open while a game or a film fills the screen: the agent then tells you its address. Say "don't open the browser" to always have only the address, or "no preview page"
-to have no page and no question at all. That is kept in `settings.txt`, beside `setup.cmd`, where you can change it, too. In fast mode the agent doesn't wait for your yes either.
+to have no page and no question at all: then everything is made at once. That is kept in `settings.txt`, beside `setup.cmd`, where you can change it, too. In fast mode the agent doesn't wait for your yes either.
 
 ### Tags: "make my 2nd tag darker"
 Press **Tag** and click a wall, a chair, a monster's arm or a spot on the ground. A flag with a number stays there, and you can write a few words on it.

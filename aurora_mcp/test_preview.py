@@ -1221,12 +1221,12 @@ class Tools(Tried):
 
     def test_the_first_line_names_the_hak_that_was_written(self):
         self.assertEqual([aurora_mcp.goes_into([step]) for step in (["make_person", {"hak": "Mine.hak"}], ["make_person", {}], ["make_rule", {}], ["new_area", {}], ["make_item", {}])], [["mine"], ["my_things"], ["my_things"], [], []])
-        self.recipes.add(1, "s", "Box", [["make_thing", {"what": "a box", "hak": "zz_own"}]])
         make = lambda what, hak, **_: aurora_mcp.brought_in(hak, {"b.mdl": b"2"}) and "Made the box"
         with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(aurora_mcp, "make_thing", make), mock.patch.object(aurora_mcp, "where_it_is", lambda: "zz.mod"), mock.patch.object(
                 aurora_mcp, "follow_along", lambda _: None), mock.patch.object(hakbox, "write", lambda hak, *_, **__: (self.dir / f"{hak}.hak", True)):
-            for _ in range(2):
-                self.assertEqual(self.call("make_it", number=1, user_said="yes")[1].splitlines(), ["Written into zz_own.hak.", "Made the box", "It is in zz.mod."])
+            for number in (1, 2):
+                self.recipes.add(number, "s", "Box", [["make_thing", {"what": "a box", "hak": "zz_own"}]])
+                self.assertEqual(self.call("make_it", number=number, user_said="yes")[1].splitlines(), ["Written into zz_own.hak.", "Made the box", "It is in zz.mod."])
 
     def test_nothing_is_written_while_it_is_only_tried(self):
         before = {path: path.stat().st_mtime_ns for path in self.dir.rglob("*") if path.is_file()}
@@ -1312,7 +1312,7 @@ class Tools(Tried):
             self.recipes.add(n, f"s-{n}", f"Box {n}", [["make_thing", {"what": f"box {n}"}]])
         aurora_mcp.on_page("", True, "s-1")  # the button of the page
         aurora_mcp.heard()
-        with mock.patch.object(aurora_mcp, "make_thing", lambda **what: made.append(what["what"]) or "Made"):
+        with mock.patch.object(aurora_mcp, "make_thing", lambda what, area="": made.append(what) or "Made"):
             self.assertEqual(self.call("make_it", number=1)[0], False)
             error, text, _ = self.call("make_it")
             self.assertEqual((error, "NOTHING WAS MADE YET. Preview 3 shows 'Box 3', and the user has not said yes to it" in text), (True, True), text)
@@ -1321,8 +1321,9 @@ class Tools(Tried):
             settings.FILE.write_text("preview: off\n", "utf-8")  # who wants no page isn't asked either
             self.assertFalse(self.call("make_it", number=3)[0])
             settings.FILE.unlink()
+            self.assertIn("Preview 3 is made already, all of it.", self.call("make_it", number=3, user_said="yes")[1])  # said twice by mistake
             with mock.patch.object(aurora_mcp, "fast_until", time.time() + 60):  # fast mode asks nothing
-                self.assertFalse(self.call("make_it", number=3)[0])
+                self.assertFalse(self.call("make_it", number=3, area="area1")[0])  # the same once more, in another place
         self.assertEqual(made, ["box 1", "box 2", "box 3", "box 3"])
 
     def test_the_page_says_in_which_file_it_is(self):

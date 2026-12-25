@@ -5,9 +5,8 @@ Everything here goes: model it in Blender, export a `.glb`, call one tool, `add_
 **Is a new model needed?** Another color of skin, hair, armor or cloth, another head, weapon shape or armor piece is in the toolset already (guide `start`, "It should look
 different?"). Only a new shape needs Blender.
 
-**Preview each version** instead of making it: `preview(tool="make_monster", values={...})` with the values that the tool would get shows it in the user's browser as the game will
-draw it, with its movements and glow, and tells what is wrong with it. No hak is touched. When it is right: `make_it()`. Works for `make_placeable`, `make_item`, `make_armor`,
-`make_monster`, `change_armor`, `change_tileset` and `build_into`.
+**Each version is only shown at first:** `make_placeable`, `make_item`, `make_armor`, `make_monster`, `change_armor`, `change_tileset` and `build_into` show it in the user's browser as the game will
+draw it, with its movements and glow, and tell what is wrong with it. No hak is touched. A better version: the same call again, with the same code. When it is right and the user said yes: `make_it(number)`.
 
 **Try `make_thing` first** for placeables: "a mossy oak chest with iron bands" needs one call and no Blender (guide `things`). What it made can be improved here: its
 answer names the .glb.

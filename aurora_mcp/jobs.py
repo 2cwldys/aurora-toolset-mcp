@@ -1204,24 +1204,27 @@ class Jobs:
             ground = None
         return max(map(abs, ground)) + 0.1 if ground else walk.ROOM if row else 0.1
 
-    def all_in(self, area):
-        """[(name, (x, y, turn, (left, bottom, right, top) around it))] in meters of the buildings and objects of an area. An object is there with its tag and its name"""
-        found = [(b["name"], (0, 0, 0, (min(c for c, _ in b["covers"]) * TILE, min(r for _, r in b["covers"]) * TILE,
+    def all_in(self, area, used=False):
+        """[(name, (x, y, turn, (left, bottom, right, top) around it))] in meters of the buildings and objects of an area. An object is there with its tag and its name. used: instead of those with
+        what furnish calls it: to that the game's "Chair" is an "armchair" as well"""
+        found = [] if used else [(b["name"], (0, 0, 0, (min(c for c, _ in b["covers"]) * TILE, min(r for _, r in b["covers"]) * TILE,
                                         (max(c for c, _ in b["covers"]) + 1) * TILE, (max(r for _, r in b["covers"]) + 1) * TILE))) for b in self.standing(area)]
         git, haks = self.drv.check.files()[f"{area}.git"], self.haks()
         root = load_gff(git)[0]
         entries = [entry for key in LISTS for entry in root.get(key, [])]
         for one, entry in zip(objects_in(git), entries):
             thing = one["x"], one["y"], float(entry.get("Bearing", 0)), walk.ground_of(one["kind"], entry, haks) or (-0.5, -0.5, 0.5, 0.5)
-            found += [(name, thing) for name in dict.fromkeys((one["tag"], *names_of(entry))) if name]
+            found += [(name, thing) for name in (furniture.ROLES_OF.get(str(one["resref"]).lower(), ()) if used else dict.fromkeys((one["tag"], *names_of(entry)))) if name]
         return found
 
     def called_so(self, area, name, rows):
-        """The rows (name, ...) of what stands in an area that have this name. If none has, the buildings that libraries take for the word: for "tavern" the inn that stands there"""
+        """The rows (name, ...) of what stands in an area that have this name. If none has, what furnish calls so, or the buildings that libraries take for the word: for "tavern" the inn that stands there"""
         asked = set(re.findall(r"\w+", name.lower()))
         if (hits := best(rows, [name], lambda row: row[:1]) or [row for row in rows if len(asked) > 1 and asked <= set(re.findall(r"\w+", row[0].lower()))]) or (  # a long table is a "Table, Long"
                 f"{area}.are" not in self.drv.check.files()):
             return hits
+        if used := [thing for role, thing in self.all_in(area, True) if role in (name.lower(), name.lower().removesuffix("s"))]:
+            return [row for row in rows if row[1] in used]
         land, kin = self.land(area), {}
         while (entry := next(filter(None, (alike(land, name, [{"name": one} for one in kin]) for alike in ALIKE)), None)) and (one := land.set.groups[entry["group"]]["name"]) not in kin:
             kin[one] = entry["path"][-1]

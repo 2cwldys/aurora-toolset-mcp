@@ -352,6 +352,25 @@ class Land:
             raise ValueError(f"{bad[0]} is outside. Corners go from (0, 0) to ({self.width}, {self.height})")
         return spots
 
+    def standing_on(self, tile):
+        """All tiles of the building or feature on a tile"""
+        name, out, todo = self.fixed[tile], set(), [tile]
+        while todo:
+            x, y = todo.pop()
+            if (x, y) not in out and self.fixed.get((x, y)) == name:
+                out.add((x, y))
+                todo += [(x + dx, y + dy) for dx, dy in SIDES]
+        return out
+
+    def one_tile_each(self, x1, y1, x2, y2):
+        """A tile of each building and feature that stands in a box, two boats are two of them"""
+        out, seen = [], set()
+        for tile in sorted(self.fixed):
+            if x1 <= tile[0] < x2 and y1 <= tile[1] < y2 and tile not in seen:
+                out.append(tile)
+                seen |= self.standing_on(tile)
+        return out
+
     def _tiles(self, step):
         """The tiles a step is about: single ones, those of a room, or those within the corners of a box. A room is known by its number in this plan, or by one of its tiles"""
         if step.get("room") is not None:
@@ -425,12 +444,8 @@ class Land:
                     raise ValueError(f"no feature or building stands on tile {tile}. area_map lists them")
                 name = self.fixed[tile]
                 self.remove.append(tile)
-                todo = [tile]  # all of its tiles
-                while todo:
-                    x, y = todo.pop()
-                    if self.fixed.get((x, y)) == name:
-                        del self.fixed[(x, y)]
-                        todo += [(x + dx, y + dy) for dx, dy in SIDES]
+                for spot in self.standing_on(tile):
+                    del self.fixed[spot]
                 notes.append(f"{name} on tile {tile} goes")
         elif do == "clear":
             self.clear += [t for t in self._tiles(step) if t not in self.fixed and t not in self.clear]

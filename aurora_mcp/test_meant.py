@@ -115,6 +115,12 @@ class Meant(unittest.TestCase):
         self.assertIn(meant.suited("a long table", "royal"), {code.partition("@")[0] for codes in furniture.ROLES["long table"].values() for code in codes})
         self.assertEqual([meant.suited(what, inside=False) for what in ("carts", "a wooden door", "way point", "nonsense")], ["plc_emptywagon", "nw_door_normal", "nw_waypoint001", ""])
 
+    def test_somebody_with_a_thing_is_no_thing(self):
+        """"Servant: a man with a statue" went to nobody: its last word is a thing of the palette. A "servant statue" still is one"""
+        sorting = meant.Sorting.__new__(meant.Sorting)
+        sorting.files, sorting.haks, sorting.land, sorting.rows, sorting.best = {}, (), types.SimpleNamespace(set=None), rows, lambda *_: True
+        self.assertEqual([sorting.is_somebody(what) for what in ("Servant, a man mending a statue", "a servant", "a servant statue")], [True, True, False])
+
     def test_a_title_becomes_a_file_name(self):
         self.assertEqual([meant.file_name(title) for title in ("King Nobleman of the North", "Señor Müller's Gruß", "  ", "bess")], ["king_nobleman_of", "senor_mullers_gr", "new", "bess"])
         self.assertEqual((meant.file_name("King", {"king"}), meant.file_name("King Nobleman of the North", {"king_nobleman_of"})), ("king2", "king_nobleman_o2"))
@@ -134,6 +140,14 @@ class Meant(unittest.TestCase):
         self.assertIn("furnish('Castle Dining Hall', 'Table')", lost[0][1])
         self.assertIn('no "what"', lost[1][1])
         self.assertIn("'Barrel': took Barrel (plc_barrel1). There are also: Barrel (plc_barrel2)", "\n".join(work.notes))
+
+    def test_a_flower_that_is_no_item_stands_in_a_vase(self):
+        work = Pretend({"hall.git": an_area()})
+        flowers = {code.partition("@")[0] for codes in furniture.ROLES["flowers"].values() for code in codes}
+        with mock.patch.dict(PALETTE, placeable=[*PALETTE["placeable"], *((f"Interior > Vase {code}", code) for code in flowers)]):
+            out, lost, _ = meant.Sorting(work, "hall").sort([{"what": "White Rose", "kind": "item", "x": 1, "y": 2}, {"what": "Flower Arrangement", "kind": "placeable", "x": 3, "y": 4}])
+        self.assertEqual(([thing["kind"] for _, thing in out], {thing["what"] for _, thing in out} - flowers, lost), (["placeable", "placeable"], set(), []))
+        self.assertIn("No item is called 'White Rose'", "\n".join(work.notes))
 
     def test_two_creatures_that_are_called_just_the_same_are_nobody_new(self):
         """As the two ogres of the game: nobody is made from a sentence then"""

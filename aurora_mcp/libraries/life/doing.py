@@ -52,7 +52,7 @@ VERBS = {
     "guard": r"(?:guards?|guarding|protects?|protecting|watch(?:es|ing)? over)(?=\s+(?:the|an?|his|her|its|their|this|that|each|every)\b)|(?:stand(?:s|ing)?|on|keep(?:s|ing)?) (?:guard|watch)|stand(?:s|ing)? sentry",
     "patrol": r"patrol(?:s|l?ing)?|(?:mak(?:es?|ing)|walk(?:s|ing)?|do(?:es|ing)?) (?:his |her |their |its |the )?rounds|(?:walk|pac|stroll|wander|march)(?:e?s|ing|e)?(?= (?:up and down|back and forth|to and fro|between|from|around|round|along|about)\b)|pac(?:es|ing)|wander(?:s|ing)",
     "dance": r"danc(?:es?|ing)|juggl(?:es?|ing)|perform(?:s|ing)?|tumbl(?:es?|ing)|caper(?:s|ing)?|entertain(?:s|ing)?",
-    "work": r"work(?:s|ing)?(?= (?:at|in|on|by|behind|near|there)\b|\s*(?:[,.]|$|and\b|during\b|all\b))|cook(?:s|ing)(?= )|hammer(?:s|ing)|forg(?:es|ing)|bak(?:es|ing)|stir(?:s|ring)|clean(?:s|ing)|serv(?:es|ing)(?= )|tend(?:s|ing)(?= )|chop(?:s|ping)",
+    "work": r"work(?:s|ing)?(?= (?:at|in|on|by|behind|near|there)\b|\s*(?:[,.]|$|and\b|during\b|all\b))|cook(?:s|ing)(?= )|hammer(?:s|ing)|forg(?:es|ing)|bak(?:es|ing)|stir(?:s|ring)|clean(?:s|ing)|serv(?:es|ing)(?= )|tend(?:s|ing)(?= )|(?:mend|repair|patch|sew|weav|knit|carv|polish|sharpen|sort|pack|load|unload)(?:e?s|e|t?ing)? (?:(?:an?|the|his|her|its|their|some|old|torn|broken|fishing|wooden|big|little)\s+)*(?:nets?|sails?|boats?|clothes|baskets?|ropes?|crates?|barrels?|shoes?|toys?|wood|swords?|knife|knives|fish)\b|chop(?:s|ping)",
     "sweep": r"sweep(?:s|ing)?|scrub(?:s|bing)?|mop(?:s|ping)",
     "worship": r"worship(?:s|p?ing)?|chant(?:s|ing)",
     "pray": r"pray(?:s|ing)?|kneel(?:s|ing)?|meditat(?:es?|ing)",
@@ -194,6 +194,8 @@ def settled(acts, says=(), huddle=False):
 # ---- by trade --------------------------------------------------------------------------------------
 # The first one whose word comes first in the sentence, before "with", "of", "in" and the like, is it
 TRADES = {
+    "couple": r"brides?|(?:bride)?grooms?|newly-?weds",
+    "witness": r"bridesmaids?|groomsm[ae]n|best m[ae]n|maids? of honou?r|ring bearers?|flower girls?",
     "consort": r"queens?(?= consort)|consorts?|princess(?:es)?|princes?|(?:king|lord|emperor)'?s (?:wife|son|daughter)|heirs?|crown prince(?:ss)?",
     "ruler": r"kings?|queens?|emperors?|empress(?:es)?|monarchs?|sultans?|warlords?|overlords?|high lords?|regents?|chieftains?",
     "guard": r"(?:[\w]+ )?guards?(?:m[ae]n|wom[ae]n)?|knights?|soldiers?|sentr(?:y|ies)|sentinels?|watchm[ae]n|gatekeepers?|bodyguards?|jailers?|paladins?|militia(?:m[ae]n)?|captains?|commanders?|lieutenants?|sergeants?|men[- ]at[- ]arms|mercenar(?:y|ies)",
@@ -227,7 +229,8 @@ def trade_of(sentence, ruled=False):
 
 
 USUAL = {"ruler": Act("sit"), "consort": Act("sit"), "guest": Act("sit"), "guard": Act("guard"), "servant": Act("stand"), "cook": Act("work"), "jester": Act("dance"), "bard": Act("play"), "innkeeper": Act("stand"), "smith": Act("work"),
-         "priest": Act("stand"), "worshipper": Act("pray"), "prisoner": Act("rest"), "beggar": Act("beg"), "merchant": Act("stand"), "scholar": Act("read"), "child": Act("cheer"), "farmer": Act("work")}
+         "priest": Act("stand"), "worshipper": Act("pray"), "prisoner": Act("rest"), "beggar": Act("beg"), "merchant": Act("stand"), "scholar": Act("read"), "child": Act("cheer"), "farmer": Act("work"),
+         "couple": Act("stand"), "witness": Act("stand")}
 TALKERS = ("ruler", "consort", "guest", "innkeeper", "merchant", "jester")  # who says something without being told to
 SOUNDS = {"smith": ("as_cv_smithhamr", 3), "bard": ("as_cv_lute1", 0), "farmer": ("", 0)}
 LINES = {
