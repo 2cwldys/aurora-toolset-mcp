@@ -38,6 +38,19 @@ The tile maker has its own: `node --test "tools/test/*.test.js"` in `nwntilemake
 Its description is read again in every talk. Write what the agent needs to choose and use it, an empty line, and then the rest: `guide` gives that with the tool's name. Answer with
 words or `brief.table`, not with JSON. The local agent has its own list of tools it doesn't get, `SKIP` in `local_agent\agent.py`.
 
+## A new pitfall
+Each one that somebody falls into is worth more than the hour it cost. In the same update it goes to where the agent learns from it:
+
+1. **Can the code avoid it?** Then do that, with a test that fails without it. The agent never needs to know.
+2. **A fault of the toolset:** a line in `CAUSES` in `aurora_mcp\pitfalls.py`: at which address, while doing what, why, what helps, and where that is written. The first line that fits counts, so
+   put the exact ones first. `sure` only if you made it happen on purpose, and made it go away. A new kind of fault goes into `TYPES`.
+3. **Everything else that one can step into:** the guide `aurora_mcp\guides\pitfalls.md`. If only developers meet it, the lists below.
+
+What came up on your computer stands in `aurora_mcp\agent_data\pitfalls.json`: when, how often, in the middle of what, and what helped. `guide("fault 00A8E844")` looks one up, also in the lists
+of the game's makers, the wiki and the forum. `BROKEN` things in haks that the toolset would stumble over are found by `rulebook.check`.
+
+To break the toolset on purpose, for a test: place the start location in an area and close that area. Only with `aurora_demo`.
+
 ## Trying it on the real toolset
 Unit tests can't show whether the toolset accepts a click. Keep one server session open with an MCP client script (a
 `mcp.Client` over `stdio_client`), send it lists of tool calls, and stop at the first error. Always:
