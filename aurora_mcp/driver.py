@@ -14,6 +14,7 @@ import online
 import pitfalls
 from panic import KEY, PanicStop
 from popups import advice, describe
+from rooms import Known
 from module_check import ModuleCheck, normal_code
 from skills import Memory, anchor
 from terrain import View, meters
@@ -56,6 +57,7 @@ class Driver:
         self.stumbles, self.news, self.damaged = 0, [], None  # faults of the toolset so far, what is still to be told about them, and why it can't go on
         self.troubles = 0  # how often it stumbled for a reason nobody knows
         self.call, self.done, self.safe_point = (0, ""), {}, 0  # which tool is at work, which ones have changed something since the last save, and a save that changed nothing of the plan
+        self.rooms = Known(Path(data) / "rooms.json", self.module.stem.removesuffix("_agent"))
         self.replaced, self.started = set(), None  # areas that were taken in anew since the toolset was started, and the one where the start location was placed since then
         self.start_brush, self.anew, self.opening_mended = False, None, ""  # anew: starts the toolset anew -> the new Driver
         self.pitfalls.helped("a new start of the toolset")  # the last session ended after one
@@ -402,7 +404,7 @@ class Driver:
                                "Tell the user, then close_toolset and open_module again.")
             if refused := self.refused():
                 return False, refused
-            if unmarked and time.time() > deadline - timeout + 5:
+            if unmarked and time.time() > deadline - timeout + 2:
                 return True, f"Nothing to save: {self.module.name} has no changes since the last save."
             if time.time() > deadline:
                 return False, (f"{self.module.name} didn't change on disk. Either there was nothing to save, a dialog is "
