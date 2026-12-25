@@ -30,6 +30,7 @@ from mcp.server.mcpserver.resolve import Elicit, Resolve
 from mcp_types import ClientCapabilities, ElicitationCapability
 import find_game  # noqa: F401  must come before nwn.environ is used
 import shelf
+import skeletons
 from nwn import environ
 
 import allowed
@@ -47,6 +48,7 @@ import hakbox
 import handover
 import flags
 import following
+import footprint
 import furniture
 import gamesounds
 import inbox
@@ -54,7 +56,6 @@ import ingame
 import living
 import meant
 import modelbox
-import monsters
 import naming
 import newmodule
 import online
@@ -77,6 +78,7 @@ import scenes
 import seen
 import settings
 import skills
+import store as storage
 import tailor
 import tilebook
 import tilesense
@@ -210,9 +212,10 @@ def slim(shape):
     return kept
 
 
-def tool(fn, sheet=None):
+def tool(fn, library=None):
     """One action at a time, with errors the model can actually read. Every tool is read again in every talk, so what comes after an empty line in its description
-    is only given by guide(its name). sheet: what a library says about itself"""
+    is only given by guide(its name). library: whose it is, None: the engine's"""
+    sheet = next((library.sheet(one) for one in library.tools if one.do is fn), None) if library else None
     names = list(inspect.signature(fn).parameters)
     usual = {name: one.default for name, one in inspect.signature(fn).parameters.items() if one.default is not one.empty}
 
@@ -228,9 +231,17 @@ def tool(fn, sheet=None):
                     given = flags.read({**usual, **{name: copying.deepcopy(value) for name, value in given.items()}}, DATA / "stage", fn.__name__ == "make_person", height_of)
                 except ValueError as err:
                     raise ToolError(str(err)) from None
-            do = lambda: fn(**{k: area_file(v) if k in ("area", "to_area") else copying.deepcopy(v) for k, v in given.items()})
+            dialogs = {}
+
+            def do():
+                with footprint.by(library):
+                    return fn(**{k: area_file(v) if k in ("area", "to_area") else copying.deepcopy(v) for k, v in given.items()})
+
             if isinstance(session, Driver):
                 session.call = session.call[0] + 1, fn.__name__
+                if left_open:
+                    tidied({**dialogs_open()}, fn.__name__)
+                dialogs = dialogs_open() if fn.__name__ in JOBS else {}
             try:
                 allowed_now(given, fn.__name__ in WRITES, permission, ONLINE.get(fn.__name__, ("", None))[0])
                 try:
@@ -244,6 +255,8 @@ def tool(fn, sheet=None):
                     note = f"\n(On the way {brief_of(err)}{anew[0]} This was then done again, from the beginning.)"
                     answer = [*answer, note] if isinstance(answer, list) else f"{answer}{note}"
             except Exception as err:
+                if isinstance(session, Driver) and not session.halted and fn.__name__ in JOBS:
+                    tidied(dialogs, fn.__name__)
                 follow_along(given)
                 text = str(err) if isinstance(err, (ToolError, allowed.NotAllowed)) else f"{type(err).__name__}: {err}"
                 raise ToolError(text + heard()) from err
@@ -274,12 +287,39 @@ def tool(fn, sheet=None):
 
 
 WHOLE = {"place", "shape_terrain", "set_properties", "edit_blueprint", "new_area", "link_areas", "write_conversation", "write_script", "change_script", "make_script", "compile_script"}  # they need no window that somebody opened before
+JOBS = WHOLE | {"make_person", "make_thing", "furnish", "make_sound", "build_into", "area_map", "save_module"}
 
 
 def brief_of(err):
     """The first line of what went wrong"""
     text = str(err).split("\n")[0]
     return text[:1].lower() + text[1:400] if text[:4] != "THE " else text[:400]
+
+
+def dialogs_open():
+    """{handle: when} of the toolset's own dialogs, without its main window and its questions"""
+    see = getattr(session and session.desktop, "windows", None)
+    return {one["hwnd"]: time.time() for one in see() if one["class"].startswith("Tdlg")} if see else {}
+
+
+def tidied(before, name):
+    """A whole job that failed leaves no window open behind which nothing else can be done: small models never find out of it. before: the dialogs that were open when it began. Those are the
+    user's or belong to a tool that works in windows, and stay. If the toolset is still busy, this is done when the next whole job begins"""
+    if name not in JOBS:
+        left_open.clear()  # somebody works in it now
+        return
+    left_open.update({hwnd: when for hwnd, when in dialogs_open().items() if hwnd not in before})
+    with contextlib.suppress(RuntimeError, ValueError, KeyError):
+        for _ in range(5):
+            there = dialogs_open()
+            for hwnd in [one for one, when in left_open.items() if one not in there or time.time() - when > 300]:
+                del left_open[hwnd]
+            if not left_open or session.desktop.form()["hwnd"] not in left_open or session.question():
+                break
+            session.act("button", {"text": "Cancel"})
+
+
+left_open = {}  # {the handle of a dialog that a failed job left: when}
 
 
 def started_anew(name="", begun=0.0):
@@ -1026,7 +1066,7 @@ def write_script(name: str, code: str):
     drv.seen[name.lower().removesuffix(".nss")] = saved_script(name)
     drv.check.fresh.discard(name.lower().removesuffix(".nss"))
     untouched.setdefault(name.lower().removesuffix(".nss"), saved_script(name) or "")
-    return act("write_script", script=name, code=code)
+    return act("write_script", script=name, code=footprint.on_script(code))
 
 
 untouched = {}  # script -> what it was before the agent's changes, until they compile: hints are only about what it wrote
@@ -1121,7 +1161,7 @@ def change_script(name: str, changes: list[dict[str, str]], save_as: str | None 
     untouched.setdefault(target, script_text(name)[0])
     if not now().desktop.takes_mouse:
         open_script(target)
-    done = act("write_script", script=target, code=text)
+    done = act("write_script", script=target, code=footprint.on_script(text))
     note = f"{len(changes)} changes in {name}, taken from {origin}. Now compile_script({target!r})."
     return [note, *done] if isinstance(done, list) else done
 
@@ -1863,6 +1903,16 @@ def read_2da(table: str, contains: str = "", rows: list[int] | None = None, colu
 
 
 @tool
+def store(do: Literal["look", "add", "clear"], what: str = "", keep: bool = False) -> str:
+    """See how OTHER modules, haks, .erf, .2da, .tlk do it. add: a name ("Chapter1"), file or folder. look: words, then a NUMBER from
+    the answer: a door, its scripts, their variables. clear: one or "everything", only if the user asks.
+
+    look "Chapter1 > lever door": only in that one; without words: what is in the store. "NUMBER:60" goes on at line 60. keep: a copy, too, for a file that will go away.
+    Only an index is kept, in workspace/store: clear never touches the files themselves. What others made is for looking and learning."""
+    return storage.add(what, keep) if do == "add" else storage.clear(what) if do == "clear" else storage.look(what)
+
+
+@tool
 def study_2da(table: str, row: int | str | None = None) -> str:
     """Understand a .2da table before you change it. Without row: what it is for, what each column means and points to, usual values, which tables use its rows,
     and where there is room for your own. With row (a number or a name such as "Fireball"): every cell in words, what is broken, what a hak changed, what uses it."""
@@ -1929,7 +1979,7 @@ def change_2da(table: str, changes: list[Row], hak: str) -> str:
 def make_hak(hak: str, files: list[str] | None = None, remove: list[str] | None = None) -> str:
     """Make a hak of your own, or add and remove files in one you made. files: full paths of files or folders, or a file of another installed hak as
     "other_hak > plc_x01.mdl" (ask the user whether its maker allows that). A hak made by someone else is never changed. Then add_haks.
-    hak="mill.erf" with names of areas, people or scripts of this module: parts for another one.
+    hak="mill.erf" with names of areas or people: parts for another module.
 
     hak="mill.erf": instead an .erf for other modules, files: names of areas, people, things or scripts of this one; all that belongs to them comes along."""
     if hak.lower().endswith(".erf"):
@@ -2220,10 +2270,17 @@ def item_rows():
     return palette.rows("item", own_files(), module_haks())
 
 
+def made_by(maker, rows, tools):
+    """What a library makes of sentences, with the line that says so in each file -> (files, blueprints, things)"""
+    with footprint.by(shelf.of(maker.made)):
+        files, blueprints, things = maker.made(rows, tools)
+        return footprint.marked(files), footprint.marked(blueprints), things
+
+
 def forge(maker, title, sentence, hak="my_things"):
     """A new look for an item, from the library that has one -> (its code, [what to say], [pictures])"""
     own = own_files()
-    files, blueprints, made = maker.made([(title, sentence)], made_for(hak, own, without=maker))
+    files, blueprints, made = made_by(maker, [(title, sentence)], made_for(hak, own, without=maker))
     return made[0].code, [*(one.told for one in made), brought_in(hak, files, blueprints), *carried_on(made, own)], [picture(one.picture) for one in made if one.picture]
 
 
@@ -2280,7 +2337,9 @@ def prepared(crowd, given, before, hak):
         for giver, gift in zip(shelf.GIVERS, some):
             if giver.before and (gift is not None or not one.ready) and not (one.ready and not one.named):
                 tools = tools or made_for(hak, also=files)
-                one, more, new, said = giver.before(one, gift, old, tools)
+                with footprint.by(shelf.of(giver.before)):
+                    one, more, new, said = giver.before(one, gift, old, tools)
+                    more, new = footprint.marked(more), footprint.marked(new)
                 files.update(more)  # the next one sees them
                 blueprints, one = blueprints | new, one._replace(told=[*one.told, *said])
         out.append(one)
@@ -2308,7 +2367,7 @@ def armed(wears, hak="my_things", later=None, more=None):
                 mine.append((n, slot, sentence))
             done |= {n} if code or sentence else set()
         if mine:
-            files, blueprints, things = maker.made([("", sentence) for *_, sentence in mine], made_for(hak, own, without=maker, also=more))
+            files, blueprints, things = made_by(maker, [("", sentence) for *_, sentence in mine], made_for(hak, own, without=maker, also=more))
             more, prints = more | files, prints | blueprints
             for (n, slot, _), thing in ((mine[thing.line], thing) for thing in things if thing.line >= 0):
                 phrases[n] = slot + thing.code
@@ -2527,7 +2586,7 @@ def crafted(lines, name, hak, parts=None, tables=None, without=None, trying=Fals
             raise ToolError(f"No library that is here makes {sentence!r}. guide() lists them.")
         todo.setdefault(whose, []).append((n, (title, sentence if asked[whose].last else sentence + extra)))
     for whose, some in sorted(todo.items()):
-        files, blueprints, things = asked[whose].made([row for _, row in some], made_for(hak, own | out.blueprints, tables, asked[whose], trying, parts, look, {**(also or {}), **out.files}))
+        files, blueprints, things = made_by(asked[whose], [row for _, row in some], made_for(hak, own | out.blueprints, tables, asked[whose], trying, parts, look, {**(also or {}), **out.files}))
         out.files.update(files)
         out.blueprints.update(blueprints)
         out.things.extend(things)
@@ -2651,28 +2710,6 @@ def change_armor(name: str, pieces: dict[str, int], copy_of: str | None = None, 
     return shown(f"Saved {name}: " + ", ".join(jobs().blueprint("item", name, {**(values or {}), **modelbox.piece_fields(pieces)}, copy_of)))
 
 
-@tool
-def make_monster(hak: str, code: str, name: str, moves_like: str, model: str | None = None, size: float = 1.0, description: str | None = None,
-                 textures: dict[str, str] | None = None, movements: dict[str, dict[str, Any]] | None = None, movements_file: str | None = None,
-                 sounds: dict[str, str | list[str]] | None = None, cells: dict[str, str | int | float | None] | None = None, repair: bool = True):
-    """Make a new monster, animal or person with a body, movements or sounds of its own, in a hak of your own; read guide('models') and guide('make_monster') first
-    (colors of skin, hair and clothes: edit_blueprint). moves_like: the creature of the game whose bones, movements and abilities it gets, such as "Troll". model: a
-    .glb modeled around model_for_blender of that creature; without it it keeps that body, and textures {"all": "#5a9ad0"} repaint it. size 0.5: half as large. Then
-    add_haks([hak], on_top=True), and place(kind creature, what = name).
-
-    model: in the same pose as that creature. textures: single ones, too: {"c_troll": "ice.png"}. It gets a row in appearance.2da, a portrait and a blueprint. The model needs no rigging: an object named after a bone moves only with that one, all others
-    bend like skin.
-    movements: that creature's own, changed: {"idle": {"seconds": 4, "bones": {"torso_g": [[0,0,0,0], [2,20,0,0], [4,0,0,0]]}}}: rows of time, degrees of
-    nodding forward, leaning right, turning left. Or keyframed in Blender on the empties bone_...: movements_file, or in model.
-    sounds: {"attack": ["growl", "roar.wav"], "death": "moan", "like": "Wolf"}: files (.wav, .mp3), voices made here (growl, roar, grunt, screech, hiss, moan,
-    squeal, rumble, chitter), or another creature's.
-    cells: other columns of appearance.2da. It is checked to be compatible with the creature it moves like. Faults of the model are repaired, and the answer
-    says which; repair=false leaves them."""
-    files, said, parts, face, film = monsters.monster(code, name, model, moves_like, size, description, cells, functools.partial(table_for, hak), None, textures,
-                                                      movements, sounds, movements_file, repair)
-    return into_hak(hak, files, said, parts, face) + ([picture(film)] if film else [])
-
-
 # ---- looking before anything is made -----------------------------------
 on_the_page = []  # what the user said there. Only this talk shows the page, so another agent's inbox is not the place for it
 PAGE_SAID = Path(os.environ["AURORA_PAGE_SAID"]) if os.environ.get("AURORA_PAGE_SAID") else None  # or a folder, for an agent that also listens while it does nothing
@@ -2711,7 +2748,7 @@ page = browser.Browser(DATA / "stage", on_page)
 recipes = browser.Recipes(DATA / "stage" / "shown.json")
 follower = following.Follower(page)
 phone = phones.Phone(page, follower)
-FOR_HAK = ("make_placeable", "make_item", "make_armor", "make_monster")  # they write into a hak, and the module needs it afterwards
+FOR_HAK = ("make_placeable", "make_item", "make_armor")  # they write into a hak, and the module needs it afterwards
 TRIED = (*FOR_HAK, "change_armor", "edit_blueprint", "new_area", "furnish")
 LINES = r"[\n;]+"
 
@@ -2868,6 +2905,15 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
     return on.area(area, title, are, git, found, stands, down, news, state="preview" if does else "saved", **more), title, [*text, *plan.notes, *remarks], does
 
 
+def seen_in_hak(make, **values):
+    """For preview: what a tool that writes one new thing into a hak would make. make: that tool, with code and name among its values -> (scenes.Stage, title, [what to say])"""
+    with only_tried() as files:
+        answer = make(**values)
+    text, on = (answer if isinstance(answer, str) else answer[0]).splitlines(), stage_for(files)
+    pieces = [piece for kind, _, fields in tryout.blueprints(files) for piece in tryout.pieces(on, kind, fields, values.get("name", ""), both=True)]
+    return on.together(values["code"], values["name"], pieces, number=recipes.next()), values["name"], text
+
+
 def seen_tool(name, values):
     """What another tool would make -> (scenes.Stage, [Piece], its scene if it is a tileset, title, [what to say])"""
     if name not in (known := (*TRIED, *(one.do.__name__ for one in shelf.shown()))):
@@ -2876,11 +2922,7 @@ def seen_tool(name, values):
     if name not in TRIED:
         return shelf.called(name).sees(**values)
     if name in FOR_HAK:
-        with only_tried() as files:
-            answer = globals()[name](**values)
-        text, on = (answer if isinstance(answer, str) else answer[0]).splitlines(), stage_for(files)
-        pieces = [piece for kind, _, fields in tryout.blueprints(files) for piece in tryout.pieces(on, kind, fields, values.get("name", ""), both=True)]
-        return on.together(values["code"], values["name"], pieces, number=recipes.next()), values["name"], text
+        return seen_in_hak(globals()[name], **values)
     plan = plans.Plan(own_files(), module_haks())
     kind, code = plan.called(values.get("kind", "item" if name == "change_armor" else ""), values.get("copy_of") or values["name"], copy=True)
     (wishes, heard), files = sounds_of(dict(values.get("values") or {}), kind), {}
@@ -3105,7 +3147,7 @@ def repair_model(model: str, triangles: int | None = None, from_below: bool = Fa
 def study_movements(what: str, movements: list[str] | None = None):
     """Understand how something moves before you change it: every movement of a creature ("Troll"), a placeable or any other model: its length,
     the moment of the blow and of the steps, which parts turn how far, and a film strip. movements: ["attack", "cwalk"]: these in full."""
-    text, film = monsters.study(what, module_haks(), movements)
+    text, film = skeletons.study(what, module_haks(), movements)
     return [text, picture(film)] if film else text
 
 
@@ -3116,14 +3158,14 @@ def model_for_blender(what: str):
     game's models belong to its makers."""
     table = hakbox.read_table("appearance", module_haks())[0]
     try:
-        row = monsters.found(table, what)
+        row = skeletons.found(table, what)
     except ValueError as error:
         try:
             path, parts = modelbox.for_blender(what, DATA / "for_blender")
         except ValueError as other:
             raise ToolError(f"{other} {error}") from None
     else:
-        path, parts, points = monsters.for_blender(row, table, DATA / "for_blender")
+        path, parts, points = skeletons.for_blender(row, table, DATA / "for_blender")
         where = "\n".join(f"{name}: " + " ".join(f"{v:.2f}" for v in spot) for name, spot in points.items())
         return [f"Written: {path}. In Blender: file import. Objects base_... are its body, bone by bone; empties bone_... are where the bones begin (x y z):\n{where}",
                 picture(modelbox.sheet(parts))]
@@ -3185,7 +3227,7 @@ def save_note(text: str) -> str:
 
 
 # What the libraries' tools may use of the server, each described in docs/ENGINE.md
-LENT = (now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for)
+LENT = (now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak)
 for lent in LENT:
     setattr(shelf.bench, lent.__name__, (lambda name: lambda *given, **more: globals()[name](*given, **more))(lent.__name__))  # what stands under that name when it is called
 shelf.bench.data, shelf.bench.open_now = DATA, lambda: session
@@ -3197,7 +3239,7 @@ for library in shelf.SHELF.values():
             ONLINE[one.do.__name__] = one.asks
         if one.tags:
             TAGGED.add(one.do.__name__)
-        tool(one.do, library.sheet(one))
+        tool(one.do, library)
 
 
 def self_check():

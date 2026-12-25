@@ -321,7 +321,7 @@ class Tool(Made):
             self.assertEqual(aurora_mcp.seen_tool("make_rule", {"what": what})[:2], ("the scene", "Ice Burst"))
 
     def test_what_a_sentence_gives_to_somebody(self):
-        giver = next(one for one in shelf.GIVERS if one.heard.__name__ == "heard")
+        giver = next(one for one in shelf.GIVERS if (home := shelf.of(one.heard)) and home.name == "rules")
         line, gift = giver.heard("a wizard who knows Fireball", ())
         self.assertNotIn("Fireball", line)
         self.assertEqual((giver.told(gift), giver.told(None), giver.heard("an old smith", ())), ("will know Fireball", "", ("an old smith", None)))

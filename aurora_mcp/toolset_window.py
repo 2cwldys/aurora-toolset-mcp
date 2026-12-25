@@ -56,6 +56,7 @@ WindowText.restype = wintypes.LPARAM
 
 
 HELD = threading.Lock()
+LOADING = 60  # seconds. So long at most a toolset is waited for that is loading something, beyond the time that was given
 
 
 @contextlib.contextmanager
@@ -308,14 +309,28 @@ class ToolsetWindow:
         else:
             self.panic.sleep(seconds)
 
+    def listens(self):
+        """Whether the toolset hears what it is told at this moment. While it loads something, it doesn't"""
+        try:
+            main = self.main() if hasattr(self, "main") else None
+        except RuntimeError:  # it has been closed, and that is no work to wait for
+            return True
+        return not main or bool(WindowText(main, 0, 0, None, win32con.SMTO_ABORTIFHUNG, 100, ctypes.byref(ctypes.c_size_t())))
+
     def until(self, ready, seconds=5):
-        """Waits until ready() answers something. -> that answer, or the last empty one when the time is over"""
+        """Waits until ready() answers something. -> that answer, or the last empty one when the time is over.
+        3 seconds or more are for something that has to come, such as a window. That time stands still while the toolset is loading and hears nothing, for a minute at most."""
         end = time.time() + seconds
+        most, look = end + (LOADING if seconds >= 3 else 0), time.time() + 0.5
         while True:
             try:
                 got = ready()
             except Gone:  # a window closed while it was asked
                 got = None
+            if not got and most > end and time.time() >= min(look, end):
+                look = time.time() + 0.5
+                if not self.listens():
+                    end = min(most, max(end, time.time() + 3))  # when it is back it still has 3 seconds to show what was asked for
             if got or time.time() >= end:
                 return got
             self.panic.sleep(0.004 if self.fast else 0.03)

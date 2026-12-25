@@ -11,6 +11,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 import unittest
 import wave
 import zipfile
@@ -37,6 +38,7 @@ import content
 import compiler
 import creatures
 import faces
+import footprint
 import gamemodels
 import gameplay
 import gamesounds
@@ -52,17 +54,18 @@ import maker
 import mender
 import modelbox
 import modeltext
-import monsters
 import moves
 import module_check
 import naming
 import paintbox
 import palette
 import people
+import plans
 import recipes
 import rulebook
 import seen
 import shelf
+import skeletons
 import settings
 import popups
 import preview
@@ -1093,8 +1096,8 @@ class Tests(WithToolset):
                                                         sounds={"open": "as_creak", "close": str(HOME / "shut.wav")})
         self.assertEqual(set(made), {"default", "close", "close2open", "open", "open2close", "damage", "die", "dead"})
         there = {"my_box.mdl": files["my_box.mdl"]}
-        with mock.patch.object(monsters, "game", lambda: there), mock.patch.object(moves, "game", lambda: there):
-            bones, _, _ = monsters.skeleton("my_box")
+        with mock.patch.object(skeletons, "game", lambda: there), mock.patch.object(moves, "game", lambda: there):
+            bones, _, _ = skeletons.skeleton("my_box")
             opened = moves.places_at(bones, made["open"], 0)
             shut = moves.places_at(bones, made["close2open"], 0)
             self.assertEqual([round(v, 3) for v in opened["lid"][0]], [0, 0.3, 0.5])  # it turns around the edge at the back
@@ -1157,6 +1160,7 @@ class Tests(WithToolset):
 
     def test_a_model_becomes_an_item(self):
         """A stick of 1 m with a crossbar: as a sword, and as a helmet with a picture or with the player's colors"""
+        self.enterContext(self.color_charts())
         patch = mock.patch.object(modelbox, "openings", lambda parts: [])  # that has a test of its own
         patch.start()
         self.addCleanup(patch.stop)
@@ -1214,6 +1218,8 @@ class Tests(WithToolset):
                 modelbox.item("x1", "x", path, "helmet", "sticks", colors={"metal1": 900}, table=table)
 
     def test_open_helmets_are_refused(self):
+        self.enterContext(self.color_charts())
+        self.enterContext(mock.patch.object(modelbox, "palette_row", lambda number, color: [(v, v, v) for v in range(256)]))
         path, skin = HOME / "hood.glb", glb.Material("plain", (1, 1, 1, 1), None, False)
         ball = lambda r, keep=lambda x, y, z: True: (lambda spots, faces: glb.Part(skin, spots, modelbox.normals_of(spots, faces), [(0, 0)] * len(spots), faces, "hood"))(
             spots := [(r * math.cos(a) * math.cos(b), r * math.sin(a) * math.cos(b), 0.06 + r * math.sin(b)) for b in (math.radians(15 * t) for t in range(-6, 7))
@@ -1304,81 +1310,6 @@ class Tests(WithToolset):
             self.assertEqual(glb.read(path)[0].name, "pmh0_chest001")
             with self.assertRaisesRegex(ValueError, "Similar: pmh0_chest001"):
                 modelbox.for_blender("pmh0_chest002", HOME / "for_blender")
-
-    def test_a_monster_gets_bones(self):
-        """A creature with a trunk and an arm that is turned by 90 degrees; the new one is a box around each, and an eye that names its bone"""
-        box = lambda x, y, z: modelbox.mesh(glb.Part(glb.Material("m", (1, 1, 1, 1), None, False), [(a * x, b * y, c * z) for a in (-1, 1) for b in (-1, 1) for c in (0, 1)],
-            [(0, 0, 1)] * 8, [(0, 0)] * 8, [(0, 1, 2), (3, 2, 1), (4, 5, 6), (7, 6, 5)]), "g", "x", "m").split("position 0 0 0\n  orientation 0 0 0 0\n", 1)[1]
-        beast = "\n".join(("newmodel c_test", "setsupermodel c_test c_older", "setanimationscale 0.5", "beginmodelgeom c_test", "node dummy c_test\n  parent NULL\nendnode",
-            "node trimesh trunk\n  parent c_test\n  position 0 0 1\n  orientation 0 0 0 0\n" + box(0.2, 0.2, 1),
-            "node trimesh arm\n  parent trunk\n  position 0.2 0 0.8\n  orientation 0 1 0 1.570796\n" + box(0.1, 0.1, 1),
-            "node dummy head\n  parent trunk\n  position 0 0 1\nendnode", "endmodelgeom c_test", "donemodel c_test")).encode()
-        there = {"c_test.mdl": beast, "nw_test.utc": template("UTC ", FirstName="x", LastName="y", Appearance_Type=gff.Word(1), PortraitId=gff.Word(0))}
-        path = HOME / "beast.glb"  # in Blender the front is -y, so the arm is at -x
-        path.write_bytes(glb_of([((0, 0, 1.5), (0.25, 0.25, 0.5), 0), ((-0.8, 0, 1.8), (0.4, 0.1, 0.1), 0), ((0, -0.2, 2.1), (0.05, 0.05, 0.05), 0), ((0, 0, 9), (1, 1, 1), 0)]))
-        read = glb.read
-
-        def named(path):
-            parts = read(path)
-            for part, name in zip(parts, ("body", "body.001", "head eye.002", "base_trunk")):
-                part.name = name
-            return parts
-        tables = {"appearance": hakbox.Table(b"2DA V2.0\n\n LABEL STRING_REF NAME RACE ENVMAP MODELTYPE HEIGHT PORTRAIT RACIALTYPE\n0 Human 1 x P **** P 2 **** 6\n"
-                                             b"1 Test_Beast 5 x c_test default S 2.0 po_x_ 7\n"),
-                  "portraits": hakbox.Table(b"2DA V2.0\n\n BaseResRef Sex Race InanimateType Plot LowGore\n0 x_ 4 7 **** 0 ****\n")}
-        monsters.blueprints.cache_clear()
-        self.addCleanup(monsters.blueprints.cache_clear)
-        with mock.patch.object(monsters, "game", lambda: there), mock.patch.object(modelbox, "game", lambda: there), mock.patch.object(glb, "read", named), \
-                mock.patch.object(modelbox, "original_blueprint", lambda file: there[file]):
-            files, said, parts, face, film = monsters.monster("my_beast", "My Beast", path, "test beast", 2, tables=tables.get)
-            text = files["my_beast.mdl"].decode()
-            self.assertIn("setsupermodel my_beast c_older\n", text)
-            self.assertIn("setanimationscale 1.0000\n", text)  # 0.5 of the creature, twice as large
-            self.assertRegex(text, r"node dummy arm\n  parent trunk\n  position 0.40000 0.00000 1.60000\n  orientation 0.0+ 1.0+ 0.0+ 1.5707")
-            self.assertEqual([tuple(round(v, 2) for v in p) for p in glb.box(parts)], [(-2.4, -0.5, 2), (0.5, 0.5, 4.3)])
-            files_bones = {"x.mdl": files["my_beast.mdl"]}
-            with mock.patch.object(monsters, "game", lambda: files_bones):
-                bones, _, _ = monsters.skeleton("x")
-            eye = [b for b in bones if b.above and b.above.name == "head"]
-            self.assertEqual([[round(f(p[i] for p in eye[0].spots), 2) for f in (min, max)] for i in range(3)], [[-0.1, 0.1], [0.3, 0.5], [4.1, 4.3]])
-            tips = [w for b in bones if b.links for p, w in zip(b.spots, b.weights) if p[0] > 2] + [{b.above.name: 1} for b in bones if b.spots and b.above.name == "arm"]
-            self.assertTrue(tips and all(max(w, key=w.get) == "arm" for w in tips))
-            self.assertTrue(all(abs(sum(w.values()) - 1) < 0.001 and len(w) <= 4 for b in bones for w in b.weights))
-            appearance = hakbox.Table(files["appearance.2da"])
-            self.assertEqual(appearance.rows[2], ["My_Beast", None, "my_beast", "my_beast", None, "S", "4.000", "po_my_beast_", "7"])
-            made = gff.read(io.BytesIO(files["my_beast.utc"]))[0]
-            self.assertEqual((made["Appearance_Type"], made["PortraitId"]), (2, 1))
-            self.assertEqual([Image.open(io.BytesIO(files[f"po_my_beast_{c}.tga"])).size for c in "hlmst"], [(256, 512), (128, 256), (64, 128), (32, 64), (16, 32)])
-            self.assertNotIn("CHECK", " ".join(said))
-            older = "\n".join(f"newanim {name} c_test\n  length {long}\n  transtime 0.2\n  animroot c_test\n{more}  node dummy c_test\n    parent NULL\n  endnode\n"
-                              "  node dummy trunk\n    parent c_test\n  endnode\n  node dummy arm\n    parent trunk\n    orientationkey\n      0.0 0 1 0 1.5708\n"
-                              f"      {long / 2} 0 1 0 1.2\n      {long} 0 1 0 1.5708\n    endlist\n  endnode\n  node dummy head\n    parent trunk\n  endnode\n"
-                              f"doneanim {name} c_test" for name, long, more in (("cpause1", 2.0, ""), ("ca1slashl", 1.0, "  event 0.5 hit\n")))
-            there["c_older.mdl"] = beast.replace(b"c_test", b"c_older").replace(b"donemodel", older.replace("c_test", "c_older").encode() + b"\ndonemodel")
-            moves.whole.cache_clear()
-            self.addCleanup(moves.whole.cache_clear)
-            with mock.patch.object(moves, "game", lambda: there):
-                moved, told, *_, film = monsters.monster("my_beast", "My Beast", path, "test beast", 2, tables=tables.get, wanted={
-                    "idle": {"seconds": 4, "bones": {"head": [[0, 0, 0, 0], [2, 0, 0, 30]]}}, "attack": {"bones": {"arm": [[0, 0, 0, 0], [0.5, 0, 40, 0], [1, 0, 0, 0]]}}})
-                self.assertIn("all 2 movements there, 2 of them its own", " ".join(told))
-                own = moved["my_beast.mdl"].decode()
-                idle = moves.from_text("cpause1", own.split("newanim cpause1")[1].split("doneanim")[0], 1.0)
-                self.assertEqual((idle.long, idle.turns["head"][0][1], idle.turns["head"][-1][1]), (4, idle.turns["head"][-1][1], idle.turns["head"][0][1]))  # a loop
-                self.assertIn("event 0.5000 hit", own.split("newanim ca1slashl")[1])  # the moment of the blow stays
-                self.assertEqual(film.height, 2 * 184)
-                for bad, why in ((own.replace("event 0.5000 hit", "event 0.5000 miss"), "lost its events"), (own.replace("newanim ca1slashl", "newanim cslap"), "is no movement"),
-                                 (own.replace("  node dummy arm\n    parent trunk", "  node dummy arm\n    parent head", 1), "other bones")):
-                    with self.assertRaisesRegex(ValueError, why):
-                        moves.compatible(bad, "my_beast", monsters.skeleton("c_test")[0], "c_test", 2)
-                with self.assertRaisesRegex(ValueError, "The game times ca1slashl itself"):
-                    monsters.monster("my_beast", "x", path, 1, tables=tables.get, wanted={"attack": {"seconds": 3}})
-            again = monsters.monster("my_beast", "My Beast", path, 1, tables=tables.get)[0]  # made again: the same row
-            self.assertEqual(len(hakbox.Table(again["appearance.2da"]).rows), 3)
-            written, parts, points = monsters.for_blender(1, tables["appearance"], HOME / "for_blender")
-            self.assertEqual([p.name for p in read(written)], ["base_trunk", "base_arm"])
-            self.assertEqual([round(v, 2) for v in points["arm"]], [-0.2, 0, 1.8])
-            with self.assertRaisesRegex(ValueError, "Similar: Test_Beast"):
-                monsters.found(tables["appearance"], "beast")
 
     def test_pictures_stand_the_right_way_up(self):
         two = Image.new("RGBA", (64, 64), (250, 0, 0, 255))
@@ -1630,6 +1561,43 @@ class Tests(WithToolset):
                 work.find_object("a", "Barrel")  # the name people see
             self.assertEqual(work.find_object("a", "Barrel at 2.1, 0")[1], 1)
             self.assertEqual(work.find_object("a", "T - hree")[0][-1], "Keg")  # a window of the toolset makes "Three" of such a tag
+
+    def test_a_job_that_failed_leaves_no_window_behind(self):
+        """Behind the open Creature Properties nothing else could be done, and a small model tried for fifteen minutes"""
+        server, there, pressed = aurora_mcp, [{"hwnd": 1, "class": "TfrmFrame"}, {"hwnd": 2, "class": "TdlgOptions"}], []
+        busy = [False]
+
+        def form():
+            if busy[0]:
+                raise RuntimeError("No toolset window takes input. It is busy")
+            return there[-1]
+        drv = types.SimpleNamespace(desktop=types.SimpleNamespace(windows=lambda: list(there), form=form), question=lambda: None, act=lambda name, data: pressed.append((data["text"], there.pop()["hwnd"])))
+        with mock.patch.object(server, "session", drv), mock.patch.dict(server.left_open, clear=True):
+            before = server.dialogs_open()
+            there.append({"hwnd": 3, "class": "TdlgCreatureEdit"})
+            busy[0] = True
+            server.tidied(before, "edit_blueprint")
+            self.assertEqual((pressed, [*server.left_open]), ([], [3]))
+            busy[0] = False
+            server.tidied(server.dialogs_open(), "place")  # the next one begins
+            self.assertEqual(pressed, [("Cancel", 3)])  # and the window of the user stays
+            there.append({"hwnd": 4, "class": "TdlgCreatureEdit"})
+            server.tidied(server.dialogs_open(), "place")
+            server.left_open[4] = 1e12
+            server.tidied({}, "press_button")  # somebody works in it
+            self.assertEqual((pressed, server.left_open), ([("Cancel", 3)], {}))
+
+    def test_red_eyes_are_no_beholder(self):
+        read = people.Reader([], [{"path": ["Monsters", "Aberrations", name], "resref": "x"} for name in ("Gorm, the All-Seeing Eye", "Troll Chieftain")], {})
+        for text, found in ((" a gaunt old man with glowing red eyes ", None), (" an eye ", None), (" a huge troll chieftain ", "Troll Chieftain")):
+            read.text = text
+            self.assertEqual((read.monster() or (0, {"path": [None]}))[1]["path"][-1], found, text)
+
+    def test_a_tall_book_is_no_thick_one(self):
+        book, table = recipes.SHAPES["book"], recipes.SHAPES["table"]
+        self.assertAlmostEqual(max(maker.sized(book, {2: 0.25})), 0.25)
+        self.assertAlmostEqual(maker.sized(table, {2: 0.9})[2], 0.9)
+        self.assertEqual([name for *_, name in maker.shapes_in("a dusty old journal")], ["book"])
 
     def test_placed_objects_are_turned_and_sized(self):
         work, did, boxes = jobs.Jobs(self.drv, None, None), [], {}
@@ -1972,6 +1940,28 @@ class Tests(WithToolset):
         self.assertEqual(desk.until(lambda: next(answers)), "here")
         self.assertEqual(desk.until(lambda: 0, 0.02), 0)
 
+    def test_a_toolset_that_is_loading_is_waited_for(self):
+        """The window of a king took 14 seconds to open. After 10 the program gave up, and the window then stood in the way of everything that followed"""
+        from unittest import mock
+        import toolset_window
+        clock, busy = [0.0], [14]
+        desk = toolset_window.ToolsetWindow.__new__(toolset_window.ToolsetWindow)
+        desk.fast, desk.panic = False, mock.Mock(sleep=lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+        desk.listens = lambda: clock[0] >= busy[0]
+
+        def waited(ready, seconds, loading):
+            clock[0], busy[0] = 0.0, loading
+            return desk.until(ready, seconds), clock[0]
+        with mock.patch.object(toolset_window, "time", mock.Mock(time=lambda: clock[0])):
+            self.assertEqual(waited(lambda: clock[0] > 14.5 and "open", 10, 14)[0], "open")
+            for loading, seconds, least, most in ((0, 10, 10, 10.5),  # it hears everything, so nothing is coming any more
+                                                  (14, 10, 16, 18),  # it is back, and shows nothing in 3 seconds
+                                                  (999, 10, 69, 71),  # it never comes back
+                                                  (999, 1, 1, 1.5)):  # a short look stays a short look
+                got, took = waited(lambda: None, seconds, loading)
+                self.assertIsNone(got)
+                self.assertTrue(least <= took <= most, (loading, seconds, took))
+
     def test_a_window_that_has_just_closed_is_not_another_programs(self):
         from unittest import mock
         import background, toolset_window
@@ -2166,18 +2156,18 @@ class Tests(WithToolset):
 
     def test_save_and_script_checks(self):
         self.call("write_script", name="hello", code=CODE)
-        self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": CODE.encode()})
+        self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": self.drv.codes["hello"].encode()})
         self.assertIn("hello.nss", self.call("save_module")[1])
         self.assertTrue(self.call("verify_script", name="hello")[1].startswith("FAILED"))
-        self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": CODE.encode(), "hello.ncs": NCS})
+        self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": self.drv.codes["hello"].encode(), "hello.ncs": NCS})
         self.call("save_module")
         self.assertTrue(self.call("verify_script", name="hello")[1].startswith("PASSED"))
         new = CODE.replace("hi", "yo")
         self.call("write_script", name="hello", code=new)
-        self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": new.encode(), "hello.ncs": NCS})
+        self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": self.drv.codes["hello"].encode(), "hello.ncs": NCS})
         self.call("save_module")
         self.assertIn("stale", self.call("verify_script", name="hello")[1])
-        self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": new.encode(), "hello.ncs": NCS + b"new"})
+        self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": self.drv.codes["hello"].encode(), "hello.ncs": NCS + b"new"})
         self.call("save_module")
         self.assertTrue(self.call("verify_script", name="hello")[1].startswith("PASSED"))
         for compiled, result in ((True, "PASSED"), (False, "FAILED")):  # only a comment is new, so the compiler makes the same again. It is stale only if it was never compiled
@@ -2205,10 +2195,10 @@ class Tests(WithToolset):
         error, text, _ = self.call("change_script", name="nw_long", changes=[{"old": old, "new": "    int n7 = 70;\n"}], save_as="my_long")
         self.assertFalse(error)
         self.assertIn("taken from the hak core", text)
-        self.assertEqual(self.drv.codes["my_long"], long.replace(old, "    int n7 = 70;\n"))
+        self.assertEqual(self.drv.codes["my_long"], footprint.on_script(long.replace(old, "    int n7 = 70;\n")))
         # Other spaces around the lines still match, if only one place does.
         self.call("change_script", name="nw_long", changes=[{"old": "\tint n7 = 7; \n  int n8 = 8;\n", "new": "    int n78;\n"}], save_as="other")
-        self.assertEqual(self.drv.codes["other"], long.replace(old + "    int n8 = 8;\n", "    int n78;\n"))
+        self.assertEqual(self.drv.codes["other"], footprint.on_script(long.replace(old + "    int n8 = 8;\n", "    int n78;\n")))
         # The next change builds on the first, unless someone saved another version by hand in between.
         self.call("change_script", name="my_long", changes=[{"old": "n8 = 8;", "new": "n8 = 80;"}])
         self.assertIn("n7 = 70;", self.drv.codes["my_long"])
@@ -2692,8 +2682,8 @@ class Tests(WithToolset):
         rows = [("Weapons > Axes > Battleaxe", "nw_waxbt001"), ("Weapons > Bladed > Greatsword", "nw_wswgs001"), ("Weapons > Bladed > Dagger", "nw_wswdg001"), ("Weapons > Double > Quarterstaff", "nw_wdbqs001"), ("Weapons > Ranged > Longbow", "nw_wbwln001"),
                 ("Weapons > Ammunition > Arrow", "nw_wamar001"), ("Armor > Shields > Large Shield", "nw_ashlw001"), ("Armor > Helmets > Pot Helmet", "nw_arhe001"), ("Armor > Heavy > Full Plate", "nw_aarcl007"), ("Armor > Medium > Chainmail", "nw_aarcl004"),
                 ("Armor > Light > Leather Armor", "nw_aarcl001"), ("Armor > Clothing > Conjurer's Robe", "nw_cloth012"), ("Armor > Clothing > Commoner's Outfit", "nw_cloth022"), ("Armor > Clothing > Commoner's Tunic", "nw_cloth001"),
-                ("Armor > Clothing > Wizard's Robe", "nw_cloth005"), ("Miscellaneous > Gems > Ruby", "nw_it_gem006")]
-        numbers = {"wax": 0, "wsg": 1, "aar": 2, "clo": 2, "ash": 3, "arh": 4, "wbw": 7, "wam": 9, "it_": 11, "wdb": 12}
+                ("Armor > Clothing > Wizard's Robe", "nw_cloth005"), ("Armor > Helmets > Golden Circlet", "nw_armhe010"), ("Miscellaneous > Gems > Ruby", "nw_it_gem006")]
+        numbers = {"wax": 0, "wsg": 1, "aar": 2, "clo": 2, "ash": 3, "arh": 4, "arm": 4, "wbw": 7, "wam": 9, "it_": 11, "wdb": 12}
         base_of = lambda resref: 8 if "wswdg" in resref else 1 if "wswgs" in resref else numbers[resref.removeprefix("nw_")[:3]]
         self.goods = {resref: as_gff(struct(BaseItem=gff.Int(base_of(resref)), **({"ArmorPart_Torso": gff.Byte({"nw_aarcl007": 2, "nw_aarcl004": 1, "nw_aarcl001": 1}.get(resref, 0))} if base_of(resref) == 2 else {}), PropertiesList=gff.List([]),
                                             LocalizedName=creatures.text(path.split(" > ")[-1]), TemplateResRef=gff.ResRef(resref), Tag=gff.CExoString(resref), ModelPart1=gff.Byte(11)), b"UTI ") for path, resref in rows}
@@ -2758,13 +2748,20 @@ class Tests(WithToolset):
     def test_who_has_no_trade_is_called_what_was_said(self):
         who = self.society()
         for sentence, title, many in (("a bride in a white dress", "Bride", 1), ("a groom", "Groom", 1), ("six wedding guests", "Wedding Guest", 6), ("a ghost", "Ghost", 1), ("the spirit of a drowned sailor", "Ghost Sailor", 1), ("a ghostly woman", "Ghost Woman", 1),
-                                      ("three ghosts of pupils", "Ghost Pupil", 3), ("a lighthouse keeper", "Lighthouse Keeper", 1), ("a mermaid", "Mermaid", 1), ("a lazy usher", "Lazy Usher", 1), ("a stranger", "Stranger", 1), ("the ghost of the miller: a pale man", "Ghost of the Miller", 1)):
+                                      ("three ghosts of pupils", "Ghost Pupil", 3), ("a lighthouse keeper", "Lighthouse Keeper", 1), ("a mermaid", "Mermaid", 1), ("a lazy usher", "Lazy Usher", 1), ("a wise old dockmaster in dark robes", "Old Wise Dockmaster", 1), ("a wise old advisor in dark robes", "Advisor", 1), ("a wise old man", "Old Wise Man", 1), ("a stranger", "Stranger", 1), ("the ghost of the miller: a pale man", "Ghost of the Miller", 1)):
             one = who(sentence)
             self.assertEqual((one.title, one.many), (title, many), sentence)
         self.assertEqual((who("a bride").values["Gender"], who("a groom").values["Gender"], who("a ghost").values["Skin"]), ("Female", "Male", "pale blue"))
         self.assertIn("'mermaid' is only its name", who("a mermaid").told[-1])  # so nobody believes that she has a tail
         for words in ("a bride", "a ghost", "wedding guests", "a lighthouse keeper"):
             self.assertTrue(people.is_somebody(words, self.rows, self.beings, {}), words)
+
+    def test_a_king_gets_his_crown(self):
+        who = self.society()
+        for sentence in ("a tall king with a golden crown", "a king with a crown on his head", "a king who wears a crown"):
+            king = who(sentence)
+            self.assertIn("golden circlet", king.wears, sentence)
+            self.assertNotIn("crown", " ".join(king.unused), sentence)
 
     def test_a_name_after_a_title(self):
         who = self.society()
@@ -2973,6 +2970,38 @@ endnode
         self.assertEqual(work.next_to("a", whereto.THERE, 6.5, 5), (8, 5))  # beside the guard, who is there
         self.assertEqual(work.next_to("a", whereto.THERE, 30, 10), (28.5, 10))  # nobody is: beside that spot
 
+    def test_a_priest_may_have_the_spells_he_was_given(self):
+        """The toolset asks about them at each OK, also if no level was added now: a whole wedding stood still at that question"""
+        too_high = ("Warning", "This creature has spells assigned to it that are too high for its current Cleric level. Do you wish to proceed?", ["Yes", "No"])
+        too_low = ("Warning", "This creature's Paladin class has been assigned spells that it cannot use because its Wisdom is too low.\nDo you wish to proceed?", ["Yes", "No"])
+        for asks, ends in (([too_high, too_low], ["OK", "Yes", "Yes"]), ([too_high, ("", "Delete all?", ["Yes", "No"])], None), ([(*too_high[:2], ["OK"])], None)):
+            work, did, waits = jobs.Jobs(self.drv, None, None), [], []
+
+            def do(name, **data):
+                did.append(data["text"])
+                waits[:] = asks if data["text"] == "OK" else waits[1:]
+            work.do, self.drv.news = do, []
+            work.desk = types.SimpleNamespace(form=lambda: {"class": "TdlgCreatureEdit"}, until=lambda *a: True, tabs=lambda: [], fields=lambda *a: [])
+            with mock.patch.multiple(self.desk, create=True, question=lambda: waits[0] if waits else None, answer=lambda button: do("button", text=button)):
+                if ends:
+                    work.fill({})
+                    self.assertEqual(did, ends)
+                    self.assertIn("The program answered Yes: many standard creatures", self.drv.news[0])
+                    self.assertIn("raise it with set_properties", self.drv.news[1])
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "Not finished"):
+                        work.fill({})
+
+    def test_no_doorway_is_left(self):
+        work = jobs.Jobs(self.drv, None, None)
+        files = {"a.are": b"", "a.git": as_gff(struct(**{"Door List": gff.List([gff.Struct(8, Tag=gff.CExoString("GATE"))])}), b"GIT ")}
+        with mock.patch.object(self.drv.check, "files", lambda: files), mock.patch.object(self.drv.check, "fields", lambda name, key: module_check.load_gff(files[name])[0].get(key, [])):
+            with self.assertRaisesRegex(ValueError, r"no door or trigger with the tag DOOR_1 .*There are: GATE\. Nothing was linked\. new_area\(inside_of=...\)"):
+                work.passage("a", "DOOR_1")
+            for slots, why in (([dict(x=5, y=5, door="GATE")], "Each of the 1 doorways has its door already"), ([], "has no doorway"), ([dict(x=5, y=5, door="")], r"Free ones: \[\(5, 5\)\]")):
+                with mock.patch.multiple(jobs, door_slots=lambda *a: slots, doors_near=lambda *a: slots), mock.patch.object(work, "tileset", lambda area: None), self.assertRaisesRegex(ValueError, why):
+                    work.free_slot("a", 90, 90)
+
     def test_placed_copies_follow_their_blueprint(self):
         work, did = jobs.Jobs(self.drv, None, None), []
         one = lambda **own: gff.Struct(4, **{**dict(TemplateResRef=gff.ResRef("guard"), Tag=gff.CExoString("GUARD"), Color_Hair=gff.Byte(1), Equip_ItemList=gff.List([gff.Struct(2, EquippedRes=gff.ResRef("plate"))]), XPosition=gff.Float(1)), **own})
@@ -2986,8 +3015,15 @@ endnode
                 self.assertEqual(work.renew({"guard": old}), ["2 placed copies of guard changed, too"])
             self.assertEqual(did, [("Update Instances", "guard"), "Yes", "No", "OK", "saved"])
             did.clear()
-            with mock.patch.object(self.drv.check, "files", lambda: area(one(), one(Tag=gff.CExoString("BOB")))):
-                self.assertRegex(work.renew({"guard": old})[0], r"2 placed copies of guard \(tag BOB, GUARD\) stay as they are")
+            files = {**area(one(), one(Tag=gff.CExoString("GUARD_2"), ScriptHeartbeat=gff.ResRef("au_life"), Color_Hair=gff.Byte(7), XPosition=gff.Float(9))), "guard.utc": as_gff(struct(TemplateResRef=gff.ResRef("guard"), Tag=gff.CExoString("GUARD"),
+                     Color_Hair=gff.Byte(5), ScriptHeartbeat=gff.ResRef("nw_c2_default1"), Conversation=gff.ResRef("new_talk")), b"UTC ")}
+            came = []
+            work.plan, work.brought = lambda: plans.Plan(files, (), None), came.append
+            with mock.patch.object(self.drv.check, "files", lambda: files):  # who sits or serves keeps that, and gets the rest: the new words, too
+                self.assertEqual(work.renew({"guard": {**old, "ScriptHeartbeat": "nw_c2_default1"}}), ["2 placed copies of guard changed, too", "But GUARD_2 of its own keeps Color_Hair: set_properties changes that"])
+            there = module_check.load_gff(came[0].drv.check.kept["a.git"])[0]["Creature List"]
+            self.assertEqual([(str(one["Tag"]), int(one["Color_Hair"]), str(one["Conversation"]), str(one.get("ScriptHeartbeat")), float(one["XPosition"])) for one in there],
+                             [("GUARD", 5, "new_talk", "None", 1.0), ("GUARD_2", 7, "new_talk", "au_life", 9.0)])
             with mock.patch.object(self.drv.check, "files", lambda: area()):
                 self.assertEqual(work.renew({"guard": old}), [])
         self.assertEqual(did, [])
@@ -3124,6 +3160,31 @@ endnode
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "docs"))
         import make_cards
         self.assertEqual(make_cards.wrong(), [])
+
+    def test_each_link_at_the_top_of_the_readme_is_a_button(self):
+        root = Path(__file__).resolve().parent.parent
+        sys.path.insert(0, str(root / "docs"))
+        import make_buttons as buttons
+        self.assertEqual(buttons.wrong(), [])
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(buttons, "ROOT", Path(folder)), mock.patch.object(buttons, "IMAGES", Path(folder)):
+            page = Path(folder, "README.md")
+            page.write_text(f"{buttons.START}\n[Start](#-start) [🎲 Play & win](GAME.md)\n[Talk](#-gone)\n{buttons.END}\n\n## 🚀 Start\n\n```\n## 🎲 no heading\n```\n### `Fast` mode, now\n", "utf-8")
+            Path(folder, "GAME.md").write_text("# The game\n\n## 🎮 Rules\n", "utf-8")
+            self.assertEqual(buttons.headings(page), [("🚀", "-start"), ("", "fast-mode-now")])
+            said = "\n".join(buttons.wrong())
+            for part in ("a link at its top is no button yet", 'the button "Talk" leads nowhere: #-gone', "button_start.svg is missing", "button_play_win.svg is missing"):
+                self.assertIn(part, said)
+            Path(folder, "button_old.svg").write_text("", "utf-8")
+            with mock.patch.object(sys, "argv", ["make_buttons.py"]), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(buttons.main(), 0)
+            self.assertEqual(buttons.wrong(), ['README.md: the button "Talk" leads nowhere: #-gone'])  # the old picture went away, too
+            self.assertIn('<a href="GAME.md"><img src="docs/images/button_play_win.svg" alt="🎲 Play &amp; win" height="44"></a>', page.read_text("utf-8"))
+            first, second = (ElementTree.parse(Path(folder, f"button_{name}.svg")).getroot() for name in ("start", "play_win"))
+            self.assertEqual([text.text for text in first.iter() if text.tag.endswith("}text")], ["🚀", "Start"])  # the sign of its heading
+            self.assertEqual([text.text for text in second.iter() if text.tag.endswith("}text")], ["🎲", "Play & win"])  # its own
+            for one in (first, second):
+                words = [text for text in one.iter() if text.tag.endswith("}text")][1]
+                self.assertLess(int(words.get("x")) + int(words.get("textLength")), int(one.get("width")) - 10)
 
     def test_the_flow_charts_are_drawn_as_they_are_described(self):
         root = Path(__file__).resolve().parent.parent
@@ -3516,10 +3577,43 @@ endnode
         self.assertIn("> 3: int b = 2;", told)
         self.assertIn("included file", compiler.explain(details[0], "mine", "x"))
 
+    def test_each_question_of_the_toolset_is_known(self):
+        numbers = [n for ask in popups.ASKS for n in ask.numbers]
+        self.assertEqual(len(numbers), len(set(numbers)))
+        for ask in popups.ASKS:
+            self.assertRegex(ask.button, "^(Yes|No|OK|Cancel|)$")
+            if ask.alone:
+                self.assertEqual((ask.button, bool(ask.numbers)), ("Yes", True))
+                self.assertNotRegex(ask.words, "delet|overwr|replac|lose|remove")
+        for words, button, part in (("The Blueprint ResRef conflicts with a reserved namespace (nw_ or plc_ or x[#]). Do you wish to proceed?", "No", "a name of your own"),
+                                    ("This tile painting operation will delete one or more Doors that you have edited. Do you wish to continue?", "No", "paint beside them"),
+                                    ("The file 'a.erf' already exists. Do you wish to append to it? Click YES to append to the file. Click NO to overwrite the file. Click CANCEL to do nothing.", "Cancel", "NO OVERWRITES IT"),
+                                    ("Warning! This will permanently remove the area from the module. Do you wish to Continue?", "", "Ask the user")):
+            said = popups.describe(("Confirm", words, ["Yes", "No", "Cancel"]))
+            self.assertIn(part, said)
+            self.assertEqual(f'Best: press_button("{button}")' in said, bool(button), said)
+        popups.looks.cache_clear(), popups.known.cache_clear()
+        self.addCleanup(lambda: (popups.looks.cache_clear(), popups.known.cache_clear()))
+        game = {67093: "A creature of level %d has %s of delight that are above it!\r\nGo on?", 67402: "Ok?"}
+        with mock.patch.object(palette, "game_text", lambda n: game.get(n, "")):  # the game's own words, by their number
+            self.assertTrue(popups.known("A creature of level 3 has Songs of delight that are above it! Go on?").alone)
+            self.assertIsNone(popups.known("A creature of level 3 has nothing. Ok?"))  # so few words can stand anywhere
+
+    def test_each_number_of_a_question_fits_the_game(self):
+        if not palette.game_text(67093):
+            self.skipTest("needs the game's texts")
+        for ask in popups.ASKS:
+            for n in ask.numbers:
+                words = re.sub("%+d", "3", re.sub("%+s", "Cleric", palette.game_text(n)))
+                self.assertIs(popups.known(words), ask, n)
+                self.assertRegex(popups.flat(words), re.compile(ask.words, re.I), n)
+
     def test_questions_stop_the_work_until_answered(self):
         asked = ("Confirm", "Overwrite the existing file?", ["Yes", "No"])
         self.assertIn("on purpose", popups.describe(asked))
         self.assertIn("ask them", popups.advice("Something new"))
+        self.assertIn('Buttons: press_button("Yes"), press_button("No")', popups.describe(asked))  # the exact call, for small models
+        self.assertNotIn("Best:", popups.describe(asked))  # that depends on what the user wants
         window = self.desk
         window.question = lambda: asked
         work = self.drv

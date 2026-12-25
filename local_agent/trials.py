@@ -36,6 +36,7 @@ import hakbox
 import newmodule
 import palette
 import plans
+import popup
 import wardrobe
 from engine import Problem
 from leftovers import Leftovers
@@ -74,7 +75,8 @@ class Built:
                 worn = {item.struct_id: creatures.called(wardrobe.blueprint(str(item.get("EquippedRes") or item.get("TemplateResRef")).lower(), self.files, self.haks) or item).lower() for item in one.get("Equip_ItemList", [])}
                 talk = self.files.get(f"{str(one.get('Conversation', '')).lower()}.dlg")
                 self.people.append({"area": area, "words": f"{creatures.called(one)} {one.get('Tag', '')} {one.get('TemplateResRef', '')}".lower().replace("_", " "), "at": (float(one["XPosition"]), float(one["YPosition"])), "worn": worn,
-                                    "fields": one, "says": " ".join(line["text"] for line in dialogs.every(dialogs.lines_in(talk))) if talk else ""})
+                                    "fields": one, "says": " ".join(line["text"] for line in dialogs.every(dialogs.lines_in(talk))) if talk else "",
+                                    "talks": bool(talk) and any(one["replies"] for one in dialogs.lines_in(talk)) and len([*dialogs.every(dialogs.lines_in(talk))]) > 2})
             for one in git.get("Placeable List", []):
                 code = str(one.get("TemplateResRef", "")).lower()
                 self.things.append({"area": area, "code": code, "words": f"{creatures.called(one)} {code} {furniture.ROLE_OF.get(code, '')}".lower(), "at": (float(one["X"]), float(one["Y"])), "own": bool(code) and code not in games()})
@@ -142,6 +144,7 @@ TRIALS = {
             ("the king wears clothes of a king", lambda old, new: any(CHEST in one["worn"] and not re.search("commoner|peasant", one["worn"][CHEST]) for one in new.who("king"))),
             ("the servants are dressed", lambda old, new: bool(new.who(SERVES)) and all(CHEST in one["worn"] for one in new.who(SERVES))),
             ("the king speaks", lambda old, new: any(one["says"] for one in new.who("king"))),
+            ("the king who stands there talks with the player", lambda old, new: any(one["talks"] for one in new.who("king"))),  # more than a greeting: something to answer
             ("a servant speaks", lambda old, new: any(one["says"] for one in new.who(SERVES))),
             ("nobody stands in somebody else", lambda old, new: bool(new.people) and not new.heaped())]),
         ("give the king a red cloak", [
@@ -366,6 +369,10 @@ class Typist(agent.Terminal):
         said = ""
         for _ in range(4 if self.server else 0):
             try:
+                async def call(name, args):
+                    return " ".join(one.text for one in (await self.server.call_tool(name, args)).content if one.type == "text")
+                for one in await asyncio.wait_for(popup.let_go(call), 60):  # or it can't be closed
+                    self.write(still_asked=one)
                 answer = await asyncio.wait_for(self.server.call_tool("close_toolset", {"keep_changes": True}), 90)
                 said = " ".join(one.text for one in answer.content if one.type == "text")
                 if not answer.is_error or "No module is open" in said:

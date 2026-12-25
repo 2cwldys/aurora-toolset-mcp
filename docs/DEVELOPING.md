@@ -68,7 +68,27 @@ It also finds what comes in with a merged branch that is older than the newest n
 `test.cmd` runs everything; with names, only those: `test.cmd Tests.test_transitions`. They never open the toolset. Add a test
 for each fault you fix.
 
-GitHub runs them too, on each push (`.github\workflows`): setup, compiling, tests and doc links on Windows, the shell scripts and package checksums on Linux, the tests under Wine, and CodeQL.
+**What is tested stays tested.** The more there is, the more a new thing can break. So a push is refused, here and on GitHub, if
+- a test that was there is gone, checks less than before, or can be skipped now
+- a commit changes code and no test
+
+Is it meant so? Then a commit message says why, on a line of its own: `Tests: test_name is gone, because ...`, or `Tests: none, because ...`.
+A test may move to another file. `runtime\python.exe workflow_harness\tests_stay.py count` says how many there are.
+
+**Nothing secret gets out.** The secret scan looks through the files, and through every commit that is new, also for what was taken out again: it would be public all the same.
+It finds keys and passwords, e-mail and network addresses, folders with somebody's name, files that never belong into a project, and data hidden in pictures.
+Before a push it also knows your user name, your computer's name and your own list, `.git\private_words.txt`, one word on each line. Git can't publish that file.
+
+| `runtime\python.exe workflow_harness\leaks.py ...` | What it does |
+|---|---|
+| `check` | What the harness and GitHub do: the files, and the commits since `main` |
+| `fix` | Mends what a program can mend, and says what helps with the rest. Look at the changes, then commit them |
+| `look FILE ...` | Looks at files before you add them |
+| `history` | Everything that was ever committed |
+
+It only hints at what it found, since GitHub's logs are public. Is something meant to be public? A line in `workflow_harness\public_on_purpose.txt` says what and why.
+
+GitHub runs them too, on each push (`.github\workflows`): setup, compiling, tests and doc links on Windows, the shell scripts, package checksums and the secret scan on Linux, the tests under Wine, and CodeQL.
 There is no game there, only what is committed, and under Wine the names and programs of Linux.
 
 **The workflow error harness** does all of that here first, and explains what went wrong there:
@@ -104,13 +124,17 @@ how local agents use what is new, on a line that begins with `- **Local agents**
 `local_agent\trials.py` types the same everyday wishes into the local agent, one after the other, and looks into the saved module for what came out right. It needs the toolset and the graphics card for some minutes, and works in
 modules of its own.
 
-## Planned: which version made this
-Not built yet. What the MCP makes or changes gets one short line in its comment, such as `Aurora toolset MCP, update 58 | clothes 1.2 | 2026-12-25`, so that a fault can be traced to the version it came from.
+## Which version made this
+What the MCP makes or changes gets one short line in its comment, such as `Aurora toolset MCP, update 58 | clothes 1.2 | 2026-12-25`, so that a fault can be traced to the version it came from.
 
-- **The engine writes and reads the line,** at one place in the code, for things, areas, modules, scripts, haks and models. Its version is the number of the newest patch note.
-- **A library only says its name and version.** It never writes such a line itself.
-- **A later change replaces the line.** What people wrote in a comment stays, and comparing two versions of a thing leaves the line out.
-- **Nothing private goes in,** and it can be switched off.
+- **Only `footprint.py` writes and reads the line.** The update is the number of the newest patch note. It goes on when files leave for the module or a hak: `Jobs.imported`, `Jobs.brought`, `hakbox.write` and `write_script`.
+- **Where it stands:** in the comment of a blueprint or an area, at the end of a script, at the top of a model that is written as text, in the description of a hak, and in the variable `aurora_mcp` of a module made here, since
+  players read the description of a module.
+- **A library only says its name and version,** in its `library.py`. It never writes such a line itself.
+- **A later change replaces the line.** What people wrote in a comment stays. `module_check.load_gff` leaves the line out, so nobody who reads a comment has to think of it. `footprint.same(one, other)` compares two files without it.
+- **Files of others get none:** what came with a license in a hak, an .erf from the internet, the includes of NWNX.
+- **What has none, too:** changes made in the toolset's own windows, such as a field that is set by hand or by `set_field`, a module of the user as a whole, pictures, sounds and tables.
+- **Nothing private goes in,** and `version line: off` in `settings.txt` switches it off. `inspect_module("chest.utp")` shows it.
 
 ## Planned: a local helper for Claude
 Not built yet. Claude can hand small work to the local model while it does the larger part itself. This is what it has to keep to:
@@ -166,6 +190,9 @@ Edit the files in `docs\` and `aurora_mcp\guides\`. `docs\make_wiki.cmd` turns t
 
 The picture cards under "What it can build" are drawn by `docs\make_cards.py`, which also writes them into the README. For something new, add a line there and run
 `runtime\python.exe docs\make_cards.py`. In the README, keep each line of a list under about 100 characters, so that it doesn't wrap on GitHub, and fold the rest away under "More about ...".
+
+The buttons at the top of the README are links. For a new one, write a plain link between the two marks there, as anywhere else in the text, and run `runtime\python.exe docs\make_buttons.py`: it draws the button, with
+the sign of the heading it leads to. A test fails if a link there is no button yet, or leads nowhere.
 
 Flow charts are pictures, too: `docs\make_charts.py` draws each in a wide form and in an upright one for phones. Mermaid charts are not used, because GitHub draws them very small and lays its own
 buttons over them.

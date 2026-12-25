@@ -183,6 +183,19 @@ class Insides(unittest.TestCase):
             self.planned("a cave with twelve chambers", 4, 4)
         self.assertIn("Not understood", "\n".join(self.planned("a cave with four chambers and a zeppelin")[2]))
 
+    def test_a_number_counts_for_its_own_word(self):
+        said = (("three cottages around a well in the middle", "well"), ("two wells beside one house", "well"), ("a hall for twelve knights", "hall"), ("bedrooms for the two daughters", "bedrooms"), ("barracks for nine soldiers", "barracks"), ("five", ""))
+        self.assertEqual([rooms.many(*those) for those in said], [1, 2, 1, 2, 1, 5])
+        green = pretend("twell", [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass"), repeat=4)], [("Well", 15)], ("Trees", "Grass"), (), False)
+        self.assertEqual(len(rooms.Wish("three cottages around a well in the middle", green, 100).landmarks), 1)
+        self.assertEqual([len(rooms.Wish(words, CAVE, 100).rooms) for words in ("a hall for twelve knights", "two halls for twelve knights")], [1, 2])
+
+    def test_a_door_that_does_not_hang_is_told(self):
+        words = "a cave with four chambers, a storage room"
+        self.assertRegex("\n".join(self.planned(words)[2]), r"Doors: in [1-9]\d* doorways(?!\. NOT)")
+        with mock.patch.object(Pretend, "choice", side_effect=ValueError("no such door")):
+            self.assertRegex("\n".join(self.planned(words)[2]), r"Doors: in 0 doorways\. NOT in \[\(")
+
     def test_every_room_can_be_reached_on_foot(self):
         check, some = tilesense.cut_off, range(1, 9)
         def lost(number):
@@ -371,6 +384,12 @@ class Insides(unittest.TestCase):
         links, wrong = gameplay.transitions(plan.drv.check.files())
         self.assertEqual(sorted((link["from_area"], link["to_area"]) for link in links), [("deepcave", "oldcave"), ("oldcave", "deepcave"), ("oldcave", "village"), ("village", "oldcave")])
         self.assertFalse(wrong)
+
+    def test_behind_a_door_is_no_meadow(self):
+        plan = self.village()
+        new, told = plan.begin("Home", inside_of="village > House at 5, 2", tileset="tmead", rooms="a living room with a spiral staircase")
+        self.assertTrue(plan.tileset(new).interior, told)
+        self.assertIn("tmead is a tileset for outside", "\n".join([*told, *plan.notes]))
 
     def test_which_door_is_meant(self):
         plan = self.village()

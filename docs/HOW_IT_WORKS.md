@@ -75,7 +75,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `gamepictures.py`, `textures.txt` | The game's pictures: its .dds, and all of them by what they show, with the size each is made for |
 | `gamemodels.py` | The triangles of the game's models, each with its picture |
 | `moving.py` | Placeables that move |
-| `monsters.py` | New monsters on the bones of one of the game |
+| `skeletons.py` | The bodies of the game's creatures: bones, skin and movements |
+| `libraries/monsters` | New monsters on the bones of one of the game, with colors, movements and sounds of their own |
 | `moves.py` | Movements of a model: read, changed, checked and written |
 | `gamesounds.py` | The game's sounds by name, the files that list those of a creature, and what a creature or a thing of the module sounds like |
 | `online.py` | The only way to the internet, after the user's yes, and only to the places which that yes is for |
@@ -107,6 +108,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `changes.py` | What is different in an area between two states: new, moved, changed, gone, in words and as marks for the page |
 | `phone.py` | Mobile mode: a picture after each save, and the page of pictures for the phone |
 | `settings.py` | What the user likes, kept in `settings.txt` |
+| `footprint.py` | The line in a comment that says which update and which library made something |
 | `palette.py` | The palettes' names, read from the game's files, which is instant |
 | `original.py` | Puts the copy into the user's module, after they tested it or with `dont_ask.txt` |
 | `file_window.py` | Open and Save windows: says the folder, uses the one the person asked for, reports the full path |

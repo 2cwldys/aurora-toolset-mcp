@@ -1,0 +1,110 @@
+"""Which version made or changed something: one short line in its comment, "Aurora toolset MCP, update 74 | weapons 1.0 | 2026-12-25". So a fault can be traced to where it came from.
+Only the engine writes and reads it, here. Whoever reads a file with module_check.load_gff doesn't see the line, and a file that was changed has none until it goes out: so a later change
+replaces it, and what people wrote stays."""
+import contextlib
+import functools
+import re
+import time
+from pathlib import Path
+
+import settings
+
+NOTES = Path(__file__).resolve().parents[1] / "patchnotes"
+LINE = re.compile(r"\s*Aurora toolset MCP(?:, update \d+)?(?: \| [\w ]+? \d[\d.]*)? \| \d{4}-\d\d-\d\d")
+SIGN = b"Aurora toolset MCP"
+FIELDS = "Comment", "Comments"  # of blueprints, of areas
+settings.KNOWN["version line"] = ({"on": "a short line in the comment of what is made or changed: the update, the library and the day", "off": "nothing is written there"}, "Seeing later which version made something")
+working = [""]  # "weapons 1.0" while a library works, the last one counts
+
+
+@functools.cache
+def update():
+    """The number of the newest patch note, 0 without them"""
+    return max((int(path.name[:4]) for path in NOTES.glob("[0-9][0-9][0-9][0-9]-*.md")), default=0)
+
+
+@contextlib.contextmanager
+def by(library):
+    """While a library makes something. None: the engine itself"""
+    working.append(f"{library.name} {library.version}" if library else "")
+    try:
+        yield
+    finally:
+        working.pop()
+
+
+def line():
+    """The line for what is made now, or "" if the user wants none"""
+    if settings.of("version line") == "off":
+        return ""
+    return " | ".join(filter(None, ("Aurora toolset MCP" + (f", update {update()}" if update() else ""), working[-1], time.strftime("%Y-%m-%d"))))
+
+
+def without(text):
+    """A comment as people wrote it"""
+    return LINE.sub("", text) if SIGN.decode() in text else text
+
+
+def clean(fields):
+    """Takes the line out of what was read from a file"""
+    for name in FIELDS:
+        if SIGN.decode() in (text := str(fields.get(name, ""))):
+            fields[name] = type(fields[name])(without(text))
+    return fields
+
+
+def found(data):
+    """The line in a file of a module, or """""
+    hit = LINE.search(data.decode("cp1252", "replace")) if SIGN in data else None
+    return hit[0].strip() if hit else ""
+
+
+def marked(files, again=False):
+    """{name: bytes} with the line in each blueprint, area, script and own model that has none. The others stay as they are. again: in place of the one that is there"""
+    if not (now := line()):
+        return files
+    return {name: with_line(name.lower(), data, now, again) for name, data in files.items()}
+
+
+def with_line(name, data, now, again):
+    if not again and found(data):
+        return data
+    if name.endswith(".mdl"):  # as text, and written by us: those of others begin with a line of their program
+        return f"# {now}\n".encode("ascii") + data if data.startswith(b"newmodel") else data
+    if name.endswith(".nss"):  # at the end: the compiler tells its faults by the number of the line
+        return scriptless(data).encode("latin1") + f"\r\n\r\n// {now}\r\n".encode("cp1252")
+    if name[-4:-2] != ".u" and not name.endswith(".are"):
+        return data
+    from module_check import load_gff, packed
+    try:
+        fields, kind = load_gff(data)
+    except Exception:  # noqa: BLE001  it goes its way as it is: whoever takes it says what is wrong with it
+        return data
+    field = next((one for one in FIELDS if one in fields), None)
+    if not field:
+        return data
+    text = str(fields[field])
+    fields[field] = type(fields[field])(f"{text}\r\n{now}" if text else now)
+    return packed(fields, kind)
+
+
+def on_script(code):
+    """The text of a script with the line of now instead of the one it had"""
+    now, code = line(), re.sub(rf"(?m)\s*^//{LINE.pattern}[ \t]*$", "", code)
+    return f"{code.rstrip()}\n\n// {now}\n" if now else code
+
+
+def same(one, other):
+    """Whether two files of a module differ in nothing but that line"""
+    if one == other or one is None or other is None or SIGN not in one and SIGN not in other:
+        return one == other
+    from module_check import load_gff, packed
+    try:
+        return packed(*load_gff(one)) == packed(*load_gff(other))
+    except Exception:  # noqa: BLE001  it is text
+        return scriptless(one).strip() == scriptless(other).strip()
+
+
+def scriptless(data):
+    """The text of a script, or of a model, without the line. latin1 keeps every byte"""
+    return re.sub(rf"(?m)\s*^(?://|#){LINE.pattern}[ \t]*\r?$", "", data.decode("latin1")).rstrip()

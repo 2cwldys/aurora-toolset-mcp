@@ -1,0 +1,2 @@
+# What the secret scan would find, and what is public on purpose: "what | why", or "file: what | why". Without a reason nothing goes through
+aurora_mcp/test_release.py: C:\\Users\\ann | a made-up name: the test shows that a module for others tells about it

@@ -13,7 +13,6 @@ LIBRARIES = {
     "rooms": "arrange furniture insides interiors moods rooms",
     "people": "faces people",
     "clothes": "cloaks tailor",
-    "monsters": "monsters",
 }
 # Where the engine still imports from a library. This list only gets shorter: nothing new goes in, and what is mended goes out.
 # aurora_mcp.py isn't in it: it holds the tools of all libraries until each brings its own

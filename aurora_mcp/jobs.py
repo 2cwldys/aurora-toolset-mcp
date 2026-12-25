@@ -19,6 +19,7 @@ import content
 import creatures
 import dialogs
 import faces
+import footprint
 import furniture
 import gameplay
 import hakbox
@@ -86,6 +87,8 @@ def dragon_of(wish):
     return "" if not named else named[1] if named[1] in DRAGONS else "red" if not named[1] else ""
 
 
+NOT_COPIED = {"ItemList", "StoreList", "Comment", "PaletteID", "Priority", "TemplateResRef", "VisTransformList"}  # what the copies of a blueprint have for themselves, or not at all
+SAID = {"Equip_ItemList": "what it wears", "Conversation": "its conversation", "FirstName": "its name", "Appearance_Type": "its look", "FactionID": "its faction"}
 FINISHES = Hook("jobs.FINISHES")  # what libraries still do to each area that was made or changed, before it comes into the module: finish(plan, area, {name: bytes} of the module before) -> [what is told]
 ALIKE = Hook("jobs.ALIKE")  # libraries that know another building for a name that a tileset doesn't have: alike(land, name, the buildings that stand there) -> an entry of its palette or None
 MORE = Hook("jobs.MORE")  # libraries that find more in the words for a new area than rooms and mood: more(plan, area, words) -> [what is told]
@@ -450,20 +453,52 @@ class Jobs:
             ground.things += [(a, b, 0, (0.1 - room, 0.1 - room, room - 0.1, room - 0.1)) for a, b in spots]
         return out
 
+    def anew(self, before):
+        """The placed people of these blueprints, field by field: what is still as in the old blueprint becomes as in the new one, and what is different stays, for they sit, serve or were
+        changed by hand. before: {file name: its old fields} -> [what to say]"""
+        plan, said = self.plan(), {}
+        kept = plan.drv.check.kept
+        for name in [one for one in kept if one.endswith(".git")]:
+            (root, form), touched = load_gff(kept[name]), False
+            for n, entry in enumerate(root.get("Creature List", [])):
+                if not (old := before.get(code := str(entry.get("TemplateResRef", "")).lower())):
+                    continue
+                new, stays = load_gff(kept[f"{code}.utc"])[0], []
+                for key, value in new.items():
+                    worn = key == "Equip_ItemList"
+                    if key in NOT_COPIED or (carried(new) == carried(old) if worn else value == old.get(key)):
+                        continue
+                    if carried(entry) == carried(old) if worn else entry.get(key, old.get(key)) == old.get(key):
+                        entry[key] = value
+                    elif (carried(new) != carried(entry) if worn else value != entry.get(key)) and key != "Tag":
+                        stays.append(key)
+                said.setdefault(code, []).append((str(entry.get("Tag", "")), stays))
+                touched = True
+            if touched:
+                plan.kept(name, root, form)
+        if said:
+            self.brought(plan)
+        out = []
+        for code, copies in said.items():
+            out.append(f"{len(copies)} placed {'copy' if len(copies) == 1 else 'copies'} of {code} changed, too")
+            out += [f"But {tag} of its own keeps {', '.join(SAID.get(key, key) for key in stays)}: set_properties changes that" for tag, stays in copies if stays]
+        return out
+
     def renew(self, before, kind="creature"):
         """Changes the copies of blueprints that nobody changed by hand, those in the areas and those that somebody carries, sells or keeps in a chest, through the
         toolset's own Update Instances. before: {file name: the old fields of the blueprint} -> what to say. It replaces everything of a copy but its place, its
-        size and where it looks to, so those with a tag or a conversation of their own stay as they are"""
+        size and where it looks to. So people with something of their own, a tag, a chair, another cloak, keep that and get the rest: see anew(). All others stay as they are"""
         same, others = {}, {}
-        own = {"Equip_ItemList", "ItemList", "StoreList", "Comment", "PaletteID", "Priority", "TemplateResRef", "VisTransformList", *(("StackSize", "Charges", "Identified", "Dropable", "Pickpocketable") if kind == "item" else ())}
-        carried = lambda one: {i.struct_id: str(i.get("EquippedRes") or i.get("TemplateResRef") or "").lower() for i in one.get("Equip_ItemList", [])}
+        own = {"Equip_ItemList", *NOT_COPIED, *(("StackSize", "Charges", "Identified", "Dropable", "Pickpocketable") if kind == "item" else ())}
         for name, data in self.drv.check.files().items():
             for its_kind, entry in copies_in(load_gff(data)[0]) if name.endswith(".git") else ():
                 code = str(entry.get("TemplateResRef") or entry.get("ResRef") or "").lower()
                 if its_kind != kind or (old := before.get(code)) is None:
                     continue
-                alike = all(entry[key] == value for key, value in old.items() if key in entry and key not in own) and carried(entry) == carried(old)
-                (same if alike else others).setdefault(code, []).append(str(entry.get("Tag", "")))
+                apart = {key for key, value in old.items() if key in entry and key not in own and entry[key] != value}
+                (others if apart or carried(entry) != carried(old) else same).setdefault(code, []).append(str(entry.get("Tag", "")))
+        if kind == "creature" and others:
+            same = {code: tags for code, tags in same.items() if code not in others}
         said = []
         if set(same) - set(others):
             self.any_area()  # without an open area there is no palette
@@ -486,6 +521,8 @@ class Jobs:
         if said:
             self.waiting()
             self.saved()
+        if kind == "creature" and others:
+            return said + self.anew({code: before[code] for code in others})
         return said + [f"{len(tags)} placed {'copy' if len(tags) == 1 else 'copies'} of {code} (tag {', '.join(dict.fromkeys(tags))}) stay as they are, for somebody changed them by hand: set_properties or place it anew" for code, tags in others.items()]
 
     def hide(self, values):
@@ -1773,8 +1810,8 @@ class Jobs:
                            self.drv.check.fields(f"{area}.git", "Door List"))
         near = sorted((math.dist((s["x"], s["y"]), (x, y)), n) for n, s in enumerate(slots) if not s["door"])
         if not near or near[0][0] > 1.5 * TILE:
-            raise ValueError(f"No free place for a door within 15 m of ({x:g}, {y:g}). Free ones: "
-                             f"{[(slots[n]['x'], slots[n]['y']) for _, n in near] or 'none'}. A building must be saved first.")
+            raise ValueError(f"No free place for a door within 15 m of ({x:g}, {y:g}). " + (f"Free ones: {[(slots[n]['x'], slots[n]['y']) for _, n in near]}" if near else
+                             f"Each of the {len(slots)} doorways has its door already, so there is nothing to do" if slots else "This area has no doorway: doors hang only in buildings and between rooms"))
         return slots[near[0][1]]
 
     # ---- properties ------------------------------------------------------------
@@ -2078,10 +2115,6 @@ class Jobs:
                     break
             raise
         self.do("button", text="OK")
-        while climb and (asked := self.drv.question()) and re.search(r"assigned .*spells", asked[1]) and "Yes" in asked[2]:  # the wizard's own choice, which it doubts then
-            self.do("button", text="Yes")
-            if "too low" in asked[1]:
-                self.notes.append(asked[1].split(" Do you wish")[0].strip())
         self.waiting()
         if save:
             self.saved()
@@ -2143,9 +2176,10 @@ class Jobs:
             raise RuntimeError(f"The palette doesn't show {', '.join(lost)}")
         return sorted(missing)
 
-    def imported(self, files, folder, replace=True, first=None):
+    def imported(self, files, folder, replace=True, first=None, ours=True):
         """Brings blueprints or a whole area into the module through the toolset's own import, in place of those with the same name, or leaving those as they are.
-        It reads all blueprints of the haks anew then, too. first: what is to be done before it is saved"""
+        It reads all blueprints of the haks anew then, too. first: what is to be done before it is saved. ours: False for what others made, which gets no line of ours"""
+        files = footprint.marked(files) if replace and ours else files
         folder.mkdir(parents=True, exist_ok=True)
         file = folder / "blueprints.erf"
         with file.open("wb") as handle, erf.Writer(handle, FileMagic(b"ERF ")) as out:
@@ -2308,7 +2342,9 @@ class Jobs:
         for area in [name[:-4] for name, data in plan.drv.check.files().items() if name.endswith(".git") and before.get(name) != data]:
             locked += [line for finish in FINISHES for line in finish(plan, area, before)]
         after = plan.drv.check.files()
-        changed = {name: data for name, data in after.items() if before.get(name) != data}
+        changed = {name: data for name, data in after.items() if not footprint.same(before.get(name), data)}
+        after |= footprint.marked(changed | {f"{name[:-4]}.are": after[f"{name[:-4]}.are"] for name in changed if name.endswith(".git") and f"{name[:-4]}.are" in after}, again=True)
+        changed = {name: after[name] for name in changed}
         scripts = {name: changed.pop(name) for name in [*changed] if name[-4:] in (".nss", ".ncs")}  # the import knows only blueprints and areas
         areas = list(dict.fromkeys(name[:-4] for name in changed if name[-4:] in (".are", ".git")))
         files = {name: data for name, data in changed.items() if name[-4:] not in (".are", ".git", ".gic")}
@@ -2586,8 +2622,6 @@ class Jobs:
         self.do("field", id="rbBothWays", value="true")
         self.do("choose", path=[to_tag])
         self.do("button", text="OK")
-        if (asked := self.drv.question()) and "requires that the current area be saved" in asked[1]:
-            self.do("button", text="Yes")
         self.waiting()
         self.do("button", text="OK")
         self.waiting()
@@ -2616,7 +2650,9 @@ class Jobs:
                     raise ValueError(f"{area} > {tag} still has the tag that every {kind} of its kind gets. Nothing was linked. Give it one of its own "
                                      f"first: set_properties {area + ' > ' + tag!r} with a new Tag.")
                 return kind
-        raise ValueError(f"{area} has no door or trigger with the tag {tag} in the saved module")
+        tags = [str(one["Tag"]) for rows in ("Door List", "TriggerList") for one in self.drv.check.fields(f"{area}.git", rows)]
+        raise ValueError(f"{area} has no door or trigger with the tag {tag} in the saved module. " + (f"There are: {', '.join(tags[:12])}" if tags else "It has none at all") + ". Nothing was linked. new_area(inside_of=...) builds a "
+                         "new area behind a door and links both by itself")
 
     def move_out(self, area, tag):
         """The toolset puts the arrival waypoint into the trigger, which would send players straight back."""
@@ -2636,6 +2672,11 @@ class Jobs:
         self.do("field", id="ePositionY", value=f"{spot[1]:.2f}")
         self.do("button", text="OK")
         return True
+
+
+def carried(one):
+    """{slot: blueprint} of what somebody wears"""
+    return {item.struct_id: str(item.get("EquippedRes") or item.get("TemplateResRef") or "").lower() for item in one.get("Equip_ItemList", [])}
 
 
 def copies_in(root):

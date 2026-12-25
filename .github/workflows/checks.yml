@@ -70,6 +70,24 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python3 patchnotes/notes.py check --base "$BASE"
+      - name: What was tested before is still tested, and new code has a test
+        if: always()
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 workflow_harness/tests_stay.py check --base "$BASE"
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: No key, no address and no private name, in the files and in the commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 workflow_harness/leaks.py check --base "$BASE"
   tilesets:
     name: Tile maker
     runs-on: windows-latest

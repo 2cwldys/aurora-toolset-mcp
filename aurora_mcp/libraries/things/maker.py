@@ -82,6 +82,8 @@ def sizes_in(text):
 def sized(shape, given=None, whole=None, larger=1.0, longer=None):
     """(wide, deep, high) of a shape, as somebody wants it. If only one side is given, the others follow, unless such things keep their height, as tables do"""
     size = [v * (larger ** 0.3 if axis == 2 and shape.free else larger) for axis, v in enumerate(shape.size)]
+    if given and {*given} == {2} and max(shape.size) < 0.6 and shape.size[2] < 0.3 * max(shape.size):  # "a book 25 cm tall" is no book of that thickness
+        given, whole = None, given[2]
     if whole:
         size = [v * whole / max(size) for v in size]
     if given:
