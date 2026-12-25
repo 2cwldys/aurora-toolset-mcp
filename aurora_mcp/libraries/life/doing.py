@@ -162,7 +162,7 @@ def understood(sentence, names=(), speech=True):
         joint = ", " if before.strip() and re.match(r"\s*[^\s,.;:]", after) and not re.match(r"\s*(?:with|in|wearing|holding|and|who)\b", after) else " "
         text, start = before.rstrip(" ,;") + joint + after.lstrip(" ,;"), len(before.rstrip(" ,;"))
     if not acts or all(act[0] in (*BESIDES, "stand") and not act[2] for act in acts):  # "two guards at the door"
-        if hit := re.search(rf"\s*,?\s*\b(?P<how>{WHERE})\s+(?P<what>{SMALL}(?:{'|'.join(said for role, said in furniture.CALLED.items() if role in ('throne', 'altar', 'bar', 'fireplace', 'stove', 'forge', 'anvil', 'counter', 'campfire'))}|{ROOMS}))(?!\w)", covered(text), re.I):
+        if hit := re.search(rf"\s*,?\s*\b(?P<how>{WHERE})\s+(?P<what>{SMALL}(?:{'|'.join(said for role, said in furniture.CALLED.items() if role in ('throne', 'altar', 'bar', 'fireplace', 'stove', 'forge', 'anvil', 'counter', 'campfire'))}|{ROOMS}|{WATER}|bridges?))(?!\w)", covered(text), re.I):
             if hit["how"].lower() not in ("next to", "close to", "over") and not re.search(r"\b(?:an?|his|her|its|their|with) [\w ]*(?:chain|sword|staff|axe|belt|robe|cloak|shield|hammer|dress|tattoo|picture)s?$", text[:hit.start()], re.I):
                 acts.append(("", hit["how"].lower(), shorter(hit["what"]), "", (), ""))
                 text = text[:hit.start()] + " " + text[hit.end():]

@@ -98,9 +98,19 @@ def middle(ground, land):
         return None
 
 
-def where(plan, area, ground, parts, acts, things, gate=None):
-    """The tiles for each of them: [(tiles, a spot near which it is or None)]. gate: see company.way_in. Inside it is the room that has what they need, first of all the one that suits most of them"""
-    goal, named = plan.land(area), company.there(plan.drv.check.kept[f"{area}.git"], ground, furniture.Store(plan.haks(), plan.drv.check.kept))[2]
+def buildings(plan, area, acts, doors):
+    """-> [(the word for it, x, y, meters wide)] of the buildings outdoors that somebody shall be at: a well or an inn can be a part of the ground there, and no object. What has a door counts as its door"""
+    rows, out = [(one["name"], one["covers"]) for one in plan.standing(area)] + [("Bridge", tiles) for tiles in plan.bridges(area)], []
+    for word in dict.fromkeys(doing.shorter(word) for act in acts if act for word in (act.what, act.to, *act.stations) if word):
+        for _, covers in plan.called_so(area, word, rows):
+            its = [door[:2] for door in doors if (int(door[0] // TILE), int(door[1] // TILE)) in {tuple(tile) for tile in covers}]
+            out.append((word, *(its[0] if its else ((sum(v) / len(covers) + 0.5) * TILE for v in zip(*covers))), 3.0))
+    return out
+
+
+def where(plan, area, ground, parts, acts, things, gate=None, known=()):
+    """The tiles for each of them: [(tiles, a spot near which it is or None)]. gate: see company.way_in, known: buildings(). Inside it is the room that has what they need, first of all the one that suits most of them"""
+    goal, named = plan.land(area), company.there(plan.drv.check.kept[f"{area}.git"], ground, furniture.Store(plan.haks(), plan.drv.check.kept))[2] + [one[:3] for one in known]
     rooms = plan.rooms_in(area, things) if goal.set.interior else {}
     if every := {n: tiles for n, (tiles, _) in rooms.items()}:
         at = lambda x, y: next((n for n, tiles in every.items() if (int(x // TILE), int(y // TILE)) in tiles), None)
@@ -166,7 +176,8 @@ def located(plan, area, parts, acts, apart=(), taken=()):
     land = plan.land(area)
     start = None if land.set.interior else begins(plan, area)
     gate = start and company.way_in(start, doors, [side * TILE for side in land.size])
-    out, notes, rooms = [None] * len(parts), [], where(plan, area, ground, parts, acts, things, gate)
+    known = () if land.set.interior else buildings(plan, area, acts, doors)
+    out, notes, rooms = [None] * len(parts), [], where(plan, area, ground, parts, acts, things, gate, known)
     for tiles in {frozenset(tiles): None for tiles in rooms}:
         those = [n for n, one in enumerate(rooms) if one == tiles]
         crowd = []
@@ -175,7 +186,7 @@ def located(plan, area, parts, acts, apart=(), taken=()):
             talks = part.does.talks or act is not None and act.do == "talk"
             for spot in part.wish.spots or (None,):
                 crowd.append(company.Someone(part.trade, act, 1 if part.wish.spots else part.wish.many, part.title, part.does.huddle, talks, spot))
-        found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, land.set.interior, plan.shore(area), gate)
+        found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, land.set.interior, plan.shore(area), gate, known)
         notes += said
         for n in those:
             some = max(1, len(parts[n].wish.spots))

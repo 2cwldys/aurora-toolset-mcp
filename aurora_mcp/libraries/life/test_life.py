@@ -91,6 +91,7 @@ class Words(unittest.TestCase):
                 ("a dancing jester", "a jester", ("dance", "", "")),
                 ("a maid sweeping the floor", "a maid", ("sweep", "at", "floor")),
                 ("a drunken guest", "a guest", ("sway", "", "")),
+                ("two guards at the bridge", "two guards", ("", "at", "bridge")),
                 ("two drunk sailors in blue", "two sailors in blue", ("sway", "", "")),
                 ("a guest who is drunk", "a guest", ("sway", "", "")),
                 ("a drunk who sits at the bar", "a drunk", ("sit", "at", "bar")),
@@ -337,6 +338,24 @@ class Places(World):
             there.place_one(company.Someone("guest", act, 1, "Villager", False, False, None), 0, [])
             self.assertEqual([note[:12] for note in there.notes if "seat" in note], told)
 
+    def test_a_well_in_the_ground_is_a_place_too(self):
+        """Two guards "at the well" stood before a door: the well was a tile of the square, and no object"""
+        plan, area, _ = self.planned("one large chamber, empty")
+        self.settle(plan, area, ("a man, working", "commoner", 1, "Man"))
+        x, y = (float(self.root["Creature List"][0][f"{axis}Position"]) for axis in "XY")
+        outdoors = copy.copy(plan.land(area))
+        outdoors.set = SimpleNamespace(interior=False, entries=[], groups=[])
+        tile = [(int(x // 10), int(y // 10))]
+        with mock.patch.object(plan, "land", lambda _: outdoors), mock.patch.object(plan, "standing", lambda _: [{"name": "Well", "covers": tile}]), mock.patch.object(plan, "bridges", lambda _: []), \
+                mock.patch.object(living, "begins", lambda *_: None):
+            told = self.settle(plan, area, ("two guards at the well", "guard", 2, "Guard"))
+            self.assertIn("at the well", told)
+            self.assertNotIn("NOT as said", told)
+            self.assertIn("no bridge is there for Guard", self.settle(plan, area, ("a guard at the bridge", "guard", 1, "Guard")))
+            plan.bridges = lambda _: [tile]
+            self.assertIn("at the bridge", self.settle(plan, area, ("a guard at the bridge", "guard", 1, "Guard")))
+            self.assertEqual([one[0] for one in living.buildings(plan, area, [doing.Act("guard", "at", "well")], [(tile[0][0] * 10 + 1, tile[0][1] * 10 + 2, 0)])], ["well"])
+
     def test_the_gate_of_a_village_is_no_house_door(self):
         """Two guards "at the gate" stood before the door of some house, and the villagers would have come along"""
         doors = [(40, 30, 0), (100, 70, 90)]
@@ -347,7 +366,7 @@ class Places(World):
         self.settle(plan, area, ("a man, working", "commoner", 1, "Man"))
         x, y = (float(self.root["Creature List"][0][f"{axis}Position"]) for axis in "XY")
         outdoors = copy.copy(plan.land(area))
-        outdoors.set = SimpleNamespace(interior=False)
+        outdoors.set = SimpleNamespace(interior=False, entries=[], groups=[])
         with mock.patch.object(plan, "land", lambda _: outdoors), mock.patch.object(living, "begins", lambda *_: (x + 3, y, 1, 0)), mock.patch.object(company, "way_in", lambda *_: (x, y, (1, 0))), mock.patch.object(living, "middle", lambda *_: (x + 1, y)):
             told = self.settle(plan, area, ("two guards at the gate", "guard", 2, "Guard"))
             self.assertIn("at the way in", told)

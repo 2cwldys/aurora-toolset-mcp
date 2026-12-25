@@ -109,9 +109,11 @@ def as_used(things):
 class Company:
     """One room, or a part of the outside, and who comes there. git_data: the area as it stands, tiles: those of the room, doors: [(x, y)] of the area's doors, first: a spot people come from,
     apart: numbers in its Creature List that don't count, for they get a new place"""
-    def __init__(self, ground, git_data, store, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=(), gate=None):
+    def __init__(self, ground, git_data, store, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=(), gate=None, buildings=()):
         self.ground, self.notes, self.inside, self.shore, self.gate = ground, [], inside, shore, gate  # gate: (x, y, the way in) where one walks into a place outdoors
         self.rows, people, self.named = there(git_data, ground, store)
+        self.named += [one[:3] for one in buildings]
+        self.wide = {(round(x, 1), round(y, 1)): wide for _, x, y, wide in buildings}
         room = space.Room(space.Space(ground), tiles, doors, first)
         if not room.high:
             raise ValueError("Nobody can stand there: it has no free floor. Nothing was changed.")
@@ -232,7 +234,7 @@ class Company:
                     return [Target(x, y, (turn + 180) % 360, 0.7, 0.7, f"the {said}", "somebody")]
         thing_at = {(round(float(thing.x), 1), round(float(thing.y), 1)): thing for _, thing in self.things}
         inside = [(name, x, y) for name, x, y in self.named if whereto.fits(said, name) and self.near_floor(x, y)]
-        return [Target(x, y, None, *((thing.piece.wide, thing.piece.deep) if (thing := thing_at.get((round(x, 1), round(y, 1)))) else (0.9, 0.9)), f"the {said}") for name, x, y in inside] or self.without_its_first_word(said, titles)
+        return [Target(x, y, None, *((thing.piece.wide, thing.piece.deep) if (thing := thing_at.get((round(x, 1), round(y, 1)))) else (self.wide.get((round(x, 1), round(y, 1)), 0.9),) * 2), f"the {said}") for name, x, y in inside] or self.without_its_first_word(said, titles)
 
     def without_its_first_word(self, said, titles):
         """The main throne is a throne, "the other throne" is the second one, and "the king's throne" the one next to him -> [Target], see named_target"""
@@ -552,7 +554,7 @@ def way_in(start, doors, size):
     return (x - 3 * way[0], y - 3 * way[1], way) if min(x, y, size[0] - x, size[1] - y) < 2.5 * TILE else None  # who begins in the middle came through no gate
 
 
-def places(ground, git_data, store, crowd, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=(), gate=None):
+def places(ground, git_data, store, crowd, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=(), gate=None, buildings=()):
     """-> ([[a Place for each] for each Someone], [what couldn't be as wished]). See Company"""
-    room = Company(ground, git_data, store, tiles, doors, first, apart, taken, inside, shore, gate)
+    room = Company(ground, git_data, store, tiles, doors, first, apart, taken, inside, shore, gate, buildings)
     return room.places(crowd), room.notes

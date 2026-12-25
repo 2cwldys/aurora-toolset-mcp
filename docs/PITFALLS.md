@@ -94,6 +94,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_the_gate_of_a_village_is_no_house_door`.
 - **Snow falls on green grass** (`housing.py`): a small model names the tileset "Rural" for a cold world, and what was named used to count. What the user didn't name gives way to the climate of their world, and the
   answer says so. Test: `test_a_new_area_belongs_to_the_users_world`.
+- **"No well is there for Guard", beside the well** (`living.py`, `jobs.py`): a well, an inn or a bridge outdoors can be a tile or cross the edges of tiles, and then no list of objects has it. Test:
+  `test_a_well_in_the_ground_is_a_place_too`.
 - **"Not understood: a stream", and a bridge that leads nowhere** (`rooms.py`, `hamlet.py`): only rivers, lakes and ponds were water, with one place on one side of it. Test:
   `test_a_stream_is_water_and_a_bridge_leads_to_its_other_side`.
 

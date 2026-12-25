@@ -1261,6 +1261,7 @@ class Jobs:
         what furnish calls it: to that the game's "Chair" is an "armchair" as well"""
         found = [] if used else [(b["name"], (0, 0, 0, (min(c for c, _ in b["covers"]) * TILE, min(r for _, r in b["covers"]) * TILE,
                                         (max(c for c, _ in b["covers"]) + 1) * TILE, (max(r for _, r in b["covers"]) + 1) * TILE))) for b in self.standing(area)]
+        found += [] if used else [("Bridge", (0, 0, 0, (min(c for c, _ in those) * TILE, min(r for _, r in those) * TILE, (max(c for c, _ in those) + 1) * TILE, (max(r for _, r in those) + 1) * TILE))) for those in self.bridges(area)]
         git, haks = self.drv.check.files()[f"{area}.git"], self.haks()
         root = load_gff(git)[0]
         entries = [entry for key in LISTS for entry in root.get(key, [])]
@@ -1268,6 +1269,19 @@ class Jobs:
             thing = one["x"], one["y"], float(entry.get("Bearing", 0)), walk.ground_of(one["kind"], entry, haks) or (-0.5, -0.5, 0.5, 0.5)
             found += [(name, thing) for name in (furniture.ROLES_OF.get(str(one["resref"]).lower(), ()) if used else dict.fromkeys((one["tag"], *names_of(entry)))) if name]
         return found
+
+    def bridges(self, area):
+        """[the tiles of each bridge] that crosses the edges of tiles, as a road does, and so is neither a building nor an object"""
+        land, out = self.land(area), []
+        left = {tile for tile in land.tiles() if sum("bridge" in str(what).lower() for what in land.edges_of(*tile)) > 1} if land.edge and not land.set.interior else set()
+        while left:
+            those = [left.pop()]
+            for x, y in those:  # it grows meanwhile
+                near = {(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)} & left
+                left -= near
+                those += near
+            out.append(sorted(those))
+        return sorted(out)
 
     def called_so(self, area, name, rows):
         """The rows (name, ...) of what stands in an area that have this name. If none has, what furnish calls so, or the buildings that libraries take for the word: for "tavern" the inn that stands there"""
