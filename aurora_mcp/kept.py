@@ -54,7 +54,7 @@ HERE = Path(__file__).resolve().parent
 HOME = HERE.parent
 APART = {"engine": HERE / "kept", "together": HERE / "kept" / "together"}  # the cases that belong to no single library
 # These libraries had no kept results yet when each thing that a library adds began to need one. The list only gets shorter (test_kept.py)
-STILL = {"armor", "clothes", "life", "monsters", "nwnx", "scripts", "sounds", "textures", "tilesets"}
+STILL = {"armor", "clothes", "nwnx", "scripts", "tilesets"}
 INSTALLED, NONE = "installed", "none"
 MEASURE = ("kept.py", "paper.py", "digests.py")  # what makes and compares a result
 SAME = {"true": True, "false": False, "null": None}  # as clients write them
@@ -280,7 +280,7 @@ def made(case, look=False, without=None, shown_first=False):
         files, haks = module.files(), module.haks()
         texts = {path.name: path.read_bytes() for path in sorted((module.home / "tlk").glob("*.tlk"))}
         for title, lines in (("module", digests.Teller(files, content.in_module(module.check)[0], before).files_told(files)), *((f"hak {name}", digests.Teller(files, (name,)).files_told(its)) for name, its in haks.items()),
-                             *((f"texts {name}", digests.Teller().texts(name, data)) for name, data in texts.items())):
+                             *((f"texts {name}", digests.Teller().texts(name, data)) for name, data in texts.items()), ("page", [line for scene in module.on_page() for line in digests.on_page(scene)])):
             out += [title, *digests.deeper(lines)] if lines else []
         if look:
             seen += drawn(module, {name for name, data in files.items() if before.get(name) != data}, haks)
@@ -359,7 +359,7 @@ def without_answers(digest):
     """What lies in the module, in haks and in texts, and what broke: all but what the tools answered"""
     out, keep = [], True
     for row in digest.splitlines():
-        keep = keep if row.startswith(" ") else not re.match("(said|refused) ", row)
+        keep = keep if row.startswith(" ") else not re.match("(said|refused) |page$", row)
         out += [row] if keep else []
     return "\n".join(out)
 

@@ -40,9 +40,11 @@ BASIS = {"main": "steel", "blade": "steel", "trim": "steel", "grip": "leather", 
 # kinds of glow: the words, the letter in its name, the effect of the game it is made from
 FORMS = {"flames": (r"flam(?:es?|ing)|burn(?:s|ing)|fiery|on fire|fire|ablaze|blazing", "f", "fire"), "lightning": (r"lightning|electric\w*|crackl\w*|thunder\w*|shock\w*", "l", "elect"),
          "mist": (r"frost\w*|mists?|misty|smok\w*|steam\w*|fog|cold|icy|frozen|vapou?rs?", "m", "frost"), "sparks": (r"sparks?|sparking|embers?", "s", "neg"),
-         "stars": (r"stars?|starry|twinkl\w*|glitter\w*|sparkl\w*", "h", "holy"), "glow": (r"glow\w*|radian(?:t|ce)|aura|shimmer\w*|luminous|shining", "g", "acid")}
+         "stars": (r"stars?|starry|twinkl\w*|glitter\w*|sparkl\w*", "h", "holy"), "glow": (r"glow\w*|radian(?:t|ce)|radiat\w+|aura|shimmer\w*|luminous|shin(?:es?|ing)", "g", "acid")}
 OWN = {"flames": 3, "mist": 1, "lightning": 2, "stars": 5}  # rows of the game that look like that already, if no color is said
-ALSO = {r"acid(?:ic)?|dripping": 0, r"holy|blessed|divine": 5, r"unholy|evil|cursed|vampiric": 6, r"sonic|humming": 4}
+ALSO = {r"acid(?:ic)?|dripping": 0, r"holy|blessed|divine": 5, r"unholy|evil|cursed|vampiric": 6, r"sonic|humming|hums": 4}
+LIT = r"light|energy|power|magic|force"  # what such a glow is made of: "holy light"
+ASIDE = r"\b(?:faint|soft|gentle|subtle|slight|weak|dim|eerie|magical|steady)(?:ly)?\b|\bbright(?:ly)?(?= (?:light|glow|shin))|\bin the (?:dark|night)\b|\b(?:around|along|from|on|over) (?:it|(?:its|the) \w+)$"  # how it glows: there is only one way
 PLAIN = {"glow": (150, 190, 255), "sparks": (255, 176, 72)}
 GRAY = {"fxpa_flame00": "fxpa_flamegray", "fxpa_lightning2": "fxpa_boltgray"}  # these two have a color of their own
 NAMES = {"Blue": (4822, "2c4cff"), "Yellow": (4823, "ffe030"), "Purple": (4824, "a030ff"), "Red": (4825, "ff2020"), "Green": (4827, "30ff30"), "Orange": (5058, "ff8c20"), "White": (5059, "ffffff")}
@@ -87,19 +89,22 @@ KEPT = r"(?:one|my|his|her|their|our|war|battle|combat|magic|magical|enchanted|e
 
 def glow_in(words, leading=False):
     """(its kind or the game's row, the color that is said or "", what else is said, whether that came after it) of "purplish red glowing", or None"""
+    words = " ".join(re.sub(ASIDE, " ", words).split())
+    also = next(((row, pattern) for pattern, row in ALSO.items() if re.search(rf"\b(?:{pattern})\b", words)), None)
     for form, (pattern, _, _) in FORMS.items():
         if hit := re.search(rf"\b(?:{pattern})\b", words):
             before, after = words[:hit.start()].strip(), re.sub(IDLE, "", words[hit.end():].strip() + " ").strip()
-            for color, rest in ((before, after), (after, before)):
+            for color, rest in ((before, after), (after, before), *([(" ".join(re.sub(rf"\b(?:{also[1]})\b", " ", before).split()), after)] if also and form == "glow" else [])):  # "an evil purple glow" is purple
                 if color and colors.meant(color) and paintbox.is_look(color) and not re.search(r"\bblack\b", color) and (not paintbox.materials_in(color) or rest is after and (
                         not leading and not hit[0].endswith("ing") or not paintbox.materials_in(color.split()[-1]))):  # "ice blue", "with a golden glow", but not "steel glowing"
                     return form, color, rest, color == after
+            if form == "glow" and also:  # "a holy glow": the game has one for that
+                break
             return form, "", " ".join((before, after)).strip(), False
     if not leading and (hit := re.fullmatch(r"(.*?)\s*\blight", words)) and (not hit[1] or paintbox.is_look(hit[1])):  # "with a white light"
         return "glow", hit[1], "", False
-    for pattern, row in ALSO.items():
-        if hit := re.search(rf"\b(?:{pattern})\b", words):
-            return row, "", " ".join((words[:hit.start()] + words[hit.end():]).split()), False
+    if also:
+        return also[0], "", " ".join(re.sub(rf"\b(?:{also[1]}|{FORMS['glow'][0]}|{LIT})\b", " ", words).split()), False
     return None
 
 
@@ -684,9 +689,9 @@ def forged(cls, item, looks, light, code, names, before=None, haks=(), seat="", 
             number = shape * 10 + 1
         source, has = f"{stem}_{number:03}", shares(f"{stem}_{number:03}", haks)
         mine = {role: looks[role] for role in ("main", "trim", "grip", "gem") if role in looks}
-        if blade and "blade" in looks:
-            mine["main"] = looks["blade"]
         roles = {what_is(field) for field in has} | ({"gem"} if name == bare else set()) | ({"trim", "gem"} if shield else set())
+        if blade and "blade" in looks:
+            mine["main" if "main" in roles else "trim"] = looks["blade"]  # the head of many a staff and club is nothing but fittings
         mine = {role: stuff(words, role, wooden) for role, words in mine.items() if role in roles}
         written = "runes" in looks and name in ({"wdbqs": "Bottom", "wmgst": "Middle"}.get(cls, "Top"), "", "Bottom" if cls in TWO_ENDS else "")
         shines, sparkles, in_runes = light if blade or name == "Middle" and cls in WOODEN[1:] else None, "gem" in roles and (shining or {}).get("gem"), written and (shining or {}).get("runes")

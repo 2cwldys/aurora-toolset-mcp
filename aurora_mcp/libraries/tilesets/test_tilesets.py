@@ -24,7 +24,9 @@ import hardplaces  # noqa: E402
 import modelbook  # noqa: E402
 import modelbox  # noqa: E402
 import modeltext  # noqa: E402
+import paper  # noqa: E402
 import rulebook  # noqa: E402
+import test_smallgame  # noqa: E402
 import tilebook  # noqa: E402
 import tilemix  # noqa: E402
 import tilesets  # noqa: E402
@@ -306,6 +308,20 @@ class Tilesets(base.WithToolset):
                 for name in ("nothing", "../desert"):
                     with self.assertRaisesRegex(ValueError, "Finished: desert"):
                         tilesets.install(name)
+
+
+class OnPaper(unittest.TestCase):
+    """In a small made-up game, so also where no game is"""
+    HOUSE = dict(hak="my_things", name="Boat House", place="Water beside Floor", model="plc_bookshelf", turn=180)
+
+    def test_a_building_is_shown_before_it_is_made(self):
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            said, *_ = module.call("build_into", base="tkeep", **self.HOUSE)
+            self.assertIn("SHOWN ONLY. NOTHING WAS MADE YET", said)
+            self.assertNotIn("No picture", said)
+            self.assertEqual(([one["title"] for one in module.on_page()], module.haks()), (["Keep"], {}))
+            module.yes()
+            self.assertEqual([one["path"][-1] for one in tilebook.read("tkeep", files=module.haks()["my_things"]).entries], ["Exit 1", "Stairs Down 1", "Storage Room 1", "Boat House"])
 
 
 if __name__ == "__main__":

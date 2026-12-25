@@ -15,9 +15,11 @@ import test_harness as base  # noqa: E402  (first: it keeps the tests away from 
 import gamepictures  # noqa: E402
 import glb  # noqa: E402
 import modelbox  # noqa: E402
+import paper  # noqa: E402
 import skeletons  # noqa: E402
 import sharper  # noqa: E402
 import shelf  # noqa: E402
+import test_smallgame  # noqa: E402
 
 HOME = base.HOME
 
@@ -34,6 +36,11 @@ class Textures(unittest.TestCase):
         for wrong in ({}, {"what": "qwertz"}):
             with self.assertRaises(ToolError):
                 find(**wrong)
+
+    def test_nothing_is_downloaded_before_the_user_was_asked(self):
+        """Also for a kept result it isn't there, whether this computer has it or not"""
+        with paper.opened(test_smallgame.world()._replace(programs={})) as module, self.assertRaisesRegex(ToolError, "The texture upscaler isn't here yet.* ask the user if they want it"):
+            module.call("sharpen_textures", what=["keep_wall"])
 
     def test_sharper_textures(self):
         """Which pictures belong to a name, and that a long job goes on where it stopped. The model itself is played by a plain enlargement."""

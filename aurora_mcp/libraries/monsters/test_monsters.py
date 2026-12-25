@@ -11,11 +11,14 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import test_harness as base  # noqa: E402  (first: it keeps the tests away from the user's own files)
 
+import aurora_mcp  # noqa: E402
 import glb  # noqa: E402
 import hakbox  # noqa: E402
 import modelbox  # noqa: E402
 import monsters  # noqa: E402
 import moves  # noqa: E402
+import palette  # noqa: E402
+import shelf  # noqa: E402
 import skeletons  # noqa: E402
 from test_harness import HOME, glb_of, template  # noqa: E402
 
@@ -108,6 +111,35 @@ class Monsters(base.WithToolset):
             self.assertEqual([round(v, 2) for v in points["arm"]], [-0.2, 0, 1.8])
             with self.assertRaisesRegex(ValueError, "Similar: Test_Beast"):
                 skeletons.found(tables["appearance"], "beast")
+
+    def test_a_creature_is_found_as_people_call_it(self):
+        """The guide says "Wolf", and in the game's table that is Dog_Wolf. The answer was: no creature 'Wolf'. Examples: Ogre, Troll, Wolf"""
+        rows = ["Golem_Stone", "Dog_Dire_Wolf", "Dog_Wolf", "Goblin_Chief_A", "Goblin_A", "Goblin_B", "Shark_Goblin", "Spider_Giant", "Giant_Fire", "Drow_Warrior_1", "Will_O_Wisp"]
+        table = hakbox.Table(("2DA V2.0\n\n LABEL RACE MODELTYPE\n" + "".join(f"{n} {label} c_{n} S\n" for n, label in enumerate(rows))).encode())
+        self.enterContext(mock.patch.object(skeletons, "game", lambda: {f"c_{n}.mdl": b"" for n in range(len(rows))}))
+        for said, label in (("Wolf", "Dog_Wolf"), ("dire wolf", "Dog_Dire_Wolf"), ("Stone Golem", "Golem_Stone"), ("Goblin", "Goblin_A"), ("goblin chief", "Goblin_Chief_A"), ("Giant Spider", "Spider_Giant"), ("Drow Warrior", "Drow_Warrior_1"),
+                            ("will-o-wisp", "Will_O_Wisp"), ("Goblin_B", "Goblin_B"), ("c_2", "Dog_Wolf"), ("2", "Dog_Wolf")):
+            self.assertEqual(rows[skeletons.found(table, said)], label, said)
+        with self.assertRaisesRegex(ValueError, "No creature 'Giant' that is one whole model. Similar: Spider_Giant, Giant_Fire"):  # it might be either
+            skeletons.found(table, "Giant")
+
+    def test_its_example_is_one_that_the_palette_shows(self):
+        """A wolf's abilities came from the one that a ranger calls, and with them a folder of the palette that doesn't exist. So the new wolf was in no palette, and nobody could place it"""
+        beast = lambda body, folder: template("UTC ", Appearance_Type=gff.Word(body), PaletteID=gff.Byte(folder))
+        there = {"nw_ac_wolf01.utc": beast(1, 254), "nw_wolf.utc": beast(1, 7), "nw_wolfwint.utc": beast(1, 7), "x2_s_horror.utc": beast(2, 253), "x0_bat.utc": beast(3, 6)}
+        shelves = lambda *numbers: base.as_gff(base.struct(MAIN=gff.List([gff.Struct(0, NAME=gff.CExoString(f"Folder {n}"), ID=gff.Byte(n), LIST=gff.List([])) for n in numbers])), b"ITP ")
+        self.addCleanup(skeletons.blueprints.cache_clear)
+        for numbers, wanted in (((6, 7), {1: "nw_wolf", 3: "x0_bat"}), ((), {1: "nw_ac_wolf01", 2: "x2_s_horror", 3: "x0_bat"})):  # a made-up game may have no folders
+            skeletons.blueprints.cache_clear()
+            with mock.patch.object(skeletons, "game", lambda: there), mock.patch.object(palette, "found_file", lambda name, haks=(): (shelves(*numbers), "")):
+                self.assertEqual(skeletons.blueprints(), wanted)
+
+    def test_its_blueprint_comes_into_the_module(self):
+        """There it stands among the user's own and can be changed, as after a yes. In the hak are its body, its pictures and its rows"""
+        made = {"my_beast.mdl": b"m", "appearance.2da": b"a", "my_beast.utc": b"c"}
+        with mock.patch.object(monsters, "monster", lambda *_: (dict(made), ["Like a wolf."], "parts", "face", None)), mock.patch.object(aurora_mcp, "into_hak", return_value=["In."]) as into:
+            self.assertEqual(shelf.called("make_monster").do(hak="zz_beasts", code="my_beast", name="My Beast", moves_like="Wolf"), ["In."])
+        self.assertEqual(into.call_args.args, ("zz_beasts", {"my_beast.mdl": b"m", "appearance.2da": b"a"}, ["Like a wolf."], "parts", "face", {"my_beast.utc": b"c"}))
 
 
 if __name__ == "__main__":

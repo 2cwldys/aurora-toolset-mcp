@@ -90,10 +90,25 @@ def game(first=0x1000000):
     return files
 
 
+# What spells take from the include files of the game, in our own words: so their scripts can be compiled
+INCLUDES = {"x2_inc_spellhook.nss": "int X2PreSpellCastCode() { return TRUE; }\n", "x0_i0_spells.nss": """const int SPELL_TARGET_ALLALLIES = 1;
+const int SPELL_TARGET_STANDARDHOSTILE = 2;
+const int SPELL_TARGET_SELECTIVEHOSTILE = 3;
+int spellsIsTarget(object oTarget, int nTargetType, object oSource) { return oTarget != oSource; }
+int GetScaledDuration(int nActualDuration, object oTarget) { return nActualDuration; }
+int MyResistSpell(object oCaster, object oTarget, float fDelay = 0.0) { return 0; }
+int MySavingThrow(int nSavingThrow, object oTarget, int nDC, int nSaveType = SAVING_THROW_TYPE_NONE, object oSaveVersus = OBJECT_SELF, float fDelay = 0.0) { return Random(2); }
+void RemoveSpellEffects(int nSpell_ID, object oCaster, object oTarget) { RemoveEffect(oTarget, GetFirstEffect(oTarget)); }
+void RemoveSpecificEffect(int nEffectTypeID, object oTarget) { RemoveEffect(oTarget, GetFirstEffect(oTarget)); }
+void spellsDispelMagic(object oTarget, int nCasterLevel, effect eVis, effect eImpac, int bAll = TRUE, int bBreachSpells = FALSE) { RemoveEffect(oTarget, eVis); }
+"""}
+
+
 def world():
-    """The same as a whole small game, for kept results: also with what flies and is heard when a spell is cast"""
+    """The same as a whole small game, for kept results: also with what flies and is heard when a spell is cast. Its scripts are compiled there"""
     import paper
-    return paper.World(game(0) | {"vpr_los.mdl": MODEL.replace("vim_test", "vpr_los").encode(), "vs_chant_evoc_lm.wav": b"RIFF", "vs_chant_evoc_lf.wav": b"RIFF"}, NAMES)
+    import test_smallgame
+    return paper.World(game(0) | test_smallgame.functions() | {name: code.encode() for name, code in INCLUDES.items()} | {"vpr_los.mdl": MODEL.replace("vim_test", "vpr_los").encode(), "vs_chant_evoc_lm.wav": b"RIFF", "vs_chant_evoc_lf.wav": b"RIFF"}, NAMES)
 
 
 class Made(unittest.TestCase):

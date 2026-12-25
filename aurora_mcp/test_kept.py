@@ -22,11 +22,16 @@ import aurora_mcp
 import browser
 import digests
 import footprint
+import gamesounds
 import hakbox
 import kept
 import modeltext
+import module_check
 import online
+import palette
 import paper
+import reference
+import rehearsal
 import scenes
 import shelf
 import terrain
@@ -91,6 +96,49 @@ class OnPaper(unittest.TestCase):
                 with self.assertRaisesRegex(ToolError, why):
                     ask(module, call)
 
+    def test_a_blueprint_comes_into_the_module_and_only_the_rest_into_the_hak(self):
+        """A monster that was made at once had it in the hak. There the toolset can't open it, and edit_blueprint took it for one of the game"""
+        beast = lambda name: paper.prints("creature", {"my_beast": name})["my_beast.utc"]
+        make = lambda name: aurora_mcp.into_hak("zz_beasts", {"my_beast.mdl": b"a model"}, [f"Made {name}."], blueprints={"my_beast.utc": beast(name)})
+        named = lambda files: next(iter(module_check.load_gff(files["my_beast.utc"])[0]["FirstName"].entries.values()))
+        with paper.opened(world()) as module:
+            self.assertRegex(make("Beast"), r"^Made Beast\.\n.*zz_beasts\.hak is now one of the haks of the module")
+            hak = hakbox.hak_path("zz_beasts")
+            self.assertEqual(([*hakbox.contents(hak)], named(module.files())), (["my_beast.mdl"], "Beast"))
+            with self.assertRaisesRegex(ToolError, "my_beast would be changed in a window of the toolset"):  # so it is among those that can be changed
+                ask(module, 'edit_blueprint(name="Beast", values={"Tag": "BEAST"})')
+            hakbox.write("zz_beasts", {"my_beast.utc": beast("Beast")})  # made before that, so its blueprint lies in the hak. The game would take it when a script brings one in
+            make("Larger Beast")
+            self.assertEqual([named(files) for files in (hakbox.contents(hak), module.files())], ["Larger Beast"] * 2)
+
+    def test_paper_hides_what_the_toolset_hides(self):
+        """A blueprint whose folder of the palette doesn't exist is shown nowhere there. On paper it stood at the top, so nobody noticed"""
+        small = world()
+        small.files["creaturepalstd.itp"] = packed(gff.Struct(0xFFFFFFFF, MAIN=gff.List([gff.Struct(0, NAME=gff.CExoString("Canine"), ID=gff.Byte(7), LIST=gff.List([]))])), FileMagic(b"ITP "))
+        with paper.opened(small) as module:
+            module.take({f"{code}.utc": paper.prints("creature", {code: name}, PaletteID=gff.Byte(folder))[f"{code}.utc"] for code, name, folder in (("wolf_a", "Gray Wolf", 7), ("wolf_b", "Lost Wolf", 254))})
+            self.assertEqual([row["path"] for row in palette.rows("creature", module.files()) if row["tab"] == "Custom"], [["Canine", "Gray Wolf"]])
+
+    def test_a_second_one_from_the_palette_gets_no_post_of_the_first(self):
+        """The game finds a post by the tag. Sir Roland keeps his, and whoever is placed beside him later walked there, too"""
+        small = world()
+        small.files.update(paper.prints("creature", {"roland": "Sir Roland"}, Tag=gff.CExoString("ROLAND")))
+        knight = lambda x, **more: {"kind": "creature", "what": "Sir Roland", "x": x, "y": 10, **more}
+        tags = lambda module, kind="Creature List": [str(one["Tag"]) for one in module_check.load_gff(module.files()["green.git"])[0].get(kind, ())]
+        with paper.opened(small) as module:
+            ask(module, GREEN)
+            module.call("place", area="Green", things=[knight(5), knight(8)])
+            self.assertEqual(tags(module), ["ROLAND", "ROLAND"])  # neither has a post
+            module.call("place", area="Green", things=[{"kind": "waypoint", "what": "Waypoint", "x": 5, "y": 12, "tag": "POST_ROLAND"}])
+            said = "\n".join(module.call("place", area="Green", things=[knight(12), knight(15), knight(18, tag="BROTHER")]))
+            self.assertEqual(tags(module)[2:], ["ROLAND_2", "ROLAND_3", "BROTHER"])
+            self.assertIn("Sir Roland at (12, 10) m has the tag ROLAND_2: the game finds a post by the tag, and that one belongs to the Sir Roland who is there already", said)
+            root, kind = module_check.load_gff(module.files()["green.git"])
+            root["Creature List"] = gff.List([])
+            module.take({"green.git": packed(root, kind)})
+            module.call("place", area="Green", things=[knight(5)])
+            self.assertEqual(tags(module), ["ROLAND"])  # nobody is left who has that post, so it is his
+
     def test_what_is_new_waits_for_a_yes(self):
         """As for a user who looks at everything first"""
         with paper.opened(world(), looks_first=True) as module:
@@ -102,6 +150,50 @@ class OnPaper(unittest.TestCase):
             self.assertIn("It is in on_paper.mod", "\n".join(map(str, module.yes())))
             self.assertIn("green.are", module.files())
             self.assertEqual(module.yes(), [])
+
+    def test_scripts_are_compiled_for_real(self):
+        """By the game's own compiler: it comes with the runtime. A made-up game says which functions there are, and without them the code only goes in"""
+        small = world()
+        small.files["nwscript.nss"] = b"#define ENGINE_NUM_STRUCTURES 1\n#define ENGINE_STRUCTURE_0 effect\nvoid SpeakString(string sText);\n"
+        with paper.opened(small) as module:
+            self.assertRegex(ask(module, 'make_script(name="hello", code="void main() { SpeakString(\\"Hello\\"); }")'), r"^COMPILED: 0 Errors\. .*\nSaved\. PASSED: hello\.nss is saved and compiled")
+            self.assertEqual(module.files()["hello.ncs"][:8], b"NCS V1.0")
+            wrong = ask(module, 'make_script(name="wrong", code="void main()\\n{\\n    SpeakStrin(\\"Hello\\");\\n}")')
+            self.assertRegex(wrong, r"^NOT COMPILED: 1 Errors\..*\nwrong\.nss\(3\): ERROR: UNDEFINED IDENTIFIER \(SpeakStrin\)\n  Likely cause: ")
+            self.assertNotIn("wrong.ncs", module.files())
+        with paper.opened(world()) as module:
+            with self.assertRaisesRegex(ToolError, "has no nwscript.nss, so no script can be compiled in it"):
+                ask(module, 'make_script(name="hello", code="void main() {}")')
+            self.assertEqual(aurora_mcp.scripts_made({"hello": "void main() {}"}), [])
+            self.assertEqual(module.files()["hello.nss"], b"void main() {}")
+
+    def test_the_file_is_as_the_last_call_left_it(self):
+        """Some tools read the file of the module, such as the one that prepares a server"""
+        with paper.opened(world()) as module:
+            ask(module, GREEN)
+            self.assertIn("green.are", paper.read_module(module.module))
+
+    def test_what_lies_beside_the_server_is_what_the_world_says(self):
+        """What somebody fetched on this computer isn't there on another one. In a made-up game it is only there if that says so"""
+        file = "submodules/NWNEEGameData/nwscript/game/keep_chair.nss"
+        with paper.opened(world()._replace(beside={file: b"// sits down"})) as module:
+            self.assertEqual([path.relative_to(module.home).as_posix() for path in reference.HOME.rglob("*.*")], [file])
+        with paper.opened(world()):
+            self.assertFalse(reference.HOME.exists())
+        self.assertEqual(reference.HOME, kept.HOME / "submodules")
+
+    def test_a_tool_that_is_gone_is_named(self):
+        with paper.opened(world()) as module, self.assertRaisesRegex(ValueError, "There is no tool search_everything any more"):
+            module.call("search_everything", text="a well")
+
+    def test_what_was_there_before_stays_what_it_was(self):
+        """As with the file of a real module: whoever takes the files, changes something and compares. Here "before" was the new one, so a changed sound said that somebody had changed its placed copies by hand"""
+        with paper.opened(world()) as module:
+            for check in (module, module.check, rehearsal.Shown(module.files(), module.files())):
+                before = check.files()
+                getattr(check, "check", check).kept["new.nss"] = b"void main() {}"
+                self.assertEqual({*check.files()} - {*before}, {"new.nss"})
+                del getattr(check, "check", check).kept["new.nss"]
 
     def test_nothing_of_it_stays(self):
         """Another game, another module, other folders: afterwards the program knows nothing of it, also after a fault"""
@@ -119,6 +211,17 @@ class OnPaper(unittest.TestCase):
             self.assertEqual(state(), before)
             self.assertFalse(module.home.exists())
 
+    def test_what_the_page_got_is_known(self):
+        """Of an area that was shown twice the newer scene"""
+        with paper.opened(world()) as module:
+            ask(module, GREEN)
+            self.assertEqual(module.on_page(), [])
+            for things in ("", WELL):
+                if things:
+                    ask(module, things)
+                ask(module, 'preview(area="Green")')
+            self.assertEqual((len(module.scenes), [scene["title"] for scene in module.on_page()]), (2, ["Green"]))
+
     def test_a_running_game_changes_no_result(self):
         """Else a check would be red as long as somebody plays on that computer"""
         with mock.patch.object(turns, "programs", lambda: [("nwmain.exe", r"c:\games\nwmain.exe")]), mock.patch.object(turns, "seen_game", [-1e9, ""]):
@@ -126,6 +229,16 @@ class OnPaper(unittest.TestCase):
             with paper.opened(world()):
                 self.assertEqual((turns.game(), browser.in_the_way()), ("", ""))
             self.assertEqual(turns.game(), "nwmain.exe")
+
+    def test_a_program_beside_the_server_has_a_stand_in(self):
+        """The upscaler, the tile maker: none of this computer works on a made-up game, and whether one is installed here changes nothing"""
+        asked, real = [], turns.run
+        with paper.opened(world()._replace(programs={"texture upscaler": (("upscaler/model",), lambda command: asked.append(command) or "sharper")})) as module:
+            done = turns.run(["upscale", "x"], "texture upscaler", 5)
+            self.assertEqual((done.returncode, done.stdout, done.waited, asked, (module.home / "upscaler" / "model").is_dir()), (0, "sharper", 0, [["upscale", "x"]], True))
+            with self.assertRaisesRegex(paper.NoWindow, "No tile maker is started"):
+                turns.run(["node", "x"], "tile maker")
+        self.assertIs(turns.run, real)
 
     def test_nothing_goes_to_the_users_folders_or_online(self):
         own = [paper.HOME / name for name in ("aurora_mcp/agent_data", "previews", "workspace", "settings.txt", "permissions.txt")]
@@ -209,6 +322,20 @@ class Digests(unittest.TestCase):
         page.save(out, "TGA")
         told = self.told("chest.tga", out.getvalue())
         self.assertEqual((told[0], told[1].split()[-1], len(told)), ("chest.tga: 8 x 8, ~50 % see-through", "#c82814", 5))
+
+    def test_fields_with_the_same_beginning_stand_together(self):
+        self.assertEqual(digests.parted({"BodyPart_Neck": "1", "BodyPart_Torso": "2", "BodyPart_Belt": "3", "Tag": "A", "RACE": "c_wolf", "RACIALTYPE": "8", "RUNDIST": "7"}),
+                         ["fields: Tag A, RACE c_wolf, RACIALTYPE 8, RUNDIST 7", "BodyPart: Neck 1, Torso 2, Belt 3"])
+
+    def test_the_page_tells_who_is_seen_doing_what(self):
+        """Who sits in the preview sits: only the page shows it, for in the module everybody stands beside their chair"""
+        king = {"is": ["creature"], "name": "King", "start": "sit", "at": [15.04, 82.5, 0.4], "looks": 180}
+        scene = {"title": "Royal Hall", "things": [king, {"is": ["creature"], "name": "Cat", "at": [1, 2, 0]}, {"is": ["placeable"], "name": "Throne", "at": [15, 83, 0]}, {"name": "ground", "at": [0, 0, 0]}], "lamps": [1, 2], "notes": ["Only shown"]}
+        self.assertEqual(digests.on_page(scene), ["Royal Hall: 2 creatures, 1 other thing, 1 placeable, 2 lamps", "  King: sit at 15.0 82.5, looks to 180°", "  Cat: still at 1.0 2.0, looks to 0°", "  told there: Only shown"])
+
+    def test_a_sound_set_tells_what_is_heard_when(self):
+        voice = gamesounds.write_set({**{n: ("wolf_atk1", 0xFFFFFFFF) for n in gamesounds.KINDS["attack"]}, gamesounds.KINDS["hurt"][0]: ("wolf_hit1", 0xFFFFFFFF), gamesounds.KINDS["hurt"][1]: ("wolf_hit2", 0xFFFFFFFF)})
+        self.assertEqual(self.told("wolf.ssf", voice), ["wolf.ssf: attack wolf_atk1, hurt wolf_hit1, wolf_hit2"])
 
     def test_files_that_say_the_same_are_told_once(self):
         belts = {f"pf{race}0_belt9.mdl": [f"pf{race}0_belt9.mdl: 144 triangles, 0.2{n} x 0.23 x 0.06 m", "  pictures: belt 144 triangles"] for n, race in enumerate("adeg")}

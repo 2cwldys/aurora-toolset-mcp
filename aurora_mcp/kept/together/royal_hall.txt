@@ -6,6 +6,7 @@ call: make_thing(what="a golden goblet with a red gem", name="Goblet of Aldric",
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, things shelf.MAKERS
 accepted: after update 201, 2026-12-25, 98fb23d0: the first one
+accepted: after update 217, 2026-12-25, bac0cb6c: the small game has an invisible thing to sit on now, so what is made there gets the next row of the table
 ---
 said 1
   - Made and saved: royalhall (Royal Hall), Keep, 8 x 8 tiles
@@ -26,7 +27,7 @@ said 2
 said 3
   - Placed in royalhall and saved, nothing more to do: OK: placeable Goblet of Aldric at (8.16, 15.24) m.
   - Goblet of Aldric stands on the long table before King Aldric
-  - Made 'Goblet of Aldric', blueprint goblet_aldric, scenery, 0.12 x 0.12 x 0.22 m. Goblet, 0.12 x 0.12 x 0.22 m, of gold, with red gem. Size 0.12 x 0.12 x 0.22 m (wide, deep, tall), 392 triangles. People walk through it: it has no walk map. placeables.2da row 209, blueprint goblet_aldric, static.
+  - Made 'Goblet of Aldric', blueprint goblet_aldric, scenery, 0.12 x 0.12 x 0.22 m. Goblet, 0.12 x 0.12 x 0.22 m, of gold, with red gem. Size 0.12 x 0.12 x 0.22 m (wide, deep, tall), 392 triangles. People walk through it: it has no walk map. placeables.2da row 210, blueprint goblet_aldric, static.
   - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
   - To change it: make_thing again with name='Goblet of Aldric'. To go on by hand in Blender: HOME/data/for_blender/things/goblet_aldric.glb, then make_placeable.
   picture: 990 x 346
@@ -240,6 +241,6 @@ hak my_things
   goblet_aldric.mdl: 392 triangles, 0.12 x 0.12 x 0.22 m
     pictures: goblet_aldric 392 triangles
   goblet_aldric.pwk: 0 triangles
-  goblet_aldric.utp: Appearance 209, CurrentHP 15, Faction 1, HP 15, Hardness 5, LocName "Goblet of Aldric", Static 1
-  placeables.2da: 210 rows
-    row 209, new: Label "Goblet of Aldric", ModelName goblet_aldric
+  goblet_aldric.utp: Appearance 210, CurrentHP 15, Faction 1, HP 15, Hardness 5, LocName "Goblet of Aldric", Static 1
+  placeables.2da: 211 rows
+    row 210, new: Label "Goblet of Aldric", ModelName goblet_aldric

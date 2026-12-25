@@ -9,6 +9,7 @@ import glb
 import hakbox
 import modelbox
 import moves
+import palette
 from gamepictures import read_picture
 from modelbox import FACING, field, game
 from moves import Bone
@@ -139,10 +140,12 @@ def looks(table):
 
 
 def found(table, wanted):
-    """The row of appearance.2da: by its number, its label, or its model"""
+    """The row of appearance.2da: by its number, its label, or its model. And as people call it: "Stone Golem" is Golem_Stone there, "Wolf" is Dog_Wolf, and "Goblin" is Goblin_A or Goblin_B"""
     every, name = looks(table), str(wanted).lower().strip()
     plain = lambda text: re.sub(r"[^a-z0-9]", "", text.lower())
-    for fits in (lambda n, label, model: name == str(n), lambda n, label, model: name == model, lambda n, label, model: plain(name) == plain(label)):
+    words = lambda text: sorted(re.findall(r"[a-z]+|\d+", text.lower()))
+    for fits in (lambda n, label, model: name == str(n), lambda n, label, model: name == model, lambda n, label, model: plain(name) == plain(label), lambda n, label, model: words(name) == words(label),
+                 lambda n, label, model: words(name) == words(re.sub(r"(?i)^(?:dog|cat)_", "", label)), lambda n, label, model: words(name) == words(re.sub(r"(?i)_(?:[a-z]|\d+)$", "", label))):
         if (row := next((n for n, (label, model) in every.items() if fits(n, label, model)), None)) is not None:
             return row
     labels = [label for label, _ in every.values()]
@@ -152,10 +155,16 @@ def found(table, wanted):
 
 @functools.lru_cache
 def blueprints():
-    """{appearance: a blueprint of the game with it}"""
+    """{appearance: a blueprint of the game with it}. None of those that only spells and rangers call: their folder of the palette doesn't exist, so a copy of one would be seen
+    nowhere, and nobody could place it"""
+    try:
+        folders = {*palette.folders("creature", {}).values()}
+    except ValueError:  # a made-up game without a palette
+        folders = ()
     out = {}
     for name in sorted((n for n in game() if n.endswith(".utc")), key=lambda n: (not n.startswith("nw_"), n)):
-        out.setdefault(field(game()[name], "Appearance_Type")[0], name[:-4])
+        if not folders or field(game()[name], "PaletteID")[0] in (None, *folders):
+            out.setdefault(field(game()[name], "Appearance_Type")[0], name[:-4])
     return out
 
 

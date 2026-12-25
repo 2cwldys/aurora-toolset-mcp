@@ -97,10 +97,15 @@ def opened(url):
     return webbrowser.open(url)
 
 
+def on_windows():
+    """The browser of this computer that can draw without a window, or None"""
+    places = [os.path.expandvars(rf"%{root}%\{path}") for path in (r"Microsoft\Edge\Application\msedge.exe", r"Google\Chrome\Application\chrome.exe") for root in ("ProgramFiles(x86)", "ProgramFiles", "LocalAppData")]
+    return next((p for p in places if os.path.isfile(p)), None) or next(filter(None, map(shutil.which, ("chromium", "chromium-browser", "google-chrome", "microsoft-edge"))), None)
+
+
 def hidden(url, folder, gently=False):
     """A browser without any window, which draws the page only for the agent's picture. None if there is none that can. gently: the graphics card is needed elsewhere"""
-    places = [os.path.expandvars(rf"%{root}%\{path}") for path in (r"Microsoft\Edge\Application\msedge.exe", r"Google\Chrome\Application\chrome.exe") for root in ("ProgramFiles(x86)", "ProgramFiles", "LocalAppData")]
-    path = next((p for p in places if os.path.isfile(p)), None) or next(filter(None, map(shutil.which, ("chromium", "chromium-browser", "google-chrome", "microsoft-edge"))), None)
+    path = on_windows()
     linux = None if path or not outside.here() else outside.which(*outside.BROWSERS)
     if not path and not linux:
         return None

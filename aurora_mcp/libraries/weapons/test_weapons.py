@@ -19,7 +19,9 @@ import jobs  # noqa: E402
 import modeltext  # noqa: E402
 import module_check  # noqa: E402
 import palette  # noqa: E402
+import paper  # noqa: E402
 import smithy  # noqa: E402
+import test_smallgame  # noqa: E402
 import wardrobe  # noqa: E402
 from test_harness import as_gff, struct  # noqa: E402
 
@@ -58,6 +60,29 @@ class Weapons(base.WithToolset):
         self.assertEqual(smithy.in_words({"Color": "gold", "Glow": "green"}, "longsword"), "gold longsword with a green glow")
         wish = smithy.understood(smithy.in_words({"Color": "gold", "Glow": "green"}, "longsword"), rows)
         self.assertEqual((wish.row["resref"], wish.looks, shade(wish.glow[1])), ("nw_wswls001", {"main": "gold"}, "light green"))
+
+    def test_light_is_meant_however_it_is_said(self):
+        """A staff that shines, a holy glow, a faint blue shimmer: each was left out, or painted the weapon itself"""
+        for words, meant in (("holy light", (5, "", "")), ("holy glow", (5, "", "")), ("radiating holy light", (5, "", "")), ("evil energy", (6, "", "")), ("evil purple glow", ("glow", "purple", "")), ("shines", ("glow", "", "")),
+                             ("pale blue light", ("glow", "pale blue", "")), ("faint blue shimmer", ("glow", "blue", "")), ("light around its head", ("glow", "", "")), ("bright light", ("glow", "", "")),
+                             ("bright red glow", ("glow", "bright red", "")), ("shining in the dark", ("glow", "", "")), ("holy fire", ("flames", "", "holy"))):  # what it can't show, it says
+            self.assertEqual(smithy.glow_in(words)[:3], meant, words)
+        self.assertEqual([smithy.glow_in(words) for words in ("dark oak", "light oak", "polished steel", "soft leather")], [None] * 4)
+        rows, *_ = self.armory(smithy)
+        for sentence in ("a longsword of holy light", "a battleaxe with a faint blue shimmer", "a longsword that shines with a pale blue light"):
+            self.assertEqual((wish := smithy.understood(sentence, rows)).looks | {"unused": wish.unused}, {"unused": []}, sentence)
+
+    def test_the_head_of_a_staff_looks_as_it_was_said(self):
+        """The head of many a staff and club of the game is nothing but fittings. "With a golden head" was answered, and it stayed gray"""
+        with paper.opened(test_smallgame.world()) as module:
+            for name, metal in (("Goldstaff", "golden"), ("Redstaff", "copper")):
+                self.assertIn(f"from Quarterstaff: black, blade {metal}", "\n".join(map(str, module.call("make_thing", what=f"a black staff with a {metal} head", name=name))))
+            files = hakbox.contents(hakbox.hak_path("my_things"))
+            for number, name in ((15, "goldstaff"), (16, "redstaff")):
+                self.assertEqual([str(node.values["bitmap"][0]) for node in modeltext.read(files[f"wdbqs_t_0{number}.mdl"]).nodes if node.kind == "trimesh"], [f"{name}_1"])
+                red, green, blue = ImageStat.Stat(gamepictures.opened(f"iwdbqs_t_0{number}", ("my_things",)).convert("RGB").crop((13, 5, 19, 36))).mean
+                self.assertGreater(red, 2 * blue)
+                self.assertGreater(red, green + 20)
 
     def test_the_parts_of_a_weapon_get_the_nearest_of_their_metals(self):
         self.armory(smithy)

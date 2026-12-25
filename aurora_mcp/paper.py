@@ -8,12 +8,16 @@ in a folder that is gone afterwards. For results that are kept (kept.py), for mo
 Everything is made at once. With looks_first=True whatever is new is only shown, as for a user who looks at it before (rehearsal.py), and module.yes() makes it.
 The game's files are those of the installed game, or made-up ones, a World: then everything is the same on every computer, and GitHub has no game.
 While it is open, no tool can change a file elsewhere on this computer: it gets an Elsewhere for it, and WENT tells which one that was, also if the tool goes on.
-Not here is what only the toolset does: hit points and spells of a class, compiled scripts, and all that is set in its windows. Those tools say so. Engine."""
+Scripts are compiled, by the game's own compiler: it comes with the runtime. A made-up game needs an nwscript.nss for that, which says what functions there are; without one the code only goes in.
+Not here is what only the toolset does: hit points and spells of a class, and all that is set in its windows. Those tools say so. Engine."""
 import contextlib
 import functools
 import inspect
+import json
 import math
 import os
+import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -26,6 +30,7 @@ from nwn.types import FileMagic
 import allowed
 import aurora_mcp
 import browser
+import compiler
 import content
 import hakbox
 import handover
@@ -54,6 +59,8 @@ class World(NamedTuple):
     texts: dict = {}   # {number of a text of the game: words}
     module: dict = {}  # {name: bytes}, besides what an empty module has
     others: dict = {}  # {name: {name: bytes}} of the user's other modules
+    programs: dict = {}  # {the name it has in turns.run: ((the folders of this project that say it is installed), stand-in)}: a program beside the server, such as the texture upscaler. stand-in(command) -> what it prints
+    beside: dict = {}  # {path in this project: bytes}: what somebody may fetch to lie beside the server, such as submodules/NWNEEGameData/nwscript/game/NAME.nss. Nothing else is there
 
 
 def prints(kind, named, **fields):
@@ -72,14 +79,30 @@ class NoWindow(AttributeError, RuntimeError):
     """A tool wants something of the toolset's windows"""
 
 
+class Nobody(PanicKey):
+    """Nobody presses it here, and nothing takes its time"""
+    def sleep(self, seconds):
+        pass
+
+
 class Desk:
-    """Stands where the toolset's windows would be"""
+    """Stands where the toolset's windows would be. The only one that is there is the script editor, with one script in it"""
     fast = takes_mouse = False
-    panic = PanicKey()  # nobody presses it here
+    pid, panic = 1, Nobody()
+    script, said, compiled = "", None, ()  # which one is open there, and what the compiler said about it
 
     @staticmethod
     def _find_pid():  # the tools ask whether the module is open
         return 1
+
+    def form(self):
+        return {"class": "TdlgScriptEditor" if self.script else "TfrmFrame", "title": "On paper"}
+
+    def tabs(self):
+        return [(0, [self.script], 0)] if self.script else []
+
+    def until(self, true, seconds=0):
+        return true()
 
     def __getattr__(self, name):
         raise NoWindow(f"This is done in a window of the toolset ({name}), and a module on paper has none")
@@ -94,10 +117,11 @@ class Module(plans.Still):
         super().__init__(read_module(module))
         self.module, self.home, self.desktop, self.front, self.skeletons = module, home, Desk(), None, {}
         self.memory, self.log_file, self.news, self.said, self.codes, self.seen, self.replaced = skills.Memory(home / "data"), home / "data" / "actions.jsonl", [], [], {}, {}, set()
+        self.scenes = []  # what the page of the previews got, in turn: the names of its scenes
         vars(self.check).update(path=module, ahead={}, stale={}, fresh=set(), baseline=digest(self.check.kept))
 
     def files(self):
-        return self.check.kept
+        return self.check.files()
 
     def haks(self):
         """{its name: {file: bytes}} of all haks that lie there"""
@@ -105,13 +129,20 @@ class Module(plans.Still):
 
     def call(self, tool, **values):
         """What a client gets for it: [texts and pictures]. A refusal comes as the error the client would get"""
-        answer = aurora_mcp.mcp._tool_manager.get_tool(tool).fn(**aurora_mcp.called_so(tool, values))
+        if not (one := aurora_mcp.mcp._tool_manager.get_tool(tool)):
+            raise ValueError(f"There is no tool {tool} any more, or it never was there. Whoever took it away knows what does its work now")
+        answer = one.fn(**aurora_mcp.called_so(tool, values))
+        self.save()  # as with the toolset: some tools read the file of the module
         return list(answer) if isinstance(answer, (list, tuple)) else [answer]
 
     def yes(self):
         """The user's yes to all that is only shown so far -> what a client gets for it, or [] if nothing waits for a yes"""
         one = aurora_mcp.open_wish()
         return self.call("make_it", number=one.number, user_said="yes, make it") if one else []
+
+    def on_page(self):
+        """[what the page got, as it reads it], the newest one of each title"""
+        return [*{one["title"]: one for one in (json.loads((aurora_mcp.page.folder / "scenes" / f"{name}.json").read_text("utf-8")) for name in self.scenes)}.values()]
 
     # ---- what tools ask the driver -------------------------------------------------------
     def front_area(self):
@@ -133,11 +164,50 @@ class Module(plans.Still):
         return False
 
     def act(self, name, data):
-        if name != "button" or not self.asked:
+        desk = self.desktop
+        if name == "button" and self.asked:
+            self.asked = None  # it was answered
+        elif desk.script and name == "write_script":
+            self.codes[data["script"].lower().removesuffix(".nss")] = data["code"]
+        elif desk.script and name == "key" and data["keys"] == "f7":
+            desk.said = self.compiled(desk.script, self.codes.get(desk.script, ""))
+        elif desk.script and name == "button" and data["text"] == "Exit":
+            desk.script = ""
+        else:
             raise NoWindow(f"This is done in a window of the toolset ({name}), and a module on paper has none")
-        self.asked = None  # it was answered
+        return 0
+
+    # ---- its scripts ---------------------------------------------------------------------
+    def finds(self, name):
+        """A script of the module, its haks or the game"""
+        try:
+            return self.check.kept.get(name.lower()) or terrain.found_file(name.lower(), content.in_module(self.check)[0])[0]
+        except ValueError:
+            return None
+
+    def edits(self, script):
+        """Opens it in the script editor"""
+        if not self.finds("nwscript.nss"):
+            raise NoWindow("This made-up game has no nwscript.nss, so no script can be compiled in it")
+        self.desktop.script, self.desktop.said = script, None
+
+    def compiled(self, script, code):
+        """The code goes into the module, and the game's own compiler says what it thinks of it -> as compiler.result reads it in the toolset"""
+        from nwn.nwscript import comp
+        self.check.kept[f"{script}.nss"] = code.replace("\r\n", "\n").encode("cp1252", "replace")
+        try:
+            self.check.kept[f"{script}.ncs"] = comp.Compiler(self.finds, debug_info=False).compile(script)[0]
+        except comp.CompilationError as err:
+            told = re.sub(r" \[[^]]*\]", "", err.message.split("\n")[0]).strip()  # where its reading of the code stood says nothing to people
+            return f"1 Errors. Script '{script}' isn't compiled", [told] if told else [], ()
+        return f"0 Errors. Script '{script}' compiled successfully", [], ()
 
     # ---- its file ------------------------------------------------------------------------
+    def save(self):
+        """Whoever saves wants to read the file, or hands it to a program"""
+        self.close()
+        return super().save()
+
     def close(self):
         """The file becomes what is in here"""
         with self.module.open("wb") as handle, erf.Writer(handle, FileMagic(b"MOD ")) as out:
@@ -197,11 +267,10 @@ class Module(plans.Still):
             for code, fields in own.items():
                 name = next((text for field in ("FirstName", "LocName", "LocalizedName") for text in getattr(fields.get(field), "entries", {}).values()), code)
                 row = gff.Struct(0, NAME=gff.CExoString(name), RESREF=gff.ResRef(code), **({"CR": gff.Float(fields.get("ChallengeRating", 0))} if kind == "creature" else {}))
-                folder = by_number.get(int(fields.get("PaletteID", -1)))
-                if folder is None:
-                    tree.append(row)
-                else:
+                if folder := by_number.get(int(fields.get("PaletteID", -1))):
                     folder["LIST"] = gff.List([*folder.get("LIST", []), row])
+                elif not {*by_number} - {-1}:  # the palette of a made-up game may have no folders. Else the toolset shows it nowhere, and says nothing
+                    tree.append(row)
             self.check.kept[f"{file}palcus.itp"] = packed(gff.Struct(0xFFFFFFFF, MAIN=gff.List(tree)), FileMagic(b"ITP "))
 
 
@@ -384,17 +453,35 @@ FENCES = []
 
 
 def scripts_made(scripts, at_once=8):
-    """Nobody compiles here: the code goes in as it is"""
-    if isinstance(aurora_mcp.session, rehearsal.OnStage):
+    """Without a nwscript.nss nobody can compile: then the code goes in as it is"""
+    if isinstance(aurora_mcp.session, rehearsal.OnStage) or aurora_mcp.now().finds("nwscript.nss"):
         return SCRIPTS_MADE(scripts, at_once)
     aurora_mcp.now().take({**{f"{name}.nss": code.replace("\r\n", "\n").encode("cp1252", "replace") for name, code in scripts.items()}, **{f"{name}.ncs": NOT_COMPILED for name in scripts}})
     return []
 
 
-def moved(home):
-    """All that the program writes for itself goes into that folder: its data, previews, settings and permissions"""
+def standing_in(world):
+    """No program of this computer has to be there for a made-up game, and none is started for it: whoever starts one gets its stand-in, or hears that there is none"""
+    def run(command, who, *given, **more):
+        if who not in world.programs:
+            raise NoWindow(f"No {who} is started for a module on paper")
+        done = subprocess.CompletedProcess(command, 0, world.programs[who][1](command), "")
+        done.waited = 0
+        return done
+    everywhere(turns.run, run)
+    everywhere(turns.run_there, run)
+
+
+def moved(home, world=None):
+    """All that the program writes for itself goes into that folder: its data, previews, settings and permissions. world: what is installed beside the server is only there if this one has it"""
     places = {HOME / "aurora_mcp" / "agent_data": home / "data", HOME / "previews": home / "previews", HOME / "workspace": home / "workspace", HOME / "settings.txt": home / "settings.txt",
               HOME / "permissions.txt": home / "permissions.txt", aurora_mcp.DATA: home / "data", allowed.WORKSPACE: home / "workspace"}  # the last two lie elsewhere where tests run
+    places |= {HOME / name: home / name for name in ("upscaler", "submodules")} if world else {}
+    for folder in (one for folders, _ in (world.programs.values() if world else ()) for one in folders):
+        (home / folder).mkdir(parents=True)
+    for name, data in (world.beside if world else {}).items():
+        (home / name).parent.mkdir(parents=True, exist_ok=True)
+        (home / name).write_bytes(data)
     for space in (*ours(), *map(vars, (aurora_mcp.page, aurora_mcp.recipes, shelf.bench))):
         for name, path in list(space.items()):
             if isinstance(path, Path) and (here := next((place for place in places if path == place or place in path.parents), None)):
@@ -414,13 +501,14 @@ def opened(world=None, module=None, looks_first=False):
             os.environ.pop(name, None)
         os.environ.update(NWN_HOME=str(home), NWN_LANGUAGE="en", AURORA_PREVIEW="address" if looks_first else "off", **({"NWN_ROOT": str(home / "game")} if world else {}))
         forget()
-        moved(home)
+        moved(home, world)
         files = world.files if world else None
         everywhere(terrain.game_files, lambda: game() if files is None else files)
         everywhere(turns.game, lambda: "")  # whatever else runs on this computer, and what its owner does there, is nothing to a module on paper
         everywhere(browser.in_the_way, lambda: "")
         if world:
             everywhere(palette.game_text, lambda number: world.texts.get(int(number), ""))
+            standing_in(world)
         path = home / "modules" / "on_paper.mod"
         path.write_bytes(Path(module).read_bytes()) if module else newmodule.make(path)
         for name, its in (world.others if world else {}).items():
@@ -435,8 +523,9 @@ def opened(world=None, module=None, looks_first=False):
         aurora_mcp.jobs = lambda: staged() if isinstance(aurora_mcp.session, rehearsal.OnStage) else Work(open_one)
         aurora_mcp.looks_first, rehearsal.strict = lambda: looks_first, True
         aurora_mcp.shown = lambda text, pause=0, near=False: [text]
-        aurora_mcp.page.show = lambda scene, *given, **more: (None, "")
-        aurora_mcp.scripts_made = scripts_made
+        aurora_mcp.page.show = lambda scene, *given, **more: (open_one.scenes.append(scene), (None, ""))[1]  # nobody looks at it
+        aurora_mcp.scripts_made, aurora_mcp.open_script = scripts_made, open_one.edits
+        compiler.result = lambda pid, script, within=15, before=(): open_one.desktop.said
         aurora_mcp.close_toolset, aurora_mcp.open_module = lambda keep_changes: open_one.close(), lambda module, **more: open_one.open()
         handover.folder_of, handover.put = lambda *given: open_one, lambda place, new: place.take(new)
         online.fetch = refused("Nothing is fetched from the internet")
