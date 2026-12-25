@@ -21,4 +21,4 @@ If the game has a head that fits the words, somebody gets that one. What it lack
   head on which it can grow, and the answer says so. "bald" or "clean-shaven" takes new hair or a new beard off again.
 - A new head has a number from 200 on in the user's hak, and everybody with the same face and hair takes the same one. There is room for 55 for each race and sex. Horns (guide tails) sit on the same heads.
 - A helmet or a hood hides the whole head in the game, new hair too.
-- **What words can't do:** a wholly new human face: that needs a model, see the guide models. Heads of lizards come with a body of their own, see the guide peoples.
+- **What words can't do:** a wholly new human face: that needs a model, see the guide models. Heads of lizards come with a body of their own, see the guide races.

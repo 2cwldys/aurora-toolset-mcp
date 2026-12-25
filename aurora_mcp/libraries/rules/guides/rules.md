@@ -15,7 +15,7 @@ Words that work for a race, for a class and for a feat alike. The game's own fea
 
 ## A race
 "a race of frost dwarves, +2 constitution, -2 charisma, resistant to cold, bluish skin", "Moon Kin: a race like elves, clever but frail, once a day invisible for 1 minute, favored class wizard, 1 extra feat".
-- It has the bodies, voices and faces of the race of the game that it is like: dwarves, elves, gnomes, halflings, half-elves, half-orcs or humans. "a race of lizardfolk, with a snout and a long tail" gets a body of its own from the library `bodies`, see its guide peoples. One that its row in appearance.2da names already stays when the race is changed.
+- It has the bodies, voices and faces of the race of the game that it is like: dwarves, elves, gnomes, halflings, half-elves, half-orcs or humans. "a race of lizardfolk, with a snout and a long tail" gets a body of its own from the library `bodies`, see its guide races. One that its row in appearance.2da names already stays when the race is changed.
 - It keeps what that race can do ("without the gifts of elves" drops it), and gets feats of the game by name, own gifts in words as below, abilities, extra feats and skill points.
 - **Body and age:** "small" or "large" is the size for the rules, "20% smaller" how it is drawn. "age 60", "32 points to buy abilities", "a feat every 2 levels", "2 extra skill points".
 - Rangers can choose it as their favored enemy. Players find it when they make a character. They choose the color of their skin themselves.
