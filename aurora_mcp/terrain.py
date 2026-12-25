@@ -159,15 +159,18 @@ def buildings(are_data, tileset):
             continue
         for col, row in placed:
             for turn in range(4):
-                spots = {}
-                for x, y, tile in parts:
-                    for _ in range(turn):
-                        x, y = -y, x
-                    spots[(col + x, row + y)] = (tile, turn)
+                spots = {(col + dx, row + dy): (tile, turn) for x, y, tile in parts for dx, dy in [turned_by(x, y, turn)]}
                 if not taken & set(spots) and all(placed.get(s) == want for s, want in spots.items()):
                     taken |= set(spots)
                     out.append({"name": info["name"], "group": group, "tile": [col, row], "turns": turn, "covers": sorted(spots)})
     return out
+
+
+def turned_by(x, y, turns):
+    """Where a tile of a building comes to lie by quarter turns, seen from the one that was clicked"""
+    for _ in range(turns % 4):
+        x, y = -y, x
+    return x, y
 
 
 def doors_near(slots, doors):

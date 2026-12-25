@@ -2,6 +2,7 @@
 through. Draws tiles, plans and whole areas at an angle, and judges an area by what the game's own makers did with the same tileset.
 All of it comes from the files on this computer, so it works for custom tilesets too."""
 import functools
+import itertools
 import json
 import math
 import re
@@ -279,7 +280,54 @@ def ways(model, haks=()):
     return tuple(None if n in blocked else z for n, z in enumerate(grid))
 
 
-tilebook.forget += [ways, color_of]
+def places(grid):
+    """The ground of a tile, as places from which one can't walk to another one: [{the numbers of their meters}]"""
+    left, out = {n for n, z in enumerate(grid) if z is not None}, []
+    while left:
+        todo = [left.pop()]
+        out.append(set(todo))
+        while todo:
+            n = todo.pop()
+            for other in ((n - 1) if n % 10 else -1, (n + 1) if n % 10 < 9 else -1, n - 10, n + 10):
+                if other in left and abs(grid[other] - grid[n]) <= STEP:
+                    left.discard(other)
+                    out[-1].add(other)
+                    todo.append(other)
+    return out
+
+
+def parted(grid):
+    """Into how many places that are cut off from each other this ground falls, if both lie at its border: [so many m2 of each], the largest first"""
+    return sorted((len(place) for place in places(grid) if len(place) > 2 and any(n % 10 in (0, 9) or n // 10 in (0, 9) for n in place)), reverse=True)
+
+
+@functools.lru_cache(maxsize=6000)
+def climbs(tileset, number):
+    """Can one walk on this tile from the low ground to the high ground? Most slopes are cliffs"""
+    levels = [high for _, high in tileset.tiles[number]]
+    rise, grid = (max(levels) - min(levels)) * tileset.step, ways(tileset.models.get(number, ""), tileset.haks)
+    return bool(rise and grid) and any(max(grid[n] for n in place) - min(grid[n] for n in place) > 0.7 * rise for place in places(grid))
+
+
+@functools.lru_cache(maxsize=6000)
+def open_ones(tileset, looks):
+    """Of the looks that a tile may get by chance those that leave the way through it open, the narrowest first: in some passages the ceiling has come down"""
+    parts = {look: parted(ways(tileset.models.get(look[0], ""), tileset.haks) or ()) for look in looks}
+    fewest = min(map(len, parts.values()), default=0)
+    return sorted((look for look in looks if len(parts[look]) == fewest), key=lambda look: sum(parts[look]))
+
+
+def cut_off(tiles, tileset, width, height, rooms):
+    """The numbers of the rooms to which nobody can walk from the first one, by the walk maps. tiles: as Ground takes them, rooms: {number: its tiles}"""
+    ground = Ground(tiles, tileset, width, height)
+    def usual(those):  # the part of the area that most of a room belongs to
+        count = Counter(ground.part[spot] for x, y in those for spot in itertools.product(range(10 * x, 10 * x + 10), range(10 * y, 10 * y + 10)) if spot in ground.part)
+        return count.most_common(1)[0][0] if count else None
+    start = usual(rooms[min(rooms)]) if rooms else None
+    return [number for number, those in rooms.items() if usual(those) != start]
+
+
+tilebook.forget += [ways, color_of, open_ones, climbs]
 
 
 class Ground:
@@ -361,11 +409,17 @@ def review(are_data, tileset, things=()):
         main, spots = max(range(len(ground.sizes)), key=ground.sizes.__getitem__), defaultdict(list)
         for spot, part in ground.part.items():
             spots[part].append(spot)
+        beside = lambda part: {(x // 10 + dx, y // 10 + dy) for x, y in spots[part] for dx, dy in ((0, 0), *SIDES)}
+        def slope(tile):  # a cliff that has another look, one that can be walked up
+            number, turns = here.get(tile, (None, 0))
+            key = tile not in built and number in tileset.tiles and shape(turned(tuple(tileset.tiles[number]), turns), turned(tuple(tileset.edges.get(number, ("",) * 4)), turns))
+            return key and not climbs(tileset, number) and any(climbs(tileset, n) for n, _ in tileset.shapes.get(key, ()))
         for part, size in sorted(enumerate(ground.sizes), key=lambda i: -i[1]):
             if part == main or size < 40 or any(x in (0, width * 10 - 1) or y in (0, height * 10 - 1) for x, y in spots[part]):
                 continue
             x, y = min(spots[part], key=lambda s: sum(abs(s[i] - statistics.median(p[i] for p in spots[part][:400])) for i in (0, 1)))
-            out.append((2 if size >= 100 else 1, f"Nobody can walk to the {size} m2 around tile ({x // 10}, {y // 10}). Meant so? If not, it needs a road or ramp up, a bridge, or a gap."))
+            up = next((f' Do "look" with "ramp" on tile {tile}: its slope can be one to walk up.' for tile in sorted(beside(part) & beside(main)) if slope(tile)), "")
+            out.append((2 if size >= 100 else 1, f"Nobody can walk to the {size} m2 around tile ({x // 10}, {y // 10}). Meant so? If not, it needs a road or ramp up, a bridge, or a gap.{up}"))
         for name, x, y in things:
             if (part := ground.at(x, y)) is not None and part != main and ground.sizes[part] > 8:
                 out.append((3, f"Nobody can walk from the main part of the area to {name} at ({x:.0f}, {y:.0f}) m."))
@@ -423,8 +477,10 @@ def review(are_data, tileset, things=()):
 
 # ---- choosing looks ------------------------------------------------------------------------
 def matching(tileset, numbers, what):
-    """The looks among these that show what is asked for: a kind, a word of one, or a word of a note about the tile"""
+    """The looks among these that show what is asked for: a kind, a word of one, or a word of a note about the tile. A ramp is a slope that one can walk up"""
     want = SEEN.get(what.lower().strip(), what.lower().strip())
+    if re.fullmatch(r"(an? |the )?(ramps?|slopes?|way up|ways up|ascent|climb)", want):
+        return {n for n in numbers if climbs(tileset, n)}
     said = notes(tileset.file)
     return {n for n in numbers if want in said.get(n, "").lower() or any(want in kind for kind in shows(tileset, n))}
 

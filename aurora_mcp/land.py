@@ -53,6 +53,10 @@ class Land:
             for spot in building["covers"]:
                 self.fixed[tuple(spot)] = building["name"]
         self.remove, self.clear, self.wear = [], [], {}  # tiles whose building goes, that get their plainest look, {tile: what it should show}
+        self.place = ""  # words for the kind of place it is
+        self.lights, self.mood, self.rooms, self.doors = {}, None, {}, {}  # {tile: its four lights}, words for the whole area, {number of a planned room: its tiles}, {tile: the door for its doorways}
+        self.way_in, self.passages = set(), {}  # the tiles of a planned way in, where the door is that leads out; {tile: the looks that let one through}
+        self.extras = []  # features that are put there as soon as the ground is right, as for place: stairs, doors and ready-made rooms
         self.was = copy.copy(self.corner), copy.copy(self.edge)
 
     def inside(self, x, y):
@@ -263,7 +267,7 @@ class Land:
             out.append(("Eraser", "left", [self.middle_of(e) for e in gone]))
         if self.remove:
             out.append(("Eraser", "left", [((x + 0.5) * TILE, (y + 0.5) * TILE, before[(x, y)][1]) for x, y in self.remove]))
-        for name in dict.fromkeys(n for n, _ in self.corner.values()):
+        for name in sorted(dict.fromkeys(n for n, _ in self.corner.values()), key=self.set.usual["default"].lower().__eq__):  # rock last: the toolset never gives up the last spot of floor
             if spots := [s for s in sorted(self.corner) if self.corner[s][0] == name != before[s][0]]:
                 out.append((name, "left", [(x * TILE, y * TILE, before[(x, y)][1]) for x, y in spots]))
         heights = {s: h for s, (_, h) in now.items()}
@@ -308,7 +312,22 @@ class Land:
                 self._step(step, notes)
             except (ValueError, KeyError, TypeError) as err:
                 raise ValueError(f"Step {number}: {f'{err} is missing' if isinstance(err, KeyError) else err}. Nothing was changed.") from err
+        for thing in self.extras:
+            if why := self.group_problem(self.group_of(thing), thing["x"], thing["y"], thing["turns"], exact=True):
+                raise ValueError(f"A later step takes the ground from {thing['what']} at tile ({thing['x']}, {thing['y']}): {why}. Nothing was changed.")
         return notes
+
+    def group_of(self, thing):
+        import tilebook
+        return tilebook.find(self.set, thing["what"])[0]["group"]
+
+    def finished(self):
+        """How it looks with the features on it that are put there at the end"""
+        goal = copy.copy(self)
+        goal.corner, goal.edge, goal.fixed, goal.looks = dict(self.corner), dict(self.edge), dict(self.fixed), dict(self.looks)
+        for thing in self.extras:
+            goal.put(self.group_of(thing), thing["x"], thing["y"], thing["turns"])
+        return goal
 
     def _name(self, what, among):
         plain = lambda text: str(text).lower().replace(" ", "").replace("_", "")
@@ -327,6 +346,28 @@ class Land:
         if bad := [s for s in spots if s not in self.corner]:
             raise ValueError(f"{bad[0]} is outside. Corners go from (0, 0) to ({self.width}, {self.height})")
         return spots
+
+    def _tiles(self, step):
+        """The tiles a step is about: single ones, those of a room, or those within the corners of a box. A room is known by its number in this plan, or by one of its tiles"""
+        if step.get("room") is not None:
+            if isinstance(step["room"], (list, tuple)):
+                import rooms
+                tile = tuple(int(v) for v in step["room"])
+                if not (hits := [tiles for tiles in (self.rooms or rooms.found(self)).values() if tile in tiles]):
+                    raise ValueError(f"Tile {tile} isn't in a room")
+                return sorted(min(hits, key=len))
+            if int(step["room"]) not in self.rooms:
+                raise ValueError(f"There is no room {step['room']}: " + (f"this plan has 1 to {len(self.rooms)}" if self.rooms else "only a step \"rooms\" before it in the same call gives them numbers"))
+            return sorted(self.rooms[int(step["room"])])
+        if "tiles" in step and "box" not in step:
+            tiles = [(int(x), int(y)) for x, y in step["tiles"]]
+            if bad := [t for t in tiles if not self.inside(*t)]:
+                raise ValueError(f"Tile {bad[0]} is outside. Tiles go from (0, 0) to ({self.width - 1}, {self.height - 1})")
+            return tiles
+        if "box" not in step and "corners" not in step:
+            return self.tiles()
+        spots = set(self._corners(step))
+        return [t for t in self.tiles() if all((t[0] + a, t[1] + b) in spots for a, b in AROUND)]
 
     def _step(self, step, notes):
         do = step["do"]
@@ -353,6 +394,19 @@ class Land:
                 self.link(leg, what)
                 way += leg[1:]
             notes.append(f"{what} over tiles " + " ".join(f"({x},{y})" for x, y in way))
+        elif do == "rooms":
+            import rooms
+            made = rooms.plan(self, str(step["what"]), step.get("box"))
+            self.rooms, self.doors, self.way_in, self.passages = made.rooms, made.doors, made.way_in, made.passages
+            notes += made.said
+            self.extras += made.extras
+        elif do == "mood":
+            self.mood, self.place = str(step["what"]), str(step.get("place") or "")
+        elif do == "light":
+            import moods
+            tiles, (main, second, lamp) = self._tiles(step), moods.lights(step["what"])
+            self.lights.update(dict.fromkeys(tiles, (main[0], second[0], lamp[0], lamp[0])))
+            notes.append(f"light {step['what']} on {len(tiles)} tiles")
         elif do == "erase":
             tiles = {tuple(int(v) for v in t) for t in step["tiles"]}
             for x, y in tiles:
@@ -372,18 +426,17 @@ class Land:
                         todo += [(x + dx, y + dy) for dx, dy in SIDES]
                 notes.append(f"{name} on tile {tile} goes")
         elif do == "clear":
-            spots = set(self._corners(step))
-            self.clear += [t for t in self.tiles() if t not in self.fixed and t not in self.clear and all((t[0] + a, t[1] + b) in spots for a, b in AROUND)]
+            self.clear += [t for t in self._tiles(step) if t not in self.fixed and t not in self.clear]
         elif do == "look":
-            spots, what, share = set(self._corners(step)), str(step["what"]).lower().strip(), float(step.get("share") or 1)
-            tiles = [t for t in self.tiles() if t not in self.fixed and all((t[0] + a, t[1] + b) in spots for a, b in AROUND)]
+            what, share = str(step["what"]).lower().strip(), float(step.get("share") or 1)
+            tiles = [t for t in self._tiles(step) if t not in self.fixed]
             if what == "bare":
                 self.clear += [t for t in tiles if t not in self.clear]
             else:  # always the same ones for the same place, so that a plan is what gets built
                 chosen = random.Random(f"{what}{tiles}").sample(tiles, max(1, round(len(tiles) * min(1, share)))) if tiles else []
                 self.wear.update({t: what for t in chosen})
         else:
-            raise ValueError(f"do is paint, raise, lower, level, path, erase, remove, clear or look, not {do!r}")
+            raise ValueError(f"do is paint, raise, lower, level, path, rooms, mood, light, erase, remove, clear or look, not {do!r}")
 
     def as_tiles(self, looks=None):
         """[(x, y, tile, quarter turns, meters up)], to draw it. Where the ground changes, any look that fits: the toolset deals them at random."""
