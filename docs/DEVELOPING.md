@@ -47,6 +47,14 @@ The tile maker has its own: `node --test "tools/test/*.test.js"` in `nwntilemake
 Its description is read again in every talk. Write what the agent needs to choose and use it, an empty line, and then the rest: `guide` gives that with the tool's name. Answer with
 words or `brief.table`, not with JSON. The local agent has its own list of tools it doesn't get, `SKIP` in `local_agent\agent.py`.
 
+## Planned: which version made this
+Not built yet. What the MCP makes or changes gets one short line in its comment, such as `Aurora toolset MCP, update 58 | clothes 1.2 | 2026-12-25`, so that a fault can be traced to the version it came from.
+
+- **The engine writes and reads the line,** at one place in the code, for things, areas, modules, scripts, haks and models. Its version is the number of the newest patch note.
+- **A library only says its name and version.** It never writes such a line itself.
+- **A later change replaces the line.** What people wrote in a comment stays, and comparing two versions of a thing leaves the line out.
+- **Nothing private goes in,** and it can be switched off.
+
 ## Planned: a local helper for Claude
 Not built yet. Claude can hand small work to the local model while it does the larger part itself. This is what it has to keep to:
 
