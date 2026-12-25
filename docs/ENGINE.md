@@ -182,6 +182,9 @@ def hears(wish, so_far):   # in library.py: demands.HEARS.append(lamps.hears)
 - What no library hears stays in the list and counts as not met. "Scary" or "beautiful" is for the user's eyes, outside of the count.
 - `demands.checked(some, files, areas)` asks `demands.CHECKS` about each. A check reads the files of the module or of a preview, never what an agent says of its work, and gives `demands.THERE`, `WRONG` or
   `MISSING` with a reason that helps to mend it. It gives None rather than guess: what nobody can check counts as not met, and so does what a broken check would have said.
+- `how` is the call that brings it, written out, such as `make_person(who="two guards in blue")`: a local model gets it as it stands when something is missing.
+- `demands.Ledger` holds the wish that is worked on. The server counts again after each call of a client that tells the user's words, over the areas that changed since the wish began, with what is only
+  shown so far. The list goes along in the `meta` of the answer, as `{"aurora": {"demands": [...]}}`. `demands.next_ones(some, tries)` are the few that come next.
 - `demands.counted(some)` is `(31, 33)`, and `demands.told(some)` says it in a few lines. The share is never rounded up.
 - `demands.in_order(some)` sorts them for the work, `plain` and `read` write them down as JSON and read them again.
 

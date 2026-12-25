@@ -85,7 +85,7 @@ def looks(wish, start, end, about):
         if not own and not shade or re.match(r"(?:do|make|give|put|choose|add)\b", wish[piece:], re.I):  # "a cook, and do their clothes"
             break
         at = own[-1].end() if own else shade.end()  # what stands behind it is what they do: "in a red cloak talks to"
-        out.append(Demand(wish[piece:at], "looks", about=about, start=piece))
+        out.append(Demand(wish[piece:at], "looks", about=about, start=piece, how=f'make_person(name="the name of {about} who is there", who="with {wish[piece:at]}")'))
     return out
 
 
@@ -97,7 +97,9 @@ def hears(wish, so_far=()):
         one = furniture.one_of(what.lower())
         again = one in known and re.match(r"(?:the|his|her|their)\s", wish[start:end], re.I)  # who was spoken of already is nobody new
         if not again:
-            out.append(Demand(wish[start:end], "person", number(wish[start:end], what.lower()), start=start))
+            till = folk[n + 1][0] if n + 1 < len(folk) else len(wish)
+            all_of_it = re.sub(r"[\s,]*(?:\b(?:and|with|to|next to|beside|for|at|then)\b[\s,]*)*$", "", re.split(r"[.;:!?\n]", wish[start:till])[0]).replace('"', "'")  # with all that is said of them, up to whoever comes next
+            out.append(Demand(wish[start:end], "person", number(wish[start:end], what.lower()), start=start, how=f'make_person(who="{all_of_it}")'))
         known.add(one)
         last = next((old.words for old in out if old.kind == "person" and furniture.one_of(old.words.lower()).endswith(one)), wish[start:end])
         out += looks(wish, end, folk[n + 1][0] if n + 1 < len(folk) else len(wish), last)

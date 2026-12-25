@@ -30,7 +30,7 @@ class Demand(NamedTuple):
     area: str = ""     # where it was looked for
     state: str = OPEN
     why: str = ""      # what is wrong or missing, or why nobody can say it
-    tried: tuple = ()  # the ways that were gone already
+    how: str = ""      # the call that brings it, written out: a small model takes it as it stands
 
     @property
     def end(self):
@@ -88,7 +88,7 @@ def checked(some, files, areas):
             if its and its[0] in (THERE, WRONG, MISSING):
                 state, why = its
                 break
-        out.append(one._replace(state=state, why=why))
+        out.append(one._replace(state=state, why=why, area=areas[0] if len(areas) == 1 else ""))
     return out
 
 
@@ -113,6 +113,43 @@ def told(some, most=8):
     return "\n".join(lines + ([f"For the user's own eyes: {', '.join(one.words for one in some if one.state == EYES)}."] if any(one.state == EYES for one in some) else []))
 
 
+def short(some, most=5):
+    """The count for the user, in one or two sentences: "31 of 33. Missing: a cook; blue (the queen)." """
+    met, of = counted(some)
+    names = lambda those: "; ".join(one.words + (f" ({one.about})" if one.about else "") for one in those[:most]) + (f" and {len(those) - most} more" if len(those) > most else "")
+    groups = (("Missing", [one for one in some if one.state == MISSING]), ("Not as you said", [one for one in some if one.state == WRONG]), ("I can't check", [one for one in some if one.state == OPEN]),
+              ("For your own eyes", [one for one in some if one.state == EYES]))
+    return " ".join([f"{met} of {of} that you asked for." if of else "", *(f"{title}: {names(those)}." for title, those in groups if those)]).strip()
+
+
+def next_ones(some, tries=None, most=6, ways=3):
+    """What a model shall do next: the missing and wrong ones of the kind that comes first in the order of making, at most so many, for more it forgets. What was tried `ways` times is left alone,
+    and what somebody wears who isn't there at all comes along with them. tries: {(where it begins, its words): how often}"""
+    tries, gone = tries or {}, {one.words for one in some if one.kind == "person" and one.state == MISSING}
+    left = [one for one in in_order(some) if one.state in (MISSING, WRONG) and tries.get((one.start, one.words), 0) < ways and not (one.kind == "looks" and one.about in gone)]
+    return [one for one in left if one.kind == left[0].kind and tries.get((one.start, one.words), 0) == tries.get((left[0].start, left[0].words), 0)][:most]
+
+
+class Ledger:
+    """The wish that is worked on now, kept by the server and not by a model: it outlives a talk that grows too long, and it counts what the files hold, whatever anybody says of it"""
+    def __init__(self):
+        self.words, self.module, self.before, self.some, self.seen = "", None, {}, [], None
+
+    def now(self, words, module, files):
+        """[Demand] of the user's words with their states. Only the areas count that changed since the wish began: who stood there before was not made for it"""
+        parts = {name: data for name, data in files.items() if name[-4:] in (".are", ".git", ".utc", ".uti", ".utp", ".dlg")}
+        if not (self.words and words.startswith(self.words.rstrip(" ."))) or module != self.module:  # what they add to a wish belongs to it
+            self.before, self.module, self.seen = parts, module, None
+        if words != self.words:
+            had = {(one.start, one.words): one.state for one in self.some if one.state == CROSSED}
+            self.some, self.seen = [one._replace(state=had.get((one.start, one.words), one.state)) for one in heard(words)], None
+            self.words = words
+        if self.seen != parts:
+            areas = tuple(sorted({name[:-4] for name, data in parts.items() if name[-4:] in (".are", ".git") and self.before.get(name) != data}))
+            self.some, self.seen = checked(self.some, files, areas), parts
+        return self.some
+
+
 def in_order(some):
     """As they are made: the kinds one after another, and in each as they were said. What nobody knows comes last"""
     return sorted(some, key=lambda one: (KINDS.index(one.kind) if one.kind in KINDS else len(KINDS), one.start))
@@ -120,9 +157,9 @@ def in_order(some):
 
 def plain(some):
     """As a list that can be written down as JSON"""
-    return [one._asdict() | {"tried": [*one.tried]} for one in some]
+    return [one._asdict() for one in some]
 
 
 def read(rows):
     """And back again. What an older or newer version wrote besides is left out"""
-    return [Demand(**{name: tuple(value) if name == "tried" else value for name, value in row.items() if name in Demand._fields}) for row in rows]
+    return [Demand(**{name: value for name, value in row.items() if name in Demand._fields}) for row in rows]

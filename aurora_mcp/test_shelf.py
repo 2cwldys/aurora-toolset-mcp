@@ -332,6 +332,21 @@ class Server(unittest.TestCase):
             self.assertEqual(aurora_mcp.made_here, [["place", {"area": "hall"}, {"name": "Barrel"}]])  # a script is no part of another one
         self.assertEqual(heard, [shelf.Made("place", {"area": "hall"}, {"name": "Barrel"}, ("a hall", "darker"), "yes, please", 7, True, "a-client"), shelf.Made("run_skill", {"name": "guard_post"}, {}, ("a king",), "", 0, True, "a-client")])
 
+    def test_a_wish_is_counted_with_what_is_only_shown(self):
+        """What the user has not said yes to yet is a part of the answer to their wish, and without their words nothing is counted"""
+        ledger, before = aurora_mcp.demands.Ledger(), {"hall.git": b"1", "hall.are": b"1"}
+        seen = lambda one, files, areas: (aurora_mcp.demands.THERE, "") if files.get("hall.git") == b"2" and areas == ("hall",) else None
+        hears = lambda wish, so_far: [aurora_mcp.demands.Demand("a bell", "thing")] if "a bell" in wish else []
+        with mock.patch.multiple(aurora_mcp.demands, HEARS=(hears,), CHECKS=(seen,)), mock.patch.multiple(aurora_mcp, ledger=ledger, calling=("", ""), own_files=lambda: before, its_module=lambda: "a", open_wish=lambda: None):
+            aurora_mcp.count_again()
+            self.assertEqual(ledger.some, [])
+            aurora_mcp.calling = "a bell", "a-client"
+            aurora_mcp.count_again()
+            self.assertEqual(ledger.some[0].state, aurora_mcp.demands.OPEN)
+            aurora_mcp.open_wish = lambda: SimpleNamespace(changes={"hall.git": b"2"})
+            aurora_mcp.count_again()
+            self.assertEqual((ledger.some[0].state, ledger.some[0].area), (aurora_mcp.demands.THERE, "hall"))
+
     def test_what_libraries_know_of_a_module_is_told_when_it_opens(self):
         with mock.patch.object(aurora_mcp, "world_told", lambda: "\nA cold kingdom."), mock.patch.object(shelf, "OPENED", [lambda: "", lambda: 1 / 0, lambda: "Yesterday: a hall."]):
             self.assertEqual(aurora_mcp.known_of_it(), "\nA cold kingdom.\nYesterday: a hall.")

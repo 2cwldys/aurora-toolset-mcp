@@ -167,6 +167,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_stream_is_water_and_a_bridge_leads_to_its_other_side`.
 
 ## Local models and other clients
+- **A model says that all is done, and the cook is missing** (`agent.py`): it was told once what was missing, all in one long line, and did a part of that. Now the program asks for what the files don't
+  show, six demands at a time, in the order of making, three times and each time another way, and tells the user at the end what is still missing. Test: `test_what_is_missing_is_asked_for_in_small_groups`.
 - **A call is refused although everything in it is right** (`drafts.py`): clients send all default values along. `0`, `""` and nothing at all mean the same: not said.
 - **An answer sends a small model the wrong way** (`jobs.py`): it does the first thing that an answer names. Say what comes next, and never what could be done if all else fails.
 - **"Input should be a valid list", four times in a row** (`calls.py`): a small model sends a list as text and closes one bracket too many, and that answer told it nothing. Closing brackets that are left over

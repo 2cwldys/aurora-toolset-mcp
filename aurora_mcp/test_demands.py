@@ -54,7 +54,7 @@ class Demands(unittest.TestCase):
         self.assertEqual([one.words for one in demands.in_order(some)], ["a table", "a throne", "a king", "a talk", "odd"])
 
     def test_it_can_be_written_down(self):
-        some = [one._replace(tried=("furnish",)) for one in self.of(WISH, lamps)]
+        some = self.of(WISH, lamps)
         rows = json.loads(json.dumps(demands.plain(some)))
         self.assertEqual(demands.read([{**row, "of a newer version": 1} for row in rows]), some)
 
@@ -83,6 +83,38 @@ class Demands(unittest.TestCase):
     def test_the_share_is_never_rounded_up(self):
         self.assertEqual([demands.share(*one) for one in ((19, 20), (948, 1000), (949, 1000), (0, 3), (0, 0))], [95, 94, 94, 0, 100])
         self.assertEqual(demands.told([]), "")
+
+    def test_what_comes_next(self):
+        """A few at a time, those that others need first, and nothing that failed often enough"""
+        row = lambda words, kind, start, state=demands.MISSING, about="": Demand(words, kind, about=about, start=start, state=state)
+        some = [row("a king", "person", 0), row("red", "looks", 8, about="a king"), row("a cook", "person", 20, demands.THERE), row("white", "looks", 30, demands.WRONG, "a cook"), row("a throne", "thing", 40), row("sings", "", 50, demands.OPEN)]
+        names = lambda **more: [one.words for one in demands.next_ones(some, **more)]
+        self.assertEqual(names(), ["a throne"])
+        tried = {(40, "a throne"): 3}
+        self.assertEqual(names(tries=tried), ["a king"])
+        self.assertEqual(names(tries=tried | {(0, "a king"): 3}), ["white"])  # the king's red is not asked for: there is no king who could wear it
+        self.assertEqual(names(tries=tried | {(0, "a king"): 3, (30, "white"): 3}), [])
+        self.assertEqual(len(demands.next_ones([row(f"a cook {n}", "person", n) for n in range(9)])), 6)
+
+    def test_the_count_for_the_user(self):
+        some = [Demand("a king", "person", state=demands.THERE), Demand("blue", "looks", about="a queen", state=demands.WRONG), Demand("a cook", "person", state=demands.MISSING), Demand("sings"), Demand("scary", state=EYES)]
+        self.assertEqual(demands.short(some), "1 of 4 that you asked for. Missing: a cook. Not as you said: blue (a queen). I can't check: sings. For your own eyes: scary.")
+
+    def test_only_what_changed_since_the_wish_counts(self):
+        """Two guards who stood there before are not the ones that were asked for now"""
+        seen = []
+        look = lambda one, files, areas: seen.append(areas) or ((demands.THERE, "") if areas else (demands.MISSING, "nothing new"))
+        with mock.patch.multiple(demands, HEARS=(lamps,), CHECKS=(look,)):
+            ledger, old = demands.Ledger(), {"old.git": b"1", "old.are": b"1", "module.ifo": b"1"}
+            state = lambda words, files, module="a": next(one for one in ledger.now(words, module, files) if one.words == "two red lamps").state
+            self.assertEqual(state("two red lamps", old), demands.MISSING)
+            self.assertEqual((state("two red lamps", old | {"new.git": b"1"}), seen[-1]), (demands.THERE, ("new",)))
+            many = len(seen)
+            state("two red lamps", old | {"new.git": b"1"})
+            self.assertEqual(len(seen), many)  # nothing changed, so nothing is looked at again
+            self.assertEqual(state("two red lamps. And a bell", old | {"new.git": b"1"}), demands.THERE)  # what they add belongs to the same wish
+            self.assertEqual(state("hang up two red lamps", old | {"new.git": b"1"}), demands.MISSING)  # another wish begins with what is there
+            self.assertEqual(state("hang up two red lamps", {"other.git": b"1"}, "b"), demands.MISSING)  # and so does another module
 
 
 if __name__ == "__main__":

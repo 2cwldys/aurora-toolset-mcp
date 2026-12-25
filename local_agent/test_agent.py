@@ -23,6 +23,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "aurora_mcp")]
 import agent
 import calls
 import closing
+import demands
 import engine
 import popup
 import toolbox
@@ -838,6 +839,30 @@ class Tests(unittest.TestCase):
         one.heard("edit_blueprint", {"name": "king_alaric", "wears": ["red cloak"]}, "SHOWN ONLY. Not yet.\nKing Alaric (king_alaric).\nnew item", "", True)
         self.assertEqual(one.told(False), "Done: King Alaric changed (red cloak).")
         self.assertEqual([closing.question(text) for text in ("It is there. Which color shall the door have?", "Done. Would you like more?", "Done.")], ["Which color shall the door have?", "", ""])
+
+    def test_what_is_missing_is_asked_for_in_small_groups(self):
+        """The program keeps the list, tells the model what the files don't show, each time another way, and stops after the third"""
+        def rows(cook):
+            return demands.plain([demands.Demand("a king", "person", start=0, state="there"), demands.Demand("a cook", "person", start=9, state=cook, why="nobody there is called so", how='make_person(who="a cook who sings")')])
+
+        class Counts(Toolset):
+            async def call_tool(self, name, args, **more):
+                self.did.append((name, args))
+                there = any("a cook" in str(values) for tool, values in self.did if tool == "make_person")
+                return SimpleNamespace(is_error=False, content=[SimpleNamespace(type="text", text=f"Made {args}")], meta={"aurora": {"worked": [], "demands": rows("there" if there and comes else "missing")}})
+        for comes, asked in ((True, 1), (False, 3)):
+            king, cook = use("make_person", who="a king", area="hall"), use("make_person", who="a cook who sings", area="hall")
+            it = self.make([[king], [words("Done.")]] + [[cook], [words("Done.")]] + [[words(f"I can't, {n}.")] for n in range(8)], more=("make_person",))
+            it.client = Counts()
+            asyncio.run(it.work("a king and a cook who sings"))
+            told = [one["content"] for one in it.messages if one["role"] == "user" and "The files show" in one["content"]]
+            self.assertEqual(len(told), asked, told)
+            self.assertIn('- a cook: nobody there is called so. make_person(who="a cook who sings")', told[0])
+            self.assertNotIn("- a king", told[0])
+            self.assertEqual("Missing: a cook" in it.messages[-1]["content"], not comes, it.messages[-1])
+            if not comes:
+                self.assertIn("Do it another way now", told[1])
+                self.assertIn("Two ways failed", told[2])
 
     def test_after_the_check_one_call_is_enough(self):
         """After a good draft a small model added eighteen people one by one, for seven minutes"""

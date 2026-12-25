@@ -31,6 +31,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent / "aurora_mcp")]
 import closing
+import demands
 import engine
 import inbox
 import popup
@@ -73,6 +74,7 @@ A_NO = re.compile(r"^\W*(?:n|no|nope|nah|not (?:yet|now|like (?:this|that))|don'
 FORGET = re.compile(r"^\W*(?:(?:no|nope|please|ok|okay|just|sorry|forget (?:it|that|this|about it|all of it)|never ?mind|nothing of (?:it|that)|(?:drop|scrap|leave) (?:it|that|all of it)|throw (?:it|that) away|not at all)\b\W*)+$", re.I)  # and nothing else
 HEARD = "THE USER SAYS, WHILE YOU WORK"  # so the server hands on what they said on the page or with tell.cmd
 ASKS = re.compile(r"^\W*(?:what|which|who|where|why|when|how|is|are|was|were|does|did|do you)\b", re.I)  # a question, and no wish
+ENOUGH, MOST_TIME = 95, 12 * 60  # percent of what was asked for, and seconds since the wish: then the program asks for nothing more that is missing
 MENDS = 3              # so many things it may change after it looked at what it made
 SMALL = 28000          # tokens: a model that holds fewer gets one picture instead of two
 WARNED = 700            # characters about what went wrong here before
@@ -404,6 +406,7 @@ class Job:
         self.refusal = "", ""  # the last of them: what it was to do, and why it doesn't work
         self.looked, self.mended = 0, 0  # looked: how often it saw what it made, mended: what it changed after the first time
         self.truth, self.after, self.lacked, self.there = closing.Truth(), Counter(), 0, ""  # there: who and what stands in the area now, after: {(tool, area): how often it ran after the check}, lacked: how many parts were missing then
+        self.began, self.tries, self.mending = time.time(), Counter(), False  # tries: {(where it begins, a demand of the user): how often the model was asked for it}, mending: it is asked for one now
         self.offered = {}  # {tool: the calls that its answers wrote out}
         self.unused, self.met = [], Counter()  # unused: [(what was made, the words of the wish that nothing came of)], met: {what went wrong: how often}
 
@@ -456,7 +459,7 @@ class Job:
         if offer := next((one for one in self.offered.get(name, ()) if any(value in one for value in said)), None):
             self.offered[name].remove(offer)
             return False
-        return self.checked and not self.looked and name in self.whole and name != "save_module" and (
+        return self.checked and not self.mending and not self.looked and name in self.whole and name != "save_module" and (
             name in IN_ONE and self.after[name, str(args.get("area", "")).lower() if isinstance(args, dict) else ""] or sum(self.after.values()) >= AFTER * (1 + self.lacked))
 
     def missing(self):
@@ -502,6 +505,7 @@ class Agent:
         self.worked = []  # the libraries that did something in the last call
         self.since = []  # what the user said since the last preview: only their own yes makes it
         self.wished = ""  # the wish that is worked on, in the user's words: the server writes the story of a module with it
+        self.wanted = []  # what the server hears in the wish, each demand with its state in the files, see demands.py
         self.waiting, self.agreed, self.paused = 0, False, False  # waiting: the number of the preview that holds what is new and not made yet, agreed: they said yes to one, and this counts for repairs until they speak again
         self.looks = os.environ.get("AURORA_LOOK", "on") != "off"
         self.followed = False  # the page in the user's browser was opened
@@ -600,7 +604,8 @@ class Agent:
     def ending(self, job, answer):
         """The last words of a wish that built something: what the steps answered, and of the model's own words only a question that the user has to answer"""
         asks = closing.question(answer)
-        return " ".join(filter(None, (job.truth.told(bool(self.waiting), [what.split(" (")[0] for what in job.missing()]) or ("" if asks else answer), asks)))
+        return " ".join(filter(None, (job.truth.told(bool(self.waiting), [what.split(" (")[0] for what in job.missing()]) or ("" if asks else answer),
+                                      demands.short(self.wanted) if job.did & BUILT and any(one.state in (demands.MISSING, demands.WRONG) for one in self.wanted) else "", asks)))
 
     def gives_up(self, job, doing, why):
         """The model wants the same again and again that has failed. The program ends the wish then, and says what stood in the way"""
@@ -902,7 +907,28 @@ class Agent:
 
     async def server(self, name, args, **more):
         """Calls a tool of the server. The user's own wish goes along, so no model has to repeat it"""
-        return await self.client.call_tool(name, args, **more, **({"meta": {"wish": self.wished}} if self.wished else {}))
+        answer = await self.client.call_tool(name, args, **more, **({"meta": {"wish": self.wished}} if self.wished else {}))
+        if (rows := ((getattr(answer, "meta", None) or {}).get("aurora") or {}).get("demands")) is not None:
+            self.wanted = demands.read(rows)
+        return answer
+
+    def asks_for_more(self, job):
+        """What of the wish is still missing goes to the model in small groups, in the order in which things are made, at most three times and each time another way. The program keeps the list, for a
+        small model forgets half of thirty demands. -> whether there is something to do"""
+        met, of = demands.counted(self.wanted)
+        job.mending = False
+        if self.fast or not job.did & BUILT or demands.share(met, of) >= ENOUGH or time.time() - job.began > MOST_TIME or not (some := demands.next_ones(self.wanted, job.tries)):
+            return False
+        way = job.tries[some[0].start, some[0].words]
+        job.tries.update((one.start, one.words) for one in some)
+        job.mending, job.refused = True, 0
+        some = some if way < 1 else some[:2]
+        lines = "\n".join(f"- {one.words}" + (f" (of {one.about})" if one.about else "") + (f": {one.why}" if one.why else "") + (f". {one.how}" if one.how and way < 2 else "") for one in some)
+        ways = ("Do them now, all people in ONE make_person call with a line for each.", "Your last try did not bring them. Do it another way now, one call for each. Who is there already is changed by the name and never made again.",
+                "Two ways failed. Make the nearest thing that works, or leave it out and say in one sentence why it can't be done.")
+        self.messages.append({"role": "user", "content": f"(No new wish. The files show that this part of my wish isn't there as I said it:\n{lines}\n{f'The area is {job.area}. ' if job.area else ''}{ways[way]} Leave all the rest as it is.)"})
+        self.screen.note(f"  {met} of {of} are there. Still to do: {', '.join(one.words for one in some)}")
+        return True
 
     def wishes(self, words, more=False):
         """What was wished, from what they say now. A mere yes or no is no wish. more: it belongs to the one before, as do the answer to a question and what they say to a preview"""
@@ -1167,6 +1193,9 @@ class Agent:
                 self.messages.append({"role": "user", "content": asks})
                 continue
             await self.fill(job)
+            if self.asks_for_more(job):
+                answer["content"] = "Done."
+                continue
             pictures, there = await self.shown_it(job)
             if pictures:
                 job.looked, answer["content"] = job.looked + 1, "Done."
