@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 214 | 2026-12-25 | [Each module has a story that goes on](0214-each-module-has-a-story-that-goes-on.md) |
 | 213 | 2026-12-25 | [Is anything slower? Each push is measured against the one before](0213-is-anything-slower-each-push-is-measured-against-t.md) |
 | 212 | 2026-12-25 | [A crowd has many faces](0212-a-crowd-has-many-faces.md) |
 | 211 | 2026-12-25 | [Silver heads and lost bodies are found](0211-silver-heads-and-lost-bodies-are-found.md) |
