@@ -1735,7 +1735,7 @@ def module_haks():
 
 
 def module_tlk():
-    return content.in_module(session.check)[1] if session and session.module.exists() else ""
+    return next((file[:-4] for file in reversed(owntext.over) if file.endswith(".tlk")), "") or (content.in_module(session.check)[1] if session and session.module.exists() else "")
 
 
 palette.own = lambda number: owntext.text(module_tlk(), number)
@@ -3210,11 +3210,11 @@ def on_stage(one):
     before, last = (session, dry, calm), [*LAST]
     session, calm = rehearsal.OnStage(one, own_files(), module_haks(), tileset_named, DATA), True
     dry, recipes.now, LAST[:] = session.files, one.number, one.last or last
-    terrain.over = dry
+    terrain.over = owntext.over = dry
     try:
         yield session
     finally:
-        (session, dry, calm), terrain.over, recipes.now, LAST[:] = before, {}, 0, last
+        (session, dry, calm), terrain.over, owntext.over, recipes.now, LAST[:] = before, {}, {}, 0, last
 
 
 def acted(name, values):
@@ -3356,6 +3356,9 @@ def shown_so_far(one, new, said, before, late=0, whole=False):
             for area in new.areas[:1]:
                 scene, notes = area_seen(on, stage.plan, area, following.areas_in(before).get(area), new.ground)
                 said, todo = said + notes, [*todo, (stage.plan.shown(area), scene)]
+            if not todo and (own := library_tool(one.steps[-1][0])) and own.sees:  # a spell or a building of a tileset is no blueprint and stands nowhere yet: its library knows how it looks
+                scene, title, _ = own.sees(**called_so(*one.steps[-1]))
+                todo.append((title, scene))
         except (ToolError, ValueError, KeyError, IndexError, OSError) as err:
             told.append(f"No picture: {brief_of(err)}")
     for n, (title, scene) in enumerate(todo):

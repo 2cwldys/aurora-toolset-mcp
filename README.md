@@ -287,7 +287,9 @@ The agent's own thinking comes on top.
 
 <img src="docs/images/preview.jpg" alt="The preview page in a browser, twice. On the left a red skinned tiefling in black armor with a glowing axe, and a list of movements to play. On the right a planned village with a mill, an inn, a barn, a field, roads and a shore" width="100%">
 
-Your browser opens and shows it as the game will draw it, with its movements, its glow and its light.<br>
+Whatever is new opens in your browser first, without your asking.<br>
+You see it as the game will draw it, with its movements, its glow and its light.<br>
+A hall, its king, his servants and their words are one preview, with one question at the end.<br>
 **Nothing is in your module yet.** It goes in after your yes, and then into a copy.<br>
 Your own file stays as it is until you tested that copy and agree.
 
@@ -320,7 +322,9 @@ Leave the page open: after each step it shows the area as it is now, with everyt
 
 > [!TIP]
 > **It saves time and tokens.** A preview takes seconds and no toolset.<br>
-> Don't want a page to open? Say *"don't open the browser"*, and your agent remembers it.
+> Something should be different? Say it, and only that changes.<br>
+> Don't want a page to open? Say *"don't open the browser"*, and your agent remembers it.<br>
+> No previews at all? Say *"no preview page"*, and everything is made at once.
 
 <img src="docs/images/unify.webp" alt="Unify your passion with the machine. Build worlds unlike ever before. A white-haired spellblade in a purple robe stands below an arcane machine of gears and runes; two rays of light strike his temples, and his eyes begin to glow" width="100%">
 

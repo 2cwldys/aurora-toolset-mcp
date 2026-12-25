@@ -29,7 +29,7 @@ SEEN = {".utc": ("Appearance_Type", "Phenotype", "Gender", "BodyPart_", "xBodyPa
         ".uti": ("BaseItem", "ModelPart", "xModelPart", "ArmorPart_", "xArmorPart", "Cloth", "Leather", "Metal"), ".utp": ("Appearance", "VisTransform"), ".utd": ("Appearance", "GenericType", "VisTransform")}
 # How the answers of tools are said while nothing is made
 INSTEAD = ((r"\b(?:OK, made|Made|OK), (?:and )?saved: |\b(?:OK, made|Made) and saved: |\bOK, saved: ", "Shown: "), (r" and saved, nothing more to do\b", ""), (r"\b(?:Set and saved|Linked and saved)\b", "Set"),
-           (r"\bSaved (?=[\w'\"]+:)", "Shown: "), (r"\bis saved, with\b", "is ready, with"), (r"(?m)^(?:Made|Changed) (?=[^\n]*?, blueprint \w+)", "Shown: "), (r"\bPlaced in (?=\w)", "In "))
+           (r"\bSaved (?=[\w'\"]+:)", "Shown: "), (r"\bis saved, with\b", "is ready, with"), (r"(?m)^(?:Made|Changed) (?=[^\n]*?, blueprint \w+|the \w+ [A-Z])", "Shown: "), (r"\bPlaced in (?=\w)", "In "))
 
 
 class Later(AttributeError):
@@ -153,7 +153,7 @@ def code_of(name):
 
 def in_short(tool, given):
     """A call as one says it: "new area Castle Dining Hall" """
-    what = next((str(given[key]) for key in ("who", "what", "name", "area") if isinstance(given.get(key), str) and given[key].strip()), "")
+    what = next((str(given[key]) for key in ("who", "what", "name", "area", "title", "base") if isinstance(given.get(key), str) and given[key].strip()), "")
     if tool == "place":
         what = ", ".join(str(thing.get("what")) for thing in given.get("things") or ())
     if tool in ("make_person", "make_thing") and given.get("name"):

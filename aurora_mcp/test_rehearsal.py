@@ -4,6 +4,7 @@ import json
 import os
 import time
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 import test_harness as base  # first: it keeps the tests away from the user's own files
@@ -295,6 +296,17 @@ class Wishes(base.WithToolset):
         with mock.patch.object(aurora_mcp.Driver, "save", lambda drv: (True, "Saved.")):
             text = self.fine("save_module")
         self.assertIn("Preview 1 is only shown so far, nothing of it is in the module", text)
+
+    def test_what_stands_nowhere_is_shown_by_its_library(self):
+        def spell(what, name="", hak="my_things"):
+            aurora_mcp.dry["spells.2da"] = what.encode()  # neither a blueprint nor an area
+            return "Made the spell Ice Burst: row 840"
+        own = SimpleNamespace(do=spell, sees=lambda what, name="", hak="my_things": (f"light of {what}", "Ice Burst", ["..."]), in_hak=False, tags=False)
+        with mock.patch.object(aurora_mcp, "library_tool", lambda name: own if name == "make_rule" else None):
+            text = self.fine("make_rule", what="blue fire")
+        self.assertIn("Preview 1: 1. rule blue fire.\nShown: the spell Ice Burst: row 840", text)
+        self.assertEqual((self.pages, self.recipes.get()["title"]), (["light of blue fire"], "Ice Burst"))
+        self.untouched()
 
     def test_its_own_hak_needs_no_second_call(self):
         self.camp()
