@@ -6,11 +6,11 @@ call: make_person(who="Elira: an elf wizard in a blue robe, level 5, who knows I
 call: place(area="Frosthold", things=[{"kind": "placeable", "what": "Barrel", "next_to": "Elira"}])
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS, rules make_rule, rules shelf.GIVERS, villages jobs.ALIKE, villages jobs.MORE
-accepted: after update 129, 2026-12-25, 85a58da0: the first one
 accepted: after update 160, 2026-12-25, 8adcd6f4: the first line names the hak that was written into
 accepted: after update 160, 2026-12-25, ae9e2bfa: in the palette people stand among their own, not all under Humans
 accepted: after update 217, 2026-12-25, 96079eb9: levels bring the feats that the game recommends for the class and allows, also on paper
 accepted: after update 225, 2026-12-25, 3d0f809e: players begin at the way in that the plan tells, no longer in the middle
+accepted: after update 234, 2026-12-25, b60ad453: two changes came together: the feats that the game recommends, and players begin at the way in
 ---
 said 1
   - Made and saved: frosthold (Frosthold), Rural, 8 x 8 tiles

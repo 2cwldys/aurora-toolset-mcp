@@ -5,6 +5,7 @@ shows: life jobs.FINISHES, rooms shelf.PLANNERS
 accepted: after update 115, 2026-12-25, 03b82eef: the first one
 accepted: after update 225, 2026-12-25, d2f5528b: what nobody could use is told as LEFT OVER, with who may know it
 accepted: after update 225, 2026-12-25, 76d49796: players begin at the way in that the plan tells, no longer in the middle
+accepted: after update 234, 2026-12-25, 9f6bb0a0: two changes came together: LEFT OVER is told, and players begin at the way in
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Rural, 16 x 16 tiles
