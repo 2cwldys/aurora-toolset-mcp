@@ -12,6 +12,8 @@ from terrain import TILE, buildings
 AROUND = ((0, 1), (1, 1), (1, 0), (0, 0))  # corners of a tile, clockwise from the northwest
 SIDES = ((0, 1), (1, 0), (0, -1), (-1, 0))  # north, east, south, west: the order of its edges
 SIDE_NAMES = ("north", "east", "south", "west")
+LIKE = {"paint": '"what": "Water", "box": [2, 2, 5, 5]', "path": '"what": "Road", "tiles": [[0, 2], [7, 5]]', "rooms": '"what": "a hall and three small chambers"', "mood": '"what": "stormy night"',
+        "light": '"what": "torchlight", "room": 1', "look": '"what": "trees", "box": [2, 2, 5, 5]', "erase": '"tiles": [[4, 3]]', "remove": '"tiles": [[4, 3]]', "size": '"what": "20 x 16"'}  # for who left something out
 
 
 def edge(x, y, side):
@@ -312,7 +314,8 @@ class Land:
             try:
                 self._step(step, notes)
             except (ValueError, KeyError, TypeError) as err:
-                raise ValueError(f"Step {number}: {f'{err} is missing' if isinstance(err, KeyError) else err}. Nothing was changed.") from err
+                like = f'{err} is missing, such as {{"do": "{step.get("do")}", {LIKE.get(step.get("do"), LIKE["paint"])}}}' if isinstance(err, KeyError) else err
+                raise ValueError(f"Step {number}: {like}. Nothing was changed.") from err
         for thing in self.extras:
             if why := self.group_problem(self.group_of(thing), thing["x"], thing["y"], thing["turns"], exact=True):
                 raise ValueError(f"A later step takes the ground from {thing['what']} at tile ({thing['x']}, {thing['y']}): {why}. Nothing was changed.")
@@ -372,6 +375,8 @@ class Land:
 
     def _step(self, step, notes):
         do = step["do"]
+        if not step.get("what") and (said := next((step[key] for key in ("value", "text", "words", "name") if step.get(key)), None)):  # what small models call it
+            step = {**step, "what": said}
         if do == "paint":
             self.paint(self._corners(step), self._name(step["what"], self.set.terrains))
         elif do in ("raise", "lower"):
