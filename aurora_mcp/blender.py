@@ -25,6 +25,7 @@ import outside
 import progress
 import turns
 
+TRIES = 3  # to start it: the bridge sometimes looks for its line to Blender a moment too early
 OLDEST = 4, 2  # the first Blender that the bridge can work in
 IDLE = 120  # seconds without work after which it ends. It starts within two
 START = 120
@@ -201,6 +202,8 @@ class Blender:
             self.process.wait(10)
         except subprocess.TimeoutExpired:
             pass
+        if self.pid and os.environ.get("LOCALAPPDATA"):  # its entry in the list of the bridge: a later Blender may get the same number, and nobody would answer there
+            Path(os.environ["LOCALAPPDATA"], "rust-blender-mcp", "instances", f"{self.pid}.json").unlink(missing_ok=True)
 
 
 # ---- when it may work ------------------------------------------------------------------------------------------------------------
@@ -221,12 +224,18 @@ def begun():
     program_, bridge_ = there()
     progress.say("Blender starts, without a window")
     env = {name: value for name, value in turns.inside().items() if name not in OWN} | {"BLENDER_PATH": str(program_), "BMCP_EXEC": "guarded", "BMCP_FACTORY_STARTUP": "true"}
-    try:
-        own = Blender([str(bridge_)], env)
-    except (ValueError, OSError) as err:  # a fault of the installation: the user has to know which program it was
-        if isinstance(err, Stopped) and err.args[0] == not_now():
-            raise
-        raise ValueError(f"Blender doesn't start: {str(err).splitlines()[0]} It was {program_}, and 4.2 is the oldest that works. Ask the user to start it once by hand, and to run "
+    for number in range(1, TRIES + 1):
+        try:
+            own = Blender([str(bridge_)], env)
+            break
+        except (ValueError, OSError) as err:
+            if why := not_now():
+                raise Stopped(why) from None
+            if number < TRIES:
+                time.sleep(0.5)
+                continue
+            fault = str(err).splitlines()[0]  # a fault of the installation: the user has to know which program it was
+        raise ValueError(f"Blender doesn't start: {fault} It was {program_}, and 4.2 is the oldest that works. Ask the user to start it once by hand, and to run "
                          f"rust-blender-mcp doctor, which looks for the fault. {MISSING}") from None
     threading.Thread(target=watch, args=(own,), daemon=True).start()
     return own

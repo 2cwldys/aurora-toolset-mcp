@@ -122,6 +122,21 @@ class OwnBlender(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "doesn't start: Blender exited during startup.*blender.exe.*4.2 is the oldest.*rust-blender-mcp doctor.*Nothing was changed"), blender.at_work("a chest"):
             pass
         self.assertIsNone(blender.one)
+        self.assertEqual(len(self.starts), blender.TRIES)
+
+    def test_a_start_that_fails_once_is_tried_again_and_its_entry_is_gone_at_the_end(self):
+        """"The system cannot find the file specified. (os error 2)", with Blender in its place: the 9B never asked for it again after that"""
+        good = BRIDGE.replace("child = None", f"import pathlib; first = pathlib.Path({str(self.home / 'first')!r}); again = first.exists(); first.touch(); child = None")
+        (self.home / "bridge.py").write_text(good.replace('text = f"Blender 5.3', 'bad = not again; text = "The system cannot find the file specified. (os error 2)" if bad else f"Blender 5.3'), "utf-8")
+        os.environ["LOCALAPPDATA"] = str(self.home)
+        with blender.at_work("a chest") as own:
+            self.assertEqual(own.python("2"), "2 in True")
+            entry, other = (self.home / "rust-blender-mcp" / "instances" / f"{n}.json" for n in (own.pid, own.pid + 1))
+            entry.parent.mkdir(parents=True)
+            entry.touch()
+            other.touch()
+        blender.end()
+        self.assertEqual((len(self.starts), entry.exists(), other.exists()), (2, False, True))
 
     def test_beside_a_game_it_ends_and_none_is_started(self):
         with mock.patch.object(blender.time, "sleep", lambda seconds, real=time.sleep: real(min(seconds, 0.05))):
