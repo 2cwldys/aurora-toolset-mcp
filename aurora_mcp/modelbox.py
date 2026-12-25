@@ -17,6 +17,7 @@ import gamesounds
 import glb
 import hakbox
 import mender
+import modeltext
 from module_check import load_gff
 from terrain import found_file
 from tilebook import base as game
@@ -852,8 +853,23 @@ def suit(path, repair=True):
     return out, said
 
 
-def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=None, about=None, tables=None, repair=True, was=None, also=()):
-    """-> ({file: bytes}, [what to say], [parts], its icon). was: the blueprint of the armor that this changes, also: names of files that the same step brings"""
+SKELETON = ("rootdummy", "torso_g", "lbicep_g", "lforearm_g", "rbicep_g", "rforearm_g", "pelvis_g", "lthigh_g", "lshin_g", "rthigh_g", "rshin_g")  # the bones that the robes of the game follow
+
+
+def draped(name, body, whole, sheet):
+    """The .mdl of a robe: a mesh around the whole body `body`, whose links name bones of SKELETON"""
+    top, nodes = body.lower(), []
+    row = lambda words, usual: " ".join(f"{float(v):.6g}" for v in (words or usual))
+    for n in modeltext.read(game()[f"{body}.mdl"]).nodes:
+        if n.name.lower() in SKELETON:
+            nodes.append(f"node dummy {n.name}\n  parent {name if n.parent.lower() == top else n.parent}\n  position {row(n.values.get('position'), (0, 0, 0))}\n  orientation {row(n.values.get('orientation'), (0, 0, 0, 0))}\nendnode")
+    if missing := {bone.lower() for links in whole.links for bone in links} - {*SKELETON}:
+        raise ValueError(f"A robe can't follow {', '.join(sorted(missing))}. Its bones are {', '.join(SKELETON)}")
+    return model(name, [*nodes, mesh(whole, "Robe_Skin", name, sheet)], over=f"{body[:3]}0")
+
+
+def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=None, about=None, tables=None, repair=True, was=None, also=(), robe=None):
+    """-> ({file: bytes}, [what to say], [parts], its icon). robe: ({body: Part around all of it, with links to bones of SKELETON}, which parts it hides, as the columns of parts_robe.2da), was: the blueprint of the armor that this changes, also: names of files that the same step brings"""
     code, colors = short(code), checked_colors(colors, haks)
     if not 0 <= ac <= 8:
         raise ValueError("ac is 0 (clothes) to 8 (full plate): it also decides the weight, the penalties and the most dexterity that counts")
@@ -902,7 +918,26 @@ def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=
         hakbox.change_table(table, [{"row": number, "set": {"COSTMODIFIER": 0, "ACBONUS": f"{ac if part == 'chest' else 0.01:.2f}"}}])
         files[f"parts_{BODY[part][1]}.2da"] = table.data()
         values[f"ArmorPart_{BODY[part][2]}"] = gff.Byte(number)
-    look, icon_page = armor_icons(seen, colors, number)
+    if robe:
+        cloths, hides = robe
+        own = before.get("ArmorPart_Robe", 0) if f"pmh0_robe{before.get('ArmorPart_Robe', 0):03}.mdl" in hakbox.files_of(mine, missing=()) else 0
+        row = own or next(n for n in (number, *range(180, 0, -1)) if not any(f"{body}_robe{n:03}.mdl" in names for body in BODIES))
+        for sex in "mf":
+            sheet_name = f"p{sex}h0_robe{row:03}"
+            whole, picture, numbers = worn([cloths[f"p{sex}h0"]], sheet_name)
+            files |= picture
+            dyes |= numbers is not None
+            files |= {f"{body}_robe{row:03}.mdl": draped(f"{body}_robe{row:03}", body, cloths[body], sheet_name) for body in BODIES if body[1] == sex}
+            if sex == "m":
+                many += len(whole.faces)
+                seen.append(("robe", whole.moved(FACING, FACING), numbers))
+        table = read("parts_robe")
+        while row >= len(table.rows):
+            hakbox.change_table(table, [{"row": "new", "set": {"COSTMODIFIER": 0}}])
+        hakbox.change_table(table, [{"row": row, "set": {"COSTMODIFIER": 0, "ACBONUS": "0.01", **{column: int(column in hides) for column in table.columns if column.startswith("HIDE")}}}])
+        files["parts_robe.2da"] = table.data()
+        values["ArmorPart_Robe"] = gff.Byte(row)
+    look, icon_page = armor_icons(seen, colors, number, {"robe": values.get("ArmorPart_Robe", number)})
     files |= look
     like = over or ("nw_aarcl004" if ac > 3 else "nw_cloth022")
     kept = gff.read(io.BytesIO(original_blueprint(f"{like}.uti")))[0]
@@ -916,7 +951,7 @@ def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=
         said.append(f"Not modeled, so as on {like}: {', '.join(f"{p} {kept.get('ArmorPart_' + BODY[p][2], 0)}" for p in missing)}.")
     if dyes:
         said.append("It takes the colors of the item: they are chosen in its properties in the toolset, or with colors here.")
-    return files, said, [in_colors(w, n, colors) for _, w, n in seen], icon_page
+    return files, said, [in_colors(w, n, colors) for p, w, n in seen if not robe or f"HIDE{p.upper()}" not in robe[1]], icon_page
 
 
 PIECES = {"neck": "neck", "torso": "chest", "belt": "belt", "pelvis": "pelvis", "shoulder": "shor", "bicep": "bicepr", "forearm": "forer", "hand": "handr",
@@ -982,14 +1017,14 @@ def pieces(piece, woman=False, haks=(), side=112, across=10):
     return page, [n for n, _ in looks], protects
 
 
-def armor_icons(seen, colors, number):
+def armor_icons(seen, colors, number, own=None):
     """The icon is put together from those of the parts, for men and women: -> ({file: bytes}, how all of it looks)"""
     from PIL import Image
-    order = ("pelvis", "chest", "belt", "shol", "shor")
+    order = ("pelvis", "robe", "chest", "belt", "shol", "shor")
     shown, files, whole = sorted((s for s in seen if s[0] in order), key=lambda s: order.index(s[0])), {}, Image.new("RGBA", (64, 128))
     frame = [w for _, w, _ in shown]
     for part, w, numbers in shown:
-        name = f"_{part}{number:03}"
+        name = f"_{part}{(own or {}).get(part, number):03}"
         if numbers is None:
             piece = icon([w], (56, 80), (0, 0), frame)
             page = Image.new("RGBA", (64, 128))

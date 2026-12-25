@@ -2,6 +2,7 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import glb
@@ -52,6 +53,15 @@ class Bending(unittest.TestCase):
         for has, why in (({"soft": [1] * 6, "links": [{"m": 1}] * 6}, "only one of both"), ({"soft": [1] * 5}, "each of its 6 corners"), ({"soft": [2] * 6}, "from 0 to 1")):
             with self.assertRaisesRegex(ValueError, why):
                 node(flap(**has))
+
+    def test_a_robe_hangs_on_the_bones_of_the_body(self):
+        body = modelbox.model("pmx2", [modelbox.dummy("rootdummy", "pmx2", (0, 0, 1)), modelbox.dummy("pelvis_g", "rootdummy", (0, 0, 0.1)), modelbox.dummy("head_g", "rootdummy", (0, 0, 0.6))])
+        with mock.patch.object(modelbox, "game", lambda: {"pmx2.mdl": body}):
+            got = modeltext.from_text(modelbox.draped("pmx2_robe180", "pmx2", flap(links=[{"pelvis_g": 1}] * 6), "pmh0_robe180").decode())
+            self.assertEqual([(n.name, n.parent) for n in got.nodes[1:]], [("rootdummy", "pmx2_robe180"), ("pelvis_g", "rootdummy"), ("Robe_Skin", "pmx2_robe180")])  # not the head
+            self.assertEqual((got.over, got.nodes[-1].kind), ("pmx0", "skin"))
+            with self.assertRaisesRegex(ValueError, "can't follow tail"):
+                modelbox.draped("pmx2_robe180", "pmx2", flap(links=[{"tail": 1}] * 6), "pmh0_robe180")
 
 
 if __name__ == "__main__":
