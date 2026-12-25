@@ -197,11 +197,10 @@ class Module(plans.Still):
             for code, fields in own.items():
                 name = next((text for field in ("FirstName", "LocName", "LocalizedName") for text in getattr(fields.get(field), "entries", {}).values()), code)
                 row = gff.Struct(0, NAME=gff.CExoString(name), RESREF=gff.ResRef(code), **({"CR": gff.Float(fields.get("ChallengeRating", 0))} if kind == "creature" else {}))
-                folder = by_number.get(int(fields.get("PaletteID", -1)))
-                if folder is None:
-                    tree.append(row)
-                else:
+                if folder := by_number.get(int(fields.get("PaletteID", -1))):
                     folder["LIST"] = gff.List([*folder.get("LIST", []), row])
+                elif not {*by_number} - {-1}:  # the palette of a made-up game may have no folders. Else the toolset shows it nowhere, and says nothing
+                    tree.append(row)
             self.check.kept[f"{file}palcus.itp"] = packed(gff.Struct(0xFFFFFFFF, MAIN=gff.List(tree)), FileMagic(b"ITP "))
 
 

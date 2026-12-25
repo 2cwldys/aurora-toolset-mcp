@@ -26,6 +26,7 @@ import hakbox
 import kept
 import modeltext
 import online
+import palette
 import paper
 import scenes
 import shelf
@@ -90,6 +91,14 @@ class OnPaper(unittest.TestCase):
                               ('write_script(name="hello", code="void main() {}")', "in a window of the toolset .*, and a module on paper has none")):
                 with self.assertRaisesRegex(ToolError, why):
                     ask(module, call)
+
+    def test_paper_hides_what_the_toolset_hides(self):
+        """A blueprint whose folder of the palette doesn't exist is shown nowhere there. On paper it stood at the top, so nobody noticed"""
+        small = world()
+        small.files["creaturepalstd.itp"] = packed(gff.Struct(0xFFFFFFFF, MAIN=gff.List([gff.Struct(0, NAME=gff.CExoString("Canine"), ID=gff.Byte(7), LIST=gff.List([]))])), FileMagic(b"ITP "))
+        with paper.opened(small) as module:
+            module.take({f"{code}.utc": paper.prints("creature", {code: name}, PaletteID=gff.Byte(folder))[f"{code}.utc"] for code, name, folder in (("wolf_a", "Gray Wolf", 7), ("wolf_b", "Lost Wolf", 254))})
+            self.assertEqual([row["path"] for row in palette.rows("creature", module.files()) if row["tab"] == "Custom"], [["Canine", "Gray Wolf"]])
 
     def test_what_is_new_waits_for_a_yes(self):
         """As for a user who looks at everything first"""

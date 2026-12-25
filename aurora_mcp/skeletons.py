@@ -9,6 +9,7 @@ import glb
 import hakbox
 import modelbox
 import moves
+import palette
 from gamepictures import read_picture
 from modelbox import FACING, field, game
 from moves import Bone
@@ -154,10 +155,16 @@ def found(table, wanted):
 
 @functools.lru_cache
 def blueprints():
-    """{appearance: a blueprint of the game with it}"""
+    """{appearance: a blueprint of the game with it}. None of those that only spells and rangers call: their folder of the palette doesn't exist, so a copy of one would be seen
+    nowhere, and nobody could place it"""
+    try:
+        folders = {*palette.folders("creature", {}).values()}
+    except ValueError:  # a made-up game without a palette
+        folders = ()
     out = {}
     for name in sorted((n for n in game() if n.endswith(".utc")), key=lambda n: (not n.startswith("nw_"), n)):
-        out.setdefault(field(game()[name], "Appearance_Type")[0], name[:-4])
+        if not folders or field(game()[name], "PaletteID")[0] in (None, *folders):
+            out.setdefault(field(game()[name], "Appearance_Type")[0], name[:-4])
     return out
 
 

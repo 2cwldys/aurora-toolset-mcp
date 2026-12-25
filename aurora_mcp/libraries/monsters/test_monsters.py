@@ -16,6 +16,7 @@ import hakbox  # noqa: E402
 import modelbox  # noqa: E402
 import monsters  # noqa: E402
 import moves  # noqa: E402
+import palette  # noqa: E402
 import skeletons  # noqa: E402
 from test_harness import HOME, glb_of, template  # noqa: E402
 
@@ -106,6 +107,17 @@ class Monsters(base.WithToolset):
             self.assertEqual(rows[skeletons.found(table, said)], label, said)
         with self.assertRaisesRegex(ValueError, "No creature 'Giant' that is one whole model. Similar: Spider_Giant, Giant_Fire"):  # it might be either
             skeletons.found(table, "Giant")
+
+    def test_its_example_is_one_that_the_palette_shows(self):
+        """A wolf's abilities came from the one that a ranger calls, and with them a folder of the palette that doesn't exist. So the new wolf was in no palette, and nobody could place it"""
+        beast = lambda body, folder: template("UTC ", Appearance_Type=gff.Word(body), PaletteID=gff.Byte(folder))
+        there = {"nw_ac_wolf01.utc": beast(1, 254), "nw_wolf.utc": beast(1, 7), "nw_wolfwint.utc": beast(1, 7), "x2_s_horror.utc": beast(2, 253), "x0_bat.utc": beast(3, 6)}
+        shelves = lambda *numbers: base.as_gff(base.struct(MAIN=gff.List([gff.Struct(0, NAME=gff.CExoString(f"Folder {n}"), ID=gff.Byte(n), LIST=gff.List([])) for n in numbers])), b"ITP ")
+        self.addCleanup(skeletons.blueprints.cache_clear)
+        for numbers, wanted in (((6, 7), {1: "nw_wolf", 3: "x0_bat"}), ((), {1: "nw_ac_wolf01", 2: "x2_s_horror", 3: "x0_bat"})):  # a made-up game may have no folders
+            skeletons.blueprints.cache_clear()
+            with mock.patch.object(skeletons, "game", lambda: there), mock.patch.object(palette, "found_file", lambda name, haks=(): (shelves(*numbers), "")):
+                self.assertEqual(skeletons.blueprints(), wanted)
 
 if __name__ == "__main__":
     unittest.main()
