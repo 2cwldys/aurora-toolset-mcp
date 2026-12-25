@@ -1194,7 +1194,7 @@ class Jobs:
 
     def called_so(self, area, name, rows):
         """The rows (name, ...) of what stands in an area that have this name. If none has, the buildings that libraries take for the word: for "tavern" the inn that stands there"""
-        if hits := best(rows, [name], lambda row: row[:1]):
+        if (hits := best(rows, [name], lambda row: row[:1])) or f"{area}.are" not in self.drv.check.files():
             return hits
         land, kin = self.land(area), {}
         while (entry := next(filter(None, (alike(land, name, [{"name": one} for one in kin]) for alike in ALIKE)), None)) and (one := land.set.groups[entry["group"]]["name"]) not in kin:

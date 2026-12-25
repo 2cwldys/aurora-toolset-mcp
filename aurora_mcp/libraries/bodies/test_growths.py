@@ -68,8 +68,7 @@ class Words(unittest.TestCase):
         import shelf
 
         shelf.load()
-        import people  # another library's: it is found when the shelf is open
-
+        import people  # a library of its own, which the shelf has just opened
         heard = next(one.heard for one in shelf.GIVERS if (home := shelf.of(one.heard)) and home.name == "bodies")
         line, wishes = heard("a tiefling with ram horns, in black armor, with a purplish red glowing axe")
         self.assertEqual([*wishes], ["horns"])
