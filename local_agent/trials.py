@@ -453,16 +453,28 @@ def table(rows):
     return "\n".join([*lines, "", f"{right} of {every} right, {sum(row['seconds'] for row in rows)} seconds."])
 
 
+def of_library(name):
+    """The wishes that a library brings along to show that a model can use it, as those in TRIALS"""
+    import shelf
+    shelf.load()
+    if name not in shelf.SHELF:
+        raise SystemExit(f"There is no library {name}. There are: {', '.join(shelf.SHELF)}")
+    if not shelf.SHELF[name].tries:
+        raise SystemExit(f"The library {name} brings no wishes: tries=[...] in its library.py, see docs/ENGINE.md")
+    return [(words, [*checks.items()]) for words, checks in shelf.SHELF[name].tries]
+
+
 def main():
     if sys.argv[1:2] == ["proven"]:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
         return proven.main(sys.argv[2:] or [TALKS])
     parser = argparse.ArgumentParser(description="The same everyday wishes for every model, and what came out right")
-    parser.add_argument("names", nargs="*", help=f"only these: {', '.join(TRIALS)}")
+    parser.add_argument("names", nargs="*", help=f"only these: {', '.join(TRIALS)}, or lib-NAME: the wishes of a library")
     parser.add_argument("--model", default=os.environ.get("AURORA_MODEL"))
     parser.add_argument("--keep", action="store_true", help="the modules stay, to look at them")
     parser.add_argument("--minutes", type=float, default=0, help="at most so long for each of the names; what is left then counts as not done")
     args = parser.parse_args()
+    TRIALS.update({name: of_library(name[4:]) for name in args.names if name.startswith("lib-")})
     if odd := set(args.names) - set(TRIALS):
         parser.error(f"There is no {', '.join(odd)}. There are: {', '.join(TRIALS)}")
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -472,7 +484,7 @@ def main():
         with agent.ollama(None) as host:
             model = agent.Model(args.model or agent.chosen(), host)
             model.check()
-            model.stay, rows = -1, {name: tried(name, model, args.keep, args.minutes) for name in args.names or TRIALS}
+            model.stay, rows = -1, {name: tried(name, model, args.keep, args.minutes) for name in args.names or [*TRIALS]}
     except Problem as err:
         print(f"  {err}")
         return 1

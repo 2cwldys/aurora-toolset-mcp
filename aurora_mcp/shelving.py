@@ -131,6 +131,9 @@ def in_its_sheet(library):
             out.append(f"the part {what!r} doesn't say with which of its tools: {how!r}")
     if library.alive and len(library.alive) != 2:
         out.append('alive has two texts: ["a quest", "make_quest, one sentence"]')
+    for one in library.tries:
+        if not (isinstance(one, tuple) and len(one) == 2 and str(one[0]).strip() and isinstance(one[1], dict) and one[1] and all(callable(check) for check in one[1].values())):
+            out.append(f'tries has wishes with their checks: ("a wish in plain words", {{"a lantern": lambda old, new: bool(new.what(".*lantern"))}}), not {one!r}')
     for one in library.tools:
         name, about, takes = one.do.__name__, inspect.getdoc(one.do) or "", {*inspect.signature(one.do).parameters}
         first = about.split("\n\n")[0]
@@ -145,6 +148,12 @@ def in_its_sheet(library):
         if one.asks and one.asks[0] not in library.online:
             out.append(f"{name} asks for {one.asks[0]!r}, which isn't in online")
     return out
+
+
+def hints(name):
+    """What would be good to have, and is no fault"""
+    library = shelf.SHELF.get(name)
+    return ['no wish shows yet that a local model can use it: tries=[("a wish in plain words", {"what must be right then": check})] in its library.py, see docs/ENGINE.md'] if library and not library.tries else []
 
 
 def around(library, home=HOME):
@@ -182,7 +191,8 @@ LIBRARY = '''"""{Title}: what this library brings along"""
 import {name}
 from shelf import Library
 
-here = Library(__file__, "1.0", "{title} from a sentence", words=r"\\b{pattern}\\b", parts=[["{title}", r"\\b{pattern}\\b", "make_{name}, one sentence for each"]])
+here = Library(__file__, "1.0", "{title} from a sentence", words=r"\\b{pattern}\\b", parts=[["{title}", r"\\b{pattern}\\b", "make_{name}, one sentence for each"]],
+               tries=[("a large red {title}", {{"something new stands there": lambda old, new: len(new.things) > len(old.things)}})])
 
 
 @here.tool()
@@ -292,7 +302,7 @@ When you are done:    runtime\\python.exe aurora_mcp\\shelf.py check {name}""")
         for name in words[1:] or sorted(path.name for path in shelf.FOLDER.iterdir() if path.is_dir() and any(files_in(path))):
             found = check(name)
             wrong += len(found)
-            print(f"{name}: " + ("nothing is missing" if not found else "".join(f"\n  - {one}" for one in found)))
+            print(f"{name}: " + ("nothing is missing" if not found else "".join(f"\n  - {one}" for one in found)) + "".join(f"\n  (Good to have: {one})" for one in hints(name)))
         return 1 if wrong else 0
     print(__doc__)
     return 2

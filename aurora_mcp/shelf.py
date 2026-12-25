@@ -193,10 +193,11 @@ class Place(NamedTuple):
 
 
 class Library:
-    def __init__(self, file, version, what, words="(?!)", parts=(), alive=(), online=None, places=None, settings=None, start="", rule="", needs=()):
+    def __init__(self, file, version, what, words="(?!)", parts=(), alive=(), online=None, places=None, settings=None, start="", rule="", needs=(), tries=()):
         self.folder = Path(file).resolve().parent
         self.name, self.version, self.what, self.words, self.parts, self.alive = self.folder.name, version, what, words, [list(part) for part in parts], [*alive]
         self.online, self.places, self.settings, self.tools = online or {}, places or {}, settings or {}, []  # settings: as settings.KNOWN
+        self.tries = [*tries]  # [("a wish in plain words", {"what must be right then": check(old, new)})]: with them a local model proves that it can use this library, see local_agent/trials.py
         self.needs = tuple(needs)  # other libraries that it uses, by name. They are opened before it
         self.start, self.rule = start, rule  # its strongest tools: in a line of guide start, and in one that a local model hears in each talk
         self.guides = {path.stem: path for path in sorted((self.folder / "guides").glob("*.md"))}

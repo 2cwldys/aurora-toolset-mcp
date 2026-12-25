@@ -982,6 +982,15 @@ class Trials(unittest.TestCase):
         self.assertEqual(asyncio.run(go()), ["a hall", True, False, "yes, make it", False, "show me a king", False, "a cloak", "/quit"])
         self.assertEqual(len(typist.rows), 3)
 
+    def test_the_wishes_of_a_library_are_typed_as_all_others(self):
+        import shelf
+        check = lambda old, new: True
+        with mock.patch.object(shelf, "load"), mock.patch.object(shelf, "SHELF", {"lamps": SimpleNamespace(tries=[("a lamp", {"it is there": check})]), "oils": SimpleNamespace(tries=[])}):
+            self.assertEqual(self.trials.of_library("lamps"), [("a lamp", [("it is there", check)])])
+            for name in ("oils", "wicks"):
+                with self.assertRaises(SystemExit):
+                    self.trials.of_library(name)
+
     def test_what_the_model_saw_is_kept_beside_the_talk(self):
         log = self.folder / "log"
         log.mkdir()
