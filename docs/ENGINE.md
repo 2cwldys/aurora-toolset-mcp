@@ -65,6 +65,10 @@ A new blueprint and a changed area are drawn by themselves. For all else, such a
 `Net` has `line` (as it stands in `permissions.txt`), `about` (after "It may"), `question` (with `{words}`), `hosts` (the only addresses that are asked), `who` (what it calls itself there) and
 `instead` (what can be done after a no). `Place` has `repository`, `inside`, `kind`, `about` and `answer`, which is a function `answer(text, haks, notes, data) -> text` instead of files.
 
+## A long step says how far it is
+What takes more than a few seconds tells it: `progress.say("two guards at the gate", 3, 12)`, the third of twelve, or only `progress.say("The toolset starts")`. Claude's window shows that under the tool that runs, and the
+local agent's window beside the step. Who hears it is the engine's business. If nobody does, nothing happens, so say it freely.
+
 ## Heavy programs wait for their turn
 Blender, an upscaler or anything else that works the processor hard for more than a few seconds is started with `turns.run(command, "what it is", seconds, folder)`. It gives what `subprocess.run` gives.
 Then it stands in the one line for this computer and keeps to the user's `limits.ini`: 2 big tasks and 3 small ones at a time. Never start such a program past it.
@@ -157,6 +161,7 @@ Import these files by their name, as any other.
 | `online.py` | `fetch(url, most, what="oil")`: the only way online. It asks the permission and the `hosts` of that `Net` |
 | `settings.py` | `of(name)`: what the user chose |
 | `worlds.py` | The palette of the user's world, for what a wish leaves open. See below |
+| `progress.py` | `say(words, done, total)`: how far a long step is, see above |
 | `footprint.py` | `same(one, other)`: whether two files differ in more than the line that says which version made them. The engine writes that line, with the name and version of your library. Never write one yourself |
 
 ## The user's world

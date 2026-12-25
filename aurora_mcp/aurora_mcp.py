@@ -20,6 +20,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Annotated, Any, Literal, NotRequired, get_args
 
+import anyio
 from pydantic import BaseModel, Field
 from typing_extensions import TypedDict
 
@@ -73,6 +74,7 @@ from land import Land
 from module_check import digest, load_gff, normal_code, objects_in, packed
 import popups
 import preview as pictures_of
+import progress
 import reference
 import rehearsal
 import release
@@ -220,6 +222,11 @@ def slim(shape):
     return kept
 
 
+def far(call):
+    """Tells the client that waits for this call how far it is -> for progress.py, or None if nobody can hear it"""
+    return progress.rising(lambda *so_far: anyio.from_thread.run(call.report_progress, *so_far)) if call else None
+
+
 def tool(fn, library=None):
     """One action at a time, with errors the model can actually read. Every tool is read again in every talk, so what comes after an empty line in its description
     is only given by guide(its name). library: whose it is, None: the engine's"""
@@ -228,9 +235,9 @@ def tool(fn, library=None):
     usual = {name: one.default for name, one in inspect.signature(fn).parameters.items() if one.default is not one.empty}
 
     @functools.wraps(fn)
-    def run(*args, permission=None, **kwargs):
+    def run(*args, permission=None, call=None, **kwargs):
         global fast_until
-        with lock:
+        with lock, progress.told_to(far(call)):
             if fast_until and time.time() > fast_until:  # it was forgotten: the next request starts at the normal pace
                 set_pace(False)
             given, begun = {**dict(zip(names, args)), **kwargs}, time.time()
@@ -287,11 +294,13 @@ def tool(fn, library=None):
             if said:
                 answer = [*answer, said] if isinstance(answer, list) else f"{answer}{said}"
             return answer
+    along = {"call": Context}  # what the server itself gives along, never the model
     if names:
         ask, form = asks_first(fn)
-        before, how = inspect.signature(fn), Annotated[ElicitationResult[form], Resolve(ask)]
-        run.__signature__ = before.replace(parameters=[*before.parameters.values(), inspect.Parameter("permission", inspect.Parameter.KEYWORD_ONLY, annotation=how)])
-        run.__annotations__ = {**fn.__annotations__, "permission": how}
+        along["permission"] = Annotated[ElicitationResult[form], Resolve(ask)]
+    before = inspect.signature(fn)
+    run.__signature__ = before.replace(parameters=[*before.parameters.values(), *(inspect.Parameter(name, inspect.Parameter.KEYWORD_ONLY, annotation=what) for name, what in along.items())])
+    run.__annotations__ = {**fn.__annotations__, **along}
     words, _, more = inspect.getdoc(fn).replace("{places}", ". ".join(f"{where}: {place.about}" for where, place in reference.PLACES.items())).partition("\n\n")
     if more:
         MORE[fn.__name__] = f"# {fn.__name__}\n{words}\n\n{more}"
@@ -665,6 +674,7 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
         leftovers().clean(keep_last=True)
         pictures_of.tidy(PREVIEWS)
         leftovers().watch(target)
+    progress.say(f"The toolset opens {target.name}")
     window = ToolsetWindow(exe, target, attach=attach)
     if attach:
         if not window.shows_module(target.stem):
@@ -3543,6 +3553,7 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
         while n < len(steps):
             n += 1
             name, values = steps[n - 1]
+            progress.say(rehearsal.in_short(name, values), n, len(steps))
             try:
                 if n > 1 and somebody_waits():
                     raise ToolError("The user has something to say, see below")

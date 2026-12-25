@@ -95,8 +95,8 @@ class News(unittest.TestCase):
         self.assertNotIn("goblet.utp", files.kept)  # it lies in the hak, not in the module
 
 
-class Wishes(base.WithToolset):
-    """The tools as a client calls them, in a module with a yard, a barrel and a chair"""
+class Yard(base.WithToolset):
+    """A module with a yard, a barrel and a chair, where what is new is shown first. test_drafts.py uses it, too"""
     def setUp(self):
         super().setUp()
         rows = [gff.Struct(0, NAME=gff.CExoString(name), RESREF=gff.ResRef(name.lower())) for name in ("Barrel", "Chair")]
@@ -131,6 +131,9 @@ class Wishes(base.WithToolset):
         self.fine("place", area="Goblin Camp", things=[{"what": "Barrel", "x": 5 + 3 * n, "y": 15} for n in range(5)])
         return self.fine("place", area="Goblin Camp", things=[{"what": "Chair", "x": 5 + 3 * n, "y": 25} for n in range(2)])
 
+
+class Wishes(Yard):
+    """The tools as a client calls them"""
     def test_one_wish_has_one_preview_and_changes_nothing(self):
         text = self.fine("new_area", name="Goblin Camp", tileset="thill", width=4, height=4)
         self.assertIn("SHOWN ONLY. NOTHING WAS MADE YET. Preview 1: 1. new area Goblin Camp.\nShown: goblincamp (Goblin Camp), Hills, 4 x 4 tiles", text)

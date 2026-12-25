@@ -101,6 +101,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `doll.py` | Puts a person together as the game does: body, head, armor, robe, weapons, wings |
 | `plans.py` | An area that exists only as a plan, laid out by the same rules as in the toolset |
 | `rehearsal.py` | A wish that is only shown so far: its steps, the module as it would be after them, and what in it nobody has seen yet |
+| `progress.py` | How far a long step is: who waits for it sees that in their window |
 | `tryout.py` | What a tool would put into a hak, for a preview |
 | `browser.py`, `pageserver.py` | Starts the page and hears what is said on it; its server for computers without Node.js |
 | `switcher.py` | The list of all that the open module has, for the page: what it holds, a click that draws, and the small pictures |
@@ -142,6 +143,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_layers.py`, `test_shelf.py` | The engine imports no library, and each library on the shelf is whole. A library's own tests lie in its folder, such as `libraries/nwnx/test_nwnx.py` |
 | `test_linux.py` | Tests of all that runs on Linux |
 | `test_rehearsal.py` | Tests of what is shown first: one preview for a whole wish, the yes, steps that fail, a wish that is changed or dropped |
+| `test_progress.py` | Tests of how far a long step is |
 | `test_harness.py`, `test_preview.py`, `test_switcher.py`, `test_phone.py`, `test_release.py` | Tests with a pretend toolset, of the preview and its list of all there is, of mobile mode with a pretend browser, and of releases with a pretend game folder |
 
 `workflow_harness\` finds here what would turn GitHub's checks red: `harness.py` runs them all and waits for GitHub's, `what_changed.py` skips those of which nothing changed, `as_github.py` hides the game and gives the names of Linux, `causes.py` knows what each error means.
