@@ -38,6 +38,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `session.module` alone. `test_nothing_falls_over_that_is_called_too_early` calls each tool of the libraries, and `shelving.too_early` any other.
 - **"KeyError: 'castlehall.git'"** (`plans.py`, `jobs.py`): a small model names an area that isn't there yet, and learns nothing from a bare fault. `whereto.no_area` says which there are and how it is made.
 - **A model that isn't there ends in "FileNotFoundError"** (`glb.py`): the file of a user is asked for before it is read, and the answer says what to give instead.
+- **Two swords of one wish look the same after the yes, or a loop plays the growl of another sound** (`hakbox.py`, `modelbox.py`): who looked for a free number asked the hak on the disk, and before
+  the yes nothing of the wish is in it. Each change of own armor also left its 478 files behind for good. Makers ask `hakbox.all_names` and `all_files`, which know both;
+  `test_nobody_who_makes_something_asks_the_disk_alone`, `test_two_of_a_kind_stay_two_and_a_change_leaves_nothing_behind`.
 
 ## On paper, kept results and tests
 - **A kept result can't be made, and alone it is green**: the branch was changed while the check ran, by a merge or by putting commits together. Wait for the check, or let it run on a copy of the

@@ -955,10 +955,10 @@ def new_item(wish, code, title, hak, tables, haks=(), own=None, sentence="", nam
     resref, own = wish.row["resref"].lower(), own or {}
     base, kind = load_gff(own.get(f"{resref}.uti") or found_file(f"{resref}.uti", haks)[0])
     cls = str(wardrobe.base_items(haks)[int(base["BaseItem"])]["ItemClass"]).lower()
-    old, mine, before = load_gff(own[f"{code}.uti"])[0] if f"{code}.uti" in own else None, hakbox.hak_path(hak), {}
+    old, mine, before = load_gff(own[f"{code}.uti"])[0] if f"{code}.uti" in own else None, hakbox.hak_path(hak).stem, {}
     if old and int(old["BaseItem"]) == int(base["BaseItem"]):
-        ours = hakbox.files_of(mine, missing=())
-        before = {part: number for part, (stem, number) in parts_of(cls, old, (mine.stem, *haks)).items() if f"i{stem}_{number:03}.tga" in ours}
+        ours = hakbox.all_names(hak)
+        before = {part: number for part, (stem, number) in parts_of(cls, old, (mine, *haks)).items() if f"i{stem}_{number:03}.tga" in ours}
         fields = old
         fields |= {k: v for k, v in base.items() if "ModelPart" in k}
     else:
@@ -1136,7 +1136,7 @@ def built(wishes, hak="my_things", tables=None, own=None, haks=()):
     for name, _, wish in wishes:
         if (code := wish.changes or titled_so(name, item_rows(own, haks), own, haks)) and code not in known:
             known[code] = title_of(own[f"{code}.uti"]), ""
-    mine = set(hakbox.files_of(hakbox.hak_path(hak), missing=())) | {f"{code}.uti" for code in known}
+    mine = hakbox.all_names(hak) | {f"{code}.uti" for code in known}
     for name, sentence, wish in wishes:
         if name.strip().lower() in known:  # its file name
             name = known[name.strip().lower()][0]

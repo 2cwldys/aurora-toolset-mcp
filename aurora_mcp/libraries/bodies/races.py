@@ -322,11 +322,7 @@ def ready(kind, tables, find, haks=()):
     if number > 99:
         raise ValueError("The game knows bodies up to number 99, and phenotype.2da is full. Nothing was made.")
     files = {f"{file}": data for sex in "mf" for file, data in body_files(kind, number, sex).items()}
-    there = {}
-    for hak in haks:  # what was made for humans before
-        path = hakbox.hak_path(hak)
-        if any(re.match(r"p[mf]h0_(?:robe|cloak)", file) for file in hakbox.files_of(path, missing=())):
-            there |= {file: data for file, data in hakbox.contents(path).items() if re.match(r"p[mf]h0_(?:robe|cloak)", file)}
+    there = hakbox.all_files(*haks, like="p[mf]h0_(?:robe|cloak)")  # what was made for humans before
     return number, files | modelbox.clothes_for([number], there) | {"phenotype.2da": table.data()}
 
 

@@ -23,13 +23,10 @@ FIRE = 6, 4  # the light the game's own braziers and candles give, in lightcolor
 # ---- names --------------------------------------------------------------------------------------------------
 def those_in(hak):
     """{code: (title, the sentence it was made from)} of the placeables in a hak"""
-    path, out = hakbox.hak_path(hak), {}
-    if not path.is_file():
-        return out
-    for file, data in hakbox.contents(path).items():
-        if file.endswith(".utp"):
-            fields = load_gff(data)[0]
-            out[file[:-4]] = next(iter(fields["LocName"].entries.values()), ""), str(fields.get("Comment", ""))
+    out = {}
+    for file, data in hakbox.all_files(hak, like=r".*\.utp$").items():
+        fields = load_gff(data)[0]
+        out[file[:-4]] = next(iter(fields["LocName"].entries.values()), ""), str(fields.get("Comment", ""))
     return out
 
 
@@ -120,8 +117,7 @@ def built(what, name="", hak="my_things", haks=(), tables=None, folder=None, siz
         raise ValueError('With several things the names stand in the lines, such as "Old Chest: a mossy oak chest", and name stays empty')
     if len(rows) > 24:
         raise ValueError("24 things at once are the most")
-    files, out, there, names = {}, [], those_in(hak), modelbox.taken(hak, haks)
-    mine = {f for f in hakbox.files_of(hakbox.hak_path(hak), missing=())}
+    files, out, there, names, mine = {}, [], those_in(hak), modelbox.taken(hak, haks), hakbox.all_names(hak)
     for number, (title, sentence) in enumerate(rows, 1):
         title = name or title
         given = {"size": size, "material": material, "pattern": pattern, "trim": trim}
