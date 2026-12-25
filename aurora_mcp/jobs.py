@@ -41,7 +41,7 @@ import whereto
 import whole
 from copies import back_up
 from land import Land, shape as land_shape
-from module_check import LISTS, load_gff, objects_in
+from module_check import LISTS, load_gff, objects_in, packed
 from palette import FILES
 from popups import describe
 from scenes import adjusted
@@ -390,7 +390,7 @@ class Jobs:
     def trained(self, later, ready, files, look=True, go_on=False):
         """What only the toolset's own windows do for creatures whose files were just brought in. later and ready: see drafted(), files: those of the module before. Without look nobody
         opens a window for who has no levels to climb and nothing left to set. go_on: if it fails for one of them, that is said, and the others get theirs -> as people()"""
-        out, haks = [], self.haks()
+        out, haks, first, twins = [], self.haks(), {}, {}  # first: {print: (who, their fields before, what was told)}, twins: {who gets the same levels: the first one}
         for n, (code, left, climb, puts, dyes) in enumerate(later, 1):
             if left is None:
                 out.append((None, None))
@@ -404,6 +404,11 @@ class Jobs:
                 continue
             try:
                 again = levels.plan(", ".join(f"{name} {level}" for name, _, level in climb.levels), now, haks) if goes_on else None
+                same = levels.print_of(now, again) if goes_on and not left and not look else None
+                if same in first:  # four guards of one kind: the window is slow, and would write the same once more
+                    twins[code] = first[same]
+                    out.append((first[same][2], None))
+                    continue
                 self.choose_blueprint("creature", code, then="Edit")
                 told = self.fill(left, climb=again, look=look)
             except (ValueError, RuntimeError) as err:
@@ -421,6 +426,8 @@ class Jobs:
                 raise type(err)(f"{str(err).replace('Nothing was changed.', '').strip().rstrip('.')}. " + (f"Still as before: {', '.join(n[:-4] for n in old)}. " if old else "") + (
                     f"Not finished, but in the palette: {', '.join(new)}. make_person with the name changes them." if new else "")) from None
             self.notes = kept
+            if same:
+                first[same] = code, now, told
             out.append((told, self.seen))
         self.saved()
         there, again = self.drv.check.files(), {}
@@ -430,6 +437,9 @@ class Jobs:
             if "Template" in left and any(row and has.get(wardrobe.SLOTS[slot][1]) != row["resref"].lower() for slot, row in puts.items()):
                 fields, kind = load_gff(there[f"{code}.utc"])
                 again[f"{code}.utc"] = creatures.written(fields, kind, code, {}, None, {slot: row["resref"] for slot, row in puts.items() if row}, lambda name: wardrobe.blueprint(name, there, haks), there, haks)[0]
+        for code, (one, was, _) in twins.items():
+            fields, kind = load_gff(there[f"{code}.utc"])
+            again[f"{code}.utc"] = packed(levels.like(was, load_gff(there[f"{one}.utc"])[0], fields), kind)
         if again:
             self.bring_in(again)
         for code, _, climb, puts, dyes in later:

@@ -232,7 +232,8 @@ Tiles that bring furniture of their own are swapped for barer ones of the same s
 second try doesn't bring somebody else. `faces.py` knows each head and portrait by a few words of somebody who looked at it.
 
 The blueprint is written as a file and comes in through the toolset's own import, together with new weapons and clothes: a third of the time that typing into the
-windows takes. What the toolset knows best stays with it: levels, feats and spells come from its Levelup Wizard, and templates such as Vampire from its own window.
+windows takes. What the toolset knows best stays with it: levels, feats and spells come from its Levelup Wizard, and templates such as Vampire from its own window. That window is the
+slowest part of a wish, so people of the same race, class, level and values go through it once: the others get what it wrote for the first, and keep their own name, looks, clothes and talk.
 
 Copies follow through the toolset's Update Instances. The saved areas are compared with the old blueprint first: a copy that somebody changed by hand is left alone.
 
