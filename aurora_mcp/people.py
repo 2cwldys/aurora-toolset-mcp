@@ -8,12 +8,13 @@ import colors
 import faces
 import hakbox
 import levels
+import paintbox
 import smithy
 import wardrobe
 from creatures import called, text
 from module_check import load_gff
 from terrain import found_file
-from workshop import each_of, singular
+from naming import each_of, singular
 
 # ---- the words ----------------------------------------------------------------------------------------------
 RACES = {"Half-Elf": r"half[- ]?el(?:f|ves|ven|fin|vish)", "Half-Orc": r"half[- ]?orc(?:s|ish)?", "Human": r"humans?", "Elf": r"el(?:f|ves|ven|vish|fin)", "Dwarf": r"dwar(?:f|fs|ves|ven|vish)", "Gnome": r"gnom(?:e|es|ish)",
@@ -296,7 +297,7 @@ class Reader:
 
     def row_of(self, noun):
         for words in dict.fromkeys((noun, singular(noun))):
-            if row := wardrobe.found(words, self.items) or smithy.plain(words, self.items):
+            if row := wardrobe.found(words, self.items) or wardrobe.plain(words, self.items):
                 return row, words
         return None, ""
 
@@ -321,7 +322,7 @@ class Reader:
                 if not kind and not row or row and not self.kind_of(row):  # a gem or a potion can't be worn
                     continue
                 thing = Thing(plain or (noun if kind in ("clothes", "rags") else singular(noun)), look, "left hand" if hand in ("left", "off", "other") else "", self.kind_of(row) if row else kind)
-                if tail and (color_of(tail) or thing.kind in ("weapon", "shield") and smithy.is_look(tail)):
+                if tail and (color_of(tail) or thing.kind in ("weapon", "shield") and paintbox.is_look(tail)):
                     thing.extras.append(tail)
                 elif tail:
                     self.unused.append(tail)

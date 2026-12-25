@@ -11,6 +11,9 @@ import wardrobe
 from module_check import load_gff
 
 Sewn = namedtuple("Sewn", "code title said fresh")  # fresh: it is new
+FINERY = r"robes?|gowns?|dress(?:es)?|clothes|clothing|garments|attire|outfits?|garb|vestments"
+wardrobe.FINE += ((re.compile(rf"\b(?:royal|regal|kingly|queenly|majestic) ({FINERY})\b(?! with)", re.I), r"purple \1 with gold trim"),
+        (re.compile(rf"\b(?:rich|fine|elegant|fancy|expensive|exquisite) ({FINERY})\b(?! with)", re.I), r"burgundy \1 with gold trim"))
 SOMEBODY = {"Appearance_Type": 6}  # a human: anything can be tried on
 DISH = re.compile(r"(?<!full )(?<!half )(?<!full-)(?<!half-)\bplates?\b(?![ -]?(?:armou?r|mail))", re.I)  # "a gold plate" is for the table
 

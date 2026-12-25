@@ -19,24 +19,18 @@ import modeltext
 import naming
 import paintbox
 import wardrobe
-import workshop
 from module_check import load_gff
 from nwn import gff
 from terrain import found_file
 from tilebook import base as game
 from gamepictures import dds, read_picture
+from gear import FIELDS, SHEET, color_of, faces_of, opened, painted_nodes, shares, there
 
-SHEET = "w_metal_tex"
-FIELDS = {"steel": (0, 0, 64, 128), "gold": (64, 0, 128, 128), "copper": (128, 0, 192, 128), "dark": (192, 0, 256, 128), "wrap": (0, 128, 64, 192), "wood": (64, 128, 128, 192),
-          "iron": (128, 128, 192, 192), "red": (192, 128, 224, 160), "green": (224, 128, 256, 160), "blue": (192, 160, 224, 192), "yellow": (224, 160, 256, 192),
-          "steel ring": (0, 192, 32, 224), "gold ring": (32, 192, 64, 224), "copper ring": (64, 192, 96, 224), "white": (0, 224, 96, 256), "marble": (96, 192, 128, 256),
-          "black marble": (128, 192, 160, 256), "braid": (160, 192, 192, 256), "brown wood": (192, 192, 224, 256), "orange wood": (224, 192, 256, 256)}  # of 256 x 256, from its upper left
 WOODS, GEMS, TRIMS = ("wood", "brown wood", "orange wood"), ("red", "green", "blue", "yellow"), ("gold", "gold ring", "copper", "copper ring")
 SOFT = ("wrap", "braid", "marble", "black marble")
 WOODEN = ("wdbqs", "wbwln", "wbwsh", "wbwxl", "wbwxh", "wblcl")  # what one sees first on these is wood: a black staff is of black wood
 TWO_ENDS = ("wdbax", "wdbsw", "wdbma")  # their lower part is a blade, too
 STONES = {"ruby": "ff1830", "emerald": "20e050", "sapphire": "2050ff", "topaz": "ffa020", "amethyst": "a040ff", "diamond": "e0f0ff"}
-AGED = r"\b(?:old|ancient|weathered|worn|battered|aged|new|clean|polished|shiny|rusty|rusted|corroded|bloody|dirty|mossy|frozen|charred|plain|pure|solid|painted|damascus|elven|dwarven|orcish|made|and|of|the|an?)\b"
 ELSEWHERE = r"\b(?:in|on|into|onto|against|from|at) (?:an?|the) (?:\w+ )?(?:stone|rock|boulder|wall|ground|floor|table|altar|rack|stand|display|case|chest|barrel|statue|tree|corner|house|shop)\b"
 ROLES = {"runes": r"runes?|glyphs?|sigils?|symbols?|inscriptions?|letters", "gem": r"gem(?:stone)?s?|jewels?|rub(?:y|ies)|emeralds?|sapphires?|topaz(?:es)?|amethysts?|diamonds?|stones?|crystals?|orbs?", "blade": r"blades?|heads?|edges?|spikes?|tips?|limbs?",
          "trim": r"trims?|trimming|fittings?|feathers?|fletchings?|guards?|crossguards?|pommels?|bands?|details?|accents?|ornaments?|inlays?|hilts?|engravings?|rims?|bosses|boss",
@@ -87,20 +81,7 @@ def is_forged(item, haks=()):
     return kind.startswith(("w", "ash"))
 
 
-def left_of(words):
-    """The words of a look that nobody understands"""
-    for start, end, _ in reversed(paintbox.materials_in(words)):
-        words = f"{words[:start]} {words[end:]}"
-    known = {*colors.NAMED, *colors.ISH, *" ".join(colors.SHADES).split()}
-    return [w for w in re.sub(rf"{AGED}|{colors.FILLERS}|{colors.GLEAMS}", " ", words).split() if w not in known and not re.fullmatch(r"#[0-9a-f]{6}", w)]
-
-
 KEPT = r"(?:one|my|his|her|their|our|war|battle|combat|magic|magical|enchanted|epic|legendary|good|great|\w+'s?)"  # words that say nothing about the look
-
-
-def is_look(words):
-    """Whether words are a material, a color or both, and nothing else"""
-    return bool(words) and not left_of(words) and bool(colors.meant(words) or paintbox.materials_in(words))
 
 
 def glow_in(words, leading=False):
@@ -109,11 +90,11 @@ def glow_in(words, leading=False):
         if hit := re.search(rf"\b(?:{pattern})\b", words):
             before, after = words[:hit.start()].strip(), re.sub(IDLE, "", words[hit.end():].strip() + " ").strip()
             for color, rest in ((before, after), (after, before)):
-                if color and colors.meant(color) and is_look(color) and not re.search(r"\bblack\b", color) and (not paintbox.materials_in(color) or rest is after and (
+                if color and colors.meant(color) and paintbox.is_look(color) and not re.search(r"\bblack\b", color) and (not paintbox.materials_in(color) or rest is after and (
                         not leading and not hit[0].endswith("ing") or not paintbox.materials_in(color.split()[-1]))):  # "ice blue", "with a golden glow", but not "steel glowing"
                     return form, color, rest, color == after
             return form, "", " ".join((before, after)).strip(), False
-    if not leading and (hit := re.fullmatch(r"(.*?)\s*\blight", words)) and (not hit[1] or is_look(hit[1])):  # "with a white light"
+    if not leading and (hit := re.fullmatch(r"(.*?)\s*\blight", words)) and (not hit[1] or paintbox.is_look(hit[1])):  # "with a white light"
         return "glow", hit[1], "", False
     for pattern, row in ALSO.items():
         if hit := re.search(rf"\b(?:{pattern})\b", words):
@@ -123,9 +104,9 @@ def glow_in(words, leading=False):
 
 def plain_look(words, role="main", wooden=False):
     """The words as a look, or "": "rusty old" is rusty old steel"""
-    if is_look(words):
+    if paintbox.is_look(words):
         return words
-    if words and not left_of(words) and re.search(AGED, words) and is_look(more := f"{words} {'wood' if wooden else BASIS[role]}"):
+    if words and not paintbox.left_of(words) and re.search(paintbox.AGED, words) and paintbox.is_look(more := f"{words} {'wood' if wooden else BASIS[role]}"):
         return more
     return ""
 
@@ -152,7 +133,7 @@ def understood(text, rows, own=None, haks=()):
                 said = " ".join(words[start:start + size])
                 row = wardrobe.found(said, rows)
                 if not row or row["tab"] == "Custom" and row["path"][-1].lower() not in (said, wardrobe.COMMON.get(said, "").lower()):  # an axe of the module whose file is called battleaxe
-                    row = plain(wardrobe.COMMON.get(said, said).lower(), rows) or row
+                    row = wardrobe.plain(wardrobe.COMMON.get(said, said).lower(), rows) or row
                 if row and is_forged(wardrobe.blueprint(row["resref"], own or {}, haks), haks):
                     noun = number, row, " ".join(words[:start]), " ".join(words[start + size:]), " ".join(words[start:start + size])
                     break
@@ -160,7 +141,7 @@ def understood(text, rows, own=None, haks=()):
                 break
         if noun:
             break
-        if not is_look(piece) and not glow_in(piece):  # "an anvil with a hammer"
+        if not paintbox.is_look(piece) and not glow_in(piece):  # "an anvil with a hammer"
             return None
     if not noun:
         return None
@@ -180,7 +161,7 @@ def understood(text, rows, own=None, haks=()):
         piece = re.sub(IDLE, "", piece.strip() + " ").strip()
         leading = n <= number  # words before the noun
         for kind, pattern in SHAPES.items():
-            if (hit := re.search(rf"\b(?:{pattern})\b", piece)) and not (hit[0] == "light" and (piece != "light" and is_look(piece) or not leading)):  # "light blue" is a color
+            if (hit := re.search(rf"\b(?:{pattern})\b", piece)) and not (hit[0] == "light" and (piece != "light" and paintbox.is_look(piece) or not leading)):  # "light blue" is a color
                 shape, piece = shape or kind, " ".join((piece[:hit.start()] + piece[hit.end():]).split())
         if not piece:
             continue
@@ -188,10 +169,10 @@ def understood(text, rows, own=None, haks=()):
         if hit := glow_in(piece, leading):
             form, color, rest, after_it = hit
             if role == "runes":  # "glowing blue runes"
-                color = own_color = color or next((w for w in [" ".join(re.sub(rf"\b(?:{ROLES['runes']})\b", " ", rest).split())] if is_look(w)), "")
+                color = own_color = color or next((w for w in [" ".join(re.sub(rf"\b(?:{ROLES['runes']})\b", " ", rest).split())] if paintbox.is_look(w)), "")
             elif role == "gem" and not color:  # "a glowing purple crystal"
                 color, own_color = " ".join(re.sub(rf"\b(?:{ROLES['gem']})\b", " ", rest).split()), ""
-                color = color if is_look(color) else next((stone for stone in STONES if re.search(rf"\b{stone}", rest)), "")
+                color = color if paintbox.is_look(color) else next((stone for stone in STONES if re.search(rf"\b{stone}", rest)), "")
             else:
                 own_color = color
             tone = colors.lab(bytes.fromhex(STONES[color])) if color in STONES else colors.meant(color) if color else None
@@ -206,16 +187,16 @@ def understood(text, rows, own=None, haks=()):
                 continue
         look = " ".join(re.sub(rf"\b(?:{ROLES[role]})\b", " ", piece).split()) if role else piece
         if role == "runes":
-            words = " ".join(dict.fromkeys(re.sub(rf"{AGED}|\b(?:glowing|along|its|blade|on|carved|engraved|etched|magic|magical|arcane|ancient)\b", " ", look).split()))
-            looks["runes"] = words if is_look(words) else "silver"
-            unused += [] if is_look(words) or not words else left_of(words)
+            words = " ".join(dict.fromkeys(re.sub(rf"{paintbox.AGED}|\b(?:glowing|along|its|blade|on|carved|engraved|etched|magic|magical|arcane|ancient)\b", " ", look).split()))
+            looks["runes"] = words if paintbox.is_look(words) else "silver"
+            unused += [] if paintbox.is_look(words) or not words else paintbox.left_of(words)
             continue
         if role == "gem":
             seat = "Bottom" if re.search(r"\bpommel\b", piece) else "Middle" if re.search(r"\b(?:cross)?guard\b|\bhilt\b", piece) else "Top" if re.search(r"\b(?:blade|head|tip|top)\b", piece) else ""
             stone = re.sub(r"\b(?:set |inlaid )?(?:in|into|on) (?:its|the)?.*$|\b(?:pommel|(?:cross)?guard|hilt|blade|head|tip|top)\b", " ", piece).strip()
             stone = " ".join(re.sub(IDLE, "", stone + " ").split())
-            look = next((w for w in (" ".join(re.sub(r"\b(?:gem(?:stone)?s?|jewels?|stones?|crystals?|orbs?)\b", " ", stone).split()), re.sub(r"(ie|e)?s$", lambda m: "y" if m[1] == "ie" else m[1] or "", stone)) if w and is_look(w)), "ruby")
-        odd, whole = left_of(look), piece  # "blue war" is blue, but "with red runes" says nothing about the rest
+            look = next((w for w in (" ".join(re.sub(r"\b(?:gem(?:stone)?s?|jewels?|stones?|crystals?|orbs?)\b", " ", stone).split()), re.sub(r"(ie|e)?s$", lambda m: "y" if m[1] == "ie" else m[1] or "", stone)) if w and paintbox.is_look(w)), "ruby")
+        odd, whole = paintbox.left_of(look), piece  # "blue war" is blue, but "with red runes" says nothing about the rest
         if odd and (leading or not look.endswith(odd[-1])) and (less := " ".join(w for w in look.split() if w not in odd)) and plain_look(less, role or "main", wooden):
             look, odd = less, [w for w in odd if not re.fullmatch(KEPT, w)]
         else:
@@ -241,30 +222,6 @@ def understood(text, rows, own=None, haks=()):
     return Wish(row, looks, shape, seat, glow, shining, name or wardrobe.titled(f"{before} {called}{tail}".strip()), unused, (), f"{called}{tail}", tint)
 
 
-@functools.cache
-def base_names(haks=()):
-    """{name or label of a kind of weapon or shield: its number}"""
-    from palette import text_of
-    table, out = hakbox.read_table("baseitems", haks)[0], {}
-    for n, row in enumerate(table.rows):
-        cell = lambda name: row[table.column(name)]
-        if str(cell("ItemClass") or "").lower().startswith(("w", "ash")):
-            for name in (cell("label"), text_of(int(cell("Name"))) if str(cell("Name")).isdigit() else ""):
-                if name and name != "DELETED":
-                    out.setdefault(str(name).lower(), n)
-    return out
-
-
-def plain(words, rows):
-    """The palette's row for the plainest item of a kind of weapon: "tower shield". bare: without the magic it may have"""
-    try:
-        number = base_names().get({"wand": "magic wand", "scepter": "magic rod", "sceptre": "magic rod"}.get(words, words)) if len(words) > 2 else None
-    except ValueError:  # no table of items: then it is none that could be found
-        return None
-    file = modelbox.plain_items().get(number) if number is not None else None
-    return next(({**r, "bare": True} for r in rows if r["resref"].lower() == file), {"path": [wardrobe.titled(words)], "resref": file, "tab": "Standard", "bare": True} if file else None)
-
-
 # ---- paint ---------------------------------------------------------------------------------------------------
 @functools.cache
 def stuff(words, role, wooden=False):
@@ -277,17 +234,7 @@ def stuff(words, role, wooden=False):
     if not color:
         raise ValueError(f"What material or color is {words!r}?")
     over = named[-1][2] if named else "wood" if wooden and role in ("main", "blade") else BASIS[role]
-    return paintbox.stuff(f"{text} {over}" if text in paintbox.COLORS else f"#{bytes(colors.rgb(color)).hex()} {over}")
-
-
-@functools.lru_cache(4)
-def opened(name, haks=()):
-    for ending in ("tga", "dds"):
-        try:
-            return read_picture(found_file(f"{name}.{ending}", haks)[0], f"{name}.{ending}")
-        except ValueError:
-            continue
-    raise ValueError(f"There is no picture {name}")
+    return paintbox.stuff(f"{text} {over}" if text in paintbox.known().colors else f"#{bytes(colors.rgb(color)).hex()} {over}")
 
 
 def of_wood(cls):
@@ -328,7 +275,7 @@ def covered(picture, look, brighter=1.0, runs="v", scale=280, over="metal"):
     for n, name in enumerate(look.over):  # rust, blood, moss, dirt
         where = paintbox.clouds(picture.size, 5, 11 + n).point(lambda v: max(0, min(235, (v - 122) * 5)))
         stain = paintbox.laid(paintbox.stuff("moss"), picture.size, scale) if name == "mossy" else ImageChops.multiply(
-            Image.new("RGB", picture.size, tuple(min(255, round(c * 1.5)) for c in paintbox.OVER[name][1])), Image.merge("RGB", [paintbox.clouds(picture.size, 6, 5).point(lambda v: 110 + v * 145 // 255)] * 3))
+            Image.new("RGB", picture.size, tuple(min(255, round(c * 1.5)) for c in paintbox.known().over[name][1])), Image.merge("RGB", [paintbox.clouds(picture.size, 6, 5).point(lambda v: 110 + v * 145 // 255)] * 3))
         out, mirror = Image.composite(stain.convert("RGB"), out, where), ImageChops.lighter(mirror, where)
     if look.wear > 1.3:
         out = ImageChops.multiply(out, Image.merge("RGB", [paintbox.clouds(picture.size, 5, 23).point(lambda v: 255 - max(0, 130 - v))] * 3))
@@ -339,7 +286,7 @@ def tone(look):
     """The color of a material from afar, with its rust"""
     color = look.mean
     for name in look.over:
-        color = tuple(0.5 * a + 0.6 * b for a, b in zip(color, paintbox.OVER[name][1]))
+        color = tuple(0.5 * a + 0.6 * b for a, b in zip(color, paintbox.known().over[name][1]))
     return tuple(min(255, c) for c in color)
 
 
@@ -395,23 +342,6 @@ def warm(color):
 
 
 # ---- shapes --------------------------------------------------------------------------------------------------
-def field_of(u, v):
-    x, y = u % 1 * 256, (1 - v % 1) * 256
-    return next((name for name, (a, b, c, d) in FIELDS.items() if a <= x < c and b <= y < d), "steel")
-
-
-def size_of(a, b, c):
-    u, v = [q - p for p, q in zip(a, b)], [q - p for p, q in zip(a, c)]
-    return math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2
-
-
-def faces_of(node):
-    """[(the field of the sheet, its size)] of each face of a node"""
-    spots, laid, out = node.tables["verts"], node.tables.get("tverts") or [[0.1, 0.9, 0]], []
-    for face in node.tables["faces"]:
-        middle = [sum(float(laid[int(n)][i]) for n in face[4:7]) / 3 for i in (0, 1)]
-        out.append((field_of(*middle), size_of(*([float(v) for v in spots[int(n)][:3]] for n in face[:3]))))
-    return out
 
 
 def placed(model, node):
@@ -432,44 +362,6 @@ def lengths(model):
                 by_u, by_v = ((y1 - y0) * v2 - (y2 - y0) * v1) / whole, ((y2 - y0) * u1 - (y1 - y0) * u2) / whole
                 up[field if picture == SHEET else picture] += size if abs(by_v) >= abs(by_u) else -size
     return {field: "v" if much >= 0 else "h" for field, much in up.items()}
-
-
-def painted_nodes(model):
-    return [n for n in model.nodes if n.kind in ("trimesh", "skin", "danglymesh") and n.tables.get("faces") and str((n.values.get("bitmap") or [""])[0]).lower() not in ("", "null")]
-
-
-@functools.cache
-def shares(file, haks=()):
-    """{field or picture: how much of the model it covers} of a part of a weapon"""
-    out = Counter()
-    for node in painted_nodes(modeltext.read(found_file(f"{file}.mdl", haks)[0])):
-        if node.values.get("render", [1])[0] == 0:
-            continue
-        picture = str(node.values["bitmap"][0]).lower()
-        for field, size in faces_of(node):
-            out[field if picture == SHEET else picture] += size
-    whole = sum(out.values()) or 1
-    return {name: size / whole for name, size in out.items()}
-
-
-def there(name, haks=()):
-    try:
-        return bool(found_file(name, haks))
-    except ValueError:
-        return False
-
-
-@functools.cache
-def color_of(file, haks=()):
-    """(red, green, blue) of what one sees most on a part of a weapon, or None if it has no model"""
-    if not there(f"{file}.mdl", haks) or not (has := shares(file, haks)):
-        return None
-    most = max(has, key=has.get)
-    if most not in FIELDS and not (there(f"{most}.tga", haks) or there(f"{most}.dds", haks)):
-        return None
-    *color, mirror = ImageStat.Stat(opened(SHEET, haks).resize((256, 256)).crop(FIELDS[most]) if most in FIELDS else opened(most, haks).convert("RGBA")).mean
-    mirror = mirror if most in FIELDS else 255
-    return tuple(round(c * mirror / 255 + sky * (1 - mirror / 255)) for c, sky in zip(color, (180, 186, 200)))
 
 
 def parts_of(cls, item, haks=()):
@@ -1046,7 +938,7 @@ def shine_of(glow):
 def in_the_game(item, color, haks=()):
     """{"ModelPart3": 12} if the game has this shape in that color, or None"""
     try:
-        found = {} if re.search(AGED, color) or paintbox.materials_in(color) and not re.search(r"\b(?:steel|gold|copper)\b", color) else wardrobe.weapon_fields(item, {"Color": color}, haks)
+        found = {} if re.search(paintbox.AGED, color) or paintbox.materials_in(color) and not re.search(r"\b(?:steel|gold|copper)\b", color) else wardrobe.weapon_fields(item, {"Color": color}, haks)
     except (ValueError, KeyError, TypeError):
         return None
     return {f"ModelPart{n}": int(item[f"ModelPart{n}"]) // 10 * 10 + found[f"cbWeapon{part}Color"] for part, n in wardrobe.PLACE.items() if f"cbWeapon{part}Color" in found} or None
@@ -1164,7 +1056,7 @@ def changed(old, sentence, rows, own=None, haks=()):
 def code_of(title):
     """A short file name that is no word for a weapon: "battleaxe" shall go on meaning the game's"""
     code, words = naming.code_of(title), [w for w in re.sub(r"[^a-z0-9 ]", "", title.lower()).split() if w not in ("the", "a", "an", "of", "and", "with")]
-    if "_" in code or not words or len(words) == 1 and code not in base_names() and code not in wardrobe.COMMON:
+    if "_" in code or not words or len(words) == 1 and code not in wardrobe.base_names() and code not in wardrobe.COMMON:
         return code
     return ("_".join((words[0], words[-1])) if len(words) > 1 else f"my_{code}")[:13].rstrip("_")
 
@@ -1206,10 +1098,10 @@ def wish_of(name, sentence, rows, own=None, haks=()):
     """-> (Wish or None, all that was said about it, which its comment keeps): understood(), or for the name of an item of the module what shall change about it"""
     ours = those_of(own)
     others = [r for r in rows if r["resref"].lower() not in ours]
-    many, one = workshop.how_many(sentence)
+    many, one = naming.how_many(sentence)
     if many > 1:  # "two red longswords with a glow": each of them is a red longsword
         head = re.split(r"(?=[,.;]|\s(?:with|of|in|made|that|which|and|on|from)\b)", one, maxsplit=1)
-        sentence = workshop.each_of(head[0], many) + "".join(head[1:])
+        sentence = naming.each_of(head[0], many) + "".join(head[1:])
     if wish := understood(sentence, others, own, haks):
         return wish, sentence
     if not (code := titled_so(name, rows, own, haks)):

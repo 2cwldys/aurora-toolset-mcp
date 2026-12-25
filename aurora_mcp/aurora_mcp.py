@@ -2486,7 +2486,7 @@ def another_thing(items, own, words, before, joint):
         if smithy.wish_of("", text, items, own, tuple(module_haks()))[0] or tailor.made(text, "", own, tuple(module_haks())):
             return "weapon"
         try:
-            return maker.first_of(workshop.how_many(text)[1]) and "thing"
+            return maker.first_of(naming.how_many(text, maker.spread)[1]) and "thing"
         except ValueError:
             return ""
     if joint == "with" or re.search(r"\b(?:on|in|inside|over|under|above|behind|onto) (?:it|them|top|his|her|its|their)\b", words, re.I) or not (kind := what_is(words)):
@@ -2507,21 +2507,21 @@ def crafted(lines, name, hak, parts=None, tables=None, makers=True, **look):
         extra = "".join(f" of {w}" if w is look.get("material") else f" with {w} trim" for w in (look.get("material"), look.get("trim")) if w)
         for n, (title, sentence) in enumerate(rows):
             title = name if len(rows) == 1 and name else title
-            if maker := next((one for one in shelf.MAKERS if makers and one.claims(title, sentence, own)), None):
-                theirs.setdefault(maker, []).append((n, (title, sentence + extra)))
+            if whose := next((one for one in shelf.MAKERS if makers and one.claims(title, sentence, own)), None):
+                theirs.setdefault(whose, []).append((n, (title, sentence + extra)))
                 continue
             wish, said = smithy.wish_of(title, sentence + extra, items, own, haks)  # said: with all that was said about it before
-            many, one = workshop.how_many(sentence)
+            many, one = naming.how_many(sentence, maker.spread)
             if wish:
-                forge_these.append((n, many, (workshop.each_of(title, many), said, wish)))
+                forge_these.append((n, many, (naming.each_of(title, many), said, wish)))
             elif sewn := tailor.made(one + extra, title, own | blueprints, haks):
                 clothes.append(sewn[0])
                 blueprints |= sewn[1]
                 of[n] = Put("item", sewn[0].code, sewn[0].title, many, 0.5, True)
             else:
                 rest.append((n, title, sentence))
-    for maker, some in theirs.items():
-        new, prints, things = maker.made([row for _, row in some], made_for(hak, own | blueprints, tables))
+    for whose, some in theirs.items():
+        new, prints, things = whose.made([row for _, row in some], made_for(hak, own | blueprints, tables))
         files, blueprints, more_things = files | new, blueprints | prints, more_things + things
         of |= {some[one.line][0]: Put("item", one.code, one.title, 1, 0.5, True) for one in reversed(things) if one.line >= 0}
     if forge_these:

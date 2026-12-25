@@ -12,9 +12,11 @@ import test_harness as base  # first: it keeps the tests away from the user's ow
 
 import allowed
 import aurora_mcp
+import paintbox
 import reference
 import shelf
 import shelving
+import wardrobe
 
 LANTERNS = '''from shelf import Library, Net, Place, bench
 import lanterns
@@ -84,6 +86,18 @@ class Shelf(unittest.TestCase):
         self.assertIn("needs the library nobody", shelf.BROKEN["b_lost"])
         self.assertIn("c_broken: ZeroDivisionError", shelf.BROKEN["d_too"])
         self.assertLessEqual({"e_round", "f_round"}, {*shelf.BROKEN})
+
+    def test_a_library_adds_materials_and_fine_words(self):
+        """Its own words count before those of the engine, and all is as before without it"""
+        bone, before = paintbox.Material("dragon ?bone|oak", "tdt01_bone01", "polished", (10, 200, 30)), paintbox.materials_in("an old oak box of dragon bone")
+        with mock.patch.object(paintbox, "MORE", [paintbox.Paints((bone,), {"mauve": (200, 150, 220)}, {"ashen": (r"\bashen\b", (90, 90, 90))})]):
+            self.assertEqual([said for _, _, said in paintbox.materials_in("a mauve oak box of dragon bone")], ["mauve oak", "dragon bone"])
+            self.assertEqual((paintbox.color_in("mauve")[0], paintbox.known().stuff[0][2]), ((200, 150, 220), "polished"))
+            self.assertIn("ashen", paintbox.known().over)
+        self.assertEqual((paintbox.materials_in("an old oak box of dragon bone"), paintbox.color_in("mauve")[0]), (before, None))
+        with mock.patch.object(wardrobe, "FINE", []):
+            self.assertEqual(wardrobe.fine("royal robes"), "royal robes")
+        self.assertEqual(wardrobe.fine("royal robes"), "purple robes with gold trim")
 
     def test_a_fault_in_one_stops_nobody(self):
         self.library("a_syntax", "here = = 1")

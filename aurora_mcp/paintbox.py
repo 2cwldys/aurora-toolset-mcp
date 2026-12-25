@@ -4,10 +4,15 @@ import functools
 import math
 import random
 import re
+from collections import namedtuple
+from pathlib import Path
+from typing import NamedTuple
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageStat
 
+import colors
 import gamepictures
+from shelf import Hook
 
 COLORS = {"black": (34, 34, 38), "white": (222, 219, 210), "gray": (118, 118, 120), "grey": (118, 118, 120), "red": (146, 38, 32), "blue": (46, 74, 142), "green": (58, 106, 54),
           "yellow": (206, 168, 60), "orange": (196, 104, 40), "purple": (92, 50, 116), "violet": (92, 50, 116), "brown": (104, 70, 44), "beige": (194, 172, 134),
@@ -61,6 +66,45 @@ OVER = {"mossy": (r"\b(mossy|with moss|overgrown)\b", (62, 82, 34)), "rusty": (r
         "dirty": (r"\b(dirty|muddy|grimy|sooty)\b", (44, 36, 28))}
 
 
+class Material(NamedTuple):
+    """One that a library adds, or that has another look with it"""
+    words: str        # a pattern: "dragon ?bone"
+    picture: object   # the name of a picture of the game, or the Path of one that lies in the library
+    kind: str = "stone"
+    color: tuple | None = None  # it gets this one, None: it has its own
+    strong: float = 1.0         # its light and dark
+    grain: str = ""             # it runs "h" level, "v" upright
+    meters: float | None = None  # how much one picture covers, needed for a Path
+    busy: bool = False          # it has a pattern of its own, as bricks have
+
+
+class Paints(NamedTuple):
+    materials: tuple = ()
+    colors: dict = {}  # {"mauve": (red, green, blue)}
+    over: dict = {}    # what lies on a material: {"ashen": (a pattern, (red, green, blue))}
+
+
+MORE = Hook("paintbox.MORE")  # Paints of libraries. For the same words theirs count, not the ones above
+Known = namedtuple("Known", "stuff colors over adjectives")
+KNOWN = {}
+
+
+def known():
+    """All materials, colors and what may lie on them, with those of the libraries"""
+    if (key := tuple(map(id, MORE))) not in KNOWN:
+        KNOWN.clear()
+        made_of.cache_clear()
+        named = {**COLORS, **{name: color for more in MORE for name, color in more.colors.items()}}
+        KNOWN[key] = Known([(re.compile(one.words), one.picture, one.kind, one.color, one.strong, one.grain, one.meters, one.busy) for more in MORE for one in more.materials]
+                           + [(*row, None, row[1] in BUSY) for row in STUFF], named, {**OVER, **{name: row for more in MORE for name, row in more.over.items()}}, adjectives(named))
+    return KNOWN[key]
+
+
+def adjectives(named):
+    return rf"(?:(?:old|ancient|weathered|worn|battered|aged|new|clean|polished|shiny|dark|deep|light|pale|bright|glowing|shining|burning|magical|mossy|overgrown|rusty|rusted|corroded|bloody|snowy|dirty|" \
+           rf"muddy|grimy|sooty|{'|'.join(named)}|#[0-9a-f]{{6}})\s+)"
+
+
 class Stuff:
     """A material. picture: laid side by side, one is so many meters; grain: "h", "v" or ""; busy: it has a pattern of its own, as bricks have"""
     def __init__(self, name, picture, meters, kind, grain="", glows=False, wear=1.0, over=(), busy=False):
@@ -82,40 +126,47 @@ def color_in(words):
     """(red, green, blue) that somebody means by "dark red" or "#304050", and what is left of the words"""
     if found := re.search(r"#([0-9a-f]{6})\b", words):
         return tuple(bytes.fromhex(found[1])), (words[:found.start()] + words[found.end():]).strip()
-    found = re.search(rf"\b(?:(dark|deep|light|pale|bright)\s+)?({'|'.join(COLORS)})\b", words)
+    found = re.search(rf"\b(?:(dark|deep|light|pale|bright)\s+)?({'|'.join(known().colors)})\b", words)
     if not found:
         return None, words
     times = {None: 1.0, "dark": 0.55, "deep": 0.65, "light": 1.45, "pale": 1.5, "bright": 1.25}[found[1]]
-    return tuple(min(240, round(v * times)) for v in COLORS[found[2]]), (words[:found.start()] + words[found.end():]).strip()
+    return tuple(min(240, round(v * times)) for v in known().colors[found[2]]), (words[:found.start()] + words[found.end():]).strip()
 
 
 @functools.lru_cache(64)
 def opened(name):
-    """A picture of the game, as sharp as there is one"""
+    """A picture of the game, as sharp as there is one, or a file of a library"""
+    if isinstance(name, Path):
+        return gamepictures.read_picture(name.read_bytes(), name.name)
     return gamepictures.opened(name, ())
 
 
-@functools.lru_cache(128)
 def stuff(words):
     """The material that somebody means"""
+    known()
+    return made_of(words)
+
+
+@functools.lru_cache(128)
+def made_of(words):
     text = re.sub(r"[-_]+", " ", str(words).lower()).strip()
     glows = bool(re.search(r"\b(glowing|shining|burning|magic(al)?)\b", text))
     wear = 0.25 if re.search(NEW, text) else 1.7 if re.search(OLD, text) else 1.0
-    over = tuple(name for name, (pattern, _) in OVER.items() if re.search(pattern, text))
+    over = tuple(name for name, (pattern, _) in known().over.items() if re.search(pattern, text))
     if found := re.search(r"\bgame:\s*(\w+)", text):
         swatch = gamepictures.swatches().get(found[1])
         kind = swatch.kind if swatch and swatch.kind in KINDS else "stone"
         return Stuff(words, opened(found[1]).convert("RGB"), swatch.meters if swatch else 2.0, kind, "", glows, wear, over)
-    rows = [(m.end(), m.end() - m.start(), row) for pattern, *row in STUFF for m in pattern.finditer(text) if (m.start() == 0 or not text[m.start() - 1].isalpha())
+    rows = [(m.end(), m.end() - m.start(), row) for pattern, *row in known().stuff for m in pattern.finditer(text) if (m.start() == 0 or not text[m.start() - 1].isalpha())
             and (m.end() == len(text) or not text[m.end()].isalpha())]
     color, rest = color_in(text)
     if rows:
-        end, long, (name, kind, own, strong, grain) = max(rows, key=lambda row: row[:2])
+        end, long, (name, kind, own, strong, grain, meters, busy) = max(rows, key=lambda row: row[:2])
         inside = text[end - long:end]
         if color and not (color_in(inside)[0]):  # "red leather"; in "black metal" the color is part of the name
             own, strong = tuple(min(240, round(v * PAINT[kind])) for v in color), min(strong, 1.0)
         picture = tinted(opened(name), own, strong)
-        return Stuff(words, picture, FINER.get(name) or gamepictures.swatches()[name].meters, kind, grain, glows or kind == "light", wear, over, name in BUSY)
+        return Stuff(words, picture, meters or FINER.get(name) or gamepictures.swatches()[name].meters, kind, grain, glows or kind == "light", wear, over, busy)
     plain = re.sub(r"\b(new|old|clean|dirty|mossy|glowing|painted|texture|material)\b", "", rest).strip()
     if plain:
         try:
@@ -135,13 +186,9 @@ def stuff(words):
                      "find_textures looks among all pictures of the game: then name it as game:NAME")
 
 
-ADJECTIVES = rf"(?:(?:old|ancient|weathered|worn|battered|aged|new|clean|polished|shiny|dark|deep|light|pale|bright|glowing|shining|burning|magical|mossy|overgrown|rusty|rusted|corroded|bloody|snowy|dirty|" \
-             rf"muddy|grimy|sooty|{'|'.join(COLORS)}|#[0-9a-f]{{6}})\s+)"
-
-
 def materials_in(text):
     """[(start, end, words)] of the materials that a text names, with their colors and age: "old oak", "dark red leather" """
-    rows = [(m.end(), m.end() - m.start(), m.start()) for pattern, *_ in STUFF for m in re.finditer(rf"(?<![a-z]){ADJECTIVES}*(?:{pattern.pattern})(?![a-z])", text)]
+    rows = [(m.end(), m.end() - m.start(), m.start()) for pattern, *_ in known().stuff for m in re.finditer(rf"(?<![a-z]){known().adjectives}*(?:{pattern.pattern})(?![a-z])", text)]
     rows += [(m.end(), m.end() - m.start(), m.start()) for m in re.finditer(r"game:\s*\w+", text)]
     out = []
     for end, _, start in sorted(rows, key=lambda row: (-row[1], row[0])):
@@ -150,9 +197,25 @@ def materials_in(text):
     return sorted(out)
 
 
+AGED = r"\b(?:old|ancient|weathered|worn|battered|aged|new|clean|polished|shiny|rusty|rusted|corroded|bloody|dirty|mossy|frozen|charred|plain|pure|solid|painted|damascus|elven|dwarven|orcish|made|and|of|the|an?)\b"
+
+
+def left_of(words):
+    """The words of a look that nobody understands"""
+    for start, end, _ in reversed(materials_in(words)):
+        words = f"{words[:start]} {words[end:]}"
+    known = {*colors.NAMED, *colors.ISH, *" ".join(colors.SHADES).split()}
+    return [w for w in re.sub(rf"{AGED}|{colors.FILLERS}|{colors.GLEAMS}", " ", words).split() if w not in known and not re.fullmatch(r"#[0-9a-f]{6}", w)]
+
+
+def is_look(words):
+    """Whether words are a material, a color or both, and nothing else"""
+    return bool(words) and not left_of(words) and bool(colors.meant(words) or materials_in(words))
+
+
 def only_color(text):
     """ "glowing blue" of a text that names a color, but no material"""
-    found = [m[0].strip() for m in re.finditer(rf"\b{ADJECTIVES}+", text + " ") if re.search(rf"\b({'|'.join(COLORS)}|glowing)\b|#", m[0])]
+    found = [m[0].strip() for m in re.finditer(rf"\b{known().adjectives}+", text + " ") if re.search(rf"\b({'|'.join(known().colors)}|glowing)\b|#", m[0])]
     return found[0] if found else ""
 
 
@@ -717,7 +780,7 @@ def painted(wide, high, scale, material, patterns=(), trim=None, around=False, g
     page = ImageChops.screen(page, ImageChops.multiply(gray(bright), page.point(lambda v: min(255, round(v * 1.2 + 62)))))
     for name in dict.fromkeys((*material.over, *(trim.over if trim else ()))):  # moss, rust and blood gather where it is deep
         deep = ImageChops.lighter(ImageChops.subtract(low, heights).point(lambda v: min(255, v * 7)), spots.point(lambda v: min(255, max(0, (v - 150) * 5))))
-        color = laid(stuff("moss"), grown, scale, "", seed) if name == "mossy" else Image.new("RGB", grown, OVER[name][1])
+        color = laid(stuff("moss"), grown, scale, "", seed) if name == "mossy" else Image.new("RGB", grown, known().over[name][1])
         page = Image.composite(ImageChops.blend(page, color, 0.8), page, deep)
     if material.wear > 1.3:  # old: spots of dirt
         page = ImageChops.multiply(page, gray(spots.point(lambda v: 255 - max(0, 120 - v) // 2)))

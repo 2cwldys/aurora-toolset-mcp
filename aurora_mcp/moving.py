@@ -1,12 +1,11 @@
 """Placeables that move: objects of a .glb that turn, slide, glow or fade, as the states the game knows: always, open and closed, on and off, hit, destroyed"""
 import math
 import re
-from pathlib import Path
 
 import glb
 import modelbox
 import moves
-from monsters import Bone
+from moves import Bone
 from gamemodels import rotated
 
 STILL = 1 / 30  # s: how long the game's own states last that only stand there

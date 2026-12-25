@@ -73,11 +73,14 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `mender.py` | Repairs a model and its textures: holes, wrong or missing sides, flicker, missing and smeared layouts, seams |
 | `workshop.py` | Things from a sentence: names, light, the files for the hak, and the picture beside a person |
 | `maker.py` | Understands the sentence: shape, materials, patterns, sizes, writing, and parts put together |
-| `recipes.py`, `shapebox.py`, `paintbox.py` | The 88 shapes, how a shape is built, and how its texture is painted from words |
+| `recipes.py`, `shapebox.py` | The 88 shapes, and how a shape is built |
+| `paintbox.py` | Materials and patterns from words, painted with light, shadow and wear |
+| `gear.py` | How the game's weapons and shields are painted, and what color one sees on a part |
 | `gamepictures.py`, `textures.txt` | The game's pictures: its .dds, and all of them by what they show, with the size each is made for |
 | `gamemodels.py` | The triangles of the game's models, each with its picture |
-| `things.py` | Placeables that move |
-| `monsters.py`, `moves.py` | New monsters on the bones of one of the game, and their movements |
+| `moving.py` | Placeables that move |
+| `monsters.py` | New monsters on the bones of one of the game |
+| `moves.py` | Movements of a model: read, changed, checked and written |
 | `gamesounds.py` | The game's sounds by name, the files that list those of a creature, and what a creature or a thing of the module sounds like |
 | `online.py` | The only way to the internet, after the user's yes, and only to the places which that yes is for |
 | `naming.py` | What something is called: its title in a sentence, a short name for its files, and whether it is there already |

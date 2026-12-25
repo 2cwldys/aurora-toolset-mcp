@@ -72,7 +72,7 @@ import gamepictures
 import terrain
 import tilebook
 import tilesense
-import things
+import moving
 import walk
 import whereto
 from whereto import Where
@@ -517,7 +517,7 @@ class Tests(WithToolset):
         seen = gamemodels.meshes(files["my_arch.mdl"])
         self.assertEqual((len(seen), {name for name, _ in seen}), (36, {"my_arch", "my_arch_1"}))
         self.assertIsNone(film)  # nothing of it moves, but it shakes when it is hit, and is gone when it breaks
-        self.assertEqual(set(things.checked(files["my_arch.mdl"].decode(), "my_arch")), {"default", "damage", "die", "dead"})
+        self.assertEqual(set(moving.checked(files["my_arch.mdl"].decode(), "my_arch")), {"default", "damage", "die", "dead"})
         self.assertAlmostEqual(max(p[2] for _, corners in seen for p, _ in corners), 4.8, 3)
         self.assertIn(b"selfillumcolor 1 1 1", files["my_arch.mdl"])
         self.assertIn("2 separate parts", " ".join(said))  # people can walk through it
@@ -992,7 +992,7 @@ class Tests(WithToolset):
         with mock.patch.object(modelbox, "original_blueprint", lambda file: old), mock.patch.object(gamesounds, "data_of", lambda name, haks=(): b"" if name == "as_creak" else None):
             files, said, parts, film = modelbox.placeable("my_box", "My Box", path, use=use, table=hakbox.Table(self.PLACEABLES),
                                                           tables=lambda name: hakbox.Table(self.NOISES), **more)
-        return files, " ".join(said), things.checked(files["my_box.mdl"].decode(), "my_box"), gff.read(io.BytesIO(files["my_box.utp"]))[0], film
+        return files, " ".join(said), moving.checked(files["my_box.mdl"].decode(), "my_box"), gff.read(io.BytesIO(files["my_box.utp"]))[0], film
 
     def test_a_placeable_opens(self):
         path = self.chest("chest.glb")
@@ -1022,7 +1022,7 @@ class Tests(WithToolset):
         text = files["my_box.mdl"].decode()  # a state that doesn't fit the next one is found
         broken = re.sub(r"(newanim open .*?node dummy lid\n.*?orientationkey\n)[^\n]+", r"\1      0.0 1 0 0 0.3", text, count=1, flags=re.S)
         with self.assertRaisesRegex(ValueError, "lid jumps from close2open to open"):
-            things.checked(broken, "my_box")
+            moving.checked(broken, "my_box")
 
     def test_a_placeable_is_switched_and_never_stops(self):
         path = self.chest("lamp.glb")
@@ -1665,8 +1665,8 @@ class Tests(WithToolset):
         for many, one in {"guards": "guard", "thieves": "thief", "benches": "bench", "Oak Chairs": "Oak Chair", "Battleaxes": "Battleaxe", "boxes": "box", "zombies": "zombie", "spies": "spy", "knives": "knife", "dwarves": "dwarf",
                           "staves": "staff", "graves": "grave", "gloves": "glove", "Shelves": "Shelf", "priestesses": "priestess", "watchmen": "watchman", "elves": "elf", "torches": "torch", "crosses": "cross", "boss": "boss",
                           "seamstress": "seamstress", "housewives": "housewife", "caves": "cave", "vases": "vase"}.items():
-            self.assertEqual(workshop.singular(many), one)
-        self.assertEqual((workshop.each_of("Oak Chairs", 4), workshop.each_of("Oak Chairs", 1), workshop.each_of("", 3)), ("Oak Chair", "Oak Chairs", ""))
+            self.assertEqual(naming.singular(many), one)
+        self.assertEqual((naming.each_of("Oak Chairs", 4), naming.each_of("Oak Chairs", 1), naming.each_of("", 3)), ("Oak Chair", "Oak Chairs", ""))
 
     def test_an_object_is_moved_by_its_settings(self):
         chest = gff.Struct(9, Tag=gff.CExoString("CHEST"), LocName=gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): "Chest"}), X=gff.Float(5), Y=gff.Float(5), Z=gff.Float(0.75))
@@ -2214,7 +2214,7 @@ class Tests(WithToolset):
         """The materials without the game: gray noise instead of its pictures"""
         noise = Image.effect_noise((64, 64), 40).convert("RGB")
         swatch = mock.Mock(meters=1.0, kind="stone")
-        for each in (paintbox.stuff, paintbox.opened):
+        for each in (paintbox.made_of, paintbox.opened):
             each.cache_clear()
             self.addCleanup(each.cache_clear)
         return (mock.patch.object(paintbox.gamepictures, "opened", lambda name, haks: noise), mock.patch.object(paintbox.gamepictures, "swatches", lambda: mock.MagicMock(
@@ -2324,7 +2324,7 @@ class Tests(WithToolset):
         for sentence, many, rest in (("two oak barrels", 2, "oak barrels"), ("make 12 chairs of dark wood", 12, "chairs of dark wood"), ("a three legged stool", 1, None), ("three-legged stool", 1, None), ("2 m wide box", 1, None),
                                      ("three candles on a table", 1, None), ("a pair of stone statues", 2, "stone statues"), ("a pair of boots", 1, None), ("some hay", 1, None), ("some crates with iron bands", 3, "crates with iron bands"),
                                      ("two handed greatsword", 1, None), ("a black box", 1, None), ("4 poster bed", 1, None), ("a dozen barrels", 12, "barrels")):
-            self.assertEqual(workshop.how_many(sentence), (many, rest or sentence))
+            self.assertEqual(naming.how_many(sentence, maker.spread), (many, rest or sentence))
 
     def test_the_guide_names_every_shape_pattern_and_material(self):
         text = (Path(aurora_mcp.__file__).parent / "guides" / "things.md").read_text("utf-8").lower()
