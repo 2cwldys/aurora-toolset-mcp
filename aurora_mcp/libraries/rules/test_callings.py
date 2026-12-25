@@ -34,9 +34,9 @@ RACES = """Label Abrev Name ConverName ConverNameLower NamePlural Description Ap
 FavoredEnemyFeat AGE AbilitiesPointBuyNumber NormalFeatEveryNthLevel""".split()
 
 
-def game():
-    text = lambda n: 0x1000000 + n
-    files = test_spellbook.game()
+def game(first=0x1000000):
+    text = lambda n: first + n
+    files = test_spellbook.game(first)
     base = {"HitDie": 10, "AttackBonusTable": "CLS_ATK_1", "SavingThrowTable": "CLS_SAVTHR_FIGHT", "SkillsTable": "cls_skill_all", "BonusFeatsTable": "cls_bfeat_all", "SkillPointBase": 2, "PlayerClass": 1, "AlignRestrict": "0x00", "AlignRstrctType": "0x0",
             "InvertRestrict": 0, "MaxLevel": 0, "XPPenalty": 1, "ArcSpellLvlMod": 0, "DivSpellLvlMod": 0, "EpicLevel": -1, "Package": 0}
     casts = lambda label, name, column, arcane, ability: base | {"Label": label, "Name": text(name), "HitDie": 4, "AttackBonusTable": "CLS_ATK_3", "SavingThrowTable": "CLS_SAVTHR_WIZ", "FeatsTable": "cls_feat_all", "SpellGainTable": "gain", "MemorizesSpells": 1,
@@ -62,6 +62,12 @@ def game():
     files["race_feat_all.2da"] = table(["FeatLabel", "FeatIndex"], [{"FeatLabel": "Darkvision", "FeatIndex": 1}])
     files["portraits.2da"] = table(["BaseResRef", "Sex", "Race"], [{"BaseResRef": f"po_{n}_", "Sex": n % 2, "Race": n // 4} for n in range(8)] + [{}] * 2)
     return files
+
+
+def world():
+    """The same as a whole small game, for kept results"""
+    import paper
+    return paper.World(test_spellbook.world().files | game(0), NAMES)
 
 
 class Lives(test_spellbook.Made):

@@ -1,0 +1,238 @@
+# A village from words with a tavern, and behind its door an inside from words with somebody in it
+world: installed
+call: new_area(name="Millbrook", tileset="Rural", width=12, height=12, rooms="a village with a tavern and three cottages around a well in the middle")
+call: new_area(name="The Golden Goose", inside_of="Millbrook > tavern")
+call: make_person(who="Old Marta: a fat innkeeper in a brown dress who stands behind the bar and says 'A bed?'", area="The Golden Goose")
+shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, villages jobs.ALIKE, villages jobs.MORE
+accepted: after update 115, 2026-12-25, f318430f: the first one
+---
+said 1
+  - Made and saved: millbrook (Millbrook), Rural, 12 x 12 tiles
+  - 9 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Way out in the south, about 3 x 2 tiles, middle at x 15, y 0, to 2, 3
+  - 2: Grass, about 4 x 3 tiles, middle at x 40, y 25, to 1, 4
+  - 3: Grass, about 2 x 3 tiles, middle at x 10, y 25, to 1
+  - 4: Grass, about 5 x 5 tiles, middle at x 95, y 25, to 2, 5
+  - 5: Grass, about 2 x 3 tiles, middle at x 80, y 65, to 4, 6
+  - 6: Grass, about 4 x 6 tiles, middle at x 100, y 90, to 5, 7
+  - 7: Grass, about 3 x 2 tiles, middle at x 65, y 110, to 6, 8, 9
+  - 8: Grass, about 3 x 3 tiles, middle at x 35, y 105, to 7, 9, 10
+  - 9: Grass, about 4 x 3 tiles, middle at x 50, y 75, to 7, 8, 10
+  - 10: Grass, about 3 x 3 tiles, middle at x 15, y 75, to 8, 9
+  - Well at tile (10, 8), turned 2x
+  - Every room can be reached on foot.
+  - Buildings from the words: Inn 1x2 at tile (6, 10), turned 2x; House 1 at tile (9, 2), turned 3x; House 2 at tile (9, 7), turned 2x; Turf House at tile (9, 9), turned 1x
+  - Doors: in 5 doorways
+  - Players begin in Millbrook at 61.1, 64.9, looking south
+  - 5 doors in Millbrook lead nowhere yet, so they are locked and say "Barred from the other side.": NormalDoor at (97.0, 27.7), NormalDoor at (97.7, 76.0), NormalDoor at (95.0, 93.8), NormalDoor at (55.0, 102.6), NormalDoor at (66.0, 107.7). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - OK, made and saved: thegoldengoose (The Golden Goose), City Interior, 6 x 5 tiles, lies behind Inn 1x2 of millbrook. The door millbrook_to_thegoldengoose leads in, and thegoldengoose_to_millbrook at (35, 3.34) m leads out.
+  - 6 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Taproom, about 4 x 2 tiles, middle at x 40, y 10, to 2, 3, 4, 5, 6
+  - 2: Kitchen, 2 tiles, middle at x 50, y 25, to 1
+  - 3: Guest room, 1 tile, middle at x 15, y 15, to 1
+  - 4: Guest room, 2 tiles, middle at x 25, y 30, to 1
+  - 5: Guest room, 2 tiles, middle at x 5, y 10, to 1
+  - 6: Storage room, 1 tile, middle at x 35, y 25, to 1
+  - Mood: light as in InteriorTorchLit; orange light; background sound al_pl_x2tavern; music mus_tavern1
+  - Door Inn at tile (3, 0), turned 3x
+  - Kitchen Room 2 1x2 at tile (5, 2), turned 1x
+  - Livingroom at tile (1, 1), turned 3x
+  - Livingroom 1 1x2 at tile (2, 3), turned 2x
+  - Livingroom 2 1x2 at tile (0, 1), turned 2x
+  - Kitchen Room at tile (3, 2), turned 2x
+  - Doors: in 7 doorways
+  - Lights of 30 tiles, 19 of them lit
+  - Room 1 is furnished as a tavern, plain: 1 bar, 37 stools, 4 kegs, 1 sideboard, 1 fireplace, 5 round tables, 3 barrels, 1 crate, 5 trophies, 1 dartboard, 6 torches. Spots: bar 55.1, 11.1; fireplace 39.8, 18.6; open floor 12 x 6 m around 39, 9
+  - Every room can be reached on foot.
+  - Unlocked again, for it leads somewhere now: millbrook_to_thegoldengoose at (55.0, 102.6)
+said 3
+  - Made 'Old Marta', blueprint old_marta: Human woman, Commoner 1, True Neutral. Chosen or said: head 16; skin normal; hair gray; faction Commoner; portrait hu_f_20_; sound set Human, Female, Older, Strange Hermit. Wears: Brown Conjurer's Robe. Spoken to, in the conversation old_marta, it says 'A bed?'.
+  - In thegoldengoose and saved, nothing more to do:
+  - Old Marta: stand behind the bar, (56.6, 11.1)
+  - new item brown_conjurers (Brown Conjurer's Robe): Leather 1, Cloth 1: 3 (brown), Leather 2, Cloth 2: 174 (dark brown)
+module
+  au_barred.nss: as in libraries/life/scripts
+  au_life.nss: as in libraries/life/scripts
+  brown_conjurers.uti
+    fields: BaseItem 16, Cloth1Color 3, Cloth2Color 174, Cost 1, Identified 1, Leather1Color 3, Leather2Color 174, LocalizedName "Brown Conjurer's Robe", Metal1Color 35, Metal2Color 35, PaletteID 5, StackSize 1
+    ArmorPart: Belt 11, LBicep 8, LFArm 22, LFoot 8, LHand 1, LShin 14, LShoul 11, LThigh 8, Neck 1, Pelvis 3, RBicep 8, RFArm 22, RFoot 8, RHand 1, RShin 14, RShoul 11, RThigh 8, Robe 4, Torso 19
+  millbrook.are: "Millbrook", tileset ttr01, 12 x 12 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
+    buildings
+      House 1: at 9 2, turned 3
+      House 2: at 9 7, turned 2
+      Inn 1x2: at 6 10, turned 2
+      Turf House: at 9 9, turned 1
+      Well: at 10 8, turned 2
+    tiles, north on top: number/turns^height
+      | 49/3 49/2 201/1 36/1 202/1 36/1 202/1 35/0 49/3 49/2 201/1 35/0
+      | 49/2 49/1 36/2 122/1 126/2 152/2 151/2 204/3 36/1 202/1 38/0 202/0
+      | 49/1 49/0 202/2 120/2 120/2 109/0 204/2 36/3 204/1 280/1 122/2 36/0
+      | 35/1 202/1 38/0 119/2 119/1 204/2 35/3 49/1 36/2 119/3 117/2 202/0
+      | 202/2 121/1 204/2 38/1 109/3 38/3 201/0 35/1 204/0 233/2 109/1 36/0
+      | 35/2 202/3 35/3 201/2 36/3 202/3 35/3 202/2 114/0 204/2 36/3 201/3
+      | 49/1 49/0 49/3 49/2 49/1 49/0 49/3 36/2 121/1 36/0 49/3 49/2
+      | 49/0 49/3 49/2 49/1 49/0 49/3 49/2 201/2 38/1 202/0 49/2 49/1
+      | 201/1 35/0 49/1 35/1 202/1 36/1 201/0 35/1 204/0 38/3 202/1 35/0
+      | 36/2 204/3 36/1 204/0 126/2 116/2 38/3 204/0 120/0 213/3 114/3 202/0
+      | 202/2 122/3 204/2 36/3 202/3 36/3 202/3 36/3 204/1 38/2 202/3 35/3
+      | 36/2 121/3 36/0 49/1 49/0 49/3 49/2 49/1 35/2 201/3 49/2 49/1
+    lights: a is 0 0 0 0
+  millbrook.git
+    door nw_door_normal: at 55.0 102.6, 0°, LinkedTo thegoldengoose_to_millbrook, LinkedToFlags 1, Tag millbrook_to_thegoldengoose
+    door nw_door_normal: at 66.0 107.7, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    door nw_door_normal: at 95.0 93.8, -1.5 up, 0°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    door nw_door_normal: at 97.0 27.7, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    door nw_door_normal: at 97.7 76.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+  module.ifo: Mod_Entry_Area millbrook, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 61.11, Mod_Entry_Y 64.87
+  old_marta.dlg
+    | A bed?
+  old_marta.utc
+    fields: Appearance_Head 16, Appearance_Type 6, ArmorPart_RFoot 1, Cha 8, ChallengeRating 0.25, Con 8, Conversation old_marta, CurrentHitPoints 2, Dex 10, Disarmable 1, FactionID 2, FirstName "Old Marta", Gender 1, GoodEvil 50, HitPoints 2, Int 8, Interruptable 1, LawfulChaotic 50, MaxHitPoints 2, PaletteID 44, PerceptionRange 11, Phenotype 2, PortraitId 86, Race 6, SoundSetFile 127, Str 8, WalkRate 7, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 19, Skin 1, Tattoo1 1, Tattoo2 1
+    Script: Attacked nw_c2_default5, Damaged nw_c2_default6, Death nw_c2_default7, Dialogue nw_c2_default4, Disturbed nw_c2_default8, EndRound nw_c2_default3, Heartbeat nw_c2_default1, OnBlocked nw_c2_defaulte, OnNotice nw_c2_default2, Rested nw_c2_defaulta, Spawn nw_c2_default9, SpellAt nw_c2_defaultb, UserDefine nw_c2_defaultd
+    ClassList 2: Class 20, ClassLevel 1
+    Equip_ItemList: brown_conjurers
+    FeatList: 258, 40
+    SkillList: 7 is 2, 18 is 2
+  thegoldengoose.are: "The Golden Goose", tileset tin01, 6 x 5 tiles, Flags 1, IsNight 1, LightingScheme 21, MoonAmbientColor x081221, MoonDiffuseColor x16345c, MoonFogAmount 10
+    buildings
+      Door Inn: at 3 0, turned 3
+      Kitchen Room 2 1x2: at 5 2, turned 1
+      Kitchen Room: at 3 2, turned 2
+      Livingroom 1 1x2: at 2 3, turned 2
+      Livingroom 2 1x2: at 0 1, turned 2
+      Livingroom: at 1 1, turned 3
+    tiles, north on top: number/turns^height
+      | 94/0 94/0 94/2 94/1 94/3 94/1
+      | 94/2 94/2 25/2 94/0 94/2 94/1
+      | 94/2 94/1 24/2 41/2 44/1 45/1
+      | 27/2 23/3 56/1 154/1 155/1 147/0
+      | 26/2 192/2 57/2 96/3 149/3 147/3
+    lights: a is 0 0 2 2, b is 0 0 2 3, c is 0 0 3 2, d is 0 0 3 3, e is 0 1 2 2, f is 0 1 2 3, g is 0 1 3 3, h is 28 13 15 15, i is 28 14 15 15, j is 30 0 15 15
+      | d a a e g d
+      | b f h c d b
+      | a d h i i i
+      | j j j j j e
+      | j c j j j g
+  thegoldengoose.git
+    sounds and music: AmbientSndDay 107, AmbientSndNight 107, MusicBattle 40, MusicDay 22, MusicNight 23
+    creature old_marta: at 56.6 11.1, 90°, ScriptHeartbeat au_life
+      VarTable: AU_DO stand, AU_EVERY 30, AU_SAYS 4, AU_SAY_1 "*wipes a mug*", AU_SAY_2 "Rooms are upstairs, trouble is outside.", AU_SAY_3 "What will it be?", AU_SAY_4 "The stew is fresh. Fresh enough."
+    door nw_door_normal: at 10.0 5.0, 270°
+    door nw_door_normal: at 20.0 5.0, 270°
+    door nw_door_normal: at 20.0 15.0, 270°
+    door nw_door_normal: at 25.0 20.0, 0°
+    door nw_door_normal: at 35.0 3.3, 180°, LinkedTo millbrook_to_thegoldengoose, LinkedToFlags 1, Tag thegoldengoose_to_millbrook
+    door nw_door_normal: at 45.0 20.0, 0°
+    door nw_door_strong: at 35.0 20.0, 0°
+    placeable plc_barrel: at 41.5 18.3, 0°
+    placeable plc_box3: at 42.9 17.3, 11°
+    placeable plc_cabinet: at 31.8 2.8, 270°
+    placeable plc_keg: at 42.7 18.6, 4°
+    placeable plc_keg: at 57.5 4.1, 270°
+    placeable plc_keg: at 57.6 6.1, 270°
+    placeable plc_keg: at 57.6 16.9, 270°
+    placeable plc_stool: at 29.9 10.9, 62°
+    placeable plc_stool: at 29.7 15.4, 84°
+    placeable plc_stool: at 30.5 9.0, 153°
+    placeable plc_stool: at 32.4 9.5, 238°
+    placeable plc_stool: at 32.0 11.4, 323°
+    placeable plc_stool: at 31.5 13.9, 196°
+    placeable plc_stool: at 32.0 16.4, 323°
+    placeable plc_stool: at 39.1 14.5, 109°
+    placeable plc_stool: at 40.5 16.5, 3°
+    placeable plc_stool: at 41.0 13.6, 199°
+    placeable plc_stool: at 42.0 15.5, 289°
+    placeable plc_stool: at 47.9 10.0, 90°
+    placeable plc_stool: at 47.9 15.6, 89°
+    placeable plc_stool: at 49.4 11.4, 359°
+    placeable plc_stool: at 49.5 14.1, 184°
+    placeable plc_stool: at 49.3 17.0, 2°
+    placeable plc_stool: at 49.5 8.6, 187°
+    placeable plc_stool: at 50.8 10.1, 275°
+    placeable plc_stool: at 50.8 15.8, 282°
+    placeable plc_stool: at 51.9 6.5, 85°
+    placeable plc_stool: at 52.3 12.9, 81°
+    placeable plc_stool: at 51.6 16.7, 82°
+    placeable plc_stool: at 52.9 5.4, 174°
+    placeable plc_stool: at 52.9 7.6, 3°
+    placeable plc_stool: at 53.5 11.9, 190°
+    placeable plc_stool: at 53.5 13.9, 358°
+    placeable plc_stool: at 52.7 15.6, 180°
+    placeable plc_stool: at 52.7 17.7, 7°
+    placeable plc_stool: at 53.9 6.6, 273°
+    placeable plc_stool: at 53.8 9.0, 90°
+    placeable plc_stool: at 53.8 9.9, 90°
+    placeable plc_stool: at 53.8 10.7, 90°
+    placeable plc_stool: at 53.8 11.5, 90°
+    placeable plc_stool: at 53.8 16.7, 271°
+    placeable plc_stool: at 55.7 7.3, 86°
+    placeable plc_stool: at 57.3 18.3, 0°
+    placeable plc_stool: at 57.7 7.3, 268°
+    placeable tm_pl_btlclear: at 49.3 10.0, 0.8 up, 116°
+    placeable tm_pl_btlclear: at 52.5 16.8, 0.8 up, 279°
+    placeable tm_pl_btlclear: at 53.3 13.0, 0.8 up, 154°
+    placeable tm_pl_btlgreen: at 52.7 6.7, 0.8 up, 344°
+    placeable tm_pl_btlgreen: at 55.3 11.6, 0.9 up, 75°
+    placeable tm_pl_btlgreen: at 56.5 7.5, 0.8 up, 267°
+    placeable tm_pl_candle05: at 31.2 10.3, 0.8 up, 222°
+    placeable tm_pl_candle05: at 31.1 15.3, 0.8 up, 188°
+    placeable tm_pl_candle05: at 40.6 15.0, 0.8 up, 31°
+    placeable tm_pl_candle05: at 49.3 15.5, 0.8 up, 11°
+    placeable tm_pl_candle05: at 52.9 6.5, 0.8 up, 356°
+    placeable tm_pl_candle05: at 53.4 12.9, 0.8 up, 252°
+    placeable tm_pl_candle05: at 52.7 16.7, 0.8 up, 278°
+    placeable tm_pl_candle05: at 55.4 9.6, 0.9 up, 86°
+    placeable tm_pl_candle05: at 56.6 7.3, 0.8 up, 317°
+    placeable tm_pl_fireplace2: at 39.8 17.7, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.62
+        ScaleY: ValueTo 0.62
+        ScaleZ: ValueTo 0.62
+    placeable tm_pl_mugbrnfl: at 30.5 15.4, 0.8 up, 289°
+    placeable tm_pl_mugbrnfl: at 30.6 10.6, 0.8 up, 297°
+    placeable tm_pl_mugbrnfl: at 31.7 9.9, 0.8 up, 175°
+    placeable tm_pl_mugbrnfl: at 31.5 15.8, 0.8 up, 252°
+    placeable tm_pl_mugbrnfl: at 40.4 15.7, 0.8 up, 295°
+    placeable tm_pl_mugbrnfl: at 40.7 14.3, 0.8 up, 317°
+    placeable tm_pl_mugbrnfl: at 48.7 10.0, 0.8 up, 310°
+    placeable tm_pl_mugbrnfl: at 49.4 14.9, 0.8 up, 231°
+    placeable tm_pl_mugbrnfl: at 49.2 16.1, 0.8 up, 13°
+    placeable tm_pl_mugbrnfl: at 53.7 13.0, 0.8 up, 324°
+    placeable tm_pl_mugbrnfl: at 55.4 10.6, 0.9 up, 84°
+    placeable tm_pl_mugbrnfl: at 55.4 12.6, 0.9 up, 143°
+    placeable tm_pl_mugbrnfl: at 56.9 7.5, 0.8 up, 181°
+    placeable tm_pl_tablepoor: at 40.5 15.0, 270°
+    placeable tm_pl_tnkrdpwtfl: at 30.9 9.7, 0.8 up, 98°
+    placeable tm_pl_tnkrdpwtfl: at 41.2 15.1, 0.8 up, 329°
+    placeable tm_pl_tnkrdpwtfl: at 48.7 15.4, 0.8 up, 269°
+    placeable tm_pl_tnkrdpwtfl: at 50.0 15.6, 0.8 up, 319°
+    placeable tm_pl_tnkrdpwtfl: at 53.1 6.7, 0.8 up, 43°
+    placeable tm_pl_tnkrdpwtfl: at 52.9 16.8, 0.8 up, 79°
+    placeable tm_pl_trophybear: at 21.4 10.0, 270°
+    placeable tm_pl_trophybear: at 21.8 2.4, 0°
+    placeable tm_pl_trophybear: at 58.2 17.6, 180°
+    placeable tm_pl_trophydeer: at 37.6 2.7, 270°
+    placeable tm_pl_trophydeer: at 55.9 1.4, 0°
+    placeable x2_plc_tablernd: at 31.2 10.2, 270°
+    placeable x2_plc_tablernd: at 31.2 15.3, 270°
+    placeable x2_plc_tablernd: at 49.4 10.0, 270°
+    placeable x2_plc_tablernd: at 49.4 15.5, 270°
+    placeable x3_plc_barrel2: at 56.9 1.8, 0°
+    placeable x3_plc_barrel2: at 58.0 2.9, 0°
+    placeable x3_plc_dartbrd: at 58.5 15.9, 270°
+    placeable x3_plc_table002: at 55.2 11.1, 270°
+      VarTable: AU_GOES_FOR bar
+    placeable x3_plc_torch003: at 30.0 18.4, 0°
+    placeable x3_plc_torch003: at 47.3 15.6, 90°
+    placeable x3_plc_torch003: at 47.6 1.6, 180°
+    placeable x3_plc_torch003: at 54.9 18.5, 0°
+    placeable x3_plc_torch003: at 57.3 1.8, 270°
+    placeable x3_plc_torch003: at 58.4 10.2, 270°

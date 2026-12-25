@@ -68,7 +68,7 @@ BEHIND = (
     (r"caves?|caverns?|exit\w*|dens?|lairs?|nests?|hives?|burrows?|ruined spires|chasm stairs|cliff stairs|rock door", CAVE),
 )
 # what a place has whose name is all that is known of it, where that is more than what lies behind the door of such a building
-ALONE = ((r"ships?|galleons?|frigates?", ("tni01", 5, 5, "a captain's cabin, two cabins, a galley, a cargo hold", "house, candle light")),
+ALONE = ((r"ships?|galleons?|frigates?", ("tni01", 6, 5, "a captain's cabin, two cabins, a galley, a cargo hold", "house, candle light")),
          (r"prisons?|jails?|gaols?", ("tic01", 8, 8, "a guard room, five cells, a torture chamber, a storage room", "dungeon, dark, torch light")))
 ONWARD = re.compile(r"\b(stairs?|stairway|ramps?|ladders?|trap ?doors?|elevation door)\b", re.I)  # they lead to another level of the same place
 # the door in the building's wall, if the doorway takes any. Of houses it is the usual one

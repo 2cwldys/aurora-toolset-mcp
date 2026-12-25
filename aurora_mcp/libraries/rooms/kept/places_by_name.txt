@@ -1,0 +1,376 @@
+# Places of which only the name is known: a bakery with its shop, a prison with its cells, a ship with its cabins
+world: installed
+call: new_area(name="Bakery")
+call: new_area(name="Prison")
+call: new_area(name="Pirate Ship")
+shows: life jobs.FINISHES, rooms shelf.PLANNERS
+accepted: after update 115, 2026-12-25, a9afc21e: the first one
+---
+said 1
+  - Made and saved: bakery (Bakery), City Interior, 4 x 4 tiles
+  - Nobody named a tileset and size, so they were chosen to fit. Give your own if the user wants another.
+  - 3 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Shop, about 3 x 2 tiles, middle at x 15, y 30, to 2, 3
+  - 2: Kitchen, 2 tiles, middle at x 10, y 15, to 1
+  - 3: Bedroom, 1 tile, middle at x 35, y 35, to 1
+  - Mood: light as in InteriorTorchLit; orange light; music mus_store
+  - Door Shop at tile (1, 3), turned 1x
+  - Kitchen Room 2 1x2 at tile (0, 1), turned 3x
+  - Livingroom at tile (3, 3), turned 1x
+  - Doors: in 3 doorways
+  - Lights of 16 tiles, 9 of them lit
+  - Room 1 is furnished as a shop, plain: 1 counter, 2 bookcases, 1 chest, 2 sideboards, 1 side table, 2 cloths, 3 crates, 1 weapon rack, 1 rug, 3 shields, 4 torches. Spots: counter 24.1, 29.5; open floor 10 x 8 m around 18.4, 31.6
+  - Every room can be reached on foot.
+  - Players begin in Bakery at 15.0, 33.4, looking south
+  - 1 door in Bakery leads nowhere yet, so it is locked and says "Barred from the other side.": NormalDoor at (15.0, 36.3). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made and saved: prison (Prison), Castle Interior, 8 x 8 tiles
+  - Nobody named a tileset and size, so they were chosen to fit. Give your own if the user wants another.
+  - 8 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Corridor Exit, 1 tile, middle at x 5, y 75, to 2, 3, 4, 5, 6, 7, 8, 9
+  - 2: Guard room, 1 tile, middle at x 75, y 55, to 1, 3, 4, 5, 6, 7, 8, 9
+  - 3: Cell, 1 tile, middle at x 65, y 65, to 1, 2, 4, 5, 6, 7, 8, 9
+  - 4: Cell, 1 tile, middle at x 45, y 45, to 1, 2, 3, 5, 6, 7, 8, 9
+  - 5: Cell, 1 tile, middle at x 15, y 65, to 1, 2, 3, 4, 6, 7, 8, 9
+  - 6: Cell, 1 tile, middle at x 25, y 65, to 1, 2, 3, 4, 5, 7, 8, 9
+  - 7: Cell, 1 tile, middle at x 35, y 45, to 1, 2, 3, 4, 5, 6, 8, 9
+  - 8: Torture chamber, 1 tile, middle at x 5, y 65, to 1, 2, 3, 4, 5, 6, 7, 9
+  - 9: Storage room, 1 tile, middle at x 65, y 45, to 1, 2, 3, 4, 5, 6, 7, 8
+  - Mood: light as in InteriorTorchLit; orange light; background sound al_cv_evldunamb1; music mus_gendungeon1
+  - Corridor Exit at tile (0, 7), turned 3x
+  - Stone Room at tile (7, 5), turned 1x
+  - Jail Room at tile (6, 6), turned 2x
+  - Jail Room at tile (4, 4)
+  - Jail Room at tile (1, 6), turned 2x
+  - Jail Room at tile (2, 6), turned 2x
+  - Jail Room at tile (3, 4)
+  - Jail Room at tile (0, 6), turned 2x
+  - Storage Room at tile (6, 4)
+  - Doors: in 9 doorways
+  - Lights of 64 tiles, 22 of them lit
+  - Every room can be reached on foot.
+  - 2 doors in Prison lead nowhere yet, so they are locked and say "Barred from the other side.": StrongDoor at (65.0, 50.0), NormalDoor at (4.2, 75.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 3
+  - Made and saved: pirateship (Pirate Ship), City Interior 2, 6 x 5 tiles
+  - Nobody named a tileset and size, so they were chosen to fit. Give your own if the user wants another.
+  - 5 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Galley, about 2 x 2 tiles, middle at x 50, y 20, to 2, 3
+  - 2: Cabin, about 2 x 2 tiles, middle at x 40, y 40, to 1, 3, 5
+  - 3: Cargo hold, about 2 x 2 tiles, middle at x 30, y 10, to 1, 2, 4
+  - 4: Cabin, about 2 x 2 tiles, middle at x 10, y 10, to 3, 5
+  - 5: Cabin, about 2 x 2 tiles, middle at x 10, y 40, to 2, 4
+  - Mood: light as in InteriorTorchLit; orange light; background sound al_cv_houseamb1
+  - Livingroom Corner Exit 1 at tile (5, 2), turned 1x
+  - Doors: in 10 doorways
+  - Lights of 30 tiles, 22 of them lit
+  - Room 1 is furnished as a kitchen, plain: 1 stove, 1 cauldron, 1 table, 2 sideboards, 1 side table, 2 kegs, 3 barrels, 2 sacks, 3 pots, 1 firewood, 1 meat, 4 torches. Spots: stove 46.8, 13.4; open floor 2 x 16 m around 44.2, 20.4
+  - Room 2 is furnished as a bedroom, plain: 1 large bed, 2 night tables, 1 chest, 1 wardrobe, 1 desk, 1 chair, 1 drawers, 2 plants, 3 paintings, 3 torches. Spots: large bed 39.4, 45.5; desk 47.8, 41.5; open floor 15 x 9 m around 39.9, 36.9
+  - Room 3 is furnished as a storage, plain: 2 crates, 4 barrels, 2 kegs, 2 sacks, 8 pots, 3 barrels, 2 chests, 1 wheelbarrow, 1 drawers, 4 torches. Spots: open floor 6 x 8 m around 30.9, 12.8
+  - Room 4 is furnished as a bedroom, plain: 1 large bed, 2 night tables, 1 chest, 1 wardrobe, 1 desk, 1 chair, 1 drawers, 2 plants, 3 paintings, 3 torches. Spots: large bed 5.4, 4.8; desk 13.6, 17.8; open floor 14 x 7 m around 9.5, 12.6
+  - Room 5 is furnished as a bedroom, plain: 1 large bed, 2 night tables, 1 chest, 1 wardrobe, 1 desk, 1 chair, 1 drawers, 2 plants, 3 paintings, 3 torches. Spots: large bed 15.2, 35.4; desk 2.2, 33.6; open floor 9 x 9 m around 13.1, 43
+  - Every room can be reached on foot.
+  - 1 door in Pirate Ship leads nowhere yet, so it is locked and says "Barred from the other side.": NormalDoor at (55.0, 27.8). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+module
+  au_barred.nss: as in libraries/life/scripts
+  bakery.are: "Bakery", tileset tin01, 4 x 4 tiles, Flags 1, IsNight 1, LightingScheme 21, MoonAmbientColor x081221, MoonDiffuseColor x16345c, MoonFogAmount 10
+    buildings
+      Door Shop: at 1 3, turned 1
+      Kitchen Room 2 1x2: at 0 1, turned 3
+      Livingroom: at 3 3, turned 1
+    tiles, north on top: number/turns^height
+      | 64/1 98/1 169/0 23/1
+      | 64/2 73/3 64/3 94/2
+      | 45/3 44/3 94/3 94/0
+      | 94/2 94/2 94/3 94/2
+    lights: a is 0 0 2 2, b is 0 0 2 3, c is 0 0 3 2, d is 28 13 15 15, e is 30 0 15 15
+      | e e e e
+      | e e e b
+      | d d c c
+      | c a c c
+  bakery.git
+    sounds and music: MusicBattle 40, MusicDay 26, MusicNight 26
+    door nw_door_normal: at 15.0 20.0, 0°
+    door nw_door_normal: at 15.0 36.3, 0°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    door nw_door_normal: at 30.0 35.0, 270°
+    placeable plc_bltofcloth: at 10.3 38.1, 0°
+    placeable plc_bltofcloth: at 20.3 38.1, 0°
+    placeable plc_bookpiles: at 12.6 32.9, 0.9 up, 166°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.60
+        ScaleY: ValueTo 0.60
+        ScaleZ: ValueTo 0.60
+    placeable plc_bookshelf: at 28.4 24.0, 270°
+    placeable plc_bookshelf: at 28.4 30.9, 270°
+    placeable plc_box1: at 21.2 38.3, 0°
+    placeable plc_box1: at 21.2 38.3, 0.8 up, 0°
+    placeable plc_box4: at 24.4 22.0, 180°
+    placeable plc_cabinet: at 10.9 21.9, 180°
+    placeable plc_cabinet: at 19.1 21.9, 180°
+    placeable plc_chest1: at 22.5 38.0, 270°
+    placeable plc_table: at 12.6 32.2, 270°
+    placeable plc_weaponrack: at 1.7 30.0, 90°
+    placeable tm_pl_basket01: at 12.6 32.2, 0.9 up, 87°
+    placeable tm_pl_candle05: at 24.1 28.7, 0.9 up, 111°
+    placeable x0_hangshield: at 5.3 26.3, 0°
+    placeable x0_hangshield: at 7.4 34.1, 90°
+    placeable x0_hangshield: at 20.3 38.6, 0°
+    placeable x0_ruglarge: at 12.6 29.5, 270°
+    placeable x0_scales: at 24.0 30.1, 0.5 up, 219°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.60
+        ScaleY: ValueTo 0.60
+        ScaleZ: ValueTo 0.60
+    placeable x3_plc_table001: at 24.0 29.5, 270°
+      VarTable: AU_GOES_FOR counter
+    placeable x3_plc_torch003: at 1.6 26.1, 90°
+    placeable x3_plc_torch003: at 12.1 36.1, 270°
+    placeable x3_plc_torch003: at 15.0 25.3, 0°
+    placeable x3_plc_torch003: at 28.4 25.6, 270°
+  module.ifo: Mod_Entry_Area bakery, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 15.00, Mod_Entry_Y 33.35
+  pirateship.are: "Pirate Ship", tileset tni01, 6 x 5 tiles, Flags 1, IsNight 1, LightingScheme 21, MoonAmbientColor x081221, MoonDiffuseColor x16345c, MoonFogAmount 10
+    buildings
+      Livingroom Corner Exit 1: at 5 2, turned 1
+    tiles, north on top: number/turns^height
+      | 123/1 173/0 192/0 133/2 123/0 94/3
+      | 133/3 123/3 94/3 22/3 173/3 94/0
+      | 192/1 94/1 94/2 192/3 21/1 172/1
+      | 173/1 21/0 133/2 20/0 173/2 123/3
+      | 123/2 123/3 123/2 123/3 94/0 94/0
+    lights: a is 0 0 2 2, b is 0 0 2 3, c is 0 0 3 2, d is 0 1 2 2, e is 0 1 3 3, f is 28 13 15 15, g is 28 14 15 15, h is 30 0 15 15
+      | h h b g g b
+      | h h c g g b
+      | c a e b h h
+      | f f h h h h
+      | f f h h d b
+  pirateship.git
+    sounds and music: AmbientSndDay 72, AmbientSndNight 73
+    door nw_door_normal: at 5.0 20.0, 0°
+    door nw_door_normal: at 5.0 30.0, 0°
+    door nw_door_normal: at 20.0 15.0, 270°
+    door nw_door_normal: at 20.0 45.0, 270°
+    door nw_door_normal: at 30.0 45.0, 270°
+    door nw_door_normal: at 35.0 20.0, 0°
+    door nw_door_normal: at 35.0 30.0, 0°
+    door nw_door_normal: at 40.0 15.0, 270°
+    door nw_door_normal: at 45.0 30.0, 0°
+    door nw_door_normal: at 55.0 27.8, 0°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable dd_pl_paint1: at 12.5 2.6, 270°
+    placeable dd_pl_paint1: at 35.9 44.8, 270°
+    placeable plc_armoire: at 4.2 46.0, 0°
+    placeable plc_armoire: at 15.2 4.0, 180°
+    placeable plc_armoire: at 46.0 45.5, 270°
+    placeable plc_barrel: at 24.7 5.9, 89°
+    placeable plc_barrel: at 30.0 2.5, 180°
+    placeable plc_barrel: at 55.0 29.3, 0°
+    placeable plc_box1: at 4.1 2.8, 90°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable plc_box1: at 4.1 6.7, 90°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable plc_box1: at 13.3 34.1, 180°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable plc_box1: at 17.2 34.1, 180°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable plc_box1: at 38.0 43.5, 90°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable plc_box1: at 38.0 47.5, 90°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable plc_box3: at 31.9 2.6, 270°
+    placeable plc_cabinet: at 55.2 14.2, 180°
+    placeable plc_cabinet: at 57.8 17.4, 270°
+    placeable plc_chair: at 3.2 33.6, 270°
+    placeable plc_chair: at 13.6 16.8, 180°
+    placeable plc_chair: at 46.8 41.5, 90°
+    placeable plc_chest1: at 8.0 4.8, 90°
+    placeable plc_chest1: at 15.2 38.0, 180°
+    placeable plc_chest1: at 25.4 14.5, 270°
+    placeable plc_chest1: at 38.0 7.1, 270°
+    placeable plc_chest1: at 41.9 45.5, 90°
+    placeable plc_chstdrwrs: at 4.8 38.1, 180°
+    placeable plc_chstdrwrs: at 6.6 2.1, 180°
+    placeable plc_chstdrwrs: at 22.1 8.5, 90°
+    placeable plc_chstdrwrs: at 42.9 47.9, 0°
+    placeable plc_desk: at 2.3 33.6, 90°
+    placeable plc_desk: at 13.6 17.7, 0°
+    placeable plc_desk: at 47.7 41.5, 270°
+    placeable plc_keg: at 28.3 5.4, 182°
+    placeable plc_keg: at 28.8 2.3, 180°
+    placeable plc_keg: at 48.4 12.7, 180°
+    placeable plc_keg: at 51.1 13.3, 191°
+    placeable plc_pottedplant: at 2.3 8.2, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.70
+        ScaleY: ValueTo 0.70
+        ScaleZ: ValueTo 0.70
+    placeable plc_pottedplant: at 4.3 8.2, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.70
+        ScaleY: ValueTo 0.70
+        ScaleZ: ValueTo 0.70
+    placeable plc_pottedplant: at 11.6 32.2, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.70
+        ScaleY: ValueTo 0.70
+        ScaleZ: ValueTo 0.70
+    placeable plc_pottedplant: at 11.6 34.3, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.70
+        ScaleY: ValueTo 0.70
+        ScaleZ: ValueTo 0.70
+    placeable plc_pottedplant: at 32.3 47.6, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.70
+        ScaleY: ValueTo 0.70
+        ScaleZ: ValueTo 0.70
+    placeable plc_sacks: at 35.4 4.3, 180°
+    placeable plc_sacks: at 36.7 3.7, 177°
+    placeable plc_sacks: at 42.3 26.8, 90°
+    placeable plc_sacks: at 42.4 28.2, 89°
+    placeable plc_table: at 42.1 24.6, 90°
+    placeable plc_table: at 47.0 21.6, 270°
+    placeable plc_woodoven: at 46.8 13.6, 180°
+    placeable plc_woodpile: at 53.8 14.0, 180°
+    placeable tm_pl_brlstack1: at 24.3 4.7, 90°
+    placeable tm_pl_candle05: at 2.2 34.2, 0.9 up, 51°
+    placeable tm_pl_candle05: at 14.3 17.8, 0.9 up, 104°
+    placeable tm_pl_candle05: at 47.1 21.0, 0.9 up, 51°
+    placeable tm_pl_candle05: at 47.0 22.2, 0.9 up, 128°
+    placeable tm_pl_candle05: at 47.8 40.9, 0.9 up, 333°
+    placeable tm_pl_meatrack1: at 55.5 21.8, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.60
+        ScaleY: ValueTo 0.60
+        ScaleZ: ValueTo 0.60
+    placeable tm_pl_potclaylg: at 26.3 2.1, 183°
+    placeable tm_pl_potclaylg: at 27.1 3.1, 176°
+    placeable tm_pl_potclaylg: at 26.9 3.9, 180°
+    placeable tm_pl_potclaylg: at 52.1 21.6, 278°
+    placeable tm_pl_potclaylg: at 52.9 21.4, 261°
+    placeable tm_pl_potclaymed: at 35.1 10.9, 272°
+    placeable tm_pl_potclaymed: at 37.5 11.9, 262°
+    placeable tm_pl_potclaymed: at 38.1 11.9, 270°
+    placeable tm_pl_potclaymed: at 51.8 22.4, 270°
+    placeable tm_pl_vasefrngrn: at 32.2 32.1, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.55
+        ScaleY: ValueTo 0.55
+        ScaleZ: ValueTo 0.55
+    placeable x0_beddouble: at 4.9 4.8, 90°
+    placeable x0_beddouble: at 15.2 34.9, 180°
+    placeable x0_beddouble: at 38.9 45.6, 90°
+    placeable x0_cauldron: at 49.4 17.2, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.70
+        ScaleY: ValueTo 0.70
+        ScaleZ: ValueTo 0.70
+    placeable x0_painting: at 18.0 40.0, 270°
+    placeable x0_painting: at 47.7 36.5, 270°
+    placeable x0_painting2: at 2.0 10.0, 90°
+    placeable x0_painting2: at 7.9 18.5, 0°
+    placeable x0_painting2: at 8.1 31.5, 180°
+    placeable x0_painting2: at 18.5 36.1, 270°
+    placeable x0_painting2: at 38.1 31.5, 180°
+    placeable x0_wheelbarrow: at 32.2 17.5, 0°
+    placeable x2_easy_crate2: at 27.4 2.0, 180°
+    placeable x3_plc_barrel1: at 29.2 3.4, 186°
+    placeable x3_plc_barrel2: at 28.5 4.1, 174°
+    placeable x3_plc_barrel2: at 49.7 13.1, 185°
+    placeable x3_plc_barrel2: at 51.4 28.0, 0°
+    placeable x3_plc_barrel3: at 24.1 3.3, 83°
+    placeable x3_plc_barrel3: at 24.5 7.0, 87°
+    placeable x3_plc_jars001: at 34.8 12.1, 258°
+    placeable x3_plc_jars001: at 36.5 12.0, 282°
+    placeable x3_plc_torch003: at 1.9 35.5, 0°
+    placeable x3_plc_torch003: at 1.9 43.1, 90°
+    placeable x3_plc_torch003: at 10.0 2.4, 180°
+    placeable x3_plc_torch003: at 13.2 47.4, 0°
+    placeable x3_plc_torch003: at 18.1 6.9, 270°
+    placeable x3_plc_torch003: at 18.1 17.2, 270°
+    placeable x3_plc_torch003: at 23.4 18.1, 0°
+    placeable x3_plc_torch003: at 28.5 18.1, 0°
+    placeable x3_plc_torch003: at 31.5 1.9, 180°
+    placeable x3_plc_torch003: at 31.9 33.4, 90°
+    placeable x3_plc_torch003: at 33.6 48.1, 0°
+    placeable x3_plc_torch003: at 38.1 7.1, 270°
+    placeable x3_plc_torch003: at 42.4 20.0, 90°
+    placeable x3_plc_torch003: at 48.4 11.9, 180°
+    placeable x3_plc_torch003: at 47.8 34.5, 270°
+    placeable x3_plc_torch003: at 51.4 28.1, 0°
+    placeable x3_plc_torch003: at 58.1 24.9, 270°
+  prison.are: "Prison", tileset tic01, 8 x 8 tiles, Flags 1, IsNight 1, LightingScheme 21, MoonAmbientColor x081221, MoonDiffuseColor x16345c, MoonFogAmount 10
+    buildings
+      Corridor Exit: at 0 7, turned 3
+      Jail Room: at 0 6, turned 2
+      Jail Room: at 1 6, turned 2
+      Jail Room: at 2 6, turned 2
+      Jail Room: at 3 4, turned 0
+      Jail Room: at 4 4, turned 0
+      Jail Room: at 6 6, turned 2
+      Stone Room: at 7 5, turned 1
+      Storage Room: at 6 4, turned 0
+    tiles, north on top: number/turns^height
+      | 132/3 1/1 1/3 0/0 116/0 116/0 116/2 116/3
+      | 77/2 77/2 77/2 1/2 116/1 116/3 77/2 116/0
+      | 130/1 6/1 6/1 165/3 6/3 1/1 7/3 95/1
+      | 116/3 116/3 116/0 77/0 77/0 116/0 23/0 116/0
+      | 116/1 116/1 116/2 116/0 116/3 116/1 116/1 116/1
+      | 116/0 116/3 116/0 116/3 116/0 116/2 116/0 116/1
+      | 116/1 116/1 116/3 116/1 116/0 116/1 116/3 116/3
+      | 116/2 116/1 116/0 116/1 116/1 116/1 116/0 116/0
+    lights: a is 0 0 2 2, b is 0 0 2 3, c is 0 0 3 2, d is 0 0 3 3, e is 0 1 2 2, f is 0 1 2 3, g is 0 1 3 2, h is 0 1 3 3, i is 28 13 15 15, j is 28 14 15 15, k is 30 0 15 15
+      | i c b h c a d d
+      | k i k g a d j h
+      | b c c a c c h k
+      | f a g j k b i d
+      | d a a b c c h a
+      | h a d d b d a a
+      | d d d h a e a g
+      | a d b c b g g a
+  prison.git
+    sounds and music: AmbientSndDay 57, AmbientSndNight 59, MusicBattle 37, MusicDay 7, MusicNight 7
+    door nw_door_grate: at 15.0 60.0, 0°, GenericType_New 2
+    door nw_door_grate: at 25.0 60.0, 0°, GenericType_New 2
+    door nw_door_grate: at 35.0 50.0, 0°, GenericType_New 2
+    door nw_door_grate: at 45.0 50.0, 0°, GenericType_New 2
+    door nw_door_normal: at 4.2 75.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    door nw_door_normal: at 5.0 60.0, 0°
+    door nw_door_strong: at 65.0 50.0, 0°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    door nw_door_strong: at 65.0 60.0, 0°
+    door nw_door_strong: at 70.0 55.0, 270°

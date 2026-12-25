@@ -3,8 +3,8 @@ import json
 import re
 
 import furniture
-import insides
 import people
+import shelf
 
 # words for the same kind of building. The first tilesets that know none of them simply have none
 SAME = [re.compile(rf"\b(?:{words})s?\b", re.I) for words in (
@@ -71,6 +71,6 @@ def built(plan, area, words):
     out = []
     for thing in todo:
         out += plan.place(area, [thing])[0]
-    doors = plan.hang_doors(area, {tuple(tile): insides.door(one["name"], land.set) for one in plan.standing(area) if one not in before for tile in one["covers"]}) if out and not re.search(r"\b(?:no|without) doors\b", words.lower()) else []
+    doors = plan.hang_doors(area, {tuple(tile): shelf.planner().door(one["name"], land.set) for one in plan.standing(area) if one not in before for tile in one["covers"]}) if out and not re.search(r"\b(?:no|without) doors\b", words.lower()) else []
     lost, plan.notes = plan.notes[start:], plan.notes[:start]
     return ([f"Buildings from the words: {'; '.join(out)}"] if out else []) + doors + [line for line in lost if "NOT POSSIBLE" in line]

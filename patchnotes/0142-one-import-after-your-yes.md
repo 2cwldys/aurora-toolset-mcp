@@ -22,3 +22,4 @@ You wait less, and you get what you saw, to the centimeter.
 ## Commits in it
 
 - Engine: after the yes a whole wish comes into the module with one import
+- Engine: a spell that somebody was given is still there after the toolset has given them their levels

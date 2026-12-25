@@ -11,6 +11,11 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 160 | 2026-12-25 | [The doors of small bedrooms open](0160-the-doors-of-small-bedrooms-open.md) |
+| 159 | 2026-12-25 | [Old wishes are tried again before each update](0159-old-wishes-are-tried-again-before-each-update.md) |
+| 158 | 2026-12-25 | [A black tip on a tail is black](0158-a-black-tip-on-a-tail-is-black.md) |
+| 157 | 2026-12-25 | [An innkeeper stands behind the bar](0157-an-innkeeper-stands-behind-the-bar.md) |
+| 156 | 2026-12-25 | [Every room you name is built](0156-every-room-you-name-is-built.md) |
 | 155 | 2026-12-25 | [A skull on the chest is no person](0155-a-skull-on-the-chest-is-no-person.md) |
 | 154 | 2026-12-25 | [Smaller models](0154-smaller-models.md) |
 | 153 | 2026-12-25 | [Runes glow in their color](0153-runes-glow-in-their-color.md) |

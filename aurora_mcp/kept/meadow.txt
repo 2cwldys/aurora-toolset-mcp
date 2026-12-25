@@ -1,0 +1,29 @@
+# A new area outside, and things that are placed in it by their names
+world: test_kept.world
+call: new_area(name="Green", tileset="tmead", width=3, height=2)
+call: place(area="Green", things=[{"kind": "placeable", "what": "Well", "x": 15, "y": 10}, {"kind": "waypoint", "what": "Waypoint", "x": 5, "y": 5}, {"kind": "placeable", "what": "Dragon", "x": 25, "y": 5}])
+call: place(area="Green", things=[{"kind": "placeable", "what": "Dragon", "x": 5, "y": 5}])
+also: shown first, and made after a yes
+shows: rooms shelf.PLANNERS
+accepted: after update 115, 2026-12-25, 7eb29f0a: the first one
+---
+said 1
+  - Made and saved: green (Green), tmead, 3 x 2 tiles
+  - Players begin in Green at 15.0, 10.0, looking north
+said 2
+  - OK: placeable Well at (15, 10) m
+  - OK: waypoint Waypoint at (5, 5) m
+  - NOT PLACED: 'Dragon'. No placeable is called 'Dragon'. find_blueprints lists them.
+  - All else is there. Call place again for these only, once put right: [{"what": "Dragon", "x": 25.0, "y": 5.0, "kind": "placeable"}]
+refused 3
+  - ValueError: Nothing was placed. 'Dragon': No placeable is called 'Dragon'. find_blueprints lists them.
+module
+  green.are: "Green", tileset tmead, 3 x 2 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
+    tiles, north on top: number/turns^height
+      | 0/2 0/1 0/2
+      | 0/0 0/0 0/1
+    lights: a is 0 0 0 0
+  green.git
+    placeable plc_well: at 15.0 10.0, 0°
+    waypoint nw_waypoint001: at 5.0 5.0, 0°
+  module.ifo: Mod_Entry_Area green, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 15.00, Mod_Entry_Y 10.00

@@ -67,6 +67,7 @@ class Plan(Jobs):
         super().__init__(driver or Still(files or {}), lambda area: self.set(self.drv.check.fields(f"{area}.are", "Tileset")), None)
         self.shaped, self.layouts = None, {}  # the last ground that was planned, {(area, number of a room): how it was furnished}
         self.undone = {}  # {file name: Undone} of who was made in here
+        self.starts = {}  # {area: what entry says of it}, if that was found out while its rooms were known
 
     def haks(self):
         return self.its_haks
@@ -81,12 +82,14 @@ class Plan(Jobs):
         """Their files with the classes they will have. Hit points, spells and templates come from the toolset later, and nobody sees them: they stand in self.undone"""
         ready, later = self.drafted(wanted)
         self.bring_in(ready)
-        for code, left, climb, puts, dyes in later:
-            if left is None:
-                continue
-            fields, kind = load_gff(ready[f"{code}.utc"])
-            self.undone[code] = Undone(fields.get("ClassList"), left, climb, puts, dyes)
-            if climb:
+        self.undone |= {code: Undone(load_gff(ready[f"{code}.utc"])[0].get("ClassList"), left, climb, puts, dyes) for code, left, climb, puts, dyes in later if left is not None}
+        return self.trained(later, ready, {})
+
+    def trained(self, later, ready, files, look=False, go_on=False):
+        """What the toolset's windows do for them afterwards, as far as files can tell: which classes they have"""
+        for code, left, climb, *_ in later:
+            if left is not None and climb:
+                fields, kind = load_gff(self.drv.check.kept[f"{code}.utc"])
                 fields["ClassList"] = gff.List([gff.Struct(2, Class=gff.Int(number), ClassLevel=gff.Short(level)) for _, number, level in climb.levels])
                 self.kept(f"{code}.utc", fields, kind)
         return [(None if left is None else [], None) for _, left, *_ in later]
@@ -183,6 +186,8 @@ class Plan(Jobs):
 
     def entry(self, area):
         """Where players should begin in a new area: some steps inside of its way in, or in the middle -> (area, x, y, z, east, north), the last two: which way they look"""
+        if area in self.starts:
+            return self.starts[area]
         goal, ground, way = self.shaped, self.ground(area), None
         x, y = (side * TILE / 2 for side in self.land(area).size)
         if goal and goal.way_in and goal.size == self.land(area).size:
@@ -294,10 +299,10 @@ class Plan(Jobs):
 
     def door_of(self, kind):
         import hakbox
-        table = hakbox.read_table("doortypes", self.its_haks)[0]
+        table = hakbox.read_table("doortypes", self.haks())[0]
         code = str(table.rows[kind][table.column("TemplateResRef")] or "").lower() if kind < len(table.rows) else ""
         try:
-            fields = load_gff(found_file(f"{code}.utd", self.its_haks)[0])[0]
+            fields = load_gff(found_file(f"{code}.utd", self.haks())[0])[0]
         except ValueError:
             fields = gff.Struct(NOBODY, Tag=gff.CExoString("Door"))
         fields["Appearance"] = gff.Dword(kind)
@@ -306,7 +311,7 @@ class Plan(Jobs):
     def put_down(self, area, kind, what, spots, wishes, exact, at):
         row, (x, y, z) = self.choice(kind, what), spots[0]
         file = f"{row['resref'].lower()}.{ENDINGS[kind]}"
-        fields = load_gff(self.drv.check.kept.get(file) or found_file(file, self.its_haks)[0])[0]
+        fields = load_gff(self.drv.check.kept.get(file) or found_file(file, self.haks())[0])[0]
         fields["TemplateResRef"] = gff.ResRef(row["resref"].lower())
         if "Tag" in wishes:
             fields["Tag"] = gff.CExoString(str(wishes["Tag"]))

@@ -49,6 +49,26 @@ class Tests(unittest.TestCase):
         twice = OLD + OLD.replace("class Tests", "class More")  # one name in two classes: one of them may not go either
         self.assertEqual(self.gone(OLD, twice), [f"test_colors ({FILE}) is gone", f"test_wind ({FILE}) is gone"])
 
+    def test_a_kept_result_is_a_test(self):
+        text = "# A lamp\nworld: none\ncall: make_it(what=\"a lamp\")\ncall: look()\nshows: lamps make_it, lamps jobs.MORE\naccepted: after update 7: the first one\n---\ncall: 1 in the digest is none\n"
+        read = lambda path, text=text: [*tests_stay.in_case(text, path)]
+        self.assertEqual([read(path)[0][:3:2] for path in ("aurora_mcp/libraries/lamps/kept/lamp.txt", "aurora_mcp/kept/lamp.txt", "aurora_mcp/kept/together/lamp.txt")], [("lamps/lamp", 4), ("engine/lamp", 4), ("together/lamp", 4)])
+        path = "aurora_mcp/libraries/lamps/kept/lamp.txt"
+        self.assertEqual([sentence for _, sentence in tests_stay.lost(read(path), [])], [f"lamps/lamp ({path}) is gone"])
+        self.assertEqual([sentence for _, sentence in tests_stay.lost(read(path), read(path, text.replace(", lamps jobs.MORE", "")))], [f"lamps/lamp ({path}) checks 3 things, and 4 before"])
+        self.assertTrue(tests_stay.explained("lamps/lamp", ["lamps/lamp is gone, because nobody makes lamps any more"]))
+
+    def test_the_page_about_quality_says_how_many_there_are(self):
+        """A program writes the numbers, with the day they were counted, so nobody has to and they stay true"""
+        tests = [*read(OLD), tests_stay.Test("lamps/lamp", "aurora_mcp/libraries/lamps/kept/lamp.txt", 4, False)]
+        page = (tests_stay.ROOT / tests_stay.PAGE).read_text("utf-8")
+        said = tests_stay.counted(tests, page)
+        self.assertRegex(said, r"-->\nOn \d{4}-\d\d-\d\d, after update \d+, there were \*\*2 tests\*\* that look at 3 things, and \*\*1 kept results\*\*\.\n<!-- /counted -->")
+        self.assertEqual(tests_stay.counted(tests, said), said)
+        self.assertEqual(page.split("<!-- counted")[0], said.split("<!-- counted")[0])
+        with self.assertRaisesRegex(SystemExit, "no place for it"):
+            tests_stay.counted(tests, "# Quality")
+
     def test_a_reason_names_the_test(self):
         for reason, helps in (("test_wind is test_storm now", True), ("test_wi* are gone, the wind is a library", True), ("some are gone", False), ("test_windy is gone", True), ("* are gone", False),
                               ("none, only words", False)):
@@ -70,7 +90,7 @@ class Tests(unittest.TestCase):
 
             def commit(message, **files):
                 for name, text in files.items():
-                    path = Path(folder, {"rule": tests_stay.SELF, "tests": FILE, "code": "aurora_mcp/cloaks.py"}[name])
+                    path = Path(folder, {"rule": tests_stay.SELF, "tests": FILE, "code": "aurora_mcp/cloaks.py", "kept": "aurora_mcp/libraries/lamps/kept/lamp.txt"}[name])
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_text(text, "utf-8", newline="\n")
                 git("add", "-A"), git("commit", "-qm", message)
@@ -101,6 +121,11 @@ class Tests(unittest.TestCase):
             self.assertTrue(check(faster), said)
             self.assertIn("1 tests with 2 checks, 2 tests before. Nothing", said[0])
             self.assertTrue(check("0" * 40), said)  # a new branch on GitHub names no commit: the main branch counts
+            commit("A lamp is kept", kept="# A lamp\nworld: none\ncall: make_it(what=\"a lamp\")\n---\na lamp\n")
+            lamp = git("rev-parse", "HEAD")
+            git("rm", "-q", "aurora_mcp/libraries/lamps/kept/lamp.txt"), git("commit", "-qm", "No lamps")
+            self.assertFalse(check(lamp))
+            self.assertIn("lamps/lamp (aurora_mcp/libraries/lamps/kept/lamp.txt) is gone", said[0])
 
 
 if __name__ == "__main__":

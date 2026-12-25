@@ -141,6 +141,15 @@ class Meant(unittest.TestCase):
         self.assertIn('no "what"', lost[1][1])
         self.assertIn("'Barrel': took Barrel (plc_barrel1). There are also: Barrel (plc_barrel2)", "\n".join(work.notes))
 
+    def test_what_was_just_made_is_that_and_nothing_alike(self):
+        """A new thing with the name Cup became a goblet of the game, because the palette didn't list the new one yet"""
+        work = Pretend({"hall.git": an_area()})
+        out, lost, people = meant.Sorting(work, "hall").sort([{"what": "plc_statue1", "kind": "placeable", "made": True, "x": 1, "y": 2}, {"what": "barrel", "kind": "placeable", "made": True, "x": 3, "y": 4},
+                                                              {"what": "king", "kind": "creature", "made": True, "x": 5, "y": 5}])
+        self.assertEqual(([thing["what"] for _, thing in out], people, work.notes), (["plc_statue1"], [], []))
+        self.assertEqual([asked["what"] for asked, _ in lost], ["barrel", "king"])
+        self.assertIn("It is made, but the palette doesn't list it yet", lost[0][1])
+
     def test_a_flower_that_is_no_item_stands_in_a_vase(self):
         work = Pretend({"hall.git": an_area()})
         flowers = {code.partition("@")[0] for codes in furniture.ROLES["flowers"].values() for code in codes}
