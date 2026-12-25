@@ -65,12 +65,13 @@ def saved(picture, path, kind, **more):
 
 
 def named_in(path):
-    """The pictures that a .glb of this page needs, or None if the file was cut off"""
+    """The pictures that a .glb of this page needs, or None if the file was cut off. Those of flames and of what mirrors stand in extras, by their name alone:
+    without them tidying took them away after an hour, and every light and mirror stayed dark"""
     with Path(path).open("rb") as file:
         head = struct.unpack("<5I", file.read(20).ljust(20, b"\0"))
         words = file.read(head[3])  # what a .glb says about itself comes first
         whole = file.seek(0, 2) == head[2]
-    return {name.decode() for name in re.findall(rb"pictures/(\w+\.\w+)", words)} if whole else None
+    return {name.decode() for name in re.findall(rb'(?:pictures/|"(?:file|mirror|around)":\s*")(\w+\.\w+)', words)} if whole else None
 
 
 class Pictures:

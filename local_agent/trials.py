@@ -8,6 +8,7 @@ appears in the user's folder meanwhile. What was said, called and answered stays
 """
 import argparse
 import asyncio
+import base64
 import contextlib
 import datetime
 import functools
@@ -28,6 +29,7 @@ import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import environ
 
 import agent
+import allowed
 import creatures
 import dialogs
 import furniture
@@ -238,7 +240,7 @@ class Own:
 
     def asks(self, module):
         """The model wants to make a module of this name -> its file"""
-        path = self.folder / f"{Path(str(module)).name.removesuffix('.mod')}.mod"
+        path = self.folder / f"{allowed.as_trial(Path(str(module)).name.removesuffix('.mod'))}.mod"
         if path.name.lower() not in self.there and not path.exists():
             self.asked.add(path.name.lower())
         return path
@@ -292,6 +294,15 @@ class Watched(agent.Agent):
         text, pictures, fine = await (self.kept_out(name, args) or super().call(name, args))
         typist.write(call=name, args=args, fine=fine, seconds=round(time.time() - began, 1), pictures=len(pictures), answer=text)
         return text, pictures, fine
+
+    async def shown_it(self, job):
+        """What the model sees of its own scene is kept beside the talk: whether it mended the right thing can't be told without"""
+        pictures, there = await super().shown_it(job)
+        for picture in pictures if self.typist.log else ():
+            (self.typist.log / f"seen_{len(list(self.typist.log.glob('seen_*'))) + 1}.jpg").write_bytes(base64.b64decode(picture))
+        if pictures:
+            self.typist.write(seen=len(pictures), there=there)
+        return pictures, there
 
     def kept_out(self, name, args):
         own = self.typist.own
@@ -406,6 +417,7 @@ def tried(name, model, keep=False, minutes=0):
     for old in sorted(TALKS.iterdir())[:-KEPT]:
         shutil.rmtree(old, ignore_errors=True)
     own = Own(environ.resolve_alias(environ.Alias.MODULES), hak=f"zz_{name[:4]}_{stamp:%m%d%H%M}")
+    os.environ["AURORA_TRIAL_HAK"] = own.hak  # wherever a tool would take the user's own hak, also where it can't be named
     typist = Typist(TRIALS[name], own, log, until=time.time() + minutes * 60 if minutes else None)
     try:
         asyncio.run(agent.talk(model, typist, type("Watched", (Watched,), {"typist": typist})))

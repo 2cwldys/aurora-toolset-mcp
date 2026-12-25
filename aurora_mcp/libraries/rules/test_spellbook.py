@@ -284,6 +284,10 @@ class Texts(Made):
         again.save(self.dir / "old")
         self.assertEqual((owntext.text("zz_mine", a), len(list((self.dir / "old").iterdir()))), ("Fire Burst", 1))
 
+    def test_a_trial_run_has_a_talk_of_its_own(self):
+        with mock.patch.dict("os.environ", {"AURORA_TRIAL_HAK": "zz_own"}):
+            self.assertEqual([owntext.Talk("", hak).name for hak in ("my_things", "zz_mine")], ["zz_own", "zz_mine"])
+
     def test_somebody_elses_talk_is_copied(self):
         from nwn import tlk
         from nwn.types import Language

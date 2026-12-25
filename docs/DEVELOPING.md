@@ -6,7 +6,8 @@ For people and agents who continue this project. Read [How it works](HOW_IT_WORK
 ## Rules from the owner
 - Never take over their mouse, keyboard or focus, and no flickering or stray windows.
 - Try things only on the throwaway module `aurora_demo`, or on ones that begin with `zz_`. Set `AURORA_TRIAL=zz_ aurora_demo` for every trial run: the server then
-  can't change anything else in the folders of the game, whichever tool or library wants it. `local_agent/trials.py` does that by itself.
+  can't change anything else in the folders of the game, whichever tool or library wants it. `local_agent/trials.py` does that by itself, and
+  `AURORA_TRIAL_HAK=zz_name` is the hak that a trial run gets wherever a tool would take the user's own `my_things`.
 - Ask before touching a running game, and before running `connect.cmd`.
 - Never remove existing things unless asked.
 - Don't start the toolset in a way that outlives the server. It closes with Claude on purpose.
@@ -20,9 +21,8 @@ This is an MCP engine first. What it knows to make stands on top of it, as libra
 - **Engine:** drives the toolset and its windows, reads and writes the game's files, and has backups, permissions, pitfalls, preview and the server with its basic tools. It knows no tavern, no goblin and no robe.
 - **Library:** knowledge of what to make, such as rooms, people, clothes, monsters, tilesets or sounds, with its own words, tables, recipes, guide and tests.
 
-A library uses the engine. The engine never imports a library: let the library register itself, or hand over what is needed as an argument. Some older engine files still break this rule. Don't add
-to them, and take one out where you work on it anyway. `aurora_mcp/test_layers.py` holds the list of
-them, and fails when the engine imports something new from a library.
+A library uses the engine. The engine never imports a library: let the library register itself, or hand over what is needed as an argument. No engine file breaks this
+rule any more, and `aurora_mcp/test_layers.py` fails when one does. Still open: about 35 engine files, among them `jobs`, `meant` and `tilebook`, import each other in a circle.
 
 **Pull requests:** anything for one theme, world or project is a library. A change to the engine is welcome when every library gains from it. If you need something from the engine for your library, make that a
 pull request of its own, without the library in it.
@@ -124,6 +124,9 @@ words or `brief.table`, not with JSON.
 
 **Local agents can use everything.** The tools of a library in its own folder reach them by themselves. Each other tool stands in `local_agent\toolbox.py`: in `ALWAYS`, if nearly every request needs it, or in a group with the words that open it. A test fails if one is missing. Each patch note says
 how local agents use what is new, on a line that begins with `- **Local agents**`; the check asks for it.
+
+**Small models drown in tools.** So `toolbox.py` has limits, and a test holds them with twenty libraries: 31 tools in front, a group that is opened, the list of all groups, and the rules of libraries each have their own. If yours
+goes over one, shorten its first lines, for that is what a local model reads.
 
 `local_agent\trials.py` types the same everyday wishes into the local agent, one after the other, and looks into the saved module for what came out right. It needs the toolset and the graphics card for some minutes, and works in
 modules of its own.

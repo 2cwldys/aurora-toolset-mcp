@@ -1,5 +1,6 @@
 """Looks into haks and 2da tables, and makes and changes haks of our own. A hak made by anyone else is only ever read."""
 import difflib
+import os
 import re
 import shutil
 import time
@@ -17,6 +18,7 @@ from tilebook import base
 
 MARK = "Made with aurora-toolset-mcp"  # in the description of our own haks: only those may be changed
 NAME = re.compile(r"[a-z0-9_]{1,16}")
+MINE = "my_things"  # the hak of the user that a tool takes when nobody names one
 KEEP, ROOM = 10, 1e9  # older versions of a hak, and how much room they may take
 after = Hook("hakbox.after")  # called with the path of every hak that was written
 
@@ -213,8 +215,14 @@ def games_own(name):
         return Path(f"{name}.hak")
 
 
-def hak_path(name):
+def own_name(name):
+    """The name of the hak that is meant, without its ending. A trial run has its own in place of the user's, for no tool or library can forget to name it here"""
     name = Path(str(name)).name.lower().removesuffix(".hak")
+    return os.environ.get("AURORA_TRIAL_HAK") or name if name == MINE else name
+
+
+def hak_path(name):
+    name = own_name(name)
     if not NAME.fullmatch(name):
         raise ValueError(f"{name!r} can't be the name of a hak: up to 16 letters, digits and _")
     mine = hak_folder() / f"{name}.hak"

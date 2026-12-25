@@ -3,6 +3,7 @@ import asyncio
 import hashlib
 import io
 import json
+import os
 import re
 import sys
 import tempfile
@@ -16,6 +17,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 HERE = Path(__file__).resolve().parent
+os.environ.pop("AURORA_TRIAL", None)  # the folders of these tests are made up
 sys.path[:0] = [str(HERE), str(HERE.parent / "aurora_mcp")]
 import agent
 import calls
@@ -911,6 +913,12 @@ class Trials(unittest.TestCase):
         self.assertEqual(self.names(), ["copied_in.mod", "copied_in_agent.mod", "download.mod", "earlier.mod", "hall.BackupMod", "mine.mod", "old_agent.mod"])
         own.delete()  # nothing left, and no harm
 
+    def test_a_module_of_a_trial_is_called_so_by_itself(self):
+        with mock.patch.dict(os.environ, {self.trials.allowed.TRIAL: "zz_ aurora_demo"}):
+            own = self.trials.Own(self.folder, self.data)
+            self.assertEqual([own.asks(name).name for name in ("Hall", "zz_hall.mod", "Aurora_Demo", "mine")], ["zz_Hall.mod", "zz_hall.mod", "Aurora_Demo.mod", "zz_mine.mod"])
+        self.assertEqual(self.trials.Own(self.folder, self.data).asks("Hall").name, "Hall.mod")  # at any other time nothing is added
+
     def test_a_file_that_somebody_holds_doesnt_cost_the_results(self):
         own = self.trials.Own(self.folder, self.data)
         own.asks("Hall")
@@ -920,6 +928,16 @@ class Trials(unittest.TestCase):
         self.assertIn("Hall.mod", str(said.call_args))
         own.delete()
         self.assertNotIn("Hall.mod", self.names())
+
+    def test_what_the_model_saw_is_kept_beside_the_talk(self):
+        log = self.folder / "log"
+        log.mkdir()
+        typist = self.trials.Typist([], self.trials.Own(self.folder, self.data), log)
+        it = type("Watched", (self.trials.Watched,), {"typist": typist})(SimpleNamespace(tags=False, sees=True, holds=9999), Toolset(), of_server("look"), typist, Talks(self.data))
+        with mock.patch.object(agent.Agent, "shown_it", mock.AsyncMock(return_value=(["YQ==", "Yg=="], "People there: a king"))):
+            self.assertEqual(asyncio.run(it.shown_it(None))[1], "People there: a king")
+        self.assertEqual([(log / f"seen_{n}.jpg").read_bytes() for n in (1, 2)], [b"a", b"b"])
+        self.assertIn('"seen": 2', (log / "talk.jsonl").read_text("utf-8"))
 
     def test_a_run_opens_and_changes_nothing_of_the_users(self):
         typist = self.trials.Typist([], self.trials.Own(self.folder, self.data, "zz_hall"))
