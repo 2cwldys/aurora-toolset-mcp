@@ -80,7 +80,7 @@ def furnished(plan, area, goal):
         if made := interiors.furnish(ground, goal.rooms[n], doors, goal.kinds[n].said, name, f"{goal.said} {mood}", store, first or None, asks=goal.kinds[n].asks, recipe=recipe):
             plan.layouts[area, n] = made
             kept[f"{area}.git"] = placed.written(kept[f"{area}.git"], [thing.told() for thing in made.new], store)
-            left = ", ".join(f"{many} {role}" for role, many, _ in made.missing)
+            left = ", ".join(placed.counted(role, many) for role, many, _ in made.missing)
             out.append(f"Room {n} is furnished as {placed.article(made.kind)}, {made.style}: {placed.in_words(made.new)}" + (f". NO ROOM was left for {left}" if left else "") + f". Spots: {placed.spots(made)}")
     return out
 
@@ -130,7 +130,7 @@ def fitted_out(plan, area, words, where="", anew=False):
     if made.gone:
         out.append(f"Made way for it: {placed.in_words(made.gone)}")
     if made.missing:
-        out.append(f"NO ROOM was left for {', '.join(f'{many} {role.partition(chr(61))[0]}' for role, many, _ in made.missing)}")
+        out.append(f"NO ROOM was left for {', '.join(placed.counted(role, many) for role, many, _ in made.missing)}")
     if lost:
         out.append(f"Not understood: {'; '.join(lost)}. find_blueprints looks in the palette, make_thing makes what nobody has")
     return out

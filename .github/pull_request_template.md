@@ -9,6 +9,7 @@ What does it do for somebody who uses the tool?
 GitHub looks at it by itself, and the page of that run begins with the answers:
 
 - **Engine and libraries:** does the engine still work without any library, and is each library whole? What is wrong stands at the file, with what to do.
+- **Speed:** does anything take longer than before? A good reason for it stands in a commit message, on a line of its own: `Slower: the reason`.
 
 For a library, this says before you send it what is still missing:
 
