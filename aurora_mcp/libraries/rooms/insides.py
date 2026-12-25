@@ -132,7 +132,7 @@ def said_last(words):
     return next((those for *_, those in hits if those is not HOUSE and those[0][0] == HOUSE[0][0]), last) if last is HOUSE else last  # a blacksmith's house has a smithy
 
 
-ONE = re.compile(r"[,;:.]| (?:with|and|where|that|which|for|of|in|on|at|by|near|beside|around|next to)\b", re.I)
+ONE = re.compile(r"[,;:.]| (?:with|and|where|that|which|for|of|in|on|at|by|near|beside|around|next to|before|behind|opposite)\b", re.I)
 
 
 def one_place(rooms):
@@ -145,6 +145,7 @@ def one_place(rooms):
 # buildings that stand side by side, and not in one another
 HOUSES = re.compile(r"\b(?:(?:farm|town|guild|mad|light|boat|wood|tree|round)? ?(?:houses?|homes?|halls?)|cottages?|huts?|shacks?|hovels?|lodges?|inns?|taverns?|pubs?|(?:wind|water)?mills?|smith(?:y|ies)|forges?|barns?|stables?|farms?|"
                     r"baker(?:y|ies)|shops?|temples?|church(?:es)?|towers?|mansions?|villas?)$")
+YARD = re.compile(r"\b(?:wells?|fences?|hay ?stacks?|scarecrows?|outhouses?|wood ?piles?)$")  # what stands beside a house and never in it: "a hut and a well"
 
 
 def side_by_side(rooms):
@@ -153,7 +154,7 @@ def side_by_side(rooms):
     heads = [(count, ONE.split(words, maxsplit=1)[0].strip()) for count, words in parts]
     if not heads or not (first := HOUSES.search(heads[0][1])):
         return False
-    if any(count > 1 and HOUSES.search(head) for count, head in heads):
+    if any(count > 1 and HOUSES.search(head) for count, head in heads) or " with " not in parts[0][1] and any(YARD.search(head) for _, head in heads[1:]):
         return True
     others = [hit[0] if (hit := HOUSES.search(head)) else "" if SKY.search(head) else None for _, head in heads[1:] if hit_or_room(head)]
     return bool(others) and None not in others and {*others} != {first[0]}
