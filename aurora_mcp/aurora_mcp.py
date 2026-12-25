@@ -130,7 +130,7 @@ mcp = MCPServer("aurora-toolset", instructions=(
 lock = drafts.Gate()
 recording: pictures_of.Recorder | None = None
 session: Driver | None = None
-worlds.named.append(lambda: session.module.stem if session else "")
+worlds.named.append(lambda: session.module.stem if session and session.module else "")
 
 
 class Permission(BaseModel):
@@ -291,7 +291,7 @@ def tool(fn, library=None):
             dialogs, files, only_shown = {}, {**own_files()} if may_be_step(fn.__name__) and not helper else {}, None
 
             def do(given=given):
-                place = None if isinstance(session, rehearsal.OnStage) else place_first(own, given)
+                place = None if isinstance(session, rehearsal.OnStage) else place_first(fn.__name__, given)
                 if place:  # and nobody wants to see it first
                     try:
                         first("new_area", **place)
@@ -1299,7 +1299,7 @@ def found_here(question, search):
 
 def words_out(question, search):
     """What of a question may go to the web"""
-    names = [os.environ.get("USERNAME", ""), os.environ.get("COMPUTERNAME", ""), Path.home().name, *([session.module.stem.removesuffix("_agent")] if session else [])]
+    names = [os.environ.get("USERNAME", ""), os.environ.get("COMPUTERNAME", ""), Path.home().name, *([session.module.stem.removesuffix("_agent")] if session and session.module else [])]
     files = functools.cache(lambda: [name.encode("cp1252", "replace").lower() for name in own_files()] + [data.lower() for data in own_files().values()])
     return lookup.goes_out(question, search.known, names, lambda word: any(re.search(rb"(?<![a-z0-9])" + re.escape(word.lower().encode("cp1252", "replace")) + rb"(?![a-z0-9])", data) for data in files()))
 
@@ -1951,11 +1951,11 @@ def original_areas(tileset: str, show: str = "", contains: str = ""):
 def module_haks():
     if isinstance(session, rehearsal.OnStage) and session.over:  # what is only shown so far
         return [session.over, *session.haks]
-    return content.in_module(session.check)[0] if session and session.module.exists() else []
+    return content.in_module(session.check)[0] if its_module() else []
 
 
 def module_tlk():
-    return next((file[:-4] for file in reversed(owntext.over) if file.endswith(".tlk")), "") or (content.in_module(session.check)[1] if session and session.module.exists() else "")
+    return next((file[:-4] for file in reversed(owntext.over) if file.endswith(".tlk")), "") or (content.in_module(session.check)[1] if its_module() else "")
 
 
 palette.own = lambda number: owntext.text(module_tlk(), number)
@@ -2031,7 +2031,7 @@ def list_door_slots(area: str) -> str:
     drv, name = now(), f"{area.lower().removesuffix('.are')}"
     files = drv.check.files()
     if f"{name}.are" not in files:
-        raise ToolError(f"{name}.are is not in the saved module")
+        raise ToolError(whereto.no_area(area, {one: str(drv.check.fields(f"{one}.are", "Name")) for one in drv.areas()}))
     slots = door_slots(files[f"{name}.are"], tileset_named(drv.check.fields(f"{name}.are", "Tileset")))
     return brief.table(doors_near(slots, drv.check.fields(f"{name}.git", "Door List"))) if slots else "No door slots."
 
@@ -2144,7 +2144,7 @@ def verify_creature(area: str, match: str, level: int | None = None, min_cr: flo
 def list_custom_content() -> str:
     """Installed haks, tlks and erfs, and which ones the saved module uses, in priority order."""
     out = content.installed()
-    if session and session.module.exists():
+    if its_module():
         out["module_haks_in_order"], out["module_tlk"] = content.in_module(session.check)
     return "\n".join(f"{name}: {brief.word(value)}" for name, value in out.items())
 
@@ -2228,8 +2228,8 @@ def check_haks(hak: str | None = None) -> str:
     haks = [h.lower() for h in module_haks()]
     if hak:
         name = hakbox.hak_path(hak).stem
-        return rulebook.check(rulebook.Shelf(haks if name in haks else [name, *haks], own_files() if session and session.module.exists() else ()), name)
-    if not session or not session.module.exists():
+        return rulebook.check(rulebook.Shelf(haks if name in haks else [name, *haks], own_files() if its_module() else ()), name)
+    if not its_module():
         return "No module is open. Give the name of a hak."
     shelf = rulebook.Shelf(haks, own_files())
     there = [h for h in haks if h in shelf.archives]
@@ -2443,7 +2443,7 @@ def brought_in(hak, files, blueprints=None, meanwhile=None):
         done = hakbox.write(hak, files, backups=DATA / "backups")
         WRITTEN.append(done[0].stem)
         return done
-    if not (session and session.module.exists() and type(session.desktop)._find_pid()):
+    if not (its_module() and type(session.desktop)._find_pid()):
         files = files | (blueprints or {})
         path, fresh = write()
         return f"{'Made' if fresh else 'Changed'} {path}. No module is open: open_module, then add_haks([{path.stem!r}], on_top=True), and it is in the palette."
@@ -2586,7 +2586,7 @@ def beside_each_other(pictures, high=430, most=6):
 
 def own_files():
     """The files of the module that is open, or {}"""
-    return session.check.files() if session and session.module.exists() else {}
+    return session.check.files() if its_module() else {}
 
 
 def item_rows():
@@ -3534,7 +3534,7 @@ def seen_first():
 
 def its_module():
     """The module that is open, or None"""
-    return session.module if session and session.module.exists() else None
+    return session.module if session and session.module and session.module.exists() else None  # what goes into a hak is tried on a stage without any
 
 
 def open_wish():
@@ -3547,7 +3547,7 @@ def on_stage(one):
     """Meanwhile all tools find the module as this wish leaves it, and what they make stays in there -> the rehearsal.OnStage"""
     global session, dry, calm
     before, last = (session, dry, calm), [*LAST]
-    session, calm = rehearsal.OnStage(one, own_files(), module_haks(), tileset_named, DATA, session.memory), True
+    session, calm = rehearsal.OnStage(one, own_files(), module_haks(), tileset_named, DATA, session.memory if session else skills.Memory(DATA)), True  # what goes into a hak needs no open module
     dry, recipes.now, LAST[:] = session.files, one.number, one.last or last
     terrain.over = owntext.over = dry
     try:
@@ -3660,7 +3660,7 @@ def shown_first(name, given, do):
         return [note + answer[0], *answer[1:]] if isinstance(answer, list) else note + answer
     if one and name == "add_haks" and {str(hak).lower().removesuffix(".hak") for hak in given.get("haks") or ()} <= one.its_haks():
         return f"Nothing to do: make_it({one.number}) brings that hak into the module by itself, after the user's yes."
-    always = first_in_any_case(name, given, own) or bool(place_first(own, given))
+    always = first_in_any_case(name, given, own) or bool(place_first(name, given))
     if given.get("plan_only") or only_looks(name, given, own) or not (always or name in NEW or own and own.sees or one and (name in ALONG or own and own.tags)):
         return None
     if not (its_module() or name in FOR_HAK or own and own.in_hak):
@@ -3695,7 +3695,7 @@ def joins(one, name, given, sure=False, changes=False):
     if again := one.has_area(given["name"]) if name == "new_area" else 0:  # it is wanted otherwise: what came after it is done once more
         steps, anew = [step if n != again else [name, given] for n, step in enumerate(one.steps, 1)], rehearsal.Rehearsal(one.number, one.module)
         return anew, replayed(anew, steps, again), True
-    if place := place_first(library_tool(name), given, one):
+    if place := place_first(name, given, one):
         begun = one.twin()  # if it can't be done there, this wish stays as it was
         try:
             ground, told, before = joined(begun, "new_area", place, sure=True)
@@ -3716,9 +3716,10 @@ def joins(one, name, given, sure=False, changes=False):
     return (one, done, False) if done else None
 
 
-def place_first(own, given, one=None):
-    """What new_area needs for the area that a library's tool is called with, if it isn't there. None: it is there, or perhaps another one is meant whose name is nearly the same. one: the wish that is open"""
-    name = str(given.get("area") or "").strip() if own and not only_looks(own.do.__name__, given, own) else ""
+def place_first(tool_, given, one=None):
+    """What new_area needs for the area that a tool is called with, if it isn't there. None: it is there, or perhaps another one is meant whose name is nearly the same. one: the wish that is open"""
+    own = library_tool(tool_)
+    name = str(given.get("area") or "").strip() if (own or tool_ in ("place", "furnish", "make_person", "make_thing")) and not only_looks(tool_, given, own) else ""
     if not name or not its_module() or not re.fullmatch(r"[^\W_][\w' -]{2,40}", name):
         return None
     with on_stage(one) if one else contextlib.nullcontext():

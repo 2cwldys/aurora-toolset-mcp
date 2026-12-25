@@ -88,7 +88,7 @@ class Desk:
 
 class Module(plans.Still):
     """Stands where the driver of the toolset would, with a module in a file"""
-    opening = opening_mended = started = half = damaged = asked = None
+    opening = opening_mended = started = half = damaged = asked = guarded = None  # guarded: does recorded clicks, and there is nothing to click
     halted = False
 
     def __init__(self, module, home):

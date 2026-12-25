@@ -3170,7 +3170,7 @@ endnode
                 files["inn.git"], work.last_at = as_gff(struct(**{"Creature List": gff.List(stand)}), b"GIT "), (things[-1]["x"], things[-1]["y"])
                 return [f"OK: creature {t['what']} at ({t['x']:g}, {t['y']:g}) m" for t in things]
             renew = lambda work, before: calls.append(("renew", sorted(before))) or ["1 placed copy of marta changed, too"]
-        with mock.patch.object(aurora_mcp, "session", mock.Mock(front_area=lambda: "inn")), mock.patch.object(self.drv, "areas", lambda: ["inn"]), mock.patch.object(aurora_mcp, "LAST", []), \
+        with mock.patch.object(aurora_mcp, "session", mock.Mock(front_area=lambda: "inn", areas=lambda: ["inn"])), mock.patch.object(self.drv, "areas", lambda: ["inn"]), mock.patch.object(aurora_mcp, "LAST", []), \
                 mock.patch.object(palette, "rows", lambda kind, *_: self.rows if kind == "item" else self.beings), mock.patch.object(aurora_mcp, "own_files", lambda: dict(files)), \
                 mock.patch.object(aurora_mcp, "module_haks", lambda: []), mock.patch.object(aurora_mcp, "jobs", lambda: Work(self.drv, None, None)), mock.patch.object(aurora_mcp, "now", lambda: None), \
                 mock.patch.object(aurora_mcp, "armed", lambda wears, hak, later: (list(wears), ["Made 'Red Axe'."] if wears else [], [])):

@@ -244,6 +244,34 @@ class Server(unittest.TestCase):
             self.assertTrue(all(one.do.__name__ in line for one in library.tools), line)
             self.assertTrue(library.tools or "Works by itself within" in line, f"nobody learns where the library {name} works: give its hook a place in shelf.WITHIN")
 
+    def test_nothing_falls_over_that_is_called_too_early(self):
+        """All tools of the libraries, and those of the engine that need no module or make something in an area. (All others of the engine take minutes: shelving.too_early does them, too)"""
+        for name, library in shelf.SHELF.items():
+            with self.subTest(name):
+                self.assertEqual(shelving.too_early([one.do for one in library.tools]), [])
+        self.assertEqual(shelving.too_early([getattr(aurora_mcp, name) for name in ("make_item", "make_placeable", "link_areas", "list_door_slots", "repair_model")]), [])
+
+    def test_a_tool_that_falls_over_is_found(self):
+        def grade(area: str, what: str) -> str:
+            pass
+        for fault, words in ((KeyError("castlehall.git"), "just falls over"), (AttributeError("'NoneType' object has no attribute 'check'"), "just falls over"), (ValueError("There is no Castle Hall"), "not what comes first")):
+            with self.subTest(fault), mock.patch.object(paper.Module, "call", side_effect=fault):
+                self.assertIn(words, "\n".join(shelving.too_early([grade])))
+        with mock.patch.object(paper.Module, "call", side_effect=ValueError("No area is called 'Castle Hall'. Make it first: new_area(name='Castle Hall')")):
+            self.assertEqual(shelving.too_early([grade]), [])
+
+    def test_the_engine_makes_the_place_for_its_own_tools_too(self):
+        game = test_smallgame.world()
+        game.files["tic01.set"] = game.files["tkeep.set"]
+        for name, given in (("make_person", {"who": "an old king"}), ("place", {"things": [{"what": "Mushroom", "x": 15, "y": 15}]})):
+            for looks_first in (True, False):
+                with self.subTest(name, looks_first=looks_first), paper.opened(game, looks_first=looks_first) as module:
+                    self.assertIn("Castle Library was not there, so the engine made it first.", module.call(name, area="Castle Library", **given)[0])
+                    if looks_first:
+                        self.assertFalse([one for one in module.files() if one.endswith(".are")])
+                        module.yes()
+                    self.assertEqual([one for one in module.files() if one.endswith(".are")], ["castlelibrary.are"])
+
     def test_everything_of_each_library_is_there(self):
         tools = {one.name: one for one in asyncio.run(aurora_mcp.mcp.list_tools())}
         start = aurora_mcp.guide("start")

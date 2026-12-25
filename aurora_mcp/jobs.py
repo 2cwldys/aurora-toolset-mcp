@@ -137,7 +137,7 @@ class Jobs:
             return said
         shown = {area: self.shown(area) for area in self.drv.areas()}
         if (area := whereto.area_called(name, shown)) is None:
-            raise ValueError(f"No area {name!r} in the saved module. Areas: " + ", ".join(f"{a} ({t})" for a, t in shown.items()))
+            raise ValueError(whereto.no_area(name, shown))
         return area
 
     def shown(self, area):

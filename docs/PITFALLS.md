@@ -24,6 +24,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A spell that somebody was given is gone** (`plans.py`): the toolset's window for levels writes each class anew. What a library gives comes after the levels.
 - **Pictures vanish from the page after an hour** (`browser.py`): `tidy` throws away what no scene names. Whatever is new in a scene has to be found there, too.
 - **The picture of a finished scene is black** (`world.js`): it was taken while the camera still stood outside.
+- **"AttributeError: 'NoneType' object has no attribute ..." when no module is open** (`aurora_mcp.py`): what only goes into a hak needs no module, but its preview asked for the module's memory and file. Ask `its_module()`, never
+  `session.module` alone. `test_nothing_falls_over_that_is_called_too_early` calls each tool of the libraries, and `shelving.too_early` any other.
+- **"KeyError: 'castlehall.git'"** (`plans.py`, `jobs.py`): a small model names an area that isn't there yet, and learns nothing from a bare fault. `whereto.no_area` says which there are and how it is made.
+- **A model that isn't there ends in "FileNotFoundError"** (`glb.py`): the file of a user is asked for before it is read, and the answer says what to give instead.
 
 ## On paper, kept results and tests
 - **A test is green alone and red after another one** (`test_*.py`): something that belongs to all, such as `world.names`, was set and never put back. Use `mock.patch.object` or `addCleanup`.

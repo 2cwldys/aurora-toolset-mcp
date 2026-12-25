@@ -10,7 +10,10 @@ what a library says about itself, what the server lends to it, and where it can 
 4. `runtime\python.exe aurora_mcp\shelf.py check lanterns` says in plain words what is still wrong. The tests on GitHub ask the same.
 5. Send it as a pull request.
 
-What the check looks at: a guide without its line for the wiki, missing tests, a name that is taken, a missing import, an engine file that imports the library, another library that it uses and
+The check also calls each of its tools too early: with no module open, before its area is there, and with words that belong to somebody else. A tool then does it, says what comes first, or says what it doesn't
+understand. It never just falls over. Nothing has to be written for that: a tool with an `area` that isn't there gets it made by the engine first, and `bench.first("new_area", ...)` asks for it by hand.
+
+What else the check looks at: a guide without its line for the wiki, missing tests, a name that is taken, a missing import, an engine file that imports the library, another library that it uses and
 doesn't name, tool texts that are too long, words that fit everything a user says, going online without asking, private paths and addresses, and files that look like parts of a game.
 
 ## What a library says about itself
