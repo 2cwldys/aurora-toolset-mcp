@@ -31,6 +31,13 @@ def handle(said):
     return (hit["name"] or "").strip(), float(hit[2]), float(hit[3]), float(hit[4] or 0)
 
 
+def of_thing(area, thing):
+    """The place that place() was told for somebody: {"x": 3, "y": 4, "facing": 90} or {"next_to": "Well"} -> Where"""
+    beside, *spot, up = handle(thing.get("next_to") or "")
+    x, y = spot if spot[0] is not None else (thing.get("x"), thing.get("y"))
+    return Where(area, x, y, beside, False, "" if thing.get("facing") is None else str(thing["facing"]), up)
+
+
 def area_called(name, shown):
     """The file name of an area, from it or from the name people see, however it is written: "Goblin Meadow", "the goblin_meadow". None if no area or several are
     called so. shown: {file name: the name people see}"""
