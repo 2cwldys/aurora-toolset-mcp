@@ -433,6 +433,22 @@ class Wishes(base.WithToolset):
         self.assertEqual((int(guard["ClassLevel"]), [int(spell["Spell"]) for spell in guard["KnownList1"]]), (5, [840]))
         self.assertEqual(re.findall(r"\w+ knows spell \d+", text), ["Guard knows spell 840"])  # the preview told of the other one already
 
+    def test_players_begin_where_it_was_planned(self):
+        """Only while an area is planned one knows its way in. After the yes nobody did any more, and players began in the middle of the hall"""
+        planned = lambda plan, area: (area, 7.0, 8.0, 0.0, 1.0, 0.0) if type(plan.drv).__name__ == "OnStage" and plan.shaped is None else real(plan, area)
+        real, seen = plans.Plan.entry, []
+        with mock.patch.object(plans.Plan, "entry", planned):
+            self.camp()
+        self.assertEqual(aurora_mcp.wish.starts, {"goblincamp": ("goblincamp", 7.0, 8.0, 0.0, 1.0, 0.0)})
+        self.assertEqual(aurora_mcp.wish.twin().starts, aurora_mcp.wish.starts)
+        _, meanwhile = self.importing()
+        with meanwhile:
+            toolset = aurora_mcp.jobs()
+            toolset.brought = lambda plan, brought=toolset.brought, **more: seen.append(plan.entry("goblincamp")) or brought(plan, **more)
+            with mock.patch.object(aurora_mcp, "jobs", lambda: toolset):
+                self.fine("make_it", user_said="yes")
+        self.assertEqual(seen, [("goblincamp", 7.0, 8.0, 0.0, 1.0, 0.0)])
+
     def test_a_yes_counts_for_repairs_and_not_for_the_next_wish(self):
         self.camp()
         _, meanwhile = self.made()

@@ -3420,7 +3420,7 @@ def at_once(number, steps, seen=None):
             seen = more
     if not seen.changes:
         return 0, []
-    kept, shown = plan.drv.check.kept, {}
+    kept, shown, plan.starts = plan.drv.check.kept, {}, {**seen.starts}
     kept |= {file: data for file, data in seen.changes.items() if not file.endswith(".itp")}  # the toolset keeps the lists of its palettes itself
     todo = [(code, one.left, one.climb, one.puts, one.dyes) for code, one in seen.undone.items() if one.left or one.climb]
     for code, _, climb, *_ in todo:
