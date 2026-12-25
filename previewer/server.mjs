@@ -1,4 +1,4 @@
-// The preview page: node server.mjs <folder of the scenes>
+// The preview page: node server.mjs <folder of the scenes> [folder of the page, else the one beside this file]
 // Python writes scenes into the folder and says on stdin which one to show. Every open page changes by itself, and what happens there comes out on stdout, a line of JSON each.
 // What a hidden page takes for the phone goes into the folder albums.
 // Only this computer reaches it, at a port of its own and with a secret in the address. It ends as soon as stdin closes, so it never outlives its owner.
@@ -12,9 +12,11 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FOLDER = resolve(process.argv[2] ?? 'scenes');
 const WORD = process.env.PREVIEW_WORD ?? randomBytes(18).toString('base64url'); // every address begins with it, and only who was told it gets in
+const PAGE = resolve(process.argv[3] ?? join(HERE, 'page'));
+const FRAME = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/.exec(process.env.PREVIEW_FRAME ?? '')?.[0]; // the address of a window on this computer that may show the page in a frame. Else nobody may
 const KINDS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.glb': 'model/gltf-binary',
   '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.mp3': 'audio/mpeg' };
-const PLACES = { page: join(HERE, 'page'), three: join(HERE, 'three'), scenes: join(FOLDER, 'scenes'), models: join(FOLDER, 'models'), pictures: join(FOLDER, 'pictures'), sounds: join(FOLDER, 'sounds') };
+const PLACES = { page: PAGE, three: join(HERE, 'three'), scenes: join(FOLDER, 'scenes'), models: join(FOLDER, 'models'), pictures: join(FOLDER, 'pictures'), sounds: join(FOLDER, 'sounds') };
 const SHOTS = join(FOLDER, 'shots');
 const ALBUMS = join(FOLDER, 'albums'); // pictures for the phone, until Python takes them
 const LASTING = new Set(['models', 'pictures', 'three', 'sounds']); // their names change with what is in them
@@ -44,10 +46,10 @@ async function body(req) {
 
 async function front(res) {
   const nonce = randomBytes(12).toString('base64');
-  const text = (await readFile(join(HERE, 'page', 'index.html'), 'utf8')).replaceAll('{nonce}', nonce);
-  res.writeHead(200, { 'Content-Type': KINDS['.html'], 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY',
+  const text = (await readFile(join(PAGE, 'index.html'), 'utf8')).replaceAll('{nonce}', nonce);
+  res.writeHead(200, { 'Content-Type': KINDS['.html'], 'Cache-Control': 'no-store', ...(FRAME ? {} : { 'X-Frame-Options': 'DENY' }),
     'Content-Security-Policy': `default-src 'none'; script-src 'self' 'nonce-${nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; media-src 'self'; `
-      + "base-uri 'none'; form-action 'none'; frame-ancestors 'none'" });
+      + `base-uri 'none'; form-action 'none'; frame-ancestors ${FRAME ?? "'none'"}` });
   res.end(text);
 }
 

@@ -9,6 +9,7 @@ import math
 import os
 import re
 import shutil
+import socket
 import struct as raw_bytes
 import subprocess
 import sys
@@ -36,6 +37,7 @@ import jobs
 import land
 import modelbox
 import modeltext
+import pageserver
 import palette
 import people
 import plans
@@ -592,12 +594,12 @@ class Pages(Tried):
         return [[sys.executable, str(HERE.parent / "aurora_mcp" / "pageserver.py")], *([[node, str(HERE / "server.mjs")]] if (node := shutil.which("node")) else [])]
 
     @contextlib.contextmanager
-    def running(self, command):
+    def running(self, command, *given, **env):
         (self.folder / "scenes").mkdir(parents=True, exist_ok=True)
         (self.folder / "scenes" / "one-1.json").write_text('{"id": "one-1"}')
         (self.folder / "scenes" / "bad.exe").write_text("no")
         (self.folder / "secret.json").write_text('{"mine": 1}')
-        server = subprocess.Popen([*command, str(self.folder)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, creationflags=browser.NO_WINDOW)
+        server = subprocess.Popen([*command, str(self.folder), *given], stdin=subprocess.PIPE, stdout=subprocess.PIPE, creationflags=browser.NO_WINDOW, env={**os.environ, "PREVIEW_FRAME": "", **env})
         lines = iter(server.stdout.readline, b"")
         try:
             url = json.loads(next(lines))["ready"]
@@ -637,6 +639,68 @@ class Pages(Tried):
                          f"/{secret}/scenes/..%5csecret.json", f"/{secret}/other/x.json", f"/{secret}/shots/one-1.jpg", f"/{secret}/three/../server.mjs"]
                 self.assertEqual({path: self.ask(port, path)[0] for path in wrong}, {path: 404 for path in wrong})
                 self.assertEqual(self.ask(port, f"/{secret}/", Host="evil.example")[0], 404)  # another page that points its name here
+
+    def front(self, url):
+        port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+        code, page, got = self.ask(port, f"/{secret}/")
+        self.assertEqual(code, 200)
+        return page, got.getheader("X-Frame-Options"), re.search(r"frame-ancestors (.*)$", got.getheader("Content-Security-Policy"))[1]
+
+    def test_only_a_window_that_is_named_shows_it_in_a_frame(self):
+        for command in self.servers():
+            for frame, kept, who in (("", "DENY", "'none'"), ("http://127.0.0.1:8123", None, "http://127.0.0.1:8123"), ("http://localhost", None, "http://localhost"),
+                                     ("https://evil.example", "DENY", "'none'"), ("http://127.0.0.1:8123 *", "DENY", "'none'"), ("*", "DENY", "'none'"), ("http://127.0.0.1:1; script-src *", "DENY", "'none'")):
+                with self.subTest(command[-1][-12:], frame=frame), self.running(command, PREVIEW_FRAME=frame) as (server, url, lines):
+                    self.assertEqual(self.front(url)[1:], (kept, who))
+
+    def test_the_page_may_lie_in_another_folder(self):
+        other = self.dir / "other_page"
+        other.mkdir()
+        (other / "index.html").write_text('<p data-nonce="{nonce}">another</p>')
+        (other / "own.js").write_text("own")
+        for command in self.servers():
+            with self.subTest(command[-1][-12:]), self.running(command, str(other)) as (server, url, lines):
+                self.assertRegex(self.front(url)[0], rb'^<p data-nonce="[^"{]+">another</p>$')
+                port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+                self.assertEqual([self.ask(port, f"/{secret}/{path}")[0] for path in ("page/own.js", "page/page.js", "page/..%2fsecret.json", "three/three.module.js")], [200, 404, 404, 200])
+
+    def test_what_comes_from_a_page_is_read_in_one_place(self):
+        """A window with its own server builds on this"""
+        answers, handler = [], pageserver.Handler.__new__(pageserver.Handler)
+        handler.server = types.SimpleNamespace(server_address=("127.0.0.1", 81), word="word")
+        handler.answer = lambda code, data=b"": answers.append(code)
+        for path, origin, size, got in (("/word/x", "http://127.0.0.1:81", "4", b"four"), ("/wrong/x", "http://127.0.0.1:81", "4", None), ("/word/x", "http://evil.example", "4", None),
+                                        ("/word/x", "http://127.0.0.1:81", str(pageserver.MOST + 1), None), ("/word/x", "http://127.0.0.1:81", "-4", None)):
+            handler.path, handler.headers, handler.rfile, handler.connection = path, {"Host": "127.0.0.1:81", "Origin": origin, "Content-Length": size}, io.BytesIO(b"four and more"), mock.Mock()
+            self.assertEqual(handler.body(), got)
+        self.assertEqual(answers, [403] * 4)
+
+    def test_no_second_program_takes_the_port(self):
+        """Two that listen at one port on Windows share what comes in, and the other one isn't ours"""
+        page = pageserver.Page(self.folder)
+        self.addCleanup(page.server_close)
+        port = page.server_address[1]
+        with self.assertRaises(OSError):
+            pageserver.Page(self.folder, port)
+        with socket.socket() as other:
+            if os.name == "nt":  # there anybody may ask for it. On Linux the first one keeps it anyway while it listens
+                other.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            with self.assertRaises(OSError):
+                other.bind(("127.0.0.1", port))
+
+    def test_a_window_that_waits_for_the_address_gets_it(self):
+        there = self.dir / "address.txt"
+        with mock.patch.object(browser.webbrowser, "open", side_effect=AssertionError("it opened a browser")), mock.patch.dict(os.environ, {"AURORA_OPENS": str(there)}):
+            self.assertTrue(browser.opened("http://127.0.0.1:1/a/"))
+            self.assertTrue(browser.opened("http://127.0.0.1:1/b/"))
+            self.assertEqual((there.read_text(), [path.name for path in self.dir.glob("address*")]), ("http://127.0.0.1:1/b/", ["address.txt"]))
+            os.environ["AURORA_OPENS"] = str(self.dir / "nowhere" / "address.txt")
+            self.assertFalse(browser.opened("http://127.0.0.1:1/b/"))
+
+    def test_in_a_frame_the_window_has_title_and_line(self):
+        page = HERE / "page"
+        self.assertRegex((page / "index.html").read_text("utf-8"), r"""<script nonce="\{nonce\}">if \(window\.top !== window\) document\.documentElement\.classList\.add\('framed'\);""")
+        self.assertIn(".framed :is(#say, #title, #said) { display: none; }", (page / "look.css").read_text("utf-8"))
 
     def test_it_takes_only_what_its_own_page_sends(self):
         for command in self.servers():
