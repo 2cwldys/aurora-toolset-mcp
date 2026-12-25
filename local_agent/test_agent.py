@@ -477,6 +477,29 @@ class Tests(unittest.TestCase):
         asyncio.run(it.work("a big spider"))  # a slip, in a call of a tool that isn't in front
         self.assertEqual(self.tools.did, [("read_2da", {"a": 4})])
 
+    def test_a_library_makes_itself_known(self):
+        """Nothing here has to be changed for a new one: its tools bring along what they are for"""
+        sheet = {"library": "spells", "what": "spells of the user's own", "words": r"\bspells?\b", "guides": ["magic"], "parts": [["a spell", r"\bspells?\b", "make_spell, a sentence for each"]]}
+        spells = of_server("make_spell", "test_spell", "cast_now", "odd")
+        for one, more in zip(spells, ({}, {}, {"always": True}, {"words": "(", "parts": 3, "guides": [], "library": "scripts"})):
+            one.meta = {"aurora": {**sheet, **more}}
+        box = toolbox.Toolbox([*TOOLS, *of_server("read_script", "guide"), *spells])
+        self.assertIn("spells: spells of the user's own", box.asks()["function"]["description"])
+        self.assertIn("cast_now", box.offered)
+        self.assertNotIn("make_spell", box.offered)
+        self.assertEqual(box.heard("write a spell of ice"), ["spells"])
+        self.assertLessEqual({"make_spell", "test_spell"}, box.offered)
+        box.close()
+        self.assertEqual(box.read("guide", {"topic": "magic"}, ""), ["spells"])
+        self.assertEqual(box.group_of("odd"), "scripts")  # a sheet with a fault in it: the tool is there all the same, and the group opens as before
+        self.assertEqual(box.heard("change the script"), ["scripts"])
+        it = self.make([[use("look")], [words("All done.")], [use("make_spell", what="ice")], [words("Now it is.")]])
+        it.box = box
+        it.names = box.names
+        asyncio.run(it.work("make a spell of ice"))
+        self.assertIn("a spell (make_spell, a sentence for each)", self.ollama.asked[2]["messages"][-1]["content"])
+        self.assertEqual([name for name, _ in self.tools.did], ["look", "make_spell"])
+
     def test_the_talk_gets_the_room_that_the_tools_leave(self):
         it = self.make([], more=("make_monster",))
         before = it.room()
@@ -717,7 +740,8 @@ class Parity(unittest.TestCase):
         cls.box = lambda self: toolbox.Toolbox(self.tools)
 
     def test_every_tool_is_there_for_a_local_model(self):
-        names, known = {one.name for one in self.tools}, [*toolbox.ALWAYS, *(name for group in toolbox.GROUPS.values() for name in group.tools), *toolbox.PROGRAM]
+        names, known = {one.name for one in self.tools if not toolbox.sheet_of(one)}, [  # a library's tools bring their own sheet
+            *toolbox.ALWAYS, *(name for group in toolbox.GROUPS.values() for name in group.tools), *toolbox.PROGRAM]
         self.assertEqual(names - {*known}, set(), "Local agents can't use these yet: put each into ALWAYS or into a group in local_agent/toolbox.py")
         self.assertEqual({*known} - names, set(), "The server has none of these any more: take them out of local_agent/toolbox.py")
         self.assertEqual({name for name in known if known.count(name) > 1}, set(), "These are in two places of local_agent/toolbox.py")
