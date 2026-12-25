@@ -72,6 +72,13 @@ def head_of(fields):
 
 class Built:
     """What a saved module holds, in the words of the checks"""
+    def item(self, item):
+        """What somebody wears is called, by its blueprint. One without a file name, or whose file is gone, is no reason to count nothing at all"""
+        try:
+            return creatures.called(wardrobe.blueprint(str(item.get("EquippedRes") or item.get("TemplateResRef") or ""), self.files, self.haks) or item).lower()
+        except ValueError:
+            return creatures.called(item).lower()
+
     def __init__(self, path=None):
         self.path = path
         self.files = {name.lower(): data for name, data in read_module(path).items()} if path else {}
@@ -82,7 +89,7 @@ class Built:
         for area in self.areas:
             git = load_gff(self.files[f"{area}.git"])[0]
             for one in git.get("Creature List", []):
-                worn = {item.struct_id: creatures.called(wardrobe.blueprint(str(item.get("EquippedRes") or item.get("TemplateResRef")).lower(), self.files, self.haks) or item).lower() for item in one.get("Equip_ItemList", [])}
+                worn = {item.struct_id: self.item(item) for item in one.get("Equip_ItemList", [])}
                 talk = self.files.get(f"{str(one.get('Conversation', '')).lower()}.dlg")
                 self.people.append({"area": area, "words": f"{creatures.called(one)} {one.get('Tag', '')} {one.get('TemplateResRef', '')}".lower().replace("_", " "), "at": (float(one["XPosition"]), float(one["YPosition"])), "worn": worn,
                                     "fields": one, "says": " ".join(line["text"] for line in dialogs.every(dialogs.lines_in(talk))) if talk else "",

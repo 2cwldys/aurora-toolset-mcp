@@ -232,6 +232,12 @@ class Meant(unittest.TestCase):
             heard = []
             self.assertEqual(dialogs.taken(dialogs.spoken(sentence, heard), heard), (rest, says), sentence)
 
+    def test_she_says_still_tells_who_it_is(self):
+        """A local model said of its steward only "She says ..." that she is a woman, and got a man"""
+        for sentence, rest in (("Old Bess: a steward in brown. She says 'Eat!'", "Old Bess: a steward in brown. she"), ("a smith, he says 'Hm.'", "a smith, he"), ("a guard and she shouts 'Halt!' in red", "a guard, she in red"), ("a bard who says 'He is a king'", "a bard")):
+            heard = []
+            self.assertEqual(dialogs.taken(dialogs.spoken(sentence, heard), heard)[0], rest)
+
     def test_the_file_for_what_somebody_says(self):
         name, files = dialogs.file_for("Old Bess", ["Hello!"], {})
         self.assertEqual((name, list(files)), ("old_bess", ["old_bess.dlg"]))

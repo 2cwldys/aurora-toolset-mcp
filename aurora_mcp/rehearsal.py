@@ -24,6 +24,7 @@ from scenes import adjusted, sized
 
 FEW = 3  # so many known things may be put down without showing them first: "a barrel next to the well"
 NAMES = itertools.count(1)
+strict = False  # whether a fault in a tool's own code ends its call, instead of being told: in paper.py
 PAUSE = 240  # seconds without a call, after which a yes no longer counts: whatever comes then is another wish
 # What of a blueprint is seen: the beginnings of its fields
 SEEN = {".utc": ("Appearance_Type", "Phenotype", "Gender", "BodyPart_", "xBodyPart", "ArmorPart_", "Color_", "Wings", "Tail", "Equip_ItemList", "VisTransform"),
@@ -286,7 +287,7 @@ class Staged(Jobs):
     def plan(self):
         return self.its
 
-    def brought(self, plan, show=""):
+    def brought(self, plan, show="", signed=False):
         self.drv.front = show or self.drv.front
         return []
 

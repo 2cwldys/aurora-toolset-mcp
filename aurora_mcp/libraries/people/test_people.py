@@ -156,6 +156,15 @@ class People(base.WithToolset):
         self.assertEqual(people.lines_of("Name: Grim\nRace: Dwarf\n- Armor: black"), ["Name: Grim, Race: Dwarf, Armor: black"])
         self.assertEqual(people.lines_of("Grim: a smith\n2. Marta: a cook; a guard"), ["Grim: a smith", "Marta: a cook", "a guard"])
 
+    def test_a_number_before_the_colon_is_no_name(self):
+        """A local model wrote these, and got one man called "Two dwarf guards" and one called "10 Servants\""""
+        self.assertEqual(people.lines_of("Two dwarf guards: in chainmail and red cloaks, stand at the door"), ["Two dwarf guards, in chainmail and red cloaks, stand at the door"])
+        self.assertEqual(people.lines_of("3 guests who sit at the table, drinking: a poet in white with a quill, a priest, and an old smith with a hammer and a beard"),
+                         ["a poet in white with a quill, sit at the table, drinking", "a priest, sit at the table, drinking", "an old smith with a hammer and a beard, sit at the table, drinking"])
+        self.assertEqual(people.lines_of("Two guards: a dwarf and an elf"), ["a dwarf", "an elf"])
+        for line in ("Seven Fingers: a thief in black", "Guard 1: a dwarf", "Two Rivers Tom: a guard", "King Aldric: a guard, a father and a smith", "One guard: old"):
+            self.assertEqual(people.lines_of(line), [line])
+
     def test_all_words_for_clothes_dress_somebody(self):
         who = self.society()
         for sentence, wears in (("a king in a crimson robe", "crimson Conjurer's Robe"), ("a cultist in crimson_robe", "crimson Cleric's Robe"), ("a judge in black regalia", "black Noble Outfit"), ("a man in a scarlet kimono", "scarlet Conjurer's Robe"), ("a cook in a white apron", "white Commoner's Tunic"),

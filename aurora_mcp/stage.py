@@ -2,6 +2,7 @@
 bones and movements. What a .glb has no words for stands in "extras". The pictures lie beside it, each only once, so that a second look is quick."""
 import array
 import copy
+import functools
 import hashlib
 import io
 import json
@@ -450,6 +451,12 @@ def together(out, model, mirrors, dyes):
 
 
 # ---- movements -----------------------------------------------------------------------------------------------------
+@functools.lru_cache(maxsize=12)
+def lender(data):
+    """A model that others only borrow movements from. Never change it: all people of a sex borrow from the same few, which hold thousands of rows"""
+    return modeltext.read(data)
+
+
 def moves_of(model, pictures, wanted=None):
     """The movements of a model and of those it borrows from, for exported. wanted: only these names"""
     out, scale, known = [], 1.0, set()
@@ -466,8 +473,10 @@ def moves_of(model, pictures, wanted=None):
             out.append((name, move.length, move.events, changes))
         if model.over.lower() in ("null", "") or wanted is not None and known >= set(wanted):
             break
+        if (above := pictures.find(f"{model.over.lower()}.mdl")) is None:
+            break
         try:
-            above = pictures.model(model.over)
+            above = lender(above)
         except ValueError:
             break
         scale, model = scale * model.scale, above

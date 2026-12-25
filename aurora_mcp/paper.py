@@ -308,7 +308,7 @@ def as_before():
                 for key, one in before:
                     value[key] = one
             else:
-                value.extend(before) if isinstance(value, list) else value.update(before)
+                list.extend(value, before) if isinstance(value, list) else value.update(before)  # not by its own extend: a Hook would sign each function once more
         os.environ.clear()
         os.environ.update(outside)
 
@@ -405,7 +405,7 @@ def opened(world=None, module=None, looks_first=False):
             open_one.close()
         staged = aurora_mcp.jobs  # while something is only shown, its own jobs do it
         aurora_mcp.jobs = lambda: staged() if isinstance(aurora_mcp.session, rehearsal.OnStage) else Work(open_one)
-        aurora_mcp.looks_first = lambda: looks_first
+        aurora_mcp.looks_first, rehearsal.strict = lambda: looks_first, True
         aurora_mcp.shown = lambda text, pause=0, near=False: [text]
         aurora_mcp.page.show = lambda scene, *given, **more: (None, "")
         aurora_mcp.scripts_made = scripts_made
