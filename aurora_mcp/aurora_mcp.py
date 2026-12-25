@@ -3580,7 +3580,7 @@ def on_stage(one):
     """Meanwhile all tools find the module as this wish leaves it, and what they make stays in there -> the rehearsal.OnStage"""
     global session, dry, calm
     before, last = (session, dry, calm), [*LAST]
-    session, calm = rehearsal.OnStage(one, own_files(), module_haks(), tileset_named, DATA, session.memory), True
+    session, calm = rehearsal.OnStage(one, own_files(), module_haks(), tileset_named, DATA, session.memory, dict(session.rooms)), True
     dry, recipes.now, LAST[:] = session.files, one.number, one.last or last
     terrain.over = owntext.over = dry
     try:
@@ -3884,6 +3884,8 @@ def at_once(number, steps, seen=None):
         work = jobs()  # the toolset opened the module anew for that
         plan, before = work.plan(), own_files()
     kept, shown, plan.starts = plan.drv.check.kept, {}, {**seen.starts}
+    for area, its in seen.rooms.items():  # one by one, for each is written down then
+        plan.drv.rooms[area] = its
     kept |= {file: data for file, data in seen.changes.items() if not file.endswith(".itp")}  # the toolset keeps the lists of its palettes itself
     todo = [(code, one.left, one.climb, one.puts, one.dyes) for code, one in seen.undone.items() if one.left or one.climb]
     for code, _, climb, *_ in todo:

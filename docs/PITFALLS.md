@@ -97,6 +97,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"Four cooks in the kitchen" are one person called Four, who cooks** (`doing.py`): the same word is what they are and what one of them does. Of several nobody says it with an s at its end.
 - **A kobold with a torch can't be made** (`jobs.py`): its blueprint holds a crossbow, and that needs both hands. What was asked for stays, what came by itself goes, and the answer tells it.
 - **A patrol from one room to another goes around in one of them** (`living.py`): the only floor they knew was that of their own room. Rooms beyond it come as one free spot each, `halls`.
+- **"In room 2" is another room than the one the answer called room 2** (`rehearsal.py`, `aurora_mcp.py`): numbers were kept by the toolset's driver only, and each step of a preview has a new one.
+  What a step finds out while it plans goes into the wish, `Rehearsal.rooms`, and into the driver after the yes. Test: test_a_room_keeps_the_number_that_the_user_was_told.
 - **Nobody counts as of the same kind although only the head differs** (`levels.py`): a head stands in a file twice, as `Appearance_Head` and as `xAppearance_Head`. Compare real files of the toolset
   before you list fields; the same test holds both.
 - **Two guards of the same level and values have different feats** (`levels.py`, `jobs.py`): the toolset's Levelup Wizard chooses at random, now Power Attack and Cleave, now two epic feats. Never

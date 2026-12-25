@@ -311,6 +311,26 @@ class Wishes(Stage):
         with aurora_mcp.on_stage(aurora_mcp.wish) as stage:
             self.assertEqual(stage.plan.entry("goblincamp"), began)
 
+    def test_a_room_keeps_the_number_that_the_user_was_told(self):
+        """The kitchen was room 2 in the answer about the new area, and room 3 for everybody who was to stand in it: each step forgot what the one before had called them"""
+        real, two = plans.Plan.new_area, {1: {(1, 1)}, 2: {(0, 0)}}
+
+        def told(plan, *given, **more):
+            area = real(plan, *given, **more)
+            plan.drv.rooms[area] = two
+            return area
+        with mock.patch.object(plans.Plan, "new_area", told):
+            self.camp()
+        self.assertEqual((aurora_mcp.wish.rooms, aurora_mcp.wish.twin().rooms), ({"goblincamp": two},) * 2)
+        with aurora_mcp.on_stage(aurora_mcp.wish) as stage:
+            self.assertEqual(stage.plan.drv.rooms["goblincamp"], two)
+        _, meanwhile = self.importing()
+        with meanwhile:
+            self.fine("make_it", user_said="yes")
+        self.assertEqual(aurora_mcp.session.rooms["goblincamp"], two)  # also after the yes, and in the next wish
+        with aurora_mcp.on_stage(rehearsal.Rehearsal(9, self.mod)) as stage:
+            self.assertEqual(stage.rooms["goblincamp"], two)
+
     def test_all_steps_are_made_after_one_yes_and_only_once(self):
         self.camp()
         done, meanwhile = self.made()
@@ -368,7 +388,9 @@ class Wishes(Stage):
                 self.notes = []
 
             def plan(self):
-                return plans.Plan(aurora_mcp.own_files(), (), aurora_mcp.tileset_named)
+                made = plans.Plan(aurora_mcp.own_files(), (), aurora_mcp.tileset_named)
+                made.drv.rooms = aurora_mcp.session.rooms  # as in Jobs.plan
+                return made
 
             def any_area(self):
                 pass

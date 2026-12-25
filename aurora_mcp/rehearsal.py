@@ -108,6 +108,7 @@ class Rehearsal:
         self.undone = {}  # {file name: plans.Undone} of its people
         self.gifts = []  # [(file name, what each library gives to them, their name)], see aurora_mcp.gifted
         self.starts = {}  # {new area: where players would begin}, see plans.Plan.entry: only while it is planned one knows its way in
+        self.rooms = {}  # {new area: {number of a room: its tiles}} as they were told to the user, see Jobs.as_told
         self.by_hand = set()  # the numbers of the steps that can only be done one by one: they need a window of the toolset, or change the module while nobody has it open
         self.into, self.stamp = set(), {}  # the names of the haks that its steps write into, and what these were like then, see stamp_of
         self.words = []  # what each step said
@@ -141,6 +142,7 @@ class Rehearsal:
             self.undone[code] = undone if not had else plans.Undone(had.classes, had.left | undone.left, undone.climb or had.climb, had.puts | undone.puts, had.dyes | undone.dyes)
         self.gifts += stage.gifts
         self.starts |= {name[:-4]: stage.plan.entry(name[:-4]) for name in new if name.endswith(".are") and name not in before}
+        self.rooms |= {area: its for area, its in stage.rooms.items() if f"{area}.are" in new}
         self.files, self.over, self.last, self.front = {**stage.files}, stage.over, last, stage.front
 
     @staticmethod
@@ -264,10 +266,11 @@ class Reads:
 
 
 class OnStage(plans.Still):
-    """Stands where the driver of the toolset would. own: {file: bytes} of the module, haks: its haks, one: the Rehearsal that begins there, folder: for files on the way, memory: what is known"""
+    """Stands where the driver of the toolset would. own: {file: bytes} of the module, haks: its haks, one: the Rehearsal that begins there, folder: for files on the way, memory: what is known,
+    rooms: the numbers that the rooms of its areas were given"""
     halted, opening, started, half = False, "", None, None
 
-    def __init__(self, one, own, haks, tileset, folder, memory):
+    def __init__(self, one, own, haks, tileset, folder, memory, rooms=()):
         super().__init__(own)
         hak = {**one.files}
         self.check = Shown({**own, **one.changes}, own, hak)
@@ -277,6 +280,7 @@ class OnStage(plans.Still):
         self.for_hak = set()  # the names of the files that a tool wants in the hak and nowhere else: after the yes all of them are written at once
         self.plan = plans.Plan(haks=[self.over, *haks] if self.over else haks, tileset=tileset, driver=self)
         self.plan.starts = {**one.starts}  # the rooms are only known in the step that planned them, and later ones ask where players come in
+        self.rooms = {**rooms, **one.rooms}
 
     def added(self, files, blueprints=None):
         """What a tool made. files: for a hak. One with a new name that isn't there stands above the others then: who read them and kept that reads them anew"""
