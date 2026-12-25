@@ -1654,7 +1654,7 @@ def review_area(area: str, wish: str = ""):
     remarks, share = tilesense.review(files[name], tileset, things)
     said = "\n".join(f"{'IMPORTANT' if weight == 3 else 'Question' if weight == 2 else 'Maybe'}: {text}" for weight, text in remarks[:14])
     if wish:
-        said = "\n".join((*lacking(wish, name[:-4], files, tuple(module_haks())), *filter(None, [said])))
+        said = "\n".join((*lacking(wish, name[:-4], jobs()), *filter(None, [said])))
     return [f"{said or 'Nothing stands out.'}\n{share}", picture(tilesense.draw_area(files[name], git, tileset))]
 
 
