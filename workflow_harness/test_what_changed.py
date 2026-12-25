@@ -1,0 +1,222 @@
+"""Tests of which jobs have something to do: with made-up workflows and a made-up GitHub, with the real workflows of this project, and once with a real history, if there is git"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import what_changed  # noqa: E402
+
+ROOT = what_changed.ROOT
+HEAD, OLD, OTHER = "a" * 40, "b" * 40, "c" * 40
+WORKFLOW = """name: Checks
+# everything when: .github/workflows workflow_harness
+# anything else: everything
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  changed:
+    name: What changed
+  code:
+    # covers: aurora_mcp *.cmd
+    # covers: docs/make_wiki.py
+    name: Tests
+  docs:
+    # covers: docs *.md
+  secrets:
+    # covers: everything
+  silent:
+    name: Says nothing about itself
+"""
+LANGUAGES = """# everything when: .github/workflows/codeql.yml
+jobs:
+  changed:
+    name: What changed
+  analyze:
+    # covers python: *.py
+    # covers javascript-typescript: *.js *.mjs
+    name: ${{ matrix.language }}
+"""
+
+
+def run(sha, number, *others, **more):
+    """A run as GitHub tells it, and its jobs"""
+    return {"head_sha": sha, "id": number, "html_url": f"https://github.com/x/y/actions/runs/{number}", **more}, [{"conclusion": one} for one in others or ("success", "skipped")]
+
+
+class Choosing(unittest.TestCase):
+    def runs(self, text, *changed):
+        return " ".join(sorted(what_changed.choose(what_changed.plan(text), None if changed == (None,) else changed).run))
+
+    def test_what_a_workflow_says(self):
+        found = what_changed.plan(WORKFLOW)
+        self.assertEqual(found.covers, {"code": ["aurora_mcp", "*.cmd", "docs/make_wiki.py"], "docs": ["docs", "*.md"], "secrets": ["everything"], "silent": ["everything"]})
+        self.assertEqual((found.all_when, found.strict), ((".github/workflows", "workflow_harness"), True))
+        self.assertEqual(what_changed.plan(LANGUAGES), ({"python": ["*.py"], "javascript-typescript": ["*.js", "*.mjs"]}, (".github/workflows/codeql.yml",), False))
+
+    def test_a_workflow_that_nobody_understands_is_red(self):
+        """Without jobs there would be nothing to run, and each push would be green"""
+        for text in ("", "name: Checks\n", "jobs:  # all of them\n  code:\n", "jobs:\n  changed:\n    name: What changed\n"):
+            with self.assertRaisesRegex(ValueError, "nobody would notice"):
+                what_changed.plan(text)
+        self.assertEqual(what_changed.plan("jobs:\n  code:\n    # covers: a").covers, {"code": ["a"]})
+
+    def test_only_what_is_touched_runs(self):
+        for changed, jobs in ((["docs/USING.md"], "docs secrets silent"), (["aurora_mcp/guides/areas.md"], "code docs secrets silent"), (["aurora_mcp/cloaks.py"], "code secrets silent"), (["docs/make_wiki.py"], "code docs secrets silent"),
+                              (["deep/in/a/folder/start.cmd"], "code secrets silent"), ([], "secrets silent")):
+            self.assertEqual(self.runs(WORKFLOW, *changed), jobs, changed)
+        self.assertEqual(self.runs(LANGUAGES, "aurora_mcp/cloaks.py", "README.md"), "python")
+        self.assertEqual(self.runs(LANGUAGES, "README.md"), "")
+
+    def test_when_in_doubt_everything_runs(self):
+        for changed in (None, ".github/workflows/checks.yml", "workflow_harness/leaks.py", "something/new.txt", "aurora_mcp_old/x.py"):
+            self.assertEqual(self.runs(WORKFLOW, changed), "code docs secrets silent", changed)
+        self.assertEqual(self.runs(LANGUAGES, None), "javascript-typescript python")
+        self.assertEqual(self.runs(LANGUAGES, ".github/workflows/codeql.yml"), "javascript-typescript python")
+
+    def test_the_reason_is_told(self):
+        choice = what_changed.choose(what_changed.plan(WORKFLOW), ["docs/a.md", "docs/b.md", "docs/c.md"])
+        self.assertEqual((choice.run["docs"], choice.run["secrets"], choice.skip), ("docs/a.md and 2 more", "always", ("code",)))
+        self.assertIn("| code | skipped | nothing of it changed |", what_changed.told(choice, "main"))
+        odd = what_changed.told(what_changed.choose(what_changed.plan(WORKFLOW), ["docs/`<b>|x\n.md"]), "main")
+        self.assertIn("| docs | runs | docs/__b__x_.md |", odd)
+
+
+class SinceWhen(unittest.TestCase):
+    """What a push is compared with, with a made-up GitHub"""
+    def setUp(self):
+        self.asked, self.answers, self.above = [], {}, {HEAD, OLD}
+        for name, new in (("ask", self.ask), ("below", lambda commit: commit in self.above), ("git", lambda *args: HEAD if args == ("rev-parse", "HEAD") else self.fail(args)), ("changes", lambda base: [f"since {base[:1]}"])):
+            patch = mock.patch.object(what_changed, name, new)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def ask(self, path):
+        self.asked.append(path)
+        return self.answers[path.partition("?")[0]]
+
+    def pushed(self, *runs, event="push", **more):
+        self.asked.clear()
+        self.answers = {"workflows/checks.yml/runs": {"workflow_runs": [one for one, _ in runs]}, **{f"runs/{one['id']}/jobs": {"jobs": jobs} for one, jobs in runs}}
+        with mock.patch.dict(os.environ, {"GITHUB_EVENT_NAME": event, **more}):
+            return what_changed.on_github("checks.yml")
+
+    def test_the_newest_green_commit_below_counts(self):
+        changed, since = self.pushed(run(OTHER, 3), run(OLD, 2), run(OLD, 1))
+        self.assertEqual(changed, ["since b"])
+        self.assertIn("runs/2", since)
+        self.assertEqual(len(self.asked), 2)
+
+    def test_the_same_commit_is_not_looked_at_twice(self):
+        changed, since = self.pushed(run(HEAD, 7))
+        self.assertEqual(changed, [])
+        self.assertIn("this very commit, which was green already: https://github.com/x/y/actions/runs/7", since)
+
+    def test_a_run_with_a_red_job_is_no_green_one(self):
+        """Linux may fail without turning its run red"""
+        self.assertEqual(self.pushed(run(HEAD, 7, "success", "failure"), run(OLD, 2))[0], ["since b"])
+        self.assertIsNone(self.pushed(run(HEAD, 7, "success", None))[0])
+
+    def test_nothing_to_compare_with_means_everything(self):
+        self.assertIsNone(self.pushed()[0])
+        self.assertIsNone(self.pushed(run(OTHER, 3))[0])
+        for event in ("schedule", "workflow_dispatch"):
+            self.assertIsNone(self.pushed(run(HEAD, 7), event=event)[0])
+            self.assertEqual(self.asked, [])
+
+    def test_a_pull_request_is_compared_with_where_it_goes(self):
+        self.assertEqual(self.pushed(event="pull_request", BASE=OTHER)[0], ["since c"])
+        self.assertEqual(self.asked, [])
+        self.assertIsNone(self.pushed(event="pull_request", BASE="--output=x")[0])
+
+    def test_only_runs_of_one_branch(self):
+        self.pushed(run(OLD, 2), ONLY_BRANCH="try/a&b")
+        self.assertIn("&branch=try%2Fa%26b", self.asked[0])
+
+    def test_github_gets_the_list_and_the_reasons(self):
+        with tempfile.TemporaryDirectory() as folder:
+            files = {name: str(Path(folder, name)) for name in ("GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY")}
+            with mock.patch.dict(os.environ, {"GITHUB_WORKFLOW_REF": "x/y/.github/workflows/checks.yml@refs/heads/main", "GITHUB_EVENT_NAME": "push", **files}):
+                what_changed.github(lambda text: None)  # the made-up GitHub knows nothing of this and fails
+            jobs = json.loads(Path(files["GITHUB_OUTPUT"]).read_text("utf-8").removeprefix("jobs="))
+            self.assertEqual(set(jobs), set(what_changed.plan((ROOT / ".github/workflows/checks.yml").read_text("utf-8")).covers))
+            self.assertIn("nobody knows what changed", Path(files["GITHUB_STEP_SUMMARY"]).read_text("utf-8"))
+
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_a_real_history(self):
+        mock.patch.stopall()
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder, mock.patch.object(what_changed, "ROOT", Path(folder)):
+            def git(*args):
+                return subprocess.run(["git", "-C", folder, "-c", "user.name=T", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", *args], check=True, capture_output=True, text=True).stdout.strip()
+            git("init", "-q", "-b", "main")
+            commits = []
+            for name in ("a.py", "docs/b.md"):
+                Path(folder, name).parent.mkdir(exist_ok=True)
+                Path(folder, name).write_text(name, "utf-8")
+                git("add", "-A"), git("commit", "-qm", name)
+                commits.append(git("rev-parse", "HEAD"))
+            self.assertEqual(what_changed.changes(commits[0]), ["docs/b.md"])
+            self.assertEqual([what_changed.below(one) for one in (*commits, OTHER)], [True, True, False])
+            self.assertIsNone(what_changed.changes(OTHER))
+
+
+class Workflows(unittest.TestCase):
+    """The real ones: each job says what it looks at, and is skipped by that"""
+    def jobs(self, name):
+        text = (ROOT / ".github/workflows" / name).read_text("utf-8")
+        return text, dict(re.findall(r"^  ([\w-]+):\n((?:(?:    .*)?\n)+)", text.partition("\njobs:\n")[2] + "\n", re.M))
+
+    def test_who_runs_a_test_file(self):
+        """The docs have a job of their own, all else stands in test.cmd"""
+        text, jobs = self.jobs("checks.yml")
+        self.assertEqual(what_changed.run_by(text, "workflow_harness/test_docs.py"), ("docs",))
+        self.assertEqual(what_changed.run_by(text, "aurora_mcp/test_layers.py"), ("windows", "wine"))
+        self.assertEqual({*what_changed.steps_of(text)}, {*jobs})
+
+    def test_each_job_says_what_it_looks_at_and_waits_for_the_answer(self):
+        for name in ("checks.yml", "codeql.yml"):
+            _, jobs = self.jobs(name)
+            self.assertIn("what_changed.py github", jobs.pop("changed"))
+            for job, body in jobs.items():
+                self.assertRegex(body, r"^    # covers", f"{name}: {job}")
+                if "# covers: everything" not in body:
+                    self.assertIn("    needs: changed\n", body, f"{name}: {job}")
+                    self.assertRegex(body, rf"\n    if: (contains\(fromJSON\(needs\.changed\.outputs\.jobs\), '{job}'\)|needs\.changed\.outputs\.jobs != '\[\]')\n", f"{name}: {job}")
+
+    def files(self):
+        try:
+            return [path for path in what_changed.git("ls-files", "-z").split("\0") if path]
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest("needs git")
+
+    def test_a_job_looks_at_whatever_its_steps_name(self):
+        """What a step runs, or reads by its name, must be in the line above it. What the tests open is compared by the harness (as_github.py, unnamed)"""
+        text, jobs = self.jobs("checks.yml")
+        covers, all_when, _ = what_changed.plan(text)
+        ours = {part for path in self.files() for part in (path, *(str(folder).replace("\\", "/") for folder in Path(path).parents))} - {"."}
+        for job, body in jobs.items():
+            folder = (re.search(r"working-directory: (\S+)", body) or ["", ""])[1]
+            steps = body.partition("    steps:\n")[2].replace("\\", "/")
+            for word in {*re.findall(r"[\w./-]*[\w-]", steps), *([folder] if folder else [])}:
+                path = next((one for one in (word.removeprefix("./"), f"{folder}/{word}") if one in ours), None)
+                if path and job in covers and covers[job] != ["everything"]:
+                    self.assertTrue(what_changed.covered(path, [*covers[job], *all_when]) or any(one.startswith(f"{path}/") for one in covers[job]), f"The job {job} uses {path}, and its line # covers: doesn't say so")
+
+    def test_each_file_of_the_project_is_somebody_s(self):
+        """Else a change to it takes everything, every time"""
+        known = what_changed.plan((ROOT / ".github/workflows/checks.yml").read_text("utf-8"))
+        named = [*known.all_when, *(one for those in known.covers.values() for one in those)]
+        self.assertEqual([path for path in self.files() if not what_changed.covered(path, named)], [], "no line # covers: names these in checks.yml")
+
+
+if __name__ == "__main__":
+    unittest.main()

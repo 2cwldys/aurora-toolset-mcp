@@ -1,5 +1,8 @@
 # Runs on every push and pull request: does it set up, compile and pass its tests?
 # A branch named try/... is for trying: what is green there can go to main.
+# A job of which nothing has changed is skipped. workflow_harness/what_changed.py says which: it reads the lines "covers" here, and so does the harness on your own computer.
+# everything when: .github/workflows .github/dependabot.yml workflow_harness .githooks .gitattributes .gitignore
+# anything else: everything
 name: Checks
 on:
   push:
@@ -12,8 +15,31 @@ concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  changed:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      jobs: ${{ steps.look.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Which jobs have something to do
+        id: look
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 workflow_harness/what_changed.py github
   windows:
-    name: Windows setup, tests and docs
+    # covers: aurora_mcp local_agent vendor previewer upscaler linux limits.ini *.cmd *.sh docs/*.py docs/ENGINE.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py
+    name: Windows setup and tests
+    needs: changed
+    if: contains(fromJSON(needs.changed.outputs.jobs), 'windows')
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -37,10 +63,27 @@ jobs:
             Write-Output "::error title=Failed tests::$said"
             exit 1
           }
+  docs:
+    # covers: docs patchnotes *.md LICENSE aurora_mcp local_agent nwntilemaker submodules .gitmodules
+    name: Docs and wiki
+    needs: changed
+    if: contains(fromJSON(needs.changed.outputs.jobs), 'docs')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Links in the docs, and the wiki
-        run: runtime\python.exe docs\make_wiki.py --check
+        run: python3 docs/make_wiki.py --check
+      - name: Cards, buttons and flow charts, and each page of the wiki
+        if: always()
+        run: python3 workflow_harness/test_docs.py
   scripts:
+    # covers: *.sh vendor
     name: Shell script and bundled packages
+    needs: changed
+    if: contains(fromJSON(needs.changed.outputs.jobs), 'scripts')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -58,6 +101,7 @@ jobs:
             grep -q "$(sha256sum "$file" | cut -d' ' -f1)" ../requirements.lock || [[ $file == pip-* ]] || { echo "$file isn't in requirements.lock"; exit 1; }
           done
   notes:
+    # covers: everything
     name: Patch notes
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -76,6 +120,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python3 workflow_harness/tests_stay.py check --base "$BASE"
   secrets:
+    # covers: everything
     name: Secret scan
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -89,7 +134,10 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python3 workflow_harness/leaks.py check --base "$BASE"
   tilesets:
+    # covers: nwntilemaker
     name: Tile maker
+    needs: changed
+    if: contains(fromJSON(needs.changed.outputs.jobs), 'tilesets')
     runs-on: windows-latest
     timeout-minutes: 10
     defaults:
@@ -106,7 +154,10 @@ jobs:
       - name: Every example is a valid design
         run: node tools/tileforge.js list
   wine:
+    # covers: aurora_mcp local_agent vendor previewer upscaler linux limits.ini *.cmd *.sh docs/*.py docs/ENGINE.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py
     name: Linux through Wine (experimental)
+    needs: changed
+    if: contains(fromJSON(needs.changed.outputs.jobs), 'wine')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     continue-on-error: true

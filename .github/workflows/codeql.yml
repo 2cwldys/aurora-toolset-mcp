@@ -1,4 +1,6 @@
-# GitHub's own security scan of the code and of these workflows.
+# GitHub's own security scan of the code and of these workflows. It looks only at the languages of which something changed, and once a week at all of them. See checks.yml.
+# Its page shows what was found on main, so it also looks at what was green as a pull request before.
+# everything when: .github/workflows/codeql.yml workflow_harness/what_changed.py
 name: CodeQL
 on:
   push:
@@ -9,8 +11,34 @@ on:
 permissions:
   contents: read
 jobs:
+  changed:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      jobs: ${{ steps.look.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Which jobs have something to do
+        id: look
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+          ONLY_BRANCH: ${{ github.ref_name }}
+        run: python3 workflow_harness/what_changed.py github
   analyze:
+    # covers python: *.py
+    # covers javascript-typescript: *.js *.mjs *.cjs *.jsx *.ts *.tsx *.html
+    # covers actions: .github
     name: ${{ matrix.language }}
+    needs: changed
+    if: needs.changed.outputs.jobs != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -19,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [python, javascript-typescript, actions]
+        language: ${{ fromJSON(needs.changed.outputs.jobs) }}
     steps:
       - uses: actions/checkout@v7
         with:

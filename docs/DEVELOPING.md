@@ -92,8 +92,15 @@ Before a push it also knows your user name, your computer's name and your own li
 
 It only hints at what it found, since GitHub's logs are public. Is something meant to be public? A line in `workflow_harness\public_on_purpose.txt` says what and why.
 
-GitHub runs them too, on each push (`.github\workflows`): setup, compiling, tests and doc links on Windows, the shell scripts, package checksums and the secret scan on Linux, the tests under Wine, and CodeQL.
+GitHub runs them too, on each push (`.github\workflows`): setup, compiling and tests on Windows, the docs, the shell scripts, package checksums and the secret scan on Linux, the tests under Wine, and CodeQL.
 There is no game there, only what is committed, and under Wine the names and programs of Linux.
+
+**A job of which nothing changed is skipped,** there and here. The first one, "What changed", compares a pull request with the branch it goes to, and a push with the newest commit below it that was green. So what was
+green on `try/next` isn't tested once more on `main`, and what was red is looked at again. The secret scan and the patch notes always run. When in doubt everything does: after a change of the workflows, for a file
+that no job names, or if there is nothing to compare with.
+
+Each job says in `checks.yml`, right below its name, what it looks at: `# covers: nwntilemaker`. Does yours look at something new? Add it there. A test compares that line with what the steps name, and the harness
+with every file that the tests open. `runtime\python.exe workflow_harness\what_changed.py look` tells which jobs your changes take, and why.
 
 **The workflow error harness** does all of that here first, and explains what went wrong there:
 
