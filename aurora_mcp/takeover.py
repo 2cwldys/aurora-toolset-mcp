@@ -19,6 +19,8 @@ RIGHTS = re.compile(r"[^.!?\n]*\b(?:licen[sc]e\w*|copyright\w*|permission\w*|cre
 FACTION, NOBODY = ("FactionID", "Faction"), 0xFFFFFFFF
 GROUPS = {1: "the hostile ones", 2: "the commoners", 3: "the merchants", 4: "the defenders"}
 HOSTILE = 10  # and less: this is how the game reads what a group thinks of somebody
+TURNS = re.compile(r"\b(AdjustReputation|ChangeToStandardFaction|SetStandardFactionReputation|ChangeFaction)\s*\(")
+MADE = re.compile(r"^[a-z]\w*\s+(\w+)\s*\([^;{}]*\)\s*\{", re.M)  # where a function of a script begins
 FEW = 6
 
 
@@ -114,23 +116,45 @@ class Side(NamedTuple):
 
 
 def factions(files):
-    """[(name, the number of the one that it comes from, what it thinks of the player: 0 to 100)] of a module"""
+    """[(name, the number of the one that it comes from, what it thinks of the player: 0 to 100, or None)] of a module"""
     if "repute.fac" not in files:
         return []
     whole = load_gff(files["repute.fac"])[0]
     thinks = {int(one["FactionID2"]): int(one["FactionRep"]) for one in whole.get("RepList") or () if int(one.get("FactionID1", NOBODY)) == 0}
-    return [(str(one.get("FactionName")), int(one.get("FactionParentID", NOBODY)), thinks.get(n, 0 if n == 1 else 50)) for n, one in enumerate(whole.get("FactionList") or ())]
+    return [(str(one.get("FactionName")), int(one.get("FactionParentID", NOBODY)), thinks.get(n)) for n, one in enumerate(whole.get("FactionList") or ())]
 
 
 def standard(number, theirs):
-    """Which of the game's own factions one of a module is here: 1 hostile, 2 commoner, 3 merchant, 4 defender. Who fights the player there does so here, whatever its group was made from"""
-    if number < len(theirs) and theirs[number][2] <= HOSTILE:
+    """Which of the game's own factions one of a module is here: 1 hostile, 2 commoner, 3 merchant, 4 defender. Who fights the player there does so here, whatever its group was made from, and who leaves him alone there never begins to"""
+    thinks = theirs[number][2] if number < len(theirs) else None
+    if thinks is not None and thinks <= HOSTILE:
         return 1
+    calm = number > 4 and thinks is not None
     for _ in range(20):
         if number <= 4 or number >= len(theirs):
             break
         number = theirs[number][1]
-    return number if 1 <= number <= 4 else 2
+    return number if 2 <= number <= 4 or number == 1 and not calm else 2
+
+
+def turning(some, files, tags):
+    """The scripts that set people against the player, or against each other -> (those that come along, those that stay behind and look for somebody who comes along)"""
+    plain = {name: filenames.bare(code_of(data)) for name, data in files.items() if name.endswith(".nss")}
+    does, begins = {}, {}
+    for name, code in plain.items():
+        starts = [*MADE.finditer(code)]
+        does[name] = {m[1]: code[m.end():after] for m, after in zip(starts, [*(m.start() for m in starts[1:]), len(code)])}
+        begins[name] = [m[2].lower() + ".nss" for m in filenames.INCLUDE.finditer(code)]
+    def turner(name, function="main", seen=()):  # also through the functions of what it includes
+        near, todo = {}, [name]
+        for one in todo:
+            near = does.get(one, {}) | near
+            todo += [more for more in begins.get(one, ()) if more not in todo]
+        body, seen = near.get(function, ""), {*seen, function}
+        return bool(TURNS.search(body)) or any(turner(name, one, seen) for one in set(re.findall(r"\b(\w+)\s*\(", body)) & near.keys() - seen)
+    known = filenames.constants(plain.values())
+    begun = [name for name in plain if ENTRY_POINT.search(plain[name]) and turner(name)]
+    return [name for name in begun if name in some], [name for name in begun if name not in some and any(what == "tag" and one.lower() in tags for _, _, what, one, _ in filenames.ties_of(code_of(files[name]), known))]
 
 
 def joined(sides):
@@ -159,8 +183,8 @@ def adopted(whole, what, data, renamed, theirs, ours, said_by_tlk, said):
             same = next((n for n, (one, *_) in enumerate(ours) if n > 4 < value and one.lower() == name.lower()), None)
             if (to := standard(value, theirs) if same is None else same) != value or value > 4:
                 new = type(value)(to)
-                calm = to == 1 and same is None and value < len(theirs) and theirs[value][2] > HOSTILE
-                said.append(Side(name, GROUPS[to] + ", though that group left the player alone there" * calm if same is None else f"{ours[same][0]}, which is here too", key == "FactionID", what.strip() == "GIT"))
+                calm = to == 2 and same is None and value > 4 and standard(value, [(one, up, None) for one, up, _ in theirs]) == 1
+                said.append(Side(name, GROUPS[to] + ", for that group was made from the hostile ones and left the player alone there" * calm if same is None else f"{ours[same][0]}, which is here too", key == "FactionID", what.strip() == "GIT"))
         touched[0] |= new is not value
         return new
     filenames.changed(whole, change)
@@ -208,6 +232,12 @@ def left_behind(some, files, own, ties, fields):
             said.append(f"Variables that scripts read here and others set, which stay behind: {few(hits)}")
     if quests := [one for name, rows in ties.items() if name in main for _, _, what, one, _ in rows if what == "quest"]:
         said.append(f"Quests that must be written into the journal of this module: {few(quests)}")
+    if any(key in FACTION for whole, _ in fields.values() for one in (whole, *things(whole)) for key in one):
+        come, stay = turning(some, files, tags)
+        if come:
+            said.append(f"Scripts that change who fights whom, and come along: {few(come)}")
+        if stay:
+            said.append(f"Scripts that change who fights whom, speak of somebody here and stay behind: {few(stay)}")
     if built := [f"{one} ({name}, line {line})" for name, rows in ties.items() for line, _, what, one, _ in rows if what in ("script", "blueprint", "conversation") and one.endswith("...")]:
         said.append(f"Names that a script only puts together, so look whether they are there: {few(built)}")
     if hidden := [name for name in some if name.endswith(".ncs") and f"{name[:-4]}.nss" not in some]:

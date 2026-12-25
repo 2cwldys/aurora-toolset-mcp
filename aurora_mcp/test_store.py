@@ -181,8 +181,8 @@ class Takeover(Base):
         place = store.load_gff(self.files["mill.git"])[0]
         place["Creature List"] = gff.List([one(Tag=gff.CExoString("BOB"), FirstName=text("Bob"), TemplateResRef="bob", XPosition=gff.Float(1.0), YPosition=gff.Float(1.0))])
         place["Door List"].append(way)
-        factions = gff.List([*(gff.Struct(n, FactionName=gff.CExoString(name)) for n, name in enumerate(("PC", "Hostile", "Commoner", "Merchant", "Defender", "Millers"))), *(gff.Struct(n, FactionName=gff.CExoString(name), FactionParentID=gff.Dword(parent)) for n, name, parent in ((6, "Rats", 1), (7, "Kobolds", 3), (8, "Peddlers", 3)))])
-        views = gff.List([gff.Struct(n, FactionID1=gff.Dword(who), FactionID2=gff.Dword(group), FactionRep=gff.Dword(view)) for n, (who, group, view) in enumerate(((0, 1, 0), (0, 5, 50), (0, 7, 0), (0, 8, 50), (7, 8, 0)))])
+        factions = gff.List([*(gff.Struct(n, FactionName=gff.CExoString(name)) for n, name in enumerate(("PC", "Hostile", "Commoner", "Merchant", "Defender", "Millers"))), *(gff.Struct(n, FactionName=gff.CExoString(name), FactionParentID=gff.Dword(parent)) for n, name, parent in ((6, "Rats", 1), (7, "Kobolds", 3), (8, "Peddlers", 3), (9, "Captives", 1)))])
+        views = gff.List([gff.Struct(n, FactionID1=gff.Dword(who), FactionID2=gff.Dword(group), FactionRep=gff.Dword(view)) for n, (who, group, view) in enumerate(((0, 1, 0), (0, 5, 50), (0, 7, 0), (0, 8, 50), (0, 9, 50), (7, 8, 0)))])
         self.files |= {"mill.git": blueprint("GIT", place), "bob.utc": bob, "bob_talk.dlg": talk, "repute.fac": blueprint("FAC", gff.Struct(0xFFFFFFFF, FactionList=factions, RepList=views)),
                        "bob_spawn.nss": b'#include "inc_mill"\nvoid main() { SpeakString("bob"); CreateItemOnObject("flour"); object o = GetObjectByTag("flour"); }\n', "bob_spawn.ncs": b"NCS bob",
                        "flour.uti": blueprint("UTI", one(Tag=gff.CExoString("flour"), LocalizedName=text("Flour"), TemplateResRef="flour")),
@@ -217,23 +217,31 @@ class Takeover(Base):
         self.assertIn("written into the journal of this module: mill", said)
         self.assertIn("Factions: 1 person of Millers joins the commoners. Whether", said)
         self.assertEqual(int(store.load_gff(plan.files["bob.utc"])[0]["FactionID"]), 2)
-        self.assertEqual([store.takeover.standard(n, store.takeover.factions(self.files)) for n in (1, 5, 6, 7, 8, 99)], [1, 2, 1, 1, 3, 2])  # kobolds were made from the merchants, and fight the player
+        self.assertEqual([store.takeover.standard(n, store.takeover.factions(self.files)) for n in (1, 5, 6, 7, 8, 9, 99)], [1, 2, 1, 1, 3, 2, 2])  # kobolds were made from the merchants and fight the player, captives from the hostile ones and don't
 
     def test_who_fights_the_player_there_does_so_here(self):
         one_of = lambda tag, group: one(Tag=gff.CExoString(tag), FirstName=text(tag), TemplateResRef="", XPosition=gff.Float(1.0), YPosition=gff.Float(1.0), FactionID=gff.Word(group))
         place = store.load_gff(self.files["mill.git"])[0]
-        place["Creature List"] = gff.List([*(one_of("KOBOLD", 7) for _ in range(3)), one_of("PEDDLER", 8), one_of("RAT", 6), one_of("MILLER", 5)])
+        place["Creature List"] = gff.List([*(one_of("KOBOLD", 7) for _ in range(3)), one_of("PEDDLER", 8), one_of("RAT", 6), one_of("CAPTIVE", 9)])
         files = self.files | {"mill.git": blueprint("GIT", place)}
         group = lambda plan: [int(who["FactionID"]) for who in store.load_gff(plan.files["mill.git"])[0]["Creature List"]]
         plan = store.takeover.planned(["mill"], files, {})
         self.assertEqual(group(plan), [1, 1, 1, 3, 1, 2])
         said = " ".join(plan.said)
-        for row in ("3 people of Kobolds join the hostile ones;", "1 person of Peddlers joins the merchants", "1 person of Rats joins the hostile ones, though that group left the player alone there"):
+        for row in ("3 people of Kobolds join the hostile ones;", "1 person of Peddlers joins the merchants", "1 person of Rats joins the hostile ones", "1 person of Captives joins the commoners, for that group was made from the hostile ones and left the player alone there"):
             self.assertIn(row, said)
         ours = gff.List([gff.Struct(n, FactionName=gff.CExoString(name)) for n, name in enumerate(("PC", "Hostile", "Commoner", "Merchant", "Defender", "Guards", "kobolds"))])
         plan = store.takeover.planned(["mill"], files, {"repute.fac": blueprint("FAC", gff.Struct(0xFFFFFFFF, FactionList=ours))})
         self.assertEqual(group(plan), [6, 6, 6, 3, 1, 2])  # a group of the same name is taken first
         self.assertIn("3 people of Kobolds join kobolds, which is here too", " ".join(plan.said))
+
+    def test_scripts_that_turn_people_against_the_player(self):
+        files = self.files | {"inc_mill.nss": b"void Wake(object o)\n{\n  ChangeToStandardFaction(o, STANDARD_FACTION_HOSTILE);\n}\nvoid Angry(object o) { Wake(o); }\nvoid Calm() { }\n",
+                              "mill_door.nss": b'#include "inc_mill"\nvoid main() { Angry(OBJECT_SELF); }\n', "mill_lever.nss": b'#include "inc_mill"\nvoid main() { Calm(); } // Wake(\n',
+                              "far.nss": b'void main() { AdjustReputation(GetFirstPC(), GetObjectByTag("BOB"), -100); }\n', "other.nss": b'void main() { AdjustReputation(GetFirstPC(), GetObjectByTag("NOBODY"), -100); }\n'}
+        said = store.takeover.planned(["mill"], files, {}).said
+        self.assertIn("Scripts that change who fights whom, and come along: mill_door.nss", said)
+        self.assertIn("Scripts that change who fights whom, speak of somebody here and stay behind: far.nss", said)
 
     def test_names_that_are_taken_get_new_ones_and_all_follows(self):
         own = {"inc_mill.nss": b'const string MILL_OPEN = "other";\n', "bob_talk.dlg": blueprint("DLG", gff.Struct(0xFFFFFFFF, NumWords=gff.Dword(3))), "flour.uti": blueprint("UTI", one(Tag=gff.CExoString("x"), TemplateResRef="flour")),
