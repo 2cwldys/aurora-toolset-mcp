@@ -160,6 +160,15 @@ def fitting(name, rooms="", mood=""):
     return next(one for words, one in SPOKEN if re.search(rf"\b(?:{words})\b", text)) if rooms and found[3].startswith("= ") else found
 
 
+INDOORS = re.compile(r"\b(?:kitchen|bed ?(?:room|chamber)|living ?room|dining ?(?:room|hall)|study|pantry|hallway|corridor|bath ?room|guest ?room|store ?room|storage room|common ?room|library|attic|throne ?room|great hall"
+                     r"|cellar|parlou?r|nursery|dormitory|vestry|nave)s?\b", re.I)  # nobody plans these under the open sky
+
+
+def under_roof(name, rooms, mood=""):
+    """The tileset for these rooms if the one that was named has only open land, or "" """
+    return next((found[0] for part in (name, "") if (found := fitting(part, f"inside, {rooms}", mood)) and roofed(found[0])), "")
+
+
 def one_room(name):
     """What shall be in a place that is called by one room, such as "Castle Throne Room" or "The King's Hall", or "". A tavern, a temple or a town hall is a whole building"""
     head = re.sub(r"^(?:the|an?) ", "", HEAD.split(re.sub(r"(?<=[a-z])(?=[A-Z])|_", " ", name), maxsplit=1)[0].strip().lower())

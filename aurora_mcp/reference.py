@@ -17,9 +17,12 @@ PLACES = {
 }
 
 
+ALSO = []  # what libraries add to what search_scripts found: also(text, where, haks, said, data) -> said
+
+
 def files(where):
     """-> (folder, its files). ValueError says how to get them"""
-    repository, inside, kind, _ = PLACES[where]
+    repository, inside, kind = PLACES[where][:3]
     folder = HOME / repository / inside
     found = sorted(p for p in folder.rglob("*") if p.suffix.lower() == kind) if folder.is_dir() else []
     if not found:

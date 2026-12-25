@@ -11,6 +11,7 @@ from nwn.gff import CExoLocString
 from nwn.types import Gender, GenderedLanguage, Language
 
 import colors as chart
+import gamesounds
 import glb
 import hakbox
 import mender
@@ -368,7 +369,7 @@ def placeable(code, title, path, height=None, solid=True, use="static", haks=(),
     table = table or hakbox.read_table("placeables", haks)[0]
     opens, switches, noise = "open" in made if films else False, "on" in made if films else False, 0
     if sounds or opens or switches:
-        more, noise, told = things.sounding(code, title, sounds or {}, tables("placeableobjsnds") if tables else hakbox.read_table("placeableobjsnds", haks)[0],
+        more, noise, told = gamesounds.of_thing(code, title, sounds or {}, tables("placeableobjsnds") if tables else hakbox.read_table("placeableobjsnds", haks)[0],
                                             "lever" if switches and not opens else "chest_large", haks)
         files |= more
         said.append(told)

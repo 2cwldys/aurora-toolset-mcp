@@ -201,6 +201,30 @@ class Walk:
         spots = [spot for n, spot in enumerate(every) if told and not n or self.free(*spot, room)][:many]
         return spots + [spot for spot in every if spot not in spots][:many - len(spots)]
 
+    def somewhere(self, many, room=ROOM):
+        """So many spots for those of whom nobody said where: together on open floor, as near to the middle of the area as there is some. In a house or a cave the middle itself is
+        often a wall"""
+        wide, deep, step = self.width * TILE, self.height * TILE, max(2 * room + GAP, self.width * TILE / 60, self.height * TILE / 60)
+        middle = wide / 2, deep / 2
+        at = lambda a, b: (round(middle[0] + a * step, 2), round(middle[1] + b * step, 2))
+        free = functools.cache(lambda a, b: 1 < at(a, b)[0] < wide - 1 and 1 < at(a, b)[1] < deep - 1 and self.free(*at(a, b), room))
+        beside = lambda a, b: [(a + i, b + k) for i in (-1, 0, 1) for k in (-1, 0, 1) if (i or k) and free(a + i, b + k)]
+        far = range(-int(max(wide, deep) / 2 / step) - 1, int(max(wide, deep) / 2 / step) + 2)
+        open_, most = None, -1
+        for spot in sorted(((a, b) for a in far for b in far), key=lambda one: one[0] ** 2 + one[1] ** 2):
+            if free(*spot) and (air := len(beside(*spot))) > most:
+                open_, most = spot, air
+            if most == 8:
+                break
+        found, seen = [open_] if open_ else [], {open_}
+        for spot in found:  # from one to the next, so that they stay in one room
+            if len(found) >= many:
+                break
+            more = [one for one in beside(*spot) if one not in seen]
+            seen.update(more)
+            found += more
+        return [at(*spot) for spot in found[:many]] or self.row(many, *middle, room, False)
+
     def nearest(self, x, y, reach=15):
         """The closest spot where a creature can stand: (x, y) itself if it can, or None if there is none near."""
         if self.stands(x, y) is not False:

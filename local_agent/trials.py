@@ -88,6 +88,11 @@ class Built:
         """The terrains of its corners"""
         return {name for name, _ in self.plan.land(area).corner.values()}
 
+    def ready_rooms(self, words):
+        """The ready-made rooms of the tileset that are there: their furniture is a part of the tile, and no thing"""
+        return [group["name"] for area in self.areas for group, numbers in zip(self.plan.tileset(area).groups, self.plan.tileset(area).group_tiles)
+                if re.fullmatch(words, group["name"].lower()) and {int(tile["Tile_ID"]) for tile in self.areas[area]["Tile_List"]} & {*numbers}]
+
     def heaped(self, near=0.9):
         return [(a["words"], b["words"]) for a, b in itertools.combinations(self.people, 2) if a["area"] == b["area"] and math.dist(a["at"], b["at"]) < near]
 
@@ -156,7 +161,8 @@ TRIALS = {
     # Wishes that no tool has a word for: they need several parts, chosen by whoever builds
     "lighthouse": [("a haunted lighthouse keeper's cottage", [
         ("a room inside", lambda old, new: any(map(new.inside, new.areas))),
-        ("somebody lived here: a bed, a table, a seat", lambda old, new: all(new.what(words) for words in (".*bed|.*cot", ".*table|.*desk", ".*chair|.*stool|.*bench|.*couch"))),
+        ("somebody lived here: a bed, a table, a seat", lambda old, new: bool(new.ready_rooms("(?:livingroom|bedroom|home)(?! corner).*")) or all(
+            new.what(words) for words in (".*bed|.*cot", ".*table|.*desk", ".*chair|.*stool|.*bench|.*couch"))),
         ("eight different things or more", lambda old, new: kinds_of_things(new) >= 8),
         ("something of the sea or of the light", lambda old, new: bool(new.what(".*lantern|.*lamp|.*lighthouse|.*net\\b|.*rope|.*boat|.*anchor|.*\\bmap|.*\\bchart|.*telescope|.*fish|.*\\boars?\\b|.*shell"))),
         ("a ghost or the keeper", lambda old, new: bool(new.who(f"{GHOSTS}|.*keeper"))),

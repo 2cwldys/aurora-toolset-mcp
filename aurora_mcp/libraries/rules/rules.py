@@ -9,7 +9,6 @@ import callings
 import owntext
 import palette
 import rulebench
-import soundbook
 import spellbook
 import spellfx
 import tilebook
@@ -50,6 +49,10 @@ def lines_of(what):
 
 
 def sound_for(words):
+    try:
+        import soundbook  # of the library sounds, which comes onto the shelf later. Without it a spell keeps the sounds of the game's
+    except ImportError:
+        return ""
     title, names, good = next(iter(soundbook.in_the_game(words)), ("", [], False))
     return names[0] if good and names else ""
 

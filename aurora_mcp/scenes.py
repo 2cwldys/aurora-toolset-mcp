@@ -16,14 +16,13 @@ from PIL import Image, ImageStat
 import colors
 import doll
 import flags
+import gamesounds
 import hakbox
 import modeltext
 import palette
-import soundbook
 import stage
 import tilebook
 import tilesense
-import voices
 import wardrobe
 import wavebox
 from module_check import load_gff
@@ -306,7 +305,7 @@ class Stage:
         """[[what it is, [files]]] from {what it is: names of sounds}"""
         out = []
         for what, some in names.items():
-            files = [self.sound(data) for name in dict.fromkeys(filter(None, some)) if (data := self.pictures.find(f"{name.lower()}.wav") or soundbook.data_of(name))]
+            files = [self.sound(data) for name in dict.fromkeys(filter(None, some)) if (data := self.pictures.find(f"{name.lower()}.wav") or gamesounds.data_of(name))]
             if files := [file for file in files if file]:
                 out.append([{"battlecry": "Battle cry", "select": "Selected"}.get(what, what.capitalize()), files])
         return out
@@ -316,17 +315,17 @@ class Stage:
         try:
             cells = self.row(table, int(row))
             if table == "soundset":
-                entries = voices.read_set(self.pictures.find(f"{str(cells.get('RESREF')).lower()}.ssf") or b"SSF V1.0" + bytes(32))
-                return self.voices_of({what: [entries.get(n, ("",))[0] for n in numbers] for what, numbers in voices.KINDS.items()})
+                entries = gamesounds.read_set(self.pictures.find(f"{str(cells.get('RESREF')).lower()}.ssf") or b"SSF V1.0" + bytes(32))
+                return self.voices_of({what: [entries.get(n, ("",))[0] for n in numbers] for what, numbers in gamesounds.KINDS.items()})
             return self.voices_of({what: [cells.get(column)] for what, column in (("opens", "OPENED"), ("closes", "CLOSED"), ("used", "USED"), ("breaks", "DESTROYED"), ("locked", "LOCKED"))})
         except (ValueError, struct.error):
             return []
 
     def listen(self, title, rows):
-        """A list to listen to. rows: see soundbook.find"""
+        """A list to listen to. rows: take: what a tool gets, name, from, like, data: the file, wave, loop, parts, variants: names of others of the game like it"""
         shown = []
         for row in rows:
-            files = [[name, self.sound(data)] for name in row.get("variants", ())[:9] if (data := soundbook.data_of(name, self.haks))]
+            files = [[name, self.sound(data)] for name in row.get("variants", ())[:9] if (data := gamesounds.data_of(name, self.haks))]
             one = {**row, "data": None, "near": None, "file": self.sound(row["data"]), "variants": [pair for pair in files if pair[1]]}
             shown.append({key: value for key, value in one.items() if value not in (None, [], False)})
         return self.written(title, {"title": title, "state": "sounds", "sounds": shown})

@@ -76,11 +76,14 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `recipes.py`, `shapebox.py`, `paintbox.py` | The 88 shapes, how a shape is built, and how its texture is painted from words |
 | `swatchbook.py`, `textures.txt` | The game's pictures by what they show, with the size each is made for |
 | `things.py` | Placeables that move |
-| `monsters.py`, `moves.py`, `voices.py` | New monsters on the bones of one of the game, their movements and their voices |
-| `soundbook.py` | Finds sounds by words: the game's, those made here, and what was found on the internet, with its author and license |
-| `online.py` | The only way to the internet: free sounds and known faults, from six places, after the user's yes |
-| `ambience.py` | A sound in an area from a sentence, and what a creature or a thing sounds like |
-| `noises.py`, `wavebox.py` | Sounds of things, made here; reads, describes, cuts and writes sound files |
+| `monsters.py`, `moves.py` | New monsters on the bones of one of the game, and their movements |
+| `gamesounds.py` | The game's sounds by name, the files that list those of a creature, and what a creature or a thing of the module sounds like |
+| `online.py` | The only way to the internet, after the user's yes, and only to the places which that yes is for |
+| `naming.py` | What something is called: its title in a sentence, a short name for its files, and whether it is there already |
+| `wavebox.py` | Reads, describes, cuts and writes sound files |
+| `libraries/sounds` | Sounds by words: the game's, those made here, free ones from the internet with author and license, and one placed in an area from a sentence |
+| `libraries/scripts` | NWScript help: every function from the user's `nwscript.nss`, our own notes in `scriptbook/` (their form: the README there), hints after compiling, pages to read |
+| `libraries/wishes` | What the words of a wish name and the saved area doesn't have, with the call that brings it |
 | `libraries/nwnx` | NWNX for a server on Linux: which plugin does what, its include files, the folder with everything a server needs, and what its log means |
 | `libraries/rules` | Own spells, feats, classes and races from a sentence. `spellparts.py` and `ruleparts.py` hold only lists of what they can do: something new is one more entry. `spellbook.py`, `callings.py` and `ancestry.py` make them from those, `spellfx.py` their light, icon and sound in any color, `rulebench.py` rows, texts and the script for what works all the time |
 | `outside.py` | Programs of Linux for this server, which runs through Wine there |
@@ -122,7 +125,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_pitfalls.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, restarts, backups and the search, of areas that grow, and of new modules |
 | `test_layers.py`, `test_shelf.py` | The engine imports no library, and each library on the shelf is whole. A library's own tests lie in its folder, such as `libraries/nwnx/test_nwnx.py` |
 | `test_linux.py` | Tests of all that runs on Linux |
-| `test_harness.py`, `test_preview.py`, `test_phone.py`, `test_sounds.py`, `test_release.py` | Tests with a pretend toolset, of the preview, of mobile mode with a pretend browser, of the sounds with a pretend internet, and of releases with a pretend game folder |
+| `test_harness.py`, `test_preview.py`, `test_phone.py`, `test_release.py` | Tests with a pretend toolset, of the preview, of mobile mode with a pretend browser, and of releases with a pretend game folder |
 
 `previewer\` is the preview page: `server.mjs` its server for Node.js, `page\` the page, `three\` the library that draws, `phone\` the page for the phone.
 

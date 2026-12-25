@@ -439,6 +439,13 @@ class Insides(unittest.TestCase):
             self.assertEqual(insides.fitting(name, words)[0], file, name)
         self.assertIn("a smithy", insides.fitting("Blacksmith's House")[3])
 
+    def test_rooms_are_not_built_on_a_meadow(self):
+        """A small model gives "Rural" for a cottage with a kitchen, and a clearing is no parlour"""
+        for name in ("Keeper's Cottage", "Old Farm", "Hill"):
+            self.assertTrue(insides.roofed(insides.under_roof(name, "a kitchen and a bedroom")), name)
+        for rooms, inside in (("a clearing, a pond", False), ("a camp by the river", False), ("a kitchen", True), ("two bedrooms", True)):
+            self.assertEqual(bool(insides.INDOORS.search(rooms)), inside, rooms)
+
     def test_a_hidden_room_is_not_all_there_is(self):
         """What comes after "with" is a part, and whoever comes in doesn't stand in the hidden one"""
         plan = Pretend()

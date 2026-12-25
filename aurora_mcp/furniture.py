@@ -277,3 +277,35 @@ def pick(role, style, deal, number=None):
     codes = next((those[name] for name in (style, *LIKE.get(style, ())) if name in those), those["*"])
     code, _, scale = (codes[number % len(codes)] if number is not None else deal.choice(codes)).partition("@")
     return code, float(scale or 1)
+
+
+# ---- names of the palette in what people say ---------------------------------------------------
+VAGUE = """box bar flame sign ground floor arrow light shadow store balcony door doorway window wall item object corner cage top shaft beam portal stairs rock rocks grass dirt
+    water smoke dust hole patch tree trees bush bird fish invisible area house gate bridge path road tower ship building room cave pillar column rug carpet""".split()  # the area itself shows most of these
+
+
+def one_of(word):
+    """guards -> guard, fishermen -> fisherman, thieves -> thief"""
+    word = word.lower()
+    for end, one in (("men", "man"), ("lves", "lf"), ("rves", "rf"), ("ieves", "ief"), ("ies", "y"), ("sses", "ss"), ("ches", "ch"), ("shes", "sh"), ("xes", "x")):
+        if word.endswith(end) and len(word) > len(end) + (end == "ies"):
+            return word.removesuffix(end) + one
+    return word[:-1] if word.endswith("s") and not word.endswith(("ss", "us", "is")) else word
+
+
+def names_in(rows):
+    """{"dog": the word} of the plain names in a palette: what stands before the first comma, dash or bracket, if it is one or two words"""
+    return {name for row in rows if (name := re.split(r"\s*(?:,|\(| - |\d)", row["path"][-1].lower())[0].strip()) and re.fullmatch(r"[a-z'-]{3,}(?: [a-z'-]{3,})?", name)}
+
+
+def ready_made(sentence, placeables=()):
+    """What the game has by itself of the thing that a sentence is about, in words that furnish knows, or "": "open book" for "a worn logbook with odd marks" """
+    head = re.split(r"\b(?:with|of|in|on|that|which|who|and|for|from|near|by|at)\b|[,.;:(]", re.sub(r"^\W*(?:an?|the|some)\s+", "", sentence.lower()))[0].strip()
+    those, words = sorted(names_in(placeables) - set(VAGUE), key=len, reverse=True), head.split()
+    for text in (head, " ".join(words[-1:])):
+        if roles := spans(text):
+            return text[slice(*roles[-1][:2])]
+        if hit := next((name for name in those if re.search(rf"\b{re.escape(name)}s?$", text)), None):
+            return hit
+    last = one_of(words[-1]) if words else ""  # a logbook is a book
+    return next((name for name in (*ROLES, *those) if len(name) > 3 and " " not in name and one_of(name) != last and last.endswith(one_of(name))), "")

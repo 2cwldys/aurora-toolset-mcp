@@ -86,6 +86,12 @@ def dragon_of(wish):
 
 
 FINISHES = []  # what libraries still do to each area that was made or changed, before it comes into the module: finish(plan, area, {name: bytes} of the module before) -> [what is told]
+LACKS = []  # libraries that know what a wish names and an area doesn't have: lacks(the user's words, area, the saved files, haks) -> [a line for each, with the call that brings it]
+
+
+def lacking(wish, area, files, haks=()):
+    """What all of them say"""
+    return [line for lacks in LACKS for line in lacks(wish, area, files, haks)]
 
 
 class Jobs:
@@ -432,7 +438,7 @@ class Jobs:
                     if around and not facing or isinstance(facing, tuple) and isinstance(facing[0], int):
                         facing = middle_of(thing)
                 else:
-                    spots = ground.row(many, *((ground.width * TILE / 2, ground.height * TILE / 2) if x is None or y is None else (x, y)), room, told)
+                    spots = ground.somewhere(many, room) if x is None or y is None else ground.row(many, x, y, room, told)
             except ValueError as err:
                 self.notes.append(f"Not placed: {err}")
                 spots = []

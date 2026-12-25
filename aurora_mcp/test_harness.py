@@ -40,6 +40,7 @@ import compiler
 import creatures
 import faces
 import gameplay
+import gamesounds
 import driver
 import glb
 import hakbox
@@ -55,12 +56,14 @@ import modeltext
 import monsters
 import moves
 import module_check
+import naming
 import paintbox
 import palette
 import people
 import recipes
 import rulebook
 import seen
+import shelf
 import settings
 import popups
 import preview
@@ -68,7 +71,6 @@ import sharper
 import shapebox
 import shield
 import smithy
-import soundbook
 import swatchbook
 import terrain
 import tilebook
@@ -76,7 +78,6 @@ import tilemix
 import tilesense
 import tilesets
 import things
-import voices
 import walk
 import whereto
 from whereto import Where
@@ -279,7 +280,7 @@ class FakeDesktop:
 
 
 # never the user's own, in any test of any file
-allowed.FILE, settings.FILE, soundbook.shelf, aurora_mcp.DATA = HOME / "permissions.txt", HOME / "settings.txt", soundbook.Shelf(HOME / "sounds"), HOME / "data"
+allowed.FILE, settings.FILE, shelf.bench.data, aurora_mcp.DATA = HOME / "permissions.txt", HOME / "settings.txt", HOME / "data", HOME / "data"
 aurora_mcp.page.folder, aurora_mcp.recipes.path = HOME / "data" / "stage", HOME / "data" / "stage" / "shown.json"
 ingame.LIST, allowed.WORKSPACE = HOME / "data" / "in_game.json", HOME / "workspace"
 
@@ -1284,15 +1285,18 @@ class Tests(unittest.TestCase):
     def thing(self, path, use="usable", **more):
         old = template("UTP ", LocName="x", Appearance=gff.Dword(3), Static=gff.Byte(1), Useable=gff.Byte(0), HasInventory=gff.Byte(0), PortraitId=gff.Word(5),
                        AnimationState=gff.Byte(0), OnUsed=gff.ResRef(""), Plot=gff.Byte(0))
-        with mock.patch.object(modelbox, "original_blueprint", lambda file: old), mock.patch.object(soundbook, "data_of", lambda name, haks=(): b"" if name == "as_creak" else None):
+        with mock.patch.object(modelbox, "original_blueprint", lambda file: old), mock.patch.object(gamesounds, "data_of", lambda name, haks=(): b"" if name == "as_creak" else None):
             files, said, parts, film = modelbox.placeable("my_box", "My Box", path, use=use, table=hakbox.Table(self.PLACEABLES),
                                                           tables=lambda name: hakbox.Table(self.NOISES), **more)
         return files, " ".join(said), things.checked(files["my_box.mdl"].decode(), "my_box"), gff.read(io.BytesIO(files["my_box.utp"]))[0], film
 
     def test_a_placeable_opens(self):
         path = self.chest("chest.glb")
+        with wave.open(str(HOME / "shut.wav"), "wb") as file:
+            file.setparams((1, 2, 8000, 0, "NONE", ""))
+            file.writeframes(bytes(range(256)) * 20)
         files, said, made, blueprint, film = self.thing(path, wanted={"open": {"seconds": 0.6, "parts": {"lid": [-90, 0, 0]}}, "hinges": {"lid": "back bottom"}},
-                                                        sounds={"open": "as_creak", "close": "grunt"})
+                                                        sounds={"open": "as_creak", "close": str(HOME / "shut.wav")})
         self.assertEqual(set(made), {"default", "close", "close2open", "open", "open2close", "damage", "die", "dead"})
         there = {"my_box.mdl": files["my_box.mdl"]}
         with mock.patch.object(monsters, "game", lambda: there), mock.patch.object(moves, "game", lambda: there):
@@ -1356,27 +1360,6 @@ class Tests(unittest.TestCase):
             _, said, states, _, _ = self.thing(path)
             self.assertEqual("jerks" in said, jerks)
             self.assertEqual([round(v, 3) for v in moves.rotated((1, 0, 0), states["open"].turns["lid"][0][1])], [0, 1, 0])  # against the clock from above, as in Blender
-
-    def test_sounds_of_a_monster(self):
-        entries = {1: ("a_bat1", 0xFFFFFFFF), 18: ("a_ded", 5)}
-        self.assertEqual({k: v for k, v in voices.read_set(voices.write_set(entries)).items() if v[0]}, entries)
-        files, said = soundbook.sound_set("my_ape", {"attack": ["growl", "hiss"], "death": "moan"}, entries)
-        made = voices.read_set(files["my_ape.ssf"])
-        self.assertEqual([made[n][0] for n in (1, 11, 12, 13, 18)], ["a_bat1", "my_ape_atk1", "my_ape_atk2", "my_ape_atk1", "my_ape_ded1"])
-        with wave.open(io.BytesIO(files["my_ape_atk1.wav"])) as file:
-            self.assertEqual((file.getnchannels(), file.getsampwidth()), (1, 2))
-        self.assertNotEqual(voices.made("growl", 1), voices.made("growl", 2))
-        stereo = io.BytesIO()
-        with wave.open(stereo, "wb") as file:
-            file.setnchannels(2)
-            file.setsampwidth(1)
-            file.setframerate(8000)
-            file.writeframes(bytes([128, 255, 128, 0] * 2000))
-        (HOME / "two.wav").write_bytes(stereo.getvalue())
-        with wave.open(io.BytesIO(soundbook.from_file(HOME / "two.wav"))) as file:
-            self.assertEqual((file.getnchannels(), file.getsampwidth(), file.getframerate(), file.getnframes()), (1, 2, 8000, 4000))
-        with self.assertRaisesRegex(ValueError, "no file and nothing that is made here"):
-            soundbook.sound_set("my_ape", {"attack": "meow"})
 
     def test_a_model_becomes_an_item(self):
         """A stick of 1 m with a crossbar: as a sword, and as a helmet with a picture or with the player's colors"""
@@ -2594,11 +2577,11 @@ class Tests(unittest.TestCase):
             self.assertIsNotNone(dark)
 
     def test_things_get_names_of_their_own(self):
-        self.assertEqual(workshop.lines_of("Old Chest: a mossy chest\n- a sign called \"The Goose\"; 2. a table named Long Board\n\na sign that says: Beware"),
+        self.assertEqual(naming.lines_of("Old Chest: a mossy chest\n- a sign called \"The Goose\"; 2. a table named Long Board\n\na sign that says: Beware"),
                          [("Old Chest", "a mossy chest"), ("The Goose", "a sign"), ("Long Board", "a table"), ("", "a sign that says: Beware")])
-        self.assertEqual([maker.code_of(t) for t in ("Black Metal Box", "The Crooked Goose", "Chest", "Extraordinarily", "3 Kings")], ["metal_box", "crooked_goose", "chest", "extraordinari", "my_3_kings"])
+        self.assertEqual([naming.code_of(t) for t in ("Black Metal Box", "The Crooked Goose", "Chest", "Extraordinarily", "3 Kings")], ["metal_box", "crooked_goose", "chest", "extraordinari", "my_3_kings"])
         there = {"metal_box": ("Black Metal Box", "a box of black metal")}
-        named = lambda title, sentence, given=False, names=(): workshop.named(title, sentence, given, there, set(names))
+        named = lambda title, sentence, given=False, names=(): naming.named(title, sentence, given, there, set(names))
         self.assertEqual(named("Black Metal Box", "A box of black metal"), ("metal_box", "Black Metal Box"))  # the same sentence: the same thing
         self.assertEqual(named("Black Metal Box", "a box of black metal with runes"), ("metal_box_2", "Black Metal Box 2"))  # another one beside it
         self.assertEqual(named("Black Metal Box", "a box of black metal with runes", True), ("metal_box", "Black Metal Box"))  # its name was given: it changes
@@ -3524,11 +3507,16 @@ class Tests(unittest.TestCase):
         self.assertEqual(stands(2, 30, 10, room=0.8), [(30, 10), (28, 10)])  # larger things need more room
         work.ground = lambda area: self.field((11.5, 5, 0, person), (20, 10, 0, person))
         self.assertEqual(stands(3, 10, 5), [(10, 5), (13.2, 5), (14.8, 5)])  # somebody is there already
-        self.assertEqual(stands(1), [(21.6, 10)])
+        self.assertTrue(1.5 < walk.math.dist(stands(1)[0], (20, 10)) < 3.5)  # beside, with air around
         self.assertEqual(stands(1, 20, 10), [(20, 10)])  # told so
         (somebody := self.field((20, 10, 0, person))).people.append((20, 10))
         work.ground = lambda area: somebody
         self.assertEqual(stands(1, 20, 10), [(21.6, 10)])  # but nobody stands in somebody else
+        work.ground = lambda area: self.field((11.5, 5, 0, person), (20, 10, 0, person))
+        rock = self.field()
+        rock.stands = lambda x, y: x < 8 or x > 34 and y < 4  # a wall is in the middle, and the smaller room is no better
+        work.ground = lambda area: rock
+        self.assertTrue(all(x < 8 for x, _ in stands(6)) and len(set(stands(6))) == 6, stands(6))
         work.ground = lambda area: self.field((11.5, 5, 0, person), (20, 10, 0, person))
         work.all_in = lambda area: [("Guard", (11.5, 5, 0, person)), ("Guard", (20, 10, 0, person)), ("Well", (30, 15, 0, person))]
         table, chairs = (Where("a", 5, 15), 1, 0.6, False), (Where("a", next_to=(0, "table"), around=True), 2, 0.4, False)

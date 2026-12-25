@@ -27,6 +27,9 @@ def blank(value, params):
     return value
 
 
+KEEPERS = []  # libraries that keep a note of their own kind: keep(text, data) -> what was done, or None
+
+
 class Memory:
     def __init__(self, folder):
         self.folder = Path(folder)
