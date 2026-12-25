@@ -188,6 +188,27 @@ def short(some, most=5):
     return " ".join([f"{met} of {of} that you asked for." if of else "", *(f"{title}: {names(those)}." for title, those in groups if those)]).strip()
 
 
+# In which order a long wish is made, for people and models alike: (what the part is called, the kinds in it)
+PARTS = (("The place, in one new_area call with rooms and mood", ("world", "area", "room", "way", "mood")), ("What stands there", ("thing",)), ("Who is there, all in one make_person call with a line for each, dressed and busy as I said", ("person",)),
+         ("What they say", ("talk", "quest")), ("What lies and waits there", ("loot", "trap")), ("And also", ("",)))
+LONG = 12  # demands: a shorter wish needs no order
+
+
+def outline(some):
+    """A long wish in the order in which it is best made, in the user's words: a small model that begins with what was said last puts people into a hall that isn't there. "" for a short one"""
+    of = [one for one in some if one.state not in (CROSSED, EYES)]
+    if len(of) < LONG:
+        return ""
+    parts = [(title, [one.words for one in of if one.kind in kinds]) for title, kinds in PARTS]
+    return "\n".join(f"{n}. {title}: {'; '.join(dict.fromkeys(words))}" for n, (title, words) in enumerate((part for part in parts if part[1]), 1))
+
+
+def way(one, tries=0):
+    """The call that brings it, another one after each try if its library knows several"""
+    ways = one.how.split("\n")
+    return ways[min(tries, len(ways) - 1)]
+
+
 def next_ones(some, tries=None, most=6, ways=3):
     """What a model shall do next: the missing and wrong ones of the kind that comes first in the order of making, at most so many, for more it forgets. What was tried `ways` times is left alone,
     and what belongs to somebody or something that isn't there at all comes along with it. tries: {(where it begins, its words): how often}"""

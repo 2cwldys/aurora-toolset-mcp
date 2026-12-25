@@ -127,6 +127,17 @@ class Demands(unittest.TestCase):
         self.assertEqual(names(tries=tried | {(0, "a king"): 3, (30, "white"): 3}), [])
         self.assertEqual(len(demands.next_ones([row(f"a cook {n}", "person", n) for n in range(9)])), 6)
 
+    def test_a_long_wish_gets_an_order(self):
+        kinds = ("person", "talk", "thing", "room", "loot", "mood", "")
+        some = [Demand(f"{kind or 'odd'} {n}", kind, start=n) for n in range(2) for kind in kinds]
+        lines = demands.outline(some).splitlines()
+        self.assertEqual([line.rpartition(": ")[2] for line in lines], ["room 0; mood 0; room 1; mood 1", "thing 0; thing 1", "person 0; person 1", "talk 0; talk 1", "loot 0; loot 1", "odd 0; odd 1"])
+        self.assertEqual(demands.outline(some[:5]), "")
+
+    def test_another_way_after_each_try(self):
+        one = Demand("a well", how="place(...)\nmake_thing(...)")
+        self.assertEqual([demands.way(one, tries) for tries in range(3)], ["place(...)", "make_thing(...)", "make_thing(...)"])
+
     def test_the_count_for_the_user(self):
         some = [Demand("a king", "person", state=demands.THERE), Demand("blue", "looks", about="a queen", state=demands.WRONG), Demand("a cook", "person", state=demands.MISSING), Demand("sings"), Demand("scary", state=EYES)]
         self.assertEqual(demands.short(some), "1 of 4 that you asked for. Missing: a cook. Not as you said: blue (a queen). I can't check: sings. For your own eyes: scary.")
