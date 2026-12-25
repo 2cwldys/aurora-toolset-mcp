@@ -2633,6 +2633,9 @@ class Tests(WithToolset):
                 ("armor: gold trim", "chest", None, {"Metal 2": "gold"}, "{} with Gold Trim"), ("no helmet", "head", None, {}, ""), ("off hand: none", "left hand", None, {}, "")):
             wish = wardrobe.understood(phrase, self.ITEMS)
             self.assertEqual((wish.slot, wish.row and wish.row["resref"], wish.dyes, wish.title), (slot, item, dyes, title), phrase)
+        for phrase, dyes in (("crimson_robe", {}), ("black crimson_robe", {"Color": "black"})):  # a file name wins over its words
+            wish = wardrobe.understood(phrase, [*self.ITEMS, {"path": ["Special", "Crimson Robe of Mine"], "resref": "crimson_robe", "tab": "Custom"}])
+            self.assertEqual((wish.row["resref"], wish.dyes), ("crimson_robe", dyes))
         for phrase, words in (("flaming sword of doom", "which item"), ("sparkly full plate", "which item"), ("", "which item"), ("full plate with sparkly trim", "is no color")):
             with self.assertRaisesRegex(ValueError, words, msg=phrase):
                 wardrobe.understood(phrase, self.ITEMS)

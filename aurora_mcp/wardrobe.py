@@ -103,6 +103,11 @@ def found(words, rows):
     return next((r for r in hits if r["tab"] == "Custom"), hits[0] if hits else None)
 
 
+def spaced(text, rows):
+    """"crimson_robe" is read as two words, unless an item has exactly this file name"""
+    return " ".join(word if "_" not in word or found(word.strip(",.;:()"), rows) else word.replace("_", " ") for word in text.split())
+
+
 def understood(phrase, rows):
     """-> Wear. rows: the items of the palette. ValueError says what was not understood"""
     text, slot = fine(" ".join(str(phrase if phrase is not None else "").split())), None
@@ -112,7 +117,7 @@ def understood(phrase, rows):
     off = re.match(r"(?:no|without|take off|remove)\s+(.+)$", low)
     if low in OFF and slot or off and slot_of(off[1]):
         return Wear(slot or slot_of(off[1]), None, {}, "")
-    if row := found(low, rows) or "_" in low and found(low := low.replace("_", " "), rows):  # "crimson_robe" is no file name, but written like one
+    if row := found(low, rows) or found(low := spaced(low, rows), rows):
         return Wear(slot, row, {}, row["path"][-1])
     first, *others = [p for p in CUT.split(low) if p] or [""]
     words, row, left = first.split(), None, []
