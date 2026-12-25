@@ -43,7 +43,8 @@ only given by `guide("make_lantern")`.
 | `doing` | What the user sees meanwhile: `"Hangs up {what}"` |
 | `less` | Arguments that a local model doesn't need: `("wait",)` |
 | `sees` | `sees(**arguments) -> (scene, title, [what to say])`: shows in `preview` what it would make. `make_it` then calls the tool |
-| `means` | `means(sentence, haks) -> bool`: whether `preview` shall take that sentence for this tool. Needed together with `sees` |
+| `means` | `means(sentence, haks) -> bool`: whether `preview` shall take that sentence for this tool. Without it `preview` shows it only by its name and `values` |
+| `in_hak` | It only writes into the user's own hak: `make_it` then brings that hak into the module |
 
 `Net` has `line` (as it stands in `permissions.txt`), `about` (after "It may"), `question` (with `{words}`), `hosts` (the only addresses that are asked), `who` (what it calls itself there) and
 `instead` (what can be done after a no). `Place` has `repository`, `inside`, `kind`, `about` and `answer`, which is a function `answer(text, haks, notes, data) -> text` instead of files.
@@ -77,6 +78,8 @@ Then it stands in the one line for this computer and keeps to the user's `limits
 | `bench.picture(image)` | A picture for the answer of a tool, beside its text: `[text, bench.picture(image)]` |
 | `bench.tileset_by(name)` | A tileset by its code or by the name people see |
 | `bench.into_hak(hak, files, said)` | Writes `{name: bytes}` into the user's own hak without opening the module anew, and says what comes next |
+| `bench.after_hak(path)` | What to say after a hak was written: whether the module uses it, and what to do next |
+| `bench.only_tried()` | `with bench.only_tried() as files:` a tool that is called in it writes nothing. What it would write is in `files`. For `sees` |
 | `bench.data` | The folder for what a library keeps on this computer. Make one of your own in it: `bench.data / "lanterns"` |
 
 ## Hooks: where a library hangs itself up
@@ -89,6 +92,7 @@ out, what it had hung up is taken down again.
 | `jobs.ALIKE` | A tileset has no building with the name that was asked for | `alike(land, name, buildings that stand there) -> an entry of its palette or None` | villages: another house for "House 3" |
 | `jobs.LACKS` | `review_area` compares a wish with the saved area | `lacks(wish, area, jobs) -> [a line for each, with the call that brings it]` | wishes: "nobody is called king" |
 | `jobs.FINISHES` | An area was made or changed, before it goes into the module | `finish(plan, area, {name: bytes} of the module before) -> [what is told]` | Doors that lead nowhere are locked |
+| `tilebook.ABOUT` | `describe_tileset` is asked about a whole tileset | `about(tileset, haks) -> a line or ""` | tilesets: which picture lies on which ground |
 | `scenes.POSERS` | The preview shows somebody who stands in an area | `poser(entry, the placeables of the area) -> (a movement or "", what they sit on or None)` | A king sits on his throne |
 | `shelf.GIVERS` | A sentence about somebody is read, by `make_person` and `preview` | `Giver(heard, give, told)`: `heard(line, haks) -> (the line without it, the gift or None)`; `give(fields, gift, files, haks, title) -> [what to say]`, called for everybody; `told(gift) -> text` | rules: "who knows Ice Burst" |
 | `gamesounds.SOURCES` | A sound is named | `Source(take, first, last)`: `take(text, seed, large, loop, most) -> Taken or None`; the two texts say what it was not | sounds: 14.2 of find_sounds, "creak" |

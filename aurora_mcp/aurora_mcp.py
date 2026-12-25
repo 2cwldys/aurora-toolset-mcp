@@ -105,6 +105,7 @@ shelf.load()  # the libraries, before anything that lists what there is
 Topic = Literal[("start", "windows", "terrain", "areas", "caves", "rooms", "transitions", "objects", "monsters", "creatures", "life", "encounters", "loot", "items", "module",
                  "conversations", "custom_content", "tilesets", "haks", "things", "models", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
 GUIDES = get_args(Topic)
+tilebook.ABOUT.append(tilemix.grounds_named)  # until the tilesets are a library, too
 for library in shelf.SHELF.values():
     allowed.ONLINE.update(library.online)
     reference.PLACES.update(library.places)
@@ -1588,7 +1589,7 @@ def describe_tileset(tileset: str, what: str = "", pictures: bool = False):
     found = tileset_by(tileset)
     text = tilebook.describe(found, what)
     if not what:
-        text += "\n" + tilemix.grounds_named(found, module_haks())
+        text += "".join(f"\n{said}" for about in tilebook.ABOUT for said in [about(found, module_haks())] if said)
     if not pictures:
         return text
     entries = [e for e in found.entries if not what or what.lower() in tilebook.shown(e).lower()] or found.entries
@@ -2943,7 +2944,7 @@ def seen_words(lines, name, tileset, more):
         pieces += new
         text.append(f"{title or code} ({code}) is there already: " + ", ".join(f"{fact[0].lower()} {fact[1]}" for fact in new[0].facts[:4]) + ".")
     somebody = are_people(own, tuple(haks)) if sentences else None
-    if sentences and not pieces and not more and (one := next((one for one in shelf.shown() if all(one.means(line, haks) for line in sentences)), None)):
+    if sentences and not pieces and not more and (one := next((one for one in shelf.shown() if one.means and all(one.means(line, haks) for line in sentences)), None)):
         return *one.sees(**(values := {"what": "\n".join(sentences), "name": name, "hak": hak})), [[one.do.__name__, values]]
     changed = bool(name and name.lower() in {str(v) for e in people.of_module(own).values() for v in plans.names_of(e)})  # what is said is about somebody who is there
     who, things = [line for line in sentences if changed or somebody(line)], [line for line in sentences if not changed and not somebody(line)]
@@ -2993,9 +2994,10 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
     try:
         for name, values in one["steps"]:
             values = called_so(name, values)
-            if name in FOR_HAK:
+            own = next((one for library in shelf.SHELF.values() for one in library.tools if one.do.__name__ == name), None)
+            if name in FOR_HAK or own and own.in_hak:
                 with only_tried() as files:
-                    answer = globals()[name](**values)
+                    answer = (own.do if own else globals()[name])(**values)
                 mine = {file: data for file, data in files.items() if file[-4:] in (".utp", ".uti", ".utc")}
                 text += [brought_in(values["hak"], {file: data for file, data in files.items() if file not in mine}, mine)]
                 if where:
@@ -3241,7 +3243,7 @@ def save_note(text: str) -> str:
 
 
 # What the libraries' tools may use of the server, each described in docs/ENGINE.md
-LENT = (now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak)
+LENT = (now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried)
 for lent in LENT:
     setattr(shelf.bench, lent.__name__, (lambda name: lambda *given, **more: globals()[name](*given, **more))(lent.__name__))  # what stands under that name when it is called
 shelf.bench.data, shelf.bench.open_now = DATA, lambda: session

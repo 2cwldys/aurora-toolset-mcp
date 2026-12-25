@@ -32,7 +32,7 @@ WICKS = r'''from shelf import Library
 import wicks
 here = Library(__file__, "1.0", " ", words=r"\w+", parts=[["a wick", "wick", "make_it"]])
 
-@here.tool(doing="Makes {it}", asks=("oil", bool), sees=print)
+@here.tool(doing="Makes {it}", asks=("oil", bool), means=print)
 def make_wicks(what: str) -> str:
     "LONG"
 '''.replace("LONG", "long " * 200)
@@ -128,7 +128,7 @@ class Shelf(unittest.TestCase):
         (folder / "bang.wav").write_bytes(b"RIFF")
         said = "\n".join(shelving.check("wicks", self.dir, home))
         for part in ("no tests", "wicks.py uses lost", "gives the name f twice", "online by itself with urllib.request", "something private", "guides/wicks.md has to begin", "bang.wav looks like a part of a game",
-                     "what it is for", "words fits nearly everything", "'a wick' doesn't say", "make_wicks is too long", "no argument it", "both sees and means", "asks for 'oil'", "engine.py imports wicks", "needs=('lamps',)"):
+                     "what it is for", "words fits nearly everything", "'a wick' doesn't say", "make_wicks is too long", "no argument it", "has no sees", "asks for 'oil'", "engine.py imports wicks", "needs=('lamps',)"):
             self.assertIn(part, said)
         (folder / "LICENSE.txt").write_text("bang.wav: made by us, CC0", "utf-8")
         self.assertNotIn("bang.wav", "\n".join(shelving.check("wicks", self.dir, home)))

@@ -56,7 +56,8 @@ class Tool(NamedTuple):
     doing: str    # what a local agent shows while it runs, "Hangs up {what}", or ""
     less: tuple   # arguments that a local model doesn't need
     sees: Callable | None = None   # sees(**what the tool gets) -> (its scene, title, [what to say]): what it would make, for preview; make_it then calls the tool
-    means: Callable | None = None  # means(sentence, haks) -> whether preview shall take that one for this tool
+    means: Callable | None = None  # means(sentence, haks) -> whether preview shall take that one for this tool. Without it preview shows it only by its name and values
+    in_hak: bool = False  # it only writes into a hak: make_it then brings that into the module
 
 
 class Giver(NamedTuple):
@@ -98,9 +99,9 @@ class Library:
         for pattern in (words, *(said for _, said, *_ in self.parts)):
             re.compile(pattern)
 
-    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None):
+    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False):
         def add(fn):
-            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means))
+            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak))
             return fn
         return add
 
@@ -174,7 +175,7 @@ def load(folder=FOLDER):
 
 def shown():
     """The tools that preview can show"""
-    return [tool for library in SHELF.values() for tool in library.tools if tool.sees and tool.means]
+    return [tool for library in SHELF.values() for tool in library.tools if tool.sees]
 
 
 def called(name):
