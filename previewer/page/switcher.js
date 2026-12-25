@@ -155,7 +155,8 @@ export class Switcher {
     else this.box.removeAttribute('aria-activedescendant');
     clearTimeout(this.telling);
     this.telling = setTimeout(() => {
-      const near = lines.flatMap((line) => line.row ?? []).filter((row) => !row.small && !row.sort).slice(0, FEW).map((row) => row.key);
+      const away = (row) => (row.top + HIGH <= this.box.scrollTop || row.top >= this.box.scrollTop + this.box.clientHeight ? 1 : 0); // what is in sight goes first, then the rows built above and below it
+      const near = lines.flatMap((line) => line.row ?? []).filter((row) => !row.small && !row.sort).sort((a, b) => away(a) - away(b)).slice(0, FEW).map((row) => row.key);
       if (String(near) !== this.told) this.ask({ near });
       this.told = String(near);
     }, 300);

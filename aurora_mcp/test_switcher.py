@@ -241,6 +241,32 @@ class Lists(pages.Follows):
             self.hand.small("thing:anna.utp")
         self.assertEqual((self.camera.took, self.hand.skipped), ([], set()))
 
+    def test_who_scrolls_on_does_not_wait_for_what_is_out_of_sight(self):
+        self.mine = {"anna.utp": self.keg("Anna"), "bert.utp": self.keg("Bert")}
+        self.list()
+        self.hand.worked = 0
+        self.hand.wanted({"near": ["thing:anna.utp"]})
+        drawn = switcher.Gentle.model
+
+        def scrolls(*given, **more):
+            self.hand.wanted({"near": ["thing:bert.utp"]})
+            return drawn(*given, **more)
+        with mock.patch.object(switcher.Gentle, "model", scrolls), self.assertRaises(switcher.Halted):
+            self.hand.small("thing:anna.utp")
+        self.assertEqual((self.camera.took, self.hand.skipped, self.hand.next_small()), ([], set(), "thing:bert.utp"))
+        self.hand.small("thing:bert.utp")
+        self.hand.small("thing:anna.utp")  # nothing before them lacks one any more: the others go on
+        self.assertEqual(len(self.camera.took), 2)
+
+    def test_small_pictures_are_kept_over_a_new_start(self):
+        self.mine = {"anna.utp": self.keg("Anna")}
+        self.list()
+        self.hand.worked = 0
+        self.hand.small("thing:anna.utp")
+        self.hand = self.fresh()
+        self.assertTrue(self.list()["Anna"][5])
+        self.assertEqual(self.hand.next_small(), f"area:{self.area}")
+
     def test_what_can_not_be_drawn_is_tried_once(self):
         self.mine = {"anna.utp": self.keg("Anna")}
         self.list()

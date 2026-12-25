@@ -2645,7 +2645,7 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     the user's own words: race, class, levels, head, colors, voice, clothes and weapons come by themselves, the rest gets something that fits. area
     with x and y in meters, or next_to, also places it; so does "next to the well" in the sentence. Several people: one in each line. The name of somebody who
     is there changes that one, also the placed copies: who="long red hair and a blue dress", name="Marta". Only the name with a place puts another one there.
-    What they do, too: "the king sits on the throne", see guide life. The line "everybody has something to say" gives a line to all who are silent. Unused words are named."""
+    What they do, too: "the king sits on the throne", see guide life. "everybody has something to say" gives a line to all who are silent. Unused words are named."""
     (lines, heard), own, haks, life = lines_about(who), own_files(), tuple(module_haks()), shelf.life()
     lines, speak = life.asked(lines) if life else (lines, "")
     home = (jobs().area(area) if area else session.front_area()) if session and own else ""
@@ -2671,15 +2671,15 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
 
 def gifts_in(lines, haks):
     """What libraries hear in these sentences about somebody that the toolset has no field for, see shelf.GIVERS -> (the lines without it, [what each of them gives to that one, a tuple])"""
-    given = []
-    for n, line in enumerate(lines):
-        some = []
+    left, given = [], []
+    for line in lines:
+        some, (line, marks) = [], dialogs.apart(line)
         for giver in shelf.GIVERS:
             line, gift = giver.heard(line, haks)
             some.append(gift)
-        lines = [*lines[:n], line, *lines[n + 1:]]
+        left.append(f"{line} {marks}" if marks else line)
         given.append(tuple(some))
-    return lines, given
+    return left, given
 
 
 def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things=(), lives=({}, (), "")):
@@ -3091,13 +3091,14 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
     if fitted and not seen and plan.layouts:  # the room as one sees it who comes in
         frame = list(plan.layouts.values())[-1].frame
         stands = walk.Walk(files[f"{area}.are"], found, module_haks()).look_out(*frame.at(max(1.5, frame.long * 0.22), 0), frame.way("ahead"))
-    more |= {"number": recipes.next(), "person": on.person()} if does else {"where": f"{now().module.name}"} if session else {}
+    drafted = does or isinstance(session, rehearsal.OnStage) and any(files.get(name) != session.check.own.get(name) for name in (f"{area}.are", f"{area}.git"))
+    more |= {"number": recipes.next(), "person": on.person()} if drafted else {"where": f"{now().module.name}"} if session else {}
     if found.interior:  # so that a tag there knows its room
         more["rooms"] = following.rooms_of(plan, area)
     if phone.on and not seen:
         more["way"] = phones.way_through(walk.Walk(files[f"{area}.are"], found, module_haks(), files[f"{area}.git"]))
     news = changes.between(was, state()) if was and does else None
-    return on.area(area, title, are, git, found, stands, down, news, state="preview" if does else "saved", **more), title, [*text, *plan.notes, *remarks], does
+    return on.area(area, title, are, git, found, stands, down, news, state="preview" if drafted else "saved", **more), title, [*text, *plan.notes, *remarks], does
 
 
 def seen_in_hak(make, **values):
@@ -3409,6 +3410,8 @@ def joined(one, name, given, sure=False, changes=False):
         new = rehearsal.news(before, after, area_file(given.get("name") if name == "new_area" else given.get("area")) or "", next((f for f in before if like and f[:-4] == like and f[-4:] in rehearsal.SEEN), ""))
         about = bool(one.steps) and one.about(given, before, after)
         if not (sure or about) and (name in ALONG or not new and len(stage.files) == had):
+            if name == "write_conversation" and (who := given.get("speaker")) and not any(jobs().speaks(who)):  # somebody of this wish is meant, under a name that nobody has
+                raise ValueError(f"Nobody is called {who!r}, neither in the module nor in what is only shown so far. {jobs().who_is_there()}. Nothing was made.")
             return None
         lines = [line for part in said for line in part.split("\n") if line.strip()]
         shown = [line for part in said for line in rehearsal.as_shown(part).split("\n") if line.strip()]

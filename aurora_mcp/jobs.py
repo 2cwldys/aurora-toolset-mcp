@@ -2476,6 +2476,9 @@ class Jobs:
             self.renewed(lambda: handover.into_module(self.drv.module, {**files, **scripts, **{name: data for made in new.values() for name, data in made.items()}}, start))
             way = ("north", "northwest", "west", "southwest", "south", "southeast", "east", "northeast")[round(math.degrees(math.atan2(-start[4], start[5])) / 45) % 8]
             said.append(f"Players begin in {self.shown(start[0])} at {start[1]:.1f}, {start[2]:.1f}, looking {way}")
+            if prints := {name: data for name, data in files.items() if name[-3:] in ENDINGS.values()}:  # they are in the file, but the toolset lists only what it imported itself: without that
+                self.any_area()  # nobody finds these people in its palette, and they keep their first level
+                self.imported(prints, self.drv.log_file.parent / "import")
         else:
             if scripts:
                 if not (folder := handover.folder_of(self.drv.module, before)):
@@ -2642,6 +2645,11 @@ class Jobs:
                 if said in (meant.words(one.get("Tag", "")), meant.words(creatures.called(one))):
                     x, y = spot_of(one)
                     return "creature", "", f"{area} > {one['Tag']} at {x:g}, {y:g}"
+        if sure:  # "King Alaric" is the King, as long as there is only one whose name fits into the other
+            words, every = {*said.split()}, {n[:-4]: {*meant.words(creatures.called(load_gff(d)[0])).split()} - {"the"} for n, d in files.items() if n.endswith(".utc")}
+            near = [code for code, its in every.items() if its and (its <= words or words <= its)]
+            if len(near) == 1:
+                return "creature", near[0], ""
         return "", "", ""
 
     def who_is_there(self, area=""):

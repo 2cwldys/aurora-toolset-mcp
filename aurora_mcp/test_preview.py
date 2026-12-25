@@ -939,6 +939,20 @@ class Pages(Tried):
                 self.assertEqual([name for name in {*names} if names.count(name) > 1], [], path.name)
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+    def test_who_looks_from_far_outside_sees_no_fog(self):
+        """The finished hall was black: its fog was there, and the camera still stood outside, where the whole house fits into the picture"""
+        text = (HERE / "page" / "world.js").read_text("utf-8")
+        own = "".join(re.search(rf"(?ms)^  {name}\(\) \{{.*?^  \}}\r?\n", text)[0] for name in ("within", "misty"))
+        asks = f"""const out = [];
+            const one = new (class {{ {own} }})();
+            Object.assign(one, {{ mist: {{ to: 45 }}, controls: {{ target: 0 }}, light: 'day', misted: true, lit(name) {{ this.misted = this.within(); out.push(this.misted); }} }});
+            for (const far of [10, 20, 90, 95, 12]) {{ one.camera = {{ position: {{ distanceTo: () => far }} }}; one.misty(); }}
+            one.mist = null; one.misty(); one.misty();
+            console.log(JSON.stringify(out));"""
+        got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+        self.assertEqual((got.stderr, json.loads(got.stdout or "null")), ("", [False, True, False]))  # it goes, comes back, and an area without fog has none
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
     def test_the_scripts_of_the_page_can_be_read(self):
         for path in [HERE / "server.mjs", *(HERE / "page").glob("*.js")]:
             got = subprocess.run([shutil.which("node"), "--check", str(path)], capture_output=True, text=True, creationflags=browser.NO_WINDOW)

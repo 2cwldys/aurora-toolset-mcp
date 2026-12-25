@@ -32,6 +32,7 @@ except ImportError:  # the checks can also run with the Python of Linux
 HOME = Path(__file__).resolve().parent.parent
 BIG, SMALL, MODEL = "big tasks", "small tasks", "local model"
 WITHIN = "AURORA_TURN"  # set for programs that were started within a turn: they are part of it
+LIMITED = "AURORA_PERCENT"  # how much of the whole processor it and all that it starts may use together, since Windows itself only tells the innermost limit
 LATER, NO_WINDOW = 0x4000, getattr(subprocess, "CREATE_NO_WINDOW", 0)  # LATER: what the user does comes first
 mine = threading.local()
 GAMES = re.compile(r"\\(?:steamapps\\common|epic games|gog games|gog galaxy\\games|xboxgames|riot games)\\")
@@ -198,18 +199,35 @@ class Rate(ctypes.Structure):
     _fields_ = [("flags", ctypes.c_uint32), ("rate", ctypes.c_uint32)]
 
 
+def innermost():
+    """The limit of the job that this program is in, in percent, or 0. Windows counts it as a part of the one around that job"""
+    api, there = ctypes.WinDLL("kernel32"), Rate()
+    api.QueryInformationJobObject.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p]
+    return there.rate / 100 if api.QueryInformationJobObject(None, 15, ctypes.byref(there), ctypes.sizeof(there), None) and there.flags & 5 == 5 else 0
+
+
+def limited():
+    """How much of the whole processor this program may use already, in percent, or 0"""
+    return float(os.environ.get(LIMITED) or (innermost() if hasattr(ctypes, "WinDLL") else 0))
+
+
 def cap(process, percent):
-    """This program and all that it starts from now on together use no more of the processor. None: the one that runs this. -> whether it worked: not through Wine"""
+    """This program and all that it starts from now on together use no more of the processor. None: the one that runs this. A quarter within a quarter would be a sixteenth. So a limit that is as low
+    already stays alone, and a lower one is set as the part of it that it is. -> whether there is one: not through Wine"""
     if not percent or percent >= 100 or not hasattr(ctypes, "WinDLL"):
         return False
+    if (there := limited()) and percent >= there:
+        return True
     api, handle = ctypes.WinDLL("kernel32"), ctypes.c_void_p
     api.CreateJobObjectW.restype = api.GetCurrentProcess.restype = handle
     api.CreateJobObjectW.argtypes, api.CloseHandle.argtypes = [handle, ctypes.c_wchar_p], [handle]
     api.SetInformationJobObject.argtypes, api.AssignProcessToJobObject.argtypes = [handle, ctypes.c_int, handle, ctypes.c_uint32], [handle, handle]
     job = api.CreateJobObjectW(None, None)
-    rate = Rate(1 | 4, percent * 100)  # on, and never above it
+    rate = Rate(1 | 4, round(percent * 10_000 / (there or 100)))  # on, and never above it
     good = api.SetInformationJobObject(job, 15, ctypes.byref(rate), ctypes.sizeof(rate)) and api.AssignProcessToJobObject(job, int(process._handle) if process else api.GetCurrentProcess())
     api.CloseHandle(job)  # it lasts as long as a program is in it
+    if good and not process:
+        os.environ[LIMITED] = f"{percent:g}"  # for all that it starts
     return bool(good)
 
 
@@ -220,11 +238,12 @@ def inside(env=None):
 
 def run(command, who, timeout=900, folder=None, kind=BIG, patience=600):
     """Like subprocess.run with its output as text, in its turn and within its limit. Its time only counts from when it begins. waited: its seconds in line"""
+    percent = limits(kind).percent
     with turn(kind, who, patience=patience) as waited:
         progress.say(who)
         with subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
-                              creationflags=NO_WINDOW | (LATER if NO_WINDOW else 0), env=inside(), cwd=folder) as process:
-            cap(process, limits(kind).percent)
+                              creationflags=NO_WINDOW | (LATER if NO_WINDOW else 0), env=inside() | ({LIMITED: f"{min(percent, limited() or percent):g}"} if percent else {}), cwd=folder) as process:
+            cap(process, percent)
             try:
                 out, err = process.communicate(timeout=timeout)
             except BaseException:
