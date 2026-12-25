@@ -68,9 +68,9 @@ import parcel
 import phone as phones
 import pitfalls
 import plans
-from jobs import COMPASS, ENDINGS, Jobs, lacking, listed, ready
+from jobs import COMPASS, ENDINGS, Jobs, NotAsPlanned, lacking, listed, ready
 from land import Land
-from module_check import load_gff, normal_code, objects_in, packed
+from module_check import digest, load_gff, normal_code, objects_in, packed
 import popups
 import preview as pictures_of
 import reference
@@ -3234,11 +3234,13 @@ def joined(one, name, given, sure=False):
             if not unseen:
                 raise
         after = stage.check.kept
+        with footprint.by_the_last():  # which library made it: after the yes all of it comes in at once
+            after |= footprint.marked({file: data for file, data in after.items() if before.get(file) != data}, again=True)
         new = rehearsal.news(before, after, area_file(given.get("name") if name == "new_area" else given.get("area")) or "", next((f for f in before if like and f[:-4] == like and f[-4:] in rehearsal.SEEN), ""))
         about = bool(one.steps) and one.about(given, before, after)
         if not (sure or about) and (name in ALONG or not new and len(stage.files) == had):
             return None
-        one.keeps([name, given], before, stage, [*LAST], unseen)
+        one.keeps([name, given], before, stage, [*LAST], unseen, [line for part in said for line in part.split("\n") if line.strip()])
         return new, [line for part in said for line in rehearsal.as_shown(part).split("\n") if line.strip()], before
 
 
@@ -3365,6 +3367,62 @@ def area_seen(on, plan, area, was, ground):
     return on.area(area, plan.shown(area), are, git, found, None, 38, changes.between(was, state) if was else None, state="preview", number=recipes.next(), person=on.person(), **more), notes
 
 
+def at_once(number, steps, seen=None):
+    """The next steps of a wish with the toolset's own import, as many of them as can come in like that: the module gets what the stage has, and nothing is clicked together again. Only levels,
+    templates and hit points are left to the toolset's windows. seen: the Rehearsal of all of these steps, if there is one -> (how many were made, [what to say])"""
+    work = jobs()
+    plan = work.plan()
+    before = own_files()
+    if again := not seen or bool(seen.by_hand) or seen.steps != steps or seen.base != digest(before):
+        seen = rehearsal.Rehearsal(number, its_module(), session.front_area() or "")
+        for name, given in steps:
+            more = seen.twin()
+            try:
+                joined(more, name, given, sure=True)
+            except (ToolError, ValueError, RuntimeError):
+                break  # one by one it says why
+            if more.by_hand:
+                break
+            seen = more
+    if not seen.changes:
+        return 0, []
+    kept, shown = plan.drv.check.kept, {}
+    kept |= {file: data for file, data in seen.changes.items() if not file.endswith(".itp")}  # the toolset keeps the lists of its palettes itself
+    todo = [(code, one.left, one.climb, one.puts, one.dyes) for code, one in seen.undone.items() if one.left or one.climb]
+    for code, _, climb, *_ in todo:
+        line = footprint.found(kept[f"{code}.utc"])
+        fields, kind = load_gff(kept[f"{code}.utc"])
+        shown[code] = gff.Struct(fields.struct_id, **fields)
+        if climb:  # it climbs from where it was, or it would miss what each level gives
+            fields["ClassList"] = seen.undone[code].classes
+            plan.kept(f"{code}.utc", fields, kind)
+            kept[f"{code}.utc"] = footprint.with_line(f"{code}.utc", kept[f"{code}.utc"], line, True) if line else kept[f"{code}.utc"]
+    said = [line for words in seen.words for line in words] if again else [f"Made as shown: {seen.told()}."]  # what each step says was told then
+    try:
+        try:
+            said += work.brought(plan, show=seen.front if seen.front in plan.drv.areas() else "", signed=True)
+        except NotAsPlanned as err:
+            said.append(f"LOOK: {err}")
+        if todo:
+            work.any_area()
+            work.trained(todo, {f"{code}.utc": kept[f"{code}.utc"] for code in shown}, before, look=False, go_on=True)
+            work.anew(shown, signed=True)
+    except Exception as err:
+        if own_files() == before:
+            return 0, []  # nothing came of it. One by one it says why
+        raise HalfWay(f"The toolset stopped while all of preview {number} came into the module: {brief_of(err)}\nA part of it is there already, in {where_it_is()}. Look what is missing with review_area or "
+                      "inspect_module, and do that with its own tools: the user's yes counts for it.") from err
+    LAST[:] = seen.last or LAST
+    made_here.extend([name, given, made] for (name, given), made in zip(seen.steps, seen.makes) if may_be_step(name))
+    del made_here[:-100]
+    follow_along({"area": seen.front})
+    return len(seen.steps), [*said, *work.notes]
+
+
+class HalfWay(ToolError):
+    """Some of a wish is in the module, and nobody knows how much"""
+
+
 def where_it_is():
     """The file that holds what is made, in words for the user"""
     name = now().module.stem
@@ -3408,14 +3466,21 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
                         f"After a yes: make_it({one['number']}, user_said=\"their own words\"). Do they want it different? preview again.")
     where, text = {key: value for key, value in (("area", area), ("x", x), ("y", y), ("next_to", next_to)) if value not in ("", None)}, []
     page.answered.add(one["scene"])
-    number, steps, tried = one["number"], one["steps"], one.get("tried", 0)
+    number, steps, tried, n = one["number"], one["steps"], one.get("tried", 0), one.get("done", 0)
     recipes.agree(number, one.get("yes") or user_said)
-    wish, calm = None if wish and wish.number == number else wish, True  # calm: it was looked at already
+    seen, wish, calm = (wish, None, True) if wish and wish.number == number else (None, wish, True)  # calm: it was looked at already
     try:
-        for n, (name, values) in [*enumerate(steps, 1)][one.get("done", 0):]:
+        while n < len(steps):
+            n += 1
+            name, values = steps[n - 1]
             try:
                 if n > 1 and somebody_waits():
                     raise ToolError("The user has something to say, see below")
+                if not where and n != tried and its_module():
+                    many, words = at_once(number, steps[n - 1:], seen if n == 1 else None)
+                    if many:
+                        text, n = [*text, *words], n + many - 1
+                        continue
                 if name == "run_skill":
                     text.append(scripts_run(**values))
                     continue
@@ -3423,6 +3488,10 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
                 text += (said_ := made_so(name, values, where))
                 remember(name, {**values, **(where if name in ("make_person", "make_thing") else {})}, files, "\n".join(map(str, said_)))
                 follow_along(values)
+            except HalfWay:
+                stopped, agreed_until = 0, time.time() + rehearsal.PAUSE
+                recipes.note(number, made=True)
+                raise
             except Exception as err:
                 stopped, agreed_until = number, time.time() + rehearsal.PAUSE
                 if len(steps) == 1:

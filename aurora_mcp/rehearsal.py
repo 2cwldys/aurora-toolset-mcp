@@ -3,6 +3,7 @@ servants, what they wear and say, before anything is made, and says yes once. Wh
 
 OnStage stands where the driver of the toolset would, and Staged where its jobs would (jobs.Jobs). The tools and the libraries don't notice, they only find a module as it would be then. What only the
 toolset's windows can do raises Later. A Rehearsal keeps the calls of one wish, for make_it to do them in earnest. Which tools are shown first, and when a yes is needed, stands in aurora_mcp.py."""
+import copy
 import io
 import itertools
 import json
@@ -12,6 +13,7 @@ from types import SimpleNamespace
 from typing import NamedTuple
 
 import creatures
+import ownscripts
 import palette
 import plans
 import wardrobe
@@ -100,14 +102,40 @@ class Rehearsal:
         self.steps, self.unseen = [], set()  # [[tool, what it is called with]] as make_it does them, and the numbers of those that nobody could show
         self.changes, self.files, self.over = {}, {}, ""  # {file: bytes} of the module, as far as they are other than its saved ones, and for haks. over: see OnStage.added
         self.last, self.when = [], 0.0  # what was placed last, and when the last step came
+        self.undone = {}  # {file name: plans.Undone} of its people
+        self.by_hand = set()  # the numbers of the steps that can only be done one by one: they write into a hak, or need a window of the toolset
+        self.words, self.makes = [], []  # what each step said, and what it made, see ownscripts.made_by
+        self.base = ""  # the digest of the module's files that all of it stands on
         self.scenes = {}  # {what it shows: the id of its newest scene on the page}
 
-    def keeps(self, step, before, stage, last, unseen=False):
-        """step: [tool, what it was called with], before: the files of the module when it began, unseen: whether nobody could show it"""
+    def twin(self):
+        """The same once more, to go on with it while this one stays as it is"""
+        other = copy.copy(self)
+        vars(other).update({name: copy.copy(value) for name, value in vars(self).items() if isinstance(value, (list, dict, set))})
+        return other
+
+    def keeps(self, step, before, stage, last, unseen=False, words=()):
+        """step: [tool, what it was called with], before: the files of the module when it began, unseen: whether nobody could show it, words: what it said"""
         self.steps.append(step)
         self.unseen |= {len(self.steps)} if unseen else set()
-        self.changes |= {name: data for name, data in stage.check.kept.items() if before.get(name) != data}
+        new = {name: data for name, data in stage.check.kept.items() if before.get(name) != data}
+        if unseen or len(stage.files) > len(self.files) or any(stage.files[name] != data for name, data in self.files.items()) or not all(self.comes_in(name, stage.check.kept) for name in new):
+            self.by_hand.add(len(self.steps))
+        self.changes |= new
+        self.base = stage.check.baseline
+        self.words.append([*words])
+        self.makes.append(ownscripts.made_by(before, stage.check.kept, lambda data: load_gff(data)[0], "\n".join(words)))
+        for code, undone in stage.plan.undone.items():  # who is changed once more still has to climb the levels of the first time
+            had = self.undone.get(code)
+            self.undone[code] = undone if not had else plans.Undone(had.classes, had.left | undone.left, undone.climb or had.climb, had.puts | undone.puts, had.dyes | undone.dyes)
         self.files, self.over, self.last, self.front = {**stage.files}, stage.over, last, stage.front
+
+    @staticmethod
+    def comes_in(name, files):
+        """Whether the toolset takes such a file into an open module, see Jobs.brought. A script needs its compiled one, unless it is only a part of others"""
+        if name.endswith(".nss"):
+            return f"{name[:-4]}.ncs" in files or not re.search(rb"\b(?:void\s+main|int\s+StartingConditional)\s*\(", files[name])
+        return name[-4:] in (".are", ".git", ".gic", ".utc", ".uti", ".utp", ".utd", ".ute", ".utm", ".uts", ".utt", ".utw", ".dlg", ".ncs", ".itp")
 
     def about(self, given, before, after):
         """Whether a call has to do with what is only shown so far: it changed files of that, or names an area of it"""
