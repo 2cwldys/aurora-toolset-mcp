@@ -93,7 +93,7 @@ Then it stands in the one line for this computer and keeps to the user's `limits
 | `bench.data` | The folder for what a library keeps on this computer. Make one of your own in it: `bench.data / "lanterns"` |
 
 ## Hooks: where a library hangs itself up
-A hook is a list in the engine. A library appends to it in `library.py`: `jobs.MORE.append(hamlet.built)`. The engine calls each of them and knows none by name. If a library has a fault and is left
+A hook is a list in the engine. A library appends to it in `library.py`: `jobs.MORE.append(hamlet.built)`. `+=` with a list of several does the same. The engine calls each of them and knows none by name. If a library has a fault and is left
 out, what it had hung up is taken down again. While a function of it makes something, the engine writes the name of your library into what comes out of it: you need not do anything for that.
 
 | Hook | When it is called | What it gets, and what it gives back | Example |

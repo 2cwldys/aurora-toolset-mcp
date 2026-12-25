@@ -50,6 +50,14 @@ class Hook(list):
     def append(self, one):
         super().append(one if not self.signs else signed(one) if self.signs is True else one._replace(**{name: signed(do) for name in self.signs if (do := getattr(one, name))}))
 
+    def extend(self, some):  # a list would take them past append, and nobody would see whose they are
+        for one in [*some]:
+            self.append(one)
+
+    def __iadd__(self, some):
+        self.extend(some)
+        return self
+
 
 def signed(do):
     """The same function, and while it runs its library is the one that works. It did something if it gave something back; of a tuple the first part is what it was given"""
@@ -220,6 +228,7 @@ class Library:
         self.tries = [*tries]  # [("a wish in plain words", {"what must be right then": check(old, new)})]: with them a local model proves that it can use this library, see local_agent/trials.py
         self.traps = traps or {}  # {"make_lantern": "where one goes wrong with this tool, and the way around"}: told with that tool only
         self.needs = tuple(needs)  # other libraries that it uses, by name. They are opened before it
+        self.hung = {}  # {"wardrobe.FINE": [what it put there]}, filled in by load: a plain word or pattern can't say itself whose it is, as a function can
         self.start, self.rule = start, rule  # its strongest tools: in a line of guide start, and in one that a local model hears in each talk
         self.guides = {path.stem: path for path in sorted((self.folder / "guides").glob("*.md"))}
         if not re.fullmatch(r"[a-z]\w{0,29}", self.name) or not re.fullmatch(r"\d+(\.\d+){1,2}", version):
@@ -243,6 +252,13 @@ def of(fn):
     """The library that a function comes from, None: the engine"""
     home = Path(getattr(getattr(inspect.unwrap(fn), "__code__", None), "co_filename", "") or ".").resolve().parent
     return next((library for library in SHELF.values() if home.is_relative_to(library.folder)), None)
+
+
+def from_there(entry, library):
+    """Whether an entry that came into a hook while a library was opened is its own. An engine file that is imported just then hangs up its own functions, too"""
+    does = [one for one in (entry if isinstance(entry, tuple) else (entry,)) if callable(one)]
+    home = [Path(getattr(getattr(inspect.unwrap(one), "__code__", None), "co_filename", "") or ".").resolve() for one in does]
+    return not does or any(path.is_relative_to(library.folder) for path in home)
 
 
 def names_of(library):
@@ -303,6 +319,7 @@ def load(folder=FOLDER):
             print(f"The library {name} was left out: {BROKEN[name]}", file=sys.stderr)
             continue
         SHELF[name] = library
+        library.hung = {one: more for one, hook in HOOKS.items() if (more := [entry for entry in hook[len(hooked.get(one, [])):] if from_there(entry, library)])}
         taken |= names_of(library)
     return SHELF
 

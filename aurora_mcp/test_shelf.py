@@ -12,6 +12,7 @@ import test_harness as base  # first: it keeps the tests away from the user's ow
 
 import allowed
 import aurora_mcp
+import footprint
 import paintbox
 import reference
 import shelf
@@ -86,6 +87,22 @@ class Shelf(unittest.TestCase):
         self.assertIn("needs the library nobody", shelf.BROKEN["b_lost"])
         self.assertIn("c_broken: ZeroDivisionError", shelf.BROKEN["d_too"])
         self.assertLessEqual({"e_round", "f_round"}, {*shelf.BROKEN})
+
+    def test_whose_an_entry_is_stands_with_its_library_however_it_got_there(self):
+        hook = shelf.Hook("test.HOOK", True)
+        self.addCleanup(shelf.HOOKS.pop, "test.HOOK")
+        words = shelf.Hook("test.WORDS")
+        self.addCleanup(shelf.HOOKS.pop, "test.WORDS")
+        self.library("a_lamps", "import shelf\nfrom shelf import Library\nhere = Library(__file__, '1.0', 'x')\ndef lit():\n    return ['lit']\n"
+                     "shelf.HOOKS['test.HOOK'] += [lit, lit]\nshelf.HOOKS['test.WORDS'].append(('dusk', 'dark'))\nshelf.HOOKS['test.WORDS'].append(shelf.names_of)\n")
+        self.library("b_wicks", "import shelf\nfrom shelf import Library\nhere = Library(__file__, '1.0', 'x')\nshelf.HOOKS['test.WORDS'] += ['wick']\n")
+        there = shelf.load(self.dir)
+        self.assertEqual(there["a_lamps"].hung, {"test.HOOK": [*hook], "test.WORDS": [("dusk", "dark")]})  # what the engine hung up meanwhile is not its own
+        self.assertEqual((there["b_wicks"].hung, len(words)), ({"test.WORDS": ["wick"]}, 3))
+        footprint.worked.clear()
+        self.addCleanup(footprint.worked.clear)
+        hook[1]()
+        self.assertEqual([one.split()[0] for one in footprint.worked], ["a_lamps"])  # += signs as append does. What wishes hung up like that left no trace
 
     def test_a_library_adds_materials_and_fine_words(self):
         """Its own words count before those of the engine, and all is as before without it"""
