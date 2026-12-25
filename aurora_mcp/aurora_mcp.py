@@ -2243,23 +2243,32 @@ def carried_on(made, before):
     return jobs().renew(old, "item") if old else []
 
 
-def made_for(hak, own=None, tables=None, without=None, trying=False, parts=None, look=None):
+def made_for(hak, own=None, tables=None, without=None, trying=False, parts=None, look=None, also=None):
     """What a library needs to make something for this hak: the hak, the module's haks and files, table(name), find(file), opened(blueprint), packed(fields, kind), a free code(title, taken),
     others([(name, sentence)]) for what the rest of the program makes in the same step, a folder to work in, trying: whether it is only for a preview,
-    and what make_thing was given besides the sentence: parts, and look with size, material, pattern, trim, use, solid. without: the library that gets this"""
+    and what make_thing was given besides the sentence: parts, and look with size, material, pattern, trim, use, solid. without: the library that gets this.
+    also: {file: bytes} that the same step has already made for the hak: their names and numbers are taken, and tables go on from there"""
+    also, held = {} if also is None else also, {}
     own, haks, tables = own_files() if own is None else own, tuple(module_haks()), tables or functools.cache(functools.partial(table_for, hak))
+
+    def table(name):
+        if (data := also.get(f"{name}.2da")) is None:
+            return tables(name)
+        if held.get(name, (None,))[0] is not data:
+            held[name] = data, hakbox.Table(data)
+        return held[name][1]
 
     def find(name):
         with contextlib.suppress(ValueError):
-            return people.found_file(name, haks)[0]
+            return also.get(name) or people.found_file(name, haks)[0]
 
     def code(title, taken=()):
-        return naming.named(title, title, False, {name[:-4]: ("", "") for name in {*own, *taken} if name.endswith((".uti", ".utc", ".utp"))}, modelbox.taken(hak, haks) | {*taken})[0]
+        return naming.named(title, title, False, {name[:-4]: ("", "") for name in {*own, *taken} if name.endswith((".uti", ".utc", ".utp"))}, modelbox.taken(hak, haks) | {*taken, *also})[0]
 
     def others(rows):
-        made = crafted([f"{name}: {sentence}" for name, sentence in rows], "", hak, tables=tables, without=without)
+        made = crafted([f"{name}: {sentence}" for name, sentence in rows], "", hak, tables=tables, without=without, also=also)
         return made.files, made.blueprints, [one for one in made.things if one.kind == "item"]
-    return SimpleNamespace(hak=hak, haks=haks, own=own, table=tables, find=find, opened=lambda data: load_gff(data)[0], packed=packed, code=code, others=others, folder=DATA / "stage", trying=trying or dry is not None,
+    return SimpleNamespace(hak=hak, haks=haks, own=own, also=also, table=table, find=find, opened=lambda data: load_gff(data)[0], packed=packed, code=code, others=others, folder=DATA / "stage", trying=trying or dry is not None,
                            parts=parts, look=look or {})
 
 
@@ -2270,9 +2279,10 @@ def prepared(crowd, given, before, hak):
         old = before.get(one.code) if not one.base else None
         for giver, gift in zip(shelf.GIVERS, some):
             if giver.before and (gift is not None or not one.ready) and not (one.ready and not one.named):
-                tools = tools or made_for(hak)
+                tools = tools or made_for(hak, also=files)
                 one, more, new, said = giver.before(one, gift, old, tools)
-                files, blueprints, one = files | more, blueprints | new, one._replace(told=[*one.told, *said])
+                files.update(more)  # the next one sees them
+                blueprints, one = blueprints | new, one._replace(told=[*one.told, *said])
         out.append(one)
     return out, files, blueprints
 
@@ -2298,7 +2308,7 @@ def armed(wears, hak="my_things", later=None, more=None):
                 mine.append((n, slot, sentence))
             done |= {n} if code or sentence else set()
         if mine:
-            files, blueprints, things = maker.made([("", sentence) for *_, sentence in mine], made_for(hak, own, without=maker))
+            files, blueprints, things = maker.made([("", sentence) for *_, sentence in mine], made_for(hak, own, without=maker, also=more))
             more, prints = more | files, prints | blueprints
             for (n, slot, _), thing in ((mine[thing.line], thing) for thing in things if thing.line >= 0):
                 phrases[n] = slot + thing.code
@@ -2497,7 +2507,7 @@ def another_thing(own, words, before, joint):
 Crafted = namedtuple("Crafted", "files blueprints things of pictures")  # {file: bytes} for the hak and for the module, [shelf.Thing], {line: Put}
 
 
-def crafted(lines, name, hak, parts=None, tables=None, without=None, trying=False, **look):
+def crafted(lines, name, hak, parts=None, tables=None, without=None, trying=False, also=None, **look):
     """What sentences would become. Nothing is written yet. without: a library that isn't asked. trying: it is for a preview"""
     own, tables, asked = own_files(), tables or functools.cache(functools.partial(table_for, hak)), makers(without)
     rows = [(name, lines[0])] if parts else naming.lines_of("\n".join(lines)) or [(name, "")]
@@ -2510,7 +2520,7 @@ def crafted(lines, name, hak, parts=None, tables=None, without=None, trying=Fals
             raise ToolError(f"No library that is here makes {sentence!r}. guide() lists them.")
         todo.setdefault(whose, []).append((n, (title, sentence if asked[whose].last else sentence + extra)))
     for whose, some in sorted(todo.items()):
-        files, blueprints, things = asked[whose].made([row for _, row in some], made_for(hak, own | out.blueprints, tables, asked[whose], trying, parts, look))
+        files, blueprints, things = asked[whose].made([row for _, row in some], made_for(hak, own | out.blueprints, tables, asked[whose], trying, parts, look, {**(also or {}), **out.files}))
         out.files.update(files)
         out.blueprints.update(blueprints)
         out.things.extend(things)
