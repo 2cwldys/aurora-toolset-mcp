@@ -2254,7 +2254,7 @@ def made_for(hak, own=None, tables=None, without=None, trying=False, parts=None,
             return people.found_file(name, haks)[0]
 
     def code(title, taken=()):
-        return naming.named(title, "", False, {name[:-4]: ("", "") for name in {*own, *taken} if name.endswith((".uti", ".utc", ".utp"))}, modelbox.taken(hak, haks) | {*taken})[0]
+        return naming.named(title, title, False, {name[:-4]: ("", "") for name in {*own, *taken} if name.endswith((".uti", ".utc", ".utp"))}, modelbox.taken(hak, haks) | {*taken})[0]
 
     def others(rows):
         made = crafted([f"{name}: {sentence}" for name, sentence in rows], "", hak, tables=tables, without=without)
