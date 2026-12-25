@@ -1,4 +1,4 @@
-"""Spells, feats, classes and races of the user's own, from a sentence: what this library brings along. It uses the libraries sounds and people."""
+"""Spells, feats, classes and races of the user's own, from a sentence: what this library brings along. It uses the library sounds."""
 import functools
 
 from nwn import gff

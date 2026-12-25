@@ -224,7 +224,7 @@ class Server(unittest.TestCase):
 
     def test_the_second_of_one_step_sees_what_the_first_got(self):
         """Or two suits of armor for two people take the same number, and both wear half of each"""
-        one, seen = aurora_mcp.people.Person("bob", "Bob", "base", {}, [], 1, [], []), []
+        one, seen = shelf.Person("bob", "Bob", "base", {}, [], 1, [], []), []
 
         def before(person, gift, old, tools):
             table = tools.table("tails")
@@ -239,7 +239,7 @@ class Server(unittest.TestCase):
 
     def test_two_things_of_one_step_with_the_same_title_are_two(self):
         """Or the first one wears what was made for the second"""
-        one = aurora_mcp.people.Person("bob", "Bob", "base", {}, [], 1, [], [])
+        one = shelf.Person("bob", "Bob", "base", {}, [], 1, [], [])
 
         def before(person, gift, old, tools):
             code = tools.code("Black Plate", {})
@@ -249,7 +249,7 @@ class Server(unittest.TestCase):
         self.assertEqual([prints[f"{person.wears[0]}.uti"] for person in crowd], [b"with spikes", b"with runes"])
 
     def test_a_library_helps_before_somebody_is_made(self):
-        one = aurora_mcp.people.Person("bob", "Bob", "base", {"Skin": "red"}, [], 1, [], [])
+        one = shelf.Person("bob", "Bob", "base", {"Skin": "red"}, [], 1, [], [])
         there = one._replace(code="ann", base="", ready=True)
         giver = shelf.Giver(None, None, None, None, lambda person, gift, old, tools: (person._replace(values=person.values | {"Tail": gift}, ready=False), {"t.mdl": b"t"}, {}, ["it has a tail"]))
         with mock.patch.object(shelf, "GIVERS", [giver]), mock.patch.object(aurora_mcp, "own_files", dict), mock.patch.object(aurora_mcp, "module_haks", list):

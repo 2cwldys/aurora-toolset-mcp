@@ -1,0 +1,24 @@
+# Update 115: Trial runs leave your files alone
+
+2026-12-25 · follows [update 114](0114-people-are-a-library.md)
+
+## What changed
+
+- **A trial run can't touch your files any more.** While something is being tested, the program can only write, rename or remove what is named as a trial in the folders of the game.
+- It holds for every tool and every library, and for whatever a small model comes up with.
+- The trials of the local agent switch it on by themselves.
+
+## What it does for you
+
+Your haks, modules and texts stay as they are, even if a test goes wrong.
+
+## Good to know
+
+- Before this, a tool that was given no name for its hak took `my_things.hak`, also during a trial.
+- For your own trials: set `AURORA_TRIAL=zz_` and begin the names of your trial modules and haks with `zz_`.
+- In everyday use nothing changes: your things go where they always went.
+- **Local agents** are held by the same lock, because it sits in the server and not in the model.
+
+## Commits in it
+
+- Engine: a trial run can't change a file of the user, whichever tool or library wants to

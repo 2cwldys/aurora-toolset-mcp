@@ -256,8 +256,8 @@ class Wish:
         rest, great = part.replace(kind[0], " ") if kind else part, bool(kind and USUAL[0][0].search(kind[0]))
         size = "small" if SMALL.search(rest) else "large" if LARGE.search(rest) else None
         ground, cell = self.named(part), self.ready(part) if size != "large" and not great or self.whole else None
-        if not ground and not cell and not kind and (found := self.feature(part)) and found not in self.pieces:
-            self.landmarks += [(found, self.where(part))] * min(many(part, plain(found["path"][-1])), 6)
+        if not ground and not cell and not kind and (found := self.feature(part)) and found[0] not in self.pieces:
+            self.landmarks += [(found[n % len(found)], self.where(part)) for n in range(min(many(part, plain(found[0]["path"][-1])), 6))]
         elif whole and (it := WHOLE.search(part)) and many(part, it[0]) == 1 and not ROOM.search(WHOLE.sub("", part)):
             return  # "a cave with three chambers": the cave is all of it
         elif ground or cell or kind or ROOM.search(part):
@@ -313,10 +313,11 @@ class Wish:
         self.ways_in += [(sides[n] if n < len(sides) else None, kind) for n in range(min(many, 6))]
 
     def feature(self, part):
-        """A feature of the tileset that the words name, such as "a mineshaft" """
+        """The features of the tileset that the words name, such as "a mineshaft", or House 1 and House 2 for "six houses": not six times the same one"""
         words = plain(part)
         hits = [e for e in self.set.entries if len(name := plain(e["path"][-1])) > 3 and re.search(rf"\b{re.escape(name)}(e?s)?\b", words) and not EXIT.search(name)]
-        return max(hits, key=lambda e: len(plain(e["path"][-1])), default=None)
+        best = max((plain(e["path"][-1]) for e in hits), key=len, default="")
+        return [e for e in hits if plain(e["path"][-1]) == best]
 
     @staticmethod
     def where(part):

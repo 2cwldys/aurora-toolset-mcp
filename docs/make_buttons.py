@@ -43,8 +43,8 @@ class Button(NamedTuple):
 
 
 def anchor(heading):
-    """The name GitHub gives a heading: small letters, hyphens for spaces, nothing else"""
-    return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
+    """The name GitHub gives a heading: small letters, hyphens for spaces, nothing else but the second half that some icons have, which nobody sees"""
+    return re.sub(r"[^\w\-\ufe0f ]", "", heading.strip().lower()).replace(" ", "-")
 
 
 def headings(path):
