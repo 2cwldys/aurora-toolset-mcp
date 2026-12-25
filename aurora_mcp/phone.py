@@ -229,7 +229,7 @@ class Phone:
                     self.write(built={"file": photo, "words": words, "time": int(time.time())})
         except Exception as err:  # what was built is there, with or without a picture
             with self.turn:
-                self.lines.append(f"PHONE: no picture of this step, {str(err)[:200]}")
+                self.lines += [f"PHONE: no picture of this step, {str(err)[:200]}"] * self.on  # not if they came back meanwhile
 
     def palette(self, files, haks, codes, before):
         """The scene of blueprints that are new or look different, or "" """

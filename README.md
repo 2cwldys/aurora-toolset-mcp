@@ -8,7 +8,7 @@
 <br>
 <img src="docs/images/badge_windows.svg" alt="Windows 11"> <img src="docs/images/badge_python.svg" alt="Python 3.13 included"> <img src="docs/images/badge_mouse.svg" alt="Your mouse stays yours"> <img src="docs/images/badge_stop.svg" alt="Stop with Ctrl+Alt+End">
 
-**[Start](#-start)** · **[Fast mode](#-fast-mode)** · **[Tilesets](#-tilesets)** · **[People and colors](#-people-clothes-and-colors)** · **[Things from a sentence](#-things-from-a-sentence)** · **[Sounds](#-sounds)** · **[New models](#-new-models)** · **[Give it to others](#-give-it-to-others)** · **[See it work](#-see-it-work)** · **[What it can build](#-what-it-can-build)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)** · **[Patch notes](patchnotes/README.md)**
+**[Start](#-start)** · **[Fast mode](#-fast-mode)** · **[Mobile mode](#-mobile-mode)** · **[Tilesets](#-tilesets)** · **[People and colors](#-people-clothes-and-colors)** · **[Things from a sentence](#-things-from-a-sentence)** · **[Sounds](#-sounds)** · **[New models](#-new-models)** · **[Give it to others](#-give-it-to-others)** · **[See it work](#-see-it-work)** · **[What it can build](#-what-it-can-build)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Safety](#-safety)** · **[Documentation](#-documentation)** · **[Patch notes](patchnotes/README.md)**
 
 </div>
 
@@ -190,6 +190,17 @@ After saving, it reads the module file again to see that what you asked for is i
 > **No module yet?** Just say what you want: *"a dining hall in a castle"*. You get a new module.<br>
 > **Changed your mind?** Just say so while it works, and it adjusts.<br>
 > **Ctrl+Alt+End** stops it at once, from any program, until you tell it to go on.
+
+## 📱 Mobile mode
+
+Away from the PC? **Say so:** *"I'm on my phone now, go on with the village."*
+
+- **A picture after each change,** with one line of text.
+- **A page for the phone** when you ask to see something: turn it with a finger, by day and by night, or walk through the area.
+- **Numbers on everything:** *"make #3 bigger"*.
+- **Nothing opens on your PC,** and only pictures leave it.
+
+Say *"I'm back"*, and all is as before. More in [Using it](docs/USING.md#mobile-mode).
 
 ## ⚡ Fast mode
 

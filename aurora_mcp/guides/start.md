@@ -78,6 +78,13 @@ Fast mode
 - The same as always: saving, checks, the user's words in between, and asking before anything is deleted or overwritten.
 - At the end say in short what was made and what you decided.
 
+Mobile mode
+- The user says that they are away from the PC or on their phone, in any words? Call `mobile_mode(true)`, and do what it answers. It stays on until they are back: `mobile_mode(false)`.
+- An answer then has a line `PHONE: file | words` whenever something new was saved: send them that file at once. In fast mode there is only one, at the end.
+- `preview` makes a page for the phone as well, with pictures only: a finger turns the thing, by day and by night, it moves, and one walks through an area. You put it up as a private artifact and keep it up to date.
+- What is new or shown gets numbers by itself. "Make #3 bigger" is tag 3 for your tools, as below "Tags".
+- They answer in the chat, for no button of a page reaches you from there. So a preview ends with one question that yes answers. The other work goes on meanwhile, but nothing of the preview is made without that yes.
+
 Where you may go
 - The toolset's own windows, this project with its submodules and tools, the game and the user's Neverwinter Nights folder. Your own place for files is
   `{workspace}`: export from Blender to there. In the tools a name alone, such as "hut.glb", means a file in it.

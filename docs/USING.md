@@ -39,6 +39,17 @@ Say it in your request: "use fast mode", "quickly", "on autopilot". Nothing has 
 
 Take the normal pace when you want to watch closely and catch what you don't like.
 
+## Mobile mode
+Say "I'm away from the PC", "I'm on my phone" or "mobile mode". It lasts until you say "I'm back".
+
+- **After each change that was saved you get a picture** of what is new, with one line of text. In fast mode there is one at the end.
+- **No page opens on your PC** meanwhile. The pictures are taken by a browser without a window.
+- **Questions are short,** so that yes or no is enough, and the work goes on without waiting where it can.
+- **"Show me" gives you a page for the phone.** Turn the thing with a finger, by day and by night, play its movements, or walk through an area. The last three previews stay there to compare.
+- **Each thing on it has a number.** Tap it to see what it is, and say in the chat: "make #3 bigger".
+- **With Claude** the page is a private artifact in your own account. Claude puts it up and keeps it up to date. It holds pictures only: no model and no texture of the game leaves your PC.
+- **Local agents** send nothing anywhere. They write into their window where the pictures are: in `workspace\phone`.
+
 ## The orange frame
 While the agent is in control, the toolset's windows have an orange frame. It goes away when you press Ctrl+Alt+End and when the agent's
 session ends. It is only a sign: clicks go through it.
