@@ -89,7 +89,7 @@ def hears(wish, so_far=()):
             else:
                 if not PLACE.match(wish, end, till) and (what := OBJECT.match(wish, end, till)):
                     end = what.end()
-                if place := PLACE.match(wish, end, till):
+                if place := PLACE.match(wish, end, till) or re.compile(r"\s+for\s+[\w'’-]+").match(wish, end, till):  # "begs for water"
                     end = place.end()
             what = wish[hit.start():end]
             if (him := HIM.search(what)) and (other := next((other.words for other, _ in reversed(folk) if other.start < one.start and other.words != one.words and (other.many if isinstance(other, Demand) else 1) == 1), None)):

@@ -41,7 +41,7 @@ class Demands(unittest.TestCase):
     def test_each_library_hears_what_was_heard_before(self):
         seen = []
         self.of(WISH, lambda wish, so_far: seen.append(so_far) or [], lamps)
-        self.assertEqual([[one.words for one in some] for some in seen], [[], ["two red lamps", "red"]])  # the second time also what others hear who come later
+        self.assertEqual([[one.words for one in some] for some in seen], [[], ["two red lamps", "red"], ["two red lamps", "red"]])  # also what others hear who come later
 
     def test_the_same_words_twice(self):
         """A place that is given counts, otherwise it is the first one"""
@@ -86,6 +86,13 @@ class Demands(unittest.TestCase):
         self.assertIn("'sings'; and 1 more.", demands.told(seen, 1))
         with mock.patch.object(demands, "CHECKS", ()):
             self.assertEqual(demands.counted(demands.checked(some, {}, ())), (0, 5))  # without any library nothing is called right
+
+    def test_who_has_seen_it_is_right(self):
+        """One library knows only what is inside, another only what is outside"""
+        lacks, sees = lambda one, files, areas: (demands.MISSING, "none inside"), lambda one, files, areas: (demands.THERE, "")
+        for checks, many, state in (((lacks, sees), 1, demands.THERE), ((lacks, lacks), 1, demands.MISSING), ((sees, lambda *_: (demands.WRONG, "one is left")), 0, demands.WRONG)):
+            with mock.patch.object(demands, "CHECKS", checks):
+                self.assertEqual(demands.checked([Demand("a smithy", "room", many)], {}, ())[0].state, state)
 
     def test_what_words_mean(self):
         """Each library names its own, and one with a fault takes nothing away"""

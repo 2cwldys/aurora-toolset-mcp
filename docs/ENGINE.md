@@ -139,7 +139,7 @@ out, what it had hung up is taken down again. While a function of it makes somet
 | `jobs.MORE` | A new area was made from the user's words | `more(plan, area, words) -> [what is told]` | villages: "three cottages around a well" |
 | `jobs.ALIKE` | A tileset has no building with the name that was asked for | `alike(land, name, buildings that stand there) -> an entry of its palette or None` | villages: another house for "House 3" |
 | `jobs.LACKS` | `review_area` compares a wish with the saved area | `lacks(wish, area, jobs) -> [a line for each, with the call that brings it]` | wishes: "nobody is called king" |
-| `demands.HEARS` | A wish is taken apart, before anybody begins | `hears(wish, what all heard the first time) -> [Demand]`, see below | wishes: "two guards in blue with halberds" are three demands |
+| `demands.HEARS` | A wish is taken apart, before anybody begins | `hears(wish, what all heard before) -> [Demand]`, see below | wishes: "two guards in blue with halberds" are three demands |
 | `demands.CHECKS` | Somebody asks whether a wish came true, such as `review_area` with the user's words | `check(demand, {name: bytes}, the names of the areas) -> (state, why)`, or None if this library can't tell | wishes: "Guard 2: outfit isn't red" |
 | `demands.MEANT` | A check looks for something that another library knows, by `demands.meant(words, files, areas)` | `finds("the long table", {name: bytes}, areas) -> [(area, its entry in the .git)]` | wishes finds the king, rooms his throne, and life says whether he sits on it |
 | `jobs.FINISHES` | An area was made or changed, before it goes into the module | `finish(plan, area, {name: bytes} of the module before) -> [what is told]` | Doors that lead nowhere are locked |
@@ -180,7 +180,7 @@ def hears(wish, so_far):   # in library.py: demands.HEARS.append(lamps.hears)
 
 - `words` are cut out of the wish as they stand there, and `start` is their place. Words that the user never said are left out.
 - `kind` is one of `demands.KINDS`, which stand in the order in which things are made. `many` is how many of it, and 0 if none of it shall be there. `about` holds the words of the demand to which this one belongs.
-- Each library is asked twice, and `so_far` is empty the first time. The second time it holds what all of them heard, so that a halberd in somebody's hand is no furniture. Only the second answer counts.
+- Each library is asked three times, and `so_far` is empty the first time. After that it holds what all of them heard, so that a halberd in somebody's hand is no furniture. Only the last answer counts.
 - `demands.whole(wish, start)` is where the words around a noun begin ("three old servants"), `demands.number(words, noun)` how many it means.
 - What no library hears stays in the list and counts as not met. "Scary" or "beautiful" is for the user's eyes, outside of the count.
 - `demands.checked(some, files, areas)` asks `demands.CHECKS` about each. A check reads the files of the module or of a preview, never what an agent says of its work, and gives `demands.THERE`, `WRONG` or

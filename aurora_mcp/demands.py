@@ -8,7 +8,7 @@ import furniture
 import naming
 from shelf import Hook
 
-HEARS = Hook("demands.HEARS", tools=False)  # hears(the wish, what all heard the first time) -> [Demand]: what a library knows of in it. It is asked twice, and the second answer counts
+HEARS = Hook("demands.HEARS", tools=False)  # hears(the wish, what all heard the first time) -> [Demand]: what a library knows of in it. It is asked three times, and the last answer counts
 CHECKS = Hook("demands.CHECKS", tools=False)  # check(a Demand, {name: bytes} of the module or the preview, the names of the areas that count) -> (its state, why), or None if this library can't tell
 MEANT = Hook("demands.MEANT", tools=False)  # finds(words such as "the queen" or "the long table", {name: bytes}, areas) -> [(the area, its entry in the .git)]: whom or what they mean, so that one library can say where the other's things are
 # What a demand is about, in the order in which things are made: nobody can sit at a table before it stands there
@@ -20,7 +20,7 @@ TASTE = re.compile(r"\b(?:(?:very|really|quite|so|as) )?(?:nice(?:ly)?|pretty|be
 # Words that ask for nothing by themselves: how somebody speaks to an agent, and what holds a sentence together
 SMALL = set("""a about above all also am an and any are as at be been below but by can could did do does each every for from get give gives go had has have having he her here hers him his how i i'd i'll i'm in into is it
     its just let like make makes me my need now of on one or our out please put set she should so some than that the their them then there these they this those to too up us want wants was we were what when where which while who
-    will with wear wears wearing hold holds holding carry carries carrying dressed clad armed would you your add build create place bring called named""".split())
+    around filled full live lives will with wear wears wearing hold holds holding carry carries carrying dressed clad armed would you your add build create place bring called named""".split())
 LEAVE_OUT = re.compile(r'\bleave out:\s*"([^"]+)"[.\s]*', re.I)  # how the page says that the user crossed one out, and how they may type it
 END = re.compile(r"[.;:!?\n]+|,|\b(?:and|but|then)\b", re.I)
 
@@ -70,9 +70,11 @@ def whole(wish, start):
 
 
 def heard(wish):
-    """[Demand] of a wish, in the order in which they stand in it. Each library is asked twice, the second time with what all of them heard the first time: a halberd that a guard holds is no furniture"""
+    """[Demand] of a wish, in the order in which they stand in it. Each library is asked three times, each time with what all of them heard before: only when somebody has heard the guard, another one hears what he tells of, and a third that the ship in it is none to build"""
     wish = LEAVE_OUT.sub(lambda hit: " " * len(hit[0]), str(wish))  # every other word keeps its place
-    out = each_heard(wish, (*each_heard(wish, ()),))
+    out = ()
+    for _ in range(3):
+        out = each_heard(wish, tuple(out))
     return sorted([*out, *unheard(wish, out)], key=lambda one: (one.start, one.end))
 
 
@@ -118,15 +120,16 @@ def checked(some, files, areas):
         if one.state in (CROSSED, EYES):
             out.append(one)
             continue
-        state, why = OPEN, UNHEARD
+        state, why, best = OPEN, UNHEARD, THERE if one.many else WRONG  # a smithy inside or outside: who has seen it is right, also of what shall not be there
         for check in CHECKS if one.kind else ():
             try:
                 its = check(one, files, areas)
             except Exception:  # a table or picture of the game that isn't there: then nobody has seen it, and it doesn't count
                 continue
             if its and its[0] in (THERE, WRONG, MISSING):
-                state, why = its
-                break
+                state, why = its if state == OPEN or its[0] == best else (state, why)
+                if its[0] == best:
+                    break
         out.append(one._replace(state=state, why=why, area=areas[0] if len(areas) == 1 else ""))
     return out
 
