@@ -406,6 +406,7 @@ def tried(name, model, keep=False, minutes=0):
     for old in sorted(TALKS.iterdir())[:-KEPT]:
         shutil.rmtree(old, ignore_errors=True)
     own = Own(environ.resolve_alias(environ.Alias.MODULES), hak=f"zz_{name[:4]}_{stamp:%m%d%H%M}")
+    os.environ["AURORA_TRIAL_HAK"] = own.hak  # wherever a tool would take the user's own hak, also where it can't be named
     typist = Typist(TRIALS[name], own, log, until=time.time() + minutes * 60 if minutes else None)
     try:
         asyncio.run(agent.talk(model, typist, type("Watched", (Watched,), {"typist": typist})))
