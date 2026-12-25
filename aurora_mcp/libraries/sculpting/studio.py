@@ -160,7 +160,7 @@ def begun_with(title, lines):
     others = [f"{like.name} ({like.code})" for like in likes[1:4]]
     size, tall = modelbook.whole(best.models, haks), []
     for name, many, low, high, *_ in size["pieces"] if re.search(r"\b(?:cart|wagon|carriage|chariot|coach)s?\b", title.lower()) else ():
-        if name.startswith("post") and many == 2 and high[2] > size["low"] + size["size"][2] - 0.1:
+        if name.startswith("post") and many == 2 and name not in " ".join(lines).lower() and high[2] > size["low"] + size["size"][2] - 0.1:
             tall.append(f"Its two shafts ({name}) stand upright, {high[2] - low[2]:.1f} m high, as in the original. To lay them down: \"tilt the {name} 80 degrees to the front\".")
     return best.code, [*more, *lines], [f"Begun with {best.name} of the game (blueprint {best.code}), the nearest to it, as a start: change of it what the wish wants otherwise."
                                         + (f" Also near: {', '.join(others)}: begin=\"{likes[1].code}\" takes that one." if others else "") + ' begin="nothing" builds it from the ground up.', *tall]

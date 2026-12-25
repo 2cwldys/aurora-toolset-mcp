@@ -936,7 +936,8 @@ def turn(step):
         about = Vector([about[i] if not way[i] else (high[i] if way[i] > 0 else low[i]) for i in range(3)])
         about.z = low.z
     elif step.get("piece") not in (None, "all") and any(step["turn"][:2]) and high.z - low.z > 1.5 * max(high.y - low.y, min(high.x - low.x, high.y - low.y)):
-        about.z = low.z  # what stands upright tilts on its foot, and stays where it is fixed
+        foot = [v.co for o in names for v in o.data.vertices if v.co.z < low.z + 0.05 * (high.z - low.z)]  # it may lean, and then its foot isn't under its middle
+        about = Vector([sum(p[i] for p in foot) / len(foot) for i in (0, 1)] + [low.z])  # what stands upright tilts on its foot, and stays where it is fixed
     for o in names:
         turned(o, step["turn"], about)
 

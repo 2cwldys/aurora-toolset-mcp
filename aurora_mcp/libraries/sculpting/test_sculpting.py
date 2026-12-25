@@ -227,6 +227,7 @@ class Sculptures(base.WithToolset):
             shafts = {"size": [1.7, 3, 2.4], "low": 0, "triangles": 90, "moves": [], "pieces": [["body", 1, [0, 0, 0], [1.7, 2, 1.2], [1.7, 2, 1.2], "brown"], ["posts", 2, [0, 0, 0.5], [1.7, 0.2, 2.4], [0.1, 0.2, 1.9], "brown"]]}
             with mock.patch.object(modelbook, "closest", lambda *_, **__: [cart]), mock.patch.object(modelbook, "whole", lambda *_: shafts):
                 self.assertIn('Its two shafts (posts) stand upright, 1.9 m high, as in the original. To lay them down: "tilt the posts 80 degrees to the front"', studio.begun_with("Old Wagon", [])[2][1])
+                self.assertEqual(len(studio.begun_with("Old Wagon", ["tilt the posts 80 degrees to the front"])[2]), 1)  # it is done already
                 self.assertEqual(len(studio.begun_with("Old Throne", [])[2]), 1)  # its posts belong upright
             with mock.patch.object(studio, "begun_with", side_effect=studio.begun_with) as begun, mock.patch.object(studio, "nearest", lambda *_: [chest]):
                 said, _ = studio.sculpted("", ["add a box called side, 1 x 1 x 1 m, oak", "add a box called body, 1 x 1 x 1 m, oak"], begin="Black Iron Box")
