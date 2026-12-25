@@ -87,6 +87,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The list on the phone lacks the preview that was just made** (`switcher.py`, `whole`): the list is written by a thread, and the page for the phone doesn't wait for it. Whoever needs all of it asks for `whole()`.
 - **"Show me the conversation Ann" makes a person called that** (`aurora_mcp.py`, `shown_of_list`): `preview` knew only things with a look by their name. Whatever the list on the page has, it is asked for with
   exactly the words that the page tells the user (`switcher.called`), and `Switcher.named` understands them. A plain wish such as "wolves" stays a wish.
+- **An area is called {'id': '64324'}** (`switcher.py`, `About.read`): in modules of the game a name may be only a number of its list of texts. `palette.spoken` reads both.
 - **The search says that there is nothing, and there is** (`switcher.js`, `hits`): it only showed the open tab. While words stand in the field, the hits of all tabs are shown under the names of their tabs.
 - **A tag that was removed comes back** (`phonetags.py`): the store of the page says all its tags with every message. What was read once is remembered and skipped, unless it is different.
 

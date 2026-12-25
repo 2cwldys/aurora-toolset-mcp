@@ -111,6 +111,11 @@ class Lists(pages.Follows):
         self.assertEqual({title: self.all["groups"][row[4]] for title, row in rows.items()}, {"Old Mill": "All the others", "Barrel": "Placed", "Goblin": "Placed", "Guard": "Only in the palette"})
         self.assertEqual(self.told, [{"list": 1}])
 
+    def test_an_area_whose_name_is_a_number_of_the_games_list(self):
+        fields = {"Name": pages.gff.CExoLocString(64324, {}), "Width": 2, "Height": 2}
+        with mock.patch.object(switcher, "load_gff", lambda data: (fields, "ARE ")), mock.patch.object(switcher.palette, "game_text", lambda number: f"Text {number}"):
+            self.assertEqual(switcher.About(self.dir / "about.json").of("m1.are", b"1")["title"], "Text 64324")
+
     def test_the_same_name_is_told_apart_and_what_is_used_comes_first(self):
         self.game["wolf2.utc"] = self.person("Wolf")
         self.rows["creature"].append(("wolf2", "Wolf"))
@@ -469,8 +474,9 @@ class Lists(pages.Follows):
         self.assertLess(len(texts["script:long.nss"][-1]["code"]), phone.SCRIPT + 50)
         self.assertNotIn("Find them.", (self.away.folder / "index.html").read_text("utf-8"))  # the page itself stays light
         self.assertEqual(self.for_the_phone()["all"]["read"], all_["read"])  # nothing new, no file to send again
-        before = [*self.hand.texts(700, 100)]
-        self.assertTrue(before and len(before) < len(texts))  # what has no room stays away
+        few = [*self.hand.texts(1800, 100)]
+        self.assertTrue(few and len(few) < len(texts))  # what has no room stays away
+        self.assertEqual([key.startswith("script:") for key in few], sorted(key.startswith("script:") for key in few))  # and that is a script first
         self.mine["mill_yes.nss"] = b"void main() { int NEW; }"
         self.saves += 1
         self.hand.after(self.driver)

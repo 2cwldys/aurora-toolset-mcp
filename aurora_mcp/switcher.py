@@ -22,6 +22,7 @@ import content
 import filenames
 import flags
 import following
+import palette
 import plans
 import reading
 import scenes
@@ -30,7 +31,7 @@ import tilebook
 import tryout
 import turns
 import wavebox
-from module_check import LISTS, ModuleCheck, load_gff, plain
+from module_check import LISTS, ModuleCheck, load_gff
 from shelf import Hook
 
 RATE = 16000  # samples a second of a clip for the phone
@@ -45,7 +46,7 @@ ENDINGS = {**PLACED, "item": "uti", "sound": "uts", "store": "utm", "trigger": "
 GROUPS = "Newest", "Placed", "Only in the palette", "All the others", "Earlier previews"
 NEWEST, IN_USE, UNUSED, OTHERS, EARLIER = range(5)
 FRESH = 20  # rows of a tab that stand above the alphabet, because they are new or look different
-FORM = 3  # of what About keeps: another number, and all is read anew
+FORM = 4  # of what About keeps: another number, and all is read anew
 
 
 class Row(NamedTuple):
@@ -142,7 +143,7 @@ class About:
             return {}
         try:
             fields = filenames.code_of(data) if name.endswith(".nss") else load_gff(data)[0]
-            title = "" if name.endswith(".nss") else plain(fields.get("Name", "")) or name[:-4] if name.endswith(".are") else scenes.palette_name(fields)
+            title = "" if name.endswith(".nss") else palette.spoken(fields.get("Name")) or name[:-4] if name.endswith(".are") else scenes.palette_name(fields)
             return self.shown(name, fields, title) | reading.facts(name, fields, title)
         except Exception:  # a broken one is no reason to list nothing
             return {}
@@ -288,7 +289,7 @@ class Switcher:
             self.whole()
             on = self.on(self.state)
             drawn = {key: scene for scene, (key, look) in self.shows.items() if key in self.rows and self.rows[key][2] == look}
-            for key, (kind, row, look, _) in self.rows.items():
+            for key, (kind, row, look, _) in sorted(self.rows.items(), key=lambda one: one[1][0].name == "script"):  # a large module has hundreds, and what players read goes first
                 if not kind.text:  # of what is looked at the facts beside its picture, if somebody has drawn it
                     if facts := self.page.about(drawn[key]).get("facts") if key in drawn else ():
                         out[key] = [reading.part("\n".join(f"{fact[0]}: {fact[1]}" for fact in facts[:8]))]

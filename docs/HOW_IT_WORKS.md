@@ -309,7 +309,7 @@ For a preview `album.js` draws sheets: 24 to 30 small pictures all around on one
 far end. The page for the phone only moves these sheets behind a window, so it needs no 3D, no library and no other server. The numbers on it are ordinary tags, set by the page itself, so all
 tools know them; those of the user go first. The page never holds more than three previews or 5 MB.
 
-Below that is the list of `switcher.py`. The texts of conversations, scripts, quests, shops and encounters lie in one file beside the page, 300 KB at most, and `reading.js` with them, which draws them at the PC as
+Below that is the list of `switcher.py`. The texts of conversations, scripts, quests, shops and encounters lie in one file beside the page, 600 KB at most (a seventh of that on its way), scripts last, and `reading.js` with them, which draws them at the PC as
 well. The page loads that file with the first tap, so it opens as quickly as before. What a row is called in the chat, `switcher.called` says, and `preview` understands exactly these words.
 
 The user can set tags there, too. For each picture of a sheet `scan.js` lets the graphics card draw once more, very small: not colors, but which thing is there and how far away. Packed that is 4 to 24 KB for
