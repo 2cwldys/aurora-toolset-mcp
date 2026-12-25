@@ -531,7 +531,8 @@ def spoken(sentence):
 def lowered(text):
     """Small letters but for the names of things, and hints for what the cut would tear apart: "in his left hand", "red-haired" """
     text = wardrobe.fine("".join(piece if piece.startswith("«") else piece.lower() for piece in re.split(r"(«[^»]*»)", text)))
-    for old, new in ((r"\bgrey", "gray"), (r"armour", "armor"), (r"colour", "color"), (r"(?<=\w)-(?=(?:skinned|haired|bearded|eyed|colored|clad|robed|armored|winged|tailed|horned|cloaked|hooded|faced)\b)", " "),
+    for old, new in ((r"\b(?:(?:long|flowing|silk(?:en)?|sweeping|floor[- ]length),? )+(?=(?:(?!and\b|with\b|in\b|an?\b)[\w-]+ ){0,3}?robes?\b)", ""),  # every robe is
+                     (r"\bgrey", "gray"), (r"armour", "armor"), (r"colour", "color"), (r"(?<=\w)-(?=(?:skinned|haired|bearded|eyed|colored|clad|robed|armored|winged|tailed|horned|cloaked|hooded|faced)\b)", " "),
                      (r"\s+(?:in|on) (?:(?:his|her|its|their|the|a) )?(left|right|off|other|main|one|each|both|either)?[ -]?hands?\b", lambda m: f" ‹{m[1] or ''}›"),
                      (r"(?<!tattoo)(?<!tattoos)(?<!tattooed)(?<!scar)\s+(?:on|at|over|around|across|by) (?:his|her|its|their|the) (?:back|head|belt|side|hips?|waist|shoulders?|neck|feet|fingers?|arms?|chest|body)\b", "")):
         text = re.sub(old, new, text)
@@ -829,16 +830,16 @@ class Sentence:
             tags.discard("bald")
         if fresh and self.race == "Dwarf" and not self.female and not tags & {*faces.BEARDS, "shaven"}:
             tags.add("beard")
-        styled = tags - {"hair", "young"}
+        styled, body = tags - {"hair", "young"}, f"p{'f' if self.female else 'm'}{LETTER[self.race]}{2 if read.stout else 0}"
         if read.head is not None:
             out["Head"] = read.head
         elif fresh or kind or read.race or self.female != bool(int(self.old.get("Gender", 0))) or styled - {"old"}:
-            body = f"p{'f' if self.female else 'm'}{LETTER[self.race]}{2 if read.stout else 0}"
             there = heads_there(body, self.haks) or heads_there(f"{body[:3]}0", self.haks)
             out["Head"] = faces.head(body, tags - {"young"}, self.seed, there)
-            has = faces.table_of(faces.HEADS[f"{body[:3]}0"]).get(str(out["Head"]), frozenset())
             self.head_words = " ".join(faces.words_of(body, out["Head"]))
-            read.unused += [tag for tag in sorted(read.tags & (faces.STRIKING | faces.BEARDS)) if tag not in has and tag != "old"]
+        if "Head" in out:
+            has = faces.table_of(faces.HEADS[f"{body[:3]}0"]).get(str(out["Head"]), frozenset())
+            read.unused += [tag for tag in sorted(read.tags & (faces.STRIKING | faces.BEARDS | faces.SHAPES)) if tag not in has and tag != "old"]
         dark = {"black": "very dark"} if not kind and self.race in ("Human", "Half-Elf", "Halfling", "Gnome", "Dwarf") and not fresh else {}
         skin = dark.get(read.skin, read.skin) or usual.get("Skin") or (faces.pick(dict.fromkeys(("normal", "fair", "tan"), 1.0), self.seed) if fresh and self.race != "Half-Orc" else "half-orc" if fresh else "")
         hair = read.hair or usual.get("Hair") or ("gray" if "old" in read.tags and (fresh or "hair" in read.tags) else faces.pick(dict.fromkeys(NATURAL[self.race], 1.0), self.seed) if fresh else "")
@@ -1041,7 +1042,20 @@ def lines_of(text):
     lines = [line.strip(" -*•\t") for line in str(text).splitlines() if line.strip()]
     if len(lines) > 1 and sum(bool(re.match(rf"(?:{'|'.join(LABELS)})\s*:", line, re.I)) for line in lines) >= len(lines) - 1:
         return [", ".join(line.rstrip(".,;") for line in lines)]
-    return [line for line in (re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", line).strip() for line in re.split(r"[\n;]+", str(text))) if line]
+    return [one for line in (re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", line).strip() for line in re.split(r"[\n;]+", str(text))) if line for one in each_in(line)]
+
+
+def each_in(line):
+    """"Two dwarf guards: in chainmail" are two and nobody of that name, and "3 guests who sit at the table: a poet, a priest in white, an old smith" are these three -> [the sentences]"""
+    hit = re.match(r"([^:]+?)\s*:\s+(\S.*)$", line, re.S)
+    many, label = number_in(hit[1][:1].lower() + hit[1][1:]) if hit else (1, "")
+    who, does = (re.split(r",?\s+(?:who|that|which)\s+(?:are\s+)?|,\s+|\s+(?=(?:in|with|at|on|by|near)\s)", label, maxsplit=1) + [""])[:2]
+    if many < 2 or not re.search(rf"(?<![\w-])(?:{beings()})$", who, re.I):
+        return [line]
+    each = re.split(r"\s*,\s+(?:and\s+)?(?=(?:an?|one|another)\s)|\s+and\s+(?=(?:an?|another)\s)", hit[2].rstrip(" ."))
+    commas = re.split(r"\s*,\s+(?:and\s+)?(?=(?:an?|one|another)\s)", hit[2].rstrip(" ."))
+    each = next((some for some in (commas, each) if len(some) == many and all(re.match(r"(?:an?|one|another)\s", one, re.I) for one in some)), None)
+    return [f"{one}, {does}" if does else one for one in each] if each else [f"{hit[1]}, {hit[2]}"]
 
 
 NAMED = r"[\w'’-]+(?-i:(?:\s+(?:the\s+[A-Z][\w'’-]+|[IVX]+\b|(?:of|von|de)\s+[A-Z][\w'’-]+|[A-Z][\w'’-]+))*)"

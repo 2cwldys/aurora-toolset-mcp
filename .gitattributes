@@ -5,6 +5,8 @@
 *.md text eol=lf
 *.svg text eol=lf
 *.lock text eol=lf
+**/kept/**/*.txt text eol=lf
+**/kept/*.txt text eol=lf
 *.whl binary
 *.zip binary
 *.yml text eol=lf

@@ -233,6 +233,7 @@ Say who it is, and where: "a red skinned tiefling blackguard in black armor with
 
 ### Where things and people stand
 "At 40, 30", "next to the well", "facing the gate", "a table and four chairs around it". Nobody is put onto something else: they get the nearest free spot.
+Small things stand where they belong: "a golden goblet next to the king" is on the table before him, and "a candle on the altar" on the altar. Several stand side by side.
 What stands there already can be moved, turned and sized: "turn the bench to the well", "make the statue twice as large", "lift the candle onto the table".
 Things can also lean or lie: "a toppled statue", "two barrels on their side", "crooked gravestones".
 

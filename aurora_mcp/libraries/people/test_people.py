@@ -57,6 +57,11 @@ class People(base.WithToolset):
         self.assertEqual(who('a knight with a dagger called "Doom"').wears[-1], "Doom: dagger")
         self.assertEqual([(one.title, one.code, one.many) for one in (who("two dwarf guards with red beards", {}, given=name) for name in ("Dwarf Guards", "James"))], [("Dwarf Guard", "dwarf_guard", 2), ("James", "james", 2)])
 
+    def test_hair_that_no_head_of_the_game_has_is_named(self):
+        who = self.society()
+        self.assertEqual((who("an elf man with a topknot").unused, who("an elf man with a ponytail").unused), (["topknot"], []))
+        self.assertEqual(who("a human woman with a bun and a mohawk").unused, ["mohawk"])
+
     def test_without_takes_away_only_what_it_names(self):
         who = self.society()
         for sentence, wears in (("a warrior with a greatsword without a helmet", ["chainmail", "greatsword"]), ("a warrior in chainmail without a weapon", ["chainmail"]), ("a warrior with a dagger without a shield", ["chainmail", "dagger"]),
@@ -102,6 +107,12 @@ class People(base.WithToolset):
         for words in ("a bride", "a ghost", "wedding guests", "a lighthouse keeper"):
             self.assertTrue(people.is_somebody(words, self.rows, self.beings, {}), words)
 
+    def test_what_every_robe_is_needs_no_word(self):
+        who = self.society()
+        for words in ("a long flowing crimson robe", "a crimson silk robe", "a silken robe", "a flowing, long black robe"):
+            self.assertEqual(who(f"an old king in {words}").unused, [], words)
+        self.assertEqual(who("a woman with long hair and a blue robe").wears, who("a woman with long hair and a long blue robe").wears)
+
     def test_a_king_gets_his_crown(self):
         who = self.society()
         for sentence in ("a tall king with a golden crown", "a king with a crown on his head", "a king who wears a crown"):
@@ -133,6 +144,15 @@ class People(base.WithToolset):
         self.assertEqual(who("called Martha, with gray hair", files, given="Old Marta").values["First Name"], "Martha")
         self.assertEqual(people.lines_of("Name: Grim\nRace: Dwarf\n- Armor: black"), ["Name: Grim, Race: Dwarf, Armor: black"])
         self.assertEqual(people.lines_of("Grim: a smith\n2. Marta: a cook; a guard"), ["Grim: a smith", "Marta: a cook", "a guard"])
+
+    def test_a_number_before_the_colon_is_no_name(self):
+        """A local model wrote these, and got one man called "Two dwarf guards" and one called "10 Servants\""""
+        self.assertEqual(people.lines_of("Two dwarf guards: in chainmail and red cloaks, stand at the door"), ["Two dwarf guards, in chainmail and red cloaks, stand at the door"])
+        self.assertEqual(people.lines_of("3 guests who sit at the table, drinking: a poet in white with a quill, a priest, and an old smith with a hammer and a beard"),
+                         ["a poet in white with a quill, sit at the table, drinking", "a priest, sit at the table, drinking", "an old smith with a hammer and a beard, sit at the table, drinking"])
+        self.assertEqual(people.lines_of("Two guards: a dwarf and an elf"), ["a dwarf", "an elf"])
+        for line in ("Seven Fingers: a thief in black", "Guard 1: a dwarf", "Two Rivers Tom: a guard", "King Aldric: a guard, a father and a smith", "One guard: old"):
+            self.assertEqual(people.lines_of(line), [line])
 
     def test_all_words_for_clothes_dress_somebody(self):
         who = self.society()

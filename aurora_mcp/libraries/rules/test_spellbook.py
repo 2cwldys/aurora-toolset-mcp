@@ -65,8 +65,9 @@ def table(columns, rows):
     return made.data()
 
 
-def game():
-    text = lambda n: 0x1000000 + n
+def game(first=0x1000000):
+    """first: what is added to the numbers of its texts. They stand in for those of a module's own .tlk, or, with 0, for the game's"""
+    text = lambda n: first + n
     spell = lambda label, name, **more: {"Label": label, "Name": text(name), "SpellDesc": text(5), "UserType": 1, "School": "V", "Range": "L", "Innate": 3, "ImpactScript": "x_" + label.lower(), "ConjHandVisual": "vim_test"} | more
     casts = lambda label, name, column, learns, **more: {"Label": label, "Name": text(name), "PlayerClass": 1, "SpellTableColumn": column, "SpellGainTable": "gain", "MemorizesSpells": learns} | more
     files = {"spells.2da": table(SPELLS, [spell("Fireball", 1, Wiz_Sorc=3), spell("Slow", 2, Wiz_Sorc=3, Bard=3), spell("Haste", 3, Wiz_Sorc=3), spell("Odd", 4, Wiz_Sorc=2)]),
@@ -82,6 +83,12 @@ def game():
              "nw_it_sparscr309.uti": module_check.packed(gff.Struct(0xFFFFFFFF, TemplateResRef=gff.ResRef("nw_it_sparscr309"), BaseItem=gff.Int(75), PropertiesList=gff.List([])), b"UTI "),
              "x_odd.nss": SCRIPT.encode(), "vim_test.mdl": MODEL.encode(), "vco_mehanfire02.mdl": MODEL.replace("vim_test", "vco_mehanfire02").encode()}
     return files
+
+
+def world():
+    """The same as a whole small game, for kept results: also with what flies and is heard when a spell is cast"""
+    import paper
+    return paper.World(game(0) | {"vpr_los.mdl": MODEL.replace("vim_test", "vpr_los").encode(), "vs_chant_evoc_lm.wav": b"RIFF", "vs_chant_evoc_lf.wav": b"RIFF"}, NAMES)
 
 
 class Made(unittest.TestCase):

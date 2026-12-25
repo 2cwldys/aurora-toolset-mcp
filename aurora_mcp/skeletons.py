@@ -72,6 +72,23 @@ def binary(data):
     return bones, "", 1.0
 
 
+def bound(spots, bones, most=4, reach=0.3):
+    """What each spot follows, for Part.links: [{bone: its share}], together 1. bones: {name: (from, to)}, lines in the same space. The nearer line has more,
+    and one farther than reach, in meters, nothing. A spot that none reaches follows the nearest"""
+    def away(spot, line):
+        (a, b), along = line, [q - p for p, q in zip(*line)]
+        long = sum(v * v for v in along)
+        t = min(1, max(0, sum((s - p) * v for s, p, v in zip(spot, a, along)) / long)) if long else 0
+        return math.dist(spot, [p + t * v for p, v in zip(a, along)])
+    out = []
+    for spot in spots:
+        near = sorted((away(spot, line), name) for name, line in bones.items())
+        shares = {name: ((1 - far / reach) / (far + reach / 100)) ** 2 for far, name in near[:most] if far < reach} or {near[0][1]: 1}
+        whole = sum(shares.values())
+        out.append({name: share / whole for name, share in shares.items()})
+    return out
+
+
 def one_name_each(bones):
     """Some of the game's use a name twice"""
     seen = set()

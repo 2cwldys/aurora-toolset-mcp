@@ -26,6 +26,7 @@ import levels
 import meant
 import modeltext
 import moods
+import ontop
 import palette
 import placed
 import roomsense
@@ -966,7 +967,10 @@ class Jobs:
     def place_one(self, area, thing):
         kind = thing.get("kind", "building")
         beside, *spot, up = whereto.handle(thing.get("next_to") or "") if kind != "building" else ("", None, None, 0)
-        if beside:
+        if beside and (up_there := self.set_on(area, thing["next_to"], thing["what"], thing.get("x"), thing.get("y")) if kind == "placeable" else None):
+            (x, y, up), = up_there
+            thing = {**thing, "z": up + float(thing.get("z") or 0)}
+        elif beside:
             x, y = self.next_to(area, thing["next_to"], thing.get("x"), thing.get("y"), self.room_of(kind, thing["what"]))
         elif spot[0] is not None:  # "30.5, 41.2, 0.8 m up": exactly there
             (x, y), thing = spot, {**({"z": up} if up else {}), **thing}
@@ -1279,6 +1283,34 @@ class Jobs:
             raise ValueError(f"{area} has {len(hits)} that fit {name!r}: " + ", ".join(f"{n} at ({middle(b)[0]:.0f}, {middle(b)[1]:.0f}) m" for n, b in hits)
                              + ". Nothing was placed. Give x and y in meters as well: the nearest one counts.")
         return min((b for _, b in hits), key=lambda b: math.dist(middle(b), (x, y)) if x is not None and y is not None else 0)
+
+    def set_on(self, area, said, what, x=None, y=None, many=1):
+        """Small things stand on something: "on the altar", and what is beside somebody with a table before them on that -> [(x, y, meters up)], or None if it belongs on the floor"""
+        asked, name = whereto.says_on(said), whereto.handle(said)[0]
+        files = self.drv.check.files()
+        try:
+            store, row = furniture.Store(self.haks(), files), self.choice("placeable", what)
+            piece = store(row["resref"].lower())
+        except ValueError:  # nothing is seen of it
+            return None
+        if not asked and not ontop.is_small(piece):
+            return None
+        spot = middle_of(self.meant(area, said, x, y))
+        somebody = any(one["kind"] == "creature" and math.dist((one["x"], one["y"]), spot) < 0.05 for one in self.standing_there(area))
+        if not asked and not somebody:
+            return None
+        ground = self.ground(area)
+        things = placed.standing(files[f"{area}.git"], ground, store)[0]
+        on, near = (ontop.table_of(things, spot, piece) or (None, None)) if somebody else (
+            min((one for one in things if math.dist((one.x, one.y), spot) < 1), key=lambda one: math.dist((one.x, one.y), spot), default=None), None)
+        out = ontop.put(on, piece, things, near, many) if on else []
+        if len(out) < many:
+            self.notes += [f"There is no free place on {name} for {row['path'][-1]}, so it is beside it"] if asked else []
+            return None
+        where = [one.told() for one in out]
+        before = f"the {on.role or 'table'} before " if somebody else ""
+        self.notes.append(f"{row['path'][-1]} stands on {before}{name}")
+        return [(one["x"], one["y"], round(one["z"] - self.on_ground(area, one["x"], one["y"]), 2)) for one in where]
 
     def middle_of_room(self, area, name):
         """The middle in meters of the room that is called so, or of the largest one if the whole area is, else None"""
@@ -2452,13 +2484,20 @@ class Jobs:
             if old:
                 self.handed({name: data for made in old.values() for name, data in made.items()})
         if show:
-            self.drv.show_area(show)
+            self.to_front(show)
         now = self.drv.check.files()
         wrong = [f"{name}: {one}" for made in those.values() for name, data in made.items() if not name.endswith(".gic") for one in (whole.differences(data, now[name], 3) if name in now else ["missing"])]
         wrong += [f"{name}: missing" for name, data in scripts.items() if now.get(name) != data]
         if wrong:
             raise NotAsPlanned(f"It is in the module, but {len(wrong)} things are not as planned. Look at them: {'; '.join(wrong[:6])}")
         return said + locked
+
+    def to_front(self, area):
+        """Shows an area whose files are in place already: if it takes too long to open, that is told, and nothing that still has to be saved is left behind for it"""
+        try:
+            self.drv.show_area(area)
+        except RuntimeError as err:
+            self.notes.append(f"LOOK: {err}")
 
     def handed(self, files):
         """Gives changed areas to the toolset while it runs: {name: bytes} of the .are, .git and .gic files of areas that are there"""
@@ -2476,7 +2515,7 @@ class Jobs:
         self.drv.view = None
         handover.put(folder, files)
         self.drv.replaced |= {area for area in areas if self.start_in(area)}
-        self.drv.show_area(front if front in areas else areas[0])
+        self.to_front(front if front in areas else areas[0])
         self.do("menu", command="module properties")  # with a click on OK there the module counts as changed: it saves nothing else
         self.do("button", text="OK")
         self.waiting()

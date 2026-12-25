@@ -66,8 +66,19 @@ def games():
     return {row["resref"].lower() for row in palette.rows("placeable", {})}
 
 
+def head_of(fields):
+    return int(fields.get("xAppearance_Head") or fields.get("Appearance_Head") or 0)
+
+
 class Built:
     """What a saved module holds, in the words of the checks"""
+    def item(self, item):
+        """What somebody wears is called, by its blueprint. One without a file name, or whose file is gone, is no reason to count nothing at all"""
+        try:
+            return creatures.called(wardrobe.blueprint(str(item.get("EquippedRes") or item.get("TemplateResRef") or ""), self.files, self.haks) or item).lower()
+        except ValueError:
+            return creatures.called(item).lower()
+
     def __init__(self, path=None):
         self.path = path
         self.files = {name.lower(): data for name, data in read_module(path).items()} if path else {}
@@ -78,7 +89,7 @@ class Built:
         for area in self.areas:
             git = load_gff(self.files[f"{area}.git"])[0]
             for one in git.get("Creature List", []):
-                worn = {item.struct_id: creatures.called(wardrobe.blueprint(str(item.get("EquippedRes") or item.get("TemplateResRef")).lower(), self.files, self.haks) or item).lower() for item in one.get("Equip_ItemList", [])}
+                worn = {item.struct_id: self.item(item) for item in one.get("Equip_ItemList", [])}
                 talk = self.files.get(f"{str(one.get('Conversation', '')).lower()}.dlg")
                 self.people.append({"area": area, "words": f"{creatures.called(one)} {one.get('Tag', '')} {one.get('TemplateResRef', '')}".lower().replace("_", " "), "at": (float(one["XPosition"]), float(one["YPosition"])), "worn": worn,
                                     "fields": one, "says": " ".join(line["text"] for line in dialogs.every(dialogs.lines_in(talk))) if talk else "",
@@ -241,6 +252,27 @@ TRIALS = {
             ("in armor, with an axe", lambda old, new: any(CHEST in one["worn"] and "axe" in " ".join(one["worn"].values()) for one in new.who(".*tiefling"))),
             ("red skin", lambda old, new: any(int(one["fields"].get("Color_Skin", 0)) for one in new.who(".*tiefling"))),
             ("in a cave", lambda old, new: any(new.inside(area) or "cave" in words_for(new.areas[area]).lower() for area in new.areas))])],
+    "wardrobe": [
+        ("a small camp in the woods with a knight in spiked black plate with a red skull on the chest, with a ragged red cloak with a gold dragon on the back", [
+            ("the knight", lambda old, new: bool(new.who("knight"))),
+            ("in armor made for him", lambda old, new: any("spiked" in one["worn"].get(CHEST, "") for one in new.who("knight"))),
+            ("in a cloak made for him", lambda old, new: any("ragged" in one["worn"].get(CLOAK, "") for one in new.who("knight")))]),
+        ("beside him a wizard in a long red coat, open in front, with gold trim", [
+            ("the wizard", lambda old, new: bool(new.who("wizard"))),
+            ("in a coat", lambda old, new: any("coat" in one["worn"].get(CHEST, "") for one in new.who("wizard"))),
+            ("nobody stands in somebody else", lambda old, new: bool(new.people) and not new.heaped())])],
+    "faces": [
+        ("a small tavern with a dwarf with a braided red beard and a mohawk behind the counter, and a guard at the door", [
+            ("the dwarf", lambda old, new: bool(new.who("dwarf|innkeeper|barkeep"))),
+            ("a head made for him", lambda old, new: any(head_of(one["fields"]) >= 200 for one in new.who("dwarf|innkeeper|barkeep"))),
+            ("the guard", lambda old, new: bool(new.who("guard")))]),
+        ("give the guard a long black ponytail and a scar over the left eye", [
+            ("a new head for the guard", lambda old, new: any(head_of(one["fields"]) >= 200 for one in new.who("guard"))),
+            ("everybody else as before", lambda old, new: bool(new.people) and len(new.people) >= len(old.people))]),
+        ("beside the dwarf an old king with a white beard in a crimson robe and a crown", [
+            ("the king", lambda old, new: bool(new.who("king"))),
+            ("a crown on his head", lambda old, new: any(head_of(one["fields"]) >= 200 for one in new.who("king"))),
+            ("in a robe", lambda old, new: any("robe" in one["worn"].get(CHEST, "") for one in new.who("king")))])],
     # Wishes that no tool has a word for: they need several parts, chosen by whoever builds
     "lighthouse": [("a haunted lighthouse keeper's cottage", [
         ("a room inside", lambda old, new: any(map(new.inside, new.areas))),

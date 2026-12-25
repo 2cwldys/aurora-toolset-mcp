@@ -1,0 +1,47 @@
+# A race like the dwarves, from the sentence in docs/USING.md
+world: test_callings.world
+call: make_rule(what="a race of frost dwarves, +2 constitution, -2 charisma, resistant to cold, bluish skin")
+also: shown first, and made after a yes
+shows: rules make_rule
+accepted: after update 115, 2026-12-25, e05a80fa: the first one
+---
+said 1
+  - Made the race Frost Dwarf: row 30 of racialtypes.2da, with the bodies of dwarves. Players find it when they make a character.
+  - Frost Dwarves are kin of the dwarves, but a people of their own. They have bluish skin.
+  - Racial Traits:
+  - - Ability Adjustments: +2 Constitution, -2 Charisma
+  - - Favored Class: Fighter
+  - - Darkvision
+  - - Resist Cold Energy
+  - - Compared with the game's dwarves: abilities +0 in sum (theirs +0), 1 gifts more. about as strong
+  - - Players choose the color of their skin themselves; "a frost dwarf smith" of make_person gets bluish skin
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - The texts are in my_things.tlk, which the module uses now. Players need it besides the hak: make_release packs both.
+module
+  module.ifo: Mod_CustomTlk my_things
+    Mod_HakList: my_things
+hak my_things
+  cls_feat_all.2da: 3 rows
+    row 2, new: FeatLabel FE_Frost_Dwarf, FeatIndex 1116, List 2, GrantedOnLevel -1, OnMenu 0
+  feat.2da: 1117 rows
+    row 1116, new: LABEL FavEn_Frost_Dwarf, FEAT "Favored Enemy: Frost Dwarves", DESCRIPTION 5, ALLCLASSESCANUSE 1, Constant FEAT_FAVORED_ENEMY_FROST_DWARF
+  portraits.2da: 14 rows
+    row 10, new: BaseResRef po_0_, Sex 0, Race 30
+    row 11, new: BaseResRef po_2_, Sex 0, Race 30
+    row 12, new: BaseResRef po_1_, Sex 1, Race 30
+    row 13, new: BaseResRef po_3_, Sex 1, Race 30
+  race_feat_frostd.2da: 2 rows, a new table
+    row 0: FeatLabel Darkvision, FeatIndex 1
+    row 1: FeatLabel ResistCold, FeatIndex 4
+  racialtypes.2da: 31 rows
+    row 30, new
+      fields: Label Frost_Dwarf, Abrev Fr, Name "Frost Dwarf", ConverName "Frost Dwarven", ConverNameLower "frost dwarven", NamePlural "Frost Dwarves", Description "Frost Dwarves are kin of the dwarves, bu ...", Appearance 34, StrAdjust 0, DexAdjust 0, ConAdjust 2, IntAdjust 0, WisAdjust 0, ChaAdjust -2, Favored 4, FeatsTable RACE_FEAT_FROSTD, Biography "Frost Dwarves rarely tell strangers wher ...", PlayerRace 1, Constant RACIAL_TYPE_FROST_DWARF, FavoredEnemyFeat 1116
+texts my_things.tlk
+  my_things.tlk: 8 texts
+    1: "Favored Enemy: Frost Dwarves"
+    2: "Frost Dwarf"
+    3: "Frost Dwarven"
+    4: "frost dwarven"
+    5: "Frost Dwarves"
+    6: "Frost Dwarves are kin of the dwarves, but a people of their own. They have bluish skin.\n\nRacial Traits:\n- Ability Adjustments: +2 Constitution, -2 Charisma\n- Favored Class: Fighter\n- Darkvision\n- Resist Cold Energy"
+    7: "Frost Dwarves rarely tell strangers where they come from."

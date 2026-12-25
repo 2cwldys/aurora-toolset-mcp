@@ -1464,8 +1464,11 @@ class Tests(WithToolset):
     def test_buildings_go_by_the_names_of_the_palette(self):
         self.tilesets_to_mix()
         hills = tilebook.load("thill", ["core"])
+        titles = [hills.title, tilebook.load("ttest", ["core"]).title]
         for name in ("Shepherd's Hut", "features > shepherd's hut", "Hut"):
             self.assertEqual([e["group"] for e in tilebook.find(hills, name)], [0], name)
+        with mock.patch.object(tilebook, "read", side_effect=AssertionError("a name needs no whole tileset")):
+            self.assertEqual([tilebook.title(name, ["core"]) for name in ("thill", "ttest")], titles)
         text = self.call("describe_tileset", tileset="thill")[1]
         self.assertIn("Shepherd's Hut", text)
         self.assertIn("Grass meadow", text)
@@ -1509,12 +1512,15 @@ class Tests(WithToolset):
             self.assertFalse([t for t in chosen if t[0] >= 2 and chosen[t] == chosen.get((t[0] + 1, t[1]))])
             # a wall of rock from west to east: the smaller part behind it can't be reached
             shut = {(x, 2): (3, 0) for x in range(6)}
-            look = lambda tiles, things=(): " ".join(text for _, text in tilesense.review(as_gff(struct(Width=gff.Int(6), Height=gff.Int(6), Tile_List=gff.List([
+            look = lambda tiles, things=(), **more: " ".join(text for _, text in tilesense.review(as_gff(struct(Width=gff.Int(6), Height=gff.Int(6), Tile_List=gff.List([
                 gff.Struct(1, Tile_ID=gff.Int(tiles.get((x, y), (0, 0))[0]), Tile_Orientation=gff.Int(tiles.get((x, y), (0, 0))[1]), Tile_Height=gff.Int(0))
-                for y in range(6) for x in range(6)])), b"ARE "), grass, things)[0])
+                for y in range(6) for x in range(6)])), b"ARE "), grass, things, **more)[0])
             self.assertRegex(look(shut, [("the door Vault", 25, 5)]), "Nobody can walk from the main part of the area to the door Vault")
             self.assertNotIn("Nobody", look({(2, 2): (3, 0)}, [("the door Vault", 25, 5)]))
             self.assertRegex(look({}), "Nothing but bare ground on 6 x 6 tiles")
+            with mock.patch.object(tilesense, "usual", side_effect=AssertionError("it isn't told, and takes seconds")):
+                self.assertEqual(look({}, grave=True), "")
+                self.assertRegex(look(shut, [("the door Vault", 25, 5)], grave=True), "to the door Vault")
             write_mod(self.mod, tiles=[(0, 0), (1, 0), (2, 0), (1, 1)])
             error, text, pictures = self.call("review_area", area="area1")
             self.assertEqual((error, pictures), (False, 1), text)
@@ -3040,7 +3046,7 @@ endnode
             files = {**area(one(), one(Tag=gff.CExoString("GUARD_2"), ScriptHeartbeat=gff.ResRef("au_life"), Color_Hair=gff.Byte(7), XPosition=gff.Float(9))), "guard.utc": as_gff(struct(TemplateResRef=gff.ResRef("guard"), Tag=gff.CExoString("GUARD"),
                      Color_Hair=gff.Byte(5), ScriptHeartbeat=gff.ResRef("nw_c2_default1"), Conversation=gff.ResRef("new_talk")), b"UTC ")}
             came = []
-            work.plan, work.brought = lambda: plans.Plan(files, (), None), came.append
+            work.plan, work.brought = lambda: plans.Plan(files, (), None), lambda plan, **_: came.append(plan)
             with mock.patch.object(self.drv.check, "files", lambda: files):  # who sits or serves keeps that, and gets the rest: the new words, too
                 self.assertEqual(work.renew({"guard": {**old, "ScriptHeartbeat": "nw_c2_default1"}}), ["2 placed copies of guard changed, too", "But GUARD_2 of its own keeps Color_Hair: set_properties changes that"])
             there = module_check.load_gff(came[0].drv.check.kept["a.git"])[0]["Creature List"]
@@ -3451,14 +3457,15 @@ endnode
         self.assertEqual(did[4:], [((1000, 1400), "right")])
 
     def test_turned_buildings_are_read_back(self):
-        tiles = "[GROUP0]\nName=Inn\nRows=1\nColumns=2\nTile0=8\nTile1=9\n[GROUP1]\nName=Well\nRows=1\nColumns=1\nTile0=8\n"
+        tiles = "[GROUP0]\nName=Inn\nRows=1\nColumns=2\nTile0=8\nTile1=9\n[GROUP1]\nName=Well\nRows=1\nColumns=1\nTile0=8\n[GROUP2]\nName=Arch\nRows=1\nColumns=2\nTile0=-1\nTile1=7\n"
         tileset = Tileset(b"[GENERAL]\nName=x\n" + tiles.encode())
         # southwest, southeast, northwest, northeast
         for places, found in (([(8, 0), (9, 0), (1, 0), (1, 0)], [("Inn", [0, 0], 0)]),
                               ([(8, 1), (1, 0), (9, 1), (1, 0)], [("Inn", [0, 0], 1)]),
                               ([(9, 2), (8, 2), (1, 0), (1, 0)], [("Inn", [1, 0], 2)]),
                               ([(9, 3), (1, 0), (8, 3), (1, 0)], [("Inn", [0, 1], 3)]),
-                              ([(8, 0), (9, 1), (1, 0), (1, 0)], [("Well", [0, 0], 0)])):
+                              ([(8, 0), (9, 1), (1, 0), (1, 0)], [("Well", [0, 0], 0)]),
+                              ([(1, 0), (7, 0), (1, 0), (1, 0)], [("Arch", [0, 0], 0)])):  # its first tile may be any
             write_mod(self.mod, tiles=places)
             built = terrain.buildings(self.drv.check.files()["area1.are"], tileset)
             self.assertEqual([(b["name"], b["tile"], b["turns"]) for b in built], found)

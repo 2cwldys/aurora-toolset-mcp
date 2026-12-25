@@ -1,0 +1,220 @@
+# Somebody of a race of one's own who knows a spell of one's own
+world: installed
+call: make_rule(what="a race of frost dwarves, +2 constitution, -2 charisma, resistant to cold, bluish skin\nIce Burst: a ball of blue fire, wizard 3, 5d6 cold damage in a small circle, reflex half")
+call: make_person(who="a frost dwarf wizard, level 8, who knows Ice Burst")
+shows: people shelf.FOLK, rules make_rule, rules shelf.GIVERS
+accepted: after update 115, 2026-12-25, ba73b96c: the first one
+---
+said 1
+  - Made the race Frost Dwarf: row 30 of racialtypes.2da, with the bodies of dwarves. Players find it when they make a character.
+  - Frost Dwarves are kin of the dwarves, but a people of their own. They have bluish skin.
+  - Racial Traits:
+  - - Ability Adjustments: +2 Constitution, -2 Charisma
+  - - Favored Class: Fighter
+  - - Darkvision
+  - - Stonecunning
+  - - Hardiness vs. Poisons
+  - - Hardiness vs. Spells
+  - - Battle Training vs. Orcs
+  - - Battle Training vs. Goblins
+  - - Battle Training vs. Giants
+  - - Skill Affinity (Lore)
+  - - Resist Cold Energy
+  - - Compared with the game's dwarves: abilities +0 in sum (theirs +0), 1 gifts more. about as strong
+  - - Players choose the color of their skin themselves; "a frost dwarf smith" of make_person gets bluish skin
+  - Made the spell Ice Burst: row 840 of spells.2da, script sp_ice_burst, scroll sc_ice_burst.
+  - Caster Level(s): Wizard / Sorcerer 3
+  - Innate Level: 3
+  - School: Evocation
+  - Descriptor(s): Cold
+  - Component(s): Verbal, Somatic
+  - Range: Long
+  - Area of Effect / Target: Small
+  - Duration: Instant
+  - Additional Counter Spells:
+  - Save: Reflex 1/2
+  - Spell Resistance: Yes
+  - The caster hurls a ball of blue fire that explodes where it lands. Everyone in the area takes 5d6 points of cold damage; a successful Reflex save halves this.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - The texts are in my_things.tlk, which the module uses now. Players need it besides the hak: make_release packs both.
+  - All 1 scripts are compiled and saved.
+said 2
+  - Made 'Dwarf Wizard', blueprint dwarf_wizard: Frost Dwarf man, Wizard 8, True Neutral. Chosen or said: head 10; skin bluish; hair black; faction Commoner; portrait dw_m_04_; sound set Dwarf, Male, Typical. Wears: Wizard's Robe, Quarterstaff.
+  - To place: make_person('Dwarf Wizard', area=..., next_to=...).
+  - Dwarf Wizard knows Ice Burst as Wizard, level 3, 2 times a day.
+module
+  dwarf_wizard.utc
+    fields: Appearance_Head 10, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.25, Con 14, CurrentHitPoints 4, Dex 14, Disarmable 1, FactionID 2, FirstName "Dwarf Wizard", GoodEvil 50, HitPoints 4, Int 16, Interruptable 1, LawfulChaotic 50, MaxHitPoints 4, PaletteID 44, PerceptionRange 11, PortraitId 12, Race 30, SoundSetFile 163, StartingPackage 10, Str 10, WalkRate 7, Wis 12
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 23, Skin 136, Tattoo1 1, Tattoo2 1
+    Script: Attacked nw_c2_default5, Damaged nw_c2_default6, Death nw_c2_default7, Dialogue nw_c2_default4, Disturbed nw_c2_default8, EndRound nw_c2_default3, Heartbeat nw_c2_default1, OnBlocked nw_c2_defaulte, OnNotice nw_c2_default2, Rested nw_c2_defaulta, Spawn nw_c2_default9, SpellAt nw_c2_defaultb, UserDefine nw_c2_defaultd
+    ClassList 2: Class 10, ClassLevel 8
+      MemorizedList3 1: Spell 840, SpellFlags 1
+      MemorizedList3 2: Spell 840, SpellFlags 1
+    Equip_ItemList: nw_cloth005, nw_wdbqs001
+    FeatList: 40, 228, 227, 229, 230, 231, 232, 233, 234, 51, 303, 945, 427
+    SkillList: 7 is 2, 18 is 2
+  module.ifo: Mod_CustomTlk my_things
+    Mod_HakList: my_things
+  sp_ice_burst.nss: 45 lines
+    | #include "x2_inc_spellhook"
+    | #include "x0_i0_spells"
+    | const int THIS_SPELL = 840;
+    | int Dice(int nDice, int nSides, int nMeta)
+    | {
+    |     int nSum = 0;
+    |     int n;
+    |     for (n = 0; n < nDice; n++)
+    |         nSum += nMeta == METAMAGIC_MAXIMIZE ? nSides : Random(nSides) + 1;
+    |     return nMeta == METAMAGIC_EMPOWER ? nSum + nSum / 2 : nSum;
+    | }
+    | void Strike(object oCaster, object oTarget, int nLevel, int nMeta, int nDC, float fDelay)
+    | {
+    |     SignalEvent(oTarget, EventSpellCastAt(oCaster, THIS_SPELL, TRUE));
+    |     if (MyResistSpell(oCaster, oTarget, fDelay) > 0)
+    |         return;
+    |     int nDamage = Dice(5, 6, nMeta);
+    |     nDamage = GetReflexAdjustedDamage(nDamage, oTarget, nDC, SAVING_THROW_TYPE_COLD, oCaster);
+    |     if (nDamage > 0)
+    |     {
+    |         DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectDamage(nDamage, DAMAGE_TYPE_COLD), oTarget));
+    |         DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectVisualEffect(673), oTarget));
+    |     }
+    | }
+    | void main()
+    | {
+    |     if (!X2PreSpellCastCode())
+    |         return;
+    |     object oCaster = OBJECT_SELF;
+    |     int nLevel = GetCasterLevel(oCaster);
+    |     int nMeta = GetMetaMagicFeat();
+    |     int nDC = GetSpellSaveDC();
+    |     location lTarget = GetSpellTargetLocation();
+    |     ApplyEffectAtLocation(DURATION_TYPE_INSTANT, EffectVisualEffect(674), lTarget);
+    |     object oTarget = GetFirstObjectInShape(SHAPE_SPHERE, 1.67, lTarget, TRUE, OBJECT_TYPE_CREATURE | OBJECT_TYPE_DOOR | OBJECT_TYPE_PLACEABLE);
+    |     while (GetIsObjectValid(oTarget))
+    |     {
+    |         if (spellsIsTarget(oTarget, SPELL_TARGET_STANDARDHOSTILE, oCaster))
+    |         {
+    |             float fDelay = GetDistanceBetweenLocations(lTarget, GetLocation(oTarget)) / 20.0;
+    |             Strike(oCaster, oTarget, nLevel, nMeta, nDC, fDelay);
+    |         }
+    |         oTarget = GetNextObjectInShape(SHAPE_SPHERE, 1.67, lTarget, TRUE, OBJECT_TYPE_CREATURE | OBJECT_TYPE_DOOR | OBJECT_TYPE_PLACEABLE);
+    |     }
+    | }
+hak my_things
+  cls_feat_harper.2da: 90 rows
+    row 89, new: FeatLabel FE_Frost_Dwarf, FeatIndex 1116, List 2, GrantedOnLevel -1, OnMenu 0
+  cls_feat_rang.2da: 132 rows
+    row 131, new: FeatLabel FE_Frost_Dwarf, FeatIndex 1116, List 2, GrantedOnLevel -1, OnMenu 0
+  des_crft_scroll.2da: 841 rows, 172 new ones empty
+    row 840, new: Label ICE_BURST, Wiz_Sorc SC_ICE_BURST
+  feat.2da: 1117 rows
+    row 1116, new
+      fields: LABEL FavEn_Frost_Dwarf, FEAT "Favored Enemy: Frost Dwarves", DESCRIPTION 6079, ICON ife_racehate, GAINMULTIPLE 0, EFFECTSSTACK 0, ALLCLASSESCANUSE 0, CRValue 0.5, MASTERFEAT 5, Constant FEAT_FAVORED_ENEMY_FROST_DWARF, TOOLSCATEGORIES 6, PreReqEpic 0, ReqAction 1
+  fx13f_4hckt9.mdl: 0 triangles
+    besides: 1 lights, 6 emitters
+    movements: impact 4.97 s
+  fx13f_g7kfj7.mdl: 0 triangles
+    besides: 1 lights, 3 emitters
+    movements: conjure01 0.97 s, fade 1.00 s
+  fx13f_kqqjgg.mdl: 0 triangles
+    besides: 3 emitters
+    movements: impact 2.63 s
+  fx13f_payqeo.mdl: 0 triangles
+    besides: 1 lights, 3 emitters
+    movements: travel01 0.47 s
+  fxg_0u28h9.tga: 128 x 128
+    | #1c1c1c #1e1e1e #1d1d1d #1a1a1a
+    | #1a1a1a #1d1d1d #1b1b1b #1c1c1c
+    | #1e1e1e #1f1f1f #1d1d1d #1e1e1e
+    | #1c1c1c #1c1c1c #1a1a1a #1c1c1c
+  fxg_0u28h9.txi: 2 lines
+    | downsamplemax 0
+    | downsamplemin 0
+  fxg_74ge4e.tga: 128 x 128
+    | #0a0a0a #2f2f2f #414141 #4f4f4f
+    | #5a5a5a #585858 #5b5b5b #5a5a5a
+    | #6a6a6a #4d4d4d #3c3c3c #282828
+    | #161616 #030303 #000000 #000000
+  fxg_74ge4e.txi: 3 lines
+    | downsamplemax 0
+    | downsamplemin 0
+    | mipmap 0
+  fxg_m9bcct.tga: 128 x 128
+    | #000000 #424242 #636363 #000000
+    | #000000 #6d6d6d #626262 #000000
+    | #000000 #6c6c6c #6f6f6f #000000
+    | #000000 #666666 #494949 #000000
+  fxg_m9bcct.txi: 3 lines
+    | mipmap 0
+    | downsamplemax 0
+    | downsamplemin 0
+  fxg_qrfnk4.tga: 64 x 128
+    | #000000 #252525 #232323 #000000
+    | #000000 #9e9e9e #9a9a9a #000000
+    | #000000 #999999 #8a8a8a #000000
+    | #000000 #161616 #151515 #000000
+  fxg_qrfnk4.txi: 2 lines
+    | downsamplemax 0
+    | downsamplemin 0
+  iprp_spells.2da: 541 rows
+    row 540, new: Label Ice_Burst, Name "Ice Burst (5)", CasterLvl 5, InnateLvl 3, Cost 11250, SpellIndex 840, PotionUse 0, WandUse 1, GeneralUse 1, Icon iss_ice_burst
+  is_ice_burst.tga: 32 x 32
+    | #02030d #020311 #000001 #000000
+    | #040519 #242fc0 #3d4175 #02030c
+    | #000001 #3e4176 #b7bcff #1a1d3e
+    | #000000 #02020c #1a1c3e #010105
+  iss_ice_burst.tga: 32 x 32, ~7 % see-through
+    | #9f622c #9d5f29 #a56224 #a66425
+    | #9b6030 #8a7bb0 #9c7b73 #a06027
+    | #a66325 #9e7d75 #c8cbfd #9b6a49
+    | #a66325 #9d5e25 #9b6b4a #a05f23
+  portraits.2da: 16001 rows
+    row 1318, changed: BaseResRef dw_m_01_, Sex 0, Race 30, Plot 0
+    row 1319, changed: BaseResRef dw_m_02_, Sex 0, Race 30, Plot 0
+    row 1320, changed: BaseResRef dw_m_03_, Sex 0, Race 30, Plot 0
+    row 1321, changed: BaseResRef dw_m_04_, Sex 0, Race 30, Plot 0
+    row 1322, changed: BaseResRef dw_m_05_, Sex 0, Race 30, Plot 0
+    row 1323, changed: BaseResRef dw_m_06_, Sex 0, Race 30, Plot 0
+    row 1324, changed: BaseResRef dw_m_07_, Sex 0, Race 30, Plot 0
+    row 1325, changed: BaseResRef dw_m_08_, Sex 0, Race 30, Plot 0
+    row 1326, changed: BaseResRef dw_f_01_, Sex 1, Race 30, Plot 0
+    row 1327, changed: BaseResRef dw_f_02_, Sex 1, Race 30, Plot 0
+    row 1328, changed: BaseResRef dw_f_03_, Sex 1, Race 30, Plot 0
+    row 1329, changed: BaseResRef dw_f_04_, Sex 1, Race 30, Plot 0
+    row 1330, changed: BaseResRef dw_f_05_, Sex 1, Race 30, Plot 0
+    row 1331, changed: BaseResRef dw_f_06_, Sex 1, Race 30, Plot 0
+    row 1332, changed: BaseResRef dw_f_07_, Sex 1, Race 30, Plot 0
+    row 1333, changed: BaseResRef dw_f_08_, Sex 1, Race 30, Plot 0
+  race_feat_frostd.2da: 9 rows, a new table, 8 of them as in race_feat_dwarf.2da
+    row 8: FeatLabel ResistEnergyCold, FeatIndex 427
+  racialtypes.2da: 31 rows
+    row 30, new
+      fields: Label Frost_Dwarf, Abrev Fr, Name "Frost Dwarf", ConverName "Frost Dwarven", ConverNameLower "frost dwarven", Description "Frost Dwarves are kin of the dwarves, bu ...", Appearance 0, StrAdjust 0, DexAdjust 0, IntAdjust 0, ChaAdjust -2, WisAdjust 0, ConAdjust 2, Endurance 20, Favored 4, FeatsTable RACE_FEAT_FROSTD, Biography "Frost Dwarves rarely tell strangers wher ...", PlayerRace 1, Constant RACIAL_TYPE_FROST_DWARF, AGE 50, ToolsetDefaultClass 4, CRModifier 1, FirstLevelSkillPointsMultiplier 4, AbilitiesPointBuyNumber 30, NormalFeatEveryNthLevel 3, NumberNormalFeatsEveryNthLevel 1, SkillPointModifierAbility INT, FavoredEnemyFeat 1116
+      Name: Plural "Frost Dwarves", GenTableA dwarf
+  sc_ice_burst.uti: BaseItem 75, Cost 375, DescIdentified "Caster Level(s): Wizard / Sorcerer 3\nInnate Level: 3\nSchool: Evocation\nDescriptor(s): Cold\nComponent(s): Verbal, Somatic\nRange: Long\nArea of Effect / Target: Small\nDuration: Instant\nAdditional Counter Spells:\nSave: Reflex 1/2\nSpell Resistance: Yes\n\nThe caster hurls a ball of blue fire that explodes where it lands. Everyone in the area takes 5d6 points of cold damage; a successful Reflex save halves this.", Identified 1, LocalizedName "Scroll of Ice Burst", ModelPart1 1, PaletteID 26, StackSize 1
+    PropertiesList 1: ChanceAppear 100, CostTable 3, CostValue 1, Param1 255, PropertyName 15, Subtype 540
+    PropertiesList 2: ChanceAppear 100, Param1 255, Param1Value 255, PropertyName 63, Subtype 9
+    PropertiesList 3: ChanceAppear 100, Param1 255, Param1Value 255, PropertyName 63, Subtype 10
+  spells.2da: 841 rows
+    row 840, new
+      fields: Label Ice_Burst, Name "Ice Burst", IconResRef is_ice_burst, School V, Range L, VS vs, MetaMagic 0x3d, ImpactScript sp_ice_burst, Wiz_Sorc 3, Innate 3, CastAnim area, CastTime 1000, Proj 1, ImmunityType Cold, ItemImmunity 1, Category 11, UserType 1, SpellDesc "Caster Level(s): Wizard / Sorcerer 3\nInn ...", UseConcentration 1, SpontaneouslyCast 0, HostileSetting 1, HasProjectile 1
+      Conj: Time 1500, Anim hand, HandVisual fx13f_g7kfj7, SoundVFX sco_mehanfire01, SoundMale vs_chant_evoc_lm, SoundFemale vs_chant_evoc_lf
+      Proj: Model fx13f_payqeo, Type homing, SpwnPoint hand, Sound spr_fireball, Orientation path
+      Target: Type 0x3E, Shape sphere, SizeX 1.67, Flags 3
+  visualeffects.2da: 10100 rows
+    row 673, changed: Label OWN_IMP_FLAME_S_13f, Type_FD F, OrientWithGround 0, Imp_Impact_Node fx13f_kqqjgg, SoundImpact sim_explflame, OrientWithObject 0
+    row 674, changed: Label OWN_FNF_FIREBALL_13f, Type_FD F, OrientWithGround 0, Imp_Root_M_Node fx13f_4hckt9, SoundImpact sff_explfire, ShakeType 2, ShakeDelay 0, ShakeDuration 0.3, LowQuality vff_explfire_L, OrientWithObject 0
+texts my_things.tlk
+  my_things.tlk: 11 texts
+    1: "Favored Enemy: Frost Dwarves"
+    2: "Frost Dwarf"
+    3: "Frost Dwarven"
+    4: "frost dwarven"
+    5: "Frost Dwarves"
+    6: "Frost Dwarves are kin of the dwarves, but a people of their own. They have bluish skin.\n\nRacial Traits:\n- Ability Adjustments: +2 Constitution, -2 Charisma\n- Favored Class: Fighter\n- Darkvision\n- Stonecunning\n- Hardiness vs. Poisons\n- Hardiness vs. Spells\n- Battle Training vs. Orcs\n- Battle Training vs. Goblins\n- Battle Training vs. Giants\n- Skill Affinity (Lore)\n- Resist Cold Energy"
+    7: "Frost Dwarves rarely tell strangers where they come from."
+    8: "Ice Burst"
+    9: "Caster Level(s): Wizard / Sorcerer 3\nInnate Level: 3\nSchool: Evocation\nDescriptor(s): Cold\nComponent(s): Verbal, Somatic\nRange: Long\nArea of Effect / Target: Small\nDuration: Instant\nAdditional Counter Spells:\nSave: Reflex 1/2\nSpell Resistance: Yes\n\nThe caster hurls a ball of blue fire that explodes where it lands. Everyone in the area takes 5d6 points of cold damage; a successful Reflex save halves this."
+    10: "Ice Burst (5)"
