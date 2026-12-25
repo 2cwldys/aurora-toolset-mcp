@@ -3448,6 +3448,7 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
         if into := goes_into(does):
             text.insert(0, f"New files, if it needs any, go into {' and '.join(f'{hak}.hak' for hak in into)}; for another give values={{\"hak\": \"NAME\"}}.")
         text.append(f"Only shown, nothing is made. " + (f"make_it({number}) makes it." if free_to_make() else f"Ask the user whether you shall make it like that. After their yes: make_it({number}, user_said=\"their words\")."))
+        text += filter(None, [demands.gap(count_again(), one.front) if one and not drafts.who.get() else ""])
     if wait and not said and not phone.on:
         answer = page.answer(min(wait, 240))
         text.append("The user has not answered on the page." if answer is None else heard().strip() or f"THE USER SAYS: {answer[0]}")
@@ -3864,6 +3865,7 @@ def shown_so_far(one, new, said, before, late=0, whole=False):
         text.append(f"Did the user say no to step 1{f' to {late}' if late > 1 else ''} meanwhile ({rehearsal.in_short(*one.steps[0])}{', ...' if late > 1 else ''})? preview(number={number}, drop=\"1-{late}\") takes that out.")
     text.append(f"Is there more to this wish? Go on with the same tools, as if it was there: all of it joins preview {number}. " + (f"Then make_it({number}) makes it." if not needs_yes(one.steps) else
                 f"Then ask the user once whether you shall make it like that. After their yes: make_it({number}, user_said=\"their own words\")."))
+    text += filter(None, ["" if drafts.who.get() else demands.gap(asked, one.front)])
     return ["\n".join(text), *([Image(data=shot.read_bytes(), format="jpeg")] if shot else [])]
 
 

@@ -17,6 +17,7 @@ MEANT = Hook("demands.MEANT", tools=False)  # finds(words such as "the queen" or
 KINDS = ("world", "area", "room", "thing", "person", "looks", "doing", "talk", "mood", "loot", "trap", "way", "quest")
 OPEN, THERE, WRONG, MISSING, CROSSED, EYES = "open", "there", "wrong", "missing", "crossed out", "for your eyes"
 UNHEARD = "no library knows how to check this"
+ASKED = "What was asked for:"  # so begins the count in the answer of a preview
 TASTE = re.compile(r"\b(?:(?:very|really|quite|so|as) )?(?:nice(?:ly)?|pretty|beautiful(?:ly)?|scary|creepy|spooky|eerie|cool|awesome|amazing|epic|lovely|cozy|cosy|interesting|exciting|impressive|gorgeous|stunning"
                    r"|realistic|believable|lively|fun|funny|atmospheric|magnificent|majestic)\b", re.I)
 # Words that ask for nothing by themselves: how somebody speaks to an agent, and what holds a sentence together
@@ -186,6 +187,19 @@ def short(some, most=5):
     groups = (("Missing", [one for one in some if one.state == MISSING]), ("Not as you said", [one for one in some if one.state == WRONG]), ("I can't check", [one for one in some if one.state == OPEN]),
               ("For your own eyes", [one for one in some if one.state == EYES]))
     return " ".join([f"{met} of {of} that you asked for." if of else "", *(f"{title}: {names(those)}." for title, those in groups if those)]).strip()
+
+
+def gap(some, area="", most=5):
+    """What is still missing of what is only shown so far, for the end of a preview's answer, with the call that brings the first of it. "" if nothing is, for then there is nothing to do"""
+    met, of = counted(some)
+    left = [one for one in in_order(some) if one.state in (MISSING, WRONG)]
+    if not left:
+        return ""
+    names = "; ".join(one.words + (f" ({one.about})" if one.about else "") + (f": {one.why}" if one.state == WRONG and one.why else "") for one in left[:most]) + (f"; and {len(left) - most} more" if len(left) > most else "")
+    blind = sum(one.state == OPEN for one in some)
+    call = way(left[0]).replace("AREA", area or "the area")
+    return (f"{ASKED} {met} of {of} are there. Missing: {names}." + (f" {blind} more can't be checked." if blind else "") + " Add what is missing to this preview before you ask for the yes."
+            + (f" First: {call}" if 0 < len(call) < 200 else ""))
 
 
 # In which order a long wish is made, for people and models alike: (what the part is called, the kinds in it)

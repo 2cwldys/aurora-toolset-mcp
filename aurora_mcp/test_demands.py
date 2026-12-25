@@ -142,6 +142,13 @@ class Demands(unittest.TestCase):
         some = [Demand("a king", "person", state=demands.THERE), Demand("blue", "looks", about="a queen", state=demands.WRONG), Demand("a cook", "person", state=demands.MISSING), Demand("sings"), Demand("scary", state=EYES)]
         self.assertEqual(demands.short(some), "1 of 4 that you asked for. Missing: a cook. Not as you said: blue (a queen). I can't check: sings. For your own eyes: scary.")
 
+    def test_what_a_preview_still_lacks(self):
+        """Short, the first thing to make first, and nothing if there is nothing to do"""
+        some = [Demand("a king", "person", state=demands.THERE), Demand("blue", "looks", about="a king", state=demands.WRONG, why="it is red"), Demand("a cook", "person", state=demands.MISSING, how='make_person(area="AREA", who="a cook")'), Demand("sings"), Demand("scary", state=EYES)]
+        self.assertEqual(demands.gap(some, "hall"), 'What was asked for: 1 of 4 are there. Missing: a cook; blue (a king): it is red. 1 more can\'t be checked. Add what is missing to this preview before you ask for the yes. First: make_person(area="hall", who="a cook")')
+        self.assertEqual(demands.gap([one for one in some if one.state not in (demands.MISSING, demands.WRONG)]), "")
+        self.assertIn("; and 4 more. ", demands.gap([Demand(f"a cook {n}", "person", state=demands.MISSING) for n in range(9)]))
+
     def test_what_they_cross_out_stays_out(self):
         """On the page or in words, and also when they add something to the wish afterwards"""
         with mock.patch.multiple(demands, HEARS=(lamps,), CHECKS=()):

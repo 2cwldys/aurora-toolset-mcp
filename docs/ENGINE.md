@@ -187,6 +187,7 @@ def hears(wish, so_far):   # in library.py: demands.HEARS.append(lamps.hears)
   `MISSING` with a reason that helps to mend it. It gives None rather than guess: what nobody can check counts as not met, and so does what a broken check would have said.
 - `how` is the call that brings it, written out, such as `make_person(area="AREA", who="two guards in blue")`: a local model gets it as it stands when something is missing. A second line in it is another way, which it gets when the first one didn't help.
 - A check reads a file with `demands.opened(files["hall.git"])`, which reads it once for all of them, and never changes what it gets.
+- `demands.gap(some, area)` is the count at the end of a preview's answer, only while something is missing, with the call that brings the first of it. Answers have it if the client tells the user's words.
 - `demands.outline(some)` puts a long wish into the order in which it is best made: the place, its things, its people, their talks.
 - `demands.Ledger` holds the wish that is worked on. The server counts again after each call of a client that tells the user's words, over the areas that changed since the wish began, with what is only
   shown so far. The list goes along in the `meta` of the answer, as `{"aurora": {"demands": [...]}}`. `demands.next_ones(some, tries)` are the few that come next.
