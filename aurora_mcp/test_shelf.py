@@ -229,6 +229,17 @@ class Server(unittest.TestCase):
         self.assertEqual(seen, [(1, []), (2, ["long.mdl", "tails.2da"])])
         self.assertEqual([row[0] for row in aurora_mcp.hakbox.Table(files["tails.2da"]).rows], ["none", "long", "short"])
 
+    def test_two_things_of_one_step_with_the_same_title_are_two(self):
+        """Or the first one wears what was made for the second"""
+        one = aurora_mcp.people.Person("bob", "Bob", "base", {}, [], 1, [], [])
+
+        def before(person, gift, old, tools):
+            code = tools.code("Black Plate", {})
+            return person._replace(wears=[code]), {}, {f"{code}.uti": gift.encode()}, []
+        with mock.patch.object(shelf, "GIVERS", [shelf.Giver(None, None, None, None, before)]), mock.patch.object(aurora_mcp, "own_files", dict), mock.patch.object(aurora_mcp, "module_haks", list):
+            crowd, _, prints = aurora_mcp.prepared([one, one], [("with spikes",), ("with runes",)], {}, "no_such_hak")
+        self.assertEqual([prints[f"{person.wears[0]}.uti"] for person in crowd], [b"with spikes", b"with runes"])
+
     def test_a_library_helps_before_somebody_is_made(self):
         one = aurora_mcp.people.Person("bob", "Bob", "base", {"Skin": "red"}, [], 1, [], [])
         there = one._replace(code="ann", base="", ready=True)
