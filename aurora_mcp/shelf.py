@@ -79,6 +79,9 @@ PLANNERS = Hook("shelf.PLANNERS", ("rooms", "begun", "behind", "furnished", "fit
 FOLK = Hook("shelf.FOLK", ("understood",))  # of a library that makes people from a sentence: see Folk. The last one counts
 LIVES = Hook("shelf.LIVES", ("lived", "unbarred", "voiced"))  # of a library that lets people do something where they stand: see Life. The last one counts
 NEWS = Hook("shelf.NEWS", tools=False)  # news() -> "", or one line for the agent about what goes on beside the talk: asked after each of its calls, so it is quick
+MADE = Hook("shelf.MADE", tools=False)  # made(Made): this step is in the open module now. It tells nothing, and a fault in it stops nobody
+OPENED = Hook("shelf.OPENED", tools=False)  # opened() -> "" or what a talk should know about the module that is open now, in few characters: each talk pays for them
+LOOSE = Hook("shelf.LOOSE", tools=False)  # loose({name: bytes} of the module) -> [what is still open in it, a line each]: people who say nothing, doors that lead nowhere yet. Whoever tells the user asks all of them
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
 
@@ -97,6 +100,18 @@ class Tool(NamedTuple):
     # then it finds what is only shown so far, too. If not, it is shown first in any case, however little there is to see: for a tool that goes through what the user has made
     beside: bool = False  # it only thinks or waits, for a local model or for somebody at work: other tools go on meanwhile, and it touches neither the module nor a window
     without: str = ""  # why a local agent does without it
+
+
+class Made(NamedTuple):
+    """A step that is in the open module now, for MADE"""
+    tool: str
+    given: dict         # what it was called with
+    what: dict          # what came of it, as far as there is such a thing: name, code, tag, area, x, y
+    wishes: tuple = ()  # what the user said that led to it, in their words, if their client told it: a local agent does
+    yes: str = ""       # what they said when they had seen it, "" if it was made at once
+    preview: int = 0    # the number of that preview: all steps of one wish have the same
+    quick: bool = False  # in fast mode
+    who: str = ""       # the client that made it, as it calls itself: "claude-code"
 
 
 class Person(NamedTuple):

@@ -25,6 +25,7 @@ from nwn.types import FileMagic
 
 import allowed
 import aurora_mcp
+import browser
 import content
 import hakbox
 import handover
@@ -36,6 +37,7 @@ import rehearsal
 import shelf
 import skills
 import terrain
+import turns
 import whole
 from jobs import ENDINGS, Jobs
 from module_check import digest, load_gff, packed, read_module
@@ -415,6 +417,8 @@ def opened(world=None, module=None, looks_first=False):
         moved(home)
         files = world.files if world else None
         everywhere(terrain.game_files, lambda: game() if files is None else files)
+        everywhere(turns.game, lambda: "")  # whatever else runs on this computer, and what its owner does there, is nothing to a module on paper
+        everywhere(browser.in_the_way, lambda: "")
         if world:
             everywhere(palette.game_text, lambda number: world.texts.get(int(number), ""))
         path = home / "modules" / "on_paper.mod"
