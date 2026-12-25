@@ -7,7 +7,7 @@ from nwn import gff
 import hoard
 import palette
 import yardstick
-from module_check import load_gff
+from module_check import load_gff, with_variables
 
 MARK = "AU_FOES"
 FEW, MANY = 2, 4  # different ones in a list: with fewer than two it gets others, up to four
@@ -67,7 +67,7 @@ def fitted(root, level, party, kind, yard, sure=()):
             continue
         one["CreatureList"] = gff.List([*good, *(gff.Struct(0, Appearance=gff.Int(int(kind.fields(row["resref"].lower()).get("Appearance_Type", 0))), CR=gff.Float(row["cr"]), ResRef=gff.ResRef(row["resref"]),
                                                              SingleSpawn=gff.Byte(0)) for row in chosen)])
-        yardstick.with_variables(one, {MARK: level})
+        with_variables(one, {MARK: level})
         rows.append((name, at, told))
         changed = True
     fights = yardstick.level_there(root, kind.files, party)

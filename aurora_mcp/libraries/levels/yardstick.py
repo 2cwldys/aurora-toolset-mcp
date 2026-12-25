@@ -5,8 +5,6 @@ import math
 import re
 from typing import NamedTuple
 
-from nwn import gff
-
 import filenames
 import hakbox
 import store
@@ -130,17 +128,6 @@ def spot(entry):
 def made_level(entry):
     """The level that this library made it for, or 0: it is the work of somebody else"""
     return next((int(one.get("Value", 0)) for one in entry.get("VarTable") or () if str(one.get("Name")) == OURS), 0)
-
-
-def with_variables(entry, values):
-    """Sets variables of a placed thing: {name: whole number or text}. None takes one away"""
-    rows = [one for one in entry.get("VarTable") or () if str(one.get("Name")) not in values]
-    rows += [gff.Struct(0, Name=gff.CExoString(name), Type=gff.Dword(1 if isinstance(value, int) else 3), Value=gff.Int(value) if isinstance(value, int) else gff.CExoString(value))
-             for name, value in values.items() if value is not None]
-    if rows:
-        entry["VarTable"] = gff.List(rows)
-    else:
-        entry.pop("VarTable", None)
 
 
 # ---- what is there ---------------------------------------------------------------------------------

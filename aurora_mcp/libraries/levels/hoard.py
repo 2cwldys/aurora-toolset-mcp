@@ -9,7 +9,7 @@ from nwn import gff
 
 import palette
 import yardstick
-from module_check import load_gff
+from module_check import load_gff, with_variables
 
 SCRIPT = "au_loot"
 CODE = Path(__file__).with_name("au_loot.nss")
@@ -120,7 +120,7 @@ def filled(root, files, yard, wish, words, ways, items, seed, sure=()):
     changed = False
     if not stands:
         made = lists(items, yard, level, seed)
-        yardstick.with_variables(root, {yardstick.OURS: level} | {f"AU_LOOT_{kind.upper()}": " ".join(one[0] for one in some) for kind, some in made.items()})
+        with_variables(root, {yardstick.OURS: level} | {f"AU_LOOT_{kind.upper()}": " ".join(one[0] for one in some) for kind, some in made.items()})
         changed = True
     for one in order:
         was = (yardstick.made_level(one), variable(one, "AU_LOOT"))
@@ -137,7 +137,7 @@ def filled(root, files, yard, wish, words, ways, items, seed, sure=()):
             if yardstick.TREASURE.fullmatch(str(one.get(event, ""))):
                 one[event] = gff.ResRef("")
         one["OnOpen"], one["OnDeath"] = gff.ResRef(SCRIPT), gff.ResRef(SCRIPT)
-        yardstick.with_variables(one, wanted)
+        with_variables(one, wanted)
         if gone:
             one["ItemList"] = gff.List([thing for thing in one["ItemList"] if thing not in gone])
         rows.append((yardstick.name_of(one), yardstick.spot(one), f"{kind}: {wanted['AU_LOOT_MANY']} of the {kind} list, up to {wanted['AU_LOOT_GOLD']} gold"

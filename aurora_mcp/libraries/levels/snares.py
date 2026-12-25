@@ -11,7 +11,7 @@ from nwn import gff
 import hoard
 import palette
 import yardstick
-from module_check import load_gff
+from module_check import load_gff, with_variables
 
 MARK = "AU_TRAP"  # the level of a trap that this library set
 NUMBERS = {"a": 1, "an": 1, "one": 1, "another": 1, "two": 2, "a couple of": 2, "three": 3, "a few": 3, "some": 3, "several": 4, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "many": 6}
@@ -97,7 +97,7 @@ def blueprints(haks):
 def arm(entry, trap, level):
     entry["TrapFlag"], entry["TrapOneShot"], entry["TrapDetectable"], entry["TrapDisarmable"] = (gff.Byte(1) for _ in range(4))
     entry["TrapType"], entry["TrapDetectDC"], entry["DisarmDC"] = gff.Byte(trap.row), gff.Byte(trap.find), gff.Byte(trap.undo)
-    yardstick.with_variables(entry, {MARK: level})
+    with_variables(entry, {MARK: level})
 
 
 def trigger(trap, level, x, y, z, corners, given=None):
@@ -138,7 +138,7 @@ def ours(entry):
 
 def disarm(entry):
     entry["TrapFlag"] = gff.Byte(0)
-    yardstick.with_variables(entry, {MARK: None})
+    with_variables(entry, {MARK: None})
 
 
 def set_up(root, yard, level, orders, never, gone, ways, seed, sure=(), given=None, up=lambda x, y: 0.0):
