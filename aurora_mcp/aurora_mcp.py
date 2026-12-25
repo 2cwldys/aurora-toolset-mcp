@@ -77,6 +77,7 @@ import scenes
 import seen
 import settings
 import skills
+import store as storage
 import tailor
 import tilebook
 import tilesense
@@ -1896,6 +1897,16 @@ def read_2da(table: str, contains: str = "", rows: list[int] | None = None, colu
 
 
 @tool
+def store(do: Literal["look", "add", "clear"], what: str = "", keep: bool = False) -> str:
+    """See how OTHER modules, haks, .erf, .2da, .tlk do it. add: a name ("Chapter1"), file or folder. look: words, then a NUMBER from
+    the answer: a door, its scripts, their variables. clear: one or "everything", only if the user asks.
+
+    look "Chapter1 > lever door": only in that one; without words: what is in the store. "NUMBER:60" goes on at line 60. keep: a copy, too, for a file that will go away.
+    Only an index is kept, in workspace/store: clear never touches the files themselves. What others made is for looking and learning."""
+    return storage.add(what, keep) if do == "add" else storage.clear(what) if do == "clear" else storage.look(what)
+
+
+@tool
 def study_2da(table: str, row: int | str | None = None) -> str:
     """Understand a .2da table before you change it. Without row: what it is for, what each column means and points to, usual values, which tables use its rows,
     and where there is room for your own. With row (a number or a name such as "Fireball"): every cell in words, what is broken, what a hak changed, what uses it."""
@@ -1962,7 +1973,7 @@ def change_2da(table: str, changes: list[Row], hak: str) -> str:
 def make_hak(hak: str, files: list[str] | None = None, remove: list[str] | None = None) -> str:
     """Make a hak of your own, or add and remove files in one you made. files: full paths of files or folders, or a file of another installed hak as
     "other_hak > plc_x01.mdl" (ask the user whether its maker allows that). A hak made by someone else is never changed. Then add_haks.
-    hak="mill.erf" with names of areas, people or scripts of this module: parts for another one.
+    hak="mill.erf" with names of areas or people: parts for another module.
 
     hak="mill.erf": instead an .erf for other modules, files: names of areas, people, things or scripts of this one; all that belongs to them comes along."""
     if hak.lower().endswith(".erf"):
