@@ -286,6 +286,23 @@ class Furnishing(unittest.TestCase):
         with mock.patch.object(space, "flats", lambda model, haks=(): table), mock.patch.object(space, "seats", lambda model, haks=(): [(2.5, 1.5, 0.45, 0)]):
             self.assertEqual(layout.room.tabletops(), [])  # who sits there needs no other seat
 
+    def test_what_comes_later_leaves_the_way_to_the_altar_free(self):
+        """A dining table stood across the aisle of a chapel, for that was the largest open floor"""
+        plan, area, _ = self.planned("a great chapel")  # all of it is altar, pews and aisle
+        with self.assertRaisesRegex(ValueError, "No room is left in room 2 of Test for long table, for the ways to the doors, an altar.*Take another room"):
+            plan.fitted_out(area, "a long table")
+        for words, goal in (("an altar at the head", "altar"), ("a throne at the head", "throne")):
+            plan, area, _ = self.planned("one large chamber, empty")
+            plan.fitted_out(area, words)
+            said = "\n".join(plan.fitted_out(area, "a long table"))
+            self.assertIn("1 long table", said)
+            layout = plan.layouts[max(plan.layouts)]
+            its, (x, y, way) = next(one for one in layout.things if one.role == goal), layout.room.doors[0]
+            blocked = set().union(*(arrange.cells(one.x, one.y, one.piece.wide, one.piece.deep, one.turn) for one in layout.things if one.low < 1.2 and not one.piece.flat and one is not its))
+            path = layout.path(layout.room.cell(x + 2 * way[0], y + 2 * way[1]), layout.room.cell(its.x, its.y), blocked)
+            near = arrange.cells(its.x, its.y, its.piece.wide + 2, its.piece.deep + 2, its.turn)
+            self.assertFalse(layout.broad([cell for cell in path if cell not in near]) & blocked - near, (words, said))
+
     def test_furniture_for_a_room_that_is_there(self):
         plan, area, _ = self.planned("one large chamber, empty")
         said = "\n".join(plan.fitted_out(area, "a throne at the head and two statues beside the throne"))
