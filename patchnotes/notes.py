@@ -81,6 +81,18 @@ def git(*args):
     return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, encoding="utf-8", check=True).stdout
 
 
+def since(base):
+    """The commit to compare with, or None. Nobody has the one that a branch had before it was replaced by force: then what the main branch has counts"""
+    if not base.strip("0"):  # only zeros: a new branch, nothing to compare with
+        return None
+    for name in (base, "origin/main", "main"):
+        try:
+            return git("rev-parse", "--verify", "--quiet", f"{name}^{{commit}}").strip()
+        except subprocess.CalledProcessError:
+            print(f"{name} is not in this copy")
+    return None
+
+
 def unexplained(changed, messages):
     """The files that changed without a note. Empty if there is a note, or a reason to leave it out."""
     if any(name.startswith("patchnotes/") and NAME.fullmatch(name.split("/")[-1]) for name in changed):
@@ -140,8 +152,8 @@ def main():
         if args.base:
             raise
         print(f"Without git, only the notes themselves are checked ({type(err).__name__})")
-    if args.base and args.base.strip("0"):  # only zeros: a new branch, nothing to compare with
-        files = unexplained(git("diff", "--name-only", f"{args.base}...HEAD").split("\n"), git("log", "--format=%B", f"{args.base}..HEAD"))
+    if base := since(args.base or ""):
+        files = unexplained(git("diff", "--name-only", f"{base}...HEAD").split("\n"), git("log", "--format=%B", f"{base}..HEAD"))
         if files:
             wrong.append("Code changed without a patch note: " + ", ".join(files[:12]) + '\nRun: python patchnotes/notes.py new "Short title"')
     print("\n".join(wrong) or f"{len(notes())} patch notes, all in order")

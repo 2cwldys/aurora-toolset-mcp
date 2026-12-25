@@ -7,6 +7,7 @@ import math
 import os
 import re
 from struct import pack as bits, unpack_from
+import subprocess
 import sys
 import tempfile
 import threading
@@ -3626,6 +3627,23 @@ endnode
         self.assertEqual(notes.late([("Docs", ["docs/USING.md"]), ("A test\n\nPatch-Notes: skip a test", [code]), *before], note), [])
         self.assertEqual(notes.late([("Finer", [shapes]), ("Faster", [code, shapes]), *before], note), [shapes, code])
         self.assertEqual(notes.late([("An old note corrected", [shapes, "patchnotes/0002-in-the-background.md"]), *before], note), [shapes])
+
+    def test_a_branch_that_was_replaced_is_compared_with_the_main_one(self):
+        sys.path.insert(0, str(Path(aurora_mcp.__file__).parent.parent / "patchnotes"))
+        import notes
+        here = {"origin/main": "bd342d2"}
+
+        def git(*args):
+            name = args[-1].removesuffix("^{commit}")
+            if name not in here:
+                raise subprocess.CalledProcessError(1, "git")
+            return here[name] + "\n"
+        with mock.patch.object(notes, "git", git), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(notes.since("7eddcbb"), "bd342d2")  # GitHub names the commit before, which is gone after a push by force
+            here["7eddcbb"] = "7eddcbb"
+            self.assertEqual(notes.since("7eddcbb"), "7eddcbb")
+            here.clear()
+            self.assertEqual([notes.since(base) for base in ("7eddcbb", "0" * 40, "")], [None] * 3)
 
     def test_docs_make_a_whole_wiki(self):
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "docs"))
