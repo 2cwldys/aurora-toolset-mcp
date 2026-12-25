@@ -58,6 +58,7 @@ WHOLE_JOBS = {"open_module", "new_area", "furnish", "place", "set_properties", "
 YES = re.compile(r"\b(yes|yep|yeah|yup|sure|ok|okay|perfect|great|good|nice|exactly|go ahead|go for it|(?:do|make|build|take|keep|use) (?:it|this|that|them)|(?:like|love) (?:it|this|that|them))\b", re.I)
 BUT = re.compile(r"\b(no|not|nope|don'?t|instead|but|except|rather|change|different|wait|stop|less|more|without|first|\w+er)\b|\?", re.I)  # with one of these it is no plain yes
 UNASKED = "NOTHING WAS MADE YET."  # so the server begins if nobody said yes to a preview
+SHALL_I = "Shall I make it as the preview shows it?"
 ASKS = re.compile(r"^\W*(?:what|which|who|where|why|when|how|is|are|was|were|does|did|do you)\b", re.I)  # a question, and no wish
 MENDS = 3              # so many things it may change after it looked at what it made
 SMALL = 28000          # tokens: a model that holds fewer gets one picture instead of two
@@ -522,7 +523,7 @@ class Agent:
         try:
             answer = await self.client.call_tool(name, args)
             if name == "make_it" and answer.is_error and UNASKED in written():  # no model decides that
-                if not await self.confirm("Shall I make it as the preview shows it?"):
+                if not await self.confirm(SHALL_I):
                     return "The user said no, so nothing was made. Ask what should be different, and preview again.", [], False
                 answer = await self.client.call_tool(name, {**args, "user_said": "yes"})
         except Exception as err:  # the server's own errors come back as answers; this is a broken connection or bad arguments

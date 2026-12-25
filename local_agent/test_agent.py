@@ -956,6 +956,32 @@ class Trials(unittest.TestCase):
         old = {"a.nss": line % b"songs", "b.nss": line % b"swords"}
         self.assertEqual(self.trials.proven.made_by(old, {**old, "c.nss": line % b"lamps", "b.nss": line % b"shields", "d.nss": b"void main() {}"}), {"lamps", "shields"})
 
+    def test_a_preview_that_waits_gets_one_yes_for_each_wish(self):
+        own = self.trials.Own(self.folder, self.data)
+        typist = self.trials.Typist([("a hall", []), ("show me a king", [], False), ("a cloak", [])], own, until=time.time() + 60)
+        client = Toolset()
+        it = type("Watched", (self.trials.Watched,), {"typist": typist})(SimpleNamespace(tags=False, sees=False, holds=9999), client, of_server("preview", "make_person", "look"), typist, Talks(self.data))
+        waiting = mock.patch.object(agent.Agent, "call", mock.AsyncMock(return_value=(f"Shown. {agent.UNASKED} Ask the user", [], True)))
+        made = mock.patch.object(agent.Agent, "call", mock.AsyncMock(return_value=("Made a hall", [], True)))
+
+        async def go():
+            said = [await typist.next()]
+            with waiting:
+                await it.call("preview", {})
+            said += [await it.confirm(agent.SHALL_I), await it.confirm("May I delete it?"), await typist.next()]  # the question of the program, others, and the yes
+            with waiting:
+                await it.call("preview", {})
+            said += [await it.confirm(agent.SHALL_I), await typist.next()]  # not twice
+            with waiting:
+                await it.call("preview", {})
+            said += [await it.confirm(agent.SHALL_I), await typist.next()]  # this one shall only be shown
+            for answer, name in ((waiting, "preview"), (made, "make_person")):
+                with answer:
+                    await it.call(name, {})
+            return [*said, await typist.next()]  # it was made, so nothing waits
+        self.assertEqual(asyncio.run(go()), ["a hall", True, False, "yes, make it", False, "show me a king", False, "a cloak", "/quit"])
+        self.assertEqual(len(typist.rows), 3)
+
     def test_what_the_model_saw_is_kept_beside_the_talk(self):
         log = self.folder / "log"
         log.mkdir()

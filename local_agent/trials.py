@@ -173,7 +173,7 @@ TRIALS = {
         ("make the inside of one of the houses", [("another area, inside", lambda old, new: len(new.areas) > len(old.areas) and any(new.inside(area) for area in new.areas)),
                                                   ("with a way there and back", lambda old, new: len(gameplay.transitions(new.files)[0]) >= 2)])],
     "tiefling": [
-        ("show me a red skinned tiefling blackguard in black armor with a purplish red glowing axe", [("only shown", lambda old, new: not new.who(".*tiefling"))]),
+        ("show me a red skinned tiefling blackguard in black armor with a purplish red glowing axe", [("only shown", lambda old, new: not new.who(".*tiefling"))], False),
         ("yes, make it, in a small dark cave", [
             ("the tiefling", lambda old, new: bool(new.who(".*tiefling"))),
             ("in armor, with an axe", lambda old, new: any(CHEST in one["worn"] and "axe" in " ".join(one["worn"].values()) for one in new.who(".*tiefling"))),
@@ -294,6 +294,7 @@ class Watched(agent.Agent):
         began, typist = time.time(), self.typist
         text, pictures, fine = await (self.kept_out(name, args) or super().call(name, args))
         typist.write(call=name, args=args, fine=fine, seconds=round(time.time() - began, 1), pictures=len(pictures), answer=text)
+        typist.waits = agent.UNASKED in text or typist.waits and not (fine and name in agent.BUILT)  # a preview, for the user's yes
         return text, pictures, fine
 
     async def shown_it(self, job):
@@ -322,15 +323,17 @@ class Watched(agent.Agent):
         return words, [], False
 
     async def confirm(self, question):
-        """Nobody sits there who could say yes"""
+        """Nobody sits there who could say yes, but whoever wishes for something wants it made as the preview shows it"""
         self.typist.write(asked=question)
-        return False
+        return question == agent.SHALL_I and self.typist.yes
 
 
 class Typist(agent.Terminal):
-    """Types the next wish when the last one is done, and looks into the module in between. until: when the whole run ends, whatever is left then counts as not done"""
+    """Types the next wish when the last one is done, and looks into the module in between. until: when the whole run ends, whatever is left then counts as not done.
+    A wish is (its words, [(check, what checks it)]), and False behind them if a preview shall stay a preview. Else it is answered with yes, once for each wish, as a user would"""
     def __init__(self, wishes, own, log=None, seconds=LONGEST, until=None):
-        self.wishes, self.own, self.log, self.seconds, self.until = list(wishes), own, log, seconds, until or time.time() + 86400
+        self.wishes, self.own, self.log, self.seconds, self.until = [(*wish[:2], wish[2] if len(wish) > 2 else True) for wish in wishes], own, log, seconds, until or time.time() + 86400
+        self.waits = self.yes = False
         self.began, self.steps, self.rows, self.timer, self.before, self.path, self.server = time.time(), 0, [], None, Built(), None, None
         super().__init__()
 
@@ -360,7 +363,7 @@ class Typist(agent.Terminal):
 
     def look(self):
         """Is it right, what was built for the wish before?"""
-        words, checks = self.wishes.pop(0)
+        words, checks, _ = self.wishes.pop(0)
         self.path = self.own.latest()
         now = Built(self.path)
         if self.log and self.path:
@@ -396,14 +399,18 @@ class Typist(agent.Terminal):
         return said
 
     async def next(self):
+        if self.timer and self.waits and self.yes and time.time() < min(self.until, self.began + self.seconds):
+            self.waits = self.yes = False
+            self.write(answered="yes, make it")
+            return "yes, make it"
         if self.timer:
             self.timer.cancel()
             await asyncio.to_thread(self.look)
         if not self.wishes or time.time() > self.until - 20:
-            self.rows += [{"wish": words, "right": {name: False for name, _ in checks}, "seconds": 0, "steps": 0, "never": True} for words, checks in self.wishes]
+            self.rows += [{"wish": words, "right": {name: False for name, _ in checks}, "seconds": 0, "steps": 0, "never": True} for words, checks, _ in self.wishes]
             await self.close_toolset()
             return "/quit"
-        self.began, self.steps = time.time(), 0
+        self.began, self.steps, self.waits, self.yes = time.time(), 0, False, self.wishes[0][2]
         self.write(wish=self.wishes[0][0])
         self.timer = threading.Timer(min(self.seconds, self.until - time.time()), lambda: self.on_escape())
         self.timer.start()
