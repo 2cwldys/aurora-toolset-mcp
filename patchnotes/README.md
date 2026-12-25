@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 176 | 2026-12-25 | [Everything in your module, one click away](0176-everything-in-your-module-one-click-away.md) |
 | 175 | 2026-12-25 | [A world in one sentence](0175-a-world-in-one-sentence.md) |
 | 174 | 2026-12-25 | [No check forgets a new folder](0174-no-check-forgets-a-new-folder.md) |
 | 173 | 2026-12-25 | [The window can become a program](0173-the-window-can-become-a-program.md) |
