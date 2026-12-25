@@ -1,13 +1,13 @@
 """Taking something over from another module, with all that belongs to it: whose it is, what comes along, what gets another name because its own is taken, and what stays behind.
 Only plans it: nothing here writes. Engine."""
 import re
+from collections import Counter
 from typing import NamedTuple
 
 from nwn import gff
 
 import filenames
 import footprint
-import palette
 import palette
 import parcel
 from creatures import text as in_words
@@ -18,6 +18,7 @@ from parcel import CODE, PARTS
 RIGHTS = re.compile(r"[^.!?\n]*\b(?:licen[sc]e\w*|copyright\w*|permission\w*|credits?|all rights|public domain|creative commons|free to use|do not (?:use|copy|edit)|may (?:not )?(?:be )?(?:use|copy|copied|edit)\w*)\b[^.!?\n]*[.!?]?", re.I)
 FACTION, NOBODY = ("FactionID", "Faction"), 0xFFFFFFFF
 GROUPS = {1: "the hostile ones", 2: "the commoners", 3: "the merchants", 4: "the defenders"}
+HOSTILE = 10  # and less: this is how the game reads what a group thinks of somebody
 FEW = 6
 
 
@@ -98,25 +99,48 @@ def planned(names, files, own, said_by_tlk=lambda n: ""):
     new_stale = {renamed.get(one, one) for one in stale}
     out = {name: data for name, data in out.items() if not (kind(name) == "ncs" and stem(name) in new_stale)}
     loose = sorted(stem(name) for name, data in out.items() if name.endswith(".nss") and f"{stem(name)}.ncs" not in out and ENTRY_POINT.search(filenames.bare(code_of(data))))
-    lost = list(dict.fromkeys(one for one in all_said if isinstance(one, tuple)))
+    lost = [one for one in all_said if isinstance(one, Side)]
     if lost:
-        joins = [f"{few(name for to, name in lost if to == group)} join {group}" for group in dict.fromkeys(group for group, _ in lost)]
-        all_said = [*(one for one in all_said if isinstance(one, str)), f"Factions that this module doesn't have: {'; '.join(joins)}. Whether they fight may change, so look at it"]
+        all_said = [*(one for one in all_said if isinstance(one, str)), f"Factions: {'; '.join(joined(lost))}. Whether they fight may change, so look at it"]
     return Plan(dict(sorted(out.items())), renamed, there, loose, [*dict.fromkeys(all_said), *left_behind(some, files, own, ties, fields)])
 
 
+class Side(NamedTuple):
+    """Somebody or something that changes its group"""
+    was: str
+    now: str
+    person: bool
+    placed: bool
+
+
 def factions(files):
-    """[(name, the number of the one that it comes from)] of a module"""
-    return [(str(one.get("FactionName")), int(one.get("FactionParentID", NOBODY))) for one in load_gff(files["repute.fac"])[0].get("FactionList") or ()] if "repute.fac" in files else []
+    """[(name, the number of the one that it comes from, what it thinks of the player: 0 to 100)] of a module"""
+    if "repute.fac" not in files:
+        return []
+    whole = load_gff(files["repute.fac"])[0]
+    thinks = {int(one["FactionID2"]): int(one["FactionRep"]) for one in whole.get("RepList") or () if int(one.get("FactionID1", NOBODY)) == 0}
+    return [(str(one.get("FactionName")), int(one.get("FactionParentID", NOBODY)), thinks.get(n, 0 if n == 1 else 50)) for n, one in enumerate(whole.get("FactionList") or ())]
 
 
 def standard(number, theirs):
-    """Which of the game's own factions one of a module comes from: 1 hostile, 2 commoner, 3 merchant, 4 defender"""
+    """Which of the game's own factions one of a module is here: 1 hostile, 2 commoner, 3 merchant, 4 defender. Who fights the player there does so here, whatever its group was made from"""
+    if number < len(theirs) and theirs[number][2] <= HOSTILE:
+        return 1
     for _ in range(20):
         if number <= 4 or number >= len(theirs):
             break
         number = theirs[number][1]
     return number if 1 <= number <= 4 else 2
+
+
+def joined(sides):
+    """How many went into which group. Who stands in an area counts there, and not once more as a blueprint"""
+    rows, placed = {}, {(one.was, one.now) for one in sides if one.placed}
+    for one in sides:
+        if one.placed or (one.was, one.now) not in placed:
+            rows.setdefault((one.was, one.now), Counter())[one.person] += 1
+    many = lambda n, one, more: [f"{n} {one if n == 1 else more}"] if n else []
+    return [f"{' and '.join(many(n[True], 'person', 'people') + many(n[False], 'thing', 'things'))} of {was} {'join' if sum(n.values()) > 1 else 'joins'} {now}" for (was, now), n in rows.items()]
 
 
 def adopted(whole, what, data, renamed, theirs, ours, said_by_tlk, said):
@@ -130,12 +154,13 @@ def adopted(whole, what, data, renamed, theirs, ours, said_by_tlk, said):
             text = said_by_tlk(value.strref)
             said.append("" if text else "Some texts stand in its .tlk, which isn't here: they will be empty")
             new = in_words(text) if text else value
-        elif key in FACTION and isinstance(value, int) and 4 < value < NOBODY:
-            name = theirs[value][0] if value < len(theirs) else ""
-            same = next((n for n, (one, _) in enumerate(ours) if one.lower() == name.lower() and name), None)
-            new = type(value)(standard(value, theirs) if same is None else same)
-            if same is None:
-                said.append((GROUPS[int(new)], name or str(value)))
+        elif key in FACTION and isinstance(value, int) and 1 < value < NOBODY:
+            name = theirs[value][0] if value < len(theirs) else str(value)
+            same = next((n for n, (one, *_) in enumerate(ours) if n > 4 < value and one.lower() == name.lower()), None)
+            if (to := standard(value, theirs) if same is None else same) != value or value > 4:
+                new = type(value)(to)
+                calm = to == 1 and same is None and value < len(theirs) and theirs[value][2] > HOSTILE
+                said.append(Side(name, GROUPS[to] + ", though that group left the player alone there" * calm if same is None else f"{ours[same][0]}, which is here too", key == "FactionID", what.strip() == "GIT"))
         touched[0] |= new is not value
         return new
     filenames.changed(whole, change)

@@ -111,6 +111,7 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 - A server with NWNX: the folder is made and its script run with a pretend Docker and a pretend server. Never with a real one.
 
 ## Not done yet
+- Which haks the look of something needs that is taken over from another module: the answer names the haks of that module, and doesn't find out which of them it is.
 - Claude giving small work to the local model while it does the larger part: planned, only when the user asks for it. [How it shall share the toolset](DEVELOPING.md#planned-a-local-helper-for-claude).
 - Choosing monsters by level for a party, start to finish.
 - Opened and read, not finished: store, encounter, door, placeable, sound, trigger, waypoint and plot wizards; Rotate Area.
