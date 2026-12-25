@@ -117,6 +117,12 @@ class OwnBlender(unittest.TestCase):
             self.assertEqual(own.python("2"), "2 in True")
         self.assertEqual(len(self.starts), 3)
 
+    def test_one_that_does_not_start_is_named_with_what_the_user_can_do(self):
+        (self.home / "bridge.py").write_text(BRIDGE.replace('text = f"Blender 5.3 pid={child.pid} (headless)"', 'text, bad = "Blender exited during startup (exit code: 1)", True'), "utf-8")
+        with self.assertRaisesRegex(ValueError, "doesn't start: Blender exited during startup.*blender.exe.*4.2 is the oldest.*rust-blender-mcp doctor.*Nothing was changed"), blender.at_work("a chest"):
+            pass
+        self.assertIsNone(blender.one)
+
     def test_beside_a_game_it_ends_and_none_is_started(self):
         with mock.patch.object(blender.time, "sleep", lambda seconds, real=time.sleep: real(min(seconds, 0.05))):
             with blender.at_work("a chest") as own:
@@ -163,6 +169,12 @@ class Found(unittest.TestCase):
                 blender.there()
             with mock.patch.object(blender, "program", lambda: "a"), mock.patch.object(blender, "bridge", lambda: None), self.assertRaisesRegex(ValueError, "npm install -g @el4cteo/rust-blender-mcp"):
                 blender.there()
+            old = Path("Blender Foundation", "Blender 3.6", "blender.exe")
+            with mock.patch.object(blender, "program", lambda: old), mock.patch.object(blender, "bridge", lambda: "b"), self.assertRaisesRegex(ValueError, "is 3.6, and 4.2 is the oldest.*newer one from blender.org"):
+                blender.there()
+            for fine in ("Blender 4.2", "Blender 5.3", "Blender 6.0", "bin"):  # another version than ours, or one that says nothing
+                with mock.patch.object(blender, "program", lambda path=Path(fine, "blender.exe"): path), mock.patch.object(blender, "bridge", lambda: "b"):
+                    self.assertEqual(blender.there()[1], "b")
         with mock.patch.object(blender.outside, "here", lambda: True), self.assertRaisesRegex(ValueError, "On Linux"):
             blender.there()
 

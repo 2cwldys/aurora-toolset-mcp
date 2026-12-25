@@ -25,12 +25,14 @@ import outside
 import progress
 import turns
 
+OLDEST = 4, 2  # the first Blender that the bridge can work in
 IDLE = 120  # seconds without work after which it ends. It starts within two
 START = 120
 MISSING = "Nothing was changed. Simple things need no Blender: make_thing makes them from a sentence."
 HOW = {"Blender": "Blender isn't installed on this computer. Ask the user to install it from blender.org, or to set BLENDER_PATH to its blender.exe, and then try again. ",
        "bridge": "The bridge to Blender, rust-blender-mcp, isn't installed on this computer. Ask the user to run these two once, and then try again: npm install -g @el4cteo/rust-blender-mcp   and   "
                  "rust-blender-mcp install. "}
+OLD = "The Blender on this computer is {}, and 4.2 is the oldest that this can work with. Ask the user to install a newer one from blender.org: both can stay side by side. "
 OWN = ("BMCP_CONNECT", "BMCP_TOKEN", "BMCP_TCP_LISTEN", "BMCP_READ_ONLY", "BMCP_SKETCHFAB_TOKEN", "BMCP_POLYPIZZA_KEY")  # what the user has set for their own Blender doesn't count for ours
 one = None  # the Blender that is open now
 door = threading.RLock()
@@ -41,10 +43,14 @@ class Stopped(ValueError):
 
 
 # ---- where they are ------------------------------------------------------------------------------------------------------------
+def number_of(path):
+    """(5, 3) of "Blender 5.3/blender.exe", or () if its folder doesn't say it"""
+    return tuple(int(n) for n in re.findall(r"\d+", Path(path).parent.name)[:2])
+
+
 def newest(folders):
     """The Blender with the highest number in some folders, "Blender 5.3/blender.exe", or None"""
-    number = lambda path: [int(n) for n in re.findall(r"\d+", path.parent.name)]
-    return max((exe for folder in folders if folder.is_dir() for exe in folder.glob("[Bb]lender*/blender.exe")), key=number, default=None)
+    return max((exe for folder in folders if folder.is_dir() for exe in folder.glob("[Bb]lender*/blender.exe")), key=number_of, default=None)
 
 
 def program(env=os.environ):
@@ -75,6 +81,8 @@ def there():
     found = {"Blender": program(), "bridge": bridge()}
     if lost := [HOW[name] for name, path in found.items() if not path]:
         raise ValueError("".join(lost) + MISSING)
+    if (number := number_of(found["Blender"])) and number < OLDEST:
+        raise ValueError(OLD.format(".".join(map(str, number))) + MISSING)
     return found["Blender"], found["bridge"]
 
 
@@ -213,7 +221,13 @@ def begun():
     program_, bridge_ = there()
     progress.say("Blender starts, without a window")
     env = {name: value for name, value in turns.inside().items() if name not in OWN} | {"BLENDER_PATH": str(program_), "BMCP_EXEC": "guarded", "BMCP_FACTORY_STARTUP": "true"}
-    own = Blender([str(bridge_)], env)
+    try:
+        own = Blender([str(bridge_)], env)
+    except (ValueError, OSError) as err:  # a fault of the installation: the user has to know which program it was
+        if isinstance(err, Stopped) and err.args[0] == not_now():
+            raise
+        raise ValueError(f"Blender doesn't start: {str(err).splitlines()[0]} It was {program_}, and 4.2 is the oldest that works. Ask the user to start it once by hand, and to run "
+                         f"rust-blender-mcp doctor, which looks for the fault. {MISSING}") from None
     threading.Thread(target=watch, args=(own,), daemon=True).start()
     return own
 
