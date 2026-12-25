@@ -4,6 +4,7 @@ import re
 
 import demands
 import moods
+import ways
 from demands import MISSING, THERE, WRONG, Demand
 
 SHADE = demands.SHADES
@@ -16,13 +17,17 @@ KINDS = {"storm": r"(?:thunder ?)?storms?|stormy|thunder|lightning", "rain": r"r
          "dark": rf"darkness|(?:in|it is|very|quite|dim and|is|are) (?:the )?(?:dark|gloomy)(?! ?(?:{SHADE}|el(?:f|ves)|\w*haired|-))|(?:dark|gloomy|murky|dim)(?= (?:\w+ )?{LAND}\b)|gloomy|gloom|dim light", "bright": rf"bright(?:ly lit)?(?= (?:\w+ )?{LAND}\b)|brightly lit|bright light|full of light"}
 CORE = re.compile(rf"(?:(?:in|on|under|during)\s+)?(?:(?:the|an?)\s+)?(?:(?:{HOW}|{SHADE})\s+(?:and\s+)?)*\b(?:{'|'.join(f'(?P<{name}>{said})' for name, said in KINDS.items())})\b(?:\s+(?:on|over|above|around) (?:the )?(?:ground|floor|water|sea|everything))?", re.I)
 
+FADES = re.compile(r"\b(?:it\s+)?(?:gets?|getting|becomes?|grows?|is)\s+darker\b(?:\s+(?:and darker|the|as|when|one|you|they|we|goes|go|gets?))*(?:\s+(?:deeper|farther|further|down|below|inside|in))*(?:\s+(?:one|you|they|we)\s+(?:goes|go|gets?)(?:\s+(?:in|down))?)?|\bthe\s+(?:deeper|farther|further)\b[^.;,]{0,20},?\s+the\s+darker\b", re.I)
+FADING = 'shape_terrain(area="AREA", steps=[{"do": "mood", "what": "dim"}]) for the first area, "dark" for the next and "pitch black" for the deepest one; in a single area, one such step for each room'
+
 DARK, BRIGHT, WARM = (200, 130), 225, 25  # of the two brightest parts of its light together, outside and inside. A house with usual light has 180, a clear day 355
 
 
 def hears(wish, so_far=()):
     """All of them get the same call: a mood that is set for the rain alone takes the evening away again"""
     taken = [(one.start, one.end) for one in so_far if one.kind in ("person", "looks", "thing")]
-    hits = []
+    hits, fades = [], [*FADES.finditer(wish)]
+    taken += [hit.span() for hit in fades]
     for hit in CORE.finditer(wish):
         begin = wish.rfind(" ", 0, hit.start(hit.lastgroup)) + 1 if any(hit.start() < b and a < hit.end() for a, b in taken) else hit.start()
         if any(begin < b and a < hit.end() for a, b in taken) or hit.lastgroup in ("night", "sunset", "sunny") and routine(wish, hit.start(), so_far):
@@ -31,7 +36,7 @@ def hears(wish, so_far=()):
             begin += re.match(r"(?:(?:in|on|under|during)\s+)?(?:(?:the|an?)\s+)?", wish[begin:hit.end()], re.I).end()
         hits.append((begin, hit.end()))
     words = ", ".join(wish[a:b] for a, b in hits)
-    return [Demand(wish[a:b], "mood", start=a, how=f'shape_terrain(area="AREA", steps=[{{"do": "mood", "what": "{words}"}}])') for a, b in hits]
+    return [Demand(wish[a:b], "mood", start=a, how=f'shape_terrain(area="AREA", steps=[{{"do": "mood", "what": "{words}"}}])') for a, b in hits] + [Demand(hit[0], "mood", start=hit.start(), how=FADING) for hit in fades]
 
 
 def kind_of(words):
@@ -101,7 +106,40 @@ def tells(kind, words, sky):
     return "" if sky.light >= BRIGHT or "light" in low and max(sky.lamps.values(), default=0) > 0.3 else "it is not bright there"
 
 
+def fading(files, areas):
+    """Whether it gets darker the deeper one goes: from one area to the next, or in the only one from its entrance on"""
+    order = ways.before(files)
+    those = sorted((area for area in areas if f"{area}.are" in files and area in order), key=order.get)
+    if not those:
+        return MISSING, "there is no area yet"
+    if len(those) > 1:
+        lights = [(order[area], bright(demands.opened(files[f"{area}.are"]))) for area in those]
+        good = all(b < a - 5 for (n, a), (m, b) in zip(lights, lights[1:]) if m > n) and lights[-1][0] > lights[0][0]
+        return (THERE, "") if good else (WRONG, f"its areas have the light {', '.join(f'{light:.0f}' for _, light in lights)} on the way down")
+    are, root = (demands.opened(files[f"{those[0]}.{kind}"]) for kind in ("are", "git"))
+    way, wide = ways.Ways(None, ways.entrances(root, those[0], files)), int(are.get("Width") or 1)
+    tiles = sorted((way.meters((n % wide + 0.5) * 10, (n // wide + 0.5) * 10), lamp(tile)) for n, tile in enumerate(are.get("Tile_List") or ()))
+    if not way.starts or len(tiles) < 4:
+        return None
+    half = len(tiles) // 2
+    near, far = (sum(light for _, light in part) / len(part) for part in (tiles[:half], tiles[-half:]))
+    return (THERE, "") if far < 0.8 * near else (WRONG, "it is as bright at the end as at the entrance")
+
+
+def lamp(tile):
+    """How bright the lamps of a tile are: the game has four of each color, from dark to bright, and black is none"""
+    return max((int(tile.get(f"Tile_{name}") or 0) % 4 + 1 if int(tile.get(f"Tile_{name}") or 0) else 0) for name in ("MainLight1", "MainLight2"))
+
+
+def bright(are):
+    """The light of an area and of its lamps in one number, only to be compared"""
+    tiles = are.get("Tile_List") or ()
+    return Sky(are).light + 20 * sum(map(lamp, tiles)) / max(1, len(tiles))
+
+
 def checks(demand, files, areas):
+    if demand.kind == "mood" and FADES.fullmatch(demand.words):
+        return fading(files, areas)
     kind = kind_of(demand.words) if demand.kind == "mood" else None
     if not kind:
         return None  # a sound, which others know

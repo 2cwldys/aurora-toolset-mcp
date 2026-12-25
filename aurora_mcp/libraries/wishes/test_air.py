@@ -79,6 +79,25 @@ class Air(unittest.TestCase):
         self.assertEqual(self.states("blue light", area(lamps=[18, 0, 0], **HOUSE)), [THERE])
         self.assertEqual(self.states("torchlight", area(lamps=[30, 0, 0], **HOUSE | dict(MoonDiffuseColor=(20, 20, 20)))), [THERE])
 
+    def test_darker_the_deeper_one_goes(self):
+        """From one area to the next as one comes to them, or in the only one from its door on"""
+        wish = "A mine. It gets darker the deeper one goes"
+        self.assertEqual([(one.words, one.kind) for one in demands.heard(wish) if one.kind == "mood"], [("It gets darker the deeper one goes", "mood")])
+        self.assertEqual([one.words for one in demands.heard("the deeper, the darker") if one.kind == "mood"], ["the deeper, the darker"])
+        def level(light, tag, to, lamps=()):
+            root, out = gff.Struct(0xFFFFFFFF), io.BytesIO()
+            root["Door List"] = gff.List([gff.Struct(8, Tag=gff.CExoString(tag), LinkedTo=gff.CExoString(to), X=gff.Float(0), Y=gff.Float(5))])
+            gff.write(out, root, b"GIT ")
+            return area(lamps, **HOUSE | dict(MoonDiffuseColor=(light, light, light), Width=len(lamps) or 1))["land.are"], out.getvalue()
+        def state(*levels):
+            files = {f"{name}.{kind}": data for name, both in levels for kind, data in zip(("are", "git"), both)}
+            return [air.checks(one, files, tuple(name for name, _ in levels))[0] for one in demands.heard(wish) if one.kind == "mood"]
+        self.assertEqual(state(("land", level(135, "up", "down")), ("below", level(20, "down", "up"))), [THERE])
+        self.assertEqual(state(("land", level(135, "up", "down")), ("below", level(135, "down", "up"))), [WRONG])
+        self.assertEqual(state(("land", level(20, "up", "down")), ("below", level(135, "down", "up"))), [WRONG])
+        self.assertEqual(state(("land", level(135, "up", "out", [3, 3, 1, 0]))), [THERE])
+        self.assertEqual(state(("land", level(135, "up", "out", [3, 0, 0, 3]))), [WRONG])
+
 
 if __name__ == "__main__":
     unittest.main()
