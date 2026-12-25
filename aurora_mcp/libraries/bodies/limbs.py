@@ -295,7 +295,7 @@ def with_more(model, name, limb, note="", colors=None, find=None):
     laid = [[float(v) for v in row[:2]] for node in seen for row in node.tables["tverts"]]
     low, high = [math.floor(min((p[k] for p in laid), default=0) + 0.02) for k in (0, 1)], [math.ceil(max((p[k] for p in laid), default=1) - 0.02) for k in (0, 1)]
     many = [max(1, b - a) for a, b in zip(low, high)]  # some heads of the game go on over the edge of their picture
-    (w, h), side = light.size, max(light.size)
+    (w, h), side = light.size, 2 ** math.ceil(math.log2(max(light.size)))  # with any other side the toolset shows a .dds on a part of the body like silver
     fields = 2 ** math.ceil(math.log2(1 + len(limb)))
     page = {"L": Image.new("L", (side * fields, side), 120), "N": Image.new("L", (side * fields, side), DYE["skin"])}
     for kind, picture in (("L", light.convert("L")), ("N", numbers)):

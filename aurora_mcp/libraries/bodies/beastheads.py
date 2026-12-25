@@ -143,7 +143,7 @@ def tooth(u, v):
 def built(form, slim=1.0, size=1.0):
     """-> [(limbs.Sheet, glb.Part)]: one picture, one surface. slim: how wide it is, less for women"""
     head = HEADS[form]
-    one, sheet = Built(head, slim), limbs.Sheet(224, 208)  # every head has one of its own in the hak
+    one, sheet = Built(head, slim), limbs.Sheet(256, 256)  # every head has one of its own in the hak
     for name, wide, paint in (("hide", 140, hide(head)), ("horn", 24, horny), ("eye", 28, eye), ("tooth", 12, tooth), ("web", 20, web_)):
         sheet.field(name, wide, paint)
     limb = limbs.Limb([(0, 0, 0), (0, 0.1, 0)], ())

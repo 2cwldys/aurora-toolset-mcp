@@ -59,6 +59,7 @@ there, any other one a thing that was there once. At an address below 00010000 t
 - Names of files have at most 16 characters, also the textures that an .mtr file names. One more, and the toolset breaks.
 - **A part of a body is silver like chrome in the toolset** (head, chest, arm, robe, own armor): its picture has another name than its model. A part may only use a picture with the
   name of its own model, `pmh0_head200.mdl` with `pmh0_head200.plt` or `.dds`, one for each part. Tails, wings, items and things may share pictures.
+  The other reason: a `.dds` whose sides are no powers of two (256 x 256 is right, 224 x 208 is not).
 - **A tail or anything else built into the skeleton of a body** (pmh0.mdl) shows, but always like chrome: the toolset gives no colors to it. Hang it on as a tail, or make it a part of the body.
 - **"ModelType for appearance not found in 2DA. This should not happen!"** (Invalid Appearance): somebody has a number for its look that appearance.2da of the module's haks doesn't have. It stands in the way of everything until `press_button("OK")`. Give that creature a look that is there. A new row lies in a gap of the table, not always at its end: take the number that change_2da told.
 - **A body of its own with longer or shorter limbs** (a number of its own in phenotype.2da): the armor of the game gapes at knees and elbows, for each part has the length of a human's. With the joints of a human all of it fits, and what the body lacks is taken from the human by itself, but no robes and cloaks: those need a copy under its own name.
