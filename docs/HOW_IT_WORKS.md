@@ -249,8 +249,9 @@ The next tool finds that stage, so "a goblet next to the king" works though the 
 windows can do says so on the stage and waits for the yes.
 
 After the yes `make_it` brings the files of the stage into the module, all of them with one import (`at_once` in `aurora_mcp.py`, `Jobs.brought` in `jobs.py`). So what is made is what was shown. Then the
-toolset's windows do what only they can: levels, templates and hit points, and people who stand there already get what came of it. A step that writes into a hak, or needs a window for all it does, is done by
-itself, in its place among the others. If the module changed meanwhile, the steps are planned once more on what is there now. If the import does nothing, all of it is made step by step, as the tools do it
+toolset's windows do what only they can: levels, templates and hit points, and people who stand there already get what came of it. What the steps want in the hak (a crown is a new head) is
+written there before that import, once for all of them, since the toolset has to open the module anew for it. A step that needs a window for all it does, or the module closed, is done by itself, in its
+place among the others, and so are the steps of a wish that writes into two haks. If the module or the hak changed meanwhile, the steps are planned once more on what is there now. If the import does nothing, all of it is made step by step, as the tools do it
 without a preview.
 
 `make_it` needs the user's yes: the page's button writes it down with the preview, and words from the chat come along as `user_said`. The local agent's

@@ -399,6 +399,26 @@ class Wishes(base.WithToolset):
         self.assertLess(text.index("Made and saved"), text.index("place by itself"))
         self.assertLess(text.index("place by itself"), text.index("OK: placeable Chair"))
 
+    def test_what_goes_into_a_hak_is_written_once_for_all_steps(self):
+        """A crown is a new head. A king with one and a lady in a new gown had the toolset opened anew twice, with a window for each of the 24 people who came with them"""
+        def crafted(lines, name, hak, *_, **__):
+            code = aurora_mcp.meant.file_name(name)
+            return aurora_mcp.Crafted({f"{code}.utp": blueprint(code, name, b"UTP "), f"{code}.mdl": b"a model"}, {}, [shelf.Thing(0, code, name, True, f"Made {name!r}, blueprint {code}.", kind="placeable")],
+                                      {0: aurora_mcp.Put("placeable", code, name, 1, 0.3, True)}, [])
+        self.enterContext(mock.patch.object(aurora_mcp, "crafted", crafted))
+        for hak, times in (("my_things", 1), ("others", 2)):  # what goes into another hak comes in by an import of its own
+            self.fine("new_area", name=f"Camp {hak}", tileset="thill", width=4, height=4)
+            self.fine("make_thing", what="a goblet", name=f"Goblet {hak}", area=f"Camp {hak}", x=5, y=5)
+            self.fine("make_thing", what="a box", name=f"Box {hak}", area=f"Camp {hak}", x=5, y=15, hak=hak)
+            self.assertEqual((len(aurora_mcp.wish.into), bool(aurora_mcp.wish.by_hand)), (times, times > 1))
+            wrote, (did, meanwhile) = [], self.importing()
+            real = aurora_mcp.brought_in
+            with meanwhile, mock.patch.object(aurora_mcp, "brought_in", lambda hak, files, *given, **more: wrote.append((hak, sorted(files))) or "In the hak." if aurora_mcp.dry is None else real(hak, files, *given, **more)), \
+                    mock.patch.object(aurora_mcp, "made_so", lambda name, values, where=(): [name]):
+                text = self.fine("make_it", user_said="yes")
+            self.assertEqual((len(did), wrote), (times, [("my_things", ["box_my_things.mdl", "box_my_things.utp", "goblet_my_things.mdl", "goblet_my_things.utp"])] if times == 1 else
+                              [("my_things", ["goblet_others.mdl", "goblet_others.utp"]), ("others", ["box_others.mdl", "box_others.utp"])]), text)
+
     def test_an_import_that_fails(self):
         self.camp()
         did, meanwhile = self.importing(fails="at once")  # nothing came of it: one by one then

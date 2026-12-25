@@ -2181,6 +2181,7 @@ def brought_in(hak, files, blueprints=None, meanwhile=None):
     if dry is not None:
         if dry is terrain.over:
             session.added(files, blueprints)
+            session.alone |= bool(meanwhile)
         else:
             dry.update(files | (blueprints or {}))
         return ""
@@ -3407,11 +3408,11 @@ def area_seen(on, plan, area, was, ground):
 
 def at_once(number, steps, seen=None):
     """The next steps of a wish with the toolset's own import, as many of them as can come in like that: the module gets what the stage has, and nothing is clicked together again. Only levels,
-    templates and hit points are left to the toolset's windows. seen: the Rehearsal of all of these steps, if there is one -> (how many were made, [what to say])"""
+    templates and hit points are left to the toolset's windows. What goes into its hak is written there before, once for all steps, for the module has to be closed for that. seen: the Rehearsal of all of these steps, if there is one -> (how many were made, [what to say])"""
     work = jobs()
     plan = work.plan()
     before = own_files()
-    if again := not seen or bool(seen.by_hand) or seen.steps != steps or seen.base != digest(before):
+    if again := not seen or bool(seen.by_hand) or seen.steps != steps or seen.base != digest(before) or bool(seen.files) and seen.stamp != rehearsal.stamp_of(seen.into):
         seen = rehearsal.Rehearsal(number, its_module(), session.front_area() or "")
         for name, given in steps:
             more = seen.twin()
@@ -3424,6 +3425,13 @@ def at_once(number, steps, seen=None):
             seen = more
     if not seen.changes:
         return 0, []
+    if seen.files:
+        try:
+            in_hak = brought_in(*seen.into, {**seen.files})
+        except (ToolError, ValueError, RuntimeError):
+            return 0, []  # one by one it says why
+        work = jobs()  # the toolset opened the module anew for that
+        plan, before = work.plan(), own_files()
     kept, shown, plan.starts = plan.drv.check.kept, {}, {**seen.starts}
     kept |= {file: data for file, data in seen.changes.items() if not file.endswith(".itp")}  # the toolset keeps the lists of its palettes itself
     todo = [(code, one.left, one.climb, one.puts, one.dyes) for code, one in seen.undone.items() if one.left or one.climb]
@@ -3436,6 +3444,7 @@ def at_once(number, steps, seen=None):
             plan.kept(f"{code}.utc", fields, kind)
             kept[f"{code}.utc"] = footprint.with_line(f"{code}.utc", kept[f"{code}.utc"], line, True) if line else kept[f"{code}.utc"]
     said = [line for words in seen.words for line in words] if again else [f"Made as shown: {seen.told()}."]  # what each step says was told then
+    said += [in_hak] if seen.files else []
     try:
         try:
             said += work.brought(plan, show=seen.front if seen.front in plan.drv.areas() else "", signed=True)
