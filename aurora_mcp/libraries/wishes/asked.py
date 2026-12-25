@@ -27,10 +27,9 @@ ALL_THEIRS = re.compile(r"\b(?:clothes|clothing|outfits?)\b", re.I)
 
 
 def rows():
-    """The creatures of the palette, so that crows are somebody, too. Without a module only trades, races and titles are known"""
-    if not hasattr(bench, "open_now") or not bench.open_now():
-        return ()
-    return palette.rows("creature", bench.own_files(), tuple(bench.module_haks()))
+    """The creatures of the palette, so that crows are somebody, too: those of the game, and of the module if one is open"""
+    now = hasattr(bench, "open_now") and bench.open_now()
+    return palette.rows("creature", bench.own_files() if now else {}, tuple(bench.module_haks()) if now else ())
 
 
 def number(words, noun):
@@ -53,14 +52,16 @@ def whole(wish, start):
 
 def somebodies(wish, creatures):
     """[(where, the words for a kind of somebody)] in their order"""
-    found = [(start, start + len(what)) for start, what, kind, *_ in wanted.spots(wish, creatures) if kind == "somebody"]
+    trade = lambda what: re.sub(rf"^(?:{FIRST}\s+)+", "", what, flags=re.I)  # a trade may take the word before it along: "six guests" as well as "wedding guests"
+    found = [(start + len(what) - len(trade(what)), start + len(what)) for start, what, kind, *_ in wanted.spots(wish, creatures) if kind == "somebody" and what not in naming.MORE]  # and somebody in the palette may be called Six
     text = wanted.NAMED.sub(wanted.blank, wanted.NOT.sub(wanted.blank, wish))
     for hit in re.finditer(rf"(?<![\w'’-]){ALSO}(?![\w'’-])", text, re.I):
         before = next((one for one in found if re.fullmatch(r"\s+", text[one[1]:hit.start()] or "-") or one[0] <= hit.start() < one[1]), None)
         if before and before[1] < hit.end():  # "a dwarf foreman" is one
             found[found.index(before)] = (before[0], hit.end())
         elif not before:
-            found.append(hit.span())
+            of = re.search(rf"(?<![\w'’-])(?!{FIRST}\s)[\w-]+\s+$", text[:hit.start()], re.I) if re.search("master|mistress", hit[0], re.I) else None  # a harbor master is no other one
+            found.append((of.start() if of else hit.start(), hit.end()))
     out = []
     for start, end in sorted(found):
         if out and wish[out[-1][1]:start].isspace() and wish[out[-1][1]:start].count("\n") == 0:  # "human priests" are a race and a trade of the same ones
@@ -75,15 +76,16 @@ def looks(wish, start, end, about):
     out, at = [], start
     if skipped := FROM.match(wish, at, end):
         at = skipped.end()
-    while at < end and (joint := JOINT.match(wish, at, end))[0].strip():
+    given = re.search(r"\b(?:give|hand)s?(?:\s+[\w'’-]+){1,5}$", wish[:start], re.I)  # "give the king a red cloak"
+    while at < end and ((joint := JOINT.match(wish, at, end))[0].strip() or given and not out):
         piece = joint.end()
         stop = STOP.search(wish, piece, end)
         own = [*OWN.finditer(wish, piece, stop.start() if stop else end)]
         shade = COLORS.match(wish, piece, end) if re.search(r"\b(?:in|wear\w*)\s*$", joint[0], re.I) else None
-        if not own and not shade:
+        if not own and not shade or re.match(r"(?:do|make|give|put|choose|add)\b", wish[piece:], re.I):  # "a cook, and do their clothes"
             break
         at = own[-1].end() if own else shade.end()  # what stands behind it is what they do: "in a red cloak talks to"
-        out.append(Demand(wish[piece:at], "looks", about=about, start=piece))
+        out.append(Demand(wish[piece:at], "looks", about=about, start=piece, how=f'make_person(name="the name of {about} who is there", who="with {wish[piece:at]}")'))
     return out
 
 
@@ -95,7 +97,9 @@ def hears(wish, so_far=()):
         one = furniture.one_of(what.lower())
         again = one in known and re.match(r"(?:the|his|her|their)\s", wish[start:end], re.I)  # who was spoken of already is nobody new
         if not again:
-            out.append(Demand(wish[start:end], "person", number(wish[start:end], what.lower()), start=start))
+            till = folk[n + 1][0] if n + 1 < len(folk) else len(wish)
+            all_of_it = re.sub(r"[\s,]*(?:\b(?:and|with|to|next to|beside|for|at|then)\b[\s,]*)*$", "", re.split(r"[.;:!?\n]", wish[start:till])[0]).replace('"', "'")  # with all that is said of them, up to whoever comes next
+            out.append(Demand(wish[start:end], "person", number(wish[start:end], what.lower()), start=start, how=f'make_person(who="{all_of_it}")'))
         known.add(one)
         last = next((old.words for old in out if old.kind == "person" and furniture.one_of(old.words.lower()).endswith(one)), wish[start:end])
         out += looks(wish, end, folk[n + 1][0] if n + 1 < len(folk) else len(wish), last)

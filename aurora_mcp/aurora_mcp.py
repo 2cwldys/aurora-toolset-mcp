@@ -47,6 +47,7 @@ import changes
 import content
 import copies
 import creatures
+import demands
 import dialogs
 import drafts
 import gameplay
@@ -239,7 +240,7 @@ calling = "", ""  # what the user said, if the client that calls now tells it, a
 def told_along(call):
     """What a client says beside its call: the user's words, which the program of a local agent sends along so that no model has to repeat them, and its own name -> (words, name)"""
     try:
-        return " ".join(str((call.request_context.meta or {}).get("wish") or "").split())[:1000], str(call.session.client_params.client_info.name)[:60]
+        return " ".join(str((call.request_context.meta or {}).get("wish") or "").split())[:6000], str(call.session.client_params.client_info.name)[:60]
     except (AttributeError, LookupError, ValueError):  # called from a test or from the server itself
         return "", ""
 
@@ -350,6 +351,7 @@ def tool(fn, library=None):
                 follow_along(given)
             said += "" if helper else phone.news(hurry=bool(fast_until)) + goes_on_beside()
             at_hand()
+            count_again()
             if said:
                 answer = [*answer, said] if isinstance(answer, list) else f"{answer}{said}"
             return answer
@@ -2036,7 +2038,8 @@ def review_area(area: str, wish: str = ""):
     remarks, share = tilesense.review(files[name], tileset, things)
     said = "\n".join(f"{'IMPORTANT' if weight == 3 else 'Question' if weight == 2 else 'Maybe'}: {text}" for weight, text in remarks[:14])
     if wish:
-        said = "\n".join((*lacking(wish, name[:-4], jobs()), *filter(None, [said])))
+        asked = demands.checked(demands.heard(wish), files, (name[:-4],))
+        said = "\n".join((*filter(None, [demands.told(asked, 6)]), *lacking(wish, name[:-4], jobs()), *filter(None, [said])))
     return [f"{said or 'Nothing stands out.'}\n{share}", picture(tilesense.draw_area(files[name], git, tileset))]
 
 
@@ -3654,6 +3657,16 @@ def open_wish():
     return wish if wish and wish.module == its_module() else None
 
 
+ledger = demands.Ledger()
+
+
+def count_again():
+    """What the user asked for is compared with what is made and shown by now, if their client tells their words"""
+    if calling[0] and not isinstance(session, rehearsal.OnStage):
+        with contextlib.suppress(OSError, ValueError):  # a file that somebody else holds just now makes no step wrong that worked
+            ledger.now(calling[0], its_module(), {**own_files(), **((one := open_wish()) and one.changes or {})})
+
+
 @contextlib.contextmanager
 def on_stage(one):
     """Meanwhile all tools find the module as this wish leaves it, and what they make stays in there -> the rehearsal.OnStage"""
@@ -4677,14 +4690,15 @@ call_as_sent = mcp._tool_manager.call_tool
 
 
 async def call_or_explain(name, arguments, *given, **more):
-    """A wrong call of a tool whose text was sent short brings the whole text, once. In the meta of an answer stands which libraries worked. A tool may be called by a name it had before"""
+    """A wrong call of a tool whose text was sent short brings the whole text, once. In the meta of an answer stands which libraries worked, and for a client that tells the
+    user's words, what of them is there by now. A tool may be called by a name it had before"""
     name, arguments, renamed = oldnames.today(name, arguments, mcp._tool_manager._tools)
     try:
         answer = await call_as_sent(name, arguments, *given, **more)
         if renamed and isinstance(answer, CallToolResult):
             answer.content = [TextContent(type="text", text=renamed), *answer.content]
-        if footprint.worked and isinstance(answer, CallToolResult):
-            answer.meta = {**(answer.meta or {}), "aurora": {"worked": [*footprint.worked]}}
+        if (footprint.worked or calling[0]) and isinstance(answer, CallToolResult):
+            answer.meta = {**(answer.meta or {}), "aurora": {"worked": [*footprint.worked]} | ({"demands": demands.plain(ledger.some)} if calling[0] else {})}
         return answer
     except ToolError as err:
         if not (text := untold.pop(name, "")):

@@ -28,12 +28,14 @@ from nwn import environ
 import agent
 import allowed
 import creatures
+import demands
 import gameplay
 import hardones
 import hakbox
 import newmodule
 import popup
 import proven
+import shelf
 import walk
 import wardrobe
 import worlds
@@ -487,9 +489,13 @@ def count(name, module):
     """What of a hard wish is in a module that anybody has built, with any model or none"""
     if name not in hardones.HARD or not Path(module).is_file():
         raise SystemExit(f"trials.py count WISH FILE.mod. The wishes: {', '.join(hardones.HARD)}" + ("" if Path(module).is_file() else f". There is no file {module}"))
-    right = hardones.found(name, Built(module))
+    built = Built(module)
+    right = hardones.found(name, built)
     missed = [words for words, fine in right if not fine]
     print(f"{hardones.counted(right)}." + (f" Missing: {', '.join(missed)}" if missed and name not in hardones.APART else ""))
+    shelf.load()
+    some = demands.checked(demands.heard(hardones.HARD[name][0]), built.files, tuple(built.areas))  # what the libraries see by themselves, beside the count by hand
+    print("What the libraries hear and find: " + (demands.told(some, 99) if name not in hardones.APART else "{} of {}.".format(*demands.counted(some))))
     return 0
 
 

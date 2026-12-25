@@ -13,7 +13,7 @@ import shelf
 shelf.load()
 import asked  # noqa: E402  the shelf knows where it stands
 
-ROWS = [{"path": ["Animals", name], "resref": name.lower(), "tab": "Standard"} for name in ("Dog", "Wolf", "Goblin")]
+ROWS = [{"path": ["Animals", name], "resref": name.lower(), "tab": "Standard"} for name in ("Dog", "Wolf", "Goblin", "Six")]
 
 
 class Asked(unittest.TestCase):
@@ -22,7 +22,7 @@ class Asked(unittest.TestCase):
             return [(one.words, one.many, one.about) for one in asked.hears(wish)]
 
     def test_who_and_how_many(self):
-        for wish, folk in (("Twelve people live there", [("Twelve people", 12)]), ("the king and his loyal servants", [("the king", 1), ("his loyal servants", 2)]), ("a dozen human priests pray", [("a dozen human priests", 12)]),
+        for wish, folk in (("Six guests", [("Six guests", 6)]), ("Twelve people live there", [("Twelve people", 12)]), ("the king and his loyal servants", [("the king", 1), ("his loyal servants", 2)]), ("a dozen human priests pray", [("a dozen human priests", 12)]),
                            ("The harbor master walks to an old beggar woman", [("The harbor master", 1), ("an old beggar woman", 1)]), ("four groups of goblins", [("four groups of goblins", 8)]),
                            ("fifteen dwarf guards and a dwarf foreman", [("fifteen dwarf guards", 15), ("a dwarf foreman", 1)]), ("at the end an ogre chief", [("an ogre chief", 1)]),
                            ("the king's throne in a tavern called The Old Knight", [])):
@@ -34,7 +34,7 @@ class Asked(unittest.TestCase):
     def test_what_they_wear_and_hold(self):
         for wish, looks in (("Two guards in blue with halberds stand at the gate", ["blue", "halberds"]), ("the general in red plate and a red cloak talks to a bard", ["red plate", "a red cloak"]),
                             ("a king with a white beard and a golden crown", ["a white beard", "a golden crown"]), ("a priestess in white prays", ["white"]), ("an elf in green and gold", ["green and gold"]),
-                            ("an ambassador from the desert in white", ["white"]), ("a smith with a hammer, who sings", ["a hammer"]), ("a guard with a dog", []), ("a maid in the kitchen", [])):
+                            ("an ambassador from the desert in white", ["white"]), ("a smith with a hammer, who sings", ["a hammer"]), ("a guard with a dog", []), ("give the king a red cloak", ["a red cloak"]), ("a maid in the kitchen", [])):
             self.assertEqual([words for words, _, about in self.heard(wish) if about], looks, wish)
         self.assertEqual(self.heard("two maids in white")[1], ("white", 1, "two maids"))
 
@@ -52,9 +52,9 @@ class Asked(unittest.TestCase):
             said = demands.heard("Two guards in blue stand at the gate")
         self.assertEqual([(one.words, one.kind) for one in said if one.kind in ("person", "looks", "")], [("Two guards", "person"), ("blue", "looks"), ("stand at the gate", "")])
 
-    def test_without_a_module_only_trades_and_races_are_known(self):
-        with mock.patch.object(asked, "bench", object()):
-            self.assertEqual([one.words for one in asked.hears("a guard with two wolves")], ["a guard"])
+    def test_animals_are_known_by_the_palette(self):
+        with mock.patch.object(asked, "bench", object()), mock.patch.object(asked.palette, "rows", lambda kind, files, haks: ROWS if (kind, files, haks) == ("creature", {}, ()) else 1 / 0):
+            self.assertEqual([one.words for one in asked.hears("a guard with two wolves")], ["a guard", "two wolves"])
 
 
 if __name__ == "__main__":

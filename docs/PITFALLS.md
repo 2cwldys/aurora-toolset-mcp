@@ -124,6 +124,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   that isn't there is told, and nothing is changed: `numbered(…, anywhere=True)`.
 - **All traps lie behind the entrance** (`snares.py`): the narrowest spot comes first, and in a corridor every spot is as narrow as the next, so the nearest ones won. `shared_out` cuts the way into as
   many parts as there are traps.
+- **"The king is there", and it is his guard** (`proof.py`): a word that stands somewhere in a name, or in the sentence that somebody was made from, is not yet who was asked for. "The King's Guard" and "a maid
+  who serves the king" are no kings, and "no guards" is only right if none is there. What no file can tell counts as open. Tests: `test_a_kings_guard_is_no_king`, `test_how_many_are_there`.
 - **"From the first chamber to the last" ends in the first one** (`roomsense.py`): people leave out what they have just said. `spelled_out` says it in full, "to the last chamber", before a sentence is
   taken apart. "To the last king" is no room: what comes behind decides.
 - **"A drunk at the bar, a cook at the stove" is one person** (`whereto.py`): a comma mostly tells more about the same one, "an old man, a farmer". If each part has a place of its own, they are two.
@@ -242,6 +244,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## Local models and other clients
 - **"make_it(1) goes on with step 1" is followed for ever** (`make_it`): advice that names the next call must name the end as well. A step that the rest needs is never left out, so after the second
   time the answer says that nobody shall call it again, and a third call touches nothing in the toolset, until something has changed or the user says so.
+- **A model says that all is done, and the cook is missing** (`agent.py`): it was told once what was missing, all in one long line, and did a part of that. Now the program asks for what the files don't
+  show, six demands at a time, in the order of making, three times and each time another way, and tells the user at the end what is still missing. Test: `test_what_is_missing_is_asked_for_in_small_groups`.
 - **A call is refused although everything in it is right** (`drafts.py`): clients send all default values along. `0`, `""` and nothing at all mean the same: not said.
 - **An answer sends a small model the wrong way** (`jobs.py`): it does the first thing that an answer names. Say what comes next, and never what could be done if all else fails.
 - **A tool that got another name is unknown to whoever still calls the old one** (`aurora_mcp.py`): old talks, saved scripts and notes keep it. Its old name gets a line in `oldnames.py`; `test_a_tool_can_be_called_by_the_name_it_had_before`.

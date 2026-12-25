@@ -161,7 +161,7 @@ on this computer, so what you add stands in the list by itself.
 
 `local_agent\hardones.py` has ten hard wishes with 24 to 50 demands each, and by hand what must be true of the saved module then. They run only when you name them: `local_agent\trials.py court`.
 `local_agent\trials.py count court "C:\...\X.mod"` counts a module that anybody else has built, with any model or none, in the same way: `31 of 32, 96 %. Missing: ...`. Of two of them only the count is
-told: whoever mends for what was missing there has no wish left that shows how it does with a new one.
+told: whoever mends for what was missing there has no wish left that shows how it does with a new one. Below it stands what the libraries themselves hear in that wish and find of it (`demands.py`).
 
 ## Which version made this
 What the MCP makes or changes gets one short line in its comment, such as `Aurora toolset MCP, update 58 | clothes 1.2 | 2026-12-25`, so that a fault can be traced to the version it came from.
