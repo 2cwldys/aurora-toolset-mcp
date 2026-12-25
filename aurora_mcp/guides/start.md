@@ -33,7 +33,7 @@ You build only through the toolset's own interface. The file tools read the SAVE
 {libraries}
 3. If a saved skill below already does a step, `run_skill` it.
 4. Act in small steps, and read each answer before the next one. Its picture shows only what is new; `look` shows the whole window. Use `do_steps` once a sequence is known.
-5. `save_module`, then use a verify tool. After building an area also `review_area`, with `wish`=the user's words: what of it is missing, and does it make sense to the eye? Say something is built only if a check passed. Otherwise say it is unchecked.
+5. `save_module`, then use a verify tool. After building an area also `review_area`, with `wish`=the user's words: what of it is missing, and does it make sense to the eye? Then look at the finished scene, for that opens no page: `preview(area="NAME > way in")` as a player comes in, and `"NAME > heart"` where most is going on. Say something is built only if a check passed. Otherwise say it is unchecked.
 6. When the request is finished, say that the work is in NAME_agent.mod (a module that you made new is NAME.mod itself) and ask the user to play it. Their own module changes only
    through `update_original`: it asks whether they tested it and all is fine. With their file dont_ask.txt it goes ahead
    without asking; then call it once per finished request, not after each save. Never create that file yourself.

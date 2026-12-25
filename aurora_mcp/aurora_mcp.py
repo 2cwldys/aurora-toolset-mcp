@@ -83,6 +83,7 @@ import tilebook
 import toolroom
 import tilesense
 import tryout
+import viewpoint
 import walk
 import wardrobe
 import whereto
@@ -2877,8 +2878,18 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
     remarks = [f"{'IMPORTANT' if weight == 3 else 'Question'}: {what}" for weight, what in tilesense.review(files[f"{area}.are"], found, reached)[0] if weight > (2 if fitted else 1) or does and not fitted][:5]
     if any(note.startswith("NOT POSSIBLE") for note in plan.notes):
         remarks.append(f"All else is in the plan. Give only those again, elsewhere: preview(number={recipes.next()}, things=[...]).")
-    on = stage_for(own=files)
-    if seen:
+    on, more = stage_for(own=files), {}
+    if of_all := re.fullmatch(r"(heart|way in)\b\W*(.*)", seen, re.I | re.S):  # the finished scene, without anybody having to know from where it is seen best
+        there, ground = viewpoint.standing(git), walk.Walk(files[f"{area}.are"], found, module_haks())
+        more["heart"] = viewpoint.heart(there, of_all[2])
+        stands = viewpoint.way_in(load_gff(files["module.ifo"])[0], area, git, ground, more["heart"]["at"][:2]) if of_all[1].lower() == "way in" else ground.look_out(*more["heart"]["at"][:2])
+        if not stands:
+            raise ToolError(f"{area} has no way in yet. preview(area=\"{area} > heart\") shows the middle of what goes on there.")
+        if of_all[1].lower() == "way in":
+            del more["heart"]
+            down = 14  # flat enough to see the room, and not only the floor before one's feet
+        text.append(viewpoint.told(there))
+    elif seen:
         if spot := re.fullmatch(r"([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*(.+))?", seen):
             x, y = float(spot[1]), float(spot[2])
             stands = walk.Walk(files[f"{area}.are"], found, module_haks()).look_out(x, y, plan.bearing(area, "creature", spot[3], (x, y)) if spot[3] else None)
@@ -2888,7 +2899,7 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
     if fitted and not seen and plan.layouts:  # the room as one sees it who comes in
         frame = list(plan.layouts.values())[-1].frame
         stands = walk.Walk(files[f"{area}.are"], found, module_haks()).look_out(*frame.at(max(1.5, frame.long * 0.22), 0), frame.way("ahead"))
-    more = {"number": recipes.next(), "person": on.person()} if does else {"where": f"{now().module.name}"} if session else {}
+    more |= {"number": recipes.next(), "person": on.person()} if does else {"where": f"{now().module.name}"} if session else {}
     if found.interior:  # so that a tag there knows its room
         more["rooms"] = following.rooms_of(plan, area)
     if phone.on and not seen:
@@ -2972,7 +2983,7 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
     what: the sentence for make_person or make_thing, with name as there; each line is one of them, side by side. Or the name of anything there is: creature,
     placeable, item, door, model, area, tileset, or building of tileset.
     area with steps as in shape_terrain and things as in place: a plan. A new area: tileset and size [wide, high] in tiles as well, area is its name. number: go on with
-    that plan, and give only what is new. area "NAME > DOOR" or "NAME > x, y, north" (meters): what a player sees there.
+    that plan, and give only what is new. area "NAME > DOOR" or "NAME > x, y, north" (meters): what a player sees there, "NAME > way in", "NAME > heart": the finished scene.
     tool with values: what new_area, furnish, make_placeable, make_item, make_armor, make_monster, change_armor, edit_blueprint, change_tileset or build_into would make.
     wait: at most so many seconds for the user's answer.
 
@@ -2996,7 +3007,8 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
     if does:
         recipes.add(number, scene, title, does)
     hurry = bool(session and getattr(session.desktop, "fast", False))
-    shot, said = page.show(scene, how="" if hurry or phone.on else settings.of("preview"))
+    finished = bool(re.search(r">\s*(?:heart|way in)\b", area, re.I))  # only the agent looks once more at what it made: no page opens for that
+    shot, said = page.show(scene, how="" if hurry or phone.on else "off" if finished else settings.of("preview"))
     text = [*text, *([said] if said else []), *(phone.preview(scene) if phone.on and not hurry else [])]
     if does:
         text.append(f"Only shown, nothing is made. " + (f"make_it({number}) makes it." if free_to_make() else f"Ask the user whether you shall make it like that. After their yes: make_it({number}, user_said=\"their words\")."))

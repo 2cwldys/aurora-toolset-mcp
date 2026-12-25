@@ -7,6 +7,7 @@ import io
 import json
 import math
 import os
+import re
 import shutil
 import struct as raw_bytes
 import subprocess
@@ -455,6 +456,9 @@ class Scenes(Tried):
         seen = self.scene(on.area("yard", "Yard", are, {}, tileset, (4, 5, 0, 90), 24))
         self.assertEqual((seen["eye"], seen["shot"]), ([4, 5, 0, 90, 24, 13], [960, 600]))  # from behind somebody who stands there
         self.assertEqual([(thing["at"], thing["turn"]) for thing in seen["things"] if thing["model"] == "models/somebody.glb"], [([4, 5, 0], 90)])
+        middle = {"at": [4, 5, 0], "points": [[4, 5, 1]]}
+        seen = self.scene(on.area("yard", "Yard", are, {}, tileset, (4, 5, 0, 90), 24, heart=middle))
+        self.assertEqual((seen["heart"], [thing for thing in seen["things"] if thing["model"] == "models/somebody.glb"]), (middle, []))  # the page looks for the best spot, and nobody else stands there
         for stands, many in ((None, 2), ((4, 5, 0, 90), 3)):  # rock with nothing in it is left out when one looks from above, but hides what is behind it from a player
             on = self.stage(files)
             on.creature = lambda fields, moves=(): scenes.Piece({"model": "models/somebody.glb"}, (0, 0, 0), (1, 1, 2), [], [])
@@ -822,6 +826,14 @@ class Pages(Tried):
         with mock.patch.object(browser.shutil, "which", lambda name: None):
             self.assertEqual(browser.server(self.folder)[0], sys.executable)
 
+    def test_no_method_of_the_page_hides_another(self):
+        """JavaScript takes the last of two with one name and says nothing. A second clear() of the stage broke every preview"""
+        for path in (HERE / "page").glob("*.js"):
+            for text in re.split(r"(?m)^(?:export )?class ", path.read_text("utf-8"))[1:]:
+                names = re.findall(r"(?m)^  ((?:static |async |get |set )*\w+)\([^\n]*\{\r?$", text)
+                self.assertTrue(names, path.name)
+                self.assertEqual([name for name in {*names} if names.count(name) > 1], [], path.name)
+
     @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
     def test_the_scripts_of_the_page_can_be_read(self):
         for path in [HERE / "server.mjs", *(HERE / "page").glob("*.js")]:
@@ -949,6 +961,21 @@ class Follows(Planned):
         rows = [thing("King Aldric"), *[thing("Guard")] * 2, *[thing(f"Servant {n}") for n in range(6)], thing("Fire", "sound"), thing("Waypoint", "waypoint")]
         self.assertEqual(changes.counted(rows), "King Aldric, Servant 0, Servant 1, 2 × Guard and 6 more")
         self.assertEqual(changes.counted(rows[-2:]), "sound Fire, Waypoint")
+
+    def test_the_finished_scene_is_looked_at_without_a_page(self):
+        seen, shows, there = [], [], [("creature", "King", 12.0, 14.0, 0.0)]
+        stage_ = mock.Mock(area=lambda *args, **more: seen.append((args[5:7], more)) or "scene-1", person=lambda: "models/p.glb")
+        ground = lambda *_: mock.Mock(look_out=lambda x, y, way=None: (x, y, 0, 90))
+        files = {**self.plan.drv.check.files(), "module.ifo": b""}
+        ifo, load = {"Mod_Entry_Area": self.plan.area("Old Mill"), "Mod_Entry_X": 5, "Mod_Entry_Y": 6}, aurora_mcp.load_gff
+        with (mock.patch.multiple(aurora_mcp, tileset_named=lambda name: self.set, stage_for=lambda **_: stage_, module_haks=lambda: [], own_files=lambda: files, load_gff=lambda data: (ifo, b"IFO ") if data == b"" else load(data),
+                                  page=mock.Mock(show=lambda scene, how="browser": shows.append(how) or (None, ""))),
+              mock.patch.object(aurora_mcp.viewpoint, "standing", lambda git: there), mock.patch.object(aurora_mcp.walk, "Walk", ground)):
+            said = [aurora_mcp.preview(area=f"Old Mill > {where}")[0] for where in ("way in", "heart: a mill with a king")]
+        self.assertEqual(shows, ["off", "off"])
+        self.assertTrue(all("People there: 1 King" in text for text in said), said)
+        self.assertEqual([(spot, down) for (spot, down), _ in seen], [((5, 6, 0, 90), 14), ((12, 14, 0, 90), 38)])
+        self.assertEqual(["heart" in more for _, more in seen], [False, True])
 
     def test_a_plan_shows_what_it_adds(self):
         files, scenes_ = dict(self.plan.drv.check.files()), []

@@ -67,6 +67,13 @@ really ran, and sends it back for what is missing.
 **If the model makes a slip, you won't notice.** Small models sometimes write a step with a word missing, and Ollama then refuses the whole answer. The agent reads from the model's own
 words what it meant, and goes on. If nobody can read it, the model writes it again. What you asked for is never dropped.
 
+**A window of the toolset that asks something stops nothing.** The program puts the question to the model at once, by itself and with the window's own buttons as the only answers, presses the button and lets the job
+go on. If something could be deleted or overwritten, it asks you.
+
+**It looks at what it built.** When a new place is finished, the program takes two pictures of it through the previewer: what a player sees who comes in, and the middle of what goes on there. The model compares them
+with your wish and mends at most three things. Nothing opens for that. With `AURORA_LOOK=off` in the environment it doesn't look. If you have the [preview page](USING.md#see-it-before-it-is-made) in your browser, it opens
+with the first new area and then follows the building.
+
 **It can use everything that Claude can.** About 30 tools are always in front of it, so a small model isn't buried in them. The others open by themselves when your words or an answer need them.
 
 **A slow model waits while you type,** so it doesn't build on what you are about to change. After 20 seconds without a key it goes on.
