@@ -134,6 +134,32 @@ class People(base.WithToolset):
         self.assertEqual(people.lines_of("Name: Grim\nRace: Dwarf\n- Armor: black"), ["Name: Grim, Race: Dwarf, Armor: black"])
         self.assertEqual(people.lines_of("Grim: a smith\n2. Marta: a cook; a guard"), ["Grim: a smith", "Marta: a cook", "a guard"])
 
+    def test_all_words_for_clothes_dress_somebody(self):
+        who = self.society()
+        for sentence, wears in (("a king in a crimson robe", "crimson Conjurer's Robe"), ("a cultist in crimson_robe", "crimson Cleric's Robe"), ("a judge in black regalia", "black Noble Outfit"), ("a man in a scarlet kimono", "scarlet Conjurer's Robe"), ("a cook in a white apron", "white Commoner's Tunic"),
+                                ("a man in green livery with gold trim", "green commoner's outfit with gold trim"), ("a man in brown overalls", "brown Commoner's Tunic"), ("a man in a red waistcoat", "red Commoner's Tunic"), ("a man in a kilt", "Commoner's Tunic"), ("a man in a black tuxedo", "black commoner's outfit")):
+            one = who(sentence)
+            self.assertEqual((one.wears[0].lower(), one.unused), (wears.lower(), []), sentence)
+        self.assertEqual(who("a woman in a blue shirt, mending a net").wears[0], "blue Conjurer's Robe")  # in the game's tunic she stood there half naked
+        king = who("a king in golden plate armor with crimson robes")  # only one of them can be worn
+        self.assertEqual((king.wears[0], king.unused), ("golden plate armor with crimson cloth", []))
+        self.assertIn("'crimson robe': over armor nothing else can be worn, so the cloth of its armor is crimson", king.told)
+
+    def test_two_of_a_trade_are_two_people(self):
+        """"Fisherman: a man ..." and "Fisherman: a woman ..." were refused in one call, and in two calls the second made a woman of the first"""
+        said, files = self.tool("Guard: a man in blue armor\nGuard: a woman in a red robe")
+        self.assertEqual(sorted((name, int(one["Gender"])) for name, one in files.items() if name.endswith(".utc")), [("guard.utc", 0), ("guard2.utc", 1)], said)
+        who, there = self.society(), {name: data for name, data in self.tool_files.items() if name.endswith(".utc")}
+        self.assertEqual((who("Guard: a woman in green", {"guard.utc": there["guard.utc"]}).base != "", who("Guard: a man in green", there).code), (True, "guard"))  # the same man in other clothes
+        self.assertEqual(who("Guard: in green", there).code, "guard")
+
+    def test_a_garment_that_nobody_knows_leaves_the_person(self):
+        who = self.society()
+        with mock.patch.object(people.Sentence, "fits", lambda self, phrase: "robe" not in phrase.lower()):
+            one = who("a cook in a crimson robe with a red cloak")
+        self.assertEqual((one.title, one.unused), ("Cook", ["crimson Conjurer's Robe"]))  # said, and in the clothes of a cook
+        self.assertEqual(one.wears[:2], [who("a cook").wears[0], "red cloak"])
+
     def tool(self, who, **more):
         """make_person as the server has it, with every library on the shelf. The module is a plan"""
         self.society()
@@ -141,6 +167,7 @@ class People(base.WithToolset):
         with mock.patch.object(aurora_mcp, "jobs", lambda: plan), mock.patch.object(aurora_mcp, "own_files", lambda: dict(plan.drv.check.files())), mock.patch.object(aurora_mcp, "module_haks", list), \
                 mock.patch.object(aurora_mcp, "shown", lambda text: [text]), mock.patch.object(base.palette, "rows", lambda kind, *_: self.rows if kind == "item" else self.beings if kind == "creature" else []):
             said = aurora_mcp.make_person(who, **more)
+        self.tool_files = plan.drv.check.files()
         return "\n".join(str(getattr(one, "text", one)) for one in said), {name: module_check.load_gff(data)[0] for name, data in plan.drv.check.files().items()}
 
     def test_make_person_makes_two(self):

@@ -1050,7 +1050,8 @@ def drawn(land, words, box):
     if x2 - x1 < 2 or y2 - y1 < 2:
         raise ValueError("Rooms need at least 2 x 2 tiles")
     if stands := sorted({name for (x, y), name in land.fixed.items() if x1 <= x < x2 and y1 <= y < y2}):
-        raise ValueError(f"{', '.join(stands)} stands there. If these rooms are to go, the steps are {json.dumps([{'do': 'remove', 'tiles': sorted({name: [x, y] for (x, y), name in sorted(land.fixed.items(), reverse=True) if name in stands}.values())}, {'do': 'rooms', 'what': words}])}. Else give a box without buildings and features")
+        all_that = sorted({*map(tuple, land.remove), *land.one_tile_each(x1, y1, x2, y2)})  # with what goes already: a small model sent only what was named last, and got the rest as the next answer, in turns
+        raise ValueError(f"{', '.join(stands)} stands there. If these rooms are to go, the steps are {json.dumps([{'do': 'remove', 'tiles': all_that}, {'do': 'rooms', 'what': words}])}. Else give a box without buildings and features")
     wish, names = Wish(words, tileset, (x2 - x1) * (y2 - y1)), {}
     for what in tileset.crossers:
         names[what.lower()] = names[tileset.called.get(what.lower(), what).lower()] = what.lower()

@@ -70,17 +70,16 @@ words what it meant, and goes on. If nobody can read it, the model writes it aga
 **A window of the toolset that asks something stops nothing.** The program puts the question to the model at once, by itself and with the window's own buttons as the only answers, presses the button and lets the job
 go on. If something could be deleted or overwritten, it asks you.
 
-**It looks at what it built.** When a new place is finished, the program takes two pictures of it through the previewer: what a player sees who comes in, and the middle of what goes on there. The model compares them
-with your wish and mends at most three things. Nothing opens for that. With `AURORA_LOOK=off` in the environment it doesn't look. If you have the [preview page](USING.md#see-it-before-it-is-made) in your browser, it opens
-with the first new area and then follows the building.
+**It looks at its own work.** When a new place is all shown, the program takes two pictures of it through the previewer: what a player sees who comes in, and the middle of what goes on there. The model compares them
+with your wish and mends at most three things, before you are asked. Nothing opens for that. With `AURORA_LOOK=off` in the environment it doesn't look.
 
 **It can use everything that Claude can.** About 30 tools are always in front of it, so a small model isn't buried in them. The others open by themselves when your words or an answer need them.
 
 **A slow model waits while you type,** so it doesn't build on what you are about to change. After 20 seconds without a key it goes on.
 A quick one, under 4 seconds an answer, just keeps working.
 
-**See it first:** "show me a black box with an X lattice" opens it in your browser before anything is made. "Make it", there or here, then makes exactly that; without your yes nothing is made.
-Put numbered tags on the page and say "make my 2nd tag darker": it knows what you mean. More in
+**See it first:** what is new appears in your browser before anything is made, all of your wish together. Then the program asks once: "Shall I make it as the preview shows it?" Say yes, there or here,
+and it is made. Say what should be different, and only that changes. "Forget it" drops it. Without your yes nothing is made, whatever the model believes. Put numbered tags on the page and say "make my 2nd tag darker": it knows what you mean. More in
 [Using it](USING.md#see-it-before-it-is-made).
 
 **Fast mode:** say "quickly", "fast mode" or "autopilot" in your request, or type `/fast` before it. The program itself listens for these words, so it works

@@ -16,6 +16,7 @@ import hakbox
 
 FIRST = 0x1000000  # the texts of a module's own .tlk are counted from here
 MARK = hakbox.MARK  # one of the texts of our own files says so: only those are changed
+over = {}  # {"name.tlk": bytes} that counts more than the file while a wish is only shown, as in terrain.py
 
 
 def path_of(name):
@@ -32,8 +33,19 @@ def _read(path, _):
     return () if len(data) < 60 else tuple(tlk.read(io.BytesIO(data))[0])
 
 
+@functools.lru_cache(4)
+def _taken(data):
+    return tuple(tlk.read(io.BytesIO(data))[0])
+
+
+def is_there(name):
+    return f"{name}.tlk" in over or path_of(name).is_file()
+
+
 def read(name):
     """All texts of a .tlk, () if there is none"""
+    if (data := over.get(f"{str(name).lower()}.tlk")):
+        return _taken(data)
     path = path_of(name)
     return _read(path, path.stat().st_mtime_ns) if name and path and path.is_file() else ()
 
@@ -55,16 +67,16 @@ class Talk:
     """The .tlk to write into. used: the one the module uses, if any. hak: whose name a new one gets"""
     def __init__(self, used, hak):
         used, hak = str(used or "").lower().removesuffix(".tlk"), hakbox.own_name(hak)
-        if used and not path_of(used).is_file():
+        if used and not is_there(used):
             raise ValueError(f"The module uses {used}.tlk, which isn't in the game's tlk folder. Put it there first: without it nobody knows its texts. Nothing was changed.")
         self.copy_of = ""
         if used and is_ours(used):
             self.name = used
         else:
             self.name, self.copy_of = hak if hak != used else f"{hak[:12]}_own", used
-        if not self.copy_of and path_of(self.name).is_file() and not is_ours(self.name):
+        if not self.copy_of and is_there(self.name) and not is_ours(self.name):
             self.name = f"{hak[:12]}_own"
-        there = [*read(self.name)] if path_of(self.name).is_file() else []
+        there = [*read(self.name)] if is_there(self.name) else []
         self.new_to_module = self.name != used
         if self.copy_of:
             theirs = [*read(self.copy_of)]
@@ -87,11 +99,16 @@ class Talk:
         self.changed = True
         return FIRST + len(self.texts) - 1
 
+    def data(self):
+        """The whole file as it is to be"""
+        out = io.BytesIO()
+        tlk.write(out, [one if isinstance(one, tlk.Entry) else tlk.Entry(one) for one in self.texts], Language.ENGLISH)
+        return out.getvalue()
+
     def save(self, backups=None):
         """Writes it -> its path. An older version goes to the backups"""
-        path, out = path_of(self.name), io.BytesIO()
-        tlk.write(out, [one if isinstance(one, tlk.Entry) else tlk.Entry(one) for one in self.texts], Language.ENGLISH)
-        if [str(one) for one in tlk.read(io.BytesIO(out.getvalue()))[0]] != [str(one) for one in self.texts]:
+        path, data = path_of(self.name), self.data()
+        if [str(one) for one in tlk.read(io.BytesIO(data))[0]] != [str(one) for one in self.texts]:
             raise RuntimeError(f"{path.name} did not read back as it was written. Nothing was changed.")
         path.parent.mkdir(parents=True, exist_ok=True)
         if path.is_file() and backups:
@@ -103,7 +120,7 @@ class Talk:
                 old.unlink(missing_ok=True)
         partial = path.with_name(path.name + ".partial")
         try:
-            partial.write_bytes(out.getvalue())
+            partial.write_bytes(data)
             partial.replace(path)
         except PermissionError:
             raise ValueError(f"{path.name} is in use by the toolset or the game. close_toolset, then call this again.") from None

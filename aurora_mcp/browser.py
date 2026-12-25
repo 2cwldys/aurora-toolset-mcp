@@ -269,7 +269,7 @@ class Browser:
 class Recipes:
     """What it takes to make each preview, so that nobody sends it twice. In a file: the user may come back to one tomorrow"""
     def __init__(self, path, most=60):
-        self.path, self.most = Path(path), most
+        self.path, self.most, self.now = Path(path), most, 0  # now: the number of a wish that goes on
 
     def all(self):
         try:
@@ -278,19 +278,25 @@ class Recipes:
             return []
 
     def next(self):
-        return max((one["number"] for one in self.all()), default=0) + 1
+        return self.now or max((one["number"] for one in self.all()), default=0) + 1
 
-    def add(self, number, scene, title, steps, print_=""):
-        """steps: [[a tool, what it is called with]]. print_: of a script, as it was shown"""
+    def add(self, number, scene, title, steps, scenes=()):
+        """steps: [[a tool, what it is called with]]. scenes: all that show it. A wish that has more steps now keeps its number, but a yes was only for what it had then"""
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps([*self.all(), {"number": number, "scene": scene, "title": title, "steps": steps, **({"print": print_} if print_ else {})}][-self.most:], ensure_ascii=False), "utf-8")
+        rows = [one for one in self.all() if one["number"] != number] + [{"number": number, "scene": scene, "title": title, "steps": steps, "when": round(time.time()),
+                                                                          **({"scenes": [*scenes]} if scenes else {})}]
+        self.path.write_text(json.dumps(rows[-self.most:], ensure_ascii=False), "utf-8")
 
     def agree(self, number, words=""):
         """The user said yes to this one"""
         rows = [{**one, "yes": words or "yes"} if one["number"] == number else one for one in self.all()]
         self.path.write_text(json.dumps(rows, ensure_ascii=False), "utf-8")
 
+    def note(self, number, **what):
+        """Writes down what became of it: done, so many of its steps are made, or made, all of them"""
+        self.path.write_text(json.dumps([{**one, **what} if one["number"] == number else one for one in self.all()], ensure_ascii=False), "utf-8")
+
     def get(self, number=0, scene=""):
         """The one with this number or scene, or the last one. None if there is none"""
-        found = [one for one in self.all() if (one["scene"] == scene if scene else one["number"] == number if number else True)]
+        found = [one for one in self.all() if (scene in (one["scene"], *one.get("scenes", ())) if scene else one["number"] == number if number else True)]
         return found[-1] if found else None

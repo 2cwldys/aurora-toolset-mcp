@@ -7,7 +7,7 @@ Say it in words, the plan is made for you: chambers, passages, doors, stairs, li
 | What lies behind a house, a cave mouth, a crypt | `new_area("Old Cave", inside_of="millbrook > Cave")`. Tileset, size, rooms, mood, both doors and the link come by themselves; what you give yourself counts more |
 | The level below or above | `new_area("Deep Cave", inside_of="old_cave > Stairs Down")` |
 | Rooms, mood or light in an area that is there | `shape_terrain(area, [{"do": "rooms", "what": "..."}, {"do": "mood", "what": "..."}, {"do": "light", "what": "red glow", "room": 3}])` |
-| To see it first | `preview(tool="new_area", values={"name": ..., "rooms": ..., "mood": ...})`, then `make_it(number)` |
+| To see it first | Nothing to do: `new_area` only shows it, and `make_it(number)` makes it after the user's yes |
 | To see it as a player does | `preview(area="Old Cave > Stairs Down")` from before a building or door, `preview(area="Old Cave > 45, 32, north")` from a spot in meters |
 
 Several doors of that name? The answer lists them: "millbrook > House at 55, 25". A door's tag works as well.

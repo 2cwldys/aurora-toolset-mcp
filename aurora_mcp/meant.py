@@ -139,8 +139,9 @@ class Sorting:
     def is_somebody(self, what):
         if not what or not shelf.FOLK or not (folk := shelf.folk()).is_somebody(what, self.rows("item"), self.rows("creature"), self.files, self.haks):
             return False
-        last = words(what).split()[-1]  # "King Aldric" is somebody, but not "Guard Tower"
-        return bool(re.search(rf"(?:{folk.beings(self.haks)})$", words(what), re.I)) or not (role_of(last) or tilebook.find(self.land.set, last) or self.best(self.rows("placeable"), [last], lambda row: row["path"]))
+        said = words(re.split(r"[:;,(]", what)[0]) or words(what)  # "Fisherman: a man mending a net" is no net
+        last = said.split()[-1]  # "King Aldric" is somebody, but not "Guard Tower"
+        return bool(re.search(rf"(?:{folk.beings(self.haks)})$", said, re.I)) or not (role_of(last) or tilebook.find(self.land.set, last) or self.best(self.rows("placeable"), [last], lambda row: row["path"]))
 
     def is_building(self, what, sure):
         """sure: the call says so"""
@@ -169,6 +170,9 @@ class Sorting:
             other = self.job.right_kind(kind, what)
             if other == kind and self.is_somebody(what):
                 return "somebody", ""
+            if other == kind == "item" and (code := suited(what, self.style, bool(self.land.set.interior))) and not code.startswith(("nw_door", "nw_way")):  # a white rose is nothing to carry in the game, but stands in a vase
+                self.said[f"No item is called {what!r}, so {code} was placed, which stands there and can't be taken"] = None
+                return "placeable", code
             return (other, self.taken(other, what)) if other != kind else (kind, what)
         if others or words(row["path"][-1]) != words(what.split(">")[-1]) and row["resref"].lower() != what.lower():
             self.said[told(what, row, others)] = None

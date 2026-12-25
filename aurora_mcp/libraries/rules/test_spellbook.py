@@ -284,6 +284,15 @@ class Texts(Made):
         again.save(self.dir / "old")
         self.assertEqual((owntext.text("zz_mine", a), len(list((self.dir / "old").iterdir()))), ("Fire Burst", 1))
 
+    def test_texts_count_before_they_are_a_file(self):
+        talk = owntext.Talk("", "zz_mine")
+        number = talk.add("Ice Burst")
+        with mock.patch.object(owntext, "over", {"zz_mine.tlk": talk.data()}):  # so while a wish is only shown
+            self.assertEqual((aurora_mcp.module_tlk(), owntext.text("zz_mine", number)), ("zz_mine", "Ice Burst"))
+            again = owntext.Talk("zz_mine", "other")  # the next spell goes on in the same one
+            self.assertEqual((again.name, again.add("Ember Rain"), again.copy_of), ("zz_mine", number + 1, ""))
+        self.assertEqual((owntext.text("zz_mine", number), [*self.dir.iterdir()]), ("", []))
+
     def test_a_trial_run_has_a_talk_of_its_own(self):
         with mock.patch.dict("os.environ", {"AURORA_TRIAL_HAK": "zz_own"}):
             self.assertEqual([owntext.Talk("", hak).name for hak in ("my_things", "zz_mine")], ["zz_own", "zz_mine"])
@@ -319,6 +328,8 @@ class Tool(Made):
         with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(hakbox, "hak_path", lambda name: self.dir / f"{name}.hak"), aurora_mcp.only_tried() as files:
             self.assertIn("Made the spell Fire Bolt", shelf.called("make_rule").do("a fire spell"))
         self.assertIn("spells.2da", files)
+        with mock.patch.object(owntext, "over", files):
+            self.assertIn("Fire Bolt", [str(text) for text in owntext.read(aurora_mcp.module_tlk())])  # its name, for whoever shall know it
         self.assertEqual(list(self.dir.iterdir()), [])
 
     def test_preview_shows_what_the_tool_would_make(self):

@@ -59,10 +59,10 @@ class Still:
 
 
 class Plan(Jobs):
-    """files: those of the module, haks: its haks. What is made on the way is in self.drv.check.files() afterwards"""
-    def __init__(self, files=None, haks=(), tileset=None):
+    """files: those of the module, haks: its haks, driver: a Still that has the files already. What is made on the way is in self.drv.check.files() afterwards"""
+    def __init__(self, files=None, haks=(), tileset=None, driver=None):
         self.its_haks, self.set = tuple(haks), tileset or (lambda name: tilebook.load(name, self.its_haks))
-        super().__init__(Still(files or {}), lambda area: self.set(self.drv.check.fields(f"{area}.are", "Tileset")), None)
+        super().__init__(driver or Still(files or {}), lambda area: self.set(self.drv.check.fields(f"{area}.are", "Tileset")), None)
         self.shaped, self.layouts = None, {}  # the last ground that was planned, {(area, number of a room): how it was furnished}
 
     def haks(self):

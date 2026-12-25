@@ -190,8 +190,13 @@ def game_file(name, haks=()):
     return found_file(name, haks)[0]
 
 
+over = {}  # {file: bytes} that counts more than any hak while a wish is only shown, see rehearsal.py
+
+
 def found_file(name, haks=()):
     """-> (its contents, where it is from)"""
+    if name in over:
+        return over[name], "what is only shown so far"
     for hak in haks:
         path = Path(environ.resolve_alias(environ.Alias.HAK)) / f"{hak}.hak"
         if path.is_file():
