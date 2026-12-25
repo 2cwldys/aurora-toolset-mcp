@@ -16,6 +16,7 @@ from nwn import erf, gff
 from nwn.types import FileMagic
 
 import arrange
+import footprint  # noqa: E402
 import aurora_mcp
 import furniture
 import handover
@@ -30,6 +31,7 @@ import space
 import test_insides as world
 import tilesense
 import walk
+import worlds
 import whole
 from module_check import load_gff, read_module
 from terrain import TILE
@@ -187,6 +189,15 @@ class Furnishing(unittest.TestCase):
             x, y, way = layout.room.doors[0]
             self.assertEqual(way, layout.frame.ahead, words)
             self.assertLess(layout.frame.of(x, y)[0], 0.3 * layout.frame.long, words)
+
+    def test_furniture_belongs_to_the_users_world(self):
+        plan, area, _ = self.planned("one large chamber, empty")
+        ground, tiles = walk.Walk(plan.drv.check.kept[f"{area}.are"], world.CAVE), plan.shaped.rooms[self.largest(plan)]
+        style = lambda words, *lines: interiors.furnish(ground, tiles, (), words, store=furniture.Store()).style
+        self.assertEqual(style("a tavern"), "plain")
+        with mock.patch.object(worlds, "now", lambda area="": worlds.World("test", worlds.lines_in("people are dwarves"))):
+            self.assertEqual((style("a tavern"), style("a poor tavern")), ("dwarf", "poor"))  # what was said itself counts more
+        worlds.taken.clear()
 
     def test_every_kind_of_room_in_every_style(self):
         plan, area, _ = self.planned("one large chamber, empty")
@@ -565,6 +576,14 @@ class Tools(unittest.TestCase):
             self.assertRegex(said, room)
         stands = load_gff(self.there["thekingshall.git"])[0]["Placeable List"]
         self.assertGreater(len(stands), 20)
+
+    def test_the_area_says_that_rooms_made_it(self):
+        with footprint.by(None):  # as each call of a tool begins
+            aurora_mcp.new_area("The King's Hall", "tcave", 10, 10, rooms="a royal dining hall, a kitchen")
+            self.assertEqual([one.split()[0] for one in footprint.worked], ["rooms"])
+        self.assertRegex(footprint.found(self.there["thekingshall.are"]), r"\| rooms [\d.]+ \|")
+        with footprint.by(None):
+            self.assertEqual(footprint.worked, {})
 
     def test_furnish_changes_a_room_that_is_there(self):
         aurora_mcp.new_area("The Mine", "tcave", 10, 10, rooms="an empty cave with two chambers")

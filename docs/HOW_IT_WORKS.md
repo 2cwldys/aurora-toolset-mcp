@@ -24,6 +24,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `allowed.py` | Where the agent may go: its own folders, the game's, and what the user allowed in `permissions.txt` |
 | `driver.py` | The session: numbered actions, saving, and what happens after a fault |
 | `pitfalls.py` | Faults of the toolset: their types, known causes, the logbook of this computer, and the search in what others wrote about them |
+| `slips.py` | Calls that were refused, and what worked instead: the other half of that logbook |
 | `health.py` | How much memory the toolset has left, which programs sit in it, and how it ended |
 | `newmodule.py` | A new, empty module, as the toolset's own wizard makes it |
 | `copies.py` | The working copy, its backups, whether a save is whole, and the way back to an earlier one |
@@ -36,6 +37,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `creatures.py` | Writes the blueprint of somebody new, which the toolset's own import brings into the module |
 | `whereto.py` | Where something shall stand, from its own sentence: "next to the well", "four chairs around it" |
 | `colors.py` | Colors by their names: reads the game's color charts, finds the number for a word, and draws the charts |
+| `worlds.py` | The palette of the user's world: what they said about all of it, sorted, kept as a text file, and asked by the libraries for what a wish leaves open |
 | `meant.py` | What a call most likely means, when things, people and places are mixed up in it |
 | `dialogs.py` | Conversations written as a file in one go, and compared with what was asked for |
 | `wardrobe.py` | Clothes in words: which item is meant, where it goes, and its dyes |
@@ -124,10 +126,12 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `module_check.py`, `gameplay.py` | Checks on the saved module: fields, scripts, transitions, loot, creatures |
 | `content.py` | Haks, tlks and the CEP |
 | `inbox.py` | What the user says with `local_agent\tell.cmd` while the agent works |
-| `skills.py` | Notes and replayable steps, in `agent_data` |
+| `ownscripts.py` | The user's own scripts in `workspace\scripts`: calls with names to fill in, checked whole before the first step |
+| `skills.py` | Notes and recorded clicks, in `agent_data` |
 | `find_game.py` | Finds the game's folders: from `settings.txt`, the registry (only read), the usual places, the lists of Steam, Heroic, Lutris and Bottles on Linux, or by asking |
 | `guides\` | What the agent reads for each kind of task |
-| `test_pitfalls.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, restarts, backups and the search, of areas that grow, and of new modules |
+| `test_pitfalls.py`, `test_slips.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, refused calls, restarts, backups and the search, of areas that grow, and of new modules |
+| `test_worlds.py` | Tests of the palette of a world: sorting, replacing, forgetting, places with rules of their own |
 | `test_turns.py` | Tests of the line for heavy programs, with real ones that wait, crash and want too much |
 | `test_layers.py`, `test_shelf.py` | The engine imports no library, and each library on the shelf is whole. A library's own tests lie in its folder, such as `libraries/nwnx/test_nwnx.py` |
 | `test_linux.py` | Tests of all that runs on Linux |
@@ -261,6 +265,8 @@ reached for. A very small number is a thing that isn't there, which harms nothin
 
 - **The box is closed,** never with a button that would lose something, and the step that was under way is tried once more if it was cut off.
 - **What was being done is written down** with it, in `agent_data\pitfalls.json`, and later also what helped. A fault that came before is recognized by its address.
+- **Calls that were refused stand there, too** (`slips.py`): the tool, what was wrong, how often, and what worked instead. The next time the same goes wrong, the answer says so in one line, and `guide("pitfalls")` begins
+  with what went wrong most often. A local agent hears it before its first wish. Nothing of yours is in it: a word stays only if it stands in the server's own texts and not in the call. An entry goes when the part of the server that refused has changed.
 - **If the toolset is torn or gone,** the server stops its own toolset, by its number, starts another one with the last save, and calls the tool again that was at work, with the same words.
   Only tools that do a whole job are called again, and only once.
 - **After each save** `copies.py` reads the saved file: do all its parts lie where its list says, and is there everything that was there before? A whole one is kept as the way back.

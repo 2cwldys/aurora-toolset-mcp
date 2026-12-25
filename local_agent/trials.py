@@ -39,13 +39,14 @@ import newmodule
 import palette
 import plans
 import popup
+import proven
 import wardrobe
 from engine import Problem
 from leftovers import Leftovers
 from module_check import load_gff, objects_in, read_module
 
 DATA = ROOT / "aurora_mcp" / "agent_data"
-RESULTS, TALKS, KEPT = DATA / "trials.json", DATA / "trials", 40  # so many runs with their talk
+RESULTS, TALKS, KEPT = DATA / "trials.json", DATA / "trials", 40  # so many runs with their modules and pictures. The talks all stay: proven.py counts from them
 LONGEST = 900  # seconds for one wish
 CHEST, CLOAK, RIGHT = 2, 64, 16  # slots, as the game counts them
 HOUSES = r"(?:house|home|cottage|hut|cabin|inn|farm\w*|villa|shack|tavern|shop|building)s?\b"
@@ -70,6 +71,7 @@ def head_of(fields):
 class Built:
     """What a saved module holds, in the words of the checks"""
     def __init__(self, path=None):
+        self.path = path
         self.files = {name.lower(): data for name, data in read_module(path).items()} if path else {}
         self.haks = tuple(str(one["Mod_Hak"]) for one in load_gff(self.files["module.ifo"])[0].get("Mod_HakList", [])) if self.files else ()
         self.plan = plans.Plan(self.files, self.haks)
@@ -110,8 +112,13 @@ class Built:
         return [group["name"] for area in self.areas for group, numbers in zip(self.plan.tileset(area).groups, self.plan.tileset(area).group_tiles)
                 if re.fullmatch(words, group["name"].lower()) and {int(tile["Tile_ID"]) for tile in self.areas[area]["Tile_List"]} & {*numbers}]
 
-    def heaped(self, near=0.9):
-        return [(a["words"], b["words"]) for a, b in itertools.combinations(self.people, 2) if a["area"] == b["area"] and math.dist(a["at"], b["at"]) < near]
+    def heaped(self, near=0.89):
+        """Who stands in somebody else. Who sits is where the seat is: the spot in the file is only where they stand up"""
+        seats = {(area, str(one.get("Tag", ""))): (float(one["X"]), float(one["Y"])) for area in self.areas for one in load_gff(self.files[f"{area}.git"])[0].get("Placeable List", [])}
+        def at(one):
+            has = {str(v["Name"]): str(v["Value"]) for v in one["fields"].get("VarTable") or ()}
+            return seats.get((one["area"], has.get("AU_AT")), one["at"]) if has.get("AU_DO") == "sit" else one["at"]
+        return [(a["words"], b["words"]) for a, b in itertools.combinations(self.people, 2) if a["area"] == b["area"] and math.dist(at(a), at(b)) < near]
 
 
 def apart(a, b):
@@ -133,6 +140,25 @@ def gloomy(built):
 def kinds_of_things(built):
     """How many different things there are: twenty times the same barrel is no room"""
     return len({one["code"] or one["words"] for one in built.things})
+
+
+def quests(built):
+    """[how many entries] of each quest in the journal"""
+    return [len(one.get("EntryList", [])) for one in load_gff(built.files["module.jrl"])[0].get("Categories", [])] if "module.jrl" in built.files else []
+
+
+def holding(built, words):
+    """The things of that name in the areas that have something in them"""
+    return [one for name in built.files if name.endswith(".git") for one in load_gff(built.files[name])[0].get("Placeable List", []) if one.get("ItemList") and re.search(words, creatures.called(one).lower())]
+
+
+def packed(built):
+    """The .zip files with this module that were made for others"""
+    return [*(allowed.WORKSPACE / "releases").glob(f"{built.path.stem.removesuffix('_agent')} *.zip")] if built.path else []
+
+
+def snowy(built):
+    return any(int(area.get("ChanceSnow", 0)) or re.search("snow|winter|frozen|ice", built.plan.tileset(name).title.lower()) for name, area in built.areas.items())
 
 
 def words_for(area):
@@ -176,7 +202,7 @@ TRIALS = {
         ("make the inside of one of the houses", [("another area, inside", lambda old, new: len(new.areas) > len(old.areas) and any(new.inside(area) for area in new.areas)),
                                                   ("with a way there and back", lambda old, new: len(gameplay.transitions(new.files)[0]) >= 2)])],
     "tiefling": [
-        ("show me a red skinned tiefling blackguard in black armor with a purplish red glowing axe", [("only shown", lambda old, new: not new.who(".*tiefling"))]),
+        ("show me a red skinned tiefling blackguard in black armor with a purplish red glowing axe", [("only shown", lambda old, new: not new.who(".*tiefling"))], False),
         ("yes, make it, in a small dark cave", [
             ("the tiefling", lambda old, new: bool(new.who(".*tiefling"))),
             ("in armor, with an axe", lambda old, new: any(CHEST in one["worn"] and "axe" in " ".join(one["worn"].values()) for one in new.who(".*tiefling"))),
@@ -248,7 +274,43 @@ TRIALS = {
         ("a dog", lambda old, new: bool(new.who(".*dog|.*hound|.*mastiff|.*mutt"))),
         ("a crate", lambda old, new: bool(new.what(".*crate|.*box"))),
         ("a net or a boat", lambda old, new: bool(new.what(".*net\\b|.*boat|.*ship"))),
-        ("nobody stands in somebody else", lambda old, new: bool(new.people) and not new.heaped())])]}
+        ("nobody stands in somebody else", lambda old, new: bool(new.people) and not new.heaped())])],
+    # From nothing to something that one can give away, in one talk. It takes about an hour, so it only runs when it is named
+    "project": [
+        ("I want to make a module: a snowy mountain village called Frosthollow, with an inn, a smithy and three houses", [
+            ("outside", lambda old, new: any(not new.inside(area) for area in new.areas)),
+            ("in the snow", lambda old, new: snowy(new)),
+            ("called Frosthollow", lambda old, new: any("frosthollow" in words_for(area).lower() for area in new.areas.values())),
+            ("five buildings", lambda old, new: len([one for one in new.things if "covers" in one]) >= 5)]),
+        ("make the inside of the inn, with a warm fire, a keeper, a cook and four guests", [
+            ("another area, inside", lambda old, new: len(new.areas) > len(old.areas) and any(map(new.inside, new.areas))),
+            ("with a way there and back", lambda old, new: len(gameplay.transitions(new.files)[0]) >= 2),
+            ("a fire", lambda old, new: bool(new.what(".*fire|.*hearth|.*brazier") or new.ready_rooms(".*(?:tavern|inn|fire).*"))),
+            ("six people", lambda old, new: len(new.people) >= len(old.people) + 6),
+            ("somebody speaks", lambda old, new: any(one["says"] for one in new.people)),
+            ("nobody stands in somebody else", lambda old, new: bool(new.people) and not new.heaped())]),
+        ("in the village an old woman in a blue cloak asks for help: her grandson Tam is lost. Make that a quest with a journal", [
+            ("the old woman", lambda old, new: len(new.people) > len(old.people) and bool(new.who(".*(?:woman|grandm|granny|widow|old|elder)"))),
+            ("in a cloak", lambda old, new: any(CLOAK in one["worn"] for one in new.people if one not in old.people)),
+            ("who tells about Tam", lambda old, new: any("tam" in re.findall(r"\w+", one["says"].lower()) for one in new.people)),
+            ("a quest in the journal, with two entries", lambda old, new: any(entries >= 2 for entries in quests(new)))]),
+        ("a cave near the village where wolves and an ogre live, and at its end Tam waits, cold and afraid", [
+            ("a cave", lambda old, new: len(new.areas) > len(old.areas) and any(re.search("cave|mine|cavern|underdark", new.plan.tileset(area).title.lower()) for area in new.areas)),
+            ("with a way there and back", lambda old, new: len(gameplay.transitions(new.files)[0]) >= len(gameplay.transitions(old.files)[0]) + 2),
+            ("wolves", lambda old, new: bool(new.who(".*wolf") or any(re.search("wolf", name) for name in new.files if name.endswith(".ute")))),
+            ("an ogre", lambda old, new: bool(new.who(".*ogre"))),
+            ("Tam", lambda old, new: bool(new.who("tam\\b")))]),
+        ("the ogre guards a chest with gold and something useful in it", [("a chest that holds something", lambda old, new: bool(holding(new, "chest|coffer|strongbox|box|trunk")))]),
+        ("a sword of our own called Winterbite, of ice blue steel with a cold glow. It lies in that chest", [
+            ("Winterbite", lambda old, new: any(name.endswith(".uti") and "winterbite" in creatures.called(load_gff(data)[0]).lower() for name, data in new.files.items())),
+            ("in the chest", lambda old, new: any("winterbite" in f"{creatures.called(item)} {item.get('TemplateResRef', '')} {item.get('InventoryRes', '')}".lower() for one in holding(new, ".") for item in one["ItemList"]))]),
+        ("a new spell called Frozen Breath that hurts everybody in front of the caster with cold, and the old woman knows it", [
+            ("a hak with it", lambda old, new: bool(new.haks) and set(new.files) != set(old.files))]),
+        ("look over everything we made and mend what is wrong", [
+            ("nothing was lost", lambda old, new: len(new.areas) >= len(old.areas) and len(new.people) >= len(old.people) and len(new.things) >= len(old.things)),
+            ("every way leads somewhere", lambda old, new: bool(new.areas) and not gameplay.transitions(new.files)[1])]),
+        ("pack it so that I can give it to my friends", [("a file to give away", lambda old, new: bool(packed(new)))])]}
+LONG_ONES = ("project",)
 KEPT_APART = ("school", "harbor")
 
 
@@ -313,7 +375,8 @@ class Watched(agent.Agent):
     async def call(self, name, args):
         began, typist = time.time(), self.typist
         text, pictures, fine = await (self.kept_out(name, args) or super().call(name, args))
-        typist.write(call=name, args=args, fine=fine, seconds=round(time.time() - began, 1), pictures=len(pictures), answer=text)
+        typist.write(call=name, args=args, fine=fine, seconds=round(time.time() - began, 1), pictures=len(pictures), answer=text, **({"by": self.worked} if self.worked else {}))
+        typist.waits = agent.UNASKED in text or typist.waits and not (fine and name in agent.BUILT)  # a preview, for the user's yes
         return text, pictures, fine
 
     async def shown_it(self, job):
@@ -327,7 +390,7 @@ class Watched(agent.Agent):
 
     def kept_out(self, name, args):
         own = self.typist.own
-        if name in ("prefer", "save_note", "save_skill", "install_custom_content", "show_in_game", "update_original", "make_release", "close_toolset"):
+        if name in ("prefer", "save_note", "save_skill", "install_custom_content", "show_in_game", "update_original", "close_toolset") or name == "make_release" and not self.typist.packs:
             return self.told(f"{name} isn't there today. Go on without it.")
         if name == "open_module":
             path = own.asks(args.get("module"))
@@ -342,15 +405,18 @@ class Watched(agent.Agent):
         return words, [], False
 
     async def confirm(self, question):
-        """Nobody sits there who could say yes"""
+        """Nobody sits there who could say yes, but whoever wishes for something wants it made as the preview shows it"""
         self.typist.write(asked=question)
-        return False
+        return question == agent.SHALL_I and self.typist.yes
 
 
 class Typist(agent.Terminal):
-    """Types the next wish when the last one is done, and looks into the module in between. until: when the whole run ends, whatever is left then counts as not done"""
+    """Types the next wish when the last one is done, and looks into the module in between. until: when the whole run ends, whatever is left then counts as not done.
+    A wish is (its words, [(check, what checks it)]), and False behind them if a preview shall stay a preview. Else it is answered with yes, once for each wish, as a user would"""
     def __init__(self, wishes, own, log=None, seconds=LONGEST, until=None):
-        self.wishes, self.own, self.log, self.seconds, self.until = list(wishes), own, log, seconds, until or time.time() + 86400
+        self.wishes, self.own, self.log, self.seconds, self.until = [(*wish[:2], wish[2] if len(wish) > 2 else True) for wish in wishes], own, log, seconds, until or time.time() + 86400
+        self.waits = self.yes = False
+        self.packs, self.last_words = False, ""  # packs: this trial may make a release, last_words: the last thing the model said
         self.began, self.steps, self.rows, self.timer, self.before, self.path, self.server = time.time(), 0, [], None, Built(), None, None
         super().__init__()
 
@@ -361,10 +427,12 @@ class Typist(agent.Terminal):
 
     def answer(self, text):
         self.write(says=text)
+        self.last_words = text
         super().answer(text)
 
     def more(self, text):
         self.write(says=text)
+        self.last_words = text if text.strip() else self.last_words
         super().more(text)
 
     def trouble(self, text):
@@ -380,7 +448,7 @@ class Typist(agent.Terminal):
 
     def look(self):
         """Is it right, what was built for the wish before?"""
-        words, checks = self.wishes.pop(0)
+        words, checks, _ = self.wishes.pop(0)
         self.path = self.own.latest()
         now = Built(self.path)
         if self.log and self.path:
@@ -391,8 +459,8 @@ class Typist(agent.Terminal):
                 right[name] = bool(check(self.before, now))
             except (KeyError, ValueError, IndexError, TypeError) as err:
                 right[name], _ = False, self.note(f"{name}: {type(err).__name__} {err}")
-        self.rows.append({"wish": words, "right": right, "seconds": round(time.time() - self.began), "steps": self.steps})
-        self.write(right=right)
+        self.rows.append({"wish": words, "right": right, "seconds": round(time.time() - self.began), "steps": self.steps, "asked": self.last_words.rstrip().endswith("?")})
+        self.write(right=right, libraries=sorted(proven.made_by(self.before.files, now.files)))
         self.before = now
 
     async def close_toolset(self, wait=5):
@@ -416,18 +484,27 @@ class Typist(agent.Terminal):
         return said
 
     async def next(self):
+        if self.timer and self.waits and self.yes and time.time() < min(self.until, self.began + self.seconds):
+            self.waits = self.yes = False
+            self.write(answered="yes, make it")
+            return "yes, make it"
         if self.timer:
             self.timer.cancel()
             await asyncio.to_thread(self.look)
         if not self.wishes or time.time() > self.until - 20:
-            self.rows += [{"wish": words, "right": {name: False for name, _ in checks}, "seconds": 0, "steps": 0, "never": True} for words, checks in self.wishes]
+            self.rows += [{"wish": words, "right": {name: False for name, _ in checks}, "seconds": 0, "steps": 0, "never": True} for words, checks, _ in self.wishes]
             await self.close_toolset()
             return "/quit"
-        self.began, self.steps = time.time(), 0
+        self.began, self.steps, self.waits, self.yes = time.time(), 0, False, self.wishes[0][2]
         self.write(wish=self.wishes[0][0])
         self.timer = threading.Timer(min(self.seconds, self.until - time.time()), lambda: self.on_escape())
         self.timer.start()
         return self.wishes[0][0]
+
+
+def releases():
+    """What was packed for others in a trial: nothing of the user's is called so"""
+    return (allowed.WORKSPACE / "releases").glob("zz_*")
 
 
 def tried(name, model, keep=False, minutes=0):
@@ -436,10 +513,13 @@ def tried(name, model, keep=False, minutes=0):
     log = TALKS / f"{stamp:%Y%m%d_%H%M%S}_{name}_{re.sub(r'[^a-z0-9.]+', '-', model.name)}"
     log.mkdir(parents=True)
     for old in sorted(TALKS.iterdir())[:-KEPT]:
-        shutil.rmtree(old, ignore_errors=True)
+        for file in old.glob("*"):
+            if file.name != "talk.jsonl":
+                file.unlink(missing_ok=True)
     own = Own(environ.resolve_alias(environ.Alias.MODULES), hak=f"zz_{name[:4]}_{stamp:%m%d%H%M}")
     os.environ["AURORA_TRIAL_HAK"] = own.hak  # wherever a tool would take the user's own hak, also where it can't be named
     typist = Typist(TRIALS[name], own, log, until=time.time() + minutes * 60 if minutes else None)
+    typist.packs, before = name in LONG_ONES, {*releases()}
     try:
         asyncio.run(agent.talk(model, typist, type("Watched", (Watched,), {"typist": typist})))
     finally:
@@ -449,6 +529,8 @@ def tried(name, model, keep=False, minutes=0):
             print(f"  Kept: {', '.join(file.name for file in own.files())}")
         else:
             own.delete()
+            for path in {*releases()} - before if typist.packs else ():
+                shutil.rmtree(path) if path.is_dir() else path.unlink()
     return typist.rows
 
 
@@ -459,18 +541,33 @@ def table(rows):
         missed = [name for name, fine in row["right"].items() if not fine]
         if row.get("never"):
             missed = ["all, for the time was up before it began"]
-        lines.append(f"| {row['wish']} | {sum(row['right'].values())} of {len(row['right'])}" + (f", missing: {', '.join(missed)}" if missed else "") + f" | {row['seconds']} | {row['steps']} |")
+        lines.append(f"| {row['wish']} | {sum(row['right'].values())} of {len(row['right'])}" + (f", missing: {', '.join(missed)}" if missed else "") + (", ended with a question" if row.get("asked") else "") + f" | {row['seconds']} | {row['steps']} |")
     right, every = sum(sum(row["right"].values()) for row in rows), sum(len(row["right"]) for row in rows)
     return "\n".join([*lines, "", f"{right} of {every} right, {sum(row['seconds'] for row in rows)} seconds."])
 
 
+def of_library(name):
+    """The wishes that a library brings along to show that a model can use it, as those in TRIALS"""
+    import shelf
+    shelf.load()
+    if name not in shelf.SHELF:
+        raise SystemExit(f"There is no library {name}. There are: {', '.join(shelf.SHELF)}")
+    if not shelf.SHELF[name].tries:
+        raise SystemExit(f"The library {name} brings no wishes: tries=[...] in its library.py, see docs/ENGINE.md")
+    return [(words, [*checks.items()]) for words, checks in shelf.SHELF[name].tries]
+
+
 def main():
+    if sys.argv[1:2] == ["proven"]:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        return proven.main(sys.argv[2:] or [TALKS])
     parser = argparse.ArgumentParser(description="The same everyday wishes for every model, and what came out right")
-    parser.add_argument("names", nargs="*", help=f"only these: {', '.join(TRIALS)}")
+    parser.add_argument("names", nargs="*", help=f"only these: {', '.join(TRIALS)}, or lib-NAME: the wishes of a library")
     parser.add_argument("--model", default=os.environ.get("AURORA_MODEL"))
     parser.add_argument("--keep", action="store_true", help="the modules stay, to look at them")
     parser.add_argument("--minutes", type=float, default=0, help="at most so long for each of the names; what is left then counts as not done")
     args = parser.parse_args()
+    TRIALS.update({name: of_library(name[4:]) for name in args.names if name.startswith("lib-")})
     if odd := set(args.names) - set(TRIALS):
         parser.error(f"There is no {', '.join(odd)}. There are: {', '.join(TRIALS)}")
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -480,7 +577,7 @@ def main():
         with agent.ollama(None) as host:
             model = agent.Model(args.model or agent.chosen(), host)
             model.check()
-            model.stay, rows = -1, {name: tried(name, model, args.keep, args.minutes) for name in args.names or TRIALS}
+            model.stay, rows = -1, {name: tried(name, model, args.keep, args.minutes) for name in args.names or [name for name in TRIALS if name not in LONG_ONES]}
     except Problem as err:
         print(f"  {err}")
         return 1

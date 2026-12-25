@@ -7,6 +7,7 @@ import unicodedata
 import furniture
 import shelf
 import tilebook
+import worlds
 
 # What the palette has under another name, or not first
 ELSEWHERE = {
@@ -124,6 +125,7 @@ class Sorting:
         self.files, self.haks, self.said = job.files(), job.haks(), {}
         there = [one["resref"].lower() for one in job.standing_there(area)]
         self.style = furniture.style_of(job.shown(area)) if (seen := furniture.style_seen(there)) in ("", "plain") else seen
+        self.style = worlds.now(job.shown(area)).style(furniture.style_of) or self.style if self.style == "plain" and not seen else self.style
 
     def rows(self, kind):
         return self.job.blueprints(kind)
@@ -159,6 +161,8 @@ class Sorting:
         if kind == "creature":
             if row := self.exact(kind, what):
                 return kind, row["resref"]
+            if any(words(row["path"][-1]) == words(what.split(">")[-1]) for row in self.rows(kind)):  # the game has two ogres that are called just the same: one of them is meant, and nobody new
+                return kind, self.taken(kind, what)
             return ("somebody", "") if self.is_somebody(what) else (kind, self.taken(kind, what))
         row, others = piece(self.rows(kind), what, self.style, bool(self.land.set.interior), self.best)
         if not row:

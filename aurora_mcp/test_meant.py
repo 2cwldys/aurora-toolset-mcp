@@ -135,6 +135,14 @@ class Meant(unittest.TestCase):
         self.assertIn('no "what"', lost[1][1])
         self.assertIn("'Barrel': took Barrel (plc_barrel1). There are also: Barrel (plc_barrel2)", "\n".join(work.notes))
 
+    def test_two_creatures_that_are_called_just_the_same_are_nobody_new(self):
+        """As the two ogres of the game: nobody is made from a sentence then"""
+        with mock.patch.dict(PALETTE, creature=[("Giants > Jester", "nw_jester01"), ("Giants > Jester", "nw_jester02")]):
+            work = Pretend({"hall.git": an_area()})
+            out, lost, people = meant.Sorting(work, "hall").sort([{"what": "Jester", "x": 1, "y": 2}, {"what": "jester", "kind": "creature", "x": 3, "y": 4}, {"what": "old jester", "kind": "creature", "x": 5, "y": 4}])
+        self.assertEqual(([thing["what"] for _, thing in out], lost, [asked["what"] for asked in people]), (["nw_jester01", "nw_jester01"], [], ["old jester"]))
+        self.assertIn("There are also: Jester (nw_jester02)", "\n".join(work.notes))
+
     def test_what_can_be_placed_is_placed_and_the_rest_is_named(self):
         work = Pretend({"hall.git": an_area()})
         work.trouble["plc_statue1"] = ValueError("(999, 5) m is outside hall, which is 40 x 40 m. Nothing was placed.")
@@ -228,7 +236,11 @@ class Meant(unittest.TestCase):
         work = Pretend({"king.utc": a_file(b"UTC ", **somebody("King", "KING")), "met.ncs": b""})
         with mock.patch.object(jobs, "found_file", mock.Mock(side_effect=ValueError("not there"))):
             said = "\n".join(work.conversation("king", [{"text": "Again you.", "if": "met"}, {"text": "Kneel!", "do": "greeting", "replies": ["No."]}]))
-        self.assertIn("There is no compiled script 'greeting', so the action of 'Kneel!' is left out", said)
+        self.assertIn("There is no compiled script 'greeting', so the line 'Kneel!' stays without \"if\" and \"do\"", said)
+        with mock.patch.object(jobs, "found_file", mock.Mock(side_effect=ValueError("not there"))):
+            two = work.conversation("duke", [{"text": "Rise!", "do": "rise", "replies": [{"text": "Never.", "do": "refuse"}]}])
+        self.assertEqual([one for one in two if "no compiled script" in one], ["There is no compiled script 'refuse', 'rise', so the lines 'Rise!', 'Never.' stay without \"if\" and \"do\". A line needs none. "
+                                                                             "Only if something shall happen there: first make_script, then this conversation with its name"])
         lines = dialogs.lines_in(work.kept["king.dlg"])
         self.assertEqual(([line["if"] for line in lines], lines[1]["do"]), (["met", ""], ""))
         self.assertIn("It belongs to King now", said)  # the only one of this name without a conversation

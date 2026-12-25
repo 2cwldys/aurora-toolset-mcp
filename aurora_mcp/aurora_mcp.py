@@ -27,7 +27,7 @@ from mcp.server.elicitation import ElicitationResult
 from mcp.server.mcpserver import Context, Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.resolve import Elicit, Resolve
-from mcp_types import ClientCapabilities, ElicitationCapability
+from mcp_types import CallToolResult, ClientCapabilities, ElicitationCapability
 import find_game  # noqa: F401  must come before nwn.environ is used
 import shelf
 import skeletons
@@ -61,6 +61,7 @@ import naming
 import newmodule
 import online
 import owntext
+import ownscripts
 import palette
 import parcel
 import phone as phones
@@ -78,6 +79,7 @@ import scenes
 import seen
 import settings
 import skills
+import slips
 import store as storage
 import terrain
 import tilebook
@@ -88,6 +90,7 @@ import viewpoint
 import walk
 import wardrobe
 import whereto
+import worlds
 from leftovers import Leftovers
 from original import Original, stamp
 from copies import back_up, working_copy
@@ -100,7 +103,7 @@ tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 shelf.load()  # the libraries, before anything that lists what there is
-Topic = Literal[("start", "windows", "terrain", "areas", "caves", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module",
+Topic = Literal[("start", "windows", "terrain", "areas", "caves", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module", "world",
                  "conversations", "custom_content", "haks", "models", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
 GUIDES = get_args(Topic)
 for library in shelf.SHELF.values():
@@ -118,6 +121,7 @@ mcp = MCPServer("aurora-toolset", instructions=(
 lock = threading.Lock()
 recording: pictures_of.Recorder | None = None
 session: Driver | None = None
+worlds.named.append(lambda: session.module.stem if session else "")
 
 
 class Permission(BaseModel):
@@ -232,7 +236,9 @@ def tool(fn, library=None):
                     given = flags.read({**usual, **{name: copying.deepcopy(value) for name, value in given.items()}}, DATA / "stage", fn.__name__ == "make_person", height_of)
                 except ValueError as err:
                     raise ToolError(str(err)) from None
-            dialogs = {}
+            given, meant_so = mishaps().meant(fn.__name__, given)
+            worlds.begin(lambda: str(given.get("name" if fn.__name__ == "new_area" else "area") or (session.front_area() if session else "") or ""))
+            dialogs, files = {}, {**own_files()} if may_be_step(fn.__name__) else {}
 
             def do():
                 with footprint.by(library):
@@ -260,13 +266,16 @@ def tool(fn, library=None):
                     tidied(dialogs, fn.__name__)
                 follow_along(given)
                 text = str(err) if isinstance(err, (ToolError, allowed.NotAllowed)) else f"{type(err).__name__}: {err}"
-                raise ToolError(text + heard()) from err
+                raise ToolError(text + mishaps().failed(fn.__name__, given, err) + heard()) from err
             finally:
                 if calm := getattr(session and session.desktop, "calm", None):
                     calm()
             if fast_until:
                 fast_until = time.time() + FAST_IDLE
-            said = heard() + saved_by_itself()
+            said = meant_so + mishaps().went(fn.__name__, given, answer) + heard() + saved_by_itself()
+            said += in_the_world(given, fn.__name__ in JOBS or fn.__name__ == "preview" or bool(library and any(one.do is fn and one.whole for one in library.tools)))
+            if may_be_step(fn.__name__):
+                remember(fn.__name__, given, files, answer if isinstance(answer, str) else "\n".join(one for one in answer if isinstance(one, str)))
             follow_along(given)
             said += phone.news(hurry=bool(fast_until))
             if said:
@@ -289,6 +298,15 @@ def tool(fn, library=None):
 
 WHOLE = {"place", "shape_terrain", "set_properties", "edit_blueprint", "new_area", "link_areas", "write_conversation", "write_script", "change_script", "make_script", "compile_script"}  # they need no window that somebody opened before
 JOBS = WHOLE | {"make_person", "make_thing", "furnish", "make_sound", "build_into", "area_map", "save_module"}
+
+
+def in_the_world(given, makes):
+    """What the palette of the user's world decided in this step, and, if it makes something, what of the wish never belongs there"""
+    out = [worlds.told()]
+    if makes and (world := worlds.now()):
+        words = " ".join(str(value) for name, value in given.items() if name not in ("area", "to_area", "next_to", "hak", "code", "script", "tag", "to_tag", "permission", "user_said"))
+        out += [f"NOTE: in this world there is never {text!r}, so the user said, and here is {word!r}. Did they ask for it just now? Then it is right. Else change it." for text, word in world.against(words)]
+    return "".join(f"\n{line}" for line in out if line)
 
 
 def brief_of(err):
@@ -504,20 +522,40 @@ def guide(topic: Topic | str) -> str:
     topic = topic.strip().lower()
     if topic.startswith("fault"):
         return about_fault(topic[5:].strip(" :"))
+    if topic.startswith("pitfalls "):  # of these tools only, in short: a local agent asks for those it has in front
+        return "\n".join([*mishaps().lines({*topic.split()[1:]}, 4, 450), *traps_of(topic.split()[1:])]) or "(none so far)"
     if topic in MORE:
-        return MORE[topic]
+        return "\n".join([MORE[topic], *traps_of([topic])])
     if topic not in GUIDES:
         if known := mcp._tool_manager.get_tool(topic):
             return known.description
         raise ToolError(f"There is no guide {topic!r}. There are: {', '.join(GUIDES)}, and one for each of {', '.join(sorted(MORE))}.")
     text = shelf.without_notes(shelf.guides().get(topic, HERE / "guides" / f"{topic}.md").read_text("utf-8")).replace("{libraries}", shelf.listed()).replace("{strongest}", shelf.strongest()).replace("{workspace}", str(allowed.WORKSPACE))
     if topic == "pitfalls":
+        often = sorted([(entry["times"], book.line(sign, entry)) for book in (logbook(),) for sign, entry in book.seen.items()] + [(row["times"], line) for row, line in mishaps().told_of()], key=lambda one: -one[0])[:5]
+        title, _, text = text.partition("\n")
+        text = title + "\n## What went wrong most often on this computer\n" + ("\n".join(line for _, line in often) or "(Nothing so far.)") + "\n\n" + text
         return text.replace("{types}", pitfalls.kinds()) + "\n## Seen on this computer\n" + ("\n".join(logbook().lines()[:30]) or "(No fault so far.)")
     if topic == "start":
         from skills import Memory
         memory = session.memory if session else Memory(DATA)
-        text += f"\n# Saved skills\n{memory.catalog()}\n\n# Notes from earlier sessions\n{memory.notes() or '(none yet)'}"
+        text += f"\n# Saved scripts and skills\n" + "\n".join([*map(ownscripts.told, scripts().all().values()), *([memory.catalog()] if memory.skills or not scripts().all() else [])]) + f"\n\n# Notes from earlier sessions\n{memory.notes() or '(none yet)'}"
     return text
+
+
+@functools.cache
+def slips_in(path):
+    return slips.Slips(path)
+
+
+def mishaps():
+    """The calls that were refused or did nothing on this computer, and what worked instead"""
+    return slips_in(DATA / "pitfalls.json")
+
+
+def traps_of(tools):
+    """What libraries say about how one goes wrong with these tools"""
+    return [f"- {name}: {library.traps[name]}" for library in shelf.SHELF.values() for name in tools if name in library.traps]
 
 
 def logbook():
@@ -596,7 +634,7 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
     if session and not create and not attach and ToolsetWindow._find_pid():
         ours = path.stem.removesuffix("_agent") == session.module.stem.removesuffix("_agent")
         if ours and session.desktop.shows_module(session.module.stem):
-            return shown(f"{session.module.name} is still open, with everything as you left it. Go on there.", 0)
+            return shown(f"{session.module.name} is still open, with everything as you left it. Go on there.{world_told()}", 0)
     exe = os.environ.get("AURORA_TOOLSET") or environ.get_install_directory() / "bin" / "win32" / "nwtoolset.exe"
     if not attach:
         if not Path(exe).is_file():
@@ -642,6 +680,13 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
     return finish_opening()
 
 
+def world_told():
+    """What is known of the world that the open module belongs to, for the beginning of a talk"""
+    if known := worlds.read(session.module.stem):
+        return f"\nWhat the user said about its world. The tools take from it what a wish leaves open:\n{known.short()}"
+    return "\nNothing is known of its world yet. When the user tells what kind of world it is or how things shall look in it, keep that with world()."
+
+
 def free_name(path):
     return next(name for n in range(2, 1000) if not path.with_name(f"{(name := f'{path.stem}_{n}')}.mod").exists() and not path.with_name(f"{name}_agent.mod").exists())
 
@@ -670,7 +715,7 @@ def finish_opening():
         if hidden := ingame.hiding(module_haks()):
             note += (f" WARNING: {len(hidden)} files in the game's folder development differ from those in the module's haks, and the toolset shows them instead: {', '.join(hidden[:8])}. "
                      "show_in_game(\"off\") takes away those that were put there with it.")
-        return shown(f"{note} It is ready. " + area_list())
+        return shown(f"{note} It is ready. {area_list()}{world_told()}")
     asked = drv.question()
     if asked and "No" in asked[2] and "did not close properly" in f"{asked[0]} {asked[1]}" and "not_closed_" not in drv.opening and (copy := leftovers().put_by(DATA / "backups")):
         # no small model finds its way out of this window, and nothing is lost: what the toolset throws away is kept
@@ -962,9 +1007,9 @@ def new_area(name: str, tileset: str = "", width: int = 0, height: int = 0, room
 def write_conversation(name: str, lines: list[dict[str, Any] | str], speaker: str = ""):
     """QUICKEST way to a whole conversation, saved and given to its speaker, by name or tag. lines are what they may say first: the first one whose condition is true,
     so the one without a condition comes last. Each line is {"text": .., "replies": [..]}: after a line of the NPC the player's choices, after a player's line what
-    the NPC says next. Optional: "if", "do": compiled scripts, "if_values", "do_values": their parameters {"name": "value"}, "animation": "Greeting", "quest",
-    "quest_entry": of the journal.
-    Example: [{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "do": "inn_rent", "replies": [{"text": "Sleep well."}]}, {"text": "No."}]}]"""
+    the NPC says next. Optional: "if", "do": scripts that make_script made, never names you think of, "if_values", "do_values": their parameters {"name": "value"}, "animation": "Greeting", "quest",
+    "quest_entry".
+    Example: [{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "replies": [{"text": "Sleep well."}]}, {"text": "No."}]}]"""
     return shown("\n".join(jobs().conversation(name, lines, speaker)))
 
 
@@ -1039,8 +1084,8 @@ STEP_KEYS = {"click": {"x", "y"}, "drag": {"x", "y", "x2", "y2"}, "scroll": {"x"
 
 @tool
 def do_steps(steps: list[dict[str, Any]]):
-    """Several actions at once, with one picture at the end, when you know each result. Stops at the first failure, or when the user says something.
-    Each step has "action" (click, drag, scroll, type, key, wait, menu, popup, choose, tab, button, cell, field or camera) and that action's fields, for example
+    """Several actions at once, with one picture at the end, when you know each result. Stops at a failure or a word of the user.
+    Each step has "action" (click, drag, scroll, type, key, wait, menu, popup, choose, tab, button, cell, field or camera) and its fields:
     [{"action":"click","x":40,"y":60},{"action":"type","text":"Inn"},{"action":"key","keys":"enter"}]."""
     if not 1 <= len(steps) <= 40:
         raise ToolError("Give 1 to 40 steps")
@@ -1329,8 +1374,7 @@ def clear_previews() -> str:
 
 @tool
 def start_recording(width: int = 1024, frames_per_second: int = 4) -> str:
-    """Start a small, low-quality video of the toolset while you go on working, when the user asks for one. Up to 5
-    minutes. End it with stop_recording."""
+    """Film the toolset, small, while you go on working, when the user asks for it. Up to 5 minutes, until stop_recording."""
     global recording
     desk = background()
     if recording:
@@ -1527,18 +1571,23 @@ def over_middle(desk, drv, size):
         desk.panic.sleep(0.05 + 0.1 * again)
         drv.act("camera", {"move": "reset"})
         desk.panic.sleep(0.1)
-    if not at:
+    # For a few areas the toolset takes the corner for the middle. Right on the corner it often names no ground, as if the area were still loading. But then there is some up and right of it
+    if not at and not desk.ground_beside():
         return None
-    # For a few areas the toolset takes the corner for the middle.
-    where = list(at)
-    for axis, (more, less) in enumerate((("right", "left"), ("up", "down"))):
-        presses = round((middle[axis] - at[axis]) / CAMERA_STEP)
-        if presses:
-            drv.act("camera", {"move": more if presses > 0 else less, "amount": abs(presses), "fine": True})
-            where[axis] += presses * CAMERA_STEP
-    desk.panic.sleep(0.1)
-    now_at = desk.camera_above()
-    return tuple(where) if now_at and math.dist(now_at, where) < 3 else None
+    where = list(at or (0, 0))
+    for _ in range(3):  # from the corner it isn't exact, so what it says on the way counts
+        for axis, (more, less) in enumerate((("right", "left"), ("up", "down"))):
+            presses = round((middle[axis] - where[axis]) / CAMERA_STEP)
+            if presses:
+                drv.act("camera", {"move": more if presses > 0 else less, "amount": abs(presses), "fine": True})
+                where[axis] += presses * CAMERA_STEP
+        desk.panic.sleep(0.1)
+        if not (now_at := desk.camera_above()):
+            return None
+        if math.dist(now_at, where) < 3:
+            return tuple(where)
+        where = list(now_at)
+    return None
 
 
 def far_enough(desk, drv, size, land, above):
@@ -1611,15 +1660,14 @@ def click_world(spots: list[dict[str, float]], mode: Literal["corner", "tile", "
 @tool
 def list_tilesets(contains: str = "") -> str:
     """Every tileset of the game and of the open module's haks, in a line each: its code such as ttr01, name, indoors or outdoors, kinds of
-    ground, number of buildings. contains: only those with this word in that line, such as "Water", "indoors" or "castle". Use it to choose."""
+    ground, number of buildings. contains: only those with this word in that line, such as "Water", "indoors" or "castle"."""
     lines = [tilebook.summary(tileset_named(name)) for name in tilebook.every(module_haks())]
     return "\n".join(line for line in lines if contains.lower() in line.lower()) or f"No tileset with {contains!r}. Without contains, all are listed."
 
 
 @tool
 def describe_tileset(tileset: str, what: str = "", pictures: bool = False):
-    """What an existing tileset can do and how it is meant to be used: which kinds of ground can lie side by side, hills, where roads, streams,
-    walls and corridors can run, and every building with its size, doors and the ground it needs. tileset: its code such as 'ttr01', or its name.
+    """What a tileset can do and how it is meant: which kinds of ground can lie side by side, hills, where roads, streams, walls and corridors can run, and every building with its size, doors and the ground it needs. tileset: its code such as 'ttr01', or its name.
     what: only buildings with this word or in this folder, such as "Barn". pictures shows them from above, to choose by look."""
     found = tileset_by(tileset)
     text = tilebook.describe(found, what)
@@ -2337,7 +2385,7 @@ def prepared(crowd, given, before, hak):
         for giver, gift in zip(shelf.GIVERS, some):
             if giver.before and (gift is not None or not one.ready) and not (one.ready and not one.named):
                 tools = tools or made_for(hak, {**own_files()}, also=files)
-                with footprint.by(shelf.of(giver.before)):
+                with footprint.by(shelf.of(giver.before), counts=False):
                     one, more, new, said = giver.before(one, gift, old, tools)
                     more, new = footprint.marked(more), footprint.marked(new)
                 files.update(more)  # the next one sees them, and the blueprints
@@ -2518,7 +2566,8 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
     work, phrases = jobs(), iter(phrases)  # of the module as it is now: for a hak it was opened anew
     if todo or talks:
         work.made = made
-        done = work.people([(one.code, one.values, one.base, [next(phrases) for _ in one.wears]) for one in todo], more=talks)
+        with footprint.by(shelf.of(shelf.folk().understood)):
+            done = work.people([(one.code, one.values, one.base, [next(phrases) for _ in one.wears]) for one in todo], more=talks)
         same = {one.code for one, (told, _) in zip(todo, done) if told is None}
         crowd = [one._replace(ready=True) if one.code in same else one for one in crowd]
         todo = [one for one in todo if one.code not in same]
@@ -3068,6 +3117,24 @@ def where_it_is():
     return f"{name}.mod, your new module"
 
 
+def made_so(name, values, where=()):
+    """Does what this tool is called with; what goes into a hak comes into the module, too. where: also places it there -> [what to say]"""
+    values, where = called_so(name, values), dict(where)
+    own = next((one for library in shelf.SHELF.values() for one in library.tools if one.do.__name__ == name), None)
+    with footprint.by(shelf.of(own.do) if own else None):
+        if name in FOR_HAK or own and own.in_hak:
+            with only_tried() as files:
+                (own.do if own else globals()[name])(**values)
+            mine = {file: data for file, data in files.items() if file[-4:] in (".utp", ".uti", ".utc")}
+            text = [brought_in(values["hak"], {file: data for file, data in files.items() if file not in mine}, mine)]
+            if where:
+                kind = {"utp": "placeable", "uti": "item", "utc": "creature"}[next(iter(mine))[-3:]]
+                text += put(jobs(), [placed_so("", **where)[1]], [Put(kind, values["code"], values["name"], 1, jobs().room_of(kind, values["code"]), True)])
+            return text
+        answer = (own.do if own else globals()[name])(**values, **(where if name in ("make_person", "make_thing") else {}))
+        return [answer if isinstance(answer, str) else answer[0]]
+
+
 @tool
 def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | None = None, next_to: str = "", user_said: str = ""):
     """Make exactly what preview showed, without sending it again, in the open module and its palette; a plan is built. area with x and y in meters, or next_to,
@@ -3085,19 +3152,12 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
     calm = True  # it was looked at already
     try:
         for name, values in one["steps"]:
-            values = called_so(name, values)
-            own = next((one for library in shelf.SHELF.values() for one in library.tools if one.do.__name__ == name), None)
-            if name in FOR_HAK or own and own.in_hak:
-                with only_tried() as files:
-                    answer = (own.do if own else globals()[name])(**values)
-                mine = {file: data for file, data in files.items() if file[-4:] in (".utp", ".uti", ".utc")}
-                text += [brought_in(values["hak"], {file: data for file, data in files.items() if file not in mine}, mine)]
-                if where:
-                    kind = {"utp": "placeable", "uti": "item", "utc": "creature"}[next(iter(mine))[-3:]]
-                    text += put(jobs(), [placed_so("", **where)[1]], [Put(kind, values["code"], values["name"], 1, jobs().room_of(kind, values["code"]), True)])
-            else:
-                answer = (globals().get(name) or shelf.called(name).do)(**values, **(where if name in ("make_person", "make_thing") else {}))
-                text.append(answer if isinstance(answer, str) else answer[0])
+            if name == "run_skill":
+                text.append(scripts_run(**values, print_=one.get("print")))
+                continue
+            files = {**own_files()}
+            text += (said_ := made_so(name, values, where))
+            remember(name, {**values, **(where if name in ("make_person", "make_thing") else {})}, files, "\n".join(map(str, said_)))
             follow_along(values)
     finally:
         calm = False
@@ -3183,22 +3243,202 @@ def verify_custom_content(haks: list[str], tlk: str | None = None) -> str:
 
 
 # ---- learning ---------------------------------------------------------
+# What a script of the user may call: what makes or changes something in the module and its hak, and says itself whether it worked. Never what is about the user's files, settings, other modules or the
+# internet. Of the libraries' tools those that do a whole job or that preview knows
+STEPS = {"place", "furnish", "shape_terrain", "set_properties", "edit_blueprint", "new_area", "write_conversation", "link_areas", "change_script", "make_script", "make_person", "make_thing",
+         "make_placeable", "make_item", "make_armor", "change_armor", "add_haks", "change_2da"}
+made_here = []  # [[tool, what it was called with, what it made]] of this talk, for save_skill
+agreed = ""  # what the user's yes is for while it is being made, such as "the script guard_post": one yes counts for all of its steps, so whoever asks for one looks here first
+halfway = {}  # {script: (its print, its words, {step: what it made})}, to go on after a step that failed
+
+
+def scripts():
+    return ownscripts.Scripts(allowed.WORKSPACE / "scripts", DATA / "own_scripts.json")
+
+
+def may_be_step(name):
+    return name in STEPS or any(one.do.__name__ == name and (one.whole or one.in_hak or one.sees) for library in shelf.SHELF.values() for one in library.tools)
+
+
+def remember(name, given, before, said):
+    """Keeps a call that worked, so that save_skill can make a script of it. before: the module's files before it. said: its answer"""
+    if dry is None and may_be_step(name):
+        made_here.append([name, json.loads(json.dumps({key: value for key, value in given.items() if value not in (None, "", [], {})}, default=str)), ownscripts.made_by(before, own_files(), lambda data: load_gff(data)[0], said)])
+        del made_here[:-100]
+
+
 @tool
-def save_skill(name: str, description: str, first_action: int, last_action: int,
-               params: dict[str, str] | None = None) -> str:
-    """Save a range of numbered actions to replay later. params maps a parameter name to the exact example value that was typed. Leave out wrong turns.
+def save_skill(name: str, description: str, first_action: int = 0, last_action: int = 0, params: dict[str, str] | None = None, calls: list[int] | None = None) -> str:
+    """Keep what was just made as a script to repeat. Without calls: lists them. params {"where": "the well"}: words to change. first_action to last_action: clicks.
 
-    Start from a state that is easy to return to."""
-    return now().memory.save_skill(name, description, first_action, last_action, params or {})
+    It is one file in workspace/scripts, for any module, and it can be given to others. calls: the numbers of the list, without wrong turns. They are kept as they were said, "two guards in chainmail", so they fit
+    the world they are repeated in. What an earlier call made, such as the area, is asked for by name. For clicks, params holds the exact values that were typed: start from a state that is easy to return to."""
+    if first_action:
+        return now().memory.save_skill(name, description, first_action, last_action, params or {})
+    if not (rows := made_here):
+        raise ToolError("Nothing that a script can repeat was made in this talk yet.")
+    if wrong := [number for number in calls or () if not 1 <= number <= len(rows)]:
+        raise ToolError(f"There is no call {wrong[0]}: they are 1 to {len(rows)}.")
+    if not calls:
+        return "NOTHING IS SAVED YET. Made here:\n" + "\n".join(f"{number}. {ownscripts.in_words(tool, given)}" for number, (tool, given, _) in enumerate(rows, 1)) + (
+            f"\nSave those that belong together: save_skill({json.dumps(name)}, {json.dumps(description, ensure_ascii=False)}, calls=[1, ...], params={{\"where\": \"the words of a call that shall change\"}})")
+    if session and name in session.memory.skills:
+        raise ToolError(f"There is a skill {name} of recorded clicks already. Take another name.")
+    chosen = [rows[number - 1] for number in dict.fromkeys(calls)]
+    script = scripts().save(name, description, chosen, params or {}, made_with({tool for tool, *_ in chosen}))
+    return f"Saved as workspace/scripts/{name}.json, {len(script['steps'])} steps. To repeat it: run_skill({json.dumps(name)}, {json.dumps(script['needs'], ensure_ascii=False)})"
+
+
+def made_with(tools):
+    """Which update and which libraries, for whoever gets the script"""
+    libraries = {library.name: library.version for library in shelf.SHELF.values() for one in library.tools if one.do.__name__ in tools}
+    return ", ".join([f"update {footprint.update()}"] * bool(footprint.update()) + [f"{name} {version}" for name, version in sorted(libraries.items())])
 
 
 @tool
-def run_skill(name: str, args: dict[str, str] | None = None):
-    """Replay a saved skill. It stops if the windows don't match what was learned."""
+def run_skill(name: str, args: dict[str, str] | None = None, start: int = 1):
+    """Repeat a saved script or skill. args fills in its names.
+
+    guide('start') lists them. A script is checked whole and shown first, then make_it runs it. start: go on at this step after one that failed. A skill is made of recorded clicks: it stops if the windows don't
+    match what was learned."""
     drv = now()
     if drv.halted:
         raise ToolError("The user stopped you. Wait until they tell you to go on, then call resume.")
-    return shown(drv.memory.run_skill(name, args or {}, drv.guarded, drv.desktop))
+    if not (script := scripts().read(name)):
+        if name not in drv.memory.skills and (there := scripts().all()):
+            raise ToolError(f"There is no script {name!r}. There are:\n" + "\n".join([*map(ownscripts.told, there.values()), *([drv.memory.catalog()] if drv.memory.skills else [])]))
+        return shown(drv.memory.run_skill(name, args or {}, drv.guarded, drv.desktop))
+    began = halfway.get(name)
+    going_on = start > 1 and began and began[0] == ownscripts.print_of(script) and args in (None, {}, began[1])
+    words = began[1] if going_on else {key: str(value) for key, value in (args or {}).items()}
+    steps = ready_steps(script, words, start)
+    if going_on or free_to_make() and scripts().is_known(script):
+        return shown(scripts_run(name, words, start))
+    scene, shot, said, pictured = "", None, "", []
+    try:
+        scene, title, pictured = seen_steps(steps)
+        shot, said = page.show(scene, how="" if phone.on else settings.of("preview"))
+    except (ToolError, ValueError, KeyError, OSError, RuntimeError) as err:  # in words it can always be shown
+        said = f"No picture: {brief_of(err)}"
+    number, foreign = recipes.next(), not scripts().is_known(script)
+    recipes.add(number, scene, f"the script {name}", [["run_skill", {"name": name, "args": words, "start": start}]], ownscripts.print_of(script))
+    if foreign:  # from now on it is known, exactly as it is
+        scripts().know(script)
+    text = [f"The script {name}: {script.get('about', '')}", *([f"It was not saved here, or was changed since. Look at each step.{' Made with ' + script['made_with'] if script.get('made_with') else ''}"] if foreign else []),
+            *(f"{n}. {ownscripts.in_words(tool, given)}" for n, tool, given, _ in steps), *([f"In the picture: step {', '.join(map(str, pictured))}."] if shot else []), *([said] if said else []),
+            "Only shown, nothing is made. " + (f"make_it({number}) runs it." if free_to_make() else f"Ask the user whether you shall do it like that. After their yes: make_it({number}, user_said=\"their own words\").")]
+    return ["\n".join(text), *([Image(data=shot.read_bytes(), format="jpeg")] if shot else [])]
+
+
+def ready_steps(script, words, start=1):
+    """The steps from this one on, checked as far as it goes before anything is done -> [(number, tool, what it is called with, whether it waits for an earlier step)]. ToolError if one can't work"""
+    if lost := ownscripts.missing(script, words):
+        raise ToolError(lost)
+    if not 1 <= start <= len(script["steps"]):
+        raise ToolError(f"{script['name']} has the steps 1 to {len(script['steps'])}.")
+    made, out, wrong = halfway.get(script["name"], ("", {}, {}))[2] if start > 1 else {}, [], []
+    names = [step.get("as") for step in script["steps"]]
+    for number, step in enumerate(script["steps"][start - 1:], start):
+        name, given = step["tool"], step.get("with") or {}
+        if name == "run_skill" and given.get("name") in now().memory.skills and not scripts().read(str(given.get("name"))):
+            pass  # recorded clicks of this computer
+        elif not may_be_step(name):
+            there = mcp._tool_manager.get_tool(name)
+            wrong.append(f"step {number}: " + (f"{name} may not be in a script" if there else f"there is no tool {name} here" + (f". The script was made with {script['made_with']}" if script.get("made_with") else "")))
+            continue
+        asked = {one for one, what in ownscripts.asked_in(given) if what}
+        later = {one for one in asked if one not in made}
+        if gone := [one for one in later if names.index(one) + 1 < start]:
+            wrong.append(f"step {number} needs what step {names.index(gone[0]) + 1} made, and that is only known in the talk where it ran")
+            continue
+        if later:
+            if unknown := set(given) - set(mcp._tool_manager.get_tool(name).fn_metadata.arg_model.model_fields):
+                wrong.append(f"step {number}: {name} has no {', '.join(sorted(unknown))}")
+            stand_in = {**made, **{one: {what: f"{{what step {names.index(one) + 1} makes: {what}}}" for what in ownscripts.MADE} for one in later}}
+            out.append((number, name, ownscripts.filled(given, words, stand_in), True))
+            continue
+        try:
+            given = ownscripts.filled(given, words, made)
+            called_so(name, given)
+            if outside := [path for path in allowed.named_in(given) if not allowed.may(path, name in WRITES)]:
+                raise ToolError(f"it wants to go to {outside[0]}, outside of what you may open")
+            out.append((number, name, given, False))
+        except KeyError as err:
+            wrong.append(f"step {number}: an earlier step made no {err}")
+        except (ToolError, ValueError) as err:
+            why = "; ".join(f"{'.'.join(map(str, one['loc']))}: {one['msg']}" for one in err.errors()) if hasattr(err, "errors") else str(err)
+            wrong.append(f"step {number}: {name}: {' '.join(why.split())[:300]}")
+    if wrong:
+        raise ToolError(f"{script['name']} can't run: {'; '.join(wrong)}. Nothing was done.")
+    return out
+
+
+def seen_steps(steps):
+    """What preview can show of them: a new area, else the people and things, else the first other one -> (scene, title, [the steps in it])"""
+    ready_now = [(number, name, given) for number, name, given, waits in steps if not waits]
+    for number, name, given in ready_now:
+        if name == "new_area":
+            return *seen_area("", "", None, None, None, begun=called_so(name, given))[:2], [number]
+    if said := [(number, given.get("who") or given.get("what") or "") for number, name, given in ready_now if name in ("make_person", "make_thing") and not given.get("name")]:
+        return *seen_words([line.strip() for _, text in said for line in re.split(LINES, text) if line.strip()], "", "", {})[:2], [number for number, _ in said]
+    if one := next(((number, name, given) for number, name, given in ready_now if name in TRIED or any(one.do.__name__ == name for one in shelf.shown())), None):
+        return *(seen_area(one[2]["area"], "", None, None, None, fitted=called_so("furnish", one[2])) if one[1] == "furnish" else seen_tool(one[1], one[2]))[:2], [one[0]]
+    raise ToolError("none of its steps can be drawn before it is done")
+
+
+def scripts_run(name, args=None, start=1, print_=None):
+    """Runs a script that was agreed to -> what became of it. print_: of the script as it was shown"""
+    global agreed, calm
+    script, drv = scripts().read(name), now()
+    if not script or print_ and ownscripts.print_of(script) != print_:
+        raise ToolError(f"The script {name} was changed since it was shown. Nothing was done. Call run_skill again.")
+    words, number = args or {}, start
+    steps = ready_steps(script, words, start)
+    if not drv.nothing_to_save(0.4):
+        jobs().saved()
+    kept = back_up(drv.module, DATA / "backups")
+    back = f"open_module({json.dumps(drv.module.stem.removesuffix('_agent'))}, back_to=\"{':'.join(re.findall('..', kept.stem[-6:]))}\")"
+    made, text, before_calm = dict(halfway[name][2]) if start > 1 and name in halfway else {}, [], (calm, agreed)
+    calm, agreed = True, f"the script {name}"
+    try:
+        for number, tool_, given, _ in steps:
+            step = script["steps"][number - 1]
+            given, files = ownscripts.filled(step.get("with") or {}, words, made), {**own_files()}
+            if drv.halted or on_the_page or any(inbox.waiting(folder) for folder in (DATA / "inbox", PAGE_SAID) if folder):
+                raise ToolError("the user has something to say")
+            allowed_now(given, tool_ in WRITES, None, ONLINE.get(tool_, ("", None))[0])
+            said = [drv.memory.run_skill(given["name"], given.get("args") or {}, drv.guarded, drv.desktop)] if tool_ == "run_skill" else made_so(tool_, given)
+            if one := step.get("as"):
+                made[one] = ownscripts.made_by(files, own_files(), lambda data: load_gff(data)[0], "\n".join(map(str, said)))
+            halfway[name] = ownscripts.print_of(script), words, made
+            text.append(f"{number}. {tool_}: {' '.join(' '.join(map(str, said)).split())[:300]}")
+            follow_along(given)
+    except Exception as err:
+        halfway[name] = ownscripts.print_of(script), words, made
+        why = f"an earlier step made no {err}" if isinstance(err, KeyError) else brief_of(err)
+        done = f"Done and still there: step {start}{f' to {number - 1}' if number - 1 > start else ''}." if number > start else "No step was done."
+        raise ToolError("\n".join([*text, f"STOPPED at step {number} of {len(script['steps'])}: {why}", done, f"When the reason is gone: run_skill({json.dumps(name)}, start={number}) goes on there. To undo what was done: {back}."])) from err
+    finally:
+        calm, agreed = before_calm
+    halfway.pop(name, None)
+    return "\n".join([*text, f"All {len(steps)} steps are done. To undo all of it: {back}."])
+
+
+@tool
+def world(says: str = "", region: str = "") -> str:
+    """The palette of the user's world: theme, light, colors, people, level, what never belongs there. Keep what they say of all of it, in their words, a line each: "a cold northern
+    kingdom", "guards wear black", "no elves", "forget the elves". Tools take from it what a wish leaves open. Empty tells it. region: only areas called so."""
+    name = now().module.stem
+    if not says.strip():
+        known = worlds.read(name)
+        return (f"The palette of {known.name} ({worlds.path_of(name)}, the user may change it there):\n{known.written()}" if known else
+                "The user has said nothing about this world yet, so tools choose what is usual. Ask what kind of world it is, how it shall look, who lives there and what never belongs into it, and keep that here.")
+    try:
+        known, out = worlds.change(name, says, region)
+    except ValueError as err:
+        raise ToolError(str(err)) from None
+    return "\n".join([f"Kept. The palette of {known.name} is now ({worlds.path_of(name)}):", known.written() or "(empty)", *out,
+                      "From now on tools take from it what a wish leaves open, and say so. What is there already stays as it is. A preview that was shown before this may look different: show it again."])
 
 
 @tool
@@ -3250,9 +3490,12 @@ call_as_sent = mcp._tool_manager.call_tool
 
 
 async def call_or_explain(name, *given, **more):
-    """A wrong call of a tool whose text was sent short brings the whole text, once"""
+    """A wrong call of a tool whose text was sent short brings the whole text, once. In the meta of an answer stands which libraries worked"""
     try:
-        return await call_as_sent(name, *given, **more)
+        answer = await call_as_sent(name, *given, **more)
+        if footprint.worked and isinstance(answer, CallToolResult):
+            answer.meta = {**(answer.meta or {}), "aurora": {"worked": [*footprint.worked]}}
+        return answer
     except ToolError as err:
         if not (text := untold.pop(name, "")):
             raise

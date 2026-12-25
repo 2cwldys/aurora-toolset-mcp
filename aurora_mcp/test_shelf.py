@@ -116,6 +116,16 @@ class Shelf(unittest.TestCase):
         self.assertTrue(sys.modules["lanterns"].__file__.startswith(str(self.dir / "d_good")))
         self.assertFalse([path for path in sys.path if path.endswith(("a_syntax", "f_engine"))])
 
+    def test_a_library_brings_the_wishes_that_prove_it(self):
+        sheet = "from shelf import Library\nhere = Library(__file__, '1.0', 'lamps', tries=%s)\n"
+        self.library("lamps", sheet % "[('hang up a lamp', {'a lamp': lambda old, new: new > old})]")
+        self.library("wicks", sheet % "[('a wick', {})]")
+        self.library("oils", sheet % "()")
+        there = shelf.load(self.dir)
+        self.assertTrue(there["lamps"].tries[0][1]["a lamp"](1, 2))
+        self.assertEqual([bool([one for one in shelving.in_its_sheet(there[name]) if "tries has wishes" in one]) for name in ("lamps", "wicks", "oils")], [False, True, False])
+        self.assertEqual([bool(shelving.hints(name)) for name in ("lamps", "wicks", "oils")], [False, False, True])  # to have none is no fault
+
     def test_a_new_one_works_at_once(self):
         there = shelving.new("night_lamps", self.dir)
         self.assertEqual(sorted(path.name for path in shelving.files_in(there)), ["library.py", "night_lamps.md", "night_lamps.py", "test_night_lamps.py"])

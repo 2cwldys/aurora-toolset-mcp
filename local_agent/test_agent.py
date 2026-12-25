@@ -85,10 +85,10 @@ class Ollama:
 
 class Toolset:
     def __init__(self, during=None, says=()):
-        self.did, self.during, self.says = [], during, dict(says)  # says: {tool: its answer}
+        self.did, self.asked, self.during, self.says = [], [], during, dict(says)  # asked: what the program itself wants to know before a wish, says: {tool: its answer}
 
     async def call_tool(self, name, args):
-        self.did.append((name, args))
+        (self.asked if str(args.get("topic", "")).startswith("pitfalls ") else self.did).append((name, args))
         if self.during:
             await self.during(name)
         return SimpleNamespace(is_error=name == "bad", content=[SimpleNamespace(type="text", text=self.says.get(name, f"{name} done")),
@@ -665,6 +665,15 @@ class Tests(unittest.TestCase):
         asyncio.run(it.work(wish))
         return it, [args["area"] for name, args in self.tools.did if name == "preview"]
 
+    def test_what_went_wrong_here_before_is_told_once_in_a_talk(self):
+        it = self.make([[words("Done.")], [words("Done.")]], more=("guide", "place"), says={"guide": "- place: It needs a place. 4 times. What helped: with things.x."})
+        for wish in ("a chair", "a table"):
+            asyncio.run(it.work(wish))
+        asked = [args["topic"] for name, args in self.tools.asked]
+        self.assertEqual((len(asked), asked[0].startswith("pitfalls "), "place" in asked[0]), (1, True, True))
+        said = [one["content"] for one in it.messages if one["role"] == "user"]
+        self.assertEqual([("What helped: with things.x." in one, one.split("\n")[0]) for one in said], [(True, "a chair"), (False, "a table")])
+
     def test_it_looks_at_what_it_built(self):
         """A 9B said "the hall is ready" and nobody had seen it"""
         it, seen = self.looks([[words("The king is there.")]])
@@ -929,6 +938,116 @@ class Trials(unittest.TestCase):
         own.delete()
         self.assertNotIn("Hall.mod", self.names())
 
+    def talk(self, name, *said):
+        folder = self.data / "trials" / name
+        folder.mkdir(parents=True)
+        (folder / "talk.jsonl").write_text("".join(json.dumps(one) + "\n" for one in said) + '{"cut o', "utf-8")
+        return folder / "talk.jsonl"
+
+    def test_only_talks_with_their_checks_prove_what_a_model_can_use(self):
+        proven = self.trials.proven
+        first = self.talk("20260102_100000_forge_little-4b", {"wish": "a sword"}, {"call": "make_thing", "fine": False}, {"call": "make_thing", "fine": True}, {"call": "wield", "fine": False},
+                          {"right": {"a sword": True}, "libraries": ["swords"]}, {"wish": "a hall"}, {"call": "new_area", "fine": True, "by": ["rooms 1.0"]}, {"call": "place", "fine": False, "by": ["lamps 1.0"]}, {"right": {"a room": True, "a king": False}, "libraries": []},
+                          {"wish": "broken off"}, {"call": "place", "fine": True})
+        later = self.talk("20260103_100000_forge_big-9b", {"wish": "two | swords"}, {"call": "make_thing", "fine": True}, {"right": {"two": False}, "libraries": ["swords"]})
+        wishes = [wish for talk in (first, later) for wish in proven.wishes_of(talk)]
+        self.assertEqual([proven.judged(name, wishes)[0] for name in ("make_thing", "new_area", "wield", "dance", "sing")], [0, 1, 2, 3, 3])
+        self.assertEqual([wish.libraries for wish in wishes], [{"swords"}, {"rooms"}, {"swords"}])  # of a call that failed nobody's work counts
+        said = proven.table({"make_thing": "", "new_area": "", "wield": "swords", "dance": "", "sing": "songs"}, ["songs", "swords", "steps"], wishes, {"steps", "swords"})
+        for line in ("| tool make_thing | proven | 1 of 2 | little-4b, 2026-01-02 | forge: a sword |", "| tool new_area | worked, but not all of the wish was right: a king missing | 0 of 1 |",
+                     "| tool wield | called, never worked |", "| library swords | proven | 1 of 2 |", "| library songs | not proven yet |", "| tool sing | not proven yet |", "| library steps | can't be proven yet",
+                     "Tools: 1 of 5 proven, 1 worked in a wish that wasn't all right, 1 never worked, 2 not proven yet.", "Libraries: 1 of 3 proven", "From 3 judged wishes, built by big-9b, little-4b."):
+            self.assertIn(line, said)
+        self.assertLess(said.index("library swords"), said.index("tool wield"))
+        self.assertIn("built by no model yet", proven.table({"sing": ""}, [], []))
+
+    def test_whose_work_is_in_a_module_stands_in_its_files(self):
+        line = b"void main() {}\r\n\r\n// Aurora toolset MCP, update 5 | %s 1.2 | 2026-01-02\r\n"
+        old = {"a.nss": line % b"songs", "b.nss": line % b"swords"}
+        self.assertEqual(self.trials.proven.made_by(old, {**old, "c.nss": line % b"lamps", "b.nss": line % b"shields", "d.nss": b"void main() {}"}), {"lamps", "shields"})
+
+    def test_a_preview_that_waits_gets_one_yes_for_each_wish(self):
+        own = self.trials.Own(self.folder, self.data)
+        typist = self.trials.Typist([("a hall", []), ("show me a king", [], False), ("a cloak", [])], own, until=time.time() + 60)
+        client = Toolset()
+        it = type("Watched", (self.trials.Watched,), {"typist": typist})(SimpleNamespace(tags=False, sees=False, holds=9999), client, of_server("preview", "make_person", "look"), typist, Talks(self.data))
+        waiting = mock.patch.object(agent.Agent, "call", mock.AsyncMock(return_value=(f"Shown. {agent.UNASKED} Ask the user", [], True)))
+        made = mock.patch.object(agent.Agent, "call", mock.AsyncMock(return_value=("Made a hall", [], True)))
+
+        async def go():
+            said = [await typist.next()]
+            with waiting:
+                await it.call("preview", {})
+            said += [await it.confirm(agent.SHALL_I), await it.confirm("May I delete it?"), await typist.next()]  # the question of the program, others, and the yes
+            with waiting:
+                await it.call("preview", {})
+            said += [await it.confirm(agent.SHALL_I), await typist.next()]  # not twice
+            with waiting:
+                await it.call("preview", {})
+            said += [await it.confirm(agent.SHALL_I), await typist.next()]  # this one shall only be shown
+            for answer, name in ((waiting, "preview"), (made, "make_person")):
+                with answer:
+                    await it.call(name, {})
+            return [*said, await typist.next()]  # it was made, so nothing waits
+        self.assertEqual(asyncio.run(go()), ["a hall", True, False, "yes, make it", False, "show me a king", False, "a cloak", "/quit"])
+        self.assertEqual(len(typist.rows), 3)
+
+    def test_no_check_fails_with_an_error(self):
+        """In an empty module most is wrong, but each check has an answer: one that fails with an error would count as missing for ever"""
+        nothing = self.trials.Built()
+        right = [name for wishes in self.trials.TRIALS.values() for _, checks, *_ in wishes for name, check in checks if check(nothing, nothing)]
+        self.assertLessEqual({*right}, {"only shown", "nothing was lost"})
+        self.assertNotIn("project", [name for name in self.trials.TRIALS if name not in self.trials.LONG_ONES])
+
+    def test_only_the_trial_of_a_project_packs_something(self):
+        typist = self.trials.Typist([], self.trials.Own(self.folder, self.data))
+        it = type("Watched", (self.trials.Watched,), {"typist": typist})(SimpleNamespace(tags=False, sees=False, holds=9999), Toolset(), of_server("make_release"), typist, Talks(self.data))
+        said = [asyncio.run(it.call("make_release", {}))[2]]
+        typist.packs = True
+        self.assertEqual([*said, asyncio.run(it.call("make_release", {}))[2]], [False, True])
+        typist.more("Shall it have a well, too?")
+        typist.wishes, typist.began = [("a village", [], True)], time.time()
+        typist.look()
+        self.assertIn("a village | 0 of 0, ended with a question", self.trials.table(typist.rows))
+
+    def test_the_wishes_of_a_library_are_typed_as_all_others(self):
+        import shelf
+        check = lambda old, new: True
+        with mock.patch.object(shelf, "load"), mock.patch.object(shelf, "SHELF", {"lamps": SimpleNamespace(tries=[("a lamp", {"it is there": check})]), "oils": SimpleNamespace(tries=[])}):
+            self.assertEqual(self.trials.of_library("lamps"), [("a lamp", [("it is there", check)])])
+            for name in ("oils", "wicks"):
+                with self.assertRaises(SystemExit):
+                    self.trials.of_library(name)
+
+    def test_the_checks_of_all_libraries_can_be_asked(self):
+        """In an empty module nothing is there yet: a check that is right already proves nothing, and one that fails with an error never can"""
+        import shelf
+        shelf.load()
+        nothing = self.trials.Built()
+        for library in shelf.SHELF.values():
+            for words, checks in library.tries:
+                self.assertEqual({name: bool(check(nothing, nothing)) for name, check in checks.items()}, dict.fromkeys(checks, False), f"{library.name}: {words}")
+
+    def test_who_sits_is_where_the_seat_is(self):
+        """Two guests on two benches back to back get up into the same aisle, so their spots in the file are nearer than they ever are to each other"""
+        built, seat = self.trials.Built(), lambda tag, x: {"Tag": tag, "X": x, "Y": 0}
+        sits = lambda does, seat: {"VarTable": [{"Name": "AU_DO", "Value": does}, {"Name": "AU_AT", "Value": seat}]}
+        guest = lambda name, x, fields: {"area": "a", "words": name, "at": (x, 0), "fields": fields}
+        built.areas, built.files = {"a": {}}, {"a.git": b""}
+        with mock.patch.object(self.trials, "load_gff", lambda data: [{"Placeable List": [seat("s1", 0), seat("s2", 1), seat("s3", 1.2)]}]):
+            for people, heaps in (((guest("ann", 0.3, sits("sit", "s1")), guest("bob", 0.6, sits("sit", "s2"))), []), ((guest("ann", 0.3, {}), guest("bob", 0.6, {})), [("ann", "bob")]),
+                                  ((guest("ann", 0, sits("sit", "s2")), guest("bob", 5, sits("sit", "s3"))), [("ann", "bob")]), ((guest("ann", 0, sits("guard", "s1")), guest("bob", 0.5, {})), [("ann", "bob")])):
+                built.people = [*people]
+                self.assertEqual(built.heaped(), heaps)
+
+    def test_what_a_trial_remembers_hides_nothing_of_the_terminal(self):
+        """The last words of the model were kept as "said", which is what the agent calls to hear the user: each run ended with its first answer"""
+        typist = self.trials.Typist([], self.trials.Own(self.folder, self.data))
+        self.assertEqual([name for name in vars(typist) if callable(getattr(self.trials.Typist, name, None))], [])
+        with mock.patch.object(agent.Terminal, "answer"):
+            typist.answer("Shall I?")
+        self.assertEqual((typist.said(), typist.last_words), ([], "Shall I?"))
+
     def test_what_the_model_saw_is_kept_beside_the_talk(self):
         log = self.folder / "log"
         log.mkdir()
@@ -1086,7 +1205,7 @@ class Parity(unittest.TestCase):
                              ("a merchant who sells swords", "windows"), ("a quest about a lost ring", "windows"), ("sharpen the faces of the monsters", "textures"), ("the house needs better textures", "models textures"),
                              ("a custom monster with a human head", "models monsters"), ("change the script of the door", "scripts"), ("which function makes a creature sit?", "scripts"), ("what constants are there for object types", "scripts"), ("is everything saved?", "checks"), ("use the CEP", "haks"),
                              ("my own race, half dragon", "rules"), ("a spell that throws a ball of ice", "rules"), ("make me a new prestige class", "rules"), ("a tavern built into the cliff", "tilesets"), ("bigger shoulder plates for the knight", "looks"), ("pack it for my players", "players"),
-                             ("take a screenshot of the village", "keep"), ("don't open the browser any more", "keep"), ("run my module on a server", "nwnx")):
+                             ("take a screenshot of the village", "keep"), ("save this as a recipe", "keep"), ("make a guard_post at the old bridge", "keep"), ("make a guard post at the old bridge", ""), ("don't open the browser any more", "keep"), ("run my module on a server", "nwnx")):
             self.assertEqual(self.box().heard(words), group.split() if group else [], words)
 
     def test_answers_open_groups_too(self):

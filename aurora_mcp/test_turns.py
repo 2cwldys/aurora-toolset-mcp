@@ -43,7 +43,8 @@ class Tests(unittest.TestCase):
         self.assertEqual(ask(), "D:/games/tool")
 
     def test_two_at_a_time_in_the_order_they_came(self):
-        begun, now, most, told, free = [], set(), [], [], threading.Event()
+        names = "one", "two", "three", "four"
+        begun, now, most, told, free = [], set(), [], [], {name: threading.Event() for name in names}
 
         def work(name):
             with turns.turn(turns.BIG, name, told.append):
@@ -51,10 +52,10 @@ class Tests(unittest.TestCase):
                     begun.append(name)
                     now.add(name)
                     most.append(len(now))
-                    free.wait(20)
+                    free[name].wait(20)
                     time.sleep(0.05)
                     now.discard(name)
-        threads = [threading.Thread(target=work, args=(name,)) for name in ("one", "two", "three", "four")]
+        threads = [threading.Thread(target=work, args=(name,)) for name in names]
         for n, thread in enumerate(threads):
             thread.start()
             until = time.time() + 10
@@ -65,7 +66,11 @@ class Tests(unittest.TestCase):
             pass
         with turns.turn(turns.SMALL, "another line"):
             pass
-        free.set()
+        for n, name in enumerate(names):  # one place after the other: of two that get theirs in the same moment, either may be the first to say so
+            free[name].set()
+            until = time.time() + 20
+            while len(begun) < min(n + 3, 4) and time.time() < until:
+                time.sleep(0.01)
         for thread in threads:
             thread.join(20)
         self.assertEqual((begun[2:], max(most)), (["three", "four"], 2))

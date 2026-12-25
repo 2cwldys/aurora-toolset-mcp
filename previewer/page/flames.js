@@ -15,7 +15,7 @@ const BORN = `
     float c = cos(shape.z), s = sin(shape.z);
     vec2 corner = mat2(c, s, -s, c) * (position.xy * shape.xy);
     vec4 seen;
-    if (flat_ > 0.5) seen = viewMatrix * vec4(place.xyz + vec3(corner.x, 0.0, corner.y), 1.0);
+    if (flat_ > 0.5) seen = viewMatrix * vec4(place.xyz + vec3(corner.x, 0.0, -corner.y), 1.0); // north is -z: the other way round it faces the ground, and nobody sees it
     else { seen = viewMatrix * vec4(place.xyz, 1.0); seen.xy += corner; }
     float number = floor(shape.w + 0.5);
     laid = (vec2(mod(number, sheet.x), sheet.y - 1.0 - floor(number / sheet.x)) + uv) / sheet;

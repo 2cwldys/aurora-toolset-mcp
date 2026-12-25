@@ -104,6 +104,23 @@ Leave the page open while the agent works. Whenever something was saved, it show
 
 Want to watch from the beginning? Say "show me the village while you build". The page never opens by itself only because something was built.
 
+## Your world stays one world
+Say once what counts for all of it, in your own words:
+
+> It's a cold northern kingdom. Guards wear black and silver. Villagers are halflings. Dark oak, black iron and deep red banners. Always dusk and fog, warm candle light inside. No elves.
+
+The agent keeps that as the **palette** of this module. From then on:
+
+- **What you leave open comes from there.** "A village" gets snow, "a guard" his black and silver, "a chest" dark oak with black iron, a tavern its warm light. The answer says what was taken from it.
+- **What you say yourself always counts more.** "A guard in red" is red.
+- **What never belongs there is noticed.** An elf in a wish makes the agent ask, or think again.
+- **A place can have its own rules:** "in the harbor, guards wear blue".
+- **It is still there next week**, for Claude and for the local agent, and it belongs to this one module only.
+
+A new sentence about the same thing takes the place of the old one: "guards wear gold now". "Forget the guards" takes it away, "what do you know about my world?" shows all of it.
+It is a plain text file that you may change by hand: `workspace\worlds\NAME.txt`.
+What is built already stays as it is.
+
 ## Spells, races and classes of your own
 Say it in a sentence, and look at it before it is made:
 
@@ -426,6 +443,19 @@ Put models, sounds and pictures into the `workspace` folder, and name them: `Mak
 For a file somewhere else, you are asked first: only now, always this folder, or no. Your answer is kept in `permissions.txt`, which you can change
 at any time. More in [Safety](SAFETY.md).
 
+## Your own scripts
+Something came out well, and you want it again elsewhere? Say `Save this as a recipe`. The agent keeps what it did as a script, with names for the words that may change:
+
+1. `Put two dwarf guards beside a campfire at the well.`
+2. `Save that as guard_post. Who stands there and where may change.`
+3. `Make a guard_post with two elven archers at the old bridge.` Also in another module.
+
+- **You see it first:** each step in words, and a picture where one can be drawn. It is done after your yes. In fast mode, what you saved yourself is done at once.
+- **All steps are checked before the first one.** If one can't work, nothing is done. If one fails on the way, the agent says what is made, goes on there when the reason is gone, or takes the module back.
+- **Each script is one file** in `workspace\scripts`. Give it to others, or put theirs there. E-mail addresses, paths of your computer and passwords are not saved into one.
+- **A script of somebody else** is always shown to you before its first run, also one that was changed since. It can only make things in the open module and its hak. It never goes online,
+  opens another module, or touches your settings or your original.
+
 ## Teaching it
 Edit the guides in `aurora_mcp\guides`: the agent reads them before each kind of task. It also keeps its own notes and
-replayable steps in `aurora_mcp\agent_data`.
+recorded clicks in `aurora_mcp\agent_data`.
