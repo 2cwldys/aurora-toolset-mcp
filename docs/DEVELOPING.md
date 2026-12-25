@@ -47,6 +47,17 @@ The tile maker has its own: `node --test "tools/test/*.test.js"` in `nwntilemake
 Its description is read again in every talk. Write what the agent needs to choose and use it, an empty line, and then the rest: `guide` gives that with the tool's name. Answer with
 words or `brief.table`, not with JSON. The local agent has its own list of tools it doesn't get, `SKIP` in `local_agent\agent.py`.
 
+## Planned: a local helper for Claude
+Not built yet. Claude can hand small work to the local model while it does the larger part itself. This is what it has to keep to:
+
+- **Only when asked for.** It is off until the user switches it on, like fast mode.
+- **One server holds the toolset.** The helper's calls go through the server that Claude uses, not through a second one with a toolset of its own. So there is one working copy, one backup and one memory of what was seen.
+- **Windows go by turns.** A turn is a whole job, such as one person or one script, and ends with its windows closed. Claude goes first. A question of the toolset belongs to the job that caused it. The panic key stops both.
+- **What needs no window runs side by side:** conversations, names, descriptions, looking things up, plans, checks of saved files. Time is won there, since the toolset does one thing at a time.
+- **A task names its goal, what it may change, and what counts as done.** Two tasks never change the same thing. The answer is short, and Claude checks it before it counts.
+- **Never beside a running game,** and the model waits while Blender or the upscaler needs the graphics card.
+- **Measured before it is called quicker:** the same request with and without the helper, in seconds and tokens.
+
 ## A new pitfall
 Each one that somebody falls into is worth more than the hour it cost. In the same update it goes to where the agent learns from it:
 
