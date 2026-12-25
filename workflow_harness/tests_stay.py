@@ -128,18 +128,23 @@ def since(base):
     return None
 
 
-def check(base, say=print):
+def look(base):
+    """-> (the tests of today, how many there were, [what lost its test], [the commits that changed code without one])"""
     now, base = tests_of("HEAD"), since(base or "")
     reasons = SAYS.findall(git("log", "--format=%B", f"{base}..HEAD").decode("utf-8", "replace")) if base else []
     before = tests_of(base) if base else []
     gone = [sentence for name, sentence in lost(before, now) if not explained(name, reasons)]
-    bare = [*untested(base, reasons=reasons)] if base else []
+    return now, len(before), gone, [*untested(base, reasons=reasons)] if base else []
+
+
+def check(base, say=print):
+    now, before, gone, bare = look(base)
     if gone:
         say("What works already loses its test:", *gone, 'Put it back, or say in a commit message why: "Tests: test_name is gone, because ..."', sep="\n  ")
     if bare:
         say("Code was changed without a test:", *bare, 'Add one that fails without the change, or say in the commit message why there is none: "Tests: none, because ..."',
             'For a commit that is merged already, a later one can say it: "Tests: none for 1a2b3c4, because ..."', sep="\n  ")
-    say(f"{len(now)} tests with {sum(t.checks for t in now)} checks, {len(before)} tests before" + ("" if gone or bare else ". Nothing that was tested has lost its test"))
+    say(f"{len(now)} tests with {sum(t.checks for t in now)} checks, {before} tests before" + ("" if gone or bare else ". Nothing that was tested has lost its test"))
     return not gone and not bare
 
 

@@ -24,6 +24,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The picture of a finished scene is black** (`world.js`): it was taken while the camera still stood outside.
 
 ## On paper, kept results and tests
+- **A test is red only while the computer is busy** (`test_window.py`): it gave the preview 0.7 seconds to appear. Wait for the thing itself, with a limit that is far too long, never for a time.
+- **"Its text was changed by hand", though only the reason was mended** (`kept.py`): the line "accepted" also holds a checksum of the result. It looks like the number of a commit and isn't one. Never
+  write into a kept result: `kept.py accept NAME "why"` does it.
 - **A kept result is red for something on this computer** (`paper.py`): its answer named the game that somebody was playing. On paper nothing around it is seen: no program, no date, no path.
 - **It comes out right alone, and wrong after another one** (`kept.py`): the one before had left something in the same made-up game. Each has one of its own.
 - **After a module on paper each library is asked twice** (`paper.py`): hooks that were wrapped inside were wrapped once more outside. Put back exactly what was there.
@@ -49,6 +52,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A pattern never fits** (`people.py`): `\\d` in a raw string looks for a backslash. Try each new pattern with a sentence that has to fit.
 
 ## People and their things
+- **Two guards walk to one post, and a door stands without one** (`living.py`): the game finds the posts and rounds of somebody by the tag. The last of several had kept the one that the palette gives,
+  and the next one from the palette has it, too. Each of several gets a tag of their own; `test_whoever_comes_later_gets_nobody_elses_post`.
 - **Four guards are four times the same man** (`people.py`): copies are as their blueprint. `Folk.another` gives each a head of their own.
 - **Who shall be naked wears the outfit of a commoner** (`people.py`): nothing said and nothing wanted are two things.
 - **The door of a small bedroom is locked** (`living.py`): a room of one tile was taken for no room. Only a door with nothing behind it is locked.

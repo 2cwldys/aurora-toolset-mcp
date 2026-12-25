@@ -11,6 +11,9 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 217 | 2026-12-25 | [Whoever comes later gets nobody else's post](0217-whoever-comes-later-gets-nobody-else-s-post.md) |
+| 216 | 2026-12-25 | [Does everything old still come out as it did? A pull request gets the answer in words](0216-does-everything-old-still-come-out-as-it-did-a-pul.md) |
+| 215 | 2026-12-25 | [A knight with a sword of his own is tried with each change](0215-a-knight-with-a-sword-of-his-own-is-tried-with-eac.md) |
 | 214 | 2026-12-25 | [Each module has a story that goes on](0214-each-module-has-a-story-that-goes-on.md) |
 | 213 | 2026-12-25 | [Is anything slower? Each push is measured against the one before](0213-is-anything-slower-each-push-is-measured-against-t.md) |
 | 212 | 2026-12-25 | [A crowd has many faces](0212-a-crowd-has-many-faces.md) |

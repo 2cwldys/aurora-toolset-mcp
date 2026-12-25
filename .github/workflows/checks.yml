@@ -90,6 +90,29 @@ jobs:
           overwrite: true  # what an earlier try of this run left
           if-no-files-found: ignore
           retention-days: 90
+  old:
+    # covers: aurora_mcp local_agent window patchnotes nwntilemaker/tools vendor *.cmd
+    name: Nothing old breaks
+    needs: changed
+    if: contains(fromJSON(needs.changed.outputs.jobs), 'old')
+    runs-on: windows-latest
+    timeout-minutes: 10
+    outputs:
+      answer: ${{ steps.look.outputs.answer }}
+      page: ${{ steps.look.outputs.page }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up from the bundled files, as a user would
+        shell: cmd
+        run: call setup.cmd --quiet
+      - name: Old wishes come out as they did, and what was tested before still is
+        id: look
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: runtime\python.exe -X utf8 workflow_harness\old_stays.py check --base "$env:BASE"
   windows:
     # covers: aurora_mcp local_agent window vendor previewer upscaler linux limits.ini *.cmd *.sh docs/*.py docs/ENGINE.md .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py
     name: Windows setup and tests
@@ -187,11 +210,6 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python3 patchnotes/notes.py check --base "$BASE"
-      - name: What was tested before is still tested, and new code has a test
-        if: always()
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: python3 workflow_harness/tests_stay.py check --base "$BASE"
   secrets:
     # covers: everything
     name: Secret scan
@@ -254,7 +272,7 @@ jobs:
     # covers: everything
     # It writes the one page of the run: GitHub shows what the jobs write in the order in which they end, and the answers belong at the top
     name: In short
-    needs: [changed, rule, speed]
+    needs: [changed, rule, speed, old]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

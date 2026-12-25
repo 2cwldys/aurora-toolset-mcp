@@ -5,6 +5,7 @@ call: make_person(who="four servants in brown clothes", area="Hall")
 call: make_person(who="red hair", name="Servant")
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 231, 2026-12-25, d8a275e7: the first one
+accepted: after update 217, 2026-12-25, d3d89252: the fourth has a number as well now: with the tag of the palette he shared his post with the next servant from there
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 5 x 5 tiles
@@ -41,7 +42,7 @@ module
       | 6/2 14/2 14/2 6/3 0/0
     lights: a is 4 14 3 3
   hall.git
-    creature servant: at 14.1 5.6, 0°, Appearance_Head 18, ScriptHeartbeat au_life
+    creature servant: at 14.1 5.6, 0°, Appearance_Head 18, ScriptHeartbeat au_life, Tag SERVANT_4
       VarTable: AU_DO stand
     creature servant: at 17.1 5.6, 0°, Appearance_Head 15, Color_Skin 1, ScriptHeartbeat au_life, Tag SERVANT_2
       VarTable: AU_DO stand
