@@ -1,0 +1,473 @@
+"""Tests of rooms, moods and what lies behind doors, on a pretend cave and a pretend meadow: neither the game nor the toolset is needed."""
+import collections
+import itertools
+import math
+import random
+import re
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).parent))
+import find_game  # noqa: F401  must come before nwn.environ is used
+from nwn import gff
+from nwn.types import FileMagic
+
+import gameplay
+import insides
+import jobs
+import land
+import moods
+import plans
+import rooms
+import tilebook
+import tilesense
+import walk
+from terrain import Tileset
+
+NAMES, SIDES = ("TopLeft", "TopRight", "BottomRight", "BottomLeft"), ("Top", "Right", "Bottom", "Left")
+QUARTERS = [(0, 5), (5, 5), (5, 0), (0, 0)]  # the southwest corner of the quarter that belongs to each corner
+STRIPS = [[(4, 5), (6, 10)], [(6, 10), (4, 6)], [(4, 6), (0, 4)], [(0, 4), (4, 6)]]
+
+
+def ground(corners, edges, blocked=False):
+    """The walk map of a pretend tile: quarters of floor, and passages that meet in the middle. blocked: not there"""
+    free = {(x + a, y + b) for name, (x, y) in zip(corners, QUARTERS) if name == "Floor" for a in range(5) for b in range(5)}
+    middle = {(x, y) for x in (4, 5) for y in (4, 5)}
+    for side, what in enumerate(edges):
+        if what:
+            free |= {0: {(x, y) for x in (4, 5) for y in range(6, 10)}, 1: {(x, y) for x in range(6, 10) for y in (4, 5)}, 2: {(x, y) for x in (4, 5) for y in range(4)}, 3: {(x, y) for x in range(4) for y in (4, 5)}}[side]
+    free = free - middle if blocked else free | middle if any(edges) else free
+    return tuple(0.0 if (n % 10, n // 10) in free else None for n in range(100))
+
+
+def pretend(name, tiles, groups=(), terrains=("Wall", "Floor", "Water"), crossers=("Corridor",), inside=True, step=0):
+    """-> a Tileset. tiles: [(corners, edges, doors)], groups: [(name, number of its tile)]. step: meters from one height to the next. A corner "Floor 1" lies one higher"""
+    parts = [f"[GENERAL]\nName={name.upper()}\nInterior={int(inside)}\nDefault={terrains[0]}\nBorder={terrains[0]}\nFloor={terrains[-1] if not inside else 'Floor'}\nUnlocalizedName={name}\nHasHeightTransition={int(bool(step))}\nTransition={step or 5}"]
+    parts += [f"[TERRAIN{n}]\nName={t}" for n, t in enumerate(terrains)] + [f"[CROSSER{n}]\nName={c}" for n, c in enumerate(crossers)]
+    for n, (corners, edges, doors) in enumerate(tiles):
+        parts.append(f"[TILE{n}]\nModel={name}_{n}\nDoors={len(doors)}\n" + "\n".join(f"{c}={t.split()[0]}\n{c}Height={t.split()[1] if ' ' in t else 0}" for c, t in zip(NAMES, corners)) + "\n" + "\n".join(f"{e}={w}" for e, w in zip(SIDES, edges)))
+        parts += [f"[TILE{n}DOOR{k}]\nType={kind}\nX={x}\nY={y}\nZ=0\nOrientation={way}" for k, (x, y, way, kind) in enumerate(doors)]
+    parts += [f"[GROUP{n}]\nName={title}\nRows=1\nColumns=1\nTile0={tile}" for n, (title, tile) in enumerate(groups)]
+    made = Tileset("\n".join(parts).encode())
+    made.file, made.title, made.haks = name, name.title(), ()
+    return made
+
+
+def cave():
+    """-> (the tileset, {model: its walk map}). A bend beside water ends at it on both sides, and one look of the straight passage has fallen in"""
+    tiles, maps, known = [], [], set()
+    def add(corners, edges, doors=(), blocked=False):
+        tiles.append((corners, edges, doors))
+        maps.append(ground(corners, edges, blocked))
+        return len(tiles) - 1
+    for corners in itertools.product(("Wall", "Floor", "Water"), repeat=4):
+        may = [side for side in range(4) if corners[side] == corners[(side + 1) % 4] == "Wall"]
+        for many in range(len(may) + 1):
+            for those in itertools.combinations(may, many):
+                edges = tuple("Corridor" if side in those else "" for side in range(4))
+                turned = {(corners[n:] + corners[:n], edges[n:] + edges[:n]) for n in range(4)}
+                if not turned & known:
+                    known.add((corners, edges))
+                    add(corners, edges, blocked=corners.count("Water") == 1 and corners.count("Wall") == 3 and many == 2)
+    fallen = add(("Wall",) * 4, ("Corridor", "", "Corridor", ""), blocked=True)
+    groups = [(name, add(("Wall",) * 4, ("Corridor", "", "", ""), doors)) for name, doors in (("Exit 1", [(0, -4, 0, 0)]), ("Stairs Down 1", [(0, -4, 0, 0)]), ("Storage Room 1", []))]
+    return pretend("tcave", tiles, groups), {f"tcave_{n}": grid for n, grid in enumerate(maps)}, fallen
+
+
+def meadow():
+    """Outside: grass with a cave mouth, stairs, and houses"""
+    grass = ("Grass",) * 4
+    front = [(0, -5, 0, 0)]
+    return pretend("tmead", [(grass, ("",) * 4, [])] + [(grass, ("",) * 4, front)] * 3, [("Cave", 1), ("House", 2), ("Odd Stone", 3)], ("Grass",), (), False)
+
+
+def deep():
+    """Under the ground: wide floor on two heights between rock -> (the tileset, {model: its walk map}, {the slope: "cliff" or "ramp"}). Only one look of the straight slope can be walked up"""
+    tiles, maps, slopes = [], [], {}
+    for corners in [c for c in itertools.product(("Rock", "Floor", "Floor 1"), repeat=4) if not {"Rock", "Floor 1"} <= set(c) and set(c) != {"Floor 1"} and min(c[n:] + c[:n] for n in range(4)) == c]:
+        flat = ground([c.split()[0] for c in corners], ("",) * 4)
+        lift = [(x + a, y + b) for c, (x, y) in zip(corners, QUARTERS) if c == "Floor 1" for a in range(5) for b in range(5)]
+        for look in ("cliff", "ramp") if corners.count("Floor 1") == 2 and corners[0] != corners[2] else ("",):
+            if look:
+                slopes[len(tiles)] = look
+            low = [(x + 2, y + 2) for c, (x, y) in zip(corners, QUARTERS) if c == "Floor"]
+            rise = lambda n: 5 * (n % 10 if min(x for x, _ in low) == max(x for x, _ in low) == 2 else 9 - n % 10 if min(x for x, _ in low) == 7 else n // 10 if max(y for _, y in low) == 2 else 9 - n // 10) / 9
+            maps.append(tuple(None if z is None else rise(n) if look == "ramp" else 5.0 if (n % 10, n // 10) in lift else 0.0 for n, z in enumerate(flat)))
+            tiles.append((corners, ("",) * 4, []))
+    tiles.append((("Rock", "Rock", "Floor", "Floor"), ("",) * 4, [(0, 4, 180, 0)]))
+    maps.append(ground(("Rock", "Rock", "Floor", "Floor"), ("",) * 4))
+    made = pretend("tdeep", tiles, [("Rock Door", len(tiles) - 1)], ("Rock", "Floor"), (), False, 5)
+    made.title = "Underdark"
+    return made, {f"tdeep_{n}": grid for n, grid in enumerate(maps)}, slopes
+
+
+CAVE, MAPS, FALLEN = cave()
+MEADOW = meadow()
+DEEP, more, SLOPES = deep()
+SETS = {"tcave": CAVE, "tdm01": CAVE, "tin01": CAVE, "tmead": MEADOW, "tdeep": DEEP}
+MAPS |= {f"tmead_{n}": (0.0,) * 100 for n in range(4)} | more
+
+
+def table(name, haks=()):
+    """Tables with invented numbers, made like those of the game"""
+    if name == "environment":
+        row = {"DAYNIGHT": "night", "WIND": "1", "SNOW": "0", "RAIN": "0", "LIGHTNING": "0", "SHADOW_ALPHA": "0.5", "LIGHT_SHADOWS": "0", "DARK_SHADOWS": "0", "LIGHT_FOG": "0", "DARK_FOG": "3"}
+        row |= {f"{sky}_{part}_{c}": "0.2" for sky in ("LIGHT", "DARK") for part in ("AMB", "DIFF", "FOG") for c in ("RED", "GREEN", "BLUE")}
+        rows = [row | {"LABEL": f"Scheme{n}", "DAYNIGHT": "cycle" if n < 12 else "night"} | {f"{kind}_COLOR{k}": str(n if k == 1 and n != 22 else 0) for kind in ("MAIN1", "MAIN2", "SECONDARY") for k in range(1, 5)} for n in range(26)]
+        for n, more in {8: {"RAIN": "60"}, 9: {"SNOW": "50"}, 10: {"RAIN": "90", "LIGHTNING": "40", "WIND": "2"}}.items():
+            rows[n] |= more
+        return rows
+    if name == "lightcolor":
+        return [{f"TOOLSET{c}": str(n / 31) for c in ("RED", "GREEN", "BLUE")} for n in range(32)]
+    return [{"Resource": f"{name}_{n}", "LABEL": f"{name}_{n}"} for n in range(200)]
+
+
+class Pretend(plans.Plan):
+    """A plan with these tilesets, and with doors that need no palette"""
+    def __init__(self):
+        super().__init__({}, (), lambda name: SETS[str(name).lower()])
+
+    def choice(self, kind, what):
+        return {"resref": what, "path": [kind, what]}
+
+
+def door_file(name, haks=()):
+    import io
+    out = io.BytesIO()
+    gff.write(out, gff.Struct(0xFFFFFFFF, Tag=gff.CExoString("DOOR"), LinkedTo=gff.CExoString(""), LinkedToFlags=gff.Byte(0)), FileMagic(b"UTD "))
+    return out.getvalue(), "pretend"
+
+
+class Insides(unittest.TestCase):
+    def setUp(self):
+        for where, what, new in ((tilesense, "ways", lambda model, haks=(): MAPS.get(model)), (moods, "table", table), (plans, "found_file", door_file), (jobs, "found_file", door_file), (tilebook, "use", lambda name: collections.Counter())):
+            patch = mock.patch.object(where, what, new)
+            patch.start()
+            self.addCleanup(patch.stop)
+        rooms.LAST.clear()
+        for known in (tilesense.open_ones, tilesense.climbs):
+            known.cache_clear()
+            self.addCleanup(known.cache_clear)
+
+    def planned(self, words, wide=10, high=10, mood="", base="tcave"):
+        plan = Pretend()
+        area = plan.new_area("Test", base, wide, high)
+        said = plan.shape(area, [{"do": "rooms", "what": words}, *([{"do": "mood", "what": mood}] if mood else [])])
+        return plan, area, said
+
+    # ---- rooms ---------------------------------------------------------------------------------------------------
+    def test_rooms_from_words(self):
+        plan, area, said = self.planned("a cave with five chambers, a small pool, a storage room, stairs down")
+        told, goal = "\n".join(said), plan.shaped
+        self.assertIn("6 rooms. Another one", told)
+        self.assertRegex(told, r"\(way in\): Exit 1, 1 tile")
+        self.assertRegex(told, r"\(leads on\): Stairs Down 1, 1 tile")
+        self.assertRegex(told, r"Water: \d+ corners")
+        self.assertIn("Every room can be reached on foot.", told)
+        self.assertEqual(len(goal.rooms), 8)
+        self.assertEqual(sorted(b["name"] for b in plan.standing(area)), ["Exit 1", "Stairs Down 1", "Storage Room 1"])
+        self.assertEqual(sum(tuple(slot["tile"]) in goal.way_in for slot in land_doors(plan, area)), 1)  # and the door there hangs
+        again, other = self.planned("a cave with five chambers, a small pool, a storage room, stairs down")[0], self.planned("a cave with five chambers, a small pool, a storage room, stairs down, plan 2")[0]
+        self.assertEqual(again.shaped.corner, goal.corner)
+        self.assertNotEqual(other.shaped.corner, goal.corner)
+
+    def test_sizes_and_numbers(self):
+        self.assertEqual([rooms.number_in(text) for text in ("five", "a few", "twenty five", "12", "rooms")], [5, 3, 25, 12, 1])
+        plan, *_ = self.planned("a cave with six chambers, one large")
+        sizes = sorted(len(tiles) for tiles in plan.shaped.rooms.values())
+        self.assertGreater(sizes[-1], 1.5 * sizes[-2])
+        with self.assertRaisesRegex(ValueError, "rooms don't fit into 4 x 4 tiles"):
+            self.planned("a cave with twelve chambers", 4, 4)
+        self.assertIn("Not understood", "\n".join(self.planned("a cave with four chambers and a zeppelin")[2]))
+
+    def test_every_room_can_be_reached_on_foot(self):
+        check, some = tilesense.cut_off, range(1, 9)
+        def lost(number):
+            plan, area, _ = self.planned(f"a cave with four chambers, a pond, plan {number}", 8, 8)
+            return check(tilesense.tiles_of(plan.drv.check.files()[f"{area}.are"], CAVE)[0], CAVE, 8, 8, plan.shaped.rooms)
+        self.assertEqual([number for number in some if lost(number)], [])
+        with mock.patch.object(tilesense, "cut_off", lambda *those: []):
+            self.assertTrue(any(map(lost, some)))  # without that check some passages end at the water
+
+    def test_a_room_nobody_can_reach_is_told(self):
+        said = set()
+        for number in range(1, 9):
+            with mock.patch.object(tilesense, "cut_off", lambda *those: []):
+                plan, area, _ = self.planned(f"a cave with four chambers, a pond, plan {number}", 8, 8)
+            said.add(re.sub(r"\d+", "N", plan.on_foot(area, plan.shaped.rooms)))
+        self.assertIn("NOBODY CAN WALK to room N. Look at it", said)
+        self.assertIn("Every room can be reached on foot.", said)
+
+    def test_a_passage_that_has_fallen_in_is_no_passage(self):
+        looks = tuple(CAVE.shapes[land.shape([("wall", 0)] * 4, ("corridor", "", "corridor", ""))])
+        self.assertIn(FALLEN, {number for number, _ in looks})
+        self.assertNotIn(FALLEN, {number for number, _ in tilesense.open_ones(CAVE, looks)})
+        self.assertEqual((tilesense.parted(MAPS[f"tcave_{FALLEN}"]), len(tilesense.parted(MAPS[f"tcave_{looks[0][0]}"]))), ([8, 8], 1))
+        found = 0
+        for number in range(1, 6):
+            plan, area, _ = self.planned(f"a cave with six chambers, plan {number}")
+            found += len(plan.shaped.passages)
+            self.assertFalse(any(FALLEN in numbers for numbers in plan.shaped.passages.values()))
+            self.assertNotIn(FALLEN, {int(tile["Tile_ID"]) for tile in plan.drv.check.fields(f"{area}.are", "Tile_List")})
+        self.assertTrue(found)
+
+    def test_rock_is_painted_last(self):
+        """The toolset keeps the last spot of floor, so the rock can only take its place once there is other floor"""
+        goal = self.planned("a cave with four chambers")[0]
+        start = goal.land("test")
+        start.corner = {spot: ("floor" if spot == (5, 5) else "wall", 0) for spot in start.corner}
+        start.was = dict(start.corner), {}
+        start.edge = {}
+        start.corner = dict(goal.shaped.corner) | {(5, 5): ("wall", 0)}
+        brushes = [brush for brush, button, _ in start.clicks() if button == "left"]
+        self.assertEqual((brushes[-1], "floor" in brushes[:-1]), ("wall", True))
+
+    def test_a_ledge_has_a_slope_that_can_be_walked_up(self):
+        ramps = {number for number, look in SLOPES.items() if look == "ramp"}
+        self.assertEqual(({n for n in SLOPES if tilesense.climbs(DEEP, n)}, tilesense.matching(DEEP, SLOPES, "ramp")), (ramps, ramps))
+        plan, area, said = self.planned("the underdark with three caverns, two ledges", 16, 16, base="tdeep")
+        goal, told = plan.shaped, "\n".join(said)
+        found = re.findall(r"A ledge 5 m up around x (\d+), y (\d+)\. The slope to walk up is tile \((\d+), (\d+)\), from the (?:north|east|south|west)", told)
+        self.assertEqual(len(found), 2)
+        self.assertIn("Every room can be reached on foot.", told)
+        tiles, spots = tilesense.tiles_of(plan.drv.check.files()[f"{area}.are"], DEEP)[0], []
+        for x, y, *slope in ([int(v) for v in one] for one in found):
+            self.assertTrue(goal.passages[tuple(slope)] <= ramps)
+            spots.append((x, y))
+        self.assertEqual({goal.corner[round(x / 10), round(y / 10)] for x, y in spots}, {("floor", 1)})
+        walked = tilesense.Ground(tiles, DEEP, 16, 16)
+        self.assertEqual(len({walked.at(*spot) for spot in spots} | {walked.at(*(10 * v + 5 for v in sorted(goal.rooms[1])[0]))}), 1)  # one comes up there from the first cavern
+        for words in ("the underdark with three caverns, flat", "the underdark with three caverns, no ledges"):
+            told = "\n".join(self.planned(words, 12, 12, base="tdeep")[2])
+            self.assertEqual((re.findall("ledge|Not understood", told)), [])
+        self.assertIn("A ledge", "\n".join(self.planned("the underdark with three caverns", 12, 12, base="tdeep")[2]))  # such areas have them unless it was said
+        self.assertIn("No room for: a ledge, this tileset has no slope to walk up", "\n".join(self.planned("a cave with four chambers, a ledge")[2]))
+
+    def test_a_height_nobody_can_climb_is_told_with_its_cure(self):
+        plan = Pretend()
+        area = plan.new_area("Test", "tdeep", 8, 8)
+        plan.shape(area, [{"do": "paint", "what": "Floor", "box": [0, 0, 8, 8]}, {"do": "raise", "box": [3, 3, 5, 5]}])
+        sides = [(3, 2), (4, 2), (3, 5), (4, 5), (2, 3), (2, 4), (5, 3), (5, 4)]
+        looks = lambda: [SLOPES[plan.land(area).looks[spot][0]] for spot in sides]
+        remarks = lambda: "\n".join(what for _, what in tilesense.review(plan.drv.check.files()[f"{area}.are"], DEEP)[0] if "Nobody can walk" in what)
+        with mock.patch.object(tilesense, "matching", lambda tileset, numbers, what: {n for n in numbers if SLOPES.get(n) == what}):
+            plan.shape(area, [{"do": "look", "what": "cliff", "tiles": [list(spot) for spot in sides]}])
+        self.assertEqual(set(looks()), {"cliff"})
+        self.assertRegex(remarks(), r"^Nobody can walk to the \d+ m2 around tile \([34], [34]\)\. .* Do \"look\" with \"ramp\" on tile \(\d, \d\)")
+        tile = [int(v) for v in re.findall(r"on tile \((\d), (\d)\)", remarks())[0]]
+        plan.shape(area, [{"do": "look", "what": "ramp", "tiles": [tile]}])
+        self.assertEqual((looks().count("ramp"), looks()[sides.index(tuple(tile))], remarks()), (1, "ramp", ""))
+
+    # ---- light and sounds ---------------------------------------------------------------------------------------
+    def test_inside_the_fog_stays_dark(self):
+        color = lambda words, outside=False: moods.mood(words, outside).fields["MoonFogColor" if not outside else "SunFogColor"]
+        bright = lambda value: max(int(value) >> shift & 255 for shift in (0, 8, 16))
+        self.assertEqual([bright(color(words)) for words in ("blue mist", "purple fog", "mist", "thick green fog", "thin blue haze", "black fog")], [52, 52, 52, 75, 40, 12])
+        self.assertGreater(bright(color("blue mist", True)), 150)
+
+    def test_a_place_sounds_like_what_it_is(self):
+        sounds = lambda words, place="": moods.mood(words, False, place=place).sounds
+        self.assertEqual(sounds("dark"), {})  # an area that is there keeps what it has
+        self.assertEqual({k: v for k, v in sounds("dark", "mine, dark, torch light").items() if k in ("AmbientSndDay", "MusicDay")}, {"AmbientSndDay": 63, "MusicDay": 9})
+        self.assertEqual(sounds("dark, silent", "mine")["AmbientSndDay"], 0)  # what was said counts more
+        self.assertEqual((insides.usual("tin01", "a tavern, cozy")[:6], insides.usual("tdm01"), insides.usual("ttr01")), ("tavern", insides.CAVE[0][4], ""))
+        plan = Pretend()
+        area, said = plan.begin("The Bent Nail Inn", "tin01", 9, 9, "a cave with three chambers", "bright")
+        self.assertEqual(int(plan.drv.check.fields(f"{area}.git", "AreaProperties")["MusicNight"]), 23)
+        area, said = plan.begin("Old Hole", "tdm01", 9, 9, "a cave with three chambers")  # nothing said of its mood
+        self.assertRegex("\n".join(said), "Mood: .*background sound")
+
+    def test_a_mood_from_words(self):
+        dark = moods.mood("dark, blue mist, dripping water", False)
+        self.assertEqual((dark.scheme, dark.chosen, dark.lights, dark.unknown), (14, 14, None, []))
+        self.assertEqual((dark.fields["MoonFogAmount"], dark.sounds["AmbientSndDay"]), (14, 62))
+        self.assertEqual(dark.fields["SunFogAmount"], 0)  # there is no sun in a cave
+        glow = moods.mood("dark, glowing mushrooms", False)
+        self.assertEqual((glow.chosen, glow.lights), (14, moods.lights("aqua")))
+        storm = moods.mood("heavy rain, wind, night", True)
+        self.assertEqual([storm.fields[name] for name in ("ChanceRain", "WindPower", "IsNight", "DayNightCycle")], [100, 2, 1, 0])
+        self.assertEqual(moods.mood("dark, with a zeppelin", False).unknown, ["zeppelin"])
+        self.assertEqual(moods.lights("none"), ([0], [0], [0]))
+        with self.assertRaisesRegex(ValueError, "No mood is known for 'zeppelin'"):
+            moods.mood("zeppelin", False)
+        with self.assertRaisesRegex(ValueError, "No light is known"):
+            moods.lights("zeppelin")
+
+    def test_settings_by_their_label(self):
+        self.assertEqual([moods.control(name, value) for name, value in (("Moon - Fog Amount", 20), ("Moon - Fog Color", "#102030"), ("Fog Clip Distance", 60), ("Weather Vane", 1))],
+                         [("eMoonFogAmount", "20"), ("pMoonFogColor", "#102030"), ("eFogClipDistance", "60"), None])
+
+    def test_each_room_has_a_bright_spot(self):
+        small, large = {(x, y) for x in range(3) for y in range(2)}, {(x, y) for x in range(4, 12) for y in range(8)}
+        out = moods.deal(([1], [2], [3]), {(x, y) for x in range(12) for y in range(8)}, "seed", [small, large])
+        self.assertEqual({tile for tile in out if tile[0] < 4}, small)
+        self.assertEqual(len(out), len(small) + 3 * 9)  # three places in a large one
+        self.assertTrue(set(out) <= small | large)
+        self.assertEqual(moods.deal(([0], [0], [3]), small, "seed", [small]), {})
+        first, second = (moods.scatter(14, sorted(large), seed) for seed in ("a", "b"))
+        self.assertNotEqual(first, second)
+        self.assertEqual({v for lights in first.values() for v in lights}, {0, 14})
+
+    def test_few_rectangles_give_each_tile_its_light(self):
+        """They lie on one another in the order in which they are drawn, and none cuts through a building"""
+        deal = random.Random(5)
+        for _ in range(60):
+            wide, high = deal.randint(2, 9), deal.randint(2, 9)
+            tiles = [(x, y) for x in range(wide) for y in range(high)]
+            lit = {tile: deal.choice([(0,) * 4, (1, 0, 0, 0), (2, 1, 0, 0)]) for tile in tiles}
+            x, y = deal.randrange(wide - 1), deal.randrange(high - 1)
+            house = [(x + a, y + b) for a in (0, 1) for b in (0, 1)]
+            lit |= dict.fromkeys(house, lit[house[0]])
+            made = dict.fromkeys(tiles, (9,) * 4)
+            for x1, y1, x2, y2, light in moods.blocks(lit, made, moods.links([house])):
+                inside = [tile for tile in house if x1 <= tile[0] <= x2 and y1 <= tile[1] <= y2]
+                self.assertTrue(len(inside) in (0, 4) or (x1, y1) == (x2, y2))
+                made |= {(a, b): light for a in range(x1, x2 + 1) for b in range(y1, y2 + 1)}
+            self.assertEqual(made, lit)
+
+    def test_a_house_is_lit_as_one(self):
+        plan, area, _ = self.planned("a cave with four chambers")
+        with mock.patch.object(plan, "boxes", lambda area: [[(0, 0), (1, 0), (0, 1), (1, 1)]]):
+            self.assertEqual(plan.whole("test", {(0, 0): 5, (1, 0): 5, (0, 1): 7, (4, 4): 3}), {**dict.fromkeys([(0, 0), (1, 0), (0, 1), (1, 1)], 5), (4, 4): 3})
+
+    def test_the_mood_is_in_the_area(self):
+        plan, area, said = self.planned("a cave with four chambers", mood="dark, thick green fog, glowing mushrooms, cave")
+        are = plan.drv.check.fields(f"{area}.are")
+        self.assertEqual((int(are["LightingScheme"]), int(are["MoonFogAmount"]), round(float(are["FogClipDist"]))), (14, 25, 30))
+        self.assertEqual(int(plan.drv.check.fields(f"{area}.git", "AreaProperties")["MusicDay"]), 9)
+        lit = moods.lights("aqua")
+        self.assertTrue(any(int(tile["Tile_MainLight1"]) in lit[0] for tile in are["Tile_List"]))
+        self.assertIn("green fog, amount 25", "\n".join(said))
+
+    # ---- behind doors ------------------------------------------------------------------------------------------
+    def test_what_lies_behind_a_door(self):
+        inside = lambda name, outside=None: [one[0] for one in insides.choices(name, outside)]
+        self.assertEqual([inside(name)[:1] for name in ("Mine Entrance", "Mausoleum", "Sewer Entrance", "Village Inn", "Drow Building", "Beholder Entrance", "Underdark")],
+                         [["tdm01"], ["tdc01"], ["tds01"], ["tin01"], ["tid01"], ["tib01"], ["ttu01"]])
+        self.assertEqual(inside("Odd Stone"), [])
+        self.assertEqual(insides.door("Mausoleum", CAVE), "nw_door_stone")
+        self.assertEqual(insides.below("Crypt of the Kings", CAVE, "Stairs Down 1")[0][0], "tdc01")
+        self.assertEqual(insides.below("Deeper Still", CAVE, "Stairs Down 1"), [])
+        self.assertIn("stairs up", insides.level("Stairs Down 1", CAVE, 10, 10, "the old cave")[3])
+
+    def village(self):
+        plan = Pretend()
+        plan.new_area("Village", "tmead", 8, 8)
+        plan.place("village", [{"what": "Cave", "x": 2, "y": 2}, {"what": "House", "x": 5, "y": 2}, {"what": "House", "x": 5, "y": 5}, {"what": "Odd Stone", "x": 1, "y": 6}])
+        self.assertEqual(plan.notes, [])
+        return plan
+
+    def test_a_cave_behind_its_mouth_and_a_level_below(self):
+        plan = self.village()
+        new, said = plan.begin("Old Cave", inside_of="village > Cave", rooms="a cave with four chambers, stairs down")
+        self.assertEqual(new, "oldcave")
+        self.assertRegex(said[0], r"^OK, made and saved: oldcave \(Old Cave\), Tcave, 10 x 10 tiles, lies behind Cave of village\. The door village_to_oldcave leads in, and oldcave_to_village at \([\d.]+, [\d.]+\) m leads out\.$")
+        self.assertFalse(any(line.startswith("Doors came along") for line in said))
+        new, _ = plan.begin("Deep Cave", inside_of="oldcave > Stairs Down")
+        self.assertEqual(new, "deepcave")
+        links, wrong = gameplay.transitions(plan.drv.check.files())
+        self.assertEqual(sorted((link["from_area"], link["to_area"]) for link in links), [("deepcave", "oldcave"), ("oldcave", "deepcave"), ("oldcave", "village"), ("village", "oldcave")])
+        self.assertFalse(wrong)
+
+    def test_which_door_is_meant(self):
+        plan = self.village()
+        with self.assertRaisesRegex(ValueError, "village has several: House at 5, 2; House at 5, 5. Say which"):
+            plan.begin("Home", inside_of="village > House")
+        plan.begin("Home", inside_of="village > House at 5, 2")
+        plan.begin("Second Home", inside_of="village > House")  # the other one is free, so that one is meant
+        with self.assertRaisesRegex(ValueError, "each leads somewhere already: House at 5, 2 to home; House at 5, 5 to secondhome"):
+            plan.begin("Third Home", inside_of="village > House")
+        with self.assertRaisesRegex(ValueError, "The door village_to_home of village leads to home already"):
+            plan.begin("Third Home", inside_of="village > village_to_home")
+        with self.assertRaisesRegex(ValueError, "What is behind 'Odd Stone'"):
+            plan.begin("Riddle", inside_of="village > Odd Stone")
+        for where, why in (("village", "AREA > BUILDING"), ("village > Castle", "has no building or door 'Castle'")):
+            with self.assertRaisesRegex(ValueError, why):
+                plan.begin("Riddle", inside_of=where)
+        self.assertEqual(sorted(plan.drv.areas()), ["home", "secondhome", "village"])  # nothing else was made on the way
+        riddle, _ = plan.begin("Riddle", "tcave", 6, 6, "two chambers", "", "village > Odd Stone")
+        self.assertEqual(plan.drv.check.fields(f"{riddle}.are", "Width"), 6)
+
+    def test_a_door_by_its_tag(self):
+        plan = self.village()
+        plan.place("village", [{"kind": "door", "what": "nw_door_stone", "x": 25, "y": 20}])
+        door = plan.drv.check.fields("village.git", "Door List")[0]
+        self.assertEqual(plan.doorway("village > DOOR")[1:2] + (plan.doorway("village > DOOR")[2]["door"],), ("Cave", str(door["Tag"])))
+
+    def test_a_new_area_needs_its_size(self):
+        with self.assertRaisesRegex(ValueError, "Give tileset, width and height, or inside_of"):
+            Pretend().begin("Nowhere", "tcave")
+        area, said = Pretend().begin("Plain", "tcave", 4, 4)
+        self.assertEqual((area, said), ("plain", ["Made and saved: plain (Plain), Tcave, 4 x 4 tiles"]))
+
+    # ---- looking ------------------------------------------------------------------------------------------------
+    def test_a_player_looks_where_the_way_is_open(self):
+        plan, area, _ = self.planned("a cave with four chambers")
+        wall = walk.Walk(plan.drv.check.files()[f"{area}.are"], CAVE)
+        here = {(x, y) for x in range(20) for y in range(3, 5)}  # a passage from west to east
+        wall.up = lambda x, y, free=False: 0.0 if (int(x // 1), int(y // 1)) in here else None
+        wall.stands = lambda x, y: (int(x // 1), int(y // 1)) in here
+        self.assertEqual(wall.look_out(8.5, 4.5)[3] % 180, 90)
+        self.assertEqual(wall.look_out(8.5, 4.5, 45)[3], 45)
+        self.assertEqual(wall.look_out(8.5, 9)[:2] != (8.5, 9), True)  # nobody stands in the rock
+        with self.assertRaisesRegex(ValueError, "Nobody can stand near 90, 90"):
+            wall.look_out(90, 90)
+
+
+    def test_a_building_is_seen_from_before_its_door(self):
+        plan = self.village()
+        self.enterContext(mock.patch.multiple(walk.Walk, up=lambda _, x, y, free=False: 0.0 if 0 < x < 80 and 0 < y < 80 else None, stands=lambda *_: True))
+        self.assertEqual(plan.look_at("village", "Cave"), (25, 9, 0, 0))  # straight before its doorway at 25, 20, and looks north
+        with self.assertRaisesRegex(ValueError, "village has several: House at 55, 25; House at 55, 55. Say which"):
+            plan.look_at("village", "House")
+        self.assertEqual(plan.look_at("village", "House at 5, 5"), plan.look_at("village", "House at 55, 55"))  # a tile or meters
+        self.assertEqual(plan.look_at("village", "House at 5, 5")[:2], (55, 39))
+        with self.assertRaisesRegex(ValueError, "Nothing in village is called 'Castle'. There are: .*Cave"):
+            plan.look_at("village", "Castle")
+        plan.begin("Old Cave", inside_of="village > Cave")
+        self.assertEqual(plan.look_at("village", "village_to_oldcave"), (25, 9, 0, 0))
+        house, rock = lambda x, y: 20 < x < 30 and 20 < y < 30, lambda x, y: 20 < x < 32 and y < 17
+        walk.Walk.up = lambda _, x, y, free=False: 0.0 if 0 < x < 80 and 0 < y < 80 and not house(x, y) and not rock(x, y) else None
+        x, y, _, way = plan.look_at("village", "Cave")
+        self.assertTrue(way not in (0, 180) and y < 21 and math.dist((x, y), (25, 20)) < 12, (x, y, way))  # past the rock, from the side
+
+    def test_the_click_for_a_door_lies_on_its_own_tile(self):
+        """The doorway of a building of two tiles lies on the border between them, and there the toolset takes the other tile"""
+        spots = jobs.into_doorway({"x": 100.0, "y": 8.0, "z": 1.0, "tile": (9, 0), "facing": 180})
+        self.assertEqual([(round(x, 2), round(y, 2), z) for x, y, z in spots], [(99.6, 8.3, 1.0), (99.6, 7.6, 1.0), (99.6, 6.9, 1.0)])
+        middle = jobs.into_doorway({"x": 25.1, "y": 24.9, "z": 0, "tile": (2, 2), "facing": 90})[1]
+        self.assertEqual([round(v, 2) for v in middle], [25.0, 25.0, 0])
+
+    # ---- against the game itself ---------------------------------------------------------------------------------
+    def test_all_that_is_named_is_in_the_game(self):
+        """The buildings, doors and rooms that the tables name, and how often the game uses each"""
+        try:
+            known = {name: tilebook.load(name) for name in tilebook.every()}
+        except OSError:
+            known = {}
+        if "tdm01" not in known:
+            self.skipTest("the game isn't here")
+        wrong = []
+        for pattern, choices in insides.BEHIND:
+            for base, wide, high, words, _ in choices:
+                if base not in known:
+                    wrong.append(f"no tileset {base}")
+                elif words.startswith("= ") and not any(e["path"][-1].lower() == words[2:].lower() for e in known[base].entries):
+                    wrong.append(f"{base} has no {words[2:]}")
+                elif not 2 <= max(wide, high) <= 32:
+                    wrong.append(f"{pattern}: {wide} x {high}")
+        names = {group["name"].lower() for one in known.values() for group in one.groups} | {e["path"][-1].lower() for one in known.values() for e in one.entries}
+        wrong += [f"nothing is called {name}" for name in insides.MAIN if name not in names]
+        wrong += [f"used.txt: {line.split()[0]}" for line in tilebook.USED.read_text("utf-8").splitlines() if line and line[0] != "#" and line.split()[0] not in known]
+        self.assertEqual(wrong, [])
+
+
+def land_doors(plan, area):
+    from terrain import door_slots, doors_near
+    return [slot for slot in doors_near(door_slots(plan.drv.check.files()[f"{area}.are"], CAVE), plan.drv.check.fields(f"{area}.git", "Door List")) if slot["door"]]
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

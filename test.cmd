@@ -8,5 +8,6 @@ if not "%~1"=="" exit /b 0
 runtime\python.exe aurora_mcp\test_preview.py || exit /b 1
 runtime\python.exe aurora_mcp\test_sounds.py || exit /b 1
 runtime\python.exe aurora_mcp\test_release.py || exit /b 1
+runtime\python.exe aurora_mcp\test_insides.py || exit /b 1
 runtime\python.exe local_agent\test_agent.py
 exit /b %errorlevel%
