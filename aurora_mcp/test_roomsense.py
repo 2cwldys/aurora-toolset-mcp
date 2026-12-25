@@ -92,6 +92,17 @@ class Places(unittest.TestCase):
             self.assertEqual(self.place(text, on_top=True), (rest, found), text)
         self.assertEqual(whereto.taken_out("a chest against the wall", self.AREAS, lambda area: [], "inn", on_top=True, rooms=lambda area: {})[1], {})  # outside is no wall
 
+    def test_more_words_than_its_name_has(self):
+        self.assertEqual(self.place("a miner next to the big iron chest in room 2"), ("a miner", {"rooms": (2,), "lies": "", "next_to": "Iron Chest"}))
+        self.assertEqual(self.place("a man next to the deep old stone well with a rope")[1], {"next_to": "Stone Well"})
+        self.assertEqual(self.place("a man next to the big rock near the iron chest")[1].get("next_to"), "iron chest")
+
+    def test_who_has_a_place_of_his_own_is_somebody_else(self):
+        own = lambda *_: True
+        for line, parts in (("a miner at the wall of room 2, a drunk in the corner of room 6", 2), ("a drunk at the bar, a cook at the stove", 2), ("a guard in the first chamber, two rats in the kitchen", 2), ("an old man, a farmer", 1),
+                            ("a woman in a red dress, a merchant at the market", 1), ("an old man at the well, a farmer", 1)):
+            self.assertEqual(len(whereto.apart([line], own)), parts, line)
+
     def test_an_area_named_after_a_room(self):
         self.assertEqual(whereto.area_in("a bat in the last chamber of the Old Mine", self.AREAS)[0], "oldmine")
         self.assertIsNone(whereto.area_in("a statue of the Old Mine", self.AREAS))

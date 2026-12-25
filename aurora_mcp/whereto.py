@@ -17,6 +17,8 @@ THERE = "(what stands there)"  # as next_to: whatever is at x, y
 UP = r"\s*,?\s*(\d+(?:\.\d+)?)\s*m(?:eters)?\s+(?:up|high|above the (?:ground|floor))\b"
 ON = re.compile(r"\s*(?:(?:standing|lying|placed|right)\s+)?(?:on\s+top\s+of|on|onto|upon|atop)\s+(?:(?:the|an?|my|our|his|her|their|its)\s+)?(?=[^\W\d])", re.I)
 ON_IT = r"\b(?:standing\s+|lying\s+)?(?:on\s+top\s+of|on|onto|upon|atop)\s+(?:(?:the|an?|my|our|his|her|that)\s+)?"
+LITTLE = r"the|an?|in|on|at|of|to|by|from|with|and|or|near|next|beside|behind|before|inside|that|which|who|is|are|for|under|over"
+OWN_PLACE = rf"\b(?:(?:at|near|by|beside|behind|before|next to|in front of)\s+(?:the|each|every|room)\b|(?:in|inside)\s+(?:room\s+\d|(?:the|each|every)\s+(?:[\w'-]+\s+){{0,3}}(?:{roomsense.ANY}|{roomsense.NAMED})\b))"
 WORN = r"(?:chest|back|head|face|neck|shoulders?|arms?|hands?|legs?|feet|front|sides?|top|lid|handle|blade|sheath|belt)\b"  # "a red skull on the chest" is a part of the armor, whatever stands in the area
 THEIRS = r"(.+?)(?:['’]s|s['’])\s+(?:(?:own|long|round|high|dining|work|side)\s+)*(?:table|desk|counter|bar|bench|altar)\b"
 EXACT = re.compile(rf"\s*(?:(?P<name>.+?)\s+at\s+)?\(?\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)?(?:\s*m\b)?(?:{UP})?\s*", re.I)
@@ -81,14 +83,15 @@ def apart(lines, own=None):
 
 
 def listed(line, own, goes_on=False):
-    """"a chest, a table and a lamp" are three, but "an old man, a farmer" is one, and so is "Tom: a guard and a drunk\""""
+    """"a chest, a table and a lamp" are three, but "an old man, a farmer" is one, and so is "Tom: a guard and a drunk\"". "A drunk at the bar, a cook at the stove" are two, for each
+    has a place of its own"""
     if re.match(r"\s*[^\W\d_][^,.;:\"“”]{0,39}:\s", line):
         return [line]
     parts = re.split(rf"(\s*,\s*(?:and\s+)?|\s+(?:and|plus|with|as well as)\s+)(?=(?:{COUNTS}|an?|one)\s)", line, flags=re.I)
     joints = ["," if joint.strip() == "," else "with" if joint.strip().lower() == "with" else "and" for joint in parts[1::2]]
     out = parts[:1]
     for joint, between, piece in zip(joints, parts[1::2], parts[2::2]):
-        if (joint != "," or goes_on or joints[-1] == "and") and own(piece, out[-1], joint):
+        if (joint != "," or goes_on or joints[-1] == "and" or all(re.search(OWN_PLACE, one, re.I) for one in (piece, out[-1]))) and own(piece, out[-1], joint):
             out.append(piece)
         else:
             out[-1] += between + piece
@@ -151,6 +154,11 @@ def taken_out(text, areas=None, names=None, area="", last=None, lost=None, lines
                 return (line, said), end, words
             if meant := next((name for name in there() if fits(said, name)), None):
                 return said if plain(said) in plain(meant) else meant, end, words
+        thing = next((n for n, (_, word) in enumerate(words) if re.fullmatch(LITTLE, word, re.I)), len(words))
+        for skip in range(1, thing):  # "the big iron chest" is the Iron Chest
+            for size in range(thing, skip, -1):
+                if meant := next((name for name in there() if fits(" ".join(word for _, word in words[skip:size]), name)), None):
+                    return meant, words[size - 1][0], words
         return None, 0, words
 
     if hit := area_in(hidden(), areas):
