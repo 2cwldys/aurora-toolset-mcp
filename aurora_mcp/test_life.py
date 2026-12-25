@@ -17,6 +17,7 @@ import aurora_mcp
 import company
 import doing
 import furniture
+import footprint
 import jobs
 import living
 import people
@@ -382,6 +383,7 @@ class Doors(World):
             said = work.brought(plan, area)
         self.assertEqual(done, [("folder", ["au_barred.ncs", "au_barred.nss"]), ("import", [f"{area}.are", f"{area}.gic", f"{area}.git"])])
         self.assertIn("1 door in", said[0])
+        self.assertIn("Aurora toolset MCP", footprint.found(there[f"{area}.are"]))  # which version made the area
 
 
 class Calls(World):

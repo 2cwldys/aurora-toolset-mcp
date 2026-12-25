@@ -13,7 +13,7 @@ here = Library(__file__, "1.0", "a new monster, animal or person with a body, co
 def make_monster(hak: str, code: str, name: str, moves_like: str, model: str | None = None, size: float = 1.0, description: str | None = None,
                  textures: dict[str, str] | None = None, movements: dict[str, dict[str, Any]] | None = None, movements_file: str | None = None,
                  sounds: dict[str, str | list[str]] | None = None, cells: dict[str, str | int | float | None] | None = None, repair: bool = True):
-    """Make a new monster, animal or person with a body, movements or sounds of its own, in a hak of your own; read guide('new_monsters') and guide('make_monster') first
+    """Make a new monster, animal or person with a body, movements or sounds of its own, in a hak of your own; read guide('new_monsters') first
     (colors of skin, hair and clothes: edit_blueprint). moves_like: the creature of the game whose bones, movements and abilities it gets, such as "Troll". model: a
     .glb modeled around model_for_blender of that creature; without it it keeps that body, and textures {"all": "#5a9ad0"} repaint it. size 0.5: half as large. Then
     add_haks([hak], on_top=True), and place(kind creature, what = name).

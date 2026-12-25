@@ -80,8 +80,8 @@ import seen
 import settings
 import skills
 import store as storage
-import tailor
 import tilebook
+import toolroom
 import tilesense
 import tryout
 import walk
@@ -99,7 +99,6 @@ tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 shelf.load()  # the libraries, before anything that lists what there is
-shelf.MAKERS.append(tailor.MAKER)  # until it brings itself
 Topic = Literal[("start", "windows", "terrain", "areas", "caves", "transitions", "objects", "monsters", "creatures", "life", "encounters", "loot", "items", "module",
                  "conversations", "custom_content", "haks", "models", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
 GUIDES = get_args(Topic)
@@ -809,8 +808,7 @@ class Ground(TypedDict):
 
 @tool
 def shape_terrain(area: str, steps: list[Ground], plan_only: bool = False):
-    """QUICKEST way to shape the ground: water, trees and other terrain, hills and cliffs, flat building ground, roads, streams, walls, whole caves and houses. If something is impossible nothing changes, and the answer says why. plan_only only shows the
-    result. rooms plans chambers, doors and stairs from words, mood and light the light, as in new_area. size makes a finished area larger or smaller.
+    """QUICKEST way to shape the ground: water, trees and other terrain, hills and cliffs, flat building ground, roads, streams, walls, whole caves and houses. What is impossible changes nothing, and the answer says why. plan_only only shows it. rooms plans chambers, doors and stairs from words, mood and light the light, as in new_area. size makes a finished area larger or smaller.
     Example: [{"do": "raise", "box": [6, 4, 9, 7]}, {"do": "path", "what": "Road", "tiles": [[0, 2], [7, 5]]}]
 
     A road from low to high ground makes a hill walkable. The toolset strews rocks, bushes and trees at random: clear gives tiles their plainest look, look chooses
@@ -904,8 +902,8 @@ class Effect(TypedDict):
 def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "merchant", "placeable", "sound", "waypoint"] = "",
                    values: dict[str, str | int | float | bool] | None = None, copy_of: str | None = None,
                    effects: list[Effect] | None = None, remove_effects: list[str] | None = None, wears: list[str] | None = None):
-    """QUICKEST way to change a blueprint of the module, with its copies in the areas, or to make a new one. name: its file name or the one people see. A new one:
-    copy_of, any blueprint, also a standard one. values by the labels in its window: {"Item Name": "Frostbite", "Additional Cost": 200}. Items:
+    """QUICKEST way to change a blueprint of the module, with its copies in the areas, or to make one:
+    copy_of any blueprint, also a standard one. name: its file name or the one people see. values by the labels in its window: {"Item Name": "Frostbite", "Additional Cost": 200}. Items:
     effects adds, [{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}], remove_effects takes away.
     COLORS by words, not by repainting: creatures {"Skin": "red", "Hair": "black", "Tattoo": "blue"}; armor, helmets, cloaks {"Color": "black", "Metal 2":
     "gold"}; weapons also Glow, Runes, Gem.
@@ -2314,23 +2312,32 @@ def carried_on(made, before):
     return jobs().renew(old, "item") if old else []
 
 
-def made_for(hak, own=None, tables=None, without=None, trying=False, parts=None, look=None):
+def made_for(hak, own=None, tables=None, without=None, trying=False, parts=None, look=None, also=None):
     """What a library needs to make something for this hak: the hak, the module's haks and files, table(name), find(file), opened(blueprint), packed(fields, kind), a free code(title, taken),
     others([(name, sentence)]) for what the rest of the program makes in the same step, a folder to work in, trying: whether it is only for a preview,
-    and what make_thing was given besides the sentence: parts, and look with size, material, pattern, trim, use, solid. without: the library that gets this"""
+    and what make_thing was given besides the sentence: parts, and look with size, material, pattern, trim, use, solid. without: the library that gets this.
+    also: {file: bytes} that the same step has already made for the hak: their names and numbers are taken, and tables go on from there"""
+    also, held = {} if also is None else also, {}
     own, haks, tables = own_files() if own is None else own, tuple(module_haks()), tables or functools.cache(functools.partial(table_for, hak))
+
+    def table(name):
+        if (data := also.get(f"{name}.2da")) is None:
+            return tables(name)
+        if held.get(name, (None,))[0] is not data:
+            held[name] = data, hakbox.Table(data)
+        return held[name][1]
 
     def find(name):
         with contextlib.suppress(ValueError):
-            return people.found_file(name, haks)[0]
+            return also.get(name) or people.found_file(name, haks)[0]
 
     def code(title, taken=()):
-        return naming.named(title, "", False, {name[:-4]: ("", "") for name in {*own, *taken} if name.endswith((".uti", ".utc", ".utp"))}, modelbox.taken(hak, haks) | {*taken})[0]
+        return naming.named(title, title, False, {name[:-4]: ("", "") for name in {*own, *taken} if name.endswith((".uti", ".utc", ".utp"))}, modelbox.taken(hak, haks) | {*taken, *also})[0]
 
     def others(rows):
-        made = crafted([f"{name}: {sentence}" for name, sentence in rows], "", hak, tables=tables, without=without)
+        made = crafted([f"{name}: {sentence}" for name, sentence in rows], "", hak, tables=tables, without=without, also=also)
         return made.files, made.blueprints, [one for one in made.things if one.kind == "item"]
-    return SimpleNamespace(hak=hak, haks=haks, own=own, table=tables, find=find, opened=lambda data: load_gff(data)[0], packed=packed, code=code, others=others, folder=DATA / "stage", trying=trying or dry is not None,
+    return SimpleNamespace(hak=hak, haks=haks, own=own, also=also, table=table, find=find, opened=lambda data: load_gff(data)[0], packed=packed, code=code, others=others, folder=DATA / "stage", trying=trying or dry is not None,
                            parts=parts, look=look or {})
 
 
@@ -2341,11 +2348,13 @@ def prepared(crowd, given, before, hak):
         old = before.get(one.code) if not one.base else None
         for giver, gift in zip(shelf.GIVERS, some):
             if giver.before and (gift is not None or not one.ready) and not (one.ready and not one.named):
-                tools = tools or made_for(hak)
+                tools = tools or made_for(hak, {**own_files()}, also=files)
                 with footprint.by(shelf.of(giver.before)):
                     one, more, new, said = giver.before(one, gift, old, tools)
                     more, new = footprint.marked(more), footprint.marked(new)
-                files, blueprints, one = files | more, blueprints | new, one._replace(told=[*one.told, *said])
+                files.update(more)  # the next one sees them, and the blueprints
+                tools.own.update(new)
+                blueprints, one = blueprints | new, one._replace(told=[*one.told, *said])
         out.append(one)
     return out, files, blueprints
 
@@ -2371,7 +2380,7 @@ def armed(wears, hak="my_things", later=None, more=None):
                 mine.append((n, slot, sentence))
             done |= {n} if code or sentence else set()
         if mine:
-            files, blueprints, things = made_by(maker, [("", sentence) for *_, sentence in mine], made_for(hak, own, without=maker))
+            files, blueprints, things = made_by(maker, [("", sentence) for *_, sentence in mine], made_for(hak, own, without=maker, also=more))
             more, prints = more | files, prints | blueprints
             for (n, slot, _), thing in ((mine[thing.line], thing) for thing in things if thing.line >= 0):
                 phrases[n] = slot + thing.code
@@ -2521,7 +2530,7 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
         heard = []
         lines = [dialogs.spoken(line, heard) for line in lines]
     whole, (lines, given) = lines, gifts_in(lines, haks)
-    each, first = [(text, *says, some) for (text, says), some in zip((dialogs.taken(line, heard) for line in lines), given)], {}
+    each, first = [(text, *says, repr(some)) for (text, says), some in zip((dialogs.taken(line, heard) for line in lines), given)], {}
     for n, one in enumerate(each):
         first.setdefault(one, n)  # four guards of the same sentence have one blueprint
     crowd, there = crowd_of([lines[n] for n in first.values()], name, own, haks, heard, talks, [whole[n] for n in first.values()])
@@ -2570,7 +2579,7 @@ def another_thing(own, words, before, joint):
 Crafted = namedtuple("Crafted", "files blueprints things of pictures")  # {file: bytes} for the hak and for the module, [shelf.Thing], {line: Put}
 
 
-def crafted(lines, name, hak, parts=None, tables=None, without=None, trying=False, **look):
+def crafted(lines, name, hak, parts=None, tables=None, without=None, trying=False, also=None, **look):
     """What sentences would become. Nothing is written yet. without: a library that isn't asked. trying: it is for a preview"""
     own, tables, asked = own_files(), tables or functools.cache(functools.partial(table_for, hak)), makers(without)
     rows = [(name, lines[0])] if parts else naming.lines_of("\n".join(lines)) or [(name, "")]
@@ -2583,7 +2592,7 @@ def crafted(lines, name, hak, parts=None, tables=None, without=None, trying=Fals
             raise ToolError(f"No library that is here makes {sentence!r}. guide() lists them.")
         todo.setdefault(whose, []).append((n, (title, sentence if asked[whose].last else sentence + extra)))
     for whose, some in sorted(todo.items()):
-        files, blueprints, things = made_by(asked[whose], [row for _, row in some], made_for(hak, own | out.blueprints, tables, asked[whose], trying, parts, look))
+        files, blueprints, things = made_by(asked[whose], [row for _, row in some], made_for(hak, own | out.blueprints, tables, asked[whose], trying, parts, look, {**(also or {}), **out.files}))
         out.files.update(files)
         out.blueprints.update(blueprints)
         out.things.extend(things)
@@ -3235,6 +3244,31 @@ for library in shelf.SHELF.values():
         if one.tags:
             TAGGED.add(one.do.__name__)
         tool(one.do, library)
+untold = {}  # {tool of a library whose text is sent short: the whole text}, until a wrong call was answered with it
+
+
+def make_room():
+    """All libraries together get so much room in a talk, see toolroom.py"""
+    theirs = {one.do.__name__: one.always for library in shelf.SHELF.values() for one in library.tools}
+    known = {name: mcp._tool_manager.get_tool(name) for name in theirs}
+    for name, text in toolroom.fitted([*known.values()], {name for name, always in theirs.items() if always}).items():
+        untold[name] = MORE.setdefault(name, f"# {name}\n{text}")
+        known[name].meta["aurora"]["text"] = text  # for local agents
+
+
+make_room()
+call_as_sent = mcp._tool_manager.call_tool
+
+
+async def call_or_explain(name, *given, **more):
+    """A wrong call of a tool whose text was sent short brings the whole text, once"""
+    try:
+        return await call_as_sent(name, *given, **more)
+    except ToolError as err:
+        if not (text := untold.pop(name, "")):
+            raise
+        raise type(err)(f"{err}\n\nAll about this tool:\n{text}") from err
+mcp._tool_manager.call_tool = call_or_explain
 
 
 def self_check():

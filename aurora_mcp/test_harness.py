@@ -444,6 +444,83 @@ class WithToolset(unittest.TestCase):
         names = {"nw_waxbt001": "Battleaxe", "nw_ashto001": "Tower Shield", "nw_wmgst001": "Staff of Command", "nw_wamar001": "Arrow", "nw_wswls001": "Longsword", "nw_wdbqs001": "Quarterstaff"}
         return [{"path": ["Weapons", name], "resref": file, "tab": "Standard"} for file, name in names.items()], tables, game
 
+    def society(self):
+        """A small world in which people can be made from sentences: some items and creatures, the classes, races, pictures and voices they need"""
+        self.class_tables()
+        base = "2DA V2.0\n\n label Name ItemClass ModelType EquipableSlots WeaponWield WeaponSize ReqFeat0 ReqFeat1 ReqFeat2 ReqFeat3 ReqFeat4\n"
+        kinds = {0: "battleaxe WAxBt 2 0x1C030 **** 3 1", 1: "greatsword WSwGs 2 0x1C010 **** 4 1", 2: "armor AArCl 3 0x00002 **** **** ****", 3: "largeshield AShLw 0 0x00020 7 **** 2", 4: "helmet helm 1 0x00001 **** **** ****",
+                 7: "longbow WBwLn 2 0x00010 5 4 1", 8: "dagger WSwDg 2 0x1C030 **** 1 ****", 9: "arrow WAmAr 2 0x00800 **** 1 ****", 10: "cloak cloak 1 0x00040 **** **** ****", 11: "gem it_gem 0 0x00000 **** **** ****",
+                 12: "quarterstaff WDbQs 2 0x1C010 **** 4 ****"}
+        more = {"baseitems": base + "".join(f"{n} {kinds.get(n, 'x x 0 0 **** **** ****').split()[0]} 1 {' '.join(kinds.get(n, 'x x 0 0 **** **** ****').split()[1:])} **** **** **** ****\n" for n in range(13)),
+                "parts_chest": "2DA V2.0\n\n COSTMODIFIER ACBONUS\n0 0 0.00\n1 0 2.00\n2 0 8.00\n",
+                "appearance": "2DA V2.0\n\n LABEL STRING_REF NAME MODELTYPE SIZECATEGORY\n0 Dwarf **** a P 3\n1 Elf **** a P 3\n2 Gnome **** a P 2\n3 Halfling **** a P 2\n4 Half_Elf **** a P 3\n5 Half_Orc **** a P 3\n6 Human **** a P 3\n"
+                              "7 Goblin **** a F 2\n",
+                "phenotype": "2DA V2.0\n\n Label Name\n0 Normal ****\n1 **** ****\n2 Large ****\n", "wingmodel": "2DA V2.0\n\n LABEL MODEL\n0 (None) ****\n1 Demon c_wingsdm\n", "tailmodel": "2DA V2.0\n\n LABEL MODEL\n0 (None) ****\n1 Devil c_tail\n",
+                "portraits": "2DA V2.0\n\n BaseResRef Sex\n0 **** 4\n1 hu_m_01_ 0\n2 hu_m_09_ 0\n3 hu_f_20_ 1\n4 dw_m_02_ 0\n", "soundset": "2DA V2.0\n\n LABEL RESREF STRREF GENDER TYPE\n0 none **** **** 0 0\n1 a a 1001 0 3\n2 b b 1002 1 3\n3 c c 1003 0 3\n",
+                "spells": "2DA V2.0\n\n Label Name Wiz_Sorc\n0 Cone_of_Acid 5 ****\n"}
+        words = {1001: "Human, Male, Guard, Gruff", 1002: "Human, Female, Pleasant", 1003: "Dwarf, Male, Veteran"}
+        tables, before = {name: hakbox.Table(text.encode()) for name, text in more.items()}, hakbox.read_table
+        classes = before("classes")[0]  # and some that need no training
+        classes.rows += [[name, "1", "4", "A2", "FF", "SF", "2", None, player, *["10"] * 6, "0x00", "0x0", "0", None, "0", None, None] for name, player in (("Commoner", "0"), ("Ranger", "1"), ("Cleric", "1"))]
+        rows = [("Weapons > Axes > Battleaxe", "nw_waxbt001"), ("Weapons > Bladed > Greatsword", "nw_wswgs001"), ("Weapons > Bladed > Dagger", "nw_wswdg001"), ("Weapons > Double > Quarterstaff", "nw_wdbqs001"), ("Weapons > Ranged > Longbow", "nw_wbwln001"),
+                ("Weapons > Ammunition > Arrow", "nw_wamar001"), ("Armor > Shields > Large Shield", "nw_ashlw001"), ("Armor > Helmets > Pot Helmet", "nw_arhe001"), ("Armor > Heavy > Full Plate", "nw_aarcl007"), ("Armor > Medium > Chainmail", "nw_aarcl004"),
+                ("Armor > Light > Leather Armor", "nw_aarcl001"), ("Armor > Clothing > Conjurer's Robe", "nw_cloth012"), ("Armor > Clothing > Commoner's Outfit", "nw_cloth022"), ("Armor > Clothing > Commoner's Tunic", "nw_cloth001"),
+                ("Armor > Clothing > Wizard's Robe", "nw_cloth005"), ("Armor > Helmets > Golden Circlet", "nw_armhe010"), ("Miscellaneous > Gems > Ruby", "nw_it_gem006")]
+        numbers = {"wax": 0, "wsg": 1, "aar": 2, "clo": 2, "ash": 3, "arh": 4, "arm": 4, "wbw": 7, "wam": 9, "it_": 11, "wdb": 12}
+        base_of = lambda resref: 8 if "wswdg" in resref else 1 if "wswgs" in resref else numbers[resref.removeprefix("nw_")[:3]]
+        self.goods = {resref: as_gff(struct(BaseItem=gff.Int(base_of(resref)), **({"ArmorPart_Torso": gff.Byte({"nw_aarcl007": 2, "nw_aarcl004": 1, "nw_aarcl001": 1}.get(resref, 0))} if base_of(resref) == 2 else {}), PropertiesList=gff.List([]),
+                                            LocalizedName=creatures.text(path.split(" > ")[-1]), TemplateResRef=gff.ResRef(resref), Tag=gff.CExoString(resref), ModelPart1=gff.Byte(11)), b"UTI ") for path, resref in rows}
+        man = lambda name, look, race, **own: as_gff(struct(**{**dict(FirstName=creatures.text(name), LastName=creatures.text(""), Appearance_Type=gff.Word(look), Race=gff.Byte(race), Gender=gff.Byte(0), Tag=gff.CExoString(name), Comment=gff.CExoString(""),
+                Subrace=gff.CExoString(""), LawfulChaotic=gff.Byte(50), GoodEvil=gff.Byte(50), Str=gff.Byte(10), Dex=gff.Byte(10), Con=gff.Byte(10), Int=gff.Byte(10), Wis=gff.Byte(10), Cha=gff.Byte(10), FactionID=gff.Word(1),
+                ClassList=gff.List([gff.Struct(2, Class=gff.Int(0), ClassLevel=gff.Short(1))]), FeatList=gff.List([gff.Struct(1, Feat=gff.Word(0))]), SkillList=gff.List([gff.Struct(0, Rank=gff.Byte(0))] * 2),
+                Equip_ItemList=gff.List([]), PaletteID=gff.Byte(3), SpecAbilityList=gff.List([])), **own}), b"UTC ")
+        everybody = {"nw_commale.utc": man("Commoner", 6, 6), "nw_comfemale.utc": man("Commoner", 6, 6, Gender=gff.Byte(1)), "nw_goblina.utc": man("Goblin", 7, 5)}
+        game = {**{f"{name}.uti": data for name, data in self.goods.items()}, **everybody, "nw_maarcl055.uti": as_gff(struct(BaseItem=gff.Int(10), ModelPart1=gff.Byte(3), PropertiesList=gff.List([gff.Struct(0, PropertyName=gff.Word(1))]),
+                LocalizedName=creatures.text("Cloak of Protection"), TemplateResRef=gff.ResRef("nw_maarcl055"), Tag=gff.CExoString("x"), Comment=gff.CExoString(""), **{f"{layer.replace(' ', '')}Color": gff.Byte(0) for layer in colors.WORN}), b"UTI ")}
+        text_of = lambda number: words.get(number, "")
+        found = lambda name, haks=(): (game[name.lower()], "test") if name.lower() in game else self.fail_with(name)
+        cached = [each for module in (gear, wardrobe, modelbox, people, faces, levels, cloaks, creatures) for each in vars(module).values() if hasattr(each, "cache_clear")]
+        for one in (self.color_charts(), mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name.lower()], "test") if name.lower() in tables else before(name.lower(), haks)),
+                    mock.patch.object(terrain, "game_files", lambda: game), mock.patch.object(tilebook, "game_files", lambda: game), *(mock.patch.object(module, "found_file", found) for module in (creatures, people, wardrobe, cloaks)),
+                    *(mock.patch.object(module, "text_of", text_of) for module in (faces, palette)), mock.patch.object(people, "heads_there", lambda body, haks=(): frozenset(range(1, 200)))):
+            one.start()
+            self.addCleanup(one.stop)
+        for each in cached:
+            each.cache_clear()
+            self.addCleanup(each.cache_clear)
+        self.game = game
+        self.rows = [{"path": path.split(" > "), "resref": resref, "tab": "Standard"} for path, resref in rows]
+        self.beings = [{"path": ["NPCs", "Commoners", "Commoner"], "resref": "nw_commale", "tab": "Standard"}, {"path": ["Monsters", "Humanoids", "Goblin"], "resref": "nw_goblina", "tab": "Standard"}]
+        return lambda sentence, files=None, **more: people.understood(sentence, self.rows, self.beings, files or {}, **more)
+
+    def class_tables(self):
+        text = {
+            "classes": "2DA V2.0\n\n Label Name HitDie AttackBonusTable FeatsTable SkillsTable SkillPointBase SpellGainTable PlayerClass Str Dex Con Wis Int Cha AlignRestrict AlignRstrctType InvertRestrict "
+                       "PreReqTable MaxLevel Arcane SpellcastingAbil\n"
+                       "0 Fighter 1 10 A1 FF SF 2 **** 1 16 13 16 10 10 9 0x00 0x1 0 **** 0 **** ****\n1 Rogue 1 6 A2 FR SR 8 **** 1 12 16 14 8 14 12 0x00 0x0 0 **** 0 **** ****\n"
+                       "2 Wizard 1 4 A2 FW SF 2 GW 1 10 14 14 12 16 10 0x00 0x0 0 **** 0 1 INT\n3 Paladin 1 10 A1 FF SF 2 **** 1 15 9 14 13 10 15 0x15 0x3 0 **** 0 **** ****\n"
+                       "4 Druid 1 8 A2 FF SF 4 **** 1 14 13 13 16 10 10 0x01 0x3 1 **** 0 **** ****\n5 Blackguard 1 10 A1 FF SF 2 **** 1 12 16 14 8 14 12 0x09 0x2 0 PB 40 **** ****\n"
+                       "6 Arcane_Archer 1 8 A1 FF SF 4 **** 1 12 16 14 8 14 12 0x00 0x0 0 PA 40 **** ****\n7 Assassin 1 6 A2 FF SF 4 **** 1 12 16 14 8 14 12 0x09 0x2 0 PS 5 **** ****\n",
+            "a1": "2DA V2.0\n\n BAB\n" + "".join(f"{n} {n + 1}\n" for n in range(60)), "a2": "2DA V2.0\n\n BAB\n" + "".join(f"{n} {(n + 1) * 3 // 4}\n" for n in range(60)),
+            "gw": "2DA V2.0\n\n Level SpellLevel0 SpellLevel1 SpellLevel2 SpellLevel3\n" + "".join(f"{n} {n + 1} 3 1 {'1' if n > 1 else '****'} {'1' if n > 3 else '****'}\n" for n in range(60)),
+            "ff": "2DA V2.0\n\n FeatLabel FeatIndex List GrantedOnLevel\n0 Armor 0 3 1\n", "fr": "2DA V2.0\n\n FeatLabel FeatIndex List GrantedOnLevel\n0 Sneak 1 3 1\n1 Dodge 2 1 -1\n",
+            "fw": "2DA V2.0\n\n FeatLabel FeatIndex List GrantedOnLevel\n0 Scribe 3 3 1\n1 Later 4 3 5\n",
+            "sf": "2DA V2.0\n\n SkillLabel SkillIndex ClassSkill\n0 Hide 0 0\n1 Ride 1 1\n", "sr": "2DA V2.0\n\n SkillLabel SkillIndex ClassSkill\n0 Hide 0 1\n1 Ride 1 0\n",
+            "pb": "2DA V2.0\n\n LABEL ReqType ReqParam1 ReqParam2\n0 Hide SKILL 0 5\n1 Cleave FEAT 5 ****\n2 Base BAB 6 ****\n3 Var VAR X1_Allow 0\n",
+            "pa": "2DA V2.0\n\n LABEL ReqType ReqParam1 ReqParam2\n0 Bow FEATOR 6 ****\n1 Bow2 FEATOR 7 ****\n2 Elf RACE 1 ****\n3 Base BAB 6 ****\n4 Arc ARCSPELL 1 ****\n",
+            "ps": "2DA V2.0\n\n LABEL ReqType ReqParam1 ReqParam2\n0 Hide SKILL 0 8\n",
+            "skills": "2DA V2.0\n\n Label Name\n0 Hide 1\n1 Ride 1\n", "racialtypes": "2DA V2.0\n\n Label Name IntAdjust\n0 Dwarf 1 0\n1 Elf 1 0\n2 Gnome 1 0\n3 Halfling 1 0\n4 HalfElf 1 0\n5 HalfOrc 1 -2\n6 Human 1 0\n",
+            "feat": "2DA V2.0\n\n LABEL FEAT\n" + "".join(f"{n} {name} 1\n" for n, name in enumerate(("Armor", "Sneak", "Dodge", "Scribe", "Later", "Cleave", "Focus_Bow", "Focus_Short")))}
+        tables = {name: hakbox.Table(body.encode()) for name, body in text.items()}
+        for one in (mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test")), mock.patch.object(levels, "text_of", lambda number: "")):
+            one.start()
+            self.addCleanup(one.stop)
+
+    @staticmethod
+    def fail_with(name):
+        raise ValueError(f"There is no {name}")
+
+
 
 class Tests(WithToolset):
 
@@ -494,7 +571,7 @@ class Tests(WithToolset):
         """What every talk with the tools costs before anything is done. If this fails: details belong behind an empty line in the description, where guide(tool) finds them."""
         tools = asyncio.run(aurora_mcp.mcp.list_tools())
         spent = {tool.name: len(tool.description) + len(json.dumps(tool.input_schema, separators=(",", ":"))) for tool in tools}
-        self.assertLess(sum(spent.values()), 56_000, sorted(spent.items(), key=lambda one: -one[1])[:8])
+        self.assertLess(sum(spent.values()), 56_000, sorted(spent.items(), key=lambda one: -one[1])[:8])  # for the engine and the libraries alone see test_toolroom.py
         self.assertLess(max(spent.values()), 2300)
         for tool in tools:
             self.assertNotIn('"type": "null"', json.dumps(tool.input_schema), tool.name)
@@ -2586,29 +2663,6 @@ class Tests(WithToolset):
                 with self.assertRaisesRegex(RuntimeError, "as wanted: other.nss"):
                     work.imported({"other.nss": b"/// @add"}, folder)
 
-    def class_tables(self):
-        text = {
-            "classes": "2DA V2.0\n\n Label Name HitDie AttackBonusTable FeatsTable SkillsTable SkillPointBase SpellGainTable PlayerClass Str Dex Con Wis Int Cha AlignRestrict AlignRstrctType InvertRestrict "
-                       "PreReqTable MaxLevel Arcane SpellcastingAbil\n"
-                       "0 Fighter 1 10 A1 FF SF 2 **** 1 16 13 16 10 10 9 0x00 0x1 0 **** 0 **** ****\n1 Rogue 1 6 A2 FR SR 8 **** 1 12 16 14 8 14 12 0x00 0x0 0 **** 0 **** ****\n"
-                       "2 Wizard 1 4 A2 FW SF 2 GW 1 10 14 14 12 16 10 0x00 0x0 0 **** 0 1 INT\n3 Paladin 1 10 A1 FF SF 2 **** 1 15 9 14 13 10 15 0x15 0x3 0 **** 0 **** ****\n"
-                       "4 Druid 1 8 A2 FF SF 4 **** 1 14 13 13 16 10 10 0x01 0x3 1 **** 0 **** ****\n5 Blackguard 1 10 A1 FF SF 2 **** 1 12 16 14 8 14 12 0x09 0x2 0 PB 40 **** ****\n"
-                       "6 Arcane_Archer 1 8 A1 FF SF 4 **** 1 12 16 14 8 14 12 0x00 0x0 0 PA 40 **** ****\n7 Assassin 1 6 A2 FF SF 4 **** 1 12 16 14 8 14 12 0x09 0x2 0 PS 5 **** ****\n",
-            "a1": "2DA V2.0\n\n BAB\n" + "".join(f"{n} {n + 1}\n" for n in range(60)), "a2": "2DA V2.0\n\n BAB\n" + "".join(f"{n} {(n + 1) * 3 // 4}\n" for n in range(60)),
-            "gw": "2DA V2.0\n\n Level SpellLevel0 SpellLevel1 SpellLevel2 SpellLevel3\n" + "".join(f"{n} {n + 1} 3 1 {'1' if n > 1 else '****'} {'1' if n > 3 else '****'}\n" for n in range(60)),
-            "ff": "2DA V2.0\n\n FeatLabel FeatIndex List GrantedOnLevel\n0 Armor 0 3 1\n", "fr": "2DA V2.0\n\n FeatLabel FeatIndex List GrantedOnLevel\n0 Sneak 1 3 1\n1 Dodge 2 1 -1\n",
-            "fw": "2DA V2.0\n\n FeatLabel FeatIndex List GrantedOnLevel\n0 Scribe 3 3 1\n1 Later 4 3 5\n",
-            "sf": "2DA V2.0\n\n SkillLabel SkillIndex ClassSkill\n0 Hide 0 0\n1 Ride 1 1\n", "sr": "2DA V2.0\n\n SkillLabel SkillIndex ClassSkill\n0 Hide 0 1\n1 Ride 1 0\n",
-            "pb": "2DA V2.0\n\n LABEL ReqType ReqParam1 ReqParam2\n0 Hide SKILL 0 5\n1 Cleave FEAT 5 ****\n2 Base BAB 6 ****\n3 Var VAR X1_Allow 0\n",
-            "pa": "2DA V2.0\n\n LABEL ReqType ReqParam1 ReqParam2\n0 Bow FEATOR 6 ****\n1 Bow2 FEATOR 7 ****\n2 Elf RACE 1 ****\n3 Base BAB 6 ****\n4 Arc ARCSPELL 1 ****\n",
-            "ps": "2DA V2.0\n\n LABEL ReqType ReqParam1 ReqParam2\n0 Hide SKILL 0 8\n",
-            "skills": "2DA V2.0\n\n Label Name\n0 Hide 1\n1 Ride 1\n", "racialtypes": "2DA V2.0\n\n Label Name IntAdjust\n0 Dwarf 1 0\n1 Elf 1 0\n2 Gnome 1 0\n3 Halfling 1 0\n4 HalfElf 1 0\n5 HalfOrc 1 -2\n6 Human 1 0\n",
-            "feat": "2DA V2.0\n\n LABEL FEAT\n" + "".join(f"{n} {name} 1\n" for n, name in enumerate(("Armor", "Sneak", "Dodge", "Scribe", "Later", "Cleave", "Focus_Bow", "Focus_Short")))}
-        tables = {name: hakbox.Table(body.encode()) for name, body in text.items()}
-        for one in (mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test")), mock.patch.object(levels, "text_of", lambda number: "")):
-            one.start()
-            self.addCleanup(one.stop)
-
     def test_classes_go_by_their_words(self):
         self.class_tables()
         for text, found in (("Fighter 6, Blackguard 4", [("fighter", 6), ("blackguard", 4)]), ("level 6 fighter / 4 blackguard", [("fighter", 6), ("blackguard", 4)]), ("a 10th level wizard", [("wizard", 10)]),
@@ -2660,59 +2714,6 @@ class Tests(WithToolset):
             with self.assertRaisesRegex(ValueError, "refused: Must have at least 5 ranks in 'Hide' skill Nothing was changed"):
                 work.climb(plan)
             self.assertEqual(did[-2:], [("button", "OK"), ("button", "Cancel")])
-
-    def society(self):
-        """A small world in which people can be made from sentences: some items and creatures, the classes, races, pictures and voices they need"""
-        self.class_tables()
-        base = "2DA V2.0\n\n label Name ItemClass ModelType EquipableSlots WeaponWield WeaponSize ReqFeat0 ReqFeat1 ReqFeat2 ReqFeat3 ReqFeat4\n"
-        kinds = {0: "battleaxe WAxBt 2 0x1C030 **** 3 1", 1: "greatsword WSwGs 2 0x1C010 **** 4 1", 2: "armor AArCl 3 0x00002 **** **** ****", 3: "largeshield AShLw 0 0x00020 7 **** 2", 4: "helmet helm 1 0x00001 **** **** ****",
-                 7: "longbow WBwLn 2 0x00010 5 4 1", 8: "dagger WSwDg 2 0x1C030 **** 1 ****", 9: "arrow WAmAr 2 0x00800 **** 1 ****", 10: "cloak cloak 1 0x00040 **** **** ****", 11: "gem it_gem 0 0x00000 **** **** ****",
-                 12: "quarterstaff WDbQs 2 0x1C010 **** 4 ****"}
-        more = {"baseitems": base + "".join(f"{n} {kinds.get(n, 'x x 0 0 **** **** ****').split()[0]} 1 {' '.join(kinds.get(n, 'x x 0 0 **** **** ****').split()[1:])} **** **** **** ****\n" for n in range(13)),
-                "parts_chest": "2DA V2.0\n\n COSTMODIFIER ACBONUS\n0 0 0.00\n1 0 2.00\n2 0 8.00\n",
-                "appearance": "2DA V2.0\n\n LABEL STRING_REF NAME MODELTYPE SIZECATEGORY\n0 Dwarf **** a P 3\n1 Elf **** a P 3\n2 Gnome **** a P 2\n3 Halfling **** a P 2\n4 Half_Elf **** a P 3\n5 Half_Orc **** a P 3\n6 Human **** a P 3\n"
-                              "7 Goblin **** a F 2\n",
-                "phenotype": "2DA V2.0\n\n Label Name\n0 Normal ****\n1 **** ****\n2 Large ****\n", "wingmodel": "2DA V2.0\n\n LABEL MODEL\n0 (None) ****\n1 Demon c_wingsdm\n", "tailmodel": "2DA V2.0\n\n LABEL MODEL\n0 (None) ****\n1 Devil c_tail\n",
-                "portraits": "2DA V2.0\n\n BaseResRef Sex\n0 **** 4\n1 hu_m_01_ 0\n2 hu_m_09_ 0\n3 hu_f_20_ 1\n4 dw_m_02_ 0\n", "soundset": "2DA V2.0\n\n LABEL RESREF STRREF GENDER TYPE\n0 none **** **** 0 0\n1 a a 1001 0 3\n2 b b 1002 1 3\n3 c c 1003 0 3\n",
-                "spells": "2DA V2.0\n\n Label Name Wiz_Sorc\n0 Cone_of_Acid 5 ****\n"}
-        words = {1001: "Human, Male, Guard, Gruff", 1002: "Human, Female, Pleasant", 1003: "Dwarf, Male, Veteran"}
-        tables, before = {name: hakbox.Table(text.encode()) for name, text in more.items()}, hakbox.read_table
-        classes = before("classes")[0]  # and some that need no training
-        classes.rows += [[name, "1", "4", "A2", "FF", "SF", "2", None, player, *["10"] * 6, "0x00", "0x0", "0", None, "0", None, None] for name, player in (("Commoner", "0"), ("Ranger", "1"), ("Cleric", "1"))]
-        rows = [("Weapons > Axes > Battleaxe", "nw_waxbt001"), ("Weapons > Bladed > Greatsword", "nw_wswgs001"), ("Weapons > Bladed > Dagger", "nw_wswdg001"), ("Weapons > Double > Quarterstaff", "nw_wdbqs001"), ("Weapons > Ranged > Longbow", "nw_wbwln001"),
-                ("Weapons > Ammunition > Arrow", "nw_wamar001"), ("Armor > Shields > Large Shield", "nw_ashlw001"), ("Armor > Helmets > Pot Helmet", "nw_arhe001"), ("Armor > Heavy > Full Plate", "nw_aarcl007"), ("Armor > Medium > Chainmail", "nw_aarcl004"),
-                ("Armor > Light > Leather Armor", "nw_aarcl001"), ("Armor > Clothing > Conjurer's Robe", "nw_cloth012"), ("Armor > Clothing > Commoner's Outfit", "nw_cloth022"), ("Armor > Clothing > Commoner's Tunic", "nw_cloth001"),
-                ("Armor > Clothing > Wizard's Robe", "nw_cloth005"), ("Armor > Helmets > Golden Circlet", "nw_armhe010"), ("Miscellaneous > Gems > Ruby", "nw_it_gem006")]
-        numbers = {"wax": 0, "wsg": 1, "aar": 2, "clo": 2, "ash": 3, "arh": 4, "arm": 4, "wbw": 7, "wam": 9, "it_": 11, "wdb": 12}
-        base_of = lambda resref: 8 if "wswdg" in resref else 1 if "wswgs" in resref else numbers[resref.removeprefix("nw_")[:3]]
-        self.goods = {resref: as_gff(struct(BaseItem=gff.Int(base_of(resref)), **({"ArmorPart_Torso": gff.Byte({"nw_aarcl007": 2, "nw_aarcl004": 1, "nw_aarcl001": 1}.get(resref, 0))} if base_of(resref) == 2 else {}), PropertiesList=gff.List([]),
-                                            LocalizedName=creatures.text(path.split(" > ")[-1]), TemplateResRef=gff.ResRef(resref), Tag=gff.CExoString(resref), ModelPart1=gff.Byte(11)), b"UTI ") for path, resref in rows}
-        man = lambda name, look, race, **own: as_gff(struct(**{**dict(FirstName=creatures.text(name), LastName=creatures.text(""), Appearance_Type=gff.Word(look), Race=gff.Byte(race), Gender=gff.Byte(0), Tag=gff.CExoString(name), Comment=gff.CExoString(""),
-                Subrace=gff.CExoString(""), LawfulChaotic=gff.Byte(50), GoodEvil=gff.Byte(50), Str=gff.Byte(10), Dex=gff.Byte(10), Con=gff.Byte(10), Int=gff.Byte(10), Wis=gff.Byte(10), Cha=gff.Byte(10), FactionID=gff.Word(1),
-                ClassList=gff.List([gff.Struct(2, Class=gff.Int(0), ClassLevel=gff.Short(1))]), FeatList=gff.List([gff.Struct(1, Feat=gff.Word(0))]), SkillList=gff.List([gff.Struct(0, Rank=gff.Byte(0))] * 2),
-                Equip_ItemList=gff.List([]), PaletteID=gff.Byte(3), SpecAbilityList=gff.List([])), **own}), b"UTC ")
-        everybody = {"nw_commale.utc": man("Commoner", 6, 6), "nw_comfemale.utc": man("Commoner", 6, 6, Gender=gff.Byte(1)), "nw_goblina.utc": man("Goblin", 7, 5)}
-        game = {**{f"{name}.uti": data for name, data in self.goods.items()}, **everybody, "nw_maarcl055.uti": as_gff(struct(BaseItem=gff.Int(10), ModelPart1=gff.Byte(3), PropertiesList=gff.List([gff.Struct(0, PropertyName=gff.Word(1))]),
-                LocalizedName=creatures.text("Cloak of Protection"), TemplateResRef=gff.ResRef("nw_maarcl055"), Tag=gff.CExoString("x"), **{f"{layer.replace(' ', '')}Color": gff.Byte(0) for layer in colors.WORN}), b"UTI ")}
-        text_of = lambda number: words.get(number, "")
-        found = lambda name, haks=(): (game[name.lower()], "test") if name.lower() in game else self.fail_with(name)
-        cached = [each for module in (gear, wardrobe, modelbox, people, faces, levels, cloaks, creatures) for each in vars(module).values() if hasattr(each, "cache_clear")]
-        for one in (self.color_charts(), mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name.lower()], "test") if name.lower() in tables else before(name.lower(), haks)),
-                    mock.patch.object(terrain, "game_files", lambda: game), mock.patch.object(tilebook, "game_files", lambda: game), *(mock.patch.object(module, "found_file", found) for module in (creatures, people, wardrobe, cloaks)),
-                    *(mock.patch.object(module, "text_of", text_of) for module in (faces, palette)), mock.patch.object(people, "heads_there", lambda body, haks=(): frozenset(range(1, 200)))):
-            one.start()
-            self.addCleanup(one.stop)
-        for each in cached:
-            each.cache_clear()
-            self.addCleanup(each.cache_clear)
-        self.game = game
-        self.rows = [{"path": path.split(" > "), "resref": resref, "tab": "Standard"} for path, resref in rows]
-        self.beings = [{"path": ["NPCs", "Commoners", "Commoner"], "resref": "nw_commale", "tab": "Standard"}, {"path": ["Monsters", "Humanoids", "Goblin"], "resref": "nw_goblina", "tab": "Standard"}]
-        return lambda sentence, files=None, **more: people.understood(sentence, self.rows, self.beings, files or {}, **more)
-
-    @staticmethod
-    def fail_with(name):
-        raise ValueError(f"There is no {name}")
 
     def test_people_go_by_their_sentence(self):
         who = self.society()
@@ -2810,24 +2811,6 @@ class Tests(WithToolset):
                               ({"Alignment": "odd"}, "no alignment 'odd'"), ({"Appearance": "Kraken"}, "no 'kraken'")):
             with self.assertRaisesRegex(ValueError, words):
                 creatures.written(module_check.load_gff(self.game["nw_commale.utc"])[0], kind, "x", values, None, {}, items, there)
-
-    def test_cloaks_of_every_color(self):
-        self.society()
-        look = lambda words: (one := cloaks.understood(words)) and (one.look, one.main, one.trim, one.title)
-        self.assertEqual(look("a black hooded cloak with silver trim"), (5, "black", "silver", "Black Hooded Cloak with Silver Trim"))
-        self.assertEqual(look("cloak: green with gold trim"), (6, "green", "gold", "Green Cloak with Gold Trim"))
-        self.assertEqual(look("cloak of stars")[0], 15)
-        self.assertEqual([look(w) for w in ("cloak of protection", "full plate")], [None] * 2)
-        again = cloaks.changed("Red Cloak", cloaks.understood("cloak: dark blue with gold trim"), 1)  # the plain cut has no trim, another one has
-        self.assertEqual((again.title, again.look, cloaks.changed(again.title, cloaks.understood("cloak: dark blue with gold trim"), 6)), ("Dark Blue Cloak with Gold Trim", 6, again))
-        kept = cloaks.changed("Red Cloak", cloaks.understood("cloak: green"), 3)  # somebody chose another cut by hand
-        self.assertEqual((kept.title, kept.look, kept.dyes["Cloth 1"], kept.dyes["Leather 1"]), ("Green Cloak", 3, "green", "green"))
-        new = lambda name, words: cloaks.changed(name, cloaks.understood(words)).title
-        self.assertEqual([new("Black Hooded Cloak with Silver Trim", w) for w in ("cloak: dark blue", "gold trim cloak")], ["Dark Blue Hooded Cloak with Silver Trim", "Black Hooded Cloak with Gold Trim"])
-        self.assertEqual(new("Cloak of Stars", "cloak: purple"), "Purple Cloak of Stars")
-        made = module_check.load_gff(cloaks.item(cloaks.understood("dark red hooded cloak"), "dark_red_cloak"))[0]
-        self.assertEqual((int(made["ModelPart1"]), len(made["PropertiesList"]), int(made["Cloth2Color"]), str(made["TemplateResRef"])), (5, 0, colors.number("Cloth 2", "dark red"), "dark_red_cloak"))
-
     def test_people_are_brought_in_and_finished(self):
         who = self.society()
         files, steps, trouble = dict(self.game), [], []
@@ -2973,18 +2956,21 @@ endnode
     def test_a_priest_may_have_the_spells_he_was_given(self):
         """The toolset asks about them at each OK, also if no level was added now: a whole wedding stood still at that question"""
         too_high = ("Warning", "This creature has spells assigned to it that are too high for its current Cleric level. Do you wish to proceed?", ["Yes", "No"])
-        for window, asks, ends in (("TdlgCreatureEdit", [too_high, too_high], ["OK", "Yes", "Yes"]), ("TdlgCreatureEdit", [("", "Delete all?", ["Yes", "No"])], None), ("TdlgPlaceableEdit", [too_high], None)):
+        too_low = ("Warning", "This creature's Paladin class has been assigned spells that it cannot use because its Wisdom is too low.\nDo you wish to proceed?", ["Yes", "No"])
+        for asks, ends in (([too_high, too_low], ["OK", "Yes", "Yes"]), ([too_high, ("", "Delete all?", ["Yes", "No"])], None), ([(*too_high[:2], ["OK"])], None)):
             work, did, waits = jobs.Jobs(self.drv, None, None), [], []
 
             def do(name, **data):
                 did.append(data["text"])
                 waits[:] = asks if data["text"] == "OK" else waits[1:]
-            work.do = do
-            work.desk = types.SimpleNamespace(form=lambda: {"class": window}, until=lambda *a: True, tabs=lambda: [], fields=lambda *a: [])
-            with mock.patch.object(self.drv, "question", lambda: waits[0] if waits else None):
+            work.do, self.drv.news = do, []
+            work.desk = types.SimpleNamespace(form=lambda: {"class": "TdlgCreatureEdit"}, until=lambda *a: True, tabs=lambda: [], fields=lambda *a: [])
+            with mock.patch.multiple(self.desk, create=True, question=lambda: waits[0] if waits else None, answer=lambda button: do("button", text=button)):
                 if ends:
                     work.fill({})
                     self.assertEqual(did, ends)
+                    self.assertIn("The program answered Yes: many standard creatures", self.drv.news[0])
+                    self.assertIn("raise it with set_properties", self.drv.news[1])
                 else:
                     with self.assertRaisesRegex(RuntimeError, "Not finished"):
                         work.fill({})
@@ -3087,6 +3073,11 @@ endnode
             _, text, _ = self.call("make_person", who="a dwarf next to her\na goblin at 20, 30 in the old inn")
             self.assertEqual(calls[1:], [("place", "inn", [("dwarf", 6.6), ("goblin", 20)])])
             calls.clear()
+            scar = shelf.Giver(lambda line, haks: (line.replace(" with a scar", ""), {"scar": ["deep"]} if "scar" in line else None), lambda *_: [], lambda gift: "")  # a gift may be of any kind
+            with mock.patch.object(shelf, "GIVERS", [scar]):
+                failed, text, _ = self.call("make_person", who="Ada: a cook with a scar\nBea: a cook with a scar\nCid: a cook", area="inn", x=8, y=0)
+                self.assertFalse(failed, text)
+            calls.clear()
             for words, said in (({"who": " "}, "Who shall it be"), ({"who": "a cook", "x": 3}, "Give both x and y"), ({"who": "Marta: a hat\nZoe: a cook\nZoe: a monk"}, "Two lines are about 'Zoe'")):
                 failed, text, _ = self.call("make_person", **words)
                 self.assertEqual((failed, said in text), (True, True), text)
@@ -3152,6 +3143,31 @@ endnode
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "docs"))
         import make_cards
         self.assertEqual(make_cards.wrong(), [])
+
+    def test_each_link_at_the_top_of_the_readme_is_a_button(self):
+        root = Path(__file__).resolve().parent.parent
+        sys.path.insert(0, str(root / "docs"))
+        import make_buttons as buttons
+        self.assertEqual(buttons.wrong(), [])
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(buttons, "ROOT", Path(folder)), mock.patch.object(buttons, "IMAGES", Path(folder)):
+            page = Path(folder, "README.md")
+            page.write_text(f"{buttons.START}\n[Start](#-start) [🎲 Play & win](GAME.md)\n[Talk](#-gone)\n{buttons.END}\n\n## 🚀 Start\n\n```\n## 🎲 no heading\n```\n### `Fast` mode, now\n", "utf-8")
+            Path(folder, "GAME.md").write_text("# The game\n\n## 🎮 Rules\n", "utf-8")
+            self.assertEqual(buttons.headings(page), [("🚀", "-start"), ("", "fast-mode-now")])
+            said = "\n".join(buttons.wrong())
+            for part in ("a link at its top is no button yet", 'the button "Talk" leads nowhere: #-gone', "button_start.svg is missing", "button_play_win.svg is missing"):
+                self.assertIn(part, said)
+            Path(folder, "button_old.svg").write_text("", "utf-8")
+            with mock.patch.object(sys, "argv", ["make_buttons.py"]), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(buttons.main(), 0)
+            self.assertEqual(buttons.wrong(), ['README.md: the button "Talk" leads nowhere: #-gone'])  # the old picture went away, too
+            self.assertIn('<a href="GAME.md"><img src="docs/images/button_play_win.svg" alt="🎲 Play &amp; win" height="44"></a>', page.read_text("utf-8"))
+            first, second = (ElementTree.parse(Path(folder, f"button_{name}.svg")).getroot() for name in ("start", "play_win"))
+            self.assertEqual([text.text for text in first.iter() if text.tag.endswith("}text")], ["🚀", "Start"])  # the sign of its heading
+            self.assertEqual([text.text for text in second.iter() if text.tag.endswith("}text")], ["🎲", "Play & win"])  # its own
+            for one in (first, second):
+                words = [text for text in one.iter() if text.tag.endswith("}text")][1]
+                self.assertLess(int(words.get("x")) + int(words.get("textLength")), int(one.get("width")) - 10)
 
     def test_the_flow_charts_are_drawn_as_they_are_described(self):
         root = Path(__file__).resolve().parent.parent
@@ -3544,10 +3560,43 @@ endnode
         self.assertIn("> 3: int b = 2;", told)
         self.assertIn("included file", compiler.explain(details[0], "mine", "x"))
 
+    def test_each_question_of_the_toolset_is_known(self):
+        numbers = [n for ask in popups.ASKS for n in ask.numbers]
+        self.assertEqual(len(numbers), len(set(numbers)))
+        for ask in popups.ASKS:
+            self.assertRegex(ask.button, "^(Yes|No|OK|Cancel|)$")
+            if ask.alone:
+                self.assertEqual((ask.button, bool(ask.numbers)), ("Yes", True))
+                self.assertNotRegex(ask.words, "delet|overwr|replac|lose|remove")
+        for words, button, part in (("The Blueprint ResRef conflicts with a reserved namespace (nw_ or plc_ or x[#]). Do you wish to proceed?", "No", "a name of your own"),
+                                    ("This tile painting operation will delete one or more Doors that you have edited. Do you wish to continue?", "No", "paint beside them"),
+                                    ("The file 'a.erf' already exists. Do you wish to append to it? Click YES to append to the file. Click NO to overwrite the file. Click CANCEL to do nothing.", "Cancel", "NO OVERWRITES IT"),
+                                    ("Warning! This will permanently remove the area from the module. Do you wish to Continue?", "", "Ask the user")):
+            said = popups.describe(("Confirm", words, ["Yes", "No", "Cancel"]))
+            self.assertIn(part, said)
+            self.assertEqual(f'Best: press_button("{button}")' in said, bool(button), said)
+        popups.looks.cache_clear(), popups.known.cache_clear()
+        self.addCleanup(lambda: (popups.looks.cache_clear(), popups.known.cache_clear()))
+        game = {67093: "A creature of level %d has %s of delight that are above it!\r\nGo on?", 67402: "Ok?"}
+        with mock.patch.object(palette, "game_text", lambda n: game.get(n, "")):  # the game's own words, by their number
+            self.assertTrue(popups.known("A creature of level 3 has Songs of delight that are above it! Go on?").alone)
+            self.assertIsNone(popups.known("A creature of level 3 has nothing. Ok?"))  # so few words can stand anywhere
+
+    def test_each_number_of_a_question_fits_the_game(self):
+        if not palette.game_text(67093):
+            self.skipTest("needs the game's texts")
+        for ask in popups.ASKS:
+            for n in ask.numbers:
+                words = re.sub("%+d", "3", re.sub("%+s", "Cleric", palette.game_text(n)))
+                self.assertIs(popups.known(words), ask, n)
+                self.assertRegex(popups.flat(words), re.compile(ask.words, re.I), n)
+
     def test_questions_stop_the_work_until_answered(self):
         asked = ("Confirm", "Overwrite the existing file?", ["Yes", "No"])
         self.assertIn("on purpose", popups.describe(asked))
         self.assertIn("ask them", popups.advice("Something new"))
+        self.assertIn('Buttons: press_button("Yes"), press_button("No")', popups.describe(asked))  # the exact call, for small models
+        self.assertNotIn("Best:", popups.describe(asked))  # that depends on what the user wants
         window = self.desk
         window.question = lambda: asked
         work = self.drv

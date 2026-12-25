@@ -224,6 +224,8 @@ all of it in the toolset's own window, and compares it with the saved file. It w
 
 - **Clothes:** any item of the palette, with a color before it or after "with": "black full plate with gold trim". Colored ones become items of your module.
 - **Six dyes:** armor, helmets and cloaks have two leathers, two cloths and two metals. One color is enough for all of it. "Trim" is the second of each.
+- **Armor of an own shape:** "spiked black plate with a red skull on the chest", "only new shoulders: layered bronze, a lion's head on the left". You can dye it in the toolset like the game's own.
+- **A whole set:** "the Frostguard set: heavy ice blue plate with runes, for a paladin" makes suit, helmet, weapon, shield, cloak, boots, gauntlets, belt and ring. Then: "a knight in the full Frostguard set".
 - **Only a change:** "dye the captain's armor dark red", "no helmet", "a torch in the left hand".
 - **Classes:** "Wizard 5" or "Fighter 6, Blackguard 4". The levels bring hit points, feats, skills and spells. For a prestige class the agent adds what it asks for.
 - **Weapons** in a color that the game has are chosen there: steel, gold, copper. For any other look see [Weapons and shields](#weapons-and-shields).

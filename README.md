@@ -8,7 +8,19 @@
 <br>
 <img src="docs/images/badge_windows.svg" alt="Windows 11"> <img src="docs/images/badge_python.svg" alt="Python 3.13 included"> <img src="docs/images/badge_mouse.svg" alt="Your mouse stays yours"> <img src="docs/images/badge_stop.svg" alt="Stop with Ctrl+Alt+End">
 
-**[Start](#-start)** · **[See it work](#-see-it-work)** · **[Fast mode](#-fast-mode)** · **[Mobile mode](#-mobile-mode)** · **[Local agent](#-no-claude-use-the-local-agent)** · **[Engine and libraries](#-one-engine-many-libraries)** · **[Safety](#-safety)** · **[Documentation](#-documentation)** · **[Patch notes](patchnotes/README.md)**
+<br>
+
+<!-- buttons: write a link between these marks, docs/make_buttons.py makes a button of it -->
+<a href="#-start"><img src="docs/images/button_get_started.svg" alt="Get started" height="44"></a>
+<a href="#-see-it-work"><img src="docs/images/button_see_it_work.svg" alt="See it work" height="44"></a>
+<a href="#-fast-mode"><img src="docs/images/button_fast_mode.svg" alt="Fast mode" height="44"></a>
+<a href="#-mobile-mode"><img src="docs/images/button_mobile_mode.svg" alt="Mobile mode" height="44"></a>
+<a href="#-no-claude-use-the-local-agent"><img src="docs/images/button_local_agent.svg" alt="Local agent" height="44"></a>
+<a href="#-one-engine-many-libraries"><img src="docs/images/button_engine_and_libraries.svg" alt="Engine and libraries" height="44"></a>
+<a href="#-safety"><img src="docs/images/button_safety.svg" alt="Safety" height="44"></a>
+<a href="#-documentation"><img src="docs/images/button_documentation.svg" alt="Documentation" height="44"></a>
+<a href="patchnotes/README.md"><img src="docs/images/button_patch_notes.svg" alt="📰 Patch notes" height="44"></a>
+<!-- /buttons -->
 
 </div>
 

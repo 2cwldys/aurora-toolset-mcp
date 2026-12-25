@@ -38,6 +38,7 @@ class Cloak(NamedTuple):
     unused: list[str]
     main: str = ""  # its colors as they were said
     trim: str = ""
+    slot: str = "cloak"
 
 
 def understood(phrase):
@@ -122,6 +123,19 @@ def item(cloak, code, haks=()):
     out = io.BytesIO()
     gff.write(out, fields, kind)
     return out.getvalue()
+
+
+def is_like(fields, cloak, haks=()):
+    """Whether an item is this cloak already"""
+    return fields.get("ModelPart1") == cloak.look and not fields.get("PropertiesList") and all(int(fields.get(f"{layer.replace(' ', '')}Color", -1)) == n for layer, n in numbers(cloak, haks).items())
+
+
+def again(name, wish, fields):
+    """wardrobe.Cut.changed. One of the game with its magic isn't changed, only copied and dyed"""
+    return None if fields.get("PropertiesList") else changed(name, wish, int(fields.get("ModelPart1", 0)))
+
+
+CUT = wardrobe.Cut(understood, again, is_like, item, "a cloak without magic", ". The toolset draws no cloaks on people, the game does")
 
 
 @functools.lru_cache(maxsize=8)

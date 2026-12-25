@@ -7,6 +7,7 @@
 What to write in a commit message, on a line of its own:
     Tests: test_old_name is gone, because ...       (also "test_old_* are gone", "test_old_name is test_new_name now", "test_name checks less, because ...")
     Tests: none, because ...                        code that was changed without a test
+    Tests: none for 1a2b3c4, because ...            the same for an earlier commit, such as one that came in with a merge
 
 A test may move to another file or class. Needs only Python and git."""
 import argparse
@@ -99,12 +100,13 @@ def explained(name, reasons):
     return any(name in reason or any(fnmatch.fnmatch(name, word) for word in re.findall(r"[\w*]*\*[\w*]*", reason) if len(word) > 5) for reason in reasons)
 
 
-def untested(base, head="HEAD"):
+def untested(base, head="HEAD", reasons=()):
     """Commits that change code, neither with a test nor with a reason -> ["1a2b3c4 title"]. Only those that were made when this rule was there already"""
+    named = tuple(re.findall(r"\bnone for ([0-9a-f]{7,40})\b", " ".join(reasons), re.I))
     for entry in git("log", "--no-merges", "--reverse", "--format=%x01%H%x02%s%x02%B%x02", "--name-only", f"{base}..{head}").decode("utf-8", "replace").split("\x01")[1:]:
         commit, title, message, files = entry.split("\x02")
         files = files.split()
-        if any(map(is_code, files)) and not any(map(is_test, files)) and not SAYS.search(message) \
+        if any(map(is_code, files)) and not any(map(is_test, files)) and not SAYS.search(message) and not (named and commit.startswith(named)) \
                 and not subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", f"{commit}^:{SELF}"], capture_output=True).returncode:
             yield f"{commit[:7]} {title}"
 
@@ -122,11 +124,12 @@ def check(base, say=print):
     reasons = SAYS.findall(git("log", "--format=%B", f"{base}..HEAD").decode("utf-8", "replace")) if base else []
     before = tests_of(base) if base else []
     gone = [sentence for name, sentence in lost(before, now) if not explained(name, reasons)]
-    bare = [*untested(base)] if base else []
+    bare = [*untested(base, reasons=reasons)] if base else []
     if gone:
         say("What works already loses its test:", *gone, 'Put it back, or say in a commit message why: "Tests: test_name is gone, because ..."', sep="\n  ")
     if bare:
-        say("Code was changed without a test:", *bare, 'Add one that fails without the change, or say in the commit message why there is none: "Tests: none, because ..."', sep="\n  ")
+        say("Code was changed without a test:", *bare, 'Add one that fails without the change, or say in the commit message why there is none: "Tests: none, because ..."',
+            'For a commit that is merged already, a later one can say it: "Tests: none for 1a2b3c4, because ..."', sep="\n  ")
     say(f"{len(now)} tests with {sum(t.checks for t in now)} checks, {len(before)} tests before" + ("" if gone or bare else ". Nothing that was tested has lost its test"))
     return not gone and not bare
 

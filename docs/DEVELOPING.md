@@ -72,7 +72,7 @@ for each fault you fix.
 - a test that was there is gone, checks less than before, or can be skipped now
 - a commit changes code and no test
 
-Is it meant so? Then a commit message says why, on a line of its own: `Tests: test_name is gone, because ...`, or `Tests: none, because ...`.
+Is it meant so? Then a commit message says why, on a line of its own: `Tests: test_name is gone, because ...`, or `Tests: none, because ...`. For an earlier commit: `Tests: none for 1a2b3c4, because ...`.
 A test may move to another file. `runtime\python.exe workflow_harness\tests_stay.py count` says how many there are.
 
 **Nothing secret gets out.** The secret scan looks through the files, and through every commit that is new, also for what was taken out again: it would be public all the same.
@@ -190,6 +190,9 @@ Edit the files in `docs\` and `aurora_mcp\guides\`. `docs\make_wiki.cmd` turns t
 
 The picture cards under "What it can build" are drawn by `docs\make_cards.py`, which also writes them into the README. For something new, add a line there and run
 `runtime\python.exe docs\make_cards.py`. In the README, keep each line of a list under about 100 characters, so that it doesn't wrap on GitHub, and fold the rest away under "More about ...".
+
+The buttons at the top of the README are links. For a new one, write a plain link between the two marks there, as anywhere else in the text, and run `runtime\python.exe docs\make_buttons.py`: it draws the button, with
+the sign of the heading it leads to. A test fails if a link there is no button yet, or leads nowhere.
 
 Flow charts are pictures, too: `docs\make_charts.py` draws each in a wide form and in an upright one for phones. Mermaid charts are not used, because GitHub draws them very small and lays its own
 buttons over them.

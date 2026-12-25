@@ -31,8 +31,13 @@ doesn't name, tool texts that are too long, words that fit everything a user say
 | `rule` | A line that a local model hears in each talk. Only for tools that are always in front |
 | `needs` | `("sounds",)`: other libraries whose files it imports. They are opened first, and without them this one is left out |
 
-`@here.tool(...)` stands before each function that becomes a tool. Its first text is read by agents in every talk, so all tools together have a limit. What comes after an empty line is
+`@here.tool(...)` stands before each function that becomes a tool. Its first text is read by agents in every talk. What comes after an empty line is
 only given by `guide("make_lantern")`.
+
+**All libraries share one room for these texts** (`toolroom.py`), beside that of the engine's own tools. Nobody has to count: while the room is too full, the longest texts are sent short, as their
+first sentence, the arguments that the tool must have, and `guide('make_lantern') has the rest`. So let the first sentence say what the tool is for, in fewer than 170 characters, with
+its examples behind a colon. The whole text comes with `guide`, with the answer to the first wrong call, and always to local agents. Arguments are never shortened: a tool that takes one sentence costs
+less than one with ten arguments. `test_toolroom.py` measures both rooms and says which library takes how much.
 
 | Argument | What it is |
 |---|---|
@@ -76,7 +81,7 @@ Then it stands in the one line for this computer and keeps to the user's `limits
 | `bench.next_preview()` | The number of the preview that is being made, for `together(..., number=...)` in `sees`. A scene with `magic=True` shows the light of a spell in the middle of it, `magic=0.3` 0.3 seconds after its beginning |
 | `bench.seen_people(who, name, hak)` | People from sentences, as they would look: `([pieces for the scene], [what to say])` |
 | `bench.played(title, rows, wait=0)` | Lets the user listen to sounds on the page and take one |
-| `bench.made_for(hak, own=None, tables=None)` | All that is needed to make an item for that hak: `hak`, `haks`, `own`, `table(name)`, `find(file)`, `opened(blueprint)`, `packed(fields, kind)`, a free `code(title, taken)`, `others([(name, sentence)])` for what the rest of the program makes in the same step, `folder`, `trying` for a preview, and what `make_thing` was given besides the sentence: `parts`, and `look` with size, material, pattern, trim, use, solid |
+| `bench.made_for(hak, own=None, tables=None)` | All that is needed to make an item for that hak: `hak`, `haks`, `own`, `table(name)`, `find(file)`, `also` (what the same step has made for the hak already: `{file: bytes}`, whose numbers are taken), `opened(blueprint)`, `packed(fields, kind)`, a free `code(title, taken)`, `others([(name, sentence)])` for what the rest of the program makes in the same step, `folder`, `trying` for a preview, and what `make_thing` was given besides the sentence: `parts`, and `look` with size, material, pattern, trim, use, solid |
 | `bench.picture(image)` | A picture for the answer of a tool, beside its text: `[text, bench.picture(image)]` |
 | `bench.tileset_by(name)` | A tileset by its code or by the name people see |
 | `bench.into_hak(hak, files, said)` | Writes `{name: bytes}` into the user's own hak without opening the module anew, and says what comes next |
@@ -102,6 +107,7 @@ out, what it had hung up is taken down again.
 | `shelf.PLANNERS` | `new_area`, `shape_terrain` and `furnish` need rooms or furniture | `Planner(rooms, side, begun, behind, door, way_out, furnished, fitted_out, kind, like)`, see `shelf.py` for what each is called with. The library that is opened last counts; `shelf.PLANNERS[-1]._replace(furnished=...)` changes only a part of another one, if yours `needs` it | rooms: "a crypt with six chambers, one large" |
 | `paintbox.MORE` | A material, a color or an age is named: things, weapons | `Paints(materials, colors, over)`. A `Material(words, picture, kind, color, strong, grain, meters, busy)` has a pattern for its words, and a picture of the game by its name or a file of the library by its `Path`; `over` is what lies on it: `{"ashen": (a pattern, (red, green, blue))}` | "dragon bone", "ashen oak" |
 | `wardrobe.FINE` | What somebody wears is read from words | `(a compiled pattern, what stands there instead)` | clothes: "royal robes" are purple with gold trim |
+| `wardrobe.CUTS` | Somebody shall wear what the palette has none of | `Cut(understood, changed, same, item, about, after)`, see `wardrobe.py` for what each is called with. `understood(phrase)` gives a wish with `slot`, `title`, `said` and `unused`, or None; `item(wish, code, haks)` gives the file | clothes: a red cloak without magic |
 | `gamesounds.SOURCES` | A sound is named | `Source(take, first, last)`: `take(text, seed, large, loop, most) -> Taken or None`; the two texts say what it was not | sounds: 14.2 of find_sounds, "creak" |
 | `compiler.HINTS` | The compiler reports an error in a script of ours | `hint(code, line number, message) -> [lines]` | scripts: the right signature |
 | `compiler.AFTER` | A script that the agent changed was compiled | `after(script, good, code, the code before, errors, data) -> [lines]` | scripts: what it was that helped |
