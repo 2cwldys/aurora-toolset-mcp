@@ -4,6 +4,7 @@ The tilesets and sizes are mostly those that the makers of the game linked to th
 import re
 
 import tilebook
+from rooms import KINDS
 
 # (words in the name of a building or feature, [(tileset inside, width, height, its rooms in words or "= NAME" for a whole building of that tileset, its mood)]).
 # The first that fits counts, so what is special stands first. Several choices: each building of an area gets another one
@@ -32,7 +33,19 @@ BEHIND = (
     (r"dungeon\w*", [("tde01", 12, 10, "a dungeon with six chambers, stairs down", "dungeon, dark, torch light")]),
     (r"ships?|boats?|galleon", [("tni01", 1, 2, "= Ship Cabin 1x2", "house, candle light")]),
     (r"barns?|stables?|stall", [("tin01", 2, 3, "= Barn 2x3", "house, dim warm light")]),
-    (r"smith(?:y|ies)|forge|blacksmith\w*", [("tin01", 4, 4, "a workshop, a living room, a bedroom", "smithy, fire light")]),
+    (r"arenas?|colosseum|gladiator\w*|fighting pits?", [("tde01", 8, 8, "a dungeon with four chambers, an armory", "dungeon, torch light")]),
+    (r"hospitals?|infirmar(?:y|ies)|healer\w*|sick ?house", [("tin01", 5, 4, "a large infirmary, a laboratory, a bedroom, a storage room", "house, bright candle light")]),
+    (r"monaster(?:y|ies)|abbeys?|convents?|cloisters?", [("tic01", 9, 8, "a chapel, a library, a refectory, four small bedrooms, a kitchen", "temple, candle light")]),
+    (r"schools?|academ(?:y|ies)|universit(?:y|ies)|colleges?", [("tic01", 8, 8, "two classrooms, a library, an office, a dormitory", "castle, candle light")]),
+    (r"theat(?:er|re)s?|operas?|playhouses?|concert ?halls?", [("tic01", 8, 8, "a large theater, an entrance hall, two small bedrooms, a storage room", "castle, warm candle light")]),
+    (r"banks?|counting ?house|money ?(?:lender|changer)s?", [("tic01", 7, 7, "an entrance hall, a treasury, two offices", "castle, candle light")]),
+    (r"(?:town|city) ?halls?|court ?houses?|embass(?:y|ies)|consulate|mayor\w*|magistrate\w*", [("tic01", 8, 8, "a large council hall, an entrance hall, two offices, an archive", "castle, candle light")]),
+    (r"brothels?|bordellos?|casinos?|gambling\w*|festhalls?", [("tin01", 6, 5, "a large taproom, four small bedrooms, a kitchen", "tavern, warm red light")]),
+    (r"brewer(?:y|ies)|winer(?:y|ies)|distiller(?:y|ies)|wine ?cellars?", [("tin01", 5, 4, "a cellar, a taproom, a storage room, a bedroom", "tavern, warm fire light")]),
+    (r"orphanages?|nurser(?:y|ies)", [("tin01", 5, 4, "a dormitory, a living room, a kitchen, a bedroom", "house, cozy, fire light")]),
+    (r"alchemist\w*|apothecar(?:y|ies)|herbalist\w*", [("tin01", 4, 4, "a shop, a laboratory, a bedroom", "shop, candle light")]),
+    (r"tailor\w*|weaver\w*|cobbler\w*|jewell?er\w*|carpenter\w*|potter\w*|tanner\w*|artisan\w*", [("tin01", 4, 4, "a workshop, a shop, a bedroom", "house, warm candle light")]),
+    (r"smith(?:y|ies)|forge|blacksmith\w*", [("tin01", 4, 4, "a smithy, a living room, a bedroom", "smithy, fire light")]),
     (r"baker\w*|butcher\w*|mill(?:er)?", [("tin01", 4, 4, "a shop, a kitchen, a bedroom", "shop, warm fire light")]),
     (r"slum inn", [("tin01", 5, 4, "a taproom, a kitchen, two guest rooms", "tavern, dim candle light")]),
     (r"inns?|taverns?|pubs?|tap ?house", [("tin01", 6, 5, "a large taproom, a kitchen, three guest rooms, a storage room", "tavern, warm fire light")]),
@@ -53,8 +66,11 @@ BEHIND = (
     (r"duergar\w*|svirfneblin\w*|dwar\w*|gnom\w*", [("tic01", 7, 7, "a stone room, a library, two bedrooms, a storage room", "castle, dim fire light")]),
     (r"towers?|lighthouse", [("tic01", 5, 5, "barracks, a storage room, a bedroom, stairs up", "castle, torch light")]),
     (r"houses?|home|cottages?|farm\w*|lodges?|cabins?|(?:wind|water)mills?|roundhouse\w*|building\w*|doorway", HOUSE),
-    (r"caves?|caverns?|exit\w*|dens?|lairs?|ruined spires|chasm stairs|cliff stairs|rock door", CAVE),
+    (r"caves?|caverns?|exit\w*|dens?|lairs?|nests?|hives?|burrows?|ruined spires|chasm stairs|cliff stairs|rock door", CAVE),
 )
+# what a place has whose name is all that is known of it, where that is more than what lies behind the door of such a building
+ALONE = ((r"ships?|galleons?|frigates?", ("tni01", 5, 5, "a captain's cabin, two cabins, a galley, a cargo hold", "house, candle light")),
+         (r"prisons?|jails?|gaols?", ("tic01", 8, 8, "a guard room, five cells, a torture chamber, a storage room", "dungeon, dark, torch light")))
 ONWARD = re.compile(r"\b(stairs?|stairway|ramps?|ladders?|trap ?doors?|elevation door)\b", re.I)  # they lead to another level of the same place
 # the door in the building's wall, if the doorway takes any. Of houses it is the usual one
 DOORS = ((r"mausoleum\w*|crypts?|tombs?|graves?|barrows?|dungeon\w*|caves?|caverns?|mines?", "nw_door_stone"), (r"slum\w*|shacks?|huts?|hovel|barns?|stables?", "nw_door_weak"), (r"drow\w*|illithid\w*", "nw_door_jeweled"),
@@ -77,14 +93,28 @@ def choices(name, tileset=None):
 # a place that is only described: whether it lies under a roof, and which tileset it needs then. What is special stands first
 ROOF = re.compile(r"\b(?:interiors?|inside|indoors|rooms?|halls?|chambers?|cellars?|attic|corridors?|caves?|caverns?|grottos?|mines?|crypts?|tombs?|catacombs?|mausoleums?|sewers?|dungeons?|"
                   r"prisons?|jails?|lairs?|dens?|tunnels?|underdark|temples?|church|chapel|cathedral|shrine|inns?|taverns?|pubs?|taproom|house|home|cottage|hut|shop|store|smithy|forge|"
-                  r"library|laboratory|kitchen|throne|castle|keep|palace|manor|towers?|barracks|guild\w*|brewery|bakery)\b", re.I)
-OPEN = ((r"deserts?|dunes?|oasis", "ttd01"), (r"frozen|glacier|arctic|tundra", "tti01"), (r"snow\w*|winter\w*|icy", "tts01"), (r"tropic\w*|jungle|islands?|beach\w*|palms?", "ttz01"),
+                  r"library|laboratory|kitchen|throne|castle|keep|palace|manor|towers?|barracks|guild\w*|brewery|bakery|\w+rooms?|study|offices?|armou?ry|arsenal|treasury|vaults?|archives?|observatory|"
+                  r"infirmary|dormitory|museum|gallery|parlou?r|workshop|stables?|barn|warehouse|pantry|larder|foyer|lobby|refectory|sanctum|sanctuary)\b", re.I)
+OPEN = ((r"court ?yards?|ramparts?|battlements?|moats?|drawbridges?|(?:castle|palace|keep|fortress)(?:'s)? (?:exterior|grounds|gates?|walls?|yard)", "tno01"), (r"deserts?|dunes?|oasis", "ttd01"), (r"frozen|glacier|arctic|tundra", "tti01"), (r"snow\w*|winter\w*|icy", "tts01"), (r"tropic\w*|jungle|islands?|beach\w*|palms?", "ttz01"),
         (r"forests?|woods|woodlands?|grove|glade", "ttf01"), (r"city|town|streets?|alleys?|harbou?r|docks?|plaza", "tcn01"),
         (r"village|hamlet|farms?|fields?|meadows?|hills?|roads?|paths?|rivers?|lakes?|ponds?|countryside|rural|plains?|camp|swamps?|marsh\w*|garden|graveyard|cemetery|valley|clearing|outside|outdoors", "ttr01"))
 SKY = re.compile(rf"\b(?:{'|'.join(words for words, _ in OPEN)})\b", re.I)
-ROOMS_OF = ((r"thron\w*", CASTLE[1:]), (r"king\w*|queen\w*|royal|prince\w*|noble\w*|lords?|dining|banquet\w*|feast\w*|ball ?room|great hall|grand hall|halls?|library|jails?|prisons?|knight\w*", CASTLE),
+WITHIN = re.compile(r"\b(?:in|inside|within|beneath|below|under)((?: [\w']+){1,4})", re.I)  # "a camp in a cave" is in a cave
+# buildings that one means the inside of when the name ends with them: a "City Bank" is no street, but a river bank no house
+TRADE = re.compile(r"\b(?:hospitals?|monaster(?:y|ies)|abbeys?|convents?|schools?|academ(?:y|ies)|universit(?:y|ies)|colleges?|theat(?:er|re)s?|operas?|playhouses?|(?<!river )(?<!west )(?<!east )banks?|embass(?:y|ies)|"
+                   r"brothels?|bordellos?|casinos?|winer(?:y|ies)|distiller(?:y|ies)|orphanages?|nurser(?:y|ies)|apothecar(?:y|ies)|court ?houses?|(?:wind|water)?mills?|(?:blacksmith|tailor|butcher|alchemist|herbalist)s?|ships?)$", re.I)
+# words that count only where none of those above is said: the bridge may be one in a cave, the square a room
+ELSE = ((r"market\w*|bazaar|square|quarter|district|wharf|piers?|port|slums|arenas?|colosseum|amphitheat\w+", "tcn01"),
+        (r"ruins?|battle ?(?:fields?|grounds?)|bridges?|crossings?|cross ?roads|fords?|coast|shores?|cliffs?|mountains?|canyons?|ravines?|gorges?|quarr(?:y|ies)|vineyards?|orchards?|parks?|wilds|wilderness|"
+         r"waterfalls?|moors?|heath|bogs?|mires?|fens?|trails?|highlands?|lowlands?|pastures?|ranch|outskirts|borderlands?|frontier|exterior|farmland|stone circles?|standing stones", "ttr01"))
+ROOMS_OF = ((r"thron\w*", CASTLE[1:]), (r"king\w*|queen\w*|royal|prince\w*|noble\w*|lords?|dining|banquet\w*|feast\w*|ball ?room|great hall|grand hall|halls?|library|jails?|prisons?|knight\w*|treasur\w+|vaults?|armou?ry|arsenal|torture\w*|council|war ?room|museum|gallery|observatory|laborator\w+|archives?|refectory|sanct\w+", CASTLE),
             (r"catacombs?", [("tdc01", 10, 8, "a crypt with six chambers, one large", "crypt, dark, torch light")]), (r"tunnels?|lairs?", CAVE))
 HEAD = re.compile(r"\b(?:of|in|on|by|with|near|at|to|under|below|behind|and|from|for)\b", re.I)
+
+
+# whole buildings of a tileset have no open ground. Where the rooms are described, too, such a place needs another one
+SPOKEN = ((r"ships?|boats?|galleons?", ("tni01", 5, 4, "", "house, candle light")), (r"caves?|caverns?|grottos?|mines?|tunnels?|dens?|lairs?|burrows?", ("tdm01", 10, 10, "", CAVE[0][4])), (r"evil|dark|cult\w*|unholy|demon\w*|vampire\w*", ("tde01", 6, 6, "", "evil temple, dark, red light")), (r"temples?|church|chapel|cathedral|shrine", ("tic01", 6, 6, "", "temple, bright warm light")),
+          (r"wizard\w*|mage\w*|sorcer\w*", ("tic01", 5, 5, "", "magic, purple light")), (r"barracks|guard\w*|watch|garrison", ("tic01", 5, 5, "", "castle, torch light")), ("", ("tin01", 4, 4, "", "house, candle light")))
 
 
 def fitting(name, rooms="", mood=""):
@@ -92,16 +122,42 @@ def fitting(name, rooms="", mood=""):
     What a thing is stands last in its name: a "Forest Cave" is a cave, the "Village of the Old Mine" a village"""
     text = f"{name}, {rooms}, {mood}".lower().replace("_", " ")
     name = re.sub(r"(?<=[a-z])(?=[A-Z])|_", " ", name)
-    for part, last in ((HEAD.split(name, maxsplit=1)[0], True), (name, False), (rooms, False), (mood, False)):
-        if hits := sorted([(hit.start(), True) for hit in ROOF.finditer(part)] + [(hit.start(), False) for hit in SKY.finditer(part)]):
-            roof = hits[-1 if last else 0][1] or bool(re.search(r"\b(?:interior|inside|indoors)\b", text))
+    said = lambda words, there: re.search(rf"\b(?:{words})\b", there, re.I)
+    where = [(hit[1], False) for part in (rooms, mood) for hit in WITHIN.finditer(part)]
+    for part, last in ((HEAD.split(name, maxsplit=1)[0], True), (name, False), *where, (rooms, False), (mood, False)):
+        if hits := [(hit.end() if last else hit.start(), roof) for roof, kind in ((False, SKY), (True, ROOF), *([(True, TRADE)] if last else [])) for hit in kind.finditer(part)]:
+            roof = (max if last else min)(hits)[1] or bool(re.search(r"\b(?:interior|inside|indoors)\b", text))
             break
     else:
-        return None
+        roof = next((None if there else True for part in (name, rooms, mood) if (there := next((file for words, file in ELSE if said(words, part)), None)) or choices(part)), False)
+        if roof is False:
+            return None
     if not roof:
-        file = next(file for part in (name, rooms, mood) for words, file in OPEN if re.search(rf"\b(?:{words})\b", part, re.I))
+        file = next(file for those in (OPEN, ELSE) for part in (name, rooms, mood) for words, file in those if said(words, part))
+        if file in ("ttr01", "tcn01"):  # what the weather and the trees are like may be said later than the village
+            file = next((cold for words, cold in OPEN[1:4] if said(words, text)), file)
+        if file == "ttr01" and said(r"forests?|woods|woodlands?", text) and not said(r"village|hamlet|farms?|farmland|fields?|meadows?|graveyard|cemetery", name):
+            file = "ttf01"
         return "ttr01" if file == "ttf01" and re.search(r"\b(?:lakes?|ponds?|sea|islands?|river\w*)\b", text) else file, 0, 0, "", ""  # the woods have no open water, the country has both
-    return (choices(text) or next((those for words, those in ROOMS_OF if re.search(rf"\b(?:{words})\b", text)), None) or HOUSE)[0]
+    if not rooms and (whole := next((one for words, one in ALONE if said(words, name)), None)):
+        return whole
+    found = (choices(text) or next((those for words, those in ROOMS_OF if re.search(rf"\b(?:{words})\b", text)), None) or HOUSE)[0]
+    return next(one for words, one in SPOKEN if re.search(rf"\b(?:{words})\b", text)) if rooms and found[3].startswith("= ") else found
+
+
+def one_room(name):
+    """What shall be in a place that is called by one room, such as "Castle Throne Room" or "The King's Hall", or "". A tavern, a temple or a town hall is a whole building"""
+    head = re.sub(r"^(?:the|an?) ", "", HEAD.split(re.sub(r"(?<=[a-z])(?=[A-Z])|_", " ", name), maxsplit=1)[0].strip().lower())
+    kind = re.search(rf"{KINDS.pattern}$", head)
+    if not (kind or re.search(r"\bhalls?$", head)) or choices(kind[0] if kind else head) or any(re.search(rf"\b(?:{words})\b", head) for words, _ in ALONE):
+        return ""
+    return f"{'an' if head[0] in 'aeiou' else 'a'} {head}"
+
+
+def only_named(rooms):
+    """Whether these words name a building and none of its rooms: such as "a small bank" or "the inside of a mill" do"""
+    words = next((words for words, those in BEHIND if re.search(rf"\b(?:{words})\b", rooms.lower()) and not those[0][3].startswith("= ") and those[0][0] in ("tin01", "tic01", "tni01")), None)
+    return bool(words) and not re.search(r"[a-z]{3,}", re.sub(rf"\b(?:{words}|an?|the|of|in|and|with|for|inside|interior|insides?|building|house|shop|store|place|very|small|little|large|big|great|old|new|nice|cozy|cosy|rich|poor|simple|busy|quiet)\b", " ", rooms.lower()))
 
 
 def roofed(file):

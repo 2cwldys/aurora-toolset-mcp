@@ -398,7 +398,7 @@ class Insides(unittest.TestCase):
 
     def test_what_nobody_named_comes_by_itself(self):
         area, said = Pretend().begin("Plain", "tcave", 4, 4)
-        self.assertEqual((area, said), ("plain", ["Made and saved: plain (Plain), Tcave, 4 x 4 tiles", "Players begin there."]))  # the first area of its module
+        self.assertEqual((area, said), ("plain", ["Made and saved: plain (Plain), Tcave, 4 x 4 tiles"]))
         for name, side in (("Nowhere", 12), ("Little Nowhere", 8), ("The Vast Nowhere", 24)):
             plan = Pretend()
             area, said = plan.begin(name, "tcave")
@@ -432,6 +432,24 @@ class Insides(unittest.TestCase):
         self.assertTrue(insides.roofed("tic01") and insides.roofed("TNI02") and not insides.roofed("ttr01"))
         with self.assertRaises(ValueError):  # nothing was asked for in it, so it isn't taken for a cave
             Pretend().begin("Millbrook")
+
+    def test_everyday_places(self):
+        """What people ask for in few words, and small models pass on in even fewer"""
+        for name, rooms, file, has in (
+                ("Ship", "a captain's cabin", "tni01", ""), ("Pirate Ship", "", "tni01", "cargo hold"), ("Bakery", "", "tin01", "a shop"), ("Tailor", "", "tin01", "a workshop"), ("Blacksmith", "", "tin01", "a smithy"),
+                ("Town Hall", "", "tic01", "council hall"), ("Village School", "", "tic01", "classrooms"), ("Hospital", "", "tin01", "infirmary"), ("City Bank", "", "tic01", "treasury"), ("River Bank", "", "ttr01", ""),
+                ("Windmill", "", "tin01", "kitchen"), ("Mill Road", "", "ttr01", ""), ("Theater", "a theater with a stage", "tic01", "theater"), ("Mountain Monastery", "", "tic01", "chapel"), ("Prison", "", "tic01", "five cells"),
+                ("Spider Nest", "", "tdm01", "cave"), ("Hideout", "a goblin camp in a cave", "tdm01", ""), ("Camp", "bandits in the woods", "ttf01", ""), ("Village", "snow everywhere", "tts01", ""),
+                ("Village", "at the edge of the forest", "ttr01", ""), ("Castle Courtyard", "", "tno01", ""), ("Castle Gate", "", "tno01", ""), ("Arena", "", "tcn01", ""), ("Market", "", "tcn01", ""),
+                ("Ruins", "", "ttr01", ""), ("Old Bridge", "", "ttr01", ""), ("The Abyss", "a chasm with a bridge, six caverns", "tdm01", "")):
+            found = insides.fitting(name, rooms)
+            self.assertEqual(found[0], file, name)
+            self.assertIn(has, found[3], name)
+        for name, room in (("Throne Room", "a throne room"), ("The King's Hall", "a king's hall"), ("CastleDiningHall", "a castle dining hall"), ("Armory", "an armory"), ("Bedroom of the Queen", "a bedroom"),
+                           ("Town Hall", ""), ("Tavern", ""), ("Temple", ""), ("Prison", ""), ("Pirate Ship", ""), ("Forest", "")):
+            self.assertEqual(insides.one_room(name), room, name)
+        for words, only in (("a small bakery", True), ("the inside of a windmill", True), ("a butcher's shop", True), ("a throne room", False), ("a monastery with a chapel", False), ("a cave", False)):
+            self.assertEqual(insides.only_named(words), only, words)
 
     # ---- looking ------------------------------------------------------------------------------------------------
     def test_a_player_looks_where_the_way_is_open(self):
