@@ -771,16 +771,16 @@ class Sentence:
             tags.discard("bald")
         if fresh and self.race == "Dwarf" and not self.female and not tags & {*faces.BEARDS, "shaven"}:
             tags.add("beard")
-        styled = tags - {"hair", "young"}
+        styled, body = tags - {"hair", "young"}, f"p{'f' if self.female else 'm'}{LETTER[self.race]}{2 if read.stout else 0}"
         if read.head is not None:
             out["Head"] = read.head
         elif fresh or kind or read.race or self.female != bool(int(self.old.get("Gender", 0))) or styled - {"old"}:
-            body = f"p{'f' if self.female else 'm'}{LETTER[self.race]}{2 if read.stout else 0}"
             there = heads_there(body, self.haks) or heads_there(f"{body[:3]}0", self.haks)
             out["Head"] = faces.head(body, tags - {"young"}, self.seed, there)
-            has = faces.table_of(faces.HEADS[f"{body[:3]}0"]).get(str(out["Head"]), frozenset())
             self.head_words = " ".join(faces.words_of(body, out["Head"]))
-            read.unused += [tag for tag in sorted(read.tags & (faces.STRIKING | faces.BEARDS)) if tag not in has and tag != "old"]
+        if "Head" in out:
+            has = faces.table_of(faces.HEADS[f"{body[:3]}0"]).get(str(out["Head"]), frozenset())
+            read.unused += [tag for tag in sorted(read.tags & (faces.STRIKING | faces.BEARDS | faces.SHAPES)) if tag not in has and tag != "old"]
         dark = {"black": "very dark"} if not kind and self.race in ("Human", "Half-Elf", "Halfling", "Gnome", "Dwarf") and not fresh else {}
         skin = dark.get(read.skin, read.skin) or usual.get("Skin") or (faces.pick(dict.fromkeys(("normal", "fair", "tan"), 1.0), self.seed) if fresh and self.race != "Half-Orc" else "half-orc" if fresh else "")
         hair = read.hair or usual.get("Hair") or ("gray" if "old" in read.tags and (fresh or "hair" in read.tags) else faces.pick(dict.fromkeys(NATURAL[self.race], 1.0), self.seed) if fresh else "")
