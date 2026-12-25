@@ -34,6 +34,9 @@ runtime\python.exe aurora_mcp\shelf.py new lanterns      makes one that works at
 runtime\python.exe aurora_mcp\shelf.py check lanterns    says in plain words what it still lacks
 ```
 
+GitHub asks the same in a check of its own, **Engine and libraries,** for each push and each pull request. What is wrong stands at the file, with what to do. The page of the run also says which of your files
+belong to the engine and which to a library. Both in one pull request, or a new file among those of the engine, is a hint and never red: maybe it is right there.
+
 | In the folder | What it is |
 |---|---|
 | `library.py` | What it brings: name, version, what it is for, the words that call for it, its tools, what it asks the user before it goes online, and where scripts can be searched |
@@ -98,6 +101,9 @@ There is no game there, only what is committed, and under Wine the names and pro
 **Some tests need the installed game,** and are skipped without it. Others only look for it and do something else then, as for everybody who uses the tool. GitHub can't run them like that, so the harness
 does, before a push: with the game that is here, and with an empty folder instead of your own. If one is skipped even so, nobody ever runs it, and that is red. Say `game` in the reason of a test that needs
 it: `self.skipTest("needs the installed game")`.
+
+**The page of a run begins with the answers:** does it keep the rule? Below them stands what each job has to say. The last job, "In short", writes that page (`run_page.py`), for GitHub shows what the jobs
+write in the order in which they end. Does yours have something to say? Then it hands it over (`run_page.hand_over`), and "In short" waits for it.
 
 **A job of which nothing changed is skipped,** there and here. The first one, "What changed", compares with the newest commit below that was green as a whole, which for a pull request is mostly the tip of the branch
 it goes to. So what was green on `try/next` isn't tested once more on `main`. What was red or was stopped counts for nothing: whatever it looked at is looked at again. The secret scan and the patch notes always run.

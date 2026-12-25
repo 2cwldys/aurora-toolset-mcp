@@ -6,7 +6,11 @@ What does it do for somebody who uses the tool?
 - [ ] **Tests:** each new thing has one, the old ones are still there, and `test.cmd` passes. If a test has to go, a commit message says why: `Tests: test_name is gone, because ...`
 - [ ] **Only what may be passed on:** no files of the game, nothing of others without a license that allows it, and no private names, paths or keys. `runtime\python.exe workflow_harness\leaks.py check` finds them.
 
-For a library, this says what is still missing:
+GitHub looks at it by itself, and the page of that run begins with the answers:
+
+- **Engine and libraries:** does the engine still work without any library, and is each library whole? What is wrong stands at the file, with what to do.
+
+For a library, this says before you send it what is still missing:
 
 ```
 runtime\python.exe aurora_mcp\shelf.py check NAME

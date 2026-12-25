@@ -38,6 +38,7 @@ runtime\python.exe workflow_harness\test_patch_notes.py || exit /b 1
 runtime\python.exe workflow_harness\test_tests_stay.py || exit /b 1
 runtime\python.exe workflow_harness\test_leaks.py || exit /b 1
 runtime\python.exe workflow_harness\test_what_changed.py || exit /b 1
+runtime\python.exe workflow_harness\test_engine_rule.py || exit /b 1
 REM GitHub has a job of its own for the docs
 if not defined GITHUB_ACTIONS runtime\python.exe workflow_harness\test_docs.py || exit /b 1
 for /d %%L in (aurora_mcp\libraries\*) do for %%T in (%%L\test_*.py) do runtime\python.exe %%T || exit /b 1

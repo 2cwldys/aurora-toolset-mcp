@@ -96,6 +96,7 @@ def checks(folder, base="origin/main"):
     out += [Check(file, github("windows", file), folder, what_changed.run_by(workflow(folder), file), github("here", file)) for file in test_files(folder) if file != LONG]
     out += [Check("compile", [*python, "-m", "compileall", "-q", "-f", *(re.search(r"compileall -q (.+)", workflow(folder)) or ["", "."])[1].split()], folder, ("windows",)),
             Check("docs and wiki", [*python, "docs/make_wiki.py", "--check"], folder, ("docs",)), Check("cards", [*python, "docs/make_cards.py", "--check"], folder, ("docs",)),
+            Check("engine and libraries", [*python, "workflow_harness/engine_rule.py", "check", "--base", base], folder, ("rule",)),
             Check("patch notes", [*python, "patchnotes/notes.py", "check", "--base", base], folder, ("notes",)),
             Check("old tests stay", [*python, "workflow_harness/tests_stay.py", "check", "--base", base], folder, ("notes",)),
             Check("nothing secret", [*python, "workflow_harness/leaks.py", "check", "--base", base], folder, ("secrets",)),

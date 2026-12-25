@@ -16,7 +16,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import what_changed  # noqa: E402  (beside this file)
 
-sys.modules.pop("what_changed")  # its own test takes the one of the folder that is looked at
+for one in ("what_changed", "run_page"):
+    sys.modules.pop(one)  # their own tests take those of the folder that is looked at
 
 GAME = ("NWN_ROOT", "NWN_HOME", "NWN_USER_DIRECTORY")
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)

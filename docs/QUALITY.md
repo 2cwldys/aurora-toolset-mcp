@@ -10,13 +10,15 @@ whoever changes something, before each push, and once more on GitHub, also for p
 | **Tests** | A rule that no longer holds | A room in a cave that nobody can reach on foot |
 | **Kept results** | An old wish that turns out differently than it did | *"House 2 at tile", was "House 1 at tile"* |
 | **Tests stay** | A test that is taken away or checks less, and code that comes without one | *"test_wind is gone"* |
-| **Engine and libraries** | An engine that leans on a library, and something new in a library that nobody would miss if it broke | *"no kept result shows its make_rule"* |
+| **Engine and libraries** | An engine that leans on a library, a library that isn't whole, and something new in one that nobody would miss if it broke | *"jobs.py imports lanterns from it"* |
 | **Scans** | Keys, addresses and private names, and code that could be misused | A password in an old commit |
 | **The tools themselves** | Something was built, but isn't in the saved module file | After every job, also after yours |
 
 <!-- counted: runtime\python.exe workflow_harness\tests_stay.py count --write -->
 On 2026-12-25, after update 201, there were **1,369 tests** that look at 5,427 things, and **18 kept results**.
 <!-- /counted -->
+
+On GitHub the page of each run begins with the answer to what everybody asks first: does it keep the rule of engine and libraries? A fault also stands at its file, with what to do.
 
 None of it is a good intention that somebody can forget: a push with something red in it is refused. Whoever does want another result says why, and the reason stays in the project for good.
 
