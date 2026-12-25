@@ -199,6 +199,7 @@ class Taps(unittest.TestCase):
         self.assertEqual((writes, [n for n, _ in flagged]), ([], [2, 4, 8]))  # opening the page writes nothing
         self.assertIn("#8 <b>Lamp</b>", text)  # words, never markup
         self.assertTrue(phonetags.read(saw["gone"])[0].gone)
+        self.assertEqual((saw["quick"], saw["mouse"]), ([[list(range(9, n + 1)), False, str(n)] for n in (9, 10, 11)], [[9, 10, 11, 12], False, "12"]))  # each tap one tag, and it is the chosen one
 
 
 class Numbers(unittest.TestCase):

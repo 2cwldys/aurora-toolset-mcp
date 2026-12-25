@@ -483,12 +483,17 @@ time { color: var(--soft); font-size: 14px; }
   // a finger moves it sideways, and the page still scrolls up and down
   let finger = null;
   let tapped = null; // where the last finger went down, unless it turned something
-  $('turn').addEventListener('pointerdown', (event) => { finger = { x: event.clientX, at, id: event.pointerId, far: false }; tapped = event.isPrimary ? [event.clientX, event.clientY] : null; });
-  $('turn').addEventListener('click', (event) => { // not sooner: the click of a tap would go to the new tag
-    if (!tagging || !sheet?.scan || !tapped || event.target !== $('turn') || Math.hypot(event.clientX - tapped[0], event.clientY - tapped[1]) > 12) return;
+  let done = null; // where a tap has set its tag
+  const near = (event, spot) => Math.hypot(event.clientX - spot[0], event.clientY - spot[1]) <= 12;
+  addEventListener('pointerdown', () => { done = null; }, true);
+  $('turn').addEventListener('pointerdown', (event) => { finger = { x: event.clientX, at, id: event.pointerId, far: false }; tapped = event.isPrimary && !event.button ? [event.clientX, event.clientY, event.timeStamp] : null; });
+  $('turn').addEventListener('pointerup', (event) => { // not its click: a browser sends none for a tap right after a swipe
+    if (!tagging || !sheet?.scan || !tapped || event.target !== $('turn') || !near(event, tapped) || event.timeStamp - tapped[2] > 700) return;
+    done = tapped;
     const box = $('turn').getBoundingClientRect();
     put((event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height);
   });
+  addEventListener('click', (event) => { if (done && event.isTrusted && near(event, done)) { done = null; event.stopPropagation(); event.preventDefault(); } }, true); // the click of that tap would go to the new tag
   $('one').addEventListener('submit', (event) => { event.preventDefault(); write(); $('about').blur(); });
   $('about').addEventListener('change', write);
   $('gone').addEventListener('click', () => {
