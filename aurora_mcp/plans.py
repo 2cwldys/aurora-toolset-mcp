@@ -67,6 +67,7 @@ class Plan(Jobs):
         super().__init__(driver or Still(files or {}), lambda area: self.set(self.drv.check.fields(f"{area}.are", "Tileset")), None)
         self.shaped, self.layouts = None, {}  # the last ground that was planned, {(area, number of a room): how it was furnished}
         self.undone = {}  # {file name: Undone} of who was made in here
+        self.starts = {}  # {area: what entry says of it}, if that was found out while its rooms were known
 
     def haks(self):
         return self.its_haks
@@ -185,6 +186,8 @@ class Plan(Jobs):
 
     def entry(self, area):
         """Where players should begin in a new area: some steps inside of its way in, or in the middle -> (area, x, y, z, east, north), the last two: which way they look"""
+        if area in self.starts:
+            return self.starts[area]
         goal, ground, way = self.shaped, self.ground(area), None
         x, y = (side * TILE / 2 for side in self.land(area).size)
         if goal and goal.way_in and goal.size == self.land(area).size:

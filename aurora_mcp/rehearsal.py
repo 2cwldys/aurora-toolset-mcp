@@ -104,6 +104,7 @@ class Rehearsal:
         self.last, self.when = [], 0.0  # what was placed last, and when the last step came
         self.undone = {}  # {file name: plans.Undone} of its people
         self.gifts = []  # [(file name, what each library gives to them, their name)], see aurora_mcp.gifted
+        self.starts = {}  # {new area: where players would begin}, see plans.Plan.entry: only while it is planned one knows its way in
         self.by_hand = set()  # the numbers of the steps that can only be done one by one: they write into a hak, or need a window of the toolset
         self.words = []  # what each step said
         self.base = ""  # the digest of the module's files that all of it stands on
@@ -129,6 +130,7 @@ class Rehearsal:
             had = self.undone.get(code)
             self.undone[code] = undone if not had else plans.Undone(had.classes, had.left | undone.left, undone.climb or had.climb, had.puts | undone.puts, had.dyes | undone.dyes)
         self.gifts += stage.gifts
+        self.starts |= {name[:-4]: stage.plan.entry(name[:-4]) for name in new if name.endswith(".are") and name not in before}
         self.files, self.over, self.last, self.front = {**stage.files}, stage.over, last, stage.front
 
     @staticmethod
