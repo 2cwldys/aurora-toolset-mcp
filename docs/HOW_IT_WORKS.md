@@ -34,6 +34,9 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `people.py` | Somebody from one sentence: race, class, trade, looks, clothes and weapons, and what fits if it isn't said |
 | `faces.py` | The game's heads, portraits and voices in words, so that they fit |
 | `creatures.py` | Writes the blueprint of somebody new, which the toolset's own import brings into the module |
+| `limbs.py` | What grows on a body: tubes, leaves and cones along a curve, painted in dyes, with bones, and with movements worked out from those of the body |
+| `bodyforms.py` | The forms of tails, wings and horns. A new one is one more entry |
+| `growths.py` | Tails, wings and horns in words, and which of them somebody gets |
 | `cloaks.py` | Cloaks without magic in any color, and how they look, for the toolset shows none |
 | `whereto.py` | Where something shall stand, from its own sentence: "next to the well", "four chairs around it" |
 | `smithy.py` | Weapons and shields from a sentence: other materials, runes, gems, glows and icons for the shapes of the game |
