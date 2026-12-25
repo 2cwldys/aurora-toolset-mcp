@@ -1,0 +1,165 @@
+# A knight on guard who holds the sword that was forged for him in the same wish: its flames, its runes and its golden guard
+world: test_smallgame.world
+call: new_area(name="Guard Room", tileset="tkeep", width=8, height=8, rooms="a guard room")
+call: make_thing(what="a flaming longsword with a golden guard and runes", name="Dawnbreaker")
+call: make_person(who="Sir Roland: a knight in full plate with Dawnbreaker and a large shield, stands guard", area="Guard Room")
+also: shown first, and made after a yes
+shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, weapons shelf.MAKERS
+accepted: after update 232, 2026-12-25, 4e05e34a: the first one
+---
+said 1
+  - Made and saved: guardroom (Guard Room), Keep, 8 x 8 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 5, y 45, to 2
+  - 2: Guard room, about 3 x 2 tiles, middle at x 15, y 70, to 1
+  - Exit 1 at tile (0, 4), turned 3x
+  - Doors: in 1 doorways
+  - Room 2 is furnished as barracks, plain: 10 bunks, 10 chests, 1 long table, 4 benches, 2 weapon racks, 1 shield rack, 2 barrels, 2 banners, 4 shields, 6 torches. Spots: open floor 6 x 7 m around 9, 70
+  - Every room can be reached on foot.
+  - Players begin in Guard Room at 5.0, 45.0, looking east
+  - 1 door in Guard Room leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (1.0, 45.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'Dawnbreaker', blueprint dawnbreaker, from Longsword: trim golden, runes silver, flames.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - To give it to somebody: edit_blueprint or set_properties with wears=['dawnbreaker']. To change it: make_thing again with name='Dawnbreaker'.
+  picture: 348 x 436
+    | #2a2f3b #624c3f #33333b #31343d
+    | #2a2f3b #7f5b40 #38353a #292f3b
+    | #2a2f3b #73543d #36343a #292f3b
+    | #2c323d #31323a #282e39 #282d39
+said 3
+  - Made 'Sir Roland', blueprint sir_roland: Human man, Fighter 5, True Neutral. Chosen or said: head 13; skin fair; hair brown; faction Defender; portrait hu_m_01_; sound set Human, Male, Guard, Gruff. Wears: Full Plate, Dawnbreaker, Large Shield.
+  - In guardroom and saved, nothing more to do:
+  - Sir Roland: stand guard at the door, (13.2, 65.6)
+module
+  au_barred.nss: as in libraries/life/scripts
+  dawnbreaker.uti: BaseItem 1, LocalizedName "Dawnbreaker", ModelPart1 15, ModelPart2 11, ModelPart3 15
+    PropertiesList 1: ChanceAppear 100, Param1 255, PropertyName 83, Subtype 3
+  guardroom.are: "Guard Room", tileset tkeep, 8 x 8 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 0 4, turned 3
+    tiles, north on top: number/turns^height
+      | 6/1 14/0 6/0 0/0 0/3 0/1 0/3 0/2
+      | 6/2 15/2 6/3 0/3 0/1 0/0 0/0 0/3
+      | 0/3 3/0 0/3 0/2 0/1 0/1 0/0 0/3
+      | 39/3 2/1 0/0 0/1 0/1 0/2 0/0 0/1
+      | 0/1 0/0 0/1 0/0 0/2 0/1 0/0 0/0
+      | 0/3 0/2 0/3 0/0 0/0 0/2 0/3 0/0
+      | 0/2 0/2 0/2 0/3 0/2 0/1 0/3 0/0
+      | 0/0 0/1 0/1 0/3 0/3 0/2 0/1 0/1
+    lights: a is 4 14 3 3
+  guardroom.git
+    creature sir_roland: at 13.2 65.6, 0°
+    door nw_door_normal: at 1.0 45.0, 270°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable plc_bench: at 13.7 68.8, 173°
+    placeable plc_bench: at 13.7 71.2, 355°
+    placeable plc_bench: at 16.3 68.8, 173°
+    placeable plc_bench: at 16.3 71.2, 0°
+    placeable plc_chest1: at 7.0 66.2, 180°
+    placeable plc_chest1: at 9.5 66.2, 180°
+    placeable plc_chest1: at 12.0 66.2, 180°
+    placeable plc_chest1: at 11.5 73.8, 0°
+    placeable plc_chest1: at 15.0 73.8, 0°
+    placeable plc_chest1: at 18.5 66.2, 180°
+    placeable plc_chest1: at 17.5 73.8, 0°
+    placeable plc_chest1: at 19.8 73.8, 0°
+    placeable plc_chest1: at 20.8 66.2, 180°
+    placeable plc_chest1: at 23.0 66.2, 180°
+    placeable plc_weaponrack: at 5.4 70.0, 90°
+    placeable plc_weaponrack: at 24.5 70.0, 270°
+    placeable tm_pl_btlgreen: at 12.8 70.0, 0.9 up, 299°
+    placeable tm_pl_btlgreen: at 17.2 70.1, 0.9 up, 223°
+    placeable tm_pl_candle05: at 15.0 70.1, 0.9 up, 158°
+    placeable tm_pl_chswhelyel: at 13.9 69.9, 0.9 up, 163°
+    placeable tm_pl_chswhelyel: at 16.1 69.9, 0.9 up, 171°
+    placeable tm_pl_mugbrnfl: at 13.4 70.3, 0.9 up, 202°
+    placeable tm_pl_mugbrnfl: at 13.4 69.7, 0.9 up, 191°
+    placeable tm_pl_mugbrnfl: at 16.0 70.3, 0.9 up, 271°
+    placeable tm_pl_mugbrnfl: at 16.0 69.7, 0.9 up, 153°
+    placeable tm_pl_platesteak: at 13.1 69.5, 0.9 up, 188°
+    placeable tm_pl_platesteak: at 14.3 70.5, 0.9 up, 37°
+    placeable tm_pl_platesteak: at 16.9 69.5, 0.9 up, 150°
+    placeable tm_pl_platestew: at 13.1 70.5, 0.9 up, 319°
+    placeable tm_pl_platestew: at 15.7 69.5, 0.9 up, 79°
+    placeable tm_pl_platestew: at 16.9 70.5, 0.9 up, 249°
+    placeable tm_pl_tnkrdpwtfl: at 14.6 70.3, 0.9 up, 64°
+    placeable tm_pl_tnkrdpwtfl: at 14.6 69.7, 0.9 up, 116°
+    placeable tm_pl_tnkrdpwtfl: at 17.2 70.3, 0.9 up, 316°
+    placeable tm_pl_tnkrdpwtfl: at 17.2 69.7, 0.9 up, 176°
+    placeable x0_hangshield: at 5.3 69.8, 90°
+    placeable x0_hangshield: at 15.0 74.7, 0°
+    placeable x0_hangshield: at 15.7 62.5, 270°
+    placeable x0_hangshield: at 24.7 69.8, 270°
+    placeable x0_plate: at 14.3 69.5, 0.9 up, 293°
+    placeable x0_plate: at 15.7 70.5, 0.9 up, 111°
+    placeable x2_plc_bunkbed: at 7.0 65.4, 180°
+    placeable x2_plc_bunkbed: at 9.5 65.4, 180°
+    placeable x2_plc_bunkbed: at 12.0 65.4, 180°
+    placeable x2_plc_bunkbed: at 11.5 74.6, 0°
+    placeable x2_plc_bunkbed: at 15.0 74.6, 0°
+    placeable x2_plc_bunkbed: at 18.5 65.4, 180°
+    placeable x2_plc_bunkbed: at 17.5 74.6, 0°
+    placeable x2_plc_bunkbed: at 19.8 74.6, 0°
+    placeable x2_plc_bunkbed: at 20.8 65.4, 180°
+    placeable x2_plc_bunkbed: at 23.0 65.4, 180°
+    placeable x3_plc_barrel1: at 24.4 65.5, 0°
+    placeable x3_plc_barrel1: at 24.4 74.5, 0°
+    placeable x3_plc_flgrav06: at 9.5 65.4, 180°
+    placeable x3_plc_flgrav06: at 20.5 65.4, 180°
+    placeable x3_plc_srack001: at 10.5 65.4, 180°
+    placeable x3_plc_table002: at 15.0 70.0, 0°
+    placeable x3_plc_torch003: at 5.4 71.0, 90°
+    placeable x3_plc_torch003: at 8.5 65.4, 180°
+    placeable x3_plc_torch003: at 14.4 63.2, 90°
+    placeable x3_plc_torch003: at 14.0 74.6, 0°
+    placeable x3_plc_torch003: at 21.8 65.4, 180°
+    placeable x3_plc_torch003: at 24.6 70.8, 270°
+    waypoint nw_waypoint001: at 13.2 65.6, 0°, Appearance 1, LocalizedName "POST_SIR_ROLAND", Tag POST_SIR_ROLAND
+      VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
+  module.ifo: Mod_Entry_Area guardroom, Mod_Entry_Dir_X 1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 5.00, Mod_Entry_Y 45.00
+    Mod_HakList: my_things
+  sir_roland.utc
+    fields: Appearance_Head 13, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Sir Roland", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 3, Tattoo1 1, Tattoo2 1
+    ClassList 2: ClassLevel 5
+    Equip_ItemList: nw_aarcl007, dawnbreaker, nw_ashlw001
+    FeatList: 0, 2
+    SkillList
+hak my_things
+  dawnbreaker_1.dds: 512 x 512, ~19 % see-through
+    | #93999b #c59639 #a57c31 #393741
+    | #93999b #c59639 #a57c31 #393741
+    | #633c21 #7b5529 #848284 #8f6b6d
+    | #c0b49d #a89c86 #848284 #848284
+  dawnbreaker_1.txi: 2 lines
+    | envmaptexture TTR01__ref01
+    | alphamean 0.806
+  dawnbreaker_2.dds: 512 x 512, ~19 % see-through
+    | #93999b #c59639 #a57c31 #393741
+    | #93999b #c59639 #a57c31 #393741
+    | #633c21 #7b5529 #848284 #8f6b6d
+    | #c0b49d #a89c86 #848284 #848284
+  dawnbreaker_2.txi: 2 lines
+    | envmaptexture TTR01__ref01
+    | alphamean 0.806
+  dawnbreaker_r.dds: 512 x 256, ~67 % see-through
+    | #878990 #88888e #7f7f87 #83838b
+    | #767a7f #7c8287 #7f7f86 #797981
+    | #7e7e85 #7e8085 #84888e #808289
+    | #82828a #83838b #808089 #71717a
+  iwswls_b_015.tga: 32 x 64, ~99 % see-through
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #ccb266 #ccb266 #000000
+  iwswls_t_015.tga: 32 x 64, ~80 % see-through
+    | #000000 #c78d5d #c78956 #000000
+    | #000000 #c7946a #c68d5d #000000
+    | #ff9933 #d0a264 #d09c5e #ff9933
+    | #000000 #000000 #000000 #000000
+  wswls_b_015.mdl: 10 triangles, 0.05 x 0.04 x 0.05 m
+    pictures: dawnbreaker_2 10 triangles
+  wswls_t_015.mdl: 100 triangles, 0.03 x 0.80 x 0.20 m
+    pictures: dawnbreaker_1 20 triangles, dawnbreaker_r 80 triangles

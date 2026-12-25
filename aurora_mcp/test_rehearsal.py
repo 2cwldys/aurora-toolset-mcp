@@ -31,6 +31,13 @@ area = lambda *things, **fields: {"yard.are": as_gff(struct(Name=said("The Yard"
                                   "yard.git": as_gff(struct(**{"Placeable List": gff.List([gff.Struct(9, TemplateResRef=gff.ResRef(code), X=gff.Float(x), Y=gff.Float(2)) for x, code in enumerate(things)])}), b"GIT ")}
 
 
+def golden(lines, name, hak, *_, **__):
+    """A thing whose blueprint and model go into a hak"""
+    code = aurora_mcp.meant.file_name(name)
+    return aurora_mcp.Crafted({f"{code}.utp": blueprint(code, name, b"UTP "), f"{code}.mdl": b"a model"}, {}, [shelf.Thing(0, code, name, True, f"Made {name!r}, blueprint {code}.", kind="placeable")],
+                              {0: aurora_mcp.Put("placeable", code, name, 1, 0.3, True)}, [])
+
+
 class News(unittest.TestCase):
     """What of a step is worth a look, without a server"""
     def test_what_one_sees_counts_and_nothing_else(self):
@@ -48,7 +55,8 @@ class News(unittest.TestCase):
         king = blueprint("king", "King", b"UTC ", Color_Skin=gff.Byte(3), CurrentHitPoints=gff.Short(8))
         there = {"king.utc": king}
         self.assertEqual(rehearsal.news(there, {"king.utc": blueprint("king", "King", b"UTC ", Color_Skin=gff.Byte(3), CurrentHitPoints=gff.Short(99))})[1:], ((), 0, False, False))  # tougher, but he looks the same
-        self.assertEqual(rehearsal.news(there, {"king.utc": blueprint("king", "King", b"UTC ", Color_Skin=gff.Byte(9))})[1:], (("king.utc",), 0, False, False))
+        for look in ({"Color_Skin": gff.Byte(9)}, {"Color_Skin": gff.Byte(3), "PortraitId": gff.Word(1318)}):
+            self.assertEqual(rehearsal.news(there, {"king.utc": blueprint("king", "King", b"UTC ", **look)})[1:], (("king.utc",), 0, False, False))
         copy = {**there, "duke.utc": blueprint("duke", "Duke", b"UTC ", Color_Skin=gff.Byte(3))}
         self.assertEqual(rehearsal.news(there, copy)[1:], (("duke.utc",), 0, False, True))
         self.assertEqual(rehearsal.news(there, copy, like="king.utc").looks, ())  # a copy that looks like the first
@@ -183,11 +191,7 @@ class Wishes(Stage):
 
     def test_a_thing_for_the_hak_can_be_placed_while_it_is_only_shown(self):
         """"A golden goblet next to the king": it lies in a hak that isn't written yet, and the king's goblet was called unknown"""
-        def crafted(lines, name, hak, *_, **__):
-            code = aurora_mcp.meant.file_name(name)
-            return aurora_mcp.Crafted({f"{code}.utp": blueprint(code, name, b"UTP "), f"{code}.mdl": b"a model"}, {}, [shelf.Thing(0, code, name, True, f"Made {name!r}, blueprint {code}.", kind="placeable")],
-                                      {0: aurora_mcp.Put("placeable", code, name, 1, 0.3, True)}, [])
-        self.enterContext(mock.patch.object(aurora_mcp, "crafted", crafted))
+        self.enterContext(mock.patch.object(aurora_mcp, "crafted", golden))
         self.fine("new_area", name="Goblin Camp", tileset="thill", width=4, height=4)
         for step, name in enumerate(("Goblet of Aldric", "Old Barrel"), 2):  # a barrel is in the palette, and it isn't meant
             text = self.fine("make_thing", what="something of gold", name=name, area="Goblin Camp", x=5, y=5 * step)
@@ -500,11 +504,7 @@ class Wishes(Stage):
 
     def test_what_goes_into_a_hak_is_written_once_for_all_steps(self):
         """A crown is a new head. A king with one and a lady in a new gown had the toolset opened anew twice, with a window for each of the 24 people who came with them"""
-        def crafted(lines, name, hak, *_, **__):
-            code = aurora_mcp.meant.file_name(name)
-            return aurora_mcp.Crafted({f"{code}.utp": blueprint(code, name, b"UTP "), f"{code}.mdl": b"a model"}, {}, [shelf.Thing(0, code, name, True, f"Made {name!r}, blueprint {code}.", kind="placeable")],
-                                      {0: aurora_mcp.Put("placeable", code, name, 1, 0.3, True)}, [])
-        self.enterContext(mock.patch.object(aurora_mcp, "crafted", crafted))
+        self.enterContext(mock.patch.object(aurora_mcp, "crafted", golden))
         for hak, times in (("my_things", 1), ("others", 2)):  # what goes into another hak comes in by an import of its own
             self.fine("new_area", name=f"Camp {hak}", tileset="thill", width=4, height=4)
             self.fine("make_thing", what="a goblet", name=f"Goblet {hak}", area=f"Camp {hak}", x=5, y=5)
@@ -632,6 +632,9 @@ class Wishes(Stage):
         with mock.patch.object(aurora_mcp.Jobs, "place", lambda work, area, things: [f"{type(work).__name__}"]):
             self.assertEqual(self.fine("place", **five("Barrel")), "Jobs")  # known things, to put it right
         self.assertIn("SHOWN ONLY. NOTHING WAS MADE YET. Preview 2: 1. new area Another Camp", self.fine("new_area", name="Another Camp", tileset="thill", width=4, height=4))
+        aurora_mcp.wish = None
+        with mock.patch.object(aurora_mcp, "crafted", golden):  # its files lie in a hak, and in the module only one thing more stands
+            self.assertIn("SHOWN ONLY. NOTHING WAS MADE YET. Preview 3: 1. thing Goblet", self.fine("make_thing", what="something of gold", name="Goblet", area="area1", x=5, y=15))
         aurora_mcp.wish = None
         self.fine("resume")  # a new message of the user
         self.assertIn("SHOWN ONLY", self.fine("place", **five("Barrel")))

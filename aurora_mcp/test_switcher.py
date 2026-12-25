@@ -16,7 +16,10 @@ from PIL import Image
 
 import aurora_mcp
 import browser
+import dialogs
+import module_check
 import phone
+import reading
 import rehearsal
 import scenes
 import shelf
@@ -24,6 +27,7 @@ import switcher
 import turns
 
 ADDRESS = "http://127.0.0.1"
+READ = ["Conversations", "Quests", "Scripts", "Shops", "Encounters"]
 
 
 class Camera:
@@ -97,8 +101,8 @@ class Lists(pages.Follows):
         self.plan.place(self.area, [{"kind": "placeable", "what": "Barrel", "x": 5, "y": 5}, {"kind": "placeable", "what": "Barrel", "x": 9, "y": 5}, {"kind": "creature", "what": "Goblin", "x": 20, "y": 5}])
         self.mine = {"guard.utc": self.person("Guard", ClassList=pages.gff.List([pages.gff.Struct(2, ClassLevel=pages.gff.Short(3))]))}
         rows = self.list()
-        self.assertEqual([tab for tab, _ in self.all["tabs"]], ["Areas", "People and creatures", "Items and things", "Previews"])
-        self.assertTrue(all("Say to your agent" in none for _, none in self.all["tabs"][:3]))
+        self.assertEqual([tab for tab, _ in self.all["tabs"]], ["Areas", "People and creatures", "Items and things", *READ, "Previews"])
+        self.assertTrue(all("our agent" in none for _, none in self.all["tabs"][:8]))
         self.assertEqual((self.all["module"], self.all["open"]), ("mill_agent.mod", True))
         self.assertEqual({title: row[3] for title, row in rows.items()}, {"Old Mill": "5 × 5 tiles, 1 creature", "Barrel": "From the game, in Old Mill", "Goblin": "From the game, in Old Mill", "Guard": "Level 3"})
         self.assertEqual({title: self.all["groups"][row[4]] for title, row in rows.items()}, {"Old Mill": "All the others", "Barrel": "Placed", "Goblin": "Placed", "Guard": "Only in the palette"})
@@ -154,7 +158,7 @@ class Lists(pages.Follows):
             self.recipes.add(n, scene, title, [["place", {}]])
         self.recipes.note(3, made=True)
         self.list()
-        self.assertEqual([(row[0], row[2], row[3]) for row in self.all["rows"] if row[1] == 3], [(f"scene:{second}", "Tower", "Preview 2"), (f"scene:{first}", "Hut", "Preview 1")])
+        self.assertEqual([(row[0], row[2], row[3]) for row in self.all["rows"] if self.all["tabs"][row[1]][0] == "Previews"], [(f"scene:{second}", "Tower", "Preview 2"), (f"scene:{first}", "Hut", "Preview 1")])
 
     def test_a_click_draws_for_the_one_who_asked(self):
         self.mine = {"anna.utp": self.keg("Anna")}
@@ -174,10 +178,107 @@ class Lists(pages.Follows):
         row = switcher.Row("7", "Blue Fire", "Wizard 3", b"look")
         switcher.SHOWS += [switcher.Kind("light", "Lights", "None yet.", lambda files, haks, find: [row], drawn), switcher.Kind("broken", "Broken", "None.", lambda *_: [][1], drawn, drawable=False)]
         rows = self.list()
-        self.assertEqual([tab for tab, _ in self.all["tabs"]][3:], ["Lights", "Broken", "Previews"])
-        self.assertEqual(rows["Blue Fire"][:5], ["light:7", 3, "Blue Fire", "Wizard 3", switcher.OTHERS])
+        self.assertEqual([tab for tab, _ in self.all["tabs"]][8:], ["Lights", "Broken", "Previews"])
+        self.assertEqual(rows["Blue Fire"][:5], ["light:7", 8, "Blue Fire", "Wizard 3", switcher.OTHERS])
         self.hand.draw("light:7", "me")
         self.assertEqual(self.scene(self.told[-1]["picked"])["title"], "Blue Fire")
+
+    # ---- what is read -------------------------------------------------------------------------------------------------------
+    def tale(self):
+        """A miller who gives a quest, a shop, wolves, and the scripts between them"""
+        gff, words = pages.gff, lambda text: base.creatures.text(text)
+        made = lambda kind, **fields: module_check.packed(gff.Struct(0xFFFFFFFF, **fields), base.FileMagic(kind.encode()))
+        lines, _ = dialogs.understood([{"text": "Rats are in my mill!", "replies": [
+            {"text": "I will help.", "do": "mill_yes", "replies": [{"text": "Thank you."}]}, {"text": "What do you pay?", "replies": [{"text": "Ten gold.", "if": "mill_rich"}]}, "No."]}])
+        talk = switcher.load_gff(dialogs.written(lines))[0]
+        thanks = next(line for line in talk["EntryList"] if "Thank" in str(line["Text"].entries))
+        thanks |= {"Quest": gff.CExoString("rats"), "QuestEntry": gff.Dword(10)}
+        pay = next(line for line in talk["ReplyList"] if "pay" in str(line["Text"].entries))
+        ten = next(n for n, line in enumerate(talk["EntryList"]) if "Ten" in str(line["Text"].entries))
+        again = gff.Struct(0, Index=gff.Dword(talk["ReplyList"].index(pay)), Active=gff.ResRef(""), IsChild=gff.Byte(1))
+        talk["EntryList"][ten]["RepliesList"] = gff.List([again])
+        entry = lambda number, text, end=0: gff.Struct(number, ID=gff.Dword(number), Text=words(text), End=gff.Word(end))
+        page = lambda number, *items: gff.Struct(number, ItemList=gff.List([gff.Struct(n, InventoryRes=gff.ResRef(item), Infinite=gff.Byte(n)) for n, item in enumerate(items)]))
+        self.mine = {
+            "mill.dlg": module_check.packed(talk, base.FileMagic(b"DLG ")), "ann.utc": made("UTC ", FirstName=words("Ann"), Conversation=gff.ResRef("mill"), Tag=gff.CExoString("ann")),
+            "mill_yes.nss": b'// Gives the quest\r\n#include "mill_inc"\r\nvoid main() { AddJournalQuestEntry("rats", 10, GetPCSpeaker()); ExecuteScript("mill_end"); }', "mill_inc.nss": b"int RATS = 3;",
+            "mill_end.nss": b'void main() { object o = "<b>&"; }', "bell.nss": b"void main() {}", "bell.uti": made("UTI ", LocalizedName=words("Bell"), Tag=gff.CExoString("BELL")),
+            "module.jrl": made("JRL ", Categories=gff.List([gff.Struct(0, Tag=gff.CExoString("rats"), Name=words("Rats in the mill"), XP=gff.Dword(50), EntryList=gff.List([entry(20, "All dead.", 1), entry(10, "Find them.")]))])),
+            "smith.utm": made("UTM ", LocName=words("Smithy"), MarkUp=gff.Int(120), MarkDown=gff.Int(40), StoreGold=gff.Int(900), StoreList=gff.List([page(4, "bell", "bell"), page(0)])),
+            "wolves.ute": made("UTE ", LocalizedName=words("Wolves"), DifficultyIndex=gff.Int(3), RecCreatures=gff.Int(2), MaxCreatures=gff.Int(4), Active=gff.Byte(1), CreatureList=gff.List([gff.Struct(0, ResRef=gff.ResRef("ann"), CR=gff.Float(2.0), SingleSpawn=gff.Byte(1))]))}
+
+    def shown_parts(self, key):
+        self.hand.draw(key, "me")
+        self.assertIn("picked", self.told[-1], self.told[-1])
+        return self.scene(self.told[-1]["picked"])["read"]
+
+    def test_what_is_read_is_listed_with_who_uses_it(self):
+        self.tale()
+        rows = {row[0]: (row[2], row[3]) for row in (self.list(), self.all["rows"])[1]}
+        self.assertEqual({key: said for key, said in rows.items() if key.split(":")[0] in reading.PAGE}, {
+            "talk:mill.dlg": ("Ann", "“Rats are in my mill!”"), "quest:rats": ("Rats in the mill", "2 entries"), "shop:smith.utm": ("Smithy", "2 wares"), "encounter:wolves.ute": ("Wolves", "1 kind of creatures"),
+            "script:mill_yes.nss": ("mill_yes", "Ann: with a line of the talk"), "script:mill_inc.nss": ("mill_inc", "mill_yes: takes it in"), "script:mill_end.nss": ("mill_end", "mill_yes: runs it"),
+            "script:bell.nss": ("bell", "Bell: by its tag")})
+        self.assertEqual(self.titles("Scripts"), ["bell", "mill_end", "mill_inc", "mill_yes"])
+        self.assertTrue(all(row[7] == row[0].split(":")[0] for row in self.all["rows"] if row[0].split(":")[0] in reading.PAGE))  # a sign and no small picture
+
+    def test_a_conversation_is_a_tree_with_who_speaks(self):
+        self.tale()
+        self.list()
+        head, first, *answers = self.shown_parts("talk:mill.dlg")
+        self.assertEqual(head["marks"], [["Ann", "person:ann.utc"]])
+        self.assertEqual((first["by"], first["side"], first["text"]), ("Ann", reading.NPC, "Rats are in my mill!"))
+        self.assertEqual([(one["by"], one["text"]) for one in answers], [("You, 1", "I will help."), ("You, 2", "What do you pay?"), ("You, 3", "No.")])
+        self.assertEqual(answers[0]["marks"], [["does mill_yes", "script:mill_yes.nss"]])
+        self.assertEqual(answers[0]["below"][0]["marks"], [["quest rats, entry 10", "quest:rats"]])
+        ten, back = answers[1]["below"]
+        self.assertEqual((ten["marks"], back["marks"], answers[1]["no"]), ([["only if mill_rich", "script:mill_rich.nss"]], [["goes on at 1", "#1"]], 1))
+
+    def test_a_conversation_without_an_end_ends_on_the_page(self):
+        gff = pages.gff
+        line = lambda field, index: gff.Struct(0, Text=base.creatures.text("On and on"), **{field: gff.List([gff.Struct(0, Index=gff.Dword(index)), gff.Struct(1, Index=gff.Dword(index)), gff.Struct(2, Index=gff.Dword(99))])})
+        broken = base.template("DLG ", EntryList=gff.List([line("RepliesList", 0)]), ReplyList=gff.List([line("EntriesList", 0)]), StartingList=gff.List([gff.Struct(0, Index=gff.Dword(0))]))  # a file that no program would write
+        self.mine = {"round.dlg": broken}
+        with mock.patch.object(reading, "MOST", 200):
+            self.list()
+            self.assertIn("too long", self.shown_parts("talk:round.dlg")[-1]["text"])
+
+    def test_scripts_quests_shops_and_encounters_have_a_page(self):
+        self.tale()
+        self.list()
+        hangs, uses, code = self.shown_parts("script:mill_yes.nss")
+        self.assertEqual(hangs["marks"], [["Ann: with a line of the talk", "talk:mill.dlg"]])
+        self.assertEqual(uses["marks"], [["includes mill_inc", "script:mill_inc.nss"], ["runs mill_end", "script:mill_end.nss"]])
+        self.assertIn('AddJournalQuestEntry("rats", 10', code["code"])
+        self.assertIn("<b>&", self.shown_parts("script:mill_end.nss")[-1]["code"])
+        about, ten, twenty = self.shown_parts("quest:rats")
+        self.assertEqual((about["text"], about["marks"]), ("Tag rats, worth 50 experience", [["mill_yes: writes it", "script:mill_yes.nss"]]))
+        self.assertEqual((ten["by"], ten["text"], ten["marks"]), ("Entry 10", "Find them.", [["Ann: tells it", "talk:mill.dlg"]]))
+        self.assertEqual((twenty["by"], twenty["marks"]), ("Entry 20", [["ends the quest", ""]]))
+        terms, wares = self.shown_parts("shop:smith.utm")
+        self.assertEqual(terms["text"], "Sells for 120 % of the price and buys for 40 %. Has 900 gold.")
+        self.assertEqual((wares["text"], [(one["text"], one["marks"]) for one in wares["below"]]), ("Weapons", [("Bell", [["bell", "thing:bell.uti"]]), ("Bell", [["never runs out", ""], ["bell", "thing:bell.uti"]])]))
+        terms, wolf = self.shown_parts("encounter:wolves.ute")
+        self.assertEqual(terms["text"], "Hard, 2 to 4 creatures, one after the other, once.")
+        self.assertEqual((wolf["text"], wolf["marks"]), ("Ann", [["challenge 2", ""], ["only one of it", ""], ["ann", "person:ann.utc"]]))
+
+    def test_a_library_shows_what_the_engine_lists_in_its_own_way(self):
+        self.tale()
+        with mock.patch.object(switcher, "DRAWS", [switcher.Draw("shop", lambda on, code, title, **more: on.written(title, {"title": f"Counter of {title}", **more})), switcher.Draw("shop", lambda *_, **__: None)]):
+            self.list()
+            self.hand.draw("shop:smith.utm", "me")
+        self.assertEqual(self.scene(self.told[-1]["picked"])["title"], "Counter of Smithy")
+
+    def test_a_large_module_is_read_little_by_little(self):
+        self.tale()
+        with mock.patch.object(switcher, "AT_ONCE", -1):
+            self.list()
+        self.assertEqual([none for tab, none in self.all["tabs"] if tab in READ], ["Your module is being read for the first time."] * 5)
+        self.assertEqual((self.hand.wants, self.titles("Scripts"), self.titles("Areas")), ([{"list": True}], [], ["Old Mill"]))
+        self.list()
+        self.assertEqual({self.all["groups"][row[4]] for row in self.all["rows"] if row[0].startswith("script")}, {"All the others"})  # they were there before, so they are no news
+        self.mine["new.nss"] = b"void main() {}"
+        self.assertEqual(self.all["groups"][self.list()["new"][4]], "Newest")
 
     def test_it_is_there_again_before_a_module_is_open(self):
         self.mine = {"anna.utc": self.person("Anna")}

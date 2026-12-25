@@ -17,7 +17,7 @@ PLACES = {
 }
 
 
-ALSO = Hook("reference.ALSO")  # what libraries add to what search_scripts found: also(text, where, haks, said, data) -> said
+ALSO = Hook("reference.ALSO")  # what libraries add to what look_up found: also(text, where, haks, said, data) -> said
 
 
 def files(where):

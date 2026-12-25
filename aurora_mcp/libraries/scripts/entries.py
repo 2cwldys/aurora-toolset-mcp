@@ -7,6 +7,8 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
+from lookup import stem
+
 SURE = ("compiled", "seen in the game", "only read")
 FIELDS = ("version", "sure", "words", "related", "sources")
 SECTIONS = ("Does", "Use", "Not", "Pitfalls", "Example")
@@ -14,16 +16,6 @@ ON = ("call", "statement", "script")
 STOP = frozenset("a an the to of on in is my how do i when what which for and it with make get set someone somebody something".split())
 books = [Path(__file__).with_name("scriptbook")]  # folders of shipped entries
 failed = {}  # script -> (code, errors) of the compile that didn't work, to learn from the one that does
-
-
-def stem(word):
-    for end in ("ing", "ed", "es", "s"):
-        if word.endswith(end) and len(word) - len(end) >= 3 and not (end == "s" and word.endswith("ss")):
-            word = word[:-len(end)]
-            if end in ("ing", "ed") and len(word) > 3 and word[-1] == word[-2] and word[-1] not in "ls":
-                word = word[:-1]
-            break
-    return word[:-1] if len(word) > 3 and word.endswith("e") else word
 
 
 class Entry(NamedTuple):
@@ -223,7 +215,7 @@ def note(name, text, learned):
         entry = read(path.read_text("utf-8"), True)
         line = f"{entry.parts.get('Does', '')}\n{line}".strip()
     path.write_text(f"# {name}\nversion: NWN:EE\nsure: only read\nwords: {name}\nrelated: \nsources: learned on this computer\n\n## Does\n{line}\n", "utf-8", newline="\n")
-    return f"Kept as your own script note {name!r}: search_scripts(where='functions') shows it from now on."
+    return f"Kept as your own script note {name!r}: look_up(where='functions') shows it from now on."
 
 
 def contribution(name, learned):
@@ -265,7 +257,7 @@ def problems(entry, functions=None, constants=None, topics=()):
         told = " ".join(entry.parts.get(part, "") for part in ("Does", "Use", "Not", "Pitfalls"))
         named = set(re.findall(r"\b([A-Za-z_]\w*)\(", told)) | ({*re.split(r",\s*", entry.fields.get("related", ""))} - {""} - set(topics))
         used = set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", code)) if "#include" not in code else set()
-        out += [f"there is no function {n}" for n in sorted((named | used) - mine - {"if", "for", "while", "switch", "return", "main", "StartingConditional", "guide", "search_scripts", "save_note"}) if n not in functions]
+        out += [f"there is no function {n}" for n in sorted((named | used) - mine - {"if", "for", "while", "switch", "return", "main", "StartingConditional", "guide", "look_up", "save_note"}) if n not in functions]
         if constants is not None:
             out += [f"there is no constant {n}" for n in sorted(set(re.findall(r"\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b", f"{code} {told}"))) if n not in constants and n not in mine and n not in ("OBJECT_SELF", "OBJECT_INVALID", "LOCATION_INVALID") and not re.search(rf"\b{n}_?\*", told)
                     and not n.startswith(("WP_", "WN_", "POST_", "NW_", "X2_"))]

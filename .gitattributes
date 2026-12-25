@@ -3,6 +3,7 @@
 *.cmd text eol=crlf
 *.py text eol=lf
 *.md text eol=lf
+docs/PITFALLS.md merge=union
 *.svg text eol=lf
 *.lock text eol=lf
 **/kept/**/*.txt text eol=lf

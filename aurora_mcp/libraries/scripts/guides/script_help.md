@@ -1,6 +1,6 @@
 <!-- wiki: 🔎 | Script help | Every function and our own notes, without the internet | Stories and scripts -->
 # Script help
-`search_scripts(text, where="functions")` answers with our own short note that fits (what it does, what goes wrong, an
+`look_up(text, where="functions")` answers with our own short note that fits (what it does, what goes wrong, an
 example that compiles) and with the functions from the nwscript.nss of the user's own game, so exact for their version.
 Notes exist for events, conversations, delays, AssignCommand, waypoints, spawning, effects, items, doors, locals and more.
 - "NAME more": the whole note.
@@ -11,7 +11,7 @@ Notes exist for events, conversations, delays, AssignCommand, waypoints, spawnin
   itself, and it holds the game makers' texts: for the user only. People can also run `runtime\python.exe aurora_mcp\libraries\scripts\scriptdocs.py`.
 - What you checked (it compiled, a fault is understood): save_note("script TOPIC: ..."), no names or texts of the module.
   It stays on this computer and is found from then on, also by the local agent. When the user asks to contribute it,
-  search_scripts("contribute TOPIC", where="functions") gives a draft: show all of it, the user sends it.
+  look_up("contribute TOPIC", where="functions") gives a draft: show all of it, the user sends it.
 - After a compile, "Hint, line N: ..." names a mistake that a line you wrote or changed shows for certain. The script is
   saved as it is: change it if the hint is right.
 Never write a function or constant from memory when this can be asked.

@@ -99,9 +99,9 @@ def checks(folder, base="origin/main"):
             Check("docs and wiki", [*python, "docs/make_wiki.py", "--check"], folder, ("docs",)), Check("cards", [*python, "docs/make_cards.py", "--check"], folder, ("docs",)),
             Check("engine and libraries", [*python, "workflow_harness/engine_rule.py", "check", "--base", base], folder, ("rule",)),
             Check("patch notes", [*python, "patchnotes/notes.py", "check", "--base", base], folder, ("notes",)),
-            Check("old tests stay", [*python, "workflow_harness/tests_stay.py", "check", "--base", base], folder, ("notes",)),
+            Check("old tests stay", [*python, "workflow_harness/tests_stay.py", "check", "--base", base], folder, ("old",)),
             Check("nothing secret", [*python, "workflow_harness/leaks.py", "check", "--base", base], folder, ("secrets",)),
-            *(Check(f"kept results that need the game {n}/2", [*python, "aurora_mcp/kept.py", "check", "--with-game", "--part", f"{n}/2"], folder, ("windows",), game=True) for n in (1, 2))]  # GitHub has none
+            *(Check(f"kept results that need the game {n}/2", [*python, "aurora_mcp/kept.py", "check", "--with-game", "--part", f"{n}/2"], folder, ("old",), game=True) for n in (1, 2))]  # GitHub has none
     if (electron := ROOT / "window/electron/program/electron.exe").is_file():
         out.append(Check("the window as a program", [*python, "window/test_window.py", "--electron", str(electron)], folder, ("frame",)))
     if bash := shutil.which("bash"):

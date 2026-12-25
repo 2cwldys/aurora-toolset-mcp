@@ -216,7 +216,9 @@ class Tests(unittest.TestCase):
             time.sleep(0.7)
             self.assertIsNone(shown())
             there.write_text("http://127.0.0.1:5000/secret/", "utf-8")
-            time.sleep(0.7)
+            until = time.monotonic() + 20  # the watch looks twice a second, but not on a computer that is busy
+            while not shown() and time.monotonic() < until:
+                time.sleep(0.05)
             it.closed = True
         self.assertEqual(shown(), {"now": "preview", "address": "http://127.0.0.1:5000/secret/"})
 

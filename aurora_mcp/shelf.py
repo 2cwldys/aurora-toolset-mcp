@@ -73,7 +73,7 @@ def signed(do):
 
 
 MAKERS = Hook("shelf.MAKERS")  # of libraries that make something from a sentence: see Maker
-GIVERS = Hook("shelf.GIVERS", ("give", "before"))  # of libraries that know words about somebody for which the toolset has no field: see Giver
+GIVERS = Hook("shelf.GIVERS", ("give", "before", "after"))  # of libraries that know words about somebody for which the toolset has no field: see Giver
 SHAPES = Hook("shelf.SHAPES", ("made",))  # of libraries that give a race a body of its own: see Shape. The first that understands the words makes it
 PLANNERS = Hook("shelf.PLANNERS", ("rooms", "begun", "behind", "furnished", "fitted_out"))  # of a library that plans rooms from words and furnishes them: see Planner. The last one counts
 FOLK = Hook("shelf.FOLK", ("understood",))  # of a library that makes people from a sentence: see Folk. The last one counts
@@ -166,6 +166,10 @@ class Giver(NamedTuple):
     named: Callable | None = None  # named(line, the names of all who are there) -> (whose name, what they get) of "give the guard a scar", or None
     before: Callable | None = None  # before(Person, that gift, their fields until now or None, bench.made_for(...)) -> (the Person, {file: bytes} for the hak, {blueprint: bytes} for the module,
     # [what to say]): what has to be there before they are made. Asked for everybody who is made or changed, also without a gift
+    after: Callable | None = None  # after([(file name, that gift, their name, their fields before or None if they are new)], hak) -> [what to say]: what can only be done once they are there,
+    # dressed and in their places, such as a picture of them. Asked once for all who were made or changed in a step
+    seen: Callable | None = None  # seen(their fields as they would be, that gift, the scenes.Stage): lets the preview of a sentence show what only comes after: changes the fields, adds files to
+    # stage.pictures.files
 
 
 class Shape(NamedTuple):
@@ -259,12 +263,12 @@ class Net(NamedTuple):
 
 
 class Place(NamedTuple):
-    """Scripts or tables that search_scripts looks through, or anything else that it can ask"""
+    """Scripts or tables that look_up looks through, or anything else that it can ask"""
     repository: str  # a folder in submodules
     inside: str
     kind: str        # .nss
     about: str
-    answer: Callable | None = None  # instead of files: answer(text, haks, notes, data) -> what search_scripts says
+    answer: Callable | None = None  # instead of files: answer(text, haks, notes, data) -> what look_up says
 
 
 class Library:

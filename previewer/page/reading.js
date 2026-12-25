@@ -1,0 +1,51 @@
+// What is read and not looked at: a conversation, a script, a quest. Python sends parts and says what stands where (reading.py); here they only get their looks.
+const SIDES = ['', 'npc', 'you'];
+
+function element(kind, text, more = {}) {
+  const made = Object.assign(document.createElement(kind), more);
+  if (text !== undefined) made.textContent = text;
+  return made;
+}
+
+/** A small word beside a part. "#3" leads to the part with that number, another key to a row of the list, if there is one */
+function mark([words, key], place, has, go) {
+  const inside = key?.startsWith('#');
+  if (!key || !(inside || has(key))) return element('span', words);
+  const button = element('button', words, { type: 'button' });
+  button.addEventListener('click', () => {
+    if (!inside) { go(key); return; }
+    const there = place.querySelector(`[data-no="${Number(key.slice(1))}"]`);
+    for (let up = there?.closest('details'); up; up = up.parentElement.closest('details')) up.open = true;
+    there?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    there?.classList.add('found');
+    setTimeout(() => there?.classList.remove('found'), 1600);
+  });
+  return button;
+}
+
+function piece(part, place, has, go) {
+  const row = element('div', undefined, { className: `part ${SIDES[part.side ?? 0]}` });
+  if (part.no) { row.dataset.no = part.no; row.append(element('b', part.no, { className: 'no' })); }
+  if (part.by) row.append(element('strong', part.by));
+  if (part.text) row.append(element('p', part.text));
+  if (part.marks) {
+    const marks = element('div', undefined, { className: 'marks' });
+    marks.append(...part.marks.map((one) => mark(one, place, has, go)));
+    row.append(marks);
+  }
+  if (part.code) row.append(element('pre', part.code, { tabIndex: 0 }));
+  if (!part.below) return row;
+  const more = element('details', undefined, { open: true });
+  const head = element('summary');
+  head.append(row);
+  const below = element('div', undefined, { className: 'below' });
+  below.append(...part.below.map((one) => piece(one, place, has, go)));
+  more.append(head, below);
+  return more;
+}
+
+/** has(key): whether the list has that row, go(key): shows it */
+export function read(place, parts, has, go) {
+  place.replaceChildren(...parts.map((part) => piece(part, place, has, go)));
+  place.scrollTop = 0;
+}
