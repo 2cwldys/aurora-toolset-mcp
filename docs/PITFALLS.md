@@ -26,6 +26,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The picture of a finished scene is black** (`world.js`): it was taken while the camera still stood outside.
 
 ## On paper, kept results and tests
+- **A kept result can't be made, and alone it is green**: the branch was changed while the check ran, by a merge or by putting commits together. Wait for the check, or let it run on a copy of the
+  commit as the harness does.
+- **`'Module' object has no attribute`, and not what really went wrong** (`paper.py`): what stands there for the toolset lacked something that is only asked for after a refusal. Give it that, then
+  look at the refusal.
 - **A method is gone, or gone after the first plan** (`jobs.py`): a new one had the name of an old one of its class, `called`, or of a value that is set later, `self.planned`. The check of the files
   finds both now, and also a test that never runs because a second one is called the same. Look for a name in all files before you take it.
 - **"The kitchen" takes as long as "the last chamber"** (`roomsense.py`): the way through all rooms was worked out, though there is only one kitchen. Ask for what is slow only when the answer depends on it.
