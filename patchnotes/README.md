@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 52 | 2026-12-24 | [A new module in one step](0052-a-new-module-in-one-step.md) |
+| 51 | 2026-12-24 | [The local agent reads its own slips](0051-the-local-agent-reads-its-own-slips.md) |
 | 50 | 2026-12-24 | [More room for a finished area](0050-more-room-for-a-finished-area.md) |
 | 49 | 2026-12-24 | [When the toolset stumbles, the work goes on](0049-when-the-toolset-stumbles-the-work-goes-on.md) |
 | 48 | 2026-12-24 | [Caves, the Underdark and what lies behind doors](0048-caves-the-underdark-and-what-lies-behind-doors.md) |
