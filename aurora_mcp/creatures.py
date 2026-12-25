@@ -7,12 +7,12 @@ import re
 from nwn import gff
 
 import colors
-import faces
 import hakbox
 import levels
 import palette
 import wardrobe
 from module_check import load_gff
+from palette import text_of
 from terrain import found_file
 
 TEXTS = {"firstname": "FirstName", "lastname": "LastName", "description": "Description"}
@@ -34,6 +34,38 @@ def plain(name):
 def text(words):
     from nwn.types import Gender, GenderedLanguage, Language
     return gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage(Language.ENGLISH, Gender.MALE): str(words)} if str(words) else {})
+
+
+def of_module(files):
+    """{file name: its fields} of the creatures of a module"""
+    return {name[:-4]: load_gff(data)[0] for name, data in files.items() if name.endswith(".utc")}
+
+
+def picture_row(wish, haks=()):
+    """(number, row as {column: text}) of a portrait by its name, with or without "po_", or its number"""
+    table = hakbox.read_table("portraits", haks)[0]
+    rows, name = [dict(zip(table.columns, (str(cell or "") for cell in row))) for row in table.rows], str(wish).strip().lower().removeprefix("po_")
+    number = int(name) if name.isdigit() and int(name) < len(rows) else next((n for n, row in enumerate(rows) if name and row["BaseResRef"].lower().rstrip("_") == name.rstrip("_")), None)
+    if number is None or not rows[number]["BaseResRef"]:
+        raise ValueError(f"There is no portrait {wish!r}. read_2da('portraits') lists them, such as hu_m_01_. Nothing was changed.")
+    return number, rows[number]
+
+
+def voice_row(wish, haks=()):
+    """(number, name) of a voice by its name in the toolset ("Human, Male, Guard, Gruff"), its number in soundset.2da, or words that only one has"""
+    table = hakbox.read_table("soundset", haks)[0]
+    names = {n: text_of(int(row[table.column("STRREF")])) or str(row[table.column("LABEL")] or "") for n, row in enumerate(table.rows) if str(row[table.column("STRREF")] or "").isdigit()}
+    wish = " ".join(str(wish).split())
+    if wish.isdigit() and int(wish) in names:
+        return int(wish), names[int(wish)]
+    if (whole := next((n for n, name in names.items() if name.lower() == wish.lower()), None)) is not None:
+        return whole, names[whole]
+    words = [w for w in re.split(r"[,\s]+", wish.lower()) if w]
+    near = {name: n for n, name in reversed(names.items()) if words and all(re.search(rf"\b{re.escape(w)}\b", name.lower()) for w in words)}
+    if len(near) != 1:
+        alike = sorted(dict.fromkeys(names.values()), key=lambda name: -sum(any(part.startswith(w[:5]) for part in re.split(r"[,\s]+", name.lower())) for w in words))[:8]
+        raise ValueError(f"{'Several voices fit' if near else 'There is no voice'} {wish!r}. {'They are' if near else 'Similar'}: {'; '.join(list(near)[:20] or alike)}. Nothing was changed.")
+    return next((n, name) for name, n in near.items())
 
 
 def called(fields):
@@ -135,9 +167,9 @@ def written(fields, kind, code, values, climb, puts, items, files, haks=()):
         elif key == "faction":
             fields["FactionID"] = gff.Word(side_of(value, files))
         elif key in ("portrait", "picture"):
-            fields["PortraitId"] = gff.Word(faces.picture_row(value, haks)[0])
+            fields["PortraitId"] = gff.Word(picture_row(value, haks)[0])
         elif key in ("soundset", "voice", "voiceset"):
-            fields["SoundSetFile"] = gff.Word(faces.voice_row(value, haks)[0])
+            fields["SoundSetFile"] = gff.Word(voice_row(value, haks)[0])
         elif key == "alignment" and any(plain(other) in ("template", "applytemplate") for other in values):  # which would change it again
             left[name] = value
         elif key == "alignment":

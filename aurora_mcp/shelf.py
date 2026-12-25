@@ -45,6 +45,9 @@ class Hook(list):
 
 MAKERS = Hook("shelf.MAKERS")  # of libraries that make something from a sentence: see Maker
 GIVERS = Hook("shelf.GIVERS")  # of libraries that know words about somebody for which the toolset has no field: see Giver
+PLANNERS = Hook("shelf.PLANNERS")  # of a library that plans rooms from words and furnishes them: see Planner. The last one counts
+FOLK = Hook("shelf.FOLK")  # of a library that makes people from a sentence: see Folk. The last one counts
+LIVES = Hook("shelf.LIVES")  # of a library that lets people do something where they stand: see Life. The last one counts
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
 
@@ -61,13 +64,42 @@ class Tool(NamedTuple):
     in_hak: bool = False  # it only writes into a hak: make_it then brings that into the module
 
 
+class Person(NamedTuple):
+    """Somebody who shall be made or changed, as a Folk understands a sentence about them"""
+    code: str  # its file name
+    title: str
+    base: str  # the blueprint it starts from, "" to change the one that is there
+    values: dict  # as edit_blueprint takes them
+    wears: list[str]
+    many: int
+    told: list[str]  # what was chosen for it
+    unused: list[str]  # words that say nothing the toolset could do
+    ready: bool = False  # it is there already, just like that
+    named: bool = False  # for only its name was said
+
+
+class Folk(NamedTuple):
+    """What a library knows about people and creatures in words. items, creatures: the rows of the palettes, files: those of the module"""
+    understood: Callable   # understood(sentence, items, creatures, files, haks, their name or "", {file name: fields} of the creatures of the module, the whole sentence) -> Person
+    is_somebody: Callable  # is_somebody(words, items, creatures, files, haks) -> whether they are about somebody: "an old guard with a spear", but not "a wolf cloak"
+    lines_of: Callable     # lines_of(text) -> [a sentence for each person in it]
+    told_of: Callable      # told_of(Person, the fields of the saved creature, files, haks, first) -> what it is now. first: what that begins with, if not that it was made
+    beings: Callable       # beings(haks) -> a pattern of all that people and creatures are called
+
+
+def folk():
+    if not FOLK:
+        raise ValueError("No library that is here makes people from a sentence. guide() lists what there is; edit_blueprint copies and changes any creature")
+    return FOLK[-1]
+
+
 class Giver(NamedTuple):
     """What a sentence about somebody may hold for a library: a spell they know, a people they belong to"""
     heard: Callable  # heard(line, haks) -> (the line without it, what it gives or None: something that can be compared)
     give: Callable   # give(the fields of their blueprint, to be changed, that gift, the files of the module, haks, their name) -> [what to say]. Asked for everybody, also without a gift
     told: Callable   # told(gift) -> "will know Bless" or "", for the preview
     named: Callable | None = None  # named(line, the names of all who are there) -> (whose name, what they get) of "give the guard a scar", or None
-    before: Callable | None = None  # before(people.Person, that gift, their fields until now or None, bench.made_for(...)) -> (the Person, {file: bytes} for the hak, {blueprint: bytes} for the module,
+    before: Callable | None = None  # before(Person, that gift, their fields until now or None, bench.made_for(...)) -> (the Person, {file: bytes} for the hak, {blueprint: bytes} for the module,
     # [what to say]): what has to be there before they are made. Asked for everybody who is made or changed, also without a gift
 
 
@@ -84,6 +116,50 @@ class Thing(NamedTuple):
     room: float = 0.5   # m from its middle that it needs where it is placed
     film: object = None  # a picture of how it moves
     hint: str = ""      # how to change it, for the end of the answer
+
+
+class Planner(NamedTuple):
+    """What a library knows about places: which rooms belong into them, how they lie, and what stands there. land: a land.Land, plan: a plans.Plan, both are changed"""
+    rooms: Callable      # rooms(land, words, box or None) -> what a plan has drawn, with rooms {number: tiles}, doors {tile: blueprint}, way_in, passages, kinds {number: with .said}, said [text], extras
+    side: Callable       # side(words, tileset) -> how many tiles a side these rooms need. A ValueError if the words don't tell
+    begun: Callable      # begun(work, name, tileset, width, height, rooms, mood) -> the same five after the name, with what was left open filled in, the mood it mostly has, [what was chosen]
+    behind: Callable     # behind(work, name, area, called, tileset, rooms, mood) -> ([(tileset, width, height, rooms, mood)] of what may lie behind such a door, the tileset, [what is told])
+    door: Callable       # door(called, tileset) -> the blueprint of the door that hangs there
+    way_out: Callable    # way_out(tileset, group) -> the middle of the doorway that leads out of a building of one piece, in meters
+    furnished: Callable  # furnished(plan, area, land) -> [what is told]: all rooms that were just planned
+    fitted_out: Callable  # fitted_out(plan, area, words, where, anew) -> [what is told]: a room that is there
+    kind: Callable       # kind(roles) -> "kitchen": what a room is in which these things stand, or ""
+    like: Callable       # like(words) -> the same thing for all words that mean one kind of room, or None
+
+
+def planner():
+    if not PLANNERS:
+        raise ValueError("No library that is here plans rooms. guide() lists what there is")
+    return PLANNERS[-1]
+
+
+class Wish(NamedTuple):
+    """Somebody who shall do something in an area"""
+    who: str  # the sentence, with what it does
+    code: str = ""  # its blueprint, to put it there. Without one it is somebody who is there already
+    many: int = 1
+    title: str = ""
+    spots: tuple = ()  # ((x, y), ...) if the user said where
+    entries: tuple = ()  # numbers in the Creature List, if they stand there already
+
+
+class Life(NamedTuple):
+    """What a library knows about what people do in an area"""
+    heard: Callable     # heard(lines, a name or "", the files of the module, the area that is meant, others that count, whether a line is about several) -> (the lines without what they do, and without
+    # those that are only about somebody who is there, {number of such a line: Wish}, [(area, Wish) of those who are there])
+    without: Callable   # without(line) -> the sentence without what somebody does
+    lived: Callable     # lived(a jobs.Jobs of the open module, area, [Wish]) -> [what is told]: they get their places
+    unbarred: Callable  # unbarred(a jobs.Jobs, *areas) -> [what is told]: these areas were just linked, so their doors lead somewhere
+
+
+def life():
+    """None if no library that is here knows what people do"""
+    return LIVES[-1] if LIVES else None
 
 
 class Maker(NamedTuple):

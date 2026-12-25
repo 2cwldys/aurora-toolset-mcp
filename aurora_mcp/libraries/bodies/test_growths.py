@@ -64,6 +64,16 @@ def picture(light=90):
 
 
 class Words(unittest.TestCase):
+    def test_horns_take_nothing_away_from_the_rest_of_the_sentence(self):
+        import shelf
+
+        shelf.load()
+        import people  # a library of its own, which the shelf has just opened
+        heard = next(one.heard for one in shelf.GIVERS if (home := shelf.of(one.heard)) and home.name == "bodies")
+        line, wishes = heard("a tiefling with ram horns, in black armor, with a purplish red glowing axe")
+        self.assertEqual([*wishes], ["horns"])
+        self.assertEqual([part for part in people.cut(line) if part[1]], [("", "a tiefling"), ("in", "black armor"), ("with", "a purplish red glowing axe"), ("", "without horns")])
+
     def wish(self, *pieces):
         found = {}
         for piece in pieces:

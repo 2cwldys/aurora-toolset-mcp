@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]  # the engine, and its library
 import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import gff
 from nwn.types import FileMagic
@@ -22,10 +22,14 @@ import land
 import moods
 import plans
 import rooms
+import shelf
 import tilebook
 import tilesense
 import walk
 from terrain import Tileset
+
+if not shelf.SHELF:
+    shelf.load()  # the engine asks the libraries that are open
 
 NAMES, SIDES = ("TopLeft", "TopRight", "BottomRight", "BottomLeft"), ("Top", "Right", "Bottom", "Left")
 QUARTERS = [(0, 5), (5, 5), (5, 0), (0, 0)]  # the southwest corner of the quarter that belongs to each corner
@@ -189,6 +193,11 @@ class Insides(unittest.TestCase):
         green = pretend("twell", [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass"), repeat=4)], [("Well", 15)], ("Trees", "Grass"), (), False)
         self.assertEqual(len(rooms.Wish("three cottages around a well in the middle", green, 100).landmarks), 1)
         self.assertEqual([len(rooms.Wish(words, CAVE, 100).rooms) for words in ("a hall for twelve knights", "two halls for twelve knights")], [1, 2])
+
+    def test_several_houses_are_not_the_same_one(self):
+        green = pretend("tvill", [(corners, ("",) * 4, []) for corners in [*itertools.product(("Trees", "Grass"), repeat=4), *[("Grass",) * 4] * 3]], [("House 1", 15), ("House 2", 16), ("Old House", 17)], ("Trees", "Grass"), (), False)
+        named = lambda words: [entry["path"][-1] for entry, _ in rooms.Wish(words, green, 200).landmarks]
+        self.assertEqual((named("a village with three houses"), named("an old house")), (["House 1", "House 2", "House 1"], ["Old House"]))
 
     def test_a_door_that_does_not_hang_is_told(self):
         words = "a cave with four chambers, a storage room"

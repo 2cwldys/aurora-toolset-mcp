@@ -42,7 +42,6 @@ import plans
 import scenes
 import settings
 import stage
-import tailor
 import terrain
 import tryout
 import walk
@@ -567,23 +566,6 @@ class Plans(Planned):
         first, second = self.placed(area, "Placeable List")
         self.assertEqual([round(float(first["Z"]), 2), round(float(second["Z"]), 2)], [round(ground.up(9, 5), 2), round(ground.up(2, 5) + 1, 2)])
         self.assertEqual(turned[0] % 4, turned[0])
-
-    def test_clothes_from_a_sentence_are_an_item_of_the_module(self):
-        plate = base.template("UTI ", LocalizedName="Full Plate", BaseItem=gff.Int(16), Metal1Color=gff.Byte(3))
-        row = {"resref": "black_full_plate", "path": ["Special", "Black Full Plate"], "tab": "Custom"}
-
-        def outfit(plan, wears, somebody, later):
-            plan.made["black_full_plate"] = plate
-            plan.notes.append("new item black_full_plate (Black Full Plate): Metal 1: 3 (black)")
-            return {"chest": row}, {}
-        with mock.patch.object(plans.Plan, "outfit", outfit):
-            sewn, files = tailor.made("black full plate", "Night Watch")
-            self.assertEqual((sewn.code, sewn.title, sewn.said, sewn.fresh, list(files)), ("night_watch", "Night Watch", "Metal 1: 3 (black)", True, ["night_watch.uti"]))
-            again, _ = tailor.made("black full plate", "Night Watch", own=files)
-            self.assertEqual((again.code, again.fresh), ("night_watch", False))
-            self.assertIsNone(tailor.made("a gold plate on the table"))
-        self.assertIn("Changed 'Night Watch', blueprint night_watch", tailor.told_of(again))
-
 
 class Pages(Tried):
     """The page's two servers obey the same rules, and the agent gets its picture"""

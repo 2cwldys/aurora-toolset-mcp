@@ -3,7 +3,6 @@
 The tilesets and sizes are mostly those that the makers of the game linked to the same buildings, so that what one walks into belongs to what one saw from outside."""
 import re
 
-import tilebook
 from rooms import KINDS
 
 # (words in the name of a building or feature, [(tileset inside, width, height, its rooms in words or "= NAME" for a whole building of that tileset, its mood)]).

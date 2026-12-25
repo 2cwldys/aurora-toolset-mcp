@@ -13,25 +13,23 @@ import time
 from nwn import erf, gff
 from nwn.types import FileMagic
 
-import cloaks
 import colors
 import content
 import creatures
 import dialogs
-import faces
 import footprint
 import furniture
 import gameplay
 import hakbox
 import handover
-import insides
-import interiors
 import levels
 import meant
 import modeltext
 import moods
 import palette
-import rooms
+import placed
+import roomsense
+import shelf
 import stage
 import tilebook
 import tilesense
@@ -607,7 +605,7 @@ class Jobs:
         race. For monsters there is none."""
         dyed = [name for name in values if set(colors.layers_of(name)) & set(colors.BODY)]
         into = lambda wish: wish.slot or next(iter(wardrobe.kind_of(wardrobe.blueprint(wish.row["resref"], self.files(), self.haks()), self.haks())[2]), "")
-        dressed = any(cloak or (wish.row or wish.dyes) and into(wish) in wardrobe.CLOTHES for wish, cloak in self.wishes(wears))
+        dressed = any(cut or (wish.row or wish.dyes) and into(wish) in wardrobe.CLOTHES for wish, cut in self.wishes(wears))
         if not dyed and not dressed and not {name.strip().lower() for name in values} & {"head", "gender", "phenotype"}:
             return values
         look, parts, _ = wardrobe.body(creature, values, self.haks())
@@ -645,18 +643,18 @@ class Jobs:
         return {**{name: value for name, value in values.items() if name not in dyes and name not in parts}, **wardrobe.weapon_fields(item, wish, self.haks())}
 
     def wishes(self, wears):
-        """[(Wear, Cloak)]: one of them for each phrase, both if a color may be meant for the cloak that is worn or for a new one"""
+        """[(Wear, (wardrobe.Cut, its wish))]: one of them for each phrase, both if a color may be meant for what is worn or for a new one"""
         out, rows = [], self.blueprints("item")
         for phrase in [wears] if isinstance(wears, str) else wears:
-            cloak, wear = cloaks.understood(phrase), None
+            cut, wear = wardrobe.cut_for(phrase), None
             try:
                 wear = wardrobe.understood(phrase, rows)
             except ValueError:
-                if not cloak:
+                if not cut:
                     raise
-            if cloak and wear and wear.dyes:
-                wear = wear._replace(row=None, slot="cloak")  # "a blue cloak" is not the red one that somebody else wears
-            out.append((wear, None if wear and not wear.dyes else cloak))
+            if cut and wear and wear.dyes:
+                wear = wear._replace(row=None, slot=cut[1].slot)  # "a blue cloak" is not the red one that somebody else wears
+            out.append((wear, None if wear and not wear.dyes else cut))
         return out
 
     def outfit(self, wears, creature, values=None, later=False):
@@ -665,14 +663,15 @@ class Jobs:
         rows, haks = self.blueprints("item"), self.haks()
         worn = {gameplay.SLOTS.get(i.struct_id): str(i.get("EquippedRes") or i.get("TemplateResRef") or "").lower() for i in creature.get("Equip_ItemList", [])}
         plan, puts = [], {}
-        for wish, cloak in self.wishes(wears):  # everything is looked up before anything is made
-            if cloak and not cloak.said and worn.get("cloak"):  # one of our own keeps its cut, and its trim unless that is meant
-                mine = wardrobe.blueprint(worn["cloak"], self.files(), haks)
-                if new := None if mine.get("PropertiesList") else next(filter(None, (cloaks.changed(name, cloak, int(mine.get("ModelPart1", 0))) for name in names_of(mine))), None):
-                    puts["cloak"] = self.cloak(new)
+        for wish, new in self.wishes(wears):  # everything is looked up before anything is made
+            cut, own = new or (None, None)
+            if cut and not own.said and worn.get(own.slot):  # one of its own keeps its shape, and its trim unless that is meant
+                mine = wardrobe.blueprint(worn[own.slot], self.files(), haks)
+                if again := next(filter(None, (cut.changed(name, own, mine) for name in names_of(mine))), None):
+                    puts[own.slot] = self.cut_anew(cut, again)
                     continue
-            if cloak and (cloak.said or not wish or not worn.get("cloak")):
-                puts["cloak"] = self.cloak(cloak)
+            if cut and (own.said or not wish or not worn.get(own.slot)):
+                puts[own.slot] = self.cut_anew(cut, own)
                 continue
             row = wish.row
             if not row and not wish.dyes:
@@ -708,17 +707,16 @@ class Jobs:
             puts = {slot: row and wardrobe.found(row["resref"], rows) for slot, row in puts.items()}
         return puts, worn
 
-    def cloak(self, wish):
-        """The palette row of a cloak without magic, of which the palette has none. If it is new, it stands in self.made now"""
+    def cut_anew(self, cut, wish):
+        """The palette row of clothes that a library makes, see wardrobe.Cut. If they are new, they stand in self.made now"""
         files, haks = self.files(), self.haks()
-        like = cloaks.numbers(wish, haks)
         for name, data in files.items():
-            if name.endswith(".uti") and (e := load_gff(data)[0]).get("ModelPart1") == wish.look and not e.get("PropertiesList") and wish.title.lower() in names_of(e) and all(int(e.get(SAVED[layer], -1)) == n for layer, n in like.items()):
+            if name.endswith(".uti") and wish.title.lower() in names_of(e := load_gff(data)[0]) and cut.same(e, wish, haks):
                 if again := wardrobe.found(name[:-4], self.blueprints("item")):
                     return again
         code = wardrobe.code_of(wish.title, {n[:-4] for n in files if n.endswith(".uti")})
-        self.made[code] = cloaks.item(wish, code, haks)
-        self.notes.append(f"new item {code} ({wish.title}), a cloak without magic" + (f". Not used: {', '.join(wish.unused)}" if wish.unused else "") + ". The toolset draws no cloaks on people, the game does")
+        self.made[code] = cut.item(wish, code, haks)
+        self.notes.append(f"new item {code} ({wish.title}), {cut.about}" + (f". Not used: {', '.join(wish.unused)}" if wish.unused else "") + cut.after)
         return wardrobe.found(code, self.blueprints("item"))
 
     def dyed(self, row, item, dyes, title):
@@ -1194,6 +1192,15 @@ class Jobs:
             found += [(name, thing) for name in dict.fromkeys((one["tag"], *names_of(entry))) if name]
         return found
 
+    def called_so(self, area, name, rows):
+        """The rows (name, ...) of what stands in an area that have this name. If none has, the buildings that libraries take for the word: for "tavern" the inn that stands there"""
+        if (hits := best(rows, [name], lambda row: row[:1])) or f"{area}.are" not in self.drv.check.files():
+            return hits
+        land, kin = self.land(area), {}
+        while (entry := next(filter(None, (alike(land, name, [{"name": one} for one in kin]) for alike in ALIKE)), None)) and (one := land.set.groups[entry["group"]]["name"]) not in kin:
+            kin[one] = entry["path"][-1]
+        return [row for row in rows if row[0] in kin or row[0] in kin.values()]
+
     def next_to(self, area, name, x=None, y=None, room=walk.ROOM):
         """A free spot beside a building or object, on the side of the middle of the area if there is one"""
         return self.ground(area).beside(self.meant(area, name, x, y), room)[0]
@@ -1209,7 +1216,7 @@ class Jobs:
             thing = min((ground or self.ground(area)).things, key=lambda one: math.dist(one[:2], (x, y)), default=None)
             return thing if thing and math.dist(thing[:2], (x, y)) < 0.5 else (x, y, 0, (-0.5, -0.5, 0.5, 0.5))
         boxes = self.all_in(area)
-        hits = list({thing: [n, thing] for n, thing in best([[n, thing] for n, thing in boxes], [name], lambda row: row[:1])}.values())
+        hits = list({thing: [n, thing] for n, thing in self.called_so(area, name, [[n, thing] for n, thing in boxes])}.values())
         if not hits:
             raise ValueError(f"Nothing in {area} is called {name!r}, so nothing was placed next to it. If it is still to be built, build it first. "
                              f"There are: {', '.join(sorted({n for n, _ in boxes if n}))}")
@@ -1339,13 +1346,13 @@ class Jobs:
     # ---- the rooms of an area that is there --------------------------------------
     def rooms_in(self, area, things=None):
         """The rooms of an area: {number: (its tiles, what it is or "")}, numbered as when it was planned, as long as it is like that"""
-        found, known = rooms.found(self.land(area)), self.drv.rooms.get(area) or {}
+        found, known = roomsense.found(self.land(area)), self.drv.rooms.get(area) or {}
         if not known or not set().union(*known.values()) <= set().union(set(), *found.values()):
             known = found
         if things is None:
             files = self.drv.check.files()
-            things = interiors.standing(files[f"{area}.git"], walk.Walk(files[f"{area}.are"], self.tileset(area), self.haks()), furniture.Store(self.haks(), files))[0]
-        return {n: (tiles, interiors.kind_of(thing.role for thing in things if (int(thing.x // TILE), int(thing.y // TILE)) in tiles)) for n, tiles in known.items()}
+            things = placed.standing(files[f"{area}.git"], walk.Walk(files[f"{area}.are"], self.tileset(area), self.haks()), furniture.Store(self.haks(), files))[0]
+        return {n: (tiles, shelf.planner().kind(thing.role for thing in things if (int(thing.x // TILE), int(thing.y // TILE)) in tiles)) for n, tiles in known.items()}
 
     def room_called(self, area, where, recipe=None, anew=False):
         """Which room is meant: by its number, what it is, a spot in meters or a thing that stands in it; else the one that suits the recipe, or the largest, first of all one
@@ -1359,8 +1366,9 @@ class Jobs:
                 raise ValueError(f"No room {hit[1]} in {self.shown(area)}. {self.rooms_told(every)}. Nothing was changed.")
             return int(hit[1]), every[int(hit[1])][0], None
         elif said:
-            wanted = interiors.recipe_of(said)
-            if hits := [n for n, (_, kind) in every.items() if kind and (kind in said or wanted and interiors.recipe_of(kind) is wanted)]:
+            like = shelf.planner().like
+            wanted = like(said)
+            if hits := [n for n, (_, kind) in every.items() if kind and (kind in said or wanted and like(kind) is wanted)]:
                 return hits[0], every[hits[0]][0], None
             names = {name.lower(): thing for name, thing in self.all_in(area)}
             if not (called := next((name for name in sorted(names, key=len, reverse=True) if re.search(rf"\b{re.escape(name)}\b", said)), None)):
@@ -1377,7 +1385,7 @@ class Jobs:
         if not every:
             return 0, set(goal.tiles()), None
         own = {n: one for n, one in every.items() if not one[0] <= goal.fixed.keys()} or every  # stairs and the like are rooms of one piece
-        suits = [n for n, (_, kind) in own.items() if recipe and interiors.recipe_of(kind) is recipe] or not anew and [n for n, (_, kind) in own.items() if not kind] or list(own)
+        suits = [n for n, (_, kind) in own.items() if recipe and shelf.planner().like(kind) is recipe] or not anew and [n for n, (_, kind) in own.items() if not kind] or list(own)
         n = max(suits, key=lambda n: (len(every[n][0]), -n))
         return n, every[n][0], None
 
@@ -1553,7 +1561,7 @@ class Jobs:
             mood = moods.mood(words, outside, are, self.haks(), goal.place)
         mood.dealt, mood.outside = {}, outside
         if mood.lights and not outside:
-            mood.dealt = moods.deal(mood.lights, goal.tiles(), f"{area}{words}", [tiles for _, tiles in sorted((goal.rooms or rooms.found(goal)).items())])
+            mood.dealt = moods.deal(mood.lights, goal.tiles(), f"{area}{words}", [tiles for _, tiles in sorted((goal.rooms or roomsense.found(goal)).items())])
         return mood
 
     def mood_like(self, tileset, name):
@@ -1962,7 +1970,7 @@ class Jobs:
 
     def portrait(self, wish):
         """Its picture, by its name or number in portraits.2da"""
-        _, row = faces.picture_row(wish, self.haks())
+        _, row = creatures.picture_row(wish, self.haks())
         self.do("tab", tab="Basic")
         self.do("button", text="bPortrait")
         self.expect("TdlgPortrait")
@@ -1979,7 +1987,7 @@ class Jobs:
 
     def voice(self, wish):
         """Its voice, by its name in the toolset ("Human, Male, Guard, Gruff"), its number in soundset.2da, or words that only one has"""
-        _, name = faces.voice_row(wish, self.haks())
+        _, name = creatures.voice_row(wish, self.haks())
         self.do("tab", tab="Advanced")
         self.do("button", text="bEditSoundSet")
         self.expect("TdlgSoundSetSelect")
@@ -2270,7 +2278,7 @@ class Jobs:
             return area, *(of or (called, near[0] if near else alone))
         size, linked = self.land(area).size, {way["tag"]: way["to_area"] for way in gameplay.transitions(files)[0] if way["from_area"] == area}
         own = []
-        for name, b in best(standing, [called], lambda row: row[:1]):
+        for name, b in self.called_so(area, called, standing):
             cover = {tuple(t) for t in b["covers"]}
             if those := [s for s in slots if tuple(s["tile"]) in cover]:  # one with a door first
                 own.append((name, b["tile"], min(those, key=lambda s: (not s["door"], s["door"] in linked)), next((linked[s["door"]] for s in those if s["door"] in linked), None)))
@@ -2294,7 +2302,7 @@ class Jobs:
         if at and at[0] < self.land(area).size[0] and at[1] < self.land(area).size[1]:  # a tile, as place says it
             at = [(v + 0.5) * TILE for v in at]
         boxes = self.all_in(area)
-        found = best([[name, thing] for name, thing in boxes], [called], lambda row: row[:1])
+        found = self.called_so(area, called, [[name, thing] for name, thing in boxes])
         things = list(dict.fromkeys(thing for _, thing in [row for row in found if row[1][:3] == (0, 0, 0)] or found))  # a building before its door
         if not things:
             raise ValueError(f"Nothing in {area} is called {called!r}. There are: {', '.join(sorted({name for name, _ in boxes if name})) or 'only the ground'}")
@@ -2343,12 +2351,11 @@ class Jobs:
             locked += [line for finish in FINISHES for line in finish(plan, area, before)]
         after = plan.drv.check.files()
         changed = {name: data for name, data in after.items() if not footprint.same(before.get(name), data)}
-        after |= footprint.marked(changed | {f"{name[:-4]}.are": after[f"{name[:-4]}.are"] for name in changed if name.endswith(".git") and f"{name[:-4]}.are" in after}, again=True)
-        changed = {name: after[name] for name in changed}
+        changed = footprint.marked(changed, again=True)
         scripts = {name: changed.pop(name) for name in [*changed] if name[-4:] in (".nss", ".ncs")}  # the import knows only blueprints and areas
         areas = list(dict.fromkeys(name[:-4] for name in changed if name[-4:] in (".are", ".git")))
         files = {name: data for name, data in changed.items() if name[-4:] not in (".are", ".git", ".gic")}
-        those = {area: whole.area_files(after, area) for area in areas}
+        those = {area: footprint.marked(whole.area_files(after, area), again=True) for area in areas}  # last: what reads a file takes its line out
         new, old = ({area: made for area, made in those.items() if (f"{area}.are" in before) == known} for known in (False, True))
         if not self.drv.areas():
             start = plan.entry(areas[0])
@@ -2397,26 +2404,6 @@ class Jobs:
         self.waiting()
         self.saved()
 
-    def left_open(self, name, tileset, width, height, rooms, mood):
-        """What the user didn't say about a new area. Words such as "castle", "cave" or "forest" tell the tileset, and what shall be in it how large it must be.
-        -> (tileset, width, height, rooms, mood, [what was chosen])"""
-        rooms = rooms or (insides.one_room(name) if not tileset or insides.roofed(tileset) else "")
-        found = insides.fitting(name, rooms, mood)
-        if not tileset and not found:
-            raise ValueError(f"What kind of place is {name!r}? Say so in rooms or mood, such as \"a castle hall\", \"a cave with three chambers\" or \"a forest\", or give tileset. Nothing was made.")
-        same = found and tileset.lower() in ("", found[0])
-        kind = tileset or found[0]
-        wide, deep, usual, light = found[1:] if same else (0, 0, "", "")
-        if (not rooms or insides.only_named(rooms)) and usual and not (width and height and (width < wide or height < deep)):  # what such a place mostly has
-            rooms, width, height = usual, width or wide, height or deep
-        elif not (width and height):
-            words = f"{name} {rooms} {mood}"
-            side = next((side for said, side in ((r"tiny", 6), (r"small|little", 8), (r"huge|vast|giant", 24), (r"large|big|wide|great", 18)) if re.search(rf"\b(?:{said})\b", words, re.I)), 12)
-            side = self.roomy(name, kind, rooms) if rooms and insides.roofed(kind) else side
-            width, height = width or side, height or side
-        came = " and ".join(word for word, open_ in (("tileset", not tileset), ("size", True)) if open_)
-        return kind, width, height, rooms, mood or light, [f"Nobody named {'its' if came == 'size' else 'a'} {came}, so {'they were' if ' and ' in came else 'it was'} chosen to fit. Give your own if the user wants another."]
-
     def roomy(self, name, tileset, rooms):
         """How many tiles a side these rooms need, with some air around them"""
         trouble, start = None, self.space_for(tileset, rooms)
@@ -2432,7 +2419,7 @@ class Jobs:
     def space_for(self, tileset, words):
         """How many tiles a side rooms need that are called by what they are for, or 0"""
         try:
-            return min(32, rooms.Wish(words, tilebook.load(tileset, self.haks()), 144).side())
+            return min(32, shelf.planner().side(words, tilebook.load(tileset, self.haks())))
         except ValueError:
             return 0
 
@@ -2440,7 +2427,7 @@ class Jobs:
         """A building that is one piece of its tileset, over the whole area, with its furniture and doors"""
         entry = self.building(self.land(area), building)
         return entry, [*self.furnish(area, [{"what": building, "x": 0, "y": 0}]),
-                       *self.hang_doors(area, dict.fromkeys(self.land(area).tiles(), rooms.DOORS.get(self.tileset(area).file.lower(), "nw_door_normal")))]
+                       *self.hang_doors(area, dict.fromkeys(self.land(area).tiles(), roomsense.DOORS.get(self.tileset(area).file.lower(), "nw_door_normal")))]
 
     def tried(self, name, tileset, width, height, steps):
         """What can't work in a new area is told before it is made"""

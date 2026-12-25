@@ -7,6 +7,7 @@ import math
 import os
 import re
 from struct import pack as bits, unpack_from
+import subprocess
 import sys
 import tempfile
 import threading
@@ -23,6 +24,7 @@ HOME = Path(tempfile.mkdtemp())
 for sub in ("hak", "tlk", "modules"):
     (HOME / sub).mkdir()
 os.environ["NWN_HOME"] = str(HOME)
+os.environ.pop("AURORA_TRIAL", None)  # the folders of this game are made up
 
 from mcp import Client
 from nwn import FileMagic, GenderedLanguage, erf, gff
@@ -444,6 +446,117 @@ class WithToolset(unittest.TestCase):
         names = {"nw_waxbt001": "Battleaxe", "nw_ashto001": "Tower Shield", "nw_wmgst001": "Staff of Command", "nw_wamar001": "Arrow", "nw_wswls001": "Longsword", "nw_wdbqs001": "Quarterstaff"}
         return [{"path": ["Weapons", name], "resref": file, "tab": "Standard"} for file, name in names.items()], tables, game
 
+    def society(self):
+        """A small world in which people can be made from sentences: some items and creatures, the classes, races, pictures and voices they need"""
+        self.class_tables()
+        base = "2DA V2.0\n\n label Name ItemClass ModelType EquipableSlots WeaponWield WeaponSize ReqFeat0 ReqFeat1 ReqFeat2 ReqFeat3 ReqFeat4\n"
+        kinds = {0: "battleaxe WAxBt 2 0x1C030 **** 3 1", 1: "greatsword WSwGs 2 0x1C010 **** 4 1", 2: "armor AArCl 3 0x00002 **** **** ****", 3: "largeshield AShLw 0 0x00020 7 **** 2", 4: "helmet helm 1 0x00001 **** **** ****",
+                 7: "longbow WBwLn 2 0x00010 5 4 1", 8: "dagger WSwDg 2 0x1C030 **** 1 ****", 9: "arrow WAmAr 2 0x00800 **** 1 ****", 10: "cloak cloak 1 0x00040 **** **** ****", 11: "gem it_gem 0 0x00000 **** **** ****",
+                 12: "quarterstaff WDbQs 2 0x1C010 **** 4 ****"}
+        more = {"baseitems": base + "".join(f"{n} {kinds.get(n, 'x x 0 0 **** **** ****').split()[0]} 1 {' '.join(kinds.get(n, 'x x 0 0 **** **** ****').split()[1:])} **** **** **** ****\n" for n in range(13)),
+                "parts_chest": "2DA V2.0\n\n COSTMODIFIER ACBONUS\n0 0 0.00\n1 0 2.00\n2 0 8.00\n",
+                "appearance": "2DA V2.0\n\n LABEL STRING_REF NAME MODELTYPE SIZECATEGORY\n0 Dwarf **** a P 3\n1 Elf **** a P 3\n2 Gnome **** a P 2\n3 Halfling **** a P 2\n4 Half_Elf **** a P 3\n5 Half_Orc **** a P 3\n6 Human **** a P 3\n"
+                              "7 Goblin **** a F 2\n",
+                "phenotype": "2DA V2.0\n\n Label Name\n0 Normal ****\n1 **** ****\n2 Large ****\n", "wingmodel": "2DA V2.0\n\n LABEL MODEL\n0 (None) ****\n1 Demon c_wingsdm\n", "tailmodel": "2DA V2.0\n\n LABEL MODEL\n0 (None) ****\n1 Devil c_tail\n",
+                "portraits": "2DA V2.0\n\n BaseResRef Sex\n0 **** 4\n1 hu_m_01_ 0\n2 hu_m_09_ 0\n3 hu_f_20_ 1\n4 dw_m_02_ 0\n", "soundset": "2DA V2.0\n\n LABEL RESREF STRREF GENDER TYPE\n0 none **** **** 0 0\n1 a a 1001 0 3\n2 b b 1002 1 3\n3 c c 1003 0 3\n",
+                "spells": "2DA V2.0\n\n Label Name Wiz_Sorc\n0 Cone_of_Acid 5 ****\n"}
+        words = {1001: "Human, Male, Guard, Gruff", 1002: "Human, Female, Pleasant", 1003: "Dwarf, Male, Veteran"}
+        tables, before = {name: hakbox.Table(text.encode()) for name, text in more.items()}, hakbox.read_table
+        classes = before("classes")[0]  # and some that need no training
+        classes.rows += [[name, "1", "4", "A2", "FF", "SF", "2", None, player, *["10"] * 6, "0x00", "0x0", "0", None, "0", None, None] for name, player in (("Commoner", "0"), ("Ranger", "1"), ("Cleric", "1"))]
+        rows = [("Weapons > Axes > Battleaxe", "nw_waxbt001"), ("Weapons > Bladed > Greatsword", "nw_wswgs001"), ("Weapons > Bladed > Dagger", "nw_wswdg001"), ("Weapons > Double > Quarterstaff", "nw_wdbqs001"), ("Weapons > Ranged > Longbow", "nw_wbwln001"),
+                ("Weapons > Ammunition > Arrow", "nw_wamar001"), ("Armor > Shields > Large Shield", "nw_ashlw001"), ("Armor > Helmets > Pot Helmet", "nw_arhe001"), ("Armor > Heavy > Full Plate", "nw_aarcl007"), ("Armor > Medium > Chainmail", "nw_aarcl004"),
+                ("Armor > Light > Leather Armor", "nw_aarcl001"), ("Armor > Clothing > Conjurer's Robe", "nw_cloth012"), ("Armor > Clothing > Commoner's Outfit", "nw_cloth022"), ("Armor > Clothing > Commoner's Tunic", "nw_cloth001"),
+                ("Armor > Clothing > Wizard's Robe", "nw_cloth005"), ("Armor > Helmets > Golden Circlet", "nw_armhe010"), ("Miscellaneous > Gems > Ruby", "nw_it_gem006")]
+        numbers = {"wax": 0, "wsg": 1, "aar": 2, "clo": 2, "ash": 3, "arh": 4, "arm": 4, "wbw": 7, "wam": 9, "it_": 11, "wdb": 12}
+        base_of = lambda resref: 8 if "wswdg" in resref else 1 if "wswgs" in resref else numbers[resref.removeprefix("nw_")[:3]]
+        self.goods = {resref: as_gff(struct(BaseItem=gff.Int(base_of(resref)), **({"ArmorPart_Torso": gff.Byte({"nw_aarcl007": 2, "nw_aarcl004": 1, "nw_aarcl001": 1}.get(resref, 0))} if base_of(resref) == 2 else {}), PropertiesList=gff.List([]),
+                                            LocalizedName=creatures.text(path.split(" > ")[-1]), TemplateResRef=gff.ResRef(resref), Tag=gff.CExoString(resref), ModelPart1=gff.Byte(11)), b"UTI ") for path, resref in rows}
+        man = lambda name, look, race, **own: as_gff(struct(**{**dict(FirstName=creatures.text(name), LastName=creatures.text(""), Appearance_Type=gff.Word(look), Race=gff.Byte(race), Gender=gff.Byte(0), Tag=gff.CExoString(name), Comment=gff.CExoString(""),
+                Subrace=gff.CExoString(""), LawfulChaotic=gff.Byte(50), GoodEvil=gff.Byte(50), Str=gff.Byte(10), Dex=gff.Byte(10), Con=gff.Byte(10), Int=gff.Byte(10), Wis=gff.Byte(10), Cha=gff.Byte(10), FactionID=gff.Word(1),
+                ClassList=gff.List([gff.Struct(2, Class=gff.Int(0), ClassLevel=gff.Short(1))]), FeatList=gff.List([gff.Struct(1, Feat=gff.Word(0))]), SkillList=gff.List([gff.Struct(0, Rank=gff.Byte(0))] * 2),
+                Equip_ItemList=gff.List([]), PaletteID=gff.Byte(3), SpecAbilityList=gff.List([])), **own}), b"UTC ")
+        everybody = {"nw_commale.utc": man("Commoner", 6, 6), "nw_comfemale.utc": man("Commoner", 6, 6, Gender=gff.Byte(1)), "nw_goblina.utc": man("Goblin", 7, 5)}
+        game = {**{f"{name}.uti": data for name, data in self.goods.items()}, **everybody, "nw_maarcl055.uti": as_gff(struct(BaseItem=gff.Int(10), ModelPart1=gff.Byte(3), PropertiesList=gff.List([gff.Struct(0, PropertyName=gff.Word(1))]),
+                LocalizedName=creatures.text("Cloak of Protection"), TemplateResRef=gff.ResRef("nw_maarcl055"), Tag=gff.CExoString("x"), Comment=gff.CExoString(""), **{f"{layer.replace(' ', '')}Color": gff.Byte(0) for layer in colors.WORN}), b"UTI ")}
+        text_of = lambda number: words.get(number, "")
+        found = lambda name, haks=(): (game[name.lower()], "test") if name.lower() in game else self.fail_with(name)
+        cached = [each for module in (gear, wardrobe, modelbox, people, faces, levels, cloaks, creatures) for each in vars(module).values() if hasattr(each, "cache_clear")]
+        for one in (self.color_charts(), mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name.lower()], "test") if name.lower() in tables else before(name.lower(), haks)),
+                    mock.patch.object(terrain, "game_files", lambda: game), mock.patch.object(tilebook, "game_files", lambda: game), *(mock.patch.object(module, "found_file", found) for module in (creatures, people, wardrobe, cloaks)),
+                    *(mock.patch.object(module, "text_of", text_of) for module in (faces, palette, creatures)), mock.patch.object(people, "heads_there", lambda body, haks=(): frozenset(range(1, 200)))):
+            one.start()
+            self.addCleanup(one.stop)
+        for each in cached:
+            each.cache_clear()
+            self.addCleanup(each.cache_clear)
+        self.game = game
+        self.rows = [{"path": path.split(" > "), "resref": resref, "tab": "Standard"} for path, resref in rows]
+        self.beings = [{"path": ["NPCs", "Commoners", "Commoner"], "resref": "nw_commale", "tab": "Standard"}, {"path": ["Monsters", "Humanoids", "Goblin"], "resref": "nw_goblina", "tab": "Standard"}]
+        return lambda sentence, files=None, **more: people.understood(sentence, self.rows, self.beings, files or {}, **more)
+
+    def class_tables(self):
+        text = {
+            "classes": "2DA V2.0\n\n Label Name HitDie AttackBonusTable FeatsTable SkillsTable SkillPointBase SpellGainTable PlayerClass Str Dex Con Wis Int Cha AlignRestrict AlignRstrctType InvertRestrict "
+                       "PreReqTable MaxLevel Arcane SpellcastingAbil\n"
+                       "0 Fighter 1 10 A1 FF SF 2 **** 1 16 13 16 10 10 9 0x00 0x1 0 **** 0 **** ****\n1 Rogue 1 6 A2 FR SR 8 **** 1 12 16 14 8 14 12 0x00 0x0 0 **** 0 **** ****\n"
+                       "2 Wizard 1 4 A2 FW SF 2 GW 1 10 14 14 12 16 10 0x00 0x0 0 **** 0 1 INT\n3 Paladin 1 10 A1 FF SF 2 **** 1 15 9 14 13 10 15 0x15 0x3 0 **** 0 **** ****\n"
+                       "4 Druid 1 8 A2 FF SF 4 **** 1 14 13 13 16 10 10 0x01 0x3 1 **** 0 **** ****\n5 Blackguard 1 10 A1 FF SF 2 **** 1 12 16 14 8 14 12 0x09 0x2 0 PB 40 **** ****\n"
+                       "6 Arcane_Archer 1 8 A1 FF SF 4 **** 1 12 16 14 8 14 12 0x00 0x0 0 PA 40 **** ****\n7 Assassin 1 6 A2 FF SF 4 **** 1 12 16 14 8 14 12 0x09 0x2 0 PS 5 **** ****\n",
+            "a1": "2DA V2.0\n\n BAB\n" + "".join(f"{n} {n + 1}\n" for n in range(60)), "a2": "2DA V2.0\n\n BAB\n" + "".join(f"{n} {(n + 1) * 3 // 4}\n" for n in range(60)),
+            "gw": "2DA V2.0\n\n Level SpellLevel0 SpellLevel1 SpellLevel2 SpellLevel3\n" + "".join(f"{n} {n + 1} 3 1 {'1' if n > 1 else '****'} {'1' if n > 3 else '****'}\n" for n in range(60)),
+            "ff": "2DA V2.0\n\n FeatLabel FeatIndex List GrantedOnLevel\n0 Armor 0 3 1\n", "fr": "2DA V2.0\n\n FeatLabel FeatIndex List GrantedOnLevel\n0 Sneak 1 3 1\n1 Dodge 2 1 -1\n",
+            "fw": "2DA V2.0\n\n FeatLabel FeatIndex List GrantedOnLevel\n0 Scribe 3 3 1\n1 Later 4 3 5\n",
+            "sf": "2DA V2.0\n\n SkillLabel SkillIndex ClassSkill\n0 Hide 0 0\n1 Ride 1 1\n", "sr": "2DA V2.0\n\n SkillLabel SkillIndex ClassSkill\n0 Hide 0 1\n1 Ride 1 0\n",
+            "pb": "2DA V2.0\n\n LABEL ReqType ReqParam1 ReqParam2\n0 Hide SKILL 0 5\n1 Cleave FEAT 5 ****\n2 Base BAB 6 ****\n3 Var VAR X1_Allow 0\n",
+            "pa": "2DA V2.0\n\n LABEL ReqType ReqParam1 ReqParam2\n0 Bow FEATOR 6 ****\n1 Bow2 FEATOR 7 ****\n2 Elf RACE 1 ****\n3 Base BAB 6 ****\n4 Arc ARCSPELL 1 ****\n",
+            "ps": "2DA V2.0\n\n LABEL ReqType ReqParam1 ReqParam2\n0 Hide SKILL 0 8\n",
+            "skills": "2DA V2.0\n\n Label Name\n0 Hide 1\n1 Ride 1\n", "racialtypes": "2DA V2.0\n\n Label Name IntAdjust\n0 Dwarf 1 0\n1 Elf 1 0\n2 Gnome 1 0\n3 Halfling 1 0\n4 HalfElf 1 0\n5 HalfOrc 1 -2\n6 Human 1 0\n",
+            "feat": "2DA V2.0\n\n LABEL FEAT\n" + "".join(f"{n} {name} 1\n" for n, name in enumerate(("Armor", "Sneak", "Dodge", "Scribe", "Later", "Cleave", "Focus_Bow", "Focus_Short")))}
+        tables = {name: hakbox.Table(body.encode()) for name, body in text.items()}
+        for one in (mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test")), mock.patch.object(levels, "text_of", lambda number: "")):
+            one.start()
+            self.addCleanup(one.stop)
+
+    @staticmethod
+    def fail_with(name):
+        raise ValueError(f"There is no {name}")
+
+
+
+# every way to change a file of somebody else, one after the other, in a program of its own: nobody can take the lock off again
+TRIAL_RUN = """
+import os, shutil, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import allowed, hakbox, owntext
+home = Path(sys.argv[2])
+theirs, ours, outside = home / "hak" / "my_things.hak", home / "hak" / "zz_try.hak", home.parent / f"{home.name}_outside"
+theirs.write_bytes(b"the user's")
+outside.write_bytes(b"from somewhere else")
+allowed.trial_only(os.environ[allowed.TRIAL])
+ours.write_bytes(b"a trial's")
+ways = {"write": lambda: theirs.write_bytes(b"x"), "append": lambda: theirs.open("ab"), "open": lambda: os.open(theirs, os.O_RDWR), "remove": theirs.unlink, "rename": lambda: theirs.rename(home / "hak" / "zz_b.hak"),
+        "replace": lambda: outside.replace(theirs), "copy2": lambda: shutil.copy2(outside, theirs), "copyfile": lambda: shutil.copyfile(outside, theirs), "truncate": lambda: os.truncate(theirs, 1),
+        "move": lambda: shutil.move(outside, theirs), "folder": lambda: shutil.rmtree(home / "hak"), "short name": lambda: (home / "tlk" / ".." / "hak" / "MY_THI~1.HAK").write_bytes(b"x"),
+        "new": lambda: (home / "override" / "spells.2da").write_bytes(b"x"), "hak": lambda: hakbox.write("my_things2", {"a.txt": b"x"}), "texts": lambda: owntext.Talk("", "my_things").save()}
+through = []
+for way, do in ways.items():
+    try:
+        do()
+    except allowed.OnlyATrial as err:
+        assert "zz_..." in str(err), err
+    else:
+        through.append(way)
+hakbox.write("zz_more", {"a.txt": b"x"})
+(home / "modules" / "temp0" / "area.are").write_bytes(b"x")  # what the toolset has open
+(home / "modules" / "aurora_demo.mod").write_bytes(b"x")
+shutil.copy2(theirs, home / "hak" / "zz_copy.hak")
+(home / "hak" / "zz_copy.hak").unlink()
+outside.unlink()
+print(through or "nothing went through", theirs.read_text(), ours.read_text(), sep=chr(10))
+"""
+
 
 class Tests(WithToolset):
 
@@ -494,7 +607,7 @@ class Tests(WithToolset):
         """What every talk with the tools costs before anything is done. If this fails: details belong behind an empty line in the description, where guide(tool) finds them."""
         tools = asyncio.run(aurora_mcp.mcp.list_tools())
         spent = {tool.name: len(tool.description) + len(json.dumps(tool.input_schema, separators=(",", ":"))) for tool in tools}
-        self.assertLess(sum(spent.values()), 56_000, sorted(spent.items(), key=lambda one: -one[1])[:8])
+        self.assertLess(sum(spent.values()), 56_000, sorted(spent.items(), key=lambda one: -one[1])[:8])  # for the engine and the libraries alone see test_toolroom.py
         self.assertLess(max(spent.values()), 2300)
         for tool in tools:
             self.assertNotIn('"type": "null"', json.dumps(tool.input_schema), tool.name)
@@ -1587,12 +1700,6 @@ class Tests(WithToolset):
             server.tidied({}, "press_button")  # somebody works in it
             self.assertEqual((pressed, server.left_open), ([("Cancel", 3)], {}))
 
-    def test_red_eyes_are_no_beholder(self):
-        read = people.Reader([], [{"path": ["Monsters", "Aberrations", name], "resref": "x"} for name in ("Gorm, the All-Seeing Eye", "Troll Chieftain")], {})
-        for text, found in ((" a gaunt old man with glowing red eyes ", None), (" an eye ", None), (" a huge troll chieftain ", "Troll Chieftain")):
-            read.text = text
-            self.assertEqual((read.monster() or (0, {"path": [None]}))[1]["path"][-1], found, text)
-
     def test_a_tall_book_is_no_thick_one(self):
         book, table = recipes.SHAPES["book"], recipes.SHAPES["table"]
         self.assertAlmostEqual(max(maker.sized(book, {2: 0.25})), 0.25)
@@ -2301,6 +2408,14 @@ class Tests(WithToolset):
         self.assertEqual(named("Black Metal Box", "a box of black metal with runes", True), ("metal_box", "Black Metal Box"))  # its name was given: it changes
         self.assertEqual(named("Crate", "a crate", names=["crate.mdl"]), ("crate2", "Crate"))  # the game has a crate
 
+    def test_a_trial_run_touches_nothing_that_is_the_users(self):
+        home = Path(tempfile.mkdtemp())
+        for name in ("hak", "modules/temp0", "tlk", "override"):
+            (home / name).mkdir(parents=True)
+        done = subprocess.run([sys.executable, "-X", "utf8", "-c", TRIAL_RUN, str(Path(__file__).resolve().parent), str(home)], env={**os.environ, "NWN_HOME": str(home), allowed.TRIAL: "zz_ aurora_demo"},
+                              capture_output=True, text=True, encoding="utf-8", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        self.assertEqual((done.stdout.split("\n")[:-1], done.returncode), (["nothing went through", "the user's", "a trial's"], 0), done.stderr)
+
     def test_it_goes_only_where_it_may(self):
         game, far = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())
         (far / "sub").mkdir()
@@ -2586,29 +2701,6 @@ class Tests(WithToolset):
                 with self.assertRaisesRegex(RuntimeError, "as wanted: other.nss"):
                     work.imported({"other.nss": b"/// @add"}, folder)
 
-    def class_tables(self):
-        text = {
-            "classes": "2DA V2.0\n\n Label Name HitDie AttackBonusTable FeatsTable SkillsTable SkillPointBase SpellGainTable PlayerClass Str Dex Con Wis Int Cha AlignRestrict AlignRstrctType InvertRestrict "
-                       "PreReqTable MaxLevel Arcane SpellcastingAbil\n"
-                       "0 Fighter 1 10 A1 FF SF 2 **** 1 16 13 16 10 10 9 0x00 0x1 0 **** 0 **** ****\n1 Rogue 1 6 A2 FR SR 8 **** 1 12 16 14 8 14 12 0x00 0x0 0 **** 0 **** ****\n"
-                       "2 Wizard 1 4 A2 FW SF 2 GW 1 10 14 14 12 16 10 0x00 0x0 0 **** 0 1 INT\n3 Paladin 1 10 A1 FF SF 2 **** 1 15 9 14 13 10 15 0x15 0x3 0 **** 0 **** ****\n"
-                       "4 Druid 1 8 A2 FF SF 4 **** 1 14 13 13 16 10 10 0x01 0x3 1 **** 0 **** ****\n5 Blackguard 1 10 A1 FF SF 2 **** 1 12 16 14 8 14 12 0x09 0x2 0 PB 40 **** ****\n"
-                       "6 Arcane_Archer 1 8 A1 FF SF 4 **** 1 12 16 14 8 14 12 0x00 0x0 0 PA 40 **** ****\n7 Assassin 1 6 A2 FF SF 4 **** 1 12 16 14 8 14 12 0x09 0x2 0 PS 5 **** ****\n",
-            "a1": "2DA V2.0\n\n BAB\n" + "".join(f"{n} {n + 1}\n" for n in range(60)), "a2": "2DA V2.0\n\n BAB\n" + "".join(f"{n} {(n + 1) * 3 // 4}\n" for n in range(60)),
-            "gw": "2DA V2.0\n\n Level SpellLevel0 SpellLevel1 SpellLevel2 SpellLevel3\n" + "".join(f"{n} {n + 1} 3 1 {'1' if n > 1 else '****'} {'1' if n > 3 else '****'}\n" for n in range(60)),
-            "ff": "2DA V2.0\n\n FeatLabel FeatIndex List GrantedOnLevel\n0 Armor 0 3 1\n", "fr": "2DA V2.0\n\n FeatLabel FeatIndex List GrantedOnLevel\n0 Sneak 1 3 1\n1 Dodge 2 1 -1\n",
-            "fw": "2DA V2.0\n\n FeatLabel FeatIndex List GrantedOnLevel\n0 Scribe 3 3 1\n1 Later 4 3 5\n",
-            "sf": "2DA V2.0\n\n SkillLabel SkillIndex ClassSkill\n0 Hide 0 0\n1 Ride 1 1\n", "sr": "2DA V2.0\n\n SkillLabel SkillIndex ClassSkill\n0 Hide 0 1\n1 Ride 1 0\n",
-            "pb": "2DA V2.0\n\n LABEL ReqType ReqParam1 ReqParam2\n0 Hide SKILL 0 5\n1 Cleave FEAT 5 ****\n2 Base BAB 6 ****\n3 Var VAR X1_Allow 0\n",
-            "pa": "2DA V2.0\n\n LABEL ReqType ReqParam1 ReqParam2\n0 Bow FEATOR 6 ****\n1 Bow2 FEATOR 7 ****\n2 Elf RACE 1 ****\n3 Base BAB 6 ****\n4 Arc ARCSPELL 1 ****\n",
-            "ps": "2DA V2.0\n\n LABEL ReqType ReqParam1 ReqParam2\n0 Hide SKILL 0 8\n",
-            "skills": "2DA V2.0\n\n Label Name\n0 Hide 1\n1 Ride 1\n", "racialtypes": "2DA V2.0\n\n Label Name IntAdjust\n0 Dwarf 1 0\n1 Elf 1 0\n2 Gnome 1 0\n3 Halfling 1 0\n4 HalfElf 1 0\n5 HalfOrc 1 -2\n6 Human 1 0\n",
-            "feat": "2DA V2.0\n\n LABEL FEAT\n" + "".join(f"{n} {name} 1\n" for n, name in enumerate(("Armor", "Sneak", "Dodge", "Scribe", "Later", "Cleave", "Focus_Bow", "Focus_Short")))}
-        tables = {name: hakbox.Table(body.encode()) for name, body in text.items()}
-        for one in (mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test")), mock.patch.object(levels, "text_of", lambda number: "")):
-            one.start()
-            self.addCleanup(one.stop)
-
     def test_classes_go_by_their_words(self):
         self.class_tables()
         for text, found in (("Fighter 6, Blackguard 4", [("fighter", 6), ("blackguard", 4)]), ("level 6 fighter / 4 blackguard", [("fighter", 6), ("blackguard", 4)]), ("a 10th level wizard", [("wizard", 10)]),
@@ -2661,133 +2753,6 @@ class Tests(WithToolset):
                 work.climb(plan)
             self.assertEqual(did[-2:], [("button", "OK"), ("button", "Cancel")])
 
-    def society(self):
-        """A small world in which people can be made from sentences: some items and creatures, the classes, races, pictures and voices they need"""
-        self.class_tables()
-        base = "2DA V2.0\n\n label Name ItemClass ModelType EquipableSlots WeaponWield WeaponSize ReqFeat0 ReqFeat1 ReqFeat2 ReqFeat3 ReqFeat4\n"
-        kinds = {0: "battleaxe WAxBt 2 0x1C030 **** 3 1", 1: "greatsword WSwGs 2 0x1C010 **** 4 1", 2: "armor AArCl 3 0x00002 **** **** ****", 3: "largeshield AShLw 0 0x00020 7 **** 2", 4: "helmet helm 1 0x00001 **** **** ****",
-                 7: "longbow WBwLn 2 0x00010 5 4 1", 8: "dagger WSwDg 2 0x1C030 **** 1 ****", 9: "arrow WAmAr 2 0x00800 **** 1 ****", 10: "cloak cloak 1 0x00040 **** **** ****", 11: "gem it_gem 0 0x00000 **** **** ****",
-                 12: "quarterstaff WDbQs 2 0x1C010 **** 4 ****"}
-        more = {"baseitems": base + "".join(f"{n} {kinds.get(n, 'x x 0 0 **** **** ****').split()[0]} 1 {' '.join(kinds.get(n, 'x x 0 0 **** **** ****').split()[1:])} **** **** **** ****\n" for n in range(13)),
-                "parts_chest": "2DA V2.0\n\n COSTMODIFIER ACBONUS\n0 0 0.00\n1 0 2.00\n2 0 8.00\n",
-                "appearance": "2DA V2.0\n\n LABEL STRING_REF NAME MODELTYPE SIZECATEGORY\n0 Dwarf **** a P 3\n1 Elf **** a P 3\n2 Gnome **** a P 2\n3 Halfling **** a P 2\n4 Half_Elf **** a P 3\n5 Half_Orc **** a P 3\n6 Human **** a P 3\n"
-                              "7 Goblin **** a F 2\n",
-                "phenotype": "2DA V2.0\n\n Label Name\n0 Normal ****\n1 **** ****\n2 Large ****\n", "wingmodel": "2DA V2.0\n\n LABEL MODEL\n0 (None) ****\n1 Demon c_wingsdm\n", "tailmodel": "2DA V2.0\n\n LABEL MODEL\n0 (None) ****\n1 Devil c_tail\n",
-                "portraits": "2DA V2.0\n\n BaseResRef Sex\n0 **** 4\n1 hu_m_01_ 0\n2 hu_m_09_ 0\n3 hu_f_20_ 1\n4 dw_m_02_ 0\n", "soundset": "2DA V2.0\n\n LABEL RESREF STRREF GENDER TYPE\n0 none **** **** 0 0\n1 a a 1001 0 3\n2 b b 1002 1 3\n3 c c 1003 0 3\n",
-                "spells": "2DA V2.0\n\n Label Name Wiz_Sorc\n0 Cone_of_Acid 5 ****\n"}
-        words = {1001: "Human, Male, Guard, Gruff", 1002: "Human, Female, Pleasant", 1003: "Dwarf, Male, Veteran"}
-        tables, before = {name: hakbox.Table(text.encode()) for name, text in more.items()}, hakbox.read_table
-        classes = before("classes")[0]  # and some that need no training
-        classes.rows += [[name, "1", "4", "A2", "FF", "SF", "2", None, player, *["10"] * 6, "0x00", "0x0", "0", None, "0", None, None] for name, player in (("Commoner", "0"), ("Ranger", "1"), ("Cleric", "1"))]
-        rows = [("Weapons > Axes > Battleaxe", "nw_waxbt001"), ("Weapons > Bladed > Greatsword", "nw_wswgs001"), ("Weapons > Bladed > Dagger", "nw_wswdg001"), ("Weapons > Double > Quarterstaff", "nw_wdbqs001"), ("Weapons > Ranged > Longbow", "nw_wbwln001"),
-                ("Weapons > Ammunition > Arrow", "nw_wamar001"), ("Armor > Shields > Large Shield", "nw_ashlw001"), ("Armor > Helmets > Pot Helmet", "nw_arhe001"), ("Armor > Heavy > Full Plate", "nw_aarcl007"), ("Armor > Medium > Chainmail", "nw_aarcl004"),
-                ("Armor > Light > Leather Armor", "nw_aarcl001"), ("Armor > Clothing > Conjurer's Robe", "nw_cloth012"), ("Armor > Clothing > Commoner's Outfit", "nw_cloth022"), ("Armor > Clothing > Commoner's Tunic", "nw_cloth001"),
-                ("Armor > Clothing > Wizard's Robe", "nw_cloth005"), ("Armor > Helmets > Golden Circlet", "nw_armhe010"), ("Miscellaneous > Gems > Ruby", "nw_it_gem006")]
-        numbers = {"wax": 0, "wsg": 1, "aar": 2, "clo": 2, "ash": 3, "arh": 4, "arm": 4, "wbw": 7, "wam": 9, "it_": 11, "wdb": 12}
-        base_of = lambda resref: 8 if "wswdg" in resref else 1 if "wswgs" in resref else numbers[resref.removeprefix("nw_")[:3]]
-        self.goods = {resref: as_gff(struct(BaseItem=gff.Int(base_of(resref)), **({"ArmorPart_Torso": gff.Byte({"nw_aarcl007": 2, "nw_aarcl004": 1, "nw_aarcl001": 1}.get(resref, 0))} if base_of(resref) == 2 else {}), PropertiesList=gff.List([]),
-                                            LocalizedName=creatures.text(path.split(" > ")[-1]), TemplateResRef=gff.ResRef(resref), Tag=gff.CExoString(resref), ModelPart1=gff.Byte(11)), b"UTI ") for path, resref in rows}
-        man = lambda name, look, race, **own: as_gff(struct(**{**dict(FirstName=creatures.text(name), LastName=creatures.text(""), Appearance_Type=gff.Word(look), Race=gff.Byte(race), Gender=gff.Byte(0), Tag=gff.CExoString(name), Comment=gff.CExoString(""),
-                Subrace=gff.CExoString(""), LawfulChaotic=gff.Byte(50), GoodEvil=gff.Byte(50), Str=gff.Byte(10), Dex=gff.Byte(10), Con=gff.Byte(10), Int=gff.Byte(10), Wis=gff.Byte(10), Cha=gff.Byte(10), FactionID=gff.Word(1),
-                ClassList=gff.List([gff.Struct(2, Class=gff.Int(0), ClassLevel=gff.Short(1))]), FeatList=gff.List([gff.Struct(1, Feat=gff.Word(0))]), SkillList=gff.List([gff.Struct(0, Rank=gff.Byte(0))] * 2),
-                Equip_ItemList=gff.List([]), PaletteID=gff.Byte(3), SpecAbilityList=gff.List([])), **own}), b"UTC ")
-        everybody = {"nw_commale.utc": man("Commoner", 6, 6), "nw_comfemale.utc": man("Commoner", 6, 6, Gender=gff.Byte(1)), "nw_goblina.utc": man("Goblin", 7, 5)}
-        game = {**{f"{name}.uti": data for name, data in self.goods.items()}, **everybody, "nw_maarcl055.uti": as_gff(struct(BaseItem=gff.Int(10), ModelPart1=gff.Byte(3), PropertiesList=gff.List([gff.Struct(0, PropertyName=gff.Word(1))]),
-                LocalizedName=creatures.text("Cloak of Protection"), TemplateResRef=gff.ResRef("nw_maarcl055"), Tag=gff.CExoString("x"), **{f"{layer.replace(' ', '')}Color": gff.Byte(0) for layer in colors.WORN}), b"UTI ")}
-        text_of = lambda number: words.get(number, "")
-        found = lambda name, haks=(): (game[name.lower()], "test") if name.lower() in game else self.fail_with(name)
-        cached = [each for module in (gear, wardrobe, modelbox, people, faces, levels, cloaks, creatures) for each in vars(module).values() if hasattr(each, "cache_clear")]
-        for one in (self.color_charts(), mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name.lower()], "test") if name.lower() in tables else before(name.lower(), haks)),
-                    mock.patch.object(terrain, "game_files", lambda: game), mock.patch.object(tilebook, "game_files", lambda: game), *(mock.patch.object(module, "found_file", found) for module in (creatures, people, wardrobe, cloaks)),
-                    *(mock.patch.object(module, "text_of", text_of) for module in (faces, palette)), mock.patch.object(people, "heads_there", lambda body, haks=(): frozenset(range(1, 200)))):
-            one.start()
-            self.addCleanup(one.stop)
-        for each in cached:
-            each.cache_clear()
-            self.addCleanup(each.cache_clear)
-        self.game = game
-        self.rows = [{"path": path.split(" > "), "resref": resref, "tab": "Standard"} for path, resref in rows]
-        self.beings = [{"path": ["NPCs", "Commoners", "Commoner"], "resref": "nw_commale", "tab": "Standard"}, {"path": ["Monsters", "Humanoids", "Goblin"], "resref": "nw_goblina", "tab": "Standard"}]
-        return lambda sentence, files=None, **more: people.understood(sentence, self.rows, self.beings, files or {}, **more)
-
-    @staticmethod
-    def fail_with(name):
-        raise ValueError(f"There is no {name}")
-
-    def test_people_go_by_their_sentence(self):
-        who = self.society()
-        one = who("make a red skinned human subrace tiefling blackguard in black armor with a purplish red glowing battleaxe")
-        self.assertEqual((one.title, one.base, one.wears, one.unused, one.ready), ("Tiefling Blackguard", "nw_commale", ["black Full Plate", "purplish red glowing battleaxe"], [], False))
-        self.assertLessEqual({"Race": "Human", "Subrace": "Tiefling", "Skin": "red", "Tail": "Devil", "Gender": "Male", "Classes": "Fighter 6, Blackguard 4"}.items(), one.values.items())
-        self.assertTrue(one.values["Comment"].endswith("purplish red glowing battleaxe"))
-        marta = who("Old Marta: a fat innkeeper, gray hair, in a brown dress")
-        self.assertEqual(who("Old Marta: an innkeeper").values["Hair"], "gray")  # her name tells her age
-        for said, name in (("Tom the miller, fat, gray beard, brown clothes", "Tom the Miller"), ("Make Tom, a fat miller with a gray beard", "Tom"), ("Captain Vesper, an elven ranger", "Captain Vesper"),
-                           ("Guard, a tall one", None), ("Two Wolves, the big ones", None), ("The miller, the fat one", None), ("Old Miller, a fat one", None)):
-            self.assertEqual((people.name_first(said) or [None])[0], name, said)
-        tom = who("Tom the miller, fat, gray beard, brown clothes")
-        self.assertLessEqual({"First Name": "Tom the Miller", "Phenotype": "Large", "Hair": "gray", "Classes": "Commoner 1"}.items(), tom.values.items())
-        self.assertNotIn("tom", tom.unused)
-        self.assertEqual((marta.code, marta.base, marta.wears), ("old_marta", "nw_comfemale", ["brown Conjurer's Robe"]))
-        self.assertLessEqual({"First Name": "Old Marta", "Phenotype": "Large", "Hair": "gray", "Gender": "Female", "Classes": "Commoner 1", "Faction": "Commoner"}.items(), marta.values.items())
-        guards = who("two dwarf guards with red beards, level 5, in chainmail and red cloaks with gold trim")
-        self.assertEqual((guards.title, guards.many, guards.values["Classes"], guards.values["Faction"], guards.wears[:2]), ("Dwarf Guard", 2, "Fighter 5", "Defender", ["chainmail", "red cloak with gold trim"]))
-        listed = who("Name: Grim, Race: Dwarf, Class: Fighter 5, Hair: long, black, Armor: black full plate, Weapon: greatsword, Cloak: none")
-        self.assertEqual((listed.title, listed.values["Race"], listed.values["Hair"], listed.wears), ("Grim", "Dwarf", "black", ["black full plate", "greatsword"]))
-        goblin = who("a goblin with a red glowing dagger")
-        self.assertEqual((goblin.base, goblin.wears, goblin.values.get("Race")), ("nw_goblina", ["red glowing dagger"], None))
-        both = who("a warrior with a greatsword and a large shield")
-        self.assertEqual((both.wears, both.told), (["chainmail", "greatsword"], ["no large shield: the greatsword takes both hands"]))
-        self.assertEqual(who("an archer")[5:7], (1, []))
-        self.assertEqual(who("an archer").wears, ["leather armor", "longbow", "Arrow"])
-        self.assertEqual(who("a halfling with a ruby and a beard").unused, ["ruby"])  # nobody can wear a gem
-        self.assertEqual(who("a black half-dragon fighter").values["Template"], "Half-Dragon, Black")
-        self.assertEqual(who('a knight with a dagger called "Doom"').wears[-1], "Doom: dagger")
-        self.assertEqual([(one.title, one.code, one.many) for one in (who("two dwarf guards with red beards", {}, given=name) for name in ("Dwarf Guards", "James"))], [("Dwarf Guard", "dwarf_guard", 2), ("James", "james", 2)])
-
-    def test_who_has_no_trade_is_called_what_was_said(self):
-        who = self.society()
-        for sentence, title, many in (("a bride in a white dress", "Bride", 1), ("a groom", "Groom", 1), ("six wedding guests", "Wedding Guest", 6), ("a ghost", "Ghost", 1), ("the spirit of a drowned sailor", "Ghost Sailor", 1), ("a ghostly woman", "Ghost Woman", 1),
-                                      ("three ghosts of pupils", "Ghost Pupil", 3), ("a lighthouse keeper", "Lighthouse Keeper", 1), ("a mermaid", "Mermaid", 1), ("a lazy usher", "Lazy Usher", 1), ("a wise old dockmaster in dark robes", "Old Wise Dockmaster", 1), ("a wise old advisor in dark robes", "Advisor", 1), ("a wise old man", "Old Wise Man", 1), ("a stranger", "Stranger", 1), ("the ghost of the miller: a pale man", "Ghost of the Miller", 1)):
-            one = who(sentence)
-            self.assertEqual((one.title, one.many), (title, many), sentence)
-        self.assertEqual((who("a bride").values["Gender"], who("a groom").values["Gender"], who("a ghost").values["Skin"]), ("Female", "Male", "pale blue"))
-        self.assertIn("'mermaid' is only its name", who("a mermaid").told[-1])  # so nobody believes that she has a tail
-        for words in ("a bride", "a ghost", "wedding guests", "a lighthouse keeper"):
-            self.assertTrue(people.is_somebody(words, self.rows, self.beings, {}), words)
-
-    def test_a_king_gets_his_crown(self):
-        who = self.society()
-        for sentence in ("a tall king with a golden crown", "a king with a crown on his head", "a king who wears a crown"):
-            king = who(sentence)
-            self.assertIn("golden circlet", king.wears, sentence)
-            self.assertNotIn("crown", " ".join(king.unused), sentence)
-
-    def test_a_name_after_a_title(self):
-        who = self.society()
-        for sentence, title, unused in (("King Harald III in chainmail", "King Harald III", []), ("Guard Captain Rolf with a dagger", "Captain Rolf", []), ("a Guard in chainmail", "Guard", []), ("Sir Edmund of Thorn in full plate", "Sir Edmund of Thorn", [])):
-            one = who(sentence)
-            self.assertEqual((one.title, one.unused), (title, unused), sentence)
-        for words, is_one in (("King Aldric", True), ("Jester Pip with a dagger", True), ("king aldric", False), ("Stone Statue", False), ("Wolf Cloak", False)):
-            self.assertEqual(people.is_somebody(words, self.rows, self.beings, {}), is_one, words)
-
-    def test_people_are_changed_by_their_name(self):
-        who = self.society()
-        files = {"old_marta.utc": as_gff(struct(FirstName=creatures.text("Old Marta"), LastName=creatures.text(""), Appearance_Type=gff.Word(6), Race=gff.Byte(6), Gender=gff.Byte(1), Comment=gff.CExoString("make_person: an old cook"), Equip_ItemList=gff.List([])), b"UTC ")}
-        more = who("long red hair and a blue dress", files, given="Old Marta")
-        self.assertEqual((more.code, more.base, more.wears, more.values["Hair"], more.values["Comment"]), ("old_marta", "", ["blue Conjurer's Robe"], "red", "make_person: an old cook | long red hair and a blue dress"))
-        self.assertFalse(more.values.keys() & {"First Name", "Classes", "Portrait", "Faction", "Race", "Gender"})  # nobody spoke of these
-        cloak = who("cloak: dark blue", files, given="old marta")
-        self.assertEqual((cloak.wears, cloak.values.keys(), cloak.unused), (["dark blue cloak"], {"Comment"}, []))
-        self.assertEqual(who("no cloak, no weapon", files, given="Old Marta").wears, ["no cloak", "no weapon"])
-        self.assertEqual(who("Old Marta: level 5", files).values["Classes"], "5")
-        for again in ("Old Marta", "old_marta", "an old cook"):
-            self.assertEqual(who(again, files)[:4] + (who(again, files).ready,), ("old_marta", "Old Marta", "", {}, True), again)
-        self.assertEqual(who("another old cook", files).title, "Cook")
-        self.assertEqual(who("called Martha, with gray hair", files, given="Old Marta").values["First Name"], "Martha")
-        self.assertEqual(people.lines_of("Name: Grim\nRace: Dwarf\n- Armor: black"), ["Name: Grim, Race: Dwarf, Armor: black"])
-        self.assertEqual(people.lines_of("Grim: a smith\n2. Marta: a cook; a guard"), ["Grim: a smith", "Marta: a cook", "a guard"])
-
     def test_creatures_are_written(self):
         who = self.society()
         one, there = who("Vex: a fat human fighter woman with red skin and blue hair, demon wings, chaotic evil, hostile"), {}
@@ -2810,24 +2775,6 @@ class Tests(WithToolset):
                               ({"Alignment": "odd"}, "no alignment 'odd'"), ({"Appearance": "Kraken"}, "no 'kraken'")):
             with self.assertRaisesRegex(ValueError, words):
                 creatures.written(module_check.load_gff(self.game["nw_commale.utc"])[0], kind, "x", values, None, {}, items, there)
-
-    def test_cloaks_of_every_color(self):
-        self.society()
-        look = lambda words: (one := cloaks.understood(words)) and (one.look, one.main, one.trim, one.title)
-        self.assertEqual(look("a black hooded cloak with silver trim"), (5, "black", "silver", "Black Hooded Cloak with Silver Trim"))
-        self.assertEqual(look("cloak: green with gold trim"), (6, "green", "gold", "Green Cloak with Gold Trim"))
-        self.assertEqual(look("cloak of stars")[0], 15)
-        self.assertEqual([look(w) for w in ("cloak of protection", "full plate")], [None] * 2)
-        again = cloaks.changed("Red Cloak", cloaks.understood("cloak: dark blue with gold trim"), 1)  # the plain cut has no trim, another one has
-        self.assertEqual((again.title, again.look, cloaks.changed(again.title, cloaks.understood("cloak: dark blue with gold trim"), 6)), ("Dark Blue Cloak with Gold Trim", 6, again))
-        kept = cloaks.changed("Red Cloak", cloaks.understood("cloak: green"), 3)  # somebody chose another cut by hand
-        self.assertEqual((kept.title, kept.look, kept.dyes["Cloth 1"], kept.dyes["Leather 1"]), ("Green Cloak", 3, "green", "green"))
-        new = lambda name, words: cloaks.changed(name, cloaks.understood(words)).title
-        self.assertEqual([new("Black Hooded Cloak with Silver Trim", w) for w in ("cloak: dark blue", "gold trim cloak")], ["Dark Blue Hooded Cloak with Silver Trim", "Black Hooded Cloak with Gold Trim"])
-        self.assertEqual(new("Cloak of Stars", "cloak: purple"), "Purple Cloak of Stars")
-        made = module_check.load_gff(cloaks.item(cloaks.understood("dark red hooded cloak"), "dark_red_cloak"))[0]
-        self.assertEqual((int(made["ModelPart1"]), len(made["PropertiesList"]), int(made["Cloth2Color"]), str(made["TemplateResRef"])), (5, 0, colors.number("Cloth 2", "dark red"), "dark_red_cloak"))
-
     def test_people_are_brought_in_and_finished(self):
         who = self.society()
         files, steps, trouble = dict(self.game), [], []
@@ -3168,9 +3115,9 @@ endnode
         self.assertEqual(buttons.wrong(), [])
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(buttons, "ROOT", Path(folder)), mock.patch.object(buttons, "IMAGES", Path(folder)):
             page = Path(folder, "README.md")
-            page.write_text(f"{buttons.START}\n[Start](#-start) [🎲 Play & win](GAME.md)\n[Talk](#-gone)\n{buttons.END}\n\n## 🚀 Start\n\n```\n## 🎲 no heading\n```\n### `Fast` mode, now\n", "utf-8")
+            page.write_text(f"{buttons.START}\n[Start](#-start) [🎲 Play & win](GAME.md)\n[Talk](#-gone)\n{buttons.END}\n\n## 🚀 Start\n\n```\n## 🎲 no heading\n```\n### `Fast` mode, now\n## 🖌\ufe0f Paint\n", "utf-8")
             Path(folder, "GAME.md").write_text("# The game\n\n## 🎮 Rules\n", "utf-8")
-            self.assertEqual(buttons.headings(page), [("🚀", "-start"), ("", "fast-mode-now")])
+            self.assertEqual(buttons.headings(page), [("🚀", "-start"), ("", "fast-mode-now"), ("🖌\ufe0f", "\ufe0f-paint")])
             said = "\n".join(buttons.wrong())
             for part in ("a link at its top is no button yet", 'the button "Talk" leads nowhere: #-gone', "button_start.svg is missing", "button_play_win.svg is missing"):
                 self.assertIn(part, said)

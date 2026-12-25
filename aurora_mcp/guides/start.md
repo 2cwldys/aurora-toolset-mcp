@@ -22,7 +22,7 @@ You build only through the toolset's own interface. The file tools read the SAVE
    For everything else read guide windows: how to work step by step in the toolset's own windows, by names.
 2. Read the guide for the task:
    - terrain (also how to choose and understand a tileset), areas (new areas, light, doors, triggers, waypoints), transitions
-   - caves (all insides: caves, the Underdark, crypts, castles, houses; rooms and mood from words, cave mouths, what lies behind a door), rooms (their furniture)
+   - caves (all insides: caves, the Underdark, crypts, castles, houses; rooms and mood from words, cave mouths, what lies behind a door)
    - objects (placing and editing anything), monsters (by level, equipment), creatures (every creature setting), life (where people sit, stand and walk, what they do and say; doors to nowhere), encounters
    - loot, items (custom gear, weapons that glow, merchants), module (settings, factions, journal, testing), conversations (also journal and factions), custom_content
      (module also tells how to give a finished one to others)
