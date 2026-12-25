@@ -129,7 +129,8 @@ encounters, your own spells, races, classes, feats, tables and sounds, and the p
 - **Small pictures** come one after the other while nothing else is in work, and never while a game runs or a film fills the screen. A game that isn't noticed can be named in `limits.ini`.
 - **On the phone** the page has the same list with its small pictures. Conversations, quests, scripts, shops and encounters are read there with one tap: "Go on" opens what comes after an answer. For all else a tap
   shows a larger picture and tells you what to say in the chat, for the page has no way back to your PC. Or press "Ask to see it" on as many as you like: your agent reads that with your next message, or you copy it for the chat. That is only a
-  wish to look, never a yes to make something. At its top stands how old it is, and the bar at the bottom jumps to the preview, to what was built and to the list.
+  wish to look, never a yes to make something. Up to twelve sounds can be heard there, six
+  seconds of each: those that were made here, that are yours, or that are free. Those of the game stay at your PC. At its top stands how old it is, and the bar at the bottom jumps to the preview, to what was built and to the list.
 
 It shows the module as it was saved last, not what is still open in the toolset.
 

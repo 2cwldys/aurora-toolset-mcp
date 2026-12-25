@@ -81,6 +81,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Own races, classes, feats and tables stand nowhere** (`libraries/rules/rulelist.py`): only what has a look came into the list. What a library makes, it lists itself (`switcher.SHOWS`), with `text` if it is read; the engine
   knows none of them.
 - **The agent says that the phone plays a sound** (`aurora_mcp.py`, `played`): nothing plays there. In mobile mode the answer of a tool speaks of the phone, never of the page at the PC.
+- **A sound of the game would go to the phone** (`soundlist.py`, `clips`): one that was made into a loop lies in the user's own hak like all others. Only what the hak says is free, or `own.json` of the library says
+  is made here or the user's, leaves the computer. What nobody knows stays.
 - **A dialog is closed, opened again, and has forgotten where it came from** (`phone/index.html`, `card`): `close` is told later, when it is open again. What has to be fresh is set when it opens.
 - **The list on the phone lacks the preview that was just made** (`switcher.py`, `whole`): the list is written by a thread, and the page for the phone doesn't wait for it. Whoever needs all of it asks for `whole()`.
 - **"Show me the conversation Ann" makes a person called that** (`aurora_mcp.py`, `shown_of_list`): `preview` knew only things with a look by their name. Whatever the list on the page has, it is asked for with

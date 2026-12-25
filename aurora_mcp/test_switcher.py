@@ -1,4 +1,5 @@
 """Tests of the list of all there is on the preview page: what it holds, that a click draws, and that small pictures never cost anybody's time. Without the game, a toolset or a window"""
+import array
 import json
 import os
 import shutil
@@ -435,7 +436,7 @@ class Lists(pages.Follows):
         for row in self.hand.rows.values():
             Image.new("RGB", switcher.SMALL, (200, 30, 30)).save(self.folder / "switch" / f"{row[2]}.jpg")
         self.list()
-        away = types.SimpleNamespace(page=self.page, folder=self.dir / "phone", texts=self.hand.texts)
+        away = types.SimpleNamespace(page=self.page, folder=self.dir / "phone", texts=self.hand.texts, playable=dict)
         everything, sheets = phone.Phone.everything(away)
         self.assertEqual((len(everything["rows"]), len(everything["sheets"]), len(everything["large"]), everything["sheets"] + everything["large"]), (131, 2, 6, sheets))
         self.assertEqual(sorted(row[7] for row in everything["rows"]), [*range(131)])
@@ -444,12 +445,12 @@ class Lists(pages.Follows):
         with Image.open(away.folder / sheets[-1]) as sheet:
             self.assertEqual(sheet.size, (1200, 800))
         self.assertLess(len(json.dumps(everything)), 30000)
-        self.assertEqual(phone.Phone.everything(types.SimpleNamespace(page=types.SimpleNamespace(folder=self.dir / "nowhere"), folder=away.folder, texts=self.hand.texts)), (None, []))
+        self.assertEqual(phone.Phone.everything(types.SimpleNamespace(page=types.SimpleNamespace(folder=self.dir / "nowhere"), folder=away.folder, texts=self.hand.texts, playable=dict)), (None, []))
 
     def for_the_phone(self):
         """The page for the phone as it is written now -> what it holds"""
         self.away = phone.Phone(self.page, types.SimpleNamespace())
-        self.away.texts = self.hand.texts
+        self.away.texts, self.away.clips = self.hand.texts, self.hand.clips
         self.enterContext(mock.patch.object(phone.allowed, "WORKSPACE", self.dir / "workspace"))
         self.away.folder.mkdir(parents=True, exist_ok=True)
         Image.new("RGB", (720, 576), (60, 70, 90)).save(self.away.folder / "one.jpg")
@@ -475,6 +476,11 @@ class Lists(pages.Follows):
         self.hand.after(self.driver)
         self.assertIn("NEW", json.dumps(self.hand.texts(99999, 999)["script:mill_yes.nss"]))  # nobody waits for the thread
 
+    def sings(self, on, code, title):
+        """One is ours, and of the other the game has the sound"""
+        tone = switcher.wavebox.Sound(44100, array.array("h", ([9000] * 50 + [-9000] * 50) * 441 * 10))
+        return [(title, switcher.wavebox.written(tone), "'Hen' by Ann, CC0")] if title == "Hen" else []
+
     def test_the_list_on_the_phone(self):
         node, program = shutil.which("node"), browser.on_windows()
         if not node or not program or subprocess.run([node, "-e", "process.exit(typeof WebSocket === 'function' ? 0 : 1)"], creationflags=browser.NO_WINDOW).returncode:
@@ -484,7 +490,7 @@ class Lists(pages.Follows):
         on = self.stage()
         for n, title in enumerate(("Hut", "Tower", "Hut"), 1):
             self.recipes.add(n, on.written(title, {"title": title, "state": "preview"}), title, [["place", {}]])
-        self.enterContext(mock.patch.object(switcher, "SHOWS", [switcher.Kind("bird", "Birds", "None.", lambda *_: [switcher.Row("9", "Crow", "Sings", b"")], None, drawable=False)]))
+        self.enterContext(mock.patch.object(switcher, "SHOWS", [switcher.Kind("bird", "Birds", "None.", lambda *_: [switcher.Row("9", "Crow", "Sings", b""), switcher.Row("8", "Hen", "", b"")], None, drawable=False, clips=self.sings)]))
         self.list()
         phonetags.Kept(self.folder).fresh({1700000000000: "preview 9"})
         self.hand.draw(f"area:{self.area}", "me")
@@ -498,7 +504,7 @@ class Lists(pages.Follows):
         self.assertEqual((saw["errors"], saw["low"], saw["wide"], saw["one_row"], saw["light"]), ([], [], [390, 390], 1, 0))
         self.assertRegex(saw["when"], r"^mill_agent\.mod, as of \d+:\d\d")
         self.assertEqual((saw["jump"], saw["there"]), (["Built", "Everything"], [True, "true"]))
-        self.assertEqual(saw["kinds"], ["Areas 1", "People and creatures 1", "Items and things 1", "Conversations 1", "Quests 1", "Scripts 4", "Shops 1", "Encounters 1", "Birds 1", "Previews 2"])
+        self.assertEqual(saw["kinds"], ["Areas 1", "People and creatures 1", "Items and things 1", "Conversations 1", "Quests 1", "Scripts 4", "Shops 1", "Encounters 1", "Birds 2", "Previews 2"])
         says = {row.title: switcher.called(kind.name, row.code, row.title) for kind, row, _, _ in self.hand.rows.values() if kind.name not in ("person", "bird")}
         self.assertEqual({title: words.split(": show me " if ": show me " in words else "In the chat it is ")[1].rstrip(".") for title, words in saw["calls"].items() if title in says}, says)
         self.assertEqual((saw["calls"]["Tower"], saw["calls"]["Crow"]), ("In the chat, say: show me preview 2.", "Only your PC can show this. Say there: show me the bird Crow (9)."))
@@ -508,6 +514,8 @@ class Lists(pages.Follows):
         self.assertEqual((phonetags.wishes(json.dumps(saw["docs"])), saw["wanted_low"], "next message" in saw["told"]), (phonetags.wishes(saw["line"]), 0, True))
         self.assertEqual(saw["place"][:2], ["Old Mill", True])
         self.assertIn("Size: 50 x 50 m", saw["place"][2])
+        self.assertEqual((saw["sound"][0], saw["sound"][2], round(saw["sound"][1])), ("Hen. 'Hen' by Ann, CC0", False, 6))
+        self.assertLess(sum(path.stat().st_size for path in self.away.folder.glob("*.wav")), 200000)
         self.assertIn("Rats are in my mill!", saw["talk"])
         self.assertNotIn("Thank you.", saw["talk"])  # it comes with a tap
         self.assertGreater(saw["talk_shut"], 0)

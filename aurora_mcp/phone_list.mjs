@@ -33,6 +33,13 @@ await drive(async ({ run, until, shot, open, type, touch }) => {
   out.place = [await run("return $('name').textContent"), await run("return $('still').firstChild.style.backgroundImage.includes('large-')"), await card()];
   await shot('place');
   await run("$('card').close()");
+  await kind('Birds');
+  await row('Hen');
+  await run("$('read').querySelector('audio').load(); $('read').querySelector('audio').preload = 'metadata'");
+  await until("$('read').querySelector('audio').duration > 0");
+  out.sound = await run("const one = $('read').querySelector('figure'); return [one.innerText.trim(), one.lastChild.duration, one.lastChild.autoplay]");
+  await shot('sound');
+  await run("$('card').close()");
   await kind('Conversations');
   await row('Ann');
   out.talk = await card();

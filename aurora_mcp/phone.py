@@ -41,7 +41,8 @@ TEXTS, SCRIPT = 300_000, 12_000  # characters of all that can be read there, and
 STEP, STEPS, ROUND = 1.6, 22, 8  # of a walk: meters between two pictures, how many at most, and those of a look around at its end
 SHAPES = {"utc": "creature", "utp": "placeable", "uti": "item"}  # blueprints that one can look at
 NAME = re.compile(r"[a-z_]\w{0,20}", re.A)
-SILENT = "The user can't hear anything on the phone. Tell them what it is called and like, and that they hear it at their PC."
+CLIPS, HEARD = 12, 6  # sounds on that page, and seconds of one. Each is a file that loads when somebody plays it
+SILENT = "The user can't hear anything on the phone. Tell them what it is called and like, and that they hear it at their PC, or on the page if it is their own or free."
 SAYS = f"""Mobile mode, until they are back. No page opens on the PC.
 - An answer has a line "PHONE: file | words"? Send that file at once: SendUserFile with status proactive, display render, and those words. No such tool? Write the file and the words.
 - preview also names the files of a page for the phone. Put them up as ONE private artifact with publish_files, each "as" its bare name, and send its address. After that update the same one: its slug and
@@ -177,6 +178,7 @@ class Phone:
         self.on, self.camera, self.job, self.only_small = False, None, None, False  # only_small: the hidden page is there for the list on the page
         self.numbers, self.waiting = itertools.count(1), {}
         self.texts = lambda room, long: {}  # the list of all there is gives what can be read, see switcher.Switcher.texts
+        self.clips = lambda most, seconds: {}  # and what can be heard
         self.lines, self.sent = [], set()  # what the agent hasn't heard yet, and the files of the page that it was told of
         self.known, self.turn = {}, threading.RLock()  # {module: its blueprints}
         self.sure = set()  # numbers that the agent was asked about, None: it has read what the user set on the phone, and no preview came since
@@ -390,6 +392,8 @@ class Phone:
             if about.get("read"):
                 return [f"PHONE: {about['title']} can be read on the page for the phone: under \"Everything in your module\", with a tap on its name.", *self.put_up()]
             if about.get("sounds"):
+                if any(title == about.get("title") for title, _ in self.playable().values()):
+                    return [f"PHONE: {about['title']} can be heard on the page for the phone: under \"Everything in your module\", with a tap on its name.", *self.put_up()]
                 return [f"PHONE: {SILENT}"]
             got = self.take(scene, "view", album=True, seconds=ALBUM)
             self.sure = set()
@@ -403,6 +407,12 @@ class Phone:
         return out + self.put_up({"scene": scene, "title": about["title"], "said": words or about.get("said", ""), "number": about.get("number"), "state": about.get("state", ""), "time": int(time.time()),
                                         "photo": got["photo"], "sheets": got["sheets"], "tags": [{**one, **({} if row.get("auto") else {"own": True})} for one, row in zip(names_of(about), about.get("flags") or ())], "names": names_under(about, got["pieces"]), "pieces": got["pieces"],
                                         "inside": bool(about.get("inside")), "ground": about.get("ground") != "none", "places": [place[:5] for place in about.get("places") or ()], "facts": [fact[:2] for fact in about.get("facts") or ()][:8], "notes": (about.get("notes") or [])[:5]})
+
+    def playable(self):
+        try:
+            return self.clips(CLIPS, HEARD)
+        except Exception:  # a broken file in the module costs its sounds, not the page
+            return {}
 
     def put_up(self, preview=None):
         """-> [what the agent does with the page]"""
@@ -439,7 +449,7 @@ class Phone:
             previews.pop()
         kept = {*files(), *(one["file"] for one in rows)}
         for path in self.folder.iterdir():
-            if path.suffix in (".jpg", ".webp", ".js") and path.name not in kept and time.time() - path.stat().st_mtime > 60:  # a younger one was only just taken
+            if path.suffix in (".jpg", ".webp", ".js", ".wav") and path.name not in kept and time.time() - path.stat().st_mtime > 60:  # a younger one was only just taken
                 path.unlink(missing_ok=True)
         stage.keep(self.shelf, json.dumps({"previews": previews, "built": rows}, ensure_ascii=False), same=False)
         data = json.dumps({"previews": [{key: value for key, value in one.items() if key != "pieces"} for one in previews], "built": rows[:BUILT], "all": everything, "time": int(time.time()), "heard": phonetags.Kept(self.page.folder).heard}, ensure_ascii=False).replace("<", "\\u003c")
@@ -448,7 +458,7 @@ class Phone:
 
     def everything(self):
         """({"module", "groups", "tabs", "rows": [[key, tab, title, words, group, whether it is only shown so far, its file if others have the same name, the number of its small picture or -1]], "read": the
-        file with all that can be read, "texts": kinds that are read, "calls": what a user calls each kind, "away": kinds that only the PC can show, "left": rows that had no room}, the names of its files). The page has no way back
+        file with all that can be read, "clips": {key: [[a file, its name, who made it]]} of what can be heard, "texts": kinds that are read, "calls": what a user calls each kind, "away": kinds that only the PC can show, "left": rows that had no room}, the names of its files). The page has no way back
         to this computer, so it is the list as it is now"""
         switch, texts = self.page.folder / "switch", {}
         with contextlib.suppress(Exception):  # a broken file in the module costs its text, not the page
@@ -469,8 +479,15 @@ class Phone:
             read = f"read-{hashlib.sha1(code.encode()).hexdigest()[:8]}.js"
             stage.keep(self.folder / read, code)
             names.append(read)
+        clips = {}
+        for key, (_, some) in self.playable().items():
+            for title, data, by in some:
+                name = f"heard-{hashlib.sha1(data).hexdigest()[:8]}.wav"
+                stage.keep(self.folder / name, data)
+                names.append(name)
+                clips.setdefault(key, []).append([name, title, by])
         return {"module": has["module"], "groups": has["groups"], "tabs": has["tabs"], "across": ACROSS, "down": DOWN, "sheets": small, "side": SIDE, "large": large,
-                "read": read, "texts": has.get("reads", []), "calls": {**switcher.THINGS, **switcher.WORDS}, "away": sorted({row[7] for row in rows if row[7]} - {*has.get("reads", [])}), "left": len(waits) - len(rows),
+                "read": read, "clips": clips, "texts": has.get("reads", []), "calls": {**switcher.THINGS, **switcher.WORDS}, "away": sorted({row[7] for row in rows if row[7]} - {*has.get("reads", [])}), "left": len(waits) - len(rows),
                 "rows": [[key, tab, title, said, group, shown, file, places.get(look, -1)] for key, tab, title, said, group, look, shown, _, file in rows]}, names
 
     def state_of(self, one):

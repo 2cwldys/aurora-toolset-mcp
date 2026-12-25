@@ -129,6 +129,7 @@ section { scroll-margin-top: 8px; }
 #read summary:not(.all) { display: block; }
 #read .below { margin: 6px 0 8px 6px; padding-left: 8px; border-left: 1px solid var(--line); }
 #read pre { margin: 4px 0 0; padding: 10px; overflow: auto; border-radius: 8px; background: var(--field); font: 13px/1.5 ui-monospace, Consolas, monospace; tab-size: 2; }
+#read audio { display: block; width: 100%; height: 48px; margin: 6px 0 16px; }
 #read .found { outline: 2px solid var(--mark); }
 time { color: var(--soft); font-size: 14px; }
 @media (min-width: 860px) { #top { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } }
@@ -699,7 +700,9 @@ time { color: var(--soft); font-size: 14px; }
     $('still').hidden = row.place < 0;
     $('still').replaceChildren(...(row.place < 0 ? [] : [small(row.place, all.side, all.side, all.large)]));
     const parts = (words, more = '') => $('say').replaceChildren(words, element('q', called(row)), more);
-    if (all.away.includes(sort)) parts('Only your PC can show this. Say there: show me ', '.');
+    const heard = all.clips?.[row.key];
+    if (heard) parts('In the chat it is ', '.');
+    else if (all.away.includes(sort)) parts('Only your PC can show this. Say there: show me ', '.');
     else parts('In the chat, say: show me ', '.');
     $('ask').hidden = all.away.includes(sort) || all.texts.includes(sort);
     const asked = () => { $('ask').textContent = wanted.has(row.key) ? 'You asked for it. Take it back' : 'Ask to see it'; };
@@ -712,16 +715,24 @@ time { color: var(--soft); font-size: 14px; }
     };
     if (!$('card').open) $('card').showModal();
     $('card').scrollTop = 0;
+    if (heard) $('read').append(...heard.map(([file, name, by]) => {
+      const one = element('figure');
+      const sound = element('audio', undefined, { controls: true, preload: 'none', src: file });
+      sound.setAttribute('aria-label', name);
+      one.append(element('figcaption', `${name}. ${by}`), sound);
+      return one;
+    }));
     const reads = all.texts.includes(sort);
     if (reads) {
       parts('In the chat it is ', '.');
       $('read').append(element('p', 'Loading'));
-    } else if (row.place < 0) return;
+    } else if (heard || row.place < 0) return;
     const got = (await texts())?.[row.key];
     if (way.at(-1) !== row) return;
     if (got) window.reading($('read'), got, (key) => rows.some((one) => one.key === key), (key) => card(rows.find((one) => one.key === key)), true);
     else if (reads) $('read').replaceChildren(element('p', 'Its text is not on this page. Your PC has it.'));
   }
+  $('card').addEventListener('close', () => { for (const sound of $('read').querySelectorAll('audio')) sound.pause(); });
   $('shut').addEventListener('click', () => $('card').close());
   $('back').addEventListener('click', () => { way.pop(); card(way.pop()); });
   $('card').addEventListener('click', (event) => { if (event.target === $('card') && event.clientY < $('card').getBoundingClientRect().top) $('card').close(); });

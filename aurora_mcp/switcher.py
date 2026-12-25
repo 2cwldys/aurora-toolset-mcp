@@ -4,6 +4,7 @@ The page asks (browser.Browser.wants), a thread of its own answers. It reads the
 themselves, and from a hidden one that takes them one after the other while nothing else is in work. All of it is kept in the folder of the page, so it is there again tomorrow.
 
 What there is to list comes from Kinds. The engine has areas, people, things, and what is read (reading.py); libraries bring theirs with the hook SHOWS, or show one of the engine's with DRAWS."""
+import contextlib
 import hashlib
 import itertools
 import json
@@ -28,9 +29,11 @@ import stage
 import tilebook
 import tryout
 import turns
+import wavebox
 from module_check import LISTS, ModuleCheck, load_gff, plain
 from shelf import Hook
 
+RATE = 16000  # samples a second of a clip for the phone
 SMALL = 240, 160  # dots of a small picture
 CALM = 3  # seconds after a tool, before a small picture is taken
 IDLE = 20  # seconds without a small picture to take, after which the hidden page is closed
@@ -63,6 +66,7 @@ class Kind(NamedTuple):
     drawn: Callable | None = None  # drawn(on, code, title, **more) -> the id of its scene. on: a scenes.Stage; more goes into on.together(...), on.listen(...) or on.written(...)
     drawable: bool = True  # whether it has a small picture
     text: Callable | None = None  # text(on, code, title) -> [reading.part(...)] of what is read and not looked at. Then it needs no drawn, and the phone has it, too
+    clips: Callable | None = None  # clips(on, code, title) -> [(name, a .wav, who made it and its license)] of what can be heard, only what may leave this computer: nothing of the game's
 
 
 class Draw(NamedTuple):
@@ -243,9 +247,11 @@ class Switcher:
         self.made, self.shows = {}, {}  # {what it was drawn from: the id of its scene}, {the id of a scene: (key, look)}
         self.numbers, self.trouble, self.skipped, self.drawing = itertools.count(1), "", set(), ""  # drawing: the key of the row whose small picture is in work
         self.about, self.ties = None, None
-        self.parts = {}  # {look: the parts of its page} of what was read for the phone
+        self.played = {}  # {(key, look, the haks): its clips for the phone}
+        self.parts = {}  # {(key, look): the parts of its page} of what was read for the phone
         self.lock, self.listed = threading.RLock(), None  # listed: (the stamp that the rows are of, whether that is all of them)
         page.wants, page.pictured, camera.texts = self.wanted, self.pictured, self.texts
+        camera.clips = self.clips
 
     @property
     def folder(self):
@@ -288,15 +294,35 @@ class Switcher:
                         out[key] = [reading.part("\n".join(f"{fact[0]}: {fact[1]}" for fact in facts[:8]))]
                     continue
                 try:
-                    parts = self.parts.get(look) or kind.text(on, row.code, row.title)
+                    parts = self.parts.get((key, look)) or kind.text(on, row.code, row.title)
                 except Exception:  # also of a library: the others can be read
                     continue
                 if kind.name not in ("shop", "encounter"):  # their file doesn't say all: what a ware is called
-                    self.parts[look] = parts
+                    self.parts[key, look] = parts
                 parts = [{**one, "code": f"{one['code'][:long]}\n... The rest is at your PC"} if len(one.get("code", "")) > long else one for one in parts]
                 if (size := len(json.dumps(parts, ensure_ascii=False))) <= room:
                     out[key], room = parts, room - size
-            self.parts = {look: parts for look, parts in self.parts.items() if look in {one[2] for one in self.rows.values()}}
+            self.parts = {(key, look): parts for (key, look), parts in self.parts.items() if key in self.rows and self.rows[key][2] == look}
+        return out
+
+    def clips(self, most, seconds):
+        """What the page for the phone can play -> {key: (title, [(name, a .wav, who made it)])}, so many at most, the newest first, each short and light"""
+        out = {}
+        with self.lock:
+            self.whole()
+            on, stamps = self.on(self.state), tilebook.stamps(self.state["haks"])
+            for key, (kind, row, look, _) in self.rows.items():
+                if not kind.clips or most <= 0:
+                    continue
+                if (mark := (key, look, stamps)) not in self.played:
+                    self.played[mark] = some = []
+                    with contextlib.suppress(Exception):  # one that can't be read is only silent
+                        for name, data, by in kind.clips(on, row.code, row.title):
+                            sound = wavebox.fitted(wavebox.read(data), seconds, False, None)
+                            some.append((name, wavebox.written(wavebox.slower(sound, RATE) if sound.rate > RATE else sound), by))
+                if some := self.played[mark][:most]:
+                    out[key], most = (row.title, some), most - len(some)
+            self.played = {mark: some for mark, some in self.played.items() if mark[2] == stamps}
         return out
 
     # ---- what a user calls it ---------------------------------------------------------------------------------------------
