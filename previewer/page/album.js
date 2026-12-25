@@ -13,7 +13,7 @@ const GOOD = 0.72; // how well a sheet is kept: below that, faces blur
 const DARK = 34; // of 255: a picture darker than that gets a little light lent
 const NUMBERED = 16; // so many things get a number, if the user has set none
 const ALIKE = 2; // and so many of one name
-const PARTS = ['head_g', 'torso_g', 'pelvis_g', 'rbicep_g', 'lbicep_g', 'rhand', 'lhand', 'rhand_g', 'lhand_g', 'rshin_g', 'lfoot_g', 'cloak_g'];
+const PARTS = ['head_g', 'torso_g', 'pelvis_g', 'rhand', 'lhand', 'rhand_g', 'lhand_g', 'rshin_g', 'lfoot_g', 'cloak_g'];
 const TELLING = ['pause1 cpause1', 'walk cwalk', 'run crun', 'tlknorm', 'ca1slashl 1hslashl 2hslashl nwslashl 2wslashl plslashl ccloseh bowshot', 'greeting', 'open close2open', 'on off2on', 'cdead kdbckdie die'];
 const game = ({ x, y, z }) => [x, -z, y].map((v) => Math.round(v * 1000) / 1000);
 const short = (v) => Math.round(v * 1000) / 1000;
@@ -99,6 +99,7 @@ export class Album {
     const size = how === 'view' && !scene.tiles && box.y > Math.max(box.x, box.z) * 1.1 ? TALL : PHOTO;
     this.size(size);
     world.view();
+    if (scene.tiles && !scene.eye) this.near([scene.view?.[0] ?? -28, scene.view?.[1] ?? 38]);
     news.show(how === 'news' ? scene.news ?? {} : {});
     news.go();
     news.frame(60); // the flight is over at once, and so is the light around the new things
@@ -131,6 +132,34 @@ export class Album {
     }
   }
 
+  /** Looks at an area from there, as near as all its ground fits in. far: from no nearer than that -> how far away it is. Its box would do, but rooms leave most of it empty */
+  near([side, down], far = 0) {
+    const { world, scene } = this;
+    this.ground ??= new Map();
+    if (!this.ground.has(scene.id)) {
+      this.ground.clear();
+      const points = scene.tiles.flatMap(({ spots }) => spots.flatMap(([x, y, z]) => [[-5, -5, 0], [5, -5, 0], [-5, 5, 0], [5, 5, 0], [0, 0, 3]].map(([a, b, c]) => spot(x + a, y + b, z + c))));
+      this.ground.set(scene.id, [points, new THREE.Box3().setFromPoints(points).getCenter(new THREE.Vector3())]);
+    }
+    const [points, middle] = this.ground.get(scene.id);
+    const { camera, controls } = world;
+    const [turn, tilt] = [side, down].map(THREE.MathUtils.degToRad);
+    const to = new THREE.Vector3(Math.sin(turn) * Math.cos(tilt), Math.sin(tilt), Math.cos(turn) * Math.cos(tilt));
+    const right = new THREE.Vector3(Math.cos(turn), 0, -Math.sin(turn));
+    const up = new THREE.Vector3().crossVectors(to, right);
+    const open = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.95;
+    const way = new THREE.Vector3();
+    const away = points.reduce((most, point) => {
+      way.copy(point).sub(middle);
+      return Math.max(most, way.dot(to) + Math.max(Math.abs(way.dot(right)) / (open * camera.aspect), Math.abs(way.dot(up)) / open));
+    }, far);
+    controls.target.copy(middle);
+    camera.position.copy(middle).addScaledVector(to, away);
+    camera.lookAt(middle);
+    camera.updateMatrixWorld();
+    return away;
+  }
+
   async around(light, fixed) {
     const { world, scene } = this;
     const { frames, columns, size } = scene.tiles ? AREA : THING;
@@ -139,8 +168,9 @@ export class Album {
     const down = scene.tiles ? Math.max(30, scene.view?.[1] ?? 38) : scene.view?.[1] ?? 14;
     const side = scene.view?.[0] ?? -28;
     const sides = Array.from({ length: frames }, (_, n) => side + n * 360 / frames);
-    const far = Math.max(...sides.map((one) => { world.view([one, down]); return world.camera.position.distanceTo(world.controls.target); })); // else it would grow and shrink while it turns
+    const far = Math.max(...sides.map((one) => { if (scene.tiles) return this.near([one, down]); world.view([one, down]); return world.camera.position.distanceTo(world.controls.target); })); // else it would grow and shrink while it turns
     const look = (n) => {
+      if (scene.tiles) { this.near([sides[n], down], far); return; }
       world.view([sides[n], down]);
       const { camera, controls } = world;
       camera.position.sub(controls.target).setLength(far).add(controls.target);
@@ -171,6 +201,7 @@ export class Album {
     if (!mover) return [];
     const there = mover.moves.map(({ name }) => name);
     const first = TELLING.map((names) => names.split(' ').find((name) => there.includes(name))).filter(Boolean);
+    world.lit('day');
     const out = [];
     for (const name of [...new Set([...first, ...sorted(there).known])].slice(0, MOVE.most)) {
       const all = world.models.filter((model) => model.moves.some((move) => move.name === name));

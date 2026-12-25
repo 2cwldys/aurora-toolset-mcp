@@ -58,7 +58,7 @@ def way_through(walker, begin=None):
     [] if nobody can walk there"""
     wide, high = walker.width * 10, walker.height * 10
     grid = max(1.0, math.sqrt(wide * high / 2500))  # so many steps at most: each has to be looked up
-    known = functools.cache(lambda x, y: walker.free(x, y, 0.3) and walker.up(x, y, free=True) is not None)
+    known = functools.cache(lambda x, y: walker.free(x, y, 0.4) and walker.up(x, y, free=True) is not None)
     begin = walker.nearest(*(begin or (wide / 2, 2)), reach=40)
     if not begin:
         return []
@@ -72,7 +72,8 @@ def way_through(walker, begin=None):
             if there not in came and all(known(round(x + (p - x) * part, 2), round(y + (q - y) * part, 2)) for part in ((0.5, 1) if grid < 2 else (0.25, 0.5, 0.75, 1))):
                 came[there] = cell
                 line.append(there)
-    cell, path = max(came, key=lambda one: (math.dist((0, 0), one), one)), []
+    roomy = [cell for cell in came if walker.free(*spot(cell), 1.4)] or [*came]  # not into a corner between barrels: there one only sees the wall
+    cell, path = max(roomy, key=lambda one: (math.dist((0, 0), one), one)), []
     while cell is not None:
         path.append(spot(cell))
         cell = came[cell]
@@ -108,6 +109,14 @@ def names_of(scene):
         what = part if part and not scene.get("area") else thing or house or "this spot"
         out.append({"n": flag.number, "what": what[:1].upper() + what[1:], **({"words": flag.words} if flag.words else {})})
     return out
+
+
+def together(names):
+    """The names of files as short as one can write them: a-{day.webp, night.webp}"""
+    groups = {}
+    for name in names:
+        groups.setdefault(name.rpartition("-")[0], []).append(name.rpartition("-")[2])
+    return ", ".join([*groups.pop("", ()), *(f"{first}-{{{', '.join(ends)}}}" if len(ends) > 1 else f"{first}-{ends[0]}" for first, ends in groups.items())])
 
 
 def of_blueprints(files):
@@ -202,10 +211,10 @@ class Phone:
         return {"photo": self.moved(f"{scene}-photo.jpg") if photo else "", "sheets": sheets}
 
     def moved(self, name):
-        """Takes a picture out of the folder of the page -> its name, or "" """
+        """Takes a picture out of the folder of the page -> its new name, or "". A short one, for the agent reads all of them: the end of a scene's id is enough"""
         try:
-            (self.page.folder / "albums" / name).replace(self.folder / name)
-            return name
+            (self.page.folder / "albums" / name).replace(self.folder / (short := "-".join(name.split("-")[-2:])))
+            return short
         except OSError:
             return ""
 
@@ -282,8 +291,8 @@ class Phone:
             new, gone = [name for name in names if name not in self.sent or name == "index.html"], sorted(self.sent - {*names})
             first, self.sent = not self.sent, {*names}
         size = sum((self.folder / name).stat().st_size for name in names) / 2**20
-        text = f"PHONE PAGE in {self.folder} ({size:.1f} MB), title {TITLE!r}: {', '.join(names)}."
-        return [*out, text if first else f"{text} Is it up already? Then update the same artifact with only {', '.join(new)}{', and remove ' + ', '.join(gone) if gone else ''}."]
+        text = f"PHONE PAGE in {self.folder} ({size:.1f} MB), title {TITLE!r}: {together(names)}."
+        return [*out, text if first else f"{text} Is it up already? Then update the same artifact with only {together(new)}{', and remove ' + together(gone) if gone else ''}."]
 
     @property
     def shelf(self):
