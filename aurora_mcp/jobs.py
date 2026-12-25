@@ -17,7 +17,6 @@ import colors
 import content
 import creatures
 import dialogs
-import faces
 import footprint
 import furniture
 import gameplay
@@ -1195,7 +1194,7 @@ class Jobs:
 
     def called_so(self, area, name, rows):
         """The rows (name, ...) of what stands in an area that have this name. If none has, the buildings that libraries take for the word: for "tavern" the inn that stands there"""
-        if hits := best(rows, [name], lambda row: row[:1]):
+        if (hits := best(rows, [name], lambda row: row[:1])) or f"{area}.are" not in self.drv.check.files():
             return hits
         land, kin = self.land(area), {}
         while (entry := next(filter(None, (alike(land, name, [{"name": one} for one in kin]) for alike in ALIKE)), None)) and (one := land.set.groups[entry["group"]]["name"]) not in kin:
@@ -1971,7 +1970,7 @@ class Jobs:
 
     def portrait(self, wish):
         """Its picture, by its name or number in portraits.2da"""
-        _, row = faces.picture_row(wish, self.haks())
+        _, row = creatures.picture_row(wish, self.haks())
         self.do("tab", tab="Basic")
         self.do("button", text="bPortrait")
         self.expect("TdlgPortrait")
@@ -1988,7 +1987,7 @@ class Jobs:
 
     def voice(self, wish):
         """Its voice, by its name in the toolset ("Human, Male, Guard, Gruff"), its number in soundset.2da, or words that only one has"""
-        _, name = faces.voice_row(wish, self.haks())
+        _, name = creatures.voice_row(wish, self.haks())
         self.do("tab", tab="Advanced")
         self.do("button", text="bEditSoundSet")
         self.expect("TdlgSoundSetSelect")
