@@ -3506,9 +3506,25 @@ endnode
             job.next_to(area, "Inn")
         stands.append({"name": "Well", "covers": [(1, 1)]})
         with self.assertRaisesRegex(ValueError, "2 that fit"):
-            job.next_to(area, "Well")
+            job.meant(area, "Well")
+        job.notes = []  # three fishermen "next to Boat" where three boats lie: one of the calls was refused, and then none of them stood anywhere
+        self.assertEqual({job.next_to(area, "Well") for _ in range(2)}, {job.next_to(area, "Well", 5, 5), job.next_to(area, "Well", 15, 15)})
+        self.assertRegex(job.notes[0], r"2 are called 'Well': \(5, 5\), \(15, 15\) m. The one at .* was taken, with the least beside it")
         self.assertEqual(job.next_to(area, "Well", 16, 16)[0] < 10 or job.next_to(area, "Well", 16, 16)[1] < 10, True)
         self.assertEqual([job.next_to(area, f"Well at {spot}") for spot in ("4, 5", "15, 15")], [job.next_to(area, "Well", 5, 5), job.next_to(area, "Well", 15, 15)])  # the one that is there
+
+    def test_next_to_the_pier_is_the_edge_of_the_water(self):
+        work = jobs.Jobs(self.drv, None, None)
+        self.drv.check = mock.Mock(files=lambda: {"a.are": b""})
+        corner = {(x, y): ("Water" if x > 2 else "Cobble", 0) for x in range(5) for y in range(5)}
+        with mock.patch.multiple(work, land=lambda area: mock.Mock(corner=corner), all_in=lambda *_: [("Boat", (45, 45, 0, (0, 0, 1, 1)))], called_so=lambda *_: [], middle_of_room=lambda *_: None):
+            self.assertEqual([work.meant("a", name)[:2] for name in ("Pier", "the wooden dock", "water's edge")], [(25, 20)] * 3)
+            self.assertIn("Nothing is called Pier, so the edge of the water was taken, (25, 20) m", work.notes)
+            with self.assertRaisesRegex(ValueError, "Nothing in a is called 'Lighthouse'"):
+                work.meant("a", "Lighthouse")
+            corner.update({at: ("Cobble", 0) for at in corner})
+            with self.assertRaisesRegex(ValueError, "Nothing in a is called 'Pier'"):
+                work.meant("a", "Pier")
 
     def test_what_furnish_calls_a_thing_finds_it(self):
         stands = lambda code, name, x: gff.Struct(9, Tag=gff.CExoString(code.upper()), LocName=gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): name}), TemplateResRef=gff.ResRef(code), X=gff.Float(x), Y=gff.Float(5), Bearing=gff.Float(0))

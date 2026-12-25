@@ -56,6 +56,7 @@ KINDS = {"creature": ("tbCreatures", "Creatures"), "door": ("tbDoors", "Doors"),
 
 COMPASS = {"north": 0, "northwest": 45, "west": 90, "southwest": 135, "south": 180, "southeast": 225, "east": 270, "northeast": 315}  # degrees as the toolset counts them
 SUNKEN = {"rock", "statue", "great statue", "fish", "plant", "skeleton", "bones", "skulls", "treasure", "mushrooms", "crystal", "pedestal", "fountain"}  # what may be meant to lie or stand in deep water
+WATERSIDE = re.compile(r"(?:(?:the|a|an|wooden|old|stone|fishing)\s+)*(?:piers?|docks?|quays?|whar(?:f|fs|ves)|jett(?:y|ies)|shores?|banks?|harbou?rs?|waterfront|waterside|sea|lake|river|pond|water)(?:['’]?s? edge)?", re.I)
 CAME = "Doors came along: "
 LOOKS = {"scale": "eScale", **{f"{word} {axis}": f"e{word.capitalize()}{axis.upper()}" for word in ("rotation", "translation") for axis in "xyz"}}
 NOT_STILL = "{}: not static any more, for the game can't scale or tilt static scenery"
@@ -1272,11 +1273,21 @@ class Jobs:
 
     def next_to(self, area, name, x=None, y=None, room=walk.ROOM):
         """A free spot beside a building or object, on the side of the middle of the area if there is one"""
-        return self.ground(area).beside(self.meant(area, name, x, y), room)[0]
+        return self.ground(area).beside(self.meant(area, name, x, y, spread=True), room)[0]
 
-    def meant(self, area, name, x=None, y=None, ground=None):
+    def at_water(self, area):
+        """The middle of the shore that is nearest to the middle of an area, or None: for "next to the pier" where no pier has that name"""
+        if f"{area}.are" not in self.drv.check.files():
+            return None
+        land = self.land(area)
+        wet = {at for at, (name, _) in land.corner.items() if "water" in name.lower()}
+        middle = [max(at[axis] for at in land.corner) / 2 for axis in (0, 1)]
+        shore = [(x + dx / 2, y + dy / 2) for x, y in wet for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if (x + dx, y + dy) in land.corner and (x + dx, y + dy) not in wet]
+        return tuple(TILE * v for v in min(sorted(shore), key=lambda at: math.dist(at, middle))) if shore else None
+
+    def meant(self, area, name, x=None, y=None, ground=None, spread=False):
         """The building or object of this name, as (x, y, turn, its ground). ground: what will stand there, too. With it nobody can be asked any more: of several
-        with this name the newest counts"""
+        with this name the newest counts. spread: the one with the least around it, so that three fishermen at three boats stand at one each"""
         middle = middle_of
         name, *spot, _ = whereto.handle(name)
         x, y = (x, y) if spot[0] is None else spot
@@ -1289,6 +1300,9 @@ class Jobs:
         if not hits and (room := self.middle_of_room(area, name)):
             self.notes.append(f"{name} is a room and no thing, so its middle was taken, ({room[0]:.0f}, {room[1]:.0f}) m")
             return *room, 0, (-0.5, -0.5, 0.5, 0.5)
+        if not hits and WATERSIDE.fullmatch(name.strip()) and (shore := self.at_water(area)):
+            self.notes.append(f"Nothing is called {name}, so the edge of the water was taken, ({shore[0]:.0f}, {shore[1]:.0f}) m")
+            return *shore, 0, (-0.5, -0.5, 0.5, 0.5)
         if not hits:
             every = sorted({n for n, _ in boxes if n})
             if len(every) > SOME:
@@ -1298,6 +1312,15 @@ class Jobs:
         if len(hits) > 1 and ground and (x is None or y is None):
             self.notes.append(f"{len(hits)} are called {name!r}. The one at ({middle(hits[-1][1])[0]:.0f}, {middle(hits[-1][1])[1]:.0f}) m was taken")
             hits = hits[-1:]
+        if len(hits) > 1 and spread and (x is None or y is None):
+            self.chosen = getattr(self, "chosen", None) or collections.Counter()  # what this call has placed is in no file yet
+            those, near = [box for _, box in hits], collections.Counter(min((box for _, box in hits), key=lambda box: math.dist(middle(box), middle(one))) for one in {one for _, one in boxes}
+                                                                       if min(math.dist(middle(box), middle(one)) for _, box in hits) < TILE)
+            box = min(those, key=lambda box: near[box] + self.chosen[area, box])
+            self.chosen[area, box] += 1
+            self.notes.append(f"{len(hits)} are called {name!r}: " + ", ".join(f"({middle(b)[0]:.0f}, {middle(b)[1]:.0f})" for b in those)
+                              + f" m. The one at ({middle(box)[0]:.0f}, {middle(box)[1]:.0f}) m was taken, with the least beside it. For another give x and y as well")
+            return box
         if len(hits) > 1 and (x is None or y is None):
             raise ValueError(f"{area} has {len(hits)} that fit {name!r}: " + ", ".join(f"{n} at ({middle(b)[0]:.0f}, {middle(b)[1]:.0f}) m" for n, b in hits)
                              + ". Nothing was placed. Give x and y in meters as well: the nearest one counts.")
