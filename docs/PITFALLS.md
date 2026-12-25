@@ -35,6 +35,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A part of a body is silver in the toolset** (`modelbox.py`): its picture has another name than its model. See the guide.
 
 ## The user's words
+- **A small word is told as one that nobody could use** (`people.py`): "Not used: 'in'" makes a small model try again. What means nothing alone stands in one list, `IDLE`, for all readers of a
+  sentence.
 - **One person becomes two** (`people.py`): "King Aldric, an old king with a white beard" is a name, and then who that is.
 - **"She says 'Eat!'" makes a man** (`dialogs.py`): the line to say was taken out together with the word before it. Only the line goes, the rest tells who it is.
 - **The first word that sounds like a place wins** (`insides.py`): "the street before the tavern" was built as a tavern, a harbor tavern as a harbor. What stands before, behind and outside of something decides.

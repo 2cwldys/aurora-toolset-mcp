@@ -575,7 +575,7 @@ def known(look):
     """-> (the words that are a color, [the others])"""
     words = look.replace("grey", "gray").split()
     colored = [w for n, w in enumerate(words) if w in shades() or re.fullmatch(r"#[0-9a-f]{6}", w)]
-    return color_of(" ".join(colored)), [w for w in words if w not in colored and w not in ("and", "the", "a", "an", "of", "colored", "very", "big", "large", "simple", "plain", "own", "his", "her")]
+    return color_of(" ".join(colored)), [w for w in words if w not in colored and not re.fullmatch(IDLE, w)]
 
 
 class Sentence:

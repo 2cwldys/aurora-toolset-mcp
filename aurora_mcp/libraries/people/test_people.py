@@ -111,7 +111,7 @@ class People(base.WithToolset):
     def test_what_every_robe_is_needs_no_word(self):
         who = self.society()
         for words in ("a long flowing crimson robe", "a crimson silk robe", "a silken robe", "a flowing, long black robe"):
-            self.assertEqual(who(f"an old king in {words}").unused, [], words)
+            self.assertEqual((who(f"an old king in {words}").unused, who(f"in {words}").unused), ([], []), words)  # also when somebody who is there gets it
         self.assertEqual(who("a woman with long hair and a blue robe").wears, who("a woman with long hair and a long blue robe").wears)
 
     def test_a_king_gets_his_crown(self):
