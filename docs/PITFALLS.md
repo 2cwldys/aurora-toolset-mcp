@@ -44,6 +44,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **An own sword that comes before the first area of a module is made twice, and its hak keeps the files of the first** (`jobs.py`): after the yes the hak was written, then `brought` asked where
   players begin in the new area, and there was none ("list index out of range"). Then each step was made once more, with the next free numbers. Taking somebody from another module into an empty one
   failed the same way. Without any area `brought` writes into the closed module now. Tests: class `Empty` in `test_whole.py`.
+- **A statue is called `thorn` when it is made at once, and `thorn2` when it was shown first** (`sculpting/studio.py`): it left out the files of its own hak when it asked which names are taken, so a
+  sword Thorn in there could lose its pictures to it. Whatever lies in the hak counts. Test: `test_one_called_like_a_sword_gets_files_of_its_own`.
 
 ## On paper, kept results and tests
 - **A kept result can't be made, and alone it is green**: the branch was changed while the check ran, by a merge or by putting commits together. Wait for the check, or let it run on a copy of the
