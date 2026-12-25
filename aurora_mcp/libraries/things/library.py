@@ -3,5 +3,8 @@ them, maker.py understands the words, workshop.py makes the files"""
 import workshop
 from shelf import MAKERS, Library
 
-here = Library(__file__, "1.0", "new placeables from a plain sentence, without Blender: shapes, materials, patterns, writing on them, larger ones from parts")
+here = Library(__file__, "1.0", "new placeables from a plain sentence, without Blender: shapes, materials, patterns, writing on them, larger ones from parts",
+               tries=[("a storeroom with a box of dark wood with iron corners and the word SALT on its lid", {
+                       "a box of its own": lambda old, new: any(one["own"] for one in new.things),
+                       "inside": lambda old, new: any(map(new.inside, new.areas))})])
 MAKERS.append(workshop.MAKER)

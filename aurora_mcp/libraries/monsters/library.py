@@ -6,7 +6,10 @@ import monsters
 from shelf import Library, bench
 
 here = Library(__file__, "1.0", "a new monster, animal or person with a body, colors, movements or sounds of its own, on the bones of one of the game",
-               words=r"\b(?:(?:new|custom|own) (?:monster|creature|animal|beast)s?|monster that)\b")
+               words=r"\b(?:(?:new|custom|own) (?:monster|creature|animal|beast)s?|monster that)\b",
+               tries=[("a dark cave with a monster of its own: a wolf with green scales that is twice as large as others", {
+                       "the wolf": lambda old, new: bool(new.who(".*wolf")),
+                       "inside": lambda old, new: any(map(new.inside, new.areas))})])
 
 
 @here.tool(sees=lambda **values: bench.seen_in_hak(make_monster, **values), in_hak=True, whole=True)

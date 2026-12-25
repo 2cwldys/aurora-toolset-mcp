@@ -5,7 +5,12 @@ import living
 import scenes
 from shelf import LIVES, Library, Life
 
-here = Library(__file__, "1.0", "where people sit, stand and walk, what they do by day and at night, and doors that lead nowhere yet")
+here = Library(__file__, "1.0", "where people sit, stand and walk, what they do by day and at night, and doors that lead nowhere yet",
+               tries=[("a tavern where two guests sit at a table and drink, and a maid sweeps the floor", {
+                       "two guests": lambda old, new: len(new.who(".*(?:guest|patron)")) >= 2,
+                       "a maid": lambda old, new: bool(new.who(".*maid")),
+                       "a table": lambda old, new: bool(new.what(".*table")),
+                       "nobody stands in somebody else": lambda old, new: bool(new.people) and not new.heaped()})])
 LIVES.append(Life(living.heard, living.without, living.lived, living.unbarred))
 jobs.FINISHES.append(living.finish)
 scenes.POSERS.append(living.pose_of)

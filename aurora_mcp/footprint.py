@@ -15,6 +15,7 @@ SIGN = b"Aurora toolset MCP"
 FIELDS = "Comment", "Comments"  # of blueprints, of areas
 settings.KNOWN["version line"] = ({"on": "a short line in the comment of what is made or changed: the update, the library and the day", "off": "nothing is written there"}, "Seeing later which version made something")
 working = [""]  # "weapons 1.0" while a library works, the last one counts
+worked = {}  # {"rooms 1.0": True} of each library that did something in this call of a tool, in their order: a file keeps only the last one
 
 
 @functools.cache
@@ -24,9 +25,30 @@ def update():
 
 
 @contextlib.contextmanager
-def by(library):
-    """While a library makes something. None: the engine itself"""
+def by(library, counts=True):
+    """While a library makes something. None: the engine itself. The outermost one begins a call. counts=False: whether it did anything is seen afterwards, see did"""
+    if len(working) == 1:
+        worked.clear()
     working.append(f"{library.name} {library.version}" if library else "")
+    if counts:
+        did()
+    try:
+        yield
+    finally:
+        working.pop()
+
+
+def did():
+    """The library that works now did something in this call"""
+    if working[-1]:
+        worked.pop(working[-1], None)  # again: then it is the last one
+        worked[working[-1]] = True
+
+
+@contextlib.contextmanager
+def by_the_last():
+    """While the engine writes what a library planned: the last one that did something in this call"""
+    working.append(working[-1] or next(reversed(worked), ""))
     try:
         yield
     finally:

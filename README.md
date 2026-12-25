@@ -324,6 +324,25 @@ Leave the page open: after each step it shows the area as it is now, with everyt
 
 <img src="docs/images/unify.webp" alt="Unify your passion with the machine. Build worlds unlike ever before. A white-haired spellblade in a purple robe stands below an arcane machine of gears and runes; two rays of light strike his temples, and his eyes begin to glow" width="100%">
 
+## 🌍 One world, one look
+
+Say once what your world is like, in your own words:
+
+> *"It's a cold northern kingdom. Guards wear black and silver. Dark oak, black iron and deep red banners. No elves."*
+
+From then on, everything you leave open fits into it.
+
+| You ask for | You get |
+|---|---|
+| *"a village"* | 🏔️ A village in the snow |
+| *"a guard"* | 🛡️ A guard in black and silver |
+| *"a chest"* | 🧰 Dark oak, bound in black iron |
+| *"an elven bard"* | ✋ A question first |
+
+What you say in a wish always counts more: *"a guard in red"* is red.<br>
+A place can have rules of its own: *"in the harbor, guards wear blue"*.<br>
+It is still there next week, for Claude and for the local agent.
+
 ## 🦇 Caves, castles and houses
 
 <img src="docs/images/caves.jpg" alt="Six insides as a player sees them: an old mine with a lake, a crypt in red light, a tavern, a bridge over a chasm in the Underdark, a slope up to a ledge there, and the hall of a castle" width="100%">

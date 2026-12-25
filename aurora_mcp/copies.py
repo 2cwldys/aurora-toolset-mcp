@@ -127,9 +127,9 @@ def ago(words, now=None):
     if hit := re.fullmatch(r"(an?|half an?|\d+(?:\.\d+)?)\s*(min|hour|day|h|m|d)\w*", words):
         much = {"a": 1, "an": 1, "half a": 0.5, "half an": 0.5}.get(hit[1]) or float(hit[1])
         return now - much * {"m": 60, "h": 3600, "d": 24 * 3600}[hit[2][0]]
-    if hit := re.fullmatch(r"(?:(\d{4})-(\d\d)-(\d\d)[ t]+)?(\d{1,2}):(\d\d)(?::\d\d)?", words):
+    if hit := re.fullmatch(r"(?:(\d{4})-(\d\d)-(\d\d)[ t]+)?(\d{1,2}):(\d\d)(?::(\d\d))?", words):
         day = [int(part) for part in hit.groups()[:3]] if hit[1] else time.localtime(now)[:3]
-        when = time.mktime((*day, int(hit[4]), int(hit[5]), 59, 0, 0, -1))
+        when = time.mktime((*day, int(hit[4]), int(hit[5]), int(hit[6] or 59), 0, 0, -1))
         return when - 24 * 3600 if not hit[1] and when > now + 60 else when
     return None
 

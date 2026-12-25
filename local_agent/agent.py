@@ -58,9 +58,11 @@ WHOLE_JOBS = {"open_module", "new_area", "furnish", "place", "set_properties", "
 YES = re.compile(r"\b(yes|yep|yeah|yup|sure|ok|okay|perfect|great|good|nice|exactly|go ahead|go for it|(?:do|make|build|take|keep|use) (?:it|this|that|them)|(?:like|love) (?:it|this|that|them))\b", re.I)
 BUT = re.compile(r"\b(no|not|nope|don'?t|instead|but|except|rather|change|different|wait|stop|less|more|without|first|\w+er)\b|\?", re.I)  # with one of these it is no plain yes
 UNASKED = "NOTHING WAS MADE YET."  # so the server begins if nobody said yes to a preview
+SHALL_I = "Shall I make it as the preview shows it?"
 ASKS = re.compile(r"^\W*(?:what|which|who|where|why|when|how|is|are|was|were|does|did|do you)\b", re.I)  # a question, and no wish
 MENDS = 3              # so many things it may change after it looked at what it made
 SMALL = 28000          # tokens: a model that holds fewer gets one picture instead of two
+WARNED = 700            # characters about what went wrong here before
 TRIED = 3              # so often a job is begun again by itself after a question of the toolset cut it off
 NUDGES, HARD = 2, 2    # so often it is told to go on. So many failures of a tool in a row, and it hears all about the tool
 TAGS = re.compile(r"\b(?:tag|flag)(?:s|ged)?\b|#\d", re.I)
@@ -316,7 +318,7 @@ WORDS = {"more_tools": "Takes out more tools: {group}", "furnish": "Furnishes {a
          "click_world": "Places it in the area", "fit_view": "Brings {area} into view", "move_camera": "Moves the camera: {move}",
          "place": "Places things in {area}", "make_thing": "Makes {what}", "make_person": "Makes {name} {who}", "preview": "Shows {what} {area} in the browser", "make_it": "Makes what the preview showed", "look_at_tags": "Looks at your tags",
          "show_in_game": "The running game: {how} {haks}", "make_release": "Packs the module for others {version}",
-         "prefer": "Keeps in mind: {what} {choice}", "color_chart": "Looks at the colors for {what}", "set_properties": "Settings of {what}", "new_area": "New area {name} {rooms} {inside_of}",
+         "prefer": "Keeps in mind: {what} {choice}", "world": "The palette of your world: {says}", "color_chart": "Looks at the colors for {what}", "set_properties": "Settings of {what}", "new_area": "New area {name} {rooms} {inside_of}",
          "shape_terrain": "Shapes the ground of {area}", "where_fits": "Looks where {what} fits in {area}", "area_map": "Reads the map of {area}",
          "list_tilesets": "Looks through the tilesets", "review_area": "Looks over the finished area {area}", "describe_tiles": "Looks at what tiles show", "describe_tileset": "Looks at the tileset {tileset}",
          "link_areas": "Links {tag} with {to_tag}", "find_blueprints": "Looks for {contains}",
@@ -412,6 +414,7 @@ class Agent:
         self.stop = stop or threading.Event()   # set by Esc and by the panic key
         self.box = Toolbox(tools)
         self.names = self.box.names
+        self.worked = []  # the libraries that did something in the last call
         self.since = []  # what the user said since the last preview: only their own yes makes it
         self.looks = os.environ.get("AURORA_LOOK", "on") != "off"
         self.followed = False  # the page in the user's browser was opened
@@ -429,6 +432,7 @@ class Agent:
 
     def new(self, messages=()):
         self.box.close()
+        self.warned = False
         self.messages = [{"role": "system", "content": rules(self.box.rules) + (REMINDER if self.model.tags else "")}, *messages]
 
     async def shorten(self):
@@ -502,6 +506,7 @@ class Agent:
 
     async def call(self, name, args):
         """-> (text, [picture], did it work?)"""
+        self.worked = []
         if not isinstance(args, dict):
             return "The arguments must be a JSON object.", [], False
         if name == "more_tools":
@@ -524,7 +529,7 @@ class Agent:
         try:
             answer = await self.client.call_tool(name, args)
             if name == "make_it" and answer.is_error and UNASKED in written():  # no model decides that
-                if not await self.confirm("Shall I make it as the preview shows it?"):
+                if not await self.confirm(SHALL_I):
                     return "The user said no, so nothing was made. Ask what should be different, and preview again.", [], False
                 answer = await self.client.call_tool(name, {**args, "user_said": "yes"})
         except Exception as err:  # the server's own errors come back as answers; this is a broken connection or bad arguments
@@ -532,6 +537,7 @@ class Agent:
             return f"The call failed: {err}", [], False
         if name == "preview":
             self.since = []
+        self.worked = ((getattr(answer, "meta", None) or {}).get("aurora") or {}).get("worked", [])  # the libraries that did something in it, for the list of proven.py
         text, fine = self.for_phone(written()), not answer.is_error
         if not fine and text:  # nothing the user has to do anything about: the model reads it and does it another way
             why = re.sub(r"^\w+(?:Error|Exception|Problem): ", "", text.removeprefix(f"Error executing tool {name}: "))
@@ -675,6 +681,18 @@ class Agent:
                 self.screen.enter(text)
             await asyncio.sleep(0.3)
 
+    async def pitfalls(self):
+        """What went wrong on this computer with the tools it has in front, once in a talk, before it goes wrong again. -> a few hundred characters, or \"\""""
+        if self.warned or self.fast or "guide" not in self.names:
+            return ""
+        self.warned = True
+        with contextlib.suppress(Exception):
+            answer = await self.client.call_tool("guide", {"topic": " ".join(["pitfalls", *sorted(tool["function"]["name"] for tool in self.tools)])})
+            said = "\n".join(c.text for c in answer.content if c.type == "text")
+            if not answer.is_error and said.startswith("- "):
+                return f"\n(No wish, only a warning. This went wrong here before:\n{said[:WARNED]})"
+        return ""
+
     async def work(self, wish):
         """One request, until the model answers in words or the user stops it."""
         self.busy = True
@@ -685,7 +703,7 @@ class Agent:
         try:
             if await self.pace(wish, self.fast_next):
                 self.messages[-1]["content"] += FAST_NOTE
-            await self._work()
+            await self._work(await self.pitfalls())
         except Stopped:
             self.close_calls()
             self.asks = True  # perhaps: the call that was stopped may have come to a question
@@ -752,8 +770,10 @@ class Agent:
             for call in (self.messages[at].get("tool_calls") or [])[sum(m["role"] == "tool" for m in self.messages[at:]):]:
                 self.messages.append({"role": "tool", "tool_name": call["function"]["name"], "content": "Stopped by the user."})
 
-    async def _work(self):
+    async def _work(self, warning=""):
+        """warning: goes behind the wish, and is no part of it"""
         job, last, again, garbled, nudged = Job(self.messages[-1]["content"], self.box.parts, self.box.livelier(self.messages[-1]["content"]), self.box.whole), None, 0, 0, 0
+        self.messages[-1]["content"] += warning
         for _ in range(STEPS):
             await self.shorten()
             first = True
