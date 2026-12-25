@@ -285,6 +285,18 @@ class Places(World):
         king, *knights = [spot_of(entry) for entry, _ in self.people()][:3]
         self.assertTrue(all(math.dist(king, one) < 6 for one in knights), (king, knights))
 
+    def test_the_main_throne_is_looked_for_in_the_room_with_a_throne(self):
+        """The king stood in the kitchen, and two thrones in the dining hall"""
+        act = lambda what: SimpleNamespace(what=what, do="sit")
+        part = SimpleNamespace(trade="ruler")
+        self.assertEqual(living.roles_for(part, act("main throne")), living.roles_for(part, act("throne")))
+        self.assertIn("throne", living.roles_for(part, act("main throne")))
+        self.assertEqual(living.roles_for(part, act("unicorn")), ())
+
+    def test_who_only_plays_makes_music(self):
+        for said, what in (("a bard, plays", "play"), ("a bard who plays for the guests", "play"), ("a bard who plays by the fire", "play"), ("a man who plays cards", "")):
+            self.assertEqual(doing.understood(said)[1].day.do if doing.understood(said)[1].day else "", what, said)
+
     def test_without_a_throne_the_next_best_and_it_is_told(self):
         plan, area, layout, _ = self.hall("a plain tavern")
         said = self.settle(plan, area, ("the king sits on the throne", "noble", 1, "King"))

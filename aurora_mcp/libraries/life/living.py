@@ -74,8 +74,10 @@ def unseen_seat(tag, seat, z, haks):
 def roles_for(part, act):
     """The furniture that this one needs, the best first"""
     if act and act.what:
-        said = re.sub(r"(?<=[^s])s$", "", act.what)
-        return company.SAME.get(said) or next(((role,) for role, known in furniture.CALLED.items() if re.fullmatch(known, act.what)), ())
+        for words in filter(None, (act.what, act.what.partition(" ")[2])):  # the main throne is a throne, as in company.without_its_first_word
+            if found := company.SAME.get(re.sub(r"(?<=[^s])s$", "", words)) or next(((role,) for role, known in furniture.CALLED.items() if re.fullmatch(known, words)), ()):
+                return found
+        return ()
     do = act.do if act else ""
     if do == "sleep":
         return company.NIGHTLY["sleep"]
@@ -95,7 +97,7 @@ def where(plan, area, ground, parts, acts, things):
         def worth(n, part, act):
             wanted, called = roles_for(part, act), act.what if act and not re.fullmatch(rf"{company.DOOR}|{doing.ROOMS}", act.what) else ""
             best = next((3 - 0.3 * k for k, role in enumerate(wanted) if seen[n][role]), 0)
-            return best + 3 * any(whereto.fits(called, name) and (int(x // TILE), int(y // TILE)) in every[n] for name, x, y in named if called)
+            return best + 3 * any((whereto.fits(called, name) or " " in called and whereto.fits(called.partition(" ")[2], name)) and (int(x // TILE), int(y // TILE)) in every[n] for name, x, y in named if called)
         most = max(every, key=lambda n: (round(sum(worth(n, part, act) * part.wish.many for part, act in zip(parts, acts)), 2), sum(seen[n].values()) > 0, len(every[n]), -n))
         out = []
         for part, act in zip(parts, acts):

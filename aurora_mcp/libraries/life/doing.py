@@ -57,7 +57,8 @@ VERBS = {
     "worship": r"worship(?:s|p?ing)?|chant(?:s|ing)",
     "pray": r"pray(?:s|ing)?|kneel(?:s|ing)?|meditat(?:es?|ing)",
     "read": r"read(?:s|ing)?(?= (?:an?|the|his|her|in|from|at|some|by|old)\b|\s*(?:[,.]|$|and\b))|stud(?:ies|ying)",
-    "play": r"play(?:s|ing) (?:(?:the|an?|his|her|some|on|for|sad|old|merry) ?)*(?:music|lutes?|harps?|flutes?|drums?|songs?|tunes?|instruments?|fiddles?|pipes?)|sing(?:s|ing)|mak(?:es|ing) music",
+    "play": r"play(?:s|ing) (?:(?:the|an?|his|her|some|on|for|sad|old|merry) ?)*(?:music|lutes?|harps?|flutes?|drums?|songs?|tunes?|instruments?|fiddles?|pipes?)|sing(?:s|ing)|mak(?:es|ing) music"
+            r"|play(?:s|ing)(?=\s*(?:[,.;]|$)|\s+(?:for|by|at|near|beside|next to|before|in|on|and)\b(?! (?:an?|the|his|her|some) (?:lute|harp|flute|drum|fiddle|pipe)))",  # a bard who only "plays"
     "beg": r"beg(?:s|ging)(?: for (?:coins?|money|food|alms))?",
     "rest": r"rest(?:s|ing)?(?= )|sit(?:s|ting)? on the (?:floor|ground)|lounges?|lounging",
     "talk": r"talk(?:s|ing)?|chat(?:s|ting)?|gossip(?:s|ing)?|convers(?:es?|ing)|speak(?:s|ing)?(?= (?:with|to)\b)|argu(?:es?|ing)|discuss(?:es|ing)?|whisper(?:s|ing)?(?= (?:with|to)\b)|debat(?:es?|ing)",
