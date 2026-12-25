@@ -25,8 +25,10 @@ from PIL import Image
 
 import aurora_mcp
 import browser
+import changes
 import doll
 import flags
+import following
 import hakbox
 import jobs
 import land
@@ -474,8 +476,8 @@ class Scenes(Tried):
         self.assertEqual(self.stage().placeable({"Appearance": 0}, "Altar").notes, [])  # the game's own are as they are
 
 
-class Plans(Tried):
-    """Areas that only exist as a plan"""
+class Planned(Tried):
+    """With a plan of a module, a tileset, a barrel and a goblin"""
     def setUp(self):
         super().setUp()
         self.set = hills()
@@ -488,6 +490,9 @@ class Plans(Tried):
     def placed(self, area, word):
         return jobs.load_gff(self.plan.drv.check.files()[f"{area}.git"])[0].get(word, [])
 
+
+class Plans(Planned):
+    """Areas that only exist as a plan"""
     def test_a_new_area_is_planned_by_the_rules_of_the_toolset(self):
         area = self.plan.new_area("Old Mill", self.set, 6, 5)
         self.assertEqual((area, self.plan.shown(area)), ("oldmill", "Old Mill"))
@@ -749,6 +754,46 @@ class Pages(Tried):
         self.assertEqual([self.scene("a-1")[key] for key in ("state", "where")], ["made", "the working copy mill_agent.mod"])
         page.made("gone-1")  # it was tidied away, and nobody minds
 
+    def test_an_open_page_follows_but_a_question_stays(self):
+        page = self.browser(opens=lambda url: self.reader(url) or True)
+        (self.folder / "scenes").mkdir(parents=True, exist_ok=True)
+        page.follow("a-0")  # nobody looks
+        with mock.patch.object(browser, "in_the_way", lambda: ""):
+            page.show("a-1")
+        told = []
+        with mock.patch.object(page, "tell", lambda **what: told.append(what)):
+            page.follow("a-2")
+            self.assertEqual((told.pop(), page.scene), ({"show": "a-2", "live": True}, "a-2"))
+            stage.keep(self.folder / "scenes" / "a-2.json", '{"id": "a-2", "state": "preview"}')
+            page.follow("a-3")
+            self.assertEqual((told.pop(), page.scene, page.news), ({"news": "a-3"}, "a-2", "a-3"))
+            page.says("no light")
+            self.assertEqual(told.pop(), {"notice": "no light"})
+        page.tell(show="a-3")  # the user goes there with the button
+        for _ in range(200):
+            if page.scene == "a-3":
+                break
+            time.sleep(0.01)
+        self.assertEqual((page.scene, page.news), ("a-3", ""))
+        page.answered.add("a-2")
+        page.scene = "a-2"
+        with mock.patch.object(page, "tell", lambda **what: told.append(what)):
+            page.follow("a-4")
+        self.assertEqual(told, [{"show": "a-4", "live": True}])
+
+    def test_a_file_is_never_read_half_written(self):
+        path = self.dir / "one.json"
+        stage.keep(path, "a" * 9)
+        stage.keep(path, b"b" * 9, same=False)
+        self.assertEqual(path.read_text(), "b" * 9)
+        with mock.patch.object(Path, "replace", side_effect=PermissionError("somebody reads it")), mock.patch.object(stage.time, "sleep"):
+            stage.keep(path, "c")  # the name says what is in it, so the one that is there is as good
+            with self.assertRaises(PermissionError):
+                stage.keep(path, "c", same=False)
+            with self.assertRaises(PermissionError):
+                stage.keep(self.dir / "two.json", "c")
+        self.assertEqual([file.name for file in self.dir.glob("*.json*")], ["one.json"])
+
     def test_old_scenes_go_with_all_that_only_they_need(self):
         for name in ("scenes", "models", "pictures", "shots", "things"):
             (self.folder / name).mkdir(parents=True)
@@ -794,6 +839,127 @@ class Pages(Tried):
 
 def flag(n, at, up=(0, 0, 1), words="", **more):
     return {"n": n, "words": words, "at": list(at), "up": list(up), "look": "", "part": [], "seen": [n], **more}
+
+
+class Follows(Planned):
+    """An open page shows what was just saved, and marks what is new"""
+    def setUp(self):
+        super().setUp()
+        self.game |= {"barrel.mdl": model("barrel", box("keg", (-0.4, -0.4, 0), (0.4, 0.4, 1))), "placeables.2da": b"2DA V2.0\n\n ModelName LightColor\n0 barrel ****\n1 barrel ****\n",
+                      "lightcolor.2da": b"2DA V2.0\n\n RED GREEN BLUE\n0 0 0 0\n"}
+        self.enterContext(mock.patch.object(plans.tilebook, "load", lambda name, haks=(): self.set))
+        self.enterContext(mock.patch.object(following, "PAUSE", 0))
+        self.area = self.plan.new_area("Old Mill", self.set, 5, 5)
+        self.shown, self.on_page = [], {}
+        self.page = types.SimpleNamespace(folder=self.folder, is_open=True, on_page=self.on_page, follow=self.shown.append, says=lambda words: self.shown.append(f"TROUBLE {words}"))
+        self.follower, self.saves = following.Follower(self.page), 0
+        self.module = self.dir / "mill_agent.mod"
+        self.module.write_bytes(b"")
+        self.driver = types.SimpleNamespace(module=self.module, stamp=lambda: self.saves, check=types.SimpleNamespace(files=self.plan.drv.check.files))
+
+    def saved(self, area="", scenes_=1):
+        """Saves, and waits until so many scenes are there -> the last one"""
+        self.saves += 1
+        self.follower.after(self.driver, area)
+        for _ in range(400):
+            if len(self.shown) >= scenes_ and not self.follower.wanted:
+                break
+            time.sleep(0.01)
+        self.assertEqual(len(self.shown), scenes_, self.shown)
+        return self.scene(self.shown[-1]) if self.shown else {}
+
+    def state(self):
+        return following.areas_in(self.plan.drv.check.files())[self.area]
+
+    def keg(self, n, **values):
+        """Changes the so-many-eth barrel, or takes it away"""
+        git, kind = jobs.load_gff(self.plan.drv.check.files()[f"{self.area}.git"])
+        if values:
+            git["Placeable List"][n].update(values)
+        else:
+            del git["Placeable List"][n]
+        self.plan.kept(f"{self.area}.git", git, kind)
+
+    def test_what_is_new_is_shown_and_marked(self):
+        self.assertEqual(self.saved(scenes_=0), {})  # the first look: from now on it is known what is new
+        self.plan.place(self.area, [{"kind": "placeable", "what": "Barrel", "x": 12, "y": 14}, {"kind": "placeable", "what": "Barrel", "x": 17, "y": 14}])
+        scene = self.saved("Old Mill")
+        self.assertEqual([scene[key] for key in ("state", "where", "area", "title", "said")], ["live", "mill_agent.mod", self.area, "Old Mill", "New: 2 × Barrel"])
+        self.assertEqual([scene["things"][n]["at"][:2] for n, *_ in scene["news"]["marks"]], [[12, 14], [17, 14]])
+        self.keg(0, Appearance=gff.Dword(1), X=gff.Float(12))
+        self.assertEqual(self.saved(scenes_=2)["news"]["words"], "Changed: Barrel")
+        self.keg(1, X=gff.Float(22))
+        self.keg(0)
+        scene = self.saved(scenes_=3)
+        self.assertEqual((scene["said"], scene["news"]["marks"][0][1]), ("Moved: Barrel. Gone: Barrel", 22))
+        self.keg(0, Tag=gff.CExoString("CLEANED"), Useable=gff.Byte(1))  # what nobody sees
+        self.saves += 1
+        self.assertEqual(self.follower.show(str(self.module), self.plan.drv.check.files(), ()), "")
+        self.assertEqual(len(list((self.folder / "scenes").glob("*.json"))), following.KEPT)
+        self.follower.after(self.driver)
+        self.assertEqual(len(self.shown), 3)
+
+    def test_the_area_the_step_was_in_goes_first(self):
+        other = self.plan.new_area("Barn", self.set, 3, 3)
+        self.saved(scenes_=0)
+        for area in (self.area, other):
+            self.plan.place(area, [{"kind": "placeable", "what": "Barrel", "x": 5, "y": 5}])
+        self.assertEqual(self.saved("Old Mill")["area"], self.area)
+        for area in (self.area, other):
+            self.plan.place(area, [{"kind": "placeable", "what": "Barrel", "x": 15, "y": 15}])
+        self.on_page["area"] = other
+        self.assertEqual(self.saved(scenes_=2)["area"], other)
+        third = self.plan.new_area("Attic", self.set, 3, 3)
+        scene = self.saved(scenes_=3)
+        self.assertEqual((scene["area"], scene["news"]), (third, {"words": "A new area", "marks": [], "tiles": []}))
+
+    def test_nothing_is_done_for_a_closed_page_and_trouble_stays_there(self):
+        self.page.is_open = False
+        self.driver.check.files = lambda: self.fail("it was read for nobody")
+        self.follower.after(self.driver)
+        self.page.is_open, self.driver.check.files = True, lambda: {f"{self.area}.are": b"broken", f"{self.area}.git": b"broken"}
+        self.saved(scenes_=0)
+        self.driver.check.files = lambda: {f"{self.area}.are": b"broken, too"}
+        self.follower.after(types.SimpleNamespace(**vars(self.driver) | {"stamp": lambda: "another"}))
+        for _ in range(200):
+            if self.shown:
+                break
+            time.sleep(0.01)
+        self.assertIn("TROUBLE The newest state can't be shown", self.shown[0])
+        self.follower.after(None)
+
+    def test_another_ground_and_light_are_told(self):
+        before = self.state()
+        self.assertFalse(changes.between(before, before))
+        are, kind = jobs.load_gff(before[0])
+        for n in (6, 7):
+            are["Tile_List"][n]["Tile_Height"] = gff.Int(1)
+        are["SunAmbientColor"] = gff.Dword(5)
+        are["OnEnter"] = gff.ResRef("x")
+        self.plan.kept(f"{self.area}.are", are, kind)
+        news = changes.between(before, self.state())
+        self.assertEqual((news.words, news.for_page([], 5)["tiles"]), ("Ground: 2 tiles. Light, weather or sounds changed", [[1, 1, 5], [2, 1, 5]]))
+        for tile in are["Tile_List"]:
+            tile["Tile_ID"] = gff.Int(77)
+        self.plan.kept(f"{self.area}.are", are, kind)
+        self.assertTrue(changes.between(before, self.state()).words.startswith("The ground is another"))
+        are["Width"], are["Height"] = gff.Int(1), gff.Int(25)
+        self.plan.kept(f"{self.area}.are", are, kind)
+        self.assertTrue(changes.between(before, self.state()).words.startswith("The area is 1 × 25 tiles now"))
+
+    def test_many_new_things_are_told_in_a_few_words(self):
+        thing = lambda name, kind="creature": changes.Thing(kind, "x", "X", name, (0, 0, 0), 0, "")
+        rows = [thing("King Aldric"), *[thing("Guard")] * 2, *[thing(f"Servant {n}") for n in range(6)], thing("Fire", "sound"), thing("Waypoint", "waypoint")]
+        self.assertEqual(changes.counted(rows), "King Aldric, Servant 0, Servant 1, 2 × Guard and 6 more")
+        self.assertEqual(changes.counted(rows[-2:]), "sound Fire, Waypoint")
+
+    def test_a_plan_shows_what_it_adds(self):
+        files, scenes_ = dict(self.plan.drv.check.files()), []
+        stage_ = mock.Mock(area=lambda *args, **more: scenes_.append(args) or "scene-1", person=lambda: "models/p.glb")
+        with mock.patch.multiple(aurora_mcp, tileset_named=lambda name: self.set, stage_for=lambda **_: stage_, module_haks=lambda: [], own_files=lambda: files, recipes=browser.Recipes(self.dir / "shown.json")):
+            aurora_mcp.seen_area("Old Mill", "", None, None, [{"kind": "placeable", "what": "Barrel", "x": 12, "y": 14}])
+            aurora_mcp.seen_area("Old Mill", "", None, None, None)
+        self.assertEqual([args[-1] and args[-1].words for args in scenes_], ["New: Barrel", None])
 
 
 class Flags(Tried):
@@ -915,6 +1081,11 @@ class Flags(Tried):
         throne, table, guard, flame = self.HALL["things"]
         carried = flags.carried_on(self.stage, "hall", [flame, guard | {"at": [22, 5, 0]}, table, {**table, "at": [40, 5, 0]}])
         self.assertEqual([(row["n"], row.get("thing"), row["at"]) for row in carried], [(1, None, [14.2, 3.1, 0]), (2, None, [5, 7.7, 0.9]), (3, 2, [12.1, 5.2, 0.8]), (4, None, [9, 9.9, 1.5]), (5, 1, [21.8, 5, 1.7])])
+        self.kept(self.HALL | {"id": "hall-2", "things": [flame], "flags": flags.carried_on(self.stage, "hall", [flame])})  # the throne it was on is gone
+        os.utime(flags.file_of(self.stage, "hall-2"), (time.time() + 5,) * 2)
+        self.assertEqual([(one.number, one.part, one.thing) for one in flags.found(self.stage)[1]], [(n, [], None) for n in range(1, 6)])
+        self.assertTrue(flags.told(flags.found(self.stage)[0]))
+        flags.file_of(self.stage, "hall-2").unlink()
         self.kept(self.HALL | {"area": "hall001"})  # the toolset gave it another file name
         self.assertEqual(len(flags.carried_on(self.stage, "hall001", self.HALL["things"])), 5)
 
