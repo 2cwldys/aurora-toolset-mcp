@@ -1,20 +1,14 @@
 """Rooms that furnish themselves: a recipe for each kind of room, in the style that the words ask for."""
 import collections
-import io
 import math
 import random
 import re
 import zlib
 
-from nwn import gff
-
 import furniture
+import placed
 import space
-import walk
-from arrange import SIDES, Layout, Thing, cells
-from land import shape
-from module_check import load_gff
-from scenes import sized
+from arrange import SIDES, Layout, cells
 
 
 def dining_hall(a):
@@ -580,48 +574,6 @@ def recipes(goal, name):
     return out | dict(zip(left, plan))
 
 
-def written(git_data, things, store, gone=()):
-    """The objects of an area with these pieces of furniture, too. gone: the Things of it that made way"""
-    (root, kind), gone = load_gff(git_data), {thing.entry for thing in gone}
-    placed = [one for n, one in enumerate(root.get("Placeable List", [])) if n not in gone]
-    for thing in things:
-        entry = gff.Struct(9, **store.fields(thing["what"]))
-        entry["TemplateResRef"] = gff.ResRef(thing["what"])
-        entry["X"], entry["Y"], entry["Z"], entry["Bearing"] = (gff.Float(value) for value in (thing["x"], thing["y"], thing["z"], math.radians(thing["turn"])))
-        if thing["scale"] != 1:
-            entry["VisTransformList"], entry["Static"] = sized(times=thing["scale"]), gff.Byte(0)
-        placed.append(entry)
-    root["Placeable List"] = gff.List(placed)
-    out = io.BytesIO()
-    gff.write(out, root, kind)
-    return out.getvalue()
-
-
-def plain(entry, store):
-    """Whether a placed object is no more than furniture: without a script, a conversation or something in it that a piece of the game such as a barrel hasn't by itself"""
-    does = lambda fields: {key: str(value) for key, value in fields.items() if (key.startswith("On") and key != "OnTop" or key == "Conversation") and str(value)}
-    code, own = str(entry.get("TemplateResRef", "")).lower(), does(entry)
-    if own and code in furniture.ROLE_OF:
-        try:
-            own = {key: value for key, value in own.items() if does(store.fields(code)).get(key) != value}
-        except ValueError:  # the blueprint is gone
-            pass
-    return not own and not entry.get("ItemList")
-
-
-def standing(git_data, ground, store):
-    """What is in an area already -> ([its furniture as Things], [(x, y, meters)] where somebody stands or shall walk)"""
-    root, things, busy = load_gff(git_data)[0], [], []
-    for n, entry in enumerate(root.get("Placeable List", ())):
-        x, y, z = (float(entry.get(axis, 0)) for axis in "XYZ")
-        if found := store.standing(entry):
-            thing = Thing.placed(*found, x, y, z, math.degrees(float(entry.get("Bearing", 0))), z if (floor := ground.up(x, y)) is None or floor > z else floor)
-            things.append(thing._replace(entry=n if plain(entry, store) else None))
-    for key, wide in (("Creature List", 1.2), ("WaypointList", 1.0)):
-        busy += [(float(entry.get("XPosition", 0)), float(entry.get("YPosition", 0)), wide) for entry in root.get(key, ())]
-    return things, busy
-
-
 def wished(words, rows=()):
     """What shall come into a room that is there already: (its recipe or None, [(role, how many, where)], [the words that nobody understood]). rows: of the palette, whose
     names are understood, too"""
@@ -666,7 +618,7 @@ def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=Non
             recipe(layout)
         layout.missing, layout.kind = [], recipe.__name__.replace("_", " ") if recipe else "room"
         for role, many, where in asks:
-            have = sum(thing.role in (role, *ALIKE.get(role, ())) for thing in layout.new)
+            have = sum(thing.role in (role, *furniture.ALIKE.get(role, ())) for thing in layout.new)
             if many and (have < many or where and not ahead):
                 have += extra(layout, role, max(many - have, many if where else 0), where)
             if have < many:
@@ -678,15 +630,12 @@ def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=Non
             break
     layout.finish()
     if gone := {role for role, many, _ in asks if not many}:
-        gone |= {other for role in gone for other in ALIKE.get(role, ()) if role in ("rug", "banner", "chair", "table", "bed", "barrel")}  # "no rugs": no round ones either
+        gone |= {other for role in gone for other in furniture.ALIKE.get(role, ()) if role in ("rug", "banner", "chair", "table", "bed", "barrel")}  # "no rugs": no round ones either
         layout.things[layout.old:] = [thing for thing in layout.new if thing.role not in gone]
     return layout
 
 
-ALIKE = {"rug": ("round rug", "runner"), "runner": ("rug",), "banner": ("great banner",), "chair": ("armchair", "throne", "stool"), "table": ("long table", "round table", "side table"), "bed": ("large bed", "bunk"), "statue": ("great statue",),
-         "barrel": ("barrels", "keg"), "bench": ("pew",), "bar": ("counter",), "counter": ("bar",), "tomb": ("coffin",), "coffin": ("tomb",)}  # these count, too
 INSTEAD = {"throne": ("throne", "armchair", "chair"), "armchair": ("chair", "stool"), "large bed": ("bed", "bunk"), "great statue": ("statue",), "great banner": ("banner",)}  # what gives way to something better, if there is no other place
-SEATS, AT_IT = ("chair", "stool", "armchair", "bench"), ("long table", "table", "round table", "desk", "bar", "counter")  # what one sits on, and at what
 ON_TOP = ("plate", "cup", "candle", "food", "bottle", "books", "open book", "scales", "crystal ball", "maps", "scroll", "flowers")
 HANGING = ("banner", "great banner", "painting", "trophy", "shield", "torch", "wall map", "dartboard", "window")
 LYING = ("bones", "skulls", "mushrooms", "treasure", "skeleton", "rock", "web", "bedroll", "log", "hay", "fish")
@@ -696,7 +645,7 @@ FREE = ("altar", "lectern", "pedestal", "fountain", "orb", "campfire", "tomb", "
 def near_it(thing, asks):
     """Whether something that is asked for shall stand beside this thing, before it or behind it, and no such thing is asked for as well"""
     others = {where.partition(" ")[2] for _, many, where in asks if many and " " in where} - {role for role, many, _ in asks if many}
-    return any(thing.role in (other, *ALIKE.get(other, ())) or furniture.serves(thing.piece.code, other) for other in others)
+    return any(thing.role in (other, *furniture.ALIKE.get(other, ())) or furniture.serves(thing.piece.code, other) for other in others)
 
 
 def thrones(a, many, where):
@@ -721,7 +670,7 @@ def extra(a, role, many, where=""):
     f, before, had = a.frame, len(a.things), sum(thing.role == role for thing in a.things)
     spots = {"head": (f.long, 0), "door": (0.3, 0) if role not in FREE and "table" not in role else (3.0, 3.2), "middle": (f.long / 2, 0)}
     relation, _, other = where.partition(" ")
-    beside = next((thing for thing in a.things if other and (thing.role in (other, *ALIKE.get(other, ())) or furniture.serves(thing.piece.code, other))), None)
+    beside = next((thing for thing in a.things if other and (thing.role in (other, *furniture.ALIKE.get(other, ())) or furniture.serves(thing.piece.code, other))), None)
     if beside:
         u, v = f.of(beside.x, beside.y)
         back = f.of(beside.x - math.sin(math.radians(beside.turn)), beside.y + math.cos(math.radians(beside.turn)))
@@ -750,7 +699,7 @@ def extra(a, role, many, where=""):
             for u, v in a.around(*(spots.get(where) or (f.long / 2, 0)), 0.75):
                 if a.round(u, v) if role == "round table" else a.table(u, v, role=role):
                     break
-    elif role in SEATS and where in ("", f"beside {other}") and (place := beside or next((thing for thing in reversed(a.things) if thing.role in AT_IT), None)) and place.role in AT_IT:
+    elif role in furniture.SEATS and where in ("", f"beside {other}") and (place := beside or next((thing for thing in reversed(a.things) if thing.role in furniture.AT_IT), None)) and place.role in furniture.AT_IT:
         if left := many - len(a.seats(place, role, many)):
             a.near(role, *f.of(place.x, place.y), left, beside=None)
     elif role == "pew":
@@ -789,51 +738,3 @@ def kind_of(roles):
     return next((kind for role, least, kind in SIGNS if many[role] >= least), "")
 
 
-# what other things and people are placed at, the most important first
-SPOTS = ("throne", "altar", "bar", "counter", "stove", "forge", "anvil", "campfire", "fireplace", "large bed", "tomb", "fountain", "desk", "lectern", "alchemy")
-
-
-def spots(layout):
-    """Where one would put others things and people: "throne 37.1, 35; fireplace 20, 47; open floor 8 x 10 m around 27, 35" """
-    where = lambda x, y: f"{round(x, 1):g}, {round(y, 1):g}"
-    out = [f"{role} {' and '.join(where(thing.x, thing.y) for thing in those[:2])}" for role in SPOTS if (those := [thing for thing in layout.things if thing.role == role])][:5]
-    free = {cell for cell in layout.room.high if cell not in layout.taken and layout.room.away[cell] > 0.3}
-    if free:
-        x1, y1, x2, y2 = space.largest_box(free)
-        wide, deep = (x2 - x1 + 1) * space.STEP, (y2 - y1 + 1) * space.STEP
-        if min(wide, deep) >= 2:
-            out.append(f"open floor {wide:.0f} x {deep:.0f} m around {where((x1 + x2 + 1) * space.STEP / 2, (y1 + y2 + 1) * space.STEP / 2)}")
-    return "; ".join(out)
-
-
-def article(kind):
-    return f"{'an' if kind[0] in 'aeiou' else 'a'} {kind}" if kind != "barracks" else kind
-
-
-def in_words(things):
-    """What stands in a room, the large things first: "1 throne, 9 long tables, 32 benches, ..." """
-    many = collections.Counter(thing.role.partition("=")[0] for thing in things if thing.role not in SMALL) or collections.Counter(thing.role for thing in things)
-    return ", ".join(f"{n} {role}{'' if n == 1 or role.endswith('s') else 'es' if role.endswith(('ch', 'x')) else 's'}" for role, n in many.items()) or "nothing"
-
-
-SMALL = ("plate", "cup", "candle", "bottle", "food", "flowers", "open book", "books", "crystal ball", "scales")
-
-
-def bare(land, tiles, haks=()):
-    """{tile: the look of it with the least furniture of its own}, for a room that gets its own. tiles: {tile: its number now}. Those with doorways stay"""
-    out = {}
-    for (x, y), number in tiles.items():
-        fits = [look for look in land.set.shapes.get(shape(land.corners_of(x, y), land.edges_of(x, y)), ()) if not land.set.doors.get(look[0])]
-        if (x, y) not in land.fixed and not land.set.doors.get(number) and fits:
-            best = min(fits, key=lambda look: (clutter(land.set.models.get(look[0], ""), haks), look))
-            if clutter(land.set.models.get(best[0], ""), haks) < clutter(land.set.models.get(number, ""), haks):
-                out[x, y] = best
-    return out
-
-
-def clutter(model, haks=()):
-    """How much stands around in a tile: m2 of seats, tables and other flat things that belong to it, and of floor that nobody can walk on"""
-    cells = space.floor(model, 0, haks) or ()
-    ground = sorted(z for z in cells if z is not None)
-    low = ground[len(ground) // 2] if ground else 0
-    return round(sum(size for high, size, *_ in space.flats(model, haks) if 0.25 < high - low < 1.5) + (len(cells) - len(ground)) * space.STEP ** 2, 1)

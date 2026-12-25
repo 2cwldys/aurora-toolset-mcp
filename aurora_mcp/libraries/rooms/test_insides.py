@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]  # the engine, and its library
 import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import gff
 from nwn.types import FileMagic
@@ -22,10 +22,14 @@ import land
 import moods
 import plans
 import rooms
+import shelf
 import tilebook
 import tilesense
 import walk
 from terrain import Tileset
+
+if not shelf.SHELF:
+    shelf.load()  # the engine asks the libraries that are open
 
 NAMES, SIDES = ("TopLeft", "TopRight", "BottomRight", "BottomLeft"), ("Top", "Right", "Bottom", "Left")
 QUARTERS = [(0, 5), (5, 5), (5, 0), (0, 0)]  # the southwest corner of the quarter that belongs to each corner

@@ -47,11 +47,9 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `parcel.py` | Parts of a module as an .erf, with all that belongs to them |
 | `land.py` | Plans ground, heights and roads from the tileset's own tiles, before anything is clicked |
 | `growing.py` | A finished area made larger or smaller, with all that is in it |
-| `rooms.py` | Plans caves, crypts, castles and houses from words: rooms, passages, water, bridges, ledges, stairs and doors |
 | `moods.py` | Light, fog, weather, sky, music and sounds of an area from words, and which tiles are lit |
-| `insides.py` | What lies behind which building, cave mouth or stairs: tileset, size, rooms and mood. Which place a name means |
-| `interiors.py` | What belongs into which kind of room, and wishes for a room that is there |
 | `furniture.py` | Which blueprint is the chair, the throne, the bar of which style, and the words for them |
+| `placed.py`, `roomsense.py` | What stands in a room, read from an area, written into it and told in words, and which rooms an area has |
 | `arrange.py` | Puts each piece where there is room for it: at walls, in rows, at tables, away from doorways |
 | `company.py` | Where people belong in a room or outside: seats, both sides of a door, behind the bar, natural distances |
 | `doing.py` | What they do, from words or by their trade: the variables, scripts and waypoints for it |
@@ -83,6 +81,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `naming.py` | What something is called: its title in a sentence, a short name for its files, and whether it is there already |
 | `wavebox.py` | Reads, describes, cuts and writes sound files |
 | `libraries/sounds` | Sounds by words: the game's, those made here, free ones from the internet with author and license, and one placed in an area from a sentence |
+| `libraries/rooms` | Rooms with their furniture, from words. `rooms.py` plans caves, crypts, castles and houses: rooms, passages, water, bridges, ledges, stairs and doors. `insides.py` knows what lies behind which building, cave mouth or stairs, and which place a name means. `interiors.py` holds what belongs into which kind of room |
 | `libraries/tilesets` | Tilesets of one's own. `tilemix.py` changes one or bases a new one on it, `hardplaces.py` sets buildings into cliffs, castles, walls and water, with walk maps and doors, and `tilesets.py` runs the tile maker in `nwntilemaker` |
 | `libraries/textures` | Pictures of the game on a numbered sheet, by words or for a tileset, and larger, sharper ones made with the upscaler |
 | `libraries/things` | Things from a sentence. `recipes.py` holds the 88 shapes, one more is one more entry; `shapebox.py` builds them, `maker.py` understands the sentence, `workshop.py` makes names, light and files |

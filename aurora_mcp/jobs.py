@@ -24,14 +24,14 @@ import furniture
 import gameplay
 import hakbox
 import handover
-import insides
-import interiors
 import levels
 import meant
 import modeltext
 import moods
 import palette
-import rooms
+import placed
+import roomsense
+import shelf
 import stage
 import tilebook
 import tilesense
@@ -1339,13 +1339,13 @@ class Jobs:
     # ---- the rooms of an area that is there --------------------------------------
     def rooms_in(self, area, things=None):
         """The rooms of an area: {number: (its tiles, what it is or "")}, numbered as when it was planned, as long as it is like that"""
-        found, known = rooms.found(self.land(area)), self.drv.rooms.get(area) or {}
+        found, known = roomsense.found(self.land(area)), self.drv.rooms.get(area) or {}
         if not known or not set().union(*known.values()) <= set().union(set(), *found.values()):
             known = found
         if things is None:
             files = self.drv.check.files()
-            things = interiors.standing(files[f"{area}.git"], walk.Walk(files[f"{area}.are"], self.tileset(area), self.haks()), furniture.Store(self.haks(), files))[0]
-        return {n: (tiles, interiors.kind_of(thing.role for thing in things if (int(thing.x // TILE), int(thing.y // TILE)) in tiles)) for n, tiles in known.items()}
+            things = placed.standing(files[f"{area}.git"], walk.Walk(files[f"{area}.are"], self.tileset(area), self.haks()), furniture.Store(self.haks(), files))[0]
+        return {n: (tiles, shelf.planner().kind(thing.role for thing in things if (int(thing.x // TILE), int(thing.y // TILE)) in tiles)) for n, tiles in known.items()}
 
     def room_called(self, area, where, recipe=None, anew=False):
         """Which room is meant: by its number, what it is, a spot in meters or a thing that stands in it; else the one that suits the recipe, or the largest, first of all one
@@ -1359,8 +1359,9 @@ class Jobs:
                 raise ValueError(f"No room {hit[1]} in {self.shown(area)}. {self.rooms_told(every)}. Nothing was changed.")
             return int(hit[1]), every[int(hit[1])][0], None
         elif said:
-            wanted = interiors.recipe_of(said)
-            if hits := [n for n, (_, kind) in every.items() if kind and (kind in said or wanted and interiors.recipe_of(kind) is wanted)]:
+            like = shelf.planner().like
+            wanted = like(said)
+            if hits := [n for n, (_, kind) in every.items() if kind and (kind in said or wanted and like(kind) is wanted)]:
                 return hits[0], every[hits[0]][0], None
             names = {name.lower(): thing for name, thing in self.all_in(area)}
             if not (called := next((name for name in sorted(names, key=len, reverse=True) if re.search(rf"\b{re.escape(name)}\b", said)), None)):
@@ -1377,7 +1378,7 @@ class Jobs:
         if not every:
             return 0, set(goal.tiles()), None
         own = {n: one for n, one in every.items() if not one[0] <= goal.fixed.keys()} or every  # stairs and the like are rooms of one piece
-        suits = [n for n, (_, kind) in own.items() if recipe and interiors.recipe_of(kind) is recipe] or not anew and [n for n, (_, kind) in own.items() if not kind] or list(own)
+        suits = [n for n, (_, kind) in own.items() if recipe and shelf.planner().like(kind) is recipe] or not anew and [n for n, (_, kind) in own.items() if not kind] or list(own)
         n = max(suits, key=lambda n: (len(every[n][0]), -n))
         return n, every[n][0], None
 
@@ -1553,7 +1554,7 @@ class Jobs:
             mood = moods.mood(words, outside, are, self.haks(), goal.place)
         mood.dealt, mood.outside = {}, outside
         if mood.lights and not outside:
-            mood.dealt = moods.deal(mood.lights, goal.tiles(), f"{area}{words}", [tiles for _, tiles in sorted((goal.rooms or rooms.found(goal)).items())])
+            mood.dealt = moods.deal(mood.lights, goal.tiles(), f"{area}{words}", [tiles for _, tiles in sorted((goal.rooms or roomsense.found(goal)).items())])
         return mood
 
     def mood_like(self, tileset, name):
@@ -2401,26 +2402,6 @@ class Jobs:
         self.waiting()
         self.saved()
 
-    def left_open(self, name, tileset, width, height, rooms, mood):
-        """What the user didn't say about a new area. Words such as "castle", "cave" or "forest" tell the tileset, and what shall be in it how large it must be.
-        -> (tileset, width, height, rooms, mood, [what was chosen])"""
-        rooms = rooms or (insides.one_room(name) if not tileset or insides.roofed(tileset) else "")
-        found = insides.fitting(name, rooms, mood)
-        if not tileset and not found:
-            raise ValueError(f"What kind of place is {name!r}? Say so in rooms or mood, such as \"a castle hall\", \"a cave with three chambers\" or \"a forest\", or give tileset. Nothing was made.")
-        same = found and tileset.lower() in ("", found[0])
-        kind = tileset or found[0]
-        wide, deep, usual, light = found[1:] if same else (0, 0, "", "")
-        if (not rooms or insides.only_named(rooms)) and usual and not (width and height and (width < wide or height < deep)):  # what such a place mostly has
-            rooms, width, height = usual, width or wide, height or deep
-        elif not (width and height):
-            words = f"{name} {rooms} {mood}"
-            side = next((side for said, side in ((r"tiny", 6), (r"small|little", 8), (r"huge|vast|giant", 24), (r"large|big|wide|great", 18)) if re.search(rf"\b(?:{said})\b", words, re.I)), 12)
-            side = self.roomy(name, kind, rooms) if rooms and insides.roofed(kind) else side
-            width, height = width or side, height or side
-        came = " and ".join(word for word, open_ in (("tileset", not tileset), ("size", True)) if open_)
-        return kind, width, height, rooms, mood or light, [f"Nobody named {'its' if came == 'size' else 'a'} {came}, so {'they were' if ' and ' in came else 'it was'} chosen to fit. Give your own if the user wants another."]
-
     def roomy(self, name, tileset, rooms):
         """How many tiles a side these rooms need, with some air around them"""
         trouble, start = None, self.space_for(tileset, rooms)
@@ -2436,7 +2417,7 @@ class Jobs:
     def space_for(self, tileset, words):
         """How many tiles a side rooms need that are called by what they are for, or 0"""
         try:
-            return min(32, rooms.Wish(words, tilebook.load(tileset, self.haks()), 144).side())
+            return min(32, shelf.planner().side(words, tilebook.load(tileset, self.haks())))
         except ValueError:
             return 0
 
@@ -2444,7 +2425,7 @@ class Jobs:
         """A building that is one piece of its tileset, over the whole area, with its furniture and doors"""
         entry = self.building(self.land(area), building)
         return entry, [*self.furnish(area, [{"what": building, "x": 0, "y": 0}]),
-                       *self.hang_doors(area, dict.fromkeys(self.land(area).tiles(), rooms.DOORS.get(self.tileset(area).file.lower(), "nw_door_normal")))]
+                       *self.hang_doors(area, dict.fromkeys(self.land(area).tiles(), roomsense.DOORS.get(self.tileset(area).file.lower(), "nw_door_normal")))]
 
     def tried(self, name, tileset, width, height, steps):
         """What can't work in a new area is told before it is made"""

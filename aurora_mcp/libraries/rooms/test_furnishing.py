@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]  # the engine, and its library
 import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import erf, gff
 from nwn.types import FileMagic
@@ -20,8 +20,10 @@ import furniture
 import handover
 import interiors
 import jobs
+import placed
 import plans
 import rooms
+import roomsense
 import space
 import test_insides as world
 import tilesense
@@ -120,7 +122,7 @@ class Furnishing(unittest.TestCase):
             self.assertFalse(its & layout.ways, f"{one.role} in the way")
             self.assertTrue(arrange.cells(one.x, one.y, one.piece.wide + 2, one.piece.deep + 2, one.turn) & layout.room.high.keys(), f"{one.role} beside the floor")  # a fireplace is in the wall
             for other, those in zip(ground[n + 1:], under[n + 1:]):
-                if not {one.role, other.role} & set(interiors.SEATS) or not {one.role, other.role} & set(interiors.AT_IT):
+                if not {one.role, other.role} & set(furniture.SEATS) or not {one.role, other.role} & set(furniture.AT_IT):
                     self.assertLess(len(its & those), 0.4 * min(len(its), len(those)) + 1, f"{one.role} in {other.role}")
 
     # ---- the space ---------------------------------------------------------------------------------------------
@@ -196,7 +198,7 @@ class Furnishing(unittest.TestCase):
                 self.assertGreater(len(layout.things), 5)
                 self.assertLessEqual(len(layout.things), layout.most)
                 self.well(layout)
-                self.assertIn("open floor", interiors.spots(layout))
+                self.assertIn("open floor", placed.spots(layout))
 
     def test_named_furniture_stands_where_it_was_said(self):
         _, _, layout, said = self.hall("a royal dining hall with two statues beside the throne, a chest in the corner, no rugs")
@@ -294,7 +296,7 @@ class Furnishing(unittest.TestCase):
         self.assertRegex(said, r"royal: 1 throne\. (?s:.*)Made way for it: 1 throne")  # the best chair of a plain hall is a throne of wood
         def seats(role):
             store = furniture.Store((), plan.drv.check.kept)
-            things, _ = interiors.standing(plan.drv.check.kept[f"{area}.git"], walk.Walk(plan.drv.check.kept[f"{area}.are"], plan.land(area).set, ()), store)
+            things, _ = placed.standing(plan.drv.check.kept[f"{area}.git"], walk.Walk(plan.drv.check.kept[f"{area}.are"], plan.land(area).set, ()), store)
             return [one for one in things if one.role == role]
         king, = seats("throne")
         self.assertLess(math.dist((king.x, king.y), (wood.x, wood.y)), 0.6)
@@ -358,16 +360,16 @@ class Furnishing(unittest.TestCase):
     def test_rooms_keep_their_numbers(self):
         with tempfile.TemporaryDirectory() as folder:
             book = Path(folder) / "data" / "rooms.json"
-            known = rooms.Known(book, "Castle")
+            known = roomsense.Known(book, "Castle")
             known["hall"] = {2: {(1, 1), (1, 2)}, 1: {(4, 4)}}
-            rooms.Known(book, "Village")["inn"] = {1: {(0, 0)}}
-            again = rooms.Known(book, "castle")
+            roomsense.Known(book, "Village")["inn"] = {1: {(0, 0)}}
+            again = roomsense.Known(book, "castle")
             self.assertEqual(dict(again), {"hall": {2: {(1, 1), (1, 2)}, 1: {(4, 4)}}})
             for n in range(40):
-                rooms.Known(book, f"other{n}")["x"] = {1: {(0, 0)}}
-            self.assertEqual((len(known.all()), dict(rooms.Known(book, "castle"))), (30, {}))
+                roomsense.Known(book, f"other{n}")["x"] = {1: {(0, 0)}}
+            self.assertEqual((len(known.all()), dict(roomsense.Known(book, "castle"))), (30, {}))
             book.write_text("broken", "utf-8")
-            self.assertEqual(dict(rooms.Known(book, "castle")), {})
+            self.assertEqual(dict(roomsense.Known(book, "castle")), {})
 
     def test_what_stands_in_another_room_does_not_count(self):
         plan, area, _ = self.planned("two large chambers, empty", 16, 12)
@@ -437,7 +439,7 @@ class Furnishing(unittest.TestCase):
         plan, area, _ = self.planned("a chamber")
         way_in, room = plan.shaped.way_in, plan.shaped.rooms[self.largest(plan)]
         before = [dict(tile) for tile in plan.drv.check.fields(f"{area}.are", "Tile_List")]
-        with mock.patch.object(interiors, "bare", lambda land, tiles, haks=(): {min(room - way_in): (0, 1)}):
+        with mock.patch.object(placed, "bare", lambda land, tiles, haks=(): {min(room - way_in): (0, 1)}):
             plan.bared(area, plan.shaped, room)
         after = plan.drv.check.fields(f"{area}.are", "Tile_List")
         changed = [n for n, (a, b) in enumerate(zip(before, after)) if a != dict(b)]

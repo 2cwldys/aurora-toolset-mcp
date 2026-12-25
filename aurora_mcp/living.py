@@ -12,7 +12,7 @@ from nwn import gff
 import company
 import doing
 import furniture
-import interiors
+import placed
 import jobs
 import scenes
 import walk
@@ -190,7 +190,7 @@ def located(plan, area, parts, acts, apart=(), taken=()):
     root = load_gff(kept[f"{area}.git"])[0]
     ground = walk.Walk(kept[f"{area}.are"], plan.tileset(area), plan.haks())
     doors = [spot_of(door) for door in root.get("Door List", ())]
-    things = company.as_used(interiors.standing(kept[f"{area}.git"], ground, store)[0])
+    things = company.as_used(placed.standing(kept[f"{area}.git"], ground, store)[0])
     out, notes, rooms = [None] * len(parts), [], where(plan, area, ground, parts, acts, things)
     for tiles in {frozenset(tiles): None for tiles in rooms}:
         those = [n for n, one in enumerate(rooms) if one == tiles]
@@ -238,7 +238,7 @@ def understood(wishes, names=(), ruled=False):
 
 def sittable(words):
     said = re.sub(r"(?<=[^s])s$", "", words)
-    return said in ("table", "bar", "head", "end", "fire", "fireplace") or bool(set(company.SAME.get(said, ())) & {*company.SOFT, *interiors.AT_IT}) or any(re.fullmatch(furniture.CALLED[role], words) for role in (*company.SOFT, *interiors.AT_IT) if role in furniture.CALLED)
+    return said in ("table", "bar", "head", "end", "fire", "fireplace") or bool(set(company.SAME.get(said, ())) & {*company.SOFT, *furniture.AT_IT}) or any(re.fullmatch(furniture.CALLED[role], words) for role in (*company.SOFT, *furniture.AT_IT) if role in furniture.CALLED)
 
 
 def those_called(root, name, haks=()):
@@ -442,7 +442,7 @@ class Writer:
         if seat.whole and seat.number is not None:
             entry = min(root["Placeable List"], key=lambda one: math.dist(spot_of(one), self.spot_as_saved(seat)))
             store = furniture.Store(self.plan.haks(), self.plan.drv.check.kept)
-            if interiors.plain(entry, store) or str(entry.get("OnUsed") or "").lower() == SIT:
+            if placed.plain(entry, store) or str(entry.get("OnUsed") or "").lower() == SIT:
                 tag = str(entry.get("Tag", ""))
                 if not tag.startswith(SEAT):
                     tag = self.mark(SEAT)
@@ -527,7 +527,7 @@ def seats_for_players(plan, area, most=MOST_SEATS):
         code = str(entry.get("TemplateResRef", "")).lower()
         if str(entry.get("OnUsed") or "").lower() == SIT and code != "plc_invisobj":
             many += 1
-        elif many < most and furniture.ROLE_OF.get(code) in ("chair", "stool", "armchair", "throne") and code not in furniture.BACK and interiors.plain(entry, store):
+        elif many < most and furniture.ROLE_OF.get(code) in ("chair", "stool", "armchair", "throne") and code not in furniture.BACK and placed.plain(entry, store):
             can_be_sat_on(entry)
             many += 1
     if many:
