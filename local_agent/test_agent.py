@@ -848,6 +848,20 @@ class Tests(unittest.TestCase):
         box.offered = {"write_conversation"}
         self.assertEqual(box.called("write_conversation", {"lines": '[{"text": "Hail."}]', "name": "[x]", "note": "[1]"}), {"lines": [{"text": "Hail."}], "name": "[x]", "note": "[1]"})
 
+    def test_words_that_only_color_somebody_send_nobody_back_to_work(self):
+        """ "drunken" and "softly" came to nothing, so a model made its four sailors once more without them"""
+        job = agent.Job("four drunken sailors who sing softly, one with a brass spyglass")
+        job.there = "People there: 4 Sailor, 1 Old Bess. Things: 3 Table."
+        job.ran_now("make_person", {"who": "four sailors"}, "Made 'Sailor', blueprint sailor: Human man, Commoner 1, True Neutral. Not used: 'drunken', 'softly', 'brass spyglass'.", True)
+        check = job.check("They are there.")
+        self.assertIn("NOTHING CAME OF THESE WORDS: 'brass spyglass' for Sailor.", check)
+        self.assertIn("THERE NOW: People there: 4 Sailor, 1 Old Bess.", check)
+        self.assertIn("never made again", check)
+        self.assertIn("'drunken' for Sailor, 'softly' for Sailor", job.truth.wrong())  # the user hears of them
+        job = agent.Job("two drunken sailors")
+        job.ran_now("make_person", {}, "Made 'Sailor', blueprint sailor: Human man, Commoner 1, True Neutral. Not used: 'drunken'.", True)
+        self.assertEqual(job.check("There."), "")
+
     ASKS = "RuntimeError: Not finished. A WINDOW IS WAITING FOR AN ANSWER: 'Warning': {}\nButtons: Yes, No\nMeaning: Not a known question."
 
     def asked(self, windows, answers, says="yes", wish="make a priest"):

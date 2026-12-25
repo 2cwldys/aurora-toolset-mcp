@@ -92,6 +92,10 @@ class Hand(agent.Agent):
         super().new(messages)
         self.messages[0]["content"] = rules(self.names, self.box.rules) + (agent.REMINDER if self.model.tags else "")
 
+    def ending(self, job, answer):
+        """The agent that gave the job looks at the draft itself. It gets the helper's own words, and what the steps called wrong"""
+        return " ".join(filter(None, (answer, job.truth.wrong([what.split(" (")[0] for what in job.missing()]))))
+
     async def shown_all(self, job):
         return False  # the other agent asks the user, when all of the wish is shown
 

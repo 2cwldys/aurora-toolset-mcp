@@ -383,6 +383,11 @@ CALLS = re.compile(r"\b([a-z]+(?:_[a-z0-9]+)+)\((?:[^()\n]|\([^()\n]*\)){0,300}\
 UNUSED = re.compile(r"(?:Not used|Not understood|NOT USED|I did not use these words): ?([^\n.)]+)")  # how the tools say what they made nothing of
 
 
+def is_a_thing(word, said):
+    """Whether a wish names this as something to have, as in "with a crown". What only colors somebody, such as "drunken" or "softly", is no reason to begin anew: the user hears of it at the end"""
+    return not word.endswith("ly") and bool(re.search(rf"\b(?:with|an?|his|her|its|their|the|two|three|some|and) (?:(?!(?:is|are|was|looks?|who|that|which|and)\b)[\w'-]+ ){{0,2}}{re.escape(word)}\b(?=\s*(?:$|[.,;:!?|]|(?:and|with|on|in|at|for|from|of|to|who|that|beside|near|over|is|are)\b))", said, re.I))
+
+
 class Job:
     """What one request is about, and what really happened. Small models take a step they planned for one that was done"""
     def __init__(self, wish, parts=(), alive=(), whole=()):
@@ -390,7 +395,7 @@ class Job:
         self.wishes, self.ran, self.did, self.put_off, self.failed, self.area, self.areas, self.checked = [wish], [], set(), [], {}, "", set(), False
         self.in_vain, self.freed = {}, False  # in_vain: calls that failed, with what was said
         self.looked, self.mended = 0, 0  # looked: how often it saw what it made, mended: what it changed after the first time
-        self.truth, self.after, self.lacked = closing.Truth(), Counter(), 0  # after: {(tool, area): how often it ran after the check}, lacked: how many parts were missing then
+        self.truth, self.after, self.lacked, self.there = closing.Truth(), Counter(), 0, ""  # there: who and what stands in the area now, after: {(tool, area): how often it ran after the check}, lacked: how many parts were missing then
         self.unused, self.met = [], Counter()  # unused: [(what was made, the words of the wish that nothing came of)], met: {what went wrong: how often}
 
     def ran_now(self, name, args, text, fine, words=""):
@@ -448,14 +453,15 @@ class Job:
         if not self.did and answer.rstrip().endswith("?"):  # it needs to know something first
             return ""
         told = f"{answer} {' '.join(self.wishes)}".lower()
-        unused, self.unused = [f"{word!r} for {what}" for what, word in self.unused if re.search(rf"\b{re.escape(word.lower())}\b", told)], []  # once, and only what they wished or it now claims
+        unused, self.unused = [f"{word!r} for {what}" for what, word in self.unused if re.search(rf"\b{re.escape(word.lower())}\b", told) and is_a_thing(word, told)], []  # once, and only what they wished or it now claims
         if not (len(self.wishes) > 1 or self.put_off or missing or review or more or unused):
             return ""
         return ("(Check, not a new wish. I asked for: " + " | ".join(f"{n}. {w}" for n, w in enumerate(self.wishes, 1))
                 + (". These calls did run: " + " | ".join(self.ran[-20:]) if self.ran else "")
                 + (". THESE NEVER RAN: " + " | ".join(brief(c["name"], c.get("arguments") or {}) for c in self.put_off) if self.put_off else "")
                 + (". AS FAR AS I SEE, NOT DONE YET: " + "; ".join(missing) if missing else "") + (f". The area has these faults: {review}" if review else "")
-                + (". NOTHING CAME OF THESE WORDS: " + ", ".join(dict.fromkeys(unused[-8:])) + ". Do what matters of it another way, and don't say that the rest is there" if unused else "")
+                + (". NOTHING CAME OF THESE WORDS: " + ", ".join(dict.fromkeys(unused[-8:])) + ". Do what matters of it another way, and don't say that the rest is there. Whoever stands there is changed by the name, make_person(name=...), and never made again" if unused else "")
+                + (f". THERE NOW: {self.there}" if self.there else "")
                 + (". What this place could still have: " + "; ".join(more) + ". Add the one or two that fit it best, in your own words" if more else "")
                 + (". Put all people that are missing into ONE make_person call, a line for each, and all things into one call, too. Three or four are enough for a group such as servants" if missing or review or more else "")
                 + ". Do what isn't done yet now. If all is done, say so in one sentence.)")
@@ -564,6 +570,11 @@ class Agent:
         """What the program says to the user stays in the talk, or the model knows nothing of it"""
         self.screen.answer(text)
         self.messages.append({"role": "assistant", "content": text})
+
+    def ending(self, job, answer):
+        """The last words of a wish that built something: what the steps answered, and of the model's own words only a question that the user has to answer"""
+        asks = closing.question(answer)
+        return " ".join(filter(None, (job.truth.told(bool(self.waiting), [what.split(" (")[0] for what in job.missing()]) or ("" if asks else answer), asks)))
 
     async def shown_all(self, job):
         """All of the wish is shown now. The program asks whether it shall be made, and makes it: no model has to think of that, or can decide it. -> is there more to do for the model?"""
@@ -819,6 +830,10 @@ class Agent:
         if not wish and "new_area" not in job.did:
             return ""
         self.screen.status(f"Looks over {job.area}")
+        with contextlib.suppress(Exception):  # a small model forgot whom it had made, and made them all again
+            if "inspect_module" in self.box.known_names:
+                answer = await self.client.call_tool("inspect_module", {"name": job.area})
+                job.there = "" if answer.is_error else next((line for c in answer.content if c.type == "text" for line in c.text.splitlines() if line.startswith("People there")), "")[:600]
         with contextlib.suppress(Exception):
             answer = await self.client.call_tool("review_area", {"area": job.area} | ({"wish": wish} if wish else {}))
             if not answer.is_error:
@@ -1072,8 +1087,7 @@ class Agent:
                 self.messages.append({"role": "user", "content": self.about_pictures(job, pictures, there), "images": pictures})
                 continue
             if job.did & BUILT:
-                said = closing.question(answer["content"])
-                answer["content"] = " ".join(filter(None, (job.truth.told(bool(self.waiting), [what.split(" (")[0] for what in job.missing()]) or ("" if said else answer["content"]), said)))
+                answer["content"] = self.ending(job, answer["content"])
                 self.screen.answer(answer["content"])
             elif first and not answer["content"]:
                 self.screen.note("(It ended without an answer.)")
