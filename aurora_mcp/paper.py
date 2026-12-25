@@ -14,6 +14,7 @@ import functools
 import inspect
 import math
 import os
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -54,6 +55,7 @@ class World(NamedTuple):
     texts: dict = {}   # {number of a text of the game: words}
     module: dict = {}  # {name: bytes}, besides what an empty module has
     others: dict = {}  # {name: {name: bytes}} of the user's other modules
+    programs: dict = {}  # {the name it has in turns.run: ((the folders of this project that say it is installed), stand-in)}: a program beside the server, such as the texture upscaler. stand-in(command) -> what it prints
 
 
 def prints(kind, named, **fields):
@@ -390,10 +392,25 @@ def scripts_made(scripts, at_once=8):
     return []
 
 
-def moved(home):
-    """All that the program writes for itself goes into that folder: its data, previews, settings and permissions"""
+def standing_in(world):
+    """No program of this computer has to be there for a made-up game, and none is started for it: whoever starts one gets its stand-in, or hears that there is none"""
+    def run(command, who, *given, **more):
+        if who not in world.programs:
+            raise NoWindow(f"No {who} is started for a module on paper")
+        done = subprocess.CompletedProcess(command, 0, world.programs[who][1](command), "")
+        done.waited = 0
+        return done
+    everywhere(turns.run, run)
+    everywhere(turns.run_there, run)
+
+
+def moved(home, world=None):
+    """All that the program writes for itself goes into that folder: its data, previews, settings and permissions. world: what is installed beside the server is only there if this one has it"""
     places = {HOME / "aurora_mcp" / "agent_data": home / "data", HOME / "previews": home / "previews", HOME / "workspace": home / "workspace", HOME / "settings.txt": home / "settings.txt",
               HOME / "permissions.txt": home / "permissions.txt", aurora_mcp.DATA: home / "data", allowed.WORKSPACE: home / "workspace"}  # the last two lie elsewhere where tests run
+    places |= {HOME / name: home / name for name in ("upscaler",)} if world else {}
+    for folder in (one for folders, _ in (world.programs.values() if world else ()) for one in folders):
+        (home / folder).mkdir(parents=True)
     for space in (*ours(), *map(vars, (aurora_mcp.page, aurora_mcp.recipes, shelf.bench))):
         for name, path in list(space.items()):
             if isinstance(path, Path) and (here := next((place for place in places if path == place or place in path.parents), None)):
@@ -413,13 +430,14 @@ def opened(world=None, module=None, looks_first=False):
             os.environ.pop(name, None)
         os.environ.update(NWN_HOME=str(home), NWN_LANGUAGE="en", AURORA_PREVIEW="address" if looks_first else "off", **({"NWN_ROOT": str(home / "game")} if world else {}))
         forget()
-        moved(home)
+        moved(home, world)
         files = world.files if world else None
         everywhere(terrain.game_files, lambda: game() if files is None else files)
         everywhere(turns.game, lambda: "")  # whatever else runs on this computer, and what its owner does there, is nothing to a module on paper
         everywhere(browser.in_the_way, lambda: "")
         if world:
             everywhere(palette.game_text, lambda number: world.texts.get(int(number), ""))
+            standing_in(world)
         path = home / "modules" / "on_paper.mod"
         path.write_bytes(Path(module).read_bytes()) if module else newmodule.make(path)
         for name, its in (world.others if world else {}).items():

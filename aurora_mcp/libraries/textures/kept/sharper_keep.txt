@@ -1,0 +1,41 @@
+# A stone wall of the keep, written as a file for a new model, and then all pictures of the keep twice as large
+world: test_smallgame.world
+call: find_textures(what="a gray stone wall", tileset="tkeep", write=["keep_wall"])
+call: sharpen_textures(what=["tileset:tkeep"], hak="my_things", times=2)
+shows: textures find_textures, textures sharpen_textures
+accepted: after update 217, 2026-12-25, 8d94b7c4: the first one
+---
+said 1
+  - 1. keep_wall: stone, gray, by its name: keep wall; repeats every 3.74 m, 64 x 64
+  - Written: HOME/data/for_blender/keep_wall.png. Keep the material's name game:keep_wall.
+  picture: 1008 x 184
+    | #504e4f #20242f #20242f #20242f
+    | #65615e #20242f #20242f #20242f
+    | #65605e #20242f #20242f #20242f
+    | #5c5959 #20242f #20242f #20242f
+said 2
+  - 3 of 3 pictures are ready: keep_floor 64 -> 128, keep_wall 64 -> 128, keep_water 64 -> 128.
+  - Only a color, so nothing to sharpen: keep_black.
+  - Made HOME/hak/my_things.hak.
+  - The module doesn't use it yet: add_haks(['my_things']). With on_top=True it wins over the haks the module has.
+  picture: 1200 x 900
+    | #7f6d59 #7f6d59 #7f6e5b #7e6e5b
+    | #857a6d #857a6d #837b6e #837b6e
+    | #697380 #697380 #687583 #687583
+    | #275995 #275995 #265b98 #265b98
+hak my_things
+  keep_floor.dds: 128 x 128
+    | #866d5b #82725a #856f54 #836f58
+    | #826c5a #827059 #7f6c5c #806e5a
+    | #816f59 #7d6b59 #846c58 #806d59
+    | #836f5d #836f59 #846e57 #7f705e
+  keep_wall.dds: 128 x 128
+    | #90827a #8b8778 #8f8373 #8e8376
+    | #8c8078 #8c8578 #8a807b #8a8278
+    | #8c8378 #887e78 #8e8078 #8b8178
+    | #8d827b #8d8379 #8e8376 #89857d
+  keep_water.dds: 128 x 128
+    | #295a99 #265e97 #295b92 #275c96
+    | #265997 #265d97 #24589a #245a98
+    | #265b97 #215798 #285997 #255a97
+    | #275a9a #275a98 #285a95 #235c9c

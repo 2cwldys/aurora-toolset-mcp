@@ -5,6 +5,7 @@ import colorsys
 import functools
 import io
 import itertools
+import json
 import math
 import random
 import sys
@@ -327,10 +328,20 @@ def beast():
             **{f"po_wolf_{letter}.tga": picture((120, 112, 104), side, 7) for letter, side in zip("hlmst", (256, 128, 64, 32, 16))}}
 
 
+# ---- its programs --------------------------------------------------------------------------------
+def upscaled(command):
+    """Stands in for upscaler/upscale.py: a plain enlargement"""
+    job = json.loads(Path(command[-1]).read_text("utf-8"))
+    for old, new in job["pictures"]:
+        with Image.open(old) as page:
+            page.resize((page.width * job["times"], page.height * job["times"]), Image.Resampling.BICUBIC).save(new)
+    return "\n".join(json.dumps({"done": new, "share": 1}) for _, new in job["pictures"])
+
+
 @functools.cache
 def world():
     """All of it, for paper.opened"""
-    return paper.World(tileset() | pieces() | pictures() | tables() | paper.prints("door", {"nw_door_normal": "Door"}) | arms() | sounds() | people() | beast(), VOICES)
+    return paper.World(tileset() | pieces() | pictures() | tables() | paper.prints("door", {"nw_door_normal": "Door"}) | arms() | sounds() | people() | beast(), VOICES, programs={"texture upscaler": (("upscaler/model", "upscaler/packages"), upscaled)})
 
 
 class Small(unittest.TestCase):

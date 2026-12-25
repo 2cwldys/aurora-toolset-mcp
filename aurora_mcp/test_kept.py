@@ -183,6 +183,16 @@ class OnPaper(unittest.TestCase):
                 self.assertEqual((turns.game(), browser.in_the_way()), ("", ""))
             self.assertEqual(turns.game(), "nwmain.exe")
 
+    def test_a_program_beside_the_server_has_a_stand_in(self):
+        """The upscaler, the tile maker: none of this computer works on a made-up game, and whether one is installed here changes nothing"""
+        asked, real = [], turns.run
+        with paper.opened(world()._replace(programs={"texture upscaler": (("upscaler/model",), lambda command: asked.append(command) or "sharper")})) as module:
+            done = turns.run(["upscale", "x"], "texture upscaler", 5)
+            self.assertEqual((done.returncode, done.stdout, done.waited, asked, (module.home / "upscaler" / "model").is_dir()), (0, "sharper", 0, [["upscale", "x"]], True))
+            with self.assertRaisesRegex(paper.NoWindow, "No tile maker is started"):
+                turns.run(["node", "x"], "tile maker")
+        self.assertIs(turns.run, real)
+
     def test_nothing_goes_to_the_users_folders_or_online(self):
         own = [paper.HOME / name for name in ("aurora_mcp/agent_data", "previews", "workspace", "settings.txt", "permissions.txt")]
         with paper.opened(world()) as module:
