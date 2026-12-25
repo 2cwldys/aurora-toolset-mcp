@@ -136,7 +136,7 @@ def taken_over(title, lines, like):
     haks = tuple(bench.module_haks())
     row = modelbook.whole(like.models, haks)
     own, nouns = [piece[0] for piece in row["pieces"]], {furniture.one_of(w) for w in re.findall(r"[a-z]+", title.lower())}
-    names, built, wide, high, out, left, look = {"body"}, [], [0.0, 0.0], 0.0, [], [], ""
+    names, built, wide, high, out, left, look, apart = {"body"}, [], [0.0, 0.0], 0.0, [], [], "", set()
     for n, line in enumerate(lines):
         now = spoken(line, names, own) if n else line
         try:
@@ -152,6 +152,7 @@ def taken_over(title, lines, like):
             if not has:
                 wide, high = [max(a, b) for a, b in zip(wide, size)], high + size[2] * (not n or step.get("rel") == "top")
             if has:
+                apart.add(has)
                 out += [f"paint the {has} {step['look']}"] if step["look"] else []
             elif not n:
                 look = step["look"]
@@ -166,8 +167,11 @@ def taken_over(title, lines, like):
             out.append(now)
     paint = [] if all_painted(out) else [f"paint everything {look}"] if look else made_of(title, out)
     said = [*wide, high]
-    side = max(range(3), key=lambda i: said[i])  # the longest side that the steps gave it, against the same one of the original: a chimney makes no oven larger
-    much = said[side] / max(row["size"][side], 0.01) if re.search(r"\d", lines[0]) else 1.0
+    plain = [piece for piece in row["pieces"] if piece[0] not in apart] or row["pieces"]  # an oven is no smaller for the chimney of the original
+    size = [max(max(p[3][i] for p in plain) - min(p[2][i] for p in plain), 0.01) for i in range(3)]
+    side = max(range(3), key=lambda i: said[i])
+    shares = [a / b for a, b in zip(said, size)]
+    much = (sorted(shares)[1] if max(said) < 2.5 * min(said) else shares[side]) if re.search(r"\d", lines[0]) else 1.0  # a post is as long as said. Of what is about as high as wide the middle one counts
     whole = re.search(r"\b(?:called|named) (?:the )?body\b", lines[0], re.I) or any(furniture.one_of(w) in nouns for w in re.findall(r"[a-z]+", lines[0].lower()))
     sized = [f"make everything {much:.2f} times larger"] if abs(much - 1) > 0.1 and (whole or 0.5 < much < 2) else []
     did = ", ".join(filter(None, [f"it is of {look}" if look else "", f"it is {much:.2f} times as large as in the game" if sized else ""]))

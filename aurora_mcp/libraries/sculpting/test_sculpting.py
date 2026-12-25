@@ -308,6 +308,7 @@ class Sculptures(base.WithToolset):
                   plain_chest=("Chest", "box1", {"body": ((-.6, -.4, 0), (.6, .4, .5)), "lid": ((-.6, -.4, .5), (.6, .4, .8))}))
         _, steps_, said = begun.begun_with("Brick Oven", ["add a dome called body, 1.4 m wide and 1.2 m high, bricks", "cut an arched opening into the front of the body", "add a chimney on top of the body, 0.3 m wide and 0.8 m high"])
         self.assertEqual((steps_, said[2][:49]), (["paint everything bricks", "cut an arched opening into the front of the body"], "Left out, for the original has its own: chimney. "))  # and it isn't half as large for that chimney
+        self.assertEqual(begun.begun_with("Brick Oven", ["add a cylinder called body, 1.5 m across, 2 m high, bricks", "add a chimney on top, 0.6 m across, 1.5 m high"])[1], ["paint everything bricks"])  # it was half as large
         self.assertEqual(begun.begun_with("Lamp Post", ["add a cylinder called post, 0.1 m wide and 2 m high, black iron", "bend the top of the post into an arch shape", "add a crystal hanging from the tip of the post, glowing yellow"])[1],
                          ["paint everything black iron", "make everything 0.50 times larger", "bend the top of everything into an arch shape", "add a crystal hanging from the tip of everything, glowing yellow"])
         self.assertEqual(begun.begun_with("Oak Chest", ["add a box called body, 3 x 1 x 1 m, oak"])[1][1], "make everything 2.50 times larger")  # the wish wins, however large
@@ -535,6 +536,11 @@ class InBlender(base.WithToolset):
         for shape, bent in (("ball", True), ("box", False)):
             one = self.made(f"add a {shape} called body, 2 x 2 x 1 m, oak", "add an x lattice on top of the body, steel")[0]["lattice"]
             self.assertEqual(one["high"][2] - one["low"][2] > 0.1, bent, shape)
+
+    def test_an_opening_at_the_front_goes_into_the_body(self):
+        """The 9B named no piece, and nothing after that step was done"""
+        _, work = self.made("add a box called body, 2 x 2 x 1 m, bricks", "add a box called post on top of the body, 0.4 x 0.4 x 3 m, bricks", "cut an arched opening at the front, 0.8 m wide and 0.7 m high")
+        self.assertTrue(any(p[1] > -0.9 and abs(p[0]) < 0.5 and p[2] < 0.75 for part in work.parts if part.name == "body" for p in part.spots))
 
     def test_one_cut_goes_through_all_pieces(self):
         pieces, _ = self.made("add a box called body, 1 x 1 x 1 m, oak", "add a box called neck on top of the body, 0.4 x 0.4 x 0.4 m, oak", "add a ball called ball on top of the neck, 0.5 m across, oak", "cut off the top 0.7 m of everything")

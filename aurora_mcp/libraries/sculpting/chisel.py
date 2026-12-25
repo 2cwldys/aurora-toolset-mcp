@@ -664,7 +664,12 @@ def add(step):
 
 
 def cut(step):
-    o = one_piece(step.get("to")) if len(piece(step.get("to"))) != 1 else piece(step.get("to"))[0]
+    some = piece(step.get("to"))
+    if step.get("to") == "all" and len(some) > 1:  # "at the front" of a thing of several pieces is in its body, the largest
+        room = lambda o: (lambda low, high: math.prod(b - a + 0.01 for a, b in zip(low, high)))(*box_of([o]))
+        some = [next((o for o in some if o.name == "body"), max(some, key=room))]
+        step = {**step, "to": some[0].name}
+    o = some[0] if len(some) == 1 else one_piece(step.get("to"))
     closed(o)
     if tool := step.get("with"):  # another piece as the tool: it stays
         other = one_piece(tool)
