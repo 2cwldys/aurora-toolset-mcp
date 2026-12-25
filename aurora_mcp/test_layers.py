@@ -3,8 +3,11 @@ import ast
 import unittest
 from pathlib import Path
 
+import shelf
+
 HERE = Path(__file__).resolve().parent
-# Each file that isn't named here is engine
+shelf.load()
+# A library lives in a folder of its own, aurora_mcp/libraries/NAME (see shelf.py). These don't yet: they still lie among the files of the engine. Each other file there is engine
 LIBRARIES = {
     "life": "company doing living",
     "rooms": "arrange furniture insides interiors rooms",
@@ -16,7 +19,7 @@ LIBRARIES = {
     "tilesets": "hardplaces tilemix tilesets",
     "sounds": "ambience moods noises soundbook",
     "textures": "sharper swatchbook",
-    "nwnx": "nwnx",
+    "wishes": "wanted",
 }
 # Where the engine still imports from a library. This list only gets shorter: nothing new goes in, and what is mended goes out.
 # aurora_mcp.py isn't in it: it holds the tools of all libraries until each brings its own
@@ -51,6 +54,8 @@ class Layers(unittest.TestCase):
     def setUp(self):
         self.files = {path.stem: path for path in HERE.glob("*.py") if not path.stem.startswith("test_")}
         self.library = {file: name for name, files in LIBRARIES.items() for file in files.split()}
+        self.folders = {path.parent.name: path.parent for path in sorted(HERE.glob("libraries/*/library.py"))}
+        self.library.update({path.stem: name for name, folder in self.folders.items() for path in folder.glob("*.py")})
 
     def test_every_file_of_a_library_is_there_once(self):
         named = [file for files in LIBRARIES.values() for file in files.split()]
@@ -58,15 +63,25 @@ class Layers(unittest.TestCase):
         self.assertEqual(len(named), len(set(named)), "A file belongs to one library")
 
     def test_the_engine_imports_no_library(self):
-        found = {(file, one) for file, path in self.files.items() if file not in self.library and file != "aurora_mcp"
+        found = {(file, one) for file, path in self.files.items() if file not in self.library and (file != "aurora_mcp" or self.library.get(one) in self.folders)
                  for one in imported(path.read_text("utf-8")) if one in self.library}
         known = {(file, one) for file, ones in STILL.items() for one in ones.split()}
         self.assertEqual(sorted(found - known), [], "The engine must not import a library. Let the library register itself, or hand over what is needed as an argument. Is the first one a library itself? Then add it to LIBRARIES")
         self.assertEqual(sorted(known - found), [], "Mended: take these out of STILL")
 
+    def test_every_library_in_a_folder_is_whole(self):
+        self.assertEqual(shelf.BROKEN, {})
+        self.assertEqual({*shelf.SHELF}, {*self.folders})
+        names = [path.stem for folder in self.folders.values() for path in folder.glob("*.py") if path.stem != "library"] + [*self.files]
+        self.assertEqual(sorted({name for name in names if names.count(name) > 1}), [], "Files are imported by their name, so each name is there once")
+        for name, one in shelf.SHELF.items():
+            self.assertTrue(one.what and list(one.folder.glob("test_*.py")), f"{name} needs a line about what it is for, and tests")
+            for path in one.guides.values():
+                self.assertRegex(path.read_text("utf-8"), r"\A<!-- wiki: [^|]+\|[^|]+\|[^|]+\|[^|]+(\|[^|]+)?-->\n# ", f"{path.name} begins with its line for the wiki: see shelf.py")
+
     def test_no_name_at_the_top_of_a_file_is_given_twice(self):
         """The second one would replace the first without a word, for everybody who uses it"""
-        for file, path in self.files.items():
+        for file, path in [*self.files.items(), *((path.stem, path) for folder in self.folders.values() for path in folder.glob("*.py"))]:
             names = []
             for node in ast.parse(path.read_text("utf-8")).body:
                 if isinstance(node, (ast.FunctionDef, ast.ClassDef)):

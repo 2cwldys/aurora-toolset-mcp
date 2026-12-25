@@ -19,6 +19,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | File | Job |
 |---|---|
 | `aurora_mcp.py` | The MCP tools. The wiki's Tools page is made from it |
+| `shelf.py` | Finds the libraries in `libraries` and hands the server what each brings: tools, guides, permissions, places to search |
 | `allowed.py` | Where the agent may go: its own folders, the game's, and what the user allowed in `permissions.txt` |
 | `driver.py` | The session: numbered actions, saving, and what happens after a fault |
 | `pitfalls.py` | Faults of the toolset: their types, known causes, the logbook of this computer, and the search in what others wrote about them |
@@ -78,7 +79,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `online.py` | The only way to the internet: free sounds and known faults, from six places, after the user's yes |
 | `ambience.py` | A sound in an area from a sentence, and what a creature or a thing sounds like |
 | `noises.py`, `wavebox.py` | Sounds of things, made here; reads, describes, cuts and writes sound files |
-| `nwnx.py` | NWNX for a server on Linux: which plugin does what, its include files, the folder with everything a server needs, and what its log means |
+| `libraries/nwnx` | NWNX for a server on Linux: which plugin does what, its include files, the folder with everything a server needs, and what its log means |
 | `outside.py` | Programs of Linux for this server, which runs through Wine there |
 | `sharper.py` | Larger, sharper textures, with the upscaler |
 | `walk.py` | Where a creature can stand, from the walk maps of the tiles and of what stands there, the nearest free spot, and how high the ground is |
@@ -116,7 +117,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `find_game.py` | Finds the game's folders: from `settings.txt`, the registry (only read), the usual places, the lists of Steam, Heroic, Lutris and Bottles on Linux, or by asking |
 | `guides\` | What the agent reads for each kind of task |
 | `test_pitfalls.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, restarts, backups and the search, of areas that grow, and of new modules |
-| `test_nwnx.py`, `test_linux.py` | Tests of the server folder and its log with made-up scripts, and of all that runs on Linux |
+| `test_layers.py`, `test_shelf.py` | The engine imports no library, and each library on the shelf is whole. A library's own tests lie in its folder, such as `libraries/nwnx/test_nwnx.py` |
+| `test_linux.py` | Tests of all that runs on Linux |
 | `test_harness.py`, `test_preview.py`, `test_phone.py`, `test_sounds.py`, `test_release.py` | Tests with a pretend toolset, of the preview, of mobile mode with a pretend browser, of the sounds with a pretend internet, and of releases with a pretend game folder |
 
 `previewer\` is the preview page: `server.mjs` its server for Node.js, `page\` the page, `three\` the library that draws, `phone\` the page for the phone.

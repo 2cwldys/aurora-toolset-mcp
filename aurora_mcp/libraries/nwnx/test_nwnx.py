@@ -11,7 +11,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import test_harness as base  # first: it keeps the tests away from the user's own files
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
+import test_harness as base  # noqa: E402  first: it keeps the tests away from the user's own files
 from nwn import gff
 
 import allowed
@@ -20,6 +21,7 @@ import hakbox
 import ingame
 import nwnx
 import reference
+import shelf
 
 HOME = base.HOME
 CORE = 'const string NWNX_Core = "NWNX_Core";\n/// @brief Is this plugin there?\nint NWNX_Core_PluginExists(string sPlugin);\nint NWNX_Core_PluginExists(string sPlugin)\n{\n    NWNXPushString(sPlugin);\n}\n'
@@ -153,10 +155,10 @@ class Knowing(WithNWNX):
         self.assertLessEqual({one for needs in nwnx.NEEDS.values() for one in needs} | {*nwnx.NEEDS} | {name for _, name in nwnx.EVENT_OF}, {*nwnx.PLUGINS})
 
     def test_the_other_tools_find_it_too(self):
-        with mock.patch.dict(reference.PLACES, nwnx=(str(self.source), ".", ".nss")):
+        with mock.patch.dict(reference.PLACES, nwnx=shelf.Place(str(self.source), ".", ".nss", "")):
             self.assertRegex(aurora_mcp.search_scripts("SetPCNameOverride", "nwnx"), r"nwnx_rename:\d+  void NWNX_Rename_SetPCNameOverride")
             self.assertIn("GPLv3", aurora_mcp.read_script("nwnx_rename"))
-        with mock.patch.dict(reference.PLACES, nwnx=("nwnx", "nothing", ".nss")), self.assertRaisesRegex(Exception, "submodules/nwnx"):
+        with mock.patch.dict(reference.PLACES, nwnx=shelf.Place("nwnx", "nothing", ".nss", "")), self.assertRaisesRegex(Exception, "submodules/nwnx"):
             aurora_mcp.search_scripts("SetPCNameOverride", "nwnx")
 
 
@@ -410,7 +412,7 @@ class Reading(WithNWNX):
 
 
 class Script(unittest.TestCase):
-    """linux/server.sh"""
+    """server.sh"""
     def test_it_is_a_shell_script(self):
         data = nwnx.SCRIPT.read_bytes()
         self.assertTrue(data.startswith(b"#!/usr/bin/env bash\n"))

@@ -56,7 +56,6 @@ import meant
 import modelbox
 import monsters
 import newmodule
-import nwnx
 import online
 import palette
 import people
@@ -75,6 +74,7 @@ import scenes
 import seen
 import settings
 import sharper
+import shelf
 import smithy
 import soundbook
 import swatchbook
@@ -100,9 +100,13 @@ DATA = HERE / "agent_data"
 tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
-Topic = Literal["start", "windows", "terrain", "areas", "caves", "rooms", "transitions", "objects", "monsters", "creatures", "life", "encounters", "loot", "items", "module",
-                "conversations", "custom_content", "tilesets", "haks", "things", "models", "sounds", "scripts", "nwscript", "events", "recipes", "pitfalls", "nwnx"]
+shelf.load()  # the libraries, before anything that lists what there is
+Topic = Literal[("start", "windows", "terrain", "areas", "caves", "rooms", "transitions", "objects", "monsters", "creatures", "life", "encounters", "loot", "items", "module",
+                 "conversations", "custom_content", "tilesets", "haks", "things", "models", "sounds", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
 GUIDES = get_args(Topic)
+for library in shelf.SHELF.values():
+    allowed.ONLINE.update(library.online)
+    reference.PLACES.update(library.places)
 Point = tuple[int, int]
 
 mcp = MCPServer("aurora-toolset", instructions=(
@@ -126,8 +130,7 @@ class Online(BaseModel):
 
 WRITES = {"choose_file", "open_module"}  # they also save where they are told to
 ONLINE = {"find_sounds": ("sounds", lambda given: soundbook.goes_online(given["words"], given.get("where") or "")),  # the only ones that go to the internet, for what, and when
-          "guide": ("faults", lambda given: given["topic"].strip().lower().startswith("fault")),
-          "nwnx_server": ("server", lambda given: nwnx.starts(given["what"]))}
+          "guide": ("faults", lambda given: given["topic"].strip().lower().startswith("fault"))}
 
 
 def asks_first(fn):
@@ -210,9 +213,9 @@ def slim(shape):
     return kept
 
 
-def tool(fn):
+def tool(fn, sheet=None):
     """One action at a time, with errors the model can actually read. Every tool is read again in every talk, so what comes after an empty line in its description
-    is only given by guide(its name)."""
+    is only given by guide(its name). sheet: what a library says about itself"""
     names = list(inspect.signature(fn).parameters)
     usual = {name: one.default for name, one in inspect.signature(fn).parameters.items() if one.default is not one.empty}
 
@@ -263,11 +266,11 @@ def tool(fn):
         before, how = inspect.signature(fn), Annotated[ElicitationResult[form], Resolve(ask)]
         run.__signature__ = before.replace(parameters=[*before.parameters.values(), inspect.Parameter("permission", inspect.Parameter.KEYWORD_ONLY, annotation=how)])
         run.__annotations__ = {**fn.__annotations__, "permission": how}
-    words, _, more = inspect.getdoc(fn).partition("\n\n")
+    words, _, more = inspect.getdoc(fn).replace("{places}", ". ".join(f"{where}: {place.about}" for where, place in reference.PLACES.items())).partition("\n\n")
     if more:
         MORE[fn.__name__] = f"# {fn.__name__}\n{words}\n\n{more}"
     hint = f"guide('{fn.__name__}')"
-    mcp.tool(description=words + (f"\nMore: {hint}." if more and hint not in words else ""), structured_output=False)(run)
+    mcp.tool(description=words + (f"\nMore: {hint}." if more and hint not in words else ""), structured_output=False, meta=sheet)(run)
     made = mcp._tool_manager.get_tool(fn.__name__)
     made.parameters = slim(made.parameters)
     return fn
@@ -469,7 +472,7 @@ def guide(topic: Topic | str) -> str:
         if known := mcp._tool_manager.get_tool(topic):
             return known.description
         raise ToolError(f"There is no guide {topic!r}. There are: {', '.join(GUIDES)}, and one for each of {', '.join(sorted(MORE))}.")
-    text = (HERE / "guides" / f"{topic}.md").read_text("utf-8").replace("{workspace}", str(allowed.WORKSPACE))
+    text = shelf.without_notes(shelf.guides().get(topic, HERE / "guides" / f"{topic}.md").read_text("utf-8")).replace("{libraries}", shelf.listed()).replace("{workspace}", str(allowed.WORKSPACE))
     if topic == "pitfalls":
         return text.replace("{types}", pitfalls.kinds()) + "\n## Seen on this computer\n" + ("\n".join(logbook().lines()[:30]) or "(No fault so far.)")
     if topic == "start":
@@ -1071,10 +1074,9 @@ def read_script(name: str, contains: str | None = None, first_line: int = 1) -> 
 
 
 @tool
-def search_scripts(text: str, where: Literal["game", "campaigns", "tables", "utility", "nwnx"] = "game") -> str:
+def search_scripts(text: str, where: Literal[tuple(reference.PLACES)] = "game") -> str:
     """Find how the original game does something: every line that contains the text, such as "SurrenderToEnemies" or "nw_it_torch001".
-    game: its standard scripts. campaigns: the scripts of all official modules. tables: rows of the .2da tables, or a whole one by its name,
-    such as "armor.2da". utility: Finaldeath's helper functions (MIT license). nwnx: functions for servers. read_script then shows a script it names."""
+    {places}. read_script then shows a script it names."""
     try:
         said = "\n".join(reference.search(text, where))
     except ValueError as err:
@@ -1946,15 +1948,6 @@ def saved_one(module):
     if not now().module.is_file():
         raise ToolError("The module isn't saved yet.")
     return now().module
-
-
-@tool
-def nwnx_server(what: str, module: str = "") -> str:
-    """Run a module on a Linux server with NWNX:EE, which adds script functions and events. what, in the user's words: "run my module for 20 players, port 5122, called \"Old Harbor\"", "stop",
-    "what went wrong", "get the includes", "check my scripts", "which function renames players?", "when a player drops an item". Read guide('nwnx') before you write such a script.
-    Without module: the open one."""
-    path = saved_one(module) if module or session else None
-    return nwnx.answer(what, path, lambda files: jobs().imported(files, DATA / "import"), session.module.stem if session else "")
 
 
 @tool
@@ -3222,6 +3215,15 @@ def save_note(text: str) -> str:
     if (fault := re.match(r"\s*fault\s+([^:]+):\s*(.+)", text, re.S)) and logbook().learned(fault[1], fault[2]):
         return "Kept with that fault: it is told when it comes up again."
     return now().memory.add_note(text)
+
+
+# What the libraries' tools may use of the server
+shelf.bench.now, shelf.bench.jobs, shelf.bench.saved_one, shelf.bench.data, shelf.bench.open_now = now, jobs, saved_one, DATA, lambda: session
+for library in shelf.SHELF.values():
+    for one in library.tools:
+        if one.asks:
+            ONLINE[one.do.__name__] = one.asks
+        tool(one.do, library.sheet(one))
 
 
 def self_check():

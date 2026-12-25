@@ -1,0 +1,105 @@
+"""Tests of the shelf: a library that stands on it brings its tools, guides, permissions and places along, and one with a fault stops nobody"""
+import asyncio
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import test_harness as base  # first: it keeps the tests away from the user's own files
+
+import allowed
+import aurora_mcp
+import reference
+import shelf
+
+LANTERNS = '''from shelf import Library, Net, Place, bench
+import lanterns
+here = Library(__file__, "1.2", "lanterns that go on at dusk", words=r"\\blanterns?\\b", parts=[["a lantern", r"\\blanterns?\\b", "make_lantern, one sentence for each"]],
+               online={"oil": Net("buy oil", "buy oil", "Oil for {words}?")}, places={"wicks": Place("wicks", ".", ".nss", "wicks")})
+
+@here.tool(asks=("oil", lambda given: True), always=True)
+def make_lantern(what: str) -> str:
+    """Hang up a lantern."""
+    return lanterns.lit(what, bench.data)
+'''
+
+
+class Shelf(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(dir=base.HOME)
+        self.addCleanup(folder.cleanup)
+        self.dir = Path(folder.name)
+        self.enterContext(mock.patch.dict(shelf.SHELF, clear=True))
+        self.enterContext(mock.patch.dict(shelf.BROKEN, clear=True))
+        self.enterContext(mock.patch.object(sys, "path", [*sys.path]))
+        self.enterContext(mock.patch.dict(sys.modules))
+        self.enterContext(mock.patch.object(sys, "stderr"))
+
+    def library(self, name, sheet=LANTERNS, **files):
+        folder = self.dir / name
+        (folder / "guides").mkdir(parents=True)
+        (folder / "library.py").write_text(sheet, "utf-8")
+        for file, text in files.items():
+            (folder / f"{file}.py").write_text(text, "utf-8")
+        return folder
+
+    def test_a_library_brings_everything_along(self):
+        folder = self.library("lamps", lanterns="def lit(what, data):\n    return f'{what} is lit'\n")
+        (folder / "guides/dusk.md").write_text("<!-- wiki: L | Dusk | When it gets dark | The whole module -->\n# Dusk\nLight it.\n", "utf-8")
+        one = shelf.load(self.dir)["lamps"]
+        self.assertEqual((one.name, one.version, [*one.guides], shelf.BROKEN), ("lamps", "1.2", ["dusk"], {}))
+        self.assertEqual(one.tools[0].do("The lamp"), "The lamp is lit")
+        sheet = one.sheet(one.tools[0])["aurora"]
+        self.assertEqual((sheet["library"], sheet["always"], sheet["guides"], sheet["parts"][0][0]), ("lamps", True, ["dusk"], "a lantern"))
+        self.assertEqual(shelf.listed(), "   - dusk: lanterns that go on at dusk")
+        self.assertEqual(shelf.without_notes(shelf.guides()["dusk"].read_text("utf-8")), "# Dusk\nLight it.\n")
+
+    def test_a_fault_in_one_stops_nobody(self):
+        self.library("a_syntax", "here = = 1")
+        self.library("b_nothing", "x = 1")
+        self.library("c_version", LANTERNS.replace('"1.2"', '"new"'), lanterns="")
+        self.library("d_good", lanterns="def lit(what, data): return what")
+        self.library("e_twice", LANTERNS.replace("import lanterns\n", ""))
+        self.library("f_engine", LANTERNS.replace("import lanterns\n", "").replace("make_lantern", "make_f").replace('"oil"', '"f"').replace('"wicks"', '"w"'), allowed="")
+        self.assertEqual([*shelf.load(self.dir)], ["d_good"])
+        self.assertEqual([*shelf.BROKEN], ["a_syntax", "b_nothing", "c_version", "e_twice", "f_engine"])
+        self.assertIn("SyntaxError", shelf.BROKEN["a_syntax"])
+        self.assertIn("version such as 1.0", shelf.BROKEN["c_version"])
+        self.assertIn("there already: permission oil, place wicks, tool make_lantern", shelf.BROKEN["e_twice"])
+        self.assertIn("there already: file allowed", shelf.BROKEN["f_engine"])
+        self.assertIn("The library a_syntax has a fault and was left out", shelf.listed())
+        self.assertTrue(sys.modules["lanterns"].__file__.startswith(str(self.dir / "d_good")))
+        self.assertFalse([path for path in sys.path if path.endswith(("a_syntax", "f_engine"))])
+
+
+class Server(unittest.TestCase):
+    """What stands in the project's own shelf is in the server"""
+    def test_everything_of_each_library_is_there(self):
+        tools = {one.name: one for one in asyncio.run(aurora_mcp.mcp.list_tools())}
+        start = aurora_mcp.guide("start")
+        self.assertNotIn("{libraries}", start)
+        for name, library in shelf.SHELF.items():
+            for one in library.tools:
+                self.assertEqual(tools[one.do.__name__].meta["aurora"]["library"], name)
+                self.assertEqual(bool(one.asks), one.do.__name__ in aurora_mcp.ONLINE)
+            for topic in library.guides:
+                self.assertTrue(aurora_mcp.guide(topic).startswith("# "), topic)
+                self.assertIn(topic, start)
+            self.assertLessEqual({*library.online}, {*allowed.ONLINE})
+            self.assertLessEqual({*library.places}, {*reference.PLACES})
+        for where in reference.PLACES:
+            self.assertIn(f"{where}: ", tools["search_scripts"].description)
+
+    def test_the_file_for_the_user_explains_every_permission(self):
+        with tempfile.TemporaryDirectory(dir=base.HOME) as folder, mock.patch.object(allowed, "FILE", Path(folder) / "permissions.txt"), mock.patch.object(allowed, "WORKSPACE", Path(folder) / "w"):
+            allowed.started()
+            text = allowed.FILE.read_text("utf-8")
+            for what, net in allowed.ONLINE.items():
+                self.assertIn(f"#   {net.line}\n", text)
+                self.assertFalse(allowed.may_go_online(what))  # an example is no permission
+                self.assertTrue(allowed.question_online("rain", what).endswith("Is that all right?"))
+
+
+if __name__ == "__main__":
+    unittest.main()

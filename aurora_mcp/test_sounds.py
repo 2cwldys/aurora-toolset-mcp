@@ -354,7 +354,7 @@ class Sounds(unittest.TestCase):
         self.assertFalse(allowed.FILE.exists())
         self.assertEqual(self.asked([], words="creaking door", where="online")[0], [])  # found before: nothing goes out
         self.assertEqual(len(self.asked(["Always"], words="old door", where="online")[0]), 1)  # only now was for one search
-        self.assertIn(allowed.ONLINE["sounds"], allowed.FILE.read_text("utf-8"))
+        self.assertIn(allowed.ONLINE["sounds"].line, allowed.FILE.read_text("utf-8"))
         self.assertEqual(self.asked([], words="iron door", where="online")[0], [])
 
     # ---- sentences -----------------------------------------------------------------------------------------

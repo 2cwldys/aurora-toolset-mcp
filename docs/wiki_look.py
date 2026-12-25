@@ -68,7 +68,6 @@ GUIDE_GROUPS = {
     },
     "The whole module": {
         "module": Page("", "🏰", "Module setup", "Properties, factions, the journal and testing"),
-        "nwnx": Page("", "🐧", "A server with NWNX", "More functions and events for a server on Linux"),
         "start": Page("", "🧭", "How the agent works", "The first thing it reads before each job"),
         "pitfalls": Page("", "🩹", "When the toolset stumbles", "Faults, what they mean, and the ways around them"),
         "windows": Page("", "🪟", "Step by step", "Working in the toolset's own windows, by names"),
@@ -92,6 +91,13 @@ PICTURES = (  # Home: picture, what to say, page
 
 def guide_page(topic):
     return f"Guide-{topic.replace('_', '-')}"
+
+
+def of_library(path):
+    """A guide of a library says in its first line what its page looks like: <!-- wiki: icon | title | one line about it | part of the wiki | picture, if any -->"""
+    found = re.match(r"<!--\s*wiki:(.+?)-->", path.read_text("utf-8"), re.S)
+    icon, title, about, head, picture = ([part.strip() for part in found[1].split("|")] if found else ["📄", path.stem, "", "The whole module"]) + ([""] if not found or found[1].count("|") < 4 else [])
+    GUIDE_GROUPS.setdefault(head, {})[path.stem] = Page("", icon, title, about, picture)
 
 
 def looks():
