@@ -366,7 +366,7 @@ def main():
         if args.do == "ship" and git("merge-base", "origin/main", commit) != git("rev-parse", "origin/main"):
             print("main on GitHub has commits that aren't here. Merge origin/main first.")
             return True
-        return not (check(most=args.at_once) and tried(commit) and (args.do == "try" or ship(commit)))
+        return not ((was_green(commit) or check(most=args.at_once)) and tried(commit) and (args.do == "try" or ship(commit)))
     except Limit as limit:
         print(f"{limit}. Until then the page shows it: https://github.com/{repository()}/actions")
         return True
