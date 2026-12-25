@@ -9,8 +9,11 @@ import time
 from ctypes import wintypes
 from pathlib import Path
 
+from shelf import Hook
 from shield import Memory, kernel32
 
+HINTS = Hook("compiler.HINTS")  # what libraries say about an error: hint(code, number, message) -> [lines]
+AFTER = Hook("compiler.AFTER")  # and about a script that the agent changed, once it was compiled: after(script, good, code, before, errors, data) -> [lines]
 SUMMARY = re.compile(rb"\d[\d/.\- ]{5,12} (\d{1,2}):(\d\d):(\d\d)(?: ([AP])M)?: ([ -~]{3,200})")
 DETAIL = re.compile(rb"[A-Za-z0-9_]{1,16}\.nss(?:\(\d+\))?: [ -~]{3,300}")
 GUIDE = Path(__file__).with_name("guides") / "nwscript.md"
@@ -104,6 +107,7 @@ def explain(line, script="", code=""):
         lines, number = code.splitlines(), int(place[2])
         out += [f"  {'>' if n == number else ' '} {n}: {lines[n - 1]}" for n in range(max(1, number - 2), number + 2)
                 if n <= len(lines)]
+        out += [said for hint in HINTS for said in hint(code, number, line)]  # an unknown name in a declaration is told as something else
     elif place and place[1].lower() != script.lower():
         out.append(f"  The mistake is in the included file {place[1]}, not in {script}.")
     return "\n".join(out)

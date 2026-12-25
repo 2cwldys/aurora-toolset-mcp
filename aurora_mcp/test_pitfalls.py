@@ -235,7 +235,7 @@ class Books(unittest.TestCase):
         with self.assertRaises(ValueError):
             online.right("http://nwn.wiki/x", "faults")
         self.assertEqual(online.right("https://nwn.wiki/x", "faults"), "https://nwn.wiki/x")
-        allowed.stay_offline(True, "faults")
+        allowed.stay_offline("faults", True)
         with self.assertRaisesRegex(allowed.NotAllowed, "just said no"):
             allowed.online("faults")
         self.assertIn("nothing about you or your module", allowed.question_online("", "faults"))
@@ -357,7 +357,7 @@ class Stumbling(unittest.TestCase):
             steps.pop(0)()
             return ["Comments = x"]
         self.drv.done.update(dict(enumerate(before, -9)))
-        with mock.patch.object(aurora_mcp, "open_module", opened), mock.patch.object(aurora_mcp, "jobs", lambda: SimpleNamespace(properties=properties, notes=[])):
+        with mock.patch.object(aurora_mcp, "open_module", opened), mock.patch.object(aurora_mcp, "jobs", lambda: SimpleNamespace(properties=properties, notes=[], fields_of=lambda what: {})):
             return self.call("set_properties", what="area1", values={"Comments": "x"}), did
 
     def breaks(self):
@@ -456,7 +456,7 @@ class Closing(unittest.TestCase):
         steps = iter(range(9)) if not still else None
         self.enterContext(mock.patch.object(background, "win32gui", SimpleNamespace(
             IsWindowEnabled=lambda window: window == max(windows), IsWindow=lambda window: window in windows, IsWindowVisible=lambda window: window in windows, GetClassName=lambda window: "TProgressBar")))
-        self.enterContext(mock.patch.object(background, "ask", lambda window, what, *more: next(steps, 9) if steps else 5))
+        self.enterContext(mock.patch.object(background, "ask", lambda window, what, *more, **how: next(steps, 9) if steps else 5))
         self.enterContext(mock.patch.object(background, "post", lambda window, what, *more: (pressed.append((window, "closed")), windows.pop(window))))
         return desk, pressed
 

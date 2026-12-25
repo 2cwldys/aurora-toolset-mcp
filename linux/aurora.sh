@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # aurora.sh -- Aurora toolset MCP on Linux, through Wine. EXPERIMENTAL: see docs/LINUX.md.
 #
+#   linux/aurora.sh find             where Steam, Heroic, Lutris or Bottles have the game, and what to set for it
 #   linux/aurora.sh setup            build runtime/ from the files in this folder
 #   linux/aurora.sh test             run the tests under Wine
 #   linux/aurora.sh connect          add it to Claude Code (connect --remove takes it out)
@@ -9,12 +10,17 @@
 #   linux/aurora.sh setup-ollama     get only Ollama
 #   linux/aurora.sh remove-agent     delete both again
 #   linux/aurora.sh agent [...]      talk to the local agent
+#   linux/aurora.sh wiki [...]       write the wiki's pages into build/wiki (wiki --check: only look for broken links)
+#
+# The scripts beside the .cmd files do the same: setup.sh, connect.sh, test.sh, local_agent/agent.sh and so on.
 #
 # The toolset is a Windows program, so it and this server run in the same Wine prefix: set WINEPREFIX if it isn't ~/.wine,
 # and WINE for another Wine, such as a Proton build's.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 export WINE="${WINE:-wine}" WINEPREFIX="${WINEPREFIX:-$HOME/.wine}" WINEDEBUG="${WINEDEBUG:--all}"
+# Wine has a PATH and a home folder of its own. These tell the server where Node.js, Blender, a browser, ffmpeg and the game are.
+export AURORA_PATH="$PATH" AURORA_HOME="$HOME"
 python=runtime/python.exe
 zip=vendor/python-3.13.17-embed-amd64.zip
 sum=9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb38
@@ -36,7 +42,7 @@ setup() {
 	"$WINE" "$python" 'vendor\wheels\pip-26.3.1-py3-none-any.whl\pip' install --quiet --no-index --no-deps --require-hashes \
 		--no-warn-script-location --disable-pip-version-check --find-links 'vendor\wheels' \
 		--target 'runtime\Lib\site-packages' -r 'vendor\requirements.lock'
-	"$WINE" "$python" 'aurora_mcp\aurora_mcp.py' --check || echo "  Something is missing: see docs/LINUX.md."
+	"$WINE" "$python" 'aurora_mcp\aurora_mcp.py' --check || echo "  Something is missing. linux/aurora.sh find looks for the game; docs/LINUX.md says more."
 	echo "  Done. Next: linux/aurora.sh connect"
 }
 
@@ -44,7 +50,7 @@ connect() {
 	need claude
 	if [ "${1:-}" = --remove ]; then claude mcp remove --scope user aurora; return; fi
 	ready
-	local settings=(-e "WINEPREFIX=$WINEPREFIX" -e "WINEDEBUG=$WINEDEBUG") name
+	local settings=(-e "WINEPREFIX=$WINEPREFIX" -e "WINEDEBUG=$WINEDEBUG" -e "AURORA_PATH=$AURORA_PATH" -e "AURORA_HOME=$AURORA_HOME") name
 	for name in NWN_ROOT NWN_HOME AURORA_TOOLSET; do
 		if [ -n "${!name:-}" ]; then settings+=(-e "$name=${!name}"); fi
 	done
@@ -69,11 +75,18 @@ setup_ollama() {
 	echo "  Ollama is ready in $PWD/local_agent/ollama"
 }
 
+gpu_memory() {  # GB of the largest graphics card, or nothing. Under 3 GB it is one built into the processor
+	{
+		if command -v nvidia-smi >/dev/null; then nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | awk '$1 > 0 {print $1 / 1024}' || true; fi
+		cat "${DRM:-/sys/class/drm}"/card*/device/mem_info_vram_total 2>/dev/null | awk '{print $1 / 1024 / 1024 / 1024}' || true  # AMD
+	} | sort -g | tail -1 | awk '$1 >= 3 {print $1}'
+}
+
 with_ollama() {  # run a command while our Ollama runs; an address in AURORA_OLLAMA goes first
 	local port pid result=0 try
-	if [ -z "${AURORA_GPU_GB:-}" ] && command -v nvidia-smi >/dev/null; then
-		AURORA_GPU_GB="$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | sort -n | tail -1 | awk '{print $1 / 1024}')"
-		if [ -n "$AURORA_GPU_GB" ]; then export AURORA_GPU_GB; fi
+	if [ -z "${AURORA_GPU_GB:-}" ]; then
+		AURORA_GPU_GB="$(gpu_memory)"
+		if [ -n "$AURORA_GPU_GB" ]; then export AURORA_GPU_GB; else unset AURORA_GPU_GB; fi
 	fi
 	if [ -n "${AURORA_OLLAMA:-}" ]; then "$@"; return; fi
 	[ -x local_agent/ollama/program/bin/ollama ] || die "Run linux/aurora.sh install-agent first."
@@ -109,19 +122,25 @@ remove_agent() {
 }
 
 run_tests() {  # all of them, also after one that failed. With names only those
-	local failed=0
+	local failed=0 test
 	"$WINE" "$python" 'aurora_mcp\test_harness.py' "$@" || failed=1
 	if [ $# -eq 0 ]; then
 		"$WINE" "$python" 'aurora_mcp\test_preview.py' || failed=1
-		"$WINE" "$python" 'aurora_mcp\test_sounds.py' || failed=1
+		"$WINE" "$python" 'aurora_mcp\test_phone.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_release.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_insides.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_meant.py' || failed=1
+		"$WINE" "$python" 'aurora_mcp\test_layers.py' || failed=1
+		"$WINE" "$python" 'aurora_mcp\test_shelf.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_furnishing.py' || failed=1
+		"$WINE" "$python" 'aurora_mcp\test_life.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_pitfalls.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_growing.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_growths.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_newmodule.py' || failed=1
+		"$WINE" "$python" 'aurora_mcp\test_parcel.py' || failed=1
+		"$WINE" "$python" 'aurora_mcp\test_linux.py' || failed=1
+		for test in aurora_mcp/libraries/*/test_*.py; do "$WINE" "$python" "$test" || failed=1; done
 		"$WINE" "$python" 'local_agent\test_agent.py' || failed=1
 	fi
 	return $failed
@@ -130,6 +149,9 @@ run_tests() {  # all of them, also after one that failed. With names only those
 command="${1:-help}"
 [ $# -eq 0 ] || shift
 case "$command" in
+	find)
+		need python3
+		exec python3 aurora_mcp/find_game.py --linux ;;
 	setup) setup ;;
 	connect) connect "$@" ;;
 	install-agent) install_agent "$@" ;;
@@ -137,6 +159,10 @@ case "$command" in
 	remove-agent) remove_agent ;;
 	test) ready; run_tests "$@" ;;
 	tell) ready; exec "$WINE" "$python" 'aurora_mcp\inbox.py' "$@" ;;
+	wiki)
+		ready
+		if [ $# -eq 0 ]; then set -- --out 'build\wiki' --clean; fi
+		exec "$WINE" "$python" 'docs\make_wiki.py' "$@" ;;
 	agent) ready; with_ollama "$WINE" "$python" 'local_agent\agent.py' "$@" ;;
-	*) sed -n '2,16p' linux/aurora.sh | sed 's/^# \{0,1\}//' ;;
+	*) sed -n '2,18p' linux/aurora.sh | sed 's/^# \{0,1\}//' ;;
 esac

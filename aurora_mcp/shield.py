@@ -5,7 +5,7 @@ that we start, those few Windows calls are made to answer "done" without doing a
 is, it is told where the agent's own cursor is, so its menus open there and not at the user's mouse. When it asks which
 window is under a point, it is told its own one there, so dropping an item works even while other windows cover it. While
 the agent acts, it is told that exactly the agent's shift, ctrl and alt are down, whatever the user is typing elsewhere. In fast mode it doesn't
-wait for the screen while it works. This changes only the memory of that running toolset, never a file, and is gone when it closes.
+wait for the screen while it works, and a script is pasted from a clipboard that only the toolset sees, for that moment: the user's own is never touched. This changes only the memory of that running toolset, never a file, and is gone when it closes.
 """
 import ctypes
 import struct
@@ -188,6 +188,55 @@ class Pace:
         memory = Memory(self.pid)
         try:
             memory.patch(self.spot, struct.pack("<I", self.ticks(seconds)))
+        finally:
+            memory.close()
+
+
+PASTE = {"OpenClipboard": 4, "CloseClipboard": 0, "IsClipboardFormatAvailable": 4, "GetClipboardData": 4}  # Windows call -> bytes of its arguments
+UNICODE = 13  # the number of plain text on the clipboard
+
+
+def lend_text(spot, call, real):
+    """The replacement for a call about the clipboard. Until the time at spot it answers for the agent's text, whose address stands behind the time: opened, there is
+    text, here it is. In the four bytes before the text it counts how often that was taken. At any other time the call whose address is kept at real does it."""
+    ours = answer(PASTE[call]) if call != "GetClipboardData" else (
+        b"\x31\xc0\x83\x7c\x24\x04" + bytes([UNICODE]) + b"\x75\x08\xa1" + struct.pack("<I", spot + 4) + b"\xff\x40\xfc" + b"\xc2\x04\x00")
+    return b"\xa1" + struct.pack("<I", CLOCK) + b"\x2b\x05" + struct.pack("<I", spot) + b"\x79" + bytes([len(ours)]) + ours + b"\xff\x25" + struct.pack("<I", real)
+
+
+class Pasteboard:
+    """A clipboard that only the toolset sees, for the moment in which it pastes a text of the agent. The user may copy and paste elsewhere meanwhile."""
+    def __init__(self, pid):
+        self.pid, memory = pid, Memory(pid)
+        try:
+            slots = {call: memory.slot(call) for call in PASTE}
+            if not all(slots.values()):
+                raise RuntimeError("this toolset asks for the clipboard in another way")
+            real = {call: memory.read(at, 4) for call, at in slots.items()}
+            first = struct.unpack("<I", real["OpenClipboard"])[0]
+            if memory.read(first, 7) == b"\xa1" + struct.pack("<I", CLOCK) + b"\x2b\x05":  # by an earlier session
+                self.spot = struct.unpack("<I", memory.read(first + 7, 4))[0]
+                return
+            rooms = (memory.spare_room(base, 176) for name in ("comctl32.dll", "oleaut32.dll", "advapi32.dll") if (base := memory.library(name)))
+            self.spot = next(filter(None, rooms), None)
+            if not self.spot:
+                raise RuntimeError("no room for it")
+            memory.patch(self.spot, struct.pack("<II", Pace.ticks(), 0) + b"".join(real.values()))
+            at, places = self.spot + 8 + 4 * len(real), {}
+            for n, call in enumerate(PASTE):
+                places[call], code = at, lend_text(self.spot, call, self.spot + 8 + 4 * n)
+                memory.patch(at, code)
+                at += (len(code) + 3) // 4 * 4
+            for call, place in places.items():
+                memory.patch(slots[call], struct.pack("<I", place))  # last, once all is in place
+        finally:
+            memory.close()
+
+    def lend(self, text, seconds):
+        """text: the address in the toolset where it begins"""
+        memory = Memory(self.pid)
+        try:
+            memory.patch(self.spot, struct.pack("<II", Pace.ticks(seconds), text))
         finally:
             memory.close()
 

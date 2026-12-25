@@ -67,6 +67,8 @@ really ran, and sends it back for what is missing.
 **If the model makes a slip, you won't notice.** Small models sometimes write a step with a word missing, and Ollama then refuses the whole answer. The agent reads from the model's own
 words what it meant, and goes on. If nobody can read it, the model writes it again. What you asked for is never dropped.
 
+**It can use everything that Claude can.** About 30 tools are always in front of it, so a small model isn't buried in them. The others open by themselves when your words or an answer need them.
+
 **A slow model waits while you type,** so it doesn't build on what you are about to change. After 20 seconds without a key it goes on.
 A quick one, under 4 seconds an answer, just keeps working.
 
@@ -77,6 +79,9 @@ Put numbered tags on the page and say "make my 2nd tag darker": it knows what yo
 **Fast mode:** say "quickly", "fast mode" or "autopilot" in your request, or type `/fast` before it. The program itself listens for these words, so it works
 with every model. In one try the 4B opened a module, raised a hill, led a road up to it and placed two things in 27 seconds, against 44 at the
 normal pace. The model thinks as long as before; only the toolset gets quicker.
+
+**Mobile mode:** say "I'm on my phone" or "mobile mode", and "I'm back" later. The program hears that, too. After each change the window says where the picture of it is, in `workspace\phone`.
+It sends nothing anywhere. More in [Using it](USING.md#mobile-mode).
 
 **It saves often:** after each job, and by itself every two minutes between steps.
 
@@ -112,4 +117,4 @@ It cleans up after itself: the last 10 talks are kept, for at most 30 days.
 - Running a model and the game together may be too much for one graphics card.
 
 Settings, as environment variables: `AURORA_MODEL` (another model) and `AURORA_OLLAMA`. Set the second to `http://127.0.0.1:11434` to
-use an Ollama you installed yourself, with its models, instead of the private copy.
+use an Ollama you installed yourself, with its models, instead of the private copy. `AURORA_OLLAMA_HOME` is the folder of the private copy, if it shall lie on another drive.

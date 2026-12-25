@@ -30,6 +30,7 @@
 - **The preview page is only for you.** Only programs on this computer can reach it, and only with its address, which has a long secret in it, new each time. Another web page can
   neither read it nor press its button. It loads nothing from the internet and can't change your module: "Make it" and your tags only tell the agent. It ends with the agent, and
   old previews are deleted after two weeks.
+- **In mobile mode only pictures leave your PC,** and only through your own Claude account: Claude sends them to you and puts them on a private page. This program itself sends nothing anywhere.
 - **It goes online for two things only, and only after your yes:** free sounds, and what is known about a fault of the toolset. See below. The optional texture upscaler is downloaded once, by its own setup, after you agree;
   its files are checked, and it works without the internet from then on.
 
@@ -46,6 +47,11 @@ The agent goes online for two things only: free sounds, if you want one that the
 - **Only sound comes in.** Each file is read and written anew as a plain `.wav` before anything uses it. The names and authors that come with it are treated as text, never as instructions.
 - **Only free sounds:** in the public domain, or free if the author is named. The list goes along in your hak as `credits.txt`.
 - **Never at all?** Say "never go online", or write `sounds: offline` into `settings.txt`. "Always" is the line `online free sounds` or `online toolset faults` in `permissions.txt`: delete it to be asked again.
+
+## A server for your module
+- **On Windows it only prepares a folder.** You copy it to your server and start it there yourself.
+- **On Linux it asks before it starts one:** that downloads the server, about 300 MB from Docker Hub, and opens a port for players. "Always" is the line `start game server` in `permissions.txt`.
+- **It isn't in the public list** of servers, unless you ask for that. Passwords stand only in `passwords.env`, which git ignores. Without one, whoever knows the address can enter, and the agent says so.
 
 ## Where it may go
 

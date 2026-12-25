@@ -16,7 +16,11 @@ ALSO = {**dict.fromkeys(("say", "says", "said", "line", "speech", "npc", "npc_te
         **dict.fromkeys(("condition", "conditions", "when"), "if"), **dict.fromkeys(("action", "actions", "script"), "do"), "gesture": "animation"}
 WHO = ("speaker", "who", "role", "from")
 PLAYER = re.compile(r"\W*(?:the )?(?:player\w*|pc|you|user|hero|adventurer)\W*", re.I)
-ANIMATIONS = {"": 0, "default": 0, "greeting": 29}  # the numbers behind the toolset's names, as far as they were read from what it saved. With another one its own editor writes the conversation
+# The numbers behind the toolset's names for gestures, read from a conversation that it saved, and a few words for the same
+ANIMATIONS = {"": 0, "default": 0, "noanimation": 88, "taunt": 28, "greeting": 29, "listen": 30, "worship": 33, "salute": 34, "bow": 35, "steal": 37, "talknormal": 38, "talkpleading": 39, "talkforceful": 40,
+              "talklaughing": 41, "victory1": 44, "victory2": 45, "victory3": 46, "lookfar": 48, "drink": 70, "read": 71}
+ANIMATIONS |= {word: ANIMATIONS[same] for word, same in (("none", "noanimation"), ("greet", "greeting"), ("wave", "greeting"), ("pray", "worship"), ("bows", "bow"), ("talk", "talknormal"), ("plead", "talkpleading"),
+                                                         ("beg", "talkpleading"), ("forceful", "talkforceful"), ("angry", "talkforceful"), ("laugh", "talklaughing"), ("laughing", "talklaughing"), ("cheer", "victory1"))}
 ENDS = "nw_walk_wp"  # what the toolset sets for the end: they go on with their way
 
 
@@ -137,7 +141,7 @@ def plain(name):
 
 
 def writable(lines):
-    """Whether all of it can be written here. The numbers of some gestures and of journal entries are known to the toolset only"""
+    """Whether all of it can be written here. The numbers of journal entries are known to the toolset only"""
     return not any(line.get("quest") or plain(line.get("animation")) not in ANIMATIONS for line in every(lines))
 
 

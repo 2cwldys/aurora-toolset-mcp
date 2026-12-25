@@ -187,7 +187,9 @@ class Meant(unittest.TestCase):
         self.assertEqual((bytes(kind)[:3], int(root["NumWords"]), [len(root[name]) for name in ("StartingList", "EntryList", "ReplyList")]), (b"DLG", 8, [2, 3, 2]))
         lines[1]["replies"][0]["text"] = "Farewell."
         self.assertRegex(dialogs.differs(lines, dialogs.lines_in(data))[0], "Farewell.*'Yes.'")
-        self.assertEqual([dialogs.writable([dialogs.line_of(line)]) for line in ({"text": "Hi", "animation": "Greeting"}, {"text": "Hi", "animation": "Taunt"}, {"text": "Hi", "replies": [{"text": "x", "quest": "Q"}]})], [True, False, False])
+        self.assertEqual([dialogs.writable([dialogs.line_of(line)]) for line in ({"text": "Hi", "animation": "Greeting"}, {"text": "Hi", "animation": "Somersault"}, {"text": "Hi", "replies": [{"text": "x", "quest": "Q"}]})], [True, False, False])
+        gestures = [int(load_gff(dialogs.written([dialogs.line_of({"text": "Ha!", "animation": name})]))[0]["EntryList"][0]["Animation"]) for name in ("Talk Laughing", "laugh", "Victory 2", "No Animation", "Bow")]
+        self.assertEqual(gestures, [41, 41, 45, 88, 35])
 
     def test_what_somebody_says_is_taken_out_of_the_sentence(self):
         for sentence, rest, says in (("a guard with a spear next to the well who says hello", "a guard with a spear next to the well", ["Hello!"]), ("Old Bess: a fat innkeeper, says 'What shall it be?'", "Old Bess: a fat innkeeper", ["What shall it be?"]),
@@ -229,6 +231,13 @@ class Meant(unittest.TestCase):
         lines = dialogs.lines_in(work.kept["king.dlg"])
         self.assertEqual(([line["if"] for line in lines], lines[1]["do"]), (["met", ""], ""))
         self.assertIn("It belongs to King now", said)  # the only one of this name without a conversation
+
+
+class Ready(unittest.TestCase):
+    def test_what_the_game_has_ready(self):
+        for said, has in (("a weathered logbook with strange marks on the pages", "books"), ("an old crow", ""), ("a dusty portrait of the keeper", "portrait"), ("a brass sextant", ""),
+                          ("two chairs", "chairs"), ("a harpoon in a barrel", "")):
+            self.assertEqual(furniture.ready_made(said, rows("placeable")), has, said)
 
 
 if __name__ == "__main__":

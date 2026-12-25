@@ -6,6 +6,8 @@ what is proven, `docs/HOW_IT_WORKS.md` how it is built. Keep these current.
 - Every update gets a patch note, in the same commit: `runtime\python.exe patchnotes\notes.py new "Short title"`, then fill it in for people who
   use the tool. The note comes with the last commit that changes code, or after it: code that is newer than the newest
   note is in no note, and GitHub's check fails. `git config core.hooksPath .githooks` (once) lets git check that before every push.
+- An MCP engine first, with libraries on top: the engine never imports what knows how to make things (rooms, people, clothes, monsters ..). See "Engine and libraries" in `docs/DEVELOPING.md`.
+- Local agents can use everything that Claude can: a new tool also goes into `local_agent/toolbox.py`.
 - Found a pitfall? Avoid it in the code, with a test. If that can't be done, write it down where the agent reads it: `aurora_mcp/pitfalls.py` or `aurora_mcp/guides/pitfalls.md`.
 - Tests: `test.cmd`. Wiki: `docs\make_wiki.cmd`.
 - Stay in this project, the toolset and the user's Neverwinter Nights folder. Files to exchange go to `workspace`. Never write `permissions.txt`: only the user does.

@@ -44,6 +44,7 @@ from module_check import LISTS, load_gff, objects_in
 from palette import FILES
 from popups import describe
 from scenes import adjusted
+from shelf import Hook
 from terrain import TILE, buildings, door_slots, doors_near, found_file, turned_by
 
 # kind: (icon above the palette, folder in the module's list)
@@ -83,6 +84,17 @@ def dragon_of(wish):
     """"red" of "Half-Dragon, Red", or "" """
     named = re.fullmatch(r"half[- ]?dragon\W*(\w+)?\W*", str(wish).strip().lower())
     return "" if not named else named[1] if named[1] in DRAGONS else "red" if not named[1] else ""
+
+
+FINISHES = Hook("jobs.FINISHES")  # what libraries still do to each area that was made or changed, before it comes into the module: finish(plan, area, {name: bytes} of the module before) -> [what is told]
+ALIKE = Hook("jobs.ALIKE")  # libraries that know another building for a name that a tileset doesn't have: alike(land, name, the buildings that stand there) -> an entry of its palette or None
+MORE = Hook("jobs.MORE")  # libraries that find more in the words for a new area than rooms and mood: more(plan, area, words) -> [what is told]
+LACKS = Hook("jobs.LACKS")  # libraries that know what a wish names and an area doesn't have: lacks(the user's words, area, the Jobs) -> [a line for each, with the call that brings it]
+
+
+def lacking(wish, area, work):
+    """What all of them say"""
+    return [line for lacks in LACKS for line in lacks(wish, area, work)]
 
 
 class Jobs:
@@ -429,7 +441,7 @@ class Jobs:
                     if around and not facing or isinstance(facing, tuple) and isinstance(facing[0], int):
                         facing = middle_of(thing)
                 else:
-                    spots = ground.row(many, *((ground.width * TILE / 2, ground.height * TILE / 2) if x is None or y is None else (x, y)), room, told)
+                    spots = ground.somewhere(many, room) if x is None or y is None else ground.row(many, x, y, room, told)
             except ValueError as err:
                 self.notes.append(f"Not placed: {err}")
                 spots = []
@@ -845,10 +857,11 @@ class Jobs:
                 self.notes.append(f"{asked['what']} stands there already, from the call before")
                 continue
             try:
-                if thing.get("next_to"):
+                if thing.get("next_to") or thing["kind"] == "building" and None in (thing.get("x"), thing.get("y")):
                     if done:
                         self.saved()  # it may stand next to something from this same call
-                    thing = {**thing, "next_to": called.get(meant.words(thing["next_to"]), thing["next_to"])}
+                    if thing.get("next_to") and thing["kind"] != "building":
+                        thing = {**thing, "next_to": called.get(meant.words(thing["next_to"]), thing["next_to"])}
                 done.append((asked, thing, *self.place_one(area, thing)))
                 houses.append(thing["kind"] == "building")
                 if spot := re.search(r" at \((-?[\d.]+), (-?[\d.]+)\) m", done[-1][2]):
@@ -901,7 +914,10 @@ class Jobs:
         elif spot[0] is not None:  # "30.5, 41.2, 0.8 m up": exactly there
             (x, y), thing = spot, {**({"z": up} if up else {}), **thing}
         elif thing.get("x") is None or thing.get("y") is None:
-            raise ValueError(f"{thing['what']} needs x and y" + (", in tiles. next_to is only for objects." if kind == "building" else ", or next_to"))
+            if kind != "building":
+                raise ValueError(f"{thing['what']} needs x and y, or next_to")
+            what, x, y, turns = self.site(area, thing["what"], thing.get("next_to"))
+            thing = {**thing, "what": what, "turns": turns}
         else:
             x, y = float(thing["x"]), float(thing["y"])
         wishes = {**({"Tag": thing["tag"]} if thing.get("tag") else {}), **(thing.get("set") or {})}
@@ -932,7 +948,10 @@ class Jobs:
         if kind not in KINDS:
             raise ValueError(f"kind is building, {', '.join(KINDS)}, not {kind!r}")
         if not (0 <= x <= size[0] * TILE and 0 <= y <= size[1] * TILE):
-            raise ValueError(f"({x:g}, {y:g}) m is outside {area}, which is {size[0] * TILE:g} x {size[1] * TILE:g} m. Nothing was placed.")
+            if not (spot := self.from_outside(area, x, y, size)):
+                raise ValueError(f"({x:g}, {y:g}) m is outside {area}, which is {size[0] * TILE:g} x {size[1] * TILE:g} m. Nothing was placed.")
+            self.notes.append(f"({x:g}, {y:g}) m is outside {area}, which is {size[0] * TILE:g} x {size[1] * TILE:g} m, so {thing['what']} is at ({spot[0]:g}, {spot[1]:g}) m, the nearest free spot inside.")
+            x, y = spot
         kind = self.right_kind(kind, thing["what"])
         if not beside and kind != "door" and (same := self.the_same(area, kind, thing, x, y)):
             return f"{kind} {same} at ({x:g}, {y:g}) m, which stood there already", lambda: "OK"
@@ -945,7 +964,7 @@ class Jobs:
         if kind == "creature":
             ground = self.ground(area)
             if not (spot := ground.nearest(x, y)):
-                raise ValueError(f"Nobody can stand at ({x:g}, {y:g}) m or near it, and the toolset wouldn't save the area. Nothing was placed there.")
+                raise ValueError(f"Nobody can stand at ({x:g}, {y:g}) m or near it. There is open floor at ({', '.join(f'{v:g}' for v in ground.somewhere(1)[0])}) m. Nothing was placed there.")
             if spot != (x, y):
                 self.notes.append(f"At ({x:g}, {y:g}) m nobody can stand, so {thing['what']} is at the nearest free spot.")
                 x, y = spot
@@ -958,6 +977,15 @@ class Jobs:
             self.new_ones.append((kind, (x, y), float(exact.get("z", 0)), old, wishes.get("Tag")))
         return f"{kind} {name} at ({x:g}, {y:g}) m" + (f", {json.dumps(wishes | exact)}" if wishes or exact else ""), lambda: landed(
             old, self.objects(area, kind), (x, y), wishes.get("Tag"))
+
+    def from_outside(self, area, x, y, size):
+        """The free spot inside that is closest to one a little outside of an area: somebody took it for larger. None for one that is far away"""
+        wide, high = size[0] * TILE, size[1] * TILE
+        if not (-wide / 2 <= x <= 1.5 * wide and -high / 2 <= y <= 1.5 * high):
+            return None
+        ground = self.ground(area)
+        near = ground.nearest(min(max(x, 1.5), wide - 1.5), min(max(y, 1.5), high - 1.5))
+        return near and ground.row(1, *near, told=False)[0]
 
     def the_same(self, area, kind, thing, x, y):
         """The name of what this call would only put into itself once more, or "" """
@@ -1177,11 +1205,41 @@ class Jobs:
         up = walk.Walk(self.drv.check.files()[f"{area}.are"], self.tileset(area), self.haks()).up(x, y)
         return round(self.meters_up(self.land(area), x, y) if up is None else up, 2)
 
-    def building(self, land, what):
-        """The one feature or group of the tileset's palette with this name."""
+    def site(self, area, what, near=""):
+        """-> (its full name, x, y, turns): a tile where a building fits, near a thing or the middle of the area, with a way between it and others, on ground that nothing stands on, its door to the middle"""
+        land, there = self.land(area), self.standing(area)
+        entry = self.building(land, what, there)
+        info, middle = land.set.groups[entry["group"]], (land.width / 2 - 0.5, land.height / 2 - 0.5)
+        if near:
+            x, y, _, (left, low, right, high) = self.meant(area, near)
+            middle = ((x + (left + right) / 2) / TILE - 0.5, (y + (low + high) / 2) / TILE - 0.5)
+        taken, things = [tuple(spot) for one in there for spot in one["covers"]], [(int(one["x"] // TILE), int(one["y"] // TILE)) for one in self.standing_there(area)]
+        usual = land.set.usual["default"].lower()
+
+        def cost(spot):
+            covers = land.covers(entry["group"], *spot)
+            close = min((math.dist(a, b) for a in covers for b in taken), default=9)
+            around = {(a + i, b + k) for a, b in covers for i, k in ((0, 1), (0, -1), (1, 0), (-1, 0))} - {*covers, *taken}
+            open_ = sum(land.inside(*one) and all(name == usual for name, _ in land.corners_of(*one)) for one in around)  # nobody gets to a house in the middle of the trees
+            edge = min(min(a, b, land.width - 1 - a, land.height - 1 - b) for a, b in covers)
+            doors = [(a + to[0] / TILE, b + to[1] / TILE) for (a, b), number in covers.items() for slot in land.set.doors.get(number, ()) for to in [turned_by(*slot[:2], spot[2])]]
+            return (min(math.dist(one, middle) for one in covers) + 5 * max(0, 2 - open_) + 4 * max(0, 3 - close) + 3 * (edge < 1) + 20 * sum(one in covers for one in things)
+                    + 0.3 * min((math.dist(door, middle) for door in doors), default=0))
+        spots = land.spots_for(entry["group"])
+        if not spots:
+            raise ValueError(f"{info['name']} fits nowhere in this area as the ground is. It needs: {tilebook.needs(land.set, entry['group']) or 'more free room'}. Nothing was placed.")
+        return " > ".join(entry["path"]) + (f"#{entry['number']}" if entry["number"] else ""), *min(spots, key=lambda spot: (round(cost(spot), 3), spot))
+
+    def building(self, land, what, standing=None):
+        """The one feature or group of the tileset's palette with this name. standing: the buildings that are there; then any of that kind will do, and another one each time"""
         found = tilebook.find(land.set, what)
         if len(found) == 1:
             return found[0]
+        if not found or standing is not None:
+            if entry := next(filter(None, (alike(land, what, standing or ()) for alike in ALIKE)), None):
+                note = f"This tileset has no {what!r}, so it is {entry['path'][-1]!r}"
+                self.notes += [note] if not found and note not in self.notes else []
+                return entry
         if found:
             raise ValueError(f"{len(found)} are called {what!r} in this tileset. Nothing was placed. Name one: " + "; ".join(map(tilebook.shown, found[:40])))
         names = [e["path"][-1] for e in land.set.entries]
@@ -1238,7 +1296,7 @@ class Jobs:
         """Furniture into the planned rooms of an area, see Plan.furnished"""
         plan = self.plan()
         if said := plan.furnished(area, goal):
-            self.brought(plan, area)
+            said = said + self.brought(plan, area)
         return said
 
     # ---- the rooms of an area that is there --------------------------------------
@@ -2119,8 +2177,8 @@ class Jobs:
             first()
         self.saved()
         if replace:
-            there, wanted = self.drv.check.files(), {n: load_gff(data)[0] for n, data in files.items()}
-            if lost := [n for n, fields in wanted.items() if n not in there or load_gff(there[n])[0].get("PropertiesList") != fields.get("PropertiesList")]:
+            there, wanted = self.drv.check.files(), {n: {} if n.endswith(".nss") else load_gff(data)[0] for n, data in files.items()}  # a script has no fields
+            if lost := [n for n, fields in wanted.items() if n not in there or fields and load_gff(there[n])[0].get("PropertiesList") != fields.get("PropertiesList")]:
                 raise RuntimeError(f"Not in the saved module as wanted: {', '.join(lost)}. Look.")
 
     def new_area(self, name, tileset, width, height):
@@ -2246,18 +2304,26 @@ class Jobs:
     def brought(self, plan, show=""):
         """Brings what was made and changed in a plan into the open module, and looks whether it is there: new areas and blueprints by the toolset's import, areas that are
         there already through its working folder, and the first area with the file of the module. show: the area that is to be seen then -> [what is to be told]"""
-        before, after, said = self.drv.check.files(), plan.drv.check.files(), []
+        before, said, locked = self.drv.check.files(), [], []
+        for area in [name[:-4] for name, data in plan.drv.check.files().items() if name.endswith(".git") and before.get(name) != data]:
+            locked += [line for finish in FINISHES for line in finish(plan, area, before)]
+        after = plan.drv.check.files()
         changed = {name: data for name, data in after.items() if before.get(name) != data}
+        scripts = {name: changed.pop(name) for name in [*changed] if name[-4:] in (".nss", ".ncs")}  # the import knows only blueprints and areas
         areas = list(dict.fromkeys(name[:-4] for name in changed if name[-4:] in (".are", ".git")))
         files = {name: data for name, data in changed.items() if name[-4:] not in (".are", ".git", ".gic")}
         those = {area: whole.area_files(after, area) for area in areas}
         new, old = ({area: made for area, made in those.items() if (f"{area}.are" in before) == known} for known in (False, True))
         if not self.drv.areas():
             start = plan.entry(areas[0])
-            self.renewed(lambda: handover.into_module(self.drv.module, {**files, **{name: data for made in new.values() for name, data in made.items()}}, start))
+            self.renewed(lambda: handover.into_module(self.drv.module, {**files, **scripts, **{name: data for made in new.values() for name, data in made.items()}}, start))
             way = ("north", "northwest", "west", "southwest", "south", "southeast", "east", "northeast")[round(math.degrees(math.atan2(-start[4], start[5])) / 45) % 8]
             said.append(f"Players begin in {self.shown(start[0])} at {start[1]:.1f}, {start[2]:.1f}, looking {way}")
         else:
+            if scripts:
+                if not (folder := handover.folder_of(self.drv.module, before)):
+                    raise RuntimeError("The folder where the toolset has the module unpacked wasn't found. Nothing was changed.")
+                handover.put(folder, scripts)  # and the next save packs them
             for made in ({**files, **next(iter(new.values()), {})}, *list(new.values())[1:]):
                 if made:
                     self.any_area()
@@ -2268,9 +2334,10 @@ class Jobs:
             self.drv.show_area(show)
         now = self.drv.check.files()
         wrong = [f"{name}: {one}" for made in those.values() for name, data in made.items() if not name.endswith(".gic") for one in (whole.differences(data, now[name], 3) if name in now else ["missing"])]
+        wrong += [f"{name}: missing" for name, data in scripts.items() if now.get(name) != data]
         if wrong:
             raise RuntimeError(f"It is in the module, but {len(wrong)} things are not as planned. Look at them: {'; '.join(wrong[:6])}")
-        return said
+        return said + locked
 
     def handed(self, files):
         """Gives changed areas to the toolset while it runs: {name: bytes} of the .are, .git and .gic files of areas that are there"""

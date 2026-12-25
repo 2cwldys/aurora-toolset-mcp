@@ -1,18 +1,17 @@
 """Sounds by words, and whatever somebody means by one: the game's own, by the names in its palette, its tables and its files; those that are made here; free ones from the
-internet, see online.py; and files of the user"""
+internet, see freesounds.py"""
 import array
 import functools
 import json
 import re
 import struct
 import time
-from collections import defaultdict, namedtuple
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import allowed  # noqa: F401  finds the game before nwn.environ
-from nwn import environ
-
+import freesounds
+import gamesounds
 import hakbox
 import noises
 import online
@@ -20,7 +19,8 @@ import palette
 import settings
 import voices
 import wavebox
-from terrain import found_file, load_gff
+from module_check import load_gff
+from shelf import bench
 from tilebook import base as game
 
 # What the beginning of a name says. The rest of it is taken apart into the words below
@@ -144,27 +144,6 @@ def taken_apart(name):
 
 
 @functools.lru_cache(1)
-def lying():
-    """{name: path} of the long sounds and the music, which lie in folders of their own"""
-    try:
-        root = Path(environ.get_install_directory()) / "data"
-        return {path.stem.lower(): path for folder in ("amb", "mus") for path in sorted((root / folder).glob("*")) if path.suffix.lower() in (".wav", ".bmu")}
-    except (OSError, ValueError):
-        return {}
-
-
-def data_of(name, haks=()):
-    """The file of a sound with this name, from the haks or the game, or None"""
-    name = str(name).lower().removesuffix(".wav")
-    if name in lying():
-        return lying()[name].read_bytes()
-    try:
-        return found_file(f"{name}.wav", haks)[0] if re.fullmatch(r"[\w.]{1,16}", name) else None
-    except ValueError:
-        return None
-
-
-@functools.lru_cache(1)
 def music():
     """[(row of ambientmusic.2da, its title, its file)]"""
     table = hakbox.read_table("ambientmusic", ())[0]
@@ -180,7 +159,7 @@ def of_the_game():
     def tell(name, text, much):
         for word in words_of(text):
             sure[name][word] = max(much, sure[name].get(word, 0))
-    for name in sorted({*(n[:-4] for n in files if n.endswith(".wav") and not n.startswith("vs_")), *(n for n, path in lying().items() if path.suffix.lower() == ".wav")}):
+    for name in sorted({*(n[:-4] for n in files if n.endswith(".wav") and not n.startswith("vs_")), *(n for n, path in gamesounds.lying().items() if path.suffix.lower() == ".wav")}):
         head = re.sub(r"[\d.]+$", "", name)
         heads[head].append(name)
         tell(head, taken_apart(name), 0.8)
@@ -204,8 +183,8 @@ def of_the_game():
     for row in sets.rows:
         code, label = str(row[sets.column("RESREF")] or "").lower(), str(row[sets.column("LABEL")] or "")
         if code.startswith("c_") and f"{code}.ssf" in files:
-            for entry, (name, _) in voices.read_set(files[f"{code}.ssf"]).items():
-                head, kind = re.sub(r"[\d.]+$", "", name), next((k for k, numbers in voices.KINDS.items() if entry in numbers), "")
+            for entry, (name, _) in gamesounds.read_set(files[f"{code}.ssf"]).items():
+                head, kind = re.sub(r"[\d.]+$", "", name), next((k for k, numbers in gamesounds.KINDS.items() if entry in numbers), "")
                 if head in heads and kind:
                     beast = re.sub(r"(?<=[a-z])(?=[A-Z])|_", " ", label)
                     titles.setdefault(head, f"{beast}, {kind}")
@@ -241,7 +220,7 @@ def endless(what):
     if number := re.fullmatch(r"\d+", name):
         row = shelf.get(int(name))
         return bool(row) and ("evenly" in row["like"] or float(row["like"].split()[0]) > 12 and len(row["takes"]) < 2)
-    return name.startswith("al_") or name in lying()
+    return name.startswith("al_") or name in gamesounds.lying()
 
 
 def chosen(text, loop=None):
@@ -293,12 +272,8 @@ def own(name, seed="", large=1.0):
 
 
 # ---- what somebody means ----------------------------------------------------------
-Taken = namedtuple("Taken", "data name said credit")  # data: None if the game has it under this name. credit: who has to be named, or ""
-
-
-def taken(what, seed="", large=1.0, loop=False, haks=(), most=20.0):
-    """The sound that is meant: the number of one that was found (14, or 14.2 for its second part), a name of the game, one that is made here, or a file"""
-    text = str(what).strip()
+def known(text, seed="", large=1.0, loop=False, most=20.0):
+    """The number of a sound that was found (14, or 14.2 for its second part) or the name of one that is made here -> gamesounds.Taken, or None"""
     name = text.lower().removesuffix(".wav")
     if number := re.fullmatch(r"(?:(?:sound|number|nr\.?|no\.?)\s*)?#?(\d+)(?:\.(\d))?", name):
         row, part = shelf.get(int(number[1])), int(number[2] or 0)
@@ -307,59 +282,9 @@ def taken(what, seed="", large=1.0, loop=False, haks=(), most=20.0):
         sound = wavebox.read(shelf.path(row).read_bytes())
         sound = wavebox.fitted(wavebox.part(sound, *row["takes"][part - 1]) if part else sound, most, loop, None)
         shelf.used(row["number"])
-        return Taken(wavebox.written(sound), "", f"{row['name']!r} by {row['by']}" + (f", part {part}" if part else ""),
-                     f"{row['name']!r} by {row['by']} | {row['license']} | {row['page']} | one channel, cut to length")
-    if name in HERE:
-        return Taken(own(name, seed or name, large), "", f"a {name} made here", "")
-    if data_of(name, haks) is not None:
-        return Taken(None, name, name, "")
-    if path := allowed.file(text):
-        return Taken(from_file(path, most, loop), "", path.name, "")
-    raise ValueError(f"{text!r} is no number of find_sounds, no sound of the game, no file and nothing that is made here ({', '.join(HERE)})")
-
-
-def from_file(path, most=20.0, loop=False):
-    """A sound of the user as the game wants it, as loud as it is"""
-    path = allowed.opened(path)
-    data = path.read_bytes()
-    try:
-        return wavebox.written(wavebox.fitted(wavebox.read(data), most, loop, None))
-    except wavebox.NoSound as error:
-        if path.suffix.lower() == ".mp3" or data[:8] == wavebox.MARK:  # the game reads these by itself
-            return wavebox.MARK + data.removeprefix(wavebox.MARK)
-        raise ValueError(f"{path.name}: {error}") from None
-
-
-def set_of(name, haks=()):
-    """The entries of a sound set, see voices.read_set"""
-    try:
-        return voices.read_set(found_file(f"{name.lower()}.ssf", haks)[0]) if name else {}
-    except ValueError:
-        return {}
-
-
-def sound_set(code, wanted, donor=None, large=1.0, haks=()):
-    """wanted {"attack": [14, "growl"], "death": "C:/a.wav"}; donor: the entries of another set for all others -> ({file: bytes}, [what was made])"""
-    entries, files, said, credits = dict(donor or {}), {}, [], []
-    for kind, given in wanted.items():
-        if kind not in voices.KINDS:
-            raise ValueError(f"No sound {kind!r}. There are: {', '.join(voices.KINDS)}; and like: another creature for all others")
-        given = list(given) if isinstance(given, (list, tuple)) else [given]
-        if not given or len(given) > len(voices.KINDS[kind]):
-            raise ValueError(f"{kind} takes 1 to {len(voices.KINDS[kind])} sounds")
-        names = []
-        for n, what in enumerate(given, 1):
-            name = f"{code[:16 - len(voices.SHORT[kind]) - 2]}_{voices.SHORT[kind]}{n}"
-            one = taken(what, name, large, haks=haks, most=6.0)
-            if one.data:
-                files[f"{name}.wav"] = one.data
-                credits += [f"{name}.wav | {one.credit}"] if one.credit else []
-            names.append(one.name or name)
-            said.append(f"{kind}: {one.said}")
-        for n, entry in enumerate(voices.KINDS[kind]):
-            entries[entry] = names[n % len(names)], 0xFFFFFFFF
-    files[f"{code}.ssf"] = voices.write_set(entries)
-    return files | credited(credits), said
+        return gamesounds.Taken(wavebox.written(sound), "", f"{row['name']!r} by {row['by']}" + (f", part {part}" if part else ""),
+                                f"{row['name']!r} by {row['by']} | {row['license']} | {row['page']} | one channel, cut to length")
+    return gamesounds.Taken(own(name, seed or name, large), "", f"a {name} made here", "") if name in HERE else None
 
 
 def goes_online(words, where=""):
@@ -380,7 +305,7 @@ def find(text, where="", haks=()):
     for place in places:
         if place == "game":
             for title, names, whole in in_the_game(text):
-                if data := data_of(names[0], haks):
+                if data := gamesounds.data_of(names[0], haks):
                     rows.append({"take": names[0], "name": title, "from": "the game's own", "data": data, "near": not whole, "variants": names if len(names) > 1 else []})
         elif place == "made":
             for name, loop in made_here(text):
@@ -393,8 +318,8 @@ def find(text, where="", haks=()):
                 continue
             for row in found:
                 rows.append({"take": str(row["number"]), "name": row["name"], "from": f"by {row['by']}, {row['license']}, {row['from']}", "data": shelf.path(row).read_bytes(), "like": row["like"], "parts": row["takes"]})
-            if online.left.get("Openverse", 99) < 4:
-                said.append(f"Without an account only {online.left['Openverse']} more searches on the internet are allowed today. Those done before are free.")
+            if freesounds.left.get("Openverse", 99) < 4:
+                said.append(f"Without an account only {freesounds.left['Openverse']} more searches on the internet are allowed today. Those done before are free.")
     for row in rows:
         try:
             sound = wavebox.read(row["data"])
@@ -405,16 +330,19 @@ def find(text, where="", haks=()):
     return rows, said
 
 
-def credited(lines):
-    """The list of authors for a hak, or nothing"""
-    return {hakbox.CREDITS: hakbox.credits(lines)} if lines else {}
-
-
 # ---- found on the internet --------------------------------------------------------
 class Shelf:
     """What was found, each with its number, its author and its license"""
-    def __init__(self, folder):
-        self.folder, self.file = Path(folder), Path(folder) / "found.json"
+    def __init__(self, folder=None):
+        self.own = folder  # else the usual one
+
+    @property
+    def folder(self):
+        return Path(self.own or bench.data / "sounds")
+
+    @property
+    def file(self):
+        return self.folder / "found.json"
 
     def all(self):
         try:
@@ -454,7 +382,7 @@ class Shelf:
             return rows
         self.tidy()
         wanted = words_of(text)
-        hits = sorted(online.search(words, settings.said().get("freesound key", "")), key=lambda hit: -worth(hit, wanted))
+        hits = sorted(freesounds.search(words, settings.said().get("freesound key", "")), key=lambda hit: -worth(hit, wanted))
         there = {row["page"] for row in self.all() if self.path(row).is_file()}
         new = [hit for hit in hits if hit["page"] not in there][:MANY]
         with ThreadPoolExecutor(MANY) as many:
@@ -495,11 +423,11 @@ def worth(hit, wanted):
 def fetched(hit):
     """The sound itself as the game wants it, or None"""
     try:
-        sound = wavebox.read(online.fetch(hit["url"], online.LARGE))
+        sound = wavebox.read(online.fetch(hit["url"], what="sounds"))
         sound = wavebox.fitted(sound, most=60.0)
         return sound if max(wavebox.louder(sound)) > 0.01 and wavebox.seconds(sound) > 0.05 else None
     except (OSError, ValueError, struct.error):
         return None
 
 
-shelf = Shelf(Path(__file__).resolve().parent / "agent_data" / "sounds")
+shelf = Shelf()

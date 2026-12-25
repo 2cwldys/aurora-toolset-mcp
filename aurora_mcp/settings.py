@@ -1,16 +1,14 @@
 """What the user likes, kept for all talks in settings.txt beside README.md: a line for each, such as "preview: address". They change it whenever they want, or tell the agent."""
+import os
 import re
 from pathlib import Path
 
 FILE = Path(__file__).resolve().parents[1] / "settings.txt"
-# {name: ({choice: what it means}, what it is about)}. The first choice is the usual one
+# {name: ({choice: what it means}, what it is about)}. The first choice is the usual one. Libraries add theirs
 KNOWN = {
     "preview": ({"browser": "the page opens by itself in your browser", "address": "it doesn't open, the agent only tells its address", "off": "no page and no question whether to make it, only small pictures for the agent"},
                 "What the agent shows before it makes something"),
-    "sounds": ({"game": "the game's own first, then those the agent makes, and from the internet if you ask", "made": "those the agent makes first", "online": "free ones from the internet first",
-                "offline": "never from the internet"}, "Where the agent looks for sounds"),
     "development": ({"off": "changes of a hak stay in the hak", "on": "they also go into the game's folder development at once, for a game that is running"}, "Seeing changes in the running game"),
-    "freesound key": (r"\w{0,80}", "Only if you want more than ten searches a day: your own free key from https://freesound.org/apiv2/apply"),
     "game folder": (r"[^\n]{0,300}", "Only if your game isn't found by itself: its folder, the one that holds bin and data"),
     "user folder": (r"[^\n]{0,300}", "Only if it isn't found by itself: your folder Neverwinter Nights, the one that holds modules and hak"),
 }
@@ -35,7 +33,9 @@ def said():
 
 
 def of(name):
-    return said().get(name) or usual(KNOWN[name][0])
+    """The choice that counts now. For one run something else can be told in the environment: AURORA_PREVIEW=address"""
+    choice, choices = os.environ.get(f"AURORA_{name.upper().replace(' ', '_')}", "").lower(), KNOWN[name][0]
+    return choice if not isinstance(choices, str) and choice in choices else said().get(name) or usual(choices)
 
 
 def usual(choices):

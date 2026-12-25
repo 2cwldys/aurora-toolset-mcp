@@ -58,6 +58,18 @@ class Wear(NamedTuple):
     title: str  # of the dyed copy. Without a row {} stands for the name of what is worn
 
 
+FINERY = r"robes?|gowns?|dress(?:es)?|clothes|clothing|garments|attire|outfits?|garb|vestments"
+FINE = ((re.compile(rf"\b(?:royal|regal|kingly|queenly|majestic) ({FINERY})\b(?! with)", re.I), r"purple \1 with gold trim"),
+        (re.compile(rf"\b(?:rich|fine|elegant|fancy|expensive|exquisite) ({FINERY})\b(?! with)", re.I), r"burgundy \1 with gold trim"))
+
+
+def fine(text):
+    """What fine clothes look like: "royal robes" are purple with gold trim"""
+    for pattern, colors in FINE:
+        text = pattern.sub(colors, text)
+    return text
+
+
 def slot_of(words):
     words = " ".join(re.sub(ARTICLES, "", str(words).strip().lower().replace("_", " ")).split())
     return NAMES.get(words)
@@ -72,7 +84,7 @@ def found(words, rows):
 
 def understood(phrase, rows):
     """-> Wear. rows: the items of the palette. ValueError says what was not understood"""
-    text, slot = " ".join(str(phrase if phrase is not None else "").split()), None
+    text, slot = fine(" ".join(str(phrase if phrase is not None else "").split())), None
     if (named := re.match(r"([A-Za-z][\w -]{1,24}?)\s*[:=]\s*(.*)$", text)) and slot_of(named[1]):
         slot, text = slot_of(named[1]), named[2]
     low = re.sub(ARTICLES, "", text.lower())

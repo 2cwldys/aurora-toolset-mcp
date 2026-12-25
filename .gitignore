@@ -22,5 +22,6 @@ WISHLIST.md
 /workspace/
 # The texture upscaler: downloaded by upscaler/setup.cmd
 upscaler/packages/
+upscaler/linux/
 upscaler/model/
 *.onnx

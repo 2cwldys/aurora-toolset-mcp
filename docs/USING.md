@@ -33,11 +33,23 @@ Say it in your request: "use fast mode", "quickly", "on autopilot". Nothing has 
 <img src="images/fastmode.gif" alt="One run in fast mode with a clock: a new area, a hill, a pond, woods and a road, seven buildings, a magic sword, a script, a conversation, a captain, and people and lamps, all in 43 seconds" width="100%">
 
 - It is for that one request. Afterwards the normal pace is back; it also ends by itself after three minutes without a step.
+- Scripts are pasted in one go: 300 lines take 5 seconds with compiling and saving, where typing them took 17. Your own clipboard isn't used.
 - Pauses go down to what the toolset itself needs, and the agent works without pictures unless something looks wrong.
 - What you left open, the agent decides, and tells you at the end.
 - Saving, checks, talking to it in between and Ctrl+Alt+End stay the same. It still asks before anything is deleted or overwritten.
 
 Take the normal pace when you want to watch closely and catch what you don't like.
+
+## Mobile mode
+Say "I'm away from the PC", "I'm on my phone" or "mobile mode". It lasts until you say "I'm back".
+
+- **After each change that was saved you get a picture** of what is new, with one line of text. In fast mode there is one at the end.
+- **No page opens on your PC** meanwhile. The pictures are taken by a browser without a window.
+- **Questions are short,** so that yes or no is enough, and the work goes on without waiting where it can.
+- **"Show me" gives you a page for the phone.** Turn the thing with a finger, by day and by night, play its movements, or walk through an area. The last three previews stay there to compare.
+- **Each thing on it has a number.** Tap it to see what it is, and say in the chat: "make #3 bigger".
+- **With Claude** the page is a private artifact in your own account. Claude puts it up and keeps it up to date. It holds pictures only: no model and no texture of the game leaves your PC.
+- **Local agents** send nothing anywhere. They write into their window where the pictures are: in `workspace\phone`.
 
 ## The orange frame
 While the agent is in control, the toolset's windows have an orange frame. It goes away when you press Ctrl+Alt+End and when the agent's
@@ -91,6 +103,17 @@ Leave the page open while the agent works. Whenever something was saved, it show
 - **A preview of a change** in an area that is there marks what it would add in the same way.
 
 Want to watch from the beginning? Say "show me the village while you build". The page never opens by itself only because something was built.
+
+## Spells, races and classes of your own
+Say it in a sentence, and look at it before it is made:
+
+- **A spell:** "a ball of blue fire, wizard 3, 5d6 cold damage in a small circle, reflex half, leaves frost on the ground", "like Fireball, but purple and with thunder". It gets its light, sound, icon, text, script and scroll.
+- **A race:** "a race of frost dwarves, +2 constitution, -2 charisma, resistant to cold, bluish skin". It has the bodies of the race it is like.
+- **A class:** "a storm knight: a class like a fighter with lightning powers, d10, only lawful". You see all levels, and whether it is stronger than the game's own.
+- **A feat:** "Fire Breath: a feat, once per day a cone of fire, 4d6 fire damage".
+- **Somebody who has it:** "a frost dwarf storm knight, level 8, who knows Ice Burst".
+
+Your players need the hak and the .tlk with the texts; a release packs both. Try new rules in the game before they do.
 
 ## Hills, roads and empty floors
 You can ask for ground in plain words: "raise a hill there", "make the ground even", "lead a road up to it", "a pond by the mill".
@@ -291,7 +314,7 @@ Ask for a texture by what it shows: "dark oak planks", "mossy stone", "what roof
 ## Sharper textures
 Say what should look sharper: a tileset, a monster, a face, a weapon, all chainmail, something you made, or many at once: "all faces", "all armor",
 "all weapons", "all monsters", "all placeables", "all tilesets". The agent tells you how long it takes and how large the hak gets. The agent makes the pictures larger on your graphics card
-and puts them into a hak of your own. Colors, seams and dyes stay. Run `upscaler\setup.cmd` once before, or let the agent do it. More: [upscaler](../upscaler).
+and puts them into a hak of your own. Colors, seams and dyes stay. Run `upscaler\setup.cmd` (on Linux `upscaler/setup.sh`) once before, or let the agent do it. More: [upscaler](../upscaler).
 
 ## See changes in the running game
 You have the game open, and the agent works on your hak. Normally you would close the game, or at least the module, to see a change. Instead say:
@@ -317,6 +340,17 @@ Say `Pack it for my players.` You get a folder and a .zip in `workspace\releases
 - **Private words** in scripts and texts, such as the folders of your computer or a mail address, are named, so that you can take them out.
 - **Versions** count up by themselves: 1.0, 1.1, 1.2. Or say which one it is.
 - Let somebody try the .zip who has none of your files. That is the best check there is.
+
+## Your module on a server
+A server of the game runs on Linux, and [NWNX:EE](https://github.com/nwnxee/unified) gives it more script functions and events. Say what you want:
+
+- `Prepare a server for my module, 20 players, called Old Harbor, no fights between players.` You get a folder in `workspace\servers` with the module, its haks and .tlk, the settings, and a script that starts it.
+  On Windows you copy it to your server, with the three commands that you are told. On Linux the agent can start it here, after your yes.
+- `Can a script rename players?` or `Run my script when somebody drops an item.` It looks up which part of NWNX does it, writes the script, and brings the files it needs into your module.
+- `Check my scripts.` It names those that would stop in the game alone or in the toolset, where there is no NWNX, and puts the question in front.
+- `What went wrong?` Copy the server's `logs/nwnx.txt` into `workspace`: you hear in plain words which part or script failed, and what helps.
+
+Only the parts of NWNX that your scripts use are switched on. For all of it the agent needs `submodules/nwnx` once, about 65 MB: [submodules](../submodules).
 
 ## Stop: Ctrl+Alt+End
 Works from any program, and stops everything at once, even halfway through a step. It stays stopped. To go on, tell Claude to

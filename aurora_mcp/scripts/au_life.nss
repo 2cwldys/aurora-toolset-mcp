@@ -1,0 +1,296 @@
+// au_life: heartbeat (every 6 seconds) of somebody who does something. Made by the Aurora toolset MCP, GPLv3.
+// It reads these variables of the creature. Change them in its properties under Advanced > Variables:
+//   AU_DO     sit, talk, listen, dance, drink, work, sweep, pray, worship, sleep, rest, read, play, beg, cheer, laugh, stand, guard, patrol
+//   AU_AT     tag of the seat, thing or waypoint for it. Without one: where the creature was placed
+//   AU_DO_N, AU_AT_N   the same from dusk to dawn, if that is something else
+//   AU_SAY_1, AU_SAY_2 ... and AU_SAYS, how many: what it says, in turn. "*laughs*" is shown and done
+//   AU_GROUP  those with the same word talk with each other, never two at once. AU_EVERY: seconds between two lines
+//   AU_SOUND, AU_SOUNDS   sound of the work without its number, and how many of them there are
+//   AU_UP     meters that a sleeper lies above the floor, for a bed
+//   AU_NEXT   the heartbeat script it had before, which runs first. Without one: that of the game
+// Guards and patrols walk by the rules of the game: waypoints WP_<tag>_01, _02 ... or one POST_<tag>.
+
+const float NEAR = 12.0;   // meters in which people talk with each other
+const float SEEN = 35.0;   // nobody acts without a player so close
+
+int Seconds()
+{
+    int nHour = FloatToInt(HoursToSeconds(1));
+    return (GetCalendarDay() * 24 + GetTimeHour()) * nHour + GetTimeMinute() * 60 + GetTimeSecond();
+}
+
+int Has(string sLine, string sWord)
+{
+    return FindSubString(GetStringLowerCase(sLine), sWord) >= 0;
+}
+
+// The game's own walk goes on by itself. It rests while something else is to be done, such as sleep at night
+void LetWalk(int bWalk)
+{
+    int bRests = GetLocalInt(OBJECT_SELF, "AU_RESTS");
+    if (bWalk && bRests)
+    {
+        SetLocalInt(OBJECT_SELF, "WP_NUM", GetLocalInt(OBJECT_SELF, "AU_WAYS"));
+        SetLocalInt(OBJECT_SELF, "WP_CUR", -1);
+        DeleteLocalInt(OBJECT_SELF, "AU_RESTS");
+    }
+    else if (!bWalk && !bRests && GetLocalInt(OBJECT_SELF, "WP_NUM") > 0)
+    {
+        SetLocalInt(OBJECT_SELF, "AU_WAYS", GetLocalInt(OBJECT_SELF, "WP_NUM"));
+        SetLocalInt(OBJECT_SELF, "WP_NUM", -1);
+        SetLocalInt(OBJECT_SELF, "WP_CUR", -1);
+        SetLocalInt(OBJECT_SELF, "AU_RESTS", TRUE);
+        ClearAllActions();
+    }
+}
+
+// Ends what goes on for long, such as sleep
+void GetUp()
+{
+    if (GetLocalInt(OBJECT_SELF, "AU_STILL"))
+    {
+        DeleteLocalInt(OBJECT_SELF, "AU_STILL");
+        SetObjectVisualTransform(OBJECT_SELF, OBJECT_VISUAL_TRANSFORM_TRANSLATE_Z, 0.0);
+    }
+}
+
+// What a line shows and sounds like. Somebody who sits stays seated: any movement would make them stand up
+void Show(string sLine, int bSits)
+{
+    int nVoice = -1, nMove = -1;
+    float fLong = 0.0;
+    string sSound = "", sSex = GetGender(OBJECT_SELF) == GENDER_FEMALE ? "f" : "m";
+    if (GetStringLeft(sLine, 1) == "*")
+    {
+        if (Has(sLine, "laugh") || Has(sLine, "chuckle") || Has(sLine, "giggle")) { nVoice = VOICE_CHAT_LAUGH; nMove = ANIMATION_LOOPING_TALK_LAUGHING; fLong = 3.0; }
+        else if (Has(sLine, "cheer") || Has(sLine, "applau") || Has(sLine, "clap")) { nVoice = VOICE_CHAT_CHEER; nMove = ANIMATION_FIREFORGET_VICTORY1; }
+        else if (Has(sLine, "bow") || Has(sLine, "curtsy") || Has(sLine, "curtsies")) nMove = ANIMATION_FIREFORGET_BOW;
+        else if (Has(sLine, "salute")) nMove = ANIMATION_FIREFORGET_SALUTE;
+        else if (Has(sLine, "drink") || Has(sLine, "sip") || Has(sLine, "toast") || Has(sLine, "cup")) nMove = ANIMATION_FIREFORGET_DRINK;
+        else if (Has(sLine, "wave") || Has(sLine, "greet")) { nVoice = VOICE_CHAT_HELLO; nMove = ANIMATION_FIREFORGET_GREETING; }
+        else if (Has(sLine, "yawn")) { sSound = "as_pl_yawning" + sSex + "1"; nMove = ANIMATION_FIREFORGET_PAUSE_BORED; }
+        else if (Has(sLine, "cough")) sSound = "as_pl_cough" + sSex + IntToString(Random(7) + 1);
+        else if (Has(sLine, "whistle")) sSound = "as_pl_whistle" + IntToString(Random(2) + 1);
+        else if (Has(sLine, "scratch") || Has(sLine, "think")) nMove = ANIMATION_FIREFORGET_PAUSE_SCRATCH_HEAD;
+        else if (Has(sLine, "cartwheel") || Has(sLine, "somersault") || Has(sLine, "tumble") || Has(sLine, "dodge")) nMove = ANIMATION_FIREFORGET_DODGE_SIDE;
+        else if (Has(sLine, "jump") || Has(sLine, "spin") || Has(sLine, "juggle") || Has(sLine, "dance")) nMove = ANIMATION_FIREFORGET_VICTORY2;
+        else if (Has(sLine, "taunt") || Has(sLine, "mock") || Has(sLine, "face")) nMove = ANIMATION_FIREFORGET_TAUNT;
+    }
+    else
+    {
+        if (Has(sLine, "haha") || Has(sLine, "ha!")) { nVoice = VOICE_CHAT_LAUGH; nMove = ANIMATION_LOOPING_TALK_LAUGHING; }
+        else if (Has(sLine, "welcome") || Has(sLine, "greetings") || Has(sLine, "good day")) { nVoice = VOICE_CHAT_HELLO; nMove = ANIMATION_LOOPING_TALK_NORMAL; }
+        else if (GetStringRight(sLine, 1) == "!") nMove = ANIMATION_LOOPING_TALK_FORCEFUL;
+        else if (GetStringRight(sLine, 1) == "?") nMove = ANIMATION_LOOPING_TALK_PLEADING;
+        else nMove = ANIMATION_LOOPING_TALK_NORMAL;
+        if (nVoice < 0 && sSex == "m" && Random(3) == 0) sSound = "as_pl_tavtalkm" + IntToString(Random(2) + 1);
+        fLong = 4.0;
+    }
+    if (nVoice >= 0) PlayVoiceChat(nVoice);
+    if (sSound != "") PlaySound(sSound);
+    if (nMove >= 0 && !bSits) ActionPlayAnimation(nMove, 1.0, fLong);
+}
+
+// Says the next line, if nobody of the group speaks just now. bFree: it may turn to the others and move -> whether it spoke
+int Speak(int bSits, int bFree)
+{
+    int nLines = GetLocalInt(OBJECT_SELF, "AU_SAYS"), nEvery = GetLocalInt(OBJECT_SELF, "AU_EVERY");
+    if (nLines < 1) return FALSE;
+    if (nEvery < 6) nEvery = 15;
+    string sGroup = GetLocalString(OBJECT_SELF, "AU_GROUP");
+    object oKeeps = sGroup == "" ? OBJECT_SELF : GetArea(OBJECT_SELF);  // where it stands who spoke last, and when
+    int nPast = Seconds() - GetLocalInt(oKeeps, "AU_WHEN_" + sGroup);
+    object oLast = GetLocalObject(oKeeps, "AU_WHO_" + sGroup);
+    if (nPast >= 0 && nPast < nEvery) return FALSE;
+    if (sGroup != "" && oLast == OBJECT_SELF && nPast >= 0 && nPast < 3 * nEvery) return FALSE;  // the others first
+    if (Random(3) == 0) return FALSE;
+
+    int nLine = GetLocalInt(OBJECT_SELF, "AU_LINE") % nLines + 1;
+    string sLine = GetLocalString(OBJECT_SELF, "AU_SAY_" + IntToString(nLine));
+    SetLocalInt(OBJECT_SELF, "AU_LINE", nLine);
+    SetLocalInt(oKeeps, "AU_WHEN_" + sGroup, Seconds());
+    SetLocalObject(oKeeps, "AU_WHO_" + sGroup, OBJECT_SELF);
+    if (bFree && !bSits)
+    {
+        ClearAllActions();
+        if (sGroup != "" && oLast != OBJECT_SELF && GetIsObjectValid(oLast) && GetArea(oLast) == GetArea(OBJECT_SELF) && GetDistanceToObject(oLast) < NEAR)
+            SetFacingPoint(GetPosition(oLast));
+    }
+    SpeakString(sLine);
+    Show(sLine, bSits || !bFree);
+    return TRUE;
+}
+
+// The seat. Whoever stands far from it for some time, for a table is in the way, gets there at once
+void Sit(object oSeat)
+{
+    if (!GetIsObjectValid(oSeat) || GetSittingCreature(oSeat) == OBJECT_SELF) { DeleteLocalInt(OBJECT_SELF, "AU_TRIES"); return; }
+    if (GetIsObjectValid(GetSittingCreature(oSeat))) return;  // a player took it
+    int nTries = GetLocalInt(OBJECT_SELF, "AU_TRIES") + 1;
+    SetLocalInt(OBJECT_SELF, "AU_TRIES", nTries);
+    ClearAllActions();
+    if (nTries > 3) JumpToObject(oSeat);
+    ActionSit(oSeat);
+}
+
+// Three figures of a dance, or two and a bow for those who watch
+void Dance(object oWatches)
+{
+    int n;
+    for (n = 0; n < 3; n++)
+    {
+        int nMove = ANIMATION_FIREFORGET_VICTORY1;
+        switch (Random(8))
+        {
+            case 0: nMove = ANIMATION_FIREFORGET_VICTORY2; break;
+            case 1: nMove = ANIMATION_FIREFORGET_VICTORY3; break;
+            case 2: case 3: nMove = ANIMATION_FIREFORGET_DODGE_SIDE; break;
+            case 4: nMove = ANIMATION_FIREFORGET_DODGE_DUCK; break;
+            case 5: nMove = ANIMATION_FIREFORGET_SPASM; break;
+            case 6: nMove = ANIMATION_FIREFORGET_TAUNT; break;
+        }
+        if (n == 2 && Random(4) == 0)
+        {
+            ActionDoCommand(SetFacingPoint(GetPosition(oWatches)));
+            nMove = ANIMATION_FIREFORGET_BOW;
+        }
+        ActionPlayAnimation(nMove, 1.2);
+        ActionDoCommand(SetFacing(GetFacing(OBJECT_SELF) + 90.0 + 45.0 * Random(3)));
+    }
+}
+
+// Lies on a bed that was reached: only there the body is lifted onto it
+void OnBed(object oAt, float fUp)
+{
+    if (GetLocalInt(OBJECT_SELF, "AU_STILL") && GetDistanceToObject(oAt) < 0.5)
+        SetObjectVisualTransform(OBJECT_SELF, OBJECT_VISUAL_TRANSFORM_TRANSLATE_Z, fUp);
+}
+
+void WorkSound()
+{
+    string sSound = GetLocalString(OBJECT_SELF, "AU_SOUND");
+    int nMany = GetLocalInt(OBJECT_SELF, "AU_SOUNDS");
+    if (sSound != "") PlaySound(nMany > 0 ? sSound + IntToString(Random(nMany) + 1) : sSound);
+}
+
+void main()
+{
+    object oSelf = OBJECT_SELF;
+    int bNight = GetLocalString(oSelf, "AU_DO_N") != "" && (GetIsNight() || GetIsDusk());
+    string sDo = GetLocalString(oSelf, bNight ? "AU_DO_N" : "AU_DO"), sAt = GetLocalString(oSelf, bNight ? "AU_AT_N" : "AU_AT");
+    string sNext = GetLocalString(oSelf, "AU_NEXT");
+    int bWalks = sDo == "guard" || sDo == "patrol";
+
+    LetWalk(bWalks);
+    ExecuteScript(sNext == "" ? "nw_c2_default1" : sNext, oSelf);
+
+    if (GetIsDead(oSelf) || !GetCommandable(oSelf)) return;
+    if (GetIsInCombat(oSelf) || IsInConversation(oSelf) || GetIsObjectValid(GetAttackTarget(oSelf))) { GetUp(); return; }
+
+    if (!GetLocalInt(oSelf, "AU_BEGUN"))
+    {
+        SetLocalInt(oSelf, "AU_BEGUN", TRUE);
+        SetLocalLocation(oSelf, "AU_HOME", GetLocation(oSelf));
+    }
+    if (GetLocalString(oSelf, "AU_NOW") != sDo + sAt)  // the day or the night began
+    {
+        GetUp();
+        if (GetLocalString(oSelf, "AU_NOW") != "") ClearAllActions();
+        SetLocalString(oSelf, "AU_NOW", sDo + sAt);
+    }
+
+    object oPlayer = GetNearestCreature(CREATURE_TYPE_PLAYER_CHAR, PLAYER_CHAR_IS_PC);
+    int bPlayer = GetIsObjectValid(oPlayer);
+    int bSeen = bPlayer && GetDistanceToObject(oPlayer) < SEEN;
+    if (bWalks) { if (bSeen) Speak(FALSE, FALSE); return; }
+
+    object oAt = OBJECT_INVALID;
+    if (sAt != "")
+    {
+        oAt = GetNearestObjectByTag(sAt);
+        if (!GetIsObjectValid(oAt)) oAt = GetObjectByTag(sAt);  // in another area
+    }
+    int bThere = GetIsObjectValid(oAt);
+    if (bThere && GetArea(oAt) != GetArea(oSelf))  // on foot if somebody sees it, else at once
+    {
+        if (bPlayer) { if (GetCurrentAction() != ACTION_MOVETOPOINT) ActionMoveToObject(oAt); }
+        else { ClearAllActions(); JumpToObject(oAt); }
+        return;
+    }
+    if (sDo == "sit")
+    {
+        int bSits = GetSittingCreature(oAt) == oSelf;
+        if (!bSits) Sit(oAt);
+        else if (bSeen) Speak(TRUE, FALSE);
+        return;
+    }
+
+    // to the spot, or back to it
+    location lAt = bThere ? GetLocation(oAt) : GetLocalLocation(oSelf, "AU_HOME");
+    int bWaypoint = !bThere || GetObjectType(oAt) == OBJECT_TYPE_WAYPOINT;
+    float fFar = GetDistanceBetweenLocations(GetLocation(oSelf), lAt);
+    float fBed = sDo == "sleep" ? GetLocalFloat(oSelf, "AU_UP") : 0.0;
+    if (!GetLocalInt(oSelf, "AU_STILL") && fFar > (bWaypoint ? (sDo == "sweep" ? 5.0 : 1.5) : 3.0))
+    {
+        if (GetCurrentAction() == ACTION_MOVETOPOINT) return;
+        ClearAllActions();
+        if (bThere) ActionMoveToObject(oAt, FALSE, bWaypoint ? 0.5 : 1.5);
+        else ActionMoveToLocation(lAt);
+        return;
+    }
+    int bLong = sDo == "sleep" || sDo == "pray" || sDo == "rest";
+    if (GetLocalInt(oSelf, "AU_STILL") || !bSeen && !bLong)
+    {
+        if (bSeen && sDo == "rest") Speak(TRUE, FALSE);
+        else if (bSeen && sDo == "sleep" && Random(3) == 0)
+        {
+            PlaySound("as_pl_snoring" + (GetGender(oSelf) == GENDER_FEMALE ? "f1" : "m" + IntToString(Random(2) + 1)));
+            ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectVisualEffect(VFX_IMP_SLEEP), oSelf);
+        }
+        return;
+    }
+    if (!bLong && Speak(FALSE, TRUE)) return;
+
+    ClearAllActions();
+    if (bLong)
+    {
+        SetLocalInt(oSelf, "AU_STILL", TRUE);
+        if (fBed > 0.0)
+        {
+            JumpToLocation(lAt);
+            DelayCommand(1.0, OnBed(oAt, fBed));
+        }
+        else if (bWaypoint) ActionDoCommand(SetFacing(GetFacingFromLocation(lAt)));
+        else ActionDoCommand(SetFacingPoint(GetPositionFromLocation(lAt)));
+        ActionPlayAnimation(sDo == "sleep" ? ANIMATION_LOOPING_DEAD_BACK : sDo == "rest" ? ANIMATION_LOOPING_SIT_CROSS : ANIMATION_LOOPING_MEDITATE, 1.0, 36000.0);
+        return;
+    }
+    if (sDo == "dance") { Dance(oPlayer); return; }
+    if (sDo == "sweep")
+    {
+        vector vAt = GetPositionFromLocation(lAt);
+        ActionMoveToLocation(Location(GetArea(oSelf), Vector(vAt.x + IntToFloat(Random(50) - 25) / 10.0, vAt.y + IntToFloat(Random(50) - 25) / 10.0, vAt.z), GetFacing(oSelf)));
+        ActionPlayAnimation(ANIMATION_LOOPING_GET_LOW, 0.7, 2.0);
+        return;
+    }
+    if (sDo != "talk" && sDo != "listen")  // those look at each other
+    {
+        if (bWaypoint) SetFacing(GetFacingFromLocation(lAt));
+        else SetFacingPoint(GetPositionFromLocation(lAt));
+    }
+    if (sDo == "work") { ActionPlayAnimation(ANIMATION_LOOPING_GET_MID, 1.0, 4.0); if (Random(2) == 0) WorkSound(); }
+    else if (sDo == "play") { ActionPlayAnimation(ANIMATION_LOOPING_TALK_LAUGHING, 0.8, 5.0); WorkSound(); }
+    else if (sDo == "worship") ActionPlayAnimation(ANIMATION_LOOPING_WORSHIP, 1.0, 5.5);
+    else if (sDo == "beg") ActionPlayAnimation(ANIMATION_LOOPING_TALK_PLEADING, 1.0, 4.0);
+    else if (sDo == "cheer") { ActionPlayAnimation(ANIMATION_FIREFORGET_VICTORY1 + Random(3)); if (Random(3) == 0) PlayVoiceChat(VOICE_CHAT_CHEER); }
+    else if (sDo == "laugh") { ActionPlayAnimation(ANIMATION_LOOPING_TALK_LAUGHING, 1.0, 4.0); if (Random(3) == 0) PlayVoiceChat(VOICE_CHAT_LAUGH); }
+    else if (sDo == "read") { if (Random(2) == 0) ActionPlayAnimation(ANIMATION_FIREFORGET_READ); }
+    else if (sDo == "drink") { if (Random(3) == 0) ActionPlayAnimation(ANIMATION_FIREFORGET_DRINK); }
+    else if (sDo == "talk" || sDo == "listen")
+    {
+        object oWho = GetLocalObject(GetArea(oSelf), "AU_WHO_" + GetLocalString(oSelf, "AU_GROUP"));
+        if (GetIsObjectValid(oWho) && oWho != oSelf && GetArea(oWho) == GetArea(oSelf) && GetDistanceToObject(oWho) < NEAR) SetFacingPoint(GetPosition(oWho));
+        ActionPlayAnimation(ANIMATION_LOOPING_LISTEN, 1.0, 5.0);
+    }
+    else if (Random(4) == 0) ActionPlayAnimation(ANIMATION_FIREFORGET_HEAD_TURN_LEFT + Random(2));
+}

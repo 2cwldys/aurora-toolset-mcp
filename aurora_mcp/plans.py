@@ -12,6 +12,7 @@ import furniture
 import gameplay
 import insides
 import interiors
+import jobs
 import meant
 import moods
 import palette
@@ -121,13 +122,19 @@ class Plan(Jobs):
         if inside_of:
             return self.inside(name, inside_of, tileset, width, height, rooms, mood)
         chosen = []
+        if tileset and insides.INDOORS.search(rooms) and not self.set(tileset).interior and (inner := insides.under_roof(name, rooms, mood)):
+            chosen = [f"{self.set(tileset).title} is a tileset for outside and has no rooms such as {insides.INDOORS.search(rooms)[0]!r}, so this is the inside, in another tileset. The place outside is an area of its own"]
+            tileset, width, height = inner, 0, 0
         if not (tileset and width and height):
-            tileset, width, height, rooms, mood, chosen = self.left_open(name, tileset, width, height, rooms, mood)
+            tileset, width, height, rooms, mood, more = self.left_open(name, tileset, width, height, rooms, mood)
+            chosen += more
+        words = rooms
         piece, rooms = (rooms[2:], "") if rooms.startswith("= ") else ("", rooms)
         usual = insides.usual(tileset, f"{rooms} {name}") if rooms or mood else ""
         steps = [*([{"do": "rooms", "what": rooms}] if rooms else ()), *([{"do": "mood", "what": mood or usual, "place": usual}] if mood or usual else ())]
         area = self.new_area(name, tileset, width, height)
-        return area, ["Made and saved: " + self.made_as, *chosen, *(self.one_piece(area, piece)[1] if piece else ()), *(self.shape(area, steps)[1:] if steps else ())]
+        return area, ["Made and saved: " + self.made_as, *chosen, *(self.one_piece(area, piece)[1] if piece else ()), *(self.shape(area, steps)[1:] if steps else ()),
+                      *(line for more in jobs.MORE for line in more(self, area, words))]
 
     def inside(self, name, where, tileset="", width=0, height=0, plan="", mood=""):
         """The area that lies behind a door: the fitting tileset, its rooms, light and sounds, and the way there and back"""

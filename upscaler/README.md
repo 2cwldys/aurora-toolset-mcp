@@ -10,6 +10,9 @@ To remove it all, delete the folders `packages` and `model`.
 
 **You need:** a graphics card with DirectX 12. Without one it works too, but slowly.
 
+**On Linux** run `./setup.sh` instead. It makes a Python environment in the folder `linux`, for NVIDIA (CUDA, about 1.2 GB to download), AMD (with ROCm and MIGraphX) or the processor (about 100 MB).
+Nobody has run it on a real card yet: please report what happens. For pictures of your own: `linux/bin/python upscale.py /my/pictures`.
+
 ## Use it
 
 Ask the agent:

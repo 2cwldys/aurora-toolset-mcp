@@ -1,5 +1,6 @@
 // The page around the stage: it hears from Python which scene to show, and tells it what the user says.
 import * as THREE from 'three';
+import { Album } from './album.js';
 import { Flags } from './flags.js';
 import { called, sorted } from './names.js';
 import { News } from './news.js';
@@ -68,6 +69,7 @@ async function show(id, again = false, live = false) {
   await world.scale($('person').getAttribute('aria-pressed') === 'true');
   await settled();
   if (last !== id) return;
+  if (scene.magic) world.begin(); // a spell may be over before all of its pictures are here
   world.frame(0);
   const page = scene.sounds ? cover(scene.sounds) : world.picture();
   if (!again) {
@@ -118,6 +120,7 @@ function about() {
   $('before').hidden = !scene.before;
   for (const name of ['day', 'dusk', 'night']) document.querySelector(`[data-light=${name}]`).hidden = Boolean(scene.fixed) && name !== 'day';
   document.querySelector('[data-light=day] span').textContent = scene.fixed ? 'As set' : 'Day';
+  if (scene.magic && world.light === 'day') light('night'); // light is seen in the dark
   if (scene.fixed && ['dusk', 'night'].includes(world.light)) light('day');
   $('person').hidden = !scene.person;
   $('tags').replaceChildren(...(scene.tags ?? []).map(([, , , name]) => element('span', name)));
@@ -360,10 +363,38 @@ addEventListener('error', (event) => trouble(event.error ?? event.message));
 addEventListener('unhandledrejection', (event) => trouble(event.reason));
 
 light('day');
-new EventSource('news').addEventListener('message', (event) => {
+const heard = new EventSource('news');
+if (new URLSearchParams(location.search).has('camera')) camera();
+else heard.addEventListener('message', (event) => {
   const what = JSON.parse(event.data);
   if (what.show) show(what.show, false, what.live).catch(trouble);
   if (what.news) later(what.news); // a question that is not answered yet stays
   if (what.notice) notice(what.notice, 5000);
 });
+
+/** Nobody looks at this page: it only takes pictures for the phone, one order after the other, and draws nothing in between */
+function camera() {
+  world.renderer.setAnimationLoop(null);
+  const post = (place, name, what) => fetch(`${place}/${scene.id}/${name}`, { method: 'POST', body: what }).then((got) => { if (!got.ok) throw new Error(`${name} could not be kept`); });
+  const album = new Album(world, flags, news, post);
+  const take = async (wish) => {
+    let told;
+    try {
+      if (scene?.id !== wish.scene) await show(wish.scene, true);
+      told = await album.take(scene, wish);
+    } catch (err) {
+      told = { trouble: String(err?.message ?? err).slice(0, 300) };
+    }
+    await fetch(`captured/${wish.scene}`, { method: 'POST', body: JSON.stringify({ ...told, id: wish.id }) }).catch(() => {});
+  };
+  let work = Promise.resolve();
+  heard.addEventListener('message', (event) => {
+    const what = JSON.parse(event.data);
+    if (what.show && !what.live) work = work.then(() => show(what.show)).catch(trouble);
+    if (what.capture) work = work.then(() => take(what.capture));
+  });
+  let lost = 0; // without its server nobody needs it any more
+  heard.addEventListener('open', () => { lost = 0; });
+  heard.addEventListener('error', () => { lost += 1; if (lost > 3) close(); });
+}
 globalThis.stage = world;

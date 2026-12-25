@@ -10,6 +10,7 @@ import wave
 from collections import namedtuple
 
 import allowed
+import outside
 
 Sound = namedtuple("Sound", "rate samples")  # one channel of 16 bits: the game places only such in a room, everything else is heard everywhere
 STEPS = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494,
@@ -98,17 +99,33 @@ def by_windows(data):
     kind = "ogg" if data[:4] == b"OggS" else "flac" if data[:4] == b"fLaC" else "m4a" if data[4:8] == b"ftyp" else "mp3" if data[:3] == b"ID3" or data[:1] == b"\xff" else ""
     if not kind:
         raise NoSound("This is no sound file that I know: .wav, .mp3, .flac, .m4a or .ogg")
-    if sys.platform != "win32":
-        raise NoSound(f"An .{kind} can only be read on Windows. Save it as .wav")
     allowed.TEMP.mkdir(parents=True, exist_ok=True)
     path = allowed.TEMP / f"{uuid.uuid4().hex}.{kind}"
     path.write_bytes(data)
     try:
+        if outside.here():
+            return by_ffmpeg(path, kind)
         return media(str(path))
     except OSError as err:
         raise NoSound(f"Windows can't read this .{kind} ({err.winerror or err}). Save it as .wav") from None
     finally:
         path.unlink(missing_ok=True)
+
+
+def by_ffmpeg(path, kind):
+    """On Linux: its ffmpeg reads everything, and what Wine has instead of Media Foundation often lacks"""
+    ffmpeg, out = outside.which("ffmpeg"), path.with_suffix(".wav")
+    if not ffmpeg:
+        if sys.platform == "win32":
+            return media(str(path))
+        raise NoSound(f"An .{kind} needs ffmpeg on Linux. Ask the user to install it, or save the sound as .wav")
+    try:
+        done = outside.run([ffmpeg, "-v", "error", "-y", "-i", outside.name_of(path), "-vn", "-c:a", "pcm_s16le", "-t", "1200", outside.name_of(out)], 120)
+        if done.returncode or not out.is_file():
+            raise NoSound(f"ffmpeg can't read this .{kind}: {done.stderr.strip()[-200:]}")
+        return read(out.read_bytes())
+    finally:
+        out.unlink(missing_ok=True)
 
 
 def guid(text):

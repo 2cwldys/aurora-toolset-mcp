@@ -5,15 +5,24 @@ The game's files belong to its makers and are only for looking things up. Nothin
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from shelf import Hook, Place
+
 HOME = Path(__file__).resolve().parent.parent / "submodules"
-# what to search -> (repository, folder in it, kind of file)
-PLACES = {"game": ("NWNEEGameData", "nwscript/game", ".nss"), "campaigns": ("NWNEEGameData", "nwscript/module", ".nss"),
-          "tables": ("NWNEEGameData", "2da", ".2da"), "utility": ("nwscript_utility_scripts", ".", ".nss")}
+# Libraries add theirs
+PLACES = {
+    "game": Place("NWNEEGameData", "nwscript/game", ".nss", "its standard scripts"),
+    "campaigns": Place("NWNEEGameData", "nwscript/module", ".nss", "the scripts of all official modules"),
+    "tables": Place("NWNEEGameData", "2da", ".2da", 'rows of the .2da tables, or a whole one by its name, such as "armor.2da"'),
+    "utility": Place("nwscript_utility_scripts", ".", ".nss", "Finaldeath's helper functions (MIT license)"),
+}
+
+
+ALSO = Hook("reference.ALSO")  # what libraries add to what search_scripts found: also(text, where, haks, said, data) -> said
 
 
 def files(where):
     """-> (folder, its files). ValueError says how to get them"""
-    repository, inside, kind = PLACES[where]
+    repository, inside, kind = PLACES[where][:3]
     folder = HOME / repository / inside
     found = sorted(p for p in folder.rglob("*") if p.suffix.lower() == kind) if folder.is_dir() else []
     if not found:
@@ -64,7 +73,7 @@ def search(text, where="game", most=60):
 def script(name):
     """A campaign's or utility script by its name, or by its path as search gives it. -> (text, where it is from), or None"""
     wanted, matches = name.lower().removesuffix(".nss").strip("/"), []
-    for where in ("utility", "campaigns"):
+    for where in ("utility", "campaigns", "nwnx"):
         try:
             folder, found = files(where)
         except ValueError:
@@ -80,4 +89,4 @@ def script(name):
         return None
     path, folder, where = matches[0]
     return read(path), (f"Finaldeath's utility scripts, {named(path, folder)} (MIT license, (c) 2020 Finaldeath: keep that notice in a copy)"
-                        if where == "utility" else f"the original campaigns, {named(path, folder)}")
+                        if where == "utility" else f"NWNX:EE, {named(path, folder)} (GPLv3, https://github.com/nwnxee/unified)" if where == "nwnx" else f"the original campaigns, {named(path, folder)}")

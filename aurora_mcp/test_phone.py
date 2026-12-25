@@ -1,0 +1,274 @@
+"""Tests of mobile mode: the pictures for the phone, their page, and what the agent is told. Without the game, a toolset, a window or a real browser"""
+import contextlib
+import http.client
+import json
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import types
+import unittest
+from unittest import mock
+
+import test_preview as pages  # first: it keeps the tests away from the user's own files
+from nwn import FileMagic, GenderedLanguage, gff
+
+import allowed
+import aurora_mcp
+import browser
+import flags
+import following
+import phone
+
+WEBP, JPEG = b"RIFF1234WEBP a sheet", b"\xff\xd8 a photo"
+SHEET = {"name": "day", "kind": "around", "word": "Day", "frames": 2, "columns": 2, "rows": 1, "size": [576, 720], "tags": [{"n": 1, "at": [[0.5, 0.2], 0]}]}
+
+
+class Shots(pages.Pages):
+    """What a hidden page takes goes through both servers"""
+    for name in [name for name in dir(pages.Pages) if name.startswith("test_")]:
+        locals()[name] = None  # they run with the preview
+    del name
+
+    def test_both_servers_take_pictures_and_nothing_else(self):
+        for command in self.servers():
+            with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
+                port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+                own = {"Origin": f"http://127.0.0.1:{port}"}
+                send = lambda path, body, **more: self.ask(port, f"/{secret}/{path}", "POST", body, **(more or own))[0]
+                self.assertEqual([send("album/one-1/day", WEBP), send("album/one-1/photo", JPEG)], [200, 200])
+                self.assertEqual({path.name: path.read_bytes() for path in (self.folder / "albums").iterdir()}, {"one-1-day.webp": WEBP, "one-1-photo.jpg": JPEG})
+                for path, body in (("album/one-1/day", b"<html>"), ("album/one-1/..%2fx", WEBP), ("album/one-1/", WEBP), ("album/one-1", WEBP), ("album/..%2f/day", WEBP), ("captured/one-1", b"no")):
+                    self.assertGreaterEqual(send(path, body), 400, path)
+                self.assertEqual(send("album/one-1/day", WEBP, Origin="http://evil.example"), 403)
+                self.assertEqual(self.ask(port, f"/{secret}/albums/one-1-day.webp")[0], 404)
+                self.assertEqual(self.ask(port, f"/{secret}/?camera")[0], 200)
+                self.assertEqual(send("captured/one-1", b'{"id": 3}'), 200)
+                heard = next(told for line in iter(lambda: next(lines), None) if "captured" in (told := json.loads(line)))
+                self.assertEqual(heard, {"captured": {"id": 3}, "scene": "one-1"})
+                self.assertEqual(len(list((self.folder / "albums").iterdir())), 2)
+                shutil.rmtree(self.folder / "albums")
+
+
+class Camera:
+    """The pretend browser: it takes what it is told to, in no time"""
+    def __init__(self, case, url, folder, gently):
+        self.case, self.url, self.gently, self.dead, self.wishes = case, url, gently, None, []
+        case.cameras.append(self)
+        threading.Thread(target=self.read, daemon=True).start()
+
+    def read(self):
+        port, secret = int(self.url.split(":")[2].split("/")[0]), self.url.split("/")[3]
+        line = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
+        send = lambda path, body: self.case.ask(port, f"/{secret}/{path}", "POST", body, Origin=f"http://127.0.0.1:{port}")
+        with contextlib.suppress(OSError, http.client.HTTPException, AttributeError, ValueError):
+            line.request("GET", f"/{secret}/news")
+            news = line.getresponse()
+            while text := news.readline():
+                if not text.startswith(b"data: ") or not (wish := json.loads(text[6:]).get("capture")):
+                    continue
+                self.wishes.append(wish)
+                time.sleep(self.case.slow)
+                told = {"id": wish["id"], "sheets": []}
+                if self.case.breaks:
+                    told["trouble"] = self.case.breaks
+                else:
+                    if wish["photo"]:
+                        send(f"album/{wish['scene']}/photo", JPEG)
+                    if wish["album"]:
+                        send(f"album/{wish['scene']}/day", WEBP + b"x" * self.case.large)
+                        told["sheets"] = [SHEET, {**SHEET, "name": "../bad"}, {**SHEET, "name": "lost"}]
+                    told["flags"] = self.case.given
+                send(f"captured/{wish['scene']}", json.dumps(told).encode())
+        line.close()
+
+    def poll(self):
+        return self.dead
+
+    def kill(self):
+        self.dead = 1
+
+
+class Away(pages.Follows):
+    """Mobile mode from the first save to the page"""
+    for name in [name for name in dir(pages.Follows) if name.startswith("test_")]:
+        locals()[name] = None
+    del name
+    ask = pages.Pages.ask
+
+    def setUp(self):
+        super().setUp()
+        self.cameras, self.given, self.slow, self.breaks, self.large = [], [pages.flag(1, (12, 14, 0), thing=0, auto=True)], 0, "", 0
+        self.enterContext(mock.patch.object(allowed, "WORKSPACE", self.dir / "workspace"))
+        self.enterContext(mock.patch.object(browser, "hidden", lambda url, folder, gently: Camera(self, url, folder, gently)))
+        self.enterContext(mock.patch.object(browser, "in_the_way", lambda: ""))
+        self.enterContext(mock.patch.object(browser, "server", lambda folder: [sys.executable, str(pages.HERE.parent / "aurora_mcp" / "pageserver.py"), str(folder)]))
+        self.enterContext(mock.patch.object(phone, "tied", lambda process: None))
+        self.page = browser.Browser(self.folder, opens=lambda url: self.fail("it opened a window"))
+        self.follower = following.Follower(self.page)
+        self.phone = phone.Phone(self.page, self.follower)
+        self.addCleanup(self.page.close)
+        self.addCleanup(setattr, flags, "numbering", False)
+        self.phone.folder.parent.mkdir(exist_ok=True)
+
+    def save(self, area=""):
+        self.saves += 1
+        self.follower.after(self.driver, area)
+        return self.phone.news()
+
+    def barrel(self, x):
+        self.plan.place(self.area, [{"kind": "placeable", "what": "Barrel", "x": x, "y": 14}])
+
+    def data(self):
+        return json.loads(re.search(r'id="data">(.+?)</script>', (self.phone.folder / "index.html").read_text("utf-8"))[1])
+
+    def test_each_change_comes_with_a_picture(self):
+        self.assertEqual(self.save(), "")  # it is off, and nothing runs for it
+        self.assertFalse(self.page.runs or self.cameras)
+        self.assertIn("PHONE: file | words", self.phone.switch(True))
+        self.assertTrue(self.cameras[0].url.endswith("/?camera"))
+        self.assertEqual(self.save(), "")  # from now on it is known what is new
+        self.barrel(12)
+        said = self.save("Old Mill")
+        path = self.phone.folder / re.search(r"([\w-]+\.jpg) \|", said)[1]
+        self.assertEqual((said, path.read_bytes()), (f"\nPHONE: {path} | Old Mill: New: Barrel", JPEG))
+        self.assertEqual(self.cameras[0].wishes[-1]["photo"], "news")
+        self.assertEqual((self.save(), self.phone.news()), ("", ""))  # saved, but nothing is new
+        self.assertEqual([one["words"] for one in self.data()["built"]], ["Old Mill: New: Barrel"])
+        self.assertEqual(self.scene(self.page.scene)["flags"][0]["auto"], True)
+        self.barrel(17)
+        self.saves += 1
+        self.follower.after(self.driver, "")
+        self.assertEqual(self.phone.news(hurry=True), "")  # fast mode: only at the end
+        self.assertIn("New: Barrel", self.phone.news())
+
+    def test_a_slow_or_missing_picture_never_stops_the_work(self):
+        self.phone.switch(True)
+        self.save()
+        self.slow = 0.6
+        self.barrel(12)
+        with mock.patch.object(phone, "WAIT", 0.1):
+            began = time.time()
+            self.assertIn("still being drawn", self.save())
+            self.assertLess(time.time() - began, 0.5)
+        self.assertIn("New: Barrel", self.phone.switch(True))  # asked for by hand
+        self.slow, self.breaks = 0, "no light"
+        self.barrel(17)
+        self.assertEqual(self.save(), "\nPHONE: no picture of this step, no light")
+        self.cameras[0].dead, self.breaks = 1, ""  # it ended by itself: another one is started
+        self.barrel(22)
+        self.assertIn("New: Barrel", self.save())
+        self.assertEqual(len(self.cameras), 2)
+
+    def test_what_is_new_in_the_palette_is_shown_too(self):
+        self.phone.switch(True)
+        self.save()
+        fields = gff.Struct(0xFFFFFFFF, TemplateResRef=gff.ResRef("keg"), LocName=gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): "Royal Keg"}), Appearance=gff.Dword(1), Static=gff.Byte(1))
+        self.plan.kept("keg.utp", fields, FileMagic("UTP "))
+        self.assertIn("| New in the palette: Royal Keg", self.save())
+        fields["Useable"] = gff.Byte(1)  # nobody sees that
+        self.plan.kept("keg.utp", fields, FileMagic("UTP "))
+        self.assertEqual(self.save(), "")
+        fields["Appearance"] = gff.Dword(0)
+        self.plan.kept("keg.utp", fields, FileMagic("UTP "))
+        self.assertIn("| Changed: Royal Keg", self.save())
+
+    def test_a_preview_becomes_a_page(self):
+        self.phone.switch(True)
+        on = self.stage()
+        write = lambda title: on.written(title, {"title": title, "state": "preview", "number": 4, "things": [{"name": "Keg </script>", "at": [12, 14, 0]}], "facts": [["Size", "1 m", "#fff"]]})
+        first, short = write("A Keg"), lambda scene: scene.rsplit("-", 1)[1]
+        self.assertEqual(self.page.pages, 1)  # so nobody opens another one
+        picture, text = self.phone.preview(first)
+        self.assertEqual(picture, f"PHONE: {self.phone.folder / f'{short(first)}-photo.jpg'} | Preview 4: A Keg. Shall I make it like this?")
+        self.assertIn(f"title 'Aurora preview': index.html, {short(first)}-{{photo.jpg, day.webp}}.", text)
+        self.assertNotIn("Is it up", text)
+        page = (self.phone.folder / "index.html").read_text("utf-8")
+        self.assertTrue(page.startswith("<!DOCTYPE html>"))
+        self.assertNotIn("{data}", page)
+        [one] = self.data()["previews"]
+        self.assertEqual((one["tags"], one["facts"], [sheet["file"] for sheet in one["sheets"]]), ([{"n": 1, "what": "Keg </script>"}], [["Size", "1 m"]], [f"{short(first)}-day.webp"]))
+        flags.changed(self.folder, first, state="made")
+        others = [write(f"Keg {n}") for n in range(phone.PREVIEWS)]
+        text = [self.phone.preview(other)[1] for other in others][-1]
+        self.assertIn(f"update the same artifact with only index.html, {short(others[-1])}-{{photo.jpg, day.webp}}, and remove {short(first)}-{{day.webp, photo.jpg}}.", text)
+        self.assertEqual(len(self.data()["previews"]), phone.PREVIEWS)
+        self.large = phone.MOST
+        self.phone.preview(write("Large"))
+        self.assertEqual([one["title"] for one in self.data()["previews"]], ["Large"])  # mobile data
+        self.breaks = "no light"
+        self.assertEqual(self.phone.preview(write("Dark")), ["PHONE: no picture, no light"])
+
+    def test_back_at_the_pc_all_is_as_before(self):
+        self.phone.switch(True)
+        camera, scene = self.cameras[0], self.stage().written("Keg", {"title": "Keg", "things": [{"name": "Keg", "at": [0, 0, 0]}]})
+        self.phone.preview(scene)
+        self.assertEqual(self.scene(self.stage().written("Keg", {"title": "Keg", "things": [{"name": "Keg", "at": [0, 0, 0]}]}))["flags"][0]["n"], 1)  # the numbers stay while they are away
+        self.assertIn("at the PC again", self.phone.switch(False))
+        self.assertEqual((camera.dead, self.page.pages, self.phone.camera), (1, 0, None))
+        self.assertNotIn("flags", self.scene(self.stage().written("Keg", {"title": "Keg", "things": [{"name": "Keg", "at": [0, 0, 0]}]})))
+        self.barrel(12)
+        self.assertEqual(self.save(), "")
+
+    def test_without_a_browser_it_says_so(self):
+        with mock.patch.object(browser, "hidden", lambda *_, **__: None):
+            self.assertIn("so there are no pictures.", self.phone.switch(True))
+            self.assertIn("PHONE: no picture, No browser", self.phone.preview("x")[0])
+        with mock.patch.object(browser, "in_the_way", lambda: "a game is running"):
+            self.assertNotIn("so there are no", self.phone.switch(True))
+        self.assertTrue(self.cameras[0].gently)
+
+    def test_numbers_have_names(self):
+        scene = {"area": "", "things": [{"name": "Olga"}], "flags": [pages.flag(1, (0, 0, 1.7), part=["head_g"], thing=0), pages.flag(2, (0, 0, 1), thing=0, words="too dark")], "places": []}
+        self.assertEqual(phone.names_of(scene), [{"n": 1, "what": "Head"}, {"n": 2, "what": "Olga", "words": "too dark"}])
+        self.assertEqual(phone.names_of({**scene, "area": "hall"})[0]["what"], "Olga")
+        self.assertEqual(phone.names_of({"flags": [pages.flag(3, (5, 5, 0))], "places": [[0, 0, 10, 10, "Inn", "1 x 1"]]}), [{"n": 3, "what": "Inn"}])
+
+
+class Walks(unittest.TestCase):
+    def walker(self, free, wide=3, high=3):
+        return types.SimpleNamespace(width=wide, height=high, free=lambda x, y, room: free(x, y), up=lambda x, y, free=False: 1.0, nearest=lambda x, y, reach: next(((a, b) for a, b in ((x, y), (15, 15)) if free(a, b)), None))
+
+    def test_a_walk_goes_round_a_wall_to_the_far_end(self):
+        wall = lambda x, y: 0 < x < 30 and 0 < y < 30 and not (14 < y < 16 and x < 25)
+        way = phone.way_through(self.walker(wall))
+        self.assertTrue(not any(14.4 < y < 15.6 and x < 24.6 for x, y, *_ in way))
+        self.assertLess(way[0][1], 3)
+        self.assertGreater(way[-1][1], 25)
+        self.assertGreater(max(x for x, *_ in way), 24)
+        self.assertLessEqual(len(way), phone.STEPS + phone.ROUND)
+        self.assertEqual({one[2] for one in way}, {1.0})
+        self.assertEqual(len({tuple(one[:2]) for one in way[-phone.ROUND:]}), 1)  # a look around at the end
+
+    def test_in_a_closet_one_only_looks_around(self):
+        self.assertEqual(len(phone.way_through(self.walker(lambda x, y: 14.6 < x < 15.4 and 14.6 < y < 15.4))), phone.ROUND)
+        self.assertEqual(phone.way_through(self.walker(lambda x, y: False)), [])
+
+
+class Told(pages.Tried):
+    def test_the_tools_know_that_nobody_sits_at_the_pc(self):
+        shown, sent = [], []
+        page = mock.Mock(show=lambda scene, how="browser": shown.append(how) or (None, ""), answer=lambda seconds: self.fail("it waited for a page that nobody sees"))
+        away = types.SimpleNamespace(on=True, preview=lambda scene: sent.append(scene) or ["PHONE: a.jpg | A"], news=lambda hurry: f"\nhurry {hurry}")
+        with mock.patch.multiple(aurora_mcp, page=page, phone=away, seen_words=lambda *_: ("a-1", "A", ["A thing"], []), module_haks=lambda: []):
+            self.assertIn("A thing\nPHONE: a.jpg | A", self.call("preview", what="Barrel", wait=30)[1])
+            self.desk.fast = True
+            self.assertNotIn("PHONE", self.call("preview", what="Barrel")[1])
+        self.assertEqual((shown, sent), (["", ""], ["a-1"]))
+
+    def test_the_page_is_whole_and_asks_nobody(self):
+        text = phone.PAGE.read_text("utf-8")
+        self.assertRegex(text, r'(?s)^<!DOCTYPE html>.*<title>Aurora preview</title>\s*<meta name="claude:search" content="[^"]{80,600}">')
+        self.assertIsNone(re.search(r"https?://|\balert\(|\bprint\(|fetch\(|download=", text))
+        self.assertGreaterEqual(min(float(size) for size in re.findall(r"font-size: (\d+)px", text)), 13)
+        if node := shutil.which("node"):
+            script = self.dir / "page.js"
+            script.write_text(re.findall(r"(?s)<script>(.*?)</script>", text)[-1], "utf-8")
+            got = subprocess.run([node, "--check", str(script)], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+            self.assertEqual((got.returncode, got.stderr), (0, ""))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,3 +1,4 @@
+<!-- wiki: 🔊 | Sounds | Found by words, chosen by listening, placed with a sentence | The world | sounds.jpg -->
 # Sounds
 You can't hear, the user can. So let them listen, and let them take one.
 

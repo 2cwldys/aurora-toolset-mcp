@@ -9,9 +9,11 @@ an upright one for phones. A light runs through each in the order in which thing
 
 A chart is boxes with their middle, and ways between their sides: "agent.r" is the middle of the right side, "mcp.r-14" is 14 higher (on top and bottom: further left).
 In a page: <picture><source media="(max-width: 600px)" srcset="images/flow_work_tall.svg"><img src="images/flow_work.svg" alt="..." width="100%"></picture>
+The one with the shelf, "One engine, many libraries", is drawn by shelf(): a new library that comes along gets a book in BOOKS.
 Python 3 standard library only.
 """
 import argparse
+import math
 import re
 import sys
 from html import escape
@@ -75,6 +77,14 @@ CHARTS = {
 }
 
 
+# The shelf: (sign, title, color of its back). The last book is still to be written
+BOOKS = (("🏠", "Rooms", "#7a3b2e"), ("🧑", "People", "#2f5d8a"), ("👘", "Clothes", "#7b4a8f"), ("🪓", "Weapons", "#6b2437"), ("🪑", "Things", "#8a5a24"), ("🐺", "Monsters", "#2f6b46"),
+         ("🧱", "Tilesets", "#4a5568"), ("🔊", "Sounds", "#1f6f78"), ("➕", "Yours", ""))
+PARTS = (("🏰", "Toolset"), ("📦", "Files"), ("💾", "Backups"), ("🔒", "Safety"), ("👀", "Preview"), ("✅", "Checks"))
+SHELF = ("A shelf with a book for each library: rooms, people, clothes, weapons, things, monsters, tilesets, sounds, and an empty one for yours. Libraries know what to build. They all stand on the engine, which knows "
+         "how to build: it has the toolset, files, backups, safety, preview and checks")
+
+
 def port(boxes, spot):
     """"mcp.r-14" -> (x, y, its way outward)"""
     name, side, along = re.fullmatch(r"(\w+)\.([lrtb])([+-]\d+)?", spot).groups()
@@ -125,6 +135,65 @@ def box(at, sign, title, line):
     return "".join(out)
 
 
+def gear(x, y, reach, teeth=10):
+    """A gear wheel that turns slowly"""
+    spots = []
+    for i in range(teeth):
+        for part, far in ((-.30, .78), (-.19, 1), (.19, 1), (.30, .78)):
+            turn = 2 * math.pi * (i + part) / teeth
+            spots.append(f"{reach * far * math.cos(turn):.1f} {reach * far * math.sin(turn):.1f}")
+    return (f'<g transform="translate({x:g} {y:g})"><g class="r"><path d="M{"L".join(spots)}Z" fill="#c99a3b" stroke="#f8e3ac" stroke-width="1"/><circle r="{reach * .5:g}" fill="#1b2550"/>'
+            f'<circle r="{reach * .22:g}" fill="#c99a3b"/></g></g>')
+
+
+def book(x, low, wide, high, sign, title, color, size):
+    """The back of a book. One without a color isn't written yet"""
+    top, left = low - high, x - wide / 2
+    rect = f'<rect x="{left:g}" y="{top:g}" width="{wide:g}" height="{high:g}" rx="5"'
+    back = (f'{rect} fill="{color}"/>{rect} fill="url(#k)"/>' + "".join(f'<rect x="{left:g}" y="{y:g}" width="{wide:g}" height="3" fill="#e2b85c"/>' for y in (top + 12, low - 17)) if color else
+            f'{rect} fill="#10162f" fill-opacity=".55" stroke="#f8e3ac" stroke-width="1.8" stroke-dasharray="6 5"/>')
+    return (f'{back}<text x="{x:g}" y="{top + high * .42:g}" font-size="{size * 1.75:g}" text-anchor="middle" dominant-baseline="central" font-family="{SIGNS}">{sign}</text>'
+            f'<text x="{x:g}" y="{top + high * .74:g}" class="t" style="font-size:{size}px">{title}</text>')
+
+
+def shelf(form):
+    """One engine, many libraries"""
+    tall = form == "tall"
+    w, h = (360, 590) if tall else (830, 408)
+    words = lambda y, name, does: (f'<text x="{w / 2:g}" y="{y}" class="t" style="font-size:20px">{name}<tspan style="font:13.5px {PLAIN}" fill="{PALE}" dx="9">{does}</tspan></text>')
+    heights, out, ways = (150, 162, 143, 156, 147, 164, 152, 145, 158), [words(33, "Libraries", "know what to build")], []
+    if tall:
+        rows = [(178, [(48 + 66 * i, 60) for i in range(5)]), (320, [(48 + 66 * i, 60) for i in range(3)] + [(279, 126)])]
+        front, size, part = (12, 366, 336, 212), 12.5, .72
+    else:
+        rows = [(222, [(67 + 87 * i, 80) for i in range(9)])]
+        front, size, part = (14, 278, 802, 116), 15, 1
+    books = iter(zip(BOOKS, heights))
+    for low, spots in rows:
+        for (x, wide), ((sign, title, color), high) in zip(spots, books):
+            out.append(book(x, low, wide, high * part, sign, title, color, size))
+        out.append(f'<rect x="12" y="{low}" width="{w - 24}" height="11" rx="2" fill="#5b3a1e"/><rect x="12" y="{low}" width="{w - 24}" height="2" fill="#c99a3b"/>')
+    low, spots = rows[-1]
+    x, y, wide, high = front
+    ways = [f"M{at:g} {low + 12}V{y - 6}" for at, _ in spots]
+    cycle = len(ways) * .7 + 1.4
+    lights = [f'<g class="d" opacity="0"><circle r="9" fill="url(#g)"/><circle r="3" fill="#fff6d8"/><animateMotion dur="{cycle:.1f}s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" '
+              f'keyTimes="0;{i * .7 / cycle:.4f};{(i * .7 + .8) / cycle:.4f};1" path="{path}"/><animate attributeName="opacity" dur="{cycle:.1f}s" repeatCount="indefinite" calcMode="discrete" '
+              f'keyTimes="0;{(i * .7 + .01) / cycle:.4f};{(i * .7 + .8) / cycle:.4f}" values="0;1;0"/></g>' for i, path in enumerate(ways)]
+    out += [f'<path class="l" marker-end="url(#p)" d="{path}"/>' for path in ways] + lights
+    out.append(f'<rect x="{x}" y="{y}" width="{wide}" height="{high}" rx="14" fill="url(#e)" stroke="#e2b85c" stroke-width="2.2"/>')
+    if tall:
+        out += [gear(50, y + 40, 25), gear(310, y + 40, 25), f'<text x="180" y="{y + 36}" class="t" style="font-size:20px">The engine</text>', f'<text x="180" y="{y + 57}" class="s" style="font-size:13.5px">knows how to build</text>']
+        chips = [(102 + 156 * (i % 2), y + 94 + 42 * (i // 2), 144) for i in range(6)]
+    else:
+        out += [gear(66, y + 58, 38), gear(764, y + 58, 38), words(y + 38, "The engine", "knows how to build")]
+        chips = [(165 + 100 * i, y + 78, 92) for i in range(6)]
+    for (cx, cy, across), (sign, title) in zip(chips, PARTS):
+        out.append(f'<rect x="{cx - across / 2:g}" y="{cy - 16}" width="{across}" height="32" rx="16" fill="#0b0f24" fill-opacity=".72" stroke="#c99a3b" stroke-opacity=".7"/>'
+                   f'<text x="{cx:g}" y="{cy + 4.5:g}" class="s"><tspan font-family="{SIGNS}">{sign}</tspan><tspan dx="5">{title}</tspan></text>')
+    return canvas(w, h, SHELF, "".join(out))
+
+
 def drawn(name, form):
     """One chart as .svg"""
     texts, about, forms = CHARTS[name]
@@ -140,6 +209,17 @@ def drawn(name, form):
                       f'keyTimes="0;{a:.4f};{b:.4f}" values="0;1;0"/></g>' if i else
                       f'<g class="d"><circle r="9" fill="url(#g)"/><circle r="3" fill="#fff6d8"/><animateMotion dur="{cycle:.1f}s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" '
                       f'keyTimes="0;{b:.4f};1" path="{path}"/><animate attributeName="opacity" dur="{cycle:.1f}s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;{b:.4f}" values="1;0"/></g>')
+    return canvas(w, h, about, "".join(f'<path class="l" marker-end="url(#p)" d="{path}"/>' for (path, _), _, _ in found) + "".join(lights)
+                  + "".join(box(at, *texts[key]) for key, at in boxes.items()) + "".join(said(words, middle, where) for (_, middle), words, where in found if words))
+
+
+def canvas(w, h, about, inside):
+    """The night sky that all of them are drawn on"""
+    more = "" if "class=\"r\"" not in inside else (
+        '<linearGradient id="e" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#33447f"/><stop offset="1" stop-color="#161e42"/></linearGradient>'
+        '<linearGradient id="k" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".25" stop-color="#fff" stop-opacity=".16"/>'
+        '<stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient>')
+    turning = "" if not more else "@keyframes r{to{transform:rotate(360deg)}}.r{animation:r 30s linear infinite}@media (prefers-reduced-motion:reduce){.r{animation:none}}"
     stars = "".join(f'<circle cx="{(i * 137 + 41) % w}" cy="{(i * 89 + 13) % h}" r="{.6 + i % 3 * .3:.1f}"/>' for i in range(w * h // 5200))
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{escape(about)}">'
@@ -149,20 +229,19 @@ def drawn(name, form):
         '<linearGradient id="v" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".4" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
         '<radialGradient id="g"><stop offset="0" stop-color="#ffd977" stop-opacity=".9"/><stop offset="1" stop-color="#ffd977" stop-opacity="0"/></radialGradient>'
         f'<mask id="m"><rect width="{w}" height="{h}" fill="url(#v)"/></mask><clipPath id="c"><rect width="{w}" height="{h}" rx="12"/></clipPath>'
-        '<marker id="p" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 .8 9 5 0 9.2 2.4 5Z" fill="#e2b85c"/></marker></defs>'
+        '<marker id="p" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 .8 9 5 0 9.2 2.4 5Z" fill="#e2b85c"/></marker>' + more + '</defs>'
         f'<style>.b{{fill:#10162f;fill-opacity:.93;stroke:#c99a3b;stroke-width:1.4}}.l{{fill:none;stroke:#c99a3b;stroke-width:1.8;stroke-opacity:.85}}'
         f'.t{{font:700 16.5px {HEAD};fill:{GOLD};text-anchor:middle}}.f{{font:700 13.5px {CODE};fill:{GOLD};text-anchor:middle}}.s{{font:12.5px {PLAIN};fill:{PALE};text-anchor:middle}}'
-        f'.w{{font:600 13px {PLAIN};fill:#fff;stroke:{NIGHT};stroke-width:3.5px;paint-order:stroke;stroke-linejoin:round}}@media (prefers-reduced-motion:reduce){{.d{{display:none}}}}</style>'
+        f'.w{{font:600 13px {PLAIN};fill:#fff;stroke:{NIGHT};stroke-width:3.5px;paint-order:stroke;stroke-linejoin:round}}@media (prefers-reduced-motion:reduce){{.d{{display:none}}}}{turning}</style>'
         f'<g clip-path="url(#c)"><rect width="{w}" height="{h}" fill="url(#n)"/><path mask="url(#m)" fill="url(#a)" d="M0 {h*.25:.0f}C{w*.2:.0f} {-h*.15:.0f} {w*.3:.0f} {h*.45:.0f} {w*.5:.0f} {h*.15:.0f}'
         f'S{w*.8:.0f} {h*.4:.0f} {w} {h*.05:.0f}V{h*.7:.0f}C{w*.8:.0f} {h*.95:.0f} {w*.7:.0f} {h*.55:.0f} {w*.5:.0f} {h*.75:.0f}S{w*.2:.0f} {h*.6:.0f} 0 {h*.85:.0f}Z"/>'
-        f'<g fill="#fff" opacity=".45">{stars}</g><rect y="{h-3}" width="{w}" height="3" fill="#c99a3b"/>'
-        + "".join(f'<path class="l" marker-end="url(#p)" d="{path}"/>' for (path, _), _, _ in found) + "".join(lights)
-        + "".join(box(at, *texts[key]) for key, at in boxes.items()) + "".join(said(words, middle, where) for (_, middle), words, where in found if words) + "</g></svg>\n")
+        f'<g fill="#fff" opacity=".45">{stars}</g><rect y="{h-3}" width="{w}" height="3" fill="#c99a3b"/>' + inside + "</g></svg>\n")
 
 
 def pictures():
     """{file name: svg}"""
-    return {f"flow_{name}{'_' if form else ''}{form}.svg": drawn(name, form) for name, (_, _, forms) in CHARTS.items() for form in forms}
+    return {f"flow_{name}{'_' if form else ''}{form}.svg": drawn(name, form) for name, (_, _, forms) in CHARTS.items() for form in forms} | {
+        f"flow_engine{end}.svg": shelf(form) for end, form in (("", ""), ("_tall", "tall"))}
 
 
 def wrong():
@@ -177,7 +256,7 @@ def main():
     parser = argparse.ArgumentParser(description="Draws the flow charts of the README and the docs")
     parser.add_argument("--check", action="store_true", help="draw nothing, only say what is old or missing")
     if parser.parse_args().check:
-        print("\n".join(faults := wrong()) or f"{len(CHARTS)} charts, all in order")
+        print("\n".join(faults := wrong()) or f"{len(CHARTS) + 1} charts, all in order")
         return 1 if faults else 0
     wanted = pictures()
     for name, text in wanted.items():

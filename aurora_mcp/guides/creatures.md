@@ -32,6 +32,7 @@ One call: the blueprint, its clothes, weapons with a look of their own, and it s
 - **Clothes and weapons:** "in chainmail and a red cloak with gold trim, with a flaming sword and a wooden shield". More about that in the next part.
 - **Also:** "hostile", "lawful good", "a priest of Torm", "called Old Marta".
 - **Where:** area with x and y or next_to, or in the sentence: "next to the well", "at 30, 31", "facing the gate", "around the campfire".
+- **What they do:** "who sits on the throne", "at the door", "dances", "sweeps the hall, at night sleeps in the inn". See guide life.
 - **Several:** one in each line, which is much quicker than one by one. "Two dwarf guards" are two copies of one blueprint; "a guard and a wolf" become two.
 - **To change somebody:** the name and only what changes: `make_person("long red hair, a blue dress", name="Old Marta")`. The placed copies change, too.
 - **Another one of somebody:** only the name, and a place.
@@ -51,6 +52,7 @@ One call: the blueprint, its clothes, weapons with a look of their own, and it s
 - A weapon for both hands leaves none for a shield: the tool knows which, also for small creatures.
 - **Classes:** "Fighter 6, Blackguard 4", "Wizard 5", or "8" for its own class. The levels bring hit points, feats, skills, spells and ability points. A prestige class gets what it
   needs: skills, feats, alignment, and if you name no other class the levels before it. Another first class or fewer levels: it starts again at level 1.
+- **Own races, classes and spells** from `make_rule`: "a frost dwarf storm knight, level 8, who knows Ice Burst" (guides rules and spells).
 - **Skills and feats** by name: {"Hide": 8, "Cleave": true}. What you set yourself, such as {"Strength": 18}, counts last.
 
 ## Changing skills, feats, spells and special abilities by hand

@@ -18,11 +18,12 @@ import win32gui
 import win32process
 from PIL import Image, ImageChops
 
+import panic
 import pitfalls
 from forms import Forms
 from pointer import Pointer, Ring
 from file_window import FileWindow
-from shield import Pace, shield
+from shield import Pace, Pasteboard, shield
 from tables import Tables
 from toolset_window import (Busy, Gone, WindowText, ToolsetWindow, control_text, in_one_go, ours, parse_keys, pid_of, post, user32)
 
@@ -57,9 +58,9 @@ class GuiThreadInfo(ctypes.Structure):
 
 class Scratch:
     """A small buffer inside the toolset, for lists that only answer through memory. Its own data is never touched."""
-    def __init__(self, pid):
+    def __init__(self, pid, size=4096):
         self.handle = kernel32.OpenProcess(0x38, False, pid)
-        self.at = kernel32.VirtualAllocEx(self.handle, None, 4096, 0x3000, 4) if self.handle else None
+        self.at = kernel32.VirtualAllocEx(self.handle, None, size, 0x3000, 4) if self.handle else None
         if not self.at:
             raise RuntimeError("Windows doesn't allow reading the toolset's lists. Is it running as administrator?")
 
@@ -87,13 +88,19 @@ LOCKED = {"fileopen", "filesaveas", "fileclose", "fileexit"}
 PANELS = {"modulecontents", "palette"}  # these menu commands show or hide a panel, and the toolset remembers it
 
 
-def ask(hwnd, message, first=0, second=0):
-    """Send a message and get its answer, without hanging if the toolset is busy."""
-    out = ctypes.c_size_t()
-    if not WindowText(ours(hwnd), message, first, second, win32con.SMTO_ABORTIFHUNG, 3000, ctypes.byref(out)):
+PATIENCE = 25  # seconds. After something was brought in, for example, it answers nothing for a while, and that is no fault
+
+
+def ask(hwnd, message, first=0, second=0, patience=PATIENCE):
+    """Send a message and get its answer. If the toolset is busy it is waited for, so many seconds at most."""
+    out, end = ctypes.c_size_t(), time.time() + patience
+    while not WindowText(ours(hwnd), message, first, second, win32con.SMTO_ABORTIFHUNG, 3000, ctypes.byref(out)):
         if not win32gui.IsWindow(hwnd):
             raise Gone("That window has just closed. Look what is in front now.")
-        raise Busy("The toolset isn't answering. It may be busy: wait, then look.")
+        while time.time() < end and not WindowText(hwnd, 0, 0, None, win32con.SMTO_ABORTIFHUNG, 1000, ctypes.byref(out)):  # asked again only when it listens
+            panic.rest(0.1)
+        if time.time() >= end:
+            raise Busy("The toolset isn't answering. It may be busy: wait, then look.")
     return out.value
 
 
@@ -448,7 +455,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         end = time.time() + seconds
         while time.time() < end:
             try:
-                if ask(tree, 0x1122) == self.token:
+                if ask(tree, 0x1122, patience=0) == self.token:
                     return True
             except RuntimeError:
                 pass  # too busy to answer yet
@@ -567,13 +574,37 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             raise RuntimeError("The script editor isn't in front. Open it with choose_menu 'script editor'.")
         return max(found, key=area)
 
+    def paste(self, text):
+        """Puts a text where the caret is, all at once. The user's clipboard isn't used: only the toolset sees this one. -> whether it took it"""
+        if getattr(self, "board", None) is None:
+            try:
+                self.board = Pasteboard(self.pid)
+            except (OSError, RuntimeError, struct.error):  # another toolset, or Wine: then it is typed
+                self.board = False
+        if not self.board:
+            return False
+        data = text.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-16le") + b"\0\0"
+        with Scratch(self.pid, len(data) + 16) as memory:
+            memory.write(data, 16)
+            self.board.lend(memory.at + 16, 10)
+            try:
+                self.hotkey("ctrl", "v")
+                self.pasted = bool(self.until(lambda: any(memory.read(4, 12)), 5))
+                return self.pasted
+            finally:
+                self.board.lend(0, 0)
+                self.caught_up(30)  # it reads there no more
+
     def replace_editor_text(self, code):
-        """Typed from the last line to the first, each on an empty first line: the editor copies the indent of the line
+        """In fast mode pasted, else typed from the last line to the first, each on an empty first line: the editor copies the indent of the line
         above, and there is none. The text can't be read back here, so it is compared after saving."""
         left, top, right, bottom = win32gui.GetWindowRect(self.code_box())
         self.click(((left + right) // 2, (top + bottom) // 2))
         self.hotkey("ctrl", "a")
         self.hotkey("delete")
+        self.pasted = False
+        if self.fast and self.paste(code):
+            return code
         box, scan = self.target(), user32.MapVirtualKeyW(36, 0) << 16 | 1 << 24 | 1
 
         def to_start():
@@ -755,7 +786,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             while still < 4 and win32gui.IsWindow(window) and win32gui.IsWindowVisible(window):
                 self.panic.sleep(0.15)
                 try:
-                    now = [ask(h, 0x408) for h in self._children(window) if "rogress" in win32gui.GetClassName(h)]  # how far its bars are
+                    now = [ask(h, 0x408, patience=0) for h in self._children(window) if "rogress" in win32gui.GetClassName(h)]  # how far its bars are
                 except (Busy, Gone):  # it works after all
                     last, still = None, 0
                     continue
@@ -854,7 +885,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         for _ in range(2):
             while time.time() < end:
                 try:
-                    ask(self.main(), 0)  # an empty message: it answers between two pieces of work
+                    ask(self.main(), 0, patience=0)  # an empty message: it answers between two pieces of work
                     break
                 except Busy:
                     self.panic.sleep(0.1)
