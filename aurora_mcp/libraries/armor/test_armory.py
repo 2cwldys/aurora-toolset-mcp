@@ -100,13 +100,34 @@ class Words(unittest.TestCase):
     def test_each_word_of_a_piece_makes_it_or_is_named(self):
         for sentence, dyes, unused in (("a knight's plate with a red cloth tabard, brown leather straps and gold trim", {"Cloth 1": "red", "Leather 1": "brown", "Metal 2": "gold"}, ()),
                                        ("plate with a white surcoat and a blue sash", {"Cloth 1": "white", "Cloth 2": "blue"}, ()), ("chainmail with a green skirt and black boots", {"Cloth 1": "green", "Leather 2": "black"}, ()),
-                                       ("black plate with gold shoulders and red breeches", {"Metal 2": "gold", "Cloth 1": "red"}, ()), ("a breastplate with blue sleeves, brown bracers and black gloves", {"Cloth 1": "blue", "Leather 2": "brown"}, ("black (Leather 2 is brown already)",)),
+                                       ("black plate with gold shoulders and red breeches", {"Metal 2": "gold", "Cloth 1": "red"}, ()), ("a breastplate with blue sleeves, brown bracers and black gloves", {"Cloth 1": "blue", "Leather 2": "brown"}, ("black gloves (Leather 2 is brown already)",)),
                                        ("black plate with a red collar and a cape", {}, ("red collar", "cape")), ("spiked plate with a great helm", {}, ("great", "helm"))):
             with self.subTest(sentence):
                 order = armory.understood(sentence)
                 self.assertEqual((order.dyes, order.unused), (dyes, unused))
         self.assertEqual(armory.understood("plate with a red tabard and a blue sash").look.forms, {"hang": "tabard", "belt": "sash"})
         self.assertNotIn("hang", armory.order_of(("black plate with a red tabard", "no tabard")).look.forms)
+
+    def test_no_color_is_lost_in_silence(self):
+        order = armory.understood("robe-like half plate, dark blue cloth, gold trim, layered steel shoulders, glowing cyan runes, a silver star on the chest")
+        self.assertEqual((order.dyes, order.look.signs, order.unused), ({"Cloth 1": "dark blue", "Metal 2": "gold"}, {"chest": ("star", "metal1")}, ()))  # silver is near to steel: lighter on a dark groove
+        self.assertEqual(order.look.cover("robe")[1].dye, "cloth1")  # and the blue is to be seen
+        for sentence, dyes, sign, unused in (
+                ("half plate, a silver star on the chest, gold trim", {"Metal 2": "gold"}, "metal1", ()), ("black plate with a silver star on the chest, gold trim", {"Metal 2": "gold", "Cloth 2": "silver"}, "cloth2", ()),
+                ("steel plate with a silver star on the chest", {"Metal 2": "silver"}, "metal2", ()), ("black plate, a gold lion on the chest, red trim, a blue sash", {"Metal 2": "red", "Cloth 2": "blue", "Leather 1": "gold"}, "leather1", ()),
+                ("black plate with gold shoulders and silver trim", {"Metal 2": "gold"}, None, ("silver trim (Metal 2 is gold already)",)),
+                ("brown leather with black trim and red gloves", {"Leather 2": "black"}, None, ("red gloves (Leather 1 is brown already)",)),
+                ("black plate, red trim, blue sash, brown straps, green boots, green cloth, a gold sun on the chest", {"Metal 2": "red", "Cloth 2": "blue", "Leather 1": "brown", "Leather 2": "green", "Cloth 1": "green"}, "metal2",
+                 ("gold for the sun (all fields have a color already, so it takes that of the trim)",))):
+            with self.subTest(sentence):
+                order = armory.understood(sentence)
+                self.assertEqual((order.dyes, order.look.signs.get("chest", (0, None))[1], order.unused), (dyes, sign, unused))
+
+    def test_a_sign_that_comes_later_leaves_the_trim_alone(self):
+        order = armory.order_of(("black plate with gold trim", "a silver star on the chest"))
+        self.assertEqual((order.colors["Metal 2"], order.colors["Cloth 2"], order.look.signs), ("gold", "silver", {"chest": ("star", "cloth2")}))
+        order = armory.order_of(("black plate with gold trim", "a silver star on the chest", "a green star on the chest", "red trim"))
+        self.assertEqual((order.colors["Metal 2"], order.colors["Cloth 2"], order.look.signs, order.unused), ("red", "green", {"chest": ("star", "cloth2")}, ()))
 
     def test_a_name_that_was_split_off(self):
         self.assertEqual(armory.in_one("the Frostguard set", "heavy plate"), ("", "the Frostguard set: heavy plate"))

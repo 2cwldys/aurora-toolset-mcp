@@ -240,6 +240,10 @@ def sign(r, name, u, v, size, dye, on=None, tone=135, gloss=0.7):
     """Draws a sign; size: half of it, in meters"""
     at = lambda shape: [(u + x * size / r.real[0], v + y * size / r.real[1]) for x, y in shape]
     first = True
+    if on == dye:  # of the same field as what it lies on: a dark groove around it, and lighter than that
+        whole = r.area(*[at(s) for what, _, shapes in SIGNS[name][1] if what == "up" for s in shapes])
+        r.shade(shells.soft_light(whole, size * 0.16 * r.per[0]), -75)
+        tone = 200
     for what, high, shapes in SIGNS[name][1]:
         mask = r.area(*[at(s) for s in shapes])
         if what == "up":
@@ -300,7 +304,7 @@ FORMS = {
     "pelvis": {
         "fauld": ((0.0, 0.03, "hem"), (0.12, 0.031, "hem"), (0.2, 0.032, "hem"), (0.24, 0.05, "main"), (0.44, 0.028, "main"), (0.44, 0.04, "main"), (0.64, 0.02, "main"), (0.64, 0.031, "main"), (0.86, 0.012, "main"), (1, 0.008, "main"), (1.0, 0.0, "under"), (1.45, -0.012, "under")),
         "skirt": ((0.0, 0.004, "under"), (0.14, 0.006, "under"), (0.2, 0.034, "main"), (0.4, 0.025, "main"), (0.6, 0.017, "main"), (0.8, 0.012, "main"), (1, 0.008, "main"), (1.0, 0.0, "under"), (1.45, -0.012, "under")),
-        "long": ((-1.25, 0.085, "main"), (-0.9, 0.075, "main"), (-0.5, 0.072, "main"), (-0.15, 0.066, "main"), (0.2, 0.046, "main"), (0.6, 0.018, "main"), (0.8, 0.012, "main"), (1, 0.008, "main"), (1.0, 0.0, "under"), (1.45, -0.012, "under")),
+        "long": ((-1.25, 0.085, "robe"), (-0.9, 0.075, "robe"), (-0.5, 0.072, "robe"), (-0.15, 0.066, "robe"), (0.2, 0.046, "robe"), (0.6, 0.018, "robe"), (0.8, 0.012, "robe"), (1, 0.008, "robe"), (1.0, 0.0, "under"), (1.45, -0.012, "under")),
         "trousers": ((0.0, 0.004, "under"), (0.2, 0.006, "under"), (0.4, 0.007, "under"), (0.6, 0.007, "under"), (0.8, 0.007, "under"), (1, 0.007, "under"), (1.45, -0.012, "under")),
     },
     "belt": {
@@ -413,7 +417,7 @@ class Look(NamedTuple):
         kind = KINDS[self.kind]
         if zone == "hem" or zone == "belt" and self.form("belt") == "sash":
             return "cloth", COVERS["cloth"]._replace(dye="cloth2")
-        name = self.covers.get(zone) or {"main": kind.main, "under": kind.under, "second": kind.second, "belt": kind.belt, "legs": kind.legs}[zone]
+        name = self.covers.get(zone) or {"main": kind.main, "robe": kind.main, "under": kind.under, "second": kind.second, "belt": kind.belt, "legs": kind.legs}[zone]
         return name, COVERS[name]
 
 
@@ -672,7 +676,7 @@ def chest_paint(r, look, plate, form, v, grid):
     if "chest" in look.signs and not hanging_over(look):
         name, dye = look.signs["chest"]
         middle = 0.6 if form == "plate" else 0.52
-        sign(r, name, 0.5, middle, 0.125, dye, tone=140, gloss=0.8 if dye.startswith("metal") else 0.35)
+        sign(r, name, 0.5, middle, 0.125, dye, look.cover("main")[1].dye, tone=140, gloss=0.8 if dye.startswith("metal") else 0.35)
 
 
 def fur_edge(body, part, f, high, look):
@@ -881,7 +885,7 @@ def shoulder(body, look, side):
             if metal and KINDS[look.kind].rivets:
                 r.put(r.rounds([((n + 0.5) / 9, (w + 0.009) / r.real[1]) for n in range(9)], 0.0042), "metal2", 65, 0.002, 150, 1.0, 0.7, 0.005)
         if mark:
-            sign(r, mark[0], 0.5, 0.5 if style != "round" else 0.42, min(0.062, r.real[1] * 0.36), mark[1], tone=140)
+            sign(r, mark[0], 0.5, 0.5 if style != "round" else 0.42, min(0.062, r.real[1] * 0.36), mark[1], dye, tone=140)
         glowing = own(r) if own else None
         layers.append((grid, r, glowing))
         return grid, r
