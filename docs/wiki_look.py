@@ -39,6 +39,7 @@ GUIDE_GROUPS = {
         "areas": Page("", "🌲", "Areas", "New and larger areas, doors, triggers and waypoints", "larger.jpg"),
         "terrain": Page("", "⛰️", "Terrain", "Hills, water, roads, caves and buildings", "building.gif"),
         "caves": Page("", "🦇", "Caves, castles, houses", "Rooms and mood from words, and what lies behind a door", "caves.jpg"),
+        "rooms": Page("", "🪑", "Rooms and furniture", "Thrones, set tables, beds and bars, each where it makes sense", "rooms.jpg"),
         "transitions": Page("", "🚪", "Transitions", "Ways between areas, linked in both directions", "transition.gif"),
         "sounds": Page("", "🔊", "Sounds", "Found by words, chosen by listening, placed with a sentence", "sounds.jpg"),
         "tilesets": Page("", "🧱", "New and changed tilesets", "From nothing, based on an existing one, or changed", "tileset.jpg"),
