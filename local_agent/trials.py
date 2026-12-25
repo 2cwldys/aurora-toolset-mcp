@@ -432,7 +432,7 @@ class Typist(agent.Terminal):
         self.wishes, self.own, self.log, self.seconds, self.until = [(*wish[:2], wish[2] if len(wish) > 2 else True) for wish in wishes], own, log, seconds, until or time.time() + 86400
         self.waits = self.yes = False
         self.packs = self.saves = False  # whether this trial may make a release, and save a script
-        self.last_words = ""  # the last thing the model said
+        self.last_words, self.shown = "", 0  # the last thing the model said, and after how many seconds all of the wish was shown
         self.began, self.steps, self.rows, self.timer, self.before, self.path, self.server = time.time(), 0, [], None, Built(), None, None
         super().__init__()
 
@@ -445,6 +445,11 @@ class Typist(agent.Terminal):
         self.write(says=text)
         self.last_words = text
         super().answer(text)
+        if text.startswith(agent.SHALL_I):  # the program asks when all of a wish is shown, and waits for a line
+            self.shown = self.shown or round(time.time() - self.began)
+            said = "yes, make it" if self.wishes and self.wishes[0][2] else "not yet"
+            self.lines.append(said)
+            self.write(answered=said, shown=self.shown)
 
     def more(self, text):
         self.write(says=text)
@@ -475,7 +480,7 @@ class Typist(agent.Terminal):
                 right[name] = bool(check(self.before, now))
             except (KeyError, ValueError, IndexError, TypeError) as err:
                 right[name], _ = False, self.note(f"{name}: {type(err).__name__} {err}")
-        self.rows.append({"wish": words, "right": right, "seconds": round(time.time() - self.began), "steps": self.steps, "asked": self.last_words.rstrip().endswith("?")})
+        self.rows.append({"wish": words, "right": right, "seconds": round(time.time() - self.began), "steps": self.steps, "asked": self.last_words.rstrip().endswith("?"), **({"shown": self.shown} if self.shown else {})})
         self.write(right=right, libraries=sorted(proven.made_by(self.before.files, now.files)))
         self.before = now
 
@@ -500,6 +505,8 @@ class Typist(agent.Terminal):
         return said
 
     async def next(self):
+        if self.lines:
+            return self.lines.pop(0)
         if self.timer and self.waits and self.yes and time.time() < min(self.until, self.began + self.seconds):
             self.waits = self.yes = False
             self.write(answered="yes, make it")
@@ -511,7 +518,7 @@ class Typist(agent.Terminal):
             self.rows += [{"wish": words, "right": {name: False for name, _ in checks}, "seconds": 0, "steps": 0, "never": True} for words, checks, _ in self.wishes]
             await self.close_toolset()
             return "/quit"
-        self.began, self.steps, self.waits, self.yes = time.time(), 0, False, self.wishes[0][2]
+        self.began, self.steps, self.shown, self.waits, self.yes = time.time(), 0, 0, False, self.wishes[0][2]
         self.write(wish=self.wishes[0][0])
         self.timer = threading.Timer(min(self.seconds, self.until - time.time()), lambda: self.on_escape())
         self.timer.start()
@@ -564,7 +571,7 @@ def table(rows):
         missed = [name for name, fine in row["right"].items() if not fine]
         if row.get("never"):
             missed = ["all, for the time was up before it began"]
-        lines.append(f"| {row['wish']} | {sum(row['right'].values())} of {len(row['right'])}" + (f", missing: {', '.join(missed)}" if missed else "") + (", ended with a question" if row.get("asked") else "") + f" | {row['seconds']} | {row['steps']} |")
+        lines.append(f"| {row['wish']} | {sum(row['right'].values())} of {len(row['right'])}" + (f", missing: {', '.join(missed)}" if missed else "") + (", ended with a question" if row.get("asked") else "") + f" | {row['seconds']}{f' (all shown after {shown})' if (shown := row.get('shown')) else ''} | {row['steps']} |")
     right, every = sum(sum(row["right"].values()) for row in rows), sum(len(row["right"]) for row in rows)
     return "\n".join([*lines, "", f"{right} of {every} right, {sum(row['seconds'] for row in rows)} seconds."])
 

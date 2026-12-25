@@ -992,6 +992,22 @@ class Trials(unittest.TestCase):
         self.assertEqual(asyncio.run(go()), ["a hall", True, False, "yes, make it", False, "show me a king", False, "a cloak", "/quit"])
         self.assertEqual(len(typist.rows), 3)
 
+    def test_the_question_when_all_is_shown_is_answered_at_once(self):
+        typist = self.trials.Typist([("a hall", []), ("show me a king", [], False)], self.trials.Own(self.folder, self.data), until=time.time() + 60)
+
+        async def go():
+            said = []
+            for _ in range(2):
+                said.append(await typist.next())
+                typist.began -= 7
+                typist.answer(f"{agent.SHALL_I} (yes, no, or what shall be different)")
+                said += [bool(typist.lines), await typist.next()]
+                typist.began -= 5
+            return [*said, await typist.next()]
+        self.assertEqual(asyncio.run(go()), ["a hall", True, "yes, make it", "show me a king", True, "not yet", "/quit"])
+        self.assertEqual([(row["shown"], row["seconds"]) for row in typist.rows], [(7, 12), (7, 12)])
+        self.assertIn("| 12 (all shown after 7) |", self.trials.table(typist.rows))
+
     def test_no_check_fails_with_an_error(self):
         """In an empty module most is wrong, but each check has an answer: one that fails with an error would count as missing for ever"""
         nothing = self.trials.Built()
