@@ -121,6 +121,7 @@ A WHOLE SCENE, such as "a tavern full of sailors, with dialogue"
 3. make_person(area="The Rusty Anchor", who="Old Bess: a fat innkeeper in a brown dress, says 'What shall it be?'\\nfour drunken sailors in blue shirts, say 'Ahoy!'"): everybody in one
    call, one line for each, with clothes, what they carry and what they say.
 4. write_conversation(name="bess", speaker="Old Bess", lines=[...]) for those a player shall really talk with: a greeting, two or three answers to choose from, what comes then.
+   Then make_person(who="everybody has something to say") gives a line to all the others.
 5. review_area("The Rusty Anchor"), and put right what it calls IMPORTANT.
 6. One sentence on what is there now. Ask them to test the copy in the game.
 
