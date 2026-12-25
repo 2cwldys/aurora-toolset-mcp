@@ -1,5 +1,5 @@
 # The pictures on the tiles and placeables of Neverwinter Nights: name, kind, what it shows (~: only its file name), m that one covers, laid again and
-# again or once, mean color, how much is see-through, size, the same picture under another name. Made by swatchbook.py; the words are written by hand.
+# again or once, mean color, how much is see-through, size, the same picture under another name. Made by gamepictures.py; the words are written by hand.
 amp01_decor01	other	~decor	4.22	once	9c8d7c	0.05	512 x 512	
 ashlw_011	other	~ashlw	0.672	again	605e41	0	64 x 64	
 beg_chest	other	~beg chest	0.667	once	806446	0	256 x 256	

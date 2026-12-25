@@ -171,7 +171,11 @@ def kind_after(words, at):
 def names_of_spells(haks=()):
     """{name: row of spells.2da}, the ones people cast first"""
     out = {}
-    for n, row in sorted(enumerate(Rules(haks).rows("spells")), key=lambda one: one[1].get("UserType") != "1"):
+    try:
+        rows = Rules(haks).rows("spells")
+    except ValueError:  # no table, so nobody knows a spell of it
+        return out
+    for n, row in sorted(enumerate(rows), key=lambda one: one[1].get("UserType") != "1"):
         if str(row.get("Name")).isdigit() and (name := palette.text_of(int(row["Name"]))):
             out.setdefault(name.strip().lower(), n)
     return out

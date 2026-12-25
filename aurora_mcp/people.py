@@ -1,5 +1,5 @@
 """Somebody from one plain sentence: "a red skinned tiefling blackguard in black armor with a purplish red glowing axe". This module only understands who that is and
-finds what to choose for it in the toolset: race, class, head, colors, picture, voice, clothes and weapons. Jobs carries it out, smithy.py forges what has a look of its own."""
+finds what to choose for it in the toolset: race, class, head, colors, picture, voice, clothes and weapons. Jobs carries it out, libraries make what has a look of its own."""
 import functools
 import re
 from typing import NamedTuple
@@ -8,12 +8,13 @@ import colors
 import faces
 import hakbox
 import levels
-import smithy
+import paintbox
+import shelf
 import wardrobe
 from creatures import called, text
 from module_check import load_gff
 from terrain import found_file
-from workshop import each_of, singular
+from naming import each_of, singular
 
 # ---- the words ----------------------------------------------------------------------------------------------
 RACES = {"Half-Elf": r"half[- ]?el(?:f|ves|ven|fin|vish)", "Half-Orc": r"half[- ]?orc(?:s|ish)?", "Human": r"humans?", "Elf": r"el(?:f|ves|ven|vish|fin)", "Dwarf": r"dwar(?:f|fs|ves|ven|vish)", "Gnome": r"gnom(?:e|es|ish)",
@@ -296,7 +297,7 @@ class Reader:
 
     def row_of(self, noun):
         for words in dict.fromkeys((noun, singular(noun))):
-            if row := wardrobe.found(words, self.items) or smithy.plain(words, self.items):
+            if row := wardrobe.found(words, self.items) or wardrobe.plain(words, self.items):
                 return row, words
         return None, ""
 
@@ -322,7 +323,7 @@ class Reader:
                 if not kind and not row or row and not self.kind_of(row):  # a gem or a potion can't be worn
                     continue
                 thing = Thing(plain or (noun if kind in ("clothes", "rags") else singular(noun)), look, "left hand" if hand in ("left", "off", "other") else "", self.kind_of(row) if row else kind)
-                if tail and (color_of(tail) or thing.kind in ("weapon", "shield") and smithy.is_look(tail)):
+                if tail and (color_of(tail) or thing.kind in ("weapon", "shield") and paintbox.is_look(tail)):
                     thing.extras.append(tail)
                 elif tail:
                     self.unused.append(tail)
@@ -640,7 +641,7 @@ class Sentence:
         read, old = self.read, self.old
         kind = KINDS.get(read.kind)
         fresh, people = not old, not read.beast and (not old or wardrobe.body(old, {}, self.haks)[1] or int(old.get("Race", 99)) <= 6)
-        self.race = kind.race if kind else read.race or next((name for name in RACES if old and levels.race_name(int(old.get("Race", 6)), self.rules).lower() == name.lower()), "Human")
+        self.race = read.race if kind and kind.race == "Human" and read.race else kind.race if kind else read.race or next((name for name in RACES if old and levels.race_name(int(old.get("Race", 6)), self.rules).lower() == name.lower()), "Human")
         said = [(m.start(), female, m[0]) for female, words in ((True, WOMAN), (False, MAN)) if (m := re.search(rf"(?<![\w-])(?:{words})(?![\w-])", self.whole))]
         said = said or [(0, True, "woman") for t in read.things if t.kind == "dress" and not old]
         if not old and not said and re.match(LADIES, self.name, re.I):
@@ -946,7 +947,7 @@ class Sentence:
         """The phrase for a weapon or a shield. If its words can't be used, the plain one"""
         for phrase in dict.fromkeys((thing.phrase(), f"{thing.look} {thing.what}".strip(), f"{known(thing.look)[0]} {thing.what}".strip(), thing.what)):
             try:
-                if smithy.needed(phrase, self.read.items, self.files, self.haks) or wardrobe.understood(phrase, self.read.items):
+                if any(maker.worn and maker.worn(phrase, self.read.items, self.files, self.haks) for maker in shelf.MAKERS) or wardrobe.understood(phrase, self.read.items):
                     if phrase != thing.phrase():
                         self.read.unused.append(thing.phrase())
                     return phrase
@@ -1000,17 +1001,18 @@ def is_somebody(words, items, creatures, files, haks=()):
     return bool(hit := read.monster()) and not read.text[hit[0].end():].strip()
 
 
-def understood(sentence, items, creatures, files, haks=(), given="", there=None):
+def understood(sentence, items, creatures, files, haks=(), given="", there=None, whole=None):
     """-> Person. items and creatures: the rows of the palettes, files: those of the module, given: its name, there: the creatures of the module.
-    The name of one of these means that one: it gets changed"""
+    The name of one of these means that one: it gets changed. whole: the sentence with what a library took out of it, which stands in their comment"""
     there = of_module(files) if there is None else there
     one = Sentence(sentence, items, creatures, files, haks, given, there)
+    one.sentence = " ".join(str(whole or sentence).split())
     person = one.again() or one.settle()
     if person.unused and person.base and not given and not one.name:  # "King Aldric the Wise, in royal robes"
         odd, sentence = " ".join(person.unused).split(), str(sentence)
         for hit in re.finditer(rf"(?=(?<![\w-])({beings(haks)})\s+(?-i:(?=[A-Z]))({NAMED}))", sentence, re.I):
             if hit[2].split()[0].lower() in odd:
-                return understood(sentence[:hit.end(1)] + sentence[hit.end(2):], items, creatures, files, haks, f"{titled(hit[1])} {hit[2]}", there)
+                return understood(sentence[:hit.end(1)] + sentence[hit.end(2):], items, creatures, files, haks, f"{titled(hit[1])} {hit[2]}", there, whole)
     return person
 
 

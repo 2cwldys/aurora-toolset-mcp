@@ -1,11 +1,15 @@
 #!/bin/sh
-# Nothing is published without its patch note. Turn it on once: git config core.hooksPath .githooks
+# Before every push the workflow harness looks at what goes out, as GitHub will afterwards: the tests, and that every change has its patch note.
+# What was found green already goes out at once. Turn it on once: git config core.hooksPath .githooks
 new=
 while read -r _ commit _ _; do
-	case $commit in *[!0]*) new=1 ;; esac # only zeros: a branch is deleted, which publishes nothing
+	case $commit in *[!0]*) new="$new $commit" ;; esac # only zeros: a branch is deleted, which publishes nothing
 done
 [ -n "$new" ] || exit 0
 root=$(git rev-parse --show-toplevel) || exit 0
 python="$root/runtime/python.exe"
-[ -x "$python" ] || python=python3
-exec "$python" "$root/patchnotes/notes.py" check
+if [ -x "$python" ]; then
+	# shellcheck disable=SC2086  # several commits, several words
+	exec "$python" -X utf8 "$root/workflow_harness/harness.py" push $new
+fi
+exec python3 "$root/patchnotes/notes.py" check # without setup the tests can't run here

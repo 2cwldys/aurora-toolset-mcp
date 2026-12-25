@@ -196,7 +196,8 @@ Say who it is, and where: "a red skinned tiefling blackguard in black armor with
 
 - **Who:** the races of the game, and drow, wood elves, duergar, tieflings, aasimar, genasi, half-dragons, vampires and more. Man, woman or child, old or young, stout.
 - **What they do:** a trade such as guard, smith, innkeeper, priest, pirate, witch or king, or a class with its level. It brings clothes, weapons, skills and spells.
-- **How they look:** skin, hair, beard, horns, scars, an eyepatch, a hood, wings, a tail.
+- **How they look:** skin, hair, beard, horns, scars, an eyepatch, a hood.
+- **Tails, wings and horns in their own colors:** "a red skinned tiefling with a long forked tail with a black tip and ram horns". Later: "give the guard a spiked tail". Ten tails, six kinds of wings, six kinds of horns.
 - **What you leave out,** the agent chooses to fit, also portrait and voice. It tells you what it chose, and which of your words it could not use.
 - **Monsters, too:** "an orc shaman with a purple glowing staff", "three wolves around the campfire".
 - **Several:** "two dwarf guards with red beards next to him", or a list with one of them in each line. All at once is much quicker than one by one.
@@ -394,6 +395,22 @@ The Aurora toolset is old, and shows an "Access violation" now and then, also wh
 - **Something on your computer is the cause?** Then you are told, for example that Discord draws over the toolset, or that its memory is full. Nothing is changed for you.
 
 You can ask, too: `What was that error?` or `What went wrong today?`
+
+## How much of your computer it uses
+Heavy work stands in line, so your computer stays free for you: at most two big tasks at a time, such as sharpening textures or building a tileset, and three small ones. However many talks and agents
+you have open, they share one line. On Windows each has a limit for the processor, too, and what you do yourself always comes first.
+
+The numbers are in `limits.ini`, beside `setup.cmd`. Change one and save, and whatever starts next follows it:
+
+| In `limits.ini` | At the same time | Of the processor, each |
+|---|---|---|
+| `[big tasks]` textures, tilesets, all tests of the project | 2 | 25 % |
+| `[small tasks]` one file of tests, a quick check | 3 | 5 % |
+| `[local model]` the local agent's model. It mostly works on the graphics card | one for each local agent | 50 % |
+
+- **Is it still too much?** Lower `processor percent`, or set `at once = 1`. The work takes longer then.
+- **Want it faster?** Raise them. `processor percent = 0` means no limit.
+- **Your numbers stay through updates** if you write them into a file of your own beside it, `limits.local.ini`. It looks the same and only needs the lines that you want to change.
 
 ## Your own files
 Put models, sounds and pictures into the `workspace` folder, and name them: `Make a well from well.glb.` The agent may use everything there.

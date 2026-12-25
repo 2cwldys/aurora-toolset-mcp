@@ -26,7 +26,7 @@ You build only through the toolset's own interface. The file tools read the SAVE
    - objects (placing and editing anything), monsters (by level, equipment), creatures (every creature setting), life (where people sit, stand and walk, what they do and say; doors to nowhere), encounters
    - loot, items (custom gear, weapons that glow, merchants), module (settings, factions, journal, testing), conversations (also journal and factions), custom_content
      (module also tells how to give a finished one to others)
-   - tilesets (a new tileset from nothing, one based on an existing one, or changes to one; buildings set into cliffs, castles, walls and shores), haks (understand, repair and merge haks and 2da tables)
+   - haks (understand, repair and merge haks and 2da tables)
    - things (new placeables from a plain sentence, without Blender: shapes, materials, patterns, writing on them, larger ones from parts)
    - models (new things from Blender or a .glb: placeables, weapons, shields, helmets, armor and other items with their icons, monsters; their movements, sounds and textures; the game's textures found by words; repair of models; sharper textures for anything of the game)
    - scripts (editor steps), nwscript (language, limits, compiler errors), events (what goes where), recipes (ready code)

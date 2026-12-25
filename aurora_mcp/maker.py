@@ -9,6 +9,7 @@ import glb
 import paintbox
 import recipes
 import shapebox
+from naming import MANY
 
 Wish = namedtuple("Wish", "shape main trim light lit other patterns fine size use solid unused says", defaults=("",))  # light: what the patterns in lit glow in; other: the second
 # color of stripes; says: what is written on it
@@ -36,7 +37,6 @@ VARIANTS = (("table", r"\bround\b", "round table"), ("pillar", r"\b(broken|ruine
             ("box", r"\b(open|empty|hollow)\b", "open box"), ("crate", r"\b(open|empty|hollow)\b", "open box"))
 FITTINGS = r"\b(bands?|straps?|hoops?|fittings?|trims?|hinges?|handles?|corners?|edges?|feet|foot|legs?|caps?|rims?|lids?|tops?|base|locks?|borders?|frames?|roofs?|canopy|awning|cushions?|bars|spokes|" \
            r"chains?|hilt|guard|pommel|grip|ornaments?|inlays?)\b"
-MANY = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "some": 3, "several": 4, "pair of": 2, "a pair of": 2, "the": 1}
 PARTS = ("what", "name", "says", "size", "at", "turn", "on", "from", "to", "thick", "outline", "profile", "repeat", "step", "around", "radius", "mirror", "material", "pattern", "trim")
 
 
@@ -114,7 +114,7 @@ def understood(text, material="", pattern="", trim="", says=""):
     gone = {m[1] for m in re.finditer(r"\b(?:without|no) (?:an? |any )?(\w+)", whole)}
     rest = re.sub(r"\b(?:without|no) (?:an? |any )?\w+", " ", whole)
     rest = re.sub(r"\b(walks? through|not solid|containers?|usable|useable|clickable|interactive|static|scenery|lootable|loot)\b", " ", rest)
-    rest = re.sub(rf"\b((?:dark |light |pale )?(?:{'|'.join(paintbox.COLORS)}|gold|silver)) and ((?:dark |light |pale )?(?:{'|'.join(paintbox.COLORS)}|gold|silver)) (?=stripe|check|diamond|lattice|tile|x )", r"\1 & \2 ", rest)
+    rest = re.sub(rf"\b((?:dark |light |pale )?(?:{'|'.join(paintbox.known().colors)}|gold|silver)) and ((?:dark |light |pale )?(?:{'|'.join(paintbox.known().colors)}|gold|silver)) (?=stripe|check|diamond|lattice|tile|x )", r"\1 & \2 ", rest)
     given, all_, larger, longer, rest = sizes_in(rest) if re.search(r"\d", rest) else ({}, None, 1.0, {}, rest)
     clauses, other = [c.strip() for c in CUT.split(rest) if c and c.strip()], ""
     for n, clause in enumerate(clauses):
@@ -135,7 +135,7 @@ def understood(text, material="", pattern="", trim="", says=""):
     shape = recipes.SHAPES[name]
     main, second, light, lit, patterns, fine = "", "", "", [], [], 1.0
     if shape.fire:  # "with blue flames", "with burning coals": it has a fire of its own
-        shade = rf"(?:(?:dark|light|pale|bright) )?(?:{'|'.join(paintbox.COLORS)}|gold|silver)"
+        shade = rf"(?:(?:dark|light|pale|bright) )?(?:{'|'.join(paintbox.known().colors)}|gold|silver)"
         if color := re.search(rf"\b({shade}) (?:{FIRE})\b|\b(?:burns|glows|shines|glowing|burning) (?:in )?({shade})\b", whole):
             light = f"glowing {color[1] or color[2]} light"
         plain = lambda clause: re.sub(rf"\b(?:{shade} )?(?:(?:burning|glowing|bright|hot|small|large|big) )*(?:{FIRE})\b|\b(?:burning|lit|flaming|blazing|glowing|shining)\b", " ", clause)

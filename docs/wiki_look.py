@@ -32,6 +32,7 @@ PAGES = {
         "Tools": Page("Tools", "🧰", "Tools", "Every tool the agent has, and what it does"),
         "STATUS": Page("Status", "✅", "Status", "What is proven, and what is not"),
         "DEVELOPING": Page("Working-on-it", "🛠️", "Working on it", "For people who change the tool"),
+        "ENGINE": Page("Engine-and-libraries", "📚", "Engine and libraries", "What a library may use, and where it hangs itself up"),
     },
 }
 GUIDE_GROUPS = {
@@ -41,7 +42,6 @@ GUIDE_GROUPS = {
         "caves": Page("", "🦇", "Caves, castles, houses", "Rooms and mood from words, and what lies behind a door", "caves.jpg"),
         "rooms": Page("", "🪑", "Rooms and furniture", "Thrones, set tables, beds and bars, each where it makes sense", "rooms.jpg"),
         "transitions": Page("", "🚪", "Transitions", "Ways between areas, linked in both directions", "transition.gif"),
-        "tilesets": Page("", "🧱", "New and changed tilesets", "From nothing, based on an existing one, or changed", "tileset.jpg"),
         "haks": Page("", "🗃️", "Haks and 2da tables", "Look into them, change rows, make your own"),
         "things": Page("", "🪄", "Things from a sentence", "Say what it looks like, and it stands in your area", "things.jpg"),
         "models": Page("", "🛠️", "New models", "Placeables, items, armor and monsters modeled in Blender", "models.jpg"),

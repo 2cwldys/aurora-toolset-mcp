@@ -1,5 +1,7 @@
 """Tests of the shelf: a library that stands on it brings its tools, guides, permissions and places along, and one with a fault stops nobody"""
 import asyncio
+import inspect
+import re
 import sys
 import tempfile
 import unittest
@@ -10,8 +12,11 @@ import test_harness as base  # first: it keeps the tests away from the user's ow
 
 import allowed
 import aurora_mcp
+import paintbox
 import reference
 import shelf
+import shelving
+import wardrobe
 
 LANTERNS = '''from shelf import Library, Net, Place, bench
 import lanterns
@@ -23,6 +28,16 @@ def make_lantern(what: str) -> str:
     """Hang up a lantern."""
     return lanterns.lit(what, bench.data)
 '''
+
+
+WICKS = r'''from shelf import Library
+import wicks
+here = Library(__file__, "1.0", " ", words=r"\w+", parts=[["a wick", "wick", "make_it"]])
+
+@here.tool(doing="Makes {it}", asks=("oil", bool), means=print)
+def make_wicks(what: str) -> str:
+    "LONG"
+'''.replace("LONG", "long " * 200)
 
 
 class Shelf(unittest.TestCase):
@@ -72,6 +87,18 @@ class Shelf(unittest.TestCase):
         self.assertIn("c_broken: ZeroDivisionError", shelf.BROKEN["d_too"])
         self.assertLessEqual({"e_round", "f_round"}, {*shelf.BROKEN})
 
+    def test_a_library_adds_materials_and_fine_words(self):
+        """Its own words count before those of the engine, and all is as before without it"""
+        bone, before = paintbox.Material("dragon ?bone|oak", "tdt01_bone01", "polished", (10, 200, 30)), paintbox.materials_in("an old oak box of dragon bone")
+        with mock.patch.object(paintbox, "MORE", [paintbox.Paints((bone,), {"mauve": (200, 150, 220)}, {"ashen": (r"\bashen\b", (90, 90, 90))})]):
+            self.assertEqual([said for _, _, said in paintbox.materials_in("a mauve oak box of dragon bone")], ["mauve oak", "dragon bone"])
+            self.assertEqual((paintbox.color_in("mauve")[0], paintbox.known().stuff[0][2]), ((200, 150, 220), "polished"))
+            self.assertIn("ashen", paintbox.known().over)
+        self.assertEqual((paintbox.materials_in("an old oak box of dragon bone"), paintbox.color_in("mauve")[0]), (before, None))
+        with mock.patch.object(wardrobe, "FINE", []):
+            self.assertEqual(wardrobe.fine("royal robes"), "royal robes")
+        self.assertEqual(wardrobe.fine("royal robes"), "purple robes with gold trim")
+
     def test_a_fault_in_one_stops_nobody(self):
         self.library("a_syntax", "here = = 1")
         self.library("b_nothing", "x = 1")
@@ -88,6 +115,40 @@ class Shelf(unittest.TestCase):
         self.assertIn("The library a_syntax has a fault and was left out", shelf.listed())
         self.assertTrue(sys.modules["lanterns"].__file__.startswith(str(self.dir / "d_good")))
         self.assertFalse([path for path in sys.path if path.endswith(("a_syntax", "f_engine"))])
+
+    def test_a_new_one_works_at_once(self):
+        there = shelving.new("night_lamps", self.dir)
+        self.assertEqual(sorted(path.name for path in shelving.files_in(there)), ["library.py", "night_lamps.md", "night_lamps.py", "test_night_lamps.py"])
+        self.assertEqual(shelving.check("night_lamps", self.dir), [])
+        library = shelf.SHELF["night_lamps"]
+        self.assertIn("red, 1.5 times", library.tools[0].do("a large red one"))
+        self.assertRegex("three Night Lamps", f"(?i){library.words}")
+        before = (there / "library.py").read_bytes()
+        for name in ("night_lamps", "furniture", "thing", "Night Lamps", "../x", ""):  # there already, a file and a tool of the engine, no names
+            with self.assertRaises((ValueError, FileExistsError)):
+                shelving.new(name, self.dir)
+        self.assertEqual((there / "library.py").read_bytes(), before)
+        self.assertEqual([path.name for path in self.dir.iterdir()], ["night_lamps"])
+
+    def test_the_check_says_what_is_missing(self):
+        shelving.new("lamps", self.dir)
+        folder, home = shelving.new("wicks", self.dir), self.dir / "home"
+        home.mkdir()
+        (home / "engine.py").write_text("import wicks\n", "utf-8")
+        (folder / "library.py").write_text(WICKS, "utf-8")
+        (folder / "wicks.py").write_text("import urllib.request, lamps\nPLACE = 'C:/Us" + "ers/anna/x'\ndef f(): return lost\ndef f(): pass\n", "utf-8")
+        (folder / "guides/wicks.md").write_text("# Wicks\n", "utf-8")
+        (folder / "test_wicks.py").unlink()
+        (folder / "bang.wav").write_bytes(b"RIFF")
+        said = "\n".join(shelving.check("wicks", self.dir, home))
+        for part in ("no tests", "wicks.py uses lost", "gives the name f twice", "online by itself with urllib.request", "something private", "guides/wicks.md has to begin", "bang.wav looks like a part of a game",
+                     "what it is for", "words fits nearly everything", "'a wick' doesn't say", "make_wicks is too long", "no argument it", "has no sees", "asks for 'oil'", "engine.py imports wicks", "needs=('lamps',)"):
+            self.assertIn(part, said)
+        (folder / "LICENSE.txt").write_text("bang.wav: made by us, CC0", "utf-8")
+        self.assertNotIn("bang.wav", "\n".join(shelving.check("wicks", self.dir, home)))
+        self.assertIn("no folder nobody", shelving.check("nobody", self.dir)[0])
+        self.library("broken", "here = = 1")
+        self.assertIn("can't be opened: SyntaxError", "\n".join(shelving.check("broken", self.dir)))
 
 
 class Server(unittest.TestCase):
@@ -107,6 +168,41 @@ class Server(unittest.TestCase):
             self.assertLessEqual({*library.places}, {*reference.PLACES})
         for where in reference.PLACES:
             self.assertIn(f"{where}: ", tools["search_scripts"].description)
+
+    def test_what_the_engine_offers_stands_in_its_page(self):
+        page = (Path(shelf.__file__).resolve().parents[1] / "docs/ENGINE.md").read_text("utf-8")
+        lost = lambda names: [name for name in names if not re.search(rf"`{re.escape(name)}[`(]", page)]
+        self.assertGreater(len(shelf.HOOKS), 10)
+        self.assertEqual(lost(shelf.HOOKS), [], "A hook has a line in docs/ENGINE.md: when it is called, with what, and an example")
+        self.assertEqual(lost(f"bench.{name}" for name in vars(shelf.bench)), [], "So has everything that the server lends")
+        given = lambda call: [name for name in inspect.signature(call).parameters if name != "self"]
+        self.assertEqual(lost([*given(shelf.Library.__init__), *given(shelf.Library.tool), *shelf.Net._fields, *shelf.Place._fields]), [])
+        table = page.split("## Hooks")[1].split("\n## ")[0]
+        self.assertEqual({*re.findall(r"(?m)^\| `([\w.]+)` \|", table)}, {*shelf.HOOKS}, "A hook in that table is gone")
+    def test_a_library_makes_what_somebody_wears(self):
+        """A Maker gets its sentence, and only that one; files and blueprints go along in one step"""
+        rows, brought = [], []
+
+        def made(some, tools):
+            rows.append((some, tools.hak, tools.trying))
+            return {"x.mdl": b"m"}, {"zz_shell.uti": b"u"}, [shelf.Thing(0, "zz_shell", "Shell", True, "Made a shell.")]
+        with mock.patch.object(shelf, "MAKERS", [shelf.Maker(lambda name, text, own: "snail" in text, made)]), mock.patch.object(aurora_mcp, "own_files", dict), mock.patch.object(aurora_mcp, "module_haks", list), \
+                mock.patch.object(aurora_mcp, "item_rows", list), mock.patch.object(aurora_mcp, "brought_in", lambda *a, **_: brought.append(a) or "In."):
+            self.assertEqual(aurora_mcp.armed(["Boots", "armor: a snail shell"], "h")[:2], (["Boots", "armor: zz_shell"], ["Made a shell.", "In."]))
+            self.assertEqual((rows, brought), ([([("", "a snail shell")], "h", False)], [("h", {"x.mdl": b"m"}, {"zz_shell.uti": b"u"})]))
+            later = {}
+            aurora_mcp.armed(["a snail shell"], "h", later, {"y.mdl": b"n"})
+            self.assertEqual((later, brought[-1]), ({"zz_shell": b"u"}, ("h", {"x.mdl": b"m", "y.mdl": b"n"}, {})))
+            crafted = aurora_mcp.crafted(["a snail shell"], "", "h")
+            self.assertEqual(([one.code for one in crafted.things], crafted.of[0].code), (["zz_shell"], "zz_shell"))
+
+    def test_a_library_helps_before_somebody_is_made(self):
+        one = aurora_mcp.people.Person("bob", "Bob", "base", {"Skin": "red"}, [], 1, [], [])
+        there = one._replace(code="ann", base="", ready=True)
+        giver = shelf.Giver(None, None, None, None, lambda person, gift, old, tools: (person._replace(values=person.values | {"Tail": gift}, ready=False), {"t.mdl": b"t"}, {}, ["it has a tail"]))
+        with mock.patch.object(shelf, "GIVERS", [giver]), mock.patch.object(aurora_mcp, "own_files", dict), mock.patch.object(aurora_mcp, "module_haks", list):
+            crowd, files, prints = aurora_mcp.prepared([one, there, there._replace(named=True)], [("long",), (None,), ("short",)], {}, "h")
+        self.assertEqual(([p.values.get("Tail") for p in crowd], crowd[1].ready, crowd[0].told, files, prints), (["long", None, "short"], True, ["it has a tail"], {"t.mdl": b"t"}, {}))
 
     def test_the_file_for_the_user_explains_every_permission(self):
         with tempfile.TemporaryDirectory(dir=base.HOME) as folder, mock.patch.object(allowed, "FILE", Path(folder) / "permissions.txt"), mock.patch.object(allowed, "WORKSPACE", Path(folder) / "w"):

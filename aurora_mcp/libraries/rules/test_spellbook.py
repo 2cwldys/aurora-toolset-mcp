@@ -310,6 +310,16 @@ class Tool(Made):
         self.assertIn("spells.2da", files)
         self.assertEqual(list(self.dir.iterdir()), [])
 
+    def test_preview_shows_what_the_tool_would_make(self):
+        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(hakbox, "hak_path", lambda name: self.dir / f"{name}.hak"), mock.patch.object(aurora_mcp, "stage_for") as stage, mock.patch.object(aurora_mcp, "there_already", return_value=None), mock.patch.object(aurora_mcp, "are_people"), \
+                mock.patch.object(aurora_mcp.tilebook, "every", return_value=[]):
+            stage.return_value.together.return_value = "the scene"
+            what = "Ice Burst: a ball of blue fire, wizard 3, 5d6 cold damage"
+            scene, title, told, steps = aurora_mcp.seen_words([what], "", "", {})
+            self.assertEqual((scene, title, steps), ("the scene", "Ice Burst", [["make_rule", {"what": what, "name": "", "hak": "my_things"}]]))
+            self.assertIn("Shown: the spell Ice Burst", told[0])
+            self.assertEqual(aurora_mcp.seen_tool("make_rule", {"what": what})[:2], ("the scene", "Ice Burst"))
+
     def test_what_a_sentence_gives_to_somebody(self):
         giver = next(one for one in shelf.GIVERS if one.heard.__name__ == "heard")
         line, gift = giver.heard("a wizard who knows Fireball", ())

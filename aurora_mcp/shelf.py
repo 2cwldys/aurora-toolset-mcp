@@ -17,7 +17,10 @@ its place. A library uses the engine, never the other way round.
         return lanterns.make(what, bench.jobs())
 
 Everybody who uses the server then has the tool and the guide, local agents, too: words says who needs it, parts what a wish may ask for, and alive what it
-adds to a place that the user only named (see local_agent/toolbox.py). A part may name further tools that also do it, behind its three texts: "new_area edit_blueprint"."""
+adds to a place that the user only named (see local_agent/toolbox.py). A part may name further tools that also do it, behind its three texts: "new_area edit_blueprint".
+
+    runtime\\python.exe aurora_mcp\\shelf.py new lanterns     makes such a folder, which works at once
+    runtime\\python.exe aurora_mcp\\shelf.py check lanterns   says what it still lacks"""
 import ast
 import importlib.util
 import re
@@ -40,6 +43,7 @@ class Hook(list):
         HOOKS[name] = self
 
 
+MAKERS = Hook("shelf.MAKERS")  # of libraries that make something from a sentence: see Maker
 GIVERS = Hook("shelf.GIVERS")  # of libraries that know words about somebody for which the toolset has no field: see Giver
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
@@ -53,7 +57,8 @@ class Tool(NamedTuple):
     doing: str    # what a local agent shows while it runs, "Hangs up {what}", or ""
     less: tuple   # arguments that a local model doesn't need
     sees: Callable | None = None   # sees(**what the tool gets) -> (its scene, title, [what to say]): what it would make, for preview; make_it then calls the tool
-    means: Callable | None = None  # means(sentence, haks) -> whether preview shall take that one for this tool
+    means: Callable | None = None  # means(sentence, haks) -> whether preview shall take that one for this tool. Without it preview shows it only by its name and values
+    in_hak: bool = False  # it only writes into a hak: make_it then brings that into the module
 
 
 class Giver(NamedTuple):
@@ -61,6 +66,35 @@ class Giver(NamedTuple):
     heard: Callable  # heard(line, haks) -> (the line without it, what it gives or None: something that can be compared)
     give: Callable   # give(the fields of their blueprint, to be changed, that gift, the files of the module, haks, their name) -> [what to say]. Asked for everybody, also without a gift
     told: Callable   # told(gift) -> "will know Bless" or "", for the preview
+    named: Callable | None = None  # named(line, the names of all who are there) -> (whose name, what they get) of "give the guard a scar", or None
+    before: Callable | None = None  # before(people.Person, that gift, their fields until now or None, bench.made_for(...)) -> (the Person, {file: bytes} for the hak, {blueprint: bytes} for the module,
+    # [what to say]): what has to be there before they are made. Asked for everybody who is made or changed, also without a gift
+
+
+class Thing(NamedTuple):
+    """What a Maker made"""
+    line: int      # which of the sentences it is for
+    code: str
+    title: str
+    fresh: bool    # or it was there and got changed
+    told: str      # what to say
+    picture: object = None  # several in one: the first has it
+    many: int = 1
+    kind: str = "item"  # or "placeable"
+    room: float = 0.5   # m from its middle that it needs where it is placed
+    film: object = None  # a picture of how it moves
+    hint: str = ""      # how to change it, for the end of the answer
+
+
+class Maker(NamedTuple):
+    """What a library makes from a sentence, for make_thing, the preview, and what somebody wears. Those that are opened first are asked first"""
+    claims: Callable  # claims(name or "", sentence, the files of the module) -> whether it makes this one
+    made: Callable    # made([(name or "", sentence)], bench.made_for(...)) -> ({file: bytes} for the hak, {blueprint: bytes} for the module, [Thing])
+    apart: bool = False  # "a sword and a shield" are two things of it. Else a sentence that it claims stays whole
+    last: bool = False   # it gets what nobody else claims, and what is put together from parts: things that stand somewhere
+    worn: Callable | None = None   # worn(phrase, the items of the palette, the files of the module, haks) -> ("left hand: " or "", the code of what is there already or "", the sentence for made), or None if
+    # the toolset itself can do it. Without this one, claims is asked
+    asked: Callable | None = None  # asked({setting: value} for an item, what is changed or "") -> (those of them that only a new look can give, the sentence for made) or None
 
 
 class Net(NamedTuple):
@@ -95,9 +129,9 @@ class Library:
         for pattern in (words, *(said for _, said, *_ in self.parts)):
             re.compile(pattern)
 
-    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None):
+    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False):
         def add(fn):
-            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means))
+            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak))
             return fn
         return add
 
@@ -171,7 +205,7 @@ def load(folder=FOLDER):
 
 def shown():
     """The tools that preview can show"""
-    return [tool for library in SHELF.values() for tool in library.tools if tool.sees and tool.means]
+    return [tool for library in SHELF.values() for tool in library.tools if tool.sees]
 
 
 def called(name):
@@ -197,3 +231,8 @@ def strongest():
 def without_notes(text):
     """A guide without the line that is for the wiki"""
     return re.sub(r"\A(?:<!--.*?-->\s*)+", "", text, flags=re.S)
+
+
+if __name__ == "__main__":  # new NAME, check [NAME]: see shelving.py, which takes the shelf by its own name
+    import shelving
+    sys.exit(shelving.main(sys.argv[1:]))

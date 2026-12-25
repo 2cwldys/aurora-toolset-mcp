@@ -1,0 +1,55 @@
+"""What has turned a workflow red so far, and what helps. The first one that fits counts, so put the exact ones first. Met a new one? Add a line, with the words it was known by as example."""
+import re
+from typing import NamedTuple
+
+
+class Cause(NamedTuple):
+    looks: str    # a pattern for the message
+    means: str
+    helps: str
+    example: str  # as it was written once; a test looks whether the pattern still finds it
+
+
+CAUSES = [
+    Cause(r"rate limit exceeded", "GitHub answers 60 questions an hour without a key, and they are used up.", "Wait, or set GITHUB_TOKEN to a key of your own. The harness waits by itself.",
+          "urllib.error.HTTPError: HTTP Error 403: rate limit exceeded"),
+    Cause(r"No note tells about these commits|without a patch note", "Something was made, and no patch note tells about it.",
+          'notes.py look shows which commit is in which note. One note for each thing: patchnotes\\notes.py new "Short title" COMMIT ..., fill it in, and commit it.', "No note tells about these commits:\n  77dab09 Heavy work waits in one line"),
+    Cause(r"names a commit that isn't there|belongs into one$|names no commit under", "A patch note and the history don't say the same.",
+          "Each commit that changes code stands in exactly one note, with the title it has now: patchnotes\\notes.py look. A new title or another commit goes into the note's list.", "Update 63 names a commit that isn't there: 'Sound is a library'. Was its title changed?"),
+    Cause(r"tells about \d+ libraries at once", "One patch note tells about several libraries.", "Start a note for each: patchnotes\\notes.py new \"Short title\" COMMIT ...", "Update 61 tells about 2 libraries at once: rules, sounds."),
+    Cause(r"/home/\S+ is outside of what the agent may|[\\/]home[\\/]\S*dosdevices", "A test, or the code, takes a file name of Linux for one of Windows.",
+          "On Linux the server runs through Wine, but Node.js and Blender are those of Linux and get names from outside.name_of. A test that stands in for such a program sets tilesets.node_there.",
+          "allowed.NotAllowed: /home/runner/work/x/aurora_mcp/agent_data/temp/tileset_/0.glb is outside of what the agent may open."),
+    Cause(r"Could not locate NWN|NWN_ROOT|There is no \w+\.2da in the module's haks or the game|own files weren't found", "A test, or the code before it, needs the installed game. GitHub has none.",
+          "Give the test a made-up table or blueprint (mock.patch.object). If the code only looks up words there, let it go on without them.", "ValueError: There is no classes.2da in the module's haks or the game."),
+    Cause(r'does not match "The module has no \w+ blueprint|There are: none yet', "A test counts on a blueprint of the installed game. GitHub has none.",
+          "Give the test a made-up row (mock.patch.object of blueprints).", """AssertionError: "Your own copy of it" does not match "The module has no item blueprint 'nw_wswls001'. Nothing was changed. There are: none yet\""""),
+    Cause(r"win32ui|DLL load failed", "Wine lacks a part of Windows.", "Do without it, or look for it only when it is needed.", "ImportError: DLL load failed while importing win32ui: Module not found."),
+    Cause(r"symbolic link|WinError 1314", "A test makes a link between folders. Wine and plain Windows users can't.", "Skip that test where links aren't possible.", "OSError: [WinError 1314] A required privilege is not held by the client"),
+    Cause(r"WinError 32|being used by another process", "Two tests share a file, or one was not closed.", "Give each test a folder of its own, and close what it opens.",
+          "PermissionError: [WinError 32] The process cannot access the file because it is being used by another process"),
+    Cause(r"No such file or directory: '?git|\[WinError 2\].*git|not a git repository", "Git is missing there, as under Wine.", "Let the code do without it.", "FileNotFoundError: [Errno 2] No such file or directory: 'git'"),
+    Cause(r"ModuleNotFoundError|No module named", "A file is missing: not committed, or a package that isn't in vendor.", "git status shows what isn't committed. A new package goes into vendor/requirements.lock and vendor/wheels.",
+          "ModuleNotFoundError: No module named 'growths'"),
+    Cause(r"isn't in requirements\.lock", "A bundled package has another checksum than the locked one.", "Fetch it again, or write its checksum into vendor/requirements.lock.", "x-1.0.whl isn't in requirements.lock"),
+    Cause(r"npm ERR!|npm error", "npm could not install the locked packages.", "Run npm ci in nwntilemaker, and commit package-lock.json together with package.json.", "npm error code EUSAGE"),
+    Cause(r"is not executable|Permission denied", "A script lost its permission to run.", "git update-index --chmod=+x FILE, and commit.", "/usr/bin/bash: linux/aurora.sh: Permission denied"),
+    Cause(r"SC\d{4}", "shellcheck found a trap in a shell script.", "Its number has a page: https://www.shellcheck.net/wiki/SC2086", "SC2086 (info): Double quote to prevent globbing and word splitting."),
+    Cause(r"exceeded the maximum execution time|timed out after", "A job took longer than it may.", "Look for a test that waits for something that never comes, before you raise timeout-minutes.",
+          "The job running on runner GitHub Actions 5 has exceeded the maximum execution time of 15 minutes."),
+    Cause(r"operation was canceled|higher priority waiting request", "A newer push to the same branch took its place.", "Nothing is wrong. Look at the newer run.", "The operation was canceled."),
+    Cause(r"lost communication with the server|Unable to resolve host|Failed to fetch|502 Bad Gateway|503 Service", "GitHub, or a site it loads from, had trouble.", "Run the job again: on the page of the run, Re-run failed jobs.",
+          "E: Failed to fetch http://azure.archive.ubuntu.com/ubuntu/pool/main/w/wine 503 Service Unavailable"),
+]
+
+
+def cause_of(text):
+    return next((cause for cause in CAUSES if re.search(cause.looks, text)), None)
+
+
+def explained(text):
+    """What a message means and what helps, or how it becomes known"""
+    if cause := cause_of(text):
+        return f"{cause.means} {cause.helps}"
+    return "Not known yet. Once you have found out why: a line in workflow_harness/causes.py."
