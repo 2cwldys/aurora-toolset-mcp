@@ -2114,7 +2114,7 @@ class Jobs:
                     break
             raise
         self.do("button", text="OK")
-        while climb and (asked := self.drv.question()) and re.search(r"assigned .*spells", asked[1]) and "Yes" in asked[2]:  # the wizard's own choice, which it doubts then
+        while window == "TdlgCreatureEdit" and (asked := self.drv.question()) and re.search(r"(?s)assigned .*spells|spells assigned|maximum of \d+ .*spells", asked[1]) and "Yes" in asked[2]:  # what the wizard chose itself, or what a creature of the game has
             self.do("button", text="Yes")
             if "too low" in asked[1]:
                 self.notes.append(asked[1].split(" Do you wish")[0].strip())

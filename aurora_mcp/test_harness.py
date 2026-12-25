@@ -3637,6 +3637,25 @@ endnode
         self.assertEqual(work.next_to("a", whereto.THERE, 6.5, 5), (8, 5))  # beside the guard, who is there
         self.assertEqual(work.next_to("a", whereto.THERE, 30, 10), (28.5, 10))  # nobody is: beside that spot
 
+    def test_a_priest_may_have_the_spells_he_was_given(self):
+        """The toolset asks about them at each OK, also if no level was added now: a whole wedding stood still at that question"""
+        too_high = ("Warning", "This creature has spells assigned to it that are too high for its current Cleric level. Do you wish to proceed?", ["Yes", "No"])
+        for window, asks, ends in (("TdlgCreatureEdit", [too_high, too_high], ["OK", "Yes", "Yes"]), ("TdlgCreatureEdit", [("", "Delete all?", ["Yes", "No"])], None), ("TdlgPlaceableEdit", [too_high], None)):
+            work, did, waits = jobs.Jobs(self.drv, None, None), [], []
+
+            def do(name, **data):
+                did.append(data["text"])
+                waits[:] = asks if data["text"] == "OK" else waits[1:]
+            work.do = do
+            work.desk = types.SimpleNamespace(form=lambda: {"class": window}, until=lambda *a: True, tabs=lambda: [], fields=lambda *a: [])
+            with mock.patch.object(self.drv, "question", lambda: waits[0] if waits else None):
+                if ends:
+                    work.fill({})
+                    self.assertEqual(did, ends)
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "Not finished"):
+                        work.fill({})
+
     def test_placed_copies_follow_their_blueprint(self):
         work, did = jobs.Jobs(self.drv, None, None), []
         one = lambda **own: gff.Struct(4, **{**dict(TemplateResRef=gff.ResRef("guard"), Tag=gff.CExoString("GUARD"), Color_Hair=gff.Byte(1), Equip_ItemList=gff.List([gff.Struct(2, EquippedRes=gff.ResRef("plate"))]), XPosition=gff.Float(1)), **own})
