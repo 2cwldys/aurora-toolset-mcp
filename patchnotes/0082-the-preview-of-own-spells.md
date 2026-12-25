@@ -13,7 +13,7 @@ You see a spell before you make it: what the caster does, what flies, and what h
 
 ## Good to know
 
-- The picture shows light and color as the page draws them. Look at a finished spell in the game as well.
+- The picture shows light and color as the page draws them. Nobody has compared that with the game yet, so look at a finished spell there as well.
 - **Local agents** get the same picture from the same tool.
 
 ## Commits in it

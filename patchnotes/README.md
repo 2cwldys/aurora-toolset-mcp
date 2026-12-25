@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 88 | 2026-12-25 | [Nothing secret gets out](0088-nothing-secret-gets-out.md) |
 | 87 | 2026-12-25 | [More that a library can do](0087-more-that-a-library-can-do.md) |
 | 86 | 2026-12-25 | [Tails, wings and horns](0086-tails-wings-and-horns.md) |
 | 85 | 2026-12-25 | [Whatever is worn can be dyed](0085-whatever-is-worn-can-be-dyed.md) |
