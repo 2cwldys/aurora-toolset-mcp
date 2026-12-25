@@ -3433,7 +3433,7 @@ def joined(one, name, given, sure=False, changes=False):
     """Plays one more step of a wish -> (rehearsal.News, [what is said about it], the files before it), or None: nobody has to see it, and it isn't about what is only shown so far. sure: it is one
     of its steps in any case. changes: only if it changes anything, else the first of the three is None"""
     with on_stage(one) as stage:
-        before, had, unseen, said = {**stage.check.kept}, len(stage.files), False, []
+        before, had, unseen, said = {**stage.check.kept}, {**stage.files}, False, []
         like = str(given.get("copy_of") or "").lower()
         try:
             said = acted(name, given)
@@ -3447,14 +3447,16 @@ def joined(one, name, given, sure=False, changes=False):
         with footprint.by_the_last():  # which library made it: after the yes all of it comes in at once
             after |= footprint.marked({file: data for file, data in after.items() if before.get(file) != data}, again=True)
         new = rehearsal.news(before, after, area_file(given.get("name") if name == "new_area" else given.get("area")) or "", next((f for f in before if like and f[:-4] == like and f[-4:] in rehearsal.SEEN), ""))
+        for_hak = any(had.get(file) != data for file, data in stage.files.items())
+        new = new._replace(unknown=new.unknown or for_hak)  # what goes into a hak nobody has seen, even if the module itself only gets one thing more
         about = bool(one.steps) and one.about(given, before, after)
-        if not (sure or about) and (name in ALONG or not new and len(stage.files) == had):
+        if not (sure or about) and (name in ALONG or not new and not for_hak):
             if name == "write_conversation" and (who := given.get("speaker")) and not any(jobs().speaks(who)):  # somebody of this wish is meant, under a name that nobody has
                 raise ValueError(f"Nobody is called {who!r}, neither in the module nor in what is only shown so far. {jobs().who_is_there()}. Nothing was made.")
             return None
         lines = [line for part in said for line in part.split("\n") if line.strip()]
         shown = [line for part in said for line in rehearsal.as_shown(part).split("\n") if line.strip()]
-        if changes and not unseen and len(stage.files) == had and not any(before.get(file) != after.get(file) for file in before.keys() | after.keys() if not file.endswith(".itp")):  # the lists of the palettes follow by themselves
+        if changes and not unseen and not for_hak and not any(before.get(file) != after.get(file) for file in before.keys() | after.keys() if not file.endswith(".itp")):  # the lists of the palettes follow by themselves
             return None, shown, before
         one.keeps([name, given], before, stage, [*LAST], unseen, lines)
         one.calls += [as_call(name, given, before, after, "\n".join(map(str, said)))] if may_be_step(name) else []
