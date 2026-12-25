@@ -2189,6 +2189,28 @@ class Tests(unittest.TestCase):
         self.assertEqual(desk.until(lambda: next(answers)), "here")
         self.assertEqual(desk.until(lambda: 0, 0.02), 0)
 
+    def test_a_toolset_that_is_loading_is_waited_for(self):
+        """The window of a king took 14 seconds to open. After 10 the program gave up, and the window then stood in the way of everything that followed"""
+        from unittest import mock
+        import toolset_window
+        clock, busy = [0.0], [14]
+        desk = toolset_window.ToolsetWindow.__new__(toolset_window.ToolsetWindow)
+        desk.fast, desk.panic = False, mock.Mock(sleep=lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+        desk.listens = lambda: clock[0] >= busy[0]
+
+        def waited(ready, seconds, loading):
+            clock[0], busy[0] = 0.0, loading
+            return desk.until(ready, seconds), clock[0]
+        with mock.patch.object(toolset_window, "time", mock.Mock(time=lambda: clock[0])):
+            self.assertEqual(waited(lambda: clock[0] > 14.5 and "open", 10, 14)[0], "open")
+            for loading, seconds, least, most in ((0, 10, 10, 10.5),  # it hears everything, so nothing is coming any more
+                                                  (14, 10, 16, 18),  # it is back, and shows nothing in 3 seconds
+                                                  (999, 10, 69, 71),  # it never comes back
+                                                  (999, 1, 1, 1.5)):  # a short look stays a short look
+                got, took = waited(lambda: None, seconds, loading)
+                self.assertIsNone(got)
+                self.assertTrue(least <= took <= most, (loading, seconds, took))
+
     def test_a_window_that_has_just_closed_is_not_another_programs(self):
         from unittest import mock
         import background, toolset_window
