@@ -198,7 +198,7 @@ class Switcher:
         self.state, self.stamp, self.worked = None, None, 0.0  # what was saved last, and when a tool was done
         self.rows, self.there = {}, set()  # {key: (Kind, Row, look, whether it is only shown so far)}, and the looks that have a small picture
         self.made, self.shows = {}, {}  # {what it was drawn from: the id of its scene}, {the id of a scene: (key, look)}
-        self.numbers, self.trouble, self.skipped = itertools.count(1), "", set()
+        self.numbers, self.trouble, self.skipped, self.drawing = itertools.count(1), "", set(), ""  # drawing: the key of the row whose small picture is in work
         self.about = None
         page.wants, page.pictured = self.wanted, self.pictured
 
@@ -449,8 +449,14 @@ class Switcher:
 
     def next_small(self):
         """The key of a row without a small picture: first what the user has before them, then the newest"""
-        lacks = lambda key: key in self.rows and self.rows[key][0].drawable and (key, self.rows[key][2]) not in self.skipped and self.rows[key][2] not in self.there
-        return next((key for key in (*self.near, *self.rows) if lacks(key)), None)
+        return next((key for key in (*self.near, *self.rows) if self.lacks(key)), None)
+
+    def lacks(self, key):
+        return key in self.rows and self.rows[key][0].drawable and (key, self.rows[key][2]) not in self.skipped and self.rows[key][2] not in self.there
+
+    def passed(self):
+        """Whether the user has scrolled on from what is being drawn, and others are before them now: an area can take long. What is done of it is kept"""
+        return self.drawing not in self.near and any(map(self.lacks, self.near))
 
     def may(self):
         """Whether nobody needs the computer now: no tool works or was just done, somebody looks at the page, no game runs, and nothing else fills the screen"""
@@ -461,11 +467,11 @@ class Switcher:
         now = time.time()
         time.sleep(min(2, max(0.01, (now - self.began) * RESTS)))
         self.began = time.time()
-        if not self.may():
+        if not self.may() or self.passed():
             raise Halted
 
     def small(self, key):
-        look, self.began = self.rows[key][2], time.time()
+        look, self.began, self.drawing = self.rows[key][2], time.time(), key
         try:
             scene = self.scene_of(key, gently=self.rests)
             self.rests()
