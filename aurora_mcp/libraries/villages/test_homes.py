@@ -32,6 +32,8 @@ class Homes(unittest.TestCase):
     def test_the_words_for_it(self):
         self.assertEqual(self.heard("a small harbor town: a quay with two boats, and four houses around a square"),
                          [("a small harbor town", "area", 1), ("a quay", "area", 1), ("two boats", "room", 2), ("four houses", "room", 4), ("a square", "area", 1)])
+        self.assertEqual([one.words for one in homes.hears("two cottages around a well")], ["two cottages", "a well"])
+        self.assertEqual(homes.hears("a well", (demands.Demand("a well", "thing", start=0),)), [])  # others know it as a thing
         self.assertEqual(self.heard("a captain walks from the quay to the inn"), [])  # that is his way
         self.assertEqual(self.heard("a captain. The captain tells of a ship that never came back"), [])
         self.assertEqual(self.heard("a village without a road"), [("a village", "area", 1), ("without a road", "area", 0)])
@@ -46,6 +48,7 @@ class Homes(unittest.TestCase):
         self.assertEqual(self.states("two cottages"), [(THERE, "")])
         self.assertEqual(self.states("a village"), [(THERE, "")])
         self.assertEqual(self.states("no houses")[0][0], WRONG)
+        self.assertEqual(self.states("a well"), [(MISSING, "0 of 1 stand there")])
         self.assertEqual(self.states("an inn"), [(MISSING, "0 of 1 stand there")])
 
     def test_others_can_ask_for_a_building(self):

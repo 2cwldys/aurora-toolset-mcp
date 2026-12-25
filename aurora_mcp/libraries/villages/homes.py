@@ -15,6 +15,7 @@ TOWN = r"villages?|towns?|cit(?:y|ies)|hamlets?|settlements?|ports?|harbou?rs?"
 MORE = r"smith(?:y|ies)|warehouses?|shops?|stores?|bakery|lighthouses?|guild ?halls?|boat ?houses?|boats?|ships?|town ?halls?|libraries|library|school|towers?|gatehouses?"
 FEW = r"fields?|gardens?|crops?|camps?|graves?|carts?|wagons?|caravans?|crypts?|tombs?|stalls?|wells?|fountains?|homes?"  # these can be things or rooms as well, and others hear them
 HOUSES = re.compile(rf"\b(?!(?:{FEW})\b)(?:{'|'.join(same.pattern[5:-6].replace('|', 's?|') + 's?' for same in hamlet.SAME)}|{MORE})\b(?!['’]|\s+(?:interior|inside|door|yard|keeper|table|bell|{TOWN})\b)", re.I)
+OTHERS = re.compile(r"\b(?:wells?|fountains?|gardens?|fields?|graveyards?|camps?)\b(?!['’])", re.I)  # where nobody knows a thing of that name, it can still be a part of the ground
 # words for the ground: what the terrains and the crossings of a tileset are called then
 GROUND = {r"rivers?|streams?|brooks?|creeks?": "stream|river|water", r"lakes?|ponds?|seas?|oceans?|water|bays?|shores?|coast|beach": "water|sea|lake|sand|beach", r"quays?|piers?|docks?|jett(?:y|ies)|whar(?:f|ves)": "dock|pier|quay|wharf",
           r"roads?|streets?|paths?|lanes?|alleys?": "road|street|path|cobble|trail", r"(?:market |town |village )?squares?|plazas?": "cobble|road|plaza|square|floor", r"forests?|woods|trees|groves?": "tree|forest|wood",
@@ -44,6 +45,10 @@ def hears(wish, so_far=()):
     for hit in HOUSES.finditer(wish):
         many = min(demands.number(wish[demands.whole(wish, hit.start()):hit.end()], hit[0].lower()), hamlet.LARGEST)
         add(hit, "room", lambda one: f"place(area=\"AREA\", things={json.dumps([{'kind': 'building', 'what': one}] * many)})")
+    things = [(one.start, one.end) for one in so_far if one.kind == "thing"]
+    for hit in OTHERS.finditer(wish):
+        if all(hit.end() <= a or hit.start() >= b for a, b in things):
+            add(hit, "room", lambda one: f'place(area="AREA", things=[{{"kind": "building", "what": "{one}"}}])')
     for hit in LAND.finditer(wish):
         add(hit, "area", lambda one: "")
     return out
@@ -88,8 +93,8 @@ def checks(demand, files, areas):
             good = any(re.search(said, str(name).lower()) for land in lands for name in (*(corner for corner, _ in land.corner.values()), *land.edge.values()))
         good = good or bool(demands.meant(hit[0], files, areas))
         return ((WRONG, "it is still there") if good else (THERE, "")) if demand.many == 0 else (THERE, "") if good else (MISSING, "the ground has none")
-    if demand.kind == "room" and outside and HOUSES.search(low):
-        have = sum(bool(one.get("Building")) for _, one in demands.meant(HOUSES.search(low)[0], files, areas))
+    if demand.kind == "room" and outside and (hit := HOUSES.search(low) or OTHERS.search(low)):
+        have = sum(bool(one.get("Building")) for _, one in demands.meant(hit[0], files, areas))
         if demand.many == 0:
             return (WRONG, f"{have} still there") if have else (THERE, "")
         return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many} stand there")
