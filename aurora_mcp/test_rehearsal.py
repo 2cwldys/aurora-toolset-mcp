@@ -259,6 +259,15 @@ class Wishes(Stage):
         self.assertIn("Preview 1, step 4: write conversation camp_talk", text)
         self.assertEqual(len(self.recipes.get(1)["steps"]), 4)
 
+    def test_a_talk_for_nobody_says_who_is_there(self):
+        """It went to the toolset instead, which said that the module had no area. A small model believed that, and began to look for the hall it had just shown"""
+        self.camp()
+        error, text, _ = self.call("write_conversation", name="talk", speaker="King Alaric", lines=[{"text": "Kneel!"}])
+        self.assertTrue(error)
+        self.assertRegex(text, r"Nobody is called 'King Alaric', neither in the module nor in what is only shown so far\. There are: .*Nothing was made\.")
+        self.assertEqual(len(aurora_mcp.wish.steps), 3)
+        self.untouched()
+
     def test_what_only_the_toolset_can_do_waits_for_the_yes(self):
         self.camp()
         def later(work, *_, **__):

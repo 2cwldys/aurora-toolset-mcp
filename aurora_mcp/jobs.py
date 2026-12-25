@@ -2645,6 +2645,11 @@ class Jobs:
                 if said in (meant.words(one.get("Tag", "")), meant.words(creatures.called(one))):
                     x, y = spot_of(one)
                     return "creature", "", f"{area} > {one['Tag']} at {x:g}, {y:g}"
+        if sure:  # "King Alaric" is the King, as long as there is only one whose name fits into the other
+            words, every = {*said.split()}, {n[:-4]: {*meant.words(creatures.called(load_gff(d)[0])).split()} - {"the"} for n, d in files.items() if n.endswith(".utc")}
+            near = [code for code, its in every.items() if its and (its <= words or words <= its)]
+            if len(near) == 1:
+                return "creature", near[0], ""
         return "", "", ""
 
     def who_is_there(self, area=""):
