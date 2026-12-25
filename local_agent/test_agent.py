@@ -1173,6 +1173,24 @@ class Trials(unittest.TestCase):
                 built.people = [*people]
                 self.assertEqual(built.heaped(), heaps)
 
+    def test_a_way_is_free_if_a_person_fits_through(self):
+        """A dining table stood in the aisle of a wedding, and every check was content"""
+        built, goal = self.trials.Built(), {"area": "a", "at": (18, 5)}
+        built.files, built.plan = {"a.are": b"", "a.git": b"git", "module.ifo": b"ifo"}, SimpleNamespace(tileset=lambda area: None)
+        tables = []
+
+        def ground(*_):
+            one = SimpleNamespace(width=2, height=1, things=[(5, 5, 0, "somebody"), *tables], people=[(5, 5)])
+            one.free = lambda x, y, room: 1 <= x <= 19 and 1 <= y <= 9 and all(abs(x - at[0]) >= 1 + room or not at[2] <= y <= at[3] for at in one.things if len(at) == 4 and at[3] != "somebody") and (5, 5, 0, "somebody") not in one.things
+            return one
+        with mock.patch.object(self.trials, "load_gff", lambda data: [{"Mod_Entry_Area": "a", "Mod_Entry_X": 2, "Mod_Entry_Y": 5} if data == b"ifo" else {}]), mock.patch.object(self.trials.walk, "Walk", ground):
+            self.assertTrue(built.way_to([goal]))
+            tables.append((10, 5, 0, 7))
+            self.assertTrue(built.way_to([goal]))  # around it
+            tables.append((10, 5, 7, 9))
+            self.assertFalse(built.way_to([goal]))
+        self.assertFalse(built.way_to([]))
+
     def test_what_a_trial_remembers_hides_nothing_of_the_terminal(self):
         """The last words of the model were kept as "said", which is what the agent calls to hear the user: each run ended with its first answer"""
         typist = self.trials.Typist([], self.trials.Own(self.folder, self.data))
