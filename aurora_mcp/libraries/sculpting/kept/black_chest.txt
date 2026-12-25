@@ -8,11 +8,13 @@ shows: rooms shelf.PLANNERS, sculpting sculpt, sculpting shelf.MAKERS
 accepted: after update 213, 2026-12-25, 68d3ba2e: the first one
 accepted: after update 214, 2026-12-25, 9c2a0536: only sizes and counts are kept, no pictures
 accepted: after update 214, 2026-12-25, 31b851e8: the answer says that only make_thing brings it into the module
+accepted: after update 225, 2026-12-25, 5126971c: whoever builds a chest from the ground up is told how large those of the game are
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 2 x 2 tiles
   - Players begin in Hall at 10.0, 10.0, looking north
 said 2
+  - For its proportions, of the game: plc_chest1 (plc_chest1): 1.00 x 0.60 x 0.70 m (wide, deep, high), 10 triangles. body 1 x 0.6 x 0.7, z 0 to 0.7, brown. begin="plc_chest1" goes on from that one instead.
   - Black Chest: 1.00 x 0.60 x 0.60 m (wide, deep, high), 24 triangles. Its pieces:
   - - body: 1.00 x 0.60 x 0.50 m, its middle at x 0.00, y 0.00, from z 0.00 to 0.50, black iron
   - - lid: 1.00 x 0.60 x 0.10 m, its middle at x 0.00, y 0.00, from z 0.50 to 0.60, oak

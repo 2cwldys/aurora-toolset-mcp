@@ -14,6 +14,7 @@ import test_harness as base  # noqa: E402  (first: it keeps the tests away from 
 import allowed  # noqa: E402
 import blender  # noqa: E402
 import glb  # noqa: E402
+import modelbook  # noqa: E402
 import steps  # noqa: E402
 import studio  # noqa: E402
 from shelf import bench  # noqa: E402
@@ -207,6 +208,30 @@ class Sculptures(base.WithToolset):
         with self.assertRaisesRegex(ValueError, "how the thing is called"):
             studio.sculpted("", lines)
 
+    def test_it_begins_with_the_nearest_thing_of_the_game(self):
+        """Few words are enough: the game gives size and pieces, the wish decides what is different"""
+        chest, statue, bust = modelbook.Like("Chest", "plain_chest", "placeable", ("box1",)), modelbook.Like("Statue", "plain_man", "placeable", ("man1",)), modelbook.Like("Statue, Hero", "hero", "placeable", ("man2",))
+        rows = {"box1": ["body", "lid"], "man1": ["body"], "man2": ["torso", "head"]}
+        whole = lambda models, haks=(): {"size": [1.0, 0.6, 0.6], "low": 0, "triangles": 24, "moves": [], "pieces": [[name, 1, [0, 0, n / 2], [1, 0.6, n / 2 + 0.3], [1, 0.6, 0.3], "brown"] for n, name in enumerate(rows[models[0]])]}
+        near = lambda wish, *_, **__: [chest] if "chest" in wish.lower() else [statue, bust] if "statue" in wish.lower() else []
+        with mock.patch.object(modelbook, "closest", near), mock.patch.object(modelbook, "whole", whole), mock.patch.object(modelbook, "usual", lambda *_: ((0.9, 1.4), (0.5, 1.0))):
+            code, lines, said = studio.begun_with("Black Iron Chest", ["add an x lattice on top of the lid, rusty iron"])
+            self.assertEqual((code, lines), ("plain_chest", ["paint everything black iron", "add an x lattice on top of the lid, rusty iron", "the lid opens at the back"]))
+            self.assertIn("Begun with Chest of the game", said[0])
+            self.assertEqual(studio.begun_with("Broken Statue", ["cut off the head"])[0], "hero")  # the one with a head that can come off
+            self.assertEqual(studio.begun_with("Broken Statue", [])[:2], ("plain_man", []))
+            lines = ["add a box called body, 1 x 0.6 x 0.6 m, black iron"]
+            self.assertEqual(studio.begun_with("Black Iron Chest", lines), ("", lines, []))  # whoever builds it is left alone
+            self.assertEqual(studio.begun_with("Teapot", ["add a spout"])[0], "")
+            said, _ = studio.sculpted("Oak Chest", ["add a box called body, 3 x 1 x 1 m, oak"])
+            self.assertIn("For its proportions, of the game: Chest (plain_chest)", said)
+            self.assertIn("LOOK: Its longest side is 3.00 m, and that of a chest in the game 0.9 to 1.4 m. If that isn't meant", said)
+            self.assertNotIn("longest side", studio.sculpted("Small Chest", ["add a box called body, 1.6 x 1 x 1 m, oak"])[0])
+            self.assertIn("This goes on with the Oak Chest of before (1 steps)", studio.sculpted("Oak Chest", "paint the body red")[0])
+        self.assertEqual(steps.understood("cut off the head", ["torso", "head"])[0], {"do": "remove", "piece": "head"})
+        with self.assertRaisesRegex(ValueError, "from which side"):
+            steps.understood("cut off the head", ["body"])
+
     def test_faults_are_named_with_the_step_that_mends_them(self):
         said, _ = studio.sculpted("Post", ["add a box called body, 1 x 1 x 1 m, oak", "add a box called crown, 1 x 1 x 1 m at 0, 0, 2"])
         self.assertIn('LOOK: crown floats: a part of it touches nothing. Move it to what holds it: "move the crown on top of the body"', said)
@@ -251,6 +276,8 @@ class InBlender(base.WithToolset):
     """What only the real one can tell"""
     def setUp(self):
         super().setUp()
+        if why := why_not():  # a game may have begun since the first test
+            self.skipTest(why)
         self.addCleanup(shutil.rmtree, allowed.WORKSPACE / "data", True)
         one = mock.patch.object(bench, "data", allowed.WORKSPACE / "data")
         one.__enter__()
@@ -314,6 +341,15 @@ class InBlender(base.WithToolset):
         self.assertAlmostEqual((pieces["crystal"]["low"][1] + pieces["crystal"]["high"][1]) / 2, pieces["post"]["low"][1], delta=0.12)
         _, work = self.made("add a cylinder called body, 0.8 m wide, 3 m high, oak", "bend the body into a hook", "add a ball on top of the body, 0.3 m, glowing blue")
         self.assertEqual((work.found["loose"], work.todo[-1]["look"]), ([], "glowing blue light"))
+
+    def test_a_lattice_follows_an_arched_lid_and_a_flat_one_leaves_it_flat(self):
+        for shape, bent in (("ball", True), ("box", False)):
+            one = self.made(f"add a {shape} called body, 2 x 2 x 1 m, oak", "add an x lattice on top of the body, steel")[0]["lattice"]
+            self.assertEqual(one["high"][2] - one["low"][2] > 0.1, bent, shape)
+
+    def test_one_cut_goes_through_all_pieces(self):
+        pieces, _ = self.made("add a box called body, 1 x 1 x 1 m, oak", "add a box called neck on top of the body, 0.4 x 0.4 x 0.4 m, oak", "add a ball called ball on top of the neck, 0.5 m across, oak", "cut off the top 0.7 m of everything")
+        self.assertEqual({p["name"]: round(p["high"][2], 1) for p in pieces.values()}, {"body": 1.0, "neck": 1.2})
 
     def test_feet_lift_what_stands_on_them(self):
         pieces, _ = self.made("add a box called body, 1 x 1 x 1 m, oak", "add four legs under the corners of the body, 0.1 x 0.1 x 0.2 m")

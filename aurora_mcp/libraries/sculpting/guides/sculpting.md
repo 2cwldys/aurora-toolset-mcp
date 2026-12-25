@@ -5,12 +5,15 @@
 look different. Blender works on this computer without a window. Nothing of the module changes until `make_thing` brings it in.
 
 ## The way
-1. `sculpt(name="Iron Chest", steps=[...])`: the largest piece first, then the others, each by the name of the piece it touches.
+1. `sculpt(name="Black Iron Chest", steps=["add an x lattice on top of the lid, rusty iron"])`: its material in the name, and as steps only what is special. It begins by itself with the nearest thing of the game and says
+   with which. That gives the right size, the right pieces and what opens. It is a start, not a rule: change of it whatever the wish wants otherwise.
 2. Look at the picture and read the lines that begin with NOT DONE and LOOK. Mend with new steps only: `sculpt(name="Iron Chest", steps=["move the lock 0.05 m up"])`. `"undo"` takes the last step back.
 3. `make_thing("sculpted Iron Chest", next_to="the well")` shows it in the area, and makes it after the user's yes.
 
+From the ground up, for what the game has nothing like (or with `begin="nothing"`): the largest piece first, then the others, each by the name of the piece it touches.
+
 ```
-sculpt(name="Iron Chest", steps=[
+sculpt(name="Iron Chest", begin="nothing", steps=[
   "add a box called body, 1 x 0.6 x 0.45 m, black iron",
   "add a box called lid on top of the body, 1.04 x 0.64 x 0.12 m, black iron",
   "round the edges of the lid by 2 cm",
@@ -38,8 +41,8 @@ sculpt(name="Iron Chest", steps=[
 | movement | `the lid opens at the back`, `the door opens at the left`, `the wheel turns around y` |
 
 ## Change a thing that is there
-`sculpt(name="Broken Statue", begin="Statue", steps=["cut off the top 0.4 m of the body"])`. `begin` is a placeable by its name in the palette, a model such as `plc_a02`, a .glb file in the folder workspace, or a sentence for
-`make_thing` ("an oak barrel"). It keeps its own pictures, and the answer names its pieces. A changed model of the game belongs to its makers: it is for your own module, not to be given on as your work.
+`sculpt(name="Broken Statue", steps=["cut off the head"])` takes a statue of the game that has a head of its own. `begin="?"` shows the three nearest things of the game with their measures and changes nothing. To choose
+yourself, `begin` is a placeable by its name or blueprint, a model such as `plc_a02`, a .glb file in the folder workspace, or a sentence for `make_thing` ("an oak barrel"). It keeps its own pictures, and the answer names its pieces. A changed model of the game belongs to its makers: it is for your own module, not to be given on as your work.
 
 ## Pitfalls
 - **One sentence, one step.** "add a box and round it" is two.

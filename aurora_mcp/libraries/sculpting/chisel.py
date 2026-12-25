@@ -318,7 +318,7 @@ def edited(o, change, again=True):
     bm = bmesh.new()
     bm.from_mesh(o.data)
     change(bm)
-    if again:
+    if again and not any(e.is_boundary for e in bm.edges):  # of what is open Blender can't tell the outside, and the models of the game know theirs
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         if all(e.is_manifold for e in bm.edges) and bm.calc_volume(signed=True) < 0:  # Blender guesses, and what is bent far it may turn inside out
             bmesh.ops.reverse_faces(bm, faces=bm.faces)
@@ -521,12 +521,66 @@ def longest(low, high, but=None):
 
 
 # ---- what a step can do. Each gets the step, and may give back a line that is told -------------------------------------------------
+def draped(o, others):
+    """A lattice on an arched lid follows the arch. What is flat or hollow below lets it lie as it is -> whether it was bent"""
+    trees = [BVHTree.FromPolygons([v.co for v in p.data.vertices], [f.vertices for f in p.data.polygons]) for p in others]
+    (low, high), (a, b) = box_of([o]), box_of(others)
+
+    def drop(x, y):
+        hits = [hit.z for tree in trees if (hit := tree.ray_cast(Vector((x, y, b.z + 1)), Vector((0, 0, -1)))[0])]
+        return b.z - max(hits) if hits else None
+    middle = (low + high) / 2
+    top = drop(middle.x, middle.y)
+    for share in (1.0, 0.92, 0.84, 0.76):  # smaller, until it doesn't hang down the sides
+        spots = [(middle.x + (x - middle.x) * share, middle.y + (y - middle.y) * share) for x in (low.x, middle.x, high.x) for y in (low.y, middle.y, high.y)]
+        rim = [drop(x, y) for x, y in spots]
+        if top is None or top > 0.01 or None not in rim and max(rim) < 0.015:
+            return False
+        if None not in rim and max(rim) < 0.6 * (b.z - a.z):
+            break
+    else:
+        return False
+    o.data.transform(Matrix.Translation(middle) @ Matrix.Diagonal((share, share, 1, 1)) @ Matrix.Translation(-middle))
+    low, high = box_of([o])
+
+    def change(bm):
+        for axis in (0, 1):
+            finer(bm, axis, low, high, 7)
+        for v in bm.verts:
+            v.co.z -= drop(v.co.x, v.co.y) or 0
+    edited(o, change)
+    return True
+
+
+def on_the_peak(o, others):
+    """On top of a throne is on its back, and not in the air above the seat"""
+    (low, high), (a, b) = box_of([o]), box_of(others)
+    middle = (low + high) / 2
+    if any(high[i] - low[i] > 0.4 * (b[i] - a[i]) for i in (0, 1)):
+        return
+    trees = [BVHTree.FromPolygons([v.co for v in p.data.vertices], [f.vertices for f in p.data.polygons]) for p in others]
+    hits = [hit.z for tree in trees if (hit := tree.ray_cast(Vector((middle.x, middle.y, b.z + 1)), Vector((0, 0, -1)))[0])]
+    if hits and b.z - max(hits) < 0.25 * (b.z - a.z):
+        return
+    near = [v.co for p in others for v in p.data.vertices if v.co.z > b.z - 0.05 * (b.z - a.z)]
+    spot = sum(near, Vector()) / len(near)
+    o.data.transform(Matrix.Translation(Vector((spot.x - middle.x, spot.y - middle.y, 0))))
+
+
+def closed(o):
+    """Models of the game are open where nobody looks, and out of such a one nothing can be cut"""
+    if told(o)["open"]:
+        edited(o, lambda bm: bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0), False)
+
+
 def laid(o, step):
     """What was put to a side touches it, also where that is round or bent"""
     rel, moved = step.get("rel"), step.get("moved") or (0, 0, 0)
     if rel not in SIDES or step.get("low") or step.get("at") is not None or any(a and b for a, b in zip(moved, SIDES[rel])):
         return
     others = [p for p in piece(step.get("to")) if p is not o]
+    if rel == "top" and step.get("shape") in ("lattice", "grid", "bars", "frame") and others and not any(moved) and draped(o, others):
+        return
     (low, high), (a, b) = box_of([o]), box_of(others)
     small = all(high[i] - low[i] < 0.4 * (b[i] - a[i]) for i in range(3) if not SIDES[rel][i])  # what is large lies on its rim, and not in what is hollow
     away = rel == "top" and o.name in loose()
@@ -561,6 +615,8 @@ def add(step):
             o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "X"))
         outwards(o, rel)
     placed(o, step)
+    if rel == "top" and step.get("at") is None and not any(step.get("moved") or ()) and (others := [p for p in piece(step.get("to")) if p is not o]):
+        on_the_peak(o, others)
     many = step.get("many", 1)
     if many > 1:
         repeat({"piece": o.name, "many": many, "settles": (rel, step.get("to")) if rel in SIDES and not step.get("low") else None, **(step.get("row") or {})})
@@ -570,6 +626,7 @@ def add(step):
 
 def cut(step):
     o = one_piece(step.get("to")) if len(piece(step.get("to"))) != 1 else piece(step.get("to"))[0]
+    closed(o)
     if tool := step.get("with"):  # another piece as the tool: it stays
         other = one_piece(tool)
         if not cut_by(o, other):
@@ -581,6 +638,9 @@ def cut(step):
     deep = long + 0.02 if step.get("through") else min(step.get("deep") or 0.5 * long, long + 0.02)
     w, d = step["size"][:2]
     shape = step["shape"]
+    if step.get("fits"):  # nobody said how large: then it leaves something of the wall
+        most = min([1.0, *((0.55 if k != 2 else 0.65) * (high[k] - low[k]) / v for k, v in zip([k for k in range(3) if k != i], (w, d)) if v)])
+        w, d = w * most, d * most
     standing = shape in STANDS
     tool = made("tool", shape, (w, deep + 0.02, d) if standing else (w, d, deep + 0.02), step.get("look") or o.data.materials[0].name, {"even": True, "thick": 0.12 * min(w, d) + 0.01, **(step.get("options") or {})} if shape in ("lattice", "grid", "bars") else step.get("options") or {})
     if standing and rel in ("front", "back", "left", "right"):
@@ -632,10 +692,23 @@ def hollow(step):
 
 def trim(step):
     """Cuts a side off, flat"""
-    for o in piece(step.get("piece")):
+    those, whole = piece(step.get("piece")), step.get("piece") in (None, "all")
+    ends, way = box_of(those), Vector(SIDES[step["side"]])
+    i = next(i for i in range(3) if way[i])
+    if whole and len(those) > 1:  # one cut through all of it, not one through each
+        much = step["much"] if step.get("much") else (ends[1][i] - ends[0][i]) * step.get("share", 0.5)
+        at = ends[1][i] - much if way[i] > 0 else ends[0][i] + much
+        if much >= ends[1][i] - ends[0][i]:
+            raise Wrong("nothing would be left of it")
+        for o in those:
+            low, high = box_of([o])
+            if (low[i] >= at - 1e-4) if way[i] > 0 else (high[i] <= at + 1e-4):
+                bpy.data.objects.remove(o)
+            elif (high[i] > at + 1e-4) if way[i] > 0 else (low[i] < at - 1e-4):
+                trim({"piece": o.name, "side": step["side"], "much": high[i] - at if way[i] > 0 else at - low[i]})
+        return
+    for o in those:
         low, high = box_of([o])
-        way = Vector(SIDES[step["side"]])
-        i = next(i for i in range(3) if way[i])
         edge = high[i] if way[i] > 0 else low[i]
         much = step["much"] if step.get("much") else (high[i] - low[i]) * step.get("share", 0.5)
         if not told(o)["open"]:  # as a cut, so that what is hollow stays open
@@ -699,12 +772,20 @@ def by_height(step, change_, many=12):
 
 
 def twist(step):
-    angle, said = math.radians(step.get("degrees") or 180), ""
+    angle, said, those = math.radians(step.get("degrees") or 180), "", piece(step.get("piece"))
+    (low, high), tall = box_of(those), lambda o: box_of([o])[1].z - box_of([o])[0].z
+    if len(those) > 1 and len(shafts := [o for o in those if tall(o) > 0.6 * (high.z - low.z)]) == 1:  # a pillar turns around itself on its foot, which stays
+        step = {**step, "piece": shafts[0].name}
+        for o in those:
+            if o is not shafts[0]:
+                closed(o)  # its foot had no top where the shaft stood
     for o in piece(step.get("piece")):
         low, high = box_of([o])
         middle, size = (low + high) / 2, high - low
         around = {round(math.degrees(math.atan2((v.co.y - middle.y) / max(size.y, 1e-6), (v.co.x - middle.x) / max(size.x, 1e-6))) / 9) for v in o.data.vertices if ((v.co.x - middle.x) / max(size.x, 1e-6)) ** 2 + ((v.co.y - middle.y) / max(size.y, 1e-6)) ** 2 > 0.2}
-        if len(around) >= 12:  # on what is smooth and round nobody would see a twist
+        far = [math.hypot((v.co.x - middle.x) / max(size.x, 1e-6), (v.co.y - middle.y) / max(size.y, 1e-6)) for v in o.data.vertices]
+        far = [r for r in far if r > 0.8 * max(far)]
+        if len(around) >= 12 and max(far) < 1.12 * sorted(far)[len(far) // 4]:  # on what is smooth and round nobody would see a twist
             for v in o.data.vertices:
                 t = 4 * math.atan2(v.co.y - middle.y, v.co.x - middle.x)
                 for i in (0, 1):

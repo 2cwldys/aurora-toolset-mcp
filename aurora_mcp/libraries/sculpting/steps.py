@@ -375,12 +375,14 @@ def cut_out(text):
     if (tool := text.piece(r"^ ?,? ?", False)) and re.search(r"\b(?:from|out of|into|off)\b", text.text):
         return {"with": tool, "to": text.piece(r"\b(?:from|out of|into|off) ")}
     step, form, said, _, many = shaped(text, True)
-    through = bool(text.take(r"\b(?:right |all the way |straight |completely |goes |going )*through\b")) or form.shape == "doorway"
+    through = bool(text.take(r"\b(?:right |all the way |straight |completely |goes |going )*through\b")) or form.shape == "doorway" and bool(re.search(r"door|gate|window", said))  # an oven has its opening only in front
     text.text = re.sub(r" , (?=(?:the |its )?(?:front|back|left|right|top|bottom|\w+))", " in ", text.text, count=1) if through and not re.search(r"\b(?:in|into|on|out of|from)\b", text.text) else text.text
     row, moved, turn = row_in(text) if many > 1 else {}, moved_in(text), turn_in(text)
     deep = text.take(rf"{NUMBER} ?{UNIT} deep\b(?! x)|\b(?:to )?(?:a )?depth (?:of )?{NUMBER} ?{UNIT}")
     size, place = step.get("size") or size_in(text, form), place_in(text)
     if "size" not in step:
+        if not any(size):
+            step["fits"] = True
         wide = size[0] or size[1] or size[2] or form.size[0]
         round_ = form.shape in ("cylinder", "star", "ball", "heart", "crescent", "dome", "pyramid", "cone")
         size = [wide, size[1] if size[1] is not None and form.shape != "doorway" else size[2] if size[2] is not None else wide if round_ else form.size[2] if form.shape == "doorway" else wide, 0]
@@ -435,6 +437,16 @@ def plain(do):
             step["share"] = step["share"] or 1.5
         return {key: value for key, value in step.items() if value is not None}
     return read
+
+
+def trimmed(text):
+    """"cut off the top 0.4 m of it", and "cut off the head" for a piece of that name, which then is gone"""
+    step = plain("trim")(text)
+    if "side" in step:
+        return step
+    if step["piece"] != "all" and "much" not in step and "share" not in step:
+        return {"do": "remove", "piece": step["piece"]}
+    raise ValueError(f"say from which side and how much: \"cut off the top 0.4 m of everything\". The pieces are: {', '.join(text.names) or 'none yet'}. A whole piece goes with \"remove the NAME\"")
 
 
 def bent(text):
@@ -567,7 +579,7 @@ def back(text):
     return {"many": (int(found[1]) if found[1].isdigit() else MANY[found[1]]) if found else 1}
 
 
-READS = {"add": added, "cut": cut_out, "hollow": hollowed, "trim": plain("trim"), "bend": bent, "twist": plain("twist"), "taper": plain("taper"), "swell": plain("swell"), "round": plain("round"),
+READS = {"add": added, "cut": cut_out, "hollow": hollowed, "trim": trimmed, "bend": bent, "twist": plain("twist"), "taper": plain("taper"), "swell": plain("swell"), "round": plain("round"),
          "smooth": plain("smooth"), "rough": plain("rough"), "repeat": repeated, "mirror": plain("mirror"), "move": moved_step, "turn": turned_step, "size": sized_step, "paint": painted, "hinge": hinged,
          "spin": spun, "rename": renamed, "split": split_step, "remove": removed, "simpler": fewer, "undo": back}
 NAMES = ["box", "cylinder", "cone", "ball", "dome", "bowl", "egg", "drop", "vase", "ring", "tube", "lattice", "grid", "bars", "frame", "plate", "disc", "pyramid", "roof", "wedge", "arch", "stairs", "star",
