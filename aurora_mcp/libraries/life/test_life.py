@@ -407,6 +407,24 @@ class Places(World):
         self.assertIn(str(values["AU_AT_N"]), self.waypoints())
         self.assertEqual({name for name in plan.drv.check.kept if name.startswith("au_")}, {"au_life.nss", "au_life.ncs"})
 
+    def test_rooms_by_their_number(self):
+        """"In the last chamber" has become "in room 3" before it comes here, see roomsense.py"""
+        plan, area, _ = self.planned("a cave with three chambers", 14, 14)
+        every = plan.shaped.rooms
+        one, two, three = plan.in_order(area, plan.rooms_in(area))[:3]
+        room = lambda entry: next((n for n, tiles in every.items() if (int(float(entry["XPosition"]) // 10), int(float(entry["YPosition"]) // 10)) in tiles), 0)
+        for n in (three, one):
+            self.settle(plan, area, Wish("a guard", "guard", 2, f"Guard {n}", rooms=(n,)))
+            self.assertEqual([room(entry) for entry, _ in self.people()][-2:], [n, n])
+        said = self.settle(plan, area, (f"a commoner who works in room {two} by day and sleeps in room {three} at night", "commoner", 1, "Worker"))
+        entry, values = self.people()[-1]
+        self.assertEqual(room(entry), two, said)
+        self.assertEqual(room(self.waypoints()[str(values["AU_AT_N"])]), three, said)
+        said = self.settle(plan, area, (f"a guard who patrols from room {one} to room {three}", "guard", 1, "Walker"))
+        walker = str(self.people()[-1][0]["Tag"])
+        walks = [room(spot) for tag, spot in sorted(self.waypoints().items()) if tag.startswith(f"WP_{walker}_")]
+        self.assertEqual(walks, [one, three], said)  # there and back, and not around in one of them
+
     def test_a_seat_that_is_taken_stays_taken(self):
         plan, area, layout, _ = self.hall()
         for name in ("One", "Two", "Three"):

@@ -13,6 +13,7 @@ import doing
 import furniture
 import parcel
 import placed
+import roomsense
 import speaking
 import jobs
 import walk
@@ -88,6 +89,13 @@ def roles_for(part, act):
     return company.AT.get(part.trade, ())
 
 
+def rooms_said(part, act, every):
+    """The numbers of the rooms that the user named for this one: those of what they do, "sleeps in room 3", before those of the whole sentence. A patrol begins in its first one.
+    every: {number: anything} of the rooms there are"""
+    own = [n for words in ((act.what, *act.stations[:1]) if act else ()) for n in roomsense.numbers(words)]
+    return [n for n in own or part.wish.rooms if n in every]
+
+
 def where(plan, area, ground, parts, acts, things):
     """The tiles for each of them: [(tiles, a spot near which it is or None)]. Inside it is the room that has what they need, first of all the one that suits most of them"""
     goal, named = plan.land(area), company.there(plan.drv.check.kept[f"{area}.git"], ground, furniture.Store(plan.haks(), plan.drv.check.kept))[2]
@@ -101,6 +109,9 @@ def where(plan, area, ground, parts, acts, things):
         most = max(every, key=lambda n: (round(sum(worth(n, part, act) * part.wish.many for part, act in zip(parts, acts)), 2), sum(seen[n].values()) > 0, len(every[n]), -n))
         out = []
         for part, act in zip(parts, acts):
+            if said := rooms_said(part, act, every):
+                out.append(set().union(*(every[n] for n in said)))
+                continue
             spot = part.wish.spots[0] if part.wish.spots else None
             own = next((n for n in every if spot and (int(spot[0] // TILE), int(spot[1] // TILE)) in every[n]), None)
             better = max(every, key=lambda n: (worth(n, part, act), n == most, len(every[n])))
@@ -137,6 +148,11 @@ def located(plan, area, parts, acts, apart=(), taken=()):
     doors = [spot_of(door) for door in root.get("Door List", ())]
     things = company.as_used(placed.standing(kept[f"{area}.git"], ground, store)[0])
     out, notes, rooms = [None] * len(parts), [], where(plan, area, ground, parts, acts, things)
+    halls = {}
+    if plan.land(area).set.interior and any(roomsense.numbers(words) for act in acts if act for words in (act.what, act.to, *act.stations)):  # also rooms beyond the one they are in: a patrol goes there
+        free = walk.Walk(kept[f"{area}.are"], plan.tileset(area), plan.haks(), kept[f"{area}.git"])
+        halls = {n: (free.somewhere(1, walk.ROOM, tiles) or [roomsense.middle(tiles)])[0] for n, (tiles, _) in plan.rooms_in(area, things).items()}
+    acts = [act._replace(what="", how="") if act and roomsense.numbers(act.what) else act for act in acts]  # the room is known now, and all of it is theirs
     for tiles in {frozenset(tiles): None for tiles in rooms}:
         those = [n for n, one in enumerate(rooms) if one == tiles]
         crowd = []
@@ -145,7 +161,7 @@ def located(plan, area, parts, acts, apart=(), taken=()):
             talks = part.does.talks or act is not None and act.do == "talk"
             for spot in part.wish.spots or (None,):
                 crowd.append(company.Someone(part.trade, act, 1 if part.wish.spots else part.wish.many, part.title, part.does.huddle, talks, spot))
-        found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, plan.land(area).set.interior)
+        found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, plan.land(area).set.interior, halls)
         notes += said
         for n in those:
             some = max(1, len(parts[n].wish.spots))
@@ -237,7 +253,7 @@ def chatty(part):
 
 def elsewhere(plan, area, act):
     """Another area that is meant with "in the inn", or None"""
-    if not act or not act.what or act.how not in ("in", "at", "inside", "outside") or not re.fullmatch(doing.FAR, act.what):
+    if not act or not act.what or act.how not in ("in", "at", "inside", "outside") or not re.fullmatch(doing.FAR, act.what) or roomsense.numbers(act.what):
         return None
     words = re.sub(r"(?<=[^s])s$", "", act.what)
     hits = [other for other in plan.drv.areas() if other != area and re.search(rf"\b{re.escape(words)}s?\b", str(plan.shown(other)).lower())]
@@ -269,10 +285,10 @@ def settle(plan, area, wishes):
     for n, part in enumerate(parts):  # the night may be in another area
         if part.does.night:
             away.setdefault(elsewhere(plan, area, part.does.night) or area, []).append(n)
-            if re.fullmatch(doing.FAR, part.does.night.what or "") and not elsewhere(plan, area, part.does.night) and part.does.night.what not in ("room", "hall", "bedroom", "kitchen"):
+            if re.fullmatch(doing.FAR, part.does.night.what or "") and not elsewhere(plan, area, part.does.night) and part.does.night.what not in ("room", "hall", "bedroom", "kitchen") and not roomsense.numbers(part.does.night.what):
                 notes.append(f"no area here is called {part.does.night.what!r}: {part.title} stays in this one at night")
     for other, those in away.items():
-        inside = [part.does.night._replace(what="") if other != area or re.fullmatch(doing.FAR, part.does.night.what or "") else part.does.night for part in (parts[n] for n in those)]
+        inside = [part.does.night._replace(what="") if other != area or re.fullmatch(doing.FAR, part.does.night.what or "") and not roomsense.numbers(part.does.night.what) else part.does.night for part in (parts[n] for n in those)]
         found, more = located(plan, other, [parts[n]._replace(wish=parts[n].wish._replace(spots=())) for n in those], inside, moved if other == area else (), taken if other == area else ())
         notes += more
         for n, places in zip(those, found):
