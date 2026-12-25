@@ -670,10 +670,10 @@ class Tests(unittest.TestCase):
         self.assertNotIn("a door is blocked", check)  # it has read that already
 
     def test_one_thing_that_doesnt_work_costs_only_itself(self):
-        it = self.make([[use("bad", a=1)]] * 4 + [[use("look", a=1)], [words("Done.")]])
+        it = self.make([[use("bad", a=1)]] * 3 + [[use("look", a=1)], [words("Done.")]])
         asyncio.run(it.work("build a cottage with a logbook and a ghost"))
         self.assertEqual([name for name, _ in self.tools.did], ["bad", "bad", "look"])  # it doesn't run in vain
-        self.assertIn("a logbook and a ghost", next(m["content"] for m in it.messages if m["content"].startswith("(Forget bad")))
+        self.assertRegex(next(m["content"] for m in it.messages if m["content"].startswith("NOT RUN AGAIN")), "This way is closed.*another tool.*a logbook and a ghost")
         heat = [one["options"].get("temperature", 0) for one in self.ollama.asked]
         self.assertGreater(heat[3], heat[0])
         it = self.make([[use("bad", a=1)], [use("open_module", a=1)], [use("bad", a=1)], [words("Done.")]])  # after something was changed it may work
@@ -681,7 +681,24 @@ class Tests(unittest.TestCase):
         self.assertEqual([name for name, _ in self.tools.did], ["bad", "open_module", "bad"])
         it = self.make([[use("bad", a=1)]] * 12)
         asyncio.run(it.work("a pond"))
-        self.assertEqual(len(self.ollama.asked), 8)  # and not for ever
+        self.assertEqual(([name for name, _ in self.tools.did], len(self.ollama.asked)), (["bad", "bad"], 4))  # and not for ever
+
+    def test_the_same_failure_gets_no_third_try(self):
+        """One popup was answered 55 times, for the same call was made 55 times, and each time it said the same. The answer counts the times before, and still says the same"""
+        class Counting(Toolset):
+            async def call_tool(self, name, args, **more):
+                answer = await super().call_tool(name, args, **more)
+                if name == "bad":
+                    answer.content[0].text = f"ValueError: No area {len(self.did)}.\n(This went wrong {len(self.did)} times before on this computer.)"
+                return answer
+        with mock.patch.object(sys.modules[__name__], "Toolset", Counting):
+            it = self.make([[use("bad", a=1)]] * 12)
+        asyncio.run(it.work("a pond"))
+        self.assertEqual([name for name, _ in self.tools.did], ["bad", "bad"])
+        self.assertRegex(" ".join(self.out.getvalue().split()), "Nothing was built. I stopped, for one thing failed again and again: .*The toolset says: No area")
+        it = self.make([[use("bad", a=1)], [use("open_module", a=1)]] * 9 + [[words("Done.")]])  # something else works each time: it gets one more try, and then no more
+        asyncio.run(it.work("a pond"))
+        self.assertEqual([name for name, _ in self.tools.did].count("bad"), 3)
 
     def test_a_place_that_was_only_named_gets_more_than_walls(self):
         for wish, more in (("a haunted cottage", True), ("just a haunted cottage", False), ("a cottage with " + "a bed and " * 9, False)):
@@ -882,6 +899,10 @@ class Tests(unittest.TestCase):
         asyncio.run(it.work("a hall"))
         self.assertEqual(([name for name, _ in self.tools.did].count("make_it"), len(asked), it.waiting), (2, 1, 7))
         self.assertIn("it failed 2 times", " ".join(self.out.getvalue().split()))
+        stopped = [(False, f"STOPPED at step 1 of 3, new area Hall: the save took {n} seconds. make_it(7) goes on with step 1, and leaves it out if it fails again.") for n in range(9)]
+        it, asked = self.shows_first([[use("new_area", a=1)], [words("A hall.")], [words("I see.")]], ["yes"] * 5, stopped)
+        asyncio.run(it.work("a hall"))
+        self.assertEqual([name for name, _ in self.tools.did].count("make_it"), 2)  # another number makes no other answer
 
     def test_a_long_speech_at_the_end_is_cut_short(self):
         """It described its finished hall for 48 seconds, and the program tells that itself"""
@@ -981,7 +1002,8 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.asked(["Is the moon too low?", "AT ONCE And the sun?"], [yes, yes])[1], ["make_person", "Yes", "Yes", "make_person"])
         self.assertEqual(self.asked(["Is the moon too low?", "Is the sun?"], [yes, yes])[1], ["make_person", "Yes", "make_person", "Yes", "make_person"])
         it, did = self.asked(["Is the moon too low?"] * 9, [yes] * 6)  # it never ends
-        self.assertEqual(did.count("make_person"), 1 + agent.TRIED)
+        self.assertEqual(did.count("make_person"), 2)
+        self.assertEqual(self.asked([f"Is moon {n} too low?" for n in "abcdefghi"], [yes] * 6)[1].count("make_person"), 1 + agent.TRIED)
         self.assertIn("make_person is NOT finished", it.messages[-2]["content"])
 
     def test_what_could_be_lost_is_for_the_user_to_say(self):

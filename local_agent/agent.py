@@ -81,6 +81,7 @@ SPEECH = 400            # characters: whoever built something and then talks lon
 WAITS = 1, 5, 15        # seconds before Ollama is asked once more when it broke off
 KNOWN = "What is known here about that"  # so the answer of a tool begins what the server found, when the same went wrong twice
 NUDGES, HARD = 2, 2    # so often it is told to go on. So many failures of a tool in a row, and it hears all about the tool
+COUNTS = re.compile(rf"\s*(?:\(This went wrong \d|{KNOWN}).*|(?<!step )(?<!\d)\d+", re.S)  # what changes in an answer though it says the same: numbers but those of steps, and what the server adds about the times before
 TAGS = re.compile(r"\b(?:tag|flag)(?:s|ged)?\b|#\d", re.I)
 FAST = re.compile(r"\b(fast mode|fast-mode|autopilot|auto pilot|quickly|as fast as|as quick(ly)? as|asap)\b", re.I)
 NOT_FAST = re.compile(r"\b(no|not|without|stop|end|leave|disable|off|don'?t)\b[^.,;!?]{0,20}\b(fast|autopilot|auto pilot|quickly)\b"
@@ -398,7 +399,9 @@ class Job:
         self.parts, self.alive, self.whole = parts, (*ALIVE, *alive), {*WHOLE_JOBS, *whole}  # parts, alive, whole: with those that the libraries add
         self.wishes, self.ran, self.did, self.put_off, self.failed, self.area, self.areas, self.checked = [wish], [], set(), [], {}, "", set(), False
         self.filled = False  # the program looked whether a place that shall be full is full now
-        self.in_vain, self.freed = {}, False  # in_vain: calls that failed, with what was said
+        self.in_vain, self.freed = {}, False  # in_vain: calls that failed since something new was built, with what was said
+        self.closed, self.refused = Counter(), 0  # closed: how often a call failed in the same way, whatever else was built meanwhile, refused: calls that were not run for that since then
+        self.refusal = "", ""  # the last of them: what it was to do, and why it doesn't work
         self.looked, self.mended = 0, 0  # looked: how often it saw what it made, mended: what it changed after the first time
         self.truth, self.after, self.lacked, self.there = closing.Truth(), Counter(), 0, ""  # there: who and what stands in the area now, after: {(tool, area): how often it ran after the check}, lacked: how many parts were missing then
         self.offered = {}  # {tool: the calls that its answers wrote out}
@@ -426,8 +429,11 @@ class Job:
         for hit in CALLS.finditer(text) if fine else ():
             self.offered.setdefault(hit[1], []).append(hit[0])
         self.mended += bool(self.looked and fine and name in self.whole)
+        if fine and name in self.whole:
+            self.refused = 0
         if not fine:
             self.in_vain.setdefault(json.dumps([name, args]), []).append(text)
+            self.closed[json.dumps([name, args]), COUNTS.sub("#", text)] += 1
         elif name in WHOLE_JOBS:  # now they may work
             self.in_vain.clear()
         if fine:
@@ -436,6 +442,12 @@ class Job:
                 self.area = str(area)
                 self.areas.add(self.area.lower())
         return self.failed[name]
+
+    def barred(self, name, args):
+        """-> what this call said when it failed for the second time, or "": it gets no third try. If something else was built since then it gets one, for now it may work, and no more"""
+        call = json.dumps([name, args])
+        before = self.in_vain.get(call, ())
+        return before[-1] if len(before) >= HARD else next((said for (one, said), many in self.closed.items() if one == call and many > HARD), "")
 
     def enough(self, name, args):
         """Whether this is more than the check asked for: a small model added eighteen people one by one, in seven minutes. What an answer itself wrote out is never too much, but only once:
@@ -590,6 +602,14 @@ class Agent:
         asks = closing.question(answer)
         return " ".join(filter(None, (job.truth.told(bool(self.waiting), [what.split(" (")[0] for what in job.missing()]) or ("" if asks else answer), asks)))
 
+    def gives_up(self, job, doing, why):
+        """The model wants the same again and again that has failed. The program ends the wish then, and says what stood in the way"""
+        why = closing.plain(re.sub(r"^(?:Error executing tool \w+: )?(?:\w+(?:Error|Problem): )?", "", why))[:300]
+        said = f"I stopped, for one thing failed again and again: {doing}. The toolset says: {why.rstrip('. ')}."
+        said = " ".join(filter(None, (self.ending(job, "") if job.did & BUILT else "Nothing was built.", said)))
+        self.messages.append({"role": "assistant", "content": said})
+        self.screen.answer(said)
+
     async def shown_all(self, job):
         """All of the wish is shown now. The program asks whether it shall be made, and makes it: no model has to think of that, or can decide it. -> is there more to do for the model?"""
         if not self.waiting or self.fast:
@@ -636,7 +656,7 @@ class Agent:
             if self.stop.is_set():
                 raise Stopped
             self.screen.did(fine, text)
-            same, was = 1 + same * (text == was), text
+            same, was = 1 + same * (COUNTS.sub("#", text) == was), COUNTS.sub("#", text)
             if fine or f"make_it({number}) goes on" not in text or HEARD in text or self.screen.lines or same >= HARD:  # the first area is never left out: it was tried sixty times
                 break
         failed = max(job.ran_now("make_it", {"number": number}, text, fine), 0 if fine else same)
@@ -745,15 +765,16 @@ class Agent:
         """A call. If the toolset asks something in the middle of it, nothing else runs before that is answered: the model chooses a button in a small question of its own, and the program
         presses it and lets the job go on. Small models repeated the job at such a window, until they gave up"""
         text, pictures, fine = await self.call(name, args)
-        told, first, tries, job = [], text, 0, True  # job: text is the answer of the call itself, not that of a button
+        told, first, tries, job, asked = [], text, 0, True, Counter()  # job: text is the answer of the call itself, not that of a button
         while (window := popup.read(text)) and len(told) < popup.MOST:
             button, why = await self.button_for(window, in_words(name, args if isinstance(args, dict) else {}, self.box.doing), wish, pictures)
             self.screen.note(f"  The toolset asks: {window.words[:200]}\n  {button}" + (f": {why}" if why else ""))
             told.append(f"The toolset asked: {window.words[:300]!r} and got {button!r}" + (f" ({why})" if why else ""))
+            asked[window.words] += 1
             cut_off = popup.CUT_OFF.search(text[:text.find("A WINDOW IS WAITING")]) if job else cut_off
             text, pictures, fine = await self.call("press_button", {"text": button})
             job = False
-            if cut_off and not popup.read(text) and name != "press_button" and len(window.buttons) > 1 and tries < TRIED:  # a mere message says why it doesn't work: that is for the model
+            if cut_off and not popup.read(text) and name != "press_button" and len(window.buttons) > 1 and tries < TRIED and asked[window.words] < HARD:  # the same question for the second time comes a third time, too. a mere message says why it doesn't work: that is for the model
                 tries, job = tries + 1, True
                 text, pictures, fine = await self.call(name, args)
         self.asks = popup.read(text)
@@ -1065,8 +1086,9 @@ class Agent:
                 words = in_words(name, args if isinstance(args, dict) else {}, self.box.doing)
                 self.screen.step(words)
                 self.screen.status(words)
-                if len(before := job.in_vain.get(json.dumps([name, args]), ())) > 1:  # small models try the same thing again and again, and in the end nothing more gets done
-                    text, new, fine = before[-1], [], False
+                if before := job.barred(name, args):  # small models try the same thing again and again, and in the end nothing more gets done
+                    text, new, fine = before, [], False
+                    job.refused, job.refusal = job.refused + 1, (words, before)
                 elif job.enough(name, args):
                     text, new, fine = "NOT RUN: what was missing came with your last call, and that is enough. Say in one sentence that you are done.", [], False
                 elif job.mended >= MENDS and name in job.whole and name != "save_module":
@@ -1084,9 +1106,10 @@ class Agent:
                     await self.until_stopped(self.page_opens(job.area))
                 if again and fine:
                     text += "\nThis is the same call with the same answer as before. Do something else, or ask the user."
-                elif len(before) > 1:
+                elif before:
                     call = next((hit[0] for hit in CALLS.finditer(text) if hit[1] in self.names and hit[1] != name), "")  # "press_button("Cancel") closes it"
-                    text = f"NOT RUN AGAIN: exactly this call failed twice. {f'Its answer named the way out. Call this now: {call}' if call else 'Change what its answer said, or leave this thing out and do the next part of the wish'}."
+                    text = f"NOT RUN AGAIN: exactly this call failed twice. {f'Its answer named the way out. Call this now: {call}' if call else 'This way is closed: change what its answer said, do it with another tool, or leave it out and do the next part of the wish'}. " + (
+                        f"Is nothing else left to do? Then say in one sentence what stands in the way. My wish: {' | '.join(job.wishes)}")
                 elif job.met[text] > 1 and (call := next((hit[0] for hit in CALLS.finditer(text) if hit[1] in self.names), "")):  # another call, and the same thing in its way
                     text += f"\nTHE SAME ANSWER AS BEFORE, so other words don't help. Call this now: {call}"
                 if hard and KNOWN not in text and "guide" in self.names:  # else the server looked it up already
@@ -1113,6 +1136,12 @@ class Agent:
             if said and job.put_off:  # without this, small models do the new wish and forget the step it interrupted
                 self.messages[-1]["content"] += "\n(Still not done from before: " + " | ".join(
                     brief(c["name"], c.get("arguments") or {}) for c in job.put_off) + ". Do that first, unless my words change it.)"
+            if job.refused >= HARD and not said:
+                self.gives_up(job, *job.refusal)
+                if await self.shown_all(job):
+                    job.refused = 0
+                    continue
+                return
             if again >= 3 and not job.freed:  # one thing that doesn't work is no reason to leave all others undone
                 job.freed, again, last = True, 0, None
                 self.screen.note(f"  Leaves this out: {words}")
