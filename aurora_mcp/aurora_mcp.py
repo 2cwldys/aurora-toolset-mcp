@@ -1106,7 +1106,7 @@ def color_chart(what: Literal["skin", "hair", "cloth", "leather", "tattoo", "met
 def new_area(name: str, tileset: str = "", width: int = 0, height: int = 0, rooms: str = "", mood: str = "", inside_of: str = ""):
     """Make a new area and save it. A clear name is enough: "Castle Dining Hall", "Village School", "Forest Cave". tileset ("Rural", "Castle Interior"; a wrong one lists
     them all), width and height in tiles of 10 m (2 to 32): leave out what the user didn't name. rooms plans an inside, with its furniture: "a royal dining hall with two thrones, a
-    kitchen", "a cave with five chambers, one large, a lake with a bridge, stairs down". mood gives light, fog, weather, music and sounds: "dark, blue mist, dripping water".
+    kitchen", "a cave with five chambers, a lake with a bridge, the last one is a prison, a chest in each". mood gives light, fog, weather, music and sounds: "dark, blue mist, dripping water".
     inside_of makes what lies behind a door, a cave mouth or stairs, linked both ways: "millbrook > Cave at 3, 4", "old_mine > Stairs Down". The rest then comes by
     itself: give only what shall be different."""
     if session is None:

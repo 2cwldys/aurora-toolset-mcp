@@ -123,6 +123,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"The first is a kitchen, the last a treasury" hardly ever comes out in a plan with ten rooms** (`rooms.py`): which one is the last is known only when all passages are there, and one plan in ninety
+  has both by chance. Rooms on the same ground trade their places (`Draft.trade`), and stairs count when the plans are compared. If no plan has it, that is told.
+- **An altar in the last chamber makes a temple of the whole keep** (`interiors.py`): what the rooms without a name are was read from all of the words. Now only what is said about the whole place
+  counts there (`Kind.whole`), and what is said about one room tells what that one is (`HINTS`): with a throne it is the throne room.
+- **"Two guards in the last chamber" makes one more chamber, and no guards** (`rooms.py`): every word for a room counted as a room to be built, also in "in each chamber", "in the kitchen" and "from
+  chamber to chamber", and what should be there was lost without a word. `phrases.py` first says which room a part is about, and what nobody can place is told. Tests:
+  `test_a_place_in_the_words_is_no_room_more`, `test_everything_comes_into_the_room_it_was_said_for`.
 - **What one sentence set is gone after the next** (`grading.py`, `rising.py`): the last chamber was made for level 8, and "one more trap in each room", without a level, made it as easy as the others
   again. What a sentence decides about a part of an area is written down with the area, and a later sentence that doesn't speak of it keeps it.
 - **"More dangerous" doubled the loot** (`grading.py`): "more" was read as "more loot", whatever stood behind it. A word that only says how much belongs to the word behind it: read both together.

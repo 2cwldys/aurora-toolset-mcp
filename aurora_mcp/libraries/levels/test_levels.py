@@ -72,7 +72,7 @@ def keep():
     """For kept results: the keep of the small game, whose rooms are furnished, with the tables and the things of this one, and with chests that can be opened"""
     import test_smallgame
     small = test_smallgame.world()
-    own = {name: data for name, data in world().files.items() if name.endswith((".2da", ".nss", ".uti")) and name != "surfacemat.2da" or name == "itempalstd.itp"}
+    own = {name: data for name, data in world().files.items() if name.endswith((".2da", ".nss", ".uti")) and name not in ("surfacemat.2da", "classes.2da") or name == "itempalstd.itp"}
     boxes = {}
     for name in ("plc_chest1.utp", "plc_barrel.utp"):
         fields = load_gff(small.files[name])[0]
