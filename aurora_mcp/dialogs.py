@@ -197,11 +197,13 @@ FIRST = 0xE000  # these stand for what was said, while the rest of the sentence 
 
 def spoken(sentence, said):
     """The sentence with a mark in place of what somebody says in it, so that "says 'Come in, a bed is by the fire'" isn't read as a place or a thing. said: the list that gets it"""
-    def mark(texts):
+    def mark(hit, texts, at):
         said.append(texts)
-        return f" {chr(FIRST + len(said) - 1)} "
-    out = SPEAKS.sub(lambda hit: mark([whole(next(filter(None, one))) for one in re.findall(QUOTED, hit[1])]), str(sentence))
-    return out if out != sentence else BARE.sub(lambda hit: mark([whole(hit[1] or hit[2], bool(hit[1]))]), out, count=1)
+        one = re.search(r"\b(?:he|she)\b", hit.string[hit.start():hit.start(at)], re.I)  # "She says ..." stays, for that is all there is to know that Bess is a woman
+        joint = "" if not one or hit.string[:hit.start()].rstrip()[-1:] in ("", ".", ";", "!", "?", "\n") else ","
+        return f"{joint} {one[0].lower() + ' ' if one else ''}{chr(FIRST + len(said) - 1)} "
+    out = SPEAKS.sub(lambda hit: mark(hit, [whole(next(filter(None, one))) for one in re.findall(QUOTED, hit[1])], 1), str(sentence))
+    return out if out != sentence else BARE.sub(lambda hit: mark(hit, [whole(hit[1] or hit[2], bool(hit[1]))], 1 if hit[1] else 2), out, count=1)
 
 
 def whole(said, greeting=False):
