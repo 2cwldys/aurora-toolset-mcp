@@ -16,7 +16,7 @@ import rulebook
 import store
 import tilebook
 import whole
-from module_check import load_gff, packed
+from module_check import load_gff, packed, read_module
 from rehearsal import Rehearsal
 
 KINDS = (*parcel.PARTS, *parcel.CODE, "are", "git", "gic")
@@ -87,10 +87,10 @@ def alike(mine, theirs, name):
         return False
 
 
-def free(stem, taken):
-    """Another name, just as long: so it also fits into a compiled script"""
+def free(stem, taken, fits=lambda new: False):
+    """Another name, just as long: so it also fits into a compiled script. fits(new): whether one that is taken holds the very same"""
     for tail in (*LETTERS, *(a + b for a in "_" + LETTERS for b in LETTERS)):
-        if len(tail) <= len(stem) - (len(stem) > 1) and (new := stem[:-len(tail)] + tail) not in taken:
+        if len(tail) <= len(stem) - (len(stem) > 1) and ((new := stem[:-len(tail)] + tail) not in taken or fits(new)):
             return new
     raise ValueError(f"No free name was found for {stem}. Nothing was brought.")
 
@@ -204,21 +204,28 @@ def renamed(value, new):
     return hit
 
 
-def settled(some, there):
+def settled(some, there, module):
     """Finds names for all of it that don't take the place of anything else -> ({file: bytes}, {old name: new one}, [files that are there already just so], [what to look at])"""
-    names, new = Names(some), {}
-    taken = {name.rpartition(".")[0] for name in (*there, *some, *tilebook.base())}
+    names = Names(some)
+    stems, taken = {name.rpartition(".")[0] for name in some}, {name.rpartition(".")[0] for name in (*there, *some, *tilebook.base())}
+    before = {one[1]: name.rpartition(".")[0] for name, data in there.items() if (one := footprint.origin(data)) and one[0] == footprint.said(module)}  # what came from there an earlier time keeps its name
+    new = {old: now for old, now in before.items() if old in stems and now != old and len(now) == len(old)}
+    known = {*new}
     while True:
         out = names.all(new)
         back = {one: old for old, one in new.items()}
-        clash = {back.get(stem, stem) for name, data in out.items() for stem in [name.rpartition(".")[0]] if name in there and stem not in back and not alike(there[name], data, name)
+        clash = {back.get(stem, stem) for name, data in out.items() for stem in [name.rpartition(".")[0]] if name in there and not alike(there[name], data, name)
                  and not (name.endswith(".ncs") and f"{stem}.nss" in out and f"{stem}.nss" in there)}  # its text says whether it is the same
-        clash |= {name[:-4] for name in some if name[-4:] == ".ncs" and name[:-4] not in new and name not in out and name in there}  # it has to be compiled, over one that is there
+        clash |= {name[:-4] for name in some if name[-4:] == ".ncs" and (now := f"{new.get(name[:-4], name[:-4])}.ncs") not in out and now in there and not alike(there.get(f"{now[:-4]}.nss", b""), out[f"{now[:-4]}.nss"], ".nss")}
         if not clash:
-            same = [name for name in out if name in there]
-            return {name: data for name, data in out.items() if name not in there}, new, same, names.told
-        for stem in sorted(clash):
-            new[stem] = free(stem, taken)
+            return {name: data for name, data in out.items() if name not in there}, new, [name for name in out if name in there], names.told
+        for stem in sorted(clash - known or clash):  # those that others speak of first: with the right names in them, what came earlier may be the same after all
+
+            def fits(now, stem=stem):
+                return stem not in known and any(name.rpartition(".")[0] == now for name in there) and all(
+                    name in there and alike(there[name], data, name) for name, data in names.all({**new, stem: now}).items() if name.rpartition(".")[0] == now)
+            new[stem] = free(stem, taken, fits)
+            known.discard(stem)
             taken.add(new[stem])
 
 
@@ -361,16 +368,30 @@ def cells(shelf, table, number):
 # ---- all of it ------------------------------------------------------------------------------------------------------------------
 def bring(what, mine, haks=()):
     """what: see source, mine: {file: bytes} of the open module, haks: its haks -> Brought. Raises ValueError if it can't be, and then nothing is changed"""
-    name, theirs, names = source(what)
+    return fit(*source(what), mine, haks)
+
+
+def unpacked(path, mine, haks=()):
+    """All that an .erf holds, the same way"""
+    held = {name.lower(): data for name, data in read_module(path).items()}
+    names = [name for name in held if name not in parcel.BOUND and name.rpartition(".")[2] in KINDS]
+    if not names:
+        raise ValueError(f"{path.name} holds no areas, people, things or scripts. Nothing was brought.")
+    return fit(path.stem, held, names, mine, haks)
+
+
+def fit(name, theirs, names, mine, haks=()):
+    """What is named of the files of another module, as it fits into this one"""
     mine, open_ = {one.lower(): data for one, data in mine.items()}, []
     some = parcel.chosen(names, theirs, open_)
     hints = in_haks(some, theirs, haks)
     stayed = left_behind(some, theirs)
-    fit, said = fitted(some, theirs, mine)
-    new, others, same, unsure = settled(fit, mine)
+    ready, said = fitted(some, theirs, mine)
+    new, others, same, unsure = settled(ready, mine, name)
     if not new:
         raise ValueError(f"All of it is in this module already, just as in {name}: {parcel.told(some)}. Nothing was brought.")
-    new = {one: footprint.from_module(one, data, name) for one, data in new.items()}
+    back = {one: old for old, one in others.items()}
+    new = {one: footprint.from_module(one, data, name, back.get(stem, stem)) for one, data in new.items() for stem in [one.rpartition(".")[0]]}
     out = [f"From {name}, with all that hangs on it: {len(new)} files. {parcel.told(new)}."]
     if others:
         out.append(f"This module has others of the same name, so these are called: {some_of([f'{old} now {one}' for old, one in others.items()], 12)}.")

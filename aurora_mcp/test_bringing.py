@@ -144,6 +144,17 @@ class Brings(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "All of it is in this module already, just as in Chapter9: .*Nothing was brought"):
             self.bring()
 
+    def test_what_came_under_another_name_is_known_the_next_time(self):
+        self.mine |= {"mill.are": file("ARE", Name=text("Mill of mine")), "mill.git": file("GIT"), "bob.utc": file("UTC", FirstName=text("Bobby")), "bob_talk.dlg": file("DLG"), "mill_next.nss": b"void main() { int n; }", "mill_next.ncs": b"NCS"}
+        self.mine |= self.bring()
+        with self.assertRaisesRegex(ValueError, "All of it is in this module already"):
+            self.bring()
+        self.assertEqual([*self.bring("Chapter9 > Mill Cellar")], ["cellar.are", "cellar.git"])
+        fields, kind = load_gff(self.mine["bo2.utc"])
+        fields["FirstName"] = text("Robert")  # the user made him their own
+        self.mine["bo2.utc"] = packed(fields, kind)
+        self.assertEqual([*self.bring("Chapter9 > bob.utc")], ["bo3.utc"])
+
     def test_a_script_that_means_two_things_is_compiled_anew(self):
         self.theirs["mill_enter.nss"] = ENTER.replace('GetObjectByTag("WELL")', 'GetObjectByTag("bob")').encode()
         self.theirs["mill_enter.ncs"] = compiled("mill_next", "Bob", "bob")
@@ -197,10 +208,10 @@ class Brings(unittest.TestCase):
 
     def test_each_file_says_where_it_came_from_and_gets_no_line_of_ours(self):
         files = self.bring()
-        self.assertEqual({footprint.origin(files[one]) for one in ("mill.are", "bob.utc", "mill_enter.nss")}, {"Chapter9"})
-        self.assertRegex(str(self.fields("bob.utc")["Comment"]), r"^a miller\r\nBrought from Chapter9 \| [\d-]+$")
+        self.assertEqual({footprint.origin(files[one]) for one in ("mill.are", "bob.utc", "mill_enter.nss")}, {("Chapter9", "mill"), ("Chapter9", "bob"), ("Chapter9", "mill_enter")})
+        self.assertRegex(str(self.fields("bob.utc")["Comment"]), r"^a miller\r\nBrought from Chapter9 > bob \| [\d-]+$")
         self.assertEqual(footprint.marked(files, again=True), files)
-        self.assertEqual(footprint.from_module("bob.utc", files["bob.utc"], "Another"), files["bob.utc"])
+        self.assertEqual(footprint.from_module("bob.utc", files["bob.utc"], "Another", "bob"), files["bob.utc"])
 
     def test_names_are_free_and_as_long_as_before(self):
         self.assertEqual([bringing.free(*one) for one in (("mill", ()), ("mill", {"mil2", "mil3"}), ("a", {"2"}))], ["mil2", "mil4", "3"])

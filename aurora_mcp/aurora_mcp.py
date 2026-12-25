@@ -38,6 +38,7 @@ import allowed
 if os.environ.get(allowed.TRIAL):
     allowed.trial_only(os.environ[allowed.TRIAL])  # before anything else can write
 import brief
+import bringing
 import browser
 import colors
 import compiler
@@ -1929,11 +1930,11 @@ def list_custom_content() -> str:
 
 
 @tool
-def install_custom_content(source: str, into_module: bool = False) -> str:
-    """Copy .hak, .tlk, .erf and .bmu files from a folder, .zip or file the user named into the game's folders. Never
-    overwrites. Then add_haks. into_module: what an .erf holds comes into the open one, too.
+def install_custom_content(source: str, into_module: bool = False):
+    """Copy .hak, .tlk, .erf and .bmu from a folder, .zip or file the user named into the game's folders. Then add_haks.
+    into_module: what an .erf holds comes into the module, too.
 
-    Nothing that is in the module is replaced. With into_module the name of one in the erf folder is enough.
+    A file that is there is never overwritten. Nothing that is in the module is replaced: what has the same name but is something else comes under a free one. With into_module the name of one in the erf folder is enough.
     A .tlk is chosen in Module Properties."""
     path = content.destination("x.erf") / Path(source).name if into_module else None
     said = "" if path and path.is_file() and Path(source).name == source else json.dumps(content.install(source))
@@ -1941,14 +1942,18 @@ def install_custom_content(source: str, into_module: bool = False) -> str:
         return said
     if path.suffix.lower() != ".erf" or not path.is_file():
         raise ToolError(f"Only an .erf goes into a module by itself; for haks: add_haks. {said}")
-    new, clash = parcel.new_of(path, own_files())
-    if new:
-        jobs().imported(new, DATA / "import", replace=False)
-    there = own_files()
-    lost = [name for name in new if name not in there]
-    loose = [name[:-4] for name in new if name.endswith(".nss") and f"{name[:-4]}.ncs" not in there]
-    return "\n".join(filter(None, [said, f"Now in the module: {len(new) - len(lost)} files of {path.name}. {parcel.told(new)}.", f"NOT there: {', '.join(lost)}. Look." if lost else "",
-                                    f"Left as they were, for the module has others of that name: {', '.join(clash)}." if clash else "", f"Scripts to compile: {', '.join(loose)}." if loose else ""]))
+    return brought_over(bringing.unpacked(path, own_files(), module_haks()), said)
+
+
+def brought_over(made, said=""):
+    """What comes from another module goes into the open one, as bringing.py fitted it -> the answer"""
+    work = jobs()
+    plan = work.plan()
+    plan.drv.check.kept |= made.files
+    told = work.brought(plan, made.areas[0] if made.areas else "", signed=True)
+    if made.compile and not isinstance(session, rehearsal.OnStage):  # on the stage they come without a compiled form, so make_it does this step here
+        told += scripts_made({name: made.files[f"{name}.nss"].decode("cp1252", "replace").replace("\r\n", "\n") for name in made.compile})
+    return shown("\n".join(filter(None, [said, *made.said, *told])))
 
 
 @tool
@@ -1967,12 +1972,17 @@ def read_2da(table: str, contains: str = "", rows: list[int] | None = None, colu
 
 
 @tool
-def store(do: Literal["look", "add", "clear"], what: str = "", keep: bool = False) -> str:
-    """See how OTHER modules, haks, .erf, .2da, .tlk do it. add: a name ("Chapter1"), file or folder. look: words, then a NUMBER from
-    the answer: a door, its scripts, their variables. clear: one or "everything", only if the user asks.
+def store(do: Literal["look", "add", "bring", "clear"], what: str = "", keep: bool = False):
+    """See how OTHER modules, haks, .erf, .2da, .tlk do it. add: "Chapter1", file or folder. look: words, then a NUMBER of the
+    answer. bring "Chapter1 > Old Mill": areas, people, scripts into this module. clear: only if asked.
 
     look "Chapter1 > lever door": only in that one; without words: what is in the store. "NUMBER:60" goes on at line 60. keep: a copy, too, for a file that will go away.
-    Only an index is kept, in workspace/store: clear never touches the files themselves. What others made is for looking and learning."""
+    bring: also a NUMBER, or several, "Chapter1 > Old Mill, Bob". All that hangs on them comes along: blueprints, talks, scripts. It is shown first, and a wish goes on with it.
+    What others made stays theirs: name the source to the user. clear: one or "everything". Only an index is kept, in workspace/store: clear never touches the files themselves."""
+    if do == "bring":
+        if not its_module():
+            raise ToolError("Open the module first that it shall come into: open_module.")
+        return brought_over(bringing.bring(what, own_files(), module_haks()))
     return storage.add(what, keep) if do == "add" else storage.clear(what) if do == "clear" else storage.look(what)
 
 
@@ -2004,9 +2014,9 @@ def check_haks(hak: str | None = None) -> str:
 @tool
 def merge_2da(tables: list[str], hak: str, haks: list[str] | None = None) -> str:
     """Make one table out of the versions of several haks, so that the rows of all of them count, and put it into a hak of your own. Without haks: those of
-    the open module, the highest first, which also wins where two change the same cell. Says which rows clash. Then add_haks([hak], on_top=True).
+    the open module, the highest first, which also wins where two change the same cell. Then add_haks([hak], on_top=True).
 
-    Example: merge_2da(["appearance", "placeables"], "my_merged")."""
+    It says which rows clash. Example: merge_2da(["appearance", "placeables"], "my_merged")."""
     order = [hakbox.hak_path(h).stem for h in haks or module_haks()]
     mine = hakbox.hak_path(hak).stem
     shelf = rulebook.Shelf([h for h in order if h != mine])  # the merged one of last time is made new, not merged again
@@ -2027,8 +2037,8 @@ class Row(TypedDict):
 @tool
 def change_2da(table: str, changes: list[Row], hak: str) -> str:
     """Change rows of a .2da table or add new ones, and put the whole table into a hak of your own; read guide('haks') first. It starts from the version
-    the module uses now, so nothing of its haks is lost. A hak made by someone else is never changed: give a new name, then add_haks puts it into the
-    module. Example: change_2da("appearance", [{"row": "new", "copy_of": 6, "set": {"LABEL": "Frost_Giant_King", "WALKDIST": 1.8}}], "my_rules")."""
+    the module uses now, so nothing of its haks is lost. A hak of others is never changed: give a new name, then add_haks.
+    Example: change_2da("appearance", [{"row": "new", "copy_of": 6, "set": {"LABEL": "Frost_Giant_King", "WALKDIST": 1.8}}], "my_rules")."""
     found, origin = hakbox.read_table(table, module_haks())
     name = hakbox.table_name(table)
     mine = hakbox.files_of(hakbox.hak_path(hak), missing=())
@@ -2041,10 +2051,10 @@ def change_2da(table: str, changes: list[Row], hak: str) -> str:
 
 @tool
 def make_hak(hak: str, files: list[str] | None = None, remove: list[str] | None = None) -> str:
-    """Make a hak of your own, or add and remove files in one you made. files: full paths of files or folders, or a file of another installed hak as
-    "other_hak > plc_x01.mdl" (ask the user whether its maker allows that). A hak made by someone else is never changed. Then add_haks.
-    hak="mill.erf" with names of areas or people: parts for another module.
+    """Make a hak of your own, or change one you made. files: full paths of files or folders, or "other_hak > plc_x01.mdl"
+    (ask the user whether its maker allows that). Then add_haks. hak="mill.erf" with names of areas or people: parts for another module.
 
+    A hak made by someone else is never changed.
     hak="mill.erf": instead an .erf for other modules, files: names of areas, people, things or scripts of this one; all that belongs to them comes along."""
     if hak.lower().endswith(".erf"):
         return parcel.write(hak, files or [], own_files(), module_haks())
@@ -3213,6 +3223,7 @@ NEW = {"new_area", "furnish", "shape_terrain", "place", "make_person", "make_thi
 ALONG = {"set_properties", "write_conversation", "link_areas"}  # nobody has to see these first: they only join a wish that they are about
 THERE = {"area_map", "where_fits", "review_area", "inspect_module", "read_fields", "find_blueprints", "list_door_slots", "inspect_monsters", "verify_object", "verify_creature", "verify_transitions",
          "verify_terrain", "verify_field", "verify_loot"}  # they see what is only shown so far, too
+BRINGS = {"store": ("do", "bring"), "install_custom_content": ("into_module", True)}  # new only with this argument
 wish = None         # the rehearsal.Rehearsal of what the user has not said yes to yet
 agreed_until = 0.0  # so long their yes counts for what else belongs to it
 stopped = 0         # the number of a wish that stopped halfway: the user said yes to the rest of it, so that may be done in any way
@@ -3316,6 +3327,11 @@ def replayed(one, steps, tell=0):
     return rehearsal.News(tuple(dict.fromkeys(areas)), tuple(dict.fromkeys(looks)), *some), said, first or {}
 
 
+def is_new(name, given):
+    """Whether this call makes something that nobody has seen"""
+    return name in NEW or name in BRINGS and given.get(BRINGS[name][0]) == BRINGS[name][1]
+
+
 def shown_first(name, given, do):
     """Something new is played through and shown, but not made yet -> the answer. None: it is made at once, for nobody has to see it first, the user has said yes, or they want no previews.
     One yes counts for a whole wish: what comes after its first step joins it, and tools that only look see it as if it was there. do: does it in earnest"""
@@ -3330,7 +3346,7 @@ def shown_first(name, given, do):
         return [note + answer[0], *answer[1:]] if isinstance(answer, list) else note + answer
     if one and name == "add_haks" and {str(hak).lower().removesuffix(".hak") for hak in given.get("haks") or ()} <= one.its_haks():
         return f"Nothing to do: make_it({one.number}) brings that hak into the module by itself, after the user's yes."
-    if given.get("plan_only") or not (name in NEW or own and own.sees or one and (name in ALONG or own and own.tags)):
+    if given.get("plan_only") or not (is_new(name, given) or own and own.sees or one and (name in ALONG or own and own.tags)):
         return None
     if not (its_module() or name in FOR_HAK or own and own.in_hak):
         return None  # the tool itself says which module to open

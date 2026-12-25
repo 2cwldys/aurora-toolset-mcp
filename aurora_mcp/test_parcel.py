@@ -56,8 +56,6 @@ class Parcel(unittest.TestCase):
         self.assertEqual(read_module(self.dir / "mill.erf")["bob.utc"], self.files["bob.utc"])
         with self.assertRaisesRegex(ValueError, "there already"):
             parcel.write("mill", ["ann"], self.files)
-        new, clash = parcel.new_of(self.dir / "mill.erf", {"mill.git": b"another", "bob.utc": self.files["bob.utc"]})
-        self.assertEqual((sorted(new), clash), (["bob_talk.dlg", "mill_enter.ncs", "mill_enter.nss"], ["mill.git"]))
 
 
 if __name__ == "__main__":

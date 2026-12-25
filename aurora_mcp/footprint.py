@@ -12,7 +12,7 @@ import settings
 NOTES = Path(__file__).resolve().parents[1] / "patchnotes"
 LINE = re.compile(r"\s*Aurora toolset MCP(?:, update \d+)?(?: \| [\w ]+? \d[\d.]*)? \| \d{4}-\d\d-\d\d")
 SIGN = b"Aurora toolset MCP"
-ORIGIN = re.compile(r"Brought from ([^\r\n|]{1,60}) \| \d{4}-\d\d-\d\d")  # in what came from another module, which others may have made: it never gets a line of ours
+ORIGIN = re.compile(r"Brought from ([^\r\n|>]{1,60}) > ([\w.]{1,20}) \| \d{4}-\d\d-\d\d")  # in what came from another module, which others may have made: it never gets a line of ours
 FIELDS = "Comment", "Comments"  # of blueprints, of areas
 settings.KNOWN["version line"] = ({"on": "a short line in the comment of what is made or changed: the update, the library and the day", "off": "nothing is written there"}, "Seeing later which version made something")
 working = [""]  # "weapons 1.0" while a library works, the last one counts
@@ -90,16 +90,21 @@ def marked(files, again=False):
 
 
 def origin(data):
-    """The name of the module that a file was brought from, or """""
+    """(the module that a file was brought from, its name there), or None"""
     hit = ORIGIN.search(data.decode("cp1252", "replace")) if b"Brought from " in data else None
-    return hit[1] if hit else ""
+    return (hit[1], hit[2]) if hit else None
 
 
-def from_module(name, data, module):
-    """The same file with a note of where it came from: whoever publishes the module has to know. The first note stays"""
+def said(module):
+    """The name of a module as it stands in a note"""
+    return re.sub(r"[^ -=?-{}~]", "", module)[:60].strip() or "another module"
+
+
+def from_module(name, data, module, old):
+    """The same file with a note of where it came from: whoever publishes the module has to know. old: its name there. The first note stays"""
     if origin(data) or name[-4:-2] != ".u" and name[-4:] not in (".are", ".nss"):
         return data
-    now = f"Brought from {re.sub(r'[^ -{}~]', '', module)[:60] or 'another module'} | {time.strftime('%Y-%m-%d')}"
+    now = f"Brought from {said(module)} > {old} | {time.strftime('%Y-%m-%d')}"
     return data.rstrip() + f"\r\n\r\n// {now}\r\n".encode("ascii") if name.endswith(".nss") else noted(data, now, "Comments" if name.endswith(".are") else "Comment")
 
 

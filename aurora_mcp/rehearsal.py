@@ -188,6 +188,8 @@ def in_short(tool, given):
     what = next((str(given[key]) for key in ("who", "what", "name", "area", "title", "base") if isinstance(given.get(key), str) and given[key].strip()), "")
     if tool == "place":
         what = ", ".join(str(thing.get("what")) for thing in given.get("things") or ())
+    if tool in ("store", "install_custom_content"):  # only what comes out of another module is a step
+        return f"bring {' '.join(str(given.get('what') or given.get('source')).split())[:87]}"
     if tool in ("make_person", "make_thing") and given.get("name"):
         what = f"{given['name']}, {what}"
     what, area = " ".join(re.sub(r"[\n;]+", ", ", what).split()), given.get("area") or given.get("speaker") or ""

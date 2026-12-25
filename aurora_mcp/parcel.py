@@ -7,7 +7,6 @@ from nwn import erf, gff
 from nwn.types import FileMagic
 
 import content
-import footprint
 import store
 from module_check import load_gff, read_module
 
@@ -139,11 +138,3 @@ def write(name, names, files, haks=()):
     finally:
         partial.unlink(missing_ok=True)
     return f"Made {path} with {len(some)} files. {told(some)}." + unsure(open_) + (f" Another module needs these haks for it, too: {', '.join(haks)}." if haks else "") + " There: install_custom_content(\"" + path.name + "\", into_module=True)."
-
-
-def new_of(path, files):
-    """-> ({file: bytes} that the module lacks, [files that it has with other content, which stay as they are])"""
-    held = {name: data for name, data in read_module(path).items() if name not in BOUND and name.rpartition(".")[2] in (*PARTS, *CODE, "are", "git", "gic")}
-    clash = [name for name, data in held.items() if name in files and not footprint.same(files[name], data)]
-    areas = {name.rpartition(".")[0] for name in clash if name.endswith((".are", ".git", ".gic"))}  # half an area is none
-    return {name: data for name, data in held.items() if name not in files and not (name.endswith((".are", ".git", ".gic")) and name.rpartition(".")[0] in areas)}, sorted(clash)
