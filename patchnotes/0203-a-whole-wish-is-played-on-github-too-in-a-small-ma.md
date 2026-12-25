@@ -1,6 +1,6 @@
-# Update 231: A whole wish is played on GitHub, too, in a small made-up game
+# Update 203: A whole wish is played on GitHub, too, in a small made-up game
 
-2026-12-25 · follows [update 230](0230-each-pull-request-is-asked-does-it-keep-the-rule-o.md)
+2026-12-25 · follows [update 202](0202-each-pull-request-is-asked-does-it-keep-the-rule-o.md)
 
 ## What changed
 
