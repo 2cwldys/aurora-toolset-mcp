@@ -120,6 +120,9 @@ class Words(unittest.TestCase):
         self.assertEqual(self.understood("a guard who patrols between the well and the gate")[2].day.stations, ("well", "gate"))
         self.assertEqual(self.understood("a guard who walks from the gate to the well, then to the stables")[2].day.stations, ("gate", "well", "stables"))
         self.assertEqual(self.understood("a guard who patrols between Old Oak and the well", "Old Oak")[2].day.stations, ("old oak", "well"))
+        for sentence, stations in (("a guard who patrols from room 2 to room 3&6", (2, 3, 6)), ("a guard who patrols room 2+3+4", (2, 3, 4)), ("a guard who patrols through room 2+3", (2, 3))):
+            rest, act, does = self.understood(sentence)
+            self.assertEqual((rest, act, does.day.stations), ("a guard", ("patrol", "", ""), tuple(f"room {n}" for n in stations)), sentence)
         rest, act, does = self.understood("a blacksmith who works at the forge by day and drinks in the inn at night")
         self.assertEqual((rest, act, tuple(does.night)[:3]), ("a blacksmith", ("work", "at", "forge"), ("drink", "in", "inn")))
         rest, act, does = self.understood("by day he guards the gate, at night he sleeps in the barracks")
@@ -424,6 +427,9 @@ class Places(World):
         walker = str(self.people()[-1][0]["Tag"])
         walks = [room(spot) for tag, spot in sorted(self.waypoints().items()) if tag.startswith(f"WP_{walker}_")]
         self.assertEqual(walks, [one, three], said)  # there and back, and not around in one of them
+        self.settle(plan, area, (f"a guard who patrols room {one}+{two}+{three}", "guard", 1, "Rounder"))
+        rounder = str(self.people()[-1][0]["Tag"])
+        self.assertEqual([room(spot) for tag, spot in sorted(self.waypoints().items()) if tag.startswith(f"WP_{rounder}_")], [one, two, three])
 
     def test_a_seat_that_is_taken_stays_taken(self):
         plan, area, layout, _ = self.hall()
