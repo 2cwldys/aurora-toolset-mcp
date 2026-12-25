@@ -693,7 +693,7 @@ class Parity(unittest.TestCase):
                              ("a guard who always says hello and never leaves his post", None), ("put a picture on the wall and close the door", None), ("a knight on open ground with a pack of wolves", None),
                              ("a merchant who sells swords", "windows"), ("a quest about a lost ring", "windows"), ("sharpen the faces of the monsters", "models"), ("the house needs better textures", "models"),
                              ("a custom monster with a human head", "models"), ("change the script of the door", "scripts"), ("is everything saved?", "checks"), ("use the CEP", "haks"),
-                             ("my own race, half dragon", "haks"), ("a tavern built into the cliff", "tilesets"), ("bigger shoulder plates for the knight", "looks"), ("pack it for my players", "players"),
+                             ("my own race, half dragon", "rules"), ("a spell that throws a ball of ice", "rules"), ("make me a new prestige class", "rules"), ("a tavern built into the cliff", "tilesets"), ("bigger shoulder plates for the knight", "looks"), ("pack it for my players", "players"),
                              ("take a screenshot of the village", "keep"), ("don't open the browser any more", "keep")):
             self.assertEqual(self.box().heard(words), [group] if group else [], words)
 

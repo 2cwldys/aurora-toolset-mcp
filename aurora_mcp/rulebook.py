@@ -29,15 +29,15 @@ OWN_TEXT = 0x1000000  # numbers from here on are texts of the module's own .tlk
 
 
 class Shelf:
-    """The files of some haks, the first one first, and below them the game's"""
-    def __init__(self, haks=()):
+    """The files of some haks, the first one first, and below them the game's. module: names of the files in the module, which a table may speak of, too"""
+    def __init__(self, haks=(), module=()):
         self.haks, self.game, self.tables, self.archives = [h.lower().removesuffix(".hak") for h in haks], base(), {}, {}
         for hak in self.haks:
             if (path := hakbox.hak_path(hak)).is_file():
                 self.archives[hak] = erf.Reader(io.BytesIO(path.read_bytes()) if path.stat().st_size < 3e8 else path.open("rb"))
         self.names = {hak: {n.lower(): n for n in archive.filenames} for hak, archive in self.archives.items()}
         self.endings = defaultdict(set)
-        for names in (self.game, *self.names.values()):
+        for names in (self.game, *self.names.values(), module):
             for name in names:
                 stem, _, ending = name.lower().rpartition(".")
                 self.endings[stem].add(ending)

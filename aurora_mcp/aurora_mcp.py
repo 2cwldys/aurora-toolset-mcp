@@ -29,10 +29,11 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.resolve import Elicit, Resolve
 from mcp_types import ClientCapabilities, ElicitationCapability
 import find_game  # noqa: F401  must come before nwn.environ is used
-from nwn import environ
+from nwn import environ, gff
 
 import allowed
 import ambience
+import ancestry
 import brief
 import browser
 import colors
@@ -54,7 +55,9 @@ import modelbox
 import monsters
 import newmodule
 import online
+import owntext
 import palette
+import parcel
 import people
 import pitfalls
 import plans
@@ -65,13 +68,16 @@ import popups
 import preview as pictures_of
 import reference
 import release
+import rulebench
 import rulebook
+import rules
 import scenes
 import seen
 import settings
 import sharper
 import smithy
 import soundbook
+import spellbook
 import swatchbook
 import tailor
 import tilebook
@@ -95,7 +101,7 @@ tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 Topic = Literal["start", "windows", "terrain", "areas", "caves", "rooms", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module",
-                "conversations", "custom_content", "tilesets", "haks", "things", "models", "sounds", "scripts", "nwscript", "events", "recipes", "pitfalls"]
+                "conversations", "custom_content", "tilesets", "haks", "things", "models", "sounds", "scripts", "nwscript", "events", "spells", "rules", "recipes", "pitfalls"]
 GUIDES = get_args(Topic)
 Point = tuple[int, int]
 
@@ -1136,6 +1142,24 @@ def make_script(name: str, code: str):
     return shown(f"{told[0]}\nSaved. {verify_script(script)}")
 
 
+def scripts_made(scripts, at_once=8):
+    """The same for several scripts {name: code}, without closing the editor each time -> [what went wrong]"""
+    failed, names, desk = [], list(scripts), background()
+    for k in range(0, len(names), at_once):
+        for script in names[k:k + at_once]:
+            open_script(script)
+            write_script(script, scripts[script])
+            answer = compile_script(script)
+            if not str(answer[0]).startswith("COMPILED"):
+                failed.append(f"The script {script} doesn't compile yet, change_script can mend it: {answer[0]}")
+        now().act("button", {"text": "Exit"})
+        jobs().waiting()
+        desk.until(lambda: desk.form()["class"] != "TdlgScriptEditor", 10)
+    jobs().saved()
+    files = now().check.files()
+    return failed + [f"The script {name} is not in the saved module" for name in names if f"{name}.ncs" not in files and not any(name in words for words in failed)]
+
+
 @tool
 def compile_script(name: str):
     """Save and compile the script tab that is in front, under this name, and read the compiler's answer. Errors come with
@@ -1562,6 +1586,13 @@ def module_haks():
     return content.in_module(session.check)[0] if session and session.module.exists() else []
 
 
+def module_tlk():
+    return content.in_module(session.check)[1] if session and session.module.exists() else ""
+
+
+palette.own = lambda number: owntext.text(module_tlk(), number)
+
+
 def tileset_named(name):
     return tilebook.load(name, module_haks())
 
@@ -1746,10 +1777,25 @@ def list_custom_content() -> str:
 
 
 @tool
-def install_custom_content(source: str) -> str:
+def install_custom_content(source: str, into_module: bool = False) -> str:
     """Copy .hak, .tlk, .erf and .bmu files from a folder, .zip or file the user named into the game's folders. Never
-    overwrites. This makes them available; adding them to the module is done in Module Properties."""
-    return json.dumps(content.install(source))
+    overwrites. This makes them available; adding them to the module is done in Module Properties. into_module: what an .erf holds comes into the open one, too.
+
+    Nothing that is in the module is replaced. With into_module the name of one in the erf folder is enough."""
+    path = content.destination("x.erf") / Path(source).name if into_module else None
+    said = "" if path and path.is_file() and Path(source).name == source else json.dumps(content.install(source))
+    if not into_module:
+        return said
+    if path.suffix.lower() != ".erf" or not path.is_file():
+        raise ToolError(f"Only an .erf goes into a module by itself; for haks: add_haks. {said}")
+    new, clash = parcel.new_of(path, own_files())
+    if new:
+        jobs().imported(new, DATA / "import", replace=False)
+    there = own_files()
+    lost = [name for name in new if name not in there]
+    loose = [name[:-4] for name in new if name.endswith(".nss") and f"{name[:-4]}.ncs" not in there]
+    return "\n".join(filter(None, [said, f"Now in the module: {len(new) - len(lost)} files of {path.name}. {parcel.told(new)}.", f"NOT there: {', '.join(lost)}. Look." if lost else "",
+                                    f"Left as they were, for the module has others of that name: {', '.join(clash)}." if clash else "", f"Scripts to compile: {', '.join(loose)}." if loose else ""]))
 
 
 @tool
@@ -1782,10 +1828,10 @@ def check_haks(hak: str | None = None) -> str:
     haks = [h.lower() for h in module_haks()]
     if hak:
         name = hakbox.hak_path(hak).stem
-        return rulebook.check(rulebook.Shelf(haks if name in haks else [name, *haks]), name)
+        return rulebook.check(rulebook.Shelf(haks if name in haks else [name, *haks], own_files() if session and session.module.exists() else ()), name)
     if not session or not session.module.exists():
         return "No module is open. Give the name of a hak."
-    shelf = rulebook.Shelf(haks)
+    shelf = rulebook.Shelf(haks, own_files())
     there = [h for h in haks if h in shelf.archives]
     gone = release.lacking(own_files(), shelf, content.in_module(session.check)[1])[0]
     return "\n\n".join(["In this order: " + (", ".join(haks) or "no haks"), *rulebook.order(shelf), *(rulebook.check(shelf, h, 50 / len(there)) for h in there),
@@ -1833,7 +1879,12 @@ def change_2da(table: str, changes: list[Row], hak: str) -> str:
 @tool
 def make_hak(hak: str, files: list[str] | None = None, remove: list[str] | None = None) -> str:
     """Make a hak of your own, or add and remove files in one you made. files: full paths of files or folders, or a file of another installed hak as
-    "other_hak > plc_x01.mdl" (ask the user whether its maker allows that). A hak made by someone else is never changed. Then add_haks."""
+    "other_hak > plc_x01.mdl" (ask the user whether its maker allows that). A hak made by someone else is never changed. Then add_haks.
+    hak="mill.erf" with names of areas, people or scripts of this module: parts for another one.
+
+    hak="mill.erf": instead an .erf for other modules, files: names of areas, people, things or scripts of this one; all that belongs to them comes along."""
+    if hak.lower().endswith(".erf"):
+        return parcel.write(hak, files or [], own_files(), module_haks())
     add, folder = {}, None
     for source in files or []:
         if ">" in source:
@@ -1868,6 +1919,7 @@ def follow_up(path):
 
 
 hakbox.after.append(follow_up)
+hakbox.after.append(lambda path: (people.class_names.cache_clear(), people.beings.cache_clear()))  # a hak may have brought a class
 
 
 def after_hak(path):
@@ -1958,9 +2010,9 @@ def only_tried():
         dry = None
 
 
-def brought_in(hak, files, blueprints=None):
+def brought_in(hak, files, blueprints=None, meanwhile=None):
     """Writes the files into a hak and brings it into the open module, if there is one -> what to say. The toolset reads a hak only when it opens a module.
-    blueprints: {file: bytes} that go into the module itself"""
+    blueprints: {file: bytes} that go into the module itself. meanwhile: is called with the module while no program has it open"""
     if dry is not None:
         dry.update(files | (blueprints or {}))
         return ""
@@ -1979,6 +2031,8 @@ def brought_in(hak, files, blueprints=None):
         if new:
             back_up(module, DATA / "backups")
             content.put_on_top(module, path.stem)
+        if meanwhile:
+            meanwhile(module)
     finally:
         open_module(str(module))
         for _ in range(4):
@@ -2206,7 +2260,10 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
     if heard is None:
         heard = []
         lines = [dialogs.spoken(line, heard) for line in lines]
-    each, first = [(text, *says) for text, says in (dialogs.taken(line, heard) for line in lines)], {}
+    lines, spells = spellbook.known_by(lines, haks)
+    races = [ancestry.meant_in(line, haks)[1] for line in lines]
+    lines = [ancestry.meant_in(line, haks)[0] for line in lines]
+    each, first = [(text, *says, race, *some) for (text, says), race, some in zip((dialogs.taken(line, heard) for line in lines), races, spells)], {}
     for n, one in enumerate(each):
         first.setdefault(one, n)  # four guards of the same sentence have one blueprint
     crowd, there = crowd_of([lines[n] for n in first.values()], name, own, haks, heard, talks)
@@ -2223,6 +2280,7 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
             pictures = [picture(beside_each_other(seen)), *pictures]
         if before := {one.code: there[one.code] for one in todo if not one.base}:
             work.notes += work.renew(before)
+    work.notes += taught(crowd, [races[n] for n in first.values()], [spells[n] for n in first.values()], haks)
     files = own_files()
     text = [people.told_of(one, people.load_gff(files[f"{one.code}.utc"])[0], files, haks) for one in crowd]
     kept, work.notes = work.notes, []
@@ -2234,6 +2292,24 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
     if not any(wheres):
         text.append(f"To place: make_person({crowd[0].title!r}, area=..., next_to=...).")
     return [*text, *kept, *forged], pictures
+
+
+def taught(crowd, races, spells, haks):
+    """What the toolset can't give those of the crowd: an own race (its row or None), spells [(row, name)], and the script for feats that work all the time -> [what to say]"""
+    files, learned, said = own_files(), {}, []
+    for one, race, some in zip(crowd, races, spells):
+        if f"{one.code}.utc" not in files:
+            continue
+        fields, kind = load_gff(files[f"{one.code}.utc"])
+        before = spellbook.packed(fields, kind)
+        if race is not None:
+            ancestry.born(fields, race, haks)
+        said += [f"{one.title} {words}." for words in spellbook.taught(fields, some, haks)] + [note for note in [rulebench.woken(fields, files, one.title)] if note]
+        if (after := spellbook.packed(fields, kind)) != before:
+            learned[f"{one.code}.utc"] = after
+    if learned:
+        jobs().imported(learned, DATA / "import")
+    return said
 
 
 def another_thing(items, own, words, before, joint):
@@ -2416,6 +2492,46 @@ def make_monster(hak: str, code: str, name: str, moves_like: str, model: str | N
     return into_hak(hak, files, said, parts, face) + ([picture(film)] if film else [])
 
 
+def ruled(what, name, hak):
+    path, haks = hakbox.hak_path(hak), tuple(module_haks())
+    if path.is_file() and hakbox.ours(path) and path.stem not in [h.lower() for h in haks]:
+        haks = (path.stem, *haks)
+    return rules.made(what, name, hak, functools.partial(table_for, hak), (own := own_files()), haks, module_tlk(), load_gff(own["module.ifo"])[0] if "module.ifo" in own else None)
+
+
+@tool
+def make_rule(what: str, name: str = "", hak: str = "my_things"):
+    """QUICKEST way to a spell, feat, class or race of your own, from a plain sentence, ready to play: "Ice Burst: a ball of blue fire, wizard 3, 5d6 cold damage
+    in a small circle, reflex half, leaves frost on the ground", "like Fireball, but purple and with thunder", "Fire Breath: a feat, once per day a cone of
+    fire, 4d6 fire damage", "a storm knight: a class like a fighter with lightning powers, d10, only lawful", "a race of frost dwarves, +2 constitution, -2
+    charisma, resistant to cold, bluish skin". Pass on the user's own words. All comes with it: tables, texts, icons, light, scripts. preview shows it and
+    every level first. name: a spell made here, to change it. Then make_person("a frost dwarf storm knight, level 8, who knows Ice Burst"). See guides spells, rules."""
+    if not (session and session.module.exists()) and dry is None:
+        raise ToolError("Scripts go into a module: open_module first. preview needs none.")
+    one = ruled(what, name, hak)
+    if dry is not None:
+        dry.update(one.files)
+        return "\n".join(made.told for made in one.made)
+
+    def meanwhile(module):
+        if one.fields:
+            back_up(module, DATA / "backups")
+            content.info_written(module, lambda info: info.update({field: gff.ResRef(script) for field, script in one.fields.items()}))
+        one.talk.save(DATA / "backups")
+        if one.talk.new_to_module:
+            back_up(module, DATA / "backups")
+            content.use_tlk(module, one.talk.name)
+    text = [made.told for made in one.made]
+    text.append(brought_in(hak, one.files, meanwhile=meanwhile))
+    failed = scripts_made(one.scripts)
+    if one.talk.new_to_module:
+        text.append(f"The texts are in {one.talk.name}.tlk, which the module uses now" + (f"; it holds all of {one.talk.copy_of}.tlk, too" if one.talk.copy_of else "") + ". Players need it besides the hak: make_release packs both.")
+    shelf, own = rulebook.Shelf(module_haks()), own_files()
+    text += [f"CHECK {made.title}: {fault}" for made in one.made for fault in rules.CHECKS[made.kind](made.row, functools.cache(functools.partial(table_for, hak)), shelf.get, own)]
+    text += failed or ([f"All {len(one.scripts)} scripts are compiled and saved."] if one.scripts else [])
+    return "\n".join(text)
+
+
 # ---- looking before anything is made -----------------------------------
 on_the_page = []  # what the user said there. Only this talk shows the page, so another agent's inbox is not the place for it
 PAGE_SAID = Path(os.environ["AURORA_PAGE_SAID"]) if os.environ.get("AURORA_PAGE_SAID") else None  # or a folder, for an agent that also listens while it does nothing
@@ -2454,7 +2570,7 @@ page = browser.Browser(DATA / "stage", on_page)
 recipes = browser.Recipes(DATA / "stage" / "shown.json")
 follower = following.Follower(page)
 FOR_HAK = ("make_placeable", "make_item", "make_armor", "make_monster", "change_tileset", "build_into")  # they write into a hak, and the module needs it afterwards
-TRIED = (*FOR_HAK, "change_armor", "edit_blueprint", "new_area", "furnish")
+TRIED = (*FOR_HAK, "make_rule", "change_armor", "edit_blueprint", "new_area", "furnish")
 LINES = r"[\n;]+"
 
 
@@ -2473,6 +2589,8 @@ def called_so(name, values):
 def seen_people(who, name, hak):
     """-> ([scenes.Piece], [what to say]) of people from sentences"""
     (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
+    lines, spells = spellbook.known_by(lines, haks)
+    lines = [ancestry.meant_in(line, haks)[0] for line in lines]
     crowd, _ = crowd_of(lines, name, own, haks, heard)
     todo, made, plan = [one for one in crowd if not one.ready], {}, plans.Plan(own, haks)
     with only_tried() as files:
@@ -2481,7 +2599,7 @@ def seen_people(who, name, hak):
     plan.people([(one.code, one.values, one.base, [next(phrases) for _ in one.wears]) for one in todo])
     there = plan.drv.check.files()
     on, fields = stage_for(files, there), [load_gff(there[f"{one.code}.utc"])[0] for one in crowd]
-    return [on.creature(entry, one.title) for one, entry in zip(crowd, fields)], [people.told_of(one, entry, there, haks, "Shown:") for one, entry in zip(crowd, fields)] + plan.notes
+    return [on.creature(entry, one.title) for one, entry in zip(crowd, fields)], [people.told_of(one, entry, there, haks, "Shown:") for one, entry in zip(crowd, fields)] + [f"{one.title} will know {', '.join(spell for _, spell in some)}." for one, some in zip(crowd, spells) if some] + plan.notes
 
 
 def seen_things(lines, name, hak, **more):
@@ -2576,11 +2694,24 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
     return on.area(area, title, are, git, found, stands, down, news, state="preview" if does else "saved", **more), title, [*text, *plan.notes, *remarks], does
 
 
+def seen_rules(what, name="", hak="my_things"):
+    """-> (the scene, its title, [what to say]) of what make_rule would make: the light of a spell, and the text the player reads"""
+    one = ruled(what, name, hak)
+    on, title = stage_for(one.files), ", ".join(made.title for made in one.made)
+    pieces = [on.effect(model, moment) for made in one.made for moment, model in made.looks if on.pictures.find(f"{model}.mdl")]
+    for made, person in zip(one.made, one.people):
+        if person and (made.kind == "race" or not pieces):  # who has it looks like this
+            pieces += [piece._replace(thing=piece.thing | {"name": made.title}) for piece in seen_people(person, "", hak)[0]]
+    return on.together(title, title, pieces, "; ".join(rules.lines_of(what)), number=recipes.next(), magic=True, facts=one.made[0].facts, notes=[made.story for made in one.made]), title, [made.told.replace("Made ", "Shown: ", 1) for made in one.made]
+
+
 def seen_tool(name, values):
     """What another tool would make -> (scenes.Stage, [Piece], its scene if it is a tileset, title, [what to say])"""
     if name not in TRIED:
         raise ToolError(f"tool is one of {', '.join(TRIED)}. For people and things say it in what, for an area give area with steps and things.")
     values = called_so(name, values)
+    if name == "make_rule":
+        return seen_rules(**values)[:3]
     if name in FOR_HAK:
         with only_tried() as files:
             answer = globals()[name](**values)
@@ -2705,6 +2836,8 @@ def seen_words(lines, name, tileset, more):
         pieces += new
         text.append(f"{title or code} ({code}) is there already: " + ", ".join(f"{fact[0].lower()} {fact[1]}" for fact in new[0].facts[:4]) + ".")
     somebody = are_people(own, tuple(haks)) if sentences else None
+    if sentences and not pieces and not more and all(rules.kind_of(line, haks) for line in sentences):
+        return *seen_rules(what := "\n".join(sentences), name, hak), [["make_rule", {"what": what, "name": name, "hak": hak}]]
     changed = bool(name and name.lower() in {str(v) for e in people.of_module(own).values() for v in plans.names_of(e)})  # what is said is about somebody who is there
     who, things = [line for line in sentences if changed or somebody(line)], [line for line in sentences if not changed and not somebody(line)]
     if who:
