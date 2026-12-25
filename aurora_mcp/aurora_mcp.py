@@ -2447,7 +2447,16 @@ def armed(wears, hak="my_things", later=None, more=None):
 def are_people(own, haks):
     """-> what says whether words are about somebody, and not about a thing"""
     items, beings = item_rows(), palette.rows("creature", own, haks)
-    return lambda words: bool(shelf.FOLK) and shelf.folk().is_somebody(words, items, beings, own, haks)
+    known = lambda words: bool(shelf.FOLK) and shelf.folk().is_somebody(words, items, beings, own, haks)
+    return lambda words: known(words) or (rest := gifts_in([words], haks)[0][0]) != words and known(rest)  # "a dwarf in plate with a skull on the chest", as far as a library understands it
+
+
+def called_in(lines, name, own):
+    """"give the guard a scar", which a library understands -> (whose name it is, [what they get])"""
+    if name or len(lines) != 1:
+        return name, lines
+    names = [str(text) for fields in creatures.of_module(own).values() for text in plans.names_of(fields)]
+    return next(((hit[0], [hit[1]]) for giver in shelf.GIVERS if giver.named and (hit := giver.named(lines[0], names))), (name, lines))
 
 
 def lines_about(who):
@@ -2550,9 +2559,7 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
     if not lines:
         raise ToolError("Who shall it be? Say it in a sentence, such as 'an old dwarf smith with a white beard'.")
-    if not name and len(lines) == 1:  # "give the guard a scar"
-        names = [str(text) for fields in creatures.of_module(own).values() for text in plans.names_of(fields)]
-        name, lines = next(((hit[0], [hit[1]]) for giver in shelf.GIVERS if giver.named and (hit := giver.named(lines[0], names))), (name, lines))
+    name, lines = called_in(lines, name, own)
     lines, those = (lines, []) if name else of_them(lines, area, own)
     if not lines:
         return shown("\n".join(those))
@@ -2664,15 +2671,14 @@ def crafted(lines, name, hak, parts=None, tables=None, without=None, trying=Fals
 def make_thing(what: str, name: str = "", area: str = "", x: float | None = None, y: float | None = None, next_to: str = "", size: list[float] | None = None,
                material: str = "", pattern: str = "", trim: str = "", use: Literal["", "static", "usable", "container"] = "", solid: bool | None = None,
                parts: list[dict[str, Any]] | None = None, hak: str = "my_things"):
-    """QUICKEST way to a new placeable, weapon, shield or piece of clothing with a look of its own, from a plain sentence: "a box of black metal with an X lattice", "a
-    mossy stone altar with glowing blue runes, 2 m wide", "a gravestone that says 'Here lies Bob'", "a black
-    battleaxe with gold trim and a purplish red glow". It goes into your own hak, the open module and its palette. area with x and y in meters, or next_to, also
-    places it. Several things: one sentence in each line; "Old Chest: a mossy oak chest" gives a name. The same name again changes that thing. Words not
+    """QUICKEST way to a new placeable, weapon, shield, armor or clothing with a look of its own, from a plain sentence: "a mossy stone altar with glowing blue
+    runes, 2 m wide", "a gravestone that says 'Here lies Bob'", "spiked black plate", "the Frostguard set: ice blue plate with runes". It goes into your own hak,
+    the open module and its palette. area with x and y in meters, or next_to, also places it. Several things: one sentence in each line; "Old Chest: a mossy oak chest" gives a name. The same name again changes that thing. Words not
     used are named in the answer: say them another way, or use size [wide, deep, high] in meters, material, pattern, trim, use.
 
     trim is the material of bands and frames. use: static, usable or container. A lid or lever moves and sounds, a flame gives light.
     parts: a larger thing of your own from several ones, read guide('things') first.
-    For example also "an oak table with two candles and a book on it".
+    For example also "an oak table with two candles and a book on it", "a black battleaxe with gold trim and a purplish red glow".
     Look at the picture: is it what was wanted?"""
     own = own_files()
     lines = [line for line in ([str(what)] if parts else re.split(r"[\n;]+", str(what))) if line.strip() or parts] or [""]
@@ -3126,6 +3132,8 @@ def seen_so(lines, name, area, tileset, size, steps, things, number, tool, value
 def seen_words(lines, name, tileset, more):
     """What there is of these names, or what would be made from these sentences -> (the scene, its title, [what to say], [what makes it])"""
     haks, on, own = module_haks(), stage_for(), own_files()
+    if not tileset:
+        name, lines = called_in(lines, name, own)
     if tileset or not lines or len(lines) == 1 and not name:
         one = lines[0] if lines else tileset
         plan = plans.Plan(own, haks)

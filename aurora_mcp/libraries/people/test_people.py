@@ -57,6 +57,11 @@ class People(base.WithToolset):
         self.assertEqual(who('a knight with a dagger called "Doom"').wears[-1], "Doom: dagger")
         self.assertEqual([(one.title, one.code, one.many) for one in (who("two dwarf guards with red beards", {}, given=name) for name in ("Dwarf Guards", "James"))], [("Dwarf Guard", "dwarf_guard", 2), ("James", "james", 2)])
 
+    def test_hair_that_no_head_of_the_game_has_is_named(self):
+        who = self.society()
+        self.assertEqual((who("an elf man with a topknot").unused, who("an elf man with a ponytail").unused), (["topknot"], []))
+        self.assertEqual(who("a human woman with a bun and a mohawk").unused, ["mohawk"])
+
     def test_without_takes_away_only_what_it_names(self):
         who = self.society()
         for sentence, wears in (("a warrior with a greatsword without a helmet", ["chainmail", "greatsword"]), ("a warrior in chainmail without a weapon", ["chainmail"]), ("a warrior with a dagger without a shield", ["chainmail", "dagger"]),
@@ -101,6 +106,12 @@ class People(base.WithToolset):
         self.assertIn("'mermaid' is only its name", who("a mermaid").told[-1])  # so nobody believes that she has a tail
         for words in ("a bride", "a ghost", "wedding guests", "a lighthouse keeper"):
             self.assertTrue(people.is_somebody(words, self.rows, self.beings, {}), words)
+
+    def test_what_every_robe_is_needs_no_word(self):
+        who = self.society()
+        for words in ("a long flowing crimson robe", "a crimson silk robe", "a silken robe", "a flowing, long black robe"):
+            self.assertEqual(who(f"an old king in {words}").unused, [], words)
+        self.assertEqual(who("a woman with long hair and a blue robe").wears, who("a woman with long hair and a long blue robe").wears)
 
     def test_a_king_gets_his_crown(self):
         who = self.society()

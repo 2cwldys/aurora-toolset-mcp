@@ -57,6 +57,8 @@ there, any other one a thing that was there once. At an address below 00010000 t
 - The toolset reads haks only when a module is opened, and the game's folder `development` only when it starts: `close_toolset`, `open_module`. Never have a hak open in another
   program meanwhile.
 - Names of files have at most 16 characters, also the textures that an .mtr file names. One more, and the toolset breaks.
+- **A part of a body is silver like chrome in the toolset** (head, chest, arm, robe, own armor): its picture has another name than its model. A part may only use a picture with the
+  name of its own model, `pmh0_head200.mdl` with `pmh0_head200.plt` or `.dds`, one for each part. Tails, wings, items and things may share pictures.
 - A tileset's .set file: [TILES] and [GROUPS] must say exactly how many there are, each number once, each Model must exist. A walk mesh stays within its 10 x 10 m.
 - A model with more than 10,000 faces may break it, a missing one makes everything invisible that comes after it in that area.
 - A row of a table that somebody uses must never move to another number: creatures, items and doors remember the number. Each row has as many cells as there are columns.

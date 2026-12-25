@@ -158,6 +158,7 @@ COVERS = {
     "leaves": Cover(r"lea(?:f|ves|fy)|foliage|bark", "leather1", 128, 0.1, lambda r, m: (r.bumps(r.tiled(shingles(1.0, 1, 1.2), 0.075), 95, m, 0.32), r.clouds(9, 14, 2, mask=m))),
     "feathers": Cover(r"feather\w*|plume\w*", "cloth2", 128, 0.05, lambda r, m: (r.bumps(r.tiled(shingles(0.55, 1, 1.9), 0.05), 90, m, 0.3), r.clouds(9, 12, 2, mask=m))),
     "boots": Cover(r"(?!)", "leather2", 112, 0.12, wrinkled),  # of the second leather, so that it shows beside belt and straps
+    "other cloth": Cover(r"(?!)", "cloth2", 116, 0.0, folded),  # trousers under a robe or a coat
     "other plate": Cover(r"(?!)", "metal2", 96, 1.0, polished),  # "with gold shoulders"
 }
 
@@ -240,6 +241,10 @@ def sign(r, name, u, v, size, dye, on=None, tone=135, gloss=0.7):
     """Draws a sign; size: half of it, in meters"""
     at = lambda shape: [(u + x * size / r.real[0], v + y * size / r.real[1]) for x, y in shape]
     first = True
+    if on == dye:  # of the same field as what it lies on: a dark groove around it, and lighter than that
+        whole = r.area(*[at(s) for what, _, shapes in SIGNS[name][1] if what == "up" for s in shapes])
+        r.shade(shells.soft_light(whole, size * 0.16 * r.per[0]), -75)
+        tone = 200
     for what, high, shapes in SIGNS[name][1]:
         mask = r.area(*[at(s) for s in shapes])
         if what == "up":
@@ -256,8 +261,8 @@ LETTERS = (((0, 0, 0, 1), (0, 1, 0.6, 0.7), (0, 0.7, 0.6, 0.4)), ((0, 0, 0, 1), 
            ((0, 0, 0.3, 0.5), (0.3, 0.5, 0, 1), (0.6, 0, 0.3, 0.5), (0.3, 0.5, 0.6, 1)), ((0, 0.2, 0.3, 0.6), (0.3, 0.6, 0.6, 0.2), (0.3, 0.6, 0.3, 1)))  # own signs of straight strokes, as if cut with a knife
 
 
-def runes(r, low, high, start=0.0, end=1.0, seed=3, wide=0.0042):
-    """-> the mask of a row of them between two heights"""
+def strokes_of(r, low, high, start=0.0, end=1.0, seed=3):
+    """-> the strokes [((u, v), (u, v))] of a row of runes between two heights"""
     chance, tall = random.Random(seed), (high - low) * r.real[1]
     step = tall * 0.95
     many = max(1, int((end - start) * r.real[0] / step))
@@ -265,12 +270,20 @@ def runes(r, low, high, start=0.0, end=1.0, seed=3, wide=0.0042):
     for n in range(many):
         left = start + (end - start) * (n + 0.2) / many
         for x, y, p, q in chance.choice(LETTERS):
-            strokes.append([(left + x * tall / r.real[0], low + y * (high - low)), (left + p * tall / r.real[0], low + q * (high - low))])
-    page = None
+            strokes.append(((left + x * tall / r.real[0], low + y * (high - low)), (left + p * tall / r.real[0], low + q * (high - low))))
+    return strokes
+
+
+def runes(r, low, high, start=0.0, end=1.0, seed=3, wide=0.0042):
+    """-> the mask of a row of them between two heights"""
+    return masked(r, strokes_of(r, low, high, start, end, seed), wide)
+
+
+def masked(r, strokes, wide):
     from PIL import ImageChops
-    for s in strokes:
-        mask = r.line(s, wide)
-        page = ImageChops.lighter(page, mask) if page else mask
+    page = r.line(strokes[0], wide)
+    for s in strokes[1:]:
+        page = ImageChops.lighter(page, r.line(s, wide))
     return page
 
 
@@ -300,7 +313,6 @@ FORMS = {
     "pelvis": {
         "fauld": ((0.0, 0.03, "hem"), (0.12, 0.031, "hem"), (0.2, 0.032, "hem"), (0.24, 0.05, "main"), (0.44, 0.028, "main"), (0.44, 0.04, "main"), (0.64, 0.02, "main"), (0.64, 0.031, "main"), (0.86, 0.012, "main"), (1, 0.008, "main"), (1.0, 0.0, "under"), (1.45, -0.012, "under")),
         "skirt": ((0.0, 0.004, "under"), (0.14, 0.006, "under"), (0.2, 0.034, "main"), (0.4, 0.025, "main"), (0.6, 0.017, "main"), (0.8, 0.012, "main"), (1, 0.008, "main"), (1.0, 0.0, "under"), (1.45, -0.012, "under")),
-        "long": ((-1.25, 0.085, "main"), (-0.9, 0.075, "main"), (-0.5, 0.072, "main"), (-0.15, 0.066, "main"), (0.2, 0.046, "main"), (0.6, 0.018, "main"), (0.8, 0.012, "main"), (1, 0.008, "main"), (1.0, 0.0, "under"), (1.45, -0.012, "under")),
         "trousers": ((0.0, 0.004, "under"), (0.2, 0.006, "under"), (0.4, 0.007, "under"), (0.6, 0.007, "under"), (0.8, 0.007, "under"), (1, 0.007, "under"), (1.45, -0.012, "under")),
     },
     "belt": {
@@ -317,6 +329,7 @@ FORMS = {
         "plate": ((0.02, 0.004, "under"), (0.07, 0.005, "under"), (0.08, 0.02, "main"), (0.15, 0.012, "main"), (0.4, 0.012, "main"), (0.68, 0.016, "main"), (0.7, 0.007, "under"), (0.76, 0.007, "under"), (0.77, 0.021, "second"), (0.89, 0.028, "second"), (1.0, 0.02, "second")),
         "bracer": ((0.02, 0.004, "under"), (0.08, 0.006, "under"), (0.1, 0.017, "second"), (0.2, 0.012, "second"), (0.5, 0.013, "second"), (0.72, 0.018, "second"), (0.74, 0.007, "main"), (0.88, 0.008, "main"), (1, 0.005, "main")),
         "wrapped": ((0.02, 0.0, "skin"), (0.08, 0.0, "skin"), (0.1, 0.012, "second"), (0.3, 0.009, "second"), (0.6, 0.011, "second"), (0.66, 0.013, "second"), (0.67, 0.0, "skin"), (0.85, 0.0, "skin"), (1, 0.0, "skin")),
+        "wide": ((0.02, 0.0, "under"), (0.02, 0.064, "main"), (0.1, 0.058, "main"), (0.3, 0.04, "main"), (0.55, 0.022, "main"), (0.8, 0.011, "main"), (1, 0.005, "main")),
         "sleeve": ((0.02, 0.02, "main"), (0.1, 0.018, "main"), (0.4, 0.012, "main"), (0.7, 0.01, "main"), (0.9, 0.008, "main"), (1, 0.005, "main")),
     },
     "leg": {
@@ -383,10 +396,10 @@ KINDS = {
     "chain": Kind(r"chain ?(?:mail|shirt)?|ring ?mail|mail(?:shirt)?|hauberk", 5, "chain", "chain", "leather", SOFT | {"chest": "coat"}, trim=0.013, legs="chain"),
     "scale": Kind(r"scale ?(?:mail|armou?r)?|scaled|dragon ?scales?|dragonhide", 4, "scales", "leather", "leather", SOFT | {"fore": "bracer"}, "layered", legs="leather"),
     "hide": Kind(r"hides?|furs?|furry|pelts?|barbarian\w*|savage|tribal", 3, "leather", "leather", "fur", SOFT | {"bicep": "bare", "fore": "wrapped", "neck": "bare"}, "fur", rivets=False, legs="leather"),
-    "studded": Kind(r"studded(?: leather)?|brigandine", 3, "studded", "leather", "leather", SOFT, legs="leather"),
+    "studded": Kind(r"studded(?: leather)?|brigandine|coat of plates", 3, "studded", "leather", "leather", SOFT, legs="leather"),
     "leather": Kind(r"leathers?|ranger\w*|rogue\w*|thie\w+|assassin\w*|hunter\w*|scout\w*", 2, "leather", "cloth", "leather", SOFT),
     "padded": Kind(r"padded|gambeson|quilted|aketon", 1, "quilt", "cloth", "leather", SOFT, "none", rivets=False),
-    "cloth": Kind(r"cloth(?:es|ing)?|robes?|tunic|silk\w*|linen|velvet|outfit|vestments?|dress", 0, "cloth", "cloth", "cloth", SOFT | {"chest": "coat", "fore": "sleeve"}, "none", 0.016, "cloth", rivets=False),
+    "cloth": Kind(r"cloth(?:es|ing)?|robes?|(?:great|trench|over|frock ?|tail ?)?coats?(?! of)|gowns?|cassocks?|tunic|silk\w*|linen|velvet|outfit|vestments?|dress", 0, "cloth", "cloth", "cloth", SOFT | {"chest": "coat", "fore": "sleeve"}, "none", 0.016, "cloth", rivets=False),
 }
 SHOULDERS = {
     "round": r"round(?:ed)?|smooth|plain", "layered": r"layer\w*|lames?|overlapping|banded|segmented|articulated", "spiked": r"spik\w*|thorn\w*|horned", "leaf": r"lea(?:f|ves|fy)", "winged": r"wing\w*|flared|swept|high|massive|huge|big|large",
@@ -405,6 +418,7 @@ class Look(NamedTuple):
     extras: frozenset = frozenset()  # spikes, studs, ridges, scrolls, runes, fur, chains, straps, pouches
     glow: tuple | None = None  # (red, green, blue) of the runes
     seed: int = 3
+    robe: Any = None  # a robes.Robe: a cloth from the belt down that moves with the legs
 
     def form(self, part):
         return self.forms.get(part) or KINDS[self.kind].forms.get(part, "")
@@ -413,7 +427,7 @@ class Look(NamedTuple):
         kind = KINDS[self.kind]
         if zone == "hem" or zone == "belt" and self.form("belt") == "sash":
             return "cloth", COVERS["cloth"]._replace(dye="cloth2")
-        name = self.covers.get(zone) or {"main": kind.main, "under": kind.under, "second": kind.second, "belt": kind.belt, "legs": kind.legs}[zone]
+        name = self.covers.get(zone) or {"main": kind.main, "robe": kind.main, "under": kind.under, "second": kind.second, "belt": kind.belt, "legs": kind.legs}[zone]
         return name, COVERS[name]
 
 
@@ -488,27 +502,15 @@ def stitched(r, places, wide=0.0026):
     return r.put(page, None, 45, 0.001, 165, None, 0.8, 0.004)
 
 
-def shining(r, mask, glow):
-    """The picture of what shines: the runes, and a soft light around them"""
-    around = shells.soft_light(mask, r.per[0] * 0.007)
-    out = Image.new("RGBA", r.size, (*glow, 0))
-    out.putalpha(around)
-    out.paste(tuple(round(c + (255 - c) * 0.45) for c in glow) + (255,), mask=mask)
-    return out
-
-
 def carved(r, look, places):
-    """Rows of runes, [(low, high, start, end)] -> what shines or None"""
-    from PIL import ImageChops
+    """Rows of runes, [(low, high, start, end)] -> their shells.Glow or None"""
     if "runes" not in look.extras:
         return None
-    whole = None
-    for n, (low, high, start, end) in enumerate(places):
-        mask = runes(r, low, high, start, end, look.seed + n)
-        whole = ImageChops.lighter(whole, mask) if whole else mask
+    strokes = [s for n, (low, high, start, end) in enumerate(places) for s in strokes_of(r, low, high, start, end, look.seed + n)]
+    whole = masked(r, strokes, 0.0062 if look.glow else 0.0042)
     if look.glow:
         r.put(whole, None, -50, 0.001, 60, 0.3, 0)
-        return shining(r, whole, look.glow)
+        return shells.Glow(tuple(strokes), 0.0048, tuple((c / max(*look.glow, 1)) ** 1.5 for c in look.glow))
     r.put(whole, "metal2", 35, 0.0015, 165, 1.0, 0.7, 0.005)
     return None
 
@@ -672,7 +674,7 @@ def chest_paint(r, look, plate, form, v, grid):
     if "chest" in look.signs and not hanging_over(look):
         name, dye = look.signs["chest"]
         middle = 0.6 if form == "plate" else 0.52
-        sign(r, name, 0.5, middle, 0.125, dye, tone=140, gloss=0.8 if dye.startswith("metal") else 0.35)
+        sign(r, name, 0.5, middle, 0.125, dye, look.cover("main")[1].dye, tone=140, gloss=0.8 if dye.startswith("metal") else 0.35)
 
 
 def fur_edge(body, part, f, high, look):
@@ -695,19 +697,13 @@ def pelvis(body, look):
     rows = FORMS["pelvis"][form]
     if form != "fauld":  # below a short skirt one sees the trousers
         look = look._replace(covers=look.covers | {"under": look.cover("legs")[0]})
-    if form == "long":  # folds that open to the ground
-        shape = lambda u, k: 0.016 * big * math.sin(u * TAU * 8) * max(0, 5 - k) / 4 + (0.15, 0.125, 0.09, 0.055, 0.025, 0, 0, 0)[min(k, 7)] * big * math.cos(u * TAU) ** 2
-        lift = None
-    elif form == "skirt":
+    if form == "skirt":
         shape = lambda u, k: 0.012 * big * math.sin(u * TAU * 7) * (k in (2, 3))
         lift = lambda u, k: 0.012 * big * math.cos(u * TAU * 6) * (k == 2)
     else:
         shape, lift = None, lambda u, k: 0.03 * big * (hill(u, 0.25, 0.1) + hill(u, 0.75, 0.1)) * (k in (3,)) - 0.0
     grid, r, v = built(body, "pelvis", rows, look, shape=shape, lift=lift if form != "trousers" else None)
     covered(r, rows, v, look)
-    if form == "long":
-        for u in (0.44, 0.56, 0.0):
-            r.put(r.line([(u, 0.0), (u + (0.5 - u) * 0.3 if u else u, 0.72)], 0.012), None, -70, 0.006, 60, None, 0)
     if form == "skirt":
         for u in (0.12, 0.31, 0.42, 0.58, 0.69, 0.88):
             r.put(r.line([(u, v[2]), (u, v[2] + (1 - v[2]) * 0.75)], 0.005), None, -70, 0.003, 48, None, 0)
@@ -881,7 +877,7 @@ def shoulder(body, look, side):
             if metal and KINDS[look.kind].rivets:
                 r.put(r.rounds([((n + 0.5) / 9, (w + 0.009) / r.real[1]) for n in range(9)], 0.0042), "metal2", 65, 0.002, 150, 1.0, 0.7, 0.005)
         if mark:
-            sign(r, mark[0], 0.5, 0.5 if style != "round" else 0.42, min(0.062, r.real[1] * 0.36), mark[1], tone=140)
+            sign(r, mark[0], 0.5, 0.5 if style != "round" else 0.42, min(0.062, r.real[1] * 0.36), mark[1], dye, tone=140)
         glowing = own(r) if own else None
         layers.append((grid, r, glowing))
         return grid, r
