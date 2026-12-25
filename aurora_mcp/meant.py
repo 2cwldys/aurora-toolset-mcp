@@ -34,6 +34,19 @@ def words(text):
     return " ".join(re.sub(r"0*(\d+)", r" \1 ", str(text).lower().replace("_", " ").replace("-", " ").replace(",", " ")).split())
 
 
+def in_order(todo):
+    """"A dog next to the crate, a crate": what others of this call stand beside comes first. todo: [(what was asked, the thing)]"""
+    called = lambda text: re.sub(r"^the ", "", words(str(text or "").split(" (")[0]))
+    comes, out = {called(asked.get("what")) for asked, _ in todo}, [*todo]
+    waits = lambda pair, left: (beside := called(pair[1].get("next_to"))) in comes and beside != called(pair[0].get("what")) and any(called(asked.get("what")) == beside for asked, _ in left)
+    done = []
+    while out:
+        first = next((pair for pair in out if not waits(pair, out)), out[0])  # two that wait for each other: as they were told
+        done.append(first)
+        out = [pair for pair in out if pair is not first]
+    return done
+
+
 def role_of(what):
     """The kind of furniture that a name means, "a long wooden table" the long table, or "" """
     text = re.sub(r"\W*\d*\W*$", "", words(what))

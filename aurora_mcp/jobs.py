@@ -916,7 +916,7 @@ class Jobs:
         houses = [thing["kind"] == "building" for _, thing in todo]
         doors, standing = (self.objects(area, "door"), len(self.standing(area))) if any(houses) else (None, 0)
         houses = []
-        for asked, thing in todo:
+        for asked, thing in meant.in_order(todo):
             if asked in before:
                 before.remove(asked)
                 self.notes.append(f"{asked['what']} stands there already, from the call before")
@@ -931,7 +931,7 @@ class Jobs:
                 houses.append(thing["kind"] == "building")
                 if spot := re.search(r" at \((-?[\d.]+), (-?[\d.]+)\) m", done[-1][2]):
                     self.last_at = float(spot[1]), float(spot[2])
-                    called[meant.words(asked["what"])] = f"{spot[1]}, {spot[2]}"
+                    called[meant.words(asked["what"])] = f"{whereto.THERE} at {spot[1]}, {spot[2]}"  # beside it, and not where it stands
             except ValueError as err:
                 lost.append((asked, str(err)))
             except Exception as err:
