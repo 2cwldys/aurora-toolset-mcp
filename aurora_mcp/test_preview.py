@@ -1276,7 +1276,7 @@ class Tools(Tried):
         self.shot = self.dir / "shot.jpg"
         Image.new("RGB", (64, 48), "#446688").save(self.shot)
         self.shown = []
-        self.page = mock.Mock(show=lambda scene, how="browser": self.shown.append((scene, how)) or (self.shot, ""))
+        self.page = mock.Mock(show=lambda scene, how="browser": self.shown.append((scene, how)) or (self.shot, ""), about=lambda scene: {})
         self.recipes = browser.Recipes(self.dir / "stage" / "shown.json")
         self.enterContext(mock.patch.multiple(aurora_mcp, page=self.page, recipes=self.recipes))
         self.enterContext(mock.patch.object(settings, "FILE", self.dir / "settings.txt"))

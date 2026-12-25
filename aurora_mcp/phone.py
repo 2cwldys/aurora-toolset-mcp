@@ -20,6 +20,7 @@ import flags
 import scenes
 import stage
 import tryout
+import turns
 from module_check import load_gff
 
 PAGE = Path(__file__).resolve().parents[1] / "previewer" / "phone" / "index.html"
@@ -133,7 +134,7 @@ class Phone:
     """page: a browser.Browser, follower: following.Follower, which tells what was saved"""
     def __init__(self, page, follower):
         self.page, self.follower = page, follower
-        self.on, self.camera, self.job = False, None, None
+        self.on, self.camera, self.job, self.only_small = False, None, None, False  # only_small: the hidden page is there for the list on the page
         self.numbers, self.waiting = itertools.count(1), {}
         self.lines, self.sent = [], set()  # what the agent hasn't heard yet, and the files of the page that it was told of
         self.known, self.turn = {}, threading.RLock()  # {module: its blueprints}
@@ -144,19 +145,23 @@ class Phone:
         return allowed.WORKSPACE / "phone"
 
     # ---- the hidden page ---------------------------------------------------------------------------------------------
-    def start(self):
-        """-> what is in the way of taking pictures, or "" """
-        if self.camera and self.camera.poll() is None and self.page.runs:
+    def start(self, small=False):
+        """-> what is in the way of taking pictures, or "". small: only those for the list on the page"""
+        if self.camera and self.camera.poll() is None and self.page.runs and (small or not self.only_small):
             return ""
         self.stop()
+        self.only_small = small
         self.page.start()
-        before = self.page.pages
-        self.camera = browser.hidden(f"{self.page.url}?camera", self.page.folder / "phone", gently=browser.in_the_way() in (browser.BUSY[2], browser.BUSY[3]))
+        before = self.page.cameras
+        self.camera = browser.hidden(f"{self.page.url}?camera{'&small' if small else ''}", self.page.folder / "phone", gently=browser.in_the_way() in (browser.BUSY[2], browser.BUSY[3]))
         if not self.camera:
             return "No browser on this computer can draw without a window (Edge or Chrome does), so there are no pictures"
         self.job = tied(self.camera)
+        if small:  # nobody asked for these pictures: they get what limits.ini leaves a small task
+            with contextlib.suppress(OSError, AttributeError, TypeError):
+                turns.cap(self.camera, turns.limits(turns.SMALL).percent)
         until = time.time() + 15
-        while self.page.pages <= before:
+        while self.page.cameras <= before:
             if time.time() > until or self.camera.poll() is not None:
                 self.stop()
                 return "The hidden browser that takes the pictures did not start"
@@ -166,21 +171,32 @@ class Phone:
     def stop(self):
         if not self.camera:
             return
-        before = self.page.pages
         with contextlib.suppress(OSError):
             self.camera.kill()
         self.camera = self.job = None
         until = time.time() + 1
-        while self.page.runs and self.page.pages >= before > 0 and time.time() < until:
+        while self.page.runs and self.page.cameras and time.time() < until:
             time.sleep(0.02)
-        if self.page.pages >= before > 0:
-            self.page.pages = before - 1  # else the next preview would think that somebody looks
+        if self.page.cameras:  # else the next preview would think that somebody looks
+            self.page.pages, self.page.cameras = self.page.pages - self.page.cameras * self.page.camera_counts, 0
+
+    def rest(self):
+        """The hidden page closes, unless the phone needs it"""
+        if not self.on:
+            self.stop()
+
+    def counts(self, on):
+        """Whether the hidden page is somebody who looks: with the phone it is, and all goes on for it as for an open page"""
+        if on != self.page.camera_counts:
+            self.page.camera_counts = on
+            self.page.pages += self.page.cameras * (1 if on else -1)
 
     def switch(self, on):
         """-> what to tell the agent"""
         if on and self.on and (rest := self.news()):
             return f"Mobile mode is on.{rest}"
         self.on = flags.numbering = on
+        self.counts(on)
         if not on:
             self.stop()
             self.lines, self.known = [], {}
@@ -195,13 +211,27 @@ class Phone:
 
     def take(self, scene, photo="", album=False, seconds=20):
         """-> {"photo": its name, "sheets": [{"file" ...}]}, all in the folder for the phone. scene: its id"""
-        if trouble := self.start():
+        told = self.asked(scene, photo, album, seconds, number=True)
+        self.folder.mkdir(parents=True, exist_ok=True)
+        if isinstance(told.get("flags"), list):
+            flags.changed(self.page.folder, scene, flags=flags.clean(told["flags"]))
+        sheets = [{**sheet, "file": name} for sheet in told.get("sheets") or () if NAME.fullmatch(str(sheet.get("name"))) and (name := self.moved(f"{scene}-{sheet['name']}.webp"))]
+        return {"photo": self.moved(f"{scene}-photo.jpg") if photo else "", "sheets": sheets}
+
+    def small(self, scene):
+        """-> the file of a small picture, for the list on the page"""
+        self.asked(scene, "small")
+        return self.page.folder / "albums" / f"{scene}-photo.jpg"
+
+    def asked(self, scene, photo, album=False, seconds=20, **more):
+        """What the hidden page says after it took what it was told to. Its pictures lie in the folder albums then"""
+        if trouble := self.start(photo == "small"):
             raise RuntimeError(trouble)
         number, box = next(self.numbers), queue.Queue()
         self.waiting[number] = box
         try:
             with self.page.turn:
-                self.page.tell(capture={"scene": scene, "id": number, "photo": photo, "album": album, "number": True})
+                self.page.tell(capture={"scene": scene, "id": number, "photo": photo, "album": album, **more})
             told = box.get(timeout=seconds)
         except queue.Empty:
             raise RuntimeError("it took too long to draw") from None
@@ -209,11 +239,7 @@ class Phone:
             del self.waiting[number]
         if told.get("trouble"):
             raise RuntimeError(str(told["trouble"]))
-        self.folder.mkdir(parents=True, exist_ok=True)
-        if isinstance(told.get("flags"), list):
-            flags.changed(self.page.folder, scene, flags=flags.clean(told["flags"]))
-        sheets = [{**sheet, "file": name} for sheet in told.get("sheets") or () if NAME.fullmatch(str(sheet.get("name"))) and (name := self.moved(f"{scene}-{sheet['name']}.webp"))]
-        return {"photo": self.moved(f"{scene}-photo.jpg") if photo else "", "sheets": sheets}
+        return told
 
     def moved(self, name):
         """Takes a picture out of the folder of the page -> its new name, or "". A short one, for the agent reads all of them: the end of a scene's id is enough"""

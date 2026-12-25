@@ -1,4 +1,5 @@
 """Tests of own spells and texts. The tables and models are made up: GitHub has no game."""
+import json
 import re
 import sys
 import tempfile
@@ -18,11 +19,15 @@ import newmodule
 import owntext
 import palette
 import rules
+import scenes
 import shelf
 import spellbook
+import spelllist
 import spellparts
 import spellfx
+import switcher
 import terrain
+import tilebook
 
 SPELLS = """Label Name IconResRef School Range VS MetaMagic TargetType ImpactScript Bard Cleric Druid Paladin Ranger Wiz_Sorc Innate ConjTime ConjAnim ConjHeadVisual ConjHandVisual ConjGrndVisual ConjSoundVFX ConjSoundMale
 ConjSoundFemale CastAnim CastTime CastHeadVisual CastHandVisual CastGrndVisual CastSound Proj ProjModel ProjType ProjSpwnPoint ProjSound ProjOrientation ImmunityType ItemImmunity SubRadSpell1 SubRadSpell2 SubRadSpell3 SubRadSpell4
@@ -341,6 +346,26 @@ class Tool(Made):
             self.assertEqual((scene, title, steps), ("the scene", "Ice Burst", [["make_rule", {"what": what, "name": "", "hak": "my_things"}]]))
             self.assertIn("Shown: the spell Ice Burst", told[0])
             self.assertEqual(aurora_mcp.seen_tool("make_rule", {"what": what})[:2], ("the scene", "Ice Burst"))
+
+    def test_the_page_lists_own_spells_and_draws_their_light(self):
+        kind = next(one for one in switcher.SHOWS if one.name == "spell")
+        before = game()
+        self.enterContext(mock.patch.object(tilebook, "base", lambda: before))
+        self.assertEqual(kind.rows({}, (), self.files.get), [])  # those of the game are no news
+        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(hakbox, "hak_path", lambda name: self.dir / f"{name}.hak"), aurora_mcp.only_tried() as files:
+            shelf.called("make_rule").do("Ice Burst: a ball of blue fire, wizard 3, 5d6 cold damage")
+        find = lambda name: files.get(name) or self.files.get(name)
+        with mock.patch.object(owntext, "over", files), mock.patch.object(palette, "text_of", lambda number: "Ice Burst"):
+            [row] = kind.rows({}, (), find)
+        self.assertEqual((row.title, row.said), ("Ice Burst", "Wizard 3"))
+        [(_, cells)] = spelllist.own_rows(find)
+        [other] = kind.rows({f"{cells['ImpactScript'].lower()}.nss": b"another"}, (), find)
+        self.assertNotEqual(row.look, other.look)  # another script is another light
+        on = scenes.Stage(self.dir / "stage", files=files)
+        with mock.patch.object(on.pictures, "find", find), mock.patch.object(scenes.Stage, "person", lambda on: ""):
+            scene = json.loads((self.dir / "stage" / "scenes" / f"{kind.drawn(on, row.code, row.title, state='saved')}.json").read_text("utf-8"))
+        self.assertEqual((scene["title"], scene["state"], scene["magic"]), ("Ice Burst", "saved", True))
+        self.assertIn("Is being cast", [thing["name"] for thing in scene["things"]])
 
     def test_what_a_sentence_gives_to_somebody(self):
         giver = next(one for one in shelf.GIVERS if (home := shelf.of(one.heard)) and home.name == "rules")

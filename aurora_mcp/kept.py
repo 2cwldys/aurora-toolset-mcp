@@ -138,7 +138,7 @@ def parts():
     out = {f"{library.name} {tool.do.__name__}": Part(library.name, None, tool, (tool.do,)) for library in shelf.SHELF.values() for tool in library.tools}
     many = Counter()
     for name, hook in shelf.HOOKS.items():
-        for entry in hook:
+        for entry in hook if getattr(hook, "tools", True) else ():  # what only the page asks for is in no answer of a tool
             does = tuple(paper.functions(entry))
             if library := next((found for one in does if (found := shelf.of(one))), None):  # the engine hangs up some, too
                 many[library.name, name] += 1

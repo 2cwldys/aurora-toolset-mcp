@@ -103,6 +103,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `rehearsal.py` | A wish that is only shown so far: its steps, the module as it would be after them, and what in it nobody has seen yet |
 | `tryout.py` | What a tool would put into a hak, for a preview |
 | `browser.py`, `pageserver.py` | Starts the page and hears what is said on it; its server for computers without Node.js |
+| `switcher.py` | The list of all that the open module has, for the page: what it holds, a click that draws, and the small pictures |
 | `flags.py` | The user's numbered tags on the page: what each stands on, in words, and as a place for the tools |
 | `following.py` | Lets an open page follow the building: draws the area again after each save, in a thread of its own |
 | `changes.py` | What is different in an area between two states: new, moved, changed, gone, in words and as marks for the page |
@@ -141,7 +142,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_layers.py`, `test_shelf.py` | The engine imports no library, and each library on the shelf is whole. A library's own tests lie in its folder, such as `libraries/nwnx/test_nwnx.py` |
 | `test_linux.py` | Tests of all that runs on Linux |
 | `test_rehearsal.py` | Tests of what is shown first: one preview for a whole wish, the yes, steps that fail, a wish that is changed or dropped |
-| `test_harness.py`, `test_preview.py`, `test_phone.py`, `test_release.py` | Tests with a pretend toolset, of the preview, of mobile mode with a pretend browser, and of releases with a pretend game folder |
+| `test_harness.py`, `test_preview.py`, `test_switcher.py`, `test_phone.py`, `test_release.py` | Tests with a pretend toolset, of the preview and its list of all there is, of mobile mode with a pretend browser, and of releases with a pretend game folder |
 
 `workflow_harness\` finds here what would turn GitHub's checks red: `harness.py` runs them all and waits for GitHub's, `as_github.py` hides the game and gives the names of Linux, `causes.py` knows what each error means.
 `patchnotes\notes.py` is the same for the patch notes: it holds them against git's history, so that each thing that was made has its own.
@@ -267,6 +268,13 @@ After each step the server looks at the time stamp of the module's file. Is it a
 finds what is different in one that changed, and leaves out what the toolset only adds when it saves. The new picture is drawn in a thread of its own, so no tool waits for it, and when more is
 saved meanwhile only the newest state is drawn. The file itself is read between two steps, never in that thread, so the toolset never finds it in use. On the page `news.js` casts rays from
 twelve sides at the new things, and the camera takes the nearest side without a wall in between.
+
+**The list of all there is.** `switcher.py` reads the same saved files after a step, only while a page is open, and writes `list.json` into the folder of the page. What it says about a file is read once and kept by what
+is in the file, so a module with hundreds of people is listed again in a fraction of a second. The page builds only the rows that are seen. A click goes to the server as a wish, which writes it on its output; a
+thread draws it from the saved files and tells the page which scene that is, and only the page that asked shows it. No tool waits, the toolset isn't touched, and the agent reads nothing of it.
+
+Small pictures are taken by a hidden page, one after the other, and kept by the look of the thing. They begin three seconds after the last tool, only while somebody looks, nobody else has a place in the line of
+`turns.py`, no game runs and nothing fills the screen. Between two models it is asked again, and as soon as a tool works it stops there and goes on later.
 
 **In a window.** Another program on this computer may show the page in a frame: `PREVIEW_FRAME` names its address for both servers, and without it nobody may. `AURORA_OPENS` names a file that gets the page's address
 instead of the browser. In a frame the page leaves out its title and its line to write in, because the window has its own.

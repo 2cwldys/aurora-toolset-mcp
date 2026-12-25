@@ -41,8 +41,8 @@ class Page(http.server.ThreadingHTTPServer):
         """word: every address begins with it, and only who was told it gets in. page: its folder, frame: the address that may show it in a frame, else nobody may"""
         super().__init__(("127.0.0.1", port), Handler)
         self.page, self.frame = Path(page or HERE / "page").resolve(), frame if FRAME.fullmatch(frame) else ""
-        self.word, self.open, self.shown, self.at_open = word or secrets.token_urlsafe(18), set(), None, threading.Lock()
-        self.places = {name: os.path.realpath(path) for name, path in (("page", self.page), ("three", HERE / "three"), *((name, Path(folder) / name) for name in ("scenes", "models", "pictures", "sounds", "shots", "albums")))}
+        self.word, self.open, self.cameras, self.shown, self.at_open = word or secrets.token_urlsafe(18), set(), set(), None, threading.Lock()  # cameras: hidden pages that only take pictures
+        self.places = {name: os.path.realpath(path) for name, path in (("page", self.page), ("three", HERE / "three"), *((name, Path(folder) / name) for name in ("scenes", "models", "pictures", "sounds", "switch", "shots", "albums")))}
         self.url = f"http://127.0.0.1:{self.server_address[1]}/{self.word}/"
 
     def server_bind(self):
@@ -53,8 +53,11 @@ class Page(http.server.ThreadingHTTPServer):
     def tell(self, what):
         with self.at_open:
             self.shown = what.get("show") or self.shown
-            for page in self.open:
+            for page in (*self.open, *self.cameras):
                 page.put(what)
+
+    def told(self):
+        say(pages=len(self.open), **({"cameras": len(self.cameras)} if self.cameras else {}))
 
     def handle_error(self, request, client_address):
         pass  # somebody closed the page while it was loading
@@ -111,16 +114,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def news(self):
         """An open page hears here what to show"""
         mine, server = queue.Queue(), self.server
-        self.send_response(200)
-        for name, value in (("Content-Type", "text/event-stream"), ("Cache-Control", "no-store"), ("Connection", "close")):
-            self.send_header(name, value)
-        self.end_headers()
-        with server.at_open:
-            server.open.add(mine)
+        pages = server.cameras if urllib.parse.urlsplit(self.path).query == "camera" else server.open
+        with server.at_open:  # before the answer begins: whoever sees the line open may count on it
+            pages.add(mine)
             if server.shown:
                 mine.put({"show": server.shown})
-            say(pages=len(server.open))
+            server.told()
         try:
+            self.send_response(200)
+            for name, value in (("Content-Type", "text/event-stream"), ("Cache-Control", "no-store"), ("Connection", "close")):
+                self.send_header(name, value)
+            self.end_headers()
             while True:
                 try:
                     self.wfile.write(f"data: {json.dumps(mine.get(timeout=5))}\n\n".encode())
@@ -132,8 +136,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         finally:
             self.close_connection = True
             with server.at_open:
-                server.open.discard(mine)
-                say(pages=len(server.open))
+                pages.discard(mine)
+                server.told()
 
     def body(self):
         """What a page of this server sends, or None: then somebody else asked, and has heard 403"""
@@ -177,6 +181,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 say(captured=json.loads(data), scene=scene)
             except ValueError:
                 return self.answer(400, b"not understood")
+        elif way[0] == "wants":  # the list of all there is, or something of it
+            try:
+                what = json.loads(data)
+            except ValueError:
+                return self.answer(400, b"not understood")
+            if len(data) > 2**14 or not isinstance(what, dict):
+                return self.answer(400, b"not understood")
+            say(wants=what)
         elif way[0] == "said":
             try:
                 what = json.loads(data)

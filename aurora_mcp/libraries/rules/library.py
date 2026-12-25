@@ -12,6 +12,8 @@ import rulebook
 import rules
 import shelf
 import spellbook
+import spelllist
+import switcher
 from copies import back_up
 from module_check import load_gff
 from shelf import Giver, Library, bench
@@ -93,4 +95,5 @@ def give(fields, gift, files, haks, title):
     return [f"{title} {words}." for words in spellbook.taught(fields, spells, haks)] + [note] * bool(note)
 
 
+switcher.SHOWS.append(spelllist.KIND)
 shelf.GIVERS.append(Giver(heard, give, lambda gift: f"will know {', '.join(name for _, name in gift[1])}" if gift and gift[1] else ""))

@@ -32,6 +32,9 @@ BIG, SMALL, MODEL = "big tasks", "small tasks", "local model"
 WITHIN = "AURORA_TURN"  # set for programs that were started within a turn: they are part of it
 LATER, NO_WINDOW = 0x4000, getattr(subprocess, "CREATE_NO_WINDOW", 0)  # LATER: what the user does comes first
 mine = threading.local()
+GAMES = re.compile(r"\\(?:steamapps\\common|epic games|gog games|gog galaxy\\games|xboxgames|riot games)\\")
+NO_GAME = re.compile(r"\\(?:neverwinter nights|wallpaper_engine|steamworks shared|blender|launcher|epic online services)\\")  # they lie there, too: the toolset, and what runs all day
+seen_game = [-1e9, ""]  # when it was asked, and the answer
 
 
 class Limits(NamedTuple):
@@ -51,14 +54,19 @@ def main_folder(home=HOME):
     return Path(found[1]) if found else home
 
 
-def limits(kind):
-    """What limits.ini says now. A number that makes no sense counts as the usual one"""
-    ini, usual, main = configparser.ConfigParser(inline_comment_prefixes=(";", "#"), interpolation=None), USUAL[kind], main_folder()
+def ini_now():
+    ini, main = configparser.ConfigParser(inline_comment_prefixes=(";", "#"), interpolation=None), main_folder()
     for file in dict.fromkeys([HOME / "limits.ini", main / "limits.ini", main / "limits.local.ini"]):
         try:
             ini.read(file, "utf-8-sig")
         except (configparser.Error, UnicodeDecodeError) as err:
             print(f"{file.name} can't be read, so it doesn't count: {str(err).splitlines()[0]}", file=sys.stderr)
+    return ini
+
+
+def limits(kind):
+    """What limits.ini says now. A number that makes no sense counts as the usual one"""
+    ini, usual = ini_now(), USUAL[kind]
 
     def number(name, usual, low, high):
         found = re.fullmatch(r"(\d{1,6})\s*%?", ini.get(kind, name, fallback="").strip())
@@ -132,6 +140,56 @@ def turn(kind, who, say=None, patience=3600):
             ticket.unlink()
         except OSError:  # somebody is just looking at it, and throws it away
             pass
+
+
+# ---- a game that runs ----------------------------------------------------------------------------------------------------
+class Entry(ctypes.Structure):
+    _fields_ = [("size", ctypes.c_uint32), ("usage", ctypes.c_uint32), ("pid", ctypes.c_uint32), ("heap", ctypes.c_void_p), ("module", ctypes.c_uint32), ("threads", ctypes.c_uint32), ("parent", ctypes.c_uint32),
+                ("base", ctypes.c_long), ("flags", ctypes.c_uint32), ("name", ctypes.c_wchar * 260)]
+
+
+def programs():
+    """[(name, path or "")] of all that runs, in lower case. [] where that can't be asked"""
+    if not hasattr(ctypes, "WinDLL"):
+        return []
+    api, handle, out = ctypes.WinDLL("kernel32"), ctypes.c_void_p, []
+    api.CreateToolhelp32Snapshot.restype = api.OpenProcess.restype = handle
+    api.Process32FirstW.argtypes = api.Process32NextW.argtypes = [handle, ctypes.POINTER(Entry)]
+    api.CloseHandle.argtypes, api.OpenProcess.argtypes = [handle], [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32]
+    api.QueryFullProcessImageNameW.argtypes = [handle, ctypes.c_uint32, ctypes.c_wchar_p, ctypes.POINTER(ctypes.c_uint32)]
+    snap, one, text = api.CreateToolhelp32Snapshot(2, 0), Entry(), ctypes.create_unicode_buffer(1024)
+    one.size = ctypes.sizeof(Entry)
+    more = api.Process32FirstW(snap, ctypes.byref(one))
+    while more:
+        path, long = "", ctypes.c_uint32(1024)
+        if program := api.OpenProcess(0x1000, False, one.pid):  # only to ask for its path
+            path = text.value if api.QueryFullProcessImageNameW(program, 0, text, ctypes.byref(long)) else ""
+            api.CloseHandle(program)
+        out.append((one.name.lower(), path.lower()))
+        more = api.Process32NextW(snap, ctypes.byref(one))
+    api.CloseHandle(snap)
+    return out
+
+
+def game():
+    """The game that runs now, also in a window, or "": Neverwinter Nights, one from a folder where shops put games, or one that the user named in limits.ini. Programs of this tool are none"""
+    if time.monotonic() - seen_game[0] > 3:
+        named = {name.strip().lower() for name in ini_now().get("games", "also", fallback="").split(",")} - {""}
+        seen_game[:] = time.monotonic(), next((name for name, path in programs() if name == "nwmain.exe" or name in named or GAMES.search(path) and not NO_GAME.search(path)), "")
+    return seen_game[1]
+
+
+def quiet():
+    """Whether nobody has a place or waits for one: for what is only done while nothing else is in work"""
+    if os.environ.get(WITHIN):
+        return True
+    for kind in USUAL:
+        folder = main_folder() / "aurora_mcp" / "agent_data" / "turns" / kind.replace(" ", "_")
+        if folder.is_dir() and any(folder.glob("*.ticket")):
+            with door(folder):
+                if line(folder):
+                    return False
+    return True
 
 
 class Rate(ctypes.Structure):
