@@ -13,7 +13,6 @@ import time
 from nwn import erf, gff
 from nwn.types import FileMagic
 
-import cloaks
 import colors
 import content
 import creatures
@@ -607,7 +606,7 @@ class Jobs:
         race. For monsters there is none."""
         dyed = [name for name in values if set(colors.layers_of(name)) & set(colors.BODY)]
         into = lambda wish: wish.slot or next(iter(wardrobe.kind_of(wardrobe.blueprint(wish.row["resref"], self.files(), self.haks()), self.haks())[2]), "")
-        dressed = any(cloak or (wish.row or wish.dyes) and into(wish) in wardrobe.CLOTHES for wish, cloak in self.wishes(wears))
+        dressed = any(cut or (wish.row or wish.dyes) and into(wish) in wardrobe.CLOTHES for wish, cut in self.wishes(wears))
         if not dyed and not dressed and not {name.strip().lower() for name in values} & {"head", "gender", "phenotype"}:
             return values
         look, parts, _ = wardrobe.body(creature, values, self.haks())
@@ -645,18 +644,18 @@ class Jobs:
         return {**{name: value for name, value in values.items() if name not in dyes and name not in parts}, **wardrobe.weapon_fields(item, wish, self.haks())}
 
     def wishes(self, wears):
-        """[(Wear, Cloak)]: one of them for each phrase, both if a color may be meant for the cloak that is worn or for a new one"""
+        """[(Wear, (wardrobe.Cut, its wish))]: one of them for each phrase, both if a color may be meant for what is worn or for a new one"""
         out, rows = [], self.blueprints("item")
         for phrase in [wears] if isinstance(wears, str) else wears:
-            cloak, wear = cloaks.understood(phrase), None
+            cut, wear = wardrobe.cut_for(phrase), None
             try:
                 wear = wardrobe.understood(phrase, rows)
             except ValueError:
-                if not cloak:
+                if not cut:
                     raise
-            if cloak and wear and wear.dyes:
-                wear = wear._replace(row=None, slot="cloak")  # "a blue cloak" is not the red one that somebody else wears
-            out.append((wear, None if wear and not wear.dyes else cloak))
+            if cut and wear and wear.dyes:
+                wear = wear._replace(row=None, slot=cut[1].slot)  # "a blue cloak" is not the red one that somebody else wears
+            out.append((wear, None if wear and not wear.dyes else cut))
         return out
 
     def outfit(self, wears, creature, values=None, later=False):
@@ -665,14 +664,15 @@ class Jobs:
         rows, haks = self.blueprints("item"), self.haks()
         worn = {gameplay.SLOTS.get(i.struct_id): str(i.get("EquippedRes") or i.get("TemplateResRef") or "").lower() for i in creature.get("Equip_ItemList", [])}
         plan, puts = [], {}
-        for wish, cloak in self.wishes(wears):  # everything is looked up before anything is made
-            if cloak and not cloak.said and worn.get("cloak"):  # one of our own keeps its cut, and its trim unless that is meant
-                mine = wardrobe.blueprint(worn["cloak"], self.files(), haks)
-                if new := None if mine.get("PropertiesList") else next(filter(None, (cloaks.changed(name, cloak, int(mine.get("ModelPart1", 0))) for name in names_of(mine))), None):
-                    puts["cloak"] = self.cloak(new)
+        for wish, new in self.wishes(wears):  # everything is looked up before anything is made
+            cut, own = new or (None, None)
+            if cut and not own.said and worn.get(own.slot):  # one of its own keeps its shape, and its trim unless that is meant
+                mine = wardrobe.blueprint(worn[own.slot], self.files(), haks)
+                if again := next(filter(None, (cut.changed(name, own, mine) for name in names_of(mine))), None):
+                    puts[own.slot] = self.cut_anew(cut, again)
                     continue
-            if cloak and (cloak.said or not wish or not worn.get("cloak")):
-                puts["cloak"] = self.cloak(cloak)
+            if cut and (own.said or not wish or not worn.get(own.slot)):
+                puts[own.slot] = self.cut_anew(cut, own)
                 continue
             row = wish.row
             if not row and not wish.dyes:
@@ -708,17 +708,16 @@ class Jobs:
             puts = {slot: row and wardrobe.found(row["resref"], rows) for slot, row in puts.items()}
         return puts, worn
 
-    def cloak(self, wish):
-        """The palette row of a cloak without magic, of which the palette has none. If it is new, it stands in self.made now"""
+    def cut_anew(self, cut, wish):
+        """The palette row of clothes that a library makes, see wardrobe.Cut. If they are new, they stand in self.made now"""
         files, haks = self.files(), self.haks()
-        like = cloaks.numbers(wish, haks)
         for name, data in files.items():
-            if name.endswith(".uti") and (e := load_gff(data)[0]).get("ModelPart1") == wish.look and not e.get("PropertiesList") and wish.title.lower() in names_of(e) and all(int(e.get(SAVED[layer], -1)) == n for layer, n in like.items()):
+            if name.endswith(".uti") and wish.title.lower() in names_of(e := load_gff(data)[0]) and cut.same(e, wish, haks):
                 if again := wardrobe.found(name[:-4], self.blueprints("item")):
                     return again
         code = wardrobe.code_of(wish.title, {n[:-4] for n in files if n.endswith(".uti")})
-        self.made[code] = cloaks.item(wish, code, haks)
-        self.notes.append(f"new item {code} ({wish.title}), a cloak without magic" + (f". Not used: {', '.join(wish.unused)}" if wish.unused else "") + ". The toolset draws no cloaks on people, the game does")
+        self.made[code] = cut.item(wish, code, haks)
+        self.notes.append(f"new item {code} ({wish.title}), {cut.about}" + (f". Not used: {', '.join(wish.unused)}" if wish.unused else "") + cut.after)
         return wardrobe.found(code, self.blueprints("item"))
 
     def dyed(self, row, item, dyes, title):

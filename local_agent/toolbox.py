@@ -86,7 +86,7 @@ def for_model(tool, more=False):
     shape = getattr(tool, "input_schema", None) or getattr(tool, "inputSchema", None) or {"type": "object", "properties": {}}
     shape = json.loads(json.dumps(shape))
     shape.get("properties", {}).pop("use_real_mouse", None)  # never by a local model
-    said = tool.description or ""
+    said = sheet_of(tool).get("text") or tool.description or ""  # the whole one, if the server sends a short one to those who see all tools at once
     for name in (*LESS.get(tool.name, ()), *sheet_of(tool).get("less", ())):
         if more and name in ("tool", "values"):
             continue
@@ -109,7 +109,7 @@ def sheet_of(tool):
         words, parts, alive = "(?!)", [], ()
     return {"library": sheet["library"], "what": str(sheet.get("what") or ""), "words": words, "guides": tuple(map(str, sheet.get("guides") or ())), "always": sheet.get("always") is True, "parts": parts,
             "alive": alive if len(alive) == 2 else (), "whole": sheet.get("whole") is True, "doing": str(sheet.get("doing") or ""), "rule": str(sheet.get("rule") or ""),
-            "less": tuple(map(str, sheet.get("less") or ()))}
+            "less": tuple(map(str, sheet.get("less") or ())), "text": str(sheet.get("text") or "")}
 
 
 def with_sheets(tools):

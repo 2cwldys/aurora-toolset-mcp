@@ -11,6 +11,7 @@ runtime\python.exe aurora_mcp\test_release.py || exit /b 1
 runtime\python.exe aurora_mcp\test_meant.py || exit /b 1
 runtime\python.exe aurora_mcp\test_layers.py || exit /b 1
 runtime\python.exe aurora_mcp\test_shelf.py || exit /b 1
+runtime\python.exe aurora_mcp\test_toolroom.py || exit /b 1
 runtime\python.exe aurora_mcp\test_life.py || exit /b 1
 runtime\python.exe aurora_mcp\test_pitfalls.py || exit /b 1
 runtime\python.exe aurora_mcp\test_growing.py || exit /b 1

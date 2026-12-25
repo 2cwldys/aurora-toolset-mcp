@@ -79,8 +79,8 @@ import seen
 import settings
 import skills
 import store as storage
-import tailor
 import tilebook
+import toolroom
 import tilesense
 import tryout
 import walk
@@ -98,7 +98,6 @@ tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 shelf.load()  # the libraries, before anything that lists what there is
-shelf.MAKERS.append(tailor.MAKER)  # until it brings itself
 Topic = Literal[("start", "windows", "terrain", "areas", "caves", "transitions", "objects", "monsters", "creatures", "life", "encounters", "loot", "items", "module",
                  "conversations", "custom_content", "haks", "models", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
 GUIDES = get_args(Topic)
@@ -3231,6 +3230,31 @@ for library in shelf.SHELF.values():
         if one.tags:
             TAGGED.add(one.do.__name__)
         tool(one.do, library)
+untold = {}  # {tool of a library whose text is sent short: the whole text}, until a wrong call was answered with it
+
+
+def make_room():
+    """All libraries together get so much room in a talk, see toolroom.py"""
+    theirs = {one.do.__name__: one.always for library in shelf.SHELF.values() for one in library.tools}
+    known = {name: mcp._tool_manager.get_tool(name) for name in theirs}
+    for name, text in toolroom.fitted([*known.values()], {name for name, always in theirs.items() if always}).items():
+        untold[name] = MORE.setdefault(name, f"# {name}\n{text}")
+        known[name].meta["aurora"]["text"] = text  # for local agents
+
+
+make_room()
+call_as_sent = mcp._tool_manager.call_tool
+
+
+async def call_or_explain(name, *given, **more):
+    """A wrong call of a tool whose text was sent short brings the whole text, once"""
+    try:
+        return await call_as_sent(name, *given, **more)
+    except ToolError as err:
+        if not (text := untold.pop(name, "")):
+            raise
+        raise type(err)(f"{err}\n\nAll about this tool:\n{text}") from err
+mcp._tool_manager.call_tool = call_or_explain
 
 
 def self_check():
