@@ -428,6 +428,7 @@ class Tests(unittest.TestCase):
         more = ("new_area", "make_person", "write_conversation", "review_area", "preview", "make_it")
         it = self.make([[use("new_area", name="Hall")], [words("The hall is ready.")], [use("make_person", who="a king", area="Hall")], [words("All done.")], [words("More.")]], more=more,
                        says={"review_area": "IMPORTANT: a door is blocked.\nMaybe: few plants."})
+        it.looks = False  # what it does with its eyes is another test
         asyncio.run(it.work(king))
         check = self.ollama.asked[2]["messages"][-1]["content"]
         for part in ("people (make_person", "what they say (write_conversation", 'new_area {"name": "Hall"}', "a door is blocked"):
@@ -603,6 +604,17 @@ class Tests(unittest.TestCase):
         for answers, pressed in ((["Maybe", '{"button": "Perhaps", "why": "x"}'], "No"), (["{", '{"why": "it stays", "button": "yes"}'], "Yes")):
             self.assertEqual(self.asked(["Is the moon too low?"], answers)[1], ["make_person", pressed, "make_person"])
 
+    def test_the_work_is_always_saved(self):
+        """The 9B answered No, for the wish spoke of another area"""
+        self.assertEqual(self.asked(["Save changes to area Hall?"], [])[1], ["make_person", "Yes", "make_person"])
+        self.assertEqual(len(self.ollama.asked), 2)  # no model decides that
+
+    def test_the_button_that_the_server_knows(self):
+        with mock.patch.object(Tests, "ASKS", self.ASKS.replace("Not a known question.", 'That door leads somewhere already. Best: press_button("No").').replace("Yes, No", 'press_button("Yes"), press_button("No")')):
+            it, did = self.asked(["The link will be overwritten. Go on?"], [])
+        self.assertEqual((did, len(self.ollama.asked)), (["make_person", "No", "make_person"], 2))  # neither the model nor the user is asked
+        self.assertIn("got 'No' (That door leads somewhere already.)", it.messages[-2]["content"])
+
     def test_two_questions_after_another(self):
         yes = json.dumps({"why": "", "button": "Yes"})
         self.assertEqual(self.asked(["Is the moon too low?", "AT ONCE And the sun?"], [yes, yes])[1], ["make_person", "Yes", "Yes", "make_person"])
@@ -641,6 +653,48 @@ class Tests(unittest.TestCase):
         did, it.call, it.client.call_tool = [], stopped, call_tool
         asyncio.run(it.work("look"))
         self.assertEqual(did, [("wait", None), ("press_button", "No"), ("press_button", "No")])
+
+    LIST = "People there: 1 King. Things: 8 Table."
+
+    def looks(self, replies, wish="only a hall with a king", **more):
+        it = self.make([[use("new_area", name="Hall")], [words("The hall is ready.")], *replies], more=("new_area", "make_person", "furnish", "preview"), says={"preview": f"ok\n{self.LIST}", "make_person": "OK", "new_area": "OK"})
+        for name, value in more.items():
+            setattr(it if hasattr(it, name) else it.model, name, value)
+        asyncio.run(it.work(wish))
+        return it, [args["area"] for name, args in self.tools.did if name == "preview"]
+
+    def test_it_looks_at_what_it_built(self):
+        """A 9B said "the hall is ready" and nobody had seen it"""
+        it, seen = self.looks([[words("The king is there.")]])
+        self.assertEqual([area.partition(" > ")[2].strip() for area in seen], ["way in", "heart: only a hall with a king"])
+        asked = self.ollama.asked[2]["messages"][-1]
+        self.assertEqual(len(asked["images"]), 2)
+        self.assertRegex(asked["content"], "(?s)People there: 1 King.*I wished: only a hall with a king.*change nothing")
+        self.assertEqual(len(self.ollama.asked), 3)  # all was fine, so nothing more is asked
+
+    def test_after_what_it_mends_it_looks_once_more(self):
+        """At most three things: a small model "mends" for ever"""
+        more = [[use("make_person", what=f"guard {n}")] for n in range(5)]
+        it, seen = self.looks([*more, [words("Now there are guards.")], [words("Three guards.")]])
+        self.assertEqual((len(seen), [args for name, args in self.tools.did if name == "make_person"]), (3, [{"what": f"guard {n}"} for n in range(3)]))
+        self.assertIn("NOT RUN: you mended 3 things", str(it.messages))
+        self.assertIn("Change nothing more", str(it.messages))
+
+    def test_who_does_not_look(self):
+        self.assertEqual(self.looks([], sees=False)[1], [])
+        self.assertEqual(self.looks([], looks=False)[1], [])
+        self.assertEqual(len(self.looks([[words("Fine.")]], holds=20000)[1]), 1)  # a small memory: one picture
+        it = self.make([[use("make_person", what="a guard")], [words("He is there.")]], more=("make_person", "preview"))
+        asyncio.run(it.work("add a guard"))
+        self.assertNotIn("preview", str(self.tools.did))
+
+    def test_the_page_follows_from_the_first_area_on(self):
+        for choice, times in (("browser", 1), ("off", 0)):
+            it = self.make([[use("new_area", name="A")], [use("new_area", name="B")], [words("Both are there.")]], more=("new_area", "preview"))
+            it.looks, self.screen.real = False, True
+            with mock.patch.object(agent.settings, "of", lambda name: choice):
+                asyncio.run(it.work("two halls"))
+            self.assertEqual([name for name, _ in self.tools.did].count("preview"), times, choice)
 
     def test_the_same_answer_names_the_call_that_helps(self):
         front = "ValueError: The window 'Creature Properties' is in front and has to be finished first: press_button(\"Cancel\") closes it."

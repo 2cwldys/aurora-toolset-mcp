@@ -12,12 +12,15 @@ from PIL import Image
 
 import armorforms as forms
 import armory
+import aurora_mcp
 import dyelayers
 import hakbox
 import modelbox
 import people
+import plans
 import shelf
 import shells
+from module_check import load_gff
 from shelf import Thing
 
 ASKED = (  # sentence, kind, only, shoulders, signs, extras
@@ -285,6 +288,24 @@ class Pieces(unittest.TestCase):
         bench.make(("One", "spiked black plate"), ("Two", "spiked red plate"))
         one, two = (bench.opened(bench.own[f"{name}.uti"]) for name in ("one", "two"))
         self.assertNotEqual(one["ArmorPart_Torso"], two["ArmorPart_Torso"])
+
+
+@unittest.skipUnless(GAME, "needs the models of the installed game")
+class Tools(unittest.TestCase):
+    """make_person as the server has it, with every library on the shelf. The module is a plan"""
+    def test_two_people_in_one_call_each_get_their_own_suit(self):
+        plan, hak = plans.Plan({}, ()), {}
+        with mock.patch.object(aurora_mcp, "jobs", lambda: plan), mock.patch.object(aurora_mcp, "own_files", lambda: dict(plan.drv.check.files())), mock.patch.object(aurora_mcp, "module_haks", list), \
+                mock.patch.object(aurora_mcp, "shown", lambda text: [text]), mock.patch.object(aurora_mcp, "brought_in", lambda _, files, blueprints=None: hak.update(files) or plan.drv.check.kept.update(blueprints or {}) or "In."):
+            aurora_mcp.make_person("Ann: a human guard in spiked black plate with a red skull on the chest\nBob: a human guard in spiked black plate with a white lion on the chest", hak="no_such_hak")
+        files, worn = plan.drv.check.files(), []
+        for name in ("ann", "bob"):
+            things = load_gff(files[f"{name}.utc"])[0]["Equip_ItemList"]
+            worn.append(load_gff(files[f"{next(str(one['EquippedRes']) for one in things if one.struct_id == 2)}.uti"])[0])
+        self.assertEqual(*(str(one["LocalizedName"]) for one in worn))  # the same title
+        self.assertRegex(str(worn[0]["Comment"]), "skull")
+        self.assertRegex(str(worn[1]["Comment"]), "lion")
+        self.assertNotEqual(int(worn[0]["ArmorPart_Torso"]), int(worn[1]["ArmorPart_Torso"]))
 
 
 if __name__ == "__main__":

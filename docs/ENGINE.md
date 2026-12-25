@@ -31,8 +31,13 @@ doesn't name, tool texts that are too long, words that fit everything a user say
 | `rule` | A line that a local model hears in each talk. Only for tools that are always in front |
 | `needs` | `("sounds",)`: other libraries whose files it imports. They are opened first, and without them this one is left out |
 
-`@here.tool(...)` stands before each function that becomes a tool. Its first text is read by agents in every talk, so all tools together have a limit. What comes after an empty line is
+`@here.tool(...)` stands before each function that becomes a tool. Its first text is read by agents in every talk. What comes after an empty line is
 only given by `guide("make_lantern")`.
+
+**All libraries share one room for these texts** (`toolroom.py`), beside that of the engine's own tools. Nobody has to count: while the room is too full, the longest texts are sent short, as their
+first sentence, the arguments that the tool must have, and `guide('make_lantern') has the rest`. So let the first sentence say what the tool is for, in fewer than 170 characters, with
+its examples behind a colon. The whole text comes with `guide`, with the answer to the first wrong call, and always to local agents. Arguments are never shortened: a tool that takes one sentence costs
+less than one with ten arguments. `test_toolroom.py` measures both rooms and says which library takes how much.
 
 | Argument | What it is |
 |---|---|
@@ -72,8 +77,8 @@ Then it stands in the one line for this computer and keeps to the user's `limits
 | `bench.places_of(lines, area, x, y, next_to)` | Takes the places out of sentences ("next to the mill"): `(the sentences without them, a place for each, what wasn't found)` |
 | `bench.Put(kind, code, title, many, room, again, tag)` | One thing to be placed |
 | `bench.put(work, places, wanted)` | Places them: `work` is `bench.jobs()`, `wanted` a `Put` for each place. Gives lines for the answer |
-| `bench.next_preview()` | The number of the preview that is being made, for what `sees` draws: `make_it` takes it |
 | `bench.stage_for(files=None, own=None)` | Draws for `preview`: `creature`, `placeable`, `area`, `effect`, `together`, see `scenes.py` |
+| `bench.next_preview()` | The number of the preview that is being made, for `together(..., number=...)` in `sees`. A scene with `magic=True` shows the light of a spell in the middle of it, `magic=0.3` 0.3 seconds after its beginning |
 | `bench.seen_people(who, name, hak)` | People from sentences, as they would look: `([pieces for the scene], [what to say])` |
 | `bench.played(title, rows, wait=0)` | Lets the user listen to sounds on the page and take one |
 | `bench.made_for(hak, own=None, tables=None)` | All that is needed to make an item for that hak: `hak`, `haks`, `own`, `table(name)`, `find(file)`, `also` (what the same step has made for the hak already: `{file: bytes}`, whose numbers are taken), `opened(blueprint)`, `packed(fields, kind)`, a free `code(title, taken)`, `others([(name, sentence)])` for what the rest of the program makes in the same step, `folder`, `trying` for a preview, and what `make_thing` was given besides the sentence: `parts`, and `look` with size, material, pattern, trim, use, solid |
@@ -99,13 +104,18 @@ out, what it had hung up is taken down again.
 | `scenes.POSERS` | The preview shows somebody who stands in an area | `poser(entry, the placeables of the area) -> (a movement or "", what they sit on or None)` | A king sits on his throne |
 | `shelf.GIVERS` | A sentence about somebody is read, by `make_person` and `preview` | `Giver(heard, give, told)`: `heard(line, haks) -> (the line without it, the gift or None)`; `give(fields, gift, files, haks, title) -> [what to say]`, called for everybody; `told(gift) -> text`. Two more may follow: `named(line, names) -> (whose name, what they get) or None` for "give the guard a scar"; `before(person, gift, their fields until now or None, tools) -> (person, {file: bytes}, {blueprint: bytes}, [what to say])` makes what has to be there before they are, `tools` as from `bench.made_for` | rules: "who knows Ice Burst"; bodies: "a forked tail" |
 | `shelf.MAKERS` | `make_thing`, `preview`, `edit_blueprint`, and what somebody wears | `Maker(claims, made)`: `claims(name, sentence, the module's files) -> bool`; `made([(name, sentence)], tools) -> ({file: bytes} for the hak, {blueprint: bytes} for the module, [Thing(line, code, title, fresh, told, picture, many, kind, room, film, hint)])`, `tools` as from `bench.made_for`. `line` is the number of the sentence, -1 for what comes along with it. More may follow: `apart=True`, "a sword and a shield" are two of its things; `last=True`, it gets what nobody else claims, and `parts`; `worn(phrase, items, files, haks) -> (slot, code, sentence) or None`, for what the toolset can't color by itself; `asked({setting: value}, what) -> (those that it takes, the sentence for made) or None` | armor: "the Frostguard set"; weapons: {"Glow": "green"} |
+| `shelf.PLANNERS` | `new_area`, `shape_terrain` and `furnish` need rooms or furniture | `Planner(rooms, side, begun, behind, door, way_out, furnished, fitted_out, kind, like)`, see `shelf.py` for what each is called with. The library that is opened last counts; `shelf.PLANNERS[-1]._replace(furnished=...)` changes only a part of another one, if yours `needs` it | rooms: "a crypt with six chambers, one large" |
+| `shelf.FOLK` | A sentence is about somebody: `make_person`, `preview`, `place`, and whenever it has to be clear whether words mean a person or a thing | `Folk(understood, is_somebody, lines_of, told_of, beings)`, see `shelf.py` for what each is called with. `understood` gives a `Person`. The library that is opened last counts; without any, `make_person` says so and words mean things | people: "an old dwarf guard with a red beard" |
+| `shelf.LIVES` | `make_person` is told what somebody does, and `link_areas` joined two areas | `Life(heard, without, lived, unbarred)`, see `shelf.py` for what each is called with. The library that is opened last counts; without any, people are made and stand where they are put | life: "the king sits on the throne" |
 | `paintbox.MORE` | A material, a color or an age is named: things, weapons | `Paints(materials, colors, over)`. A `Material(words, picture, kind, color, strong, grain, meters, busy)` has a pattern for its words, and a picture of the game by its name or a file of the library by its `Path`; `over` is what lies on it: `{"ashen": (a pattern, (red, green, blue))}` | "dragon bone", "ashen oak" |
 | `wardrobe.FINE` | What somebody wears is read from words | `(a compiled pattern, what stands there instead)` | clothes: "royal robes" are purple with gold trim |
+| `wardrobe.CUTS` | Somebody shall wear what the palette has none of | `Cut(understood, changed, same, item, about, after)`, see `wardrobe.py` for what each is called with. `understood(phrase)` gives a wish with `slot`, `title`, `said` and `unused`, or None; `item(wish, code, haks)` gives the file | clothes: a red cloak without magic |
 | `gamesounds.SOURCES` | A sound is named | `Source(take, first, last)`: `take(text, seed, large, loop, most) -> Taken or None`; the two texts say what it was not | sounds: 14.2 of find_sounds, "creak" |
 | `compiler.HINTS` | The compiler reports an error in a script of ours | `hint(code, line number, message) -> [lines]` | scripts: the right signature |
 | `compiler.AFTER` | A script that the agent changed was compiled | `after(script, good, code, the code before, errors, data) -> [lines]` | scripts: what it was that helped |
 | `reference.ALSO` | `search_scripts` found something, or nothing | `also(text, where, haks, said, data) -> said` | scripts: the function's signature above it |
 | `skills.KEEPERS` | `save_note` is called | `keep(text, data) -> what was done, or None` if it isn't its kind of note | scripts: "script TOPIC: ..." |
+| `store.ABOUT` | Something of another module is put into the store | `about(file, kind, raw) -> words by which it is found, or ""`: `kind` is "script", "door", "area", "table" and so on, `raw` the text of a script, the fields of a thing, or a `Table` | "a shop", "a trap" |
 | `hakbox.after` | A hak was written | `call(its path)`: forget what you have read from it | Tables and models are read again |
 
 ## Useful in the engine
@@ -116,6 +126,7 @@ Import these files by their name, as any other.
 | `naming.py` | `how_many("two oak barrels")`, `singular(word)`. `lines_of(text)`: one thing in each line, "Old Chest: a mossy oak chest". `code_of(title)`: a short file name. `named(...)`: the same sentence means the same thing again |
 | `hakbox.py` | `read_table(name, haks)`, `hak_path(name)`, `ours(path)`. Write with `bench.brought_in`, not past it |
 | `owntext.py` | Names and texts in a .tlk of the module's own, without losing those of others |
+| `store.py` | `add(what)`, `look(words)`, `clear(what)`: what other modules, haks, tables and texts hold, by words, and followed from a door to its script and its variables |
 | `content.py`, `copies.py` | Settings of a module that no program has open, and `back_up` before each change to it |
 | `module_check.py` | `load_gff(data)` reads the game's files, `packed(fields, kind)` writes them |
 | `terrain.py`, `tilebook.py`, `land.py`, `walk.py` | `found_file(name, haks)`, tilesets, the ground of an area, and where somebody can walk |
@@ -124,6 +135,8 @@ Import these files by their name, as any other.
 | `gamemodels.py`, `gamepictures.py` | What the game's models show, its pictures as files, and pictures found by words: "dark oak planks" |
 | `paintbox.py` | Pictures from words: materials and patterns with light, shadow and wear. `stuff("old oak")`, `painted(...)`, `is_look(words)` |
 | `wardrobe.py`, `gear.py` | What the game's items are, which slot and colors they have, and how its weapons are painted |
+| `furniture.py`, `arrange.py`, `placed.py` | Which blueprint is a throne of which style, and how large it is; a room in which each piece finds its place; what stands in a room already |
+| `roomsense.py`, `moods.py` | The rooms of an area as it is; light, fog, weather, music and sounds from words |
 | `modelbox.py` | From a .glb to a placeable, an item, an armor, repaired and with its blueprint |
 | `skeletons.py` | The bodies of the game's creatures: `found(table, "Troll")`, `looks(table)`, `skeleton(model)` with its bones, `study(...)` tells its movements |
 | `moves.py`, `moving.py` | Movements of a model, and what moves in a placeable |

@@ -1,0 +1,77 @@
+"""Tests of the library clothes: cloaks of every color, and the game's armor and robes as items of the module. The game's items are made up"""
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from nwn import gff
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import test_harness as base  # noqa: E402  (first: it keeps the tests away from the user's own files)
+
+import aurora_mcp  # noqa: E402
+import cloaks  # noqa: E402
+import colors  # noqa: E402
+import module_check  # noqa: E402
+import plans  # noqa: E402
+import shelf  # noqa: E402
+import tailor  # noqa: E402
+import wardrobe  # noqa: E402
+
+
+class Clothes(base.WithToolset):
+    def test_cloaks_of_every_color(self):
+        self.society()
+        look = lambda words: (one := cloaks.understood(words)) and (one.look, one.main, one.trim, one.title)
+        self.assertEqual(look("a black hooded cloak with silver trim"), (5, "black", "silver", "Black Hooded Cloak with Silver Trim"))
+        self.assertEqual(look("cloak: green with gold trim"), (6, "green", "gold", "Green Cloak with Gold Trim"))
+        self.assertEqual(look("cloak of stars")[0], 15)
+        self.assertEqual([look(w) for w in ("cloak of protection", "full plate")], [None] * 2)
+        again = cloaks.changed("Red Cloak", cloaks.understood("cloak: dark blue with gold trim"), 1)  # the plain cut has no trim, another one has
+        self.assertEqual((again.title, again.look, cloaks.changed(again.title, cloaks.understood("cloak: dark blue with gold trim"), 6)), ("Dark Blue Cloak with Gold Trim", 6, again))
+        kept = cloaks.changed("Red Cloak", cloaks.understood("cloak: green"), 3)  # somebody chose another cut by hand
+        self.assertEqual((kept.title, kept.look, kept.dyes["Cloth 1"], kept.dyes["Leather 1"]), ("Green Cloak", 3, "green", "green"))
+        new = lambda name, words: cloaks.changed(name, cloaks.understood(words)).title
+        self.assertEqual([new("Black Hooded Cloak with Silver Trim", w) for w in ("cloak: dark blue", "gold trim cloak")], ["Dark Blue Hooded Cloak with Silver Trim", "Black Hooded Cloak with Gold Trim"])
+        self.assertEqual(new("Cloak of Stars", "cloak: purple"), "Purple Cloak of Stars")
+        made = module_check.load_gff(cloaks.item(cloaks.understood("dark red hooded cloak"), "dark_red_cloak"))[0]
+        self.assertEqual((int(made["ModelPart1"]), len(made["PropertiesList"]), int(made["Cloth2Color"]), str(made["TemplateResRef"])), (5, 0, colors.number("Cloth 2", "dark red"), "dark_red_cloak"))
+
+    def test_clothes_from_a_sentence_are_an_item_of_the_module(self):
+        plate = base.template("UTI ", LocalizedName="Full Plate", BaseItem=gff.Int(16), Metal1Color=gff.Byte(3))
+        row = {"resref": "black_full_plate", "path": ["Special", "Black Full Plate"], "tab": "Custom"}
+
+        def outfit(plan, wears, somebody, later):
+            plan.made["black_full_plate"] = plate
+            plan.notes.append("new item black_full_plate (Black Full Plate): Metal 1: 3 (black)")
+            return {"chest": row}, {}
+        with mock.patch.object(plans.Plan, "outfit", outfit):
+            sewn, files = tailor.made("black full plate", "Night Watch")
+            self.assertEqual((sewn.code, sewn.title, sewn.said, sewn.fresh, list(files)), ("night_watch", "Night Watch", "Metal 1: 3 (black)", True, ["night_watch.uti"]))
+            again, _ = tailor.made("black full plate", "Night Watch", own=files)
+            self.assertEqual((again.code, again.fresh), ("night_watch", False))
+            self.assertIsNone(tailor.made("a gold plate on the table"))
+        self.assertIn("Changed 'Night Watch', blueprint night_watch", tailor.told_of(again))
+
+    def test_make_thing_makes_a_cloak(self):
+        """The server's own tool with every library on the shelf"""
+        self.society()
+        brought = {}
+        with mock.patch.object(aurora_mcp, "jobs", plans.Plan), \
+                mock.patch.object(aurora_mcp, "own_files", dict), mock.patch.object(aurora_mcp, "module_haks", list), mock.patch.object(aurora_mcp, "item_rows", lambda: self.rows), \
+                mock.patch.object(base.palette, "rows", lambda *_: self.rows), mock.patch.object(aurora_mcp, "brought_in", lambda hak, files, blueprints: brought.update(files | blueprints) or "In."):
+            said = aurora_mcp.make_thing("a dark red hooded cloak", hak="no_such_hak")
+        self.assertIn("Made 'Dark Red Hooded Cloak', blueprint dark_red_hooded", said[0])
+        (name, data), = brought.items()
+        self.assertEqual(int(module_check.load_gff(data)[0]["ModelPart1"]), 5)
+        self.assertRegex(aurora_mcp.footprint.found(data), "clothes 1.0")
+
+    def test_without_the_library_nobody_makes_cloaks(self):
+        self.assertEqual(wardrobe.cut_for("a red hooded cloak")[1].title, "Red Hooded Cloak")
+        self.assertIn("clothes", shelf.SHELF)
+        with mock.patch.object(wardrobe, "CUTS", []):
+            self.assertIsNone(wardrobe.cut_for("a red hooded cloak"))
+
+
+if __name__ == "__main__":
+    unittest.main()

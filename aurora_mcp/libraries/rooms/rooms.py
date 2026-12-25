@@ -9,10 +9,10 @@ import math
 import random
 import re
 import zlib
-from pathlib import Path
 from typing import NamedTuple
 
 import furniture
+import roomsense
 import tilebook
 import tilesense
 from land import AROUND, SIDE_NAMES, SIDES, edge, shape, turned
@@ -40,9 +40,7 @@ ROOM = re.compile(r"\b(rooms?|chambers?|caves?|caverns?|halls?|cells?|niches?|gr
 WHOLE = re.compile(r"\b(caves?|caverns?|mines?|crypts?|tombs?|dungeons?|houses?|home|cottage|farm(?:house)?|hut|castle|keep|palace|sewers?|temple|hideout|inn|tavern|pub|tower|ruins?|underdark|forest|woods?|area|interior|barrows?|jail|prison|city|town|village|shop|store|smithy|fort(?:ress)?|manor|monastery|guild ?(?:house|hall)?|lair|ship)\b")
 LEVEL = re.compile(r"\b(cellars?|basement|attic|level|floor|storey)\b")  # the same when something follows: "a cellar with two storage rooms"
 SMALL, LARGE = re.compile(r"\b(tiny|small|little|narrow|niches?|cells?|closets?|burrows?|pods?)\b"), re.compile(r"\b(large|big|great|huge|vast|wide|grand|enormous|halls?|throne|lairs?|biggest|largest)\b")
-SOLID = ("wall", "rock", "black", "trees", "building", "cliff", "mountain")  # grounds nobody walks on, the first one a tileset has
 GAPS = {"water": r"water|lakes?|rivers?|ponds?|pools?|flooded|sea|shore", "chasm": r"chasms?|abyss|gorges?|ravines?|canyons?", "pit": r"pits?|holes?|drops?", "lava": r"lava|magma|fire"}
-ALSO = {"chasm": ("chasm", "chasym", "pit"), "pit": ("pit", "chasm", "chasym"), "water": ("water",), "lava": ("lava",)}
 NATURAL = re.compile(r"\b(caves?|caverns?|mines?|underdark|natural|grotto|forest|rural|jungle|tropical|beholder)\b", re.I)
 # what a ground is called by its makers: what people say to a room with it
 FLOORS = {"kitchen": "kitchens?", "inn": "taprooms?|taverns?|inn|bars?|pubs?|common ?rooms?", "livingroom": "living ?rooms?|parlou?rs?|sitting ?rooms?", "shop": "shops?|stores?|store ?fronts?", "jail": "jails?|prisons?|dungeons?",
@@ -58,8 +56,6 @@ FLOOR_NAMES, CELL_NAMES = (re.compile(rf"\b(?:{'|'.join(those.values())})\b(?: (
 # a house that is only called by its name has what such a house has, as far as there is space
 TYPICAL = {"tavern|inn|pub": "a large taproom, a kitchen, three guest rooms, a storage room", "smithy": "a smithy, a storage room, a bedroom", "shop|store": "a shop, a workshop, a bedroom", "temple": "a chapel, a library, two bedrooms", "jail|prison": "a guard room, five cells",
            "castle|keep|palace": "a large grand hall, a library, barracks, three bedrooms, a kitchen, a jail", "house|home|cottage|farm(?:house)?|hut": "a living room, a kitchen, two bedrooms"}
-# nine of ten doorways in the game's own areas have a door. Which one they mostly have, by tileset, and what behind it asks for another one
-DOORS = {"tdc01": "nw_door_stone", "tde01": "nw_door_evlstone", "tds01": "nw_door_metal", "tid01": "nw_door_jeweled", "tdr01": "nw_door_rusted", "ttu01": "nw_door_stone"}
 OTHER_DOORS = (("jail|cell|prison", "nw_door_grate"), ("throne|rich|grand|ball|audience|banquet|dining|feast|royal", "nw_door_fancy"), ("storage|store ?room|cellar|pantry|larder|vault|treasur\\w*|armou?ry", "nw_door_strong"))
 SIDE = {"north": (0, 1), "south": (0, -1), "east": (1, 0), "west": (-1, 0)}
 WAY_IN = re.compile(r"\b(entrances?|ways? in|ways? out|exits?|entr(?:y|ies)|doors? outside|mouths?|stairs?(?: up| down)?|stairways?|ladders?)\b")
@@ -163,8 +159,8 @@ class Wish:
             self.number, text = int(found[1]), text.replace(found[0], " ")
         self.set, grounds = tileset, [n.lower() for n in tileset.terrains]
         self.called = {n: tileset.called.get(n, n).lower() for n in grounds}
-        self.gaps = {kind: next((n for name in names for n in grounds if name in (n, self.called[n])), None) for kind, names in ALSO.items()}
-        solid, deep = [n for word in SOLID for n in grounds if word in (n, self.called[n])], next((n for n in self.gaps.values() if n), None)
+        self.gaps = {kind: next((n for name in names for n in grounds if name in (n, self.called[n])), None) for kind, names in roomsense.ALSO.items()}
+        solid, deep = [n for word in roomsense.SOLID for n in grounds if word in (n, self.called[n])], next((n for n in self.gaps.values() if n), None)
         over = re.search(r"\b(islands?|platforms?|islets?)\b|\b(?:over|above|across) (?:an? |the )?(?:[a-z]+ )?(?:chasm|abyss|pit|lake|lava|water|sea)\b", text)  # islands in a chasm instead of holes in the rock
         if not solid and not deep:
             raise ValueError(f"{tileset.title} has no wall, rock, trees or water to put rooms between")
@@ -384,26 +380,6 @@ class Room:
     """One of a plan: open ground of its own, or a ready-made one of the tileset with its openings"""
     def __init__(self, name, spots, tiles, ground=None, ports=None, extra=None, said="", kind=None):
         self.name, self.spots, self.tiles, self.ground, self.ports, self.extra, self.said, self.kind = name, spots, tiles, ground, ports or {}, extra, said, kind
-
-
-class Known(dict):
-    """{area: {number of a room: its tiles}} as they were told, kept in a small file, so that room 2 of an area is room 2 tomorrow, too. module: whose areas they are"""
-    def __init__(self, path, module):
-        self.path, self.module = Path(path), str(module).lower()
-        super().__init__({area: {int(n): {tuple(tile) for tile in tiles} for n, tiles in every.items()} for area, every in self.all().get(self.module, {}).items()})
-
-    def all(self):
-        try:
-            return json.loads(self.path.read_text("utf-8"))
-        except (OSError, ValueError):
-            return {}
-
-    def __setitem__(self, area, every):
-        super().__setitem__(area, every)
-        others = [one for one in self.all().items() if one[0] != self.module][-29:]  # those of the last 30 modules
-        mine = {area: {n: sorted(map(list, tiles)) for n, tiles in every.items()} for area, every in self.items()}
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(dict(others) | {self.module: mine}), "utf-8")
 
 
 class Kind(NamedTuple):
@@ -1123,7 +1099,7 @@ def doors(draft):
     """Which door hangs in the doorways of each tile of a plan: {tile: its blueprint}"""
     if re.search(r"\b(no|without) doors\b", draft.wish.words):
         return {}
-    (x1, y1, x2, y2), usual = draft.box, DOORS.get(draft.land.set.file.lower(), "nw_door_normal")
+    (x1, y1, x2, y2), usual = draft.box, roomsense.DOORS.get(draft.land.set.file.lower(), "nw_door_normal")
     out = {(x, y): usual for x in range(x1, x2) for y in range(y1, y2)}
     for room in draft.rooms:
         if other := next((door for words, door in OTHER_DOORS if re.search(rf"\b({words})\b", room.name, re.I)), None):
@@ -1131,41 +1107,6 @@ def doors(draft):
             if room.ports:  # the doorway may belong to the passage before it
                 out |= {(x + SIDES[side][0], y + SIDES[side][1]): other for (x, y), side in room.ports if (x + SIDES[side][0], y + SIDES[side][1]) in out}
     return out
-
-
-def found(land):
-    """The rooms of an area as it is: {number: its tiles}, open ground that hangs together, and ready-made rooms with a door. Wide caverns are cut into parts of about 4 x 4 tiles"""
-    solid = {n for n in {name for name, _ in land.corner.values()} if n in SOLID or land.set.called.get(n, n).lower() in SOLID} | {n for names in ALSO.values() for n in names}
-    left, out = {spot for spot, (name, _) in land.corner.items() if name not in solid}, []
-    while left:
-        todo, those = [min(left)], set()
-        while todo:
-            spot = todo.pop()
-            if spot in left:
-                left.discard(spot)
-                those.add(spot)
-                todo += [(spot[0] + dx, spot[1] + dy) for dx, dy in SIDES]
-        tiles = {(x - dx, y - dy) for x, y in those for dx, dy in AROUND if land.inside(x - dx, y - dy)}
-        parts = {}
-        for x, y in tiles:
-            parts.setdefault((x // 4, y // 4) if len(tiles) > 30 else 0, set()).add((x, y))
-        out += [parts[key] for key in sorted(parts)]
-    taken, ready = set().union(*out) if out else set(), {}
-    for tile, name in land.fixed.items():
-        if tile not in taken:
-            ready.setdefault(name, set()).add(tile)
-    for name in sorted(ready):  # tiles of the same name that touch are one
-        rest = set(ready[name])
-        while rest:
-            todo, those = [min(rest)], set()
-            while todo:
-                tile = todo.pop()
-                if tile in rest:
-                    rest.discard(tile)
-                    those.add(tile)
-                    todo += [(tile[0] + dx, tile[1] + dy) for dx, dy in SIDES]
-            out.append(those)
-    return dict(enumerate(sorted(out, key=lambda t: (min(y for _, y in t), min(x for x, _ in t))), 1))
 
 
 def ordered(draft):

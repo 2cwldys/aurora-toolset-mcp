@@ -2,13 +2,12 @@
 test_furnishing.py: neither the game nor the toolset is needed."""
 import io
 import math
-import re
 import sys
 import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]  # the engine, and its library
 import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import gff
 from nwn.types import FileMagic
@@ -17,9 +16,11 @@ import aurora_mcp
 import company
 import doing
 import furniture
+import footprint
 import jobs
 import living
 import people
+import shelf
 import space
 import test_furnishing as rooms_there
 import walk
@@ -382,6 +383,7 @@ class Doors(World):
             said = work.brought(plan, area)
         self.assertEqual(done, [("folder", ["au_barred.ncs", "au_barred.nss"]), ("import", [f"{area}.are", f"{area}.gic", f"{area}.git"])])
         self.assertIn("1 door in", said[0])
+        self.assertIn("Aurora toolset MCP", footprint.found(there[f"{area}.are"]))  # which version made the area
 
 
 class Calls(World):
@@ -422,10 +424,10 @@ class Calls(World):
             patch = mock.patch.object(aurora_mcp, name, does)
             patch.start()
             self.addCleanup(patch.stop)
-        patch = mock.patch.object(living, "lived", lived)
+        patch = mock.patch.object(shelf, "LIVES", [shelf.life()._replace(lived=lived)])
         patch.start()
         self.addCleanup(patch.stop)
-        patch = mock.patch.object(people, "told_of", lambda one, *_: f"Made {one.title!r}")
+        patch = mock.patch.object(shelf, "FOLK", [shelf.folk()._replace(told_of=lambda one, *_: f"Made {one.title!r}")])
         patch.start()
         self.addCleanup(patch.stop)
 
@@ -434,6 +436,13 @@ class Calls(World):
         self.root = load_gff(self.plan.drv.check.kept[f"{self.area}.git"])[0]
         self.text = "\n".join(str(getattr(one, "text", one)) for one in (said if isinstance(said, list) else [said]))
         return {str(entry["TemplateResRef"]): living.variables_of(entry) for entry in self.root["Creature List"]}
+
+    def test_without_the_library_people_are_still_made(self):
+        """What they do then stays in their sentence, and nobody gets a place"""
+        with mock.patch.object(shelf, "LIVES", []):
+            self.call("a king with a crown who sits on the throne")
+        self.assertEqual((self.lines, self.lived), (["a king with a crown who sits on the throne"], []))
+        self.assertIn("king.utc", self.plan.drv.check.kept)
 
     def test_one_call_fills_a_hall(self):
         there = self.call("a king with a crown who sits on the throne\ntwo guards at the door\na jester who dances")

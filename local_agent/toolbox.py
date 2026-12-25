@@ -42,8 +42,8 @@ GROUPS = {
                       "read_form", "read_lists", "read_table", "read_choices", "set_field", "set_parameters", "pick_color", "list_controls", "move_camera", "fit_view", "calibrate_view", "click_world"),
                      r"\b(?:wizards?|menus?|dialog box|click|press the|toolset'?s window|encounters?|merchants?|traders?|sells?|buys?|for sale|quests?|journals?|factions?|triggers?)\b",
                      ("windows", "encounters", "objects", "loot", "events")),
-    "scripts": Group("read, search and change scripts, and check them", ("read_script", "change_script", "write_script", "compile_script", "search_scripts", "verify_script"),
-                     r"\b(?:scripts?|scripted|nwscript|source code|on(?:enter|exit|death|heartbeat|used|open|spawn)|on (?:enter|exit|death|heartbeat|spawn)|(?:which|what|engine) (?:function|constant)s?)\b", ("scripts", "nwscript", "events")),
+    "scripts": Group("read, search and change scripts, and check them", ("read_script", "change_script", "write_script", "compile_script", "search_scripts", "store", "verify_script"),
+                     r"\b(?:(?:other|another) module|(?:the )?store|scripts?|scripted|nwscript|source code|on(?:enter|exit|death|heartbeat|used|open|spawn)|on (?:enter|exit|death|heartbeat|spawn)|(?:which|what|engine) (?:function|constant)s?)\b", ("scripts", "nwscript", "events")),
     "checks": Group("look closely at what was saved: fields, creatures, loot, links, ground, where doors can stand",
                     ("read_fields", "verify_field", "verify_object", "verify_creature", "verify_loot", "verify_terrain", "verify_transitions", "inspect_monsters", "list_door_slots"),
                     r"\b(?:verify|double[- ]check|check (?:that|whether|if|the)|is (?:it|everything|all) (?:right|there|correct|saved))\b", ("transitions", "loot", "monsters")),
@@ -86,7 +86,7 @@ def for_model(tool, more=False):
     shape = getattr(tool, "input_schema", None) or getattr(tool, "inputSchema", None) or {"type": "object", "properties": {}}
     shape = json.loads(json.dumps(shape))
     shape.get("properties", {}).pop("use_real_mouse", None)  # never by a local model
-    said = tool.description or ""
+    said = sheet_of(tool).get("text") or tool.description or ""  # the whole one, if the server sends a short one to those who see all tools at once
     for name in (*LESS.get(tool.name, ()), *sheet_of(tool).get("less", ())):
         if more and name in ("tool", "values"):
             continue
@@ -109,7 +109,7 @@ def sheet_of(tool):
         words, parts, alive = "(?!)", [], ()
     return {"library": sheet["library"], "what": str(sheet.get("what") or ""), "words": words, "guides": tuple(map(str, sheet.get("guides") or ())), "always": sheet.get("always") is True, "parts": parts,
             "alive": alive if len(alive) == 2 else (), "whole": sheet.get("whole") is True, "doing": str(sheet.get("doing") or ""), "rule": str(sheet.get("rule") or ""),
-            "less": tuple(map(str, sheet.get("less") or ()))}
+            "less": tuple(map(str, sheet.get("less") or ())), "text": str(sheet.get("text") or "")}
 
 
 def with_sheets(tools):
@@ -274,7 +274,7 @@ class Toolbox:
         if group not in self.groups:
             return "The groups are:\n" + "\n".join(f"{name}: {self.about(name)}" for name in self.groups)
         self.take_out(group)
-        first = lambda name: re.split(r"(?<=[.:]) |\n", (self.every[name].description or name).strip())[0]
+        first = lambda name: re.split(r"(?<=[.:]) |\n", self.one(name, False)["function"]["description"] or name)[0]
         return f"You have these now, too. {self.all[group].what[:1].upper() + self.all[group].what[1:]}:\n" + "\n".join(f"- {name}: {first(name)}" for name in self.all[group].tools if name in self.every)
 
     def nearest(self, name):

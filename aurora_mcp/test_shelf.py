@@ -179,6 +179,17 @@ class Server(unittest.TestCase):
         self.assertEqual(lost([*given(shelf.Library.__init__), *given(shelf.Library.tool), *shelf.Net._fields, *shelf.Place._fields]), [])
         table = page.split("## Hooks")[1].split("\n## ")[0]
         self.assertEqual({*re.findall(r"(?m)^\| `([\w.]+)` \|", table)}, {*shelf.HOOKS}, "A hook in that table is gone")
+    def test_a_library_plans_the_rooms(self):
+        """The last one counts, and without any the answer says so"""
+        from land import Land
+        land, drawn = mock.Mock(spec=Land), mock.Mock(rooms={1: {(0, 0)}}, said=["1 burrow"], extras=[])
+        land.extras, nobody = [], [lambda *_: None] * 9
+        with mock.patch.object(shelf, "PLANNERS", [shelf.Planner(None, *nobody), shelf.Planner(lambda land, words, box: words == "a burrow" and drawn, *nobody)]):
+            Land._step(land, {"do": "rooms", "what": "a burrow"}, notes := [])
+            self.assertEqual((notes, land.rooms), (["1 burrow"], {1: {(0, 0)}}))
+        with mock.patch.object(shelf, "PLANNERS", []), self.assertRaisesRegex(ValueError, "No library that is here plans rooms"):
+            Land._step(land, {"do": "rooms", "what": "a burrow"}, [])
+
     def test_a_library_makes_what_somebody_wears(self):
         """A Maker gets its sentence, and only that one; files and blueprints go along in one step"""
         rows, brought = [], []
@@ -205,7 +216,7 @@ class Server(unittest.TestCase):
 
     def test_the_second_of_one_step_sees_what_the_first_got(self):
         """Or two suits of armor for two people take the same number, and both wear half of each"""
-        one, seen = aurora_mcp.people.Person("bob", "Bob", "base", {}, [], 1, [], []), []
+        one, seen = shelf.Person("bob", "Bob", "base", {}, [], 1, [], []), []
 
         def before(person, gift, old, tools):
             table = tools.table("tails")
@@ -218,8 +229,19 @@ class Server(unittest.TestCase):
         self.assertEqual(seen, [(1, []), (2, ["long.mdl", "tails.2da"])])
         self.assertEqual([row[0] for row in aurora_mcp.hakbox.Table(files["tails.2da"]).rows], ["none", "long", "short"])
 
+    def test_two_things_of_one_step_with_the_same_title_are_two(self):
+        """Or the first one wears what was made for the second"""
+        one = shelf.Person("bob", "Bob", "base", {}, [], 1, [], [])
+
+        def before(person, gift, old, tools):
+            code = tools.code("Black Plate", {})
+            return person._replace(wears=[code]), {}, {f"{code}.uti": gift.encode()}, []
+        with mock.patch.object(shelf, "GIVERS", [shelf.Giver(None, None, None, None, before)]), mock.patch.object(aurora_mcp, "own_files", dict), mock.patch.object(aurora_mcp, "module_haks", list):
+            crowd, _, prints = aurora_mcp.prepared([one, one], [("with spikes",), ("with runes",)], {}, "no_such_hak")
+        self.assertEqual([prints[f"{person.wears[0]}.uti"] for person in crowd], [b"with spikes", b"with runes"])
+
     def test_a_library_helps_before_somebody_is_made(self):
-        one = aurora_mcp.people.Person("bob", "Bob", "base", {"Skin": "red"}, [], 1, [], [])
+        one = shelf.Person("bob", "Bob", "base", {"Skin": "red"}, [], 1, [], [])
         there = one._replace(code="ann", base="", ready=True)
         giver = shelf.Giver(None, None, None, None, lambda person, gift, old, tools: (person._replace(values=person.values | {"Tail": gift}, ready=False), {"t.mdl": b"t"}, {}, ["it has a tail"]))
         with mock.patch.object(shelf, "GIVERS", [giver]), mock.patch.object(aurora_mcp, "own_files", dict), mock.patch.object(aurora_mcp, "module_haks", list):

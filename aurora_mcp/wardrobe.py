@@ -3,7 +3,7 @@ This module only understands and looks things up. Jobs does the steps in the too
 import functools
 import io
 import re
-from typing import NamedTuple
+from typing import Callable, NamedTuple
 
 from PIL import Image
 
@@ -55,6 +55,23 @@ LAYERED, THREE, ARMOR = 1, 2, 3  # ModelType of baseitems.2da: six dyes; three p
 
 
 FINE = Hook("wardrobe.FINE")  # what libraries take fine words for: (a compiled pattern, what stands there instead). "royal robes" may be purple ones with gold trim
+CUTS = Hook("wardrobe.CUTS")  # of libraries that make clothes which the palette has none of: see Cut
+
+
+class Cut(NamedTuple):
+    """Clothes that aren't in the palette and are made anew from a sentence, such as a cloak without magic. What it understands is a wish of its own, with slot, title, said: whether its
+    shape was named or only a color, and unused: the words it had no use for"""
+    understood: Callable  # understood(phrase) -> its wish, or None if that is about something else
+    changed: Callable     # changed(name, wish, the fields of what is worn there) -> that wish with all that the old one keeps, or None if the old one is none of this kind
+    same: Callable        # same(fields, wish, haks) -> whether an item of the module looks like that
+    item: Callable        # item(wish, code, haks) -> the file of the item
+    about: str            # what is told of a new one, behind its name
+    after: str = ""       # and at the end
+
+
+def cut_for(phrase):
+    """(the Cut, its wish) for clothes that a library makes, or None"""
+    return next(((cut, wish) for cut in CUTS if (wish := cut.understood(phrase))), None)
 
 
 class Wear(NamedTuple):

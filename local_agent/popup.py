@@ -4,6 +4,7 @@ import re
 from typing import NamedTuple
 
 WAITING = re.compile(r"A WINDOW IS WAITING FOR AN ANSWER: ('(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"): (.*)", re.S)
+BEST = re.compile(r"\s*Best: press_button\(['\"]([^'\"\n]+)['\"]\)\.?")
 PRESS = re.compile(r"press_button\(['\"]([^'\"\n]+)['\"]\)")
 CUT_OFF = re.compile(r"Not finished|Nothing was (?:done|saved|made)|NOT SAVED", re.I)  # so the tools say that a question came in between
 LOSES = re.compile(r"delet|overwrit|replac|\b(?:lose|loses|lost|loss|undo|undone|erase|remove|throw)|discard|destroy|already exists|recover|did not close properly", re.I)
@@ -16,11 +17,17 @@ class Window(NamedTuple):
     words: str
     buttons: list
     meaning: str  # what the server knows about it
+    best: str = ""  # the button that nearly always fits, if the server knows one
 
     @property
     def loses(self):
         """Something could be gone for good: only the user may want that"""
         return bool(LOSES.search(self.words) or LOSES.search(self.title))
+
+    @property
+    def saves(self):
+        """It only asks whether the work shall be kept. The 9B said No to that"""
+        return bool(SAVES.search(self.words)) and not self.loses and self.careful.lower().replace("&", "") in ("yes", "save")
 
     @property
     def careful(self):
@@ -53,7 +60,8 @@ def read(text):
     else:
         buttons, words = PRESS.findall(lines[at]) or [one.strip() for one in lines[at][8:].split(",") if one.strip()], "\n".join(lines[:at])
     meaning = next((line[8:].strip() for line in lines if line.startswith("Meaning:")), "")
-    return Window(ast.literal_eval(found[1]), " ".join(words.split()), list(dict.fromkeys(buttons)), meaning) if buttons else None
+    best = BEST.search(meaning)
+    return Window(ast.literal_eval(found[1]), " ".join(words.split()), list(dict.fromkeys(buttons)), BEST.sub("", meaning), best[1] if best and best[1] in buttons else "") if buttons else None
 
 
 async def let_go(call, text=""):

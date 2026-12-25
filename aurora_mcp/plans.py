@@ -8,17 +8,14 @@ import zlib
 from nwn import gff
 from nwn.types import FileMagic
 
-import furniture
 import gameplay
-import insides
-import interiors
 import jobs
 import meant
 import moods
 import palette
-import rooms
+import placed
+import shelf
 import tilebook
-import walk
 from jobs import CAME, ENDINGS, LOOKS, Jobs, doors_near, names_of, spot_of  # noqa: F401
 from land import shape
 from module_check import ModuleCheck, load_gff
@@ -121,16 +118,9 @@ class Plan(Jobs):
         """A new area, with rooms and mood from words, or what lies behind a door -> (its file name, [what was done])"""
         if inside_of:
             return self.inside(name, inside_of, tileset, width, height, rooms, mood)
-        chosen = []
-        if tileset and insides.INDOORS.search(rooms) and not self.set(tileset).interior and (inner := insides.under_roof(name, rooms, mood)):
-            chosen = [f"{self.set(tileset).title} is a tileset for outside and has no rooms such as {insides.INDOORS.search(rooms)[0]!r}, so this is the inside, in another tileset. The place outside is an area of its own"]
-            tileset, width, height = inner, 0, 0
-        if not (tileset and width and height):
-            tileset, width, height, rooms, mood, more = self.left_open(name, tileset, width, height, rooms, mood)
-            chosen += more
+        tileset, width, height, rooms, mood, usual, chosen = shelf.planner().begun(self, name, tileset, width, height, rooms, mood)
         words = rooms
         piece, rooms = (rooms[2:], "") if rooms.startswith("= ") else ("", rooms)
-        usual = insides.usual(tileset, f"{rooms} {name}") if rooms or mood else ""
         steps = [*([{"do": "rooms", "what": rooms}] if rooms else ()), *([{"do": "mood", "what": mood or usual, "place": usual}] if mood or usual else ())]
         area = self.new_area(name, tileset, width, height)
         told = [*(self.one_piece(area, piece)[1] if piece else ()), *(self.shape(area, steps)[1:] if steps else ())]
@@ -146,16 +136,8 @@ class Plan(Jobs):
         ways = {way["tag"]: way["to_area"] for way in gameplay.transitions(self.drv.check.files())[0] if way["from_area"] == area}
         if slot["door"] in ways:
             raise ValueError(f"The door {slot['door']} of {area} leads to {ways[slot['door']]} already. Nothing was made.")
-        given = ""
-        if tileset and not (self.set(tileset) or outside).interior and not insides.ONWARD.search(called):  # behind the door of a house nobody stands on a meadow
-            given, tileset = tileset, insides.under_roof(name, plan or name, mood)
-        those = [one for _, some in insides.BEHIND for one in some if one[0] == tileset.lower()] if tileset else insides.choices(called, outside)
-        if insides.ONWARD.search(called) and not (those and tileset):
-            those = insides.below(name, outside, called) or ([insides.level(called, outside, *size, self.shown(area))] if tileset in ("", outside.file) else [])
-        if not those and not tileset:
-            raise ValueError(f"What is behind {called!r}? Give tileset, width, height and rooms as well. Nothing was made.")
-        if given and given.lower() != tileset.lower():
-            self.notes.append(f"{given} is a tileset for outside, and this lies behind a door, so it is the inside, in another tileset")
+        those, tileset, told = shelf.planner().behind(self, name, area, called, tileset, plan, mood)
+        self.notes += told
         file, wide, deep, rooms_in, light = (those or [(tileset, 8, 8, "", "")])[len(ways) % max(1, len(those))]  # not every house of a village is the same one inside
         whole = rooms_in.startswith("= ") and not plan and not width and not height
         if rooms_in.startswith("= ") and not whole:
@@ -164,7 +146,7 @@ class Plan(Jobs):
         if not plan and not whole and len(ways) >= len(those) > 0:
             rooms_in += f", plan {len(ways) // len(those) + 1}"
         steps = [*([] if whole or not rooms_in else [{"do": "rooms", "what": rooms_in}]), *([{"do": "mood", "what": light, "place": usual}] if light else [])]
-        said = [] if slot["door"] else [f"Outside, {line[0].lower()}{line[1:]}" for line in self.hang_doors(area, {tuple(slot["tile"]): insides.door(called, outside)})]  # while that area is in front
+        said = [] if slot["door"] else [f"Outside, {line[0].lower()}{line[1:]}" for line in self.hang_doors(area, {tuple(slot["tile"]): shelf.planner().door(called, outside)})]  # while that area is in front
         try:
             door, there = self.own_tag(area, slot, f"{area[:14]}_to_{re.sub(r'[^a-z0-9]', '', palette.plain(name).lower())[:14]}")
         except RuntimeError as err:
@@ -176,7 +158,7 @@ class Plan(Jobs):
         if whole:
             entry, more = self.one_piece(new, rooms_in[2:])
             said += more
-            goal = insides.front(inner, entry["group"])
+            goal = shelf.planner().way_out(inner, entry["group"])
         if steps:
             said += self.shape(new, steps)[1:]
             goal = goal if whole else self.shaped.way_in
@@ -247,78 +229,19 @@ class Plan(Jobs):
         return self.place(area, things)[0]
 
     def furnished(self, area, goal):
-        """Furniture into the rooms of a plan, each in the way its words ask for. Ready-made ones have their own. -> [what is told about each]"""
-        name, mood, kept, store = self.shown(area), goal.mood or "", self.drv.check.kept, furniture.Store(self.haks(), self.drv.check.kept)
-        recipes = interiors.recipes(goal, name)
-        self.bared(area, goal, set().union(*(goal.rooms[n] for n in recipes)))
-        if not recipes or rooms.EMPTY.search(goal.said.lower().replace("without", "no")):
-            return []
-        doors = [spot_of(door)[:2] for door in load_gff(kept[f"{area}.git"])[0].get("Door List", [])]
-        first = goal.way_in and tuple((sum(v) / len(goal.way_in) + 0.5) * TILE for v in zip(*goal.way_in))
-        ground, out = walk.Walk(kept[f"{area}.are"], goal.set, self.haks()), []
-        for n, recipe in recipes.items():
-            if made := interiors.furnish(ground, goal.rooms[n], doors, goal.kinds[n].said, name, f"{goal.said} {mood}", store, first or None, asks=goal.kinds[n].asks, recipe=recipe):
-                self.layouts[area, n] = made
-                kept[f"{area}.git"] = interiors.written(kept[f"{area}.git"], [thing.told() for thing in made.new], store)
-                left = ", ".join(f"{many} {role}" for role, many, _ in made.missing)
-                out.append(f"Room {n} is furnished as {interiors.article(made.kind)}, {made.style}: {interiors.in_words(made.new)}" + (f". NO ROOM was left for {left}" if left else "") + f". Spots: {interiors.spots(made)}")
-        return out
+        """Furniture into the rooms of a plan, each in the way its words ask for -> [what is told about each]"""
+        return shelf.planner().furnished(self, area, goal)
 
     def bared(self, area, land, tiles):
         """These tiles show as little furniture of their own as they can"""
         root = load_gff(self.drv.check.kept[f"{area}.are"])[0]
-        if plainer := interiors.bare(land, {(x, y): int(root["Tile_List"][y * land.width + x]["Tile_ID"]) for x, y in tiles}, self.haks()):
+        if plainer := placed.bare(land, {(x, y): int(root["Tile_List"][y * land.width + x]["Tile_ID"]) for x, y in tiles}, self.haks()):
             self.lay(area, land, plainer, only=plainer)
 
     def fitted_out(self, area, words, where="", anew=False):
-        """Furniture into a room that is there already, see interiors.wished. where: a room, see room_called. anew: what stands in it goes first, if it has no script, no
-        conversation and nothing in it -> [what is told]"""
-        area, kept = self.area(area), self.drv.check.kept
-        store, goal, name = furniture.Store(self.haks(), kept), self.land(area), self.shown(area)
-        recipe, asks, lost = interiors.wished(words, self.blueprints("placeable"))
-        if not recipe and not asks:
-            raise ValueError(f"No furniture and no kind of room is known in {words!r}. Say it such as \"a kitchen\", \"two bookcases and a desk in the corner\". Names in the palette work, too: find_blueprints. "
-                             f"make_thing makes what nobody has. Nothing was changed.")
-        n, tiles, near = self.room_called(area, where, recipe, anew)
-        there = interiors.standing(kept[f"{area}.git"], walk.Walk(kept[f"{area}.are"], goal.set, self.haks()), store)[0]
-        inside = lambda x, y, tiles: (int(x // TILE), int(y // TILE)) in tiles
-        out, those = [], [thing for thing in there if not recipe and interiors.near_it(thing, asks)]
-        if those and not any(inside(thing.x, thing.y, tiles) for thing in those):  # "two statues beside the throne": in the room where the throne is, whatever number was given
-            n, tiles, near = self.room_called(area, f"{those[0].x}, {those[0].y}")
-            out += [f"In room {n}, for there is the {those[0].role}"] * bool(where)
-        if anew:
-            root, kind = load_gff(kept[f"{area}.git"])
-            its = lambda one: inside(float(one["X"]), float(one["Y"]), tiles)
-            stay = [one for one in root.get("Placeable List", ()) if not (its(one) and interiors.plain(one, store))]
-            left = sum(map(its, stay))
-            gone = len(root.get("Placeable List", ())) - len(stay)
-            out += [f"{gone} thing{' that stood there is' if gone == 1 else 's that stood there are'} gone" +
-                    (f", {left} stay{'s' * (left == 1)}: a script, a conversation or something in {'it' if left == 1 else 'them'}" if left else "")] * bool(gone or left)
-            root["Placeable List"] = gff.List(stay)
-            self.kept(f"{area}.git", root, kind)
-            if goal.set.interior and n:
-                self.bared(area, goal, tiles)
-        doors = [spot_of(door)[:2] for door in load_gff(kept[f"{area}.git"])[0].get("Door List", [])]
-        ground = walk.Walk(kept[f"{area}.are"], goal.set, self.haks())
-        there, busy = interiors.standing(kept[f"{area}.git"], ground, store)
-        made = interiors.furnish(ground, tiles, doors, words, name, "", store, near, asks=asks, recipe=recipe or False, there=there, busy=busy)
-        if not made:
-            raise ValueError(f"There is too little open floor in room {n} of {name}. Nothing was changed.")
-        if not made.new:
-            if have := made.had or [thing for thing in there if made.room.cell(thing.x, thing.y) in made.room.high and thing.role in {role for role, *_ in made.missing}]:
-                return [f"OK, nothing to do: room {n} of {name} has that already, {', '.join(f'{thing.role} at {thing.x:.1f}, {thing.y:.1f}' for thing in have[:4])}. Nothing was changed; anew=true furnishes it afresh."]
-            raise ValueError(f"No room is left in room {n} of {name} for {', '.join(role.partition('=')[0] for role, *_ in made.missing) or words}. anew=true takes away what stands there. Nothing was changed.")
-        self.layouts[area, n] = made
-        kept[f"{area}.git"] = interiors.written(kept[f"{area}.git"], [thing.told() for thing in made.new], store, made.gone)
-        middle = tuple((sum(v) / len(tiles) + 0.5) * TILE for v in zip(*tiles))
-        out.insert(0, f"OK, saved: {f'room {n} of ' if n else ''}{name}, middle at x {middle[0]:.0f}, y {middle[1]:.0f}, has {'now' if anew else 'more'}, {made.style}: {interiors.in_words(made.new)}. Spots: {interiors.spots(made)}")
-        if made.gone:
-            out.append(f"Made way for it: {interiors.in_words(made.gone)}")
-        if made.missing:
-            out.append(f"NO ROOM was left for {', '.join(f'{many} {role.partition(chr(61))[0]}' for role, many, _ in made.missing)}")
-        if lost:
-            out.append(f"Not understood: {'; '.join(lost)}. find_blueprints looks in the palette, make_thing makes what nobody has")
-        return out
+        """Furniture into a room that is there already. where: a room, see room_called. anew: what stands in it goes first, if it has no script, no conversation and nothing in it
+        -> [what is told]"""
+        return shelf.planner().fitted_out(self, self.area(area), words, where, anew)
 
     def hang_doors(self, area, wanted, saving=None):
         slots = [(blueprint, slot) for blueprint, those in self.open_doorways(area, wanted).items() for slot in those]
