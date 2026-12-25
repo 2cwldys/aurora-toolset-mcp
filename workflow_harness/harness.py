@@ -130,18 +130,16 @@ def choice_here(folder, commit, here):
 
 def left_out(folder):
     """What no program finds: tests that nobody runs, and packages whose checksum isn't the locked one"""
-    text = (folder / "test.cmd").read_text("utf-8").replace("\\", "/")
-    loops = [found.replace("%%L", "*") for found in re.findall(r"for %%T in \((\S+)\)", text)]
-    folders = re.findall(r"for /d %%L in \((\S+)\)", text)
-    run = {file for file in test_files(folder) if file in text or any(Path(file).match(f"{where}/{Path(name).name}") for where, name in zip(folders, loops))}
-    out = [f"{file} is run by nobody: test.cmd and linux/aurora.sh don't name it" for file in test_files(folder) if file not in run]
+    run = {*test_files(folder)}
+    out = [f"{file} is run by nobody: all_tests.py finds what lies in FOLDER/test_x.py, and below such a folder" for file in git("ls-files", ":(glob)**/test_*.py", folder=folder).splitlines() if file not in run]
     lock = folder / "vendor/requirements.lock"
     known = lock.read_text("utf-8") if lock.is_file() else ""
     return out + [f"{path.name} isn't in requirements.lock" for path in sorted((folder / "vendor/wheels").glob("*.whl")) if not path.name.startswith("pip-") and hashlib.sha256(path.read_bytes()).hexdigest() not in known]
 
 
-def run_all(every, most, say=print):
-    """[(check, what it said)] of those that failed. The long ones first, a few at the same time"""
+def run_all(every, most, say=print, longest=0):
+    """[(check, what it said)] of those that failed. The long ones first, a few at the same time. longest: seconds for one of them"""
+    longest = longest or MOST
     waiting, running, bad, number = sorted(every, key=lambda one: not one.name.startswith(("test_harness", "kept results"))), {}, [], itertools.count()
     env = {**turns.inside(), "AURORA_PREVIEW": "address", "PYTHONDONTWRITEBYTECODE": "1"}
     with tempfile.TemporaryDirectory(prefix="harness_", ignore_cleanup_errors=True) as notes:
@@ -153,14 +151,14 @@ def run_all(every, most, say=print):
                     running[path] = one, subprocess.Popen(one.command, cwd=one.folder, stdout=file, stderr=file, stdin=subprocess.DEVNULL, creationflags=NO_WINDOW, env=env), time.time()
             time.sleep(0.1)
             for path, (one, process, began) in [*running.items()]:
-                late = process.poll() is None and time.time() - began > MOST
+                late = process.poll() is None and time.time() - began > longest
                 if late:
                     process.kill()
                     process.wait()
                 if process.poll() is None:
                     continue
                 del running[path]
-                text = path.read_text("utf-8", "replace") + (f"\ntimed out after {MOST} seconds" if late else "")
+                text = path.read_text("utf-8", "replace") + (f"\ntimed out after {longest} seconds" if late else "")
                 if process.returncode:
                     bad.append((one, text))
                 say(f"  {'RED  ' if process.returncode else 'green'} {time.time() - began:3.0f} s  {one.name}")
@@ -290,6 +288,8 @@ def read(job, workflow, home):
     """A job as GitHub tells it. Only one that failed costs a second question"""
     state = "waiting" if job["status"] != "completed" else {"success": "green", "skipped": "skipped"}.get(job["conclusion"], "RED")
     said = "\n".join(one["message"] for one in ask(f"{home}/check-runs/{job['id']}/annotations") if one["annotation_level"] == "failure") if state == "RED" else ""
+    if stopped := next((step["name"] for step in job.get("steps") or () if step.get("conclusion") == "cancelled"), "") if "maximum execution time" in said else "":
+        said = f"Stopped in its step \"{stopped}\".\n{said}"
     name = "all of its jobs" if "${{" in job["name"] else job["name"]  # one that was skipped before it knew for how many languages
     return Job(workflow, name, state, said or job["conclusion"] or "", job["html_url"])
 
