@@ -424,8 +424,8 @@ def words_in(text):
     return list(dict.fromkeys(w for w in re.findall(r"\w+", re.sub(r"(?<=[a-z])(?=[A-Z])|_", " ", text).lower()) if w not in SMALL and len(w) > 1))
 
 
-def data_of(db, source, file):
-    """-> (bytes or None, what is wrong with the file)"""
+def place_of(db, source):
+    """-> (the path of a file that is in the store, or of its copy, or None; what is wrong with it)"""
     path, copy, when = db.execute("select path, copy, time from source where id = ?", (source,)).fetchone()
     there, note = Path(path), ""
     if not there.is_file():
@@ -436,6 +436,14 @@ def data_of(db, source, file):
         return None, f"{path} is outside of what the agent may open now."
     elif there.stat().st_mtime != when:
         note = f"{there.name} was changed since it was put in: store(\"add\", ...) reads it anew."
+    return there, note
+
+
+def data_of(db, source, file):
+    """-> (bytes or None, what is wrong with the file)"""
+    there, note = place_of(db, source)
+    if not there:
+        return None, note
     try:
         held = Holder(there)
         try:
