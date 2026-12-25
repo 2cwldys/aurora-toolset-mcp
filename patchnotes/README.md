@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 60 | 2026-12-25 | [Workflow error harness](0060-workflow-error-harness.md) |
 | 59 | 2026-12-25 | [People with something to do](0059-people-with-something-to-do.md) |
 | 58 | 2026-12-25 | [Mobile mode](0058-mobile-mode.md) |
 | 57 | 2026-12-25 | [Servers with NWNX, and Linux for everything new](0057-servers-with-nwnx-and-linux-for-everything-new.md) |
