@@ -1,0 +1,285 @@
+"""Tests of the library sculpting: sentences that become steps, how a model gets its paint, and the way into the module. Where Blender is installed the steps are also done in it"""
+import contextlib
+import json
+import re
+import shutil
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import test_harness as base  # noqa: E402  (first: it keeps the tests away from the user's own files)
+
+import allowed  # noqa: E402
+import blender  # noqa: E402
+import glb  # noqa: E402
+import steps  # noqa: E402
+import studio  # noqa: E402
+from shelf import bench  # noqa: E402
+
+SIX = ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))
+
+
+def block(name, material, low, high):
+    """A box as it comes back from Blender"""
+    spots = [(x, y, z) for z in (low[2], high[2]) for x, y in ((low[0], low[1]), (high[0], low[1]), (high[0], high[1]), (low[0], high[1]))]
+    faces = [t for a, b, c, d in SIX for t in ((a, b, c), (a, c, d))]
+    corners = [spots[i] for face in faces for i in face]
+    ways = [way for face in faces for way in [glb.unit(studio.across(*(spots[i] for i in face)))] * 3]
+    return glb.Part(material, corners, ways, [(0.0, 0.0)] * len(corners), [(n, n + 1, n + 2) for n in range(0, len(corners), 3)], name)
+
+
+class Played:
+    """A Blender that only knows boxes, each on top of another or on the ground. What it can't do it refuses as the real one"""
+    def __init__(self):
+        self.pieces, self.calls = {}, []
+
+    @contextlib.contextmanager
+    def at_work(self, who):
+        yield self
+
+    def python(self, code):
+        verb, given = re.search(r"json\.dumps\((\w+)\(\*json\.loads\((\".*\")\)\)\)", code).groups()
+        self.calls.append(verb)
+        return f"says\n@@{json.dumps(getattr(self, verb)(*json.loads(json.loads(given))))}@@\nchanges: none"
+
+    def emptied(self):
+        self.pieces = {}
+
+    def work(self, todo):
+        for n, one in enumerate(todo):
+            if one["do"] == "add":
+                w, d, h = (v or 0.5 for v in one["size"])
+                on = self.pieces.get(one.get("to")) if one.get("rel") == "top" else None
+                x, y, z = one.get("at") or (0, 0, on[1][2] if on else 0)
+                self.pieces[one["name"]] = (x - w / 2, y - d / 2, z), (x + w / 2, y + d / 2, z + h), one["look"]
+            elif one["do"] == "paint" and one["piece"] in self.pieces:
+                self.pieces[one["piece"]] = *self.pieces[one["piece"]][:2], one["look"]
+            else:
+                return {"wrong": f"{one['do']} isn't played", "step": n}
+        ground = min(low[2] for low, *_ in self.pieces.values())
+        tops = {round(high[2], 4) for _, high, _ in self.pieces.values()}
+        return {"pieces": [{"name": name, "low": low, "high": high, "faces": 12, "open": 0} for name, (low, high, _) in self.pieces.items()],
+                "loose": [name for name, (low, *_) in self.pieces.items() if low[2] > ground and round(low[2], 4) not in tops]}
+
+    def call(self, tool, **given):
+        self.calls.append(given["action"])
+        looks = {look: glb.Material(look, (0.5, 0.5, 0.5, 1), None, False) for *_, look in self.pieces.values()}
+        glb.write(given["path"], [block(name, looks[look], low, high) for name, (low, high, look) in self.pieces.items()])
+        return "Exported", []
+
+
+def why_not():
+    """Why nothing can be done in the real Blender here and now, or "" """
+    try:
+        blender.there()
+    except ValueError as err:
+        return str(err)
+    return blender.not_now()
+
+
+def world():
+    """For kept results: the small game, and a played Blender"""
+    import test_smallgame
+    blender.at_work = Played().at_work
+    small = test_smallgame.world()
+    return small._replace(files=small.files | {"placeableobjsnds.2da": b"2DA V2.0\n\n Label Opened Closed Destroyed Used Locked ArmorType\n0 none **** **** **** **** **** wood\n1 chest_large a b c **** d wood\n"})
+
+
+def step(line, *names):
+    """A step without what is empty, and the words that weren't understood"""
+    made, unused = steps.understood(line, list(names))
+    return {k: v for k, v in made.items() if v not in (None, {}, False) and k not in ("usual", "flat")}, unused
+
+
+class Sentences(base.WithToolset):
+    def has(self, line, names=(), unused=(), **wanted):
+        made, left = step(line, *names)
+        self.assertEqual({k: made.get(k) for k in wanted}, wanted, line)
+        self.assertEqual(left, list(unused), line)
+
+    def test_a_piece_has_a_shape_a_size_a_place_and_a_material(self):
+        self.has("add a box called body, 1 x 0.6 x 0.5 m, black iron", do="add", shape="box", size=[1.0, 0.6, 0.5], name="body", look="black iron", rel=None)
+        self.has("Add a cylinder (radius 0.3 m, height 1 m) at 0, 0.5, 0 of grey stone", do="add", shape="cylinder", size=[0.6, 0.6, 1.0], at=[0.0, 0.5, 0.0], look="grey stone")
+        self.has("add an x lattice on top of the lid, rusty iron, 4 cm high", ["body", "lid"], shape="lattice", size=[None, None, 0.04], rel="top", to="lid", look="rusty iron")
+        self.has("add four legs under the corners of the body, 0.1 x 0.1 x 0.2 m, dark oak", ["body"], shape="box", rel="corners", where="under", to="body", name="leg", many=None)
+        self.has("put a brass ring around the body, 5 cm high", ["body"], do="add", shape="ring", rel="around", to="body", look="brass")
+        self.has("add a horn on the left side of the lid, 0.5 m long, bone", ["lid"], shape="horn", rel="left", to="lid", look="bone")
+        self.has("add a ball 0.2 m in front of the body", ["body"], shape="ball", size=[0.3, 0.3, 0.3], rel="front", low=True, moved=[0.0, -0.2, 0.0])
+        self.has("add a rod from 0,0,0 to 0.2,0,0.5 to 0.5,0,0.6, 4 cm thick, brass", shape="path", many=None, options={"spots": [(0, 0, 0), (0.2, 0, 0.5), (0.5, 0, 0.6)], "thick": 0.04}, name="rod")
+        self.has("add a box, 1 x 1 x 1 m, oak, wobbly", unused=["wobbly"], shape="box")
+
+    def test_several_stand_in_a_row_or_a_circle(self):
+        self.has("add six studs in a row across the front of the body, gold", ["body"], many=6, row={"over": "body"}, rel="front")
+        self.has("add 8 spikes in a circle around the lid, 0.05 m wide 0.2 m high, steel", ["lid"], many=8, row={"circle": True, "to": "lid"}, size=[0.05, 0.05, 0.2])
+        self.has("repeat the legs 3 times to the right, 0.2 m apart", ["legs"], do="repeat", many=3, gap=0.2, side="right")
+
+    def test_a_piece_is_cut_bent_and_painted(self):
+        self.has("cut a hole 0.2 m across through the front of the body", ["body"], do="cut", shape="cylinder", size=[0.2, 0.2, 0], through=True, rel="front", to="body")
+        self.has("cut an arched doorway 0.3 m wide and 0.4 m high into the front of the body", ["body"], do="cut", shape="doorway", size=[0.3, 0.4, 0], low=True)
+        self.has("cut the ball out of the body", ["body", "ball"], do="cut", **{"with": "ball", "to": "body"})
+        self.has("cut off the top 0.1 m of the body", ["body"], do="trim", side="top", much=0.1, piece="body")
+        self.has("bend the lid 40 degrees upwards", ["lid"], do="bend", side="top", degrees=40.0, piece="lid")
+        self.has("taper the top of the body to 60%", ["body"], do="taper", side="top", share=0.6)
+        self.has("hollow out the body, walls 4 cm, open on top", ["body"], do="hollow", open="top", wall=0.04)
+        self.has("round the edges of the lid by 2 cm", ["lid"], do="round", much=0.02)
+        self.has("make the body rough", ["body"], do="rough", piece="body")
+        self.has("make the body rough by 2 cm", ["body"], do="rough", much=0.02)
+        self.has("make the lid 0.8 m wide", ["lid"], do="size", size=[0.8, None, None])
+        self.has("make the lid black iron", ["lid"], do="paint", look="black iron")
+        self.has("put the lid on top of the body", ["body", "lid"], do="move", piece="lid", rel="top", to="body")
+        self.has("tilt the lid 30 degrees to the back at its back edge", ["lid"], do="turn", turn=[-30.0, 0.0, 0.0], edge="back")
+        self.has("the lid opens at the back", ["lid"], do="hinge", piece="lid", side="back")
+        self.has("make the top 0.2 m of the body its own piece called crown", ["body"], do="split", name="crown", much=0.2)
+
+    def test_what_is_no_step_is_said_with_what_would_be_one(self):
+        for line, said in (("add a thingy", "no shape is named in it.*Shapes are: box"), ("move the body", "say where to"), ("paint the body", "no material is known"), ("add a box 90 m wide", "0.002 to 40 m"),
+                           ("remove everything", "say which piece"), ("turn the body", "say how far")):
+            with self.assertRaisesRegex(ValueError, said, msg=line):
+                step(line, "body")
+
+    def test_every_shape_and_verb_has_its_other_half_in_blender(self):
+        """chisel.py runs in Blender only, so nothing else would notice a missing one"""
+        import ast
+        tables = {n.targets[0].id: n.value for n in ast.parse(studio.CHISEL.read_text("utf-8")).body if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)}
+        keys = lambda name: {key.value for key in tables[name].keys}
+        self.assertLessEqual({form.shape for form in steps.FORMS} | {"path", "outline", "profile"}, keys("SHAPES"))
+        self.assertEqual({*steps.READS} - {"hinge", "spin", "undo"}, keys("VERBS"))
+        self.assertLessEqual({verb for _, verb in steps.DOES}, {*steps.READS})
+
+    def test_nothing_in_it_is_refused_by_the_guard_in_front_of_blender(self):
+        """The bridge lets no script open files, start programs or look at what is private: whoever adds a shape sees it here, and not only where Blender is"""
+        import ast
+        tree = ast.parse(studio.CHISEL.read_text("utf-8"))
+        self.assertEqual([n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute) and (n.attr.startswith("_") or n.attr in ("os", "sys", "io", "handlers", "timers", "modules"))], [])
+        self.assertEqual([n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id in ("open", "exec", "eval", "compile", "globals", "locals", "vars", "input", "__import__")], [])
+        named = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names} | {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+        self.assertLessEqual(named, {"json", "math", "random", "bmesh", "bpy", "mathutils", "mathutils.bvhtree"})
+
+
+class Sculptures(base.WithToolset):
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(shutil.rmtree, allowed.WORKSPACE / "data", True)
+        self.blender = Played()
+        for one in (*self.materials(), mock.patch.object(bench, "data", allowed.WORKSPACE / "data"), mock.patch.object(blender, "at_work", self.blender.at_work)):
+            one.__enter__()
+            self.addCleanup(one.__exit__, None, None, None)
+
+    def test_it_goes_on_with_what_is_there_and_keeps_only_what_was_done(self):
+        said, seen = studio.sculpted("Black Chest", ["add a box called body, 1 x 0.6 x 0.5 m, black iron", "add a lid on top of the body, 1 x 0.6 x 0.1 m"])
+        self.assertIn("1.00 x 0.60 x 0.60 m", said)
+        self.assertIn("lid is of black iron, for no material was named", said)
+        self.assertIn('make_thing("sculpted Black Chest"', said)
+        self.assertNotIn("LOOK", said)
+        self.assertGreater(seen.width, 600)
+        said, _ = studio.sculpted("black chest", ["paint the lid red", "bend the lid 20 degrees to the left", "add a ball on top of the lid"])
+        self.assertIn("NOT DONE: 'bend the lid 20 degrees to the left': bend isn't played. The 1 after it weren't tried", said)
+        self.assertEqual(studio.kept("Black Chest")["steps"][2:], ["paint the lid red"])
+        self.assertIn("red metal", said)  # a color alone is on the same kind of stuff
+        said, _ = studio.sculpted("Black Chest", "add a thingy on top of the lid")
+        self.assertIn("no shape is named in it", said)
+        said, _ = studio.sculpted("Black Chest", "undo")
+        self.assertIn("Undone: paint the lid red.", said)
+        self.assertEqual(len(studio.kept("Black Chest")["steps"]), 2)
+        many = self.blender.calls.count("work")
+        studio.sculpted("Black Chest", "")
+        self.assertEqual(self.blender.calls.count("work"), many)  # what was made once is there
+        said, _ = studio.sculpted("Black Chest", "add a ball at 0, 0, 3", begin="nothing")
+        self.assertIn("It hangs 3.00 m above the ground", said)
+        self.assertEqual(studio.all_kept(), ["Black Chest"])
+
+    def test_faults_are_named_with_the_step_that_mends_them(self):
+        said, _ = studio.sculpted("Post", ["add a box called body, 1 x 1 x 1 m, oak", "add a box called crown, 1 x 1 x 1 m at 0, 0, 2"])
+        self.assertIn('LOOK: crown floats: a part of it touches nothing. Move it to what holds it: "move the crown on top of the body"', said)
+        self.assertIn("LOOK: It is 14.0 m large", studio.sculpted("Post", "add a box called tower, 1 x 1 x 14 m, oak")[0])
+        with self.assertRaisesRegex(ValueError, "no shape is named in it.*Nothing was made"):
+            studio.sculpted("New", "add a thingy")
+
+    def test_paint_lies_on_each_side_and_pictures_of_its_own_stay(self):
+        own = glb.Material("wood", (1, 1, 1, 1), studio.Image.new("RGBA", (8, 8), "red"), False)
+        old, new = block("old", own, (0, 0, 0), (1, 1, 1)), block("new", glb.Material("look0", (1, 1, 1, 1), None, False), (1, 0, 0), (3, 1, 0.5))
+        old.laid = [(n % 3 // 1 * 0.5, n % 2) for n in range(len(old.laid))]
+        old.look, new.look = None, "oak with studs"
+        parts = studio.painted([old, new], "x")
+        self.assertEqual([p.material.picture is own.picture for p in parts], [False, True])
+        painted = parts[0]
+        self.assertEqual((len(painted.faces), painted.name), (12, "new"))
+        self.assertTrue(all(-0.001 <= v <= 1.001 for uv in painted.laid for v in uv))
+        size = painted.material.picture.size
+        for a, b, c in painted.faces:  # as long in the picture as on the thing, on all sides alike
+            scale = [studio.math.dist([u * s for u, s in zip(painted.laid[p], size)], [u * s for u, s in zip(painted.laid[q], size)]) / studio.math.dist(painted.spots[p], painted.spots[q]) for p, q in ((a, b), (b, c))]
+            self.assertAlmostEqual(scale[0], scale[1], delta=0.02 * scale[0])
+
+    def test_what_opens_takes_along_what_lies_on_it(self):
+        pieces = [{"name": n, "low": low, "high": high} for n, low, high in (("body", (-.5, -.3, 0), (.5, .3, .5)), ("lid", (-.5, -.3, .5), (.5, .3, .6)), ("knob", (-.1, -.1, .6), (.1, .1, .7)), ("door", (-.4, -.35, 0), (.4, -.3, .5)))]
+        todo = [step(line, "body", "lid", "knob", "door")[0] for line in ("add a ball called knob on top of the lid", "the lid opens at the back", "the door opens at the left")]
+        self.assertEqual(studio.movements(todo, pieces), {"open": {"seconds": 0.8, "parts": {"lid": [-100, 0, 0], "knob": [-100, 0, 0], "door": [0, 0, -100]}},
+                                                          "hinges": {"lid": [0, .3, .5], "knob": [0, .3, .5], "door": [-.4, -.325, 0]}})
+        with self.assertRaisesRegex(ValueError, "no piece 'wing'"):
+            studio.movements([{"do": "hinge", "piece": "wing"}], pieces)
+
+    def test_make_thing_takes_it_by_its_name(self):
+        studio.sculpted("Black Chest", "add a box called body, 1 x 0.6 x 0.5 m, black iron")
+        for words, is_it in (("sculpted Black Chest", True), ("the sculpture Black Chest", True), ("two sculpted black chests", True), ("a black chest", True), ("a black chest with gold trim", False),
+                             ("a sculpted angel", False), ("a chest", False)):
+            self.assertEqual(studio.claims("", words, {}), is_it, words)
+
+
+@unittest.skipIf(why_not(), why_not() or "-")
+class InBlender(base.WithToolset):
+    """What only the real one can tell"""
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(shutil.rmtree, allowed.WORKSPACE / "data", True)
+        one = mock.patch.object(bench, "data", allowed.WORKSPACE / "data")
+        one.__enter__()
+        self.addCleanup(one.__exit__, None, None, None)
+        self.addCleanup(blender.end)
+
+    def made(self, *lines):
+        work = studio.Work({"title": "x", "begin": "", "steps": []})
+        self.assertEqual(work.read(lines), (len(lines), ""))
+        work.carve()
+        return {p["name"]: p for p in work.found["pieces"]}, work
+
+    def test_each_shape_is_whole_and_as_large_as_asked(self):
+        shapes = dict.fromkeys(form.shape for form in steps.FORMS)
+        said = {form.shape: next(n for n in steps.NAMES if steps.form_in(steps.Text(n, []))[0] is form) for form in reversed(steps.FORMS) if any(steps.form_in(steps.Text(n, []))[0] is form for n in steps.NAMES)}
+        lines = [f"add a {said.get(shape, shape)} called p{n}, 0.8 x 0.6 x 0.5 m, stone at {2 * n}, 0, 0" for n, shape in enumerate(shapes)]
+        pieces, _ = self.made(*lines)
+        for n, shape in enumerate(shapes):
+            one = pieces[f"p{n}"]
+            with self.subTest(shape=shape):
+                self.assertEqual(one["open"], 0)
+                self.assertGreater(one["faces"], 3)
+                self.assertLess(one["faces"], 1500)
+                for a, b, wanted in zip(one["low"], one["high"], (0.8, 0.6, 0.5)) if shape not in ("ring", "horn") else ():  # these stay round
+                    self.assertAlmostEqual(b - a, wanted, delta=0.02)
+
+    def test_what_is_cut_out_is_gone_and_leaves_no_hole_in_the_skin(self):
+        pieces, work = self.made("add a box called body, 1 x 1 x 1 m, oak", "cut a hole 0.4 m across through the front of the body", "hollow out the body, walls 5 cm, open on top", "twist the body 40 degrees",
+                                 "round the edges of the body by 1 cm")
+        self.assertEqual(pieces["body"]["open"], 0)
+        self.assertTrue(all(part.look == "oak" for part in work.parts))
+        pieces, _ = self.made("add a box called body, 1 x 1 x 1 m, oak", "cut off the top 0.4 m of the body")
+        self.assertAlmostEqual(pieces["body"]["high"][2], 0.6, places=3)
+        pieces, work = self.made("add a vase, 0.5 m wide, 0.8 m high, clay", "hollow out the vase, walls 3 cm, open on top", "cut off the top 0.1 m of the vase")
+        above = [p for part in work.parts for f in part.faces for p in [[sum(part.spots[i][k] for i in f) / 3 for k in range(3)]] if p[2] > 0.69]
+        self.assertTrue(above and all(p[0] ** 2 + p[1] ** 2 > 0.005 for p in above), "it stays open")
+        with self.assertRaisesRegex(studio.NotDone, "wing"):
+            studio.carved([{"do": "bend", "piece": "wing", "degrees": 20, "side": "left"}])
+
+    def test_what_lies_on_a_round_thing_touches_it(self):
+        _, work = self.made("add an arch, 2.4 x 0.6 x 3 m, sandstone", "add 7 spikes in a row across the top of the arch, steel", "add a dome, 1 m wide at 3, 0, 0", "add a ball on top of the dome, 0.1 m, 0.3 m to the right")
+        self.assertEqual(work.found["loose"], [])
+
+    def test_feet_lift_what_stands_on_them(self):
+        pieces, _ = self.made("add a box called body, 1 x 1 x 1 m, oak", "add four legs under the corners of the body, 0.1 x 0.1 x 0.2 m")
+        self.assertAlmostEqual(pieces["leg"]["low"][2], 0, places=3)
+        self.assertAlmostEqual(pieces["body"]["high"][2], 1.2, delta=0.01)
+
+
+if __name__ == "__main__":
+    unittest.main()

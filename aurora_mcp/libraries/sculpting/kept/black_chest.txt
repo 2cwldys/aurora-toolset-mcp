@@ -1,0 +1,61 @@
+# A chest of two pieces, sculpted by plain steps, opens and stands in the hall
+world: test_sculpting.world
+call: new_area(name="Hall", tileset="tkeep", width=2, height=2)
+call: sculpt(name="Black Chest", steps=["add a box called body, 1 x 0.6 x 0.5 m, black iron", "add a box called lid on top of the body, 1 x 0.6 x 0.1 m, oak", "the lid opens at the back"])
+call: make_thing(what="sculpted Black Chest", area="Hall")
+also: shown first, and made after a yes
+shows: rooms shelf.PLANNERS, sculpting sculpt, sculpting shelf.MAKERS
+accepted: after update 213, 2026-12-25, 68d3ba2e: the first one
+---
+said 1
+  - Made and saved: hall (Hall), Keep, 2 x 2 tiles
+  - Players begin in Hall at 10.0, 10.0, looking north
+said 2
+  - Black Chest: 1.00 x 0.60 x 0.60 m (wide, deep, high), 24 triangles. Its pieces:
+  - - body: 1.00 x 0.60 x 0.50 m, its middle at x 0.00, y 0.00, from z 0.00 to 0.50, black iron
+  - - lid: 1.00 x 0.60 x 0.10 m, its middle at x 0.00, y 0.00, from z 0.50 to 0.60, oak
+  - It moves: lid (open).
+  - Look at the picture: is it what was wanted? If not, sculpt again with name='Black Chest' and only the new steps ("undo" takes the last one back). When it is right, bring it into the module: make_thing("sculpted Black Chest", area=..., next_to=...).
+  picture: 1080 x 376
+    | #3f4552 #3e3d43 #3e3e44 #4a4443
+    | #4b505d #463d3a #554130 #795636
+    | #4e494b #313036 #24242a #392e28
+    | #343743 #2e333f #303541 #2b2f3a
+said 3
+  - Placed in hall and saved, nothing more to do: OK: placeable Black Chest at (10, 10) m.
+  - Made 'Black Chest', blueprint black_chest, a container, 1.00 x 0.60 x 0.60 m, sculpted in 3 steps. Size 1.00 x 0.60 x 0.60 m (wide, deep, tall), 24 triangles. Its states: close, close2open, damage, dead, default, die, open, open2close. Moving objects: lid. People walk around it. It sounds like chest_large. The game opens and closes it by itself when somebody looks inside. placeables.2da row 209, blueprint black_chest, container.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - To change it: sculpt with name='Black Chest' and new steps, then make_thing("sculpted Black Chest") again.
+  picture: 990 x 346
+    | #3f4552 #3e3d43 #3a3b44 #3c3d45
+    | #4b505c #463d3a #493a30 #3d3534
+    | #4e494b #313036 #28282f #2e2f35
+    | #333742 #2e333f #303542 #303542
+  picture: 1020 x 184
+    | #333845 #303542 #37373e #2e3038
+    | #383b45 #393639 #252221 #28272a
+    | #3a3230 #232227 #242328 #212126
+    | #2a2d36 #292b35 #2a2d36 #292b35
+module
+  hall.are: "Hall", tileset tkeep, 2 x 2 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    tiles, north on top: number/turns^height
+      | 0/3 0/3
+      | 0/3 0/3
+    lights: a is 4 14 3 3
+  hall.git
+    placeable black_chest: at 10.2 10.1, 0°
+  module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 10.00, Mod_Entry_Y 10.00
+    Mod_HakList: my_things
+hak my_things
+  black_chest.dds: 1024 x 1024
+    | #2e2f34 #2e2f35 #0a0c0b #0a0b0b
+    | #271f16 #292016 #66492b #624529
+    | #2c2723 #2b2622 #504033 #524233
+    | #433a34 #413933 #413832 #2f2f32
+  black_chest.mdl: 24 triangles, 1.00 x 0.60 x 0.60 m
+    pictures: black_chest 24 triangles
+    movements: close 0.03 s, close2open 0.80 s, damage 0.20 s, dead 0.03 s, default 0.03 s, die 0.25 s, open 0.03 s, open2close 0.80 s
+  black_chest.pwk: 2 triangles, 1.00 x 0.60 x 0.00 m, ground 7 2 triangles
+  black_chest.utp: AnimationState 2, Appearance 209, CurrentHP 15, Faction 1, HP 15, Hardness 5, HasInventory 1, LocName "Black Chest", Useable 1
+  placeables.2da: 210 rows
+    row 209, new: Label "Black Chest", ModelName black_chest

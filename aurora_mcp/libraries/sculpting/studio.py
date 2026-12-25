@@ -1,0 +1,536 @@
+"""The workshop between the words and Blender: keeps each sculpture as the list of its steps, lets chisel.py do them in Blender, paints what comes back, looks what is wrong with it, and makes a thing
+for the game of it. A sculpture is made anew from its steps each time: so undo is one step less, and nothing is lost if Blender ends."""
+import hashlib
+import json
+import math
+import re
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+import allowed
+import blender
+import furniture
+import glb
+import hakbox
+import maker
+import modelbox
+import naming
+import paintbox
+import palette
+import shapebox
+import steps as words
+import workshop
+from mender import across
+from shelf import Maker, Thing, bench
+
+CHISEL = Path(__file__).with_name("chisel.py")
+MOST = 60  # steps
+TRIANGLES = 5000  # more than the game likes for one thing
+SPOKEN = r"\b(?:the |my |a |an )?sculpt(?:ed|ure)(?: of| called| named)?\b"
+BEFORE = {"left": (90, 4), "right": (-90, 4), "back": (180, 4), "front": (0, 4), "top": (0, 89), "under": (0, -89)}  # from where it is seen, as glb.angle wants it
+
+
+# ---- what is kept of a sculpture ------------------------------------------------------------------------------------------------
+def folder():
+    return bench.data / "sculpting"
+
+
+def key_of(name):
+    key = re.sub(r"[^a-z0-9]+", "_", re.sub(r"^(?:the|a|an|my) ", "", str(name).lower().strip())).strip("_")[:40]
+    if not key:
+        raise ValueError('name: what it is called, such as "Black Chest"')
+    return key
+
+
+def kept(name):
+    """{"title", "begin", "steps": [sentence]} or None"""
+    try:
+        return json.loads((folder() / f"{key_of(name)}.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def keep(draft):
+    folder().mkdir(parents=True, exist_ok=True)
+    (folder() / f"{key_of(draft['title'])}.json").write_text(json.dumps(draft, ensure_ascii=False, indent=1), "utf-8")
+
+
+def all_kept():
+    """[title], the newest first"""
+    some = sorted(folder().glob("*.json"), key=lambda path: -path.stat().st_mtime) if folder().is_dir() else []
+    return [json.loads(path.read_text("utf-8"))["title"] for path in some]
+
+
+# ---- what it begins with -----------------------------------------------------------------------------------------------------------
+def beginning(text):
+    """[glb.Part] of a file of the user's, a sculpture, a placeable of the module, its haks or the game, a model of the game, or a shape that make_thing knows. Each part has the name of its piece"""
+    text = str(text).strip()
+    if text.lower().endswith((".glb", ".gltf")):
+        if not (path := allowed.file(text)):
+            raise ValueError(f"begin: there is no file {text!r}. A name alone means the folder workspace of the project")
+        parts = modelbox.read(path)
+    else:
+        parts = of_thing(text) or from_words(text)
+    many = sum(len(p.faces) for p in parts)
+    if many > 4 * TRIANGLES:
+        raise ValueError(f"begin: {text!r} has {many} triangles, too many to go on with. {4 * TRIANGLES} are the most")
+    names, seen = {}, {}
+    for part in parts:  # the game's models have one name for all: then each picture is a piece
+        key = part.name if len({p.name for p in parts}) > 1 else id(part.material)
+        if key not in names:
+            name = re.sub(r"[^a-z0-9]+", " ", part.name.lower()).strip() if isinstance(key, str) else "body" if not names else f"part{len(names) + 1}"
+            seen[name] = seen.get(name, 0) + 1
+            names[key] = name if seen[name] == 1 else f"{name}{seen[name]}"
+        part.name = names[key]
+    return parts
+
+
+def of_thing(text):
+    """The model of a placeable by its name, or of the game by its file name, or None"""
+    own, haks, name = bench.own_files(), tuple(bench.module_haks()), re.sub(r"^(?:the|an?|my) ", "", text.lower())
+    rows = palette.rows("placeable", own, haks)
+    row = next((r for r in rows if name in (r["resref"].lower(), str(r["path"][-1]).lower())), None)
+    model = name if re.fullmatch(r"\w{3,16}", name) and f"{name}.mdl" in modelbox.game() else ""
+    if row:
+        fields = furniture.Store(haks, own).fields(row["resref"])
+        table = hakbox.read_table("placeables", haks)[0]
+        model = str(table.rows[int(fields["Appearance"])][table.column("ModelName")]).lower()
+    if not model:
+        return None
+    more = {}
+    for hak in reversed(haks):
+        if (path := hakbox.hak_path(hak)).is_file():
+            more |= hakbox.contents(path)
+    return modelbox.of_game(model, more) or None
+
+
+def from_words(text):
+    try:
+        return maker.made(text, code="begin")[0]
+    except ValueError as err:
+        raise ValueError(f"begin: {text!r} is no placeable of the module or the game, no .glb file, and make_thing knows no such shape. Leave begin empty to start with nothing. {str(err)[:160]}") from None
+
+
+# ---- Blender --------------------------------------------------------------------------------------------------------------------------
+class NotDone(ValueError):
+    def __init__(self, number, why):
+        super().__init__(why)
+        self.number = number
+
+
+def asked(own, call, *given):
+    """Calls a function of chisel.py in Blender -> what it gives back"""
+    said = own.python(f"{CHISEL.read_text('utf-8')}\n\nprint('@@' + json.dumps({call}(*json.loads({json.dumps(json.dumps(given))}))) + '@@')")
+    found = re.search(r"@@(.*)@@", said, re.S)
+    if not found:
+        raise ValueError(f"Blender gave no result: {said[:300]}")
+    return json.loads(found[1])
+
+
+def carved(todo, start=None):
+    """Does the steps in Blender -> ([glb.Part], {"pieces": ..., "loose": ...}). What was done once is taken from the folder. NotDone with the number of the step that can't be done"""
+    looks, plain = [], []
+    for step in todo:
+        step = {k: v for k, v in step.items() if v is not None}
+        if step.get("look"):
+            if step["look"] not in looks:
+                looks.append(step["look"])
+            step["look"] = f"look{looks.index(step['look'])}"
+        plain.append(step)
+    key = hashlib.sha256((CHISEL.read_text("utf-8") + json.dumps(plain) + (start_key(start) if start else "")).encode()).hexdigest()[:20]
+    made, model = folder() / "made", folder() / "made" / f"{key}.glb"
+    note = model.with_suffix(".json")
+    if not (model.is_file() and note.is_file()):
+        made.mkdir(parents=True, exist_ok=True)
+        for old in sorted(made.glob("*.*"), key=lambda path: -path.stat().st_mtime)[60:]:
+            old.unlink(missing_ok=True)
+        with blender.at_work("sculpts") as own:
+            asked(own, "emptied")
+            if start:
+                source = made / f"{key}_begin.glb"
+                glb.write(source, start)
+                own.call("file", action="import", path=str(source))
+                asked(own, "begun")
+            result = asked(own, "work", plain)
+            if "wrong" in result:
+                raise NotDone(result["step"], result["wrong"])
+            if result["pieces"]:
+                own.call("file", action="export", path=str(model), options={"export_apply": True})
+        if not result["pieces"]:
+            raise NotDone(len(todo) - 1, "nothing would be left of the sculpture")
+        note.write_text(json.dumps(result), "utf-8")
+    parts = glb.read(model)
+    for part in parts:
+        if found := re.fullmatch(r"look(\d+)(?:\.\d+)?", part.material.name):
+            part.look = looks[int(found[1])]
+        else:
+            part.look = None
+    return parts, json.loads(note.read_text("utf-8"))
+
+
+def start_key(parts):
+    return hashlib.sha256(repr([(p.name, p.material.name, len(p.faces), [tuple(round(v, 3) for v in s) for s in p.spots[:200]]) for p in parts]).encode()).hexdigest()
+
+
+# ---- paint ------------------------------------------------------------------------------------------------------------------------------
+def look_of(text, unit=0.25):
+    """What a piece is made of, from words: "black iron with studs, frame" """
+    main, _, marks = text.partition(" with ")
+    stuff = paintbox.stuff(main)
+    patterns = tuple(paintbox.patterns_in(marks)) if marks else ()
+    trim = paintbox.TRIMS.get(stuff.kind)
+    return shapebox.Look(stuff, patterns, paintbox.stuff(trim) if trim and patterns else None, unit)
+
+
+def charts(spots, faces, wide=50):
+    """[[numbers of faces]]: pieces of the surface that look about the same way and hang together, so that a picture lies on each without being pulled"""
+    key = [tuple(round(v, 4) for v in p) for p in spots]
+    ways, large, edges = [], [], {}
+    for n, face in enumerate(faces):
+        way = across(*(spots[i] for i in face))
+        large.append(math.hypot(*way))
+        ways.append(glb.unit(way) if large[-1] > 1e-14 else (0.0, 0.0, 0.0))
+        for a, b in ((0, 1), (1, 2), (2, 0)):
+            edges.setdefault(tuple(sorted((key[face[a]], key[face[b]]))), []).append(n)
+    beside = [[] for _ in faces]
+    for some in edges.values():
+        for a in some:
+            beside[a] += [b for b in some if b != a]
+    free, out, least = set(range(len(faces))), [], math.cos(math.radians(wide))
+    for first in sorted(free, key=lambda n: -large[n]):
+        if first not in free:
+            continue
+        chart, todo, way = [], [first], ways[first]
+        while todo:
+            n = todo.pop()
+            if n not in free or sum(a * b for a, b in zip(ways[n], way)) < least and large[n] > 1e-14:
+                continue
+            free.discard(n)
+            chart.append(n)
+            todo += [m for m in beside[n] if m in free]
+        out.append(chart)
+    return out, ways, beside
+
+
+def laid_flat(spots, way):
+    """Where to look at a chart from: -> (right, up) so that it lies upright, or along its longest side where that saves much room"""
+    up = (0.0, 0.0, 1.0) if abs(way[2]) < 0.8 else (0.0, 1.0, 0.0)
+    right = glb.unit(shapebox.cross(up, way))
+    up = shapebox.cross(way, right)
+    flat = [(sum(a * b for a, b in zip(p, right)), sum(a * b for a, b in zip(p, up))) for p in spots]
+
+    def room(t):
+        c, s = math.cos(t), math.sin(t)
+        us, vs = [u * c + v * s for u, v in flat], [v * c - u * s for u, v in flat]
+        return (max(us) - min(us)) * (max(vs) - min(vs))
+    best = min((math.radians(d) for d in range(-85, 90, 5)), key=room)
+    if room(best) < 0.8 * room(0.0):
+        c, s = math.cos(best), math.sin(best)
+        right, up = tuple(c * a + s * b for a, b in zip(right, up)), tuple(c * b - s * a for a, b in zip(right, up))
+    return right, up
+
+
+def painted(parts, code):
+    """The parts with their materials painted, all in one picture with the shadows of their corners. What brought its own pictures keeps them"""
+    builder, out, known = shapebox.Builder(None, None), [], {}
+    for part in parts:
+        faces, look = part.faces, part.look
+        if look is None and part.material.picture is not None:
+            own = [f for f in faces if abs((part.laid[f[1]][0] - part.laid[f[0]][0]) * (part.laid[f[2]][1] - part.laid[f[0]][1])
+                                           - (part.laid[f[2]][0] - part.laid[f[0]][0]) * (part.laid[f[1]][1] - part.laid[f[0]][1])) > 1e-9]
+            if own:
+                old = part.like(part.spots, part.normals, part.laid, own)
+                out.append(old)
+            faces = [f for f in faces if f not in {*own}]
+            if not faces:
+                continue
+            here = known.setdefault(id(part.material), shapebox.Look(paintbox.Stuff(part.material.name, part.material.picture.convert("RGB"), 1.0, "stone")))
+        elif look is None:
+            here = known.setdefault(id(part.material), shapebox.Look(paintbox.Stuff("plain", part.material.image().convert("RGB"), 1.0, "stone")))
+        else:
+            here = known.setdefault(look, look_of(look))
+        some, ways, beside = charts(part.spots, faces)
+        for chart in some:
+            way = glb.unit(tuple(sum(across(*(part.spots[i] for i in faces[n]))[k] for n in chart) for k in range(3)))
+            if not any(way):
+                continue
+            corners = [part.spots[i] for n in chart for i in faces[n]]
+            right, up = laid_flat(corners, way)
+            us, vs = ([sum(a * b for a, b in zip(p, axis)) for p in corners] for axis in (right, up))
+            left, low, wide, high = min(us), min(vs), max(us) - min(us), max(vs) - min(vs)
+            wide, high = max(wide, 0.002), max(high, 0.002)
+            inside = {*chart}
+            much = sum(math.hypot(*across(*(part.spots[i] for i in faces[n]))) / 2 for n in chart)
+            hard = all(sum(a * b for a, b in zip(ways[n], ways[m])) < 0.8 for n in chart for m in beside[n] if m not in inside)
+            side = "top" if way[2] > 0.7 else "under" if way[2] < -0.7 else ""
+            field = shapebox.Field(round(wide, 4), round(high, 4), here, False, hard and much > 0.85 * wide * high, side)
+            for n in chart:
+                rows = [(part.spots[i], part.normals[i] if any(part.normals[i]) else ways[n], (sum(a * b for a, b in zip(part.spots[i], right)) - left, sum(a * b for a, b in zip(part.spots[i], up)) - low))
+                        for i in faces[n]]
+                builder.faces.append((part.name, field, rows))
+    if builder.faces:
+        large = sum((f.wide + 0.05) * (f.high + 0.05) for f in {field for _, field, _ in builder.faces}) > 20
+        out = [*shapebox.finished(builder, code, most=2048 if large else 1024), *out]
+    return out
+
+
+# ---- movements ----------------------------------------------------------------------------------------------------------------------------
+def movements(todo, pieces):
+    """What modelbox.placeable takes, of "the lid opens at the back" and "the wheel turns". What stands on such a piece goes along with it"""
+    boxes, on = {p["name"].lower(): p for p in pieces}, {}
+    for step in todo:
+        if step["do"] in ("add", "move") and step.get("to") and step.get("rel"):
+            on[step.get("name") or step["piece"]] = step["to"]
+    out, hinges = {}, {}
+
+    def along(name):
+        some, new = [name], [name]
+        while new:
+            new = [one for one, below in on.items() if below in new and one not in some]
+            some += new
+        return [one for one in some if one.lower() in boxes]
+    for step in todo:
+        if step["do"] not in ("hinge", "spin"):
+            continue
+        name = str(step.get("piece") or "").lower()
+        if name not in boxes:
+            raise ValueError(f"there is no piece {step.get('piece')!r} that could move. The pieces are: {', '.join(boxes)}")
+        low, high, side = boxes[name]["low"], boxes[name]["high"], step.get("side")
+        size, middle, much = [b - a for a, b in zip(low, high)], [(a + b) / 2 for a, b in zip(low, high)], step.get("degrees", 100)
+        if step["do"] == "spin":
+            axis = "xyz".index(step["axis"]) if step.get("axis") else min(range(3), key=lambda i: size[i])
+            turn, spot, word, seconds = [360 if i == axis else 0 for i in range(3)], middle, "idle", step.get("seconds", 8.0)
+        else:
+            word, seconds, spot = "open", 0.8, [middle[0], middle[1], low[2]]
+            if side in ("left", "right") and size[2] > 1.2 * size[1]:  # a door: it opens to the front
+                spot[0], turn = (low[0], [0, 0, -much]) if side == "left" else (high[0], [0, 0, much])
+            else:
+                axis, end, turn = {"back": (1, high[1], [-much, 0, 0]), "front": (1, low[1], [much, 0, 0]), "left": (0, low[0], [0, -much, 0]), "right": (0, high[0], [0, much, 0])}.get(side, (1, high[1], [-much, 0, 0]))
+                spot[axis] = end
+        whole = out.setdefault(word, {"seconds": seconds, "parts": {}})
+        for one in along(name):
+            real = boxes[one.lower()]["name"]
+            whole["parts"][real], hinges[real] = turn, [round(v, 4) for v in spot]
+    return {**out, "hinges": hinges} if out else None
+
+
+# ---- all of it ------------------------------------------------------------------------------------------------------------------------------
+class Work:
+    """A sculpture as it is now"""
+    def __init__(self, draft):
+        self.draft, self.title = draft, draft["title"]
+        self.start = beginning(draft["begin"]) if draft.get("begin") else None
+        self.names = [*dict.fromkeys(p.name for p in self.start or ())]
+        self.todo, self.unused, self.told = [], [], []
+        self.parts, self.found = None, {"pieces": [], "loose": []}
+
+    def read(self, lines):
+        """Understands the steps, one after the other -> (how many were understood, why the next was not)"""
+        for n, line in enumerate(lines):
+            try:
+                step, unused = words.understood(line, self.names)
+                if step["do"] == "undo":
+                    raise ValueError("undo stands alone, as the first step")
+                if step["do"] in ("add", "paint"):
+                    self.dressed(step)
+                self.names = words.named_after(step, self.names)
+            except ValueError as err:
+                return n, str(err)
+            self.todo.append(step)
+            if unused:
+                self.unused.append((n, unused))
+        return len(lines), ""
+
+    def dressed(self, step):
+        """A piece of which nobody says what it is made of is of the same as what it is put to"""
+        look = {s["name"]: s["look"] for s in self.todo if s["do"] == "add"} | {s["piece"]: s["look"] for s in self.todo if s["do"] == "paint"}
+        near = look.get(step.get("piece") or step.get("to")) or look.get("all") or next(reversed(look.values()), "") or ("stone" if self.start is None else "oak")
+        if not step["look"]:
+            step["look"] = near
+            self.told.append(f"{step['name']} is of {near}, for no material was named.")
+        elif not paintbox.materials_in(step["look"]) and paintbox.only_color(step["look"]):
+            step["look"] = f"{step['look']} {maker.plain_kind(near.partition(' with ')[0])}"
+
+    def carve(self):
+        self.parts, self.found = carved([s for s in self.todo if s["do"] not in ("hinge", "spin")], self.start)
+        return self
+
+    def paint(self, code="sculpture"):
+        return painted(self.parts, code)
+
+    def moves(self):
+        return movements(self.todo, self.found["pieces"])
+
+    def faults(self):
+        """What is wrong with it, each with what to do"""
+        out, pieces = [], self.found["pieces"]
+        low, high = [min(p["low"][i] for p in pieces) for i in range(3)], [max(p["high"][i] for p in pieces) for i in range(3)]
+        for name in self.found["loose"]:
+            out.append(f"{name} floats: a part of it touches nothing. Move it to what holds it: \"move the {name} on top of the {next((p['name'] for p in pieces if p['name'] != name), 'body')}\".")
+        if low[2] > 0.02 and not self.found["loose"]:
+            out.append(f"It hangs {low[2]:.2f} m above the ground: \"move everything {low[2]:.2f} m down\".")
+        if low[2] < -0.02:
+            out.append(f"It goes {-low[2]:.2f} m into the ground: \"move everything {-low[2]:.2f} m up\".")
+        many = sum(p["faces"] for p in pieces)
+        if many > TRIANGLES:
+            most = max(pieces, key=lambda p: p["faces"])
+            out.append(f"{many} triangles are too many for the game, {TRIANGLES} are the most: {most['name']} has {most['faces']}. \"simplify the {most['name']} to {max(200, int(most['faces'] * TRIANGLES / many * 0.7))} triangles\".")
+        size = max(b - a for a, b in zip(low, high))
+        if size > 12:
+            out.append(f"It is {size:.1f} m large, more than a tile of an area (10 m). \"make everything 0.5 times larger\" if that isn't meant.")
+        if size < 0.12:
+            out.append(f"It is only {size * 100:.0f} cm large, and in the game nobody sees it. Sizes are in meters.")
+        for p in pieces:
+            if p["open"] and p["faces"] > 1 and not self.start:
+                out.append(f"{p['name']} has open edges: somebody sees through it from behind.")
+        return out
+
+    def said(self):
+        """The pieces with their sizes and places"""
+        pieces, looks = self.found["pieces"], {}
+        for part in self.parts:
+            looks.setdefault(part.name, []).append(part.look or "its own picture")
+        low, high = [min(p["low"][i] for p in pieces) for i in range(3)], [max(p["high"][i] for p in pieces) for i in range(3)]
+        out = [f"{self.title}: {' x '.join(f'{b - a:.2f}' for a, b in zip(low, high))} m (wide, deep, high), {sum(p['faces'] for p in pieces)} triangles. Its pieces:"]
+        for p in pieces:
+            middle = [(a + b) / 2 for a, b in zip(p["low"], p["high"])]
+            out.append(f"- {p['name']}: {' x '.join(f'{b - a:.2f}' for a, b in zip(p['low'], p['high']))} m, its middle at x {middle[0]:.2f}, y {middle[1]:.2f}, from z {p['low'][2]:.2f} to {p['high'][2]:.2f}, "
+                       f"{' and '.join(dict.fromkeys(looks.get(p['name'], ['nothing'])))}")
+        return out
+
+
+def picture_of(parts, title, look_at="", pieces=(), side=360):
+    """From the front with a person beside it, from behind, and from above or as somebody asks"""
+    shown = [(workshop.beside(parts), (-32, 18), title), (parts, (148, 18), "from behind"), (parts, (-20, 55), "from above")]
+    asked = str(look_at or "").lower()
+    if view := next((words.SIDES[w] for w in re.findall(r"[a-z]+", asked) if w in words.SIDES), None):
+        shown[2] = parts, BEFORE[view], f"from {'below' if view == 'under' else 'above' if view == 'top' else 'the ' + view}"
+    if name := next((p["name"] for p in pieces if re.search(rf"\b{re.escape(p['name'].lower())}\b", asked)), None):
+        shown[1 if view else 2] = [p for p in parts if p.name == name], BEFORE.get(view, (-32, 18)), f"only the {name}"
+    page = Image.new("RGB", (side * 3, side + 16), "#20242e")
+    pen = ImageDraw.Draw(page)
+    for n, (some, view, text) in enumerate(shown):
+        if some:
+            page.paste(glb.draw(some, (side - 6, side - 6), glb.angle(*view), back="#343a48", even=True), (n * side + 3, 3))
+        pen.text((n * side + 6, side), text[:50], fill="#ffffff")
+    return page
+
+
+def sculpted(name, lines, begin="", look_at=""):
+    """What the tool sculpt does -> (what to say, a picture or None)"""
+    title, lines, said = " ".join(str(name).split()), words.lines_of(lines), []
+    draft = kept(title)
+    if begin:
+        draft = {"title": title, "begin": "" if str(begin).lower() in ("nothing", "new", "anew", "empty", "none") else str(begin), "steps": []}
+    elif not draft:
+        draft = {"title": title, "begin": "", "steps": []}
+    title = draft["title"]
+    if lines and (gone := re.match(r"(?:please )?undo\b", lines[0], re.I)):
+        many = words.back(words.Text(lines[0], []))["many"]
+        if not draft["steps"]:
+            raise ValueError("There is no step to undo")
+        gone, draft["steps"], lines = draft["steps"][-many:], draft["steps"][:-many], lines[1:]
+        said.append(f"Undone: {'; '.join(gone)}.")
+    if len(draft["steps"]) + len(lines) > MOST:
+        raise ValueError(f"{MOST} steps are the most for one sculpture. Make it of fewer pieces")
+    if not (lines or draft["steps"] or draft["begin"]):
+        raise ValueError('steps: say what to do, one sentence for each, such as ["add a box called body, 1 x 0.6 x 0.5 m, black iron", "add a lattice on top of the body, rusty iron"]')
+    before, work, wrong = draft["steps"], Work(draft), ""
+    work.read(before)
+    first, work.unused, work.told = len(work.todo), [], []
+    good, why = work.read(lines)
+    if not (work.todo or work.start):
+        raise ValueError(f"Not done: {lines[good]!r}: {why}. Nothing was made")
+    while True:
+        try:
+            work.carve()
+            work.moves()
+            break
+        except NotDone as err:
+            real = [n for n, s in enumerate(work.todo) if s["do"] not in ("hinge", "spin")]
+            number = real[err.number] if real else 0
+            why = str(err)
+        except ValueError as err:
+            if isinstance(err, blender.Stopped) or not work.todo or work.todo[-1]["do"] not in ("hinge", "spin"):
+                raise
+            number, why = len(work.todo) - 1, str(err)
+        if number < first or not lines:
+            raise ValueError(f"Step {number + 1} of what was there already can't be done any more: {why}. Nothing was changed. \"undo\" takes the last step back")
+        good = number - first
+        work = Work(draft)
+        work.read(before)
+        work.unused, work.told = [], []
+        work.read(lines[:good])
+        if not (work.todo or work.start):
+            raise ValueError(f"Not done: {lines[good]!r}: {why}. Nothing was made")
+    if good < len(lines):
+        rest = lines[good + 1:]
+        wrong = f"NOT DONE: {lines[good]!r}: {why}." + (f" The {len(rest)} after it weren't tried: say it another way, and give them again behind it." if rest else " Say it another way.")
+    draft["steps"] = [*before, *lines[:good]]
+    keep(draft)
+    said += [wrong] * bool(wrong) + work.said() + work.told
+    said += [f"In {lines[n]!r} I did not use: {', '.join(unused)}." for n, unused in work.unused]
+    said += [f"LOOK: {line}" for line in work.faults()]
+    if moves := work.moves():
+        said.append("It moves: " + "; ".join(f"{', '.join(spec['parts'])} ({word})" for word, spec in moves.items() if word != "hinges") + ".")
+    parts = work.paint()
+    said.append(f"Look at the picture: is it what was wanted? If not, sculpt again with name={title!r} and only the new steps (\"undo\" takes the last one back). "
+                f"When it is right, bring it into the module: make_thing(\"sculpted {title}\", area=..., next_to=...).")
+    return "\n".join(said), picture_of(parts, title, look_at, work.found["pieces"])
+
+
+# ---- into the game ------------------------------------------------------------------------------------------------------------------------------
+def meant(name, sentence):
+    """Which sculpture a sentence for make_thing means, or None"""
+    said = str(sentence).lower().strip(" .")
+    called = re.sub(SPOKEN, " ", said)
+    for title in all_kept():
+        plain = key_of(title).replace("_", " ")
+        words_ = re.sub(r"[^a-z0-9]+", " ", called).strip()
+        if re.search(SPOKEN, said) and re.search(rf"(?:^| ){re.escape(plain)}s?(?: |$)", words_) or re.sub(r"^(?:the|an?|my) ", "", words_) == plain or name and key_of(name) == key_of(title) and re.search(SPOKEN, said):
+            return title
+    return None
+
+
+def claims(name, sentence, own):
+    return bool(folder().is_dir() and meant(name, naming.how_many(sentence)[1]))
+
+
+def all_made(rows, tools):
+    """shelf.Maker.made"""
+    files, out, there = {}, [], workshop.those_in(tools.hak)
+    names = modelbox.taken(tools.hak, tools.haks) - {f for f in hakbox.files_of(hakbox.hak_path(tools.hak), missing=())}
+    place = bench.data / "for_blender" / "things"
+    place.mkdir(parents=True, exist_ok=True)
+    for n, (name, sentence) in enumerate(rows):
+        many, one = naming.how_many(sentence)
+        title = meant(name, one)
+        work, comment = Work(kept(title)), f"sculpted {title}"
+        work.read(work.draft["steps"])
+        work.carve()
+        same = next((code for code, (_, before) in there.items() if before.strip().lower() == comment.lower()), None)
+        code = same or naming.named(name or title, comment, True, there, names)[0]
+        parts, moves = work.paint(code), work.moves()
+        if work.draft.get("code") != code:
+            keep(work.draft | {"code": code})
+        path = place / f"{code}.glb"
+        glb.write(path, parts)
+        use = tools.look.get("use") or ("container" if moves and "open" in moves or re.search(r"\b(?:container|chest|crate|coffer|casket|trunk|loot)\b", f"{sentence} {title}".lower()) else "usable" if re.search(r"\busable\b", sentence) else "static")
+        solid = tools.look.get("solid")
+        cells = workshop.light_of(parts, tools.table("lightcolor"))
+        more, said, seen, film = modelbox.placeable(code, name or title, path, None, True if solid is None else solid, use, tools.haks, tools.table("placeables"), cells, moves, None, tools.table, comment=comment)
+        files |= more
+        there[code] = name or title, comment
+        low, high = glb.box(parts)
+        size = [b - a for a, b in zip(low, high)]
+        faults = [f"LOOK: {line}" for line in work.faults()]
+        kinds = {"static": "scenery", "usable": "usable", "container": "a container"}[use]
+        told = " ".join([f"{'Changed' if same else 'Made'} {name or title!r}, blueprint {code}, {kinds}, {size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f} m, sculpted in {len(work.draft['steps'])} steps.",
+                         *([] if tools.trying else [s for s in said if not s.startswith("Repaired:")]), *faults])
+        out.append(Thing(n, code, name or title, not same, told, workshop.picture_of([workshop.Made(code, name or title, comment, seen, size, use, [], [], None, path, True)]) if not n and tools.pictures else None,
+                         many, "placeable", max(size[:2]) / 2 + 0.1, film, f"To change it: sculpt with name={title!r} and new steps, then make_thing(\"sculpted {title}\") again."))
+    return files, {}, out
+
+
+MAKER = Maker(claims, all_made)

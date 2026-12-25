@@ -1,0 +1,42 @@
+"""Sculpting: what this library brings along. steps.py understands a sentence, chisel.py does it inside Blender, studio.py paints and checks what comes out. What is finished goes into the module
+through make_thing, so it is shown first and placed as any other thing"""
+import re
+
+import studio
+from shelf import MAKERS, Library, bench
+
+
+def ours(new):
+    """What the sculptures were made of that stand in this module"""
+    codes = {one["code"] for one in new.things if one["own"]}
+    return [f"begun from {draft['begin'] or 'nothing'}: {'; '.join(draft['steps'])}".lower() for draft in map(studio.kept, studio.all_kept()) if draft.get("code") in codes]
+
+
+here = Library(__file__, "1.0", "models made in Blender by plain steps: add, cut, bend, twist, round, repeat pieces, or change a thing of the game; for what make_thing has no shape for",
+               words=r"\b(?:sculpt\w*|blender|3d models?|own (?:shape|model|mesh)|model (?:a|an|me|the)|bent|twisted|curved|carve\w*|hollow\w*|reshape|change the (?:shape|model))\b",
+               parts=[["a shape of its own", r"\b(?:sculpt\w*|in blender|bent|twisted)\b", "sculpt, then make_thing(\"sculpted NAME\")", "make_thing"]],
+               traps={"sculpt": "Sizes are in meters: a chest is 1 x 0.6 x 0.6, a person 1.9 high. First the largest piece, then the others by its name: \"on top of the body\". Few steps, then look at the picture"},
+               needs=("things",),
+               tries=[(wish, {"it stands there": lambda old, new: bool(ours(new)), **{what: (lambda old, new, words=words: any(re.search(words, one) for one in ours(new))) for what, words in checks.items()}}) for wish, checks in (
+                   ("a storeroom with a black iron chest that has an X lattice of rusty iron on its lid. Sculpt the chest in Blender", {"a lattice": r"\blattice|\bcross", "of rusty iron": r"\brust"}),
+                   ("a marble hall with a twisted pillar of white marble that carries a glowing blue ball. Sculpt the pillar in Blender", {"it is twisted": r"\btwist", "the ball": r"\b(?:ball|sphere|orb)", "it glows": r"\bglow"}),
+                   ("a bakery with a round oven of bricks that has an arched opening and a chimney. Sculpt the oven in Blender", {"an opening": r"\b(?:cut|hollow|arch)", "a chimney": r"\b(?:chimney|tube|pipe)"}),
+                   ("a crypt with a lamp post of black iron, bent at the top, from which a yellow crystal glows. Sculpt the lamp post in Blender", {"it is bent": r"\bbend|\brod from|\bpath", "a crystal": r"\b(?:crystal|gem)", "it glows": r"\bglow"}),
+                   ("a ruined temple with a broken statue: take a statue of the game and cut off its head in Blender", {"begun from a statue": r"begun from .*statue|begun from plc_", "something is cut off": r"\b(?:cut|remove|split)"}))])
+MAKERS.append(studio.MAKER)
+
+
+@here.tool(looks=True, doing="Sculpts {name} in Blender")
+def sculpt(name: str, steps: list[str] | str = "", begin: str = "", look_at: str = ""):
+    """Model a thing of your own in Blender by plain steps, one sentence each: "add a box called body, 1 x 0.6 x 0.5 m, black iron", "cut a hole 0.2 m across through the front of the body". For what
+    make_thing has no shape for: bent, twisted, cut, rounded, or a thing of the game changed. The answer shows it with its sizes and faults. The same name again goes on with it. When it is right:
+    make_thing("sculpted NAME", next_to=...).
+
+    More steps, NAME is the name of a piece: "add an x lattice on top of the lid, rusty iron, 4 cm high", "add four legs under the corners of the body, 0.1 x 0.1 x 0.2 m, oak",
+    "add 8 spikes in a circle around the body, steel", "round the edges of the lid by 2 cm", "bend the NAME 40 degrees to the left", "twist the NAME 90 degrees", "taper the top of the NAME to 60%",
+    "hollow out the NAME, walls 4 cm, open on top", "cut off the top 0.1 m of the NAME", "make the NAME 0.8 m wide", "move the NAME 0.1 m up", "tilt the NAME 20 degrees to the back",
+    "repeat the NAME 3 times to the right, 0.5 m apart", "mirror the NAME from left to right", "paint the NAME dark red leather", "the lid opens at the back", "the wheel turns", "undo".
+    begin: a thing to change: a placeable by its name ("Chest 1"), a model such as plc_a02, a .glb file, or a sentence for make_thing; "nothing" starts anew.
+    look_at: "back", "top", or a piece by its name, for another picture."""
+    text, picture = studio.sculpted(name, steps, begin, look_at)
+    return [text, bench.picture(picture)] if picture else text

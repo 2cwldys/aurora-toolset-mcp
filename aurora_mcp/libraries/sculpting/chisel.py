@@ -1,0 +1,954 @@
+"""This runs inside Blender: studio.py sends the text of this file, and then work([steps]). Nothing here is imported by the server. Each piece is one object whose corners stand where they are in
+the model: meters, z up, the front looks to -y. SHAPES makes a shape between -0.5 and 0.5, standing on 0, as large as asked; VERBS changes pieces. One more is one more entry there."""
+import json
+import math
+import random
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+
+SIDES = {"top": (0, 0, 1), "under": (0, 0, -1), "front": (0, -1, 0), "back": (0, 1, 0), "left": (-1, 0, 0), "right": (1, 0, 0)}
+A_LITTLE = 0.002  # so far a piece goes into the one it stands on
+
+
+class Wrong(Exception):
+    pass
+
+
+# ---- shapes: each fills w x d x h, stands on z = 0 and has its middle at x = y = 0 ----------------------------------------------
+def prism(bm, outline, low, high, axis="z"):
+    """An outline [(a, b)] made thick. axis z: seen from above, y: seen from the front (x, z)"""
+    put = (lambda a, b, c: (a, b, c)) if axis == "z" else (lambda a, b, c: (a, c, b))
+    rows = [[bm.verts.new(put(a, b, c)) for a, b in outline] for c in (low, high)]
+    bm.faces.new(rows[0])
+    bm.faces.new(rows[1])
+    for n in range(len(outline)):
+        m = (n + 1) % len(outline)
+        bm.faces.new((rows[0][n], rows[0][m], rows[1][m], rows[1][n]))
+
+
+def lathe(bm, rows, sides=20, wide=1.0, deep=1.0):
+    """rows: [(radius, height)] from below"""
+    rings = []
+    for r, z in rows:
+        rings.append([bm.verts.new((0, 0, z))] if r < 1e-6 else [bm.verts.new((r * wide * math.cos(t), r * deep * math.sin(t), z)) for t in (2 * math.pi * n / sides for n in range(sides))])
+    for one, two in zip(rings, rings[1:]):
+        for n in range(sides):
+            m = (n + 1) % sides
+            corners = [one[n % len(one)], one[m % len(one)], two[m % len(two)], two[n % len(two)]]
+            corners = [v for i, v in enumerate(corners) if v not in corners[:i]]
+            if len(corners) > 2:
+                bm.faces.new(corners)
+    for ring in (rings[0], rings[-1]):
+        if len(ring) > 1:
+            bm.faces.new(ring)
+
+
+def tube_along(bm, spots, radius, sides=8, closed=False):
+    """A round bar along spots. radius: a number, or one for each spot"""
+    spots, rings, before = [Vector(p) for p in spots], [], None
+    many = len(spots)
+    for n, p in enumerate(spots):
+        way = (spots[(n + 1) % many] - spots[n - 1] if closed else spots[min(n + 1, many - 1)] - spots[max(n - 1, 0)]).normalized()
+        side = before - way * before.dot(way) if before else way.orthogonal()
+        side.normalize()
+        before, other, r = side, way.cross(side), radius[n] if isinstance(radius, (list, tuple)) else radius
+        rings.append([bm.verts.new(p + (side * math.cos(t) + other * math.sin(t)) * max(r, 0.0008)) for t in (2 * math.pi * k / sides for k in range(sides))])
+    if closed:  # the last one may be turned against the first: join them where they are nearest
+        shift = min(range(sides), key=lambda k: (rings[-1][0].co - rings[0][k].co).length)
+        rings.append(rings[0][shift:] + rings[0][:shift])
+    for one, two in zip(rings, rings[1:]):
+        for k in range(sides):
+            bm.faces.new((one[k], one[(k + 1) % sides], two[(k + 1) % sides], two[k]))
+    if not closed:
+        bm.faces.new(rings[0])
+        bm.faces.new(rings[-1])
+
+
+def box(bm, w, d, h, **_):
+    prism(bm, [(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)], 0, h)
+
+
+def round_(rows, sides=20):
+    """A shape by its profile: [(radius 0 to 1, height 0 to 1)]"""
+    return lambda bm, w, d, h, sides_=None, **_: lathe(bm, [(r / 2, z * h) for r, z in rows], sides_ or sides, w, d)
+
+
+def ball(bm, w, d, h, part=(0.0, 1.0), **_):
+    rows = [math.pi * (part[0] + (part[1] - part[0]) * n / 10) for n in range(11)]
+    low, high = -math.cos(rows[0]), -math.cos(rows[-1])
+    lathe(bm, [(math.sin(t) / 2 if 0.001 < t < math.pi - 0.001 else 0, (-math.cos(t) - low) / (high - low) * h) for t in rows], 20, w, d)
+
+
+def ring(bm, w, d, h, **_):
+    r = min(h, 0.45 * min(w, d)) / 2
+    tube_along(bm, [((w / 2 - r) * math.cos(t), (d / 2 - r) * math.sin(t), h / 2) for t in (2 * math.pi * n / 24 for n in range(24))], r, 8, True)
+
+
+def tube(bm, w, d, h, wall=None, **_):
+    inner = 1 - 2 * (wall or 0.12 * min(w, d)) / min(w, d)
+    lathe(bm, [(inner / 2, 0), (0.5, 0), (0.5, h), (inner / 2, h)], 24, w, d)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if len(f.verts) > 4], context="FACES_ONLY")
+    rows = sorted(bm.verts, key=lambda v: Vector((v.co.x / w, v.co.y / d)).length)[:48]
+    low, high = ([v for v in rows if abs(v.co.z - z) < 1e-6] for z in (0, h))
+    for some in (low, high):
+        some.sort(key=lambda v: math.atan2(v.co.y / d, v.co.x / w))
+    for n in range(24):
+        bm.faces.new((low[n], low[(n + 1) % 24], high[(n + 1) % 24], high[n]))
+
+
+def bars_between(bm, lines, thick, high):
+    for (ax, ay), (bx, by) in lines:
+        way = Vector((bx - ax, by - ay))
+        if way.length < 1e-4:
+            continue
+        side = Vector((-way.y, way.x)).normalized() * thick / 2
+        prism(bm, [(ax - side.x, ay - side.y), (bx - side.x, by - side.y), (bx + side.x, by + side.y), (ax + side.x, ay + side.y)], 0, high)
+
+
+def lattice(bm, w, d, h, many=None, straight=False, one_way=False, thick=None, frame=True, **_):
+    """Crossed bars, lying flat, with a frame"""
+    t = thick or max(0.015, min(0.06, 0.07 * min(w, d)))
+    x, y = w / 2 - t / 2, d / 2 - t / 2
+    lines, cells = [], max(1, many or max(2, round(max(w, d) / max(0.16, 0.24 * min(w, d) + 0.08))))
+    if straight:
+        lines += [((x * (2 * n / cells - 1), -y), (x * (2 * n / cells - 1), y)) for n in (range(cells + 1) if one_way and not frame else range(1, cells))]
+        rows = max(1, round(cells * d / w))
+        lines += [] if one_way else [((-x, y * (2 * n / rows - 1)), (x, y * (2 * n / rows - 1))) for n in range(1, rows)]
+    elif many == 1:
+        lines += [((-x, -y), (x, y)), ((-x, y), (x, -y))]
+    else:
+        step, high = 2 * max(x, y) / cells * 1.0, 2 * y
+        n = -math.ceil(high / step)
+        while -x + n * step < x:
+            for up in (True, False):
+                a, b = Vector((-x + n * step, -y if up else y)), Vector((-x + n * step + high, y if up else -y))
+                way = b - a  # cut at the sides
+                s, e = max(0.0, (-x - a.x) / way.x), min(1.0, (x - a.x) / way.x)
+                if e - s > 0.02:
+                    lines.append((tuple(a + way * s), tuple(a + way * e)))
+            n += 1
+    for n, line in enumerate(lines):  # those of the other direction lie a little lower, so that nothing flickers
+        bars_between(bm, [line], t, h * (0.8 if n % 2 and not straight else 0.72 if straight and n >= cells - 1 else 0.86))
+    if frame:
+        for a, b in (((-w / 2, -y), (w / 2, -y)), ((-w / 2, y), (w / 2, y)), ((-x, -d / 2), (-x, d / 2)), ((x, -d / 2), (x, d / 2))):
+            bars_between(bm, [(a, b)], t, h if a[1] == b[1] else h * 0.97)
+    else:
+        stretch(bm.verts, (w, d, h))
+
+
+def pointed(bm, w, d, h, sides=4, **_):
+    lathe(bm, [(0.5 / math.cos(math.pi / sides), 0), (0, h)], sides, 1, 1)
+    bmesh.ops.rotate(bm, verts=bm.verts, matrix=Matrix.Rotation(math.pi / sides, 3, "Z"))
+    stretch(bm.verts, (w, d, h))
+
+
+def roof(bm, w, d, h, **_):
+    prism(bm, [(-d / 2, 0), (d / 2, 0), (0, h)], -w / 2, w / 2, "y")
+    bmesh.ops.rotate(bm, verts=bm.verts, matrix=Matrix.Rotation(math.pi / 2, 3, "Z"))
+
+
+def wedge(bm, w, d, h, **_):
+    prism(bm, [(-d / 2, 0), (d / 2, 0), (d / 2, h)], -w / 2, w / 2, "y")
+    bmesh.ops.rotate(bm, verts=bm.verts, matrix=Matrix.Rotation(math.pi / 2, 3, "Z"))
+
+
+def arch(bm, w, d, h, wall=None, **_):
+    t = wall or 0.18 * w
+    lower = max(0.0, h - w / 2)
+    half = lambda r, up: [(-r * math.cos(a), lower + up * math.sin(a)) for a in (math.pi * n / 14 for n in range(15))]
+    prism(bm, [(-w / 2, 0), *half(w / 2, h - lower), (w / 2, 0), (w / 2 - t, 0), *reversed(half(w / 2 - t, h - lower - t)), (-w / 2 + t, 0)] if lower else
+          [*half(w / 2, h), *reversed(half(w / 2 - t, h - t))], -d / 2, d / 2, "y")
+
+
+def doorway(bm, w, d, h, **_):
+    """What an arch leaves open: to cut with"""
+    lower = max(0.0, h - w / 2)
+    prism(bm, [*([(-w / 2, 0)] if lower else []), *((-w / 2 * math.cos(a), lower + (h - lower) * math.sin(a)) for a in (math.pi * n / 14 for n in range(15))), *([(w / 2, 0)] if lower else [])], -d / 2, d / 2, "y")
+
+
+def flat(spots):
+    """A flat shape by its outline between -0.5 and 0.5, lying: its upper end looks to +y"""
+    return filled(lambda bm, w, d, h, **_: prism(bm, [(x * w, y * d) for x, y in spots], 0, h))
+
+
+def filled(shape):
+    """Its corners don't reach all sides by themselves"""
+    def build(bm, w, d, h, **more):
+        shape(bm, w, d, h, **more)
+        stretch(bm.verts, (w, d, h))
+    return build
+
+
+def star(bm, w, d, h, many=5, **_):
+    prism(bm, [((0.5 if n % 2 == 0 else 0.21) * w * math.sin(math.pi * n / many), (0.5 if n % 2 == 0 else 0.21) * d * math.cos(math.pi * n / many)) for n in range(2 * many)], 0, h)
+
+
+HEART = [(0.0, -0.5), (0.24, -0.24), (0.44, 0.02), (0.5, 0.22), (0.45, 0.39), (0.33, 0.49), (0.2, 0.49), (0.08, 0.41), (0.0, 0.27)]
+HEART += [(-x, y) for x, y in reversed(HEART[1:-1])]
+CRESCENT = [(0.5 * math.cos(math.radians(a)), 0.5 * math.sin(math.radians(a))) for a in range(50, 311, 20)] + [(0.14 + 0.38 * math.cos(math.radians(a)), 0.38 * math.sin(math.radians(a))) for a in range(290, 69, -20)]
+
+
+def horn(bm, w, d, h, turns=0.0, **_):
+    """It stands on its thick end, and its tip bends to the back"""
+    r, spots = min(w, d) / 2, []
+    for n in range(13):
+        s = n / 12
+        spots.append((0, (d - 2 * r) * s ** 1.8 if d > 2 * r else 0.35 * h * s ** 1.8, h * math.sin(s * math.pi / 2 * 0.92) / math.sin(math.pi / 2 * 0.92)))
+    tube_along(bm, spots, [r * (1 - n / 12) ** 0.8 for n in range(13)], 10)
+
+
+def spiral(bm, w, d, h, many=None, thick=None, **_):
+    turns = many or 4
+    r = (thick or min(0.12 * w, 0.35 * h / turns)) / 2
+    count = min(12 * turns, 160)
+    tube_along(bm, [((w / 2 - r) * math.cos(2 * math.pi * turns * n / count), (d / 2 - r) * math.sin(2 * math.pi * turns * n / count), r + (h - 2 * r) * n / count) for n in range(count + 1)], r, 6)
+
+
+def rock(bm, w, d, h, seed=1, **_):
+    bmesh.ops.create_icosphere(bm, subdivisions=3, radius=0.5)
+    noise(bm.verts, 0.09, 0.45, seed)
+    for v in bm.verts:
+        v.co.z = max(v.co.z, -0.3)
+    stretch(bm.verts, (w, d, h))
+
+
+def wheel(bm, w, d, h, many=8, **_):
+    ring(bm, w, d, h * 0.9)
+    lathe(bm, [(0.13, 0), (0.13, h)], 12, w, d)
+    r = 0.44
+    for n in range(many):
+        a = 2 * math.pi * n / many
+        tube_along(bm, [(0.1 * w * math.cos(a), 0.1 * d * math.sin(a), h / 2), (r * w * math.cos(a), r * d * math.sin(a), h / 2)], 0.2 * h, 6)
+
+
+def stairs(bm, w, d, h, many=5, **_):
+    spots = [(-d / 2, 0)]
+    for n in range(many):
+        spots += [(-d / 2 + d * n / many, h * (n + 1) / many), (-d / 2 + d * (n + 1) / many, h * (n + 1) / many)]
+    prism(bm, [*spots, (d / 2, 0)], -w / 2, w / 2, "y")
+    bmesh.ops.rotate(bm, verts=bm.verts, matrix=Matrix.Rotation(math.pi / 2, 3, "Z"))
+
+
+def path(bm, w, d, h, spots=(), thick=0.05, tip=None, **_):
+    """A bar through spots of the model, bent smoothly"""
+    points = [Vector(p) for p in spots]
+    if len(points) > 2:
+        ends, smooth = [2 * points[0] - points[1], *points, 2 * points[-1] - points[-2]], []
+        for a, b, c, e in zip(ends, ends[1:], ends[2:], ends[3:]):
+            for k in range(6):
+                t = k / 6
+                smooth.append(0.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - e) * t * t + (3 * b - a - 3 * c + e) * t ** 3))
+        points = [*smooth, points[-1]]
+    last = thick if tip is None else tip
+    tube_along(bm, points, [(thick + (last - thick) * n / max(1, len(points) - 1)) / 2 for n in range(len(points))], 8)
+
+
+def outline(bm, w, d, h, spots=(), **_):
+    """An own outline, seen from the front [(x, z)], as thick as it is deep"""
+    prism(bm, spots, -d / 2, d / 2, "y")
+
+
+def profile(bm, w, d, h, spots=(), **_):
+    """An own profile [(radius, height)], turned around the middle"""
+    lathe(bm, spots, 24)
+
+
+SHAPES = {
+    "box": box, "cylinder": round_([(1, 0), (1, 1)]), "cone": round_([(1, 0), (0, 1)]), "stump": round_([(1, 0), (0.6, 1)]), "ball": ball, "dome": lambda *a, **k: ball(*a, **{**k, "part": (0.5, 1.0)}),
+    "bowl": lambda *a, **k: ball(*a, **{**k, "part": (0.0, 0.5)}), "egg": round_([(0, 0), (0.55, 0.05), (0.85, 0.18), (1, 0.38), (0.93, 0.58), (0.7, 0.79), (0.38, 0.94), (0, 1)]),
+    "drop": round_([(0, 0), (0.6, 0.05), (0.92, 0.17), (1, 0.3), (0.85, 0.48), (0.5, 0.68), (0.2, 0.86), (0, 1)]),
+    "vase": round_([(0.5, 0), (0.55, 0.03), (0.85, 0.2), (1, 0.42), (0.85, 0.65), (0.5, 0.82), (0.42, 0.9), (0.6, 1)]), "ring": ring, "tube": tube, "lattice": lattice,
+    "grid": lambda *a, **k: lattice(*a, **{**k, "straight": True}), "bars": lambda *a, **k: lattice(*a, **{**k, "straight": True, "one_way": True, "frame": False}),
+    "pyramid": pointed, "roof": roof, "wedge": wedge, "arch": arch, "doorway": doorway, "star": filled(star), "heart": flat(HEART), "crescent": flat(CRESCENT),
+    "gem": lambda bm, w, d, h, **_: lathe(bm, [(0, 0), (0.5, 0.6 * h), (0.32, h)], 8, w, d), "crystal": filled(lambda bm, w, d, h, **_: lathe(bm, [(0.36, 0), (0.5, 0.72 * h), (0, h)], 6, w, d)),
+    "horn": horn, "spiral": spiral, "rock": rock, "wheel": wheel, "stairs": stairs, "path": path, "outline": outline, "profile": profile,
+}
+STANDS = {"arch", "doorway", "outline", "horn"}  # what is made standing, seen from the front
+
+
+# ---- pieces ---------------------------------------------------------------------------------------------------------------------
+def stretch(verts, size):
+    """What fills these spots fills w x d x h afterwards, and stands on 0"""
+    low, high = extent([v.co for v in verts])
+    for v in verts:
+        v.co = Vector(((v.co[i] - (low[i] + high[i]) / 2) * size[i] / max(1e-9, high[i] - low[i]) for i in range(2))).to_3d() + Vector((0, 0, (v.co.z - low.z) * size[2] / max(1e-9, high.z - low.z)))
+
+
+def extent(spots):
+    spots = [*spots]
+    if not spots:
+        raise Wrong("nothing is left of it")
+    return Vector([min(p[i] for p in spots) for i in range(3)]), Vector([max(p[i] for p in spots) for i in range(3)])
+
+
+def noise(verts, much, size, seed):
+    chance = random.Random(seed)
+    waves = [(Vector([chance.gauss(0, 2.4 / size) for _ in range(3)]), chance.uniform(0, 6.28), Vector([chance.gauss(0, 1) for _ in range(3)]).normalized()) for _ in range(9)]
+    for v in verts:
+        v.co = v.co + sum((w * math.sin(k.dot(v.co) + t) for k, t, w in waves), Vector()) * much / 3
+
+
+def piece(name):
+    if name in (None, "", "all", "it", "everything", "whole"):
+        return [o for o in bpy.data.objects if o.type == "MESH"]
+    names = {o.name.lower(): o for o in bpy.data.objects if o.type == "MESH"}
+    key = name.lower()
+    for one in (key, key.removesuffix("s"), key + "s"):
+        if one in names:
+            return [names[one]]
+    near = [o for n, o in names.items() if key in n.split("_") or n in key.split()]
+    if len(near) == 1:
+        return near
+    raise Wrong(f"there is no piece called {name!r}. The pieces are: {', '.join(sorted(names)) or 'none yet'}")
+
+
+def one_piece(name):
+    found = piece(name)
+    if len(found) != 1:
+        raise Wrong(f"say which piece: {', '.join(o.name for o in found) or 'there is none yet'}")
+    return found[0]
+
+
+def edited(o, change, again=True):
+    """change(bm) on the mesh of a piece"""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    change(bm)
+    if again:
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(o.data)
+    bm.free()
+    o.data.update()
+
+
+def material(look):
+    return bpy.data.materials.get(look) or bpy.data.materials.new(look)
+
+
+def made(name, shape, size, look, options):
+    if shape not in SHAPES:
+        raise Wrong(f"no shape {shape!r}")
+    mesh = bpy.data.meshes.new(name)
+    o = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(o)
+    bm = bmesh.new()
+    SHAPES[shape](bm, *size, **options)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.materials.append(material(look))
+    return o
+
+
+def box_of(objects):
+    return extent(v.co for o in objects for v in o.data.vertices)
+
+
+def settled(mesh, side, others):
+    """Lets a shape sink along its side until it touches what is there: a round thing is lower beside its middle. Where nothing is below, it stays"""
+    way, (low, high) = Vector(SIDES[side]), extent(v.co for v in mesh.vertices)
+    i = next(i for i in range(3) if way[i])
+    middle, foot = (low + high) / 2, low[i] if way[i] > 0 else high[i]
+    hits = []
+    for o in others:
+        tree = BVHTree.FromPolygons([v.co for v in o.data.vertices], [f.vertices for f in o.data.polygons])
+        start = middle.copy()
+        start[i] = foot + way[i] * 0.05
+        hit = tree.ray_cast(start, -way)[0]
+        hits += [hit[i]] if hit else []
+    if hits:
+        gone = Vector((0, 0, 0))
+        gone[i] = (max(hits) if way[i] > 0 else min(hits)) - way[i] * A_LITTLE - foot
+        mesh.transform(Matrix.Translation(gone))
+
+
+def turned(o, turn, about):
+    if any(turn):
+        m = Matrix.Translation(about) @ Matrix.Rotation(math.radians(turn[2]), 4, "Z") @ Matrix.Rotation(math.radians(turn[1]), 4, "Y") @ Matrix.Rotation(math.radians(turn[0]), 4, "X") @ Matrix.Translation(-about)
+        o.data.transform(m)
+
+
+def outwards(o, side):
+    """Lays a flat shape against a side: what was above looks outwards, what was behind looks up"""
+    way = Vector(SIDES[side])
+    if side in ("top",):
+        return
+    if side == "under":
+        o.data.transform(Matrix.Rotation(math.pi, 4, "X"))
+        return
+    x = Vector((0, 0, 1)).cross(way)
+    o.data.transform(Matrix((x, Vector((0, 0, 1)), way)).transposed().to_4x4())
+
+
+def placed(o, step, inwards=0.0):
+    """Moves a new shape to where the step says. inwards: how deep it goes into that side, for what cuts"""
+    rel, at, moved = step.get("rel"), step.get("at"), Vector(step.get("moved") or (0, 0, 0))
+    turned(o, step.get("turn") or (0, 0, 0), Vector(((0, 0, 0))) if not o.data.vertices else sum(extent(v.co for v in o.data.vertices), Vector()) / 2)
+    if at is not None:
+        low, high = box_of([o])
+        o.data.transform(Matrix.Translation(Vector(at) - Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, low.z)) + moved))
+        return
+    if not rel:
+        o.data.transform(Matrix.Translation(moved))
+        return
+    others = piece(step.get("to"))
+    others = [p for p in others if p is not o]
+    if not others:
+        raise Wrong("there is nothing yet that it could be placed at")
+    a, b = box_of(others)
+    middle = (a + b) / 2
+    low, high = box_of([o])
+    own, half = (low + high) / 2, (high - low) / 2
+    if rel == "corners":  # a copy at each corner
+        x, y = (b.x - a.x) / 2 - half.x, (b.y - a.y) / 2 - half.y
+        place = step.get("where")
+        z = b.z - low.z - A_LITTLE if place == "top" else a.z - high.z + A_LITTLE if place == "under" else a.z - low.z
+        out = half.x if not place else 0.0
+        first = o.data.copy()
+        bm = bmesh.new()
+        for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            many = len(bm.verts)
+            bm.from_mesh(first)
+            bm.verts.ensure_lookup_table()
+            for v in bm.verts[many:]:
+                v.co += Vector((middle.x - own.x + sx * (x + out * 0.6), middle.y - own.y + sy * (y + out * 0.6), z)) + Vector((sx * moved.x, sy * moved.y, moved.z))
+        bm.to_mesh(o.data)
+        bm.free()
+        return
+    spot = middle - own
+    if rel in SIDES:
+        way = Vector(SIDES[rel])
+        i = next(i for i in range(3) if way[i])
+        edge = b[i] if way[i] > 0 else a[i]
+        spot[i] = edge - (low[i] if way[i] > 0 else high[i]) - way[i] * (inwards or A_LITTLE)
+        if rel not in ("top", "under") and step.get("low"):  # it stands beside it, on the same ground
+            spot.z = a.z - low.z
+    elif rel == "around":
+        spot.z = (a.z + b.z) / 2 - own.z
+    elif rel == "bottom":  # inside, on its ground
+        spot.z = a.z - low.z + (step.get("wall") or 0.0)
+    o.data.transform(Matrix.Translation(spot + moved))
+
+
+def cut_by(o, tool, how="DIFFERENCE"):
+    before = len(o.data.polygons)
+    change = o.modifiers.new("cut", "BOOLEAN")
+    change.object, change.operation, change.solver = tool, how, "EXACT"
+    change.use_self = True
+    applied(o)
+    if not len(o.data.polygons):
+        raise Wrong(f"nothing would be left of {o.name}")
+    return before != len(o.data.polygons)
+
+
+def applied(o):
+    graph = bpy.context.evaluated_depsgraph_get()
+    mesh = bpy.data.meshes.new_from_object(o.evaluated_get(graph), preserve_all_data_layers=True, depsgraph=graph)
+    o.modifiers.clear()
+    o.data = mesh
+
+
+def finer(bm, axis, low, high, many):
+    """More corners along one direction, so that it can be bent"""
+    way = Vector([1.0 if i == axis else 0.0 for i in range(3)])
+    for n in range(1, many):
+        bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces], plane_co=way * (low[axis] + (high[axis] - low[axis]) * n / many), plane_no=way)
+
+
+def longest(low, high, but=None):
+    return max((i for i in range(3) if i != but), key=lambda i: round(high[i] - low[i], 4))
+
+
+# ---- what a step can do. Each gets the step, and may give back a line that is told -------------------------------------------------
+def add(step):
+    names = {o.name.lower() for o in bpy.data.objects}
+    if step["name"].lower() in names:
+        n = 2
+        while f"{step['name']}{n}".lower() in names:
+            n += 1
+        step["name"] = f"{step['name']}{n}"
+    rel, size, options = step.get("rel"), step["size"], step.get("options") or {}
+    if None in size:  # it takes the size of the side where it lies
+        fits = Vector((1, 1, 1))
+        if rel and (others := piece(step.get("to"))):
+            low, high = box_of(others)
+            fits = high - low
+        wide, deep = {"front": (fits.x, fits.z), "back": (fits.x, fits.z), "left": (fits.y, fits.z), "right": (fits.y, fits.z)}.get(rel, (fits.x, fits.y))
+        if rel == "around":
+            grown = 0.6 * (size[2] or (step.get("usual") or (0, 0, 0.05))[2])
+            wide, deep = fits.x + grown, fits.y + grown
+        much, high_ = step.get("cover", 0.9), (step.get("usual") or (1, 1, 1))[2]
+        side = min(wide, deep) * much
+        square = step.get("square")
+        size = [side if square and v is None else v if v is not None else (wide * (1 if rel == "around" else much), deep * (1 if rel == "around" else much), high_)[i] for i, v in enumerate(size)]
+    o = made(step["name"], step["shape"], size, step["look"], options)
+    if rel in SIDES and rel != "top" and step.get("flat") and not step.get("low"):
+        if step["shape"] in STANDS:
+            o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "X"))
+        outwards(o, rel)
+    placed(o, step)
+    many, moved = step.get("many", 1), step.get("moved") or (0, 0, 0)
+    if many > 1:
+        repeat({"piece": o.name, "many": many, "settles": (rel, step.get("to")) if rel in SIDES and not step.get("low") else None, **(step.get("row") or {})})
+    elif rel in SIDES and not step.get("low") and any(moved) and not any(a and b for a, b in zip(moved, SIDES[rel])):
+        settled(o.data, rel, [p for p in piece(step.get("to")) if p is not o])
+
+
+def cut(step):
+    o = one_piece(step.get("to")) if len(piece(step.get("to"))) != 1 else piece(step.get("to"))[0]
+    if tool := step.get("with"):  # another piece as the tool: it stays
+        other = one_piece(tool)
+        if not cut_by(o, other):
+            raise Wrong(f"{other.name} doesn't touch {o.name}, so nothing was cut")
+        return
+    rel, (low, high) = step.get("rel") or "top", box_of([o])
+    i = next(i for i in range(3) if SIDES[rel][i])
+    long = high[i] - low[i]
+    deep = long + 0.02 if step.get("through") else min(step.get("deep") or 0.5 * long, long + 0.02)
+    w, d = step["size"][:2]
+    shape = step["shape"]
+    standing = shape in STANDS
+    tool = made("tool", shape, (w, deep + 0.02, d) if standing else (w, d, deep + 0.02), step.get("look") or o.data.materials[0].name, step.get("options") or {})
+    if standing and rel in ("front", "back", "left", "right"):
+        if rel in ("left", "right"):
+            tool.data.transform(Matrix.Rotation(math.pi / 2, 4, "Z"))
+    else:
+        if standing:
+            tool.data.transform(Matrix.Rotation(-math.pi / 2, 4, "X"))
+        outwards(tool, rel)
+    placed(tool, {**step, "at": None, "rel": rel, "to": o.name}, deep)
+    if step.get("low"):  # a doorway begins at the ground
+        a, _ = box_of([tool])
+        tool.data.transform(Matrix.Translation((0, 0, low.z - a.z - 0.01)))
+    if step.get("many", 1) > 1:
+        repeat({"piece": "tool", "many": step["many"], **(step.get("row") or {})})
+    good = cut_by(o, tool)
+    bpy.data.objects.remove(tool)
+    if not good:
+        raise Wrong(f"it doesn't reach {o.name}, so nothing was cut")
+
+
+def hollow(step):
+    o = one_piece(step.get("piece"))
+    low, high = box_of([o])
+    size, wall, way = high - low, step.get("wall") or 0.08 * min(high - low), step.get("open", "top")
+    if 2 * wall > 0.9 * min(size):
+        raise Wrong(f"walls of {wall:g} m leave no room in {o.name}")
+    tool = o.copy()
+    tool.data = o.data.copy()
+    bpy.context.scene.collection.objects.link(tool)
+    middle = (low + high) / 2
+    for v in tool.data.vertices:
+        v.co = Vector([middle[i] + (v.co[i] - middle[i]) * (size[i] - 2 * wall) / size[i] for i in range(3)])
+    if way in SIDES:
+        i = next(i for i in range(3) if SIDES[way][i])
+        up, far = SIDES[way][i], (size[i] - 2 * wall) / 2
+        for v in tool.data.vertices:  # from its middle on it goes beyond that side
+            much = (v.co[i] - middle[i]) * up
+            if much > 0.35 * far:
+                v.co[i] += up * (wall + 0.02) * (1 if much > 0.5 * far else 0)
+    if step.get("look"):
+        tool.data.materials.clear()
+        tool.data.materials.append(material(step["look"]))
+    cut_by(o, tool)
+    bpy.data.objects.remove(tool)
+
+
+def trim(step):
+    """Cuts a side off, flat"""
+    for o in piece(step.get("piece")):
+        low, high = box_of([o])
+        way = Vector(SIDES[step["side"]])
+        i = next(i for i in range(3) if way[i])
+        edge = high[i] if way[i] > 0 else low[i]
+        much = step["much"] if step.get("much") else (high[i] - low[i]) * step.get("share", 0.5)
+        if not told(o)["open"]:  # as a cut, so that what is hollow stays open
+            size = high - low + Vector((1, 1, 1))
+            knife = made("knife", "box", size, o.data.materials[0].name, {})
+            spot = Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, (low.z + high.z - size.z) / 2))
+            spot[i] = edge - way[i] * much + way[i] * size[i] / 2 - (size.z / 2 if i == 2 else 0)
+            knife.data.transform(Matrix.Translation(spot))
+            cut_by(o, knife)
+            bpy.data.objects.remove(knife)
+            continue
+
+        def change(bm, at=edge - way[i] * much):
+            spot = Vector((0, 0, 0))
+            spot[i] = at
+            found = bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces], plane_co=spot, plane_no=way, clear_outer=True)
+            bmesh.ops.holes_fill(bm, edges=[e for e in found["geom_cut"] if isinstance(e, bmesh.types.BMEdge)])
+            if not bm.faces:
+                raise Wrong(f"nothing would be left of {o.name}")
+        edited(o, change)
+
+
+def bend(step):
+    names = piece(step.get("piece"))
+    low, high = box_of(names)
+    way = Vector(SIDES[step.get("side", "back")])
+    d = next(i for i in range(3) if way[i])
+    a = longest(low, high, d)
+    long, angle = high[a] - low[a], math.radians(min(350, max(1, step.get("degrees", 40))))
+    radius, middle, both = long / angle, (low[d] + high[d]) / 2, a != 2  # what lies is bent like a bow around its middle, what stands from its foot
+    for o in names:
+        def change(bm):
+            finer(bm, a, low, high, max(4, min(24, round(math.degrees(angle) / 9))))
+            for v in bm.verts:
+                s = v.co[a] - (low[a] + high[a]) / 2 if both else v.co[a] - low[a]
+                off = (v.co[d] - middle) * way[d]
+                t = s / radius
+                along, out = (radius - off) * math.sin(t), radius - (radius - off) * math.cos(t)
+                v.co[a] = along + ((low[a] + high[a]) / 2 if both else low[a])
+                v.co[d] = middle + way[d] * out
+        edited(o, change)
+
+
+def by_height(step, change_, many=12):
+    names = piece(step.get("piece"))
+    low, high = box_of(names)
+    a = longest(low, high) if step.get("long") else 2
+    middle = (low + high) / 2
+    for o in names:
+        def change(bm):
+            finer(bm, a, low, high, many)
+            for v in bm.verts:
+                change_(v, (v.co[a] - low[a]) / max(1e-9, high[a] - low[a]), [i for i in range(3) if i != a], middle)
+        edited(o, change)
+
+
+def twist(step):
+    angle = math.radians(step.get("degrees", 90))
+
+    def change(v, s, sides, middle):
+        i, j = sides
+        x, y, c, t = v.co[i] - middle[i], v.co[j] - middle[j], math.cos(angle * s), math.sin(angle * s)
+        v.co[i], v.co[j] = middle[i] + c * x - t * y, middle[j] + t * x + c * y
+    by_height(step, change, max(6, min(32, round(math.degrees(abs(angle)) / 12))))
+
+
+def taper(step):
+    much, low = step.get("share", 0.6), step.get("side") == "under"
+
+    def change(v, s, sides, middle):
+        for i in sides:
+            v.co[i] = middle[i] + (v.co[i] - middle[i]) * (1 + (much - 1) * (1 - s if low else s))
+    by_height(step, change, 4)
+
+
+def swell(step):
+    much = step.get("share", 1.3) - 1
+
+    def change(v, s, sides, middle):
+        for i in sides:
+            v.co[i] = middle[i] + (v.co[i] - middle[i]) * (1 + much * math.sin(math.pi * s))
+    by_height(step, change, 10)
+
+
+def soften(step):
+    """Takes the edges off"""
+    for o in piece(step.get("piece")):
+        low, high = box_of([o])
+        thin = min(v for v in high - low if v > 1e-5)
+        much = min(step.get("much") or 0.12 * thin, 0.45 * thin)
+        edited(o, lambda bm: bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5))
+        change = o.modifiers.new("round", "BEVEL")
+        change.width, change.segments, change.limit_method, change.angle_limit = much, 3 if much > 0.015 else 1, "ANGLE", math.radians(35)
+        change.use_clamp_overlap = True
+        applied(o)
+
+
+def smooth(step):
+    for o in piece(step.get("piece")):
+        edited(o, lambda bm: bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5))
+        change = o.modifiers.new("smooth", "SUBSURF")
+        change.levels = 1 if len(o.data.polygons) > 400 else 2
+        applied(o)
+
+
+def rough(step):
+    for o in piece(step.get("piece")):
+        low, high = box_of([o])
+        size, much = max(high - low), step.get("much") or 0.03 * max(high - low)
+
+        def change(bm):
+            for _ in range(6):
+                long = [e for e in bm.edges if e.calc_length() > size / 7]
+                if not long or len(bm.faces) > 3000:
+                    break
+                bmesh.ops.subdivide_edges(bm, edges=long, cuts=1, use_grid_fill=True)
+                bmesh.ops.triangulate(bm, faces=bm.faces)
+            noise(bm.verts, much, size * 0.35, step.get("seed", 3))
+            for v in bm.verts:
+                v.co.z = max(v.co.z, low.z)
+        edited(o, change)
+
+
+def repeat(step):
+    o, many = one_piece(step.get("piece")), step.get("many", 2)
+    low, high = box_of([o])
+    size, first, bm = high - low, o.data.copy(), bmesh.new()
+    if step.get("circle"):  # those that lie on it stay within its edge
+        others = [p for p in piece(step.get("to")) if p is not o] if step.get("to") else []
+        a, b = box_of(others) if others else (low * 0, high * 0)
+        middle, own = (a + b) / 2, (low + high) / 2
+        far = step.get("radius") or (Vector((own.x - middle.x, own.y - middle.y)).length if (own - middle).xy.length > 0.02 else max(b.x - a.x, b.y - a.y) / 2 or 0.5)
+        moves = []
+        start = Vector((own.x - middle.x, own.y - middle.y))
+        angle0 = math.atan2(start.y, start.x) if start.length > 0.02 else -math.pi / 2
+        for n in range(many):
+            t = 2 * math.pi * n / many
+            home = Matrix.Translation(Vector((middle.x + far * math.cos(angle0), middle.y + far * math.sin(angle0), 0)) - Vector((own.x, own.y, 0)))
+            centre = Vector((middle.x, middle.y, 0))
+            moves.append(Matrix.Translation(centre) @ Matrix.Rotation(t, 4, "Z") @ Matrix.Translation(-centre) @ home)
+    else:
+        way = Vector(SIDES[step.get("side", "right")])
+        i = next(i for i in range(3) if way[i])
+        if step.get("over"):  # so many spread over a piece
+            a, b = box_of([p for p in piece(step["over"]) if p is not o] or [o])
+            room = (b[i] - a[i]) - size[i]
+            gap = room / max(1, many - 1) * step.get("share", 0.9)
+            start = (a[i] + b[i]) / 2 - gap * (many - 1) / 2 - (low[i] + high[i]) / 2
+            offsets = [start + gap * n for n in range(many)]
+        else:
+            gap = (step.get("gap") or size[i] * 1.5) * way[i]
+            offsets = [gap * n for n in range(many)]
+        moves = [Matrix.Translation(Vector([v if k == i else 0 for k in range(3)])) for v in offsets]
+    for m in moves:
+        copy = first.copy()
+        copy.transform(m)
+        if step.get("settles"):
+            settled(copy, step["settles"][0], [p for p in piece(step["settles"][1]) if p is not o])
+        bm.from_mesh(copy)
+    bm.to_mesh(o.data)
+    bm.free()
+
+
+def mirror(step):
+    i = {"left": 0, "right": 0, "front": 1, "back": 1, "top": 2, "under": 2}[step.get("side", "left")]
+    middle = 0.0
+    if step.get("to"):
+        a, b = box_of(piece(step["to"]))
+        middle = (a[i] + b[i]) / 2
+    for o in piece(step.get("piece")):
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        many = len(bm.verts)
+        bm.from_mesh(o.data)
+        bm.verts.ensure_lookup_table()
+        for v in bm.verts[many:]:
+            v.co[i] = 2 * middle - v.co[i]
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(o.data)
+        bm.free()
+
+
+def move(step):
+    names = piece(step.get("piece"))
+    if step.get("rel") or step.get("at") is not None:
+        o = one_piece(step.get("piece"))
+        placed(o, step)
+        return
+    for o in names:
+        o.data.transform(Matrix.Translation(Vector(step.get("moved") or (0, 0, 0))))
+
+
+def turn(step):
+    names = piece(step.get("piece"))
+    low, high = box_of(names)
+    about = (low + high) / 2
+    if step.get("edge"):
+        way = Vector(SIDES[step["edge"]])
+        about = Vector([about[i] if not way[i] else (high[i] if way[i] > 0 else low[i]) for i in range(3)])
+        about.z = low.z
+    for o in names:
+        turned(o, step["turn"], about)
+
+
+def size(step):
+    names = piece(step.get("piece"))
+    low, high = box_of(names)
+    foot = Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, low.z))
+    wanted = step.get("size") or (None, None, None)
+    much = [w / max(1e-9, high[i] - low[i]) if w else None for i, w in enumerate(wanted)]
+    if step.get("axis_share"):
+        much[step["axis"]] = step["axis_share"]
+    elif step.get("share"):
+        much = [step["share"]] * 3
+    elif step.get("alone") is None and sum(v is not None for v in much) == 1:
+        much = [next(v for v in much if v)] * 3
+    for o in names:
+        for v in o.data.vertices:
+            v.co = Vector([foot[i] + (v.co[i] - foot[i]) * (much[i] or 1) for i in range(3)])
+
+
+def paint(step):
+    for o in piece(step.get("piece")):
+        o.data.materials.clear()
+        o.data.materials.append(material(step["look"]))
+        for face in o.data.polygons:
+            face.material_index = 0
+
+
+def remove(step):
+    for o in piece(step.get("piece")):
+        bpy.data.objects.remove(o)
+
+
+def rename(step):
+    one_piece(step.get("piece")).name = step["name"]
+
+
+def simpler(step):
+    for o in piece(step.get("piece")):
+        many = sum(len(p.vertices) - 2 for p in o.data.polygons)
+        change = o.modifiers.new("simpler", "DECIMATE")
+        change.ratio = min(1, step["faces"] / many) if step.get("faces") else step.get("share", 0.5)
+        applied(o)
+
+
+def split(step):
+    """A part of a piece becomes a piece of its own: "make the top 0.2 m of the body a piece called lid" """
+    o = one_piece(step.get("piece"))
+    other = o.copy()
+    other.data = o.data.copy()
+    other.name = step["name"]
+    bpy.context.scene.collection.objects.link(other)
+    low, high = box_of([o])
+    i = next(i for i in range(3) if SIDES[step["side"]][i])
+    much = step.get("much") or (high[i] - low[i]) * step.get("share", 0.5)
+    opposite = {"top": "under", "under": "top", "front": "back", "back": "front", "left": "right", "right": "left"}
+    trim({"piece": o.name, "side": step["side"], "much": much})
+    trim({"piece": other.name, "side": opposite[step["side"]], "much": high[i] - low[i] - much})
+
+
+VERBS = {"add": add, "cut": cut, "hollow": hollow, "trim": trim, "bend": bend, "twist": twist, "taper": taper, "swell": swell, "round": soften, "smooth": smooth, "rough": rough, "repeat": repeat,
+         "mirror": mirror, "move": move, "turn": turn, "size": size, "paint": paint, "remove": remove, "rename": rename, "simpler": simpler, "split": split}
+
+
+# ---- what came out ------------------------------------------------------------------------------------------------------------------
+def cleaned(o):
+    def change(bm):
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        bmesh.ops.dissolve_degenerate(bm, dist=1e-6, edges=bm.edges)
+        flat = [f for f in bm.faces if len(f.verts) > 4]
+        bmesh.ops.triangulate(bm, faces=flat)
+    edited(o, change, False)
+
+
+def islands(o):
+    """[[numbers of its corners]] of what hangs together"""
+    above = list(range(len(o.data.vertices)))
+
+    def top(n):
+        while above[n] != n:
+            above[n] = above[above[n]]
+            n = above[n]
+        return n
+    for e in o.data.edges:
+        a, b = map(top, e.vertices)
+        above[a] = b
+    out = {}
+    for f in o.data.polygons:
+        out.setdefault(top(f.vertices[0]), []).append(f)
+    return list(out.values())
+
+
+def loose():
+    """[(name of the piece, how far it is from the rest)] of what touches nothing that leads to the ground"""
+    some = []
+    for o in piece("all"):
+        spots = [v.co for v in o.data.vertices]
+        for faces in islands(o)[:80]:
+            used = sorted({n for f in faces for n in f.vertices})
+            number = {n: k for k, n in enumerate(used)}
+            own = [spots[n] for n in used]
+            some.append((o.name, own, BVHTree.FromPolygons(own, [[number[n] for n in f.vertices] for f in faces]), *extent(own)))
+    if not some or len(some) > 160:
+        return []
+    ground = min(low.z for *_, low, _ in some)
+    held, todo = set(), [n for n, one in enumerate(some) if one[3].z < ground + 0.02]
+    gap = 0.012
+
+    def meets(a, b):
+        if any(a[3][i] > b[4][i] + gap or b[3][i] > a[4][i] + gap for i in range(3)):
+            return False
+        if a[2].overlap(b[2]):
+            return True
+        inside = lambda p, t: (hit := t.find_nearest(p))[0] is not None and (hit[3] <= gap or (p - hit[0]).dot(hit[1]) < 0)
+        return any(inside(p, b[2]) for p in a[1][::max(1, len(a[1]) // 60)]) or any(inside(p, a[2]) for p in b[1][::max(1, len(b[1]) // 60)])
+    while todo:
+        n = todo.pop()
+        if n in held:
+            continue
+        held.add(n)
+        todo += [m for m in range(len(some)) if m not in held and meets(some[n], some[m])]
+    return sorted({one[0] for n, one in enumerate(some) if n not in held})
+
+
+def shaded(o, angle=38):
+    for f in o.data.polygons:
+        f.use_smooth = True
+    o.data.set_sharp_from_angle(angle=math.radians(angle))
+
+
+def told(o):
+    low, high = box_of([o])
+    count = {}
+    for f in o.data.polygons:
+        for e in f.edge_keys:
+            count[e] = count.get(e, 0) + 1
+    return {"name": o.name, "low": [*low], "high": [*high], "faces": sum(len(f.vertices) - 2 for f in o.data.polygons), "open": sum(n == 1 for n in count.values())}
+
+
+def begun():
+    """What was brought in from a file: its pieces with their corners where they are"""
+    for o in list(bpy.data.objects):
+        if o.type != "MESH":
+            continue
+        o.data = o.data.copy()
+        o.data.transform(o.matrix_world)
+        if o.matrix_world.determinant() < 0:
+            o.data.flip_normals()
+        o.parent = None
+        o.matrix_world = Matrix()
+        edited(o, lambda bm: bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5), False)
+    for o in list(bpy.data.objects):
+        if o.type != "MESH":
+            bpy.data.objects.remove(o)
+
+
+def emptied():
+    for some in (bpy.data.objects, bpy.data.meshes, bpy.data.materials, bpy.data.images):
+        for one in list(some):
+            some.remove(one)
+
+
+def lifted():
+    """What got feet stands on them, and not in the ground"""
+    low, _ = box_of(piece("all"))
+    if low.z < 0:
+        for o in piece("all"):
+            o.data.transform(Matrix.Translation((0, 0, -low.z)))
+
+
+def work(steps):
+    """Does all steps -> {"pieces": [...], "loose": [...]} or {"wrong": what, "step": its number}"""
+    for n, step in enumerate(steps):
+        try:
+            VERBS[step["do"]](step)
+            if step["do"] == "add" and "under" in (step.get("rel"), step.get("where")):
+                lifted()
+        except Wrong as err:
+            return {"wrong": str(err), "step": n}
+        except Exception as err:
+            return {"wrong": f"Blender could not do it: {err}", "step": n}
+    some = piece("all")
+    if not some:
+        return {"pieces": [], "loose": []}
+    for o in some:
+        cleaned(o)
+        shaded(o)
+    return {"pieces": [told(o) for o in some], "loose": loose()}
