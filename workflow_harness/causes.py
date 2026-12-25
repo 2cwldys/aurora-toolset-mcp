@@ -13,6 +13,9 @@ class Cause(NamedTuple):
 CAUSES = [
     Cause(r"rate limit exceeded", "GitHub answers 60 questions an hour without a key, and they are used up.", "Wait, or set GITHUB_TOKEN to a key of your own. The harness waits by itself.",
           "urllib.error.HTTPError: HTTP Error 403: rate limit exceeded"),
+    Cause(r"SECRET SCAN, ", "Something would get out that is nobody's business: a key, an address, a private name, or data hidden in a picture.",
+          "runtime\\python.exe workflow_harness\\leaks.py fix mends folders, addresses, pictures and files, and says what helps with the rest. A key that was public once is no longer one: make it invalid first.",
+          "SECRET SCAN, key of GitHub:\n  notes/a.txt:3: ghp... (40 characters)"),
     Cause(r"No note tells about these commits|without a patch note", "Something was made, and no patch note tells about it.",
           'notes.py look shows which commit is in which note. One note for each thing: patchnotes\\notes.py new "Short title" COMMIT ..., fill it in, and commit it.', "No note tells about these commits:\n  77dab09 Heavy work waits in one line"),
     Cause(r"names a commit that isn't there|belongs into one$|names no commit under", "A patch note and the history don't say the same.",

@@ -90,7 +90,8 @@ def checks(folder, base="origin/main"):
     out += [Check("compile", [*python, "-m", "compileall", "-q", "-f", "aurora_mcp", "local_agent", "docs", "vendor", "workflow_harness"], folder),
             Check("docs and wiki", [*python, "docs/make_wiki.py", "--check"], folder), Check("cards", [*python, "docs/make_cards.py", "--check"], folder),
             Check("patch notes", [*python, "patchnotes/notes.py", "check", "--base", base], folder),
-            Check("old tests stay", [*python, "workflow_harness/tests_stay.py", "check", "--base", base], folder)]
+            Check("old tests stay", [*python, "workflow_harness/tests_stay.py", "check", "--base", base], folder),
+            Check("nothing secret", [*python, "workflow_harness/leaks.py", "check", "--base", base], folder)]
     if bash := shutil.which("bash"):
         scripts = sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*.sh") if not {"node_modules", "submodules", "runtime", "ollama"} & {*path.parts})
         out += [Check(f"bash -n {file}", [bash, "-n", file], folder) for file in scripts]

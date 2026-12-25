@@ -75,7 +75,20 @@ for each fault you fix.
 Is it meant so? Then a commit message says why, on a line of its own: `Tests: test_name is gone, because ...`, or `Tests: none, because ...`.
 A test may move to another file. `runtime\python.exe workflow_harness\tests_stay.py count` says how many there are.
 
-GitHub runs them too, on each push (`.github\workflows`): setup, compiling, tests and doc links on Windows, the shell scripts and package checksums on Linux, the tests under Wine, and CodeQL.
+**Nothing secret gets out.** The secret scan looks through the files, and through every commit that is new, also for what was taken out again: it would be public all the same.
+It finds keys and passwords, e-mail and network addresses, folders with somebody's name, files that never belong into a project, and data hidden in pictures.
+Before a push it also knows your user name, your computer's name and your own list, `.git\private_words.txt`, one word on each line. Git can't publish that file.
+
+| `runtime\python.exe workflow_harness\leaks.py ...` | What it does |
+|---|---|
+| `check` | What the harness and GitHub do: the files, and the commits since `main` |
+| `fix` | Mends what a program can mend, and says what helps with the rest. Look at the changes, then commit them |
+| `look FILE ...` | Looks at files before you add them |
+| `history` | Everything that was ever committed |
+
+It only hints at what it found, since GitHub's logs are public. Is something meant to be public? A line in `workflow_harness\public_on_purpose.txt` says what and why.
+
+GitHub runs them too, on each push (`.github\workflows`): setup, compiling, tests and doc links on Windows, the shell scripts, package checksums and the secret scan on Linux, the tests under Wine, and CodeQL.
 There is no game there, only what is committed, and under Wine the names and programs of Linux.
 
 **The workflow error harness** does all of that here first, and explains what went wrong there:
