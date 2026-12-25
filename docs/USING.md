@@ -127,7 +127,8 @@ encounters, your own spells and sounds, and the previews that wait for your yes.
   wares and prices, an encounter who comes. The small words with a gold border lead there. Nothing can be changed on the page: say to your agent what should be different.
 - **You stay where you are.** If something is built meanwhile, one line says "New in Harbor: 3 people", with a button to look. After a reload, or the next day, the list is there again.
 - **Small pictures** come one after the other while nothing else is in work, and never while a game runs or a film fills the screen. A game that isn't noticed can be named in `limits.ini`.
-- **On the phone** the page has the same list with its small pictures. It has no way back to your PC, so a tap tells you what to say in the chat.
+- **On the phone** the page has the same list with its small pictures. Conversations, quests, scripts, shops and encounters are read there with one tap: "Go on" opens what comes after an answer. For all else a tap
+  tells you what to say in the chat, for the page has no way back to your PC. At its top stands how old it is, and the bar at the bottom jumps to the preview, to what was built and to the list.
 
 It shows the module as it was saved last, not what is still open in the toolset.
 

@@ -3107,7 +3107,7 @@ def played(title, rows, wait=0):
     if how == "off" or getattr(getattr(session, "desktop", None), "fast", False) or dry is not None:
         return []
     _, told = page.show(stage_for().listen(title, rows), how=how, picture=False)
-    said = [told or "The page plays them, and the user can take one there."]
+    said = [phones.SILENT if phone.on else told or "The page plays them, and the user can take one there."]
     if wait and not phone.on:
         answer = page.answer(min(wait, 240))
         said.append(f"THE USER SAYS: {answer[0]}" if answer else "The user has not taken one yet.")

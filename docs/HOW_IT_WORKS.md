@@ -155,7 +155,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_rehearsal.py` | Tests of what is shown first: one preview for a whole wish, the yes, steps that fail, a wish that is changed or dropped |
 | `test_progress.py`, `test_drafts.py` | Tests of how far a long step is, and of helpers: they only draft, and reach neither the module nor a window |
 | `test_whole.py` | Tests of finished areas: what people wear, chests hold and shops sell arrives whole, from the wish to the module |
-| `test_harness.py`, `test_preview.py`, `test_switcher.py`, `test_phone.py`, `test_phonetags.py`, `test_release.py` | Tests with a pretend toolset, of the preview and its list of all there is, of mobile mode with a pretend browser, of the page for the phone in a real one without a window (`phone_taps.mjs`), and of releases with a pretend game folder |
+| `test_harness.py`, `test_preview.py`, `test_switcher.py`, `test_phone.py`, `test_phonetags.py`, `test_release.py` | Tests with a pretend toolset, of the preview and its list of all there is, of mobile mode with a pretend browser, of the page for the phone in a real one without a window (`phone_taps.mjs`, `phone_list.mjs`, both by `phone_browser.mjs`), and of releases with a pretend game folder |
 
 `workflow_harness\` finds here what would turn GitHub's checks red: `harness.py` runs them all and waits for GitHub's, `what_changed.py` skips those of which nothing changed, `as_github.py` hides the game and gives the names of Linux, `causes.py` knows what each error means.
 `patchnotes\notes.py` is the same for the patch notes: it holds them against git's history, so that each thing that was made has its own.
@@ -308,6 +308,9 @@ seconds for it at most; a later picture comes with the next one.
 For a preview `album.js` draws sheets: 24 to 30 small pictures all around on one large one, the same by night, up to 20 of each movement, and a walk that `phone.py` finds on the walk maps, from the way in to the
 far end. The page for the phone only moves these sheets behind a window, so it needs no 3D, no library and no other server. The numbers on it are ordinary tags, set by the page itself, so all
 tools know them; those of the user go first. The page never holds more than three previews or 5 MB.
+
+Below that is the list of `switcher.py`. The texts of conversations, scripts, quests, shops and encounters lie in one file beside the page, 300 KB at most, and `reading.js` with them, which draws them at the PC as
+well. The page loads that file with the first tap, so it opens as quickly as before. What a row is called in the chat, `switcher.called` says, and `preview` understands exactly these words.
 
 The user can set tags there, too. For each picture of a sheet `scan.js` lets the graphics card draw once more, very small: not colors, but which thing is there and how far away. Packed that is 4 to 24 KB for
 a sheet, and night needs none of its own. With it and the place of the camera the page reckons which point a finger touched, what it is called, and where it is in the other pictures, or that something hides it.

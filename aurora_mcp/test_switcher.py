@@ -433,14 +433,75 @@ class Lists(pages.Follows):
         for row in self.hand.rows.values():
             Image.new("RGB", switcher.SMALL, (200, 30, 30)).save(self.folder / "switch" / f"{row[2]}.jpg")
         self.list()
-        away = types.SimpleNamespace(page=self.page, folder=self.dir / "phone")
+        away = types.SimpleNamespace(page=self.page, folder=self.dir / "phone", texts=self.hand.texts)
         everything, sheets = phone.Phone.everything(away)
         self.assertEqual((len(everything["rows"]), len(sheets), everything["sheets"]), (131, 2, sheets))
-        self.assertEqual(sorted(row[6] for row in everything["rows"]), [*range(131)])
+        self.assertEqual(sorted(row[7] for row in everything["rows"]), [*range(131)])
         with Image.open(away.folder / sheets[0]) as sheet:
             self.assertEqual(sheet.size, (1200, 800))
         self.assertLess(len(json.dumps(everything)), 30000)
-        self.assertEqual(phone.Phone.everything(types.SimpleNamespace(page=types.SimpleNamespace(folder=self.dir / "nowhere"), folder=away.folder)), (None, []))
+        self.assertEqual(phone.Phone.everything(types.SimpleNamespace(page=types.SimpleNamespace(folder=self.dir / "nowhere"), folder=away.folder, texts=self.hand.texts)), (None, []))
+
+    def for_the_phone(self):
+        """The page for the phone as it is written now -> what it holds"""
+        self.away = phone.Phone(self.page, types.SimpleNamespace())
+        self.away.texts = self.hand.texts
+        self.enterContext(mock.patch.object(phone.allowed, "WORKSPACE", self.dir / "workspace"))
+        self.away.folder.mkdir(parents=True, exist_ok=True)
+        Image.new("RGB", (720, 576), (60, 70, 90)).save(self.away.folder / "one.jpg")
+        self.files_there = self.away.write(built={"file": "one.jpg", "words": "Old Mill: New: Barrel", "time": 1})
+        return json.loads((self.away.folder / "index.html").read_text("utf-8").split('id="data">')[1].split("</script>")[0])
+
+    def test_the_phone_gets_all_that_is_read_in_a_file_of_its_own(self):
+        self.tale()
+        self.mine["long.nss"] = b"void main() { }\r\n" * 3000
+        self.list()
+        all_ = self.for_the_phone()["all"]
+        self.assertIn(all_["read"], self.files_there)
+        code = (self.away.folder / all_["read"]).read_text("utf-8")
+        texts = json.loads(code.split("window.texts = ")[1].rstrip(";\n"))
+        self.assertTrue({"talk:mill.dlg", "quest:rats", "script:mill_yes.nss", "script:long.nss", "shop:smith.utm", "encounter:wolves.ute"} <= {*texts})
+        self.assertLess(len(texts["script:long.nss"][-1]["code"]), phone.SCRIPT + 50)
+        self.assertNotIn("Find them.", (self.away.folder / "index.html").read_text("utf-8"))  # the page itself stays light
+        self.assertEqual(self.for_the_phone()["all"]["read"], all_["read"])  # nothing new, no file to send again
+        before = [*self.hand.texts(700, 100)]
+        self.assertTrue(before and len(before) < len(texts))  # what has no room stays away
+        self.mine["mill_yes.nss"] = b"void main() { int NEW; }"
+        self.saves += 1
+        self.hand.after(self.driver)
+        self.assertIn("NEW", json.dumps(self.hand.texts(99999, 999)["script:mill_yes.nss"]))  # nobody waits for the thread
+
+    def test_the_list_on_the_phone(self):
+        node, program = shutil.which("node"), browser.on_windows()
+        if not node or not program or subprocess.run([node, "-e", "process.exit(typeof WebSocket === 'function' ? 0 : 1)"], creationflags=browser.NO_WINDOW).returncode:
+            self.skipTest("needs node 22 and a browser")
+        self.tale()
+        self.mine["mill_yes.nss"] += b"\r\n// <b>more</b>" * 20
+        on = self.stage()
+        for n, title in enumerate(("Hut", "Tower", "Hut"), 1):
+            self.recipes.add(n, on.written(title, {"title": title, "state": "preview"}), title, [["place", {}]])
+        self.enterContext(mock.patch.object(switcher, "SHOWS", [switcher.Kind("bird", "Birds", "None.", lambda *_: [switcher.Row("9", "Crow", "Sings", b"")], None, drawable=False)]))
+        self.list()
+        self.for_the_phone()
+        got = subprocess.run([node, str(Path(phone.__file__).with_name("phone_list.mjs")), program, str(self.away.folder)], capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=150)
+        self.assertEqual(got.returncode, 0, got.stderr[-3000:])
+        saw = json.loads(got.stdout)
+        self.assertEqual((saw["errors"], saw["low"], saw["wide"], saw["one_row"], saw["light"]), ([], [], [390, 390], 1, 0))
+        self.assertRegex(saw["when"], r"^mill_agent\.mod, as of \d+:\d\d")
+        self.assertEqual((saw["jump"], saw["there"]), (["Built", "Everything"], [True, "true"]))
+        self.assertEqual(saw["kinds"], ["Areas 1", "People and creatures 1", "Items and things 1", "Conversations 1", "Quests 1", "Scripts 4", "Shops 1", "Encounters 1", "Birds 1", "Previews 2"])
+        says = {row.title: switcher.called(kind.name, row.code, row.title) for kind, row, _, _ in self.hand.rows.values() if kind.name not in ("person", "bird")}
+        self.assertEqual({title: words.split(": show me " if ": show me " in words else "In the chat it is ")[1].rstrip(".") for title, words in saw["calls"].items() if title in says}, says)
+        self.assertEqual((saw["calls"]["Tower"], saw["calls"]["Crow"]), ("In the chat, say: show me preview 2.", "Only your PC can show this. Say there: show me the bird Crow (9)."))
+        self.assertIn("Rats are in my mill!", saw["talk"])
+        self.assertNotIn("Thank you.", saw["talk"])  # it comes with a tap
+        self.assertGreater(saw["talk_shut"], 0)
+        self.assertIn("All 23 lines", saw["script"])
+        self.assertIn("<b>more</b>", saw["code"])
+        self.assertEqual((saw["back"], saw["closed"]), (["Ann", True], True))
+        self.assertEqual(saw["found"], ["Areas", "Old Mill", "Conversations", "Ann", "Quests", "Rats in the mill", "Scripts", "mill_end", "mill_inc", "mill_yes"])
+        self.assertEqual(saw["narrow"], ["mill_end", "mill_inc", "mill_yes"])
+        self.assertEqual((saw["previews"][0].count("Preview"), saw["previews"][1], saw["old"].count("Preview 1, 3 came after it")), (2, "Show 1 earlier", 1))
 
     def test_what_the_page_calls_something_is_understood_in_the_chat(self):
         self.tale()

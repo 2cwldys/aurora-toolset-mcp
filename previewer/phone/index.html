@@ -17,7 +17,7 @@ h1, h2 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
 h1 { margin: 18px 0 4px; font-size: clamp(27px, 7.6vw, 40px); line-height: 1.08; }
 h2 { margin: 34px 0 10px; font-size: 22px; line-height: 1.2; }
 p { margin: 0 0 10px; overflow-wrap: anywhere; }
-main { max-width: 1120px; margin: 0 auto; padding-bottom: 48px; }
+main { max-width: 1120px; margin: 0 auto; padding-bottom: 96px; }
 .text { padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
 #state { color: var(--mark); font-weight: 600; }
 #said { color: var(--soft); }
@@ -76,24 +76,57 @@ ul { padding-left: 20px; margin: 12px 0 0; }
 figure { margin: 0; }
 figure img { display: block; width: 100%; height: auto; border-radius: 8px; background: var(--stage); }
 figcaption { padding-top: 7px; overflow-wrap: anywhere; }
-#kinds { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
+#kinds { display: flex; gap: 8px; margin: 10px -16px 6px; padding: 2px 16px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 16px; scrollbar-width: none; }
+#kinds button { flex: none; scroll-snap-align: start; white-space: nowrap; }
 #kinds b { font-weight: 400; opacity: .75; }
 #find { width: 100%; height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); }
 #list h3 { margin: 18px 0 2px; font-size: 15px; font-weight: 600; color: var(--mark); }
 .one { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 12px; align-items: center; width: 100%; padding: 7px 4px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; text-align: left; }
+.one.bare { grid-template-columns: 1fr; min-height: 58px; }
 .one i { display: block; height: 60px; border-radius: 7px; background-color: var(--stage); }
 .one strong, .one span { display: block; line-height: 1.3; overflow-wrap: anywhere; }
 .one span span { color: var(--soft); font-size: 14px; }
 .one em { color: var(--mark); font-style: normal; }
 #list > p { padding: 10px 0; color: var(--soft); }
-#list > .say { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--field); color: var(--ink); }
+#old { margin-top: 12px; }
 #next { margin-top: 12px; }
+#when { margin: 0; padding-top: 6px; padding-bottom: 6px; color: var(--soft); font-size: 14px; }
+#could { margin-top: 20px; color: var(--soft); }
+#could summary, #read .all { min-height: 44px; padding: 10px 0; cursor: pointer; }
+#jump { position: fixed; z-index: 2; inset: auto 0 0; display: flex; background: var(--ground); border-top: 1px solid var(--line); padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+#jump button { flex: 1; min-height: 50px; padding: 4px; border: 0; border-top: 3px solid transparent; border-radius: 0; background: none; color: var(--soft); }
+#jump button[aria-current=true] { border-top-color: var(--mark); color: var(--ink); font-weight: 600; }
+section { scroll-margin-top: 8px; }
+#card { width: 100%; max-width: 720px; max-height: 92vh; max-height: 92dvh; margin: auto auto 0; padding: 0 16px calc(18px + env(safe-area-inset-bottom, 0px)); border: 0; border-radius: 16px 16px 0 0; background: var(--ground); color: var(--ink); overflow: auto; overscroll-behavior: contain; }
+#card::backdrop { background: rgb(12 8 10 / 60%); }
+#card header { position: sticky; top: 0; z-index: 1; display: flex; gap: 10px; align-items: center; margin: 0 -16px; padding: 10px 16px; background: var(--ground); border-bottom: 1px solid var(--line); }
+#card h2 { flex: 1; margin: 0; }
+#card > p { margin-top: 12px; }
+#words { color: var(--soft); }
+#say { padding: 10px 12px; border-radius: 10px; background: var(--field); }
+#read .part { padding: 8px 10px; border-left: 3px solid transparent; border-radius: 8px; }
+#read .part + .part, #read details { margin-top: 6px; }
+#read p { margin: 0; white-space: pre-line; }
+#read strong { display: block; font-size: 14px; color: var(--soft); }
+#read .npc { border-color: var(--mark); background: var(--field); }
+#read .you { border-color: var(--soft); margin-left: 14px; }
+#read .no { float: right; min-width: 24px; padding: 0 6px; border: 1px solid var(--line); border-radius: 99px; text-align: center; font-size: 13px; font-weight: 400; }
+#read .marks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+#read .marks > * { padding: 4px 11px; border: 1px solid var(--line); border-radius: 99px; background: none; color: var(--soft); font-size: 14px; overflow-wrap: anywhere; text-align: left; }
+#read .marks button { min-height: 44px; border-color: var(--mark); color: var(--mark); }
+#read summary { cursor: pointer; }
+#read details:not([open]) > summary:not(.all)::after { content: "Go on"; display: inline-block; padding: 8px 10px; color: var(--mark); }
+#read summary:not(.all) { display: block; }
+#read .below { margin: 6px 0 8px 6px; padding-left: 8px; border-left: 1px solid var(--line); }
+#read pre { margin: 4px 0 0; padding: 10px; overflow: auto; border-radius: 8px; background: var(--field); font: 13px/1.5 ui-monospace, Consolas, monospace; tab-size: 2; }
+#read .found { outline: 2px solid var(--mark); }
 time { color: var(--soft); font-size: 14px; }
 @media (min-width: 860px) { #top { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } }
 </style>
 </head>
 <body>
 <main>
+<p class="text" id="when"></p>
 <section id="top" hidden>
   <div>
     <div id="hero"><div id="turn" role="slider" tabindex="0" aria-label="Turn it"></div><p id="hint" role="status"></p></div>
@@ -117,14 +150,17 @@ time { color: var(--soft); font-size: 14px; }
 <section class="text" id="more" hidden><h2>Previews to compare</h2><div id="earlier"></div></section>
 <section class="text" id="news" hidden><h2>What was built</h2><div id="built"></div></section>
 <section class="text" id="hand" hidden><h2>Everything in your module</h2><input id="find" type="search" autocomplete="off" maxlength="60" placeholder="Search" aria-label="Search in the list">
-<div id="kinds" role="group" aria-label="Kinds"></div><div id="list"></div><button type="button" id="next">Show more</button></section>
+<div id="kinds" role="group" aria-label="Kinds"></div><div id="list"></div><button type="button" id="next">Show more</button><button type="button" id="old"></button>
+<details id="could" hidden><summary>What else could be here</summary></details></section>
 <p class="text" id="none" hidden>Nothing is here yet. Ask your agent for a preview.</p>
 </main>
+<nav id="jump" aria-label="Parts of this page" hidden></nav>
+<dialog id="card" aria-labelledby="name"><header><button type="button" id="back">Back</button><h2 id="name"></h2><button type="button" id="shut">Close</button></header><p id="words"></p><p id="say"></p><div id="read"></div></dialog>
 <script type="application/json" id="data">{data}</script>
 <script>
 {
   const $ = (id) => document.getElementById(id);
-  const { previews, built, all } = JSON.parse($('data').textContent);
+  const { previews, built, all, time: taken } = JSON.parse($('data').textContent);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const element = (kind, text, more = {}) => Object.assign(document.createElement(kind), text === undefined ? {} : { textContent: text }, more);
   const STATE = { preview: 'Nothing is made yet. Say yes in the chat, or what should be different.', made: 'It is made, in the working copy.', saved: 'As it was last saved.', game: 'From the game.' };
@@ -558,10 +594,14 @@ time { color: var(--soft); font-size: 14px; }
     return figure;
   }));
 
-  // Everything there is. This page has no way back to the computer, so a tap says what to write in the chat
+  // Everything there is. This page has no way back to the computer: what is read stands here, and of all else a tap says what to write in the chat
   const PART = 40;
+  const EARLIER = 4; // the group of previews that a newer one took the place of, as in switcher.py
+  const rows = (all?.rows ?? []).map(([key, tab, title, said, group, waits, file, place]) => ({ key, tab, title, said, group, waits, file, place }));
   const simple = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   let kind = 0;
+  let narrow = false; // a kind was pressed: the search looks only there
+  let old = false; // whether earlier previews are shown, too
   let many = PART;
 
   function small(n) {
@@ -572,49 +612,128 @@ time { color: var(--soft); font-size: 14px; }
     return Object.assign(box, { style: `background: url("${sheets[Math.floor(n / across / down)]}") ${place % across / (across - 1) * 100}% ${Math.floor(place / across) / (down - 1) * 100}% / ${across * 100}% ${down * 100}%` });
   }
 
+  /** What a user calls it in the chat, as switcher.called has it */
+  function called({ key, title, said }) {
+    const [sort, code] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+    if (sort === 'scene') return said.match(/^Preview \d+/)[0].toLowerCase();
+    return `the ${(sort === 'thing' ? all.calls[code.slice(-3)] : all.calls[sort]) ?? sort} ${title} (${code})`;
+  }
+
+  let reading = null; // the file with all that can be read, once somebody wants it
+  const texts = () => {
+    reading ??= new Promise((done) => {
+      if (!all.read) { done(null); return; }
+      const file = element('script', undefined, { src: all.read });
+      file.addEventListener('load', () => done(window.texts));
+      file.addEventListener('error', () => { reading = null; done(null); });
+      document.head.append(file);
+    });
+    return reading;
+  };
+
+  const way = []; // the rows that one came through
+  async function card(row) {
+    if (!$('card').open) way.length = 0;
+    way.push(row);
+    const sort = row.key.split(':')[0];
+    $('name').textContent = row.title;
+    $('words').textContent = row.said;
+    $('words').hidden = !row.said;
+    $('back').hidden = way.length < 2;
+    $('read').replaceChildren();
+    const parts = (words, more = '') => $('say').replaceChildren(words, element('q', called(row)), more);
+    if (all.away.includes(sort)) parts('Only your PC can show this. Say there: show me ', '.');
+    else parts('In the chat, say: show me ', '.');
+    if (!$('card').open) $('card').showModal();
+    $('card').scrollTop = 0;
+    if (!all.texts?.includes(sort)) return;
+    parts('In the chat it is ', '.');
+    $('read').append(element('p', 'Loading'));
+    const got = (await texts())?.[row.key];
+    if (way.at(-1) !== row) return;
+    if (got) window.reading($('read'), got, (key) => rows.some((one) => one.key === key), (key) => card(rows.find((one) => one.key === key)), true);
+    else $('read').replaceChildren(element('p', 'Its text is not on this page. Your PC has it.'));
+  }
+  $('shut').addEventListener('click', () => $('card').close());
+  $('back').addEventListener('click', () => { way.pop(); card(way.pop()); });
+  $('card').addEventListener('click', (event) => { if (event.target === $('card') && event.clientY < $('card').getBoundingClientRect().top) $('card').close(); });
+
+  function choice(row) {
+    const preview = previews.find(({ scene }) => row.key === `scene:${scene}`);
+    if (!preview) { card(row); return; }
+    open(preview);
+    scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
+  }
+
   function fill() {
     const words = simple($('find').value).split(/\s+/).filter(Boolean);
-    const fit = all.rows.filter((row) => words.every((word) => simple(`${row[1]} ${row[2]} ${row[5]}`).includes(word)));
+    const fit = rows.filter((row) => words.every((word) => simple(`${row.title} ${row.said} ${row.key.split(':')[1]}`).includes(word)));
+    const wide = words.length > 0 && !narrow;
+    const of = (n) => fit.filter((row) => row.tab === n);
     $('kinds').replaceChildren(...all.tabs.map(([name], n) => {
-      const button = element('button', `${name} `, { type: 'button' });
-      button.append(element('b', fit.filter((row) => row[0] === n).length));
-      button.setAttribute('aria-pressed', n === kind);
-      button.addEventListener('click', () => { kind = n; many = PART; fill(); $('kinds').children[n].focus({ preventScroll: true }); });
+      const button = element('button', `${name} `, { type: 'button', hidden: !rows.some((row) => row.tab === n) });
+      button.append(element('b', of(n).filter((row) => words.length || row.group !== EARLIER).length));
+      button.setAttribute('aria-pressed', n === kind && !wide);
+      button.addEventListener('click', () => { [kind, many, narrow, old] = [n, PART, true, false]; fill(); $('kinds').children[n].focus({ preventScroll: true }); });
       return button;
     }));
-    const found = fit.filter((row) => row[0] === kind);
-    const heads = new Set(found.map((row) => row[3])).size > 1;
+    const every = wide ? all.tabs.flatMap((_, n) => of(n)) : of(kind);
+    const found = wide || old ? every : every.filter((row) => row.group !== EARLIER);
+    const under = (row) => (wide ? all.tabs[row.tab][0] : all.groups[row.group]);
+    const heads = wide || new Set(found.map(under)).size > 1;
     const lines = found.slice(0, many).flatMap((row, n) => {
-      const [, title, said, group, shown, file, place] = row;
       const line = element('button', undefined, { type: 'button', className: 'one' });
       const told = element('span');
-      const under = element('span', said);
-      if (shown) under.prepend(element('em', 'Not made yet. '));
-      if (file) under.append(`${said ? ' ' : ''}${file}`);
-      told.append(element('strong', title), under);
-      line.append(small(place), told);
-      line.addEventListener('click', () => {
-        const mine = line.nextElementSibling?.className === 'say';
-        $('list').querySelector('.say')?.remove();
-        if (mine) return;
-        const say = element('p', 'In the chat, say ', { className: 'say' });
-        say.setAttribute('role', 'status');
-        say.append(element('q', `show me ${title}${file ? ` (${file})` : ''}`), '.');
-        line.after(say);
-      });
-      return heads && group !== found[n - 1]?.[3] ? [element('h3', all.groups[group]), line] : [line];
+      const few = element('span', row.said);
+      if (row.waits) few.prepend(element('em', 'Not made yet. '));
+      if (row.file) few.append(`${row.said ? ' ' : ''}${row.file}`);
+      told.append(element('strong', row.title), few);
+      const drawn = ![...all.texts, ...all.away].includes(row.key.split(':')[0]);
+      line.classList.toggle('bare', !drawn);
+      line.append(...(drawn ? [small(row.place)] : []), told);
+      line.addEventListener('click', () => choice(row));
+      return heads && (!n || under(row) !== under(found[n - 1])) ? [element('h3', under(row)), line] : [line];
     });
-    $('list').replaceChildren(...(lines.length ? lines : [element('p', words.length ? `Nothing here is called "${$('find').value.trim()}".` : all.tabs[kind][1])]));
+    const none = words.length ? `Nothing here is called "${$('find').value.trim()}".` : every.length ? 'Nothing waits for your yes.' : all.tabs[kind][1];
+    $('list').replaceChildren(...(lines.length ? lines : [element('p', none)]));
     $('next').hidden = found.length <= many;
+    $('old').hidden = every.length === found.length;
+    $('old').textContent = `Show ${every.length - found.length} earlier`;
   }
 
   if (all?.rows.length) {
     $('hand').hidden = false;
-    $('find').addEventListener('input', () => { many = PART; fill(); });
+    $('find').addEventListener('input', () => { [many, narrow] = [PART, false]; fill(); });
     $('next').addEventListener('click', () => { many += PART * 2; fill(); });
-    kind = Math.max(0, all.tabs.findIndex((_, n) => all.rows.some((row) => row[0] === n)));
+    $('old').addEventListener('click', () => { old = true; fill(); });
+    kind = Math.max(0, all.tabs.findIndex((_, n) => rows.some((row) => row.tab === n)));
     fill();
+    const empty = all.tabs.filter(([name], n) => name !== 'Previews' && !rows.some((row) => row.tab === n));
+    $('could').hidden = !empty.length && !all.left;
+    $('could').append(...empty.map(([name, none]) => { const line = element('p'); line.append(element('strong', `${name}. `), none); return line; }));
+    if (all.left) $('could').append(element('p', `${all.left} more are in the list at your PC.`));
   }
+
+  // how old it is, and a bar to jump: the list begins below two screens of pictures
+  if (taken) {
+    const when = new Date(taken * 1000);
+    const today = when.toDateString() === new Date().toDateString();
+    $('when').textContent = `${all?.module ? `${all.module}, as` : 'As'} of ${when.toLocaleString([], { ...(today ? {} : { weekday: 'short', day: 'numeric', month: 'short' }), hour: '2-digit', minute: '2-digit' })}`;
+  }
+  const places = [['top', 'Preview'], ['news', 'Built'], ['hand', 'Everything']].filter(([name]) => !$(name).hidden);
+  $('jump').hidden = places.length < 2;
+  $('jump').append(...places.map(([name, words]) => {
+    const button = element('button', words, { type: 'button' });
+    button.addEventListener('click', () => $(name).scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' }));
+    return button;
+  }));
+  const here = () => {
+    const low = places.filter(([name], n) => !n || $(name).getBoundingClientRect().top < innerHeight * 0.4).length - 1;
+    const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 4 && scrollY > 0 ? places.length - 1 : low;
+    [...$('jump').children].forEach((button, n) => button.setAttribute('aria-current', n === end));
+  };
+  addEventListener('scroll', here, { passive: true });
+  here();
   stored(local());
   if (previews.length) open(previews[0]);
   if (previews.length && window.claude?.use) {

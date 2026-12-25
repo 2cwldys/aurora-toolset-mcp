@@ -76,6 +76,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   in braces, and braces are taken out of them. Test: `test_a_line_is_understood_however_it_comes`.
 - **Dozens of previews stand as "Not made yet"** (`switcher.py`, `previews`): every look at the same area is a preview of its own, and only the last one still means anything. An earlier one, or one that was made since,
   is a group behind the others and says which came after it.
+- **The page for the phone says "show me X", and that leads nowhere** (`phone/index.html`, `phone.py`): it has no way back to the PC, so whatever can be read has to be on it. All texts lie in one file of their own
+  (`read-*.js`), which is loaded with the first tap, so that the page itself opens quickly. `reading.js` draws them there as at the PC.
+- **The agent says that the phone plays a sound** (`aurora_mcp.py`, `played`): nothing plays there. In mobile mode the answer of a tool speaks of the phone, never of the page at the PC.
+- **A dialog is closed, opened again, and has forgotten where it came from** (`phone/index.html`, `card`): `close` is told later, when it is open again. What has to be fresh is set when it opens.
+- **The list on the phone lacks the preview that was just made** (`switcher.py`, `whole`): the list is written by a thread, and the page for the phone doesn't wait for it. Whoever needs all of it asks for `whole()`.
 - **"Show me the conversation Ann" makes a person called that** (`aurora_mcp.py`, `shown_of_list`): `preview` knew only things with a look by their name. Whatever the list on the page has, it is asked for with
   exactly the words that the page tells the user (`switcher.called`), and `Switcher.named` understands them. A plain wish such as "wolves" stays a wish.
 - **The search says that there is nothing, and there is** (`switcher.js`, `hits`): it only showed the open tab. While words stand in the field, the hits of all tabs are shown under the names of their tabs.

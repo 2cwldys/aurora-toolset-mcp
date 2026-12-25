@@ -242,8 +242,9 @@ class Switcher:
         self.made, self.shows = {}, {}  # {what it was drawn from: the id of its scene}, {the id of a scene: (key, look)}
         self.numbers, self.trouble, self.skipped, self.drawing = itertools.count(1), "", set(), ""  # drawing: the key of the row whose small picture is in work
         self.about, self.ties = None, None
+        self.parts = {}  # {look: the parts of its page} of what was read for the phone
         self.lock, self.listed = threading.RLock(), None  # listed: (the stamp that the rows are of, whether that is all of them)
-        page.wants, page.pictured = self.wanted, self.pictured
+        page.wants, page.pictured, camera.texts = self.wanted, self.pictured, self.texts
 
     @property
     def folder(self):
@@ -259,7 +260,7 @@ class Switcher:
     def now(self, driver, haks=lambda: (), wish=None):
         """Takes the state of the module -> whether it is a new one"""
         module = driver.module if driver and driver.module.exists() else None
-        stamp = (str(module), driver.stamp() if module else None, (wish.number, len(wish.steps)) if wish else None, len(self.recipes.all()))
+        stamp = (str(module), driver.stamp() if module else None, (wish.number, len(wish.steps)) if wish else None, [(one["number"], bool(one.get("made"))) for one in self.recipes.all()])
         if stamp == self.stamp:
             return False
         files = driver.check.files() if module else {}  # read here and not in the thread: the toolset must never find its file in use
@@ -267,6 +268,32 @@ class Switcher:
                "over": wish.over if wish else "", "number": wish.number if wish else 0, "open": bool(module)}
         self.state, self.stamp = new, stamp
         return True
+
+    def whole(self):
+        """Whoever needs all that there is doesn't wait for the thread"""
+        while self.listed != (self.stamp, True):
+            self.list()
+
+    def texts(self, room, long):
+        """What the page for the phone holds of all that is read -> {key: its parts}. room: characters for all of it, the newest goes first. long: characters of one script"""
+        out = {}
+        with self.lock:
+            self.whole()
+            on = self.on(self.state)
+            for key, (kind, row, look, _) in self.rows.items():
+                if kind.name not in reading.PAGE:
+                    continue
+                try:
+                    parts = self.parts.get(look) or reading.PAGE[kind.name](on, row.code, self.ties)
+                except (ValueError, KeyError, IndexError, OSError):
+                    continue
+                if kind.name in ("talk", "script", "quest"):  # of the others their file doesn't say all: what a ware is called
+                    self.parts[look] = parts
+                parts = [{**one, "code": f"{one['code'][:long]}\n... The rest is at your PC"} if len(one.get("code", "")) > long else one for one in parts]
+                if (size := len(json.dumps(parts, ensure_ascii=False))) <= room:
+                    out[key], room = parts, room - size
+            self.parts = {look: parts for look, parts in self.parts.items() if look in {one[2] for one in self.rows.values()}}
+        return out
 
     # ---- what a user calls it ---------------------------------------------------------------------------------------------
     def meant(self, words):
@@ -280,8 +307,7 @@ class Switcher:
         if not (said := self.meant(words)):
             return []
         with self.lock:
-            while self.listed != (self.stamp, True):  # whoever asks for something by its name gets all that there is
-                self.list()
+            self.whole()
             rows = [(key, row.code.lower(), row.title.lower(), kind.name) for key, (kind, row, _, _) in self.rows.items()]
         if exact := [key for key, code, title, kind in rows if said in (key.lower(), code if "." in code else "")]:
             return exact
