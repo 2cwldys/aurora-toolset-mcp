@@ -38,8 +38,8 @@ RESTS = 1.0  # after each piece of work for a small picture, as long as that too
 LOOKED_AT = {"utc": "person", "uti": "thing", "utp": "thing", "utd": "thing"}  # blueprints that one can look at
 PLACED = {"creature": "utc", "placeable": "utp", "door": "utd"}  # what is listed as well if only the game has its blueprint
 ENDINGS = {**PLACED, "item": "uti", "sound": "uts", "store": "utm", "trigger": "utt", "waypoint": "utw", "encounter": "ute"}
-GROUPS = "Newest", "Placed", "Only in the palette", "All the others"
-NEWEST, IN_USE, UNUSED, OTHERS = range(4)
+GROUPS = "Newest", "Placed", "Only in the palette", "All the others", "Earlier previews"
+NEWEST, IN_USE, UNUSED, OTHERS, EARLIER = range(5)
 FRESH = 20  # rows of a tab that stand above the alphabet, because they are new or look different
 FORM = 3  # of what About keeps: another number, and all is read anew
 
@@ -369,19 +369,25 @@ class Switcher:
         return any(name in state["changes"] for name in names)
 
     def previews(self, state):
-        """[[key, title, words, group, small picture, 1, "", ""]] of what the user has not said yes to, the newest first"""
-        out = []
+        """[[key, title, words, group, small picture, whether it still waits, "", ""]] of what the user has not said yes to, the newest first. One that was shown anew since then doesn't wait any more"""
+        out, since = [], {}  # since: {what it shows: what became of it later}
         for one in reversed(self.recipes.all()):
-            if one.get("made"):
-                continue
+            here = {}
             for scene in dict.fromkeys(reversed([*one.get("scenes", ()), one["scene"]])):
                 try:
                     about = json.loads(flags.file_of(self.page.folder, scene).read_text("utf-8"))
                 except (OSError, ValueError):  # tidied away
                     continue
-                if about.get("state") == "preview":
-                    out.append([f"scene:{scene}", about["title"], f"Preview {one['number']}" + (", asked just now" if one["number"] == state["number"] else ""), OTHERS, scene if self.shrunk(self.page.folder / "shots" / f"{scene}.jpg", scene) else "", 1, "", ""])
-        return out
+                title = about.get("title") or one["title"]
+                of = about.get("area") or title.lower()
+                here.setdefault(of, f"made since, as {one['number']}" if one.get("made") else f"{one['number']} came after it")
+                if one.get("made") or about.get("state") != "preview":
+                    continue
+                later = since.get(of, "")
+                words = f"Preview {one['number']}" + (f", {later}" if later else ", asked just now" if one["number"] == state["number"] else "")
+                out.append([f"scene:{scene}", title, words, EARLIER if later else OTHERS, scene if self.shrunk(self.page.folder / "shots" / f"{scene}.jpg", scene) else "", 0 if later else 1, "", ""])
+            since = here | since
+        return sorted(out, key=lambda row: row[3] == EARLIER)
 
     def since(self, module, kinds, looks):
         """{key: when it began to look like that}, 0 for what was there when the list saw this module, or this kind of thing in it, first"""

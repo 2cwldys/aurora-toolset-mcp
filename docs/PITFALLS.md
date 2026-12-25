@@ -74,6 +74,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   from each other now; `test_light_is_meant_however_it_is_said`.
 - **Words of the user swallow what comes after them** (`phonetags.py`): quotes come bent from a phone and masked from JSON, and the next quote of the JSON looks like one of theirs. Words in a line for a program stand
   in braces, and braces are taken out of them. Test: `test_a_line_is_understood_however_it_comes`.
+- **Dozens of previews stand as "Not made yet"** (`switcher.py`, `previews`): every look at the same area is a preview of its own, and only the last one still means anything. An earlier one, or one that was made since,
+  is a group behind the others and says which came after it.
+- **The search says that there is nothing, and there is** (`switcher.js`, `hits`): it only showed the open tab. While words stand in the field, the hits of all tabs are shown under the names of their tabs.
 - **A tag that was removed comes back** (`phonetags.py`): the store of the page says all its tags with every message. What was read once is remembered and skipped, unless it is different.
 
 ## People and their things

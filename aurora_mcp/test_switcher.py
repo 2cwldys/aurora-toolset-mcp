@@ -160,6 +160,20 @@ class Lists(pages.Follows):
         self.list()
         self.assertEqual([(row[0], row[2], row[3]) for row in self.all["rows"] if self.all["tabs"][row[1]][0] == "Previews"], [(f"scene:{second}", "Tower", "Preview 2"), (f"scene:{first}", "Hut", "Preview 1")])
 
+    def test_a_preview_that_was_shown_anew_waits_no_more(self):
+        on = self.stage()
+        scene = lambda title, **more: on.written(title, {"title": title, "state": "preview", **more})
+        old, hut, new, gate, other = scene("Old Mill", area="mill"), scene("Hut"), scene("The Old Mill", area="mill"), scene("Gate"), scene("Gate")
+        for n, (one, title) in enumerate(((old, "Old Mill"), (hut, "Hut"), (new, "The Old Mill"), (gate, "Gate"), (other, "Gate")), 1):
+            self.recipes.add(n, one, title, [["place", {}]])
+        self.recipes.note(5, made=True)
+        self.list()
+        rows = [row for row in self.all["rows"] if self.all["tabs"][row[1]][0] == "Previews"]
+        self.assertEqual([(row[2], row[3], row[4], row[6]) for row in rows], [("The Old Mill", "Preview 3", switcher.OTHERS, 1), ("Hut", "Preview 2", switcher.OTHERS, 1),
+            ("Gate", "Preview 4, made since, as 5", switcher.EARLIER, 0), ("Old Mill", "Preview 1, 3 came after it", switcher.EARLIER, 0)])
+        self.assertEqual(self.all["groups"][switcher.EARLIER], "Earlier previews")
+        self.assertIn(f"const EARLIER = {switcher.EARLIER};", (pages.HERE / "page" / "switcher.js").read_text("utf-8"))
+
     def test_a_click_draws_for_the_one_who_asked(self):
         self.mine = {"anna.utp": self.keg("Anna")}
         self.list()
@@ -517,6 +531,16 @@ class Tools(pages.Tried):
             self.assertEqual((urls, caps), (["here/?camera&small"], [turns.limits(turns.SMALL).percent]))
             self.assertEqual(away.start(), "")  # for the phone somebody waits
         self.assertEqual((urls[1:], len(caps), page.pages), (["here/?camera"], 1, 1))
+
+    def test_the_search_finds_in_all_tabs(self):
+        if not (node := shutil.which("node")):
+            self.skipTest("There is no node here")
+        rows = [{"tab": tab, "group": group, "words": words} for tab, group, words in ((1, 1, "wolf den"), (0, 3, "wolf wood"), (0, 3, "mill"), (2, 4, "wolf earlier"))]
+        code = (pages.HERE / "page" / "switcher.js").read_text("utf-8") + f"\nconst rows = {json.dumps(rows)};\n" + \
+            "console.log(JSON.stringify([['Wólf', 1, false], ['wolf', 1, true], ['', 0, false]].map((some) => { const got = hits(rows, [0, 0, 0], ...some); return [got.wide, got.many, got.found.map((row) => row.words)]; })));"
+        got = subprocess.run([node, "--input-type=module", "-"], input=code, capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW)
+        self.assertEqual(got.stderr, "")
+        self.assertEqual(json.loads(got.stdout), [[True, [1, 1, 1], ["wolf wood", "wolf den", "wolf earlier"]], [False, [1, 1, 1], ["wolf den"]], [False, [2, 1, 0], ["wolf wood", "mill"]]])
 
     def test_the_scripts_of_the_page_are_whole(self):
         if node := shutil.which("node"):

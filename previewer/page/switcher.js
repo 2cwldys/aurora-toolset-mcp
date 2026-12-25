@@ -8,6 +8,7 @@ const ICONS = {
   sound: 'M4 10v4h3l5 4V6L7 10zM15.5 9.5a4 4 0 0 1 0 5M18 7a8 8 0 0 1 0 10', spell: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 16l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z',
   talk: 'M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5', quest: 'M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h3', script: 'M9 7l-5 5 5 5M15 7l5 5-5 5', shop: 'M4 10l2-6h12l2 6M5 10v10h14V10M4 10h16M10 20v-5h4v5', encounter: 'M5 19L17 5l2-1-1 2L6 18M19 19L7 5 5 4l1 2 12 12',
   scene: 'M3 12s3.4-6 9-6 9 6 9 6-3.4 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 .1 0' };
+const EARLIER = 4; // the group of previews that a newer one took the place of, as in switcher.py
 const FEW = 40; // keys that Python hears of at once
 const store = { get: (name) => { try { return sessionStorage.getItem(name); } catch { return null; } }, set: (name, value) => { try { sessionStorage.setItem(name, value); } catch { /* then a reload begins anew */ } } };
 const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -28,6 +29,15 @@ function icon(name) {
   return picture;
 }
 
+/** What fits the words: {words, many: how many in each tab, wide: whether hits of all tabs stand together, found}. narrow: only in this tab, for the user pressed it */
+export function hits(rows, tabs, text, tab, narrow) {
+  const words = plain(text).split(/\s+/).filter(Boolean);
+  const fit = rows.filter((row) => words.every((word) => row.words.includes(word)));
+  const wide = words.length > 0 && !narrow;
+  const of = (n) => fit.filter((row) => row.tab === n);
+  return { words, wide, many: tabs.map((_, n) => of(n).filter((row) => words.length || row.group !== EARLIER).length), found: wide ? tabs.flatMap((_, n) => of(n)) : of(tab) };
+}
+
 export class Switcher {
   /** ask(what): sends a wish to Python. see(scene, key): shows a scene that is there */
   constructor(panel, button, ask, see) {
@@ -40,7 +50,7 @@ export class Switcher {
     this.search.value = store.get('looks') ?? '';
     button.addEventListener('click', () => this.open(panel.hidden));
     this.part('close').addEventListener('click', () => this.open(false));
-    this.search.addEventListener('input', () => { store.set('looks', this.search.value); this.at = -1; this.sift(); this.box.scrollTop = 0; });
+    this.search.addEventListener('input', () => { store.set('looks', this.search.value); [this.at, this.narrow] = [-1, false]; this.sift(); this.box.scrollTop = 0; });
     this.box.addEventListener('scroll', () => this.draw(), { passive: true });
     this.box.addEventListener('click', (event) => { const row = event.target.closest('[data-n]'); if (row) this.go(Number(row.dataset.n), 0, true); });
     panel.addEventListener('keydown', (event) => this.key(event));
@@ -80,26 +90,26 @@ export class Switcher {
     this.sift(key);
   }
 
-  /** What fits the words of the search. key: the row that stays marked */
+  /** What fits the words of the search, in all tabs until one of them is pressed. key: the row that stays marked */
   sift(key = this.found[this.at]?.key) {
     if (this.panel.hidden) return;
-    const words = plain(this.search.value).split(/\s+/).filter(Boolean);
-    const fit = words.length ? this.rows.filter((row) => words.every((word) => row.words.includes(word))) : this.rows;
-    const many = this.tabs.map((_, n) => fit.filter((row) => row.tab === n).length);
     if (this.tab >= this.tabs.length) this.tab = 0;
-    this.found = fit.filter((row) => row.tab === this.tab);
+    const { words, many, wide, found } = hits(this.rows, this.tabs, this.search.value, this.tab, this.narrow);
+    [this.wide, this.found] = [wide, found];
     this.at = this.found.findIndex((row) => row.key === (key ?? this.now));
     this.part('tabs').replaceChildren(...this.tabs.map(([name], n) => {
       const tab = element('button', undefined, { type: 'button', id: `tab${n}`, tabIndex: n === this.tab ? 0 : -1 });
       tab.setAttribute('role', 'tab');
-      tab.setAttribute('aria-selected', n === this.tab);
+      tab.setAttribute('aria-selected', n === this.tab && !this.wide);
       tab.setAttribute('aria-controls', this.box.id);
       tab.append(element('span', name), element('b', many[n]));
       tab.classList.toggle('bare', !many[n]);
       tab.addEventListener('click', () => this.turn(n));
       return tab;
     }));
-    this.box.setAttribute('aria-labelledby', `tab${this.tab}`);
+    this.box.setAttribute('aria-label', 'Found in all tabs');
+    if (wide) this.box.removeAttribute('aria-labelledby');
+    else this.box.setAttribute('aria-labelledby', `tab${this.tab}`);
     const none = this.part('none');
     none.hidden = this.found.length > 0;
     const other = many.findIndex(Boolean);
@@ -116,12 +126,13 @@ export class Switcher {
 
   /** Where each row stands, and the small headings between them. One heading alone says nothing */
   lay() {
-    const heads = new Set(this.found.map((row) => row.group)).size > 1;
+    const of = (row) => (this.wide ? this.tabs[row.tab][0] : this.groups[row.group]);
+    const heads = this.wide || new Set(this.found.map(of)).size > 1 || this.found[0]?.group === EARLIER;
     let top = 0;
     this.lines = [];
     this.found.forEach((row, n) => {
-      if (heads && row.group !== this.found[n - 1]?.group) {
-        this.lines.push({ top, high: HEAD, words: this.groups[row.group] });
+      if (heads && (!n || of(row) !== of(this.found[n - 1]))) {
+        this.lines.push({ top, high: HEAD, words: of(row) });
         top += HEAD;
       }
       this.lines.push({ top, high: HIGH, row, n });
@@ -133,6 +144,7 @@ export class Switcher {
 
   turn(n, there = false) {
     this.tab = (n + this.tabs.length) % this.tabs.length;
+    this.narrow = true;
     store.set('tab', this.tab);
     this.at = -1;
     this.sift();
