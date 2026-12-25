@@ -159,6 +159,7 @@ class Making(unittest.TestCase):
                 self.game |= {f"{body}_head{n:03}.mdl": head(f"{body}_head{n:03}", n in (1, 5)), f"{body}_head{n:03}.plt": dyes()}
         for what, value in (("hak_folder", lambda: self.folder), ("games_own", lambda name: self.folder / "none")):
             self.enterContext(mock.patch.object(hakbox, what, value))
+        self.enterContext(mock.patch.object(modelbox, "palette_row", lambda number, color: [(v, 20 * number, color) for v in range(256)]))
 
     def dressed(self, sentence, before=None, unused=(), **values):
         found, values = heads.heard(sentence, growths.SIZES, growths.wanted_color), {"Skin": "3", "Hair": "5"} | values
