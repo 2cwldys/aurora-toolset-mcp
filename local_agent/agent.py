@@ -648,11 +648,11 @@ class Agent:
                 return GO_ON.strip(), [], True
         written = lambda: "\n".join(c.text for c in answer.content if c.type == "text")
         try:
-            answer = await self.client.call_tool(name, args)
+            answer = await self.client.call_tool(name, args, progress_callback=self.goes_on)
             if name == "make_it" and answer.is_error and UNASKED in written():  # no model decides that
                 if not await self.confirm(SHALL_I):
                     return "The user said no, so nothing was made. Ask what should be different, and preview again.", [], False
-                answer = await self.client.call_tool(name, {**args, "user_said": "yes"})
+                answer = await self.client.call_tool(name, {**args, "user_said": "yes"}, progress_callback=self.goes_on)
         except Exception as err:  # the server's own errors come back as answers; this is a broken connection or bad arguments
             self.screen.trouble(f"The call failed: {err}"[:300])
             return f"The call failed: {err}", [], False
@@ -675,6 +675,11 @@ class Agent:
             self.screen.note(f"  Not yet: {re.split(r'(?<=[.!?]) ', ' '.join(why.split()))[0][:160]}")
         self.box.read(name, args, text)
         return text, [] if fine and (name in WHOLE_JOBS or name in self.box.whole) and not args.get("plan_only") else [c.data for c in answer.content if c.type == "image"], fine
+
+    async def goes_on(self, done, total, words):
+        """The server says how far a call is that takes longer"""
+        if words and not self.stop.is_set():
+            self.screen.far(words, int(done), int(total or 0))
 
     async def settled(self, name, args, wish):
         """A call. If the toolset asks something in the middle of it, nothing else runs before that is answered: the model chooses a button in a small question of its own, and the program

@@ -299,6 +299,17 @@ class Tests(unittest.TestCase):
         self.assertEqual([(one["text"], one["share"]) for one in told], [("Downloads qwen3.5:9b: 3.3 of 6.6 GB", 0.5), ("qwen3.5:9b: verifying", 0)])
         self.assertEqual(told[0]["since"], told[1]["since"])
 
+    def test_how_far_a_long_step_is(self):
+        page, it = self.it.story.page(), self.it
+        it.step("Makes preview 7")
+        it.status("Makes preview 7")
+        it.far("two guards at the gate", 3, 12)
+        it.far("Levels of the king")
+        it.did(True, "It is made.")
+        it.status()
+        told = [{key: value for key, value in one.items() if key != "now"} for one in (page.get_nowait() for _ in range(page.qsize())) if one.get("now") == "far"]
+        self.assertEqual(told, [{"text": "two guards at the gate", "done": 3, "total": 12}, {"text": "Levels of the king", "done": 0, "total": 0}, {"text": "", "done": 0, "total": 0}])
+
     def electron(self):
         """A folder to get Electron into, and a made-up archive with a program that is none -> (the folder, the started programs)"""
         home, packed = Path(self.enterContext(tempfile.TemporaryDirectory())) / "electron", io.BytesIO()

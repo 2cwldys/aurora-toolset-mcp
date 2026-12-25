@@ -14,6 +14,7 @@ class Screen:
     def __init__(self):
         self.lines, self.arrived, self.lock = [], threading.Event(), threading.RLock()
         self.doing, self.since, self.last_key, self.closed = "", 0.0, 0.0, False
+        self.part = ""  # how far that is: "3 of 12, two guards at the gate"
         self.on_escape = lambda: None  # stops what is in work
         self.on_leave = lambda: None  # also ends an open question, for nobody is there any more
 
@@ -65,6 +66,10 @@ class Screen:
         """Another talk. told: what was said in it before, as [(you, answer, step or did, the words)]. words: how to say it where nothing else shows it"""
         if words:
             self.note(words)
+
+    def far(self, words, done=0, total=0):
+        """How far the step is that runs now: "two guards at the gate", the third of twelve"""
+        self.part = f"{done} of {total}, {words}" if total else words
 
     def did(self, fine, text):
         """What came of the last step"""
