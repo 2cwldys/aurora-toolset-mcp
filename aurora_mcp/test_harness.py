@@ -494,7 +494,7 @@ class Tests(WithToolset):
         """What every talk with the tools costs before anything is done. If this fails: details belong behind an empty line in the description, where guide(tool) finds them."""
         tools = asyncio.run(aurora_mcp.mcp.list_tools())
         spent = {tool.name: len(tool.description) + len(json.dumps(tool.input_schema, separators=(",", ":"))) for tool in tools}
-        self.assertLess(sum(spent.values()), 56_000, sorted(spent.items(), key=lambda one: -one[1])[:8])
+        self.assertLess(sum(spent.values()), 56_000, sorted(spent.items(), key=lambda one: -one[1])[:8])  # for the engine and the libraries alone see test_toolroom.py
         self.assertLess(max(spent.values()), 2300)
         for tool in tools:
             self.assertNotIn('"type": "null"', json.dumps(tool.input_schema), tool.name)

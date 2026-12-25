@@ -1,0 +1,107 @@
+"""Tests of the room that the tools take in every talk"""
+import asyncio
+import json
+import sys
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "local_agent")]
+import find_game  # noqa: F401  must come before nwn.environ is used
+
+import aurora_mcp
+import shelf
+import toolbox
+import toolroom
+from mcp.server.mcpserver.exceptions import ToolError
+
+THEIRS = {one.do.__name__: name for name, library in shelf.SHELF.items() for one in library.tools}
+
+
+def tool(name, text, *needs):
+    return SimpleNamespace(name=name, description=text, parameters={"type": "object", "required": [*needs]} if needs else {"type": "object"})
+
+
+def sent():
+    return {one.name: one for one in asyncio.run(aurora_mcp.mcp.list_tools())}
+
+
+class Room(unittest.TestCase):
+    def test_each_budget_holds(self):
+        """If this fails for the engine: details belong behind an empty line in the description, where guide(tool) finds them. If it fails for the libraries, even their shortest texts and
+        their arguments are too much together: the message names who takes how much. One tool that takes a sentence needs less than one with ten arguments"""
+        spent = {name: len(one.description) + len(json.dumps(one.input_schema, separators=(",", ":"))) for name, one in sent().items()}
+        ours = {name: many for name, many in spent.items() if name not in THEIRS}
+        self.assertLessEqual(sum(ours.values()), toolroom.ENGINE, sorted(ours.items(), key=lambda one: -one[1])[:8])
+        each = {}
+        for name, library in THEIRS.items():
+            each[library] = each.get(library, 0) + spent[name]
+        self.assertLessEqual(sum(each.values()), toolroom.LIBRARIES, f"Too long: {sorted(each.items(), key=lambda one: -one[1])}")
+        self.assertLessEqual(toolroom.ENGINE + toolroom.LIBRARIES, 56_000)
+
+    def test_a_short_text_says_what_for_and_what_it_needs(self):
+        lamp = tool("make_lamp", 'Hang up a lamp (oil, gas. or none): "a red one. Over the door", as you like. More of it, and more.', "what", "area")
+        self.assertEqual(toolroom.brief(lamp), 'Hang up a lamp (oil, gas. or none): "a red one. Over the door", as you like. Needs what, area. guide(\'make_lamp\') has the rest.')
+        self.assertLessEqual(len(toolroom.first_of("word " * 100)), toolroom.MOST + 1)
+        self.assertEqual(toolroom.first_of("Makes a lamp that shines at night; " + "and then on and on " * 20), "Makes a lamp that shines at night.")
+
+    def test_only_as_many_as_needed_are_shortened(self):
+        some = [tool("a", "It makes one. " + "x" * 300), tool("b", "It makes two. " + "x" * 600), tool("c", "It makes three. " + "x" * 900), tool("d", "Short.")]
+        before = [one.description for one in some]
+        self.assertEqual(toolroom.fitted(some, room=5000), {})
+        self.assertEqual([*toolroom.fitted(some, last={"c"}, room=1500)], ["b"])
+        self.assertEqual([one.description == text for one, text in zip(some, before)], [True, False, True, True])
+        self.assertEqual([*toolroom.fitted(some, last={"c"}, room=0)], ["a", "c"])  # what is short stays
+
+    def test_many_libraries_cost_little(self):
+        some = [tool(f"make_{n}", f"Make thing number {n} from a sentence. " + "All about it. " * 30, "what") for n in range(25)]
+        self.assertGreater(len(toolroom.fitted(some)), 9)
+        self.assertLess(sum(map(toolroom.cost, some)), toolroom.LIBRARIES)
+
+
+class Server(unittest.TestCase):
+    """The real tools, all as short as they can get"""
+    def setUp(self):
+        manager = aurora_mcp.mcp._tool_manager
+        self.known = {name: manager.get_tool(name) for name in THEIRS}
+        for one in self.known.values():
+            for patch in (mock.patch.object(one, "description", one.description), mock.patch.dict(one.meta["aurora"])):
+                patch.start()
+                self.addCleanup(patch.stop)
+        for patch in (mock.patch.dict(aurora_mcp.MORE), mock.patch.dict(aurora_mcp.untold), mock.patch.object(aurora_mcp.toolroom.fitted, "__defaults__", ((), 0))):
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.whole = {name: one.meta["aurora"].get("text", one.description) for name, one in self.known.items()}
+        for name, one in self.known.items():
+            one.description = self.whole[name]
+        aurora_mcp.untold.clear()
+        aurora_mcp.make_room()
+        self.words = {name: text.partition("\nMore: guide(")[0] for name, text in self.whole.items()}
+
+    def test_the_whole_text_is_one_step_away(self):
+        self.assertGreater(len(aurora_mcp.untold), 8)
+        for name in aurora_mcp.untold:
+            self.assertLess(len(self.known[name].description), len(self.whole[name]))
+            for need in self.known[name].parameters.get("required", ()):
+                self.assertIn(need, self.known[name].description)
+            self.assertIn(self.words[name], aurora_mcp.guide(name))
+
+    def test_a_wrong_call_brings_the_whole_text_once(self):
+        name = next(iter(aurora_mcp.untold))
+        call = lambda: asyncio.run(aurora_mcp.mcp._tool_manager.call_tool(name, {"no_such": 1}, mock.Mock()))
+        with self.assertRaises(ToolError) as first:
+            call()
+        self.assertIn(self.words[name], str(first.exception))
+        with self.assertRaises(ToolError) as second:
+            call()
+        self.assertNotIn(self.words[name], str(second.exception))
+
+    def test_a_local_agent_reads_whole_texts(self):
+        name = next(iter(aurora_mcp.untold))
+        self.assertEqual(toolbox.for_model(sent()[name])["function"]["description"][:60], self.whole[name][:60])
+        self.assertNotIn("has the rest", toolbox.for_model(sent()[name])["function"]["description"])
+
+
+if __name__ == "__main__":
+    unittest.main()

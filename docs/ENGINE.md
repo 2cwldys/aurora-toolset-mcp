@@ -31,8 +31,13 @@ doesn't name, tool texts that are too long, words that fit everything a user say
 | `rule` | A line that a local model hears in each talk. Only for tools that are always in front |
 | `needs` | `("sounds",)`: other libraries whose files it imports. They are opened first, and without them this one is left out |
 
-`@here.tool(...)` stands before each function that becomes a tool. Its first text is read by agents in every talk, so all tools together have a limit. What comes after an empty line is
+`@here.tool(...)` stands before each function that becomes a tool. Its first text is read by agents in every talk. What comes after an empty line is
 only given by `guide("make_lantern")`.
+
+**All libraries share one room for these texts** (`toolroom.py`), beside that of the engine's own tools. Nobody has to count: while the room is too full, the longest texts are sent short, as their
+first sentence, the arguments that the tool must have, and `guide('make_lantern') has the rest`. So let the first sentence say what the tool is for, in fewer than 170 characters, with
+its examples behind a colon. The whole text comes with `guide`, with the answer to the first wrong call, and always to local agents. Arguments are never shortened: a tool that takes one sentence costs
+less than one with ten arguments. `test_toolroom.py` measures both rooms and says which library takes how much.
 
 | Argument | What it is |
 |---|---|

@@ -107,6 +107,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `changes.py` | What is different in an area between two states: new, moved, changed, gone, in words and as marks for the page |
 | `phone.py` | Mobile mode: a picture after each save, and the page of pictures for the phone |
 | `settings.py` | What the user likes, kept in `settings.txt` |
+| `toolroom.py` | How much room the tools take in every talk: one for the engine, one for all libraries together, whose longest texts are sent short while it is too full |
 | `footprint.py` | The line in a comment that says which update and which library made something |
 | `palette.py` | The palettes' names, read from the game's files, which is instant |
 | `original.py` | Puts the copy into the user's module, after they tested it or with `dont_ask.txt` |
