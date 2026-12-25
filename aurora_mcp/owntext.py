@@ -44,10 +44,10 @@ def is_there(name):
 
 def read(name):
     """All texts of a .tlk, () if there is none"""
-    if (data := over.get(f"{str(name).lower()}.tlk")):
+    if name and (data := over.get(f"{str(name).lower()}.tlk")):
         return _taken(data)
-    path = path_of(name)
-    return _read(path, path.stat().st_mtime_ns) if name and path and path.is_file() else ()
+    path = path_of(name) if name else None
+    return _read(path, path.stat().st_mtime_ns) if path and path.is_file() else ()
 
 
 def text(name, number):
@@ -61,6 +61,27 @@ def text(name, number):
 
 def is_ours(name):
     return any(str(text) == MARK for text in read(name))
+
+
+def speechless(files, texts):
+    """The rows whose words nobody finds: -> {table: [rows]}. files: name -> contents, the tables of a hak. texts: all of the .tlk that the module uses, or its name.
+    A module has one .tlk, so a hak that was made for another one gives numbers without a text here, and the toolset stops at the first of them, such as for a class"""
+    texts, out = [*map(str, read(texts) if isinstance(texts, str) else texts)], {}
+    for name, data in files.items():
+        if not name.lower().endswith(".2da"):
+            continue
+        try:
+            rows = hakbox.Table(data).rows
+        except ValueError:
+            continue
+        lost = [n for n, row in enumerate(rows) if any(re.fullmatch(r"\d{8}", cell or "") and FIRST <= int(cell) < 2 * FIRST and not "".join(texts[int(cell) - FIRST:][:1]).strip() for cell in row)]
+        if lost:
+            out[name.lower()[:-4]] = lost
+    return out
+
+
+def where(lost):
+    return " and ".join(f"{table} (row {', '.join(map(str, rows[:3]))}{' and more' if len(rows) > 3 else ''})" for table, rows in lost.items())
 
 
 class Talk:

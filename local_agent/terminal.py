@@ -83,7 +83,7 @@ class Terminal(Screen):
         rows = []
         if self.doing:
             spent = int(time.time() - self.since)
-            left = f"{SPIN[int(time.time() * 10) % len(SPIN)]} {self.doing}"[:max(10, wide - 48)]
+            left = f"{SPIN[int(time.time() * 10) % len(SPIN)]} {self.doing}{f': {self.part}' if self.part else ''}"[:max(10, wide - 48)]
             rows.append(f"{GREEN}{left}{DIM}  {spent}s · Esc or Ctrl+Alt+End stops{PLAIN}")
         room = wide - 3
         start = 0
@@ -150,7 +150,7 @@ class Terminal(Screen):
     def status(self, doing=""):
         with self.lock:
             if doing != self.doing:
-                self.doing, self.since = doing, time.time()
+                self.doing, self.since, self.part = doing, time.time(), ""
         self.redraw()
 
     def _tick(self):

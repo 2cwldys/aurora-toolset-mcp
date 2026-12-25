@@ -76,7 +76,8 @@ MAKERS = Hook("shelf.MAKERS")  # of libraries that make something from a sentenc
 GIVERS = Hook("shelf.GIVERS", ("give", "before"))  # of libraries that know words about somebody for which the toolset has no field: see Giver
 PLANNERS = Hook("shelf.PLANNERS", ("rooms", "begun", "behind", "furnished", "fitted_out"))  # of a library that plans rooms from words and furnishes them: see Planner. The last one counts
 FOLK = Hook("shelf.FOLK", ("understood",))  # of a library that makes people from a sentence: see Folk. The last one counts
-LIVES = Hook("shelf.LIVES", ("lived", "unbarred"))  # of a library that lets people do something where they stand: see Life. The last one counts
+LIVES = Hook("shelf.LIVES", ("lived", "unbarred", "voiced"))  # of a library that lets people do something where they stand: see Life. The last one counts
+NEWS = Hook("shelf.NEWS")  # news() -> "", or one line for the agent about what goes on beside the talk: asked after each of its calls, so it is quick
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
 
@@ -91,6 +92,10 @@ class Tool(NamedTuple):
     sees: Callable | None = None   # sees(**what the tool gets) -> (its scene, title, [what to say]): what it would make, for preview; make_it then calls the tool
     means: Callable | None = None  # means(sentence, haks) -> whether preview shall take that one for this tool. Without it preview shows it only by its name and values
     in_hak: bool = False  # it only writes into a hak: make_it then brings that into the module
+    looks: Callable | bool = False  # True: it only looks, such as at a tileset, so a helper may use it, too, see drafts.py. looks(given) -> whether this call only tells something about the module:
+    # then it finds what is only shown so far, too. If not, it is shown first in any case, however little there is to see: for a tool that goes through what the user has made
+    beside: bool = False  # it only thinks or waits, for a local model or for somebody at work: other tools go on meanwhile, and it touches neither the module nor a window
+    without: str = ""  # why a local agent does without it
 
 
 class Person(NamedTuple):
@@ -184,6 +189,8 @@ class Life(NamedTuple):
     without: Callable   # without(line) -> the sentence without what somebody does
     lived: Callable     # lived(a jobs.Jobs of the open module, area, [Wish]) -> [what is told]: they get their places
     unbarred: Callable  # unbarred(a jobs.Jobs, *areas) -> [what is told]: these areas were just linked, so their doors lead somewhere
+    asked: Callable = lambda lines: (lines, "")  # asked(lines) -> (the lines without the words that people shall have something to say, for whom: "all" of the area, "new" ones only, or "")
+    voiced: Callable = lambda work, area, who, before: []  # voiced(a jobs.Jobs, area, that word, its .git before the call) -> [what is told]: who has no conversation gets one. All stand there already
 
 
 def life():
@@ -237,16 +244,16 @@ class Library:
         for pattern in (words, *(said for _, said, *_ in self.parts)):
             re.compile(pattern)
 
-    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False):
+    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False, looks=False, beside=False, without=""):
         def add(fn):
-            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak))
+            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak, looks, beside, without))
             return fn
         return add
 
     def sheet(self, tool):
         """What a client learns about the library with each of its tools"""
         return {"aurora": {"library": self.name, "version": self.version, "what": self.what, "words": self.words, "guides": [*self.guides], "always": tool.always, "parts": self.parts, "alive": self.alive,
-                           **{key: value for key, value in (("whole", tool.whole), ("doing", tool.doing), ("less", [*tool.less]), ("rule", self.rule)) if value}}}
+                           **{key: value for key, value in (("whole", tool.whole), ("doing", tool.doing), ("less", [*tool.less]), ("rule", self.rule), ("without", tool.without)) if value}}}
 
 
 def of(fn):

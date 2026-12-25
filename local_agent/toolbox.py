@@ -13,7 +13,7 @@ always: this tool is always in front. parts: what a wish may ask for, the words 
 at the end whether one of these or of the library's tools ran for it. rule: a line for what the model is told in each talk, only for tools that are always in front.
 alive: [what it adds to a place that the user only named, how], such as ["a quest", "make_quest, one sentence"]; the program offers it before such a place is finished.
 For this tool alone, if they are there: whole: it does a whole job, so no picture is needed after it. doing: what the user sees meanwhile, "Hangs up {what}". less: its arguments that a local
-model doesn't need.
+model doesn't need. without: why a local agent does without this tool; no model sees it.
 However many libraries there are, a small model gets no more than it can read: see FRONT and the others below. What doesn't fit is one step further away, never gone.
 """
 import difflib
@@ -111,7 +111,7 @@ def sheet_of(tool):
         words, parts, alive = "(?!)", [], ()
     return {"library": sheet["library"], "what": str(sheet.get("what") or ""), "words": words, "guides": tuple(map(str, sheet.get("guides") or ())), "always": sheet.get("always") is True, "parts": parts,
             "alive": alive if len(alive) == 2 else (), "whole": sheet.get("whole") is True, "doing": str(sheet.get("doing") or ""), "rule": str(sheet.get("rule") or ""),
-            "less": tuple(map(str, sheet.get("less") or ())), "text": str(sheet.get("text") or "")}
+            "less": tuple(map(str, sheet.get("less") or ())), "without": str(sheet.get("without") or ""), "text": str(sheet.get("text") or "")}
 
 
 def with_sheets(tools):
@@ -154,7 +154,7 @@ def undone(parts, said, did):
 class Toolbox:
     def __init__(self, tools):
         self.known_names = {tool.name for tool in tools}  # also those the program calls itself
-        self.every = {tool.name: tool for tool in tools if tool.name not in PROGRAM}
+        self.every = {tool.name: tool for tool in tools if tool.name not in PROGRAM and not sheet_of(tool).get("without")}
         self.all, self.parts, self.alive = with_sheets(self.every.values())  # with what the libraries say about themselves
         sheets = {name: sheet_of(tool) for name, tool in self.every.items()}
         self.whole, self.doing = {name for name, sheet in sheets.items() if sheet.get("whole")}, {name: sheet["doing"] for name, sheet in sheets.items() if sheet.get("doing")}

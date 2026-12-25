@@ -5,6 +5,7 @@ import math
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]  # the engine, and its library
@@ -14,6 +15,7 @@ from nwn.types import FileMagic
 
 import aurora_mcp
 import company
+import dialogs
 import doing
 import furniture
 import footprint
@@ -22,6 +24,7 @@ import living
 import people
 import shelf
 import space
+import speaking
 import test_furnishing as rooms_there
 import walk
 import whole
@@ -162,7 +165,60 @@ class Scripts(unittest.TestCase):
         self.assertTrue(all(len(line) < 90 and line.encode("cp1252") for lines in doing.LINES.values() for line in lines))
 
 
+class Speech(unittest.TestCase):
+    def test_who_shall_speak_is_heard(self):
+        for line in ("everybody has something to say", "They all have something to say.", "do their dialogue", "Do their dialogue and lines", "They talk.", "all of them speak to the player", "give everybody a line of their own", "Everyone has a few words to say when clicked"):
+            self.assertEqual(speaking.asked(["a cook in white", line]), (["a cook in white"], "all"), line)
+        for line, rest in (("two guards in red who talk to the player", "two guards in red"), ("a priest in white, with something to say", "a priest in white"), ("a sailor in blue, write their dialogue", "a sailor in blue")):
+            self.assertEqual(speaking.asked([line]), ([rest], "new"), line)
+        for line in ("four guests who sit at the table and talk with each other", "a king who says 'Hello'", "a scribe with a book of words", "a guard with a line of red paint", "a bard who gives a speech", "two nobles talking about the war"):
+            self.assertEqual(speaking.asked([line]), ([line], ""), line)
+
+    def test_words_suit_the_role(self):
+        for text, some in (("a sailor in blue", speaking.SHIP), ("Old Tom: a fat cook with a knife", speaking.WORDS["cook"]), ("a high priest in white", speaking.WORDS["priest"]), ("a wine server in green", speaking.WORDS["servant"]), ("", ""), ("a red dragon", "")):
+            self.assertEqual(speaking.words_for(text), some, text)
+        self.assertTrue({*doing.TRADES} - {"pet"} <= {*speaking.WORDS})
+        for pool in (*speaking.WORDS.values(), *(words for _, words in speaking.ROLES)):
+            self.assertTrue(len({*pool}) >= 4 and all(len(line) < 110 and line.encode("cp1252") and "*" not in line for line in pool))
+
+
 class Places(World):
+    def test_everybody_answers_and_not_all_the_same(self):
+        """A hall, a ship's crew, a temple: "do their dialogue" left all but the first few silent"""
+        for crowd in ((("ten servants", "commoner", 10, "Servant"), ("a cook", "commoner", 1, "Cook")), (("four sailors", "commoner", 4, "Sailor"), ("the captain", "guard", 1, "Captain")),
+                      (("three acolytes", "commoner", 3, "Acolyte"), ("a high priest", "noble", 1, "High Priest"), ("two pilgrims", "commoner", 2, "Pilgrim"))):
+            plan, area, *_ = self.hall()
+            self.settle(plan, area, *crowd)
+            work = SimpleNamespace(plan=lambda: plan, drv=plan.drv, brought=lambda plan, area: ["brought"])
+            kept, names = plan.drv.check.kept, lambda n: f"{crowd[n][3]}"
+            root, kind = load_gff(kept[f"{area}.git"])
+            for entry, name in zip(root["Creature List"], [title for _, _, many, title in crowd for _ in range(many)]):
+                entry["FirstName"] = whole.words(name)
+            root["Creature List"][0]["Conversation"] = gff.ResRef("own_talk")  # what somebody wrote stays
+            plan.kept(f"{area}.git", root, kind)
+            before = {name: data for name, data in kept.items() if name.endswith(".dlg")}
+            self.assertRegex(speaking.voiced(work, area, "", None)[0], r'^Silent when .*make_person\("everybody has something to say"')
+            self.assertEqual(speaking.voiced(work, area, "new", kept[f"{area}.git"]), ["Everybody there has something to say already."])  # all of them stood there before
+            told = speaking.voiced(work, area, "all")
+            self.assertEqual(told[-1], "brought")
+            there = load_gff(kept[f"{area}.git"])[0]["Creature List"]
+            says = [str(one["Conversation"]) for one in there]
+            self.assertTrue(all(says), says)
+            self.assertEqual(says[0], "own_talk")
+            spoken = {}
+            for one, talk in zip(there[1:], says[1:]):
+                (line,) = dialogs.lines_in(kept[f"{talk}.dlg"])
+                spoken.setdefault(next(iter(one["FirstName"].entries.values())), []).append(line["text"])
+            for name, lines in spoken.items():
+                self.assertGreaterEqual(len({*lines}), min(len(lines), 4), name)
+                self.assertTrue({*lines} <= {*speaking.words_for(name)}, name)
+            self.assertEqual(speaking.voiced(work, area, "all"), ["Everybody there has something to say already."])
+
+    def test_animals_and_enemies_stay_silent(self):
+        one = lambda **more: gff.Struct(4, XPosition=gff.Float(1), YPosition=gff.Float(1), **more)
+        rows = [one(Race=gff.Byte(8)), one(Race=gff.Byte(6), FactionID=gff.Word(1)), one(Race=gff.Byte(12), FactionID=gff.Word(2))]
+        self.assertEqual(speaking.silent({"a.git": living.packed(gff.Struct(0xFFFFFFFF, **{"Creature List": gff.List(rows)}), FileMagic(b"GIT "))}, "a"), [2])
+
     def test_a_king_and_his_guests(self):
         plan, area, layout, _ = self.hall()
         said = self.settle(plan, area, ("a king who sits on the throne", "noble", 1, "King"), ("the queen", "noble", 1, "Queen"), ("four noble guests who talk with each other", "noble", 4, "Guest"), ("two guards at the door", "guard", 2, "Guard"),
@@ -218,6 +274,16 @@ class Places(World):
         spots = [spot_of(entry) for entry, _ in self.people()]
         self.assertTrue(0.7 < far() < 1.6)
         self.assertLess(max(math.dist(a, b) for a in spots for b in spots), 6)
+
+    def test_words_before_a_known_thing_do_not_make_it_unknown(self):
+        """A local model wrote these: both knights stood at the door then, far from the king"""
+        plan, area, layout, _ = self.hall("a royal dining hall with two thrones")
+        said = self.settle(plan, area, ("the king sits on the main throne", "noble", 1, "King Arthur"), ("a knight who stands beside the king's throne", "guard", 1, "Sir Lancelot"), ("a knight who stands near the other throne", "guard", 1, "Sir Gawain"),
+                           ("a lady who stands near the big anvil", "noble", 1, "Lady"))
+        self.assertNotRegex(said, "no (?:main|king's|other) throne")
+        self.assertIn("no big anvil is there for Lady", said)  # what isn't there is still told
+        king, *knights = [spot_of(entry) for entry, _ in self.people()][:3]
+        self.assertTrue(all(math.dist(king, one) < 6 for one in knights), (king, knights))
 
     def test_without_a_throne_the_next_best_and_it_is_told(self):
         plan, area, layout, _ = self.hall("a plain tavern")
@@ -308,16 +374,6 @@ class Places(World):
         self.settle(plan, area, *living.there_already(plan.drv.check.kept, area, ["the noble sits on the throne"]))
         self.assertFalse(self.waypoints())
         self.assertEqual(str(self.people()[0][1]["AU_AT"]), first)
-
-    def test_what_somebody_wears_is_whole_in_the_area(self):
-        out = io.BytesIO()
-        gff.write(out, gff.Struct(0xFFFFFFFF, BaseItem=gff.Int(16), Comment=gff.CExoString("x"), PaletteID=gff.Byte(1), TemplateResRef=gff.ResRef("coat")), FileMagic(b"UTI "))
-        fields = gff.Struct(0xFFFFFFFF, Comment=gff.CExoString("x"), Tail=gff.Byte(2), Tag=gff.CExoString("A"), Equip_ItemList=gff.List([gff.Struct(2, EquippedRes=gff.ResRef("coat")), gff.Struct(16, EquippedRes=gff.ResRef("gone"))]),
-                            ItemList=gff.List([gff.Struct(0, InventoryRes=gff.ResRef("coat"), Repos_PosX=gff.Word(3))]))
-        made = living.as_placed(fields, {"coat.uti": out.getvalue()})
-        (worn,), (carried,) = made["Equip_ItemList"], made["ItemList"]  # one that isn't there is left out
-        self.assertEqual((worn.struct_id, int(worn["BaseItem"]), "EquippedRes" in worn, "Comment" in worn, float(worn["XPosition"])), (2, 16, False, False, -1.0))
-        self.assertEqual((int(carried["Repos_PosX"]), "InventoryRes" in carried, int(made["Tail_New"]), "Comment" in made), (3, False, 2, False))
 
     def test_before_the_throne_is_before_it(self):
         plan, area, layout, _ = self.hall()
@@ -489,6 +545,18 @@ class Calls(World):
         self.assertEqual((self.lines, self.lived, self.placed), (["a king with a scepter", "two guards", "a jester"], [(self.area, 3)], []))
         self.assertEqual((str(there["king"]["AU_DO"]), str(there["jester"]["AU_DO"]), len(self.root["Creature List"])), ("sit", "dance", 4))
         self.assertIn("King: sit on the throne", self.text)
+
+    def test_who_is_silent_is_told_and_one_line_mends_it(self):
+        self.plan.plan, self.plan.brought = lambda: self.plan, lambda *_: []
+        self.enterContext(mock.patch.object(aurora_mcp, "own_files", lambda: self.plan.drv.check.kept))  # as while it is only shown: these files change under the call
+        silent = 'Shall they speak? make_person("everybody has something to say", area='
+        self.call("a king with a scepter who sits on the throne\ntwo guards at the door\na jester who dances")
+        self.assertIn(silent, self.text)
+        self.call("everybody has something to say")
+        self.assertRegex(self.text, r"^A line for each who had none, when a player clicks on them: ")
+        self.assertEqual([str(one["Conversation"]) for one in self.root["Creature List"] if not str(one["Conversation"])], [])
+        self.call("a jester who dances, with something to say\na guard at the door")
+        self.assertEqual((self.lines[-2:], silent in self.text, all(str(one["Conversation"]) for one in self.root["Creature List"])), (["a jester", "a guard"], False, True))
 
     def test_numbers_behind_a_name_mean_those_who_stand_there(self):
         """"Guard 1: ..", "Guard 2: .." after two guards were made: a model that looked at its work made both once more"""

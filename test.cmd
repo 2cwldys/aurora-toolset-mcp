@@ -8,6 +8,9 @@ if not "%~1"=="" exit /b 0
 runtime\python.exe aurora_mcp\test_preview.py || exit /b 1
 runtime\python.exe aurora_mcp\test_switcher.py || exit /b 1
 runtime\python.exe aurora_mcp\test_rehearsal.py || exit /b 1
+runtime\python.exe aurora_mcp\test_progress.py || exit /b 1
+runtime\python.exe aurora_mcp\test_drafts.py || exit /b 1
+runtime\python.exe aurora_mcp\test_whole.py || exit /b 1
 runtime\python.exe aurora_mcp\test_phone.py || exit /b 1
 runtime\python.exe aurora_mcp\test_release.py || exit /b 1
 runtime\python.exe aurora_mcp\test_viewpoint.py || exit /b 1
@@ -27,7 +30,7 @@ runtime\python.exe aurora_mcp\test_bending.py || exit /b 1
 runtime\python.exe aurora_mcp\test_footprint.py || exit /b 1
 runtime\python.exe aurora_mcp\test_newmodule.py || exit /b 1
 runtime\python.exe aurora_mcp\test_parcel.py || exit /b 1
-runtime\python.exe aurora_mcp\test_bringing.py || exit /b 1
+runtime\python.exe aurora_mcp\test_takeover.py || exit /b 1
 runtime\python.exe aurora_mcp\test_store.py || exit /b 1
 runtime\python.exe aurora_mcp\test_linux.py || exit /b 1
 runtime\python.exe aurora_mcp\test_turns.py || exit /b 1

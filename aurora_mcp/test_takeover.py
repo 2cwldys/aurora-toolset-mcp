@@ -1,4 +1,4 @@
-"""Tests of bringing areas, people and scripts from another module: two made-up modules, without the game"""
+"""Tests of taking areas, people and scripts over from another module: two made-up modules, without the game"""
 import re
 import sys
 import tempfile
@@ -10,13 +10,13 @@ sys.path.insert(0, str(Path(__file__).parent))
 import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import gff
 
-import bringing
 import footprint
 import parcel
 import rulebook
 import store
+import takeover
 from creatures import text
-from module_check import load_gff, packed
+from module_check import load_gff, packed, with_variables
 from test_store import module
 
 NONE = 0xFFFFFFFF
@@ -71,6 +71,9 @@ def world():
     from terrain import Tileset
     from test_kept import MEADOW
     ground, made = Tileset(MEADOW.encode()), theirs()
+    fields, kind = load_gff(made["module.ifo"])
+    with_variables(fields, {"aurora_mcp": footprint.SIGN.decode()})
+    made["module.ifo"] = packed(fields, kind)  # the user's own work, so nobody has to be asked
     ground.file, ground.title, ground.haks, ground.usual["default"], ground.entries = "ttx01", "Meadow", (), "Grass", []
     plan = plans.Plan({}, (), lambda name: ground)
     for name in ("Old Mill", "Mill Cellar", "Yard"):
@@ -85,7 +88,7 @@ def world():
     return paper.World({**TABLES, "ttx01.set": MEADOW.encode()}, module={"bob.utc": file("UTC", FirstName=text("Bobby"), TemplateResRef=gff.ResRef("bob"))}, others={"Chapter9": made})
 
 
-class Brings(unittest.TestCase):
+class Takes(unittest.TestCase):
     def setUp(self):
         self.dir = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         (self.dir / "work").mkdir()
@@ -94,8 +97,8 @@ class Brings(unittest.TestCase):
         self.enterContext(mock.patch.object(store.palette, "game_text", lambda n: ""))
         self.enterContext(mock.patch.object(store, "places", lambda: [self.dir]))
         self.enterContext(mock.patch.multiple(rulebook, base=lambda: TABLES, shipped=lambda: TABLES))
-        self.enterContext(mock.patch.object(bringing.tilebook, "base", lambda: {"nw_gam2.utc": b""}))
-        self.enterContext(mock.patch.object(bringing.hakbox, "hak_folder", lambda: self.dir))
+        self.enterContext(mock.patch.object(takeover.tilebook, "base", lambda: {"nw_gam2.utc": b""}))
+        self.enterContext(mock.patch.object(takeover.hakbox, "hak_folder", lambda: self.dir))
         self.theirs = theirs()
         self.mine = {"module.ifo": file("IFO"), "repute.fac": sides(*USUAL), "home.are": file("ARE", Name=text("Home")), "home.git": file("GIT")}
         self.save()
@@ -104,9 +107,8 @@ class Brings(unittest.TestCase):
         module(self.dir / "Chapter9.mod", self.theirs)
         store.add("Chapter9")
 
-    def bring(self, what="Chapter9 > Old Mill"):
-        self.made = bringing.bring(what, self.mine)
-        self.said = "\n".join(self.made.said)
+    def bring(self, what="Chapter9 > Old Mill", again=False):
+        self.made, self.said = store.take(what, self.mine, [], again)
         return self.made.files
 
     def fields(self, name):
@@ -115,16 +117,16 @@ class Brings(unittest.TestCase):
     def test_an_area_comes_with_all_that_hangs_on_it(self):
         files = self.bring()
         self.assertEqual(sorted(files), ["bob.utc", "bob_talk.dlg", "inc_mill.nss", "mill.are", "mill.git", "mill_enter.ncs", "mill_enter.nss", "mill_next.ncs", "mill_next.nss"])
-        self.assertEqual((self.made.areas, self.made.compile), (["mill"], []))
-        self.assertIn("From Chapter9, with all that hangs on it: 9 files. ", self.said)
+        self.assertEqual((self.made.areas, self.made.loose), (["mill"], []))
+        self.assertIn("\n9 files: area: mill; ", self.said)
         self.assertEqual(self.fields("bob.utc")["FactionID"], 4)  # the millers were made from the defenders
-        self.assertIn("Factions that this module doesn't have: Millers became Defender.", self.said)
+        self.assertIn("Factions: 2 people of Millers join the defenders.", self.said)
         doors = self.fields("mill.git")["Door List"]
         self.assertEqual([(str(one["LinkedTo"]), one["LinkedToFlags"]) for one in doors], [("", 0), ("", 0)])
-        self.assertIn("These lead nowhere now, for what lies behind them stayed there: MILL_DOOR in Old Mill (it led to YARD_GATE); HATCH in Old Mill (it led to CELLAR_UP).", self.said)
-        self.assertIn("LOOK, scripts look for things that stayed there: mill_enter for WELL in Yard.", self.said)
-        self.assertIn("entries mill (The broken mill): make them in the Journal Editor", self.said)
-        self.assertIn("Whoever made Chapter9 is its author", self.said)
+        self.assertIn("what lies behind these doors stays there: MILL_DOOR in Old Mill led to YARD_GATE in Yard, HATCH in Old Mill led to CELLAR_UP in Mill Cellar.", self.said)
+        self.assertIn("Scripts look for things that don't come along: WELL (mill_enter.nss, line 3), in Yard.", self.said)
+        self.assertIn("written into the journal of this module: mill (The broken mill).", self.said)
+        self.assertIn("Tell the user: Chapter9 says nothing of itself, also not who made it.", self.said)
         self.assertNotIn("may look wrong", self.said)
 
     def test_areas_that_come_together_stay_linked(self):
@@ -133,7 +135,7 @@ class Brings(unittest.TestCase):
         self.assertEqual([str(one["LinkedTo"]) for one in self.fields("mill.git")["Door List"]], ["", "CELLAR_UP"])
         self.mine["home.git"] = file("GIT", **{"Door List": gff.List([standing("Cellar_Up")])})
         self.bring("Chapter9 > Old Mill, Mill Cellar")
-        self.assertIn("LOOK: doors lead to the tags CELLAR_UP, and this module has such tags already", self.said)
+        self.assertIn("LOOK, doors lead to the tags Cellar_Up, and this module has such tags already", self.said)
 
     def test_the_same_names_get_free_ones_everywhere(self):
         self.mine |= {"mill.are": file("ARE", Name=text("Mill of mine")), "mill.git": file("GIT"), "bob.utc": file("UTC", FirstName=text("Bobby")), "mill_next.nss": b"void main() { int n; }", "mill_next.ncs": b"NCS"}
@@ -150,8 +152,7 @@ class Brings(unittest.TestCase):
         self.assertIn(b'NEXT = "mill_nex2"', files["inc_mill.nss"])
         self.assertEqual({*parcel.strings_in(files["mill_enter.ncs"])}, {"mill_nex2", "bo2", "WELL"})
         self.assertEqual(len(files["mill_enter.ncs"]), len(self.theirs["mill_enter.ncs"]))  # nothing in it moved
-        self.assertIn("so these are called: ", self.said)
-        self.assertIn("bob now bo2", self.said)
+        self.assertIn("all that speaks of them follows: bob -> bo2, mill -> mil2, mill_next -> mill_nex2.", self.said)
 
     def test_what_speaks_of_another_name_gets_one_itself(self):
         self.bring()
@@ -160,26 +161,34 @@ class Brings(unittest.TestCase):
         files = self.bring()
         self.assertIn("bob_tal2.dlg", files)
         self.assertEqual(str(self.fields("bo2.utc")["Conversation"]), "bob_tal2")  # Bob himself was the same, but he says something else now
-        self.assertIn("Used as they are, for they are the same here: inc_mill; mill_next.", self.said)
+        self.assertIn("Here already, just the same: inc_mill.nss, mill_next.ncs, mill_next.nss.", self.said)
 
     def test_what_is_there_already_is_not_brought_twice(self):
         self.mine |= {one: data for one, data in self.bring().items()}
         fields, kind = load_gff(self.mine["bob.utc"])
         fields["PaletteID"] = gff.Byte(5)  # the toolset fills in what was missing
         self.mine["bob.utc"] = packed(fields, kind)
-        with self.assertRaisesRegex(ValueError, "All of it is in this module already, just as in Chapter9: .*Nothing was brought"):
-            self.bring()
+        self.assertEqual(self.bring(), {})
+        self.assertIn("Old Mill is there already, as mill. Once more, as a second one? Ask the user, then the same call with keep=true.", self.said)
+        self.assertEqual([*self.bring("Chapter9 > Old Mill, Mill Cellar")], ["cellar.are", "cellar.git"])
+        self.assertIn("Old Mill is there already, as mill.", self.said)
+        self.assertEqual(sorted(self.bring(again=True)), ["mil2.are", "mil2.git"])  # and who stands in there is the same Bob
+        self.assertIn("Here already, just the same: bob.utc, bob_talk.dlg", self.said)
+        self.assertEqual(self.bring("Chapter9 > mill_next.nss"), {})
+        self.assertIn("mill_next.nss is there already, as mill_next.", self.said)
 
     def test_what_came_under_another_name_is_known_the_next_time(self):
         self.mine |= {"mill.are": file("ARE", Name=text("Mill of mine")), "mill.git": file("GIT"), "bob.utc": file("UTC", FirstName=text("Bobby")), "bob_talk.dlg": file("DLG"), "mill_next.nss": b"void main() { int n; }", "mill_next.ncs": b"NCS"}
         self.mine |= self.bring()
-        with self.assertRaisesRegex(ValueError, "All of it is in this module already"):
-            self.bring()
+        self.assertEqual(self.bring(), {})
+        self.assertIn("Old Mill is there already, as mil2.", self.said)
         self.assertEqual([*self.bring("Chapter9 > Mill Cellar")], ["cellar.are", "cellar.git"])
         fields, kind = load_gff(self.mine["bo2.utc"])
         fields["FirstName"] = text("Robert")  # the user made him their own
         self.mine["bo2.utc"] = packed(fields, kind)
-        self.assertEqual([*self.bring("Chapter9 > bob.utc")], ["bo3.utc"])
+        self.assertEqual(self.bring("Chapter9 > bob.utc"), {})
+        self.assertIn("Robert is there already, as bo2.", self.said)
+        self.assertEqual([*self.bring("Chapter9 > bob.utc", again=True)], ["bo3.utc"])
 
     def test_a_script_that_means_two_things_is_compiled_anew(self):
         self.theirs["mill_enter.nss"] = ENTER.replace('GetObjectByTag("WELL")', 'GetObjectByTag("bob")').encode()
@@ -189,20 +198,20 @@ class Brings(unittest.TestCase):
         files = self.bring()
         self.assertIn(b'GetObjectByTag("bob")', files["mill_enter.nss"])
         self.assertIn(b'CREATURE, "bo2"', files["mill_enter.nss"])
-        self.assertEqual((self.made.compile, "mill_enter.ncs" in files), (["mill_enter"], False))
+        self.assertEqual((self.made.loose, "mill_enter.ncs" in files), (["mill_enter"], False))
 
     def test_a_text_that_nobody_understands_is_told(self):
         self.theirs["mill_enter.nss"] = ENTER.replace('GetObjectByTag("WELL")', 'Wake("bob")').encode()
         self.mine["bob.utc"] = file("UTC", FirstName=text("Bobby"))
         self.save()
         self.bring()
-        self.assertIn('LOOK, a script may mean something by its old name there: mill_enter, line 3: "bob".', self.said)
+        self.assertIn('whether they mean what has another name now, so look: mill_enter, line 3: "bob".', self.said)
 
     def test_without_its_text_a_script_can_not_be_changed(self):
         del self.theirs["mill_enter.nss"]
         self.mine["bob.utc"] = file("UTC", FirstName=text("Bobby"))
         self.save()
-        with self.assertRaisesRegex(ValueError, "The script mill_enter is there only compiled, and it names Bob, .*Nothing was brought"):
+        with self.assertRaisesRegex(ValueError, "The script mill_enter is there only compiled, and it names Bob, .*Nothing was taken"):
             self.bring()
         self.mine.pop("bob.utc")
         self.assertIn("mill_enter.ncs", self.bring())
@@ -210,14 +219,14 @@ class Brings(unittest.TestCase):
     def test_it_needs_its_ground_and_says_which_hak_has_it(self):
         self.theirs["mill.are"] = self.theirs["mill.are"].replace(b"ttx01", b"zzx01")
         self.save()
-        with self.assertRaisesRegex(ValueError, r"tileset zzx01, which this module doesn't have. It comes with their_things \(not installed\): ask the user, then add_haks.*Nothing was brought"):
+        with self.assertRaisesRegex(ValueError, r"tileset zzx01, which this module doesn't have. It comes with their_things \(not installed\): ask the user, then add_haks.*Nothing was taken"):
             self.bring()
 
     def test_rows_that_are_missing_here_are_told(self):
         self.theirs["mill.git"] = file("GIT", **{"Placeable List": gff.List([standing("BARREL", Appearance=gff.Dword(700))])})
         self.save()
         self.bring()
-        self.assertRegex(self.said, r"LOOK, some of it is otherwise or missing in this module's haks and may look wrong: row 700 of placeables \(for .*\)\. Its own module has these haks, too: their_things \(not installed\)")
+        self.assertRegex(self.said, r"LOOK, some of it is otherwise or missing in this module's haks and may look wrong: row 700 of placeables \(for .*\)\. That module has these haks, too: their_things \(not installed\)")
 
     def test_a_name_from_the_games_texts_becomes_a_text(self):
         self.theirs["mill.are"] = file("ARE", Name=gff.CExoLocString(62597, {}), Tileset=gff.ResRef("ttx01"))
@@ -233,11 +242,11 @@ class Brings(unittest.TestCase):
             placed = db.execute("select id from piece where at != '' and name = 'bob'").fetchone()[0]
         for one in (number, placed):
             self.assertIn("bob.utc", self.bring(f"[{one}]"))
-        for what, words in (("Old Mill", "In the store: Chapter9"), ("Chapter9", "Say what from where"), ("99999", "no piece 99999"), ("Chapter9 > Old Mil", "nothing called 'Old Mil'")):
+        for what, words in (("Old Mill", "Say from where: .*Chapter9"), ("Chapter9", "Say from where"), ("99999", "no piece 99999"), ("Chapter9 > Old Mil", "nothing called 'Old Mil'")):
             with self.assertRaisesRegex(ValueError, words):
                 self.bring(what)
         (self.dir / "Chapter9.mod").unlink()
-        with self.assertRaisesRegex(ValueError, "is gone.*Nothing was brought"):
+        with self.assertRaisesRegex(ValueError, "is gone.*Nothing was taken"):
             self.bring()
 
     def test_each_file_says_where_it_came_from_and_gets_no_line_of_ours(self):
@@ -248,9 +257,9 @@ class Brings(unittest.TestCase):
         self.assertEqual(footprint.from_module("bob.utc", files["bob.utc"], "Another", "bob"), files["bob.utc"])
 
     def test_names_are_free_and_as_long_as_before(self):
-        self.assertEqual([bringing.free(*one) for one in (("mill", ()), ("mill", {"mil2", "mil3"}), ("a", {"2"}))], ["mil2", "mil4", "3"])
-        many = {f"mil{one}" for one in bringing.LETTERS}
-        self.assertTrue(re.fullmatch(r"mi_\w", bringing.free("mill", many)))
+        self.assertEqual([takeover.free(*one) for one in (("mill", ()), ("mill", {"mil2", "mil3"}), ("a", {"2"}))], ["mil2", "mil4", "3"])
+        many = {f"mil{one}" for one in takeover.LETTERS}
+        self.assertTrue(re.fullmatch(r"mi_\w", takeover.free("mill", many)))
 
 
 if __name__ == "__main__":

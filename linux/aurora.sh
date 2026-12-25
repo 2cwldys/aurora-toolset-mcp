@@ -129,6 +129,9 @@ run_tests() {  # all of them, also after one that failed. With names only those
 		"$WINE" "$python" 'aurora_mcp\test_preview.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_switcher.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_rehearsal.py' || failed=1
+		"$WINE" "$python" 'aurora_mcp\test_progress.py' || failed=1
+		"$WINE" "$python" 'aurora_mcp\test_drafts.py' || failed=1
+		"$WINE" "$python" 'aurora_mcp\test_whole.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_phone.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_release.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_viewpoint.py' || failed=1
@@ -148,7 +151,7 @@ run_tests() {  # all of them, also after one that failed. With names only those
 		"$WINE" "$python" 'aurora_mcp\test_footprint.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_newmodule.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_parcel.py' || failed=1
-		"$WINE" "$python" 'aurora_mcp\test_bringing.py' || failed=1
+		"$WINE" "$python" 'aurora_mcp\test_takeover.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_store.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_linux.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_turns.py' || failed=1

@@ -29,6 +29,7 @@ import moods
 import ontop
 import palette
 import placed
+import progress
 import roomsense
 import shelf
 import stage
@@ -390,10 +391,11 @@ class Jobs:
         """What only the toolset's own windows do for creatures whose files were just brought in. later and ready: see drafted(), files: those of the module before. Without look nobody
         opens a window for who has no levels to climb and nothing left to set. go_on: if it fails for one of them, that is said, and the others get theirs -> as people()"""
         out, haks = [], self.haks()
-        for code, left, climb, puts, dyes in later:
+        for n, (code, left, climb, puts, dyes) in enumerate(later, 1):
             if left is None:
                 out.append((None, None))
                 continue
+            progress.say(f"Levels of {code}", n, len(later))
             now, told, kept = load_gff(self.drv.check.files()[f"{code}.utc"])[0], [], list(self.notes)
             goes_on = climb and {n: level for _, n, level in climb.levels} != {int(c["Class"]): int(c["ClassLevel"]) for c in now.get("ClassList", [])}
             self.seen = None
@@ -2297,6 +2299,7 @@ class Jobs:
         files = footprint.marked(files) if replace and ours else files
         folder.mkdir(parents=True, exist_ok=True)
         file = folder / "blueprints.erf"
+        progress.say(f"{len(files)} files go into the module at once" if len(files) > 1 else f"{next(iter(files), 'A file')} goes into the module")
         with file.open("wb") as handle, erf.Writer(handle, FileMagic(b"ERF ")) as out:
             for name, data in files.items():
                 out.add_file_data(name, data)
@@ -2464,8 +2467,9 @@ class Jobs:
         scripts = {name: changed.pop(name) for name in [*changed] if name[-4:] in (".nss", ".ncs")}  # the import knows only blueprints and areas
         areas = list(dict.fromkeys(name[:-4] for name in changed if name[-4:] in (".are", ".git")))
         files = {name: data for name, data in changed.items() if name[-4:] not in (".are", ".git", ".gic")}
+        find = whole.finder(after, tuple(plan.haks()))
         with footprint.by_the_last():
-            those = {area: footprint.marked(whole.area_files(after, area), again=not signed) for area in areas}  # last: what reads a file takes its line out
+            those = {area: footprint.marked(whole.area_files(after, area, find), again=not signed) for area in areas}  # last: what reads a file takes its line out
         new, old = ({area: made for area, made in those.items() if (f"{area}.are" in before) == known} for known in (False, True))
         if not self.drv.areas():
             start = plan.entry(areas[0])

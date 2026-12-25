@@ -1,0 +1,155 @@
+"""Tests: what people wear, chests hold and shops sell is whole in an area, for the toolset makes empty things of bare names. Needs no game."""
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import find_game  # noqa: E402,F401  must come before nwn.environ is used
+from nwn import erf, gff  # noqa: E402
+from nwn.types import FileMagic  # noqa: E402
+
+import copies  # noqa: E402
+import footprint  # noqa: E402
+import paper  # noqa: E402
+import whole  # noqa: E402
+from module_check import load_gff, packed, read_module  # noqa: E402
+
+NOBODY = 0xFFFFFFFF
+
+
+def item(code, base=16, **more):
+    return packed(gff.Struct(NOBODY, TemplateResRef=gff.ResRef(code), Tag=gff.CExoString(code.upper()), BaseItem=gff.Int(base), Comment=gff.CExoString("x"), PaletteID=gff.Byte(1), **more), FileMagic(b"UTI "))
+
+
+def worn(slot, code):
+    return gff.Struct(slot, EquippedRes=gff.ResRef(code))
+
+
+def kept(number, code, **more):
+    return gff.Struct(number, InventoryRes=gff.ResRef(code), Repos_PosX=gff.Word(number), Repos_Posy=gff.Word(0), **more)
+
+
+EMPTY = {"TemplateResRef": gff.ResRef(""), "BaseItem": gff.Int(0), "Tag": gff.CExoString("")}
+GUARD = {"TemplateResRef": gff.ResRef("guard"), "Tag": gff.CExoString("GUARD"), "Equip_ItemList": gff.List([worn(2, "coat"), worn(16, "blade"), worn(64, "nowhere")]),
+         "ItemList": gff.List([kept(0, "coat", Dropable=gff.Byte(1))])}
+CHEST = {"TemplateResRef": gff.ResRef("chest"), "Tag": gff.CExoString("CHEST"), "ItemList": gff.List([kept(0, "blade"), kept(1, "coat")])}
+SHOP = {"ResRef": gff.ResRef("shop"), "Tag": gff.CExoString("SHOP"), "StoreList": gff.List([gff.Struct(0, ItemList=gff.List([kept(0, "coat", Infinite=gff.Byte(1))])), gff.Struct(4)])}
+FILES = {"coat.uti": item("coat"), "blade.uti": item("blade", 1), "guard.utc": packed(gff.Struct(NOBODY, **GUARD), FileMagic(b"UTC ")), "chest.utp": packed(gff.Struct(NOBODY, **CHEST), FileMagic(b"UTP ")),
+         "shop.utm": packed(gff.Struct(NOBODY, **SHOP), FileMagic(b"UTM "))}
+
+
+def area(**lists):
+    """The .git of an area with these: creatures, placeables, stores"""
+    return packed(gff.Struct(NOBODY, **{name.replace("_", " "): gff.List([gff.Struct(whole.LISTS[name.replace("_", " ")], **one) for one in those]) for name, those in lists.items()}), FileMagic(b"GIT "))
+
+
+def all_there():
+    return area(Creature_List=[GUARD], Placeable_List=[CHEST], StoreList=[SHOP])
+
+
+class Whole(unittest.TestCase):
+    find = staticmethod(whole.finder(FILES))
+
+    def test_what_somebody_wears_is_whole_in_the_area(self):
+        made = whole.with_things(gff.Struct(4, **GUARD), self.find)
+        coat, blade = made["Equip_ItemList"]  # one that is nowhere is left out
+        self.assertEqual((coat.struct_id, int(coat["BaseItem"]), "EquippedRes" in coat, "Comment" in coat, "PaletteID" in coat, float(coat["XPosition"])), (2, 16, False, False, False, -1.0))
+        self.assertEqual((blade.struct_id, str(blade["TemplateResRef"])), (16, "blade"))
+        (carried,) = made["ItemList"]
+        self.assertEqual((int(carried["Repos_PosX"]), "InventoryRes" in carried, int(carried["Dropable"])), (0, False, 1))
+        placed = load_gff(whole.things(area(Creature_List=[{**GUARD, "Comment": gff.CExoString("x"), "Tail": gff.Byte(2)}]), None, self.find)[0])[0]["Creature List"][0]
+        self.assertEqual((int(placed["Tail_New"]), "Tail" in placed, "Comment" in placed, len(placed["Equip_ItemList"])), (2, False, False, 2))  # an older file calls it Tail
+
+    def test_chests_and_shops_too(self):
+        git, _ = whole.things(all_there(), None, self.find)
+        root = load_gff(git)[0]
+        self.assertEqual([str(one["TemplateResRef"]) for one in root["Placeable List"][0]["ItemList"]], ["blade", "coat"])
+        self.assertEqual([int(one["Repos_PosX"]) for one in root["Placeable List"][0]["ItemList"]], [0, 1])
+        first, last = root["StoreList"][0]["StoreList"]
+        self.assertEqual((str(first["ItemList"][0]["TemplateResRef"]), int(first["ItemList"][0]["Infinite"]), last.struct_id, "ItemList" in last), ("coat", 1, 4, False))
+        self.assertEqual(whole.lacking(root), [])
+
+    def test_without_a_finder_an_area_stays_as_it_is(self):
+        git, _ = whole.things(all_there())
+        self.assertEqual(str(load_gff(git)[0]["Creature List"][0]["Equip_ItemList"][0]["EquippedRes"]), "coat")
+
+    def test_what_is_whole_stays_as_it_is(self):
+        """A coat that somebody dyed by hand is no longer that of its blueprint"""
+        mine = gff.Struct(2, TemplateResRef=gff.ResRef("coat"), Tag=gff.CExoString("COAT"), BaseItem=gff.Int(16), Cloth1Color=gff.Byte(33))
+        data = area(Creature_List=[{**GUARD, "Equip_ItemList": gff.List([mine]), "ItemList": gff.List([])}])
+        self.assertEqual(whole.refilled(data, self.find), (data, []))
+        self.assertEqual(int(load_gff(whole.things(data, None, self.find)[0])[0]["Creature List"][0]["Equip_ItemList"][0]["Cloth1Color"]), 33)
+
+    def test_an_empty_thing_becomes_what_the_blueprint_has(self):
+        data = area(Creature_List=[{**GUARD, "Equip_ItemList": gff.List([gff.Struct(2, **EMPTY), gff.Struct(16, **EMPTY)])}],
+                    Placeable_List=[{**CHEST, "ItemList": gff.List([gff.Struct(0, **EMPTY), gff.Struct(1, **EMPTY)])}, {"TemplateResRef": gff.ResRef("unknown"), "ItemList": gff.List([gff.Struct(0, **EMPTY)])}])
+        made, who = whole.refilled(data, self.find)
+        root = load_gff(made)[0]
+        self.assertEqual(who, ["GUARD", "CHEST"])  # nobody knows what the third one had
+        self.assertEqual([(one.struct_id, str(one["TemplateResRef"])) for one in root["Creature List"][0]["Equip_ItemList"]], [(2, "coat"), (16, "blade")])
+        self.assertEqual([str(one["TemplateResRef"]) for one in root["Placeable List"][0]["ItemList"]], ["blade", "coat"])
+
+    def test_the_toolset_on_paper_empties_bare_names_like_the_real_one(self):
+        """So a tool that hands over bare names is caught by every test on paper"""
+        root = load_gff(paper.Module.opened(all_there()))[0]
+        self.assertEqual({len(whole.lacking(root)), *(int(one["BaseItem"]) for one in root["Creature List"][0]["Equip_ItemList"])}, {3, 0})
+        good = whole.things(all_there(), None, self.find)[0]
+        self.assertEqual(paper.Module.opened(good), good)
+
+
+class Made(unittest.TestCase):
+    def test_whoever_is_placed_in_a_wish_keeps_what_they_wear(self):
+        """From the wish to the finished module, with a toolset that makes empty things of bare names"""
+        import test_store
+        town = test_store.world()
+        named = {"FirstName": whole.words("Guard"), "Appearance_Type": gff.Word(6), "LastName": whole.words()}
+        town = town._replace(module={**town.module, **FILES, "guard.utc": packed(gff.Struct(NOBODY, **GUARD, **named), FileMagic(b"UTC "))})
+        with paper.opened(town, looks_first=True) as module:
+            paper.aurora_mcp.recipes.add(1, "", "Guard", [["place", {"area": "mill", "things": [{"kind": "creature", "what": "guard", "x": 5, "y": 5}]}]])
+            said = module.call("make_it", number=1, user_said="yes, make it")[0]
+            self.assertIn("creature Guard at (5, 5) m", said)
+            self.assertNotIn("not as planned", said)
+            guard = next(one for one in load_gff(module.files()["mill.git"])[0]["Creature List"] if str(one["TemplateResRef"]) == "guard")
+        self.assertEqual([(one.struct_id, str(one["TemplateResRef"])) for one in guard["Equip_ItemList"]], [(2, "coat"), (16, "blade")])
+
+
+class Opened(unittest.TestCase):
+    """A copy in which an earlier version left people without their clothes"""
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "hall_agent.mod"
+
+    def module(self, git, comment=""):
+        ground = packed(gff.Struct(NOBODY, Comments=gff.CExoString(comment)), FileMagic(b"ARE "))
+        info = packed(gff.Struct(NOBODY, Mod_Area_list=gff.List([gff.Struct(6, Area_Name=gff.ResRef("hall"))])), FileMagic(b"IFO "))
+        with self.path.open("wb") as handle, erf.Writer(handle, FileMagic(b"MOD ")) as pack:
+            for name, data in {**FILES, "hall.are": ground, "hall.git": git, "module.ifo": info}.items():
+                pack.add_file_data(name, data)
+
+    def test_who_lost_something_has_it_again_when_it_is_opened(self):
+        self.module(area(Creature_List=[{**GUARD, "Equip_ItemList": gff.List([gff.Struct(2, **EMPTY)])}]), f"A hall.\n{footprint.line()}")
+        said = copies.put_right(self.path, self.path.parent / "backups")
+        self.assertRegex(said, r"had got lost in hall_agent\.mod .* they have it again: GUARD in hall\.$")
+        coat, = load_gff(read_module(self.path)["hall.git"])[0]["Creature List"][0]["Equip_ItemList"]
+        self.assertEqual((coat.struct_id, str(coat["TemplateResRef"]), int(coat["BaseItem"])), (2, "coat", 16))
+        before = self.path.read_bytes()
+        self.assertEqual((copies.put_right(self.path, self.path.parent / "backups"), self.path.read_bytes() == before), ("", True))  # once is enough
+
+    def test_bare_names_are_filled_wherever_they_are(self):
+        self.module(all_there())
+        self.assertIn("GUARD, CHEST, SHOP in hall", copies.refill(self.path))
+
+    def test_the_areas_of_others_stay_as_they_are(self):
+        self.module(area(Creature_List=[{**GUARD, "Equip_ItemList": gff.List([gff.Struct(2, **EMPTY)]), "ItemList": gff.List([])}]), "A hall.")
+        before = self.path.read_bytes()
+        self.assertEqual((copies.refill(self.path), self.path.read_bytes() == before), ("", True))
+
+    def test_a_file_that_cannot_be_read_is_opened_as_before(self):
+        self.path.write_bytes(b"no module")
+        self.assertEqual(copies.put_right(self.path, self.path.parent / "backups"), "")
+
+
+if __name__ == "__main__":
+    unittest.main()

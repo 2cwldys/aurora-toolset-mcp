@@ -7,12 +7,19 @@ from nwn import erf, gff
 from nwn.types import FileMagic
 
 import content
-import store
+import filenames
+import palette
 from module_check import load_gff, read_module
 
 PARTS = {"utc": "creature", "uti": "item", "utp": "thing", "utd": "door", "uts": "sound", "ute": "encounter", "utm": "store", "utt": "trigger", "utw": "waypoint", "dlg": "talk"}
 CODE = ("nss", "ncs")
 BOUND = ("module.ifo", "repute.fac", "module.jrl", "creaturepalcus.itp")  # belong to one module only
+
+
+def title(data):
+    """What an area or a blueprint is called, as people see it"""
+    fields = load_gff(data)[0]
+    return " ".join(filter(None, (palette.spoken(fields.get(k)) for k in ("Name", "LocalizedName", "LocName", "FirstName", "LastName"))))
 
 
 def titles(files):
@@ -24,9 +31,7 @@ def titles(files):
             continue
         said = {name, stem}
         if kind in PARTS or kind == "are":
-            fields = load_gff(data)[0]
-            whole = " ".join(store.spoken(fields.get(k)) for k in ("Name", "LocalizedName", "LocName", "FirstName", "LastName"))
-            said.add(" ".join(whole.lower().split()))
+            said.add(title(data).lower())
         for one in said - {""}:
             out.setdefault(one, []).append(name)
     return out
@@ -62,10 +67,10 @@ class Named:
             self.stems.setdefault(name.rpartition(".")[0], []).append(name)
 
     def ties(self, name):
-        """As store.ties_of, for a script that has its text"""
+        """As filenames.ties_of, for a script that has its text"""
         if self.known is None:  # texts with a name are often written in another file than they are used in
-            self.known = {hit[2]: hit[3] for one, data in self.files.items() if one.endswith(".nss") for hit in store.TEXT.finditer(store.code_of(data)) if hit[1]}
-        return store.ties_of(store.code_of(self.files[name]), self.known)
+            self.known = filenames.constants(filenames.code_of(data) for one, data in self.files.items() if one.endswith(".nss"))
+        return filenames.ties_of(filenames.code_of(self.files[name]), self.known)
 
     def by(self, name):
         """[(name in small letters, how it is spoken of)] of all other files that this one means"""
@@ -119,9 +124,9 @@ def unsure(open_):
     return f" LOOK, scripts put these names together only when they run, so what they mean may be missing: {'; '.join(said[:6])}{f' and {len(said) - 6} more' if len(said) > 6 else ''}." if said else ""
 
 
-def write(name, names, files, haks=()):
+def write(name, names, files, haks=(), folder=None):
     """Writes the .erf -> what to say. One that is there is never replaced"""
-    path = content.destination("x.erf") / f"{Path(name).stem.lower()}.erf"
+    path = (folder or content.destination("x.erf")) / f"{Path(name).stem.lower()}.erf"
     if path.exists():
         raise ValueError(f"{path} is there already. Give another name. Nothing was written.")
     open_ = []

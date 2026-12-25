@@ -8,6 +8,12 @@ import struct
 import time
 from pathlib import Path
 
+import content
+import footprint
+import handover
+import whole
+from module_check import ModuleCheck
+
 KEEP = 10  # backups of a module: the latest lie close together, the older ones further apart
 OFTEN = 300  # seconds of work between two of them
 GFF = {2012: "are", 2014: "ifo", 2015: "bic", 2023: "git", 2025: "uti", 2027: "utc", 2029: "dlg", 2030: "itp", 2032: "utt", 2035: "uts", 2038: "fac", 2040: "ute", 2042: "utd", 2044: "utp", 2046: "gic",
@@ -74,6 +80,35 @@ def mend(module, backups):
     shutil.copy2(module, kept)
     shutil.copy2(last, module)
     return (f"{module.name} had been saved broken: {'; '.join(sorted(broken)[:6])}. It was put back to its last whole save, of {spoken(last.stat().st_mtime)}. The broken one lies in {kept}.")
+
+
+def refill(module):
+    """Before a module is opened: what people wear, a chest holds and a shop sells may be empty or only a name in an area that an earlier version of this program made, and the toolset would
+    leave it like that. It becomes what the blueprints have -> what was done, or """""
+    check, find, new, back = ModuleCheck(module), None, {}, {}
+    files = check.files()
+    for name, data in files.items():  # no area of anybody else has names, and to look closer is only worth it where we were at work
+        if name.endswith(".git") and (b"EquippedRes" in data or b"InventoryRes" in data or footprint.SIGN in files.get(f"{name[:-4]}.are", b"")):
+            find = find or whole.finder(files, tuple(content.in_module(check)[0]))
+            made, who = whole.refilled(data, find)
+            if who:
+                new[name], back[name[:-4]] = made, who
+    if not new:
+        return ""
+    handover.into_module(module, new)
+    told = "; ".join(f"{', '.join(dict.fromkeys(who[:12]))}{f' and {len(who) - 12} more' if len(who) > 12 else ''} in {area}" for area, who in back.items())
+    return f"What these wear, carry or hold had got lost in {module.name} through a fault in an earlier version of this program, and they have it again: {told}."
+
+
+def put_right(module, backups):
+    """All that is done to a copy before the toolset opens it -> what is to be told, or """""
+    said = mend(module, backups)
+    if flaws(module):
+        return said
+    try:
+        return " ".join(filter(None, (said, refill(module))))
+    except (OSError, RuntimeError, ValueError, KeyError, struct.error):  # it can be opened as it is, as before
+        return said
 
 
 # ---- whole or broken ------------------------------------------------------------------------------------------------

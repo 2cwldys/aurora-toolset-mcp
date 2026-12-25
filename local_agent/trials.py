@@ -273,6 +273,7 @@ TRIALS = {
             ("the king", lambda old, new: bool(new.who("king"))),
             ("a crown on his head", lambda old, new: any(head_of(one["fields"]) >= 200 for one in new.who("king"))),
             ("in a robe", lambda old, new: any("robe" in one["worn"].get(CHEST, "") for one in new.who("king")))])],
+    # One call of grade is enough for each of these two
     # Wishes that no tool has a word for: they need several parts, chosen by whoever builds
     "lighthouse": [("a haunted lighthouse keeper's cottage", [
         ("a room inside", lambda old, new: any(map(new.inside, new.areas))),

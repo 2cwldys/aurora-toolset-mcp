@@ -4,8 +4,10 @@ call: make_rule(what="a storm knight: a class like a fighter with lightning powe
 also: shown first, and made after a yes
 shows: rules make_rule
 accepted: after update 115, 2026-12-25, 17505f4d: the first one
+accepted: after update 160, 2026-12-25, 7178306e: the first line names the hak that was written into
 ---
 said 1
+  - Written into my_things.hak.
   - Made the class Storm Knight: row 43 of classes.2da, begun as Fighter.
   - Storm Knights follow a calling of their own, with powers such as Storm Touch, Storm Skin, Storm Weapon.
   - Hit Die: d10

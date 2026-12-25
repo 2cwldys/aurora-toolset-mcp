@@ -14,6 +14,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import NamedTuple
 
+import progress
+
 try:
     import msvcrt
 
@@ -127,8 +129,8 @@ def turn(kind, who, say=None, patience=3600):
             names = ", ".join(one.stem[9:] for one in before)
             if time.monotonic() - began > patience:
                 raise TimeoutError(f"This computer is busy with other {kind}: {names}. Nothing was started. Try again in a few minutes")
-            if say and not told:
-                say(f"Waiting for a place. In front: {names}")
+            if not told:
+                (say or progress.say)(f"Waiting for a place. In front: {names}")
             told = True
             time.sleep(0.5)
         mine.turn = True
@@ -219,6 +221,7 @@ def inside(env=None):
 def run(command, who, timeout=900, folder=None, kind=BIG, patience=600):
     """Like subprocess.run with its output as text, in its turn and within its limit. Its time only counts from when it begins. waited: its seconds in line"""
     with turn(kind, who, patience=patience) as waited:
+        progress.say(who)
         with subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
                               creationflags=NO_WINDOW | (LATER if NO_WINDOW else 0), env=inside(), cwd=folder) as process:
             cap(process, limits(kind).percent)

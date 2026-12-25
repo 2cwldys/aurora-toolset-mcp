@@ -4,8 +4,10 @@ call: make_rule(what="Ice Burst: a ball of blue fire, wizard 3, 5d6 cold damage 
 also: shown first, and made after a yes
 shows: rules make_rule
 accepted: after update 115, 2026-12-25, cdf3b239: the first one
+accepted: after update 160, 2026-12-25, 45078af1: the first line names the hak that was written into
 ---
 said 1
+  - Written into my_things.hak.
   - Made the spell Ice Burst: row 4 of spells.2da, script sp_ice_burst, scroll sc_ice_burst.
   - Caster Level(s): Wizard / Sorcerer 3
   - Innate Level: 3

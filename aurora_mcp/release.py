@@ -160,8 +160,8 @@ def own_texts(data):
 
 
 def from_others(files):
-    """{module: how many files came from it}, by the note that each of them keeps, see bringing.py"""
-    return Counter(one[0] for data in files.values() if (one := footprint.origin(data)))
+    """{module: how many files came from it}, by the note that each of them keeps, see takeover.py"""
+    return Counter(one for data in files.values() if (one := footprint.of_others(data)))
 
 
 def private(files):

@@ -93,6 +93,7 @@ const lines = {
   did: (one) => { // what became of the step
     const step = steps?.now;
     if (!step) return;
+    step.querySelector('.far')?.remove();
     const [, ...asides] = step.children;
     step.className = `step ${one.fine ? 'fine' : 'failed'}`;
     const line = make('summary', '', step.words, one.took ? make('time', '', seconds(one.took)) : null);
@@ -157,7 +158,7 @@ scroll.onscroll = () => { near = scroll.scrollHeight - scroll.scrollTop - scroll
 $('down').onclick = () => { near = true; scroll.scrollTo({ top: scroll.scrollHeight, behavior: 'smooth' }); };
 
 // ---- how it is right now ---------------------------------------------------------------------------
-let since = 0, doing = '';
+let since = 0, doing = '', part = null; // part: how far a long step is
 const invite = () => { words.placeholder = open ? open.else : doing ? 'Add or change something' : 'What shall I build?'; called(); };
 
 // the name of the page is seen where the window is not: a question waits, or the work is done
@@ -169,8 +170,18 @@ function works() { // a step that runs says itself what is done, and needs no se
   $('doing').hidden = !doing || steps?.now?.words === doing;
   $('doing').querySelector('.what').textContent = doing;
   $('stop').hidden = !doing;
+  far();
   invite();
   clock();
+}
+
+function far() { // below the step that runs
+  document.querySelector('.far')?.remove();
+  if (!doing || !part?.text) return;
+  const bar = part.total ? make('progress') : null;
+  if (bar) Object.assign(bar, { max: part.total, value: part.done });
+  (steps?.now ?? $('doing')).append(make('p', 'far', bar, bar ? make('b', '', `${part.done} of ${part.total}`) : null, make('span', '', part.text)));
+  follow();
 }
 
 const states = {
@@ -182,6 +193,7 @@ const states = {
     $('share').value = what.share ?? 0;
     works();
   },
+  far: (what) => { part = what; far(); },
   model: (what) => { $('model').textContent = what.name; $('model').hidden = !what.name; },
   memory: (what) => {
     $('memory').hidden = !what.all;

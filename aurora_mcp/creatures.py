@@ -19,6 +19,7 @@ TEXTS = {"firstname": "FirstName", "lastname": "LastName", "description": "Descr
 WORDS = {"tag": "Tag", "subrace": "Subrace", "deity": "Deity", "comment": "Comment", "comments": "Comment"}
 SCORES = {name.lower(): key for key, name in levels.SCORES.items()}
 SIDES = {f"{side}{part}": f"BodyPart_{side[0].upper()}{field}" for side in ("left", "right") for part, field in (("bicep", "Bicep"), ("forearm", "FArm"), ("hand", "Hand"), ("thigh", "Thigh"), ("shin", "Shin"), ("shoulder", "Shoul"))}
+PEOPLE = range(38, 46)  # the numbers of the folders under NPCs: the seven races in the order of their table, and Other
 PARTS = {"head": "Appearance_Head", "neck": "BodyPart_Neck", "torso": "BodyPart_Torso", "belt": "BodyPart_Belt", "pelvis": "BodyPart_Pelvis", **SIDES, "leftfoot": "BodyPart_LFoot", "rightfoot": "ArmorPart_RFoot"}
 NAKED = {field: 0 if re.search("Belt|Shoul", field) else 1 for field in PARTS.values()}  # what the toolset writes for a body made of parts
 DYES = {"Skin": "Color_Skin", "Hair": "Color_Hair", "Tattoo 1": "Color_Tattoo1", "Tattoo 2": "Color_Tattoo2"}
@@ -120,6 +121,12 @@ def born_with(race, rules):
     return [int(row["FeatIndex"]) for row in rules.rows(table) if str(row.get("FeatIndex")).isdigit()] if table else []
 
 
+def at_home(fields):
+    """Puts the blueprint of somebody among their own people in the palette, and those of any other race under Other. Who isn't under NPCs stays where they are"""
+    if int(fields.get("PaletteID", 0)) in PEOPLE:
+        fields["PaletteID"] = gff.Byte(PEOPLE[min(int(fields["Race"]), 7)])
+
+
 def written(fields, kind, code, values, climb, puts, items, files, haks=()):
     """-> (the file, {setting: value} that only the toolset's window can do). fields: of the blueprint it begins with; climb: the plan for its levels or None;
     puts: {slot: file name of an item or None}, items: gives the fields of an item by its file name"""
@@ -162,6 +169,8 @@ def written(fields, kind, code, values, climb, puts, items, files, haks=()):
             old, new = born_with(int(now.get("Race", 6)), rules), born_with(race, rules)
             known = [f for f in known if f not in old or f in new] + [f for f in new if f not in known]
             fields["Race"] = gff.Byte(race)
+            if not any(plain(other) in ("category", "palettecategory") for other in values):
+                at_home(fields)
         elif key == "gender":
             fields["Gender"] = gff.Byte(["male", "female", "both", "other", "none"].index(str(value).strip().lower()))
         elif key == "phenotype":

@@ -44,7 +44,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `levels.py` | Classes in words: what a class asks for, and the levels before it |
 | `rules.py`, `owntext.py` | What `make_rule` makes, all lines together, and its names and texts in a .tlk of its own |
 | `parcel.py` | Parts of a module as an .erf, with all that belongs to them, also what their scripts name |
-| `bringing.py` | Parts of another module for the open one: free names, factions, doors, haks, and what can't come along |
+| `takeover.py` | Parts of another module for the open one: whose they are, free names, factions, doors, haks, and what can't come along |
 | `land.py` | Plans ground, heights and roads from the tileset's own tiles, before anything is clicked |
 | `growing.py` | A finished area made larger or smaller, with all that is in it |
 | `moods.py` | Light, fog, weather, sky, music and sounds of an area from words, and which tiles are lit |
@@ -54,7 +54,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `scripts/` | The three scripts for it, as source and compiled in the toolset |
 | `space.py` | How deep a room is: its floor, walls, front, tabletops and seats, read from the models of its tiles |
 | `ontop.py` | Small things stand on something: which table somebody has before them, and where on it there is still room |
-| `whole.py`, `handover.py` | Writes a planned area as the toolset would, and hands it over to the open toolset |
+| `whole.py`, `handover.py` | Writes a planned area as the toolset would, with all that people wear and chests hold, and hands it over to the open toolset |
 | `tilebook.py` | What an existing tileset holds, with the names of its palette, its pictures and the original areas made with it |
 | `tilesense.py` | What each tile shows, drawings of tiles, plans and areas, and the look over a finished area |
 | `hakbox.py` | Reads haks and 2da tables, and writes haks of our own |
@@ -102,6 +102,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `doll.py` | Puts a person together as the game does: body, head, armor, robe, weapons, wings |
 | `plans.py` | An area that exists only as a plan, laid out by the same rules as in the toolset |
 | `rehearsal.py` | A wish that is only shown so far: its steps, the module as it would be after them, and what in it nobody has seen yet |
+| `drafts.py` | Helpers that draft beside the user's agent, such as a local model that does a part of a wish, and whose turn it is with the module |
+| `progress.py` | How far a long step is: who waits for it sees that in their window |
 | `tryout.py` | What a tool would put into a hak, for a preview |
 | `browser.py`, `pageserver.py` | Starts the page and hears what is said on it; its server for computers without Node.js |
 | `switcher.py` | The list of all that the open module has, for the page: what it holds, a click that draws, and the small pictures |
@@ -143,6 +145,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_layers.py`, `test_shelf.py` | The engine imports no library, and each library on the shelf is whole. A library's own tests lie in its folder, such as `libraries/nwnx/test_nwnx.py` |
 | `test_linux.py` | Tests of all that runs on Linux |
 | `test_rehearsal.py` | Tests of what is shown first: one preview for a whole wish, the yes, steps that fail, a wish that is changed or dropped |
+| `test_progress.py`, `test_drafts.py` | Tests of how far a long step is, and of helpers: they only draft, and reach neither the module nor a window |
+| `test_whole.py` | Tests of finished areas: what people wear, chests hold and shops sell arrives whole, from the wish to the module |
 | `test_harness.py`, `test_preview.py`, `test_switcher.py`, `test_phone.py`, `test_release.py` | Tests with a pretend toolset, of the preview and its list of all there is, of mobile mode with a pretend browser, and of releases with a pretend game folder |
 
 `workflow_harness\` finds here what would turn GitHub's checks red: `harness.py` runs them all and waits for GitHub's, `what_changed.py` skips those of which nothing changed, `as_github.py` hides the game and gives the names of Linux, `causes.py` knows what each error means.
@@ -248,14 +252,16 @@ A plan uses the same code as the toolset jobs, only that nothing is clicked: `pl
 
 **Nothing new without a look.** No agent has to think of the preview. Before a tool that makes something new does its work, `shown_first` in `aurora_mcp.py` lets it do that on a stage: another session, whose module
 is the real one as it would be after the wish so far, all in memory (`rehearsal.py`). What came of it is compared with before. A new look, another ground, a new area or more than three things are worth a picture;
-less than that is done at once. The call joins the wish, and the answer says SHOWN ONLY.
+less than that is done at once. Only what comes out of another module (`store`) and what goes through the work of the user (`grade`) is always shown first. The call joins the wish, and the answer says SHOWN ONLY.
+What belongs to somebody else needs a yes even from who wants no previews, once for each source. The store keeps it, with their words and the day.
 
 The next tool finds that stage, so "a goblet next to the king" works though the king stands nowhere yet, and `review_area` or `verify_creature` look at the module as it would be. What only the toolset's
 windows can do says so on the stage and waits for the yes.
 
 After the yes `make_it` brings the files of the stage into the module, all of them with one import (`at_once` in `aurora_mcp.py`, `Jobs.brought` in `jobs.py`). So what is made is what was shown. Then the
-toolset's windows do what only they can: levels, templates and hit points, and people who stand there already get what came of it. A step that writes into a hak, or needs a window for all it does, is done by
-itself, in its place among the others. If the module changed meanwhile, the steps are planned once more on what is there now. If the import does nothing, all of it is made step by step, as the tools do it
+toolset's windows do what only they can: levels, templates and hit points, and people who stand there already get what came of it. What the steps want in the hak (a crown is a new head) is
+written there before that import, once for all of them, since the toolset has to open the module anew for it. A step that needs a window for all it does, or the module closed, is done by itself, in its
+place among the others, and so are the steps of a wish that writes into two haks. If the module or the hak changed meanwhile, the steps are planned once more on what is there now. If the import does nothing, all of it is made step by step, as the tools do it
 without a preview.
 
 `make_it` needs the user's yes: the page's button writes it down with the preview, and words from the chat come along as `user_said`. The local agent's

@@ -1,0 +1,79 @@
+# Three chests get loot for a party of level 5: one the best, and nothing dearer than that level allows
+world: test_levels.world
+call: new_area(name="Green", tileset="tmead", width=12, height=2)
+call: place(area="Green", things=[{"what": "Chest", "x": 8, "y": 8}, {"what": "Chest", "x": 100, "y": 5}, {"what": "Chest", "x": 110, "y": 12}])
+call: grade(area="Green", what="make the loot fit for a level 5 party, fill it again after 20 minutes")
+call: grade(area="Green", what="does it fit level 5?")
+also: shown first, and made after a yes
+shows: levels grade, rooms shelf.PLANNERS
+accepted: after update 160, 2026-12-25, b60c05b8: the first one
+---
+said 1
+  - Made and saved: green (Green), tmead, 12 x 2 tiles
+  - Players begin in Green at 60.0, 10.0, looking west
+said 2
+  - OK: placeable Chest at (8, 8) m
+  - OK: placeable Chest at (100, 5) m
+  - OK: placeable Chest at (110, 12) m
+said 3
+  - Green for level 5:
+  - - Chest at 8, 8: best: 1 of the best list, up to 30 gold, again after 20 minutes
+  - - Chest at 110, 12: good: 1 of the good list, up to 15 gold, again after 20 minutes
+  - - Chest at 100, 5: common: 1 of the common list, up to 5 gold, again after 20 minutes
+  - The lists: common pot_45 gem_45 pot_20 gem_20 ...; good swo_420 rin_370 gem_395 pot_320 arm_420 ...; best swo_470 arm_495 rin_495 gem_445 pot_470 .... All containers together: things worth about 853 gold
+said 4
+  - Green: nobody there fights the player. Measured for 4 players of level 5:
+  - - Chest at 8, 8: best loot for level 5, 1 of 8 things worth 445 to 495
+  - - Chest at 100, 5: common loot for level 5, 1 of 4 things worth 20 to 45
+  - - Chest at 110, 12: good loot for level 5, 1 of 12 things worth 120 to 420
+  - Nothing there is out of line with that level.
+module
+  au_loot.nss: 35 lines
+    | string Drawn(string sList)
+    | {
+    |     int nMany = 1;
+    |     int nAt = FindSubString(sList, " ");
+    |     while (nAt >= 0)
+    |     {
+    |         nMany++;
+    |         nAt = FindSubString(sList, " ", nAt + 1);
+    |     }
+    |     int nFrom = 0;
+    |     int n;
+    |     for (n = Random(nMany); n > 0; n--) nFrom = FindSubString(sList, " ", nFrom) + 1;
+    |     int nTo = FindSubString(sList, " ", nFrom);
+    |     if (nTo < 0) nTo = GetStringLength(sList);
+    |     return GetSubString(sList, nFrom, nTo - nFrom);
+    | }
+    | void main()
+    | {
+    |     object oSelf = OBJECT_SELF;
+    |     if (GetLocalInt(oSelf, "AU_LOOT_FULL")) return;
+    |     SetLocalInt(oSelf, "AU_LOOT_FULL", TRUE);
+    |     int nAgain = GetLocalInt(oSelf, "AU_LOOT_AGAIN");
+    |     if (nAgain > 0) DelayCommand(IntToFloat(nAgain), DeleteLocalInt(oSelf, "AU_LOOT_FULL"));
+    |     if (GetLocalInt(oSelf, "AU_LOOT_WAS") && GetIsObjectValid(GetFirstItemInInventory(oSelf))) return;
+    |     SetLocalInt(oSelf, "AU_LOOT_WAS", TRUE);
+    |     string sKind = GetStringUpperCase(GetLocalString(oSelf, "AU_LOOT"));
+    |     int n;
+    |     for (n = GetLocalInt(oSelf, "AU_LOOT_MANY"); n > 0; n--)
+    |     {
+    |         CreateItemOnObject(Drawn(GetLocalString(GetArea(oSelf), "AU_LOOT_" + sKind)), oSelf);
+    |         if (sKind == "BEST") sKind = "GOOD";
+    |     }
+    |     int nGold = GetLocalInt(oSelf, "AU_LOOT_GOLD");
+    |     if (nGold > 0) CreateItemOnObject("nw_it_gold001", oSelf, nGold / 2 + Random(nGold / 2 + 1));
+    | }
+  green.are: "Green", tileset tmead, 12 x 2 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
+    tiles, north on top: number/turns^height
+      | 0/2 0/0 0/0 0/0 0/1 0/0 0/1 0/3 0/3 0/1 0/2 0/3
+      | 0/0 0/0 0/1 0/2 0/1 0/2 0/2 0/1 0/0 0/3 0/3 0/3
+    lights: a is 0 0 0 0
+  green.git
+    placeable plc_chest1: at 8.0 8.0, 0°, OnDeath au_loot, OnOpen au_loot
+      VarTable: AU_LEVEL 5, AU_LOOT best, AU_LOOT_AGAIN 1200, AU_LOOT_GOLD 30, AU_LOOT_MANY 1
+    placeable plc_chest1: at 100.0 5.0, 0°, OnDeath au_loot, OnOpen au_loot
+      VarTable: AU_LEVEL 5, AU_LOOT common, AU_LOOT_AGAIN 1200, AU_LOOT_GOLD 5, AU_LOOT_MANY 1
+    placeable plc_chest1: at 110.0 12.0, 0°, OnDeath au_loot, OnOpen au_loot
+      VarTable: AU_LEVEL 5, AU_LOOT good, AU_LOOT_AGAIN 1200, AU_LOOT_GOLD 15, AU_LOOT_MANY 1
+  module.ifo: Mod_Entry_Area green, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 60.00, Mod_Entry_Y 10.00

@@ -3,8 +3,11 @@ A .hak is a box of files: tilesets, models, pictures, tables. A .2da is a table 
 **How do others do it?** `store("add", "Chapter1")` puts a module, hak, .erf, .tlk or .2da into an index, by its name, file or folder, without opening it: a large one takes seconds.
 `store("look", "lever opens door")` finds scripts, doors, conversations, tables and areas by words, and `store("look", "1148")` opens one by its number: a door names its scripts, what they
 do, and where each of their variables is set and read. `store("clear", "everything")` when the user wants it empty; the files themselves stay.
-`store("bring", "Chapter1 > Old Mill, Bob")` or `store("bring", "1148")` brings areas, people, things and scripts of another module into this one, with all that hangs on them. It is shown first, and a wish goes
-on with it. Read the lines that begin with LOOK. Always tell the user whose work it is: before they publish the module, they ask its maker.
+**Taking over:** `store("take", "Chapter1 > Old Mill")` brings areas, people, things or scripts, also several ("Chapter1 > Old Mill, Bob") or a number, with all they need: blueprints, scripts and
+what they include, conversations. It is shown first, as anything new, and says whose it is, which names are taken here and get new ones, and what stays behind: doors into other areas, variables
+that others set, quests. Tell the user all of that before they say yes, whose it is above all: before they publish the module, they ask its maker. What you place or link next joins the same preview.
+Taking from somebody else's work needs one yes for each source, also in fast mode; it is kept until that is cleared from the store. A tileset that is missing is named: `add_haks` first. What was
+taken before is only named: `keep=true` brings it once more, as a second one, if the user wants that. `store("give", "Old Mill")` keeps an area of this module in the store for the next one.
 **Which version counts:** the highest hak of the module that has the file, else the game's own. A table is always taken whole: two haks that
 both have `appearance.2da` don't add up, the lower one is simply ignored. That is the usual reason for missing or wrong looking things. `merge_2da` fixes it.
 

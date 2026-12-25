@@ -207,6 +207,8 @@ class Window(Screen):
         self.tells("step", text=text)
 
     def did(self, fine, text):
+        if self.part:
+            self.far("")
         self.tells("did", fine=fine, took=round(time.time() - self.began_step, 1), text=text[:TEXT])
 
     def picture(self, data, about):
@@ -226,7 +228,13 @@ class Window(Screen):
         with self.lock:
             if doing != self.doing:
                 self.doing, self.since = doing, time.time()
+                if self.part:
+                    self.far("")
         self.story.now("doing", text=doing, since=self.since)
+
+    def far(self, words, done=0, total=0):
+        super().far(words, done, total)
+        self.story.now("far", text=words, done=done, total=total)
 
     def redraw(self):
         """A page draws itself"""

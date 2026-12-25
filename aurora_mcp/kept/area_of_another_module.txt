@@ -1,22 +1,23 @@
 # Two areas of another module with all that hangs on them, beside somebody who has the same name here
-world: test_bringing.world
+world: test_takeover.world
 call: store(do="add", what="Chapter9")
-call: store(do="bring", what="Chapter9 > Old Mill, Mill Cellar")
+call: store(do="take", what="Chapter9 > Old Mill, Mill Cellar")
 call: place(area="Old Mill", things=[{"kind": "creature", "what": "bob", "x": 25, "y": 25}])
 also: shown first, and made after a yes
 shows: life jobs.FINISHES
 accepted: after update 176, 2026-12-25, be9b5729: the first one
+accepted: after update 176, 2026-12-25, 944f41a9: one way to take things over: other words, the same module
 ---
 said 1
   - In the store: Chapter9, 9 KB: 4 doors, 3 areas, 3 scripts, 2 creatures, 2 placeables, 1 module, 1 journal.
 said 2
-  - From Chapter9, with all that hangs on it: 11 files. creature: bo2; talk: bob_talk; scripts: inc_mill, mill_enter, mill_next; areas: mill, cellar.
-  - This module has others of the same name, so these are called: bob now bo2.
-  - Whoever made Chapter9 is its author: before the module is given to others, the user asks them, if it is not their own.
-  - Factions that this module doesn't have: Millers became Defender.
-  - These lead nowhere now, for what lies behind them stayed there: MILL_DOOR in Old Mill (it led to YARD_GATE). link_areas gives them another end, or bring that area in the same call.
-  - LOOK, scripts look for things that stayed there: mill_enter for WELL in Yard.
-  - The journal doesn't come along. It speaks of the entries mill (The broken mill): make them in the Journal Editor.
+  - Chapter9 is the user's own work.
+  - 11 files: areas: mill, cellar; creature: bo2; talk: bob_talk; scripts: inc_mill, mill_enter, mill_next.
+  - Other names, for these are taken here by something else, and all that speaks of them follows: bob -> bo2.
+  - Factions: 2 people of Millers join the defenders. Whether they fight may change, so look at it.
+  - Open ends, for what lies behind these doors stays there: MILL_DOOR in Old Mill led to YARD_GATE in Yard. link_areas gives them another way, or take that area in the same call.
+  - Scripts look for things that don't come along: WELL (mill_enter.nss, line 3), in Yard.
+  - Quests that must be written into the journal of this module: mill (The broken mill).
   - Players begin in Old Mill at 15.0, 15.0, looking north
   - 1 door in Old Mill leads nowhere yet, so it is locked and says "Barred from the other side.": MILL_DOOR at (15.0, 15.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 said 3
