@@ -2390,6 +2390,14 @@ class Tests(WithToolset):
             self.assertEqual(module_check.plain(gff.CExoLocString(gff.Dword(number), {english: "Pondsteel"})), "Pondsteel")
         self.assertIn("166", module_check.plain(gff.CExoLocString(gff.Dword(166), {})))
 
+    def test_local_variables(self):
+        chest = struct(VarTable=gff.List([struct(Name=gff.CExoString(name), Type=gff.Dword(1), Value=gff.Int(1)) for name in ("MINE", "OLD", "AU_X")]))
+        module_check.with_variables(chest, {"OLD": None, "HIGH": 2.5, "SAYS": "hi", "MINE": 7}, lambda name: name.startswith("AU_"))
+        self.assertEqual(module_check.variables_of(chest), {"HIGH": 2.5, "SAYS": "hi", "MINE": 7})
+        self.assertEqual([int(one["Type"]) for one in chest["VarTable"]], [2, 3, 1])
+        module_check.with_variables(chest, {}, lambda name: True)
+        self.assertNotIn("VarTable", chest)
+
     def test_save_that_does_nothing_is_reported(self):
         self.assertFalse(self.drv.save(timeout=0)[0])
 

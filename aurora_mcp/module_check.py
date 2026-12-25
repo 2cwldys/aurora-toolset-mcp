@@ -61,6 +61,22 @@ def packed(fields, kind):
     return out.getvalue()
 
 
+def with_variables(entry, values, gone=lambda name: False):
+    """Sets local variables of a thing, an area or somebody: {name: a whole number, a number with a point or a text}. None takes one away, and so does gone(name) with an old one"""
+    rows = [one for one in entry.get("VarTable") or () if str(one["Name"]) not in values and not gone(str(one["Name"]))]
+    rows += [gff.Struct(0, Name=gff.CExoString(name), Type=gff.Dword(1 if isinstance(value, int) else 2 if isinstance(value, float) else 3),
+                        Value=gff.Int(value) if isinstance(value, int) else gff.Float(value) if isinstance(value, float) else gff.CExoString(value)) for name, value in values.items() if value is not None]
+    if rows:
+        entry["VarTable"] = gff.List(rows)
+    else:
+        entry.pop("VarTable", None)
+
+
+def variables_of(entry):
+    """{name: value} of its local variables"""
+    return {str(one["Name"]): one["Value"] for one in entry.get("VarTable") or ()}
+
+
 def objects_in(git_data):
     root, _ = load_gff(git_data)
     found = []

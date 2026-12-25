@@ -142,7 +142,7 @@ Import these files by their name, as any other.
 | `filenames.py` | `ties_of(code, constants)`: which scripts, things, tags, variables and quests a script speaks of. `rewritten(code, constants, {old: new})` and `changed(fields, named({old: new}))` give them other names |
 | `takeover.py`, `parcel.py` | `planned(names, files, own)`: what an area or somebody of another module brings, with new names where one is taken, and what stays behind. `chosen(names, files)`: all that belongs to it |
 | `content.py`, `copies.py` | Settings of a module that no program has open, and `back_up` before each change to it |
-| `module_check.py` | `load_gff(data)` reads the game's files, `packed(fields, kind)` writes them |
+| `module_check.py` | `load_gff(data)` reads the game's files, `packed(fields, kind)` writes them. `with_variables(entry, {name: value})` sets local variables, `variables_of(entry)` reads them |
 | `terrain.py`, `tilebook.py`, `land.py`, `walk.py` | `found_file(name, haks)`, tilesets, the ground of an area, and where somebody can walk |
 | `palette.py` | `rows(kind, files, haks)`: what the palettes hold |
 | `dyelayers.py` | `layered(parts)`: which color field of the toolset each part of a worn thing takes. `on_model(part)`: how much of it each has |
