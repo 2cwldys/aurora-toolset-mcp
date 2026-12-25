@@ -11,6 +11,12 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 108 | 2026-12-25 | [Village houses have doors](0108-village-houses-have-doors.md) |
+| 107 | 2026-12-25 | [A tavern is found by that word](0107-a-tavern-is-found-by-that-word.md) |
+| 106 | 2026-12-25 | [Six houses are six different ones](0106-six-houses-are-six-different-ones.md) |
+| 105 | 2026-12-25 | [Horns and a weapon together](0105-horns-and-a-weapon-together.md) |
+| 104 | 2026-12-25 | [A name may hold any words](0104-a-name-may-hold-any-words.md) |
+| 103 | 2026-12-25 | [Without a helmet means without one](0103-without-a-helmet-means-without-one.md) |
 | 102 | 2026-12-25 | [Clothes are a library](0102-clothes-are-a-library.md) |
 | 101 | 2026-12-25 | [Many libraries, short texts](0101-many-libraries-short-texts.md) |
 | 100 | 2026-12-25 | [Planned areas say who made them](0100-planned-areas-say-who-made-them.md) |
