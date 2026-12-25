@@ -1,5 +1,7 @@
-"""Runs a test file as GitHub's computers do: as_github.py FOLDER windows|linux FILE [names of tests]
+"""Runs a test file as GitHub's computers do: as_github.py FOLDER windows|linux|here FILE [names of tests]
 Always without the game, wherever it is installed here. linux: file names and Node.js as the server has them there, where it runs through Wine.
+It names the tests that would do something else with the game: those that are skipped for want of it, and those that look for it and find none. The harness runs them once more with
+"here": with the game of this computer, and with an empty folder instead of the user's own, so nothing of theirs is touched, and nothing of theirs changes what comes out.
 It is red, too, if a test opens a file of the project that isn't in the line "covers" of its job: when that file changes, GitHub would skip the test (what_changed.py)."""
 import contextlib
 import os
@@ -7,6 +9,8 @@ import re
 import runpy
 import subprocess
 import sys
+import tempfile
+import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -15,13 +19,15 @@ import what_changed  # noqa: E402  (beside this file)
 sys.modules.pop("what_changed")  # its own test takes the one of the folder that is looked at
 
 GAME = ("NWN_ROOT", "NWN_HOME", "NWN_USER_DIRECTORY")
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
-def only_if_told(real, *told):
-    """The game is found only where a test itself says that it is"""
+def only_if_told(real, missed, *told):
+    """The game is found only where a test itself says that it is. missed is called when it isn't"""
     def find(*args, **kwargs):
         if any(os.environ.get(name) for name in told):
             return real(*args, **kwargs)
+        missed()
         raise FileNotFoundError(f"Could not locate NWN; try setting {told[0]}")
     find.cache_clear = getattr(real, "cache_clear", lambda: None)  # a test that says another folder wants to forget the one before
     return find
@@ -30,6 +36,19 @@ def only_if_told(real, *told):
 def forget():
     for name in GAME:
         os.environ.pop(name, None)
+
+
+@contextlib.contextmanager
+def nobody():
+    """Meanwhile an empty folder is the user's, and the server may not change anything in the game's either. Its guard for that (allowed.py) can't be taken back and leaves this folder alone, too,
+    so another program removes it"""
+    os.environ.pop("NWN_USER_DIRECTORY", None)
+    home = os.environ["NWN_HOME"] = tempfile.mkdtemp(prefix="nobody_")
+    os.environ["AURORA_TRIAL"] = os.environ.get("AURORA_TRIAL") or "zz_"
+    try:
+        yield
+    finally:
+        subprocess.run([sys.executable, "-I", "-c", "import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)", home], stdin=subprocess.DEVNULL, creationflags=NO_WINDOW)
 
 
 def opened(root):
@@ -52,6 +71,30 @@ def opened(root):
     return seen
 
 
+def without_it():
+    """Two sets that get the tests that would do something else with the game, from now on: each one that is skipped for want of it, or its class if none of it could begin, and each one that looks
+    for it and finds none -> (the first, the second, what to call when it is looked for)"""
+    skipped, looked, now, run, skip = set(), set(), [], unittest.TestCase.run, unittest.TestResult.addSkip
+
+    def name(test):
+        found = re.search(r"\b__main__\.(\w+(?:\.\w+)?)", test.id())
+        return found[1] if found else test.id()
+
+    def runs(test, result=None):
+        now.append(name(test))
+        try:
+            return run(test, result)
+        finally:
+            now.pop()
+
+    def is_skipped(result, test, why):
+        if re.search(r"\bgame", why):
+            skipped.add(name(test))
+        skip(result, test, why)
+    unittest.TestCase.run, unittest.TestResult.addSkip = runs, is_skipped
+    return skipped, looked, lambda: looked.update(now[-1:])
+
+
 def unnamed(root, file, seen):
     """Those of them that git knows, and that a job which runs this file doesn't name"""
     workflow = root / what_changed.WORKFLOWS / "checks.yml"
@@ -63,7 +106,7 @@ def unnamed(root, file, seen):
     left = sorted(path for path in seen if not what_changed.covered(path, known.all_when) and not all(what_changed.covered(path, those) for those in lists))
     if not left:
         return []
-    done = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True, text=True, encoding="utf-8", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    done = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True, text=True, encoding="utf-8", creationflags=NO_WINDOW)
     ours = {*done.stdout.split("\0")}  # all of them: a test opens hundreds of files of Python itself, too many for the line of a command
     return [path for path in left if path in ours]
 
@@ -74,23 +117,32 @@ def main(root, system, file, names):
     # what isn't in that folder must be missing there, too, and not come from the one that this Python belongs to
     sys.path[:] = [*map(str, folders), *(path for path in sys.path if Path(path).resolve() not in (here, Path(__file__).resolve().parent))]
     os.environ.setdefault("AURORA_TURN", "1")  # as within a turn: a test never waits in the line for heavy work
-    forget()
-    import find_game  # noqa: F401  it looks for the game, and tells the others by the environment
-    forget()
-    from nwn import environ
-    environ.get_install_directory = only_if_told(environ.get_install_directory, "NWN_ROOT")
-    environ.get_user_directory = only_if_told(environ.get_user_directory, "NWN_HOME", "NWN_USER_DIRECTORY")
+    skipped, looked, missed = without_it()
+    if system != "here":
+        forget()
+        import find_game  # noqa: F401  it looks for the game, and tells the others by the environment
+        forget()
+        from nwn import environ
+        environ.get_install_directory = only_if_told(environ.get_install_directory, missed, "NWN_ROOT")
+        environ.get_user_directory = only_if_told(environ.get_user_directory, lambda: None, "NWN_HOME", "NWN_USER_DIRECTORY")
     if system == "linux":
         os.environ["WINEPREFIX"] = "Z:/home/runner/.wine"
         import outside
         outside.here, outside.which = lambda: True, lambda *programs: f"/usr/bin/{programs[0]}"
-    sys.argv, seen = [file, *names], opened(root)
-    try:
-        runpy.run_path(str(root / file), run_name="__main__")
-    finally:
-        if left := unnamed(root, file, seen):
-            print(f"FAIL: {file} opens files that the lines covers of its jobs don't name in .github/workflows/checks.yml: {' '.join(left)}", file=sys.stderr)
-            sys.exit(1)
+    sys.argv, seen, end = [file, *names], opened(root), 0
+    with nobody() if system == "here" else contextlib.nullcontext():
+        try:
+            runpy.run_path(str(root / file), run_name="__main__")
+        except SystemExit as done:  # so unittest ends
+            end = done.code
+    wrong = []
+    if left := unnamed(root, file, seen):
+        wrong.append(f"opens files that the lines covers of its jobs don't name in .github/workflows/checks.yml: {' '.join(left)}")
+    if skipped and system == "here":
+        wrong.append(f"skips tests although the game is here, so nobody runs them at all: {' '.join(sorted(skipped))}")
+    elif need := {**dict.fromkeys(sorted(skipped)), **dict.fromkeys(sorted(looked))}:
+        print(f"needs the game: {' '.join(need)}", file=sys.stderr)
+    sys.exit("\n".join(f"FAIL: {file} {one}" for one in wrong) or end)
 
 
 if __name__ == "__main__":

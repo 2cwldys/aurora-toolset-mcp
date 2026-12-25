@@ -29,6 +29,8 @@ CAUSES = [
           "FAIL: villages/cottages is not what was kept\n  (Three cottages around a well)\n  said 1: 2 doors, was 3 doors"),
     Cause(r"opens files that the lines covers|its line # covers: doesn't say so|no line # covers: names", 'A job looks at files that its line "covers" in the workflow doesn\'t name, so GitHub would skip it when only those change.',
           'Add the folder or the file to the line "# covers:" of that job in .github/workflows/checks.yml.', "FAIL: aurora_mcp/test_x.py opens files that the lines covers of its jobs don't name in .github/workflows/checks.yml: lamps/brass.txt"),
+    Cause(r"skips tests although the game is here", "A test that needs the game is skipped on GitHub, and here as well, although the game is installed. So nobody runs it at all.",
+          "Look at the condition in its skipUnless or before its skipTest: what does it ask for, and why isn't that found?", "FAIL: aurora_mcp/test_x.py skips tests although the game is here, so nobody runs them at all: Lamps.test_brass"),
     Cause(r"no kept result shows its", "A library has something new, and nobody would notice when it breaks.",
           "Keep the result of a wish that needs it: the message has the command. Then read the file that it made: is all of it right?", "no kept result shows its jobs.MORE (add), so nobody would notice when it breaks."),
     Cause(r"test_the_tools_cost_little|\d+ not less than 56000", "The texts of all tools together got too long, and every talk pays for them before anything is done.",

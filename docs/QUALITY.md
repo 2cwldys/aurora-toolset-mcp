@@ -54,7 +54,7 @@ room instead of the kitchen. And somebody with a tail, whom no agent could make 
 - **How it looks, sounds and plays in the running game.** Light, movements, sounds, balance and fun need somebody who plays it. [Status](STATUS.md) says what has been tried so far.
 - **Whether the real toolset does what the pretend one does.** The tests use a pretend one, so they run everywhere and disturb nobody. What was done in the real one stands in [Status](STATUS.md), too.
 - **Whether a kept result was right in the first place.** Somebody read it and found it right. What they overlooked is kept with it.
-- **On GitHub: what needs the installed game.** There is none, so those results are named as left out there, and looked at before each push where the game is.
+- **On GitHub: what needs the installed game.** There is none, so those tests and results are left out there. They run before each push instead, on a computer with the game.
 
 ## If you change something
 | You want to | `runtime\python.exe aurora_mcp\kept.py ...` |

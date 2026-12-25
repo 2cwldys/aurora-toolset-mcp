@@ -95,6 +95,10 @@ It only hints at what it found, since GitHub's logs are public. Is something mea
 GitHub runs them too, on each push (`.github\workflows`): setup, compiling and tests on Windows, the docs, the shell scripts, package checksums and the secret scan on Linux, the tests under Wine, and CodeQL.
 There is no game there, only what is committed, and under Wine the names and programs of Linux.
 
+**Some tests need the installed game,** and are skipped without it. Others only look for it and do something else then, as for everybody who uses the tool. GitHub can't run them like that, so the harness
+does, before a push: with the game that is here, and with an empty folder instead of your own. If one is skipped even so, nobody ever runs it, and that is red. Say `game` in the reason of a test that needs
+it: `self.skipTest("needs the installed game")`.
+
 **A job of which nothing changed is skipped,** there and here. The first one, "What changed", compares with the newest commit below that was green as a whole, which for a pull request is mostly the tip of the branch
 it goes to. So what was green on `try/next` isn't tested once more on `main`. What was red or was stopped counts for nothing: whatever it looked at is looked at again. The secret scan and the patch notes always run.
 When in doubt everything does: after a change of the workflows, for a file that no job names, if there is nothing to compare with, or if you start a run once more.
@@ -106,7 +110,7 @@ with every file that the tests open. `runtime\python.exe workflow_harness\what_c
 
 | `runtime\python.exe workflow_harness\harness.py ...` | What it does |
 |---|---|
-| `check` | Every check of which something changed, at the same time, as GitHub sees the last commit: without the game, and once more with the names of Linux. `check --here` takes along what isn't committed yet, and `check --all` skips nothing |
+| `check` | Every check of which something changed, at the same time, as GitHub sees the last commit: without the game, and once more with the names of Linux. Then what needs the game, or only looked for it, with the one of this computer. `check --here` takes along what isn't committed yet, and `check --all` skips nothing |
 | `look` | Every job of `main`, or of the branch or the link to GitHub that you name: what failed first, what that means, and what helps |
 | `try` | `check`, then a push to `try/next`, and it waits for every job there |
 | `ship` | `try`, then the same commit goes to `main`. Nothing gets there unless every job was green, also the experimental one for Linux, which doesn't turn the run red by itself |
