@@ -77,6 +77,7 @@ PARTS = (("a place", re.compile(r"\b(?:hall|interior|castle|tavern|inn|temple|cr
          ("what they say", re.compile(r"\b(?:dialog(?:ue)?s?|conversations?|talk(?:s|ing)?|speak(?:s|ing)?|chat(?:s|ting)?)\b", re.I),
           {"write_conversation"}, "write_conversation with speaker, for each who shall speak"),
          ("sounds", re.compile(r"\b(?:sounds?|music|noises?)\b", re.I), {"make_sound", "new_area", "set_properties", "edit_blueprint", "find_sounds"}, "make_sound"))
+BUILT = {"new_area", "make_person", "make_thing", "furnish", "place", "shape_terrain", "build_into", "make_it"}  # after these an area is looked over
 RULES = """You build Neverwinter Nights modules in the real Aurora toolset, only through your tools. The user watches and types while you work.
 
 HOW
@@ -311,7 +312,7 @@ class Job:
     """What one request is about, and what really happened. Small models take a step they planned for one that was done"""
     def __init__(self, wish, parts=()):
         self.parts = (*PARTS, *parts)  # parts: those that the libraries add
-        self.wishes, self.ran, self.did, self.put_off, self.failed, self.area, self.checked = [wish], [], set(), [], {}, "", False
+        self.wishes, self.ran, self.did, self.put_off, self.failed, self.area, self.areas, self.checked = [wish], [], set(), [], {}, "", set(), False
 
     def ran_now(self, name, args, text, fine):
         """-> how often this tool failed in a row"""
@@ -324,6 +325,7 @@ class Job:
             self.did |= {name} | ({"write_conversation"} if name == "make_person" and "conversation" in text else set())
             if isinstance(args, dict) and (area := args.get("name") if name == "new_area" else args.get("area")):
                 self.area = str(area)
+                self.areas.add(self.area.lower())
         return self.failed[name]
 
     def missing(self):
@@ -486,14 +488,18 @@ class Agent:
         return ""
 
     async def reviewed(self, job):
-        """What the server itself finds wrong in a new area. The program asks for it, for small models call a scene finished without a look"""
-        if job.checked or self.fast or "new_area" not in job.did or "review_area" in job.did or "review_area" not in self.names or not job.area:
+        """What the server itself finds wrong in an area, and what the wish names and nobody made. The program asks for it, for small models call a scene finished without a look"""
+        if job.checked or self.fast or not job.did & BUILT or "review_area" not in self.names or not job.area:
+            return ""
+        wish = ". ".join(wish for wish in job.wishes if not ASKS.search(wish)) if len(job.areas) == 1 else ""  # of several areas nobody knows what belongs where
+        if not wish and "new_area" not in job.did:
             return ""
         self.screen.status(f"Looks over {job.area}")
         with contextlib.suppress(Exception):
-            answer = await self.client.call_tool("review_area", {"area": job.area})
+            answer = await self.client.call_tool("review_area", {"area": job.area} | ({"wish": wish} if wish else {}))
             if not answer.is_error:
-                return " ".join(line for c in answer.content if c.type == "text" for line in c.text.splitlines() if line.startswith("IMPORTANT"))[:1200]
+                return " ".join(line for c in answer.content if c.type == "text" for line in c.text.splitlines() if line.startswith("IMPORTANT")
+                                and ("new_area" in job.did and "review_area" not in job.did or "the wish names" in line))[:1600]  # an area that was there before keeps its old faults
         return ""
 
     async def heard(self, words):

@@ -422,6 +422,19 @@ class Tests(unittest.TestCase):
             asyncio.run(it.work(wish))
             self.assertEqual(sum(m["content"].startswith("(Check") for m in it.messages[1:]), asked and int("conversation" not in str(it.messages) or wish != king), wish)
 
+    def test_what_the_wish_names_and_nobody_made_comes_back(self):
+        more, lacks = ("new_area", "make_person", "review_area"), "IMPORTANT: a door is blocked.\nIMPORTANT: the wish names dog, and nobody in inn is called so."
+        for replies, wish, asked in (([[use("new_area", name="Inn")], [words("Done.")], [words("Yes.")]], "an inn with a dog", ("dog", "door")),
+                                     ([[use("make_person", who="a cook", area="Inn")], [words("Done.")], [words("Yes.")]], "add a cook and a dog", ("dog",)),
+                                     ([[use("new_area", name="Inn")], [use("make_person", who="a cook", area="Yard")], [words("Done.")], [words("Yes.")]], "an inn, and a yard with a dog", ())):
+            it = self.make(replies, more=more, says={"review_area": lacks})
+            asyncio.run(it.work(wish))
+            given = next(args for name, args in self.tools.did if name == "review_area")
+            self.assertEqual(given.get("wish"), wish if "dog" in asked else None)
+            check = "".join(m["content"] for m in it.messages if m["content"].startswith("(Check"))
+            if asked:
+                self.assertEqual(("dog" in check.split("faults")[1], "door" in check), ("dog" in asked, "door" in asked))
+
     def test_who_fails_twice_hears_all_about_the_tool(self):
         it = self.make([[use("bad", a=1)], [use("bad", a=2)], [use("bad", a=3)], [words("Ok.")]], more=["guide"], says={"guide": "All about it.", "bad": "ValueError: No such thing. Take another."})
         asyncio.run(it.work("a pond"))

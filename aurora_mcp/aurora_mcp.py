@@ -82,6 +82,7 @@ import tilesets
 import tryout
 import walk
 import wardrobe
+import wanted
 import whereto
 from leftovers import Leftovers
 import workshop
@@ -1620,10 +1621,10 @@ def area_map(area: str, picture_too: bool = False, seen_from: Literal["south", "
 
 
 @tool
-def review_area(area: str):
+def review_area(area: str, wish: str = ""):
     """Look at a SAVED area as a person would, before you call it finished: places and doors nobody can walk to, roads that end in the open, repeated tiles, empty
     stretches, too much or too little compared with the game's own areas of this tileset. With a picture. The remarks are questions: fix what isn't meant so, and
-    judge the picture: is there an entrance, a focal point, a reason for each thing? Is it what the user described?"""
+    judge the picture: is there an entrance, a focal point, a reason for each thing? Is it what the user described? wish: their words; what they name and the area lacks is told, too."""
     drv, name = now(), f"{area.lower().removesuffix('.are')}.are"
     files = drv.check.files()
     if name not in files:
@@ -1632,6 +1633,8 @@ def review_area(area: str):
     things = [(f"the {o['kind']} {o['tag'] or o['resref']}", o["x"], o["y"]) for o in (objects_in(git) if git else ()) if o["kind"] in ("creature", "door")]
     remarks, share = tilesense.review(files[name], tileset, things)
     said = "\n".join(f"{'IMPORTANT' if weight == 3 else 'Question' if weight == 2 else 'Maybe'}: {text}" for weight, text in remarks[:14])
+    if wish and git:
+        said = "\n".join((*wanted.told(name[:-4], wanted.missing(wish, git, files, tuple(module_haks()))), *filter(None, [said])))
     return [f"{said or 'Nothing stands out.'}\n{share}", picture(tilesense.draw_area(files[name], git, tileset))]
 
 
