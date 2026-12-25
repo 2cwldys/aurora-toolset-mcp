@@ -2912,6 +2912,29 @@ class Tests(WithToolset):
             self.assertEqual(work.people([("guard", {"Hair": "red", "Comment": "again"}, "", ["cloak: blue"])]), [(None, None)])  # it is like that already
             self.assertEqual(steps, [("in", []), "saved"])
 
+    def test_two_who_read_at_once_get_what_they_asked_for(self):
+        class Slow(io.BytesIO):
+            def seek(self, *given):
+                out = super().seek(*given)
+                time.sleep(0.0005)  # here the other one goes on
+                return out
+        book = io.BytesIO()
+        with erf.Writer(book, FileMagic(b"HAK ")) as out:
+            for name in ("classes", "spells"):
+                out.add_file_data(f"{name}.2da", name.encode() * 50)
+        archive, wrong = erf.Reader(Slow(book.getvalue())), []
+
+        def reads(name):
+            for _ in range(60):
+                if (got := archive.read_file(f"{name}.2da")) != name.encode() * 50:
+                    wrong.append((name, got[:20]))
+        both = [threading.Thread(target=reads, args=(name,)) for name in ("classes", "spells")]
+        for one in both:
+            one.start()
+        for one in both:
+            one.join()
+        self.assertEqual(wrong, [])
+
     def test_the_window_gives_the_same_levels_only_once(self):
         self.society()
         fields, kind = module_check.load_gff(self.game["nw_comfemale.utc"])
