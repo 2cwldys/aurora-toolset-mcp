@@ -3660,8 +3660,10 @@ def model_for_blender(what: str):
 @tool
 def add_haks(haks: list[str], on_top: bool = False) -> str:
     """Add installed haks to the open module by name, the highest first, save, and check. They go below the ones it already
-    uses, or above them with on_top: the higher one wins if both have the same file. A tileset in one of them can then be used with new_area,
-    a blueprint with place. After you renewed a hak that the module has, and opened the module again, it brings new blueprints into the palette."""
+    uses, or above them with on_top: the higher one wins if both have the same file.
+    After you renewed a hak that the module has, and opened the module again, it brings new blueprints into the palette.
+
+    A tileset in one of them can then be used with new_area, a blueprint with place."""
     new = jobs().add_haks(haks, on_top)
     shown_now = jobs().show_blueprints(DATA / "import")
     return ((f"Added and saved: {', '.join(new)}" if new else "The module uses them already")
