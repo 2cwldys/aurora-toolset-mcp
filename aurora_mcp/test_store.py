@@ -15,6 +15,7 @@ import test_harness as base
 import content
 import footprint
 import store
+import test_rehearsal
 from creatures import text
 from module_check import packed
 
@@ -195,24 +196,19 @@ class Takeover(Base):
         self.before = self.path.read_bytes()
         store.add("Mill Town")
         self.enterContext(mock.patch.object(store, "there_is", lambda file, haks: file == "ttr01.set"))
-        store.asked.clear()
 
     def tearDown(self):
         self.assertEqual(self.path.read_bytes(), self.before)  # the module it comes from is only read
 
     def taken(self, what, own):
-        plan, said = store.take(what, own, [], "yes, great")
-        self.assertIsNone(plan)  # nobody was asked yet, whatever an agent says
-        self.assertIn("NOTHING WAS TAKEN YET", said)
-        plan, _ = store.take(what, own, [], "yes, she said I may")
-        return plan, said
+        return store.take(what, own, [])
 
     def test_all_that_belongs_to_an_area_comes_along(self):
         plan, said = self.taken("Mill Town > Old Mill", {})
         self.assertEqual(sorted(plan.files), ["bob.utc", "bob_spawn.ncs", "bob_spawn.nss", "bob_talk.dlg", "flour.uti", "inc_mill.nss", "mill.are", "mill.git", "mill_door.nss", "mill_lever.nss"])
         self.assertEqual(plan.files["mill_lever.nss"], self.files["mill_lever.nss"])  # nothing had to change in it
         self.assertEqual((plan.renamed, plan.loose), ({}, ["mill_door", "mill_lever"]))
-        self.assertIn("Mill Town says of itself: Made by Ann. You may use the areas.", said)
+        self.assertTrue(said.startswith("Tell the user: Mill Town says of itself: Made by Ann. You may use the areas."), said)
         self.assertRegex(said, "About its use: .*You may use the areas. Credits: Ann")
         self.assertIn("MILL_WAY leads to TOWN_GATE in Town", said)
         self.assertIn("written into the journal of this module: mill", said)
@@ -280,16 +276,9 @@ class Takeover(Base):
         own = {"mill.are": self.files["town.are"], "mill.git": self.files["town.git"]}
         plan, _ = self.taken("Mill Town > Old Mill", own)
         self.assertLessEqual({"mill_2.are", "mill_2.git"}, set(plan.files))
-        again, said = store.take("Mill Town > Old Mill", dict(self.files), [], "yes")
-        self.assertIsNone(again)
+        again, said = store.take("Mill Town > Old Mill", dict(self.files), [])
+        self.assertEqual(again.files, {})
         self.assertIn("this module has all of it already", said)
-
-    def test_one_yes_is_for_one_thing(self):
-        store.take("Mill Town > Old Mill", {}, [])
-        self.assertIsNone(store.take("Mill Town > Flour", {}, [], "yes")[0])
-        self.assertIsNone(store.take("Mill Town > Old Mill", {}, [], "yes")[0])
-        self.assertIsNotNone(store.take("Mill Town > Old Mill", {}, [], "yes")[0])
-        self.assertIsNone(store.take("Mill Town > Old Mill", {}, [], "yes")[0])  # it counts once
 
     def test_somebody_by_number(self):
         plan, _ = self.taken(self.number("Bob"), {})
@@ -323,10 +312,6 @@ class Takeover(Base):
             with mock.patch.object(aurora_mcp, "jobs", lambda: mock.Mock(imported=imported)), mock.patch.object(aurora_mcp, "scripts_made", lambda scripts: made.append(scripts) or []):
                 error, said, _ = played.call("store", do="take", what="Mill Town > Old Mill")
                 self.assertFalse(error, said)
-                self.assertIn("NOTHING WAS TAKEN YET", said)
-                self.assertEqual(brought, [])
-                error, said, _ = played.call("store", do="take", what="Mill Town > Old Mill", user_said="yes please")
-                self.assertFalse(error, said)
                 self.assertIn("files are in the saved module", said)
                 self.assertNotIn("NOT there", said)
             self.assertEqual(brought, [(False, False)])  # nothing is replaced, and what others made gets no line of ours
@@ -334,6 +319,50 @@ class Takeover(Base):
             there = played.drv.check.files()
             self.assertIn('CreateItemOnObject("flour_2")', there["bob_spawn.nss"].decode())
             self.assertTrue({"area1.are", "mill.are", "mill.git", "bob_talk.dlg", "inc_mill.nss", "flour.uti", "flour_2.uti"} <= set(there))
+
+    def test_it_is_shown_first_and_the_next_step_finds_it(self):
+        """On the stage the area lies in a copy of the module: seen on the page, measured by the tools that look, and nothing is written before the yes"""
+        aurora_mcp, played = base.aurora_mcp, test_rehearsal.Stage("fine")
+        ground = store.load_gff(self.files["mill.are"])[0]
+        ground |= {"Tileset": gff.ResRef("thill"), "Tile_List": gff.List([gff.Struct(1, Tile_ID=gff.Int(0), Tile_Orientation=gff.Int(0), Tile_Height=gff.Int(0)) for _ in range(12)])}
+        module(self.path, self.files | {"mill.are": blueprint("ARE", ground)})
+        self.before = self.path.read_bytes()
+        store.add("Mill Town")
+        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(aurora_mcp, "DATA", aurora_mcp.DATA), mock.patch.object(aurora_mcp.tilesense, "NOTES", aurora_mcp.tilesense.NOTES), mock.patch.object(
+                store, "there_is", lambda *_: True):
+            self.addCleanup(played.doCleanups)
+            played.setUp()
+            text = played.fine("store", do="take", what="Mill Town > Old Mill")
+            self.assertIn("NOTHING WAS MADE YET. Preview 1: 1. take Mill Town > Old Mill.\nTell the user: Mill Town says of itself: Made by Ann.", text)
+            self.assertIn("MILL_WAY leads to TOWN_GATE in Town", text)
+            self.assertIn("10 files would come.", text)
+            self.assertNotIn("saved module", text)
+            self.assertIn("Credits: Ann", played.on.area.call_args.kwargs["said"])  # who says yes on the page has read whose it is
+            self.assertEqual(played.pages, ["bob-1", "mill-2"])
+            self.assertNotIn("NOT there", text)
+            self.assertIn("mill | mill | thill | 4 x 3", played.fine("inspect_module"))
+            self.assertIn("MILL_LEVER", played.fine("inspect_module", name="mill.git"))
+            text = played.fine("place", area="Old Mill", things=[{"what": "Barrel", "x": 5, "y": 5}])  # one barrel, but it stands in what is only shown so far
+            self.assertIn("Preview 1, step 2: place Barrel (Old Mill)", text)
+            self.assertNotIn("would come", played.fine("store", do="look", what="lever"))
+            played.untouched()
+            done, meanwhile = [], played.made()[1]
+            with meanwhile, mock.patch.object(aurora_mcp, "made_so", lambda name, values, where=(): done.append((name, values)) or ["done"]):
+                played.fine("make_it", user_said="yes, she said I may")
+            self.assertEqual([name for name, _ in done], ["store", "place"])
+            self.assertIn("NOTHING WAS MADE YET", played.fine("store", do="take", what="Mill Town > Bob"))  # that yes was for the mill
+            aurora_mcp.wish = None
+
+    def test_what_is_there_already_is_no_wish(self):
+        aurora_mcp, played = base.aurora_mcp, test_rehearsal.Stage("fine")
+        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(aurora_mcp, "DATA", aurora_mcp.DATA), mock.patch.object(aurora_mcp.tilesense, "NOTES", aurora_mcp.tilesense.NOTES):
+            self.addCleanup(played.doCleanups)
+            played.setUp()
+            base.write_mod(played.mod, extra={"flour.uti": self.files["flour.uti"]})
+            text = played.fine("store", do="take", what="Mill Town > Flour")
+            self.assertIn("this module has all of it already", text)
+            self.assertNotIn("Preview", text)
+            self.assertIsNone(aurora_mcp.wish)
 
     def test_given_and_taken_again(self):
         said = store.give("Old Mill", self.files, ["my_hak"])

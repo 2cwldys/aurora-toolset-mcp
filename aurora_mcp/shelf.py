@@ -82,6 +82,8 @@ class Tool(NamedTuple):
     sees: Callable | None = None   # sees(**what the tool gets) -> (its scene, title, [what to say]): what it would make, for preview; make_it then calls the tool
     means: Callable | None = None  # means(sentence, haks) -> whether preview shall take that one for this tool. Without it preview shows it only by its name and values
     in_hak: bool = False  # it only writes into a hak: make_it then brings that into the module
+    looks: Callable | None = None  # looks(given) -> whether this call only tells something about the module: then it finds what is only shown so far, too. If not, it is shown first in any case,
+    # however little there is to see: for a tool that goes through what the user has made
 
 
 class Person(NamedTuple):
@@ -227,9 +229,9 @@ class Library:
         for pattern in (words, *(said for _, said, *_ in self.parts)):
             re.compile(pattern)
 
-    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False):
+    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False, looks=None):
         def add(fn):
-            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak))
+            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak, looks))
             return fn
         return add
 

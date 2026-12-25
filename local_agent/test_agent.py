@@ -881,15 +881,6 @@ class Tests(unittest.TestCase):
         asyncio.run(it.work("x"))
         self.assertEqual(len(self.tools.did), 1)
 
-    def test_a_part_of_another_module_is_taken_only_after_the_users_yes(self):
-        go = {"do": "take", "what": "Chapter1 > Old Mill", "user_said": "yes"}
-        for answer, did in (("no", []), ("yes", [go])):
-            it = self.make([[use("store", **go)], [words("Ok.")]], more=("store",))
-            self.answers(answer)
-            asyncio.run(it.work("x"))
-            self.assertEqual([args for _, args in self.tools.did], did)
-            self.assertIn("May I take Chapter1 > Old Mill over", self.out.getvalue())
-
     def test_long_talk_becomes_a_summary(self):
         it = self.make([[words("The user wants a pond in area1.")], [words("Going on.")]])
         self.enterContext(mock.patch.object(agent.Agent, "room", lambda self: 6000))

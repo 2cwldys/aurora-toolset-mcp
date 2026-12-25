@@ -1273,6 +1273,9 @@ def make_script(name: str, code: str):
 
 def scripts_made(scripts, at_once=8):
     """The same for several scripts {name: code}, without closing the editor each time -> [what went wrong]"""
+    if isinstance(session, rehearsal.OnStage):  # only the toolset compiles, so an error in one is told after the yes
+        session.check.kept |= {f"{name}.nss": code.replace("\r\n", "\n").replace("\n", "\r\n").encode("cp1252", "replace") for name, code in scripts.items()}
+        return []
     failed, names, desk = [], list(scripts), background()
     for k in range(0, len(names), at_once):
         for script in names[k:k + at_once]:
@@ -1966,9 +1969,9 @@ def read_2da(table: str, contains: str = "", rows: list[int] | None = None, colu
 
 
 @tool
-def store(do: Literal["look", "add", "clear", "take", "give"], what: str = "", keep: bool = False, user_said: str = "") -> str:
+def store(do: Literal["look", "add", "clear", "take", "give"], what: str = "", keep: bool = False) -> str:
     """How OTHER modules, haks, .erf, .2da, .tlk do it. add: "Chapter1", a file or folder. look: words, then a NUMBER it gave.
-    take: "Chapter1 > Old Mill", after the user's yes (user_said: their words). give: an area into the store. clear: one or "everything", if asked.
+    take: "Chapter1 > Old Mill" with all it needs, shown first. give: an area into the store. clear: one or "everything", if asked.
 
     look "Chapter1 > lever door": only in that one; without words: what is in the store. "NUMBER:60" goes on at line 60. keep: a copy, too, for a file that will go away.
     Only an index is kept, in workspace/store: clear never touches the files themselves. What others made is for looking and learning."""
@@ -1976,8 +1979,8 @@ def store(do: Literal["look", "add", "clear", "take", "give"], what: str = "", k
         return storage.give(what, own_files(), module_haks())
     if do == "take":
         now()
-        plan, said = storage.take(what, own_files(), module_haks(), user_said)
-        return f"{taken_over(plan)}\n{said}" if plan else said
+        plan, said = storage.take(what, own_files(), module_haks())
+        return f"{said}\n{taken_over(plan)}" if plan.files else said
     return storage.add(what, keep) if do == "add" else storage.clear(what) if do == "clear" else storage.look(what)
 
 
@@ -3204,6 +3207,11 @@ def looks_first():
     return not free_to_make()
 
 
+def seen_first():
+    """Whether the user sees what is done now before it is made, or has seen it already. False if they want no previews: then nothing of their own work is changed without their word"""
+    return calm
+
+
 def its_module():
     """The module that is open, or None"""
     return session.module if session and session.module.exists() else None
@@ -3255,9 +3263,9 @@ def library_tool(name):
     return next((one for library in shelf.SHELF.values() for one in library.tools if one.do.__name__ == name), None)
 
 
-def joined(one, name, given, sure=False):
+def joined(one, name, given, sure=False, changes=False):
     """Plays one more step of a wish -> (rehearsal.News, [what is said about it], the files before it), or None: nobody has to see it, and it isn't about what is only shown so far. sure: it is one
-    of its steps in any case"""
+    of its steps in any case. changes: only if it changes anything, else the first of the three is None"""
     with on_stage(one) as stage:
         before, had, unseen, said = {**stage.check.kept}, len(stage.files), False, []
         like = str(given.get("copy_of") or "").lower()
@@ -3272,8 +3280,11 @@ def joined(one, name, given, sure=False):
         about = bool(one.steps) and one.about(given, before, after)
         if not (sure or about) and (name in ALONG or not new and len(stage.files) == had):
             return None
-        one.keeps([name, given], before, stage, [*LAST], unseen)
-        return new, [line for part in said for line in rehearsal.as_shown(part).split("\n") if line.strip()], before
+        lines = [line for part in said for line in rehearsal.as_shown(part).split("\n") if line.strip()]
+        if changes and not unseen and after == before and len(stage.files) == had:
+            return None, lines, before
+        one.keeps([name, given], before, stage, [*LAST], unseen, [line.removeprefix(rehearsal.HEED) for line in lines if line.startswith(rehearsal.HEED)])
+        return new, lines, before
 
 
 def replayed(one, steps, tell=0):
@@ -3292,6 +3303,16 @@ def replayed(one, steps, tell=0):
     return rehearsal.News(tuple(dict.fromkeys(areas)), tuple(dict.fromkeys(looks)), *some), said, first or {}
 
 
+def only_looks(name, given, own):
+    """Whether this call only tells something about the module. own: the shelf.Tool, if it is one of a library"""
+    return name in THERE or bool(own and own.looks and own.looks(given))
+
+
+def first_in_any_case(name, given, own):
+    """Whether this is shown first however little there is to see: it takes from the work of others, or goes through what the user has made"""
+    return name == "store" and given.get("do") == "take" or bool(own and own.looks and not own.looks(given))
+
+
 def shown_first(name, given, do):
     """Something new is played through and shown, but not made yet -> the answer. None: it is made at once, for nobody has to see it first, the user has said yes, or they want no previews.
     One yes counts for a whole wish: what comes after its first step joins it, and tools that only look see it as if it was there. do: does it in earnest"""
@@ -3299,14 +3320,15 @@ def shown_first(name, given, do):
     if isinstance(session, rehearsal.OnStage) or not looks_first():
         return None
     one, own = open_wish(), library_tool(name)
-    if one and name in THERE:
+    if one and only_looks(name, given, own):
         with on_stage(one):
             answer = do()
         note = f"(As preview {one.number} shows it. Nothing of that is made yet.)\n"
         return [note + answer[0], *answer[1:]] if isinstance(answer, list) else note + answer
     if one and name == "add_haks" and {str(hak).lower().removesuffix(".hak") for hak in given.get("haks") or ()} <= one.its_haks():
         return f"Nothing to do: make_it({one.number}) brings that hak into the module by itself, after the user's yes."
-    if given.get("plan_only") or not (name in NEW or own and own.sees or one and (name in ALONG or own and own.tags)):
+    always = first_in_any_case(name, given, own)
+    if given.get("plan_only") or only_looks(name, given, own) or not (always or name in NEW or own and own.sees or one and (name in ALONG or own and own.tags)):
         return None
     if not (its_module() or name in FOR_HAK or own and own.in_hak):
         return None  # the tool itself says which module to open
@@ -3315,15 +3337,17 @@ def shown_first(name, given, do):
         agreed_until = time.time() + rehearsal.PAUSE
         if any(rehearsal.same(step, name, given) for step in left_over()):
             return None
-        if not (tried := joined(rehearsal.Rehearsal(0, its_module(), session.front_area() or "" if session else ""), name, given)) or not tried[0].unknown:
+        if not always and (not (tried := joined(rehearsal.Rehearsal(0, its_module(), session.front_area() or "" if session else ""), name, given)) or not tried[0].unknown):
             return None  # it repairs what they said yes to. What nobody has seen yet is another wish
     late = len(one.steps) if one and time.time() - one.when > 90 else 0
     one, done = one or begun_with(given) or rehearsal.Rehearsal(recipes.next(), its_module(), session.front_area() or "" if session else ""), None
     if again := one.has_area(given["name"]) if name == "new_area" else 0:  # it is wanted otherwise: what came after it is done once more
         steps, one = [step if n != again else [name, given] for n, step in enumerate(one.steps, 1)], rehearsal.Rehearsal(one.number, one.module)
         done = replayed(one, steps, again)
-    elif not (done := joined(one, name, given)):
+    elif not (done := joined(one, name, given, always, always)):
         return None
+    if done[0] is None:
+        return "\n".join(done[1])
     wish, one.when = one, time.time()
     return shown_so_far(one, *done, late, bool(again))
 
@@ -3363,9 +3387,9 @@ def shown_so_far(one, new, said, before, late=0, whole=False):
             if new.looks:
                 pieces = [piece for file in new.looks[:6] for piece in tryout.pieces(on, file[-3:], on.fields(file), both=len(new.looks) < 3)]
                 title = ", ".join(dict.fromkeys(piece.thing["name"] for piece in pieces if piece.thing["name"].strip())) or new.looks[0][:-4]
-                todo.append((title, on.together(new.looks[0][:-4], title, pieces, number=number, said=rehearsal.in_short(*one.steps[-1]))))
+                todo.append((title, on.together(new.looks[0][:-4], title, pieces, number=number, said=" ".join([f"{rehearsal.in_short(*one.steps[-1])}.", *one.heed]) if one.heed else rehearsal.in_short(*one.steps[-1]))))
             for area in new.areas[:1]:
-                scene, notes = area_seen(on, stage.plan, area, following.areas_in(before).get(area), new.ground)
+                scene, notes = area_seen(on, stage.plan, area, following.areas_in(before).get(area), new.ground, " ".join(one.heed))
                 said, todo = said + notes, [*todo, (stage.plan.shown(area), scene)]
             if not todo and (own := library_tool(one.steps[-1][0])) and own.sees:  # a spell or a building of a tileset is no blueprint and stands nowhere yet: its library knows how it looks
                 scene, title, _ = own.sees(**called_so(*one.steps[-1]))
@@ -3386,12 +3410,13 @@ def shown_so_far(one, new, said, before, late=0, whole=False):
     return ["\n".join(text), *([Image(data=shot.read_bytes(), format="jpeg")] if shot else [])]
 
 
-def area_seen(on, plan, area, was, ground):
-    """An area of a plan for the page, with a mark at what is new in it -> (its scene, [what is to be said about its ground])"""
+def area_seen(on, plan, area, was, ground, said=""):
+    """An area of a plan for the page, with a mark at what is new in it -> (its scene, [what is to be said about its ground]). said: what the user has to read on the page before they say yes"""
     files, found = plan.drv.check.files(), plan.tileset(area)
     state = files[f"{area}.are"], files[f"{area}.git"]
     are, git = (load_gff(data)[0] for data in state)
     more = {"rooms": following.rooms_of(plan, area)} if found.interior else {}
+    more |= {"said": said} if said else {}
     if phone.on:
         more["way"] = phones.way_through(walk.Walk(state[0], found, plan.haks(), state[1]))
     reached = [(f"the {o['kind']} {o['tag'] or o['resref']}", o["x"], o["y"]) for o in objects_in(state[1]) if o["kind"] in ("creature", "door")]
@@ -3781,7 +3806,7 @@ def save_note(text: str) -> str:
 
 
 # What the libraries' tools may use of the server, each described in docs/ENGINE.md
-LENT = (said_first, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak)
+LENT = (said_first, seen_first, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak)
 for lent in LENT:
     setattr(shelf.bench, lent.__name__, (lambda name: lambda *given, **more: globals()[name](*given, **more))(lent.__name__))  # what stands under that name when it is called
 shelf.bench.data, shelf.bench.open_now = DATA, lambda: session

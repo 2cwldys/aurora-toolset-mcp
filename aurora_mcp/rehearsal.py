@@ -27,9 +27,11 @@ PAUSE = 240  # seconds without a call, after which a yes no longer counts: whate
 # What of a blueprint is seen: the beginnings of its fields
 SEEN = {".utc": ("Appearance_Type", "Phenotype", "Gender", "BodyPart_", "xBodyPart", "ArmorPart_", "Color_", "Wings", "Tail", "Equip_ItemList", "VisTransform"),
         ".uti": ("BaseItem", "ModelPart", "xModelPart", "ArmorPart_", "xArmorPart", "Cloth", "Leather", "Metal"), ".utp": ("Appearance", "VisTransform"), ".utd": ("Appearance", "GenericType", "VisTransform")}
+HEED = "Tell the user: "  # so begins a line of an answer that the user has to know before they say yes, such as whose work it is. The page shows it, too
 # How the answers of tools are said while nothing is made
 INSTEAD = ((r"\b(?:OK, made|Made|OK), (?:and )?saved: |\b(?:OK, made|Made) and saved: |\bOK, saved: ", "Shown: "), (r" and saved, nothing more to do\b", ""), (r"\b(?:Set and saved|Linked and saved)\b", "Set"),
-           (r"\bSaved (?=[\w'\"]+:)", "Shown: "), (r"\bis saved, with\b", "is ready, with"), (r"(?m)^(?:Made|Changed) (?=[^\n]*?, blueprint \w+|the \w+ [A-Z])", "Shown: "), (r"\bPlaced in (?=\w)", "In "))
+           (r"\bSaved (?=[\w'\"]+:)", "Shown: "), (r"\bis saved, with\b", "is ready, with"), (r"(?m)^(?:Made|Changed) (?=[^\n]*?, blueprint \w+|the \w+ [A-Z])", "Shown: "), (r"\bPlaced in (?=\w)", "In "),
+           (r"(?m)^Taken: (\d+ files) are in the saved module\.", r"\1 would come."))
 
 
 class Later(AttributeError):
@@ -100,12 +102,14 @@ class Rehearsal:
         self.steps, self.unseen = [], set()  # [[tool, what it is called with]] as make_it does them, and the numbers of those that nobody could show
         self.changes, self.files, self.over = {}, {}, ""  # {file: bytes} of the module, as far as they are other than its saved ones, and for haks. over: see OnStage.added
         self.last, self.when = [], 0.0  # what was placed last, and when the last step came
+        self.heed = []  # what the user has to know before they say yes, see HEED
         self.scenes = {}  # {what it shows: the id of its newest scene on the page}
 
-    def keeps(self, step, before, stage, last, unseen=False):
-        """step: [tool, what it was called with], before: the files of the module when it began, unseen: whether nobody could show it"""
+    def keeps(self, step, before, stage, last, unseen=False, heed=()):
+        """step: [tool, what it was called with], before: the files of the module when it began, unseen: whether nobody could show it, heed: what the user has to know about it"""
         self.steps.append(step)
         self.unseen |= {len(self.steps)} if unseen else set()
+        self.heed += [one for one in heed if one not in self.heed]
         self.changes |= {name: data for name, data in stage.check.kept.items() if before.get(name) != data}
         self.files, self.over, self.last, self.front = {**stage.files}, stage.over, last, stage.front
 
@@ -143,7 +147,7 @@ def same(step, tool, given):
     """Whether a call does the same step as this one, perhaps another way: the same tool, for the same name or, if it has none, the same place"""
     had = step[1]
     key = next((key for key in ("name", "who", "speaker", "area") if had.get(key) and given.get(key)), "")
-    return step[0] == tool and (not key or code_of(had[key]) == code_of(given[key]))
+    return step[0] == tool and (not key or code_of(had[key]) == code_of(given[key])) and (tool != "store" or had == given)  # another part of another module is no other way to the same
 
 
 def code_of(name):
@@ -158,6 +162,7 @@ def in_short(tool, given):
         what = ", ".join(str(thing.get("what")) for thing in given.get("things") or ())
     if tool in ("make_person", "make_thing") and given.get("name"):
         what = f"{given['name']}, {what}"
+    tool = given.get("do") or tool if tool == "store" else tool
     what, area = " ".join(re.sub(r"[\n;]+", ", ", what).split()), given.get("area") or given.get("speaker") or ""
     return f"{tool.replace('make_', '').replace('_', ' ')} {what if len(what) < 90 else what[:87] + '...'}" + (f" ({area})" if area and area != what else "")
 

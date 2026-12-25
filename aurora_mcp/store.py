@@ -596,9 +596,6 @@ def numbered(text, line, n, most=60):
 
 
 # ---- taking over, and giving out -------------------------------------------------------------------------------------------
-asked = {}  # what the user was asked about -> what would have come then
-
-
 def source_of(db, what):
     """-> (the row of the source, the row of the piece or None, the name)"""
     if m := re.fullmatch(r"\s*\[?(\d+)\]?\s*", what):
@@ -626,8 +623,8 @@ def whole(source):
     return Holder(allowed.opened(there) if there == Path(path) else there)
 
 
-def take(what, own, haks, user_said=""):
-    """What an area, a person, a thing or a script of another module would bring -> (its Plan, what to say). Without the user's yes to just that there is no Plan, only the question"""
+def take(what, own, haks):
+    """What an area, a person, a thing or a script of another module brings -> (its Plan, what to say). The user sees it before it is made, see first_in_any_case in aurora_mcp.py"""
     with opened() as db:
         source, row, name = source_of(db, what)
     held = whole(source)
@@ -651,20 +648,12 @@ def take(what, own, haks, user_said=""):
     lacks = [hak for hak in needs if hak.lower() not in [h.lower() for h in haks]]
     if tiles:
         raise ValueError(f"The area {', '.join(tiles.values())} is built of the tileset {', '.join(tiles)}, which this module doesn't have. {f'{source[1]} has it from one of its haks: {chr(44).join(lacks)}. add_haks first' if lacks else 'Find its hak first'}. Nothing was taken.")
-    about = [takeover.whose(source[1], source[4] or "", spoken(fields.get("Mod_Description")), of_the_game(source[2])), takeover.report(plan)]
+    about = [f"Tell the user: {takeover.whose(source[1], source[4] or '', spoken(fields.get('Mod_Description')), of_the_game(source[2]))}", takeover.report(plan)]
     if tiles_in_hak & {f"{one[:-4]}.are" for one in plan.files if one.endswith(".are")}:
         about.append("The game's makers keep the tiles of these areas in a hak of their own.")
     if lacks:
         about.append(f"{source[1]} also uses the haks {', '.join(lacks)}, which this module lacks: what has its look from there will look wrong. add_haks helps, if its maker allows it.")
-    if not plan.files:
-        return None, "\n".join(about)
-    now = (what.strip().lower(), tuple(sorted((name, hash(data)) for name, data in plan.files.items())))
-    if not user_said.strip() or asked.get("now") != now:
-        asked["now"] = now
-        return None, "\n".join(["NOTHING WAS TAKEN YET. Tell the user whose it is and what would come, and ask whether they may use it and want it:", *about,
-                                f"After a clear yes: store(\"take\", {what!r}, user_said=\"their own words\")."])
-    asked.clear()
-    return plan, "\n".join(about[1:])
+    return plan, "\n".join(about)
 
 
 def game_has(file):

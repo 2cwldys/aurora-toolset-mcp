@@ -277,5 +277,5 @@ def report(plan):
     if plan.there:
         out.append(f"Here already, just the same: {few(plan.there)}.")
     if plan.loose:
-        out.append(f"Scripts to compile: {few(plan.loose)}.")
+        out.append(f"Compiled anew after that: {few(plan.loose)}.")
     return "\n".join([*out, *(f"{one}." for one in plan.said if one)])

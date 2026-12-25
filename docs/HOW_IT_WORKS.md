@@ -239,7 +239,7 @@ A plan uses the same code as the toolset jobs, only that nothing is clicked: `pl
 
 **Nothing new without a look.** No agent has to think of the preview. Before a tool that makes something new does its work, `shown_first` in `aurora_mcp.py` lets it do that on a stage: another session, whose module
 is the real one as it would be after the wish so far, all in memory (`rehearsal.py`). What came of it is compared with before. A new look, another ground, a new area or more than three things are worth a picture;
-less than that is done at once. The call joins the wish, and the answer says SHOWN ONLY.
+less than that is done at once. Only what comes out of another module (`store`) and what goes through the work of the user (`grade`) is always shown first. The call joins the wish, and the answer says SHOWN ONLY.
 
 The next tool finds that stage, so "a goblet next to the king" works though the king stands nowhere yet, and `review_area` or `verify_creature` look at the module as it would be. What only the toolset's
 windows can do says so on the stage and waits for the yes.

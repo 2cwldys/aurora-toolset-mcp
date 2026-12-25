@@ -51,6 +51,7 @@ less than one with ten arguments. `test_toolroom.py` measures both rooms and say
 | `less` | Arguments that a local model doesn't need: `("wait",)` |
 | `sees` | `sees(**arguments) -> (scene, title, [what to say])`: shows what it would make. It also says that this tool makes something new, so nothing of it is made without the user's yes, see below |
 | `means` | `means(sentence, haks) -> bool`: whether `preview` shall take that sentence for this tool. Without it `preview` shows it only by its name and `values` |
+| `looks` | `looks(arguments) -> bool`: whether this call only tells something about the module. Then it finds what is only shown so far, too. If not, it is always shown first, however little there is to see: for a tool that goes through what the user has made |
 | `in_hak` | It only writes into the user's own hak: `make_it` then brings that hak into the module |
 
 **What is new is shown first.** A tool with `sees` is called twice: at first on a stage, a copy of the module in memory, and after the user's yes in earnest. You don't have to do anything for that. All that `bench` lends
@@ -59,6 +60,8 @@ works on that copy meanwhile, also `bench.open_now()`, `bench.own_files()` and `
 - **Leave nothing behind on the stage:** no file of your own, no sound, no call of another program that changes something. `bench.trying()` is a dictionary there and `None` in earnest. Put into it what would go into a hak,
   and the texts for a `.tlk` as `{"name.tlk": bytes}`.
 - **Give the same each time.** What is made after the yes should be what was shown, so take no dice, or dice that begin with the words of the call.
+
+What the user has to know before they say yes, such as whose work it is or what of their own changes, stands in a line of the answer that begins with `Tell the user: `. The page shows that line, too.
 
 A new blueprint and a changed area are drawn by themselves. For all else, such as the light of a spell, your `sees` draws.
 
@@ -83,9 +86,10 @@ Then it stands in the one line for this computer and keeps to the user's `limits
 | `bench.module_tlk()` | The name of its .tlk, or `""` |
 | `bench.table_for(hak, table)` | A .2da table as the module will have it, with what your hak holds already |
 | `bench.said_first(haks)` | The first line of an answer: `["Written into my_things.hak."]` |
+| `bench.seen_first()` | Whether the user sees what is done now before it is made, or has seen it. False if they want no previews: then leave alone what they made by hand, unless their words name it |
 | `bench.brought_in(hak, files, blueprints=None, meanwhile=None)` | Writes `{name: bytes}` into the user's own hak and brings it into the module. Says what was done. While something is only tried, nothing is written |
 | `bench.trying()` | None, or a dictionary to fill with `{name: bytes}` instead of writing: so far it is only shown |
-| `bench.scripts_made(scripts)` | Writes and compiles `{name: code}` in the toolset. Gives `[what went wrong]` |
+| `bench.scripts_made(scripts)` | Writes and compiles `{name: code}` in the toolset. Gives `[what went wrong]`. While something is only shown, nothing is compiled |
 | `bench.places_of(lines, area, x, y, next_to)` | Takes the places out of sentences ("next to the mill"): `(the sentences without them, a place for each, what wasn't found)` |
 | `bench.Put(kind, code, title, many, room, again, tag)` | One thing to be placed |
 | `bench.put(work, places, wanted)` | Places them: `work` is `bench.jobs()`, `wanted` a `Put` for each place. Gives lines for the answer |
