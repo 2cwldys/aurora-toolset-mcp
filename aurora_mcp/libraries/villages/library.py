@@ -3,7 +3,7 @@ import hamlet
 import jobs
 from shelf import Library
 
-here = Library(__file__, "1.0", "buildings from everyday words, in new areas outside and with place", needs=("people", "rooms"))
+here = Library(__file__, "1.0", "buildings from everyday words, in new areas outside and with place", needs=("people",))
 jobs.ALIKE.append(hamlet.alike)
 jobs.LACKS.append(hamlet.lacking)
 jobs.MORE.append(hamlet.built)
