@@ -3,17 +3,10 @@
 An MCP server in Python. It starts `nwtoolset.exe`, operates it by sending messages to its windows, and reads the saved `.mod`
 to prove what changed. It never writes a module file itself.
 
-```mermaid
-flowchart LR
-    You(["🧑 You"]) -- "plain words" --> Agent["🤖 Claude or<br>the local agent"]
-    Agent -- "tools" --> Server["Aurora toolset MCP"]
-    Server -- "its own clicks and keys" --> Toolset["Aurora toolset"]
-    Toolset -- "text and pictures" --> Server
-    Toolset -- "saves" --> Module[("NAME_agent.mod")]
-    Module -- "is read to check the result" --> Server
-    Module ~~~ Room[" "]
-    style Room fill:none,stroke:none
-```
+<picture>
+  <source media="(max-width: 600px)" srcset="images/flow_work_tall.svg">
+  <img src="images/flow_work.svg" alt="You tell Claude or the local agent in plain words what you want. The agent uses the tools of this MCP. The MCP draws a preview first, and you look and say yes. Then it works in the real Aurora toolset with its own clicks and keys, and reads the toolset's text and pictures. The toolset saves NAME_agent.mod, a copy of your module, which the MCP reads to check the result" width="100%">
+</picture>
 
 The same, as files:
 

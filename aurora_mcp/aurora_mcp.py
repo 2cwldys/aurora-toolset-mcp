@@ -44,6 +44,7 @@ import copies
 import dialogs
 import gameplay
 import hakbox
+import handover
 import hardplaces
 import flags
 import following
@@ -63,7 +64,7 @@ import pitfalls
 import plans
 from jobs import COMPASS, ENDINGS, Jobs, listed, ready
 from land import Land
-from module_check import load_gff, objects_in
+from module_check import load_gff, normal_code, objects_in
 import popups
 import preview as pictures_of
 import reference
@@ -1160,6 +1161,13 @@ def scripts_made(scripts, at_once=8):
     return failed + [f"The script {name} is not in the saved module" for name in names if f"{name}.ncs" not in files and not any(name in words for words in failed)]
 
 
+def went_in(script):
+    """Whether the script lies in the toolset's folder letter by letter as it was entered. Compiling puts it there"""
+    drv = now()
+    file = handover.there(folder).get(f"{script}.nss") if (folder := handover.folder_of(drv.module, drv.check.files())) else None
+    return not file or normal_code(file.read_bytes().decode("cp1252", "replace")) == normal_code(drv.codes.get(script, ""))
+
+
 @tool
 def compile_script(name: str):
     """Save and compile the script tab that is in front, under this name, and read the compiler's answer. Errors come with
@@ -1192,6 +1200,10 @@ def compile_script(name: str):
         elif found := compiler.result(desk.pid, script, round(time.time() - began) + 1,
                                       getattr(desk, "compiled", ())):
             summary, details, desk.compiled = found
+            if getattr(desk, "pasted", False) and not went_in(script):  # a part got lost, so it is typed instead
+                desk.board = False
+                write_script(script, drv.codes[script])
+                return compile_script(script)
             good = "0 errors" in summary.lower() or "successfully" in summary.lower()
             details = [] if good else details
             if good:

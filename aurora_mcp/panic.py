@@ -12,6 +12,14 @@ class PanicStop(Exception):
     pass
 
 
+WATCHED = []  # the key of this program, for helpers that don't have it at hand
+
+
+def rest(seconds):
+    """Like time.sleep, but the panic key ends it at once."""
+    WATCHED[-1].sleep(seconds) if WATCHED else time.sleep(seconds)
+
+
 class PanicKey:
     """Watches in two ways, since each has a gap: a registered hotkey belongs to one program at a time, and polling
     can't see keys typed into programs that run as administrator."""
@@ -19,6 +27,7 @@ class PanicKey:
         self.pressed = threading.Event()
 
     def start(self):
+        WATCHED.append(self)
         for job in (self._hotkey, self._poll):
             threading.Thread(target=job, daemon=True).start()
         return self

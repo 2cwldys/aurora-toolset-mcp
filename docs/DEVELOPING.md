@@ -13,6 +13,15 @@ For people and agents who continue this project. Read [How it works](HOW_IT_WORK
   `allowed.opened` before it is used, and every message to a window through `post` or `ours`. Only the user answers the question for another folder:
   never write `permissions.txt` for them.
 
+## Engine and libraries
+This is an MCP engine first. What it knows to make stands on top of it, as libraries. Each new file is one or the other:
+
+- **Engine:** drives the toolset and its windows, reads and writes the game's files, and has backups, permissions, pitfalls, preview and the server with its basic tools. It knows no tavern, no goblin and no robe.
+- **Library:** knowledge of what to make, such as rooms, people, clothes, monsters, tilesets or sounds, with its own words, tables, recipes, guide and tests.
+
+A library uses the engine. The engine never imports a library: let the library register itself, or hand over what is needed as an argument. Some older engine files still break this rule. Don't add
+to them, and take one out where you work on it anyway.
+
 ## Patch notes
 Every update has a numbered note in `patchnotes`, which also goes into the wiki. `runtime\python.exe patchnotes\notes.py new "Short title"` starts the next one and
 links it to the one before. Write it for people who use the tool: what changed, and what it does for them. Commit the note together with the code, or last: GitHub's
@@ -37,6 +46,25 @@ The tile maker has its own: `node --test "tools/test/*.test.js"` in `nwntilemake
 ## A new tool
 Its description is read again in every talk. Write what the agent needs to choose and use it, an empty line, and then the rest: `guide` gives that with the tool's name. Answer with
 words or `brief.table`, not with JSON. The local agent has its own list of tools it doesn't get, `SKIP` in `local_agent\agent.py`.
+
+## Planned: which version made this
+Not built yet. What the MCP makes or changes gets one short line in its comment, such as `Aurora toolset MCP, update 58 | clothes 1.2 | 2026-12-25`, so that a fault can be traced to the version it came from.
+
+- **The engine writes and reads the line,** at one place in the code, for things, areas, modules, scripts, haks and models. Its version is the number of the newest patch note.
+- **A library only says its name and version.** It never writes such a line itself.
+- **A later change replaces the line.** What people wrote in a comment stays, and comparing two versions of a thing leaves the line out.
+- **Nothing private goes in,** and it can be switched off.
+
+## Planned: a local helper for Claude
+Not built yet. Claude can hand small work to the local model while it does the larger part itself. This is what it has to keep to:
+
+- **Only when asked for.** It is off until the user switches it on, like fast mode.
+- **One server holds the toolset.** The helper's calls go through the server that Claude uses, not through a second one with a toolset of its own. So there is one working copy, one backup and one memory of what was seen.
+- **Windows go by turns.** A turn is a whole job, such as one person or one script, and ends with its windows closed. Claude goes first. A question of the toolset belongs to the job that caused it. The panic key stops both.
+- **What needs no window runs side by side:** conversations, names, descriptions, looking things up, plans, checks of saved files. Time is won there, since the toolset does one thing at a time.
+- **A task names its goal, what it may change, and what counts as done.** Two tasks never change the same thing. The answer is short, and Claude checks it before it counts.
+- **Never beside a running game,** and the model waits while Blender or the upscaler needs the graphics card.
+- **Measured before it is called quicker:** the same request with and without the helper, in seconds and tokens.
 
 ## A new pitfall
 Each one that somebody falls into is worth more than the hour it cost. In the same update it goes to where the agent learns from it:
@@ -78,6 +106,12 @@ Replace the files in `vendor\wheels` and run `py vendor\make_lock.py`. Each pack
 ## Docs and wiki
 Edit the files in `docs\` and `aurora_mcp\guides\`. `docs\make_wiki.cmd` turns them into a GitHub wiki in `build\wiki`; the top of
 `docs\make_wiki.py` says how to publish it. `docs\wiki_look.py` holds the pages' names, order, icons and pictures: give a new page or guide a line there. A test fails if a link between docs is broken.
+
+The picture cards under "What it can build" are drawn by `docs\make_cards.py`, which also writes them into the README. For something new, add a line there and run
+`runtime\python.exe docs\make_cards.py`. In the README, keep each line of a list under about 100 characters, so that it doesn't wrap on GitHub, and fold the rest away under "More about ...".
+
+Flow charts are pictures, too: `docs\make_charts.py` draws each in a wide form and in an upright one for phones. Mermaid charts are not used, because GitHub draws them very small and lays its own
+buttons over them.
 
 ## Pitfalls of tables and drawn controls
 - The offsets in `delphi.py` belong to this toolset version (v89.8193.37-17). After an update of the game, open Creature

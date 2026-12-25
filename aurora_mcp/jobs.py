@@ -932,7 +932,10 @@ class Jobs:
         if kind not in KINDS:
             raise ValueError(f"kind is building, {', '.join(KINDS)}, not {kind!r}")
         if not (0 <= x <= size[0] * TILE and 0 <= y <= size[1] * TILE):
-            raise ValueError(f"({x:g}, {y:g}) m is outside {area}, which is {size[0] * TILE:g} x {size[1] * TILE:g} m. Nothing was placed.")
+            if not (spot := self.from_outside(area, x, y, size)):
+                raise ValueError(f"({x:g}, {y:g}) m is outside {area}, which is {size[0] * TILE:g} x {size[1] * TILE:g} m. Nothing was placed.")
+            self.notes.append(f"({x:g}, {y:g}) m is outside {area}, which is {size[0] * TILE:g} x {size[1] * TILE:g} m, so {thing['what']} is at ({spot[0]:g}, {spot[1]:g}) m, the nearest free spot inside.")
+            x, y = spot
         kind = self.right_kind(kind, thing["what"])
         if not beside and kind != "door" and (same := self.the_same(area, kind, thing, x, y)):
             return f"{kind} {same} at ({x:g}, {y:g}) m, which stood there already", lambda: "OK"
@@ -958,6 +961,15 @@ class Jobs:
             self.new_ones.append((kind, (x, y), float(exact.get("z", 0)), old, wishes.get("Tag")))
         return f"{kind} {name} at ({x:g}, {y:g}) m" + (f", {json.dumps(wishes | exact)}" if wishes or exact else ""), lambda: landed(
             old, self.objects(area, kind), (x, y), wishes.get("Tag"))
+
+    def from_outside(self, area, x, y, size):
+        """The free spot inside that is closest to one a little outside of an area: somebody took it for larger. None for one that is far away"""
+        wide, high = size[0] * TILE, size[1] * TILE
+        if not (-wide / 2 <= x <= 1.5 * wide and -high / 2 <= y <= 1.5 * high):
+            return None
+        ground = self.ground(area)
+        near = ground.nearest(min(max(x, 1.5), wide - 1.5), min(max(y, 1.5), high - 1.5))
+        return near and ground.row(1, *near, told=False)[0]
 
     def the_same(self, area, kind, thing, x, y):
         """The name of what this call would only put into itself once more, or "" """
