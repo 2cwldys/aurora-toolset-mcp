@@ -131,6 +131,8 @@ def in_its_sheet(library):
             out.append(f"the part {what!r} doesn't say with which of its tools: {how!r}")
     if library.alive and len(library.alive) != 2:
         out.append('alive has two texts: ["a quest", "make_quest, one sentence"]')
+    if not isinstance(library.traps, dict) or not all(isinstance(text, str) and 0 < len(text) <= 300 for text in library.traps.values()):
+        out.append('traps has a short text for each tool: {"make_lantern": "It needs a wall: next_to a door is best"}, 300 characters at most')
     for one in library.tries:
         if not (isinstance(one, tuple) and len(one) == 2 and str(one[0]).strip() and isinstance(one[1], dict) and one[1] and all(callable(check) for check in one[1].values())):
             out.append(f'tries has wishes with their checks: ("a wish in plain words", {{"a lantern": lambda old, new: bool(new.what(".*lantern"))}}), not {one!r}')
