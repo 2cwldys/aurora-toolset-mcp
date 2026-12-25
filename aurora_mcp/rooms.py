@@ -72,6 +72,7 @@ TRIES, KEPT = 70, 14  # how many plans are begun, and how many finished ones are
 LEDGE = re.compile(r"\b(ledges?|plateaus?|terraces?|cliffs?|heights?|hills?|(?:high|higher|raised) (?:ground|parts?|floors?|places?)|ramps?)\b")
 
 
+JOINT = re.compile(r"\b(?:around|round|for|of|in|on|at|by|near|next to|beside|behind|between|before|under|over|above|below|along|from|to|where|who|which|that)\b")  # what follows is something else
 EMPTY = re.compile(r"\b(empty|unfurnished|bare|no furniture|nothing in (?:it|them))\b")
 
 
@@ -82,6 +83,12 @@ def number_in(text, default=1):
     if found := re.search(r"\b(twenty|thirty) (one|two|three|four|five|six|seven|eight|nine)\b", text):
         return NUMBERS[found[1]] + NUMBERS[found[2]]
     return max((NUMBERS[w] for w in re.findall(r"[a-z]+", text) if w in NUMBERS), default=default)
+
+
+def many(part, name):
+    """How many of those: the number that stands with the name, not one with its neighbors. "three cottages around a well" has one well, "a hall for twelve knights" is one hall"""
+    own = number_in(next((piece for piece in JOINT.split(part) if name and name in piece), part), None)
+    return own if own is not None else number_in(part) if re.search(r"(?<!barrack)s$", name) else 1  # "bedrooms for the two daughters"
 
 
 def plain(text):
@@ -254,8 +261,8 @@ class Wish:
         size = "small" if SMALL.search(rest) else "large" if LARGE.search(rest) else None
         ground, cell = self.named(part), self.ready(part) if size != "large" and not great or self.whole else None
         if not ground and not cell and not kind and (found := self.feature(part)) and found not in self.pieces:
-            self.landmarks += [(found, self.where(part))] * min(number_in(part), 6)
-        elif whole and WHOLE.search(part) and number_in(part) == 1 and not ROOM.search(WHOLE.sub("", part)):
+            self.landmarks += [(found, self.where(part))] * min(many(part, plain(found["path"][-1])), 6)
+        elif whole and (it := WHOLE.search(part)) and many(part, it[0]) == 1 and not ROOM.search(WHOLE.sub("", part)):
             return  # "a cave with three chambers": the cave is all of it
         elif ground or cell or kind or ROOM.search(part):
             if not self.floors and not cell:
@@ -263,7 +270,7 @@ class Wish:
             asked = kind or re.search(CELL_NAMES if cell else FLOOR_NAMES, part)
             called = re.sub(r"(?<!rrack)(?<=[a-z]{3})s$", "", re.sub(r"ies$", "y", asked[0])).strip().capitalize() if asked else None
             called = f"Hidden {called.lower()}" if called and HIDDEN.search(part) else called
-            for n in range(min(number_in(part), 40)):
+            for n in range(min(many(part, (asked or ROOM.search(part) or [""])[0]), 40)):
                 self.rooms.append({"cell": cell[n % len(cell)], "called": called, "said": part} if cell else {"size": size, "ground": ground or self.floor(part), "called": called if ground or kind else None, "said": part, "kind": kind and kind[0]})
         elif not WHOLE.search(part) and re.search(r"[a-z]{4,}", part) and not re.search(r"\b(tracks?|rails?|carts?|bridges?|doors?|maze|labyrinth\w*|winding|twisting|linear|loops?|natural|built|passages?|corridors?|tunnels?|floor|attic|upstairs|flat|even)\b", part):
             self.unknown.append(part)
