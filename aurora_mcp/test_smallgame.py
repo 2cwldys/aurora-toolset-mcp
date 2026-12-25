@@ -1,4 +1,4 @@
-"""A small made-up game, as files: a keep over a cave that can be built, furniture for it, and people with what they wear. So whole wishes are played on any computer, also on GitHub, where no game is:
+"""A small made-up game, as files: a keep over a cave that can be built, furniture for it, and people with what they wear and hold. So whole wishes are played on any computer, also on GitHub, where no game is:
 for results that are kept (kept.py, "world: test_smallgame.world"), and for how long they take (workflow_harness/speed.py). Everything in it is a box or a number that somebody made up."""
 import colorsys
 import functools
@@ -16,6 +16,7 @@ from PIL import Image
 
 import furniture
 import gamemodels
+import gear
 import hakbox
 import modelbox
 import modeltext
@@ -155,6 +156,62 @@ def tables():
             **{f"{name}.2da": (f"2DA V2.0\r\n\r\n Description Resource DisplayName\r\n" + "".join(f"{n} **** {name}_{n} {name}_{n}\r\n" for n in range(100))).encode() for name in ("ambientsound", "ambientmusic")}}
 
 
+# ---- its weapons --------------------------------------------------------------------------------
+GLOWS = ("Acid", "acid"), ("Cold", "frost"), ("Electrical", "elect"), ("Fire", "fire"), ("Sonic", "sonic"), ("Holy", "holy"), ("Evil", "neg")
+PAINTS = {"steel": (150, 152, 160, 90), "gold": (205, 160, 50, 200), "copper": (170, 96, 60, 200), "dark": (60, 60, 66, 120), "wrap": (96, 60, 36, 255), "wood": (124, 84, 44, 255), "red": (190, 20, 24, 200), "white": (225, 225, 220, 255)}
+# the parts of each kind, as boxes: (what it is of, how wide, from where to where along the weapon, how thick). x goes through the blade, y along the weapon, z across the blade
+SWORD = lambda long, wide: {"t": (("steel", wide, 0, long, 0.02), ("trim", 0.2, 0, 0.03, 0.03)), "m": (("wrap", 0.03, -0.16, 0, 0.03),), "b": (("trim", 0.05, -0.2, -0.16, 0.05),)}
+AXE = lambda wide: {"t": (("steel", wide, 0, 0.2, 0.02), ("trim", 0.05, 0.05, 0.1, 0.04)), "m": (("wood", 0.03, -0.6, 0, 0.03),), "b": (("steel", 0.04, -0.66, -0.6, 0.04),)}
+STAFF = lambda wide: {"t": (("trim", wide, 0.6, 0.8, wide),), "m": (("wood", 0.04, -0.6, 0.6, 0.04),), "b": (("steel", 0.05, -0.7, -0.6, 0.05),)}
+ARMS = {"wswls": (SWORD(0.8, 0.06), SWORD(0.85, 0.1)), "wswdg": (SWORD(0.3, 0.04), SWORD(0.35, 0.06)), "waxbt": (AXE(0.3), AXE(0.6)), "wdbqs": (STAFF(0.08), STAFF(0.14))}
+
+
+def painted(spots, field):
+    """[(corner, where it lies on the sheet)] for the corners of a box: all of them within one field"""
+    (x0, y0, x1, y1), low, high = gear.FIELDS[field], [min(v) for v in zip(*spots)], [max(v) for v in zip(*spots)]
+    share = lambda v, a, b: (v - a) / (b - a) if b > a else 0.5
+    return [(spot, ((x0 + 4 + (x1 - x0 - 8) * share(spot[2], low[2], high[2])) / 256, 1 - (y1 - 4 - (y1 - y0 - 8) * share(spot[1], low[1], high[1])) / 256)) for spot in spots]
+
+
+def forged(name, boxes, trim):
+    """A part of a weapon as a model"""
+    spots, faces = [], []
+    for what, wide, begin, end, thick in boxes:
+        shape = [corner for face in box(thick, end - begin, wide, -wide / 2) for corner in face]
+        faces += [(len(spots) + n, len(spots) + n + 1, len(spots) + n + 2) for n in range(0, len(shape), 3)]
+        spots += painted([(x, y + (begin + end) / 2, z) for x, y, z in shape], trim if what == "trim" else what)
+    rows = "\n".join(["node trimesh blade", f"  parent {name}", "  position 0 0 0", "  orientation 0 0 0 0", f"  bitmap {gear.SHEET}", "  render 1", "  ambient 1 1 1", "  diffuse 1 1 1", "  selfillumcolor 0 0 0", f"  verts {len(spots)}",
+                      *("    %g %g %g" % spot for spot, _ in spots), f"  tverts {len(spots)}", *("    %.4f %.4f 0" % laid for _, laid in spots), f"  faces {len(faces)}", *(f"    {a} {b} {c} 1 {a} {b} {c} 1" for a, b, c in faces), "endnode"])
+    return "\n".join([f"newmodel {name}", f"setsupermodel {name} NULL", "classification ITEM", "setanimationscale 1", f"beginmodelgeom {name}", f"node dummy {name}", "  parent NULL", "endnode", rows, f"endmodelgeom {name}", f"donemodel {name}", ""]).encode()
+
+
+def drawn(part, trim):
+    """The picture of a part in the inventory"""
+    page = Image.new("RGBA", (32, 64))
+    for what, (x0, y0, x1, y1) in {"t": (("steel", (12, 4, 20, 40)), ("trim", (8, 38, 24, 42))), "m": (("wrap", (14, 42, 18, 56)),), "b": (("trim", (13, 56, 19, 61)),)}[part]:
+        page.paste((*PAINTS[trim if what == "trim" else what][:3], 255), (x0, y0, x1, y1))
+    return as_file(page)
+
+
+def arms():
+    """{name: bytes}: swords, daggers, axes and staves of two shapes each, plain and with golden fittings, a shield, and what burns or shines around them"""
+    sheet = Image.new("RGBA", (256, 256), (128, 128, 128, 255))
+    for field, (a, b, c, d) in gear.FIELDS.items():
+        sheet.paste(PAINTS.get(field, (128, 128, 128, 255)), (a, b, c, d))
+    files = {f"{gear.SHEET}.tga": as_file(sheet), "keep_shield.tga": picture((90, 100, 140), 128, 5), "ashlw_011.mdl": model("ashlw_011", mesh("front", box(0.6, 0.04, 1.0, -0.5), "keep_shield")), "iashlw_011.tga": as_file(Image.new("RGBA", (64, 96), (90, 100, 140, 255)))}
+    for kind, shapes in ARMS.items():
+        for shape, parts in enumerate(shapes, 1):
+            for (part, boxes), (color, trim) in itertools.product(parts.items(), ((1, "steel"), (2, "gold"))):
+                name = f"{kind}_{part}_{shape:02}{color}"
+                files |= {f"{name}.mdl": forged(name, boxes, trim), f"i{name}.tga": drawn(part, trim)}
+        for _, ending in GLOWS:
+            name = f"{kind}_fx{ending}"
+            files[f"{name}.mdl"] = "\n".join([f"newmodel {name}", f"setsupermodel {name} NULL", "classification EFFECT", "setanimationscale 1", f"beginmodelgeom {name}", f"node dummy {name}", "  parent NULL", "endnode", "node emitter sparks", f"  parent {name}",
+                                              "  position 0 0.4 0", "  orientation 0 0 0 0", "  colorstart 0.9 0.5 0.1", "  colorend 0.6 0.1 0", "  sizestart 0.1", "  sizeend 0.3", "  mass 0", "  birthrate 20", f"  texture {'fxpa_flame00' if ending == 'fire' else 'fxpa_flare'}",
+                                              "endnode", f"endmodelgeom {name}", f"donemodel {name}", ""]).encode()
+    return files | {f"{name}.tga": picture(color, 32, 9) for name, color in {"fxpa_flame00": (220, 130, 40), "fxpa_flare": (240, 240, 240), "fxpa_lightning2": (150, 170, 250)}.items()}
+
+
 # ---- its people ---------------------------------------------------------------------------------
 CLASSES = {"Fighter": (10, "a1", "0x00", "0x1", 1), "Rogue": (6, "a2", "0x00", "0x0", 1), "Wizard": (4, "a2", "0x00", "0x0", 1), "Commoner": (4, "a2", "0x00", "0x0", 0), "Cleric": (8, "a2", "0x00", "0x0", 1), "Ranger": (10, "a1", "0x00", "0x0", 1)}
 KINDS = ("battleaxe WAxBt 2 0x1C030 **** 3", "longsword WSwLs 2 0x1C030 **** 3", "armor **** 3 0x00002 **** ****", "largeshield AShLw 0 0x00020 7 ****", "helmet helm 1 0x00001 **** ****", "dagger WSwDg 2 0x1C030 **** 1",
@@ -181,6 +238,7 @@ def rules():
         "phenotype": table("Label Name DefaultPhenoType", "Normal **** ****", "**** **** ****", "Large **** 0"), "wingmodel": table("LABEL MODEL", "(None) ****", "Demon c_wingsdm"), "tailmodel": table("LABEL MODEL", "(None) ****", "Devil c_tail"),
         "portraits": table("BaseResRef Sex", "**** 4", "hu_m_01_ 0", "hu_m_09_ 0", "hu_f_20_ 1", "dw_m_02_ 0"), "soundset": table("LABEL RESREF STRREF GENDER TYPE", "none **** **** 0 0", "a a 1001 0 3", "b b 1002 1 3", "c c 1003 0 3", "d d 1004 0 3"),
         "baseitems": table("label Name ItemClass ModelType EquipableSlots WeaponWield WeaponSize ReqFeat0 ReqFeat1 ReqFeat2 ReqFeat3 ReqFeat4 InvSlotWidth InvSlotHeight", *(f"{row.split()[0]} 1 {' '.join(row.split()[1:])} **** **** **** **** **** 1 2" for row in KINDS)),
+        "iprp_visualfx": table("Label Name ModelSuffix", *(f"{name} 1 {ending}" for name, ending in GLOWS)),
         "parts_chest": table("COSTMODIFIER ACBONUS", "0 0.00", "0 2.00", "0 8.00"), "parts_robe": table("COSTMODIFIER HIDECHEST", "0 0", "0 0", "0 0", "0 1", "0 1"), "cloakmodel": table("LABEL MODEL", "None ****"), "spells": table("Label Name Wiz_Sorc", "Cone_of_Acid 5 ****")}.items()}
 
 
@@ -209,6 +267,7 @@ def people():
     for code, (name, kind, *torso) in GOODS.items():
         robe = {"ArmorPart_Robe": gff.Byte(3)} if "Robe" in name else {}
         worn = {"ArmorPart_Torso": gff.Byte(*torso or [0]), **robe, **{f"{layer}Color": gff.Byte(4) for layer in ("Leather1", "Leather2", "Cloth1", "Cloth2", "Metal1", "Metal2")}} if kind == 2 else {}
+        worn |= {"ModelPart2": gff.Byte(11), "ModelPart3": gff.Byte(11)} if KINDS[kind].split()[2] == "2" else {}
         files |= paper.prints("item", {code: name}, BaseItem=gff.Int(kind), ModelPart1=gff.Byte(11), PropertiesList=gff.List([]), Comment=gff.CExoString(""), **worn)
     files |= {name: data for name, data in paper.prints("item", {code: one[0] for code, one in GOODS.items()}).items() if name.endswith(".itp")}
     look = dict(Appearance_Type=gff.Word(6), Race=gff.Byte(6), Appearance_Head=gff.Byte(1), LastName=whole.words(""), Subrace=gff.CExoString(""), Comment=gff.CExoString(""), LawfulChaotic=gff.Byte(50), GoodEvil=gff.Byte(50), **{ability: gff.Byte(10) for ability in ("Str", "Dex", "Con", "Int", "Wis", "Cha")},
@@ -222,7 +281,7 @@ def people():
 @functools.cache
 def world():
     """All of it, for paper.opened"""
-    return paper.World(tileset() | pieces() | pictures() | tables() | paper.prints("door", {"nw_door_normal": "Door"}) | people(), VOICES)
+    return paper.World(tileset() | pieces() | pictures() | tables() | paper.prints("door", {"nw_door_normal": "Door"}) | arms() | people(), VOICES)
 
 
 class Small(unittest.TestCase):
@@ -253,6 +312,18 @@ class Small(unittest.TestCase):
             joints = {node.name.lower() for node in modeltext.read(world().files[f"p{sex}h0.mdl"]).nodes}
             self.assertLessEqual({joint for joint, *_ in modelbox.BODY.values()} | {"head_g", "lhand", "rhand", "lforearm", "wings", "tail"}, joints)
             self.assertFalse([part for part in modelbox.BODY if f"p{sex}h0_{part}001.mdl" not in world().files])
+
+    def test_each_weapon_can_be_seen_held_and_painted(self):
+        """What the engine reads of a weapon: the models and pictures of its parts, and which field of the sheet each of them shows"""
+        files = world().files
+        for code, (name, kind, *_) in GOODS.items():
+            sort, shape = KINDS[kind].split()[1:3]
+            for part in {"2": "tmb", "0": " "}.get(shape, ""):
+                stem = f"{sort.lower()}_{part}_011".replace("_ _", "_")
+                self.assertTrue({f"{stem}.mdl", f"i{stem}.tga"} <= files.keys(), (name, stem))
+        with paper.opened(world()):
+            for stem, fields in (("wswls_t_011", {"steel"}), ("wswls_t_012", {"steel", "gold"}), ("wswls_m_021", {"wrap"}), ("waxbt_t_022", {"steel", "gold"}), ("wdbqs_m_011", {"wood"}), ("wdbqs_t_012", {"gold"})):
+                self.assertEqual({*gear.shares(stem)}, fields, stem)
 
 
 if __name__ == "__main__":
