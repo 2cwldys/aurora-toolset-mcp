@@ -1,13 +1,14 @@
 # Somebody whose tail, armor and weapon are made for them, and who knows a spell: people, bodies, armor, weapons and rules in one sentence
 world: installed
+call: new_area(name="Hall", tileset="Castle Interior", width=2, height=2)
 call: make_person(who="Zarra: a red skinned tiefling sorcerer, level 8, with a long forked tail with a black tip and ram horns, in spiked black plate with a red skull on the chest, with a purplish red glowing axe, who knows Fireball")
-shows: armor shelf.GIVERS, armor shelf.GIVERS 2, bodies shelf.GIVERS, people shelf.FOLK, rules shelf.GIVERS, weapons shelf.MAKERS
-accepted: after update 115, 2026-12-25, 66bc4b97: the first one
-accepted: after update 115, 2026-12-25, 9cd6f31a: the black tip had been heard as the color of the horns
-accepted: after update 129, 2026-12-25, 0f69499d: a head and its horns share one picture under the head's name, so that the toolset doesn't show them like silver (update 126)
-accepted: after update 217, 2026-12-25, 0c9db657: levels bring the feats that the game recommends for the class and allows, also on paper
+shows: armor shelf.GIVERS 2, bodies shelf.GIVERS, people shelf.FOLK, rooms shelf.PLANNERS, rules shelf.GIVERS, weapons shelf.MAKERS
+accepted: after update 253, 2026-12-25, fe54d128: the first one
 ---
 said 1
+  - Made and saved: hall (Hall), Castle Interior, 2 x 2 tiles
+  - Players begin in Hall at 10.0, 10.0, looking north
+said 2
   - Made 'Zarra', blueprint zarra: Human woman, Tiefling, Sorcerer 8, True Neutral. Chosen or said: head 200; skin red; hair dark blond; tail Tail, forked black tip long skin 102; faction Commoner; portrait hu_f_31_; sound set Human, Female, Young, Pleasant. Wears: Spiked Black Plate, Purplish Red Glowing Axe. Made 'Spiked Black Plate', blueprint spikedb_plate: plate, armor class 8; shoulders round; a skull on the chest; spikes; colors metal 1 black, metal 2 silver, cloth 1 dark gray, cloth 2 red, leather 1 black, leather 2 dark gray. Its tail is forked, in the color of its skin, the points black. It has ram horns, of bone, which made the new head 200.
   - To place: make_person('Zarra', area=..., next_to=...).
   - Zarra knows Fireball as Sorcerer, level 3.
@@ -21,7 +22,13 @@ said 1
 module
   glowing_axe.uti: BaseItem 2, Cost 20, Identified 1, LocalizedName "Purplish Red Glowing Axe", ModelPart1 11, ModelPart2 11, ModelPart3 15, PaletteID 31, StackSize 1
     PropertiesList 1: ChanceAppear 100, Param1 255, PropertyName 83, Subtype 7
-  module.ifo
+  hall.are: "Hall", tileset tic01, 2 x 2 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    tiles, north on top: number/turns^height
+      | 116/3 116/3
+      | 116/3 116/3
+    lights: a is 4 14 3 3
+  hall.git: empty
+  module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 10.00, Mod_Entry_Y 10.00
     Mod_HakList: my_things
   spikedb_plate.uti
     fields: BaseItem 16, Cloth1Color 45, Cloth2Color 37, Cost 150, DescIdentified "Spiked Black Plate.", Description "Spiked Black Plate.", Identified 1, Leather1Color 23, Leather2Color 45, LocalizedName "Spiked Black Plate", Metal1Color 2, PaletteID 7, StackSize 1

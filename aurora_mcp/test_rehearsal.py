@@ -806,7 +806,7 @@ class OwnLooks(unittest.TestCase):
         """hakbox.all_names and all_files know what the wish has made so far. Who asks the disk gives two things of one wish the same number"""
         here = Path(aurora_mcp.__file__).parent
         asks = [path.name for path in (here / "modelbox.py", *sorted((here / "libraries").rglob("*.py"))) if not path.name.startswith("test_") and re.search(r"hakbox\.(?:files_of|contents)\(", path.read_text("utf-8"))]
-        self.assertEqual(asks, ["sharper.py", "tilemix.py"])  # they only read what somebody named: the pictures of a hak, and a tileset that lies ready in one
+        self.assertEqual(asks, ["rulelist.py", "soundlist.py", "sharper.py", "tilemix.py"])  # they only read: tables and sounds for a page, the pictures of a hak that somebody named, a tileset that lies ready in one
 
 
 if __name__ == "__main__":

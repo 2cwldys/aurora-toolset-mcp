@@ -41,6 +41,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Two swords of one wish look the same after the yes, or a loop plays the growl of another sound** (`hakbox.py`, `modelbox.py`): who looked for a free number asked the hak on the disk, and before
   the yes nothing of the wish is in it. Each change of own armor also left its 478 files behind for good. Makers ask `hakbox.all_names` and `all_files`, which know both;
   `test_nobody_who_makes_something_asks_the_disk_alone`, `test_two_of_a_kind_stay_two_and_a_change_leaves_nothing_behind`.
+- **An own sword that comes before the first area of a module is made twice, and its hak keeps the files of the first** (`jobs.py`): after the yes the hak was written, then `brought` asked where
+  players begin in the new area, and there was none ("list index out of range"). Then each step was made once more, with the next free numbers. Taking somebody from another module into an empty one
+  failed the same way. Without any area `brought` writes into the closed module now. Tests: class `Empty` in `test_whole.py`.
+- **A statue is called `thorn` when it is made at once, and `thorn2` when it was shown first** (`sculpting/studio.py`): it left out the files of its own hak when it asked which names are taken, so a
+  sword Thorn in there could lose its pictures to it. Whatever lies in the hak counts. Test: `test_one_called_like_a_sword_gets_files_of_its_own`.
+- **Somebody is shown, the user says yes, and only then it is told that the module has no area** (`jobs.py`): the toolset raises levels in a window that needs an open area, and what is only shown
+  needs none. Their sword lay in the hak by then. `needs_area` says it before anything is shown or written, and a module on paper refuses it, too. Test:
+  `test_who_needs_an_area_is_told_so_before_anybody_says_yes`.
 
 ## On paper, kept results and tests
 - **A kept result can't be made, and alone it is green**: the branch was changed while the check ran, by a merge or by putting commits together. Wait for the check, or let it run on a copy of the
@@ -69,6 +77,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   made-up game needs an `nwscript.nss` for it, such as that of the small one; `test_scripts_are_compiled_for_real`.
 - **`'Module' object has no attribute 'pitfalls'`** instead of the tool's own words, only on paper and only at the second refusal in a row (`paper.py`): the help that comes when an agent is stuck asks the driver for its list of faults, and
   the driver on paper had none. What the server asks of `session` belongs into `paper.Module` as well; `test_nothing_is_made_where_the_words_are_not_clear` refuses four times.
+- **A test of a library on paper fails with "No tool may change .../data", and alone it is green** (`paper.py`): a test with a played toolset before it had given the server another folder for its
+  data, and that of the libraries (`bench.data`) stayed behind. Both go along now. Test: `test_the_folder_of_the_libraries_goes_along`.
 
 ## Models and pictures
 - **A model is white when it is read again** (`glb.py`): its pictures lie beside it and aren't found from another folder. Take the model and `stage.Pictures`.

@@ -135,7 +135,7 @@ class Module(plans.Still):
         """{its name: {file: bytes}} of all haks that lie there"""
         return {path.stem: hakbox.contents(path) for path in sorted((self.home / "hak").glob("*.hak"))}
 
-    def call(self, tool, **values):
+    def call(self, tool, /, **values):
         """What a client gets for it: [texts and pictures]. A refusal comes as the error the client would get"""
         if not (one := aurora_mcp.mcp._tool_manager.get_tool(tool)):
             raise ValueError(f"There is no tool {tool} any more, or it never was there. Whoever took it away knows what does its work now")
@@ -496,7 +496,7 @@ def standing_in(world):
 def moved(home, world=None):
     """All that the program writes for itself goes into that folder: its data, previews, settings and permissions. world: what is installed beside the server is only there if this one has it"""
     places = {HOME / "aurora_mcp" / "agent_data": home / "data", HOME / "previews": home / "previews", HOME / "workspace": home / "workspace", HOME / "settings.txt": home / "settings.txt",
-              HOME / "permissions.txt": home / "permissions.txt", aurora_mcp.DATA: home / "data", allowed.WORKSPACE: home / "workspace"}  # the last two lie elsewhere where tests run
+              HOME / "permissions.txt": home / "permissions.txt", aurora_mcp.DATA: home / "data", shelf.bench.data: home / "data", allowed.WORKSPACE: home / "workspace"}  # the last three lie elsewhere where tests run
     places |= {HOME / name: home / name for name in ("upscaler", "submodules")} if world else {}
     for folder in (one for folders, _ in (world.programs.values() if world else ()) for one in folders):
         (home / folder).mkdir(parents=True)

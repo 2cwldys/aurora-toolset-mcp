@@ -382,6 +382,22 @@ class Sculptures(base.WithToolset):
             self.assertEqual(studio.claims("", words, {}), is_it, words)
 
 
+class OnPaper(unittest.TestCase):
+    """From the wish to the files, in the small game with a played Blender"""
+    def test_one_called_like_a_sword_gets_files_of_its_own(self):
+        """It took no notice of what its own hak holds, so the pictures of the sword could become those of the statue. Shown first it had another name than made at once"""
+        import paper
+        for owner, name in ((blender, "at_work"), (studio, "picture_of"), (studio.workshop, "picture_of")):  # world() puts others there
+            self.enterContext(mock.patch.object(owner, name, getattr(owner, name)))
+        for first in (False, True):
+            with self.subTest(first=first), paper.opened(world(), looks_first=first) as module:
+                module.call("make_thing", what="Thorn: a black longsword with gold trim")
+                module.call("sculpt", name="Thorn", begin="nothing", steps=["add a box called body, 1 x 0.6 x 0.5 m, black iron"])
+                module.call("make_thing", what="sculpted Thorn")
+                module.yes()
+                self.assertEqual([one for one in sorted(module.haks()["my_things"]) if one.endswith((".utp", ".pwk")) or one == "thorn_1.dds"], ["thorn2.pwk", "thorn2.utp", "thorn_1.dds"])
+
+
 @unittest.skipIf(why_not(), why_not() or "-")
 class InBlender(base.WithToolset):
     """What only the real one can tell"""
