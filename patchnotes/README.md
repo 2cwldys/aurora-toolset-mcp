@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 56 | 2026-12-25 | [Local agents use every tool, and scripts go in at once](0056-local-agents-use-every-tool.md) |
 | 55 | 2026-12-25 | [Watch it being built](0055-watch-it-being-built.md) |
 | 54 | 2026-12-25 | [Your yes before anything is made, and tags to point with](0054-your-yes-before-anything-is-made-and-tags-to-point.md) |
 | 53 | 2026-12-25 | [Rooms furnish themselves](0053-rooms-furnish-themselves.md) |
