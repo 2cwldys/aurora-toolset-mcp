@@ -487,6 +487,8 @@ class Jobs:
                 if not (old := before.get(code := str(entry.get("TemplateResRef", "")).lower())):
                     continue
                 new, stays = load_gff(kept[f"{code}.utc"])[0], []
+                if face := shelf.face_given(entry, old, self.haks()):  # one of a crowd, each with a face that came by itself: it follows, too
+                    entry.update({key: old[key] for key in shelf.folk().another(old, face, self.haks())})
                 for key, value in new.items():
                     worn = key == "Equip_ItemList"
                     if key in NOT_COPIED or (carried(new) == carried(old) if worn else value == old.get(key)):
@@ -495,6 +497,7 @@ class Jobs:
                         entry[key] = value
                     elif (carried(new) != carried(entry) if worn else value != entry.get(key)) and key != "Tag":
                         stays.append(key)
+                entry.update(shelf.folk().another(new, face, self.haks()) if face else {})
                 said.setdefault(code, []).append((str(entry.get("Tag", "")), stays))
                 touched = True
             if touched:
