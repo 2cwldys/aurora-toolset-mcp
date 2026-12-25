@@ -830,6 +830,14 @@ class Tests(unittest.TestCase):
         self.assertEqual(([name for name, _ in self.tools.did].count("make_it"), len(asked), it.waiting), (2, 2, 7))  # the preview is kept
         self.assertIn("it failed 2 times: hall didn't come to the front", " ".join(self.out.getvalue().split()))
 
+    def test_a_step_that_stops_the_same_way_twice_ends_there(self):
+        """The first area couldn't be saved, and nothing goes on without it: make_it was called sixty times"""
+        stopped = (False, "STOPPED at step 1 of 3, new area Hall: built, but NOT SAVED. make_it(7) goes on with step 1, and leaves it out if it fails again.")
+        it, asked = self.shows_first([[use("new_area", a=1)], [words("A hall.")], [words("I see.")]], ["yes"] * 5, [stopped] * 9)
+        asyncio.run(it.work("a hall"))
+        self.assertEqual(([name for name, _ in self.tools.did].count("make_it"), len(asked), it.waiting), (2, 1, 7))
+        self.assertIn("it failed 2 times", " ".join(self.out.getvalue().split()))
+
     def test_a_long_speech_at_the_end_is_cut_short(self):
         """It described its finished hall for 48 seconds, and the program tells that itself"""
         speech = [words("The hall is grand and beautiful. ") for _ in range(60)]

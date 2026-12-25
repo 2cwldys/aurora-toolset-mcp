@@ -614,7 +614,7 @@ class Agent:
         number, wish = self.waiting, " | ".join(job.wishes)
         words = in_words("make_it", {"number": number}, self.box.doing)
         self.since = ["yes" if ON_THE_PAGE.search(said) or not YES.search(said) else said]
-        text, fine = "", False
+        text, fine, was, same = "", False, "", 0
         for _ in range(STEPS):
             self.screen.step(words)
             self.screen.status(words)
@@ -622,9 +622,10 @@ class Agent:
             if self.stop.is_set():
                 raise Stopped
             self.screen.did(fine, text)
-            if fine or f"make_it({number}) goes on" not in text or HEARD in text or self.screen.lines:
+            same, was = 1 + same * (text == was), text
+            if fine or f"make_it({number}) goes on" not in text or HEARD in text or self.screen.lines or same >= HARD:  # the first area is never left out: it was tried sixty times
                 break
-        failed = job.ran_now("make_it", {"number": number}, text, fine)
+        failed = max(job.ran_now("make_it", {"number": number}, text, fine), 0 if fine else same)
         job.mended = 0
         call = {"function": {"name": "make_it", "arguments": {"number": number}}}
         self.messages += [{"role": "user", "content": f"({SHALL_I}) {said}"}, {"role": "assistant", "content": "", "tool_calls": [call]}, {"role": "tool", "tool_name": "make_it", "content": text}]
