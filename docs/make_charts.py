@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""make_charts.py -- the flow charts of the README and the docs, as pictures.
+
+    runtime\\python.exe docs\\make_charts.py            draw all charts into docs\\images
+    runtime\\python.exe docs\\make_charts.py --check    are they there, and as they are described here?
+
+GitHub draws Mermaid charts itself, very small, and lays its own buttons over their right half. These are pictures instead, each in two forms: a wide one, and
+an upright one for phones. A light runs through each in the order in which things happen, unless the reader's system asks for less movement.
+
+A chart is boxes with their middle, and ways between their sides: "agent.r" is the middle of the right side, "mcp.r-14" is 14 higher (on top and bottom: further left).
+In a page: <picture><source media="(max-width: 600px)" srcset="images/flow_work_tall.svg"><img src="images/flow_work.svg" alt="..." width="100%"></picture>
+Python 3 standard library only.
+"""
+import argparse
+import re
+import sys
+from html import escape
+from pathlib import Path
+
+IMAGES = Path(__file__).resolve().parent / "images"
+GOLD, PALE, NIGHT = "#f8e3ac", "#dfe6f7", "#0b0f24"
+HEAD = "Palatino Linotype,Palatino,Book Antiqua,Georgia,serif"
+PLAIN = "Segoe UI,system-ui,-apple-system,Helvetica,Arial,sans-serif"
+CODE = "Consolas,Menlo,Liberation Mono,monospace"
+SIGNS = "Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,sans-serif"
+OUTWARD = {"l": (-1, 0), "r": (1, 0), "t": (0, -1), "b": (0, 1)}
+
+# What the boxes say: (sign, title, line below it). A title with a dot in it is a file name
+WORK = {"you": ("🧑", "You", ""), "agent": ("🤖", "Claude", "or the local agent"), "mcp": ("🔧", "This MCP", "its tools"), "toolset": ("🏰", "Aurora toolset", "the real one"),
+        "module": ("📦", "NAME_agent.mod", "a copy of yours"), "page": ("👀", "Preview", "in your browser")}
+COPY = {"mine": ("📦", "Your module", "is never opened"), "copy": ("📦", "NAME_agent.mod", "the copy"), "agent": ("🤖", "The agent", ""), "play": ("🎮", "You play it", "All fine?"),
+        "kept": ("💾", "Backup", "of your module"), "done": ("✅", "Replaced", "by the copy")}
+PACK = {"mine": ("📦", "Your module", ""), "look": ("🔍", "Looked at", "What does it need?"), "pack": ("🎁", "Sorted in", "with READ ME.txt"), "out": ("🏰", "Stays out", "players have it"),
+        "say": ("🔔", "You are told", "before it is packed"), "zip": ("🎒", "Millbrook 1.0.zip", "")}
+FAULT = {"fault": ("💥", "A fault", ""), "kind": ("🔍", "Which kind?", ""), "close": ("❎", "Closed", "the work goes on"), "anew": ("🔄", "Started again", "from the last save"),
+         "again": ("🔁", "Once more", "the step is repeated"), "ask": ("🌐", "Looked up", "if you allow it"), "book": ("📖", "Remembered", "for the next time")}
+
+# name: (size, {box: (middle x, middle y, width, height)}, [(from, to, words of the way, where they stand)]). The ways are in the order of the light.
+# Where words stand: "over" or "under" a way to the side, "right" or "left" of a way down, or (x, y, "start", "middle" or "end")
+CHARTS = {
+    "work": (WORK, "You tell Claude or the local agent in plain words what you want. The agent uses the tools of this MCP. The MCP draws a preview first, and you look and say yes. Then it works in the real "
+             "Aurora toolset with its own clicks and keys, and reads the toolset's text and pictures. The toolset saves NAME_agent.mod, a copy of your module, which the MCP reads to check the result", {
+                 "": ((830, 300), {"you": (72, 74, 96, 92), "agent": (268, 74, 136, 92), "mcp": (458, 74, 116, 92), "toolset": (738, 74, 140, 92), "page": (268, 228, 136, 92), "module": (594, 228, 144, 92)}, [
+                     ("you.r", "agent.l", "plain words", "over"), ("agent.r", "mcp.l", "tools", "over"), ("mcp.b-26", "page.r", "draws it first", (398, 156, "end")),
+                     ("page.l", "you.b", "you look,|and say yes", (84, 152, "start")), ("mcp.r-14", "toolset.l-14", "its own clicks and keys", "over"),
+                     ("toolset.l+14", "mcp.r+14", "text and pictures", "under"), ("toolset.b", "module.r", "saves", (742, 186, "start")), ("module.l", "mcp.b+26", "is read,|to check it", (498, 152, "start"))]),
+                 "tall": ((360, 640), {"you": (198, 52, 116, 72), "agent": (198, 170, 144, 84), "mcp": (198, 300, 124, 84), "page": (80, 444, 130, 84), "toolset": (252, 444, 138, 84), "module": (252, 574, 144, 84)}, [
+                     ("you.b", "agent.t", "plain words", "right"), ("agent.b", "mcp.t", "tools", "right"), ("mcp.b-44", "page.t+24", "draws it|first", (102, 368, "end")),
+                     ("page.t-44", "you.l", "you look,|and|say yes", (62, 200, "start")), ("mcp.b+4", "toolset.t-28", "clicks,|keys", (190, 372, "end")), ("toolset.t+24", "mcp.b+44", "text and|pictures", (270, 372, "start")),
+                     ("toolset.b", "module.t", "saves", "right"), ("module.r", "mcp.r", "is read,|to check it", (276, 262, "start"))])}),
+    "copy": (COPY, "Your module is copied to NAME_agent.mod, and the agent builds in that copy. You play it. If something isn't right yet, the agent goes on. If all is fine, your module is backed up and then "
+             "replaced by the copy", {
+                 "": ((830, 278), {"mine": (70, 72, 112, 88), "copy": (256, 72, 126, 88), "play": (426, 72, 110, 88), "kept": (590, 72, 116, 88), "done": (756, 72, 110, 88), "agent": (339, 212, 116, 84)}, [
+                     ("mine.r", "copy.l", "is copied", "over"), ("agent.l", "copy.b", "builds in it", (244, 166, "end")), ("copy.r", "play.l", "", "over"), ("play.b", "agent.r", "not yet", (434, 166, "start")),
+                     ("play.r", "kept.l", "yes", "over"), ("kept.r", "done.l", "", "over")]),
+                 "tall": ((360, 620), {"mine": (116, 56, 140, 80), "copy": (116, 184, 150, 80), "play": (116, 326, 140, 80), "kept": (116, 450, 140, 80), "done": (116, 562, 140, 80), "agent": (286, 255, 116, 76)}, [
+                     ("mine.b", "copy.t", "is copied", "right"), ("agent.t", "copy.r", "builds in it", (218, 166, "start")), ("copy.b", "play.t", "", "right"), ("play.r", "agent.b", "not yet", (250, 356, "start")),
+                     ("play.b", "kept.t", "yes", "right"), ("kept.b", "done.t", "", "right")])}),
+    "pack": (PACK, "The MCP looks at what your module needs. Its haks, .tlk, music, movies and portraits are sorted into folders, with a READ ME.txt, and packed into Millbrook 1.0.zip. What every player has "
+             "with the game stays out. You are told what can't be found anywhere", {
+                 "": ((830, 306), {"mine": (74, 152, 116, 80), "look": (234, 152, 136, 88), "pack": (516, 56, 140, 80), "out": (516, 152, 140, 80), "say": (516, 248, 148, 80), "zip": (738, 56, 152, 76)}, [
+                     ("mine.r", "look.l", "", "over"), ("look.b", "say.l", "found nowhere", (300, 270, "start")), ("look.r", "out.l", "in the game anyway", "over"),
+                     ("look.t", "pack.l", "haks, .tlk, music, movies, portraits", (426, 24, "end")), ("pack.r", "zip.l", "", "over")]),
+                 "tall": ((360, 520), {"mine": (180, 50, 130, 72), "look": (180, 158, 146, 84), "pack": (64, 334, 110, 84), "out": (180, 334, 110, 84), "say": (296, 334, 114, 84), "zip": (92, 462, 152, 76)}, [
+                     ("mine.b", "look.t", "", "right"), ("look.r", "say.t", "found|nowhere", (306, 180, "start")), ("look.b", "out.t", "in the|game", "right"),
+                     ("look.l", "pack.t", "haks,|music,|movies", (54, 164, "end")), ("pack.b", "zip.t-28", "", "right")])}),
+    "fault": (FAULT, "A fault of the toolset is told apart by its kind. A harmless one is closed, and the work goes on. If the toolset is damaged or gone, it is started again from the last save, and the step is "
+              "done once more. One that isn't known yet is looked up, if you allow it. Each is remembered for the next time", {
+                  "": ((830, 306), {"fault": (64, 152, 96, 80), "kind": (206, 152, 124, 80), "close": (424, 56, 136, 80), "anew": (424, 152, 142, 80), "ask": (424, 248, 136, 80), "again": (596, 152, 146, 80), "book": (756, 152, 122, 80)}, [
+                      ("fault.r", "kind.l", "", "over"), ("kind.t", "close.l", "harmless", (212, 78, "start")), ("close.r", "book.t", "", "over"), ("kind.r", "anew.l", "damaged,|or gone", "over"),
+                      ("anew.r", "again.l", "", "over"), ("again.r", "book.l", "", "over"), ("kind.b", "ask.l", "not known yet", (214, 232, "start")), ("ask.r", "book.b", "", "over")]),
+                  "tall": ((360, 610), {"fault": (180, 48, 116, 72), "kind": (180, 148, 130, 72), "close": (62, 308, 108, 84), "anew": (180, 308, 116, 84), "ask": (298, 308, 108, 84), "again": (180, 430, 142, 80), "book": (180, 552, 136, 80)}, [
+                      ("fault.b", "kind.t", "", "right"), ("kind.l", "close.t", "harmless", (54, 178, "start")), ("close.b", "book.l", "", "right"), ("kind.b", "anew.t", "damaged,|or gone", "right"),
+                      ("anew.b", "again.t", "", "right"), ("again.b", "book.t", "", "right"), ("kind.r", "ask.t", "not|known|yet", (308, 156, "start")), ("ask.b", "book.r", "", "right")])}),
+}
+
+
+def port(boxes, spot):
+    """"mcp.r-14" -> (x, y, its way outward)"""
+    name, side, along = re.fullmatch(r"(\w+)\.([lrtb])([+-]\d+)?", spot).groups()
+    x, y, wide, high = boxes[name]
+    dx, dy = OUTWARD[side]
+    along = int(along or 0)
+    return x + dx * wide / 2 + (along if dy else 0), y + dy * high / 2 + (along if dx else 0), (dx, dy)
+
+
+def way(boxes, start, end):
+    """The path from one box to the other: straight between facing sides, else a bow. -> (path, its middle)"""
+    (x1, y1, (ax, ay)), (x2, y2, (bx, by)) = port(boxes, start), port(boxes, end)
+    x2, y2 = x2 + bx * 5, y2 + by * 5  # room for the arrow
+    if (ax, ay) == (-bx, -by) and (abs(y1 - y2) < 1 if ax else abs(x1 - x2) < 1):
+        return f"M{x1:g} {y1:g}L{x2:g} {y2:g}", ((x1 + x2) / 2, (y1 + y2) / 2)
+    reach = max(26, 0.62 * abs(x2 - x1)), max(26, 0.62 * abs(y2 - y1))
+    a = x1 + ax * reach[0], y1 + ay * reach[1]
+    b = x2 + bx * reach[0], y2 + by * reach[1]
+    if (ax, ay) == (bx, by) and ax:  # both on one side: around the outside
+        a, b = ((max(x1 * ax, x2 * ax) + 40) * ax, y1), ((max(x1 * ax, x2 * ax) + 40) * ax, y2)
+    middle = tuple((p + 3 * q + 3 * r + s) / 8 for p, q, r, s in zip((x1, y1), a, b, (x2, y2)))
+    return f"M{x1:g} {y1:g}C{a[0]:g} {a[1]:g} {b[0]:g} {b[1]:g} {x2:g} {y2:g}", middle
+
+
+def said(words, middle, where):
+    """The words of a way"""
+    lines = words.split("|")
+    if isinstance(where, tuple):
+        x, y, anchor = where
+    else:
+        x, y = middle
+        x, y, anchor = {"over": (x - 2, y - 8 - 15 * (len(lines) - 1), "middle"), "under": (x + 2, y + 18, "middle"), "right": (x + 9, y + 2 - 7.5 * (len(lines) - 1), "start"),
+                        "left": (x - 9, y + 2 - 7.5 * (len(lines) - 1), "end")}[where]
+    return f'<text class="w" text-anchor="{anchor}">' + "".join(f'<tspan x="{x:g}" y="{y + 15 * i:g}">{escape(line)}</tspan>' for i, line in enumerate(lines)) + "</text>"
+
+
+def box(at, sign, title, line):
+    x, y, wide, high = at
+    file = "." in title
+    top = y - high / 2
+    rows = 26 + (19 if title else 0) + (15 if line else 0)  # the sign, the title, the line
+    first = top + (high - rows) / 2
+    out = [f'<rect class="b" x="{x - wide / 2:g}" y="{top:g}" width="{wide:g}" height="{high:g}" rx="11"/>',
+           f'<text x="{x:g}" y="{first + 12:g}" font-size="21" text-anchor="middle" dominant-baseline="central" font-family="{SIGNS}">{sign}</text>',
+           f'<text x="{x:g}" y="{first + 41:g}" class="{"f" if file else "t"}">{escape(title)}</text>']
+    if line:
+        out.append(f'<text x="{x:g}" y="{first + 57:g}" class="s">{escape(line)}</text>')
+    return "".join(out)
+
+
+def drawn(name, form):
+    """One chart as .svg"""
+    texts, about, forms = CHARTS[name]
+    (w, h), boxes, ways = forms[form]
+    found = [(way(boxes, start, end), words, where) for start, end, words, where in ways]
+    count = len(found)
+    cycle, step = count * 1.1 + 1.4, 1.1
+    lights = []
+    for i, ((path, _), _, _) in enumerate(found):
+        a, b = i * step / cycle, (i * step + step * 0.92) / cycle
+        lights.append(f'<g class="d" opacity="0"><circle r="9" fill="url(#g)"/><circle r="3" fill="#fff6d8"/><animateMotion dur="{cycle:.1f}s" repeatCount="indefinite" calcMode="linear" '
+                      f'keyPoints="0;0;1;1" keyTimes="0;{a:.4f};{b:.4f};1" path="{path}"/><animate attributeName="opacity" dur="{cycle:.1f}s" repeatCount="indefinite" calcMode="discrete" '
+                      f'keyTimes="0;{a:.4f};{b:.4f}" values="0;1;0"/></g>' if i else
+                      f'<g class="d"><circle r="9" fill="url(#g)"/><circle r="3" fill="#fff6d8"/><animateMotion dur="{cycle:.1f}s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" '
+                      f'keyTimes="0;{b:.4f};1" path="{path}"/><animate attributeName="opacity" dur="{cycle:.1f}s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;{b:.4f}" values="1;0"/></g>')
+    stars = "".join(f'<circle cx="{(i * 137 + 41) % w}" cy="{(i * 89 + 13) % h}" r="{.6 + i % 3 * .3:.1f}"/>' for i in range(w * h // 5200))
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{escape(about)}">'
+        '<defs><linearGradient id="n" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0b0f24"/><stop offset="1" stop-color="#1c2650"/></linearGradient>'
+        '<linearGradient id="a" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#2fb487" stop-opacity=".1"/><stop offset=".3" stop-color="#2fb487" stop-opacity=".3"/>'
+        '<stop offset=".65" stop-color="#7b5cc4" stop-opacity=".38"/><stop offset="1" stop-color="#2fb487" stop-opacity=".2"/></linearGradient>'
+        '<linearGradient id="v" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".4" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+        '<radialGradient id="g"><stop offset="0" stop-color="#ffd977" stop-opacity=".9"/><stop offset="1" stop-color="#ffd977" stop-opacity="0"/></radialGradient>'
+        f'<mask id="m"><rect width="{w}" height="{h}" fill="url(#v)"/></mask><clipPath id="c"><rect width="{w}" height="{h}" rx="12"/></clipPath>'
+        '<marker id="p" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 .8 9 5 0 9.2 2.4 5Z" fill="#e2b85c"/></marker></defs>'
+        f'<style>.b{{fill:#10162f;fill-opacity:.93;stroke:#c99a3b;stroke-width:1.4}}.l{{fill:none;stroke:#c99a3b;stroke-width:1.8;stroke-opacity:.85}}'
+        f'.t{{font:700 16.5px {HEAD};fill:{GOLD};text-anchor:middle}}.f{{font:700 13.5px {CODE};fill:{GOLD};text-anchor:middle}}.s{{font:12.5px {PLAIN};fill:{PALE};text-anchor:middle}}'
+        f'.w{{font:600 13px {PLAIN};fill:#fff;stroke:{NIGHT};stroke-width:3.5px;paint-order:stroke;stroke-linejoin:round}}@media (prefers-reduced-motion:reduce){{.d{{display:none}}}}</style>'
+        f'<g clip-path="url(#c)"><rect width="{w}" height="{h}" fill="url(#n)"/><path mask="url(#m)" fill="url(#a)" d="M0 {h*.25:.0f}C{w*.2:.0f} {-h*.15:.0f} {w*.3:.0f} {h*.45:.0f} {w*.5:.0f} {h*.15:.0f}'
+        f'S{w*.8:.0f} {h*.4:.0f} {w} {h*.05:.0f}V{h*.7:.0f}C{w*.8:.0f} {h*.95:.0f} {w*.7:.0f} {h*.55:.0f} {w*.5:.0f} {h*.75:.0f}S{w*.2:.0f} {h*.6:.0f} 0 {h*.85:.0f}Z"/>'
+        f'<g fill="#fff" opacity=".45">{stars}</g><rect y="{h-3}" width="{w}" height="3" fill="#c99a3b"/>'
+        + "".join(f'<path class="l" marker-end="url(#p)" d="{path}"/>' for (path, _), _, _ in found) + "".join(lights)
+        + "".join(box(at, *texts[key]) for key, at in boxes.items()) + "".join(said(words, middle, where) for (_, middle), words, where in found if words) + "</g></svg>\n")
+
+
+def pictures():
+    """{file name: svg}"""
+    return {f"flow_{name}{'_' if form else ''}{form}.svg": drawn(name, form) for name, (_, _, forms) in CHARTS.items() for form in forms}
+
+
+def wrong():
+    """What is missing or old"""
+    wanted = pictures()
+    out = [f"docs/images/{name} is {'old' if (IMAGES / name).is_file() else 'missing'}. Run: runtime\\python.exe docs\\make_charts.py" for name, text in wanted.items()
+           if not (IMAGES / name).is_file() or (IMAGES / name).read_text("utf-8") != text]
+    return out + [f"docs/images/{path.name} belongs to no chart" for path in IMAGES.glob("flow_*.svg") if path.name not in wanted]
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Draws the flow charts of the README and the docs")
+    parser.add_argument("--check", action="store_true", help="draw nothing, only say what is old or missing")
+    if parser.parse_args().check:
+        print("\n".join(faults := wrong()) or f"{len(CHARTS)} charts, all in order")
+        return 1 if faults else 0
+    wanted = pictures()
+    for name, text in wanted.items():
+        (IMAGES / name).write_text(text, "utf-8", newline="\n")
+    for path in IMAGES.glob("flow_*.svg"):
+        if path.name not in wanted:
+            path.unlink()
+    print(f"{len(wanted)} pictures, {sum(map(len, wanted.values())) // 1024} KB")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

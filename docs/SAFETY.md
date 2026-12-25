@@ -1,16 +1,9 @@
 # Safety
 
-```mermaid
-flowchart LR
-    Mine[("📦 Your module")] -- "is copied" --> Copy[("NAME_agent.mod")]
-    Agent["🤖 The agent"] -- "builds in" --> Copy
-    Copy --> Play{"🎮 You play it.<br>All fine?"}
-    Play -- "not yet" --> Agent
-    Play -- "yes" --> Backup["💾 Your module<br>is backed up"]
-    Backup --> Done[("✅ Replaced<br>by the copy")]
-    Done ~~~ Room[" "]
-    style Room fill:none,stroke:none
-```
+<picture>
+  <source media="(max-width: 600px)" srcset="images/flow_copy_tall.svg">
+  <img src="images/flow_copy.svg" alt="Your module is copied to NAME_agent.mod, and the agent builds in that copy. You play it. If something isn't right yet, the agent goes on. If all is fine, your module is backed up and then replaced by the copy" width="100%">
+</picture>
 
 - **Your original module is never opened in the toolset.** The agent works on the copy `NAME_agent.mod`.
 - **A new module** that you ask for is yours from the start, without a copy. It never takes a name that is in use.
