@@ -61,7 +61,7 @@ class Played:
         for n, one in enumerate(todo):
             if one["do"] == "add":
                 on = self.whole() if one.get("to") == "all" else self.pieces.get(one.get("to")) if one.get("rel") == "top" else None
-                w, d, h = (v or (0.9 * (on[1][i] - on[0][i]) if on and i < 2 else 0.5) for i, v in enumerate(one["size"]))
+                w, d, h = (v or (0.9 * (on[1][i] - on[0][i]) if on and i < 2 else (one.get("usual") or (0.5, 0.5, 0.5))[i]) for i, v in enumerate(one["size"]))
                 x, y, z = one.get("at") or (0, 0, on[1][2] if on else 0)
                 self.pieces[one["name"]] = (x - w / 2, y - d / 2, z), (x + w / 2, y + d / 2, z + h), one["look"]
             elif one["do"] == "paint" and one["piece"] in (*self.pieces, "all"):
@@ -346,6 +346,7 @@ class Sculptures(base.WithToolset):
         self.assertIn("the same step as before", studio.sculpted("broken statue", "paint the body red") and studio.sculpted("broken statue", "paint the body red")[0])
         said, _ = studio.sculpted("Box", ["add a box called body, 1 x 1 x 1 m, oak", "add a box called shell, 0.95 x 1 x 1 m, oak on the inside of the body at 0, 0, 0", "add a box called roof on top of the body, 3 x 1 x 0.2 m, oak"], begin="nothing")
         self.assertIn('LOOK: shell and body stand in one another, as two bodies in the same place. "remove the shell" leaves one.', said)
+        self.assertNotIn("The body is", said)
         self.assertIn('LOOK: The roof is 3.00 m wide, and all the rest only 1.00 m large. If that isn\'t meant: "make the roof 1.00 m wide"', said)
         with self.assertRaisesRegex(ValueError, "no shape is named in it.*Nothing was made"):
             studio.sculpted("New", "add a thingy")

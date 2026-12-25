@@ -391,7 +391,7 @@ class Work:
             size = [b - a for a, b in zip(one["low"], one["high"])]
             others = [max(p["high"][i] for p in rest) - min(p["low"][i] for p in rest) for i in range(3)]
             i = max(range(2), key=lambda i: size[i])
-            if size[i] > 1.6 * max(others):
+            if size[i] > 1.6 * max(others) and (self.start or one["name"] != self.todo[0].get("name")):  # the first is what the others are put on
                 out.append(f"The {one['name']} is {size[i]:.2f} m {'wide' if not i else 'deep'}, and all the rest only {max(others):.2f} m large. If that isn't meant: \"make the {one['name']} {others[i]:.2f} m {'wide' if not i else 'deep'}\".")
         low, high = [min(p["low"][i] for p in pieces) for i in range(3)], [max(p["high"][i] for p in pieces) for i in range(3)]
         touched = {s.get(key) for s in self.todo for key in ("piece", "name", "to") if s["do"] not in ("paint", "add", "hinge", "spin")} | new  # what hangs in the original hangs there as its makers wanted it
