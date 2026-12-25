@@ -1,5 +1,6 @@
-"""Areas for a level: what this library brings along. yardstick.py measures, grading.py reads what is wanted, hoard.py fills chests, snares.py sets traps, fights.py looks after encounters, the engine's ways.py knows how people walk"""
+"""Areas for a level: what this library brings along. yardstick.py measures, grading.py reads what is wanted, hoard.py fills chests, snares.py sets traps, fights.py looks after encounters, the engine's ways.py knows how people walk, spoils.py and depths.py hear these things in a wish"""
 import demands
+import depths
 import grading
 import spoils
 from module_check import load_gff
@@ -55,4 +56,6 @@ def grade(area: str, what: str = "how hard is it?") -> str:
 
 
 demands.HEARS.append(spoils.hears)
+demands.HEARS.append(depths.hears)
 demands.CHECKS.append(spoils.checks)
+demands.CHECKS.append(depths.checks)

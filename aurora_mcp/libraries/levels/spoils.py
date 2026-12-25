@@ -32,8 +32,8 @@ def hears(wish, so_far=()):
 
 
 def checks(demand, files, areas):
-    if demand.kind not in ("trap", "loot"):
-        return None
+    if demand.kind not in ("trap", "loot") or demand.kind == "trap" and not TRAPS.search(demand.words):
+        return None  # how the traps lie, depths.py says
     roots = [demands.opened(files[f"{area}.git"]) for area in areas if f"{area}.git" in files]
     if not roots:
         return MISSING, "there is no area yet"
