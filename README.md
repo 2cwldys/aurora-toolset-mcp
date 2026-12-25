@@ -11,7 +11,7 @@
 <br>
 
 <!-- buttons: write a link between these marks, docs/make_buttons.py makes a button of it -->
-<a href="#-start"><img src="docs/images/button_get_started.svg" alt="🖌️ Get started" height="44"></a>
+<a href="#️-get-started"><img src="docs/images/button_get_started.svg" alt="🖌️ Get started" height="44"></a>
 <a href="#-see-it-work"><img src="docs/images/button_see_it_work.svg" alt="See it work" height="44"></a>
 <a href="#-fast-mode"><img src="docs/images/button_fast_mode.svg" alt="Fast mode" height="44"></a>
 <a href="#-mobile-mode"><img src="docs/images/button_mobile_mode.svg" alt="Mobile mode" height="44"></a>
@@ -203,7 +203,7 @@ Pictures from the real toolset, one after each step.
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
-## 🚀 Start
+## 🖌️ Get started
 
 **You need:** Windows, the Enhanced Edition with its toolset, and Claude Code or [Claude Desktop](docs/SETUP.md).<br>
 **On Linux:** there are [experimental scripts](docs/LINUX.md).
