@@ -25,10 +25,15 @@ def loose(kinds, names):
     return re.compile(rf"\s*(?:<\s*(?:{kinds})?\s*(?:name)?|(?:{kinds}))\s*[=:>]?\s*[\"']?({names})[\"']?\s*/?\s*>") if names else re.compile(r"(?!)")
 
 
+def kinds_of(shape):
+    """{"array", "null"}: what a parameter may be"""
+    return {kind for one in shape.get("anyOf", [shape]) for kind in ([one["type"]] if isinstance(one.get("type"), str) else one.get("type") or [])}
+
+
 def typed(text, shape):
     """The words of one parameter as the tool wants them, by the same rules as Ollama's own reader."""
     text = text.removeprefix("\n").removesuffix("\n")
-    kinds = {kind for one in shape.get("anyOf", [shape]) for kind in ([one["type"]] if isinstance(one.get("type"), str) else one.get("type") or [])}
+    kinds = kinds_of(shape)
     plain = text.strip()
     if plain.lower() in ("null", "none") and kinds != {"string"}:
         return None
