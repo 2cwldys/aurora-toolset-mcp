@@ -11,6 +11,7 @@ from nwn import erf, gff
 from nwn.types import FileMagic
 
 import allowed
+import test_harness as base
 import content
 import store
 from creatures import text
@@ -43,7 +44,7 @@ def module(path, files):
     return path
 
 
-class Store(unittest.TestCase):
+class Base(unittest.TestCase):
     def setUp(self):
         self.dir = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         (self.dir / "work").mkdir()
@@ -65,6 +66,8 @@ class Store(unittest.TestCase):
     def number(self, words):
         return store.re.search(r"^\[(\d+)\]", store.look(words), store.re.M)[1]
 
+
+class Store(Base):
     def test_it_is_found_by_words(self):
         said = store.add("mill town")
         self.assertRegex(said, r"In the store: Mill Town, .*4 scripts, 2 placeables, 1 door, 1 area, 1 table")
@@ -162,10 +165,141 @@ class Store(unittest.TestCase):
         self.assertRegex(store.look("barrier"), r"1 hit, .*\n\[\d+\] script mill_lever, Mill Town: 9 lines; moves a barrier")
 
     def test_the_tool(self):
-        import aurora_mcp
+        aurora_mcp = base.aurora_mcp
         self.assertIn("In the store", aurora_mcp.store("add", "Mill Town"))
         self.assertIn("Rusty Lever", aurora_mcp.store("look", "lever"))
         self.assertIn("Cleared", aurora_mcp.store("clear", "everything"))
+
+
+class Takeover(Base):
+    """An area with a lever, a door, a talk and an include comes into a module that has other things under some of its names"""
+    def setUp(self):
+        super().setUp()
+        bob = blueprint("UTC", one(Tag=gff.CExoString("BOB"), FirstName=text("Bob"), TemplateResRef="bob", Conversation="bob_talk", ScriptSpawn=gff.ResRef("bob_spawn"), FactionID=gff.Word(5)))
+        talk = blueprint("DLG", gff.Struct(0xFFFFFFFF, EntryList=gff.List([gff.Struct(0, Text=text("The mill is loud"), Script=gff.ResRef("mill_door"))])))
+        way = one(Tag=gff.CExoString("MILL_WAY"), LocName=text("Gate"), LinkedTo=gff.CExoString("TOWN_GATE"), X=gff.Float(1.0), Y=gff.Float(2.0))
+        place = store.load_gff(self.files["mill.git"])[0]
+        place["Creature List"] = gff.List([one(Tag=gff.CExoString("BOB"), FirstName=text("Bob"), TemplateResRef="bob", XPosition=gff.Float(1.0), YPosition=gff.Float(1.0))])
+        place["Door List"].append(way)
+        factions = gff.List([*(gff.Struct(n, FactionName=gff.CExoString(name)) for n, name in enumerate(("PC", "Hostile", "Commoner", "Merchant", "Defender", "Millers"))), gff.Struct(6, FactionName=gff.CExoString("Rats"), FactionParentID=gff.Dword(1))])
+        self.files |= {"mill.git": blueprint("GIT", place), "bob.utc": bob, "bob_talk.dlg": talk, "repute.fac": blueprint("FAC", gff.Struct(0xFFFFFFFF, FactionList=factions)),
+                       "bob_spawn.nss": b'#include "inc_mill"\nvoid main() { SpeakString("bob"); CreateItemOnObject("flour"); object o = GetObjectByTag("flour"); }\n', "bob_spawn.ncs": b"NCS bob",
+                       "flour.uti": blueprint("UTI", one(Tag=gff.CExoString("flour"), LocalizedName=text("Flour"), TemplateResRef="flour")),
+                       "town.are": blueprint("ARE", gff.Struct(0xFFFFFFFF, Name=text("Town"), Tag=gff.CExoString("town"), Tileset=gff.ResRef("ttr01"), Width=gff.Int(2), Height=gff.Int(2))),
+                       "town.git": blueprint("GIT", gff.Struct(0xFFFFFFFF, **{"Door List": gff.List([one(Tag=gff.CExoString("TOWN_GATE"), LocName=text("Town Gate"), X=gff.Float(1.0), Y=gff.Float(2.0))])})),
+                       "module.ifo": blueprint("IFO", gff.Struct(0xFFFFFFFF, Mod_Name=text("Mill Town"), Mod_Description=text("Made by Ann. You may use the areas. Credits: Ann."), Mod_CustomTlk=gff.CExoString("")))}
+        del self.files["broken.utc"]
+        module(self.path, self.files)
+        self.before = self.path.read_bytes()
+        store.add("Mill Town")
+        self.enterContext(mock.patch.object(store, "there_is", lambda file, haks: file == "ttr01.set"))
+        store.asked.clear()
+
+    def tearDown(self):
+        self.assertEqual(self.path.read_bytes(), self.before)  # the module it comes from is only read
+
+    def taken(self, what, own):
+        plan, said = store.take(what, own, [], "yes, great")
+        self.assertIsNone(plan)  # nobody was asked yet, whatever an agent says
+        self.assertIn("NOTHING WAS TAKEN YET", said)
+        plan, _ = store.take(what, own, [], "yes, she said I may")
+        return plan, said
+
+    def test_all_that_belongs_to_an_area_comes_along(self):
+        plan, said = self.taken("Mill Town > Old Mill", {})
+        self.assertEqual(sorted(plan.files), ["bob.utc", "bob_spawn.ncs", "bob_spawn.nss", "bob_talk.dlg", "flour.uti", "inc_mill.nss", "mill.are", "mill.git", "mill_door.nss", "mill_lever.nss"])
+        self.assertEqual(plan.files["mill_lever.nss"], self.files["mill_lever.nss"])  # nothing had to change in it
+        self.assertEqual((plan.renamed, plan.loose), ({}, ["mill_door", "mill_lever"]))
+        self.assertIn("Mill Town says of itself: Made by Ann. You may use the areas.", said)
+        self.assertRegex(said, "About its use: .*You may use the areas. Credits: Ann")
+        self.assertIn("MILL_WAY leads to TOWN_GATE in Town", said)
+        self.assertIn("written into the journal of this module: mill", said)
+        self.assertIn("doesn't have: Millers join the commoners", said)
+        self.assertEqual(int(store.load_gff(plan.files["bob.utc"])[0]["FactionID"]), 2)
+        self.assertEqual([store.takeover.standard(n, store.takeover.factions(self.files)) for n in (1, 5, 6, 99)], [1, 2, 1, 2])  # rats stay hostile
+
+    def test_names_that_are_taken_get_new_ones_and_all_follows(self):
+        own = {"inc_mill.nss": b'const string MILL_OPEN = "other";\n', "bob_talk.dlg": blueprint("DLG", gff.Struct(0xFFFFFFFF, NumWords=gff.Dword(3))), "flour.uti": blueprint("UTI", one(Tag=gff.CExoString("x"), TemplateResRef="flour")),
+               "mill_door.nss": self.files["mill_door.nss"], "bob_spawn.nss": self.files["bob_spawn.nss"], "repute.fac": self.files["repute.fac"]}
+        plan, said = self.taken("Mill Town > Old Mill", own)
+        self.assertEqual(plan.renamed, {"inc_mill": "inc_mill_2", "bob_talk": "bob_talk_2", "flour": "flour_2", "bob_spawn": "bob_spawn_2"})  # bob_spawn is the same, but includes another inc_mill
+        self.assertEqual(plan.there, ["mill_door.nss"])
+        self.assertFalse(set(plan.files) & set(own))
+        self.assertIn('#include "inc_mill_2"', plan.files["mill_lever.nss"].decode())
+        self.assertEqual(plan.files["bob_spawn_2.nss"].decode().split("\r\n")[1], 'void main() { SpeakString("bob"); CreateItemOnObject("flour_2"); object o = GetObjectByTag("flour"); }')
+        self.assertNotIn("bob_spawn_2.ncs", plan.files)  # it was compiled from the old text
+        self.assertEqual(plan.loose, ["bob_spawn_2", "mill_lever"])
+        bob = store.load_gff(plan.files["bob.utc"])[0]
+        self.assertEqual((str(bob["Conversation"]), str(bob["ScriptSpawn"]), int(bob["FactionID"])), ("bob_talk_2", "bob_spawn_2", 5))
+        self.assertEqual(str(store.load_gff(plan.files["flour_2.uti"])[0]["TemplateResRef"]), "flour_2")
+        self.assertIn("inc_mill -> inc_mill_2", said)
+
+    def test_an_area_of_the_same_name(self):
+        own = {"mill.are": self.files["town.are"], "mill.git": self.files["town.git"]}
+        plan, _ = self.taken("Mill Town > Old Mill", own)
+        self.assertLessEqual({"mill_2.are", "mill_2.git"}, set(plan.files))
+        again, said = store.take("Mill Town > Old Mill", dict(self.files), [], "yes")
+        self.assertIsNone(again)
+        self.assertIn("this module has all of it already", said)
+
+    def test_one_yes_is_for_one_thing(self):
+        store.take("Mill Town > Old Mill", {}, [])
+        self.assertIsNone(store.take("Mill Town > Flour", {}, [], "yes")[0])
+        self.assertIsNone(store.take("Mill Town > Old Mill", {}, [], "yes")[0])
+        self.assertIsNotNone(store.take("Mill Town > Old Mill", {}, [], "yes")[0])
+        self.assertIsNone(store.take("Mill Town > Old Mill", {}, [], "yes")[0])  # it counts once
+
+    def test_somebody_by_number(self):
+        plan, _ = self.taken(self.number("Bob"), {})
+        self.assertIn("bob.utc", plan.files)
+        self.assertNotIn("mill.are", plan.files)
+        lever = store.re.search(r"\[(\d+)\] placeable Rusty", store.look("rusty lever"))[1]
+        with self.assertRaisesRegex(ValueError, "only stands in Old Mill at 4, 5. Take that area"):
+            store.take(lever, {}, [])
+
+    def test_a_tileset_that_is_missing(self):
+        with mock.patch.object(store, "there_is", lambda file, haks: False), self.assertRaisesRegex(ValueError, "built of the tileset ttr01, which this module doesn't have.*Nothing was taken"):
+            store.take("Mill Town > Old Mill", {}, [])
+        module(self.dir / "twins.mod", {f"{name}.{kind}": self.files[f"town.{kind}"] for name in ("east", "west") for kind in ("are", "git")})
+        store.add("twins")
+        with self.assertRaisesRegex(ValueError, r"twins has 2 of that name. Take one by its number: \[\d+\] area Town \(east"):
+            store.take("twins > Town", {}, [])
+        self.assertIn("area: west", store.take("twins > west", {}, [])[1])
+        with self.assertRaisesRegex(ValueError, "Say from where"):
+            store.take("Old Mill", {}, [])
+
+    def test_through_the_tool_into_the_open_module(self):
+        aurora_mcp, played = base.aurora_mcp, base.WithToolset("call")
+        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(aurora_mcp, "DATA", aurora_mcp.DATA), mock.patch.object(aurora_mcp.tilesense, "NOTES", aurora_mcp.tilesense.NOTES):
+            played.setUp()
+            base.write_mod(played.mod, extra={"flour.uti": blueprint("UTI", one(Tag=gff.CExoString("x"), TemplateResRef="flour"))})
+            brought, made = [], []
+
+            def imported(files, folder, replace=True, first=None, ours=True):
+                brought.append((replace, ours))
+                module(played.mod, played.drv.check.files() | files)
+            with mock.patch.object(aurora_mcp, "jobs", lambda: mock.Mock(imported=imported)), mock.patch.object(aurora_mcp, "scripts_made", lambda scripts: made.append(scripts) or []):
+                error, said, _ = played.call("store", do="take", what="Mill Town > Old Mill")
+                self.assertFalse(error, said)
+                self.assertIn("NOTHING WAS TAKEN YET", said)
+                self.assertEqual(brought, [])
+                error, said, _ = played.call("store", do="take", what="Mill Town > Old Mill", user_said="yes please")
+                self.assertFalse(error, said)
+                self.assertIn("files are in the saved module", said)
+                self.assertNotIn("NOT there", said)
+            self.assertEqual(brought, [(False, False)])  # nothing is replaced, and what others made gets no line of ours
+            self.assertEqual(sorted(made[0]), ["bob_spawn", "mill_door", "mill_lever"])
+            there = played.drv.check.files()
+            self.assertIn('CreateItemOnObject("flour_2")', there["bob_spawn.nss"].decode())
+            self.assertTrue({"area1.are", "mill.are", "mill.git", "bob_talk.dlg", "inc_mill.nss", "flour.uti", "flour_2.uti"} <= set(there))
+
+    def test_given_and_taken_again(self):
+        said = store.give("Old Mill", self.files, ["my_hak"])
+        self.assertIn('store("take", "old_mill > Old Mill")', said)
+        plan, _ = self.taken("old_mill > Old Mill", {})
+        self.assertIn("mill.git", plan.files)
+        self.assertIn("what was only given into the store is gone", store.clear("old_mill"))
+        self.assertEqual(list((store.folder() / "own").glob("*")), [])
 
 
 if __name__ == "__main__":

@@ -38,6 +38,11 @@ class Parcel(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "nothing called 'mil'.*mill.*Nothing was written"):
             parcel.chosen(["mil"], self.files)
 
+    def test_a_script_brings_what_it_includes_and_makes(self):
+        self.files |= {"mill_enter.nss": b'#include "inc_mill"\nvoid main() { ExecuteScript(NEXT, OBJECT_SELF); CreateItemOnObject("sack"); SpeakString("other"); }', "inc_mill.nss": b'const string NEXT = "mill_next";\n',
+                       "mill_next.nss": b"void main() {}", "sack.uti": blueprint("UTI", LocalizedName=called("Sack"))}
+        self.assertEqual(list(parcel.chosen(["mill_enter"], self.files)), ["inc_mill.nss", "mill_enter.ncs", "mill_enter.nss", "mill_next.nss", "sack.uti"])
+
     def test_there_and_back(self):
         said = parcel.write("Mill.erf", ["old mill"], self.files, ["zz_hak"])
         self.assertIn("with 7 files. creature: bob; talk: bob_talk; area: mill; script: mill_enter. Another module needs these haks", said)

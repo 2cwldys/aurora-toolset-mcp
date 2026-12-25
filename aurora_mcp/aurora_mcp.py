@@ -29,6 +29,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.resolve import Elicit, Resolve
 from mcp_types import ClientCapabilities, ElicitationCapability
 import find_game  # noqa: F401  must come before nwn.environ is used
+import filenames
 import shelf
 import skeletons
 from nwn import environ
@@ -1867,7 +1868,7 @@ def list_custom_content() -> str:
 @tool
 def install_custom_content(source: str, into_module: bool = False) -> str:
     """Copy .hak, .tlk, .erf and .bmu files from a folder, .zip or file the user named into the game's folders. Never
-    overwrites. Then add_haks. into_module: what an .erf holds comes into the open one, too.
+    overwrites. Then add_haks. into_module: an .erf comes into the open one, too.
 
     Nothing that is in the module is replaced. With into_module the name of one in the erf folder is enough.
     A .tlk is chosen in Module Properties."""
@@ -1879,7 +1880,7 @@ def install_custom_content(source: str, into_module: bool = False) -> str:
         raise ToolError(f"Only an .erf goes into a module by itself; for haks: add_haks. {said}")
     new, clash = parcel.new_of(path, own_files())
     if new:
-        jobs().imported(new, DATA / "import", replace=False)
+        jobs().imported(new, DATA / "import", replace=False, ours=False)
     there = own_files()
     lost = [name for name in new if name not in there]
     loose = [name[:-4] for name in new if name.endswith(".nss") and f"{name[:-4]}.ncs" not in there]
@@ -1903,13 +1904,27 @@ def read_2da(table: str, contains: str = "", rows: list[int] | None = None, colu
 
 
 @tool
-def store(do: Literal["look", "add", "clear"], what: str = "", keep: bool = False) -> str:
-    """See how OTHER modules, haks, .erf, .2da, .tlk do it. add: a name ("Chapter1"), file or folder. look: words, then a NUMBER from
-    the answer: a door, its scripts, their variables. clear: one or "everything", only if the user asks.
+def store(do: Literal["look", "add", "clear", "take", "give"], what: str = "", keep: bool = False, user_said: str = "") -> str:
+    """How OTHER modules, haks, .erf, .2da, .tlk do it. add: "Chapter1", a file or folder. look: words, then a NUMBER it gave.
+    take: "Chapter1 > Old Mill" with all it needs, after the user's yes (user_said: their words). give: an area into the store. clear: one or "everything", if asked.
 
     look "Chapter1 > lever door": only in that one; without words: what is in the store. "NUMBER:60" goes on at line 60. keep: a copy, too, for a file that will go away.
     Only an index is kept, in workspace/store: clear never touches the files themselves. What others made is for looking and learning."""
+    if do == "give":
+        return storage.give(what, own_files(), module_haks())
+    if do == "take":
+        now()
+        plan, said = storage.take(what, own_files(), module_haks(), user_said)
+        return f"{taken_over(plan)}\n{said}" if plan else said
     return storage.add(what, keep) if do == "add" else storage.clear(what) if do == "clear" else storage.look(what)
+
+
+def taken_over(plan):
+    """Brings what comes from another module into the open one, and compiles those of its scripts whose names or includes changed"""
+    jobs().imported(plan.files, DATA / "import", replace=False, ours=False)
+    lost = [name for name in plan.files if name not in own_files()]
+    failed = scripts_made({name: filenames.code_of(plan.files[f"{name}.nss"]) for name in plan.loose if f"{name}.nss" not in lost}) if plan.loose else []
+    return "\n".join([f"Taken: {len(plan.files) - len(lost)} files are in the saved module.", *([f"NOT there: {', '.join(lost)}. Look."] if lost else []), *failed])
 
 
 @tool
@@ -1978,8 +1993,7 @@ def change_2da(table: str, changes: list[Row], hak: str) -> str:
 @tool
 def make_hak(hak: str, files: list[str] | None = None, remove: list[str] | None = None) -> str:
     """Make a hak of your own, or add and remove files in one you made. files: full paths of files or folders, or a file of another installed hak as
-    "other_hak > plc_x01.mdl" (ask the user whether its maker allows that). A hak made by someone else is never changed. Then add_haks.
-    hak="mill.erf" with names of areas or people: parts for another module.
+    "other_hak > plc_x01.mdl" (does its maker allow that? Ask). A hak made by someone else is never changed. Then add_haks.
 
     hak="mill.erf": instead an .erf for other modules, files: names of areas, people, things or scripts of this one; all that belongs to them comes along."""
     if hak.lower().endswith(".erf"):

@@ -6,6 +6,7 @@ from nwn import erf, gff
 from nwn.types import FileMagic
 
 import content
+import filenames
 import footprint
 from module_check import load_gff, read_module
 
@@ -52,7 +53,7 @@ def chosen(names, files):
             near = sorted(n for n in known if str(name).lower() in n)[:8]
             raise ValueError(f"The module has nothing called {name!r}." + (f" There is: {', '.join(near)}." if near else "") + " Nothing was written.")
         wait += hits
-    stems = {}
+    stems, known = {}, None
     for name in files:
         stems.setdefault(name.rpartition(".")[0], []).append(name)
     while wait:
@@ -65,6 +66,11 @@ def chosen(names, files):
             wait += [f"{stem}.{k}" for k in ("are", "git", "gic") if f"{stem}.{k}" in files]
         elif kind in CODE:
             wait += [f"{stem}.{k}" for k in CODE if f"{stem}.{k}" in files]
+        if kind == "nss":  # what a script includes, runs and makes
+            known = filenames.constants(filenames.code_of(data) for one, data in files.items() if one.endswith(".nss")) if known is None else known
+            for _, _, what, one, _ in filenames.ties_of(filenames.code_of(files[name]), known):
+                if what in ("script", "blueprint", "conversation"):
+                    wait += [n for n in stems.get(one.lower(), ()) if n.rpartition(".")[2] in (*PARTS, *CODE)]
         if kind in (*PARTS, "are", "git"):
             for one in named_in(load_gff(files[name])[0]):
                 wait += [n for n in stems.get(one, ()) if n.rpartition(".")[2] in (*PARTS, *CODE)]
@@ -79,9 +85,9 @@ def told(files):
     return "; ".join(f"{kind}{'s' * (len(names) > 1)}: {', '.join(names[:12])}{' ...' if len(names) > 12 else ''}" for kind, names in kinds.items() if kind)
 
 
-def write(name, names, files, haks=()):
+def write(name, names, files, haks=(), folder=None):
     """Writes the .erf -> what to say. One that is there is never replaced"""
-    path = content.destination("x.erf") / f"{Path(name).stem.lower()}.erf"
+    path = (folder or content.destination("x.erf")) / f"{Path(name).stem.lower()}.erf"
     if path.exists():
         raise ValueError(f"{path} is there already. Give another name. Nothing was written.")
     some = chosen(names, files)

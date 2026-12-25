@@ -119,6 +119,8 @@ Import these files by their name, as any other.
 | `hakbox.py` | `read_table(name, haks)`, `hak_path(name)`, `ours(path)`. Write with `bench.brought_in`, not past it |
 | `owntext.py` | Names and texts in a .tlk of the module's own, without losing those of others |
 | `store.py` | `add(what)`, `look(words)`, `clear(what)`: what other modules, haks, tables and texts hold, by words, and followed from a door to its script and its variables |
+| `filenames.py` | `ties_of(code, constants)`: which scripts, things, tags, variables and quests a script speaks of. `rewritten(code, constants, {old: new})` and `changed(fields, named({old: new}))` give them other names |
+| `takeover.py`, `parcel.py` | `planned(names, files, own)`: what an area or somebody of another module brings, with new names where one is taken, and what stays behind. `chosen(names, files)`: all that belongs to it |
 | `content.py`, `copies.py` | Settings of a module that no program has open, and `back_up` before each change to it |
 | `module_check.py` | `load_gff(data)` reads the game's files, `packed(fields, kind)` writes them |
 | `terrain.py`, `tilebook.py`, `land.py`, `walk.py` | `found_file(name, haks)`, tilesets, the ground of an area, and where somebody can walk |

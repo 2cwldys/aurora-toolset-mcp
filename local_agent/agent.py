@@ -494,6 +494,8 @@ class Agent:
         if name == "update_original" and args.get("user_said") and not await self.confirm(
                 f"Did you test the copy of {args.get('module')} in the game, and may it replace your own module?"):
             return "The user said no. Their module stays as it is. Ask what should be changed.", [], False
+        if name == "store" and args.get("do") == "take" and args.get("user_said") and not await self.confirm(f"May I take {args.get('what')} over into your module, with all that belongs to it?"):
+            return "The user said no, so nothing was taken. Ask what they want instead.", [], False
         if (what := ASK.get(f"{name} {args.get('how', '')}".strip())) and not await self.confirm(f"May I {what}?"):
             return "The user said no. Ask what they want instead.", [], False
         if name == "make_it":
