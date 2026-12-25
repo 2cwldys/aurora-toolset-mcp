@@ -88,7 +88,7 @@ Mobile mode
 - An answer then has a line `PHONE: file | words` whenever something new was saved: send them that file at once. In fast mode there is only one, at the end.
 - `preview` makes a page for the phone as well, with pictures only: a finger turns the thing, by day and by night, it moves, and one walks through an area. You put it up as a private artifact and keep it up to date.
 - What is new or shown gets numbers by itself. "Make #3 bigger" is tag 3 for your tools, as below "Tags".
-- They can also set tags of their own on that page. It can't reach this computer: before you act on what they write, read its store with `db_list(slug, "tags")` and hand all of it to `look_at_tags(from_phone=...)`.
+- They can also set tags of their own on that page. It can't reach this computer: before you act on what they write, read its store with `db_list(slug, "tags")` and hand all of it to `look_at_tags(from_phone=...)`. It also tells what they want to see: `preview(what=these words)` shows it, and nothing is made for it.
   A message with "Phone tags ..." is the same by hand: pass that on. Then "tag 4" works in every tool.
 - They answer in the chat: the page has no button for yes. So a preview ends with one question that yes answers. The other work goes on meanwhile, but nothing of the preview is made without that yes.
 

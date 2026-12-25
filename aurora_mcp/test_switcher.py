@@ -19,6 +19,7 @@ import browser
 import dialogs
 import module_check
 import phone
+import phonetags
 import reading
 import rehearsal
 import scenes
@@ -482,6 +483,7 @@ class Lists(pages.Follows):
             self.recipes.add(n, on.written(title, {"title": title, "state": "preview"}), title, [["place", {}]])
         self.enterContext(mock.patch.object(switcher, "SHOWS", [switcher.Kind("bird", "Birds", "None.", lambda *_: [switcher.Row("9", "Crow", "Sings", b"")], None, drawable=False)]))
         self.list()
+        phonetags.Kept(self.folder).fresh({1700000000000: "preview 9"})
         self.for_the_phone()
         got = subprocess.run([node, str(Path(phone.__file__).with_name("phone_list.mjs")), program, str(self.away.folder)], capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=150)
         self.assertEqual(got.returncode, 0, got.stderr[-3000:])
@@ -493,6 +495,10 @@ class Lists(pages.Follows):
         says = {row.title: switcher.called(kind.name, row.code, row.title) for kind, row, _, _ in self.hand.rows.values() if kind.name not in ("person", "bird")}
         self.assertEqual({title: words.split(": show me " if ": show me " in words else "In the chat it is ")[1].rstrip(".") for title, words in saw["calls"].items() if title in says}, says)
         self.assertEqual((saw["calls"]["Tower"], saw["calls"]["Crow"]), ("In the chat, say: show me preview 2.", "Only your PC can show this. Say there: show me the bird Crow (9)."))
+        self.assertIn("copy it, and paste it", saw["wished"])
+        self.assertEqual([*phonetags.wishes(saw["line"]).values()], ["the creature Ann (ann.utc)", "preview 2"])
+        self.assertTrue(all(words in text for words in ("the creature Ann (ann.utc)", "preview 2") for text in (saw["stay"], saw["told"])))
+        self.assertEqual((phonetags.wishes(json.dumps(saw["docs"])), saw["wanted_low"], "next message" in saw["told"]), (phonetags.wishes(saw["line"]), 0, True))
         self.assertIn("Rats are in my mill!", saw["talk"])
         self.assertNotIn("Thank you.", saw["talk"])  # it comes with a tap
         self.assertGreater(saw["talk_shut"], 0)

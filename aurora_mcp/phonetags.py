@@ -1,7 +1,8 @@
 """The tags that the user sets on the page for the phone. That page can't reach this computer: its own store on claude.ai, or the user's paste into the chat, brings them as lines of text.
 Phone tags scene-1 | #4 Throne {make it darker} [day.12.512.433 35.2,14.1,0.9] | #5 removed
 In the square brackets: which sheet, which of its pictures, where in it (0 to 9999, from the left and from above), and the point in the area in meters. Without them it is only new words for a number that
-was there already. The words stand in braces, for quotes change on their way: JSON masks them, and a phone bends them."""
+was there already. The words stand in braces, for quotes change on their way: JSON masks them, and a phone bends them.
+What the user only wants to see comes the same way: Phone wishes | {the creature Ann (ann.utc)} 1766650000123 | {preview 45} 1766650009456. The number is when they asked. It is never a yes to anything."""
 import json
 import re
 from pathlib import Path
@@ -13,6 +14,8 @@ from stage import keep
 HEAD = re.compile(r"Phone tags ([\w-]{1,60})(?=\s*\|)", re.A)
 NUMBER = r"(-?\d{1,5}(?:\.\d{1,3})?)"
 ONE = re.compile(rf"\|\s*#(\d{{1,2}})\s+(removed\b|[^\"\[\]{{}}|\\]{{0,90}}?)\s*(?:\{{([^{{}}]*)\}}\s*)?(?:\[([a-z]\w{{0,20}})\.(\d{{1,3}})\.(\d{{1,4}})\.(\d{{1,4}})(?: {NUMBER},{NUMBER},{NUMBER})?\])?(?:(?<=[\]}}])|(?<=\}}\s)|(?<=removed)|(?=\s*(?:\||$|\\|\")))", re.M | re.A)
+WISHES = re.compile(r"Phone wishes((?:\s*\|\s*\{[^{}]{1,200}\}\s*\d{8,15})+)", re.A)
+WISH = re.compile(r"\{([^{}]+)\}\s*(\d+)", re.A)
 KEPT = 400  # lines that are remembered, so that one that was read twice changes nothing
 
 
@@ -29,9 +32,18 @@ class Tag(NamedTuple):
         return self.name == "removed" and not self.words and not self.spot
 
 
+def unmasked(text):
+    return re.sub(r"\\u([0-9a-fA-F]{4})", lambda hit: chr(int(hit[1], 16)), str(text))
+
+
+def wishes(text):
+    """{when: what they want to see, as preview takes it} in the same text"""
+    return {int(when): " ".join(words.replace("\\", "").split()) for line in WISHES.findall(unmasked(text)) for words, when in WISH.findall(line)}
+
+
 def read(text):
     """[Tag] in whatever the lines came with: a message of the user, or all that a list of the store says"""
-    text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda hit: chr(int(hit[1], 16)), str(text))
+    text = unmasked(text)
     heads, out = [*HEAD.finditer(text)], {}
     for head, end in zip(heads, [*(one.start() for one in heads[1:]), len(text)]):
         for n, name, words, sheet, picture, x, y, *at in ONE.findall(text[head.end():end]):
@@ -86,6 +98,22 @@ class Kept:
         for tag in tags:
             self.lines.pop(key := f"{tag.scene} {tag.number}", None)
             self.lines[key] = [tag.name, tag.words, tag.spot, tag.at]
+        self.write()
+
+    def fresh(self, asked):
+        """Those wishes that nobody has read yet. From now on they count as read. asked: as wishes gives them"""
+        new = {when: words for when, words in asked.items() if f"wish {when}" not in self.lines}
+        self.lines |= {f"wish {when}": [words] for when, words in new.items()}
+        if new:
+            self.write()
+        return new
+
+    @property
+    def heard(self):
+        """When the wishes that were read were asked for: the page takes them from its list"""
+        return [int(key[5:]) for key in self.lines if key.startswith("wish ")][-60:]
+
+    def write(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         keep(self.path, json.dumps(dict([*self.lines.items()][-KEPT:]), ensure_ascii=False), same=False)
 

@@ -141,6 +141,22 @@ class Away(test_phone.Away):
         locals()[name] = None
     del name
 
+    def test_what_they_want_to_see_is_told_once_and_makes_nothing(self):
+        self.phone.switch(True)
+        line = "Phone wishes | {the creature Ann (ann.utc)} 1766650000123 | {preview 45} 1766650009456"
+        for text in (line, json.dumps({"documents": [{"wish": "preview 45", "line": line}]})):
+            self.assertEqual(phonetags.wishes(text), {1766650000123: "the creature Ann (ann.utc)", 1766650009456: "preview 45"})
+        self.assertEqual((phonetags.wishes("Phone wishes: a dragon"), phonetags.read(line)), ({}, []))
+        there, [said] = self.phone.tags(f"Phone tags lost-1 | #2 Keg {{x}} {line}")[0], self.phone.tags(line)[1]
+        self.assertEqual(there, [])
+        self.assertIn("Before that they asked to see: the creature Ann (ann.utc); preview 45.", said)
+        with mock.patch.multiple(aurora_mcp, DATA=self.dir, phone=self.phone):
+            said = aurora_mcp.look_at_tags(from_phone=line + " | {preview 46} 1766650009999")
+        self.assertTrue(said.startswith("The user would like to see: preview 46. Show each: preview(what=\"preview 46\"). They only want to look, and that is no yes"), said)
+        self.assertEqual(phonetags.Kept(self.folder).heard, [1766650000123, 1766650009456, 1766650009999])
+        self.phone.write()
+        self.assertEqual(len(self.data()["heard"]), 3)
+
     def test_the_agent_hears_that_it_has_not_read_them(self):
         self.assertEqual((self.phone.unread(), self.phone.doubt({1})), ("", ""))
         self.phone.switch(True)

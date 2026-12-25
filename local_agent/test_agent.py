@@ -220,6 +220,16 @@ class Tests(unittest.TestCase):
             said = self.ollama.asked[0]["messages"][-1]["content"]
             self.assertTrue(said.startswith(left) and "Phone tags" not in said, said)
 
+    def test_wishes_from_the_phone_are_read_by_the_program(self):
+        line = "Phone wishes | {the creature Ann (ann.utc)} 1766650000123 | {preview 45} 1766650009456"
+        tags = "Phone tags inn-1 | #4 Throne {gold}"
+        for wish, given, left in ((line, line, "Show me what I asked to see"), (f"{tags} {line}", f"{tags} {line}", "Look at the tags"), (f"{line} and the inn", line, "and the inn")):
+            it = self.make([[words("Done.")]], more=["look_at_tags"])
+            asyncio.run(it.work(wish))
+            self.assertEqual([args for name, args in self.tools.did if name == "look_at_tags"], [{"from_phone": given}], wish)
+            said = self.ollama.asked[0]["messages"][-1]["content"]
+            self.assertTrue(said.startswith(left) and "Phone wishes" not in said, said)
+
     def test_pictures_for_the_phone_go_into_the_window(self):
         it, said = self.make([]), []
         it.screen.note, it.mobile = said.append, True

@@ -49,7 +49,8 @@ SAYS = f"""Mobile mode, until they are back. No page opens on the PC.
 - Write one or two short sentences. Ask one short question at a time that yes or no answers, and go on with all that doesn't need the answer. Small things you decide yourself, and tell it.
 - "#3" is a number on these pictures: say "tag 3" to the tools. They say it as the page does, "the conversation Ann (mill.dlg)" or "preview 47"? preview(what=these words) shows it.
 - The user can also set tags on that page. New page: after you have published it, declare_capabilities with {{"db": {{"rules": [{{"path": "", "read": "owner", "write": "owner"}}]}}}}; updates keep that. An older page
-  without it: declare first, then publish. Before you act on a message, db_list(its slug, "tags") and look_at_tags(from_phone=all that it says). Is "Phone tags ..." in a message? Hand that over the same way.
+  without it: declare first, then publish. Before you act on a message, db_list(its slug, "tags") and look_at_tags(from_phone=all that it says). Is "Phone tags ..." or "Phone wishes ..." in a message? Hand that over the same way.
+- What they want to see comes with their tags. Show it, and make nothing because of it.
 - They are back: mobile_mode(false)."""
 
 
@@ -245,8 +246,15 @@ class Phone:
     # ---- the tags that the user set on the phone ---------------------------------------------------------------------------
     def tags(self, text):
         """Takes them out of what the agent read in the store of the page, or the user pasted -> ([(the id of a scene, a number)] of those that are new or different, [what to tell])"""
-        if not (some := phonetags.read(text)):
+        some, asked = phonetags.read(text), phonetags.wishes(text)
+        if not some and not asked:
             return [], ["No tag of the phone page is in that. Each is a line such as: Phone tags scene-1 | #4 Throne {darker} [day.12.512.433 35.2,14.1,0.9]"]
+        new = phonetags.Kept(self.page.folder).fresh(asked)
+        wants = [f"The user would like to see: {'; '.join(new.values())}. Show each: preview(what=\"{next(iter(new.values()))}\"). They only want to look, and that is no yes to make anything."] if new else \
+            [f"Before that they asked to see: {'; '.join(asked.values())}. Did you not show it yet? Then preview(what=...) does."] if asked else []
+        if not some:
+            self.sure = None
+            return [], wants
         entries = {one["scene"]: one for one in self.shelved()["previews"]}
         try:
             there, said = phonetags.put(self.page.folder, some, entries, lambda scene, rows: self.asked(scene, "", seconds=20 + 2 * len(rows), put=rows).get("put") or [])
@@ -255,7 +263,7 @@ class Phone:
             self.rest()
         for scene in {scene for scene, _ in there} if self.page.runs else ():
             self.page.tell(tags=scene)  # a page that is open at the PC shows them too, and must not write over them
-        return there, said or ([] if there else ["The tags of the phone page are the same as before."])
+        return there, [*said, *wants] or ([] if there else ["The tags of the phone page are the same as before."])
 
     def unread(self):
         """What to add if a tag is missing: the user may have set it on the phone, and nobody has read it"""
@@ -417,7 +425,7 @@ class Phone:
             if path.suffix in (".jpg", ".webp", ".js") and path.name not in kept and time.time() - path.stat().st_mtime > 60:  # a younger one was only just taken
                 path.unlink(missing_ok=True)
         stage.keep(self.shelf, json.dumps({"previews": previews, "built": rows}, ensure_ascii=False), same=False)
-        data = json.dumps({"previews": [{key: value for key, value in one.items() if key != "pieces"} for one in previews], "built": rows[:BUILT], "all": everything, "time": int(time.time())}, ensure_ascii=False).replace("<", "\\u003c")
+        data = json.dumps({"previews": [{key: value for key, value in one.items() if key != "pieces"} for one in previews], "built": rows[:BUILT], "all": everything, "time": int(time.time()), "heard": phonetags.Kept(self.page.folder).heard}, ensure_ascii=False).replace("<", "\\u003c")
         stage.keep(self.folder / "index.html", PAGE.read_text("utf-8").replace("{data}", data), same=False)
         return ["index.html", *files()]
 

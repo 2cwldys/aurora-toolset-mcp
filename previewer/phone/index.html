@@ -55,7 +55,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 #one q { font-weight: 600; }
 #one p:last-of-type { margin: 10px 0 0; }
 #one > div { display: flex; gap: 8px; }
-#about, #line { flex: 1; width: 100%; min-height: 46px; padding: 8px 14px; border: 1px solid var(--soft); border-radius: 10px; background: var(--ground); }
+#about, .line { flex: 1; width: 100%; min-height: 46px; padding: 8px 14px; border: 1px solid var(--soft); border-radius: 10px; background: var(--ground); }
 #one button, #mine button { background: var(--ground); }
 #mine h2 { margin: 0 0 4px; font-size: 18px; }
 #mine li { list-style: none; border-bottom: 1px solid var(--line); }
@@ -91,6 +91,14 @@ figcaption { padding-top: 7px; overflow-wrap: anywhere; }
 #old { margin-top: 12px; }
 #next { margin-top: 12px; }
 #when { margin: 0; padding-top: 6px; padding-bottom: 6px; color: var(--soft); font-size: 14px; }
+#wanted { margin: 10px 0 14px; padding: 12px 14px; border-radius: 10px; background: var(--field); }
+#wanted b { color: var(--mark); }
+#wanted ul { margin: 0 0 12px; padding: 0; }
+#wanted li { display: flex; gap: 10px; align-items: center; padding: 6px 0; list-style: none; border-bottom: 1px solid var(--line); }
+#wanted li span { flex: 1; overflow-wrap: anywhere; }
+#wanted button { background: var(--ground); }
+#wanted p { margin: 10px 0 0; }
+#ask { width: 100%; margin: 0 0 14px; }
 #could { margin-top: 20px; color: var(--soft); }
 #could summary, #read .all { min-height: 44px; padding: 10px 0; cursor: pointer; }
 #jump { position: fixed; z-index: 2; inset: auto 0 0; display: flex; background: var(--ground); border-top: 1px solid var(--line); padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
@@ -139,7 +147,7 @@ time { color: var(--soft); font-size: 14px; }
       <div><input id="about" type="text" autocomplete="off" maxlength="200" placeholder="What shall be different?" aria-label="What shall be different"><button type="button" id="gone">Remove</button></div>
       <p></p>
     </form>
-    <div id="mine" hidden><h2>Your tags</h2><ul></ul><button type="button" id="copy">Copy for the chat</button><p id="way" role="status"></p><textarea id="line" rows="3" readonly aria-label="Your tags as text" hidden></textarea></div>
+    <div id="mine" hidden><h2>Your tags</h2><ul></ul><button type="button" id="copy">Copy for the chat</button><p id="way" role="status"></p><textarea class="line" id="line" rows="3" readonly aria-label="Your tags as text" hidden></textarea></div>
     <h1 id="title"></h1>
     <p id="state"></p>
     <p id="said"></p>
@@ -149,18 +157,18 @@ time { color: var(--soft); font-size: 14px; }
 </section>
 <section class="text" id="more" hidden><h2>Previews to compare</h2><div id="earlier"></div></section>
 <section class="text" id="news" hidden><h2>What was built</h2><div id="built"></div></section>
-<section class="text" id="hand" hidden><h2>Everything in your module</h2><input id="find" type="search" autocomplete="off" maxlength="60" placeholder="Search" aria-label="Search in the list">
+<section class="text" id="hand" hidden><h2>Everything in your module</h2><div id="wanted" hidden><b>You want to see</b><ul></ul><button type="button">Copy for the chat</button><p role="status"></p><textarea class="line" rows="3" readonly aria-label="What you want to see, as text" hidden></textarea></div><input id="find" type="search" autocomplete="off" maxlength="60" placeholder="Search" aria-label="Search in the list">
 <div id="kinds" role="group" aria-label="Kinds"></div><div id="list"></div><button type="button" id="next">Show more</button><button type="button" id="old"></button>
 <details id="could" hidden><summary>What else could be here</summary></details></section>
 <p class="text" id="none" hidden>Nothing is here yet. Ask your agent for a preview.</p>
 </main>
 <nav id="jump" aria-label="Parts of this page" hidden></nav>
-<dialog id="card" aria-labelledby="name"><header><button type="button" id="back">Back</button><h2 id="name"></h2><button type="button" id="shut">Close</button></header><p id="words"></p><p id="say"></p><div id="read"></div></dialog>
+<dialog id="card" aria-labelledby="name"><header><button type="button" id="back">Back</button><h2 id="name"></h2><button type="button" id="shut">Close</button></header><p id="words"></p><p id="say" role="status"></p><button type="button" id="ask"></button><div id="read"></div></dialog>
 <script type="application/json" id="data">{data}</script>
 <script>
 {
   const $ = (id) => document.getElementById(id);
-  const { previews, built, all, time: taken } = JSON.parse($('data').textContent);
+  const { previews, built, all, time: taken, heard = [] } = JSON.parse($('data').textContent);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const element = (kind, text, more = {}) => Object.assign(document.createElement(kind), text === undefined ? {} : { textContent: text }, more);
   const STATE = { preview: 'Nothing is made yet. Say yes in the chat, or what should be different.', made: 'It is made, in the working copy.', saved: 'As it was last saved.', game: 'From the game.' };
@@ -255,6 +263,7 @@ time { color: var(--soft); font-size: 14px; }
   let grid = null; // of the sheet
   let tagging = false;
   let store = null; // the page's own on claude.ai, which the agent reads
+  const wanted = new Map(); // the key of a row -> {id: when they asked, words: what for}
   const mine = (n, scene = shown.scene) => { const tag = own.get(`${scene} ${n}`); return tag && !tag.gone ? tag : undefined; };
   const theirs = (n) => Boolean(shown.tags.find((tag) => tag.n === n)?.own); // the user has set it earlier, or at the PC
   const cut = (v, most) => Math.min(most, Math.max(0, v));
@@ -397,7 +406,7 @@ time { color: var(--soft); font-size: 14px; }
   }
 
   /** Without a store of the page they stay at least for a reload, if the browser lets it */
-  const local = (value) => { try { if (value === undefined) return JSON.parse(localStorage.getItem('tags') ?? '[]'); localStorage.setItem('tags', JSON.stringify(value)); } catch { /* then only as long as the page is open */ } return []; };
+  const local = (value, name = 'tags') => { try { if (value === undefined) return JSON.parse(localStorage.getItem(name) ?? '[]'); localStorage.setItem(name, JSON.stringify(value)); } catch { /* then only as long as the page is open */ } return []; };
   const busy = new Map(); // tag -> the writing of it: one at a time
   function keep(tag) {
     const key = `${tag.scene} ${tag.n}`;
@@ -426,6 +435,7 @@ time { color: var(--soft); font-size: 14px; }
   /** What the store has. It may hold anything, so only what a tag has is taken */
   function stored(rows) {
     for (const row of rows) {
+      if (typeof row?.wish === 'string') { want(row); continue; }
       const { scene, n, words, sheet: where, frame, x, y, at: spot, gone, set } = row ?? {};
       const key = `${scene} ${n}`;
       if (typeof scene !== 'string' || !Number.isInteger(n) || busy.has(key) || (own.get(key)?.set ?? 0) >= (Number(set) || 0)) continue;
@@ -535,17 +545,21 @@ time { color: var(--soft); font-size: 14px; }
     keep({ scene, n, what: 'removed', words: '', gone: true });
     flagged();
   });
-  $('copy').addEventListener('click', async () => {
-    const text = lines([...own.values()].filter((tag) => previews.some(({ scene }) => scene === tag.scene)));
+  /** All tags and wishes as one line of text. way: says how it went, area: holds the text if this browser copies nothing */
+  async function copy(way, area) {
+    const wishes = [...wanted.values()].map(({ words, id }) => ` | {${words}} ${id}`).join('');
+    const text = [lines([...own.values()].filter((tag) => previews.some(({ scene }) => scene === tag.scene))), wishes && `Phone wishes${wishes}`].filter(Boolean).join(' ');
     let done = false;
     try { await navigator.clipboard.writeText(text); done = true; } catch { /* a frame may not be allowed to */ }
-    list(done ? 'Copied. Paste it into the chat.' : 'Hold the text, copy it, and paste it into the chat.');
+    way.textContent = done ? 'Copied. Paste it into the chat.' : 'Hold the text, copy it, and paste it into the chat.';
+    area.hidden = done;
     if (done) return;
-    Object.assign($('line'), { value: text, hidden: false });
-    $('line').focus({ preventScroll: true });
-    $('line').select();
-    try { if (document.execCommand('copy')) $('way').textContent = 'Copied. Paste it into the chat.'; } catch { /* they do it by hand */ }
-  });
+    area.value = text;
+    area.focus({ preventScroll: true });
+    area.select();
+    try { if (document.execCommand('copy')) way.textContent = 'Copied. Paste it into the chat.'; } catch { /* they do it by hand */ }
+  }
+  $('copy').addEventListener('click', () => copy($('way'), $('line')));
   addEventListener('pointermove', (event) => {
     if (!finger || event.pointerId !== finger.id || !sheet) return;
     const way = event.clientX - finger.x;
@@ -619,6 +633,41 @@ time { color: var(--soft); font-size: 14px; }
     return `the ${(sort === 'thing' ? all.calls[code.slice(-3)] : all.calls[sort]) ?? sort} ${title} (${code})`;
   }
 
+  // what they want to see: a wish to the agent, which reads it with their tags. Never a yes to anything
+  const dropped = new Set(heard); // read by the agent, or taken back
+  /** A wish of the store or of this phone, if it still counts */
+  function want({ key, wish, set }) {
+    if (!Number.isInteger(set) || dropped.has(set) || typeof key !== 'string') return;
+    if (!(wanted.get(key)?.id >= set)) wanted.set(key, { id: set, words: clean(wish).slice(0, 200) });
+  }
+  function ask(row) {
+    const had = wanted.get(row.key);
+    if (had) { dropped.add(had.id); wanted.delete(row.key); } else wanted.set(row.key, { id: Date.now(), words: clean(called(row)).slice(0, 200) });
+    save();
+    send(row.key, had);
+  }
+  const save = () => { local([...wanted].map(([key, { id, words }]) => ({ key, wish: words, set: id })), 'wishes'); fill(); };
+  function send(key, had) {
+    const one = wanted.get(key);
+    const doc = store?.doc(`tags/wish-${(one ?? had).id}`);
+    (one ? doc?.set({ key, wish: one.words, set: one.id, line: `Phone wishes | {${one.words}} ${one.id}` }) : doc?.delete())?.catch(() => { store = null; fill(); });
+  }
+  const told = () => (store ? 'Your agent reads it with your next message in the chat.' : 'Your agent doesn\u2019t see it yet: copy it, and paste it into the chat.');
+  function wishes() {
+    const box = $('wanted');
+    box.hidden = !wanted.size;
+    box.querySelector('ul').replaceChildren(...[...wanted].map(([key, { words }]) => {
+      const line = element('li');
+      const away = element('button', 'Remove', { type: 'button' });
+      away.addEventListener('click', () => ask({ key }));
+      line.append(element('span', words), away);
+      return line;
+    }));
+    box.querySelector('p').textContent = told();
+    box.querySelector('textarea').hidden = true;
+  }
+  $('wanted').querySelector(':scope > button').addEventListener('click', () => copy($('wanted').querySelector('p'), $('wanted').querySelector('textarea')));
+
   let reading = null; // the file with all that can be read, once somebody wants it
   const texts = () => {
     reading ??= new Promise((done) => {
@@ -644,6 +693,15 @@ time { color: var(--soft); font-size: 14px; }
     const parts = (words, more = '') => $('say').replaceChildren(words, element('q', called(row)), more);
     if (all.away.includes(sort)) parts('Only your PC can show this. Say there: show me ', '.');
     else parts('In the chat, say: show me ', '.');
+    $('ask').hidden = all.away.includes(sort) || all.texts.includes(sort);
+    const asked = () => { $('ask').textContent = wanted.has(row.key) ? 'You asked for it. Take it back' : 'Ask to see it'; };
+    asked();
+    $('ask').onclick = () => {
+      ask(row);
+      asked();
+      if (wanted.has(row.key)) $('say').textContent = `${told()}${store ? '' : ' The button for that is above the list.'}`;
+      else parts('In the chat, say: show me ', '.');
+    };
     if (!$('card').open) $('card').showModal();
     $('card').scrollTop = 0;
     if (!all.texts?.includes(sort)) return;
@@ -666,6 +724,7 @@ time { color: var(--soft); font-size: 14px; }
   }
 
   function fill() {
+    wishes();
     const words = simple($('find').value).split(/\s+/).filter(Boolean);
     const fit = rows.filter((row) => words.every((word) => simple(`${row.title} ${row.said} ${row.key.split(':')[1]}`).includes(word)));
     const wide = words.length > 0 && !narrow;
@@ -686,6 +745,7 @@ time { color: var(--soft); font-size: 14px; }
       const told = element('span');
       const few = element('span', row.said);
       if (row.waits) few.prepend(element('em', 'Not made yet. '));
+      if (wanted.has(row.key)) few.prepend(element('em', 'You want to see it. '));
       if (row.file) few.append(`${row.said ? ' ' : ''}${row.file}`);
       told.append(element('strong', row.title), few);
       const drawn = ![...all.texts, ...all.away].includes(row.key.split(':')[0]);
@@ -735,8 +795,10 @@ time { color: var(--soft); font-size: 14px; }
   addEventListener('scroll', here, { passive: true });
   here();
   stored(local());
+  stored(local(undefined, 'wishes'));
+  if (wanted.size && all) fill();
   if (previews.length) open(previews[0]);
-  if (previews.length && window.claude?.use) {
+  if ((previews.length || all) && window.claude?.use) {
     window.claude.use('db').then((db) => {
       if (!db) return;
       store = db;
@@ -744,15 +806,19 @@ time { color: var(--soft); font-size: 14px; }
       db.collection('tags').onSnapshot((snap) => {
         const known = [...own.values()].map(({ set }) => set).join();
         const rows = new Map(snap.docs.map((one) => [one.id, one.data()]));
+        const wishes = [...wanted.keys()].join();
         stored([...rows.values()]);
         if (!whole && !snap.metadata.fromCache) { // what was set before the store was there goes into it, and what belongs to a preview that is long gone leaves it
           whole = true;
           const here = (scene) => previews.some((preview) => preview.scene === scene);
           for (const [key, tag] of own) if (here(tag.scene) && tag.set > (Number(rows.get(`${tag.scene}-${tag.n}`)?.set) || 0)) push(key);
-          for (const [id, row] of rows) if (!here(row.scene) && Date.now() - (Number(row.set) || 0) > 2 * 86400e3) db.doc(`tags/${id}`).delete().catch(() => {});
+          for (const [key, { id }] of wanted) if (!rows.has(`wish-${id}`)) send(key);
+          for (const [id, row] of rows) if (dropped.has(row.set) && row.wish || !here(row.scene) && Date.now() - (Number(row.set) || 0) > 2 * 86400e3) db.doc(`tags/${id}`).delete().catch(() => {});
         }
+        if (all && (!ours || wishes !== [...wanted.keys()].join())) fill();
         if (ours && known === [...own.values()].map(({ set }) => set).join()) return; // else a word that is just being written would be lost
         ours = true;
+        if (!shown) return;
         flagged();
         if (chosen && document.activeElement !== $('about')) { if (mine(chosen) || shown.tags.some(({ n }) => n === chosen)) { $('about').dataset.n = 0; choose(chosen); } else { $('about').dataset.n = 0; choose(0); } }
       }, () => { store = null; list(); });

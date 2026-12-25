@@ -4,7 +4,11 @@ import { join } from 'node:path';
 import { NOTHING, drive, sleep } from './phone_browser.mjs';
 
 const folder = process.argv[3];
-writeFileSync(join(folder, 'list.html'), readFileSync(join(folder, 'index.html'), 'utf8').replace('<script type="application/json"', () => `${NOTHING}<script type="application/json"`));
+// a store as small as this page needs it: see phone_taps.mjs for one that is slow
+const STORE = `<script>{ const docs = new Map(JSON.parse(localStorage.getItem('store') ?? '[]')); let next; window.docs = docs;
+const tell = () => { localStorage.setItem('store', JSON.stringify([...docs])); next?.({ docs: [...docs].map(([id, body]) => ({ id, data: () => body })), metadata: { fromCache: false } }); };
+window.claude = { use: async () => ({ doc: (path) => ({ set: async (body) => { docs.set(path.split('/')[1], body); tell(); }, delete: async () => { docs.delete(path.split('/')[1]); tell(); } }), collection: () => ({ onSnapshot: (heard) => { next = heard; tell(); } }) }) }; }</script>`;
+for (const [name, more] of [['list.html', NOTHING], ['store.html', NOTHING + STORE]]) writeFileSync(join(folder, name), readFileSync(join(folder, 'index.html'), 'utf8').replace('<script type="application/json"', () => `${more}<script type="application/json"`));
 
 await drive(async ({ run, until, shot, open, type, touch }) => {
   const out = {};
@@ -57,5 +61,26 @@ await drive(async ({ run, until, shot, open, type, touch }) => {
   await run("$('jump').lastChild.click()");
   await sleep(600);
   out.there = await run("return [scrollY > 0, $('jump').lastChild.getAttribute('aria-current')]");
+  // what they want to see
+  const wish = async (tab, name) => { await kind(tab); await row(name); await run("$('ask').click()"); const said = await run("return $('say').textContent"); await run("$('card').close()"); return said; };
+  out.wished = await wish('People', 'Ann');
+  await wish('Previews', 'Tower');
+  await wish('Items', 'Bell');
+  await wish('Items', 'Bell'); // taken back
+  await run("$('wanted').querySelector(':scope > button').click()");
+  await sleep(100);
+  out.line = await run("return $('wanted').querySelector('textarea').value");
+  await run("$('hand').scrollIntoView()");
+  await shot('wanted');
+  out.wanted_low = await run("return [...document.querySelectorAll('#wanted button')].filter((one) => one.getBoundingClientRect().height < 44).length");
+  await open('list.html');
+  out.stay = await run("return $('wanted').innerText"); // after a reload
+  await run("localStorage.setItem('store', JSON.stringify([['wish-1700000000000', { key: 'x', wish: 'preview 9', set: 1700000000000 }]]))"); // heard by the agent already
+  await open('store.html');
+  await until('docs.size === 2 && !docs.has("wish-1700000000000")');
+  out.told = await run("return $('wanted').innerText");
+  out.docs = await run('return [...docs.values()]');
+  await run("$('wanted').querySelector('li button').click()");
+  await until('docs.size === 1');
   return out;
 });

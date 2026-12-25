@@ -315,6 +315,8 @@ well. The page loads that file with the first tap, so it opens as quickly as bef
 The user can set tags there, too. For each picture of a sheet `scan.js` lets the graphics card draw once more, very small: not colors, but which thing is there and how far away. Packed that is 4 to 24 KB for
 a sheet, and night needs none of its own. With it and the place of the camera the page reckons which point a finger touched, what it is called, and where it is in the other pictures, or that something hides it.
 
+What they only want to see goes the same way as `Phone wishes | {preview 45} 1766650009456`, with the time they asked: each is told once, and the next page has forgotten those that were heard.
+
 The way back is a line of text, `Phone tags SCENE | #4 Throne {darker} [day.0.5000.4487 0,-0.5,1.35]`: which sheet, which picture, where in it, and the point in meters. It comes from the store of the page on claude.ai or
 from the user's own paste, and `look_at_tags(from_phone=...)` reads both. `phonetags.py` then lets the hidden page look from exactly that camera at exactly that spot, so the tag is as good as one set at the PC, and
 puts it on the newest preview of the same place. What was read once is remembered, so a tag that was removed at the PC stays away. Who acts on a number that may be an unread tag is told so by the tool.
