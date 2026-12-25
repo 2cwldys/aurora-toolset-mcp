@@ -2839,9 +2839,13 @@ def played(title, rows, wait=0):
     return said
 
 
-def stage_for(files=None, own=None):
+def stage_for(files=None, own=None, hak=""):
+    """hak: the one that something is made for. It counts, too, if this module doesn't have it yet, for what another one brought into it isn't made again"""
     shown = isinstance(session, rehearsal.OnStage)
-    return scenes.Stage(DATA / "stage", session.haks if shown else module_haks(), {**session.files, **(files or {})} if shown else files, own_files() if own is None else own)
+    haks = [*(session.haks if shown else module_haks())]
+    if hak and hak.lower() not in [one.lower() for one in haks] and (path := hakbox.hak_path(hak)).is_file() and hakbox.ours(path):
+        haks.insert(0, path.stem)
+    return scenes.Stage(DATA / "stage", haks, {**session.files, **(files or {})} if shown else files, own_files() if own is None else own)
 
 
 def called_so(name, values):
@@ -2896,14 +2900,14 @@ def seen_people(who, name, hak):
     with tables_seen(more):
         plan.people([(one.code, one.values, one.base, [next(phrases) for _ in one.wears]) for one in todo])
     there = plan.drv.check.files()
-    on, fields = stage_for(files, there), [load_gff(there[f"{one.code}.utc"])[0] for one in crowd]
+    on, fields = stage_for(files, there, hak), [load_gff(there[f"{one.code}.utc"])[0] for one in crowd]
     return [on.creature(entry, one.title) for one, entry in zip(crowd, fields)], [shelf.folk().told_of(one, entry, there, haks, "Shown:") for one, entry in zip(crowd, fields)] + [f"{one.title} {told}." for one, some in zip(crowd, given) for giver, gift in zip(shelf.GIVERS, some) if (told := giver.told(gift))] + plan.notes
 
 
 def seen_things(lines, name, hak, **more):
     """The same for what is made from a sentence"""
     files, blueprints, things, *_ = crafted(lines, name, hak, trying=True, **more)
-    on, own = stage_for(files, own_files() | blueprints), blueprints | files
+    on, own = stage_for(files, own_files() | blueprints, hak), blueprints | files
     shown_now = []
     for one in things:
         file = next((f"{one.code}.{ending}" for ending in ("uti", "utp") if f"{one.code}.{ending}" in own), f"{one.code}.uti")

@@ -257,6 +257,15 @@ class Server(unittest.TestCase):
             self.assertNotIn("x.mdl", aurora_mcp.terrain.over)
         self.assertIs(aurora_mcp.terrain.over, before)
 
+    def test_a_preview_shows_what_the_hak_has_from_another_module(self):
+        """The tail was in the hak already, so nothing made it again, and in the preview it was missing"""
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(aurora_mcp, "DATA", Path(folder)), mock.patch.object(aurora_mcp, "module_haks", lambda: ["old"]), mock.patch.object(
+                aurora_mcp.hakbox, "hak_path", lambda name: Path(folder) / f"{name}.hak"):
+            for name in ("mine", "theirs"):
+                (Path(folder) / f"{name}.hak").write_bytes(b"")
+            with mock.patch.object(aurora_mcp.hakbox, "ours", lambda path: path.stem == "mine"):
+                self.assertEqual([aurora_mcp.stage_for({}, {}, hak).haks for hak in ("mine", "theirs", "none", "OLD", "")], [("mine", "old"), *[("old",)] * 4])
+
     def test_the_second_of_one_step_sees_what_the_first_got(self):
         """Or two suits of armor for two people take the same number, and both wear half of each"""
         one, seen = shelf.Person("bob", "Bob", "base", {}, [], 1, [], []), []
