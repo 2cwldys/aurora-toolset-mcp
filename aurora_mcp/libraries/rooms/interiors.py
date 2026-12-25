@@ -613,6 +613,7 @@ def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=Non
     style = style if style != "plain" or seen else worlds.now(name).style(furniture.style_of) or style
     for _ in range(2):
         layout = Layout(room, seen if style == "plain" and seen else style, random.Random(zlib.crc32(f"{words}|{name}|{seed}|{min(tiles)}".encode())), store or furniture.Store(ground.haks), there, busy)
+        layout.ways_to(("altar", "throne"))
         for role, many, where in ahead:  # what found no place, or not enough of them, comes first in the second try
             extra(layout, role, many, where)
         if recipe:

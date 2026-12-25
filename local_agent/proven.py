@@ -15,7 +15,7 @@ import footprint
 from module_check import read_module
 
 MAKER = re.compile(r"\| ([a-z]\w*) \d[\d.]* \| \d{4}-")  # in the line of footprint.py: whose work it is
-STATES = "proven", "worked, but not all of the wish was right", "called, never worked", "not proven yet", "can't be proven yet, for its work leaves no line in a module"
+STATES = "proven", "worked, but not all of the wish was right", "called, never worked", "not proven yet"
 
 
 class Wish(NamedTuple):
@@ -62,7 +62,7 @@ def wishes_of(talk):
             yield Wish(trial, model, f"{day[:4]}-{day[4:6]}-{day[6:8]}", words, worked, {name for name, _ in calls} - worked, by | set(theirs), said["right"])
 
 
-def judged(name, wishes, library=False, silent=()):
+def judged(name, wishes, library=False):
     """-> (which of STATES, the wish that shows it, in how many wishes it worked, in how many of those everything was right)"""
     used = [one for one in wishes if name in (one.libraries if library else one.worked)]
     good = [one for one in used if one.right and all(one.right.values())]
@@ -71,7 +71,7 @@ def judged(name, wishes, library=False, silent=()):
     if used:
         return 1, max(used, key=lambda one: sum(one.right.values()) / max(1, len(one.right))), len(used), 0
     failed = [one for one in wishes if not library and name in one.failed]
-    return (2, failed[-1], 0, 0) if failed else (4 if library and name in silent else 3, None, 0, 0)
+    return (2, failed[-1], 0, 0) if failed else (3, None, 0, 0)
 
 
 def row(kind, name, state):
@@ -83,16 +83,15 @@ def row(kind, name, state):
             f"{one.trial}: {words.replace('|', '/')} |")
 
 
-def table(tools, libraries, wishes, silent=()):
-    """The list for people. tools: {its name: the library it comes from, or ""}, libraries: their names, silent: those whose work nobody can see in a module"""
+def table(tools, libraries, wishes):
+    """The list for people. tools: {its name: the library it comes from, or ""}, libraries: their names"""
     wishes = sorted(wishes, key=lambda one: one.day)
-    rows = [(one, "library", one, judged(one, wishes, True, silent)) for one in libraries] + [(library, "tool", name, judged(name, wishes)) for name, library in tools.items()]
+    rows = [(one, "library", one, judged(one, wishes, True)) for one in libraries] + [(library, "tool", name, judged(name, wishes)) for name, library in tools.items()]
     rows.sort(key=lambda one: (not one[0], one[0], one[1] != "library", one[3][0], one[2]))  # each library with its tools, then what the engine itself has
     lines = ["| What | State | All right in | Shown by | With the wish |", "|---|---|---|---|---|", *(row(*one[1:]) for one in rows), ""]
     for kind, title in (("tool", "Tools"), ("library", "Libraries")):
         some = [sum(one[3][0] == state for one in rows if one[1] == kind) for state in range(len(STATES))]
-        lines.append(f"{title}: {some[0]} of {sum(some)} proven, {some[1]} worked in a wish that wasn't all right, {some[2]} never worked, {some[3]} not proven yet"
-                     + (f", {some[4]} can't be proven yet." if some[4] else "."))
+        lines.append(f"{title}: {some[0]} of {sum(some)} proven, {some[1]} worked in a wish that wasn't all right, {some[2]} never worked, {some[3]} not proven yet.")
     return "\n".join([*lines, f"From {len(wishes)} judged wishes, built by {', '.join(sorted({one.model for one in wishes})) or 'no model yet'}."])
 
 
@@ -101,6 +100,5 @@ def main(folders):
     import shelf
     theirs = {tool.do.__name__: library.name for library in shelf.SHELF.values() for tool in library.tools}
     tools = {tool.name: theirs.get(tool.name, "") for tool in asyncio.run(aurora_mcp.mcp.list_tools())}
-    lines = {*theirs.values(), *(shelf.of(do).name for do in (*(one.made for one in shelf.MAKERS), *(one.before for one in shelf.GIVERS if one.before)) if shelf.of(do))}  # around these the engine calls footprint.by
-    print(table(tools, [*shelf.SHELF], [wish for folder in folders for talk in sorted(Path(folder).glob("*/talk.jsonl")) for wish in wishes_of(talk)], {*shelf.SHELF} - lines))
+    print(table(tools, [*shelf.SHELF], [wish for folder in folders for talk in sorted(Path(folder).glob("*/talk.jsonl")) for wish in wishes_of(talk)]))
     return 0

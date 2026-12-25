@@ -13,7 +13,6 @@ from types import SimpleNamespace
 from typing import NamedTuple
 
 import creatures
-import ownscripts
 import palette
 import plans
 import wardrobe
@@ -100,11 +99,12 @@ class Rehearsal:
     def __init__(self, number, module, front=""):
         self.number, self.module, self.front = number, module, front
         self.steps, self.unseen = [], set()  # [[tool, what it is called with]] as make_it does them, and the numbers of those that nobody could show
+        self.calls = []  # those of the steps that a script can repeat, as save_skill wants them
         self.changes, self.files, self.over = {}, {}, ""  # {file: bytes} of the module, as far as they are other than its saved ones, and for haks. over: see OnStage.added
         self.last, self.when = [], 0.0  # what was placed last, and when the last step came
         self.undone = {}  # {file name: plans.Undone} of its people
         self.by_hand = set()  # the numbers of the steps that can only be done one by one: they write into a hak, or need a window of the toolset
-        self.words, self.makes = [], []  # what each step said, and what it made, see ownscripts.made_by
+        self.words = []  # what each step said
         self.base = ""  # the digest of the module's files that all of it stands on
         self.scenes = {}  # {what it shows: the id of its newest scene on the page}
 
@@ -124,7 +124,6 @@ class Rehearsal:
         self.changes |= new
         self.base = stage.check.baseline
         self.words.append([*words])
-        self.makes.append(ownscripts.made_by(before, stage.check.kept, lambda data: load_gff(data)[0], "\n".join(words)))
         for code, undone in stage.plan.undone.items():  # who is changed once more still has to climb the levels of the first time
             had = self.undone.get(code)
             self.undone[code] = undone if not had else plans.Undone(had.classes, had.left | undone.left, undone.climb or had.climb, had.puts | undone.puts, had.dyes | undone.dyes)

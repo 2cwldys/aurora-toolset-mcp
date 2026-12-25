@@ -101,13 +101,25 @@ class Layout:
         for x, y, way in self.room.doors:
             out |= cells(x + way[0] * DOOR_DEEP / 2, y + way[1] * DOOR_DEEP / 2, *((DOOR_DEEP, 2 * DOOR_WIDE) if way[0] else (2 * DOOR_WIDE, DOOR_DEEP)))
         starts = [self.room.cell(x + 2 * way[0], y + 2 * way[1]) for x, y, way in self.room.doors]
-        far = round(WAY_WIDE / STEP)
         for start in starts[1:]:
-            out |= {(x + dx, y + dy) for x, y in self.path(starts[0], start) for dx in range(-far, far + 1) for dy in range(-far, far + 1)}
+            out |= self.broad(self.path(starts[0], start))
         return out & self.room.high.keys()
 
-    def path(self, start, end):
-        """The cells of a way that keeps away from the walls a little"""
+    @staticmethod
+    def broad(path):
+        """The cells of a way, so wide that people can pass there"""
+        far = round(WAY_WIDE / STEP)
+        return {(x + dx, y + dy) for x, y in path for dx in range(-far, far + 1) for dy in range(-far, far + 1)}
+
+    def ways_to(self, roles):
+        """What comes from now on doesn't stand in the way from the door to these: a dining table filled the aisle of a chapel"""
+        for x, y, way in self.room.doors[:1]:
+            for goal in [thing for thing in self.things if thing.role in roles]:
+                path = self.path(self.room.cell(x + 2 * way[0], y + 2 * way[1]), self.room.cell(goal.x, goal.y), self.taken)
+                self.ways |= self.broad(path) - cells(goal.x, goal.y, goal.piece.wide + 2, goal.piece.deep + 2, goal.turn)
+
+    def path(self, start, end, around=()):
+        """The cells of a way that keeps away from the walls a little. around: cells that it only crosses if there is no other"""
         todo, came = [(0, start, None)], {}
         while todo and end not in came:
             cost, cell, before = heapq.heappop(todo)
@@ -117,7 +129,7 @@ class Layout:
             for dx, dy in WAYS.values():
                 near = cell[0] + dx, cell[1] + dy
                 if near in self.room.high and near not in came:
-                    heapq.heappush(todo, (cost + 1 + 3 * max(0, 1.2 - self.room.away[near]), near, cell))
+                    heapq.heappush(todo, (cost + 1 + 3 * max(0, 1.2 - self.room.away[near]) + 40 * (near in around), near, cell))
         out, cell = [], end if end in came else None
         while cell:
             out.append(cell)
