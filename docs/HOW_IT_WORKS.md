@@ -244,7 +244,12 @@ less than that is done at once. The call joins the wish, and the answer says SHO
 The next tool finds that stage, so "a goblet next to the king" works though the king stands nowhere yet, and `review_area` or `verify_creature` look at the module as it would be. What only the toolset's
 windows can do says so on the stage and waits for the yes.
 
-`make_it` then does the same calls once more, now in the toolset. It needs the user's yes: the page's button writes it down with the preview, and words from the chat come along as `user_said`. The local agent's
+After the yes `make_it` brings the files of the stage into the module, all of them with one import (`at_once` in `aurora_mcp.py`, `Jobs.brought` in `jobs.py`). So what is made is what was shown. Then the
+toolset's windows do what only they can: levels, templates and hit points, and people who stand there already get what came of it. A step that writes into a hak, or needs a window for all it does, is done by
+itself, in its place among the others. If the module changed meanwhile, the steps are planned once more on what is there now. If the import does nothing, all of it is made step by step, as the tools do it
+without a preview.
+
+`make_it` needs the user's yes: the page's button writes it down with the preview, and words from the chat come along as `user_said`. The local agent's
 program asks itself, and fills in what was really typed. For some minutes that yes counts for repairs, too, unless there is something in them that nobody has seen. A yes counts for the steps that a wish had
 then: when another one joins, it is asked for again.
 
