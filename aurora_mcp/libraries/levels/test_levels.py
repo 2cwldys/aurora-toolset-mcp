@@ -182,6 +182,10 @@ class Loot(Made):
         self.assertGreaterEqual(sum(price > 300 for price in self.worth("Strongbox")), len(self.worth("Strongbox")) / 2)
         best = [yardstick.price_of(code, self.files, self.yard) for code in hoard.variable(self.root, "AU_LOOT_BEST").split()]
         self.assertEqual((len(best), min(best) > 300), (8, True))
+        items = [(f"thing{n}", f"Thing {n}", f"Folder {n % 5}", 5 * n, True) for n in range(1, 101)]
+        for seed in range(30):
+            lists = hoard.lists(items, self.yard, 5, seed)
+            self.assertGreaterEqual(min(one[3] for one in lists["best"]), max(one[3] for one in lists["good"]), seed)
         crate = self.root["Placeable List"][1]
         self.assertEqual((str(crate["OnOpen"]), str(crate["OnDeath"])), ("au_loot", "au_loot"))
         self.assertIn("Chest at 40, 5: best: 1 of the best list, up to 30 gold", said)

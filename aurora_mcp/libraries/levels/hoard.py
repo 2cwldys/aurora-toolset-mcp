@@ -49,7 +49,7 @@ def mixed(rows, many, draw):
 
 
 def lists(items, yard, level, seed):
-    """{"common": [items], "good", "best"} for a level. In "good" more than half is worth more than what somebody two levels lower may have, in "best" all"""
+    """{"common": [items], "good", "best"} for a level. In "good" more than half is worth more than what somebody two levels lower may have, in "best" all, and nothing in "good" is dearer than the least of the "best" ones"""
     draw, most, below, low = random.Random(f"{seed} {level}"), yard.dearest(level), yard.dearest(level - 2) or yard.dearest(level) // 2, yard.dearest(level - 4)
     fits = [one for one in items if one[3] <= most]
     if not fits:
@@ -57,8 +57,8 @@ def lists(items, yard, level, seed):
     dear = [one for one in fits if one[3] > below and one[4]] or [one for one in fits if one[3] > below] or fits[-LISTS["best"]:]
     fair = [one for one in fits if low < one[3] <= below and one[4]] or [one for one in fits if one[3] <= below]
     small = [one for one in fits if SMALL.search(one[2]) and one[3] <= max(60, most // 15)] or fits[:LISTS["common"]]
-    best = mixed(dear, LISTS["best"], draw)
-    good = mixed([one for one in dear if one not in best] or dear, LISTS["good"] * 2 // 3, draw)
+    best = mixed(dear[-max(LISTS["best"], len(dear) // 2):], LISTS["best"], draw)  # the dearer half: nothing in a good chest may be worth more than what the best one gives
+    good = mixed([one for one in dear if one not in best and one[3] <= min(row[3] for row in best)] or dear, LISTS["good"] * 2 // 3, draw)
     return {"common": mixed(small, LISTS["common"], draw), "good": good + mixed(fair, min(LISTS["good"] - len(good), max(0, len(good) - 1)), draw), "best": best}
 
 
