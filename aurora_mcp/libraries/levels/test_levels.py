@@ -316,6 +316,9 @@ class Traps(Made):
         self.assertIn("Chest at 28, 15: that trap is for level 28", self.told("does it fit level 5?"))
         self.assertIn("a minor spike trap instead of the deadly spike one", self.grade("fit the traps for level 5"))
         self.assertIn("Nothing there is out of line", self.told("does it fit level 5?"))
+        said = self.told("does it fit level 10?")  # it isn't too hard, and yet no trap for them
+        self.assertRegex(said, "a minor spike trap, 7 harm on average, to find 10, to undo 22: weak for level 10")
+        self.assertIn("Nothing there is too hard for that level, but what is called weak was made for a lower one", said)
         with self.assertRaisesRegex(ValueError, "No fire trap is for level 5: the weakest one, minor fire, begins at level 11.*Nothing was changed"):
             self.grade("a fire trap on the chest, level 5")
 

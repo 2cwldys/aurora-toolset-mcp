@@ -230,7 +230,7 @@ def report(area, root, files, yard, level=None, party=PARTY):
         if int(one.get("TrapFlag", 0)) and (trap := yard.traps.get(int(one.get("TrapType", 0)))):
             trap = trap._replace(find=int(one.get("TrapDetectDC", trap.find)), undo=int(one.get("DisarmDC", trap.undo)))
             does = f"{trap.harm:g} harm on average" if trap.harm else "no harm by dice"
-            rows.append((name_of(one), spot(one), f"{an(trap.strength)} {trap.name} trap, {does}, to find {trap.find}, to undo {trap.undo}"))
+            rows.append((name_of(one), spot(one), f"{an(trap.strength)} {trap.name} trap, {does}, to find {trap.find}, to undo {trap.undo}" + (f": weak for level {level}" if yard.level_of_trap(trap) <= level - 5 else "")))
             if trap.harm > yard.hit_points(level) / 2 or not trap.harm and STRENGTHS.get(trap.strength, 1) > level:
                 wrong.append(f"{what}: that trap is for level {yard.level_of_trap(trap)}")
             elif trap.undo > yard.skill(level) or trap.find > yard.skill(level, 15):

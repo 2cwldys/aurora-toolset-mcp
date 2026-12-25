@@ -76,7 +76,8 @@ def measured(area, what, files, haks, yard=None):
     wish, yard = understood(what), yard or yardstick.Yard(haks)
     code, title = area_called(area, files)
     out, wrong = yardstick.report(title, load_gff(files[f"{code}.git"])[0], files, yard, wish.level, wish.party)
-    out += [f"Doesn't fit: {'; '.join(wrong[:12])}{f'; and {len(wrong) - 12} more' if len(wrong) > 12 else ''}."] if wrong else ["Nothing there is out of line with that level."] if len(out) > 1 else []
+    out += [f"Doesn't fit: {'; '.join(wrong[:12])}{f'; and {len(wrong) - 12} more' if len(wrong) > 12 else ''}."] if wrong else [
+        "Nothing there is too hard for that level, but what is called weak was made for a lower one." if ": weak for level" in " ".join(out) else "Nothing there is out of line with that level."] if len(out) > 1 else []
     return out
 
 
