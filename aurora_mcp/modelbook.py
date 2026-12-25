@@ -4,6 +4,7 @@ import functools
 import json
 import math
 import re
+import struct
 from typing import NamedTuple
 
 from PIL import Image, ImageDraw
@@ -13,7 +14,9 @@ import furniture
 import glb
 import modelbox
 import modeltext
+import moves
 import palette
+import skeletons
 import walk
 from gamepictures import color_words, read_picture
 from module_check import load_gff
@@ -22,7 +25,7 @@ from terrain import found_file
 
 UNSEEN = ("", "null", "plc_trans")  # pictures of what is not there or only a shadow
 MOST = 9  # pieces of a thing that are told one by one. What is smaller belongs to its largest
-VERSION = 1  # another one measures all anew
+VERSION = 2  # another one measures all anew
 # what the makers of the game called a piece, where that is a word: {a part of its name in the file: its name here}
 CALLED = {"lbicep": "left upper arm", "rbicep": "right upper arm", "lforearm": "left forearm", "rforearm": "right forearm", "lhand": "left hand", "rhand": "right hand", "lquad": "left thigh", "rquad": "right thigh",
           "lthigh": "left thigh", "rthigh": "right thigh", "lshin": "left shin", "rshin": "right shin", "lfoot": "left foot", "rfoot": "right foot", "head": "head", "neck": "neck", "torso": "torso", "pelvis": "hips",
@@ -77,6 +80,28 @@ def seen_nodes(model):
     return out
 
 
+def standing(name):
+    """What seen_nodes says, of a creature of the game as it stands there and looks to the front, or [] if it is none. As it was built a dragon lies on its belly with its wings folded"""
+    if not name.startswith("c_") or f"{name}.mdl" not in modelbox.game():
+        return []
+    try:
+        bones, base, _ = skeletons.skeleton(name)
+        idle = moves.of_donor(base, {"cpause1", "pause1"})
+        parts, seen = skeletons.as_parts(bones), [bone for bone in bones if bone.faces]
+        parts = [part.moved(modelbox.FACING, modelbox.FACING) for part in parts]
+        for part, bone in zip(parts, seen):
+            part.links = bone.weights
+        if move := idle.get("cpause1") or idle.get("pause1"):
+            parts = moves.posed(parts, bones, move, 0.0)
+    except (ValueError, KeyError, IndexError, TypeError, struct.error):
+        return []
+    out = []
+    for part, bone in zip(parts, seen):
+        spots = [modelbox.FACING(p) for p in part.spots]
+        out.append((modeltext.Node("trimesh", bone.name, None), False, [[(spots[i], bone.laid[i]) for i in face] for face in bone.faces], bone.picture))
+    return [one for one in out if one[3] not in UNSEEN]
+
+
 def islands(faces):
     """How the faces of a node hang together -> [their corners]: four legs are four"""
     near = lambda p: tuple(round(v, 3) for v in p)
@@ -121,7 +146,7 @@ def form(low, high):
 def pieces(model, haks=()):
     """[(name, picture, [faces], how many equal ones)] of a model, the largest first and called body, unless the model has better names. Nothing of it is left out"""
     try:
-        found = seen_nodes(modeltext.read(found_file(f"{model}.mdl", haks)[0]))
+        found = standing(model) or seen_nodes(modeltext.read(found_file(f"{model}.mdl", haks)[0]))
     except (ValueError, IndexError, KeyError):
         return ()
     rows = []  # [name or "", opens, [(picture, faces)], how many, size]
@@ -158,8 +183,8 @@ def pieces(model, haks=()):
             continue
         name = row[0] or form(*row[5]) + ("s" if row[3] > 1 else "")
         taken[name] = taken.get(name, 0) + 1
-        kept.append((name if taken[name] == 1 else f"{name}{taken[name]}", tuple(row[2]), row[3]))
-    return tuple(kept)
+        kept.append((name if taken[name] == 1 else f"{name}{taken[name]}", row))
+    return tuple((name, tuple(row[2]), row[3]) for name, row in kept)  # only now: the body gets the small ones after it was put there
 
 
 def weapon_part(models, n):

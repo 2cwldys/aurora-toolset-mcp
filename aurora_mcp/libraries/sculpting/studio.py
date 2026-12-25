@@ -9,6 +9,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 import allowed
+import begun
 import blender
 import furniture
 import glb
@@ -18,7 +19,6 @@ import modelbook
 import modelbox
 import naming
 import paintbox
-import palette
 import shapebox
 import steps as words
 import workshop
@@ -64,8 +64,6 @@ def all_kept():
     return [json.loads(path.read_text("utf-8"))["title"] for path in some]
 
 
-PIECES = "lid", "door", "roof", "wheel", "handle", "head", "blade", "chimney"  # what a step may speak of although it isn't there
-NOTHING = "nothing", "new", "anew", "empty", "none"
 
 
 # ---- what it begins with -----------------------------------------------------------------------------------------------------------
@@ -77,7 +75,7 @@ def beginning(text):
             raise ValueError(f"begin: there is no file {text!r}. A name alone means the folder workspace of the project")
         parts = modelbox.read(path)
     else:
-        parts = of_thing(text) or from_words(text)
+        parts = begun.of_thing(text) or from_words(text)
     many = sum(len(p.faces) for p in parts)
     if many > 4 * TRIANGLES:
         raise ValueError(f"begin: {text!r} has {many} triangles, too many to go on with. {4 * TRIANGLES} are the most")
@@ -92,93 +90,6 @@ def beginning(text):
             names[key] = name if seen[name] == 1 else f"{name}{seen[name]}"
         part.name = names[key]
     return parts
-
-
-class Pieces(list):
-    """[glb.Part] whose names are the pieces already"""
-    named = True
-
-
-def like_of(text):
-    """What of the game or the module is called so (by its name, its blueprint or its model), as modelbook.Like, or None"""
-    own, haks, name = bench.own_files(), tuple(bench.module_haks()), re.sub(r"^(?:the|an?|my) ", "", str(text).lower().strip())
-    for kind in ("placeable", "item"):
-        if row := next((r for r in palette.rows(kind, own, haks) if name == r["resref"].lower()), None):
-            return modelbook.Like(str(row["path"][-1]), row["resref"], kind, modelbook.models_of(kind, row["resref"], own, haks))
-    if re.fullmatch(r"\w{3,16}", name) and f"{name}.mdl" in modelbox.game():
-        return modelbook.Like(name, name, "model", (name,))
-    return next((like for like in modelbook.closest(name, own, haks, 1) if like.name.lower() == name), None)
-
-
-def of_thing(text):
-    """What is called so in the game or the module, each piece with its name, or None"""
-    like = like_of(text)
-    return Pieces(modelbook.parts(like.models, tuple(bench.module_haks()))) or None if like else None
-
-
-# ---- the game's own things as a reference --------------------------------------------------------------------------------------------
-def builds(lines):
-    """Whether the first step stands something new on empty ground. If not, the steps are about something that is there, and that has to come from somewhere"""
-    if not lines:
-        return False
-    try:
-        step, unused = words.understood(lines[0], [])
-    except ValueError:
-        return False
-    return step["do"] == "add" and not step.get("to") and (step["name"] == "body" or bool(re.search(r"\d", lines[0]))) and not re.search(r"\b(?:on|onto|into|in|to|around|over|across|through) (?:the|its|top)\b", lines[0].lower())
-
-
-def nearest(title, lines):
-    """The things of the game that are nearest to a wish, first the one that has the pieces of which the steps speak: a statue with a head of its own, if that is to come off"""
-    haks = tuple(bench.module_haks())
-    likes = modelbook.closest(title, bench.own_files(), haks, 8)
-    said = " ".join(lines).lower()
-    has = lambda like: sum(bool(re.search(rf"\b{re.escape(piece[0])}\b", said)) for piece in modelbook.whole(like.models, haks)["pieces"] if piece[0] != "body")
-    return sorted(likes, key=lambda like: -has(like))
-
-
-def made_of(title, lines):
-    """The step that gives what was begun with the material of the wish: "Black Iron Chest" is of black iron, if no step paints all of it"""
-    if any(re.match(r"(?:paint|colou?r|cover|make) (?:everything|all|it|the whole)\b", line.lower()) for line in lines):
-        return []
-    head = modelbook.head_of(title).split()
-    look = " ".join(head[:-1])
-    return [f"paint everything {look}"] if look and paintbox.materials_in(look) else []
-
-
-def begun_with(title, lines):
-    """-> (what a sculpture begins with that nobody named, the steps, [what to say]): the nearest thing of the game with the material of the wish, or "" if it is built from the ground up"""
-    if builds(lines):
-        return "", lines, []
-    likes = nearest(title, lines)
-    if not likes:
-        return "", lines, []
-    haks, best = tuple(bench.module_haks()), likes[0]
-    more = made_of(title, lines)
-    names = [piece[0] for piece in modelbook.whole(best.models, haks)["pieces"]]
-    if "lid" in names and not any(re.search(r"\bopens?\b", line.lower()) for line in lines):
-        more, lines = more, [*lines, "the lid opens at the back"]
-    others = [f"{like.name} ({like.code})" for like in likes[1:4]]
-    size, tall = modelbook.whole(best.models, haks), []
-    for name, many, low, high, *_ in size["pieces"] if re.search(r"\b(?:cart|wagon|carriage|chariot|coach)s?\b", title.lower()) else ():
-        if name.startswith("post") and many == 2 and name not in " ".join(lines).lower() and high[2] > size["low"] + size["size"][2] - 0.1:
-            tall.append(f"Its two shafts ({name}) stand upright, {high[2] - low[2]:.1f} m high, as in the original. To lay them down: \"tilt the {name} 80 degrees to the front\".")
-    return best.code, [*more, *lines], [f"Begun with {best.name} of the game (blueprint {best.code}), the nearest to it, as a start: change of it what the wish wants otherwise."
-                                        + (f" Also near: {', '.join(others)}: begin=\"{likes[1].code}\" takes that one." if others else "") + ' begin="nothing" builds it from the ground up.', *tall]
-
-
-def compared(title, pieces):
-    """What is odd about its size beside such things of the game, as a question, or "": the wish decides"""
-    likes = modelbook.closest(title, bench.own_files(), haks := tuple(bench.module_haks()), 1)
-    if not likes:
-        return ""
-    long = max(max(p["high"][i] for p in pieces) - min(p["low"][i] for p in pieces) for i in range(3))
-    usual = modelbook.usual(likes[0], bench.own_files(), haks)
-    least, most = usual[0] if usual else [max(modelbook.whole(likes[0].models, haks)["size"])] * 2
-    if 0.6 * least <= long <= 1.6 * most:
-        return ""
-    noun = modelbook.head_of(title).split()[-1]
-    return f"Its longest side is {long:.2f} m, and that of a {noun} in the game {f'{least:.1f} to {most:.1f}' if most - least > 0.1 else f'about {most:.1f}'} m. If that isn't meant: \"make everything {(least if long < least else most) / long:.1f} times larger\"."
 
 
 def from_words(text):
@@ -401,7 +312,7 @@ class Work:
         self.draft, self.title = draft, draft["title"]
         self.start = beginning(draft["begin"]) if draft.get("begin") else None
         self.names = [*dict.fromkeys(p.name for p in self.start or ())]
-        self.todo, self.unused, self.told = [], [], []
+        self.todo, self.unused, self.told, self.missing = [], [], [], []
         self.parts, self.found = None, {"pieces": [], "loose": []}
         self.own = {furniture.one_of(w) for w in re.findall(r"[a-z]+", f"{self.title} {draft.get('begin') or ''}".lower())}  # "twist the pillar", and it is a pillar
 
@@ -409,7 +320,12 @@ class Work:
         """Understands the steps, one after the other -> (how many were understood, why the next was not)"""
         for n, line in enumerate(lines):
             try:
-                step, unused = words.understood(self.about_all(line), self.names)
+                line, gone = begun.without(self.about_all(line), self.names)
+                step, unused = words.understood(line, self.names)
+                if gone:
+                    self.missing.append(gone)
+                if step["do"] == "add" and self.names and not (step.get("rel") or step.get("at") or step.get("many")) and step["shape"] in ("lattice", "grid", "bars"):  # it lies on something, and nobody said on what
+                    step, unused = words.understood(f"{line} on top of {'the lid' if 'lid' in self.names else 'everything'}", self.names)
                 if step["do"] == "undo":
                     raise ValueError("undo stands alone, as the first step")
                 if step["do"] in ("add", "paint"):
@@ -448,11 +364,38 @@ class Work:
     def moves(self):
         return movements(self.todo, self.found["pieces"])
 
+    def mends(self, lines):
+        """What the library puts right by itself before anybody sees it -> (the new steps anew, [what was wrong]). Only what no step asked for"""
+        out, said, boxes = [*lines], [], {p["name"]: (p["low"], p["high"]) for p in self.found["pieces"]}
+        for n, step in enumerate(self.todo[len(self.todo) - len(lines):]):
+            if step["do"] == "add" and not (step.get("rel") or step.get("at") or step.get("moved")) and (own := boxes.get(step["name"])) and any(name != step["name"] and inside(own, other) for name, other in boxes.items()):
+                out[n] = f"{lines[n]} on top of {'the lid' if 'lid' in boxes else 'everything'}"
+                said.append(f"No place was named for the {step['name']}, and it would be hidden inside: it is on top now.")
+        low, stood = min(a[2] for a, _ in boxes.values()), not self.start or min(p[2] for part in self.start for p in part.spots) < 0.02
+        lost = any(s["do"] == "remove" or s["do"] == "trim" and s.get("side") == "under" for s in self.todo)
+        if low > 0.02 and stood and lost and not self.found["loose"] and not any(s["do"] == "move" and s.get("piece") == "all" for s in self.todo):
+            out.append(f"move everything {low:.3f} m down")
+            said.append(f"What it stood on is gone, so it was set down by {low:.2f} m.")
+        return out, said
+
     def faults(self):
         """What is wrong with it, each with what to do"""
         out, pieces = [], self.found["pieces"]
+        new = {s["name"] for s in self.todo if s["do"] in ("add", "split")}
+        for n, one in enumerate(pieces):
+            rest = [p for p in pieces if p is not one]
+            if one["name"] not in new or not rest:
+                continue
+            if twin := next((p for p in rest if shared((one["low"], one["high"]), (p["low"], p["high"])) > 0.6), None):
+                out.append(f"{one['name']} and {twin['name']} stand in one another, as two bodies in the same place. \"remove the {one['name']}\" leaves one.")
+            size = [b - a for a, b in zip(one["low"], one["high"])]
+            others = [max(p["high"][i] for p in rest) - min(p["low"][i] for p in rest) for i in range(3)]
+            i = max(range(2), key=lambda i: size[i])
+            if size[i] > 1.6 * max(others):
+                out.append(f"The {one['name']} is {size[i]:.2f} m {'wide' if not i else 'deep'}, and all the rest only {max(others):.2f} m large. If that isn't meant: \"make the {one['name']} {others[i]:.2f} m {'wide' if not i else 'deep'}\".")
         low, high = [min(p["low"][i] for p in pieces) for i in range(3)], [max(p["high"][i] for p in pieces) for i in range(3)]
-        for name in self.found["loose"]:
+        touched = {s.get(key) for s in self.todo for key in ("piece", "name", "to") if s["do"] not in ("paint", "add", "hinge", "spin")} | new  # what hangs in the original hangs there as its makers wanted it
+        for name in [name for name in self.found["loose"] if not self.start or name in touched]:
             out.append(f"{name} floats: a part of it touches nothing. Move it to what holds it: \"move the {name} on top of the {max((p for p in pieces if p['name'] not in self.found['loose']), key=lambda p: math.prod(b - a + 0.01 for a, b in zip(p['low'], p['high'])), default={'name': 'body'})['name']}\".")
         if low[2] > 0.02 and not self.found["loose"]:
             out.append(f"It hangs {low[2]:.2f} m above the ground: \"move everything {low[2]:.2f} m down\".")
@@ -492,6 +435,16 @@ class Work:
         return out
 
 
+def inside(one, other):
+    return all(c - 0.005 <= a and b <= d + 0.005 for a, b, c, d in zip(*one, *other))
+
+
+def shared(one, other):
+    """How much of the room of both boxes both have, 0 to 1"""
+    both = math.prod(max(0.0, min(b, d) - max(a, c)) for a, b, c, d in zip(*one, *other))
+    return both / max(1e-9, sum(math.prod(b - a for a, b in zip(*box)) for box in (one, other)) - both)
+
+
 def picture_of(parts, title, look_at="", pieces=(), side=360):
     """From the front with a person beside it, from behind, and from above or as somebody asks"""
     shown = [(workshop.beside(parts), (-32, 18), title), (parts, (148, 18), "from behind"), (parts, (-20, 55), "from above")]
@@ -512,15 +465,16 @@ def picture_of(parts, title, look_at="", pieces=(), side=360):
 def looked_up(title):
     """begin="?": the nearest things of the game with their measures and one picture"""
     haks = tuple(bench.module_haks())
-    if not (likes := modelbook.closest(title, bench.own_files(), haks)):
+    if not (likes := begun.nearest(title)[:3]):
         raise ValueError(f"The game has nothing that is called like {modelbook.head_of(title)!r}. Say another word for it, or build it: steps=[\"add a box called body, 1 x 0.6 x 0.5 m, oak\"]")
     return "\n".join([*(f"- {modelbook.told(like, haks)}" for like in likes), f"Begin with one: sculpt({title!r}, begin=\"{likes[0].code}\", steps=[what shall be different])."]), modelbook.page(likes, haks)
 
 
-def again(lines, before):
+def again(lines, draft):
     """Whether steps build the body that is there already. Somebody has the same wish on another day, and two bodies in one another are wanted by nobody"""
+    before = draft["steps"]
     body = r"^add .*\b(?:called|named) (?:the )?body\b"
-    return any(re.search(body, line, re.I) for line in lines[:1]) and any(re.search(body, line, re.I) for line in before) and lines[0] != before[-1]
+    return bool(lines and re.search(body, lines[0], re.I)) and (bool(draft.get("itself")) or any(re.search(body, line, re.I) for line in before) and lines[0] != before[-1])
 
 
 def onward(title):
@@ -535,23 +489,31 @@ def sculpted(name, lines, begin="", look_at=""):
     title, lines, said = " ".join(str(name or begin).split()), words.lines_of(lines), []
     if not title:
         raise ValueError('name: how the thing is called, such as "Iron Chest". Give it with each call')
-    if begin and title.lower() == " ".join(str(begin).split()).lower() and lines and re.search(r"\b(?:called|named) (?:the )?body\b", lines[0], re.I):  # it is built from nothing, and begin only says its name once more
-        begin = "nothing"
-    if not name and re.fullmatch(r"[A-Za-z' -]+", str(begin)) and str(begin).lower() not in NOTHING and (builds(lines) or nearest(title, lines)):  # a small model says only once how it is called, and says it here
+    if (free := re.sub(begun.SCRATCH, "", title, flags=re.I).strip()) and free != title or any(re.search(begun.SCRATCH, line, re.I) for line in lines):  # "Black Chest from scratch"
+        lines = [left for line in lines if (left := re.sub(begun.SCRATCH, "", line, flags=re.I).strip(" .,;:")) and not re.fullmatch(r"(?i)(?:begin|start|build|make|sculpt)(?: (?:it|this|anew|everything))?", left)]
+        title, begin = free or title, "" if (old := kept(free or title)) and not old["begin"] and old["steps"] and not begun.builds(lines) else "nothing"  # said again with each call it doesn't begin again
+    nothing, itself = str(begin).lower().strip() in begun.NOTHING, False
+    if begin and title.lower() == " ".join(str(begin).split()).lower() and begun.builds(lines):  # begin only says its name once more
+        begin = ""
+    if not name and re.fullmatch(r"[A-Za-z' -]+", str(begin)) and not nothing and (begun.builds(lines) or begun.nearest(title, lines)):  # a small model says only once how it is called, and says it here
         begin = ""
     draft = kept(title)
     if str(begin).strip() == "?":
         return looked_up(title)
-    if not begin and not draft:
-        begin, lines, more = begun_with(title, lines)
-        said += more
-    elif draft and not begin and draft["steps"] and again(lines, draft["steps"]):
+    if draft and not begin and draft["steps"] and again(lines, draft):
         said.append(f"Begun anew: a {title} of before had a body, too, and these steps build one. To go on with a sculpture give only the new steps.")
-        begin = "nothing"
+        begin, draft = ("", None) if draft.get("itself") else ("nothing", draft)
+    if not begin and not draft:
+        begin, lines, more = begun.begun_with(title, lines)
+        itself = bool(begin)
+        said += more
+    elif begin and not nothing and begun.builds(lines) and (like := begun.like_of(begin)):
+        lines, more = begun.taken_over(title, lines, like)
+        said += more
     elif draft and draft["steps"] and not begin:
         said.append(f"This goes on with the {title} of before ({len(draft['steps'])} steps). begin=\"nothing\" or another name starts anew.")
     if begin:
-        draft = {"title": title, "begin": "" if str(begin).lower() in NOTHING else str(begin), "steps": []}
+        draft = {"title": title, "begin": "" if nothing or begin == "nothing" else str(begin), "steps": [], **({"itself": True} if itself else {})}
     elif not draft:
         draft = {"title": title, "begin": "", "steps": []}
     title = draft["title"]
@@ -566,13 +528,13 @@ def sculpted(name, lines, begin="", look_at=""):
     if lines and not (draft["begin"] or draft["steps"]) and (figure := re.search(FIGURES, f"{title} {' '.join(lines)}".lower())):
         kind = figure[1] if figure[1] not in ("head", "torso") else "statue"
         said.append(f'A figure can\'t be built of such steps. If the wish is a {kind} of the game that is changed, begin with it: sculpt("{title}", begin="{kind.capitalize()}", steps=["cut off the top 0.4 m of everything"]).')
-    elif lines and not (draft["begin"] or draft["steps"]) and (likes := nearest(title, lines)):
+    elif lines and not (draft["begin"] or draft["steps"]) and (likes := begun.nearest(title, lines)):
         said.append(f"For its proportions, of the game: {modelbook.told(likes[0], tuple(bench.module_haks()))}. begin=\"{likes[0].code}\" goes on from that one instead.")
     if not (lines or draft["steps"] or draft["begin"]):
         raise ValueError('steps: say what to do, one sentence for each, such as ["add a box called body, 1 x 0.6 x 0.5 m, black iron", "add a lattice on top of the body, rusty iron"]')
     before, work, wrong = draft["steps"], Work(draft), ""
     work.read(before)
-    first, work.unused, work.told = len(work.todo), [], []
+    first, work.unused, work.told, work.missing = len(work.todo), [], [], []
     good, why = work.read(lines)
     if not (work.todo or work.start):
         raise ValueError(f"Not done: {lines[good]!r}: {why}. Nothing was made")
@@ -594,10 +556,23 @@ def sculpted(name, lines, begin="", look_at=""):
         good = number - first
         work = Work(draft)
         work.read(before)
-        work.unused, work.told = [], []
+        work.unused, work.told, work.missing = [], [], []
         work.read(lines[:good])
         if not (work.todo or work.start):
             raise ValueError(f"Not done: {lines[good]!r}: {why}. Nothing was made")
+    anew, mended = work.mends(lines[:good])
+    if mended:
+        try:
+            other = Work(draft)
+            other.read(before)
+            other.missing = []
+            if other.read(anew)[0] == len(anew):
+                other.carve().moves()
+                other.unused, other.told = work.unused, work.told
+                work, lines, good = other, [*anew, *lines[good:]], len(anew)
+                said += mended
+        except ValueError:  # then it is shown as it was, with its faults
+            pass
     if good < len(lines):
         rest = lines[good + 1:]
         wrong = f"NOT DONE: {lines[good]!r}: {why}." + (f" The {len(rest)} after it weren't tried: say it another way, and give them again behind it." if rest else " Say it another way.")
@@ -607,10 +582,10 @@ def sculpted(name, lines, begin="", look_at=""):
     if lines and lines[:good] and len(before) >= good and before[-good:] == lines[:good]:
         said.append("That is the same step as before. If the picture is still not right, say it another way, or take it back with \"undo\".")
     said += [f"In {lines[n]!r} I did not use: {', '.join(unused)}." for n, unused in work.unused]
-    if missing := list(dict.fromkeys(word for _, unused in work.unused for word in unused if word in PIECES and word not in {p["name"] for p in work.found["pieces"]})):  # "on top of the lid" of a box without one
-        said.append(f"LOOK: It has no {' and no '.join(missing)}. \"add a {missing[0]} on top of the body\" gives it one, and begin=\"?\" shows what the game has with one.")
+    if missing := list(dict.fromkeys([*work.missing, *(word for _, unused in work.unused for word in unused if word in begun.PIECES and word not in {p["name"] for p in work.found["pieces"]})])):  # "on top of the lid" of a box without one
+        said.append(f"LOOK: It has no {' and no '.join(missing)}{', so what belongs there is put to all of it' if work.missing else ''}. \"add a {missing[0]} on top of the body\" gives it one, and begin=\"?\" shows what the game has with one.")
     said += [f"LOOK: {line}" for line in work.faults()]
-    if odd := compared(title, work.found["pieces"]):
+    if odd := begun.compared(title, work.found["pieces"]):
         said.append(f"LOOK: {odd}")
     if moves := work.moves():
         said.append("It moves: " + "; ".join(f"{', '.join(spec['parts'])} ({word})" for word, spec in moves.items() if word != "hinges") + ".")

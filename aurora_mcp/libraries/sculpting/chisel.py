@@ -588,6 +588,30 @@ def laid(o, step):
         settled(o.data, rel, others, 0.5 if any(moved) or away else 0.15)
 
 
+def fitted(step, size):
+    """What nobody gave a size is made for the side where it is put: feet for a chest, and not a chest on four cubes -> (size, what to say). A lattice is never much wider than what it lies on, whatever was said"""
+    rel, free, others = step.get("rel"), step.get("free") or [], piece(step.get("to")) if step.get("to") else []
+    if not rel or not others or step.get("low"):
+        return size, ""
+    low, high = box_of(others)
+    x, y, z = high - low
+    if step["shape"] in ("lattice", "grid", "bars") and not free and rel in SIDES:
+        wide, deep = {"front": (x, z), "back": (x, z), "left": (y, z), "right": (y, z)}.get(rel, (x, y))
+        if size[0] > 1.15 * wide or size[1] > 1.15 * deep:
+            new = [min(size[0], 0.96 * wide), min(size[1], 0.96 * deep), size[2]]
+            return new, f"The {step['name']} was {size[0]:.2f} x {size[1]:.2f} m, wider than the side it lies on, and is {new[0]:.2f} x {new[1]:.2f} m now."
+        return size, ""
+    flat, long = step.get("flat"), max(x, y, z)
+    most = {"corners": (0.2 * min(x, y), 0.2 * min(x, y), 0.35 * z), "tip": (0.35 * long,) * 3, "top": (0.9 * x, 0.9 * y, long), "under": (0.9 * x, 0.9 * y, long),
+            "front": (0.9 * x, 0.9 * z, long) if flat else (0.9 * x, long, 0.9 * z), "left": (0.9 * y, 0.9 * z, long) if flat else (long, 0.9 * y, 0.9 * z)}.get({"back": "front", "right": "left"}.get(rel, rel))
+    if not most or not free:
+        return size, ""
+    if len(free) == 3:
+        much = min([1.0, *(m / v for m, v in zip(most, size) if v and m > 0.01)])
+        return [v * much for v in size], ""
+    return [min(v, m) if i in free and m > 0.01 else v for i, (v, m) in enumerate(zip(size, most))], ""
+
+
 def add(step):
     names = {o.name.lower() for o in bpy.data.objects}
     if step["name"].lower() in names:
@@ -609,6 +633,7 @@ def add(step):
         side = min(wide, deep) * much
         square = step.get("square")
         size = [side if square and v is None else v if v is not None else (wide * (1 if rel == "around" else much), deep * (1 if rel == "around" else much), high_)[i] for i, v in enumerate(size)]
+    size, said = fitted(step, size)
     o = made(step["name"], step["shape"], size, step["look"], options)
     if rel in SIDES and rel != "top" and step.get("flat") and not step.get("low"):
         if step["shape"] in STANDS:
@@ -622,6 +647,7 @@ def add(step):
         repeat({"piece": o.name, "many": many, "settles": (rel, step.get("to")) if rel in SIDES and not step.get("low") else None, **(step.get("row") or {})})
     else:
         laid(o, step)
+    return said
 
 
 def cut(step):

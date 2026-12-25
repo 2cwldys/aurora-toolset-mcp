@@ -6,11 +6,12 @@ look different. Blender works on this computer without a window. Nothing of the 
 
 ## The way
 1. `sculpt(name="Black Iron Chest", steps=["add an x lattice on top of the lid, rusty iron"])`: its material in the name, and as steps only what is special. It begins by itself with the nearest thing of the game and says
-   with which. That gives the right size, the right pieces and what opens. It is a start, not a rule: change of it whatever the wish wants otherwise.
+   with which. That gives the right size, the right pieces and what opens. It is a start, not a rule: change of it whatever the wish wants otherwise. "Statue of a wolf" takes the wolf of the game, in stone.
+   Steps that build a body ("add a box called body, 1 x 0.6 x 0.5 m, black iron") get that thing, too, in this size and material; a lid, legs or a base that it has are not added again, and the answer names them.
 2. Look at the picture and read the lines that begin with NOT DONE and LOOK. Mend with new steps only: `sculpt(name="Iron Chest", steps=["move the lock 0.05 m up"])`. `"undo"` takes the last step back.
 3. `make_thing("sculpted Iron Chest", next_to="the well")` shows it in the area, and makes it after the user's yes.
 
-From the ground up, for what the game has nothing like (or with `begin="nothing"`): the largest piece first, then the others, each by the name of the piece it touches.
+From the ground up, for what the game has nothing like, with `begin="nothing"` or "from scratch" in the name: the largest piece first, then the others, each by the name of the piece it touches.
 
 ```
 sculpt(name="Iron Chest", begin="nothing", steps=[

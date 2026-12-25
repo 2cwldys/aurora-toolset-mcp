@@ -46,7 +46,8 @@ FORMS = (  # those above count first
     Form(r"rocks?|boulders?|stones(?= |$)|lumps?|heaps?|mounds?", "rock", (0.8, 0.8, 0.6)), Form(r"cylinders?|columns?|pillars?|rods?|poles?|posts?|round (?:rods?|bars?|legs?|holes?)|logs?|shafts?|sticks?|handles?", "cylinder", (0.2, 0.2, 1.0), True),
     Form(r"discs?|disks?|coins?|round (?:plates?|tops?|slabs?|lids?|bases?|foot|feet)|(?:round |circular )?(?:holes?|openings?)|(?:rivets?|nails?|buttons?)", "cylinder", (0.4, 0.4, 0.05), True),
     Form(r"plates?|panels?|sheets?|tiles?|shutters?", "box", (0.6, 0.6, 0.03), True, True), Form(r"(?:square |rectangular )?(?:slots?|slits?|windows?|notch(?:es)?|grooves?|recess(?:es)?|niches?)|square (?:holes?|openings?)|rectangular (?:holes?|openings?)", "box", (0.3, 0.3, 0.3), True),
-    Form(r"box(?:es)?|cubes?|blocks?|bricks?|slabs?|boards?|planks?|beams?|lids?|legs?|feet|foot|bases?|walls?|floors?|tops?|bodies|body|seats?|shel(?:f|ves)|blades?|doors?|hinges?|locks?", "box", (0.5, 0.5, 0.5)),
+    Form(r"lids?", "box", (0.5, 0.5, 0.12), False, True),
+    Form(r"box(?:es)?|cubes?|blocks?|bricks?|slabs?|boards?|planks?|beams?|legs?|feet|foot|bases?|walls?|floors?|tops?|bodies|body|seats?|shel(?:f|ves)|blades?|doors?|hinges?|locks?", "box", (0.5, 0.5, 0.5)),
 )
 TALL = {"cylinder", "cone", "horn", "tube", "crystal", "spiral", "drop", "vase", "pyramid"}  # "0.5 m long" is their height
 DOES = (  # (what a step begins with, the verb)
@@ -99,7 +100,7 @@ class Text:
         if them and (found := self.take(rf"{pattern}(?:the |its |my |this |that |both |all )*(?:({them})\b)(?: piece\b)?")):
             said = found.group(found.lastindex)
             return next((n for n in self.names if n == said or f"{n}s" == said), said)
-        if found := self.take(rf"{pattern}(?:it(?:self)?|them|everything|all(?: of it| pieces)?|the whole(?: thing| model)?|the (?:model|sculpture|thing|rest|whole))\b"):
+        if found := self.take(rf"{pattern}\b(?:it(?:self)?|them|everything|all(?: of it| pieces)?|the whole(?: thing| model)?|the (?:model|sculpture|thing|rest|whole))\b"):
             return "all"
         if needed and pattern and (found := self.take(rf"{pattern}(?:the |its |an? )*([a-z]+[0-9]*)\b")):
             return found.group(found.lastindex)
@@ -187,7 +188,7 @@ def place_in(text):
         return {"rel": "tip", "to": to, "hangs": bool(m[1]) or m[2] in ("from", "under", "below")}
     if text.names and (m := text.take(r"\b(from|under|at|on|below) (?:the )?(?:top|end|tip) of (?:the |its )?(?:bend|curve|arch|hook|arm)\b")):
         return {"rel": "tip", "to": text.names[-1], "hangs": m[1] in ("from", "under", "below")}
-    sides = (rf"\b(?:on|onto|at|in|into|to|through|against|over|along|across|from)? ?(?:the |its )?{SIDE}(?: side| face| wall| end| edge| part)?(?: of)? ", None)
+    sides = (rf"\b(?:on|onto|at|in|into|to|through|against|over|along|across|around|from)? ?(?:the |its )?{SIDE}(?: side| face| wall| end| edge| part)?(?: of)? ", None)
     for pattern, more in ((r"\b(?:on top of|ontop of|onto|upon|above|on to) ", {"rel": "top"}), (r"\b(?:under|below|beneath|underneath) ", {"rel": "under"}),
                           (r"\b(?:to )?(?:the )?(left|right) of ", "beside"), (r"\bin front of ", {"rel": "front", "low": True}), (r"\bbehind ", {"rel": "back", "low": True}),
                           (r"\b(?:beside|next to) ", {"rel": "right", "low": True}), (r"\baround ", {"rel": "around"}), sides,
@@ -246,7 +247,7 @@ def form_in(text):
 
 def generic(form, said):
     """What only names a part ("a lid") tells less than a shape ("a round plate as lid")"""
-    return form is FORMS[-1] and not re.fullmatch(r"box(?:es)?|cubes?|blocks?|bricks?|slabs?|boards?|planks?|beams?", said)
+    return form in FORMS[-2:] and not re.fullmatch(r"box(?:es)?|cubes?|blocks?|bricks?|slabs?|boards?|planks?|beams?", said)
 
 
 def spots_in(text):
@@ -328,6 +329,10 @@ def added(text):
     if not own:
         size, usual = size_in(text, form), form.size
         fits = form.fits and place.get("rel") in (*WAYS, "around") and not place.get("low")
+        if place and not fits and (free := [i for i, v in enumerate(size) if v is None]) and (len(free) == 3 or form.shape == "box"):
+            step["free"] = free  # nobody said them, so they are made to fit what it is put on. A ball of which one side is known is known
+        if fits and re.fullmatch(r"lids?", said):
+            step["cover"] = 1.02
         if any(v is not None for v in size) and not fits:
             if size[0] is None and size[1] is not None and abs(usual[0] - usual[1]) < 1e-6:
                 size[0] = size[1]
