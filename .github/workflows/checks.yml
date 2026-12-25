@@ -257,7 +257,16 @@ jobs:
         with:
           persist-credentials: false
       - name: Install Wine
-        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends wine wine64 xvfb unzip
+        run: |  # the server of the packages now and then never answers, and then the whole job waited for it until its time was up
+          for try in 1 2 3; do
+            sudo timeout 120 apt-get update -q -o Acquire::Retries=2 -o Acquire::http::Timeout=30 \
+              && sudo timeout 300 apt-get install -qy --no-install-recommends -o Acquire::Retries=2 -o Acquire::http::Timeout=30 wine wine64 xvfb unzip && exit 0
+            echo "No answer from the package server, try $try of 3"
+            sudo dpkg --configure -a || true
+            sleep 15
+          done
+          echo "::error title=Install Wine::Failed to fetch the packages of Wine three times"
+          exit 1
       - name: Set up
         run: xvfb-run -a linux/aurora.sh setup
       - name: Tests

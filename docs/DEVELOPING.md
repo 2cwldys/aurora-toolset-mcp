@@ -42,7 +42,7 @@ belong to the engine and which to a library. Both in one pull request, or a new 
 | `library.py` | What it brings: name, version, what it is for, the words that call for it, its tools, what it asks the user before it goes online, and where scripts can be searched |
 | `*.py` | Its code. Each file is imported by its name, so the names must be new ones |
 | `guides/*.md` | One guide or several. The first line is for the wiki: `<!-- wiki: icon | title | one line about it | part of the wiki -->` |
-| `test_*.py` | Its tests. `test.cmd` and GitHub run them |
+| `test_*.py` | Its tests. `test.cmd` and GitHub find and run them by themselves |
 
 [What a library may use of the engine](ENGINE.md) lists everything that the server lends to it and all hooks where it can hang itself up. `libraries/nwnx` is a whole library to look at. Claude and
 local agents get its tools at once: they open when somebody says one of the library's words. A library with a fault is left out, and `guide("start")` says why.
@@ -69,8 +69,8 @@ It also finds what comes in with a merged branch that is older than the newest n
 - For something nobody notices, put `Patch-Notes: skip <the reason>` on a line of its own in the commit message.
 
 ## Tests
-`test.cmd` runs everything; with names, only those: `test.cmd Tests.test_transitions`. They never open the toolset. Add a test
-for each fault you fix.
+`test.cmd` runs everything, several files at the same time; with names, only those: `test.cmd Tests.test_transitions`. They never open the toolset. Add a test
+for each fault you fix. A new file `test_x.py` beside the others is found by itself. It may lean on nothing that another one does at the same time: no fixed port, no file in this folder.
 
 **What is tested stays tested.** The more there is, the more a new thing can break. So a push is refused, here and on GitHub, if
 - a test that was there is gone, checks less than before, or can be skipped now

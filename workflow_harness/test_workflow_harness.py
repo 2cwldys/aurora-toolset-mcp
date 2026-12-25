@@ -13,6 +13,7 @@ from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import all_tests  # noqa: E402
 import causes  # noqa: E402
 import harness  # noqa: E402
 
@@ -64,13 +65,37 @@ class Here(unittest.TestCase):
         path.write_text(text, "utf-8")
 
     def test_tests_that_nobody_runs(self):
-        for name in ("aurora_mcp/test_a.py", "aurora_mcp/test_b.py", "aurora_mcp/libraries/lamps/test_lamps.py", "aurora_mcp/agent_data/test_none.py", "local_agent/test_c.py"):
+        for name in ("aurora_mcp/test_a.py", "aurora_mcp/libraries/lamps/test_lamps.py", "aurora_mcp/agent_data/test_none.py", "local_agent/test_c.py", "tools/lamps/test_oil.py"):
             self.write(name)
-        self.write("test.cmd", "runtime\\python.exe aurora_mcp\\test_a.py\nfor /d %%L in (aurora_mcp\\libraries\\*) do for %%T in (%%L\\test_*.py) do runtime\\python.exe %%T\n")
+        self.write(".gitignore", "agent_data/\n")
+        for args in (("init", "-q"), ("add", "-A")):
+            harness.subprocess.run(["git", "-C", str(self.dir), *args], check=True, capture_output=True, creationflags=harness.NO_WINDOW)
         self.write("vendor/requirements.lock", "x --hash=sha256:" + "0" * 64)
         self.write("vendor/wheels/x-1.0.whl", "other")
         found = harness.left_out(self.dir)
-        self.assertEqual([line.split()[0] for line in found], ["aurora_mcp/test_b.py", "local_agent/test_c.py", "x-1.0.whl"])
+        self.assertEqual([line.split()[0] for line in found], ["tools/lamps/test_oil.py", "x-1.0.whl"])
+
+    def test_all_tests_are_found_and_each_runs_once(self):
+        """test.cmd, linux/aurora.sh and both jobs on GitHub begin with it"""
+        self.write("aurora_mcp/test_harness.py", "import sys\nprint('ran', *sys.argv[1:])\nclass Tests:\n" + "".join(f"    def test_{n}(self): pass\n" for n in range(7)))
+        for name, code in (("aurora_mcp/test_new.py", "print('new')"), ("aurora_mcp/libraries/lamps/test_lamps.py", "print('FAIL: test_oil'); raise SystemExit(1)"), ("workflow_harness/test_docs.py", "raise SystemExit(1)"),
+                           ("window/test_window.py", "import os; print(os.environ['PYTHONIOENCODING'], chr(0x2192)); raise SystemExit(2)")):
+            self.write(name, code)
+        there = all_tests.parts(self.dir, github=False)
+        self.assertEqual(sorted(one.command[-1] for one in there if "test_harness" not in one.name), ["aurora_mcp/libraries/lamps/test_lamps.py", "aurora_mcp/test_new.py", "window/test_window.py", "workflow_harness/test_docs.py"])
+        cut = [name for one in there if "test_harness" in one.name for name in one.command if name.startswith("Tests.")]
+        self.assertEqual(sorted(cut), [f"Tests.test_{n}" for n in range(7)])
+        for github, red in (({"GITHUB_ACTIONS": "true"}, 2), ({"GITHUB_ACTIONS": ""}, 3)):  # the docs have a job of their own there
+            said = []
+            with mock.patch.dict("os.environ", {**github, all_tests.turns.WITHIN: "1"}), mock.patch.object(all_tests.turns, "cap"):
+                self.assertEqual(all_tests.main([], self.dir, said.append), 1)
+            told = "\n".join(said)
+            self.assertIn(f"\n{red} of {red + 6} are RED: ", told)
+            self.assertIn("\n== aurora_mcp/libraries/lamps/test_lamps.py\nFAIL: test_oil", told)  # GitHub's page begins to show it here
+            self.assertIn("utf-8 \u2192", told)
+        with mock.patch.object(all_tests.subprocess, "run", return_value=mock.Mock(returncode=0)) as ran:
+            self.assertEqual(all_tests.main(["Tests.test_3"], self.dir), 0)
+        self.assertEqual(ran.call_args[0][0][1:], ["aurora_mcp/test_harness.py", "Tests.test_3"])
 
     def test_the_names_of_tests_are_read_without_running_them(self):
         self.write("t.py", "raise SystemExit\nclass A:\n    def test_x(self): pass\n    def help(self): pass\nclass B:\n    def test_y(self): pass\n")
@@ -276,6 +301,15 @@ class GitHub(unittest.TestCase):
         self.assertFalse(harness.tried("abc1234"))
         job = next(job for job in harness.jobs_of("abc1234", "try/next") if job.state == "RED")
         self.assertEqual((job.name, job.said), ("wine", RED))
+
+    def test_the_step_that_never_ended_is_named(self):
+        """GitHub's package server didn't answer, and "look for a test that waits" sent everybody the wrong way"""
+        job = {"id": 9, "name": "wine", "status": "completed", "conclusion": "cancelled", "html_url": "page/9", "steps": [{"name": "Set up job", "conclusion": "success"}, {"name": "Install Wine", "conclusion": "cancelled"}, {"name": "Tests", "conclusion": "skipped"}]}
+        with mock.patch.object(harness, "ask", lambda path: [{"annotation_level": "failure", "message": "The job has exceeded the maximum execution time of 25m0s"}]):
+            said = harness.told("wine", harness.read(job, "Checks", "/repos/me/inn").said)
+            self.assertRegex(said, 'Stopped in its step "Install Wine"(?s:.*)never answered. Nothing of yours is wrong')
+            job["steps"][1:] = [{"name": "Tests", "conclusion": "cancelled"}]
+            self.assertRegex(harness.told("wine", harness.read(job, "Checks", "/repos/me/inn").said), 'Stopped in its step "Tests"(?s:.*)Look for a test that waits')
 
     def test_a_link_to_a_job_is_enough(self):
         job = {"id": 9, "name": "wine", "status": "completed", "conclusion": "failure", "html_url": "page/9"}

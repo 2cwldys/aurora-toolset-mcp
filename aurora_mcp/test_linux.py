@@ -153,10 +153,9 @@ class Scripts(unittest.TestCase):
         self.assertEqual((done.returncode, done.stderr), (0, ""))
 
     def test_the_same_tests_on_both_systems(self):
-        files = [re.findall(r"runtime\\python\.exe (\w+\\test_\w+\.py)|\"\$python\" '(\w+\\test_\w+\.py)'", (HOME / name).read_text("utf-8")) for name in ("test.cmd", "linux/aurora.sh")]
-        windows, linux = ([one or other for one, other in found] for found in files)
-        self.assertEqual(windows, linux)
-        self.assertEqual({plain(name) for name in windows}, {f"{path.parent.name}/{path.name}" for path in HOME.glob("*/test_*.py")})
+        """One program finds them all, so nobody has to keep two lists alike"""
+        self.assertIn("runtime\\python.exe workflow_harness\\all_tests.py %*", (HOME / "test.cmd").read_text("utf-8"))
+        self.assertIn("run_tests() { \"$WINE\" \"$python\" 'workflow_harness\\all_tests.py' \"$@\"; }", (HOME / "linux/aurora.sh").read_text("utf-8"))
 
     def test_the_same_ollama_on_both_systems(self):
         text = (HOME / "linux/aurora.sh").read_text("utf-8")
