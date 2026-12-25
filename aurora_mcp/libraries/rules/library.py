@@ -43,8 +43,8 @@ def seen(what, name="", hak="my_things"):
 @here.tool(sees=seen, means=rules.kind_of)
 def make_rule(what: str, name: str = "", hak: str = "my_things") -> str:
     """QUICKEST way to a spell, feat, class or race of your own, from the user's words, complete with scripts: "Ice Burst: a ball of blue fire,
-    wizard 3, 5d6 cold damage, reflex half", "a storm knight: a class like a fighter with lightning powers, d10", "a race of frost dwarves, +2 constitution". Several: one in
-    each line. preview shows it first. See guides spells, rules.
+    wizard 3, 5d6 cold damage, reflex half", "a storm knight: a class like a fighter with lightning powers", "a race of frost dwarves, +2 constitution". Several: one in
+    each line. preview shows it first.
 
     name: a spell made here, to change it: "8d6 and green". A feat, class or race is said again as a whole, under the same name.
     Then people can have it: make_person("a frost dwarf storm knight, level 8, who knows Ice Burst")."""
