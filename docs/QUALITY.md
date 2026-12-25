@@ -15,7 +15,7 @@ whoever changes something, before each push, and once more on GitHub, also for p
 | **The tools themselves** | Something was built, but isn't in the saved module file | After every job, also after yours |
 
 <!-- counted: runtime\python.exe workflow_harness\tests_stay.py count --write -->
-On 2026-12-25, after update 129, there were **1,091 tests** that look at 4,472 things, and **13 kept results**.
+On 2026-12-25, after update 141, there were **1,096 tests** that look at 4,496 things, and **14 kept results**.
 <!-- /counted -->
 
 None of it is a good intention that somebody can forget: a push with something red in it is refused. Whoever does want another result says why, and the reason stays in the project for good.
