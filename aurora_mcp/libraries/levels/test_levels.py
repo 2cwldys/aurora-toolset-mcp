@@ -480,6 +480,24 @@ class Shown(test_rehearsal.Stage):
             self.fine("make_it", user_said="yes")
         self.assertEqual(done, ["new_area", "Chest", "grade"])
 
+    def test_a_chest_that_comes_later_gets_its_loot_too(self):
+        """The engine's steps come first: what goes by what stands there is done once more behind them, and only for the same area"""
+        played, joined = [], aurora_mcp.joined
+        chests = lambda *xs: [{"what": "Chest", "x": x, "y": 15} for x in xs]
+        with mock.patch.object(aurora_mcp, "joined", lambda one, name, *given, **more: played.append(name) or joined(one, name, *given, **more)):
+            for name in ("Goblin Camp", "Wolf Camp"):
+                self.fine("new_area", name=name, tileset="thill", width=4, height=4)
+            self.fine("place", area="Goblin Camp", things=chests(8, 18))
+            self.fine("grade", area="Goblin Camp", what="loot for a level 5 party")
+            self.fine("place", area="Wolf Camp", things=chests(8))
+            self.assertEqual(played, ["new_area", "new_area", "place", "grade", "place"])  # in the right order already, or elsewhere: nothing is played twice
+            said = self.fine("place", area="Goblin Camp", things=chests(28))
+            self.assertIn("Then done once more, for it goes by what stands there. grade loot for a level 5 party (Goblin Camp): ", said)
+            self.assertTrue(all(hoard.variable(one, "AU_LOOT") for one in self.staged("goblincamp")) and len(self.staged("goblincamp")) == 3)
+            self.assertEqual([name for name, _ in aurora_mcp.wish.steps], ["new_area", "new_area", "place", "place", "place", "grade"])
+            self.assertTrue(self.call("place", area="Goblin Camp", things=[{"what": "Zeppelin", "x": 5, "y": 5}])[0])  # refused as ever, and the wish stays as it was
+            self.assertEqual(len(aurora_mcp.wish.steps), 6)
+
     def test_an_area_that_is_there_is_changed_after_the_yes(self):
         self.assertIn("Which level", self.call("grade", area="Old Yard", what="make better loot")[1])
         said = self.fine("grade", area="Old Yard", what="make this fit for level 5")

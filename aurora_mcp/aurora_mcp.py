@@ -3666,8 +3666,21 @@ def joins(one, name, given, sure=False, changes=False):
     if again := one.has_area(given["name"]) if name == "new_area" else 0:  # it is wanted otherwise: what came after it is done once more
         steps, anew = [step if n != again else [name, given] for n, step in enumerate(one.steps, 1)], rehearsal.Rehearsal(one.number, one.module)
         return anew, replayed(anew, steps, again), True
+    if library_tool(name) is None and (later := goes_by(one, name, given)):
+        with contextlib.suppress(ToolError, ValueError, RuntimeError):  # it needs what the library made: then it stays behind it
+            steps, anew = [step for n, step in enumerate(one.steps) if n not in later], rehearsal.Rehearsal(one.number, one.module)
+            new, said, before = replayed(anew, [*steps, [name, given], *(one.steps[n] for n in later)], len(steps) + 1)
+            if len(anew.steps) == len(one.steps) + 1:
+                again = "; ".join(f"{rehearsal.in_short(*anew.steps[n])}: {' '.join(anew.words[n])[:300]}" for n in range(len(steps) + 1, len(anew.steps)))
+                return anew, (new, [*said, f"Then done once more, for it goes by what stands there. {again}"], before), True
     done = joined(one, name, given, sure, changes)
     return (one, done, False) if done else None
+
+
+def goes_by(one, name, given):
+    """The steps of a wish, counted from 0, that go by what stands in the area of this new step: what the engine makes comes before them"""
+    area = rehearsal.code_of(area_file(given.get("area") or "")) if name in NEW | ALONG else ""
+    return [n for n, (tool, had) in enumerate(one.steps) if area and (own := library_tool(tool)) and own.adds and rehearsal.code_of(area_file(had.get("area") or "")) == area]
 
 
 def for_helpers(name):

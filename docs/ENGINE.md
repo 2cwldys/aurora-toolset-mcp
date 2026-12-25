@@ -53,6 +53,7 @@ less than one with ten arguments. `test_toolroom.py` measures both rooms and say
 | `means` | `means(sentence, haks) -> bool`: whether `preview` shall take that sentence for this tool. Without it `preview` shows it only by its name and `values` |
 | `looks` | `looks(arguments) -> bool`: whether this call only tells something about the module. Then it finds what is only shown so far, too. If not, it is always shown first, however little there is to see: for a tool that goes through what the user has made. `looks=True`: it only looks at something else, such as a tileset. A helper may use both, see [Helpers](#helpers) |
 | `in_hak` | It only writes into the user's own hak: `make_it` then brings that hak into the module |
+| `adds` | It goes by what stands in its `area`, such as chests that get loot. What the engine puts there later in the same wish is done before it, and yours once more after that |
 | `beside` | It only thinks or waits, for a local model or for somebody at work. All other tools go on meanwhile, and it touches neither the module nor a window |
 | `without` | Why a local agent does without it: `"it is the helper itself"`. It never gets to see that tool |
 
