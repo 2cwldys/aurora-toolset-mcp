@@ -175,6 +175,17 @@ class OnPaper(unittest.TestCase):
             self.assertEqual(state(), before)
             self.assertFalse(module.home.exists())
 
+    def test_what_the_page_got_is_known(self):
+        """Of an area that was shown twice the newer scene"""
+        with paper.opened(world()) as module:
+            ask(module, GREEN)
+            self.assertEqual(module.on_page(), [])
+            for things in ("", WELL):
+                if things:
+                    ask(module, things)
+                ask(module, 'preview(area="Green")')
+            self.assertEqual((len(module.scenes), [scene["title"] for scene in module.on_page()]), (2, ["Green"]))
+
     def test_a_running_game_changes_no_result(self):
         """Else a check would be red as long as somebody plays on that computer"""
         with mock.patch.object(turns, "programs", lambda: [("nwmain.exe", r"c:\games\nwmain.exe")]), mock.patch.object(turns, "seen_game", [-1e9, ""]):
@@ -279,6 +290,12 @@ class Digests(unittest.TestCase):
     def test_fields_with_the_same_beginning_stand_together(self):
         self.assertEqual(digests.parted({"BodyPart_Neck": "1", "BodyPart_Torso": "2", "BodyPart_Belt": "3", "Tag": "A", "RACE": "c_wolf", "RACIALTYPE": "8", "RUNDIST": "7"}),
                          ["fields: Tag A, RACE c_wolf, RACIALTYPE 8, RUNDIST 7", "BodyPart: Neck 1, Torso 2, Belt 3"])
+
+    def test_the_page_tells_who_is_seen_doing_what(self):
+        """Who sits in the preview sits: only the page shows it, for in the module everybody stands beside their chair"""
+        king = {"is": ["creature"], "name": "King", "start": "sit", "at": [15.04, 82.5, 0.4], "looks": 180}
+        scene = {"title": "Royal Hall", "things": [king, {"is": ["creature"], "name": "Cat", "at": [1, 2, 0]}, {"is": ["placeable"], "name": "Throne", "at": [15, 83, 0]}, {"name": "ground", "at": [0, 0, 0]}], "lamps": [1, 2], "notes": ["Only shown"]}
+        self.assertEqual(digests.on_page(scene), ["Royal Hall: 2 creatures, 1 other thing, 1 placeable, 2 lamps", "  King: sit at 15.0 82.5, looks to 180°", "  Cat: still at 1.0 2.0, looks to 0°", "  told there: Only shown"])
 
     def test_a_sound_set_tells_what_is_heard_when(self):
         voice = gamesounds.write_set({**{n: ("wolf_atk1", 0xFFFFFFFF) for n in gamesounds.KINDS["attack"]}, gamesounds.KINDS["hurt"][0]: ("wolf_hit1", 0xFFFFFFFF), gamesounds.KINDS["hurt"][1]: ("wolf_hit2", 0xFFFFFFFF)})

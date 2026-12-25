@@ -12,6 +12,7 @@ Not here is what only the toolset does: hit points and spells of a class, compil
 import contextlib
 import functools
 import inspect
+import json
 import math
 import os
 import subprocess
@@ -96,6 +97,7 @@ class Module(plans.Still):
         super().__init__(read_module(module))
         self.module, self.home, self.desktop, self.front, self.skeletons = module, home, Desk(), None, {}
         self.memory, self.log_file, self.news, self.said, self.codes, self.seen, self.replaced = skills.Memory(home / "data"), home / "data" / "actions.jsonl", [], [], {}, {}, set()
+        self.scenes = []  # what the page of the previews got, in turn: the names of its scenes
         vars(self.check).update(path=module, ahead={}, stale={}, fresh=set(), baseline=digest(self.check.kept))
 
     def files(self):
@@ -114,6 +116,10 @@ class Module(plans.Still):
         """The user's yes to all that is only shown so far -> what a client gets for it, or [] if nothing waits for a yes"""
         one = aurora_mcp.open_wish()
         return self.call("make_it", number=one.number, user_said="yes, make it") if one else []
+
+    def on_page(self):
+        """[what the page got, as it reads it], the newest one of each title"""
+        return [*{one["title"]: one for one in (json.loads((aurora_mcp.page.folder / "scenes" / f"{name}.json").read_text("utf-8")) for name in self.scenes)}.values()]
 
     # ---- what tools ask the driver -------------------------------------------------------
     def front_area(self):
@@ -452,7 +458,7 @@ def opened(world=None, module=None, looks_first=False):
         aurora_mcp.jobs = lambda: staged() if isinstance(aurora_mcp.session, rehearsal.OnStage) else Work(open_one)
         aurora_mcp.looks_first, rehearsal.strict = lambda: looks_first, True
         aurora_mcp.shown = lambda text, pause=0, near=False: [text]
-        aurora_mcp.page.show = lambda scene, *given, **more: (None, "")
+        aurora_mcp.page.show = lambda scene, *given, **more: (open_one.scenes.append(scene), (None, ""))[1]  # nobody looks at it
         aurora_mcp.scripts_made = scripts_made
         aurora_mcp.close_toolset, aurora_mcp.open_module = lambda keep_changes: open_one.close(), lambda module, **more: open_one.open()
         handover.folder_of, handover.put = lambda *given: open_one, lambda place, new: place.take(new)

@@ -350,6 +350,15 @@ class Teller:
         return out + [f"{name}: gone" for name in sorted(self.before) if name not in files]
 
 
+def on_page(scene):
+    """[line] for a scene of the preview's page: how much there is of everything, who is there, with which movement one sees them, and what the page says about it"""
+    things = scene.get("things", ())
+    many = Counter((thing.get("is") or ["other thing"])[0] for thing in things)
+    return [line(scene["title"], [*(f"{n} {kind}{'s' if n > 1 else ''}" for kind, n in sorted(many.items())), *([f"{len(scene['lamps'])} lamps"] if scene.get("lamps") else [])]),
+            *(line(f"  {thing.get('name')}", [f"{thing.get('start') or 'still'} at {thing['at'][0]:.1f} {thing['at'][1]:.1f}", f"looks to {thing.get('looks', 0)}°"]) for thing in things if (thing.get("is") or [""])[0] == "creature"),
+            *(f"  told there: {note}" for note in scene.get("notes", ()))]
+
+
 def together(told):
     """The lines of all files, {name: its lines}. Those of one kind that say the same but for their size are told once: a suit of armor has each part for every body"""
     alike, out = {}, []

@@ -117,14 +117,17 @@ THING = dict(Comment=gff.CExoString(""), Description=whole.words(""), Conversati
              **{name: gff.ResRef("") for name in ("OnClick", "OnClosed", "OnDamaged", "OnDeath", "OnHeartbeat", "OnInvDisturbed", "OnLock", "OnMeleeAttacked", "OnOpen", "OnSpellCastAt", "OnUnlock", "OnUsed", "OnUserDefined")})
 
 
+UNSEEN = "plc_invisobj"
+
+
 def pieces():
-    """{name: bytes}: each piece that the engine knows by its name, as a box"""
-    codes, files = sorted(furniture.ROLE_OF), {}
+    """{name: bytes}: each piece that the engine knows by its name, as a box, and what nobody sees, for a bench has a seat for each person"""
+    codes, files = [*sorted(furniture.ROLE_OF), UNSEEN], {}
     for n, code in enumerate(codes):
-        role = furniture.ROLE_OF[code]
+        role = furniture.ROLE_OF.get(code, "")
         hangs = 1.7 if role in ("banner", "great banner", "painting", "trophy", "shield", "torch") else 0.0
         files |= paper.prints("placeable", {code: code}, Appearance=gff.Dword(n), Static=gff.Byte(1), **THING)
-        files[f"{code}.mdl"] = model(code, mesh("box", box(*SIZES.get(role, (0.9, 0.7, 1.0)), hangs), "keep_wood"))
+        files[f"{code}.mdl"] = model(code, mesh("box", box(*SIZES.get(role, (0.9, 0.7, 1.0)), hangs), "keep_wood")) if role else model(code)
     rows = "".join(f"{n} {code} **** {code} **** 0 0 0\r\n" for n, code in enumerate(codes))
     palette = {name: data for name, data in paper.prints("placeable", {code: code for code in codes}).items() if name.endswith(".itp")}
     return files | palette | {"placeables.2da": f"2DA V2.0\r\n\r\n Label StrRef ModelName LightColor LightOffsetX LightOffsetY LightOffsetZ\r\n{rows}".encode()}
@@ -158,7 +161,7 @@ def tables():
     names = ["LABEL", "DAYNIGHT", *(f"{sky}_{part}_{c}" for sky in ("LIGHT", "DARK") for part in ("AMB", "DIFF", "FOG") for c in ("RED", "GREEN", "BLUE")), "LIGHT_SHADOWS", "DARK_SHADOWS", "LIGHT_FOG", "DARK_FOG", "WIND", "SNOW", "RAIN", "LIGHTNING", "SHADOW_ALPHA",
              *(f"{kind}_COLOR{k}" for kind in ("MAIN1", "MAIN2", "SECONDARY") for k in range(1, 5))]
     row = lambda n: [f"Scheme{n}", "night" if n > 11 else "cycle", *["0.2"] * 18, "0", "0", "0", "3", "1", "0", "0", "0", "0.5", *(str(n if k == 1 else 0) for _ in range(3) for k in range(1, 5))]
-    return {"surfacemat.2da": b"2DA V2.0\r\n\r\n Label Walk\r\n0 Stone 1\r\n1 Rock 0\r\n", "lightcolor.2da": light.encode(),
+    return {"keep_door.mdl": model("keep_door", mesh("leaf", box(2, 0.2, 2.8), "keep_wood")), "genericdoors.2da": table("Label StrRef ModelName BlockSight VisibleModel", "Wooden 1 keep_door 1 1"), "surfacemat.2da": b"2DA V2.0\r\n\r\n Label Walk\r\n0 Stone 1\r\n1 Rock 0\r\n", "lightcolor.2da": light.encode(),
             "environment.2da": ("2DA V2.0\r\n\r\n " + " ".join(names) + "\r\n" + "".join(f"{n} {' '.join(row(n))}\r\n" for n in range(26))).encode(),
             **{f"{name}.2da": (f"2DA V2.0\r\n\r\n Description Resource DisplayName\r\n" + "".join(f"{n} **** {name}_{n} {name}_{n}\r\n" for n in range(100))).encode() for name in ("ambientsound", "ambientmusic")}}
 
@@ -242,11 +245,12 @@ def sounds():
 
 
 # ---- its people ---------------------------------------------------------------------------------
-CLASSES = {"Fighter": (10, "a1", "0x00", "0x1", 1), "Rogue": (6, "a2", "0x00", "0x0", 1), "Wizard": (4, "a2", "0x00", "0x0", 1), "Commoner": (4, "a2", "0x00", "0x0", 0), "Cleric": (8, "a2", "0x00", "0x0", 1), "Ranger": (10, "a1", "0x00", "0x0", 1)}
+CLASSES = {"Fighter": (10, "a1", "0x00", "0x1", 1), "Rogue": (6, "a2", "0x00", "0x0", 1), "Wizard": (4, "a2", "0x00", "0x0", 1), "Commoner": (4, "a2", "0x00", "0x0", 0), "Cleric": (8, "a2", "0x00", "0x0", 1), "Ranger": (10, "a1", "0x00", "0x0", 1),
+           "Bard": (6, "a2", "0x02", "0x1", 1)}
 KINDS = ("battleaxe WAxBt 2 0x1C030 **** 3", "longsword WSwLs 2 0x1C030 **** 3", "armor **** 3 0x00002 **** ****", "largeshield AShLw 0 0x00020 7 ****", "helmet helm 1 0x00001 **** ****", "dagger WSwDg 2 0x1C030 **** 1",
          "quarterstaff WDbQs 2 0x1C010 **** 4", "cloak cloak 1 0x00040 **** ****", "gem it_gem 0 0x00000 **** ****")
 GOODS = {"nw_waxbt001": ("Battleaxe", 0), "nw_wswls001": ("Longsword", 1), "nw_aarcl007": ("Full Plate", 2, 2), "nw_aarcl004": ("Chainmail", 2, 1), "nw_aarcl001": ("Leather Armor", 2, 1), "nw_cloth012": ("Conjurer's Robe", 2), "nw_cloth003": ("Noble Outfit", 2),
-         "nw_cloth022": ("Commoner's Outfit", 2), "nw_cloth001": ("Commoner's Tunic", 2), "nw_ashlw001": ("Large Shield", 3), "nw_arhe001": ("Pot Helmet", 4), "nw_wswdg001": ("Dagger", 5), "nw_wdbqs001": ("Quarterstaff", 6)}
+         "nw_cloth022": ("Commoner's Outfit", 2), "nw_cloth001": ("Commoner's Tunic", 2), "nw_cloth013": ("Jester's Outfit", 2), "nw_ashlw001": ("Large Shield", 3), "nw_arhe001": ("Pot Helmet", 4), "nw_wswdg001": ("Dagger", 5), "nw_wdbqs001": ("Quarterstaff", 6)}
 VOICES = {1001: "Human, Male, Guard, Gruff", 1002: "Human, Female, Pleasant", 1003: "Dwarf, Male, Veteran", 1004: "Human, Male, Noble, Older", 1005: "Animal, Wolf"}
 
 
@@ -282,7 +286,7 @@ def body():
         name = f"p{sex}h0"
         nodes = [f"node dummy {joint}\n  parent {name if above == 'NULL' else above}\n  position {x:g} {y:g} {z:g}\n  orientation 0 0 0 0\nendnode" for joint, (above, x, y, z) in joints.items()]
         moves = [f"newanim {move} {name}\n  length 2\n  transtime 0.25\n  animroot {name}\n  node dummy {name}\n    parent NULL\n  endnode\n  node dummy torso_g\n    parent {name}\n    positionkey 2\n      0 0 0 0.2\n      1 0 0 0.21\n  endnode\ndoneanim {move} {name}"
-                 for move in ("pause1", "walk", "sit", "tlknorm")]
+                 for move in ("pause1", "walk", "sit", "tlknorm", "tlklaugh", "tlkplead", "listen", "victoryfr", "drink", "read", "getmid", "getlow", "meditate", "worship", "deadbck", "sitcrossps")]
         files[f"{name}.mdl"] = "\n".join([f"newmodel {name}", f"setsupermodel {name} NULL", "classification CHARACTER", "setanimationscale 1", f"beginmodelgeom {name}", f"node dummy {name}", "  parent NULL", "endnode", *nodes, f"endmodelgeom {name}", *moves, f"donemodel {name}", ""]).encode()
         for part in modelbox.BODY:
             files |= {f"{name}_{part}{number:03}.mdl": model(f"{name}_{part}{number:03}", mesh(f"{part}{number}", box(0.2, 0.15, 0.25, -0.1), "keep_wood")) for number in (1, 2, 3)}
@@ -358,7 +362,7 @@ class Small(unittest.TestCase):
     def test_each_piece_has_its_box_its_row_and_its_place_in_the_list(self):
         files = world().files
         rows, listed = hakbox.Table(files["placeables.2da"]), {str(one["RESREF"]) for one in load_gff(files["placeablepalstd.itp"])[0]["MAIN"]}
-        self.assertEqual(listed, {*furniture.ROLE_OF})
+        self.assertEqual(listed, {*furniture.ROLE_OF, UNSEEN})
         for code, role in furniture.ROLE_OF.items():
             spots = [spot for _, corners in gamemodels.meshes(files[f"{code}.mdl"]) for spot, _ in corners]
             self.assertEqual(rows.rows[int(load_gff(files[f"{code}.utp"])[0]["Appearance"])][rows.column("ModelName")], code)
