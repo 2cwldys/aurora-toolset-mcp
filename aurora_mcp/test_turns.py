@@ -1,0 +1,102 @@
+"""The line for heavy work: how many at once, in which order, and how much of the processor"""
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import turns  # noqa: E402
+
+
+class Tests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name)
+        for patch in (mock.patch.object(turns, "main_folder", lambda: self.home), mock.patch.dict(os.environ)):
+            patch.start()
+            self.addCleanup(patch.stop)
+        os.environ.pop(turns.WITHIN, None)  # the harness runs these within its own turn
+
+    def test_the_file_says_how_many(self):
+        self.assertEqual({kind: turns.limits(kind) for kind in turns.USUAL}, turns.USUAL)  # limits.ini as it comes
+        (self.home / "limits.ini").write_text("[big tasks]\nat once = 4 ; for a large computer\nprocessor percent = 40 %\n", "utf-8")
+        self.assertEqual(turns.limits(turns.BIG), (4, 40))
+        self.assertEqual(turns.limits(turns.SMALL), turns.USUAL[turns.SMALL])
+        (self.home / "limits.local.ini").write_text("\ufeff[big tasks]\nat once = 1\n[small tasks]\nat once = many\nprocessor percent = 900\n", "utf-8")
+        self.assertEqual((turns.limits(turns.BIG), turns.limits(turns.SMALL)), ((1, 40), (3, 100)))
+        (self.home / "limits.local.ini").write_text("at once = 1", "utf-8")
+        with mock.patch.object(turns.sys, "stderr"):
+            self.assertEqual(turns.limits(turns.BIG), (4, 40))
+
+    def test_worktrees_share_one_line(self):
+        code = "import sys; sys.path.insert(0, sys.argv[1]); import turns; from pathlib import Path; print(turns.main_folder(Path(sys.argv[2])).as_posix())"
+        ask = lambda: subprocess.run([sys.executable, "-c", code, str(HERE), str(self.home)], capture_output=True, text=True, check=True, stdin=subprocess.DEVNULL).stdout.strip()
+        self.assertEqual(ask(), self.home.as_posix())
+        (self.home / ".git").write_text("gitdir: D:/games/tool/.git/worktrees/second\n", "utf-8")
+        self.assertEqual(ask(), "D:/games/tool")
+
+    def test_two_at_a_time_in_the_order_they_came(self):
+        begun, now, most, told, free = [], set(), [], [], threading.Event()
+
+        def work(name):
+            with turns.turn(turns.BIG, name, told.append):
+                with turns.turn(turns.BIG, "part of it"):  # needs no place of its own
+                    begun.append(name)
+                    now.add(name)
+                    most.append(len(now))
+                    free.wait(20)
+                    time.sleep(0.05)
+                    now.discard(name)
+        threads = [threading.Thread(target=work, args=(name,)) for name in ("one", "two", "three", "four")]
+        for n, thread in enumerate(threads):
+            thread.start()
+            until = time.time() + 10
+            while (len(begun) < min(n + 1, 2) or len(told) < n - 1) and time.time() < until:
+                time.sleep(0.01)
+        self.assertEqual((set(begun), told), ({"one", "two"}, ["Waiting for a place. In front: one, two", "Waiting for a place. In front: one, two, three"]))
+        with self.assertRaisesRegex(TimeoutError, "busy with other big tasks: one, two, three, four. Nothing was started"), turns.turn(turns.BIG, "five", patience=0):
+            pass
+        with turns.turn(turns.SMALL, "another line"):
+            pass
+        free.set()
+        for thread in threads:
+            thread.join(20)
+        self.assertEqual((begun[2:], max(most)), (["three", "four"], 2))
+        self.assertEqual([*self.home.rglob("*.ticket")], [])
+
+    def test_a_program_that_was_closed_keeps_nobody_waiting(self):
+        (self.home / "limits.ini").write_text("[big tasks]\nat once = 1\n", "utf-8")
+        code = "import sys, time; sys.path.insert(0, sys.argv[1]); import turns; from pathlib import Path; turns.main_folder = lambda: Path(sys.argv[2])\nwith turns.turn(turns.BIG, 'gone'):\n    print('in', flush=True); time.sleep(60)"
+        with subprocess.Popen([sys.executable, "-c", code, str(HERE), str(self.home)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True) as other:
+            self.assertEqual(other.stdout.readline().strip(), "in")
+            with self.assertRaisesRegex(TimeoutError, "gone"), turns.turn(turns.BIG, "me", patience=0):
+                pass
+            other.kill()
+        with turns.turn(turns.BIG, "me", patience=5):
+            self.assertEqual(len([*self.home.rglob("*.ticket")]), 1)
+
+    def test_a_program_in_its_turn(self):
+        done = turns.run([sys.executable, "-c", f"import os; print(os.environ['{turns.WITHIN}'], 'ä'.encode()); raise SystemExit(3)"], "a check", 60, self.home, turns.SMALL)
+        self.assertEqual((done.returncode, done.stdout.split()[0], done.waited < 5), (3, "1", True))
+        with self.assertRaises(subprocess.TimeoutExpired):
+            turns.run([sys.executable, "-c", "import time; time.sleep(60)"], "too long", 1)
+        self.assertEqual([*self.home.rglob("*.ticket")], [])
+
+    def test_no_more_of_the_processor_than_allowed(self):
+        code = "import sys, time; sys.path.insert(0, sys.argv[1]); import turns\nprint(turns.cap(None, 1)); end = time.time() + 2\nwhile time.time() < end: pass\nprint(time.process_time())"
+        good, used = subprocess.run([sys.executable, "-c", code, str(HERE)], capture_output=True, text=True, check=True, stdin=subprocess.DEVNULL).stdout.split()
+        if good != "True":
+            self.skipTest("Only Windows can limit a program")
+        self.assertLess(float(used), 1)  # without a limit about 2
+        self.assertFalse(turns.cap(None, 0))
+
+
+if __name__ == "__main__":
+    unittest.main()

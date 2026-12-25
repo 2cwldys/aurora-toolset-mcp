@@ -11,14 +11,15 @@ from nwn.gff import CExoLocString
 from nwn.types import Gender, GenderedLanguage, Language
 
 import colors as chart
+import gamemodels
 import gamesounds
 import glb
 import hakbox
 import mender
-import tilemix
 from terrain import found_file
 from tilebook import base as game
-from tilemix import dds, meshes, read_picture
+from gamemodels import meshes
+from gamepictures import dds, read_picture
 
 MOST = 20000  # triangles
 EASY = 5000  # what a model with more than that is made of after the repair
@@ -49,9 +50,9 @@ def read(path):
 @functools.lru_cache(maxsize=512)
 def repeats(name):
     """How many m it is until a picture of the game repeats, as its own tileset lays it. None if it doesn't repeat, such as a door, or no tile has it"""
-    import swatchbook
-    if swatch := swatchbook.swatches().get(name.lower()):
-        return swatch.meters if swatch.again and swatch.kind not in swatchbook.SINGLE else None
+    import gamepictures
+    if swatch := gamepictures.swatches().get(name.lower()):
+        return swatch.meters if swatch.again and swatch.kind not in gamepictures.SINGLE else None
     found = []
     for model in sorted(n for n in game() if n.startswith(name[:5]) and n.endswith(".mdl")):
         data = game()[model]
@@ -59,7 +60,7 @@ def repeats(name):
             found += [m for m in meshes(data) if m[0] == name]
             if len(found) > 400:
                 break
-    return tilemix.measured(found).get(name, {}).get("scale")
+    return gamemodels.measured(found).get(name, {}).get("scale")
 
 
 def pieces_of(path, repair=True, skip=None, **how):

@@ -24,7 +24,7 @@ jobs:
         shell: cmd
         run: call setup.cmd --quiet
       - name: Compile all Python files
-        run: runtime\python.exe -m compileall -q aurora_mcp local_agent docs vendor
+        run: runtime\python.exe -m compileall -q aurora_mcp local_agent docs vendor workflow_harness
       - name: Tests
         shell: pwsh
         run: |

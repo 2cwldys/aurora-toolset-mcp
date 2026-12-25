@@ -12,8 +12,9 @@ from collections import Counter, defaultdict, deque
 
 from PIL import Image, ImageDraw
 
+import gamemodels
+import gamepictures
 import tilebook
-import tilemix
 import walk
 from land import SIDES, shape, turned
 from module_check import load_gff
@@ -53,7 +54,7 @@ FAR = 30  # meters from the middle of a tile. A few of the game's tiles have a p
 def faces_of(model, haks=()):
     """[(picture, [(x, y, z) * 3])] of a tile's model"""
     try:
-        faces = [(name, [spot for spot, _ in corners]) for name, corners in tilemix.meshes(found_file(f"{model}.mdl", haks)[0])]
+        faces = [(name, [spot for spot, _ in corners]) for name, corners in gamemodels.meshes(found_file(f"{model}.mdl", haks)[0])]
         return [(name, corners) for name, corners in faces if max(abs(v) for x, y, _ in corners for v in (x, y)) < FAR]
     except (ValueError, IndexError, struct.error):
         return []
@@ -140,7 +141,7 @@ def color_of(picture, haks=()):
     """The usual color of a picture, without its see-through parts"""
     for ending in ("dds", "tga"):
         try:
-            small = tilemix.read_picture(found_file(f"{picture}.{ending}", haks)[0], f".{ending}").resize((8, 8), Image.Resampling.BOX)
+            small = gamepictures.read_picture(found_file(f"{picture}.{ending}", haks)[0], f".{ending}").resize((8, 8), Image.Resampling.BOX)
         except (ValueError, OSError, struct.error):
             continue
         dots = [d for d in small.getdata() if d[3] > 40] or [(120, 120, 120, 255)]

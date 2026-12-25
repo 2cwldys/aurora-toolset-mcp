@@ -10,11 +10,13 @@ from nwn import environ, erf
 import palette
 from land import shape
 from module_check import load_gff, objects_in
+from shelf import Hook
 from terrain import Tileset, buildings, found_file, game_files
 
 NONE = ("", "", "", "")
 MODULES = ("mod/*.mod", "nwm/*.nwm")  # the original campaigns, in the game's data folder
 USED = Path(__file__).with_name("used.txt")
+ABOUT = Hook("tilebook.ABOUT")  # what libraries add when a whole tileset is described: about(tileset, haks) -> a line or ""
 MANY = 90  # more buildings than this are only listed by name, unless one asks for some of them
 
 

@@ -9,6 +9,8 @@ from collections import Counter
 
 from PIL import Image, ImageStat
 
+import gamemodels
+import gamepictures
 import glb
 import modelbox
 import modeltext
@@ -188,7 +190,7 @@ def walk_node(model, haks):
         return None
     node = nodes[-1]
     here, turn = node.place
-    node.tables["verts"] = [[a + b for a, b in zip(tilemix.rotated(tuple(map(float, v[:3])), turn), here)] for v in node.tables["verts"]]
+    node.tables["verts"] = [[a + b for a, b in zip(gamemodels.rotated(tuple(map(float, v[:3])), turn), here)] for v in node.tables["verts"]]
     node.values = {}
     return node
 
@@ -210,7 +212,7 @@ def seen(model, haks, change=lambda p: p, name="", files=None):
                 data = data or found_file(f"{picture}.{ending}", haks)[0]
             except ValueError:
                 continue
-            material.picture = tilemix.read_picture(data, f".{ending}")
+            material.picture = gamepictures.read_picture(data, f".{ending}")
             break
         spots = [change(p) for face in faces for p, _ in face]
         numbers = [(n, n + 1, n + 2) for n in range(0, len(spots), 3)]
@@ -666,7 +668,7 @@ def footing(parts, floor, picture, scale, haks):
             long += size
     if not faces:
         return None, []
-    material = glb.Material(f"game:{picture}", (1, 1, 1, 1), tilemix.read_picture(*game_picture(picture, haks)), False)
+    material = glb.Material(f"game:{picture}", (1, 1, 1, 1), gamepictures.read_picture(*game_picture(picture, haks)), False)
     material.of_game = picture
     return glb.Part(material, spots, normals, laid, faces, "foundation"), hung
 
@@ -787,7 +789,7 @@ def raised(model, up):
 def map_picture(tileset, number, parts, back, haks):
     """The tile on the map, with the building seen from above in its own color"""
     try:
-        page = tilemix.read_picture(found_file(f"{tileset.icons[number]}.tga", haks)[0], ".tga").convert("RGB")
+        page = gamepictures.read_picture(found_file(f"{tileset.icons[number]}.tga", haks)[0], ".tga").convert("RGB")
     except (ValueError, OSError):
         page = Image.new("RGB", (32, 32), (70, 80, 50))
     size, high = page.width, {}
@@ -1177,7 +1179,7 @@ def swatches(tileset, side=96, across=14):
     pen = ImageDraw.Draw(page)
     for n, (kind, name) in enumerate(rows):
         x, y = n % across * (side + 6), n // across * (side + 26)
-        page.paste(tilemix.read_picture(*game_picture(name, tileset.haks)).convert("RGB").resize((side, side)), (x, y))
+        page.paste(gamepictures.read_picture(*game_picture(name, tileset.haks)).convert("RGB").resize((side, side)), (x, y))
         pen.text((x + 2, y + side + 1), f"{kind}\n{name}", fill=(230, 230, 230), spacing=0, font_size=11)
     return page
 

@@ -12,7 +12,7 @@ import colors
 import hakbox
 import modelbox
 import modeltext
-from tilemix import read_picture
+from gamepictures import read_picture
 
 
 class Power(NamedTuple):

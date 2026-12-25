@@ -1,0 +1,15 @@
+What does it do for somebody who uses the tool?
+
+
+- [ ] **Library or engine?** Anything for one theme, world or project is a library, a folder in `aurora_mcp/libraries`. A change to the engine helps every library and comes as a pull request of its own.
+- [ ] **A patch note for each thing that is made:** `patchnotes\notes.py new "Short title"`. It names its commits, and `notes.py look` shows what is missing.
+- [ ] **Tests:** each new thing has one, and `test.cmd` passes.
+- [ ] **Only what may be passed on:** no files of the game, nothing of others without a license that allows it, and no private names, paths or keys.
+
+For a library, this says what is still missing:
+
+```
+runtime\python.exe aurora_mcp\shelf.py check NAME
+```
+
+How it works: [Engine and libraries](https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/DEVELOPING.md#engine-and-libraries), and [what a library may use](https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/ENGINE.md).

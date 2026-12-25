@@ -6,7 +6,6 @@ import io
 import json
 import re
 import struct
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -17,15 +16,15 @@ import hakbox
 import modelbox
 import monsters
 import outside
+import turns
+from gamemodels import meshes
+from gamepictures import ICONS, dds, read_picture
 from modelbox import game
-from tilemix import dds, meshes, read_picture
-from tilesets import NO_WINDOW
+from shelf import bench
 
-FOLDER = Path(__file__).resolve().parent.parent / "upscaler"
+FOLDER = Path(__file__).resolve().parents[3] / "upscaler"
 LINUX = FOLDER / "linux" / "bin" / "python"  # what upscaler/setup.sh makes
-KEPT = Path(__file__).resolve().parent / "agent_data" / "sharper"  # what is done already, so that a long job can go on where it stopped
 PICTURES = ("dds", "tga", "plt")
-ICONS = re.compile(r"(po_|iw|ia[a-z]|ip[mf]_|ihelm|ichelm|icloak|iit_|is_|ife_|ir_|isk_|gui_)")  # drawn dot by dot on the screen: larger ones don't fit
 WORD = re.compile(rb"[A-Za-z0-9_]{3,16}")
 MODELS = re.compile(r"(?mi)^\s*Model\s*=\s*(\S+)")  # in a tileset
 GROUPS = {  # what people call many things at once: the names of their models, or where these are listed
@@ -172,14 +171,20 @@ def finished(data, ending, new, as_png):
     return dds(new)  # what is in a hak goes before the game's, also before its .tga
 
 
+def kept():
+    """The folder of what is done already, so that a long job can go on where it stopped"""
+    return bench.data / "sharper"
+
+
 def sharpen(names, there, times=4, most=2048, seconds=LONG, look=4, as_png=False):
-    """What is done stays in KEPT, so that a long job goes on where it stopped. as_png: to paint on, not for the game.
+    """What is done stays in kept(), so that a long job goes on where it stopped. as_png: to paint on, not for the game.
     -> ({file name: path} of all that are ready, [names that are left], what to say, a picture before and after)"""
     linux = LINUX.parent.is_dir() and outside.here()  # its own Python: one through Wine doesn't reach the graphics card
     if not (FOLDER / "model").is_dir() or not (linux or (FOLDER / "packages").is_dir()):
         raise ValueError(f"The texture upscaler isn't here yet. It is downloaded once, about {'100 MB, or 1.2 GB with an NVIDIA card' if outside.here() else '90 MB'}: "
                          f"ask the user if they want it, then run {outside.script('upscaler/setup')} --quiet")
-    KEPT.mkdir(parents=True, exist_ok=True)
+    here = kept()
+    here.mkdir(parents=True, exist_ok=True)
     jobs, large, plain = {}, [], []
     for name in names:
         ending = next(e for e in PICTURES if there.get(f"{name}.{e}", False))
@@ -189,7 +194,7 @@ def sharpen(names, there, times=4, most=2048, seconds=LONG, look=4, as_png=False
             large.append(name)
             continue
         key = hashlib.sha256(data + f"{times} {most} 2".encode()).hexdigest()[:32]
-        made = KEPT / f"{key}.{'png' if as_png else 'plt' if ending == 'plt' else 'dds'}"
+        made = here / f"{key}.{'png' if as_png else 'plt' if ending == 'plt' else 'dds'}"
         if min(wide, high) < 32 or made.with_suffix(".plain").is_file():
             plain.append(name)
             continue
@@ -212,10 +217,10 @@ def sharpen(names, there, times=4, most=2048, seconds=LONG, look=4, as_png=False
         picture.save(asked[name][0], compress_level=1)
     pairs, mixed, speed = [], [], 0
     if asked:
-        order, name_of = KEPT / "job.json", outside.name_of if linux else str
+        order, name_of = here / "job.json", outside.name_of if linux else str
         order.write_text(json.dumps({"seconds": seconds, "times": times, "most": most, "pictures": [[name_of(p) for p in both] for both in asked.values()]}), "utf-8")
-        ran = outside.run([outside.name_of(LINUX.parent) + "/python", outside.name_of(FOLDER / "upscale.py"), "--job", outside.name_of(order)], seconds + 600, FOLDER) if linux else subprocess.run([sys.executable, str(FOLDER / "upscale.py"), "--job", str(order)], capture_output=True, text=True, encoding="utf-8", errors="replace",
-                             stdin=subprocess.DEVNULL, creationflags=NO_WINDOW)
+        program = [name_of(LINUX.parent) + "/python" if linux else sys.executable, name_of(FOLDER / "upscale.py"), "--job", name_of(order)]
+        ran = (turns.run_there if linux else turns.run)(program, "texture upscaler", seconds + 600, FOLDER)
         notes = {line["done"]: line for line in map(json.loads, ran.stdout.splitlines()) if "done" in line}
         for name, (old, new) in asked.items():
             ending, made, _ = jobs[name]
@@ -234,7 +239,7 @@ def sharpen(names, there, times=4, most=2048, seconds=LONG, look=4, as_png=False
             old.unlink(missing_ok=True)
         if ran.returncode:
             raise ValueError(f"The upscaler stopped: {(ran.stderr or ran.stdout).strip()[-600:]}")
-        speed = (time.time() - begun) / max(1, sum(pieces(jobs[n][2]) for n in asked if jobs[n][1].is_file()))
+        speed = (time.time() - begun - ran.waited) / max(1, sum(pieces(jobs[n][2]) for n in asked if jobs[n][1].is_file()))
     done, left = ready(), [n for n, (_, made, _) in jobs.items() if not made.is_file()]
     for name in done[:look - len(pairs)] if not asked else ():  # all were there already
         ending, made, _ = jobs[name]
@@ -270,7 +275,7 @@ def shared_out(files, most=700e6):
 
 def tidy(needed, most=1e9):
     """What was made longest ago goes, if it is too much. The haks have their own"""
-    rows = sorted((p for p in KEPT.iterdir() if p.is_file() and p not in needed), key=lambda p: p.stat().st_mtime)
+    rows = sorted((p for p in kept().iterdir() if p.is_file() and p not in needed), key=lambda p: p.stat().st_mtime)
     much = sum(p.stat().st_size for p in rows)
     for path in rows:
         if much <= most:

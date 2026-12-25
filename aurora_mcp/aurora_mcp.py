@@ -78,10 +78,8 @@ import rulebook
 import scenes
 import seen
 import settings
-import sharper
 import skills
 import smithy
-import swatchbook
 import tailor
 import tilebook
 import tilemix
@@ -107,6 +105,7 @@ shelf.load()  # the libraries, before anything that lists what there is
 Topic = Literal[("start", "windows", "terrain", "areas", "caves", "rooms", "transitions", "objects", "monsters", "creatures", "life", "encounters", "loot", "items", "module",
                  "conversations", "custom_content", "tilesets", "haks", "things", "models", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
 GUIDES = get_args(Topic)
+tilebook.ABOUT.append(tilemix.grounds_named)  # until the tilesets are a library, too
 for library in shelf.SHELF.values():
     allowed.ONLINE.update(library.online)
     reference.PLACES.update(library.places)
@@ -1590,7 +1589,7 @@ def describe_tileset(tileset: str, what: str = "", pictures: bool = False):
     found = tileset_by(tileset)
     text = tilebook.describe(found, what)
     if not what:
-        text += "\n" + tilemix.grounds_named(found, module_haks())
+        text += "".join(f"\n{said}" for about in tilebook.ABOUT for said in [about(found, module_haks())] if said)
     if not pictures:
         return text
     entries = [e for e in found.entries if not what or what.lower() in tilebook.shown(e).lower()] or found.entries
@@ -1976,6 +1975,7 @@ def follow_up(path):
 
 hakbox.after.append(follow_up)
 hakbox.after.append(lambda path: (people.class_names.cache_clear(), people.beings.cache_clear()))  # a hak may have brought a class
+hakbox.after.append(lambda path: walk.forget())  # or a new thing, whose size and place in the table nobody has read yet
 
 
 def after_hak(path):
@@ -2944,7 +2944,7 @@ def seen_words(lines, name, tileset, more):
         pieces += new
         text.append(f"{title or code} ({code}) is there already: " + ", ".join(f"{fact[0].lower()} {fact[1]}" for fact in new[0].facts[:4]) + ".")
     somebody = are_people(own, tuple(haks)) if sentences else None
-    if sentences and not pieces and not more and (one := next((one for one in shelf.shown() if all(one.means(line, haks) for line in sentences)), None)):
+    if sentences and not pieces and not more and (one := next((one for one in shelf.shown() if one.means and all(one.means(line, haks) for line in sentences)), None)):
         return *one.sees(**(values := {"what": "\n".join(sentences), "name": name, "hak": hak})), [[one.do.__name__, values]]
     changed = bool(name and name.lower() in {str(v) for e in people.of_module(own).values() for v in plans.names_of(e)})  # what is said is about somebody who is there
     who, things = [line for line in sentences if changed or somebody(line)], [line for line in sentences if not changed and not somebody(line)]
@@ -2994,9 +2994,10 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
     try:
         for name, values in one["steps"]:
             values = called_so(name, values)
-            if name in FOR_HAK:
+            own = next((one for library in shelf.SHELF.values() for one in library.tools if one.do.__name__ == name), None)
+            if name in FOR_HAK or own and own.in_hak:
                 with only_tried() as files:
-                    answer = globals()[name](**values)
+                    answer = (own.do if own else globals()[name])(**values)
                 mine = {file: data for file, data in files.items() if file[-4:] in (".utp", ".uti", ".utc")}
                 text += [brought_in(values["hak"], {file: data for file, data in files.items() if file not in mine}, mine)]
                 if where:
@@ -3041,63 +3042,6 @@ def repair_model(model: str, triangles: int | None = None, from_below: bool = Fa
     show."""
     path, said, page = modelbox.repaired(model, DATA / "repaired", triangles, from_below)
     return ["\n".join([*said, *([f"Written: {path}"] if path else [])]), picture(page)]
-
-
-@tool
-def find_textures(what: str = "", tileset: str | None = None, write: list[str] | None = None):
-    """Find pictures of the game for your models by what they show: "dark oak planks", "rusty iron", "church window", "ivy"; also by file name, "ttr01_wood*". The
-    answer has a numbered sheet of them, best first, their names, and how many meters one covers. In Blender call the material game:NAME, such as game:tcn01_wood05,
-    and lay it at that scale: the make_ tools and build_into then use the game's own picture.
-
-    tileset: only pictures that it uses, so that something new matches its houses; without what, those it uses most. write: names to get as .png files, to see
-    them in Blender, too."""
-    if not (what or tileset or write):
-        raise ToolError("Say what the picture shows, or name a tileset, or both")
-    said, pages = [], []
-    if what or tileset:
-        among = swatchbook.of_tileset(tileset_by(tileset)) if tileset else None
-        rows = swatchbook.found(what, among) if what else among[:swatchbook.MANY]
-        if not rows:
-            raise ToolError(f"Nothing{f' of {tileset}' if tileset else ''} looks like {what!r}. Try a material (stone, brick, plaster, roof, wood, metal, cloth, hide, rock, "
-                            "ground, glass, door, leaves, ...) with a color or a detail.")
-        said, pages = [f"{n}. {row.text()}" for n, row in enumerate(rows, 1)], [picture(swatchbook.sheet(rows, module_haks()))]
-    for name in write or ():
-        path = DATA / "for_blender" / f"{Path(name.lower().removeprefix('game:')).name}.png"
-        page = swatchbook.opened(path.stem, module_haks())
-        path.parent.mkdir(parents=True, exist_ok=True)
-        page.save(path)
-        said.append(f"Written: {path}. Keep the material's name game:{path.stem}.")
-    return ["\n".join(said), *pages]
-
-
-@tool
-def sharpen_textures(what: list[str], hak: str | None = None, times: Literal[2, 4] = 4, largest: Literal[512, 1024, 2048] = 1024) -> Any:
-    """Make textures 2 or 4 times as large with an AI model, on the user's graphics card, only sharper. what: a model ("c_troll", "Ogre"), a picture, "wswls_*",
-    "tileset:tcn01", "hak:my_things" (all you made there), or "all faces", "all armor", "all weapons" and so on. A long job stops after a minute and says how
-    long the rest takes: tell the user, and call it again. Then add_haks([hak], on_top=True).
-
-    Colors, pattern, seams and dye colors stay the same.
-    what: also "pmh0_head001", "tcn01_roof01", "all monsters", "all placeables", "all tilesets".
-    They go into your hak under the same names, so everything that uses them gets sharp, and the originals stay. Without hak: as .png, to paint on or to use in
-    Blender. largest: pixels of a side. Look at the picture: old, new, and both from near."""
-    names, there = sharper.names_for(what, ([Path(hak).stem] if hak and hakbox.hak_path(hak).is_file() else []) + module_haks())
-    files, left, said, page = sharper.sharpen(names, there, times, largest, as_png=not hak)
-    if left:
-        answer = "\n".join(said)
-    elif hak and files:
-        shares = sharper.shared_out(files)
-        for number, share in enumerate(shares, 1):
-            name = Path(hak).stem if number == 1 else f"{Path(hak).stem[:14]}_{number}"
-            answer = into_hak(name, {file: path.read_bytes() for file, path in share.items()}, [])
-            said.append(answer.strip())
-        answer = "\n".join(said)
-    else:
-        folder = DATA / "for_blender" / "textures"
-        folder.mkdir(parents=True, exist_ok=True)
-        for name, path in files.items():
-            shutil.copyfile(path, folder / name)
-        answer = "\n".join([*said, f"In {folder}: {', '.join(list(files)[:20])}" if files else "Nothing was written."])
-    return [answer, picture(page)] if page else answer
 
 
 @tool
@@ -3299,7 +3243,7 @@ def save_note(text: str) -> str:
 
 
 # What the libraries' tools may use of the server, each described in docs/ENGINE.md
-LENT = (now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, put, Put, stage_for, seen_people, played)
+LENT = (now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried)
 for lent in LENT:
     setattr(shelf.bench, lent.__name__, (lambda name: lambda *given, **more: globals()[name](*given, **more))(lent.__name__))  # what stands under that name when it is called
 shelf.bench.data, shelf.bench.open_now = DATA, lambda: session

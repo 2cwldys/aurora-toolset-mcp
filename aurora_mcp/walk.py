@@ -74,6 +74,12 @@ def model_of(entry, haks=()):
     return str(column("placeables", "ModelName", tuple(haks))[int(entry["Appearance"])]).lower()
 
 
+def forget():
+    """What was read from haks, for one of them has changed"""
+    for one in (footprint, column, floor):
+        one.cache_clear()
+
+
 def ground_of(kind, entry, haks=()):
     """The same for a creature, placeable or door as it is in a file, or None if it is in nobody's way"""
     try:
