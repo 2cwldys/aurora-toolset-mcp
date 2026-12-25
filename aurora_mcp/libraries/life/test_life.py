@@ -89,6 +89,11 @@ class Words(unittest.TestCase):
                 ("a knight stands guard beside the throne", "a knight", ("guard", "beside", "throne")),
                 ("a dancing jester", "a jester", ("dance", "", "")),
                 ("a maid sweeping the floor", "a maid", ("sweep", "at", "floor")),
+                ("a drunken guest", "a guest", ("sway", "", "")),
+                ("two drunk sailors in blue", "two sailors in blue", ("sway", "", "")),
+                ("a guest who is drunk", "a guest", ("sway", "", "")),
+                ("a drunk who sits at the bar", "a drunk", ("sit", "at", "bar")),
+                ("a drunken guest who sits at the table", "a guest", ("sit", "at", "table")),
                 ("an old priest praying at the altar, in a white robe", "an old priest in a white robe", ("pray", "at", "altar")),
                 ("a wizard reading a book at the desk", "a wizard", ("read", "at", "desk")),
                 ("a bard playing the lute near the fireplace", "a bard", ("play", "near", "fireplace")),
@@ -150,6 +155,12 @@ class Scripts(unittest.TestCase):
         again = doing.applied("Ann", "dance", before={"ScriptHeartbeat": "au_life", "VarTable": [{"Name": "AU_NEXT", "Value": "my_beat"}]})
         self.assertEqual((again.variables["AU_NEXT"], again.needs), ("my_beat", ["au_life"]))
         self.assertEqual(doing.applied("Bob", "guard", "sleep", at_night="au_spot_1", up=0.6)[0], {"AU_DO": "guard", "AU_DO_N": "sleep", "AU_AT_N": "au_spot_1", "AU_UP": 0.6})
+
+    def test_a_drunk_sways(self):
+        self.assertEqual([doing.usual(doing.trade_of(who)).do for who in ("a drunk", "a fat drunkard in a red coat")], ["sway"] * 2)
+        self.assertEqual(doing.trade_of("a drunk guard"), "guard")
+        self.assertIn("*hic*", doing.lines_for("drunk", 5))
+        self.assertEqual({do for do in doing.ORDER if do in doing.VERBS} - living.POSES.keys(), {"guard", "patrol", "stand"})  # all others are seen in the preview
 
     def test_every_script_was_compiled_as_it_is(self):
         known = dict(line.split() for line in (doing.SCRIPTS / "compiled.txt").read_text("utf-8").splitlines() if line and not line.startswith("#"))

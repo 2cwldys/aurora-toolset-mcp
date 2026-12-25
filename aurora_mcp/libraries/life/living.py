@@ -328,7 +328,7 @@ def settle(plan, area, wishes):
     return told + [f"NOT as said: {note}" for note in dict.fromkeys(notes)] + writer.notes
 
 
-SAYS = {"sit": "sit", "talk": "talk", "dance": "dance", "guard": "stand guard", "patrol": "patrol", "work": "work", "sweep": "sweep", "pray": "pray", "worship": "worship", "read": "read", "play": "make music", "beg": "beg", "rest": "sit on the floor", "sleep": "sleep"}
+SAYS = {"sit": "sit", "talk": "talk", "dance": "dance", "guard": "stand guard", "patrol": "patrol", "work": "work", "sweep": "sweep", "pray": "pray", "worship": "worship", "read": "read", "play": "make music", "beg": "beg", "rest": "sit on the floor", "sleep": "sleep", "sway": "sway like a drunk"}
 
 
 def of_a_kind(wish):
@@ -589,7 +589,7 @@ def told_of_doors(barred, free, shown=""):
 
 # ---- what the engine calls and hands over ------------------------------------------------------------------
 POSES = {"sit": "sit", "talk": "tlknorm", "listen": "listen", "dance": "victoryfr", "drink": "drink", "work": "getmid", "sweep": "getlow", "pray": "meditate", "worship": "worship", "sleep": "deadbck", "rest": "sitcrossps",
-         "read": "read", "play": "tlklaugh", "laugh": "tlklaugh", "beg": "tlkplead", "cheer": "victoryfr"}  # the movement in the models that shows what doing.py lets somebody do
+         "read": "read", "play": "tlklaugh", "laugh": "tlklaugh", "beg": "tlkplead", "cheer": "victoryfr", "sway": "pausepsn"}  # the movement in the models that shows what doing.py lets somebody do
 
 
 def pose_of(entry, things=()):

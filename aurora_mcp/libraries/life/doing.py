@@ -44,7 +44,7 @@ class Life(NamedTuple):
     needs: list  # scripts of scripts/ that the module has to have
 
 
-ORDER = ("sleep", "sit", "guard", "patrol", "dance", "work", "sweep", "pray", "worship", "read", "play", "beg", "rest", "talk", "drink", "cheer", "laugh", "stand")  # what counts most if several are said
+ORDER = ("sleep", "sit", "guard", "patrol", "dance", "work", "sweep", "pray", "worship", "read", "play", "beg", "rest", "talk", "drink", "cheer", "laugh", "sway", "stand")  # what counts most if several are said
 BESIDES = ("talk", "drink", "cheer", "laugh")  # what one does while sitting, too
 VERBS = {
     "sleep": r"sleeps?|sleeping|is asleep|asleep|naps?|napping|snor(?:es?|ing)|dozes?|dozing|goes to (?:bed|sleep)",
@@ -65,9 +65,10 @@ VERBS = {
     "drink": r"drink(?:s|ing)|toast(?:s|ing)|feast(?:s|ing)|eat(?:s|ing)|din(?:es|ing)",
     "cheer": r"cheer(?:s|ing)?|applaud(?:s|ing)?|celebrat(?:es?|ing)",
     "laugh": r"laugh(?:s|ing)?|giggl(?:es?|ing)|chuckl(?:es?|ing)",
+    "sway": r"sways?|swaying|stagger(?:s|ing)?|hiccup(?:s|ing)?|is (?:very |quite |a little )?(?:drunk|tipsy)|drunken|tipsy|drunk(?=\s*(?:[,.;]|$|m[ae]n\b|wom[ae]n\b|guests?\b|sailors?\b|nobles?\b|farmers?\b|patrons?\b|soldiers?\b|dwar))",
     "stand": r"stand(?:s|ing)?|wait(?:s|ing)?",
 }
-BEFORE_NOUN = r"sleeping|sitting|seated|patrolling|dancing|juggling|praying|kneeling|reading|singing|begging|talking|chatting|gossiping|arguing|drinking|cheering|laughing|resting|sweeping|working|standing|waiting"  # "a dancing jester"
+BEFORE_NOUN = r"sleeping|sitting|seated|patrolling|dancing|juggling|praying|kneeling|reading|singing|begging|talking|chatting|gossiping|arguing|drinking|cheering|laughing|resting|sweeping|working|standing|waiting|swaying|staggering|drunken|tipsy|drunk(?=\s+(?:m[ae]n|wom[ae]n|guests?|sailors?|nobles?|farmers?|patrons?|soldiers?|dwar(?:f|ves))\b)"  # "a dancing jester"
 WHERE = r"at|on|in|by|near|beside|before|behind|around|round|next to|close to|in front of|inside|along|against|all around|on both sides of|outside|over"
 ROOMS = ("doors?|doorways?|gates?|gateways?|entrances?|exits?|walls?|corners?|(?:open )?(?:middle|cent(?:er|re))|head|end|thrones?|seats?|tables?|beds?|fires?|hearths?|forges?|anvils?|altars?|bars?|counters?|stoves?|wells?|fountains?|stalls?|statues?|"
          "stages?|cells?|cages?|dance floor|floor|ground|crowd")  # what is there without being furniture, or has a shorter name
@@ -117,7 +118,7 @@ def understood(sentence, names=(), speech=True):
     place, acts = named(names), []  # [(do, how, what, to, stations, time)]
     adjective = re.match(rf"((?:[^:]*:)?\W*(?:(?:an?|the|some|\w+)\s+){{0,3}}?)({BEFORE_NOUN})\s+(?!(?:{WHERE}|with|to|and|for|the|an?|his|her|from|between|about|together|there)\b)(?=[a-z])", covered(text), re.I)
     if adjective and not re.search(r"\b(?:is|are|who|and|with|in)\s+$", adjective[1], re.I):
-        acts.append((next(do for do, said in VERBS.items() if re.fullmatch(said, adjective[2], re.I)) if adjective[2].lower() not in ("working", "reading") else adjective[2].lower().removesuffix("ing"), "", "", "", (), ""))
+        acts.append((next((do for do, said in VERBS.items() if re.fullmatch(said, adjective[2], re.I)), "sway") if adjective[2].lower() not in ("working", "reading") else adjective[2].lower().removesuffix("ing"), "", "", "", (), ""))
         text = text[:adjective.start(2)] + text[adjective.end():]
     noun = rf"{SMALL}(?:(?!(?:{WHERE}|between|from|with|to|about|and|then|via|of|for)\b)[\w'-]+\s+){{0,2}}?{place}\b"
     whom = rf"(?:each ?other|one another|{SMALL}(?!(?:an?|the)\b)[\w'-]+)"
@@ -217,6 +218,7 @@ TRADES = {
     "merchant": r"merchants?|traders?|shopkeepers?|vendors?|peddlers?|sellers?|fishmongers?|grocers?",
     "scholar": r"scholars?|scribes?|librarians?|sages?|clerks?|wizards?|mages?|students?|teachers?|alchemists?",
     "child": r"child(?:ren)?|kids?|(?:little |small |young )?(?:boys?|girls?)|orphans?",
+    "drunk": r"drunk(?:ard)?s?(?=\s*(?:$|,))",
     "pet": r"dogs?|hounds?|cats?|pupp(?:y|ies)|kittens?|mastiffs?",
     "farmer": r"farmers?|peasants?|gardeners?|shepherds?|stable ?(?:hands?|boys?)|workers?|labou?rers?|miners?|lumberjacks?|woodcutters?|carpenters?|sailors?|fisherm[ae]n",
     "guest": r"guests?|nobles?(?:m[ae]n|wom[ae]n)?|lords?|lad(?:y|ies)|patrons?|courtiers?|dukes?|duchess(?:es)?|barons?|baroness(?:es)?|counts?|countess(?:es)?|advis[oe]rs?|counsell?ors?|ministers?|ambassadors?|diners?|drinkers?|drunk(?:ard)?s?|customers?|"
@@ -237,8 +239,8 @@ def trade_of(sentence, ruled=False):
 
 USUAL = {"ruler": Act("sit"), "consort": Act("sit"), "guest": Act("sit"), "guard": Act("guard"), "servant": Act("stand"), "cook": Act("work"), "jester": Act("dance"), "bard": Act("play"), "innkeeper": Act("stand"), "smith": Act("work"),
          "priest": Act("stand"), "worshipper": Act("pray"), "prisoner": Act("rest"), "beggar": Act("beg"), "merchant": Act("stand"), "scholar": Act("read"), "child": Act("cheer"), "farmer": Act("work"),
-         "couple": Act("stand"), "witness": Act("stand")}
-TALKERS = ("ruler", "consort", "guest", "innkeeper", "merchant", "jester")  # who says something without being told to
+         "couple": Act("stand"), "witness": Act("stand"), "drunk": Act("sway")}
+TALKERS = ("ruler", "consort", "guest", "innkeeper", "merchant", "jester", "drunk")  # who says something without being told to
 SOUNDS = {"smith": ("as_cv_smithhamr", 3), "bard": ("as_cv_lute1", 0), "farmer": ("", 0)}
 LINES = {
     "ruler": ("Drink, my friends! Tonight nobody speaks of war.", "Tell me, how does the harvest look?", "*raises a cup*", "I have heard worse counsel from better men.", "*laughs*", "The roads must be safe before winter."),
@@ -258,6 +260,7 @@ LINES = {
     "beggar": ("A coin, kind stranger?", "*coughs*", "Just a crust of bread..."),
     "prisoner": ("I did nothing! Almost nothing.", "*sighs*", "Is it day or night out there?"),
     "scholar": ("*turns a page*", "Fascinating. And quite wrong.", "Now where did I read that?"),
+    "drunk": ("*hic*", "One more! Just one more.", "Why is the floor moving?", "*sings, badly*", "I love you all. Except him."),
     "child": ("*giggles*", "You can't catch me!", "When I grow up, I will be a knight!"),
     "farmer": ("*wipes the brow*", "The work doesn't do itself."),
 }

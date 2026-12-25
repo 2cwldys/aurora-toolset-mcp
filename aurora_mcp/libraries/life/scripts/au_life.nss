@@ -1,6 +1,6 @@
 // au_life: heartbeat (every 6 seconds) of somebody who does something. Made by the Aurora toolset MCP, GPLv3.
 // It reads these variables of the creature. Change them in its properties under Advanced > Variables:
-//   AU_DO     sit, talk, listen, dance, drink, work, sweep, pray, worship, sleep, rest, read, play, beg, cheer, laugh, stand, guard, patrol
+//   AU_DO     sit, talk, listen, dance, drink, work, sweep, pray, worship, sleep, rest, read, play, beg, cheer, laugh, sway, stand, guard, patrol
 //   AU_AT     tag of the seat, thing or waypoint for it. Without one: where the creature was placed
 //   AU_DO_N, AU_AT_N   the same from dusk to dawn, if that is something else
 //   AU_SAY_1, AU_SAY_2 ... and AU_SAYS, how many: what it says, in turn. "*laughs*" is shown and done
@@ -284,6 +284,7 @@ void main()
     else if (sDo == "beg") ActionPlayAnimation(ANIMATION_LOOPING_TALK_PLEADING, 1.0, 4.0);
     else if (sDo == "cheer") { ActionPlayAnimation(ANIMATION_FIREFORGET_VICTORY1 + Random(3)); if (Random(3) == 0) PlayVoiceChat(VOICE_CHAT_CHEER); }
     else if (sDo == "laugh") { ActionPlayAnimation(ANIMATION_LOOPING_TALK_LAUGHING, 1.0, 4.0); if (Random(3) == 0) PlayVoiceChat(VOICE_CHAT_LAUGH); }
+    else if (sDo == "sway") { ActionPlayAnimation(ANIMATION_LOOPING_PAUSE_DRUNK, 1.0, 5.5); if (Random(5) == 0) SpeakString("*hic*"); }
     else if (sDo == "read") { if (Random(2) == 0) ActionPlayAnimation(ANIMATION_FIREFORGET_READ); }
     else if (sDo == "drink") { if (Random(3) == 0) ActionPlayAnimation(ANIMATION_FIREFORGET_DRINK); }
     else if (sDo == "talk" || sDo == "listen")
