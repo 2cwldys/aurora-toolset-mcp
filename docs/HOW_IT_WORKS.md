@@ -99,6 +99,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `stage.py` | Writes a model of the game as `.glb` for the page, with its movements, flames and lamps |
 | `doll.py` | Puts a person together as the game does: body, head, armor, robe, weapons, wings |
 | `plans.py` | An area that exists only as a plan, laid out by the same rules as in the toolset |
+| `rehearsal.py` | A wish that is only shown so far: its steps, the module as it would be after them, and what in it nobody has seen yet |
 | `tryout.py` | What a tool would put into a hak, for a preview |
 | `browser.py`, `pageserver.py` | Starts the page and hears what is said on it; its server for computers without Node.js |
 | `flags.py` | The user's numbered tags on the page: what each stands on, in words, and as a place for the tools |
@@ -135,6 +136,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_turns.py` | Tests of the line for heavy programs, with real ones that wait, crash and want too much |
 | `test_layers.py`, `test_shelf.py` | The engine imports no library, and each library on the shelf is whole. A library's own tests lie in its folder, such as `libraries/nwnx/test_nwnx.py` |
 | `test_linux.py` | Tests of all that runs on Linux |
+| `test_rehearsal.py` | Tests of what is shown first: one preview for a whole wish, the yes, steps that fail, a wish that is changed or dropped |
 | `test_harness.py`, `test_preview.py`, `test_phone.py`, `test_release.py` | Tests with a pretend toolset, of the preview, of mobile mode with a pretend browser, and of releases with a pretend game folder |
 
 `workflow_harness\` finds here what would turn GitHub's checks red: `harness.py` runs them all and waits for GitHub's, `as_github.py` hides the game and gives the names of Linux, `causes.py` knows what each error means.
@@ -234,8 +236,17 @@ The page draws the game's own files. `stage.py` turns a model into a `.glb` once
 again in the page: which pictures have holes, which are see-through and which mirror their surroundings, how sun, moon and lamps add up, how flames are born and fade.
 
 A plan uses the same code as the toolset jobs, only that nothing is clicked: `plans.py` keeps the area as a file in memory. So the preview says "not possible" where the toolset would.
-`make_it` repeats the call that was previewed, and the agent doesn't have to send it again. It needs the user's yes: the page's button writes it down with the preview, and words from the chat
-come along as `user_said`. The local agent's program fills that in from what was really typed, or asks.
+
+**Nothing new without a look.** No agent has to think of the preview. Before a tool that makes something new does its work, `shown_first` in `aurora_mcp.py` lets it do that on a stage: another session, whose module
+is the real one as it would be after the wish so far, all in memory (`rehearsal.py`). What came of it is compared with before. A new look, another ground, a new area or more than three things are worth a picture;
+less than that is done at once. The call joins the wish, and the answer says SHOWN ONLY.
+
+The next tool finds that stage, so "a goblet next to the king" works though the king stands nowhere yet, and `review_area` or `verify_creature` look at the module as it would be. What only the toolset's
+windows can do says so on the stage and waits for the yes.
+
+`make_it` then does the same calls once more, now in the toolset. It needs the user's yes: the page's button writes it down with the preview, and words from the chat come along as `user_said`. The local agent's
+program asks itself, and fills in what was really typed. For some minutes that yes counts for repairs, too, unless there is something in them that nobody has seen. A yes counts for the steps that a wish had
+then: when another one joins, it is asked for again.
 
 A tag is found by a ray from the eye through the mouse into the picture. The page keeps the face of the model it hit and the place on it, so that the flag moves with an arm or a banner, and sends
 it with the names of the bones above it. `flags.py` makes words of that: the thing by its place in the scene, the side by the way the face looks, a limb by its bone, the room, the tile and the
