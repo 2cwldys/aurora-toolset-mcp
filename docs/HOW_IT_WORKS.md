@@ -86,7 +86,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `libraries/sounds` | Sounds by words: the game's, those made here, free ones from the internet with author and license, and one placed in an area from a sentence |
 | `libraries/people` | Somebody from one sentence: race, class, trade, looks, clothes and weapons, and what fits if it isn't said (`people.py`), and the game's heads, portraits and voices in words, so that they fit (`faces.py`) |
 | `libraries/portraits` | A portrait of somebody's own face. `likeness.py` reads how it is wished and paints it, `sitting.py` finds out who has the same look, gives it to blueprints and placed copies, and paints it anew when somebody is dressed otherwise |
-| `libraries/rooms` | Rooms with their furniture, from words. `rooms.py` plans caves, crypts, castles and houses: rooms, passages, water, bridges, ledges, stairs and doors. `insides.py` knows what lies behind which building, cave mouth or stairs, and which place a name means. `interiors.py` holds what belongs into which kind of room |
+| `libraries/rooms` | Rooms with their furniture, from words. `rooms.py` plans caves, crypts, castles and houses: rooms, passages, water, bridges, ledges, stairs and doors. `phrases.py` cuts the words into parts, each with the room that it is about. `insides.py` knows what lies behind which building, cave mouth or stairs, and which place a name means. `interiors.py` holds what belongs into which kind of room |
 | `libraries/tilesets` | Tilesets of one's own. `tilemix.py` changes one or bases a new one on it, `hardplaces.py` sets buildings into cliffs, castles, walls and water, with walk maps and doors, and `tilesets.py` runs the tile maker in `nwntilemaker` |
 | `libraries/textures` | Pictures of the game on a numbered sheet, by words or for a tileset, and larger, sharper ones made with the upscaler |
 | `libraries/clothes` | The game's armor, robes and helmets in colors of their own as items of the module (`tailor.py`), and cloaks without magic in any color, and how they look, for the toolset shows none (`cloaks.py`) |
@@ -222,7 +222,9 @@ start location goes with the old area, and stumbles if no other area is open. So
 with the plan: each tile, each object, each property.
 
 ## Planning rooms
-`rooms.py` turns words into a list of rooms and tries many plans before anything is built. Rooms are laid down one near the other, a lake or chasm fills
+`phrases.py` cuts the words into parts and finds the room that each is about: "two guards in the last chamber", "each with a bed", "the first is empty". No such place counts as one more room.
+`rooms.py` turns the parts into a list of rooms and tries many plans before anything is built. Which one is the last chamber is only known then: a prison that was asked for there trades its place
+with the room that lies there, and only then furniture, people and stairs get their rooms. Rooms are laid down one near the other, a lake or chasm fills
 what is left, the way in goes to the edge, and passages wind through the rock from room to room, with few loops. The best plans are compared: how
 the rooms are spread, how far the last one lies, how the shores run. The first one whose rooms can all be reached on the game's walk maps is taken.
 How much rock, how large the rooms are and how many are dead ends comes from the original areas: in their mines only about a quarter of the ground is open,

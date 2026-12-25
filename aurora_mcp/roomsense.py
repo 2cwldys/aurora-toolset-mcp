@@ -4,6 +4,7 @@ import json
 import math
 import re
 from pathlib import Path
+from typing import NamedTuple
 
 from land import AROUND, SIDES
 from terrain import TILE
@@ -17,7 +18,7 @@ DOORS = {"tdc01": "nw_door_stone", "tde01": "nw_door_evlstone", "tds01": "nw_doo
 COUNTED = ("first|1st|nearest|foremost", "second|2nd", "third|3rd", "fourth|4th", "fifth|5th", "sixth|6th", "seventh|7th", "eighth|8th", "ninth|9th", "tenth|10th")
 SIDE = {"north": (0, 1), "south": (0, -1), "east": (1, 0), "west": (-1, 0), "left": (-1, 0), "right": (1, 0)}
 WHICH = {"-2": r"(?:second|2nd|next)(?:[ -](?:to|from))?(?: the)?[ -]last|last but one|penultimate", "-1": "last|final|farthest|furthest|deepest|innermost|rearmost|hindmost|back", "middle": "middle|central",
-         "largest": "largest|biggest|main", "smallest": "smallest", "each": "(?:each|every)(?: one)?(?: of (?:the|its))?|all(?: of)?(?: (?:the|its))?", **{str(n): said for n, said in enumerate(COUNTED)},
+         "largest": "largest|biggest|main", "smallest": "smallest", "each": "(?:each|every)(?: one)?(?: of (?:the|its))?|(?:all|both)(?: of)?(?: (?:the|its))?", **{str(n): said for n, said in enumerate(COUNTED)},
          "side": r"(?:north|south)(?:[- ]?(?:east|west))?(?:ern)?(?:most)?|(?:east|west)(?:ern)?(?:most)?|left(?:most)?|right(?:most)?"}
 ANY = r"(?:rooms?|chambers?|caves?|caverns?|grotto(?:e?s)?|halls?|cells?|vaults?|crypts?|cabins?)"  # what each room may be called, whatever is in it
 NAMED = (r"(?:kitchens?|sculler(?:y|ies)|galleys?|cellars?|pantr(?:y|ies)|larders?|storerooms?|storages?|warehouses?|closets?|basements?|attics?|bedrooms?|bedchambers?|dormitor(?:y|ies)|infirmar(?:y|ies)|nurser(?:y|ies)|"
@@ -41,13 +42,54 @@ EVERYWHERE = re.compile(r"(?:everywhere|all over(?: the PLACE)?|(?:all of )?(?:t
     "PLACE", r"(?:keep|castle|palace|dungeon|building|house|manor|mansion|place|area|level|floor|mines?|caves|caverns|tunnels|sewers?|catacombs|ruins?|tower|temple|crypt|tomb|fort|fortress|stronghold|monastery|inn|ship|complex|lair|hideout)"), re.I)
 ENDS = r"(?=\s*(?:$|[,.;:!?)&]|(?:and|or|then|who|that|which|with|while|when|where|by|at|in|on|each|every|all|both|during|again|for)\b))"
 SEVERAL = re.compile(rf"(?<![\w'’-])(?P<lead>the|its|their) (?P<some>(?:{_ALL})(?:(?: ?, ?(?:and )?| and | ?& ?)(?:the )?(?:{_ALL}))+) (?P<noun>(?:(?!(?:of|the|an?|and|or|with|in|on|at|to|room)\b)[a-z'-]+ ){{0,2}}?{NOUN})(?![\w'’-])", re.I)
-LEFT_OUT = re.compile(rf"\b(?:to|and|then|in|into|inside|at|from|through|or) (?P<words>(?:the|its) (?!back\b)(?:{_ALONE}))(?: one)?{ENDS}", re.I)
+LEFT_OUT = re.compile(rf"\b(?:to|and|then|in|into|inside|at|from|through|or|(?:end|back|front|middle|cent(?:er|re)|corners?|walls?|sides?|floor|doors?|doorways?|entrances?) of) (?P<words>(?:the|its) (?!back\b)(?:{_ALONE}))(?: one)?{ENDS}", re.I)
 NEXT = re.compile(r"(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)(?:(?:also\s+)?(?:in|inside|into)\s+)?(?=(?:the|its|their|each|every|all|rooms?|chambers?|caves?|cells?|halls?)\b)", re.I)  # another room: "the kitchen and the last chamber"
 
 
 def ends(words):
     """Whether these words end with a room: "two ogres in the last chamber" """
     return re.search(rf"(?:\b{ANY}|\b{NAMED}|\broom [\d+]+)$", words, re.I) is not None
+
+
+class Place(NamedTuple):
+    """The room that a sentence names as the place of something"""
+    what: str  # the sentence without it: "two barrels"
+    before: str  # what stands before it: "two barrels in the"
+    rest: str  # the sentence without its name: "two barrels in the corner of the room"
+    room: str  # "the last chamber", "each cell", "room 3", "the kitchen"
+    noun: str  # "chamber", "kitchen"
+    which: str  # "-1" and the other keys of WHICH, "number" for "room 3", "" for "the kitchen"
+
+
+def place_in(text):
+    """The room that a sentence names as the place of something, before anybody can count the rooms: "two barrels in the corner of the last chamber" -> Place, or None. "In a small chamber" is a new one, and
+    "a door to the hall" is in no room"""
+    text = spelled_out(text)
+    hidden = unspoken(text)
+    for hit in INTO.finditer(hidden):
+        begin, which = hit.end(), "number"
+        if (all_ := EVERYWHERE.match(hidden, begin)) and re.search(r"all|whole|entire", all_[0], re.I):
+            end, room, noun, which = all_.end(), "each room", "room", "each"
+        elif one := NUMBERS.match(hidden, begin):
+            end, room, noun = one.end(), one[0], "room"
+        elif (one := SAID.match(hidden, begin)) and (one["which"] or (one["lead"] or "").strip().lower() in ("the", "its", "their")):
+            end, room, noun = one.end(), one[0], one["noun"].lower()
+            which = next((name for name, said in WHICH.items() if re.fullmatch(said, " ".join(one["which"].lower().split()))), "") if one["which"] else ""
+        else:
+            continue
+        if re.search(r"\bto\s+$", hit[0], re.I) and not re.search(r"\bfrom\b", hidden[:hit.start()], re.I):
+            continue
+        what = re.sub(r"\b(?:in|inside|at|on|by|near|along|against|beside|before|behind|around)(?: (?:the|its|all|each|every|both|far|very))*\s*$", "", text[:hit.start()], flags=re.I) + text[end:]
+        return Place(" ".join(what.split()), " ".join(text[:hit.start()].split()), " ".join(f"{text[:begin]}{'each' if which == 'each' else 'the'} room{text[end:]}".split()), " ".join(room.split()), noun, which)
+    return None
+
+
+def as_place(words):
+    """What a tool is called with for a room, as one says it after "in": "3" -> "room 3", "kitchen" -> "the kitchen". "" for a spot, or a thing in a room"""
+    words = " ".join(str(words or "").split())
+    if words.isdigit():
+        return f"room {words}"
+    return words if NUMBERS.fullmatch(words) or SAID.fullmatch(words) and re.match(r"(?:the|its|their|each|every|all)\b", words, re.I) else f"the {words}" if SAID.fullmatch(words) else ""
 
 
 def unspoken(text):
@@ -65,10 +107,18 @@ def spelled_out(text):
     at = 0
     while hit := LEFT_OUT.search(unspoken(text), at):
         at = hit.end()
-        if before := [f"{one['before']}{one['noun']}" for one in SAID.finditer(unspoken(text)[:hit.start()]) if one["which"] or one["lead"]]:
-            text = f"{text[:hit.end('words')]} {before[-1]}{text[hit.end():]}"
-            at = hit.end("words") + len(before[-1])
+        before = [*SAID.finditer(unspoken(text)[:hit.start()])]
+        if several := [one for one in before if one["which"] or one["noun"].lower().endswith("s")] or [one for one in before if one["lead"]]:  # "three chambers and a hall, two ogres in the last one"
+            one = several[-1]
+            noun = f"{one['before']}{one['noun']}" if one["which"] or one["lead"] else single(f"{one['before']}{one['noun']}")
+            text = f"{text[:hit.end('words')]} {noun}{text[hit.end():]}"
+            at = hit.end("words") + len(noun)
     return text
+
+
+def single(rooms):
+    """"three damp caves" -> "damp cave" """
+    return " ".join(word for word in re.sub(r"(?<=[^s])s$", "", re.sub(r"ies$", "y", rooms, flags=re.I), flags=re.I).split() if word.lower() not in MANY and not word.isdigit())
 
 
 def numbers(words):

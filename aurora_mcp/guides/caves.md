@@ -17,13 +17,16 @@ Several doors of that name? The answer lists them: "millbrook > House at 55, 25"
 - **What for:** bedroom, kitchen, library, jail, taproom, shop, workshop, barracks, storage room, throne room, tomb. It takes ready-made rooms where the tileset has them, all others get their
   furniture by themselves: guide `rooms`.
 - **In it:** a lake, pond or pool, a chasm, pit or lava, "with a bridge", tracks. "over a chasm" makes islands with bridges. In the Underdark also "two ledges" or "flat".
+- **What is where, in the same sentence:** "a keep with six chambers: a guard room, a kitchen; a king on his throne in the last chamber, a chest in each, the third is empty, stairs down in the
+  last one". The guard room and the kitchen are two of the six. "One of them is a prison", "the others are bedrooms" work, too. A chamber with a throne in it becomes the throne room.
+  People and creatures are told with the number of their room, ready for `make_person` and `place`.
 - **How they hang together:** "in a row", "a maze", "loops". Two of three rooms are dead ends, as in the game: treasure, a lair or a prisoner belongs there.
 - **Ways in and out:** "entrance in the south", "stairs down in the north". The way in gets its door. `inside_of` links it.
 - **Another one:** add "plan 2", "plan 3". The same words always give the same plan.
 - What it did not understand it says. Look at the names and numbers of the rooms in the answer: `light` takes the number, `place` the meters.
 
 ## Which room? In the user's own words
-All that puts something somewhere knows them: `make_person`, `make_thing`, `make_sound`, `furnish`, and `place` with next_to.
+All that puts something somewhere knows them: `rooms` of a new area, `make_person`, `make_thing`, `make_sound`, `furnish`, and `place` with next_to.
 - **By order:** "the first chamber", "the third room", "the last one but one", "the last cave". One counts as one comes to them on foot, without stairs and exits.
 - **By size, side or kind:** "the largest hall", "the smallest room", "the northern chamber", "the kitchen", "the second cell". **By number:** "room 3", "rooms 2, 3 and 5".
 - **Several:** "a prisoner in each cell", "two torches in every room": so many in each. "Four guards in the kitchen and the last chamber": two and two. "The first and last room" works, too.

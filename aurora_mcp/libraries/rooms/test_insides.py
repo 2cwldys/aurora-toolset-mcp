@@ -18,9 +18,11 @@ from nwn.types import FileMagic
 import gameplay
 import housing
 import insides
+import interiors
 import jobs
 import land
 import moods
+import phrases
 import plans
 import rooms
 import shelf
@@ -589,6 +591,79 @@ class Insides(unittest.TestCase):
         """The ready-made rooms come last in a plan, and a stove that was asked for in the kitchen had come into the living room"""
         plan, *_ = self.planned("a storage room, a kitchen with a stove, a living room with a bookcase", 12, 12)
         self.assertEqual({kind.about: [role for role, *_ in kind.asks] for kind in plan.shaped.kinds.values() if kind.asks}, {"kitchen": ["stove"], "living room": ["bookcase"]})
+
+    # ---- which room a part of the words is about -----------------------------------------------------------------
+    def test_each_part_of_a_sentence_knows_its_room(self):
+        parts = lambda words: [(one.text, one.place and one.place.room, one.turns) for one in phrases.parted(words, rooms.names_room, lambda part: bool(rooms.WAY_IN.search(part)), rooms.is_layout, rooms.somebody, rooms.crowd, rooms.about_room)][2:]
+        first, second, last, each = "the first chamber", "the second chamber", "the last chamber", "each chamber"
+        for words, those in {
+                "two guards in the last one and three chests": [("two guards in the last chamber", last, False), ("three chests", None, False)],
+                "a throne, a carpet and two statues in the last chamber": [("a throne in the last chamber", last, False), ("a carpet in the last chamber", last, False), ("two statues in the last chamber", last, False)],
+                "the last chamber has an altar and a dragon": [("an altar in the last chamber", last, False), ("a dragon in the last chamber", last, False)],
+                "the last chamber is a prison, the first is empty": [("a prison", last, True), ("empty", first, True)],
+                "the first has a table, the second a chest": [("a table in the first chamber", first, False), ("a chest in the second chamber", second, False)],
+                "two guards in the first, the first has a halberd, the second a sword": [("two guards in the first chamber, the first has a halberd, the second a sword", first, False)],
+                "each with a bed and a bucket": [("a bed in each chamber", each, False), ("a bucket in each chamber", each, False)],
+                "a trap in each of them, loot in the last": [("a trap in each chamber", each, False), ("loot in the last chamber", last, False)],
+                "a chest in each chamber, harder from chamber to chamber, level 3 to 8": [("a chest in each chamber", each, False), ("harder from chamber to chamber", None, False), ("level 3 to 8", None, False)],
+                "the deeper one goes, the harder it gets, a lake": [("the deeper one goes, the harder it gets", None, False), ("a lake", None, False)],
+                "two guards with halberds at the entrance of the first chamber": [("two guards with halberds at the entrance of the first chamber", first, False)],
+                "a guard room at the entrance": [("a guard room at the entrance", None, False)],
+                "in the last chamber a chest, two barrels": [("in the last chamber a chest", last, False), ("two barrels in the last chamber", last, False)]}.items():
+            self.assertEqual(parts(f"a cave with three chambers, {words}"), those, words)
+        self.assertEqual(phrases.in_full("a tavern with three bedrooms with a bed each"), "a tavern with three bedrooms, a bed in each bedroom")
+
+    def test_a_place_in_the_words_is_no_room_more(self):
+        """Each "in the last chamber" had made one more room, and who or what should be there was lost without a word"""
+        for words, many in {"two ogres in the last chamber": 3, "a chest in each chamber": 3, "the last chamber is a prison": 3, "one of them is a prison": 3, "a throne in the largest room, a trap at the entrance of the second": 3,
+                            "a kitchen, a cook in the kitchen": 4, "a cook in the kitchen": 4, "harder from chamber to chamber, level 3 to 8": 3, "each chamber harder than the one before": 3, "a throne room at the end": 4,
+                            "a guard who patrols from the first room to the last": 3}.items():
+            wish = rooms.Wish(f"a cave with three chambers, {words}", CAVE, 200)
+            self.assertEqual(len(wish.rooms), many, words)
+        some = lambda words: [room.get("called") for room in rooms.Wish(words, CAVE, 200).rooms]
+        self.assertEqual(some("a crypt with five chambers: an entrance hall, a guard room, a prison"), ["Entrance hall", "Guard room", "Prison", None, None])  # they are some of the five
+        self.assertEqual(some("a crypt with four chambers, two of them are prisons, another is a kitchen"), ["Prison", "Prison", "Kitchen", None])
+        self.assertGreater(len(some("an old crypt, two cooks in the kitchen")), 2)  # there is more than the kitchen
+        said = rooms.Wish("a cave with three chambers, harder from chamber to chamber, level 3 to 8, loot in the last chamber", CAVE, 200)
+        self.assertEqual(said.unknown, ["harder from chamber to chamber", "level 3 to 8", "loot in the last chamber"])  # whole, for the library whose work it is
+
+    def test_everything_comes_into_the_room_it_was_said_for(self):
+        plan, _, said = self.planned("a crypt with four chambers, a king on his throne in the last chamber, two guards with halberds in the first, a chest and two barrels in the second chamber, a zeppelin in the last one", 14, 14)
+        told, kinds, last = "\n".join(said), plan.shaped.kinds, max(plan.shaped.kinds)
+        order = [n for n in kinds if not kinds[n].ready]
+        self.assertEqual({n: [ask[:2] for ask in kind.asks] for n, kind in kinds.items() if kind.asks}, {order[1]: [("chest", 1), ("barrel", 2)], last: [("throne", 1)]})
+        self.assertEqual((kinds[last].about, kinds[order[1]].about), ("throne room", ""))
+        self.assertIn(f"Nobody is in it yet: a king on his throne in room {last}; two guards with halberds in room {order[0]}.", told)
+        self.assertIn("Not understood: a zeppelin in the last chamber", told)
+        plan, _, said = self.planned("a crypt with four chambers, the first is empty, two chests in each, an altar in the sixth chamber, an ogre in the ninth", 14, 14)
+        order = [n for n, kind in plan.shaped.kinds.items() if not kind.ready]
+        self.assertEqual([(kind.bare, [ask[:2] for ask in kind.asks]) for n, kind in plan.shaped.kinds.items() if n in order], [(n == order[0], [("chest", 2)]) for n in order])
+        self.assertIn("NOT DONE, for there is no such room: an altar in the sixth chamber; an ogre in the ninth chamber. There are 4 rooms", "\n".join(said))
+        self.assertNotIn("Nobody is in it yet", "\n".join(said))
+
+    def test_a_room_lies_where_it_was_asked_for(self):
+        """One plan in ten has the kitchen in the first of ten chambers, one in a thousand all three. Rooms on the same ground trade their places"""
+        for number in range(1, 5):
+            plan, _, said = self.planned(f"a crypt with ten chambers, the first is a kitchen, the second a library, the last a treasury, plan {number}", 20, 20)
+            kinds = [kind.about for kind in plan.shaped.kinds.values() if not kind.ready]
+            self.assertEqual((len(kinds), kinds[0], kinds[1], kinds[-1]), (10, "kitchen", "library", "treasury"), number)
+            self.assertNotIn("NOT where", "\n".join(said))
+            told = "\n".join(self.planned(f"a cave with four chambers, stairs down in the last chamber, plan {number}", 14, 14)[2])
+            last, down = re.search(r"\n(\d+): Floor[^\n]*(?!.*\n\d+: Floor)", told, re.S)[1], re.search(r"\(leads on\): Stairs Down[^\n]*, to ([\d, ]+)", told)[1]
+            self.assertIn(last, down.split(", "), told)
+
+    def test_a_guard_room_makes_way_for_the_king(self):
+        """It was one of the six chambers and happened to be the last one, and the king sat on his throne among the bunks"""
+        for number in range(1, 7):
+            plan, *_ = self.planned(f"a crypt with six chambers: a guard room, a kitchen; a king on his throne in the last chamber, an ogre in the first, plan {number}", 14, 14)
+            kinds = [kind.about for kind in plan.shaped.kinds.values() if not kind.ready]
+            self.assertEqual((kinds[-1], {*kinds[:-1]} - {"", "lair"}), ("throne room", {"guard room", "kitchen"}), number)
+
+    def test_what_is_in_a_room_tells_what_it_is_for(self):
+        for words, called in (("a king on his throne", "throne room"), ("a priest at the altar", "temple"), ("two cooks", "kitchen"), ("a dragon", "lair"), ("four goblins", "den"), ("a bed", "bedroom"), ("two guards", ""), ("a chest", "")):
+            self.assertEqual(interiors.hinted(words), called, words)
+            self.assertIn(interiors.recipe_of(called), (None,) if not called else [recipe for _, recipe in interiors.ROOMS], words)
+        self.assertEqual(interiors.hinted("an altar", natural=True), "")  # in a cave it stands among the rocks, without pews
 
     def test_a_step_that_fails_shows_how_it_is_written(self):
         plan = plans.Plan({}, (), SETS.get)

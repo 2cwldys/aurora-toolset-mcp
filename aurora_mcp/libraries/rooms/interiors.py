@@ -557,17 +557,34 @@ ROOMS = ((r"dining ?(?:halls?|rooms?)|banquet\w*|feast\w*|mess ?halls?|great hal
 VARIED = {"rich": (entrance, study, armory, bedroom, storage, parlor, council), "livingroom": (living_room, bedroom, storage, study, guest_room), "": (entrance, storage, prison, armory, laboratory)}
 
 
+# what stands in a room and who is there tell what it is for, too: (the words, what such a room is called)
+HINTS = ((r"thrones?|kings?|queens?", "throne room"), (r"altars?|priests?|priestess(?:es)?|clerics?|acolytes?", "temple"), (r"stoves?|ovens?|cooks?", "kitchen"), (r"anvils?|forges?|(?:black)?smiths?", "smithy"), (r"coffins?|sarcophag\w+|tombs?|mumm(?:y|ies)", "crypt"),
+         (r"cages?|prisoners?|jailers?", "prison"), (r"bookcases|bookshelves|librarians?|scribes?", "library"), (r"(?:weapon|sword|armou?r|shield) racks", "armory"), (r"inn ?keepers?|bar ?(?:keepers?|tenders?|maids?)", "tavern"),
+         (r"wizards?|mages?|alchemists?|warlocks?|sorcer(?:er|ess)\w*", "laboratory"), (r"merchants?|traders?|shop ?keepers?", "shop"), (r"(?<!flower )beds?", "bedroom"), (r"treasures?|hoard", "treasury"))
+CREATURES = ((r"dragons?|ogres?|trolls?|wolves|wolf|bears?|beasts?|monsters?|spiders?", "lair"), (r"goblins?|kobolds?|orcs?|bandits?|smugglers?", "den"))
+
+
+def hinted(words, natural=False):
+    """What a room is for, by what somebody wants in it: "a king on his throne" -> "throne room", "" if that says nothing. natural: a cave, where only those who live there tell it"""
+    return next((called for said, called in (*CREATURES, *(() if natural else HINTS)) if re.search(rf"\b(?:{said})\b", words)), "")
+
+
 def recipe_of(words):
     """The recipe that these words ask for, or None"""
     return next((recipe for said, recipe in ROOMS if re.search(rf"\b(?:{said})\b", str(words).lower().replace("_", " "))), None)
+
+
+def for_all(goal, without_names=False):
+    """The words for all of a new place, as far as its rooms know them. without_names: without the rooms that have a name of their own"""
+    return next((kind.whole[without_names] for kind in goal.kinds.values() if kind.whole), goal.said)
 
 
 def recipes(goal, name):
     """{number of a room: its recipe or None} for the rooms of a plan that have no furniture of their own: by the words for the room, else by those for the whole place. In the
     camp of goblins they live in the largest cave and keep their things in the next one"""
     grounds, natural = {goal.set.called.get(n, n).lower() for n in goal.set.terrains}, bool(re.search(r"\b(?:caves?|caverns?|mines?|underdark|grotto|beholder)\b", goal.set.title, re.I))
-    out = {n: recipe_of(kind.about) or recipe_of(kind.said) for n, kind in goal.kinds.items() if not kind.ready}
-    whole = recipe_of(name) or recipe_of(goal.said)
+    out = {n: recipe_of(kind.about) or recipe_of(kind.said) for n, kind in goal.kinds.items() if not (kind.ready or kind.bare)}
+    whole = recipe_of(name) or recipe_of(for_all(goal, without_names=True))
     if not goal.set.interior and not natural and whole not in (den, lair):  # a clearing is no parlour: outside only what works there
         sold = {n for n, kind in goal.kinds.items() if re.search(r"\b(?:markets?|bazaars?|(?:market|food|fish|merchants?'?) stalls?|fairs?)\b", f"{kind.about} {kind.said}".lower())}
         out |= dict.fromkeys(sold & out.keys(), market)  # no bookcases on the grass

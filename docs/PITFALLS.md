@@ -56,6 +56,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## On paper, kept results and tests
 - **"No tool may change \\\\.\\nul"** (`paper.py`): on paper nobody could start a program that isn't heard, such as the hidden browser. Windows calls that place `\\.\nul`, and `Path` finds no name
   in it: look at the end of the whole path.
+- **A kept result is red only when another one came before it** (`paper.py`, `test_sculpting.py`): the function that makes a made-up world had also switched off the pictures, and nobody switched them
+  on again. What shall be otherwise as long as a world is open goes into `World(instead=((module, "name", what), ...))`. The test makes them in the other order than `kept.py check`, so that such a
+  thing shows.
 - **A kept result can't be made, and alone it is green**: the branch was changed while the check ran, by a merge or by putting commits together. Wait for the check, or let it run on a copy of the
   commit as the harness does.
 - **`'Module' object has no attribute`, and not what really went wrong** (`paper.py`): what stands there for the toolset lacked something that is only asked for after a refusal. Give it that, then
@@ -142,6 +145,16 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"The first is a kitchen, the last a treasury" hardly ever comes out in a plan with ten rooms** (`rooms.py`): which one is the last is known only when all passages are there, and one plan in ninety
+  has both by chance. Rooms on the same ground trade their places (`Draft.trade`), and stairs count when the plans are compared. If no plan has it, that is told.
+- **An altar in the last chamber makes a temple of the whole keep** (`interiors.py`): what the rooms without a name are was read from all of the words. Now only what is said about the whole place
+  counts there (`Kind.whole`), and what is said about one room tells what that one is (`HINTS`): with a throne it is the throne room.
+- **"Two guards in the last chamber" makes one more chamber, and no guards** (`rooms.py`): every word for a room counted as a room to be built, also in "in each chamber", "in the kitchen" and "from
+  chamber to chamber", and what should be there was lost without a word. `phrases.py` first says which room a part is about, and what nobody can place is told. Tests:
+  `test_a_place_in_the_words_is_no_room_more`, `test_everything_comes_into_the_room_it_was_said_for`.
+- **What one sentence set is gone after the next** (`grading.py`, `rising.py`): the last chamber was made for level 8, and "one more trap in each room", without a level, made it as easy as the others
+  again. What a sentence decides about a part of an area is written down with the area, and a later sentence that doesn't speak of it keeps it.
+- **"More dangerous" doubled the loot** (`grading.py`): "more" was read as "more loot", whatever stood behind it. A word that only says how much belongs to the word behind it: read both together.
 - **Half of a long wish is missing, and nobody says so** (`demands.py`): a wish of three sentences holds thirty demands, and a small model kept those of the first. `demands.heard` takes them from the wish
   itself, only in the user's words, and what no library understands stays in the list as open. Test: `test_what_no_library_hears_stays_in_the_list`.
 - **A second wish in the same sentence is lost** (`grading.py`, `snares.py`): "fit for level 5, but the last chamber for level 8" gave all of it one level, "fit for level 5 and put two traps in the
@@ -197,6 +210,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **What one tool can't use is lost, although another could** (`aurora_mcp.py`): loot in the words for a hall was only named as not understood. A library says with `takes` what is its own; `test_what_the_engine_cannot_use_goes_to_this_library`.
 
 ## People and their things
+- **"KeyError: ''" or "StopIteration" for every person in a module with tables of its own** (`people.py`): no row of its classes had a name, and a pattern made of no words fits everywhere; or its item
+  palette had no plain clothes, and `next()` had nothing to give. What comes from somebody's own files can be empty: `(?!)` is a pattern that finds nothing, and `next(..., None)` is asked about.
 - **"Fifteen soldiers" became a single one** (`naming.py`, `people.py`): numbers in words ended at ten or twelve, and an unknown one was taken for a part of the name. They go to twenty now; people of one
   sentence are twelve at most. Tests: `test_numbers_in_words_go_to_twenty`, `test_things.py`.
 - **Who sleeps in one room and works in another only sleeps** (`doing.py`): what counts most was taken, and the other room forgotten. With two places it is meant for the night and for the day.
@@ -319,6 +334,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **`No module named 'harness'`, and the file lies right beside it** (`all_tests.py`): the bundled Python looks into `aurora_mcp` by itself, but not into the folder of the program that it runs. The
   tests had only imported that program, which works, and `test.cmd` stopped at once. A program says its own folder to `sys.path` before it imports a neighbor; the workflow harness names each that
   doesn't.
+- **Two branches are green, and what they make together is red** (`studio.py`, `test_rehearsal.py`): one brought the rule that whoever makes something asks for free names with `hakbox.all_names`, the
+  other a new maker that still asked the disk. No conflict told of it. After a merge the tests of BOTH sides run on what came out, above all those that look at every file.
 - **The tests grow into the time limit of their job** (`all_tests.py`): one file after the other took 13 of 15 minutes. They run side by side now, as many as the computer has room for. A test may
   therefore lean on nothing that another file does at the same time: no fixed port, no file in this folder, no fixed wait.
 - **A job waits for ever for somebody else's server** (`checks.yml`): the packages of Wine never came, and the whole job stood still for its 25 minutes. A step that loads something has a limit of its

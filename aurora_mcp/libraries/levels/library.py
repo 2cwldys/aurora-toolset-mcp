@@ -2,7 +2,9 @@
 import re
 
 import grading
+import rising
 import roomsense
+import yardstick
 from module_check import load_gff
 from shelf import Library, bench
 
@@ -41,27 +43,34 @@ here = Library(__file__, "1.0", "areas that fit a level: how hard the fights are
 
 
 def for_the_level(pieces, where):
-    """Loot and traps that somebody spoke of while the area was made"""
-    if all(re.search(r"\b(?:loot|treasures?|trap(?:s|ped)?)\b", piece, re.I) and not grading.understood(piece).asks for piece in pieces):
-        return {"area": where["area"], "what": ", ".join(pieces)}
+    """Loot, traps and levels that somebody spoke of while the area was made: "a trap in each chamber", "harder from chamber to chamber", "for level 5" """
+    lies = lambda piece: re.search(r"\b(?:loot|treasures?|trap(?:s|ped)?)\b", piece, re.I)
+    rises = lambda piece: where.tool in ("new_area", "shape_terrain") and (yardstick.levels_in(piece) or rising.BIT in rising.stepwise(piece))  # in the words for a person it is their level
+    if all((lies(piece) or rises(piece)) and not grading.ASKS.search(piece) for piece in pieces):
+        what = ", ".join(pieces)
+        room = f" in {where.room}" if where.room and not roomsense.place_in(what) else ""
+        return {"area": where["area"], "what": f"{'make this fit, ' if grading.only_looks(what) else ''}{what}{room}"}
 
 
-@here.tool(whole=True, takes=for_the_level, adds=True, doing="Measures {area} and what lies in it", looks=lambda given: grading.understood(given.get("what") or "").asks)
+@here.tool(whole=True, takes=for_the_level, adds=True, doing="Measures {area} and what lies in it", looks=lambda given: grading.only_looks(given.get("what") or ""))
 def grade(area: str, what: str = "how hard is it?") -> str:
-    """Make an area or some of its rooms fit a level, or tell how hard it is: "make this fit for a level 5 party of four, but the last chamber for level 8", "better loot, the chest at the back is
-    the best one", "fill the chests again after 20 minutes", "three traps in the first chamber and one on the chest, no gas", "how hard is it?". "leave the altar as it is"."""
+    """Make an area or some of its rooms fit a level, or tell how hard it is: "make this fit for a level 5 party of four, but the last chamber for level 8", "harder from chamber to chamber, level
+    3 to 8", "better loot, the chest at the back is the best one", "fill the chests again after 20 minutes", "three traps in the first chamber and one on the chest, no gas", "how hard is it?".
+    "leave the altar as it is"."""
     now, lost, those = bench.now(), [], []
-    what, there = bench.rooms_named(what, area, lost=lost, told=those, anywhere=True)
+    what, there = bench.rooms_named(rising.stepwise(what), area, lost=lost, told=those, anywhere=True)
     if not there:
         return f"NOT DONE, nothing was changed. {' '.join(lost)}"
-    every = {}
-    if roomsense.NUMBERS.search(what):
-        every = {n: tiles for n, (tiles, _) in bench.jobs().indoors(bench.jobs().area(area)).items()}
-    if grading.understood(what).asks:
-        return "\n".join(grading.measured(area, what, now.check.files(), bench.module_haks(), every=every) + those)
+    every, order, files = {}, (), now.check.files()
+    if roomsense.NUMBERS.search(what) or rising.BIT in what or rising.KEPT.encode() in files.get(f"{grading.area_called(area, files)[0]}.git", b""):
+        work = bench.jobs()
+        rooms = work.indoors(work.area(area))
+        every, order = {n: tiles for n, (tiles, _) in rooms.items()}, work.in_order(work.area(area), rooms) if rooms else ()
+    if grading.only_looks(what):
+        return "\n".join(grading.measured(area, what, files, bench.module_haks(), every=every, order=order) + those)
     work = bench.jobs()
     plan = work.plan()  # which saves what the user has open
-    changed, scripts, said = grading.graded(area, what, plan.drv.check.files(), bench.module_haks(), bench.seen_first(), ground=work.ground, entry=plan.entry, every=every)
+    changed, scripts, said = grading.graded(area, what, plan.drv.check.files(), bench.module_haks(), bench.seen_first(), ground=work.ground, entry=plan.entry, every=every, order=order)
     said += those
     if scripts and (failed := bench.scripts_made(scripts)):
         return f"NOT DONE, nothing in the area was changed: {'; '.join(failed)}"

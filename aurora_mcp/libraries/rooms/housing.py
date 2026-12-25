@@ -80,18 +80,20 @@ def furnished(plan, area, goal):
     """Furniture into the rooms of a plan, each in the way its words ask for. Ready-made ones have their own. -> [what is told about each]"""
     name, mood, kept, store = plan.shown(area), goal.mood or "", plan.drv.check.kept, furniture.Store(plan.haks(), plan.drv.check.kept)
     recipes = interiors.recipes(goal, name)
+    recipes |= {n: False for n, kind in goal.kinds.items() if kind.asks and n not in recipes}  # nothing but what was named: the room is ready-made, or shall stay empty else
     plan.bared(area, goal, set().union(*(goal.rooms[n] for n in recipes)))
-    if not recipes or rooms.EMPTY.search(goal.said.lower().replace("without", "no")):
+    if not recipes:
         return []
     doors = [spot_of(door)[:2] for door in load_gff(kept[f"{area}.git"])[0].get("Door List", [])]
     first = goal.way_in and tuple((sum(v) / len(goal.way_in) + 0.5) * TILE for v in zip(*goal.way_in))
     ground, out = walk.Walk(kept[f"{area}.are"], goal.set, plan.haks()), []
-    for n, recipe in recipes.items():
-        if made := interiors.furnish(ground, goal.rooms[n], doors, goal.kinds[n].said, name, f"{goal.said} {mood}", store, first or None, asks=goal.kinds[n].asks, recipe=recipe):
+    for n, recipe in sorted(recipes.items(), key=lambda one: one[0]):
+        if made := interiors.furnish(ground, goal.rooms[n], doors, goal.kinds[n].said, name, f"{interiors.for_all(goal)} {mood}", store, first or None, asks=goal.kinds[n].asks, recipe=recipe):
             plan.layouts[area, n] = made
             kept[f"{area}.git"] = placed.written(kept[f"{area}.git"], [thing.told() for thing in made.new], store)
             left = ", ".join(placed.counted(role, many) for role, many, _ in made.missing)
-            out.append(f"Room {n} is furnished as {placed.article(made.kind)}, {made.style}: {placed.in_words(made.new)}" + (f". NO ROOM was left for {left}" if left else "") + f". Spots: {placed.spots(made)}")
+            what = f"is furnished as {placed.article(made.kind)}, {made.style}" if recipe else "has what was named for it"
+            out.append(f"Room {n} {what}: {placed.in_words(made.new) or 'nothing'}" + (f". NO ROOM was left for {left}" if left else "") + f". Spots: {placed.spots(made)}")
     return out
 
 

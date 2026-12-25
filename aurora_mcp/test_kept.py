@@ -206,6 +206,17 @@ class OnPaper(unittest.TestCase):
             with self.assertRaisesRegex(ToolError, "No area is called 'Nowhere'"):
                 module.call("furnish", area="Nowhere", what="a chest")
 
+    def test_what_a_world_puts_in_the_place_of_something_is_gone_with_it(self):
+        """A made-up Blender drew no pictures, and because the function that makes its world said so for good, the next kept result had lost its picture"""
+        before, quiet = terrain.found_file, lambda *_: None
+        with paper.opened(world()._replace(instead=((terrain, "found_file", quiet),))):
+            self.assertIs(terrain.found_file, quiet)
+        self.assertIs(terrain.found_file, before)
+        for library in kept.libraries():  # whoever makes a World changes nothing by that
+            for path in sorted((kept.HERE / "libraries" / library).glob("test_*.py")):
+                for found in re.finditer(r"(?ms)^def world\(.*?(?=^\S)", path.read_text("utf-8")):
+                    self.assertNotRegex(found[0], r"(?m)^    \w+\.\w+(?: = \w+\.\w+)* = ", f"{path.name}: put that into World(instead=...)")
+
     def test_nothing_of_it_stays(self):
         """Another game, another module, other folders: afterwards the program knows nothing of it, also after a fault"""
         givers = shelf.HOOKS["shelf.GIVERS"]

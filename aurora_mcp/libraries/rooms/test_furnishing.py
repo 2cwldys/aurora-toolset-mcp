@@ -322,7 +322,7 @@ class Furnishing(unittest.TestCase):
     def test_a_market_has_tables_with_goods(self):
         """"A market" outdoors became a shop, with bookcases on the grass"""
         green = SimpleNamespace(set=SimpleNamespace(interior=False, called={}, terrains=("Grass",), title="Rural"), rooms={1: {(0, 0)}, 2: {(1, 0)}}, said="a village",
-                                kinds={1: SimpleNamespace(about="", said="a market square with three stalls", ready=False), 2: SimpleNamespace(about="", said="a stable", ready=False)})
+                                kinds={1: rooms.Kind("a market square with three stalls"), 2: rooms.Kind("a stable")})
         self.assertEqual(interiors.recipes(green, "Mill"), {1: interiors.market, 2: interiors.stable})
         plan, area, _ = self.planned("a large hall")
         tiles, store = plan.shaped.rooms[self.largest(plan)], furniture.Store()

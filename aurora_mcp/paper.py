@@ -64,6 +64,7 @@ class World(NamedTuple):
     others: dict = {}  # {name: {name: bytes}} of the user's other modules
     programs: dict = {}  # {the name it has in turns.run: ((the folders of this project that say it is installed), stand-in)}: a program beside the server, such as the texture upscaler. stand-in(command) -> what it prints
     beside: dict = {}  # {path in this project: bytes}: what somebody may fetch to lie beside the server, such as submodules/NWNEEGameData/nwscript/game/NAME.nss. Nothing else is there
+    instead: tuple = ()  # ((a module, a name in it, what stands there as long as this world is open), ...). Never set such a thing in the function that makes a World: it would stay for all that comes later
 
     def with_files(self, more):
         """Another game, like this one but for these files. Never write into files: the next test gets the same World"""
@@ -533,6 +534,8 @@ def opened(world=None, module=None, looks_first=False):
         everywhere(turns.game, lambda: "")  # whatever else runs on this computer, and what its owner does there, is nothing to a module on paper
         everywhere(browser.in_the_way, lambda: "")
         if world:
+            for where, name_, what in world.instead:
+                setattr(where, name_, what)
             everywhere(palette.game_text, lambda number: world.texts.get(int(number), ""))
             standing_in(world)
         path = home / "modules" / "on_paper.mod"

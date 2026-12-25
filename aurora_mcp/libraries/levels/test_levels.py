@@ -20,6 +20,7 @@ from creatures import text as in_words
 
 import grading
 import hoard
+import rising
 import snares
 import ways
 import yardstick
@@ -71,7 +72,7 @@ def keep():
     """For kept results: the keep of the small game, whose rooms are furnished, with the tables and the things of this one, and with chests that can be opened"""
     import test_smallgame
     small = test_smallgame.world()
-    own = {name: data for name, data in world().files.items() if name.endswith((".2da", ".nss", ".uti")) and name != "surfacemat.2da" or name == "itempalstd.itp"}
+    own = {name: data for name, data in world().files.items() if name.endswith((".2da", ".nss", ".uti")) and name not in ("surfacemat.2da", "classes.2da") or name == "itempalstd.itp"}
     boxes = {}
     for name in ("plc_chest1.utp", "plc_barrel.utp"):
         fields = load_gff(small.files[name])[0]
@@ -100,10 +101,10 @@ def encounter(name, *crs):
 class Made(unittest.TestCase):
     """An area in a made-up module of a made-up game"""
     def setUp(self):
-        self.game, self.ground, self.every = dict(GAME), None, {}
+        self.game, self.ground, self.every, self.order = dict(GAME), None, {}, ()
         self.yard = yardstick.Yard(get=self.game.get)
         self.root = gff.Struct(nothing, **{name: gff.List([]) for name in ("Creature List", "Placeable List", "Door List", "TriggerList", "Encounter List")})
-        self.files = {"mine.are": base.as_gff(gff.Struct(nothing, Name=text("Old Mine"), Tag=gff.CExoString("mine")), b"ARE ")}
+        self.files = {"mine.are": base.as_gff(gff.Struct(nothing, Name=text("Old Mine"), Tag=gff.CExoString("mine"), Width=gff.Int(3), Height=gff.Int(3)), b"ARE ")}
 
     def saved(self):
         return self.files | {"mine.git": base.as_gff(self.root, b"GIT ")}
@@ -111,14 +112,15 @@ class Made(unittest.TestCase):
     def grade(self, what, seen_first=True):
         """As the tool does it, and the user says yes. What changes is saved"""
         with mock.patch.object(grading, "there", lambda *_: False):
-            changed, scripts, said = grading.graded("Old Mine", what, self.saved(), (), seen_first, self.yard, ITEMS, (lambda code: self.ground) if self.ground else None, CREATURES, every=self.every)
+            changed, scripts, said = grading.graded("Old Mine", rising.stepwise(what), self.saved(), (), seen_first, self.yard, ITEMS, (lambda code: self.ground) if self.ground else None, CREATURES, every=self.every,
+                                                    order=self.order)
         if changed:
             self.root = load_gff(changed["mine.git"])[0]
         self.scripts = scripts
         return "\n".join(said)
 
     def told(self, what="how hard is it?"):
-        return "\n".join(grading.measured("Old Mine", what, self.saved(), (), self.yard, self.every))
+        return "\n".join(grading.measured("Old Mine", rising.stepwise(what), self.saved(), (), self.yard, self.every, self.order))
 
 
 class Measures(Made):
@@ -149,6 +151,31 @@ class Sentences(unittest.TestCase):
             self.assertEqual(grading.understood(said)[:3], (level, party, asks), said)
         with self.assertRaisesRegex(ValueError, "Levels go from 1 to 40, not 99"):
             grading.understood("level 99")
+
+    def test_words_for_a_level_that_rises(self):
+        six = (1, 2, 3, 4, 5, 6)
+        for said, wanted in (("make this harder from chamber to chamber, level 3 to 8", {0: 3, 5: 8}), ("each room harder than the one before, from level 3 to level 8", {0: 3, 5: 8}),
+                             ("it shall get harder with every room, level 3-8", {0: 3, 5: 8}), ("the deeper one goes the harder it gets, level 3 to 8", {0: 3, 5: 8}), ("harder towards the end, level 3 to 8", {0: 3, 5: 8}),
+                             ("from level 3 at the entrance to level 8 in room 6", {0: 3, 5: 8}), ("rising from level 3 to level 8", {0: 3, 5: 8}), ("gradually harder, level 3 to 8", {0: 3, 5: 8}),
+                             ("easier from room to room, level 3 to 8", {0: 8, 5: 3}), ("harder from room to room, level 3 in room 1, level 5 in room 3 and level 10 in room 6", {0: 3, 2: 5, 5: 10}),
+                             ("harder from room to room, room 1 is for level 3, room 6 for level 8", {0: 3, 5: 8}), ("harder from room to room up to level 8", {0: 4, 5: 8}),
+                             ("harder from room to room, starting at level 3", {0: 3, 5: 6}), ("harder from room to room, for level 5", {0: 4, 5: 7}), ("harder room by room", {0: 3, 5: 6})):
+            rise = rising.read(rising.stepwise(said), six, 4)
+            self.assertEqual(rise.at, wanted, said)
+            self.assertEqual(bool(rise.told), len(yardstick.levels_in(said)) < 2, said)
+            self.assertNotRegex(rise.rest, r"\d|level|bit by bit", said)
+        for said, rest in (("make this harder from room to room, level 3 to 8, and two traps in room 5", "make this harder, and two traps in room 5"),
+                           ("better loot from room to room, from level 3 at the entrance to level 8 in room 6, and no gas", "better loot, and no gas"),
+                           ("two chests in room 2, harder from room to room, level 3 to 8", "two chests in room 2, harder")):
+            self.assertEqual(rising.read(rising.stepwise(said), six).rest, rest)
+        for said in ("a trap in each room, level 5", "make this for level 3 to 8", "two traps in each chamber and better loot", "make the last chamber harder", "this for level 5, but room 6 for level 8",
+                     "better loot in every room", "a patrol that goes from the first to the last chamber"):
+            self.assertIsNone(rising.read(rising.stepwise(said), six), said)
+        with self.assertRaisesRegex(ValueError, "from which level to which"):
+            rising.read(rising.stepwise("harder from room to room"), six)
+        self.assertEqual(rising.spread({0: 3, 5: 8}, 6), [3, 4, 5, 6, 7, 8])
+        self.assertEqual(rising.spread({0: 3, 2: 5, 5: 10}, 6), [3, 4, 5, 7, 8, 10])
+        self.assertEqual([grading.understood(f"make this {how}, level 5").rich for how in ("more dangerous", "richer", "less difficult", "poorer")], [0, 1, 0, -1])
 
     def test_a_local_model_gets_the_tool_for_such_wishes(self):
         words = re.compile(base.aurora_mcp.shelf.SHELF["levels"].words, re.I)
@@ -399,7 +426,7 @@ class Rooms(Traps):
     def setUp(self):
         super().setUp()
         self.files |= {f"{code}.uti": item(name, price) for code, name, _, price, _ in ITEMS}
-        self.every = {1: {(0, 0), (0, 1), (0, 2)}, 2: {(1, 1)}, 3: {(2, 0), (2, 1), (2, 2)}}
+        self.every, self.order = {1: {(0, 0), (0, 1), (0, 2)}, 2: {(1, 1)}, 3: {(2, 0), (2, 1), (2, 2)}}, (1, 2, 3)
         self.root["Placeable List"].append(chest("Strongbox", 28.0, 5.0))
 
     def kinds(self):
@@ -493,6 +520,45 @@ class Rooms(Traps):
         self.assertEqual(({levels[0], levels[1]}, {level for _, level in self.kinds().values()}), ({"5"}, {"5", "8"}))
         self.grade("remove the fire trap and the gas trap, level 5")
         self.assertEqual(self.spots(), [])
+
+    def test_harder_from_room_to_room(self):
+        said = self.grade("make this harder from room to room, level 3 to 8, and a trap in room 1+2+3")
+        self.assertIn("Old Mine, by parts: room 1 level 3, room 2 level 6, room 3 level 8.", said)
+        self.assertEqual({name: level for name, (_, level) in self.kinds().items()}, {"Barrel": "3", "Chest": "8", "Strongbox": "8"})
+        self.assertEqual([kind for kind, _ in self.kinds().values()].count("best"), 1, "each room had a best one of its own")
+        self.assertEqual({int(yardstick.spot(one)[0] // 10): hoard.variable(one, "AU_TRAP") for one in self.root["TriggerList"]}, {0: "3", 1: "6", 2: "8"})
+        self.assertIn("Nothing to change in the chests of room 2.", self.grade("fill the chests, a trap in room 1+2+3"))  # nobody named a level, so each room keeps its own
+        self.grade("fill the chests again after 10 minutes")
+        self.assertEqual({(name, level) for name, (_, level) in self.kinds().items()}, {("Barrel", "3"), ("Chest", "8"), ("Strongbox", "8")})
+        self.grade("better loot in room 3")
+        self.assertEqual(self.kinds()["Chest"][1], "8")
+        told = self.told("how hard is it?")
+        self.assertIn("Old Mine, room 1: nobody there fights the player. Measured for 4 players of level 3", told)
+        self.assertIn("Old Mine, room 3: nobody there fights the player. Measured for 4 players of level 8", told)
+        self.grade("make this for level 5")
+        self.assertEqual(({level for _, level in self.kinds().values()}, hoard.variable(self.root, rising.KEPT)), ({"5"}, ""))
+
+    def test_a_room_keeps_its_level_when_nobody_names_one(self):
+        """The last chamber was made for level 8, and one more wish for the whole mine, without a level, made it as easy as the rest"""
+        self.grade("this for level 5, but room 3 for level 8")
+        self.grade("fill the chests again after 10 minutes")
+        self.assertEqual({name: level for name, (_, level) in self.kinds().items()}, {"Barrel": "5", "Chest": "8", "Strongbox": "8"})
+        self.grade("two traps in room 3")
+        self.assertEqual({hoard.variable(one, "AU_TRAP") for one in self.root["TriggerList"] if yardstick.spot(one)[0] > 20}, {"8"})
+
+    def test_outside_it_goes_by_how_far_one_walks(self):
+        self.every, self.order = {}, ()
+        said = self.grade("harder towards the end, level 3 to 8")
+        self.assertRegex(said, r"Old Mine, by parts: up to \d+ m from where people come in level 3, .*farther than \d+ m level 8\.")
+        levels = {name: int(level) for name, (_, level) in self.kinds().items()}
+        self.assertTrue(3 <= levels["Barrel"] < levels["Chest"] <= levels["Strongbox"] == 8, levels)
+        self.grade("fill the chests again after 10 minutes")
+        self.assertEqual({name: int(level) for name, (_, level) in self.kinds().items()}, levels)
+
+    def test_how_hard_it_is_from_room_to_room(self):
+        self.root["Creature List"] = gff.List([monster("Rat", 1, x=5.0, y=15.0), monster("Ogre", 7, x=25.0, y=15.0)])
+        told = self.told("how hard is it from room to room?")
+        self.assertRegex(told, r"(?s)room 1: its fights suit 4 players of level 1\..*room 3: its fights suit 4 players of level 7\..*Nobody fights the player in room 2\.")
 
     def test_how_hard_one_room_is(self):
         self.root["Creature List"] = gff.List([monster("Rat", 1, x=5.0, y=15.0), monster("Ogre", 7, x=25.0, y=15.0)])
@@ -726,6 +792,17 @@ class TooEarly(unittest.TestCase):
                     self.assertEqual([name for name, _ in aurora_mcp.wish.steps if name != "grade"], ["new_area", "place"])
                     made = module.yes()[0]
                     self.assertNotIn("loot for level 5;", made)
+
+    def test_which_words_are_for_this_library(self):
+        """A level in the words for a place is about the place. In those for a person it is theirs"""
+        library = aurora_mcp.shelf.SHELF["levels"]
+        takes = library.tools[0].takes
+        hall, person, room = (aurora_mcp.belongs(name, {"name": "Hall", "area": "Hall", "where": "last chamber"}) for name in ("new_area", "make_person", "furnish"))
+        for pieces, where, what in ((["for level 5"], hall, "make this fit, for level 5"), (["harder from chamber to chamber", "level 3 to 8"], hall, "harder from chamber to chamber, level 3 to 8"), (["loot", "a trap in each chamber"], hall, "loot, a trap in each chamber"),
+                                    (["for level 5"], person, None), (["harder from chamber to chamber"], person, None), (["loot for level 5"], room, "loot for level 5 in the last chamber"), (["a trap in the first room"], room, "a trap in the first room"),
+                                    (["a duck"], hall, None), (["loot", "a duck"], hall, None), (["how hard is the loot"], hall, None)):
+            with self.subTest(pieces):
+                self.assertEqual((takes(pieces, where) or {}).get("what"), what)
 
     def test_nothing_is_made_where_the_words_are_not_clear(self):
         with self.small() as module:
