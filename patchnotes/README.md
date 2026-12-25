@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 126 | 2026-12-25 | [Horns on a real head](0126-horns-on-a-real-head.md) |
+| 125 | 2026-12-25 | [Flat light is seen](0125-flat-light-is-seen.md) |
 | 124 | 2026-12-25 | [A clear no from the preview](0124-a-clear-no-from-the-preview.md) |
 | 123 | 2026-12-25 | [Mistakes are made only once](0123-mistakes-are-made-only-once.md) |
 | 122 | 2026-12-25 | [What local models have proven](0122-what-local-models-have-proven.md) |
