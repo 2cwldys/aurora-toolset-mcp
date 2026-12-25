@@ -1,0 +1,56 @@
+# Two areas of another module with all that hangs on them, beside somebody who has the same name here
+world: test_bringing.world
+call: store(do="add", what="Chapter9")
+call: store(do="bring", what="Chapter9 > Old Mill, Mill Cellar")
+call: place(area="Old Mill", things=[{"kind": "creature", "what": "bob", "x": 25, "y": 25}])
+also: shown first, and made after a yes
+shows: life jobs.FINISHES
+accepted: after update 176, 2026-12-25, be9b5729: the first one
+---
+said 1
+  - In the store: Chapter9, 9 KB: 4 doors, 3 areas, 3 scripts, 2 creatures, 2 placeables, 1 module, 1 journal.
+said 2
+  - From Chapter9, with all that hangs on it: 11 files. creature: bo2; talk: bob_talk; scripts: inc_mill, mill_enter, mill_next; areas: mill, cellar.
+  - This module has others of the same name, so these are called: bob now bo2.
+  - Whoever made Chapter9 is its author: before the module is given to others, the user asks them, if it is not their own.
+  - Factions that this module doesn't have: Millers became Defender.
+  - These lead nowhere now, for what lies behind them stayed there: MILL_DOOR in Old Mill (it led to YARD_GATE). link_areas gives them another end, or bring that area in the same call.
+  - LOOK, scripts look for things that stayed there: mill_enter for WELL in Yard.
+  - The journal doesn't come along. It speaks of the entries mill (The broken mill): make them in the Journal Editor.
+  - Players begin in Old Mill at 15.0, 15.0, looking north
+  - 1 door in Old Mill leads nowhere yet, so it is locked and says "Barred from the other side.": MILL_DOOR at (15.0, 15.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 3
+  - OK: creature Bobby at (25, 25) m
+module
+  au_barred.nss: as in libraries/life/scripts
+  bo2.utc: Conversation bob_talk, FactionID 4, FirstName "Bob"
+  bob_talk.dlg
+  cellar.are: "Mill Cellar", tileset ttx01, 3 x 3 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
+    tiles, north on top: number/turns^height
+      | 0/1 0/3 0/2
+      | 0/1 0/0 0/0
+      | 0/3 0/1 0/0
+    lights: a is 0 0 0 0
+  cellar.git
+    door CELLAR_UP: at 15.0 15.0, 0°, LinkedTo HATCH, Tag CELLAR_UP
+  inc_mill.nss: 1 lines
+    | const string NEXT = "mill_next";
+  mill.are: "Old Mill", tileset ttx01, 3 x 3 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, OnEnter mill_enter, SunAmbientColor x643232, SunDiffuseColor xffffff
+    tiles, north on top: number/turns^height
+      | 0/0 0/1 0/0
+      | 0/0 0/0 0/2
+      | 0/3 0/0 0/0
+    lights: a is 0 0 0 0
+  mill.git
+    creature bo2: at 12.0 9.0, 0°, Tag BOB
+    creature bob: at 25.0 25.0, 0°
+    door HATCH: at 15.0 15.0, 0°, LinkedTo CELLAR_UP, LinkedToFlags 1, Tag HATCH
+    door MILL_DOOR: at 15.0 15.0, 0°, FactionID 4, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1, Tag MILL_DOOR
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable BARREL: at 15.0 15.0, 0°, Appearance 1, Tag BARREL
+  mill_enter.nss: 2 lines
+    | #include "inc_mill"
+    | void main() { ExecuteScript(NEXT, OBJECT_SELF); CreateObject(OBJECT_TYPE_CREATURE, "bo2", l); object o = GetObjectByTag("WELL"); AddJournalQuestEntry("mill", 1, o); }
+  mill_next.nss: 1 lines
+    | void main() {}
+  module.ifo: Mod_Entry_Area mill, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 15.00, Mod_Entry_Y 15.00

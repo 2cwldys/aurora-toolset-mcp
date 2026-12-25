@@ -43,6 +43,48 @@ USUAL = [(name, NONE) for name in ("PC", "Hostile", "Commoner", "Merchant", "Def
 ENTER = '// "bob" in a comment stays\r\n#include "inc_mill"\r\nvoid main() { ExecuteScript(NEXT, OBJECT_SELF); CreateObject(OBJECT_TYPE_CREATURE, "Bob", l); object o = GetObjectByTag("WELL"); AddJournalQuestEntry("mill", 1, o); }'
 
 
+def theirs():
+    """A module with a mill, its cellar and a yard, and a miller who belongs to a faction of theirs"""
+    door = standing("MILL_DOOR", LinkedTo=gff.CExoString("YARD_GATE"), LinkedToFlags=gff.Byte(1), FactionID=gff.Dword(5))
+    cellar = standing("HATCH", LinkedTo=gff.CExoString("CELLAR_UP"), LinkedToFlags=gff.Byte(1))
+    bob = standing("BOB", TemplateResRef=gff.ResRef("bob"), FactionID=gff.Word(5), Conversation=gff.ResRef("bob_talk"))
+    return {
+        "module.ifo": file("IFO", Mod_HakList=gff.List([gff.Struct(8, Mod_Hak=gff.CExoString("their_things"))])),
+        "repute.fac": sides(*USUAL, ("Millers", 4)),
+        "module.jrl": file("JRL", Categories=gff.List([gff.Struct(0, Tag=gff.CExoString("mill"), Name=text("The broken mill"))])),
+        "mill.are": file("ARE", Name=text("Old Mill"), Tag=gff.CExoString("mill"), Tileset=gff.ResRef("ttx01"), Width=gff.Int(2), Height=gff.Int(2), OnEnter=gff.ResRef("mill_enter")),
+        "mill.git": file("GIT", **{"Creature List": gff.List([bob]), "Door List": gff.List([door, cellar]), "Placeable List": gff.List([standing("BARREL", Appearance=gff.Dword(1))])}),
+        "cellar.are": file("ARE", Name=text("Mill Cellar"), Tileset=gff.ResRef("ttx01")),
+        "cellar.git": file("GIT", **{"Door List": gff.List([standing("CELLAR_UP", LinkedTo=gff.CExoString("HATCH"))])}),
+        "yard.are": file("ARE", Name=text("Yard"), Tileset=gff.ResRef("ttx01")),
+        "yard.git": file("GIT", **{"Door List": gff.List([standing("YARD_GATE")]), "Placeable List": gff.List([standing("WELL")])}),
+        "mill_enter.nss": ENTER.encode(), "mill_enter.ncs": compiled("mill_next", "Bob", "WELL"), "inc_mill.nss": b'const string NEXT = "mill_next";', "mill_next.nss": b"void main() {}", "mill_next.ncs": compiled(),
+        "bob.utc": file("UTC", FirstName=text("Bob"), TemplateResRef=gff.ResRef("bob"), Conversation=gff.ResRef("bob_talk"), FactionID=gff.Word(5), Comment=gff.CExoString("a miller")),
+        "bob_talk.dlg": file("DLG", EntryList=gff.List([gff.Struct(0, Text=text("Hello"), Script=gff.ResRef("mill_next"))])),
+    }
+
+
+def world():
+    """For a kept result: that module beside the open one, which has a Bob of its own"""
+    import paper
+    import plans
+    from terrain import Tileset
+    from test_kept import MEADOW
+    ground, made = Tileset(MEADOW.encode()), theirs()
+    ground.file, ground.title, ground.haks, ground.usual["default"], ground.entries = "ttx01", "Meadow", (), "Grass", []
+    plan = plans.Plan({}, (), lambda name: ground)
+    for name in ("Old Mill", "Mill Cellar", "Yard"):
+        area, code = plan.new_area(name, ground, 3, 3), name.split()[-1].lower()
+        fields, kind = load_gff(plan.drv.check.files()[f"{area}.are"])
+        if code == "mill":
+            fields["OnEnter"] = gff.ResRef("mill_enter")
+        things = load_gff(made[f"{code}.git"])[0]
+        for one in (one for rows in things.values() if isinstance(rows, list) for one in rows):
+            one |= {"XPosition": gff.Float(12), "YPosition": gff.Float(9)} if str(one["Tag"]) == "BOB" else {"X": gff.Float(15), "Y": gff.Float(15)}
+        made |= {f"{code}.are": packed(fields, kind), f"{code}.git": packed(things, load_gff(made[f"{code}.git"])[1])}
+    return paper.World({**TABLES, "ttx01.set": MEADOW.encode()}, module={"bob.utc": file("UTC", FirstName=text("Bobby"), TemplateResRef=gff.ResRef("bob"))}, others={"Chapter9": made})
+
+
 class Brings(unittest.TestCase):
     def setUp(self):
         self.dir = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
@@ -54,23 +96,7 @@ class Brings(unittest.TestCase):
         self.enterContext(mock.patch.multiple(rulebook, base=lambda: TABLES, shipped=lambda: TABLES))
         self.enterContext(mock.patch.object(bringing.tilebook, "base", lambda: {"nw_gam2.utc": b""}))
         self.enterContext(mock.patch.object(bringing.hakbox, "hak_folder", lambda: self.dir))
-        door = standing("MILL_DOOR", LinkedTo=gff.CExoString("YARD_GATE"), LinkedToFlags=gff.Byte(1), FactionID=gff.Dword(5))
-        cellar = standing("HATCH", LinkedTo=gff.CExoString("CELLAR_UP"), LinkedToFlags=gff.Byte(1))
-        bob = standing("BOB", TemplateResRef=gff.ResRef("bob"), FactionID=gff.Word(5), Conversation=gff.ResRef("bob_talk"))
-        self.theirs = {
-            "module.ifo": file("IFO", Mod_HakList=gff.List([gff.Struct(8, Mod_Hak=gff.CExoString("their_things"))])),
-            "repute.fac": sides(*USUAL, ("Millers", 4)),
-            "module.jrl": file("JRL", Categories=gff.List([gff.Struct(0, Tag=gff.CExoString("mill"), Name=text("The broken mill"))])),
-            "mill.are": file("ARE", Name=text("Old Mill"), Tag=gff.CExoString("mill"), Tileset=gff.ResRef("ttx01"), Width=gff.Int(2), Height=gff.Int(2), OnEnter=gff.ResRef("mill_enter")),
-            "mill.git": file("GIT", **{"Creature List": gff.List([bob]), "Door List": gff.List([door, cellar]), "Placeable List": gff.List([standing("BARREL", Appearance=gff.Dword(1))])}),
-            "cellar.are": file("ARE", Name=text("Mill Cellar"), Tileset=gff.ResRef("ttx01")),
-            "cellar.git": file("GIT", **{"Door List": gff.List([standing("CELLAR_UP", LinkedTo=gff.CExoString("HATCH"))])}),
-            "yard.are": file("ARE", Name=text("Yard"), Tileset=gff.ResRef("ttx01")),
-            "yard.git": file("GIT", **{"Door List": gff.List([standing("YARD_GATE")]), "Placeable List": gff.List([standing("WELL")])}),
-            "mill_enter.nss": ENTER.encode(), "mill_enter.ncs": compiled("mill_next", "Bob", "WELL"), "inc_mill.nss": b'const string NEXT = "mill_next";', "mill_next.nss": b"void main() {}", "mill_next.ncs": compiled(),
-            "bob.utc": file("UTC", FirstName=text("Bob"), TemplateResRef=gff.ResRef("bob"), Conversation=gff.ResRef("bob_talk"), FactionID=gff.Word(5), Comment=gff.CExoString("a miller")),
-            "bob_talk.dlg": file("DLG", EntryList=gff.List([gff.Struct(0, Text=text("Hello"), Script=gff.ResRef("mill_next"))])),
-        }
+        self.theirs = theirs()
         self.mine = {"module.ifo": file("IFO"), "repute.fac": sides(*USUAL), "home.are": file("ARE", Name=text("Home")), "home.git": file("GIT")}
         self.save()
 
@@ -103,7 +129,7 @@ class Brings(unittest.TestCase):
 
     def test_areas_that_come_together_stay_linked(self):
         self.bring("Chapter9 > Old Mill, Mill Cellar")
-        self.assertEqual(self.made.areas, ["cellar", "mill"])
+        self.assertEqual(self.made.areas, ["mill", "cellar"])  # the first one is shown
         self.assertEqual([str(one["LinkedTo"]) for one in self.fields("mill.git")["Door List"]], ["", "CELLAR_UP"])
         self.mine["home.git"] = file("GIT", **{"Door List": gff.List([standing("Cellar_Up")])})
         self.bring("Chapter9 > Old Mill, Mill Cellar")

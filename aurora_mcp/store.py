@@ -68,8 +68,9 @@ def opened(write=False):
 
 def places():
     """Where a name alone is looked for: the user's folders, then the game's, which are only read"""
-    out = [content.destination(f"x{kind}") for kind in (".mod", ".hak", ".erf", ".tlk")]
+    out = [content.destination(f"x{kind}") for kind in (".hak", ".erf", ".tlk")]
     with contextlib.suppress(ValueError, OSError):
+        out.insert(0, environ.resolve_alias(environ.Alias.MODULES))
         out += [environ.get_install_directory() / "data" / one for one in ("nwm", "mod", "hk")]
     return [Path(one) for one in [allowed.WORKSPACE, *out] if one]
 
@@ -364,7 +365,7 @@ def put(db, path, keep, alone=True):
     finally:
         held.close()
     count = ", ".join(f"{n} {kind}{'' if n == 1 or kind == 'texts' else 's'}" for kind, n in sorted(many.items(), key=lambda one: -one[1])[:7 if alone else 3])
-    return (f"{'Read again' if old else 'In the store'}: {name}, {weight(about.st_size)}, in {time.time() - began:.1f} s: {count or 'nothing that can be found'}." + (f" It says of itself: {held.about}" if held.about and alone else "")
+    return (f"{'Read again' if old else 'In the store'}: {name}, {weight(about.st_size)}{f', in {took:.0f} s' if (took := time.time() - began) > 2 else ''}: {count or 'nothing that can be found'}." + (f" It says of itself: {held.about}" if held.about and alone else "")
             + (" A copy is kept." if keep else "") + (f" {held.bad} files with names or sizes that can't be were left out." if held.bad else "")
             + (f" Could not be read: {'; '.join(wrong[:4])}{f' and {len(wrong) - 4} more' if len(wrong) > 4 else ''}." if wrong else ""))
 

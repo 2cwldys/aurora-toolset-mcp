@@ -391,7 +391,10 @@ def fit(name, theirs, names, mine, haks=()):
     if not new:
         raise ValueError(f"All of it is in this module already, just as in {name}: {parcel.told(some)}. Nothing was brought.")
     back = {one: old for old, one in others.items()}
-    new = {one: footprint.from_module(one, data, name, back.get(stem, stem)) for one, data in new.items() for stem in [one.rpartition(".")[0]]}
+    first = [" ".join(one.lower().split()).removesuffix(".are") for one in names]  # the area that was named first is the one to look at
+    rank = {one: min((first.index(said) for said in (one[:-4], store.spoken(load_gff(data)[0].get("Name")).lower()) if said in first), default=len(first)) for one, data in ready.items() if one.endswith(".are")}
+    new = {one: footprint.from_module(one, data, name, back.get(stem, stem)) for one, data in sorted(new.items(), key=lambda one: rank.get(f"{back.get(one[0].rpartition('.')[0], one[0].rpartition('.')[0])}.are", 0))
+           for stem in [one.rpartition(".")[0]]}
     out = [f"From {name}, with all that hangs on it: {len(new)} files. {parcel.told(new)}."]
     if others:
         out.append(f"This module has others of the same name, so these are called: {some_of([f'{old} now {one}' for old, one in others.items()], 12)}.")

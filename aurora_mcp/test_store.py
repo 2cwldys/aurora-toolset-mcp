@@ -51,7 +51,9 @@ class Store(unittest.TestCase):
         self.enterContext(mock.patch.object(allowed, "opened", Path))
         self.enterContext(mock.patch.object(allowed, "may", lambda path, write=False: True))
         self.enterContext(mock.patch.object(store.palette, "game_text", lambda n: ""))
-        self.enterContext(mock.patch.object(store, "places", lambda: [self.dir]))
+        self.places = mock.patch.object(store, "places", lambda: [self.dir])
+        self.places.start()
+        self.addCleanup(mock.patch.stopall)
         lever = one(Tag=gff.CExoString("MILL_LEVER"), LocName=text("Rusty Lever"), TemplateResRef="plc_lever", OnUsed="mill_lever", XPosition=gff.Float(4.0), YPosition=gff.Float(5.0),
                     VarTable=gff.List([gff.Struct(0, Name=gff.CExoString("nTimes"), Type=gff.Dword(1), Value=gff.Int(3))]))
         door = one(Tag=gff.CExoString("MILL_DOOR"), LocName=text("Oak Door"), OnOpen="mill_door", Locked=gff.Byte(1), OpenLockDC=gff.Byte(25), X=gff.Float(1.0), Y=gff.Float(2.0))
@@ -149,6 +151,11 @@ class Store(unittest.TestCase):
         with mock.patch.object(store, "ABOUT", [lambda *_: 1 / 0, about]):
             store.add("Mill Town")
         self.assertRegex(store.look("barrier"), r"1 hit, .*\n\[\d+\] script mill_lever, Mill Town: 9 lines; moves a barrier")
+
+    def test_the_users_own_modules_are_found_by_name(self):
+        self.places.stop()
+        with mock.patch.object(store.environ, "resolve_alias", lambda alias: self.dir / alias.name):
+            self.assertIn(self.dir / "MODULES", store.places())
 
     def test_the_tool(self):
         import aurora_mcp

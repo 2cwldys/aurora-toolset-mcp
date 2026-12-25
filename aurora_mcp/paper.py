@@ -49,6 +49,7 @@ class World(NamedTuple):
     files: dict = {}   # {name: bytes}
     texts: dict = {}   # {number of a text of the game: words}
     module: dict = {}  # {name: bytes}, besides what an empty module has
+    others: dict = {}  # {name: {name: bytes}} of the user's other modules
 
 
 def prints(kind, named, **fields):
@@ -399,6 +400,10 @@ def opened(world=None, module=None, looks_first=False):
             everywhere(palette.game_text, lambda number: world.texts.get(int(number), ""))
         path = home / "modules" / "on_paper.mod"
         path.write_bytes(Path(module).read_bytes()) if module else newmodule.make(path)
+        for name, its in (world.others if world else {}).items():
+            with (home / "modules" / f"{name}.mod").open("wb") as handle, erf.Writer(handle, FileMagic(b"MOD ")) as out:
+                for file, data in its.items():
+                    out.add_file_data(file, data)
         aurora_mcp.session = open_one = Module(path, home)
         if world and world.module:
             open_one.take(world.module)
