@@ -137,6 +137,8 @@ The tile maker has its own: `node --test "tools/test/*.test.js"` in `nwntilemake
 `node tools/regress.js ztf01 older.hak`: it compares a tileset with a `.hak` you built before. Nothing generated belongs in git.
 
 ## A new tool
+**A tool gets another name:** the old one goes on working. Give it a line in `aurora_mcp\oldnames.py`: the new name, what its arguments are called now, and the values it had by itself. Every client, local agents, `guide` and saved scripts ask there.
+
 Its description is read again in every talk. Write what the agent needs to choose and use it, an empty line, and then the rest: `guide` gives that with the tool's name. Answer with
 words or `brief.table`, not with JSON.
 

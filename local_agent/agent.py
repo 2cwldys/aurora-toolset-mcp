@@ -31,6 +31,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent / "aurora_mcp")]
 import engine
 import inbox
+import oldnames
 import popup
 import settings
 from calls import FORM, MARK, REFUSED, REMINDER, read
@@ -636,6 +637,10 @@ class Agent:
             return "The arguments must be a JSON object.", [], False
         if name == "more_tools":
             return self.box.asked(args.get("group")), [], True
+        now, given, renamed = oldnames.today(name, args, self.names)
+        if renamed and now in self.names:
+            text, *rest = await self.call(now, given)
+            return f"{renamed}\n{text}", *rest
         if name not in self.names:
             return self.box.nearest(name), [], False
         args = self.box.called(name, args)

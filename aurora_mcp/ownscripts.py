@@ -9,6 +9,8 @@ import json
 import re
 from pathlib import Path
 
+import oldnames
+
 ASKED = re.compile(r"\{\{(\w+(?:\.\w+)?)\}\}|\{([a-z]\w*)(?:\.(\w+))?\}")
 MADE = ("name", "code", "tag", "area", "x", "y")  # what a later step may ask of an earlier one
 MOST = 40  # steps
@@ -142,7 +144,8 @@ class Scripts:
             raise ValueError(f"{path.name} can't be read: {err}") from err
         if wrong := in_order(script):
             raise ValueError(f"{path.name} is not in order: {'; '.join(wrong)}. Nothing was done.")
-        return {**script, "name": name}
+        steps = [(step, *oldnames.today(step["tool"], step.get("with"))) for step in script["steps"]]  # it was saved when a tool had another name
+        return {**script, "name": name, "steps": [{**step, "tool": tool, "with": given} if renamed else step for step, tool, given, renamed in steps]}
 
     def prints(self):
         try:

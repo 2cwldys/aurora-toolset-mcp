@@ -28,7 +28,7 @@ from mcp.server.elicitation import ElicitationResult
 from mcp.server.mcpserver import Context, Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.resolve import Elicit, Resolve
-from mcp_types import CallToolResult, ClientCapabilities, ElicitationCapability
+from mcp_types import CallToolResult, ClientCapabilities, ElicitationCapability, TextContent
 import find_game  # noqa: F401  must come before nwn.environ is used
 import filenames
 import shelf
@@ -64,6 +64,7 @@ import meant
 import modelbox
 import naming
 import newmodule
+import oldnames
 import online
 import owntext
 import ownscripts
@@ -599,7 +600,7 @@ def checked(result):
 @tool
 def guide(topic: Topic | str) -> str:
     """How to do one kind of task. Read 'start' first; it also lists saved skills and notes. A tool's name gives all about that tool."""
-    topic = topic.strip().lower()
+    topic = oldnames.today(topic.strip().lower(), tools=mcp._tool_manager._tools)[0]
     if topic.startswith("fault"):
         return about_fault(topic[5:].strip(" :"))
     if topic.startswith("pitfalls "):  # of these tools only, in short: a local agent asks for those it has in front
@@ -4393,10 +4394,13 @@ make_room()
 call_as_sent = mcp._tool_manager.call_tool
 
 
-async def call_or_explain(name, *given, **more):
-    """A wrong call of a tool whose text was sent short brings the whole text, once. In the meta of an answer stands which libraries worked"""
+async def call_or_explain(name, arguments, *given, **more):
+    """A wrong call of a tool whose text was sent short brings the whole text, once. In the meta of an answer stands which libraries worked. A tool may be called by a name it had before"""
+    name, arguments, renamed = oldnames.today(name, arguments, mcp._tool_manager._tools)
     try:
-        answer = await call_as_sent(name, *given, **more)
+        answer = await call_as_sent(name, arguments, *given, **more)
+        if renamed and isinstance(answer, CallToolResult):
+            answer.content = [TextContent(type="text", text=renamed), *answer.content]
         if footprint.worked and isinstance(answer, CallToolResult):
             answer.meta = {**(answer.meta or {}), "aurora": {"worked": [*footprint.worked]}}
         return answer
