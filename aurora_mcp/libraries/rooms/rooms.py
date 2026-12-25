@@ -40,7 +40,8 @@ ROOM = re.compile(r"\b(rooms?|chambers?|caves?|caverns?|halls?|cells?|niches?|gr
 WHOLE = re.compile(r"\b(caves?|caverns?|mines?|crypts?|tombs?|dungeons?|houses?|home|cottage|farm(?:house)?|hut|castle|keep|palace|sewers?|temple|hideout|inn|tavern|pub|tower|ruins?|underdark|forest|woods?|area|interior|barrows?|jail|prison|city|town|village|shop|store|smithy|fort(?:ress)?|manor|monastery|guild ?(?:house|hall)?|lair|ship)\b")
 LEVEL = re.compile(r"\b(cellars?|basement|attic|level|floor|storey)\b")  # the same when something follows: "a cellar with two storage rooms"
 SMALL, LARGE = re.compile(r"\b(tiny|small|little|narrow|niches?|cells?|closets?|burrows?|pods?)\b"), re.compile(r"\b(large|big|great|huge|vast|wide|grand|enormous|halls?|throne|lairs?|biggest|largest)\b")
-GAPS = {"water": r"water|lakes?|rivers?|ponds?|pools?|flooded|sea|shore", "chasm": r"chasms?|abyss|gorges?|ravines?|canyons?", "pit": r"pits?|holes?|drops?", "lava": r"lava|magma|fire"}
+HARBOR = r"harbou?rs?|docks?|quays?|quaysides?|whar(?:fs?|ves)|piers?|jett(?:y|ies)|waterfronts?"  # where ships lie there is water, whoever says no more than that
+GAPS = {"water": rf"water|lakes?|rivers?|ponds?|pools?|flooded|sea|shore|{HARBOR}", "chasm": r"chasms?|abyss|gorges?|ravines?|canyons?", "pit": r"pits?|holes?|drops?", "lava": r"lava|magma|fire"}
 NATURAL = re.compile(r"\b(caves?|caverns?|mines?|underdark|natural|grotto|forest|rural|jungle|tropical|beholder)\b", re.I)
 # what a ground is called by its makers: what people say to a room with it
 FLOORS = {"kitchen": "kitchens?", "inn": "taprooms?|taverns?|inn|bars?|pubs?|common ?rooms?", "livingroom": "living ?rooms?|parlou?rs?|sitting ?rooms?", "shop": "shops?|stores?|store ?fronts?", "jail": "jails?|prisons?|dungeons?",
@@ -318,10 +319,12 @@ class Wish:
         if re.match(r"(no|without)\b", part):
             return
         ground = self.gaps.get(kind) or next((g for g in self.gaps.values() if g), None)
+        if not ground and re.search(rf"\b(?:{HARBOR})\b", part):
+            return self.unknown.append(part)  # "a crate from the docks" in a cellar
         if not ground:
             raise ValueError(f"{self.set.title} has nothing for {part!r}. Its grounds: {', '.join(self.called.values())}")
-        share = 0.05 if re.search(r"\b(pools?|ponds?|small|holes?|little)\b", part) else 0.2 if re.search(r"\b(large|big|huge|vast|flooded|great|deep)\b", part) else 0.11
-        self.gap = ground, share, None if self.gaps.get(kind) else part
+        share = 0.2 if re.search(r"\bharbou?r", part) else 0.05 if re.search(r"\b(pools?|ponds?|small|holes?|little)\b", part) else 0.2 if re.search(r"\b(large|big|huge|vast|flooded|great|deep)\b", part) else 0.11
+        self.gap = ground, max(share, self.gap[1] if self.gap else 0), None if self.gaps.get(kind) else part
         beside = [n for n in self.floors if all(((a, 0), (b, 0), (c, 0), (d, 0)) in {corners for corners, _ in self.set.shapes} for a, b, c, d in ((n, n, ground, ground), (n, self.solid, ground, ground)))]
         self.floors = [*beside, *(n for n in self.floors if n not in beside)] if beside else self.floors  # in ruins only the open squares may lie at a chasm
 

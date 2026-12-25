@@ -165,6 +165,15 @@ class Insides(unittest.TestCase):
         return plan, area, said
 
     # ---- rooms ---------------------------------------------------------------------------------------------------
+    def test_a_harbor_has_water(self):
+        """"A small harbor" meant nothing: three boats cut three holes into the street, and most people stood where nobody can walk"""
+        for words in ("three chambers, a small harbor", "three chambers and a wooden pier"):
+            told = "\n".join(self.planned(words)[2])
+            self.assertRegex(told, r"Water: \d+ corners", words)
+            self.assertNotIn("Not understood", told, words)
+        many = [int(re.search(r"Water: (\d+)", "\n".join(self.planned(f"three chambers, {words}")[2]))[1]) for words in ("a small pool", "a small harbor")]
+        self.assertLess(*many)  # small is the harbor, not its water
+
     def test_rooms_from_words(self):
         plan, area, said = self.planned("a cave with five chambers, a small pool, a storage room, stairs down")
         told, goal = "\n".join(said), plan.shaped

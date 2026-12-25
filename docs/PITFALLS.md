@@ -6,3 +6,4 @@
 - **The same step of making is tried sixty times** (`agent.py`): what stops the same way twice ends there. Test: `test_making_that_fails_twice_ends_there`.
 - **A crate lies 3.5 m under water** (`jobs.py`): the ground of a harbor is the bottom of the sea. Test: `test_a_crate_does_not_go_under_water`.
 - **The picture of who comes in is black** (`viewpoint.py`, `scenes.py`): the camera stood behind the wall of the room. It is kept inside.
+- **A harbor without water** (`rooms.py`): "a small harbor" meant nothing to the rooms, so three boats cut three holes into a street, and people stood where nobody can walk. Words that need water bring it. Test: `test_a_harbor_has_water`.
