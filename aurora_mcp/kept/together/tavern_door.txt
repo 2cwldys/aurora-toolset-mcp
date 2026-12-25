@@ -6,6 +6,7 @@ call: make_person(who="Old Marta: a fat innkeeper in a brown dress who stands be
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, villages jobs.ALIKE, villages jobs.MORE
 accepted: after update 115, 2026-12-25, f318430f: the first one
 accepted: after update 230, 2026-12-25, ed625bb0: how large a thing is stands in words now, nothing else is different
+accepted: after update 225, 2026-12-25, 17d4c5fd: players begin at the way in that the plan tells, no longer in the middle
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Rural, 12 x 12 tiles
@@ -24,7 +25,7 @@ said 1
   - Every room can be reached on foot.
   - Buildings from the words: Inn 1x2 at tile (6, 10), turned 2x; House 1 at tile (9, 2), turned 3x; House 2 at tile (9, 7), turned 2x; Turf House at tile (9, 9), turned 1x
   - Doors: in 5 doorways
-  - Players begin in Millbrook at 61.1, 64.9, looking south
+  - Players begin in Millbrook at 17.4, 6.8, looking northeast
   - 5 doors in Millbrook lead nowhere yet, so they are locked and say "Barred from the other side.": NormalDoor at (97.0, 27.7), NormalDoor at (97.7, 76.0), NormalDoor at (95.0, 93.8), NormalDoor at (55.0, 102.6), NormalDoor at (66.0, 107.7). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 said 2
   - OK, made and saved: thegoldengoose (The Golden Goose), City Interior, 6 x 5 tiles, lies behind Inn 1x2 of millbrook. The door millbrook_to_thegoldengoose leads in, and thegoldengoose_to_millbrook at (35, 3.34) m leads out.
@@ -89,7 +90,7 @@ module
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
     door nw_door_normal: at 97.7 76.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-  module.ifo: Mod_Entry_Area millbrook, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 61.11, Mod_Entry_Y 64.87
+  module.ifo: Mod_Entry_Area millbrook, Mod_Entry_Dir_X 0.81, Mod_Entry_Dir_Y 0.59, Mod_Entry_X 17.43, Mod_Entry_Y 6.76
   old_marta.dlg
     | A bed?
   old_marta.utc

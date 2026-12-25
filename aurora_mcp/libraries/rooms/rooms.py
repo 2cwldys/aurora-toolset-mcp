@@ -1098,7 +1098,8 @@ def drawn(land, words, box):
             built, passages = as_built(land, draft)
         if not tilesense.cut_off(built, tileset, *land.size, rooms):
             kinds = {number: Kind(draft.rooms[n].said, bool(draft.rooms[n].extra), tuple(wish.asks.get(draft.rooms[n].wished, ())), draft.rooms[n].kind or "") for number, n in enumerate(ordered(draft), 1)}
-            return Planned(told(draft, ordered(draft)), draft.extras, rooms, doors(draft), draft.doorsteps[0] if draft.doorsteps else set(), passages, kinds)
+            first = draft.rooms[ordered(draft)[0]]  # outdoors the way in is a room by itself, and has no door
+            return Planned(told(draft, ordered(draft)), draft.extras, rooms, doors(draft), draft.doorsteps[0] if draft.doorsteps else set(rooms[1]) if first.name.startswith("Way out") else set(), passages, kinds)
     land.corner, land.edge = start
     raise ValueError(f"No plan worked out in {x2 - x1} x {y2 - y1} tiles. Ask for fewer or smaller rooms, one way in, or a larger area")
 

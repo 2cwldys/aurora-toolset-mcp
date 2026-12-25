@@ -4,6 +4,7 @@ call: new_area(name="Green", tileset="tgreen", width=12, height=12, rooms="three
 also: shown first, and made after a yes
 shows: rooms shelf.PLANNERS, villages jobs.ALIKE, villages jobs.MORE
 accepted: after update 115, 2026-12-25, 50182250: the first one
+accepted: after update 225, 2026-12-25, 0e16bdaf: players begin at the way in that the plan tells, no longer in the middle
 ---
 said 1
   - Made and saved: green (Green), tgreen, 12 x 12 tiles
@@ -21,7 +22,7 @@ said 1
   - Every room can be reached on foot.
   - Buildings from the words: House 1 at tile (6, 9), turned 1x; Turf House at tile (8, 3), turned 2x; House 1 at tile (10, 10)
   - Doors: in 3 doorways
-  - Players begin in Green at 60.0, 60.0, looking north
+  - Players begin in Green at 66.5, 7.6, looking northeast
 module
   green.are: "Green", tileset tgreen, 12 x 12 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
     buildings
@@ -48,4 +49,4 @@ module
     door nw_door_normal: at 85.0 40.0, 180°
     door nw_door_normal: at 100.0 95.0, 90°
     door nw_door_normal: at 105.0 100.0, 0°
-  module.ifo: Mod_Entry_Area green, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 60.00, Mod_Entry_Y 60.00
+  module.ifo: Mod_Entry_Area green, Mod_Entry_Dir_X 0.51, Mod_Entry_Dir_Y 0.86, Mod_Entry_X 66.54, Mod_Entry_Y 7.57

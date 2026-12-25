@@ -86,6 +86,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"No room for: Boat", and three of them lie there** (`plans.py`): one library found no room, the next one did. What was built in the end is not told as missing. Test: `test_what_was_built_was_understood`.
 - **"No free seat for Villager", in a snowy street** (`company.py`): a trade that sits by habit was told as a wish that failed. Outdoors only a seat that was asked for is missing. Test:
   `test_villagers_outside_need_no_seat`.
+- **"The module start location is placed in an invalid location", and nothing is saved** (`plans.py`): the middle of an area can be a wood, with the clearing beside it. The next spot counts where one can stand,
+  and who names a bad spot is told a free one. Test: `test_players_never_begin_where_nobody_can_walk`.
+- **Players begin in the middle of a village, though its plan tells a way in** (`rooms.py`, `plans.py`): only a way in with a door counted, and outdoors it is a room by itself. Test:
+  `test_who_comes_to_a_village_begins_at_its_way_in`.
 
 ## Local models and other clients
 - **A call is refused although everything in it is right** (`drafts.py`): clients send all default values along. `0`, `""` and nothing at all mean the same: not said.

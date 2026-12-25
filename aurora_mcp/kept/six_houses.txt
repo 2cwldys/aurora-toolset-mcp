@@ -3,6 +3,7 @@ world: installed
 call: new_area(name="Millbrook", tileset="Rural", width=16, height=16, rooms="a village with six houses, a well, and a road to the gate")
 shows: life jobs.FINISHES, rooms shelf.PLANNERS
 accepted: after update 115, 2026-12-25, 03b82eef: the first one
+accepted: after update 225, 2026-12-25, 76d49796: players begin at the way in that the plan tells, no longer in the middle
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Rural, 16 x 16 tiles
@@ -35,7 +36,7 @@ said 1
   - Well at tile (12, 6), turned 2x
   - Doors: in 6 doorways
   - Every room can be reached on foot.
-  - Players begin in Millbrook at 80.0, 75.0, looking north
+  - Players begin in Millbrook at 153.1, 142.7, looking southwest
   - 6 doors in Millbrook lead nowhere yet, so they are locked and say "Barred from the other side.": NormalDoor at (106.0, 12.3), NormalDoor at (112.3, 17.0), NormalDoor at (107.7, 23.0), NormalDoor at (136.0, 72.3), NormalDoor at (142.3, 74.0), NormalDoor at (132.3, 87.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 module
   au_barred.nss: as in libraries/life/scripts
@@ -79,4 +80,4 @@ module
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
     door nw_door_normal: at 142.3 74.0, 270°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-  module.ifo: Mod_Entry_Area millbrook, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 80.00, Mod_Entry_Y 75.00
+  module.ifo: Mod_Entry_Area millbrook, Mod_Entry_Dir_X -0.64, Mod_Entry_Dir_Y -0.77, Mod_Entry_X 153.07, Mod_Entry_Y 142.70

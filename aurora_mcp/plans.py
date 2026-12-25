@@ -194,7 +194,7 @@ class Plan(Jobs):
         goal, ground, way = self.shaped, self.ground(area), None
         x, y = (side * TILE / 2 for side in self.land(area).size)
         if goal and goal.way_in and goal.size == self.land(area).size:
-            tiles, first = goal.way_in, goal.rooms.get(1) or goal.way_in
+            tiles, first = goal.way_in, goal.rooms.get(1 if goal.set.interior else 2) or goal.way_in  # outdoors the first one is the way in itself
             door = next((spot_of(one)[:2] for one in self.drv.check.fields(f"{area}.git", "Door List") if any(math.dist(spot_of(one)[:2], ((a + .5) * TILE, (b + .5) * TILE)) < 7.1 for a, b in tiles)), None)
             to = tuple((sum(v) / len(first) + 0.5) * TILE for v in zip(*first))
             x, y = door or tuple((sum(v) / len(tiles) + 0.5) * TILE for v in zip(*tiles))
@@ -202,8 +202,9 @@ class Plan(Jobs):
                 x, y, way = x + 3 * (to[0] - x) / far, y + 3 * (to[1] - y) / far, math.degrees(math.atan2(x - to[0], to[1] - y)) % 360
         try:
             x, y, high, way = ground.look_out(x, y, way)
-        except ValueError:  # nobody can stand there
-            high, way = 0.0, way or 0.0
+        except ValueError:  # nobody can stand there: in the middle of a wood, say, with the clearing beside it
+            x, y = ground.nearest(x, y, 200) or (x, y)
+            high, way = ground.up(x, y) or 0.0, way or 0.0
         return area, x, y, high, -math.sin(math.radians(way)), math.cos(math.radians(way))
 
     @staticmethod

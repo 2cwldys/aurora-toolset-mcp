@@ -1658,7 +1658,8 @@ class Jobs:
         else:
             x, y = self.ground(area).beside(self.meant(area, re.sub(r"^the\s+", "", found[2], flags=re.I), *middle))[0]
         if not self.ground(area).free(x, y):
-            raise ValueError(f"Nobody can stand at {x:g}, {y:g} in {self.shown(area)}. Nothing was changed.")
+            near = self.ground(area).nearest(x, y, 200)
+            raise ValueError(f"Nobody can stand at {x:g}, {y:g} in {self.shown(area)}. Nothing was changed." + (f" The next free spot: \"{self.shown(area)} at {near[0]:g}, {near[1]:g}\"." if near else ""))
         facing = self.bearing(area, "creature", found[3] or spot and spot[3] or "north", (x, y))
         self.start_at(area, x, y, facing)
         self.saved()

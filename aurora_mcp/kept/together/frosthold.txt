@@ -9,6 +9,7 @@ shows: life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS, rules make_r
 accepted: after update 129, 2026-12-25, 85a58da0: the first one
 accepted: after update 160, 2026-12-25, 8adcd6f4: the first line names the hak that was written into
 accepted: after update 160, 2026-12-25, ae9e2bfa: in the palette people stand among their own, not all under Humans
+accepted: after update 225, 2026-12-25, 3d0f809e: players begin at the way in that the plan tells, no longer in the middle
 ---
 said 1
   - Made and saved: frosthold (Frosthold), Rural, 8 x 8 tiles
@@ -22,7 +23,7 @@ said 1
   - Every room can be reached on foot.
   - Buildings from the words: House 1 at tile (5, 2); House 2 at tile (1, 3), turned 2x
   - Doors: in 2 doorways
-  - Players begin in Frosthold at 35.6, 38.9, looking north
+  - Players begin in Frosthold at 7.7, 33.7, looking southeast
   - 2 doors in Frosthold lead nowhere yet, so they are locked and say "Barred from the other side.": NormalDoor at (52.3, 27.0), NormalDoor at (17.7, 36.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 said 2
   - Written into my_things.hak.
@@ -87,7 +88,7 @@ module
     door nw_door_normal: at 52.3 27.0, 270°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
     placeable plc_barrel: at 31.0 26.4, 0°
-  module.ifo: Mod_CustomTlk my_things, Mod_Entry_Area frosthold, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 35.63, Mod_Entry_Y 38.92
+  module.ifo: Mod_CustomTlk my_things, Mod_Entry_Area frosthold, Mod_Entry_Dir_X 0.89, Mod_Entry_Dir_Y -0.45, Mod_Entry_X 7.68, Mod_Entry_Y 33.66
     Mod_HakList: my_things
   sp_ice_burst.nss: 45 lines
     | #include "x2_inc_spellhook"

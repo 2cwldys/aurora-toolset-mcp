@@ -174,6 +174,18 @@ class Insides(unittest.TestCase):
         many = [int(re.search(r"Water: (\d+)", "\n".join(self.planned(f"three chambers, {words}")[2]))[1]) for words in ("a small pool", "a small harbor")]
         self.assertLess(*many)  # small is the harbor, not its water
 
+    def test_who_comes_to_a_village_begins_at_its_way_in(self):
+        """Its first room was told as "way in", and players stood in the middle of the area all the same: only a door counted"""
+        with mock.patch.dict(SETS, tgrove=pretend("tgrove", [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass"), repeat=4)], (), ("Trees", "Grass"), (), False)), \
+                mock.patch.object(walk.Walk, "look_out", lambda self, x, y, way=None: (x, y, 0.0, way)):
+            plan, area, said = self.planned("two clearings", 12, 12, base="tgrove")
+            self.assertRegex("\n".join(said), r"1 \(way in\): Way out in the")
+            self.assertEqual(plan.shaped.way_in, plan.shaped.rooms[1])
+            _, x, y, _, east, north = plan.entry(area)
+        self.assertLess(min(x, y, 120 - x, 120 - y), 20)
+        to = [sum(v) / len(plan.shaped.rooms[2]) * 10 + 5 for v in zip(*plan.shaped.rooms[2])]
+        self.assertGreater(east * (to[0] - x) + north * (to[1] - y), 0)  # and look at what lies before them
+
     def test_rooms_from_words(self):
         plan, area, said = self.planned("a cave with five chambers, a small pool, a storage room, stairs down")
         told, goal = "\n".join(said), plan.shaped
