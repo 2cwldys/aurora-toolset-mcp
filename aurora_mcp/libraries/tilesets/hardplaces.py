@@ -845,6 +845,8 @@ def build(base_name, name, what, path, wide=1, front=0, behind=0, at=(0, 0, 0), 
         every = [p.moved(move, spin) for p in modelbox.read(path)]
     else:  # a model of the game
         every = [p.moved(move, spin) for p in modelbox.of_game(str(path).lower().removesuffix(".mdl"))]
+        if not every:
+            raise modelbox.not_there(path)
         for p in every:
             p.material.of_game = p.material.name
     helps = {word: [p for p in every if p.name.lower().startswith(word)] for word in HELPERS}

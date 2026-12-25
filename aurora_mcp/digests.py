@@ -44,7 +44,7 @@ FEW = 12   # so many facts stand in one line, more are parted by the beginning o
 MANY = 3   # so many files that say the same but for their size are told as one
 STEPS = 6  # of 255 that a color may differ
 # what no digest tells, and why
-LEFT_OUT = {".itp": "the palette lists the blueprints, and those are told", ".gic": "only the notes of the maker", ".ncs": "the compiled script follows from its code", ".ndb": "only for the debugger"}
+LEFT_OUT = {".itp": "the palettes of blueprints list only those, and they are told", ".gic": "only the notes of the maker", ".ncs": "the compiled script follows from its code", ".ndb": "only for the debugger"}
 FIELDS_LEFT = {"Comment", "Comments", "Mod_ID", "TemplateResRef", "ResRef", "Tile_List", "Mod_Area_list"}  # notes, which say when and by which version it was made; and what the name or other lines say
 PLACES = {"X", "Y", "Z", "XPosition", "YPosition", "ZPosition", "Bearing", "XOrientation", "YOrientation"}
 BLUEPRINT = {"creature": "utc", "placeable": "utp", "door": "utd", "waypoint": "utw", "sound": "uts", "store": "utm", "trigger": "utt", "encounter": "ute", "item": "uti"}
@@ -169,6 +169,8 @@ class Teller:
     def file(self, name, data):
         """[line] of a file, [] if nothing is to be told"""
         ending = f".{name.rsplit('.', 1)[-1]}".lower()
+        if name.lower().removesuffix("palstd.itp") not in (name.lower(), *palette.FILES.values()):
+            return self.offered(name, data)
         if ending in LEFT_OUT or footprint.same(self.before.get(name), data):  # that line alone is no result
             return []
         tell = {".are": self.area, ".git": self.things, ".dlg": self.talking, ".2da": self.table, ".nss": self.code, ".mdl": self.model, ".set": self.tileset, ".tlk": self.texts, ".plt": self.layers,
@@ -323,6 +325,19 @@ class Teller:
         made = Tileset(data)
         out = [line("terrains", sorted(made.terrains)), line("crossers", sorted(made.crossers)), line("buildings", [f"{one['name']} {one['columns']} x {one['rows']}" for one in made.groups])]
         return [line(name, [f"{len(made.tiles)} tiles", "inside" if made.interior else "outside", f"step {made.step:.2f}"]), *deeper(one for one in out if ":" in one)]
+
+    def offered(self, name, data):
+        """The palette of a tileset: what the toolset shows to build with. A name from the texts of the game is only counted"""
+        folders = {}
+
+        def look(rows, path):
+            for row in rows:
+                own = palette.plain(row.get("NAME", ""))
+                if "RESREF" in row:
+                    folders.setdefault(" > ".join(path), []).append(own)
+                look(row.get("LIST", []), [*path, own or palette.text_of(int(row.get("STRREF", 0xFFFFFFFF)))])
+        look(load_gff(data)[0].get("MAIN", []), [])
+        return [line(name), *deeper(line(folder or "in no folder", [*sorted(filter(None, its)), *([f"{its.count('')} of the game"] if "" in its else [])]) for folder, its in sorted(folders.items()))]
 
     def picture(self, name, data):
         return seen(name, gamepictures.read_picture(data, f".{name.rsplit('.', 1)[-1].lower()}"))

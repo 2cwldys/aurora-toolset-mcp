@@ -6,6 +6,7 @@ call: make_person(who="Old Alaric: a human wizard, level 9, with a long grey bea
 also: shown first, and made after a yes
 shows: bodies shelf.GIVERS, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, weapons shelf.MAKERS
 accepted: after update 215, 2026-12-25, 6dded959: the first one
+accepted: after update 233, 2026-12-25, 3472d790: in the small game all races have a body now, and its clothes cover the chest and take their colors
 ---
 said 1
   - Made and saved: study (Study), Keep, 8 x 8 tiles
@@ -38,7 +39,7 @@ said 3
 module
   au_barred.nss: as in libraries/life/scripts
   au_life.nss: as in libraries/life/scripts
-  blue_wizards.uti: ArmorPart_Robe 3, BaseItem 2, Cloth1Color 10, Cloth2Color 10, Leather1Color 10, Leather2Color 10, LocalizedName "Blue Wizard's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  blue_wizards.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 10, Cloth2Color 10, Leather1Color 10, Leather2Color 10, LocalizedName "Blue Wizard's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
   module.ifo: Mod_Entry_Area study, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 75.00, Mod_Entry_Y 35.00
     Mod_HakList: my_things
   morningstaff.uti: BaseItem 6, LocalizedName "Morningstaff", ModelPart1 11, ModelPart2 15, ModelPart3 15
@@ -152,7 +153,7 @@ hak my_things
   pmh0_head200.mdl: 862 triangles, 0.20 x 0.22 x 0.43 m
     pictures: pmh0_head200 862 triangles
     besides: 1 loose parts
-  pmh0_head200.plt: 128 x 64, skin ~50 %, hair ~50 %
+  pmh0_head200.plt: 128 x 64, skin ~38 %, hair ~62 %
   wdbqs_m_015.mdl: 10 triangles, 0.04 x 1.20 x 0.04 m
     pictures: morningstaff_2 10 triangles
   wdbqs_t_015.mdl: 10 triangles, 0.08 x 0.20 x 0.08 m

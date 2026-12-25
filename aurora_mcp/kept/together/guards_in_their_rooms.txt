@@ -6,6 +6,7 @@ call: furnish(area="Old Keep", what="two chests", where="along the walls of the 
 call: make_person(who="a troll in the ninth chamber", area="Old Keep")
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 225, 2026-12-25, 35db8bce: the first one
+accepted: after update 253, 2026-12-25, c9401701: in the small game chain mail protects like chain mail now, so whoever wears it gets the feat for medium armor, no longer the one for light armor
 ---
 said 1
   - Made and saved: oldkeep (Old Keep), Keep, 12 x 12 tiles
@@ -65,7 +66,7 @@ module
     Color: Hair 23, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: ClassLevel 3
     Equip_ItemList: nw_aarcl004, nw_wswls001, nw_ashlw001
-    FeatList: 0, 3
+    FeatList: 0, 4
     SkillList
   knight.utc
     fields: Appearance_Head 13, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Knight", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10

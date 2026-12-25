@@ -7,6 +7,7 @@ call: make_person(who="a sailor in a blue robe who says \"Who took my hat?\", si
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 231, 2026-12-25, 4e90dedf: the first one
+accepted: after update 233, 2026-12-25, 70e72474: in the small game all races have a body now, and its clothes cover the chest and take their colors
 ---
 said 1
   - Made and saved: harbortavern (Harbor Tavern), Keep, 8 x 8 tiles
@@ -37,7 +38,7 @@ said 4
 module
   au_barred.nss and its like: 3 files, as in libraries/life/scripts
     each: barred, life, talk
-  blue_conjurers.uti: ArmorPart_Robe 3, BaseItem 2, Cloth1Color 27, Cloth2Color 25, Leather1Color 27, Leather2Color 25, LocalizedName "Blue Conjurer's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  blue_conjurers.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 27, Cloth2Color 25, Leather1Color 27, Leather2Color 25, LocalizedName "Blue Conjurer's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
   harbortavern.are: "Harbor Tavern", tileset tkeep, 8 x 8 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
     buildings
       Exit 1: at 0 4, turned 0

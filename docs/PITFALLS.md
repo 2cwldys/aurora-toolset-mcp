@@ -21,6 +21,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_its_example_is_one_that_the_palette_shows`. Paper hides them now, too (`paper.py`).
 - **A monster can't be opened in the toolset, and edit_blueprint takes it for one of the game** (`aurora_mcp.py`): made at once its blueprint went into the hak, made after a yes into the module.
   `into_hak(..., blueprints=...)` brings it into the module both times; `test_a_blueprint_comes_into_the_module_and_only_the_rest_into_the_hak`.
+- **"No tileset is called ..." for one that was made a moment ago** (`tilebook.py`, `tilesets/library.py`): the module does not have its hak yet, or it is only shown so far. `tilebook.every` counts
+  what stands on the stage, too, and `with_own` puts the hak that is written into before those of the module (test_a_new_tileset_and_what_is_built_in_it_are_one_wish).
 
 ## Shown first, then made
 - **"Give him a red beard" on the king is told as a spot on the ground** (`flags.py`, `phonetags.py`): his robe, he and the cook were shown side by side, and that picture is called like the first of
@@ -52,6 +54,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Somebody is shown, the user says yes, and only then it is told that the module has no area** (`jobs.py`): the toolset raises levels in a window that needs an open area, and what is only shown
   needs none. Their sword lay in the hak by then. `needs_area` says it before anything is shown or written, and a module on paper refuses it, too. Test:
   `test_who_needs_an_area_is_told_so_before_anybody_says_yes`.
+- **"No picture: nothing is called ..." for what a tool of a library has just taken out, though its words are right** (`aurora_mcp.py`): a library draws its last step by doing it once more, and on the
+  stage it was done already. `shown_so_far` calls `sees` on `one.earlier`, the wish without its last step. A fault in the drawing costs the picture and not the wish; kept results and tests still see
+  it (`rehearsal.strict`).
 
 ## On paper, kept results and tests
 - **"No tool may change \\\\.\\nul"** (`paper.py`): on paper nobody could start a program that isn't heard, such as the hidden browser. Windows calls that place `\\.\nul`, and `Path` finds no name
@@ -92,6 +97,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A script of ours was changed, and a test of the made-up game is red: "VARIABLE DEFINED WITHOUT TYPE"** (`test_smallgame.py`): the script uses a name of the game for the first time, and the made-up
   game has only those that our scripts use. Add it with its number to `NUMBERS`, or to `FUNCTIONS`. `test_every_script_of_ours_compiles_with_its_functions` belongs to what you run after a change to a
   script.
+- **Every test and kept result of a tool is green, and with the preview on it only answers with an error** (`kept.py`): it was never shown first, and that is the usual way. A library that draws a tool
+  itself (`sees`) needs a kept result with `--shown-first`; `kept.lacks` and the check of the library name the tool that has none.
 
 ## Models and pictures
 - **A model is white when it is read again** (`glb.py`): its pictures lie beside it and aren't found from another folder. Take the model and `stage.Pictures`.
@@ -110,6 +117,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   follow it, for that would go to the new tag. A test that waits a fixed time after a tap is right only on a fast computer: wait for what it should bring.
 - **The page for the phone reads its grid wrongly** (`scan.js`, `phone/index.html`): one packs, the other unpacks. Change both. `phone_taps.mjs` runs the very lines of `scan.js` in its test.
 - **Tags that were set elsewhere vanish** (`page.js`): an open page and the hidden one keep their own list, and write it over the file. The hidden one reads the file anew before each picture, the open one is told `tags`.
+- **"There is no building in the file: every object is called place_, door ..." though only the name of the model was wrong** (`hardplaces.py`): `modelbox.of_game` has an empty list for a name that
+  the game does not know, and the next check was meant for a .glb with nothing but helps in it. Whoever asks it for a name that somebody typed raises `modelbox.not_there(name)`, which names similar
+  ones (test_a_building_is_set_into_a_cliff).
 
 ## Models from Blender
 - **A stone statue in a picture is all grain, and nobody sees its shape** (`glb.py`): `draw` took single dots of a large picture for a small face. It takes a smaller copy of the picture there, as the game does; `test_a_grain_stays_a_grain_and_becomes_no_noise`.
@@ -248,6 +258,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   how a second throne comes there; `test_a_queen_stays_beside_her_king`.
 - **A second copy of somebody with a name walks to the post of the first** (`jobs.py`): both have the tag of the blueprint, and the game finds posts by it. `place` gives the copy a tag of its own if a
   post hangs on it; `test_a_second_one_from_the_palette_gets_no_post_of_the_first`.
+- **A cloak or a suit that gets another color has lost its magic, its price and its tag** (`clothes/tailor.py`): the same name again made it anew from the one of the game. What somebody may have given
+  it stays now (`GIVEN`). Its tag was that of what it was made from, so a script found both. `test_another_color_takes_nothing_away`.
+- **"A king in royal robes" wears the robe of a conjurer, though his own one was made** (`armor/armory.py`, `wardrobe.py`): its file was called `robe`, and that word means a thing of the game. A name
+  of one such word gets a "my" before it: `wardrobe.unmistakable`, `test_a_file_name_is_no_word_of_the_game`.
+- **"Dark red" for a cloak with a name is refused, or the cloak has lost its hood and its trim** (`clothes/tailor.py`, `clothes/cloaks.py`): make_thing says that the same name changes that thing, and
+  only the sentence was looked at. "A dark green cloak" is a plain one, and the colors of the old one were read from its name, though "Watch Cloak" tells none. The sentence is read now as if it was
+  said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
 - **"Servants" was asked for, and none is in the hall** (`company.py`, `wanted.py`): "serves food at the table" was heard as "at the table" only, and somebody with a name had no trade any more. Tests:
@@ -297,6 +314,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"Input should be a valid list", four times in a row** (`calls.py`): a small model sends a list as text and closes one bracket too many, and that answer told it nothing. Closing brackets that are left over
   don't count, and of a list that breaks off it hears where. Test: `test_a_list_in_quotation_marks_is_a_list`.
 - **No wish of a library can place a new thing in a trial run: "can't be the name of a hak"** (`trials.py`): the hak was named after "lib-..." with its hyphen. All such wishes were 0 of 17 because of it. `hak_of`, looked at by `test_agent.py`.
+- **"Missing ; on the line above" for a function that does not exist** (`compiler.py`): the game's compiler has one name for both, PARSING VARIABLE LIST, and a small model does the first thing that an
+  answer names. The commoner cause stands first now, and a mistake is tried with the real compiler; `test_the_cause_that_is_named_first_is_the_real_one`.
 
 ## Other programs
 - **"Blender doesn't start: The system cannot find the file specified", though it is in its place** (`blender.py`): seen once, in the middle of a run, and never again by itself. Most likely its bridge looked for the line

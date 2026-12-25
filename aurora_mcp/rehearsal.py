@@ -115,6 +115,7 @@ class Rehearsal:
         self.base = ""  # the digest of the module's files that all of it stands on
         self.heed = []  # what the user has to know before they say yes, see HEED
         self.scenes = {}  # {what it shows: the id of its newest scene on the page}
+        self.earlier = None  # the same without its last step: whoever draws that one makes it once more, and there it isn't made yet
 
     def twin(self):
         """The same once more, to go on with it while this one stays as it is"""
@@ -124,6 +125,8 @@ class Rehearsal:
 
     def keeps(self, step, before, stage, last, unseen=False, words=()):
         """step: [tool, what it was called with], before: the files of the module when it began, unseen: whether nobody could show it, words: what it said"""
+        self.earlier = None  # not a chain of all that was
+        self.earlier = self.twin()
         self.steps.append(step)
         self.unseen |= {len(self.steps)} if unseen else set()
         new = {name: data for name, data in stage.check.kept.items() if before.get(name) != data}

@@ -7,6 +7,7 @@ call: make_person(who="in a robe", name="King Aldric")
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, portraits portrait, portraits shelf.GIVERS, rooms shelf.PLANNERS
 accepted: after update 214, 2026-12-25, 5ba8cc34: the first one
 accepted: after update 231, 2026-12-25, 4f0cbc84: the small game has a wolf now, whose portrait is one more row, so new ones come one later
+accepted: after update 233, 2026-12-25, 952f7a6b: in the small game all races have a body now, and its clothes cover the chest and take their colors
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 5 x 5 tiles
@@ -31,10 +32,10 @@ said 3
   - Cook: a portrait of their own look, also 1 placed copy. Players see it when they talk to them.
   - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
   picture: 128 x 200
-    | #76534d #7d5757 #6a5253 #5e4e58
-    | #8c766c #8d736f #78716d #5c5e6b
-    | #837a70 #716e6a #5e5c5e #534440
-    | #6f4025 #674125 #623f25 #562f1b
+    | #913d1c #973f22 #803625 #5f2359
+    | #812c6f #812c75 #782a7b #753726
+    | #b65015 #9e4715 #843d13 #7d3b17
+    | #c8581b #be5319 #a84b18 #904015
 said 4
   - Changed 'King Aldric', blueprint king_aldric: Human, Commoner 1, True Neutral. Wears: Conjurer's Robe.
   - To place: make_person('King Aldric', area=..., next_to=...).
@@ -81,55 +82,55 @@ module
     Mod_HakList: my_things
 hak my_things
   po_cook_h.tga: 256 x 512
-    | #7d5c54 #835f5c #6f5a59 #60545f
-    | #87766e #81706d #6d6a69 #54555f
-    | #75543f #68503c #604736 #54311e
-    | #3b2415 #392415 #382214 #3a2213
+    | #933c29 #99402c #813534 #652755
+    | #91384b #883452 #7d3251 #6f3517
+    | #c2561b #b14f18 #9b4517 #8d4016
+    | #6a2e0e #692e0e #642c0d #682d0d
   po_cook_l.tga: 128 x 256
-    | #7d5c54 #835f5c #6f5a59 #60545f
-    | #87766e #81706d #6d6a69 #54555f
-    | #75543f #68503c #5f4736 #54311e
-    | #3b2415 #392415 #382214 #3a2213
+    | #933c29 #99402c #803534 #652756
+    | #91384b #883452 #7d3251 #6f3517
+    | #c2561a #b14f18 #9b4517 #8d4016
+    | #6a2e0e #692e0e #642c0d #682d0d
   po_cook_m.tga: 64 x 128
-    | #7d5c54 #835f5c #6f5a59 #60545f
-    | #88776e #81706d #6d6a69 #545560
-    | #75553f #68503c #604736 #54311e
-    | #3b2415 #3a2415 #382214 #3a2213
+    | #933d29 #99402c #813534 #662856
+    | #92384b #883453 #7d3251 #6f3518
+    | #c3561b #b14f18 #9b4517 #8d4016
+    | #6a2e0e #692e0e #642c0d #682d0d
   po_cook_s.tga: 32 x 64
-    | #7e5d55 #835f5c #6f5959 #60545f
-    | #89786f #81706d #6d6a6a #51535d
-    | #76553f #68503c #604736 #53311e
-    | #3b2414 #3a2414 #382213 #3a2212
+    | #943d29 #99402c #803534 #652756
+    | #93394c #883453 #7e3251 #6c3417
+    | #c3561a #b14f18 #9b4617 #8b3f16
+    | #6b2f0e #6a2f0e #652d0d #692e0e
   po_cook_t.tga: 16 x 32
-    | #7e5e55 #835f5d #6f5959 #615560
-    | #897970 #81706d #6d6a6a #51535d
-    | #765640 #68503c #604736 #54311e
-    | #3c2414 #3b2414 #392313 #3b2212
+    | #953d29 #99402c #813534 #662857
+    | #93394d #883453 #7d3252 #6b3417
+    | #c4571b #b14f18 #9b4617 #8c4016
+    | #6c2f0e #6b2f0e #662d0e #6a2e0e
   po_king_aldric_h.tga: 256 x 512
-    | #100e6d #5d4b6f #4b476f #0d0d64
-    | #291c59 #766052 #625047 #1e1458
-    | #59351f #47292e #4d2b2e #683f24
-    | #172c43 #152c46 #1a2d43 #1e2b3e
+    | #0d0a65 #4d3642 #3c3943 #0f0459
+    | #220659 #ac211a #8f1a19 #180559
+    | #130352 #6b1031 #540d31 #0e0248
+    | #39600f #39610e #39600e #396010
   po_king_aldric_l.tga: 128 x 256
-    | #110e6d #5d4b6f #4b476f #0d0d64
-    | #291c59 #766052 #625047 #1e1458
-    | #5a351f #47292e #4d2b2e #683f24
-    | #172b43 #152b46 #1a2c43 #1e2a3e
+    | #0d0a65 #4d3642 #3c3943 #0f0459
+    | #220659 #ac211a #8f1a19 #180559
+    | #140352 #6b1031 #540d31 #0e0248
+    | #39600f #39610e #39600e #396010
   po_king_aldric_m.tga: 64 x 128
-    | #110e6d #5d4b70 #4b476f #0d0e64
-    | #291c59 #766052 #625047 #1e1458
-    | #59351f #47292e #4d2c2e #683f24
-    | #1a2a3f #182a41 #1c2b3f #212939
+    | #0e0a65 #4e3642 #3c3943 #0f0559
+    | #22065a #ac211a #8f1a19 #180559
+    | #140352 #6b1031 #540d31 #0e0248
+    | #395f0f #39600e #385f0e #385f10
   po_king_aldric_s.tga: 32 x 64
-    | #68566d #6e586f #5b536b #4f4f72
-    | #877871 #81706d #6d6a6a #50525e
-    | #745441 #68503c #604736 #52301f
-    | #3b2414 #3a2414 #382213 #3a2212
+    | #762136 #7b2233 #612933 #35423c
+    | #745028 #675426 #614d27 #5f1115
+    | #be1b1c #b41a18 #9b1717 #7d1418
+    | #600e0f #600e0f #5b0d0e #550d0e
   po_king_aldric_t.tga: 16 x 32
-    | #69576d #6f596f #5c536b #505072
-    | #887871 #81706d #6d6a6a #50535f
-    | #755541 #68503c #604736 #52301f
-    | #3c2414 #3b2414 #392313 #3b2212
+    | #782137 #7e2233 #632833 #36433c
+    | #745028 #665426 #614d27 #601115
+    | #bf1c1c #b41a18 #9a1717 #7f1418
+    | #620e0f #610e0f #5c0d0f #570d0e
   portraits.2da: 8 rows
     row 6, new: BaseResRef king_aldric_, Sex 0
     row 7, new: BaseResRef cook_, Sex 0

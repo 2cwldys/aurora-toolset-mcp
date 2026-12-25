@@ -1,0 +1,84 @@
+# A server for players: which functions and events there are, which scripts need them, their includes, a folder for the server, and what its log says
+world: test_nwnx.world
+call: nwnx_server(what="which function renames players?")
+call: nwnx_server(what="when somebody lights a lantern")
+call: look_up(question="SkipEvent", where="nwnx")
+call: nwnx_server(what="check my scripts")
+call: nwnx_server(what="get the includes")
+call: nwnx_server(what="only prepare my server for 20 players, port 5122, called \"Old Harbor\"")
+call: nwnx_server(what="E [10:00:00] [NWNX_Core] [ScriptAPI.cpp:78] Plugin 'NWNX_Rename' is not loaded but NWScript 'greet' tried to call function 'SetPCNameOverride'.\nE [10:00:00] [NWNX_Core] [Plugin.cpp:51] Unable to load plugin 'NWNX_SQL.so': libmysqlclient.so.21: cannot open shared object file\nI [10:00:04] [NWNX_Rename] [R.cpp:1] a player is called error\n NWNX 8193.40-2 (abc) has crashed. Fatal error: Segmentation fault (11).")
+shows: nwnx nwnx_server
+accepted: after update 231, 2026-12-25, 3a116c15: the first one
+---
+said 1
+  - NWNX for build 8193.40.2:
+  - Plugins: Rename: other names for players, for all or for one who looks.
+  - void NWNX_Rename_SetPCNameOverride(object oTarget, string sNewName, string sPrefix = "", object oObserver = OBJECT_INVALID); // nwnx_rename: Set the name that others see.
+  - struct NWNX_Rename_Name NWNX_Rename_GetPCNameOverride(object oTarget); // nwnx_rename
+  - Its includes go into the module with nwnx_server("get the includes"). Ask before the first call, so that the module still works without NWNX (guide nwnx): if (HasPlugin("NWNX_Rename")) ...
+said 2
+  - NWNX for build 8193.40.2:
+  - Plugins: Events: runs your script before or after nearly everything that happens, and can stop it.
+  - Event NWNX_ON_LANTERN_LIT_BEFORE, NWNX_ON_LANTERN_LIT_AFTER, NWNX_ON_LANTERN_OUT_BEFORE. OBJECT_SELF: The one who carries it. Data: OIL (int), LANTERN (object).
+  - An event: NWNX_Events_SubscribeEvent("NWNX_ON_..._BEFORE", "my_script") in the module's OnModuleLoad. In my_script NWNX_Events_GetEventData("TAG") gives the data, StringToObject() an object of it, and NWNX_Events_SkipEvent() in a _BEFORE stops it.
+  - Its includes go into the module with nwnx_server("get the includes"). Ask before the first call, so that the module still works without NWNX (guide nwnx): if (HasPlugin("NWNX_Events")) ...
+said 3
+  - Plugins/Events/NWScript/nwnx_events:31 void NWNX_Events_SkipEvent();
+  - Plugins/WebHook/NWScript/nwnx_webhook_rch:3 void Rich() { NWNX_Events_SkipEvent(); }
+said 4
+  - on_paper: NWNX plugins in use: Events, Rename.
+  - Without NWNX these do nothing: Events (runs your script before or after nearly everything that happens, and can stop it): my_load, on_lantern
+  - Without NWNX these do nothing: Rename (other names for players, for all or for one who looks): careful, greet
+  - NOT GUARDED: greet. Without NWNX a script stops at its first NWNX call, and the rest of it isn't done. Ask first (change_script), with nwnx_core included:
+  - #include "nwnx_core"
+  - // TRUE only on a server that has this NWNX plugin, such as "NWNX_Rename". Without NWNX the first question already says no, and the script goes on
+  - int HasPlugin(string sPlugin) { return NWNXGetIsAvailable() && NWNX_Core_PluginExists(sPlugin); }
+  - Includes that the module doesn't have: nwnx_events, nwnx_rename. nwnx_server("get the includes") brings them.
+said 5
+  - In the module now, for build 8193.40.2: nwnx_core, nwnx_events, nwnx_rename. Scripts begin with #include "nwnx_..." of the plugin.
+  - So that the module still works without NWNX, ask before the first call:
+  - #include "nwnx_core"
+  - // TRUE only on a server that has this NWNX plugin, such as "NWNX_Rename". Without NWNX the first question already says no, and the script goes on
+  - int HasPlugin(string sPlugin) { return NWNXGetIsAvailable() && NWNX_Core_PluginExists(sPlugin); }
+said 6
+  - Prepared: HOME/workspace/servers/on_paper, 1 files for the server (0 MB), for build 8193.40.2 of the game with nwnxee/unified:build8193.40.2.
+  - Understood: called "Old Harbor", port 5122, 20 players.
+  - Chosen: port 5122/udp, 20 players, "Old Harbor", not in the public list. All of it is in server.env.
+  - NWNX plugins switched on: Events, Rename.
+  - There is no password yet: whoever knows the address can enter. passwords.env takes them, and git ignores it.
+  - MISSING OR BROKEN: 11 scripts nowhere to be found: nw_o0_death (the module); nw_o0_dying (the module); nw_o0_respawn (the module); x2_mod_def_act (the module); x2_mod_def_aqu (the module); x2_mod_def_equ (the module); x2_mod_def_load (the module); x2_mod_def_rest (the module) ...
+  - Without NWNX these do nothing: Events (runs your script before or after nearly everything that happens, and can stop it): my_load, on_lantern
+  - Without NWNX these do nothing: Rename (other names for players, for all or for one who looks): careful, greet
+  - NOT GUARDED: greet. Without NWNX a script stops at its first NWNX call, and the rest of it isn't done. Ask first (change_script), with nwnx_core included:
+  - #include "nwnx_core"
+  - // TRUE only on a server that has this NWNX plugin, such as "NWNX_Rename". Without NWNX the first question already says no, and the script goes on
+  - int HasPlugin(string sPlugin) { return NWNXGetIsAvailable() && NWNX_Core_PluginExists(sPlugin); }
+  - Not started, as they wished.
+said 7
+  - From what you gave:
+  - STOPPED IT: The server crashed: Segmentation fault.
+  - What helps: The last lines before it say what it was doing. If a _BEFORE event or a new NWNX call stands there, take that out and try again.
+  - It said: NWNX 8193.40-2 (abc) has crashed. Fatal error: Segmentation fault (11).
+  - - The script greet calls NWNX_Rename_SetPCNameOverride, but the plugin NWNX_Rename is switched off.
+  - What helps: nwnx_server("run my module") prepares the folder anew and switches on what the scripts use now. By hand: NWNX_Rename_SKIP=n in capitals, in server.env.
+  - It said: E [10:00:00] [NWNX_Core] [ScriptAPI.cpp:78] Plugin 'NWNX_Rename' is not loaded but NWScript 'greet' tried to call function 'SetPCNameOverride'.
+  - - The plugin NWNX_SQL.so needs the library libmysqlclient.so.21, which the system doesn't have.
+  - What helps: Install the package that holds it, or use the Docker image, which has all of them. If no script needs the plugin, switch it off.
+  - It said: E [10:00:00] [NWNX_Core] [Plugin.cpp:51] Unable to load plugin 'NWNX_SQL.so': libmysqlclient.so.21: cannot open shared object file
+module
+  nwnx_core.nss: 6 lines
+    | const string NWNX_Core = "NWNX_Core";
+    | int NWNX_Core_PluginExists(string sPlugin);
+    | int NWNX_Core_PluginExists(string sPlugin)
+    | {
+    |     NWNXPushString(sPlugin);
+    | }
+  nwnx_events.nss: 4 lines
+    | const string NWNX_ON_PARTY_LEAVE_BEFORE = "NWNX_ON_PARTY_LEAVE_BEFORE";
+    | const string NWNX_ON_PARTY_KICK_BEFORE = "NWNX_ON_PARTY_KICK_BEFORE";
+    | void NWNX_Events_SubscribeEvent(string evt, string script);
+    | void NWNX_Events_SkipEvent();
+  nwnx_rename.nss: 3 lines
+    | void NWNX_Rename_SetPCNameOverride(object oTarget, string sNewName, string sPrefix = "",
+    |                                    object oObserver = OBJECT_INVALID);
+    | struct NWNX_Rename_Name NWNX_Rename_GetPCNameOverride(object oTarget);

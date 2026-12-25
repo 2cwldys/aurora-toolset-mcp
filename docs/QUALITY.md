@@ -17,7 +17,7 @@ whoever changes something, before each push, and once more on GitHub, also for p
 | **The tools themselves** | Something was built, but isn't in the saved module file | After every job, also after yours |
 
 <!-- counted: runtime\python.exe workflow_harness\tests_stay.py count --write -->
-On 2026-12-25, after update 253, there were **1,808 tests** that look at 6,984 things, and **37 kept results**.
+On 2026-12-25, after update 253, there were **1,826 tests** that look at 7,046 things, and **39 kept results**.
 <!-- /counted -->
 
 On GitHub the page of each run begins with the answers to what everybody asks first: does it keep the rule of engine and libraries? Is anything slower? Does everything old still come out as it
@@ -47,7 +47,8 @@ FAIL: engine/six_houses is not what was kept
 - **What you are shown is what you get.** Something new is only shown at first, and made after your yes. So some wishes are played both ways, at once and like that: before the yes nothing may be
   there, and after it every file has to be the very same.
 - **Several libraries in one sentence** are worth the most: a tiefling with a tail, in armor made for her, who knows Fireball.
-- **Each thing that a library adds needs one that shows it.** That is found out, not promised: without the thing, the result has to be another one.
+- **Each thing that a library adds needs one that shows it.** That is found out, not promised: without the thing, the result has to be another one. What a library draws itself before it is made needs one
+  that is played both ways.
 - **The same words must give the same result.** One that depends on chance, on the time or on this computer is not accepted.
 - **Nothing else may be touched.** A tool that wants to change any file but those of its module makes it red.
 - **A fault is mended, not kept.** An error in the program can't be accepted as a result.

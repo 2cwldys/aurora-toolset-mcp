@@ -9,6 +9,7 @@ from pathlib import Path
 from nwn import environ, erf, key, resman
 
 import palette
+import terrain
 from land import shape
 from module_check import load_gff, objects_in
 from shelf import Hook
@@ -137,8 +138,8 @@ def find(tileset, what):
 
 # ---- which tilesets there are -------------------------------------------------
 def every(haks=()):
-    """[name of each .set], from the haks and the game"""
-    names = {n[:-4].lower() for n in base() if n.lower().endswith(".set")}
+    """[name of each .set], from the haks and the game, and what is only shown so far"""
+    names = {n[:-4].lower() for n in (*base(), *terrain.over) if n.lower().endswith(".set")}
     for hak in haks:
         path = Path(environ.resolve_alias(environ.Alias.HAK)) / f"{hak}.hak"
         if path.is_file():

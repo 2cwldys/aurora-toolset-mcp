@@ -7,6 +7,7 @@ also: shown first, and made after a yes
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, things shelf.MAKERS
 accepted: after update 201, 2026-12-25, 98fb23d0: the first one
 accepted: after update 217, 2026-12-25, bac0cb6c: the small game has an invisible thing to sit on now, so what is made there gets the next row of the table
+accepted: after update 233, 2026-12-25, fb7f04ab: in the small game all races have a body now, and its clothes cover the chest and take their colors
 ---
 said 1
   - Made and saved: royalhall (Royal Hall), Keep, 8 x 8 tiles
@@ -38,7 +39,7 @@ said 3
 module
   au_barred.nss and its like: 3 files, as in libraries/life/scripts
     each: barred, life, talk
-  crimson.uti: ArmorPart_Robe 3, BaseItem 2, Cloth1Color 97, Cloth2Color 97, Leather1Color 97, Leather2Color 97, LocalizedName "Crimson Conjurer's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  crimson.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 97, Cloth2Color 97, Leather1Color 97, Leather2Color 97, LocalizedName "Crimson Conjurer's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
   king_aldric.utc
     fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "King Aldric", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1

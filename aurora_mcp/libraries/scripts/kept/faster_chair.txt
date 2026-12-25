@@ -1,0 +1,71 @@
+# A script with a wrong name: the compiler finds it, a hint says what is missing still, and what was learned is found again
+world: test_smallgame.world
+call: make_script(name="faster", code="void main()\n{\n    object oPC = GetLastUsedby();\n    ApplyEffectToObject(DURATION_TYPE_TEMPORARY, EffectHaste(), oPC);\n}")
+call: make_script(name="faster", code="void main()\n{\n    object oPC = GetLastUsedBy();\n    ApplyEffectToObject(DURATION_TYPE_TEMPORARY, EffectHaste(), oPC);\n}")
+call: change_script(name="faster", changes=[{"old": "EffectHaste(), oPC);", "new": "EffectHaste(), oPC, 30.0);"}])
+call: compile_script(name="faster")
+call: verify_script(name="faster")
+call: save_note(text="script GetLastUsedBy: It is whoever used the chair or lever that carries this script.")
+call: look_up(question="who used the lever")
+call: look_up(question="GetLastUsedBy", where="functions")
+call: look_up(question="make somebody sit down", where="functions")
+call: look_up(question="ActionSit", where="game")
+shows: scripts compiler.AFTER, scripts compiler.HINTS, scripts lookup.FINDS, scripts reference.ALSO, scripts skills.KEEPERS
+accepted: after update 253, 2026-12-25, 7fed83a6: the first one
+---
+said 1
+  - NOT COMPILED: 1 Errors. Script 'faster' isn't compiled
+  - faster.nss(3): ERROR: PARSING VARIABLE LIST
+  - Likely cause: a function in this line that doesn't exist, or is spelled otherwise: int n = GetHitDic(o); missing ; on the line ABOVE the one reported; array syntax a[3]; a keyword used as a name (action, object, effect)
+  - 1: void main()
+  - 2: {
+  - > 3: object oPC = GetLastUsedby();
+  - 4: ApplyEffectToObject(DURATION_TYPE_TEMPORARY, EffectHaste(), oPC);
+  - There is no engine function GetLastUsedby. Nearest: object GetLastUsedBy()
+said 2
+  - COMPILED: 0 Errors. Script 'faster' compiled successfully
+  - Hint, line 4: DURATION_TYPE_TEMPORARY without a duration ends at once. Give the seconds as the last argument (notes: effects)
+  - Saved. PASSED: faster.nss is saved and compiled (80 byte .ncs).
+said 3
+  - 1 changes in faster, taken from the saved module. Now compile_script('faster').
+  - Done (action 0).
+said 4
+  - COMPILED: 0 Errors. Script 'faster' compiled successfully
+said 5
+  - PASSED: faster.nss is saved and compiled (80 byte .ncs).
+said 6
+  - Kept as your own script note 'GetLastUsedBy': look_up(where='functions') shows it from now on.
+said 7
+  - - script note OnUsed [look_up("OnUsed", where="functions")]: Runs when somebody uses a placeable. GetLastUsedBy() is who did it, OBJECT_SELF is the placeable. - The placeable must be Useable (and not Static), else it can't be clicked. - GetEnteringObject() and GetPCSpeaker() are invalid here.
+  - - script note GetLastUsedBy [look_up("GetLastUsedBy", where="functions")]: It is whoever used the chair or lever that carries this script.
+  - Not enough? web=true asks the user for the web.
+said 8
+  - object GetLastUsedBy()
+  - GetLastUsedBy (learned on this computer): It is whoever used the chair or lever that carries this script.
+  - "GetLastUsedBy more" gives all of it.
+  - Once wrong here: object oPC = GetLastUsedby(); -> compiled as: object oPC = GetLastUsedBy();
+said 9
+  - sitting: ActionSit seats the action subject on an object.
+  - Watch out: The chair must be Useable, and only some objects and creature shapes can sit.
+  - Watch out: A placeable that is Static can't be sat on.
+  - Example:
+  - void main()
+  - {
+  - object oGuest = GetNearestObjectByTag("guest");
+  - object oChair = GetNearestObjectByTag("chair", oGuest);
+  - AssignCommand(oGuest, ActionSit(oChair));
+  - }
+  - "sitting more" gives all of it.
+  - Its functions (one name gives all about it):
+  - void ActionSit(object x0)
+  - object GetNearestObjectByTag(string x0, object x1=OBJECT_SELF, int x2=1)
+said 10
+  - void ActionSit(object x0)
+  - keep_chair:4 AssignCommand(GetLastUsedBy(), ActionSit(OBJECT_SELF));
+module
+  faster.nss: 5 lines
+    | void main()
+    | {
+    |     object oPC = GetLastUsedBy();
+    |     ApplyEffectToObject(DURATION_TYPE_TEMPORARY, EffectHaste(), oPC, 30.0);
+    | }
