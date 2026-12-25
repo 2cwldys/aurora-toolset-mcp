@@ -24,3 +24,4 @@ Nobody publishes a key, an address or a private name by accident, neither you no
 ## Commits in it
 
 - A secret scan looks at everything before it gets out, here and on GitHub, and mends what a program can mend
+- The secret scan knows the addresses kept free for examples, and its own list of what is public on purpose
