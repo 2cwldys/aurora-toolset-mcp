@@ -73,6 +73,7 @@ Then it stands in the one line for this computer and keeps to the user's `limits
 | `bench.Put(kind, code, title, many, room, again, tag)` | One thing to be placed |
 | `bench.put(work, places, wanted)` | Places them: `work` is `bench.jobs()`, `wanted` a `Put` for each place. Gives lines for the answer |
 | `bench.stage_for(files=None, own=None)` | Draws for `preview`: `creature`, `placeable`, `area`, `effect`, `together`, see `scenes.py` |
+| `bench.next_preview()` | The number of the preview that is being made, for `together(..., number=...)` in `sees`. A scene with `magic=True` shows the light of a spell in the middle of it, `magic=0.3` 0.3 seconds after its beginning |
 | `bench.seen_people(who, name, hak)` | People from sentences, as they would look: `([pieces for the scene], [what to say])` |
 | `bench.played(title, rows, wait=0)` | Lets the user listen to sounds on the page and take one |
 | `bench.picture(image)` | A picture for the answer of a tool, beside its text: `[text, bench.picture(image)]` |
