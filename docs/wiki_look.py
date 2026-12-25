@@ -36,7 +36,7 @@ PAGES = {
 }
 GUIDE_GROUPS = {
     "The world": {
-        "areas": Page("", "🌲", "Areas", "New areas, doors, triggers and waypoints", "buildings.gif"),
+        "areas": Page("", "🌲", "Areas", "New and larger areas, doors, triggers and waypoints", "larger.jpg"),
         "terrain": Page("", "⛰️", "Terrain", "Hills, water, roads, caves and buildings", "building.gif"),
         "caves": Page("", "🦇", "Caves, castles, houses", "Rooms and mood from words, and what lies behind a door", "caves.jpg"),
         "transitions": Page("", "🚪", "Transitions", "Ways between areas, linked in both directions", "transition.gif"),
@@ -67,6 +67,7 @@ GUIDE_GROUPS = {
     "The whole module": {
         "module": Page("", "🏰", "Module setup", "Properties, factions, the journal and testing"),
         "start": Page("", "🧭", "How the agent works", "The first thing it reads before each job"),
+        "pitfalls": Page("", "🩹", "When the toolset stumbles", "Faults, what they mean, and the ways around them"),
         "windows": Page("", "🪟", "Step by step", "Working in the toolset's own windows, by names"),
     },
 }

@@ -93,7 +93,7 @@ These are pictures from the real toolset, one after each step.
 <td width="50%" valign="top">
 
 **🌲 Areas**<br>
-Outdoors, interiors and caves, hills, water, roads, buildings, lighting, weather
+Outdoors, interiors and caves, hills, water, roads, buildings, lighting, weather, and [more room for a finished one](#-an-area-that-got-too-small)
 
 **🦇 Caves, castles and houses**<br>
 Say what is behind a door, and [rooms, light, fog and sounds](#-caves-castles-and-houses) follow
@@ -285,6 +285,21 @@ Six places, each made from one sentence, as a player sees them in the preview.
 - **The Underdark, too:** wide caverns, chasms, mushrooms, and ledges with a slope to walk up.
 - **Every room can be reached.** It checks that on the game's own walk maps before anything is built.
 - **Doors hang, and are linked** in both directions.
+
+<img src="docs/images/divider.svg" alt="" width="100%">
+
+## 🌄 An area that got too small
+
+> *Make Millbrook larger, 4 more tiles in the west and 2 in the north.*
+
+<img src="docs/images/larger.jpg" alt="The same village and streams twice. Before: 12 x 12 tiles. After: 18 x 18 tiles, where an orange line marks the old ground, and roads, streams, a lake, cliffs and woods lead on from it to the new border" width="100%">
+
+You worked on a village for days, and now it needs a harbor?<br>
+The area grows, and all that you built stays as it was.
+
+- **Every tile and every object:** creatures, things, doors, triggers, encounters, shops, sounds, lights, scripts and links.
+- **The new ground fits:** hills run out, roads and streams lead on, lakes and woods end after a bit.
+- **Nothing gets lost.** The saved area is compared with the old one, piece by piece, and the old one is backed up.
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
@@ -636,16 +651,30 @@ Its clicks and keys go to the toolset only, not through your real mouse. More in
 
 ## 🔒 Safety
 
-- **It works on a copy,** `NAME_agent.mod`, and backs that up each time.
+- **It works on a copy,** `NAME_agent.mod`. Your own module is never opened.
+- **You can go back in time:** *"Make it as it was half an hour ago."* The copy is backed up while it works.
 - **You test first.** It asks if you played the copy and all is fine before it replaces your own module, and keeps a backup.
 - **Rather not be asked?** Put an empty file `dont_ask.txt` beside `setup.cmd`, and it just keeps going.
 - **It stays where it belongs:** the toolset with its windows and menus, this project, the game and your Neverwinter Nights folder.
 - **Any other folder needs your yes.** The question goes to you, not to the agent, and `permissions.txt` keeps your answer.
 - **Questions are read, not clicked away.** It is told to ask you before anything is overwritten or deleted.
-- **It goes online for one thing only: free sounds,** if you want them, and after your yes. Only the words it looks for go out. Claude still sees the text and pictures it is shown.
+- **It goes online for two things only,** and after your yes: free sounds, and what is known about a fault of the toolset. Only the words it looks for go out. Claude still sees the text and pictures it is shown.
 - **With the local agent,** even those stay on your computer.
 
 The limits are in [Safety](docs/SAFETY.md).
+
+### When the toolset stumbles
+
+The Aurora toolset is old, and shows an "Access violation" now and then, also when people use it by hand.
+
+| | |
+|---|---|
+| 🩹 **It is closed for you** | The agent learns what happened, why, and what helps, and goes on |
+| 🔄 **A broken toolset starts again** | From the last save, and the step is done once more |
+| 📖 **It remembers** | Each fault, what was being done, and what helped |
+| 🌐 **It looks it up** | With the game's makers, the wiki and the players' forum, if you allow it |
+
+More in [Using it](docs/USING.md#when-the-toolset-stumbles).
 
 ## 📚 Documentation
 

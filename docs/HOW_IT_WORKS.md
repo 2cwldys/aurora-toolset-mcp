@@ -27,7 +27,10 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 |---|---|
 | `aurora_mcp.py` | The MCP tools. The wiki's Tools page is made from it |
 | `allowed.py` | Where the agent may go: its own folders, the game's, and what the user allowed in `permissions.txt` |
-| `driver.py` | The session: numbered actions, working copy, backups, saving |
+| `driver.py` | The session: numbered actions, saving, and what happens after a fault |
+| `pitfalls.py` | Faults of the toolset: their types, known causes, the logbook of this computer, and the search in what others wrote about them |
+| `health.py` | How much memory the toolset has left, which programs sit in it, and how it ended |
+| `copies.py` | The working copy, its backups, whether a save is whole, and the way back to an earlier one |
 | `background.py` | Clicks, keys, menus, trees and camera without the real mouse; closing; finding the area grid |
 | `forms.py` | Tabs, fields, choices and buttons of dialogs, by name |
 | `labels.py` | What each box in a dialog is called |
@@ -44,6 +47,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `wardrobe.py` | Clothes in words: which item is meant, where it goes, and its dyes |
 | `levels.py` | Classes in words: what a class asks for, and the levels before it |
 | `land.py` | Plans ground, heights and roads from the tileset's own tiles, before anything is clicked |
+| `growing.py` | A finished area made larger or smaller, with all that is in it |
 | `rooms.py` | Plans caves, crypts, castles and houses from words: rooms, passages, water, bridges, ledges, stairs and doors |
 | `moods.py` | Light, fog, weather, sky, music and sounds of an area from words, and which tiles are lit |
 | `insides.py` | What lies behind which building, cave mouth or stairs: tileset, size, rooms and mood |
@@ -66,7 +70,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `things.py` | Placeables that move |
 | `monsters.py`, `moves.py`, `voices.py` | New monsters on the bones of one of the game, their movements and their voices |
 | `soundbook.py` | Finds sounds by words: the game's, those made here, and what was found on the internet, with its author and license |
-| `online.py` | The only way to the internet: free sounds, from three places, after the user's yes |
+| `online.py` | The only way to the internet: free sounds and known faults, from six places, after the user's yes |
 | `ambience.py` | A sound in an area from a sentence, and what a creature or a thing sounds like |
 | `noises.py`, `wavebox.py` | Sounds of things, made here; reads, describes, cuts and writes sound files |
 | `sharper.py` | Larger, sharper textures, with the upscaler |
@@ -100,6 +104,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `skills.py` | Notes and replayable steps, in `agent_data` |
 | `find_game.py` | Finds the game's folders: from `settings.txt`, the registry (only read), the usual places, or by asking |
 | `guides\` | What the agent reads for each kind of task |
+| `test_pitfalls.py`, `test_growing.py` | Tests of faults, restarts, backups and the search, and of areas that grow |
 | `test_harness.py`, `test_preview.py`, `test_sounds.py`, `test_release.py` | Tests with a pretend toolset, of the preview, of the sounds with a pretend internet, and of releases with a pretend game folder |
 
 `previewer\` is the preview page: `server.mjs` its server for Node.js, `page\` the page, `three\` the library that draws.
@@ -145,6 +150,15 @@ No grid is needed. If the camera or area changes, those spots no longer agree, a
 that the tileset has a tile for, so a plan is checked in full before the first click. A road finds its way like a route planner, and takes a slope
 only where there is a tile for it. After saving, the area is read back and compared with the plan.
 
+## Making an area larger
+The toolset can change the size, too, but its new ground is bare, it only grows to the north and east, and what stands outside of a smaller area is gone. So `growing.py` writes the area anew: the old tiles
+as they are, the objects at their places, moved along with the ground. The new corners take what lies next to them: heights go down step by step, woods and water reach out for a few tiles,
+and what crosses the old border leads straight on. Where the tileset has no tile for that, corners are tried until there is one. Tried on over 500 areas of the original campaigns.
+
+The toolset then takes the area in through its own import, in the place of the old one, so links and scripts by tag stay true. Two of its faults lie on that way: it breaks if the
+start location goes with the old area, and stumbles if no other area is open. So the start location waits in another area meanwhile, or the toolset is started anew. At the end the saved area is compared
+with the plan: each tile, each object, each property.
+
 ## Planning rooms
 `rooms.py` turns words into a list of rooms and tries many plans before anything is built. Rooms are laid down one near the other, a lake or chasm fills
 what is left, the way in goes to the edge, and passages wind through the rock from room to room, with few loops. The best plans are compared: how
@@ -184,6 +198,18 @@ A plan uses the same code as the toolset jobs, only that nothing is clicked: `pl
 
 The tools that make something for a hak run as always, but what they would write is caught and only shown.
 
+## When the toolset stumbles
+The toolset shows its own faults in a box, and waits. Behind that box it may be whole, or its memory may be broken. `pitfalls.py` reads the words: at which address of the program, and what it
+reached for. A very small number is a thing that isn't there, which harms nothing. A call to nowhere, or a write, means that it is torn: then it isn't asked to save any more.
+
+- **The box is closed,** never with a button that would lose something, and the step that was under way is tried once more if it was cut off.
+- **What was being done is written down** with it, in `agent_data\pitfalls.json`, and later also what helped. A fault that came before is recognized by its address.
+- **If the toolset is torn or gone,** the server stops its own toolset, by its number, starts another one with the last save, and calls the tool again that was at work, with the same words.
+  Only tools that do a whole job are called again, and only once.
+- **After each save** `copies.py` reads the saved file: do all its parts lie where its list says, and is there everything that was there before? A whole one is kept as the way back.
+- **Not known?** Then the question goes to the lists of others, if the user allows it: the issues of the game's makers and the wiki's page of common errors, fetched once a week, and the forum.
+  They are searched here, so nobody sees what for, except for the forum, which gets the message itself.
+
 ## Few tokens
 An agent pays for every word and every picture it reads, and a picture of the whole toolset costs as much as two pages of text. So:
 
@@ -196,7 +222,7 @@ An agent pays for every word and every picture it reads, and a picture of the wh
 - **Look before you make.** A preview is one small picture and a few lines, about 600 tokens. To make something, open it in the toolset and look at it takes many times that.
 - **Short answers.** Saving says what the save changed, and a list says each name once.
 
-Measured on the same work: 17 steps by hand took 20,400 tokens for pictures, now 7,100. The 103 tools took 15,800, now 13,400. A test keeps an eye on that.
+Measured on the same work: 17 steps by hand took 20,400 tokens for pictures, now 7,100. All tools together took 15,800, now 13,800. A test keeps an eye on that.
 
 ## Fast mode
 The toolset draws a new picture after each thing it does, and each time it waits for the screen: 60 answers a second, and not one more. Fast mode gets rid of that wait.

@@ -37,6 +37,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import wiki_look as look  # noqa: E402  (beside this file)
+sys.path.append(str(HERE.parent / "aurora_mcp"))
+import pitfalls  # noqa: E402  (it needs nothing but Python itself)
 
 ROOT = HERE.parent
 NOTES = ROOT / "patchnotes"
@@ -148,8 +150,10 @@ def build():
     known = look.looks()
     named = {key: known[key].name if key in known else key for key in [*files, "Tools"]}
     by_file = {path.resolve(): named[key] for key, path in files.items()}
-    # {workspace} in the guides is the real folder when the agent reads them
-    texts = {key: linked(path.read_text("utf-8").replace("{workspace}", "workspace"), path, by_file, broken) for key, path in files.items()}
+    # {workspace} in the guides is the real folder when the agent reads them, and {types} the kinds of faults
+    whole = lambda path: path.read_text("utf-8").replace("{workspace}", "workspace").replace("{types}", pitfalls.kinds())
+    texts = {key: linked(whole(path), path, by_file, broken) for key, path in files.items()}
+    texts["Guide-pitfalls"] += f"\n## Known faults\nIs yours among them? The addresses are those of the toolset 8193.37-17.\n\n{pitfalls.causes()}\n"
     texts["Tools"] = tools_page()
     alts = {m[1]: m[2] for m in re.finditer(r'src="docs/images/([^"]+)" alt="([^"]+)"', (ROOT / "README.md").read_text("utf-8"))}
     pages = {}

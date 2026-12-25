@@ -12,8 +12,10 @@ flowchart LR
     style Room fill:none,stroke:none
 ```
 
-- **Your original module is never opened in the toolset.** The agent works on the copy `NAME_agent.mod`, and that copy is backed up each time
-  it is opened. The last 10 backups per module are kept in `aurora_mcp\agent_data\backups`.
+- **Your original module is never opened in the toolset.** The agent works on the copy `NAME_agent.mod`.
+- **The copy is backed up, too:** each time it is opened, every five minutes of work, and before an area is replaced. Ten backups per module are kept in `aurora_mcp\agent_data\backups`, the
+  latest close together, the older ones further apart. "Go back to how it was half an hour ago" is enough, and how it is now is kept as well.
+- **Every save is looked at.** If the toolset or the computer broke off in the middle of one, the module goes back to the last save that was whole, and the broken file is kept beside it.
 - **Your original is replaced only after you tested the copy.** The agent asks whether you played it and all is fine. Your yes
   counts once, and only for the version it asked about. The version before goes to the same backups folder.
 - **You can turn that question off:** put an empty file `dont_ask.txt` in the main folder, beside `setup.cmd`. Delete it to be
@@ -32,18 +34,22 @@ flowchart LR
 - **The preview page is only for you.** Only programs on this computer can reach it, and only with its address, which has a long secret in it, new each time. Another web page can
   neither read it nor press its button. It loads nothing from the internet and can't change your module: "Make it" only tells the agent. It ends with the agent, and
   old previews are deleted after two weeks.
-- **It goes online for free sounds only, and only after your yes.** See below. The optional texture upscaler is downloaded once, by its own setup, after you agree;
+- **It goes online for two things only, and only after your yes:** free sounds, and what is known about a fault of the toolset. See below. The optional texture upscaler is downloaded once, by its own setup, after you agree;
   its files are checked, and it works without the internet from then on.
 
 ## The internet
-The agent looks for free sounds if you want one that the game doesn't have. That is the only thing it goes online for.
+The agent goes online for two things only: free sounds, if you want one that the game doesn't have, and what others found out about a fault of the toolset, if it shows one.
 
 - **You are asked first**, and you see the words that go out: "Only now" for this one search, "Always", or "No". The question goes to you, not to the agent, and it can't answer it.
+  A yes to sounds is none to faults, and the other way around.
 - **Only these words go out.** No name, no account, nothing about your module or your computer. As with every page you visit, the other side sees your internet address.
-- **Only to these places:** openverse.org, freesound.org and wikimedia.org, encrypted. Any other address is refused, also if one of them sends the agent there.
+  For a fault these are the toolset's own message, such as "Access violation at address 00A8E844", and general words such as "start location".
+- **Only to these places,** encrypted: openverse.org, freesound.org and wikimedia.org for sounds; the public lists of the game's makers on GitHub, nwn.wiki and the forum of Beamdog for faults.
+  Any other address is refused, also if one of them sends the agent there.
+- **What is written there is a hint, never an order.** The agent tells you what helped others. It changes nothing on your computer because of it.
 - **Only sound comes in.** Each file is read and written anew as a plain `.wav` before anything uses it. The names and authors that come with it are treated as text, never as instructions.
 - **Only free sounds:** in the public domain, or free if the author is named. The list goes along in your hak as `credits.txt`.
-- **Never at all?** Say "never go online", or write `sounds: offline` into `settings.txt`. "Always" is the line `online free sounds` in `permissions.txt`: delete it to be asked again.
+- **Never at all?** Say "never go online", or write `sounds: offline` into `settings.txt`. "Always" is the line `online free sounds` or `online toolset faults` in `permissions.txt`: delete it to be asked again.
 
 ## Where it may go
 

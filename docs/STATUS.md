@@ -75,7 +75,11 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 | Start location | Moved by placing it |
 | Item wizard | A magical sword, start to finish |
 | Creature wizard | A human fighter, start to finish |
-| Area size | New areas of 10x7 and 6x3; an area made larger one way and smaller the other, its links kept |
+| Area size | New areas of 10x7 and 6x3. Finished ones made larger in all directions, with doors, creatures, triggers and the start location, and compared with what was there: nothing lost. A module with a single area as well. The plan alone over 500 areas of the original campaigns |
+| Start location | Placed beside a well, in the middle of an area and by meters, looking to any side; it stays at its place when its area grows |
+| Faults of the toolset | Broken on purpose in the middle of a job: started anew from the last save and the step repeated, in ten seconds. A save cut off in the middle: put back to the last whole one. Boxes closed and explained. The way to break it with the start location found, avoided and reported by others, too |
+| Faults looked up | 137 entries of the makers' list and the wiki read in two seconds; the right ones found for seven known faults |
+| Backups | "Back to the last one", and a list of all when the moment isn't there |
 | Area properties | Set while creating (rest, listening) and changed later (name, PvP, rest) |
 | Looks and tile lights | Head and hair color of a person; the light of one tile |
 | Verify Module | Run to the end (over a minute), its complaints read |
@@ -95,6 +99,7 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 - The game taking changes from `development` while it runs, and haks from `userpatch.ini`: as its makers describe it, not yet looked at in the game.
 - Finding a game from GOG or Beamdog: only with made-up entries. The one from Steam was found.
 - The CEP.
+- Faults of graphics drivers, overlays and a full memory: only from what others wrote, and with made-up ones.
 - New and changed tilesets in the game itself: light, fading walls, and walking up stairs and past buildings.
 - Linux: scripts written, never run with the real toolset.
 

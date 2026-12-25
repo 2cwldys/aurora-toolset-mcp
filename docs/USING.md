@@ -61,6 +61,19 @@ The agent first works out whether the tileset has tiles for it, and says so if n
 The toolset strews rocks, bushes and rubble over new ground, and they can't be deleted. Ask for "an empty floor", and the agent swaps each tile for
 its plainest look. By hand: without a brush, Shift+right-click a tile until it is bare. Or click the same terrain on the same spot again and again.
 
+## An area that got too small
+You worked on an area for days, and now it needs more room? Say so: `Make Millbrook larger, 4 more tiles in the west and 2 in the north`, or `Millbrook needs room for a harbor in the east`.
+
+<img src="images/larger.jpg" alt="The same village and streams twice. Before: 12 x 12 tiles. After: 18 x 18 tiles, where an orange line marks the old ground, and roads, streams, a lake, cliffs and woods lead on from it to the new border" width="100%">
+
+- **Everything stays as it was:** each tile with its lights, creatures, things, doors, triggers with their outlines, encounters, shops, sounds and waypoints, name, music, weather, scripts and links.
+- **The new ground fits:** hills run out, roads and streams lead on to the new border, a lake or a wood ends after a bit.
+- **It moves along:** new ground in the west or south moves the old one. The agent says by how much, and names each script with a fixed position, for those don't move by themselves.
+- **Smaller works, too.** What would lie outside is named first, and only goes if you say so.
+- **32 x 32 tiles** is the most that the toolset allows. For more, a second area with a way between them is the answer.
+
+**Where players begin:** `Players start in Millbrook at the well, looking south.`
+
 ## Caves, castles and houses from a sentence
 Say what it is and what it should feel like: "a crypt with five tombs, one large, evil and dark, with green fog". Or name a door that is there: "what is behind the
 mill's door?", "the level below the mine". The agent plans rooms, passages, doors, stairs, light, fog, music and sounds, builds it, and links the doors.
@@ -289,6 +302,32 @@ flowchart LR
 
 Don't want to be asked? Put an empty file `dont_ask.txt` in the main folder, beside `setup.cmd`. Then finished work goes into your
 module right away, still with a backup. More in [Safety](SAFETY.md).
+
+**You liked it better before?** Say `Go back to how it was half an hour ago`, or `at 14:30`. The copy is backed up at each opening, every five minutes of work, and before an area is replaced.
+How it is now is kept, too, so you can come back.
+
+## When the toolset stumbles
+The Aurora toolset is old, and shows an "Access violation" now and then, also when people use it by hand. The agent deals with it:
+
+```mermaid
+flowchart LR
+    Fault["💥 A fault"] --> Known{"Which kind?"}
+    Known -- "harmless" --> Close["✖ Closed,<br>and the work goes on"]
+    Known -- "the toolset is damaged<br>or gone" --> Anew["🔄 Started again from<br>the last save"]
+    Anew --> Again["🔁 The step is<br>done once more"]
+    Known -- "not known yet" --> Ask["🌐 Looked up,<br>if you allow it"]
+    Ask --> Book[("📖 Remembered")]
+    Close --> Book
+    Again --> Book
+```
+
+- **You see no box to click away.** The agent is told what happened, why, and what helps.
+- **It learns:** each fault is kept with what was being done, how often it came, and what helped. The next time it knows.
+- **It looks further, if you say yes:** in the public lists of the game's makers, the wiki and the players' forum. Only the fault's own message goes out.
+- **A damaged toolset never saves.** It is started again with your last save, and the step is repeated.
+- **Something on your computer is the cause?** Then you are told, for example that Discord draws over the toolset, or that its memory is full. Nothing is changed for you.
+
+You can ask, too: `What was that error?` or `What went wrong today?`
 
 ## Your own files
 Put models, sounds and pictures into the `workspace` folder, and name them: `Make a well from well.glb.` The agent may use everything there.
