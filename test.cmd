@@ -19,6 +19,7 @@ runtime\python.exe aurora_mcp\test_ontop.py || exit /b 1
 runtime\python.exe aurora_mcp\test_layers.py || exit /b 1
 runtime\python.exe aurora_mcp\test_shelf.py || exit /b 1
 runtime\python.exe aurora_mcp\test_kept.py || exit /b 1
+runtime\python.exe aurora_mcp\test_smallgame.py || exit /b 1
 runtime\python.exe aurora_mcp\test_toolroom.py || exit /b 1
 runtime\python.exe aurora_mcp\test_ownscripts.py || exit /b 1
 runtime\python.exe aurora_mcp\test_pitfalls.py || exit /b 1

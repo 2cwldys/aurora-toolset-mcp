@@ -67,5 +67,8 @@ room instead of the kitchen. And somebody with a tail, whom no agent could make 
 | keep the result of another wish | `new rules/ice_burst "A ball of blue fire as a spell" 'make_rule(what="Ice Burst: ...")' --shown-first`. The last word has it played both ways |
 | find out since when it is different | `check rules/ice_burst --at COMMIT` |
 
+Your wish needs a place and people? `--world test_smallgame.world` plays it in a small made-up game that comes with the tests: a keep that can be built, two hundred pieces of furniture, and people with
+what they wear. Then it runs everywhere, on GitHub, too. With `--world installed` it takes the real game, and runs only where that is.
+
 They are files: `aurora_mcp/libraries/NAME/kept/` for a library, `aurora_mcp/kept/` for the engine, `aurora_mcp/kept/together/` for wishes that take several. Read a new one before you commit it: is
 all of it right, and is nothing of the game in it but names and numbers? The rest is in [Working on it](DEVELOPING.md#tests).

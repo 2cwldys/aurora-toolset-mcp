@@ -1,0 +1,259 @@
+"""A small made-up game, as files: a keep over a cave that can be built, furniture for it, and people with what they wear. So whole wishes are played on any computer, also on GitHub, where no game is:
+for results that are kept (kept.py, "world: test_smallgame.world"), and for how long they take (workflow_harness/speed.py). Everything in it is a box or a number that somebody made up."""
+import colorsys
+import functools
+import io
+import itertools
+import random
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import find_game  # noqa: F401  must come before nwn.environ is used
+from nwn import gff
+from PIL import Image
+
+import furniture
+import gamemodels
+import hakbox
+import modelbox
+import modeltext
+import paintbox
+import paper
+import walk
+import whole
+from module_check import load_gff
+from terrain import Tileset
+
+CORNERS, SIDES, HIGH = ("TopLeft", "TopRight", "BottomRight", "BottomLeft"), ("Top", "Right", "Bottom", "Left"), 3.4  # of the walls, in meters
+QUARTERS = (0, 5), (5, 5), (5, 0), (0, 0)  # the southwest corner of the quarter that belongs to each corner
+SIZES = {"long table": (5.2, 1.5, 0.9), "table": (2.2, 1.2, 0.9), "round table": (1.6, 1.6, 0.9), "side table": (1.4, 0.7, 0.9), "bench": (2.4, 0.5, 0.5), "pew": (2.6, 0.7, 1), "throne": (1.3, 1.1, 2.3), "chair": (0.6, 0.6, 1.1),
+         "stool": (0.5, 0.5, 0.5), "rug": (3, 2, 0.02), "round rug": (5, 5, 0.02), "runner": (2, 5.6, 0.02), "fireplace": (2.6, 1, 2.6), "bed": (1.2, 2.2, 0.8), "large bed": (2, 2.4, 1.6), "desk": (1.8, 0.9, 0.9),
+         "bar": (4.4, 1, 1.1), "statue": (1, 1, 2.6), "plate": (0.3, 0.3, 0.05), "cup": (0.1, 0.1, 0.15), "candle": (0.1, 0.1, 0.3), "chest": (1, 0.6, 0.7), "bookcase": (1.5, 0.5, 2.2)}
+
+
+# ---- its ground --------------------------------------------------------------------------------
+def ground(corners, edges):
+    """Where one can walk on a tile, {(column, row)} of its 10 x 10 squares: quarters of floor, and passages that meet in the middle"""
+    free = {(x + a, y + b) for what, (x, y) in zip(corners, QUARTERS) if what == "Floor" for a in range(5) for b in range(5)}
+    ways = [[(x, y) for x in (4, 5) for y in range(4, 10)], [(x, y) for x in range(4, 10) for y in (4, 5)], [(x, y) for x in (4, 5) for y in range(6)], [(x, y) for x in range(6) for y in (4, 5)]]
+    return free.union(*(way for way, what in zip(ways, edges) if what))
+
+
+def tiles():
+    """[(corners, edges, doors, name of the building)]: each way in which rock, floor and water meet, with every passage through the rock"""
+    out, known = [], set()
+    for corners in itertools.product(("Wall", "Floor", "Water"), repeat=4):
+        rock = [side for side in range(4) if corners[side] == corners[(side + 1) % 4] == "Wall"]
+        for those in (some for many in range(len(rock) + 1) for some in itertools.combinations(rock, many)):
+            edges = tuple("Corridor" if side in those else "" for side in range(4))
+            if not {(corners[n:] + corners[:n], edges[n:] + edges[:n]) for n in range(4)} & known:
+                known.add((corners, edges))
+                out.append((corners, edges, (), ""))
+    end = ("Wall",) * 4, ("Corridor", "", "", "")
+    return out + [(*end, ((0, -4),), "Exit 1"), (*end, ((0, -4),), "Stairs Down 1"), (*end, (), "Storage Room 1")]
+
+
+def mesh(name, faces, picture):
+    """A part of a model as text. faces: [three corners]"""
+    spots = [spot for corners in faces for spot in corners]
+    return "\n".join([f"node trimesh {name}", "  parent keep", "  position 0 0 0", "  orientation 0 0 0 0", f"  bitmap {picture}", "  render 1", "  ambient 1 1 1", "  diffuse 1 1 1", f"  verts {len(spots)}",
+                      *("    %g %g %g" % spot for spot in spots), f"  tverts {len(spots)}", *("    %g %g 0" % (x / 2 + y / 7, z / 2 + y / 3) for x, y, z in spots), f"  faces {len(faces)}",
+                      *(f"    {3 * n} {3 * n + 1} {3 * n + 2} 1 {3 * n} {3 * n + 1} {3 * n + 2} 1" for n in range(len(faces))), "endnode"])
+
+
+def model(name, *parts):
+    return "\n".join([f"newmodel {name}", f"setsupermodel {name} NULL", "classification TILE", "setanimationscale 1", f"beginmodelgeom {name}", "node dummy keep", "  parent NULL", "endnode", *parts, f"endmodelgeom {name}", f"donemodel {name}", ""]).encode()
+
+
+def square(a, b, c, d):
+    return [(a, b, c), (a, c, d)]
+
+
+def box(wide, deep, high, low=0.0):
+    x, y, z = wide / 2, deep / 2, low + high
+    ring = [(-x, -y), (x, -y), (x, y), (-x, y)]
+    return [*square(*((*one, z) for one in ring)), *(face for a, b in zip(ring, ring[1:] + ring[:1]) for face in square((*a, low), (*b, low), (*b, z), (*a, z)))]
+
+
+def tileset():
+    """{name: bytes} of the tileset tkeep: its list, and each tile as it is seen and as one walks on it"""
+    every, files = tiles(), {}
+    text = ["[GENERAL]\nName=TKEEP\nInterior=1\nDefault=Wall\nBorder=Wall\nFloor=Floor\nUnlocalizedName=Keep\nHasHeightTransition=0\nTransition=5", "[TERRAIN TYPES]\nCount=3", *(f"[TERRAIN{n}]\nName={name}" for n, name in enumerate(("Wall", "Floor", "Water"))),
+            "[CROSSER TYPES]\nCount=1\n[CROSSER0]\nName=Corridor", "[PRIMARY RULES]\nCount=0", f"[TILES]\nCount={len(every)}"]
+    groups = [(name, n) for n, (*_, name) in enumerate(every) if name]
+    for n, (corners, edges, doors, _) in enumerate(every):
+        text += [f"[TILE{n}]\nModel=tkeep_{n}\nDoors={len(doors)}", *(f"{corner}={what}\n{corner}Height=0" for corner, what in zip(CORNERS, corners)), *(f"{side}={what}" for side, what in zip(SIDES, edges)),
+                 *(f"[TILE{n}DOOR{k}]\nType=0\nX={x}\nY={y}\nZ=0\nOrientation=0" for k, (x, y) in enumerate(doors))]
+        free = ground(corners, edges)
+        wet = {(x + a, y + b) for what, (x, y) in zip(corners, QUARTERS) if what == "Water" for a in range(5) for b in range(5)} - free
+        floor = lambda some, z: [face for x, y in sorted(some) for face in square((x - 5, y - 5, z), (x - 4, y - 5, z), (x - 4, y - 4, z), (x - 5, y - 4, z))]
+        walls = [face for x, y in sorted(free | wet) for dx, dy, a, b in ((1, 0, (1, 0), (1, 1)), (-1, 0, (0, 1), (0, 0)), (0, 1, (1, 1), (0, 1)), (0, -1, (0, 0), (1, 0))) if 0 <= x + dx < 10 and 0 <= y + dy < 10 and (x + dx, y + dy) not in free | wet
+                 for face in square((x + a[0] - 5, y + a[1] - 5, 0), (x + b[0] - 5, y + b[1] - 5, 0), (x + b[0] - 5, y + b[1] - 5, HIGH), (x + a[0] - 5, y + a[1] - 5, HIGH))]
+        rock = {(x, y) for x in range(10) for y in range(10)} - free - wet
+        files[f"tkeep_{n}.mdl"] = model(f"tkeep_{n}", *(mesh(part, faces, picture) for part, faces, picture in (("floor", floor(free, 0), "keep_floor"), ("water", floor(wet, -0.2), "keep_water"), ("walls", walls, "keep_wall"), ("rock", floor(rock, HIGH), "keep_black")) if faces))
+        spots, faces = [], []
+        for some, kind in ((free, 0), (wet | rock, 1)):
+            for x, y in sorted(some):
+                faces += [f"  {len(spots)} {len(spots) + 1} {len(spots) + 2} 1 0 0 0 {kind}", f"  {len(spots)} {len(spots) + 2} {len(spots) + 3} 1 0 0 0 {kind}"]
+                spots += [(x - 5, y - 5), (x - 4, y - 5), (x - 4, y - 4), (x - 5, y - 4)]
+        files[f"tkeep_{n}.wok"] = "\n".join([f"  verts {len(spots)}", *(f"  {x} {y} 0" for x, y in spots), f"  faces {len(faces)}", *faces, ""]).encode()
+    text += [f"[GROUPS]\nCount={len(groups)}", *(f"[GROUP{k}]\nName={name}\nRows=1\nColumns=1\nTile0={n}" for k, (name, n) in enumerate(groups))]
+    return files | {"tkeep.set": "\n".join(text).encode()}
+
+
+# ---- its furniture --------------------------------------------------------------------------------
+THING = dict(Comment=gff.CExoString(""), Description=whole.words(""), Conversation=gff.ResRef(""), Faction=gff.Dword(1), Hardness=gff.Byte(5), HP=gff.Short(15), CurrentHP=gff.Short(15), PortraitId=gff.Word(0),
+             **{name: gff.Byte(0) for name in ("AnimationState", "BodyBag", "Fort", "HasInventory", "Interruptable", "Lockable", "Locked", "Plot", "Ref", "Type", "Useable", "Will")},
+             **{name: gff.ResRef("") for name in ("OnClick", "OnClosed", "OnDamaged", "OnDeath", "OnHeartbeat", "OnInvDisturbed", "OnLock", "OnMeleeAttacked", "OnOpen", "OnSpellCastAt", "OnUnlock", "OnUsed", "OnUserDefined")})
+
+
+def pieces():
+    """{name: bytes}: each piece that the engine knows by its name, as a box"""
+    codes, files = sorted(furniture.ROLE_OF), {}
+    for n, code in enumerate(codes):
+        role = furniture.ROLE_OF[code]
+        hangs = 1.7 if role in ("banner", "great banner", "painting", "trophy", "shield", "torch") else 0.0
+        files |= paper.prints("placeable", {code: code}, Appearance=gff.Dword(n), Static=gff.Byte(1), **THING)
+        files[f"{code}.mdl"] = model(code, mesh("box", box(*SIZES.get(role, (0.9, 0.7, 1.0)), hangs), "keep_wood"))
+    rows = "".join(f"{n} {code} **** {code} **** 0 0 0\r\n" for n, code in enumerate(codes))
+    palette = {name: data for name, data in paper.prints("placeable", {code: code for code in codes}).items() if name.endswith(".itp")}
+    return files | palette | {"placeables.2da": f"2DA V2.0\r\n\r\n Label StrRef ModelName LightColor LightOffsetX LightOffsetY LightOffsetZ\r\n{rows}".encode()}
+
+
+def picture(color, side=64, seed=0):
+    """A little rough, as a real one is"""
+    page, luck = Image.new("RGB", (side // 4, side // 4)), random.Random(seed)
+    page.putdata([tuple(max(0, min(255, part + luck.randint(-14, 14))) for part in color) for _ in range(page.width * page.height)])
+    return as_file(page.resize((side, side), Image.Resampling.BICUBIC))
+
+
+def as_file(page):
+    out = io.BytesIO()
+    page.save(out, "TGA")
+    return out.getvalue()
+
+
+def pictures():
+    """{name: bytes}: one for the ground, the walls and each material that the engine knows, and the charts of all dyes: 16 hues in each row, darker from row to row"""
+    files = {f"keep_{name}.tga": picture(color) for name, color in {"floor": (130, 110, 90), "wall": (140, 130, 120), "water": (40, 90, 150), "wood": (110, 60, 30)}.items()} | {"keep_black.tga": as_file(Image.new("RGB", (8, 8)))}
+    for n, (_, name, _, color, *_) in enumerate(paintbox.STUFF):
+        files.setdefault(f"{name}.tga", picture(color or (120, 110, 100), seed=n))
+    page = Image.new("RGBA", (256, 176))
+    page.putdata([(*(round(255 * part * (0.4 + 0.6 * x / 255)) for part in colorsys.hsv_to_rgb(n % 16 / 16, 0.85, 1 - n // 16 / 13)), 255) for n in range(176) for x in range(256)])
+    return files | {f"pal_{name}.tga": as_file(page) for name in sorted({*modelbox.PALETTES})}
+
+
+def tables():
+    light = "2DA V2.0\r\n\r\n RED GREEN BLUE TOOLSETRED TOOLSETGREEN TOOLSETBLUE\r\n" + "".join(f"{n}" + f" {n / 31:.2f}" * 6 + "\r\n" for n in range(32))
+    names = ["LABEL", "DAYNIGHT", *(f"{sky}_{part}_{c}" for sky in ("LIGHT", "DARK") for part in ("AMB", "DIFF", "FOG") for c in ("RED", "GREEN", "BLUE")), "LIGHT_SHADOWS", "DARK_SHADOWS", "LIGHT_FOG", "DARK_FOG", "WIND", "SNOW", "RAIN", "LIGHTNING", "SHADOW_ALPHA",
+             *(f"{kind}_COLOR{k}" for kind in ("MAIN1", "MAIN2", "SECONDARY") for k in range(1, 5))]
+    row = lambda n: [f"Scheme{n}", "night" if n > 11 else "cycle", *["0.2"] * 18, "0", "0", "0", "3", "1", "0", "0", "0", "0.5", *(str(n if k == 1 else 0) for _ in range(3) for k in range(1, 5))]
+    return {"surfacemat.2da": b"2DA V2.0\r\n\r\n Label Walk\r\n0 Stone 1\r\n1 Rock 0\r\n", "lightcolor.2da": light.encode(),
+            "environment.2da": ("2DA V2.0\r\n\r\n " + " ".join(names) + "\r\n" + "".join(f"{n} {' '.join(row(n))}\r\n" for n in range(26))).encode(),
+            **{f"{name}.2da": (f"2DA V2.0\r\n\r\n Description Resource DisplayName\r\n" + "".join(f"{n} **** {name}_{n} {name}_{n}\r\n" for n in range(100))).encode() for name in ("ambientsound", "ambientmusic")}}
+
+
+# ---- its people ---------------------------------------------------------------------------------
+CLASSES = {"Fighter": (10, "a1", "0x00", "0x1", 1), "Rogue": (6, "a2", "0x00", "0x0", 1), "Wizard": (4, "a2", "0x00", "0x0", 1), "Commoner": (4, "a2", "0x00", "0x0", 0), "Cleric": (8, "a2", "0x00", "0x0", 1), "Ranger": (10, "a1", "0x00", "0x0", 1)}
+KINDS = ("battleaxe WAxBt 2 0x1C030 **** 3", "longsword WSwLs 2 0x1C030 **** 3", "armor **** 3 0x00002 **** ****", "largeshield AShLw 0 0x00020 7 ****", "helmet helm 1 0x00001 **** ****", "dagger WSwDg 2 0x1C030 **** 1",
+         "quarterstaff WDbQs 2 0x1C010 **** 4", "cloak cloak 1 0x00040 **** ****", "gem it_gem 0 0x00000 **** ****")
+GOODS = {"nw_waxbt001": ("Battleaxe", 0), "nw_wswls001": ("Longsword", 1), "nw_aarcl007": ("Full Plate", 2, 2), "nw_aarcl004": ("Chainmail", 2, 1), "nw_aarcl001": ("Leather Armor", 2, 1), "nw_cloth012": ("Conjurer's Robe", 2), "nw_cloth003": ("Noble Outfit", 2),
+         "nw_cloth022": ("Commoner's Outfit", 2), "nw_cloth001": ("Commoner's Tunic", 2), "nw_ashlw001": ("Large Shield", 3), "nw_arhe001": ("Pot Helmet", 4), "nw_wswdg001": ("Dagger", 5), "nw_wdbqs001": ("Quarterstaff", 6)}
+VOICES = {1001: "Human, Male, Guard, Gruff", 1002: "Human, Female, Pleasant", 1003: "Dwarf, Male, Veteran", 1004: "Human, Male, Noble, Older"}
+
+
+def table(head, *rows):
+    return ("2DA V2.0\r\n\r\n " + head + "\r\n" + "".join(f"{n} {row}\r\n" for n, row in enumerate(rows))).encode()
+
+
+def rules():
+    """The tables that say who somebody can be"""
+    feats = ("Armor", "Sneak", "Dodge", "Scribe", "Later", "Cleave")
+    return {f"{name}.2da": data for name, data in {
+        "classes": table("Label Name HitDie AttackBonusTable FeatsTable SkillsTable SkillPointBase SpellGainTable PlayerClass Str Dex Con Wis Int Cha AlignRestrict AlignRstrctType InvertRestrict PreReqTable MaxLevel Arcane SpellcastingAbil",
+                         *(f"{name} 1 {die} {hits} cls_feat cls_skill 2 **** {player} 13 12 12 10 10 10 {never} {kind} 0 **** 0 **** ****" for name, (die, hits, never, kind, player) in CLASSES.items())),
+        "a1": table("BAB", *map(str, range(1, 61))), "a2": table("BAB", *(str((n + 1) * 3 // 4) for n in range(60))), "cls_feat": table("FeatLabel FeatIndex List GrantedOnLevel", "Armor 0 3 1"), "cls_skill": table("SkillLabel SkillIndex ClassSkill", "Hide 0 1", "Ride 1 0"),
+        "skills": table("Label Name", "Hide 1", "Ride 1"), "feat": table("LABEL FEAT", *(f"{name} 1" for name in feats)), "racialtypes": table("Label Name IntAdjust", *(f"{name} 1 0" for name in ("Dwarf", "Elf", "Gnome", "Halfling", "HalfElf", "HalfOrc", "Human"))),
+        "appearance": table("LABEL STRING_REF NAME RACE ENVMAP MODELTYPE SIZECATEGORY WEAPONSCALE WING_TAIL_SCALE HELMET_SCALE_M HELMET_SCALE_F CREPERSPACE", *(f"{name} **** a {letter} default P 3 1 1 1 1 0.5" for name, letter in
+                            (("Dwarf", "D"), ("Elf", "E"), ("Gnome", "G"), ("Halfling", "A"), ("Half_Elf", "H"), ("Half_Orc", "O"), ("Human", "H")))),
+        "phenotype": table("Label Name DefaultPhenoType", "Normal **** ****", "**** **** ****", "Large **** 0"), "wingmodel": table("LABEL MODEL", "(None) ****", "Demon c_wingsdm"), "tailmodel": table("LABEL MODEL", "(None) ****", "Devil c_tail"),
+        "portraits": table("BaseResRef Sex", "**** 4", "hu_m_01_ 0", "hu_m_09_ 0", "hu_f_20_ 1", "dw_m_02_ 0"), "soundset": table("LABEL RESREF STRREF GENDER TYPE", "none **** **** 0 0", "a a 1001 0 3", "b b 1002 1 3", "c c 1003 0 3", "d d 1004 0 3"),
+        "baseitems": table("label Name ItemClass ModelType EquipableSlots WeaponWield WeaponSize ReqFeat0 ReqFeat1 ReqFeat2 ReqFeat3 ReqFeat4 InvSlotWidth InvSlotHeight", *(f"{row.split()[0]} 1 {' '.join(row.split()[1:])} **** **** **** **** **** 1 2" for row in KINDS)),
+        "parts_chest": table("COSTMODIFIER ACBONUS", "0 0.00", "0 2.00", "0 8.00"), "parts_robe": table("COSTMODIFIER HIDECHEST", "0 0", "0 0", "0 0", "0 1", "0 1"), "cloakmodel": table("LABEL MODEL", "None ****"), "spells": table("Label Name Wiz_Sorc", "Cone_of_Acid 5 ****")}.items()}
+
+
+def body():
+    """{name: bytes}: a man and a woman of parts, each a box at its joint, who stand and breathe"""
+    files, joints = {}, {"rootdummy": ("NULL", 0, 0, 0.9), "torso_g": ("rootdummy", 0, 0, 0.2), "neck_g": ("torso_g", 0, 0, 0.4), "head_g": ("neck_g", 0, 0, 0.1), "belt_g": ("rootdummy", 0, 0, 0.1), "pelvis_g": ("rootdummy", 0, 0, 0), "wings": ("torso_g", 0, -0.1, 0.3),
+                         "tail": ("pelvis_g", 0, -0.1, 0)}
+    for side, way in (("r", 1), ("l", -1)):
+        joints |= {f"{side}shoulder_g": ("torso_g", 0.2 * way, 0, 0.35), f"{side}bicep_g": (f"{side}shoulder_g", 0, 0, -0.05), f"{side}forearm_g": (f"{side}bicep_g", 0, 0, -0.25), f"{side}forearm": (f"{side}forearm_g", 0, 0, 0), f"{side}hand_g": (f"{side}forearm_g", 0, 0, -0.25),
+                   f"{side}hand": (f"{side}hand_g", 0, 0, 0), f"{side}thigh_g": ("pelvis_g", 0.1 * way, 0, -0.05), f"{side}shin_g": (f"{side}thigh_g", 0, 0, -0.4), f"{side}foot_g": (f"{side}shin_g", 0, 0, -0.4)}
+    for sex in "mf":
+        name = f"p{sex}h0"
+        nodes = [f"node dummy {joint}\n  parent {name if above == 'NULL' else above}\n  position {x:g} {y:g} {z:g}\n  orientation 0 0 0 0\nendnode" for joint, (above, x, y, z) in joints.items()]
+        moves = [f"newanim {move} {name}\n  length 2\n  transtime 0.25\n  animroot {name}\n  node dummy {name}\n    parent NULL\n  endnode\n  node dummy torso_g\n    parent {name}\n    positionkey 2\n      0 0 0 0.2\n      1 0 0 0.21\n  endnode\ndoneanim {move} {name}"
+                 for move in ("pause1", "walk", "sit", "tlknorm")]
+        files[f"{name}.mdl"] = "\n".join([f"newmodel {name}", f"setsupermodel {name} NULL", "classification CHARACTER", "setanimationscale 1", f"beginmodelgeom {name}", f"node dummy {name}", "  parent NULL", "endnode", *nodes, f"endmodelgeom {name}", *moves, f"donemodel {name}", ""]).encode()
+        for part in modelbox.BODY:
+            files |= {f"{name}_{part}{number:03}.mdl": model(f"{name}_{part}{number:03}", mesh(f"{part}{number}", box(0.2, 0.15, 0.25, -0.1), "keep_wood")) for number in (1, 2, 3)}
+        files |= {f"{name}_head{number:03}.mdl": model(f"{name}_head{number:03}", mesh(f"head{number}", box(0.18, 0.2, 0.25), "keep_wall")) for number in range(1, 26)}
+        files |= {f"{name}_robe{number:03}.mdl": model(f"{name}_robe{number:03}", mesh(f"robe{number}", box(0.4, 0.3, 1.2, 0.1), "keep_water")) for number in (3, 4)}
+    return files
+
+
+def people():
+    files = rules() | body()
+    for code, (name, kind, *torso) in GOODS.items():
+        robe = {"ArmorPart_Robe": gff.Byte(3)} if "Robe" in name else {}
+        worn = {"ArmorPart_Torso": gff.Byte(*torso or [0]), **robe, **{f"{layer}Color": gff.Byte(4) for layer in ("Leather1", "Leather2", "Cloth1", "Cloth2", "Metal1", "Metal2")}} if kind == 2 else {}
+        files |= paper.prints("item", {code: name}, BaseItem=gff.Int(kind), ModelPart1=gff.Byte(11), PropertiesList=gff.List([]), Comment=gff.CExoString(""), **worn)
+    files |= {name: data for name, data in paper.prints("item", {code: one[0] for code, one in GOODS.items()}).items() if name.endswith(".itp")}
+    look = dict(Appearance_Type=gff.Word(6), Race=gff.Byte(6), Appearance_Head=gff.Byte(1), LastName=whole.words(""), Subrace=gff.CExoString(""), Comment=gff.CExoString(""), LawfulChaotic=gff.Byte(50), GoodEvil=gff.Byte(50), **{ability: gff.Byte(10) for ability in ("Str", "Dex", "Con", "Int", "Wis", "Cha")},
+                FactionID=gff.Word(2), ClassList=gff.List([gff.Struct(2, Class=gff.Int(3), ClassLevel=gff.Short(1))]), FeatList=gff.List([gff.Struct(1, Feat=gff.Word(0))]), SkillList=gff.List([gff.Struct(0, Rank=gff.Byte(0))] * 2),
+                Equip_ItemList=gff.List([]), PaletteID=gff.Byte(3), SpecAbilityList=gff.List([]))
+    for code, name, sex in (("nw_commale", "Commoner", 0), ("nw_comfemale", "Commoner", 1)):
+        files |= paper.prints("creature", {code: name}, Gender=gff.Byte(sex), **look)
+    return files | {name: data for name, data in paper.prints("creature", {"nw_commale": "Commoner", "nw_comfemale": "Commoner"}).items() if name.endswith(".itp")}
+
+
+@functools.cache
+def world():
+    """All of it, for paper.opened"""
+    return paper.World(tileset() | pieces() | pictures() | tables() | paper.prints("door", {"nw_door_normal": "Door"}) | people(), VOICES)
+
+
+class Small(unittest.TestCase):
+    """What has no shape or no name here would only be missing in a result, and nobody would know why"""
+    def test_each_tile_is_seen_and_walked_on(self):
+        files, book = world().files, Tileset(world().files["tkeep.set"])
+        self.assertEqual(len(book.models), len(tiles()))
+        for n, (corners, edges, doors, name) in enumerate(tiles()):
+            seen, on = gamemodels.meshes(files[f"{book.models[n]}.mdl"]), walk.triangles(files[f"{book.models[n]}.wok"].decode())
+            free = ground(corners, edges)
+            self.assertEqual((sum(what == "keep_floor" for what, _ in seen), sum(kind == "0" for _, kind in on), len(on)), (2 * len(free), 2 * len(free), 200), (corners, edges))
+            self.assertTrue(all(abs(v) <= 5 for _, spots in seen for (x, y, _), _ in spots for v in (x, y)))
+
+    def test_each_piece_has_its_box_its_row_and_its_place_in_the_list(self):
+        files = world().files
+        rows, listed = hakbox.Table(files["placeables.2da"]), {str(one["RESREF"]) for one in load_gff(files["placeablepalstd.itp"])[0]["MAIN"]}
+        self.assertEqual(listed, {*furniture.ROLE_OF})
+        for code, role in furniture.ROLE_OF.items():
+            spots = [spot for _, corners in gamemodels.meshes(files[f"{code}.mdl"]) for spot, _ in corners]
+            self.assertEqual(rows.rows[int(load_gff(files[f"{code}.utp"])[0]["Appearance"])][rows.column("ModelName")], code)
+            self.assertGreaterEqual(min(z for *_, z in spots), 0)
+            if role in SIZES:
+                self.assertEqual([round(max(v) - min(v), 2) for v in zip(*spots)], [*SIZES[role]], code)
+
+    def test_somebody_is_whole(self):
+        """Each part of a body that the engine asks for hangs at a joint that is there"""
+        for sex in "mf":
+            joints = {node.name.lower() for node in modeltext.read(world().files[f"p{sex}h0.mdl"]).nodes}
+            self.assertLessEqual({joint for joint, *_ in modelbox.BODY.values()} | {"head_g", "lhand", "rhand", "lforearm", "wings", "tail"}, joints)
+            self.assertFalse([part for part in modelbox.BODY if f"p{sex}h0_{part}001.mdl" not in world().files])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -373,6 +373,13 @@ class Keeping(unittest.TestCase):
         self.assertIn("it can't be made: There is no test_gone.py beside the folder kept", said)
         self.assertIn("1 of 2 kept results are as they were", said)
 
+    def test_a_made_up_game_of_the_engine_is_for_every_library(self):
+        """But one of its own comes first"""
+        for folder in (kept.HERE, self.lamps):
+            (folder / "test_meadow_for_all.py").write_text("import test_kept\n\nworld = test_kept.world\n", "utf-8")
+            self.assertEqual(kept.file_of_world("lamps", "test_meadow_for_all.world").parent, folder)
+            self.assertIn("plc_well", self.new(f"lamps/in_{folder.name}", world="test_meadow_for_all.world").digest)
+
     def test_what_is_not_steady_is_not_kept(self):
         with mock.patch.object(kept, "elsewhere", lambda case: kept.made(case)._replace(digest="said 1\n  - Another one")), self.assertRaisesRegex(ValueError, "The same words gave two results"):
             self.new()

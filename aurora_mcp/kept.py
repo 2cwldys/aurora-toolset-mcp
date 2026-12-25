@@ -22,8 +22,8 @@ A case is a file: aurora_mcp/libraries/LIBRARY/kept/NAME.txt, aurora_mcp/kept/NA
     ---
     the digest
 
-world: a function without arguments in a test file of the library that makes up a small game (paper.World), or "none" if nothing of a game is needed: these run everywhere, on GitHub, too. Or
-"installed" for the real game: those run where it is, and are named as left out elsewhere. call: a tool as a client calls it, one line for each, never the library's own functions. All of it is made at
+world: a function without arguments that makes up a small game (paper.World), in a test file of the library or of the engine: test_smallgame.world has rooms, furniture and people. Or "none" if nothing
+of a game is needed. These run everywhere, on GitHub, too. Or "installed" for the real game: those run where it is, and are named as left out elsewhere. call: a tool as a client calls it, one line for each, never the library's own functions. All of it is made at
 once. also: with that line it is played a second time, the way of a user who looks first (rehearsal.py): nothing may be made before the yes, and then the very same. shows is found out, not written:
 the tools and hooks of libraries without which the result would be another one. Each thing that a library adds needs a case that shows it (lacks).
 All of it happens on paper (paper.py): no toolset runs, and a tool that wants to change any file but those of its module makes the case red. Nothing of the game may stand in a digest but names and
@@ -194,7 +194,11 @@ def meant(call):
 
 
 def file_of_world(library, world):
-    return None if world in (INSTALLED, NONE) else (HERE if library in APART else folder_of(library).parent) / f"{world.rpartition('.')[0]}.py"
+    """The file with tests that makes up this game: one of the library, or one of the engine, which are for all"""
+    if world in (INSTALLED, NONE):
+        return None
+    name, own = f"{world.rpartition('.')[0]}.py", HERE if library in APART else folder_of(library).parent
+    return HERE / name if (HERE / name).is_file() and not (own / name).is_file() else own / name
 
 
 @functools.cache
