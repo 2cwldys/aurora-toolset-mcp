@@ -690,7 +690,10 @@ class Agent:
                 if again and fine:
                     text += "\nThis is the same call with the same answer as before. Do something else, or ask the user."
                 elif len(before) > 1:
-                    text = "NOT RUN AGAIN: exactly this call failed twice. Change what its answer said, or leave this thing out and do the next part of the wish."
+                    call = next((hit[0] for hit in CALLS.finditer(text) if hit[1] in self.names and hit[1] != name), "")  # "press_button("Cancel") closes it"
+                    text = f"NOT RUN AGAIN: exactly this call failed twice. {f'Its answer named the way out. Call this now: {call}' if call else 'Change what its answer said, or leave this thing out and do the next part of the wish'}."
+                elif job.met[text] > 1 and (call := next((hit[0] for hit in CALLS.finditer(text) if hit[1] in self.names), "")):  # another call, and the same thing in its way
+                    text += f"\nTHE SAME ANSWER AS BEFORE, so other words don't help. Call this now: {call}"
                 if hard and "guide" in self.names:
                     text += await self.explained(name)
                 self.messages.append({"role": "tool", "tool_name": name, "content": text or "Done."})
