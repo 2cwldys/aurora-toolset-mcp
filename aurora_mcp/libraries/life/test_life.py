@@ -336,6 +336,9 @@ class Places(World):
                                    drv=SimpleNamespace(check=SimpleNamespace(kept={"a.git": git(*there)})))
             with mock.patch.object(company, "there", lambda *_: (None, None, [])):
                 self.assertEqual(living.where(plan, "a", None, *zip(*come), things), rooms)
+                come[2:] = [(part("cook", "a cook"), SimpleNamespace(do="work", what="stove", to="", stations=()))]  # the king's fireplace is no stove, however many sit there
+                self.assertEqual(living.where(plan, "a", None, *zip(*[come[0]] * 9, come[2]), things + [thing("long table", 8, 5)])[-1], kitchen)
+                come[2:] = [(part("cook", "chef thomas, busy at the kitchen table"), act("work"))]
 
     def test_who_only_plays_makes_music(self):
         for said, what in (("a bard, plays", "play"), ("a bard who plays for the guests", "play"), ("a bard who plays by the fire", "play"), ("a man who plays cards", "")):

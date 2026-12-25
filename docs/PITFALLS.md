@@ -75,6 +75,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   who serves the king" are no kings, and "no guards" is only right if none is there. What no file can tell counts as open. Tests: `test_a_kings_guard_is_no_king`, `test_how_many_are_there`.
 - **A king's dining hall is no dining hall, and a hall full of plates holds no food** (`fittings.py`): one throne made it a throne room, and a plate with stew is called a plate. A room is what stands in
   it, a thing also what else it goes by. Before a check says that something is missing, try it on a scene that was seen to be right. Tests: `test_a_room_is_what_stands_in_it`, `test_names_that_say_it_in_another_way`.
+- **"Cook: work at the stove", and he stands at the fireplace of the king's hall** (`living.py`): what stands in for a stove counted as much as the stove itself, because most of the others were in that room.
+  The count of the wish found it. Test: `test_servants_come_to_the_king_and_a_cook_stays_in_the_kitchen`.
 - **Each step takes seven seconds longer** (`demands.py`): each of thirty checks read the same area file again, and it is counted after each call. Checks read with `demands.opened`, which keeps a file until
   it changes. Test: `test_a_file_is_read_once_for_all_checks`.
 - **A choice "is there" because some talk has two answers** (`deeds.py`): "the king lets him go or not" was found in a talk about supper, and by the word "not". A check says "there" only for what it has

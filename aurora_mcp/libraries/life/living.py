@@ -137,7 +137,7 @@ def where(plan, area, ground, parts, acts, things, gate=None, known=()):
             spot = part.wish.spots[0] if part.wish.spots else None
             own = at(*spot[:2]) if spot else next((n for n, (_, kind) in rooms.items() if kind and re.search(rf"\b(?:in|at|inside|by|behind|around|from) the {re.escape(kind)}\b", part.wish.who.lower())), None)  # "a cook, busy in the kitchen"
             better = max(every, key=lambda n: (worth(n, part, act), n == most, len(every[n])))
-            out.append(every[own if own is not None else better if worth(better, part, act) > worth(most, part, act) + 0.9 else most])
+            out.append(every[own if own is not None else better if round(worth(better, part, act) - worth(most, part, act), 2) >= 0.9 else most])  # a fireplace beside the king is no stove
         return out
     out = []
     for part, act in zip(parts, acts):  # outside: around what was named, or what they need
