@@ -9,6 +9,7 @@ runtime\python.exe aurora_mcp\test_preview.py || exit /b 1
 runtime\python.exe aurora_mcp\test_phone.py || exit /b 1
 runtime\python.exe aurora_mcp\test_release.py || exit /b 1
 runtime\python.exe aurora_mcp\test_insides.py || exit /b 1
+runtime\python.exe aurora_mcp\test_viewpoint.py || exit /b 1
 runtime\python.exe aurora_mcp\test_meant.py || exit /b 1
 runtime\python.exe aurora_mcp\test_layers.py || exit /b 1
 runtime\python.exe aurora_mcp\test_shelf.py || exit /b 1

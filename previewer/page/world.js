@@ -212,10 +212,77 @@ export class World {
     this.controls.update();
   }
 
+  /** How far from a spot the wall is that hides it from an eye there, or Infinity if none does. From the spot to the eye, for walls have only an inner side */
+  hidden(eye, at) {
+    const way = eye.clone().sub(at);
+    const far = way.length();
+    this.ray.set(at, way.normalize());
+    const hit = this.ray.intersectObject(this.ground, true).find(({ object }) => object.visible && object.material.opacity !== 0);
+    return hit && hit.distance < far ? hit.distance : Infinity;
+  }
+
+  /** In a room the camera stays before the wall behind the player, or the wall fills the picture */
+  closer() {
+    const { target } = this.controls;
+    const far = this.hidden(this.camera.position, target);
+    if (far === Infinity) return;
+    const way = this.camera.position.clone().sub(target).normalize();
+    this.camera.position.copy(target).addScaledVector(way, Math.max(2.5, far - 0.4));
+    this.controls.update();
+  }
+
+  /** Looks at the heart of a scene from where the walls hide least of it. at: its middle, points: what matters there */
+  open(heart) {
+    if (!heart.eye) {
+      const target = spot(...heart.at).add(new THREE.Vector3(0, 1, 0));
+      const points = heart.points.map((at) => spot(...at));
+      const found = [];
+      for (let turn = 0; turn < 360; turn += 22.5) {
+        for (const tilt of [16, 27, 40]) {
+          for (const away of [7, 10, 14]) {
+            const [a, b] = [turn, tilt].map(THREE.MathUtils.degToRad);
+            const eye = target.clone().add(new THREE.Vector3(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)).multiplyScalar(away));
+            if (this.hidden(eye, target) !== Infinity) continue; // it would look through a wall
+            const seen = points.filter((at) => this.hidden(eye, at) === Infinity).length / points.length;
+            found.push({ eye, rank: 3 * seen - Math.abs(away - 10) * 0.03 - Math.abs(tilt - 27) * 0.01 });
+          }
+        }
+      }
+      found.sort((one, other) => other.rank - one.rank);
+      const best = found.slice(0, 24).map(({ eye, rank }) => [rank - 3 * this.blocked(eye, target), eye]).sort(([one], [other]) => other - one)[0];
+      heart.eye = best?.[1] ?? this.camera.position.clone();
+      heart.to = target;
+    }
+    this.controls.target.copy(heart.to);
+    this.camera.position.copy(heart.eye);
+    this.camera.lookAt(heart.to);
+    this.controls.update();
+  }
+
+  /** The share of the picture from there that shows nothing: the top of a wall, something right before the eye, or no ground at all */
+  blocked(eye, target) {
+    this.camera.position.copy(eye);
+    this.camera.lookAt(target);
+    this.camera.updateMatrixWorld();
+    let [bad, all] = [0, 0];
+    for (let x = -0.9; x < 1; x += 0.36) {
+      for (let y = -0.9; y < 0.6; y += 0.36) {
+        this.ray.setFromCamera(new THREE.Vector2(x, y), this.camera);
+        const [hit] = this.ray.intersectObject(this.ground, true);
+        const top = hit?.face && hit.point.y > target.y + 1.5 && hit.face.normal.clone().transformDirection(hit.object.matrixWorld).y > 0.7;
+        all += 1;
+        if (!hit || hit.distance < 3 || top) bad += 1;
+      }
+    }
+    return bad / all;
+  }
+
   /** Where the eye is: degrees around it, counted from the south, and down; near: 1 fills the window */
   view(from) {
     if (!from && this.about?.eye) {
       this.behind(this.about.eye);
+      if (this.about.heart && this.ground) this.open(this.about.heart);
+      else if (this.about.inside && this.ground) this.closer();
       return;
     }
     const [side = -28, down = 14, near = 1] = from ?? this.about?.view ?? [];
