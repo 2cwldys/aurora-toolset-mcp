@@ -95,7 +95,14 @@ const server = createServer(async (req, res) => {
       if (Object.hasOwn(PLACES, place)) return await file(res, place, rest.join('/'));
       return answer(res, 404, 'not here');
     }
-    if (req.method !== 'POST' || !own.some((host) => req.headers.origin === `http://${host}`)) return answer(res, 403, 'no');
+    if (req.method !== 'POST' || !own.some((host) => req.headers.origin === `http://${host}`)) {
+      if (Number(req.headers['content-length']) <= 65536) { // closed with something unread, Windows breaks the line, and the other side may never see the answer
+        const late = setTimeout(() => req.destroy(), 2000);
+        for await (const part of req) void part;
+        clearTimeout(late);
+      }
+      return answer(res, 403, 'no');
+    }
     const data = await body(req);
     const scene = /^[\w-]{1,60}$/.test(rest[0] ?? '') ? rest[0] : '';
     if (place === 'picture' && scene) {
