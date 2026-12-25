@@ -27,10 +27,14 @@ NAMED = (r"(?:kitchens?|sculler(?:y|ies)|galleys?|cellars?|pantr(?:y|ies)|larder
 NOUN = rf"(?:{ANY}|{NAMED}(?: {ANY})?)"  # "the storage room"
 ALSO_THINGS = re.compile(r"\b(?:forges?|shrines?|tombs?|stages?|nests?)$", re.I)  # "from the forge to the well"
 WAY = re.compile(r"stair|exit|entr|door|ramp|ladder|elevator|portal|transition|gate|\bway\b", re.I)  # a ready-made piece that only leads elsewhere is no room to count
+PASSING = re.compile(r"corridors?|hallways?|galler(?:y|ies)|lobb(?:y|ies)|vestibules?", re.I)  # "in the corridor" is mostly a way, and no room of its own
 NUMBERS = re.compile(r"(?:the )?(?:(?:room|chamber|cave|cavern|cell|hall) (?:number |no\.? ?|#)?(?P<one>\d+(?:(?: ?[+&] ?| and )\d+)*)|(?:rooms|chambers|caves|caverns|cells|halls) (?P<more>\d+(?:(?: ?, ?(?:and )?| ?[+&] ?| and )\d+)*))(?![\w.]*\d)", re.I)
-SAID = re.compile(rf"(?<![\w'’-])(?P<lead>(?:the|its|their|this|that|an?) )?(?:very )?(?:(?P<which>{'|'.join(WHICH.values())})(?: one of the)? )?(?P<before>(?:(?!(?:of|the|an?|and|or|with|in|on|at|to|room)\b)[a-z'-]+ ){{0,2}}?)"
+MANY = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}  # "the last two chambers"
+SAID = re.compile(rf"(?<![\w'’-])(?P<lead>(?:the|its|their|this|that|an?) )?(?:very )?(?:(?P<which>{'|'.join(WHICH.values())})(?: one of the)? )?(?P<before>(?:(?!(?:of|the|an?|and|or|with|in|on|at|to|room)\b)[a-z\d'-]+ ){{0,2}}?)"
                   rf"(?P<noun>{NOUN})(?![\w'’-])", re.I)
 INTO = re.compile(r"\b(?:(?P<inside>in|inside|into|within)|(?P<way>from|to|through|across|between|patrol(?:s|l?ing)?)|at|(?:middle|cent(?:er|re)|end|back|front|corners?|walls?|doors?|doorways?|entrances?|floor|sides?) of)\s+", re.I)
+ANYWHERE = re.compile(r"(?<![\w'’-])(?:(?P<inside>in|inside|into|within)\s+|(?P<way>from|to|through|across|between)\s+|(?:at|of)\s+)?(?=(?:the|its|each|every|all|rooms?|chambers?|caves?|caverns?|cells?|halls?)\b)", re.I)
+PART = re.compile(rf"\s*(?:\b(?:in|inside|into|within|at|of|from|to|through)\s+)?(?P<said>{NUMBERS.pattern})", re.I)
 # "the first and last chamber", "from the first chamber to the last": what comes behind says whether the word is left out, for "the last king" is no room
 _ALL, _ALONE = ("|".join(said for name, said in WHICH.items() if name not in without) for without in (("each",), ("each", "middle", "side")))  # "in the middle", "to the left" and "at the back" mean something else
 EVERYWHERE = re.compile(r"(?:everywhere|all over(?: the PLACE)?|(?:all of )?(?:the|its|this) (?:(?:whole|entire) )?PLACE)(?![\w'’-])".replace(  # "patrols the whole keep"
@@ -73,10 +77,11 @@ def numbers(words):
     return list(dict.fromkeys(map(int, re.findall(r"\d+", hit[0])))) if hit else []
 
 
-def meant(words, every, order, like, whole=""):
+def meant(words, every, order, like, whole="", named=False):
     """The rooms that these words begin with: "the last chamber", "room 3", "each cell", "the northern hall", "the kitchen" -> ([their numbers], how many letters say it, whether they were counted out),
     or None if this is about no room. []: there is none like that, or not so many of them. every() -> {number: (its tiles, what it is or "")}, order(by_way) -> the numbers of those that count,
-    by_way: as one comes to them from the way in, like(words): the same thing for all words that mean one kind of room, whole: the name of the area, for "the crypt" may be all of it"""
+    by_way: as one comes to them from the way in, like(words): the same thing for all words that mean one kind of room, whole: the name of the area, for "the crypt" may be all of it, named: "the
+    kitchen" is one that isn't there, too, and no other word for the area"""
     if hit := NUMBERS.match(words):
         those = list(dict.fromkeys(map(int, re.findall(r"\d+", hit[0]))))
         return those if set(those) <= every().keys() else [], hit.end(), True
@@ -86,41 +91,58 @@ def meant(words, every, order, like, whole=""):
         return None
     how = next((name for name, said in WHICH.items() if re.fullmatch(said, " ".join(hit["which"].lower().split()))), "") if hit["which"] else ""
     before, noun = hit["before"].lower().split(), hit["noun"].lower()
+    many = next((MANY.get(word) or int(word) for word in before if word in MANY or word.isdigit()), 0) if noun.endswith("s") else 0
+    before = [word for word in before if word not in MANY and not word.isdigit()]
     kind, any_ = like(" ".join([*before, noun])), re.fullmatch(ANY, noun)
     if not how and any_ and not kind and (hit["lead"] or "").lower().strip() == "the":
         how = "largest" if {"large", "big", "huge", "vast"} & {*before} else "smallest" if {"small", "little", "tiny", "narrow"} & {*before} else ""
+    none = ([], hit.end(), False) if named and re.fullmatch(NAMED, noun) and not PASSING.fullmatch(noun) and not EVERYWHERE.match(words) and noun.rstrip("s") not in whole.lower() else None
     if not how and (not kind or like(whole) is kind):
-        return None
+        return None if kind else none
     those = [n for n in order(False) if kind and like(every()[n][1]) is kind] or (order(False) if how and any_ else [])
     if len(those) > 1 and how not in ("largest", "smallest", "side"):  # it is long work to find out how one walks there
         those = [n for n in order(True) if n in those]
     if not how:
-        return (those[:1], hit.end(), False) if those else None
-    return chosen(how, hit["which"] or "", [(n, every()[n][0]) for n in those]), hit.end(), True
+        return (those[:many or 1] if len(those) >= many else [], hit.end(), False) if those else none
+    return chosen(how, hit["which"] or "", [(n, every()[n][0]) for n in those], many), hit.end(), True
 
 
-def chosen(how, said, those):
-    """The numbers of those rooms of [(number, tiles)], in the order in which one comes to them, that are meant, or [] if there are not so many"""
+def chosen(how, said, those, many=0):
+    """The numbers of those rooms of [(number, tiles)], in the order in which one comes to them, that are meant, or [] if there are not so many. many: "the last two", 0 for one"""
     if how == "each" or not those:
         return [n for n, _ in those]
+    if len(those) < many:
+        return []
     if how in ("largest", "smallest"):
-        return [(max if how == "largest" else min)(those, key=lambda one: len(one[1]))[0]]
+        return [n for n, _ in sorted(those, key=lambda one: len(one[1]) * (-1 if how == "largest" else 1))[:many or 1]]
     if how == "side":
         way = [sum(v) for v in zip(*(to for side, to in SIDE.items() if side in said.lower()))]
-        return [max(those, key=lambda one: sum(way[n] * sum(tile[n] for tile in one[1]) / len(one[1]) for n in (0, 1)))[0]]
+        return [n for n, _ in sorted(those, key=lambda one: -sum(way[n] * sum(tile[n] for tile in one[1]) / len(one[1]) for n in (0, 1)))[:many or 1]]
+    if many > 1 and how in ("0", "-1"):
+        return [n for n, _ in (those[:many] if how == "0" else those[-many:])]
     n = len(those) // 2 if how == "middle" else int(how)
     return [those[n][0]] if -len(those) <= n < len(those) else []
 
 
-def numbered(text, meant):
+def numbered(text, meant, anywhere=False):
     """"Two ogres in the last chamber" -> ("Two ogres in room 7", {"the last chamber": [7]}), so that all who read the sentence after that know the room. "in each cell" becomes "in room 3+4+5": so many
     in each of them, and "in the kitchen and the last chamber" becomes "in room 2&7": they are spread over both, see shares. What there is not has no numbers, and all of that stays as it is.
-    A name before a colon and what somebody says or writes stay, too. meant(words): as meant() without the rest"""
+    A name before a colon and what somebody says or writes stay, too. meant(words): as meant() without the rest. anywhere: also without a word for a place before it, for a sentence that is about
+    an area and not about people: "make the last chamber harder". "The whole keep" says nothing more there, and "in the treasure room" is one that isn't there if none is known"""
     text, said, at = str(text), {}, 0
-    while hit := INTO.search(unspoken(text), at):
-        at, hidden = hit.end(), unspoken(text)
-        if not (got := meant(hidden[at:])) or not (hit["inside"] or got[2] or hit["way"] and not ALSO_THINGS.search(hidden[at:at + got[1]])):  # "at the forge" is the forge, and no room
+    while hit := (ANYWHERE if anywhere else INTO).search(unspoken(text), at):
+        begin, hidden = hit.end(), unspoken(text)
+        at = max(begin, hit.start() + 1)
+        if anywhere and (all_ := EVERYWHERE.match(hidden, begin)) and re.search(r"every|all|whole|entire", all_[0], re.I):
+            at = all_.end()
             continue
+        if not (got := meant(hidden[begin:], True) if anywhere else meant(hidden[begin:])):
+            if anywhere and hit["inside"] and (one := SAID.match(hidden, begin)) and one["before"] and re.fullmatch(r"rooms?|chambers?|halls?|cells?|vaults?", one["noun"], re.I):
+                said[text[begin:one.end()]], at = [], one.end()
+            continue
+        if not (hit["inside"] or got[2] or (hit["way"] or anywhere) and not ALSO_THINGS.search(hidden[begin:begin + got[1]])):  # "at the forge" is the forge, and no room
+            continue
+        at = begin
         row, joints = [(at, at + got[1], got[0])], []
         while (joint := NEXT.match(hidden, row[-1][1])) and (got := meant(hidden[joint.end():])) and re.match(ENDS, hidden[joint.end() + got[1]:], re.I):  # not "the kitchen maid"
             row.append((joint.end(), joint.end() + got[1], got[0]))
@@ -130,11 +152,24 @@ def numbered(text, meant):
         said.update({text[a:b]: those for a, b, those in row if not those or not numbers(text[a:b])})
         end = row[-1][1]
         if all(those for *_, those in row):
-            each = len(row) == 1 and not re.search(r",|&|\band\b", text[at:end]) or any(re.match(r"(?:each|every|all)\b", text[a:b], re.I) for a, b, _ in row)
+            each = len(row) == 1 and not re.search(rf",|&|\b(?:and|{'|'.join(MANY)}|\d+(?= \D))\b", text[at:end]) or any(re.match(r"(?:each|every|all)\b", text[a:b], re.I) for a, b, _ in row)
             new = f"room {(' and room ' if hit['way'] and hit['way'].lower() == 'between' else '+' if each else '&').join(map(str, dict.fromkeys(n for *_, those in row for n in those)))}"
             text, end = text[:at] + new + text[end:], at + len(new)
         at = end
     return text, said
+
+
+def parted(text):
+    """A sentence without its rooms: "three traps in room 5&6, no gas" -> ("three traps, no gas", (5, 6), whether something is spread over them)"""
+    those, text = [], str(text)
+    for hit in reversed([*PART.finditer(text)]):
+        said, end = hit["said"], hit.end()
+        if hit["one"] and (more := re.search(r" and \d+$", said)) and re.match(r"\s+(?!for\b|and\b|but\b|or\b|with\b)\w", text[end:], re.I):  # "two traps in room 5 and 3 on the chests"
+            said, end = said[:more.start()], end - len(more[0])
+        those.append(said)
+        text = f"{text[:hit.start()]} {text[end:]}"
+    rooms = tuple(dict.fromkeys(n for said in reversed(those) for n in numbers(said)))
+    return re.sub(r"\s+([,.;:?!])", r"\1", " ".join(text.split())), rooms, len(rooms) > 1 and not any("+" in said for said in those)
 
 
 def shares(many, rooms, among=False):

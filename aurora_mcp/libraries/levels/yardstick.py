@@ -5,12 +5,15 @@ import math
 import re
 from typing import NamedTuple
 
+from nwn import gff
+
 import filenames
 import hakbox
+import roomsense
 import store
 import takeover
 from module_check import load_gff
-from terrain import found_file
+from terrain import TILE, found_file
 
 HIGHEST = 40
 PARTY = 4
@@ -125,18 +128,40 @@ def spot(entry):
     return round(float(entry.get("XPosition", entry.get("X", 0))), 1), round(float(entry.get("YPosition", entry.get("Y", 0))), 1)
 
 
+AT_A_DOOR = 1.5  # meters: a door stands between two rooms, and belongs to both
+
+
+def within(every, rooms=(), but=()):
+    """-> whether(x, y, slack=0) this spot lies in one of these rooms, or anywhere if there are none, and not in those of but. every: {number: its tiles}, slack: meters to the next room"""
+    yes, no = (set().union(*(every[n] for n in some)) for some in (rooms, but))
+
+    def inside(x, y, slack=0.0):
+        those = {(int((x + a) // TILE), int((y + b) // TILE)) for a in (-slack, 0.0, slack) for b in (-slack, 0.0, slack)}
+        return (not rooms or bool(those & yes)) and not (int(x // TILE), int(y // TILE)) in no
+    return inside
+
+
+def part_of(root, inside):
+    """The same area with only what lies there: its lists hold the same things, so what is changed in them is changed in the area"""
+    lists = {key: gff.List([one for one in root[key] if inside(*spot(one), AT_A_DOOR if key == "Door List" else 0.0)]) for key in ("Creature List", "Placeable List", "Door List", "TriggerList", "Encounter List") if key in root}
+    return gff.Struct(0xFFFFFFFF, **{**root, **lists})
+
+
 def made_level(entry):
     """The level that this library made it for, or 0: it is the work of somebody else"""
     return next((int(one.get("Value", 0)) for one in entry.get("VarTable") or () if str(one.get("Name")) == OURS), 0)
 
 
 class Hands:
-    """What somebody made by hand, and whether a wish may change it. may: whether the user sees that before it is made, or spoke of it. spared: what they want left alone, in their words"""
-    def __init__(self, may=False, spared=()):
-        self.may, self.spared, self.left, self.changed = may, [[word.lower().rstrip("s") for word in re.findall(r"\w+", name)] for name in spared], [], []
+    """What somebody made by hand, and whether a wish may change it. may: whether the user sees that before it is made, or spoke of it. spared: what they want left alone, in their words: "altar",
+    "chest in room 3" or "room 3" for all of it. every: {number of a room: its tiles}"""
+    def __init__(self, may=False, spared=(), every=None):
+        self.may, self.left, self.changed = may, [], []
+        self.spared = [([word.lower().rstrip("s") for word in re.findall(r"\w+", name)], within(every or {}, rooms)) for name, rooms, _ in map(roomsense.parted, spared)]
 
     def named(self, entry):
-        return any(all(re.search(rf"\b{re.escape(word)}", name_of(entry).lower()) for word in name) for name in self.spared)
+        own = f"{name_of(entry).lower()}{' trap' if int(entry.get('TrapFlag', 0)) else ''}"  # "the traps in room 3"
+        return any(all(re.search(rf"\b{re.escape(word)}", own) for word in name) and inside(*spot(entry), AT_A_DOOR) for name, inside in self.spared)
 
     def off(self, entry, by_hand=True):
         """Why this one stays as it is, "" if it may be changed"""
