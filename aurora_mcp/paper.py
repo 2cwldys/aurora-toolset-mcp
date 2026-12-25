@@ -97,7 +97,7 @@ class Module(plans.Still):
         vars(self.check).update(path=module, ahead={}, stale={}, fresh=set(), baseline=digest(self.check.kept))
 
     def files(self):
-        return self.check.kept
+        return self.check.files()
 
     def haks(self):
         """{its name: {file: bytes}} of all haks that lie there"""

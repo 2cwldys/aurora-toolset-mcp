@@ -43,6 +43,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A picture can't be saved while a module on paper is open** (`paper.py`): nothing outside of it may be written then, not even `subprocess.DEVNULL`. Do it after the `with`.
 - **A test is green, and nobody ever ran it** (`harness.py`): GitHub has no game, so what needs one is skipped there. The harness runs those here, and one that is skipped here, too, is red.
 - **Checks take four times as long** (`turns.py`): one limit for the processor lay inside of another, and both counted.
+- **"Somebody changed them by hand", though nobody did, or what was there before is the same as what is there now** (`plans.py`, `paper.py`, `rehearsal.py`): on paper and in previews `files()` handed
+  out the very dictionary that the next step writes into. It gives a copy, as the toolset does; `test_what_was_there_before_stays_what_it_was`.
 
 ## Models and pictures
 - **A model is white when it is read again** (`glb.py`): its pictures lie beside it and aren't found from another folder. Take the model and `stage.Pictures`.

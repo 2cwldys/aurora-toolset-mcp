@@ -2809,7 +2809,7 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     (lines, heard), own, haks, life = lines_about(who), own_files(), tuple(module_haks()), shelf.life()
     lines, speak = life.asked(lines) if life else (lines, "")
     home = (jobs().area(area) if area else session.front_area()) if session and own else ""
-    stood = own.get(f"{home}.git")  # as it is now: on the stage these are the very files that change
+    stood = own.get(f"{home}.git")
     if speak and not lines and stood:
         return shown("\n".join(life.voiced(jobs(), home, speak, None)))
     if not lines:

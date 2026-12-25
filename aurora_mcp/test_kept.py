@@ -29,6 +29,7 @@ import module_check
 import online
 import palette
 import paper
+import rehearsal
 import scenes
 import shelf
 import terrain
@@ -147,6 +148,15 @@ class OnPaper(unittest.TestCase):
             self.assertIn("It is in on_paper.mod", "\n".join(map(str, module.yes())))
             self.assertIn("green.are", module.files())
             self.assertEqual(module.yes(), [])
+
+    def test_what_was_there_before_stays_what_it_was(self):
+        """As with the file of a real module: whoever takes the files, changes something and compares. Here "before" was the new one, so a changed sound said that somebody had changed its placed copies by hand"""
+        with paper.opened(world()) as module:
+            for check in (module, module.check, rehearsal.Shown(module.files(), module.files())):
+                before = check.files()
+                getattr(check, "check", check).kept["new.nss"] = b"void main() {}"
+                self.assertEqual({*check.files()} - {*before}, {"new.nss"})
+                del getattr(check, "check", check).kept["new.nss"]
 
     def test_nothing_of_it_stays(self):
         """Another game, another module, other folders: afterwards the program knows nothing of it, also after a fault"""
