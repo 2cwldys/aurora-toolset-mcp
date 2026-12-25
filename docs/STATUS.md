@@ -90,6 +90,7 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 | Verify Module | Run to the end (over a minute), its complaints read |
 | Find Instance, area statistics | Searched and read |
 | Export and import | A script exported to a chosen folder; import tried up to the page that lists what it would replace |
+| The story of a module | A hall and its king in a small made-up game, made at once and shown first: each step written down with the words that led to it, told again when the module opens, and found by words. Not yet: somebody who comes back after a week |
 | A helper for Claude | The local model `qwen3.5:9b` got its jobs as Claude gives them: people for a finished tavern, a search through the blueprints, ideas and names. All of it came as a draft of the open preview, and nothing got into the module by itself. Not yet: a talk of somebody who has Claude and the helper build a module together |
 | NWNX | Its include files brought into a module through the toolset, and four scripts for it compiled against them; the one that wouldn't work without NWNX was named |
 | Warnings and questions | Read word for word, also the toolset's own drawn ones |

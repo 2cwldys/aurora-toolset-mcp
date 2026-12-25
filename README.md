@@ -347,6 +347,9 @@ What you say in a wish always counts more: *"a guard in red"* is red.<br>
 A place can have rules of its own: *"in the harbor, guards wear blue"*.<br>
 It is still there next week, for Claude and for the local agent.
 
+**Each module has a story, too.** Ask *"where were we?"* and you hear what was made, what you decided, and what is still open.<br>
+*"The cellar comes later"* is kept until you say that you want it.
+
 ## 🦇 Caves, castles and houses
 
 <img src="docs/images/caves.jpg" alt="Six insides as a player sees them: an old mine with a lake, a crypt in red light, a tavern, a bridge over a chasm in the Underdark, a slope up to a ledge there, and the hall of a castle" width="100%">
