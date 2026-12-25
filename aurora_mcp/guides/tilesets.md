@@ -8,7 +8,7 @@ First see whether an existing one does it: `list_tilesets`, `describe_tileset` w
 | A world of its own | make it from nothing: `make_tileset` |
 | A building, cave or gate IN a cliff, a castle or city wall, at or over water, over a road | `study_places`, Blender, `build_into`: see "Difficult places" |
 
-`preview(tool="change_tileset", values={...})`, or with `build_into`, shows the buildings before anything is made; `make_it()` makes them. `preview(tileset="Rural", what="Barn 1")` shows what a
+`preview(tool="change_tileset", values={...})`, or with `build_into`, shows the buildings before anything is made; `make_it()` makes them after the user's yes. `preview(tileset="Rural", what="Barn 1")` shows what a
 tileset has, one building on each line.
 
 ## Change one, or base a new one on it

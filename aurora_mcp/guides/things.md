@@ -2,7 +2,7 @@
 `make_thing("a box of black metal with an X lattice")`: one call, and the module has a new placeable. Shape, texture, walk map, a lid that opens, sounds, light, its
 own hak and its place in the palette come by themselves. No Blender. Give it the user's own words first, then look at the picture in the answer.
 
-**See it first:** `preview("a box of black metal with an X lattice")` shows it in the user's browser in seconds, and nothing is made. Then `make_it()`.
+**See it first:** `preview("a box of black metal with an X lattice")` shows it in the user's browser in seconds, and nothing is made. After their yes, `make_it()`.
 
 `make_thing("a mossy oak chest with iron bands", name="Old Chest", area="millbrook", x=42, y=30)` also puts it into the area. `next_to="Well"` instead of x and y works, too.
 

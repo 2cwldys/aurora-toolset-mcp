@@ -246,7 +246,8 @@ The agent's own thinking comes on top.
 *"Show me a red skinned tiefling blackguard in black armor with a purplish red glowing axe"*
 
 Your browser opens and shows it as the game will draw it: with its movements, its glow and the game's own light.<br>
-Nothing is in your module yet.
+Nothing is in your module yet.<br>
+It goes in after your yes, and then into a copy: your own file stays as it is until you tested that copy and agree.
 
 <img src="docs/images/preview.jpg" alt="The preview page in a browser, twice. On the left a red skinned tiefling in black armor with a glowing axe, and a list of movements to play. On the right a planned village with a mill, an inn, a barn, a field, roads and a shore" width="100%">
 
@@ -256,7 +257,8 @@ Nothing is in your module yet.
 | ☀️ Day, Dusk, Night, Torch | Change the light |
 | 🏃 Movements | It walks, fights, casts, dances or dies |
 | 🧍 Person | Somebody stands beside it, so you see how large it is |
-| ✏️ The line at the bottom | Write what should be different |
+| 🚩 Tag | Put a numbered flag on a wall, a chair or a troll's horn |
+| ✏️ The line at the bottom | Write what should be different, such as "make my 2nd tag darker" |
 | ✅ Make it | Your agent makes exactly this |
 
 It shows people, monsters, weapons, armor, things, models from Blender, buildings and whole areas.<br>

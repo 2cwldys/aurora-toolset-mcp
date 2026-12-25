@@ -87,6 +87,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `plans.py` | An area that exists only as a plan, laid out by the same rules as in the toolset |
 | `tailor.py`, `tryout.py` | Clothes for a preview, and what a tool would put into a hak |
 | `browser.py`, `pageserver.py` | Starts the page and hears what is said on it; its server for computers without Node.js |
+| `flags.py` | The user's numbered tags on the page: what each stands on, in words, and as a place for the tools |
 | `settings.py` | What the user likes, kept in `settings.txt` |
 | `palette.py` | The palettes' names, read from the game's files, which is instant |
 | `original.py` | Puts the copy into the user's module, after they tested it or with `dont_ask.txt` |
@@ -206,7 +207,12 @@ The page draws the game's own files. `stage.py` turns a model into a `.glb` once
 again in the page: which pictures have holes, which are see-through and which mirror their surroundings, how sun, moon and lamps add up, how flames are born and fade.
 
 A plan uses the same code as the toolset jobs, only that nothing is clicked: `plans.py` keeps the area as a file in memory. So the preview says "not possible" where the toolset would.
-`make_it` repeats the call that was previewed, and the agent doesn't have to send it again.
+`make_it` repeats the call that was previewed, and the agent doesn't have to send it again. It needs the user's yes: the page's button writes it down with the preview, and words from the chat
+come along as `user_said`. The local agent's program fills that in from what was really typed, or asks.
+
+A tag is found by a ray from the eye through the mouse into the picture. The page keeps the face of the model it hit and the place on it, so that the flag moves with an arm or a banner, and sends
+it with the names of the bones above it. `flags.py` makes words of that: the thing by its place in the scene, the side by the way the face looks, a limb by its bone, the room, the tile and the
+nearest things. A tool that is told "tag 3" gets the real place instead: "CHAIR at 30, 41", or "12.1, 5.2, 0.8 m up".
 
 The tools that make something for a hak run as always, but what they would write is caught and only shown.
 

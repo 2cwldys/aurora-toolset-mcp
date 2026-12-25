@@ -32,5 +32,5 @@ room is, the plan knows the rest: beds with their heads to the wall, chairs at t
 ## If something doesn't fit
 - "No room is left": the room is full there. Name another place, or `anew=True`.
 - "nothing to do": it is there already. The answer says where.
-- **Look first:** `preview(tool="furnish", values={"area": "Castle Dining Hall", "what": "two statues beside the throne"})` shows the room as one sees it who comes in, `make_it` does it.
+- **Look first:** `preview(tool="furnish", values={"area": "Castle Dining Hall", "what": "two statues beside the throne"})` shows the room as one sees it who comes in, `make_it` does it after the user's yes.
   What is there already: `preview(area="Castle Dining Hall > 7, 35, east")`.

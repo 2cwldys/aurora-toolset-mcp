@@ -70,7 +70,8 @@ words what it meant, and goes on. If nobody can read it, the model writes it aga
 **A slow model waits while you type,** so it doesn't build on what you are about to change. After 20 seconds without a key it goes on.
 A quick one, under 4 seconds an answer, just keeps working.
 
-**See it first:** "show me a black box with an X lattice" opens it in your browser before anything is made. "Make it" then makes exactly that. More in
+**See it first:** "show me a black box with an X lattice" opens it in your browser before anything is made. "Make it", there or here, then makes exactly that; without your yes nothing is made.
+Put numbered tags on the page and say "make my 2nd tag darker": it knows what you mean. More in
 [Using it](USING.md#see-it-before-it-is-made).
 
 **Fast mode:** say "quickly", "fast mode" or "autopilot" in your request, or type `/fast` before it. The program itself listens for these words, so it works

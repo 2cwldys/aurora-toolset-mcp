@@ -52,13 +52,31 @@ Say "show me", "how would it look" or "plan it first". The agent makes a preview
   ground, roads, buildings and people. And everything that the game or your module has already.
 - **It looks as in the game:** its textures, shiny metal, glow, fire, the light of the area, and all movements. Only what a script does is missing.
 - **Change it:** write what should be different on the page or in the chat. The new version appears in the same page, and the older ones stay in the corner to compare.
-- **Make it:** press the button or say so. The agent then makes exactly what you saw.
+- **Make it:** press the button or say so. Nothing is made before that. The agent then makes exactly what you saw, in its copy of your module (`NAME_agent.mod`), and the page says in which file it is.
+  Your own module changes only after you tested the copy and agreed to that as well.
+- **Tag it:** point at what you mean, see below.
 - **An area** is planned by the rules of its tileset. What is not possible is left out, and the agent says why. When it is built, the toolset deals the trees and stones
   on empty ground anew; ground, roads, buildings and everything placed are as you saw them.
-- **Keys:** 1 to 4 for the light, T turns it, P puts a person beside it, W shows its shape, B compares with how it was, R goes back, space pauses.
+- **Keys:** 1 to 4 for the light, G tags, T turns it, P puts a person beside it, W shows its shape, B compares with how it was, R goes back, space pauses.
 
 The page doesn't open while a game or a film fills the screen: the agent then tells you its address. Say "don't open the browser" to always have only the address, or "no preview page"
-for small pictures in the chat. That is kept in `settings.txt`, beside `setup.cmd`, where you can change it, too.
+to have no page and no question at all. That is kept in `settings.txt`, beside `setup.cmd`, where you can change it, too. In fast mode the agent doesn't wait for your yes either.
+
+### Tags: "make my 2nd tag darker"
+Press **Tag** and click a wall, a chair, a monster's arm or a spot on the ground. A flag with a number stays there, and you can write a few words on it.
+
+<img src="images/tags.jpg" alt="A hall on the preview page with four numbered flags: on the floor, on a bench, on a banner and on a wall" width="100%">
+
+Then say what you want, in the chat or on the page:
+
+| You say | What happens |
+|---|---|
+| "Put a statue at my 3rd tag" | It stands exactly there. On a tabletop it stands on the table |
+| "A guard next to tag 1, looking at tag 2" | The guard stands beside what you tagged, and looks there |
+| "Make tag 2 darker" | The agent knows that you mean the left horn of the troll |
+| "Do what my tags say" | It reads what you wrote on each flag |
+
+For each flag the agent gets what it stands on, in which room, where that is in meters, and a picture. The flags stay when you look at the next version, and move with what they are on.
 
 ## Hills, roads and empty floors
 You can ask for ground in plain words: "raise a hill there", "make the ground even", "lead a road up to it", "a pond by the mill".

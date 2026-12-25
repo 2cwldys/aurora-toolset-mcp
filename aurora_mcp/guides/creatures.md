@@ -1,5 +1,5 @@
 # Creature Properties
-**Quickest for somebody new:** `make_person` with the user's own words, see the next part. `preview` with the same words shows them first, `make_it` makes them.
+**Quickest for somebody new:** `make_person` with the user's own words, see the next part. `preview` with the same words shows them first, `make_it` makes them after the user's yes.
 **For single settings:** `edit_blueprint` copies or changes any creature, with settings, colors, clothes and levels in one call. By its file name or the name people see:
 `edit_blueprint("Zariel", values={"Hair": "white", "Classes": "Fighter 6, Blackguard 4", "Intimidate": 9}, wears=["black full plate with gold trim", "a black battleaxe with a purplish red glow"])`
 `set_properties` does the same to one that is placed. Only spells need the steps below. {"Template": "Vampire"} applies a template, {"Special Abilities": "Darkness 2, Fear"} adds abilities.

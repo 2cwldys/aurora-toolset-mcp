@@ -32,8 +32,10 @@ flowchart LR
   nothing else is done until it is answered. It is told to ask you before anything is overwritten or deleted.
 - **Only its own leftovers are removed.** The toolset leaves `modules\tempN` folders behind. Those of the agent's sessions are
   removed, if everything in them was saved. Folders of your own sessions are never touched.
+- **A preview makes nothing, and nothing of it is made without your yes.** `make_it` refuses until you press "Make it" on the page or say yes in the chat. The local agent's program looks for that yes itself, so
+  its model can't skip it; another agent passes on what you said. Then it goes into the copy, and your own module still changes only through `update_original`.
 - **The preview page is only for you.** Only programs on this computer can reach it, and only with its address, which has a long secret in it, new each time. Another web page can
-  neither read it nor press its button. It loads nothing from the internet and can't change your module: "Make it" only tells the agent. It ends with the agent, and
+  neither read it nor press its button. It loads nothing from the internet and can't change your module: "Make it" and your tags only tell the agent. It ends with the agent, and
   old previews are deleted after two weeks.
 - **It goes online for two things only, and only after your yes:** free sounds, and what is known about a fault of the toolset. See below. The optional texture upscaler is downloaded once, by its own setup, after you agree;
   its files are checked, and it works without the internet from then on.
