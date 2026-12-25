@@ -69,6 +69,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `modeltext.py` | Whole models of the game, binary or text, read, changed and written |
 | `glb.py` | Reads 3D models as Blender exports them, and draws them |
 | `modelbox.py` | New models: placeables, items and armor with their pictures, walk maps, table rows and blueprints |
+| `dyelayers.py` | Which of the toolset's color fields (metal, cloth and leather 1 and 2, skin, hair) each part of an own item takes: by the name of its material, else by its look |
 | `mender.py` | Repairs a model and its textures: holes, wrong or missing sides, flicker, missing and smeared layouts, seams |
 | `workshop.py` | Things from a sentence: names, light, the files for the hak, and the picture beside a person |
 | `maker.py` | Understands the sentence: shape, materials, patterns, sizes, writing, and parts put together |
@@ -88,6 +89,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `libraries/wishes` | What the words of a wish name and the saved area doesn't have, with the call that brings it |
 | `libraries/villages` | Buildings from everyday words, "three cottages around a well", in new areas outside, and a house for a name that the tileset doesn't have |
 | `libraries/nwnx` | NWNX for a server on Linux: which plugin does what, its include files, the folder with everything a server needs, and what its log means |
+| `libraries/bodies` | Tails, wings and horns from words, in the colors of who has them. `bodyforms.py` holds the forms, a new one is one more entry; `growths.py` the words; `limbs.py` builds them with bones, and with movements worked out from those of the body |
 | `libraries/rules` | Own spells, feats, classes and races from a sentence. `spellparts.py` and `ruleparts.py` hold only lists of what they can do: something new is one more entry. `spellbook.py`, `callings.py` and `ancestry.py` make them from those, `spellfx.py` their light, icon and sound in any color, `rulebench.py` rows, texts and the script for what works all the time |
 | `outside.py` | Programs of Linux for this server, which runs through Wine there |
 | `turns.py` | The line for heavy programs, shared by all talks and agents on this computer, and how much of the processor each may use. The numbers are in `limits.ini` |

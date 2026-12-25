@@ -1100,7 +1100,7 @@ class Tests(WithToolset):
             self.assertIn("wswls_m_031.mdl", modelbox.item("stick2", "Stick", path, "longsword", "sticks", table=table)[0])
 
             files, *_ = modelbox.item("hat", "Hat", path, "helmet", "sticks", table=table)
-            self.assertEqual(sorted(files), ["hat.uti", "helm_002.dds", "helm_002.mdl", "ihelm_002.tga"])  # one picture, named like the model
+            self.assertEqual(sorted(files), ["hat.uti", "helm_002.mdl", "helm_002.plt", "ihelm_002.plt"])  # one picture, named like the model, and all that is worn can be dyed
             self.assertEqual({name for name, _ in gamemodels.meshes(files["helm_002.mdl"])}, {"helm_002"})
             read = glb.read
 
@@ -1116,8 +1116,7 @@ class Tests(WithToolset):
             self.assertEqual((len(files["ihelm_002.plt"]), files["ihelm_002.plt"][24:26]), (24 + 64 * 64 * 2, b"\xff\0"))
             self.assertEqual(gff.read(io.BytesIO(files["hat.uti"]))[0]["Metal1Color"], 3)
             with mock.patch.object(glb, "read", lambda path: (parts := read(path), setattr(parts[0].material, "name", "metal1"))[0]):
-                with self.assertRaisesRegex(ValueError, "all or none"):
-                    modelbox.item("hat", "Hat", path, "helmet", "sticks", table=table)
+                self.assertIn(2, modelbox.item("hat", "Hat", path, "helmet", "sticks", table=table)[0]["helm_002.plt"][25::2])  # the other one gets a layer by its look
             for base, why in (("armor", "make_armor"), ("spoon", "There are: armor, helmet")):
                 with self.assertRaisesRegex(ValueError, why):
                     modelbox.item("x1", "x", path, base, "sticks", table=table)

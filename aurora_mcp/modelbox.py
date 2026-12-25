@@ -12,6 +12,7 @@ from nwn.types import Gender, GenderedLanguage, Language
 
 import colors as chart
 import gamemodels
+import dyelayers
 import gamesounds
 import glb
 import hakbox
@@ -34,7 +35,9 @@ def short(name, most=13):  # its pictures get _1, _2 behind it, and 16 is the mo
 
 
 def read(path):
-    """A .glb. A material called game:NAME gets that picture of the game, which then needs no file of its own"""
+    """A .glb, or [Part] as they are. A material called game:NAME gets that picture of the game, which then needs no file of its own"""
+    if isinstance(path, (list, tuple)):
+        return list(path)
     parts = glb.read(path)
     for material in {id(p.material): p.material for p in parts}.values():
         if material.name.lower().startswith("game:"):
@@ -414,7 +417,9 @@ def one_sheet(parts, size=256):
     """All materials on one picture. -> (a Part with it, for a .plt also a picture of the numbers of the dyes, else None)
     What is repeated on the model is repeated on the sheet, so that every corner of the model finds its place."""
     from PIL import Image
-    dyes = [dye(p.material) for p in parts]
+    if len(parts) == 1 and parts[0].material.numbers is not None:  # painted already
+        return parts[0], parts[0].material.numbers
+    dyes = [dye(p.material) if p.material.numbers is None else -1 for p in parts]  # -1: its picture says it for each dot
     if any(d is not None for d in dyes) and None in dyes:
         raise ValueError("Some materials have the name of a player color and some don't: " + ", ".join(p.material.name for p in parts)
                          + f". It is all or none, because the game keeps both apart. Player colors: {', '.join(DYES)}")
@@ -456,7 +461,13 @@ def one_sheet(parts, size=256):
             for j in range(top, cloth.height, tile.height):
                 cloth.paste(tile, (i, j))
         page.paste(cloth.resize((w, h), Image.Resampling.LANCZOS), (x, y))
-        if dyes[n] is not None:
+        if dyes[n] == -1:
+            tile, cloth = p.material.numbers.resize(tile.size, Image.Resampling.NEAREST), Image.new("L", cloth.size)
+            for i in range(left, cloth.width, tile.width):
+                for j in range(top, cloth.height, tile.height):
+                    cloth.paste(tile, (i, j))
+            numbers.paste(cloth.resize((w, h), Image.Resampling.NEAREST), (x, y))
+        elif dyes[n] is not None:
             numbers.paste(dyes[n], (x, y, x + w, y + h))
         at = len(whole.spots)
         whole.spots += p.spots
@@ -468,13 +479,15 @@ def one_sheet(parts, size=256):
         return whole, None
     gray = page.convert("L")
     for n, p in enumerate(parts):  # the color itself comes from the player: here only light and dark, around the middle of the palette
+        if dyes[n] == -1:
+            continue
         x, y, w, h = room[n]
         piece = gray.crop((x, y, x + w, y + h))
         mean = sum(piece.histogram()[v] * v for v in range(256)) / (w * h)
         if mean < 30:  # painted black: a slit or a hole stays dark in every color
             continue
         gray.paste(piece.point(lambda v: round(min(235, max(20, 125 + (v - mean) * 1.4)))), (x, y))
-    whole.material.picture = Image.merge("RGBA", (gray, gray, gray, Image.new("L", gray.size, 255)))
+    whole.material.picture = Image.merge("RGBA", (gray, gray, gray, page.getchannel("A").point(lambda v: 255 if v > 127 else 0)))
     return whole, numbers
 
 
@@ -492,7 +505,16 @@ def worn(parts, name, size=256):
     """For what is worn: -> (a Part with one picture, {the picture's file: bytes}, the numbers of the colors or None)"""
     whole, numbers = one_sheet(parts, size)
     picture = whole.material.picture
-    return whole, {f"{name}.dds": dds(picture)} if numbers is None else {f"{name}.plt": plt(picture, numbers)}, numbers
+    return whole, {f"{name}.dds": dds(picture)} if numbers is None else {f"{name}.plt": plt(picture, numbers, picture.getchannel("A") if picture.mode == "RGBA" else None)}, numbers
+
+
+def layers_for(parts, colors, said):
+    """Gives a layer to each material that is worn and doesn't have the name of one, so that all of it can be dyed in the toolset -> the colors, with those it had for what nobody chose"""
+    if all(dye(p.material) is not None or p.material.numbers is not None for p in parts):
+        return colors
+    own, told = dyelayers.layered(parts)
+    said += told
+    return own | colors
 
 
 def in_colors(whole, numbers, colors):
@@ -514,11 +536,11 @@ def dyed(light, numbers, colors):
     """How it looks in these colors: {dye: number of the color}"""
     from PIL import Image
     out, rows = Image.new("RGBA", light.size), {}
-    dots = []
-    for v, n in zip(light.convert("L").tobytes(), numbers.tobytes()):
+    dots, clear = [], light.getchannel("A").tobytes() if light.mode == "RGBA" else b"\xff" * (light.width * light.height)
+    for v, n, there in zip(light.convert("L").tobytes(), numbers.tobytes(), clear):
         if n not in rows:
             rows[n] = palette_row(n, colors.get(DYES[n], 0))
-        dots.append((*rows[n][v], 255))
+        dots.append((*rows[n][v], there))
     out.putdata(dots)
     return out
 
@@ -567,7 +589,7 @@ def color_icon(whole, numbers, size, view, frame=None, on=None):
     """An icon that takes the player's colors, as a .plt. on: (size, place) of a larger page for it"""
     from PIL import Image, ImageChops, ImageFilter
     inner, drawn = (size[0] - 4, size[1] - 4), []
-    flat = Image.merge("RGBA", (numbers.point(lambda v: v * 25),) * 3 + (Image.new("L", numbers.size, 255),))
+    flat = Image.merge("RGBA", (numbers.point(lambda v: v * 25),) * 3 + (whole.material.picture.convert("RGBA").getchannel("A"),))
     for picture, shines in ((whole.material.picture, False), (flat, True)):
         part = glb.Part(glb.Material("x", (1, 1, 1, 1), picture, shines), whole.spots, whole.normals, whole.laid, whole.faces)
         page = Image.new("RGBA", size)
@@ -669,8 +691,8 @@ def under_a_helmet():
     return [tuple(tuple(v - w for v, w in zip(p.spots[c], joint)) for c in f) for p in figure() if p.name != "body_head" for f in p.faces]
 
 
-def item(code, title, path, base, hak, haks=(), height=None, view=None, about=None, colors=None, table=None, repair=True):
-    """-> ({file: bytes}, [what to say], [parts], its icon)"""
+def item(code, title, path, base, hak, haks=(), height=None, view=None, about=None, colors=None, table=None, repair=True, was=None, also=()):
+    """-> ({file: bytes}, [what to say], [parts], its icon). was: the blueprint of the item that this changes, also: names of files that the same step brings"""
     code = short(code)
     table = table or hakbox.read_table("baseitems", haks)[0]
     row = base_item(table, base)
@@ -683,10 +705,10 @@ def item(code, title, path, base, hak, haks=(), height=None, view=None, about=No
     weapon, on_body = kind.startswith("w"), kind == "helm"
     parts, said = opened(path, height, repair=repair, below=True, others=under_a_helmet() if on_body and repair and not height else ())
     held = weapon or kind.startswith("ashi") or kind in ("ashsw", "ashlw", "ashto") or kind.startswith("it_torch")
-    names, exists = taken(hak, haks), None
+    names, exists = {*taken(hak, haks), *also}, None
     mine = hakbox.hak_path(hak)
-    if f"{code}.uti" in hakbox.files_of(mine, missing=()):
-        before = gff.read(io.BytesIO(hakbox.contents(mine)[f"{code}.uti"]))[0]
+    if was or f"{code}.uti" in hakbox.files_of(mine, missing=()):
+        before = was or gff.read(io.BytesIO(hakbox.contents(mine)[f"{code}.uti"]))[0]
         exists = before["ModelPart1"] if before["BaseItem"] == row else None
     letters = ("_b", "_m", "_t") if made_as == 2 else ("",)
     free = lambda n: not any(f"{pre}{kind}{part}_{n:03}.{end}" in names for part in letters for pre in ("", "i") for end in ("mdl", "tga", "dds", "plt"))
@@ -699,6 +721,7 @@ def item(code, title, path, base, hak, haks=(), height=None, view=None, about=No
         raise ValueError(f"The helmet is open: one looks into it from {', '.join(holes)}. The game takes the head away under a helmet, so a helmet covers all of "
                          "it. Close it with a visor, cheeks and a neck; behind a slit for the eyes goes a dark plate. A look with an open face is a choice of head, not a helmet.")
     if on_body:
+        colors = layers_for(parts, colors, said)
         whole, files, numbers = worn(parts, f"{kind}_{number:03}")
         parts, pics = [whole], [f"{kind}_{number:03}"]
     else:
@@ -796,7 +819,10 @@ def part_of(name):
 
 
 def suit(path, repair=True):
-    """-> ({part of the body: [Part] in its joint's own directions} of an armor that was modeled around the figure, what to say)"""
+    """-> ({part of the body: [Part] in its joint's own directions} of an armor that was modeled around the figure, what to say).
+    path: a .glb, or {part of the body: (Part with a picture and its numbers, Part that shines or None)} in just these directions"""
+    if isinstance(path, dict):
+        return path, []
     model_body, out = "pfh0" if "female" in str(path).lower() else "pmh0", {}
     parts = [p for p in read(path) if not p.name.lower().startswith("body")]  # without the figure itself
     if strange := {p.name for p in parts if not part_of(p.name)}:
@@ -812,8 +838,8 @@ def suit(path, repair=True):
     return out, said
 
 
-def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=None, about=None, tables=None, repair=True):
-    """-> ({file: bytes}, [what to say], [parts], its icon)"""
+def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=None, about=None, tables=None, repair=True, was=None, also=()):
+    """-> ({file: bytes}, [what to say], [parts], its icon). was: the blueprint of the armor that this changes, also: names of files that the same step brings"""
     code, colors = short(code), checked_colors(colors, haks)
     if not 0 <= ac <= 8:
         raise ValueError("ac is 0 (clothes) to 8 (full plate): it also decides the weight, the penalties and the most dexterity that counts")
@@ -821,25 +847,36 @@ def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=
     suits["f"], more = suit(female, repair) if female else (suits["m"], [])
     if set(suits["m"]) != set(suits["f"]):
         raise ValueError(f"The two models have different parts: {', '.join(sorted(set(suits['m']) ^ set(suits['f'])))}")
-    names, mine = taken(hak, haks), hakbox.hak_path(hak)
+    colors = layers_for([p for suit_ in {id(s): s for s in suits.values()}.values() for some in suit_.values() for p in some], colors, told) if not isinstance(path, dict) else colors
+    names, mine = {*taken(hak, haks), *also}, hakbox.hak_path(hak)
     read = tables or (lambda name: hakbox.read_table(name, haks)[0])
     lists = {part: read(f"parts_{BODY[part][1]}") for part in suits["m"]}
-    before = gff.read(io.BytesIO(hakbox.contents(mine)[f"{code}.uti"]))[0] if f"{code}.uti" in hakbox.files_of(mine, missing=()) else {}
-    number = next((before[f"ArmorPart_{BODY[p][2]}"] for p in suits["m"] if f"{code}.uti" in names and f"pmh0_{p}{before.get('ArmorPart_' + BODY[p][2], 0):03}.mdl"
+    before = was or gff.read(io.BytesIO(hakbox.contents(mine)[f"{code}.uti"]))[0] if was or f"{code}.uti" in hakbox.files_of(mine, missing=()) else {}
+    number = next((before[f"ArmorPart_{BODY[p][2]}"] for p in suits["m"] if (was or f"{code}.uti" in names) and f"pmh0_{p}{before.get('ArmorPart_' + BODY[p][2], 0):03}.mdl"
                    in hakbox.files_of(mine, missing=())), None)
     number = number or next((n for n in range(180, 0, -1) if not any(f"{body}_{p}{n:03}.mdl" in names for p in suits["m"] for body in BODIES)), None)
     if not number:
         raise ValueError("No number is free for all parts of this armor")
-    files, values, seen, dyes, many = {}, {}, [], False, 0
+    files, values, seen, dyes, many, sheets = {}, {}, [], False, 0, {}
+    ready = isinstance(path, dict)
+
+    def kept(name, picture):  # the same picture for left and right, or for men and women, is there once
+        (file, data), = picture.items()
+        return sheets.setdefault((file[-4:], data), name) if ready else name
     for part in suits["m"]:
         for sex, own in (("m", "pmh0"), ("f", "pfh0" if female else "pmh0")):
             sheet_name = f"p{sex}h0_{part}{number:03}"  # men and women each look for their own
-            whole, picture, numbers = worn(together(suits[sex][part]), sheet_name, 256 if part in BIG else 128)
-            files |= picture  # every race takes the human one
+            whole, shine = suits[sex][part] if ready else (None, None)
+            whole, picture, numbers = worn([whole] if ready else together(suits[sex][part]), sheet_name, 256 if part in BIG else 128)
+            sheet_name = kept(sheet_name, picture)
+            files |= {f"{sheet_name}{next(iter(picture))[-4:]}": next(iter(picture.values()))}  # every race takes the human one
             dyes |= numbers is not None
+            light = kept(f"p{sex}h0_{part}{number:03}g", {"g.dds": dds(shine.material.picture)}) if shine else ""
+            files |= {f"{light}.dds": dds(shine.material.picture)} if shine else {}
             for body in (b for b in BODIES if b[1] == sex):
                 name = f"{body}_{part}{number:03}"
-                files[f"{name}.mdl"] = model(name, [mesh(fitted([whole], body, part, own)[0], f"{name}g", name, sheet_name)])
+                files[f"{name}.mdl"] = model(name, [mesh(fitted([whole], body, part, own)[0], f"{name}g", name, sheet_name),
+                                                    *([mesh(fitted([shine], body, part, own)[0], f"{name}s", name, light)] if shine else [])])
             if sex == "m":
                 many += len(whole.faces)
                 joint = joints("pmh0")[BODY[part][0]]
@@ -957,7 +994,7 @@ def painted(name, paint=None):
     paint = paint or game()[name]
     size = struct.unpack_from("<2I", paint, 16)
     light, numbers = (Image.frombytes("L", size, paint[24 + n::2]).transpose(Image.Transpose.FLIP_TOP_BOTTOM) for n in (0, 1))
-    return Image.merge("RGBA", (light, light, light, Image.new("L", size, 255))), numbers
+    return Image.merge("RGBA", (light, light, light, light.point(lambda v: 0 if v == 255 else 255))), numbers  # 255 is what the game leaves clear
 
 
 def of_game(name, more=None):

@@ -196,7 +196,8 @@ Say who it is, and where: "a red skinned tiefling blackguard in black armor with
 
 - **Who:** the races of the game, and drow, wood elves, duergar, tieflings, aasimar, genasi, half-dragons, vampires and more. Man, woman or child, old or young, stout.
 - **What they do:** a trade such as guard, smith, innkeeper, priest, pirate, witch or king, or a class with its level. It brings clothes, weapons, skills and spells.
-- **How they look:** skin, hair, beard, horns, scars, an eyepatch, a hood, wings, a tail.
+- **How they look:** skin, hair, beard, horns, scars, an eyepatch, a hood.
+- **Tails, wings and horns in their own colors:** "a red skinned tiefling with a long forked tail with a black tip and ram horns". Later: "give the guard a spiked tail". Ten tails, six kinds of wings, six kinds of horns.
 - **What you leave out,** the agent chooses to fit, also portrait and voice. It tells you what it chose, and which of your words it could not use.
 - **Monsters, too:** "an orc shaman with a purple glowing staff", "three wolves around the campfire".
 - **Several:** "two dwarf guards with red beards next to him", or a list with one of them in each line. All at once is much quicker than one by one.
