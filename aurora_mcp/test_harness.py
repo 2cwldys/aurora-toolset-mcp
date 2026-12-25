@@ -3544,6 +3544,31 @@ endnode
         import make_cards
         self.assertEqual(make_cards.wrong(), [])
 
+    def test_each_link_at_the_top_of_the_readme_is_a_button(self):
+        root = Path(__file__).resolve().parent.parent
+        sys.path.insert(0, str(root / "docs"))
+        import make_buttons as buttons
+        self.assertEqual(buttons.wrong(), [])
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(buttons, "ROOT", Path(folder)), mock.patch.object(buttons, "IMAGES", Path(folder)):
+            page = Path(folder, "README.md")
+            page.write_text(f"{buttons.START}\n[Start](#-start) [🎲 Play & win](GAME.md)\n[Talk](#-gone)\n{buttons.END}\n\n## 🚀 Start\n\n```\n## 🎲 no heading\n```\n### `Fast` mode, now\n", "utf-8")
+            Path(folder, "GAME.md").write_text("# The game\n\n## 🎮 Rules\n", "utf-8")
+            self.assertEqual(buttons.headings(page), [("🚀", "-start"), ("", "fast-mode-now")])
+            said = "\n".join(buttons.wrong())
+            for part in ("a link at its top is no button yet", 'the button "Talk" leads nowhere: #-gone', "button_start.svg is missing", "button_play_win.svg is missing"):
+                self.assertIn(part, said)
+            Path(folder, "button_old.svg").write_text("", "utf-8")
+            with mock.patch.object(sys, "argv", ["make_buttons.py"]), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(buttons.main(), 0)
+            self.assertEqual(buttons.wrong(), ['README.md: the button "Talk" leads nowhere: #-gone'])  # the old picture went away, too
+            self.assertIn('<a href="GAME.md"><img src="docs/images/button_play_win.svg" alt="🎲 Play &amp; win" height="44"></a>', page.read_text("utf-8"))
+            first, second = (ElementTree.parse(Path(folder, f"button_{name}.svg")).getroot() for name in ("start", "play_win"))
+            self.assertEqual([text.text for text in first.iter() if text.tag.endswith("}text")], ["🚀", "Start"])  # the sign of its heading
+            self.assertEqual([text.text for text in second.iter() if text.tag.endswith("}text")], ["🎲", "Play & win"])  # its own
+            for one in (first, second):
+                words = [text for text in one.iter() if text.tag.endswith("}text")][1]
+                self.assertLess(int(words.get("x")) + int(words.get("textLength")), int(one.get("width")) - 10)
+
     def test_the_flow_charts_are_drawn_as_they_are_described(self):
         root = Path(__file__).resolve().parent.parent
         sys.path.insert(0, str(root / "docs"))
