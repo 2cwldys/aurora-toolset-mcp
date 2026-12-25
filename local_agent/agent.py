@@ -32,6 +32,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 import engine
 import inbox
 import popup
+import settings
 from calls import FORM, MARK, REFUSED, REMINDER, read
 from engine import Problem
 from talks import Talks
@@ -58,6 +59,8 @@ YES = re.compile(r"\b(yes|yep|yeah|yup|sure|ok|okay|perfect|great|good|nice|exac
 BUT = re.compile(r"\b(no|not|nope|don'?t|instead|but|except|rather|change|different|wait|stop|less|more|without|first|\w+er)\b|\?", re.I)  # with one of these it is no plain yes
 UNASKED = "NOTHING WAS MADE YET."  # so the server begins if nobody said yes to a preview
 ASKS = re.compile(r"^\W*(?:what|which|who|where|why|when|how|is|are|was|were|does|did|do you)\b", re.I)  # a question, and no wish
+MENDS = 3              # so many things it may change after it looked at what it made
+SMALL = 28000          # tokens: a model that holds fewer gets one picture instead of two
 TRIED = 3              # so often a job is begun again by itself after a question of the toolset cut it off
 NUDGES, HARD = 2, 2    # so often it is told to go on. So many failures of a tool in a row, and it hears all about the tool
 TAGS = re.compile(r"\b(?:tag|flag)(?:s|ged)?\b|#\d", re.I)
@@ -289,7 +292,7 @@ def trimmed(messages, room):
         if talk[at].get("images"):
             if seen:
                 talk[at].pop("images")
-                talk[at]["content"] = "(an older picture)"
+                talk[at]["content"] = "(an older picture)" if len(talk[at]["content"]) < 100 else talk[at]["content"]
             seen = True
         if talk[at]["role"] == "tool" and at < (len(talk) - 12) // 8 * 8 and len(talk[at]["content"]) > 500:
             talk[at]["content"] = talk[at]["content"][:500] + " ... (shortened)"
@@ -345,6 +348,7 @@ class Job:
         self.parts, self.alive, self.whole = parts, (*ALIVE, *alive), {*WHOLE_JOBS, *whole}  # parts, alive, whole: with those that the libraries add
         self.wishes, self.ran, self.did, self.put_off, self.failed, self.area, self.areas, self.checked = [wish], [], set(), [], {}, "", set(), False
         self.in_vain, self.freed = {}, False  # in_vain: calls that failed, with what was said
+        self.looked, self.mended = 0, 0  # looked: how often it saw what it made, mended: what it changed after the first time
         self.unused, self.met = [], Counter()  # unused: [(what was made, the words of the wish that nothing came of)], met: {what went wrong: how often}
 
     def ran_now(self, name, args, text, fine):
@@ -359,6 +363,7 @@ class Job:
                 made = re.search(r"\bMade '([^'\n]+)'", line)
                 self.unused += [(made[1] if made else self.area or name, word) for words in UNUSED.findall(line) for one in re.split(r"[,;]", words) if (word := one.strip(" '\"")) and len(word) > 2]
         self.met[text] += not fine
+        self.mended += bool(self.looked and fine and name in self.whole)
         if not fine:
             self.in_vain.setdefault(json.dumps([name, args]), []).append(text)
         elif name in WHOLE_JOBS:  # now they may work
@@ -408,6 +413,8 @@ class Agent:
         self.box = Toolbox(tools)
         self.names = self.box.names
         self.since = []  # what the user said since the last preview: only their own yes makes it
+        self.looks = os.environ.get("AURORA_LOOK", "on") != "off"
+        self.followed = False  # the page in the user's browser was opened
         self.busy, self.asks = False, None  # asks: a question of the toolset that is still open
         self.new()
 
@@ -581,6 +588,42 @@ class Agent:
             for one in await asyncio.wait_for(popup.let_go(call), seconds):
                 self.screen.note(f"  The toolset still asked {one}")
 
+    async def shown_it(self, job):
+        """The program looks at the finished area through the previewer, for a model never does it by itself: what a player sees who comes in, and the heart of the scene. Nothing opens for that.
+        -> [the pictures], and what stands there"""
+        if not self.looks or self.fast or not self.model.sees or job.looked > 1 or job.looked and not job.mended or not job.area or "preview" not in self.box.known_names or not (
+                job.did & BUILT and ("new_area" in job.did or len(job.ran) > 3)):  # one more barrel is no scene
+            return [], ""
+        pictures, there = [], ""
+        self.screen.status(f"Looks at {job.area}")
+        wish = " ".join(" ".join(wish for wish in job.wishes if not ASKS.search(wish)).split())[:300].replace(">", " ")
+        for where in ("way in", f"heart: {wish}") if not job.looked and self.model.holds >= SMALL else (f"heart: {wish}",):
+            with contextlib.suppress(Exception):  # the scene is done without a picture as well
+                answer = await self.until_stopped(self.client.call_tool("preview", {"area": f"{job.area} > {where}"}))
+                pictures += [] if answer.is_error else [c.data for c in answer.content if c.type == "image"][:1]
+                there = next((line for c in answer.content if c.type == "text" for line in c.text.splitlines() if line.startswith("People there")), there)
+        if self.stop.is_set():
+            raise Stopped
+        return pictures, there
+
+    async def page_opens(self, area):
+        """Whoever has the preview in their browser watches the building there from the first area on: once open, the page follows by itself"""
+        self.followed = True
+        if self.fast or self.mobile or not self.screen.real or "preview" not in self.box.known_names or settings.of("preview") != "browser":
+            return
+        with contextlib.suppress(Exception):
+            answer = await self.client.call_tool("preview", {"area": area})
+            if not answer.is_error:
+                self.screen.note("  Your browser shows it, and follows what is built.")
+
+    def about_pictures(self, job, pictures, there):
+        """Narrow questions, or a small model mends what is good"""
+        if job.looked > 1:
+            return (f"(So it looks now, after your changes. {there} Change nothing more. Say in one or two sentences what is there, only what you see or what stands in this list.)")
+        return (f"(Look at what you built. This is no new wish. {'The first picture is what a player sees who comes in, the second is the heart of the scene.' if len(pictures) > 1 else 'It is the heart of the scene.'} "
+                f"{there}\nI wished: {' | '.join(job.wishes)}\nWhat is missing or odd here, compared with my wish? What stands in the list is there, though a wall may hide it. Black shapes are only the tops of walls.\n"
+                f"Nothing? Then change nothing, and say in one or two sentences what is there. Else mend it now with calls, at most {MENDS} things, and leave all the rest as it is.)")
+
     async def explained(self, name):
         """All that the server knows about a tool, for a model that fails with it again and again"""
         with contextlib.suppress(Exception):
@@ -746,6 +789,8 @@ class Agent:
                 self.screen.status(words)
                 if len(before := job.in_vain.get(json.dumps([name, args]), ())) > 1:  # small models try the same thing again and again, and in the end nothing more gets done
                     text, new, fine = before[-1], [], False
+                elif job.mended >= MENDS and name in job.whole and name != "save_module":
+                    text, new, fine = f"NOT RUN: you mended {MENDS} things after you looked, and that is enough. Say in one or two sentences what is there now.", [], False
                 else:
                     text, new, fine = await self.until_stopped(self.settled(name, args, " | ".join(job.wishes)))
                 pictures += new
@@ -754,6 +799,8 @@ class Agent:
                 again = again + 1 if (name, args, text) == last else 0
                 last = (name, args, text)
                 hard = job.ran_now(name, args, text, fine) == HARD
+                if fine and name == "new_area" and not self.followed:
+                    await self.until_stopped(self.page_opens(job.area))
                 if again and fine:
                     text += "\nThis is the same call with the same answer as before. Do something else, or ask the user."
                 elif len(before) > 1:
@@ -802,6 +849,11 @@ class Agent:
             if not job.checked and (asks := job.check(answer["content"], await self.reviewed(job))):
                 job.checked = True
                 self.messages.append({"role": "user", "content": asks})
+                continue
+            pictures, there = await self.shown_it(job)
+            if pictures:
+                job.looked += 1
+                self.messages.append({"role": "user", "content": self.about_pictures(job, pictures, there), "images": pictures})
                 continue
             if first and not answer["content"]:
                 self.screen.note("(It ended without an answer.)")
