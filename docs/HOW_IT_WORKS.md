@@ -55,6 +55,10 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `interiors.py` | What belongs into which kind of room, and wishes for a room that is there |
 | `furniture.py` | Which blueprint is the chair, the throne, the bar of which style, and the words for them |
 | `arrange.py` | Puts each piece where there is room for it: at walls, in rows, at tables, away from doorways |
+| `company.py` | Where people belong in a room or outside: seats, both sides of a door, behind the bar, natural distances |
+| `doing.py` | What they do, from words or by their trade: the variables, scripts and waypoints for it |
+| `living.py` | Writes both into an area at once, and locks doors that lead nowhere until they are linked |
+| `scripts/` | The three scripts for it, as source and compiled in the toolset |
 | `space.py` | How deep a room is: its floor, walls, front, tabletops and seats, read from the models of its tiles |
 | `whole.py`, `handover.py` | Writes a planned area as the toolset would, and hands it over to the open toolset |
 | `tilebook.py` | What an existing tileset holds, with the names of its palette, its pictures and the original areas made with it |

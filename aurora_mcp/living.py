@@ -21,6 +21,8 @@ from terrain import TILE, found_file
 SEAT, SPOT = "au_seat", "au_spot"  # how the tags of seats and spots begin that were made here
 SIT = "x2_plc_used_sit"  # the game's own script for a player who clicks on a chair
 BARRED = "Barred from the other side."
+USUAL = "as usual"  # the title of a wish that says nothing about what they do
+PLAYERS = "players"  # the title of a wish that players can sit on the chairs, too
 MOST_SEATS = 60  # of a room that players can use, too: each thing that isn't static costs the game a little
 MANNERED = r"\b(?:nobles?\w*|lords?|lad(?:y|ies)|courtiers?|dukes?|duchess\w*|barons?|baroness\w*|counts?|countess\w*|advis[oe]rs?|ministers?|ambassadors?|royal|king'?s|queen'?s)\b"
 
@@ -227,6 +229,11 @@ def those_called(root, name, haks=()):
     return found if len(found) < 2 or one != said or len({min(names) for n, names in rows if n in found}) == 1 else []
 
 
+def known_in(files, area):
+    """The names of what stands in an area"""
+    return [name for name, *_ in names_in(load_gff(files[f"{area}.git"])[0])]
+
+
 def there_already(files, area, sentences):
     """[Wish] if each of these sentences is about somebody who stands in the area, and what they shall do: "the king sits on the throne". Else None"""
     root, out = load_gff(files[f"{area}.git"])[0], []
@@ -270,8 +277,17 @@ def elsewhere(plan, area, act):
     return hits[0] if hits else None
 
 
+def for_players(line):
+    """Whether a sentence says that players can sit there"""
+    return bool(re.match(r"\W*(?:the |all )?players?\b.*\bsit\b", line, re.I))
+
+
 def settle(plan, area, wishes):
     """Puts people into an area and lets them live there. plan: a plans.Plan, its files are changed. -> [what is told], and the module needs the scripts that are in its files then"""
+    if len(people := [wish for wish in wishes if wish.title != PLAYERS]) < len(wishes):
+        told = settle(plan, area, people) if people else []
+        many = seats_for_players(plan, area)
+        return told + [f"Players can sit on {many} chairs, with a click" if many else "NOT as said: no chair, stool or throne stands there on which a player could sit"]
     kept = plan.drv.check.kept
     root, kind = load_gff(kept[f"{area}.git"])
     creatures = list(root.get("Creature List", ()))
