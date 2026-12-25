@@ -1091,17 +1091,20 @@ class Trials(unittest.TestCase):
 
     def test_the_question_when_all_is_shown_is_answered_at_once(self):
         typist = self.trials.Typist([("a hall", []), ("show me a king", [], False)], self.trials.Own(self.folder, self.data), until=time.time() + 60)
+        it = type("Watched", (self.trials.Watched,), {"typist": typist})(SimpleNamespace(tags=False, sees=False, holds=9999), Toolset(), of_server("look"), typist, Talks(self.data))
 
         async def go():
             said = []
             for _ in range(2):
                 said.append(await typist.next())
                 typist.began -= 7
-                typist.answer(f"{agent.SHALL_I} (yes, no, or what shall be different)")
-                said += [bool(typist.lines), await typist.next()]
+                said.append(await it.answered(f"{agent.SHALL_I} (yes, no, or what shall be different)"))
                 typist.began -= 5
             return [*said, await typist.next()]
-        self.assertEqual(asyncio.run(go()), ["a hall", True, "yes, make it", "show me a king", True, "not yet", "/quit"])
+        said = asyncio.run(go())
+        self.assertEqual(said, ["a hall", "yes, make it", "show me a king", "not yet", "/quit"])
+        self.assertTrue(agent.AGREED.match(said[1]) and agent.A_NO.match(said[3]))  # as the agent understands them
+        self.assertTrue(all(map(agent.AGREED.match, ("go ahead and make it", "yes, make it now"))) and not any(map(agent.AGREED.match, ("and", "make it bigger", "yes and a well"))))
         self.assertEqual([(row["shown"], row["seconds"]) for row in typist.rows], [(7, 12), (7, 12)])
         self.assertIn("| 12 (all shown after 7) |", self.trials.table(typist.rows))
 

@@ -55,7 +55,7 @@ GHOSTS = r".*(?:ghost|spirit|specter|spectre|wraith|phantom|shade|apparition|hau
 ROGUES = r".*(?:thie[fv]|rogue|bandit|pirate|criminal|outlaw|thug|captain|lookout|fence|sailor)"
 GOODS = r".*(?:crate|barrel|chest|keg|cask|box|sack|goods)"
 HIDDEN = r"secret|hidden|conceal|stash|smuggl\w*(?:'s|s'|s)? (?:store|hoard|cache)|\bstore\b|storeroom|cache|treasur"
-BRIDE, GROOM, PRIEST = r"bride(?!groom)", r".*(?:groom)", r".*(?:priest|cleric|chaplain|vicar|bishop|father|reverend|parson)"
+BRIDE, GROOM, PRIEST = r"bride(?!groom)", r".*(?:groom)", r".*(?:priest|officiant|celebrant|cleric|chaplain|vicar|bishop|father|reverend|parson)"
 SERVES = r"servant|maid|butler|guard|cook|chef|steward|page|attendant|footman|knight|jester|waiter|cupbearer|chamberlain|advis\w+|counsel\w*"
 
 
@@ -423,9 +423,6 @@ class Watched(agent.Agent):
         """Nobody sits there who could say yes, but whoever wishes for something wants it made as the preview shows it"""
         self.typist.write(asked=question)
         return question == agent.SHALL_I and self.typist.yes
-
-    async def answered(self, question):
-        return "yes" if await self.confirm(question[:len(agent.SHALL_I)]) else "no"
 
 
 class Typist(agent.Terminal):

@@ -63,7 +63,7 @@ SHOWN = re.compile(rf"SHOWN ONLY\. {re.escape(UNASKED)} Preview (\d+)")  # and s
 ASK_THEM = re.compile(r"\nIs there more to this wish\?.*")  # the line that it then has for others, for here the program asks
 GO_ON = "\nGo on as if it was there. The program asks the user when all is shown, and makes it: don't ask, and don't call make_it. Do the next part of the wish now, or say in one sentence what is there."
 AGREED = re.compile(r"^\W*(?:(?:y|yes|yep|yeah|yup|sure|ok|okay|perfect|great|good|nice|exactly|please|thanks|thank you|go ahead|go for it|just like that|like (?:that|this)|as (?:shown|it is)|i like it|looks? (?:good|great|nice|perfect)|"
-                    r"(?:do|make|build|take|keep) (?:it|this|that|them|all of it))\b\W*)+$", re.I)  # a yes and nothing else
+                    r"(?:and )?(?:do|make|build|take|keep) (?:it|this|that|them|all of it)(?: now| then)?)\b\W*)+$", re.I)  # a yes and nothing else
 ON_THE_PAGE = re.compile(r"Yes, make it: make_it\((\d+)\)")  # its button
 A_NO = re.compile(r"^\W*(?:n|no|nope|nah|not (?:yet|now|like (?:this|that))|don'?t|no,? (?:thanks|thank you|don'?t))\W*$", re.I)
 FORGET = re.compile(r"^\W*(?:(?:no|nope|please|ok|okay|just|sorry|forget (?:it|that|this|about it|all of it)|never ?mind|nothing of (?:it|that)|(?:drop|scrap|leave) (?:it|that|all of it)|throw (?:it|that) away|not at all)\b\W*)+$", re.I)  # and nothing else
