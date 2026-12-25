@@ -21,6 +21,8 @@ MANY = 90  # more buildings than this are only listed by name, unless one asks f
 # ---- reading a tileset with its palette ------------------------------------
 def stamps(haks):
     """Changes when one of the haks does, so that a tileset that was built again is read again."""
+    if not haks:
+        return ()
     folder = Path(environ.resolve_alias(environ.Alias.HAK))
     return tuple(p.stat().st_mtime_ns if (p := folder / f"{hak}.hak").is_file() else 0 for hak in haks)
 
