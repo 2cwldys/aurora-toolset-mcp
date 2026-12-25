@@ -14,6 +14,7 @@ from nwn import environ, erf, gff, tlk
 
 import allowed
 import content
+import footprint
 import palette
 from hakbox import Table
 from module_check import LISTS, load_gff
@@ -26,7 +27,7 @@ FILES_OF = {"mdl": "model", "tga": "picture", "dds": "picture", "plt": "picture"
 NAME = re.compile(r"[\w~$ .()+'&#!-]{1,40}\.\w{2,3}")  # others could lead out of a folder
 MOST, LONG, FILES = 2_000_000_000, 90, 300  # bytes of one file, seconds of one call, files of one folder
 SMALL = frozenset("a an and are as at be by can could did do does for from give gives has have how i in into is it its me my of on one or our show somebody someone that the their them there they this to was we were what when where which "
-                  "who whose why will with you your module modules find look".split())
+                  "need needs who whose why will with you your module modules find look".split())
 # what a call in a script does with a name: (which of its arguments, how, what kind of name)
 CALLS = {"GetObjectByTag": (0, "looks for", "tag"), "GetWaypointByTag": (0, "looks for", "tag"), "GetNearestObjectByTag": (0, "looks for", "tag"), "GetItemPossessedBy": (1, "looks for", "tag"),
          "CreateItemOnObject": (0, "gives", "blueprint"), "CreateObject": (1, "makes", "blueprint"), "ExecuteScript": (0, "runs", "script"), "ActionStartConversation": (1, "starts", "conversation"),
@@ -127,7 +128,7 @@ class Holder:
 
 
 def code_of(data):
-    return data.decode("cp1252", "replace").replace("\r\n", "\n").replace("\r", "\n")
+    return footprint.without(data.decode("cp1252", "replace").replace("\r\n", "\n").replace("\r", "\n"))
 
 
 def bare(code):
@@ -208,7 +209,7 @@ def told(fields, texts, ties):
                 elif isinstance(one, dict):
                     told(one, texts, ties)
         elif key in ("LinkedTo", "KeyName") and str(value):
-            ties.append((0, "leads to" if key == "LinkedTo" else "opens with", "tag", str(value), ""))
+            ties.append((0, "leads to" if key == "LinkedTo" else "needs the key", "tag", str(value), ""))
         elif key in ("Comment", "Comments", "Quest") and str(value):
             texts.append(str(value)[:400])
 
@@ -264,8 +265,8 @@ def read_one(held, name, names, known):
     elif kind == "ncs":
         if f"{stem}.nss" not in names:
             yield Piece(name, "script", stem, about="only compiled, without its text", raw="")
-    elif kind == "are":
-        fields, texts, ties = load_gff(held[name])[0], [], []
+    elif kind == "are" or kind == "git" and f"{stem}.are" not in names:  # some modules keep what an area is in a hak, and only what stands in it here
+        fields, texts, ties = load_gff(held[name])[0] if kind == "are" else {}, [], []
         told({k: v for k, v in fields.items() if k != "Tile_List"}, texts, ties)
         area, many, inside = title_of(fields) or stem, {}, []
         lists = load_gff(held[f"{stem}.git"])[0] if f"{stem}.git" in names else {}
@@ -276,7 +277,7 @@ def read_one(held, name, names, known):
                 inside.append(piece.title or piece.tag)
                 yield piece
         yield Piece(name, "area", stem, tag=str(fields.get("Tag") or ""), title=title_of(fields), text=split(" ".join(texts + inside)), ties=ties, raw=fields,
-                    about=", ".join([f"{fields.get('Width')}x{fields.get('Height')} tiles of {fields.get('Tileset')}", *(f"{n} {what}{'s' * (n > 1)}" for what, n in many.items())]))
+                    about=", ".join([f"{fields.get('Width')}x{fields.get('Height')} tiles of {fields.get('Tileset')}" if fields else "without its tiles", *(f"{n} {what}{'s' * (n > 1)}" for what, n in many.items())]))
     elif kind in BLUEPRINTS:
         yield thing(name, BLUEPRINTS[kind], load_gff(held[name])[0], "", "")
     elif name == "module.ifo":
@@ -306,7 +307,7 @@ def thing(file, kind, fields, at, area):
     x, y = (fields.get(k) for k in (("XPosition", "YPosition") if "XPosition" in fields else ("X", "Y")))
     tag = str(fields.get("Tag") or "")
     return Piece(file, kind, str(fields.get("TemplateResRef") or "") if at else file.rpartition(".")[0], at=at, tag=tag, title=title_of(fields), place=f"{area} at {x:.0f}, {y:.0f}" if area and None not in (x, y) else area,
-                 text=split(" ".join([*texts, *(name for *_, name, _ in ties)])), ties=ties, about=facts(fields), raw=fields)
+                 text=split(" ".join([*texts, *(f"{how} {name}" for _, how, _, name, _ in ties)])), ties=ties, about=facts(fields), raw=fields)
 
 
 # ---- putting in, and clearing --------------------------------------------------------------------------------------------
@@ -515,6 +516,8 @@ def found(db, what, only, most):
         whole, rows = False, db.execute(ask, (" OR ".join(f'"{w}"*' for w in words),)).fetchall()
     if not rows:
         return f"The store has nothing about {' '.join(words)}. {listed()}"
+    asked = {w.rstrip("s") for w in words}
+    rows.sort(key=lambda row: row[4] not in asked)  # who asks for a door gets doors before those that talk of one
     same = {}  # forty guards of one kind are one answer
     for row in rows:
         same.setdefault((row[1], row[4], row[5] or row[6], row[7]), []).append(row)

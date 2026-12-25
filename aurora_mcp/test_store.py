@@ -73,6 +73,7 @@ class Store(unittest.TestCase):
         self.assertRegex(store.look("creaking"), r"script mill_door.*\n    3: if \(GetLocalInt")
         self.assertRegex(store.look("white teeth"), r"table rats, Mill Town: 2 rows: Label, Teeth\n    4: 0|table rats, Mill Town: 2 rows: Label, Teeth\n    3: Label Teeth\n    5: 1 White 8")
         self.assertIn("a door locked".split()[1], store.look("a locked door"))
+        self.assertRegex(store.look("oak"), r"opens one:\n\[\d+\] door Oak Door")
         self.assertIn("none with all of the words", store.look("lever dragon"))
         self.assertIn("nothing about dragon", store.look("dragon"))
         self.assertIn("only compiled", store.look("hidden"))
@@ -142,6 +143,16 @@ class Store(unittest.TestCase):
         self.assertIn("nothing that can be found. 1 files with names", store.add("way"))
         with self.assertRaisesRegex(ValueError, "Nothing was put in"):
             store.add("nobody")
+
+    def test_things_without_their_area(self):
+        module(self.dir / "half.mod", {"mill.git": self.files["mill.git"]})
+        self.assertIn("1 area", store.add("half"))
+        self.assertIn("mill at 1, 2, half", store.look("oak door"))
+
+    def test_our_own_line_is_no_part_of_a_script(self):
+        module(self.dir / "ours.mod", {"moon.nss": b"void main() {}\r\n\r\n// Aurora toolset MCP, update 74 | weapons 1.0 | 2026-12-25\r\n"})
+        store.add("ours")
+        self.assertIn("nothing about weapons", store.look("weapons"))
 
     def test_a_library_says_what_it_is_about(self):
         def about(file, kind, raw):
