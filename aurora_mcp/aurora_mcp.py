@@ -77,7 +77,6 @@ import scenes
 import seen
 import settings
 import skills
-import smithy
 import tailor
 import tilebook
 import tilesense
@@ -97,7 +96,7 @@ tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 shelf.load()  # the libraries, before anything that lists what there is
-shelf.MAKERS += [smithy.MAKER, tailor.MAKER]  # until they bring themselves
+shelf.MAKERS.append(tailor.MAKER)  # until it brings itself
 Topic = Literal[("start", "windows", "terrain", "areas", "caves", "rooms", "transitions", "objects", "monsters", "creatures", "life", "encounters", "loot", "items", "module",
                  "conversations", "custom_content", "haks", "models", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
 GUIDES = get_args(Topic)

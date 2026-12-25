@@ -38,7 +38,6 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `creatures.py` | Writes the blueprint of somebody new, which the toolset's own import brings into the module |
 | `cloaks.py` | Cloaks without magic in any color, and how they look, for the toolset shows none |
 | `whereto.py` | Where something shall stand, from its own sentence: "next to the well", "four chairs around it" |
-| `smithy.py` | Weapons and shields from a sentence: other materials, runes, gems, glows and icons for the shapes of the game |
 | `colors.py` | Colors by their names: reads the game's color charts, finds the number for a word, and draws the charts |
 | `meant.py` | What a call most likely means, when things, people and places are mixed up in it |
 | `dialogs.py` | Conversations written as a file in one go, and compared with what was asked for |
@@ -86,6 +85,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `libraries/tilesets` | Tilesets of one's own. `tilemix.py` changes one or bases a new one on it, `hardplaces.py` sets buildings into cliffs, castles, walls and water, with walk maps and doors, and `tilesets.py` runs the tile maker in `nwntilemaker` |
 | `libraries/textures` | Pictures of the game on a numbered sheet, by words or for a tileset, and larger, sharper ones made with the upscaler |
 | `libraries/things` | Things from a sentence. `recipes.py` holds the 88 shapes, one more is one more entry; `shapebox.py` builds them, `maker.py` understands the sentence, `workshop.py` makes names, light and files |
+| `libraries/weapons` | Weapons and shields from a sentence: other materials, runes, gems, glows and icons for the shapes of the game |
 | `libraries/scripts` | NWScript help: every function from the user's `nwscript.nss`, our own notes in `scriptbook/` (their form: the README there), hints after compiling, pages to read |
 | `libraries/wishes` | What the words of a wish name and the saved area doesn't have, with the call that brings it |
 | `libraries/villages` | Buildings from everyday words, "three cottages around a well", in new areas outside, and a house for a name that the tileset doesn't have |
