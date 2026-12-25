@@ -92,7 +92,7 @@ def checks(folder, base="origin/main"):
             Check("patch notes", [*python, "patchnotes/notes.py", "check", "--base", base], folder),
             Check("old tests stay", [*python, "workflow_harness/tests_stay.py", "check", "--base", base], folder),
             Check("nothing secret", [*python, "workflow_harness/leaks.py", "check", "--base", base], folder),
-            Check("kept results that need the game", [*python, "aurora_mcp/kept.py", "check", "--with-game"], folder)]  # GitHub has none, so only here they are looked at
+            *(Check(f"kept results that need the game {n}/2", [*python, "aurora_mcp/kept.py", "check", "--with-game", "--part", f"{n}/2"], folder) for n in (1, 2))]  # GitHub has none, so only here they are looked at
     if bash := shutil.which("bash"):
         scripts = sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*.sh") if not {"node_modules", "submodules", "runtime", "ollama"} & {*path.parts})
         out += [Check(f"bash -n {file}", [bash, "-n", file], folder) for file in scripts]
@@ -118,7 +118,7 @@ def left_out(folder):
 
 def run_all(every, most, say=print):
     """[(check, what it said)] of those that failed. The long ones first, a few at the same time"""
-    waiting, running, bad = sorted(every, key=lambda one: not one.name.startswith("test_harness")), {}, []
+    waiting, running, bad = sorted(every, key=lambda one: not one.name.startswith(("test_harness", "kept results"))), {}, []
     env = {**turns.inside(), "AURORA_PREVIEW": "address", "PYTHONDONTWRITEBYTECODE": "1"}
     with tempfile.TemporaryDirectory(prefix="harness_", ignore_cleanup_errors=True) as notes:
         while waiting or running:

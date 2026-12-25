@@ -85,6 +85,12 @@ class Here(unittest.TestCase):
         self.assertIn("longer than it may", causes.explained(texts["slow"]))
         self.assertEqual(sorted(line.split()[0] for line in said), ["RED", "RED", "green"])
 
+    def test_all_kept_results_that_need_the_game_are_made_here(self):
+        """GitHub has no game. Two share the work, and none is left out"""
+        parts = [one.command[-1] for one in harness.checks(harness.ROOT) if "aurora_mcp/kept.py" in one.command]
+        self.assertGreater(len(parts), 1)
+        self.assertEqual(parts, [f"{n}/{len(parts)}" for n in range(1, len(parts) + 1)])
+
     def test_what_could_not_be_looked_at_is_told(self):
         """A green check that left something out says so, or somebody takes it for looked at"""
         said, words = [], "left out: 2 kept results need the installed game, and it isn't here: lamps/a, lamps/b"
