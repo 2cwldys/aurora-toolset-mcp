@@ -62,6 +62,24 @@ class Wanted(unittest.TestCase):
         self.assertIn('make_person(who=', people)
         self.assertIn('furnish(area="hall", what="anvil, barrel")', things)
 
+    def test_a_place_that_shall_be_full(self):
+        """A hall "filled with the king and his loyal servants" had eight long tables and seven people"""
+        def git(folk, chairs):
+            root, out = gff.Struct(0xFFFFFFFF), io.BytesIO()
+            root["Creature List"] = gff.List([gff.Struct(4, Tag=gff.CExoString("T")) for _ in range(folk)])
+            root["Placeable List"] = gff.List([gff.Struct(9, TemplateResRef=gff.ResRef("a_chair")) for _ in range(chairs)])
+            gff.write(out, root, b"GIT ")
+            return {"hall.git": out.getvalue()}
+        work = lambda files: SimpleNamespace(drv=SimpleNamespace(check=SimpleNamespace(files=lambda: files)), haks=lambda: [])
+        with mock.patch.object(wanted.palette, "rows", lambda kind, own, haks=(): rows(kind)), mock.patch.dict(wanted.furniture.ROLE_OF, {"a_chair": "chair"}):
+            line, = wanted.filled("a dining hall filled with the king and his loyal servants", "hall", work(git(7, 60)))
+            self.assertIn("the wish says 'filled', and only 7 people are in hall, with 60 seats", line)
+            self.assertIn('who="7 servants who sit at the tables, eating and drinking\\n6 guests who sit', line)
+            self.assertIn("12 guests", wanted.filled("a crowded tavern", "hall", work(git(0, 99)))[0])
+            for wish, folk in (("a hall with the king and his servants", 2), ("a dining hall filled with servants", 20), ("a chest full of gold", 1), ("an inn called 'The Full Moon'", 1), ("a hall not crowded", 1)):
+                self.assertEqual(wanted.filled(wish, "hall", work(git(folk, 60))), [], wish)
+            self.assertIn("stand together", wanted.filled("a bustling market", "hall", work(git(1, 0)))[0])
+
 
 if __name__ == "__main__":
     unittest.main()

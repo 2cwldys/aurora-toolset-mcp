@@ -20,6 +20,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "aurora_mcp")]
 import agent
 import calls
 import engine
+import popup
 import toolbox
 from talks import MOST, Talks
 from terminal import Terminal, safe, wrapped
@@ -565,6 +566,82 @@ class Tests(unittest.TestCase):
         job.ran_now("make_person", {"who": "a grim guard"}, "Made 'Guard', blueprint guard: Human man. Not used: 'grim'.", True)
         self.assertNotIn("NOTHING CAME", job.check("A guard is there."))  # nobody speaks of it
 
+    ASKS = "RuntimeError: Not finished. A WINDOW IS WAITING FOR AN ANSWER: 'Warning': {}\nButtons: Yes, No\nMeaning: Not a known question."
+
+    def asked(self, windows, answers, says="yes", wish="make a priest"):
+        """The toolset asks these questions one after another when make_person is called, and each try makes one person more. -> (the agent, [each call that ran])"""
+        it, did, left = self.make([[use("make_person", what="a priest")], *([{"message": {"content": one}}] for one in answers), [words("The priest is there.")]], more=("make_person", "press_button")), [], list(windows)
+
+        async def call(name, args):
+            did.append(args.get("text") or name)
+            if name == "press_button":
+                left.pop(0)
+                if left and left[0].startswith("AT ONCE "):
+                    return self.ASKS.format(left[0][8:]), [], True
+                return "Pressed", [], True
+            return (self.ASKS.format(left[0]), [], False) if name == "make_person" and left else ("OK: a priest stands there", [], True)
+
+        async def confirm(question):
+            did.append(question)
+            return says == "yes"
+        it.call, it.confirm = call, confirm
+        asyncio.run(it.work(wish))
+        return it, did
+
+    def test_a_question_nobody_knows_is_answered_and_the_job_goes_on(self):
+        """A 9B repeated make_person at such a window until it gave up, and nothing of the wedding was made"""
+        chosen = json.dumps({"why": "the priest keeps them", "button": "Yes"})
+        it, did = self.asked(["The moon is too low for this priest. Proceed?"], [chosen])
+        self.assertEqual(did, ["make_person", "Yes", "make_person"])
+        small, told = self.ollama.asked[1], it.messages[-2]["content"]
+        self.assertEqual((len(small["messages"]), small["format"]["properties"]["button"]["enum"], small["stream"]), (1, ["Yes", "No"], False))  # apart from the long talk
+        self.assertRegex(small["messages"][0]["content"], "(?s)Makes.*make a priest.*The moon is too low.*Never delete")
+        self.assertRegex(told, "(?s)The moon is too low for this priest.*got 'Yes'.*made once more.*OK: a priest stands there")
+        self.assertNotIn("A WINDOW IS WAITING", told)
+
+    def test_an_answer_that_is_no_button(self):
+        for answers, pressed in ((["Maybe", '{"button": "Perhaps", "why": "x"}'], "No"), (["{", '{"why": "it stays", "button": "yes"}'], "Yes")):
+            self.assertEqual(self.asked(["Is the moon too low?"], answers)[1], ["make_person", pressed, "make_person"])
+
+    def test_two_questions_after_another(self):
+        yes = json.dumps({"why": "", "button": "Yes"})
+        self.assertEqual(self.asked(["Is the moon too low?", "AT ONCE And the sun?"], [yes, yes])[1], ["make_person", "Yes", "Yes", "make_person"])
+        self.assertEqual(self.asked(["Is the moon too low?", "Is the sun?"], [yes, yes])[1], ["make_person", "Yes", "make_person", "Yes", "make_person"])
+        it, did = self.asked(["Is the moon too low?"] * 9, [yes] * 6)  # it never ends
+        self.assertEqual(did.count("make_person"), 1 + agent.TRIED)
+        self.assertIn("make_person is NOT finished", it.messages[-2]["content"])
+
+    def test_what_could_be_lost_is_for_the_user_to_say(self):
+        words_, yes, no = "A creature priest already exists. Overwrite it?", json.dumps({"why": "", "button": "Yes"}), json.dumps({"why": "", "button": "No"})
+        question = f"The toolset asks: {words_} Shall I press 'Yes'?"
+        self.assertEqual(self.asked([words_], [yes])[1], ["make_person", question, "Yes", "make_person"])
+        self.assertEqual(self.asked([words_], [yes], says="no")[1], ["make_person", question, "No", "make_person"])  # nobody there says no, too
+        self.assertEqual(self.asked([words_], [no])[1], ["make_person", "No", "make_person"])
+
+    def test_the_careful_button(self):
+        read = lambda words_, buttons: popup.read(f"Oh. A WINDOW IS WAITING FOR AN ANSWER: \"Bo's\": {words_}\nButtons: {buttons}\nMeaning: x")
+        for words_, buttons, careful in (("Save changes to hall?", "Yes, No, Cancel", "Yes"), ("Delete all?", "Yes, No", "No"), ("Overwrite?", "Yes, No, Cancel", "Cancel"), ("The toolset did not close properly.\nRecover?", "Yes, No, Cancel", "Cancel"),
+                                         ("It did not close properly. Recover?", "Yes, No", "Yes"), ("Bad location", "OK", "OK"), ("Go?", 'press_button("&Go") or press_button("&No")', "&No")):
+            self.assertEqual(read(words_, buttons).careful, careful, words_)
+        self.assertEqual((read("a\nb", "OK").words, read("a", "OK").title), ("a b", "Bo's"))
+        self.assertIsNone(popup.read("OK, saved"))
+        self.assertEqual(popup.read("A WINDOW IS WAITING FOR AN ANSWER: 'x': Go on? press_button(\"Yes\") or press_button(\"No\")").buttons, ["Yes", "No"])
+
+    def test_no_question_stays_open_at_the_end(self):
+        """After a stop, or when the time is over: the toolset couldn't be closed behind such a window"""
+        it = self.make([[use("look")]], more=("press_button", "wait"))
+        open_ = [self.ASKS.format("Delete it?"), self.ASKS.format("Really?"), "Done"]
+
+        async def call_tool(name, args):
+            did.append((name, args.get("text")))
+            return SimpleNamespace(is_error=False, content=[SimpleNamespace(type="text", text=open_.pop(0) if open_ else "")])
+
+        async def stopped(name, args):
+            raise agent.Stopped
+        did, it.call, it.client.call_tool = [], stopped, call_tool
+        asyncio.run(it.work("look"))
+        self.assertEqual(did, [("wait", None), ("press_button", "No"), ("press_button", "No")])
+
     def test_the_same_answer_names_the_call_that_helps(self):
         front = "ValueError: The window 'Creature Properties' is in front and has to be finished first: press_button(\"Cancel\") closes it."
         it = self.make([[use("edit_blueprint", name="king", wears="cloak")], [use("edit_blueprint", name="king", wears="red cloak")], [words("I can't.")], [words("Really.")]], more=("edit_blueprint", "press_button"))
@@ -824,6 +901,8 @@ class Trials(unittest.TestCase):
         class Server:
             async def call_tool(self, name, args):
                 asked.append((name, args))
+                if name == "wait":
+                    return SimpleNamespace(is_error=False, content=[])
                 if isinstance(answer := answers.pop(0), Exception):
                     raise answer
                 return answer
@@ -831,7 +910,8 @@ class Trials(unittest.TestCase):
         typist.server, asleep = Server(), mock.AsyncMock()
         with mock.patch.object(self.trials.asyncio, "sleep", asleep):
             self.assertEqual(asyncio.run(typist.next()), "/quit")
-        self.assertEqual((asked, asleep.await_count), ([("close_toolset", {"keep_changes": True})] * 3, 2))
+        self.assertEqual(([one for one in asked if one[0] != "wait"], asleep.await_count), ([("close_toolset", {"keep_changes": True})] * 3, 2))
+        self.assertEqual([one[0] for one in asked[:2]], ["wait", "close_toolset"])
 
 
 class Parity(unittest.TestCase):
