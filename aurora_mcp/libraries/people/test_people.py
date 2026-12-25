@@ -107,6 +107,12 @@ class People(base.WithToolset):
         for words in ("a bride", "a ghost", "wedding guests", "a lighthouse keeper"):
             self.assertTrue(people.is_somebody(words, self.rows, self.beings, {}), words)
 
+    def test_what_every_robe_is_needs_no_word(self):
+        who = self.society()
+        for words in ("a long flowing crimson robe", "a crimson silk robe", "a silken robe", "a flowing, long black robe"):
+            self.assertEqual(who(f"an old king in {words}").unused, [], words)
+        self.assertEqual(who("a woman with long hair and a blue robe").wears, who("a woman with long hair and a long blue robe").wears)
+
     def test_a_king_gets_his_crown(self):
         who = self.society()
         for sentence in ("a tall king with a golden crown", "a king with a crown on his head", "a king who wears a crown"):
