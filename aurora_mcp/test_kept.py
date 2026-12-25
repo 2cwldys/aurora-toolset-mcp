@@ -127,6 +127,12 @@ class OnPaper(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "internet"):
                     goes_out("https://example.com")
 
+    def test_whoever_plays_meanwhile_changes_nothing(self):
+        """The local model waits while a game runs. So a kept result was another one for as long as somebody played, and named what they played"""
+        with mock.patch.object(turns, "programs", lambda: [("nwmain.exe", "")]), mock.patch.object(turns, "seen_game", [-1e9, ""]):
+            with paper.opened(world()):
+                self.assertEqual(turns.game(), "")
+            self.assertEqual(turns.game(), "nwmain.exe")
 
     def test_no_tool_changes_a_file_elsewhere(self):
         """Not the user's haks, not this program's own files: only the module's, and what a tool makes for itself for a while"""

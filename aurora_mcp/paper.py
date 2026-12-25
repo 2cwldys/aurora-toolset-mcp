@@ -36,6 +36,7 @@ import rehearsal
 import shelf
 import skills
 import terrain
+import turns
 import whole
 from jobs import ENDINGS, Jobs
 from module_check import digest, load_gff, packed, read_module
@@ -435,6 +436,7 @@ def opened(world=None, module=None, looks_first=False):
         aurora_mcp.scripts_made = scripts_made
         aurora_mcp.close_toolset, aurora_mcp.open_module = lambda keep_changes: open_one.close(), lambda module, **more: open_one.open()
         handover.folder_of, handover.put = lambda *given: open_one, lambda place, new: place.take(new)
+        everywhere(turns.game, lambda: "")  # whoever plays meanwhile on this computer changes nothing here
         online.fetch = refused("Nothing is fetched from the internet")
         allowed.go_online = refused("Nobody goes to the internet")
         with fenced(home):
