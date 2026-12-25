@@ -81,12 +81,14 @@ class Plan(Jobs):
         """Their files with the classes they will have. Hit points, spells and templates come from the toolset later, and nobody sees them: they stand in self.undone"""
         ready, later = self.drafted(wanted)
         self.bring_in(ready)
-        for code, left, climb, puts, dyes in later:
-            if left is None:
-                continue
-            fields, kind = load_gff(ready[f"{code}.utc"])
-            self.undone[code] = Undone(fields.get("ClassList"), left, climb, puts, dyes)
-            if climb:
+        self.undone |= {code: Undone(load_gff(ready[f"{code}.utc"])[0].get("ClassList"), left, climb, puts, dyes) for code, left, climb, puts, dyes in later if left is not None}
+        return self.trained(later, ready, {})
+
+    def trained(self, later, ready, files, look=False, go_on=False):
+        """What the toolset's windows do for them afterwards, as far as files can tell: which classes they have"""
+        for code, left, climb, *_ in later:
+            if left is not None and climb:
+                fields, kind = load_gff(self.drv.check.kept[f"{code}.utc"])
                 fields["ClassList"] = gff.List([gff.Struct(2, Class=gff.Int(number), ClassLevel=gff.Short(level)) for _, number, level in climb.levels])
                 self.kept(f"{code}.utc", fields, kind)
         return [(None if left is None else [], None) for _, left, *_ in later]

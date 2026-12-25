@@ -2614,7 +2614,7 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
             pictures = [picture(beside_each_other(seen)), *pictures]
         if before := {one.code: there[one.code] for one in todo if not one.base}:
             work.notes += work.renew(before)
-    work.notes += gifted(crowd, [given[n] for n in first.values()], haks)
+    work.notes += gifted([(one.code, given[n], one.title) for one, n in zip(crowd, first.values())], haks)
     files = own_files()
     text = [shelf.folk().told_of(one, load_gff(files[f"{one.code}.utc"])[0], files, haks) for one in crowd]
     kept, work.notes = work.notes, []
@@ -2850,18 +2850,20 @@ def called_so(name, values):
     return {key: value for key, value in model.model_validate(values).model_dump_one_level().items() if key in values}
 
 
-def gifted(crowd, given, haks):
-    """Gives those of the crowd what gifts_in found for them, now that they are in the module -> [what to say]"""
+def gifted(gifts, haks):
+    """Gives people what gifts_in found for them, now that they are in the module. gifts: [(file name, what each library gives to them, their name)] -> [what to say]"""
     files, changed, said = own_files(), {}, []
-    for one, some in zip(crowd, given):
-        if f"{one.code}.utc" not in files:
+    if isinstance(session, rehearsal.OnStage):
+        session.gifts += gifts  # the levels that the toolset gives them after the yes push out what stands in their classes, see at_once
+    for code, some, title in gifts:
+        if f"{code}.utc" not in files:
             continue
-        fields, kind = load_gff(files[f"{one.code}.utc"])
+        fields, kind = load_gff(changed.get(f"{code}.utc") or files[f"{code}.utc"])
         before = packed(fields, kind)
         for giver, gift in zip(shelf.GIVERS, some):
-            said += giver.give(fields, gift, files, haks, one.title)
+            said += giver.give(fields, gift, files, haks, title)
         if (after := packed(fields, kind)) != before:
-            changed[f"{one.code}.utc"] = after
+            changed[f"{code}.utc"] = after
     if changed:
         jobs().imported(changed, DATA / "import")
     return said
@@ -3438,6 +3440,9 @@ def at_once(number, steps, seen=None):
         if todo:
             work.any_area()
             work.trained(todo, {f"{code}.utc": kept[f"{code}.utc"] for code in shown}, before, look=False, go_on=True)
+            if gifts := [one for one in seen.gifts if one[0] in shown]:
+                told = " ".join(line for words in seen.words for line in words)
+                said += [line for line in gifted(gifts, tuple(work.haks())) if line.rstrip(".") not in told]
             work.anew(shown, signed=True)
     except Exception as err:
         if own_files() == before:

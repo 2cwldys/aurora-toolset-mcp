@@ -2,6 +2,7 @@
 import io
 import json
 import os
+import re
 import time
 import unittest
 from types import SimpleNamespace
@@ -304,6 +305,16 @@ class Wishes(base.WithToolset):
 
             def trained(self, later, ready, files, look=True, go_on=False):
                 did.append(([(code, climb.levels) for code, _, climb, *_ in later], {name: [int(one["ClassLevel"]) for one in aurora_mcp.load_gff(data)[0]["ClassList"]] for name, data in ready.items()}, look, go_on))
+                for code, _, climb, *_ in later:  # its window writes each class anew, without what was in it
+                    fields, kind = aurora_mcp.load_gff(aurora_mcp.own_files()[f"{code}.utc"])
+                    fields["ClassList"] = gff.List([gff.Struct(2, Class=gff.Int(number), ClassLevel=gff.Short(level)) for _, number, level in climb.levels])
+                    self.imported({f"{code}.utc": aurora_mcp.packed(fields, kind)})
+
+            def haks(self):
+                return []
+
+            def imported(self, files, folder=None):
+                base.write_mod(mod, {**aurora_mcp.own_files(), **files})
 
             def anew(self, before, signed=False):
                 did.append(({code: [int(one["ClassLevel"]) for one in fields["ClassList"]] for code, fields in before.items()}, signed))
@@ -379,6 +390,25 @@ class Wishes(base.WithToolset):
         self.assertEqual(did[0][0], ["goblincamp.are", "goblincamp.git", "guard.utc"])
         self.assertEqual(did[1:], [([("guard", [("Fighter", 4, 5)])], {"guard.utc": [1]}, False, True),  # it comes in as it was, and climbs there. For the maid no window opens
                                    ({"guard": [5]}, True)])  # and who stands there already gets what came of it
+
+    def test_what_a_library_gives_comes_after_the_levels(self):
+        """Somebody lost the user's own spell: the window for the levels writes each class anew, and what was put in there before is gone"""
+        self.camp()
+        wish, one = aurora_mcp.wish, lambda level: gff.List([gff.Struct(2, Class=gff.Int(4), ClassLevel=gff.Short(level))])
+
+        def give(fields, spell, files, haks, title):
+            if spell:
+                fields["ClassList"][0]["KnownList1"] = gff.List([gff.Struct(3, Spell=gff.Word(spell))])
+            return [f"{title} knows spell {spell}."] if spell else []
+        wish.changes["guard.utc"] = blueprint("guard", "Guard", b"UTC ", ClassList=one(5))
+        wish.undone = {"guard": plans.Undone(one(1), {}, SimpleNamespace(levels=[("Fighter", 4, 5)]), {}, {})}
+        wish.gifts, wish.words = [("guard", (7,), "Guard"), ("guard", (840,), "Guard"), ("maid", (9,), "Maid")], [["Guard knows spell 7."], [], []]
+        _, meanwhile = self.importing()
+        with meanwhile, mock.patch.object(shelf, "GIVERS", [shelf.Giver(None, give, None)]):
+            text = self.fine("make_it", user_said="yes")
+        guard = aurora_mcp.load_gff(aurora_mcp.own_files()["guard.utc"])[0]["ClassList"][0]
+        self.assertEqual((int(guard["ClassLevel"]), [int(spell["Spell"]) for spell in guard["KnownList1"]]), (5, [840]))
+        self.assertEqual(re.findall(r"\w+ knows spell \d+", text), ["Guard knows spell 840"])  # the preview told of the other one already
 
     def test_a_yes_counts_for_repairs_and_not_for_the_next_wish(self):
         self.camp()
