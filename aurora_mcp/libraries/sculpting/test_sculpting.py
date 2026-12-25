@@ -223,6 +223,18 @@ class Sculptures(base.WithToolset):
             lines = ["add a box called body, 1 x 0.6 x 0.6 m, black iron"]
             self.assertEqual(studio.begun_with("Black Iron Chest", lines), ("", lines, []))  # whoever builds it is left alone
             self.assertEqual(studio.begun_with("Teapot", ["add a spout"])[0], "")
+            cart = modelbook.Like("Wagon", "plain_cart", "placeable", ("cart1",))
+            shafts = {"size": [1.7, 3, 2.4], "low": 0, "triangles": 90, "moves": [], "pieces": [["body", 1, [0, 0, 0], [1.7, 2, 1.2], [1.7, 2, 1.2], "brown"], ["posts", 2, [0, 0, 0.5], [1.7, 0.2, 2.4], [0.1, 0.2, 1.9], "brown"]]}
+            with mock.patch.object(modelbook, "closest", lambda *_, **__: [cart]), mock.patch.object(modelbook, "whole", lambda *_: shafts):
+                self.assertIn('Its two shafts (posts) stand upright, 1.9 m high, as in the original. To lay them down: "tilt the posts 80 degrees to the front"', studio.begun_with("Old Wagon", [])[2][1])
+                self.assertEqual(len(studio.begun_with("Old Throne", [])[2]), 1)  # its posts belong upright
+            with mock.patch.object(studio, "begun_with", side_effect=studio.begun_with) as begun, mock.patch.object(studio, "nearest", lambda *_: [chest]):
+                said, _ = studio.sculpted("", ["add a box called side, 1 x 1 x 1 m, oak", "add a box called body, 1 x 1 x 1 m, oak"], begin="Black Iron Box")
+                self.assertEqual(begun.call_args.args[0], "Black Iron Box")  # it is a name and nothing to begin with
+            self.assertRegex(said, r'without a question to the user\..*make_thing\("sculpted Black Iron Box", area=')
+            for is_open in (True, False):
+                with mock.patch.object(bench, "open_now", lambda: is_open or None):
+                    self.assertEqual('open_module("my_module", create=true)' in studio.onward("x"), not is_open)
             said, _ = studio.sculpted("Oak Chest", ["add a box called body, 3 x 1 x 1 m, oak"])
             self.assertIn("For its proportions, of the game: Chest (plain_chest)", said)
             self.assertIn("LOOK: Its longest side is 3.00 m, and that of a chest in the game 0.9 to 1.4 m. If that isn't meant", said)
@@ -350,6 +362,12 @@ class InBlender(base.WithToolset):
     def test_one_cut_goes_through_all_pieces(self):
         pieces, _ = self.made("add a box called body, 1 x 1 x 1 m, oak", "add a box called neck on top of the body, 0.4 x 0.4 x 0.4 m, oak", "add a ball called ball on top of the neck, 0.5 m across, oak", "cut off the top 0.7 m of everything")
         self.assertEqual({p["name"]: round(p["high"][2], 1) for p in pieces.values()}, {"body": 1.0, "neck": 1.2})
+
+    def test_what_stands_upright_tilts_on_its_foot(self):
+        """The shafts of a wagon turned about their middle, and then half of them was in the ground"""
+        pieces, _ = self.made("add a box called shaft, 0.1 x 0.1 x 2 m, oak at 0, 0, 0.5", "tilt the shaft 80 degrees to the front")
+        self.assertAlmostEqual(pieces["shaft"]["low"][1], -2, delta=0.1)
+        self.assertGreater(pieces["shaft"]["low"][2], 0.4)
 
     def test_feet_lift_what_stands_on_them(self):
         pieces, _ = self.made("add a box called body, 1 x 1 x 1 m, oak", "add four legs under the corners of the body, 0.1 x 0.1 x 0.2 m")

@@ -65,6 +65,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A model of the game turns inside out, or "it doesn't reach body", as soon as it is changed** (`libraries/sculpting/chisel.py`): the game's models are open where nobody looks, so Blender can't tell their outside and cuts nothing out of them. Their faces keep their sides, and what is cut is closed first. Look at a picture of a changed thing of the game after each new verb.
 - **Spikes on top of a throne float above its seat** (`libraries/sculpting/chisel.py`): the middle of its box is not where its top is. What is put on top goes to the highest spot.
 - **"Black Iron Chest" goes on with the chest of last week** (`libraries/sculpting/studio.py`): the same name goes on by design, and nobody was told. The answer says so first, with how to start anew.
+- **The 9B sculpts, says "looks good", asks for the name of the module, and nothing stands anywhere** (`studio.py`): the answer said `area=...` and no more. `onward` names the very next calls, and that
+  the user isn't asked. The name of the thing in `begin` counts as its name, `test_it_begins_with_the_nearest_thing_of_the_game`.
+- **The shafts of a wagon go through the ground when they are laid down** (`chisel.py`): each piece turned about its middle. What stands upright now tilts on its foot,
+  `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
 - **A small word is told as one that nobody could use** (`people.py`): "Not used: 'in'" makes a small model try again. What means nothing alone stands in one list, `IDLE`, for all readers of a

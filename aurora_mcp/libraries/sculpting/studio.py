@@ -64,6 +64,9 @@ def all_kept():
     return [json.loads(path.read_text("utf-8"))["title"] for path in some]
 
 
+NOTHING = "nothing", "new", "anew", "empty", "none"
+
+
 # ---- what it begins with -----------------------------------------------------------------------------------------------------------
 def beginning(text):
     """[glb.Part] of a file of the user's, a sculpture, a placeable of the module, its haks or the game, a model of the game, or a shape that make_thing knows. Each part has the name of its piece"""
@@ -155,8 +158,12 @@ def begun_with(title, lines):
     if "lid" in names and not any(re.search(r"\bopens?\b", line.lower()) for line in lines):
         more, lines = more, [*lines, "the lid opens at the back"]
     others = [f"{like.name} ({like.code})" for like in likes[1:4]]
+    size, tall = modelbook.whole(best.models, haks), []
+    for name, many, low, high, *_ in size["pieces"] if re.search(r"\b(?:cart|wagon|carriage|chariot|coach)s?\b", title.lower()) else ():
+        if name.startswith("post") and many == 2 and high[2] > size["low"] + size["size"][2] - 0.1:
+            tall.append(f"Its two shafts ({name}) stand upright, {high[2] - low[2]:.1f} m high, as in the original. To lay them down: \"tilt the {name} 80 degrees to the front\".")
     return best.code, [*more, *lines], [f"Begun with {best.name} of the game (blueprint {best.code}), the nearest to it, as a start: change of it what the wish wants otherwise."
-                                        + (f" Also near: {', '.join(others)}: begin=\"{likes[1].code}\" takes that one." if others else "") + ' begin="nothing" builds it from the ground up.']
+                                        + (f" Also near: {', '.join(others)}: begin=\"{likes[1].code}\" takes that one." if others else "") + ' begin="nothing" builds it from the ground up.', *tall]
 
 
 def compared(title, pieces):
@@ -509,6 +516,13 @@ def looked_up(title):
     return "\n".join([*(f"- {modelbook.told(like, haks)}" for like in likes), f"Begin with one: sculpt({title!r}, begin=\"{likes[0].code}\", steps=[what shall be different])."]), modelbook.page(likes, haks)
 
 
+def onward(title):
+    """The very next calls. A small model said "looks good" here and asked the user for the name of the module, and nothing stood anywhere"""
+    first = "" if bench.open_now() else "No module is open: if the user named none, open_module(\"my_module\", create=true) makes one. "
+    return (f"Right? Then go on now, without a question to the user. {first}The place that the wish names is an area: new_area, unless it is there. "
+            f"Bring it there, and only so: make_thing(\"sculpted {title}\", area=\"NAME OF THE AREA\").")
+
+
 def sculpted(name, lines, begin="", look_at=""):
     """What the tool sculpt does -> (what to say, a picture or None)"""
     title, lines, said = " ".join(str(name or begin).split()), words.lines_of(lines), []
@@ -516,6 +530,8 @@ def sculpted(name, lines, begin="", look_at=""):
         raise ValueError('name: how the thing is called, such as "Iron Chest". Give it with each call')
     if begin and title.lower() == " ".join(str(begin).split()).lower() and lines and re.search(r"\b(?:called|named) (?:the )?body\b", lines[0], re.I):  # it is built from nothing, and begin only says its name once more
         begin = "nothing"
+    if not name and re.fullmatch(r"[A-Za-z' -]+", str(begin)) and str(begin).lower() not in NOTHING and (builds(lines) or nearest(title, lines)):  # a small model says only once how it is called, and says it here
+        begin = ""
     draft = kept(title)
     if str(begin).strip() == "?":
         return looked_up(title)
@@ -525,7 +541,7 @@ def sculpted(name, lines, begin="", look_at=""):
     elif draft and draft["steps"] and not begin:
         said.append(f"This goes on with the {title} of before ({len(draft['steps'])} steps). begin=\"nothing\" or another name starts anew.")
     if begin:
-        draft = {"title": title, "begin": "" if str(begin).lower() in ("nothing", "new", "anew", "empty", "none") else str(begin), "steps": []}
+        draft = {"title": title, "begin": "" if str(begin).lower() in NOTHING else str(begin), "steps": []}
     elif not draft:
         draft = {"title": title, "begin": "", "steps": []}
     title = draft["title"]
@@ -588,7 +604,7 @@ def sculpted(name, lines, begin="", look_at=""):
         said.append("It moves: " + "; ".join(f"{', '.join(spec['parts'])} ({word})" for word, spec in moves.items() if word != "hinges") + ".")
     parts = work.paint()
     said.append(f"Look at the picture: is it what was wanted? If not, sculpt again with name={title!r} and only the new steps (\"undo\" takes the last one back). "
-                f"When it is right, bring it into the module, and only so: make_thing(\"sculpted {title}\", area=..., next_to=...).")
+                f"{onward(title)}")
     return "\n".join(said), picture_of(parts, title, look_at, work.found["pieces"])
 
 
