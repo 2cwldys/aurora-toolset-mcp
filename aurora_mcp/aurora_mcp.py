@@ -3184,7 +3184,14 @@ def add_haks(haks: list[str], on_top: bool = False) -> str:
     new = jobs().add_haks(haks, on_top)
     shown_now = jobs().show_blueprints(DATA / "import")
     return ((f"Added and saved: {', '.join(new)}" if new else "The module uses them already")
-            + (f". New in the palette: {', '.join(shown_now)}" if shown_now else ""))
+            + (f". New in the palette: {', '.join(shown_now)}" if shown_now else "") + "".join(map(without_words, haks)))
+
+
+def without_words(hak):
+    path, used = hakbox.hak_path(hak), module_tlk()
+    lost = owntext.speechless(hakbox.contents(path), used) if path.is_file() and hakbox.ours(path) else {}
+    return lost and (f"\nNOT DONE: {path.stem}.hak has names in a .tlk that this module doesn't use: {owntext.where(lost)}. The toolset reports a fault there. " + (
+        f"A module has one .tlk, here {used}.tlk: make those things anew while this module is open." if used else f"Choose its .tlk, most likely {path.stem}, in Module Properties, Custom Content.")) or ""
 
 
 @tool

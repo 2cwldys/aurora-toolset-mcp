@@ -291,6 +291,25 @@ class Texts(Made):
         with self.assertRaisesRegex(ValueError, "Nothing was changed"):
             owntext.Talk("gone", "zz_mine")
 
+    def test_a_hak_made_for_another_talk_is_found(self):
+        talk = owntext.Talk("", "zz_mine")
+        number = talk.add("Storm Knight")
+        talk.save()
+        table = lambda n: f"2DA V2.0\n\n  Label Name Color\n0 Old 6000 ****\n1 New {n} 0xFFFFFFFF\n".encode()
+        self.assertEqual(owntext.speechless({"classes.2da": table(number), "a.mdl": b"x"}, "zz_mine"), {})
+        lost = owntext.speechless({"classes.2da": table(number + 1), "feat.2da": table(number)}, "zz_mine")
+        self.assertEqual((lost, owntext.where(lost)), ({"classes": [1]}, "classes (row 1)"))
+        self.assertEqual(owntext.speechless({"classes.2da": table(number)}, ""), {"classes": [1]})
+
+    def test_added_haks_say_that_their_names_are_missing(self):
+        path = self.dir / "zz_hak.hak"
+        path.write_bytes(b"")
+        files = {"classes.2da": b"2DA V2.0\n\n  Label Name\n0 New 16777219\n"}
+        with mock.patch.object(hakbox, "hak_path", lambda name: path), mock.patch.object(hakbox, "ours", lambda _: True), mock.patch.object(hakbox, "contents", lambda _: files):
+            for used, words in (("", "most likely zz_hak"), ("gone", "one .tlk, here gone.tlk")):
+                with mock.patch.object(aurora_mcp, "module_tlk", lambda: used):
+                    self.assertRegex(aurora_mcp.without_words("zz_hak"), rf"NOT DONE.*classes \(row 0\).*{words}")
+
     def test_a_closed_module_gets_it(self):
         module = newmodule.make(self.dir / "zz.mod")
         content.put_on_top(module, "zz_hak")
