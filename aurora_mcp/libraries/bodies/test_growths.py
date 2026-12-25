@@ -94,6 +94,8 @@ class Words(unittest.TestCase):
         self.assertEqual(self.wish("golden ram horns")[1]["horns"], growths.Wish("ram", "golden"))
         self.assertEqual(self.wish("a tail in the color of his hair")[1]["tail"].color, "hair")
         self.assertEqual(self.wish("skin colored bat wings")[1]["wings"], growths.Wish("bat", "skin"))
+        both = self.wish("straight horns in the color of his skin, a fox tail in the color of his hair and dragon wings")[1]
+        self.assertEqual({what: wish.color for what, wish in both.items()}, {"tail": "hair", "wings": "", "horns": "skin"})  # each color belongs to what stands before it
 
     def test_what_is_none_of_these_stays(self):
         for said in ("long ponytail", "red skinned horned tiefling", "horns", "an old wizard"):

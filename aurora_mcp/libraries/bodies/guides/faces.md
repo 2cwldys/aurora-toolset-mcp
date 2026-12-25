@@ -1,0 +1,21 @@
+<!-- wiki: 🧔 | Hair, beards and faces | New heads from words: braids, a mohawk, a braided beard, scars, war paint | Things to find -->
+# Hair, beards and faces
+`make_person("a dwarf with a braided red beard and a mohawk")`. No tool of its own is needed: the words stand in the sentence about somebody. `preview` shows them first.
+
+If the game has a head that fits the words, somebody gets that one. What it lacks grows on a head of the game, for every race and both sexes, and moves along when they walk if it is long.
+| | Forms |
+|---|---|
+| Hair | ponytail, braid, two braids, mohawk, topknot, bun, dreadlocks, long, long and wavy, cropped |
+| Beard | full, long, braided, forked in two braids, goatee, moustache, handlebar moustache |
+| Scar | over the eye, on the cheek, across the nose, over the lips, on the chin, on the forehead, marks of claws; "left" or "right" |
+| Ears | pointed, long, of a cat or wolf on top of the head |
+| Teeth, nose, eyes | tusks, fangs; a broken, hooked or big nose; an eye patch, "over the right eye" |
+| War paint | a band over the eyes, stripes on the cheeks, running down from the eyes, on the chin, a skull: "blue war paint in stripes" |
+
+- **Color:** hair and beard share the one hair color that a person has, war paint has the color of the tattoos. The toolset's own fields for skin, hair and tattoos change them later.
+- **Size:** "a very long braid", "a short ponytail".
+- **For somebody who is there:** `make_person("give the guard a long black ponytail and a scar over the left eye")`. They keep their face, and what grew on it before, if their old hair comes off. Else they get the nearest
+  head on which it can grow, and the answer says so. "bald" or "clean-shaven" takes new hair or a new beard off again.
+- A new head has a number from 200 on in the user's hak, and everybody with the same face and hair takes the same one. There is room for 55 for each race and sex. Horns (guide tails) sit on the same heads.
+- A helmet or a hood hides the whole head in the game, new hair too.
+- **What words can't do:** a wholly new face or the snout of a beast. Modeled from words alone they would look poor: they need a model, see the guide models.

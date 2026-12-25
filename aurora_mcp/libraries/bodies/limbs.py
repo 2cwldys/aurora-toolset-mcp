@@ -284,7 +284,7 @@ def surface(model):
 
 
 def with_more(model, name, limb, note="", colors=None, find=None):
-    """{file: bytes} of a part of a body, such as a head, under a new name, with stiff surfaces added to it: [(Sheet, glb.Part)]. note: a line that stands in the file. All of it shares one picture
+    """{file: bytes} of a part of a body, such as a head, under a new name, with surfaces added to it: [(Sheet, glb.Part)], which swing where they are soft. note: a line that stands in the file. All of it shares one picture
     with the name of the model, for the toolset and the game show any other on a part of the body like silver: a .plt that takes the colors of the wearer, or, if a surface has a color of its own,
     a .dds in colors: {dye: number}. find: gives the bytes of a file, for the .plt it has"""
     from PIL import Image
@@ -316,8 +316,9 @@ def with_more(model, name, limb, note="", colors=None, find=None):
             page[kind].paste(picture.resize((side, side), how), (n * side, 0))
         if own:
             whole.paste(sheet.material(colors).picture.convert("RGBA").resize((side, side), Image.Resampling.LANCZOS), (n * side, 0))
-        stiff = glb.Part(glb.Material(name, (1, 1, 1, 1), None, False), part.spots, part.normals, [((n + u) / fields, v) for u, v in part.laid], part.faces)
-        more.append(modelbox.mesh(stiff, f"{name}_m{n}", name, name))
+        added = glb.Part(glb.Material(name, (1, 1, 1, 1), None, False), part.spots, part.normals, [((n + u) / fields, v) for u, v in part.laid], part.faces)
+        added.soft, added.sway = part.soft, part.sway
+        more.append(modelbox.mesh(added, f"{name}_m{n}", name, name))
     model.name, model.more = name, [*model.more, *more]
     picture = {f"{name}.dds": dds(whole)} if own else {f"{name}.plt": modelbox.plt(page["L"], page["N"])}
     return picture | {f"{name}.mdl": noted(note, modeltext.write(model))}

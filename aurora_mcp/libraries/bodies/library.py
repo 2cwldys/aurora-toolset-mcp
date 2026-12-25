@@ -3,6 +3,7 @@ limbs.py builds them"""
 import re
 
 import growths
+import heads
 import shelf
 from shelf import Giver, Library
 
@@ -38,14 +39,15 @@ def heard(line, haks=()):
         left = left[:hit.start()] + " " * len(hit[0]) + left[hit.end():]
     if "tail" in found and not found["tail"].games:
         left, found = growths.taken_out(left, found)  # "with a black tip" stands behind it
+    more = heads.heard(line[start:], growths.SIZES, growths.wanted_color)
     if not found:
-        return line, None
+        return line, more or None  # a Folk reads the same words, and looks for a head of the game first
     out = [" " if new == " " and old != " " else said for said, old, new in zip(line[start:], re.sub(r"(\w)'s\b", r"\1  ", kept), left)]
     out = re.sub(r"(?<=\s)['’]s\b", "  ", "".join(out))
     out = re.sub(r"(?:,|\b(?:with|and|has|have|having|also)\b(?:\s+(?:an?|the|his|her|its)\b)?)(?=[\s,]*(?:[,.;]|\b(?:with|and|in|who|at|next)\b|$))", lambda hit: " " * len(hit[0]), out, flags=re.I)
     if "horns" in found and not found["horns"].games:
         out = out.rstrip(" .,") + ", without horns"  # they grow on a head that has none. A piece of its own, or it would take away what stands before it
-    return line[:start] + re.sub(r"  +", " ", out).strip(), found
+    return line[:start] + re.sub(r"  +", " ", out).strip(), found | more
 
 
 def before(person, wishes, old, tools):
@@ -57,8 +59,10 @@ def before(person, wishes, old, tools):
     if not growths.concerns(wishes, values, old, person.wears):
         return person, {}, {}, []
     one = growths.Shelf(tools.hak, tools.table, tools.find, tools.folder / "sway", tools.also)
-    more, told = growths.dressed(wishes, values, old, person.wears, one)
+    more, told = growths.dressed(wishes, values, old, person.wears, one, person.unused)
     values = values | more
+    if "said" in wishes:
+        person = person._replace(unused=heads.left_of(person.unused, wishes, "Head" in more))
     return person._replace(values=one.numbered(values) if tools.trying else values, ready=False, named=False), one.files, {}, told
 
 

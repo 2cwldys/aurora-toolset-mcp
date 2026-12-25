@@ -1,0 +1,233 @@
+"""Hair, beards and faces: the words for them, on which head they grow, and what gets into the hak. With a pretend game."""
+import math
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]  # the engine, and this library
+import faceforms
+import growths
+import hairforms
+import hakbox
+import heads
+import limbs
+import modelbox
+import modeltext
+import stage
+from PIL import Image
+
+
+def ball(name, parent, middle, size, picture, area=(0.0, 1.0)):
+    """A round thing. area: which part of its picture it has, from left to right"""
+    node, rows, many = modeltext.Node("trimesh", name, parent), 8, 12
+    node.values |= {"bitmap": [picture], "render": [1]}
+    spots, laid, faces = [], [], []
+    for k in range(rows + 1):
+        for n in range(many + 1):
+            a, b = math.pi * k / rows, 2 * math.pi * n / many
+            spots.append([m + s * v for m, s, v in zip(middle, size, (math.sin(a) * math.cos(b), math.sin(a) * math.sin(b), math.cos(a)))])
+            laid.append([area[0] + (area[1] - area[0]) * n / many, 1 - k / rows, 0])
+    for k in range(rows):
+        for n in range(many):
+            a, b, c, d = k * (many + 1) + n, k * (many + 1) + n + 1, (k + 1) * (many + 1) + n + 1, (k + 1) * (many + 1) + n
+            faces += [[p, q, r, 1, p, q, r, 1] for p, q, r in ((a, d, c), (a, c, b))]
+    node.tables = {"verts": spots, "tverts": laid, "faces": faces}
+    return node
+
+
+def head(name, tail=False):
+    """A round head with a nose and a chin, and hair that hangs behind it. The right half of its picture is hair"""
+    one = modeltext.Model(name, "character", "null")
+    one.nodes = [modeltext.Node("dummy", name, None), ball("skull", name, (0, 0, 0.12), (0.085, 0.1, 0.13), name, (0, 0.45)), ball("nose", name, (0, 0.1, 0.11), (0.012, 0.025, 0.02), name, (0, 0.45)),
+                 ball("chin", name, (0, 0.07, 0.0), (0.03, 0.025, 0.02), name, (0, 0.45))]
+    if tail:  # two pieces of one mesh, as in heads of the game
+        skull, more = one.nodes[1], ball("tail", name, (0, -0.16, 0.1), (0.02, 0.03, 0.09), name, (0.55, 1))
+        first = len(skull.tables["verts"])
+        for what in ("verts", "tverts"):
+            skull.tables[what] += more.tables[what]
+        skull.tables["faces"] += [[a + first, b + first, c + first, s, d + first, e + first, f + first, m] for a, b, c, s, d, e, f, m in more.tables["faces"]]
+    return modeltext.write(one)
+
+
+def dyes():
+    page = Image.new("L", (32, 32), limbs.DYE["skin"])
+    page.paste(limbs.DYE["hair"], (16, 0, 32, 32))
+    return modelbox.plt(Image.new("L", (32, 32), 120), page)
+
+
+class Words(unittest.TestCase):
+    def heard(self, sentence):
+        return {what: wish for what, wish in heads.heard(sentence, growths.SIZES, growths.wanted_color).items() if what != "said"}
+
+    def test_each_is_found_by_its_words(self):
+        for said, wanted in {
+                "a dwarf with a braided red beard and a mohawk": {"beard": "braided", "hair": "mohawk"}, "an elf with two long blond braids": {"hair": "twin braids"}, "a black ponytail": {"hair": "ponytail"},
+                "a man with a handlebar moustache": {"beard": "handlebar"}, "a wizard with a very long white beard": {"beard": "long"}, "long wavy red hair": {"hair": "wavy"}, "a clean-shaven bald man": {"beard": "none", "hair": "none"},
+                "cat ears": {"ears": "beast"}, "long pointed ears": {"ears": "long"}, "tusks and a hooked nose": {"teeth": "tusks", "nose": "hooked"}, "claw marks on the right cheek": {"scar": "claws"},
+                "blue war paint in stripes": {"paint": "stripes"}, "a white skull painted on his face": {"paint": "skull"}, "a beard in two braids": {"beard": "forked"}}.items():
+            self.assertEqual({what: wish.form for what, wish in self.heard(said).items()}, wanted, said)
+
+    def test_what_is_none_of_these_stays(self):
+        for said in ("a man with black hair and a silver sword", "plate with a skull on the chest", "a braided leather belt", "a long red coat", "a knight with green eyes", "a guard with a wolf"):
+            self.assertEqual(self.heard(said), {}, said)
+
+    def test_sides_sizes_and_colors(self):
+        self.assertEqual((self.heard("a scar over the left eye")["scar"], self.heard("a scar on his right cheek")["scar"]), (heads.Wish("eye", "left"), heads.Wish("cheek", "right")))
+        self.assertEqual(self.heard("dark red war paint")["paint"].color, "dark red")
+        self.assertGreater(self.heard("a long ponytail")["hair"].much, self.heard("a ponytail")["hair"].much)
+        self.assertEqual(heads.told_of("eye", heads.Wish("patch", "right")), "a patch over the right eye")
+
+    def test_give_somebody_a_scar(self):
+        self.assertEqual(growths.given_to("give the guard a long black ponytail and a scar over the left eye", ["Guard"]), ("Guard", "a long black ponytail and a scar over the left eye"))
+
+    def test_every_form_is_found_by_its_own_title(self):
+        for what, table in heads.TABLES.items():
+            for name, style in table.items():
+                said = {"paint": "war paint, "}.get(what, "") + style.title.format(side="left")
+                found = heads.heard(said.replace("war paint, ", "war paint "), growths.SIZES, growths.wanted_color).get(what)
+                self.assertIsNotNone(found, said)
+                self.assertEqual(found.form or heads.PLAIN[what], name, said)
+
+
+class Ground(unittest.TestCase):
+    def test_heads_are_chosen_that_can_carry_it(self):
+        one = heads.Wish
+        self.assertEqual(heads.ground("pmh0", {"scar": one("eye")}, (9,)), 9)  # a scar goes on every head
+        self.assertEqual(heads.ground("pmh0", {"hair": one("long")}, (22,)), 22)
+        self.assertNotEqual(heads.ground("pmh0", {"hair": one("long")}, (28,)), 28)  # its hair stays
+        self.assertIn(heads.ground("pmh0", {"hair": one("mohawk")}, (), 7), (17, 30))  # it needs a bald one
+        for seed in range(6):
+            self.assertIn(heads.ground("pmd0", {"beard": one("braided"), "hair": one("mohawk")}, (4,), seed), (1,))
+            self.assertEqual(heads.ground("pmh0", {"beard": one("handlebar")}, (7,), seed, bald=True), 17)
+
+    def test_only_what_the_game_lacks_is_made(self):
+        wishes = {"hair": heads.Wish("ponytail"), "beard": heads.Wish("handlebar"), "scar": heads.Wish("", "left"), "nose": heads.Wish("big")}
+        self.assertEqual([*heads.lacking(wishes, ["ponytail"])], ["hair", "beard", "nose"])
+        self.assertEqual([*heads.lacking(wishes, ["scar"])], ["beard", "scar", "nose"])
+
+    def test_words_are_used_up(self):
+        said = heads.heard("a scar over the left eye and green eyes, blue war paint", growths.SIZES, growths.wanted_color)
+        self.assertEqual(heads.left_of(["over left", "scar", "tattoo", "blue", "green eyes"], said, True), ["green eyes"])
+        self.assertEqual(heads.left_of(["scar"], said, False), ["scar"])
+
+    def test_every_body_has_a_head_for_everything(self):
+        for body, table in heads.GROUND.items():
+            for what, wish in (("hair", heads.Wish("long")), ("hair", heads.Wish("mohawk")), ("beard", heads.Wish("full"))):
+                self.assertGreater(heads.ground(body, {what: wish}), 0)
+
+
+class Shapes(unittest.TestCase):
+    def setUp(self):
+        self.skull = hairforms.Skull(limbs.surface(modeltext.read(head("h"))))
+
+    def test_each_one_lies_on_the_head_and_is_whole(self):
+        for what, table in heads.TABLES.items():
+            for name, style in table.items():
+                if not isinstance(style, hairforms.Style):
+                    continue
+                for sheet, part in style.make(self.skull, 1.0, 1) if style.sided else style.make(self.skull, 1.0):
+                    self.assertTrue(part.faces and len(part.faces) < 2600, name)
+                    self.assertEqual({len(part.spots)}, {len(part.normals), len(part.laid), len(part.soft or part.spots)}, name)
+                    self.assertTrue(all(math.isfinite(v) for p in (*part.spots, *part.normals) for v in p), name)
+                    self.assertTrue(all(0 <= u <= 1 and 0 <= v <= 1 for u, v in part.laid), name)
+                    self.assertLess(max(math.dist(p, (0, 0, 0.12)) for p in part.spots), 0.62, name)
+
+    def test_long_hair_swings_and_short_hair_does_not(self):
+        soft = {name: any(part.soft or ()) for name, style in {**hairforms.HAIR, **hairforms.BEARDS}.items() for _, part in style.make(self.skull, 1.0)}
+        self.assertEqual({name for name, much in soft.items() if not much}, {"mohawk", "bun", "cropped", "handlebar", "moustache"})
+
+    def test_a_scar_sits_on_its_side(self):
+        for side in (1, -1):
+            (_, part), = faceforms.SCARS["cheek"].make(self.skull, 1.0, side)
+            self.assertTrue(all(p[0] * side > 0 and p[1] > 0 for p in part.spots))
+
+    def test_paint_is_the_same_on_both_sides_and_has_a_place(self):
+        for name, paint in faceforms.PAINTS.items():
+            some = [(turn, high / 20) for turn in range(0, 90, 2) for high in range(-20, 40) if paint.where(turn, high / 20) > 0.5]
+            self.assertTrue(8 < len(some) < 1600, name)
+
+
+class Making(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        self.folder, self.game = Path(folder.name), {}
+        for body, numbers in {"pmh0": (1, 5, 10, 17, 22, 28, 32), "pmd0": (1, 4, 13)}.items():
+            for n in numbers:
+                self.game |= {f"{body}_head{n:03}.mdl": head(f"{body}_head{n:03}", n in (1, 5)), f"{body}_head{n:03}.plt": dyes()}
+        for what, value in (("hak_folder", lambda: self.folder), ("games_own", lambda name: self.folder / "none")):
+            self.enterContext(mock.patch.object(hakbox, what, value))
+
+    def dressed(self, sentence, before=None, unused=(), **values):
+        found, values = heads.heard(sentence, growths.SIZES, growths.wanted_color), {"Skin": "3", "Hair": "5"} | values
+        if horns := growths.taken_out(sentence)[1]:
+            found |= horns
+        self.one = growths.Shelf("mine", lambda name: self.fail(name) if before is None else hakbox.Table(b"2DA V2.0\n\n LABEL MODEL\n0 **** ****\n"), self.game.get, self.folder / "kept")
+        out = growths.dressed(found, ({"Appearance": "Human", "Gender": "Male"} if before is None else {}) | values, before, (), self.one, unused)
+        hakbox.write("mine", self.one.files) if self.one.files else None
+        return out
+
+    def seen(self, number, body="pmh0"):
+        return [node for node in modeltext.read((self.one.files.get(f"{body}_head{number:03}.mdl")) or self.one.contents[f"{body}_head{number:03}.mdl"]).nodes if stage.is_seen(node)]
+
+    def test_a_new_head_with_its_own_picture(self):
+        out, told = self.dressed("a man with a ponytail", Head=28, unused=["ponytail"])
+        self.assertEqual((out, len(told)), ({"Head": 200}, 1))
+        self.assertIn("a ponytail, which made the new head 200", told[0])
+        self.assertEqual(sorted(self.one.files), ["pmh0_head200.mdl", "pmh0_head200.plt"])
+        self.assertEqual({node.values["bitmap"][0] for node in self.seen(200)}, {"pmh0_head200"})  # any other name is silver in the toolset
+        self.assertIn("danglymesh", [node.kind for node in self.seen(200)])
+
+    def test_the_game_goes_first(self):
+        self.assertEqual(self.dressed("a man with a ponytail", Head=28), ({}, []))
+        self.assertEqual(self.one.files, {})
+
+    def test_old_hair_comes_off(self):
+        old = len(self.game["pmh0_head005.mdl"])
+        model = modeltext.read(self.game["pmh0_head005.mdl"])
+        many = sum(len(node.tables.get("faces", ())) for node in model.nodes)
+        self.assertTrue(heads.bared(model, self.game.get, hair=True))
+        self.assertEqual(many - sum(len(node.tables.get("faces", ())) for node in model.nodes), 192)
+        self.assertFalse(heads.bared(modeltext.read(self.game["pmh0_head017.mdl"]), self.game.get, hair=True))
+        self.assertEqual(old, len(self.game["pmh0_head005.mdl"]))
+
+    def test_a_dwarf_keeps_a_beard(self):
+        out, told = self.dressed("a dwarf with two braids", Appearance="Dwarf", Head=4)
+        self.assertIn("full beard", told[0])
+        self.assertEqual(self.dressed("a clean-shaven dwarf with two braids", Appearance="Dwarf", Head=4)[1][0].count("beard"), 0)
+
+    def test_somebody_keeps_the_face_and_what_grew_before(self):
+        who = {"Appearance_Type": 6, "Gender": 0, "Appearance_Head": 22, "Color_Skin": 3, "Color_Hair": 5}
+        out, _ = self.dressed("a scar over the left eye", who, Head=28)
+        self.assertEqual(out, {"Head": 200})
+        self.assertIn(b"# scar eye|left||1.0 on 22", self.one.files["pmh0_head200.mdl"][:80])
+        out, told = self.dressed("ram horns in the color of his hair", who | {"Appearance_Head": 200})
+        self.assertEqual(out, {"Head": 201})
+        self.assertRegex(told[0], "scar over the left eye and ram horns")
+        self.assertEqual(self.dressed("a ponytail", who | {"Appearance_Head": 201}, Head=28)[0], {"Head": 202})
+        first = self.one.files["pmh0_head202.mdl"].split(b"\n")[0]
+        self.assertTrue(all(word in first for word in (b"horns ram", b"scar eye", b"hair ponytail", b"on 22")), first)
+        self.assertEqual(self.dressed("a ponytail", who | {"Appearance_Head": 202}, Head=28)[0], {"Head": 202})  # that one is there
+        self.assertEqual(self.dressed("", who | {"Appearance_Head": 202}, Head=28)[0], {})  # another head was said
+
+    def test_another_face_is_told(self):
+        who = {"Appearance_Type": 6, "Gender": 0, "Appearance_Head": 28, "Color_Skin": 3, "Color_Hair": 5}
+        _, told = self.dressed("a mohawk", who, unused=["mohawk"], Head=1)
+        self.assertIn("another face", told[0])
+
+    def test_war_paint_takes_the_color_of_tattoos(self):
+        out, _ = self.dressed("blue war paint", Head=17)
+        self.assertEqual(out, {"Tattoo": "blue", "Head": 200})
+        _, numbers = modelbox.painted("", self.one.files["pmh0_head200.plt"])
+        self.assertIn(limbs.DYE["tattoo1"], {*numbers.get_flattened_data()})
+
+    def test_a_nose_is_moved(self):
+        self.dressed("a big nose", Head=17)
+        front = lambda model: max(p[1] for face in limbs.surface(model) for p in face)
+        self.assertGreater(front(modeltext.read(self.one.files["pmh0_head200.mdl"])), front(modeltext.read(self.game["pmh0_head017.mdl"])) + 0.008)
+
+
+if __name__ == "__main__":
+    unittest.main()
