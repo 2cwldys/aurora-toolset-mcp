@@ -1,6 +1,7 @@
 """Whether the light of a spell is really seen in the preview: the page draws it in a browser without a window, and the pixels are counted. That needs a graphics card or much of the processor,
 so it only runs if AURORA_PICTURES is set. The model and its picture are made up"""
 import os
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -55,6 +56,11 @@ class Light(test_spellbook.Made):
         self.assertEqual(stage.effect("vdr_test", "stays").thing["since"], 2)
         self.assertNotIn("since", stage.effect("vim_test", "lands").thing)
 
+    def test_what_lies_on_the_ground_looks_up(self):
+        flat = re.search(r"flat_ > 0\.5\).*?vec3\((-?)corner\.x, 0\.0, (-?)corner\.y\)", (HERE.parents[2] / "previewer" / "page" / "flames.js").read_text("utf-8"))
+        x, z = (-1 if sign else 1 for sign in flat.groups())
+        self.assertGreater(0 * 0 - x * z, 0)  # y of (x, 0, 0) x (0, 0, z): the side that is drawn looks up, to whoever stands there
+
     @unittest.skipUnless(os.environ.get("AURORA_PICTURES"), "Set AURORA_PICTURES to draw: that is heavy")
     def test_a_spell_shines_in_its_color(self):
         spot = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
@@ -63,12 +69,13 @@ class Light(test_spellbook.Made):
                 part = max(0, 255 - int(((x - 16) ** 2 + (y - 16) ** 2) ** 0.5 * 16))
                 spot.putpixel((x, y), (part, part, part, part))
         self.files["fxpa_test.tga"] = modelbox.tga(spot)
+        self.files["vdr_test.mdl"] = self.slow()  # from the one that is not changed yet
+        self.assertIn(b"World_Z", self.files["vdr_test.mdl"])
         self.files["vim_test.mdl"] = self.files["vim_test.mdl"].replace(b"  birthrate 20\n", b"  birthrate 40\n  lifeexp 1\n  sizestart 0.6\n  sizeend 0.9\n  alphastart 1\n  alphaend 1\n  velocity 0.3\n  render Normal\n  blend Lighten\n  xgrid 1\n  ygrid 1\n")
         effects = spellfx.Effects(lambda t: hakbox.Table(self.files[f"{t}.2da"]), self.files.get)
         self.enterContext(mock.patch.object(scenes.Stage, "person", lambda stage: None))  # nobody stands beside it for its size: there are no people in the made-up game
         page = browser.Browser(self.dir / "stage")
         self.addCleanup(page.close)
-        self.files["vdr_test.mdl"] = self.slow()
         dark = self.files["vim_test.mdl"].replace(b"birthrate 40", b"birthrate 0")
         for color in ((60, 120, 255), (60, 220, 60)):
             name, stays = effects.model("vim_test", color), effects.model("vdr_test", color)
