@@ -13,8 +13,11 @@ class Cause(NamedTuple):
 CAUSES = [
     Cause(r"rate limit exceeded", "GitHub answers 60 questions an hour without a key, and they are used up.", "Wait, or set GITHUB_TOKEN to a key of your own. The harness waits by itself.",
           "urllib.error.HTTPError: HTTP Error 403: rate limit exceeded"),
-    Cause(r"Code changed after the newest note|no note tells|Start a note for it", "Code changed after the newest patch note was committed.",
-          'Write into the note what changed and commit it last, or start one: patchnotes\\notes.py new "Short title".', "Code changed after the newest note that is committed, 0056-x.md: aurora_mcp/people.py"),
+    Cause(r"No note tells about these commits|without a patch note", "Something was made, and no patch note tells about it.",
+          'notes.py look shows which commit is in which note. One note for each thing: patchnotes\\notes.py new "Short title" COMMIT ..., fill it in, and commit it.', "No note tells about these commits:\n  77dab09 Heavy work waits in one line"),
+    Cause(r"names a commit that isn't there|belongs into one$|names no commit under", "A patch note and the history don't say the same.",
+          "Each commit that changes code stands in exactly one note, with the title it has now: patchnotes\\notes.py look. A new title or another commit goes into the note's list.", "Update 63 names a commit that isn't there: 'Sound is a library'. Was its title changed?"),
+    Cause(r"tells about \d+ libraries at once", "One patch note tells about several libraries.", "Start a note for each: patchnotes\\notes.py new \"Short title\" COMMIT ...", "Update 61 tells about 2 libraries at once: rules, sounds."),
     Cause(r"/home/\S+ is outside of what the agent may|[\\/]home[\\/]\S*dosdevices", "A test, or the code, takes a file name of Linux for one of Windows.",
           "On Linux the server runs through Wine, but Node.js and Blender are those of Linux and get names from outside.name_of. A test that stands in for such a program sets tilesets.node_there.",
           "allowed.NotAllowed: /home/runner/work/x/aurora_mcp/agent_data/temp/tileset_/0.glb is outside of what the agent may open."),

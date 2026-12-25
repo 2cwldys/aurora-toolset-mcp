@@ -5,7 +5,7 @@ What each update of the Aurora toolset MCP changed, and what it does for you. Th
 Every update has its own numbered file and names the one before it. Together they are the whole history of the tool.<br>
 To see the changes in the code itself, look at the [commits](https://github.com/2cwldys/aurora-toolset-mcp/commits/main).
 
-**For people who change the tool:** `runtime\python.exe patchnotes\notes.py new "Short title"` starts the next note. GitHub checks that a change to the code has one.
+**For people who change the tool:** `runtime\python.exe patchnotes\notes.py new "Short title"` starts the next note, and `look` shows what is in no note yet. Each thing that is made gets its own, which names its commits. A push without it is refused.
 
 <!-- list -->
 

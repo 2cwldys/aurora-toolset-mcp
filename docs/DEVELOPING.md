@@ -30,10 +30,23 @@ pull request of its own, without the library in it.
 planned. Bring only what you may pass on: no files of the game, and nothing of others without a license that allows it.
 
 ## Patch notes
-Every update has a numbered note in `patchnotes`, which also goes into the wiki. `runtime\python.exe patchnotes\notes.py new "Short title"` starts the next one and
-links it to the one before. Write it for people who use the tool: what changed, and what it does for them. Commit the note together with the code, or last: GitHub's
-check fails if code changed after the newest note. `git config core.hooksPath .githooks`, once for your copy, lets git refuse such a push before it leaves your computer.
-For something nobody notices, put `Patch-Notes: skip <the reason>` on a line of its own in the commit message.
+**One note for each thing that is made.** Each has its number in `patchnotes`, links to the one before, and names the commits that made it. Together they are the whole history, also in the wiki.
+Write them for people who use the tool: what changed, and what it does for them.
+
+**The patch note harness** holds the notes against git's history, from both sides:
+
+| `runtime\python.exe patchnotes\notes.py ...` | What it does |
+|---|---|
+| `look` | Which commit is in which note, and which is in none yet |
+| `new "Short title" COMMIT ...` | Starts the next note with these commits in it. A commit is the start of its number, or a word of its title. Without any: all that are in no note |
+| `add NUMBER COMMIT ...` | Puts more commits into a note that is there |
+| `check` | Red, if a commit that changes code is in no note or in two, if a note names a commit that isn't there, or if one note tells about two libraries |
+
+It also finds what comes in with a merged branch that is older than the newest note. The check is part of the workflow harness below, so it runs before each push, and GitHub runs it after.
+
+- A note that is committed together with its code needs no list.
+- Do two libraries belong into one note? Then it says why, on a line of its own: `<!-- together: the reason -->`.
+- For something nobody notices, put `Patch-Notes: skip <the reason>` on a line of its own in the commit message.
 
 ## Tests
 `test.cmd` runs everything; with names, only those: `test.cmd Tests.test_transitions`. They never open the toolset. Add a test

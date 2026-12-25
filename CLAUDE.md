@@ -3,9 +3,8 @@
 Read `docs/DEVELOPING.md` before changing anything: it has the owner's rules, how to test, and the pitfalls. `docs/STATUS.md` says
 what is proven, `docs/HOW_IT_WORKS.md` how it is built. Keep these current.
 
-- Every update gets a patch note, in the same commit: `runtime\python.exe patchnotes\notes.py new "Short title"`, then fill it in for people who
-  use the tool. The note comes with the last commit that changes code, or after it: code that is newer than the newest
-  note is in no note, and GitHub's check fails. `git config core.hooksPath .githooks` (once) lets git check that before every push.
+- Each thing that is made gets a patch note of its own, which names its commits: `runtime\python.exe patchnotes\notes.py new "Short title" COMMIT ...`, then fill it in for people who
+  use the tool. `notes.py look` shows which commit is in no note yet. One that is in none, or in two, is refused. `git config core.hooksPath .githooks` (once) lets git check that before every push.
 - An MCP engine first, with libraries on top: the engine never imports what knows how to make things (rooms, people, clothes, monsters ..). See "Engine and libraries" in `docs/DEVELOPING.md`.
 - Local agents can use everything that Claude can: a new tool also goes into `local_agent/toolbox.py`.
 - Every push passes `runtime\python.exe workflow_harness\harness.py check`: the hook in `.githooks` runs it. To `main` only with `ship`. A new kind of workflow error gets its line in `workflow_harness/causes.py`.
