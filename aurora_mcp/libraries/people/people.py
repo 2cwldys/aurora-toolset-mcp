@@ -896,7 +896,7 @@ class Sentence:
                 self.told.append(f"{more.phrase()!r}: over armor nothing else can be worn, so the cloth of its armor is {color}")
             else:
                 read.unused.append(more.phrase())
-        out += [f"no {what}" for what, words in OFF.items() if not fresh and read.without & words]
+        out += [f"no {what}" for what, words in OFF.items() if read.without & (words if not fresh else {"clothe", "clothing"} & words)]  # somebody new has the outfit of a commoner
         for thing in read.things:
             if thing.kind in WORN:
                 continue
