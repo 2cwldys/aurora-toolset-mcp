@@ -193,6 +193,31 @@ class Tool(unittest.TestCase):
                     aurora_mcp.search_scripts("ActionSit", "functions")
 
 
+class Pages(unittest.TestCase):
+    """The map of pages to read online (guides/web.md), which is shipped."""
+
+    def test_every_row_has_its_five_cells_and_one_link(self):
+        rows = [line for line in scriptdocs.MAP.read_text("utf-8").splitlines() if line.startswith("| ") and "https://" in line]
+        self.assertGreater(len(rows), 15)
+        links = []
+        for row in rows:
+            cells = [cell.strip() for cell in row.split("|")[1:-1]]
+            self.assertEqual(len(cells), 5, row)
+            self.assertRegex(cells[2], r"^https://\S+$")
+            self.assertIn(cells[4], ("read", "title", "link only"), row)
+            links.append(cells[2])
+        self.assertEqual(len(links), len(set(links)))
+
+    def test_words_lead_to_the_page(self):
+        self.assertIn("Conversation+Editor", scriptdocs.reading("conversation editor condition")[0])
+        self.assertIn("Resource+Limits", scriptdocs.reading("hak size limit")[0])
+        self.assertEqual(scriptdocs.reading("how to"), [])
+        self.assertEqual(scriptdocs.reading("zebra crossing"), [])
+        with mock.patch.object(scriptdocs, "load", lambda haks=(): Index.library), mock.patch.object(entries, "books", []):
+            told = scriptdocs.ask("animations of a door")
+        self.assertIn("ask the user first): https://nwn.wiki/display/NWN1/Animations", told)
+
+
 class Page(unittest.TestCase):
     def test_a_page_for_people_is_one_file_without_the_internet(self):
         risky = SPEC + '\n// </script><img src=x onerror=alert(1)>\nvoid Odd();\n'

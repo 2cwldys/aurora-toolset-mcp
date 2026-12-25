@@ -99,7 +99,7 @@ tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 Topic = Literal["start", "windows", "terrain", "areas", "caves", "rooms", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module",
-                "conversations", "custom_content", "tilesets", "haks", "things", "models", "sounds", "scripts", "nwscript", "events", "recipes", "pitfalls"]
+                "conversations", "custom_content", "tilesets", "haks", "things", "models", "sounds", "scripts", "nwscript", "events", "recipes", "pitfalls", "web"]
 GUIDES = get_args(Topic)
 Point = tuple[int, int]
 

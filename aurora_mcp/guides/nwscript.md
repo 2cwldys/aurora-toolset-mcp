@@ -72,6 +72,8 @@ Notes exist for events, conversations, delays, AssignCommand, waypoints, spawnin
 Never write a function or constant from memory when this can be asked.
 
 ## More to read (for people; an agent needs the user's yes to go online)
+`guide("web")` lists pages about the toolset, tables, tilesets and more, by topic.
+
 - [NWScript, nwn.wiki](https://nwn.wiki/display/NWN1/NWScript): short overview, NWN:EE.
 - [NWN Lexicon](https://nwnlexicon.com): every function with notes, faults and examples. It refuses programs: a person opens it.
 - [NWScript Basics, Neverwinter Vault](https://neverwintervault.org/article/reference/nwscript-basics-scripting-tutorial): a first

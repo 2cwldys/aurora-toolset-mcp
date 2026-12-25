@@ -7,6 +7,7 @@ import json
 import math
 import re
 from functools import cached_property
+from pathlib import Path
 from typing import NamedTuple
 
 import allowed
@@ -14,6 +15,7 @@ import entries
 from entries import stem
 
 PAGE_NAME = "nwscript_reference.html"
+MAP = Path(__file__).with_name("guides") / "web.md"  # topic | words | page | what it answers | trust
 BASE = ("void", "int", "float", "string", "object", "vector", "action")
 CONSTANT = re.compile(r"\s*(?:const\s+)?(int|float|string|json|location|object|vector)\s+(\w+)\s*=\s*([^;]+?)\s*;\s*(?://\s*(.*))?$")
 STRUCTURE = re.compile(r"#define\s+ENGINE_STRUCTURE_\d+\s+(\w+)")
@@ -425,6 +427,14 @@ def write_page(haks=()):
     return path
 
 
+def reading(text, most=2):
+    """Pages of the map in guides/web.md that fit the words: ['link (what it answers)']"""
+    asked = {stem(w) for w in WORD.findall(text.lower()) if w not in STOP}
+    rows = [[cell.strip() for cell in line.split("|")[1:-1]] for line in MAP.read_text("utf-8").splitlines() if line.startswith("| ") and "https://" in line]
+    scored = [(-len(asked & stems(f"{row[0]} {row[1]}")), number, row) for number, row in enumerate(rows)]
+    return [f"{row[2]} ({row[3]})" for score, _, row in sorted(scored)[:most] if -score >= min(2, len(asked)) > 0]
+
+
 def ask(text, haks=(), notes="", learned=None):
     """The answer of search_scripts(where='functions'): our own note that fits, then what the game's file says. notes: what was noted
     earlier, one fact a line. learned: the folder of what was learned on this computer"""
@@ -438,8 +448,9 @@ def ask(text, haks=(), notes="", learned=None):
     wanted = wanted[:-5].strip() if more else wanted
     found = entries.find(wanted, learned)
     ours = "\n\n".join(e.whole() if more else e.brief() for e in found[:1])
+    pages = [f"To read online (ask the user first): {page}" for page in reading(wanted)]
     if found and found[0].name.lower() == wanted.lower() and wanted not in load(haks).functions:
-        return ours  # a topic of ours, not a function
+        return "\n".join([ours, *pages])  # a topic of ours, not a function
     library = load(haks)
     exact = wanted in library.functions
     related = [library.functions[n] for n in re.split(r",\s*", found[0].fields.get("related", "")) if n in library.functions] if found and not re.fullmatch(r"\w+", wanted) else []
@@ -447,7 +458,7 @@ def ask(text, haks=(), notes="", learned=None):
     also = [f"Also noted: {', '.join(e.name for e in found[1:4])}"] if found[1:] else []
     known = [line for line in notes.splitlines() if len(wanted) > 3 and re.search(rf"\b{re.escape(wanted)}\b", line, re.I)]
     tail = entries.corrected_before(wanted, learned) if learned and exact else []
-    return "\n".join([*([said, ours] if exact else [ours, said]), *also, *(["Noted earlier:", *known[-4:]] if known else []), *tail]).strip()
+    return "\n".join([*([said, ours] if exact else [ours, said]), *also, *(["Noted earlier:", *known[-4:]] if known else []), *tail, *pages]).strip()
 
 
 def hint(code, number, message):
