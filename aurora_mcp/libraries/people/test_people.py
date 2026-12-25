@@ -140,6 +140,7 @@ class People(base.WithToolset):
                                 ("a man in green livery with gold trim", "green commoner's outfit with gold trim"), ("a man in brown overalls", "brown Commoner's Tunic"), ("a man in a red waistcoat", "red Commoner's Tunic"), ("a man in a kilt", "Commoner's Tunic")):
             one = who(sentence)
             self.assertEqual((one.wears[0].lower(), one.unused), (wears.lower(), []), sentence)
+        self.assertEqual(who("a woman in a blue shirt, mending a net").wears[0], "blue Conjurer's Robe")  # in the game's tunic she stood there half naked
         king = who("a king in golden plate armor with crimson robes")  # only one of them can be worn
         self.assertEqual((king.wears[0], king.unused), ("golden plate armor with crimson cloth", []))
         self.assertIn("'crimson robe': over armor nothing else can be worn, so the cloth of its armor is crimson", king.told)

@@ -1004,7 +1004,7 @@ class Sentence:
                 thing.extras.append("gold trim")
             odd = [w for w in odd if not re.fullmatch(f"{FINE}|{POOR}", w)]
         elif thing.kind in GARMENTS and re.fullmatch(GARMENTS[thing.kind][0], what):
-            what = GARMENTS[thing.kind][1]
+            what = "Conjurer's Robe" if self.female and thing.kind == "tunic" else GARMENTS[thing.kind][1]  # a woman's tunic of the game is bare legs and little else, see usual
         self.read.tags |= {"hood"} & {w.removesuffix("ed") for w in odd}
         self.read.unused += [w for w in odd if w not in ("hooded", "long", "short")]
         return self.colored_so(f"{look} {what}".strip(), thing.extras)
