@@ -58,13 +58,20 @@ def footprint(model, haks=()):
     return (min(p[0] for p in spots), min(p[1] for p in spots), max(p[0] for p in spots), max(p[1] for p in spots)) if spots else None
 
 
-tilebook.forget += [floor, footprint]
+@functools.lru_cache(maxsize=16)
+def column(table, name, haks=()):
+    """One column of a table, row by row: reading placeables.2da takes a moment, and an area asks for each of its things"""
+    found = hakbox.read_table(table, haks)[0]
+    at = found.column(name)
+    return tuple(row[at] for row in found.rows)
+
+
+tilebook.forget += [floor, footprint, column]
 
 
 def model_of(entry, haks=()):
     """The model of a placeable as it is in a file"""
-    table = hakbox.read_table("placeables", haks)[0]
-    return str(table.rows[int(entry["Appearance"])][table.column("ModelName")]).lower()
+    return str(column("placeables", "ModelName", tuple(haks))[int(entry["Appearance"])]).lower()
 
 
 def ground_of(kind, entry, haks=()):
@@ -73,8 +80,7 @@ def ground_of(kind, entry, haks=()):
         if kind == "placeable":
             return footprint(model_of(entry, haks), haks)
         if kind == "creature":
-            table = hakbox.read_table("appearance", haks)[0]
-            far = max(0.3, float(table.rows[int(entry["Appearance_Type"])][table.column("CREPERSPACE")]))
+            far = max(0.3, float(column("appearance", "CREPERSPACE", tuple(haks))[int(entry["Appearance_Type"])]))
             return -far, -far, far, far
     except (ValueError, KeyError, IndexError, TypeError):  # a row that no table has
         return -0.5, -0.5, 0.5, 0.5
