@@ -447,7 +447,13 @@ class Company:
         if act.do == "sit":
             if goal and one.many > 1 and goal.kind == "thing" and goal.thing is not None and goal.thing.role in ("table", "round table"):  # "around the tables"
                 goal = next((other for other in goals if self.seat_for(one, other) and math.dist(self.seat_for(one, other)[:2], other[:2]) < max(other.wide, other.deep) / 2 + 1.2), goal)
-            if seat := self.seat_for(one, goal):
+            seat = self.seat_for(one, goal)
+            if seat and self.rulers and one.trade == "consort" and not goal and math.dist((seat.x, seat.y), self.rulers[0][:2]) > 4:  # a queen sat on a bench at the wall, 12 m away from her king
+                self.note(f"no seat is free beside the throne for {title}: stands there instead. furnish(area, 'a second throne') brings one")
+                x, y, turn = self.rulers[0]
+                act, goal = act._replace(how="next to"), Target(x, y, (turn + 180) % 360, 1.2, 1.2, "the throne", "somebody")
+                goals = [goal]
+            elif seat:
                 self.used.append(seat)
                 self.mates.setdefault(one.title, []).append(seat)
                 spot = self.beside(seat)
@@ -457,7 +463,8 @@ class Company:
                 if one.trade in ("ruler", "consort"):
                     self.rulers.append((seat.x, seat.y, seat.turn))
                 return Place(*spot, seat.turn, seat, f"{'on' if name in ('throne', 'bench', 'couch', 'stool', 'pew') else 'at' if name == 'table' else 'on'} the {name}")
-            self.note(f"no free seat for {title}: {'they stand' if one.many > 1 else 'stands'} instead. furnish(area, 'chairs') brings some")
+            else:
+                self.note(f"no free seat for {title}: {'they stand' if one.many > 1 else 'stands'} instead. furnish(area, 'chairs') brings some")
         if act.do == "patrol":
             route = self.route(act, titles)
             spot = self.near(*route[0][:2], 2.5, 1.0, way=True) or route[0][:2]

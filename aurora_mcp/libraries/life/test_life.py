@@ -297,6 +297,21 @@ class Places(World):
         self.assertIn("no free seat for Man", said)
         self.assertNotEqual(str(self.people()[0][1].get("AU_DO", "")), "sit")
 
+    def test_a_queen_stays_beside_her_king(self):
+        """The only throne is his, and the next free seat was a bench at the wall, 12 m away"""
+        court = ("the king", "noble", 1, "King"), ("the queen", "noble", 1, "Queen")
+        plan, area, _ = self.planned("one large chamber, empty")
+        plan.fitted_out(area, "a throne", "")
+        plan.fitted_out(area, "three benches", "")
+        said = self.settle(plan, area, *court)
+        (king, his), (queen, hers) = self.people()
+        self.assertEqual((str(his["AU_DO"]), str(hers["AU_DO"])), ("sit", "talk"), said)
+        self.assertLess(math.dist(spot_of(king), spot_of(queen)), 3, said)
+        self.assertIn("NOT as said: no seat is free beside the throne for Queen", said)
+        plan, area, _, _ = self.hall("a royal dining hall with two thrones")
+        self.assertNotIn("NOT as said", self.settle(plan, area, *court))
+        self.assertEqual([str(values["AU_DO"]) for _, values in self.people()], ["sit", "sit"])
+
     def test_no_place_for_one_too_many_on_a_bench(self):
         plan, area, _ = self.planned("one large chamber, empty")
         plan.fitted_out(area, "one bench", "")
