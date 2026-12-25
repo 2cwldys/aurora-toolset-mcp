@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 76 | 2026-12-25 | [Tests stay](0076-tests-stay.md) |
+| 75 | 2026-12-25 | [Patience with a toolset that is loading](0075-patience-with-a-toolset-that-is-loading.md) |
 | 74 | 2026-12-25 | [Wishes that nobody prepared](0074-wishes-that-nobody-prepared.md) |
 | 73 | 2026-12-25 | [What a cut-off toolset had is kept](0073-what-a-cut-off-toolset-had-is-kept.md) |
 | 72 | 2026-12-25 | [Rooms and people find the right place](0072-rooms-and-people-find-the-right-place.md) |
