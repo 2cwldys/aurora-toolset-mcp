@@ -19,4 +19,11 @@ grade(area, "make this fit for a level 5 party of four") or "better loot, for le
 - They change the lists by hand: right click on the area, Properties, Variables: AU_LOOT_GOOD and so on, blueprints with a space between two.
 - Graded once more for the same level, nothing changes.
 
+## Traps
+grade(area, "three traps in the corridor and one on the chest, for level 5, no gas"), "a fire trap before the treasure", "trap every door", "another trap in the hall", "remove the traps".
+- On chests and doors they are settings, on the ground triggers across the way that people have to take, where it is narrowest. Never within 7 m of the entrance, and never on a door that leads out.
+- Said once more, a sentence replaces the traps that grade set before, unless it says "another" or "more". Those that somebody else set stay. "fit the traps for level 5" exchanges the ones that don't
+  fit, of the same kind if there is one: those of somebody else only with sure=true, after the user has seen them in the table.
+- "make this fit for level 5" sets no new ones. A kind that is too strong for the level is refused, and the answer says from which level on it fits.
+
 All of it counts with your own haks: another itemvalue.2da, other traps, other classes. These numbers say what is likely, not how it plays: ask the user to try the fight.

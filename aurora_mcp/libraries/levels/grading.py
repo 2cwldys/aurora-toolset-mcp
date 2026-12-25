@@ -4,6 +4,7 @@ from typing import NamedTuple
 
 import filenames
 import hoard
+import snares
 import ways
 import yardstick
 from module_check import load_gff, packed
@@ -16,7 +17,8 @@ ASKS = re.compile(r"\bhow (?:hard|difficult|strong|dangerous|easy)\b|\b(?:which|
 
 
 CHANGES = re.compile(r"\b(?:make|fit|grade|scale|adjust|adapt|set|suit\w*|give|put|fill|add|place|better|best|again|more|less|poor\w*|rich\w*|harder|easier|refill\w*|need|want|change|balance|remove)\b", re.I)
-PARTS = {"loot": re.compile(r"\b(?:loot|treasures?|refill\w*|fill\w*|finds|gold|items?|things|chests?|containers?|barrels?|crates?|the best (?:one|loot|things?))\b", re.I)}
+PARTS = {"loot": re.compile(r"\b(?:loot|treasures?|refill\w*|fill\w*|finds|gold|items?|things|chests?|containers?|barrels?|crates?|the best (?:one|loot|things?))\b", re.I),
+         "traps": re.compile(r"\btrap(?:s|ped)?\b", re.I)}
 AGAIN = re.compile(r"\b(?:again|refill\w*|respawn\w*|new loot|back)\b[^.,;]*?\b(\d+|half an|an?|one|two|three|four|five|six|ten|every)\s+(second|minute|hour)s?\b|\bevery (\w+ )?(second|minute|hour)s?\b", re.I)
 
 
@@ -49,7 +51,8 @@ def understood(what):
             raise ValueError(f"Levels go from 1 to {yardstick.HIGHEST}, not {level}. Nothing was changed.")
     rest = " ".join(A_LEVEL.sub(" ", what).split())
     many = next((n for m in A_PARTY.finditer(rest) if (n := number(m[1] or m[2]))), 0)
-    named = frozenset(part for part, words in PARTS.items() if words.search(what))
+    apart = snares.read(what)[3] if PARTS["traps"].search(what) else what  # "one on the chest" is about a trap then
+    named = frozenset(part for part, words in PARTS.items() if words.search(what if part == "traps" else apart))
     asks = bool(ASKS.search(what)) or not (named or CHANGES.search(what))
     again = 0 if re.search(r"\b(?:only once|never again|no refill\w*|not again)\b", what, re.I) else seconds(found) if (found := AGAIN.search(what)) else 1200 if re.search(r"\brefill|\brespawn", what, re.I) else None
     rich = 1 if re.search(r"\b(?:richer|rich|more|plenty|lots)\b(?! than)", what, re.I) else -1 if re.search(r"\b(?:poorer|poor|less|little|meager)\b", what, re.I) else 0
@@ -101,9 +104,18 @@ def graded(area, what, files, haks, module="", sure=False, yard=None, items=None
             changed, scripts[hoard.SCRIPT] = True, hoard.CODE.read_text("utf-8")
             out.append("The lists: " + "; ".join(f"{one} {' '.join(hoard.variable(root, f'AU_LOOT_{one.upper()}').split()[:5])} ..." for one in hoard.LISTS) + f". All containers together: things worth about {hoard.worth(root, files, yard):,.0f} gold")
         stay += by_hand
+    if "traps" in wish.parts:
+        orders, never, gone, _ = snares.read(what)
+        walk_ = paths.ground
+        rows, by_hand, new, lacks = snares.set_up(root, yard, level, orders, never, gone, paths, code, seen if sure else (), snares.blueprints(tuple(haks)) if orders and items is None else {},
+                                                  walk_.up if walk_ else lambda x, y: 0.0)
+        out += ["Traps:", *yardstick.together(rows)] if rows else []
+        out += lacks
+        changed |= new
+        stay += by_hand
     SEEN[module, code] = seen | set(stay)
     if stay:
-        out.append(f"{len(stay)} made by hand stay as they are. Show the user this table. If they want those changed, too: the same call with sure=true. What is too dear is then taken out, and they get a list")
+        out.append(f"{len(stay)} made by hand stay as they are. Show the user this table. If they want those changed, too: the same call with sure=true. Too dear things are then taken out of chests, which get a list, and traps that don't fit are exchanged")
     if not changed:
         return {}, {}, out + ["Nothing had to change."]
     return {f"{code}.git": packed(root, kind)}, {name: text for name, text in scripts.items() if not there(name, text, files)}, out
