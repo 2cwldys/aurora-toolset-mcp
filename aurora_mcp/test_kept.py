@@ -369,6 +369,16 @@ class Shown(unittest.TestCase):
         self.assertRegex(missing, r"^no kept result shows its shelf\.GIVERS \(heard, give, .*\), so nobody would notice when it breaks\. .* new rules/NAME")
         self.assertIn("no kept result shows its make_rule, so", kept.lacks("rules", [])[0])
 
+    def test_each_part_is_known_by_functions_of_its_own(self):
+        """The engine wraps one and the same function around whatever makes something. Whoever looks at that one believes that every library ran as soon as one did"""
+        every, spaces = kept.parts(), {id(space) for space in paper.ours()}
+        self.assertGreater(len(every), 30)
+        for name, part in every.items():
+            for one in part.does:
+                with self.subTest(name, function=one.__name__):
+                    self.assertTrue(Path(one.__code__.co_filename).resolve().is_relative_to(shelf.SHELF[part.library].folder))
+                    self.assertIn(id(one.__globals__), spaces)  # else a world would hear what its file learned from the one before
+
     def test_it_is_found_out_and_not_believed(self):
         """What runs, and what it would be without: a hook that changes nothing isn't shown"""
         case, = kept.cases(["villages/cottages"])

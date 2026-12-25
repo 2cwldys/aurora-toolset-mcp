@@ -10,6 +10,7 @@ While it is open, no tool can change a file elsewhere on this computer: it gets 
 Not here is what only the toolset does: hit points and spells of a class, compiled scripts, and all that is set in its windows. Those tools say so. Engine."""
 import contextlib
 import functools
+import inspect
 import math
 import os
 import sys
@@ -259,8 +260,8 @@ def game():
 
 
 def functions(entry):
-    """All functions in what a library hangs up: one, or several in a tuple"""
-    entry = getattr(entry, "func", entry)  # functools.partial
+    """All functions in what a library hangs up: one, or several in a tuple. Its own ones, not what the engine wraps around them to note who made something: that is the same function for all"""
+    entry = inspect.unwrap(getattr(entry, "func", entry))  # functools.partial
     return [entry] if hasattr(entry, "__code__") else [one for part in entry for one in functions(part)] if isinstance(entry, (tuple, list)) else []
 
 
