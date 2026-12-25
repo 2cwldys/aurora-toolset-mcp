@@ -11,6 +11,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 import unittest
 import wave
 import zipfile
@@ -1068,6 +1069,7 @@ class Tests(WithToolset):
 
     def test_a_model_becomes_an_item(self):
         """A stick of 1 m with a crossbar: as a sword, and as a helmet with a picture or with the player's colors"""
+        self.enterContext(self.color_charts())
         patch = mock.patch.object(modelbox, "openings", lambda parts: [])  # that has a test of its own
         patch.start()
         self.addCleanup(patch.stop)
@@ -1125,6 +1127,8 @@ class Tests(WithToolset):
                 modelbox.item("x1", "x", path, "helmet", "sticks", colors={"metal1": 900}, table=table)
 
     def test_open_helmets_are_refused(self):
+        self.enterContext(self.color_charts())
+        self.enterContext(mock.patch.object(modelbox, "palette_row", lambda number, color: [(v, v, v) for v in range(256)]))
         path, skin = HOME / "hood.glb", glb.Material("plain", (1, 1, 1, 1), None, False)
         ball = lambda r, keep=lambda x, y, z: True: (lambda spots, faces: glb.Part(skin, spots, modelbox.normals_of(spots, faces), [(0, 0)] * len(spots), faces, "hood"))(
             spots := [(r * math.cos(a) * math.cos(b), r * math.sin(a) * math.cos(b), 0.06 + r * math.sin(b)) for b in (math.radians(15 * t) for t in range(-6, 7))
