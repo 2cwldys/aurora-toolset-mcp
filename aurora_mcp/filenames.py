@@ -8,7 +8,7 @@ import footprint
 
 # what a call in a script does with a name: (which of its arguments, how, what kind of name)
 CALLS = {"GetObjectByTag": (0, "looks for", "tag"), "GetWaypointByTag": (0, "looks for", "tag"), "GetNearestObjectByTag": (0, "looks for", "tag"), "GetItemPossessedBy": (1, "looks for", "tag"),
-         "CreateItemOnObject": (0, "gives", "blueprint"), "CreateObject": (1, "makes", "blueprint"), "ExecuteScript": (0, "runs", "script"), "ActionStartConversation": (1, "starts", "conversation"),
+         "CreateItemOnObject": (0, "gives", "blueprint"), "CreateObject": (1, "makes", "blueprint"), "ExecuteScript": (0, "runs", "script"), "SetEventScript": (2, "runs", "script"), "ActionStartConversation": (1, "starts", "conversation"),
          "BeginConversation": (0, "starts", "conversation"), "AddJournalQuestEntry": (0, "writes", "quest")}
 CALLS |= {f"{do}{of}{kind}": (1, {"Set": "sets", "Get": "reads", "Delete": "clears"}[do], "variable") for do in ("Set", "Get", "Delete") for of in ("Local", "Campaign") for kind in ("Int", "Float", "String", "Object", "Location", "Vector", "Variable", "Json")}
 CALLED = re.compile(r"\b(" + "|".join(CALLS) + r")\s*\(")

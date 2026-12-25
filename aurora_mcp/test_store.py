@@ -261,8 +261,17 @@ class Takeover(Base):
 
     def test_a_script_of_the_game_that_was_changed_there_gets_its_own_name(self):
         game = {"mill_door.nss": self.files["mill_door.nss"], "bob_spawn.nss": b"void main() { }", "bob_spawn.ncs": b"NCS of the game"}
+        self.files["mill_lever.nss"] = b'const string WAKE = "bob_spawn";\nvoid main() { ExecuteScript("bob_spawn", OBJECT_SELF); ExecuteScript(WAKE); SetEventScript(OBJECT_SELF, 5009, "bob_spawn"); ExecuteScript("bob_" + GetTag(OBJECT_SELF)); Later("bob_spawn"); }\n'
+        module(self.path, self.files)
+        self.before = self.path.read_bytes()
+        store.add("Mill Town")
         with mock.patch.object(store, "game_has", game.get):
-            plan, _ = self.taken("Mill Town > Old Mill", {})
+            plan, said = self.taken("Mill Town > Old Mill", {})
+        self.assertIn("its own version of bob_spawn, which the game has, too. Here it is called bob_spawn_2, and only what comes along uses it: under the game's name everybody", said)
+        lever = plan.files["mill_lever.nss"].decode()
+        self.assertIn('ExecuteScript("bob_spawn_2", OBJECT_SELF); ExecuteScript("bob_spawn_2"); SetEventScript(OBJECT_SELF, 5009, "bob_spawn_2");', lever)  # who calls it by name calls the new one
+        self.assertIn("whether they mean what has another name now, so look: bob_spawn in mill_lever.nss", said)  # Later("bob_spawn")
+        self.assertIn("Names that a script only puts together, so look whether they are there: ", said)  # and what nobody can follow is named
         self.assertEqual((plan.renamed, plan.there), ({"bob_spawn": "bob_spawn_2"}, ["mill_door.nss"]))  # else everybody in this module would get the other one, and the toolset leaves both out
         self.assertEqual(str(store.load_gff(plan.files["bob.utc"])[0]["ScriptSpawn"]), "bob_spawn_2")
 

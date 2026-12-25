@@ -54,7 +54,8 @@ def planned(names, files, own, said_by_tlk=lambda n: "", game=lambda name: None)
     """names: of areas, people, things or scripts in files, all files of the other module. own: those of ours. said_by_tlk(number) -> a text of the other module's .tlk.
     game(name) -> what the game itself has under that name: another version of it would count for everybody in this module, so it gets a name of its own"""
     some = parcel.chosen(names, files)
-    own = {name: data for name in some if name not in own and (data := game(name)) is not None} | own
+    games = {name: data for name in some if name not in own and (data := game(name)) is not None}
+    own = games | own
     kind = lambda name: name.rpartition(".")[2]
     stem = lambda name: name.rpartition(".")[0]
     known = filenames.constants(code_of(data) for name, data in files.items() if name.endswith(".nss"))
@@ -84,6 +85,10 @@ def planned(names, files, own, said_by_tlk=lambda n: "", game=lambda name: None)
         renamed[one] = free(one, used)
         used.add(renamed[one])
 
+    if changed := [one for one in renamed if any(stem(name) == one for name in games)]:
+        all_said.append(f"The other module has its own version of {few(changed)}, which the game has, too. Here it is called {few([renamed[one] for one in changed])}, and only what comes along uses it: "
+                        "under the game's name everybody in this module would get it")
+
     # the files with their new names
     stale, out, theirs, ours = set(), {}, factions(files), factions(own)
     for name, data in some.items():
@@ -103,6 +108,9 @@ def planned(names, files, own, said_by_tlk=lambda n: "", game=lambda name: None)
     new_stale = {renamed.get(one, one) for one in stale}
     out = {name: data for name, data in out.items() if not (kind(name) == "ncs" and stem(name) in new_stale)}
     loose = sorted(stem(name) for name, data in out.items() if name.endswith(".nss") and f"{stem(name)}.ncs" not in out and ENTRY_POINT.search(filenames.bare(code_of(data))))
+    still = [f"{one} in {name}" for name, data in out.items() if name.endswith(".nss") for one in dict.fromkeys(re.findall(r'"([^"\n]+)"', filenames.bare(code_of(data)))) if one.lower() in renamed]
+    if still:
+        all_said.append(f"Old names that are still in a script, for nobody can tell whether they mean what has another name now, so look: {few(still)}")
     lost = [one for one in all_said if isinstance(one, Side)]
     if lost:
         all_said = [*(one for one in all_said if isinstance(one, str)), f"Factions: {'; '.join(joined(lost))}. Whether they fight may change, so look at it"]
