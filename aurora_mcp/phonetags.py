@@ -68,14 +68,15 @@ def camera(entry, tag):
 
 
 def newest(folder, scene, name):
-    """(its id, the scene) of the latest picture of the same area or thing: there the user's words count"""
-    own = scene.get("area") or scene.get("name")
+    """(its id, the scene) of the latest picture of the same area or things: there the user's words count. A robe that was shown beside the king isn't the same as that robe alone"""
+    own, names = scene.get("area") or scene.get("name"), lambda one: {thing.get("name") for thing in one.get("things") or ()}
+    group = names(scene) if not scene.get("area") and len(names(scene)) > 1 else set()
     for path in sorted((Path(folder) / "scenes").glob("*.json"), key=lambda file: -file.stat().st_mtime)[:40] if own else ():
         try:
             other = json.loads(path.read_text("utf-8"))
         except (OSError, ValueError):
             continue
-        if own in (other.get("area"), other.get("name")):
+        if own in (other.get("area"), other.get("name")) and group <= names(other):
             return path.stem, other
     return name, scene
 

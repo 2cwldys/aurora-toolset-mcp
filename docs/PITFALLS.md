@@ -23,6 +23,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `into_hak(..., blueprints=...)` brings it into the module both times; `test_a_blueprint_comes_into_the_module_and_only_the_rest_into_the_hak`.
 
 ## Shown first, then made
+- **"Give him a red beard" on the king is told as a spot on the ground** (`flags.py`, `phonetags.py`): his robe, he and the cook were shown side by side, and that picture is called like the first of
+  them. A later one of the robe alone counted as its next version and took over the tags. Things shown side by side go on only to a picture that has all of them, and a tag never goes on without its
+  thing.
 - **Something new is made at once, without being shown** (`rehearsal.py`, `aurora_mcp.py`): shortly after a yes, known things need no look. What goes into a hak was taken for a known one, for only the
   files of the module were compared. Test: `test_a_yes_counts_for_repairs_and_not_for_the_next_wish`.
 - **A mistake in our own code looks like something that only the toolset can do** (`aurora_mcp.py`): only `ToolError`, `ValueError` and `RuntimeError` are about the wish. All others are told as a fault of the tool.

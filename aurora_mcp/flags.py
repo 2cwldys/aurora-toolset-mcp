@@ -105,14 +105,16 @@ def on_the_same(row, before, now):
 
 
 def carried_on(folder, name, things=()):
-    """The flags of the last preview of the same thing: whoever set them looks at it again. things: what stands in the new one, for their order may be another"""
+    """The flags of the last preview of the same thing: whoever set them looks at it again. things: what stands in the new one, for their order may be another. In an area a flag stays at its place if
+    its thing is gone. What was shown for itself, such as a robe beside the king who wears it, has no place without the king"""
     try:
         for path in sorted((Path(folder) / "scenes").glob("*.json"), key=lambda file: -file.stat().st_mtime)[:40]:
             if time.time() - path.stat().st_mtime > OLD:
                 break
             scene = json.loads(path.read_text("utf-8"))
             if name in (scene.get("name"), scene.get("area")):
-                return [on_the_same(row, scene.get("things") or (), things) for row in scene.get("flags") or () if numbering or not row.get("auto")]
+                rows = [(row, on_the_same(row, scene.get("things") or (), things)) for row in scene.get("flags") or () if numbering or not row.get("auto")]
+                return [new for old, new in rows if scene.get("area") or "thing" in new or "thing" not in old]
     except (OSError, ValueError):
         pass
     return []

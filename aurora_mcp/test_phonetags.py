@@ -102,6 +102,21 @@ class Put(pages.Pages):
         self.assertEqual((self.rows("hall-2")[5]["at"], self.rows("hall-2")[5]["thing"], self.rows("hall-1")[5]["at"], self.rows("cellar-3")), ([20, 14.4, 1], 1, [12, 14.4, 1], {}))
         self.assertEqual(flags.found(self.folder, 5)[0]["things"][0]["name"], "Chair")  # the newest one stays the newest
 
+    def test_a_tag_on_somebody_stays_where_they_are_shown(self):
+        """A robe, a king and a cook were shown side by side, then the robe alone. The tag on the king went to the robe, and there it stood on the ground"""
+        beside = [{"name": name, "at": [n, 0, 0]} for n, name in enumerate(("Brown Robe", "King Aldric", "Marta"))]
+        for n, things in ((1, beside), (2, beside[:1])):
+            self.scene(n, [pages.flag(m, (m - 1, 0, 0), thing=m - 1, auto=True) for m in range(1, len(things) + 1)], things, name="robe")
+            flags.changed(self.folder, f"robe-{n}", area="")
+        self.assertEqual(self.put("Phone tags robe-1 | #2 King Aldric {a red beard}")[0], [("robe-1", 2)])
+        scene, rows = flags.found(self.folder, 2)
+        self.assertRegex(flags.told(scene, 2)[0], 'the user wrote "a red beard": .*King Aldric')
+        self.assertEqual([*self.rows("robe-2")], [1])
+        self.assertEqual([(row["n"], row["thing"]) for row in flags.carried_on(self.folder, "robe", beside[:1])], [])  # numbers that nobody set
+        with mock.patch.object(flags, "numbering", True):
+            flags.file_of(self.folder, "robe-2").unlink()
+            self.assertEqual([(row["n"], row["thing"]) for row in flags.carried_on(self.folder, "robe", beside[:1])], [(1, 0)])
+
     def test_without_the_old_page_the_point_counts(self):
         self.assertEqual(self.put("Phone tags hall-1 | #5 Throne [day.0.5000.2500 12,14,0.9]", entry=False)[0], [("hall-1", 5)])
         self.assertEqual((self.rows("hall-1")[5]["at"], self.asked), ([12, 14, 0.9], []))
