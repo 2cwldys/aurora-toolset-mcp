@@ -1983,15 +1983,16 @@ def tileset_named(name):
     return tilebook.load(name, module_haks())
 
 
-def tileset_by(name):
-    """By its code or by the name people see"""
+def tileset_by(name, haks=None):
+    """By its code or by the name people see. haks: others than those of the module, such as one that it gets later"""
+    haks = module_haks() if haks is None else haks
     try:
-        return tileset_named(name)
+        return tilebook.load(name, haks)
     except ValueError:
-        every = {n: tilebook.title(n, module_haks()) for n in tilebook.every(module_haks())}
+        every = {n: tilebook.title(n, haks) for n in tilebook.every(haks)}
         hits = [n for n, title in every.items() if title.lower() == name.lower()] or [n for n, title in every.items() if name.lower() in title.lower()]
         if len(hits) == 1:
-            return tileset_named(hits[0])
+            return tilebook.load(hits[0], haks)
         raise ToolError(f"{'Several tilesets are' if hits else 'No tileset is'} called {name!r}: " + "; ".join(f"{n} {every[n]}" for n in hits or every)) from None
 
 

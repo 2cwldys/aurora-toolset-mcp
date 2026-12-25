@@ -34,6 +34,7 @@ import tilebook  # noqa: E402
 import tilemix  # noqa: E402
 import tilesets  # noqa: E402
 import walk  # noqa: E402
+from module_check import load_gff  # noqa: E402
 from terrain import Tileset  # noqa: E402
 from test_harness import HOME, SET, glb_of, hill_set, pack  # noqa: E402
 
@@ -334,6 +335,26 @@ class OnPaper(unittest.TestCase):
             self.assertIn("Features > Storage Room 1 is no longer in the palette", said)
             self.assertNotIn("No picture", said)
             self.assertEqual([one["title"] for one in module.on_page()], ["Keep"])
+
+    def test_a_new_tileset_and_what_is_built_in_it_are_one_wish(self):
+        """The toolset builds the module again for each hak that it gets, which takes a minute or more. So the module gets this one when all is in it, and all of it can be seen before"""
+        wishes = (("change_tileset", dict(base="tkeep", hak="my_things", code="bkeep", title="Blue Keep", pictures={"keep_floor": [0.7, 0.85, 1.3]})), ("build_into", dict(base="Blue Keep", **self.HOUSE)),
+                  ("change_tileset", dict(base="bkeep", hak="my_things", hide=["Storage Room 1"])), ("new_area", dict(name="Landing", tileset="bkeep", width=4, height=4, rooms="an empty hall")))
+        for looks_first in (False, True):
+            with self.subTest(looks_first=looks_first), paper.opened(test_smallgame.world(), looks_first=looks_first) as module:
+                for tool, wish in wishes:
+                    if tool == "new_area" and not looks_first:
+                        self.assertEqual(module.call("add_haks", haks=["my_things"], on_top=True), ["Added and saved: my_things"])
+                    said, *_ = module.call(tool, **wish)
+                    self.assertNotIn("No picture", said)
+                    self.assertIn("SHOWN ONLY" if looks_first else "Made and saved" if tool == "new_area" else "The module doesn't use it yet", said)
+                if looks_first:
+                    self.assertEqual([one["title"] for one in module.on_page()], ["Blue Keep", "Landing"])
+                    self.assertIn("Made as shown: 1. change tileset Blue Keep; 2. build into Boat House; 3. change tileset bkeep; 4. new area Landing.", module.yes()[0])
+                self.assertEqual([one["path"][-1] for one in tilebook.read("bkeep", files=module.haks()["my_things"]).entries], ["Exit 1", "Stairs Down 1", "Boat House"])
+                self.assertEqual(str(load_gff(module.files()["landing.are"])[0]["Tileset"]), "bkeep")
+                with self.assertRaisesRegex(ToolError, "There is a tileset bkeep already"):
+                    module.call(*wishes[0][:1], **wishes[0][1])
 
     def test_a_look_that_breaks_costs_only_the_picture(self):
         """What a library makes can still be made, though a fault keeps it from drawing that. The tests see the fault"""

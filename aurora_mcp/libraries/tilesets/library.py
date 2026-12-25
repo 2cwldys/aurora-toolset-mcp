@@ -18,12 +18,18 @@ here = Library(__file__, "1.0", "a new tileset from nothing, one based on an exi
 tilebook.ABOUT.append(tilemix.grounds_named)
 
 
+def with_own(hak):
+    """The haks of the module, and before them this one of ours, also while the module doesn't use it yet: one change after the other goes into it, and the toolset builds the module once for all"""
+    own, haks = hakbox.hak_path(hak), bench.module_haks()
+    return [own.stem, *haks] if own.is_file() and hakbox.ours(own) and own.stem not in [h.lower() for h in haks] else haks
+
+
 def seen(tool, /, **values):
     """For preview: the buildings that are new in the tileset, or some of it if none is"""
     with bench.only_tried() as files:
         answer = globals()[tool](**values)
     text, on = (answer if isinstance(answer, str) else answer[0]).splitlines(), bench.stage_for(files)
-    made, some = tryout.new_places(on, files, bench.tileset_by(values["base"]), values.get("name", ""))
+    made, some = tryout.new_places(on, files, bench.tileset_by(values["base"], with_own(values["hak"])), values.get("name", ""))
     return on.buildings(made.file, made.title, made, some, state="preview", number=bench.next_preview()), made.title, text
 
 
@@ -46,16 +52,14 @@ def change_tileset(base: str, hak: str, add: list[Added] | None = None, hide: li
     Buildings from the tile maker get the ground around them and the base's own roofs, plaster, brick, stone and wood, so that they look like its houses;
     "blend": false keeps their own look, and "blend": {"ztf10_m5": "ttr01_roof02", "ztf10_m1": null} decides for single pictures (the answer names them).
     If the base itself gets the change, its areas stay as they are and can use the new buildings."""
-    found, own = bench.tileset_by(base), hakbox.hak_path(hak)
-    haks = bench.module_haks()
-    if own.is_file() and hakbox.ours(own) and own.stem not in [h.lower() for h in haks]:
-        haks = [own.stem, *haks]  # go on with what was made before
+    haks = with_own(hak)
+    found = bench.tileset_by(base, haks)
     files, notes, code = tilemix.mix(found.file, add or [], hide or [], code, title, haks, pictures)
     if (trying := bench.trying()) is not None:
         trying.update(files)
         return "\n".join(notes)
     path, fresh = hakbox.write(hak, files, backups=bench.data / "backups")
-    made = tilebook.load(code, [own.stem, *bench.module_haks()])
+    made = tilebook.load(code, [path.stem, *bench.module_haks()])
     new = [e for e in made.entries if e["group"] >= len(found.groups)] if len(made.groups) > len(found.groups) else []
     text = (f"{'Made' if fresh else 'Changed'} {path} with tileset {code}, {made.title}: {len(made.tiles)} tiles, {len(made.entries)} buildings.\n"
             + "\n".join(notes) + bench.after_hak(path))
@@ -106,9 +110,8 @@ def build_into(base: str, hak: str, name: str, place: str, model: str, wide: int
     Where the ground falls away under the walls a foundation goes down to it (foundation: false, or a picture's name). Faults of the model are repaired. The
     answer checks doors and paths. The same name again renews it. code and title: a new tileset, else the base gets it in this module only.
     The picture in the answer shows green where people can walk."""
-    found, own, haks = bench.tileset_by(base), hakbox.hak_path(hak), bench.module_haks()
-    if own.is_file() and hakbox.ours(own) and own.stem not in [h.lower() for h in haks]:
-        haks = [own.stem, *haks]
+    haks = with_own(hak)
+    found = bench.tileset_by(base, haks)
     files, notes, code, sheet = hardplaces.build(found.file, name, place, model, wide, front, behind, at, turn, doors, foundation, keep_all, code, title, haks, repair)
     if (trying := bench.trying()) is not None:
         trying.update(files)
