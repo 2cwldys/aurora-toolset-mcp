@@ -304,25 +304,35 @@ export class World {
     this.controls.update();
   }
 
+  /** Whether the camera stands where the fog is. Whoever looks at a whole area from far away sees none, or all of it would vanish in it */
+  within() {
+    return Boolean(this.mist) && this.camera.position.distanceTo(this.controls.target) < this.mist.to * 0.7;
+  }
+
+  /** The fog comes and goes with the way of the camera */
+  misty() {
+    if (this.within() !== this.misted) this.lit(this.light);
+  }
+
   lit(name) {
     this.light = name;
+    const wide = this.wide ?? 1;
     const base = LIGHTS[name];
     const own = this.about?.light?.[name] ?? {};
     const now = { ...base, ...own };
     this.around.color.set(now.around);
     this.sun.color.set(now.sun);
     this.sun.visible = now.sun !== '#000000';
-    const fog = this.about?.eye ? now.fog : null; // whoever looks at a whole area from far away sees no fog
+    this.mist = this.about?.eye ? now.fog ?? null : null;
+    this.misted = this.within();
+    const fog = this.misted ? this.mist : null;
     this.sky(fog && !fog.sky ? [fog.color, fog.color] : now.sky);
     this.scene.fog = fog ? new THREE.Fog(new THREE.Color(fog.color), fog.from, fog.to) : null;
-    if (fog) {
-      this.camera.far = fog.to;
-      this.camera.updateProjectionMatrix();
-    }
+    this.camera.far = fog ? fog.to : wide * 60 + 200;
+    this.camera.updateProjectionMatrix();
     this.grid.material.uniforms.tint.value.set(now.grid ?? base.grid);
     this.torch.intensity = base.torch ? strong * 1.15 : 0;
     const middle = this.middle ?? new THREE.Vector3();
-    const wide = this.wide ?? 1;
     const from = new THREE.Vector3(...now.from).normalize();
     this.sun.position.copy(middle).addScaledVector(from, wide * 4 + 1);
     this.sun.target.position.copy(middle);
@@ -384,6 +394,7 @@ export class World {
     }
     this.news?.frame(passed);
     this.controls.update();
+    this.misty();
     if (this.torch.intensity) this.torch.position.copy(this.camera.position).lerp(this.middle ?? this.camera.position, 0.45).add(new THREE.Vector3(0, (this.wide ?? 1) * 0.5, 0));
     this.renderer.render(this.scene, this.camera);
     this.onframe();
@@ -443,6 +454,7 @@ export class World {
     else this.camera.clearViewOffset();
     const [place, target] = [this.camera.position.clone(), this.controls.target.clone()];
     if (!here) this.view();
+    this.misty();
     const page = document.createElement('canvas');
     [page.width, page.height] = [wide, high];
     const pen = page.getContext('2d', { willReadFrequently: true });
@@ -475,6 +487,7 @@ export class World {
     this.camera.position.copy(place);
     this.controls.target.copy(target);
     this.controls.update();
+    this.misty();
     this.renderer.render(this.scene, this.camera);
     return page;
   }

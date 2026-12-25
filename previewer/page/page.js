@@ -67,6 +67,7 @@ async function show(id, again = false, live = false, key = '') {
   const wanted = await read.json();
   if (last !== id) return;
   const same = scene && scene.name === wanted.name && !again;
+  const inside = Boolean(scene?.eye);
   await world.show(wanted);
   if (last !== id) return;
   if (scene?.id !== wanted.id) {
@@ -78,7 +79,7 @@ async function show(id, again = false, live = false, key = '') {
   hand?.shows(key || (scene.area && scene.state !== 'preview' ? `area:${scene.area}` : `scene:${id}`));
   keep('seen', again ? JSON.stringify([id, key]) : '');
   about();
-  if (!same) world.view();
+  if (!same || inside || wanted.eye) world.view(); // from within one sees it from another place than from outside
   await world.scale($('person').getAttribute('aria-pressed') === 'true');
   await settled();
   if (last !== id) return;
