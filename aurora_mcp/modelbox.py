@@ -210,11 +210,16 @@ def smooth(part):
     return [1 << chosen[top(n)] for n in range(len(part.faces))]
 
 
+def brief(v, digits=5):
+    """A number as short as it can be: a cloak or a suit has a model for each of 24 bodies"""
+    return f"{v:.{digits}f}".rstrip("0").rstrip(".")
+
+
 def rows(table):
     """-> its different rows, and for each old number the new one"""
     kept, at = {}, []
     for row in table:
-        at.append(kept.setdefault(" ".join(f"{v:.5f}".rstrip("0").rstrip(".") for v in row), len(kept)))
+        at.append(kept.setdefault(" ".join(brief(v) for v in row), len(kept)))
     return list(kept), at
 
 
@@ -229,7 +234,7 @@ def mesh(part, name, parent, bitmap, more=(), seen=True):
     for spot, normal in zip(part.spots, part.normals):  # corners stay apart where the surface has an edge
         corner.append(keys.setdefault((tuple(round(v, 5) for v in spot), tuple(round(v, 1) for v in normal)), len(keys)))
     for n, links in zip(corner, part.links or ()):
-        moves.setdefault(n, "    " + " ".join(f"{bone} {much:.4f}" for bone, much in links.items()))
+        moves.setdefault(n, " " + " ".join(f"{bone} {brief(much, 4)}" for bone, much in links.items()))
     for n, much in zip(corner, part.soft or ()):
         swings[n] = min(much, swings.get(n, 1))  # what is held in one face is held in all
     laid, picture = rows(part.laid)
@@ -238,12 +243,12 @@ def mesh(part, name, parent, bitmap, more=(), seen=True):
     clear = part.material.image().getchannel("A").getextrema()[0] < 250
     out = [f"node {'skin' if moves else 'danglymesh' if swings else 'trimesh'} {name}", f"  parent {parent}", "  position 0 0 0", "  orientation 0 0 0 0", f"  ambient {tint}", f"  diffuse {tint}",
            "  specular 0 0 0", "  shininess 1", f"  selfillumcolor {light}", f"  render {int(seen)}", "  shadow 1", *(["  transparencyhint 1"] if clear else []),
-           f"  bitmap {bitmap}", *(f"  {word} {v:g}" for word, v in zip(("period", "tightness", "displacement"), part.sway if swings else ())), *more, f"  verts {len(keys)}", *("    " + " ".join(f"{v:.5f}" for v in spot) for spot, _ in keys),
-           f"  tverts {len(laid)}", *(f"    {row} 0" for row in laid),
+           f"  bitmap {bitmap}", *(f"  {word} {v:g}" for word, v in zip(("period", "tightness", "displacement"), part.sway if swings else ())), *more, f"  verts {len(keys)}", *(" " + " ".join(brief(v) for v in spot) for spot, _ in keys),
+           f"  tverts {len(laid)}", *(f" {row} 0" for row in laid),
            *([f"  weights {len(moves)}", *(moves[n] for n in range(len(moves)))] if moves else []),
-           *([f"  constraints {len(swings)}", *(f"    {swings[n] * 255:.0f}" for n in range(len(swings)))] if swings else [])]
+           *([f"  constraints {len(swings)}", *(f" {swings[n] * 255:.0f}" for n in range(len(swings)))] if swings else [])]
     faces = [(tuple(corner[c] for c in f), g, tuple(picture[c] for c in f)) for f, g in zip(part.faces, smooth(part)) if len({corner[c] for c in f}) == 3]
-    return "\n".join([*out, f"  faces {len(faces)}", *("    {} {} {}  {}  {} {} {}  1".format(*a, g, *t) for a, g, t in faces), "endnode"])
+    return "\n".join([*out, f"  faces {len(faces)}", *(" {} {} {} {} {} {} {} 1".format(*a, g, *t) for a, g, t in faces), "endnode"])
 
 
 def dummy(name, parent, spot):
