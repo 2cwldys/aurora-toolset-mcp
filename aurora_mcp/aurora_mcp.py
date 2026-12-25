@@ -48,7 +48,7 @@ import monsters
 import palette
 import people
 import plans
-from jobs import ENDINGS, Jobs, listed, ready
+from jobs import COMPASS, ENDINGS, Jobs, listed, ready
 from land import Land
 from module_check import load_gff, objects_in
 import popups
@@ -83,7 +83,7 @@ DATA = HERE / "agent_data"
 tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
-Topic = Literal["start", "windows", "terrain", "areas", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module",
+Topic = Literal["start", "windows", "terrain", "areas", "caves", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module",
                 "conversations", "custom_content", "tilesets", "haks", "things", "models", "sounds", "scripts", "nwscript", "events", "recipes"]
 GUIDES = get_args(Topic)
 Point = tuple[int, int]
@@ -491,30 +491,41 @@ def place(area: str, things: list[Thing]):
 
 
 class Ground(TypedDict):
-    do: Literal["paint", "raise", "lower", "level", "path", "erase", "remove", "clear", "look"]
+    do: Literal["paint", "raise", "lower", "level", "path", "erase", "remove", "clear", "look", "rooms", "mood", "light"]
     what: NotRequired[str]  # paint: a terrain such as "Water". path: what crosses tiles, such as "Road", "Stream", "Corridor".
     # look: what the tiles should show, a word from describe_tiles such as "trees" or "rocks"; "varied" for no repeats, "bare" for nothing
+    # rooms: "a crypt with six chambers, one large". mood: "dark, blue mist". light: "torchlight", "dim blue", "none"
     share: NotRequired[float]  # look: only this part of the tiles, such as 0.3, so that it looks grown and not planted
-    box: NotRequired[list[int]]  # paint, raise, lower, level, clear, look: [x1, y1, x2, y2], the CORNERS of the grid from x1 to x2 and y1 to y2
+    box: NotRequired[list[int]]  # paint, raise, lower, level, clear, look, light, rooms: [x1, y1, x2, y2], the CORNERS of the grid from x1 to x2 and y1 to y2
     corners: NotRequired[list[list[int]]]  # or single corners [[x, y], ...]
     height: NotRequired[int]  # raise, lower: how many levels, 1 if left out. level: the height, or the usual one there if left out
     tiles: NotRequired[list[list[int]]]  # path: TILES to pass, at least start and end; the way between is found.
     # erase: tiles whose roads, streams or walls go. remove: one tile of each building or feature that goes
+    room: NotRequired[int | list[int]]  # clear, look, light: all tiles of a room, by its number in a step "rooms" of the same call, or by one of its tiles
 
 
 @tool
 def shape_terrain(area: str, steps: list[Ground], plan_only: bool = False):
-    """QUICKEST way to shape the ground: water, trees and other terrain, hills and cliffs, flat building ground, roads, streams, walls, corridors. All of it is
-    checked against the tileset's own tiles first: if something is impossible nothing is changed, and the answer says where and why. plan_only shows the result
-    as a map and a picture without changing anything: look at it before you build something larger. Heights are levels from 0, each a steep step. A path finds
-    its own way, and climbs slopes where the tileset has a ramp for it, so a road from low to high ground makes a hill walkable. The toolset strews rocks,
-    bushes and trees at random: clear gives tiles their plainest look, to empty the floor for building; look chooses what they show.
-    Example: [{"do": "raise", "box": [6, 4, 9, 7]}, {"do": "path", "what": "Road", "tiles": [[0, 2], [7, 5]]}]"""
+    """QUICKEST way to shape the ground: water, trees and other terrain, hills and cliffs, flat building ground, roads, streams, walls, whole caves and houses. All of
+    it is checked against the tileset's own tiles first: if something is impossible nothing is changed, and the answer says where and why. plan_only shows the
+    result as a map and a picture without changing anything: look at it before you build something larger. Heights are levels from 0, each a steep step. A path
+    finds its own way, and climbs slopes where the tileset has a ramp for it, so a road from low to high ground makes a hill walkable. rooms plans chambers,
+    passages, doors and stairs from words, mood and light the light, as in new_area. The toolset strews rocks, bushes and trees at random: clear gives tiles their
+    plainest look, look chooses what they show.
+    Example: [{"do": "raise", "box": [6, 4, 9, 7]}, {"do": "path", "what": "Road", "tiles": [[0, 2], [7, 5]]}]
+
+    rooms: {"do": "rooms", "what": "a cave with five chambers, one large, a small pool, stairs down in the north", "box": [0, 0, 16, 16]}. Without a box it is the whole
+    area. It names each room with its number, its middle in meters and the rooms next to it. Words: number and size of rooms, bedroom, kitchen, library, jail, taproom;
+    lake, chasm, pit, lava, a bridge, tracks, ledges (Underdark); maze, in a row, loops; entrance in the south, stairs up; "over a chasm" for islands with bridges; "plan 2" for another one.
+    mood: {"do": "mood", "what": "stormy night"}, or "like Old Cave" (an area of this module or of the game's own). light: {"do": "light", "what": "red glow", "room": 3}, a
+    color, dim or bright, torchlight, lava, mushrooms, moonlight, none; for a box, tiles, or everywhere.
+    look: what is "ramp" gives a slope the look that can be walked up, if it has one.
+    clear, look and light without a place are for the whole area."""
     work = jobs()
     text = "\n".join(work.shape(area, steps, plan_only))
     if plan_only:
         goal, looks = work.planned
-        return [text, picture(tilesense.draw(goal.as_tiles(looks), goal.set, goal.width, goal.height, room=1000))]
+        return [text, picture(tilesense.draw(goal.finished().as_tiles(looks), goal.set, goal.width, goal.height, room=1000))]
     return shown(text)
 
 
@@ -611,10 +622,15 @@ def color_chart(what: Literal["skin", "hair", "cloth", "leather", "tattoo", "met
 
 
 @tool
-def new_area(name: str, tileset: str, width: int, height: int):
-    """Make a new area with the size the user wants, in tiles of 10 m (2 to 32), and save it. tileset as in the wizard, such as
-    "Rural", "Forest", "City Exterior", "City Interior", "Crypt", "Mines and Caverns". A wrong one lists them all."""
-    return shown("Made and saved: " + jobs().new_area(name, tileset, width, height))
+def new_area(name: str, tileset: str = "", width: int = 0, height: int = 0, rooms: str = "", mood: str = "", inside_of: str = ""):
+    """Make a new area and save it. tileset as in the wizard, such as "Rural", "City Exterior", "City Interior", "Mines and Caverns" (a wrong one lists them all),
+    width and height in tiles of 10 m (2 to 32), as the user wants. rooms plans a cave, crypt, castle or house: "a cave with five chambers, one large, a lake with a
+    bridge, stairs down". mood gives light, fog, weather, music and sounds: "dark, blue mist, dripping water".
+    inside_of makes what lies behind a door, a cave mouth or stairs, linked both ways: "millbrook > Cave at 3, 4", "old_mine > Stairs Down". Tileset, size, rooms and
+    mood then come by themselves: give only what shall be different."""
+    if tileset and (rooms or mood or inside_of):
+        tileset = tileset_by(tileset).file
+    return shown("\n".join(jobs().begin(name, tileset, width, height, rooms, mood, inside_of)[1]))
 
 
 @tool
@@ -1671,29 +1687,6 @@ def table_for(hak, table):
     return hakbox.read_table(table, haks)[0]
 
 
-class Part(TypedDict):
-    what: NotRequired[str]  # a ready-made shape in words, such as "round oak table" or "candle", or for from/to "iron rod", "oak board"
-    size: NotRequired[list[float]]  # [wide, deep, high] in meters
-    at: NotRequired[list[float]]  # [x, y, z] of the middle of its base in meters: x to the right, y to the back, z up
-    turn: NotRequired[float | list[float]]  # degrees around the upright axis, or [x, y, z]
-    on: NotRequired[int | str]  # it stands on that part: its number, beginning with 1, or its name; at then counts from there
-    material: NotRequired[str]
-    pattern: NotRequired[str]
-    trim: NotRequired[str]  # the material of bands, frames and fittings
-    says: NotRequired[str]  # what is written on it
-    name: NotRequired[str]
-    repeat: NotRequired[int]  # so many in a row, each a step [x, y, z] further
-    step: NotRequired[list[float]]
-    around: NotRequired[int]  # so many in a circle of this radius
-    radius: NotRequired[float]
-    mirror: NotRequired[Literal["x", "y"]]
-    # a bar from one spot to another:
-    thick: NotRequired[float]
-    # or a shape of your own: a flat outline seen from the front, or a profile turned around the middle
-    outline: NotRequired[list[list[float]]]  # [[x, z], ...]
-    profile: NotRequired[list[list[float]]]  # [[radius, z], ...] from below to above
-
-
 dry = None  # {file: bytes} of what would be written, while something is only tried
 
 
@@ -2002,7 +1995,7 @@ def crafted(lines, name, hak, parts=None, **look):
 @tool
 def make_thing(what: str, name: str = "", area: str = "", x: float | None = None, y: float | None = None, next_to: str = "", size: list[float] | None = None,
                material: str = "", pattern: str = "", trim: str = "", use: Literal["", "static", "usable", "container"] = "", solid: bool | None = None,
-               parts: list[Part] | None = None, hak: str = "my_things"):
+               parts: list[dict[str, Any]] | None = None, hak: str = "my_things"):
     """QUICKEST way to a new placeable, weapon, shield or piece of clothing with a look of its own, from a plain sentence: "a box of black metal with an X lattice", "a
     mossy stone altar with glowing blue runes, 2 m wide", "an oak table with two candles and a book on it", "a gravestone that says 'Here lies Bob'", "a black
     battleaxe with gold trim and a purplish red glow", "black full plate with gold trim". Everything it needs comes by itself, and it goes into your own hak, the open module and its palette. area with x
@@ -2142,7 +2135,7 @@ def on_page(words, yes, scene):
 page = browser.Browser(DATA / "stage", on_page)
 recipes = browser.Recipes(DATA / "stage" / "shown.json")
 FOR_HAK = ("make_placeable", "make_item", "make_armor", "make_monster", "change_tileset", "build_into")  # they write into a hak, and the module needs it afterwards
-TRIED = (*FOR_HAK, "change_armor", "edit_blueprint")
+TRIED = (*FOR_HAK, "change_armor", "edit_blueprint", "new_area")
 LINES = r"[\n;]+"
 
 
@@ -2201,9 +2194,10 @@ def there_already(line, on):
     return ("mdl", said, "") if re.fullmatch(r"\w{1,16}", said) and on.pictures.find(f"{said}.mdl") else None
 
 
-def seen_area(area, tileset, size, steps, things, number=0):
-    """-> (the scene, its title, [what to say], [what makes it]). number: of a plan that goes on"""
-    plan, does, text = plans.Plan(own_files(), module_haks(), tileset_named), [], []
+def seen_area(area, tileset, size, steps, things, number=0, begun=None):
+    """-> (the scene, its title, [what to say], [what makes it]). number: of a plan that goes on. begun: what new_area is called with"""
+    plan, does, text, stands, down = plans.Plan(own_files(), module_haks(), tileset_named), [], [], None, 38
+    area, _, seen = (part.strip() for part in area.partition(">"))  # what a player there sees
     if number:
         does = [step for step in (recipes.get(number) or {}).get("steps", ()) if step[0] in ("new_area", "shape_terrain", "place")]
         if not does:
@@ -2212,6 +2206,12 @@ def seen_area(area, tileset, size, steps, things, number=0):
         plan.notes, title = [], does[0][1].get("area") or does[0][1]["name"]
         area = plan.area(title)
         title = plan.shown(area)
+    elif begun:
+        if begun.get("tileset"):
+            begun["tileset"] = tileset_by(begun["tileset"]).file
+        area, text = plan.begin(**begun)
+        title, text = begun["name"], [re.sub("^(OK, made and saved|Made and saved): ", "Shown: ", line) for line in text]
+        does.append(["new_area", begun])
     elif tileset or size:
         if not tileset or not size or len(size) != 2:
             raise ToolError("A new area needs tileset and size [wide, high] in tiles. For one that is there give only area.")
@@ -2236,8 +2236,15 @@ def seen_area(area, tileset, size, steps, things, number=0):
     if any(note.startswith("NOT POSSIBLE") for note in plan.notes):
         remarks.append(f"All else is in the plan. Give only those again, elsewhere: preview(number={recipes.next()}, things=[...]).")
     on = stage_for(own=files)
+    if seen:
+        if spot := re.fullmatch(r"([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*(.+))?", seen):
+            x, y = float(spot[1]), float(spot[2])
+            stands = walk.Walk(files[f"{area}.are"], found, module_haks()).look_out(x, y, plan.bearing(area, "creature", spot[3], (x, y)) if spot[3] else None)
+        else:
+            stands, down = plan.look_at(area, seen), 24  # flatter, to see its roof
+        text.append(f"As a player sees it who stands at {stands[0]:g}, {stands[1]:g} and looks {list(COMPASS)[round(stands[3] / 45) % 8]}")
     more = {"number": recipes.next(), "person": on.person()} if does else {}
-    return on.area(area, title, are, git, found, state="preview" if does else "saved", **more), title, [*text, *plan.notes, *remarks], does
+    return on.area(area, title, are, git, found, stands, down, state="preview" if does else "saved", **more), title, [*text, *plan.notes, *remarks], does
 
 
 def seen_tool(name, values):
@@ -2311,11 +2318,13 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
     what: the sentence for make_person or make_thing, with name as there; each line is one of them, side by side. Or the name of anything there is: creature,
     placeable, item, door, model, area, tileset, or building of tileset.
     area with steps as in shape_terrain and things as in place: a plan. A new area: tileset and size [wide, high] in tiles as well, area is its name. number: go on with
-    that plan, and give only what is new.
-    tool with values: what make_placeable, make_item, make_armor, make_monster, change_armor, edit_blueprint, change_tileset or build_into would make.
+    that plan, and give only what is new. area "NAME > DOOR" or "NAME > x, y, north" (meters): what a player sees there.
+    tool with values: what new_area, make_placeable, make_item, make_armor, make_monster, change_armor, edit_blueprint, change_tileset or build_into would make.
     wait: up to so many seconds for the user's answer on the page, if they want to see it first."""
     does, text, lines = [], [], [line.strip() for line in re.split(LINES, what) if line.strip()]
-    if steps or things or size or number or area and not lines and not tool:
+    if tool == "new_area":
+        scene, title, text, does = seen_area("", "", None, None, None, begun=called_so(tool, values or {}))
+    elif steps or things or size or number or area and not lines and not tool:
         scene, title, text, does = seen_area(area, tileset, size, steps, things, number)
     elif tool:
         scene, title, text = seen_tool(tool, values or {})

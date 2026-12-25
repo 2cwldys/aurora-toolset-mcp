@@ -823,6 +823,22 @@ class Tools(Tried):
         self.recipes.add(5, "scene-5", "A box", [["make_thing", {"what": "a box"}]])
         self.assertIn("Preview 5 is no plan", self.call("preview", number=5, things=[{"what": "Hut", "x": 1, "y": 1}])[1])
 
+    def test_a_new_area_from_words_is_shown_first(self):
+        found, scenes_ = hills(), []
+        stage_ = mock.Mock(area=lambda *args, **more: scenes_.append((args, more)) or "scene-1", person=lambda: "models/p.glb")
+        values = {"name": "Goblin Camp", "tileset": "thill", "width": 4, "height": 4}
+        with mock.patch.multiple(aurora_mcp, tileset_named=lambda name: found, tileset_by=lambda name: found, stage_for=lambda **_: stage_, module_haks=lambda: [], own_files=dict):
+            error, text, _ = self.call("preview", tool="new_area", values=values)
+            self.assertFalse(error, text)
+            self.assertIn("Shown: goblincamp (Goblin Camp), Hills, 4 x 4 tiles", text)
+            self.assertIn("make_it(1) makes it", text)
+            self.assertEqual(scenes_[0][0][:2], ("goblincamp", "Goblin Camp"))
+            self.assertIn("Field required", self.call("preview", tool="new_area", values={"tileset": "thill"})[1])
+            made = []
+            with mock.patch.object(aurora_mcp, "new_area", lambda **what: made.append(what) or "Made and saved"):
+                self.assertEqual(self.call("make_it", number=1)[1], "Made and saved")
+        self.assertEqual([{key: value for key, value in what.items() if value} for what in made], [values])
+
     def test_what_the_user_says_on_the_page_reaches_the_agent(self):
         self.recipes.add(2, "box-1", "Black Box", [])
         with mock.patch.object(aurora_mcp.inbox, "leave") as left:

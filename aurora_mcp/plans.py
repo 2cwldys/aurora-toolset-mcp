@@ -8,9 +8,10 @@ import zlib
 from nwn import gff
 from nwn.types import FileMagic
 
+import moods
 import palette
 import tilebook
-from jobs import ENDINGS, LOOKS, Jobs, names_of  # noqa: F401
+from jobs import ENDINGS, LOOKS, Jobs, names_of, spot_of  # noqa: F401
 from land import shape
 from module_check import ModuleCheck, load_gff
 from scenes import sized
@@ -95,13 +96,15 @@ class Plan(Jobs):
         code = re.sub(r"\W", "", palette.plain(name).lower())[:16] or "planned"
         if code in self.drv.areas():
             raise ValueError(f"There is an area {code} already. Give another name, or leave tileset and size out to change that one.")
-        deal = random.Random(zlib.crc32(code.encode()))  # the toolset deals the looks of plain ground by chance, too
+        deal, under = random.Random(zlib.crc32(code.encode())), found.interior or "underdark" in found.title.lower()  # the toolset deals the looks of plain ground by chance, too
         root = gff.Struct(NOBODY, Name=gff.CExoLocString(NOBODY, {next(iter(_english())): name}), Tag=gff.CExoString(name), Tileset=gff.ResRef(found.file), Width=gff.Int(width), Height=gff.Int(height),
-                          Tile_List=gff.List([self.tile(found, *deal.choice(looks)) for _ in range(width * height)]), DayNightCycle=gff.Byte(0 if found.interior else 1), IsNight=gff.Byte(0),
-                          **{key: gff.Dword(value) for key, value in (("SunAmbientColor", 0x3C3C3C if found.interior else 0x643232), ("SunDiffuseColor", 0xAAAAAA if found.interior else 0xFFFFFF),
+                          Tile_List=gff.List([self.tile(found, *deal.choice(looks)) for _ in range(width * height)]), DayNightCycle=gff.Byte(0 if under else 1), IsNight=gff.Byte(0),
+                          Flags=gff.Dword(1 if found.interior else 6 if under else 4),  # 1 inside, 2 below ground, 4 natural
+                          **{key: gff.Dword(value) for key, value in (("SunAmbientColor", 0x3C3C3C if under else 0x643232), ("SunDiffuseColor", 0xAAAAAA if under else 0xFFFFFF),
                                                                       ("MoonAmbientColor", 0), ("MoonDiffuseColor", 0xC86464))})
         self.kept(f"{code}.are", root, FileMagic(b"ARE "))
         self.kept(f"{code}.git", gff.Struct(NOBODY, **{key: gff.List() for key in LISTS.values()}), FileMagic(b"GIT "))
+        self.made_as = f"{code} ({name}), {found.title}, {width} x {height} tiles"
         return code
 
     @staticmethod
@@ -125,6 +128,37 @@ class Plan(Jobs):
         if not plan_only:
             self.lay(area, *self.planned)
         return ["OK, as planned.", *said[1:-1]]
+
+    def furnish(self, area, things):
+        return self.place(area, things)[0]
+
+    def hang_doors(self, area, wanted, saving=None):
+        slots = [(blueprint, slot) for blueprint, those in self.open_doorways(area, wanted).items() for slot in those]
+        self.place(area, [{"kind": "door", "what": blueprint, "x": slot["x"], "y": slot["y"]} for blueprint, slot in slots])
+        if saving:
+            saving()
+        return [f"Doors: in {len(slots)} doorways"] if slots else []
+
+    def atmosphere(self, area, goal):
+        """Light and sounds, written as the toolset would save them"""
+        root, kind = load_gff(self.drv.check.kept[f"{area}.are"])
+        lights = dict(goal.lights)
+        if goal.mood:
+            mood = self.mood_of(area, goal)
+            if mood.chosen is not None and not mood.outside:
+                lights = moods.scatter(mood.chosen, goal.tiles(), area, self.haks()) | self.whole(area, mood.dealt) | lights
+                root["LightingScheme"] = gff.Byte(mood.chosen)
+            for name, value in mood.fields.items():
+                root[name] = gff.Float(value) if name == "FogClipDist" else gff.Dword(value) if name.endswith(("Color", "ShadowOpacity")) else gff.Int(value) if name.startswith("Chance") or name == "WindPower" else gff.Byte(value)
+            things, its = load_gff(self.drv.check.kept[f"{area}.git"])
+            things["AreaProperties"] = gff.Struct(100, **{**dict(things.get("AreaProperties", {})), **{name: gff.Int(row) for name, row in mood.sounds.items()}})
+            self.kept(f"{area}.git", things, its)
+        for (x, y), lit in lights.items():
+            tile = root["Tile_List"][y * int(root["Width"]) + x]
+            for part, row in zip(("MainLight1", "MainLight2", "SrcLight1", "SrcLight2"), lit):
+                tile[f"Tile_{part}"] = gff.Byte(row)
+        self.kept(f"{area}.are", root, kind)
+        return [f"Lights of {len(lights)} tiles, {sum(any(lit[:2]) for lit in lights.values())} of them lit"] if lights else []
 
     def build(self, area, land, entry, x, y, turns):
         land.put(entry["group"], x, y, turns)
@@ -192,11 +226,25 @@ class Plan(Jobs):
                 self.notes.append(f"NOT POSSIBLE, thing {number}, {thing.get('what')}: {' '.join(str(err).replace('Nothing was placed.', ' ').split())}")
         return out, good
 
+    def renamed(self, area, thing, tag):
+        root, file = load_gff(self.drv.check.kept[f"{area}.git"])
+        next(door for door in root["Door List"] if math.dist(spot_of(door), spot_of(thing)) < 0.01)["Tag"] = gff.CExoString(tag)
+        self.kept(f"{area}.git", root, file)
+
+    def link(self, area, tag, to_area, to_tag, door=None):
+        if door:
+            self.renamed(area, door, tag)
+        for here, mine, its in ((area, tag, to_tag), (to_area, to_tag, tag)):
+            root, file = load_gff(self.drv.check.kept[f"{here}.git"])
+            door = next(one for one in root["Door List"] if str(one["Tag"]) == mine)
+            door["LinkedTo"], door["LinkedToFlags"] = gff.CExoString(its), gff.Byte(1)
+            self.kept(f"{here}.git", root, file)
+
     def follow(self, steps):
         """Does once more what a preview has done: [[tool, what it is called with]]"""
         for name, given in steps:
             if name == "new_area":
-                self.new_area(given["name"], given["tileset"], given["width"], given["height"])
+                self.begin(**given)
             elif name == "shape_terrain":
                 self.shape(given["area"], given["steps"])
             else:

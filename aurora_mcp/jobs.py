@@ -1,6 +1,7 @@
 """Whole jobs in one call: the steps between are always the same, so no model has to think about each of them.
 
 Every step still goes through Driver.act, so the stop key, the log and the questions of the toolset work as always."""
+import collections
 import difflib
 import functools
 import json
@@ -18,9 +19,12 @@ import creatures
 import faces
 import gameplay
 import hakbox
+import insides
 import levels
 import modeltext
+import moods
 import palette
+import rooms
 import stage
 import tilebook
 import tilesense
@@ -32,7 +36,7 @@ from module_check import LISTS, load_gff, objects_in
 from palette import FILES
 from popups import STUMBLED, describe
 from scenes import adjusted
-from terrain import TILE, buildings, door_slots, doors_near, found_file
+from terrain import TILE, buildings, door_slots, doors_near, found_file, turned_by
 
 # kind: (icon above the palette, folder in the module's list)
 KINDS = {"creature": ("tbCreatures", "Creatures"), "door": ("tbDoors", "Doors"), "item": ("tbItems", "Items"),
@@ -41,6 +45,7 @@ KINDS = {"creature": ("tbCreatures", "Creatures"), "door": ("tbDoors", "Doors"),
 
 
 COMPASS = {"north": 0, "northwest": 45, "west": 90, "southwest": 135, "south": 180, "southeast": 225, "east": 270, "northeast": 315}  # degrees as the toolset counts them
+CAME = "Doors came along: "
 LOOKS = {"scale": "eScale", **{f"{word} {axis}": f"e{word.capitalize()}{axis.upper()}" for word in ("rotation", "translation") for axis in "xyz"}}
 NOT_STILL = "{}: not static any more, for the game can't scale or tilt static scenery"
 SPOT = {"x": "ePositionX", "y": "ePositionY", "z": "ePositionZ", "facing": "eBearing", **LOOKS}  # what its window Adjust Location has
@@ -839,10 +844,10 @@ class Jobs:
                 done[n] = self.place_one(area, things[n])
             self.saved()
         if doors is not None and not any(thing.get("kind") == "door" for thing in things):
-            for tag, x, y in self.objects(area, "door"):
-                if (tag, x, y) not in doors:
-                    self.notes.append(f"A door came with it at ({x:g}, {y:g}) m, with the tag {tag}. All of this kind get that tag: before linking it, "
-                                      f"give it one of its own with set_properties {area + ' > ' + tag!r}.")
+            if came := [one for one in self.objects(area, "door") if one not in doors]:
+                tag, x, y = came[0]
+                self.notes.append(f"{CAME}{', '.join(f'{tag} at ({x:g}, {y:g}) m' for tag, x, y in came)}. What lies behind one: new_area(inside_of={f'{area} > {tag} at {x:g}, {y:g}'!r}). "
+                                  f"To link one to an area that is there, first give it a tag of its own: set_properties {area + ' > ' + tag!r}")
         return [f"{check() or 'NOT FOUND in the saved module, look at it'}: {text}" for text, check in done] + self.notes
 
     def place_one(self, area, thing):
@@ -877,7 +882,7 @@ class Jobs:
                                  + self.fitting(land, group, x, y)
                                  + (' With "prepare": true the ground there would be raised or painted for it first.'
                                     if not thing.get("prepare") and self.ready_for(land, group, int(x), int(y), turns) else ""))
-            follows = land.group_problem(group, int(x), int(y), turns, exact=True)
+            follows = "" if thing.get("first") else land.group_problem(group, int(x), int(y), turns, exact=True)
             name = self.build(area, land, entry, int(x), int(y), turns)
             return f"{name} at tile ({x:g}, {y:g})" + (f", turned {turns}x" if turns else "") + (
                 f". The ground there changed for it: {follows}" if follows else "") + before, lambda: any(
@@ -892,9 +897,7 @@ class Jobs:
         spots = [(x + dx, y + dy, self.on_ground(area, x, y)) for dx, dy in near]
         if kind == "door":
             slot = self.free_slot(area, x, y)
-            x, y, way = slot["x"], slot["y"], math.radians(slot["facing"] - 90)
-            # a step before the door: in some doorways the toolset finds no ground to stand on, and then it places nothing
-            spots = [(x + step * math.cos(way), y + step * math.sin(way), slot["z"]) for step in (0.7, 0, -0.7)]
+            x, y, spots = slot["x"], slot["y"], into_doorway(slot)
         if kind == "creature":
             ground = self.ground(area)
             if not (spot := ground.nearest(x, y)):
@@ -1152,8 +1155,242 @@ class Jobs:
     def shape(self, area, steps, plan_only=False):
         """Change ground, heights and roads as planned. All of it is checked against the tileset before the first click."""
         area = self.area(area)
-        goal = self.land(area)
-        return self.shape_as(area, goal, goal.plan(steps), plan_only)
+        goal = self.shaped = self.land(area)
+        notes = goal.plan(steps)
+        first, later = ([thing for thing in goal.extras if bool(thing.get("first")) == early] for early in (True, False))
+        placed = self.furnish(area, first) if first and not plan_only and not goal.missing() else []  # chambers whose ground no brush can paint
+        said = self.shape_as(area, goal, notes, plan_only) + placed
+        if goal.mood:
+            said.append(f"Mood: {'; '.join(self.mood_of(area, goal).told)}")
+        if not plan_only and said[0].startswith(("OK", "The ground is")):
+            if later:
+                said += self.furnish(area, later)
+            air = []
+            if goal.doors:
+                said += self.hang_doors(area, goal.doors, (lambda: air.extend(self.atmosphere(area, goal))) if goal.mood or goal.lights else None)
+            elif goal.mood or goal.lights:
+                air = self.atmosphere(area, goal)
+            said += air
+            if goal.rooms:
+                said.append(self.on_foot(area, goal.rooms))
+        return said
+
+    def on_foot(self, area, rooms):
+        """Whether one can walk to each room of the saved area"""
+        tiles, wide, deep = tilesense.tiles_of(self.drv.check.files()[f"{area}.are"], self.tileset(area))
+        lost = tilesense.cut_off(tiles, self.tileset(area), wide, deep, rooms)
+        return f"NOBODY CAN WALK to {'room' if len(lost) == 1 else 'rooms'} {', '.join(map(str, lost))}. Look at it" if lost else "Every room can be reached on foot."
+
+    def open_doorways(self, area, wanted):
+        """Places for a door without one, in these tiles: {blueprint: [slot]}. A doorway belongs to the tiles on both sides: the more special door counts"""
+        slots = doors_near(door_slots(self.drv.check.files()[f"{area}.are"], self.tileset(area)), self.drv.check.fields(f"{area}.git", "Door List"))
+        usual, places, out = max(sorted(set(wanted.values())), key=list(wanted.values()).count, default=None), {}, {}
+        for slot in slots:
+            place, door = (round(slot["x"]), round(slot["y"])), wanted.get(tuple(slot["tile"]))
+            door = door and self.door_for(slot, door)
+            if door and not slot["door"] and (place not in places or places[place][0] == usual):
+                places[place] = door, slot
+        for door, slot in places.values():
+            out.setdefault(door, []).append(slot)
+        return out
+
+    def door_for(self, slot, usual):
+        """The blueprint of the door for a doorway: some are made for one door only"""
+        rows = moods.table("doortypes", tuple(self.haks())) if slot["type"] else []
+        own = rows[slot["type"]].get("TemplateResRef") if slot["type"] < len(rows) else None
+        return own.lower() if own and own != "****" else usual
+
+    def hang_doors(self, area, wanted, saving=None):
+        """Puts a door into each free doorway of these tiles, all of one kind in one go. wanted: {tile: blueprint}. saving: what else is to be done before
+        the area is saved, and saves it"""
+        first = todo = self.open_doorways(area, wanted)
+        for step in range(3):
+            for blueprint, slots in todo.items():
+                self.click(area, functools.partial(self.choose_blueprint, "door", blueprint), [dict(zip("xyz", into_doorway(slot)[step])) for slot in slots], mode="meters", keep_active=True)
+                self.waiting()
+            if not todo and not saving:
+                break
+            (saving or self.saved)()
+            saving, todo = None, self.open_doorways(area, wanted)
+        many, left = sum(map(len, first.values())), sum(map(len, todo.values()))
+        return [f"Doors: {many - left} hang in {many} doorways ({', '.join(sorted(first))})" + ("" if not left else f". NOT in {[(slot['x'], slot['y']) for slots in todo.values() for slot in slots]}")] if many else []
+
+    def mood_of(self, area, goal):
+        """What the words of a plan make of this area: a Mood, with the lights of its tiles dealt"""
+        are, outside = self.drv.check.fields(f"{area}.are"), not goal.set.interior and not int(self.drv.check.fields(f"{area}.are", "Flags") or 0) & 3
+        words = " ".join(goal.mood.split())
+        if name := re.fullmatch(r"(?:the mood |the light |light |mood )?(?:like|as in|of) (.+)", words, re.I):
+            mood = self.mood_like(goal.set, name[1])
+        else:
+            mood = moods.mood(words, outside, are, self.haks(), goal.place)
+        mood.dealt, mood.outside = {}, outside
+        if mood.lights and not outside:
+            mood.dealt = moods.deal(mood.lights, goal.tiles(), f"{area}{words}", [tiles for _, tiles in sorted((goal.rooms or rooms.found(goal)).items())])
+        return mood
+
+    def mood_like(self, tileset, name):
+        """The mood of another area of this module, or of one in the game's own modules"""
+        if (known := whereto.area_called(name, {a: self.shown(a) for a in self.drv.areas()})) is not None:
+            return moods.like(load_gff(self.drv.check.files()[f"{known}.are"])[0], load_gff(self.drv.check.files()[f"{known}.git"])[0], self.shown(known), self.haks())
+        every = [tileset.file, *(n for n in tilebook.originals() if n != tileset.file)]
+        said = name.strip().lower()
+        if not (hits := [a for file in every for a in tilebook.original(file) if said in (a["name"].lower(), a["file"])] or [a for file in every for a in tilebook.original(file) if len(said) > 3 and said in a["name"].lower()]):
+            near = difflib.get_close_matches(name.lower(), [a["name"].lower() for a in tilebook.original(tileset.file)], 8, 0.4) or sorted({a["name"].lower() for a in tilebook.original(tileset.file)})[:12]
+            raise ValueError(f"No area {name!r} in this module or in the game's own ones. Original ones with this tileset: {', '.join(near)}")
+        are, git = tilebook.parts(hits[0])
+        return moods.like(load_gff(are)[0], load_gff(git)[0] if git else None, f"{hits[0]['name']} ({hits[0]['module'].stem})", self.haks())
+
+    def atmosphere(self, area, goal):
+        """Light, fog, weather, sky, sounds and the lights of tiles, in the toolset's own windows -> [what the saved area says about it]"""
+        wanted, out = dict(goal.lights), []
+        if goal.mood:
+            mood = self.mood_of(area, goal)
+            wanted = self.whole(area, mood.dealt) | wanted
+            self.mood_window(area, mood)
+        if wanted:
+            out += self.light_up(area, wanted, bool(goal.mood))
+        else:
+            self.saved()
+        if goal.mood:
+            are = self.drv.check.fields(f"{area}.are")
+            if left := [f"{field} is {are.get(field)}, not {value}" for field, value in self.settable(are, mood.fields).items() if are.get(field) is not None and abs(float(are[field]) - float(value)) > 0.01]:
+                out.append(f"NOT set as wished: {'; '.join(left)}")
+        return out or ["Light and sounds are saved."]
+
+    def boxes(self, area):
+        """The tiles of the rectangle that each building and ready-made room takes up, also those it leaves as they are"""
+        groups, out = self.tileset(area).groups, []
+        for one in self.standing(area):
+            its = groups[one["group"]]
+            out.append([(one["tile"][0] + dx, one["tile"][1] + dy) for x in range(its["columns"]) for y in range(its["rows"]) for dx, dy in [turned_by(x, y, one["turns"])]])
+        return out
+
+    def whole(self, area, lights):
+        """The same, with one light for all of each building and ready-made room"""
+        out = dict(lights)
+        for tiles in self.boxes(area) if lights else ():
+            if lit := collections.Counter(out[tile] for tile in tiles if tile in out).most_common(1):
+                out |= dict.fromkeys(tiles, lit[0][0])
+        return out
+
+    @staticmethod
+    def settable(are, fields):
+        """Those of these fields that the window lets one change: at eternal night there is no sun, and in a house no weather"""
+        always = None if fields.get("DayNightCycle", are.get("DayNightCycle")) else "Moon" if fields.get("IsNight", are.get("IsNight")) else "Sun"
+        inside = int(are.get("Flags") or 0) & 1
+        return {name: value for name, value in fields.items() if not (always and name.startswith(("Sun", "Moon")) and not name.startswith(always)) and not (inside and name in ("WindPower", "ChanceSnow", "ChanceRain", "ChanceLightning"))}
+
+    def mood_window(self, area, mood):
+        """Sets a mood in the properties of the area: the light scheme, what is different from it, and the sounds"""
+        haks, are = self.haks(), self.drv.check.fields(f"{area}.are")
+        self.drv.show_area(area)
+        self.do("menu", command="area properties")
+        self.opened()
+        try:
+            start = dict(are)
+            if mood.chosen is not None:  # it deals lights to all tiles, which costs no time
+                self.do("tab", tab="Visual")
+                row = moods.table("environment", tuple(haks))[mood.chosen]
+                self.do("cell", row=palette.text_of(int(row["STRREF"])))
+                start |= moods.scheme(mood.chosen, haks)
+            changed = {name: value for name, value in self.settable(are, {**are, **mood.fields}).items() if name in ("DayNightCycle", "IsNight", *moods.WINDOW) and value != start.get(name)}
+            values = {}
+            if changed.keys() & {"DayNightCycle", "IsNight"}:
+                goal = {**start, **changed}
+                values["rbDayNightCycle" if goal["DayNightCycle"] else "rbAlwaysNight" if goal["IsNight"] else "rbAlwaysDay"] = "True"
+            for name, value in changed.items():
+                if part := moods.WINDOW.get(name):
+                    values[part] = moods.shown(int(value)) if part.startswith("p") else str(bool(value)) if part.startswith("xb") else f"{float(value):g}"
+            if values:
+                self.environment(values)
+            if mood.sounds:
+                self.do("tab", tab="Audio")
+                for name, row in mood.sounds.items():
+                    self.do("field", id=moods.AUDIO[name], value=str(row))
+            self.waiting()
+        except (ValueError, RuntimeError):
+            self.back_out("TdlgAreaProperties")
+            raise
+        self.do("button", text="OK")
+        self.waiting()
+
+    def sky(self, left):
+        """Of the settings of an area those that lie behind other windows: its light scheme, and all of Customize Environment. Takes them out of left -> what was set"""
+        done = []
+        if name := next((name for name in left if plain(name) in ("lightscheme", "lightingscheme")), None):  # before the others, for it sets all of them
+            self.do("tab", tab="Visual")
+            self.do("cell", row=str(left[name]))
+            done.append(f"{name} = {left.pop(name)}")
+        behind = {name: found for name, value in left.items() if (found := moods.control(name, value))}
+        if behind:
+            self.environment(dict(behind.values()))
+            done += [f"{name} = {left.pop(name)}" for name in behind]
+        return done
+
+    def environment(self, values):
+        """Fills in the window Customize Environment of an area's properties. values: {control: value}"""
+        self.do("tab", tab="Visual")
+        self.do("button", text="bCustomize")
+        self.expect("TdlgEnvironment")
+        for part, value in sorted(values.items(), key=lambda one: not one[0].startswith("rb")):  # day or night first: it decides what else can be changed
+            self.do("field", id=part, value=str(value))
+        self.do("button", text="OK")
+        self.expect("TdlgAreaProperties")
+
+    def back_out(self, window):
+        """Closes the windows up to this one with Cancel, unless the toolset asks something"""
+        for _ in range(4):
+            front = self.desk.form()["class"]
+            if self.drv.question():
+                break
+            self.do("button", text="Cancel")
+            if front == window:
+                break
+
+    def lights_in(self, area):
+        """{tile: its four lights} in the saved area"""
+        are = self.drv.check.fields(f"{area}.are")
+        return {(n % are["Width"], n // are["Width"]): tuple(int(tile.get(f"Tile_{part}", 0)) for part in ("MainLight1", "MainLight2", "SrcLight1", "SrcLight2")) for n, tile in enumerate(are["Tile_List"])}
+
+    def light_up(self, area, wanted, changed=False):
+        """Gives tiles their lights: selects them as rectangles, and sets the colors for all of them at once -> [how it went]. changed: a light scheme has dealt
+        others since the last save"""
+        chart, said, joined = moods.chart(self.haks()), [], moods.links(self.boxes(area))
+        for last in (False, True):
+            now = self.lights_in(area)
+            now = {tile: (-1, -1, *lit[2:]) for tile, lit in now.items()} if changed and not last else now
+            keep = {tile: (*lit[:2], *now[tile][2:]) for tile, lit in wanted.items()} if last else wanted  # a tile without lamps keeps what it has
+            todo = moods.blocks(keep, now, joined)
+            if not todo:
+                break
+            land = self.land(area)
+            self.view(area)
+            self.do("button", text="sbModeTerrain")
+            for x1, y1, x2, y2, lit in todo:
+                ends = [self.drv.view.pixel(*at, self.meters_up(land, *at)) for at in (((x1 + 0.5) * TILE, (y1 + 0.5) * TILE), ((x2 + 0.5) * TILE, (y2 + 0.5) * TILE))]
+                ends = [tuple(round(c) for c in end) for end in ends]
+                self.desk.drag(*ends, quick=True) if ends[0] != ends[1] else self.desk.click(ends[0])
+                self.desk.click(ends[1], "right")
+                self.do("popup", command="Tile Properties")
+                self.expect("TdlgTileProperties")
+                fields = {f.get("part"): f for f in self.desk.fields()}  # solid rock has no lights: there they are grey and have no color
+                for part, row in zip(("pMainLight1", "pMainLight2", "pSourceLight1", "pSourceLight2"), (*lit[:2], 2 * lit[2], 2 * lit[3])):  # lamps have every second color
+                    if fields[part].get("value") and fields[part]["value"].upper() != chart[row]:
+                        self.do("field", id=part, value=chart[row])
+                self.do("button", text="OK")
+                self.expect("TfrmFrame", 120)  # for each tile it needs up to a sixth of a second
+            self.drv.view_mark = self.desk.view_mark(self.drv.view_mark["points"])
+            self.saved()
+        now = self.lights_in(area)
+        wrong = sorted(tile for tile, lit in wanted.items() if now[tile][:2] != lit[:2])
+        lit = sum(any(now[tile][:2]) for tile in wanted)
+        said.append(f"Lights of {len(wanted)} tiles are set, {lit} of them lit" + (f", BUT NOT as wished on {wrong[:12]}" if wrong else ""))
+        return said
+
+    def furnish(self, area, things):
+        """Puts the stairs, doors and ready-made rooms of a plan onto its ground"""
+        self.notes = []
+        return self.place(area, things)
 
     def shape_as(self, area, goal, notes, plan_only=False):
         """Make the ground of an area as in this Land"""
@@ -1165,6 +1402,7 @@ class Jobs:
         if goal.clear:
             notes.append(f"{len(goal.clear)} tiles get their plainest look, without rocks, bushes and such")
         wanted = {tile: self.plainest(goal, tile) for tile in goal.clear}
+        wanted |= {tile: looks for tile, looks in goal.passages.items() if tile not in goal.fixed and tile not in wanted and looks & {n for n, _ in goal.set.shapes.get(land_shape(goal.corners_of(*tile), goal.edges_of(*tile)), ())}}
         if goal.wear:
             chosen, without = tilesense.choose(goal)
             wanted.update(chosen)
@@ -1172,7 +1410,7 @@ class Jobs:
         if plan_only:
             self.planned = goal, {tile: next((n, t) for n, t in goal.set.shapes[land_shape(goal.corners_of(*tile), goal.edges_of(*tile))] if n in numbers)
                                   for tile, numbers in wanted.items() if numbers}
-            return [f"This is possible, with {clicks} clicks. Nothing was changed yet.", *notes, goal.picture()]
+            return [f"This is possible, with {clicks + len(goal.extras)} clicks. Nothing was changed yet.", *notes, goal.finished().picture()]
         if not clicks and not wanted:
             return ["The ground is like that already.", *notes]
         for attempt in range(3):  # painting can change what is next to it: compare with the plan, and do the rest again
@@ -1264,7 +1502,13 @@ class Jobs:
         if what.strip().lower() == "module":
             self.do("menu", command="module properties")
         elif ">" not in what:
-            self.drv.show_area(self.area(what.strip().removeprefix("area ")))
+            area = self.area(what.strip().removeprefix("area "))
+            if mood := next((name for name in values if plain(name) == "mood"), None):
+                told = self.shape(area, [{"do": "mood", "what": str(values[mood])}])[1:]
+                if not (values := {name: value for name, value in values.items() if name != mood}):
+                    return told
+                self.notes += told
+            self.drv.show_area(area)
             self.do("menu", command="area properties")
         else:
             area, tag = (part.strip() for part in what.split(">", 1))
@@ -1366,10 +1610,10 @@ class Jobs:
         self.waiting()
 
     # ---- settings with a window of their own ------------------------------------------------------
-    def expect(self, kind):
+    def expect(self, kind, seconds=10):
         def there():
             return self.desk.form()["class"] == kind or self.waiting()
-        if not self.desk.until(there, 10):
+        if not self.desk.until(there, seconds):
             raise RuntimeError("The window for that didn't open. Look.")
 
     def portrait(self, wish):
@@ -1476,6 +1720,8 @@ class Jobs:
                     self.do("field", id="Alignment", value=str(left[side]))
                     done.append(f"{side} = {left.pop(side)}")
             own = {how: (name, left.pop(name)) for how, name in own.items()}
+            if window == "TdlgAreaProperties":
+                done += self.sky(left)
             if window == "TdlgCreatureEdit":
                 if climb:
                     if race := next((name for name in left if name.strip().lower() == "race"), None):  # some classes ask for one
@@ -1502,7 +1748,8 @@ class Jobs:
                     break
             if left:
                 raise ValueError(f"No setting called {', '.join(map(repr, left))}. Nothing was changed. There are: " + "; ".join(
-                    f"{tab}: {', '.join(names)}" for tab, names in seen.items() if names) + (f"; colors: {', '.join(DYED[window])}" if window in DYED else ""))
+                    f"{tab}: {', '.join(names)}" for tab, names in seen.items() if names) + (
+                        f"; light and weather: Light Scheme, Mood, {', '.join(moods.LABELS)}" if window == "TdlgAreaProperties" else "") + (f"; colors: {', '.join(DYED[window])}" if window in DYED else ""))
             done += [f"{name} = {getattr(self, how)(str(value))}" for how, (name, value) in own.items()]
             if dyes:
                 self.dye(dyes)
@@ -1625,6 +1872,7 @@ class Jobs:
                 raise RuntimeError(f"Not in the saved module as wanted: {', '.join(lost)}. Look.")
 
     def new_area(self, name, tileset, width, height):
+        """-> its file name. What it is stands in self.made_as"""
         if not (2 <= width <= 32 and 2 <= height <= 32):
             raise ValueError("Width and height are 2 to 32 tiles of 10 m")
         before = set(self.drv.areas())
@@ -1655,7 +1903,151 @@ class Jobs:
         if not new:
             raise RuntimeError("The wizard finished, but the saved module has no new area. Look.")
         size = [self.drv.check.fields(f"{new[0]}.are", side) for side in ("Width", "Height")]
-        return f"{new[0]} ({name}), {hit[0][0]}, {size[0]} x {size[1]} tiles"
+        self.made_as = f"{new[0]} ({name}), {hit[0][0]}, {size[0]} x {size[1]} tiles"
+        return new[0]
+
+    # ---- insides --------------------------------------------------------------------
+    def doorway(self, where):
+        """What a door belongs to, from 'AREA > BUILDING' or 'AREA > tag of a door' -> (area, what it is called, its doorway with the tag of the door in it)"""
+        if ">" not in where:
+            raise ValueError("Say it as 'AREA > BUILDING', such as 'millbrook > Cave at 3, 4', or 'AREA > tag of the door'. Nothing was made.")
+        area, said = (part.strip() for part in where.split(">", 1))
+        area, (called, at) = self.area(area), name_and_spot(said)
+        tileset, doors, files = self.tileset(area), self.drv.check.fields(f"{area}.git", "Door List"), self.drv.check.files()
+        slots = doors_near(door_slots(files[f"{area}.are"], tileset), doors)
+        standing = [[next((e["path"][-1] for e in tileset.entries if e["group"] == b["group"]), b["name"]), b] for b in self.standing(area)]
+        if hits := [d for d in doors if called.lower() in (str(d.get("Tag", "")).lower(), *names_of(d))]:
+            if len(hits) > 1 and not at:
+                raise ValueError(f"{len(hits)} doors in {area} are called {called!r}: " + "; ".join(f"{called} at {d['X']:g}, {d['Y']:g}" for d in hits) + ". Say which. Nothing was made.")
+            door = min(hits, key=lambda d: math.dist((d["X"], d["Y"]), at) if at else 0)
+            near = [slot for slot in slots if math.dist((slot["x"], slot["y"]), (door["X"], door["Y"])) < 1.5]
+            of = next(((name, slot) for slot in near for name, b in standing if tuple(slot["tile"]) in {tuple(t) for t in b["covers"]}), None)
+            alone = {"x": door["X"], "y": door["Y"], "z": door["Z"], "facing": round(math.degrees(door["Bearing"])) % 360, "tile": [int(door["X"] // TILE), int(door["Y"] // TILE)], "door": str(door["Tag"])}  # it stands in no doorway
+            return area, *(of or (called, near[0] if near else alone))
+        size, linked = self.land(area).size, {way["tag"]: way["to_area"] for way in gameplay.transitions(files)[0] if way["from_area"] == area}
+        own = []
+        for name, b in best(standing, [called], lambda row: row[:1]):
+            cover = {tuple(t) for t in b["covers"]}
+            if those := [s for s in slots if tuple(s["tile"]) in cover]:  # one with a door first
+                own.append((name, b["tile"], min(those, key=lambda s: (not s["door"], s["door"] in linked)), next((linked[s["door"]] for s in those if s["door"] in linked), None)))
+        if not own:
+            raise ValueError(f"{area} has no building or door {called!r} with a doorway. There are: {', '.join(sorted({n for n, _ in standing})) or 'no buildings'}"
+                             + (f"; doors {', '.join(sorted({str(d['Tag']) for d in doors}))}" if doors else "") + ". Nothing was made.")
+        if at:  # in tiles, as place says it, or in meters
+            at = at if at[0] < size[0] and at[1] < size[1] else [v // TILE for v in at]
+            own = [min(own, key=lambda one: math.dist(one[1], at))]
+        elif len(own) > 1:
+            free = [one for one in own if not one[3]]
+            if len(free) != 1:
+                raise ValueError(f"{area} has several{'' if free else ', and each leads somewhere already'}: " + "; ".join(f"{name} at {tile[0]}, {tile[1]}" + (f" to {to}" if to else "") for name, tile, _, to in own)
+                                 + (". Say which, as here." if free else ". Place another one first.") + " Nothing was made.")
+            own = free
+        return area, own[0][0], own[0][2]
+
+    def look_at(self, area, said):
+        """From where a player sees 'BUILDING', 'BUILDING at x, y', a door or anything else of the area well: as Walk.look_out says it"""
+        called, at = name_and_spot(said)
+        if at and at[0] < self.land(area).size[0] and at[1] < self.land(area).size[1]:  # a tile, as place says it
+            at = [(v + 0.5) * TILE for v in at]
+        boxes = self.all_in(area)
+        found = best([[name, thing] for name, thing in boxes], [called], lambda row: row[:1])
+        things = list(dict.fromkeys(thing for _, thing in [row for row in found if row[1][:3] == (0, 0, 0)] or found))  # a building before its door
+        if not things:
+            raise ValueError(f"Nothing in {area} is called {called!r}. There are: {', '.join(sorted({name for name, _ in boxes if name})) or 'only the ground'}")
+        if len(things) > 1 and not at:
+            raise ValueError(f"{area} has several: {'; '.join('%s at %d, %d' % (called, *middle_of(thing)) for thing in things)}. Say which")
+        thing = min(things, key=lambda one: math.dist(middle_of(one), at) if at else 0)
+        x, y, (left, low, right, high) = *middle_of(thing), thing[3]
+        files, tileset = self.drv.check.files(), self.tileset(area)
+        slots = doors_near(door_slots(files[f"{area}.are"], tileset), self.drv.check.fields(f"{area}.git", "Door List"))
+        built = thing[:3] == (0, 0, 0)  # else a door or something that stands there
+        its = [slot for slot in slots if (left - 1 <= slot["x"] <= right + 1 and low - 1 <= slot["y"] <= high + 1 if built else math.dist((slot["x"], slot["y"]), thing[:2]) < 0.5)]
+        ground = walk.Walk(files[f"{area}.are"], tileset, self.haks())
+        if door := min(its, key=lambda slot: (not slot["door"], math.dist((slot["x"], slot["y"]), (x, y))), default=None):
+            return ground.look_at(door["x"], door["y"], door["facing"])
+        return ground.look_at(x, y, room=max(right - left, high - low) / 2)
+
+    def begin(self, name, tileset="", width=0, height=0, rooms="", mood="", inside_of=""):
+        """A new area, with rooms and mood from words, or what lies behind a door -> (its file name, [what was done])"""
+        if inside_of:
+            return self.inside(name, inside_of, tileset, width, height, rooms, mood)
+        if not (tileset and width and height):
+            raise ValueError("Give tileset, width and height, or inside_of for what lies behind a door")
+        usual = insides.usual(tileset, f"{rooms} {name}") if rooms or mood else ""
+        steps = [*([{"do": "rooms", "what": rooms}] if rooms else ()), *([{"do": "mood", "what": mood or usual, "place": usual}] if mood or usual else ())]
+        if steps:
+            self.tried(name, tileset, width, height, steps)
+        area = self.new_area(name, tileset, width, height)
+        return area, ["Made and saved: " + self.made_as, *(self.shape(area, steps) if steps else ())]
+
+    def inside(self, name, where, tileset="", width=0, height=0, plan="", mood=""):
+        """The area that lies behind a door: the fitting tileset, its rooms, light and sounds, and the way there and back"""
+        area, called, slot = self.doorway(where)
+        outside, size = self.tileset(area), self.land(area).size
+        ways = {way["tag"]: way["to_area"] for way in gameplay.transitions(self.drv.check.files())[0] if way["from_area"] == area}
+        if slot["door"] in ways:
+            raise ValueError(f"The door {slot['door']} of {area} leads to {ways[slot['door']]} already. Nothing was made.")
+        those = [one for _, some in insides.BEHIND for one in some if one[0] == tileset.lower()] if tileset else insides.choices(called, outside)
+        if insides.ONWARD.search(called) and not (those and tileset):
+            those = insides.below(name, outside, called) or ([insides.level(called, outside, *size, self.shown(area))] if tileset in ("", outside.file) else [])
+        if not those and not tileset:
+            raise ValueError(f"What is behind {called!r}? Give tileset, width, height and rooms as well. Nothing was made.")
+        file, wide, deep, rooms_in, light = (those or [(tileset, 8, 8, "", "")])[len(ways) % max(1, len(those))]  # not every house of a village is the same one inside
+        whole = rooms_in.startswith("= ") and not plan and not width and not height
+        if rooms_in.startswith("= ") and not whole:
+            wide, deep, rooms_in = 5, 4, ""
+        wide, deep, rooms_in, light, usual = max(2, width or wide), max(2, height or deep), plan or rooms_in, mood or light, "" if light.startswith("like ") else light
+        if not plan and not whole and len(ways) >= len(those) > 0:
+            rooms_in += f", plan {len(ways) // len(those) + 1}"
+        steps = [*([] if whole or not rooms_in else [{"do": "rooms", "what": rooms_in}]), *([{"do": "mood", "what": light, "place": usual}] if light else [])]
+        self.tried(name, file, wide, deep, steps)
+        said = [] if slot["door"] else [f"Outside, {line[0].lower()}{line[1:]}" for line in self.hang_doors(area, {tuple(slot["tile"]): insides.door(called, outside)})]  # while that area is in front
+        try:
+            door, there = self.own_tag(area, slot, f"{area[:14]}_to_{re.sub(r'[^a-z0-9]', '', palette.plain(name).lower())[:14]}")
+        except RuntimeError as err:
+            raise RuntimeError(f"{err}, then call this again. The new area was not made.") from None
+        if there != str(door["Tag"]):
+            self.renamed(area, door, there)
+        new = self.new_area(name, file, wide, deep)
+        inner = self.tileset(new)
+        if whole:
+            entry = self.building(self.land(new), rooms_in[2:])
+            said += self.furnish(new, [{"what": rooms_in[2:], "x": 0, "y": 0}])
+            said += self.hang_doors(new, dict.fromkeys(self.land(new).tiles(), rooms.DOORS.get(inner.file.lower(), "nw_door_normal")))
+            goal = insides.front(inner, entry["group"])
+        if steps:
+            said += self.shape(new, steps)
+            goal = goal if whole else self.shaped.way_in
+        back = [s for s in doors_near(door_slots(self.drv.check.files()[f"{new}.are"], inner), self.drv.check.fields(f"{new}.git", "Door List")) if s["door"]]
+        back = min(back, key=lambda s: math.dist((s["x"], s["y"]), goal), default=None) if whole else next((s for s in back if goal and tuple(s["tile"]) in goal), None)
+        if not back:
+            raise RuntimeError(f"{new} is made and saved, but it has no door that leads out, so nothing is linked yet. Place one with place, or draw a trigger, then call link_areas.\n" + "\n".join(said))
+        door, here = self.own_tag(new, back, f"{new[:14]}_to_{area[:14]}")
+        self.link(new, here, area, there, door)
+        return new, [f"OK, made and saved: {new} ({name}), {inner.title}, {wide} x {deep} tiles, lies behind {called} of {area}. The door {there} leads in, and {here} at ({back['x']:g}, {back['y']:g}) m leads out.",
+                     *(line for line in said if not line.startswith(CAME))]
+
+    def tried(self, name, tileset, width, height, steps):
+        """What can't work in a new area is told before it is made"""
+        from plans import Plan
+        plan = Plan(self.drv.check.files(), self.haks(), getattr(self, "set", None))  # a plan may be tried within a plan
+        plan.shape(plan.new_area(name, tileset, width, height), steps, plan_only=True)
+
+    def own_tag(self, area, slot, wanted):
+        """(the door in a doorway, the tag it should have): its own if others have the same one, for a link finds its goal by it"""
+        door = min(self.drv.check.fields(f"{area}.git", "Door List"), key=lambda d: math.dist((d["X"], d["Y"]), (slot["x"], slot["y"])), default=None)
+        if door is None or math.dist((door["X"], door["Y"]), (slot["x"], slot["y"])) > 1.5:
+            raise RuntimeError(f"No door hangs at ({slot['x']:g}, {slot['y']:g}) m in {area}. Place one there")
+        tag, files = str(door["Tag"]), self.drv.check.files()
+        taken = [str(o.get("Tag", "")).lower() for one in self.drv.areas() for rows in ("Door List", "WaypointList", "TriggerList") for o in self.drv.check.fields(f"{one}.git").get(rows, [])]
+        if taken.count(tag.lower()) == 1 and tag != self.first_tag(door, "utd"):
+            return door, tag
+        return door, next(one for n in range(1, 999) if (one := f"{wanted[:29]}{n if n > 1 else ''}").lower() not in taken)
+
+    def renamed(self, area, thing, tag):
+        self.drv.show_area(area)
+        path, number = self.find_object(area, f"{thing['Tag']} at {thing['X']:g}, {thing['Y']:g}")
+        self.edit(path, {"Tag": tag}, number=number)
 
     # ---- conversations ----------------------------------------------------------
     def conversation(self, name, lines):
@@ -1743,15 +2135,18 @@ class Jobs:
             self.add_line(way, handle, reply)
 
     # ---- links -------------------------------------------------------------------
-    def link(self, area, tag, to_area, to_tag):
+    def link(self, area, tag, to_area, to_tag, door=None):
+        """door: the one here as it is saved, if a door hangs at both ends for certain. It gets its tag in the same window"""
         area, to_area = self.area(area), self.area(to_area)
-        kind, other = self.passage(area, tag), self.passage(to_area, to_tag)
+        kind, other = ("door", "door") if door else (self.passage(area, tag), self.passage(to_area, to_tag))
         ways = {(way["from_area"], way["tag"], way["to_area"], way["to_tag"].removeprefix("WP_")) for way in gameplay.transitions(self.drv.check.files())[0]}
         if {(area, tag, to_area, to_tag), (to_area, to_tag, area, tag)} <= ways:
             return  # it is done already
         self.drv.show_area(area)
-        path, number = self.find_object(area, tag)
+        path, number = self.find_object(area, f"{door['Tag']} at {door['X']:g}, {door['Y']:g}" if door else tag)
         self.do("choose", path=path, then="Properties", **({"number": number} if number else {}))
+        if door and str(door["Tag"]) != tag:
+            self.do("field", id="Tag", value=tag)
         self.do("tab", tab="Area Transition")
         self.do("button", text="Setup Area Transition")
         self.do("field", id="Target Area", value=self.shown(to_area))
@@ -1888,6 +2283,20 @@ def middle_of(thing):
     x, y, turn, (left, low, right, high) = thing
     a, b = (left + right) / 2, (low + high) / 2
     return x + a * math.cos(turn) - b * math.sin(turn), y + a * math.sin(turn) + b * math.cos(turn)
+
+
+def into_doorway(slot):
+    """Three spots to click for the door of a doorway: a step before it, for in some of them the toolset finds no ground and places nothing, in it, and behind it.
+    All clearly on the side of the tile it belongs to, for in the middle of a wide gate two tiles meet"""
+    way = math.radians(slot["facing"] - 90)
+    x, y = (at + max(-0.4, min(0.4, (tile + 0.5) * TILE - at)) for at, tile in zip((slot["x"], slot["y"]), slot["tile"]))
+    return [(x + step * math.cos(way), y + step * math.sin(way), slot["z"]) for step in (0.7, 0, -0.7)]
+
+
+def name_and_spot(said):
+    """'Cave at 3, 4' -> ('Cave', [3, 4]), and 'Cave' -> ('Cave', [])"""
+    called, *at = re.fullmatch(r"(.+?)(?:\s+at\s+(?:tile\s+)?\(?\s*([\d.]+)\s*,\s*([\d.]+)\s*\)?(?:\s*m)?)?", said.strip()).groups()
+    return called, [float(v) for v in at if v]
 
 
 def spot_of(entry):
