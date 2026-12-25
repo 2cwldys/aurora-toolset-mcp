@@ -709,6 +709,7 @@ class Pages(Tried):
         with mock.patch.object(browser.webbrowser, "open", side_effect=AssertionError("it opened a browser")), mock.patch.dict(os.environ, {"AURORA_OPENS": str(there)}):
             self.assertTrue(browser.opened("http://127.0.0.1:1/a/"))
             self.assertTrue(browser.opened("http://127.0.0.1:1/b/"))
+            self.assertEqual(browser.in_the_way(), "")  # also beside a program that fills the screen: nothing opens there
             self.assertEqual((there.read_text(), [path.name for path in self.dir.glob("address*")]), ("http://127.0.0.1:1/b/", ["address.txt"]))
             os.environ["AURORA_OPENS"] = str(self.dir / "nowhere" / "address.txt")
             self.assertFalse(browser.opened("http://127.0.0.1:1/b/"))

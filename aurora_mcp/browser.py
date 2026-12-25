@@ -39,8 +39,8 @@ def server(folder):
 
 
 def in_the_way():
-    """Why no browser window may open now, or "" """
-    if sys.platform != "win32":
+    """Why no browser window may open now, or "". A window that is open already and waits for the page is in nobody's way"""
+    if sys.platform != "win32" or os.environ.get("AURORA_OPENS"):
         return ""
     state = ctypes.c_int(0)
     try:
