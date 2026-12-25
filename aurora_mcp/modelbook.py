@@ -382,6 +382,26 @@ def usual(like, own=None, haks=()):
     return tuple(out)
 
 
+def walls(tileset, most=12):
+    """{"triangles": of a usual tile, "height", "thick": of its walls in meters, or 0 without any} of a Tileset, by up to so many of its tiles that are half one ground and half another. A wall is what
+    runs through the whole tile and is taller than a person: furniture and pillars before it, or a second row of stones above, are none"""
+    some = [n for n, corners in tileset.tiles.items() if not any(tileset.edges.get(n, ())) and len(kinds := [k for k, _ in corners]) == 4 and len({*kinds}) == 2 and sorted(map(kinds.count, {*kinds})) == [2, 2]
+            and kinds[0] != kinds[2] and (not tileset.interior or "wall" in kinds)]
+    rows = [row for n in some[::max(1, len(some) // most)][:most] if (row := measured(tileset.models[n], tileset.haks))]
+    book.close()
+    if not rows:
+        return None
+    tall, thick = [], []
+    for row in rows if tileset.interior else ():
+        for _, _, low, high, *_ in row["pieces"]:
+            sides = sorted(high[i] - low[i] for i in (0, 1))
+            if sides[1] > 8 and sides[0] < 4 and low[2] < 0.6 and high[2] > 1.9:
+                tall.append(high[2])
+                thick.append(sides[0])
+    usually = lambda many: sorted(many)[len(many) // 2] if many else 0
+    return {"triangles": usually([row["triangles"] for row in rows]), "height": round(usually(tall), 1), "thick": round(usually(thick), 1)}
+
+
 # ---- in words and as a picture ---------------------------------------------------------------------------------------------------------------
 def where(low, high, whole):
     """Where a piece is in the whole, in words"""

@@ -1,6 +1,7 @@
 """Tests of modelbook.py: how a model of the game is told in pieces, which ones come near a wish, and that they are measured once"""
 import shutil
 import sys
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -99,6 +100,19 @@ class Books(base.WithToolset):
         first = lambda wish, builds=None: next((label for _, label, _ in modelbook.creature(wish, looks, builds)), None)
         self.assertEqual([first(wish) for wish in ("Frost Wolf", "a dire wolf", "Giant Spiders", "Fire Giant", "Giant Scorpion", "Black Terror", "Dragon")], ["Dog_Wolf", "Dog_Dire_Wolf", "Spider_Giant", "Giant_Hill", None, None, None])
         self.assertEqual([first(wish, {"golem": "Golem_Stone"}) for wish in ("Crystal Golem", "Iron Golem")], ["Golem_Stone", "Golem_Iron"])
+
+    def test_the_walls_of_a_tileset(self):
+        """A shelf before the wall and a beam above it are no walls, and a bridge between two grounds is no usual tile"""
+        tile = lambda *boxes: model("t", *(node(f"b{n}", "t", box) for n, box in enumerate(boxes)))
+        wall, shelf, beam, floor = ((3, -5, 0), (4, 5, 3)), ((2.5, -1, 0), (3, 1, 5)), ((2, -5, 3), (3, 5, 4)), ((-5, -5, -0.1), (5, 5, 0))
+        half = [("room", 0), ("wall", 0), ("wall", 0), ("room", 0)]
+        rooms = types.SimpleNamespace(tiles={0: half, 1: half, 2: [("room", 0)] * 4}, edges={1: ["bridge", "", "", ""]}, models={0: "half", 1: "bridge", 2: "plain"}, haks=(), interior=True)
+        with mock.patch.dict(FILES, {"half.mdl": tile(wall, shelf, beam, floor)}):
+            self.assertEqual(modelbook.walls(rooms), {"triangles": 48, "height": 3, "thick": 1})
+            rooms.interior = False
+            self.assertEqual(modelbook.walls(rooms), {"triangles": 48, "height": 0, "thick": 0})
+        rooms.tiles = {2: [("room", 0)] * 4}
+        self.assertIsNone(modelbook.walls(rooms))
 
     def test_a_broken_book_is_begun_anew(self):
         bench.data.mkdir(parents=True, exist_ok=True)
