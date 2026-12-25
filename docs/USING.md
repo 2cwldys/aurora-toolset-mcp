@@ -55,9 +55,10 @@ Say "show me", "how would it look" or "plan it first". The agent makes a preview
 - **Make it:** press the button or say so. Nothing is made before that. The agent then makes exactly what you saw, in its copy of your module (`NAME_agent.mod`), and the page says in which file it is.
   Your own module changes only after you tested the copy and agreed to that as well.
 - **Tag it:** point at what you mean, see below.
+- **Watch:** leave the page open, and it shows what the agent builds, see below.
 - **An area** is planned by the rules of its tileset. What is not possible is left out, and the agent says why. When it is built, the toolset deals the trees and stones
   on empty ground anew; ground, roads, buildings and everything placed are as you saw them.
-- **Keys:** 1 to 4 for the light, G tags, T turns it, P puts a person beside it, W shows its shape, B compares with how it was, R goes back, space pauses.
+- **Keys:** 1 to 4 for the light, G tags, F follows, T turns it, P puts a person beside it, W shows its shape, B compares with how it was, R goes back, space pauses.
 
 The page doesn't open while a game or a film fills the screen: the agent then tells you its address. Say "don't open the browser" to always have only the address, or "no preview page"
 to have no page and no question at all. That is kept in `settings.txt`, beside `setup.cmd`, where you can change it, too. In fast mode the agent doesn't wait for your yes either.
@@ -77,6 +78,19 @@ Then say what you want, in the chat or on the page:
 | "Do what my tags say" | It reads what you wrote on each flag |
 
 For each flag the agent gets what it stands on, in which room, where that is in meters, and a picture. The flags stay when you look at the next version, and move with what they are on.
+
+### Watch it being built
+Leave the page open while the agent works. Whenever something was saved, it shows the area as it is now, without a reload. The badge says "Live from `hall_agent.mod`".
+
+<img src="images/live.gif" alt="The preview page: a nobleman and two guards appear in a king's dining hall, each in a light, and the camera turns towards them" width="100%">
+
+- **What is new stands in a light** for a few seconds, and one line names it: "New: King Aldric, 2 × House Guard". So you see at once what moved, changed or is gone, too.
+- **The camera goes along.** It looks for a side from which no wall is in the way. As soon as you turn the view yourself, it stays where you leave it, and a button "Show me" takes you to
+  whatever is new. **Follow** or F switches it on again.
+- **A preview that waits for your yes stays.** The page then only says that the agent goes on building, with a button to look.
+- **A preview of a change** in an area that is there marks what it would add in the same way.
+
+Want to watch from the beginning? Say "show me the village while you build". The page never opens by itself only because something was built.
 
 ## Hills, roads and empty floors
 You can ask for ground in plain words: "raise a hill there", "make the ground even", "lead a road up to it", "a pond by the mill".

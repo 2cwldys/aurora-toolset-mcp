@@ -258,12 +258,17 @@ It goes in after your yes, and then into a copy: your own file stays as it is un
 | 🏃 Movements | It walks, fights, casts, dances or dies |
 | 🧍 Person | Somebody stands beside it, so you see how large it is |
 | 🚩 Tag | Put a numbered flag on a wall, a chair or a troll's horn |
+| 🎯 Follow | The camera goes along to whatever is new |
 | ✏️ The line at the bottom | Write what should be different, such as "make my 2nd tag darker" |
 | ✅ Make it | Your agent makes exactly this |
 
 It shows people, monsters, weapons, armor, things, models from Blender, buildings and whole areas.<br>
 A planned area follows the rules of the toolset, so it can be built as you see it.<br>
 You can also look at what the game already has: *"Show me the troll and the ogre side by side"*
+
+**Leave the page open, and watch your agent build.** After each step it shows the area as it is now, with everything new in a light.
+
+<img src="docs/images/live.gif" alt="The preview page follows the building: a nobleman and two guards appear in a king's dining hall, each in a light, and the camera turns towards them" width="100%">
 
 > [!TIP]
 > **It saves time and tokens.** A preview takes seconds and no toolset.<br>

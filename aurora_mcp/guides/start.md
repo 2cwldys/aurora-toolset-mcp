@@ -49,6 +49,8 @@ Look first, then make
 - **Then ask whether you shall make it like that, and wait: nothing of a preview goes into the module without the user's yes.** They press "Make it" on the page, which you hear with your
   next step or with `wait`, or say it in the chat: `make_it(number, user_said="their words")`. Never say yes for them. "Darker" is no yes: preview again. In fast mode nobody is asked, nor with
   "no preview page" as their setting. What they order without wanting to see it first is made at once, as always.
+- An open page follows what you build by itself: after each step that saved something it shows that area as it is now, with what is new in a light. Never call `preview` only to refresh it. They want
+  to watch you build? `preview(area="NAME")` once opens the page.
 - `make_it` makes exactly what was shown, without your sending it again; with `area` and `x`, `y` or `next_to` it is placed, too. It goes into the copy, NAME_agent.mod. Their own NAME.mod
   changes only by `update_original`, after they tested the copy and agreed to that as well.
 

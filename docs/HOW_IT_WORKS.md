@@ -88,6 +88,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `tailor.py`, `tryout.py` | Clothes for a preview, and what a tool would put into a hak |
 | `browser.py`, `pageserver.py` | Starts the page and hears what is said on it; its server for computers without Node.js |
 | `flags.py` | The user's numbered tags on the page: what each stands on, in words, and as a place for the tools |
+| `following.py` | Lets an open page follow the building: draws the area again after each save, in a thread of its own |
+| `changes.py` | What is different in an area between two states: new, moved, changed, gone, in words and as marks for the page |
 | `settings.py` | What the user likes, kept in `settings.txt` |
 | `palette.py` | The palettes' names, read from the game's files, which is instant |
 | `original.py` | Puts the copy into the user's module, after they tested it or with `dont_ask.txt` |
@@ -215,6 +217,11 @@ it with the names of the bones above it. `flags.py` makes words of that: the thi
 nearest things. A tool that is told "tag 3" gets the real place instead: "CHAIR at 30, 41", or "12.1, 5.2, 0.8 m up".
 
 The tools that make something for a hak run as always, but what they would write is caught and only shown.
+
+After each step the server looks at the time stamp of the module's file. Is it another one and a page is open, `following.py` compares the area files with those of the last look. `changes.py`
+finds what is different in one that changed, and leaves out what the toolset only adds when it saves. The new picture is drawn in a thread of its own, so no tool waits for it, and when more is
+saved meanwhile only the newest state is drawn. The file itself is read between two steps, never in that thread, so the toolset never finds it in use. On the page `news.js` casts rays from
+twelve sides at the new things, and the camera takes the nearest side without a wall in between.
 
 ## When the toolset stumbles
 The toolset shows its own faults in a box, and waits. Behind that box it may be whole, or its memory may be broken. `pitfalls.py` reads the words: at which address of the program, and what it
