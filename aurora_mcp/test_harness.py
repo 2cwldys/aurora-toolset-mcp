@@ -3254,7 +3254,7 @@ class Tests(unittest.TestCase):
         cached = [each for module in (smithy, wardrobe, modelbox, people, faces, levels, cloaks, creatures) for each in vars(module).values() if hasattr(each, "cache_clear")]
         for one in (self.color_charts(), mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name.lower()], "test") if name.lower() in tables else before(name.lower(), haks)),
                     mock.patch.object(terrain, "game_files", lambda: game), mock.patch.object(tilebook, "game_files", lambda: game), *(mock.patch.object(module, "found_file", found) for module in (creatures, people, wardrobe, cloaks)),
-                    *(mock.patch.object(module, "text_of", text_of) for module in (faces, people, palette)), mock.patch.object(people, "heads_there", lambda body, haks=(): frozenset(range(1, 200)))):
+                    *(mock.patch.object(module, "text_of", text_of) for module in (faces, palette)), mock.patch.object(people, "heads_there", lambda body, haks=(): frozenset(range(1, 200)))):
             one.start()
             self.addCleanup(one.stop)
         for each in cached:
@@ -3299,6 +3299,14 @@ class Tests(unittest.TestCase):
         self.assertEqual(who("a black half-dragon fighter").values["Template"], "Half-Dragon, Black")
         self.assertEqual(who('a knight with a dagger called "Doom"').wears[-1], "Doom: dagger")
         self.assertEqual([(one.title, one.code, one.many) for one in (who("two dwarf guards with red beards", {}, given=name) for name in ("Dwarf Guards", "James"))], [("Dwarf Guard", "dwarf_guard", 2), ("James", "james", 2)])
+
+    def test_a_name_after_a_title(self):
+        who = self.society()
+        for sentence, title, unused in (("King Harald III in chainmail", "King Harald III", []), ("Guard Captain Rolf with a dagger", "Captain Rolf", []), ("a Guard in chainmail", "Guard", []), ("Sir Edmund of Thorn in full plate", "Sir Edmund of Thorn", [])):
+            one = who(sentence)
+            self.assertEqual((one.title, one.unused), (title, unused), sentence)
+        for words, is_one in (("King Aldric", True), ("Jester Pip with a dagger", True), ("king aldric", False), ("Stone Statue", False), ("Wolf Cloak", False)):
+            self.assertEqual(people.is_somebody(words, self.rows, self.beings, {}), is_one, words)
 
     def test_people_are_changed_by_their_name(self):
         who = self.society()
