@@ -527,7 +527,7 @@ def made(rows, tools):
                 words = [f"{layer.lower()} {wish}" for layer, wish in order.colors.items() if wish != before.colors[layer]]
                 things.append(Thing(line, code, title, False, f"Changed {title!r}, blueprint {code}: {'only its colors, ' + ', '.join(words) if words else 'nothing'}.{unused}", hint=again(title)))
                 return
-        how = dict(was=old and old.fields, also={*files}, about=f"{title}.")
+        how = dict(was=old and old.fields, also={*files, *getattr(tools, "also", ())}, about=f"{title}.")
         done = (armor(order, code, title, tools.hak, tools.haks, tools.table, **how) if piece == "armor" else helmet(order, code, title, tools.hak, tools.haks, base, **how) if piece == "helmet" else
                 small(order, piece, code, title, tools.hak, tools.haks, base, **how))
         files.update(done.files)

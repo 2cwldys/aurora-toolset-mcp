@@ -861,9 +861,9 @@ def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=
     files, values, seen, dyes, many, sheets = {}, {}, [], False, 0, {}
     ready = isinstance(path, dict)
 
-    def kept(name, picture):  # the same picture for left and right, or for men and women, is there once
+    def kept(name, picture):  # the same picture for left and right is there once. Not a .plt: the toolset and the game dye only one with the name of its own part, and any other looks like silver
         (file, data), = picture.items()
-        return sheets.setdefault((file[-4:], data), name) if ready else name
+        return sheets.setdefault((file[-4:], data), name) if ready and not file.endswith(".plt") else name
     for part in suits["m"]:
         for sex, own in (("m", "pmh0"), ("f", "pfh0" if female else "pmh0")):
             sheet_name = f"p{sex}h0_{part}{number:03}"  # men and women each look for their own

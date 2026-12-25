@@ -56,7 +56,7 @@ def before(person, wishes, old, tools):
         person = person._replace(unused=[word for word in person.unused if word != "horns"])
     if not growths.concerns(wishes, values, old, person.wears):
         return person, {}, {}, []
-    one = growths.Shelf(tools.hak, tools.table, tools.find, tools.folder / "sway")
+    one = growths.Shelf(tools.hak, tools.table, tools.find, tools.folder / "sway", tools.also)
     more, told = growths.dressed(wishes, values, old, person.wears, one)
     values = values | more
     return person._replace(values=one.numbered(values) if tools.trying else values, ready=False, named=False), one.files, {}, told

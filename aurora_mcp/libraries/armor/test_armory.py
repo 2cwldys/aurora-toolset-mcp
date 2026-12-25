@@ -271,6 +271,15 @@ class Pieces(unittest.TestCase):
             for field in order.dyes:
                 self.assertGreater(seen.get(field.replace(" ", "").lower(), 0) / sum(seen.values()), 0.02, (sentence, field, seen))
 
+    def test_each_part_has_the_dyed_picture_of_its_own_name(self):
+        """The toolset shows any other as silver: that was so for the left arm and leg"""
+        files, _, _, _ = Bench().make(("One", "spiked black plate"))
+        for name, data in files.items():
+            if name.endswith(".mdl"):
+                used = {word.decode().lower() for word in re.findall(rb"bitmap (\w+)", data)}
+                mine = f"p{name[1]}h0_{name[5:-4]}"
+                self.assertEqual({one for one in used if f"{one}.plt" in files}, {mine}, name)
+
     def test_two_in_one_step_have_numbers_of_their_own(self):
         bench = Bench()
         bench.make(("One", "spiked black plate"), ("Two", "spiked red plate"))
