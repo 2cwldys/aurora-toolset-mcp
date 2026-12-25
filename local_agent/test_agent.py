@@ -651,6 +651,63 @@ class Tests(unittest.TestCase):
         self.assertTrue(all(len(line) <= 20 for line in wrapped("- word " * 20 + "x" * 50, 20)))
 
 
+class Trials(unittest.TestCase):
+    """Runs of trials.py go on in the user's own folder"""
+    def setUp(self):
+        import trials
+        self.trials, base = trials, Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.folder, self.data = base / "modules", base / "data"
+        self.folder.mkdir()
+        for name in ("mine.mod", "old_agent.mod", "hall.BackupMod"):
+            (self.folder / name).write_text("the user's")
+
+    def names(self):
+        return sorted(path.name for path in self.folder.iterdir())
+
+    def test_only_what_a_run_made_is_deleted(self):
+        self.trials.newmodule.ours(self.folder / "earlier.mod", self.data, add=True)  # made by an earlier run, and since then the user has another one of this name
+        own = self.trials.Own(self.folder, self.data)
+        own.asks("Hall")
+        self.trials.newmodule.make(self.folder / "Hall.mod", self.data)
+        (self.folder / "Hall_agent.mod").write_text("the agent's copy")
+        for name in ("mine", "never_made", "copied_in"):
+            own.asks(name)
+        for name in ("copied_in.mod", "copied_in_agent.mod", "download.mod", "earlier.mod"):  # the user copies these in while the run goes on
+            (self.folder / name).write_text("the user's")
+        self.assertEqual({path.name for path in own.files()}, {"Hall.mod", "Hall_agent.mod"})
+        self.assertIn(own.latest().name, ("Hall.mod", "Hall_agent.mod"))
+        own.delete()
+        self.assertEqual(self.names(), ["copied_in.mod", "copied_in_agent.mod", "download.mod", "earlier.mod", "hall.BackupMod", "mine.mod", "old_agent.mod"])
+        own.delete()  # nothing left, and no harm
+
+    def test_a_run_opens_and_changes_nothing_of_the_users(self):
+        typist = self.trials.Typist([], self.trials.Own(self.folder, self.data, "zz_hall"))
+        tools, client = of_server("open_module", "make_thing", "prefer", "look"), Toolset()
+        tools[1].input_schema = {"type": "object", "properties": {"what": {"type": "string"}, "hak": {"type": "string", "default": "my_things"}}}
+        it = type("Watched", (self.trials.Watched,), {"typist": typist})(SimpleNamespace(tags=False, sees=False, holds=9999), client, tools, typist, Talks(self.data))
+
+        async def go():
+            return [(await it.call(name, args))[2] for name, args in (("open_module", {"module": "mine"}), ("open_module", {"module": "old_agent"}), ("open_module", {"module": "Hall", "create": True}),
+                                                                      ("open_module", {"module": "hall"}), ("make_thing", {"what": "a box"}), ("prefer", {"what": "x"}), ("look", {}))]
+        self.assertEqual(asyncio.run(go()), [False, False, True, True, True, False, True])
+        self.assertEqual([name for name, _ in client.did], ["open_module", "open_module", "make_thing", "look"])
+        self.assertEqual(client.did[2][1]["hak"], "zz_hall")
+        self.assertFalse(asyncio.run(it.confirm("May I?")))
+
+    def test_what_the_time_didnt_reach_counts_as_not_done(self):
+        check = [("a king", lambda old, new: True)]
+        typist = self.trials.Typist([("a hall", check), ("a cloak", check)], self.trials.Own(self.folder, self.data), until=time.time() + 60)
+
+        async def go():
+            first = await typist.next()
+            typist.until = time.time()
+            return first, await typist.next()
+        self.assertEqual(asyncio.run(go()), ("a hall", "/quit"))
+        self.assertEqual([row["right"]["a king"] for row in typist.rows], [True, False])
+        self.assertIn("1 of 2 right", told := self.trials.table(typist.rows))
+        self.assertIn("a cloak | 0 of 1, missing: all, for the time was up", told)
+
+
 class Parity(unittest.TestCase):
     """Local agents can use everything that Claude can. A new tool of the server belongs into local_agent/toolbox.py"""
     @classmethod

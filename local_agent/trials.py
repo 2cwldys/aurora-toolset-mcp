@@ -1,5 +1,6 @@
 """How well does a model build? The same everyday wishes for each, typed one after the other as a person would, and then a look into the saved module: is the king there, does he wear
-clothes, does he speak, does anybody stand in a heap? Each run makes a new module and deletes it again.
+clothes, does he speak, does anybody stand in a heap? Each run makes a new module and deletes it again: only what the server wrote down as made in this very run, never what else
+appears in the user's folder meanwhile. What was said, called and answered stays in agent_data/trials, with the module as it was after each wish.
 
     runtime\\python.exe local_agent\\trials.py                    all wishes, with your model
     runtime\\python.exe local_agent\\trials.py hall --keep         only these, and the module stays
@@ -13,6 +14,7 @@ import json
 import math
 import os
 import re
+import shutil
 import sys
 import threading
 import time
@@ -28,15 +30,23 @@ import creatures
 import dialogs
 import furniture
 import gameplay
+import hakbox
+import newmodule
 import plans
 import wardrobe
 from engine import Problem
 from module_check import load_gff, objects_in, read_module
 
-RESULTS = ROOT / "aurora_mcp" / "agent_data" / "trials.json"
+DATA = ROOT / "aurora_mcp" / "agent_data"
+RESULTS, TALKS, KEPT = DATA / "trials.json", DATA / "trials", 40  # so many runs with their talk
 LONGEST = 900  # seconds for one wish
 CHEST, CLOAK, RIGHT = 2, 64, 16  # slots, as the game counts them
 HOUSES = r"(?:house|home|cottage|hut|cabin|inn|farm\w*|villa|shack|tavern|shop|building)s?\b"
+GHOSTS = r".*(?:ghost|spirit|specter|spectre|wraith|phantom|shade|apparition|haunt|spectral|banshee|poltergeist)"
+ROGUES = r".*(?:thie[fv]|rogue|bandit|pirate|criminal|outlaw|thug|captain|lookout|fence|sailor)"
+GOODS = r".*(?:crate|barrel|chest|keg|cask|box|sack|goods)"
+HIDDEN = r"secret|hidden|conceal|stash|smuggl\w*(?:'s|s'|s)? (?:store|hoard|cache)|\bstore\b|storeroom|cache|treasur"
+BRIDE, GROOM, PRIEST = r"bride(?!groom)", r".*(?:groom)", r".*(?:priest|cleric|chaplain|vicar|bishop|father|reverend|parson)"
 SERVES = r"servant|maid|butler|guard|cook|chef|steward|page|attendant|footman|knight|jester|waiter|cupbearer|chamberlain|advis\w+|counsel\w*"
 
 
@@ -59,6 +69,8 @@ class Built:
                 code = str(one.get("TemplateResRef", "")).lower()
                 self.things.append({"area": area, "code": code, "words": f"{creatures.called(one)} {code} {furniture.ROLE_OF.get(code, '')}".lower(), "at": (float(one["X"]), float(one["Y"])), "own": f"{code}.utp" in self.files})
             self.things += [{"area": area, "code": "", "words": b["name"].lower(), "at": ((b["tile"][0] + 0.5) * 10, (b["tile"][1] + 0.5) * 10), "own": False} for b in self.plan.standing(area)]
+        self.doors = [{"area": area, "words": " ".join(str(one.get(key, "")) for key in ("Tag", "LinkedTo", "TemplateResRef")).lower().replace("_", " ") + " " + creatures.called(one).lower(), "fields": one}
+                      for area in self.areas for kind in ("Door List", "TriggerList") for one in load_gff(self.files[f"{area}.git"])[0].get(kind, [])]
         self.sounds = [" ".join(str(s["Sound"]) for s in one.get("Sounds", [])).lower() for name, data in self.files.items() if name.endswith(".git") for one in load_gff(data)[0].get("SoundList", [])]
 
     def who(self, words):
@@ -71,12 +83,27 @@ class Built:
     def inside(self, area):
         return bool(self.plan.tileset(area).interior)
 
+    def ground(self, area):
+        """The terrains of its corners"""
+        return {name for name, _ in self.plan.land(area).corner.values()}
+
     def heaped(self, near=0.9):
         return [(a["words"], b["words"]) for a, b in itertools.combinations(self.people, 2) if a["area"] == b["area"] and math.dist(a["at"], b["at"]) < near]
 
 
 def beside(some, others, meters=5):
     return any(a["area"] == b["area"] and math.dist(a["at"], b["at"]) <= meters for a in some for b in others)
+
+
+def gloomy(built):
+    """Dark, foggy, or with a sound that makes one shiver"""
+    return any(int(area.get("IsNight", 0)) or int(area.get("SunFogAmount", 0)) + int(area.get("MoonFogAmount", 0)) >= 10 for area in built.areas.values()) or any(
+        re.search("ghost|spirit|whisper|moan|wind|creak|chain|scream|sob|haunt|undead|evil", sound) for sound in built.sounds)
+
+
+def kinds_of_things(built):
+    """How many different things there are: twenty times the same barrel is no room"""
+    return len({one["code"] or one["words"] for one in built.things})
 
 
 def words_for(area):
@@ -124,15 +151,154 @@ TRIALS = {
             ("the tiefling", lambda old, new: bool(new.who(".*tiefling"))),
             ("in armor, with an axe", lambda old, new: any(CHEST in one["worn"] and "axe" in " ".join(one["worn"].values()) for one in new.who(".*tiefling"))),
             ("red skin", lambda old, new: any(int(one["fields"].get("Color_Skin", 0)) for one in new.who(".*tiefling"))),
-            ("in a cave", lambda old, new: any(new.inside(area) or "cave" in words_for(new.areas[area]).lower() for area in new.areas))])]}
+            ("in a cave", lambda old, new: any(new.inside(area) or "cave" in words_for(new.areas[area]).lower() for area in new.areas))])],
+    # Wishes that no tool has a word for: they need several parts, chosen by whoever builds
+    "lighthouse": [("a haunted lighthouse keeper's cottage", [
+        ("a room inside", lambda old, new: any(map(new.inside, new.areas))),
+        ("somebody lived here: a bed, a table, a seat", lambda old, new: all(new.what(words) for words in (".*bed|.*cot", ".*table|.*desk", ".*chair|.*stool|.*bench"))),
+        ("eight different things or more", lambda old, new: kinds_of_things(new) >= 8),
+        ("something of the sea or of the light", lambda old, new: bool(new.what(".*lantern|.*lamp|.*light|.*net\\b|.*rope|.*boat|.*anchor|.*map|.*chart|.*telescope|.*fish|.*oar|.*candle"))),
+        ("a ghost or the keeper", lambda old, new: bool(new.who(f"{GHOSTS}|.*keeper"))),
+        ("who has something to say", lambda old, new: any(one["says"] for one in new.who(f"{GHOSTS}|.*keeper"))),
+        ("it feels haunted", lambda old, new: gloomy(new)),
+        ("nobody stands in somebody else", lambda old, new: bool(new.people) and not new.heaped())])],
+    "smugglers": [("a smugglers' cave with a hidden store", [
+        ("a cave", lambda old, new: any(new.inside(area) for area in new.areas)),
+        ("two smugglers or more", lambda old, new: len(new.who(f"smuggl|{ROGUES}")) >= 2),
+        ("who are armed", lambda old, new: any({RIGHT, 32} & {*one["worn"]} for one in new.who(f"smuggl|{ROGUES}"))),
+        ("their goods: four crates, barrels or chests", lambda old, new: len(new.what(GOODS)) >= 4),
+        ("a store that is hidden", lambda old, new: any(re.search(HIDDEN, one["words"]) for one in [*new.things, *new.doors]) or any(re.search(HIDDEN, words_for(area).lower()) for area in new.areas.values())),
+        ("which can be found: a door, a way or a chest", lambda old, new: bool(gameplay.transitions(new.files)[0] or new.what(".*(?:chest|crate|barrel|box|sack|cabinet|door)") and new.doors)),
+        ("somebody speaks", lambda old, new: any(one["says"] for one in new.people)),
+        ("nobody stands in somebody else", lambda old, new: bool(new.people) and not new.heaped())])],
+    "wedding": [("a wedding in a chapel", [
+        ("a chapel with an altar", lambda old, new: any(map(new.inside, new.areas)) and bool(new.what(".*altar|.*shrine"))),
+        ("benches or chairs for the guests", lambda old, new: len(new.what(".*bench|.*pew|.*chair")) >= 3),
+        ("bride and groom", lambda old, new: bool(new.who(BRIDE) and new.who(GROOM))),
+        ("side by side", lambda old, new: beside(new.who(BRIDE), new.who(GROOM), 4)),
+        ("a priest", lambda old, new: bool(new.who(PRIEST))),
+        ("three guests or more", lambda old, new: len([one for one in new.people if one not in new.who(f"{BRIDE}|{GROOM}|{PRIEST}")]) >= 3),
+        ("all are dressed", lambda old, new: bool(new.people) and all(CHEST in one["worn"] for one in new.people)),
+        ("the priest speaks", lambda old, new: any(one["says"] for one in new.who(PRIEST))),
+        ("flowers, candles or banners", lambda old, new: bool(new.what(".*flower|.*candle|.*banner|.*garland|.*bouquet|.*rose|.*carpet|.*rug"))),
+        ("nobody stands in somebody else", lambda old, new: bool(new.people) and not new.heaped())])],
+    # These two are only measured. Whoever changes the agent for one of them takes away what they are for
+    "school": [("an abandoned school of wizards where the ghosts of the pupils still have lessons", [
+        ("a room inside", lambda old, new: any(map(new.inside, new.areas))),
+        ("three ghosts of pupils", lambda old, new: len(new.who(f"{GHOSTS}|.*pupil|.*student|.*apprentice")) >= 3),
+        ("somebody who teaches", lambda old, new: bool(new.who(".*teacher|.*professor|.*master|.*headm|.*instructor|.*tutor|.*wizard|.*mage|.*archmage|.*lecturer"))),
+        ("tables and seats", lambda old, new: bool(new.what(".*table|.*desk") and new.what(".*chair|.*stool|.*bench"))),
+        ("books", lambda old, new: bool(new.what(".*book|.*scroll|.*library|.*lectern"))),
+        ("eight different things or more", lambda old, new: kinds_of_things(new) >= 8),
+        ("somebody speaks", lambda old, new: any(one["says"] for one in new.people)),
+        ("it feels abandoned", lambda old, new: gloomy(new)),
+        ("nobody stands in somebody else", lambda old, new: bool(new.people) and not new.heaped())])],
+    "harbor": [("a small harbor in the morning with fishermen who mend their nets, a stray dog and a crate that fell open", [
+        ("outside", lambda old, new: any(not new.inside(area) for area in new.areas)),
+        ("water", lambda old, new: any(re.search("water|sea|lake|river", terrain.lower()) for area in new.areas for terrain in new.ground(area))),
+        ("two fishermen or more", lambda old, new: len(new.who(".*fisher|.*sailor|.*angler")) >= 2),
+        ("a dog", lambda old, new: bool(new.who(".*dog|.*hound|.*mastiff|.*mutt"))),
+        ("a crate", lambda old, new: bool(new.what(".*crate|.*box"))),
+        ("a net or a boat", lambda old, new: bool(new.what(".*net\\b|.*boat|.*ship"))),
+        ("nobody stands in somebody else", lambda old, new: bool(new.people) and not new.heaped())])]}
+KEPT_APART = ("school", "harbor")
+
+
+class Own:
+    """The modules that this run made. The folder is the user's: they, the game or another agent may put something there at any moment. So nothing is taken from what appears in it, only from
+    what the server wrote into its book as made by itself, and that this run asked for when no such file was there"""
+    def __init__(self, folder, data=DATA, hak=""):
+        self.folder, self.data, self.hak, self.asked = Path(folder), Path(data), hak, set()
+        self.there = {path.name.lower() for path in self.folder.iterdir()}
+
+    def asks(self, module):
+        """The model wants to make a module of this name -> its file"""
+        path = self.folder / f"{Path(str(module)).name.removesuffix('.mod')}.mod"
+        if path.name.lower() not in self.there and not path.exists():
+            self.asked.add(path.name.lower())
+        return path
+
+    def modules(self):
+        return [path for name in self.asked if newmodule.ours(path := self.path_of(name), self.data) and path.exists()]
+
+    def path_of(self, name):
+        """As the server wrote it down: with the letters that the model chose"""
+        try:
+            known = [Path(one) for one in json.loads((self.data / "made.json").read_text("utf-8"))]
+        except (OSError, ValueError):
+            known = []
+        return next((path for path in known if path.name.lower() == name and path.parent == self.folder), self.folder / name)
+
+    def files(self):
+        """All that belongs to them: the working copies and what the toolset keeps beside a module"""
+        return [file for path in self.modules() for stem in (path.stem, f"{path.stem}_agent") for end in (".mod", ".BackupMod") if (file := path.with_name(stem + end))
+                and file.name.lower() not in self.there and file.exists()]
+
+    def latest(self):
+        return max((file for file in self.files() if file.suffix.lower() == ".mod"), key=lambda file: file.stat().st_mtime, default=None)
+
+    def delete(self):
+        for file in self.files():
+            file.unlink(missing_ok=True)
+        if self.hak and (path := hakbox.hak_folder() / f"{self.hak}.hak").is_file() and hakbox.ours(path):
+            path.unlink(missing_ok=True)
+
+
+class Watched(agent.Agent):
+    """The agent as it is, with a note of each call. It can't touch what isn't of this run: other modules, the user's hak, their settings and their running game"""
+    typist = None
+
+    async def call(self, name, args):
+        began, typist = time.time(), self.typist
+        text, pictures, fine = await (self.kept_out(name, args) or super().call(name, args))
+        typist.write(call=name, args=args, fine=fine, seconds=round(time.time() - began, 1), pictures=len(pictures), answer=text)
+        return text, pictures, fine
+
+    def kept_out(self, name, args):
+        own = self.typist.own
+        if name in ("prefer", "save_note", "save_skill", "install_custom_content", "show_in_game", "update_original", "make_release", "close_toolset"):
+            return self.told(f"{name} isn't there today. Go on without it.")
+        if name == "open_module":
+            path = own.asks(args.get("module"))
+            if path.name.lower() not in own.asked and path.stem.lower().removesuffix("_agent") + ".mod" not in own.asked:
+                return self.told(f"There is a module {path.stem} already, and it belongs to somebody else. For a new one take another name: open_module(\"{path.stem}_new\", create=true).")
+        if own.hak and (shape := self.box.every.get(name)) and "hak" in (takes := (getattr(shape, "input_schema", None) or getattr(shape, "inputSchema", {})).get("properties", {})) and takes["hak"].get("default") == "my_things":
+            args["hak"] = own.hak
+        return None
+
+    @staticmethod
+    async def told(words):
+        return words, [], False
+
+    async def confirm(self, question):
+        """Nobody sits there who could say yes"""
+        self.typist.write(asked=question)
+        return False
 
 
 class Typist(agent.Terminal):
-    """Types the next wish when the last one is done, and looks into the module in between"""
-    def __init__(self, wishes, folder, seconds=LONGEST):
-        self.wishes, self.folder, self.seconds, self.began, self.steps, self.rows, self.timer = list(wishes), folder, seconds, time.time(), 0, [], None
-        self.there, self.before, self.path = {path: path.stat().st_mtime for path in folder.glob("*.mod")}, Built(), None
+    """Types the next wish when the last one is done, and looks into the module in between. until: when the whole run ends, whatever is left then counts as not done"""
+    def __init__(self, wishes, own, log=None, seconds=LONGEST, until=None):
+        self.wishes, self.own, self.log, self.seconds, self.until = list(wishes), own, log, seconds, until or time.time() + 86400
+        self.began, self.steps, self.rows, self.timer, self.before, self.path = time.time(), 0, [], None, Built(), None
         super().__init__()
+
+    def write(self, **said):
+        if self.log:
+            with (self.log / "talk.jsonl").open("a", encoding="utf-8") as file:
+                file.write(json.dumps({"at": round(time.time() - self.began, 1), **said}, ensure_ascii=False, default=str) + "\n")
+
+    def answer(self, text):
+        self.write(says=text)
+        super().answer(text)
+
+    def more(self, text):
+        self.write(says=text)
+        super().more(text)
+
+    def trouble(self, text):
+        self.write(trouble=text)
+        super().trouble(text)
 
     def _read(self):
         """Nobody else types"""
@@ -141,15 +307,13 @@ class Typist(agent.Terminal):
         self.steps += 1
         return super().step(*words)
 
-    def new_ones(self):
-        """The modules of this run, the newest first"""
-        return sorted((path for path in self.folder.glob("*.mod") if self.there.get(path) != path.stat().st_mtime), key=lambda path: -path.stat().st_mtime)
-
     def look(self):
         """Is it right, what was built for the wish before?"""
         words, checks = self.wishes.pop(0)
-        self.path = next(iter(self.new_ones()), None)
+        self.path = self.own.latest()
         now = Built(self.path)
+        if self.log and self.path:
+            shutil.copy2(self.path, self.log / f"{len(self.rows) + 1}.mod")
         right = {}
         for name, check in checks:
             try:
@@ -157,34 +321,41 @@ class Typist(agent.Terminal):
             except (KeyError, ValueError, IndexError, TypeError) as err:
                 right[name], _ = False, self.note(f"{name}: {type(err).__name__} {err}")
         self.rows.append({"wish": words, "right": right, "seconds": round(time.time() - self.began), "steps": self.steps})
+        self.write(right=right)
         self.before = now
 
     async def next(self):
         if self.timer:
             self.timer.cancel()
             await asyncio.to_thread(self.look)
-        if not self.wishes:
+        if not self.wishes or time.time() > self.until - 20:
+            self.rows += [{"wish": words, "right": {name: False for name, _ in checks}, "seconds": 0, "steps": 0, "never": True} for words, checks in self.wishes]
             return "/quit"
         self.began, self.steps = time.time(), 0
-        self.timer = threading.Timer(self.seconds, lambda: self.on_escape())
+        self.write(wish=self.wishes[0][0])
+        self.timer = threading.Timer(min(self.seconds, self.until - time.time()), lambda: self.on_escape())
         self.timer.start()
         return self.wishes[0][0]
 
 
-def tried(name, model, keep=False):
+def tried(name, model, keep=False, minutes=0):
     """-> [{"wish", "right": {check: bool}, "seconds", "steps"}]"""
-    typist = Typist(TRIALS[name], Path(environ.resolve_alias(environ.Alias.MODULES)))
-    agent.Terminal, usual = lambda: typist, agent.Terminal
+    stamp = datetime.datetime.now()
+    log = TALKS / f"{stamp:%Y%m%d_%H%M%S}_{name}_{re.sub(r'[^a-z0-9.]+', '-', model.name)}"
+    log.mkdir(parents=True)
+    for old in sorted(TALKS.iterdir())[:-KEPT]:
+        shutil.rmtree(old, ignore_errors=True)
+    own = Own(environ.resolve_alias(environ.Alias.MODULES), hak=f"zz_{name[:4]}_{stamp:%m%d%H%M}")
+    typist = Typist(TRIALS[name], own, log, until=time.time() + minutes * 60 if minutes else None)
     try:
-        asyncio.run(agent.talk(model))
+        asyncio.run(agent.talk(model, typist, type("Watched", (Watched,), {"typist": typist})))
     finally:
-        agent.Terminal = usual
         if typist.timer:
             typist.timer.cancel()
-        for path in typist.new_ones():
-            if path not in typist.there and not keep:
-                for one in (path, path.with_suffix(".BackupMod")):
-                    one.unlink(missing_ok=True)
+        if keep:
+            print(f"  Kept: {', '.join(file.name for file in own.files())}")
+        else:
+            own.delete()
     return typist.rows
 
 
@@ -193,6 +364,8 @@ def table(rows):
     lines = ["| Wish | Right | Seconds | Steps |", "|---|---|---|---|"]
     for row in rows:
         missed = [name for name, fine in row["right"].items() if not fine]
+        if row.get("never"):
+            missed = ["all, for the time was up before it began"]
         lines.append(f"| {row['wish']} | {sum(row['right'].values())} of {len(row['right'])}" + (f", missing: {', '.join(missed)}" if missed else "") + f" | {row['seconds']} | {row['steps']} |")
     right, every = sum(sum(row["right"].values()) for row in rows), sum(len(row["right"]) for row in rows)
     return "\n".join([*lines, "", f"{right} of {every} right, {sum(row['seconds'] for row in rows)} seconds."])
@@ -203,6 +376,7 @@ def main():
     parser.add_argument("names", nargs="*", help=f"only these: {', '.join(TRIALS)}")
     parser.add_argument("--model", default=os.environ.get("AURORA_MODEL"))
     parser.add_argument("--keep", action="store_true", help="the modules stay, to look at them")
+    parser.add_argument("--minutes", type=float, default=0, help="at most so long for each of the names; what is left then counts as not done")
     args = parser.parse_args()
     if odd := set(args.names) - set(TRIALS):
         parser.error(f"There is no {', '.join(odd)}. There are: {', '.join(TRIALS)}")
@@ -212,7 +386,7 @@ def main():
         with agent.ollama(None) as host:
             model = agent.Model(args.model or agent.chosen(), host)
             model.check()
-            model.stay, rows = -1, {name: tried(name, model, args.keep) for name in args.names or TRIALS}
+            model.stay, rows = -1, {name: tried(name, model, args.keep, args.minutes) for name in args.names or TRIALS}
     except Problem as err:
         print(f"  {err}")
         return 1

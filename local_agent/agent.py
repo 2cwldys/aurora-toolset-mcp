@@ -660,10 +660,11 @@ class Agent:
         self.screen.answer(f"That took {STEPS} steps. Shall I go on?")
 
 
-async def talk(model):
+async def talk(model, screen=None, kind=None):
+    """screen, kind: others than the terminal and Agent, see trials.py"""
     from mcp import Client, StdioServerParameters
     from mcp.client.stdio import stdio_client
-    screen, stop = Terminal(), threading.Event()
+    screen, stop = screen or Terminal(), threading.Event()
     if sys.platform == "win32":
         from panic import PanicKey
 
@@ -685,7 +686,7 @@ async def talk(model):
         async def permit(context, asked):
             return await agent.permit(context, asked)
         async with Client(stdio_client(server, errlog=errors), elicitation_callback=permit) as client:
-            agent = Agent(model, client, (await client.list_tools()).tools, screen, talks, stop)
+            agent = (kind or Agent)(model, client, (await client.list_tools()).tools, screen, talks, stop)
             screen.start()
             if talks.files() and (before := Talks(talks.folder).last()):
                 screen.note(f"Last talk, {before[1]}: \"{before[0][:60]}\". /resume goes on with it.")
