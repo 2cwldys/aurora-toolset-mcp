@@ -2645,7 +2645,7 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     the user's own words: race, class, levels, head, colors, voice, clothes and weapons come by themselves, the rest gets something that fits. area
     with x and y in meters, or next_to, also places it; so does "next to the well" in the sentence. Several people: one in each line. The name of somebody who
     is there changes that one, also the placed copies: who="long red hair and a blue dress", name="Marta". Only the name with a place puts another one there.
-    What they do, too: "the king sits on the throne", see guide life. The line "everybody has something to say" gives a line to all who are silent. Unused words are named."""
+    What they do, too: "the king sits on the throne", see guide life. "everybody has something to say" gives a line to all who are silent. Unused words are named."""
     (lines, heard), own, haks, life = lines_about(who), own_files(), tuple(module_haks()), shelf.life()
     lines, speak = life.asked(lines) if life else (lines, "")
     home = (jobs().area(area) if area else session.front_area()) if session and own else ""
