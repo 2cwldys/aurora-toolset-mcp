@@ -71,6 +71,13 @@ class Hamlet(unittest.TestCase):
         self.assertIn("Turf House", "".join(told))
         self.assertIn("Not understood: a purple zeppelin", told)
 
+    def test_a_building_is_found_by_everyday_words(self):
+        self.plan.place(self.area, [{"kind": "building", "what": "Inn 2", "x": 3, "y": 3}, {"kind": "building", "what": "House 1", "x": 8, "y": 8}])
+        for word, name, box in (("tavern", "Inn 2", (30, 30, 40, 40)), ("the alehouse", "Inn 2", (30, 30, 40, 40)), ("cottage", "House 1", (80, 80, 90, 90)), ("House 1", "House 1", (80, 80, 90, 90))):
+            self.assertEqual((self.plan.doorway(f"{self.area} > {word}")[1], self.plan.meant(self.area, word)[3]), (name, box), word)
+        with self.assertRaisesRegex(ValueError, "has no building or door 'windmill' with a doorway"):
+            self.plan.doorway(f"{self.area} > windmill")
+
     def test_place_finds_the_spot_and_a_house_of_that_kind(self):
         said = "\n".join(self.plan.place(self.area, [{"kind": "building", "what": "House 7"}, {"kind": "building", "what": "Well", "next_to": "House 1"}])[0] + self.plan.notes)
         self.assertEqual(self.stands(), ["House 1", "Well"], said)
