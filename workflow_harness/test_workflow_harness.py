@@ -1,6 +1,7 @@
 """Tests of the workflow error harness: with a made-up project and a made-up GitHub, without git and without the internet"""
 import contextlib
 import io
+import os
 import re
 import shutil
 import sys
@@ -92,15 +93,76 @@ class Here(unittest.TestCase):
         self.assertGreater(len(parts), 1)
         self.assertEqual(parts, [f"{n}/{len(parts)}" for n in range(1, len(parts) + 1)])
 
+    def test_what_was_skipped_without_the_game_runs_once_more_with_it(self):
+        """as_github.py names those tests, and those that only looked for the game: there they may do something else. If one is skipped with the game, too, nobody ever runs it, and that is red"""
+        self.write("aurora_mcp/find_game.py")
+        self.write("aurora_mcp/nwn/__init__.py")
+        self.write("aurora_mcp/nwn/environ.py", "import os\ndef get_install_directory(): return os.environ['NWN_ROOT']\ndef get_user_directory(): return os.environ['NWN_HOME']\n")
+        self.write("aurora_mcp/test_x.py", "import os, unittest\nHERE = os.environ.get('NWN_ROOT')\n@unittest.skipUnless(HERE, 'needs the lamps of the installed game')\nclass Lamps(unittest.TestCase):\n"
+                   "    def test_brass(self): print('brass')\n    def test_glass(self): print('glass')\nclass More(unittest.TestCase):\n"
+                   "    def test_tin(self):\n        if HERE != 'open': self.skipTest(\"the game isn't here\")\n        print('tin')\n"
+                   "    def test_moon(self): self.skipTest('only at night')\nclass Seeks(unittest.TestCase):\n    def look(self, what):\n        from nwn import environ\n        try: print(what, getattr(environ, what)())\n"
+                   "        except FileNotFoundError: pass\n    def test_sea(self): self.look('get_install_directory')\n    def test_user(self): self.look('get_user_directory')\n"
+                   "    def test_nobody(self): print('trial', os.environ.get('AURORA_TRIAL'), 'files', *os.listdir(os.environ['NWN_HOME']) if 'NWN_HOME' in os.environ else 'x')\n"
+                   "    def test_guard(self):\n        import sys\n        open(os.path.join(os.environ['NWN_HOME'], 'zz_brass'), 'w').close()\n"  # as the server has one from then on
+                   "        def guard(event, given):\n            if event in ('shutil.rmtree', 'os.remove', 'os.rmdir'): raise RuntimeError('only a trial')\n        sys.addaudithook(guard)\nunittest.main()\n")
+
+        def run(system, game, *names):
+            done = harness.subprocess.run([sys.executable, str(HERE / "as_github.py"), str(self.dir), system, "aurora_mcp/test_x.py", *names], capture_output=True, text=True, creationflags=harness.NO_WINDOW,
+                                          env={**os.environ, "NWN_ROOT": game})
+            return done.returncode, done.stdout.split(), [line for line in done.stderr.splitlines() if "game" in line]
+        need = ["Lamps.test_brass", "Lamps.test_glass", "More.test_tin"]
+        self.assertEqual(run("windows", "open", *need, "More.test_moon", "Seeks.test_sea"), (0, [], [f"needs the game: {' '.join(need)} Seeks.test_sea"]))
+        self.assertEqual(run("here", "open", *need, "Seeks.test_sea"), (0, ["brass", "glass", "tin", "get_install_directory", "open"], []))
+        with mock.patch.dict(os.environ, NWN_HOME=str(self.dir), NWN_USER_DIRECTORY=str(self.dir)):  # an empty folder is the user's, so nothing of theirs is read, and nothing of theirs is changed
+            os.environ.pop("AURORA_TRIAL", None)
+            code, (_, home, *more), _ = run("here", "open", "Seeks.test_user", "Seeks.test_nobody", "Seeks.test_guard")
+        self.assertEqual((code, home != str(self.dir), Path(home).exists(), more), (0, True, False, ["trial", "zz_", "files"]))
+        self.assertEqual(run("here", "shut", *need), (1, ["brass", "glass"], ["FAIL: aurora_mcp/test_x.py skips tests although the game is here, so nobody runs them at all: More.test_tin"]))
+
+    def test_the_harness_runs_those_and_two_at_a_time(self):
+        class Program:
+            """Pretends to run for three looks"""
+            now, most = {False: 0, True: 0}, {False: 0, True: 0}
+
+            def __init__(self, command, stdout, **_):
+                self.looks, self.returncode, self.game = 3, 0, command[0] == "game"
+                stdout.write(" ".join(command).encode())
+                self.now[self.game] += 1
+                self.most[self.game] = max(self.most[self.game], self.now[self.game])
+
+            def poll(self):
+                self.looks -= 1
+                if self.looks == 0:
+                    self.now[self.game] -= 1
+                return self.returncode if self.looks <= 0 else None
+        every = [harness.Check(f"test_{n}", ["needs the game: Lamps.a Lamps.b"], self.dir, ("windows",), ("game", "here", f"test_{n}")) for n in range(6)]
+        for root, green, left in (("C:/game", 12, 0), ("", 6, 6)):
+            said = []
+            with mock.patch.object(harness.subprocess, "Popen", Program), mock.patch.object(harness.time, "sleep"), mock.patch.dict(os.environ, NWN_ROOT=root):
+                self.assertEqual(harness.run_all(every, 5, said.append), [])
+            self.assertEqual(sum(line.startswith("  green") for line in said), green, said)
+            self.assertEqual(sum("left out: 2 tests need the installed game, and it isn't here" in line for line in said), left)
+        self.assertEqual((Program.most, Program.now), ({False: 5, True: 2}, {False: 0, True: 0}))
+
+    def test_every_file_with_tests_is_tried_with_the_game_too(self):
+        for one in harness.checks(harness.ROOT):
+            if "windows" in one.command:
+                at = one.command.index("windows")
+                self.assertEqual(one.again, [*one.command[:at], "here", one.command[at + 1]], one.name)
+            else:
+                self.assertFalse(one.again, one.name)
+
     def test_what_nothing_changed_for_is_skipped_by_the_list_of_the_workflow(self):
         self.write(".github/workflows/checks.yml", "# everything when: harness\n# anything else: everything\njobs:\n  windows:\n    # covers: aurora_mcp\n  docs:\n    # covers: docs\n  notes:\n    # covers: everything\n")
         every = [harness.Check(name, [], self.dir, jobs) for name, jobs in (("tests", ("windows", "wine")), ("wiki", ("docs",)), ("notes", ("notes",)), ("only here", ()))]
+        every[0] = every[0]._replace(command=["py", "windows", "test_x.py", "A.b"], again=["py", "here", "test_x.py"])
         green, said = self.dir / "green", []
 
         def git(*args, **_):
             return {"rev-list": "new\nolder\noldest", "rev-parse": "new", "diff": changed, "ls-files": "aurora_mcp/lamps.py", "status": ""}[args[0]]
         with mock.patch.multiple(harness, git=git, greens=lambda: green, checks=lambda *_: every, left_out=lambda _: [], as_committed=lambda _: contextlib.nullcontext(self.dir), ROOT=self.dir), \
-             mock.patch.object(harness, "run_all", side_effect=lambda some, *_: ran.append(" ".join(one.name for one in some)) or []), mock.patch.dict(sys.modules, find_game=mock.Mock()):
+             mock.patch.object(harness, "run_all", side_effect=lambda some, *_: ran.append(" ".join(one.name for one in some)) or []), mock.patch.dict(sys.modules, find_game=mock.Mock()), mock.patch.dict(os.environ, NWN_ROOT=""):
             for known, changed, here, all_of_it, names in (("older", "docs/USING.md", False, False, "wiki notes only here"), ("oldest", "aurora_mcp/a.py\nREADME.md", False, False, "tests wiki notes only here"),
                                                            ("older", "docs/USING.md", True, False, "tests wiki notes only here"), ("older", "docs/USING.md", False, True, "tests wiki notes only here"),
                                                            ("new", "", False, False, "notes only here"), ("someone's", "docs/USING.md", False, False, "tests wiki notes only here")):
@@ -108,6 +170,9 @@ class Here(unittest.TestCase):
                 green.write_text(known, "utf-8")
                 self.assertTrue(harness.check_now(here, 1, "main", said.append, "HEAD", all_of_it))
                 self.assertEqual(ran, [names], (known, changed, here, all_of_it))
+            with mock.patch.dict(os.environ, NWN_ROOT="C:/game"), mock.patch.object(harness, "run_all", return_value=[]) as looked:  # all of it: every test with the game, too
+                harness.check_now(False, 1, "main", said.append, "HEAD", True)
+                self.assertEqual([(one.name, one.command, one.again, one.game) for one in looked.call_args[0][0]][::4], [("tests", every[0].command, (), False), ("tests, with the game", ["py", "here", "test_x.py", "A.b"], (), True)])
             for bad, after in (([], ["older", "new"]), ([(every[0], "FAIL: test_brass")], ["older"])):  # one that is red now isn't green any more, whatever an earlier look said
                 green.write_text("new\nolder\n", "utf-8")
                 with mock.patch.object(harness, "run_all", return_value=bad):
@@ -261,10 +326,10 @@ class Workflows(unittest.TestCase):
         """A new step on GitHub needs its neighbor here. Known steps by their names"""
         text = (HERE.parent / ".github/workflows/checks.yml").read_text("utf-8")
         steps = {*re.findall(r"^      - name: (.+)$", text, re.M)}
-        done = {"Which jobs have something to do", "Compile all Python files", "Tests", "Links in the docs, and the wiki", "Cards, buttons and flow charts, and each page of the wiki", "Shell scripts", "Bundled packages match their checksums", "The chain is whole, and changed code has its note", "What was tested before is still tested, and new code has a test",
-                "No key, no address and no private name, in the files and in the commits", "Every example is a valid design",
-                "It shows this computer only, and a page in it has no rights"}  # that one where Electron is there
-        only_there = {"Set up from the bundled files, as a user would", "Get Electron, as a click in the window does", "Packages, exactly the locked ones", "Install Wine", "Set up"}
+        done = {"Which jobs have something to do", "The engine works without any library, and each library is whole", "Compile all Python files", "Tests", "Links in the docs, and the wiki", "Cards, buttons and flow charts, and each page of the wiki", "Shell scripts",
+                "Bundled packages match their checksums", "The chain is whole, and changed code has its note", "What was tested before is still tested, and new code has a test", "No key, no address and no private name, in the files and in the commits",
+                "Every example is a valid design", "It shows this computer only, and a page in it has no rights"}  # that one where Electron is there
+        only_there = {"Set up from the bundled files, as a user would", "Get Electron, as a click in the window does", "Packages, exactly the locked ones", "Install Wine", "Set up", "The page of this run, with the answers at its top"}
         self.assertEqual(steps - done - only_there, set(), "Let harness.checks do this step, too, or name it as one that only GitHub can do")
 
 

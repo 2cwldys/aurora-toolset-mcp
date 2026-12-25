@@ -1,4 +1,5 @@
 """Tests of armory.py, armorforms.py, shells.py and relief.py: words, pieces, sets and later changes"""
+import functools
 import inspect
 import io
 import re
@@ -179,13 +180,24 @@ except (KeyError, OSError, ValueError):
     GAME = False
 
 
+@functools.cache
+def plain(body, kind):
+    """A suit of that kind and nothing more. Several tests look at the same ones"""
+    return forms.suit(shells.Body(body), forms.Look(kind))
+
+
+def few_bodies():
+    """For what isn't about the bodies: with these three of 24 it takes an eighth of the time"""
+    return mock.patch.object(modelbox, "BODIES", ["pmh0", "pfh0", "pmd2"])
+
+
 @unittest.skipUnless(GAME, "needs the models of the installed game")
 class Pieces(unittest.TestCase):
     def test_each_kind_on_both_bodies(self):
-        for body in (shells.Body("pmh0"), shells.Body("pfh0")):
+        for body in ("pmh0", "pfh0"):
             for kind in forms.KINDS:
                 with self.subTest(f"{kind} {body}"):
-                    suit = forms.suit(body, forms.Look(kind))
+                    suit = plain(body, kind)
                     self.assertEqual(set(suit), set(modelbox.BODY))
                     for part, (whole, shine) in suit.items():
                         self.assertTrue(whole.faces, part)
@@ -273,6 +285,7 @@ class Pieces(unittest.TestCase):
                 self.assertEqual(sorted(giver.before(people.Person("k", "K", "b", {}, wears, 1, [], []), gift, None, bench)[0].wears), sorted(on))
 
     def test_magic_stays_when_the_look_changes(self):
+        self.enterContext(few_bodies())
         bench = Bench()
         bench.make(("Thorn", "spiked black plate"))
         fields = bench.opened(bench.own["thorn.uti"])
@@ -282,6 +295,7 @@ class Pieces(unittest.TestCase):
         self.assertEqual(bench.opened(bench.own["thorn.uti"])["Cost"], 777)
 
     def test_a_change_of_colors_only_changes_numbers(self):
+        self.enterContext(few_bodies())
         bench = Bench()
         bench.make(("Thorn", "black plate with gold trim, red cloth, brown straps"))
         before = bench.opened(bench.own["thorn.uti"])
@@ -294,10 +308,10 @@ class Pieces(unittest.TestCase):
 
     def test_every_layer_is_the_wearers(self):
         """Nothing is painted into the armor: each kind has its main color and its trim, and both sides of a suit are dyed"""
-        body, seen = shells.Body("pmh0"), {}
+        seen = {}
         for kind in forms.KINDS:
             seen[kind] = set()
-            for part, (whole, _) in forms.suit(body, forms.Look(kind)).items():
+            for part, (whole, _) in plain("pmh0", kind).items():
                 layers = dyelayers.on_model(whole)
                 self.assertTrue(layers.keys() <= {*modelbox.DYES[2:8], "skin"}, (kind, part, layers))
                 seen[kind] |= {layer for layer, much in layers.items() if much > 0.03}
@@ -326,6 +340,7 @@ class Pieces(unittest.TestCase):
                 self.assertEqual({one for one in used if f"{one}.plt" in files}, {mine}, name)
 
     def test_two_in_one_step_have_numbers_of_their_own(self):
+        self.enterContext(few_bodies())
         bench = Bench()
         bench.make(("One", "spiked black plate"), ("Two", "spiked red plate"))
         one, two = (bench.opened(bench.own[f"{name}.uti"]) for name in ("one", "two"))
@@ -336,6 +351,7 @@ class Pieces(unittest.TestCase):
 class Tools(unittest.TestCase):
     """make_person as the server has it, with every library on the shelf. The module is a plan"""
     def test_two_people_in_one_call_each_get_their_own_suit(self):
+        self.enterContext(few_bodies())
         plan, hak = plans.Plan({}, ()), {}
         with mock.patch.object(aurora_mcp, "jobs", lambda: plan), mock.patch.object(aurora_mcp, "own_files", lambda: dict(plan.drv.check.files())), mock.patch.object(aurora_mcp, "module_haks", list), \
                 mock.patch.object(aurora_mcp, "shown", lambda text: [text]), mock.patch.object(aurora_mcp, "brought_in", lambda _, files, blueprints=None: hak.update(files) or plan.drv.check.kept.update(blueprints or {}) or "In."):

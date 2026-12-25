@@ -1,7 +1,7 @@
 """Which jobs of the workflows have something to do. Each job says in .github/workflows, right below its name, what it looks at, and one of which nothing has changed is skipped.
 
     look [--base COMMIT]    which jobs the changes since that commit take, and why. Otherwise since origin/main
-    github                  the same for GitHub: into the outputs of the job "What changed", and into its summary
+    github                  the same for GitHub: into the outputs of the job "What changed", and onto the page of the run
 
 What stands in a workflow:
     # everything when: .github/workflows workflow_harness     a change there takes all jobs
@@ -24,6 +24,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import NamedTuple
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import run_page  # noqa: E402  (beside this file)
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOWS = ".github/workflows"
@@ -172,24 +175,23 @@ def on_github(workflow):
 # ---- telling it --------------------------------------------------------------
 def told(choice, since):
     """For the page of the run"""
-    clean = lambda text: re.sub(r"[^\w ./:,()*+-]", "_", text)  # a file may have any name, and this page shows it as text
-    rows = [f"| {name} | runs | {clean(why)} |" for name, why in choice.run.items()] + [f"| {name} | skipped | nothing of it changed |" for name in choice.skip]
-    return "\n".join(["### What changed", f"Compared with {clean(since)}.", "", "| Job | | Why |", "|---|---|---|", *rows, ""])
+    rows = [(name, "runs", run_page.clean(why)) for name, why in choice.run.items()] + [(name, "skipped", "nothing of it changed") for name in choice.skip]
+    return f"### What changed\nCompared with {run_page.clean(since)}.\n\n{run_page.table(('Job', '', 'Why'), rows)}\n"
 
 
 def github(say=print):
     workflow = (re.search(r"/([\w.-]+\.ya?ml)@", os.environ.get("GITHUB_WORKFLOW_REF", "")) or ["", "checks.yml"])[1]
-    known = plan((ROOT / WORKFLOWS / workflow).read_text("utf-8"))
+    text = (ROOT / WORKFLOWS / workflow).read_text("utf-8")
+    known = plan(text)
     try:
         changed, since = on_github(workflow)
     except Exception as err:  # GitHub didn't answer, or answered something else: then everything is looked at
         changed, since = None, f"nothing: {type(err).__name__} while looking for a green one"
     choice = choose(known, changed)
     say(told(choice, since))
-    for name, text in (("GITHUB_OUTPUT", f"jobs={json.dumps([*choice.run])}\n"), ("GITHUB_STEP_SUMMARY", told(choice, since))):
-        if place := os.environ.get(name):
-            with open(place, "a", encoding="utf-8") as file:
-                file.write(text)
+    run_page.hand_over(jobs=json.dumps([*choice.run]), page=told(choice, since))
+    if "workflow_harness/run_page.py" not in text:  # nobody writes the page of this one later
+        run_page.write(told(choice, since))
     return 0
 
 

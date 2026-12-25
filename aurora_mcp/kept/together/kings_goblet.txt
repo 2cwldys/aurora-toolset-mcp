@@ -7,6 +7,7 @@ also: shown first, and made after a yes
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, things shelf.MAKERS
 accepted: after update 160, 2026-12-25, 324ed4c3: the first one
 accepted: after update 160, 2026-12-25, 85c6a466: a small thing beside somebody stands on the table before them, not on the floor beside the throne
+accepted: after update 230, 2026-12-25, 4ec95b2c: how large a thing is stands in words now, nothing else is different
 ---
 said 1
   - Made and saved: royalhall (Royal Hall), Castle Interior, 4 x 4 tiles
@@ -122,18 +123,8 @@ module
     placeable tm_pl_candle06: at 21.5 5.8, 0.9 up, 281°
     placeable tm_pl_candle06: at 34.2 13.4, 0.9 up, 225°
     placeable tm_pl_candle06: at 34.2 16.6, 0.9 up, 231°
-    placeable tm_pl_fireplace1: at 20.0 2.5, 180°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.62
-        ScaleY: ValueTo 0.62
-        ScaleZ: ValueTo 0.62
-    placeable tm_pl_fireplace1: at 20.0 27.5, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.62
-        ScaleY: ValueTo 0.62
-        ScaleZ: ValueTo 0.62
+    placeable tm_pl_fireplace1: at 20.0 2.5, 180°, 0.62 times as large
+    placeable tm_pl_fireplace1: at 20.0 27.5, 0°, 0.62 times as large
     placeable tm_pl_gbltgoldfl: at 9.4 10.1, 0.9 up, 322°
     placeable tm_pl_gbltgoldfl: at 9.4 18.7, 0.9 up, 51°
     placeable tm_pl_gbltgoldfl: at 10.2 6.4, 0.9 up, 19°
@@ -219,144 +210,29 @@ module
     placeable tm_pl_platestew: at 19.1 18.6, 0.9 up, 316°
     placeable tm_pl_platestew: at 34.9 13.8, 0.9 up, 26°
     placeable tm_pl_platestew: at 34.9 18.1, 0.9 up, 90°
-    placeable tm_pl_tablelong: at 12.2 5.9, 270°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable tm_pl_tablelong: at 12.2 10.8, 270°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable tm_pl_tablelong: at 12.2 19.4, 270°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable tm_pl_tablelong: at 12.2 24.3, 270°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable tm_pl_tablelong: at 19.5 5.9, 270°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable tm_pl_tablelong: at 19.5 10.8, 270°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable tm_pl_tablelong: at 19.5 19.4, 270°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable tm_pl_tablelong: at 19.5 24.3, 270°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable tm_pl_tablelong: at 34.2 15.0, 180°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable tm_pl_vasefrnblu: at 5.2 10.9, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.55
-        ScaleY: ValueTo 0.55
-        ScaleZ: ValueTo 0.55
-    placeable tm_pl_vasefrnblu: at 5.2 19.1, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.55
-        ScaleY: ValueTo 0.55
-        ScaleZ: ValueTo 0.55
-    placeable tm_pl_vasefrnblu: at 38.0 2.1, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.55
-        ScaleY: ValueTo 0.55
-        ScaleZ: ValueTo 0.55
-    placeable tm_pl_vasefrnblu: at 38.0 27.9, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.55
-        ScaleY: ValueTo 0.55
-        ScaleZ: ValueTo 0.55
-    placeable tm_pl_vasefwrblu: at 12.3 5.8, 0.9 up, 255°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.45
-        ScaleY: ValueTo 0.45
-        ScaleZ: ValueTo 0.45
-    placeable tm_pl_vasefwrblu: at 12.2 10.7, 0.9 up, 62°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.45
-        ScaleY: ValueTo 0.45
-        ScaleZ: ValueTo 0.45
-    placeable tm_pl_vasefwrblu: at 12.2 19.3, 0.9 up, 216°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.45
-        ScaleY: ValueTo 0.45
-        ScaleZ: ValueTo 0.45
-    placeable tm_pl_vasefwrblu: at 12.2 24.2, 0.9 up, 356°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.45
-        ScaleY: ValueTo 0.45
-        ScaleZ: ValueTo 0.45
-    placeable tm_pl_vasefwrblu: at 18.9 5.8, 0.9 up, 157°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.45
-        ScaleY: ValueTo 0.45
-        ScaleZ: ValueTo 0.45
-    placeable tm_pl_vasefwrblu: at 20.2 5.8, 0.9 up, 199°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.45
-        ScaleY: ValueTo 0.45
-        ScaleZ: ValueTo 0.45
-    placeable tm_pl_vasefwrblu: at 19.5 10.7, 0.9 up, 120°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.45
-        ScaleY: ValueTo 0.45
-        ScaleZ: ValueTo 0.45
-    placeable tm_pl_vasefwrblu: at 19.5 19.3, 0.9 up, 243°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.45
-        ScaleY: ValueTo 0.45
-        ScaleZ: ValueTo 0.45
-    placeable tm_pl_vasefwrblu: at 19.5 24.2, 0.9 up, 63°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.45
-        ScaleY: ValueTo 0.45
-        ScaleZ: ValueTo 0.45
-    placeable tm_pl_vasefwrblu: at 34.2 15.0, 0.9 up, 154°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.45
-        ScaleY: ValueTo 0.45
-        ScaleZ: ValueTo 0.45
+    placeable tm_pl_tablelong: at 12.2 5.9, 270°, 0.80 times as large
+    placeable tm_pl_tablelong: at 12.2 10.8, 270°, 0.80 times as large
+    placeable tm_pl_tablelong: at 12.2 19.4, 270°, 0.80 times as large
+    placeable tm_pl_tablelong: at 12.2 24.3, 270°, 0.80 times as large
+    placeable tm_pl_tablelong: at 19.5 5.9, 270°, 0.80 times as large
+    placeable tm_pl_tablelong: at 19.5 10.8, 270°, 0.80 times as large
+    placeable tm_pl_tablelong: at 19.5 19.4, 270°, 0.80 times as large
+    placeable tm_pl_tablelong: at 19.5 24.3, 270°, 0.80 times as large
+    placeable tm_pl_tablelong: at 34.2 15.0, 180°, 0.80 times as large
+    placeable tm_pl_vasefrnblu: at 5.2 10.9, 0°, 0.55 times as large
+    placeable tm_pl_vasefrnblu: at 5.2 19.1, 0°, 0.55 times as large
+    placeable tm_pl_vasefrnblu: at 38.0 2.1, 0°, 0.55 times as large
+    placeable tm_pl_vasefrnblu: at 38.0 27.9, 0°, 0.55 times as large
+    placeable tm_pl_vasefwrblu: at 12.3 5.8, 0.9 up, 255°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 12.2 10.7, 0.9 up, 62°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 12.2 19.3, 0.9 up, 216°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 12.2 24.2, 0.9 up, 356°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 18.9 5.8, 0.9 up, 157°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 20.2 5.8, 0.9 up, 199°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 19.5 10.7, 0.9 up, 120°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 19.5 19.3, 0.9 up, 243°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 19.5 24.2, 0.9 up, 63°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 34.2 15.0, 0.9 up, 154°, 0.45 times as large
     placeable x0_plate: at 9.1 10.0, 0.9 up, 80°
     placeable x0_plate: at 9.1 18.6, 0.9 up, 28°
     placeable x0_plate: at 14.5 5.1, 0.9 up, 7°
@@ -375,198 +251,38 @@ module
     placeable x0_rugoriental2: at 8.0 15.0, 270°
     placeable x0_rugoriental2: at 13.6 15.0, 270°
     placeable x0_rugoriental2: at 19.2 15.0, 270°
-    placeable x3_plc_bench003: at 10.4 4.3, 180°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 10.4 7.2, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 10.4 9.2, 180°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 10.4 12.1, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 10.4 17.9, 180°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 10.4 20.8, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 10.4 22.8, 180°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 10.4 25.6, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 14.1 4.3, 180°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 14.1 7.2, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 14.1 9.2, 180°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 14.1 12.1, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 14.1 17.9, 180°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 14.1 20.8, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 14.1 22.8, 180°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 14.1 25.6, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 17.7 4.3, 180°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 17.7 7.2, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 17.7 9.2, 180°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 17.7 12.1, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 17.7 17.9, 180°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 17.7 20.8, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 17.7 22.8, 180°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 17.7 25.6, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 21.4 4.3, 180°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 21.4 7.2, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 21.4 9.2, 180°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 21.4 12.1, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 21.4 17.9, 180°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 21.4 20.8, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 21.4 22.8, 180°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable x3_plc_bench003: at 21.4 25.6, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 10.4 4.3, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 10.4 7.2, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 10.4 9.2, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 10.4 12.1, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 10.4 17.9, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 10.4 20.8, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 10.4 22.8, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 10.4 25.6, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 14.1 4.3, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 14.1 7.2, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 14.1 9.2, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 14.1 12.1, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 14.1 17.9, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 14.1 20.8, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 14.1 22.8, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 14.1 25.6, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 17.7 4.3, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 17.7 7.2, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 17.7 9.2, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 17.7 12.1, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 17.7 17.9, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 17.7 20.8, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 17.7 22.8, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 17.7 25.6, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 21.4 4.3, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 21.4 7.2, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 21.4 9.2, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 21.4 12.1, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 21.4 17.9, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 21.4 20.8, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 21.4 22.8, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 21.4 25.6, 0°, 0.80 times as large
     placeable x3_plc_statuec: at 17.5 2.4, 180°
     placeable x3_plc_statuec: at 17.5 27.6, 0°
     placeable x3_plc_statuec: at 22.5 2.4, 180°

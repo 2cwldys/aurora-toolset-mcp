@@ -2459,7 +2459,8 @@ def carried_on(made, before):
 
 def made_for(hak, own=None, tables=None, without=None, trying=False, parts=None, look=None, also=None):
     """What a library needs to make something for this hak: the hak, the module's haks and files, table(name), find(file), opened(blueprint), packed(fields, kind), a free code(title, taken),
-    others([(name, sentence)]) for what the rest of the program makes in the same step, a folder to work in, trying: whether it is only for a preview,
+    others([(name, sentence)]) for what the rest of the program makes in the same step, a folder to work in, trying: whether it is only for a preview, pictures: whether anybody sees those of the
+    things, for a wish is shown as a whole and not once more after the yes,
     and what make_thing was given besides the sentence: parts, and look with size, material, pattern, trim, use, solid. without: the library that gets this.
     also: {file: bytes} that the same step has already made for the hak: their names and numbers are taken, and tables go on from there"""
     also, held = {**terrain.over} if also is None else also, {}
@@ -2482,7 +2483,7 @@ def made_for(hak, own=None, tables=None, without=None, trying=False, parts=None,
     def others(rows):
         made = crafted([f"{name}: {sentence}" for name, sentence in rows], "", hak, tables=tables, without=without, also=also)
         return made.files, made.blueprints, [one for one in made.things if one.kind == "item"]
-    return SimpleNamespace(hak=hak, haks=haks, own=own, also=also, table=table, find=find, opened=lambda data: load_gff(data)[0], packed=packed, code=code, others=others, folder=DATA / "stage", trying=trying or dry is not None,
+    return SimpleNamespace(hak=hak, haks=haks, own=own, also=also, table=table, find=find, opened=lambda data: load_gff(data)[0], packed=packed, code=code, others=others, folder=DATA / "stage", trying=trying or dry is not None, pictures=not (trying or calm),
                            parts=parts, look=look or {})
 
 

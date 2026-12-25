@@ -170,11 +170,11 @@ def claims(name, sentence, own):
 
 
 def all_made(rows, tools):
-    """shelf.Maker.made. tools.look: size, material, pattern, trim, use, solid; tools.parts: what it is put together from"""
+    """shelf.Maker.made. tools.look: size, material, pattern, trim, use, solid; tools.parts: what it is put together from, tools.pictures: whether anybody sees one"""
     what, name = (rows[0][1], rows[0][0]) if len(rows) == 1 else ("\n".join(f"{name}: {sentence}" if name else sentence for name, sentence in rows), "")
     files, out = built(what, name, tools.hak, tools.haks, tools.table, bench.data / "for_blender" / "things", parts=tools.parts, **tools.look)
     short = tools.trying or len(out) > 3
-    return files, {}, [Thing(n, one.code, one.title, one.fresh, told_of(one, short), None if n else picture_of(out), one.many, "placeable", max(one.size[:2]) / 2 + 0.1, one.film,
+    return files, {}, [Thing(n, one.code, one.title, one.fresh, told_of(one, short), picture_of(out) if not n and tools.pictures else None, one.many, "placeable", max(one.size[:2]) / 2 + 0.1, one.film,
                              f"To change it: make_thing again with name={one.title!r}. To go on by hand in Blender: {one.file}, then make_placeable.") for n, one in enumerate(out)]
 
 
