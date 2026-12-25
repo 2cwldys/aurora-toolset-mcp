@@ -5,7 +5,7 @@ from pathlib import Path
 FILE = Path(__file__).resolve().parents[1] / "settings.txt"
 # {name: ({choice: what it means}, what it is about)}. The first choice is the usual one
 KNOWN = {
-    "preview": ({"browser": "the page opens by itself in your browser", "address": "it doesn't open, the agent only tells its address", "off": "no page, only small pictures in the chat"},
+    "preview": ({"browser": "the page opens by itself in your browser", "address": "it doesn't open, the agent only tells its address", "off": "no page and no question whether to make it, only small pictures for the agent"},
                 "What the agent shows before it makes something"),
     "sounds": ({"game": "the game's own first, then those the agent makes, and from the internet if you ask", "made": "those the agent makes first", "online": "free ones from the internet first",
                 "offline": "never from the internet"}, "Where the agent looks for sounds"),

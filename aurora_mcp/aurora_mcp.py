@@ -42,6 +42,7 @@ import copies
 import gameplay
 import hakbox
 import hardplaces
+import flags
 import inbox
 import ingame
 import maker
@@ -96,7 +97,7 @@ Point = tuple[int, int]
 
 mcp = MCPServer("aurora-toolset", instructions=(
     "Builds Neverwinter Nights modules by operating the real Aurora toolset in the background. "
-    "Call guide('start') before anything else: it names the guide for each task. A new look or a new area: preview first, then make_it. x and y are pixels in the latest full picture. After building, call save_module and a verify tool, "
+    "Call guide('start') before anything else: it names the guide for each task. A new look or a new area: preview first, and make_it only after the user's yes. x and y are pixels in the latest full picture. After building, call save_module and a verify tool, "
     "and report only what a check confirmed. If a tool says the user stopped you, stop. If an answer carries words from the "
     "user, adjust to them before the next step if they are about this module. Keep the toolset and its windows open between requests; close it only when asked. "
     "The work is in a copy, NAME_agent.mod: ask the user to test it, and use update_original only as it says."))
@@ -153,6 +154,13 @@ def allowed_now(given, write, said, net=""):
 
 
 MORE = {}  # tool -> all about it, if its description is only the beginning
+TAGGED = {"place", "furnish", "make_person", "make_thing", "make_sound", "make_it", "set_properties", "preview"}  # they take the user's numbered tags as places
+UNASKED = "NOTHING WAS MADE YET."  # the local agent knows it by these words
+
+
+def height_of(area, x, y):
+    """How high the ground is there, or None if the area is only a plan"""
+    return jobs().on_ground(area, x, y) if session and area in now().areas() else None
 
 
 def in_place(shape):
@@ -193,6 +201,7 @@ def tool(fn):
     """One action at a time, with errors the model can actually read. Every tool is read again in every talk, so what comes after an empty line in its description
     is only given by guide(its name)."""
     names = list(inspect.signature(fn).parameters)
+    usual = {name: one.default for name, one in inspect.signature(fn).parameters.items() if one.default is not one.empty}
 
     @functools.wraps(fn)
     def run(*args, permission=None, **kwargs):
@@ -201,6 +210,11 @@ def tool(fn):
             if fast_until and time.time() > fast_until:  # it was forgotten: the next request starts at the normal pace
                 set_pace(False)
             given, begun = {**dict(zip(names, args)), **kwargs}, time.time()
+            if fn.__name__ in TAGGED and flags.mentioned(given):  # "next to my 3rd tag"
+                try:
+                    given = flags.read({**usual, **{name: copying.deepcopy(value) for name, value in given.items()}}, DATA / "stage", fn.__name__ == "make_person", height_of)
+                except ValueError as err:
+                    raise ToolError(str(err)) from None
             do = lambda: fn(**{k: area_file(v) if k in ("area", "to_area") else copying.deepcopy(v) for k, v in given.items()})
             if isinstance(session, Driver):
                 session.call = session.call[0] + 1, fn.__name__
@@ -343,7 +357,7 @@ def area_file(name):
 
 def heard():
     """What the user left with tell.cmd since the last answer."""
-    said = inbox.take(DATA / "inbox")
+    said = [*inbox.take(DATA / "inbox"), *(inbox.take(PAGE_SAID) if PAGE_SAID else ()), *(on_the_page.pop(0) for _ in range(len(on_the_page)))]
     return "".join(f"\n\nTHE USER SAYS, WHILE YOU WORK: {text}" for text in said) + (
         "\nIf this is about the open module: adjust before your next step and keep what is already right. If it is about "
         "something else: finish this step, save_module, and answer that apart from this work." if said else "")
@@ -672,7 +686,7 @@ def jobs():
 
 @tool
 def place(area: str, things: list[Thing]):
-    """QUICKEST way to put things into an area: opens it, takes each thing from the palette, places it, saves and checks. kind "building" (the default) is any
+    """QUICKEST way to put things into an area: opens it, places each thing from the palette, saves and checks. kind "building" (the default) is any
     feature or group of the tileset: x and y are TILES from the southwest, turns rotates it by quarters counterclockwise. All other kinds: x and y are METERS (a tile
     is 10 m). next_to, instead of x and y, puts an object beside something that is there, by its name or tag: {"kind": "placeable", "what": "Barrel", "next_to":
     "Well"}. A door goes to the nearest free doorway of a placed building."""
@@ -924,8 +938,7 @@ STEP_KEYS = {"click": {"x", "y"}, "drag": {"x", "y", "x2", "y2"}, "scroll": {"x"
 
 @tool
 def do_steps(steps: list[dict[str, Any]]):
-    """Several actions at once, with one picture at the end. Stops at the first failure, or when the user
-    says something. Use when you know each result.
+    """Several actions at once, with one picture at the end, when you know each result. Stops at the first failure, or when the user says something.
     Each step has "action" (click, drag, scroll, type, key, wait, menu, popup, choose, tab, button, cell, field or camera) and that action's fields, for example
     [{"action":"click","x":40,"y":60},{"action":"type","text":"Inn"},{"action":"key","keys":"enter"}]."""
     if not 1 <= len(steps) <= 40:
@@ -940,7 +953,7 @@ def do_steps(steps: list[dict[str, Any]]):
         except Exception as err:
             return shown(f"STOPPED at step {number} of {len(steps)}: {err}")
         time.sleep(0.25)
-        if number < len(steps) and inbox.waiting(DATA / "inbox"):
+        if number < len(steps) and (on_the_page or any(inbox.waiting(folder) for folder in (DATA / "inbox", PAGE_SAID) if folder)):
             return shown(f"PAUSED after step {number} of {len(steps)}: the user has something to say. The rest was not done.")
     return shown(f"All {len(steps)} steps done (actions {last - len(steps) + 1} to {last}).")
 
@@ -1217,9 +1230,9 @@ def read_lists(under: list[str] | None = None, contains: str | None = None) -> s
 @tool
 def choose_item(path: list[str], count: Literal[1, 2] = 1, right_click_command: str | None = None,
                 drag_onto: list[int] | None = None, number: int | None = None):
-    """Click a row in a tree or list by its full path from the top, such as ["Terrain", "Water"]. count=2 opens it. right_click_command picks that command from
-    its right-click menu, such as 'Edit Copy', 'Edit' or 'Properties'. drag_onto=[x, y] drags the row to that spot of the picture, such as an item onto an
-    equipment slot. A name may end in * to give only its beginning. number picks one of several rows with the same name, from the top."""
+    """Click a row in a tree or list by its full path from the top, such as ["Terrain", "Water"]. count=2 opens it. right_click_command picks from its
+    right-click menu, such as 'Edit Copy' or 'Properties'. drag_onto=[x, y] drags the row to that spot of the picture, such as an item onto a slot. A name may
+    end in *. number picks one of several rows with the same name, from the top."""
     background()
     return act("choose", path=path, count=count, then=right_click_command, onto=drag_onto, number=number)
 
@@ -1444,10 +1457,10 @@ def calibrate_view(area: str, southwest: Point, southeast: Point, northeast: Poi
 @tool
 def click_world(spots: list[dict[str, float]], mode: Literal["corner", "tile", "meters"], keep_active: bool = False,
                 outline: bool = False, turns: Literal[0, 1, 2, 3] = 0, button: Literal["left", "right"] = "left"):
-    """Click positions in the area with the brush or object already chosen in the palette. Each spot is {"x":..,"y":..} from the southwest, on raised ground also
-    with "z", its height in meters. mode: 'corner' = grid corners for base terrain, 'tile' = center of a tile for buildings, 'meters' = exact place of objects.
-    keep_active places an object repeatedly. outline=true draws a trigger or encounter: the spots are its corners in order. turns: quarter turns
-    counterclockwise of a building (one spot, mode 'tile'). button "right" lowers the ground with the Raise/Lower brush."""
+    """Click spots in the area with the brush or object chosen in the palette. Each is {"x":..,"y":..} from the southwest, on raised ground also "z", its height
+    in meters. mode: 'corner' = grid corners for terrain, 'tile' = center of a tile for buildings, 'meters' = exact place of objects. keep_active: place it
+    again and again. outline=true draws a trigger or encounter, the spots are its corners. turns: quarter turns counterclockwise of a building (mode 'tile').
+    button "right" lowers the ground with the Raise/Lower brush."""
     return act("click_world", spots=spots, mode=mode, keep_active=keep_active, outline=outline or None,
                turns=turns or None, button=button if button != "left" else None)
 
@@ -1734,8 +1747,7 @@ def study_2da(table: str, row: int | str | None = None) -> str:
 @tool
 def check_haks(hak: str | None = None) -> str:
     """Find what is wrong in haks: missing pictures, models and movements, table rows that point to nothing, blueprints without a row, doors without a walk
-    map, unused files, and what several haks fight over. Without hak: all of the open module, in their order. Do it before you give a hak to
-    anybody, and first of all when something looks white, invisible or wrong."""
+    map, unused files, and what several haks fight over. Without hak: all of the open module, in their order. First of all when something looks white, invisible or wrong, and before you give a hak to anybody."""
     haks = [h.lower() for h in module_haks()]
     if hak:
         name = hakbox.hak_path(hak).stem
@@ -1977,6 +1989,9 @@ def placed_so(sentence, area="", x=None, y=None, next_to="", lost=None, lines=()
     lost). What is said in the settings of their own counts first. lines: those before it. front: the area if none is said, else it is the open one"""
     if (x is None) != (y is None):
         raise ToolError("Give both x and y, in meters, or next_to")
+    beside, *spot, up = whereto.handle(next_to)
+    if spot[0] is not None:  # "CHAIR at 30, 41", or exactly at "30.5, 41.2, 0.8 m up"
+        (x, y), next_to = spot, beside
     if not session and not area:
         if next_to or x is not None:
             raise ToolError("In which area? Give area, too. Nothing was made.")
@@ -1997,12 +2012,12 @@ def placed_so(sentence, area="", x=None, y=None, next_to="", lost=None, lines=()
             here = said.get("area", front)
             lost[-1] = f"nothing {f'in {here} ' if here else ''}is called {lost[-1]!r}." + (f" There are: {', '.join(sorted(set({thing: name for name, thing in work.all_in(here)}.values()))[:16])}." if here else " Give area, too.")
             return sentence, ()
-        area, x, y, next_to = said.get("area", front if said else area), said.get("x"), said.get("y"), said.get("next_to", "")
+        area, x, y, next_to, up = said.get("area", front if said else area), said.get("x"), said.get("y"), said.get("next_to", ""), said.get("up", 0)
     if isinstance(next_to, tuple) and not (area or front):
         return sentence, None
     if (next_to or x is not None) and not (area := area or front):
         raise ToolError("In which area? No area is open. Give area, too. Nothing was made.")
-    return sentence, whereto.Where(work.area(area), x, y, next_to, said.get("around", False), said.get("facing", "")) if area else None
+    return sentence, whereto.Where(work.area(area), x, y, next_to, said.get("around", False), said.get("facing", ""), up) if area else None
 
 
 Put = namedtuple("Put", "kind code title many room again")  # again: another one of it may be wanted
@@ -2028,7 +2043,7 @@ def put(work, wheres, wanted):
         wishes.append((where, want.many, want.room, want.kind == "creature") if want and where else (None, 0, 0, False))
     for (where, *_), want, spots in zip(wishes, wanted, work.spots_for(wishes)):
         for a, b, facing in spots:
-            plan.setdefault(where.area, []).append({"kind": want.kind, "what": want.code, "x": a, "y": b} | ({"facing": facing} if facing else {}))
+            plan.setdefault(where.area, []).append({"kind": want.kind, "what": want.code, "x": a, "y": b} | ({"facing": facing} if facing else {}) | ({"z": where.up} if where.up and want.kind != "creature" else {}))
     for area, things in plan.items():
         placed, spots, others = work.place(area, things), {}, []
         for line in placed:
@@ -2338,13 +2353,39 @@ def make_monster(hak: str, code: str, name: str, moves_like: str, model: str | N
 
 
 # ---- looking before anything is made -----------------------------------
+on_the_page = []  # what the user said there. Only this talk shows the page, so another agent's inbox is not the place for it
+PAGE_SAID = Path(os.environ["AURORA_PAGE_SAID"]) if os.environ.get("AURORA_PAGE_SAID") else None  # or a folder, for an agent that also listens while it does nothing
+
+
 def on_page(words, yes, scene):
-    """What the user says on the preview page, for the next answer to the agent"""
+    """What the user says on the preview page, for the next answer to the agent, with what they tagged there"""
     one = recipes.get(scene=scene) or {}
     about = f", about {one['title']!r} (preview {one['number']})" if one else ""
-    inbox.leave(f"On the preview page{about}: {words or ''}" + (f"{' ' if words else ''}Yes, make it: make_it({one['number']})" if yes and one else ""), DATA / "inbox")
+    if yes and one:
+        recipes.agree(one["number"], words)
+    try:
+        tags = flags.told(json.loads(flags.file_of(DATA / "stage", scene).read_text("utf-8")))
+    except (OSError, ValueError):
+        tags = []
+    if tags == tags_told:  # once is enough
+        tags = []
+    elif tags:
+        tags_told[:] = tags
+    text = f"On the preview page{about}: {words or ''}" + (f"{' ' if words else ''}Yes, make it: make_it({one['number']})" if yes and one else "") + "".join(f"\n{line}" for line in tags)
+    if PAGE_SAID:
+        inbox.leave(text, PAGE_SAID)
+    else:
+        on_the_page.append(text)
 
 
+def said_there():
+    """Takes what was just answered by itself, so that it is not told twice"""
+    on_the_page.clear()
+    if PAGE_SAID:
+        inbox.take(PAGE_SAID)
+
+
+tags_told = []  # what was last said about the user's tags
 page = browser.Browser(DATA / "stage", on_page)
 recipes = browser.Recipes(DATA / "stage" / "shown.json")
 FOR_HAK = ("make_placeable", "make_item", "make_armor", "make_monster", "change_tileset", "build_into")  # they write into a hak, and the module needs it afterwards
@@ -2462,7 +2503,9 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
     if fitted and not seen and plan.layouts:  # the room as one sees it who comes in
         frame = list(plan.layouts.values())[-1].frame
         stands = walk.Walk(files[f"{area}.are"], found, module_haks()).look_out(*frame.at(max(1.5, frame.long * 0.22), 0), frame.way("ahead"))
-    more = {"number": recipes.next(), "person": on.person()} if does else {}
+    more = {"number": recipes.next(), "person": on.person()} if does else {"where": f"{now().module.name}"} if session else {}
+    if found.interior:  # so that a tag there knows its room
+        more["rooms"] = [[n, kind, sorted(map(list, tiles))] for n, (tiles, kind) in plan.rooms_in(area).items()]
     return on.area(area, title, are, git, found, stands, down, state="preview" if does else "saved", **more), title, [*text, *plan.notes, *remarks], does
 
 
@@ -2532,14 +2575,14 @@ def seen_tool(name, values):
 @tool
 def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", size: list[int] | None = None, steps: list[dict[str, Any]] | None = None,
             things: list[dict[str, Any]] | None = None, number: int = 0, tool: str = "", values: dict[str, Any] | None = None, wait: int = 0):
-    """Look before you make: shows in the user's browser how it will look in the game, with its movements and light, and gives you one small picture. Nothing is changed,
-    and it takes no toolset, module or hak, so a wrong idea costs seconds. Then make_it makes exactly that, without your sending it again. One of these:
+    """Look before you make: shows in the user's browser how it will look in the game, and gives you one small picture. Nothing is made, and it takes no toolset,
+    module or hak, so a wrong idea costs seconds. After the user's yes, make_it makes exactly that. One of these:
     what: the sentence for make_person or make_thing, with name as there; each line is one of them, side by side. Or the name of anything there is: creature,
     placeable, item, door, model, area, tileset, or building of tileset.
     area with steps as in shape_terrain and things as in place: a plan. A new area: tileset and size [wide, high] in tiles as well, area is its name. number: go on with
     that plan, and give only what is new. area "NAME > DOOR" or "NAME > x, y, north" (meters): what a player sees there.
     tool with values: what new_area, furnish, make_placeable, make_item, make_armor, make_monster, change_armor, edit_blueprint, change_tileset or build_into would make.
-    wait: up to so many seconds for the user's answer on the page, if they want to see it first."""
+    wait: up to so many seconds for the user's answer on the page."""
     does, text, lines = [], [], [line.strip() for line in re.split(LINES, what) if line.strip()]
     if tool == "new_area":
         scene, title, text, does = seen_area("", "", None, None, None, begun=called_so(tool, values or {}))
@@ -2561,11 +2604,10 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
     shot, said = page.show(scene, how="" if session and getattr(session.desktop, "fast", False) else settings.of("preview"))
     text = [*text, *([said] if said else [])]
     if does:
-        text.append(f"Only shown, nothing is made. make_it({number}) makes it.")
+        text.append(f"Only shown, nothing is made. " + (f"make_it({number}) makes it." if free_to_make() else f"Ask the user whether you shall make it like that. After their yes: make_it({number}, user_said=\"their words\")."))
     if wait and not said:
         answer = page.answer(min(wait, 240))
-        text.append("The user has not answered on the page." if answer is None else f"THE USER SAYS: {answer[0]}{' ' * bool(answer[0])}{'Yes, make it as shown.' if answer[1] else ''}")
-        inbox.take(DATA / "inbox")
+        text.append("The user has not answered on the page." if answer is None else heard().strip() or f"THE USER SAYS: {answer[0]}")
     return ["\n".join(text), *([Image(data=shot.read_bytes(), format="jpeg")] if shot else [])]
 
 
@@ -2612,14 +2654,32 @@ def seen_words(lines, name, tileset, more):
     return on.together(title or "preview", title if len(title) < 60 else f"{title[:57]}...", pieces, **more), title, text, does
 
 
+def free_to_make():
+    """Whether a preview needs no yes: in fast mode, and if the user wants no page"""
+    return bool(fast_until) or settings.of("preview") == "off"
+
+
+def where_it_is():
+    """The file that holds what is made, in words for the user"""
+    name = now().module.stem
+    original = now().module.with_name(f"{name.removesuffix('_agent')}.mod")
+    if name.endswith("_agent"):
+        return f"the working copy {name}.mod" + (f". Your {original.name} is unchanged" if original.exists() else "")
+    return f"{name}.mod, your new module"
+
+
 @tool
-def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | None = None, next_to: str = ""):
-    """Make what preview showed, exactly as it was shown, without sending it again: it goes into the open module and its palette, and a plan is built. area with x and y
-    in meters, or next_to, also places it. number: of an earlier preview, else the last one."""
+def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | None = None, next_to: str = "", user_said: str = ""):
+    """Make exactly what preview showed, without sending it again, in the open module and its palette; a plan is built. area with x and y in meters, or next_to,
+    also places it. number: of an earlier preview, else the last. Only after the user's yes, by the page's button or in the chat.
+    user_said: their own words then, never yours."""
     global calm
     one = recipes.get(number)
     if not one:
         raise ToolError(f"There is no preview{f' {number}' if number else ''} of something new. Call preview first.")
+    if not (one.get("yes") or user_said.strip() or free_to_make()):
+        raise ToolError(f"{UNASKED} Preview {one['number']} shows {one['title']!r}, and the user has not said yes to it. Ask them whether you shall make it like that, and wait for their answer. "
+                        f"After a yes: make_it({one['number']}, user_said=\"their own words\"). Do they want it different? preview again.")
     where, text = {key: value for key, value in (("area", area), ("x", x), ("y", y), ("next_to", next_to)) if value not in ("", None)}, []
     calm = True  # it was looked at already
     try:
@@ -2638,16 +2698,34 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
                 text.append(answer if isinstance(answer, str) else answer[0])
     finally:
         calm = False
-    page.made(one["scene"])
-    return "\n".join(text)
+    new = next((values["name"] for name, values in one["steps"] if name == "new_area"), "")
+    page.made(one["scene"], where_it_is(), area_file(new) if new else "")
+    return "\n".join([*text, f"It is in {where_it_is()}."])
+
+
+@tool
+def look_at_tags(number: int = 0):
+    """What the user tagged on the preview page ("look at my 3rd tag"): for each numbered flag what it stands on, where that is in meters, what they wrote on it, and a
+    picture. "tag 3" is then also a place for next_to, where, facing and what in the other tools."""
+    if not (hit := flags.found(DATA / "stage", number)):
+        try:
+            flags.spot(DATA / "stage", number or 1)
+        except ValueError as err:
+            raise ToolError(str(err).replace(" Nothing was made.", "")) from None
+    scene, rows = hit
+    from PIL import Image as Page
+    pictures = [Page.open(path) for path in flags.shots(DATA / "stage", rows, number)]
+    text = [f"In the {'preview' if scene.get('state') == 'preview' else 'picture'} of {scene.get('title', '')!r}:", *flags.told(scene, number)]
+    if scene.get("area"):
+        text.append(f"\"tag {number or rows[-1].number}\" works as a place: next_to in place, make_person and make_thing, where in furnish, and what in set_properties if it is a thing.")
+    return ["\n".join(text), *([picture(beside_each_other(pictures))] if pictures else [])]
 
 
 @tool
 def repair_model(model: str, triangles: int | None = None, from_below: bool = False):
     """Look for faults in a 3D model (.glb or .gltf) and repair them in a copy: faces that look inwards or flicker, gaps, holes, stray bits, too many triangles
-    (triangles: so many at most), pictures that are missing, stretched, out of scale or with a seam. The picture shows before and after, and "left for you" is
-    what only you can decide. The make_ tools and build_into repair by themselves: use this to look closer, or to go on in Blender. from_below: it is also seen
-    from below.
+    (triangles: so many at most), pictures that are missing, stretched, out of scale or with a seam. The picture shows before and after, "left for you" is
+    what only you can decide. The make_ tools and build_into do this by themselves; use it to look closer. from_below: also seen from below.
 
     Your file stays as it is. The copy keeps objects, origins, bones and movements. It also finds missing normals, and painted corners, which the game doesn't
     show."""
@@ -2703,7 +2781,7 @@ def find_sounds(words: str, where: Literal["", "game", "made", "online"] = "", w
         if wait:
             answer = page.answer(min(wait, 240))
             said.append(f"THE USER SAYS: {answer[0]}" if answer else "The user has not taken one yet.")
-            inbox.take(DATA / "inbox")
+            said_there()
     if where != "online" and not any(row["take"].isdigit() for row in rows) and settings.of("sounds") != "offline":
         said.append("Not what they want? where='online' finds free ones on the internet.")
     return "\n".join([*lines, *filter(None, said)])
@@ -2771,7 +2849,7 @@ def sharpen_textures(what: list[str], hak: str | None = None, times: Literal[2, 
 
 @tool
 def study_movements(what: str, movements: list[str] | None = None):
-    """Understand how something moves before you change it or make its like: every movement of a creature ("Troll"), a placeable or any other model: its length,
+    """Understand how something moves before you change it: every movement of a creature ("Troll"), a placeable or any other model: its length,
     the moment of the blow and of the steps, which parts turn how far, and a film strip. movements: ["attack", "cwalk"]: these in full."""
     text, film = monsters.study(what, module_haks(), movements)
     return [text, picture(film)] if film else text
