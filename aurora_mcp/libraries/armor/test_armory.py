@@ -186,6 +186,19 @@ class Pieces(unittest.TestCase):
                         self.assertTrue(all(-0.001 <= v <= 1.001 for spot in whole.laid for v in spot), part)
                     self.assertLess(sum(len(whole.faces) for whole, _ in suit.values()), 6000)
 
+    def test_glowing_runes_lie_on_the_surface_and_need_no_picture_of_their_own(self):
+        suit = forms.suit(shells.Body("pmh0"), armory.understood("spiked plate with glowing green runes").look)
+        lit = {part: shine for part, (_, shine) in suit.items() if shine}
+        self.assertTrue({"chest", "forer", "shinl", "shor", "shol"} <= set(lit))
+        for part, shine in lit.items():
+            whole = suit[part][0]
+            self.assertTrue(shine.material.picture is None and shine.material.tint[1] == 1 and shine.material.shines)
+            (u, v), = {*shine.laid}  # one white dot of the picture that the part has anyway
+            page = whole.material.picture
+            self.assertGreater(page.getpixel((int(u * page.width), int((1 - v) * page.height)))[0], 250, part)
+            low, high = ([f(p[k] for p in whole.spots) for k in range(3)] for f in (min, max))
+            self.assertTrue(all(low[k] - 0.004 <= p[k] <= high[k] + 0.004 for p in shine.spots for k in range(3)), part)
+
     def test_each_form_in_the_table(self):
         body = shells.Body("pfh0")
         for part, some in forms.FORMS.items():

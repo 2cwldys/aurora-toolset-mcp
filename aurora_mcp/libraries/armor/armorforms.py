@@ -261,8 +261,8 @@ LETTERS = (((0, 0, 0, 1), (0, 1, 0.6, 0.7), (0, 0.7, 0.6, 0.4)), ((0, 0, 0, 1), 
            ((0, 0, 0.3, 0.5), (0.3, 0.5, 0, 1), (0.6, 0, 0.3, 0.5), (0.3, 0.5, 0.6, 1)), ((0, 0.2, 0.3, 0.6), (0.3, 0.6, 0.6, 0.2), (0.3, 0.6, 0.3, 1)))  # own signs of straight strokes, as if cut with a knife
 
 
-def runes(r, low, high, start=0.0, end=1.0, seed=3, wide=0.0042):
-    """-> the mask of a row of them between two heights"""
+def strokes_of(r, low, high, start=0.0, end=1.0, seed=3):
+    """-> the strokes [((u, v), (u, v))] of a row of runes between two heights"""
     chance, tall = random.Random(seed), (high - low) * r.real[1]
     step = tall * 0.95
     many = max(1, int((end - start) * r.real[0] / step))
@@ -270,12 +270,20 @@ def runes(r, low, high, start=0.0, end=1.0, seed=3, wide=0.0042):
     for n in range(many):
         left = start + (end - start) * (n + 0.2) / many
         for x, y, p, q in chance.choice(LETTERS):
-            strokes.append([(left + x * tall / r.real[0], low + y * (high - low)), (left + p * tall / r.real[0], low + q * (high - low))])
-    page = None
+            strokes.append(((left + x * tall / r.real[0], low + y * (high - low)), (left + p * tall / r.real[0], low + q * (high - low))))
+    return strokes
+
+
+def runes(r, low, high, start=0.0, end=1.0, seed=3, wide=0.0042):
+    """-> the mask of a row of them between two heights"""
+    return masked(r, strokes_of(r, low, high, start, end, seed), wide)
+
+
+def masked(r, strokes, wide):
     from PIL import ImageChops
-    for s in strokes:
-        mask = r.line(s, wide)
-        page = ImageChops.lighter(page, mask) if page else mask
+    page = r.line(strokes[0], wide)
+    for s in strokes[1:]:
+        page = ImageChops.lighter(page, r.line(s, wide))
     return page
 
 
@@ -494,27 +502,15 @@ def stitched(r, places, wide=0.0026):
     return r.put(page, None, 45, 0.001, 165, None, 0.8, 0.004)
 
 
-def shining(r, mask, glow):
-    """The picture of what shines: the runes, and a soft light around them"""
-    around = shells.soft_light(mask, r.per[0] * 0.007)
-    out = Image.new("RGBA", r.size, (*glow, 0))
-    out.putalpha(around)
-    out.paste(tuple(round(c + (255 - c) * 0.45) for c in glow) + (255,), mask=mask)
-    return out
-
-
 def carved(r, look, places):
-    """Rows of runes, [(low, high, start, end)] -> what shines or None"""
-    from PIL import ImageChops
+    """Rows of runes, [(low, high, start, end)] -> their shells.Glow or None"""
     if "runes" not in look.extras:
         return None
-    whole = None
-    for n, (low, high, start, end) in enumerate(places):
-        mask = runes(r, low, high, start, end, look.seed + n)
-        whole = ImageChops.lighter(whole, mask) if whole else mask
+    strokes = [s for n, (low, high, start, end) in enumerate(places) for s in strokes_of(r, low, high, start, end, look.seed + n)]
+    whole = masked(r, strokes, 0.0062 if look.glow else 0.0042)
     if look.glow:
         r.put(whole, None, -50, 0.001, 60, 0.3, 0)
-        return shining(r, whole, look.glow)
+        return shells.Glow(tuple(strokes), 0.0048, tuple((c / max(*look.glow, 1)) ** 1.5 for c in look.glow))
     r.put(whole, "metal2", 35, 0.0015, 165, 1.0, 0.7, 0.005)
     return None
 
