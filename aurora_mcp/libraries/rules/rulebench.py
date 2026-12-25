@@ -67,10 +67,15 @@ def remembered(bench, n, title, effects, lower=None, scale=None):
     for one in effects[1:]:
         whole = f"EffectLinkEffects({whole}, {one})"
     lines[n] = f"    Scale({n}, {scale:.2f});  // {title}" if scale else f"    Give({n}, {whole});  // {title}"
-    bench.scripts[PASSIVE] = PASSIVES.format(lines="\n".join(lines[k] for k in sorted(lines)))
+    bench.scripts[PASSIVE] = passives(lines)
 
 
 SHAPE = "    Shape();  // races with a body of their own, see race_bodies.2da"
+
+
+def passives(lines):
+    """The script. What bodies need stands in it only if a race has one"""
+    return PASSIVES.format(lines="\n".join(lines[k] for k in sorted(lines)), bodies=BODIES if -1 in lines else "")
 
 
 def lines_there(bench):
@@ -83,7 +88,7 @@ def lines_there(bench):
 def shaped(bench):
     """From now on the script also gives players the body of their race: which one stands in race_bodies.2da, for no table of the game can say it"""
     lines = lines_there(bench) | {-1: SHAPE}
-    bench.scripts[PASSIVE] = PASSIVES.format(lines="\n".join(lines[k] for k in sorted(lines)))
+    bench.scripts[PASSIVE] = passives(lines)
 
 
 SPAWN = "rule_on_spawn"  # the same for creatures, in place of the script that every new one has
@@ -102,6 +107,26 @@ def woken(fields, own, title):
     return ""
 
 
+BODIES = '''// The body of the race, as race_bodies.2da has it. Only what is other than it should be changes, and who rides keeps the body for riding until the next time
+void Shape()
+{
+    int nRace = GetRacialType(OBJECT_SELF);
+    string sBody = Get2DAString("race_bodies", "Phenotype", nRace);
+    int nNow = GetPhenoType(OBJECT_SELF);
+    if (sBody == "" || nNow == 3 || nNow == 5 || nNow == 6 || nNow == 8)
+        return;
+    if (nNow != StringToInt(sBody))
+        SetPhenoType(StringToInt(sBody), OBJECT_SELF);
+    int nHeads = StringToInt(Get2DAString("race_bodies", "Heads", nRace));
+    int nHead = GetCreatureBodyPart(CREATURE_PART_HEAD, OBJECT_SELF);
+    if (nHeads > 0 && nHead < 200 && (nHead < 1 || nHead > nHeads))
+        SetCreatureBodyPart(CREATURE_PART_HEAD, (nHead + nHeads - 1) % nHeads + 1, OBJECT_SELF);
+    string sTail = Get2DAString("body_tails", Get2DAString("race_bodies", "Body", nRace), GetColor(OBJECT_SELF, COLOR_CHANNEL_SKIN));
+    if (sTail != "" && GetCreatureTailType(OBJECT_SELF) == CREATURE_TAIL_TYPE_NONE)
+        SetCreatureTailType(StringToInt(sTail), OBJECT_SELF);
+}
+
+'''
 PASSIVES = '''// What own feats do all the time. make_rule writes this script: the game's tables have no words for it.
 // It runs for a player who enters, gains a level, rests or comes back to life, and for a creature whose OnSpawn is rule_on_spawn.
 
@@ -126,26 +151,7 @@ void Scale(int nFeat, float fSize)
         SetObjectVisualTransform(OBJECT_SELF, OBJECT_VISUAL_TRANSFORM_SCALE, fSize);
 }}
 
-// The body of the race, as race_bodies.2da has it. Only what is other than it should be changes, and who rides keeps the body for riding until the next time
-void Shape()
-{{
-    int nRace = GetRacialType(OBJECT_SELF);
-    string sBody = Get2DAString("race_bodies", "Phenotype", nRace);
-    int nNow = GetPhenoType(OBJECT_SELF);
-    if (sBody == "" || nNow == 3 || nNow == 5 || nNow == 6 || nNow == 8)
-        return;
-    if (nNow != StringToInt(sBody))
-        SetPhenoType(StringToInt(sBody), OBJECT_SELF);
-    int nHeads = StringToInt(Get2DAString("race_bodies", "Heads", nRace));
-    int nHead = GetCreatureBodyPart(CREATURE_PART_HEAD, OBJECT_SELF);
-    if (nHeads > 0 && nHead < 200 && (nHead < 1 || nHead > nHeads))
-        SetCreatureBodyPart(CREATURE_PART_HEAD, (nHead + nHeads - 1) % nHeads + 1, OBJECT_SELF);
-    string sTail = Get2DAString("body_tails", Get2DAString("race_bodies", "Body", nRace), GetColor(OBJECT_SELF, COLOR_CHANNEL_SKIN));
-    if (sTail != "" && GetCreatureTailType(OBJECT_SELF) == CREATURE_TAIL_TYPE_NONE)
-        SetCreatureTailType(StringToInt(sTail), OBJECT_SELF);
-}}
-
-void main()
+{bodies}void main()
 {{
 {lines}
 }}
