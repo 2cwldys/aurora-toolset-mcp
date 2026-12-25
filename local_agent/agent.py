@@ -13,6 +13,7 @@ The model is loaded once, at the start, and stays in the graphics card's memory 
 The model runs in Ollama on this computer. Nothing is sent anywhere else.
 """
 import argparse
+import ast
 import asyncio
 import contextlib
 import http.client
@@ -379,6 +380,7 @@ def in_lines(messages, doing=None):
     return out
 
 
+FULL = re.compile(r"IMPORTANT: the wish says .*?(?=IMPORTANT:|$)", re.S)  # what review_area says of a place that shall be full, with the call that fills it
 CALLS = re.compile(r"\b([a-z]+(?:_[a-z0-9]+)+)\((?:[^()\n]|\([^()\n]*\)){0,300}\)")  # a call that an answer names
 UNUSED = re.compile(r"(?:Not used|Not understood|NOT USED|I did not use these words): ?([^\n.)]+)")  # how the tools say what they made nothing of
 
@@ -393,6 +395,7 @@ class Job:
     def __init__(self, wish, parts=(), alive=(), whole=()):
         self.parts, self.alive, self.whole = parts, (*ALIVE, *alive), {*WHOLE_JOBS, *whole}  # parts, alive, whole: with those that the libraries add
         self.wishes, self.ran, self.did, self.put_off, self.failed, self.area, self.areas, self.checked = [wish], [], set(), [], {}, "", set(), False
+        self.filled = False  # the program looked whether a place that shall be full is full now
         self.in_vain, self.freed = {}, False  # in_vain: calls that failed, with what was said
         self.looked, self.mended = 0, 0  # looked: how often it saw what it made, mended: what it changed after the first time
         self.truth, self.after, self.lacked, self.there = closing.Truth(), Counter(), 0, ""  # there: who and what stands in the area now, after: {(tool, area): how often it ran after the check}, lacked: how many parts were missing then
@@ -824,9 +827,29 @@ class Agent:
                 return f"\n\nAbout {name}:\n" + "\n".join(c.text for c in answer.content if c.type == "text")[:2500]
         return ""
 
-    async def reviewed(self, job):
+    async def fill(self, job):
+        """After the check a small model brings four people into a hall for sixty, each with a name. Then the program itself makes the call that the server wrote out for the rest"""
+        if job.filled or not job.checked:
+            return
+        job.filled = True
+        said = FULL.search(await self.reviewed(job, again=True))
+        hit = said and next((hit for hit in CALLS.finditer(said[0]) if hit[1] == "make_person" and hit[1] in self.box.known_names), None)
+        try:
+            args = {one.arg: ast.literal_eval(one.value) for one in ast.parse(hit[0], mode="eval").body.keywords} if hit else {}
+        except (SyntaxError, ValueError):
+            return
+        if not args:
+            return
+        words = in_words(hit[1], args, self.box.doing)
+        self.screen.step(words)
+        text, _, fine = await self.until_stopped(self.settled(hit[1], args, " | ".join(job.wishes)))
+        self.screen.did(fine, text)
+        job.ran_now(hit[1], args, text, fine, words)
+        self.messages += [{"role": "assistant", "content": "", "tool_calls": [{"function": {"name": hit[1], "arguments": args}}]}, {"role": "tool", "tool_name": hit[1], "content": text}]
+
+    async def reviewed(self, job, again=False):
         """What the server itself finds wrong in an area, and what the wish names and nobody made. The program asks for it, for small models call a scene finished without a look"""
-        if job.checked or self.fast or not job.did & BUILT or "review_area" not in self.names or not job.area:
+        if job.checked and not again or self.fast or not job.did & BUILT or "review_area" not in self.names or not job.area:
             return ""
         wish = ". ".join(wish for wish in job.wishes if not ASKS.search(wish)) if len(job.areas) == 1 else ""  # of several areas nobody knows what belongs where
         if not wish and "new_area" not in job.did:
@@ -1095,6 +1118,7 @@ class Agent:
                 answer["content"] = "Done." if job.did & BUILT else answer["content"]  # or it reads its own claims again and believes them
                 self.messages.append({"role": "user", "content": asks})
                 continue
+            await self.fill(job)
             pictures, there = await self.shown_it(job)
             if pictures:
                 job.looked, answer["content"] = job.looked + 1, "Done."

@@ -846,6 +846,16 @@ class Tests(unittest.TestCase):
             self.assertEqual([wish for name, wish in sent if name in ("new_area", "look", "make_it")], wished)
             self.assertNotIn(None, [wish for _, wish in sent])
 
+    def test_the_program_fills_the_hall_itself(self):
+        """Told that sixteen are missing, a small model made four. The server's own call for the rest is written out in full, so nobody has to think of it"""
+        full = "IMPORTANT: the wish says 'filled', and only 7 people are in hall, with 60 seats. make_person(area=\"hall\", who=\"7 servants who serve at the tables\\n6 guests who talk\") brings about as many as it needs"
+        for says, last in ((full, {"area": "hall", "who": "7 servants who serve at the tables\n6 guests who talk"}), ("IMPORTANT: the wish names guards, make_person(who=\"one line for each\", area=\"hall\")", {"who": "Tom", "area": "hall"})):
+            it = self.make([[use("new_area", name="hall")], [words("Done.")], [use("make_person", who="Tom", area="hall")], [words("Done.")]], more=("new_area", "make_person", "review_area"), says={"review_area": says})
+            it.looks = False
+            asyncio.run(it.work("a hall filled with servants"))
+            self.assertEqual([args for name, args in self.tools.did if name == "make_person"][-1], last)
+            self.assertEqual(sum(name == "make_person" for name, _ in self.tools.did), 2 if says is full else 1)
+
     def test_a_step_that_stops_the_same_way_twice_ends_there(self):
         """The first area couldn't be saved, and nothing goes on without it: make_it was called sixty times"""
         stopped = (False, "STOPPED at step 1 of 3, new area Hall: built, but NOT SAVED. make_it(7) goes on with step 1, and leaves it out if it fails again.")
