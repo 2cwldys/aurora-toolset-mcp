@@ -347,8 +347,8 @@ def box_of(objects):
     return extent(v.co for o in objects for v in o.data.vertices)
 
 
-def settled(mesh, side, others):
-    """Lets a shape sink along its side until it touches what is there: a round thing is lower beside its middle. Where nothing is below, it stays"""
+def settled(mesh, side, others, most=0.5):
+    """Lets a shape sink along its side until it touches what is there: a round thing is lower beside its middle. Where nothing is below, or only far below (most: a share of the others), it stays"""
     way, (low, high) = Vector(SIDES[side]), extent(v.co for v in mesh.vertices)
     i = next(i for i in range(3) if way[i])
     middle, foot = (low + high) / 2, low[i] if way[i] > 0 else high[i]
@@ -362,7 +362,9 @@ def settled(mesh, side, others):
     if hits:
         gone = Vector((0, 0, 0))
         gone[i] = (max(hits) if way[i] > 0 else min(hits)) - way[i] * A_LITTLE - foot
-        mesh.transform(Matrix.Translation(gone))
+        a, b = box_of(others)
+        if abs(gone[i]) <= most * (b[i] - a[i]) + 0.01:
+            mesh.transform(Matrix.Translation(gone))
 
 
 def turned(o, turn, about):
@@ -493,8 +495,12 @@ def add(step):
     many, moved = step.get("many", 1), step.get("moved") or (0, 0, 0)
     if many > 1:
         repeat({"piece": o.name, "many": many, "settles": (rel, step.get("to")) if rel in SIDES and not step.get("low") else None, **(step.get("row") or {})})
-    elif rel in SIDES and not step.get("low") and any(moved) and not any(a and b for a, b in zip(moved, SIDES[rel])):
-        settled(o.data, rel, [p for p in piece(step.get("to")) if p is not o])
+    elif rel in SIDES and not step.get("low") and not any(a and b for a, b in zip(moved, SIDES[rel])):
+        others = [p for p in piece(step.get("to")) if p is not o]
+        (low, high), (a, b) = box_of([o]), box_of(others)
+        small = all(high[i] - low[i] < 0.4 * (b[i] - a[i]) for i in range(3) if not SIDES[rel][i])  # what is large lies on its rim, and not in what is hollow
+        if any(moved) or small:
+            settled(o.data, rel, others, 0.5 if any(moved) else 0.15)
 
 
 def cut(step):

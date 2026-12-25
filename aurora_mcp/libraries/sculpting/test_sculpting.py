@@ -274,6 +274,8 @@ class InBlender(base.WithToolset):
     def test_what_lies_on_a_round_thing_touches_it(self):
         _, work = self.made("add an arch, 2.4 x 0.6 x 3 m, sandstone", "add 7 spikes in a row across the top of the arch, steel", "add a dome, 1 m wide at 3, 0, 0", "add a ball on top of the dome, 0.1 m, 0.3 m to the right")
         self.assertEqual(work.found["loose"], [])
+        pieces, _ = self.made("add a vase, 0.5 m wide, 0.8 m high, clay", "hollow out the vase, walls 3 cm, open on top", "add a ball on top of the vase, 0.1 m")
+        self.assertGreater(pieces["ball"]["low"][2], 0.75)  # it doesn't fall in
 
     def test_feet_lift_what_stands_on_them(self):
         pieces, _ = self.made("add a box called body, 1 x 1 x 1 m, oak", "add four legs under the corners of the body, 0.1 x 0.1 x 0.2 m")
