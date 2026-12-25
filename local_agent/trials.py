@@ -39,13 +39,14 @@ import newmodule
 import palette
 import plans
 import popup
+import proven
 import wardrobe
 from engine import Problem
 from leftovers import Leftovers
 from module_check import load_gff, objects_in, read_module
 
 DATA = ROOT / "aurora_mcp" / "agent_data"
-RESULTS, TALKS, KEPT = DATA / "trials.json", DATA / "trials", 40  # so many runs with their talk
+RESULTS, TALKS, KEPT = DATA / "trials.json", DATA / "trials", 40  # so many runs with their modules and pictures. The talks all stay: proven.py counts from them
 LONGEST = 900  # seconds for one wish
 CHEST, CLOAK, RIGHT = 2, 64, 16  # slots, as the game counts them
 HOUSES = r"(?:house|home|cottage|hut|cabin|inn|farm\w*|villa|shack|tavern|shop|building)s?\b"
@@ -371,7 +372,7 @@ class Typist(agent.Terminal):
             except (KeyError, ValueError, IndexError, TypeError) as err:
                 right[name], _ = False, self.note(f"{name}: {type(err).__name__} {err}")
         self.rows.append({"wish": words, "right": right, "seconds": round(time.time() - self.began), "steps": self.steps})
-        self.write(right=right)
+        self.write(right=right, libraries=sorted(proven.made_by(self.before.files, now.files)))
         self.before = now
 
     async def close_toolset(self, wait=5):
@@ -415,7 +416,9 @@ def tried(name, model, keep=False, minutes=0):
     log = TALKS / f"{stamp:%Y%m%d_%H%M%S}_{name}_{re.sub(r'[^a-z0-9.]+', '-', model.name)}"
     log.mkdir(parents=True)
     for old in sorted(TALKS.iterdir())[:-KEPT]:
-        shutil.rmtree(old, ignore_errors=True)
+        for file in old.glob("*"):
+            if file.name != "talk.jsonl":
+                file.unlink(missing_ok=True)
     own = Own(environ.resolve_alias(environ.Alias.MODULES), hak=f"zz_{name[:4]}_{stamp:%m%d%H%M}")
     os.environ["AURORA_TRIAL_HAK"] = own.hak  # wherever a tool would take the user's own hak, also where it can't be named
     typist = Typist(TRIALS[name], own, log, until=time.time() + minutes * 60 if minutes else None)
@@ -444,6 +447,9 @@ def table(rows):
 
 
 def main():
+    if sys.argv[1:2] == ["proven"]:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        return proven.main(sys.argv[2:] or [TALKS])
     parser = argparse.ArgumentParser(description="The same everyday wishes for every model, and what came out right")
     parser.add_argument("names", nargs="*", help=f"only these: {', '.join(TRIALS)}")
     parser.add_argument("--model", default=os.environ.get("AURORA_MODEL"))

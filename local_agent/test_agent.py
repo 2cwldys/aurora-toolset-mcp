@@ -929,6 +929,33 @@ class Trials(unittest.TestCase):
         own.delete()
         self.assertNotIn("Hall.mod", self.names())
 
+    def talk(self, name, *said):
+        folder = self.data / "trials" / name
+        folder.mkdir(parents=True)
+        (folder / "talk.jsonl").write_text("".join(json.dumps(one) + "\n" for one in said) + '{"cut o', "utf-8")
+        return folder / "talk.jsonl"
+
+    def test_only_talks_with_their_checks_prove_what_a_model_can_use(self):
+        proven = self.trials.proven
+        first = self.talk("20260102_100000_forge_little-4b", {"wish": "a sword"}, {"call": "make_thing", "fine": False}, {"call": "make_thing", "fine": True}, {"call": "wield", "fine": False},
+                          {"right": {"a sword": True}, "libraries": ["swords"]}, {"wish": "a hall"}, {"call": "new_area", "fine": True}, {"right": {"a room": True, "a king": False}, "libraries": []},
+                          {"wish": "broken off"}, {"call": "place", "fine": True})
+        later = self.talk("20260103_100000_forge_big-9b", {"wish": "two | swords"}, {"call": "make_thing", "fine": True}, {"right": {"two": False}, "libraries": ["swords"]})
+        wishes = [wish for talk in (first, later) for wish in proven.wishes_of(talk)]
+        self.assertEqual([proven.judged(name, wishes)[0] for name in ("make_thing", "new_area", "wield", "place", "sing")], [0, 1, 2, 3, 3])
+        said = proven.table({"make_thing": "", "new_area": "", "wield": "swords", "place": "", "sing": "songs"}, ["songs", "swords", "rooms"], wishes, {"rooms", "swords"})
+        for line in ("| tool make_thing | proven | 1 of 2 | little-4b, 2026-01-02 | forge: a sword |", "| tool new_area | worked, but not all of the wish was right: a king missing | 0 of 1 |",
+                     "| tool wield | called, never worked |", "| library swords | proven | 1 of 2 |", "| library songs | not proven yet |", "| tool sing | not proven yet |", "| library rooms | can't be proven yet",
+                     "Tools: 1 of 5 proven, 1 worked in a wish that wasn't all right, 1 never worked, 2 not proven yet.", "Libraries: 1 of 3 proven", "From 3 judged wishes, built by big-9b, little-4b."):
+            self.assertIn(line, said)
+        self.assertLess(said.index("library swords"), said.index("tool wield"))
+        self.assertIn("built by no model yet", proven.table({"sing": ""}, [], []))
+
+    def test_whose_work_is_in_a_module_stands_in_its_files(self):
+        line = b"void main() {}\r\n\r\n// Aurora toolset MCP, update 5 | %s 1.2 | 2026-01-02\r\n"
+        old = {"a.nss": line % b"songs", "b.nss": line % b"swords"}
+        self.assertEqual(self.trials.proven.made_by(old, {**old, "c.nss": line % b"lamps", "b.nss": line % b"shields", "d.nss": b"void main() {}"}), {"lamps", "shields"})
+
     def test_what_the_model_saw_is_kept_beside_the_talk(self):
         log = self.folder / "log"
         log.mkdir()
