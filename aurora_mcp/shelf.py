@@ -92,7 +92,8 @@ class Tool(NamedTuple):
     sees: Callable | None = None   # sees(**what the tool gets) -> (its scene, title, [what to say]): what it would make, for preview; make_it then calls the tool
     means: Callable | None = None  # means(sentence, haks) -> whether preview shall take that one for this tool. Without it preview shows it only by its name and values
     in_hak: bool = False  # it only writes into a hak: make_it then brings that into the module
-    looks: bool = False  # it only looks: it changes nothing and needs no window of the toolset, so a helper may use it, see drafts.py
+    looks: Callable | bool = False  # True: it only looks, such as at a tileset, so a helper may use it, too, see drafts.py. looks(given) -> whether this call only tells something about the module:
+    # then it finds what is only shown so far, too. If not, it is shown first in any case, however little there is to see: for a tool that goes through what the user has made
     beside: bool = False  # it only thinks or waits, for a local model or for somebody at work: other tools go on meanwhile, and it touches neither the module nor a window
     without: str = ""  # why a local agent does without it
 

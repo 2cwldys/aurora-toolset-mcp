@@ -2,7 +2,6 @@
 once: variables, scripts, waypoints, seats. And doors that lead nowhere are locked and say so, until they are linked.
 Part of the library "life" (company, doing, living, scripts), which needs the library of rooms (furniture, interiors). The engine doesn't know it: it registers itself at the end of this file."""
 import collections
-import io
 import math
 import re
 from typing import NamedTuple
@@ -18,7 +17,7 @@ import walk
 import whereto
 import whole
 from jobs import names_of, spot_of
-from module_check import load_gff
+from module_check import load_gff, packed, variables_of, with_variables
 from shelf import Wish
 from terrain import TILE, found_file
 
@@ -41,27 +40,6 @@ class Part(NamedTuple):
 
 
 # ---- the fields of a file --------------------------------------------------------------------------
-def with_variables(entry, values, gone=lambda name: False):
-    """Sets local variables of an object. gone: which of the old ones go"""
-    kept = [one for one in entry.get("VarTable") or () if str(one["Name"]) not in values and not gone(str(one["Name"]))]
-    made = [gff.Struct(0, Name=gff.CExoString(name), Type=gff.Dword(1 if isinstance(value, int) else 2 if isinstance(value, float) else 3),
-                       Value=gff.Int(value) if isinstance(value, int) else gff.Float(value) if isinstance(value, float) else gff.CExoString(value)) for name, value in values.items()]
-    if kept or made:
-        entry["VarTable"] = gff.List([*kept, *made])
-    else:
-        entry.pop("VarTable", None)
-
-
-def variables_of(entry):
-    return {str(one["Name"]): one["Value"] for one in entry.get("VarTable") or ()}
-
-
-def packed(root, kind):
-    out = io.BytesIO()
-    gff.write(out, root, kind)
-    return out.getvalue()
-
-
 def stood(entry, x, y, z, turn):
     """Puts somebody or a waypoint there, turned so many degrees counterclockwise from north"""
     for name, value in zip(("XPosition", "YPosition", "ZPosition", "XOrientation", "YOrientation"), (x, y, z, -math.sin(math.radians(turn)), math.cos(math.radians(turn)))):

@@ -1,0 +1,46 @@
+# Two traps on the ground and one on a chest, for level 5, and none of them with gas
+world: test_levels.world
+call: new_area(name="Green", tileset="tmead", width=12, height=2)
+call: place(area="Green", things=[{"what": "Chest", "x": 8, "y": 8}, {"what": "Chest", "x": 100, "y": 5}, {"what": "Chest", "x": 110, "y": 12}])
+call: grade(area="Green", what="two traps in the hall and one on a chest, for level 5, but no gas")
+also: shown first, and made after a yes
+shows: levels grade, rooms shelf.PLANNERS
+accepted: after update 160, 2026-12-25, 3b692e2d: the first one
+---
+said 1
+  - Made and saved: green (Green), tmead, 12 x 2 tiles
+  - Players begin in Green at 60.0, 10.0, looking west
+said 2
+  - OK: placeable Chest at (8, 8) m
+  - OK: placeable Chest at (100, 5) m
+  - OK: placeable Chest at (110, 12) m
+said 3
+  - Green for level 5:
+  - Traps:
+  - - The ground at 95.4, 5.4: a minor spike trap, 7 harm on average, to find 10, to undo 22
+  - - The ground at 53.4, 7.8: a minor net trap, no harm by dice, to find 10, to undo 22
+  - - Chest at 8, 8: a minor spike trap, 7 harm on average, to find 10, to undo 22
+module
+  green.are: "Green", tileset tmead, 12 x 2 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
+    tiles, north on top: number/turns^height
+      | 0/2 0/0 0/0 0/0 0/1 0/0 0/1 0/3 0/3 0/1 0/2 0/3
+      | 0/0 0/0 0/1 0/2 0/1 0/2 0/2 0/1 0/0 0/3 0/3 0/3
+    lights: a is 0 0 0 0
+  green.git
+    placeable plc_chest1: at 8.0 8.0, 0°, DisarmDC 22, TrapDetectDC 10, TrapFlag 1
+      VarTable: AU_TRAP 5
+    placeable plc_chest1: at 100.0 5.0, 0°
+    placeable plc_chest1: at 110.0 12.0, 0°
+    trigger AU_TRAP: at 53.4 7.8, DisarmDC 22, Faction 1, Tag AU_TRAP, TrapDetectDC 10, TrapDetectable 1, TrapDisarmable 1, TrapFlag 1, TrapOneShot 1, TrapType 4, Type 2
+      Geometry 1: PointX 1.00, PointY 3.50, PointZ 0.03
+      Geometry 2: PointX -1.00, PointY 3.50, PointZ 0.03
+      Geometry 3: PointX -1.00, PointY -3.50, PointZ 0.03
+      Geometry 4: PointX 1.00, PointY -3.50, PointZ 0.03
+      VarTable: AU_TRAP 5
+    trigger AU_TRAP: at 95.4 5.4, DisarmDC 22, Faction 1, Tag AU_TRAP, TrapDetectDC 10, TrapDetectable 1, TrapDisarmable 1, TrapFlag 1, TrapOneShot 1, Type 2
+      Geometry 1: PointX -2.46, PointY -2.68, PointZ 0.03
+      Geometry 2: PointX -0.67, PointY -3.58, PointZ 0.03
+      Geometry 3: PointX 2.46, PointY 2.68, PointZ 0.03
+      Geometry 4: PointX 0.67, PointY 3.58, PointZ 0.03
+      VarTable: AU_TRAP 5
+  module.ifo: Mod_Entry_Area green, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 60.00, Mod_Entry_Y 10.00

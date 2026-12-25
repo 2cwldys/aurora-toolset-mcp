@@ -54,7 +54,7 @@ class Doors(unittest.TestCase):
         self.assertEqual([drafts.in_words(some) for some in ([], [3], [4, 5, 6, 9], [2, 1])], ["", "3", "4-6, 9", "1-2"])
 
 
-class Helpers(test_rehearsal.Yard):
+class Helpers(test_rehearsal.Stage):
     """A helper calls the same tools through the same server, from a thread of its own"""
     def setUp(self):
         super().setUp()
@@ -155,7 +155,7 @@ class Helpers(test_rehearsal.Yard):
             self.assertNotIn("THE USER SAYS", self.by_helper("click", x=1, y=1)[1])
 
 
-class Beside(test_rehearsal.Yard):
+class Beside(test_rehearsal.Stage):
     """A tool that only thinks or waits"""
     def tool(self, do):
         """What the server makes of it, without registering it"""

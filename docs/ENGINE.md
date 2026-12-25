@@ -51,8 +51,8 @@ less than one with ten arguments. `test_toolroom.py` measures both rooms and say
 | `less` | Arguments that a local model doesn't need: `("wait",)` |
 | `sees` | `sees(**arguments) -> (scene, title, [what to say])`: shows what it would make. It also says that this tool makes something new, so nothing of it is made without the user's yes, see below |
 | `means` | `means(sentence, haks) -> bool`: whether `preview` shall take that sentence for this tool. Without it `preview` shows it only by its name and `values` |
+| `looks` | `looks(arguments) -> bool`: whether this call only tells something about the module. Then it finds what is only shown so far, too. If not, it is always shown first, however little there is to see: for a tool that goes through what the user has made. `looks=True`: it only looks at something else, such as a tileset. A helper may use both, see [Helpers](#helpers) |
 | `in_hak` | It only writes into the user's own hak: `make_it` then brings that hak into the module |
-| `looks` | It only looks: it changes nothing in the module and opens no window. So a helper may use it, too, see [Helpers](#helpers) |
 | `beside` | It only thinks or waits, for a local model or for somebody at work. All other tools go on meanwhile, and it touches neither the module nor a window |
 | `without` | Why a local agent does without it: `"it is the helper itself"`. It never gets to see that tool |
 
@@ -62,6 +62,8 @@ works on that copy meanwhile, also `bench.open_now()`, `bench.own_files()` and `
 - **Leave nothing behind on the stage:** no file of your own, no sound, no call of another program that changes something. `bench.trying()` is a dictionary there and `None` in earnest. Put into it what would go into a hak,
   and the texts for a `.tlk` as `{"name.tlk": bytes}`.
 - **Give the same each time.** What is made after the yes should be what was shown, so take no dice, or dice that begin with the words of the call.
+
+What the user has to know before they say yes, such as whose work it is or what of their own changes, stands in a line of the answer that begins with `Tell the user: `. The page shows that line, too.
 
 A new blueprint and a changed area are drawn by themselves. For all else, such as the light of a spell, your `sees` draws.
 
@@ -104,9 +106,11 @@ Then it stands in the one line for this computer and keeps to the user's `limits
 | `bench.module_haks()` | The names of its haks, the most important one first |
 | `bench.module_tlk()` | The name of its .tlk, or `""` |
 | `bench.table_for(hak, table)` | A .2da table as the module will have it, with what your hak holds already |
+| `bench.said_first(haks)` | The first line of an answer: `["Written into my_things.hak."]` |
+| `bench.seen_first()` | Whether the user sees what is done now before it is made, or has seen it. False if they want no previews: then leave alone what they made by hand, unless their words name it |
 | `bench.brought_in(hak, files, blueprints=None, meanwhile=None)` | Writes `{name: bytes}` into the user's own hak and brings it into the module. Says what was done. While something is only tried, nothing is written |
 | `bench.trying()` | None, or a dictionary to fill with `{name: bytes}` instead of writing: so far it is only shown |
-| `bench.scripts_made(scripts)` | Writes and compiles `{name: code}` in the toolset. Gives `[what went wrong]` |
+| `bench.scripts_made(scripts)` | Writes and compiles `{name: code}` in the toolset. Gives `[what went wrong]`. While something is only shown, nothing is compiled |
 | `bench.places_of(lines, area, x, y, next_to)` | Takes the places out of sentences ("next to the mill"): `(the sentences without them, a place for each, what wasn't found)` |
 | `bench.Put(kind, code, title, many, room, again, tag)` | One thing to be placed |
 | `bench.put(work, places, wanted)` | Places them: `work` is `bench.jobs()`, `wanted` a `Put` for each place. Gives lines for the answer |
@@ -162,10 +166,13 @@ Import these files by their name, as any other.
 | `hakbox.py` | `read_table(name, haks)`, `hak_path(name)`, `ours(path)`. Write with `bench.brought_in`, not past it |
 | `owntext.py` | Names and texts in a .tlk of the module's own, without losing those of others |
 | `store.py` | `add(what)`, `look(words)`, `clear(what)`: what other modules, haks, tables and texts hold, by words, and followed from a door to its script and its variables |
+| `filenames.py` | `ties_of(code, constants)`: which scripts, things, tags, variables and quests a script speaks of. `rewritten(code, constants, {old: new})` and `changed(fields, named({old: new}))` give them other names |
+| `takeover.py`, `parcel.py` | `planned(names, files, own)`: what an area or somebody of another module brings, with new names where one is taken, and what stays behind. `chosen(names, files)`: all that belongs to it |
 | `content.py`, `copies.py` | Settings of a module that no program has open, and `back_up` before each change to it |
-| `module_check.py` | `load_gff(data)` reads the game's files, `packed(fields, kind)` writes them |
+| `module_check.py` | `load_gff(data)` reads the game's files, `packed(fields, kind)` writes them. `with_variables(entry, {name: value})` sets local variables, `variables_of(entry)` reads them |
 | `terrain.py`, `tilebook.py`, `land.py`, `walk.py` | `found_file(name, haks)`, tilesets, the ground of an area, and where somebody can walk |
 | `palette.py` | `rows(kind, files, haks)`: what the palettes hold |
+| `creatures.py` | `at_home(fields)`: after a change of race somebody stands among their own people in the palette |
 | `dyelayers.py` | `layered(parts)`: which color field of the toolset each part of a worn thing takes. `on_model(part)`: how much of it each has |
 | `gamemodels.py`, `gamepictures.py` | What the game's models show, its pictures as files, and pictures found by words: "dark oak planks" |
 | `paintbox.py` | Pictures from words: materials and patterns with light, shadow and wear. `stuff("old oak")`, `painted(...)`, `is_look(words)` |

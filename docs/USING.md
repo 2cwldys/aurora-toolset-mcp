@@ -230,6 +230,11 @@ rows of all of them count. It never changes a hak that someone else made.
 "Put Chapter1 into the store. How does it open a door with a lever?" The agent reads other modules, haks, .erf exports, tables and texts without opening them, finds things by words, and
 follows them: the door, its script, the variable, and where else that is set. It keeps an index in `workspace/store`, not the files, and only reads them. "Clear the store" empties it at any time.
 
+"Take the Old Mill over into my module." It brings the area with its people, scripts, conversations and things. You see it first, and read whose module it is, what would come, and what stays
+behind, such as a door into another area. It comes after your yes. Names that your module has already get new ones, and everything that speaks of them follows. The other module is only read.
+For the work of somebody else you are asked once, also in fast mode and without previews. Your own modules and what you put into the store yourself need no yes.
+"Put my tavern into the store" keeps an area of yours at hand for the next module.
+
 ## People from a sentence
 Say who it is, and where: "a red skinned tiefling blackguard in black armor with a purplish red glowing axe, next to the well".
 
@@ -313,6 +318,17 @@ Say the shape, what it is made of, a pattern, a color, the size, or what is writ
 Say "make it taller" or "with gold instead" to change it. Every place where it stands shows the new one.
 Name several things at once: that is much quicker, since the module opens again only once. "Four chairs around the table" and "a dozen barrels" work, too.
 The agent answers with a picture and names the words it could not use. Whoever plays the module needs that hak.
+
+## Areas for a level
+Ask "how hard is the old mine?", and the agent measures it: the fights, what lies in the chests, the traps and the locks, by the game's own tables and scripts.
+- **A level:** "make this fit for a level 10 party of four", or "for one player of level 3". Without a level it takes the one that the monsters there are for.
+- **Loot:** "better loot, for level 5, the chest at the back is the best one, fill it again after 20 minutes". Chests draw from three lists of the game's own things, none too dear for the level. You find
+  them in the toolset: right click on the area, Properties, Variables.
+- **Traps:** "three traps in the corridor and one on the chest, no gas". They lie where people have to pass, and a party of that level survives them.
+- **In one go:** "a cave with three chests and traps for level 5" is one preview and one yes.
+- **What you made yourself** is named before you say yes, with what would become of it. "Leave the altar as it is" or "don't touch the traps" spares it. Who stands somewhere is never changed.
+
+The numbers say what is likely. Whether it is fun, you see when you play it.
 
 ## Sounds
 Say what one should hear, and where: "crows now and then by day, everywhere in Millbrook", "a waterfall beside the mill, heard 30 m far", "whispers around the tomb at night, quietly".

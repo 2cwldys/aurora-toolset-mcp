@@ -32,7 +32,7 @@ class HowFar(unittest.TestCase):
         self.assertEqual(sent, [(1, 3, "a"), (1.001, 3, "waits"), (2, 3, "b"), (2.001, 3, "b again"), (3, 3, "c")])
 
 
-class Told(test_rehearsal.Yard):
+class Told(test_rehearsal.Stage):
     """What a client hears while it waits for a tool"""
     def test_a_wish_that_is_made_tells_each_step(self):
         self.camp()

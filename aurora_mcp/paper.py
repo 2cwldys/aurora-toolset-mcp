@@ -41,6 +41,7 @@ from jobs import ENDINGS, Jobs
 from module_check import digest, load_gff, packed, read_module
 
 HOME = Path(__file__).resolve().parent.parent
+SCRIPTS_MADE = aurora_mcp.scripts_made  # as it is while something is only shown
 NOT_COMPILED = b"NCS V1.0"  # stands where the compiled script would be
 
 
@@ -208,8 +209,9 @@ class Work(plans.Plan):
             self.bring_in(more)
         return done
 
-    def imported(self, files, folder=None, replace=True, first=None):
-        self.drv.take(files if replace else {})  # without replace somebody only wants the palettes read anew
+    def imported(self, files, folder=None, replace=True, first=None, ours=True):
+        """Without replace nothing that is there becomes another. Of our own somebody only wants the palettes read anew then, the work of others comes in"""
+        self.drv.take(files if replace else {} if ours else {name: data for name, data in files.items() if name not in self.drv.check.kept})
 
     def handed(self, files):
         self.drv.take(files)
@@ -365,6 +367,8 @@ FENCES = []
 
 def scripts_made(scripts, at_once=8):
     """Nobody compiles here: the code goes in as it is"""
+    if isinstance(aurora_mcp.session, rehearsal.OnStage):
+        return SCRIPTS_MADE(scripts, at_once)
     aurora_mcp.now().take({**{f"{name}.nss": code.replace("\r\n", "\n").encode("cp1252", "replace") for name, code in scripts.items()}, **{f"{name}.ncs": NOT_COMPILED for name in scripts}})
     return []
 
@@ -372,7 +376,7 @@ def scripts_made(scripts, at_once=8):
 def moved(home):
     """All that the program writes for itself goes into that folder: its data, previews, settings and permissions"""
     places = {HOME / "aurora_mcp" / "agent_data": home / "data", HOME / "previews": home / "previews", HOME / "workspace": home / "workspace", HOME / "settings.txt": home / "settings.txt",
-              HOME / "permissions.txt": home / "permissions.txt"}
+              HOME / "permissions.txt": home / "permissions.txt", aurora_mcp.DATA: home / "data", allowed.WORKSPACE: home / "workspace"}  # the last two lie elsewhere where tests run
     for space in (*ours(), *map(vars, (aurora_mcp.page, aurora_mcp.recipes, shelf.bench))):
         for name, path in list(space.items()):
             if isinstance(path, Path) and (here := next((place for place in places if path == place or place in path.parents), None)):
