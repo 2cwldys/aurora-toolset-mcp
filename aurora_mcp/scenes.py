@@ -15,6 +15,7 @@ from PIL import Image, ImageStat
 
 import colors
 import doll
+import flags
 import hakbox
 import modeltext
 import palette
@@ -175,7 +176,7 @@ class Stage:
             file, (low, high) = self.kept(made.model, made.moves, doll.MIRROR if made.mirrors == "default" else made.mirrors)
             self.dolls[key] = made._replace(model=None, moves=[move[0] for move in made.moves]), file, low, high
         made, file, low, high = self.dolls[key]
-        thing = {"model": file, "turn": 180, "name": name or made.look, "start": start if start in made.moves else made.start}
+        thing = {"model": file, "turn": 180, "looks": 180, "name": name or made.look, "start": start if start in made.moves else made.start}
         return Piece(thing, (-high[0], -high[1], low[2]), (-low[0], -low[1], high[2]), [["Height", f"{high[2] - max(0, low[2]):.2f} m"]], made.notes,
                      ("soundset", fields.get("SoundSetFile", 0xFFFF)))
 
@@ -186,7 +187,7 @@ class Stage:
         file, about = self.model(cells["MODELNAME"])
         state = STATES[int(fields.get("AnimationState", 0) or 0) % len(STATES)]
         low, high = map(tuple, about["size"])
-        thing = {"model": file, "name": name, "start": next((move for move in (state, "default", "on") if move in about["moves"]), None)}
+        thing = {"model": file, "looks": 180, "name": name, "start": next((move for move in (state, "default", "on") if move in about["moves"]), None)}
         if cells.get("LIGHTCOLOR"):
             thing["lamp"] = [*(float(cells.get(f"LIGHTOFFSET{axis}") or 0) for axis in "XYZ"), *self.light(int(cells["LIGHTCOLOR"])), 10]
         facts = [["Size", " × ".join(f"{b - a:.2f}" for a, b in zip(low, high)) + " m"]]
@@ -212,6 +213,7 @@ class Stage:
         low, high = map(tuple, about["size"])
         thing = {"model": file, "name": title or name, "start": next((move for move in ("cpause1", "pause1", "default", "on", "animloop01") if move in about["moves"]), None)}
         if name.startswith(("c_", "p")) and not name.startswith("plc"):  # creatures look to the north
+            thing["looks"] = 180
             thing["turn"], low, high = 180, (-high[0], -high[1], low[2]), (-low[0], -low[1], high[2])
         return Piece(thing, low, high, [["Size", " × ".join(f"{b - a:.2f}" for a, b in zip(low, high)) + " m"]], about.get("missing", []))
 
@@ -318,7 +320,8 @@ class Stage:
     def written(self, name, scene):
         """-> its id. The page reads the file"""
         code = f"{''.join(c if c.isalnum() else '_' for c in name.lower())[:32]}-{int(time.time()):x}{next(number):x}"
-        (self.folder / "scenes" / f"{code}.json").write_text(json.dumps({"id": code, "name": name} | {k: v for k, v in scene.items() if v not in (None, "", [])}, ensure_ascii=False), "utf-8")
+        scene = {"id": code, "name": name, "flags": flags.carried_on(self.folder, name, scene.get("things") or ())} | scene
+        (self.folder / "scenes" / f"{code}.json").write_text(json.dumps({k: v for k, v in scene.items() if v not in (None, "", [])}, ensure_ascii=False), "utf-8")
         return code
 
     # ---- areas and tilesets ------------------------------------------------------------------------------------------
@@ -375,7 +378,7 @@ class Stage:
             things.append(self.somebody().thing | {"at": at, "turn": way, "name": ""})
             words |= {"eye": [*at, way, down, 13], "shot": [960, 600]}
         light, fixed = lights_of(are, tileset)
-        return self.written(name, {"title": title, "tiles": ground, "lamps": lamps, "things": things, "ground": "none", "size": box, "view": [28, 40],
+        return self.written(name, {"title": title, "area": name, "inside": bool(tileset.interior), "tiles": ground, "lamps": lamps, "things": things, "ground": "none", "size": box, "view": [28, 40],
                                    "light": light, "fixed": fixed, "notes": notes[:6], "facts": [["Size", f"{wide} × {high} tiles"], ["Tileset", tileset.title]]} | words)
 
     def standing(self, kind, entry):
@@ -388,7 +391,8 @@ class Stage:
         else:
             piece = self.placeable(entry, name) if kind == "placeable" else self.door(entry, name)
             turn = math.degrees(float(entry.get("Bearing", 0) or 0))
-        return piece.thing | {"at": at, "turn": round(turn, 1)} | adjusted(entry)
+        about = [kind, str(entry.get("TemplateResRef") or "").lower(), str(entry.get("Tag") or "")]
+        return piece.thing | {"at": at, "turn": round(turn, 1), "is": about, "looks": round(turn + (0 if kind == "creature" else 180)) % 360} | adjusted(entry)  # a model of a thing looks to the south at first
 
     def buildings(self, name, title, tileset, entries, **words):
         """Buildings of a tileset side by side"""

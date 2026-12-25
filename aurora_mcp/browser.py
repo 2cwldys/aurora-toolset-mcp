@@ -54,7 +54,7 @@ def tidy(folder, old=OLD, most=MOST):
         if age(scene) > old or size > most:
             scene.unlink(missing_ok=True)
             continue
-        used.add(f"{scene.stem}.jpg")
+        used |= {f"{scene.stem}.jpg", *(f"{shot.decode()}.jpg" for shot in re.findall(rb'"shot": "([\w-]+)"', scene.read_bytes()))}
         for sound in {name.decode() for name in re.findall(rb"sounds/(\w+\.\w+)", scene.read_bytes())} - used:
             used.add(sound)
             size += (folder / "sounds" / sound).stat().st_size if (folder / "sounds" / sound).is_file() else 0
@@ -119,6 +119,8 @@ class Browser:
                 self.pages = what["pages"]
             elif "said" in what:
                 self.heard(what["said"], what.get("yes", False), what.get("scene", ""))
+            elif "flags" in what:  # the user has put numbers on things
+                flags.changed(self.folder, what.get("scene", ""), flags=flags.clean(what["flags"]))
             self.said.put(what)
 
     def tell(self, **what):
@@ -169,12 +171,9 @@ class Browser:
                 return None, f"The page can't show it: {what['trouble'][:300]}"
         return None, "The page has not drawn it yet." if self.pages else f"The page is not open. Its address: {self.url}"
 
-    def made(self, scene):
-        """The page says that it is no preview any more, without a new picture for anybody"""
-        path = self.folder / "scenes" / f"{scene}.json"
-        try:
-            path.write_text(json.dumps(json.loads(path.read_text("utf-8")) | {"state": "made"}, ensure_ascii=False), "utf-8")
-        except (OSError, ValueError):
+    def made(self, scene, where="", area=""):
+        """The page says that it is no preview any more, and in which file it is, without a new picture for anybody. area: the file name that a new one got"""
+        if not flags.changed(self.folder, scene, state="made", where=where, **({"area": area} if area else {})):
             return  # it was tidied away
         if self.pages and self.scene == scene and self.server and self.server.poll() is None:
             self.tell(show=scene)
@@ -221,6 +220,11 @@ class Recipes:
         """steps: [[a tool, what it is called with]]"""
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps([*self.all(), {"number": number, "scene": scene, "title": title, "steps": steps}][-self.most:], ensure_ascii=False), "utf-8")
+
+    def agree(self, number, words=""):
+        """The user said yes to this one"""
+        rows = [{**one, "yes": words or "yes"} if one["number"] == number else one for one in self.all()]
+        self.path.write_text(json.dumps(rows, ensure_ascii=False), "utf-8")
 
     def get(self, number=0, scene=""):
         """The one with this number or scene, or the last one. None if there is none"""
