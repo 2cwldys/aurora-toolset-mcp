@@ -68,6 +68,13 @@ It also finds what comes in with a merged branch that is older than the newest n
 `test.cmd` runs everything; with names, only those: `test.cmd Tests.test_transitions`. They never open the toolset. Add a test
 for each fault you fix.
 
+**What is tested stays tested.** The more there is, the more a new thing can break. So a push is refused, here and on GitHub, if
+- a test that was there is gone, checks less than before, or can be skipped now
+- a commit changes code and no test
+
+Is it meant so? Then a commit message says why, on a line of its own: `Tests: test_name is gone, because ...`, or `Tests: none, because ...`.
+A test may move to another file. `runtime\python.exe workflow_harness\tests_stay.py count` says how many there are.
+
 GitHub runs them too, on each push (`.github\workflows`): setup, compiling, tests and doc links on Windows, the shell scripts and package checksums on Linux, the tests under Wine, and CodeQL.
 There is no game there, only what is committed, and under Wine the names and programs of Linux.
 
