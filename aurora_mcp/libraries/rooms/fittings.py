@@ -51,7 +51,7 @@ def named(text):
 
 def hears(wish, so_far=()):
     out = []
-    taken = [(one.start, one.end) for one in so_far if one.kind in ("person", "looks")]  # what somebody wears or holds
+    taken = [(one.start, one.end) for one in so_far if one.kind in ("person", "looks", "mood", "doing")]  # what somebody wears or holds
     free = lambda start, end: all(end <= a or start >= b for a, b in taken)
     for hit in AREA.finditer(wish):
         if free(*hit.span()):

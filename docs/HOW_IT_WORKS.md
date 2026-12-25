@@ -81,7 +81,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `online.py` | The only way to the internet, after the user's yes, and only to the places which that yes is for |
 | `naming.py` | What something is called: its title in a sentence, a short name for its files, and whether it is there already |
 | `wavebox.py` | Reads, describes, cuts and writes sound files |
-| `libraries/sounds` | Sounds by words: the game's, those made here, free ones from the internet with author and license, and one placed in an area from a sentence |
+| `libraries/sounds` | Sounds by words: the game's, those made here, free ones from the internet with author and license, and one placed in an area from a sentence. `listened.py` hears sounds and music in a wish and says whether they are there |
 | `libraries/people` | Somebody from one sentence: race, class, trade, looks, clothes and weapons, and what fits if it isn't said (`people.py`), and the game's heads, portraits and voices in words, so that they fit (`faces.py`) |
 | `libraries/portraits` | A portrait of somebody's own face. `likeness.py` reads how it is wished and paints it, `sitting.py` finds out who has the same look, gives it to blueprints and placed copies, and paints it anew when somebody is dressed otherwise |
 | `libraries/rooms` | Rooms with their furniture, from words. `rooms.py` plans caves, crypts, castles and houses: rooms, passages, water, bridges, ledges, stairs and doors. `insides.py` knows what lies behind which building, cave mouth or stairs, and which place a name means. `interiors.py` holds what belongs into which kind of room. `fittings.py` hears rooms, furniture and doors in a wish and says whether they are there |
