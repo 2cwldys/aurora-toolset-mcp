@@ -3376,6 +3376,17 @@ class Tests(unittest.TestCase):
         self.assertEqual(who('a knight with a dagger called "Doom"').wears[-1], "Doom: dagger")
         self.assertEqual([(one.title, one.code, one.many) for one in (who("two dwarf guards with red beards", {}, given=name) for name in ("Dwarf Guards", "James"))], [("Dwarf Guard", "dwarf_guard", 2), ("James", "james", 2)])
 
+    def test_who_has_no_trade_is_called_what_was_said(self):
+        who = self.society()
+        for sentence, title, many in (("a bride in a white dress", "Bride", 1), ("a groom", "Groom", 1), ("six wedding guests", "Wedding Guest", 6), ("a ghost", "Ghost", 1), ("the spirit of a drowned sailor", "Ghost Sailor", 1), ("a ghostly woman", "Ghost Woman", 1),
+                                      ("three ghosts of pupils", "Ghost Pupil", 3), ("a lighthouse keeper", "Lighthouse Keeper", 1), ("a mermaid", "Mermaid", 1), ("a lazy usher", "Lazy Usher", 1), ("a stranger", "Stranger", 1), ("the ghost of the miller: a pale man", "Ghost of the Miller", 1)):
+            one = who(sentence)
+            self.assertEqual((one.title, one.many), (title, many), sentence)
+        self.assertEqual((who("a bride").values["Gender"], who("a groom").values["Gender"], who("a ghost").values["Skin"]), ("Female", "Male", "pale blue"))
+        self.assertIn("'mermaid' is only its name", who("a mermaid").told[-1])  # so nobody believes that she has a tail
+        for words in ("a bride", "a ghost", "wedding guests", "a lighthouse keeper"):
+            self.assertTrue(people.is_somebody(words, self.rows, self.beings, {}), words)
+
     def test_a_name_after_a_title(self):
         who = self.society()
         for sentence, title, unused in (("King Harald III in chainmail", "King Harald III", []), ("Guard Captain Rolf with a dagger", "Captain Rolf", []), ("a Guard in chainmail", "Guard", []), ("Sir Edmund of Thorn in full plate", "Sir Edmund of Thorn", [])):

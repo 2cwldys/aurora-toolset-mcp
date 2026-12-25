@@ -433,6 +433,20 @@ class Insides(unittest.TestCase):
         with self.assertRaises(ValueError):  # nothing was asked for in it, so it isn't taken for a cave
             Pretend().begin("Millbrook")
 
+    def test_what_a_place_is_stands_last(self):
+        for name, words, file in (("Smugglers Cave", "a smugglers' cave with a hidden store", "tdm01"), ("Cottage", "a haunted lighthouse keeper's cottage", "tin01"), ("Thieves Den", "a thieves' den under the tavern", "tdm01"),
+                                  ("Drow House", "", "tid01"), ("Chapel of Rest", "", "tdc01"), ("Mage Guild", "", "tic01")):
+            self.assertEqual(insides.fitting(name, words)[0], file, name)
+        self.assertIn("a smithy", insides.fitting("Blacksmith's House")[3])
+
+    def test_a_hidden_room_is_not_all_there_is(self):
+        """What comes after "with" is a part, and whoever comes in doesn't stand in the hidden one"""
+        plan = Pretend()
+        area, said = plan.begin("Smugglers", "tcave", 10, 10, "a smugglers' cave with a secret stash")
+        told = "\n".join(said)
+        self.assertRegex(told, r"1 \(way in\): (?!Hidden)")
+        self.assertIn("Hidden storage room", told)
+
     def test_everyday_places(self):
         """What people ask for in few words, and small models pass on in even fewer"""
         for name, rooms, file, has in (

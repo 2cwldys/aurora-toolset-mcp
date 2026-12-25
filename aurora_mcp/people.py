@@ -38,7 +38,8 @@ KINDS = {
     "Sun Elf": Kind("Elf", r"(?:sun|gold|golden|high) el(?:f|ves|ven)", {"Skin": "bronze", "Hair": "golden blond"}), "Wood Elf": Kind("Elf", r"(?:wood|sylvan) el(?:f|ves|ven)", {"Skin": "tan", "Hair": "brown"}),
     "Wild Elf": Kind("Elf", r"wild el(?:f|ves|ven)", {"Skin": "brown", "Hair": "dark brown"}), "Duergar": Kind("Dwarf", r"duergars?|gr[ae]y dwar(?:f|fs|ves|ven)", {"Skin": "duergar", "Hair": "white"}),
     "Gold Dwarf": Kind("Dwarf", r"gold(?:en)? dwar(?:f|fs|ves|ven)", {"Skin": "bronze", "Hair": "black"}), "Shield Dwarf": Kind("Dwarf", r"shield dwar(?:f|fs|ves|ven)", {"Skin": "pale", "Hair": "red"}),
-    "Svirfneblin": Kind("Gnome", r"svirfneblins?|deep gnom(?:es?|ish)", {"Skin": "gray", "Hair": "white"}, "bald"), "Vampire": Kind("Human", r"vampires?|vampiric|vampiress", {"Skin": "albino", "Hair": "black"}, "fangs")}
+    "Svirfneblin": Kind("Gnome", r"svirfneblins?|deep gnom(?:es?|ish)", {"Skin": "gray", "Hair": "white"}, "bald"), "Vampire": Kind("Human", r"vampires?|vampiric|vampiress", {"Skin": "albino", "Hair": "black"}, "fangs"),
+    "Ghost": Kind("Human", r"ghosts?|ghostly|spirits?|phantoms?|apparitions?|spectral|undead souls?", {"Skin": "pale blue", "Hair": "white"})}  # a dead person; Spectre, Wraith and Allip are monsters of the palette
 
 
 TEMPLATES = ("Vampire", "Half-Fiend", "Half-Celestial", "Half-Dragon")  # the toolset itself knows what these can do
@@ -92,13 +93,17 @@ JOBS = [
     Job(r"lumberjacks?|woodcutters?", "Commoner", "woodsman outfit", ("handaxe",), "", "farmer smith"),
     Job(r"farmers?|peasants?|fisherm[ae]n|shepherds?|stable ?(?:hands?|boys?)|gardeners?|millers?", "Commoner", "commoner's tunic", (), "", "farmer commoner"),
     Job(r"servants?|butlers?|scribes?|clerks?|librarians?|scholars?|teachers?|villagers?|towns(?:folk|people|m[ae]n|wom[ae]n)|citizens?|commoners?|locals?|slaves?|messengers?", "Commoner", "commoner's tunic", (), "", "commoner"),
+    Job(r"brides?|bridesmaids?", "Commoner", "white dress", (), "", "noble young"), Job(r"(?:bride)?grooms?|best m[ae]n", "Commoner", "black noble outfit", (), "", "noble young"),
+    Job(r"(?:\w+ )?guests?|courtiers?|gentry|celebrants?|dignitar(?:y|ies)|mourners?", "Commoner", "noble outfit", (), "", "noble"),
+    Job(r"patrons?|customers?|travell?ers?|visitors?|passers?[- ]?by|onlookers?|attendants?|(?:\w+ )?keepers?|helpers?|assistants?|widow(?:er)?s?|landlords?|landlad(?:y|ies)", "Commoner", "commoner's outfit", (), "", "commoner"),
+    Job(r"pupils?|students?|school ?(?:boys?|girls?|children)|apprentices?", "Commoner", "squire's tunic", (), "", "young commoner", 1),
     Job(r"beggars?|vagabonds?|vagrants?|urchins?|prisoners?|madm[ae]n|madwom[ae]n|lunatics?|drunk(?:ard)?s?|lepers?", "Commoner", "vagabond rags", (), "", "beggar commoner")]
 RANKS = ((r"grand ?masters?|arch(?=mage)|supreme|legendary|epic", 20), (r"bosse?s?|overlords?|mighty|powerful|master", 12), (r"high(?= priest)|elite|captains?|commanders?|chiefs?|chieftains?|leaders?|generals?|champion|warchief", 8),
          (r"veterans?|experienced|seasoned|hardened|lieutenants?|sergeants?", 6), (r"young|novices?|apprentices?|initiates?|recruits?|rookies?|trainees?|weak", 1))
 WOMAN = (r"wom[ae]n|female|lad(?:y|ies)|girls?|she|her|hers|(?:arch)?priestess(?:es)?|sorceress(?:es)?|enchantress(?:es)?|huntress(?:es)?|witch(?:es)?|barmaids?|maids?|maidens?|waitress(?:es)?|nuns?|queens?|princess(?:es)?|countess(?:es)?|"
-         r"duchess(?:es)?|baroness(?:es)?|empress(?:es)?|mother|grandmother|grandma|granny|wi(?:fe|ves)|housewi(?:fe|ves)|midwi(?:fe|ves)|widows?|daughters?|sisters?|aunt|heroines?|matrons?|hostess|seamstress(?:es)?|mistress|abbess|"
+         r"duchess(?:es)?|baroness(?:es)?|empress(?:es)?|brides?|bridesmaids?|mother|grandmother|grandma|granny|wi(?:fe|ves)|housewi(?:fe|ves)|midwi(?:fe|ves)|widows?|daughters?|sisters?|aunt|heroines?|matrons?|hostess|seamstress(?:es)?|mistress|abbess|"
          r"shieldmaidens?|\w+wom[ae]n|dames?|matriarch|crones?|hags?|vampiress|miss|mrs|ms|madam|madame")
-MAN = (r"m[ae]n|males?|gentlem[ae]n|boys?|he|his|him|sir|mister|mr|kings?|princes?|lords?|dukes?|counts?|barons?|emperors?|father|grandfather|grandpa|husbands?|sons?|brothers?|uncle|fellow|guy|patriarch|monks?|friars?|abbot|butlers?|"
+MAN = (r"m[ae]n|males?|gentlem[ae]n|boys?|he|his|him|sir|mister|mr|kings?|princes?|lords?|dukes?|counts?|barons?|emperors?|father|grandfather|grandpa|husbands?|sons?|brothers?|uncle|fellow|guy|patriarch|monks?|friars?|abbot|butlers?|(?:bride)?grooms?|widowers?|"
        r"(?:swords|hunts|watch|guards|noble|towns|fisher|woods|bow|marks|tribes|seam|crossbow|mad|heads|high?way|infantry|militia)?m[ae]n")
 ALIGNED = r"(lawful|neutral|chaotic|true)?[ -]?(good|evil|neutral)\b|\b(lawful|chaotic)"
 SIDES = ((r"hostile|enem(?:y|ies)|aggressive|attacks? (?:everyone|everybody|players?|on sight)|unfriendly", "Hostile"), (r"friendly|peaceful|harmless|neutral to all|commoner faction", "Commoner"), (r"defenders?|protects? the (?:town|city|village)", "Defender"),
@@ -129,7 +134,7 @@ WINGS = (("Dragon", r"drag\w+|scal\w+"), ("Bat", r"bat|vampire"), ("Demon", r"de
          ("Angel", r"ange\w+|feather\w*|holy|celestial|white|swan|dove"))
 TAILS = (("Lizard", r"lizard|reptil\w+|scal\w+"), ("Bone", r"bon[ey]\w*|skelet\w+"), ("Devil", r"dem\w+|devil\w*|fiend\w*|spaded|pointed|infernal"))
 # generic words for clothes; what "armor" and "robe" mean depends on the class
-GARMENTS = {"dress": (r"(?:dress(?:es)?|gowns?|frocks?)", "Conjurer's Robe"), "clothes": (r"clothes|clothing|outfits?|garb|attire|garments?", ""), "rags": (r"rags|tatters|tattered clothes", "Vagabond Rags"), "uniform": (r"uniforms?", "Soldier's Tunic"),
+GARMENTS = {"dress": (r"(?:dress(?:es)?|gowns?|frocks?)", "Conjurer's Robe"), "clothes": (r"clothes|clothing|outfits?|garb|attire|garments?|suits?", ""), "rags": (r"rags|tatters|tattered clothes", "Vagabond Rags"), "uniform": (r"uniforms?", "Soldier's Tunic"),
             "armor": (r"armou?rs?|body armou?r", ""), "robe": (r"robes?", ""), "tunic": (r"tunics?|shirts?|vests?|blouses?|jerkins?|doublets?|coats?|jackets?|aprons?", "Commoner's Tunic"), "habit": (r"habits?|cassocks?|vestments", "Priest's Robe"),
             "helmet": (r"helm(?:et)?s?", "Pot Helmet"), "cloak": (r"cloaks?|capes?|mantles?", "")}
 HEAVY = {"Fighter": "Full Plate", "Paladin": "Full Plate", "Blackguard": "Full Plate", "Cleric": "Full Plate", "Barbarian": "Hide Armor", "Druid": "Hide Armor", "Ranger": "Studded Leather Armor", "Rogue": "Studded Leather Armor", "Bard": "Studded Leather Armor",
@@ -582,7 +587,7 @@ class Sentence:
         self.many, self.text = number_in(re.sub(ASKED, "", self.text))
         if given and self.many > 1 and re.search(rf"(?<!\w){re.escape(given.split()[-1])}(?!\w)", self.text, re.I):
             given = each_of(given, self.many)
-        self.name, self.told, self.seed = given or name, [], self.text
+        self.name, self.told, self.seed, self.heads = given or name, [], self.text, ""  # heads: the piece that says who it is
         self.code = self.known_as(self.name) or self.known_as(spoken(sentence))
         self.old = self.there.get(self.code)
         self.new_name = name if self.old and given and name[:1].isupper() and not self.known_as(name) else ""  # "called Martha", said about Marta
@@ -593,8 +598,8 @@ class Sentence:
 
     def known_as(self, name):
         """The file name of the creature of the module that has this name or file name, or "" """
-        name = " ".join(str(name).lower().split())
-        return next((code for code, fields in self.there.items() if name and name in (code, called(fields).lower())), "")
+        name = re.sub(r"^(?:the|an?) (?=.)", "", " ".join(str(name).lower().split()))
+        return next((code for code, fields in self.there.items() if name and name in (code, re.sub(r"^(?:the|an?) (?=.)", "", called(fields).lower()))), "")
 
     def pieces(self):
         read = self.read
@@ -618,6 +623,9 @@ class Sentence:
                         read.things.append(Thing(noun, " ".join([*found[2], found[1]]).strip(), "", noun))
                         piece = read.text
                 read.describe(piece)
+                self.heads = self.heads or piece
+        if not self.old and not read.kind and not read.beast and re.search(rf"(?<![\w-])(?:{KINDS['Ghost'].words})(?![\w-])", self.name, re.I):  # "the ghost of the miller: a pale old man"
+            read.kind = "Ghost"
         if not self.old and not read.tags & {"old", "young"}:  # Old Marta
             read.tags |= {tag for tag, pattern in (("old", OLD), ("young", YOUNG)) if re.search(rf"(?<![\w-])(?:{pattern})(?![\w-])", self.name, re.I)}
 
@@ -695,11 +703,15 @@ class Sentence:
         if self.old:
             return self.now()
         if self.name:
-            return self.name
+            return titled(re.sub(r"^(?:the|an?) (?=.)", "", self.name)) if self.name == self.name.lower() else self.name
         what = (read.kind or read.subrace or ("" if read.race in ("", "Human") else read.race)).lower()
         does = read.called or next((name for name, _ in read.classes), "").lower() or ("woman" if self.female else "man" if self.sexed else "")
         if read.beast:
             what, does = read.beast["path"][-1].lower(), read.called
+        elif not what and does in ("", "man", "woman") and (word := next((one for one in read.unused if one in self.heads), "")):  # "a mermaid", "a lazy usher": nobody knew the word, but that is who it is
+            read.unused.remove(word)
+            self.told.append(f"{word!r} is only its name. What it looks like and wears, say in other words")
+            what, does = singular(word), does if re.search(r"(?:ly|y|ed|ful|ous|ish|ing|less)$", word) else ""
         elif not what and not does:
             what = "stranger"
         return titled(" ".join(filter(None, ("old" if "old" in read.tags and not read.called else "", read.tint if read.called else "", what, does, read.ranked if read.ranked not in f"{what} {does}" else ""))))
