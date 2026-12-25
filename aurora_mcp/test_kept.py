@@ -260,6 +260,14 @@ class OnPaper(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "internet"):
                     goes_out("https://example.com")
 
+    def test_the_folder_of_the_libraries_goes_along(self):
+        """A test with a played toolset gives the server another folder for its data, and the libraries keep theirs. On paper after it they could write nothing"""
+        here, there = (Path(tempfile.gettempdir()) / name for name in ("of_the_server", "of_the_libraries"))
+        with mock.patch.object(aurora_mcp, "DATA", here), mock.patch.object(shelf.bench, "data", there):
+            with paper.opened(world()) as module:
+                self.assertEqual({aurora_mcp.DATA, shelf.bench.data}, {module.home / "data"})
+            self.assertEqual((aurora_mcp.DATA, shelf.bench.data), (here, there))
+
     def test_no_tool_changes_a_file_elsewhere(self):
         """Not the user's haks, not this program's own files: only the module's, and what a tool makes for itself for a while"""
         other = Path(tempfile.mkdtemp())
