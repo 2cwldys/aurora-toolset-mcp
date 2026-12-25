@@ -76,7 +76,7 @@ After changing the card, run `upscaler/setup.sh` again.
 | `linux/aurora.sh setup` and `test` | GitHub, on each change, under Wine without the toolset | A Proton's Wine |
 | `find` | Made-up folders in the way Steam, Heroic, Lutris and Bottles keep them | A real computer with them |
 | Programs of Linux from inside Wine (`linux/outside.sh`) | The script itself in a real bash: words, output, exit codes, time limits, ending. Its start by Wine: only by the tests under Wine on GitHub | Node.js, Blender, a browser or ffmpeg through it |
-| `upscaler/setup.sh`, `nwntilemaker/setup.sh` | Read by bash without a fault | Run, on any card |
+| `upscaler/setup.sh`, `nwntilemaker/setup.sh` | Run in a real bash with a pretend Python, Node.js, npm and Blender | The real downloads, and any graphics card |
 | Finding a Blender of Linux | Made-up folders | A real one |
 | Server folder (`linux/server.sh`) | In a real bash with a pretend Docker and a pretend server: start, stop, crash, settings, log | A real server, real NWNX |
 | The toolset through Wine | Nothing | Everything |
