@@ -1399,7 +1399,7 @@ class Jobs:
         """-> what tells which rooms of this area some words begin with, "the last chamber" or "each cell", see roomsense.meant. Outside there are none"""
         every = functools.cache(lambda: self.indoors(area))
         like = shelf.planner().like if shelf.PLANNERS else lambda words: None
-        return lambda words: roomsense.meant(words, every, functools.cache(lambda by_way: self.in_order(area, every(), by_way)), like, self.shown_name(area))
+        return lambda words, named=False: roomsense.meant(words, every, functools.cache(lambda by_way: self.in_order(area, every(), by_way)), like, self.shown_name(area), named)
 
     def in_order(self, area, every, by_way=True):
         """The numbers of the rooms as one comes to them, without stairs and other pieces that only lead elsewhere. Those of a planned area were numbered like that. by_way False: in no such order"""

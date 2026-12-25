@@ -52,6 +52,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A part of a body is silver in the toolset** (`modelbox.py`): its picture has another name than its model. See the guide.
 
 ## The user's words
+- **A wish for one room changes the whole area** (`roomsense.py`): "make the kitchen harder" in a keep without a kitchen made all of it harder, for a word that nobody knew was simply left out. A room
+  that isn't there is told, and nothing is changed: `numbered(…, anywhere=True)`.
 - **"From the first chamber to the last" ends in the first one** (`roomsense.py`): people leave out what they have just said. `spelled_out` says it in full, "to the last chamber", before a sentence is
   taken apart. "To the last king" is no room: what comes behind decides.
 - **"A drunk at the bar, a cook at the stove" is one person** (`whereto.py`): a comma mostly tells more about the same one, "an old man, a farmer". If each part has a place of its own, they are two.

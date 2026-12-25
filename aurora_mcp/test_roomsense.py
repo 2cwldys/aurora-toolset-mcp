@@ -31,9 +31,9 @@ def like(words):
     return next((kind for said, kind in KINDS.items() if said in words.lower()), None)
 
 
-def meant(words, whole="", walked=None):
+def meant(words, named=False, whole="", walked=None):
     """One comes in by 1, which is only a way. walked: a list that grows each time somebody asks how one walks there"""
-    return roomsense.meant(words, lambda: EVERY, lambda by_way: by_way and walked is not None and walked.append(words) or [2, 3, 4, 5, 6], like, whole)
+    return roomsense.meant(words, lambda: EVERY, lambda by_way: by_way and walked is not None and walked.append(words) or [2, 3, 4, 5, 6], like, whole, named)
 
 
 class Words(unittest.TestCase):
@@ -47,7 +47,7 @@ class Words(unittest.TestCase):
             self.assertEqual(got[0], those, words)
         for words in ("the well", "a small room", "the library", "the corner", "his room", "the chamber pot", "the last king", "room for two"):
             self.assertIsNone(meant(words), words)
-        self.assertIsNone(meant("the crypt", "The Old Crypt"))  # all of the area is meant
+        self.assertIsNone(meant("the crypt", whole="The Old Crypt"))  # all of the area is meant
         for words, walked in (("the kitchen", []), ("the largest chamber", []), ("the northern hall", []), ("the ninth chapel", []), ("the last chamber", ["the last chamber"]), ("the cell", ["the cell"])):
             meant(words, walked=(asked := []))  # it takes long to find out, so only if it counts
             self.assertEqual(asked, walked, words)
@@ -84,6 +84,30 @@ class Words(unittest.TestCase):
         self.assertEqual([roomsense.numbers(words) for words in ("room 2&6", "rooms 2 & 6")], [[2, 6], [2, 6]])
         self.assertEqual([roomsense.shares(*asked) for asked in ((2, (2, 6)), (4, (2, 6), True), (5, (2, 6), True), (1, (2, 6), True), (2, (2, 3, 6), True), (0, (2, 6), True))],
                          [{2: 2, 6: 2}, {2: 2, 6: 2}, {2: 3, 6: 2}, {2: 1, 6: 1}, {2: 1, 3: 1, 6: 1}, {2: 0, 6: 0}])
+
+    def test_several_with_one_word(self):
+        for words, those in (("the last two chambers", [5, 6]), ("the first 3 rooms", [2, 3, 4]), ("the two largest rooms", None), ("the largest two rooms", [4, 5]), ("the smallest two rooms", [3, 6]), ("the northernmost two chambers", [3, 2]),
+                             ("the last eight chambers", []), ("the two cells", [2, 6]), ("the three cells", [])):
+            got = meant(words)
+            self.assertEqual(got[0] if got else None, those, words)
+        self.assertEqual(roomsense.numbered("three rats in the last two chambers", meant)[0], "three rats in room 5&6")  # so many in both of them together
+        self.assertEqual(roomsense.numbered("a guard in the last chamber", meant)[0], "a guard in room 6")
+
+    def test_a_sentence_about_an_area(self):
+        """No word for a place stands before the room: "make the kitchen harder" """
+        for text, new, said in (("make the last chamber harder", "make room 6 harder", {"the last chamber": [6]}), ("make the whole keep fit for level 5, but the last two chambers for level 8", "make the whole keep fit for level 5, but room 5&6 for level 8", None),
+                                ("better loot in the kitchen and each cell", "better loot in room 5+2+6", None), ("make the treasury harder", "make the treasury harder", {"the treasury": []}),
+                                ("put the best loot into the treasure room", "put the best loot into the treasure room", {"the treasure room": []}), ("three traps in the corridor", "three traps in the corridor", {}),
+                                ("the chest in the ninth chamber", "the chest in the ninth chamber", {"the ninth chamber": []}), ("how hard is it?", "how hard is it?", {}), ("fill the chests again", "fill the chests again", {}),
+                                ("leave the shrine as it is", "leave the shrine as it is", {}), ("the tower for level 5", "the tower for level 5", {}),
+                                ("rooms 2 and 3 for level 5", "room 2&3 for level 5", None), ("make the keep fit for level 5", "make the keep fit for level 5", {}), ("leave the altar as it is", "leave the altar as it is", {})):
+            got = roomsense.numbered(text, meant, True)
+            self.assertEqual(got if said is not None else got[0], (new, said) if said is not None else new, text)
+
+    def test_a_sentence_without_its_rooms(self):
+        for text, parts in (("three traps in room 5&6, no gas", ("three traps, no gas", (5, 6), True)), ("a trap in room 5+6", ("a trap", (5, 6), False)), ("room 3 for level 8", ("for level 8", (3,), False)),
+                            ("two traps in room 5 and 3 on the chests", ("two traps and 3 on the chests", (5,), False)), ("two traps in rooms 5 and 3", ("two traps", (5, 3), True)), ("no traps", ("no traps", (), False))):
+            self.assertEqual(roomsense.parted(text), parts, text)
 
     def test_the_middle_is_inside(self):
         self.assertEqual(roomsense.middle(box(5, 0, 7, 2)), (60, 10))  # where its four tiles meet
