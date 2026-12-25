@@ -25,3 +25,4 @@ The same mistake costs time once, not each evening. That helps Claude and the lo
 
 - Engine: a call that went wrong here before is told with what helped then, and the pitfalls guide begins with the most frequent ones
 - The local agent hears before its first wish what went wrong with its tools on this computer
+- An answer never suffers from its logbook, and a thing asks the palette for its material only if there is one

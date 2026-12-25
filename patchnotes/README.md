@@ -11,6 +11,9 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 129 | 2026-12-25 | [No scripts that nobody wrote](0129-no-scripts-that-nobody-wrote.md) |
+| 128 | 2026-12-25 | [Side by side, and beside a room](0128-side-by-side-and-beside-a-room.md) |
+| 127 | 2026-12-25 | [A whole project without Claude, as a trial](0127-a-whole-project-without-claude-as-a-trial.md) |
 | 126 | 2026-12-25 | [Horns on a real head](0126-horns-on-a-real-head.md) |
 | 125 | 2026-12-25 | [Flat light is seen](0125-flat-light-is-seen.md) |
 | 124 | 2026-12-25 | [A clear no from the preview](0124-a-clear-no-from-the-preview.md) |
