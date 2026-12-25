@@ -111,6 +111,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `tryout.py` | What a tool would put into a hak, for a preview |
 | `browser.py`, `pageserver.py` | Starts the page and hears what is said on it; its server for computers without Node.js |
 | `switcher.py` | The list of all that the open module has, for the page: what it holds, a click that draws, and the small pictures |
+| `reading.py` | What of a module is read: conversations as a tree, scripts and where they hang, quests, shops, encounters |
 | `flags.py` | The user's numbered tags on the page: what each stands on, in words, and as a place for the tools |
 | `following.py` | Lets an open page follow the building: draws the area again after each save, in a thread of its own |
 | `changes.py` | What is different in an area between two states: new, moved, changed, gone, in words and as marks for the page |

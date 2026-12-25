@@ -114,11 +114,13 @@ Then say what you want, in the chat or on the page:
 For each flag the agent gets what it stands on, in which room, where that is in meters, and a picture. The flags stay when you look at the next version, and move with what they are on.
 
 ### Everything in your module, one click away
-**Everything** at the top left, or the key **/**, opens a list of all that the open module has: areas, people and creatures, items and things, your own spells and sounds, and the previews
-that wait for your yes. Click one and the page shows it. That asks no agent and costs nothing, and it works while the agent builds something else.
+**Everything** at the top left, or the key **/**, opens a list of all that the open module has: areas, people and creatures, items and things, conversations, quests, scripts, shops,
+encounters, your own spells and sounds, and the previews that wait for your yes. Click one and the page shows it. That asks no agent and costs nothing, and it works while the agent builds something else.
 
 - **The newest stands first.** Below it comes what is placed somewhere, then what lies only in the palette. Each says where it stands or who wears it, and "Not made yet" marks what was only shown so far.
 - **Search** finds names, places and file names, in all tabs at once. The arrows go to the next one, also when you look at the picture.
+- **What is read has a page of text.** A conversation is a tree with who speaks, what a line asks for and what it does. A script shows where it hangs, a quest who writes each entry, a shop its
+  wares and prices, an encounter who comes. The small words with a gold border lead there. Nothing can be changed on the page: say to your agent what should be different.
 - **You stay where you are.** If something is built meanwhile, one line says "New in Harbor: 3 people", with a button to look. After a reload, or the next day, the list is there again.
 - **Small pictures** come one after the other while nothing else is in work, and never while a game runs or a film fills the screen. A game that isn't noticed can be named in `limits.ini`.
 - **On the phone** the page has the same list with its small pictures. It has no way back to your PC, so a tap tells you what to say in the chat.
