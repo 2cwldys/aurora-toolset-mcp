@@ -224,7 +224,7 @@ class Releases(Game):
         base.write_mod(self.dir / "fine.mod", {"my_load.ncs": b"NCS V1.0"}, ())
         self.open(self.dir / "fine.mod")
         self.assertIn("no haks\n\nThe module itself: \nMISSING: 1 tileset nowhere to be found: ttest (area1)", self.call("check_haks"))
-        hakbox.write("tiles", {"ttest.set": b"[GENERAL]\nName=TTEST\n"})
+        hakbox.write("tiles", {"ttest.set": b"[GENERAL]\nName=TTEST\n[TILES]\nCount=0\n[GROUPS]\nCount=0\n"})
         base.write_mod(self.dir / "fine.mod", {"my_load.ncs": b"NCS V1.0"}, ("tiles",))
         (HOME / "tlk" / "ceptext.tlk").write_bytes(b"TLK V3.0")
         self.assertIn("nothing it points to is missing", self.call("check_haks"))

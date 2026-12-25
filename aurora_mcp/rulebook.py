@@ -14,6 +14,7 @@ import content
 import hakbox
 import meanings
 import palette
+import walk
 from sharper import ICONS
 from hakbox import Table, spans, table_name
 from tilebook import base
@@ -312,8 +313,70 @@ def bones_from(data):
 
 
 def of_model(data):
-    """-> (pictures it shows, the model it takes its movements from)"""
-    return {p for p, _ in meshes(data)} - {"", "null"}, bones_from(data).replace("null", "")
+    """-> (pictures it shows, the model it takes its movements from, how many faces are drawn)"""
+    drawn = meshes(data)
+    return {p for p, _ in drawn} - {"", "null"}, bones_from(data).replace("null", ""), len(drawn)
+
+
+MANY = 10_000  # faces of a model, see https://nwn.wiki/x/Q4NGAg
+
+
+def of_set(data, has=lambda model: True, doors=None):
+    """What is wrong in the .set file of a tileset. The toolset doesn't forgive any of it: it stumbles as soon as the tile is laid, or the area opened"""
+    parts, out = [], []
+    for line in data.decode("latin1").splitlines():
+        line = line.split(";")[0].strip()
+        if head := re.fullmatch(r"\[\s*(.+?)\s*\]", line):
+            parts.append((head[1].lower(), {}))
+        elif parts and "=" in line:
+            key, _, value = line.partition("=")
+            parts[-1][1][key.strip().lower()] = value.strip()
+    whole, number = dict(parts), lambda text, usual=None: int(text) if re.fullmatch(r"-?\d+", text or "") else usual
+    some = lambda numbers: ", ".join(map(str, sorted(numbers)[:8])) + " ..." * (len(numbers) > 8)
+    for one in ("tile", "group"):
+        many, there = number(whole.get(f"{one}s", {}).get("count")), Counter(int(hit[1]) for name, _ in parts if (hit := re.fullmatch(one + r"(\d+)", name)))
+        if many is None:
+            out.append(f"[{one.upper()}S] has no Count")
+            continue
+        if more := {n for n in there if n >= many}:
+            out.append(f"[{one.upper()}S] Count={many}, but there {'are' if len(more) > 1 else 'is'} {one} {some(more)}, too")
+        if gone := set(range(many)) - set(there):
+            out.append(f"{one} {some(gone)} {'are' if len(gone) > 1 else 'is'} missing, for [{one.upper()}S] Count={many}")
+        if twice := {n for n, times in there.items() if times > 1}:
+            out.append(f"{one} {some(twice)} {'are' if len(twice) > 1 else 'is'} there twice")
+    many = number(whole.get("tiles", {}).get("count"), 0)
+    for name, keys in whole.items():
+        if re.fullmatch(r"tile\d+", name):
+            if not keys.get("model"):
+                out.append(f"{name} names no Model")
+            elif not has(keys["model"].lower()):
+                out.append(f"{name}: there is no model {keys['model']}")
+        elif hit := re.fullmatch(r"(tile\d+)door\d+", name):
+            if doors is not None and (kind := number(keys.get("type"), 0)) and not doors(kind):
+                out.append(f"{hit[1]}: doortypes.2da has no row {kind} for its door")
+        elif re.fullmatch(r"group\d+", name):
+            laid, room = [number(value) for key, value in keys.items() if re.fullmatch(r"tile\d+", key)], number(keys.get("rows"), 0) * number(keys.get("columns"), 0)
+            title = f"{name} ({keys.get('name', '')})"
+            if len(laid) != room or not room:
+                out.append(f"{title}: {len(laid)} tiles for {keys.get('rows')} x {keys.get('columns')}")
+            if bad := {n for n in laid if n is None or not -1 <= n < many}:
+                out.append(f"{title}: there is no tile {', '.join(map(str, bad))}")
+            if number(keys.get("tile0")) == -1:
+                out.append(f"{title}: its first tile can't be left open (-1)")
+    general = whole.get("general", {})
+    if number(general.get("hasheighttransition"), 0) and not re.search(r"[1-9]", general.get("transition", "")):
+        out.append("[GENERAL] has HasHeightTransition=1, but Transition=0: no feature can be placed then")
+    return out
+
+
+def of_walk_map(text):
+    """How many meters the walk map of a tile reaches beyond its 10 x 10 m"""
+    return max((abs(part) - 5 for corners, _ in walk.triangles(text) for spot in corners for part in spot[:2]), default=0)
+
+
+def of_material(data):
+    """The pictures an .mtr file names"""
+    return [hit[1].decode("latin1").lower() for hit in re.finditer(rb"(?mi)^\s*texture\d+\s+(\S+)", data) if hit[1].lower() != b"null"]
 
 
 ROW_OF = {"utp": ("placeables", "Appearance"), "utc": ("appearance", "Appearance_Type"), "uti": ("baseitems", "BaseItem")}
@@ -336,11 +399,13 @@ def check(shelf, hak, seconds=50):
             unread += 1
             continue
         try:
-            shown, older = of_model(archive[names[name]])
+            shown, older, faces = of_model(archive[names[name]])
         except (struct.error, ValueError, IndexError, UnicodeDecodeError) as problem:
             wrong.append(f"{name} can't be read as a model ({problem})")
             continue
         used |= {name[:-4], older, *shown}
+        if faces > MANY:
+            things.append(f"{name} has {faces} faces. With more than {MANY} the toolset can stumble over it: simplify it, or make two of it")
         for picture in shown:
             if not shelf.endings.get(picture, set()) & {*PICTURES, "mtr"}:
                 lacking[f"the picture {picture}"].append(name)
@@ -378,12 +443,27 @@ def check(shelf, hak, seconds=50):
         for key, value in fields.items():
             if key.startswith("On") and value and not shelf.endings.get(str(value).lower(), set()) & {"ncs"}:
                 things.append(f"{name}: the script {value} ({key}) isn't in the haks or the game, so the module must have it")
+    # tilesets and materials, which the toolset stumbles over
+    kinds_of_doors = shelf.table("doortypes")
+    for name in sorted(n for n in names if n.endswith(".set") and shelf.holders(n)[0] == hak):
+        wrong += [f"{name}, {w}" for w in of_set(archive[names[name]], lambda model: "mdl" in shelf.endings.get(model, ()), lambda kind: not kinds_of_doors or kind < len(kinds_of_doors.rows))]
+    for name in sorted(n for n in names if n.endswith(".mtr")):
+        for picture in dict.fromkeys(of_material(archive[names[name]])):
+            used.add(picture)
+            if len(picture) > 16:
+                wrong.append(f"{name}: the name {picture} has more than 16 characters. The toolset breaks over that (\"Pure virtual function called\")")
+            elif not shelf.endings.get(picture, set()) & {*PICTURES}:
+                wrong.append(f"{name}: the picture {picture} is missing")
+    if "lightcolor.2da" in names and (own := shelf.table("lightcolor")) and (first := shelf.original("lightcolor.2da")) and len(own.rows) > len(first.rows):
+        wrong.append(f"lightcolor.2da has {len(own.rows)} rows, the game's {len(first.rows)}: with more, the toolset stumbles as soon as somebody opens Tile Properties")
     # what belongs together
     tiles = {m.lower() for n in names if n.endswith(".set") for m in re.findall(r"(?mi)^\s*Model\s*=\s*(\S+)", archive[names[n]].decode("latin1"))}
     complete = Counter()
     for stem in sorted({n[:-4] for n in names if n.endswith(".mdl")}):
         if stem in tiles:
             complete["tiles" if f"{stem}.wok" in names else "tiles WITHOUT a walk map"] += 1
+            if f"{stem}.wok" in names and (far := of_walk_map(archive[names[f"{stem}.wok"]].decode("latin1"))) > 0.3:
+                things.append(f"{stem}.wok reaches {far:.1f} m beyond its tile. The toolset can stumble over that")
         elif stem in rows_with:
             kind = rows_with[stem][0].split()[0]
             complete[{"placeables": "placeables", "appearance": "creatures", "genericdoors": "doors", "doortypes": "doors"}.get(kind, f"models of {kind}.2da")] += 1
