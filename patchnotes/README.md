@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 48 | 2026-12-24 | [Caves, the Underdark and what lies behind doors](0048-caves-the-underdark-and-what-lies-behind-doors.md) |
+| 47 | 2026-12-24 | [Buildings in rock have no holes](0047-buildings-in-rock-have-no-holes.md) |
 | 46 | 2026-12-24 | [Previews show tiles completely](0046-previews-show-tiles-completely.md) |
 | 45 | 2026-12-24 | [Fast mode takes half the time](0045-fast-mode-takes-half-the-time.md) |
 | 44 | 2026-12-24 | [Ready for others, and changes in the running game](0044-ready-for-others-and-changes-in-the-running-game.md) |
