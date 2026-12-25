@@ -201,7 +201,7 @@ class OnPaper(unittest.TestCase):
             for topic in ("start", "pitfalls", "who", *aurora_mcp.GUIDES):
                 if topic in aurora_mcp.GUIDES:
                     self.assertGreater(len(module.call("guide", topic=topic)[0]), 80, topic)
-            with self.assertRaisesRegex(ToolError, "No fault 'Access violation' came up here"):
+            with self.assertRaisesRegex(ToolError, "No fault 'access violation' came up here"):
                 module.call("guide", topic="fault Access violation")
             with self.assertRaisesRegex(ToolError, "No area 'Nowhere'"):
                 module.call("furnish", area="Nowhere", what="a chest")
