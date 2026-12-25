@@ -13,7 +13,12 @@ SEATS = {"chair": 0, "stool": 0, "armchair": 0, "throne": 0, "bench": 0.8, "pew"
 FEW, MOST = 8, 24  # people of a place that shall be full. More of them in one area make the game slow
 OTHERS = r"people|folk|villagers?|towns(?:folk|people|m[ae]n)|locals?|citizens?|guests?|patrons?|customers?|visitors?|servants?|crowds?|onlookers?|\w+keepers?"  # a cook is a servant, too
 HOMES = r"['’]s?\s+(?:[\w-]+ )?(?:cottage|house|hut|cave|camp|shop|lair|den|home|cabin|workshop|smithy|tower|hideout|hall|farm|tent|room|inn|tavern|mill)\b"  # a witch's hut has a witch
-SOME_OF = r"(?:full|group|pair|crowd|couple|dozen|lots?|plenty|number|band|gang|bunch|kinds?|sorts?|filled) of (?:the |a |an )?$"
+SOME_OF = r"(?:full|groups?|pairs?|crowds?|couple|dozen|lots?|plenty|number|bands?|gangs?|bunch|kinds?|sorts?|filled) of (?:the |a |an )?$"
+
+
+def blank(hit):
+    """As many blanks as were there, so that every other word keeps its place"""
+    return " " * len(hit[0])
 
 
 def many_before(text):
@@ -24,7 +29,12 @@ def many_before(text):
 
 def named(wish, creatures=(), placeables=(), haks=()):
     """[(what a wish names, "somebody" or "thing", how many, its role in furniture.py or "")], in its order"""
-    text = NAMED.sub(" ", NOT.sub(" ", wish))
+    return [one[1:] for one in spots(wish, creatures, placeables, haks)]
+
+
+def spots(wish, creatures=(), placeables=(), haks=()):
+    """The same, each with the place in the wish where it stands before it"""
+    text = NAMED.sub(blank, NOT.sub(blank, wish))
     low, found, taken, kinds = text.lower(), [], [], []
     def take(start, end, what, role=""):
         before, after = text[:start], text[end:]
@@ -34,7 +44,7 @@ def named(wish, creatures=(), placeables=(), haks=()):
         kinds.append(what)
         if what == "somebody" and re.search(r"\b(?:of|for|from) (?:the |a |an )?(?:[\w-]+ )?$", before.lower()) and not re.search(SOME_OF, before.lower()):
             return
-        if what == "thing" and any(end <= start and one == "somebody" and re.fullmatch(r" (?:with|holding|carrying|and) (?:an? |the |his |her |their )(?:[\w-]+ )?", text[end:start]) and " and " not in text[end:start]
+        if what == "thing" and any(end <= start and one == "somebody" and re.fullmatch(r"\s+(?:with|holding|carrying|and) (?:an? |the |his |her |their )(?:[\w-]+ )?", text[end:start]) and " and " not in text[end:start]
                                    for (_, end), one in zip(taken, kinds)):  # a guard with a spear carries it
             return
         clause = re.split(r"[,.;:]|\b(?:and|with|in|at|by|on|for|where|who)\b", before)[-1]
@@ -51,7 +61,7 @@ def named(wish, creatures=(), placeables=(), haks=()):
     things = "|".join(sorted((re.escape(w) for w in furniture.names_in(placeables) if w.split()[0] not in furniture.VAGUE), key=len, reverse=True)) or "(?!)"
     for hit in re.finditer(rf"(?<![\w-])(?:{things})s?(?![\w-])", low):
         take(*hit.span(), "thing")
-    return [one[1:] for one in sorted(found)]
+    return sorted(found)
 
 
 def there(git, files):

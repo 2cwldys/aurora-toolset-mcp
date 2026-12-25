@@ -40,6 +40,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `colors.py` | Colors by their names: reads the game's color charts, finds the number for a word, and draws the charts |
 | `worlds.py` | The palette of the user's world: what they said about all of it, sorted, kept as a text file, and asked by the libraries for what a wish leaves open |
 | `meant.py` | What a call most likely means, when things, people and places are mixed up in it |
+| `demands.py` | What a wish asks for, one demand after another in the user's own words: libraries say what they hear in it, and what none hears is kept as well |
 | `dialogs.py` | Conversations written as a file in one go, and compared with what was asked for |
 | `wardrobe.py` | Clothes in words: which item is meant, where it goes, and its dyes |
 | `levels.py` | Classes in words: what a class asks for, and the levels before it |
