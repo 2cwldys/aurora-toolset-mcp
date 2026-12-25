@@ -172,7 +172,7 @@ class Wishes(Stage):
 
     def test_tools_that_look_see_it_as_if_it_was_there(self):
         self.camp()
-        for name, given, words in (("inspect_module", {}, "goblincamp"), ("inspect_module", {"name": "goblincamp.git"}, "BARREL"), ("verify_object", {"area": "Goblin Camp", "match": "chair"}, "PASSED"),
+        for name, given, words in (("inspect_module", {}, "goblincamp"), ("inspect_module", {"name": "goblincamp.git"}, "BARREL"), ("inspect_module", {"name": "Goblin Camp"}, "Things: 5 Barrel, 2 Chair"), ("verify_object", {"area": "Goblin Camp", "match": "chair"}, "PASSED"),
                                    ("find_blueprints", {"kind": "placeable", "contains": "barrel"}, "Barrel"), ("read_fields", {"resource": "goblincamp.are", "path": "Tileset"}, "thill")):
             text = self.fine(name, **given)
             self.assertTrue(text.startswith("(As preview 1 shows it. Nothing of that is made yet.)\n"), text)

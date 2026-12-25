@@ -644,6 +644,7 @@ class Tests(WithToolset):
         self.assertIn("The latest save: new new.nss\n1 areas:\narea | tag", check.inspect())
         self.assertIn("ttest | 2 x 2 |", check.inspect())  # and not "2 x 4" for one of 4 x 4, as a list of two like numbers is told
         self.assertIn("kind | tag | resref", check.inspect("area1.git"))
+        self.assertRegex(self.call("inspect_module", name="area1")[1], r"^People there: .*\nkind \| tag \| resref")  # by the name of the area, too
 
     def test_every_guide_loads(self):
         for topic in aurora_mcp.GUIDES:

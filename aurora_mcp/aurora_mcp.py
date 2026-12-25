@@ -1901,10 +1901,13 @@ def update_original(module: str, user_said: str | None = None) -> str:
 
 @tool
 def inspect_module(name: str | None = None) -> str:
-    """Read the saved module. No name: areas, scripts and what the latest save changed. With a resource such as
-    'guard.utc' or 'area001.git': its contents (.git gives placed objects with positions in meters). For scripts use
+    """Read the saved module. No name: areas, scripts and what the latest save changed. With an area's name: what stands
+    there, with positions in meters. With a resource such as 'guard.utc' or 'area001.are': its contents. For scripts use
     read_script."""
-    return now().check.inspect(name)
+    check = now().check
+    if name and "." not in name and (git := f"{area_file(name).lower()}.git") in check.files():
+        return f"{viewpoint.told(viewpoint.standing(load_gff(check.files()[git])[0]))}\n{check.inspect(git)}"
+    return check.inspect(name)
 
 
 @tool
