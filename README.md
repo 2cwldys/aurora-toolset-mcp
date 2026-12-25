@@ -287,6 +287,20 @@ Six places, each made from one sentence, as a player sees them in the preview.
 - **Every room can be reached.** It checks that on the game's own walk maps before anything is built.
 - **Doors hang, and are linked** in both directions.
 
+### Rooms furnish themselves
+
+<img src="docs/images/rooms.jpg" alt="Six furnished rooms as a player sees them: a royal dining hall with set tables and two thrones, a tavern with a bar and round tables, an evil temple with a purple carpet up to the altar, a treasure vault full of chests, a classroom with benches before the desk, and a goblin camp around a fire in a cave" width="100%">
+
+> *Make a royal dining hall with two thrones.*
+
+> *Put a gong into the corner, and two statues beside the throne.*
+
+- **Each piece where it makes sense:** beds with their heads to the wall, chairs at their table, the throne at the end of the hall, candles on what is a table.
+- **Doorways and the ways between them stay free.**
+- **28 kinds of rooms:** dining hall, throne room, tavern, kitchen, bedroom, library, classroom, theater, smithy, temple, crypt, prison, treasury, camp and more.
+- **In ten styles:** royal, rich, plain, poor, holy, dark, dwarven, elven, drow and goblin.
+- **Rooms you have already, too.** What has a script or something in it stays.
+
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🌄 An area that got too small

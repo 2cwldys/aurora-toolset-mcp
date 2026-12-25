@@ -95,6 +95,18 @@ mill's door?", "the level below the mine". The agent plans rooms, passages, door
 
 What it doesn't understand it says, and also if there is no space for a room. If it can't lead a way to every room, it doesn't build that plan.
 
+## Rooms with their furniture
+Every new inside comes furnished. The name of the place is enough: "make a castle dining hall", "a village school", "the inside of a bakery". A plain floor you get with the word "empty".
+
+<img src="images/rooms.jpg" alt="Six furnished rooms as a player sees them: a royal dining hall with set tables and two thrones, a tavern with a bar and round tables, an evil temple with a purple carpet up to the altar, a treasure vault full of chests, a classroom with benches before the desk, and a goblin camp around a fire in a cave" width="100%">
+
+- **More for a room you have:** "a gong in the corner", "two statues beside the throne", "four stools at the bar", "a rug before the fire", "candles on the tables".
+- **Another room out of it:** "make the storage room a poor bedroom". Plain furniture goes. What has a script, a conversation or something in it stays.
+- **A style:** royal, rich, plain, poor, holy, dark, dwarven, elven, drow or goblin. Without one, a room keeps the style it has.
+- **Leave something out:** "no rugs", "without statues".
+- **A throne** takes the place of the chair at the head of the table. "Another throne" stands beside it.
+- **See it first:** "show me the hall with two more statues". You see it as somebody who comes in.
+
 ## Tilesets
 Ask which tilesets there are, what one can do, or to see its buildings. The agent reads all of it from the game's files and your haks, in seconds.
 Tell it what the place should feel like, and it chooses by look and by what the area needs.

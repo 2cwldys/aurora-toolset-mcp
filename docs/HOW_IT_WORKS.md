@@ -51,7 +51,12 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `growing.py` | A finished area made larger or smaller, with all that is in it |
 | `rooms.py` | Plans caves, crypts, castles and houses from words: rooms, passages, water, bridges, ledges, stairs and doors |
 | `moods.py` | Light, fog, weather, sky, music and sounds of an area from words, and which tiles are lit |
-| `insides.py` | What lies behind which building, cave mouth or stairs: tileset, size, rooms and mood |
+| `insides.py` | What lies behind which building, cave mouth or stairs: tileset, size, rooms and mood. Which place a name means |
+| `interiors.py` | What belongs into which kind of room, and wishes for a room that is there |
+| `furniture.py` | Which blueprint is the chair, the throne, the bar of which style, and the words for them |
+| `arrange.py` | Puts each piece where there is room for it: at walls, in rows, at tables, away from doorways |
+| `space.py` | How deep a room is: its floor, walls, front, tabletops and seats, read from the models of its tiles |
+| `whole.py`, `handover.py` | Writes a planned area as the toolset would, and hands it over to the open toolset |
 | `tilebook.py` | What an existing tileset holds, with the names of its palette, its pictures and the original areas made with it |
 | `tilesense.py` | What each tile shows, drawings of tiles, plans and areas, and the look over a finished area |
 | `tilemix.py` | Changes a tileset, or bases a new one on it |
@@ -166,6 +171,12 @@ what is left, the way in goes to the edge, and passages wind through the rock fr
 the rooms are spread, how far the last one lies, how the shores run. The first one whose rooms can all be reached on the game's walk maps is taken.
 How much rock, how large the rooms are and how many are dead ends comes from the original areas: in their mines only about a quarter of the ground is open,
 and two of three rooms are dead ends. The dice are thrown from the words, so the same words always give the same plan.
+
+## Furnishing rooms
+The models of the tiles tell where the floor is, how far the walls are, and what stands there already, in cells of 25 cm. A room has a front: the side opposite the door, where the
+throne, the altar or the bar belongs. Its recipe puts the main thing there first, then what serves it, then what stands at the walls, then small things on the tables.
+A piece takes the floor its own model covers. Nothing stands in a doorway or on the ways between the doors, and what finds no place is told, not squeezed in.
+Tiles that bring furniture of their own are swapped for barer ones of the same shape. The answer names the spots that matter in meters: the throne, the bar, the open floor.
 
 `moods.py` takes the light of the game that fits the words, changes fog, weather, music and sounds as they say, and deals lights to the tiles: most stay dark.
 `insides.py` knows what belongs behind which door, and `jobs.py` builds all of it with the toolset's own brushes and windows, hangs the doors and links them.
