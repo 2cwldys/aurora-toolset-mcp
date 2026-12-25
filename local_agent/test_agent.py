@@ -716,6 +716,16 @@ class Trials(unittest.TestCase):
         self.assertEqual(self.names(), ["copied_in.mod", "copied_in_agent.mod", "download.mod", "earlier.mod", "hall.BackupMod", "mine.mod", "old_agent.mod"])
         own.delete()  # nothing left, and no harm
 
+    def test_a_file_that_somebody_holds_doesnt_cost_the_results(self):
+        own = self.trials.Own(self.folder, self.data)
+        own.asks("Hall")
+        self.trials.newmodule.make(self.folder / "Hall.mod", self.data)
+        with open(self.folder / "Hall.mod", "rb"), mock.patch("builtins.print") as said:
+            own.delete(seconds=0)
+        self.assertIn("Hall.mod", str(said.call_args))
+        own.delete()
+        self.assertNotIn("Hall.mod", self.names())
+
     def test_a_run_opens_and_changes_nothing_of_the_users(self):
         typist = self.trials.Typist([], self.trials.Own(self.folder, self.data, "zz_hall"))
         tools, client = of_server("open_module", "make_thing", "prefer", "look"), Toolset()

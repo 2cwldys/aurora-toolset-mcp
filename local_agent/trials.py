@@ -8,6 +8,7 @@ appears in the user's folder meanwhile. What was said, called and answered stays
 """
 import argparse
 import asyncio
+import contextlib
 import datetime
 import itertools
 import json
@@ -237,9 +238,18 @@ class Own:
     def latest(self):
         return max((file for file in self.files() if file.suffix.lower() == ".mod"), key=lambda file: file.stat().st_mtime, default=None)
 
-    def delete(self):
-        for file in self.files():
-            file.unlink(missing_ok=True)
+    def delete(self, seconds=30):
+        """The closing toolset, or a program that backs up the folder, may hold a file for a while. What can't be deleted is named, and the results still count"""
+        until, left = time.time() + seconds, self.files()  # the list first: an unmade module is no longer "ours"
+        while left:
+            for file in left:
+                with contextlib.suppress(PermissionError):
+                    file.unlink(missing_ok=True)
+            left = [file for file in left if file.exists()]
+            if left and time.time() > until:
+                print(f"  Couldn't be deleted, another program holds it: {', '.join(file.name for file in left)}")
+                break
+            time.sleep(0.5 if left else 0)
         if self.hak and (path := hakbox.hak_folder() / f"{self.hak}.hak").is_file() and hakbox.ours(path):
             path.unlink(missing_ok=True)
 
