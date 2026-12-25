@@ -12,8 +12,8 @@ WHERE = ("Creature List", "Placeable List", "Door List", "StoreList", "TriggerLi
 def hears(wish, so_far=()):
     out = []
     for hit in NAMED.finditer(wish):
-        before = [one.words for one in so_far if one.kind in ("person", "thing", "room", "area", "loot") and one.start < hit.start() and not re.search(r"[.;!?\n]", wish[one.end:hit.start()])]
-        out.append(Demand(hit[0], "looks", about=before[-1] if before else "", start=hit.start()))
+        before = [(one.start, one.words) for one in so_far if one.kind in ("person", "thing", "room", "area", "loot") and one.start < hit.start() and not re.search(r"[.;!?\n]", wish[one.end:hit.start()])]
+        out.append(Demand(hit[0], "looks", about=max(before)[1] if before else "", start=hit.start()))
     return out
 
 
