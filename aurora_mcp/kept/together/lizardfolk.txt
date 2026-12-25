@@ -4,6 +4,7 @@ call: make_rule(what="a race of lizardfolk: green scales, a long tail, a snout, 
 call: make_person(who="Skarr: a lizardfolk king in chainmail with a greataxe, a gold crown and brown scales")
 shows: bodies shelf.GIVERS, bodies shelf.SHAPES, people shelf.FOLK, rules make_rule, rules shelf.GIVERS
 accepted: after update 160, 2026-12-25, a0a9c6a6: the first one
+accepted: after update 168, 2026-12-25, e68a699e: the pictures of their heads have sides that the toolset takes, or a crown makes them silver
 ---
 said 1
   - Made the race Lizardfolk: row 30 of racialtypes.2da, with the body of a lizard. Players find it when they make a character.
@@ -15,7 +16,7 @@ said 1
   - - It has the body of a lizard: 4 heads, hands and feet with claws, scales in the color of the skin, claws and spikes in that of the hair, eyes in the first color of the tattoos. Men and women, one height
   - - It wears all armor and holds all weapons as a human does, and it has all movements of the game. What it can't show: boots cover its claws, gloves its hands, and a helmet the whole head, also the snout
   - - Its tail has one of 8 colors, the one that is nearest to the skin somebody chooses, for the game can't dye tails. Who is made with make_person gets the exact one
-  - - The body makes the hak 9 MB larger, of which players download about 3 MB, for NWSync and an archive pack it. A third are copies of the game's robes and cloaks, which it finds only under the name of each body
+  - - The body makes the hak 10 MB larger, of which players download about 3 MB, for NWSync and an archive pack it. A third are copies of the game's robes and cloaks, which it finds only under the name of each body
   - - Compared with the game's humans: abilities +2 in sum (theirs +0), 0 gifts more. a little stronger
   - - Players choose the color of their skin themselves; "a lizardfolk smith" of make_person gets green skin
   - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
@@ -199,7 +200,7 @@ hak my_things
     pictures: pfh9_handr002 729 triangles
   pfh9_head001.mdl: 1686 triangles, 0.13 x 0.31 x 0.21 m
     pictures: pfh9_head001 1686 triangles
-  pfh9_head001.plt and its like: 8 files, 224 x 208, skin ~62 %, hair ~16 %, tattoo 1 ~21 %
+  pfh9_head001.plt and its like: 8 files, 256 x 256, skin ~67 %, hair ~14 %, tattoo 1 ~19 %
     each: pfh9_head001, pfh9_head002, pfh9_head003, pfh9_head004, pmh9_head001, pmh9_head002, pmh9_head003, pmh9_head004
   pfh9_head002.mdl: 1686 triangles, 0.16 x 0.29 x 0.20 m
     pictures: pfh9_head002 1686 triangles
@@ -345,11 +346,11 @@ hak my_things
     pictures: pmh9_head003 1954 triangles
   pmh9_head004.mdl: 1476 triangles, 0.16 x 0.31 x 0.20 m
     pictures: pmh9_head004 1476 triangles
-  pmh9_head200.dds: 1792 x 224
-    | #9e7837 #733b76 #a49385 #735542
-    | #a8833e #733e75 #a19082 #735542
-    | #ac8742 #4b1f4d #87776a #735542
-    | #9a7839 #39173b #756559 #735542
+  pmh9_head200.dds: 2048 x 256
+    | #9c7737 #733b76 #a49385 #735542
+    | #a6813e #733e75 #a19083 #735542
+    | #aa8541 #4b1f4d #88776a #735542
+    | #987639 #3a173c #756559 #735542
   pmh9_head200.mdl: 2756 triangles, 0.16 x 0.31 x 0.24 m
     pictures: pmh9_head200 2756 triangles
   pmh9_legl001.mdl: 28 triangles, 0.21 x 0.21 x 0.53 m
