@@ -219,21 +219,29 @@ def rows(table):
 
 
 def mesh(part, name, parent, bitmap, more=(), seen=True):
-    """One node of a model as text. seen false: only its shadow is there"""
-    keys, corner, moves = {}, [], {}
+    """One node of a model as text, after bones if the part has links, swinging by itself if it is soft. seen false: only its shadow is there"""
+    keys, corner, moves, swings = {}, [], {}, {}
+    if part.soft is not None:
+        if part.links:
+            raise ValueError(f"{name} follows bones and swings by itself: the game knows only one of both for a mesh. Make two parts of it, or leave out links or soft.")
+        if len(part.soft) != len(part.spots) or not all(0 <= v <= 1 for v in part.soft):
+            raise ValueError(f"{name}: soft takes a number from 0 to 1 for each of its {len(part.spots)} corners.")
     for spot, normal in zip(part.spots, part.normals):  # corners stay apart where the surface has an edge
         corner.append(keys.setdefault((tuple(round(v, 5) for v in spot), tuple(round(v, 1) for v in normal)), len(keys)))
     for n, links in zip(corner, part.links or ()):
         moves.setdefault(n, "    " + " ".join(f"{bone} {much:.4f}" for bone, much in links.items()))
+    for n, much in zip(corner, part.soft or ()):
+        swings[n] = min(much, swings.get(n, 1))  # what is held in one face is held in all
     laid, picture = rows(part.laid)
     light = "1 1 1" if part.material.shines else "0 0 0"
     tint = " ".join(f"{v:.4g}" for v in part.material.tint or (1, 1, 1))
     clear = part.material.image().getchannel("A").getextrema()[0] < 250
-    out = [f"node {'skin' if moves else 'trimesh'} {name}", f"  parent {parent}", "  position 0 0 0", "  orientation 0 0 0 0", f"  ambient {tint}", f"  diffuse {tint}",
+    out = [f"node {'skin' if moves else 'danglymesh' if swings else 'trimesh'} {name}", f"  parent {parent}", "  position 0 0 0", "  orientation 0 0 0 0", f"  ambient {tint}", f"  diffuse {tint}",
            "  specular 0 0 0", "  shininess 1", f"  selfillumcolor {light}", f"  render {int(seen)}", "  shadow 1", *(["  transparencyhint 1"] if clear else []),
-           f"  bitmap {bitmap}", *more, f"  verts {len(keys)}", *("    " + " ".join(f"{v:.5f}" for v in spot) for spot, _ in keys),
+           f"  bitmap {bitmap}", *(f"  {word} {v:g}" for word, v in zip(("period", "tightness", "displacement"), part.sway if swings else ())), *more, f"  verts {len(keys)}", *("    " + " ".join(f"{v:.5f}" for v in spot) for spot, _ in keys),
            f"  tverts {len(laid)}", *(f"    {row} 0" for row in laid),
-           *([f"  weights {len(moves)}", *(moves[n] for n in range(len(moves)))] if moves else [])]
+           *([f"  weights {len(moves)}", *(moves[n] for n in range(len(moves)))] if moves else []),
+           *([f"  constraints {len(swings)}", *(f"    {swings[n] * 255:.0f}" for n in range(len(swings)))] if swings else [])]
     faces = [(tuple(corner[c] for c in f), g, tuple(picture[c] for c in f)) for f, g in zip(part.faces, smooth(part)) if len({corner[c] for c in f}) == 3]
     return "\n".join([*out, f"  faces {len(faces)}", *("    {} {} {}  {}  {} {} {}  1".format(*a, g, *t) for a, g, t in faces), "endnode"])
 
