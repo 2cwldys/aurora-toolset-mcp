@@ -6,6 +6,7 @@ shows: bodies shelf.GIVERS, bodies shelf.SHAPES, people shelf.FOLK, rules make_r
 accepted: after update 160, 2026-12-25, a0a9c6a6: the first one
 accepted: after update 168, 2026-12-25, e68a699e: the pictures of their heads have sides that the toolset takes, or a crown makes them silver
 accepted: after update 168, 2026-12-25, 4cc1a00f: their heads have a longer snout, brows and a higher crest
+accepted: after update 169, 2026-12-25, 6f26606d: their skulls are rounder, and the toolset takes the picture of a crowned head from the file of the usual body
 ---
 said 1
   - Made the race Lizardfolk: row 30 of racialtypes.2da, with the body of a lizard. Players find it when they make a character.
@@ -199,15 +200,15 @@ hak my_things
     pictures: pfh9_handr001 729 triangles
   pfh9_handr002.mdl: 729 triangles, 0.06 x 0.08 x 0.12 m
     pictures: pfh9_handr002 729 triangles
-  pfh9_head001.mdl: 1861 triangles, 0.14 x 0.34 x 0.23 m
+  pfh9_head001.mdl: 1861 triangles, 0.14 x 0.34 x 0.24 m
     pictures: pfh9_head001 1861 triangles
   pfh9_head001.plt and its like: 8 files, 256 x 256, skin ~67 %, hair ~14 %, tattoo 1 ~19 %
     each: pfh9_head001, pfh9_head002, pfh9_head003, pfh9_head004, pmh9_head001, pmh9_head002, pmh9_head003, pmh9_head004
-  pfh9_head002.mdl: 1686 triangles, 0.17 x 0.32 x 0.20 m
+  pfh9_head002.mdl: 1686 triangles, 0.17 x 0.32 x 0.21 m
     pictures: pfh9_head002 1686 triangles
-  pfh9_head003.mdl: 1954 triangles, 0.22 x 0.32 x 0.21 m
+  pfh9_head003.mdl: 1954 triangles, 0.22 x 0.32 x 0.22 m
     pictures: pfh9_head003 1954 triangles
-  pfh9_head004.mdl: 1476 triangles, 0.14 x 0.32 x 0.19 m
+  pfh9_head004.mdl: 1476 triangles, 0.14 x 0.32 x 0.20 m
     pictures: pfh9_head004 1476 triangles
   pfh9_legl001.mdl: 28 triangles, 0.16 x 0.19 x 0.54 m
     pictures: pfh9_legl001 28 triangles
@@ -279,6 +280,11 @@ hak my_things
   pfh9_shinr002.plt: 128 x 256, skin ~86 %, tattoo 1 ~5 %, tattoo 2 ~9 %
   phenotype.2da: 10 rows
     row 9, new: Label Own_lizard, Name 538, DefaultPhenoType 0
+  pmh0_head200.dds: 2048 x 256
+    | #9c7737 #733b76 #a49385 #735542
+    | #a5813e #733e75 #a19083 #735542
+    | #a98441 #4b1f4d #88776a #735542
+    | #987638 #3a173c #756559 #735542
   pmh9.mdl: 0 triangles, moves like a_ba
   pmh9_bicepl001.mdl: 38 triangles, 0.16 x 0.16 x 0.43 m
     pictures: pmh9_bicepl001 38 triangles
@@ -339,20 +345,20 @@ hak my_things
     pictures: pmh9_handr001 729 triangles
   pmh9_handr002.mdl: 729 triangles, 0.08 x 0.11 x 0.15 m
     pictures: pmh9_handr002 729 triangles
-  pmh9_head001.mdl: 1861 triangles, 0.17 x 0.37 x 0.25 m
+  pmh9_head001.mdl: 1861 triangles, 0.17 x 0.37 x 0.26 m
     pictures: pmh9_head001 1861 triangles
   pmh9_head002.mdl: 1686 triangles, 0.20 x 0.35 x 0.22 m
     pictures: pmh9_head002 1686 triangles
-  pmh9_head003.mdl: 1954 triangles, 0.26 x 0.35 x 0.23 m
+  pmh9_head003.mdl: 1954 triangles, 0.26 x 0.35 x 0.24 m
     pictures: pmh9_head003 1954 triangles
-  pmh9_head004.mdl: 1476 triangles, 0.17 x 0.35 x 0.20 m
+  pmh9_head004.mdl: 1476 triangles, 0.17 x 0.35 x 0.22 m
     pictures: pmh9_head004 1476 triangles
   pmh9_head200.dds: 2048 x 256
     | #9c7737 #733b76 #a49385 #735542
     | #a5813e #733e75 #a19083 #735542
     | #a98441 #4b1f4d #88776a #735542
     | #987638 #3a173c #756559 #735542
-  pmh9_head200.mdl: 2756 triangles, 0.17 x 0.35 x 0.24 m
+  pmh9_head200.mdl: 2756 triangles, 0.18 x 0.35 x 0.25 m
     pictures: pmh9_head200 2756 triangles
   pmh9_legl001.mdl: 28 triangles, 0.21 x 0.21 x 0.53 m
     pictures: pmh9_legl001 28 triangles
