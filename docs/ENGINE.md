@@ -52,6 +52,9 @@ less than one with ten arguments. `test_toolroom.py` measures both rooms and say
 | `sees` | `sees(**arguments) -> (scene, title, [what to say])`: shows what it would make. It also says that this tool makes something new, so nothing of it is made without the user's yes, see below |
 | `means` | `means(sentence, haks) -> bool`: whether `preview` shall take that sentence for this tool. Without it `preview` shows it only by its name and `values` |
 | `in_hak` | It only writes into the user's own hak: `make_it` then brings that hak into the module |
+| `looks` | It only looks: it changes nothing in the module and opens no window. So a helper may use it, too, see [Helpers](#helpers) |
+| `beside` | It only thinks or waits, for a local model or for somebody at work. All other tools go on meanwhile, and it touches neither the module nor a window |
+| `without` | Why a local agent does without it: `"it is the helper itself"`. It never gets to see that tool |
 
 **What is new is shown first.** A tool with `sees` is called twice: at first on a stage, a copy of the module in memory, and after the user's yes in earnest. You don't have to do anything for that. All that `bench` lends
 works on that copy meanwhile, also `bench.open_now()`, `bench.own_files()` and `bench.jobs()`, so the next tool finds what yours has made. Only two things are for you to keep in mind:
@@ -68,6 +71,21 @@ A new blueprint and a changed area are drawn by themselves. For all else, such a
 ## A long step says how far it is
 What takes more than a few seconds tells it: `progress.say("two guards at the gate", 3, 12)`, the third of twelve, or only `progress.say("The toolset starts")`. Claude's window shows that under the tool that runs, and the
 local agent's window beside the step. Who hears it is the engine's business. If nobody does, nothing happens, so say it freely.
+
+## Helpers
+Others can work on a wish beside the user's agent, such as a local model that does a part of it. They call the same tools through the same server, and `drafts.py` sees to it that all they make is a draft:
+
+```python
+helper = drafts.Helper("helper 1", module, areas=["The Rusty Anchor"], ways="helper(1) waits for it")
+with helper.at_work():      # in a thread of its own: each call that a client makes from in here is the helper's
+    ...
+helper.steps(wish)          # [4, 5, 6]: which steps of the open preview are its own
+```
+
+- What is new is shown first in any case and joins the open preview, whatever the user has chosen for themselves. The user says yes to all of it together, and only their agent can ask them.
+- It gets tools that show what they make (`sees`, `tags`), and those that only look (`looks`). All that needs the toolset, or changes more than its task, is refused with words that a small model understands.
+- It changes only the areas that it was given and those it made itself. Two never work on the same one.
+- The agent's calls go first. A helper waits for them, but never the other way round.
 
 ## Heavy programs wait for their turn
 Blender, an upscaler or anything else that works the processor hard for more than a few seconds is started with `turns.run(command, "what it is", seconds, folder)`. It gives what `subprocess.run` gives.
@@ -127,6 +145,7 @@ out, what it had hung up is taken down again. While a function of it makes somet
 | `wardrobe.CUTS` | Somebody shall wear what the palette has none of | `Cut(understood, changed, same, item, about, after)`, see `wardrobe.py` for what each is called with. `understood(phrase)` gives a wish with `slot`, `title`, `said` and `unused`, or None; `item(wish, code, haks)` gives the file | clothes: a red cloak without magic |
 | `gamesounds.SOURCES` | A sound is named | `Source(take, first, last)`: `take(text, seed, large, loop, most) -> Taken or None`; the two texts say what it was not | sounds: 14.2 of find_sounds, "creak" |
 | `switcher.SHOWS` | The preview page lists all that the open module has | `Kind(name, tab, none, rows, drawn, drawable)`: a tab with its own name and what it says while it is empty. `rows(files, haks, find) -> [Row(code, title, said, look)]`, where `look` is other bytes when it looks different; `drawn(on, code, title, **more) -> the id of a scene`, by `on.together(...)`, `on.listen(...)` or `on.written(...)`. `drawable=False`: it has no small picture. A code that is a file, like `crows.uts`, gets the areas where it stands by itself | rules: "Spells"; sounds: "Sounds" |
+| `shelf.NEWS` | After each call of the agent, for what goes on beside its talk | `news() -> ""`, or one line for the end of its answer. It is asked often, so it has to be quick | "helper 1: step 6, two guards at the gate" |
 | `compiler.HINTS` | The compiler reports an error in a script of ours | `hint(code, line number, message) -> [lines]` | scripts: the right signature |
 | `compiler.AFTER` | A script that the agent changed was compiled | `after(script, good, code, the code before, errors, data) -> [lines]` | scripts: what it was that helped |
 | `reference.ALSO` | `search_scripts` found something, or nothing | `also(text, where, haks, said, data) -> said` | scripts: the function's signature above it |
@@ -162,6 +181,7 @@ Import these files by their name, as any other.
 | `settings.py` | `of(name)`: what the user chose |
 | `worlds.py` | The palette of the user's world, for what a wish leaves open. See below |
 | `progress.py` | `say(words, done, total)`: how far a long step is, see above |
+| `drafts.py` | `Helper(...)`: others who work on a wish beside the agent, see above. `in_words([4, 5, 6])` gives "4-6" |
 | `footprint.py` | `same(one, other)`: whether two files differ in more than the line that says which version made them. The engine writes that line, with the name and version of your library. Never write one yourself |
 
 ## The user's world

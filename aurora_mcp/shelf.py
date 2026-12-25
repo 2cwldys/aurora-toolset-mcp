@@ -77,6 +77,7 @@ GIVERS = Hook("shelf.GIVERS", ("give", "before"))  # of libraries that know word
 PLANNERS = Hook("shelf.PLANNERS", ("rooms", "begun", "behind", "furnished", "fitted_out"))  # of a library that plans rooms from words and furnishes them: see Planner. The last one counts
 FOLK = Hook("shelf.FOLK", ("understood",))  # of a library that makes people from a sentence: see Folk. The last one counts
 LIVES = Hook("shelf.LIVES", ("lived", "unbarred"))  # of a library that lets people do something where they stand: see Life. The last one counts
+NEWS = Hook("shelf.NEWS")  # news() -> "", or one line for the agent about what goes on beside the talk: asked after each of its calls, so it is quick
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
 
@@ -91,6 +92,9 @@ class Tool(NamedTuple):
     sees: Callable | None = None   # sees(**what the tool gets) -> (its scene, title, [what to say]): what it would make, for preview; make_it then calls the tool
     means: Callable | None = None  # means(sentence, haks) -> whether preview shall take that one for this tool. Without it preview shows it only by its name and values
     in_hak: bool = False  # it only writes into a hak: make_it then brings that into the module
+    looks: bool = False  # it only looks: it changes nothing and needs no window of the toolset, so a helper may use it, see drafts.py
+    beside: bool = False  # it only thinks or waits, for a local model or for somebody at work: other tools go on meanwhile, and it touches neither the module nor a window
+    without: str = ""  # why a local agent does without it
 
 
 class Person(NamedTuple):
@@ -237,16 +241,16 @@ class Library:
         for pattern in (words, *(said for _, said, *_ in self.parts)):
             re.compile(pattern)
 
-    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False):
+    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False, looks=False, beside=False, without=""):
         def add(fn):
-            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak))
+            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak, looks, beside, without))
             return fn
         return add
 
     def sheet(self, tool):
         """What a client learns about the library with each of its tools"""
         return {"aurora": {"library": self.name, "version": self.version, "what": self.what, "words": self.words, "guides": [*self.guides], "always": tool.always, "parts": self.parts, "alive": self.alive,
-                           **{key: value for key, value in (("whole", tool.whole), ("doing", tool.doing), ("less", [*tool.less]), ("rule", self.rule)) if value}}}
+                           **{key: value for key, value in (("whole", tool.whole), ("doing", tool.doing), ("less", [*tool.less]), ("rule", self.rule), ("without", tool.without)) if value}}}
 
 
 def of(fn):

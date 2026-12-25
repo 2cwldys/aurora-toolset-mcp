@@ -237,16 +237,25 @@ class NoWindow:
         raise Later(name)
 
 
+class Reads:
+    """What is known on this computer, from its skills.Memory: notes, and clicks that were recorded. Nothing that happens on the stage is a proof, and nothing of it is kept"""
+    def __init__(self, memory):
+        self.skills, self.notes, self.catalog = memory.skills, memory.notes, memory.catalog
+
+    def mark_verified(self):
+        pass
+
+
 class OnStage(plans.Still):
-    """Stands where the driver of the toolset would. own: {file: bytes} of the module, haks: its haks, one: the Rehearsal that begins there, folder: for files on the way"""
+    """Stands where the driver of the toolset would. own: {file: bytes} of the module, haks: its haks, one: the Rehearsal that begins there, folder: for files on the way, memory: what is known"""
     halted, opening, started, half = False, "", None, None
 
-    def __init__(self, one, own, haks, tileset, folder):
+    def __init__(self, one, own, haks, tileset, folder, memory):
         super().__init__(own)
         hak = {**one.files}
         self.check = Shown({**own, **one.changes}, own, hak)
         self.files, self.haks, self.over, self.module, self.front, self.log_file = hak, [*haks], one.over, one.module, one.front, folder / "log"
-        self.desktop, self.news, self.replaced, self.memory, self.gifts = NoWindow(), [], set(), SimpleNamespace(mark_verified=lambda: None), []
+        self.desktop, self.news, self.replaced, self.memory, self.gifts = NoWindow(), [], set(), Reads(memory), []
         self.plan = plans.Plan(haks=[self.over, *haks] if self.over else haks, tileset=tileset, driver=self)
 
     def added(self, files, blueprints=None):

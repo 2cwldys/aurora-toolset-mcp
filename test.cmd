@@ -9,6 +9,7 @@ runtime\python.exe aurora_mcp\test_preview.py || exit /b 1
 runtime\python.exe aurora_mcp\test_switcher.py || exit /b 1
 runtime\python.exe aurora_mcp\test_rehearsal.py || exit /b 1
 runtime\python.exe aurora_mcp\test_progress.py || exit /b 1
+runtime\python.exe aurora_mcp\test_drafts.py || exit /b 1
 runtime\python.exe aurora_mcp\test_phone.py || exit /b 1
 runtime\python.exe aurora_mcp\test_release.py || exit /b 1
 runtime\python.exe aurora_mcp\test_viewpoint.py || exit /b 1

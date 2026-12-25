@@ -707,13 +707,14 @@ class Tests(unittest.TestCase):
     def test_a_library_makes_itself_known(self):
         """Nothing here has to be changed for a new one: its tools bring along what they are for"""
         sheet = {"library": "spells", "what": "spells of the user's own", "words": r"\bspells?\b", "guides": ["magic"], "parts": [["a spell", r"\bspells?\b", "make_spell, a sentence for each"]], "alive": ["a curse on the place", "make_spell"]}
-        spells = of_server("make_spell", "test_spell", "cast_now", "odd")
-        for one, more in zip(spells, ({}, {}, {"always": True}, {"words": "(", "parts": 3, "guides": [], "library": "scripts"})):
+        spells = of_server("make_spell", "test_spell", "cast_now", "odd", "helper")
+        for one, more in zip(spells, ({}, {}, {"always": True}, {"words": "(", "parts": 3, "guides": [], "library": "scripts"}, {"without": "it is the helper itself"})):
             one.meta = {"aurora": {**sheet, **more}}
         box = toolbox.Toolbox([*TOOLS, *of_server("read_script", "guide"), *spells])
         self.assertIn("spells: spells of the user's own", box.asks()["function"]["description"])
         self.assertIn("cast_now", box.offered)
         self.assertNotIn("make_spell", box.offered)
+        self.assertNotIn("helper", {*box.names, *box.all["spells"].tools})  # it is for others: no local model sees it
         self.assertEqual(box.heard("write a spell of ice"), ["spells"])
         self.assertLessEqual({"make_spell", "test_spell"}, box.offered)
         box.close()
