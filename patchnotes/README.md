@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 117 | 2026-12-25 | [One world, one look](0117-one-world-one-look.md) |
 | 116 | 2026-12-25 | [Flames and mirrors stay lit in the preview](0116-flames-and-mirrors-stay-lit-in-the-preview.md) |
 | 115 | 2026-12-25 | [Trial runs leave your files alone](0115-trial-runs-leave-your-files-alone.md) |
 | 114 | 2026-12-25 | [People are a library](0114-people-are-a-library.md) |
