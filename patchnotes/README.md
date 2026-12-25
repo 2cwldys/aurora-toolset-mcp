@@ -11,6 +11,17 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 74 | 2026-12-25 | [Wishes that nobody prepared](0074-wishes-that-nobody-prepared.md) |
+| 73 | 2026-12-25 | [What a cut-off toolset had is kept](0073-what-a-cut-off-toolset-had-is-kept.md) |
+| 72 | 2026-12-25 | [Rooms and people find the right place](0072-rooms-and-people-find-the-right-place.md) |
+| 71 | 2026-12-25 | [Buildings from everyday words](0071-buildings-from-everyday-words.md) |
+| 70 | 2026-12-25 | [It notices what a wish still lacks](0070-it-notices-what-a-wish-still-lacks.md) |
+| 69 | 2026-12-25 | [Parts of a module for another one](0069-parts-of-a-module-for-another-one.md) |
+| 68 | 2026-12-25 | [Races, classes and feats of your own](0068-races-classes-and-feats-of-your-own.md) |
+| 67 | 2026-12-25 | [Spells of your own](0067-spells-of-your-own.md) |
+| 66 | 2026-12-25 | [Script help that works without the internet](0066-script-help-that-works-without-the-internet.md) |
+| 65 | 2026-12-25 | [Sounds are a library](0065-sounds-are-a-library.md) |
+| 64 | 2026-12-25 | [An engine with a shelf of libraries](0064-an-engine-with-a-shelf-of-libraries.md) |
 | 63 | 2026-12-25 | [Each thing that is made has its own patch note](0063-each-thing-that-is-made-has-its-own-patch-note.md) |
 | 62 | 2026-12-25 | [Every push is checked by itself](0062-every-push-is-checked-by-itself.md) |
 | 61 | 2026-12-25 | [Your computer stays free for you](0061-your-computer-stays-free-for-you.md) |
