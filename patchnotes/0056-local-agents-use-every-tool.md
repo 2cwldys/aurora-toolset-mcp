@@ -12,6 +12,7 @@
 - **"Royal robes" look royal,** also when you change somebody who is there already. "King Aldric the Wise" is a name, not three wishes.
 - **A busy toolset is waited for,** up to 25 seconds. Before, a step gave up after 3.
 - **No false alarm** after a change of only a comment in a script.
+- **Words are understood without the game's files, too.** Where its tables of classes and items can't be read, people and weapons are still recognized.
 - **The README is new:** a gallery of cards, flow charts that GitHub shows properly, and a section on how [engine and libraries](../README.md#-one-engine-many-libraries) belong together.
 
 ## What it does for you
