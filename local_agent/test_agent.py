@@ -1145,6 +1145,11 @@ class Trials(unittest.TestCase):
     def names(self):
         return sorted(path.name for path in self.folder.iterdir())
 
+    def test_a_run_takes_nothing_from_the_agent_by_the_same_name(self):
+        """Its own told() hid that of the agent: "It is made" reached neither the talk nor the model"""
+        same = {name for name in vars(self.trials.Watched) if not name.startswith("__") and name in vars(agent.Agent)}
+        self.assertEqual(same, {"call", "confirm", "shown_it"})
+
     def test_only_what_a_run_made_is_deleted(self):
         self.trials.newmodule.ours(self.folder / "earlier.mod", self.data, add=True)  # made by an earlier run, and since then the user has another one of this name
         own = self.trials.Own(self.folder, self.data)

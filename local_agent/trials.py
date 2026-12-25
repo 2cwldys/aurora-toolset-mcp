@@ -461,17 +461,17 @@ class Watched(agent.Agent):
     def kept_out(self, name, args):
         own = self.typist.own
         if name in ("prefer", "save_note", "install_custom_content", "show_in_game", "update_original", "close_toolset") or name == "make_release" and not self.typist.packs or name == "save_skill" and not self.typist.saves:
-            return self.told(f"{name} isn't there today. Go on without it.")
+            return self.instead(f"{name} isn't there today. Go on without it.")
         if name == "open_module":
             path = own.asks(args.get("module"))
             if path.name.lower() not in own.asked and path.stem.lower().removesuffix("_agent") + ".mod" not in own.asked:
-                return self.told(f"There is a module {path.stem} already, and it belongs to somebody else. For a new one take another name: open_module(\"{path.stem}_new\", create=true).")
+                return self.instead(f"There is a module {path.stem} already, and it belongs to somebody else. For a new one take another name: open_module(\"{path.stem}_new\", create=true).")
         if own.hak and (shape := self.box.every.get(name)) and "hak" in (takes := (getattr(shape, "input_schema", None) or getattr(shape, "inputSchema", {})).get("properties", {})) and takes["hak"].get("default") == "my_things":
             args["hak"] = own.hak
         return None
 
     @staticmethod
-    async def told(words):
+    async def instead(words):
         return words, [], False
 
     async def confirm(self, question):
