@@ -45,6 +45,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Checks take four times as long** (`turns.py`): one limit for the processor lay inside of another, and both counted.
 - **"Somebody changed them by hand", though nobody did, or what was there before is the same as what is there now** (`plans.py`, `paper.py`, `rehearsal.py`): on paper and in previews `files()` handed
   out the very dictionary that the next step writes into. It gives a copy, as the toolset does; `test_what_was_there_before_stays_what_it_was`.
+- **A script with a mistake is green on paper** (`paper.py`): nobody compiled there, and the answer said "compiled" all the same. The game's own compiler comes with the runtime and does it now. A
+  made-up game needs an `nwscript.nss` for it, such as that of the small one; `test_scripts_are_compiled_for_real`.
 
 ## Models and pictures
 - **A model is white when it is read again** (`glb.py`): its pictures lie beside it and aren't found from another folder. Take the model and `stage.Pictures`.

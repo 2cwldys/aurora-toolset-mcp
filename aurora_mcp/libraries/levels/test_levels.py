@@ -51,6 +51,7 @@ CREATURES += [{"path": ["Story", "King of Giants"], "resref": "king", "tab": "Cu
 def world():
     """For kept results: that game with a meadow, a chest, and its things in the palette"""
     import paper
+    import test_smallgame
     from test_kept import MEADOW
     folders = {}
     for code, name, folder, _, _ in ITEMS:
@@ -60,7 +61,7 @@ def world():
     box = {"HasInventory": gff.Byte(1), "Useable": gff.Byte(1), "Static": gff.Byte(0), "OnOpen": gff.ResRef(""), "OnDeath": gff.ResRef("")}
     flat = b"beginwalkmeshgeom tmead_0\n  position 0 0 0\n  orientation 0 0 0 0\n  verts 4\n    -5 -5 0\n    5 -5 0\n    5 5 0\n    -5 5 0\n  faces 2\n    0 1 2 1 0 0 0 1\n    0 2 3 1 0 0 0 1\n"
     ground = {"tmead.set": MEADOW.encode(), "tmead_0.wok": flat, "surfacemat.2da": table("Label Walk", "Air 0", "Grass 1")}
-    return paper.World(GAME | things | ground | paper.prints("placeable", {"plc_chest1": "Chest"}, **box) | paper.prints("waypoint", {"nw_waypoint001": "Waypoint"}))
+    return paper.World(GAME | things | ground | test_smallgame.functions() | paper.prints("placeable", {"plc_chest1": "Chest"}, **box) | paper.prints("waypoint", {"nw_waypoint001": "Waypoint"}))
 
 
 def placed(name, x, y, **more):

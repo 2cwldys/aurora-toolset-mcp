@@ -30,6 +30,7 @@ import module_check
 import online
 import palette
 import paper
+import reference
 import rehearsal
 import scenes
 import shelf
@@ -149,6 +150,41 @@ class OnPaper(unittest.TestCase):
             self.assertIn("It is in on_paper.mod", "\n".join(map(str, module.yes())))
             self.assertIn("green.are", module.files())
             self.assertEqual(module.yes(), [])
+
+    def test_scripts_are_compiled_for_real(self):
+        """By the game's own compiler: it comes with the runtime. A made-up game says which functions there are, and without them the code only goes in"""
+        small = world()
+        small.files["nwscript.nss"] = b"#define ENGINE_NUM_STRUCTURES 1\n#define ENGINE_STRUCTURE_0 effect\nvoid SpeakString(string sText);\n"
+        with paper.opened(small) as module:
+            self.assertRegex(ask(module, 'make_script(name="hello", code="void main() { SpeakString(\\"Hello\\"); }")'), r"^COMPILED: 0 Errors\. .*\nSaved\. PASSED: hello\.nss is saved and compiled")
+            self.assertEqual(module.files()["hello.ncs"][:8], b"NCS V1.0")
+            wrong = ask(module, 'make_script(name="wrong", code="void main()\\n{\\n    SpeakStrin(\\"Hello\\");\\n}")')
+            self.assertRegex(wrong, r"^NOT COMPILED: 1 Errors\..*\nwrong\.nss\(3\): ERROR: UNDEFINED IDENTIFIER \(SpeakStrin\)\n  Likely cause: ")
+            self.assertNotIn("wrong.ncs", module.files())
+        with paper.opened(world()) as module:
+            with self.assertRaisesRegex(ToolError, "has no nwscript.nss, so no script can be compiled in it"):
+                ask(module, 'make_script(name="hello", code="void main() {}")')
+            self.assertEqual(aurora_mcp.scripts_made({"hello": "void main() {}"}), [])
+            self.assertEqual(module.files()["hello.nss"], b"void main() {}")
+
+    def test_the_file_is_as_the_last_call_left_it(self):
+        """Some tools read the file of the module, such as the one that prepares a server"""
+        with paper.opened(world()) as module:
+            ask(module, GREEN)
+            self.assertIn("green.are", paper.read_module(module.module))
+
+    def test_what_lies_beside_the_server_is_what_the_world_says(self):
+        """What somebody fetched on this computer isn't there on another one. In a made-up game it is only there if that says so"""
+        file = "submodules/NWNEEGameData/nwscript/game/keep_chair.nss"
+        with paper.opened(world()._replace(beside={file: b"// sits down"})) as module:
+            self.assertEqual([path.relative_to(module.home).as_posix() for path in reference.HOME.rglob("*.*")], [file])
+        with paper.opened(world()):
+            self.assertFalse(reference.HOME.exists())
+        self.assertEqual(reference.HOME, kept.HOME / "submodules")
+
+    def test_a_tool_that_is_gone_is_named(self):
+        with paper.opened(world()) as module, self.assertRaisesRegex(ValueError, "There is no tool search_everything any more"):
+            module.call("search_everything", text="a well")
 
     def test_what_was_there_before_stays_what_it_was(self):
         """As with the file of a real module: whoever takes the files, changes something and compares. Here "before" was the new one, so a changed sound said that somebody had changed its placed copies by hand"""

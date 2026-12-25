@@ -8,6 +8,7 @@ import itertools
 import json
 import math
 import random
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -244,6 +245,81 @@ def sounds():
     return files | listed | {"visualeffects.2da": table("Label SoundImpact SoundDuration SoundCessastion", "VFX_NONE **** **** ****", "VFX_DUR_BELL as_cv_bell1 **** ****")}
 
 
+# ---- its scripts --------------------------------------------------------------------------------
+# What scripts can call, by the kind of what they get for it, each with the kinds of what it takes. What has a = can be left out
+FUNCTIONS = {
+    "void": "ActionDoCommand(action) ActionMoveToLocation(location,int=FALSE) ActionMoveToObject(object,int=FALSE,float=1.0f) ActionPlayAnimation(int,float=1.0,float=0.0) ActionSit(object) "
+        "ApplyEffectAtLocation(int,effect,location,float=0.0f) ApplyEffectToObject(int,effect,object,float=0.0f) AssignCommand(object,action) ClearAllActions(int=FALSE,object=OBJECT_SELF) "
+        "DelayCommand(float,action) DeleteLocalInt(object,string) DestroyObject(object,float=0.0f) ExecuteScript(string,object=OBJECT_SELF) FloatingTextStringOnCreature(string,object,int=TRUE,int=TRUE) "
+        "JumpToLocation(location) JumpToObject(object,int=1) PlaySound(string) PlayVoiceChat(int,object=OBJECT_SELF) RemoveEffect(object,effect) SetFacing(float,object=OBJECT_SELF) "
+        "SetFacingPoint(vector,object=OBJECT_SELF) SetLocalInt(object,string,int) SetLocalLocation(object,string,location) SetLocalObject(object,string,object) SetLocalString(object,string,string) "
+        "SignalEvent(object,event) SoundObjectPlay(object) SpeakString(string,int=TALKVOLUME_TALK)",
+    "int": "BeginConversation(string='',object=OBJECT_INVALID) FindSubString(string,string,int=0) FloatToInt(float) GetAbilityModifier(int,object=OBJECT_SELF) GetCalendarDay() GetCasterLevel(object) "
+        "GetCommandable(object=OBJECT_SELF) GetCurrentAction(object=OBJECT_SELF) GetGender(object) GetHasFeat(int,object=OBJECT_SELF,int=FALSE) GetHitDice(object) GetIsDead(object) GetIsDusk() "
+        "GetIsEffectValid(effect) GetIsInCombat(object=OBJECT_SELF) GetIsNight() GetIsObjectValid(object) GetIsPC(object) GetIsReactionTypeFriendly(object,object=OBJECT_SELF) GetLastRestEventType() "
+        "GetLevelByClass(int,object=OBJECT_SELF) GetListenPatternNumber() GetLocalInt(object,string) GetMetaMagicFeat() GetObjectType(object) GetRacialType(object) "
+        "GetReflexAdjustedDamage(int,object,int,int=SAVING_THROW_TYPE_NONE,object=OBJECT_SELF) GetSpellSaveDC() GetStringLength(string) GetTimeHour() GetTimeMinute() GetTimeSecond() "
+        "IsInConversation(object) Random(int)",
+    "object": "CreateItemOnObject(string,object=OBJECT_SELF,int=1,string='') GetArea(object) GetAreaOfEffectCreator(object=OBJECT_SELF) GetAttackTarget(object=OBJECT_SELF) GetClickingObject() "
+        "GetEnteringObject() GetFirstInPersistentObject(object=OBJECT_SELF,int=OBJECT_TYPE_CREATURE,int=PERSISTENT_ZONE_ACTIVE) GetFirstItemInInventory(object=OBJECT_SELF) "
+        "GetFirstObjectInShape(int,float,location,int=FALSE,int=OBJECT_TYPE_CREATURE,vector=[0.0,0.0,0.0]) GetLastPCRested() GetLastRespawnButtonPresser() GetLastUsedBy() GetLocalObject(object,string) "
+        "GetNearestCreature(int,int,object=OBJECT_SELF,int=1,int=-1,int=-1,int=-1,int=-1) GetNearestObjectByTag(string,object=OBJECT_SELF,int=1) "
+        "GetNextInPersistentObject(object=OBJECT_SELF,int=OBJECT_TYPE_CREATURE,int=PERSISTENT_ZONE_ACTIVE) "
+        "GetNextObjectInShape(int,float,location,int=FALSE,int=OBJECT_TYPE_CREATURE,vector=[0.0,0.0,0.0]) GetObjectByTag(string,int=0) GetPCLevellingUp() GetSittingCreature(object) "
+        "GetSpellTargetObject()",
+    "effect": "EffectACDecrease(int,int=AC_DODGE_BONUS,int=AC_VS_DAMAGE_TYPE_ALL) EffectACIncrease(int,int=AC_DODGE_BONUS,int=AC_VS_DAMAGE_TYPE_ALL) EffectAbilityDecrease(int,int) "
+        "EffectAbilityIncrease(int,int) EffectAreaOfEffect(int,string='',string='',string='') EffectAttackDecrease(int,int=ATTACK_BONUS_MISC) EffectAttackIncrease(int,int=ATTACK_BONUS_MISC) "
+        "EffectBeam(int,object,int,int=FALSE,float=1.0f,vector=[0.0,0.0,0.0],vector=[0.0,0.0,0.0]) EffectBlindness() EffectCharmed() EffectConcealment(int,int=MISS_CHANCE_TYPE_NORMAL) EffectConfused() "
+        "EffectCurse(int=1,int=1,int=1,int=1,int=1,int=1) EffectDamage(int,int=DAMAGE_TYPE_MAGICAL,int=DAMAGE_POWER_NORMAL) EffectDamageImmunityDecrease(int,int) EffectDamageImmunityIncrease(int,int) "
+        "EffectDamageIncrease(int,int=DAMAGE_TYPE_MAGICAL) EffectDamageReduction(int,int,int=0,int=FALSE) EffectDamageResistance(int,int,int=0,int=FALSE) EffectDamageShield(int,int,int) EffectDazed() "
+        "EffectDeaf() EffectDeath(int=FALSE,int=TRUE) EffectDisease(int) EffectDominated() EffectEntangle() EffectFrightened() EffectHaste() EffectHeal(int) EffectImmunity(int) EffectInvisibility(int) "
+        "EffectKnockdown() EffectLinkEffects(effect,effect) EffectModifyAttacks(int) EffectMovementSpeedDecrease(int) EffectMovementSpeedIncrease(int) EffectNegativeLevel(int,int=FALSE) EffectParalyze() "
+        "EffectPetrify() EffectPoison(int) EffectRegenerate(int,float) EffectResurrection() EffectSavingThrowDecrease(int,int,int=SAVING_THROW_TYPE_ALL) "
+        "EffectSavingThrowIncrease(int,int,int=SAVING_THROW_TYPE_ALL) EffectSilence() EffectSleep() EffectSlow() EffectSpellResistanceIncrease(int) EffectStunned() "
+        "EffectSummonCreature(string,int=VFX_NONE,float=0.0f,int=0,int=VFX_IMP_UNSUMMON,object=OBJECT_INVALID) EffectTemporaryHitpoints(int) EffectTrueSeeing() EffectUltravision() "
+        "EffectVisualEffect(int,int=FALSE,float=1.0f,vector=[0.0,0.0,0.0],vector=[0.0,0.0,0.0]) GetFirstEffect(object) GetNextEffect(object) SupernaturalEffect(effect) TagEffect(effect,string)",
+    "event": "EventSpellCastAt(object,int,int=TRUE)",
+    "string": "Get2DAString(string,string,int) GetEffectTag(effect) GetLocalString(object,string) GetStringLeft(string,int) GetStringLowerCase(string) GetStringRight(string,int) GetStringUpperCase(string) "
+        "GetSubString(string,int,int) IntToString(int)",
+    "float": "GetDistanceBetweenLocations(location,location) GetDistanceToObject(object,object=OBJECT_SELF) GetFacing(object) GetFacingFromLocation(location) GetLocalFloat(object,string) HoursToSeconds(int) "
+        "IntToFloat(int) RoundsToSeconds(int) "
+        "SetObjectVisualTransform(object,int,float,int=OBJECT_VISUAL_TRANSFORM_LERP_NONE,float=0.0,int=TRUE,int=OBJECT_VISUAL_TRANSFORM_DATA_SCOPE_BASE,int=OBJECT_VISUAL_TRANSFORM_BEHAVIOR_DEFAULT,int=0) "
+        "TurnsToSeconds(int)",
+    "location": "GetLocalLocation(object,string) GetLocation(object) GetSpellTargetLocation() Location(object,vector,float)",
+    "vector": "GetPosition(object) GetPositionFromLocation(location) Vector(float=0.0f,float=0.0f,float=0.0f)"}
+NUMBERS = ("ABILITY_CHARISMA=5 ACTION_MOVETOPOINT=0 AC_DEFLECTION_BONUS=4 AC_DODGE_BONUS=0 AC_NATURAL_BONUS=1 AC_VS_DAMAGE_TYPE_ALL=4103 ANIMATION_FIREFORGET_BOW=105 ANIMATION_FIREFORGET_DODGE_DUCK=115 "
+           "ANIMATION_FIREFORGET_DODGE_SIDE=114 ANIMATION_FIREFORGET_DRINK=113 ANIMATION_FIREFORGET_GREETING=107 ANIMATION_FIREFORGET_HEAD_TURN_LEFT=100 ANIMATION_FIREFORGET_PAUSE_BORED=103 "
+           "ANIMATION_FIREFORGET_PAUSE_SCRATCH_HEAD=102 ANIMATION_FIREFORGET_READ=112 ANIMATION_FIREFORGET_SALUTE=104 ANIMATION_FIREFORGET_SPASM=116 ANIMATION_FIREFORGET_TAUNT=108 "
+           "ANIMATION_FIREFORGET_VICTORY1=109 ANIMATION_FIREFORGET_VICTORY2=110 ANIMATION_FIREFORGET_VICTORY3=111 ANIMATION_LOOPING_DEAD_BACK=17 ANIMATION_LOOPING_GET_LOW=12 ANIMATION_LOOPING_GET_MID=13 "
+           "ANIMATION_LOOPING_LISTEN=2 ANIMATION_LOOPING_MEDITATE=3 ANIMATION_LOOPING_SIT_CROSS=7 ANIMATION_LOOPING_TALK_FORCEFUL=10 ANIMATION_LOOPING_TALK_LAUGHING=11 ANIMATION_LOOPING_TALK_NORMAL=8 "
+           "ANIMATION_LOOPING_TALK_PLEADING=9 ANIMATION_LOOPING_WORSHIP=4 ATTACK_BONUS_MISC=0 BODY_NODE_HAND=0 CREATURE_TYPE_PLAYER_CHAR=1 DAMAGE_BONUS_1d6=7 DAMAGE_BONUS_2=2 DAMAGE_BONUS_4=4 "
+           "DAMAGE_POWER_NORMAL=0 DAMAGE_POWER_PLUS_THREE=3 DAMAGE_TYPE_ACID=16 DAMAGE_TYPE_COLD=32 DAMAGE_TYPE_DIVINE=64 DAMAGE_TYPE_ELECTRICAL=128 DAMAGE_TYPE_FIRE=256 DAMAGE_TYPE_MAGICAL=8 "
+           "DAMAGE_TYPE_NEGATIVE=512 DAMAGE_TYPE_POSITIVE=1024 DISEASE_SLIMY_DOOM=9 DURATION_TYPE_INSTANT=0 DURATION_TYPE_PERMANENT=2 DURATION_TYPE_TEMPORARY=1 FALSE=0 GENDER_FEMALE=1 "
+           "INVISIBILITY_TYPE_NORMAL=1 METAMAGIC_EMPOWER=1 METAMAGIC_EXTEND=2 METAMAGIC_MAXIMIZE=4 METAMAGIC_NONE=0 MISS_CHANCE_TYPE_NORMAL=0 OBJECT_TYPE_CREATURE=1 OBJECT_TYPE_DOOR=8 "
+           "OBJECT_TYPE_PLACEABLE=64 OBJECT_TYPE_WAYPOINT=32 OBJECT_VISUAL_TRANSFORM_BEHAVIOR_DEFAULT=0 OBJECT_VISUAL_TRANSFORM_DATA_SCOPE_BASE=0 OBJECT_VISUAL_TRANSFORM_LERP_NONE=0 "
+           "OBJECT_VISUAL_TRANSFORM_SCALE=10 OBJECT_VISUAL_TRANSFORM_TRANSLATE_Z=33 PERSISTENT_ZONE_ACTIVE=0 PLAYER_CHAR_IS_PC=1 RACIAL_TYPE_UNDEAD=24 REST_EVENTTYPE_REST_FINISHED=2 SAVING_THROW_ALL=0 "
+           "SAVING_THROW_TYPE_ALL=0 SAVING_THROW_TYPE_COLD=12 SAVING_THROW_TYPE_ELECTRICITY=8 SAVING_THROW_TYPE_FIRE=7 SAVING_THROW_TYPE_NONE=0 SAVING_THROW_TYPE_POSITIVE=9 SAVING_THROW_WILL=3 "
+           "SHAPE_SPELLCONE=3 SHAPE_SPELLCYLINDER=0 SHAPE_SPHERE=4 TALKVOLUME_TALK=0 TRUE=1 VFX_FNF_DISPEL=19 VFX_IMP_DISPEL=52 VFX_IMP_HEALING_S=69 VFX_IMP_SLEEP=94 VFX_IMP_SUNSTRIKE=98 "
+           "VFX_IMP_UNSUMMON=99 VFX_NONE=-1 VOICE_CHAT_CHEER=44 VOICE_CHAT_HELLO=34 VOICE_CHAT_LAUGH=42")
+
+CHAIR = """// Whoever uses this chair sits down on it
+void main()
+{
+    AssignCommand(GetLastUsedBy(), ActionSit(OBJECT_SELF));
+}
+"""
+
+
+def functions():
+    """{"nwscript.nss": bytes}: what makes the compiler understand the scripts of this game, which are those that our tools write"""
+    kinds, rows = ("effect", "event", "location", "talent", "itemproperty", "sqlquery", "cassowary", "json"), []
+    for kind, those in FUNCTIONS.items():
+        for name, takes in re.findall(r"(\w+)\((.*?)\)", those):
+            what = [re.sub(r"^(\w+)", rf"\1 x{n}", one) for n, one in enumerate(re.split(r",(?![^\[]*\])", takes)) if one]
+            rows.append(f"{kind} {name}({', '.join(what)});".replace("''", '""'))
+    return {"nwscript.nss": "\n".join([f"#define ENGINE_NUM_STRUCTURES {len(kinds)}", *(f"#define ENGINE_STRUCTURE_{n} {kind}" for n, kind in enumerate(kinds)), *(f"int {one};" for one in NUMBERS.split()), "", *rows, ""]).encode()}
+
+
 # ---- its people ---------------------------------------------------------------------------------
 CLASSES = {"Fighter": (10, "a1", "0x00", "0x1", 1), "Rogue": (6, "a2", "0x00", "0x0", 1), "Wizard": (4, "a2", "0x00", "0x0", 1), "Commoner": (4, "a2", "0x00", "0x0", 0), "Cleric": (8, "a2", "0x00", "0x0", 1), "Ranger": (10, "a1", "0x00", "0x0", 1),
            "Bard": (6, "a2", "0x02", "0x1", 1)}
@@ -345,7 +421,8 @@ def upscaled(command):
 @functools.cache
 def world():
     """All of it, for paper.opened"""
-    return paper.World(tileset() | pieces() | pictures() | tables() | paper.prints("door", {"nw_door_normal": "Door"}) | arms() | sounds() | people() | beast(), VOICES, programs={"texture upscaler": (("upscaler/model", "upscaler/packages"), upscaled)})
+    return paper.World(tileset() | pieces() | pictures() | tables() | paper.prints("door", {"nw_door_normal": "Door"}) | arms() | sounds() | functions() | people() | beast(), VOICES, programs={"texture upscaler": (("upscaler/model", "upscaler/packages"), upscaled)},
+                       beside={"submodules/NWNEEGameData/nwscript/game/keep_chair.nss": CHAIR.encode()})
 
 
 class Small(unittest.TestCase):
@@ -376,6 +453,16 @@ class Small(unittest.TestCase):
             joints = {node.name.lower() for node in modeltext.read(world().files[f"p{sex}h0.mdl"]).nodes}
             self.assertLessEqual({joint for joint, *_ in modelbox.BODY.values()} | {"head_g", "lhand", "rhand", "lforearm", "wings", "tail"}, joints)
             self.assertFalse([part for part in modelbox.BODY if f"p{sex}h0_{part}001.mdl" not in world().files])
+
+    def test_every_script_of_ours_compiles_with_its_functions(self):
+        """Whoever writes a script that calls something new adds the function above, or no kept result with that script can be made on GitHub"""
+        ours = [*Path(paper.__file__).parent.glob("libraries/**/*.nss")]
+        self.assertGreater(len(ours), 3)
+        with paper.opened(world()) as module:
+            for path in ours:
+                said, lines, _ = module.compiled(path.stem, path.read_text("cp1252"))
+                self.assertIn("0 Errors", said, (path.name, lines))
+                self.assertEqual(module.files()[f"{path.stem}.ncs"][:8], b"NCS V1.0")
 
     def test_the_beast_can_lend_its_bones_and_movements(self):
         with paper.opened(world()):
