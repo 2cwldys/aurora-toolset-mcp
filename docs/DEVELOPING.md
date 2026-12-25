@@ -121,6 +121,9 @@ words or `brief.table`, not with JSON.
 **Local agents can use everything.** The tools of a library in its own folder reach them by themselves. Each other tool stands in `local_agent\toolbox.py`: in `ALWAYS`, if nearly every request needs it, or in a group with the words that open it. A test fails if one is missing. Each patch note says
 how local agents use what is new, on a line that begins with `- **Local agents**`; the check asks for it.
 
+**Small models drown in tools.** So `toolbox.py` has limits, and a test holds them with twenty libraries: 31 tools in front, a group that is opened, the list of all groups, and the rules of libraries each have their own. If yours
+goes over one, shorten its first lines, for that is what a local model reads.
+
 `local_agent\trials.py` types the same everyday wishes into the local agent, one after the other, and looks into the saved module for what came out right. It needs the toolset and the graphics card for some minutes, and works in
 modules of its own.
 
