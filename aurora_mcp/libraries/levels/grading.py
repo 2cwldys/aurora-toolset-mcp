@@ -5,6 +5,7 @@ from typing import NamedTuple
 import filenames
 import fights
 import hoard
+import rising
 import roomsense
 import snares
 import ways
@@ -13,9 +14,7 @@ import yardstick
 from module_check import load_gff, packed
 
 NUMBERS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
-# "level 5 and 3 traps" is no level 3
-A_LEVEL = re.compile(r"\b(?:level|lvl|lv)s?\.?\s*(\d+)(?:\s*(?:to|-|or|and)\s*(?:(?:level|lvl|lv)s?\.?\s*)?(\d+)(?!\d|\s+(?!(?:for|and|but|or|with|in|on|at|party|parties|characters?|players?|people|adventurers?|heroes)\b)[a-z]))?|"
-                     r"\b(\d+)(?:st|nd|rd|th)[ -]?level", re.I)
+A_LEVEL, levels_in = yardstick.A_LEVEL, yardstick.levels_in
 A_PARTY = re.compile(r"\b(?:party|group|team) of (\w+)|\b(\w+) (?:players|adventurers|characters|heroes|people)\b", re.I)
 ALONE = re.compile(r"\b(?:alone|solo|single player|one player|a (?:lone )?(?:player|character|hero|rogue|fighter|wizard))\b", re.I)
 ASKS = re.compile(r"\bhow (?:hard|difficult|strong|dangerous|easy)\b|\b(?:which|what) level\b|\b(?:does|do|is|are)\b[^.]*\?|^\s*(?:check|measure|look)\b", re.I)
@@ -62,6 +61,12 @@ def number(word):
     return int(word) if word.isdigit() else NUMBERS.get(word.lower(), 0)
 
 
+def only_looks(what):
+    """Whether somebody only wants to be told how hard it is"""
+    what = rising.stepwise(what)
+    return bool(ASKS.search(what)) if rising.BIT in what else understood(what).asks
+
+
 def spared(what):
     """-> (the wish without what shall stay as it is, [the names of that], whether all that was made by hand is meant)"""
     names = [" ".join(re.sub(r"\b(?:the|my|our|that|those|this|these|all|of|both|any|anything|with|its?)\b", " ", part, flags=re.I).split())
@@ -84,8 +89,7 @@ def by_level(what):
     """[the parts of a wish that are for different levels]: "this for level 5, but room 6 for level 8" are two. What names no level belongs to the whole area if that has one of its own, else to what was
     said before"""
     said = [*A_LEVEL.finditer(what)]
-    levels = lambda text: tuple(int(n) for hit in A_LEVEL.finditer(text) for n in hit.groups() if n)
-    if len({levels(hit[0]) for hit in said}) < 2:
+    if len({levels_in(hit[0]) for hit in said}) < 2:
         return [what]
     clauses, at, parts = [], 0, []
     for joint in CLAUSE.finditer(what):
@@ -93,7 +97,7 @@ def by_level(what):
             clauses.append(what[at:joint.start()])
             at = joint.end()
     for clause in [*clauses, what[at:]]:
-        its, rooms = levels(clause), snares.its_rooms(clause)
+        its, rooms = levels_in(clause), snares.its_rooms(clause)
         if not parts or its and parts[-1][0] and parts[-1][0] != its:
             parts.append([its, clause, rooms])  # its rooms are those of its first words: "this for level 5, one trap at the entrance of room 5" stays about all of it
             continue
@@ -124,7 +128,7 @@ def understood(what):
     named = frozenset(PARTS) if WHOLE.search(apart) else frozenset(part for part, words in PARTS.items() if words.search(what if part == "traps" else apart))
     asks = bool(ASKS.search(what)) or not (named or CHANGES.search(what))
     again = 0 if re.search(r"\b(?:only once|never again|no refill\w*|not again)\b", what, re.I) else seconds(found) if (found := AGAIN.search(what)) else 1200 if re.search(r"\brefill|\brespawn", what, re.I) else None
-    rich = 1 if re.search(r"\b(?:richer|rich|more|plenty|lots)\b(?! than)", what, re.I) else -1 if re.search(r"\b(?:poorer|poor|less|little|meager)\b", what, re.I) else 0
+    rich = 1 if re.search(r"\b(?:richer|rich|more(?! (?:dangerous|difficult|challenging))|plenty|lots)\b(?! than)", what, re.I) else -1 if re.search(r"\b(?:poorer|poor|less(?! (?:dangerous|difficult|challenging))|little|meager)\b", what, re.I) else 0
     rooms = roomsense.parted(hoard.BEST.sub(" ", apart))[1]  # which chest is the best one says nothing about the others
     if not rooms and traps:
         rooms = traps.rooms if named == {"traps"} and not traps.orders else tuple(roomsense.numbers(both["said"])) if (both := BOTH.search(what)) else ()  # "better loot and two traps in room 5"
@@ -169,12 +173,29 @@ def area_called(name, files):
     return hits[0], areas[hits[0]] or hits[0]
 
 
-def measured(area, what, files, haks, yard=None, every=None):
-    """How hard an area or some of its rooms are -> lines. every: {number of a room: its tiles}"""
+def size_of(code, files):
+    root = load_gff(files[f"{code}.are"])[0]
+    return int(root["Width"]), int(root["Height"])
+
+
+def measured(area, what, files, haks, yard=None, every=None, order=(), paths=None):
+    """How hard an area or some of its rooms are -> lines. every: {number of a room: its tiles}, order: those that count as one comes to them"""
     yard, every, lines = yard or yardstick.Yard(haks), every or {}, []
     code, title = area_called(area, files)
     root = load_gff(files[f"{code}.git"])[0]
-    for _, wish in wishes(what, every, title):
+    those = wishes(what.replace(rising.BIT, " "), every, title)
+    if len(those) == 1 and (rows := by_part(those[0][1], root, code, files, every, order, paths or ways.Ways(None, ways.entrances(root, code, files)), rising.BIT in what)):
+        party, quiet = those[0][1].party, []
+        for part in rows:
+            its = yardstick.part_of(root, rising.within(part))
+            if not (level := part.level or yardstick.level_there(its, files, party)):
+                quiet.append(part.name)
+                continue
+            out, wrong = yardstick.report(f"{title}, {part.name}", its, files, yard, level, party)
+            lines += out + ([f"Doesn't fit: {'; '.join(wrong[:6])}{f'; and {len(wrong) - 6} more' if len(wrong) > 6 else ''}."] if wrong else [])
+        if lines:
+            return lines + ([f"Nobody fights the player in {', '.join(quiet)}."] if quiet else [])
+    for _, wish in those:
         part = yardstick.part_of(root, yardstick.within(every, wish.rooms, wish.but)) if wish.rooms or wish.but else root
         level = wish.level or (0 if part is root or yardstick.level_there(part, files, wish.party) else made_for(root) or yardstick.level_there(root, files, wish.party))
         out, wrong = yardstick.report(f"{title}{where(wish)}", part, files, yard, level, wish.party)
@@ -187,6 +208,19 @@ def measured(area, what, files, haks, yard=None, every=None):
 def made_for(root):
     """The level that an area was made fit for before, or 0"""
     return int(hoard.variable(root, yardstick.OURS) or 0)
+
+
+def by_part(wish, root, code, files, every, order, paths, each=False):
+    """[rising.Part] if what this wish is about has more than one level from before, else []. each: a part for each room in any case, level 0 if nobody said one"""
+    levels, far = rising.known(root)
+    if wish.level or not (levels or far or each and len(order) > 1):
+        return []
+    size = size_of(code, files)
+    if far:
+        return rising.parts(far, {}, (), paths, size)
+    rows = rising.of_rooms({n: levels.get(n, made_for(root)) for n in (order or sorted(every)) if n in every}, every, [(x, y) for x in range(size[0]) for y in range(size[1])],
+                           [n for n in every if n in wish.but or wish.rooms and n not in wish.rooms], each)
+    return rows if len(rows) > 1 or rows and wish.rooms else []
 
 
 def left_alone(wish, root, title, every=None):
@@ -206,50 +240,99 @@ def left_alone(wish, root, title, every=None):
     return wish._replace(spared=tuple(names), parts=wish.parts - parts)
 
 
-def graded(area, what, files, haks, seen_first=False, yard=None, items=None, ground=None, creatures=None, entry=None, every=None):
+class Work:
+    """An area that is made fit for a level: what is the same for all of its parts"""
+    def __init__(self, root, code, files, haks, yard, hands, paths, items, creatures, every):
+        self.root, self.code, self.files, self.haks, self.yard, self.hands, self.paths, self.creatures, self.every = root, code, files, tuple(haks), yard, hands, paths, creatures, every
+        self.items, self.given = items if items is not None else hoard.of_the_palette(self.haks), items is None
+        self.scripts, self.changed = {}, False
+
+    def loot(self, wish, words, inside, whole=None):
+        rows, new, end = hoard.filled(self.root, self.files, self.yard, wish, words, self.paths, self.items, self.code, self.hands, self.every, inside, whole)
+        if new:
+            self.changed, self.scripts[hoard.SCRIPT] = True, hoard.CODE.read_text("utf-8")
+        return yardstick.together(rows), new, end
+
+    def traps(self, level, said, every, rooms=(), but=(), level_at=None):
+        up = self.paths.ground.up if self.paths.ground else lambda x, y: 0.0
+        rows, new, lacks = snares.set_up(self.root, self.yard, level, said, self.paths, self.code, self.hands, snares.blueprints(self.haks) if said.orders and self.given else {}, up, every, rooms, but, level_at)
+        self.changed |= new
+        return (["Traps:", *yardstick.together(rows)] if rows else []) + lacks
+
+    def fights(self, level, party, inside):
+        rows, new = fights.fitted(yardstick.part_of(self.root, inside), level, party, fights.Kind(self.files, self.haks, self.yard, self.creatures), self.yard, self.hands)
+        self.changed |= new
+        return ["Fights:", *yardstick.together(rows)] if rows else []
+
+    def by_parts(self, title, wish, words, parts, said, own, all_of_it):
+        """Each part of the area for its own level. What else there is of a kind counts for who gets the good loot. all_of_it: also the traps that are there already, beside new ones"""
+        out, mine, idle = [f"{title}, by parts: {', '.join(f'{part.name} level {part.level or own}' for part in parts)}."], [rising.within(part) for part in parts], []
+        whole = [one for one in self.root.get("Placeable List") or () if yardstick.opened(one) and any(inside(*yardstick.spot(one)) for inside in mine)]
+        for part, inside in zip(parts, mine):
+            level, rows = part.level or own, []
+            if "loot" in wish.parts:
+                rows += self.loot(wish._replace(level=level), words, inside, whole)[0]
+            if "traps" in wish.parts and (all_of_it or not said.orders and not said.gone):
+                rows += self.traps(level, snares.AS_THEY_ARE, {0: part.tiles}, (0,))
+            if "fights" in wish.parts:
+                rows += self.fights(level, wish.party, inside)
+            out += [f"{part.name.capitalize()}, for level {level}:", *rows] if rows else []
+            idle += [] if rows else [part.name]
+        if "traps" in wish.parts and (said.orders or said.gone):
+            at = lambda x, y: next((part.level for part, inside in zip(parts, mine) if inside(x, y)), 0) or own
+            out += self.traps(own, said, self.every, wish.rooms, wish.but, at)
+        looked = " and ".join(name for part, name in (("loot", "chests"), ("fights", "fights")) if part in wish.parts)
+        return out + ([f"Nothing to change in the {looked} of {' and '.join('; '.join(idle).rsplit('; ', 1))}."] if idle and looked else [])  # the new traps are told above
+
+
+def graded(area, what, files, haks, seen_first=False, yard=None, items=None, ground=None, creatures=None, entry=None, every=None, order=()):
     """Changes an area so that it fits a level. files: of the module, with ground(code) -> its walk.Walk, entry: see ways.entrances. seen_first: whether the user sees what comes of it before it is made: else what was made
-    by hand stays, unless they spoke of it. every: {number of a room: its tiles}, for "in room 5" -> ({file: bytes} that change, {script: code} that they need, lines)"""
+    by hand stays, unless they spoke of it. every: {number of a room: its tiles}, for "in room 5", order: those that count, as one comes to them -> ({file: bytes} that change, {script: code} that they need, lines)"""
     yard, every = yard or yardstick.Yard(haks), every or {}
     code, title = area_called(area, files)
-    those = wishes(what, every, title)
-    if those[0][1].asks:
-        return {}, {}, measured(area, what, files, haks, yard, every)
     root, kind = load_gff(files[f"{code}.git"])
+    paths = ways.Ways(ground(code) if ground else None, ways.entrances(root, code, files, entry))
+    own = lambda party: made_for(root) or yardstick.level_there(root, files, party)
+    rise = None if ASKS.search(what) else rising.read(what, order, own(yardstick.PARTY))
+    those = wishes(rise.rest if rise else what, every, title)
+    if those[0][1].asks and not rise:
+        return {}, {}, measured(area, what, files, haks, yard, every, order, paths)
     those = [(words, left_alone(wish, root, title, every)) for words, wish in those]
     hands = yardstick.Hands(seen_first if those[0][1].hand is None else those[0][1].hand, those[0][1].spared, every)
-    paths = ways.Ways(ground(code) if ground else None, ways.entrances(root, code, files, entry))
-    scripts, changed, out = {}, False, []
+    work, out, (levels, far) = Work(root, code, files, haks, yard, hands, paths, items, creatures, every), [], rising.known(root)
     for what, wish in those:
-        inside = yardstick.within(every, wish.rooms, wish.but)
-        before, own, said = made_for(root), yardstick.level_there(root, files, wish.party), snares.read(what) if "traps" in wish.parts else None
+        if rise:
+            of = frozenset(PARTS) if not any(words.search(rise.clause) for words in PARTS.values()) else wish.parts  # "harder bit by bit, and two traps in room 5" is about the monsters, too
+            wish = wish._replace(parts=of - (frozenset(PARTS) - left_alone(wish._replace(parts=frozenset(PARTS)), root, title, every).parts))
+            parts = rising.parts(rise.at, every, [n for n in order if not wish.rooms or n in wish.rooms], paths, size_of(code, files), wish.but)
+            levels, far = levels | {n: part.level for part in parts for n in part.rooms}, {} if parts[0].rooms else rise.at
+        before, its_own, said = made_for(root), yardstick.level_there(root, files, wish.party), snares.read(what) if "traps" in wish.parts else None
         only_gone = wish.parts == {"traps"} and said.gone and not said.orders  # which needs no level
-        if not (level := wish.level or before or own or int(only_gone)):
+        if not rise:
+            parts = [] if only_gone else by_part(wish, root, code, files, every, order, paths)
+        if not (level := wish.level or before or its_own or int(only_gone)) and not (parts and all(part.level for part in parts)):
             raise ValueError(f"Which level? Nobody in {title} fights the player, so it has none of its own. Ask the user, and say it: grade({area!r}, \"{what}, for level 5\"). Nothing was changed.")
-        whom = "one player" if wish.party == 1 else f"{wish.party} players"
-        out.append(f"{title}{where(wish)}" + ("" if only_gone else f"{',' if wish.rooms or wish.but else ''} for level {level}{'' if wish.level else ', as it was made fit before' if before else f', which is what its own monsters are for: they suit {whom} of level {own}'}") + ":")
-        wish = wish._replace(level=level)
+        if parts:
+            out += [*([rise.told] if rise and rise.told else []), *work.by_parts(title, wish, what, parts, said, level or parts[0].level, bool(rise) and "traps" in of)]
+            continue
+        inside, whom = yardstick.within(every, wish.rooms, wish.but), "one player" if wish.party == 1 else f"{wish.party} players"
+        out.append(f"{title}{where(wish)}" + ("" if only_gone else f"{',' if wish.rooms or wish.but else ''} for level {level}{'' if wish.level else ', as it was made fit before' if before else f', which is what its own monsters are for: they suit {whom} of level {its_own}'}") + ":")
+        if wish.level and (wish.rooms or "loot" in wish.parts):
+            levels, far = levels | dict.fromkeys(wish.rooms, level) if wish.rooms else {n: one for n, one in levels.items() if n in wish.but}, far if wish.rooms else {}
         if "loot" in wish.parts:
-            rows, new, end = hoard.filled(root, files, yard, wish, what, paths, items if items is not None else hoard.of_the_palette(tuple(haks)), code, hands, every, inside)
-            out += yardstick.together(rows) or ["- No container that players can open"]
+            rows, new, end = work.loot(wish._replace(level=level), what, inside)
+            out += rows or ["- No container that players can open"]
             if new:
-                changed, scripts[hoard.SCRIPT] = True, hoard.CODE.read_text("utf-8")
                 worth = hoard.worth(yardstick.part_of(root, inside), files, yard)
                 out.append("The lists: " + "; ".join(f"{one} {' '.join(hoard.variable(root, f'AU_LOOT_{one.upper()}{end}').split()[:5])} ..." for one in hoard.LISTS) + f". All containers {'there ' if wish.rooms or wish.but else ''}together: things worth about {worth:,.0f} gold")
         if "traps" in wish.parts:
-            walk_ = paths.ground
-            rows, new, lacks = snares.set_up(root, yard, level, said, paths, code, hands, snares.blueprints(tuple(haks)) if said.orders and items is None else {}, walk_.up if walk_ else lambda x, y: 0.0,
-                                             every, wish.rooms, wish.but)
-            out += ["Traps:", *yardstick.together(rows)] if rows else []
-            out += lacks
-            changed |= new
+            out += work.traps(level, said, every, wish.rooms, wish.but)
         if "fights" in wish.parts:
-            rows, new = fights.fitted(yardstick.part_of(root, inside), level, wish.party, fights.Kind(files, tuple(haks), yard, creatures), yard, hands)
-            out += ["Fights:", *yardstick.together(rows)] if rows else []
-            changed |= new
+            out += work.fights(level, wish.party, inside)
     out += hands.told()
-    if not changed:
+    if not (rising.keep(root, far or levels, bool(far)) or work.changed):
         return {}, {}, out + ["Nothing had to change."]
-    return {f"{code}.git": packed(root, kind)}, {name: text for name, text in scripts.items() if not there(name, text, files)}, out
+    return {f"{code}.git": packed(root, kind)}, {name: text for name, text in work.scripts.items() if not there(name, text, files)}, out
 
 
 def there(name, code, files):

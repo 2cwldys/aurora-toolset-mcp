@@ -100,9 +100,19 @@ def named_best(words, entries, ways, every=None):
     return (back[-1] if re.search(r"\b(?:front|first|entrance|nearest)\b", said) else back[0]) if re.search(r"\b(?:back|end|last|farthest|front|first|entrance|nearest)\b", said) else ranked(those, ways)[0]
 
 
-def filled(root, files, yard, wish, words, ways, items, seed, hands, every=None, inside=lambda *_: True):
-    """Gives each container of an area, or of those of its rooms that are meant, its list. hands: yardstick.Hands, every: {number of a room: its tiles}, inside(x, y): whether that spot is meant
-    -> ([(name, spot, what becomes of it)], whether something was changed, the end of the names of its lists)"""
+def shared(those, ways, wish, words, every, first=None):
+    """{id of a container: which kind of list it draws from}. Not every chest holds a treasure: a good one for two of the party, and the best. In a house with forty chests they would else be rich after
+    one evening"""
+    order = ranked(those, ways)
+    before = next((one for one in those if variable(one, "AU_LOOT") == "best"), None)
+    top = first or before or (order[0] if order and not POOR.search(yardstick.name_of(order[0])) else None)
+    rest = [one for one in order if one is not top]
+    return {id(top): "best"} | {id(one): "good" if n < min((len(rest) + 1) // 3, max(1, wish.party // 2)) else "common" for n, one in enumerate(rest)}
+
+
+def filled(root, files, yard, wish, words, ways, items, seed, hands, every=None, inside=lambda *_: True, whole=None):
+    """Gives each container of an area, or of those of its rooms that are meant, its list. hands: yardstick.Hands, every: {number of a room: its tiles}, inside(x, y): whether that spot is meant, whole: all
+    that share the good ones, if this is only one part of them -> ([(name, spot, what becomes of it)], whether something was changed, the end of the names of its lists)"""
     all_ = [one for one in root.get("Placeable List") or () if yardstick.opened(one)]
     there = [one for one in all_ if inside(*yardstick.spot(one))]
     mine, rows, by = [], [], {id(one): by_hand(one) for one in there}
@@ -115,12 +125,8 @@ def filled(root, files, yard, wish, words, ways, items, seed, hands, every=None,
     if not mine:
         return rows, False, ""
     order, level = ranked(mine, ways), wish.level
-    first = named_best(words, mine, ways, every)
-    before = next((one for one in mine if variable(one, "AU_LOOT") == "best"), None)
-    top = first or before or (order[0] if not POOR.search(yardstick.name_of(order[0])) else None)
-    rest = [one for one in order if one is not top]
-    # Not every chest holds a treasure: a good one for two of the party, and the best. In a house with forty chests they would else be rich after one evening
-    kinds = {id(top): "best"} | {id(one): "good" if n < min((len(rest) + 1) // 3, max(1, wish.party // 2)) else "common" for n, one in enumerate(rest)}
+    first = named_best(words, mine if whole is None else whole, ways, every)
+    kinds = shared(mine if whole is None else whole, ways, wish, words, every, first)
     old = {str(one["Name"]): str(one["Value"]) for one in root.get("VarTable") or ()}
     # The lists of the area are for one level. A room of another level than the rest has its own ones, with that level at the end of their names
     here = {id(one) for one in mine}

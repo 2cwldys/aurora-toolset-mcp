@@ -16,6 +16,11 @@ All of it also for one room or some of them: "make this fit for level 5, but the
 - A room is its number from new_area, or what people say: the first, the last two, the largest, the northern one, each chamber, the kitchen. The answer tells which numbers were meant.
 - One that isn't there: nothing is changed, and the answer lists the rooms that are. Ask the user which one they mean.
 - "in each chamber" is so many in each, "in the kitchen and the last chamber" is spread over both. "but leave the chapel as it is" and "but not in room 2" keep a room out of it.
+- **Harder from room to room:** "harder from chamber to chamber, level 3 to 8", "the deeper one goes, the harder it gets, up to level 8", "better loot from room to room", "easier bit by bit". Each room gets
+  a level of its own, as one comes to them from the way in: for its chests, its traps and its fights. Outside it goes by how far one walks. If only one level is named, the answer says from which to which it
+  goes: tell the user.
+- A room keeps its level: "one more trap in each chamber" later takes the one that the room was made for, unless you name another.
+- In the words for a new area it works as well: new_area(rooms="a mine with five chambers, harder from chamber to chamber, level 3 to 8, a trap in each of them").
 - A room for another level has lists of its own (AU_LOOT_GOOD_8), and its containers know their level (AU_LEVEL 8). Graded like the rest again, those lists go.
 
 ## Loot

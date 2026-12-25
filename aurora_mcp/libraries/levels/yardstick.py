@@ -16,6 +16,16 @@ from module_check import load_gff
 from terrain import TILE, found_file
 
 HIGHEST = 40
+# "level 5 and 3 traps" is no level 3
+A_LEVEL = re.compile(r"\b(?:level|lvl|lv)s?\.?\s*(\d+)(?:\s*(?:to|-|or|and)\s*(?:(?:level|lvl|lv)s?\.?\s*)?(\d+)(?!\d|\s+(?!(?:for|and|but|or|with|in|on|at|party|parties|characters?|players?|people|adventurers?|heroes)\b)[a-z]))?|"
+                     r"\b(\d+)(?:st|nd|rd|th)[ -]?level", re.I)
+
+
+def levels_in(text):
+    """The levels that somebody names: "level 3 to 8" -> (3, 8)"""
+    return tuple(int(n) for hit in A_LEVEL.finditer(text) for n in hit.groups() if n)
+
+
 PARTY = 4
 TREASURE = re.compile(r"(?:nw|x0|x2)_o2_(?!sec|cor|dtw|zom)\w+", re.I)  # the game's own scripts that fill a container
 OURS = "AU_LEVEL"  # a variable on all that this library made, with its level: so it knows later what somebody made by hand

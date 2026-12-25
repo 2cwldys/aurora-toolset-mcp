@@ -53,6 +53,9 @@ class Said(NamedTuple):
     rooms: tuple = ()  # where those that are there shall go, or fit. () everywhere
 
 
+AS_THEY_ARE = Said([], set(), False, "")  # those that are there shall only fit the level
+
+
 def in_full(what):
     """The same sentence with the word that people leave out: "two traps in the hall, one at the door" -> "two traps in the hall, one trap at the door". So nothing is lost when it is taken apart"""
     out, at, about = "", 0, False
@@ -202,8 +205,9 @@ def disarm(entry):
     with_variables(entry, {MARK: None})
 
 
-def set_up(root, yard, level, said, ways, seed, hands, given=None, up=lambda x, y: 0.0, every=None, limit=(), but=()):
-    """said: what read() found, every: {number of a room: its tiles}, limit: the rooms that the whole wish is about, but: those that it is not about. hands: yardstick.Hands
+def set_up(root, yard, level, said, ways, seed, hands, given=None, up=lambda x, y: 0.0, every=None, limit=(), but=(), there_=None):
+    """said: what read() found, every: {number of a room: its tiles}, limit: the rooms that the whole wish is about, but: those that it is not about. hands: yardstick.Hands. there_(x, y): the level at that
+    spot, if it isn't the same everywhere
     -> ([(name, spot, what becomes of it)], whether something was changed, [what wasn't possible])"""
     given, every, rows, lacks, before, (orders, never, gone, _, there) = given or {}, every or {}, [], [], repr(root), said
     lies = lambda one, key, inside: inside(*yardstick.spot(one), yardstick.AT_A_DOOR if key == "Door List" else 0.0)
@@ -255,7 +259,7 @@ def set_up(root, yard, level, said, ways, seed, hands, given=None, up=lambda x, 
     for number, order in enumerate(orders):
         many = order.many < ALL
         for room, share in (roomsense.shares(order.many, order.rooms or limit, order.among and many) if order.rooms or limit else {0: order.many}).items():
-            rows += put(root, yard, level, order._replace(many=share if many else ALL), never, ways, f"{seed} {number}{f' {room}' if room else ''}", given, up, taken, lacks, every, (room,) if room else (), but)
+            rows += put(root, yard, there_ or (lambda *_: level), order._replace(many=share if many else ALL), never, ways, f"{seed} {number}{f' {room}' if room else ''}", given, up, taken, lacks, every, (room,) if room else (), but)
     return rows, repr(root) != before, lacks
 
 
@@ -316,7 +320,8 @@ def shared_out(spots, order, many, ways):
     return out
 
 
-def put(root, yard, level, order, never, ways, seed, given, up, taken, lacks, every, room, but):
+def put(root, yard, level_at, order, never, ways, seed, given, up, taken, lacks, every, room, but):
+    fit = lambda spots: [(level, chosen(yard, level, len(spots), seed, order.kind, never)[n]) for n, level in enumerate(level_at(*spot) for spot in spots)]  # each for the level of its own spot
     inside, there = yardstick.within(every, room, but), f" in room {room[0]}" if room else ""
     if order.where in ("chest", "door"):
         those = [one for one in goals_of(root, order.where, inside) if not is_trap(one)]
@@ -326,7 +331,7 @@ def put(root, yard, level, order, never, ways, seed, given, up, taken, lacks, ev
         if order.where == "chest" and re.search(r"\b(?:front|first|nearest)\b", order.what):
             those.reverse()
         those = those[:order.many]
-        for one, trap in zip(those, chosen(yard, level, len(those), seed, order.kind, never)):
+        for one, (level, trap) in zip(those, fit([yardstick.spot(one) for one in those])):
             arm(one, trap, level)
         lost = order.many - len(those) if order.many < ALL else int(not those)
         lacks += [f"NOT POSSIBLE: {lost} {'more ' if those else ''}on a {order.where}{there}, for there is " + ("no other one without a trap" if goals_of(root, order.where, inside) else "none")
@@ -343,7 +348,7 @@ def put(root, yard, level, order, never, ways, seed, given, up, taken, lacks, ev
                 out.append((spot, outline(way, n, ways.wide(*spot))))
                 each -= 1
     rows, new = [], []
-    for (spot, corners), trap in zip(out, chosen(yard, level, len(out), seed, order.kind, never)):
+    for (spot, corners), (level, trap) in zip(out, fit([spot for spot, _ in out])):
         new.append(trigger(trap, level, *spot, up(*spot) or 0.0, corners, given.get(trap.row)))
         rows.append(("The ground", (round(spot[0], 1), round(spot[1], 1)), told(trap)))
     root["TriggerList"] = gff.List([*(root.get("TriggerList") or ()), *new])

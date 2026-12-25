@@ -8,6 +8,7 @@ call: grade(area="Old Keep", what="how hard is the last chamber?")
 also: shown first, and made after a yes
 shows: levels grade, life jobs.FINISHES, rooms shelf.PLANNERS
 accepted: after update 234, 2026-12-25, 31800e33: the first one
+accepted: after update 253, 2026-12-25, 2f3561f5: a wish that names no level keeps the one its room was made for, so the last chamber is measured for level 8 and not for level 5 again
 ---
 said 1
   - Made and saved: oldkeep (Old Keep), Keep, 12 x 12 tiles
@@ -49,7 +50,7 @@ said 3
 said 4
   - NOT DONE, nothing was changed. Old Keep has no kitchen. Rooms, their middle in meters: 1 exit at 45, 115 (1 tiles); 2 prison at 35, 85 (9 tiles); 3 armory at 15, 110 (6 tiles); 4 at 20, 40 (16 tiles); 5 storage room at 70, 15 (12 tiles); 6 laboratory at 110, 15 (6 tiles)
 said 5
-  - Old Keep, room 6: nobody there fights the player. Measured for 4 players of level 5:
+  - Old Keep, room 6: nobody there fights the player. Measured for 4 players of level 8:
   - 'the last chamber' is room 6 at 110, 15 m
 module
   au_barred.nss: as in libraries/life/scripts
