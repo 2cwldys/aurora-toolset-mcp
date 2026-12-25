@@ -1759,7 +1759,7 @@ class Tests(WithToolset):
     def test_things_go_exactly_to_a_spot_or_beside_the_right_one(self):
         self.drv.check = mock.Mock(fields=lambda name, *keys: 4)
         work, did = jobs.Jobs(self.drv, None, None), []
-        with mock.patch.multiple(work, right_kind=lambda kind, what: kind, room_of=lambda kind, what: 0.6, on_ground=lambda area, x, y: 1.0, objects=lambda area, kind: [], standing_there=lambda area: [], ground=lambda area: mock.Mock(nearest=lambda x, y: (x, y)),
+        with mock.patch.multiple(work, right_kind=lambda kind, what: kind, room_of=lambda kind, what: 0.6, set_on=lambda *_: None, on_ground=lambda area, x, y: 1.0, objects=lambda area, kind: [], standing_there=lambda area: [], ground=lambda area: mock.Mock(nearest=lambda x, y: (x, y)),
                                  next_to=lambda area, name, x, y, room: did.append((name, x, y)) or (9, 9), put_down=lambda area, kind, what, spots, wishes, exact, at: did.append((at, exact)) or what):
             for thing in ({"what": "Candle", "next_to": "12.1, 5.2, 0.8 m up"}, {"what": "Statue", "next_to": "12.1, 5.2"}, {"what": "Barrel", "next_to": "CHAIR at 30, 21", "x": 1, "y": 2}, {"what": "Gem", "next_to": "3, 4, 1.2 m up", "z": 2}):
                 work.place_one("a", {"kind": "placeable"} | thing)
@@ -1866,7 +1866,7 @@ class Tests(WithToolset):
                                 ("two red longswords and three barrels next to the chest", ["two red longswords", "three barrels next to the chest"]), ("a statue of a knight and a chest", None), ("an altar with a skull and a candle", None), ("a gravestone that says 'Bob and a chest'", None), ("a black and a white chest", None),
                                 ("a bed, a chair and two stools around it", ["a bed", "a chair", "two stools around it"])):
                 self.assertEqual(whereto.apart([line], thing), parts or [line])
-        with mock.patch.object(aurora_mcp, "placed_so", lambda text, area, x, y, next_to, lost, before, front: (text.replace(" at 5, 6", ""), Where("inn", 5, 6) if " at " in text else Where(front) if front else None)):
+        with mock.patch.object(aurora_mcp, "placed_so", lambda text, area, x, y, next_to, lost, before, front, on_top=False: (text.replace(" at 5, 6", ""), Where("inn", 5, 6) if " at " in text else Where(front) if front else None)):
             self.assertEqual(aurora_mcp.places_of(["a chest and a table at 5, 6", "a bed"], own=lambda *_: True)[:2], (["a chest", "a table", "a bed"], [Where("inn", 5, 6)] * 2 + [Where("inn")]))  # they stand together
             self.assertEqual(aurora_mcp.places_of(["a table and four chairs around it"], name="Oak Table")[0], ["Oak Table: a table", "four chairs around it"])
 

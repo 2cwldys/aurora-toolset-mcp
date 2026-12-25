@@ -64,7 +64,7 @@ class Results(unittest.TestCase):
 
     def test_each_library_shows_what_it_adds(self):
         every = kept.cases()
-        self.assertLessEqual(kept.STILL, {"armor", "clothes", "life", "monsters", "nwnx", "scripts", "sounds", "textures", "things", "tilesets", "wishes"}, "A new library keeps a result for each thing that it adds")
+        self.assertLessEqual(kept.STILL, {"armor", "clothes", "life", "monsters", "nwnx", "scripts", "sounds", "textures", "tilesets", "wishes"}, "A new library keeps a result for each thing that it adds")
         for name in shelf.SHELF:
             missing = kept.lacks(name, every)
             if name in kept.STILL:
