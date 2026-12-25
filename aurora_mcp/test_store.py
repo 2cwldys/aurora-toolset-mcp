@@ -1,0 +1,161 @@
+"""Tests of the store: a made-up module with a lever that opens a door"""
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).parent))
+import find_game  # noqa: F401  must come before nwn.environ is used
+from nwn import erf, gff
+from nwn.types import FileMagic
+
+import allowed
+import content
+import store
+from creatures import text
+from module_check import packed
+
+LEVER = '''// GetLocalInt(oPC, "no_such") in a comment is none
+#include "inc_mill"
+void main()
+{
+    object oDoor = GetObjectByTag("MILL_DOOR"); /* SetLocalInt(oDoor, "nor_this", 1);
+    */
+    SetLocalInt(GetModule(), MILL_OPEN, GetLocalInt(OBJECT_SELF, "nTimes") + 1);
+    AddJournalQuestEntry("mill", 2, GetLastUsedBy());
+}
+'''
+
+
+def one(**fields):
+    return gff.Struct(4, **{k: gff.ResRef(v) if k in ("OnUsed", "OnOpen", "OnEnter", "TemplateResRef", "Conversation") else v for k, v in fields.items()})
+
+
+def blueprint(kind, fields):
+    return packed(fields, kind.encode() + b" ")
+
+
+def module(path, files):
+    with path.open("wb") as handle, erf.Writer(handle, FileMagic(b"MOD ")) as out:
+        for name, data in files.items():
+            out.add_file_data(name, data)
+    return path
+
+
+class Store(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        (self.dir / "work").mkdir()
+        self.enterContext(mock.patch.object(allowed, "WORKSPACE", self.dir / "work"))
+        self.enterContext(mock.patch.object(allowed, "opened", Path))
+        self.enterContext(mock.patch.object(allowed, "may", lambda path, write=False: True))
+        self.enterContext(mock.patch.object(store.palette, "game_text", lambda n: ""))
+        self.enterContext(mock.patch.object(store, "places", lambda: [self.dir]))
+        lever = one(Tag=gff.CExoString("MILL_LEVER"), LocName=text("Rusty Lever"), TemplateResRef="plc_lever", OnUsed="mill_lever", XPosition=gff.Float(4.0), YPosition=gff.Float(5.0),
+                    VarTable=gff.List([gff.Struct(0, Name=gff.CExoString("nTimes"), Type=gff.Dword(1), Value=gff.Int(3))]))
+        door = one(Tag=gff.CExoString("MILL_DOOR"), LocName=text("Oak Door"), OnOpen="mill_door", Locked=gff.Byte(1), OpenLockDC=gff.Byte(25), X=gff.Float(1.0), Y=gff.Float(2.0))
+        self.files = {
+            "mill.are": blueprint("ARE", gff.Struct(0xFFFFFFFF, Name=text("Old Mill"), Tag=gff.CExoString("mill"), Tileset=gff.ResRef("ttr01"), Width=gff.Int(4), Height=gff.Int(3), OnEnter=gff.ResRef("nw_enter"))),
+            "mill.git": blueprint("GIT", gff.Struct(0xFFFFFFFF, **{"Placeable List": gff.List([lever, lever]), "Door List": gff.List([door])})),
+            "mill_lever.nss": LEVER.encode(), "inc_mill.nss": b'const string MILL_OPEN = "nMillOpen";\n', "mill_door.nss": b'void main()\r\n{\r\n    if (GetLocalInt(GetModule(), "nMillOpen") > 3) SpeakString("It creaks");\r\n}\r\n',
+            "hidden.ncs": b"NCS V1.0", "rats.2da": b"2DA V2.0\n\n  Label Teeth\n0 Brown 4\n1 White 8\n", "broken.utc": b"no such thing"}
+        self.path = module(self.dir / "Mill Town.mod", self.files)
+
+    def number(self, words):
+        return store.re.search(r"^\[(\d+)\]", store.look(words), store.re.M)[1]
+
+    def test_it_is_found_by_words(self):
+        said = store.add("mill town")
+        self.assertRegex(said, r"In the store: Mill Town, .*4 scripts, 2 placeables, 1 door, 1 area, 1 table")
+        self.assertIn("Could not be read: broken.utc", said)
+        self.assertRegex(store.look("which rusty lever"), r"\[\d+\] placeable Rusty Lever \(plc_lever, MILL_LEVER\), Old Mill at 4, 5, Mill Town, 2 of them")
+        self.assertRegex(store.look("creaking"), r"script mill_door.*\n    3: if \(GetLocalInt")
+        self.assertRegex(store.look("white teeth"), r"table rats, Mill Town: 2 rows: Label, Teeth\n    4: 0|table rats, Mill Town: 2 rows: Label, Teeth\n    3: Label Teeth\n    5: 1 White 8")
+        self.assertIn("a door locked".split()[1], store.look("a locked door"))
+        self.assertIn("none with all of the words", store.look("lever dragon"))
+        self.assertIn("nothing about dragon", store.look("dragon"))
+        self.assertIn("only compiled", store.look("hidden"))
+        with self.assertRaisesRegex(ValueError, "'Moon' isn't in the store. There: mill town"):
+            store.look("Moon > lever")
+
+    def test_from_the_lever_to_the_door(self):
+        store.add("Mill Town.mod")
+        lever = store.look(self.number("rusty lever"))
+        self.assertIn("Variables: nTimes = 3.", lever)
+        self.assertRegex(lever, r"OnUsed: \[\d+\] mill_lever: looks for MILL_DOOR \(line 5\); sets nMillOpen = GetLocalInt\(OBJECT_SELF, \"nTimes\"\) \+ 1 \(line 7\); reads nTimes \(line 7\)")
+        self.assertRegex(lever, r"nMillOpen: .*\[\d+\] script mill_door reads it, line 3")
+        self.assertNotIn("no_such", lever + store.look("mill_lever").split("\n1: ")[0])
+        script = store.look("mill_lever")
+        self.assertRegex(script, r"Started by \[\d+\] placeable Rusty Lever, Old Mill at 4, 5 \(OnUsed\)")
+        self.assertRegex(script, r"writes mill \(line 8\)")
+        self.assertRegex(script, r"Includes \[\d+\] inc_mill\.")
+        self.assertRegex(store.look(f"{self.number('mill_lever')}:7"), r"\n7:     SetLocalInt")
+        door = store.look("Mill Town > oak door")
+        self.assertRegex(door, r"door Oak Door \(MILL_DOOR\), Old Mill at 1, 2, Mill Town: locked, lock DC 25")
+        self.assertRegex(door, r"By its tag MILL_DOOR: \[\d+\] script mill_lever looks for it, line 5")
+        self.assertRegex(store.look("Old Mill"), r"area Old Mill \(mill\), Mill Town: 4x3 tiles of ttr01, 1 door, 2 placeables|area Old Mill \(mill\), Mill Town: 4x3 tiles of ttr01, 2 placeables, 1 door")
+        self.assertIn("nw_enter, not in here", store.look("Old Mill"))
+
+    def test_put_in_again_and_gone(self):
+        store.add("Mill Town")
+        self.assertIn("in the store already", store.add("Mill Town"))
+        module(self.path, self.files | {"moon.nss": b"void main() {} // moonlight"})
+        self.assertIn("was changed since", store.look("mill_door"))
+        self.assertIn("Read again: Mill Town", store.add("Mill Town", keep=True))
+        self.assertIn("moon", store.look("moonlight"))
+        self.path.unlink()
+        self.assertIn("It creaks", store.look("mill_door"))  # out of the copy
+        self.assertIn("with a copy", store.look(""))
+
+    def test_clearing_leaves_the_files(self):
+        self.assertIn("The store is empty", store.look("lever"))
+        self.assertIn("empty already", store.clear("everything"))
+        store.add("Mill Town")
+        module(self.dir / "Second.erf", {"moon.nss": b"void main() {}"})
+        store.add("second")
+        with self.assertRaisesRegex(ValueError, "Nothing was cleared"):
+            store.clear("Moon")
+        self.assertIn("Cleared: Second", store.clear("second"))
+        self.assertIn("nothing about moon", store.look("moon"))
+        self.assertIn("The files themselves were not touched", store.clear("everything"))
+        self.assertEqual(list(store.folder().rglob("*.db")), [])
+        self.assertTrue(self.path.exists() and (self.dir / "Second.erf").exists())
+
+    def test_a_folder_and_two_of_one_name(self):
+        module(self.dir / "Mill Town.hak", {"plc_x.mdl": b"model"})
+        (self.dir / "rats.2da").write_bytes(self.files["rats.2da"])
+        self.assertEqual(store.add(str(self.dir)).count("In the store"), 3)
+        self.assertIn("Mill Town.mod (.mod", store.look(""))
+        self.assertIn("model plc_x, Mill Town", store.look("plc_x"))
+
+    def test_broken_and_hostile_files(self):
+        (self.dir / "junk.mod").write_bytes(b"MOD V1.0" + b"\xff" * 200)
+        self.assertIn("NOT put in: junk.mod is broken", store.add("junk"))
+        data = bytearray(module(self.dir / "liar.mod", {"moon.nss": b"void main() {}", "sun.nss": b"void main() {}"}).read_bytes())
+        at = int.from_bytes(data[28:32], "little")
+        data[at + 4:at + 8] = (2 ** 31).to_bytes(4, "little")  # a size far beyond the file
+        (self.dir / "liar.mod").write_bytes(data)
+        self.assertRegex(store.add("liar"), "1 script. 1 files with names or sizes that can't be were left out")
+        data = module(self.dir / "way.mod", {"abcdefgh.nss": b"void main() {}"}).read_bytes().replace(b"abcdefgh", b"..\\..\\ab")
+        (self.dir / "way.mod").write_bytes(data)
+        self.assertIn("nothing that can be found. 1 files with names", store.add("way"))
+        with self.assertRaisesRegex(ValueError, "Nothing was put in"):
+            store.add("nobody")
+
+    def test_a_library_says_what_it_is_about(self):
+        def about(file, kind, raw):
+            return "moves a barrier" if kind == "script" and "DOOR" in raw else ""
+        with mock.patch.object(store, "ABOUT", [lambda *_: 1 / 0, about]):
+            store.add("Mill Town")
+        self.assertRegex(store.look("barrier"), r"1 hit, .*\n\[\d+\] script mill_lever, Mill Town: 9 lines; moves a barrier")
+
+    def test_the_tool(self):
+        import aurora_mcp
+        self.assertIn("In the store", aurora_mcp.store("add", "Mill Town"))
+        self.assertIn("Rusty Lever", aurora_mcp.store("look", "lever"))
+        self.assertIn("Cleared", aurora_mcp.store("clear", "everything"))
+
+
+if __name__ == "__main__":
+    unittest.main()

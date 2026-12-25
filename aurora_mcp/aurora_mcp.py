@@ -78,6 +78,7 @@ import scenes
 import seen
 import settings
 import skills
+import store as storage
 import tailor
 import tilebook
 import tilesense
@@ -807,8 +808,7 @@ class Ground(TypedDict):
 
 @tool
 def shape_terrain(area: str, steps: list[Ground], plan_only: bool = False):
-    """QUICKEST way to shape the ground: water, trees and other terrain, hills and cliffs, flat building ground, roads, streams, walls, whole caves and houses. If something is impossible nothing changes, and the answer says why. plan_only only shows the
-    result. rooms plans chambers, doors and stairs from words, mood and light the light, as in new_area. size makes a finished area larger or smaller.
+    """QUICKEST way to shape the ground: water, trees and other terrain, hills and cliffs, flat building ground, roads, streams, walls, whole caves and houses. What is impossible changes nothing, and the answer says why. plan_only only shows it. rooms plans chambers, doors and stairs from words, mood and light the light, as in new_area. size makes a finished area larger or smaller.
     Example: [{"do": "raise", "box": [6, 4, 9, 7]}, {"do": "path", "what": "Road", "tiles": [[0, 2], [7, 5]]}]
 
     A road from low to high ground makes a hill walkable. The toolset strews rocks, bushes and trees at random: clear gives tiles their plainest look, look chooses
@@ -902,8 +902,8 @@ class Effect(TypedDict):
 def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "merchant", "placeable", "sound", "waypoint"] = "",
                    values: dict[str, str | int | float | bool] | None = None, copy_of: str | None = None,
                    effects: list[Effect] | None = None, remove_effects: list[str] | None = None, wears: list[str] | None = None):
-    """QUICKEST way to change a blueprint of the module, with its copies in the areas, or to make a new one. name: its file name or the one people see. A new one:
-    copy_of, any blueprint, also a standard one. values by the labels in its window: {"Item Name": "Frostbite", "Additional Cost": 200}. Items:
+    """QUICKEST way to change a blueprint of the module, with its copies in the areas, or to make one:
+    copy_of any blueprint, also a standard one. name: its file name or the one people see. values by the labels in its window: {"Item Name": "Frostbite", "Additional Cost": 200}. Items:
     effects adds, [{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}], remove_effects takes away.
     COLORS by words, not by repainting: creatures {"Skin": "red", "Hair": "black", "Tattoo": "blue"}; armor, helmets, cloaks {"Color": "black", "Metal 2":
     "gold"}; weapons also Glow, Runes, Gem.
@@ -1902,6 +1902,16 @@ def read_2da(table: str, contains: str = "", rows: list[int] | None = None, colu
 
 
 @tool
+def store(do: Literal["look", "add", "clear"], what: str = "", keep: bool = False) -> str:
+    """See how OTHER modules, haks, .erf, .2da, .tlk do it. add: a name ("Chapter1"), file or folder. look: words, then a NUMBER from
+    the answer: a door, its scripts, their variables. clear: one or "everything", only if the user asks.
+
+    look "Chapter1 > lever door": only in that one; without words: what is in the store. "NUMBER:60" goes on at line 60. keep: a copy, too, for a file that will go away.
+    Only an index is kept, in workspace/store: clear never touches the files themselves. What others made is for looking and learning."""
+    return storage.add(what, keep) if do == "add" else storage.clear(what) if do == "clear" else storage.look(what)
+
+
+@tool
 def study_2da(table: str, row: int | str | None = None) -> str:
     """Understand a .2da table before you change it. Without row: what it is for, what each column means and points to, usual values, which tables use its rows,
     and where there is room for your own. With row (a number or a name such as "Fireball"): every cell in words, what is broken, what a hak changed, what uses it."""
@@ -1968,7 +1978,7 @@ def change_2da(table: str, changes: list[Row], hak: str) -> str:
 def make_hak(hak: str, files: list[str] | None = None, remove: list[str] | None = None) -> str:
     """Make a hak of your own, or add and remove files in one you made. files: full paths of files or folders, or a file of another installed hak as
     "other_hak > plc_x01.mdl" (ask the user whether its maker allows that). A hak made by someone else is never changed. Then add_haks.
-    hak="mill.erf" with names of areas, people or scripts of this module: parts for another one.
+    hak="mill.erf" with names of areas or people: parts for another module.
 
     hak="mill.erf": instead an .erf for other modules, files: names of areas, people, things or scripts of this one; all that belongs to them comes along."""
     if hak.lower().endswith(".erf"):

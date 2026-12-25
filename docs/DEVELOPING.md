@@ -72,7 +72,7 @@ for each fault you fix.
 - a test that was there is gone, checks less than before, or can be skipped now
 - a commit changes code and no test
 
-Is it meant so? Then a commit message says why, on a line of its own: `Tests: test_name is gone, because ...`, or `Tests: none, because ...`.
+Is it meant so? Then a commit message says why, on a line of its own: `Tests: test_name is gone, because ...`, or `Tests: none, because ...`. For an earlier commit: `Tests: none for 1a2b3c4, because ...`.
 A test may move to another file. `runtime\python.exe workflow_harness\tests_stay.py count` says how many there are.
 
 **Nothing secret gets out.** The secret scan looks through the files, and through every commit that is new, also for what was taken out again: it would be public all the same.
