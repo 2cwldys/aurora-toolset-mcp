@@ -305,7 +305,7 @@ class Reader:
         if re.match(r"(?:no|without)\b", text):
             return None
         text = re.sub(r"\b(?:gold(?:en)? )?(?:crown|diadem|tiara|coronet)$", "golden circlet", text)  # the only crown for a king that the game has
-        text = text if self.row_of(text)[0] else text.replace("_", " ")
+        text = wardrobe.spaced(text, self.items)
         for words in dict.fromkeys((text, text.partition(" of ")[0])):
             tail, split = text[len(words):].removeprefix(" of ").strip(), words.split()
             for start in range(len(split)):
@@ -590,6 +590,8 @@ class Sentence:
         self.name, self.told, self.seed, self.heads = given or name, [], self.text, ""  # heads: the piece that says who it is
         self.code = self.known_as(self.name) or self.known_as(spoken(sentence))
         self.old = self.there.get(self.code)
+        if self.old and not given and self.is_another(name, text):
+            self.code, self.old = "", None
         self.new_name = name if self.old and given and name[:1].isupper() and not self.known_as(name) else ""  # "called Martha", said about Marta
         self.whole = lowered(text if self.old else f"{given or name} {sentence}")
         self.only = bool(self.old) and self.known_as(spoken(sentence)) == self.code  # nothing but its name
@@ -597,6 +599,13 @@ class Sentence:
             self.pieces()
             if home and not self.old and not self.read.beast:
                 self.at_home()
+
+    def is_another(self, name, text):
+        """"Fisherman: a man in overalls" and "Fisherman: a woman in a shirt" are two people, for that is what they do and no name. Without this the second made a woman of the first"""
+        if not name or not re.fullmatch(rf"(?:{beings(self.haks)})", name.strip(), re.I) or not re.match(r"\s*(?:an?|one|another)\s", text, re.I) or self.sentence.lower() == str(self.old.get("Comment", "")).partition(MARK)[2].lower().strip():
+            return False
+        said = next((female for female, words in ((1, WOMAN), (0, MAN)) if re.search(rf"(?<![\w-])(?:{words})(?![\w-])", text, re.I)), None)
+        return "Gender" not in self.old or said is not None and said != int(self.old["Gender"])  # one of the same call has none yet
 
     def known_as(self, name):
         """The file name of the creature of the module that has this name or file name, or "" """

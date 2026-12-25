@@ -144,6 +144,14 @@ class People(base.WithToolset):
         self.assertEqual((king.wears[0], king.unused), ("golden plate armor with crimson cloth", []))
         self.assertIn("'crimson robe': over armor nothing else can be worn, so the cloth of its armor is crimson", king.told)
 
+    def test_two_of_a_trade_are_two_people(self):
+        """"Fisherman: a man ..." and "Fisherman: a woman ..." were refused in one call, and in two calls the second made a woman of the first"""
+        said, files = self.tool("Guard: a man in blue armor\nGuard: a woman in a red robe")
+        self.assertEqual(sorted((name, int(one["Gender"])) for name, one in files.items() if name.endswith(".utc")), [("guard.utc", 0), ("guard2.utc", 1)], said)
+        who, there = self.society(), {name: data for name, data in self.tool_files.items() if name.endswith(".utc")}
+        self.assertEqual((who("Guard: a woman in green", {"guard.utc": there["guard.utc"]}).base != "", who("Guard: a man in green", there).code), (True, "guard"))  # the same man in other clothes
+        self.assertEqual(who("Guard: in green", there).code, "guard")
+
     def test_a_garment_that_nobody_knows_leaves_the_person(self):
         who = self.society()
         with mock.patch.object(people.Sentence, "fits", lambda self, phrase: "robe" not in phrase.lower()):
@@ -158,6 +166,7 @@ class People(base.WithToolset):
         with mock.patch.object(aurora_mcp, "jobs", lambda: plan), mock.patch.object(aurora_mcp, "own_files", lambda: dict(plan.drv.check.files())), mock.patch.object(aurora_mcp, "module_haks", list), \
                 mock.patch.object(aurora_mcp, "shown", lambda text: [text]), mock.patch.object(base.palette, "rows", lambda kind, *_: self.rows if kind == "item" else self.beings if kind == "creature" else []):
             said = aurora_mcp.make_person(who, **more)
+        self.tool_files = plan.drv.check.files()
         return "\n".join(str(getattr(one, "text", one)) for one in said), {name: module_check.load_gff(data)[0] for name, data in plan.drv.check.files().items()}
 
     def test_make_person_makes_two(self):
