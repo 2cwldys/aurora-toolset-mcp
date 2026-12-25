@@ -280,10 +280,10 @@ class Recipes:
     def next(self):
         return max((one["number"] for one in self.all()), default=0) + 1
 
-    def add(self, number, scene, title, steps):
-        """steps: [[a tool, what it is called with]]"""
+    def add(self, number, scene, title, steps, print_=""):
+        """steps: [[a tool, what it is called with]]. print_: of a script, as it was shown"""
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps([*self.all(), {"number": number, "scene": scene, "title": title, "steps": steps}][-self.most:], ensure_ascii=False), "utf-8")
+        self.path.write_text(json.dumps([*self.all(), {"number": number, "scene": scene, "title": title, "steps": steps, **({"print": print_} if print_ else {})}][-self.most:], ensure_ascii=False), "utf-8")
 
     def agree(self, number, words=""):
         """The user said yes to this one"""
