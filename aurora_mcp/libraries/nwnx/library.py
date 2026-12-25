@@ -18,4 +18,4 @@ def nwnx_server(what: str, module: str = "") -> str:
     Without module: the open one."""
     session = bench.open_now()
     path = bench.saved_one(module) if module or session else None
-    return nwnx.answer(what, path, lambda files: bench.jobs().imported(files, bench.data / "import"), session.module.stem if session else "")
+    return nwnx.answer(what, path, lambda files: bench.jobs().imported(files, bench.data / "import", ours=False), session.module.stem if session else "")

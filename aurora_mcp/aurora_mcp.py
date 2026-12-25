@@ -47,6 +47,7 @@ import hakbox
 import handover
 import flags
 import following
+import footprint
 import furniture
 import gamesounds
 import inbox
@@ -210,9 +211,10 @@ def slim(shape):
     return kept
 
 
-def tool(fn, sheet=None):
+def tool(fn, library=None):
     """One action at a time, with errors the model can actually read. Every tool is read again in every talk, so what comes after an empty line in its description
-    is only given by guide(its name). sheet: what a library says about itself"""
+    is only given by guide(its name). library: whose it is, None: the engine's"""
+    sheet = next((library.sheet(one) for one in library.tools if one.do is fn), None) if library else None
     names = list(inspect.signature(fn).parameters)
     usual = {name: one.default for name, one in inspect.signature(fn).parameters.items() if one.default is not one.empty}
 
@@ -228,7 +230,9 @@ def tool(fn, sheet=None):
                     given = flags.read({**usual, **{name: copying.deepcopy(value) for name, value in given.items()}}, DATA / "stage", fn.__name__ == "make_person", height_of)
                 except ValueError as err:
                     raise ToolError(str(err)) from None
-            do = lambda: fn(**{k: area_file(v) if k in ("area", "to_area") else copying.deepcopy(v) for k, v in given.items()})
+            def do():
+                with footprint.by(library):
+                    return fn(**{k: area_file(v) if k in ("area", "to_area") else copying.deepcopy(v) for k, v in given.items()})
             if isinstance(session, Driver):
                 session.call = session.call[0] + 1, fn.__name__
             try:
@@ -1026,7 +1030,7 @@ def write_script(name: str, code: str):
     drv.seen[name.lower().removesuffix(".nss")] = saved_script(name)
     drv.check.fresh.discard(name.lower().removesuffix(".nss"))
     untouched.setdefault(name.lower().removesuffix(".nss"), saved_script(name) or "")
-    return act("write_script", script=name, code=code)
+    return act("write_script", script=name, code=footprint.on_script(code))
 
 
 untouched = {}  # script -> what it was before the agent's changes, until they compile: hints are only about what it wrote
@@ -1121,7 +1125,7 @@ def change_script(name: str, changes: list[dict[str, str]], save_as: str | None 
     untouched.setdefault(target, script_text(name)[0])
     if not now().desktop.takes_mouse:
         open_script(target)
-    done = act("write_script", script=target, code=text)
+    done = act("write_script", script=target, code=footprint.on_script(text))
     note = f"{len(changes)} changes in {name}, taken from {origin}. Now compile_script({target!r})."
     return [note, *done] if isinstance(done, list) else done
 
@@ -2220,10 +2224,17 @@ def item_rows():
     return palette.rows("item", own_files(), module_haks())
 
 
+def made_by(maker, rows, tools):
+    """What a library makes of sentences, with the line that says so in each file -> (files, blueprints, things)"""
+    with footprint.by(shelf.of(maker.made)):
+        files, blueprints, things = maker.made(rows, tools)
+        return footprint.marked(files), footprint.marked(blueprints), things
+
+
 def forge(maker, title, sentence, hak="my_things"):
     """A new look for an item, from the library that has one -> (its code, [what to say], [pictures])"""
     own = own_files()
-    files, blueprints, made = maker.made([(title, sentence)], made_for(hak, own, without=maker))
+    files, blueprints, made = made_by(maker, [(title, sentence)], made_for(hak, own, without=maker))
     return made[0].code, [*(one.told for one in made), brought_in(hak, files, blueprints), *carried_on(made, own)], [picture(one.picture) for one in made if one.picture]
 
 
@@ -2271,7 +2282,9 @@ def prepared(crowd, given, before, hak):
         for giver, gift in zip(shelf.GIVERS, some):
             if giver.before and (gift is not None or not one.ready) and not (one.ready and not one.named):
                 tools = tools or made_for(hak)
-                one, more, new, said = giver.before(one, gift, old, tools)
+                with footprint.by(shelf.of(giver.before)):
+                    one, more, new, said = giver.before(one, gift, old, tools)
+                    more, new = footprint.marked(more), footprint.marked(new)
                 files, blueprints, one = files | more, blueprints | new, one._replace(told=[*one.told, *said])
         out.append(one)
     return out, files, blueprints
@@ -2298,7 +2311,7 @@ def armed(wears, hak="my_things", later=None, more=None):
                 mine.append((n, slot, sentence))
             done |= {n} if code or sentence else set()
         if mine:
-            files, blueprints, things = maker.made([("", sentence) for *_, sentence in mine], made_for(hak, own, without=maker))
+            files, blueprints, things = made_by(maker, [("", sentence) for *_, sentence in mine], made_for(hak, own, without=maker))
             more, prints = more | files, prints | blueprints
             for (n, slot, _), thing in ((mine[thing.line], thing) for thing in things if thing.line >= 0):
                 phrases[n] = slot + thing.code
@@ -2510,7 +2523,7 @@ def crafted(lines, name, hak, parts=None, tables=None, without=None, trying=Fals
             raise ToolError(f"No library that is here makes {sentence!r}. guide() lists them.")
         todo.setdefault(whose, []).append((n, (title, sentence if asked[whose].last else sentence + extra)))
     for whose, some in sorted(todo.items()):
-        files, blueprints, things = asked[whose].made([row for _, row in some], made_for(hak, own | out.blueprints, tables, asked[whose], trying, parts, look))
+        files, blueprints, things = made_by(asked[whose], [row for _, row in some], made_for(hak, own | out.blueprints, tables, asked[whose], trying, parts, look))
         out.files.update(files)
         out.blueprints.update(blueprints)
         out.things.extend(things)
@@ -3178,7 +3191,7 @@ for library in shelf.SHELF.values():
             ONLINE[one.do.__name__] = one.asks
         if one.tags:
             TAGGED.add(one.do.__name__)
-        tool(one.do, library.sheet(one))
+        tool(one.do, library)
 
 
 def self_check():

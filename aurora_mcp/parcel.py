@@ -6,6 +6,7 @@ from nwn import erf, gff
 from nwn.types import FileMagic
 
 import content
+import footprint
 from module_check import load_gff, read_module
 
 PARTS = {"utc": "creature", "uti": "item", "utp": "thing", "utd": "door", "uts": "sound", "ute": "encounter", "utm": "store", "utt": "trigger", "utw": "waypoint", "dlg": "talk"}
@@ -101,6 +102,6 @@ def write(name, names, files, haks=()):
 def new_of(path, files):
     """-> ({file: bytes} that the module lacks, [files that it has with other content, which stay as they are])"""
     held = {name: data for name, data in read_module(path).items() if name not in BOUND and name.rpartition(".")[2] in (*PARTS, *CODE, "are", "git", "gic")}
-    clash = [name for name, data in held.items() if name in files and files[name] != data]
+    clash = [name for name, data in held.items() if name in files and not footprint.same(files[name], data)]
     areas = {name.rpartition(".")[0] for name in clash if name.endswith((".are", ".git", ".gic"))}  # half an area is none
     return {name: data for name, data in held.items() if name not in files and not (name.endswith((".are", ".git", ".gic")) and name.rpartition(".")[0] in areas)}, sorted(clash)

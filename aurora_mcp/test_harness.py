@@ -37,6 +37,7 @@ import content
 import compiler
 import creatures
 import faces
+import footprint
 import gamemodels
 import gameplay
 import gamesounds
@@ -2166,18 +2167,18 @@ class Tests(WithToolset):
 
     def test_save_and_script_checks(self):
         self.call("write_script", name="hello", code=CODE)
-        self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": CODE.encode()})
+        self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": self.drv.codes["hello"].encode()})
         self.assertIn("hello.nss", self.call("save_module")[1])
         self.assertTrue(self.call("verify_script", name="hello")[1].startswith("FAILED"))
-        self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": CODE.encode(), "hello.ncs": NCS})
+        self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": self.drv.codes["hello"].encode(), "hello.ncs": NCS})
         self.call("save_module")
         self.assertTrue(self.call("verify_script", name="hello")[1].startswith("PASSED"))
         new = CODE.replace("hi", "yo")
         self.call("write_script", name="hello", code=new)
-        self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": new.encode(), "hello.ncs": NCS})
+        self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": self.drv.codes["hello"].encode(), "hello.ncs": NCS})
         self.call("save_module")
         self.assertIn("stale", self.call("verify_script", name="hello")[1])
-        self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": new.encode(), "hello.ncs": NCS + b"new"})
+        self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": self.drv.codes["hello"].encode(), "hello.ncs": NCS + b"new"})
         self.call("save_module")
         self.assertTrue(self.call("verify_script", name="hello")[1].startswith("PASSED"))
         for compiled, result in ((True, "PASSED"), (False, "FAILED")):  # only a comment is new, so the compiler makes the same again. It is stale only if it was never compiled
@@ -2205,10 +2206,10 @@ class Tests(WithToolset):
         error, text, _ = self.call("change_script", name="nw_long", changes=[{"old": old, "new": "    int n7 = 70;\n"}], save_as="my_long")
         self.assertFalse(error)
         self.assertIn("taken from the hak core", text)
-        self.assertEqual(self.drv.codes["my_long"], long.replace(old, "    int n7 = 70;\n"))
+        self.assertEqual(self.drv.codes["my_long"], footprint.on_script(long.replace(old, "    int n7 = 70;\n")))
         # Other spaces around the lines still match, if only one place does.
         self.call("change_script", name="nw_long", changes=[{"old": "\tint n7 = 7; \n  int n8 = 8;\n", "new": "    int n78;\n"}], save_as="other")
-        self.assertEqual(self.drv.codes["other"], long.replace(old + "    int n8 = 8;\n", "    int n78;\n"))
+        self.assertEqual(self.drv.codes["other"], footprint.on_script(long.replace(old + "    int n8 = 8;\n", "    int n78;\n")))
         # The next change builds on the first, unless someone saved another version by hand in between.
         self.call("change_script", name="my_long", changes=[{"old": "n8 = 8;", "new": "n8 = 80;"}])
         self.assertIn("n7 = 70;", self.drv.codes["my_long"])

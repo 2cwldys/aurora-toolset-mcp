@@ -11,6 +11,7 @@ import time
 from nwn import erf, gff
 
 import brief
+import footprint
 
 LISTS = {
     "Creature List": "creature", "Placeable List": "placeable", "Door List": "door",
@@ -48,7 +49,9 @@ def digest(files):
 
 
 def load_gff(data):
-    return gff.read(io.BytesIO(data))
+    """-> (its fields, its kind). The line that says which version made it isn't among them, see footprint.py"""
+    fields, kind = gff.read(io.BytesIO(data))
+    return footprint.clean(fields), kind
 
 
 def packed(fields, kind):
@@ -167,7 +170,7 @@ class ModuleCheck:
             if name.endswith(".git"):
                 return brief.table(objects_in(data))
             try:
-                return json.dumps(plain(load_gff(data)[0]))[:12000]
+                return (f"{line}\n" if (line := footprint.found(data)) else "") + json.dumps(plain(load_gff(data)[0]))[:12000]
             except Exception:
                 return f"{name}: {len(data)} bytes, not a readable text or GFF resource"
         areas = []
