@@ -1,6 +1,6 @@
-# Update 232: Is anything slower? Each push is measured against the one before
+# Update 213: Is anything slower? Each push is measured against the one before
 
-2026-12-25 · follows [update 231](0231-a-whole-wish-is-played-on-github-too-in-a-small-ma.md)
+2026-12-25 · follows [update 212](0212-a-crowd-has-many-faces.md)
 
 ## What changed
 
