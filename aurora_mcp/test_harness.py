@@ -3140,6 +3140,12 @@ class Tests(unittest.TestCase):
             pages[:] = [{"title": "NWN"}]
             with self.assertRaisesRegex(RuntimeError, "Not in the saved module as wanted: sword.uti"):
                 work.imported({"sword.uti": item}, folder)
+            with mock.patch.object(self.drv.check, "files", lambda: {"greet.nss": b"/// @add"}):  # a script has no fields to compare
+                pages[:] = [{"title": "NWN"}]
+                work.imported({"greet.nss": b"/// @add"}, folder)
+                pages[:] = [{"title": "NWN"}]
+                with self.assertRaisesRegex(RuntimeError, "as wanted: other.nss"):
+                    work.imported({"other.nss": b"/// @add"}, folder)
 
     def class_tables(self):
         text = {

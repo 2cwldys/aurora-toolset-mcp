@@ -51,6 +51,7 @@ import maker
 import modelbox
 import monsters
 import newmodule
+import nwnx
 import online
 import palette
 import people
@@ -93,7 +94,7 @@ tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 Topic = Literal["start", "windows", "terrain", "areas", "caves", "rooms", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module",
-                "conversations", "custom_content", "tilesets", "haks", "things", "models", "sounds", "scripts", "nwscript", "events", "recipes", "pitfalls"]
+                "conversations", "custom_content", "tilesets", "haks", "things", "models", "sounds", "scripts", "nwscript", "events", "recipes", "pitfalls", "nwnx"]
 GUIDES = get_args(Topic)
 Point = tuple[int, int]
 
@@ -118,7 +119,8 @@ class Online(BaseModel):
 
 WRITES = {"choose_file", "open_module"}  # they also save where they are told to
 ONLINE = {"find_sounds": ("sounds", lambda given: soundbook.goes_online(given["words"], given.get("where") or "")),  # the only ones that go to the internet, for what, and when
-          "guide": ("faults", lambda given: given["topic"].strip().lower().startswith("fault"))}
+          "guide": ("faults", lambda given: given["topic"].strip().lower().startswith("fault")),
+          "nwnx_server": ("server", lambda given: nwnx.starts(given["what"]))}
 
 
 def asks_first(fn):
@@ -1030,10 +1032,10 @@ def read_script(name: str, contains: str | None = None, first_line: int = 1) -> 
 
 
 @tool
-def search_scripts(text: str, where: Literal["game", "campaigns", "tables", "utility"] = "game") -> str:
+def search_scripts(text: str, where: Literal["game", "campaigns", "tables", "utility", "nwnx"] = "game") -> str:
     """Find how the original game does something: every line that contains the text, such as "SurrenderToEnemies" or "nw_it_torch001".
     game: its standard scripts. campaigns: the scripts of all official modules. tables: rows of the .2da tables, or a whole one by its name,
-    such as "armor.2da". utility: Finaldeath's helper functions (MIT license). read_script then shows a script it names."""
+    such as "armor.2da". utility: Finaldeath's helper functions (MIT license). nwnx: functions for servers. read_script then shows a script it names."""
     try:
         said = "\n".join(reference.search(text, where))
     except ValueError as err:
@@ -1883,21 +1885,34 @@ def show_in_game(how: Literal["", "now", "every module", "off"] = "", haks: list
             f"area loads anew.{ingame.kept(theirs)} They count in every module and on every server: when the user is done, show_in_game(\"off\").")
 
 
-@tool
-def make_release(version: str = "", about: str = "", leave_out: list[str] | None = None, module: str = "") -> str:
-    """Make a module ready for others: a folder and a .zip with the module, haks, .tlk, music and so on where players put them, a text for players, and what is missing, broken or private.
-    Save first. about: some lines for players, else the module's description. leave_out: haks they get elsewhere, such as the CEP. Without version: 1.0, then 1.1. Without module: the open
-    one."""
+def saved_one(module):
+    """The newest file of the module with this name, or of the open one"""
     if module:
         mine = Original(module_path(module), DATA, OPT_OUT)
         there = [p for p in (mine.copy, mine.original) if p.is_file()]
         if not there:
             raise ToolError(f"There is no {mine.original}")
-        path = max(there, key=lambda p: p.stat().st_mtime)
-    else:
-        path = now().module
-        if not path.is_file():
-            raise ToolError("The module isn't saved yet.")
+        return max(there, key=lambda p: p.stat().st_mtime)
+    if not now().module.is_file():
+        raise ToolError("The module isn't saved yet.")
+    return now().module
+
+
+@tool
+def nwnx_server(what: str, module: str = "") -> str:
+    """Run a module on a Linux server with NWNX:EE, which adds script functions and events. what, in the user's words: "run my module for 20 players, port 5122, called \"Old Harbor\"", "stop",
+    "what went wrong", "get the includes", "check my scripts", "which function renames players?", "when a player drops an item". Read guide('nwnx') before you write such a script.
+    Without module: the open one."""
+    path = saved_one(module) if module or session else None
+    return nwnx.answer(what, path, lambda files: jobs().imported(files, DATA / "import"), session.module.stem if session else "")
+
+
+@tool
+def make_release(version: str = "", about: str = "", leave_out: list[str] | None = None, module: str = "") -> str:
+    """Make a module ready for others: a folder and a .zip with the module, haks, .tlk, music and so on where players put them, a text for players, and what is missing, broken or private.
+    Save first. about: some lines for players, else the module's description. leave_out: haks they get elsewhere, such as the CEP. Without version: 1.0, then 1.1. Without module: the open
+    one."""
+    path = saved_one(module)
     text = release.make(path, allowed.WORKSPACE / "releases", DATA / "releases.json", version, about, leave_out or ())
     return text + f"\nIt holds {path.name} as saved on {time.strftime('%Y-%m-%d %H:%M', time.localtime(path.stat().st_mtime))}. Tell the user what is missing, and that somebody should try the .zip in a clean game."
 

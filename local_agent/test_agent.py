@@ -694,7 +694,7 @@ class Parity(unittest.TestCase):
                              ("a merchant who sells swords", "windows"), ("a quest about a lost ring", "windows"), ("sharpen the faces of the monsters", "models"), ("the house needs better textures", "models"),
                              ("a custom monster with a human head", "models"), ("change the script of the door", "scripts"), ("is everything saved?", "checks"), ("use the CEP", "haks"),
                              ("my own race, half dragon", "haks"), ("a tavern built into the cliff", "tilesets"), ("bigger shoulder plates for the knight", "looks"), ("pack it for my players", "players"),
-                             ("take a screenshot of the village", "keep"), ("don't open the browser any more", "keep")):
+                             ("take a screenshot of the village", "keep"), ("don't open the browser any more", "keep"), ("run my module on a server", "server")):
             self.assertEqual(self.box().heard(words), [group] if group else [], words)
 
     def test_answers_open_groups_too(self):
