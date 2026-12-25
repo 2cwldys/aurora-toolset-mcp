@@ -13,6 +13,15 @@ For people and agents who continue this project. Read [How it works](HOW_IT_WORK
   `allowed.opened` before it is used, and every message to a window through `post` or `ours`. Only the user answers the question for another folder:
   never write `permissions.txt` for them.
 
+## Engine and libraries
+This is an MCP engine first. What it knows to make stands on top of it, as libraries. Each new file is one or the other:
+
+- **Engine:** drives the toolset and its windows, reads and writes the game's files, and has backups, permissions, pitfalls, preview and the server with its basic tools. It knows no tavern, no goblin and no robe.
+- **Library:** knowledge of what to make, such as rooms, people, clothes, monsters, tilesets or sounds, with its own words, tables, recipes, guide and tests.
+
+A library uses the engine. The engine never imports a library: let the library register itself, or hand over what is needed as an argument. Some older engine files still break this rule. Don't add
+to them, and take one out where you work on it anyway.
+
 ## Patch notes
 Every update has a numbered note in `patchnotes`, which also goes into the wiki. `runtime\python.exe patchnotes\notes.py new "Short title"` starts the next one and
 links it to the one before. Write it for people who use the tool: what changed, and what it does for them. Commit the note together with the code, or last: GitHub's
