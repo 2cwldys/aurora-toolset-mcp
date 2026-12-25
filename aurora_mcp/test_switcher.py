@@ -442,6 +442,52 @@ class Lists(pages.Follows):
         self.assertLess(len(json.dumps(everything)), 30000)
         self.assertEqual(phone.Phone.everything(types.SimpleNamespace(page=types.SimpleNamespace(folder=self.dir / "nowhere"), folder=away.folder)), (None, []))
 
+    def test_what_the_page_calls_something_is_understood_in_the_chat(self):
+        self.tale()
+        self.list()
+        for key, says in (("talk:mill.dlg", "show me the conversation Ann (mill.dlg)"), ("quest:rats", "the quest Rats in the mill (rats)"), ("person:ann.utc", "the creature Ann (ann.utc)"), ("thing:bell.uti", "the item Bell (bell.uti)"),
+                          ("encounter:wolves.ute", "the encounter Wolves (wolves.ute)"), (f"area:{self.area}", f"the area Old Mill ({self.area})")):
+            kind, row, _, _ = self.hand.rows[key]
+            self.assertEqual(f"{'show me ' * says.startswith('show')}{switcher.called(kind.name, row.code, row.title)}", says)
+            self.assertEqual(self.hand.named(says), [key], says)
+        for words, keys in (("mill.dlg", ["talk:mill.dlg"]), ("Script mill_yes", ["script:mill_yes.nss"]), ("conversation \u201cAnn\u201d.", ["talk:mill.dlg"]), ("quest:rats", ["quest:rats"]), ("shop smithy", ["shop:smith.utm"])):
+            self.assertEqual(self.hand.named(words), keys, words)
+        with mock.patch.object(self.hand, "list", side_effect=AssertionError):  # a wish doesn't wait for a list, and stays a wish
+            self.assertEqual([self.hand.meant(words) for words in ("wolves", "Ann", "a shop with swords", "an old dwarf, angry", "talk")], [""] * 5)
+        self.assertEqual(self.hand.named("person with a red beard"), [])
+
+    def in_the_chat(self, **asked):
+        """What preview answers -> (its text, the scenes that the page shows)"""
+        shown = []
+        self.page.show = lambda scene, how="", **_: shown.append(scene) or (None, "")
+        with mock.patch.multiple(aurora_mcp, hand=self.hand, recipes=self.recipes, page=self.page, session=self.driver, module_haks=lambda: (), wish=None, phone=types.SimpleNamespace(on=False), own_files=self.driver.check.files):
+            try:
+                return aurora_mcp.preview(**asked)[0], shown
+            except aurora_mcp.ToolError as err:
+                return f"ERROR {err}", shown
+
+    def test_preview_shows_what_the_list_has(self):
+        self.tale()
+        text, shown = self.in_the_chat(what="the conversation Ann (mill.dlg)\nmill_yes.nss")  # with no list before it
+        self.assertEqual(text, "Ann, mill_yes: is there already, nothing was made.")
+        self.assertEqual(["read" in self.scene(scene) for scene in shown], [True, True])
+        self.assertIn("ERROR The module has no nobody.dlg. Nothing was made.", self.in_the_chat(what="nobody.dlg")[0])
+        self.mine["mill2.dlg"] = self.mine["mill.dlg"]
+        self.mine["ann2.utc"] = self.mine["ann.utc"]
+        self.list()
+        self.assertIn("ERROR 'creature Ann' can be: person:ann2.utc, person:ann.utc. Say which one.", self.in_the_chat(what="creature Ann")[0])
+
+    def test_an_earlier_preview_is_shown_again_by_its_number(self):
+        on = self.stage()
+        shown = [on.written(title, {"title": title, "state": "preview"}) for title in ("Hut", "Tower", "Gate")]
+        self.recipes.add(1, shown[0], "Hut", [["place", {}]])
+        self.recipes.add(2, shown[2], "Gate", [["place", {}]], scenes=shown[1:])
+        self.recipes.note(2, made=True)
+        self.assertEqual(self.in_the_chat(number=1), ("Preview 1: Hut, once more as it was shown then. Nothing of it is made; after the user's yes make_it(1) makes it.", shown[:1]))
+        self.assertEqual(self.in_the_chat(what="show me preview 2"), ("Preview 2: Gate, once more as it was shown then. It is made since then.", shown[1:]))
+        self.assertEqual(self.in_the_chat(number=7), ("ERROR There is no preview 7. The last one is 2.", []))
+        self.assertEqual(len(self.recipes.all()), 2)  # none of that is a new preview
+
 
 class Asks(pages.Pages):
     """What the page asks goes through both servers"""

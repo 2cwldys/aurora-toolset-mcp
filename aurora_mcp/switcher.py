@@ -7,6 +7,7 @@ What there is to list comes from Kinds. The engine has areas, people, things, an
 import hashlib
 import itertools
 import json
+import re
 import threading
 import time
 from collections import Counter
@@ -110,6 +111,10 @@ def borne(entry):
                 yield code
 
 
+WORDS = {"talk": "conversation", "person": "creature"}  # what a user calls it, if that isn't the name of the kind
+THINGS = {ending: kind for kind, ending in ENDINGS.items() if kind != "creature"}
+
+
 class About:
     """What the list says about a file, read once for each state of it"""
     def __init__(self, path):
@@ -165,6 +170,11 @@ class About:
         if self.fresh:
             stage.keep(self.path, json.dumps(self.used if len(self.known) > 20000 else self.known, ensure_ascii=False), same=False)
             self.fresh = False
+
+
+def called(kind, code, title):
+    """What a user says in the chat to see this row, and what preview understands (Switcher.named). kind: its name"""
+    return f"the {THINGS.get(code[-3:]) or kind if kind == 'thing' else WORDS.get(kind) or kind} {title} ({code})"
 
 
 # ---- what the engine lists ------------------------------------------------------------------------------------------------
@@ -232,6 +242,7 @@ class Switcher:
         self.made, self.shows = {}, {}  # {what it was drawn from: the id of its scene}, {the id of a scene: (key, look)}
         self.numbers, self.trouble, self.skipped, self.drawing = itertools.count(1), "", set(), ""  # drawing: the key of the row whose small picture is in work
         self.about, self.ties = None, None
+        self.lock, self.listed = threading.RLock(), None  # listed: (the stamp that the rows are of, whether that is all of them)
         page.wants, page.pictured = self.wanted, self.pictured
 
     @property
@@ -242,17 +253,43 @@ class Switcher:
     def after(self, driver, haks=lambda: (), wish=None):
         """After a step, and when the page opens. Costs nothing without a page or if nothing is another"""
         self.worked = time.time()
-        if not self.page.runs:
-            return
+        if self.page.runs and self.now(driver, haks, wish):
+            self.ask({"list": True})
+
+    def now(self, driver, haks=lambda: (), wish=None):
+        """Takes the state of the module -> whether it is a new one"""
         module = driver.module if driver and driver.module.exists() else None
         stamp = (str(module), driver.stamp() if module else None, (wish.number, len(wish.steps)) if wish else None, len(self.recipes.all()))
         if stamp == self.stamp:
-            return
+            return False
         files = driver.check.files() if module else {}  # read here and not in the thread: the toolset must never find its file in use
         new = {"module": str(module) if module else "", "files": files, "haks": tuple(haks()) if module else (), "changes": dict(wish.changes) if wish else {}, "tried": dict(wish.files) if wish else {},
                "over": wish.over if wish else "", "number": wish.number if wish else 0, "open": bool(module)}
         self.state, self.stamp = new, stamp
-        self.ask({"list": True})
+        return True
+
+    # ---- what a user calls it ---------------------------------------------------------------------------------------------
+    def meant(self, words):
+        """Whether that can be the name of a row, so that nobody waits for the list because of a wish. -> what is left of it"""
+        said = re.sub(r"^(show me |the )+|[.!?]+$", "", " ".join(re.sub('["\u201c\u201d\u201e]', "", words).split()).lower())
+        kinds = {*WORDS.values(), *THINGS.values(), *(kind.name for kind in self.kinds())}
+        return said if re.search(r"\(\S[^()]*\)$", said) or re.fullmatch(r"[\w-]+\.\w{3}|\w+:\S.*", said) or said.partition(" ")[0] in kinds and " " in said else ""
+
+    def named(self, words):
+        """The keys of the rows that these words name: a file ("mill.dlg"), or as the page says it ("the conversation Ann (mill.dlg)", "sound Crows")"""
+        if not (said := self.meant(words)):
+            return []
+        with self.lock:
+            while self.listed != (self.stamp, True):  # whoever asks for something by its name gets all that there is
+                self.list()
+            rows = [(key, row.code.lower(), row.title.lower(), kind.name) for key, (kind, row, _, _) in self.rows.items()]
+        if exact := [key for key, code, title, kind in rows if said in (key.lower(), code if "." in code else "")]:
+            return exact
+        if in_marks := re.fullmatch(r"(.*?) ?\(([^()]+)\)", said):
+            if hits := [key for key, code, title, _ in rows if in_marks[2] in (code, code.rpartition(".")[0]) and title in in_marks[1]]:
+                return hits
+        word, _, rest = said.partition(" ")
+        return [key for key, code, title, kind in rows if word in (kind, WORDS.get(kind), THINGS.get(code[-3:])) and rest in (title, code, code.rpartition(".")[0])]
 
     def wanted(self, what):
         """What the page asks for"""
@@ -322,7 +359,12 @@ class Switcher:
 
     def list(self):
         """Writes the list for the page, and tells it"""
-        state = self.state = self.state or self.last_time()
+        with self.lock:
+            self.write()
+
+    def write(self):
+        stamp, state = self.stamp, self.state or self.last_time()
+        self.state = self.state or state
         self.folder.mkdir(parents=True, exist_ok=True)
         self.about = self.about or About(self.folder / "about.json")
         files, on = self.files(state), self.on(state)
@@ -353,7 +395,7 @@ class Switcher:
             group = NEWEST if key in fresh else OTHERS if row.where is None else IN_USE if row.where else UNUSED
             out.append([key, tabs.index(kind.tab), row.title, row.said, group, look if look in there else "", 1 if shown else 0, "" if kind.drawable else kind.name, row.code.partition(".")[0] if same[kind.tab, row.title.lower()] > 1 else ""])
         out.sort(key=lambda row: (row[4], -since[row[0]] if row[4] == NEWEST else 0, row[2].lower(), row[0]))
-        self.rows = {row[0]: rows[row[0]] for row in out}
+        self.rows, self.listed = {row[0]: rows[row[0]] for row in out}, (stamp, all_read)
         nones = {kind.tab: kind.none if all_read or kind.name not in reading.PAGE else "Your module is being read for the first time." for kind in reversed(kinds)}
         stage.keep(self.folder / "list.json", json.dumps({
             "module": Path(state["module"]).name, "open": state["open"], "groups": GROUPS, "tabs": [*([tab, nones[tab]] for tab in tabs), ["Previews", "Nothing waits for your yes."]],
@@ -427,6 +469,10 @@ class Switcher:
 
     def scene_of(self, key, gently=None):
         """-> the id of the scene that shows it, a new one only if there is none yet"""
+        with self.lock:  # a tool may want one while the thread draws
+            return self.drawn_of(key, gently)
+
+    def drawn_of(self, key, gently):
         kind, row, look, shown = self.rows[key]
         state = self.state
         mark = self.mark(look, state, shown)
