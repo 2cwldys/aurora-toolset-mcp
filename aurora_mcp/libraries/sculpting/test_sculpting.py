@@ -161,6 +161,7 @@ class Sentences(base.WithToolset):
         with self.assertRaisesRegex(ValueError, "add an x lattice on top of the body"):
             step("cut a diagonal line from front-left to back-right on top of the body", "body")
         self.has("make the body rough by 2 cm", ["body"], do="rough", much=0.02)
+        self.has("tilt the body slightly to the right", ["body"], do="turn", piece="body", turn=[0, 8, 0])
         for line in ("add cracks to the body, stone", "add some deep scratches on the body", "make the body cracked", "cut a crack into the front of the body"):  # it read "body" as the box to add
             self.has(line, ["body"], do="rough", piece="body")
         for line, over in (("add moss to the body", "mossy"), ("add some rust on the body", "rusty"), ("make the body snowy", "snowy")):

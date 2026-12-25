@@ -514,6 +514,8 @@ def moved_step(text):
 
 
 def turned_step(text):
+    if not re.search(r"\d", text.text):  # "tilt it slightly to the right" was refused
+        text.text = re.sub(r"\b(?:slightly|a (?:little|bit)|gently)\b", "8 degrees", text.text)
     turn = turn_in(text, True)
     if not turn:
         raise ValueError("say how far: turn the lid 20 degrees, or: tilt the lid 20 degrees to the back")
