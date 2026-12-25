@@ -11,6 +11,12 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 114 | 2026-12-25 | [People are a library](0114-people-are-a-library.md) |
+| 113 | 2026-12-25 | [What people do is a library](0113-what-people-do-is-a-library.md) |
+| 112 | 2026-12-25 | [The local agent reads whole texts](0112-the-local-agent-reads-whole-texts.md) |
+| 111 | 2026-12-25 | [The local agent and the save question](0111-the-local-agent-and-the-save-question.md) |
+| 110 | 2026-12-25 | [The local agent looks at its work](0110-the-local-agent-looks-at-its-work.md) |
+| 109 | 2026-12-25 | [An area through a player's eyes](0109-an-area-through-a-player-s-eyes.md) |
 | 108 | 2026-12-25 | [Village houses have doors](0108-village-houses-have-doors.md) |
 | 107 | 2026-12-25 | [A tavern is found by that word](0107-a-tavern-is-found-by-that-word.md) |
 | 106 | 2026-12-25 | [Six houses are six different ones](0106-six-houses-are-six-different-ones.md) |
