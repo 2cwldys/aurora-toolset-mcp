@@ -192,6 +192,10 @@ class Pieces(unittest.TestCase):
         files, blueprints, said, things = bench.make(("", SET))
         self.assertEqual({one.piece for one in armory.those_of(bench.own, bench.opened)}, set(armory.WORN))
         self.assertIn("full Frostguard set", said)
+        for one in things:  # the server sends them as JPEG, which has no clear parts
+            if one.picture:
+                one.picture.save(io.BytesIO(), "JPEG")
+        self.assertEqual(sum(bool(one.picture) for one in things), 2)
         self.assertEqual([(one.line, one.title) for one in things if one.line >= 0], [(0, "Frostguard Plate")])
         self.assertEqual([one.title for one in things[-3:]], ["Frostguard Longsword", "Frostguard Shield", "Frostguard Cloak"])
         self.assertTrue(armory.claims("Frostguard Helmet", "a red plume", bench.own) and armory.claims("the Frostguard set", "black instead", bench.own))

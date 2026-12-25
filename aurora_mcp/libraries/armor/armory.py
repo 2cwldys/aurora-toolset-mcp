@@ -5,10 +5,12 @@ import re
 from typing import NamedTuple
 
 from nwn import gff
+from PIL import Image
 
 import armorforms as forms
 import colors
 import dyelayers
+import glb
 import hakbox
 import modelbox
 import shells
@@ -312,7 +314,16 @@ class Made(NamedTuple):
     files: dict  # for the hak
     blueprint: dict  # {file: bytes}
     slot: str
-    icon: object = None  # a picture
+    look: object = None  # a picture for the answer
+
+
+def shown(parts, icon, size=(230, 400)):
+    """A picture from the front and from behind, with the icon"""
+    page = Image.new("RGB", (size[0] * 2 + icon.width + 20, size[1]), "#343a48")
+    for n, turn in enumerate((-25, 155)):
+        page.paste(glb.draw(parts, size, glb.angle(turn, 6), back="#343a48").convert("RGB"), (n * size[0], 0))
+    page.paste(icon.convert("RGB"), (size[0] * 2 + 10, 10), icon if icon.mode == "RGBA" else None)
+    return page
 
 
 FIGURES = {"man": "pmh0", "woman": "pfh0"}  # the bodies the pieces are built around; modelbox.armor fits them to all others
@@ -329,7 +340,7 @@ def armor(order, code, title, hak, haks=(), tables=None, over=None, was=None, al
     base = over or ("nw_aarcl004" if order.ac > 3 else "nw_cloth022")
     files, said, seen, icon = modelbox.armor(code, title, suits["man"], hak, haks, 0 if parts and "chest" not in parts else order.ac, suits["woman"], numbers_of(order), base, about, tables, False, was, also)
     blueprint = {name: files.pop(name) for name in [n for n in files if n.endswith(".uti")]}
-    return Made(code, title, told(order, layers) + (f", on the pieces of {base}" if parts else ""), files, blueprint, "chest", icon)
+    return Made(code, title, told(order, layers) + (f", on the pieces of {base}" if parts else ""), files, blueprint, "chest", shown(seen, icon))
 
 
 def told(order, layers=None):
@@ -353,7 +364,7 @@ def helmet(order, code, title, hak, haks=(), table=None, was=None, also=(), abou
     whole, _ = shells.packed(forms.helmet(order.look, order.helm, order.helm_more))
     files, said, seen, icon = modelbox.item(code, title, [whole.moved(modelbox.FACING, modelbox.FACING)], "helmet", hak, haks, None, None, about, numbers_of(order), table, False, was, also)
     blueprint = {name: files.pop(name) for name in [n for n in files if n.endswith(".uti")]}
-    return Made(code, title, f"a closed helmet, {order.helm}{''.join(' with ' + m for m in order.helm_more)}", files, blueprint, "head", icon)
+    return Made(code, title, f"a closed helmet, {order.helm}{''.join(' with ' + m for m in order.helm_more)}", files, blueprint, "head", shown(seen, icon, (170, 200)))
 
 
 def small(order, what, code, title, hak, haks=(), table=None, was=None, also=(), about=None):
@@ -369,7 +380,7 @@ def small(order, what, code, title, hak, haks=(), table=None, was=None, also=(),
             p.faces = [(a, c, b) for a, b, c in p.faces]
     files, said, seen, icon = modelbox.item(code, title, parts, what, hak, haks, None, {"boots": (-60, 15), "gloves": (-20, 10), "belt": (0, 18), "ring": (-25, 25)}[what], about, None, table, False, was, also)
     blueprint = {name: files.pop(name) for name in [n for n in files if n.endswith(".uti")]}
-    return Made(code, title, what, files, blueprint, {"boots": "boots", "gloves": "arms", "belt": "belt", "ring": "left ring"}[what], icon)
+    return Made(code, title, what, files, blueprint, {"boots": "boots", "gloves": "arms", "belt": "belt", "ring": "left ring"}[what])
 
 
 def held(order):
@@ -528,7 +539,7 @@ def made(rows, tools):
                 fields.update(look | dyed)
             fields["Comment"] = note
             blueprints[name] = tools.packed(fields, b"UTI ")
-        things.append(Thing(line, code, title, not old, f"{'Changed' if old else 'Made'} {title!r}, blueprint {code}: {done.said}.{unused}", done.icon, hint=again(title)))
+        things.append(Thing(line, code, title, not old, f"{'Changed' if old else 'Made'} {title!r}, blueprint {code}: {done.said}.{unused}", done.look, hint=again(title)))
 
     for n, (name, sentence) in enumerate(rows):
         name, clean = " ".join(name.split()), " ".join(sentence.split()).replace(" | ", ", ")
