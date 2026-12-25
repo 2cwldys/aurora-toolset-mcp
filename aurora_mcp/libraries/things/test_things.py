@@ -135,7 +135,7 @@ class Things(base.WithToolset):
             self.assertEqual([many for *_, many in made[0].told], [1, 4, 1, 1])
         for sentence, many, rest in (("two oak barrels", 2, "oak barrels"), ("make 12 chairs of dark wood", 12, "chairs of dark wood"), ("a three legged stool", 1, None), ("three-legged stool", 1, None), ("2 m wide box", 1, None),
                                      ("three candles on a table", 1, None), ("a pair of stone statues", 2, "stone statues"), ("a pair of boots", 1, None), ("some hay", 1, None), ("some crates with iron bands", 3, "crates with iron bands"),
-                                     ("two handed greatsword", 1, None), ("a black box", 1, None), ("4 poster bed", 1, None), ("a dozen barrels", 12, "barrels")):
+                                     ("two handed greatsword", 1, None), ("a black box", 1, None), ("4 poster bed", 1, None), ("a dozen barrels", 12, "barrels"), ("fifteen old barrels", 15, "old barrels")):
             self.assertEqual(naming.how_many(sentence, maker.spread), (many, rest or sentence))
 
     def test_a_picture_is_only_drawn_if_somebody_sees_it(self):

@@ -93,6 +93,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A tag that was removed comes back** (`phonetags.py`): the store of the page says all its tags with every message. What was read once is remembered and skipped, unless it is different.
 
 ## People and their things
+- **"Fifteen soldiers" became a single one** (`naming.py`, `people.py`): numbers in words ended at ten or twelve, and an unknown one was taken for a part of the name. They go to twenty now; people of one
+  sentence are twelve at most. Tests: `test_numbers_in_words_go_to_twenty`, `test_things.py`.
 - **Who sleeps in one room and works in another only sleeps** (`doing.py`): what counts most was taken, and the other room forgotten. With two places it is meant for the night and for the day.
 - **"Four cooks in the kitchen" are one person called Four, who cooks** (`doing.py`): the same word is what they are and what one of them does. Of several nobody says it with an s at its end.
 - **A kobold with a torch can't be made** (`jobs.py`): its blueprint holds a crossbow, and that needs both hands. What was asked for stays, what came by itself goes, and the answer tells it.

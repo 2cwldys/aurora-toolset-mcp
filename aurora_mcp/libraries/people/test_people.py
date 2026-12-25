@@ -20,6 +20,11 @@ import worlds  # noqa: E402
 from test_harness import as_gff, struct  # noqa: E402
 
 
+class Numbers(unittest.TestCase):
+    def test_numbers_in_words_go_to_twenty(self):
+        self.assertEqual([people.number_in(f"{many} soldiers") for many in ("nine", "twelve", "fifteen", "twenty", "a dozen")], [(9, "soldiers")] + [(12, "soldiers")] * 4)  # twelve of one sentence at most
+
+
 class People(base.WithToolset):
     def test_red_eyes_are_no_beholder(self):
         read = people.Reader([], [{"path": ["Monsters", "Aberrations", name], "resref": "x"} for name in ("Gorm, the All-Seeing Eye", "Troll Chieftain")], {})
