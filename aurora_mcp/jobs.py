@@ -19,6 +19,7 @@ import content
 import creatures
 import dialogs
 import faces
+import footprint
 import furniture
 import gameplay
 import hakbox
@@ -2114,10 +2115,6 @@ class Jobs:
                     break
             raise
         self.do("button", text="OK")
-        while window == "TdlgCreatureEdit" and (asked := self.drv.question()) and re.search(r"(?s)assigned .*spells|spells assigned|maximum of \d+ .*spells", asked[1]) and "Yes" in asked[2]:  # what the wizard chose itself, or what a creature of the game has
-            self.do("button", text="Yes")
-            if "too low" in asked[1]:
-                self.notes.append(asked[1].split(" Do you wish")[0].strip())
         self.waiting()
         if save:
             self.saved()
@@ -2179,9 +2176,10 @@ class Jobs:
             raise RuntimeError(f"The palette doesn't show {', '.join(lost)}")
         return sorted(missing)
 
-    def imported(self, files, folder, replace=True, first=None):
+    def imported(self, files, folder, replace=True, first=None, ours=True):
         """Brings blueprints or a whole area into the module through the toolset's own import, in place of those with the same name, or leaving those as they are.
-        It reads all blueprints of the haks anew then, too. first: what is to be done before it is saved"""
+        It reads all blueprints of the haks anew then, too. first: what is to be done before it is saved. ours: False for what others made, which gets no line of ours"""
+        files = footprint.marked(files) if replace and ours else files
         folder.mkdir(parents=True, exist_ok=True)
         file = folder / "blueprints.erf"
         with file.open("wb") as handle, erf.Writer(handle, FileMagic(b"ERF ")) as out:
@@ -2344,7 +2342,9 @@ class Jobs:
         for area in [name[:-4] for name, data in plan.drv.check.files().items() if name.endswith(".git") and before.get(name) != data]:
             locked += [line for finish in FINISHES for line in finish(plan, area, before)]
         after = plan.drv.check.files()
-        changed = {name: data for name, data in after.items() if before.get(name) != data}
+        changed = {name: data for name, data in after.items() if not footprint.same(before.get(name), data)}
+        after |= footprint.marked(changed | {f"{name[:-4]}.are": after[f"{name[:-4]}.are"] for name in changed if name.endswith(".git") and f"{name[:-4]}.are" in after}, again=True)
+        changed = {name: after[name] for name in changed}
         scripts = {name: changed.pop(name) for name in [*changed] if name[-4:] in (".nss", ".ncs")}  # the import knows only blueprints and areas
         areas = list(dict.fromkeys(name[:-4] for name in changed if name[-4:] in (".are", ".git")))
         files = {name: data for name, data in changed.items() if name[-4:] not in (".are", ".git", ".gic")}
@@ -2622,8 +2622,6 @@ class Jobs:
         self.do("field", id="rbBothWays", value="true")
         self.do("choose", path=[to_tag])
         self.do("button", text="OK")
-        if (asked := self.drv.question()) and "requires that the current area be saved" in asked[1]:
-            self.do("button", text="Yes")
         self.waiting()
         self.do("button", text="OK")
         self.waiting()

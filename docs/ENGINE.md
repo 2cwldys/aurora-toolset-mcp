@@ -76,12 +76,13 @@ Then it stands in the one line for this computer and keeps to the user's `limits
 | `bench.stage_for(files=None, own=None)` | Draws for `preview`: `creature`, `placeable`, `area`, `effect`, `together`, see `scenes.py` |
 | `bench.seen_people(who, name, hak)` | People from sentences, as they would look: `([pieces for the scene], [what to say])` |
 | `bench.played(title, rows, wait=0)` | Lets the user listen to sounds on the page and take one |
-| `bench.made_for(hak, own=None, tables=None)` | All that is needed to make an item for that hak: `hak`, `haks`, `own`, `table(name)`, `find(file)`, `opened(blueprint)`, `packed(fields, kind)`, a free `code(title, taken)`, `others([(name, sentence)])` for what the rest of the program makes in the same step, `folder`, `trying` for a preview, and what `make_thing` was given besides the sentence: `parts`, and `look` with size, material, pattern, trim, use, solid |
+| `bench.made_for(hak, own=None, tables=None)` | All that is needed to make an item for that hak: `hak`, `haks`, `own`, `table(name)`, `find(file)`, `also` (what the same step has made for the hak already: `{file: bytes}`, whose numbers are taken), `opened(blueprint)`, `packed(fields, kind)`, a free `code(title, taken)`, `others([(name, sentence)])` for what the rest of the program makes in the same step, `folder`, `trying` for a preview, and what `make_thing` was given besides the sentence: `parts`, and `look` with size, material, pattern, trim, use, solid |
 | `bench.picture(image)` | A picture for the answer of a tool, beside its text: `[text, bench.picture(image)]` |
 | `bench.tileset_by(name)` | A tileset by its code or by the name people see |
 | `bench.into_hak(hak, files, said)` | Writes `{name: bytes}` into the user's own hak without opening the module anew, and says what comes next |
 | `bench.after_hak(path)` | What to say after a hak was written: whether the module uses it, and what to do next |
 | `bench.only_tried()` | `with bench.only_tried() as files:` a tool that is called in it writes nothing. What it would write is in `files`. For `sees` |
+| `bench.seen_in_hak(tool, **values)` | All that `sees` needs for a tool that writes one new thing into a hak and has `code` and `name` among its values |
 | `bench.data` | The folder for what a library keeps on this computer. Make one of your own in it: `bench.data / "lanterns"` |
 
 ## Hooks: where a library hangs itself up
@@ -124,11 +125,13 @@ Import these files by their name, as any other.
 | `paintbox.py` | Pictures from words: materials and patterns with light, shadow and wear. `stuff("old oak")`, `painted(...)`, `is_look(words)` |
 | `wardrobe.py`, `gear.py` | What the game's items are, which slot and colors they have, and how its weapons are painted |
 | `modelbox.py` | From a .glb to a placeable, an item, an armor, repaired and with its blueprint |
+| `skeletons.py` | The bodies of the game's creatures: `found(table, "Troll")`, `looks(table)`, `skeleton(model)` with its bones, `study(...)` tells its movements |
 | `moves.py`, `moving.py` | Movements of a model, and what moves in a placeable |
 | `gamesounds.py` | The game's sounds, and what a creature or a thing sounds like |
 | `allowed.py` | `file(text)`: a file that a user named, if the agent may open it. Nothing is opened past it |
 | `online.py` | `fetch(url, most, what="oil")`: the only way online. It asks the permission and the `hosts` of that `Net` |
 | `settings.py` | `of(name)`: what the user chose |
+| `footprint.py` | `same(one, other)`: whether two files differ in more than the line that says which version made them. The engine writes that line, with the name and version of your library. Never write one yourself |
 
 ## Something is missing
 - Look first whether a hook above fits. There is never a second one for the same thing.

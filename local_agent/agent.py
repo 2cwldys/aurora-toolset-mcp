@@ -31,6 +31,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent / "aurora_mcp")]
 import engine
 import inbox
+import popup
 from calls import FORM, MARK, REFUSED, REMINDER, read
 from engine import Problem
 from talks import Talks
@@ -51,12 +52,13 @@ SLOW = 4               # seconds for one answer: a model slower than this waits 
 TRIES = 6              # for one step the model writes so that nobody can read it, each time a little more freely
 # These do a whole job and say what became of it. A picture of the toolset after that tells nothing new, and costs a second or two
 WHOLE_JOBS = {"open_module", "new_area", "furnish", "place", "set_properties", "link_areas", "shape_terrain", "edit_blueprint", "write_conversation", "make_script", "make_thing", "make_person",
-              "make_it", "save_module", "change_armor", "make_placeable", "make_item", "make_armor", "make_monster",
+              "make_it", "save_module", "change_armor", "make_placeable", "make_item", "make_armor",
               "change_script", "write_script", "add_haks", "make_hak", "change_2da", "merge_2da", "make_release", "update_original"}
 YES = re.compile(r"\b(yes|yep|yeah|yup|sure|ok|okay|perfect|great|good|nice|exactly|go ahead|go for it|(?:do|make|build|take|keep|use) (?:it|this|that|them)|(?:like|love) (?:it|this|that|them))\b", re.I)
 BUT = re.compile(r"\b(no|not|nope|don'?t|instead|but|except|rather|change|different|wait|stop|less|more|without|first|\w+er)\b|\?", re.I)  # with one of these it is no plain yes
 UNASKED = "NOTHING WAS MADE YET."  # so the server begins if nobody said yes to a preview
 ASKS = re.compile(r"^\W*(?:what|which|who|where|why|when|how|is|are|was|were|does|did|do you)\b", re.I)  # a question, and no wish
+TRIED = 3              # so often a job is begun again by itself after a question of the toolset cut it off
 NUDGES, HARD = 2, 2    # so often it is told to go on. So many failures of a tool in a row, and it hears all about the tool
 TAGS = re.compile(r"\b(?:tag|flag)(?:s|ged)?\b|#\d", re.I)
 FAST = re.compile(r"\b(fast mode|fast-mode|autopilot|auto pilot|quickly|as fast as|as quick(ly)? as|asap)\b", re.I)
@@ -218,6 +220,17 @@ class Model:
             raise Problem(f"{self.name} can't use tools. Choose a model with 'tools' on ollama.com.")
         self.sees = not able or "vision" in able
         self.can_think = "thinking" in able
+
+    def choose(self, question, choices, picture=None):
+        """One of these, to a small question of its own, apart from the long talk -> (the choice, or what else it wrote, why)"""
+        said = self.ask("/api/chat", {**self.question([{"role": "user", "content": question, **({"images": [picture]} if picture and self.sees else {})}], [], temperature=0, num_predict=200), "stream": False, **({"think": False} if self.can_think else {}),
+                        "format": {"type": "object", "properties": {"why": {"type": "string", "maxLength": 160}, "button": {"type": "string", "enum": list(choices)}}, "required": ["why", "button"]}}, 120)
+        text = str((said.get("message") or {}).get("content") or "")
+        try:
+            told = json.loads(text)
+            return str(told["button"]), " ".join(str(told.get("why") or "").split())
+        except (ValueError, KeyError, TypeError):
+            return text.strip(), ""
 
     def question(self, messages, tools, **options):
         return {"model": self.name, "messages": messages, "tools": tools, "stream": True, "keep_alive": self.stay,
@@ -395,7 +408,7 @@ class Agent:
         self.box = Toolbox(tools)
         self.names = self.box.names
         self.since = []  # what the user said since the last preview: only their own yes makes it
-        self.busy = False
+        self.busy, self.asks = False, None  # asks: a question of the toolset that is still open
         self.new()
 
     @property
@@ -517,6 +530,55 @@ class Agent:
         self.box.read(name, args, text)
         return text, [] if fine and (name in WHOLE_JOBS or name in self.box.whole) and not args.get("plan_only") else [c.data for c in answer.content if c.type == "image"], fine
 
+    async def settled(self, name, args, wish):
+        """A call. If the toolset asks something in the middle of it, nothing else runs before that is answered: the model chooses a button in a small question of its own, and the program
+        presses it and lets the job go on. Small models repeated the job at such a window, until they gave up"""
+        text, pictures, fine = await self.call(name, args)
+        told, first, tries, job = [], text, 0, True  # job: text is the answer of the call itself, not that of a button
+        while (window := popup.read(text)) and len(told) < popup.MOST:
+            button, why = await self.button_for(window, in_words(name, args if isinstance(args, dict) else {}, self.box.doing), wish, pictures)
+            self.screen.note(f"  The toolset asks: {window.words[:200]}\n  {button}" + (f": {why}" if why else ""))
+            told.append(f"The toolset asked: {window.words[:300]!r} and got {button!r}" + (f" ({why})" if why else ""))
+            cut_off = popup.CUT_OFF.search(text[:text.find("A WINDOW IS WAITING")]) if job else cut_off
+            text, pictures, fine = await self.call("press_button", {"text": button})
+            job = False
+            if cut_off and not popup.read(text) and name != "press_button" and len(window.buttons) > 1 and tries < TRIED:  # a mere message says why it doesn't work: that is for the model
+                tries, job = tries + 1, True
+                text, pictures, fine = await self.call(name, args)
+        self.asks = popup.read(text)
+        if not told:
+            return text, pictures, fine
+        if tries and not job:  # it came to that question each time
+            text, fine = f"{name} is NOT finished, it comes to such a question each time. Do that part another way, or leave it out.\n{text}", False
+        before = "" if tries or name == "press_button" else f"{first[:first.find('A WINDOW IS WAITING')].strip()}\n"
+        return f"({'. '.join(told)}.{' Then the same call was made once more.' if tries else ''} Nothing of it is left to answer.)\n{before}{text}", pictures, fine
+
+    async def button_for(self, window, doing, wish, pictures=()):
+        """-> (the button to press, why). What could delete or overwrite something is for the user to say, and if nobody is there, the careful one is taken"""
+        if len(window.buttons) == 1:
+            return window.buttons[0], ""
+        choice, why = "", ""
+        for _ in range(2):
+            with contextlib.suppress(Problem):
+                said, why = await asyncio.to_thread(self.model.choose, window.question(doing, wish), window.buttons, next(iter(pictures), None))
+                if choice := window.named(said):
+                    break
+        if not choice:
+            return window.careful, "nothing is lost that way"
+        if window.loses and choice != window.careful and not await self.confirm(f"The toolset asks: {window.words} Shall I press {choice!r}?"):
+            return window.careful, "nobody said that this may be lost"
+        return choice, why
+
+    async def nothing_asked(self):
+        """At the end of a wish, also after a stop, no question of the toolset stays open: nothing else could be done behind it"""
+        async def call(name, args):
+            answer = await self.client.call_tool(name, args)
+            return "\n".join(c.text for c in answer.content if c.type == "text")
+        seconds, self.asks = 1 if self.asks is True else 15, None  # after a stop nobody waits for a tool that is still at work: the next call meets the question, and it is answered then
+        with contextlib.suppress(Exception):  # the panic key halts the server, too
+            for one in await asyncio.wait_for(popup.let_go(call), seconds):
+                self.screen.note(f"  The toolset still asked {one}")
+
     async def explained(self, name):
         """All that the server knows about a tool, for a model that fails with it again and again"""
         with contextlib.suppress(Exception):
@@ -577,6 +639,7 @@ class Agent:
             await self._work()
         except Stopped:
             self.close_calls()
+            self.asks = True  # perhaps: the call that was stopped may have come to a question
             self.messages.append({"role": "user", "content": "(I stopped you here.)"})
             self.screen.trouble("Stopped. Tell me how to go on.")
         except Problem:
@@ -584,6 +647,8 @@ class Agent:
             raise
         finally:
             self.fast_next = False
+            if self.asks:
+                await self.nothing_asked()
             await self.set_fast(False)  # it is for one request only
             self.talks.save(self.messages[1:])
             self.screen.status()
@@ -680,7 +745,7 @@ class Agent:
                 if len(before := job.in_vain.get(json.dumps([name, args]), ())) > 1:  # small models try the same thing again and again, and in the end nothing more gets done
                     text, new, fine = before[-1], [], False
                 else:
-                    text, new, fine = await self.until_stopped(self.call(name, args))
+                    text, new, fine = await self.until_stopped(self.settled(name, args, " | ".join(job.wishes)))
                 pictures += new
                 if self.stop.is_set():
                     raise Stopped

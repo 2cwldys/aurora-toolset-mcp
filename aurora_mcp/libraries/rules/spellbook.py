@@ -2,7 +2,6 @@
 all that the game needs: the row in spells.2da, the ones for scrolls, wands and potions, the text the player reads, icons, a scroll, and the script, put together from building blocks
 and written so that people can read it. How it looks and sounds is in spellfx.py."""
 import dataclasses
-import io
 import re
 from typing import NamedTuple
 
@@ -13,7 +12,7 @@ import modelbox
 import palette
 import spellfx
 from levels import Rules
-from module_check import packed
+from module_check import load_gff, packed
 from spellparts import ABILITIES, CURES, DAMAGE, DEALS, DOES, FINE, GONE, KINDS_OF_DAMAGE, LIKE, RANGES, SCHOOLS, SIZES, SKILLS, STAYS, UNITS, WAYS, apart
 
 MARK = "make_rule: "  # stands in the script of a spell made here, before its sentence
@@ -1094,7 +1093,7 @@ def on_items(spell, row, tables, talk, text, fx, fresh):
     like = fx.find("nw_it_sparscr309.uti")
     if not like:
         return {}
-    fields, kind = gff.read(io.BytesIO(like))
+    fields, kind = load_gff(like)
     classes, sure = {"Bard": (1,), "Cleric": (2,), "Druid": (3,), "Paladin": (6,), "Ranger": (7,), "Wiz_Sorc": (9, 10)}, []
     for column in spell.levels:
         sure += classes.get(column, ())
@@ -1138,7 +1137,7 @@ def known_by(lines, haks=()):
 def taught(fields, spells, haks=(), uses=2):
     """Writes spells into the fields of a creature: among those it has memorized or knows, else as something it can do some times a day -> [what to say]"""
     rules, said, new = Rules(haks), [], {}
-    rows = rules.rows("spells")
+    rows = rules.rows("spells") if spells else ()  # without the game there are neither
     for number, name in spells:
         for k, one in enumerate(fields.get("ClassList", [])):
             n, level = int(one["Class"]), int(one["ClassLevel"])

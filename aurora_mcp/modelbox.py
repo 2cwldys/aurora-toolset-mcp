@@ -17,6 +17,7 @@ import gamesounds
 import glb
 import hakbox
 import mender
+from module_check import load_gff
 from terrain import found_file
 from tilebook import base as game
 from gamemodels import meshes
@@ -708,7 +709,7 @@ def item(code, title, path, base, hak, haks=(), height=None, view=None, about=No
     names, exists = {*taken(hak, haks), *also}, None
     mine = hakbox.hak_path(hak)
     if was or f"{code}.uti" in hakbox.files_of(mine, missing=()):
-        before = was or gff.read(io.BytesIO(hakbox.contents(mine)[f"{code}.uti"]))[0]
+        before = was or load_gff(hakbox.contents(mine)[f"{code}.uti"])[0]
         exists = before["ModelPart1"] if before["BaseItem"] == row else None
     letters = ("_b", "_m", "_t") if made_as == 2 else ("",)
     free = lambda n: not any(f"{pre}{kind}{part}_{n:03}.{end}" in names for part in letters for pre in ("", "i") for end in ("mdl", "tga", "dds", "plt"))
@@ -851,7 +852,7 @@ def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=
     names, mine = {*taken(hak, haks), *also}, hakbox.hak_path(hak)
     read = tables or (lambda name: hakbox.read_table(name, haks)[0])
     lists = {part: read(f"parts_{BODY[part][1]}") for part in suits["m"]}
-    before = was or gff.read(io.BytesIO(hakbox.contents(mine)[f"{code}.uti"]))[0] if was or f"{code}.uti" in hakbox.files_of(mine, missing=()) else {}
+    before = was or load_gff(hakbox.contents(mine)[f"{code}.uti"])[0] if was or f"{code}.uti" in hakbox.files_of(mine, missing=()) else {}
     number = next((before[f"ArmorPart_{BODY[p][2]}"] for p in suits["m"] if (was or f"{code}.uti" in names) and f"pmh0_{p}{before.get('ArmorPart_' + BODY[p][2], 0):03}.mdl"
                    in hakbox.files_of(mine, missing=())), None)
     number = number or next((n for n in range(180, 0, -1) if not any(f"{body}_{p}{n:03}.mdl" in names for p in suits["m"] for body in BODIES)), None)
@@ -860,9 +861,9 @@ def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=
     files, values, seen, dyes, many, sheets = {}, {}, [], False, 0, {}
     ready = isinstance(path, dict)
 
-    def kept(name, picture):  # the same picture for left and right, or for men and women, is there once
+    def kept(name, picture):  # the same picture for left and right is there once. Not a .plt: the toolset and the game dye only one with the name of its own part, and any other looks like silver
         (file, data), = picture.items()
-        return sheets.setdefault((file[-4:], data), name) if ready else name
+        return sheets.setdefault((file[-4:], data), name) if ready and not file.endswith(".plt") else name
     for part in suits["m"]:
         for sex, own in (("m", "pmh0"), ("f", "pfh0" if female else "pmh0")):
             sheet_name = f"p{sex}h0_{part}{number:03}"  # men and women each look for their own

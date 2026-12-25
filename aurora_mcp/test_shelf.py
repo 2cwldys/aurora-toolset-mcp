@@ -196,6 +196,28 @@ class Server(unittest.TestCase):
             crafted = aurora_mcp.crafted(["a snail shell"], "", "h")
             self.assertEqual(([one.code for one in crafted.things], crafted.of[0].code), (["zz_shell"], "zz_shell"))
 
+    def test_things_of_one_step_have_names_of_their_own(self):
+        with mock.patch.object(aurora_mcp, "module_haks", list):
+            tools, taken = shelf.bench.made_for("no_such_hak", {"ice_boots.uti": b""}), {}
+            for title in ("Ice Plate", "Ice Boots", "Ice Plate", "Frostguard Plate"):
+                taken[f"{tools.code(title, taken)}.uti"] = b""
+        self.assertEqual([*taken], ["ice_plate.uti", "ice_boots2.uti", "ice_plate2.uti", "plate.uti"])
+
+    def test_the_second_of_one_step_sees_what_the_first_got(self):
+        """Or two suits of armor for two people take the same number, and both wear half of each"""
+        one, seen = aurora_mcp.people.Person("bob", "Bob", "base", {}, [], 1, [], []), []
+
+        def before(person, gift, old, tools):
+            table = tools.table("tails")
+            seen.append((len(table.rows), sorted(tools.also)))
+            aurora_mcp.hakbox.change_table(table, [{"row": "new", "set": {"LABEL": gift}}])
+            return person, {f"{gift}.mdl": b"m", "tails.2da": table.data()}, {}, []
+        first = lambda *_: aurora_mcp.hakbox.Table(b"2DA V2.0\n\nLABEL\n0 none\n")
+        with mock.patch.object(shelf, "GIVERS", [shelf.Giver(None, None, None, None, before)]), mock.patch.object(aurora_mcp, "own_files", dict), mock.patch.object(aurora_mcp, "module_haks", list), mock.patch.object(aurora_mcp, "table_for", first):
+            _, files, _ = aurora_mcp.prepared([one, one], [("long",), ("short",)], {}, "h")
+        self.assertEqual(seen, [(1, []), (2, ["long.mdl", "tails.2da"])])
+        self.assertEqual([row[0] for row in aurora_mcp.hakbox.Table(files["tails.2da"]).rows], ["none", "long", "short"])
+
     def test_a_library_helps_before_somebody_is_made(self):
         one = aurora_mcp.people.Person("bob", "Bob", "base", {"Skin": "red"}, [], 1, [], [])
         there = one._replace(code="ann", base="", ready=True)

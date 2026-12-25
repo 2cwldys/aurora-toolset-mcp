@@ -36,6 +36,7 @@ import hakbox
 import newmodule
 import palette
 import plans
+import popup
 import wardrobe
 from engine import Problem
 from leftovers import Leftovers
@@ -368,6 +369,10 @@ class Typist(agent.Terminal):
         said = ""
         for _ in range(4 if self.server else 0):
             try:
+                async def call(name, args):
+                    return " ".join(one.text for one in (await self.server.call_tool(name, args)).content if one.type == "text")
+                for one in await asyncio.wait_for(popup.let_go(call), 60):  # or it can't be closed
+                    self.write(still_asked=one)
                 answer = await asyncio.wait_for(self.server.call_tool("close_toolset", {"keep_changes": True}), 90)
                 said = " ".join(one.text for one in answer.content if one.type == "text")
                 if not answer.is_error or "No module is open" in said:

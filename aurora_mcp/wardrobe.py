@@ -321,7 +321,7 @@ def copied(resref, code, title, changes, files=None, haks=(), instead=None):
     """The file of an item, a .uti, as a copy of another with some fields changed. instead: {(property, subtype): (property, subtype, value)} for its magic"""
     from nwn import gff
     from nwn.types import Gender, GenderedLanguage, Language
-    fields, kind = gff.read(io.BytesIO((files or {}).get(f"{resref}.uti") or found_file(f"{resref}.uti", haks)[0]))
+    fields, kind = load_gff((files or {}).get(f"{resref}.uti") or found_file(f"{resref}.uti", haks)[0])
     for name, value in changes.items():
         fields[name] = gff.Byte(value)
         if f"x{name}" in fields:  # the same once more, for numbers over 255

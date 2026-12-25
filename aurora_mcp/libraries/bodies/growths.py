@@ -115,17 +115,18 @@ def paint_of(words, plain):
 # ---- making ------------------------------------------------------------------------------------------------------------------
 class Shelf:
     """What the user's hak has already, and what comes to it. tables: gives a table as the module will have it; find: the bytes of a file of the module's haks or the game"""
-    def __init__(self, hak, tables, find, folder):
+    def __init__(self, hak, tables, find, folder, also=None):
         path = hakbox.hak_path(hak)
         self.there = {name.lower() for name in hakbox.files_of(path, missing=())}
         self.contents = hakbox.contents(path) if self.there else {}
+        self.also = {} if also is None else also  # of others in the same step
         self.tables, self.find, self.folder, self.files, self.rows = tables, find, Path(folder), {}, {}
 
     def has(self, file):
-        return file in self.there or file in self.files
+        return file in self.there or file in self.files or file in self.also
 
     def get(self, file):
-        return self.files.get(file) or self.contents.get(file) or self.find(file)
+        return self.files.get(file) or self.also.get(file) or self.contents.get(file) or self.find(file)
 
     def model(self, name):  # as stage.moves_of asks for them
         if (data := self.get(f"{name.lower()}.mdl")) is None:

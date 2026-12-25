@@ -1,5 +1,6 @@
 """What a wish names and the saved area doesn't have. The words come from what is there: the trades and races of people.py, the pieces of furniture.py, and
 the names in the palettes, the module's own ones too. It reads the saved files, and changes nothing."""
+import math
 import re
 import furniture, jobs, palette, people
 from creatures import called
@@ -7,6 +8,9 @@ from module_check import load_gff
 
 NOT = re.compile(r"\b(?:without|instead of|except|remove|delete|get rid of|take away|no|not|don't|never|hears?|hearing|sounds?|noises?)\b[^,.;]*", re.I)  # what they do not want, or only want to hear
 NAMED = re.compile(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']*'(?!\w)|\b(?:called|named)\s+(?:[Tt]he\s+)?(?:[A-Z][\w'’]*\s*)+")  # The Rusty Anchor has no anchor
+FULL = re.compile(r"\b(?:filled|full|crowded|packed|bustling|busy|teeming|swarming|thronged|overcrowded)\b(?P<who>(?:\s+(?:with|of|by)\s+[^,.;]+)?)", re.I)
+SEATS = {"chair": 0, "stool": 0, "armchair": 0, "throne": 0, "bench": 0.8, "pew": 0.8, "couch": 0.8}  # meters that each of them needs, 0: only one sits there
+FEW, MOST = 8, 24  # people of a place that shall be full. More of them in one area make the game slow
 OTHERS = r"people|folk|villagers?|towns(?:folk|people|m[ae]n)|locals?|citizens?|guests?|patrons?|customers?|visitors?|servants?|crowds?|onlookers?|\w+keepers?"  # a cook is a servant, too
 HOMES = r"['’]s?\s+(?:[\w-]+ )?(?:cottage|house|hut|cave|camp|shop|lair|den|home|cabin|workshop|smithy|tower|hideout|hall|farm|tent|room|inn|tavern|mill)\b"  # a witch's hut has a witch
 SOME_OF = r"(?:full|group|pair|crowd|couple|dozen|lots?|plenty|number|band|gang|bunch|kinds?|sorts?|filled) of (?:the |a |an )?$"
@@ -80,6 +84,37 @@ def missing(wish, git, files, haks=(), buildings=()):
         if have < many:
             out.append((what, kind, have, many))
     return out
+
+
+def seats_in(git, haks=(), files=None):
+    """On how many places one could sit"""
+    store, many = furniture.Store(haks, files), 0
+    for entry in load_gff(git)[0].get("Placeable List", ()):
+        if (role := furniture.ROLE_OF.get(str(entry.get("TemplateResRef", "")).lower())) in SEATS:
+            found = store.standing(entry) if SEATS[role] else None
+            many += max(1, int(found[0].wide / SEATS[role])) if found else 1
+    return many
+
+
+def filled(wish, area, work):
+    """For jobs.LACKS: "a hall filled with the king and his servants" has more than seven people at tables for sixty"""
+    files = work.drv.check.files()
+    said = FULL.search(NAMED.sub(" ", NOT.sub(" ", wish)))
+    if not said or f"{area}.git" not in files:
+        return []
+    whom = [(what, many) for what, kind, many, _ in named(said["who"], palette.rows("creature", files, tuple(work.haks()))) if kind == "somebody"]
+    if said["who"] and not whom:  # a chest full of gold
+        return []
+    here, seats = len(load_gff(files[f"{area}.git"])[0].get("Creature List", ())), seats_in(files[f"{area}.git"], work.haks(), files)
+    want = min(MOST, max(FEW, math.ceil(seats / 3)))
+    if here >= want - 1:
+        return []
+    more = [what for what, _ in whom if what.endswith(("s", "men", "folk", "people"))][:2]
+    kinds, left = [*more, "guests"][:3] if more else ["guests", "townsfolk"], want - here
+    does = ["who sit at the tables, eating and drinking", "who sit at the tables and talk to each other", "who stand together and talk"] if seats > 3 else ["who stand together and talk"] * 3
+    lines = [f"{n} {kind} {how}" for k, (kind, how) in enumerate(zip(kinds, does)) if (n := left // len(kinds) + (k < left % len(kinds)))]
+    return [f"IMPORTANT: the wish says {said[0].split()[0].lower()!r}, and only {here} {'person is' if here == 1 else 'people are'} in {area}" + (f", with {seats} seats" if seats else "")
+            + ". make_person(area=\"%s\", who=\"%s\") brings about as many as it needs, in clothes that you choose for them" % (area, "\\n".join(lines))]
 
 
 def told(wish, area, work):

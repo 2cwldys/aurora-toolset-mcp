@@ -216,6 +216,8 @@ all of it in the toolset's own window, and compares it with the saved file. It w
 
 - **Clothes:** any item of the palette, with a color before it or after "with": "black full plate with gold trim". Colored ones become items of your module.
 - **Six dyes:** armor, helmets and cloaks have two leathers, two cloths and two metals. One color is enough for all of it. "Trim" is the second of each.
+- **Armor of an own shape:** "spiked black plate with a red skull on the chest", "only new shoulders: layered bronze, a lion's head on the left". You can dye it in the toolset like the game's own.
+- **A whole set:** "the Frostguard set: heavy ice blue plate with runes, for a paladin" makes suit, helmet, weapon, shield, cloak, boots, gauntlets, belt and ring. Then: "a knight in the full Frostguard set".
 - **Only a change:** "dye the captain's armor dark red", "no helmet", "a torch in the left hand".
 - **Classes:** "Wizard 5" or "Fighter 6, Blackguard 4". The levels bring hit points, feats, skills and spells. For a prestige class the agent adds what it asks for.
 - **Weapons** in a color that the game has are chosen there: steel, gold, copper. For any other look see [Weapons and shields](#weapons-and-shields).
@@ -340,6 +342,8 @@ Say `Pack it for my players.` You get a folder and a .zip in `workspace\releases
 - **Haks of others,** such as the CEP: say `Leave the CEP out.` The text then tells players to get it from its makers. The agent asks you about haks that it didn't make.
 - **Private words** in scripts and texts, such as the folders of your computer or a mail address, are named, so that you can take them out.
 - **Versions** count up by themselves: 1.0, 1.1, 1.2. Or say which one it is.
+- **Where something came from:** in the comment of each thing that was made here stands which update of this tool made it, such as `Aurora toolset MCP, update 74 | weapons 1.0 | 2026-12-25`.
+  Players don't see it. If something is wrong with it, that line helps to find out why. You don't want it? Say so, or write `version line: off` into `settings.txt`.
 - Let somebody try the .zip who has none of your files. That is the best check there is.
 
 ## Your module on a server
