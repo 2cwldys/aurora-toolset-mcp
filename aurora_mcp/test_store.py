@@ -13,6 +13,7 @@ from nwn.types import FileMagic
 import allowed
 import test_harness as base
 import content
+import footprint
 import store
 from creatures import text
 from module_check import packed
@@ -153,7 +154,7 @@ class Store(Base):
         self.assertIn("mill at 1, 2, half", store.look("oak door"))
 
     def test_our_own_line_is_no_part_of_a_script(self):
-        module(self.dir / "ours.mod", {"moon.nss": b"void main() {}\r\n\r\n// Aurora toolset MCP, update 74 | weapons 1.0 | 2026-12-25\r\n"})
+        module(self.dir / "ours.mod", {"moon.nss": b"void main() {}\r\n\r\n// " + footprint.SIGN + b", update 74 | weapons 1.0 | 2026-12-25\r\n"})
         store.add("ours")
         self.assertIn("nothing about weapons", store.look("weapons"))
 

@@ -327,6 +327,15 @@ class Tool(Made):
         with mock.patch.object(aurora_mcp, "session", None), self.assertRaisesRegex(ValueError, "open_module first"):
             shelf.called("make_rule").do("a fire spell")
 
+    def test_a_hak_with_names_from_another_talk_is_left_alone(self):
+        rule, one = shelf.called("make_rule").do, mock.Mock(files={"classes.2da": b"2DA V2.0\n\n  Label Name\n0 New 16777300\n"})
+        one.talk.texts = ["only one"]
+        with mock.patch.object(aurora_mcp, "session", mock.Mock()), mock.patch.dict(rule.__globals__, planned=lambda *_: one), mock.patch.object(hakbox, "hak_path", lambda name: self.dir / f"{name}.hak"), \
+                mock.patch.object(aurora_mcp, "brought_in") as brought, self.assertRaisesRegex(ValueError, r"nobody finds the names in classes \(row 0\).*such as zz_mine_2. Nothing was made"):
+            rule("a storm knight", hak="zz_mine")
+        brought.assert_not_called()
+        one.talk.save.assert_not_called()
+
     def test_a_preview_writes_nothing(self):
         with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(hakbox, "hak_path", lambda name: self.dir / f"{name}.hak"), aurora_mcp.only_tried() as files:
             self.assertIn("Made the spell Fire Bolt", shelf.called("make_rule").do("a fire spell"))
