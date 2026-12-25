@@ -2235,7 +2235,7 @@ def placed_so(sentence, area="", x=None, y=None, next_to="", lost=None, lines=()
         return sentence, None
     work = jobs()
     front = work.area(area) if area else front or session and session.front_area() or ""
-    names, known = lambda where: [name for name, _ in work.all_in(where)], len(lost or ())
+    names, known = lambda where: [name for used in (False, True) for name, _ in work.all_in(where, used)], len(lost or ())
     sentence, said = whereto.taken_out(sentence, {code: work.shown(code) for code in work.drv.areas()}, names, front, LAST[0] if LAST else None, lost, lines)
     if next_to or x is not None:  # the settings say it as well
         area = area or said.get("area", "")

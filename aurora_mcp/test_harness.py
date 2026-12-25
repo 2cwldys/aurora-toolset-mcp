@@ -1798,7 +1798,7 @@ class Tests(WithToolset):
         rooms = {1: ({(0, 0), (1, 0), (2, 0)}, "kitchen"), 2: ({(4, 4), (5, 4), (4, 5), (5, 5), (6, 4)}, "")}
         self.drv.check = mock.Mock(files=lambda: {"a.are": b""})
         many = [(f"thing {n}", (n, n, 0, (0, 0, 1, 1))) for n in range(30)] + [("table, long", (9, 9, 0, (0, 0, 1, 1)))]
-        with mock.patch.multiple(work, land=lambda area: land, rooms_in=lambda area: rooms, shown=lambda area: "Royal Dining Hall", all_in=lambda area: many), mock.patch.object(jobs, "ALIKE", []):
+        with mock.patch.multiple(work, land=lambda area: land, rooms_in=lambda area: rooms, shown=lambda area: "Royal Dining Hall", all_in=lambda area, used=False: [] if used else many), mock.patch.object(jobs, "ALIKE", []):
             self.assertEqual(work.meant("a", "Kitchen")[:2], (15, 5))
             self.assertIn("Kitchen is a room and no thing", work.notes[-1])
             self.assertEqual(work.meant("a", "the Dining Hall")[:2], (55, 45))  # the area is called so: its largest room
@@ -2913,7 +2913,7 @@ class Tests(WithToolset):
         work.ground = lambda area: rock
         self.assertTrue(all(x < 8 for x, _ in stands(6)) and len(set(stands(6))) == 6, stands(6))
         work.ground = lambda area: self.field((11.5, 5, 0, person), (20, 10, 0, person))
-        work.all_in = lambda area: [("Guard", (11.5, 5, 0, person)), ("Guard", (20, 10, 0, person)), ("Well", (30, 15, 0, person))]
+        work.all_in = lambda area, used=False: [] if used else [("Guard", (11.5, 5, 0, person)), ("Guard", (20, 10, 0, person)), ("Well", (30, 15, 0, person))]
         table, chairs = (Where("a", 5, 15), 1, 0.6, False), (Where("a", next_to=(0, "table"), around=True), 2, 0.4, False)
         spots = work.spots_for([table, chairs, (Where("a", 5, 15), 1, 0.6, True), (None, 1, 0.6, True), (Where("a", next_to=(3, "well")), 1, 0.6, True), (Where("a", next_to="door", facing="south"), 1, 0.6, True)])
         self.assertEqual([spot[2] for row in spots for spot in row], [None, (5, 15), (5, 15), None, None])  # the chairs look at the table
@@ -3066,7 +3066,7 @@ endnode
                     at = (where.x or 5) + 1.6 * (where.next_to == whereto.THERE) + sum(len(s) for s, w in zip(out, wishes) if w[0] == where) if where and not isinstance(where.next_to, tuple) else out[where.next_to[0]][-1][0] + 1 if where else 0
                     out.append([(at + k, 0, None) for k in range(many)])
                 return out
-            shown, area, all_in = lambda work, area: "The Old Inn", lambda work, name: name, lambda work, area: [("Oven", (0, 0, 0, (0, 0, 1, 1)))]
+            shown, area, all_in = lambda work, area: "The Old Inn", lambda work, name: name, lambda work, area, used=False: [] if used else [("Oven", (0, 0, 0, (0, 0, 1, 1)))]
 
             def place(work, area, things):
                 work.somebody = [t for t in things if t["what"] not in ("marta", "guard", "dwarf", "goblin", "cook", "king", "knight")]  # whom the palette doesn't have
@@ -3148,7 +3148,7 @@ endnode
                                   ("a guard next to the campfires", "a guard", {"next_to": "campfires"}), ("a desk with a candle next to it", "a desk with a candle next to it", {})):
             self.assertEqual(whereto.taken_out(text, areas, lambda area: ["Stone Well", "Campfires"], "meadow1", ("meadow1", 5, 6), None, lines), (rest, place), text)
         person = (-0.5, -0.5, 0.5, 0.5)
-        work = mock.Mock(shown=lambda code: areas[code], area=lambda name: name, all_in=lambda area: [("WELL", (9, 9, 0, person)), ("Stone Well", (9, 9, 0, person))], ground=lambda area: self.field((9, 9, 0, person)))
+        work = mock.Mock(shown=lambda code: areas[code], area=lambda name: name, all_in=lambda area, used=False: [] if used else [("WELL", (9, 9, 0, person)), ("Stone Well", (9, 9, 0, person))], ground=lambda area: self.field((9, 9, 0, person)))
         work.drv.areas = lambda: list(areas)
         with mock.patch.object(aurora_mcp, "jobs", lambda: work), mock.patch.object(aurora_mcp, "session", mock.Mock(front_area=lambda: "")), mock.patch.object(aurora_mcp, "LAST", [("inn", 9, 9)]):
             there, table, place_of = whereto.THERE, ["a table"], lambda place: place and Where(*place)
@@ -3538,6 +3538,19 @@ endnode
             job.next_to(area, "Well")
         self.assertEqual(job.next_to(area, "Well", 16, 16)[0] < 10 or job.next_to(area, "Well", 16, 16)[1] < 10, True)
         self.assertEqual([job.next_to(area, f"Well at {spot}") for spot in ("4, 5", "15, 15")], [job.next_to(area, "Well", 5, 5), job.next_to(area, "Well", 15, 15)])  # the one that is there
+
+    def test_what_furnish_calls_a_thing_finds_it(self):
+        stands = lambda code, name, x: gff.Struct(9, Tag=gff.CExoString(code.upper()), LocName=gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): name}), TemplateResRef=gff.ResRef(code), X=gff.Float(x), Y=gff.Float(5), Bearing=gff.Float(0))
+        job, area = jobs.Jobs.__new__(jobs.Jobs), "area1"
+        git = [stands("x0_thronewood", "Chair", 5), stands("plc_chair", "Chair, Plain", 15)]
+        files = lambda: {"area1.are": b"", "area1.git": as_gff(struct(**{"Placeable List": gff.List(git)}), b"GIT ")}
+        job.drv, job.standing, job.haks = mock.Mock(check=mock.Mock(files=files)), lambda _: [], lambda: ()
+        found = lambda name: sorted({thing[0] for _, thing in job.called_so(area, name, [[n, thing] for n, thing in job.all_in(area)])})
+        self.assertEqual((found("armchair"), found("Armchairs"), found("chair, plain")), ([5], [5], [15]))
+        self.assertEqual(found("throne"), [5])  # it is used as one, and there is no better one
+        git.append(stands("plc_thronegood", "Throne, Gilded", 25))
+        self.assertEqual(found("Throne, Gilded"), [25])  # a real name counts first
+        self.assertEqual({name for name, _ in job.all_in(area)} & {"armchair", "throne"}, set())  # and nobody is told of names that stand nowhere
 
     def test_kind_is_corrected_when_only_one_other_fits(self):
         have = {"placeable": ["Barrel", "Crate"], "item": ["Torch", "Skull"], "creature": ["Skull"], "sound": ["Skull"]}
