@@ -1,6 +1,7 @@
 // The page around the stage: it hears from Python which scene to show, and tells it what the user says.
 import * as THREE from 'three';
 import { Album } from './album.js';
+import { ticks } from './asked.js';
 import { Flags } from './flags.js';
 import { called, sorted } from './names.js';
 import { News } from './news.js';
@@ -133,6 +134,7 @@ function about() {
     return name ? [element('dt', name), told] : [told];
   }));
   $('facts').hidden = !scene.facts?.length;
+  asks();
   $('notes').hidden = !scene.notes?.length;
   $('notes').querySelector('ul').replaceChildren(...(scene.notes ?? []).map((note) => element('li', note)));
   $('before').hidden = !scene.before;
@@ -144,6 +146,19 @@ function about() {
   $('tags').replaceChildren(...(scene.tags ?? []).map(([, , , name]) => element('span', name)));
   moves();
   tagged();
+}
+
+/** What the user asked for. It is counted after the picture, so it may come later than the scene */
+const counts = new Map(); // scene -> the newest list
+function asks() {
+  const [{ id, state }, rows] = [scene, counts.get(scene.id) ?? scene.asked];
+  ticks($('asks'), rows, (words, now) => (state !== 'preview' || now === 'crossed out' ? null : ['Leave out', () => {
+    send('said', JSON.stringify({ words: `Leave out: "${words}"` }), id);
+    counts.set(id, rows.map((row) => (row.words === words ? { ...row, state: 'crossed out', why: '' } : row)));
+    asks();
+    notice('Left out. Your agent hears it with its next step.', 5200);
+  }]));
+  $('about').hidden = [...$('about').children].every((part) => part.hidden || part.id === 'fold');
 }
 
 /** The list of the user's tags */
@@ -411,6 +426,9 @@ if (hand) heard.addEventListener('message', (event) => {
     show(id, true, false, key).catch(() => show(what.show).catch(trouble));
   } else if (what.show) show(what.show, false, what.live).catch(trouble);
   if (what.tags && what.tags === scene?.id) fetch(`scenes/${scene.id}.json`, { cache: 'no-store' }).then((got) => got.json()).then((now) => { flags.show(now.flags); tagged(); }).catch(() => {}); // the user set them on the phone
+  if (what.asked) {
+    fetch(`scenes/${what.asked}.json`, { cache: 'no-store' }).then((got) => got.json()).then((now) => { counts.set(what.asked, now.asked); if (scene?.id === what.asked) asks(); }).catch(() => {});
+  }
   if (what.news) later(what.news); // a question that is not answered yet stays
   if (what.notice) notice(what.notice, 5000);
 });

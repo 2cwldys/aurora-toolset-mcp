@@ -315,6 +315,10 @@ well. The page loads that file with the first tap, so it opens as quickly as bef
 The user can set tags there, too. For each picture of a sheet `scan.js` lets the graphics card draw once more, very small: not colors, but which thing is there and how far away. Packed that is 4 to 24 KB for
 a sheet, and night needs none of its own. With it and the place of the camera the page reckons which point a finger touched, what it is called, and where it is in the other pictures, or that something hides it.
 
+The list of what the user asked for lies in the row of a preview (`asked`, in `shown.json`). It is counted after the picture, so `browser.asked` writes it into the scenes of that preview and tells an open page,
+and `phone.ticked` writes the page for the phone once more. `asked.js` draws it on both. Crossed out it comes back as the user's words, `Leave out: "a dog"`; from the phone it travels as
+`Phone leaves out SCENE | {a dog} 1766650000123`.
+
 What they only want to see goes the same way as `Phone wishes | {preview 45} 1766650009456`, with the time they asked: each is told once, and the next page has forgotten those that were heard.
 
 The way back is a line of text, `Phone tags SCENE | #4 Throne {darker} [day.0.5000.4487 0,-0.5,1.35]`: which sheet, which picture, where in it, and the point in meters. It comes from the store of the page on claude.ai or

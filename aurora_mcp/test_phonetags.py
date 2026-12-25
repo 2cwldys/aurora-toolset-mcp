@@ -157,6 +157,25 @@ class Away(test_phone.Away):
         self.phone.write()
         self.assertEqual(len(self.data()["heard"]), 3)
 
+    def test_what_they_cross_out_is_heard_as_if_they_had_said_it(self):
+        self.phone.switch(True)
+        scene = self.stage().written("Inn", {"title": "Inn", "state": "preview", "number": 4, "things": []})
+        self.phone.preview(scene)
+        self.assertEqual(self.data()["previews"][0]["asked"], [])
+        recipes, asked = browser.Recipes(self.dir / "shown.json"), [{"words": "a dog", "state": "missing", "why": "", "area": "", "about": ""}]
+        recipes.told = lambda one: self.phone.ticked(self.page.asked(one))
+        recipes.add(4, scene, "Inn", [])
+        recipes.note(4, asked=asked)  # known only after the picture, and the page has it before the agent sends its files
+        self.assertEqual((self.data()["previews"][0]["asked"], self.page.about(scene)["asked"]), (asked, asked))
+        heard, line = [], f"Phone leaves out {scene} | {{a dog}} 1766650000123 | {{the king\u2019s hat}} 1766650000124"
+        self.page.heard = lambda *what: heard.append(what)
+        for text in (line, json.dumps({"documents": [{"out": "a dog", "line": line}]})):
+            there, [said] = self.phone.tags(text)
+        self.assertEqual((there, heard), ([], [('Leave out: "a dog" Leave out: "the king\u2019s hat"', False, scene)]))  # once
+        self.assertTrue(said.startswith("Crossed out before: a dog; the king"), said)
+        self.phone.write()
+        self.assertEqual(self.data()["heard"], [1766650000123, 1766650000124])
+
     def test_the_agent_hears_that_it_has_not_read_them(self):
         self.assertEqual((self.phone.unread(), self.phone.doubt({1})), ("", ""))
         self.phone.switch(True)
@@ -187,7 +206,7 @@ class Taps(unittest.TestCase):
         if not node or not program or subprocess.run([node, "-e", "process.exit(typeof WebSocket === 'function' ? 0 : 1)"], creationflags=browser.NO_WINDOW).returncode:
             self.skipTest("needs node 22 and a browser")
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-            (Path(folder) / "page.html").write_text(phone.PAGE.read_text("utf-8"), "utf-8")
+            (Path(folder) / "page.html").write_text(phone.whole(), "utf-8")
             got = subprocess.run([node, str(Path(phonetags.__file__).with_name("phone_taps.mjs")), program, folder], capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=150)
         self.assertEqual(got.returncode, 0, got.stderr[-3000:])
         saw = json.loads(got.stdout)
@@ -216,6 +235,16 @@ class Taps(unittest.TestCase):
         self.assertIn("#8 <b>Lamp</b>", text)  # words, never markup
         self.assertTrue(phonetags.read(saw["gone"])[0].gone)
         self.assertEqual((saw["quick"], saw["mouse"]), ([[list(range(9, n + 1)), False, str(n)] for n in (9, 10, 11)], [[9, 10, 11, 12], False, "12"]))  # each tap one tag, and it is the chosen one
+        count, rows, there = saw["asks"]
+        self.assertEqual((count, there, [state for state, _ in rows]), ("9 of 12, 75 %", "9 are there", ["wrong", "missing", "open", "crossed out", "for your eyes"]))
+        self.assertEqual(rows[0][1], "! blue (two guards) Guard 2: outfit isn't <b>blue</b> Leave out")
+        self.assertEqual([("Leave out" in text) for _, text in rows], [True, True, False, False, True])  # words with a quote would break the message
+        (count, rows, there), wide = saw["left"]
+        self.assertEqual((count, there, wide, saw["outs_stay"], saw["asks_low"]), ("8 of 10, 80 %", "8 are there", True, "8 of 10, 80 %", 0))
+        self.assertEqual([state for state, _ in rows], ["crossed out", "wrong", "crossed out", "open", "crossed out", "for your eyes"])
+        self.assertEqual([*phonetags.left_out(saw["outs"][0]).values()], [("hall-1", "a dog"), ("hall-1", "a cook")])
+        self.assertEqual([*phonetags.left_out(json.dumps(saw["outs_kept"][0])).values()], [("hall-1", "a dog")])
+        self.assertIn("next message", saw["outs_kept"][1])
 
 
 class Numbers(unittest.TestCase):

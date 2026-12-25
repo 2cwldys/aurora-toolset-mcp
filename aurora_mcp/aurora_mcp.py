@@ -3083,6 +3083,7 @@ recipes = browser.Recipes(DATA / "stage" / "shown.json")
 follower = following.Follower(page)
 phone = phones.Phone(page, follower)
 hand = switcher.Switcher(page, phone, recipes, lock.locked)
+recipes.told = lambda one: phone.ticked(page.asked(one))
 
 
 def at_hand():
@@ -4039,7 +4040,7 @@ def look_at_tags(number: int = 0, from_phone: str = ""):
     picture. "tag 3" is then also a place for next_to, where, facing and what in the other tools.
 
     from_phone: the user can also set tags on the page for the phone. That page can't reach this computer, so hand over what its store says (db_list(slug, "tags"), all of it) or the line
-    "Phone tags ..." or "Phone wishes ..." that the user pasted."""
+    "Phone tags ...", "Phone wishes ..." or "Phone leaves out ..." that the user pasted."""
     from PIL import Image as Page
     said = []
     if from_phone.strip():
@@ -4052,7 +4053,7 @@ def look_at_tags(number: int = 0, from_phone: str = ""):
             said += [f"From the phone, on {scene.get('title', '')!r}:", *(flags.in_words(scene, flag) for flag in rows)]
         if fresh:
             return ["\n".join([*said, '"tag N" now works in all tools, as a place too, and stays in the next previews.']), *([picture(beside_each_other([Page.open(path) for path in shown[:2]]))] if shown else [])]
-        if not number and phonetags.wishes(from_phone) or not flags.found(DATA / "stage", number):
+        if not number and (phonetags.wishes(from_phone) or phonetags.left_out(from_phone)) or not flags.found(DATA / "stage", number):
             return " ".join(said)
     if not (hit := flags.found(DATA / "stage", number)):
         try:

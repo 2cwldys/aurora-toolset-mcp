@@ -283,7 +283,7 @@ class Told(pages.Tried):
         self.assertEqual((shown, sent), (["", ""], ["a-1"]))
 
     def test_the_page_is_whole_and_asks_nobody(self):
-        text = phone.PAGE.read_text("utf-8")
+        text = phone.whole()
         self.assertRegex(text, r'(?s)^<!DOCTYPE html>.*<title>Aurora preview</title>\s*<meta name="claude:search" content="[^"]{80,600}">')
         self.assertIsNone(re.search(r"https?://|\balert\(|\bprint\(|fetch\(|download=", text))
         self.assertGreaterEqual(min(float(size) for size in re.findall(r"font-size: (\d+)px", text)), 13)

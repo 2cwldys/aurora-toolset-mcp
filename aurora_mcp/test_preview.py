@@ -1404,6 +1404,24 @@ class Tools(Tried):
             self.assertIn("(preview 2): larger", aurora_mcp.heard())
             self.assertFalse(aurora_mcp.inbox.waiting(self.dir / "said"))
 
+    def test_the_page_gets_the_list_of_what_was_asked_for(self):
+        page, told = browser.Browser(self.dir / "stage"), []
+        page.tell, page.server = lambda **what: told.append(what), types.SimpleNamespace(poll=lambda: None)
+        (page.folder / "scenes").mkdir(parents=True, exist_ok=True)
+        for scene in ("inn-1", "inn-2"):
+            (page.folder / "scenes" / f"{scene}.json").write_text('{"flags": []}', "utf-8")
+        flags.changed(page.folder, "inn-1")
+        flags.changed(page.folder, "inn-2")
+        self.recipes.told, asked = page.asked, [{"words": "a dog", "state": "missing"}]
+        self.recipes.add(2, "inn-2", "Inn", [], scenes=["inn-1", "inn-2", "gone-1"])
+        self.recipes.note(2, done=1)
+        self.assertEqual(told, [])  # nobody told their words, so there is nothing to draw
+        self.recipes.note(2, asked=asked)
+        self.recipes.note(2, asked=asked)
+        times = [(page.folder / "scenes" / f"{scene}.json").stat().st_mtime for scene in ("inn-1", "inn-2")]
+        self.assertLess(*times)  # the newest one stays the newest
+        self.assertEqual((told, page.about("inn-1")["asked"], page.about("gone-1")), ([{"asked": "inn-2"}, {"asked": "inn-1"}], asked, {}))
+
     def test_tags_are_told_once_until_they_change(self):
         self.recipes.add(2, "box-1", "Black Box", [])
         folder = self.dir / "stage" / "scenes"

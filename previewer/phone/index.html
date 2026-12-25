@@ -63,6 +63,19 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 #mine li button { width: 100%; padding: 8px 0; border: 0; border-radius: 0; background: none; text-align: left; overflow-wrap: anywhere; }
 #mine li span { color: var(--soft); }
 #mine p { margin: 10px 0 0; }
+#asks h2 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin: 20px 0 4px; font-size: 18px; }
+#asks h2 b { font: 600 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums; }
+#asks ul { margin: 0; padding: 0; list-style: none; }
+#asks li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 48px; padding: 2px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+#asks i { font-style: normal; font-weight: 700; text-align: center; color: var(--mark); }
+#asks [data-state=there] i { color: light-dark(#2c6e36, #8fce8b); }
+#asks small, #asks li p { color: var(--soft); font-size: 14px; }
+#asks li p { margin: 0; }
+#asks [data-state="crossed out"] span { text-decoration: line-through; color: var(--soft); }
+#asks li button { padding: 6px 10px; border-color: transparent; background: none; color: var(--mark); font-size: 14px; }
+#asks summary { min-height: 44px; padding: 10px 0; color: var(--soft); cursor: pointer; }
+#outs { margin: 10px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--field); }
+#outs button { display: block; margin-top: 10px; background: var(--ground); }
 dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 18px; margin: 18px 0 0; }
 dt { color: var(--soft); }
 dd { margin: 0; overflow-wrap: anywhere; }
@@ -154,6 +167,8 @@ time { color: var(--soft); font-size: 14px; }
     <h1 id="title"></h1>
     <p id="state"></p>
     <p id="said"></p>
+    <section id="asks" hidden></section>
+    <div id="outs" role="status" hidden></div>
     <dl id="facts"></dl>
     <ul id="notes"></ul>
   </div>
@@ -170,6 +185,7 @@ time { color: var(--soft); font-size: 14px; }
 <script type="application/json" id="data">{data}</script>
 <script>
 {
+  /*asked.js*/
   const $ = (id) => document.getElementById(id);
   const { previews, built, all, time: taken, heard = [] } = JSON.parse($('data').textContent);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -266,6 +282,8 @@ time { color: var(--soft); font-size: 14px; }
   let grid = null; // of the sheet
   let tagging = false;
   let store = null; // the page's own on claude.ai, which the agent reads
+  const dropped = new Set(heard); // wishes and what was crossed out that the agent has read, or that was taken back
+  const outs = new Map(); // what they crossed out and the agent has not read: when -> {scene, words}
   const wanted = new Map(); // the key of a row -> {id: when they asked, words: what for}
   const mine = (n, scene = shown.scene) => { const tag = own.get(`${scene} ${n}`); return tag && !tag.gone ? tag : undefined; };
   const theirs = (n) => Boolean(shown.tags.find((tag) => tag.n === n)?.own); // the user has set it earlier, or at the PC
@@ -439,6 +457,10 @@ time { color: var(--soft); font-size: 14px; }
   function stored(rows) {
     for (const row of rows) {
       if (typeof row?.wish === 'string') { want(row); continue; }
+      if (typeof row?.out === 'string') {
+        if (Number.isInteger(row.set) && !dropped.has(row.set) && previews.some(({ scene }) => scene === row.scene)) outs.set(row.set, { scene: row.scene, words: clean(row.out).slice(0, 200) });
+        continue;
+      }
       const { scene, n, words, sheet: where, frame, x, y, at: spot, gone, set } = row ?? {};
       const key = `${scene} ${n}`;
       if (typeof scene !== 'string' || !Number.isInteger(n) || busy.has(key) || (own.get(key)?.set ?? 0) >= (Number(set) || 0)) continue;
@@ -505,6 +527,7 @@ time { color: var(--soft); font-size: 14px; }
     $('title').textContent = preview.title;
     $('state').textContent = `${preview.number ? `Preview ${preview.number}. ` : ''}${STATE[preview.state] ?? ''}`;
     $('said').textContent = (preview.said ?? '').toLowerCase() === preview.title.toLowerCase() ? '' : preview.said ?? '';
+    asks();
     $('facts').replaceChildren(...preview.facts.flatMap(([name, value]) => [element('dt', name), element('dd', value)]));
     $('notes').replaceChildren(...preview.notes.map((note) => element('li', note)));
     $('views').replaceChildren(...preview.sheets.map((one) => {
@@ -527,6 +550,36 @@ time { color: var(--soft); font-size: 14px; }
     $('views').append(numbers, tag);
     for (const button of $('earlier').children) button.setAttribute('aria-pressed', button.preview === preview);
     return see(preview.sheets[0].name);
+  }
+
+  /** What the user asked for, with what of it is there. What they cross out goes to the agent as their tags do, and until it was read they can take it back */
+  const leaves = ([id, { scene, words }]) => `Phone leaves out ${scene} | {${words}} ${id}`;
+  function asks() {
+    const { scene, state } = shown;
+    const mine = ([, one]) => one.scene === scene;
+    const crossed = new Map([...outs].filter(mine).map(([id, one]) => [one.words, id]));
+    ticks($('asks'), (shown.asked ?? []).map((row) => (crossed.has(clean(row.words)) ? { ...row, state: 'crossed out', why: '' } : row)), (words, now) => {
+      const id = crossed.get(clean(words));
+      if (state !== 'preview' || !id && now === 'crossed out') return null;
+      return [id ? 'Take back' : 'Leave out', () => {
+        const one = { scene, words: clean(words) };
+        const set = id ?? Math.max(Date.now(), ...[...outs.keys()].map((had) => had + 1)); // two quick taps are two
+        if (id) { outs.delete(id); dropped.add(id); } else outs.set(set, one);
+        local([...outs].map(([key, had]) => ({ ...had, set: key })), 'outs');
+        const doc = store?.doc(`tags/out-${set}`);
+        (id ? doc?.delete() : doc?.set({ scene, out: one.words, set, line: leaves([set, one]) }))?.catch(() => { store = null; asks(); });
+        asks();
+      }];
+    });
+    $('outs').hidden = !crossed.size;
+    if (!crossed.size) return;
+    $('outs').replaceChildren(told());
+    if (store) return;
+    const button = element('button', 'Copy for the chat', { type: 'button' });
+    const [way, area] = [element('span'), element('textarea', undefined, { className: 'line', rows: 3, readOnly: true, hidden: true })];
+    area.setAttribute('aria-label', 'What you left out, as text');
+    button.addEventListener('click', () => copy(way, area));
+    $('outs').append(button, way, area);
   }
 
   // a finger moves it sideways, and the page still scrolls up and down
@@ -556,7 +609,7 @@ time { color: var(--soft); font-size: 14px; }
   /** All tags and wishes as one line of text. way: says how it went, area: holds the text if this browser copies nothing */
   async function copy(way, area) {
     const wishes = [...wanted.values()].map(({ words, id }) => ` | {${words}} ${id}`).join('');
-    const text = [lines([...own.values()].filter((tag) => previews.some(({ scene }) => scene === tag.scene))), wishes && `Phone wishes${wishes}`].filter(Boolean).join(' ');
+    const text = [lines([...own.values()].filter((tag) => previews.some(({ scene }) => scene === tag.scene))), wishes && `Phone wishes${wishes}`, ...[...outs].map(leaves)].filter(Boolean).join(' ');
     let done = false;
     try { await navigator.clipboard.writeText(text); done = true; } catch { /* a frame may not be allowed to */ }
     way.textContent = done ? 'Copied. Paste it into the chat.' : 'Hold the text, copy it, and paste it into the chat.';
@@ -646,7 +699,6 @@ time { color: var(--soft); font-size: 14px; }
   }
 
   // what they want to see: a wish to the agent, which reads it with their tags. Never a yes to anything
-  const dropped = new Set(heard); // read by the agent, or taken back
   /** A wish of the store or of this phone, if it still counts */
   function want({ key, wish, set }) {
     if (!Number.isInteger(set) || dropped.has(set) || typeof key !== 'string') return;
@@ -822,6 +874,7 @@ time { color: var(--soft); font-size: 14px; }
   here();
   stored(local());
   stored(local(undefined, 'wishes'));
+  stored(local(undefined, 'outs').map(({ words, ...row }) => ({ ...row, out: words })));
   if (wanted.size && all) fill();
   if (previews.length) open(previews[0]);
   if ((previews.length || all) && window.claude?.use) {
@@ -839,15 +892,17 @@ time { color: var(--soft); font-size: 14px; }
           const here = (scene) => previews.some((preview) => preview.scene === scene);
           for (const [key, tag] of own) if (here(tag.scene) && tag.set > (Number(rows.get(`${tag.scene}-${tag.n}`)?.set) || 0)) push(key);
           for (const [key, { id }] of wanted) if (!rows.has(`wish-${id}`)) send(key);
-          for (const [id, row] of rows) if (dropped.has(row.set) && row.wish || !here(row.scene) && Date.now() - (Number(row.set) || 0) > 2 * 86400e3) db.doc(`tags/${id}`).delete().catch(() => {});
+          for (const [id, one] of outs) if (!rows.has(`out-${id}`)) db.doc(`tags/out-${id}`).set({ scene: one.scene, out: one.words, set: id, line: leaves([id, one]) }).catch(() => {});
+          for (const [id, row] of rows) if (dropped.has(row.set) && (row.wish || row.out) || !here(row.scene) && Date.now() - (Number(row.set) || 0) > 2 * 86400e3) db.doc(`tags/${id}`).delete().catch(() => {});
         }
+        if (shown) asks();
         if (all && (!ours || wishes !== [...wanted.keys()].join())) fill();
         if (ours && known === [...own.values()].map(({ set }) => set).join()) return; // else a word that is just being written would be lost
         ours = true;
         if (!shown) return;
         flagged();
         if (chosen && document.activeElement !== $('about')) { if (mine(chosen) || shown.tags.some(({ n }) => n === chosen)) { $('about').dataset.n = 0; choose(chosen); } else { $('about').dataset.n = 0; choose(0); } }
-      }, () => { store = null; list(); });
+      }, () => { store = null; list(); if (shown) asks(); });
     }, () => {});
   }
   document.documentElement.dataset.ready = 'yes';
