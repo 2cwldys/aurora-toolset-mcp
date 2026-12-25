@@ -32,6 +32,7 @@ PAGES = {
         "Tools": Page("Tools", "🧰", "Tools", "Every tool the agent has, and what it does"),
         "STATUS": Page("Status", "✅", "Status", "What is proven, and what is not"),
         "DEVELOPING": Page("Working-on-it", "🛠️", "Working on it", "For people who change the tool"),
+        "ENGINE": Page("Engine-and-libraries", "📚", "Engine and libraries", "What a library may use, and where it hangs itself up"),
     },
 }
 GUIDE_GROUPS = {
@@ -41,7 +42,6 @@ GUIDE_GROUPS = {
         "caves": Page("", "🦇", "Caves, castles, houses", "Rooms and mood from words, and what lies behind a door", "caves.jpg"),
         "rooms": Page("", "🪑", "Rooms and furniture", "Thrones, set tables, beds and bars, each where it makes sense", "rooms.jpg"),
         "transitions": Page("", "🚪", "Transitions", "Ways between areas, linked in both directions", "transition.gif"),
-        "sounds": Page("", "🔊", "Sounds", "Found by words, chosen by listening, placed with a sentence", "sounds.jpg"),
         "tilesets": Page("", "🧱", "New and changed tilesets", "From nothing, based on an existing one, or changed", "tileset.jpg"),
         "haks": Page("", "🗃️", "Haks and 2da tables", "Look into them, change rows, make your own"),
         "things": Page("", "🪄", "Things from a sentence", "Say what it looks like, and it stands in your area", "things.jpg"),
@@ -68,7 +68,6 @@ GUIDE_GROUPS = {
     },
     "The whole module": {
         "module": Page("", "🏰", "Module setup", "Properties, factions, the journal and testing"),
-        "nwnx": Page("", "🐧", "A server with NWNX", "More functions and events for a server on Linux"),
         "start": Page("", "🧭", "How the agent works", "The first thing it reads before each job"),
         "pitfalls": Page("", "🩹", "When the toolset stumbles", "Faults, what they mean, and the ways around them"),
         "windows": Page("", "🪟", "Step by step", "Working in the toolset's own windows, by names"),
@@ -92,6 +91,13 @@ PICTURES = (  # Home: picture, what to say, page
 
 def guide_page(topic):
     return f"Guide-{topic.replace('_', '-')}"
+
+
+def of_library(path):
+    """A guide of a library says in its first line what its page looks like: <!-- wiki: icon | title | one line about it | part of the wiki | picture, if any -->"""
+    found = re.match(r"<!--\s*wiki:(.+?)-->", path.read_text("utf-8"), re.S)
+    icon, title, about, head, picture = ([part.strip() for part in found[1].split("|")] if found else ["📄", path.stem, "", "The whole module"]) + ([""] if not found or found[1].count("|") < 4 else [])
+    GUIDE_GROUPS.setdefault(head, {})[path.stem] = Page("", icon, title, about, picture)
 
 
 def looks():

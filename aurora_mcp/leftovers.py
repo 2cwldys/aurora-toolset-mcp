@@ -69,6 +69,18 @@ class Leftovers:
         except (OSError, ValueError):
             return False
 
+    def put_by(self, backups, most=3):
+        """Copies what the toolset offers to recover, if the folder is of a toolset that we started -> the copy, or None: then only the user knows what it is"""
+        full = {name: made for name, made in self.folders().items() if any((self.modules / name).iterdir())}
+        last = max(full, key=full.get, default="")
+        if not last or last not in self.ours():
+            return None
+        copy = Path(backups) / f"not_closed_{time.strftime('%Y%m%d_%H%M%S')}"
+        shutil.copytree(self.modules / last, copy, dirs_exist_ok=True)
+        for old in sorted(Path(backups).glob("not_closed_*"))[:-most]:
+            shutil.rmtree(old, onexc=writable_then_again)
+        return copy
+
     def clean(self, keep_last=False):
         """Call only while no toolset runs. keep_last leaves the newest folder that still has files: after a crash it holds
         work that was never saved, unless the module was saved after it. -> names removed"""

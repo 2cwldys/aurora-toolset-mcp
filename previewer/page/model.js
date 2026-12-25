@@ -112,8 +112,15 @@ export class Model {
   }
 
   update(passed) {
+    const long = this.now?.seconds || 1;
+    const before = this.time % long;
+    const fresh = this.time === 0;
     this.mixer.update(passed * this.speed);
     this.others();
+    const after = this.time % long;
+    for (const [time, event] of this.now?.clip.userData?.events ?? []) {
+      if (event === 'detonate' && passed && (before <= after ? (time > before || fresh && time >= before) && time <= after : time > before || time <= after)) for (const flame of this.flames) flame.burst();
+    }
     for (const flame of this.flames) flame.update(passed * Math.min(1, this.speed || 0));
   }
 

@@ -4,10 +4,8 @@ import re
 from pathlib import Path
 
 import glb
-import hakbox
 import modelbox
 import moves
-import soundbook
 from monsters import Bone
 from tilemix import rotated
 
@@ -369,28 +367,3 @@ def checked(text, code):
     return found
 
 
-def sounding(code, title, wanted, table, like, haks=()):
-    """The row of placeableobjsnds.2da for it -> ({file: bytes}, row, what to say)"""
-    wanted = {"like": wanted} if isinstance(wanted, str) else dict(wanted)
-    label = table.column("Label")
-    kind = wanted.pop("like", None) or like
-    hits = [n for n, row in enumerate(table.rows) if str(kind).lower() in (str(n), (row[label] or "").lower())]
-    if not hits:
-        raise ValueError(f"No sounds {kind!r}. There are: {', '.join(row[label] for row in table.rows if row[label])}")
-    if not wanted:
-        return {}, hits[0], f"It sounds like {table.rows[hits[0]][label]}."
-    columns, files, cells = {"open": "Opened", "close": "Closed", "break": "Destroyed", "use": "Used", "locked": "Locked"}, {}, dict(zip(table.columns, table.rows[hits[0]]))
-    credits, said = [], []
-    if strange := set(wanted) - set(columns):
-        raise ValueError(f"No sound for {', '.join(sorted(strange))}. A placeable has: {', '.join(columns)}, and like")
-    for word, what in wanted.items():
-        name = f"{code[:14]}_{word[0]}"
-        one = soundbook.taken(what, f"{code} {word}", haks=haks, most=8.0)
-        if one.data:
-            files[f"{name}.wav"] = one.data
-            credits += [f"{name}.wav | {one.credit}"] if one.credit else []
-        cells[columns[word]] = one.name or name
-        said.append(f"{word}: {one.said}")
-    row = modelbox.put_row(table, "Label", code, {**cells, "Label": code})
-    files["placeableobjsnds.2da"] = table.data()
-    return files | soundbook.credited(credits), row, f"Its own sounds, placeableobjsnds.2da row {row}: {'; '.join(said)}. The others from {table.rows[hits[0]][label]}."

@@ -10,13 +10,14 @@ from nwn import environ, erf
 from nwn.res import extension_to_restype
 from nwn.types import FileMagic, GenderedLanguage, Language, Gender
 
+from shelf import Hook
 from terrain import found_file
 from tilebook import base
 
 MARK = "Made with aurora-toolset-mcp"  # in the description of our own haks: only those may be changed
 NAME = re.compile(r"[a-z0-9_]{1,16}")
 KEEP, ROOM = 10, 1e9  # older versions of a hak, and how much room they may take
-after = []  # called with the path of every hak that was written
+after = Hook("hakbox.after")  # called with the path of every hak that was written
 
 
 # ---- 2da tables ----------------------------------------------------------------

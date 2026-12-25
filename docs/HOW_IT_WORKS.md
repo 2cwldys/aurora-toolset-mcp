@@ -19,6 +19,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | File | Job |
 |---|---|
 | `aurora_mcp.py` | The MCP tools. The wiki's Tools page is made from it |
+| `shelf.py` | Finds the libraries in `libraries` and hands the server what each brings: tools, guides, permissions, places to search |
+| `shelving.py` | A new library that works at once, and the check that says what one still lacks: `shelf.py new NAME`, `shelf.py check` |
 | `allowed.py` | Where the agent may go: its own folders, the game's, and what the user allowed in `permissions.txt` |
 | `driver.py` | The session: numbered actions, saving, and what happens after a fault |
 | `pitfalls.py` | Faults of the toolset: their types, known causes, the logbook of this computer, and the search in what others wrote about them |
@@ -42,6 +44,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `dialogs.py` | Conversations written as a file in one go, and compared with what was asked for |
 | `wardrobe.py` | Clothes in words: which item is meant, where it goes, and its dyes |
 | `levels.py` | Classes in words: what a class asks for, and the levels before it |
+| `rules.py`, `owntext.py` | What `make_rule` makes, all lines together, and its names and texts in a .tlk of its own |
+| `parcel.py` | Parts of a module as an .erf, with all that belongs to them |
 | `land.py` | Plans ground, heights and roads from the tileset's own tiles, before anything is clicked |
 | `growing.py` | A finished area made larger or smaller, with all that is in it |
 | `rooms.py` | Plans caves, crypts, castles and houses from words: rooms, passages, water, bridges, ledges, stairs and doors |
@@ -73,12 +77,17 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `recipes.py`, `shapebox.py`, `paintbox.py` | The 88 shapes, how a shape is built, and how its texture is painted from words |
 | `swatchbook.py`, `textures.txt` | The game's pictures by what they show, with the size each is made for |
 | `things.py` | Placeables that move |
-| `monsters.py`, `moves.py`, `voices.py` | New monsters on the bones of one of the game, their movements and their voices |
-| `soundbook.py` | Finds sounds by words: the game's, those made here, and what was found on the internet, with its author and license |
-| `online.py` | The only way to the internet: free sounds and known faults, from six places, after the user's yes |
-| `ambience.py` | A sound in an area from a sentence, and what a creature or a thing sounds like |
-| `noises.py`, `wavebox.py` | Sounds of things, made here; reads, describes, cuts and writes sound files |
-| `nwnx.py` | NWNX for a server on Linux: which plugin does what, its include files, the folder with everything a server needs, and what its log means |
+| `monsters.py`, `moves.py` | New monsters on the bones of one of the game, and their movements |
+| `gamesounds.py` | The game's sounds by name, the files that list those of a creature, and what a creature or a thing of the module sounds like |
+| `online.py` | The only way to the internet, after the user's yes, and only to the places which that yes is for |
+| `naming.py` | What something is called: its title in a sentence, a short name for its files, and whether it is there already |
+| `wavebox.py` | Reads, describes, cuts and writes sound files |
+| `libraries/sounds` | Sounds by words: the game's, those made here, free ones from the internet with author and license, and one placed in an area from a sentence |
+| `libraries/scripts` | NWScript help: every function from the user's `nwscript.nss`, our own notes in `scriptbook/` (their form: the README there), hints after compiling, pages to read |
+| `libraries/wishes` | What the words of a wish name and the saved area doesn't have, with the call that brings it |
+| `libraries/villages` | Buildings from everyday words, "three cottages around a well", in new areas outside, and a house for a name that the tileset doesn't have |
+| `libraries/nwnx` | NWNX for a server on Linux: which plugin does what, its include files, the folder with everything a server needs, and what its log means |
+| `libraries/rules` | Own spells, feats, classes and races from a sentence. `spellparts.py` and `ruleparts.py` hold only lists of what they can do: something new is one more entry. `spellbook.py`, `callings.py` and `ancestry.py` make them from those, `spellfx.py` their light, icon and sound in any color, `rulebench.py` rows, texts and the script for what works all the time |
 | `outside.py` | Programs of Linux for this server, which runs through Wine there |
 | `turns.py` | The line for heavy programs, shared by all talks and agents on this computer, and how much of the processor each may use. The numbers are in `limits.ini` |
 | `sharper.py` | Larger, sharper textures, with the upscaler |
@@ -118,8 +127,9 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `guides\` | What the agent reads for each kind of task |
 | `test_pitfalls.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, restarts, backups and the search, of areas that grow, and of new modules |
 | `test_turns.py` | Tests of the line for heavy programs, with real ones that wait, crash and want too much |
-| `test_nwnx.py`, `test_linux.py` | Tests of the server folder and its log with made-up scripts, and of all that runs on Linux |
-| `test_harness.py`, `test_preview.py`, `test_phone.py`, `test_sounds.py`, `test_release.py` | Tests with a pretend toolset, of the preview, of mobile mode with a pretend browser, of the sounds with a pretend internet, and of releases with a pretend game folder |
+| `test_layers.py`, `test_shelf.py` | The engine imports no library, and each library on the shelf is whole. A library's own tests lie in its folder, such as `libraries/nwnx/test_nwnx.py` |
+| `test_linux.py` | Tests of all that runs on Linux |
+| `test_harness.py`, `test_preview.py`, `test_phone.py`, `test_release.py` | Tests with a pretend toolset, of the preview, of mobile mode with a pretend browser, and of releases with a pretend game folder |
 
 `workflow_harness\` finds here what would turn GitHub's checks red: `harness.py` runs them all and waits for GitHub's, `as_github.py` hides the game and gives the names of Linux, `causes.py` knows what each error means.
 `patchnotes\notes.py` is the same for the patch notes: it holds them against git's history, so that each thing that was made has its own.

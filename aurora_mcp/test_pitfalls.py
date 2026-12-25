@@ -235,7 +235,7 @@ class Books(unittest.TestCase):
         with self.assertRaises(ValueError):
             online.right("http://nwn.wiki/x", "faults")
         self.assertEqual(online.right("https://nwn.wiki/x", "faults"), "https://nwn.wiki/x")
-        allowed.stay_offline(True, "faults")
+        allowed.stay_offline("faults", True)
         with self.assertRaisesRegex(allowed.NotAllowed, "just said no"):
             allowed.online("faults")
         self.assertIn("nothing about you or your module", allowed.question_online("", "faults"))

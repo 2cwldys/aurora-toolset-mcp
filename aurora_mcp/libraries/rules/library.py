@@ -1,0 +1,94 @@
+"""Spells, feats, classes and races of the user's own, from a sentence: what this library brings along. It uses the libraries "people", "sounds" and "things" """
+import functools
+
+from nwn import gff
+
+import ancestry
+import callings
+import content
+import hakbox
+import recipes
+import rulebench
+import rulebook
+import rules
+import shelf
+import spellbook
+from copies import back_up
+from module_check import load_gff
+from shelf import Giver, Library, bench
+
+here = Library(
+    __file__, "1.0", "spells, feats, classes and races of the user's own, from a sentence", needs=("sounds",),
+    words=r"\b(?:(?:own|new|custom|make|add|invent) (?:an? |the |my |some )?(?:\w+ )?(?:rules|spells?|feats?|class(?:es)?|races?|subraces?)|a (?:spell|feat|race|(?:prestige )?class) (?:of|that|which|like|for|called))\b")
+
+
+def planned(what, name, hak):
+    path, haks, own = hakbox.hak_path(hak), tuple(bench.module_haks()), bench.own_files()
+    if path.is_file() and hakbox.ours(path) and path.stem not in [h.lower() for h in haks]:
+        haks = (path.stem, *haks)
+    return rules.made(what, name, hak, functools.partial(bench.table_for, hak), own, haks, bench.module_tlk(), load_gff(own["module.ifo"])[0] if "module.ifo" in own else None)
+
+
+def seen(what, name="", hak="my_things"):
+    """For preview: the light of a spell, who has it, and the text that players read"""
+    one = planned(what, name, hak)
+    on, title = bench.stage_for(one.files), ", ".join(made.title for made in one.made)
+    pieces = [on.effect(model, moment) for made in one.made for moment, model in made.looks if on.pictures.find(f"{model}.mdl")]
+    for made, person in zip(one.made, one.people):
+        if person and (made.kind == "race" or not pieces):  # who has it looks like this
+            pieces += [piece._replace(thing=piece.thing | {"name": made.title}) for piece in bench.seen_people(person, "", hak)[0]]
+    scene = on.together(title, title, pieces, "; ".join(rules.lines_of(what)), number=recipes.next(), magic=True, facts=one.made[0].facts, notes=[made.story for made in one.made])
+    return scene, title, [made.told.replace("Made ", "Shown: ", 1) for made in one.made]
+
+
+@here.tool(sees=seen, means=rules.kind_of)
+def make_rule(what: str, name: str = "", hak: str = "my_things") -> str:
+    """QUICKEST way to a spell, feat, class or race of your own, from the user's own words, with tables, texts, icons, light and scripts: "Ice Burst: a ball of blue fire,
+    wizard 3, 5d6 cold damage in a small circle, reflex half", "Fire Breath: a feat, once per day a cone of fire, 4d6 fire damage", "a storm knight: a class like a
+    fighter with lightning powers, d10", "a race of frost dwarves, +2 constitution, resistant to cold". Several: one in each line. preview shows it first. See guides spells, rules.
+
+    name: a spell made here, to change it: "8d6 and green". A feat, class or race is said again as a whole, under the same name.
+    Then people can have it: make_person("a frost dwarf storm knight, level 8, who knows Ice Burst")."""
+    trying = bench.trying()
+    if trying is None and not (bench.open_now() and bench.open_now().module.exists()):
+        raise ValueError("Scripts go into a module: open_module first. preview needs none.")
+    one = planned(what, name, hak)
+    if trying is not None:
+        trying.update(one.files)
+        return "\n".join(made.told for made in one.made)
+
+    def meanwhile(module):
+        if one.fields:
+            back_up(module, bench.data / "backups")
+            content.info_written(module, lambda info: info.update({field: gff.ResRef(script) for field, script in one.fields.items()}))
+        one.talk.save(bench.data / "backups")
+        if one.talk.new_to_module:
+            back_up(module, bench.data / "backups")
+            content.use_tlk(module, one.talk.name)
+    text = [made.told for made in one.made]
+    text.append(bench.brought_in(hak, one.files, meanwhile=meanwhile))
+    failed = bench.scripts_made(one.scripts)
+    if one.talk.new_to_module:
+        text.append(f"The texts are in {one.talk.name}.tlk, which the module uses now" + (f"; it holds all of {one.talk.copy_of}.tlk, too" if one.talk.copy_of else "") + ". Players need it besides the hak: make_release packs both.")
+    files, own = rulebook.Shelf(bench.module_haks()), bench.own_files()
+    text += [f"CHECK {made.title}: {fault}" for made in one.made for fault in rules.CHECKS[made.kind](made.row, functools.cache(functools.partial(bench.table_for, hak)), files.get, own)]
+    text += failed or ([f"All {len(one.scripts)} scripts are compiled and saved."] if one.scripts else [])
+    return "\n".join(text)
+
+
+# ---- somebody who belongs to an own race or knows a spell ----
+def heard(line, haks):
+    (line,), (spells,) = spellbook.known_by([line], haks)
+    line, race = ancestry.meant_in(line, haks)
+    return line, (race, tuple(spells)) if race is not None or spells else None
+
+
+def give(fields, gift, files, haks, title):
+    race, spells = gift or (None, ())
+    if race is not None:
+        ancestry.born(fields, race, haks)
+    note = rulebench.woken(fields, files, title)
+    return [f"{title} {words}." for words in spellbook.taught(fields, spells, haks)] + [note] * bool(note)
+
+
+shelf.GIVERS.append(Giver(heard, give, lambda gift: f"will know {', '.join(name for _, name in gift[1])}" if gift and gift[1] else ""))

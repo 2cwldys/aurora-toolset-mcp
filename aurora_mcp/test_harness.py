@@ -40,6 +40,7 @@ import compiler
 import creatures
 import faces
 import gameplay
+import gamesounds
 import driver
 import glb
 import hakbox
@@ -55,12 +56,14 @@ import modeltext
 import monsters
 import moves
 import module_check
+import naming
 import paintbox
 import palette
 import people
 import recipes
 import rulebook
 import seen
+import shelf
 import settings
 import popups
 import preview
@@ -68,7 +71,6 @@ import sharper
 import shapebox
 import shield
 import smithy
-import soundbook
 import swatchbook
 import terrain
 import tilebook
@@ -76,7 +78,6 @@ import tilemix
 import tilesense
 import tilesets
 import things
-import voices
 import walk
 import whereto
 from whereto import Where
@@ -279,7 +280,7 @@ class FakeDesktop:
 
 
 # never the user's own, in any test of any file
-allowed.FILE, settings.FILE, soundbook.shelf, aurora_mcp.DATA = HOME / "permissions.txt", HOME / "settings.txt", soundbook.Shelf(HOME / "sounds"), HOME / "data"
+allowed.FILE, settings.FILE, shelf.bench.data, aurora_mcp.DATA = HOME / "permissions.txt", HOME / "settings.txt", HOME / "data", HOME / "data"
 aurora_mcp.page.folder, aurora_mcp.recipes.path = HOME / "data" / "stage", HOME / "data" / "stage" / "shown.json"
 ingame.LIST, allowed.WORKSPACE = HOME / "data" / "in_game.json", HOME / "workspace"
 
@@ -385,7 +386,8 @@ class Tests(unittest.TestCase):
     def test_every_guide_loads(self):
         for topic in aurora_mcp.GUIDES:
             self.assertFalse(self.call("guide", topic=topic)[0])
-        self.assertEqual(set(aurora_mcp.GUIDES), {p.stem for p in (Path(aurora_mcp.__file__).parent / "guides").glob("*.md")})
+        home = Path(aurora_mcp.__file__).parent
+        self.assertEqual(sorted(aurora_mcp.GUIDES), sorted(p.stem for p in [*home.glob("guides/*.md"), *home.glob("libraries/*/guides/*.md")]))
 
     def test_tables_are_changed_in_a_hak_of_our_own(self):
         table = '2DA V2.0\r\n\r\n   LABEL Cost\r\n0  Barrel 5\r\n1  "Big Barrel" ****\r\n'
@@ -1283,15 +1285,18 @@ class Tests(unittest.TestCase):
     def thing(self, path, use="usable", **more):
         old = template("UTP ", LocName="x", Appearance=gff.Dword(3), Static=gff.Byte(1), Useable=gff.Byte(0), HasInventory=gff.Byte(0), PortraitId=gff.Word(5),
                        AnimationState=gff.Byte(0), OnUsed=gff.ResRef(""), Plot=gff.Byte(0))
-        with mock.patch.object(modelbox, "original_blueprint", lambda file: old), mock.patch.object(soundbook, "data_of", lambda name, haks=(): b"" if name == "as_creak" else None):
+        with mock.patch.object(modelbox, "original_blueprint", lambda file: old), mock.patch.object(gamesounds, "data_of", lambda name, haks=(): b"" if name == "as_creak" else None):
             files, said, parts, film = modelbox.placeable("my_box", "My Box", path, use=use, table=hakbox.Table(self.PLACEABLES),
                                                           tables=lambda name: hakbox.Table(self.NOISES), **more)
         return files, " ".join(said), things.checked(files["my_box.mdl"].decode(), "my_box"), gff.read(io.BytesIO(files["my_box.utp"]))[0], film
 
     def test_a_placeable_opens(self):
         path = self.chest("chest.glb")
+        with wave.open(str(HOME / "shut.wav"), "wb") as file:
+            file.setparams((1, 2, 8000, 0, "NONE", ""))
+            file.writeframes(bytes(range(256)) * 20)
         files, said, made, blueprint, film = self.thing(path, wanted={"open": {"seconds": 0.6, "parts": {"lid": [-90, 0, 0]}}, "hinges": {"lid": "back bottom"}},
-                                                        sounds={"open": "as_creak", "close": "grunt"})
+                                                        sounds={"open": "as_creak", "close": str(HOME / "shut.wav")})
         self.assertEqual(set(made), {"default", "close", "close2open", "open", "open2close", "damage", "die", "dead"})
         there = {"my_box.mdl": files["my_box.mdl"]}
         with mock.patch.object(monsters, "game", lambda: there), mock.patch.object(moves, "game", lambda: there):
@@ -1355,27 +1360,6 @@ class Tests(unittest.TestCase):
             _, said, states, _, _ = self.thing(path)
             self.assertEqual("jerks" in said, jerks)
             self.assertEqual([round(v, 3) for v in moves.rotated((1, 0, 0), states["open"].turns["lid"][0][1])], [0, 1, 0])  # against the clock from above, as in Blender
-
-    def test_sounds_of_a_monster(self):
-        entries = {1: ("a_bat1", 0xFFFFFFFF), 18: ("a_ded", 5)}
-        self.assertEqual({k: v for k, v in voices.read_set(voices.write_set(entries)).items() if v[0]}, entries)
-        files, said = soundbook.sound_set("my_ape", {"attack": ["growl", "hiss"], "death": "moan"}, entries)
-        made = voices.read_set(files["my_ape.ssf"])
-        self.assertEqual([made[n][0] for n in (1, 11, 12, 13, 18)], ["a_bat1", "my_ape_atk1", "my_ape_atk2", "my_ape_atk1", "my_ape_ded1"])
-        with wave.open(io.BytesIO(files["my_ape_atk1.wav"])) as file:
-            self.assertEqual((file.getnchannels(), file.getsampwidth()), (1, 2))
-        self.assertNotEqual(voices.made("growl", 1), voices.made("growl", 2))
-        stereo = io.BytesIO()
-        with wave.open(stereo, "wb") as file:
-            file.setnchannels(2)
-            file.setsampwidth(1)
-            file.setframerate(8000)
-            file.writeframes(bytes([128, 255, 128, 0] * 2000))
-        (HOME / "two.wav").write_bytes(stereo.getvalue())
-        with wave.open(io.BytesIO(soundbook.from_file(HOME / "two.wav"))) as file:
-            self.assertEqual((file.getnchannels(), file.getsampwidth(), file.getframerate(), file.getnframes()), (1, 2, 8000, 4000))
-        with self.assertRaisesRegex(ValueError, "no file and nothing that is made here"):
-            soundbook.sound_set("my_ape", {"attack": "meow"})
 
     def test_a_model_becomes_an_item(self):
         """A stick of 1 m with a crossbar: as a sword, and as a helmet with a picture or with the player's colors"""
@@ -1754,6 +1738,11 @@ class Tests(unittest.TestCase):
             self.assertIn("did not close properly", text)
             self.assertLess(time.time() - began, 5)
             self.assertIn("It is ready", self.call("press_button", text="No")[1])
+            asks[0], copy = ("Confirmation", "The toolset did not close properly", ["Yes", "No"]), self.dir / "data" / "backups" / "not_closed_1"
+            with mock.patch.object(aurora_mcp.Leftovers, "put_by", lambda left, backups: copy):  # it was the agent's own
+                text = self.call("open_module", module=str(self.mod), attach=True)[1]
+            self.assertIn("It is ready", text)
+            self.assertIn("not_closed_1", text)
         finally:
             background.BackgroundWindow = real
 
@@ -2593,11 +2582,11 @@ class Tests(unittest.TestCase):
             self.assertIsNotNone(dark)
 
     def test_things_get_names_of_their_own(self):
-        self.assertEqual(workshop.lines_of("Old Chest: a mossy chest\n- a sign called \"The Goose\"; 2. a table named Long Board\n\na sign that says: Beware"),
+        self.assertEqual(naming.lines_of("Old Chest: a mossy chest\n- a sign called \"The Goose\"; 2. a table named Long Board\n\na sign that says: Beware"),
                          [("Old Chest", "a mossy chest"), ("The Goose", "a sign"), ("Long Board", "a table"), ("", "a sign that says: Beware")])
-        self.assertEqual([maker.code_of(t) for t in ("Black Metal Box", "The Crooked Goose", "Chest", "Extraordinarily", "3 Kings")], ["metal_box", "crooked_goose", "chest", "extraordinari", "my_3_kings"])
+        self.assertEqual([naming.code_of(t) for t in ("Black Metal Box", "The Crooked Goose", "Chest", "Extraordinarily", "3 Kings")], ["metal_box", "crooked_goose", "chest", "extraordinari", "my_3_kings"])
         there = {"metal_box": ("Black Metal Box", "a box of black metal")}
-        named = lambda title, sentence, given=False, names=(): workshop.named(title, sentence, given, there, set(names))
+        named = lambda title, sentence, given=False, names=(): naming.named(title, sentence, given, there, set(names))
         self.assertEqual(named("Black Metal Box", "A box of black metal"), ("metal_box", "Black Metal Box"))  # the same sentence: the same thing
         self.assertEqual(named("Black Metal Box", "a box of black metal with runes"), ("metal_box_2", "Black Metal Box 2"))  # another one beside it
         self.assertEqual(named("Black Metal Box", "a box of black metal with runes", True), ("metal_box", "Black Metal Box"))  # its name was given: it changes
@@ -3390,6 +3379,17 @@ class Tests(unittest.TestCase):
         self.assertEqual(who('a knight with a dagger called "Doom"').wears[-1], "Doom: dagger")
         self.assertEqual([(one.title, one.code, one.many) for one in (who("two dwarf guards with red beards", {}, given=name) for name in ("Dwarf Guards", "James"))], [("Dwarf Guard", "dwarf_guard", 2), ("James", "james", 2)])
 
+    def test_who_has_no_trade_is_called_what_was_said(self):
+        who = self.society()
+        for sentence, title, many in (("a bride in a white dress", "Bride", 1), ("a groom", "Groom", 1), ("six wedding guests", "Wedding Guest", 6), ("a ghost", "Ghost", 1), ("the spirit of a drowned sailor", "Ghost Sailor", 1), ("a ghostly woman", "Ghost Woman", 1),
+                                      ("three ghosts of pupils", "Ghost Pupil", 3), ("a lighthouse keeper", "Lighthouse Keeper", 1), ("a mermaid", "Mermaid", 1), ("a lazy usher", "Lazy Usher", 1), ("a stranger", "Stranger", 1), ("the ghost of the miller: a pale man", "Ghost of the Miller", 1)):
+            one = who(sentence)
+            self.assertEqual((one.title, one.many), (title, many), sentence)
+        self.assertEqual((who("a bride").values["Gender"], who("a groom").values["Gender"], who("a ghost").values["Skin"]), ("Female", "Male", "pale blue"))
+        self.assertIn("'mermaid' is only its name", who("a mermaid").told[-1])  # so nobody believes that she has a tail
+        for words in ("a bride", "a ghost", "wedding guests", "a lighthouse keeper"):
+            self.assertTrue(people.is_somebody(words, self.rows, self.beings, {}), words)
+
     def test_a_name_after_a_title(self):
         who = self.society()
         for sentence, title, unused in (("King Harald III in chainmail", "King Harald III", []), ("Guard Captain Rolf with a dagger", "Captain Rolf", []), ("a Guard in chainmail", "Guard", []), ("Sir Edmund of Thorn in full plate", "Sir Edmund of Thorn", [])):
@@ -3512,11 +3512,16 @@ class Tests(unittest.TestCase):
         self.assertEqual(stands(2, 30, 10, room=0.8), [(30, 10), (28, 10)])  # larger things need more room
         work.ground = lambda area: self.field((11.5, 5, 0, person), (20, 10, 0, person))
         self.assertEqual(stands(3, 10, 5), [(10, 5), (13.2, 5), (14.8, 5)])  # somebody is there already
-        self.assertEqual(stands(1), [(21.6, 10)])
+        self.assertTrue(1.5 < walk.math.dist(stands(1)[0], (20, 10)) < 3.5)  # beside, with air around
         self.assertEqual(stands(1, 20, 10), [(20, 10)])  # told so
         (somebody := self.field((20, 10, 0, person))).people.append((20, 10))
         work.ground = lambda area: somebody
         self.assertEqual(stands(1, 20, 10), [(21.6, 10)])  # but nobody stands in somebody else
+        work.ground = lambda area: self.field((11.5, 5, 0, person), (20, 10, 0, person))
+        rock = self.field()
+        rock.stands = lambda x, y: x < 8 or x > 34 and y < 4  # a wall is in the middle, and the smaller room is no better
+        work.ground = lambda area: rock
+        self.assertTrue(all(x < 8 for x, _ in stands(6)) and len(set(stands(6))) == 6, stands(6))
         work.ground = lambda area: self.field((11.5, 5, 0, person), (20, 10, 0, person))
         work.all_in = lambda area: [("Guard", (11.5, 5, 0, person)), ("Guard", (20, 10, 0, person)), ("Well", (30, 15, 0, person))]
         table, chairs = (Where("a", 5, 15), 1, 0.6, False), (Where("a", next_to=(0, "table"), around=True), 2, 0.4, False)
@@ -3552,8 +3557,8 @@ node trimesh box_wg
 endnode
 """
         tables = {"placeables.2da": b"2DA V2.0\n\n   Label ModelName\n0  Box   BOX\n1  Rug   RUG\n", "appearance.2da": b"2DA V2.0\n\n   LABEL CREPERSPACE\n0  Man   0.5\n1  Giant 2\n"}
-        walk.footprint.cache_clear()
-        self.addCleanup(walk.footprint.cache_clear)
+        walk.forget()
+        self.addCleanup(walk.forget)
         def found(name, haks=()):
             if name not in (files := {"box.pwk": text, **tables}):
                 raise ValueError(name)
@@ -3567,6 +3572,11 @@ endnode
             are = as_gff(struct(Width=gff.Int(2), Height=gff.Int(1), Tile_List=gff.List([gff.Struct(1, Tile_ID=gff.Int(0), Tile_Orientation=gff.Int(0))] * 2)), b"ARE ")
             area = walk.Walk(are, Tileset(b"[GENERAL]\nName=X\n"), (), git)
             self.assertEqual([(x, y, turn) for x, y, turn, _ in area.things], [(9, 5, 0), (5, 5, 0)])
+            tables["placeables.2da"] = tables["placeables.2da"].replace(b"BOX", b"RUG")
+            self.assertEqual(walk.model_of({"Appearance": 0}, ()).lower(), "box")
+            for call in walk.hakbox.after:
+                call(Path("nothing.hak"))
+            self.assertEqual(walk.model_of({"Appearance": 0}, ()).lower(), "rug")  # a hak was written: it is read anew
             self.assertEqual([area.free(*spot) for spot in ((5, 5), (6, 5), (6, 7.3), (6, 7.7), (9.9, 5), (10.2, 5), (0.5, 5))], [False, False, False, True, False, True, False])
         self.assertAlmostEqual(walk.away((0, 0, walk.math.pi / 2, (-2, -0.5, 2, 0.5)), 1.5, 0), 1)  # it lies along y now
         self.assertEqual(walk.away((0, 0, 0, (-2, -2, 2, 2)), 1, 1), 0)
@@ -4243,7 +4253,9 @@ endnode
             (modules / name / "a.are").write_bytes(b"x")
             time.sleep(0.02)
         os.system(f'attrib +r "{modules / "temp1"}"')  # as OneDrive does
+        self.assertIsNone(rest.put_by(self.dir / "kept"))  # not ours, as far as we know
         rest.note()
+        self.assertEqual((rest.put_by(self.dir / "kept") / "a.are").read_bytes(), b"x")
         self.assertEqual(rest.clean(keep_last=True), ["temp1"])
         self.assertEqual(rest.clean(), ["temp2"])
         self.assertTrue((modules / "temp0" / "users.are").exists())

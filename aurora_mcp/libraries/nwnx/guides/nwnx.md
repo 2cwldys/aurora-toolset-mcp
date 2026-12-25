@@ -1,3 +1,4 @@
+<!-- wiki: 🐧 | A server with NWNX | More functions and events for a server on Linux | The whole module -->
 # NWNX, for a server on Linux
 NWNX:EE gives the dedicated server of the game more script functions and events. It exists only there: not in the toolset, not in a game that somebody plays alone, not on a Windows server.
 Use it only if the user has or wants such a server. What the game can do by itself (events, 2da tables) is better done without it: that works everywhere.

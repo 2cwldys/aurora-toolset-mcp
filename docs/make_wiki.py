@@ -43,6 +43,7 @@ import pitfalls  # noqa: E402  (it needs nothing but Python itself)
 ROOT = HERE.parent
 NOTES = ROOT / "patchnotes"
 GUIDES = ROOT / "aurora_mcp" / "guides"
+LIBRARIES = ROOT / "aurora_mcp" / "libraries"  # each with its own guides and tools
 SERVER = ROOT / "aurora_mcp" / "aurora_mcp.py"
 IMAGES = HERE / "images"
 
@@ -57,7 +58,7 @@ def sources():
     """{page name: file}"""
     pages = {path.stem: path for path in sorted(HERE.glob("*.md"))}
     pages.update({name: ROOT / f"{name}.md" for name in ("README", "LICENSE") if (ROOT / f"{name}.md").exists()})
-    pages.update({f"Guide-{path.stem}": path for path in sorted(GUIDES.glob("*.md"))})
+    pages.update({f"Guide-{path.stem}": path for path in [*sorted(GUIDES.glob("*.md")), *sorted(LIBRARIES.glob("*/guides/*.md"))]})
     pages.update({f"Update-{path.stem[:4]}": path for path in sorted(NOTES.glob("[0-9]*.md"))})
     if (NOTES / "README.md").is_file():
         pages["Patch-notes"] = NOTES / "README.md"
@@ -114,23 +115,45 @@ def title(text, name):
     return next((line.lstrip("# ").strip() for line in text.split("\n") if line.startswith("# ")), name)
 
 
+def tools():
+    """(file, function, heading) of each tool: the engine's, and those that libraries bring"""
+    for path in (SERVER, *sorted(LIBRARIES.glob("*/library.py"))):
+        source = path.read_text("utf-8")
+        lines = source.splitlines()
+        for node in ast.parse(source).body:
+            if isinstance(node, ast.FunctionDef) and any(getattr(d, "id", "") == "tool" or getattr(getattr(d, "func", None), "attr", "") == "tool" for d in node.decorator_list):
+                yield path, node, f"library {path.parent.name}" if path != SERVER else next((m[1] for line in reversed(lines[:node.lineno]) if (m := re.match(r"# -+ (.+?) -+$", line))), "Tools")
+
+
+def places():
+    """What {places} stands for in a description: the places where scripts can be searched"""
+    out = []
+    for path in (ROOT / "aurora_mcp" / "reference.py", *sorted(LIBRARIES.glob("*/library.py"))):
+        for node in ast.walk(ast.parse(path.read_text("utf-8"))):
+            if isinstance(node, ast.Dict):
+                out += [f"{key.value}: {value.args[3].value}" for key, value in zip(node.keys, node.values) if isinstance(value, ast.Call) and getattr(value.func, "id", "") == "Place"]
+    return ". ".join(out)
+
+
+def strongest():
+    """What {strongest} stands for in guide start: the line of each library for its strongest tools"""
+    calls = [node for path in sorted(LIBRARIES.glob("*/library.py")) for node in ast.walk(ast.parse(path.read_text("utf-8"))) if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "Library"]
+    return "\n".join(f"   - {more.value.value}" for call in calls for more in call.keywords if more.arg == "start")
+
+
 def tools_page():
     """The MCP tools with their arguments and descriptions, grouped as in the code."""
-    source = SERVER.read_text("utf-8")
-    lines, out, index, group, count = source.splitlines(), [], [], None, 0
-    for node in ast.parse(source).body:
-        if not isinstance(node, ast.FunctionDef) or not any(getattr(d, "id", "") == "tool" for d in node.decorator_list):
-            continue
-        heading = next((m[1] for line in reversed(lines[:node.lineno]) if (m := re.match(r"# -+ (.+?) -+$", line))), "Tools")
+    out, index, group, count = [], [], None, 0
+    for path, node, heading in tools():
         if heading != group:
             group = heading
-            shown = look.TOOL_GROUPS.get(heading, f"{heading[0].upper()}{heading[1:]}")
+            shown = look.TOOL_GROUPS.get(heading, f"{heading[0].upper()}{heading[1:]}") if path == SERVER else f"📚 Library: {path.parent.name}"
             out += [f"## {shown}", ""]
             index += ["", f"**{shown}**", "", "| Tool | What it does |", "|---|---|"]
         spare = [None] * (len(node.args.args) - len(node.args.defaults)) + node.args.defaults
         given = ", ".join(a.arg + (f": {ast.unparse(a.annotation)}" if a.annotation else "")
                           + (f" = {ast.unparse(d)}" if d is not None else "") for a, d in zip(node.args.args, spare))
-        words = ast.get_docstring(node) or ""
+        words = (ast.get_docstring(node) or "").replace("{places}", places())
         out += [f"### {node.name}", "", "```python", f"{node.name}({given})", "```", "", words, ""]
         words = re.sub(r"^QUICKEST way to (\w)", lambda m: m[1].upper(), words).replace(", or to ", ", or ")
         first = re.split(r"(?<=[.:;])\s", " ".join(words.split()), maxsplit=1)[0].rstrip(".:;").replace("|", "\\|")
@@ -155,11 +178,14 @@ def repository():
 def build():
     """-> ({page: text}, [broken links])"""
     files, broken = sources(), []
+    for path in sorted(LIBRARIES.glob("*/guides/*.md")):
+        look.of_library(path)
     known = look.looks()
     named = {key: known[key].name if key in known else key for key in [*files, "Tools"]}
     by_file = {path.resolve(): named[key] for key, path in files.items()}
+    more = "\n".join(f"   - {path.stem}: {known[f'Guide-{path.stem}'].about}" for path in sorted(LIBRARIES.glob("*/guides/*.md")))
     # {workspace} in the guides is the real folder when the agent reads them, and {types} the kinds of faults
-    whole = lambda path: path.read_text("utf-8").replace("{workspace}", "workspace").replace("{types}", pitfalls.kinds())
+    whole = lambda path: path.read_text("utf-8").replace("{workspace}", "workspace").replace("{types}", pitfalls.kinds()).replace("{libraries}", more).replace("{strongest}", strongest())
     texts = {key: linked(whole(path), path, by_file, broken) for key, path in files.items()}
     texts["Guide-pitfalls"] += f"\n## Known faults\nIs yours among them? The addresses are those of the toolset 8193.37-17.\n\n{pitfalls.causes()}\n"
     texts["Tools"] = tools_page()

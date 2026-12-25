@@ -1,6 +1,6 @@
 """NWNX:EE, which gives a Linux server of the game more script functions and events (https://github.com/nwnxee/unified, GPLv3): what it can do, by words; its include files; which plugins a
 module's scripts use; a folder with everything a server needs, written from a sentence; and what its log says. Functions, events and include files are read from submodules/nwnx, if the user has it,
-in the version that lies there. Nothing of it is copied into this project. What runs on Linux only is server.sh in that folder, from linux/server.sh."""
+in the version that lies there. Nothing of it is copied into this project. What runs on Linux only is server.sh in that folder, from the one beside this file."""
 import functools
 import json
 import re
@@ -17,8 +17,7 @@ from module_check import without_comments
 from outside import here as on_linux
 from outside import name_of as as_linux
 
-HOME = Path(__file__).resolve().parent.parent
-SOURCE = HOME / "submodules" / "nwnx"
+SOURCE = allowed.HOME / "submodules" / "nwnx"
 VERSION = "8193.37.17"  # the build of the game that the submodule is for; with the submodule its own word counts
 GET = "In the project's folder, the user can run 'git submodule update --init --depth 1 submodules/nwnx' (about 65 MB, GPLv3)."
 SITE = "https://nwnxee.github.io/unified"
@@ -512,7 +511,7 @@ services:
     restart: unless-stopped
 """
 
-SCRIPT = HOME / "linux" / "server.sh"  # goes into the folder of each server
+SCRIPT = Path(__file__).with_name("server.sh")  # goes into the folder of each server
 
 
 def folder_of(module):
@@ -648,7 +647,7 @@ def operate(folder, how):
     if how in ("start", "restart") and not allowed.may_go_online("server"):
         no = ("no server", False) in allowed.once
         raise allowed.NotAllowed(("The user said no, so it was not started." if no else f"It is prepared, but not started: that downloads the server and opens a port, and only the user allows it. They can add this "
-                                  f"line to {allowed.FILE}: {allowed.ONLINE['server']}\nOnly the user changes that file, never you.") + f"\nThey can also start it themselves: cd '{as_linux(folder)}' && bash server.sh start")
+                                  f"line to {allowed.FILE}: {allowed.ONLINE['server'].line}\nOnly the user changes that file, never you.") + f"\nThey can also start it themselves: cd '{as_linux(folder)}' && bash server.sh start")
     said = native(folder, how)
     if not said:
         return f"server.sh {how} is still at work: the first start downloads about 300 MB. Ask again with nwnx_server(\"status\")."

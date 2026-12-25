@@ -1,0 +1,298 @@
+"""For people and agents who make a library: a new one that works at once, and a check that says in plain words what a library still lacks.
+    runtime\\python.exe aurora_mcp\\shelf.py new lanterns        makes aurora_mcp/libraries/lanterns with a tool, its code, a guide and a test. It never writes over anything
+    runtime\\python.exe aurora_mcp\\shelf.py check [lanterns]    all of them without a name
+The tests use the same check (test_layers.py). Engine."""
+import ast
+import builtins
+import inspect
+import re
+import symtable
+from pathlib import Path
+
+import shelf
+
+HOME = Path(__file__).resolve().parent
+NAME = re.compile(r"[a-z]\w{0,29}", re.A)
+WIKI = re.compile(r"\A<!-- wiki: [^|]+\|[^|]+\|[^|]+\|[^|]+(\|[^|]+)?-->\r?\n# ")
+SHORT, LONG = 800, 6000  # characters of a tool's description: what is read again in every talk, and all of it
+LARGE = 1_000_000        # bytes of a file
+# What a game or a hak is made of. Ours may be among it, but then somebody has to say so
+PARTS = {".mdl", ".wok", ".pwk", ".dwk", ".tga", ".dds", ".plt", ".txi", ".mtr", ".wav", ".bmu", ".mp3", ".ogg", ".2da", ".set", ".itp", ".ssf", ".tlk", ".ncs", ".hak", ".erf", ".mod", ".bif", ".key",
+         ".are", ".git", ".gic", ".utc", ".uti", ".utp", ".utd", ".ute", ".utm", ".uts", ".utt", ".utw", ".dlg", ".jrl", ".fac", ".glb", ".blend", ".zip", ".7z", ".exe", ".dll"}
+PRIVATE = re.compile(r"[a-z]:[\\/]+users[\\/]+(?!name\b|you\b|user\b|public\b|somebody\b)\w+|/home/(?!name\b|you\b|user\b)\w+/|\b[\w.+-]{2,}@(?!example\.)[\w-]+\.(?:com|net|org|de|fr|uk|io)\b", re.I)
+# Nobody who says one of these needs a library for something special
+PLAIN = ("open my module", "make a new area", "yes", "thank you, that looks good", "what can you do?", "save it", "please make it larger and a bit darker", "go on", "undo the last step", "where is the file?")
+OUTSIDE = {"urllib.request": "online.fetch", "http.client": "online.fetch", "requests": "online.fetch", "httpx": "online.fetch", "socket": "online.fetch"}
+
+
+def imported(source, whole=False):
+    """The names of all modules that a source imports, also those inside of functions. whole: urllib.request, not only urllib"""
+    short = (lambda name: name) if whole else (lambda name: name.split(".")[0])
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            yield from (short(one.name) for one in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            yield short(node.module)
+
+
+def unknown(source):
+    """The names that a source uses and nothing gives it, such as those of a file that it forgot to import"""
+    top = symtable.symtable(source, "x", "exec")
+    given, used = {*dir(builtins), "__file__", "__name__"}, set()
+
+    def look(table):
+        for one in table.get_symbols():
+            if one.is_global() and not one.is_local() or table is top:
+                if one.is_assigned() or one.is_imported() or one.is_namespace():
+                    given.add(one.get_name())
+                if one.is_referenced():
+                    used.add(one.get_name())
+        for inner in table.get_children():
+            look(inner)
+    look(top)
+    return sorted(used - given)
+
+
+def twice(source):
+    """The names at the top of a file that are given twice: the second one replaces the first without a word, for everybody who uses it"""
+    names = []
+    for node in ast.parse(source).body:
+        if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+            names.append(node.name)
+        elif isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id not in {one.id for one in ast.walk(node.value) if isinstance(one, ast.Name)}:  # not X = more(X)
+            names.append(node.targets[0].id)
+    return sorted({name for name in names if names.count(name) > 1})
+
+
+# ---- what a library still lacks ----------------------------------------------------
+def files_in(folder):
+    return [path for path in sorted(folder.rglob("*")) if path.is_file() and "__pycache__" not in path.parts]
+
+
+def text_of(path):
+    return path.read_text("utf-8-sig", errors="replace")
+
+
+def in_its_files(folder):
+    """What the files themselves show, also if the library can't be opened"""
+    out, all_ = [], files_in(folder)
+    notes = "\n".join(text_of(path).lower() for path in all_ if path.stem.lower() in ("license", "licence", "sources"))
+    if not (folder / "library.py").is_file():
+        return [f"library.py is missing. Is it a new library? shelf.py new {folder.name} makes one with everything in it"]
+    if not NAME.fullmatch(folder.name):
+        out.append("its folder needs a simple name: small letters, digits and _, a letter first")
+    if not list(folder.glob("test_*.py")):
+        out.append(f"it has no tests: test_{folder.name}.py is missing")
+    for path in all_:
+        name = path.relative_to(folder).as_posix()
+        if path.suffix.lower() in PARTS and path.name.lower() not in notes:
+            out.append(f"{name} looks like a part of a game or a program. Only what you made or may pass on belongs here: then name the file in a LICENSE.txt beside library.py, with who made it and its license")
+        if path.stat().st_size > LARGE:
+            out.append(f"{name} has {path.stat().st_size / 1e6:.1f} MB: everybody would have to load it. Make it while it runs, or let the user load it")
+        if path.suffix.lower() not in PARTS and (found := PRIVATE.search(text_of(path))):
+            out.append(f"{name} holds something private, {found[0]!r}: take it out")
+        if path.suffix != ".py":
+            continue
+        try:
+            source = path.read_text("utf-8")
+            lost, same, brings = unknown(source), twice(source), {*imported(source, whole=True)}
+        except (SyntaxError, UnicodeDecodeError) as err:
+            out.append(f"{name} can't be read: {err}")
+            continue
+        if lost:
+            out.append(f"{name} uses {', '.join(lost)}, and nothing gives it that name: is an import missing?")
+        if same:
+            out.append(f"{name} gives the name {', '.join(same)} twice, and only the last one counts")
+        if not path.name.startswith("test_") and (past := sorted(brings & {*OUTSIDE})):
+            out.append(f"{name} goes online by itself with {', '.join(past)}. {OUTSIDE[past[0]]} does it, and asks the user first: see Net in docs/ENGINE.md")
+    for path in sorted((folder / "guides").glob("*.md")):
+        if not WIKI.match(text_of(path)):
+            out.append(f"guides/{path.name} has to begin with its line for the wiki, and then a title: <!-- wiki: icon | title | one line about it | part of the wiki -->")
+    return out
+
+
+def catches_all(pattern):
+    """Whether these words are said in nearly every talk, so that they choose nothing"""
+    found = re.compile(pattern, re.I)
+    return bool(found.search("")) or sum(bool(found.search(one)) for one in PLAIN) > 2
+
+
+def in_its_sheet(library):
+    """What it says about itself, once it is open"""
+    out = [] if library.what.strip() else ["it doesn't say in one line what it is for: the third argument of Library"]
+    if [one for one in library.tools if not one.always] and library.words == "(?!)":
+        out.append('it has tools and no words, so a local model never gets them in front: words=r"\\blanterns?\\b"')
+    for what, pattern in (("words", library.words), *((f"the part {part[0]!r}", part[1]) for part in library.parts)):
+        if catches_all(pattern):
+            out.append(f"{what} fits nearly everything that a user says: {pattern!r}. Name only what is special about it")
+    own = {one.do.__name__ for one in library.tools}
+    for what, _, how, *_ in library.parts:
+        if own and not any(name in how for name in own):
+            out.append(f"the part {what!r} doesn't say with which of its tools: {how!r}")
+    if library.alive and len(library.alive) != 2:
+        out.append('alive has two texts: ["a quest", "make_quest, one sentence"]')
+    for one in library.tools:
+        name, about, takes = one.do.__name__, inspect.getdoc(one.do) or "", {*inspect.signature(one.do).parameters}
+        first = about.split("\n\n")[0]
+        if not about:
+            out.append(f"{name} says nothing about itself: the first text in it is what an agent reads")
+        if len(first) > SHORT or len(about) > LONG:
+            out.append(f"the text of {name} is too long: {len(first)} characters are read again in every talk, and {SHORT} are the most. What comes after an empty line is only read when an agent asks for it")
+        if lost := sorted({*re.findall(r"\{(\w+)", one.doing), *one.less} - takes):
+            out.append(f"{name} has no argument {', '.join(lost)}, which its doing or less names")
+        if bool(one.sees) != bool(one.means):
+            out.append(f"{name} needs both sees and means for the preview, or none")
+        if one.asks and one.asks[0] not in library.online:
+            out.append(f"{name} asks for {one.asks[0]!r}, which isn't in online")
+    return out
+
+
+def around(library, home=HOME):
+    """What others do with it, and it with others"""
+    out, own = [], {path.stem for path in library.folder.glob("*.py") if path.stem != "library"}
+    for path in sorted(home.glob("*.py")):
+        if not path.stem.startswith("test_") and (used := sorted(own & {*imported(path.read_text("utf-8"))})):
+            out.append(f"{path.name} imports {', '.join(used)} from it. The engine must not know a library: hang it up in one of the hooks of docs/ENGINE.md, or hand it over as an argument")
+    others = {path.stem: one.name for one in shelf.SHELF.values() if one is not library for path in one.folder.glob("*.py") if path.stem != "library"}
+    used = {others[name] for path in library.folder.glob("*.py") if not path.stem.startswith("test_") for name in imported(path.read_text("utf-8")) if name in others}
+    if lost := sorted(used - {*library.needs}):
+        out.append(f"it uses the library {' and '.join(lost)}: say needs=({', '.join(map(repr, lost))},) in library.py, so that it is opened first")
+    if idle := sorted({*library.needs} - used):
+        out.append(f"it says that it needs {' and '.join(idle)}, and imports nothing of it")
+    return out
+
+
+def check(name, folder=shelf.FOLDER, home=HOME):
+    """[what is wrong with this library, in plain words], or []"""
+    here = Path(folder) / name
+    if not here.is_dir():
+        return [f"there is no folder {name} in {Path(folder).name}"]
+    out = in_its_files(here)
+    if (here / "library.py").is_file():
+        shelf.load(Path(folder))
+        if name in shelf.SHELF:
+            out += in_its_sheet(shelf.SHELF[name]) + around(shelf.SHELF[name], home)
+        else:
+            out.append(f"it can't be opened: {shelf.BROKEN.get(name, 'nobody knows why')}")
+    return out
+
+
+# ---- a new one ---------------------------------------------------------------------
+LIBRARY = '''"""{Title}: what this library brings along"""
+import {name}
+from shelf import Library
+
+here = Library(__file__, "1.0", "{title} from a sentence", words=r"\\b{pattern}\\b", parts=[["{title}", r"\\b{pattern}\\b", "make_{name}, one sentence for each"]])
+
+
+@here.tool()
+def make_{name}(what: str) -> str:
+    """Say in one or two sentences what this makes, with an example in the user's own words: "a large red one". An agent reads this text in every talk, so keep it short.
+
+    What comes after an empty line is read only by an agent that asks for it: everything else about the tool."""
+    return {name}.made(what)
+'''
+CODE = '''"""{Title} from words. The tables hold what it knows: something new is one more line in them. It uses the engine and is never imported by it."""
+import re
+
+COLORS = {{"red": "#a03028", "blue": "#3050a0", "green": "#3a7a3a"}}
+SIZES = {{"small": 0.7, "large": 1.5}}
+
+
+def understood(what):
+    """What a sentence says -> {{"color": .., "size": .., "rest": the words that nothing here knows}}"""
+    words = re.findall(r"[a-z]+", what.lower())
+    known = lambda table: next((word for word in words if word in table), "")
+    color, size = known(COLORS), known(SIZES)
+    return {{"color": color, "size": SIZES.get(size, 1.0), "rest": [word for word in words if word not in (color, size, "a", "an", "the", "one")]}}
+
+
+def made(what):
+    """Here the work begins. bench (from shelf import bench) lends what the server has: bench.jobs() places, bench.brought_in() writes into a hak, bench.put() finds a place. See docs/ENGINE.md"""
+    if not what.strip():
+        raise ValueError("Say what it shall be, such as 'a large red one'")
+    said = understood(what)
+    return f"Understood: {{said['color'] or 'no color'}}, {{said['size']:g}} times as large" + (f". Not known: {{', '.join(said['rest'])}}" if said["rest"] else "") + ". Nothing is made yet."
+'''
+GUIDE = '''<!-- wiki: 📘 | {Title} | {Title} from a sentence | The world -->
+# {Title}
+`make_{name}(what="a large red one")`: what it makes, and what one can say.
+
+- What to do first, and what comes after it.
+- What often goes wrong, and how one sees it.
+'''
+TEST = '''"""Tests of the library {name}"""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import test_harness as base  # noqa: E402, F401  (first: it keeps the tests away from the user's own files)
+
+import {name}  # noqa: E402
+import shelving  # noqa: E402
+
+
+class {Class}(unittest.TestCase):
+    def test_a_sentence_is_understood(self):
+        self.assertEqual({name}.understood("a large red one"), {{"color": "red", "size": 1.5, "rest": []}})
+        self.assertIn("Not known: purple", {name}.made("purple"))
+        with self.assertRaises(ValueError):
+            {name}.made(" ")
+
+    def test_nothing_is_missing(self):
+        self.assertEqual(shelving.check("{name}"), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
+'''
+
+
+def new(name, folder=shelf.FOLDER, home=HOME):
+    """Makes the folder of a library that works at once -> its path"""
+    if not NAME.fullmatch(name):
+        raise ValueError(f"{name!r} can't be the name of a library: small letters, digits and _, a letter first, such as lanterns")
+    there = Path(folder) / name
+    if there.exists():
+        raise FileExistsError(f"There is a folder {name} already. Nothing was changed.")
+    shelf.load(Path(folder))
+    taken = {*(("file", path.stem) for path in Path(home).glob("*.py")), *(("guide", path.stem) for path in Path(home).glob("guides/*.md")), *(one for library in shelf.SHELF.values() for one in shelf.names_of(library))}
+    server = Path(home) / "aurora_mcp.py"
+    taken |= {("tool", one) for one in re.findall(r"(?m)^@tool\n(?:@.*\n)*def (\w+)", server.read_text("utf-8"))} if server.is_file() else set()
+    if same := [" ".join(one) for one in (("file", name), ("guide", name), ("tool", f"make_{name}")) if one in taken]:
+        raise FileExistsError(f"These names are taken: {', '.join(same)}. Take another one. Nothing was changed.")
+    title = name.replace("_", " ").strip()
+    words = {"name": name, "title": title, "Title": title.capitalize(), "Class": "".join(part.capitalize() for part in name.split("_")) or "Tests",
+             "pattern": title.replace(" ", "[ _]").removesuffix("s") + "s?"}
+    (there / "guides").mkdir(parents=True)
+    for file, text in (("library.py", LIBRARY), (f"{name}.py", CODE), (f"guides/{name}.md", GUIDE), (f"test_{name}.py", TEST)):
+        (there / file).write_text(text.format(**words), "utf-8", newline="\n")
+    return there
+
+
+def main(words):
+    if len(words) == 2 and words[0] == "new":
+        try:
+            there = new(words[1])
+        except (ValueError, FileExistsError) as err:
+            print(err)
+            return 1
+        name = there.name
+        print(f"""Made {there}
+  library.py  what it brings: its tools, the words that call for it, what it asks the user
+  {name}.py  its code. More files are fine; each needs a name that nobody has yet
+  guides/{name}.md  what an agent reads about it. It becomes a page of the wiki, too
+  test_{name}.py  its tests:  runtime\\python.exe {there.relative_to(HOME.parent).joinpath(f'test_{name}.py')}
+It works already: the server finds it by itself. What it may use of the engine, and all hooks: docs/ENGINE.md
+When you are done:    runtime\\python.exe aurora_mcp\\shelf.py check {name}""")
+        return 0
+    if len(words) in (1, 2) and words[0] == "check":
+        wrong = 0
+        for name in words[1:] or sorted(path.name for path in shelf.FOLDER.iterdir() if path.is_dir() and any(files_in(path))):
+            found = check(name)
+            wrong += len(found)
+            print(f"{name}: " + ("nothing is missing" if not found else "".join(f"\n  - {one}" for one in found)))
+        return 1 if wrong else 0
+    print(__doc__)
+    return 2
