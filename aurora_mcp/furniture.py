@@ -1,0 +1,279 @@
+"""What furniture is: how large, which side its back is on, how high one sits on it or puts things on it, all read from the models, so it is right for custom ones, too.
+And which pieces suit a king, a poor hut or a dwarven hall."""
+import collections
+import functools
+import re
+from typing import NamedTuple
+
+import space
+import tilebook
+import tilesense
+import walk
+from module_check import load_gff
+from scenes import adjusted
+from terrain import found_file
+
+# Nearly everything looks to the south as it is, with its back to the north. These look another way: degrees they have to be turned for that
+BACK = {"x0_chair2": 180, "x0_bigchair": 180, "tm_pl_bench1": 180, **{f"tm_pl_trophy{beast}": 180 for beast in ("bear", "deer", "boar", "ox", "wolf", "jagr")}, **{f"plc_flag{n}": 90 for n in range(1, 9)}}
+# meters between the back and the wall, as the makers of the game left them. Less than nothing: it reaches into the wall
+GAPS = {"plc_armoire": 0.18, "plc_desk": 0.17, "plc_chstdrwrs": 0.16, "plc_bed": 0.2, "plc_keg": 0.35, "x0_hangshield": -0.08, "x0_painting": 0, "x0_painting2": 0, "dd_pl_paint1": 0,
+        **{f"x3_plc_wind0{n:02}": -0.45 for n in (3, 7, 10, 14, 17)}, "tm_pl_fireplace1": -0.5, "tm_pl_fireplace2": -0.5}
+FLAT = 0.09  # what is lower is a rug: things stand on it
+
+
+class Piece(NamedTuple):
+    """One kind of furniture as it stands when it looks to the south"""
+    code: str
+    box: tuple  # (x1, y1, z1, x2, y2, z2) in meters around its spot
+    tops: tuple  # ((height, (x1, y1, x2, y2)), ...): where something can stand on it, the largest first
+    turn: int = 0  # the Bearing it needs for that
+    scale: float = 1.0
+
+    @property
+    def wide(self):
+        return self.box[3] - self.box[0]
+
+    @property
+    def deep(self):
+        return self.box[4] - self.box[1]
+
+    @property
+    def high(self):
+        return self.box[5]
+
+    @property
+    def flat(self):
+        return self.box[5] < FLAT
+
+    @property
+    def top(self):
+        """The top that things are put on: (height, box), or None"""
+        return next(((high, box) for high, box in self.tops if space.TOP[0] - 0.2 <= high <= 1.6), None)
+
+
+def quarter(box, turns):
+    """A box after quarter turns counterclockwise"""
+    x1, y1, x2, y2 = box
+    for _ in range(turns % 4):
+        x1, y1, x2, y2 = -y2, x1, -y1, x2
+    return x1, y1, x2, y2
+
+
+@functools.lru_cache(maxsize=2000)
+def shape_of(model, haks=()):
+    """((x1, y1, z1, x2, y2, z2), tops) of a model, or None if nothing of it is seen"""
+    spots = [spot for _, corners in tilesense.faces_of(model, haks) for spot in corners]
+    if not spots:
+        return None
+    box = tuple(min(p[i] for p in spots) for i in range(3)) + tuple(max(p[i] for p in spots) for i in range(3))
+    flat = [(high, size, where) for high, size, where, _ in space.flats(model, haks) if size > 0.05]
+    return box, tuple((high, where) for high, _, where in sorted(flat, key=lambda one: -one[1])[:6])
+
+
+tilebook.forget += [shape_of]
+
+
+class Store:
+    """The pieces of a module and its haks. files: {name: bytes} of its own blueprints"""
+    def __init__(self, haks=(), files=None):
+        self.haks, self.files, self.known, self.models = tuple(haks), files or {}, {}, None
+
+    def fields(self, code):
+        file = f"{code}.utp"
+        return load_gff(self.files.get(file) or found_file(file, self.haks)[0])[0]
+
+    def __call__(self, code, scale=1.0):
+        """The piece of a blueprint. scale: it is made so many times as large"""
+        if (code, scale) not in self.known:
+            self.known[code, scale] = self.of_model(code, walk.model_of(self.fields(code), self.haks), scale)
+        return self.known[code, scale]
+
+    def of_model(self, code, model, scale):
+        found = shape_of(model, self.haks)
+        if not found:
+            raise ValueError(f"Nothing is seen of {code}")
+        (x1, y1, z1, x2, y2, z2), tops = found
+        turn = BACK.get(code, 0)
+        a, b, c, d = quarter((x1, y1, x2, y2), -turn // 90)
+        return Piece(code, tuple(v * scale for v in (a, b, z1, c, d, z2)), tuple((high * scale, tuple(v * scale for v in quarter(where, -turn // 90))) for high, where in tops), turn, scale)
+
+    def standing(self, entry):
+        """What is placed somewhere, as it is in the file of an area -> (its piece, its role, "" if that has none), or None if nothing is seen of it"""
+        from jobs import names_of  # which needs this file, too
+        code, scale = str(entry.get("TemplateResRef") or "").lower(), adjusted(entry).get("scale", (1,))[0]
+        try:
+            model = walk.model_of(entry, self.haks)
+            if code not in ROLE_OF:  # one of the user's own may look like one of these
+                self.models = self.models or {walk.model_of(self.fields(one), self.haks): one for one in reversed(ROLE_OF)}
+                code = self.models.get(model, code)
+            return self.of_model(code, model, scale), ROLE_OF.get(code) or next((ask.role for ask in asked(" ".join(names_of(entry)))), "")
+        except (ValueError, KeyError, IndexError, TypeError):  # a row that no table has, a model that shows nothing
+            return None
+
+
+# ---- what suits whom ------------------------------------------------------------------------
+# The first style is looked up, then the ones after it. "*" is what everybody has
+LIKE = {"royal": ("royal", "rich"), "rich": ("rich",), "plain": (), "poor": ("poor",), "dark": ("dark", "royal", "rich"), "dwarf": ("dwarf",), "elf": ("elf", "rich"), "drow": ("drow", "dark", "royal", "rich"),
+        "wild": ("wild", "poor"), "holy": ("holy", "royal", "rich")}
+STYLES = (("drow", r"drow|lolth|spider queen"), ("dark", r"evil|dark lord|vampire|necro\w*|demon\w*|devil\w*|infernal|cursed|sinister|undead|cult\w*|unholy|bane|blood"),
+          ("dwarf", r"dwar\w+|duergar|gnom\w+"), ("elf", r"el(?:f|ven|vish)\w*|fey|fairy"), ("wild", r"goblin\w*|orc\w*|kobold\w*|bugbear\w*|ogre\w*|gnoll\w*|troll\w*|barbarian\w*|tribal|primitive|savage|lizard\w*"),
+          ("holy", r"temple|church|chapel|cathedral|holy|shrine|abbey|monaster\w+|priest\w*"), ("royal", r"king\w*|queen\w*|royal\w*|emperor\w*|prince\w*|throne|palace|regal|majest\w*"),
+          ("poor", r"poor|slum\w*|shabby|beggar\w*|run down|rundown|shack|hovel|hut|squalid|bandit\w*|thie\w+|smuggler\w*"),
+          ("rich", r"rich|noble\w*|lord\w*|lady|wealthy|grand|luxur\w*|lavish|castle\w*|manor|mansion|elegant|opulent|duke|baron|count|fancy"))
+
+
+def style_of(*words):
+    """The style that the words ask for, the first words before the later ones"""
+    for text in words:
+        for style, said in STYLES:
+            if re.search(rf"\b(?:{said})\b", str(text).lower().replace("_", " ")):
+                return style
+    return "plain"
+
+
+def style_seen(codes):
+    """The style of what stands in a room already, or "". What several styles have tells less"""
+    many = collections.Counter()
+    for code in codes:
+        those = [style for style, own in STYLE_OF.items() if code in own]
+        many.update({style: 1 / len(those) for style in those})
+    return max(STYLE_OF, key=lambda style: many[style]) if many else ""
+
+
+def serves(code, role):
+    """Whether this blueprint is one of those for a role"""
+    return any(code == one.partition("@")[0] for codes in ROLES.get(role, {}).values() for one in codes)
+
+
+ROLES = {
+    "throne": {"*": ("x0_thronewood",), "royal": ("plc_thronegood",), "dark": ("plc_throneevil",), "dwarf": ("plc_thronegood",), "drow": ("plc_throneevil",)},
+    "armchair": {"*": ("x0_thronewood",)},
+    "chair": {"*": ("plc_chair",), "dwarf": ("nw_plc_dwarfchar",), "drow": ("nw_plc_dwarfchar",), "elf": ("plc_chair",), "poor": ("plc_stool", "tm_pl_stool01"), "wild": ("plc_stool",)},
+    "stool": {"*": ("plc_stool", "tm_pl_stool01")},
+    "bench": {"*": ("plc_bench",), "royal": ("x3_plc_bench003@0.8",), "rich": ("x3_plc_bench003@0.8",), "dwarf": ("nw_plc_dwarfbnch",), "poor": ("x3_plc_bench001",), "wild": ("x3_plc_bench001",)},
+    "pew": {"*": ("x3_plc_bench003",)},
+    "couch": {"*": ("plc_couch",)},
+    "long table": {"*": ("x3_plc_table002",), "royal": ("tm_pl_tablelong@0.8",), "rich": ("tm_pl_tablelong@0.8",), "dwarf": ("nw_plc_dwarftabl",), "drow": ("nw_plc_dwarftabl",)},
+    "table": {"*": ("plc_table",), "rich": ("x3_plc_table001",), "dwarf": ("nw_plc_dwarftabl",), "drow": ("x3_plc_table001",)},
+    "round table": {"*": ("x2_plc_tablernd", "tm_pl_tablepoor"), "royal": ("tm_pl_tablefancy",), "rich": ("tm_pl_tablefancy", "tm_pl_tablestand")},
+    "side table": {"*": ("plc_table",), "rich": ("x3_plc_table001",)},
+    "sideboard": {"*": ("plc_cabinet",), "rich": ("plc_cabinet", "plc_chstdrwrs"), "poor": ("plc_chstdrwrs",), "wild": ("plc_box1",)},
+    "wardrobe": {"*": ("plc_armoire",), "rich": ("plc_cabinet", "plc_armoire")},
+    "night table": {"*": ("plc_box1@0.8",), "royal": ("plc_chstdrwrs@0.5",), "rich": ("plc_chstdrwrs@0.5",), "poor": ("plc_box1@0.8",)},
+    "drawers": {"*": ("plc_chstdrwrs",)},
+    "bookcase": {"*": ("plc_bookshelf",), "royal": ("x0_bookcase2", "x0_bookcase03"), "rich": ("x0_bookcase03", "plc_bookshelf")},
+    "desk": {"*": ("plc_desk",), "royal": ("x0_librarydesk",), "rich": ("x0_librarydesk", "plc_desk"), "poor": ("plc_table",)},
+    "bed": {"*": ("plc_bed",), "royal": ("tm_pl_postbed",), "rich": ("x0_beddouble",), "dwarf": ("nw_plc_dwarfbed",), "poor": ("plc_cot",), "wild": ("x0_bearskinrug1",)},
+    "large bed": {"*": ("x0_beddouble",), "royal": ("tm_pl_postbed",), "poor": ("plc_bed",)},
+    "bunk": {"*": ("x2_plc_bunkbed",), "poor": ("plc_cot",), "dwarf": ("nw_plc_dwarfbed",)},
+    "fireplace": {"*": ("tm_pl_fireplace2@0.62",), "rich": ("tm_pl_fireplace1@0.62",)},
+    "campfire": {"*": ("plc_campfrwpot",)},
+    "banner": {"*": ("x3_plc_flgrav06",), "royal": ("x3_plc_wbanner3",), "rich": ("x3_plc_wbanner4",), "dark": ("x3_plc_flgcyric2",), "drow": ("x3_plc_flglolth2",), "holy": ("x3_plc_flgtorm2",), "elf": ("x3_plc_flgstag7",)},
+    "great banner": {"*": ("x3_plc_wbanner1",), "royal": ("x3_plc_wbanner2",), "drow": ("x3_plc_flglolth2",)},
+    "painting": {"*": ("x0_painting", "x0_painting2", "dd_pl_paint1")},
+    "trophy": {"*": ("tm_pl_trophydeer", "tm_pl_trophyboar", "tm_pl_trophybear", "x0_hangshield")},
+    "shield": {"*": ("x0_hangshield",)},
+    "torch": {"*": ("x3_plc_torch003",)},
+    "standing light": {"*": ("plc_candelabra",), "poor": ("plc_brazier",), "dark": ("plc_brazier",), "dwarf": ("x3_plc_brazier",), "wild": ("plc_brazier",)},
+    "brazier": {"*": ("plc_brazier",), "royal": ("x3_plc_brazier",), "rich": ("x3_plc_brazier",)},
+    "statue": {"*": ("x3_plc_statuec", "plc_statue1"), "royal": ("x3_plc_statuec",), "dark": ("nw_stat_garg",), "drow": ("nw_stat_garg",), "dwarf": ("tm_pl_statdwarfl@0.7",), "elf": ("x2_plc_statue_la",), "holy": ("x2_plc_statue_f", "x3_plc_statuec")},
+    "plant": {"*": ("tm_pl_vasefrngrn@0.55", "plc_pottedplant@0.7"), "royal": ("tm_pl_vasefrnblu@0.55",), "dark": ("plc_urn@0.7",), "drow": ("plc_urn@0.7",), "dwarf": ("plc_urn@0.7",), "poor": ("plc_barrel",)},
+    "flowers": {"*": ("x0_vaseflower@0.45",), "royal": ("tm_pl_vasefwrblu@0.45",), "dark": ("tm_pl_candle05",)},
+    "rug": {"*": ("x0_ruglarge",), "royal": ("x0_rugoriental",), "rich": ("x0_rugoriental", "tm_pl_rugorigrn1"), "dark": ("tm_pl_rugoriprp1",), "drow": ("tm_pl_rugoriprp1",), "elf": ("tm_pl_rugorigrn1",), "wild": ("x0_bearskinrug1",), "holy": ("tm_pl_rugoriblu1",)},
+    "round rug": {"*": ("x0_roundrugorien",)},
+    "runner": {"*": ("tm_pl_rugrectred",), "royal": ("x0_rugoriental2",), "rich": ("x0_rugoriental2",), "dark": ("tm_pl_rugoriprp2",), "drow": ("tm_pl_rugoriprp2",), "holy": ("tm_pl_rugoriblu2",), "elf": ("tm_pl_rugrectgrn",)},
+    "plate": {"*": ("tm_pl_platestew", "tm_pl_platesteak", "x0_plate"), "poor": ("tm_pl_bowlwtstew", "tm_pl_bowlwtpeas")},
+    "cup": {"*": ("tm_pl_mugbrnfl", "tm_pl_tnkrdpwtfl"), "royal": ("tm_pl_gbltgoldfl", "tm_pl_gbltjewlfl"), "rich": ("tm_pl_gbltsilvfl",), "poor": ("tm_pl_gbltwoodfl", "tm_pl_mugbrnfl")},
+    "candle": {"*": ("tm_pl_candle05",), "royal": ("tm_pl_candle06",), "rich": ("tm_pl_candle06",), "poor": ("tm_pl_candle04",)},
+    "food": {"*": ("x0_bread", "tm_pl_chswhelyel", "tm_pl_basket01"), "royal": ("x0_bread", "tm_pl_chsstakyel", "tm_pl_basket01", "tm_pl_chswholred"), "poor": ("x0_bread",)},
+    "bottle": {"*": ("tm_pl_btlgreen", "tm_pl_btlclear"), "royal": ("tm_pl_btlblue", "tm_pl_btlgreen")},
+    "books": {"*": ("x0_tomepile@0.6", "plc_bookpiles@0.6")}, "open book": {"*": ("x0_tome@0.6",)}, "maps": {"*": ("x0_maps@0.7",)},
+    "stove": {"*": ("plc_woodoven",)}, "cauldron": {"*": ("x0_cauldron@0.7",)}, "keg": {"*": ("plc_keg",)}, "meat": {"*": ("tm_pl_meatrack1@0.6",)}, "sacks": {"*": ("plc_sacks",)}, "firewood": {"*": ("plc_woodpile",)},
+    "pots": {"*": ("tm_pl_potclaylg", "tm_pl_potclaymed", "x3_plc_jars001")},
+    "barrel": {"*": ("plc_barrel", "x3_plc_barrel1", "x3_plc_barrel2")}, "barrels": {"*": ("x3_plc_barrel3", "tm_pl_brlstack1")}, "crate": {"*": ("plc_box1", "plc_box2", "plc_box3", "plc_box4", "x2_easy_crate2")},
+    "chest": {"*": ("plc_chest1",), "royal": ("x3_plc_chest001",), "rich": ("plc_chest2",), "poor": ("plc_chest4",)},
+    "weapon rack": {"*": ("plc_weaponrack",)}, "shield rack": {"*": ("x3_plc_srack001",)}, "lances": {"*": ("x3_plc_lance001",)}, "dummy": {"*": ("plc_cmbtdummy",)}, "target": {"*": ("plc_archtarget",)},
+    "anvil": {"*": ("plc_anvil",)}, "forge": {"*": ("plc_forge",)}, "trough": {"*": ("plc_watertrough",)}, "sawhorse": {"*": ("plc_sawhorse",)},
+    "altar": {"*": ("plc_altrgood",), "dark": ("plc_altrevil",), "drow": ("x2_plc_drowaltar",), "dwarf": ("plc_altrneutral",), "wild": ("plc_altrneutral",)},
+    "lectern": {"*": ("plc_lecturn",)}, "pedestal": {"*": ("plc_pedestal",), "royal": ("x3_plc_pedsword",)},
+    "coffin": {"*": ("plc_sarco2", "plc_sarco1"), "royal": ("x3_plc_sarcoph",), "rich": ("x3_plc_sarcoph",), "dark": ("x3_plc_sarcoph",)}, "tomb": {"*": ("x0_tomb",)}, "urn": {"*": ("plc_urn@0.7",)},
+    "alchemy": {"*": ("plc_alchapprtus", "x3_plc_alchem1", "x3_plc_alchem2")}, "glass": {"*": ("x2_plc_stube",)}, "orb": {"*": ("x3_plc_mage001",)}, "globe": {"*": ("x0_globe",)}, "telescope": {"*": ("x0_telescope",)},
+    "harp": {"*": ("tm_pl_harp01",)}, "lute": {"*": ("tm_pl_lutesunb",)}, "drum": {"*": ("tm_pl_drum01", "tm_pl_drum02")}, "easel": {"*": ("plc_pntingeasel",)}, "loom": {"*": ("x0_loom",)}, "birdcage": {"*": ("plc_birdcage",)},
+    "mirror": {"*": ("x2_plc_mirror",)}, "wall map": {"*": ("tm_pl_wmapwall@0.6",)}, "dartboard": {"*": ("x3_plc_dartbrd",)}, "window": {"*": ("x3_plc_wind010",), "poor": ("x3_plc_wind014",)},
+    "cloth": {"*": ("plc_bltofcloth",)}, "scales": {"*": ("x0_scales@0.6",)}, "hay": {"*": ("plc_haybundle", "x3_plc_hayb001")}, "wheelbarrow": {"*": ("x0_wheelbarrow",)}, "footstool": {"*": ("plc_footstool", "x0_ottoman")},
+    "bar": {"*": ("x3_plc_table002",), "rich": ("x0_librarydesk",), "drow": ("x2_plc_drowbar",)}, "counter": {"*": ("x3_plc_table001",), "poor": ("plc_table",)}, "cage": {"*": ("x3_plc_cage001", "plc_humancage")},
+    "torture": {"*": ("plc_torture1", "plc_torture2")}, "treasure": {"*": ("plc_treasuremed", "plc_treasurelrg", "plc_treasuresml")}, "bedroll": {"*": ("plc_bedrolls",)}, "log": {"*": ("x3_plc_log001",)},
+    "mushrooms": {"*": ("x3_plc_mshroom3", "x3_plc_mshroom6", "nw_plc_mushroom2")}, "rock": {"*": ("nw_plc_rock1", "nw_plc_rock3", "nw_plc_rock5")}, "skeleton": {"*": ("x3_plc_skelwar", "x3_plc_skelmage", "nw_pl_skeleton")},
+    "skull pole": {"*": ("x0_skullpole",)}, "wagon wheel": {"*": ("plc_wagonwheel",)}, "great statue": {"*": ("x2_plc_statue_h",), "elf": ("x2_plc_statue_la",), "dwarf": ("tm_pl_statdwarfl",), "dark": ("x3_plc_gg001",)},
+    "fish": {"*": ("tm_pl_rackfish01",)}, "vat": {"*": ("tm_pl_vatch@0.7",)}, "scroll": {"*": ("x2_plc_book2@0.6",)}, "crystal": {"*": ("x2_plc_crystal",)}, "fountain": {"*": ("plc_fountain",)},
+    "crystal ball": {"*": ("x2_plc_cball",)}, "bones": {"*": ("plc_bones",)}, "skulls": {"*": ("plc_pileskulls",)}, "web": {"*": ("x2_plc_web",)},
+}
+
+
+# what people say to them, where that is more than their name
+CALLED = {
+    "armchair": "arm ?chairs?", "chair": "chairs?|seats?", "bench": "bench(?:es)?", "couch": "couch(?:es)?|sofas?|settees?|divans?", "long table": "(?:long|large|big|great|high|banquet(?:ing)?|dining|feast(?:ing)?) tables?",
+    "side table": "side ?tables?", "sideboard": "sideboards?|cupboards?|cabinets?|buffets?", "wardrobe": "wardrobes?|armoires?", "night table": "night ?(?:tables?|stands?)|bedside tables?", "drawers": "(?:chests? of )?drawers|dressers?|commodes?",
+    "bookcase": "book ?(?:cases?|shel(?:f|ves))|shel(?:f|ves)", "desk": "desks?|writing tables?", "large bed": "(?:large|big|great|double|four ?poster|canopy|royal|king ?size(?:d)?) beds?", "bunk": "bunks?(?: beds?)?",
+    "fireplace": "fire ?places?|hearths?|chimneys?", "campfire": "camp ?fires?|bon ?fires?|fire ?pits?", "banner": "banners?|flags?|tapestr(?:y|ies)", "great banner": "(?:great|large|big|huge) (?:banners?|flags?)",
+    "painting": "paintings?|pictures?|portraits?", "trophy": "troph(?:y|ies)|(?:stuffed|animal|boar|deer|stag|mounted) heads?|antlers", "torch": "torch(?:es)?", "standing light": "candelabr\\w+|candle ?(?:stands?|sticks?|holders?)|standing lights?|lamps?|chandeliers?",
+    "brazier": "braziers?|fire ?bowls?", "statue": "statues?|sculptures?|suits? of armou?r", "great statue": "(?:great|large|big|huge|giant) statues?", "plant": "(?:potted )?plants?|ferns?", "flowers": "flowers?|vases?|bouquets?", "rug": "rugs?|carpets?",
+    "round rug": "round (?:rugs?|carpets?)", "runner": "(?:long |red )?runners?|(?:red|long) carpets?", "plate": "plates?|dishes", "cup": "cups?|goblets?|mugs?|tankards?|chalices?", "food": "food|fruits?|breads?|cheese|pies?|roasts?|turkeys?|meals?",
+    "bottle": "bottles?|wine", "books": "books?|tomes?", "open book": "open books?", "stove": "stoves?|ovens?", "cauldron": "cauldrons?|kettles?", "keg": "kegs?|casks?", "meat": "meat|sausages?|hams?|carcass(?:es)?", "sacks": "sacks?|bags?",
+    "firewood": "fire ?wood|wood ?piles?|piles? of wood", "pots": "pots?|jars?|jugs?", "crate": "crates?|box(?:es)?", "chest": "(?:treasure )?chests?|trunks?|strong ?box(?:es)?", "weapon rack": "(?:weapons?|swords?|axes?) ?racks?",
+    "shield rack": "(?:shields?|armou?r) ?(?:racks?|stands?)", "lances": "lances?|spears?|pole ?arms?|halberds?", "dummy": "(?:training |combat )?dumm(?:y|ies)", "target": "(?:archery )?targets?", "trough": "(?:water ?)?troughs?", "sawhorse": "saw ?horses?",
+    "lectern": "lecterns?|pulpits?|podiums?", "pedestal": "pedestals?|plinths?", "coffin": "coffins?|caskets?", "tomb": "sarcophag\\w+", "alchemy": "alchem\\w+(?: tables?| stations?| benches)?|apparatus|potions?", "glass": "flasks?|vials?|test ?tubes?|beakers?",
+    "lute": "lutes?|mandolins?", "loom": "looms?|spinning wheels?", "birdcage": "bird ?cages?", "wall map": "(?:wall |war )?maps?", "maps": "maps? on the tables?", "dartboard": "dart ?boards?", "cloth": "cloths?|fabrics?|textiles?", "hay": "hay|straw",
+    "wheelbarrow": "wheel ?barrows?", "footstool": "foot ?stools?", "bar": "bars?(?: counters?)?", "torture": "torture (?:racks?|devices?|tables?|wheels?)|iron maidens?|stocks|pillor(?:y|ies)", "treasure": "treasures?|(?:piles? of )?(?:gold|coins)|riches|jewels?",
+    "bedroll": "bed ?rolls?|sleeping ?bags?", "mushrooms": "mushrooms?|fung(?:us|i)", "rock": "rocks?|boulders?", "skeleton": "skeletons?|corpses?", "skull pole": "skull poles?|totems?", "bones": "bones?", "skulls": "skulls?", "web": "(?:cob|spider ?)webs?", "fish": "fish",}
+CALLED = {role: CALLED.get(role, f"{role}s?") for role in ROLES}
+# what a style has and a plain room doesn't
+STYLE_OF = {style: {code.partition("@")[0] for styles in ROLES.values() for code in styles.get(style, ())} - {code.partition("@")[0] for styles in ROLES.values() for code in styles["*"]}
+            for style in ("royal", "rich", "dark", "dwarf", "drow", "elf", "holy", "wild", "poor")}
+ROLE_OF = {code.partition("@")[0]: role for role, styles in reversed(ROLES.items()) for codes in styles.values() for code in codes}
+# ways to say where something stands
+WHERE = (("corner", r"corners?"), ("door", r"(?:doors?|doorways?|entrances?|ways? in)"), ("head", r"(?:head|end|back|far (?:end|side|wall))"), ("middle", r"(?:middle|cent(?:er|re))"), ("top", r"(?:tables?|desks?|altars?|bar|counters?)"), ("wall", r"walls?"))
+
+
+class Ask(NamedTuple):
+    """A piece of furniture that was named"""
+    role: str
+    before: str  # the words before it, with its number
+    more: bool  # there shall be several
+    where: str  # "corner", "door", "head", "middle", "top" (of a table), "wall", "beside throne", "before altar", "behind desk" or ""
+
+
+def spans(text, more=None):
+    """Where these words name furniture: [(start, end, role)]"""
+    found = []
+    for role, said in {**CALLED, **(more or {})}.items():
+        found += [(hit.end() - hit.start(), hit.start(), hit.end(), role) for hit in re.finditer(rf"\b(?:{said})\b", text)]
+    kept = []
+    for _, start, end, role in sorted(found, key=lambda one: (-one[0], one[1])):  # "a long table" isn't a table, too
+        if all(end <= a or start >= b for a, b, _ in kept) and not re.search(r"\b(?:before|behind|beside|near|by|at|on|under|over|around|facing|to|of) (?:the |a |an |each |every )?(?:\w+ )?$", text[:start]):
+            kept.append((start, end, role))
+    return sorted(kept)
+
+
+def asked(words, more=None):
+    """The furniture that these words name: [Ask]. more: {role: what it is called} of others, a role such as "gong=plc_gong" is that blueprint"""
+    text, out = str(words).lower().replace("_", " ").replace("-", " "), []
+    kept = spans(text, more)
+    for n, (start, end, role) in enumerate(kept):
+        rest = text[end:kept[n + 1][0] if n + 1 < len(kept) else None]
+        where = next((where for where, said in WHERE if re.search(rf"\b(?:in|at|on|by|near|along|against|beside|next to|flanking|around|each|every|to)\b[^,;]*?\b{said}\b", rest)), "")
+        if beside := re.search(r"\b(beside|next to|flanking|near|by|before|in front of|behind|around)\b (?:the |a |an |each )?(\w+(?: \w+)?)", rest):
+            other = next((role for role, said in sorted(CALLED.items(), key=lambda one: -len(one[1])) if re.match(rf"(?:{said})\b", beside[2])), None)
+            where = f"{ {'before': 'before', 'in front of': 'before', 'behind': 'behind'}.get(beside[1], 'beside')} {other}" if other else where
+        out.append(Ask(role, text[kept[n - 1][1] if n else 0:start], bool(re.search(r"(?<!s)s$|benches|boxes|leaves|shelves|ies$", text[start:end])) and role not in ("drawers", "sacks", "pots", "bones", "skulls"), where))
+    return out
+
+
+def pick(role, style, deal, number=None):
+    """A blueprint and its scale for a role: the ones of the style, or what suits it most. number: always the same one for the same number. "gong=plc_gong" is that blueprint"""
+    if "=" in role:
+        return role.partition("=")[2], 1.0
+    those = ROLES[role]
+    codes = next((those[name] for name in (style, *LIKE.get(style, ())) if name in those), those["*"])
+    code, _, scale = (codes[number % len(codes)] if number is not None else deal.choice(codes)).partition("@")
+    return code, float(scale or 1)
