@@ -2344,12 +2344,11 @@ class Jobs:
             locked += [line for finish in FINISHES for line in finish(plan, area, before)]
         after = plan.drv.check.files()
         changed = {name: data for name, data in after.items() if not footprint.same(before.get(name), data)}
-        after |= footprint.marked(changed | {f"{name[:-4]}.are": after[f"{name[:-4]}.are"] for name in changed if name.endswith(".git") and f"{name[:-4]}.are" in after}, again=True)
-        changed = {name: after[name] for name in changed}
+        changed = footprint.marked(changed, again=True)
         scripts = {name: changed.pop(name) for name in [*changed] if name[-4:] in (".nss", ".ncs")}  # the import knows only blueprints and areas
         areas = list(dict.fromkeys(name[:-4] for name in changed if name[-4:] in (".are", ".git")))
         files = {name: data for name, data in changed.items() if name[-4:] not in (".are", ".git", ".gic")}
-        those = {area: whole.area_files(after, area) for area in areas}
+        those = {area: footprint.marked(whole.area_files(after, area), again=True) for area in areas}  # last: what reads a file takes its line out
         new, old = ({area: made for area, made in those.items() if (f"{area}.are" in before) == known} for known in (False, True))
         if not self.drv.areas():
             start = plan.entry(areas[0])
