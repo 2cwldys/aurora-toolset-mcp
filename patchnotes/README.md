@@ -11,6 +11,18 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 141 | 2026-12-25 | [A release takes your music along](0141-a-release-takes-your-music-along.md) |
+| 140 | 2026-12-25 | [Trials for a world and a recipe](0140-trials-for-a-world-and-a-recipe.md) |
+| 139 | 2026-12-25 | [All that is in the way, at once](0139-all-that-is-in-the-way-at-once.md) |
+| 138 | 2026-12-25 | [People mend, sew and carve](0138-people-mend-sew-and-carve.md) |
+| 137 | 2026-12-25 | [A wedding stands where it should](0137-a-wedding-stands-where-it-should.md) |
+| 136 | 2026-12-25 | [Two fishermen are two people](0136-two-fishermen-are-two-people.md) |
+| 135 | 2026-12-25 | [Clothes by their own names](0135-clothes-by-their-own-names.md) |
+| 134 | 2026-12-25 | [Names are looked up faster](0134-names-are-looked-up-faster.md) |
+| 133 | 2026-12-25 | [Things answer to your words](0133-things-answer-to-your-words.md) |
+| 132 | 2026-12-25 | [Spells and tilesets are shown first, too](0132-spells-and-tilesets-are-shown-first-too.md) |
+| 131 | 2026-12-25 | [The local agent asks once](0131-the-local-agent-asks-once.md) |
+| 130 | 2026-12-25 | [What is new is shown first](0130-what-is-new-is-shown-first.md) |
 | 129 | 2026-12-25 | [No scripts that nobody wrote](0129-no-scripts-that-nobody-wrote.md) |
 | 128 | 2026-12-25 | [Side by side, and beside a room](0128-side-by-side-and-beside-a-room.md) |
 | 127 | 2026-12-25 | [A whole project without Claude, as a trial](0127-a-whole-project-without-claude-as-a-trial.md) |
