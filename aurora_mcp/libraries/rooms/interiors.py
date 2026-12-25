@@ -642,6 +642,8 @@ ON_TOP = ("plate", "cup", "candle", "food", "bottle", "books", "open book", "sca
 HANGING = ("banner", "great banner", "painting", "trophy", "shield", "torch", "wall map", "dartboard", "window")
 LYING = ("bones", "skulls", "mushrooms", "treasure", "skeleton", "rock", "web", "bedroll", "log", "hay", "fish")
 FREE = ("altar", "lectern", "pedestal", "fountain", "orb", "campfire", "tomb", "coffin", "bar", "counter", "throne", "anvil", "dummy", "drum", "harp", "easel", "sawhorse", "vat", "cauldron")  # nothing has to be behind them
+USUAL = {"altar": "head", "throne": "head", "great statue": "head", "lectern": "head", "campfire": "middle", "fountain": "middle", "orb": "middle", "long table": "middle", "round table": "middle",
+         "table": "middle"}  # where something new belongs in a room, if nobody says it. All others stand at a wall
 
 
 def near_it(thing, asks):

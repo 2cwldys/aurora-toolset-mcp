@@ -41,6 +41,8 @@ an iron brazier with burning coals
 a wooden sign called "The Crooked Goose"
 ```
 
+**Where it stands** may be in the sentence: "next to the well", "in the last chamber", "against the wall", "in the corner of each cell". It looks into the room.
+
 **Weapons and shields** go the same way: `make_thing("a black battleaxe with gold trim and a purplish red glow")`. What can be said about them is in the guide `items`.
 
 ## Read the answer

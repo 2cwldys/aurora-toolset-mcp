@@ -20,6 +20,7 @@ import footprint  # noqa: E402
 import aurora_mcp
 import furniture
 import handover
+import housing
 import interiors
 import jobs
 import placed
@@ -372,6 +373,39 @@ class Furnishing(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Nothing was changed"):
             plan.fitted_out(area, "a blue unicorn")
 
+    def test_furniture_for_a_room_in_words(self):
+        for where, room, part in (("along the walls of the last chamber", "the last chamber", "wall"), ("the last chamber, against the wall", "the last chamber", "wall"), ("in the corner", "", "corner"), ("in the middle of room 2", "room 2", "middle"),
+                                  ("the bedroom", "the bedroom", ""), ("20, 30", "20, 30", "")):
+            self.assertEqual(housing.part_of_room(where), (room, part), where)
+        plan, area, _ = self.planned("a cave with three empty chambers", 14, 14)
+        every = {n: tiles for n, tiles in plan.shaped.rooms.items() if len(tiles) > 1}
+        room = lambda one: next((n for n, tiles in plan.shaped.rooms.items() if (int(one["X"] // TILE), int(one["Y"] // TILE)) in tiles), 0)
+        stands = lambda: [(str(one["TemplateResRef"]), room(one)) for one in plan.drv.check.fields(f"{area}.git", "Placeable List")]
+        chest = plan.fitted_out(area, "a chest", "each chamber")
+        self.assertEqual((len(chest), sorted(n for _, n in stands())), (len(every), sorted(every)))
+        plan.fitted_out(area, "two chests", "along the walls of the last chamber")
+        self.assertEqual([n for _, n in stands()[len(every):]], [max(every)] * 2)
+        with self.assertRaisesRegex(ValueError, r"^Test has no ninth chamber\. Rooms, their middle in meters: .*Nothing was changed\.$"):
+            plan.fitted_out(area, "a chest", "the ninth chamber")
+
+    def test_something_new_stands_where_its_kind_belongs(self):
+        """An altar at the far end, a chest at the wall. shelf.Planner.stands: for what a tool has just made"""
+        plan, area, _ = self.planned("one large chamber, empty")
+        n, git = self.largest(plan), plan.drv.check.kept[f"{area}.git"]
+        rows = {role: next(code for code, its in furniture.ROLE_OF.items() if its == role) for role in ("altar", "chest")}
+        named = [{"resref": code, "path": ["Made", role.title()]} for role, code in rows.items()]
+        with mock.patch.object(plan, "blueprints", lambda kind: named):
+            (altar,), now = housing.stands(plan, area, git, n, rows["altar"], 1)
+            chests, later = housing.stands(plan, area, now, n, rows["chest"], 3)
+            self.assertEqual(len(chests), 3)
+            self.assertEqual([len(load_gff(data)[0]["Placeable List"]) for data in (git, now, later)], [0, 1, 4])  # each call knows what those before it have put there
+            tiles = plan.shaped.rooms[n]
+            self.assertTrue(all((int(x // TILE), int(y // TILE)) in tiles for x, y, _ in (altar, *chests)))
+            made = plan.fitted_out(area, "an altar at the head")
+            self.assertTrue(made)
+            told = plan.drv.check.fields(f"{area}.git", "Placeable List")[0]
+            self.assertLess(math.dist((told["X"], told["Y"]), altar[:2]), 3)
+
     def test_the_king_sits_at_the_head_of_the_table(self):
         plan, area, layout, _ = self.hall("a dining hall")
         wood = next(one for one in layout.things if one.role == "armchair")
@@ -495,7 +529,10 @@ class Furnishing(unittest.TestCase):
         for where in ("the bedroom", str(kinds["bedroom"]), f"room {kinds['bedroom']}", f"{bed.x:.1f}, {bed.y:.1f}"):
             self.assertEqual(plan.room_called(area, where)[0], kinds["bedroom"], where)
         self.assertEqual(plan.room_called(area, "", interiors.kitchen)[0], kinds["kitchen"])
-        for where in ("room 99", "the ballroom", "999, 3"):
+        own = plan.in_order(area, plan.rooms_in(area))
+        self.assertEqual(plan.room_called(area, "the last room")[0], own[-1])
+        self.assertEqual(plan.room_called(area, "largest room")[0], max(own, key=lambda n: (len(plan.shaped.rooms[n]), -own.index(n))))
+        for where in ("room 99", "the ballroom", "999, 3", "the ninth room"):
             with self.assertRaisesRegex(ValueError, "Nothing was changed"):
                 plan.room_called(area, where)
         self.assertIn("kitchen at ", plan.rooms_told(plan.rooms_in(area)))

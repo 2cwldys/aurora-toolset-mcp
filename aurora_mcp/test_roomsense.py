@@ -139,6 +139,22 @@ class OnPaper(unittest.TestCase):
     def test_a_sound_is_in_the_middle_of_its_room(self):
         self.assertEqual(self.work.spots_for([(Where("oldkeep", rooms=(4, 6)), 1, 0, False)]), [[(20, 40, None), (110, 15, None)]])
 
+    def test_things_stand_at_the_wall_and_look_into_the_room(self):
+        chest = next(code for code, role in furniture.ROLE_OF.items() if role == "chest")
+        altar = next(code for code, role in furniture.ROLE_OF.items() if role == "altar")
+        one = lambda code, lies="", rooms=(4,), many=1: self.work.spots_for([(Where("oldkeep", rooms=rooms, lies=lies), many, 0.6, False, code)])[0]
+        ground = self.work.ground("oldkeep")
+        for x, y, turn in one(chest, many=2):
+            self.assertEqual(self.room(x, y), 4)
+            ahead, behind = ((x - far * math.sin(math.radians(turn)), y + far * math.cos(math.radians(turn))) for far in (1.5, -1.5))
+            self.assertTrue(ground.free(*ahead), (x, y, turn))
+            self.assertFalse(ground.free(*behind), (x, y, turn))
+        (x, y, _), = one(altar, "middle")
+        self.assertLess(math.dist((x, y), (20, 40)), 6)
+        self.assertEqual(sorted(self.room(x, y) for x, y, _ in one(chest, rooms=(3, 5, 6))), [3, 5, 6])
+        (x, y, _), = one(chest, "corner", rooms=())  # nobody says which room: the largest
+        self.assertEqual(self.room(x, y), 4)
+
     def test_what_is_there_by_its_name_goes_there_too(self):
         chest = next(code for code, role in furniture.ROLE_OF.items() if role == "chest")
         said = self.said("place", things=[{"kind": "placeable", "what": chest, "next_to": "the last chamber"}])
