@@ -1,5 +1,10 @@
 #!/bin/sh
 # Nothing is published without its patch note. Turn it on once: git config core.hooksPath .githooks
+new=
+while read -r _ commit _ _; do
+	case $commit in *[!0]*) new=1 ;; esac # only zeros: a branch is deleted, which publishes nothing
+done
+[ -n "$new" ] || exit 0
 root=$(git rev-parse --show-toplevel) || exit 0
 python="$root/runtime/python.exe"
 [ -x "$python" ] || python=python3

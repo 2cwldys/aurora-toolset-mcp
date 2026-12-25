@@ -1,0 +1,235 @@
+"""Conversations: read as small models and people write them, saved in one go as the toolset saves them, compared, and made from what somebody says in a sentence:
+"a guard who says 'Halt!'"."""
+import io
+import re
+
+from nwn import gff
+
+from creatures import text
+from meant import file_name
+from module_check import load_gff
+
+TALK = {"text", "replies", "if", "if_values", "do", "do_values", "animation", "quest", "quest_entry"}
+# what models write instead
+ALSO = {**dict.fromkeys(("say", "says", "said", "line", "speech", "npc", "npc_text", "player", "player_text", "message", "content", "dialogue", "dialog"), "text"),
+        **dict.fromkeys(("answers", "answer", "options", "choices", "responses", "response", "reply", "children", "next", "then", "follow_up", "player_replies", "npc_reply"), "replies"),
+        **dict.fromkeys(("condition", "conditions", "when"), "if"), **dict.fromkeys(("action", "actions", "script"), "do"), "gesture": "animation"}
+WHO = ("speaker", "who", "role", "from")
+PLAYER = re.compile(r"\W*(?:the )?(?:player\w*|pc|you|user|hero|adventurer)\W*", re.I)
+ANIMATIONS = {"": 0, "default": 0, "greeting": 29}  # the numbers behind the toolset's names, as far as they were read from what it saved. With another one its own editor writes the conversation
+ENDS = "nw_walk_wp"  # what the toolset sets for the end: they go on with their way
+
+
+# ---- reading ------------------------------------------------------------------------------------
+def line_of(line, depth=0):
+    """A line of a conversation as it should be, or what is wrong with it"""
+    line = {"text": line} if isinstance(line, str) else {ALSO.get(str(key).lower(), str(key).lower()): value for key, value in dict(line).items() if str(key).lower() not in WHO}
+    who = "player" if depth % 2 else "NPC"
+    if unknown := set(line) - TALK:
+        raise ValueError(f"A line has {', '.join(sorted(TALK))}, not {', '.join(sorted(unknown))}. Nothing was written.")
+    line["text"] = " ".join(str(line.get("text") or "").split())
+    if not line["text"] and who == "NPC" and not line.get("replies"):
+        raise ValueError("An NPC line needs a text. Nothing was written.")
+    replies = line.get("replies") or []
+    line["replies"] = [line_of(reply, depth + 1) for reply in ([replies] if isinstance(replies, (str, dict)) else replies)]
+    return line
+
+
+def in_turn(lines):
+    """[{"speaker": "King", "text": ..}, {"speaker": "Player", "text": ..}], one after the other: each line follows on the one before it"""
+    if not all(isinstance(line, dict) and next((line[key] for key in line if str(key).lower() in WHO), None) for line in lines) or len(lines) < 2:
+        return lines
+    is_player = [bool(PLAYER.fullmatch(str(next(line[key] for key in line if str(key).lower() in WHO)))) for line in lines]
+    if True not in is_player:
+        return lines
+    out, last = [], {True: None, False: None}  # the last line of the player, and of the NPC
+    for line, player in zip(lines, is_player):
+        line = {**line}
+        key = next((key for key in line if ALSO.get(str(key).lower(), str(key).lower()) == "replies"), "replies")
+        line["replies"] = [line.pop(key)] if isinstance(line.get(key), (str, dict)) else list(line.pop(key, None) or [])
+        before = last[not player]
+        (before["replies"] if before else out).append(line if before or not player else {"text": "", "replies": [line]})
+        last[player] = line
+        if not player:
+            last[True] = None  # what the player says now answers this one
+    return out
+
+
+def understood(lines):
+    """-> (the lines as they shall be saved, [what to say about them])"""
+    lines = [lines] if isinstance(lines, (str, dict)) else list(lines or ())
+    lines = [line_of(line) for line in in_turn(lines)]
+    if not lines:
+        raise ValueError("Give at least one line")
+    out, told = [], []
+    for n, line in enumerate(lines):  # the first one without a condition is always said, so none after it would ever be heard
+        before = out[-1] if out and not out[-1].get("if") else None
+        if before is None:
+            out.append(line)
+            continue
+        ends = [reply for reply in before["replies"] if not reply["replies"]]
+        if before["replies"] and not ends:
+            ends = [{"text": "Go on.", "replies": []}]
+            before["replies"] += ends
+        for reply in ends:
+            reply["replies"] = [line]
+        if not ends:
+            before["replies"] = [{"text": "", "replies": [line]}]
+        out[-1:] = [before]
+        told = ["Only the first line without a condition is ever said at the start, so the others follow on it"]
+        # the next one goes on from this line
+        rest, tail = lines[n + 1:], line
+        for later in rest:
+            ends = [reply for reply in tail["replies"] if not reply["replies"]] or [{"text": "" if not tail["replies"] else "Go on.", "replies": []}]
+            tail["replies"] = tail["replies"] or ends
+            for reply in ends:
+                reply["replies"] = [later]
+                if reply not in tail["replies"]:
+                    tail["replies"].append(reply)
+            tail = later
+        break
+    return out, told
+
+
+def every(lines):
+    for line in lines:
+        yield line
+        yield from every(line["replies"])
+
+
+# ---- what a saved one says -------------------------------------------------------------------------
+def lines_in(data):
+    """The lines of a saved conversation, in the same form"""
+    root = load_gff(data)[0]
+    entries, answers = root.get("EntryList", []), root.get("ReplyList", [])
+
+    def values(entry, field):
+        return {str(p["Key"]): str(p["Value"]) for p in entry.get(field, [])}
+
+    def read(links, npc, depth):
+        out = []
+        for link in links:
+            line = (entries if npc else answers)[int(link["Index"])]
+            out.append({"text": next(iter(line["Text"].entries.values()), ""), "if": str(link.get("Active", "")), "do": str(line.get("Script", "")),
+                        "if_values": values(link, "ConditionParams"), "do_values": values(line, "ActionParams"), "quest": str(line.get("Quest", "")),
+                        "replies": [] if int(link.get("IsChild", 0)) or depth > 60 else read(
+                            line.get("RepliesList" if npc else "EntriesList", []), not npc, depth + 1)})
+        return out
+    return read(root.get("StartingList", []), True, 0)
+
+
+def differs(want, have, where="start"):
+    if len(want) != len(have):
+        return [f"{len(have)} instead of {len(want)} lines after {where}"]
+    out = []
+    for a, b in zip(want, have):
+        out += [f"{key} of {a['text'][:40]!r} is {b[key]!r}" for key in ("text", "if", "do", "if_values", "do_values")
+                if (str(a.get(key) or "").lower() if key in ("if", "do") else {str(k): str(v) for k, v in (a.get(key) or {}).items()}
+                    if "_" in key else a[key]) != b[key]]
+        out += [f"{a['text'][:40]!r} has no journal entry"] if a.get("quest") and not b["quest"] else []
+        out += differs(a["replies"], b["replies"], repr(a["text"][:40]))
+    return out
+
+
+# ---- writing ---------------------------------------------------------------------------------------
+def plain(name):
+    return re.sub(r"\W", "", str(name or "")).lower()
+
+
+def writable(lines):
+    """Whether all of it can be written here. The numbers of some gestures and of journal entries are known to the toolset only"""
+    return not any(line.get("quest") or plain(line.get("animation")) not in ANIMATIONS for line in every(lines))
+
+
+def written(lines, ends=ENDS):
+    """The file, with every field as the toolset writes it. lines: see understood"""
+    said, answers = [], []
+
+    def params(values):
+        return gff.List([gff.Struct(n, Key=gff.CExoString(str(key)), Value=gff.CExoString(str(value))) for n, (key, value) in enumerate((values or {}).items())])
+
+    def link(n, line, npc):
+        return gff.Struct(n, Index=gff.Dword(add(line, npc)), Active=gff.ResRef(str(line.get("if") or "").lower()), ConditionParams=params(line.get("if_values")))
+
+    def add(line, npc):
+        """-> its number among the lines of the NPC or among those of the player"""
+        rows = said if npc else answers
+        number = len(rows)
+        entry = gff.Struct(number)
+        rows.append(entry)
+        if npc:
+            entry["Speaker"] = gff.CExoString("")
+        entry |= {"Animation": gff.Dword(ANIMATIONS[plain(line.get("animation"))]), "AnimLoop": gff.Byte(1), "Text": text(line["text"]),
+                  "Script": gff.ResRef(str(line.get("do") or "").lower()), "ActionParams": params(line.get("do_values")), "Delay": gff.Dword(0xFFFFFFFF), "Comment": gff.CExoString(""),
+                  "Sound": gff.ResRef(""), "Quest": gff.CExoString("")}
+        links = gff.List()
+        entry["RepliesList" if npc else "EntriesList"] = links
+        for n, reply in enumerate(line["replies"]):
+            one = link(n, reply, not npc)
+            one["IsChild"] = gff.Byte(0)
+            links.append(one)
+        return number
+    start = gff.List([link(n, line, True) for n, line in enumerate(lines)])
+    root = gff.Struct(0xFFFFFFFF, DelayEntry=gff.Dword(0), DelayReply=gff.Dword(0), NumWords=gff.Dword(sum(len(line["text"].split()) for line in every(lines))),
+                      EndConversation=gff.ResRef(ends), EndConverAbort=gff.ResRef(ends), PreventZoomIn=gff.Byte(0),
+                      EntryList=gff.List(said), ReplyList=gff.List(answers), StartingList=start)
+    out = io.BytesIO()
+    gff.write(out, root, b"DLG ")
+    return out.getvalue()
+
+
+# ---- from a sentence -----------------------------------------------------------------------------------
+QUOTED = r"\"([^\"]+)\"|“([^”“]+)[”“]|„([^“”]+)[“”]|«([^»]+)»|(?<![\w])['‘]((?:[^'’‘\n]|(?<=\w)['’](?=\w))+)['’](?!\w)"
+HEAR = r"(?:to )?(?:you|me|us|him|her|them|players?|the players?|everybody|everyone|all|visitors?|strangers?|guests?|passers-?by|customers?|anybody|anyone)"
+VERBS = r"(?:say(?:s|ing)?|said|asks?|asking|shout(?:s|ing)?|yell(?:s|ing)?|whisper(?:s|ing)?|mutter(?:s|ing)?|mumbl(?:es?|ing)|greet(?:s|ing)?|cr(?:y|ies|ying)(?: out)?|sing(?:s|ing)?|tell(?:s|ing)?|answer(?:s|ing)?"\
+        r"|call(?:s|ing)?(?: out)?|announc(?:es?|ing)|exclaim(?:s|ing)?|growl(?:s|ing)?|grunt(?:s|ing)?|repl(?:y|ies|ying)|speak(?:s|ing)?|talk(?:s|ing)?|bark(?:s|ing)?|warn(?:s|ing)?|offer(?:s|ing)?|declar(?:es?|ing))"
+SPEAKS = re.compile(rf"[\s,]*(?:\b(?:and|who|that|which|he|she|it|they|always|often|only|just|then|with the words)\s+)*\b(?:{VERBS}|with the words)\b(?:\s+{HEAR})?(?:\s+(?:with|that|when\s+\w+\s+\w+))?\s*[:,]?\s*"
+                    rf"((?:{QUOTED})(?:\s*(?:,\s*(?:and|or|then)?|and|or|then)?\s*(?:{QUOTED}))*)", re.I)
+GREETS = r"(?:hello|hi|hey|welcome|greetings|good (?:day|morning|evening|night|afternoon)|halt|stop|goodbye|farewell|go away|well met|thank you|thanks|yes|no|ahoy|hail)"
+BARE = re.compile(rf"[\s,]*(?:\b(?:and|who|that|which|he|she|it|they|always|often|only|just)\s+)*\b(?:(?:say(?:s|ing)?|shout(?:s|ing)?|yell(?:s|ing)?|whisper(?:s|ing)?|mutter(?:s|ing)?)\s+({GREETS}\b(?:\s+(?:there|friends?|strangers?|travell?ers?|sir|my \w+"
+                  rf"|everybody|everyone|all|again|and welcome))*)(?:\s+{HEAR})?|say(?:s|ing)?\s+(?:that\s+)?((?!nothing\b|something\b|a word\b|no\b|so\b|it\b|(?:to|at|for|in|on|with|about|by|of|from)\b)[^,;.\"“”]+))", re.I)
+FIRST = 0xE000  # these stand for what was said, while the rest of the sentence is read
+
+
+def spoken(sentence, said):
+    """The sentence with a mark in place of what somebody says in it, so that "says 'Come in, a bed is by the fire'" isn't read as a place or a thing. said: the list that gets it"""
+    def mark(texts):
+        said.append(texts)
+        return f" {chr(FIRST + len(said) - 1)} "
+    out = SPEAKS.sub(lambda hit: mark([whole(next(filter(None, one))) for one in re.findall(QUOTED, hit[1])]), str(sentence))
+    return out if out != sentence else BARE.sub(lambda hit: mark([whole(hit[1] or hit[2], bool(hit[1]))]), out, count=1)
+
+
+def whole(said, greeting=False):
+    """What was said, as a line of its own: "hello" is "Hello!" """
+    said = " ".join(str(said).split()).strip(" ,;")
+    return said[:1].upper() + said[1:] + ("" if re.search(r"[.!?…*]['\")]?$", said) else "!" if greeting or re.match(rf"{GREETS}\b", said, re.I) and len(said.split()) < 4 else ".")
+
+
+def taken(sentence, said):
+    """-> (the sentence without the marks, what its person says)"""
+    marks = [ord(letter) - FIRST for letter in str(sentence) if FIRST <= ord(letter) < FIRST + len(said)]
+    plain_one = re.sub(rf"\s*[{chr(FIRST)}-{chr(FIRST + max(len(said), 1) - 1)}]\s*", " ", str(sentence))
+    return re.sub(r"\s+([,.;])", r"\1", plain_one).strip(" ,"), [line for n in marks for line in said[n]]
+
+
+def of_words(texts):
+    """The lines for what somebody says, one after the other"""
+    lines = []
+    for one in reversed(texts):
+        lines = [{"text": one, "replies": [{"text": "", "replies": lines}] if lines else []}]
+    return lines
+
+
+def file_for(title, texts, files, now="", shared=False):
+    """The conversation of somebody who says this -> (its name, {file name: bytes}, empty if it is there like that). now: the one they have, which is written anew if it only
+    held such lines and nobody else has it (shared); any other stays as it is"""
+    lines, now = of_words(texts), now.lower()
+    has = lambda name: lines_in(files[f"{name}.dlg"])
+    plain_talk = lambda talk: all(not reply["text"] and not reply["do"] and plain_talk(reply["replies"]) for line in talk for reply in line["replies"]) and not any(line["if"] or line["do"] for line in talk) and len(talk) == 1
+    wanted = file_name(title)
+    for name in dict.fromkeys((now, wanted)):
+        if f"{name}.dlg" in files and not differs(lines, has(name)):
+            return name, {}
+    name = now if f"{now}.dlg" in files and not shared and plain_talk(has(now)) else file_name(title, {name[:-4] for name in files if name.endswith(".dlg")})
+    return name, {f"{name}.dlg": written(lines)}

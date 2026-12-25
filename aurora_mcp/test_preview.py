@@ -35,6 +35,7 @@ import land
 import modelbox
 import modeltext
 import palette
+import people
 import plans
 import scenes
 import settings
@@ -1146,7 +1147,7 @@ class Flags(Tried):
 
     def test_tools_get_the_real_place(self):
         got = []
-        with mock.patch.object(aurora_mcp, "DATA", self.dir), mock.patch.object(aurora_mcp, "jobs", lambda: types.SimpleNamespace(place=lambda area, things: got.append((area, things)) or ["OK"], on_ground=lambda *_: 0)):
+        with mock.patch.object(aurora_mcp, "DATA", self.dir), mock.patch.object(aurora_mcp, "jobs", lambda: types.SimpleNamespace(place=lambda area, things: got.append((area, things)) or ["OK"], somebody=[], on_ground=lambda *_: 0)):
             self.assertFalse(self.call("place", area="hall", things=[{"kind": "placeable", "what": "Statue", "next_to": "my 1st tag"}])[0])
             error, text, _ = self.call("place", area="hall", things=[{"kind": "placeable", "what": "Statue", "next_to": "tag 9"}])
         self.assertEqual(got, [("hall", [{"kind": "placeable", "what": "Statue", "next_to": "14.2, 3.1"}])])
@@ -1201,7 +1202,7 @@ class Tools(Tried):
         self.recipes.add(3, "scene-3", "Goblin Camp", steps)
         found = hills()
         stage_ = mock.Mock(area=lambda *args, **more: "scene-4", person=lambda: "models/p.glb")
-        with mock.patch.multiple(aurora_mcp, tileset_named=lambda name: found, tileset_by=lambda name: found, stage_for=lambda **_: stage_, module_haks=lambda: [], own_files=dict):
+        with mock.patch.multiple(aurora_mcp, tileset_named=lambda name: found, tileset_by=lambda name: found, stage_for=lambda **_: stage_, module_haks=lambda: [], own_files=dict), mock.patch.object(people, "is_somebody", lambda *_: False):
             error, text, _ = self.call("preview", number=3, things=[{"what": "Hut", "x": 1, "y": 1}, {"what": "Palace", "x": 2, "y": 2}])
             self.assertFalse(error, text)
             self.assertIn("Hut at tile (1, 1)", text)

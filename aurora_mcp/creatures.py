@@ -36,6 +36,13 @@ def text(words):
     return gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage(Language.ENGLISH, Gender.MALE): str(words)} if str(words) else {})
 
 
+def called(fields):
+    """The whole name of somebody or something, from its file"""
+    names = [next(iter(name.entries.values()), "") or (palette.text_of(int(name.strref)) if int(name.strref) != 0xFFFFFFFF else "")
+             for name in (fields.get(k) for k in ("FirstName", "LastName", "LocName", "LocalizedName")) if name is not None]
+    return " ".join(filter(None, names))
+
+
 def row_of(table, column, wish, haks=(), other=None):
     """The number of the row with that name, or the number itself"""
     table, wish = hakbox.read_table(table, haks)[0], str(wish).strip().lower()

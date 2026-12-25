@@ -10,9 +10,8 @@ import hakbox
 import levels
 import smithy
 import wardrobe
-from creatures import text
+from creatures import called, text
 from module_check import load_gff
-from palette import text_of
 from terrain import found_file
 from workshop import each_of, singular
 
@@ -524,10 +523,14 @@ def spoken(sentence):
     return re.sub(r"[ ,]*\bplease\b", "", text, flags=re.I)
 
 
+FINERY = r"robes?|gowns?|dress(?:es)?|clothes|clothing|garments|attire|outfits?|garb|vestments"
+
+
 def lowered(text):
     """Small letters but for the names of things, and hints for what the cut would tear apart: "in his left hand", "red-haired" """
     text = "".join(piece if piece.startswith("«") else piece.lower() for piece in re.split(r"(«[^»]*»)", text))
-    for old, new in ((r"\bgrey", "gray"), (r"armour", "armor"), (r"colour", "color"), (r"(?<=\w)-(?=(?:skinned|haired|bearded|eyed|colored|clad|robed|armored|winged|tailed|horned|cloaked|hooded|faced)\b)", " "),
+    for old, new in ((r"\bgrey", "gray"), (r"armour", "armor"), (r"colour", "color"), (rf"\b(?:royal|regal|kingly|queenly|majestic) ({FINERY})\b(?! with)", r"purple \1 with gold trim"),
+                     (rf"\b(?:rich|fine|elegant|fancy|expensive|exquisite) ({FINERY})\b(?! with)", r"burgundy \1 with gold trim"), (r"(?<=\w)-(?=(?:skinned|haired|bearded|eyed|colored|clad|robed|armored|winged|tailed|horned|cloaked|hooded|faced)\b)", " "),
                      (r"\s+(?:in|on) (?:(?:his|her|its|their|the|a) )?(left|right|off|other|main|one|each|both|either)?[ -]?hands?\b", lambda m: f" ‹{m[1] or ''}›"),
                      (r"(?<!tattoo)(?<!tattoos)(?<!tattooed)(?<!scar)\s+(?:on|at|over|around|across|by) (?:his|her|its|their|the) (?:back|head|belt|side|hips?|waist|shoulders?|neck|feet|fingers?|arms?|chest|body)\b", "")):
         text = re.sub(old, new, text)
@@ -947,12 +950,6 @@ def heads_there(body, haks=()):
     return frozenset(int(m[1]) for n in names if (m := re.fullmatch(rf"{body}_head(\d{{3}})\.mdl", n)))
 
 
-def called(fields):
-    """The whole name of a creature, from its file"""
-    names = [next(iter(name.entries.values()), "") or (text_of(int(name.strref)) if int(name.strref) != 0xFFFFFFFF else "") for name in (fields.get(k) for k in ("FirstName", "LastName")) if name is not None]
-    return " ".join(filter(None, names))
-
-
 def of_module(files):
     """{file name: its fields} of the creatures of a module"""
     return {name[:-4]: load_gff(data)[0] for name, data in files.items() if name.endswith(".utc")}
@@ -972,8 +969,14 @@ def lines_of(text):
     return [line for line in (re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", line).strip() for line in re.split(r"[\n;]+", str(text))) if line]
 
 
+NAMED = r"[\w'’-]+(?-i:(?:\s+(?:the\s+[A-Z][\w'’-]+|[IVX]+\b|(?:of|von|de)\s+[A-Z][\w'’-]+|[A-Z][\w'’-]+))*)"
+
+
 def is_somebody(words, items, creatures, files, haks=()):
-    """Whether words are about somebody: "an old guard with a spear", "two wolves", but not "a red cloak" or "a wolf cloak" """
+    """Whether words are about somebody: "an old guard with a spear", "two wolves", "King Aldric", but not "a red cloak" or "a wolf cloak" """
+    if (hit := re.match(rf"\s*((?:[\w'’-]+\s+)*?(?:{beings(haks)}))\s+(?-i:(?=[A-Z])){NAMED}\s*(?:$|[,.;:]|\s(?:with|in|on|who|that|wear|hold|carry))", str(words), re.I)) and not Reader(
+            items, creatures, files, haks).thing_in(lowered(spoken(words)).lower()):
+        return True
     head = re.split(r"\s(?:with|in|on|of|at|by|for|from|next|near|beside|around|facing|who|that|which|called|named|aged|(?:wear|hold|carry|wield|stand|sitt?|wait)\w*)\b|[,.;:\"“”]", lowered(spoken(words)))[0].strip()
     head, read = re.sub(r"\s*\b(?:level|lvl)?\s*\d+$", "", head), Reader(items, creatures, files, haks)
     if not head or re.search(r"'s?\s", head) or read.thing_in(head) or re.search(r"\b(?:on|over|across) (?:his|her|its|their|the)\b", str(words), re.I):  # "a dragon on his robe"
@@ -987,8 +990,15 @@ def is_somebody(words, items, creatures, files, haks=()):
 def understood(sentence, items, creatures, files, haks=(), given="", there=None):
     """-> Person. items and creatures: the rows of the palettes, files: those of the module, given: its name, there: the creatures of the module.
     The name of one of these means that one: it gets changed"""
-    one = Sentence(sentence, items, creatures, files, haks, given, of_module(files) if there is None else there)
-    return one.again() or one.settle()
+    there = of_module(files) if there is None else there
+    one = Sentence(sentence, items, creatures, files, haks, given, there)
+    person = one.again() or one.settle()
+    if person.unused and person.base and not given and not one.name:  # "King Aldric the Wise, in royal robes"
+        odd, sentence = " ".join(person.unused).split(), str(sentence)
+        for hit in re.finditer(rf"(?=(?<![\w-])({beings(haks)})\s+(?-i:(?=[A-Z]))({NAMED}))", sentence, re.I):
+            if hit[2].split()[0].lower() in odd:
+                return understood(sentence[:hit.end(1)] + sentence[hit.end(2):], items, creatures, files, haks, f"{titled(hit[1])} {hit[2]}", there)
+    return person
 
 
 def told_of(person, fields, files, haks=(), first=""):
