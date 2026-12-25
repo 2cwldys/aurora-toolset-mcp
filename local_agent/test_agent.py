@@ -1089,6 +1089,25 @@ class Trials(unittest.TestCase):
         self.assertEqual(asyncio.run(go()), ["a hall", True, False, "yes, make it", False, "show me a king", False, "a cloak", "/quit"])
         self.assertEqual(len(typist.rows), 3)
 
+    def test_the_question_when_all_is_shown_is_answered_at_once(self):
+        typist = self.trials.Typist([("a hall", []), ("show me a king", [], False)], self.trials.Own(self.folder, self.data), until=time.time() + 60)
+        it = type("Watched", (self.trials.Watched,), {"typist": typist})(SimpleNamespace(tags=False, sees=False, holds=9999), Toolset(), of_server("look"), typist, Talks(self.data))
+
+        async def go():
+            said = []
+            for _ in range(2):
+                said.append(await typist.next())
+                typist.began -= 7
+                said.append(await it.answered(f"{agent.SHALL_I} (yes, no, or what shall be different)"))
+                typist.began -= 5
+            return [*said, await typist.next()]
+        said = asyncio.run(go())
+        self.assertEqual(said, ["a hall", "yes, make it", "show me a king", "not yet", "/quit"])
+        self.assertTrue(agent.AGREED.match(said[1]) and agent.A_NO.match(said[3]))  # as the agent understands them
+        self.assertTrue(all(map(agent.AGREED.match, ("go ahead and make it", "yes, make it now"))) and not any(map(agent.AGREED.match, ("and", "make it bigger", "yes and a well"))))
+        self.assertEqual([(row["shown"], row["seconds"]) for row in typist.rows], [(7, 12), (7, 12)])
+        self.assertIn("| 12 (all shown after 7) |", self.trials.table(typist.rows))
+
     def test_no_check_fails_with_an_error(self):
         """In an empty module most is wrong, but each check has an answer: one that fails with an error would count as missing for ever"""
         nothing = self.trials.Built()
@@ -1106,6 +1125,23 @@ class Trials(unittest.TestCase):
         typist.wishes, typist.began = [("a village", [], True)], time.time()
         typist.look()
         self.assertIn("a village | 0 of 0, ended with a question", self.trials.table(typist.rows))
+
+    def test_a_script_is_saved_only_where_a_trial_is_about_that(self):
+        typist = self.trials.Typist([], self.trials.Own(self.folder, self.data))
+        it = type("Watched", (self.trials.Watched,), {"typist": typist})(SimpleNamespace(tags=False, sees=False, holds=9999), Toolset(), of_server("save_skill"), typist, Talks(self.data))
+        said = [asyncio.run(it.call("save_skill", {}))[2]]
+        typist.saves = True
+        self.assertEqual([*said, asyncio.run(it.call("save_skill", {}))[2]], [False, True])
+
+    def test_two_posts_of_guards_are_two_groups(self):
+        built = self.trials.Built()
+        built.people = [{"area": "a", "words": "guard", "at": at} for at in ((1, 1), (3, 1), (30, 1), (31, 1), (60, 60))]
+        self.assertEqual((self.trials.posts(built, "guard"), self.trials.posts(built, "king")), (2, 0))  # one alone is no post
+        with mock.patch.object(self.trials.worlds, "path_of", lambda name: self.folder / f"{name}.txt"):
+            built.path = self.folder / "zz_north.mod"
+            self.assertEqual(self.trials.world_of(built), "")
+            (self.folder / "zz_north.txt").write_text("Theme: a cold NORTHERN kingdom", "utf-8")
+            self.assertIn("northern", self.trials.world_of(built))
 
     def test_the_wishes_of_a_library_are_typed_as_all_others(self):
         import shelf

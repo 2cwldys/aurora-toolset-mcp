@@ -494,6 +494,22 @@ class Insides(unittest.TestCase):
         steps = json.JSONDecoder().raw_decode(str(told.exception).split("the steps are ")[1])[0]
         self.assertIn("goes", "\n".join(plan.shape(area, steps)))  # exactly as it was told
 
+    def test_all_that_stands_there_goes_in_one_go(self):
+        """Two boats were one name and so one tile: each try was answered with the other half of what had to go, for ever"""
+        land = plans.Plan({}, (), SETS.get)
+        land = land.land(land.new_area("Harbor", "tcave", 12, 12))
+        land.fixed = {(0, 0): "Boat", (1, 0): "Boat", (5, 5): "House", (8, 2): "Boat", (11, 11): "Well"}
+        self.assertEqual(land.one_tile_each(0, 0, 11, 11), [(0, 0), (5, 5), (8, 2)])
+        self.assertEqual(land.standing_on((1, 0)), {(0, 0), (1, 0)})
+        import rooms
+        for gone in ([], [(5, 5)]):  # also when a step before takes some of it away
+            land.remove = gone
+            for tile in gone:
+                del land.fixed[tile]
+            with self.assertRaises(ValueError) as told:
+                rooms.drawn(land, "two chambers", None)
+            self.assertEqual(json.JSONDecoder().raw_decode(str(told.exception).split("the steps are ")[1])[0][0], {"do": "remove", "tiles": [[0, 0], [5, 5], [8, 2], [11, 11]]})
+
     def test_a_new_area_belongs_to_the_users_world(self):
         """The same wish gives another country in another world. What was said itself, and what words such as cave ask for, stays"""
         def begun(name, *lines, rooms="", mood=""):

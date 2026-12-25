@@ -89,12 +89,14 @@ class Words(unittest.TestCase):
                 ("a wizard reading a book at the desk", "a wizard", ("read", "at", "desk")),
                 ("a bard playing the lute near the fireplace", "a bard", ("play", "near", "fireplace")),
                 ("Marta: a cook who works at the stove with a white apron", "Marta: a cook with a white apron", ("work", "at", "stove")),
+                ("Fisherman: a man in blue overalls, mending a net", "Fisherman: a man in blue overalls", ("work", "", "")),
+                ("a sailor who repairs the old boat, in a red shirt", "a sailor in a red shirt", ("work", "", "")),
                 ("an innkeeper behind the bar", "an innkeeper", ("", "behind", "bar"))):
             with self.subTest(sentence):
                 self.assertEqual(self.understood(sentence)[:2], (rest, act))
 
     def test_what_is_no_doing(self):
-        for sentence in ("an old dwarf guard with a red beard", "a man in a work shirt", "a woman with a sleeping cat on her lap", "a man with a drinking horn", "a red dragon", "a guard with a longsword on his belt", "a walking skeleton"):
+        for sentence in ("an old dwarf guard with a red beard", "a man in a work shirt", "a woman with a sleeping cat on her lap", "a man with a drinking horn", "a red dragon", "a guard with a longsword on his belt", "a walking skeleton", "a man with a mended net", "a man in patched clothes"):
             with self.subTest(sentence):
                 rest, _, does = self.understood(sentence)
                 self.assertEqual((rest, does), (sentence, doing.Doing()))
@@ -256,6 +258,16 @@ class Places(World):
                 if things:
                     self.assertLess(min(company.Company.gap_to(thing, *spot_of(entry)) for thing in things), 2.2)
                 self.well(layout)
+
+    def test_who_gets_married_stands_before_the_altar(self):
+        """Bride and groom stood 20 m apart in a chapel, for nobody knew where they belong"""
+        plan, area, layout, _ = self.hall("a chapel")
+        said = self.settle(plan, area, ("a priest", "commoner", 1, "Priest"), ("Bride: a woman in a white dress", "commoner", 1, "Bride"), ("Groom: a man in black", "commoner", 1, "Groom"), ("two bridesmaids", "commoner", 2, "Bridesmaid"))
+        priest, bride, groom, *maids = (spot_of(entry) for entry, _ in self.people())
+        altar = next(thing for thing in layout.things if thing.role == "altar")
+        self.assertLess(math.dist(bride, groom), 4, said)
+        self.assertLess(max(math.dist(spot, (altar.x, altar.y)) for spot in (priest, bride, groom, *maids)), 7, said)
+        self.assertEqual([doing.trade_of(who) for who in ("a bride", "two bridesmaids", "the groomsmen", "wedding guests", "a stable groom's horse")], ["couple", "witness", "witness", "guest", ""])
 
     def test_a_patrol_walks_waypoints_of_its_own(self):
         plan, area, layout, _ = self.hall()
