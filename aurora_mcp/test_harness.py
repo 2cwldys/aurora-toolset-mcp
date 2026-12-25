@@ -11,6 +11,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 import unittest
 import wave
 import zipfile
@@ -423,8 +424,9 @@ class Tests(unittest.TestCase):
         self.addCleanup(lambda: [(HOME / "hak" / f"{n}.hak").unlink(missing_ok=True) for n in ("vill", "mine")])
         return hills
 
-    def cliff_to_build_into(self):
-        """thill with a real cliff: low ground in the south, a steep face in the middle, and the ground 5 m higher behind it, with a bush"""
+    def cliff_to_build_into(self, cap=None):
+        """thill with a real cliff: low ground in the south, a steep face in the middle, and the ground 5 m higher behind it, with a bush. cap: the ground up there
+        has a hole below a boulder, and one plate in it, which fades like this"""
         hills = self.tilesets_to_mix()
         files = hakbox.contents(HOME / "hak" / "core.hak")
         grass, cliff = hills.models[0], hills.models[next(n for n, t in hills.tiles.items() if t == [("grass", 1)] * 2 + [("grass", 0)] * 2 and not any(hills.edges.get(n, ())))]
@@ -443,7 +445,13 @@ class Tests(unittest.TestCase):
             files[f"{name}.wok"] = f"beginwalkmeshgeom {name}\n{walk}endnode\nendwalkmeshgeom {name}\n".encode()
         low, face, top = ([(-5, a, h), (5, a, h), (5, b, k), (-5, b, k)] for a, h, b, k in ((-5, 0, 0, 0), (0, 0, 0.5, 5), (0.5, 5, 5, 5)))
         flat = [(-5, -5, 0), (5, -5, 0), (5, 5, 0), (-5, 5, 0)]
-        model(cliff, [mesh("low", "meadow", [low]), mesh("rock", "crag", [face]), mesh("top", "meadow", [top]), mesh("bush", "leaf_bush", [[(0.2, -3.6, 0), (0.6, -3.6, 0), (0.6, -3.6, 0.6), (0.2, -3.6, 0.6)]])],
+        plate = lambda x1, y1, x2, y2, z: [(x1, y1, z), (x2, y1, z), (x2, y2, z), (x1, y2, z)]
+        above, around = [mesh("top", "meadow", [top])], [(2, 1, 5), (4, 1, 5), (4, 3, 5), (2, 3, 5)]
+        if cap is not None:
+            above = [mesh("top", "meadow", [plate(-5, 0.5, 2, 5, 5), plate(4, 0.5, 5, 5, 5), plate(2, 0.5, 4, 1, 5), plate(2, 3, 4, 5, 5)]),
+                     mesh("boulder", "crag_rock", [[a, b, (3, 2, 6.4), (3, 2, 6.4)] for a, b in zip(around, [*around[1:], around[0]])]),
+                     mesh("cap", "crag_black", [plate(2, 1, 4, 3, 5)]).replace("  render 1\n", f"  render 1\n  tilefade {cap}\n")]
+        model(cliff, [mesh("low", "meadow", [low]), mesh("rock", "crag", [face]), *above, mesh("bush", "leaf_bush", [[(0.2, -3.6, 0), (0.6, -3.6, 0), (0.6, -3.6, 0.6), (0.2, -3.6, 0.6)]])],
               [(low, 3), (face, 7), (top, 3)])
         model(grass, [mesh("low", "meadow", [flat])], [(flat, 3)])
         pack(HOME / "hak" / "core.hak", b"HAK ", files)
@@ -495,6 +503,41 @@ class Tests(unittest.TestCase):
             error, text, _ = self.call("build_into", **{**dict(base="thill", hak="mine", name="Cliff Hut", place="cliff", model=str(where)), **wrong})
             self.assertTrue(error)
             self.assertRegex(text, why)
+
+    def test_a_rock_that_hides_a_hole_stays(self):
+        """Below it lies only a cap that shows while the rock fades away: without the rock one would look into nothing. Where there is ground below it, it can go"""
+        where = HOME / "hut.glb"
+        where.write_bytes(glb_of([((0, 0, 3.5), (2.5, 3, 3.5), 0, "house"), ((0, -3, 1), (0.6, 0.02, 1), 0, "door_1")]))
+        for cap, stays in ((2, True), (0, False)):
+            with self.subTest(cap=cap):
+                self.cliff_to_build_into(cap)
+                error, text, _ = self.call("build_into", base="thill", hak="mine", name="Tall Hut", place="cliff", model=str(where))
+                self.assertFalse(error, text)
+                self.assertIn("leaf_bush", text)
+                self.assertEqual("crag_rock" not in text, stays, text)
+                self.assertNotIn("WRONG", text)
+                self.assertEqual(b"bitmap crag_rock" in hakbox.contents(HOME / "hak" / "mine.hak")["xthill_b001.mdl"], stays)
+
+    def test_a_door_in_the_depth_of_a_tunnel_looks_out_of_it(self):
+        part = lambda name, *quads: types.SimpleNamespace(name=name, spots=[p for q in quads for p in q], faces=[(4 * n + a, 4 * n + b, 4 * n + c) for n in range(len(quads)) for a, b, c in ((0, 1, 2), (0, 2, 3))])
+        side = lambda x, turn: [(x, -4, 0), (x, 4, 0), (x, 4, 3), (x, -4, 3)][::turn]
+        end = [(-1, 4, 0), (1, 4, 0), (1, 4, 3), (-1, 4, 3)]
+        door = part("door_1", [(-0.7, 3.5, 0), (0.7, 3.5, 0), (0.7, 3.5, 2.2), (-0.7, 3.5, 2.2)])
+        looks = lambda *parts, name="door_1": hardplaces.doors_of(None, [types.SimpleNamespace(name=name, spots=door.spots, faces=door.faces)], parts)[0][3]
+        self.assertEqual(looks(part("tunnel", side(-1, 1), side(1, -1), end)), 270)  # to the south, though it is at the north end
+        self.assertEqual(looks(part("gate", side(-1, 1), side(1, -1))), 90)  # both ways are open: to the side where it is
+        self.assertEqual(looks(part("tunnel", side(-1, 1), side(1, -1), end), name="door_back"), 90)  # its name decides
+
+    def test_rails_are_walked_over_and_a_wall_is_not(self):
+        self.cliff_to_build_into()  # the kinds of ground are known then
+        floor = [([(-5, -5, 0), (5, -5, 0), (5, 5, 0)], 3), ([(-5, -5, 0), (5, 5, 0), (-5, 5, 0)], 3)]
+        def shut(high):
+            """m2 nobody can walk on when a beam lies there that is so high"""
+            (HOME / "rail.glb").write_bytes(glb_of([((0, 0, high / 2), (3, 0.1, high / 2), 0, "rail")]))
+            beam, = glb.read(HOME / "rail.glb")
+            return sum(hardplaces.flat(t) for piece, kind in hardplaces.walked(floor, [beam], [], []) if kind in hardplaces.solid() for t in [piece])
+        self.assertEqual(shut(0.2), 0)
+        self.assertGreater(shut(0.8), 1)
 
     def test_a_model_is_read_and_written_whole(self):
         """Every kind of node keeps its words and tables, and movements their keys"""
@@ -583,12 +626,15 @@ class Tests(unittest.TestCase):
             Image.new("RGB", (128, 128), color).save(out, "TGA")
             return out.getvalue()
         pack(HOME / "hak" / "core.hak", b"HAK ", {"thill.set": hill_set(), **{f"{name}.dds": paint(color) for name, color in (
-            ("abc01_roof1", (240, 240, 250)), ("abc01_roof2", (90, 50, 30)), ("abc01_plaster1", (220, 210, 190)), ("abc01_wood1", (90, 60, 30)))},
+            ("abc01_roof1", (240, 240, 250)), ("abc01_roof2", (90, 50, 30)), ("abc01_plaster1", (220, 210, 190)), ("abc01_wood1", (90, 60, 30)), ("abc01_carved", (90, 60, 120)))},
             f"{Tileset(hill_set()).models[Tileset(hill_set()).group_tiles[0][0]]}.mdl": home(
-                side("a", "abc01_roof1", 16, 10, 10), side("b", "abc01_roof2", 12, 6, 6), side("c", "abc01_plaster1", 16, 16), side("d", "abc01_wood1", 12, 12))})
+                side("a", "abc01_roof1", 16, 10, 10), side("b", "abc01_roof2", 12, 6, 6), side("c", "abc01_plaster1", 16, 16), side("d", "abc01_wood1", 12, 12),
+                side("e", "abc01_carved", 12, 12), side("f", "abc01_lost", 12, 12), side("g", "abc01_black", 12, 12))})
         shine = "  selfillumcolor 1.00 1.00 1.00"
         new = home(side("top", "mine_a", 8, 5, 5), side("wall", "mine_b", 8, 8), side("pane", "mine_c", 8, 8, more=shine), side("home_floor", "mine_f", 8, 8, 0.0)).decode()
         hills = tilebook.load("thill", ["core"])
+        self.assertEqual(tilemix.others(hills), ["abc01_carved"])  # its name says no material. One has no picture, and one is only a shadow
+        self.assertEqual((hardplaces.worn(hills)[-1], ("wood", "abc01_wood1") in hardplaces.worn(hills)), (("also", "abc01_carved"), True))
         files = {f"mine_{k}.tga": tga(c) for k, c in (("a", (90, 50, 30)), ("b", (215, 205, 180)), ("c", (255, 220, 150)), ("f", (60, 110, 40)))}
         text, worn = tilemix.dress(new, files, hills)
         self.assertEqual(worn, {"mine_a": ("abc01_roof1", "roof"), "mine_b": ("abc01_plaster1", "plaster")})  # the roof most have, not the one like ours

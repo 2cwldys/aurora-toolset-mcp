@@ -6,7 +6,7 @@ import re
 import struct
 
 import glb
-from tilemix import rotated
+from tilemix import rotated, triangles
 
 MESH = ("trimesh", "danglymesh", "skin", "animmesh", "aabb")
 CONTROLS = {8: "position", 20: "orientation", 36: "scale"}
@@ -154,6 +154,8 @@ def from_binary(data):
             if laid:
                 new.tables["tverts"] = [[u, v, 0] for u, v in laid]
             new.tables["faces"] = [[*c, g, *(c if laid else (0, 0, 0)), f[4]] for c, g, f in zip(corners, groups, faces)]
+            if len(drawn := triangles(data, raw, at)) > len(faces):
+                new.joined = drawn[len(faces):]
             if u32(at + 472) not in (0, 0xFFFFFFFF) and not flags & 512:
                 colors = lump(u32(at + 472), "4B", count)
                 if any(c[:3] != (255, 255, 255) for c in colors):
@@ -175,6 +177,7 @@ def from_binary(data):
             much, which, table, bones = get("4I", at + 524)
             new.links = [(struct.unpack_from("<4f", data, raw + much + 16 * n), struct.unpack_from("<4h", data, raw + which + 8 * n)) for n in range(count)], get(f"{bones}h", table)
     node(u32(72), None, False, model.nodes)
+    shown_again(model)
     for n in model.nodes:
         if hasattr(n, "links"):
             links, table = n.links
@@ -186,6 +189,25 @@ def from_binary(data):
         model.moves.append(Move(text(at + 8, 64), *get("2f", at + 112), text(at + 120, 64), [(get("f", u32(at + 184) + 36 * e)[0], text(u32(at + 184) + 36 * e + 4, 32))
                                                                                               for e in range(u32(at + 188))], found))
     return model
+
+
+def shown_again(model):
+    """In a compiled tile one part draws all others with its picture, and these say "render 0". Here each draws itself again. What nobody draws only
+    casts a shadow"""
+    picture = lambda node: str((node.values.get("bitmap") or ["null"])[0]).lower()
+    hidden = [node for node in model.nodes if node.values.get("render") == [0] and node.tables.get("faces") and picture(node) not in ("", "null")]
+    if not hidden or not any(hasattr(node, "joined") for node in model.nodes):
+        return
+    ways = model.ways()
+    middle = lambda node, corners: [sum(p[i] for p in [ways[node](tuple(node.tables["verts"][int(c)])) for c in corners]) / 3 for i in range(3)]
+    drawn = {}
+    for node in model.nodes:
+        if hasattr(node, "joined") and node.values.get("render") != [0]:
+            drawn.setdefault(picture(node), []).extend(middle(node, corners) for corners in node.joined)
+    for node in hidden:
+        ends = [middle(node, node.tables["faces"][n][:3]) for n in (0, -1)]
+        if all(any(max(abs(a - b) for a, b in zip(end, spot)) < 0.02 for spot in drawn.get(picture(node), ())) for end in ends):
+            node.values["render"] = [1]
 
 
 def smoothed(spots, normals, faces):

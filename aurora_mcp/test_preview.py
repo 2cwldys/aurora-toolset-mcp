@@ -89,6 +89,59 @@ def dummy(name, parent=None, at=(0, 0, 0), kind="dummy", **values):
     return node
 
 
+def compiled(name, *parts):
+    """A tile as the game's own are written. parts: (name, picture, whether it says that it is drawn, its place, [parts that it draws, too])"""
+    known, raw, nodes = {}, bytearray(), bytearray(232)
+    word = lambda at, form, *values: raw_bytes.pack_into("<" + form, nodes, at, *values)
+
+    def node(name, flags, size):
+        at = len(nodes)
+        nodes.extend(bytes(size))
+        nodes[at + 32:at + 32 + len(name)] = name.encode()
+        word(at + 108, "I", flags)
+        return at
+
+    root = node(name, 1, 112)
+    for label, shown, drawn, place, others in parts:
+        at = node(label, 33, 112 + 512)
+        spots = [tuple((n >> i & 1) * 1.0 for i in range(3)) for n in range(8)]
+        corners = [(a, b, c) for side in ((0, 4, 6, 2), (1, 3, 7, 5), (0, 1, 5, 4), (2, 6, 7, 3), (0, 2, 3, 1), (4, 5, 7, 6)) for a, b, c in (side[:3], (side[0], *side[2:]))]
+        known[label] = place, spots, corners, at + 112, drawn, others, shown
+        mesh = at + 112
+        word(at + 84, "3I", len(nodes), 1, 1)
+        word(at + 96, "3I", len(nodes) + 12, 4, 4)
+        nodes.extend(raw_bytes.pack("<iHHHbx4f", 8, 1, 0, 1, 3, 0.0, *place))
+        word(mesh + 8, "3I", len(nodes), 12, 12)
+        for face in corners:
+            nodes.extend(raw_bytes.pack("<4fI6H", 0, 0, 1, 0, 0, 0, 0, 0, *face))
+        word(mesh + 108, "I", drawn)
+        nodes[mesh + 120:mesh + 120 + len(shown)] = shown.encode()
+    children = len(nodes)
+    for place, spots, corners, mesh, *_ in known.values():
+        nodes.extend(raw_bytes.pack("<I", mesh - 112))
+    word(root + 72, "3I", children, len(known), len(known))
+    for place, spots, corners, mesh, drawn, others, _ in known.values():
+        spots, corners = list(spots), list(corners)
+        for other in others:  # their corners as seen from this part
+            there, more, faces = known[other][:3]
+            corners += [tuple(c + len(spots) for c in face) for face in faces]
+            spots += [tuple(p + a - b for p, a, b in zip(spot, there, place)) for spot in more]
+        word(mesh + 404, "3I", len(nodes), 1, 1)
+        word(mesh + 416, "3I", len(nodes) + 4, 1, 1)
+        nodes.extend(raw_bytes.pack("<2I", 3 * len(corners), len(raw)))
+        nodes[mesh + 436] = 3
+        raw.extend(b"".join(raw_bytes.pack("<3H", *face) for face in corners))
+        word(mesh + 448, "2H", len(spots), 1)
+        for at, rows in ((444, spots), (452, [spot[:2] for spot in spots]), (468, ())):
+            word(mesh + at, "I", len(raw) if rows else 0xFFFFFFFF)
+            raw.extend(b"".join(raw_bytes.pack(f"<{len(row)}f", *row) for row in rows))
+    nodes[8:8 + len(name)] = name.encode()
+    word(72, "2I", root, 1 + len(known))
+    nodes[114] = 2
+    word(164, "f", 1.0)
+    return raw_bytes.pack("<3I", 0, len(nodes), len(raw)) + bytes(nodes) + bytes(raw)
+
+
 def model(name, *nodes, moves=(), over="null", scale=1.0):
     whole = modeltext.Model(name, "other", over, scale)
     whole.nodes = [dummy(name)]
@@ -219,15 +272,25 @@ class Models(Tried):
         spots = [what["accessors"][piece["attributes"]["POSITION"]] for piece in what["meshes"][0]["primitives"]]
         self.assertEqual((spots[0]["max"], spots[0]["count"]), ([5, 5, 2], 48))  # the one without a picture is not there
 
-    def test_all_that_has_a_picture_is_drawn_in_a_tile(self):
-        """The game doesn't care for "render 0" there, only with creatures and things"""
-        file = model("tile", box("a", (-5, -5, 0), (5, 5, 1)), box("d", (0, 0, 0), (9, 9, 9), render=0), box("e", (0, 0, 0), (12, 12, 12), "null", render=0))
+    def test_a_compiled_tile_joins_what_has_the_same_picture(self):
+        """One part draws the others, and these say "render 0". What says so and is drawn by nobody only casts a shadow"""
+        file = compiled("tile", ("a", "wall", 1, (0, 0, 0), ["b", "c"]), ("b", "wall", 0, (3, 0, 1), []), ("shade", "wall", 0, (9, 9, 9), []),
+                        ("c", "wall", 0, (0, 4, 0), []), ("roof", "roof", 1, (0, 0, 5), []), ("none", "null", 0, (0, 0, 12), []))
         whole = modeltext.read(file)
-        self.assertEqual([[node.name for node in whole.nodes if stage.is_seen(node, tile)] for tile in (False, True)], [["a"], ["a", "d"]])
-        self.assertEqual([stage.sized(whole, tile)[1] for tile in (False, True)], [(5, 5, 1), (9, 9, 9)])
-        self.assertEqual([len(tilemix.meshes(file, tile)) for tile in (False, True)], [12, 24])
+        for form in (whole, modeltext.read(modeltext.write(whole))):  # as text each part draws itself, or a tile built from it has holes
+            self.assertEqual([node.name for node in form.nodes if stage.is_seen(node)], ["a", "b", "c", "roof"])
+            self.assertEqual(stage.sized(form), ((0, 0, 0), (4, 5, 6)))
+        for data in (file, modeltext.write(whole)):
+            found = tilemix.meshes(data)
+            self.assertEqual(([name for name, _ in found].count("wall"), len(found)), (36, 48))
+            self.assertEqual(max(max(spot) for _, corners in found for spot, _ in corners), 6)
         self.game["tile.mdl"] = file
-        self.assertEqual(told(stage.exported(self.pictures().model("tile"), self.pictures(), still=True))[0]["accessors"][0]["max"], [9, 9, 9])
+        self.assertEqual(told(stage.exported(self.pictures().model("tile"), self.pictures(), still=True))[0]["accessors"][0]["max"], [4, 5, 2])
+
+    def test_what_says_that_it_is_not_drawn_is_not_drawn(self):
+        file = model("tile", box("a", (-5, -5, 0), (5, 5, 1)), box("shade", (0, 0, 0), (9, 9, 9), render=0), box("e", (0, 0, 0), (12, 12, 12), "null", render=0))
+        self.assertEqual([node.name for node in modeltext.read(file).nodes if stage.is_seen(node)], ["a"])
+        self.assertEqual((stage.sized(modeltext.read(file))[1], len(tilemix.meshes(file))), ((5, 5, 1), 12))
 
     def test_what_is_joined_moves_with_its_joint(self):
         body = modeltext.read(model("body", dummy("torso", None, (0, 0, 1)), dummy("rhand", "torso", (0.5, 0, 0.5))))

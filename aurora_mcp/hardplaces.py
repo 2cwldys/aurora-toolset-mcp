@@ -23,6 +23,7 @@ TALL = 1.8  # m a person needs above the ground
 SMALL = 6.0  # m: rocks, bushes and the like are not wider than this
 PLANT = re.compile("leaf|tree|fol|bush|fern|flow|bark|shrub|rock|mush|root|branch|twig|vine|plant|weed|log|stump|ivy")
 DOOR = 2.0, 3.0, 1.4  # m: the hole the game's door goes into: wide, high, deep
+OVER = 0.3  # m: rails, a curb and a low step are walked over
 
 
 # ---- which places there are -------------------------------------------------------------
@@ -197,7 +198,7 @@ def seen(model, haks, change=lambda p: p, name="", files=None):
     out, groups = [], {}
     whole = modeltext.read(model)
     for node, way in whole.ways().items():
-        if stage.is_seen(node, tile=True) and node.tables.get("tverts"):
+        if stage.is_seen(node) and node.tables.get("tverts"):
             spots, laid = [way(tuple(map(float, p[:3]))) for p in node.tables["verts"]], node.tables["tverts"]
             groups.setdefault((str((node.values.get("bitmap") or ["null"])[0]).lower(), tint_of(node)), []).extend(
                 [(spots[int(v)], tuple(map(float, laid[int(t)][:2]))) for v, t in zip(f[:3], f[4:7])] for f in node.tables["faces"])
@@ -444,7 +445,7 @@ def standing(parts, z):
         new = glb.Part(part.material, [], [], [], [])
         for f in part.faces:
             piece = [part.spots[n] for n in f]
-            for plane in ((0, 0, -1, -(z + 0.2)), (0, 0, 1, z + TALL)):
+            for plane in ((0, 0, -1, -(z + OVER)), (0, 0, 1, z + TALL)):
                 piece = piece and divided(piece, plane)[1]
             if piece:
                 at = len(new.spots)
@@ -597,13 +598,16 @@ FACES = {"front": 270, "right": 0, "back": 90, "left": 180}  # which way it look
 
 def doors_of(wanted, marks, parts):
     """[(x, y, z, the way it looks in degrees)] from what was asked for, and from objects called door"""
-    out = []
+    out, faces = [], solid_faces([p.spots[n] for n in f] for p in parts for f in p.faces) if marks else []
     low, high = glb.box(parts)
     middle = (low[0] + high[0]) / 2, (low[1] + high[1]) / 2
     for mark in marks:
         (ax, ay, az), (bx, by, _) = glb.box([mark])
         x, y = (ax + bx) / 2, (ay + by) / 2
         looks = (270 if y <= middle[1] else 90) if bx - ax >= by - ay else 0 if x >= middle[0] else 180
+        there, back = (sees(x, y, az, way, faces) for way in (looks, looks + 180))
+        if back > 1.5 * there:  # its dark hole ends soon behind it, and before it one sees far, also from the depth of a tunnel
+            looks = (looks + 180) % 360
         for word, way in FACES.items():
             looks = way if word in mark.name.lower() else looks
         out.append((x, y, az, looks))
@@ -611,6 +615,14 @@ def doors_of(wanted, marks, parts):
         looks = door.get("looks", "front")
         out.append((float(door["x"]), float(door["y"]), float(door.get("z", 0)), FACES[looks] if looks in FACES else float(looks)))
     return out
+
+
+def sees(x, y, z, looks, faces):
+    """How far one sees out of a doorway in one direction: meters in the middle, at most 12"""
+    a = math.radians(looks)
+    way = math.cos(a), math.sin(a), 0.0
+    far = sorted(min(12.0, (met((x - s * way[1] + 0.05 * way[0], y + s * way[0] + 0.05 * way[1], z + up), way, faces) or (12.0,))[0]) for s in (-0.6, 0, 0.6) for up in (0.5, 1.5, 2.5))
+    return far[len(far) // 2]
 
 
 def recess(x, y, z, looks):
@@ -672,6 +684,12 @@ def loose(node, out):
     if wide > (0.95 * TILE if re.search("tree|fol|bark", picture) else SMALL) or high[2] - low[2] < 0.05:
         return None  # a piece of the ground or of a wall, or a flat spot on it
     return spots if PLANT.search(picture) or max(wide, high[2] - low[2]) < 1.2 else None
+
+
+def tall(way, node):
+    """Whether it is high enough to hide a hole in the wall behind it"""
+    heights = [way(tuple(map(float, p[:3])))[2] for p in node.tables["verts"]]
+    return max(heights) - min(heights) > 0.6
 
 
 def before(spot, door):
@@ -847,8 +865,14 @@ def build(base_name, name, what, path, wide=1, front=0, behind=0, at=(0, 0, 0), 
     bodies = [body(p) for p in helps["cut"]] + [recess(*d) for d in openings]
     gone, removed, stood = 0.0, [], []
     ways = {node: lambda p, way=way, out=ground.out(col, row, up): out(way(p)) for col, row, *_, up, _ in ground.tiles for node, way in new[col, row].ways().items()}
+    seen_ones = [n for n in ways if stage.is_seen(n)]
+    laid = lambda node: [[ways[node](tuple(map(float, node.tables["verts"][int(c)][:3]))) for c in f[:3]] for f in node.tables.get("faces") or ()]
     if not keep_all:
-        for node in in_the_way({n: spots for n, way in ways.items() if (spots := loose(n, way))}, own, openings):
+        stands = in_the_way({n: spots for n, way in ways.items() if (spots := loose(n, way))}, own, openings)
+        rest = [t for node in seen_ones if node not in stands for t in laid(node)] + [[p.spots[n] for n in f] for p in own for f in p.faces]
+        for node in stands:
+            if tall(ways[node], node) and seen_through(laid(node), rest, floor, wide_m, deep_m, 12):
+                continue  # a pillar of the wall itself, with nothing behind it: only what is in the way of an opening is cut out of it
             stood.append([ways[node](tuple(map(float, p[:3]))) for p in node.tables["verts"]])
             node.tables["faces"] = []
             removed.append(str((node.values.get("bitmap") or ["?"])[0]).lower())
@@ -868,23 +892,19 @@ def build(base_name, name, what, path, wide=1, front=0, behind=0, at=(0, 0, 0), 
                      + ", ".join(f"{n} x {name}" for name, n in Counter(removed).most_common()) + ". keep_all=true leaves them.")
     if gone > 0.01:
         notes.append(f"{gone:.1f} m2 of the ground or rock were cut away for openings.")
-    own, told = modelbox.mended(own, repair, room=ground.set.interior, like=tones(ground), others=land_around(floor, wide_m, deep_m) + [
-        [way(tuple(map(float, node.tables["verts"][int(c)][:3]))) for c in f[:3]] for node, way in ways.items()
-        if node.kind in ("trimesh", "animmesh") and node.tables.get("faces") for f in node.tables["faces"]])
+    rest = [t for node in seen_ones for t in laid(node)]
+    own, told = modelbox.mended(own, repair, room=ground.set.interior, like=tones(ground), others=land_around(floor, wide_m, deep_m) + rest)
     notes += told
     many = sum(len(p.faces) for p in own)
     # a way that crosses a spot where nothing lies is shown itself
-    around_it = [([way(tuple(map(float, node.tables["verts"][int(c)][:3]))) for c in f[:3]], 0) for node, way in ways.items()
-                 if node.kind in ("trimesh", "animmesh") and node.tables.get("faces") for f in node.tables["faces"]] + [([p.spots[n] for n in f], 0) for p in own for f in p.faces]
+    around_it = [(t, 0) for t in rest] + [([p.spots[n] for n in f], 0) for p in own for f in p.faces]
     for path in helps["walk"]:
         if bare(path, around_it) > 0.05:
             shown = path.moved(lambda q: (q[0], q[1], q[2] + 0.015))
             shown.faces = [f for f in path.faces if upward(path, f)]
             own.append(shown)
             notes.append(f"Under a part of {path.name} there was nothing to see, so it is shown itself, in its own material {path.material.name}.")
-    left = [[way(tuple(map(float, node.tables["verts"][int(c)][:3]))) for c in f[:3]] for node, way in ways.items()
-            if node.kind in ("trimesh", "animmesh") and node.tables.get("faces") for f in node.tables["faces"]] + [[p.spots[n] for n in f] for p in own for f in p.faces]
-    if open_ := seen_through(holes, left, floor, wide_m, deep_m):
+    if open_ := seen_through(holes, rest + [[p.spots[n] for n in f] for p in own for f in p.faces], floor, wide_m, deep_m):
         x, y, z = open_[len(open_) // 2]
         notes.append(f"WRONG: where the rock or ground was cut away one looks into nothing, for example at ({x:.1f}, {y:.1f}, {z:.1f}). Let the building reach "
                      "further into the rock there, or make the cut smaller.")
@@ -985,6 +1005,17 @@ def build(base_name, name, what, path, wide=1, front=0, behind=0, at=(0, 0, 0), 
     return files, notes, code, views(done, finished_floor, openings)
 
 
+def solid_faces(triangles_):
+    """These triangles as met() needs them: (a corner, two edges, what stands upright on them)"""
+    out = []
+    for a, b, c in triangles_:
+        u, v = tuple(q - p for p, q in zip(a, b)), tuple(q - p for p, q in zip(a, c))
+        n = u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]
+        if any(abs(w) > 1e-9 for w in n):
+            out.append((a, u, v, n))
+    return out
+
+
 def met(start, way, faces):
     """-> (how far a ray goes until it meets a face, whether that one looks towards where the ray comes from), or None"""
     best = None
@@ -1015,12 +1046,7 @@ def seen_through(holes, faces, floor, wide, deep, most=70):
         x, y, z = (p + far * w for p, w in zip(spot, way))
         ground = height(floor, x, y)
         return ground is None or z < ground - 0.05
-    ready_ = []
-    for a, b, c in faces:
-        u, v = tuple(q - p for p, q in zip(a, b)), tuple(q - p for p, q in zip(a, c))
-        n = u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]
-        if any(abs(w) > 1e-9 for w in n):
-            ready_.append((a, u, v, n))
+    ready_ = solid_faces(faces)
     spots, whole = [], sum(map(flat, holes))
     for piece in holes:  # evenly over all that was cut away
         many = max(1, round(most * flat(piece) / max(whole, 1e-6)))
@@ -1127,15 +1153,21 @@ def views(parts, floor=(), openings=(), side=430):
     return whole
 
 
+def worn(tileset):
+    """What the houses of the tileset are made of: [(material, picture)], and what has no material in its name at the end"""
+    return ([(kind, name) for kind, some in tilemix.wardrobe(tileset).items() for name, *_ in sorted(some, key=lambda m: -m[3])[:4]]
+            + [("also", name) for name in tilemix.others(tileset)])
+
+
 def swatches(tileset, side=96, across=14):
-    """What the houses of the tileset are made of: its pictures, each with its name"""
+    """These pictures, each with its name"""
     from PIL import ImageDraw
-    rows = [(kind, m) for kind, some in tilemix.wardrobe(tileset).items() for m in sorted(some, key=lambda m: -m[3])[:4]]
+    rows = worn(tileset)
     if not rows:
         return None
     page = Image.new("RGB", (across * (side + 6), math.ceil(len(rows) / across) * (side + 26)), (40, 44, 52))
     pen = ImageDraw.Draw(page)
-    for n, (kind, (name, *_)) in enumerate(rows):
+    for n, (kind, name) in enumerate(rows):
         x, y = n % across * (side + 6), n // across * (side + 26)
         page.paste(tilemix.read_picture(*game_picture(name, tileset.haks)).convert("RGB").resize((side, side)), (x, y))
         pen.text((x + 2, y + side + 1), f"{kind}\n{name}", fill=(230, 230, 230), spacing=0, font_size=11)

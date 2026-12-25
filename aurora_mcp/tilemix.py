@@ -24,13 +24,14 @@ from terrain import CORNERS, EDGES, Tileset, found_file
 
 CODE = re.compile(r"[a-z][a-z0-9]{2,7}")
 MODEL = 0x20  # a node with a mesh
+CAPS = (2, 4)  # tilefade: the black caps on the walls of rooms and caves. They only show while the wall above them, or the neighbor's, fades away
 
 
 # ---- the ground picture of a tile ------------------------------------------------
-def meshes(model, tile=False):
-    """[(picture, [((x, y, z) of its corner, (u, v)) * 3])] of a model. tile: it is one, and there the game also draws what says render 0, if it has a picture"""
+def meshes(model):
+    """[(picture, [((x, y, z) of its corner, (u, v)) * 3])] of all that is drawn of a model"""
     if model[:4] != b"\0\0\0\0":
-        return text_meshes(model.decode("latin1"), tile)
+        return text_meshes(model.decode("latin1"))
     raw = 12 + struct.unpack_from("<I", model, 4)[0]
     u32 = lambda at: struct.unpack_from("<I", model, 12 + at)[0]
     text = lambda at, size: model[12 + at:12 + at + size].split(b"\0")[0].decode("latin1")
@@ -47,15 +48,14 @@ def meshes(model, tile=False):
                 turn = struct.unpack_from("<4f", model, 12 + data + 4 * at)
         mine = lambda spot: place(tuple(a + b for a, b in zip(rotated(spot, turn), here)))
         mesh = node + 112
-        if u32(node + 108) & MODEL and (u32(mesh + 108) or tile and text(mesh + 120, 64).lower() not in ("", "null")):  # it is drawn
+        if u32(node + 108) & MODEL and u32(mesh + 108) and u32(mesh + 376) not in CAPS:  # it is drawn
             count, pictures = struct.unpack_from("<HH", model, 12 + mesh + 448)
             spots, layout = u32(mesh + 444), u32(mesh + 452)
             if count and pictures and 0xFFFFFFFF not in (spots, layout):
                 points = [mine(struct.unpack_from("<3f", model, raw + spots + 12 * i)) for i in range(count)]
                 laid = [struct.unpack_from("<2f", model, raw + layout + 8 * i) for i in range(count)]
-                faces = u32(mesh + 8)
-                for f in range(u32(mesh + 12)):
-                    corners = struct.unpack_from("<3H", model, 12 + faces + 32 * f + 26)
+                own = [struct.unpack_from("<3H", model, 12 + u32(mesh + 8) + 32 * f + 26) for f in range(u32(mesh + 12))]
+                for corners in triangles(model, raw, mesh) or own:  # in a tile it also draws others with its picture
                     if max(corners) < count:
                         out.append((text(mesh + 120, 64).lower(), [(points[c], laid[c]) for c in corners]))
         for n in range(u32(node + 76)):
@@ -64,7 +64,15 @@ def meshes(model, tile=False):
     return out
 
 
-def text_meshes(text, tile=False):
+def triangles(data, raw, mesh):
+    """[(three corners)] that the game draws with a part of a compiled model, whose mesh starts there"""
+    u32 = lambda at: struct.unpack_from("<I", data, 12 + at)[0]
+    if data[12 + mesh + 436] != 3 or not u32(mesh + 408) or not u32(mesh + 420) or (first := u32(u32(mesh + 416))) == 0xFFFFFFFF:
+        return []
+    return list(struct.iter_unpack("<3H", data[raw + first:raw + first + u32(u32(mesh + 404)) // 3 * 6]))
+
+
+def text_meshes(text):
     """The same for models that are written as text"""
     text, places, out = text.split("beginmodelgeom", 1)[-1].split("endmodelgeom")[0], {}, []
     for kind, name, body in re.findall(r"(?ims)^\s*node\s+(\S+)\s+(\S+)[^\n]*\n(.*?)^\s*endnode", text):
@@ -77,7 +85,7 @@ def text_meshes(text, tile=False):
         places[name.lower()] = place = lambda spot, here=here, turn=turn, above=above: above(tuple(a + b for a, b in zip(rotated(spot, turn), here)))
         rows = lambda key: ([line.split() for line in body[m.end():].split("\n")[:int(m[1])]] if (m := re.search(rf"(?mi)^\s*{key}\s+(\d+)[^\n]*\n", body)) else [])
         spots, laid, faces = rows("verts"), rows("tverts"), rows("faces")
-        if kind.lower() in ("trimesh", "danglymesh", "animmesh", "skin") and laid and (words("render")[:1] != ["0"] or tile and (words("bitmap") or ["null"])[0].lower() != "null"):
+        if kind.lower() in ("trimesh", "danglymesh", "animmesh", "skin") and laid and words("render")[:1] != ["0"] and words("tilefade")[:1] not in (["2"], ["4"]):
             points = [place(tuple(map(float, row[:3]))) for row in spots]
             for f in faces:
                 out.append(((words("bitmap") or [""])[0].lower(), [(points[int(v)], tuple(map(float, laid[int(t)][:2]))) for v, t in zip(f[:3], f[4:7])]))
@@ -99,7 +107,7 @@ def ground_of(tileset, terrain, haks=()):
     looks = [n for n, turns in tileset.shapes.get(shape([(terrain, 0)] * 4, ("",) * 4), ()) if not turns]
     for number in looks[:8]:
         try:
-            found = meshes(found_file(f"{tileset.models[number]}.mdl", haks)[0], tile=True)
+            found = meshes(found_file(f"{tileset.models[number]}.mdl", haks)[0])
         except (ValueError, IndexError, struct.error):
             continue
         area, high, laid = Counter(), {}, {}
@@ -229,6 +237,7 @@ def repainted(pictures, haks=()):
 # ---- dressing a building in the materials of its new neighbors ------------------------------
 MATERIALS = (("roof", r"roof|thatch"), ("plaster", r"plaster|plstr|stucco|stcco|adobe"), ("brick", r"brick"), ("stone", r"^stone\d|marbl|castle|^wall\d|stonewall"),
              ("wood", r"^wood|^post\d|plank|hrdwd|^timber"))
+NO_WALL = re.compile(r"black|grad|nonwalk|water|lava|dirt|sand|grass|snow|ice\d|tree|foil|bark|leaf|portal|chess|blst|scrpt|sripts|_pit$|graph|goo$")  # shadows, ground and plants
 
 
 def measured(triangles):
@@ -258,16 +267,28 @@ def mean_color(data, name):
     return tuple(sum(d[i] for d in dots) / len(dots) for i in range(3))
 
 
+def drawn(tileset, numbers):
+    """What the pictures of these tiles are used for, as measured() says it"""
+    shapes = []
+    for number in numbers:
+        try:
+            shapes += meshes(found_file(f"{tileset.models[number]}.mdl", tileset.haks)[0])
+        except (ValueError, IndexError, struct.error):
+            continue
+    return measured(shapes)
+
+
+@functools.lru_cache(maxsize=8)
+def built(tileset):
+    """The same of all buildings of a tileset"""
+    return drawn(tileset, {t for ids in tileset.group_tiles for t in ids if t in tileset.models})
+
+
 @functools.lru_cache(maxsize=8)
 def wardrobe(tileset):
     """{material: [(picture, its color, m until it repeats, m2 in use)]}: what the buildings of a tileset are made of"""
-    shapes, out = [], {}
-    for number in {t for ids in tileset.group_tiles for t in ids if t in tileset.models}:
-        try:
-            shapes += meshes(found_file(f"{tileset.models[number]}.mdl", tileset.haks)[0], tile=True)
-        except (ValueError, IndexError, struct.error):
-            continue
-    for name, row in measured(shapes).items():
+    out = {}
+    for name, row in built(tileset).items():
         plain = re.sub(r"^[a-z]{3}\d\d_", "", name)
         kind = next((kind for kind, words in MATERIALS if re.search(words, plain)), None)
         if not kind or row["size"] < 60 or not 1.2 <= row["scale"] <= 7 or kind == "roof" and row["up"] < 0.25:
@@ -279,6 +300,26 @@ def wardrobe(tileset):
             except (ValueError, OSError, struct.error):
                 continue
     return out
+
+
+@functools.lru_cache(maxsize=8)
+def others(tileset, most=12):
+    """[picture] that its buildings also wear, but whose name says no material, the most used first: ttu01_stonegld of the drow. Without those of the open ground"""
+    usual = {name.lower() for name in tileset.usual.values()}  # its floor and its rock. What a quarter of a town is paved with counts as built
+    ground = drawn(tileset, {looks[0][0] for (corners, crossers), looks in tileset.shapes.items() if not any(crossers) and {name for name, _ in corners} <= usual})
+    known = {name for some in wardrobe(tileset).values() for name, *_ in some}
+    rows = sorted(((row["size"], name) for name, row in built(tileset).items() if name not in known and name not in ground and not NO_WALL.search(name) and row["size"] >= 60 and 0.8 <= row["scale"] <= 12), reverse=True)
+    return [name for _, name in rows if has_picture(name, tileset.haks)][:most]
+
+
+def has_picture(name, haks):
+    """Whether the game or a hak has a picture of this name"""
+    for ending in ("dds", "tga"):
+        try:
+            return bool(found_file(f"{name}.{ending}", haks)[0])
+        except ValueError:
+            pass
+    return False
 
 
 def material_of(row, color):
@@ -298,7 +339,7 @@ def dress(text, files, tileset, wish=True):
     """A tile maker's building in the materials of a tileset, at that tileset's scale. Windows that shine and dark openings stay as they are.
     wish: {picture: other picture} decides for single ones, and None keeps one. -> (text, {old picture: (new one, material)})"""
     wish, worn = wish if isinstance(wish, dict) else {}, {}
-    has, rows = wardrobe(tileset), measured(meshes(text.encode("latin1"), tile=True))
+    has, rows = wardrobe(tileset), measured(meshes(text.encode("latin1")))
     shining = set(re.findall(r"(?m)^\s*bitmap (\S+)(?:\n(?!endnode).*)*?\n\s*selfillumcolor (?!0\.00 0\.00 0\.00)", text))
     floor = re.search(r"(?ms)^node trimesh \S+_floor\s*$.*?^\s*bitmap (\S+)", text)
     for picture, row in rows.items():
