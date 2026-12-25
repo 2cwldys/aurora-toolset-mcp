@@ -203,7 +203,7 @@ class OnPaper(unittest.TestCase):
                     self.assertGreater(len(module.call("guide", topic=topic)[0]), 80, topic)
             with self.assertRaisesRegex(ToolError, "No fault 'access violation' came up here"):
                 module.call("guide", topic="fault Access violation")
-            with self.assertRaisesRegex(ToolError, "No area 'Nowhere'"):
+            with self.assertRaisesRegex(ToolError, "No area is called 'Nowhere'"):
                 module.call("furnish", area="Nowhere", what="a chest")
 
     def test_nothing_of_it_stays(self):

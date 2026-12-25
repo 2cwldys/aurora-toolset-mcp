@@ -131,6 +131,10 @@ class Module(plans.Still):
     def files(self):
         return self.check.files()
 
+    def stamp(self):
+        """Another one after each change, for whoever follows the work"""
+        return digest(self.check.kept)
+
     def haks(self):
         """{its name: {file: bytes}} of all haks that lie there"""
         return {path.stem: hakbox.contents(path) for path in sorted((self.home / "hak").glob("*.hak"))}
