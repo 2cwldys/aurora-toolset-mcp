@@ -139,8 +139,9 @@ class Sorting:
     def is_somebody(self, what):
         if not what or not shelf.FOLK or not (folk := shelf.folk()).is_somebody(what, self.rows("item"), self.rows("creature"), self.files, self.haks):
             return False
-        last = words(what).split()[-1]  # "King Aldric" is somebody, but not "Guard Tower"
-        return bool(re.search(rf"(?:{folk.beings(self.haks)})$", words(what), re.I)) or not (role_of(last) or tilebook.find(self.land.set, last) or self.best(self.rows("placeable"), [last], lambda row: row["path"]))
+        said = words(re.split(r"[:;,(]", what)[0]) or words(what)  # "Fisherman: a man mending a net" is no net
+        last = said.split()[-1]  # "King Aldric" is somebody, but not "Guard Tower"
+        return bool(re.search(rf"(?:{folk.beings(self.haks)})$", said, re.I)) or not (role_of(last) or tilebook.find(self.land.set, last) or self.best(self.rows("placeable"), [last], lambda row: row["path"]))
 
     def is_building(self, what, sure):
         """sure: the call says so"""

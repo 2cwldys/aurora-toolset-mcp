@@ -115,6 +115,12 @@ class Meant(unittest.TestCase):
         self.assertIn(meant.suited("a long table", "royal"), {code.partition("@")[0] for codes in furniture.ROLES["long table"].values() for code in codes})
         self.assertEqual([meant.suited(what, inside=False) for what in ("carts", "a wooden door", "way point", "nonsense")], ["plc_emptywagon", "nw_door_normal", "nw_waypoint001", ""])
 
+    def test_somebody_with_a_thing_is_no_thing(self):
+        """"Servant: a man with a statue" went to nobody: its last word is a thing of the palette. A "servant statue" still is one"""
+        sorting = meant.Sorting.__new__(meant.Sorting)
+        sorting.files, sorting.haks, sorting.land, sorting.rows, sorting.best = {}, (), types.SimpleNamespace(set=None), rows, lambda *_: True
+        self.assertEqual([sorting.is_somebody(what) for what in ("Servant, a man mending a statue", "a servant", "a servant statue")], [True, True, False])
+
     def test_a_title_becomes_a_file_name(self):
         self.assertEqual([meant.file_name(title) for title in ("King Nobleman of the North", "Señor Müller's Gruß", "  ", "bess")], ["king_nobleman_of", "senor_mullers_gr", "new", "bess"])
         self.assertEqual((meant.file_name("King", {"king"}), meant.file_name("King Nobleman of the North", {"king_nobleman_of"})), ("king2", "king_nobleman_o2"))
