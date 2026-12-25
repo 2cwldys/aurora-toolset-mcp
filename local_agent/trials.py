@@ -43,6 +43,7 @@ import proven
 import walk
 import wardrobe
 import worlds
+import engine
 from engine import Problem
 from leftovers import Leftovers
 from module_check import load_gff, objects_in, read_module
@@ -449,6 +450,10 @@ class Watched(agent.Agent):
         typist.waits = agent.UNASKED in text or typist.waits and not (fine and name in agent.BUILT)  # a preview, for the user's yes
         return text, pictures, fine
 
+    async def reviewed(self, job):
+        self.typist.write(ended="the model says that it is done")
+        return await super().reviewed(job)
+
     async def shown_it(self, job):
         """What the model sees of its own scene is kept beside the talk: whether it mended the right thing can't be told without"""
         pictures, there = await super().shown_it(job)
@@ -606,6 +611,8 @@ def tried(name, model, keep=False, minutes=0):
     finally:
         if typist.timer:
             typist.timer.cancel()
+        with contextlib.suppress(OSError):  # why it broke off stands only there, and the next one that starts writes over it
+            shutil.copyfile(engine.HOME / "ollama.log", log / "ollama.log")
         if keep:
             print(f"  Kept: {', '.join(file.name for file in own.files())}")
         else:

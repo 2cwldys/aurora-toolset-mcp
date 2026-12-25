@@ -76,6 +76,7 @@ MENDS = 3              # so many things it may change after it looked at what it
 SMALL = 28000          # tokens: a model that holds fewer gets one picture instead of two
 WARNED = 700            # characters about what went wrong here before
 TRIED = 3              # so often a job is begun again by itself after a question of the toolset cut it off
+WAITS = 1, 5, 15        # seconds before Ollama is asked once more when it broke off
 NUDGES, HARD = 2, 2    # so often it is told to go on. So many failures of a tool in a row, and it hears all about the tool
 TAGS = re.compile(r"\b(?:tag|flag)(?:s|ged)?\b|#\d", re.I)
 FAST = re.compile(r"\b(fast mode|fast-mode|autopilot|auto pilot|quickly|as fast as|as quick(ly)? as|asap)\b", re.I)
@@ -207,17 +208,18 @@ class Model:
             return json.load(answer)
 
     def parts(self, path, data):
-        """The pieces of an answer that comes bit by bit. The very first one after loading breaks off now and then, before it began: then it is asked once more"""
-        came = False
-        try:
-            for piece in self.pieces(path, data):
-                came = True
-                yield piece
-        except Problem as err:
-            if came or not BROKE.search(str(err)):
-                raise
-            time.sleep(1)
-            yield from self.pieces(path, data)
+        """The pieces of an answer that comes bit by bit. Ollama breaks off now and then before it began, after loading or when the graphics memory is short: then it is asked again, with some time between"""
+        for wait in (*WAITS, None):
+            came = False
+            try:
+                for piece in self.pieces(path, data):
+                    came = True
+                    yield piece
+                return
+            except Problem as err:
+                if came or wait is None or not BROKE.search(str(err)):
+                    raise
+                time.sleep(wait)
 
     def pieces(self, path, data):
         with self.open(path, data) as answer:

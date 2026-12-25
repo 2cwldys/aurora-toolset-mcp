@@ -671,7 +671,10 @@ class Tests(unittest.TestCase):
         it = self.make([broke, [use("look", a=1)], [words("Ok.")]])
         asyncio.run(it.work("a pond"))
         self.assertEqual((self.tools.did, len(self.ollama.asked)), ([("look", {"a": 1})], 3))
-        it = self.make([broke, broke])
+        it = self.make([broke, broke, broke, [use("look", a=1)], [words("Ok.")]])  # it was short of memory for a while
+        asyncio.run(it.work("a pond"))
+        self.assertEqual(self.tools.did, [("look", {"a": 1})])
+        it = self.make([broke] * 4)
         with self.assertRaisesRegex(agent.Problem, "forcibly closed"):
             asyncio.run(it.work("a pond"))
 
@@ -1148,7 +1151,7 @@ class Trials(unittest.TestCase):
     def test_a_run_takes_nothing_from_the_agent_by_the_same_name(self):
         """Its own told() hid that of the agent: "It is made" reached neither the talk nor the model"""
         same = {name for name in vars(self.trials.Watched) if not name.startswith("__") and name in vars(agent.Agent)}
-        self.assertEqual(same, {"call", "confirm", "shown_it"})
+        self.assertEqual(same, {"call", "confirm", "reviewed", "shown_it"})
 
     def test_only_what_a_run_made_is_deleted(self):
         self.trials.newmodule.ours(self.folder / "earlier.mod", self.data, add=True)  # made by an earlier run, and since then the user has another one of this name
