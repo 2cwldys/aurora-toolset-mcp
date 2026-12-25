@@ -101,7 +101,7 @@ model gives all of it: in the hand or on the body, on the ground, and the pictur
 - **Other things** (miscsmall, miscmedium, misclarge, amulet, ring, book): stand them as they should lie on the ground. Potions and boots only have an icon.
 - Look at the icon in the answer at its real size: can one tell at a glance what it is? Thin parts vanish. `icon_view=[30, 20]` turns the model for it.
 - Magic: `edit_blueprint("rune_sword_1", copy_of="rune_sword", effects=[...])`. To see it worn, give it to a creature.
-- Not possible yet: cloaks and robes.
+- Cloaks that move are made from a sentence, see `guide("armor")`. Not possible yet: robes from a model.
 
 ## Armor and clothes
 1. `model_for_blender("man")` writes the figure. Import it in Blender. Its objects are called body_chest, body_legl and so on; leave them out of the export

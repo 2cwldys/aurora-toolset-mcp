@@ -299,8 +299,13 @@ def palette(kind, main, said, hang=""):
 
 
 def numbers_of(order):
+    return chart(order.colors)
+
+
+def chart(wanted):
+    """{"Metal 1": color in words} -> {metal1: its number in the chart of the toolset}"""
     out = {}
-    for layer, wish in order.colors.items():
+    for layer, wish in wanted.items():
         wish = TINTS.get(wish, wish)
         out[layer.replace(" ", "").lower()] = BLACK if layer.startswith("Metal") and wish in ("black", "blackened") else colors.number(layer, wish)
     return out
@@ -390,8 +395,10 @@ def held(order):
     trim = order.colors["Metal 2"]
     more = [f"{trim} trim"] + ([f"glowing {order.glow} runes" if order.glow else f"{trim} runes"] if "runes" in order.look.extras else [])
     cloak = order.main if order.main and order.main not in METALS else order.colors["Cloth 2"]
+    extras = order.look.extras
+    lining = " and ".join([*(["a fur collar"] if "fur" in extras else []), *([f"{trim} runes"] if "runes" in extras else []), f"{trim} trim"])
     said = " and ".join(more)
-    return [(what, sentence) for what, sentence in (("weapon", f"{metal} {weapon} with {said}"), ("shield", shield and f"{metal} {shield} with {said}"), ("cloak", f"{cloak} cloak with {trim} trim")) if sentence]
+    return [(what, sentence) for what, sentence in (("weapon", f"{metal} {weapon} with {said}"), ("shield", shield and f"{metal} {shield} with {said}"), ("cloak", f"own {'ragged ' if 'spikes' in extras else ''}{cloak} cloak with {lining}")) if sentence]
 
 
 # ---- from sentences to items, and later changes ---------------------------------------------------------------------------------------
@@ -510,6 +517,7 @@ def named(order, piece):
 
 def made(rows, tools):
     """shelf.Maker.made: [(name or "", sentence)] -> ({file: bytes} for the hak, {blueprint: bytes} for the module, [Thing]). tools: as bench.made_for lends them"""
+    import mantles  # which needs this file
     files, blueprints, things = {}, {}, []
     known, base = those_of(tools.own, tools.opened), tools.table("baseitems")
 
@@ -560,7 +568,12 @@ def made(rows, tools):
             for piece in WORN:
                 one(n if piece == "armor" else -1, order, piece, named(order, piece), (clean,), group)
             more = [(f"{group} {what.title()}" if what != "weapon" else f"{group} {text.split(' with ')[0].removeprefix(order.main or 'steel').removeprefix('steel').strip().title()}", text) for what, text in held(order)]
-            other_files, other_prints, other_things = tools.others(more)
+            other_files, other_prints, other_things = tools.others([row for row in more if not mantles.is_about(row[1])])
+            for row in (row for row in more if mantles.is_about(row[1])):
+                further = copy.copy(tools)
+                further.also = {**(getattr(tools, "also", None) or {}), **files, **other_files}
+                new = mantles.made([row], further)
+                other_files, other_prints, other_things = other_files | new[0], other_prints | new[1], [*other_things, *new[2]]
             files.update(other_files)
             blueprints.update(other_prints)
             things += [thing._replace(line=-1) for thing in other_things]

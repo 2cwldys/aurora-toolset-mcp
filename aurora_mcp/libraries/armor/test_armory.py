@@ -195,7 +195,7 @@ class Pieces(unittest.TestCase):
         for one in things:  # the server sends them as JPEG, which has no clear parts
             if one.picture:
                 one.picture.save(io.BytesIO(), "JPEG")
-        self.assertEqual(sum(bool(one.picture) for one in things), 2)
+        self.assertEqual(sum(bool(one.picture) for one in things), 3)  # suit, helmet and cloak
         self.assertEqual([(one.line, one.title) for one in things if one.line >= 0], [(0, "Frostguard Plate")])
         self.assertEqual([one.title for one in things[-3:]], ["Frostguard Longsword", "Frostguard Shield", "Frostguard Cloak"])
         self.assertTrue(armory.claims("Frostguard Helmet", "a red plume", bench.own) and armory.claims("the Frostguard set", "black instead", bench.own))
@@ -214,7 +214,7 @@ class Pieces(unittest.TestCase):
     def test_somebody_puts_a_set_on(self):
         """It takes the place of the usual clothes and weapons, but not of a weapon that was named"""
         shelf.load()
-        giver, bench = next(one for one in shelf.GIVERS if one.before and one.before.__globals__.get("armory") is armory), Bench()
+        giver, bench = next(one for one in shelf.GIVERS if one.heard.__name__ == "heard" and one.heard.__globals__.get("armory") is armory), Bench()
         for name, piece in (("ice_plate", "nw_aarcl007"), ("ice_sword", "nw_wswls001"), ("ice_shield", "nw_ashlw001")):
             fields = bench.opened(modelbox.original_blueprint(f"{piece}.uti"))
             fields["LocalizedName"] = gff.CExoLocString(0xFFFFFFFF, {modelbox.GenderedLanguage.from_id(0): f"Ice {name[4:]}"})
@@ -222,7 +222,8 @@ class Pieces(unittest.TestCase):
             bench.own[f"{name}.uti"] = packed(fields)
         with mock.patch.object(shelf.bench, "own_files", lambda: bench.own, create=True):
             for line, wears, on in (("a knight in the full Ice set", ["Full Plate", "Longsword", "Large Shield", "Torch"], ["ice_plate", "ice_sword", "ice_shield"]),
-                                    ("a knight in the full Ice set with a greataxe", ["Full Plate", "Greataxe"], ["ice_plate", "Greataxe"])):
+                                    ("a knight in the full Ice set with a greataxe", ["Full Plate", "Greataxe"], ["ice_plate", "Greataxe"]),
+                                    ("a knight in the full Ice set", ["Full Plate", "ice_shield"], ["ice_plate", "ice_shield", "ice_sword"])):
                 rest, gift = giver.heard(line, ())
                 self.assertNotIn("Ice", rest)
                 self.assertEqual(sorted(giver.before(people.Person("k", "K", "b", {}, wears, 1, [], []), gift, None, bench)[0].wears), sorted(on))

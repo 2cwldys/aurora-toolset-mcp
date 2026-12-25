@@ -1,14 +1,15 @@
-"""Armor and clothes of an own shape: what this library brings along. It has no tool of its own: make_thing, make_person and preview ask it. armorforms.py holds the forms, one more is one more entry
-there; relief.py paints them; shells.py lays them around a body; armory.py understands the words and makes the items"""
+"""Armor and clothes of an own shape: what this library brings along. It has no tool of its own: make_thing, make_person and preview ask it. armorforms.py and capes.py hold the forms, one more is one more entry
+there; relief.py paints them; shells.py lays them around a body; armory.py and mantles.py understand the words and make the items"""
 import re
 
 import armory
+import mantles
 import palette
 import wardrobe
 from module_check import load_gff
 from shelf import GIVERS, MAKERS, Giver, Library, Maker, bench
 
-here = Library(__file__, "1.0", "armor and clothes of an own shape and whole sets, from a sentence, in every color of the toolset")
+here = Library(__file__, "1.1", "armor, clothes and cloaks of an own shape and whole sets, from a sentence, in every color of the toolset")
 
 
 def opened(data):
@@ -27,16 +28,24 @@ def heard(line, haks=()):
     return line, None
 
 
+def cloaked(line, haks=()):
+    """"with a ragged black cloak with a silver skull on the back" -> (the line without it, ("cloak", those words, that line))"""
+    if hit := mantles.worn_in(line):
+        rest = " ".join(line.replace(hit[0], " ", 1).split())
+        return rest, ("cloak", hit[1], rest)
+    return line, None
+
+
 def before(person, gift, old, tools):
     """Makes what they shall wear, and puts it on instead of the usual clothes"""
     if not gift:
         return person, {}, {}, []
     kind, what, rest = gift
-    files, prints, things = ({}, {}, []) if kind == "set" else armory.made([("", what)], tools)
+    files, prints, things = ({}, {}, []) if kind == "set" else (mantles if kind == "cloak" else armory).made([("", what)], tools)
     own = tools.own | prints
     codes = armory.codes_of(what, own, tools.opened) if kind == "set" else [things[0].code]
     rows = palette.rows("item", own, tools.haks)
-    said = [phrase for phrase in person.wears if kind == "set" and was_said(phrase, rest)]  # "in the full Frostguard set, with a flaming axe": the axe counts
+    said = [phrase for phrase in person.wears if f"{phrase}.uti" in own or kind == "set" and was_said(phrase, rest)]  # "in the full Frostguard set, with a flaming axe": the axe counts, and so does a cloak just made
     wanted = {place for phrase in said for place in places(phrase, rows, own, tools.haks)}
     codes = [code for code in codes if not wanted & {*places(code, rows, own, tools.haks)}]
     taken = wanted | {place for code in codes for place in places(code, rows, own, tools.haks)}
@@ -70,5 +79,7 @@ def places(phrase, rows, own, haks):
     return of(wear.row["resref"])
 
 
+MAKERS.append(Maker(mantles.claims, mantles.made))
 MAKERS.append(Maker(armory.claims, armory.made))
+GIVERS.append(Giver(cloaked, lambda fields, gift, files, haks, title: [], lambda gift: "", None, before))
 GIVERS.append(Giver(heard, lambda fields, gift, files, haks, title: [], lambda gift: "", None, before))

@@ -30,6 +30,19 @@ Nothing is painted in. Every part takes one of the six fields of the toolset's o
 - What the user chose in the toolset stays when you change something else.
 - Only the light of glowing runes has a color of its own. Tails, wings and heads with horns are different: see their guide.
 
+## A cloak of its own cut
+`make_thing("a ragged black cloak with a silver skull on the back and a fur collar")`. It hangs on the bones of the game's cloaks, so it swings in walking, running and fighting, on all bodies.
+| | |
+|---|---|
+| Cut | long, short, knee-length, wide, split in two, a half cape over the left or right shoulder |
+| Hem | straight, ragged, pointed, round, tapered |
+| More | fur collar, high collar, mantle of feathers, hood laid back, border, runes, clasps, lining, any sign "on the back" |
+
+- **Colors:** the cloth is Cloth 1, lining, collar and border Cloth 2, feathers and painted signs Leather 1, fur Leather 2, clasps Metal 1, chain, runes and metal signs Metal 2.
+- "a red cloak with gold trim" or "a red hooded cloak" is one of the game's in other colors, which is quicker. "An own green cloak" makes a new one.
+- **The toolset draws no cloaks on people,** the game does, and so does `preview`, in motion, too. A cloak hides wings. A tail stays, under the cloth.
+- **Later:** `make_thing("no fur, a red lining", name="Ragged Black Cloak")`. On somebody: `make_person("a knight in plate, with a ragged red cloak with a gold dragon on the back")`.
+
 ## A set
 `make_thing("the Frostguard set: heavy ice blue plate with runes, for a paladin")` makes suit, helmet, boots, gauntlets, belt and ring, and weapon, shield and cloak that fit the trade. All have an icon and
 "Frostguard" in their names. They share colors and ornaments.
@@ -40,4 +53,4 @@ Nothing is painted in. Every part takes one of the six fields of the toolset's o
 
 ## On somebody
 `make_person("a dwarf in spiked black plate with a red skull on the chest and a longsword")`, or for somebody who is there `wears=["armor: spiked black plate"]`. Making it needs a few seconds.
-Not possible yet: cloaks and robes that move with the wind. A robe here is a split skirt that moves with the hips. For a shape that no word above has: `make_armor` with a model of your own, see guide models.
+Not possible yet: robes that move with the wind. A robe here is a split skirt that moves with the hips. For a shape that no word above has: `make_armor` with a model of your own, see guide models.
