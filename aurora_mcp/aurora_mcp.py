@@ -77,6 +77,7 @@ import scenes
 import seen
 import settings
 import sharper
+import skills
 import smithy
 import swatchbook
 import tailor
@@ -1021,7 +1022,11 @@ def write_script(name: str, code: str):
     drv = now()
     drv.seen[name.lower().removesuffix(".nss")] = saved_script(name)
     drv.check.fresh.discard(name.lower().removesuffix(".nss"))
+    untouched.setdefault(name.lower().removesuffix(".nss"), saved_script(name) or "")
     return act("write_script", script=name, code=code)
+
+
+untouched = {}  # script -> what it was before the agent's changes, until they compile: hints are only about what it wrote
 
 
 def saved_script(name):
@@ -1078,9 +1083,15 @@ def read_script(name: str, contains: str | None = None, first_line: int = 1) -> 
 def search_scripts(text: str, where: Literal[tuple(reference.PLACES)] = "game") -> str:
     """Find how the original game does something: every line that contains the text, such as "SurrenderToEnemies" or "nw_it_torch001".
     {places}. read_script then shows a script it names."""
+    haks = module_haks()
     try:
-        said = "\n".join(reference.search(text, where))
-    except ValueError as err:
+        if answer := reference.PLACES[where].answer:  # a library's own search
+            said = answer(text, haks, (session.memory if session else skills.Memory(DATA)).notes(), DATA)
+        else:
+            said = "\n".join(reference.search(text, where))
+            for also in reference.ALSO:
+                said = also(text, where, haks, said, DATA)
+    except (ValueError, OSError) as err:
         raise ToolError(str(err)) from err
     return (said[:14000] + "\nCUT: search for something longer" if len(said) > 14000 else said) or f"Nothing in {where} contains {text!r}"
 
@@ -1104,6 +1115,7 @@ def change_script(name: str, changes: list[dict[str, str]], save_as: str | None 
         text = text.replace(old, new)
     target = (save_as or name).lower().removesuffix(".nss")
     now().seen[target] = saved_script(target)
+    untouched.setdefault(target, script_text(name)[0])
     if not now().desktop.takes_mouse:
         open_script(target)
     done = act("write_script", script=target, code=text)
@@ -1208,7 +1220,10 @@ def compile_script(name: str):
                 drv.check.stale.pop(script, None)  # it did compile now, also if only comments changed and the result is the same
                 drv.check.fresh.add(script)
             told = [compiler.explain(line, script, drv.codes.get(script, "")) for line in details]
-            return shown("\n".join([("COMPILED: " if good else "NOT COMPILED: ") + summary, *messages, *told]
+            tips = [tip for after in compiler.AFTER for tip in after(script, good, drv.codes[script], untouched[script], details, DATA)] if script in drv.codes and script in untouched else []
+            if good:
+                untouched.pop(script, None)
+            return shown("\n".join([("COMPILED: " if good else "NOT COMPILED: ") + summary, *messages, *told, *tips]
                                    + ([] if good or told or messages else ["Read the error in the picture."])), 0)
     return shown("The compiler's answer couldn't be read. Read it in the picture.", 0)
 
@@ -3177,6 +3192,9 @@ def save_note(text: str) -> str:
     """Remember one short, lasting fact about the toolset's interface."""
     if (fault := re.match(r"\s*fault\s+([^:]+):\s*(.+)", text, re.S)) and logbook().learned(fault[1], fault[2]):
         return "Kept with that fault: it is told when it comes up again."
+    for keep in skills.KEEPERS:  # a library's own kind of note
+        if done := keep(text, DATA):
+            return done
     return now().memory.add_note(text)
 
 

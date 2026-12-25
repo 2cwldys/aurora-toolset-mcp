@@ -53,11 +53,12 @@ class Net(NamedTuple):
 
 
 class Place(NamedTuple):
-    """Scripts or tables that search_scripts looks through"""
+    """Scripts or tables that search_scripts looks through, or anything else that it can ask"""
     repository: str  # a folder in submodules
     inside: str
     kind: str        # .nss
     about: str
+    answer: Callable | None = None  # instead of files: answer(text, haks, notes, data) -> what search_scripts says
 
 
 class Library:

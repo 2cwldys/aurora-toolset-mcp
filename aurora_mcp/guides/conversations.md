@@ -20,6 +20,8 @@ What follows is for changing a conversation that is there, and for the rest.
    `press_button` Done.
 6. Attach it: the creature's Properties > Basic > Conversation, `set_field` "cbConversation". A creature that is
    hostile to players doesn't talk. Its OnConversation script must be the standard one, or call BeginConversation().
+   Under Current File, keep the end scripts nw_walk_wp of a new conversation: they send the speaker back to its waypoints.
+   The condition scripts of all player replies run each time the line above is shown: keep them small.
 7. Check: `read_fields` "NAME.dlg", and the creature's Conversation field in the area's .git.
 
 ## The tabs beside a line's text
