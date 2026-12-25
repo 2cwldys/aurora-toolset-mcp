@@ -2372,6 +2372,7 @@ class Tests(unittest.TestCase):
             self.assertIn("Hint, line 5: = puts a value into the variable", told)
             self.assertNotIn("thrown away", told)  # that line was there before
             self.assertEqual(aurora_mcp.untouched, {})
+            self.assertNotIn("Hint", aurora_mcp.compile_script("one")[0])  # nothing of it is new any more
 
     def test_names_that_begin_alike_stay_apart(self):
         """The toolset's boxes for file names complete "goblin" to "goblin_death", when that was used before"""

@@ -1061,7 +1061,7 @@ def search_scripts(text: str, where: Literal["game", "campaigns", "tables", "uti
     """Find script functions and how the game uses them. functions: notes, engine functions and constants by name or plain words
     ("make a creature sit"). Else every line with the text, such as "nw_it_torch001": game (standard scripts), campaigns (official
     modules), tables (.2da rows, or a whole table: "armor.2da"), utility (Finaldeath's helpers, MIT license)."""
-    haks, said = content.in_module(session.check)[0] if session else (), None
+    haks, said = module_haks(), None
     try:
         if where == "functions":
             from skills import Memory
@@ -1073,7 +1073,7 @@ def search_scripts(text: str, where: Literal["game", "campaigns", "tables", "uti
                 return f"No script of the game contains {text!r}. As a function:\n{scriptdocs.ask(text, haks, learned=DATA / 'scriptbook')}"
             if function := library.functions.get(text.strip()):
                 said = f"{function.signature}\n{said}"
-    except ValueError as err:
+    except (ValueError, OSError) as err:
         if said is None:  # the search itself failed, not only the look into nwscript.nss
             raise ToolError(str(err)) from err
     return (said[:14000] + "\nCUT: search for something longer" if len(said) > 14000 else said) or f"Nothing in {where} contains {text!r}"
@@ -1204,7 +1204,7 @@ def compile_script(name: str):
             if good:
                 drv.check.stale.pop(script, None)  # it did compile now, also if only comments changed and the result is the same
             told = [compiler.explain(line, script, drv.codes.get(script, "")) for line in details]
-            tips = entries.after_compile(script, good, drv.codes[script], untouched.get(script, ""), details, scriptdocs.names(), DATA / "scriptbook") if script in drv.codes else []
+            tips = entries.after_compile(script, good, drv.codes[script], untouched.get(script, ""), details, scriptdocs.names(), DATA / "scriptbook") if script in drv.codes and script in untouched else []
             if good:
                 untouched.pop(script, None)
             return shown("\n".join([("COMPILED: " if good else "NOT COMPILED: ") + summary, *messages, *told, *tips]
