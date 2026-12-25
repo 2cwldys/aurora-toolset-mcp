@@ -3,6 +3,7 @@ import asyncio
 import contextlib
 import inspect
 import io
+import os
 import re
 import sys
 import tempfile
@@ -15,13 +16,17 @@ import test_harness as base  # first: it keeps the tests away from the user's ow
 
 import allowed
 import aurora_mcp
+import creatures
 import dialogs
 import footprint
 import kept
+import module_check
 import paintbox
+import paper
 import reference
 import shelf
 import shelving
+import test_smallgame
 import wardrobe
 
 LANTERNS = '''from shelf import Library, Net, Place, bench
@@ -372,6 +377,24 @@ class Server(unittest.TestCase):
         with mock.patch.object(shelf, "GIVERS", [giver]), mock.patch.object(aurora_mcp, "own_files", dict), mock.patch.object(aurora_mcp, "module_haks", list):
             crowd, files, prints = aurora_mcp.prepared([one, there, there._replace(named=True)], [("long",), (None,), ("short",)], {}, "h")
         self.assertEqual(([p.values.get("Tail") for p in crowd], crowd[1].ready, crowd[0].told, files, prints), (["long", None, "short"], True, ["it has a tail"], {"t.mdl": b"t"}, {}))
+
+    def test_a_library_does_its_part_when_all_stand_there(self):
+        """A picture of somebody can only be painted when they are dressed. The preview of a sentence shows what it will be"""
+        asked, seen = [], []
+
+        def after(people, hak):
+            stand = [str(one["TemplateResRef"]).lower() for name, data in aurora_mcp.own_files().items() if name.endswith(".git") for one in module_check.load_gff(data)[0].get("Creature List", ())]
+            asked.append(([(code, gift, title, None if old is None else str(old["FirstName"])) for code, gift, title, old in people], sorted(set(stand)), hak))
+            return ["A scar for each."]
+        scar = shelf.Giver(lambda line, haks: (line.replace(" with a scar", ""), "deep" if "scar" in line else None), lambda *_: [], lambda gift: "", None, None, after, lambda fields, gift, on: seen.append((creatures.called(fields), gift)))
+        with mock.patch.dict(os.environ), paper.opened(test_smallgame.world()) as module, mock.patch.object(shelf, "GIVERS", [scar]):
+            module.call("new_area", name="Hall", tileset="tkeep", width=5, height=5, rooms="an empty chamber")
+            module.call("preview", what="King Aldric: a king with a scar\na cook")
+            self.assertEqual((asked, seen), ([], [("King Aldric", "deep")]))
+            self.assertIn("A scar for each.", str(module.call("make_person", who="King Aldric: a king with a scar\na cook", area="Hall")))
+            module.call("make_person", who="red hair", name="King Aldric")
+        self.assertEqual(asked, [([("king_aldric", "deep", "King Aldric", None), ("cook", None, "Cook", None)], ["cook", "king_aldric"], "my_things"),
+                                 ([("king_aldric", None, "King Aldric", "King Aldric")], ["cook", "king_aldric"], "my_things")])
 
     def test_the_file_for_the_user_explains_every_permission(self):
         with tempfile.TemporaryDirectory(dir=base.HOME) as folder, mock.patch.object(allowed, "FILE", Path(folder) / "permissions.txt"), mock.patch.object(allowed, "WORKSPACE", Path(folder) / "w"):

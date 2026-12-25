@@ -29,6 +29,7 @@ runtime\python.exe aurora_mcp\test_worlds.py || exit /b 1
 runtime\python.exe aurora_mcp\test_growing.py || exit /b 1
 runtime\python.exe aurora_mcp\test_dyelayers.py || exit /b 1
 runtime\python.exe aurora_mcp\test_bending.py || exit /b 1
+runtime\python.exe aurora_mcp\test_easel.py || exit /b 1
 runtime\python.exe aurora_mcp\test_footprint.py || exit /b 1
 runtime\python.exe aurora_mcp\test_newmodule.py || exit /b 1
 runtime\python.exe aurora_mcp\test_parcel.py || exit /b 1
@@ -43,6 +44,7 @@ runtime\python.exe workflow_harness\test_leaks.py || exit /b 1
 runtime\python.exe workflow_harness\test_what_changed.py || exit /b 1
 runtime\python.exe workflow_harness\test_engine_rule.py || exit /b 1
 runtime\python.exe workflow_harness\test_speed.py || exit /b 1
+runtime\python.exe workflow_harness\test_old_stays.py || exit /b 1
 REM GitHub has a job of its own for the docs
 if not defined GITHUB_ACTIONS runtime\python.exe workflow_harness\test_docs.py || exit /b 1
 for /d %%L in (aurora_mcp\libraries\*) do for %%T in (%%L\test_*.py) do runtime\python.exe %%T || exit /b 1

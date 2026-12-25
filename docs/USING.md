@@ -274,6 +274,8 @@ Say who it is, and where: "a red skinned tiefling blackguard in black armor with
 - **How they look:** skin, hair, beard, horns, scars, an eyepatch, a hood.
 - **Tails, wings and horns in their own colors:** "a red skinned tiefling with a long forked tail with a black tip and ram horns". Later: "give the guard a spiked tail". Ten tails, six kinds of wings, six kinds of horns.
 - **What you leave out,** the agent chooses to fit, also portrait and voice. It tells you what it chose, and which of your words it could not use.
+- **A portrait of their own face:** "an old smith with a portrait of his own", or later "paint portraits of everybody in the Royal Hall". They show hair, clothes, armor and crown as they really are, and you see them before you say yes.
+  "Closer", "without helmet" and "on dark red" work, too, or a picture of your own.
 - **Monsters, too:** "an orc shaman with a purple glowing staff", "three wolves around the campfire".
 - **Several:** "two dwarf guards with red beards next to him", or a list with one of them in each line. All at once is much quicker than one by one.
 - **A crowd has many faces:** "four servants" are four different people. What you said about them is the same on each: red beards are red on every guard.

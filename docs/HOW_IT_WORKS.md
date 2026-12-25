@@ -64,6 +64,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `rulebook.py`, `meanings.py` | What tables and columns mean, what is broken in a hak, and tables of several haks made one |
 | `modeltext.py` | Whole models of the game, binary or text, read, changed and written |
 | `glb.py` | Reads 3D models as Blender exports them, and draws them |
+| `easel.py` | Paints somebody or something of the game as a picture, with all they wear, for pictures that become files of the game |
 | `modelbox.py` | New models: placeables, items and armor with their pictures, walk maps, table rows and blueprints |
 | `dyelayers.py` | Which of the toolset's color fields (metal, cloth and leather 1 and 2, skin, hair) each part of an own item takes: by the name of its material, else by its look |
 | `mender.py` | Repairs a model and its textures: holes, wrong or missing sides, flicker, missing and smeared layouts, seams |
@@ -81,6 +82,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `wavebox.py` | Reads, describes, cuts and writes sound files |
 | `libraries/sounds` | Sounds by words: the game's, those made here, free ones from the internet with author and license, and one placed in an area from a sentence |
 | `libraries/people` | Somebody from one sentence: race, class, trade, looks, clothes and weapons, and what fits if it isn't said (`people.py`), and the game's heads, portraits and voices in words, so that they fit (`faces.py`) |
+| `libraries/portraits` | A portrait of somebody's own face. `likeness.py` reads how it is wished and paints it, `sitting.py` finds out who has the same look, gives it to blueprints and placed copies, and paints it anew when somebody is dressed otherwise |
 | `libraries/rooms` | Rooms with their furniture, from words. `rooms.py` plans caves, crypts, castles and houses: rooms, passages, water, bridges, ledges, stairs and doors. `insides.py` knows what lies behind which building, cave mouth or stairs, and which place a name means. `interiors.py` holds what belongs into which kind of room |
 | `libraries/tilesets` | Tilesets of one's own. `tilemix.py` changes one or bases a new one on it, `hardplaces.py` sets buildings into cliffs, castles, walls and water, with walk maps and doors, and `tilesets.py` runs the tile maker in `nwntilemaker` |
 | `libraries/textures` | Pictures of the game on a numbered sheet, by words or for a tileset, and larger, sharper ones made with the upscaler |

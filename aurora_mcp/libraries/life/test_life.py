@@ -358,6 +358,20 @@ class Places(World):
         said = self.settle(plan, area, ("a guard who patrols between the moon and the sun", "guard", 1, "Lost"))
         self.assertGreater(len([tag for tag in self.waypoints() if tag.startswith("WP_GUARD")]), 5)  # around the room instead
 
+    def test_whoever_comes_later_gets_nobody_elses_post(self):
+        """The next guard from the palette, also one that the user puts there by hand, has the tag that the palette gives. The last of two guards had kept it, so both walked to one post"""
+        for who, code, many, title, tags in (("two guards at the door", "guard", 2, "Guard", ["GUARD_1", "GUARD_2"]), ("a guard who patrols the hall", "guard", 1, "Guard", ["GUARD_1"]),
+                                             ("a guard who drinks at the table by day and guards the door at night", "guard", 1, "Guard", ["GUARD_1"]), ("four servants", "commoner", 4, "Servant", [f"COMMONER_{n}" for n in range(1, 5)]),
+                                             ("Sir Roland: a knight who guards the door", "guard", 1, "Sir Roland", ["GUARD"]), ("Roland, a knight who guards the door", "guard", 1, "Roland", ["GUARD"]),
+                                             ("a jester who dances", "commoner", 1, "Jester", ["COMMONER"])):  # scripts and quests ask for him by it, and no waypoint hangs on it
+            with self.subTest(who):
+                plan, area, _, _ = self.hall()
+                self.settle(plan, area, (who, code, many, title))
+                self.assertEqual([str(entry["Tag"]) for entry, _ in self.people()], tags)
+                self.assertFalse({"POST_GUARD", "WP_GUARD_01"} & {*self.waypoints()} if many > 1 or "a guard" in who else ())
+        self.settle(plan, area, *living.there_already(plan.drv.check.kept, area, ["the commoner guards the door"]))  # one who is there keeps the tag that the user knows
+        self.assertEqual((str(self.people()[0][0]["Tag"]), "POST_COMMONER" in self.waypoints()), ("COMMONER", True))
+
     def test_somebody_who_is_there_already(self):
         plan, area, layout, _ = self.hall()
         self.settle(plan, area, ("a noble who dances", "noble", 1, "Noble"))

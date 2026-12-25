@@ -12,15 +12,16 @@ whoever changes something, before each push, and once more on GitHub, also for p
 | **Tests stay** | A test that is taken away or checks less, and code that comes without one | *"test_wind is gone"* |
 | **Engine and libraries** | An engine that leans on a library, a library that isn't whole, and something new in one that nobody would miss if it broke | *"jobs.py imports lanterns from it"* |
 | **Speed** | Something that takes longer than it did: a hall, a cave, a person, a thing, and all from your wish to its preview | *"A hall: 1.50 s, was 1.00 s (+50 %)"* |
+| **Pitfalls** | A fault that was mended and isn't written down in [PITFALLS.md](PITFALLS.md), so that the next one falls into it again | *"Update 220 tells of a pitfall, but none of its commits writes one down"* |
 | **Scans** | Keys, addresses and private names, and code that could be misused | A password in an old commit |
 | **The tools themselves** | Something was built, but isn't in the saved module file | After every job, also after yours |
 
 <!-- counted: runtime\python.exe workflow_harness\tests_stay.py count --write -->
-On 2026-12-25, after update 214, there were **1,487 tests** that look at 5,852 things, and **26 kept results**.
+On 2026-12-25, after update 217, there were **1,496 tests** that look at 5,870 things, and **27 kept results**.
 <!-- /counted -->
 
-On GitHub the page of each run begins with the answer to what everybody asks first: does it keep the rule of engine and libraries? Is anything
-slower? A fault also stands at its file, with what to do.
+On GitHub the page of each run begins with the answers to what everybody asks first: does it keep the rule of engine and libraries? Is anything slower? Does everything old still come out as it
+did? There also stands what somebody wanted to be different, with the reason. A fault stands at its file, too, with what to do.
 
 None of it is a good intention that somebody can forget: a push with something red in it is refused. Whoever does want another result says why, and the reason stays in the project for good.
 

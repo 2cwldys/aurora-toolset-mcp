@@ -57,6 +57,27 @@ class Tests(unittest.TestCase):
         everywhere = commit("g7", "f6", "A new name in all", "aurora_mcp/libraries/sounds/library.py", "aurora_mcp/libraries/rules/library.py")
         self.assertEqual(self.wrong({61: note("Sounds are a library", "A new name in all"), 62: note("Spells &lt;of&gt; your own")}, [everywhere, *MERGED]), "")
 
+    def test_a_mended_fault_is_written_down(self):
+        note_ = lambda line: f"# Update {notes.WRITTEN}: X\n\n{notes.MENDED}{line}\n\n{notes.COMMITS}\n\n- Sounds are a library\n- Spells &lt;of&gt; your own\n<!-- together: x -->\n"
+        self.assertIn(f"Update {notes.WRITTEN} tells of a pitfall, but none of its commits writes one down", self.wrong({notes.WRITTEN: note_("a sound without a name is silent").replace("<!--", "\n<!--")}, [
+            commit("f6", "b2 e5", "Merge the branch"), QUIET, SPELLS, commit("c3", "a1", "Sounds are a library", CODE), BASE, OLD]))
+        written = [commit("f6", "b2 e5", "Merge the branch"), QUIET, SPELLS, commit("c3", "a1", "Sounds are a library", CODE, "docs/PITFALLS.md"), BASE, OLD]
+        self.assertEqual(self.wrong({notes.WRITTEN: note_("a sound without a name is silent")}, written), "")
+        self.assertEqual(self.wrong({notes.WRITTEN: note_("none: it is only faster")}), "")
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(notes, "HERE", Path(folder)), mock.patch.object(notes, "WRITTEN", 1), mock.patch.object(notes, "readme", lambda write=False: True):
+            text = lambda more: f"# Update 1: X\n\n2026-12-25\n\n{notes.PARTS[0]}\n\na\n\n{notes.PARTS[1]}\n\nb\n\n{more}\n"
+            for line, right in (("", False), (notes.MENDED, False), (f"{notes.MENDED}none", False), (f"{notes.MENDED}none: nothing was mended", True), (f"{notes.MENDED}a sound without a name", True)):
+                (Path(folder) / "0001-x.md").write_text(text(line), "utf-8")
+                self.assertEqual(not any(notes.MENDED in one for one in notes.chain()), right, line)
+
+    def test_the_pitfalls_of_a_file_are_found_before_it_is_changed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            page = Path(folder) / "PITFALLS.md"
+            page.write_text("# Pitfalls\n\n## Files\n- **A hak is in use** (`stage.py`, `hakbox.py`): a stage keeps it open.\n  Let go of it before.\n- **Black** (`world.js`): too early.\n", "utf-8")
+            with mock.patch.object(notes, "PITFALLS", page):
+                self.assertEqual(notes.pitfalls(["aurora_mcp\\hakbox.py", "README.md"]), ["- **A hak is in use** (`stage.py`, `hakbox.py`): a stage keeps it open.\n  Let go of it before."])
+                self.assertEqual((len(notes.pitfalls(["previewer/page/world.js", "aurora_mcp/stage.py"])), notes.pitfalls(["README.md"])), (2, []))
+
     def test_both_books_agree(self):
         right = {61: note("Sounds are a library"), 62: note("Spells &lt;of&gt; your own")}
         self.assertIn("'Sounds are a library' is in the notes 61 and 63", self.wrong({**right, 63: note("Sounds are a library")}))
