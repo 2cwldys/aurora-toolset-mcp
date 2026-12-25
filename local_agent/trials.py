@@ -126,7 +126,7 @@ class Built:
             ground.things = [one for one in ground.things if one[:2] not in ground.people]
             starts = [(float(one["X"]), float(one["Y"])) for one in git.get("Door List", [])]
             starts += [(float(info["Mod_Entry_X"]), float(info["Mod_Entry_Y"]))] if str(info.get("Mod_Entry_Area", "")).lower() == area else []
-            free = functools.cache(lambda x, y: ground.free(x / 2, y / 2, broad / 2))
+            free = functools.cache(lambda x, y: ground.free(x / 2 + 0.2, y / 2 + 0.2, broad / 2))  # not on the seams of the tiles, where neither of two walk maps has a spot
             todo = [(x, y) for x, y in itertools.product(range(2 * ground.width * 10), range(2 * ground.height * 10)) if any(math.dist((x / 2, y / 2), one) < 3 for one in starts) and free(x, y)]
             seen = {*todo}
             while todo:
