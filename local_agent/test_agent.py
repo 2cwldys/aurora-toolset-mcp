@@ -822,6 +822,15 @@ class Tests(unittest.TestCase):
         self.assertIn("ONE make_person call", next(m["content"] for m in it.messages if m["content"].startswith("(Check")))
         self.assertIn("NOT RUN: what was missing came with your last call", str(it.messages))
 
+    def test_a_call_that_an_answer_wrote_out_is_never_too_much(self):
+        """After the wedding was filled the model did as the answer said, so that everybody would speak. That was refused, and the priest stayed silent"""
+        lines = 'make_person("everybody has something to say", area="hall")'
+        it = self.make([[use("new_area", name="Hall")], [words("Done.")], [use("make_person", who="four guards", area="Hall")], *[[use("make_person", who="everybody has something to say", area="Hall")]] * 2, [words("Done.")]],
+                       more=("new_area", "make_person", "review_area"), says={"review_area": "IMPORTANT: the wish names guards, and nobody in Hall is called so.", "make_person": f"Guard: 4. Shall they speak? {lines}"})
+        it.looks = False
+        asyncio.run(it.work("a castle hall with guards"))
+        self.assertEqual([args["who"] for name, args in self.tools.did if name == "make_person"], ["four guards", "everybody has something to say", "everybody has something to say"])
+
     def test_making_that_fails_twice_ends_there(self):
         """It waited for the same window three times, 528 seconds in all"""
         broken = (False, "Error executing tool make_it: RuntimeError: hall didn't come to the front. Open it with a double-click in the left list.")

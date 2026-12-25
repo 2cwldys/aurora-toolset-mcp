@@ -11,3 +11,4 @@
 - **"A net hanging from a post" becomes a post** (`things/maker.py`): the last shape in a sentence was taken for the thing, also behind "near", "beside" or "hanging from". Test: `test_where_a_thing_is_does_not_make_it_another_one`.
 - **"No pews is there" in a chapel full of them** (`furniture.py`): when one file stands for two names, each of them has to be in `ALIKE` both ways. Test: `test_the_pews_of_a_chapel_are_its_benches`.
 - **A trial says a dog is missing, and there he lies** (`trials.py`): a check read only names, and he was called Barnaby. Another one was content though nobody could walk to two people. A check looks at what a player would see. Test: `test_a_dog_with_a_name_is_a_dog`.
+- **After the check the model does what an answer told it, and it is not run** (`agent.py`): one call was "enough", so nobody got a line to say. A call that an answer wrote out is run once. Test: `test_a_call_that_an_answer_wrote_out_is_never_too_much`.

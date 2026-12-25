@@ -399,6 +399,7 @@ class Job:
         self.in_vain, self.freed = {}, False  # in_vain: calls that failed, with what was said
         self.looked, self.mended = 0, 0  # looked: how often it saw what it made, mended: what it changed after the first time
         self.truth, self.after, self.lacked, self.there = closing.Truth(), Counter(), 0, ""  # there: who and what stands in the area now, after: {(tool, area): how often it ran after the check}, lacked: how many parts were missing then
+        self.offered = {}  # {tool: the calls that its answers wrote out}
         self.unused, self.met = [], Counter()  # unused: [(what was made, the words of the wish that nothing came of)], met: {what went wrong: how often}
 
     def ran_now(self, name, args, text, fine, words=""):
@@ -420,6 +421,8 @@ class Job:
                 if re.search(rf"\b{re.escape(word.lower())}\b", " ".join(self.wishes).lower()):  # what the model thought of itself was never asked for
                     self.truth.nothing_came_of(word, whose)
         self.met[text] += not fine
+        for hit in CALLS.finditer(text) if fine else ():
+            self.offered.setdefault(hit[1], []).append(hit[0])
         self.mended += bool(self.looked and fine and name in self.whole)
         if not fine:
             self.in_vain.setdefault(json.dumps([name, args]), []).append(text)
@@ -433,7 +436,12 @@ class Job:
         return self.failed[name]
 
     def enough(self, name, args):
-        """Whether this is more than the check asked for: a small model added eighteen people one by one, in seven minutes"""
+        """Whether this is more than the check asked for: a small model added eighteen people one by one, in seven minutes. What an answer itself wrote out is never too much, but only once:
+        a priest and his whole wedding stayed silent, for the call that gave them their lines wasn't run"""
+        said = [f'"{value}"' for key, value in args.items() if key != "area" and isinstance(value, str) and len(value) > 8] if isinstance(args, dict) else []
+        if offer := next((one for one in self.offered.get(name, ()) if any(value in one for value in said)), None):
+            self.offered[name].remove(offer)
+            return False
         return self.checked and not self.looked and name in self.whole and name != "save_module" and (
             name in IN_ONE and self.after[name, str(args.get("area", "")).lower() if isinstance(args, dict) else ""] or sum(self.after.values()) >= AFTER * (1 + self.lacked))
 
