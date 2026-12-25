@@ -6,6 +6,7 @@ import insides
 import interiors
 import placed
 import rooms
+import roomsense
 import walk
 import worlds
 from jobs import spot_of
@@ -116,13 +117,15 @@ def fitted_out(plan, area, words, where="", anew=False):
                          f"make_thing makes what nobody has. Nothing was changed.")
     where, part = part_of_room(str(where or ""))
     asks = [(role, many, its or part) for role, many, its in asks]
-    several = plan.room_meant(area)(where) if where else None
-    if not several or len(several[0]) < 2:
-        return into_room(plan, area, words, where, anew, recipe, asks, lost)
+    said, those = roomsense.numbered(f"in {roomsense.spelled_out(where)}", plan.room_meant(area))
+    several = [words for words, its in those.items() if not its] or roomsense.numbers(said[3:])  # of one that isn't there it is told
+    if len(several) < 2:
+        return into_room(plan, area, words, str(several[0]) if several and not isinstance(several[0], int) else where, anew, recipe, asks, lost)
     out, full = [], []
-    for n in several[0]:
+    for n in several:
+        its = [(role, roomsense.shares(many, several, "+" not in said)[n], part) for role, many, part in asks]
         try:
-            out += into_room(plan, area, words, str(n), anew, recipe, asks, lost)
+            out += into_room(plan, area, words, str(n), anew, recipe, its, lost)
         except ValueError as err:  # one room is too small: the others get theirs
             full.append(str(err))
     if not out:

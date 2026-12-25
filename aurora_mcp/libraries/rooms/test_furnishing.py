@@ -385,8 +385,14 @@ class Furnishing(unittest.TestCase):
         self.assertEqual((len(chest), sorted(n for _, n in stands())), (len(every), sorted(every)))
         plan.fitted_out(area, "two chests", "along the walls of the last chamber")
         self.assertEqual([n for _, n in stands()[len(every):]], [max(every)] * 2)
-        with self.assertRaisesRegex(ValueError, r"^Test has no ninth chamber\. Rooms, their middle in meters: .*Nothing was changed\.$"):
-            plan.fitted_out(area, "a chest", "the ninth chamber")
+        first, *_, last = plan.in_order(area, plan.rooms_in(area))
+        plan.fitted_out(area, "four chests", "the first and last chamber")
+        self.assertEqual([n for _, n in stands()[len(every) + 2:]], [first] * 2 + [last] * 2)
+        before = len(stands())
+        for where in ("the ninth chamber", "the first and the ninth chamber"):
+            with self.assertRaisesRegex(ValueError, r"^Test has no ninth chamber\. Rooms, their middle in meters: .*Nothing was changed\.$"):
+                plan.fitted_out(area, "a chest", where)
+        self.assertEqual(len(stands()), before)
 
     def test_something_new_stands_where_its_kind_belongs(self):
         """An altar at the far end, a chest at the wall. shelf.Planner.stands: for what a tool has just made"""
