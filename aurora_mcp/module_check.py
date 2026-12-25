@@ -181,7 +181,7 @@ class ModuleCheck:
                 areas.append({
                     "area": res[:-4], "tag": str(root.get("Tag", "")),
                     "tileset": str(root.get("Tileset", "")),
-                    "size": [int(root.get("Width", 0)), int(root.get("Height", 0))],
+                    "size": f"{int(root.get('Width', 0))} x {int(root.get('Height', 0))}",
                     "objects": len(objects_in(git)) if git else 0,
                 })
         scripts = sorted(n[:-4] for n in files if n.endswith(".nss"))

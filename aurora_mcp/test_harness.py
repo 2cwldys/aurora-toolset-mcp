@@ -630,6 +630,7 @@ class Tests(WithToolset):
         write_mod(self.mod, extra={"new.nss": b"void main() {}"})
         self.assertEqual(check.changes(), "new new.nss")
         self.assertIn("The latest save: new new.nss\n1 areas:\narea | tag", check.inspect())
+        self.assertIn("ttest | 2 x 2 |", check.inspect())  # and not "2 x 4" for one of 4 x 4, as a list of two like numbers is told
         self.assertIn("kind | tag | resref", check.inspect("area1.git"))
 
     def test_every_guide_loads(self):
