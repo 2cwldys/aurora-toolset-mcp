@@ -2087,7 +2087,8 @@ class Tests(unittest.TestCase):
 
     def test_blueprints_say_what_is_wrong_before_anything_opens(self):
         work = jobs.Jobs(self.drv, None, None)
-        with self.assertRaisesRegex(ValueError, "Your own copy of it: edit_blueprint"):
+        sword = {"resref": "nw_wswls001", "path": ["Weapons", "Longsword"], "tab": "Standard"}
+        with mock.patch.object(work, "blueprints", lambda kind: [sword]), self.assertRaisesRegex(ValueError, "Your own copy of it: edit_blueprint"):
             work.blueprint("item", "nw_wswls001", {})
         with self.assertRaisesRegex(ValueError, "Only items"):
             work.blueprint("creature", "x", {}, effects=[{"effect": "Keen"}])
