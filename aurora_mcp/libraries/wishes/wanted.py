@@ -2,7 +2,7 @@
 the names in the palettes, the module's own ones too. It reads the saved files, and changes nothing."""
 import math
 import re
-import furniture, jobs, palette, people
+import furniture, jobs, palette, people, shelf
 from creatures import called
 from module_check import load_gff
 
@@ -96,6 +96,9 @@ def seats_in(git, haks=(), files=None):
     return many
 
 
+SERVING = r"\b(?:servants|maids|waiters|waitresses|butlers|stewards|pages|attendants|cupbearers|footmen)$"
+
+
 def filled(wish, area, work):
     """For jobs.LACKS: "a hall filled with the king and his servants" has more than seven people at tables for sixty"""
     files = work.drv.check.files()
@@ -111,8 +114,10 @@ def filled(wish, area, work):
         return []
     more = [what for what, _ in whom if what.endswith(("s", "men", "folk", "people"))][:2]
     kinds, left = [*more, "guests"][:3] if more else ["guests", "townsfolk"], want - here
+    serve = lambda kind, how: "who serve at the tables" if seats > 3 and re.search(SERVING, kind) else how  # a servant doesn't sit down to eat
     does = ["who sit at the tables, eating and drinking", "who sit at the tables and talk to each other", "who stand together and talk"] if seats > 3 else ["who stand together and talk"] * 3
-    lines = [f"{n} {kind} {how}" for k, (kind, how) in enumerate(zip(kinds, does)) if (n := left // len(kinds) + (k < left % len(kinds)))]
+    lines = [f"{n} {kind} {serve(kind, how)}" for k, (kind, how) in enumerate(zip(kinds, does)) if (n := left // len(kinds) + (k < left % len(kinds)))]
+    lines += ["everybody has something to say"] if shelf.life() else []  # whoever only fills the room would be silent
     return [f"IMPORTANT: the wish says {said[0].split()[0].lower()!r}, and only {here} {'person is' if here == 1 else 'people are'} in {area}" + (f", with {seats} seats" if seats else "")
             + ". make_person(area=\"%s\", who=\"%s\") brings about as many as it needs, in clothes that you choose for them" % (area, "\\n".join(lines))
             + (f". Whoever gets a name keeps the trade in it, or nobody knows them for {more[0]}: \"{furniture.one_of(more[0]).split()[-1].title()} Tom: ...\"" if more else "")]
