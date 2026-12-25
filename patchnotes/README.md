@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 55 | 2026-12-25 | [Watch it being built](0055-watch-it-being-built.md) |
 | 54 | 2026-12-25 | [Your yes before anything is made, and tags to point with](0054-your-yes-before-anything-is-made-and-tags-to-point.md) |
 | 53 | 2026-12-25 | [Rooms furnish themselves](0053-rooms-furnish-themselves.md) |
 | 52 | 2026-12-24 | [A new module in one step](0052-a-new-module-in-one-step.md) |
