@@ -11,6 +11,9 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 63 | 2026-12-25 | [Each thing that is made has its own patch note](0063-each-thing-that-is-made-has-its-own-patch-note.md) |
+| 62 | 2026-12-25 | [Every push is checked by itself](0062-every-push-is-checked-by-itself.md) |
+| 61 | 2026-12-25 | [Your computer stays free for you](0061-your-computer-stays-free-for-you.md) |
 | 60 | 2026-12-25 | [Workflow error harness](0060-workflow-error-harness.md) |
 | 59 | 2026-12-25 | [People with something to do](0059-people-with-something-to-do.md) |
 | 58 | 2026-12-25 | [Mobile mode](0058-mobile-mode.md) |
