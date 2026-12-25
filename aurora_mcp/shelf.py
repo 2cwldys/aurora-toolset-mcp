@@ -32,6 +32,7 @@ from types import SimpleNamespace
 from typing import Callable, NamedTuple
 
 import footprint
+import ownscripts
 
 FOLDER = Path(__file__).resolve().parent / "libraries"
 # What the server lends to the tools of libraries. aurora_mcp.py fills it, and says there what each of them does. All of it in docs/ENGINE.md
@@ -100,6 +101,9 @@ class Tool(NamedTuple):
     # then it finds what is only shown so far, too. If not, it is shown first in any case, however little there is to see: for a tool that goes through what the user has made
     beside: bool = False  # it only thinks or waits, for a local model or for somebody at work: other tools go on meanwhile, and it touches neither the module nor a window
     without: str = ""  # why a local agent does without it
+    takes: Callable | None = None  # takes([pieces of what the user said], {"area": .., and "x", "y", "next_to" if they were said}) -> what it is called with for them, or None: words that a tool of the engine
+    # could make nothing of, such as "loot for level 5" in the words for a new hall. None if they are not clearly its own
+    adds: bool = False  # it goes by what stands in an area, such as chests that get loot. What the engine puts there later in the same wish is done before it, and it once more after that
 
 
 class Made(NamedTuple):
@@ -289,9 +293,9 @@ class Library:
         for pattern in (words, *(said for _, said, *_ in self.parts)):
             re.compile(pattern)
 
-    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False, looks=False, beside=False, without=""):
+    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False, looks=False, beside=False, without="", takes=None, adds=False):
         def add(fn):
-            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak, looks, beside, without))
+            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak, looks, beside, without, takes, adds))
             return fn
         return add
 
@@ -377,6 +381,38 @@ def load(folder=FOLDER):
     return SHELF
 
 
+def shared_out(pieces):
+    """Words that the engine could not use go to the library that claims them. pieces: [(words, where)] -> ([(library, its tool, what it is called with, [the words])], [(words, the calls that would do it)]).
+    If two claim the same words, none of them guesses. Words that nobody claims come with the call of a library that knows such words, or with none"""
+    mine, open_ = {}, []
+    for piece, where in pieces:
+        some = [(library, tool, given) for library in SHELF.values() for tool in library.tools if (given := claimed(tool, piece, where))]
+        if len(some) == 1:
+            library, tool, given = some[0]
+            mine.setdefault((library.name, tool.do.__name__, str({key: where.get(key) for key in ("area", "x", "y", "next_to") if key in given})), (library, tool, where, []))[3].append(piece)
+        elif some:
+            open_.append((piece, [ownscripts.in_words(tool.do.__name__, given) for _, tool, given in some]))
+        else:
+            open_.append((piece, [near for near in map(lambda library: near_call(library, piece), SHELF.values()) if near][:1]))
+    return [(library, tool, tool.takes(words, where), words) for library, tool, where, words in mine.values()], open_
+
+
+def claimed(tool, piece, where):
+    """What it would be called with for these words, or None"""
+    try:
+        return tool.takes and tool.takes([piece], where)
+    except (ValueError, KeyError, OSError):  # a game without its tables, or a level of 900: what the engine made stays all the same
+        return None
+
+
+def near_call(library, words):
+    """The call of a library that knows such words, "" if it knows none of them"""
+    if part := next((part for part in library.parts if re.search(part[1], words, re.I)), None):
+        return part[2]
+    tool = next((tool for tool in library.tools if tool.whole or tool.sees), None)
+    return f"{tool.do.__name__}(the user's words)" if tool and re.search(library.words, words, re.I) else ""
+
+
 def shown():
     """The tools that preview can show"""
     return [tool for library in SHELF.values() for tool in library.tools if tool.sees]
@@ -401,6 +437,24 @@ def strongest():
     """The lines of the libraries for the tools that one should know from the beginning"""
     lines = [library.start() if callable(library.start) else library.start for library in SHELF.values()]
     return "\n".join(f"   - {line}" for line in lines if line)
+
+
+# In which tools a library works that hangs something there, for who()
+WITHIN = {"shelf.MAKERS": "make_thing, make_person", "shelf.GIVERS": "make_person", "shelf.SHAPES": "make_rule", "shelf.PLANNERS": "new_area, shape_terrain, furnish", "shelf.FOLK": "make_person, place", "shelf.LIVES": "make_person, link_areas",
+          "tilebook.ABOUT": "describe_tileset", "compiler.HINTS": "make_script, compile_script", "compiler.AFTER": "make_script, compile_script", "wardrobe.FINE": "make_person", "wardrobe.CUTS": "make_person",
+          "jobs.FINISHES": "new_area, furnish", "jobs.ALIKE": "new_area", "jobs.MORE": "new_area", "jobs.LACKS": "review_area", "lookup.FINDS": "look_up", "lookup.ALIKE": "look_up", "reference.ALSO": "look_up", "skills.KEEPERS": "save_note",
+          "store.ABOUT": "store", "paintbox.MORE": "make_thing"}
+
+
+def who(engine):
+    """Who does what, made from what the libraries say about themselves. engine: the tools of the engine that make something, in their order"""
+    lines = ["# Who does what", "First the engine makes the area, the ground, people and things, then libraries add to it. Call the tools in that order. If one comes too early, or a sentence holds the work of another one, they hand it on by "
+             "themselves, within the same call. An answer names what nobody could use after LEFT OVER.", "", "## The engine", ", ".join(engine), "", "## The libraries"]
+    for library in SHELF.values():
+        tools = [tool.do.__name__ + (" (what stands in the area comes first)" if tool.adds else "") + (" (also gets its words out of other calls)" if tool.takes else "") for tool in library.tools]
+        inside = [*dict.fromkeys(name for hook in library.hung for name in WITHIN.get(hook, "").split(", ") if name)]
+        lines.append(f"- {library.name}: {library.what}. " + ". ".join([*([f"Tools: {', '.join(tools)}"] if tools else []), *([f"Works by itself within {', '.join(inside)}"] if inside else [])]) + ".")
+    return "\n".join([*lines, *(f"- {name} has a fault and was left out: {why}" for name, why in BROKEN.items())])
 
 
 def without_notes(text):

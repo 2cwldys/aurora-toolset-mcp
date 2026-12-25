@@ -527,6 +527,37 @@ class Sounds(unittest.TestCase):
         self.assertLess(time.time() - began, 1)
 
 
+class InTheWords(unittest.TestCase):
+    """A sound in the words for a tool of the engine"""
+    def test_a_sound_that_the_engine_cannot_use_is_made_here(self):
+        import paper
+        import test_smallgame
+        kinds = {gff.Byte: "Active Continuous Looping Random Positional RandomPosition Times Volume PaletteID Priority", gff.Dword: "Interval IntervalVrtn Hours",
+                 gff.Float: "PitchVariation RandomRangeX RandomRangeY MaxDistance MinDistance", gff.CExoString: "Tag Comment"}
+        like = {field: kind("" if kind is gff.CExoString else 0) for kind, fields in kinds.items() for field in fields.split()}
+        game = test_smallgame.with_castles().with_files({"visualeffects.2da": b"2DA V2.0\n\n  Label SoundImpact SoundDuration SoundCessastion\n0 X **** **** ****\n",
+                       "animalcriesday.uts": written(gff.Struct(0xFFFFFFFF, TemplateResRef=gff.ResRef("animalcriesday"), LocName=said("a"), Sounds=gff.List([]), **like), b"UTS ")})
+        soundbook.of_the_game.cache_clear()
+        soundbook.vocabulary.cache_clear()
+        self.addCleanup(soundbook.of_the_game.cache_clear)
+        self.addCleanup(soundbook.vocabulary.cache_clear)
+        with paper.opened(game, looks_first=True) as module:
+            text = module.call("new_area", name="Castle Hall", rooms="a great hall, a cold wind now and then")[0]
+            self.assertIn("Library sounds took 'a cold wind now and then', with make_sound:", text)
+            text = module.call("place", area="Castle Hall", things=[{"what": "a dripping sound", "x": 15, "y": 15}])[0]
+            self.assertIn("Library sounds took 'a dripping sound', with make_sound:", text)
+            self.assertEqual([[tool, *values.values()] for tool, values in aurora_mcp.wish.steps][1:], [["make_sound", "a cold wind now and then", "Castle Hall"], ["make_sound", "a dripping sound", "Castle Hall", 15.0, 15.0]])
+            module.yes()
+            self.assertEqual(len([one for one in module.files() if one.endswith(".uts")]), 2)
+
+    def test_only_what_is_clearly_a_sound_is_taken(self):
+        take = next(tool.takes for tool in shelf.SHELF["sounds"].tools if tool.takes)
+        with mock.patch.object(soundbook, "vocabulary", lambda: {*map(soundbook.stem, ("wind", "wolf", "bell", "guard"))}):
+            for words, taken in (("wind now and then", True), ("a bell every 20 seconds", True), ("the sound of a wolf", True), ("a wolf", False), ("a guard at the door", False), ("a merchant comes by now and then", False)):
+                with self.subTest(words):
+                    self.assertEqual(bool(take([words], {"area": "Hall"})), taken)
+
+
 def said(text):
     return gff.CExoLocString(0xFFFFFFFF, {base.GenderedLanguage.from_id(0): text})
 

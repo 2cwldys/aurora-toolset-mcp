@@ -58,6 +58,12 @@ def of_thing(area, thing):
     return Where(area, x, y, beside, False, "" if thing.get("facing") is None else str(thing["facing"]), up)
 
 
+def no_area(name, shown):
+    """What to say if no area is called so: which there are, and how it is made if it shall be a new one"""
+    there = ", ".join(f"{seen or code} ({code})" for code, seen in shown.items())
+    return f"No area is called {name!r}" + (f". There are: {there[:600]}. If it shall be a new one: " if there else ", for there is none yet. Make it first: ") + f"new_area(name={name!r})"
+
+
 def area_called(name, shown):
     """The file name of an area, from it or from the name people see, however it is written: "Goblin Meadow", "the goblin_meadow". None if no area or several are
     called so. shown: {file name: the name people see}"""

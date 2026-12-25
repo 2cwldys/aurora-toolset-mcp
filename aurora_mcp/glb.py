@@ -87,6 +87,8 @@ class File:
     """A .glb, or a .gltf with its files beside it. what: its description; raw: [bytes of its data]"""
     def __init__(self, path):
         self.path = allowed.opened(path)
+        if not self.path.is_file():
+            raise ValueError(f"There is no file {self.path.name!r} in the folder {self.path.parent.name!r}. Give the whole path of a .glb or .gltf")
         data, self.what, inside = self.path.read_bytes(), None, b""
         if data[:4] == b"glTF":
             at = 12

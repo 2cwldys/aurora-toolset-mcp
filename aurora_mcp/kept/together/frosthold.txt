@@ -9,6 +9,7 @@ shows: life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS, rules make_r
 accepted: after update 129, 2026-12-25, 85a58da0: the first one
 accepted: after update 160, 2026-12-25, 8adcd6f4: the first line names the hak that was written into
 accepted: after update 160, 2026-12-25, ae9e2bfa: in the palette people stand among their own, not all under Humans
+accepted: after update 217, 2026-12-25, 96079eb9: levels bring the feats that the game recommends for the class and allows, also on paper
 ---
 said 1
   - Made and saved: frosthold (Frosthold), Rural, 8 x 8 tiles
@@ -63,7 +64,7 @@ module
     ClassList 2: Class 10, ClassLevel 5
       MemorizedList3 3: Spell 840, SpellFlags 1
     Equip_ItemList: blue_wizards, nw_wdbqs001
-    FeatList: 40, 235, 236, 256, 237, 238, 239, 240, 354, 51, 303, 945
+    FeatList: 40, 235, 236, 256, 237, 238, 239, 240, 354, 51, 303, 945, 944, 946
     SkillList: 7 is 2, 18 is 2
   frosthold.are: "Frosthold", tileset ttr01, 8 x 8 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
     buildings

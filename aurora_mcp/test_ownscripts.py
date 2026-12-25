@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -15,6 +16,7 @@ import aurora_mcp
 import browser
 import hakbox
 import jobs
+import oldnames
 import ownscripts
 import palette
 import rehearsal
@@ -75,6 +77,11 @@ class Words(unittest.TestCase):
             self.assertTrue(hit and (not kind.fits or kind.fits(hit)), f"no example of a {kind.name}")
             self.assertTrue(ownscripts.private({"steps": [{"with": {"what": f"see {examples[kind.name]} there"}}]}), kind.name)
         self.assertEqual(ownscripts.private({"what": ["two guards in chainmail, level 5", "Old Marta: 'A bed? 5 gold: pay here'", "a key: to the cellar", "update 115, people 1.0", "12.5, 3.25", "the token of Ann"]}), [])
+
+    def test_a_script_goes_on_working_when_a_tool_gets_another_name(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(oldnames.OLD, {"put_there": oldnames.Now("place", {"where": "area"}, {"things": ["barrel"]})}):
+            (Path(folder) / "old_one.json").write_text(json.dumps({"steps": [{"tool": "put_there", "with": {"where": "inn"}, "as": "it"}, {"tool": "furnish", "with": {"area": "inn"}}]}), "utf-8")
+            self.assertEqual(ownscripts.Scripts(folder, Path(folder) / "known.json").read("old_one")["steps"], [{"tool": "place", "with": {"things": ["barrel"], "area": "inn"}, "as": "it"}, {"tool": "furnish", "with": {"area": "inn"}}])
 
     def test_what_a_step_made_is_read_from_the_module(self):
         named = lambda text: gff.CExoLocString(0xFFFFFFFF, {base.GenderedLanguage.from_id(0): text})

@@ -429,6 +429,24 @@ def world():
                        beside={"submodules/NWNEEGameData/nwscript/game/keep_chair.nss": CHAIR.encode()})
 
 
+def with_castles():
+    """The same, and "Castle Hall" says what kind of place it is"""
+    return world().with_files({"tic01.set": world().files["tkeep.set"]})
+
+
+def training():
+    """The same, and fighters choose feats when they learn: which ones are recommended, which are allowed, and one that only comes much later"""
+    small = world()
+    heads, *rows = small.files["classes.2da"].decode().split("\r\n")[2:-1]
+    wider = [f"{row} {'cls_gift packs' if n == 0 else '**** ****'}".replace(" cls_feat ", " cls_fight " if n == 0 else " cls_feat ") for n, row in enumerate(rows)]
+    return small.with_files({
+        "classes.2da": "\r\n".join(["2DA V2.0", "", f"{heads} BonusFeatsTable Package", *(line.replace(" packs", " 0") for line in wider), ""]).encode(),
+        "packages.2da": table("Label ClassID FeatPref2DA", "Fighter 0 packfeats"), "packfeats.2da": table("FeatIndex Label", "5 Epic_Skin", "7 Cleave", "6 Power", "8 Strong", "2 Dodge", "9 Focus"), "cls_gift.2da": table("Bonus", *(str(n % 2) for n in range(60))),
+        "cls_fight.2da": table("FeatLabel FeatIndex List GrantedOnLevel", "Armor 0 3 1", "Focus 9 2 -1", "Power 6 1 -1", "Trained 10 3 4"),
+        "feat.2da": table("LABEL FEAT ALLCLASSESCANUSE MINSTR PREREQFEAT1 PreReqEpic", "Armor 1 0 **** **** 0", "Sneak 1 0 **** **** 0", "Dodge 1 1 **** **** 0", "Scribe 1 0 **** **** 0", "Later 1 0 **** **** 0", "Epic_Skin 1 1 **** **** 1",
+                          "Power 1 1 13 **** 0", "Cleave 1 1 **** 6 0", "Strong 1 1 25 **** 0", "Focus 1 0 **** **** 0", "Trained 1 0 **** **** 0")})
+
+
 class Small(unittest.TestCase):
     """What has no shape or no name here would only be missing in a result, and nobody would know why"""
     def test_each_tile_is_seen_and_walked_on(self):
@@ -450,6 +468,13 @@ class Small(unittest.TestCase):
             self.assertGreaterEqual(min(z for *_, z in spots), 0)
             if role in SIZES:
                 self.assertEqual([round(max(v) - min(v), 2) for v in zip(*spots)], [*SIZES[role]], code)
+
+    def test_a_game_like_it_leaves_it_as_it_is(self):
+        """It is made only once for all tests. One that put its own tables in there changed what came out in the next"""
+        before = dict(world().files)
+        self.assertNotEqual(training().files["feat.2da"], before["feat.2da"])
+        self.assertIn("tic01.set", with_castles().files)
+        self.assertEqual(world().files, before)
 
     def test_somebody_is_whole(self):
         """Each part of a body that the engine asks for hangs at a joint that is there"""

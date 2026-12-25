@@ -1,4 +1,6 @@
 """Checks what makes areas playable: transitions, loot, creature levels and gear. Reads the SAVED module only."""
+import palette
+import whereto
 from module_check import load_gff
 
 SLOTS = {1: "head", 2: "chest", 4: "boots", 8: "arms", 16: "right hand", 32: "left hand", 64: "cloak",
@@ -106,7 +108,7 @@ def creature(obj):
 def git_of(files, area):
     name = area.lower().removesuffix(".git") + ".git"
     if name not in files:
-        raise ValueError(f"No area with resref {area!r} in the saved module")
+        raise ValueError(whereto.no_area(area, {name[:-4]: str(palette.spoken(load_gff(data)[0].get("Name"))) for name, data in files.items() if name.endswith(".are")}))
     return load_gff(files[name])[0]
 
 

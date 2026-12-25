@@ -7,6 +7,7 @@ import fights
 import hoard
 import snares
 import ways
+import whereto
 import yardstick
 from module_check import load_gff, packed
 
@@ -80,8 +81,10 @@ def area_called(name, files):
     areas = {one[:-4]: str(yardstick.store.spoken(load_gff(data)[0].get("Name"))) for one, data in files.items() if one.endswith(".are")}
     wanted = name.lower().strip().removesuffix(".are")
     hits = [code for code, title in areas.items() if wanted in (code.lower(), title.lower())] or [code for code, title in areas.items() if wanted and wanted in title.lower()]
+    if not hits:
+        raise ValueError(f"{whereto.no_area(name, areas)}. Nothing was changed.")
     if len(hits) != 1:
-        raise ValueError(f"{'Several areas are' if hits else 'No area is'} called {name!r}. There are: {', '.join(f'{title or code} ({code})' for code, title in areas.items())[:600]}. Nothing was changed.")
+        raise ValueError(f"Several areas are called {name!r}. There are: {', '.join(f'{title or code} ({code})' for code, title in areas.items())[:600]}. Nothing was changed.")
     return hits[0], areas[hits[0]] or hits[0]
 
 

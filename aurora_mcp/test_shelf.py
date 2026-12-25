@@ -70,6 +70,37 @@ class Shelf(unittest.TestCase):
             (folder / f"{file}.py").write_text(text, "utf-8")
         return folder
 
+    def test_a_guide_tells_who_does_what(self):
+        self.library("lamps", LANTERNS.replace("always=True", "always=True, adds=True") + "\nfrom wardrobe import FINE\nimport re\nFINE.append((re.compile('x'), 'y'))\n", lanterns="")
+        before = [*wardrobe.FINE]
+        self.addCleanup(lambda: wardrobe.FINE.__setitem__(slice(None), before))
+        shelf.load(self.dir)
+        text = shelf.who(["new_area", "place"])
+        self.assertIn("## The engine\nnew_area, place\n", text)
+        self.assertIn("- lamps: lanterns that go on at dusk. Tools: make_lantern (what stands in the area comes first)", text)
+        self.assertLessEqual(set(shelf.WITHIN), set(shelf.HOOKS))
+
+    def test_words_that_were_left_over_go_to_who_claims_them(self):
+        def library(name, word, words="(?!)"):
+            def make(what):
+                """Makes it."""
+            make.__name__ = f"make_{name}"
+            one = SimpleNamespace(name=name, words=words, parts=[], tools=[shelf.Tool(make, (), False, False, True, "", (), takes=lambda pieces, where: {"what": ", ".join(pieces), "area": where["area"]} if all(word in one for one in pieces) else None)])
+            shelf.SHELF[name] = one
+        library("lamps", "lamp", r"\blights?\b")
+        library("lanterns", "lantern")
+        hall = {"area": "Hall"}
+        mine, others = shelf.shared_out([("a lamp", hall), ("two lamps", hall), ("a lantern", hall), ("a lamp in a lantern", hall), ("a light", hall), ("a duck", hall)])
+        self.assertEqual([(one.name, given, words) for one, _, given, words in mine], [("lamps", {"what": "a lamp, two lamps", "area": "Hall"}, ["a lamp", "two lamps"]), ("lanterns", {"what": "a lantern", "area": "Hall"}, ["a lantern"])])
+        self.assertEqual(others, [("a lamp in a lantern", ['make_lamps(what="a lamp in a lantern", area="Hall")', 'make_lanterns(what="a lamp in a lantern", area="Hall")']),
+                                  ("a light", ["make_lamps(the user's words)"]), ("a duck", [])])
+        asked = []
+        said, took = aurora_mcp.handed("Made Tom. Not used: 'a lamp', 'a duck'.\nNot understood: a lamp in a lantern; a light; a goose", [], hall, lambda *call: asked.append(call) or ["It is lit."])
+        self.assertEqual((asked, took), ([("make_lamps", {"what": "a lamp", "area": "Hall"})], True))
+        self.assertEqual(said[:3], ["Made Tom. Not used: 'a duck'.", "Library lamps took 'a lamp', with make_lamps:", "It is lit."])
+        self.assertRegex("\n".join(said[3:]), r"^LEFT OVER: 'a lamp in a lantern'\. Several tools could take it, so none did\. Ask the user which is meant: make_lamps\(.*\) or make_lanterns\(.*\)\n"
+                                              r"LEFT OVER: 'a light'\. This call may do it: make_lamps\(the user's words\)\nLEFT OVER: 'a goose'\. No tool knows these words: say them another way, or tell the user\. guide\('who'\) names who does what$")
+
     def test_a_library_brings_everything_along(self):
         folder = self.library("lamps", lanterns="def lit(what, data):\n    return f'{what} is lit'\n")
         (folder / "guides/dusk.md").write_text("<!-- wiki: L | Dusk | When it gets dark | The whole module -->\n# Dusk\nLight it.\n", "utf-8")
@@ -201,6 +232,45 @@ class Shelf(unittest.TestCase):
 
 class Server(unittest.TestCase):
     """What stands in the project's own shelf is in the server"""
+    def test_the_engine_comes_first(self):
+        """In the list that every client gets, and in the guide that tells who does what"""
+        names = [one.name for one in aurora_mcp.mcp._tool_manager.list_tools()]
+        theirs = {one.do.__name__ for library in shelf.SHELF.values() for one in library.tools}
+        self.assertEqual({*names[-len(theirs):]}, theirs)
+        text = aurora_mcp.guide("who")
+        self.assertLess(text.index("new_area"), text.index("## The libraries"))
+        for name, library in shelf.SHELF.items():
+            line = next(line for line in text.splitlines() if line.startswith(f"- {name}: "))
+            self.assertTrue(all(one.do.__name__ in line for one in library.tools), line)
+            self.assertTrue(library.tools or "Works by itself within" in line, f"nobody learns where the library {name} works: give its hook a place in shelf.WITHIN")
+
+    def test_nothing_falls_over_that_is_called_too_early(self):
+        """All tools of the libraries, and those of the engine that need no module or make something in an area. (All others of the engine take minutes: shelving.too_early does them, too)"""
+        for name, library in shelf.SHELF.items():
+            with self.subTest(name):
+                self.assertEqual(shelving.too_early([one.do for one in library.tools]), [])
+        self.assertEqual(shelving.too_early([getattr(aurora_mcp, name) for name in ("make_item", "make_placeable", "link_areas", "list_door_slots", "repair_model")]), [])
+
+    def test_a_tool_that_falls_over_is_found(self):
+        def grade(area: str, what: str) -> str:
+            pass
+        for fault, words in ((KeyError("castlehall.git"), "just falls over"), (AttributeError("'NoneType' object has no attribute 'check'"), "just falls over"), (ValueError("There is no Castle Hall"), "not what comes first")):
+            with self.subTest(fault), mock.patch.object(paper.Module, "call", side_effect=fault):
+                self.assertIn(words, "\n".join(shelving.too_early([grade])))
+        with mock.patch.object(paper.Module, "call", side_effect=ValueError("No area is called 'Castle Hall'. Make it first: new_area(name='Castle Hall')")):
+            self.assertEqual(shelving.too_early([grade]), [])
+
+    def test_the_engine_makes_the_place_for_its_own_tools_too(self):
+        game = test_smallgame.with_castles()
+        for name, given in (("make_person", {"who": "an old king"}), ("place", {"things": [{"what": "Mushroom", "x": 15, "y": 15}]})):
+            for looks_first in (True, False):
+                with self.subTest(name, looks_first=looks_first), paper.opened(game, looks_first=looks_first) as module:
+                    self.assertIn("Castle Library was not there, so the engine made it first.", module.call(name, area="Castle Library", **given)[0])
+                    if looks_first:
+                        self.assertFalse([one for one in module.files() if one.endswith(".are")])
+                        module.yes()
+                    self.assertEqual([one for one in module.files() if one.endswith(".are")], ["castlelibrary.are"])
+
     def test_everything_of_each_library_is_there(self):
         tools = {one.name: one for one in asyncio.run(aurora_mcp.mcp.list_tools())}
         start = aurora_mcp.guide("start")

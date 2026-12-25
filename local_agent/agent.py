@@ -31,6 +31,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent / "aurora_mcp")]
 import engine
 import inbox
+import oldnames
 import popup
 import settings
 from calls import FORM, MARK, REFUSED, REMINDER, read
@@ -374,7 +375,7 @@ def in_lines(messages, doing=None):
 
 
 CALLS = re.compile(r"\b([a-z]+(?:_[a-z0-9]+)+)\((?:[^()\n]|\([^()\n]*\)){0,300}\)")  # a call that an answer names
-UNUSED = re.compile(r"(?:Not used|Not understood|NOT USED|I did not use these words): ?([^\n.)]+)")  # how the tools say what they made nothing of
+UNUSED = re.compile(r"(?:Not used|Not understood|NOT USED|LEFT OVER|I did not use these words): ?([^\n.)]+)")  # how the tools say what they made nothing of
 
 
 class Job:
@@ -637,6 +638,10 @@ class Agent:
             return "The arguments must be a JSON object.", [], False
         if name == "more_tools":
             return self.box.asked(args.get("group")), [], True
+        now, given, renamed = oldnames.today(name, args, self.names)
+        if renamed and now in self.names:
+            text, *rest = await self.call(now, given)
+            return f"{renamed}\n{text}", *rest
         if name not in self.names:
             return self.box.nearest(name), [], False
         args = self.box.called(name, args)

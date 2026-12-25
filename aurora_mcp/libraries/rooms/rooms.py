@@ -188,7 +188,7 @@ class Wish:
         self.rooms, self.ways_in, self.gap, self.landmarks, self.unknown, self.asks, self.people = [], [], None, [], [], {}, []
         self.ledges = 0 if re.search(r"\b(flat|even|level ground|(?:no|without) (?:%s))" % LEDGE.pattern[3:-3], text) else None  # None: as many as such areas have
         spoken = LEVEL.sub("floor", text, count=1) if " with " in text and LEVEL.search(text.split(" with ")[0]) else text
-        parts = [p.strip() for p in re.split(r"[,;.]|\band\b|\bwith\b|\bplus\b", spoken) if p.strip()]
+        parts = [p.strip() for p in re.split(r"[,;.]|(?<!\bnow )\band\b|\bwith\b|\bplus\b", spoken) if p.strip()]
         for number, part in enumerate(parts):
             self.hear(part, whole=not number)
         house = next((rooms for name, rooms in TYPICAL.items() if re.search(rf"\b({name})\b", text)), None)

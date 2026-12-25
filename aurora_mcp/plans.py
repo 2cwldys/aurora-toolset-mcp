@@ -366,6 +366,9 @@ class Plan(Jobs):
     def link(self, area, tag, to_area, to_tag, door=None):
         if door:
             self.renamed(area, door, tag)
+        else:
+            area, to_area = self.area(area), self.area(to_area)
+            self.passage(area, tag), self.passage(to_area, to_tag)  # it says what there is, if there is no such door
         for here, mine, its in ((area, tag, to_tag), (to_area, to_tag, tag)):
             root, file = load_gff(self.drv.check.kept[f"{here}.git"])
             door = next(one for one in root["Door List"] if str(one["Tag"]) == mine)

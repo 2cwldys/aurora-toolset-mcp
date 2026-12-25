@@ -10,7 +10,10 @@ what a library says about itself, what the server lends to it, and where it can 
 4. `runtime\python.exe aurora_mcp\shelf.py check lanterns` says in plain words what is still wrong. The tests on GitHub ask the same.
 5. Send it as a pull request.
 
-What the check looks at: a guide without its line for the wiki, missing tests, a name that is taken, a missing import, an engine file that imports the library, another library that it uses and
+The check also calls each of its tools too early: with no module open, before its area is there, and with words that belong to somebody else. A tool then does it, says what comes first, or says what it doesn't
+understand. It never just falls over. Nothing has to be written for that: a tool with an `area` that isn't there gets it made by the engine first, and `bench.first("new_area", ...)` asks for it by hand.
+
+What else the check looks at: a guide without its line for the wiki, missing tests, a name that is taken, a missing import, an engine file that imports the library, another library that it uses and
 doesn't name, tool texts that are too long, words that fit everything a user says, going online without asking, private paths and addresses, and files that look like parts of a game.
 
 ## What a library says about itself
@@ -53,6 +56,8 @@ less than one with ten arguments. `test_toolroom.py` measures both rooms and say
 | `means` | `means(sentence, haks) -> bool`: whether `preview` shall take that sentence for this tool. Without it `preview` shows it only by its name and `values` |
 | `looks` | `looks(arguments) -> bool`: whether this call only tells something about the module. Then it finds what is only shown so far, too. If not, it is always shown first, however little there is to see: for a tool that goes through what the user has made. `looks=True`: it only looks at something else, such as a tileset. A helper may use both, see [Helpers](#helpers) |
 | `in_hak` | It only writes into the user's own hak: `make_it` then brings that hak into the module |
+| `adds` | It goes by what stands in its `area`, such as chests that get loot. What the engine puts there later in the same wish is done before it, and yours once more after that |
+| `takes` | `takes(pieces, where) -> values or None`: words that a tool of the engine could make nothing of, such as "loot for level 5" in the words for a new hall. You give what your tool is called with for them, and it is done within the same call. `where` has `area`, and `x`, `y`, `next_to` if they were said. Take only what is clearly yours, for if two libraries want the same words, none gets them and the user is asked |
 | `beside` | It only thinks or waits, for a local model or for somebody at work. All other tools go on meanwhile, and it touches neither the module nor a window |
 | `without` | Why a local agent does without it: `"it is the helper itself"`. It never gets to see that tool |
 
@@ -114,6 +119,7 @@ Then it stands in the one line for this computer and keeps to the user's `limits
 | `bench.brought_in(hak, files, blueprints=None, meanwhile=None)` | Writes `{name: bytes}` into the user's own hak and brings it into the module. Says what was done. While something is only tried, nothing is written |
 | `bench.trying()` | None, or a dictionary to fill with `{name: bytes}` instead of writing: so far it is only shown |
 | `bench.scripts_made(scripts)` | Writes and compiles `{name: code}` in the toolset. Gives `[what went wrong]`. While something is only shown, nothing is compiled |
+| `bench.first(tool, **values)` | A tool of the engine does its part within the same call, before yours goes on, and is shown with it. An area that isn't there yet needs nothing of you: the engine makes it before your tool is called, if its name says what kind of place it is |
 | `bench.places_of(lines, area, x, y, next_to)` | Takes the places out of sentences ("next to the mill"): `(the sentences without them, a place for each, what wasn't found)` |
 | `bench.Put(kind, code, title, many, room, again, tag)` | One thing to be placed |
 | `bench.put(work, places, wanted)` | Places them: `work` is `bench.jobs()`, `wanted` a `Put` for each place. Gives lines for the answer |

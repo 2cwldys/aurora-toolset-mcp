@@ -1,4 +1,6 @@
 """Areas for a level: what this library brings along. yardstick.py measures, grading.py reads what is wanted, hoard.py fills chests, snares.py sets traps, fights.py looks after encounters, the engine's ways.py knows how people walk"""
+import re
+
 import grading
 from module_check import load_gff
 from shelf import Library, bench
@@ -34,7 +36,13 @@ here = Library(__file__, "1.0", "areas that fit a level: how hard the fights are
                           "no gas": lambda old, new: bool(trapped(new, "TriggerList")) and not any(24 <= int(one["TrapType"]) <= 27 for one in trapped(new, "TriggerList", "Placeable List"))})])
 
 
-@here.tool(whole=True, doing="Measures {area} and what lies in it", looks=lambda given: grading.understood(given.get("what") or "").asks)
+def for_the_level(pieces, where):
+    """Loot and traps that somebody spoke of while the area was made"""
+    if all(re.search(r"\b(?:loot|treasures?|trap(?:s|ped)?)\b", piece, re.I) and not grading.understood(piece).asks for piece in pieces):
+        return {"area": where["area"], "what": ", ".join(pieces)}
+
+
+@here.tool(whole=True, takes=for_the_level, adds=True, doing="Measures {area} and what lies in it", looks=lambda given: grading.understood(given.get("what") or "").asks)
 def grade(area: str, what: str = "how hard is it?") -> str:
     """Make an area fit a level, or tell how hard it is: "make this fit for a level 10 party of four", "better loot, for level 5, the chest at the back is the best one",
     "fill the chests again after 20 minutes", "three traps in the corridor and one on the chest, no gas", "how hard is it?". "leave the altar as it is"."""

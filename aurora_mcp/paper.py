@@ -32,8 +32,10 @@ import aurora_mcp
 import browser
 import compiler
 import content
+import creatures
 import hakbox
 import handover
+import levels
 import newmodule
 import online
 import palette
@@ -62,6 +64,10 @@ class World(NamedTuple):
     others: dict = {}  # {name: {name: bytes}} of the user's other modules
     programs: dict = {}  # {the name it has in turns.run: ((the folders of this project that say it is installed), stand-in)}: a program beside the server, such as the texture upscaler. stand-in(command) -> what it prints
     beside: dict = {}  # {path in this project: bytes}: what somebody may fetch to lie beside the server, such as submodules/NWNEEGameData/nwscript/game/NAME.nss. Nothing else is there
+
+    def with_files(self, more):
+        """Another game, like this one but for these files. Never write into files: the next test gets the same World"""
+        return self._replace(files={**self.files, **more})
 
 
 def prints(kind, named, **fields):
@@ -111,14 +117,14 @@ class Desk:
 
 class Module(plans.Still):
     """Stands where the driver of the toolset would, with a module in a file"""
-    opening = opening_mended = started = half = damaged = asked = None
+    opening = opening_mended = started = half = damaged = asked = guarded = None  # guarded: does recorded clicks, and there is nothing to click
     halted = False
 
     def __init__(self, module, home):
         super().__init__(read_module(module))
         self.module, self.home, self.desktop, self.front, self.skeletons = module, home, Desk(), None, {}
         self.memory, self.log_file, self.news, self.said, self.codes, self.seen, self.replaced = skills.Memory(home / "data"), home / "data" / "actions.jsonl", [], [], {}, {}, set()
-        self.pitfalls = pitfalls.Logbook(home / "data" / "pitfalls.json")  # without it guide("pitfalls") fails here, and hides what really went wrong
+        self.pitfalls = pitfalls.Logbook(home / "data" / "pitfalls.json", pitfalls.Library(home / "data" / "known_faults.json", lambda *given, **more: ""))  # its own, and nothing from the web
         self.scenes = []  # what the page of the previews got, in turn: the names of its scenes
         vars(self.check).update(path=module, ahead={}, stale={}, fresh=set(), baseline=digest(self.check.kept))
 
@@ -297,6 +303,17 @@ class Work(plans.Plan):
         if more:
             self.bring_in(more)
         return done
+
+    def trained(self, later, ready, files, look=False, go_on=False):
+        """The classes, and the feats that come with them: which ones the toolset's window would have chosen doesn't matter"""
+        settle, before = levels.Feats(self.haks()), {code: load_gff(self.drv.check.kept[f"{code}.utc"])[0] for code, left, climb, *_ in later if left is not None and climb}
+        out = super().trained(later, ready, files, look, go_on)
+        for code, _, climb, *_ in later:
+            if code in before:
+                fields, kind = load_gff(self.drv.check.kept[f"{code}.utc"])
+                fields["FeatList"] = creatures.feat_list(settle.settled(before[code], fields, climb))
+                self.drv.check.kept[f"{code}.utc"] = packed(fields, kind)
+        return out
 
     def by_import(self, files, folder, replace, first, ours):
         """Without replace nothing that is there becomes another. Of our own somebody only wants the palettes read anew then, the work of others comes in"""
@@ -490,6 +507,7 @@ def moved(home, world=None):
         for name, path in list(space.items()):
             if isinstance(path, Path) and (here := next((place for place in places if path == place or place in path.parents), None)):
                 space[name] = places[here] / path.relative_to(here)
+    aurora_mcp.recipes.path = home / "data" / "stage" / aurora_mcp.recipes.path.name  # where tests have moved the data meanwhile, it lies where the data were before
     aurora_mcp.OPT_OUT, aurora_mcp.PAGE_SAID, find_game.SETTINGS = home, None, home / "settings.txt"
 
 

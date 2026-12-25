@@ -22,6 +22,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "aurora_mcp")]
 import agent
 import calls
 import engine
+import oldnames
 import popup
 import toolbox
 from talks import MOST, Talks
@@ -730,6 +731,11 @@ class Tests(unittest.TestCase):
         self.assertIn("models: new shapes", told[2])
         self.assertIn("There is no tool 'make_ship'", told[3])
         self.assertIn("read_2da", offered(1))
+        it = self.make([[use("find_in_table", row="4")], [words("Ok.")]], more=more)
+        with mock.patch.dict(oldnames.OLD, {"find_in_table": oldnames.Now("read_2da", {"row": "a"})}):  # an old talk or a guide of somebody's own still has that name
+            asyncio.run(it.work("a big spider"))
+        self.assertEqual(self.tools.did, [("read_2da", {"a": 4})])
+        self.assertIn("(find_in_table is called read_2da now.)", next(m["content"] for m in it.messages if m["role"] == "tool"))
         broken = [{"message": {"content": ""}, "logprobs": [{"token": "<tool_call>\n<=read_2da>\n<parameter=a>\n4\n</parameter>\n"}]}, {"error": "expected element type <function> but have <parameter>"}]
         it = self.make([broken, [words("Ok.")]], more=more)
         asyncio.run(it.work("a big spider"))  # a slip, in a call of a tool that isn't in front

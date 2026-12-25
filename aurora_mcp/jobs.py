@@ -138,7 +138,7 @@ class Jobs:
             return said
         shown = {area: self.shown(area) for area in self.drv.areas()}
         if (area := whereto.area_called(name, shown)) is None:
-            raise ValueError(f"No area {name!r} in the saved module. Areas: " + ", ".join(f"{a} ({t})" for a, t in shown.items()))
+            raise ValueError(whereto.no_area(name, shown))
         return area
 
     def shown(self, area):
@@ -393,7 +393,7 @@ class Jobs:
     def trained(self, later, ready, files, look=True, go_on=False):
         """What only the toolset's own windows do for creatures whose files were just brought in. later and ready: see drafted(), files: those of the module before. Without look nobody
         opens a window for who has no levels to climb and nothing left to set. go_on: if it fails for one of them, that is said, and the others get theirs -> as people()"""
-        out, haks, first, twins = [], self.haks(), {}, {}  # first: {print: (who, their fields before, what was told)}, twins: {who gets the same levels: the first one}
+        out, haks, first, twins, begun = [], self.haks(), {}, {}, {}  # begun: {who climbs: (their fields before, the Climb)}, first: {print: (who, their fields before, what was told)}, twins: {who gets the same levels: the first one}
         for n, (code, left, climb, puts, dyes) in enumerate(later, 1):
             if left is None:
                 out.append((None, None))
@@ -408,6 +408,8 @@ class Jobs:
             try:
                 again = levels.plan(", ".join(f"{name} {level}" for name, _, level in climb.levels), now, haks) if goes_on else None
                 same = levels.print_of(now, again) if goes_on and not left and not look else None
+                if goes_on and "Template" not in left:  # what a template brings can't be told from what the wizard chose
+                    begun[code] = now, again
                 if same in first:  # four guards of one kind: the window is slow, and would write the same once more
                     twins[code] = first[same]
                     out.append((first[same][2], None))
@@ -443,6 +445,16 @@ class Jobs:
         for code, (one, was, _) in twins.items():
             fields, kind = load_gff(there[f"{code}.utc"])
             again[f"{code}.utc"] = packed(levels.like(was, load_gff(there[f"{one}.utc"])[0], fields), kind)
+        settle = levels.Feats(haks)
+        for code, (was, climb) in begun.items():
+            if code in {one[0] for one in later}:
+                fields, kind = load_gff(again.get(f"{code}.utc") or there[f"{code}.utc"])
+                if (feats := settle.settled(was, fields, climb)) != (given := [int(one["Feat"]) for one in fields.get("FeatList", [])]):
+                    if more := ((levels.TOUGH in feats) - (levels.TOUGH in given)) * sum(level for _, _, level in climb.levels):  # the toolset counted it already, or didn't
+                        most = int(fields.get("MaxHitPoints", 0))
+                        fields |= {name: gff.Short(most + more) for name in ("MaxHitPoints", "CurrentHitPoints") if name in fields and int(fields[name]) == most}
+                    fields["FeatList"] = creatures.feat_list(feats)
+                    again[f"{code}.utc"] = packed(fields, kind)
         if again:
             self.bring_in(again)
         for code, _, climb, puts, dyes in later:
