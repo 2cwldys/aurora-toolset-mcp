@@ -38,6 +38,7 @@ import handover
 import levels
 import newmodule
 import online
+import outside
 import palette
 import pitfalls
 import plans
@@ -62,7 +63,8 @@ class World(NamedTuple):
     texts: dict = {}   # {number of a text of the game: words}
     module: dict = {}  # {name: bytes}, besides what an empty module has
     others: dict = {}  # {name: {name: bytes}} of the user's other modules
-    programs: dict = {}  # {the name it has in turns.run: ((the folders of this project that say it is installed), stand-in)}: a program beside the server, such as the texture upscaler. stand-in(command) -> what it prints
+    programs: dict = {}  # {the name it has in turns.run: (what has to be there, stand-in)}: a program beside the server, such as the texture upscaler. stand-in(command) -> what it prints. What has to be there
+    # are folders of this project, such as "upscaler/model", and programs that are looked for by their name, such as "node". No other program is found, whatever this computer has
     beside: dict = {}  # {path in this project: bytes}: what somebody may fetch to lie beside the server, such as submodules/NWNEEGameData/nwscript/game/NAME.nss. Nothing else is there
 
     def with_files(self, more):
@@ -491,15 +493,20 @@ def standing_in(world):
         return done
     everywhere(turns.run, run)
     everywhere(turns.run_there, run)
+    everywhere(outside.which, lambda *names: None)
 
 
 def moved(home, world=None):
     """All that the program writes for itself goes into that folder: its data, previews, settings and permissions. world: what is installed beside the server is only there if this one has it"""
     places = {HOME / "aurora_mcp" / "agent_data": home / "data", HOME / "previews": home / "previews", HOME / "workspace": home / "workspace", HOME / "settings.txt": home / "settings.txt",
               HOME / "permissions.txt": home / "permissions.txt", aurora_mcp.DATA: home / "data", shelf.bench.data: home / "data", allowed.WORKSPACE: home / "workspace"}  # the last three lie elsewhere where tests run
-    places |= {HOME / name: home / name for name in ("upscaler", "submodules")} if world else {}
-    for folder in (one for folders, _ in (world.programs.values() if world else ()) for one in folders):
-        (home / folder).mkdir(parents=True)
+    places |= {HOME / name: home / name for name in ("upscaler", "submodules", "nwntilemaker")} if world else {}
+    for name in (one for those, _ in (world.programs.values() if world else ()) for one in those):
+        if "/" in name:
+            (home / name).mkdir(parents=True)
+        else:  # no .exe: a virus scanner opens each new one
+            for file in (home / "programs" / name, home / "programs" / f"{name}.cmd"):
+                file.touch(0o755)
     for name, data in (world.beside if world else {}).items():
         (home / name).parent.mkdir(parents=True, exist_ok=True)
         (home / name).write_bytes(data)
@@ -517,11 +524,11 @@ def opened(world=None, module=None, looks_first=False):
     is new is only shown, until yes()"""
     with tempfile.TemporaryDirectory(prefix="paper_", ignore_cleanup_errors=True) as folder, as_before():
         home = Path(folder).resolve()
-        for name in ("hak", "tlk", "modules", "data", "game"):
+        for name in ("hak", "tlk", "modules", "data", "game", "programs"):
             (home / name).mkdir()
         for name in ("NWN_USER_DIRECTORY", "NWN_CODEPAGE", "AURORA_TRIAL_HAK"):  # the last gives the user's hak another name: nothing of the user's is here
             os.environ.pop(name, None)
-        os.environ.update(NWN_HOME=str(home), NWN_LANGUAGE="en", AURORA_PREVIEW="address" if looks_first else "off", **({"NWN_ROOT": str(home / "game")} if world else {}))
+        os.environ.update(NWN_HOME=str(home), NWN_LANGUAGE="en", AURORA_PREVIEW="address" if looks_first else "off", **({"NWN_ROOT": str(home / "game"), "PATH": str(home / "programs")} if world else {}))
         forget()
         moved(home, world)
         files = world.files if world else None

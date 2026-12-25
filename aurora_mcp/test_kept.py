@@ -28,6 +28,7 @@ import kept
 import modeltext
 import module_check
 import online
+import outside
 import palette
 import paper
 import reference
@@ -35,6 +36,7 @@ import rehearsal
 import scenes
 import shelf
 import terrain
+import test_smallgame
 import turns
 import whole
 from module_check import packed
@@ -251,6 +253,15 @@ class OnPaper(unittest.TestCase):
                 turns.run(["node", "x"], "tile maker")
         self.assertIs(turns.run, real)
 
+    def test_no_program_of_this_computer_is_found(self):
+        """Whether Node.js is installed here changes nothing: it is there if the made-up game says so, and only as a name"""
+        with paper.opened(test_smallgame.world()) as module:
+            self.assertEqual(Path(shutil.which("node")).parent, module.home / "programs")
+            self.assertIsNone(outside.which("node", "nodejs"))
+        with paper.opened(paper.World()):
+            self.assertIsNone(shutil.which("node"))
+        self.assertNotIn("paper_", os.environ["PATH"])
+
     def test_nothing_goes_to_the_users_folders_or_online(self):
         own = [paper.HOME / name for name in ("aurora_mcp/agent_data", "previews", "workspace", "settings.txt", "permissions.txt")]
         with paper.opened(world()) as module:
@@ -314,6 +325,13 @@ class Digests(unittest.TestCase):
         self.assertNotEqual(signed, print_)
         self.assertEqual(self.told("chest.utp", signed, before={"chest.utp": print_}), [])  # our line alone is no change
         self.assertRegex(self.told("chest.utp", b"UTP V3.2 broken")[0], r"^chest\.utp: 15 bytes, [0-9a-f]{8}, can't be read \(\w+\)$")
+
+    def test_the_palette_of_a_tileset_tells_what_one_can_build(self):
+        """A building that is hidden is gone from there and nowhere else. The palettes of blueprints tell nothing: those are told themselves"""
+        entry, folder = lambda **more: gff.Struct(0, RESREF=gff.ResRef("a"), **more), lambda name, *its: gff.Struct(0, NAME=gff.CExoString(name), LIST=gff.List([*its]))
+        rows = packed(gff.Struct(0xFFFFFFFF, MAIN=gff.List([folder("Features", entry(NAME=gff.CExoString("Hut")), entry(STRREF=gff.Dword(63344)), folder("Old", entry(NAME=gff.CExoString("Barn")))), folder("Groups")])), FileMagic(b"ITP "))
+        self.assertEqual(self.told("tkeeppalstd.itp", rows), ["tkeeppalstd.itp", "  Features: Hut, 1 of the game", "  Features > Old: Barn"])
+        self.assertEqual((self.told("creaturepalstd.itp", rows), self.told("placeablepalcus.itp", rows)), ([], []))
 
     def test_how_something_stands_is_told_in_words(self):
         told = lambda look: digests.Teller().struct("chest", {"Useable": gff.Byte(1), "VisTransformList": look})

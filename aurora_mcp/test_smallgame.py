@@ -9,13 +9,15 @@ import json
 import math
 import random
 import re
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: F401  must come before nwn.environ is used
-from nwn import gff
+from nwn import erf, gff
 from nwn.types import FileMagic
 from PIL import Image
 
@@ -23,10 +25,12 @@ import furniture
 import gamemodels
 import gamesounds
 import gear
+import glb
 import hakbox
 import modelbox
 import modeltext
 import moves
+import outside
 import paintbox
 import paper
 import skeletons
@@ -73,8 +77,8 @@ def mesh(name, faces, picture, on="keep", at=(0, 0, 0)):
                       *(f"    {3 * n} {3 * n + 1} {3 * n + 2} 1 {3 * n} {3 * n + 1} {3 * n + 2} 1" for n in range(len(faces))), "endnode"])
 
 
-def model(name, *parts):
-    return "\n".join([f"newmodel {name}", f"setsupermodel {name} NULL", "classification TILE", "setanimationscale 1", f"beginmodelgeom {name}", "node dummy keep", "  parent NULL", "endnode", *parts, f"endmodelgeom {name}", f"donemodel {name}", ""]).encode()
+def model(name, *parts, root="keep"):
+    return "\n".join([f"newmodel {name}", f"setsupermodel {name} NULL", "classification TILE", "setanimationscale 1", f"beginmodelgeom {name}", f"node dummy {root}", "  parent NULL", "endnode", *parts, f"endmodelgeom {name}", f"donemodel {name}", ""]).encode()
 
 
 def square(a, b, c, d):
@@ -87,33 +91,49 @@ def box(wide, deep, high, low=0.0):
     return [*square(*((*one, z) for one in ring)), *(face for a, b in zip(ring, ring[1:] + ring[:1]) for face in square((*a, low), (*b, low), (*b, z), (*a, z)))]
 
 
+def listed(code, name, terrains, crossers, every, inside=1):
+    """{name: bytes} of a tileset's list and of its palette. every: as tiles() gives them, the model of each is CODE_NUMBER"""
+    text = [f"[GENERAL]\nName={code.upper()}\nInterior={inside}\nDefault={terrains[0]}\nBorder={terrains[0]}\nFloor=Floor\nUnlocalizedName={name}\nHasHeightTransition=0\nTransition=5",
+            f"[TERRAIN TYPES]\nCount={len(terrains)}", *(f"[TERRAIN{n}]\nName={one}" for n, one in enumerate(terrains)), f"[CROSSER TYPES]\nCount={len(crossers)}", *(f"[CROSSER{n}]\nName={one}" for n, one in enumerate(crossers)),
+            "[PRIMARY RULES]\nCount=0", f"[TILES]\nCount={len(every)}"]
+    for n, (corners, edges, doors, _) in enumerate(every):
+        text += [f"[TILE{n}]\nModel={code}_{n}\nDoors={len(doors)}", *(f"{corner}={what}\n{corner}Height=0" for corner, what in zip(CORNERS, corners)), *(f"{side}={what}" for side, what in zip(SIDES, edges)),
+                 *(f"[TILE{n}DOOR{k}]\nType=0\nX={x}\nY={y}\nZ=0\nOrientation=0" for k, (x, y) in enumerate(doors))]
+    groups = [(one, n) for n, (*_, one) in enumerate(every) if one]
+    text += [f"[GROUPS]\nCount={len(groups)}", *(f"[GROUP{k}]\nName={one}\nRows=1\nColumns=1\nTile0={n}" for k, (one, n) in enumerate(groups))]
+    folder = lambda number, title, its: gff.Struct(0, NAME=gff.CExoString(title), ID=gff.Byte(number), LIST=gff.List([gff.Struct(0, NAME=gff.CExoString(said), RESREF=gff.ResRef(one)) for one, said in its]))
+    shelves = [folder(1, "Features", [(f"{code}_{n}", one) for one, n in groups]), folder(2, "Groups", []), folder(3, "Terrain", [(one.lower(), one) for one in (*terrains, *crossers)])]
+    return {f"{code}.set": "\n".join(text).encode(), f"{code}palstd.itp": packed(gff.Struct(0xFFFFFFFF, MAIN=gff.List(shelves)), FileMagic(b"ITP "))}
+
+
+def squares(some, z):
+    """Triangles of these of its 10 x 10 squares"""
+    return [face for x, y in sorted(some) for face in square((x - 5, y - 5, z), (x - 4, y - 5, z), (x - 4, y - 4, z), (x - 5, y - 4, z))]
+
+
+def walked(name, free, rest):
+    """Its walk map: on the squares that are free one can walk, on the rest not"""
+    spots, faces = [], []
+    for some, kind in ((free, 0), (rest, 1)):
+        for x, y in sorted(some):
+            faces += [f"  {len(spots)} {len(spots) + 1} {len(spots) + 2} 1 0 0 0 {kind}", f"  {len(spots)} {len(spots) + 2} {len(spots) + 3} 1 0 0 0 {kind}"]
+            spots += [(x - 5, y - 5), (x - 4, y - 5), (x - 4, y - 4), (x - 5, y - 4)]
+    return "\n".join([f"beginwalkmeshgeom {name}", "node aabb walk", f"  parent {name}", "  position 0 0 0", "  orientation 0 0 0 0", f"  verts {len(spots)}", *(f"  {x} {y} 0" for x, y in spots),
+                      f"  faces {len(faces)}", *faces, "endnode", f"endwalkmeshgeom {name}", ""]).encode()
+
+
 def tileset():
     """{name: bytes} of the tileset tkeep: its list, and each tile as it is seen and as one walks on it"""
     every, files = tiles(), {}
-    text = ["[GENERAL]\nName=TKEEP\nInterior=1\nDefault=Wall\nBorder=Wall\nFloor=Floor\nUnlocalizedName=Keep\nHasHeightTransition=0\nTransition=5", "[TERRAIN TYPES]\nCount=3", *(f"[TERRAIN{n}]\nName={name}" for n, name in enumerate(("Wall", "Floor", "Water"))),
-            "[CROSSER TYPES]\nCount=1\n[CROSSER0]\nName=Corridor", "[PRIMARY RULES]\nCount=0", f"[TILES]\nCount={len(every)}"]
-    groups = [(name, n) for n, (*_, name) in enumerate(every) if name]
-    for n, (corners, edges, doors, _) in enumerate(every):
-        text += [f"[TILE{n}]\nModel=tkeep_{n}\nDoors={len(doors)}", *(f"{corner}={what}\n{corner}Height=0" for corner, what in zip(CORNERS, corners)), *(f"{side}={what}" for side, what in zip(SIDES, edges)),
-                 *(f"[TILE{n}DOOR{k}]\nType=0\nX={x}\nY={y}\nZ=0\nOrientation=0" for k, (x, y) in enumerate(doors))]
+    for n, (corners, edges, _, _) in enumerate(every):
         free = ground(corners, edges)
         wet = {(x + a, y + b) for what, (x, y) in zip(corners, QUARTERS) if what == "Water" for a in range(5) for b in range(5)} - free
-        floor = lambda some, z: [face for x, y in sorted(some) for face in square((x - 5, y - 5, z), (x - 4, y - 5, z), (x - 4, y - 4, z), (x - 5, y - 4, z))]
         walls = [face for x, y in sorted(free | wet) for dx, dy, a, b in ((1, 0, (1, 0), (1, 1)), (-1, 0, (0, 1), (0, 0)), (0, 1, (1, 1), (0, 1)), (0, -1, (0, 0), (1, 0))) if 0 <= x + dx < 10 and 0 <= y + dy < 10 and (x + dx, y + dy) not in free | wet
                  for face in square((x + a[0] - 5, y + a[1] - 5, 0), (x + b[0] - 5, y + b[1] - 5, 0), (x + b[0] - 5, y + b[1] - 5, HIGH), (x + a[0] - 5, y + a[1] - 5, HIGH))]
         rock = {(x, y) for x in range(10) for y in range(10)} - free - wet
-        files[f"tkeep_{n}.mdl"] = model(f"tkeep_{n}", *(mesh(part, faces, picture) for part, faces, picture in (("floor", floor(free, 0), "keep_floor"), ("water", floor(wet, -0.2), "keep_water"), ("walls", walls, "keep_wall"), ("rock", floor(rock, HIGH), "keep_black")) if faces))
-        spots, faces = [], []
-        for some, kind in ((free, 0), (wet | rock, 1)):
-            for x, y in sorted(some):
-                faces += [f"  {len(spots)} {len(spots) + 1} {len(spots) + 2} 1 0 0 0 {kind}", f"  {len(spots)} {len(spots) + 2} {len(spots) + 3} 1 0 0 0 {kind}"]
-                spots += [(x - 5, y - 5), (x - 4, y - 5), (x - 4, y - 4), (x - 5, y - 4)]
-        files[f"tkeep_{n}.wok"] = "\n".join([f"beginwalkmeshgeom tkeep_{n}", "node aabb walk", f"  parent tkeep_{n}", "  position 0 0 0", "  orientation 0 0 0 0", f"  verts {len(spots)}", *(f"  {x} {y} 0" for x, y in spots),
-                                              f"  faces {len(faces)}", *faces, "endnode", f"endwalkmeshgeom tkeep_{n}", ""]).encode()
-    text += [f"[GROUPS]\nCount={len(groups)}", *(f"[GROUP{k}]\nName={name}\nRows=1\nColumns=1\nTile0={n}" for k, (name, n) in enumerate(groups))]
-    folder = lambda code, name, its: gff.Struct(0, NAME=gff.CExoString(name), ID=gff.Byte(code), LIST=gff.List([gff.Struct(0, NAME=gff.CExoString(said), RESREF=gff.ResRef(one)) for one, said in its]))
-    shelves = [folder(1, "Features", [(f"tkeep_{n}", name) for name, n in groups]), folder(2, "Groups", []), folder(3, "Terrain", [(name.lower(), name) for name in ("Wall", "Floor", "Water", "Corridor")])]
-    return files | {"tkeep.set": "\n".join(text).encode(), "tkeeppalstd.itp": packed(gff.Struct(0xFFFFFFFF, MAIN=gff.List(shelves)), FileMagic(b"ITP "))}
+        files[f"tkeep_{n}.mdl"] = model(f"tkeep_{n}", *(mesh(part, faces, picture) for part, faces, picture in (("floor", squares(free, 0), "keep_floor"), ("water", squares(wet, -0.2), "keep_water"), ("walls", walls, "keep_wall"), ("rock", squares(rock, HIGH), "keep_black")) if faces))
+        files[f"tkeep_{n}.wok"] = walked(f"tkeep_{n}", free, wet | rock)
+    return files | listed("tkeep", "Keep", ("Wall", "Floor", "Water"), ("Corridor",), every)
 
 
 # ---- its furniture --------------------------------------------------------------------------------
@@ -423,11 +443,55 @@ def upscaled(command):
     return "\n".join(json.dumps({"done": new, "share": 1}) for _, new in job["pictures"])
 
 
+def laid(command):
+    """Stands in for nwntilemaker/tools/tileforge.js: a tile of open ground, and one for each building of the design, a box as large as its model with a door in its front"""
+    program, doing, what = outside.seen(command[1]), command[2], command[3]
+    if doing == "save":
+        asked = json.loads(outside.seen(what).read_text("utf-8"))
+        if not asked["design"].get("name"):
+            raise ValueError("A new tileset needs a name.")  # so says the real one
+        hak = re.sub(r"\W+", "_", asked["design"]["name"].lower())
+        folder = program.parents[1] / "tilesets" / f"ztf01_{hak}"
+        (folder / "art").mkdir(parents=True)
+        for name, source in asked["files"].items():
+            shutil.copyfile(outside.seen(source), folder / name)
+        (folder / "tileset.json").write_text(json.dumps(asked["design"]), "utf-8")
+        return json.dumps({"id": folder.name, "prefix": "ztf01", "hak": hak})
+    folder, = (program.parents[1] / "tilesets").glob(f"{what}_*")
+    if doing == "build":
+        every, files = [(("Floor",) * 4, ("",) * 4, (), "")], {"ztf01_floor.tga": picture((204, 160, 104), 32, 5), "ztf01_wall.tga": picture((150, 130, 110), 32, 6)}
+        for number, one in enumerate([None, *json.loads((folder / "tileset.json").read_text("utf-8"))["features"]]):
+            name, walls, stands = f"ztf01_{number}", [], set()
+            if one:
+                low, high = glb.box(glb.read(folder / one["parts"][0]["file"]))
+                walls, stands = box(high[0] - low[0], high[1] - low[1], high[2]), {(x, y) for x in range(10) for y in range(10) if low[0] <= x - 4.5 <= high[0] and low[1] <= y - 4.5 <= high[1]}
+                every.append((*every[0][:2], ((0, low[1]),), one["name"]))
+            files[f"{name}.mdl"] = b"# Made by nwntilemaker\n" + model(name, *(mesh(f"{name}_{part}", faces, f"ztf01_{part}", name) for part, faces in (("floor", squares({(x, y) for x in range(10) for y in range(10)}, 0)), ("wall", walls)) if faces), root=name)
+            files[f"{name}.wok"] = walked(name, {(x, y) for x in range(10) for y in range(10)} - stands, stands)
+        (program.parents[1] / "export").mkdir(exist_ok=True)
+        with (program.parents[1] / "export" / f"{folder.name.removeprefix('ztf01_')}.hak").open("wb") as handle, erf.Writer(handle, FileMagic(b"HAK ")) as out:
+            for name, data in sorted((files | listed("ztf01", "Red Desert", ("Floor",), (), every, 0)).items()):
+                out.add_file_data(name, data)
+        (folder / "out").mkdir()
+        for view, color in (("feature01a", (150, 130, 110)), ("demo_layout", (204, 160, 104))):
+            Image.new("RGB", (320, 200), color).save(folder / "out" / f"preview_{view}.jpg", "JPEG")
+    return f"ok   {folder.name} (1 checks)"
+
+
+def tower():
+    """What somebody modeled in Blender, for the tile maker: a .glb of a plain tower with a color and no picture"""
+    corners = [spot for face in box(4, 4, 8) for spot in face]
+    faces = [(n, n + 1, n + 2) for n in range(0, len(corners), 3)]
+    with tempfile.TemporaryDirectory() as folder:
+        glb.write(path := Path(folder) / "tower.glb", [glb.Part(glb.Material("tower_stone", (0.6, 0.5, 0.4, 1), None, False), corners, modelbox.normals_of(corners, faces), [(x / 2 + y / 2, z / 2) for x, y, z in corners], faces, "tower")])
+        return path.read_bytes()
+
+
 @functools.cache
 def world():
     """All of it, for paper.opened"""
-    return paper.World(tileset() | pieces() | pictures() | tables() | paper.prints("door", {"nw_door_normal": "Door"}) | arms() | sounds() | functions() | people() | beast(), VOICES, programs={"texture upscaler": (("upscaler/model", "upscaler/packages"), upscaled)},
-                       beside={"submodules/NWNEEGameData/nwscript/game/keep_chair.nss": CHAIR.encode()})
+    return paper.World(tileset() | pieces() | pictures() | tables() | paper.prints("door", {"nw_door_normal": "Door"}) | arms() | sounds() | functions() | people() | beast(), VOICES, programs={"texture upscaler": (("upscaler/model", "upscaler/packages"), upscaled), "tile maker": (("node", "nwntilemaker/node_modules/zod"), laid)},
+                       beside={"submodules/NWNEEGameData/nwscript/game/keep_chair.nss": CHAIR.encode(), "workspace/tower.glb": tower()})
 
 
 def with_castles():

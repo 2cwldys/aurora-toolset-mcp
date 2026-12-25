@@ -1,0 +1,124 @@
+# A keep with a blue floor, made out of the game's, with a boat house set into its shore, and a landing in it where that stands
+world: test_smallgame.world
+call: describe_tileset(tileset="tkeep")
+call: study_places(tileset="tkeep")
+call: study_places(tileset="tkeep", place="Water beside Floor")
+call: change_tileset(base="tkeep", hak="my_things", code="bkeep", title="Blue Keep", pictures={"keep_floor": [0.7, 0.85, 1.3]}, hide=["Storage Room 1"])
+call: build_into(base="Blue Keep", hak="my_things", name="Boat House", place="Water beside Floor", model="plc_bookshelf", turn=180)
+call: add_haks(haks=["my_things"], on_top=True)
+call: new_area(name="Landing", tileset="bkeep", width=6, height=6, rooms="an empty hall with a pool of water")
+call: where_fits(area="Landing", what="Boat House")
+call: place(area="Landing", things=[{"kind": "building", "what": "Boat House", "x": 3, "y": 0, "turns": 0}])
+also: shown first, and made after a yes
+shows: life jobs.FINISHES, rooms shelf.PLANNERS, tilesets build_into, tilesets change_tileset, tilesets study_places, tilesets tilebook.ABOUT
+accepted: after update 231, 2026-12-25, c5658043: the first one
+---
+said 1
+  - tkeep: Keep, indoors. Wall, Floor, Water. 3 buildings and features.
+  - A new area is Wall everywhere.
+  - Can lie side by side: Wall and Floor; Wall and Water; Floor and Water.
+  - Flat: the ground can't be raised or lowered.
+  - Corridor (a path): on Wall, where Floor and Wall; Floor and Wall and Water; Wall and Water meet, with T-junctions, bends, crossroads, can end anywhere.
+  - Sizes are in tiles, wide x deep; (4x) is how often the game's makers used it. where_fits finds the places, place builds. describe_tileset with pictures shows them from above.
+  - Features > Exit 1: 1x1, 1 door, stands on Corridor at its north
+  - Features > Stairs Down 1: 1x1, 1 door, stands on Corridor at its north
+  - Features > Storage Room 1: 1x1, stands on Corridor at its north
+  - Pictures of the ground, for change_tileset: Floor keep_floor, Water keep_water
+said 2
+  - Keep (tkeep): kinds of places, with a tile of each:
+  - Wall beside Floor (14); Wall beside Floor corner (24); Wall beside Floor inner corner (6); Wall beside Floor inner corner, Corridor bend (9); Wall beside Floor inner corner, Corridor end (7); Wall beside Floor, Corridor end (15); Wall beside Water (20); Wall beside Water corner (32); Wall beside Water inner corner (10); Wall beside Water inner corner, Corridor bend (13); Wall beside Water inner corner, Corridor end (11); Water beside Floor (35); Water beside Floor corner (34); Water beside Floor inner corner (37); only Wall (0); only Wall, Corridor (3); only Wall, Corridor bend (2); only Wall, Corridor crossing (5); only Wall, Corridor end (1); only Wall, Corridor fork (4); only Water (38); open Floor (33)
+  picture: 1260 x 904
+    | #494544 #726559 #484445 #554e4b
+    | #263d5c #2b5588 #303e54 #4b586a
+    | #5b6069 #24344d #484445 #414043
+    | #544f4c #2f4b6f #57504b #20242f
+said 3
+  - Water beside Floor in Keep, tile 35.
+  - The place is 10 m wide (x -5 to 5) and 10 m deep (y -5 to 5). The front is y -5, z is up.
+  - Its ground, from left to right:
+  - x -4.5: front 0.00 m high, back 0.00, no steep face
+  - x -2.5: front 0.00 m high, back 0.00, no steep face
+  - x 0: front 0.00 m high, back 0.00, no steep face
+  - x 2.5: front 0.00 m high, back 0.00, no steep face
+  - x 4.5: front 0.00 m high, back 0.00, no steep face
+  - People can walk on 50% of it.
+  - Its pictures, to use as names of materials: game:keep_floor (50 m2), game:keep_water (50 m2)
+  - Written: HOME/data/for_blender/tkeep_place_35.glb. In Blender: file import, then model around it, and leave its objects place_... as they are.
+  picture: 1738 x 430
+    | #292d36 #282d37 #292d36 #674c67
+    | #2f435d #354b68 #2b3443 #674c67
+    | #4b494a #535254 #36373b #678f58
+    | #292d36 #292d36 #292d36 #689058
+said 4
+  - Made HOME/hak/my_things.hak with tileset bkeep, Blue Keep: 42 tiles, 2 buildings.
+  - New look: keep_floor.tga. Every tileset of the module that uses these pictures gets it
+  - Features > Storage Room 1 is no longer in the palette
+  - The module doesn't use it yet: add_haks(['my_things']). With on_top=True it wins over the haks the module has.
+said 5
+  - Changed HOME/hak/my_things.hak, tileset bkeep.
+  - Boat House stands in Water beside Floor of Blue Keep, 10 triangles. Its front looks south with turns 2 in place, east with 3, north with 0, west with 1.
+  - Repaired: keep_wood: the picture was drawn out of shape on 23% of the surface, and is now, 2 m for one repeat.
+  - The module doesn't use it yet: add_haks(['my_things']). With on_top=True it wins over the haks the module has.
+  picture: 1738 x 430
+    | #292d36 #282d37 #292d36 #674c67
+    | #2f3f57 #324765 #2d2e34 #674c66
+    | #3c4354 #414a60 #343b4a #4e8269
+    | #292d36 #292d37 #292d36 #4f856a
+said 6
+  - Added and saved: my_things
+said 7
+  - Made and saved: landing (Landing), Blue Keep, 6 x 6 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 5, y 45, to 2
+  - 2: Floor, about 5 x 4 tiles, middle at x 35, y 20, to 1
+  - Water: 2 corners
+  - Exit 1 at tile (0, 4), turned 3x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Landing at 5.0, 45.0, looking east
+  - 1 door in Landing leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (1.0, 45.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 8
+  - Features > Boat House, 1 wide and 1 deep. It fits at (x, y, turns): (3, 0, 0)
+said 9
+  - OK: Boat House at tile (3, 0)
+module
+  au_barred.nss: as in libraries/life/scripts
+  landing.are: "Landing", tileset bkeep, 6 x 6 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Boat House: at 3 0, turned 0
+      Exit 1: at 0 4, turned 3
+    tiles, north on top: number/turns^height
+      | 0/2 0/3 0/3 0/2 0/0 0/0
+      | 39/3 2/2 0/0 0/0 0/3 0/2
+      | 0/3 8/1 14/0 14/0 14/0 6/0
+      | 0/3 14/1 33/0 33/3 33/2 14/3
+      | 0/3 14/1 33/3 33/2 33/1 14/3
+      | 0/0 6/2 25/1 42/0 29/2 6/3
+    lights: a is 4 14 3 3
+  landing.git
+    door nw_door_normal: at 1.0 45.0, 270°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+  module.ifo: Mod_Entry_Area landing, Mod_Entry_Dir_X 1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 5.00, Mod_Entry_Y 45.00
+    Mod_HakList: my_things
+hak my_things
+  bkeep.set: 43 tiles, inside, step 5.00
+    terrains: Floor, Wall, Water
+    crossers: Corridor
+    buildings: Exit 1 1 x 1, Stairs Down 1 1 x 1, Storage Room 1 1 x 1, Boat House 1 x 1
+  bkeeppalstd.itp
+    Features: Boat House, Exit 1, Stairs Down 1
+    Terrain: Corridor, Floor, Wall, Water
+  keep_floor.tga: 64 x 64
+    | #5d5d77 #5b6276 #5d5f6f #5c5f74
+    | #5b5c76 #5b6075 #595c79 #5a5d76
+    | #5a5e75 #585b76 #5c5c75 #5a5d75
+    | #5c5e79 #5b5e76 #5c5e72 #59607c
+  mixbkeep_b001.tga: 32 x 32
+    | #465032 #465032 #465032 #465032
+    | #465032 #464f31 #464f31 #465032
+    | #465032 #464f31 #464e31 #465032
+    | #465032 #465032 #465032 #465032
+  xbkeep_b001.mdl: 210 triangles, 10.00 x 10.00 x 2.40 m
+    pictures: keep_floor 100 triangles, keep_water 100 triangles, keep_wood 10 triangles
+    besides: 1 walk maps
+  xbkeep_b001.wok: 246 triangles, 10.00 x 10.00 x 0.00 m, ground 0 139 triangles, ground 1 102 triangles, ground 7 5 triangles
