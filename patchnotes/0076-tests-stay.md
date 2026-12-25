@@ -22,3 +22,5 @@ The more the tool can do, the more a new thing could break an old one. The tests
 ## Commits in it
 
 - Tests stay: a push is refused if something that was tested loses its test, or if code changes without one
+- A later commit can say why an earlier one has no test, and two more causes of a red workflow are known
+- A test never waits in the line for heavy work
