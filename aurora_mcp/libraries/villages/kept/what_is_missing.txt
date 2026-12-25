@@ -3,6 +3,7 @@ world: test_hamlet.world
 call: new_area(name="Green", tileset="tgreen", width=8, height=8)
 call: place(area="Green", things=[{"kind": "building", "what": "House 7"}])
 call: review_area(area="Green", wish="a temple and two cottages around a well")
+also: shown first, and made after a yes
 shows: rooms shelf.PLANNERS, villages jobs.ALIKE, villages jobs.LACKS
 accepted: after update 115, 2026-12-25, 9dabe3ac: the first one
 ---

@@ -1,6 +1,7 @@
 # A race like the dwarves, from the sentence in docs/USING.md
 world: test_callings.world
 call: make_rule(what="a race of frost dwarves, +2 constitution, -2 charisma, resistant to cold, bluish skin")
+also: shown first, and made after a yes
 shows: rules make_rule
 accepted: after update 115, 2026-12-25, e05a80fa: the first one
 ---

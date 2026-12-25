@@ -15,7 +15,7 @@ whoever changes something, before each push, and once more on GitHub, also for p
 | **The tools themselves** | Something was built, but isn't in the saved module file | After every job, also after yours |
 
 <!-- counted: runtime\python.exe workflow_harness\tests_stay.py count --write -->
-On 2026-12-25, after update 115, there were **980 tests** that look at 4,057 things, and **13 kept results**.
+On 2026-12-25, after update 129, there were **1,091 tests** that look at 4,472 things, and **13 kept results**.
 <!-- /counted -->
 
 None of it is a good intention that somebody can forget: a push with something red in it is refused. Whoever does want another result says why, and the reason stays in the project for good.
@@ -39,6 +39,8 @@ FAIL: engine/six_houses is not what was kept
 ```
 
 - **They go the way an agent goes:** through the same tools, with all libraries on the shelf. A test that asks a library directly can be green while every agent gets an error.
+- **What you are shown is what you get.** Something new is only shown at first, and made after your yes. So some wishes are played both ways, at once and like that: before the yes nothing may be
+  there, and after it every file has to be the very same.
 - **Several libraries in one sentence** are worth the most: a tiefling with a tail, in armor made for her, who knows Fireball.
 - **Each thing that a library adds needs one that shows it.** That is found out, not promised: without the thing, the result has to be another one.
 - **The same words must give the same result.** One that depends on chance, on the time or on this computer is not accepted.
@@ -60,7 +62,7 @@ room instead of the kitchen. And somebody with a tail, whom no agent could make 
 | see whether all is as it was | `check`, or `check rules` for one library |
 | see both side by side, with pictures | `look rules/ice_burst` |
 | keep the new result, because it is wanted | `accept rules/ice_burst "the text of a spell names its school now"` |
-| keep the result of another wish | `new rules/ice_burst "A ball of blue fire as a spell" 'make_rule(what="Ice Burst: ...")'` |
+| keep the result of another wish | `new rules/ice_burst "A ball of blue fire as a spell" 'make_rule(what="Ice Burst: ...")' --shown-first`. The last word has it played both ways |
 | find out since when it is different | `check rules/ice_burst --at COMMIT` |
 
 They are files: `aurora_mcp/libraries/NAME/kept/` for a library, `aurora_mcp/kept/` for the engine, `aurora_mcp/kept/together/` for wishes that take several. Read a new one before you commit it: is

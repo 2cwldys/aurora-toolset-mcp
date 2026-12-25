@@ -88,6 +88,18 @@ class OnPaper(unittest.TestCase):
                 with self.assertRaisesRegex(ToolError, why):
                     ask(module, call)
 
+    def test_what_is_new_waits_for_a_yes(self):
+        """As for a user who looks at everything first"""
+        with paper.opened(world(), looks_first=True) as module:
+            before = dict(module.files())
+            self.assertEqual(module.yes(), [])
+            self.assertIn("SHOWN ONLY", ask(module, GREEN))
+            self.assertIn("Nothing of that is made yet", ask(module, 'area_map(area="Green")'))
+            self.assertEqual(module.files(), before)
+            self.assertIn("It is in on_paper.mod", "\n".join(map(str, module.yes())))
+            self.assertIn("green.are", module.files())
+            self.assertEqual(module.yes(), [])
+
     def test_nothing_of_it_stays(self):
         """Another game, another module, other folders: afterwards the program knows nothing of it, also after a fault"""
         givers = shelf.HOOKS["shelf.GIVERS"]
@@ -220,8 +232,8 @@ class Keeping(unittest.TestCase):
         kept.world_of.cache_clear()
         self.addCleanup(kept.world_of.cache_clear)
 
-    def new(self, name="lamps/meadow", calls=(GREEN, WELL), world="test_meadow_of_lamps.world"):
-        return kept.new(name, "A meadow with a well", calls, world, self.said.append)
+    def new(self, name="lamps/meadow", calls=(GREEN, WELL), world="test_meadow_of_lamps.world", **more):
+        return kept.new(name, "A meadow with a well", calls, world, self.said.append, **more)
 
     def check(self, *names, only=""):
         self.said.clear()
@@ -274,6 +286,42 @@ class Keeping(unittest.TestCase):
             kept.accept(["lamps/meadow"], "nothing is different", self.said.append, thorough=True)
         self.assertEqual(kept.read(case.path).shows, ("rooms shelf.PLANNERS",))
         self.assertIn("is as it was kept, and shows rooms shelf.PLANNERS", self.said[-1])
+
+    def test_what_is_shown_is_what_is_made(self):
+        """A case can be played both ways: at once, and only shown first and made after a yes. The files must be the same, and nothing is there before the yes"""
+        case = self.new(shown_first=True)
+        self.assertIn(f"\nalso: {kept.SHOWN_FIRST}\nshows: ", case.path.read_text("utf-8"))
+        self.assertEqual(kept.read(case.path), case)
+        self.assertTrue(self.check()[0])
+
+        def yes(module, real=paper.Module.yes):  # stands for a make_it that makes something else than was shown
+            return [*real(module), *module.call("place", area="Green", things=[{"kind": "placeable", "what": "Well", "x": 25, "y": 5}])]
+        for stands_for, words in ((yes, "module > green.git: placeable plc_well: at 25.0 5.0, 0° is new"), (lambda module: [], 'module: green.are: "Green"')):
+            with self.subTest(words), mock.patch.object(paper.Module, "yes", stands_for):
+                said = self.check()[1]
+                self.assertIn(f"{kept.SHOWN_FIRST}: {words}", said)
+                self.assertNotIn("\n  module", said)  # made at once it is as it was
+                with self.assertRaisesRegex(ValueError, "what was shown isn't what is made. That is a fault"):
+                    kept.accept(["lamps/meadow"], "it is like that now", self.said.append)
+                with self.assertRaisesRegex(ValueError, "what was shown isn't what is made. That is a fault"):
+                    self.new("lamps/other", shown_first=True)
+        with mock.patch.object(aurora_mcp, "shown_first", lambda *_: None):
+            self.assertIn(f"{kept.SHOWN_FIRST}: broke the promise: made before the user had said yes: ", self.check()[1])
+        with mock.patch.object(aurora_mcp, "shown_so_far", side_effect=aurora_mcp.ToolError("No picture of it")):
+            self.assertIn(f"{kept.SHOWN_FIRST}: refused 1: No picture of it", self.check()[1])
+        self.edit(case, f"also: {kept.SHOWN_FIRST}", "also: shown later")
+        with self.assertRaisesRegex(ValueError, "nobody knows what 'also: shown later' is"):
+            self.check()
+
+    def test_two_can_share_the_work(self):
+        for name in ("lamps/one", "lamps/two", "lamps/three"):
+            self.new(name)
+        found = []
+        for part in ((1, 2), (2, 2)):
+            self.said.clear()
+            self.assertTrue(kept.check((), "", self.said.append, part=part))
+            found.append([line.split()[-1] for line in self.said if line.startswith("  green")])
+        self.assertEqual(found, [["lamps/one", "lamps/two"], ["lamps/three"]])
 
     def test_a_result_that_was_changed_by_hand_is_red(self):
         case = self.new()

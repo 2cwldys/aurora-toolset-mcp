@@ -1,6 +1,7 @@
 # A feat that everybody can choose, from the sentence in docs/USING.md
 world: test_callings.world
 call: make_rule(what="Fire Breath: a feat, once per day a cone of fire, 4d6 fire damage")
+also: shown first, and made after a yes
 shows: rules make_rule
 accepted: after update 115, 2026-12-25, 9cf24f45: the first one
 ---

@@ -5,6 +5,7 @@ in a folder that is gone afterwards. For results that are kept (kept.py), for mo
         print(module.call("new_area", name="Green", tileset="Rural", rooms="three cottages around a well")[0])
         module.files()   what is in the module now: {name: bytes}
 
+Everything is made at once. With looks_first=True whatever is new is only shown, as for a user who looks at it before (rehearsal.py), and module.yes() makes it.
 The game's files are those of the installed game, or made-up ones, a World: then everything is the same on every computer, and GitHub has no game.
 While it is open, no tool can change a file elsewhere on this computer: it gets an Elsewhere for it, and WENT tells which one that was, also if the tool goes on.
 Not here is what only the toolset does: hit points and spells of a class, compiled scripts, and all that is set in its windows. Those tools say so. Engine."""
@@ -31,6 +32,7 @@ import newmodule
 import online
 import palette
 import plans
+import rehearsal
 import shelf
 import skills
 import terrain
@@ -99,6 +101,11 @@ class Module(plans.Still):
         """What a client gets for it: [texts and pictures]. A refusal comes as the error the client would get"""
         answer = aurora_mcp.mcp._tool_manager.get_tool(tool).fn(**aurora_mcp.called_so(tool, values))
         return list(answer) if isinstance(answer, (list, tuple)) else [answer]
+
+    def yes(self):
+        """The user's yes to all that is only shown so far -> what a client gets for it, or [] if nothing waits for a yes"""
+        one = aurora_mcp.open_wish()
+        return self.call("make_it", number=one.number, user_said="yes, make it") if one else []
 
     # ---- what tools ask the driver -------------------------------------------------------
     def front_area(self):
@@ -374,15 +381,16 @@ def moved(home):
 
 
 @contextlib.contextmanager
-def opened(world=None, module=None):
-    """-> a Module that is open in the server. world: a made-up game, or None for the installed one. module: the path of a .mod to begin with a copy of, else it is new and empty"""
+def opened(world=None, module=None, looks_first=False):
+    """-> a Module that is open in the server. world: a made-up game, or None for the installed one. module: the path of a .mod to begin with a copy of, else it is new and empty. looks_first: whatever
+    is new is only shown, until yes()"""
     with tempfile.TemporaryDirectory(prefix="paper_", ignore_cleanup_errors=True) as folder, as_before():
         home = Path(folder).resolve()
         for name in ("hak", "tlk", "modules", "data", "game"):
             (home / name).mkdir()
         for name in ("NWN_USER_DIRECTORY", "NWN_CODEPAGE", "AURORA_TRIAL_HAK"):  # the last gives the user's hak another name: nothing of the user's is here
             os.environ.pop(name, None)
-        os.environ.update(NWN_HOME=str(home), NWN_LANGUAGE="en", AURORA_PREVIEW="off", **({"NWN_ROOT": str(home / "game")} if world else {}))
+        os.environ.update(NWN_HOME=str(home), NWN_LANGUAGE="en", AURORA_PREVIEW="address" if looks_first else "off", **({"NWN_ROOT": str(home / "game")} if world else {}))
         forget()
         moved(home)
         files = world.files if world else None
@@ -395,7 +403,9 @@ def opened(world=None, module=None):
         if world and world.module:
             open_one.take(world.module)
             open_one.close()
-        aurora_mcp.jobs = lambda: Work(open_one)
+        staged = aurora_mcp.jobs  # while something is only shown, its own jobs do it
+        aurora_mcp.jobs = lambda: staged() if isinstance(aurora_mcp.session, rehearsal.OnStage) else Work(open_one)
+        aurora_mcp.looks_first = lambda: looks_first
         aurora_mcp.shown = lambda text, pause=0, near=False: [text]
         aurora_mcp.page.show = lambda scene, *given, **more: (None, "")
         aurora_mcp.scripts_made = scripts_made

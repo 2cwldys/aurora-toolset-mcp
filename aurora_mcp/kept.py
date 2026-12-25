@@ -4,9 +4,10 @@
     runtime\\python.exe aurora_mcp\\kept.py check [NAME ...]             makes them anew and compares. NAME: rules/ice_burst, or rules for all of that library, or engine for those of the engine
     runtime\\python.exe aurora_mcp\\kept.py look NAME                    both side by side, with pictures, in one page. It says where that lies, and opens nothing
     runtime\\python.exe aurora_mcp\\kept.py accept NAME ... "why"        from now on the new result is the right one. The reason stands in the file, so git shows it
-    runtime\\python.exe aurora_mcp\\kept.py new NAME "what it shows" CALL ... [--world WORLD]
+    runtime\\python.exe aurora_mcp\\kept.py new NAME "what it shows" CALL ... [--world WORLD] [--shown-first]
 
     --without-game, --with-game     only those that need no installed game, or only the others
+    --part 1/2                      only every second one, beginning with the first: so two can share the work
     --at COMMIT                     check with the code of that commit: since when is it so? Only the code is the old one, the case and what measures are today's
     --thorough                      check: whether each still shows what it says, too. accept: finds that out anew. It takes minutes
 
@@ -15,14 +16,16 @@ A case is a file: aurora_mcp/libraries/LIBRARY/kept/NAME.txt, aurora_mcp/kept/NA
     # A ball of blue fire as a spell of wizards
     world: test_spellbook.world
     call: make_rule(what="Ice Burst: a ball of blue fire, wizard 3, 5d6 cold damage")
+    also: shown first, and made after a yes
     shows: rules make_rule
     accepted: after update 76, 2026-12-25, 1a2b3c4d: the first one
     ---
     the digest
 
 world: a function without arguments in a test file of the library that makes up a small game (paper.World), or "none" if nothing of a game is needed: these run everywhere, on GitHub, too. Or
-"installed" for the real game: those run where it is, and are named as left out elsewhere. call: a tool as a client calls it, one line for each, never the library's own functions. shows is found out,
-not written: the tools and hooks of libraries without which the result would be another one. Each thing that a library adds needs a case that shows it (lacks).
+"installed" for the real game: those run where it is, and are named as left out elsewhere. call: a tool as a client calls it, one line for each, never the library's own functions. All of it is made at
+once. also: with that line it is played a second time, the way of a user who looks first (rehearsal.py): nothing may be made before the yes, and then the very same. shows is found out, not written:
+the tools and hooks of libraries without which the result would be another one. Each thing that a library adds needs a case that shows it (lacks).
 All of it happens on paper (paper.py): no toolset runs, and a tool that wants to change any file but those of its module makes the case red. Nothing of the game may stand in a digest but names and
 numbers. Engine: it knows no library."""
 import argparse
@@ -56,6 +59,7 @@ INSTALLED, NONE = "installed", "none"
 MEASURE = ("kept.py", "paper.py", "digests.py")  # what makes and compares a result
 SAME = {"true": True, "false": False, "null": None}  # as clients write them
 MOST = 24  # differences of one case that are told
+SHOWN_FIRST = "shown first, and made after a yes"
 BROKE = "broke"  # so begins what is no result, but a fault of the program
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -66,6 +70,7 @@ class Case(NamedTuple):
     words: str       # what it shows, for people
     world: str
     calls: tuple
+    also: tuple      # (SHOWN_FIRST,): it is made that way, too, and must be the same
     shows: tuple     # the parts of libraries that it would miss: "rules make_rule", "villages jobs.MORE"
     accepted: tuple  # why its result is the right one, the newest last
     digest: str
@@ -86,21 +91,21 @@ def read(path):
     path = Path(path)
     library = next((name for name, folder in APART.items() if folder == path.parent), path.parent.parent.name)
     head, _, digest = path.read_text("utf-8").partition("\n---\n")
-    words, told = [], {"world": [], "call": [], "shows": [], "accepted": []}
+    words, told = [], {"world": [], "call": [], "also": [], "shows": [], "accepted": []}
     for row in head.splitlines():
         if row.startswith("#"):
             words.append(row[1:].strip())
-        elif found := re.match(r"(world|call|shows|accepted): *(.+)", row):
+        elif (found := re.match(r"(world|call|also|shows|accepted): *(.+)", row)) and (found[1] != "also" or found[2].strip() == SHOWN_FIRST):
             told[found[1]].append(found[2].strip())
         elif row.strip():
-            raise ValueError(f"{path.name}: nobody knows what {row!r} is. Before the line --- stand # words, world:, call:, shows: and accepted:")
+            raise ValueError(f"{path.name}: nobody knows what {row!r} is. Before the line --- stand # words, world:, call:, also: {SHOWN_FIRST}, shows: and accepted:")
     if not told["call"] or len(told["world"]) != 1:
         raise ValueError(f"{path.name}: it needs one line world: and at least one line call:")
-    return Case(f"{library}/{path.stem}", path, " ".join(words), told["world"][0], tuple(told["call"]), tuple(one for row in told["shows"] for one in row.split(", ")), tuple(told["accepted"]), digest.strip("\n"))
+    return Case(f"{library}/{path.stem}", path, " ".join(words), told["world"][0], tuple(told["call"]), tuple(told["also"][:1]), tuple(one for row in told["shows"] for one in row.split(", ")), tuple(told["accepted"]), digest.strip("\n"))
 
 
 def written(case):
-    rows = [f"# {case.words}", f"world: {case.world}", *(f"call: {one}" for one in case.calls), *([f"shows: {', '.join(case.shows)}"] if case.shows else []), *(f"accepted: {one}" for one in case.accepted), "---", case.digest, ""]
+    rows = [f"# {case.words}", f"world: {case.world}", *(f"call: {one}" for one in case.calls), *(f"also: {one}" for one in case.also), *([f"shows: {', '.join(case.shows)}"] if case.shows else []), *(f"accepted: {one}" for one in case.accepted), "---", case.digest, ""]
     case.path.parent.mkdir(parents=True, exist_ok=True)
     case.path.write_text("\n".join(rows), "utf-8", newline="\n")
 
@@ -217,8 +222,8 @@ def tidy(text, home):
     return re.sub(r"\b(?:HOME|PROJECT|GAME)[\\/][^\s\"'<>|]*", lambda found: re.sub(r"\\+", "/", found[0]), text)
 
 
-def made(case, look=False, without=None):
-    """What it becomes with today's code. look: with pictures. without: the name of a part of a library that isn't there this time"""
+def made(case, look=False, without=None, shown_first=False):
+    """What it becomes with today's code. look: with pictures. without: the name of a part of a library that isn't there this time. shown_first: all of it is only shown, and then made after a yes"""
     import allowed
     import content
     import digests
@@ -227,26 +232,35 @@ def made(case, look=False, without=None):
     from PIL import Image
     world, out, seen = world_of(case.name.split("/")[0], case.world), [], []
     refusals, faults = (ToolError, ValueError, RuntimeError, OSError), (UnicodeError, allowed.OnlyATrial)
-    with paper.opened(world) as module:
+
+    def answered(step, tool, do):
+        """Notes what a client gets for one call"""
+        try:
+            answer, how = do(), "said"
+        except ToolError as err:  # that it isn't done, and why, is a result, too. A fault of the program is none
+            meant_so = err.__cause__ is None or isinstance(err.__cause__, refusals) and not isinstance(err.__cause__, faults)
+            answer, how = [str(err)], "refused" if meant_so else BROKE
+        out.append(f"{how} {step}")
+        for part in answer:
+            if data := getattr(part, "data", None):
+                picture = Image.open(io.BytesIO(data))
+                out.extend(digests.deeper(digests.seen("picture", picture)))
+                seen.append((f"{tool} {step}", picture.convert("RGB")))
+            else:
+                out.extend(f"  - {' '.join(row.split())}" for row in tidy(str(part), module.home).splitlines() if row.strip())
+
+    with paper.opened(world, looks_first=shown_first) as module:
         every, before = parts(), dict(module.files())
         if without:
             every[without].hook.remove(every[without].entry)
         with watched([one for part in every.values() for one in part.does]) as ran:
             for number, call in enumerate(case.calls, 1):
                 tool, values = meant(call)
-                try:
-                    answer, how = module.call(tool, **values), "said"
-                except ToolError as err:  # that it isn't done, and why, is a result, too. A fault of the program is none
-                    meant_so = err.__cause__ is None or isinstance(err.__cause__, refusals) and not isinstance(err.__cause__, faults)
-                    answer, how = [str(err)], "refused" if meant_so else BROKE
-                out.append(f"{how} {number}")
-                for part in answer:
-                    if data := getattr(part, "data", None):
-                        picture = Image.open(io.BytesIO(data))
-                        out += digests.deeper(digests.seen("picture", picture))
-                        seen.append((f"{tool} {number}", picture.convert("RGB")))
-                    else:
-                        out += [f"  - {' '.join(row.split())}" for row in tidy(str(part), module.home).splitlines() if row.strip()]
+                answered(number, tool, functools.partial(module.call, tool, **values))
+            if shown_first:
+                if early := [*sorted(name for name, data in module.files().items() if before.get(name) != data), *(f"{name}.hak" for name in module.haks())]:
+                    out.append(f"{BROKE} the promise\n  - made before the user had said yes: {', '.join(early[:8])}")
+                answered("after the yes", "make_it", module.yes)
         out += [f"{BROKE} the fence\n  - {tidy(file, module.home)} isn't the module's, and a tool wanted to change it" for file in paper.WENT]
         files, haks = module.files(), module.haks()
         texts = {path.name: path.read_bytes() for path in sorted((module.home / "tlk").glob("*.tlk"))}
@@ -292,12 +306,14 @@ def shown(case, first, believed=(), settled=()):
     return tuple(name for name in sorted(first.ran) if name in believed or name not in settled and matters(case, first, name))
 
 
-def whole(made_now):
+def whole(case, now):
     """What is kept is a result, not a fault"""
-    at = made_now.digest.splitlines()
-    if broke := next((n for n, row in enumerate(at) if row.startswith(f"{BROKE} ")), None):
+    at = now.digest.splitlines()
+    if (broke := next((n for n, row in enumerate(at) if row.startswith(f"{BROKE} ")), None)) is not None:
         raise ValueError(f"The program has a fault there, and a fault is mended, not kept: {at[broke + 1].strip(' -')}")
-    return made_now
+    if apart := both_ways(case, now):
+        raise ValueError("\n".join([f"{case.name}: what was shown isn't what is made. That is a fault, and a fault is mended, not kept:", *(f"  {one}" for one in apart[:MOST])]))
+    return now
 
 
 def game_is_here():
@@ -324,12 +340,33 @@ def differences(case, now):
     return byhand + past + digests.compare(case.digest, now.digest)
 
 
+def without_answers(digest):
+    """What lies in the module, in haks and in texts, and what broke: all but what the tools answered"""
+    out, keep = [], True
+    for row in digest.splitlines():
+        keep = keep if row.startswith(" ") else not re.match("(said|refused) ", row)
+        out += [row] if keep else []
+    return "\n".join(out)
+
+
+def both_ways(case, now):
+    """What is shown is what is made: [what is different, in words, if all of it is only shown at first and made after a yes]. now: the Made of today, which was made at once"""
+    import digests
+    if not case.also:
+        return []
+    later = made(case, shown_first=True).digest
+    before, after = (dict(re.findall(r"^refused (.+)\n  - (.+)$", digest, re.M)) for digest in (now.digest, later))
+    apart = [*(f"refused {step}: {why}" for step, why in after.items() if step not in before), *digests.compare(without_answers(now.digest), without_answers(later))]
+    return [f"{SHOWN_FIRST}: {one}" for one in apart]
+
+
 def compared(case, commit=None, thorough=False):
     """[what is different today, in words]. commit: with the code of that one. thorough: also whether it still shows what it says. What can't even be made is told like the rest, and stops nobody else"""
     try:
         now = made_at(commit, case) if commit else made(case)
         idle = [name for name in case.shows if name in now.ran and not matters(case, now, name)] if thorough else ()
-        return [*differences(case, now), *(f"it would be the same without {name} by now, so it shows that no longer. accept --thorough finds out what it shows" for name in idle)]
+        return [*differences(case, now), *(() if commit else both_ways(case, now)),
+                *(f"it would be the same without {name} by now, so it shows that no longer. accept --thorough finds out what it shows" for name in idle)]
     except ValueError as err:
         return [f"it can't be made: {err}"]
     except Exception as err:
@@ -363,9 +400,10 @@ def red(case, words):
                       f"  Nobody wanted that? Mend it. It is wanted? kept.py look {case.name} shows both, kept.py accept {case.name} \"why\" keeps the new one"])
 
 
-def check(names=(), only="", say=print, at=None, thorough=False):
-    """Makes them anew and compares -> whether all are as they were kept"""
+def check(names=(), only="", say=print, at=None, thorough=False, part=(1, 1)):
+    """Makes them anew and compares -> whether all are as they were kept. part: (1, 2) is every second one, beginning with the first"""
     began, (some, left), bad = time.time(), chosen(names, only), []
+    some = some[part[0] - 1::part[1]]
     for case in some:
         start = time.time()
         words = compared(case, at, thorough)
@@ -394,7 +432,7 @@ def accept(names, why, say=print, thorough=False):
     reason(why, "")
     some, left = chosen(names)
     for case in some:
-        now = whole(made(case))
+        now = whole(case, made(case))
         words, others = differences(case, now), {one for other in cases() if other.name != case.name for one in other.shows}
         shows = shown(case, now) if thorough else shown(case, now, case.shows, others)
         if words:
@@ -410,7 +448,7 @@ def accept(names, why, say=print, thorough=False):
     return not left
 
 
-def new(name, words, calls, world=NONE, say=print):
+def new(name, words, calls, world=NONE, say=print, shown_first=False):
     """Keeps the result of these calls -> its Case"""
     import digests
     library, _, short = name.partition("/")
@@ -426,8 +464,8 @@ def new(name, words, calls, world=NONE, say=print):
         meant(call)
     if world == INSTALLED and not game_is_here():
         raise ValueError("The game isn't here")
-    case = Case(name, path, " ".join(words.split()), world, tuple(calls), (), (), "")
-    first = whole(made(case))
+    case = Case(name, path, " ".join(words.split()), world, tuple(calls), (SHOWN_FIRST,) if shown_first else (), (), (), "")
+    first = whole(case, made(case))
     written(case)
     try:  # once more in a process of its own: there sets have another order, and nothing was made before it
         unsteady = digests.compare(first.digest, elsewhere(case).digest) + ([f"it holds the date of today, {time.strftime('%Y-%m-%d')}"] if time.strftime("%Y-%m-%d") in first.digest else [])
@@ -538,7 +576,7 @@ def look(name, say=print):
             then = made_at(commit, case, True).pictures
     except (OSError, ValueError, subprocess.SubprocessError) as err:
         say(f"There are no pictures of the kept one: {err}")
-    words = differences(case, now)
+    words = [*differences(case, now), *both_ways(case, now)]
     path = HOME / "previews" / "kept" / f"{case.name.replace('/', '_')}.html"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(page(case, now, then, words), "utf-8")
@@ -557,6 +595,7 @@ def main(given=None):
     group.add_argument("--with-game", dest="only", action="store_const", const="with", default="")
     group.add_argument("--without-game", dest="only", action="store_const", const="without")
     one.add_argument("--thorough", action="store_true")
+    one.add_argument("--part", type=lambda text: tuple(map(int, text.split("/"))), default=(1, 1))
     does.add_parser("look").add_argument("name")
     one = does.add_parser("accept")
     one.add_argument("names", nargs="+", help='NAME ... "why"')
@@ -566,6 +605,7 @@ def main(given=None):
     one.add_argument("words")
     one.add_argument("calls", nargs="+")
     one.add_argument("--world", default=NONE)
+    one.add_argument("--shown-first", action="store_true", help="it must also become the same if it is only shown first, and made after a yes")
     one = does.add_parser("make")  # for elsewhere
     one.add_argument("name")
     one.add_argument("folder")
@@ -579,7 +619,7 @@ def main(given=None):
             if not os.environ.get(turns.WITHIN):
                 turns.cap(None, turns.limits(turns.BIG).percent)
             if args.what == "check":
-                return 0 if check(args.names, args.only, at=args.at, thorough=args.thorough) else 1
+                return 0 if check(args.names, args.only, at=args.at, thorough=args.thorough, part=args.part) else 1
             if args.what == "look":
                 look(args.name)
             elif args.what == "accept":
@@ -587,7 +627,7 @@ def main(given=None):
                     raise ValueError('Say which, and why: accept rules/ice_burst "the text of a spell names its school now"')
                 return 0 if accept(args.names[:-1], args.names[-1], thorough=args.thorough) else 1
             elif args.what == "new":
-                new(args.name, args.words, args.calls, args.world)
+                new(args.name, args.words, args.calls, args.world, shown_first=args.shown_first)
             else:
                 make(args.name, args.folder, args.look)
     except (ValueError, TimeoutError) as err:

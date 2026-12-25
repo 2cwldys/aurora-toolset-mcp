@@ -1,6 +1,7 @@
 # A ball of blue fire as a spell of wizards, from the sentence in docs/USING.md
 world: test_spellbook.world
 call: make_rule(what="Ice Burst: a ball of blue fire, wizard 3, 5d6 cold damage in a small circle, reflex half, leaves frost on the ground")
+also: shown first, and made after a yes
 shows: rules make_rule
 accepted: after update 115, 2026-12-25, cdf3b239: the first one
 ---

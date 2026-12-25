@@ -1,6 +1,7 @@
 # Three cottages around a well: each house another one, with a door, and a way between them
 world: test_hamlet.world
 call: new_area(name="Green", tileset="tgreen", width=12, height=12, rooms="three cottages around a well in the middle")
+also: shown first, and made after a yes
 shows: rooms shelf.PLANNERS, villages jobs.ALIKE, villages jobs.MORE
 accepted: after update 115, 2026-12-25, 50182250: the first one
 ---

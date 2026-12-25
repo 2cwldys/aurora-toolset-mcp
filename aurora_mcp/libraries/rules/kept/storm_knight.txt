@@ -1,6 +1,7 @@
 # A class with powers of its own over all levels, from the sentence in docs/USING.md
 world: test_callings.world
 call: make_rule(what="a storm knight: a class like a fighter with lightning powers, d10, only lawful")
+also: shown first, and made after a yes
 shows: rules make_rule
 accepted: after update 115, 2026-12-25, 17505f4d: the first one
 ---

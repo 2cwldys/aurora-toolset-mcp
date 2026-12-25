@@ -3,6 +3,7 @@ world: test_kept.world
 call: new_area(name="Green", tileset="tmead", width=3, height=2)
 call: place(area="Green", things=[{"kind": "placeable", "what": "Well", "x": 15, "y": 10}, {"kind": "waypoint", "what": "Waypoint", "x": 5, "y": 5}, {"kind": "placeable", "what": "Dragon", "x": 25, "y": 5}])
 call: place(area="Green", things=[{"kind": "placeable", "what": "Dragon", "x": 5, "y": 5}])
+also: shown first, and made after a yes
 shows: rooms shelf.PLANNERS
 accepted: after update 115, 2026-12-25, 7eb29f0a: the first one
 ---
