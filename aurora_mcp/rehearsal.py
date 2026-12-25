@@ -103,6 +103,7 @@ class Rehearsal:
         self.changes, self.files, self.over = {}, {}, ""  # {file: bytes} of the module, as far as they are other than its saved ones, and for haks. over: see OnStage.added
         self.last, self.when = [], 0.0  # what was placed last, and when the last step came
         self.undone = {}  # {file name: plans.Undone} of its people
+        self.gifts = []  # [(file name, what each library gives to them, their name)], see aurora_mcp.gifted
         self.by_hand = set()  # the numbers of the steps that can only be done one by one: they write into a hak, or need a window of the toolset
         self.words = []  # what each step said
         self.base = ""  # the digest of the module's files that all of it stands on
@@ -127,6 +128,7 @@ class Rehearsal:
         for code, undone in stage.plan.undone.items():  # who is changed once more still has to climb the levels of the first time
             had = self.undone.get(code)
             self.undone[code] = undone if not had else plans.Undone(had.classes, had.left | undone.left, undone.climb or had.climb, had.puts | undone.puts, had.dyes | undone.dyes)
+        self.gifts += stage.gifts
         self.files, self.over, self.last, self.front = {**stage.files}, stage.over, last, stage.front
 
     @staticmethod
@@ -197,21 +199,22 @@ def as_shown(text):
 
 
 class Shown(plans.Kept):
-    """The files of a module as it would be. own: as it is, so that what is new since the last save is what is only shown"""
-    def __init__(self, files, own):
+    """The files of a module as it would be. own: as it is, so that what is new since the last save is what is only shown. hak: what is only shown of its hak, {name: bytes}"""
+    def __init__(self, files, own, hak=None):
         super().__init__(files)
-        self.own, self.listed = own, {}
+        self.own, self.hak, self.listed = own, {} if hak is None else hak, {}
 
     baseline = property(lambda self: digest(self.own))
 
     def files(self):
-        """The toolset lists a new blueprint in its palette, so here it is listed, too: whoever looks for a thing by its name finds it there"""
+        """The toolset lists a new blueprint in its palette, whether it lies in the module or in its hak. So here it is listed, too: whoever looks for a thing by its name finds it there"""
         kinds = {ending: kind for kind, ending in ENDINGS.items()}
-        new = {name: data for name, data in self.kept.items() if name[-3:] in kinds and name not in self.own}
+        new = {name: data for name, data in {**self.hak, **self.kept}.items() if name[-3:] in kinds and name not in self.own}
         if self.listed != (now := {name: id(data) for name, data in new.items()}):
             self.listed = now
             for ending in {name[-3:] for name in new}:
-                self.list_in(f"{palette.FILES[kinds[ending]]}palcus.itp", [load_gff(data)[0] for name, data in new.items() if name.endswith(ending)])
+                there = {row["resref"].lower() for row in palette.rows(kinds[ending], self.own)}  # a thing of the hak that is changed is listed already
+                self.list_in(f"{palette.FILES[kinds[ending]]}palcus.itp", [load_gff(data)[0] for name, data in new.items() if name.endswith(ending) and name[:-4] not in there])
         return self.kept
 
     def list_in(self, file, things):
@@ -237,9 +240,10 @@ class OnStage(plans.Still):
 
     def __init__(self, one, own, haks, tileset, folder):
         super().__init__(own)
-        self.check = Shown({**own, **one.changes}, own)
-        self.files, self.haks, self.over, self.module, self.front, self.log_file = {**one.files}, [*haks], one.over, one.module, one.front, folder / "log"
-        self.desktop, self.news, self.replaced, self.memory = NoWindow(), [], set(), SimpleNamespace(mark_verified=lambda: None)
+        hak = {**one.files}
+        self.check = Shown({**own, **one.changes}, own, hak)
+        self.files, self.haks, self.over, self.module, self.front, self.log_file = hak, [*haks], one.over, one.module, one.front, folder / "log"
+        self.desktop, self.news, self.replaced, self.memory, self.gifts = NoWindow(), [], set(), SimpleNamespace(mark_verified=lambda: None), []
         self.plan = plans.Plan(haks=[self.over, *haks] if self.over else haks, tileset=tileset, driver=self)
 
     def added(self, files, blueprints=None):

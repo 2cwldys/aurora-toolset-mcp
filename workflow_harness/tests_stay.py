@@ -2,20 +2,21 @@
 
     check [--base COMMIT]   red if a test of the base is gone, checks less than it did, or is skipped now, and no commit says why.
                             Red also if a commit changes code and no test, and doesn't say why
-    count                   how many tests and checks there are, for each part
+    count [--write]         how many tests and checks there are, for each part. --write: puts the sum into docs/QUALITY.md, for whoever reads it there
 
 What to write in a commit message, on a line of its own:
     Tests: test_old_name is gone, because ...       (also "test_old_* are gone", "test_old_name is test_new_name now", "test_name checks less, because ...")
     Tests: none, because ...                        code that was changed without a test
     Tests: none for 1a2b3c4, because ...            the same for an earlier commit, such as one that came in with a merge
 
-A test may move to another file or class. Needs only Python and git."""
+A test may move to another file or class. A kept result, such as rules/ice_burst, is a test, too. Needs only Python and git."""
 import argparse
 import ast
 import fnmatch
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import NamedTuple
 
@@ -23,6 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PARTS = ("aurora_mcp/", "local_agent/", "workflow_harness/", "patchnotes/", "nwntilemaker/tools/")
 SELF = "workflow_harness/tests_stay.py"
 SAYS = re.compile(r"^Tests:\s*(\S.*)$", re.M | re.I)
+PAGE, COUNTED = "docs/QUALITY.md", re.compile(r"(?<=-->\n)[^<]*(?=<!-- /counted -->)")
 
 
 class Test(NamedTuple):
@@ -65,15 +67,22 @@ def in_script(text, file):
         yield Test(one[3], file, len(re.findall(r"\bassert\b", text[one.start():following])), bool(one[1]))
 
 
+def in_case(text, file):
+    """A kept result (aurora_mcp/kept.py) is a test, too: rules/ice_burst checks each call, and each part of a library that it shows"""
+    head, (*_, before, folder, name) = text.partition("\n---\n")[0], file.split("/")
+    library = folder if folder != "kept" else "engine" if before == "aurora_mcp" else before
+    yield Test(f"{library}/{name.removesuffix('.txt')}", file, len(re.findall(r"^call: ", head, re.M)) + sum(len(row.split(", ")) for row in re.findall(r"^shows: (.+)", head, re.M)), False)
+
+
 def tests_of(commit):
     """[Test] of everything in a commit"""
-    files = [file for file in git("ls-tree", "-r", "--name-only", "-z", commit).decode().split("\0") if is_test(file) and file.endswith((".py", ".js"))]
+    files = [file for file in git("ls-tree", "-r", "--name-only", "-z", commit).decode().split("\0") if is_test(file) and (file.endswith((".py", ".js")) or re.search(r"/kept/.*\.txt$", file))]
     rest, out = git("cat-file", "--batch", given="".join(f"{commit}:{file}\n" for file in files).encode()), []
     for file in files:
         head, rest = rest.split(b"\n", 1)
         size = int(head.split()[-1])
         text, rest = rest[:size].decode("utf-8"), rest[size + 1:]
-        out += (in_python if file.endswith(".py") else in_script)(text, file)
+        out += (in_python if file.endswith(".py") else in_case if file.endswith(".txt") else in_script)(text, file)
     return out
 
 
@@ -134,15 +143,28 @@ def check(base, say=print):
     return not gone and not bare
 
 
+def counted(tests, page):
+    """The page with the sum of today between its two marks. It says when that was, so it stays true"""
+    kept, notes = sum("/kept/" in test.file for test in tests), [int(path.name[:4]) for path in (ROOT / "patchnotes").glob("[0-9][0-9][0-9][0-9]-*.md")]
+    text = f"On {time.strftime('%Y-%m-%d')}, after update {max(notes, default=0)}, there were **{len(tests) - kept:,} tests** that look at {sum(t.checks for t in tests if '/kept/' not in t.file):,} things, and **{kept} kept results**.\n"
+    if not COUNTED.search(page):
+        raise SystemExit(f"{PAGE} has no place for it any more: <!-- counted: ... --> and <!-- /counted --> below each other")
+    return COUNTED.sub(lambda _: text, page)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("what", choices=("check", "count"))
     parser.add_argument("--base", default="", help="the commit to compare with. Otherwise the main branch")
+    parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     if args.what == "check":
         return 0 if check(args.base) else 1
-    parts = {}
-    for test in tests_of("HEAD"):
+    parts, tests = {}, tests_of("HEAD")
+    if args.write:
+        page = ROOT / PAGE
+        page.write_text(counted(tests, page.read_text("utf-8")), "utf-8", newline="\n")
+    for test in tests:
         group = parts.setdefault(re.sub(r"/[^/]+$", "", test.file), [0, 0])
         group[0], group[1] = group[0] + 1, group[1] + test.checks
     for part, (tests, checks) in sorted(parts.items()):

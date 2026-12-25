@@ -1,0 +1,40 @@
+# What a wish names and the area lacks is told, each with the call that builds it
+world: test_hamlet.world
+call: new_area(name="Green", tileset="tgreen", width=8, height=8)
+call: place(area="Green", things=[{"kind": "building", "what": "House 7"}])
+call: review_area(area="Green", wish="a temple and two cottages around a well")
+also: shown first, and made after a yes
+shows: rooms shelf.PLANNERS, villages jobs.ALIKE, villages jobs.LACKS
+accepted: after update 115, 2026-12-25, 9dabe3ac: the first one
+---
+said 1
+  - Made and saved: green (Green), tgreen, 8 x 8 tiles
+  - Players begin in Green at 40.0, 40.0, looking north
+said 2
+  - OK: House 1 at tile (3, 3), turned 1x
+  - This tileset has no 'House 7', so it is 'House 1'
+said 3
+  - IMPORTANT: the wish names temple (0 of 1), cottages (1 of 2), well (0 of 1), and they aren't in green. place(area="green", things=[{"kind": "building", "what": "temple"}, {"kind": "building", "what": "cottage"}, {"kind": "building", "what": "well"}]), each finds its spot by itself
+  - Maybe: Nothing but bare ground on 4 x 4 tiles from (4, 4). A clearing or field for something? If not, put trees, rocks or a building there.
+  - Tiles with buildings and features 2%, roads, streams and walls 0%, bare ground 98%, trees 0%, water 0%, rocks 0%.
+  picture: 60 x 60
+    | #20242f #20242f #20242f #20242f
+    | #20242f #20242f #20242f #20242f
+    | #20242f #20242f #20242f #20242f
+    | #20242f #20242f #20242f #20242f
+module
+  green.are: "Green", tileset tgreen, 8 x 8 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
+    buildings
+      House 1: at 3 3, turned 1
+    tiles, north on top: number/turns^height
+      | 0/3 0/0 0/1 0/0 0/1 0/1 0/2 0/3
+      | 0/1 0/0 0/0 0/0 0/0 0/0 0/0 0/2
+      | 0/0 0/2 0/3 0/1 0/2 0/1 0/0 0/3
+      | 0/3 0/1 0/1 0/2 0/2 0/3 0/2 0/1
+      | 0/3 0/3 0/3 1/1 0/2 0/3 0/3 0/0
+      | 0/1 0/0 0/1 0/3 0/3 0/1 0/2 0/3
+      | 0/0 0/3 0/3 0/3 0/2 0/0 0/0 0/0
+      | 0/0 0/0 0/1 0/2 0/1 0/2 0/2 0/1
+    lights: a is 0 0 0 0
+  green.git: empty
+  module.ifo: Mod_Entry_Area green, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 40.00, Mod_Entry_Y 40.00

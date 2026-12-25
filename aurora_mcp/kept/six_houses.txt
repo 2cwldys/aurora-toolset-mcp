@@ -1,0 +1,82 @@
+# A village as README shows it, with the game's own Rural tileset: six houses, a well, and a road
+world: installed
+call: new_area(name="Millbrook", tileset="Rural", width=16, height=16, rooms="a village with six houses, a well, and a road to the gate")
+shows: life jobs.FINISHES, rooms shelf.PLANNERS
+accepted: after update 115, 2026-12-25, 03b82eef: the first one
+---
+said 1
+  - Made and saved: millbrook (Millbrook), Rural, 16 x 16 tiles
+  - 17 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Way out in the east, about 2 x 3 tiles, middle at x 160, y 145, to 2
+  - 2: Grass, about 5 x 5 tiles, middle at x 140, y 120, to 1, 3, 4
+  - 3: Grass, about 4 x 5 tiles, middle at x 130, y 75, to 2, 5, 7, 8, 9
+  - 4: Grass, about 5 x 3 tiles, middle at x 105, y 145, to 2, 6
+  - 5: Grass, about 2 x 2 tiles, middle at x 150, y 50, to 3, 9, 10
+  - 6: Grass, about 3 x 2 tiles, middle at x 85, y 120, to 4, 11
+  - 7: Grass, about 2 x 2 tiles, middle at x 110, y 90, to 3
+  - 8: Grass, about 4 x 5 tiles, middle at x 110, y 25, to 3, 10
+  - 9: Grass, about 2 x 2 tiles, middle at x 130, y 40, to 3, 5, 10
+  - 10: Grass, about 3 x 4 tiles, middle at x 145, y 20, to 5, 8, 9
+  - 11: Grass, about 4 x 5 tiles, middle at x 60, y 115, to 6, 12, 13, 14
+  - 12: Grass, about 2 x 2 tiles, middle at x 60, y 150, to 11
+  - 13: Grass, about 4 x 4 tiles, middle at x 20, y 90, to 11, 15
+  - 14: Grass, about 4 x 5 tiles, middle at x 30, y 140, to 11
+  - 15: Grass, about 6 x 4 tiles, middle at x 60, y 60, to 13, 16
+  - 16: Grass, about 3 x 5 tiles, middle at x 25, y 35, to 15, 17
+  - 17: Grass, about 2 x 3 tiles, middle at x 50, y 15, to 16, 18
+  - 18: Grass, about 2 x 3 tiles, middle at x 70, y 25, to 17
+  - Not understood: a road to the gate
+  - House 1 at tile (10, 2), turned 2x
+  - House 2 at tile (10, 1), turned 1x
+  - House 1 at tile (11, 1)
+  - House 2 at tile (13, 7), turned 1x
+  - House 1 at tile (13, 8)
+  - House 2 at tile (14, 7)
+  - Well at tile (12, 6), turned 2x
+  - Doors: in 6 doorways
+  - Every room can be reached on foot.
+  - Players begin in Millbrook at 80.0, 75.0, looking north
+  - 6 doors in Millbrook lead nowhere yet, so they are locked and say "Barred from the other side.": NormalDoor at (106.0, 12.3), NormalDoor at (112.3, 17.0), NormalDoor at (107.7, 23.0), NormalDoor at (136.0, 72.3), NormalDoor at (142.3, 74.0), NormalDoor at (132.3, 87.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+module
+  au_barred.nss: as in libraries/life/scripts
+  millbrook.are: "Millbrook", tileset ttr01, 16 x 16 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
+    buildings
+      House 1: at 10 2, turned 2
+      House 1: at 11 1, turned 0
+      House 1: at 13 8, turned 0
+      House 2: at 10 1, turned 1
+      House 2: at 13 7, turned 1
+      House 2: at 14 7, turned 0
+      Well: at 12 6, turned 2
+    tiles, north on top: number/turns^height
+      | 49/3 49/2 201/1 36/1 201/0 35/1 201/0 49/0 49/3 35/1 202/1 36/1 201/0 49/2 201/1 36/1
+      | 49/2 201/1 38/0 116/2 38/3 204/0 38/3 201/0 35/1 204/0 123/2 120/2 36/0 201/1 38/0 122/3
+      | 49/1 36/2 204/2 36/3 204/1 38/2 204/1 36/0 202/2 109/3 204/2 38/1 202/0 36/2 204/2 36/3
+      | 49/0 202/2 38/3 201/0 36/2 204/3 38/0 204/3 38/0 204/2 35/3 202/2 38/3 204/0 38/3 201/0
+      | 49/3 35/2 202/3 35/3 202/2 123/2 204/2 36/3 202/3 35/3 49/1 36/2 109/1 122/1 204/2 35/3
+      | 35/1 202/1 36/1 202/1 38/0 124/1 38/3 201/0 49/2 49/1 49/0 202/2 116/1 204/2 35/3 49/3
+      | 202/2 115/3 121/1 38/2 202/3 36/3 202/3 35/3 49/1 49/0 201/1 38/0 121/1 38/3 201/0 49/2
+      | 36/2 125/2 38/2 201/3 49/0 49/3 49/2 49/1 49/0 49/3 35/2 202/3 38/1 213/0 38/3 201/0
+      | 201/2 38/1 204/3 35/0 201/1 36/1 202/1 36/1 201/0 49/2 49/1 35/1 204/0 233/1 233/0 36/0
+      | 49/2 202/2 120/3 204/3 38/0 119/3 38/2 202/3 35/3 49/1 49/0 202/2 117/2 204/2 38/1 202/0
+      | 49/1 36/2 125/1 120/1 119/3 121/1 202/0 49/2 49/1 49/0 49/3 36/2 114/0 38/3 204/0 36/0
+      | 49/0 202/2 124/1 204/2 36/3 202/3 35/3 49/1 49/0 49/3 35/1 204/0 122/0 115/3 124/3 202/0
+      | 49/3 36/2 119/0 38/3 201/0 49/2 201/1 35/0 49/3 35/1 204/0 38/2 202/3 36/3 204/1 36/0
+      | 49/2 202/2 114/3 120/3 38/3 202/1 38/0 202/0 49/2 202/2 213/2 204/3 36/1 202/1 38/0 202/0
+      | 49/1 35/2 202/3 36/3 204/1 38/2 202/3 35/3 49/1 36/2 233/1 213/0 204/2 36/3 204/1 36/0
+      | 49/0 49/3 49/2 49/1 35/2 201/3 49/2 49/1 49/0 201/2 36/3 202/3 35/3 49/3 35/2 201/3
+    lights: a is 0 0 0 0
+  millbrook.git
+    door nw_door_normal: at 106.0 12.3, 0°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    door nw_door_normal: at 107.7 23.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    door nw_door_normal: at 112.3 17.0, 270°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    door nw_door_normal: at 132.3 87.0, 270°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    door nw_door_normal: at 136.0 72.3, 0°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    door nw_door_normal: at 142.3 74.0, 270°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+  module.ifo: Mod_Entry_Area millbrook, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 80.00, Mod_Entry_Y 75.00

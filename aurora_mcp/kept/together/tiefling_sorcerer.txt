@@ -1,0 +1,304 @@
+# Somebody whose tail, armor and weapon are made for them, and who knows a spell: people, bodies, armor, weapons and rules in one sentence
+world: installed
+call: make_person(who="Zarra: a red skinned tiefling sorcerer, level 8, with a long forked tail with a black tip and ram horns, in spiked black plate with a red skull on the chest, with a purplish red glowing axe, who knows Fireball")
+shows: armor shelf.GIVERS, bodies shelf.GIVERS, people shelf.FOLK, rules shelf.GIVERS, weapons shelf.MAKERS
+accepted: after update 115, 2026-12-25, 66bc4b97: the first one
+accepted: after update 115, 2026-12-25, 9cd6f31a: the black tip had been heard as the color of the horns
+accepted: after update 129, 2026-12-25, 0f69499d: a head and its horns share one picture under the head's name, so that the toolset doesn't show them like silver (update 126)
+---
+said 1
+  - Made 'Zarra', blueprint zarra: Human woman, Tiefling, Sorcerer 8, True Neutral. Chosen or said: head 200; skin red; hair dark blond; tail Tail, forked black tip long skin 102; faction Commoner; portrait hu_f_31_; sound set Human, Female, Young, Pleasant. Wears: Spiked Black Plate, Purplish Red Glowing Axe. Made 'Spiked Black Plate', blueprint spikedb_plate: plate, armor class 8; shoulders round; a skull on the chest; spikes; colors metal 1 black, metal 2 silver, cloth 1 dark gray, cloth 2 red, leather 1 black, leather 2 dark gray. Its tail is forked, in the color of its skin, the points black. It has ram horns, of bone, which made the new head 200.
+  - To place: make_person('Zarra', area=..., next_to=...).
+  - Zarra knows Fireball as Sorcerer, level 3.
+  - Made 'Purplish Red Glowing Axe', blueprint glowing_axe, from Battleaxe: glow in purplish red (#ff1567).
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  picture: 380 x 436
+    | #492d42 #802747 #5d2d46 #3a3140
+    | #482d42 #7f2744 #562d44 #292f3b
+    | #292f3b #2e2c34 #292f3b #292f3b
+    | #2c323d #2e333d #282e39 #282d39
+module
+  glowing_axe.uti: BaseItem 2, Cost 20, Identified 1, LocalizedName "Purplish Red Glowing Axe", ModelPart1 11, ModelPart2 11, ModelPart3 15, PaletteID 31, StackSize 1
+    PropertiesList 1: ChanceAppear 100, Param1 255, PropertyName 83, Subtype 7
+  module.ifo
+    Mod_HakList: my_things
+  spikedb_plate.uti
+    fields: BaseItem 16, Cloth1Color 45, Cloth2Color 37, Cost 150, DescIdentified "Spiked Black Plate.", Description "Spiked Black Plate.", Identified 1, Leather1Color 23, Leather2Color 45, LocalizedName "Spiked Black Plate", Metal1Color 2, PaletteID 7, StackSize 1
+    ArmorPart: Belt 180, LBicep 180, LFArm 180, LFoot 180, LHand 180, LShin 180, LShoul 180, LThigh 180, Neck 180, Pelvis 180, RBicep 180, RFArm 180, RFoot 180, RHand 180, RShin 180, RShoul 180, RThigh 180, Torso 180
+  zarra.utc
+    fields: Appearance_Head 200, Appearance_Type 6, ArmorPart_RFoot 1, Cha 16, ChallengeRating 0.25, Con 14, CurrentHitPoints 4, Dex 14, Disarmable 1, FactionID 2, FirstName "Zarra", Gender 1, GoodEvil 50, HitPoints 4, Int 12, Interruptable 1, LawfulChaotic 50, MaxHitPoints 4, PaletteID 44, PerceptionRange 11, PortraitId 949, Race 6, SoundSetFile 151, StartingPackage 9, Str 10, Subrace Tiefling, Tail_New 491, WalkRate 7, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 12, Skin 102, Tattoo1 1, Tattoo2 1
+    Script: Attacked nw_c2_default5, Damaged nw_c2_default6, Death nw_c2_default7, Dialogue nw_c2_default4, Disturbed nw_c2_default8, EndRound nw_c2_default3, Heartbeat nw_c2_default1, OnBlocked nw_c2_defaulte, OnNotice nw_c2_default2, Rested nw_c2_defaulta, Spawn nw_c2_default9, SpellAt nw_c2_defaultb, UserDefine nw_c2_defaultd
+    ClassList 2: Class 9, ClassLevel 8
+      KnownList3 3: Spell 58, SpellFlags 1
+    Equip_ItemList: spikedb_plate, glowing_axe
+    FeatList: 258, 40, 46, 303, 2, 45
+    SkillList: 7 is 2, 18 is 2
+hak my_things
+  glowing_axe_1.dds: 512 x 512, ~23 % see-through
+    | #d15387 #c6ba54 #965b40 #712d48
+    | #a13f66 #a28522 #6e3915 #702b47
+    | #452207 #7c422e #7b304e #83533c
+    | #bd596e #b24d6b #46383f #8d450c
+  glowing_axe_1.txi: 2 lines
+    | envmaptexture TTR01__ref01
+    | alphamean 0.772
+  ipf_belt180.plt: 64 x 128, metal 1 ~1 %, metal 2 ~0 %, leather 1 ~1 %, leather 2 ~1 %
+  ipf_chest180.plt: 64 x 128, metal 1 ~12 %, metal 2 ~1 %, cloth 2 ~1 %, leather 1 ~0 %
+  ipf_pelvis180.plt: 64 x 128, metal 1 ~5 %, metal 2 ~2 %, cloth 1 ~0 %, cloth 2 ~1 %
+  ipf_shol180.plt: 64 x 128, metal 1 ~3 %, metal 2 ~0 %
+  ipf_shor180.plt: 64 x 128, metal 1 ~2 %, metal 2 ~0 %
+  ipm_belt180.plt: 64 x 128, metal 1 ~1 %, metal 2 ~0 %, leather 1 ~1 %, leather 2 ~1 %
+  ipm_chest180.plt: 64 x 128, metal 1 ~12 %, metal 2 ~1 %, cloth 2 ~1 %, leather 1 ~0 %
+  ipm_pelvis180.plt: 64 x 128, metal 1 ~5 %, metal 2 ~2 %, cloth 1 ~0 %, cloth 2 ~1 %
+  ipm_shol180.plt: 64 x 128, metal 1 ~3 %, metal 2 ~0 %
+  ipm_shor180.plt: 64 x 128, metal 1 ~2 %, metal 2 ~0 %
+  iprp_visualfx.2da: 8 rows
+    row 7, new: Label glow_ff1166, Name 4825, ModelSuffix gf16
+  iwaxbt_t_015.tga: 64 x 128, ~78 % see-through
+    | #994267 #763551 #803755 #913b60
+    | #a8426b #8f3053 #963057 #681a34
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+  parts_belt.2da and its like: 10 files, 201 rows
+    row 180, changed: ACBONUS 0.01
+    each: belt, bicep, foot, forearm, hand, legs, neck, pelvis, shin, shoulder
+  parts_chest.2da: 201 rows
+    row 180, changed: ACBONUS 8.00
+  pfa0_belt180.mdl and its like: 12 files, 144 triangles
+    pictures: pfh0_belt180 144 triangles
+    each: pfa0 0.24 x 0.23 x 0.06 m, pfa2 0.34 x 0.26 x 0.06 m, pfd0 0.43 x 0.36 x 0.08 m, pfd2 0.61 x 0.41 x 0.08 m, pfe0 0.30 x 0.28 x 0.08 m, pfe2 0.42 x 0.32 x 0.08 m, pfg0 0.26 x 0.25 x 0.07 m, pfg2 0.37 x 0.29 x 0.07 m, pfh0 0.33 x 0.31 x 0.09 m, pfh2 0.47 x 0.36 x 0.09 m, pfo0 0.48 x 0.43 x 0.10 m, pfo2 0.66 x 0.50 x 0.10 m
+  pfa0_bicepl180.mdl and its like: 12 files, 252 triangles
+    pictures: pfh0_bicepl180 252 triangles
+    each: pfa0 0.09 x 0.09 x 0.25 m, pfa2 0.17 x 0.12 x 0.25 m, pfd0 0.17 x 0.16 x 0.33 m, pfd2 0.27 x 0.23 x 0.33 m, pfe0 0.09 x 0.09 x 0.33 m, pfe2 0.17 x 0.14 x 0.33 m, pfg0 0.10 x 0.09 x 0.32 m, pfg2 0.17 x 0.13 x 0.32 m, pfh0 0.13 x 0.12 x 0.38 m, pfh2 0.24 x 0.18 x 0.38 m, pfo0 0.23 x 0.20 x 0.46 m, pfo2 0.27 x 0.24 x 0.46 m
+  pfa0_bicepr180.mdl and its like: 12 files, 252 triangles
+    pictures: pfh0_bicepr180 252 triangles
+    each: pfa0 0.09 x 0.09 x 0.25 m, pfa2 0.17 x 0.12 x 0.25 m, pfd0 0.17 x 0.16 x 0.33 m, pfd2 0.27 x 0.23 x 0.33 m, pfe0 0.09 x 0.09 x 0.33 m, pfe2 0.17 x 0.14 x 0.33 m, pfg0 0.10 x 0.09 x 0.32 m, pfg2 0.17 x 0.13 x 0.32 m, pfh0 0.13 x 0.12 x 0.38 m, pfh2 0.24 x 0.18 x 0.38 m, pfo0 0.23 x 0.20 x 0.46 m, pfo2 0.27 x 0.24 x 0.46 m
+  pfa0_chest180.mdl and its like: 12 files, 520 triangles
+    pictures: pfh0_chest180 520 triangles
+    each: pfa0 0.24 x 0.20 x 0.32 m, pfa2 0.30 x 0.27 x 0.34 m, pfd0 0.46 x 0.34 x 0.45 m, pfd2 0.60 x 0.47 x 0.49 m, pfe0 0.30 x 0.24 x 0.41 m, pfe2 0.39 x 0.32 x 0.44 m, pfg0 0.31 x 0.24 x 0.38 m, pfg2 0.40 x 0.33 x 0.41 m, pfh0 0.37 x 0.29 x 0.45 m, pfh2 0.48 x 0.39 x 0.49 m, pfo0 0.61 x 0.42 x 0.63 m, pfo2 0.74 x 0.57 x 0.68 m
+  pfa0_footl180.mdl and its like: 12 files, 264 triangles
+    pictures: pfh0_footl180 264 triangles
+    each: pfa0 0.10 x 0.22 x 0.12 m, pfa2 0.12 x 0.24 x 0.12 m, pfd0 0.12 x 0.25 x 0.10 m, pfd2 0.15 x 0.27 x 0.10 m, pfe0 0.09 x 0.21 x 0.13 m, pfe2 0.11 x 0.22 x 0.13 m, pfg0 0.10 x 0.19 x 0.10 m, pfg2 0.12 x 0.21 x 0.10 m, pfh0 0.11 x 0.26 x 0.15 m, pfh2 0.14 x 0.28 x 0.15 m, pfo0 0.16 x 0.37 x 0.15 m, pfo2 0.20 x 0.40 x 0.15 m
+  pfa0_footr180.mdl and its like: 12 files, 264 triangles
+    pictures: pfh0_footr180 264 triangles
+    each: pfa0 0.10 x 0.22 x 0.12 m, pfa2 0.12 x 0.24 x 0.12 m, pfd0 0.12 x 0.25 x 0.10 m, pfd2 0.15 x 0.27 x 0.10 m, pfe0 0.09 x 0.21 x 0.13 m, pfe2 0.11 x 0.22 x 0.13 m, pfg0 0.10 x 0.19 x 0.10 m, pfg2 0.12 x 0.21 x 0.10 m, pfh0 0.11 x 0.26 x 0.15 m, pfh2 0.14 x 0.28 x 0.15 m, pfo0 0.16 x 0.37 x 0.15 m, pfo2 0.20 x 0.40 x 0.15 m
+  pfa0_forel180.mdl and its like: 12 files, 372 triangles
+    pictures: pfh0_forel180 372 triangles
+    each: pfa0 0.11 x 0.09 x 0.19 m, pfa2 0.16 x 0.16 x 0.21 m, pfd0 0.20 x 0.19 x 0.29 m, pfd2 0.30 x 0.27 x 0.32 m, pfe0 0.11 x 0.10 x 0.25 m, pfe2 0.16 x 0.18 x 0.27 m, pfg0 0.17 x 0.16 x 0.24 m, pfg2 0.24 x 0.27 x 0.26 m, pfh0 0.15 x 0.13 x 0.29 m, pfh2 0.23 x 0.23 x 0.31 m, pfo0 0.26 x 0.23 x 0.42 m, pfo2 0.31 x 0.27 x 0.45 m
+  pfa0_forer180.mdl and its like: 12 files, 372 triangles
+    pictures: pfh0_forer180 372 triangles
+    each: pfa0 0.11 x 0.09 x 0.19 m, pfa2 0.16 x 0.16 x 0.21 m, pfd0 0.20 x 0.19 x 0.29 m, pfd2 0.30 x 0.27 x 0.32 m, pfe0 0.11 x 0.10 x 0.25 m, pfe2 0.16 x 0.18 x 0.27 m, pfg0 0.17 x 0.16 x 0.24 m, pfg2 0.24 x 0.27 x 0.26 m, pfh0 0.15 x 0.13 x 0.29 m, pfh2 0.23 x 0.23 x 0.31 m, pfo0 0.26 x 0.23 x 0.42 m, pfo2 0.31 x 0.27 x 0.45 m
+  pfa0_handl180.mdl and its like: 12 files, 216 triangles
+    pictures: pfh0_handl180 216 triangles
+    each: pfa0 0.07 x 0.08 x 0.12 m, pfa2 0.11 x 0.08 x 0.15 m, pfd0 0.12 x 0.14 x 0.16 m, pfd2 0.17 x 0.15 x 0.19 m, pfe0 0.07 x 0.08 x 0.12 m, pfe2 0.10 x 0.08 x 0.15 m, pfg0 0.10 x 0.10 x 0.14 m, pfg2 0.14 x 0.11 x 0.17 m, pfh0 0.08 x 0.09 x 0.15 m, pfh2 0.13 x 0.10 x 0.17 m, pfo0 0.15 x 0.17 x 0.22 m, pfo2 0.17 x 0.18 x 0.26 m
+  pfa0_handr180.mdl and its like: 12 files, 216 triangles
+    pictures: pfh0_handr180 216 triangles
+    each: pfa0 0.07 x 0.08 x 0.12 m, pfa2 0.11 x 0.08 x 0.15 m, pfd0 0.12 x 0.14 x 0.16 m, pfd2 0.17 x 0.15 x 0.19 m, pfe0 0.07 x 0.08 x 0.12 m, pfe2 0.10 x 0.08 x 0.15 m, pfg0 0.10 x 0.10 x 0.14 m, pfg2 0.14 x 0.11 x 0.17 m, pfh0 0.08 x 0.09 x 0.15 m, pfh2 0.13 x 0.10 x 0.17 m, pfo0 0.15 x 0.17 x 0.22 m, pfo2 0.17 x 0.18 x 0.26 m
+  pfa0_legl180.mdl and its like: 12 files, 252 triangles
+    pictures: pfh0_legl180 252 triangles
+    each: pfa0 0.11 x 0.13 x 0.36 m, pfa2 0.18 x 0.20 x 0.36 m, pfd0 0.20 x 0.22 x 0.35 m, pfd2 0.33 x 0.33 x 0.35 m, pfe0 0.14 x 0.15 x 0.49 m, pfe2 0.23 x 0.22 x 0.49 m, pfg0 0.10 x 0.12 x 0.34 m, pfg2 0.16 x 0.17 x 0.34 m, pfh0 0.19 x 0.21 x 0.54 m, pfh2 0.30 x 0.30 x 0.54 m, pfo0 0.27 x 0.30 x 0.55 m, pfo2 0.37 x 0.41 x 0.55 m
+  pfa0_legr180.mdl and its like: 12 files, 252 triangles
+    pictures: pfh0_legr180 252 triangles
+    each: pfa0 0.11 x 0.13 x 0.36 m, pfa2 0.18 x 0.20 x 0.36 m, pfd0 0.20 x 0.22 x 0.35 m, pfd2 0.33 x 0.33 x 0.35 m, pfe0 0.14 x 0.15 x 0.49 m, pfe2 0.23 x 0.22 x 0.49 m, pfg0 0.10 x 0.12 x 0.34 m, pfg2 0.16 x 0.17 x 0.34 m, pfh0 0.19 x 0.21 x 0.54 m, pfh2 0.30 x 0.30 x 0.54 m, pfo0 0.27 x 0.30 x 0.55 m, pfo2 0.37 x 0.41 x 0.55 m
+  pfa0_neck180.mdl and its like: 12 files, 112 triangles
+    pictures: pfh0_neck180 112 triangles
+    each: pfa0 0.09 x 0.09 x 0.14 m, pfa2 0.12 x 0.11 x 0.14 m, pfd0 0.14 x 0.14 x 0.17 m, pfd2 0.18 x 0.16 x 0.17 m, pfe0 0.10 x 0.10 x 0.16 m, pfe2 0.13 x 0.12 x 0.16 m, pfg0 0.10 x 0.10 x 0.14 m, pfg2 0.14 x 0.12 x 0.14 m, pfh0 0.12 x 0.13 x 0.18 m, pfh2 0.16 x 0.15 x 0.18 m, pfo0 0.19 x 0.19 x 0.23 m, pfo2 0.24 x 0.21 x 0.23 m
+  pfa0_pelvis180.mdl and its like: 12 files, 396 triangles
+    pictures: pfh0_pelvis180 396 triangles
+    each: pfa0 0.27 x 0.23 x 0.29 m, pfa2 0.38 x 0.29 x 0.30 m, pfd0 0.48 x 0.35 x 0.36 m, pfd2 0.69 x 0.44 x 0.37 m, pfe0 0.32 x 0.24 x 0.37 m, pfe2 0.46 x 0.30 x 0.38 m, pfg0 0.33 x 0.25 x 0.30 m, pfg2 0.47 x 0.32 x 0.31 m, pfh0 0.42 x 0.32 x 0.48 m, pfh2 0.59 x 0.40 x 0.50 m, pfo0 0.61 x 0.46 x 0.52 m, pfo2 0.84 x 0.57 x 0.54 m
+  pfa0_shinl180.mdl and its like: 12 files, 288 triangles
+    pictures: pfh0_shinl180 288 triangles
+    each: pfa0 0.09 x 0.14 x 0.30 m, pfa2 0.13 x 0.18 x 0.30 m, pfd0 0.15 x 0.24 x 0.35 m, pfd2 0.21 x 0.30 x 0.35 m, pfe0 0.10 x 0.17 x 0.48 m, pfe2 0.15 x 0.20 x 0.48 m, pfg0 0.11 x 0.20 x 0.33 m, pfg2 0.16 x 0.24 x 0.33 m, pfh0 0.13 x 0.22 x 0.52 m, pfh2 0.19 x 0.27 x 0.52 m, pfo0 0.20 x 0.32 x 0.53 m, pfo2 0.27 x 0.40 x 0.53 m
+  pfa0_shinr180.mdl and its like: 12 files, 288 triangles
+    pictures: pfh0_shinr180 288 triangles
+    each: pfa0 0.09 x 0.14 x 0.30 m, pfa2 0.13 x 0.18 x 0.30 m, pfd0 0.15 x 0.24 x 0.35 m, pfd2 0.21 x 0.30 x 0.35 m, pfe0 0.10 x 0.17 x 0.48 m, pfe2 0.15 x 0.20 x 0.48 m, pfg0 0.11 x 0.20 x 0.33 m, pfg2 0.16 x 0.24 x 0.33 m, pfh0 0.13 x 0.22 x 0.52 m, pfh2 0.19 x 0.27 x 0.52 m, pfo0 0.20 x 0.32 x 0.53 m, pfo2 0.27 x 0.40 x 0.53 m
+  pfa0_shol180.mdl and its like: 12 files, 528 triangles
+    pictures: pfh0_shol180 528 triangles
+    each: pfa0 0.14 x 0.17 x 0.20 m, pfa2 0.21 x 0.25 x 0.26 m, pfd0 0.26 x 0.34 x 0.30 m, pfd2 0.35 x 0.45 x 0.39 m, pfe0 0.16 x 0.19 x 0.22 m, pfe2 0.25 x 0.29 x 0.29 m, pfg0 0.16 x 0.20 x 0.22 m, pfg2 0.24 x 0.29 x 0.29 m, pfh0 0.18 x 0.23 x 0.26 m, pfh2 0.27 x 0.34 x 0.34 m, pfo0 0.30 x 0.38 x 0.35 m, pfo2 0.37 x 0.45 x 0.46 m
+  pfa0_shor180.mdl and its like: 12 files, 528 triangles
+    pictures: pfh0_shor180 528 triangles
+    each: pfa0 0.14 x 0.17 x 0.20 m, pfa2 0.21 x 0.25 x 0.26 m, pfd0 0.26 x 0.34 x 0.30 m, pfd2 0.35 x 0.45 x 0.39 m, pfe0 0.16 x 0.19 x 0.22 m, pfe2 0.25 x 0.29 x 0.29 m, pfg0 0.16 x 0.20 x 0.22 m, pfg2 0.24 x 0.29 x 0.29 m, pfh0 0.18 x 0.23 x 0.26 m, pfh2 0.27 x 0.34 x 0.34 m, pfo0 0.30 x 0.38 x 0.35 m, pfo2 0.37 x 0.45 x 0.46 m
+  pfh0_belt180.plt: 256 x 128, skin ~62 %, metal 1 ~2 %, metal 2 ~11 %, leather 1 ~17 %, leather 2 ~7 %
+  pfh0_bicepl180.plt: 128 x 256, skin ~44 %, metal 1 ~46 %, metal 2 ~10 %
+  pfh0_bicepr180.plt: 128 x 256, skin ~44 %, metal 1 ~46 %, metal 2 ~10 %
+  pfh0_chest180.plt: 512 x 256, metal 1 ~84 %, metal 2 ~11 %, cloth 2 ~4 %, leather 1 ~1 %
+  pfh0_footl180.plt: 128 x 128, metal 1 ~64 %, metal 2 ~36 %
+  pfh0_footr180.plt: 128 x 128, metal 1 ~64 %, metal 2 ~36 %
+  pfh0_forel180.plt: 128 x 256, skin ~44 %, metal 1 ~44 %, metal 2 ~12 %
+  pfh0_forer180.plt: 128 x 256, skin ~44 %, metal 1 ~44 %, metal 2 ~12 %
+  pfh0_handl180.plt and its like: 4 files, 128 x 128, skin ~38 %, metal 1 ~27 %, metal 2 ~11 %, leather 2 ~25 %
+    each: pfh0_handl180, pfh0_handr180, pmh0_handl180, pmh0_handr180
+  pfh0_head200.dds: 512 x 256
+    | #914432 #a68153 #d0c4a7 #d0c4a6
+    | #893c2d #a68051 #c5b99b #c3b699
+    | #872f26 #a3784d #bbaf92 #b8ac90
+    | #842c24 #986943 #9e947b #a3997f
+  pfh0_head200.mdl: 1038 triangles, 0.31 x 0.30 x 0.27 m
+    pictures: pfh0_head200 1038 triangles
+    besides: 1 loose parts
+  pfh0_legl180.plt: 128 x 128, metal 1 ~45 %, metal 2 ~4 %, cloth 1 ~42 %, cloth 2 ~9 %
+  pfh0_legr180.plt: 128 x 128, metal 1 ~45 %, metal 2 ~4 %, cloth 1 ~42 %, cloth 2 ~9 %
+  pfh0_neck180.plt: 128 x 128, skin ~50 %, metal 1 ~47 %, metal 2 ~3 %
+  pfh0_pelvis180.plt: 256 x 128, metal 1 ~60 %, metal 2 ~15 %, cloth 1 ~4 %, cloth 2 ~21 %
+  pfh0_shinl180.plt: 128 x 256, skin ~44 %, metal 1 ~45 %, metal 2 ~11 %, cloth 1 ~1 %, cloth 2 ~0 %
+  pfh0_shinr180.plt: 128 x 256, skin ~44 %, metal 1 ~45 %, metal 2 ~11 %, cloth 1 ~1 %, cloth 2 ~0 %
+  pfh0_shol180.plt: 256 x 256, skin ~47 %, metal 1 ~36 %, metal 2 ~17 %
+  pfh0_shor180.plt: 256 x 256, skin ~47 %, metal 1 ~36 %, metal 2 ~17 %
+  pfh2_head200.dds: 512 x 256
+    | #914432 #a68153 #d0c4a7 #d0c4a6
+    | #893c2d #a68051 #c5b99b #c3b699
+    | #872f26 #a3784d #bbaf92 #b8ac90
+    | #842c24 #986943 #9e947b #a3997f
+  pfh2_head200.mdl: 1038 triangles, 0.34 x 0.31 x 0.28 m
+    pictures: pfh2_head200 1038 triangles
+    besides: 1 loose parts
+  pma0_belt180.mdl and its like: 12 files, 144 triangles
+    pictures: pmh0_belt180 144 triangles
+    each: pma0 0.31 x 0.25 x 0.07 m, pma2 0.36 x 0.34 x 0.07 m, pmd0 0.42 x 0.38 x 0.09 m, pmd2 0.49 x 0.51 x 0.09 m, pme0 0.34 x 0.28 x 0.09 m, pme2 0.42 x 0.41 x 0.09 m, pmg0 0.34 x 0.28 x 0.09 m, pmg2 0.40 x 0.38 x 0.09 m, pmh0 0.42 x 0.34 x 0.10 m, pmh2 0.42 x 0.34 x 0.10 m, pmo0 0.58 x 0.47 x 0.12 m, pmo2 0.68 x 0.64 x 0.12 m
+  pma0_bicepl180.mdl and its like: 12 files, 252 triangles
+    pictures: pmh0_bicepl180 252 triangles
+    each: pma0 0.13 x 0.12 x 0.29 m, pma2 0.16 x 0.17 x 0.29 m, pmd0 0.21 x 0.20 x 0.38 m, pmd2 0.27 x 0.29 x 0.38 m, pme0 0.13 x 0.13 x 0.37 m, pme2 0.16 x 0.19 x 0.37 m, pmg0 0.12 x 0.10 x 0.34 m, pmg2 0.15 x 0.14 x 0.34 m, pmh0 0.20 x 0.18 x 0.43 m, pmh2 0.23 x 0.24 x 0.43 m, pmo0 0.27 x 0.25 x 0.55 m, pmo2 0.34 x 0.36 x 0.55 m
+  pma0_bicepr180.mdl and its like: 12 files, 252 triangles
+    pictures: pmh0_bicepr180 252 triangles
+    each: pma0 0.13 x 0.12 x 0.29 m, pma2 0.16 x 0.17 x 0.29 m, pmd0 0.21 x 0.20 x 0.38 m, pmd2 0.27 x 0.29 x 0.38 m, pme0 0.13 x 0.13 x 0.37 m, pme2 0.16 x 0.19 x 0.37 m, pmg0 0.12 x 0.10 x 0.34 m, pmg2 0.15 x 0.14 x 0.34 m, pmh0 0.20 x 0.18 x 0.43 m, pmh2 0.23 x 0.24 x 0.43 m, pmo0 0.27 x 0.25 x 0.55 m, pmo2 0.34 x 0.36 x 0.55 m
+  pma0_chest180.mdl and its like: 12 files, 520 triangles
+    pictures: pmh0_chest180 520 triangles
+    each: pma0 0.29 x 0.25 x 0.38 m, pma2 0.32 x 0.37 x 0.38 m, pmd0 0.52 x 0.38 x 0.48 m, pmd2 0.57 x 0.55 x 0.48 m, pme0 0.39 x 0.29 x 0.48 m, pme2 0.42 x 0.42 x 0.48 m, pmg0 0.41 x 0.31 x 0.44 m, pmg2 0.45 x 0.45 x 0.43 m, pmh0 0.48 x 0.36 x 0.54 m, pmh2 0.53 x 0.53 x 0.54 m, pmo0 0.72 x 0.54 x 0.70 m, pmo2 0.79 x 0.72 x 0.70 m
+  pma0_footl180.mdl and its like: 12 files, 264 triangles
+    pictures: pmh0_footl180 264 triangles
+    each: pma0 0.12 x 0.24 x 0.13 m, pma2 0.16 x 0.25 x 0.13 m, pmd0 0.19 x 0.28 x 0.09 m, pmd2 0.21 x 0.28 x 0.09 m, pme0 0.10 x 0.23 x 0.13 m, pme2 0.14 x 0.23 x 0.13 m, pmg0 0.11 x 0.20 x 0.09 m, pmg2 0.16 x 0.20 x 0.09 m, pmh0 0.14 x 0.29 x 0.14 m, pmh2 0.19 x 0.29 x 0.14 m, pmo0 0.19 x 0.34 x 0.14 m, pmo2 0.27 x 0.35 x 0.14 m
+  pma0_footr180.mdl and its like: 12 files, 264 triangles
+    pictures: pmh0_footr180 264 triangles
+    each: pma0 0.12 x 0.24 x 0.13 m, pma2 0.16 x 0.25 x 0.13 m, pmd0 0.19 x 0.28 x 0.09 m, pmd2 0.21 x 0.28 x 0.09 m, pme0 0.10 x 0.23 x 0.13 m, pme2 0.14 x 0.23 x 0.13 m, pmg0 0.11 x 0.20 x 0.09 m, pmg2 0.16 x 0.20 x 0.09 m, pmh0 0.14 x 0.29 x 0.14 m, pmh2 0.19 x 0.29 x 0.14 m, pmo0 0.19 x 0.34 x 0.14 m, pmo2 0.27 x 0.35 x 0.14 m
+  pma0_forel180.mdl and its like: 12 files, 372 triangles
+    pictures: pmh0_forel180 372 triangles
+    each: pma0 0.12 x 0.11 x 0.23 m, pma2 0.16 x 0.15 x 0.23 m, pmd0 0.20 x 0.20 x 0.33 m, pmd2 0.26 x 0.29 x 0.33 m, pme0 0.12 x 0.12 x 0.31 m, pme2 0.16 x 0.17 x 0.31 m, pmg0 0.18 x 0.16 x 0.29 m, pmg2 0.23 x 0.23 x 0.29 m, pmh0 0.19 x 0.18 x 0.35 m, pmh2 0.23 x 0.22 x 0.35 m, pmo0 0.26 x 0.24 x 0.48 m, pmo2 0.33 x 0.35 x 0.48 m
+  pma0_forer180.mdl and its like: 12 files, 372 triangles
+    pictures: pmh0_forer180 372 triangles
+    each: pma0 0.12 x 0.11 x 0.23 m, pma2 0.16 x 0.15 x 0.23 m, pmd0 0.20 x 0.20 x 0.33 m, pmd2 0.26 x 0.29 x 0.33 m, pme0 0.12 x 0.12 x 0.31 m, pme2 0.16 x 0.17 x 0.31 m, pmg0 0.18 x 0.16 x 0.29 m, pmg2 0.23 x 0.23 x 0.29 m, pmh0 0.19 x 0.18 x 0.35 m, pmh2 0.23 x 0.22 x 0.35 m, pmo0 0.26 x 0.24 x 0.48 m, pmo2 0.33 x 0.35 x 0.48 m
+  pma0_handl180.mdl and its like: 12 files, 216 triangles
+    pictures: pmh0_handl180 216 triangles
+    each: pma0 0.09 x 0.09 x 0.15 m, pma2 0.12 x 0.13 x 0.19 m, pmd0 0.14 x 0.15 x 0.19 m, pmd2 0.18 x 0.20 x 0.24 m, pme0 0.09 x 0.09 x 0.15 m, pme2 0.11 x 0.12 x 0.19 m, pmg0 0.12 x 0.12 x 0.15 m, pmg2 0.16 x 0.17 x 0.19 m, pmh0 0.11 x 0.13 x 0.19 m, pmh2 0.14 x 0.15 x 0.24 m, pmo0 0.20 x 0.19 x 0.23 m, pmo2 0.22 x 0.25 x 0.29 m
+  pma0_handr180.mdl and its like: 12 files, 216 triangles
+    pictures: pmh0_handr180 216 triangles
+    each: pma0 0.09 x 0.09 x 0.15 m, pma2 0.12 x 0.13 x 0.19 m, pmd0 0.14 x 0.15 x 0.19 m, pmd2 0.18 x 0.20 x 0.24 m, pme0 0.09 x 0.09 x 0.15 m, pme2 0.11 x 0.12 x 0.19 m, pmg0 0.12 x 0.12 x 0.15 m, pmg2 0.16 x 0.17 x 0.19 m, pmh0 0.11 x 0.13 x 0.19 m, pmh2 0.14 x 0.15 x 0.24 m, pmo0 0.20 x 0.19 x 0.23 m, pmo2 0.22 x 0.25 x 0.29 m
+  pma0_legl180.mdl and its like: 12 files, 252 triangles
+    pictures: pmh0_legl180 252 triangles
+    each: pma0 0.14 x 0.14 x 0.35 m, pma2 0.17 x 0.22 x 0.35 m, pmd0 0.26 x 0.22 x 0.35 m, pmd2 0.25 x 0.34 x 0.35 m, pme0 0.14 x 0.16 x 0.48 m, pme2 0.17 x 0.25 x 0.48 m, pmg0 0.10 x 0.10 x 0.33 m, pmg2 0.13 x 0.16 x 0.33 m, pmh0 0.23 x 0.23 x 0.53 m, pmh2 0.25 x 0.31 x 0.53 m, pmo0 0.25 x 0.24 x 0.53 m, pmo2 0.32 x 0.37 x 0.53 m
+  pma0_legr180.mdl and its like: 12 files, 252 triangles
+    pictures: pmh0_legr180 252 triangles
+    each: pma0 0.14 x 0.14 x 0.35 m, pma2 0.17 x 0.22 x 0.35 m, pmd0 0.26 x 0.22 x 0.35 m, pmd2 0.25 x 0.34 x 0.35 m, pme0 0.14 x 0.16 x 0.48 m, pme2 0.17 x 0.25 x 0.48 m, pmg0 0.10 x 0.10 x 0.33 m, pmg2 0.13 x 0.16 x 0.33 m, pmh0 0.23 x 0.23 x 0.53 m, pmh2 0.25 x 0.31 x 0.53 m, pmo0 0.25 x 0.24 x 0.53 m, pmo2 0.32 x 0.37 x 0.53 m
+  pma0_neck180.mdl and its like: 12 files, 112 triangles
+    pictures: pmh0_neck180 112 triangles
+    each: pma0 0.11 x 0.10 x 0.14 m, pma2 0.13 x 0.14 x 0.14 m, pmd0 0.18 x 0.16 x 0.18 m, pmd2 0.20 x 0.22 x 0.18 m, pme0 0.13 x 0.12 x 0.18 m, pme2 0.14 x 0.17 x 0.18 m, pmg0 0.12 x 0.12 x 0.18 m, pmg2 0.13 x 0.16 x 0.18 m, pmh0 0.16 x 0.15 x 0.19 m, pmh2 0.18 x 0.20 x 0.19 m, pmo0 0.22 x 0.20 x 0.27 m, pmo2 0.25 x 0.27 x 0.27 m
+  pma0_pelvis180.mdl and its like: 12 files, 396 triangles
+    pictures: pmh0_pelvis180 396 triangles
+    each: pma0 0.28 x 0.26 x 0.35 m, pma2 0.38 x 0.33 x 0.36 m, pmd0 0.40 x 0.37 x 0.41 m, pmd2 0.55 x 0.48 x 0.43 m, pme0 0.32 x 0.30 x 0.41 m, pme2 0.44 x 0.40 x 0.43 m, pmg0 0.32 x 0.28 x 0.36 m, pmg2 0.43 x 0.37 x 0.38 m, pmh0 0.46 x 0.37 x 0.53 m, pmh2 0.56 x 0.48 x 0.56 m, pmo0 0.56 x 0.46 x 0.61 m, pmo2 0.76 x 0.60 x 0.65 m
+  pma0_shinl180.mdl and its like: 12 files, 288 triangles
+    pictures: pmh0_shinl180 288 triangles
+    each: pma0 0.09 x 0.14 x 0.33 m, pma2 0.12 x 0.21 x 0.33 m, pmd0 0.24 x 0.23 x 0.37 m, pmd2 0.22 x 0.33 x 0.37 m, pme0 0.11 x 0.19 x 0.51 m, pme2 0.14 x 0.27 x 0.51 m, pmg0 0.13 x 0.19 x 0.34 m, pmg2 0.17 x 0.28 x 0.34 m, pmh0 0.18 x 0.25 x 0.56 m, pmh2 0.20 x 0.33 x 0.56 m, pmo0 0.23 x 0.27 x 0.56 m, pmo2 0.29 x 0.39 x 0.56 m
+  pma0_shinr180.mdl and its like: 12 files, 288 triangles
+    pictures: pmh0_shinr180 288 triangles
+    each: pma0 0.09 x 0.14 x 0.33 m, pma2 0.12 x 0.21 x 0.33 m, pmd0 0.24 x 0.23 x 0.37 m, pmd2 0.22 x 0.33 x 0.37 m, pme0 0.11 x 0.19 x 0.51 m, pme2 0.14 x 0.27 x 0.51 m, pmg0 0.13 x 0.19 x 0.34 m, pmg2 0.17 x 0.28 x 0.34 m, pmh0 0.18 x 0.25 x 0.56 m, pmh2 0.20 x 0.33 x 0.56 m, pmo0 0.23 x 0.27 x 0.56 m, pmo2 0.29 x 0.39 x 0.56 m
+  pma0_shol180.mdl and its like: 12 files, 528 triangles
+    pictures: pmh0_shol180 528 triangles
+    each: pma0 0.20 x 0.22 x 0.26 m, pma2 0.26 x 0.21 x 0.28 m, pmd0 0.27 x 0.33 x 0.32 m, pmd2 0.32 x 0.31 x 0.36 m, pme0 0.22 x 0.25 x 0.27 m, pme2 0.28 x 0.25 x 0.31 m, pmg0 0.19 x 0.22 x 0.30 m, pmg2 0.24 x 0.21 x 0.33 m, pmh0 0.25 x 0.28 x 0.32 m, pmh2 0.25 x 0.28 x 0.32 m, pmo0 0.37 x 0.42 x 0.42 m, pmo2 0.48 x 0.39 x 0.46 m
+  pma0_shor180.mdl and its like: 12 files, 528 triangles
+    pictures: pmh0_shor180 528 triangles
+    each: pma0 0.20 x 0.22 x 0.26 m, pma2 0.26 x 0.21 x 0.28 m, pmd0 0.27 x 0.33 x 0.32 m, pmd2 0.32 x 0.31 x 0.36 m, pme0 0.22 x 0.25 x 0.27 m, pme2 0.28 x 0.25 x 0.31 m, pmg0 0.19 x 0.22 x 0.30 m, pmg2 0.24 x 0.21 x 0.33 m, pmh0 0.25 x 0.28 x 0.32 m, pmh2 0.25 x 0.28 x 0.32 m, pmo0 0.37 x 0.42 x 0.42 m, pmo2 0.48 x 0.39 x 0.46 m
+  pmh0_belt180.plt: 256 x 128, skin ~62 %, metal 1 ~2 %, metal 2 ~11 %, leather 1 ~18 %, leather 2 ~6 %
+  pmh0_bicepl180.plt: 128 x 256, skin ~44 %, metal 1 ~47 %, metal 2 ~10 %
+  pmh0_bicepr180.plt: 128 x 256, skin ~44 %, metal 1 ~47 %, metal 2 ~10 %
+  pmh0_chest180.plt: 512 x 256, metal 1 ~87 %, metal 2 ~9 %, cloth 2 ~3 %, leather 1 ~1 %
+  pmh0_footl180.plt: 128 x 128, metal 1 ~63 %, metal 2 ~37 %
+  pmh0_footr180.plt: 128 x 128, metal 1 ~63 %, metal 2 ~37 %
+  pmh0_forel180.plt: 128 x 256, skin ~44 %, metal 1 ~45 %, metal 2 ~11 %
+  pmh0_forer180.plt: 128 x 256, skin ~44 %, metal 1 ~45 %, metal 2 ~11 %
+  pmh0_legl180.plt: 128 x 128, metal 1 ~42 %, metal 2 ~4 %, cloth 1 ~45 %, cloth 2 ~9 %
+  pmh0_legr180.plt: 128 x 128, metal 1 ~42 %, metal 2 ~4 %, cloth 1 ~45 %, cloth 2 ~9 %
+  pmh0_neck180.plt: 128 x 128, skin ~50 %, metal 1 ~47 %, metal 2 ~3 %
+  pmh0_pelvis180.plt: 256 x 128, metal 1 ~57 %, metal 2 ~13 %, cloth 1 ~3 %, cloth 2 ~27 %
+  pmh0_shinl180.plt: 128 x 256, skin ~44 %, metal 1 ~45 %, metal 2 ~10 %, cloth 1 ~0 %, cloth 2 ~1 %
+  pmh0_shinr180.plt: 128 x 256, skin ~44 %, metal 1 ~45 %, metal 2 ~10 %, cloth 1 ~0 %, cloth 2 ~1 %
+  pmh0_shol180.plt: 256 x 256, skin ~47 %, metal 1 ~40 %, metal 2 ~13 %
+  pmh0_shor180.plt: 256 x 256, skin ~47 %, metal 1 ~40 %, metal 2 ~13 %
+  tailmodel.2da: 5050 rows
+    row 491, changed: LABEL "Tail, forked black tip long skin 102", MODEL tl_forke_385s
+  tl_forke_385s.mdl: 570 triangles, 0.24 x 0.81 x 0.76 m, moves like tw_forkednkz5
+    pictures: null 56 triangles, tl_forke_385sa 370 triangles, tl_forke_385sb 144 triangles
+    besides: 2 skins
+  tl_forke_385sa.dds: 128 x 512
+    | #862d25 #751919 #761b1a #862d25
+    | #8e362a #7d231e #7c221d #8d362a
+    | #913a2d #812721 #822822 #923b2e
+    | #923b2d #822922 #7f2420 #923b2d
+  tl_forke_385sb.dds: 64 x 128
+    | #2b292c #1f1d20 #1e1c20 #2e2d30
+    | #272628 #1d1c20 #1d1c1f #29272a
+    | #222023 #191a1b #191a1a #252225
+    | #1d1d1f #171717 #17181a #1f1e20
+  tw_forkednkz5.mdl: 56 triangles, 0.09 x 0.65 x 0.72 m
+    pictures: null 56 triangles
+    movements of 0.03 s: deadbck, deadfnt, disappearlp
+    movements of 0.27 s: damageb, damagel, damager, damages
+    movements of 0.33 s: custom6lp, kdbckdmg, kdfntdmg, mount1lp
+    movements of 0.50 s: castarea, castout, castpoint, castself, castup, cturnr, cwalkb, cwalkf, cwalkl, cwalkr, getlow, getmid, pauseturn, pausewalkl, pausewalkr, salute
+    movements of 0.67 s: drwleft, drwright, runfl, runfr, spasm
+    movements of 0.80 s: run, run_bowl, run_shieldl, run_swordl, run_swordr
+    movements of 1.00 s: 1hcloseh, 1hclosel, 1hparryl, 1hparryr, 1hreach, 1hreadyl, 1hreadyr, 1hslashl, 1hslasho, 1hslashr, 1hstab, 2hcloseh, 2hclosel, 2hparryl, 2hparryr, 2hreach, 2hreadyl, 2hreadyr, 2hslashl, 2hslasho, 2hslashr, 2hstab, 2wcloseh, 2wclosel, 2wparryl, 2wparryr, 2wreach, 2wreadyl, 2wreadyr, 2wslashl, 2wslasho, 2wslashr, 2wstab, bowrdy, bowshot, castarealp, castoutlp, castpointlp, castselflp, castuplp, conjure1, conjure2, custom3end, custom3start, dodgelr, dodges, gustandb, gustandf, gutokdb, gutokdf, kdbck, kdbckdie, kdbckps, kdfnt, kdfntdie, kdfntps, nwcloseh, nwclosel, nwkickl, nwkickr, nwkicks, nwreach, nwreadyl, nwreadyr, nwslashl, nwslasho, nwslashr, nwstab, pausewalkfl, pausewalkfr, plcloseh, plclosel, plparryl, plparryr, plreach, plreadyl, plreadyr, plslashl, plslasho, plslashr, plstab, shieldl, throwr, walk, walk_bowl, walk_shieldl, walk_swordl, walk_swordr, walkdead, walkinj, xbowr, xbowrdy, xbowshot
+    movements of 1.17 s: sitdown
+    movements of 1.47 s: victoryth
+    movements of 1.50 s: drink, sitcross
+    movements of 1.67 s: getlowlp, getmidlp
+    movements of 1.73 s: victoryfr
+    movements of 1.97 s: sitcrossps
+    movements of 2.00 s: appear, bow, custom3lp, custom4end, custom4lp, disappear, greeting, hturnl, hturnr, kneel, listen, meditate, mount1start, pause1, pause2, pausesh, plpause1, read, sit, steal, tlklaugh, tlknorm, tlkplead, torchl
+    movements of 2.33 s: victorymg
+    movements of 2.67 s: custom4start, tlkforce
+    movements of 2.83 s: pausetrd
+    movements of 3.00 s: lookfar, taunt
+    movements of 3.10 s: whirlwind
+    movements of 4.00 s: pausebrd, pausepsn
+    movements of 7.00 s: worship
+  wamar_fxgf16.mdl: 26 triangles, 0.08 x 0.87 x 0.08 m
+    pictures: w_metal_tex 26 triangles
+    besides: 1 emitters
+    movements: impact01 2.30 s, travel01 0.97 s
+  wambo_fxgf16.mdl: 30 triangles, 0.07 x 0.54 x 0.06 m
+    pictures: w_metal_tex 30 triangles
+    besides: 1 emitters
+    movements: impact01 2.30 s, travel01 0.97 s
+  wambu_fxgf16.mdl: 24 triangles, 0.09 x 0.09 x 0.10 m
+    pictures: w_metal_tex 24 triangles
+    besides: 1 emitters
+    movements: impact01 2.30 s, travel01 0.97 s
+  waxbt_fxgf16.mdl and its like: 18 files, 0 triangles
+    besides: 2 emitters
+    each: waxbt, waxgr, wbimi, wblcl, wblfh, wblfl, wblhl, wblhw, wblml, wblms, wdbqs, wdbsw, wpihb, wpisc, wplhb, wplsc, wspsc, wwhip
+  waxbt_t_015.mdl: 96 triangles, 0.07 x 0.34 x 0.36 m
+    pictures: glowing_axe_1 96 triangles
+  waxhn_fxgf16.mdl and its like: 13 files, 0 triangles
+    besides: 1 emitters
+    each: waxhn, wpiss, wplss, wspka, wspku, wswbs, wswdg, wswgs, wswka, wswls, wswrp, wswsc, wswss
+  wdbax_fxgf16.mdl: 0 triangles
+    besides: 4 emitters
+  wdbma_fxgf16.mdl: 0 triangles
+    besides: 4 emitters
+  wpllc_fxgf16.mdl: 35 triangles, 0.09 x 2.61 x 0.09 m
+    pictures: twc03_lances 35 triangles
+  wpltr_fxgf16.mdl: 0 triangles
+    besides: 3 emitters
+  wthax_fxgf16.mdl: 102 triangles, 0.06 x 0.64 x 0.27 m
+    pictures: w_metal_tex 102 triangles
+    besides: 1 emitters
+    movements: impact01 2.30 s, travel01 0.97 s
+  wthdt_fxgf16.mdl: 14 triangles, 0.11 x 0.48 x 0.08 m
+    pictures: w_metal_tex 14 triangles
+    besides: 1 emitters
+    movements: impact01 2.30 s, travel01 0.97 s
+  wthsh_fxgf16.mdl: 24 triangles, 0.03 x 0.20 x 0.20 m
+    pictures: w_metal_tex 24 triangles
+    besides: 1 emitters
+    movements: impact01 2.30 s, travel01 0.97 s
