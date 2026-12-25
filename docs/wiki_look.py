@@ -28,6 +28,7 @@ PAGES = {
         "LINUX": Page("Linux", "🐧", "Linux", "Experimental scripts for Wine"),
     },
     MORE_ON_IT: {
+        "CONTEXT": Page("Who-does-what", "🗺️", "Who does what", "You, Claude, the local agent and its helper, on one page"),
         "HOW_IT_WORKS": Page("How-it-works", "🔧", "How it works", "Clicks without a mouse, and reading without guessing"),
         "Tools": Page("Tools", "🧰", "Tools", "Every tool the agent has, and what it does"),
         "QUALITY": Page("Quality", "🛡️", "Quality", "How old things are kept from breaking when something new comes"),

@@ -1,7 +1,7 @@
 # Aurora toolset MCP
 
-Read `docs/DEVELOPING.md` before changing anything: it has the owner's rules, how to test, and the pitfalls. `docs/STATUS.md` says
-what is proven, `docs/HOW_IT_WORKS.md` how it is built. Keep these current.
+Read `docs/DEVELOPING.md` before changing anything: it has the owner's rules, how to test, and the pitfalls. `docs/CONTEXT.md` says in one page who does what: the user, Claude, the local
+agent and its helper, engine and libraries. `docs/STATUS.md` says what is proven, `docs/HOW_IT_WORKS.md` how it is built. Keep these current.
 
 - Each thing that is made gets a patch note of its own, which names its commits: `runtime\python.exe patchnotes\notes.py new "Short title" COMMIT ...`, then fill it in for people who
   use the tool. `notes.py look` shows which commit is in no note yet. One that is in none, or in two, is refused. `git config core.hooksPath .githooks` (once) lets git check that before every push.

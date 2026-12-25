@@ -40,6 +40,20 @@ Say it in your request: "use fast mode", "quickly", "on autopilot". Nothing has 
 
 Take the normal pace when you want to watch closely and catch what you don't like.
 
+## Claude and your local model together
+Have you installed [the local agent](LOCAL_AGENT.md)? Then Claude can let its model do small jobs, which costs you no credits.
+It is off until you want it: "let the local model help". That holds for this talk. "Always let the local model help" keeps it on.
+
+- **Claude does the bigger part meanwhile.** *"Make a tavern with its innkeeper and what she says. Let the local model fill it with guests."*
+- **Everything a helper makes is only shown,** in the same preview as the rest. Claude looks at it first, and you say yes once, to all of it.
+- **It keeps to its task and its area.** It can't save, delete, open a window or ask you anything.
+- **You see how far it is** under Claude's step. "Status of the helper?" tells it at any time, "stop the helper" ends it.
+- **Ideas:** "ask the local model for five ideas for the smugglers' cave", "what could go wrong in this quest?", "ten names for dwarven smiths". Several roles think one after the other, and you get the best three,
+  or a list of names. What never belongs into [your world](#your-world-stays-one-world) is left out.
+- **Never beside a game:** it needs your graphics card. If you start one, the helper stops at once.
+
+It is a smaller model, so Claude keeps the plan, the main people and the scripts.
+
 ## Mobile mode
 Say "I'm away from the PC", "I'm on my phone" or "mobile mode". It lasts until you say "I'm back".
 

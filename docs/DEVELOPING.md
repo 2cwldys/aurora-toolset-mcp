@@ -151,16 +151,15 @@ What the MCP makes or changes gets one short line in its comment, such as `Auror
 - **What has none, too:** changes made in the toolset's own windows, such as a field that is set by hand or by `set_field`, a module of the user as a whole, pictures, sounds and tables.
 - **Nothing private goes in,** and `version line: off` in `settings.txt` switches it off. `inspect_module("chest.utp")` shows it.
 
-## Planned: a local helper for Claude
-Not built yet. Claude can hand small work to the local model while it does the larger part itself. This is what it has to keep to:
+## A local helper for Claude
+Claude gives small jobs to the local model while it does the larger part itself: the library `helper`, on the engine's `drafts.py`. [Context](CONTEXT.md) says how all of it works together. What has to stay so when you change it:
 
 - **Only when asked for.** It is off until the user switches it on, like fast mode.
-- **One server holds the toolset.** The helper's calls go through the server that Claude uses, not through a second one with a toolset of its own. So there is one working copy, one backup and one memory of what was seen.
-- **Windows go by turns.** A turn is a whole job, such as one person or one script, and ends with its windows closed. Claude goes first. A question of the toolset belongs to the job that caused it. The panic key stops both.
-- **What needs no window runs side by side:** conversations, names, descriptions, looking things up, plans, checks of saved files. Time is won there, since the toolset does one thing at a time.
-- **A task names its goal, what it may change, and what counts as done.** Two tasks never change the same thing. The answer is short, and Claude checks it before it counts.
-- **Never beside a running game,** and the model waits while Blender or the upscaler needs the graphics card.
-- **Measured before it is called quicker:** the same request with and without the helper, in seconds and tokens.
+- **One server holds the toolset.** The helper's calls go through the server that Claude uses. So there is one working copy, one backup and one memory of what was seen.
+- **It has no windows.** All it makes is a draft on the stage, which costs no turn with the toolset. Claude's calls go first, and the panic key stops both.
+- **A task names its goal and the area that it may change.** Two never change the same one. The answer is short, its facts come from the program and not from the model, and Claude looks before it counts.
+- **Never beside a running game,** and never two models in the graphics card.
+- Not there yet: it doesn't wait while Blender or the upscaler needs the graphics card.
 
 ## A new pitfall
 Each one that somebody falls into is worth more than the hour it cost. In the same update it goes to where the agent learns from it:
