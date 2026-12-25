@@ -14,5 +14,6 @@ runtime\python.exe aurora_mcp\test_furnishing.py || exit /b 1
 runtime\python.exe aurora_mcp\test_pitfalls.py || exit /b 1
 runtime\python.exe aurora_mcp\test_growing.py || exit /b 1
 runtime\python.exe aurora_mcp\test_newmodule.py || exit /b 1
+runtime\python.exe aurora_mcp\test_scriptdocs.py || exit /b 1
 runtime\python.exe local_agent\test_agent.py
 exit /b %errorlevel%

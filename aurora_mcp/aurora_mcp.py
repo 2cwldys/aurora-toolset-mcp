@@ -68,6 +68,7 @@ import reference
 import release
 import rulebook
 import scenes
+import scriptdocs
 import seen
 import settings
 import sharper
@@ -1050,14 +1051,25 @@ def read_script(name: str, contains: str | None = None, first_line: int = 1) -> 
 
 
 @tool
-def search_scripts(text: str, where: Literal["game", "campaigns", "tables", "utility"] = "game") -> str:
-    """Find how the original game does something: every line that contains the text, such as "SurrenderToEnemies" or "nw_it_torch001".
-    game: its standard scripts. campaigns: the scripts of all official modules. tables: rows of the .2da tables, or a whole one by its name,
-    such as "armor.2da". utility: Finaldeath's helper functions (MIT license). read_script then shows a script it names."""
+def search_scripts(text: str, where: Literal["game", "campaigns", "tables", "utility", "functions"] = "game") -> str:
+    """Find script functions and how the game uses them. functions: engine functions and constants by name or plain words
+    ("make a creature sit"). Else every line with the text, such as "nw_it_torch001": game (standard scripts), campaigns (official
+    modules), tables (.2da rows, or a whole table: "armor.2da"), utility (Finaldeath's helpers, MIT license)."""
+    haks, said = content.in_module(session.check)[0] if session else (), None
     try:
+        if where == "functions":
+            from skills import Memory
+            return scriptdocs.ask(text, haks, (session.memory if session else Memory(DATA)).notes())
         said = "\n".join(reference.search(text, where))
+        if where == "game":
+            library = scriptdocs.load(haks)
+            if not said:
+                return f"No script of the game contains {text!r}. As an engine function:\n{library.answer(text)}"
+            if function := library.functions.get(text.strip()):
+                said = f"{function.signature}\n{said}"
     except ValueError as err:
-        raise ToolError(str(err)) from err
+        if said is None:  # the search itself failed, not only the look into nwscript.nss
+            raise ToolError(str(err)) from err
     return (said[:14000] + "\nCUT: search for something longer" if len(said) > 14000 else said) or f"Nothing in {where} contains {text!r}"
 
 

@@ -32,7 +32,7 @@ GROUPS = {
                      r"\b(?:wizards?|menus?|dialog box|click|press the|toolset'?s window|encounters?|merchants?|traders?|sells?|buys?|for sale|quests?|journals?|factions?|triggers?)\b",
                      ("windows", "encounters", "objects", "loot", "events")),
     "scripts": Group("read, search and change scripts, and check them", ("read_script", "change_script", "write_script", "compile_script", "search_scripts", "verify_script"),
-                     r"\b(?:scripts?|scripted|nwscript|source code|on(?:enter|exit|death|heartbeat|used|open|spawn)|on (?:enter|exit|death|heartbeat|spawn))\b", ("scripts", "nwscript", "events")),
+                     r"\b(?:scripts?|scripted|nwscript|source code|on(?:enter|exit|death|heartbeat|used|open|spawn)|on (?:enter|exit|death|heartbeat|spawn)|(?:which|what|engine) (?:function|constant)s?)\b", ("scripts", "nwscript", "events")),
     "checks": Group("look closely at what was saved: fields, creatures, loot, links, ground, where doors can stand",
                     ("read_fields", "verify_field", "verify_object", "verify_creature", "verify_loot", "verify_terrain", "verify_transitions", "inspect_monsters", "list_door_slots"),
                     r"\b(?:verify|double[- ]check|check (?:that|whether|if|the)|is (?:it|everything|all) (?:right|there|correct|saved))\b", ("transitions", "loot", "monsters")),

@@ -54,6 +54,27 @@
 - Events: SetEventScript(o, EVENT_SCRIPT_*, "script"), GetCurrentlyRunningEvent(), ExecuteScript(name, o) (runs now),
   ExecuteScriptChunk("...", o) returns "" or the compile error.
 
+## Look a function up first (no internet needed)
+`search_scripts(text, where="functions")` reads the nwscript.nss of the user's own game, so it is exact for their version:
+- A name ("CreateObject"): signature, comment, the constants each parameter takes, related functions.
+- Plain words ("make a creature sit", "open a door"), a part of a name, or a family ("VFX_IMP_*"): the best matches.
+- A wrong name gives the right ones. compile_script adds the right signature or name to the error.
+- The text "html" writes a page with all of them for the user: workspace/nwscript_reference.html. It is never opened by
+  itself, and it holds the game makers' texts: for the user only. People can also run `runtime\python.exe aurora_mcp\scriptdocs.py`.
+- A fact about a function that you checked: save_note("ActionSit: ..."), with the name in it. It is then shown with that
+  function, also to the local agent, without internet.
+Never write a function or constant from memory when this can be asked.
+
+## More to read (for people; an agent needs the user's yes to go online)
+- [NWScript, nwn.wiki](https://nwn.wiki/display/NWN1/NWScript): short overview, NWN:EE.
+- [NWN Lexicon](https://nwnlexicon.com): every function with notes, faults and examples. It refuses programs: a person opens it.
+- [NWScript Basics, Neverwinter Vault](https://neverwintervault.org/article/reference/nwscript-basics-scripting-tutorial): a first
+  lesson (2016). [NWN Scripting Guide](https://neverwintervault.org/project/nwn1/other/nwn-scripting-guide): a PDF of collected
+  tutorials from 2006, without what Enhanced Edition added.
+- [NWNX:EE](https://nwnxee.github.io/unified/): extra functions that exist only on a server that runs NWNX.
+- [NWScript on nwn.wiki's NWN2 part](https://nwn.wiki/spaces/NWN2/pages/7962696/NWScript): about Neverwinter Nights 2. The language
+  is alike, its functions and constants are not: don't take any from there.
+
 ## Compiler errors (the toolset shows only the first; all messages below were reproduced with the official compiler)
 | Message (ERROR: ...) | Real cause |
 |---|---|

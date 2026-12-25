@@ -89,6 +89,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `file_window.py` | Open and Save windows: says the folder, uses the one the person asked for, reports the full path |
 | `popups.py` | What the toolset's questions mean |
 | `reference.py` | Searches the original game's scripts and tables, if that submodule is there |
+| `scriptdocs.py` | Every engine function and constant from the user's `nwscript.nss`: found by words, shown with compiler errors, written as a page |
 | `tilesets.py` | Runs the tile maker in `nwntilemaker` and brings its haks to the game |
 | `compiler.py` | Reads the script compiler's answer and explains it |
 | `shield.py` | Keeps the toolset away from the user's pointer and focus, and lets it answer faster in fast mode |

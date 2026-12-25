@@ -9,9 +9,12 @@ from pathlib import Path
 from unittest import mock
 
 import allowed
+import aurora_mcp
 import compiler
+import reference
 import scriptdocs
 import terrain
+from skills import Memory
 
 SPEC = """// made up for the tests
 #define ENGINE_NUM_STRUCTURES   2
@@ -159,6 +162,27 @@ class Compiling(unittest.TestCase):
                 self.assertNotIn(word, told, body)
         with mock.patch.object(scriptdocs, "load", mock.Mock(side_effect=ValueError("no game"))):
             self.assertEqual(scriptdocs.hint("void main() { Zog(); }", 1, "ERROR"), [])
+
+
+class Tool(unittest.TestCase):
+    def test_search_scripts_answers_both_ways(self):
+        with tempfile.TemporaryDirectory() as folder:
+            game = Path(folder) / "NWNEEGameData" / "nwscript" / "game"
+            game.mkdir(parents=True)
+            (game / "nw_seat.nss").write_bytes(b"void main()\r\n{\r\n    ActionSit(oSeat);\r\n}")
+            with mock.patch.object(reference, "HOME", Path(folder)), mock.patch.object(scriptdocs, "load", lambda haks=(): Index.library), \
+                    mock.patch.object(aurora_mcp, "DATA", Path(folder) / "data"), mock.patch.object(aurora_mcp, "session", None):
+                Memory(Path(folder) / "data").add_note("ActionSit: the chair must be useable")  # as save_note does
+                told = aurora_mcp.search_scripts("ActionSit", "functions")
+                self.assertIn("void ActionSit(object oChair)", told)
+                self.assertIn("the chair must be useable", told)
+                self.assertEqual(aurora_mcp.search_scripts("ActionSit").split("\n"), ["void ActionSit(object oChair)", "nw_seat:3  ActionSit(oSeat);"])
+                self.assertIn("As an engine function:\nFunctions for 'open a door'", aurora_mcp.search_scripts("open a door"))
+            missing = mock.Mock(side_effect=ValueError("nwscript.nss wasn't found"))
+            with mock.patch.object(reference, "HOME", Path(folder)), mock.patch.object(scriptdocs, "load", missing):
+                self.assertEqual(aurora_mcp.search_scripts("actionsit"), "nw_seat:3  ActionSit(oSeat);")  # the search stands without the function file
+                with self.assertRaisesRegex(aurora_mcp.ToolError, "wasn't found"):
+                    aurora_mcp.search_scripts("ActionSit", "functions")
 
 
 class Page(unittest.TestCase):
