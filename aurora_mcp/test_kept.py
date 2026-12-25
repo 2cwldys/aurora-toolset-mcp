@@ -94,8 +94,9 @@ class OnPaper(unittest.TestCase):
         state = lambda: (aurora_mcp.session, aurora_mcp.jobs, aurora_mcp.DATA, terrain.game_files, find_game.SETTINGS, dict(os.environ), [*givers])
         before = state()
         for fault in (None, ZeroDivisionError):
-            with contextlib.suppress(ZeroDivisionError), paper.opened(world()) as module:
+            with mock.patch.dict(os.environ, AURORA_TRIAL_HAK="zz_trial"), contextlib.suppress(ZeroDivisionError), paper.opened(world()) as module:
                 self.assertEqual({*terrain.game_files()}, {*world().files})
+                self.assertEqual(hakbox.own_name("my_things"), "my_things")  # the same names, whoever started it
                 self.assertIs(aurora_mcp.session, module)
                 givers.clear()
                 if fault:

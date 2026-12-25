@@ -379,7 +379,7 @@ def opened(world=None, module=None):
         home = Path(folder).resolve()
         for name in ("hak", "tlk", "modules", "data", "game"):
             (home / name).mkdir()
-        for name in ("NWN_USER_DIRECTORY", "NWN_CODEPAGE"):
+        for name in ("NWN_USER_DIRECTORY", "NWN_CODEPAGE", "AURORA_TRIAL_HAK"):  # the last gives the user's hak another name: nothing of the user's is here
             os.environ.pop(name, None)
         os.environ.update(NWN_HOME=str(home), NWN_LANGUAGE="en", AURORA_PREVIEW="off", **({"NWN_ROOT": str(home / "game")} if world else {}))
         forget()
