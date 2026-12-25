@@ -542,6 +542,25 @@ class InBlender(base.WithToolset):
         _, work = self.made("add a box called body, 2 x 2 x 1 m, bricks", "add a box called post on top of the body, 0.4 x 0.4 x 3 m, bricks", "cut an arched opening at the front, 0.8 m wide and 0.7 m high")
         self.assertTrue(any(p[1] > -0.9 and abs(p[0]) < 0.5 and p[2] < 0.75 for part in work.parts if part.name == "body" for p in part.spots))
 
+    def test_the_mouth_of_an_oven_fits_its_front(self):
+        """The front of the game's oven is narrower than the oven. The arch was cut wider than it, so a gap without walls and floor was left"""
+        _, work = self.made("add a box called body, 2 x 2 x 1.6 m, bricks", "add a box called a, 0.5 x 1 x 2 m, bricks at -0.9, -0.9, -0.1", "add a box called b, 0.5 x 1 x 2 m, bricks at 0.9, -0.9, -0.1", "cut the a out of the body",
+                            "cut the b out of the body", "remove the a", "remove the b", "cut an arched opening into the front of the body")
+        mouth = [p for part in work.parts for p in part.spots if -0.95 < p[1] < 0.9 and abs(p[0]) < 0.6 and 0.01 < p[2] < 1.59]
+        self.assertTrue(mouth)
+        self.assertLess(max(abs(p[0]) for p in mouth), 0.45)
+        self.assertGreater(min(p[2] for p in mouth), 0.1)
+        self.assertGreater(len({round(p[2], 2) for p in mouth}), 5, "it is round above")
+
+    def test_an_arch_goes_round_an_opening_that_is_there(self):
+        """The game's oven has a square one. The arch was smaller than it, so nobody saw an arch"""
+        _, work = self.made("add a box called body, 2 x 2 x 2 m, bricks", "add a box called a, 0.8 x 1 x 0.7 m, bricks at 0, -1, 0.5", "cut the a out of the body", "remove the a", "cut an arched opening into the front of the body")
+        mouth = [p for part in work.parts for p in part.spots if -0.95 < p[1] < 0.9 and abs(p[0]) < 0.9 and 0.01 < p[2] < 1.99]
+        self.assertAlmostEqual(min(p[2] for p in mouth), 0.5, delta=0.03)
+        self.assertGreater(max(p[2] for p in mouth), 1.25)
+        self.assertGreater(max(p[0] for p in mouth), 0.42)
+        self.assertLess(max(p[2] for p in mouth if abs(p[0]) > 0.45), 1.15, "it is round above")
+
     def test_one_cut_goes_through_all_pieces(self):
         pieces, _ = self.made("add a box called body, 1 x 1 x 1 m, oak", "add a box called neck on top of the body, 0.4 x 0.4 x 0.4 m, oak", "add a ball called ball on top of the neck, 0.5 m across, oak", "cut off the top 0.7 m of everything")
         self.assertEqual({p["name"]: round(p["high"][2], 1) for p in pieces.values()}, {"body": 1.0, "neck": 1.2})

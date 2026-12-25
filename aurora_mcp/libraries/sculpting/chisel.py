@@ -663,6 +663,39 @@ def add(step):
     return said
 
 
+def front_of(o, rel, low, high):
+    """What one sees from a side -> ((low, high) of the wall there, (low, high) of an opening that it has already or None). What lies far behind the wall doesn't count: the front of an oven is narrower than the oven"""
+    i, way = next(i for i in range(3) if SIDES[rel][i]), Vector(SIDES[rel])
+    j, k = [n for n in range(3) if n != i]
+    tree, long = BVHTree.FromPolygons([v.co for v in o.data.vertices], [f.vertices for f in o.data.polygons]), high[i] - low[i]
+
+    def seen(a, b, many=30):
+        """{(column, row): the spot}, one cell more on each side, and how large a cell is"""
+        cell, out = [(b[n] - a[n]) / many for n in (j, k)], {}
+        for x in range(-1, many + 1):
+            for y in range(-1, many + 1):
+                spot = Vector((0, 0, 0))
+                spot[i], spot[j], spot[k] = (high if way[i] > 0 else low)[i] + way[i], a[j] + cell[0] * (x + 0.5), a[k] + cell[1] * (y + 0.5)
+                if hit := tree.ray_cast(spot, -way)[0]:
+                    out[x, y] = hit
+        near = {at for at, hit in out.items() if abs(hit[i] - (high if way[i] > 0 else low)[i]) < 0.2 * long}
+        return out, near, cell
+    a, b = low, high
+    for _ in range(2):  # the second look is at the wall alone, so that it is exact
+        out, near, cell = seen(a, b)
+        if len(near) < 9:
+            return (low, high), None
+        a, b = extent(out[at] for at in near)
+    rows = {y: [x for x, y2 in near if y2 == y] for _, y in near}
+    deep = [at for at in out if at not in near and at[1] in rows and min(rows[at[1]]) < at[0] < max(rows[at[1]])]
+    there = None
+    if len(deep) > 20:
+        c, d = extent(out[at] for at in deep)
+        there = [Vector([v[n] + sign * (cell[(j, k).index(n)] / 2 if n != i else 0) for n in range(3)]) for v, sign in ((c, -1), (d, 1))]
+    a[i], b[i] = low[i], high[i]
+    return (a, b), there
+
+
 def cut(step):
     some = piece(step.get("to"))
     if step.get("to") == "all" and len(some) > 1:  # "at the front" of a thing of several pieces is in its body, the largest
@@ -682,9 +715,16 @@ def cut(step):
     deep = long + 0.02 if step.get("through") else min(step.get("deep") or 0.5 * long, long + 0.02)
     w, d = step["size"][:2]
     shape = step["shape"]
+    wall, there = front_of(o, rel, low, high) if step.get("fits") and not step.get("through") else ((low, high), None)
     if step.get("fits"):  # nobody said how large: then it leaves something of the wall
-        most = min([1.0, *((0.55 if k != 2 else 0.65) * (high[k] - low[k]) / v for k, v in zip([k for k in range(3) if k != i], (w, d)) if v)])
+        most = min([1.0, *((0.55 if k != 2 else 0.65) * (wall[1][k] - wall[0][k]) / v for k, v in zip([k for k in range(3) if k != i], (w, d)) if v)])
         w, d = w * most, d * most
+    if there and shape == "doorway" and rel in ("front", "back", "left", "right"):  # it has a square one: the arch goes round it, or nobody would see an arch
+        j = 1 - i
+        half, up = (there[1][j] - there[0][j]) / 2, there[1].z - there[0].z
+        r = min(1.27 * half, 0.45 * (wall[1][j] - wall[0][j]))
+        w, d = 2 * r, min(up - math.sqrt(max(r * r - half * half, 0)) + r, 0.96 * (wall[1].z - there[0].z))
+        wall = tuple(Vector([there[m][n] if n in (j, 2) else wall[m][n] for n in range(3)]) for m in (0, 1))
     standing = shape in STANDS
     tool = made("tool", shape, (w, deep + 0.02, d) if standing else (w, d, deep + 0.02), step.get("look") or o.data.materials[0].name, {"even": True, "thick": 0.12 * min(w, d) + 0.01, **(step.get("options") or {})} if shape in ("lattice", "grid", "bars") else step.get("options") or {})
     if standing and rel in ("front", "back", "left", "right"):
@@ -697,7 +737,10 @@ def cut(step):
     placed(tool, {**step, "at": None, "rel": rel, "to": o.name}, deep)
     if step.get("low"):  # a doorway begins at the ground
         a, _ = box_of([tool])
-        tool.data.transform(Matrix.Translation((0, 0, low.z - a.z - 0.01)))
+        sill = 0.0 if there else 0.12 * (wall[1].z - wall[0].z) if step.get("fits") and not step.get("through") else -0.01  # what isn't gone through keeps its floor
+        tool.data.transform(Matrix.Translation((0, 0, wall[0].z - a.z + sill)))
+    if step.get("fits") and not step.get("moved") and step.get("many", 1) < 2:
+        tool.data.transform(Matrix.Translation([0 if n in (i, 2) else (wall[0][n] + wall[1][n] - low[n] - high[n]) / 2 for n in range(3)]))
     if step.get("many", 1) > 1:
         repeat({"piece": "tool", "many": step["many"], **(step.get("row") or {})})
     good = any([cut_by(o, one) for one in apart(tool)])
