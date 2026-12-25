@@ -289,6 +289,32 @@ def head_of(wish):
     return re.split(r"\b(?:with|that|which|who|whose|and|for|from|near|by|at|on|in|bent|carrying|holding|made|of)\b|[,.;:(]", text)[0].strip() or text.strip()
 
 
+# words that say how a creature is and not what it is: a "black terror" is no bear because the game has a Bear_Black
+HOW = {"black", "brown", "white", "red", "green", "blue", "gold", "golden", "silver", "bronze", "copper", "brass", "gray", "grey", "polar", "dire", "winter", "stone", "iron", "flesh", "bone", "clay", "ice", "fire", "frost", "air", "earth", "water",
+       "dust", "salt", "steam", "magma", "ooze", "mist", "hill", "mountain", "elder", "greater", "common", "hell", "war", "death", "sword", "phase", "old", "evil", "large", "small", "huge", "arch", "target", "combat", "sea", "king", "queen", "lord", "chief", "chieftain", "shaman",
+       "mage", "wizard", "warrior", "male", "female"}
+
+
+def creature(wish, looks, builds=None):
+    """[(row, label, model)] of the creatures of the game that are nearest to a wish, by its nouns from the last one on. looks: {row: (label, model)}. builds: {a word: the label to take}, for what the game has under
+    another name, not at all, or often; a label that has more words of the wish wins over it"""
+    words = [furniture.one_of(w) for w in re.findall(r"[a-z]+", head_of(wish))]
+    every = {n: [furniture.one_of(w) for w in re.findall(r"[a-z]{2,}", label.lower())] for n, (label, _) in looks.items() if not re.search(r"(?i)invis|^object", label)}
+    for word in reversed(words):
+        found = []
+        if word not in HOW and len(word) > 2:
+            for n, names in every.items():
+                if word in names and (word != "giant" or names[0] == word == words[-1]):  # Spider_Giant is a spider, and a giant scorpion no giant
+                    kin = {"dog", "cat"} if word not in ("dog", "cat") else set()  # Dog_Wolf is a wolf
+                    found.append((-2 * len({*words} & {*names}) + 0.5 * len({*names} - {*words, *kin, "common"}), n))
+        if label := (builds or {}).get(word):
+            found = [(-2.2, n) for n, (name, _) in looks.items() if name == label] + [(points, n) for points, n in found if looks[n][0] != label or points < -2.2]
+            found = [min(both) for both in {n: [one for one in found if one[1] == n] for _, n in found}.values()]
+        if found:
+            return [(n, *looks[n]) for _, n in sorted(found)]
+    return []
+
+
 def rows_of(kind, own, haks):
     return palette.rows(kind, own, haks)
 

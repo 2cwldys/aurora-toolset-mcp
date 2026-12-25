@@ -93,6 +93,13 @@ class Books(base.WithToolset):
         with mock.patch.object(modelbook, "book", modelbook.Book()), mock.patch.object(modelbook, "pieces", side_effect=AssertionError("measured again")):
             self.assertEqual(modelbook.measured("box1")["size"], [1.0, 0.65, 0.6])
 
+    def test_the_nearest_creature(self):
+        """The last noun decides, not how it is: a black terror is no bear. More words of the wish win over what a library says for one of them"""
+        looks = {n: (label, "") for n, label in enumerate(("Bear_Black", "Dog_Dire_Wolf", "Dog_Wolf", "Golem_Bone", "Golem_Iron", "Golem_Stone", "Spider_Giant", "Giant_Hill", "Invisible_Dragon_10"))}
+        first = lambda wish, builds=None: next((label for _, label, _ in modelbook.creature(wish, looks, builds)), None)
+        self.assertEqual([first(wish) for wish in ("Frost Wolf", "a dire wolf", "Giant Spiders", "Fire Giant", "Giant Scorpion", "Black Terror", "Dragon")], ["Dog_Wolf", "Dog_Dire_Wolf", "Spider_Giant", "Giant_Hill", None, None, None])
+        self.assertEqual([first(wish, {"golem": "Golem_Stone"}) for wish in ("Crystal Golem", "Iron Golem")], ["Golem_Stone", "Golem_Iron"])
+
     def test_a_broken_book_is_begun_anew(self):
         bench.data.mkdir(parents=True, exist_ok=True)
         (bench.data / "modelbook.json").write_text("{", "utf-8")
