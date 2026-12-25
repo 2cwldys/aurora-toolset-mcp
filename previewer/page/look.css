@@ -180,6 +180,12 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
 .framed :is(#say, #title, #said) { display: none; }
 .framed :is(#tools, #earlier) { bottom: 16px; }
 .framed #sounds { bottom: 24px; }
+#fold { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 34px; padding: 4px 0; color: #cfd2da; }
+#fold svg { width: 16px; height: 16px; }
+#fold[aria-expanded=true] svg { transform: rotate(180deg); }
+.framed #facts h2 { display: none; }
 .framed #notice { bottom: 90px; }
 @media (max-width: 760px) { .framed #about { bottom: 84px; } }
+#about.folded { inset: 12px 12px auto auto; width: auto; padding: 0 10px 0 13px; overflow: hidden; }
+#about.folded section { display: none; }
 @media (prefers-reduced-motion: reduce) { #notice { transition: none; } .badge.live::before, #all.waits svg, .row.waits .small { animation: none; } }

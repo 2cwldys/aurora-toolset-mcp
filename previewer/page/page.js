@@ -153,7 +153,7 @@ function tagged() {
     return row;
   }));
   $('words').placeholder = flags.all.length ? `Such as: make tag ${flags.all.at(-1).n} darker. Your agent hears it with its next step.` : hint;
-  $('about').hidden = [...$('about').children].every((part) => part.hidden);
+  $('about').hidden = [...$('about').children].every((part) => part.hidden || part.id === 'fold');
 }
 
 /** Python keeps them, and gets a picture of each new one from where the user stood */
@@ -171,7 +171,7 @@ const flags = new Flags(world, $('flags'), $('note'), (what, flag) => {
   send('flags', JSON.stringify(flags.rows));
 }, () => {
   const about = $('about').getBoundingClientRect();
-  return [about.width && about.left > innerWidth / 2 ? about.left - 10 : innerWidth - 8, $('tools').getBoundingClientRect().top];
+  return [about.width && !$('about').classList.contains('folded') && about.left > innerWidth / 2 ? about.left - 10 : innerWidth - 8, $('tools').getBoundingClientRect().top];
 });
 const hint = $('words').placeholder;
 const news = new News(world);
@@ -272,6 +272,7 @@ const act = {
     else flags.choose(null);
   },
   untag: () => flags.remove(null),
+  fold: () => fold(!$('about').classList.contains('folded')),
 };
 for (const [id, what] of Object.entries(act)) $(id).addEventListener('click', what);
 for (const button of document.querySelectorAll('[data-light]')) button.addEventListener('click', () => light(button.dataset.light));
@@ -380,6 +381,14 @@ function trouble(err) {
 }
 addEventListener('error', (event) => trouble(event.error ?? event.message));
 addEventListener('unhandledrejection', (event) => trouble(event.reason));
+
+/** In a frame there is less room, so what it is and what it can do waits behind a button */
+function fold(on) {
+  $('about').classList.toggle('folded', on);
+  $('fold').setAttribute('aria-expanded', !on);
+  $('fold').hidden = false;
+}
+if (document.documentElement.classList.contains('framed')) fold(true);
 
 light('day');
 const search = new URLSearchParams(location.search);
