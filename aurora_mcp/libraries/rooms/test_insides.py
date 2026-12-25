@@ -522,6 +522,7 @@ class Insides(unittest.TestCase):
             self.assertEqual(insides.one_room(name), room, name)
         for words, only in (("a small bakery", True), ("the inside of a windmill", True), ("a butcher's shop", True), ("a throne room", False), ("a monastery with a chapel", False), ("a cave", False)):
             self.assertEqual(insides.only_named(words), only, words)
+        self.assertEqual(insides.fitting("Pirate Ship", "")[1:3], (6, 5))  # in 5 x 5 tiles no plan works out: nobody got a ship by its name
 
     # ---- looking ------------------------------------------------------------------------------------------------
     def test_a_player_looks_where_the_way_is_open(self):
