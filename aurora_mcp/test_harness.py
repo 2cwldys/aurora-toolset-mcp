@@ -1389,6 +1389,16 @@ class Tests(WithToolset):
             self.assertEqual(page.width, 224)
             self.assertEqual(modelbox.pieces("shoulder")[1], [7])
 
+    def test_robes_and_cloaks_are_also_made_for_bodies_of_the_users_own(self):
+        """The game finds the other parts of an armor under the name of the human's body, these it doesn't"""
+        tables = {"phenotype": hakbox.Table(b"2DA V2.0\n\n Label DefaultPhenoType\n0 Normal 0\n1 Large 0\n2 Own_cat 0\n")}
+        robe = modelbox.model("pmh0_robe150", [modelbox.dummy("torso_g", "pmh0_robe150", (0, 0, 1)), modelbox.dummy("skin", "torso_g", (0, 0, 0))])
+        files = modelbox.with_own_bodies({"pmh0_robe150.mdl": robe, "pfa0_robe150.mdl": robe, "pmh0_chest150.mdl": b"x"}, tables.__getitem__)
+        self.assertEqual(sorted(files), ["pfa0_robe150.mdl", "pmh0_chest150.mdl", "pmh0_robe150.mdl", "pmh2_robe150.mdl"])
+        made = modelbox.modeltext.read(files["pmh2_robe150.mdl"])
+        self.assertEqual([(node.name, node.parent) for node in made.nodes], [("pmh2_robe150", None), ("torso_g", "pmh2_robe150"), ("skin", "torso_g")])
+        self.assertEqual(modelbox.with_own_bodies({"a.mdl": b"x"}, {}.__getitem__), {"a.mdl": b"x"})  # it doesn't even look for the table
+
     def test_armor_is_fitted_to_every_body(self):
         """A chest and a left hand around a figure; the other body is half as wide, and its joints are elsewhere"""
         skeleton = lambda name, up: "\n".join((f"beginmodelgeom {name}", f"node dummy {name}\n  parent NULL\nendnode",
