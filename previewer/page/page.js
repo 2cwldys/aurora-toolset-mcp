@@ -122,11 +122,12 @@ function about() {
   for (const state of ['made', 'live']) $('state').classList.toggle(state, scene.state === state);
   $('follow').hidden = !scene.tiles;
   $('yes').hidden = scene.state !== 'preview';
-  $('facts').querySelector('dl').replaceChildren(...(scene.facts ?? []).flatMap(([name, value, color]) => {
+  $('facts').querySelector('dl').replaceChildren(...(scene.facts ?? []).flatMap(([name, value, color, picture]) => {
     const told = element('dd');
     if (color) told.append(Object.assign(element('i'), { style: `background:${color}` }));
     told.append(value);
-    return [element('dt', name), told];
+    if (picture) told.append(Object.assign(element('img'), { src: picture, alt: name ? `Portrait of ${name}` : 'Portrait', className: name ? 'small portrait' : 'portrait' }));
+    return name ? [element('dt', name), told] : [told];
   }));
   $('facts').hidden = !scene.facts?.length;
   $('notes').hidden = !scene.notes?.length;

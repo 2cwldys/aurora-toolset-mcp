@@ -94,6 +94,10 @@ header p { margin: 6px 0 0; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 0; }
 dt { color: var(--soft); }
 dd { margin: 0; overflow-wrap: anywhere; }
+dd .portrait { display: block; width: 128px; aspect-ratio: 16 / 25; margin: 0 0 4px; border: 1px solid rgb(255 255 255 / 22%); border-radius: 6px; object-fit: cover; object-position: top; }
+dd .portrait.small { display: inline-block; width: 40px; margin: 0 0 0 10px; border-radius: 4px; vertical-align: middle; }
+dd:first-child:has(.portrait) { grid-column: 1 / -1; }
+dl:has(.small) { align-items: center; }
 dd i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; border: 1px solid rgb(255 255 255 / 35%); vertical-align: -1px; }
 #notes ul { margin: 0; padding-left: 17px; color: #d3d0c7; }
 #notes li + li { margin-top: 4px; }
