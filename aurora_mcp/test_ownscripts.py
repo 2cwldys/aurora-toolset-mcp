@@ -267,7 +267,7 @@ class OwnScripts(base.WithToolset):
     @unittest.skipIf(os.environ.get("ONLY_A_TRIAL"), "in the other program")
     def test_the_lock_of_a_trial_run_holds_in_a_script(self):
         """It can't be taken off again, so this needs a program of its own"""
-        done = subprocess.run([sys.executable, "-X", "utf8", __file__, "OwnScripts.locked"], env={**os.environ, "ONLY_A_TRIAL": "1"}, capture_output=True, text=True, encoding="utf-8", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        done = subprocess.run([sys.executable, "-X", "utf8", __file__, "OwnScripts.locked"], env={key: value for key, value in os.environ.items() if not key.startswith("AURORA_TRIAL")} | {"ONLY_A_TRIAL": "1"}, capture_output=True, text=True, encoding="utf-8", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         self.assertEqual(done.returncode, 0, done.stderr[-3000:])
         self.assertIn("Ran 1 test", done.stderr)
 

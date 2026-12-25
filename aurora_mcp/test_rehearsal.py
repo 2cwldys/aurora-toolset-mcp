@@ -1,7 +1,9 @@
 """Tests of "nothing new without a look": what is only shown changes nothing, one wish of many calls has one preview, and it is made after one yes. The toolset and the game are made up"""
+import inspect
 import io
 import json
 import os
+import re
 import time
 import unittest
 from types import SimpleNamespace
@@ -11,6 +13,7 @@ import test_harness as base  # first: it keeps the tests away from the user's ow
 
 import aurora_mcp
 import browser
+import plans
 import rehearsal
 import settings
 import shelf
@@ -86,6 +89,10 @@ class News(unittest.TestCase):
         files.kept["red.utp"] = blueprint("red", "Blue Barrel", b"UTP ")  # it got another name
         self.assertEqual(names("placeable")[1:], [(["New", "Blue Barrel"], "red")])
         self.assertIs(own["placeablepalcus.itp"], old)
+        hak = {"goblet.utp": blueprint("goblet", "Goblet of Aldric", b"UTP "), "goblet.mdl": b"a model", "old.utp": blueprint("old", "Old Barrel", b"UTP ")}
+        files = rehearsal.Shown({"placeablepalcus.itp": old}, {"placeablepalcus.itp": old}, hak)  # the hak's old barrel is listed already, its goblet is new
+        self.assertEqual(names("placeable"), [(["Old Barrel"], "old"), (["New", "Goblet Of Aldric"], "goblet")])
+        self.assertNotIn("goblet.utp", files.kept)  # it lies in the hak, not in the module
 
 
 class Wishes(base.WithToolset):
@@ -149,6 +156,25 @@ class Wishes(base.WithToolset):
         aurora_mcp.wish = None
         self.assertNotIn("goblincamp", self.fine("inspect_module"))
 
+    def test_a_thing_for_the_hak_can_be_placed_while_it_is_only_shown(self):
+        """"A golden goblet next to the king": it lies in a hak that isn't written yet, and the king's goblet was called unknown"""
+        def crafted(lines, name, hak, *_, **__):
+            code = aurora_mcp.meant.file_name(name)
+            return aurora_mcp.Crafted({f"{code}.utp": blueprint(code, name, b"UTP "), f"{code}.mdl": b"a model"}, {}, [shelf.Thing(0, code, name, True, f"Made {name!r}, blueprint {code}.", kind="placeable")],
+                                      {0: aurora_mcp.Put("placeable", code, name, 1, 0.3, True)}, [])
+        self.enterContext(mock.patch.object(aurora_mcp, "crafted", crafted))
+        self.fine("new_area", name="Goblin Camp", tileset="thill", width=4, height=4)
+        for step, name in enumerate(("Goblet of Aldric", "Old Barrel"), 2):  # a barrel is in the palette, and it isn't meant
+            text = self.fine("make_thing", what="something of gold", name=name, area="Goblin Camp", x=5, y=5 * step)
+            self.assertIn(f"NOTHING WAS MADE YET. Preview 1, step {step}", text)
+            self.assertRegex(text, rf"(?i)OK: placeable {name} at \(5, {5 * step}\) m")
+            self.assertNotIn("took", text)
+        things = aurora_mcp.load_gff(aurora_mcp.wish.changes["goblincamp.git"])[0]["Placeable List"]
+        self.assertEqual([str(one["TemplateResRef"]) for one in things], ["goblet_of_aldric", "old_barrel"])
+        self.assertEqual(sorted(name for name in aurora_mcp.wish.files if name.endswith(".utp")), ["goblet_of_aldric.utp", "old_barrel.utp"])
+        self.assertEqual([name for name in aurora_mcp.wish.changes if name.endswith(".utp")], [])
+        self.untouched()
+
     def test_a_few_known_things_need_no_look_but_many_do(self):
         placed = []
         with mock.patch.object(aurora_mcp.Jobs, "place", lambda work, area, things: placed.append((type(work).__name__, len(things))) or ["OK"]):
@@ -157,6 +183,22 @@ class Wishes(base.WithToolset):
         self.assertEqual((aurora_mcp.wish, self.recipes.all()), (None, []))
         self.assertIn("SHOWN ONLY", self.fine("place", area="area1", things=[{"what": "Barrel", "x": 5 + n, "y": 15} for n in range(5)]))
         self.untouched()
+
+    def test_a_script_is_saved_of_what_is_only_shown(self):
+        """"Put chairs in the yard, save that as chairs, and make them at the gate": no yes comes in between"""
+        self.enterContext(mock.patch.object(aurora_mcp.allowed, "WORKSPACE", self.dir / "workspace"))
+        self.enterContext(mock.patch.object(aurora_mcp, "DATA", self.dir))
+        self.camp()
+        text = self.fine("save_skill", name="chairs", description="some chairs")
+        self.assertRegex(text, r"NOTHING IS SAVED YET(?s:.*)3\. .*Chair.*\(only shown so far\)")
+        text = self.fine("save_skill", name="chairs", description="some chairs", calls=[1, 3], params={"camp": "Goblin Camp"})
+        self.assertRegex(text, r"Saved as workspace/scripts/chairs.json, 2 steps(?s:.*)only shown so far, in preview 1: nothing of that is in the module")
+        text = self.fine("run_skill", name="chairs", args={"camp": "Orc Camp"})
+        self.assertIn("Preview 1, step 4", text)  # it joins the wish
+        self.assertIn("orccamp", self.fine("inspect_module"))
+        self.untouched()
+        aurora_mcp.wish = None
+        self.assertIn("Nothing that a script can repeat", self.call("save_skill", name="chairs", description="d")[1])  # what was forgotten is gone from here, too
 
     def test_what_can_not_work_is_told_and_joins_nothing(self):
         self.camp()
@@ -202,8 +244,20 @@ class Wishes(base.WithToolset):
         self.assertEqual(aurora_mcp.wish.unseen, {4})
         self.untouched()
 
+    def test_a_fault_of_the_tool_itself_is_told(self):
+        """A name that nobody had defined was "nothing to see" for months to come: whoever works on these tools has to hear of it"""
+        self.camp()
+        five = {"area": "Goblin Camp", "things": [{"what": "Barrel", "x": 5, "y": 5}]}
+        with mock.patch.object(aurora_mcp.Jobs, "place", lambda *_, **__: undefined):  # noqa: F821
+            text = self.fine("place", **five)
+            with mock.patch.object(rehearsal, "strict", True):
+                self.assertIn("name 'undefined' is not defined", self.call("place", **five)[1])
+        self.assertIn("It can't be shown because of a fault in this tool itself, NameError: name 'undefined' is not defined", text)
+        self.assertEqual((aurora_mcp.wish.unseen, len(aurora_mcp.wish.steps)), ({4}, 4))
+        self.untouched()
+
     def made(self, fails=()):
-        """make_it with everything written down that it would do. fails: the numbers of the calls that go wrong"""
+        """make_it, one by one, with everything written down that it would do. fails: the numbers of the calls that go wrong"""
         done = []
 
         def made_so(name, values, where=()):
@@ -211,7 +265,7 @@ class Wishes(base.WithToolset):
             if len(done) in fails:
                 raise ValueError("The toolset is busy")
             return [f"{done[-1]} done"]
-        return done, mock.patch.multiple(aurora_mcp, made_so=made_so, own_files=lambda: {})
+        return done, mock.patch.multiple(aurora_mcp, made_so=made_so, own_files=lambda: {}, at_once=lambda *_: (0, []))
 
     def test_all_steps_are_made_after_one_yes_and_only_once(self):
         self.camp()
@@ -260,6 +314,177 @@ class Wishes(base.WithToolset):
         self.assertEqual((error, done), (True, ["new_area", "Barrel"]))
         self.assertIn("STOPPED at step 3 of 3, place Chair, Chair (Goblin Camp): the user has something to say", text)
         self.assertEqual((self.recipes.get(1)["done"], self.recipes.get(1)["tried"]), (2, 0))  # it did not fail
+
+    def importing(self, fails=""):
+        """A toolset that takes whole files into the module -> (what it did, the patch for it). fails: "at once" or "halfway" """
+        did, mod, real = [], self.mod, aurora_mcp.jobs
+
+        class Toolset:
+            def __init__(self):
+                self.notes = []
+
+            def plan(self):
+                return plans.Plan(aurora_mcp.own_files(), (), aurora_mcp.tileset_named)
+
+            def any_area(self):
+                pass
+
+            def brought(self, plan, show="", signed=False):
+                before, after = aurora_mcp.own_files(), plan.drv.check.files()
+                new = {name: data for name, data in after.items() if before.get(name) != data}
+                did.append((sorted(new), show, signed))
+                if fails != "at once":
+                    base.write_mod(mod, {**before, **new})
+                if fails:
+                    raise RuntimeError("The toolset is busy")
+                return ["1 door leads nowhere yet"]
+
+            def trained(self, later, ready, files, look=True, go_on=False):
+                did.append(([(code, climb.levels) for code, _, climb, *_ in later], {name: [int(one["ClassLevel"]) for one in aurora_mcp.load_gff(data)[0]["ClassList"]] for name, data in ready.items()}, look, go_on))
+                for code, _, climb, *_ in later:  # its window writes each class anew, without what was in it
+                    fields, kind = aurora_mcp.load_gff(aurora_mcp.own_files()[f"{code}.utc"])
+                    fields["ClassList"] = gff.List([gff.Struct(2, Class=gff.Int(number), ClassLevel=gff.Short(level)) for _, number, level in climb.levels])
+                    self.imported({f"{code}.utc": aurora_mcp.packed(fields, kind)})
+
+            def haks(self):
+                return []
+
+            def imported(self, files, folder=None):
+                base.write_mod(mod, {**aurora_mcp.own_files(), **files})
+
+            def anew(self, before, signed=False):
+                did.append(({code: [int(one["ClassLevel"]) for one in fields["ClassList"]] for code, fields in before.items()}, signed))
+        return did, mock.patch.object(aurora_mcp, "jobs", lambda: real() if isinstance(aurora_mcp.session, rehearsal.OnStage) else Toolset())
+
+    def test_after_the_yes_all_comes_in_at_once(self):
+        self.camp()
+        stage, (did, meanwhile) = {name: data for name, data in aurora_mcp.wish.changes.items() if name.startswith("goblincamp")}, self.importing()
+        with meanwhile:
+            text = self.fine("make_it", user_said="yes")
+        self.assertEqual(did, [(["goblincamp.are", "goblincamp.git"], "goblincamp", True)])
+        self.assertEqual({name: aurora_mcp.own_files()[name] for name in stage}, stage)  # what was shown is what is made
+        self.assertTrue(text.startswith("Made as shown: 1. new area Goblin Camp; 2. place Barrel, Barrel, Barrel, Barrel, Barrel (Goblin Camp); 3. place Chair, Chair (Goblin Camp).\n1 door leads nowhere yet\nIt is in "), text)
+        self.assertEqual([(name, made["code"]) for name, _, made in aurora_mcp.made_here], [("new_area", "goblincamp"), ("place", "barrel"), ("place", "chair")])
+        self.assertIn("Preview 1 is made already, all of it", self.call("make_it", number=1, user_said="yes")[1])
+
+    def test_what_changed_meanwhile_stays(self):
+        self.fine("place", area="area1", things=[{"what": "Barrel", "x": 5 + 3 * n, "y": 15} for n in range(5)])
+        files = aurora_mcp.own_files()
+        fields, kind = aurora_mcp.load_gff(files["area1.git"])
+        fields["Placeable List"] = gff.List([*fields.get("Placeable List", []), gff.Struct(9, TemplateResRef=gff.ResRef("chair"), Tag=gff.CExoString("MINE"), X=gff.Float(3), Y=gff.Float(3), Z=gff.Float(0), Bearing=gff.Float(0))])
+        base.write_mod(self.mod, {**files, "area1.git": as_gff(fields, b"GIT ")})  # the user put a chair there by hand while they looked at it
+        did, meanwhile = self.importing()
+        with meanwhile:
+            text = self.fine("make_it", user_said="yes")
+        self.assertEqual((text.count("OK: placeable Barrel at"), "SHOWN" in text), (5, False), text)  # it was planned once more, so it is told once more
+        codes = [str(one["TemplateResRef"]) for one in aurora_mcp.load_gff(aurora_mcp.own_files()["area1.git"])[0]["Placeable List"]]
+        self.assertEqual((len(did), codes.count("barrel"), codes.count("chair")), (1, 5, 1))
+
+    def test_a_step_for_a_hak_is_done_by_itself_and_the_rest_at_once(self):
+        self.camp()
+        wish = aurora_mcp.wish
+        self.assertEqual((wish.by_hand, len(wish.words), [made.get("code") for *_, made in wish.calls]), (set(), 3, ["goblincamp", "barrel", "chair"]))
+        did, meanwhile = self.importing()
+        real, steps = aurora_mcp.joined, []
+
+        def joined(one, name, given, sure=False):
+            out = real(one, name, given, sure)
+            if given.get("things", [{}])[0].get("what") == "Barrel":
+                one.by_hand.add(len(one.steps))
+            return out
+        wish.by_hand = {2}
+        with meanwhile, mock.patch.multiple(aurora_mcp, joined=joined, made_so=lambda name, values, where=(): steps.append(name) or [f"{name} by itself"]):
+            text = self.fine("make_it", user_said="yes")
+        self.assertEqual(([files for files, *_ in did], steps), ([["goblincamp.are", "goblincamp.git"], ["goblincamp.git"]], ["place"]))
+        self.assertLess(text.index("Made and saved"), text.index("place by itself"))
+        self.assertLess(text.index("place by itself"), text.index("OK: placeable Chair"))
+
+    def test_an_import_that_fails(self):
+        self.camp()
+        did, meanwhile = self.importing(fails="at once")  # nothing came of it: one by one then
+        steps = []
+        with meanwhile, mock.patch.object(aurora_mcp, "made_so", lambda name, values, where=(): steps.append(name) or [name]):
+            self.fine("make_it", user_said="yes")
+        self.assertEqual((len(did), steps), (1, ["new_area", "place", "place"]))
+        self.fine("new_area", name="Second Camp", tileset="thill", width=4, height=4)
+        self.fine("place", area="Second Camp", things=[{"what": "Barrel", "x": 5, "y": 15}])
+        did, meanwhile = self.importing(fails="halfway")
+        with meanwhile:
+            error, text, _ = self.call("make_it", user_said="yes")
+        self.assertTrue(error)
+        self.assertIn("The toolset stopped while all of preview 2 came into the module: the toolset is busy\nAll its files are there, in ", text)
+        self.assertIn("don't make it again", self.call("make_it", number=2)[1])  # and nothing is made twice
+        self.assertIn("don't make it again", self.call("make_it", number=2, area="Second Camp")[1])  # a local model tried that, and was told that step 1 stopped
+
+    def test_an_import_that_stops_says_what_is_missing(self):
+        self.camp()
+        did, meanwhile = self.importing(fails="halfway")
+        real = base.write_mod
+        with meanwhile, mock.patch.object(base, "write_mod", lambda mod, files: real(mod, {name: data for name, data in files.items() if name != "goblincamp.git"})):
+            text = self.call("make_it", user_said="yes")[1]
+        self.assertIn("but these files are missing or as before: goblincamp.git. Do only that", text)
+        self.assertEqual(self.call("make_it")[1].split("the toolset is busy")[1][:60], text.split("the toolset is busy")[1][:60])  # asked again, it says the same and not that all is made
+
+    def test_a_talk_comes_in_with_the_rest_of_the_wish(self):
+        """Each conversation came in by an import of its own, for a mistake in the stage itself was taken for something that only the toolset can do"""
+        self.camp()
+        text = self.fine("write_conversation", name="camp_talk", speaker="the goblin in Goblin Camp", lines=[{"text": "Halt!"}])
+        self.assertIn("NOTHING WAS MADE YET", text)
+        self.assertEqual((aurora_mcp.wish.by_hand, aurora_mcp.wish.unseen), (set(), set()), text)
+
+    def test_the_stage_takes_what_the_jobs_take(self):
+        for name, own in vars(rehearsal.Staged).items():
+            if inspect.isfunction(own) and inspect.isfunction(real := getattr(aurora_mcp.Jobs, name, None)) and name != "__init__":
+                has = inspect.signature(own).parameters
+                if not any(one.kind in (one.VAR_POSITIONAL, one.VAR_KEYWORD) for one in has.values()):
+                    self.assertEqual(set(inspect.signature(real).parameters) - set(has), set(), name)
+
+    def test_levels_are_left_to_the_toolset(self):
+        self.camp()
+        wish, one = aurora_mcp.wish, lambda level: gff.List([gff.Struct(2, Class=gff.Int(4), ClassLevel=gff.Short(level))])
+        wish.changes["guard.utc"] = blueprint("guard", "Guard", b"UTC ", ClassList=one(5))
+        wish.undone = {"guard": plans.Undone(one(1), {}, SimpleNamespace(levels=[("Fighter", 4, 5)]), {}, {}), "maid": plans.Undone(one(1), {}, None, {}, {})}
+        did, meanwhile = self.importing()
+        with meanwhile:
+            self.fine("make_it", user_said="yes")
+        self.assertEqual(did[0][0], ["goblincamp.are", "goblincamp.git", "guard.utc"])
+        self.assertEqual(did[1:], [([("guard", [("Fighter", 4, 5)])], {"guard.utc": [1]}, False, True),  # it comes in as it was, and climbs there. For the maid no window opens
+                                   ({"guard": [5]}, True)])  # and who stands there already gets what came of it
+
+    def test_what_a_library_gives_comes_after_the_levels(self):
+        """Somebody lost the user's own spell: the window for the levels writes each class anew, and what was put in there before is gone"""
+        self.camp()
+        wish, one = aurora_mcp.wish, lambda level: gff.List([gff.Struct(2, Class=gff.Int(4), ClassLevel=gff.Short(level))])
+
+        def give(fields, spell, files, haks, title):
+            if spell:
+                fields["ClassList"][0]["KnownList1"] = gff.List([gff.Struct(3, Spell=gff.Word(spell))])
+            return [f"{title} knows spell {spell}."] if spell else []
+        wish.changes["guard.utc"] = blueprint("guard", "Guard", b"UTC ", ClassList=one(5))
+        wish.undone = {"guard": plans.Undone(one(1), {}, SimpleNamespace(levels=[("Fighter", 4, 5)]), {}, {})}
+        wish.gifts, wish.words = [("guard", (7,), "Guard"), ("guard", (840,), "Guard"), ("maid", (9,), "Maid")], [["Guard knows spell 7."], [], []]
+        _, meanwhile = self.importing()
+        with meanwhile, mock.patch.object(shelf, "GIVERS", [shelf.Giver(None, give, None)]):
+            text = self.fine("make_it", user_said="yes")
+        guard = aurora_mcp.load_gff(aurora_mcp.own_files()["guard.utc"])[0]["ClassList"][0]
+        self.assertEqual((int(guard["ClassLevel"]), [int(spell["Spell"]) for spell in guard["KnownList1"]]), (5, [840]))
+        self.assertEqual(re.findall(r"\w+ knows spell \d+", text), ["Guard knows spell 840"])  # the preview told of the other one already
+
+    def test_players_begin_where_it_was_planned(self):
+        """Only while an area is planned one knows its way in. After the yes nobody did any more, and players began in the middle of the hall"""
+        planned = lambda plan, area: (area, 7.0, 8.0, 0.0, 1.0, 0.0) if type(plan.drv).__name__ == "OnStage" and plan.shaped is None else real(plan, area)
+        real, seen = plans.Plan.entry, []
+        with mock.patch.object(plans.Plan, "entry", planned):
+            self.camp()
+        self.assertEqual(aurora_mcp.wish.starts, {"goblincamp": ("goblincamp", 7.0, 8.0, 0.0, 1.0, 0.0)})
+        self.assertEqual(aurora_mcp.wish.twin().starts, aurora_mcp.wish.starts)
+        _, meanwhile = self.importing()
+        with meanwhile:
+            toolset = aurora_mcp.jobs()
+            toolset.brought = lambda plan, brought=toolset.brought, **more: seen.append(plan.entry("goblincamp")) or brought(plan, **more)
+            with mock.patch.object(aurora_mcp, "jobs", lambda: toolset):
+                self.fine("make_it", user_said="yes")
+        self.assertEqual(seen, [("goblincamp", 7.0, 8.0, 0.0, 1.0, 0.0)])
 
     def test_a_yes_counts_for_repairs_and_not_for_the_next_wish(self):
         self.camp()

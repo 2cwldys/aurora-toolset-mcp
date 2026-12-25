@@ -2,6 +2,7 @@
 that modelbox.armor hangs on that body. It knows bodies and surfaces, no armor: how thick, how high and how painted is told to it. Another body is another Body, nothing here has numbers of one."""
 import functools
 import math
+from typing import NamedTuple
 
 from PIL import Image
 
@@ -83,6 +84,13 @@ def way(u):
     return math.sin(a), -math.cos(a)
 
 
+class Glow(NamedTuple):
+    """Strokes that shine on a Grid. They are surfaces of their own that take their color from their light, for a part of the body can have no second picture"""
+    strokes: tuple  # ((u, v), (u, v)) each
+    wide: float  # in meters
+    color: tuple  # (red, green, blue), 0 to 1
+
+
 class Grid:
     """Rows of spots with a place on a picture. self.real: meters around and along"""
     def __init__(self, rows, closed=True, back=False):
@@ -94,6 +102,37 @@ class Grid:
         for s in steps:
             self.v.append(self.v[-1] + s / self.long)
         self.real = max(across), self.long
+
+    def spot(self, u, v):
+        """(the place, the way out of the surface) at (u, v)"""
+        many = len(self.rows[0])
+        k = next((k for k in range(1, len(self.v) - 1) if v < self.v[k]), len(self.v) - 1) - 1
+        across = min(max(u, 0.0), 0.9999) * (many if self.closed else many - 1)
+        n, t = int(across), min(1.0, max(0.0, (v - self.v[k]) / ((self.v[k + 1] - self.v[k]) or 1)))
+        a, b, c, d = self.rows[k][n], self.rows[k][(n + 1) % many], self.rows[k + 1][(n + 1) % many], self.rows[k + 1][n]
+        s = across - n
+        low, high = (tuple(p + (q - p) * s for p, q in zip(*pair)) for pair in ((a, b), (d, c)))
+        out = glb.unit(cross(tuple(q - p + r - o for p, q, o, r in zip(a, b, d, c)), tuple(q - p + r - o for p, q, o, r in zip(a, d, b, c))))
+        return tuple(p + (q - p) * t for p, q in zip(low, high)), out
+
+    def lit(self, glow, dot):
+        """The glb.Part of a Glow on it. dot: the place of its picture that all of it takes"""
+        out = glb.Part(None, [], [], [], [])
+        for (u, v), (s, t) in glow.strokes:
+            x, y = (s - u) * self.real[0], (t - v) * self.real[1]
+            long = math.hypot(x, y) or 1e-9
+            du, dv = -y / long * glow.wide / 2 / self.real[0], x / long * glow.wide / 2 / self.real[1]
+            first = len(out.spots)
+            for m in range(3):  # the surface may bend under it
+                a, b = u + (s - u) * m / 2, v + (t - v) * m / 2
+                for side in (1, -1):
+                    place, way_ = self.spot(a + du * side, b + dv * side)
+                    out.spots.append(tuple(p + 0.003 * q for p, q in zip(place, way_)))
+                    out.normals.append(way_)
+                    out.laid.append(dot)
+            for m in (first, first + 2):
+                out.faces += [(m, m + 1, m + 3), (m, m + 3, m + 2)]
+        return out
 
     def part(self, at):
         """The glb.Part. at(u, v) -> its place on the whole picture"""
@@ -205,15 +244,16 @@ def game_piece(body, part, number, dyes=None, wide=128, high=128):
 
 
 def packed(layers, most=512):
-    """[(Grid or [Grid], Relief, light of its own or None)] -> (Part with one picture, Part that shines or None). Several grids of one entry take the same picture."""
-    order, room = sorted(range(len(layers)), key=lambda n: -layers[n][1].high), {}
+    """[(Grid or [Grid], Relief, Glow or None)] -> (Part with one picture, Part that shines or None). Several grids of one entry take the same picture."""
+    sizes = [(layer[1].wide, layer[1].high) for layer in layers] + [(8, 8)] * any(layer[2] for layer in layers)  # the last: white, for what shines
+    order, room = sorted(range(len(sizes)), key=lambda n: -sizes[n][1]), {}
     wide = max(layer[1].wide for layer in layers)
     for total in sorted({2 ** k for k in range(5, 11)}):
         if total < wide:
             continue
         x = y = row = 0
         for n in order:
-            w, h = layers[n][1].wide, layers[n][1].high
+            w, h = sizes[n]
             if x + w > total:
                 x, y, row = 0, y + row, 0
             room[n], x, row = (x, y), x + w, max(row, h)
@@ -221,7 +261,10 @@ def packed(layers, most=512):
         if high <= total * 2 or total >= most:
             break
     light, numbers = Image.new("L", (total, high), 60), Image.new("L", (total, high))
-    shine, shown, whole = Image.new("RGBA", (total, high)), [], glb.Part(None, [], [], [], [])
+    bright, whole, white = None, glb.Part(None, [], [], [], []), room.get(len(layers))
+    if white:
+        light.paste(254, (*white, white[0] + 8, white[1] + 8))
+        numbers.paste(modelbox.DYES.index("metal1"), (*white, white[0] + 8, white[1] + 8))
     for n, (grids, relief, own) in enumerate(layers):
         (x, y), (one, two) = room[n], relief.finished()
         light.paste(one, (x, y))
@@ -230,17 +273,12 @@ def packed(layers, most=512):
         for grid in grids if isinstance(grids, list) else [grids]:
             part = grid.part(at) if isinstance(grid, Grid) else grid(at)
             if own:
-                shine.paste(own.resize((relief.wide, relief.high)), (x, y))
-                shown.append(part)
+                bright = bright or glb.Part(glb.Material("glow", (*own.color, 1), None, True), [], [], [], [])
+                bright.material.tint = own.color
+                joined(bright, grid.lit(own, ((white[0] + 4) / total, 1 - (white[1] + 4) / high)))
             joined(whole, part)
     whole.material = glb.Material("sheet", (1, 1, 1, 1), Image.merge("RGBA", (light, light, light, Image.new("L", light.size, 255))), False)
     whole.material.numbers = numbers
-    bright = None
-    if shown:
-        bright = glb.Part(glb.Material("glow", (1, 1, 1, 1), shine, True), [], [], [], [])
-        for part in shown:
-            joined(bright, part)
-        bright.spots = [tuple(p + 0.003 * q for p, q in zip(spot, normal)) for spot, normal in zip(bright.spots, bright.normals)]
     return whole, bright
 
 

@@ -26,6 +26,7 @@ import levels
 import meant
 import modeltext
 import moods
+import ontop
 import palette
 import placed
 import roomsense
@@ -97,6 +98,10 @@ LACKS = Hook("jobs.LACKS", True)  # libraries that know what a wish names and an
 def lacking(wish, area, work):
     """What all of them say"""
     return [line for lacks in LACKS for line in lacks(wish, area, work)]
+
+
+class NotAsPlanned(RuntimeError):
+    """All of it came into the module, but something is not as it was planned"""
 
 
 class NotListed(RuntimeError):
@@ -376,10 +381,15 @@ class Jobs:
         rest: templates, levels, hit points, challenge rating. wanted: [(file name, {setting: value}, blueprint to begin with or "" to change the one that is
         there, [what it wears])], more: other files that come along, {file name: bytes}. -> [(what was set, or None if it is like that already, its picture or None)]"""
         self.any_area()
-        files, haks = self.files(), self.haks()
+        files = self.files()
         ready, later = self.drafted(wanted)
         self.bring_in({**ready, **(more or {})})
-        out = []
+        return self.trained(later, ready, files, look)
+
+    def trained(self, later, ready, files, look=True, go_on=False):
+        """What only the toolset's own windows do for creatures whose files were just brought in. later and ready: see drafted(), files: those of the module before. Without look nobody
+        opens a window for who has no levels to climb and nothing left to set. go_on: if it fails for one of them, that is said, and the others get theirs -> as people()"""
+        out, haks = [], self.haks()
         for code, left, climb, puts, dyes in later:
             if left is None:
                 out.append((None, None))
@@ -387,6 +397,9 @@ class Jobs:
             now, told, kept = load_gff(self.drv.check.files()[f"{code}.utc"])[0], [], list(self.notes)
             goes_on = climb and {n: level for _, n, level in climb.levels} != {int(c["Class"]): int(c["ClassLevel"]) for c in now.get("ClassList", [])}
             self.seen = None
+            if not (left or goes_on or look):
+                out.append(([], None))
+                continue
             try:
                 again = levels.plan(", ".join(f"{name} {level}" for name, _, level in climb.levels), now, haks) if goes_on else None
                 self.choose_blueprint("creature", code, then="Edit")
@@ -394,6 +407,11 @@ class Jobs:
             except (ValueError, RuntimeError) as err:
                 if self.drv.question():
                     raise
+                if go_on:
+                    kept.append(f"NOT FINISHED: {code} has not all of its levels and settings yet. {err}")
+                    self.notes, later = kept, [one for one in later if one[0] != code]
+                    out.append((None, None))
+                    continue
                 old = {name: files[name] for name in ready if name in files}
                 if old:
                     self.bring_in(old)
@@ -456,9 +474,9 @@ class Jobs:
             ground.things += [(a, b, 0, (0.1 - room, 0.1 - room, room - 0.1, room - 0.1)) for a, b in spots]
         return out
 
-    def anew(self, before):
+    def anew(self, before, signed=False):
         """The placed people of these blueprints, field by field: what is still as in the old blueprint becomes as in the new one, and what is different stays, for they sit, serve or were
-        changed by hand. before: {file name: its old fields} -> [what to say]"""
+        changed by hand. before: {file name: its old fields}, signed: see brought -> [what to say]"""
         plan, said = self.plan(), {}
         kept = plan.drv.check.kept
         for name in [one for one in kept if one.endswith(".git")]:
@@ -480,7 +498,7 @@ class Jobs:
             if touched:
                 plan.kept(name, root, form)
         if said:
-            self.brought(plan)
+            self.brought(plan, signed=signed)
         out = []
         for code, copies in said.items():
             out.append(f"{len(copies)} placed {'copy' if len(copies) == 1 else 'copies'} of {code} changed, too")
@@ -949,7 +967,10 @@ class Jobs:
     def place_one(self, area, thing):
         kind = thing.get("kind", "building")
         beside, *spot, up = whereto.handle(thing.get("next_to") or "") if kind != "building" else ("", None, None, 0)
-        if beside:
+        if beside and (up_there := self.set_on(area, thing["next_to"], thing["what"], thing.get("x"), thing.get("y")) if kind == "placeable" else None):
+            (x, y, up), = up_there
+            thing = {**thing, "z": up + float(thing.get("z") or 0)}
+        elif beside:
             x, y = self.next_to(area, thing["next_to"], thing.get("x"), thing.get("y"), self.room_of(kind, thing["what"]))
         elif spot[0] is not None:  # "30.5, 41.2, 0.8 m up": exactly there
             (x, y), thing = spot, {**({"z": up} if up else {}), **thing}
@@ -1262,6 +1283,34 @@ class Jobs:
             raise ValueError(f"{area} has {len(hits)} that fit {name!r}: " + ", ".join(f"{n} at ({middle(b)[0]:.0f}, {middle(b)[1]:.0f}) m" for n, b in hits)
                              + ". Nothing was placed. Give x and y in meters as well: the nearest one counts.")
         return min((b for _, b in hits), key=lambda b: math.dist(middle(b), (x, y)) if x is not None and y is not None else 0)
+
+    def set_on(self, area, said, what, x=None, y=None, many=1):
+        """Small things stand on something: "on the altar", and what is beside somebody with a table before them on that -> [(x, y, meters up)], or None if it belongs on the floor"""
+        asked, name = whereto.says_on(said), whereto.handle(said)[0]
+        files = self.drv.check.files()
+        try:
+            store, row = furniture.Store(self.haks(), files), self.choice("placeable", what)
+            piece = store(row["resref"].lower())
+        except ValueError:  # nothing is seen of it
+            return None
+        if not asked and not ontop.is_small(piece):
+            return None
+        spot = middle_of(self.meant(area, said, x, y))
+        somebody = any(one["kind"] == "creature" and math.dist((one["x"], one["y"]), spot) < 0.05 for one in self.standing_there(area))
+        if not asked and not somebody:
+            return None
+        ground = self.ground(area)
+        things = placed.standing(files[f"{area}.git"], ground, store)[0]
+        on, near = (ontop.table_of(things, spot, piece) or (None, None)) if somebody else (
+            min((one for one in things if math.dist((one.x, one.y), spot) < 1), key=lambda one: math.dist((one.x, one.y), spot), default=None), None)
+        out = ontop.put(on, piece, things, near, many) if on else []
+        if len(out) < many:
+            self.notes += [f"There is no free place on {name} for {row['path'][-1]}, so it is beside it"] if asked else []
+            return None
+        where = [one.told() for one in out]
+        before = f"the {on.role or 'table'} before " if somebody else ""
+        self.notes.append(f"{row['path'][-1]} stands on {before}{name}")
+        return [(one["x"], one["y"], round(one["z"] - self.on_ground(area, one["x"], one["y"]), 2)) for one in where]
 
     def middle_of_room(self, area, name):
         """The middle in meters of the room that is called so, or of the largest one if the whole area is, else None"""
@@ -2401,21 +2450,22 @@ class Jobs:
         made.drv.rooms = self.drv.rooms  # what one of them learns, both know
         return made
 
-    def brought(self, plan, show=""):
+    def brought(self, plan, show="", signed=False):
         """Brings what was made and changed in a plan into the open module, and looks whether it is there: new areas and blueprints by the toolset's import, areas that are
-        there already through its working folder, and the first area with the file of the module. show: the area that is to be seen then -> [what is to be told]"""
+        there already through its working folder, and the first area with the file of the module. show: the area that is to be seen then, signed: each file has the line of the library that
+        made it already, see footprint.py -> [what is to be told]"""
         before, said, locked = self.drv.check.files(), [], []
         for area in [name[:-4] for name, data in plan.drv.check.files().items() if name.endswith(".git") and before.get(name) != data]:
             locked += [line for finish in FINISHES for line in finish(plan, area, before)]
         after = plan.drv.check.files()
         changed = {name: data for name, data in after.items() if not footprint.same(before.get(name), data)}
         with footprint.by_the_last():
-            changed = footprint.marked(changed, again=True)
+            changed = footprint.marked(changed, again=not signed)
         scripts = {name: changed.pop(name) for name in [*changed] if name[-4:] in (".nss", ".ncs")}  # the import knows only blueprints and areas
         areas = list(dict.fromkeys(name[:-4] for name in changed if name[-4:] in (".are", ".git")))
         files = {name: data for name, data in changed.items() if name[-4:] not in (".are", ".git", ".gic")}
         with footprint.by_the_last():
-            those = {area: footprint.marked(whole.area_files(after, area), again=True) for area in areas}  # last: what reads a file takes its line out
+            those = {area: footprint.marked(whole.area_files(after, area), again=not signed) for area in areas}  # last: what reads a file takes its line out
         new, old = ({area: made for area, made in those.items() if (f"{area}.are" in before) == known} for known in (False, True))
         if not self.drv.areas():
             start = plan.entry(areas[0])
@@ -2434,13 +2484,20 @@ class Jobs:
             if old:
                 self.handed({name: data for made in old.values() for name, data in made.items()})
         if show:
-            self.drv.show_area(show)
+            self.to_front(show)
         now = self.drv.check.files()
         wrong = [f"{name}: {one}" for made in those.values() for name, data in made.items() if not name.endswith(".gic") for one in (whole.differences(data, now[name], 3) if name in now else ["missing"])]
         wrong += [f"{name}: missing" for name, data in scripts.items() if now.get(name) != data]
         if wrong:
-            raise RuntimeError(f"It is in the module, but {len(wrong)} things are not as planned. Look at them: {'; '.join(wrong[:6])}")
+            raise NotAsPlanned(f"It is in the module, but {len(wrong)} things are not as planned. Look at them: {'; '.join(wrong[:6])}")
         return said + locked
+
+    def to_front(self, area):
+        """Shows an area whose files are in place already: if it takes too long to open, that is told, and nothing that still has to be saved is left behind for it"""
+        try:
+            self.drv.show_area(area)
+        except RuntimeError as err:
+            self.notes.append(f"LOOK: {err}")
 
     def handed(self, files):
         """Gives changed areas to the toolset while it runs: {name: bytes} of the .are, .git and .gic files of areas that are there"""
@@ -2458,7 +2515,7 @@ class Jobs:
         self.drv.view = None
         handover.put(folder, files)
         self.drv.replaced |= {area for area in areas if self.start_in(area)}
-        self.drv.show_area(front if front in areas else areas[0])
+        self.to_front(front if front in areas else areas[0])
         self.do("menu", command="module properties")  # with a click on OK there the module counts as changed: it saves nothing else
         self.do("button", text="OK")
         self.waiting()

@@ -8,6 +8,7 @@ import walk
 
 NEAR = 7  # meters around the heart that one picture shows
 MOST = 14  # so many spots shall not be hidden by a wall
+BEHIND = 12  # meters behind a player that the camera of a picture is, see "eye" in scenes.py
 WEIGHT = {"creature": 3.0, "placeable": 0.4}
 SMALL = {"the", "and", "with", "his", "her", "its", "their", "who", "that", "there", "for", "from", "has"}
 
@@ -46,7 +47,15 @@ def way_in(info, area, git, ground, to):
         x, y = float(doors[0]["X"]), float(doors[0]["Y"])
         if far := math.dist((x, y), to):
             x, y = x + min(3, far / 2) * (to[0] - x) / far, y + min(3, far / 2) * (to[1] - y) / far
-    return ground.look_out(x, y, math.degrees(math.atan2(x - to[0], to[1] - y)) if math.dist((x, y), to) > 1 else None)
+    if (far := math.dist((x, y), to)) <= 1:
+        return ground.look_out(x, y)
+    way = math.degrees(math.atan2(x - to[0], to[1] - y))
+    ahead = (to[0] - x) / far, (to[1] - y) / far
+    doors = [(along, abs(a * ahead[1] - b * ahead[0])) for one in git.get("Door List", []) for a, b in ((float(one["X"]) - x, float(one["Y"]) - y),) if (along := a * ahead[0] + b * ahead[1]) < BEHIND]
+    # the camera is behind them: who stands right at a door has it outside, and sees that door. The ground goes on through a door, so doors count by themselves
+    room = lambda on: min([ground.open_for(x + on * ahead[0], y + on * ahead[1], way + 180, BEHIND), *(max(0, int(on - along)) for along, aside in doors if aside < 3 and along < on)])
+    on = max(range(int(min(BEHIND, far / 2)) + 1), key=lambda on: (room(on), -on))
+    return ground.look_out(x + on * ahead[0], y + on * ahead[1], way)
 
 
 def told(there):

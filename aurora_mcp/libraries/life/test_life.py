@@ -480,19 +480,34 @@ class Calls(World):
     def test_without_the_library_people_are_still_made(self):
         """What they do then stays in their sentence, and nobody gets a place"""
         with mock.patch.object(shelf, "LIVES", []):
-            self.call("a king with a crown who sits on the throne")
-        self.assertEqual((self.lines, self.lived), (["a king with a crown who sits on the throne"], []))
+            self.call("a king with a scepter who sits on the throne")
+        self.assertEqual((self.lines, self.lived), (["a king with a scepter who sits on the throne"], []))
         self.assertIn("king.utc", self.plan.drv.check.kept)
 
     def test_one_call_fills_a_hall(self):
-        there = self.call("a king with a crown who sits on the throne\ntwo guards at the door\na jester who dances")
-        self.assertEqual((self.lines, self.lived, self.placed), (["a king with a crown", "two guards", "a jester"], [(self.area, 3)], []))
+        there = self.call("a king with a scepter who sits on the throne\ntwo guards at the door\na jester who dances")
+        self.assertEqual((self.lines, self.lived, self.placed), (["a king with a scepter", "two guards", "a jester"], [(self.area, 3)], []))
         self.assertEqual((str(there["king"]["AU_DO"]), str(there["jester"]["AU_DO"]), len(self.root["Creature List"])), ("sit", "dance", 4))
         self.assertIn("King: sit on the throne", self.text)
 
+    def test_numbers_behind_a_name_mean_those_who_stand_there(self):
+        """"Guard 1: ..", "Guard 2: .." after two guards were made: a model that looked at its work made both once more"""
+        self.call("a king who dances\ntwo guards at the door")
+        self.lines = None
+        self.call("Guard 1: a man in armor, standing at x 6, y 5\nGuard 2: a man in armor, standing at x 8, y 5")
+        self.assertIsNone(self.lines)
+        self.assertEqual(len(self.root["Creature List"]), 3)
+        self.assertRegex(self.text, r'2 Guard stand there already, so no others were made.*name=.Guard.\).*set_properties\("\w+ > \w+ at [\d.]+, [\d.]+"')
+        self.call("Guard 2: a man in armor\na jester who dances")
+        self.assertEqual((self.lines, len(self.root["Creature List"])), (["a jester"], 4))
+        self.assertIn("no others were made", self.text)
+        for one in ("Guard 3: a guard who dances", "King 1: a king who dances"):  # there are only two, and only one: somebody else
+            self.call(one)
+            self.assertEqual(len(self.lines), 1, one)
+
     def test_people_and_life_are_named_for_what_they_did(self):
         with footprint.by(None):
-            self.call("a king with a crown who sits on the throne")
+            self.call("a king with a scepter who sits on the throne")
             self.assertEqual([one.split()[0] for one in footprint.worked], ["people", "life"])
         with footprint.by(None):
             self.call("a maid", x=15, y=15)  # she does nothing

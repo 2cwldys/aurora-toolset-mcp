@@ -11,6 +11,7 @@ runtime\python.exe aurora_mcp\test_phone.py || exit /b 1
 runtime\python.exe aurora_mcp\test_release.py || exit /b 1
 runtime\python.exe aurora_mcp\test_viewpoint.py || exit /b 1
 runtime\python.exe aurora_mcp\test_meant.py || exit /b 1
+runtime\python.exe aurora_mcp\test_ontop.py || exit /b 1
 runtime\python.exe aurora_mcp\test_layers.py || exit /b 1
 runtime\python.exe aurora_mcp\test_shelf.py || exit /b 1
 runtime\python.exe aurora_mcp\test_kept.py || exit /b 1
@@ -21,6 +22,7 @@ runtime\python.exe aurora_mcp\test_slips.py || exit /b 1
 runtime\python.exe aurora_mcp\test_worlds.py || exit /b 1
 runtime\python.exe aurora_mcp\test_growing.py || exit /b 1
 runtime\python.exe aurora_mcp\test_dyelayers.py || exit /b 1
+runtime\python.exe aurora_mcp\test_bending.py || exit /b 1
 runtime\python.exe aurora_mcp\test_footprint.py || exit /b 1
 runtime\python.exe aurora_mcp\test_newmodule.py || exit /b 1
 runtime\python.exe aurora_mcp\test_parcel.py || exit /b 1

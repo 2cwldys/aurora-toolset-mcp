@@ -1,0 +1,68 @@
+"""Tests of meshes that follow bones or swing by themselves: skeletons.bound and modelbox.mesh. Without the game"""
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import glb
+import modelbox
+import modeltext
+import skeletons
+
+BONES = {"high": ((0, 0, 1), (0, 0, 2)), "low": ((0, 0, 0), (0, 0, 1)), "far": ((9, 0, 0), (9, 0, 1))}
+
+
+def flap(**has):
+    """Two triangles that share an edge"""
+    spots = [(0, 0, 0), (1, 0, 0), (1, 0, 1), (0, 0, 0), (1, 0, 1), (0, 0, 1)]
+    part = glb.Part(glb.Material("flap", (1, 1, 1, 1), None, False), spots, [(0, -1, 0)] * 6, [(x, z) for x, _, z in spots], [(0, 1, 2), (3, 4, 5)])
+    for name, value in has.items():
+        setattr(part, name, value)
+    return part
+
+
+def node(part):
+    return modeltext.from_text(modelbox.model("m", [modelbox.mesh(part, "flap", "m", "p")]).decode()).nodes[-1]
+
+
+class Bending(unittest.TestCase):
+    def test_the_nearer_bone_has_more(self):
+        on, between, none, off = skeletons.bound([(0.1, 0, 1.9), (0, 0.1, 1), (4, 0, 0.5), (8.9, 0, 0)], BONES)
+        self.assertEqual(on, {"high": 1})
+        self.assertEqual({k: round(v, 3) for k, v in between.items()}, {"high": 0.5, "low": 0.5})
+        self.assertEqual((none, off), ({"low": 1}, {"far": 1}))  # no bone reaches the third: it follows the nearest
+
+    def test_shares_are_whole_and_not_too_many(self):
+        many = {f"b{n}": ((n / 50, 0, 0), (n / 50, 0, 1)) for n in range(9)}
+        for shares in skeletons.bound([(x / 10, 0.05, z / 3) for x in range(-9, 9) for z in range(6)], many):
+            self.assertAlmostEqual(sum(shares.values()), 1)
+            self.assertTrue(1 <= len(shares) <= 4 and min(shares.values()) >= 0)
+        self.assertEqual({len(shares) for shares in skeletons.bound([(0, 0, 0)], many, most=2)}, {2})
+        self.assertEqual(skeletons.bound([(0, 0, 1)], {"dot": ((0, 0, 0), (0, 0, 0))}), [{"dot": 1}])  # a bone without length
+
+    def test_a_soft_mesh_says_how_it_swings(self):
+        got = node(flap(soft=[0, 0, 1, 0, 0.5, 1], sway=(6, 4, 0.02)))
+        self.assertEqual((got.kind, [[float(v) for v in row] for row in got.tables["constraints"]]), ("danglymesh", [[0], [0], [128], [255]]))  # the shared corner is held as in the tighter face
+        self.assertEqual([float(got.values[word][0]) for word in ("period", "tightness", "displacement")], [6, 4, 0.02])
+        self.assertEqual(node(flap()).kind, "trimesh")
+        self.assertEqual(node(flap(links=[{"m": 1}] * 6)).kind, "skin")
+        self.assertEqual(flap(soft=[1] * 6, sway=(1, 2, 3)).moved(lambda p: p).sway, (1, 2, 3))
+
+    def test_what_cannot_be_is_refused(self):
+        for has, why in (({"soft": [1] * 6, "links": [{"m": 1}] * 6}, "only one of both"), ({"soft": [1] * 5}, "each of its 6 corners"), ({"soft": [2] * 6}, "from 0 to 1")):
+            with self.assertRaisesRegex(ValueError, why):
+                node(flap(**has))
+
+    def test_a_robe_hangs_on_the_bones_of_the_body(self):
+        body = modelbox.model("pmx2", [modelbox.dummy("rootdummy", "pmx2", (0, 0, 1)), modelbox.dummy("pelvis_g", "rootdummy", (0, 0, 0.1)), modelbox.dummy("head_g", "rootdummy", (0, 0, 0.6))])
+        with mock.patch.object(modelbox, "game", lambda: {"pmx2.mdl": body}):
+            got = modeltext.from_text(modelbox.draped("pmx2_robe180", "pmx2", flap(links=[{"pelvis_g": 1}] * 6), "pmh0_robe180").decode())
+            self.assertEqual([(n.name, n.parent) for n in got.nodes[1:]], [("rootdummy", "pmx2_robe180"), ("pelvis_g", "rootdummy"), ("Robe_Skin", "pmx2_robe180")])  # not the head
+            self.assertEqual((got.over, got.nodes[-1].kind), ("pmx0", "skin"))
+            with self.assertRaisesRegex(ValueError, "can't follow tail"):
+                modelbox.draped("pmx2_robe180", "pmx2", flap(links=[{"tail": 1}] * 6), "pmh0_robe180")
+
+
+if __name__ == "__main__":
+    unittest.main()

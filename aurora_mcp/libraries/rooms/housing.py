@@ -122,7 +122,7 @@ def fitted_out(plan, area, words, where="", anew=False):
     if not made.new:
         if have := made.had or [thing for thing in there if made.room.cell(thing.x, thing.y) in made.room.high and thing.role in {role for role, *_ in made.missing}]:
             return [f"OK, nothing to do: room {n} of {name} has that already, {', '.join(f'{thing.role} at {thing.x:.1f}, {thing.y:.1f}' for thing in have[:4])}. Nothing was changed; anew=true furnishes it afresh."]
-        raise ValueError(f"No room is left in room {n} of {name} for {', '.join(role.partition('=')[0] for role, *_ in made.missing) or words}. anew=true takes away what stands there. Nothing was changed.")
+        raise ValueError(f"No room is left in room {n} of {name} for {', '.join(role.partition('=')[0] for role, *_ in made.missing) or words}, for the ways to the doors, an altar and a throne stay free. Take another room, or anew=true: it takes away ALL that stands there. Nothing was changed.")
     plan.layouts[area, n] = made
     kept[f"{area}.git"] = placed.written(kept[f"{area}.git"], [thing.told() for thing in made.new], store, made.gone)
     middle = tuple((sum(v) / len(tiles) + 0.5) * TILE for v in zip(*tiles))

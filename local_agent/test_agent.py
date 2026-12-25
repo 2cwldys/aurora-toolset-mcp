@@ -1050,9 +1050,9 @@ class Trials(unittest.TestCase):
         wishes = [wish for talk in (first, later) for wish in proven.wishes_of(talk)]
         self.assertEqual([proven.judged(name, wishes)[0] for name in ("make_thing", "new_area", "wield", "dance", "sing")], [0, 1, 2, 3, 3])
         self.assertEqual([wish.libraries for wish in wishes], [{"swords"}, {"rooms"}, {"swords"}])  # of a call that failed nobody's work counts
-        said = proven.table({"make_thing": "", "new_area": "", "wield": "swords", "dance": "", "sing": "songs"}, ["songs", "swords", "steps"], wishes, {"steps", "swords"})
+        said = proven.table({"make_thing": "", "new_area": "", "wield": "swords", "dance": "", "sing": "songs"}, ["songs", "swords", "steps"], wishes)
         for line in ("| tool make_thing | proven | 1 of 2 | little-4b, 2026-01-02 | forge: a sword |", "| tool new_area | worked, but not all of the wish was right: a king missing | 0 of 1 |",
-                     "| tool wield | called, never worked |", "| library swords | proven | 1 of 2 |", "| library songs | not proven yet |", "| tool sing | not proven yet |", "| library steps | can't be proven yet",
+                     "| tool wield | called, never worked |", "| library swords | proven | 1 of 2 |", "| library songs | not proven yet |", "| tool sing | not proven yet |", "| library steps | not proven yet",
                      "Tools: 1 of 5 proven, 1 worked in a wish that wasn't all right, 1 never worked, 2 not proven yet.", "Libraries: 1 of 3 proven", "From 3 judged wishes, built by big-9b, little-4b."):
             self.assertIn(line, said)
         self.assertLess(said.index("library swords"), said.index("tool wield"))
@@ -1133,6 +1133,11 @@ class Trials(unittest.TestCase):
         typist.saves = True
         self.assertEqual([*said, asyncio.run(it.call("save_skill", {}))[2]], [False, True])
 
+    def test_an_item_without_a_file_name_does_not_stop_the_counting(self):
+        from nwn import GenderedLanguage, gff
+        for more in ({}, {"EquippedRes": gff.ResRef("gone_away")}):
+            self.assertEqual(self.trials.Built().item(gff.Struct(2, LocalizedName=gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): "Red Cloak"}), **more)), "red cloak")
+
     def test_two_posts_of_guards_are_two_groups(self):
         built = self.trials.Built()
         built.people = [{"area": "a", "words": "guard", "at": at} for at in ((1, 1), (3, 1), (30, 1), (31, 1), (60, 60))]
@@ -1172,6 +1177,24 @@ class Trials(unittest.TestCase):
                                   ((guest("ann", 0, sits("sit", "s2")), guest("bob", 5, sits("sit", "s3"))), [("ann", "bob")]), ((guest("ann", 0, sits("guard", "s1")), guest("bob", 0.5, {})), [("ann", "bob")])):
                 built.people = [*people]
                 self.assertEqual(built.heaped(), heaps)
+
+    def test_a_way_is_free_if_a_person_fits_through(self):
+        """A dining table stood in the aisle of a wedding, and every check was content"""
+        built, goal = self.trials.Built(), {"area": "a", "at": (18, 5)}
+        built.files, built.plan = {"a.are": b"", "a.git": b"git", "module.ifo": b"ifo"}, SimpleNamespace(tileset=lambda area: None)
+        tables = []
+
+        def ground(*_):
+            one = SimpleNamespace(width=2, height=1, things=[(5, 5, 0, "somebody"), *tables], people=[(5, 5)])
+            one.free = lambda x, y, room: 1 <= x <= 19 and 1 <= y <= 9 and all(abs(x - at[0]) >= 1 + room or not at[2] <= y <= at[3] for at in one.things if len(at) == 4 and at[3] != "somebody") and (5, 5, 0, "somebody") not in one.things
+            return one
+        with mock.patch.object(self.trials, "load_gff", lambda data: [{"Mod_Entry_Area": "a", "Mod_Entry_X": 2, "Mod_Entry_Y": 5} if data == b"ifo" else {}]), mock.patch.object(self.trials.walk, "Walk", ground):
+            self.assertTrue(built.way_to([goal]))
+            tables.append((10, 5, 0, 7))
+            self.assertTrue(built.way_to([goal]))  # around it
+            tables.append((10, 5, 7, 9))
+            self.assertFalse(built.way_to([goal]))
+        self.assertFalse(built.way_to([]))
 
     def test_what_a_trial_remembers_hides_nothing_of_the_terminal(self):
         """The last words of the model were kept as "said", which is what the agent calls to hear the user: each run ended with its first answer"""

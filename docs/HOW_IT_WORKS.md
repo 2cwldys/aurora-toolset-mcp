@@ -52,6 +52,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `arrange.py` | Puts each piece where there is room for it: at walls, in rows, at tables, away from doorways |
 | `scripts/` | The three scripts for it, as source and compiled in the toolset |
 | `space.py` | How deep a room is: its floor, walls, front, tabletops and seats, read from the models of its tiles |
+| `ontop.py` | Small things stand on something: which table somebody has before them, and where on it there is still room |
 | `whole.py`, `handover.py` | Writes a planned area as the toolset would, and hands it over to the open toolset |
 | `tilebook.py` | What an existing tileset holds, with the names of its palette, its pictures and the original areas made with it |
 | `tilesense.py` | What each tile shows, drawings of tiles, plans and areas, and the look over a finished area |
@@ -132,6 +133,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `find_game.py` | Finds the game's folders: from `settings.txt`, the registry (only read), the usual places, the lists of Steam, Heroic, Lutris and Bottles on Linux, or by asking |
 | `guides\` | What the agent reads for each kind of task |
 | `test_pitfalls.py`, `test_slips.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, refused calls, restarts, backups and the search, of areas that grow, and of new modules |
+| `test_meant.py`, `test_ontop.py` | Tests of names as people write them, and of small things that stand on others |
 | `test_worlds.py` | Tests of the palette of a world: sorting, replacing, forgetting, places with rules of their own |
 | `test_turns.py` | Tests of the line for heavy programs, with real ones that wait, crash and want too much |
 | `kept.py`, `paper.py`, `digests.py` | Results of fixed wishes that are kept and compared: the whole server on files in memory, and what came of it as a short text. See [Quality](QUALITY.md) |
@@ -246,7 +248,12 @@ less than that is done at once. The call joins the wish, and the answer says SHO
 The next tool finds that stage, so "a goblet next to the king" works though the king stands nowhere yet, and `review_area` or `verify_creature` look at the module as it would be. What only the toolset's
 windows can do says so on the stage and waits for the yes.
 
-`make_it` then does the same calls once more, now in the toolset. It needs the user's yes: the page's button writes it down with the preview, and words from the chat come along as `user_said`. The local agent's
+After the yes `make_it` brings the files of the stage into the module, all of them with one import (`at_once` in `aurora_mcp.py`, `Jobs.brought` in `jobs.py`). So what is made is what was shown. Then the
+toolset's windows do what only they can: levels, templates and hit points, and people who stand there already get what came of it. A step that writes into a hak, or needs a window for all it does, is done by
+itself, in its place among the others. If the module changed meanwhile, the steps are planned once more on what is there now. If the import does nothing, all of it is made step by step, as the tools do it
+without a preview.
+
+`make_it` needs the user's yes: the page's button writes it down with the preview, and words from the chat come along as `user_said`. The local agent's
 program asks itself, and fills in what was really typed. For some minutes that yes counts for repairs, too, unless there is something in them that nobody has seen. A yes counts for the steps that a wish had
 then: when another one joins, it is asked for again.
 

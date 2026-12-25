@@ -6,7 +6,8 @@
   on its side, [10, 5] a crooked gravestone. It lies on the ground then, not in it.
 - **To move, turn or size it later:** `set_properties("millbrook > BENCH", {"Next To": "Well", "Facing": "Well", "Scale": 1.2, "Tilt": "90 0"})`, or X, Y and Z in meters. One of several with the
   same tag is "millbrook > CHAIR at 30, 41". The name alone is enough if no other area has it.
-- Nothing is put onto something else: it gets the nearest free spot, and the answer says where.
+- **On something:** `"next_to": "on the altar"`, or in a sentence of make_thing: "a golden goblet on the king's table". Small things beside somebody who has a table before them go onto that
+  table by themselves. All else gets the nearest free spot on the floor. The answer says where, and several stand side by side.
 
 Placing step by step
 1. Set up the view with `fit_view`.
