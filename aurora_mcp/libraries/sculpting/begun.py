@@ -17,6 +17,7 @@ PIECES = "lid", "door", "roof", "wheel", "handle", "head", "blade", "chimney"  #
 ANEW = "nothing", "new", "anew", "empty", "none"  # a small model says so without a thought in three of five wishes. It forgets the sculpture of before and still begins with the game's own thing
 NOTHING = "scratch", "from scratch", "from nothing", "from the ground up"
 SCRATCH = r"[,;:(]?\s*\b(?:built |made |all )?from (?:scratch|nothing|the ground up)\b\)?"
+OF_STONE = r"\b(?:statues?|statuettes?|figurines?|sculptures?|idols?|pillars?|columns?|obelisks?|fountains?|altars?|tombs?|sarcophag\w+|grave\w*|wells?|ovens?|hearths?|fireplaces?|walls?|arch(?:es|way)?|boulders?|thrones?)\b"  # the rest is of wood, if nobody says it
 STATUE = r"\b(?:statue|statuette|figurine|figure|sculpture|idol)s?\b"
 # what steps call the parts of which they build a thing. The original has them already. A new such word is one more here
 FRAME = set("base bottom body shaft column core main side wall leg foot feet front back top frame post pole trunk neck seat backrest armrest torso arm panel board plank stand pedestal plinth hull shell capital floor "

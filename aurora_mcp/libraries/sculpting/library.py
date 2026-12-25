@@ -16,7 +16,7 @@ here = Library(__file__, "1.0", "models made in Blender by plain steps: add, cut
                    ("a marble hall with a twisted pillar of white marble that carries a glowing blue ball. Sculpt the pillar in Blender", {"it is twisted": r"\btwist", "the ball": r"\b(?:ball|sphere|orb)", "it glows": r"\bglow"}),
                    ("a bakery with a round oven of bricks that has an arched opening and a chimney. Sculpt the oven in Blender", {"an opening in front": studio.opens_in_front, "a chimney": r"\b(?:chimney|tube|pipe)"}),
                    ("a crypt with a lamp post of black iron, bent at the top, from which a yellow crystal glows. Sculpt the lamp post in Blender", {"it is bent": r"\bbend|\brod from|\bpath", "a crystal up there": studio.high_up(r"crystal|gem|lamp|light"), "it glows": r"\bglow"}),
-                   ("a ruined temple with a broken statue: take a statue of the game and cut off its head in Blender", {"begun from a statue": r"begun from .*statue|begun from plc_", "something is cut off": r"\b(?:cut|remove|split)"}))])
+                   ("a ruined temple with a broken statue: take a statue of the game and cut off its head in Blender", {"begun from a statue": r"begun from .*statue|begun from plc_", "something is cut off": r"\b(?:cut|remove|split)", "nothing is put on it": studio.nothing_added}))])
 MAKERS.append(studio.MAKER)
 
 

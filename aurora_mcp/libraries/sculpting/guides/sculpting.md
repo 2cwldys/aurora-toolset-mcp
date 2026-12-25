@@ -38,7 +38,7 @@ sculpt(name="Iron Chest", begin="from scratch", steps=[
 | form | `bend the horn 40 degrees to the left`, `twist the shaft 180 degrees`, `taper the top of the shaft to 60%`, `swell the shaft to 130%`, `round the edges of the lid by 2 cm`, `smooth the rock`, `make the rock rough by 3 cm` |
 | place and size | `move the lid 0.1 m up`, `put the lid on top of the body`, `turn the lid 45 degrees`, `tilt the lid 20 degrees to the back`, `make the lid 0.8 m wide`, `make the lid 1.2 times larger` |
 | more of it | `repeat the post 5 times to the right, 0.4 m apart`, `mirror the horn from left to right` |
-| the rest | `paint the lid old oak`, `remove the lock`, `rename part2 to blade`, `make the top 0.2 m of the body its own piece called lid`, `simplify the rock to 400 triangles` |
+| the rest | `paint the lid old oak`, `add moss to the lid` (also rust, snow, blood, dirt), `add cracks to the body` (an uneven surface), `remove the lock`, `rename part2 to blade`, `make the top 0.2 m of the body its own piece called lid`, `simplify the rock to 400 triangles` |
 | movement | `the lid opens at the back`, `the door opens at the left`, `the wheel turns around y` |
 
 ## Change a thing that is there

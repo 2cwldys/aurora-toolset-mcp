@@ -161,6 +161,13 @@ class Sentences(base.WithToolset):
         with self.assertRaisesRegex(ValueError, "add an x lattice on top of the body"):
             step("cut a diagonal line from front-left to back-right on top of the body", "body")
         self.has("make the body rough by 2 cm", ["body"], do="rough", much=0.02)
+        for line in ("add cracks to the body, stone", "add some deep scratches on the body", "make the body cracked", "cut a crack into the front of the body"):  # it read "body" as the box to add
+            self.has(line, ["body"], do="rough", piece="body")
+        for line, over in (("add moss to the body", "mossy"), ("add some rust on the body", "rusty"), ("make the body snowy", "snowy")):
+            self.has(line, ["body"], do="paint", piece="body", over=over)
+        with self.assertRaisesRegex(ValueError, "no shape is named"):
+            step("add details to the body", "body")
+        self.has("add a handle to the body, steel", ["body"], do="add", name="handle", to="body")
         self.has("make the lid 0.8 m wide", ["lid"], do="size", size=[0.8, None, None])
         self.has("make the lid black iron", ["lid"], do="paint", look="black iron")
         self.has("put the lid on top of the body", ["body", "lid"], do="move", piece="lid", rel="top", to="body")
@@ -180,7 +187,7 @@ class Sentences(base.WithToolset):
         tables = {n.targets[0].id: n.value for n in ast.parse(studio.CHISEL.read_text("utf-8")).body if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)}
         keys = lambda name: {key.value for key in tables[name].keys}
         self.assertLessEqual({form.shape for form in steps.FORMS} | {"path", "outline", "profile"}, keys("SHAPES"))
-        self.assertEqual({*steps.READS} - {"hinge", "spin", "undo"}, keys("VERBS"))
+        self.assertEqual({*steps.READS} - {"hinge", "spin", "undo", "grow"}, keys("VERBS"))
         self.assertLessEqual({verb for _, verb in steps.DOES}, {*steps.READS})
 
     def test_nothing_in_it_is_refused_by_the_guard_in_front_of_blender(self):
@@ -560,6 +567,12 @@ class InBlender(base.WithToolset):
         self.assertGreater(max(p[2] for p in mouth), 1.25)
         self.assertGreater(max(p[0] for p in mouth), 0.42)
         self.assertLess(max(p[2] for p in mouth if abs(p[0]) > 0.45), 1.15, "it is round above")
+
+    def test_cracks_make_the_skin_uneven_and_add_no_piece(self):
+        pieces, work = self.made("add a box called body, 1 x 1 x 1 m, stone", "add cracks to the body, stone")
+        self.assertEqual([*pieces], ["body"])
+        self.assertGreater(pieces["body"]["faces"], 50)
+        self.assertIn("uneven", " ".join(work.found["told"]))
 
     def test_one_cut_goes_through_all_pieces(self):
         pieces, _ = self.made("add a box called body, 1 x 1 x 1 m, oak", "add a box called neck on top of the body, 0.4 x 0.4 x 0.4 m, oak", "add a ball called ball on top of the neck, 0.5 m across, oak", "cut off the top 0.7 m of everything")

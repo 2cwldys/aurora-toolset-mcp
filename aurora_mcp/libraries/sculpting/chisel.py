@@ -961,14 +961,15 @@ def smooth(step):
 
 
 def rough(step):
-    for o in piece(step.get("piece")):
+    some = piece(step.get("piece"))
+    for o in some:
         low, high = box_of([o])
-        size, much = max(high - low), step.get("much") or 0.03 * max(high - low)
+        size, much = max(high - low), step.get("much") or (0.012 if step.get("worn") else 0.03) * max(high - low)
 
         def change(bm):
-            for _ in range(6):
+            for n in range(6):
                 long = [e for e in bm.edges if e.calc_length() > size / 7]
-                if not long or len(bm.faces) > 3000:
+                if not long or len(bm.faces) > 3000 or n and len(bm.faces) > 900 / len(some):  # a figure of twenty pieces shall not have thousands of faces
                     break
                 bmesh.ops.subdivide_edges(bm, edges=long, cuts=1, use_grid_fill=True)
                 bmesh.ops.triangulate(bm, faces=bm.faces)
@@ -976,6 +977,8 @@ def rough(step):
             for v in bm.verts:
                 v.co.z = max(v.co.z, low.z)
         edited(o, change)
+    if step.get("worn"):
+        return f"{step['worn']}: the surface became uneven, without lines drawn on it. For a deep one: \"cut a slot 0.02 x 0.3 m into the front of the NAME\"."
 
 
 def repeat(step):

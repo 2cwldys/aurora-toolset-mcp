@@ -341,14 +341,19 @@ class Work:
     def about_all(self, line):
         """"twist the pillar", and the pillar has pieces of its own: then all of it is meant. So is "the tip of the Black Iron Lamp Post", also of one that has only a body"""
         head = modelbook.head_of(self.title).split()
-        nouns = [noun for many in range(len(head), 0, -1) if (noun := " ".join(head[-many:])) and not any(noun in (name, f"{name}s") for name in self.names)] if self.names else []
+        nouns = [noun for many in range(len(head), 0, -1) if (noun := " ".join(head[-many:]))]
+        nouns = [noun for noun in (*nouns, "body") if not any(noun in (name, f"{name}s") for name in self.names)] if self.names else []
         return re.sub(rf"(?i)\b(?:the|its|my|this) (?:whole )?(?:{'|'.join(map(re.escape, nouns))})\b(?! ?\d)", "everything", line) if nouns else line
 
     def dressed(self, step):
         """A piece of which nobody says what it is made of is of the same as what it is put to"""
         look = {s["name"]: s["look"] for s in self.todo if s["do"] == "add"} | {s["piece"]: s["look"] for s in self.todo if s["do"] == "paint"}
-        near = look.get(step.get("piece") or step.get("to")) or look.get("all") or next(reversed(look.values()), "") or ("stone" if self.start is None else "oak")
-        if not step["look"]:
+        near = look.get(step.get("piece") or step.get("to")) or look.get("all") or next(reversed(look.values()), "") or ("stone" if self.start is None or re.search(begun.OF_STONE, f"{self.title}".lower()) else "oak")
+        if over := step.pop("over", ""):
+            if not step["look"] and near not in look.values():
+                self.told.append(f"What lies under it became {near}: name another material with it if that is wrong.")
+            step["look"] = f"{over} {step['look'] or near}"
+        elif not step["look"]:
             step["look"] = near
             self.told.append(f"{step['name']} is of {near}, for no material was named.")
         elif not paintbox.materials_in(step["look"]) and paintbox.only_color(step["look"]):
@@ -642,6 +647,11 @@ def high_up(words):
 
 def opens_in_front(old, new):
     return any(s["do"] == "cut" and s.get("rel") == "front" for draft in there(new) for s in read_again(draft).todo)
+
+
+def nothing_added(old, new):
+    """A small model wished for cracks in a statue and got a block of stone on its feet"""
+    return bool(there(new)) and not any(s["do"] == "add" for draft in there(new) for s in read_again(draft).todo)
 
 
 def there(new):
