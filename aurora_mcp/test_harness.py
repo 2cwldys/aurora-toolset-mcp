@@ -2841,7 +2841,8 @@ class Tests(WithToolset):
         _, left = creatures.written(module_check.load_gff(self.game["nw_commale.utc"])[0], kind, "lord", {"Template": "Vampire", "Alignment": "Neutral Evil"}, None, {}, items, there)
         self.assertEqual(left, {"Template": "Vampire", "Alignment": "Neutral Evil"})
         for values, words in (({"Faction": "Pirates"}, "no faction 'Pirates'"), ({"Race": "Ent"}, "no race 'Ent'"), ({"Portrait": "xy"}, "no portrait 'xy'"), ({"Sound Set": "Human, Male, Cook"}, "no voice .*Similar: Human, Male, Guard, Gruff"),
-                              ({"Alignment": "odd"}, "no alignment 'odd'"), ({"Appearance": "Kraken"}, "no 'kraken'")):
+                              ({"Alignment": "odd"}, "no alignment 'odd'"), ({"Appearance": "Kraken"}, "no 'kraken'"),
+                              ({"Right Hand": "a black axe"}, r'shape of this part of the body, a number. What somebody holds or wears goes into wears: \["Right Hand: a black axe"\]')):
             with self.assertRaisesRegex(ValueError, words):
                 creatures.written(module_check.load_gff(self.game["nw_commale.utc"])[0], kind, "x", values, None, {}, items, there)
     def test_people_are_brought_in_and_finished(self):

@@ -150,6 +150,8 @@ def written(fields, kind, code, values, climb, puts, items, files, haks=()):
         elif key in SCORES:
             fields[SCORES[key]] = gff.Byte(int(value))
         elif key in PARTS and not whole:
+            if not re.fullmatch(r"\s*\d+\s*", str(value)):
+                raise ValueError(f"{name!r} is the shape of this part of the body, a number. What somebody holds or wears goes into wears: [\"{name}: {value}\"]")
             fields |= {PARTS[key]: gff.Byte(int(value) & 255), f"x{PARTS[key]}": gff.Word(int(value))}
         elif key in ("wings", "tail"):
             fields[f"{key.title()}_New"] = gff.Dword(row_of("wingmodel" if key == "wings" else "tailmodel", "LABEL", value, haks))
