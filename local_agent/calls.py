@@ -116,10 +116,11 @@ def from_tags(part, tools, shapes):
     return calls
 
 
-def read(text, tools):
-    """The calls in a model's own words, as Ollama would give them. tools: what it was given to choose from. Empty if there is nothing plain."""
+def read(text, tools, known=()):
+    """The calls in a model's own words, as Ollama would give them. tools: what it was given to choose from. known: others it may call by their name.
+    Empty if there is nothing plain."""
     tools = [t["function"] for t in tools]
-    shapes = {t["name"]: t["parameters"].get("properties", {}) for t in tools}
+    shapes = {t["name"]: t["parameters"].get("properties", {}) for t in [*(one["function"] for one in known), *tools]}
     text = text.rsplit("</think>", 1)[-1]
     parts = [part.split("</tool_call>")[0] for part in text.split("<tool_call>")[1:]] if "<tool_call>" in text else [text]
     if parts == [text] and not MARK.search(text) and not text.lstrip("` \njson").startswith("{"):

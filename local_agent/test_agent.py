@@ -15,15 +15,17 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / "aurora_mcp")]
 import agent
 import calls
 import engine
+import toolbox
 from talks import MOST, Talks
 from terminal import Terminal, safe, wrapped
 
 
-def use(name, **args):
+def use(name, /, **args):
     return {"message": {"tool_calls": [{"function": {"name": name, "arguments": args}}]}}
 
 
@@ -70,7 +72,7 @@ class Ollama:
                 self.wfile.write(json.dumps(data).encode())
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.server.daemon_threads = True
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        threading.Thread(target=self.server.serve_forever, args=(0.01,), daemon=True).start()
         self.host = f"http://127.0.0.1:{self.server.server_port}"
 
     def close(self):
@@ -79,19 +81,23 @@ class Ollama:
 
 
 class Toolset:
-    def __init__(self, during=None):
-        self.did, self.during = [], during
+    def __init__(self, during=None, says=()):
+        self.did, self.during, self.says = [], during, dict(says)  # says: {tool: its answer}
 
     async def call_tool(self, name, args):
         self.did.append((name, args))
         if self.during:
             await self.during(name)
-        return SimpleNamespace(is_error=name == "bad", content=[SimpleNamespace(type="text", text=f"{name} done"),
+        return SimpleNamespace(is_error=name == "bad", content=[SimpleNamespace(type="text", text=self.says.get(name, f"{name} done")),
                                                                  SimpleNamespace(type="image", data="cGlj")])
 
 
 TOOLS = [SimpleNamespace(name=n, description=n, input_schema={"type": "object", "properties": {"use_real_mouse": {}, "a": {}}})
          for n in ("look", "bad", "open_module", "close_toolset", "resume", "update_original", "show_in_game")]
+
+
+def of_server(*names):
+    return [SimpleNamespace(name=name, description=f"{name} does it. And more.", input_schema={"type": "object", "properties": {"a": {"type": "integer"}, "what": {"type": "string"}}}) for name in names]
 
 
 def tool(called, need=(), /, **takes):
@@ -139,16 +145,17 @@ class Slips(unittest.TestCase):
 
 
 class Tests(unittest.TestCase):
-    def make(self, replies, during=None):
+    def make(self, replies, during=None, more=(), says=()):
+        """more: names of further tools. says: {tool: its answer}"""
         self.ollama = Ollama(replies)
         self.addCleanup(self.ollama.close)
         model = agent.Model("m:1", self.ollama.host)
         model.check()
-        self.out, self.tools = io.StringIO(), Toolset(during)
+        self.out, self.tools = io.StringIO(), Toolset(during, says)
         self.screen = Terminal(out=self.out)
         self.screen.real = False
         self.folder = Path(tempfile.mkdtemp())
-        return agent.Agent(model, self.tools, TOOLS, self.screen, Talks(self.folder))
+        return agent.Agent(model, self.tools, [*TOOLS, *of_server(*more)], self.screen, Talks(self.folder))
 
     def test_uses_tools_then_answers(self):
         it = self.make([[words("I look "), words("first.\nThen more."), use("look", use_real_mouse=True, a=1)], [use("look", a=1)], [words("Finished.")]])
@@ -166,8 +173,10 @@ class Tests(unittest.TestCase):
 
     def test_a_small_model_gets_the_short_preview(self):
         shape = {"type": "object", "properties": {name: {"type": "string"} for name in ("what", "tool", "values", "wait")}}
-        got = agent.for_model(SimpleNamespace(name="preview", description="Look.\nwhat: the sentence.\ntool with values: much more.\nwait: seconds.", input_schema=shape))["function"]
+        preview = SimpleNamespace(name="preview", description="Look.\nwhat: the sentence.\ntool with values: much more.\nwait: seconds.", input_schema=shape)
+        got = toolbox.for_model(preview)["function"]
         self.assertEqual((got["description"], list(got["parameters"]["properties"])), ("Look.\nwhat: the sentence.", ["what"]))
+        self.assertEqual(list(toolbox.for_model(preview, more=True)["function"]["parameters"]["properties"]), ["what", "tool", "values"])  # who makes models needs them
         self.assertEqual(len(shape["properties"]), 4)  # everybody else still has it all
         self.assertEqual([agent.in_words(*step) for step in (("preview", {"what": "a black box"}), ("make_it", {"number": 3}))], ["Shows a black box in the browser", "Makes what the preview showed"])
 
@@ -266,9 +275,8 @@ class Tests(unittest.TestCase):
         def says(first, then="", asked=None):
             """What reaches the server as the user's words. asked: what they answer if the program asks"""
             it = self.make([[use("preview", what="a box")], [use("make_it", number=5, user_said="The user wants it")], [words("Here.")], [use("make_it", number=5, user_said="yes")]] if not then else
-                           [[use("preview", what="a box")], [words("Shall I?")], [use("make_it", number=5, user_said="I think so")], [words("Made.")]])
+                           [[use("preview", what="a box")], [words("Shall I?")], [use("make_it", number=5, user_said="I think so")], [words("Made.")]], more=("preview", "make_it"))
             it.client = self.tools = Shows()
-            it.names |= {"preview", "make_it"}
             if asked:
                 self.answers(asked)
             asyncio.run(it.work(first))
@@ -288,9 +296,8 @@ class Tests(unittest.TestCase):
                 self.did.append((name, args))
                 return SimpleNamespace(is_error=name == "look_at_tags" and args.get("number") == 9, content=[SimpleNamespace(type="text", text="Tag 3: the Throne at 25, 43 m."), SimpleNamespace(type="image", data="cGlj")])
         for wish, called, more in (("make my 3rd tag darker", {"number": 3}, True), ("do what my tags say", {}, True), ("look at tags 1 and 2", {}, True), ("tag 9 please", {"number": 9}, False), ("a stage", None, False)):
-            it = self.make([[words("Done.")]])
+            it = self.make([[words("Done.")]], more=["look_at_tags"])
             it.client = self.tools = Tagged()
-            it.names.add("look_at_tags")
             asyncio.run(it.work(wish))
             self.assertEqual([args for name, args in self.tools.did if name == "look_at_tags"], [] if called is None else [called], wish)
             told = self.ollama.asked[0]["messages"][1:]
@@ -383,6 +390,101 @@ class Tests(unittest.TestCase):
             asyncio.run(it.work("a pond"))
         self.assertEqual(len(self.ollama.asked), 1)
 
+    def test_a_step_that_is_only_announced_is_done(self):
+        for said, more in (("Let me place the guards.", True), ("The hall is there.\nNow I'll write what the king says:", True), ("Great! First, I need to open the module.", True), ("", True),
+                           ("I’m going to add the servants now...", True), ("The hall is ready. Let me know if you want more.", False), ("It is done. I'll wait for your word.", False),
+                           ("Shall I add a well?", False), ("The king sits on his throne now.", False)):
+            it = self.make([[words(said)], [use("look", a=1)], [words("Done.")]])
+            asyncio.run(it.work("a pond"))
+            self.assertEqual(len(self.tools.did), more, said)
+            self.assertEqual(any("call" in m["content"] and m["role"] == "user" for m in it.messages[2:]), more, said)
+        it = self.make([[words("Let me look.")]] * 9)  # and not for ever
+        asyncio.run(it.work("a pond"))
+        self.assertEqual(len(self.ollama.asked), 1 + agent.NUDGES)
+
+    def test_no_part_of_a_wish_is_forgotten(self):
+        king = "I want to make a dining hall filled with the king and his loyal servants. Do their dialogue and clothes, and make it a castle interior."
+        more = ("new_area", "make_person", "write_conversation", "review_area", "preview", "make_it")
+        it = self.make([[use("new_area", name="Hall")], [words("The hall is ready.")], [use("make_person", who="a king", area="Hall")], [words("All done.")], [words("More.")]], more=more,
+                       says={"review_area": "IMPORTANT: a door is blocked.\nMaybe: few plants."})
+        asyncio.run(it.work(king))
+        check = self.ollama.asked[2]["messages"][-1]["content"]
+        for part in ("people (make_person", "what they say (write_conversation", 'new_area {"name": "Hall"}', "a door is blocked"):
+            self.assertIn(part, check)
+        self.assertNotIn("a place (", check)
+        self.assertNotIn("few plants", check)
+        self.assertEqual(len(self.ollama.asked), 4)  # it is asked once
+        for wish, replies, asked in ((king, [[use("new_area", name="Hall")], [use("make_person", who="a king")], [words("Done.")]], 1),  # its answer speaks of conversations
+                                     (king, [[words("Which castle shall it be?")]], 0), ("What is in the castle, and who can talk?", [[words("A king.")]], 0),
+                                     ("show me a castle guard", [[use("preview", what="a castle guard")], [words("Shall I make it?")]], 0), ("a forest with a well", [[words("Hm.")]], 0),
+                                     ("build a forest", [[words("It is done.")], [words("Oh.")]], 1)):  # nothing was done at all
+            it = self.make(replies, more=more, says={"make_person": "OK: a king, with a conversation" if replies[1:] else ""})
+            asyncio.run(it.work(wish))
+            self.assertEqual(sum(m["content"].startswith("(Check") for m in it.messages[1:]), asked and int("conversation" not in str(it.messages) or wish != king), wish)
+
+    def test_who_fails_twice_hears_all_about_the_tool(self):
+        it = self.make([[use("bad", a=1)], [use("bad", a=2)], [use("bad", a=3)], [words("Ok.")]], more=["guide"], says={"guide": "All about it.", "bad": "ValueError: No such thing. Take another."})
+        asyncio.run(it.work("a pond"))
+        self.assertEqual([m["content"] for m in it.messages if m["role"] == "tool"],
+                         ["ValueError: No such thing. Take another.", "ValueError: No such thing. Take another.\n\nAbout bad:\nAll about it.", "ValueError: No such thing. Take another."])
+        said = self.out.getvalue()
+        self.assertIn("Not yet: No such thing.", said)
+        self.assertNotIn("! ", said)  # the user has nothing to do about it
+
+    def test_pictures_only_where_they_help(self):
+        for name, args, many in (("look", {}, 1), ("place", {}, 0), ("shape_terrain", {"plan_only": True}, 1), ("shape_terrain", {}, 0), ("bad", {}, 1)):
+            it = self.make([[use(name, **args)], [words("Ok.")]], more=("place", "shape_terrain"))
+            asyncio.run(it.work("a pond"))
+            self.assertEqual(sum("images" in m for m in it.messages), many, (name, args))
+
+    def test_ollama_breaks_off_once_after_loading(self):
+        self.enterContext(mock.patch.object(agent.time, "sleep"))
+        broke = "wsarecv: An existing connection was forcibly closed by the remote host."
+        it = self.make([broke, [use("look", a=1)], [words("Ok.")]])
+        asyncio.run(it.work("a pond"))
+        self.assertEqual((self.tools.did, len(self.ollama.asked)), ([("look", {"a": 1})], 3))
+        it = self.make([broke, broke])
+        with self.assertRaisesRegex(agent.Problem, "forcibly closed"):
+            asyncio.run(it.work("a pond"))
+
+    def test_tools_come_when_they_are_needed(self):
+        def offered(at):
+            return {t["function"]["name"] for t in self.ollama.asked[at]["tools"]}
+        more = ("place", "make_monster", "study_movements", "read_2da", "guide")
+        it = self.make([[use("make_monster", a="3", what="7")], [words("Ok.")]], more=more)
+        asyncio.run(it.work("a big spider"))  # it knows the tool from somewhere, and Ollama left its number a word
+        self.assertEqual(self.tools.did, [("make_monster", {"a": 3, "what": "7"})])
+        self.assertFalse(offered(0) & {"make_monster", "study_movements", "close_toolset", "resume"})
+        self.assertTrue(offered(0) >= {"place", "more_tools", "look"})
+        self.assertTrue(offered(1) >= {"make_monster", "study_movements"})
+        asyncio.run(it.work("sharpen its textures"))
+        it.new()
+        self.assertNotIn("make_monster", {t["function"]["name"] for t in it.tools})
+        it = self.make([[words("Ok.")]], more=more)
+        asyncio.run(it.work("I want a custom monster that looks like a spider"))  # the user's words open it at once
+        self.assertIn("make_monster", offered(0))
+        it = self.make([[use("more_tools", group="haks")], [use("more_tools", group="read_2da")], [use("more_tools", group="ships")], [use("make_ship")], [words("Ok.")]], more=more)
+        asyncio.run(it.work("a big spider"))
+        told = [m["content"] for m in it.messages if m["role"] == "tool"]
+        self.assertEqual(self.tools.did, [])
+        self.assertIn("- read_2da: read_2da does it.", told[0])
+        self.assertEqual(told[0], told[1])
+        self.assertIn("models: new shapes", told[2])
+        self.assertIn("There is no tool 'make_ship'", told[3])
+        self.assertIn("read_2da", offered(1))
+        broken = [{"message": {"content": ""}, "logprobs": [{"token": "<tool_call>\n<=read_2da>\n<parameter=a>\n4\n</parameter>\n"}]}, {"error": "expected element type <function> but have <parameter>"}]
+        it = self.make([broken, [words("Ok.")]], more=more)
+        asyncio.run(it.work("a big spider"))  # a slip, in a call of a tool that isn't in front
+        self.assertEqual(self.tools.did, [("read_2da", {"a": 4})])
+
+    def test_the_talk_gets_the_room_that_the_tools_leave(self):
+        it = self.make([], more=("make_monster",))
+        before = it.room()
+        it.box.take_out("models")
+        self.assertLess(it.room(), before)
+        it.model.holds += 1000
+        self.assertGreater(it.room(), before)
+
     def test_the_form_of_a_call_is_told_to_those_who_write_it(self):
         it = self.make([])
         self.assertNotIn("<function=NAME>", it.messages[0]["content"])
@@ -442,7 +544,7 @@ class Tests(unittest.TestCase):
 
     def test_long_talk_becomes_a_summary(self):
         it = self.make([[words("The user wants a pond in area1.")], [words("Going on.")]])
-        it.model.room = 6000
+        self.enterContext(mock.patch.object(agent.Agent, "room", lambda self: 6000))
         it.new([m for n in range(10) for m in ({"role": "user", "content": f"wish {n} " + "x" * 600},
                                                {"role": "assistant", "content": f"answer {n}"})])
         asyncio.run(it.work("and now?"))
@@ -491,7 +593,7 @@ class Tests(unittest.TestCase):
                 self.end_headers()
                 self.wfile.write(data[start:len(data) // 2 if not start else None])  # the first time it breaks off halfway
         site = ThreadingHTTPServer(("127.0.0.1", 0), Site)
-        threading.Thread(target=site.serve_forever, daemon=True).start()
+        threading.Thread(target=site.serve_forever, args=(0.01,), daemon=True).start()
         self.addCleanup(site.server_close)
         self.addCleanup(site.shutdown)
         home = Path(tempfile.mkdtemp()) / "ollama"
@@ -547,6 +649,61 @@ class Tests(unittest.TestCase):
     def test_text_cannot_steer_the_terminal(self):
         self.assertEqual(safe("a\x1b[2Jb\x07\x9bc\nd"), "abc\nd")
         self.assertTrue(all(len(line) <= 20 for line in wrapped("- word " * 20 + "x" * 50, 20)))
+
+
+class Parity(unittest.TestCase):
+    """Local agents can use everything that Claude can. A new tool of the server belongs into local_agent/toolbox.py"""
+    @classmethod
+    def setUpClass(cls):
+        import aurora_mcp
+        cls.server, cls.tools = aurora_mcp, asyncio.run(aurora_mcp.mcp.list_tools())
+        cls.box = lambda self: toolbox.Toolbox(self.tools)
+
+    def test_every_tool_is_there_for_a_local_model(self):
+        names, known = {one.name for one in self.tools}, [*toolbox.ALWAYS, *(name for group in toolbox.GROUPS.values() for name in group.tools), *toolbox.PROGRAM]
+        self.assertEqual(names - {*known}, set(), "Local agents can't use these yet: put each into ALWAYS or into a group in local_agent/toolbox.py")
+        self.assertEqual({*known} - names, set(), "The server has none of these any more: take them out of local_agent/toolbox.py")
+        self.assertEqual({name for name in known if known.count(name) > 1}, set(), "These are in two places of local_agent/toolbox.py")
+        self.assertLessEqual({topic for group in toolbox.GROUPS.values() for topic in group.guides}, {*self.server.GUIDES})
+        for name in names - {*toolbox.PROGRAM}:
+            box = self.box()
+            box.called(name, {})
+            self.assertIn(name, box.offered)
+
+    def test_a_small_model_isnt_buried_in_tools(self):
+        box = self.box()
+        self.assertLess(len(box.shown), 32)
+        self.assertLess(box.tokens(), 7600)
+        for group in box.groups:
+            one = self.box()
+            one.take_out(group)
+            self.assertLess(one.tokens(), 11500, group)
+        box.take_out(*box.groups)
+        self.assertEqual(len(box.open), toolbox.MOST)
+
+    def test_the_rules_name_only_tools_that_are_there(self):
+        for text in (agent.RULES, *(how for *_, how in agent.PARTS)):
+            said = {word for word in re.findall(r"\b[a-z]+_[a-z_]+\b", text)}
+            self.assertLessEqual(said, {one.name for one in self.tools} | {"more_tools", "harbor_inn", "next_to", "back_to", "inside_of"})
+        self.assertLessEqual({name for name in re.findall(r"\b[a-z]+_[a-z_]+\b", agent.RULES)} & {one.name for one in self.tools}, {*toolbox.ALWAYS})
+        self.assertLessEqual(agent.WHOLE_JOBS | {*agent.WORDS} - {"more_tools"}, {one.name for one in self.tools})
+
+    def test_words_open_the_right_groups(self):
+        for words, group in (("a village in a forest with a well and three houses", None), ("a black metal box with an X lattice on the texture", None), ("make the area larger by 4 tiles", None),
+                             ("a guard who always says hello and never leaves his post", None), ("put a picture on the wall and close the door", None), ("a knight on open ground with a pack of wolves", None),
+                             ("a merchant who sells swords", "windows"), ("a quest about a lost ring", "windows"), ("sharpen the faces of the monsters", "models"), ("the house needs better textures", "models"),
+                             ("a custom monster with a human head", "models"), ("change the script of the door", "scripts"), ("is everything saved?", "checks"), ("use the CEP", "haks"),
+                             ("my own race, half dragon", "haks"), ("a tavern built into the cliff", "tilesets"), ("bigger shoulder plates for the knight", "looks"), ("pack it for my players", "players"),
+                             ("take a screenshot of the village", "keep"), ("don't open the browser any more", "keep")):
+            self.assertEqual(self.box().heard(words), [group] if group else [], words)
+
+    def test_answers_open_groups_too(self):
+        box = self.box()
+        self.assertEqual(box.read("make_thing", {}, "It is made. read_fields and more would tell the rest."), [])  # only named
+        self.assertEqual(box.read("make_thing", {}, "Then add_haks([hak]) puts it into the module."), ["haks"])
+        self.assertEqual(box.read("guide", {"topic": "windows"}, ""), ["windows"])
+        self.assertEqual(box.read("guide", {"topic": "make_tileset"}, ""), ["tilesets"])
+        self.assertEqual(box.open, ["windows", "tilesets"])
 
 
 if __name__ == "__main__":
