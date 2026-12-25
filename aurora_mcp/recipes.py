@@ -1026,7 +1026,7 @@ def mirror(b, w, d, h):
         b.rod([(x, -0.03, y) for x, y in oval(0.9)], 0.07, b.trim, closed=True, sides=6)
 
 
-@shape("book", "books?|tomes?|grimoires?|spell ?books?", (0.32, 0.44, 0.09), "dark red leather", "gold", "frame", "magic", top=1.0, solid=False, unit=0.6)
+@shape("book", "books?|tomes?|grimoires?|(?:spell|log|note) ?books?|journals?|diar(?:y|ies)|ledgers?", (0.32, 0.44, 0.09), "dark red leather", "gold", "frame", "magic", top=1.0, solid=False, unit=0.6)
 def book(b, w, d, h):
     t = 0.1 * h
     b.block(w * 0.94, d * 0.94, h - 2 * t, b.look("parchment").with_("stripes", trim=b.stuff("tan parchment"), unit=0.012, grain="h"), (0.01 * w, 0, t), edge=0, without=("bottom", "top", "left"))

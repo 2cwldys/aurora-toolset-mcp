@@ -1880,6 +1880,12 @@ class Tests(unittest.TestCase):
             read.text = text
             self.assertEqual((read.monster() or (0, {"path": [None]}))[1]["path"][-1], found, text)
 
+    def test_a_tall_book_is_no_thick_one(self):
+        book, table = recipes.SHAPES["book"], recipes.SHAPES["table"]
+        self.assertAlmostEqual(max(maker.sized(book, {2: 0.25})), 0.25)
+        self.assertAlmostEqual(maker.sized(table, {2: 0.9})[2], 0.9)
+        self.assertEqual([name for *_, name in maker.shapes_in("a dusty old journal")], ["book"])
+
     def test_placed_objects_are_turned_and_sized(self):
         work, did, boxes = jobs.Jobs(self.drv, None, None), [], {}
         work.do, work.opened, work.waiting = lambda name, **data: did.append((name, *data.values())) or name == "field" and boxes.update({data["id"]: data["value"]}), lambda: None, lambda: None
