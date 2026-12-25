@@ -9,7 +9,6 @@ HERE = Path(__file__).resolve().parent
 shelf.load()
 # A library lives in a folder of its own, aurora_mcp/libraries/NAME (see shelf.py). These don't yet: they still lie among the files of the engine. Each other file there is engine
 LIBRARIES = {
-    "life": "company doing living",
     "people": "faces people",
 }
 # Where the engine still imports from a library. This list only gets shorter: nothing new goes in, and what is mended goes out.

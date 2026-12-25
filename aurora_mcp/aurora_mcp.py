@@ -42,7 +42,6 @@ import changes
 import content
 import copies
 import dialogs
-import doing
 import gameplay
 import hakbox
 import handover
@@ -53,7 +52,6 @@ import furniture
 import gamesounds
 import inbox
 import ingame
-import living
 import meant
 import modelbox
 import naming
@@ -99,7 +97,7 @@ tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 shelf.load()  # the libraries, before anything that lists what there is
-Topic = Literal[("start", "windows", "terrain", "areas", "caves", "transitions", "objects", "monsters", "creatures", "life", "encounters", "loot", "items", "module",
+Topic = Literal[("start", "windows", "terrain", "areas", "caves", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module",
                  "conversations", "custom_content", "haks", "models", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
 GUIDES = get_args(Topic)
 for library in shelf.SHELF.values():
@@ -972,7 +970,7 @@ def link_areas(area: str, tag: str, to_area: str, to_tag: str):
     arrive beside a trigger, not in it. Both must be placed, saved, and have unique tags."""
     work = jobs()
     work.link(area, tag, to_area, to_tag)
-    return shown("\n".join(["Linked and saved.", *living.unbarred(work, area, to_area), verify_transitions()]))
+    return shown("\n".join(["Linked and saved.", *(life.unbarred(work, area, to_area) if (life := shelf.life()) else ()), verify_transitions()]))
 
 
 # ---- seeing -----------------------------------------------------------
@@ -2415,30 +2413,12 @@ def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
 
 
 def who_lives(lines, name, area, own, together=None):
-    """What people shall do: -> (the sentences without it, for make_person, {number of a sentence: living.Wish}, [(area, living.Wish) of those who are there already], the area
+    """What people shall do: -> (the sentences without it, for make_person, {number of a sentence: shelf.Wish}, [(area, shelf.Wish) of those who are there already], the area
     where the others live if none is said). The sentence about somebody who is there, and only about what they do, is no longer among the first"""
     home = (jobs().area(area) if area else session.front_area()) if session and own else ""
-    if f"{home}.git" not in own:
+    if f"{home}.git" not in own or not (life := shelf.life()):
         return lines, {}, [], ""
-    split, out, lives, known = whereto.apart(lines, together), [], {}, []
-    if name and len(lines) == 1 < len(split) and ":" not in split[0]:
-        split[0] = f"{name}: {split[0]}"
-    for line in split:
-        if living.for_players(line):
-            known.append((home, living.Wish(line, title=living.PLAYERS)))
-            continue
-        said = f"{name} {line}" if name and len(split) == 1 else line
-        if there := next(((its, wish[0]) for its in [home, *(() if area else (one for one in jobs().drv.areas() if one != home))] if (wish := living.there_already(own, its, [said]))), None):
-            known.append(there)
-            continue
-        rest, does = doing.understood(line, living.known_in(own, home))
-        usual = doing.usual(doing.trade_of(rest) or doing.trade_of(name))
-        if does.day and (does.day.do or usual) or does.night or does.also or does.says:
-            lives[len(out)], line = living.Wish(line), rest
-        elif usual:  # what they do was not said. If no place is said either, they get the one that belongs to them
-            lives[len(out)] = living.Wish(line, title=living.USUAL)
-        out.append(line)
-    return out, lives, known, home
+    return *life.heard(lines, name, own, home, [] if area else [one for one in jobs().drv.areas() if one != home], together), home
 
 
 def settled(work, crowd, wheres, lives, known, home):
@@ -2459,7 +2439,7 @@ def settled(work, crowd, wheres, lives, known, home):
             wish = wish._replace(code=one.code, many=one.many, spots=tuple(spot[:2] for spot in work.spots_for([(where, one.many, work.room_of("creature", one.code), True)])[0]) if exact else ())
         homes.setdefault(its, []).append(wish._replace(title=one.title))
         done[n] = its
-    text = [line for its, wishes in homes.items() for line in (f"In {its} and saved, nothing more to do:", *living.lived(work, its, wishes))]
+    text = [line for its, wishes in homes.items() for line in (f"In {its} and saved, nothing more to do:", *shelf.life().lived(work, its, wishes))]
     at = {}
     for n, its in done.items():
         if found := [(o["x"], o["y"]) for o in objects_in(own_files()[f"{its}.git"]) if o["resref"].lower() == crowd[n].code]:
@@ -2793,7 +2773,7 @@ def seen_people(who, name, hak):
     """-> ([scenes.Piece], [what to say]) of people from sentences"""
     (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
     whole, (lines, given) = lines, gifts_in(lines, haks)
-    crowd, there = crowd_of([doing.understood(line)[0] or line for line in lines], name, own, haks, heard, None, whole)
+    crowd, there = crowd_of([life.without(line) for line in lines] if (life := shelf.life()) else lines, name, own, haks, heard, None, whole)
     plan = plans.Plan(own, haks)
     with only_tried() as files:
         crowd, more, prints = prepared(crowd, given, there, hak)
