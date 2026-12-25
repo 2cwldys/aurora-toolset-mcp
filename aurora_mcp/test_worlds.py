@@ -32,6 +32,24 @@ class Palette(base.WithToolset):
         self.assertEqual([line.text for line in worlds.lines_in("no elves, no guns or bright colors")], ["elves", "guns", "bright colors"])  # each can be there alone
         self.assertEqual([line.text for line in worlds.lines_in("Please remember: in our world guards wear red.\n- villagers are poor; # nothing")], ["guards wear red", "villagers are poor"])
 
+    def test_one_sentence_may_tell_of_many_things(self):
+        """Most people, and most local models, say it all at once"""
+        for text, lines in (
+                ("a cold northern kingdom after a long war, guards wear black and silver, dark oak and iron, no elves, level 5 party of four",
+                 ["kind: a cold northern kingdom after a long war", "people: guards wear black and silver", "looks: dark oak and iron", "never: elves", "level: level 5 party of four"]),
+                ("in our world, guards wear black, silver and dark red, and nobles wear blue", ["people: guards wear black, silver and dark red", "people: nobles wear blue"]),
+                ("guards wear black and the villagers are poor, hungry and afraid of the forest", ["people: guards wear black", "people: the villagers are poor, hungry and afraid of the forest"]),
+                ("a gothic world, always foggy, for levels 3 to 6, no elves, guns or bright colors", ["kind: a gothic world", "light: always foggy", "level: for levels 3 to 6", "never: elves", "never: guns", "never: bright colors"]),
+                ("small villages, winding roads and deep woods, bandits on the roads, undead below the castle", ["areas: small villages, winding roads and deep woods", "monsters: bandits on the roads, undead below the castle"]),
+                ("no magic, always dusk, everybody is pale, tall and has red hair", ["never: magic", "light: always dusk", "people: everybody is pale, tall and has red hair"]),
+                ("looks: gloomy, dark wood, foggy windows, people: tired and grey", ["looks: gloomy, dark wood, foggy windows", "people: tired and grey"]),
+                ("in the harbor, roofs are blue, always foggy", ["[harbor] looks: roofs are blue", "[harbor] light: always foggy"]),
+                ("an old empire, which is rich, has castles", ["kind: an old empire, which is rich, has castles"])):
+            with self.subTest(text):
+                self.assertEqual([f"{f'[{line.region}] ' if line.region else ''}{line.part}: {line.text}" for line in worlds.lines_in(text)], lines)
+        with self.assertRaisesRegex(ValueError, "a wish for one thing"):
+            worlds.change("north", "guards wear black, make a smithy by the gate")
+
     def test_the_new_line_takes_the_place_of_the_old(self):
         worlds.change("north", "guards wear black and silver\nguards carry halberds\nfor levels 3 to 6\nlittle magic")
         known, out = worlds.change("north", "the guards are always dressed in red")

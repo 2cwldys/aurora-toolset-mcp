@@ -3,7 +3,7 @@ A module belongs to one world. What its user says about the whole of it is kept 
 belongs to the first, in this talk and in every later one. `open_module` tells what is known.
 
 ## Keep it, in their words
-`world(says="...")` whenever they say something that counts for more than one thing. One line for each:
+`world(says="...")` whenever they say something that counts for more than one thing. All of it in one sentence is fine: "a cold northern kingdom, guards wear black, no elves" becomes three lines.
 
 | Part | Such as | What it decides |
 |---|---|---|
