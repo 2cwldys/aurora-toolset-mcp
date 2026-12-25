@@ -60,8 +60,9 @@ class Kind(NamedTuple):
     tab: str  # "Spells". Kinds of the same tab stand together
     none: str  # what an empty tab says: "No spell of your own yet. Ask for one: ..."
     rows: Callable  # rows(files, haks, find) -> [Row]. files: {name: bytes} of the module as it was saved, with what is only shown so far; find(file): its bytes, also from the haks and the game, or None
-    drawn: Callable  # drawn(on, code, title, **more) -> the id of its scene. on: a scenes.Stage; more goes into on.together(...), on.listen(...) or on.written(...)
+    drawn: Callable | None = None  # drawn(on, code, title, **more) -> the id of its scene. on: a scenes.Stage; more goes into on.together(...), on.listen(...) or on.written(...)
     drawable: bool = True  # whether it has a small picture
+    text: Callable | None = None  # text(on, code, title) -> [reading.part(...)] of what is read and not looked at. Then it needs no drawn, and the phone has it, too
 
 
 class Draw(NamedTuple):
@@ -281,13 +282,13 @@ class Switcher:
             self.whole()
             on = self.on(self.state)
             for key, (kind, row, look, _) in self.rows.items():
-                if kind.name not in reading.PAGE:
+                if not kind.text:
                     continue
                 try:
-                    parts = self.parts.get(look) or reading.PAGE[kind.name](on, row.code, self.ties)
-                except (ValueError, KeyError, IndexError, OSError):
+                    parts = self.parts.get(look) or kind.text(on, row.code, row.title)
+                except Exception:  # also of a library: the others can be read
                     continue
-                if kind.name in ("talk", "script", "quest"):  # of the others their file doesn't say all: what a ware is called
+                if kind.name not in ("shop", "encounter"):  # their file doesn't say all: what a ware is called
                     self.parts[look] = parts
                 parts = [{**one, "code": f"{one['code'][:long]}\n... The rest is at your PC"} if len(one.get("code", "")) > long else one for one in parts]
                 if (size := len(json.dumps(parts, ensure_ascii=False))) <= room:
@@ -372,16 +373,17 @@ class Switcher:
         own = [Kind("area", "Areas", "No area yet. Say to your agent: \"a small fishing village\".", None, self.area_drawn),
                Kind("person", "People and creatures", "Nobody yet. Say to your agent: \"an old dwarf guard with a red beard\".", None, self.blueprint_drawn),
                Kind("thing", "Items and things", "Nothing of your own yet. Say to your agent: \"a rusty sword with a green glow\".", None, self.blueprint_drawn),
-               *(Kind(name, tab, none, None, self.page_drawn(name), drawable=False) for name, tab, none in (
+               *(Kind(name, tab, none, None, None, False, self.page_of(name)) for name, tab, none in (
                    ("talk", "Conversations", "Nobody says anything yet. Say to your agent: \"the innkeeper offers a bed for the night\"."),
                    ("quest", "Quests", "No quest yet. Say to your agent: \"the miller asks for help against the rats\"."),
                    ("script", "Scripts", "No script of your own yet. Your agent writes one when something shall happen."),
                    ("shop", "Shops", "No shop yet. Say to your agent: \"the smith sells swords and shields\"."),
                    ("encounter", "Encounters", "No encounter yet. Say to your agent: \"wolves come out of the wood\".")))]
+        own = [self.with_page(kind) for kind in own]
         for n, kind in enumerate(own):
             if draws := [one.drawn for one in DRAWS if one.name == kind.name]:
                 own[n] = kind._replace(drawn=shown_by(draws, kind.drawn))
-        return [*own, *SHOWS]
+        return [*own, *map(self.with_page, SHOWS)]
 
     def list(self):
         """Writes the list for the page, and tells it"""
@@ -424,7 +426,7 @@ class Switcher:
         self.rows, self.listed = {row[0]: rows[row[0]] for row in out}, (stamp, all_read)
         nones = {kind.tab: kind.none if all_read or kind.name not in reading.PAGE else "Your module is being read for the first time." for kind in reversed(kinds)}
         stage.keep(self.folder / "list.json", json.dumps({
-            "module": Path(state["module"]).name, "open": state["open"], "groups": GROUPS, "tabs": [*([tab, nones[tab]] for tab in tabs), ["Previews", "Nothing waits for your yes."]],
+            "module": Path(state["module"]).name, "open": state["open"], "groups": GROUPS, "reads": [kind.name for kind in kinds if kind.text], "tabs": [*([tab, nones[tab]] for tab in tabs), ["Previews", "Nothing waits for your yes."]],
             "rows": [*out, *([key, len(tabs), *more] for key, *more in self.previews(state))]}, ensure_ascii=False), same=False)
         self.page.tell(list=next(self.numbers))
         if not all_read:
@@ -524,9 +526,12 @@ class Switcher:
             raise ValueError(f"{code} is nowhere")
         return on.together(code[:-4], title, tryout.pieces(on, code[-3:], fields, title, both=True), **more)
 
-    def page_drawn(self, name):
-        """What is read has a page of text"""
-        return lambda on, code, title, **more: on.written(title, {"title": title, "read": reading.PAGE[name](on, code, self.ties), **more})
+    def page_of(self, name):
+        return lambda on, code, title: reading.PAGE[name](on, code, self.ties)
+
+    def with_page(self, kind):
+        """What is read has a page of text, unless its library shows it in another way"""
+        return kind if kind.drawn or not kind.text else kind._replace(drawn=lambda on, code, title, **more: on.written(title, {"title": title, "read": kind.text(on, code, title), **more}))
 
     def draw(self, key, ask):
         """The page that asked shows it, the others stay as they are"""
@@ -567,7 +572,7 @@ class Switcher:
             if about.get("state") not in ("live", "saved") or key not in self.rows:
                 return
             look = self.rows[key][2]
-        if key in self.rows and self.rows[key][0].name in reading.PAGE:
+        if key in self.rows and self.rows[key][0].text:
             return  # nobody can read that small
         self.folder.mkdir(parents=True, exist_ok=True)
         if self.shrunk(path, look, anew=True):

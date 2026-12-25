@@ -21,7 +21,6 @@ import browser
 import changes
 import flags
 import phonetags
-import reading
 import scenes
 import stage
 import switcher
@@ -463,7 +462,7 @@ class Phone:
             stage.keep(self.folder / read, code)
             names.append(read)
         return {"module": has["module"], "groups": has["groups"], "tabs": has["tabs"], "across": ACROSS, "down": DOWN, "sheets": names,
-                "read": read, "texts": [*reading.PAGE], "calls": {**switcher.THINGS, **switcher.WORDS}, "away": sorted({row[7] for row in rows if row[7]} - {*reading.PAGE}), "left": len(waits) - len(rows),
+                "read": read, "texts": has.get("reads", []), "calls": {**switcher.THINGS, **switcher.WORDS}, "away": sorted({row[7] for row in rows if row[7]} - {*has.get("reads", [])}), "left": len(waits) - len(rows),
                 "rows": [[key, tab, title, said, group, shown, file, places.get(look, -1)] for key, tab, title, said, group, look, shown, _, file in rows]}, names
 
     def state_of(self, one):

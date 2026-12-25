@@ -118,7 +118,7 @@ For each flag the agent gets what it stands on, in which room, where that is in 
 
 ### Everything in your module, one click away
 **Everything** at the top left, or the key **/**, opens a list of all that the open module has: areas, people and creatures, items and things, conversations, quests, scripts, shops,
-encounters, your own spells and sounds, and the previews that wait for your yes. Click one and the page shows it. That asks no agent and costs nothing, and it works while the agent builds something else.
+encounters, your own spells, races, classes, feats, tables and sounds, and the previews that wait for your yes. Click one and the page shows it. That asks no agent and costs nothing, and it works while the agent builds something else.
 
 - **The newest stands first.** Below it comes what is placed somewhere, then what lies only in the palette. Each says where it stands or who wears it, and "Not made yet" marks what was only shown so far.
   A preview that was shown anew, or made since, stands under "Earlier previews".
