@@ -21,6 +21,7 @@ os.environ.pop("AURORA_TRIAL", None)  # the folders of these tests are made up
 sys.path[:0] = [str(HERE), str(HERE.parent / "aurora_mcp")]
 import agent
 import calls
+import closing
 import engine
 import popup
 import toolbox
@@ -737,6 +738,69 @@ class Tests(unittest.TestCase):
         self.assertNotIn("NOTHING CAME", job.check("The king with his crown is there."))  # once is enough
         job.ran_now("make_person", {"who": "a grim guard"}, "Made 'Guard', blueprint guard: Human man. Not used: 'grim'.", True)
         self.assertNotIn("NOTHING CAME", job.check("A guard is there."))  # nobody speaks of it
+
+    def test_the_program_tells_how_it_went(self):
+        """A 9B said "Everything is exactly as you wished!" before anything was made, and "seated on the main throne" of a king who stood in the kitchen"""
+        king = ("SHOWN ONLY. NOTHING WAS MADE YET. Preview 7, step 1: a king.\nShown: 'King Alaric', blueprint king_alaric: Human man. Wears: Gold Full Plate. Made 'Gold Cloak', blueprint gold_cloak: a cloak. Not used: 'crown', 'tall'.\n"
+                "NOT as said: no main throne is there for King Alaric: another place was taken\nNOT as said: no free seat for King Alaric: stands instead. furnish(area, 'chairs') brings some")
+        it, _ = self.shows_first([[use("make_person", who="King Alaric: a tall king", area="Hall")], [words("Everything is exactly as you wished! He sits on the main throne.")]], ["yes"],
+                                 [(True, "Made a king.\nIt is in the working copy hall_agent.mod.\nNOT FINISHED: king_alaric has not all of its levels yet. find_blueprints(\"king\") lists them.")])
+        call = it.client.call_tool
+
+        async def answers(name, args, **more):
+            answer = await call(name, args, **more)
+            if name == "make_person":
+                answer.content[0].text = king
+            return answer
+        it.client.call_tool = answers
+        asyncio.run(it.work("make a king with a crown"))
+        said = " ".join(self.out.getvalue().split())
+        for part in ("In the preview, and not made yet: King Alaric.", "Not as you wished: no main throne is there for King Alaric: another place was taken; no free seat for King Alaric: stands instead; nothing came of 'crown' for King Alaric.",
+                     "It is made. It is in the working copy hall_agent.mod. Not as you wished:", "king_alaric has not all of its levels yet"):
+            self.assertIn(part, said)
+        for untrue in ("exactly as you wished", "sits on", "Gold Cloak", "tall", "furnish(", "find_blueprints"):
+            self.assertNotIn(untrue, said.replace("a tall king", ""))
+        self.assertNotIn("exactly as you wished", str(it.messages))  # nor does the model read its own claim later
+
+    def test_what_is_true_at_the_end(self):
+        one = closing.Truth()
+        self.assertEqual(one.told(False), "")
+        one.heard("new_area", {"name": "Hall"}, "OK", "", True)
+        one.heard("make_person", {}, "Made 'Bo', blueprint bo: a man.\nNOT as said: no throne is there for Bo", "", True)
+        one.nothing_came_of("lute", "Bo")
+        one.heard("make_person", {}, "Changed 'Bo', blueprint bo: a man.", "", True)  # now he sits
+        one.heard("make_thing", {"what": "a lute"}, "OK: a lute", "Makes a lute", True)  # and has it
+        one.heard("write_conversation", {"speaker": "Bo"}, "OK", "", True)
+        self.assertEqual(one.told(True), "In the preview, and not made yet: the area Hall; Bo; a conversation for 1 of them; Makes a lute.")
+        self.assertEqual(one.told(False, ["what they say"]).split(". ")[1], "Not as you wished: nobody has done this yet: what they say.")
+        one = closing.Truth()
+        one.heard("edit_blueprint", {"name": "king_alaric", "wears": ["red cloak"]}, "SHOWN ONLY. Not yet.\nKing Alaric (king_alaric).\nnew item", "", True)
+        self.assertEqual(one.told(False), "Done: King Alaric changed (red cloak).")
+        self.assertEqual([closing.question(text) for text in ("It is there. Which color shall the door have?", "Done. Would you like more?", "Done.")], ["Which color shall the door have?", "", ""])
+
+    def test_after_the_check_one_call_is_enough(self):
+        """After a good draft a small model added eighteen people one by one, for seven minutes"""
+        guards = [[use("make_person", who=f"guard {n}", area="Hall")] for n in range(6)]
+        it = self.make([[use("new_area", name="Hall")], [words("Done.")], *guards, [words("Done.")]], more=("new_area", "make_person", "review_area"), says={"review_area": "IMPORTANT: the wish names guards, and nobody in Hall is called so."})
+        it.looks = False
+        asyncio.run(it.work("a castle hall with guards"))
+        self.assertEqual(sum(name == "make_person" for name, _ in self.tools.did), 1)
+        self.assertIn("ONE make_person call", next(m["content"] for m in it.messages if m["content"].startswith("(Check")))
+        self.assertIn("NOT RUN: what was missing came with your last call", str(it.messages))
+
+    def test_making_that_fails_twice_ends_there(self):
+        """It waited for the same window three times, 528 seconds in all"""
+        broken = (False, "Error executing tool make_it: RuntimeError: hall didn't come to the front. Open it with a double-click in the left list.")
+        it, asked = self.shows_first([[use("new_area", a=1)], [words("A hall.")], [words("I see.")], [words("Hm.")]], ["yes"] * 5, [broken] * 5)
+        asyncio.run(it.work("a hall"))
+        self.assertEqual(([name for name, _ in self.tools.did].count("make_it"), len(asked), it.waiting), (2, 2, 7))  # the preview is kept
+        self.assertIn("it failed 2 times: hall didn't come to the front", " ".join(self.out.getvalue().split()))
+
+    def test_a_list_in_quotation_marks_is_a_list(self):
+        box = self.make([]).box
+        box.shown = [tool("write_conversation", lines={"type": "array"}, name="string", note={"anyOf": [{"type": "string"}, {"type": "array"}]})]
+        box.offered = {"write_conversation"}
+        self.assertEqual(box.called("write_conversation", {"lines": '[{"text": "Hail."}]', "name": "[x]", "note": "[1]"}), {"lines": [{"text": "Hail."}], "name": "[x]", "note": "[1]"})
 
     ASKS = "RuntimeError: Not finished. A WINDOW IS WAITING FOR AN ANSWER: 'Warning': {}\nButtons: Yes, No\nMeaning: Not a known question."
 

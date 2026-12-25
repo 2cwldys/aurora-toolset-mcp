@@ -29,6 +29,7 @@ from collections import Counter
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent / "aurora_mcp")]
+import closing
 import engine
 import inbox
 import popup
@@ -104,6 +105,8 @@ ALIVE = (("who lives or works there, or an animal", {"make_person"}, "make_perso
          ("something that happens when a player comes near or uses a thing", {"make_script"}, "make_script"))
 AS_IT_IS = re.compile(r"\b(?:only|just|nothing|empty|bare|simple|plain|without|no)\b", re.I)  # who says that wants no more
 OPEN = 14  # a wish of more words says itself what shall be there
+IN_ONE = {"make_person", "furnish", "place"}  # these take many at once, so after the check one call of each is enough for an area
+AFTER = 4  # so many steps more after the check, and as many for each part that was missing
 BUILT = {"new_area", "make_person", "make_thing", "furnish", "place", "shape_terrain", "build_into", "make_it"}  # after these an area is looked over
 RULES = """You build Neverwinter Nights modules in the real Aurora toolset, only through your tools. The user watches and types while you work.
 
@@ -380,9 +383,10 @@ class Job:
         self.wishes, self.ran, self.did, self.put_off, self.failed, self.area, self.areas, self.checked = [wish], [], set(), [], {}, "", set(), False
         self.in_vain, self.freed = {}, False  # in_vain: calls that failed, with what was said
         self.looked, self.mended = 0, 0  # looked: how often it saw what it made, mended: what it changed after the first time
+        self.truth, self.after, self.lacked = closing.Truth(), Counter(), 0  # after: {(tool, area): how often it ran after the check}, lacked: how many parts were missing then
         self.unused, self.met = [], Counter()  # unused: [(what was made, the words of the wish that nothing came of)], met: {what went wrong: how often}
 
-    def ran_now(self, name, args, text, fine):
+    def ran_now(self, name, args, text, fine, words=""):
         """-> how often this tool failed in a row"""
         self.put_off = [c for c in self.put_off if (c["name"], c.get("arguments") or {}) != (name, args)]
         if name in self.whole:
@@ -391,8 +395,15 @@ class Job:
         self.failed[name] = 0 if fine else self.failed.get(name, 0) + 1
         if fine and name in self.whole:
             for line in text.splitlines():
-                made = re.search(r"\bMade '([^'\n]+)'", line)
-                self.unused += [(made[1] if made else self.area or name, word) for words in UNUSED.findall(line) for one in re.split(r"[,;]", words) if (word := one.strip(" '\"")) and len(word) > 2]
+                made = closing.SOMEBODY.match(line) or re.search(r"\bMade '([^'\n]+)'", line)
+                self.unused += [(made[1] if made else self.area or name, word) for unused in UNUSED.findall(line) for one in re.split(r"[,;]", unused) if (word := one.strip(" '\"")) and len(word) > 2]
+        if name in self.whole or name == "make_it":
+            self.after[name, str(args.get("area", "")).lower() if isinstance(args, dict) else ""] += fine and self.checked
+            before = len(self.unused)
+            self.truth.heard(name, args, text, words or brief(name, args), fine)
+            for whose, word in self.unused if before else ():
+                if re.search(rf"\b{re.escape(word.lower())}\b", " ".join(self.wishes).lower()):  # what the model thought of itself was never asked for
+                    self.truth.nothing_came_of(word, whose)
         self.met[text] += not fine
         self.mended += bool(self.looked and fine and name in self.whole)
         if not fine:
@@ -405,6 +416,11 @@ class Job:
                 self.area = str(area)
                 self.areas.add(self.area.lower())
         return self.failed[name]
+
+    def enough(self, name, args):
+        """Whether this is more than the check asked for: a small model added eighteen people one by one, in seven minutes"""
+        return self.checked and not self.looked and name in self.whole and name != "save_module" and (
+            name in IN_ONE and self.after[name, str(args.get("area", "")).lower() if isinstance(args, dict) else ""] or sum(self.after.values()) >= AFTER * (1 + self.lacked))
 
     def missing(self):
         """The parts of the wishes that no call did"""
@@ -421,6 +437,7 @@ class Job:
     def check(self, answer, review=""):
         """What the model shall look at before it ends, or nothing"""
         missing, more = self.missing(), self.livelier()
+        self.after, self.lacked = Counter(), len(missing)
         if not self.did and answer.rstrip().endswith("?"):  # it needs to know something first
             return ""
         told = f"{answer} {' '.join(self.wishes)}".lower()
@@ -433,6 +450,7 @@ class Job:
                 + (". AS FAR AS I SEE, NOT DONE YET: " + "; ".join(missing) if missing else "") + (f". The area has these faults: {review}" if review else "")
                 + (". NOTHING CAME OF THESE WORDS: " + ", ".join(dict.fromkeys(unused[-8:])) + ". Do what matters of it another way, and don't say that the rest is there" if unused else "")
                 + (". What this place could still have: " + "; ".join(more) + ". Add the one or two that fit it best, in your own words" if more else "")
+                + (". Put all people that are missing into ONE make_person call, a line for each, and all things into one call, too. Three or four are enough for a group such as servants" if missing or review or more else "")
                 + ". Do what isn't done yet now. If all is done, say so in one sentence.)")
 
 
@@ -588,14 +606,19 @@ class Agent:
             self.screen.did(fine, text)
             if fine or f"make_it({number}) goes on" not in text or HEARD in text or self.screen.lines:
                 break
-        job.ran_now("make_it", {"number": number}, text, fine)
+        failed = job.ran_now("make_it", {"number": number}, text, fine)
         job.mended = 0
         call = {"function": {"name": "make_it", "arguments": {"number": number}}}
         self.messages += [{"role": "user", "content": f"({SHALL_I}) {said}"}, {"role": "assistant", "content": "", "tool_calls": [call]}, {"role": "tool", "tool_name": "make_it", "content": text}]
+        if failed >= HARD and HEARD not in text:  # it waited for the same window again and again, nine minutes long. No model can help there
+            why = closing.plain(re.sub(r"^(?:Error executing tool \w+: )?(?:\w+(?:Error|Problem): )?", "", text))[:300]
+            self.told(f"That can't be made now, it failed {failed} times: {why}. I stopped. The preview is kept: say \"yes, make it\" to try once more, or \"forget it\".")
+            return False
         if not fine or "LEFT OUT" in text or HEARD in text:
             self.messages.append({"role": "user", "content": "(What is LEFT OUT or not made: do that another way now, my yes counts for it. Then say in one sentence what is there and what is not.)"})
             return True
-        self.told(f"It is made. {text.splitlines()[-1]}")
+        ends = next((line for line in reversed(text.splitlines()) if line.strip() and not closing.NOTE.match(line)), "")
+        self.told(" ".join(filter(None, ("It is made.", ends, job.truth.wrong()))))
         return False
 
     async def permit(self, _, asked):
@@ -924,10 +947,12 @@ class Agent:
         self.messages[-1]["content"] += warning
         for _ in range(STEPS):
             await self.shorten()
-            first = True
+            first, held = True, []
 
             def line(text):
                 nonlocal first
+                if job.did & BUILT:  # how it went is told by the program, see closing.py
+                    return held.append(text)
                 if self.stop.is_set() or first and not text.strip():
                     return
                 (self.screen.answer if first else self.screen.more)(text)
@@ -949,6 +974,8 @@ class Agent:
             garbled = 0
             self.messages.append(answer)
             calls, pictures, slow = answer.get("tool_calls") or [], [], time.time() - began > SLOW
+            if calls and (said := " ".join(" ".join(held).split())):
+                self.screen.note(f"  {said[:200]}")
             for call in calls:
                 if await self.users_turn(slow):  # first hear them, then plan anew
                     job.put_off.append(call["function"])
@@ -961,6 +988,8 @@ class Agent:
                 self.screen.status(words)
                 if len(before := job.in_vain.get(json.dumps([name, args]), ())) > 1:  # small models try the same thing again and again, and in the end nothing more gets done
                     text, new, fine = before[-1], [], False
+                elif job.enough(name, args):
+                    text, new, fine = "NOT RUN: what was missing came with your last call, and that is enough. Say in one sentence that you are done.", [], False
                 elif job.mended >= MENDS and name in job.whole and name != "save_module":
                     text, new, fine = f"NOT RUN: you mended {MENDS} things after you looked, and that is enough. Say in one or two sentences what is there now.", [], False
                 else:
@@ -971,7 +1000,7 @@ class Agent:
                 self.screen.did(fine, text)
                 again = again + 1 if (name, args, text) == last else 0
                 last = (name, args, text)
-                hard = job.ran_now(name, args, text, fine) == HARD
+                hard = job.ran_now(name, args, text, fine, words) == HARD
                 if fine and name == "new_area" and not self.followed and not self.waiting:  # what is only shown stands on that page already
                     await self.until_stopped(self.page_opens(job.area))
                 if again and fine:
@@ -1026,14 +1055,19 @@ class Agent:
                 continue
             if not job.checked and (asks := job.check(answer["content"], await self.reviewed(job))):
                 job.checked = True
+                answer["content"] = "Done." if job.did & BUILT else answer["content"]  # or it reads its own claims again and believes them
                 self.messages.append({"role": "user", "content": asks})
                 continue
             pictures, there = await self.shown_it(job)
             if pictures:
-                job.looked += 1
+                job.looked, answer["content"] = job.looked + 1, "Done."
                 self.messages.append({"role": "user", "content": self.about_pictures(job, pictures, there), "images": pictures})
                 continue
-            if first and not answer["content"]:
+            if job.did & BUILT:
+                said = closing.question(answer["content"])
+                answer["content"] = " ".join(filter(None, (job.truth.told(bool(self.waiting), [what.split(" (")[0] for what in job.missing()]) or ("" if said else answer["content"]), said)))
+                self.screen.answer(answer["content"])
+            elif first and not answer["content"]:
                 self.screen.note("(It ended without an answer.)")
             if await self.shown_all(job):
                 continue
