@@ -48,6 +48,10 @@ only given by `guide("make_lantern")`.
 `Net` has `line` (as it stands in `permissions.txt`), `about` (after "It may"), `question` (with `{words}`), `hosts` (the only addresses that are asked), `who` (what it calls itself there) and
 `instead` (what can be done after a no). `Place` has `repository`, `inside`, `kind`, `about` and `answer`, which is a function `answer(text, haks, notes, data) -> text` instead of files.
 
+## Heavy programs wait for their turn
+Blender, an upscaler or anything else that works the processor hard for more than a few seconds is started with `turns.run(command, "what it is", seconds, folder)`. It gives what `subprocess.run` gives.
+Then it stands in the one line for this computer and keeps to the user's `limits.ini`: 2 big tasks and 3 small ones at a time. Never start such a program past it.
+
 ## What the server lends: bench
 `from shelf import bench`. Call them inside your functions, not at the top of a file: the server fills them after the libraries are open.
 

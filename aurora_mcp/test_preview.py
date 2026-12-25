@@ -1165,6 +1165,8 @@ class Tools(Tried):
         self.recipes = browser.Recipes(self.dir / "stage" / "shown.json")
         self.enterContext(mock.patch.multiple(aurora_mcp, page=self.page, recipes=self.recipes))
         self.enterContext(mock.patch.object(settings, "FILE", self.dir / "settings.txt"))
+        self.enterContext(mock.patch.dict(os.environ))
+        os.environ.pop("AURORA_PREVIEW", None)  # whoever runs the tests may have set it
 
     def test_a_preview_is_kept_and_made_without_sending_it_again(self):
         piece = scenes.Piece({"model": "models/x.glb", "name": "Black Box"}, (0, 0, 0), (1, 1, 1), [], [])

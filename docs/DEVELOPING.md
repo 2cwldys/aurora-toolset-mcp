@@ -46,20 +46,48 @@ local agents get its tools at once: they open when somebody says one of the libr
 The older libraries still lie among the files of the engine and move out one after another. Bring only what you may pass on: no files of the game, and nothing of others without a license that allows it.
 
 ## Patch notes
-Every update has a numbered note in `patchnotes`, which also goes into the wiki. `runtime\python.exe patchnotes\notes.py new "Short title"` starts the next one and
-links it to the one before. Write it for people who use the tool: what changed, and what it does for them. Commit the note together with the code, or last: GitHub's
-check fails if code changed after the newest note. `git config core.hooksPath .githooks`, once for your copy, lets git refuse such a push before it leaves your computer.
-For something nobody notices, put `Patch-Notes: skip <the reason>` on a line of its own in the commit message.
+**One note for each thing that is made.** Each has its number in `patchnotes`, links to the one before, and names the commits that made it. Together they are the whole history, also in the wiki.
+Write them for people who use the tool: what changed, and what it does for them.
+
+**The patch note harness** holds the notes against git's history, from both sides:
+
+| `runtime\python.exe patchnotes\notes.py ...` | What it does |
+|---|---|
+| `look` | Which commit is in which note, and which is in none yet |
+| `new "Short title" COMMIT ...` | Starts the next note with these commits in it. A commit is the start of its number, or a word of its title. Without any: all that are in no note |
+| `add NUMBER COMMIT ...` | Puts more commits into a note that is there |
+| `check` | Red, if a commit that changes code is in no note or in two, if a note names a commit that isn't there, or if one note tells about two libraries |
+
+It also finds what comes in with a merged branch that is older than the newest note. The check is part of the workflow harness below, so it runs before each push, and GitHub runs it after.
+
+- A note that is committed together with its code needs no list.
+- Do two libraries belong into one note? Then it says why, on a line of its own: `<!-- together: the reason -->`.
+- For something nobody notices, put `Patch-Notes: skip <the reason>` on a line of its own in the commit message.
 
 ## Tests
 `test.cmd` runs everything; with names, only those: `test.cmd Tests.test_transitions`. They never open the toolset. Add a test
 for each fault you fix.
 
-Keep `main` green: push to a branch named `try/...` first, where the same checks run, and to `main` when every job there has passed. Look at each job, not only at the result of
-the whole run: the one for Linux is experimental and doesn't turn it red.
+GitHub runs them too, on each push (`.github\workflows`): setup, compiling, tests and doc links on Windows, the shell scripts and package checksums on Linux, the tests under Wine, and CodeQL.
+There is no game there, only what is committed, and under Wine the names and programs of Linux.
 
-GitHub runs them too, on each push (`.github\workflows`): setup, compiling, tests and doc links on Windows, the shell script and package
-checksums on Linux, the tests under Wine, and CodeQL.
+**The workflow error harness** does all of that here first, and explains what went wrong there:
+
+| `runtime\python.exe workflow_harness\harness.py ...` | What it does |
+|---|---|
+| `check` | Every check at the same time, in about a minute, as GitHub sees the last commit: without the game, and once more with the names of Linux. `check --here` takes along what isn't committed yet |
+| `look` | Every job of `main`, or of the branch or the link to GitHub that you name: what failed first, what that means, and what helps |
+| `try` | `check`, then a push to `try/next`, and it waits for every job there |
+| `ship` | `try`, then the same commit goes to `main`. Nothing gets there unless every job was green, also the experimental one for Linux, which doesn't turn the run red by itself |
+
+You only have a fork? `check` is all you need: your pull request runs the rest. Met an error that it doesn't know? Once you have found out why, add a line to `workflow_harness\causes.py`.
+GitHub answers 60 questions an hour without a key. The harness spreads them, and waits when they are used up. If `GITHUB_TOKEN` is set, it uses that.
+
+**Every push passes it by itself** once git knows the hook: `git config core.hooksPath .githooks`, once for your copy. What was green already goes out at once, anything else is checked first, which takes
+a minute or two. A push with something red in it is refused. After the push GitHub runs the same checks again, and `ship` waits for them and says how they ended.
+
+**Heavy work waits for its turn.** A program that works the processor hard for more than a few seconds is started with `turns.run(command, "what it is", seconds, folder)`, or within `with turns.turn(turns.BIG, "what it is"):`.
+Then it stands in the one line for this computer and keeps to `limits.ini`: 2 big tasks and 3 small ones at a time. What it starts itself belongs to it and needs no turn. The harness is a big task, too.
 
 The page itself: `node --check` runs over its scripts in the tests, but only a browser shows whether it draws right. Look at it, and compare with the toolset.
 

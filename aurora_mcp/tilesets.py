@@ -2,7 +2,6 @@
 import json
 import re
 import shutil
-import subprocess
 import tempfile
 from pathlib import Path
 
@@ -11,10 +10,10 @@ from nwn import erf
 import allowed
 import content
 import outside
+import turns
 
 HOME = Path(__file__).resolve().parent.parent / "nwntilemaker"
 EXPORT = HOME / "export"
-NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def node_there():
@@ -34,8 +33,8 @@ def run(*args, timeout=900):
                          f"then run {outside.script('nwntilemaker/setup')}.")
     if not (HOME / "node_modules" / "zod").is_dir():
         raise ValueError(f"The tile maker isn't set up yet. Ask the user to run {outside.script('nwntilemaker/setup')} once.")
-    done = outside.run([node, outside.name_of(HOME / "tools" / "tileforge.js"), *args], timeout, HOME) if of_linux(node) else subprocess.run([node, str(HOME / "tools" / "tileforge.js"), *args], cwd=HOME, capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", timeout=timeout, creationflags=NO_WINDOW, stdin=subprocess.DEVNULL)
+    program = HOME / "tools" / "tileforge.js"
+    done = turns.run_there([node, outside.name_of(program), *args], "tile maker", timeout, HOME) if of_linux(node) else turns.run([node, str(program), *args], "tile maker", timeout, HOME)
     said = (done.stdout + done.stderr).strip()
     if done.returncode:
         raise ValueError(said or f"The tile maker stopped with code {done.returncode}")

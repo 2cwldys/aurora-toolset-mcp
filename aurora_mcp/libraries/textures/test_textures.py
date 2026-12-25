@@ -63,17 +63,17 @@ class Textures(unittest.TestCase):
         with mock.patch.object(sharper, "FOLDER", folder), self.assertRaisesRegex(ValueError, "ask the user"):
             sharper.sharpen(names, files)
 
-        def one_picture(command, **_):
+        def one_picture(command, *_):
             """What upscale.py does in the time it has: one picture for each call"""
             job = json.loads(Path(command[-1]).read_text("utf-8"))
             asked.append(len(job["pictures"]))
             old, new = job["pictures"][0]
             with Image.open(old) as picture:
                 picture.resize((256, 256)).save(new)
-            return mock.Mock(returncode=0, stdout=json.dumps({"runs_on": "CPU"}) + "\n" + json.dumps({"done": new, "share": 0.5}) + "\n", stderr="")
+            return mock.Mock(returncode=0, waited=0, stdout=json.dumps({"runs_on": "CPU"}) + "\n" + json.dumps({"done": new, "share": 0.5}) + "\n", stderr="")
         for name in ("model", "packages"):
             (folder / name).mkdir(parents=True)
-        with mock.patch.object(sharper, "FOLDER", folder), mock.patch.object(shelf.bench, "data", HOME), mock.patch.object(sharper.subprocess, "run", one_picture):
+        with mock.patch.object(sharper, "FOLDER", folder), mock.patch.object(shelf.bench, "data", HOME), mock.patch.object(sharper.turns, "run", one_picture):
             done, left, said, page = sharper.sharpen(names, files, most=1024)
             self.assertEqual((list(done), left), (["aa_steel.plt"], ["aa_wood"]))
             self.assertRegex(" ".join(said), "1 of 2 pictures.*The other 1 take about 1 minutes.*Large enough already: aa_big.*Only a color.*aa_plain.*milder")

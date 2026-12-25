@@ -17,6 +17,7 @@ One call fills a hall: one line for each person, with looks, words and what they
 
 ## Good to know
 
+- What they can do: sit, stand guard, patrol, dance, talk, drink, work, sweep, pray, worship, read, play music, beg, cheer, laugh, rest on the floor, sleep, stand.
 - Everything is in the variables of the creature, under Advanced: AU_DO is what it does. Change the word, and it does something else.
 - Who sits stays seated when you speak to them.
 - Add the line "players can sit on the chairs", and they can.
