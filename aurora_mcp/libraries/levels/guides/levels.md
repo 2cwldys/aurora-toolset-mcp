@@ -8,4 +8,15 @@ grade(area, "how hard is it?") reads the saved area and measures it. With a leve
 - Traps: the harm comes from the trap's own script. The weakest people of that level shall survive two of them, and a rogue who learned it can find and undo them. "Minor" says little: a
   minor electrical trap does 28 on average, a strong frost trap 13.
 - Locks: what a rogue of that level opens if they take their time.
+
+## Loot
+grade(area, "make this fit for a level 5 party of four") or "better loot, for level 5, the chest at the back is the best one, fill it again after 20 minutes".
+- The area gets three lists, common, good and best, of the game's own things: none dearer than its level allows, the best ones above what somebody two levels lower may have. Each container that
+  players can open draws from one of them when it is opened or smashed (script au_loot). Behind a lock, far from the entrance, and rather a chest than a barrel: better. One best, one good one for
+  two players, small things in all others. "richer", "poorer", "only once".
+- The answer is a table of all containers and what becomes of them. What holds things put in by hand, or has a script of its own, stays. Show the table to the user. If they want those with
+  things in them changed as well, call the same with sure=true: too dear things are taken out, the others stay, and the list comes on top. One with a script of its own always stays.
+- They change the lists by hand: right click on the area, Properties, Variables: AU_LOOT_GOOD and so on, blueprints with a space between two.
+- Graded once more for the same level, nothing changes.
+
 All of it counts with your own haks: another itemvalue.2da, other traps, other classes. These numbers say what is likely, not how it plays: ask the user to try the fight.

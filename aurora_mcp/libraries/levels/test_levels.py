@@ -1,6 +1,9 @@
+import collections
+import re
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1])]
@@ -11,7 +14,10 @@ import test_harness as base
 from creatures import text as in_words
 
 import grading
+import hoard
+import ways
 import yardstick
+from module_check import load_gff
 
 table = lambda columns, *rows: ("2DA V2.0\n\n  " + "  ".join(columns.split()) + "\n" + "\n".join(f"{n} {row}" for n, row in enumerate(rows)) + "\n").encode()
 text = in_words
@@ -29,6 +35,10 @@ GAME = {"itemvalue.2da": table("LABEL MAXSINGLEITEMVALUE", *(f"{n} {n * 100}" fo
         "traps.2da": table("Label TrapScript DetectDCMod DisarmDCMod", "MinorSpike t_spike 10 22", "MinorFire t_fire 14 26", "DeadlySpike t_bad 22 36", "StrongGas t_gas 12 24", "MinorNet t_net 10 22"),
         "t_spike.nss": b"void main() { Hurt(d6(2)); } // d20(9)", "t_fire.nss": b"void main() { int n = d6(8); int m = d4(); }", "t_bad.nss": b"void main() { Hurt(d6(20)); }",
         "t_gas.nss": b"void main() { Poison(); }", "t_net.nss": b"void main() { Slow(); }"}
+
+
+# (blueprint, name, folder, price, powers): in each folder one for 20, 45, 70 ... 995 gold
+ITEMS = sorted(((f"{folder[:3].lower()}_{price}", f"{folder} {price}", folder, price, folder not in ("Potions", "Gems")) for folder in ("Swords", "Armor", "Rings", "Potions", "Gems") for price in range(20, 1000, 25)), key=lambda one: one[3])
 
 
 def placed(name, x, y, **more):
@@ -60,6 +70,15 @@ class Made(unittest.TestCase):
     def saved(self):
         return self.files | {"mine.git": base.as_gff(self.root, b"GIT ")}
 
+    def grade(self, what, sure=False):
+        """As the tool does it. What changes is saved"""
+        with mock.patch.object(grading, "there", lambda *_: False):
+            changed, scripts, said = grading.graded("Old Mine", what, self.saved(), (), "made-up", sure, self.yard, ITEMS)
+        if changed:
+            self.root = load_gff(changed["mine.git"])[0]
+        self.scripts = scripts
+        return "\n".join(said)
+
     def told(self, what="how hard is it?"):
         return "\n".join(grading.measured("Old Mine", what, self.saved(), (), self.yard))
 
@@ -87,9 +106,9 @@ class Measures(Made):
 
 class Sentences(unittest.TestCase):
     def test_level_and_people(self):
-        for said, level, party, asks in (("make this fit for a level 10 party", 10, 4, False), ("for one player of level 3", 3, 1, False), ("does it fit a party of six of 5th level?", 5, 6, True), ("levels 4 to 8, two players", 6, 2, False),
+        for said, level, party, asks in (("make this fit for a level 10 party", 10, 4, False), ("for one player of level 3", 3, 1, True), ("does it fit a party of six of 5th level?", 5, 6, True), ("levels 4 to 8, two players", 6, 2, True), ("loot for level 4", 4, 4, False),
                                          ("how hard is it?", 0, 4, True), ("", 0, 4, True), ("fit it for a level 7 character", 7, 1, False), ("make it fit for a level 5 party of three", 5, 3, False)):
-            self.assertEqual(grading.understood(said), (level, party, asks), said)
+            self.assertEqual(grading.understood(said)[:3], (level, party, asks), said)
         with self.assertRaisesRegex(ValueError, "Levels go from 1 to 40, not 99"):
             grading.understood("level 99")
 
@@ -123,6 +142,118 @@ class Report(Made):
     def test_nobody_fights_there(self):
         self.assertIn("Say for which level it shall be", self.told())
         self.assertIn("nobody there fights the player. Measured for one player of level 3", self.told("is it right for one player of level 3?"))
+
+
+class Loot(Made):
+    """An area of level 5 gets loot of level 5"""
+    def setUp(self):
+        super().setUp()
+        self.files |= {f"{code}.uti": item(name, price) for code, name, _, price, _ in ITEMS} | {"crown.uti": item("Crown", 900), "note.uti": item("Note", 0)}
+        self.root["Placeable List"] = gff.List([chest("Barrel", 5.0, 5.0), chest("Crate", 20.0, 5.0, OnOpen=gff.ResRef("nw_o2_generallow")), chest("Chest", 40.0, 5.0, Locked=gff.Byte(1), OpenLockDC=gff.Byte(20)),
+                                                chest("Strongbox", 30.0, 5.0), placed("Statue", 50.0, 5.0)])
+        self.root["Door List"] = gff.List([placed("Gate", 1.0, 5.0, LinkedTo=gff.CExoString("OUT"))])
+        grading.SEEN.clear()
+
+    def kinds(self):
+        return {yardstick.name_of(one): hoard.variable(one, "AU_LOOT") for one in self.root["Placeable List"]}
+
+    def worth(self, name):
+        """What each thing costs that the script can draw for a container, read from the saved area"""
+        entry = next(one for one in self.root["Placeable List"] if yardstick.name_of(one) == name)
+        return sorted(yardstick.price_of(code, self.files, self.yard) for code in hoard.drawable(entry, self.root))
+
+    def test_level_5_gets_loot_of_level_5(self):
+        said = self.grade("make this fit for a level 5 party of four")
+        self.assertEqual(self.kinds(), {"Barrel": "common", "Crate": "common", "Chest": "best", "Strongbox": "good", "Statue": ""})
+        for name in ("Barrel", "Crate", "Chest", "Strongbox"):
+            self.assertLessEqual(max(self.worth(name)), 500)
+        self.assertGreaterEqual(sum(price > 300 for price in self.worth("Strongbox")), len(self.worth("Strongbox")) / 2)
+        best = [yardstick.price_of(code, self.files, self.yard) for code in hoard.variable(self.root, "AU_LOOT_BEST").split()]
+        self.assertEqual((len(best), min(best) > 300), (8, True))
+        crate = self.root["Placeable List"][1]
+        self.assertEqual((str(crate["OnOpen"]), str(crate["OnDeath"])), ("au_loot", "au_loot"))
+        self.assertIn("Chest at 40, 5: best: 1 of the best list, up to 30 gold", said)
+        self.assertIn("Nothing there is out of line", self.told("does it fit level 5?"))
+        self.assertEqual(list(self.scripts), ["au_loot"])
+        found = int(re.search(r"together: things worth about ([\d,]+) gold", said)[1].replace(",", ""))
+        self.assertTrue(700 < found < 1000, found)  # one of the best, one good thing and two small ones
+        self.assertNotIn("VarTable", self.root["Placeable List"][4])
+
+    def test_loot_of_level_10_is_wrong_for_level_5_and_the_other_way(self):
+        self.grade("fit it for level 10")
+        self.assertRegex(self.told("does it fit level 5?"), r"Chest at 40, 5: \d+ of \d+ things that may lie in it are too dear for level 5: \w+ is worth \d+, the limit is 500")
+        self.assertIn("Nothing there is out of line", self.told("does it fit level 10?"))
+        self.grade("fit it for level 5")
+        self.assertRegex(self.told("does it fit level 10?"), "Chest at 40, 5: poor for level 10")
+
+    def test_what_fits_stays_as_it_is(self):
+        self.grade("fit it for level 5, fill it again after 20 minutes")
+        before = self.saved()["mine.git"]
+        self.assertIn("Nothing had to change", self.grade("make it fit for a level 5 party"))
+        self.assertEqual((self.saved()["mine.git"], self.scripts), (before, {}))
+        self.assertIn("again after 20 minutes", self.grade("fit it for level 6"))  # which nobody took back
+        self.assertNotIn("again after", self.grade("fit it for level 7, only once"))
+
+    def test_what_somebody_made_by_hand_stays_until_the_user_has_seen_it(self):
+        self.root["Placeable List"].extend([chest("Altar", 10.0, 5.0, ItemList=gff.List([gff.Struct(0, InventoryRes=gff.ResRef("crown")), gff.Struct(1, InventoryRes=gff.ResRef("note"))])), chest("Lever box", 12.0, 5.0, OnOpen=gff.ResRef("my_own"))])
+        of = lambda n: (len(self.root["Placeable List"][n].get("ItemList") or ()), str(self.root["Placeable List"][n]["OnOpen"]))
+        said = self.grade("fit it for level 5", sure=True)  # it is not in a table yet, whatever an agent says
+        self.assertIn("Altar at 10, 5: stays, it holds things put in by hand", said)
+        self.assertIn("1 made by hand stay as they are. Show the user this table", said)
+        self.assertEqual((of(5), of(6)), ((2, ""), (0, "my_own")))
+        self.assertIn("stays, it has the script my_own", self.grade("fit it for level 5"))
+        said = self.grade("fit it for level 5", sure=True)
+        self.assertIn("Altar at 10, 5: common: 1 of the common list, up to 5 gold; 1 things too dear were taken out", said)
+        self.assertEqual((of(5), of(6)), ((1, "au_loot"), (0, "my_own")))  # the note is still there
+
+    def test_without_a_level(self):
+        with self.assertRaisesRegex(ValueError, "Which level.*for level 5.*Nothing was changed"):
+            self.grade("make better loot")
+        self.root["Creature List"] = gff.List([monster("Ogre", 5)])
+        self.assertIn("level 5, which is what its own monsters are for: they suit 4 players of level 5", self.grade("make better loot"))
+
+    def test_the_one_that_is_named_is_the_best(self):
+        self.grade("loot for level 5, the crate at the back is the best one")
+        self.assertEqual(self.kinds()["Crate"], "best")
+        self.assertEqual([*self.kinds().values()].count("best"), 1)
+        self.grade("put the best loot into the strongbox, level 5")
+        self.assertEqual({name for name, kind in self.kinds().items() if kind == "best"}, {"Strongbox"})
+
+    def test_a_house_full_of_chests_makes_nobody_rich(self):
+        self.root["Placeable List"].extend(chest("Chest", 2.0 * n, 9.0) for n in range(30))
+        self.grade("loot for a level 5 party of four")
+        self.assertEqual(collections.Counter(self.kinds_of_all()), {"best": 1, "good": 2, "common": 31})
+        self.grade("richer loot for level 5")
+        self.assertEqual({hoard.variable(one, "AU_LOOT_MANY") for one in self.root["Placeable List"][:4]}, {"2"})
+
+    def kinds_of_all(self):
+        return [kind for one in self.root["Placeable List"] if (kind := hoard.variable(one, "AU_LOOT"))]
+
+    def test_times(self):
+        for said, again in (("fill it again after 20 minutes", 1200), ("refill every hour", 3600), ("loot that comes back after half an hour", 1800), ("refill the chests", 1200), ("better loot", None), ("fill them only once", 0)):
+            self.assertEqual(grading.understood(said).again, again, said)
+
+    def test_the_script_draws_from_the_lists_that_are_written(self):
+        code = hoard.CODE.read_text("utf-8")
+        self.assertLessEqual({"AU_LOOT", "AU_LOOT_MANY", "AU_LOOT_GOLD", "AU_LOOT_AGAIN"}, set(re.findall(r'"(\w+)"', code)))
+        self.assertIn('GetLocalString(GetArea(oSelf), "AU_LOOT_" + sKind)', code)
+
+
+class Roads(unittest.TestCase):
+    def test_how_far_something_is_on_foot(self):
+        """A wall across the area with a gap in the north: what lies behind it is far, though it is near"""
+        class Ground:
+            width, height = 3, 3
+            def stands(self, x, y):
+                return 0 < x < 30 and 0 < y < 30 and not (14 < x < 16 and y < 25)
+        them = ways.Ways(Ground(), [(5.0, 5.0)])
+        self.assertLess(them.meters(12, 5), 8)
+        self.assertGreater(them.meters(18, 5), 40)
+        self.assertGreater(them.wide(5, 5), them.wide(15, 27))
+        way = them.way(18, 5)
+        self.assertLess(ways.math.dist(way[0], (5, 5)), 3)
+        self.assertTrue(any(y > 25 for _, y in way))
+        self.assertEqual(ways.Ways(None, [(0.0, 0.0)]).meters(3, 4), 5)
 
 
 class Tool(base.WithToolset):
