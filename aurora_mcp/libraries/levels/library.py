@@ -1,5 +1,7 @@
 """Areas for a level: what this library brings along. yardstick.py measures, grading.py reads what is wanted, hoard.py fills chests, snares.py sets traps, fights.py looks after encounters, the engine's ways.py knows how people walk"""
+import demands
 import grading
+import spoils
 from module_check import load_gff
 from shelf import Library, bench
 
@@ -50,3 +52,7 @@ def grade(area: str, what: str = "how hard is it?") -> str:
         plan.drv.check.kept |= changed
         said += work.brought(plan, next(iter(changed))[:-4])
     return "\n".join(said)
+
+
+demands.HEARS.append(spoils.hears)
+demands.CHECKS.append(spoils.checks)

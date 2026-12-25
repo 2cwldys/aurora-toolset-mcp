@@ -1,0 +1,63 @@
+"""Tests of traps, loot and levels in a wish. The areas are made up, neither the game nor the toolset is needed"""
+import io
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
+import find_game  # noqa: E402, F401  must come before nwn.environ is used
+from nwn import gff
+
+import creatures
+import demands
+import shelf
+
+shelf.load()
+import spoils  # noqa: E402  the shelf knows where it stands
+from demands import MISSING, THERE, WRONG  # noqa: E402
+
+
+def chest(**own):
+    return gff.Struct(9, LocName=creatures.text("Chest"), HasInventory=gff.Byte(1), Useable=gff.Byte(1), Static=gff.Byte(0),
+                      VarTable=gff.List([gff.Struct(0, Name=gff.CExoString(name), Type=gff.Dword(3), Value=gff.CExoString(str(value))) for name, value in own.items()]))
+
+
+def area(*chests, traps=0):
+    root, out = gff.Struct(0xFFFFFFFF), io.BytesIO()
+    root["Placeable List"] = gff.List([*chests])
+    root["TriggerList"] = gff.List([gff.Struct(1, TrapFlag=gff.Byte(1)) for _ in range(traps)])
+    gff.write(out, root, b"GIT ")
+    return {"mine.git": out.getvalue()}
+
+
+class Spoils(unittest.TestCase):
+    def heard(self, wish):
+        return [(one.words, one.kind, one.many) for one in demands.heard(wish) if one.kind in ("trap", "loot")]
+
+    def states(self, wish, files):
+        return [spoils.checks(one, files, ("mine",)) for one in spoils.hears(wish)]
+
+    def test_the_words_for_it(self):
+        self.assertEqual(self.heard("An old mine for a party of level 5. Six traps, and five chests with loot that fits, the best one at the end"),
+                         [("for a party of level 5", "loot", 1), ("Six traps", "trap", 6), ("loot that fits", "loot", 1), ("the best one", "loot", 1)])
+        self.assertEqual(self.heard("a crypt without traps"), [("without traps", "trap", 0)])
+        self.assertEqual(self.heard("a trap door"), [])
+
+    def test_one_call_brings_all_of_it(self):
+        self.assertEqual({one.how for one in spoils.hears("A mine. Six traps, the deeper the harder. It is for level 5.")}, {'grade(area="AREA", what="Six traps, the deeper the harder. It is for level 5.")'})
+
+    def test_traps_are_counted(self):
+        self.assertEqual(self.states("six traps", area(traps=6)), [(THERE, "")])
+        self.assertEqual(self.states("six traps", area(traps=2)), [(MISSING, "2 of 6")])
+        self.assertEqual(self.states("no traps", area(traps=2))[0][0], WRONG)
+        self.assertEqual(self.states("two fire traps", area(traps=2)), [None])  # which kind they are, nobody can tell from here
+
+    def test_loot_and_its_level(self):
+        good = area(chest(AU_LOOT="good", AU_LEVEL=5), chest(AU_LOOT="best", AU_LEVEL=5))
+        self.assertEqual(self.states("loot for level 5, the best one at the end", good), [(THERE, "")] * 3)
+        self.assertEqual(self.states("for level 8", good), [(WRONG, "made for level 5")])
+        self.assertEqual([state for state, _ in self.states("loot for level 5, the best one at the end", area(chest()))], [MISSING] * 3)
+
+
+if __name__ == "__main__":
+    unittest.main()
