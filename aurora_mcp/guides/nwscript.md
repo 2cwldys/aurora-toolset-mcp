@@ -67,8 +67,8 @@ Notes exist for events, conversations, delays, AssignCommand, waypoints, spawnin
 - What you checked (it compiled, a fault is understood): save_note("script TOPIC: ..."), no names or texts of the module.
   It stays on this computer and is found from then on, also by the local agent. When the user asks to contribute it,
   search_scripts("contribute TOPIC", where="functions") gives a draft: show all of it, the user sends it.
-- After a compile, "Hint, line N: ..." names a mistake the code shows for certain. The script is saved as it is: change
-  it if the hint is right.
+- After a compile, "Hint, line N: ..." names a mistake that a line you wrote or changed shows for certain. The script is
+  saved as it is: change it if the hint is right.
 Never write a function or constant from memory when this can be asked.
 
 ## More to read (for people; an agent needs the user's yes to go online)
