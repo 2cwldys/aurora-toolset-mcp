@@ -1,0 +1,219 @@
+"""Tests the window: what the page is told and what it may do, with a pretend agent. No window opens."""
+import ast
+import asyncio
+import base64
+import contextlib
+import http.client
+import json
+import os
+import re
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+os.environ["AURORA_WINDOW"] = "address"
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / "local_agent"), str(HERE.parent / "aurora_mcp")]
+import agent
+import window
+from screen import Screen
+from talks import Talks
+from terminal import Terminal
+
+
+class Tests(unittest.TestCase):
+    def setUp(self):
+        self.it = window.Window()
+        self.addCleanup(self.it.server.server_close)
+        self.addCleanup(self.it.server.shutdown)
+        self.addCleanup(setattr, self.it, "closed", True)
+        threading.Thread(target=self.it.server.serve_forever, daemon=True).start()
+
+    def ask(self, way, data=None, **headers):
+        """-> (the code, the headers, the text) of one request"""
+        line = http.client.HTTPConnection("127.0.0.1", self.it.server.server_address[1], timeout=10)
+        with contextlib.closing(line):
+            line.request("GET" if data is None else "POST", way, data, {"Origin": self.it.server.home, **{name.replace("_", "-"): value for name, value in headers.items()}} if data is not None else headers)
+            answer = line.getresponse()
+            return answer.status, dict(answer.getheaders()), answer.read()
+
+    def says(self, what, **more):
+        return self.ask(f"/{self.it.server.word}/{what}", json.dumps(more))[0]
+
+    def story(self):
+        return [{key: value for key, value in one.items() if key != "n"} for one in self.it.story.lines]
+
+    def test_only_this_window_gets_in(self):
+        word = self.it.server.word
+        self.assertEqual(self.ask(f"/{word}/")[0], 200)
+        for way in ("/", "/page/window.js", "/wrong/", f"/{word}/page/../window.py", f"/{word}/page/window.py", f"/{word}/page/%2e%2e/window.py", f"/{word}/pictures/1.jpg", f"/{word}/said"):
+            self.assertEqual(self.ask(way)[0], 404, way)
+        self.assertEqual(self.ask(f"/{word}/", Host="evil.example")[0], 404)  # a name of somebody else that leads to this computer
+        for headers in ({"Origin": "http://evil.example"}, {"Origin": "null"}, {"Origin": "http://127.0.0.1:1"}):
+            self.assertEqual(self.ask(f"/{word}/said", '{"words": "delete all"}', **headers)[0], 403, headers)
+        self.assertEqual(self.ask(f"/{word}/said", "x" * (window.MOST + 1))[0], 403)
+        for data in ("{broken", '["a list"]'):
+            self.assertEqual(self.ask(f"/{word}/said", data)[0], 400)
+        self.assertEqual((self.it.lines, self.story()), ([], []))
+
+    def test_the_page_runs_nothing_but_its_own_script(self):
+        _, headers, page = self.ask(f"/{self.it.server.word}/")
+        rules = dict(rule.split(" ", 1) for rule in headers["Content-Security-Policy"].split("; "))
+        nonce = re.search(r"'nonce-([\w-]+)'", rules["script-src"])[1]
+        self.assertIn(f'nonce="{nonce}"'.encode(), page)
+        self.assertEqual((rules["default-src"], rules["frame-ancestors"], rules["frame-src"], headers["X-Frame-Options"]), ("'none'", "'none'", "http://127.0.0.1:*", "DENY"))
+        self.assertNotIn(b"{nonce}", page)
+        script = (HERE / "page" / "window.js").read_text("utf-8")
+        for way in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function"):  # words of a model or of a module are never read as HTML
+            self.assertNotIn(way, script)
+        self.assertNotRegex((HERE / "page" / "index.html").read_text("utf-8") + (HERE / "page" / "look.css").read_text("utf-8"), r"(?:src|href)=\"https?:|url\(https?:|@import")  # nothing comes from the internet
+
+    def test_a_page_that_is_loaded_anew_hears_all_of_it_again(self):
+        it = self.it
+        it.hello("qwen3.5:9b")
+        it.hears("a hall")
+        it.step("Opens the module hall")
+        it.did(True, "It is open.")
+        first = it.story.page()
+        it.answer("Here it is.")
+        second = it.story.page()
+        heard = lambda page: [page.get_nowait() for _ in range(page.qsize())]
+        one, two = heard(first), heard(second)
+        self.assertEqual([x for x in one if "n" in x], [x for x in two if "n" in x])
+        self.assertEqual([x["n"] for x in two if "n" in x], [1, 2, 3, 4])
+        self.assertIn({"now": "model", "name": "qwen3.5:9b"}, two)
+        it.story.gone(first)
+        it.note("Only for the second")
+        self.assertEqual((first.qsize(), second.qsize()), (0, 1))
+        it.now("model", name="qwen3.5:9b")
+        self.assertEqual(second.qsize(), 1)  # nothing new, so nobody is told
+
+    def test_the_news_arrive_at_an_open_page(self):
+        line = http.client.HTTPConnection("127.0.0.1", self.it.server.server_address[1], timeout=10)
+        self.addCleanup(line.close)
+        line.request("GET", f"/{self.it.server.word}/news")
+        answer = line.getresponse()
+        self.assertEqual(answer.getheader("Content-Type"), "text/event-stream")
+        threading.Timer(0.2, self.it.answer, ["A king <b>and</b> a queen"]).start()
+        while b"queen" not in (row := answer.fp.readline()):
+            pass
+        self.assertEqual(json.loads(row.decode().removeprefix("data: ")), {"n": 1, "is": "answer", "text": "A king <b>and</b> a queen"})
+
+    def test_what_is_said_on_the_page_reaches_the_agent(self):
+        self.assertEqual(self.says("typing"), 200)
+        self.assertTrue(self.it.typing())
+        self.assertEqual(self.says("said", words="  a mill\r\nby the river "), 200)
+        self.assertFalse(self.it.typing())
+        self.assertEqual((self.says("said", words="  "), self.says("said", words="/fast")), (200, 200))
+        self.assertEqual(self.it.said(), ["a mill\nby the river", "/fast"])
+        self.assertEqual(self.story(), [{"is": "you", "text": "a mill\nby the river"}])  # a command isn't part of the talk
+        self.says("typing")
+        self.says("typing", on=False)
+        self.assertFalse(self.it.typing())
+        stopped = []
+        self.it.on_escape = lambda: stopped.append(1)
+        self.assertEqual((self.says("stop"), stopped, self.says("nothing")), (200, [1], 404))
+
+    def test_a_question_has_its_answers_as_buttons(self):
+        it = self.it
+        it.asks(agent.SHALL_I, agent.MAKE_IT, "or what shall be different")
+        self.assertEqual(self.story()[-1], {"is": "asks", "text": agent.SHALL_I, "choices": [["yes", "Yes, make it"], ["no", "Not like this"]], "else": "Or what shall be different"})
+        self.says("said", words="yes")
+        self.assertEqual(asyncio.run(it.next()), "yes")
+        self.assertEqual(self.story()[1:], [{"is": "answered", "text": "yes"}])  # not as a line of its own
+        it.asks("May I?")
+        it.heard("On the preview page: Yes, make it", "On the preview page: Yes, make it: make_it(5)")
+        self.assertEqual(asyncio.run(it.next()), "On the preview page: Yes, make it: make_it(5)")
+        self.assertEqual(self.story()[-1], {"is": "answered", "text": "On the preview page: Yes, make it"})
+        it.asks("May I?")
+        it.trouble("Stopped.")
+        self.assertEqual(self.story()[-2:], [{"is": "answered", "text": ""}, {"is": "trouble", "text": "Stopped."}])  # nobody waits for that answer any more
+        it.asks("May I?")
+        self.says("said", words="/fast")
+        self.assertEqual(asyncio.run(it.next()), "/fast")
+        self.assertTrue(it.asked)
+
+    def test_pictures_and_long_answers_stay_small(self):
+        it = self.it
+        for number in range(window.PICTURES + 3):
+            it.picture(base64.b64encode(b"\xff\xd8" + bytes([number])).decode(), "The heart of the scene")
+        self.assertEqual(len(it.pictures), window.PICTURES)
+        last = self.story()[-1]
+        self.assertEqual(last["about"], "The heart of the scene")
+        code, headers, data = self.ask(f"/{it.server.word}/{last['src']}")
+        self.assertEqual((code, headers["Content-Type"], data), (200, "image/jpeg", b"\xff\xd8" + bytes([window.PICTURES + 2])))
+        it.step("Looks")
+        it.did(False, "x" * 99999)
+        self.assertEqual((len(self.story()[-1]["text"]), self.story()[-1]["fine"]), (window.TEXT, False))
+        for number in range(window.LINES + 5):
+            it.note(str(number))
+        self.assertEqual((len(it.story.lines), it.story.lines[-1]["text"]), (window.LINES, str(window.LINES + 4)))
+
+    def test_an_earlier_talk_and_a_new_one(self):
+        it, folder = self.it, Path(self.enterContext(tempfile.TemporaryDirectory()))
+        talks = Talks(folder)
+        talks.save([{"role": "user", "content": "a harbor\nat night"}])
+        it.rests(talks)
+        self.assertEqual(it.story.states["past"]["all"], [])  # the talk that goes on now is no earlier one
+        name = talks.path.stem
+        talks.new()
+        it.rests(talks)
+        self.assertEqual(it.story.states["past"]["all"], [[name, "a harbor at night", "just now"]])
+        it.hears("a hall")
+        it.fresh([("you", "a harbor"), ("step", "Opens it"), ("did", "Open."), ("answer", "Done.")])
+        self.assertEqual(self.story(), [{"is": "new"}, {"is": "you", "text": "a harbor"}, {"is": "step", "text": "Opens it"}, {"is": "did", "text": "Open.", "fine": True}, {"is": "answer", "text": "Done."}])
+
+    def test_who_closes_the_window_ends_the_work(self):
+        it, left = self.it, []
+        it.on_leave = lambda: left.append(list(it.lines))
+        it.program = mock.Mock(poll=lambda: 0)
+        with mock.patch.object(window, "memory_of_card", lambda: (10.61, 15.99)):
+            it.watch()
+        self.assertEqual((left, it.lines), ([[]], ["/quit"]))  # first it stops, and then it leaves
+        self.assertEqual(it.story.states["memory"], {"now": "memory", "used": 10.6, "all": 16.0})
+
+    def test_the_preview_comes_into_the_window(self):
+        it, there = self.it, Path(self.enterContext(tempfile.TemporaryDirectory())) / "opens.txt"
+        shown = lambda: it.story.states.get("preview")
+        with mock.patch.dict(os.environ, {"AURORA_OPENS": str(there)}), mock.patch.object(window, "memory_of_card", lambda: None):
+            there.write_text("https://evil.example/", "utf-8")
+            threading.Thread(target=it.watch, daemon=True).start()
+            time.sleep(0.7)
+            self.assertIsNone(shown())
+            there.write_text("http://127.0.0.1:5000/secret/", "utf-8")
+            time.sleep(0.7)
+            it.closed = True
+        self.assertEqual(shown(), {"now": "preview", "address": "http://127.0.0.1:5000/secret/"})
+
+    def test_it_comes_back_at_the_same_port(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with mock.patch.object(window, "OWN", folder), mock.patch.dict(os.environ), mock.patch.object(window.settings, "of", lambda name: "address"):
+            first = window.begun(folder / "port.txt")
+            port = first.server.server_address[1]
+            second = window.begun(folder / "port.txt")  # while the first is still open
+            first.server.server_close()
+            second.server.server_close()
+            self.assertNotEqual(second.server.server_address[1], port)
+            third = window.begun(folder / "port.txt")
+            third.server.server_close()
+            self.assertEqual(third.server.server_address[1], second.server.server_address[1])
+            self.assertNotEqual(third.server.word, second.server.word)
+            self.assertEqual((os.environ["PREVIEW_FRAME"], os.environ["AURORA_PREVIEW"]), (third.server.home, "browser"))
+            self.assertTrue(os.environ["AURORA_OPENS"].startswith(str(folder)))
+
+    def test_each_screen_can_do_what_the_agent_asks_of_it(self):
+        """The agent speaks to whatever screen it has: a method that one of them lacks would only be missed when somebody comes to it"""
+        used = {node.attr for node in ast.walk(ast.parse((HERE.parent / "local_agent" / "agent.py").read_text("utf-8"))) if isinstance(node, ast.Attribute)
+                and (isinstance(node.value, ast.Name) and node.value.id == "screen" or isinstance(node.value, ast.Attribute) and node.value.attr == "screen")}
+        self.assertGreater(len(used), 15)
+        for screen in (self.it, Terminal(keys=lambda: None, out=mock.Mock())):
+            self.assertEqual([name for name in sorted(used) if not hasattr(screen, name)], [], type(screen).__name__)
+        self.assertEqual([name for name in vars(Screen) if not name.startswith("_") and not hasattr(window.Window, name)], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

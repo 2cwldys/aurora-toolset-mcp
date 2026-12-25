@@ -69,7 +69,7 @@ def as_committed(commit="HEAD"):
 
 def test_files(folder):
     """All files with tests, as FOLDER/test_x.py"""
-    return sorted(path.relative_to(folder).as_posix() for part in ("aurora_mcp", "local_agent", "workflow_harness") for path in (folder / part).rglob("test_*.py") if "agent_data" not in path.parts)
+    return sorted(path.relative_to(folder).as_posix() for part in ("aurora_mcp", "local_agent", "window", "workflow_harness") for path in (folder / part).rglob("test_*.py") if "agent_data" not in path.parts)
 
 
 def tests_in(folder, file):
@@ -87,7 +87,7 @@ def checks(folder, base="origin/main"):
     for system in ("windows", "linux"):
         out += [Check(f"{Path(LONG).stem} {n + 1}/{PARTS}{' as on Linux' if system == 'linux' else ''}", github(system, LONG, *names[n::PARTS]), folder) for n in range(PARTS)]
     out += [Check(file, github("windows", file), folder) for file in test_files(folder) if file != LONG]
-    out += [Check("compile", [*python, "-m", "compileall", "-q", "-f", "aurora_mcp", "local_agent", "docs", "vendor", "workflow_harness"], folder),
+    out += [Check("compile", [*python, "-m", "compileall", "-q", "-f", "aurora_mcp", "local_agent", "window", "docs", "vendor", "workflow_harness"], folder),
             Check("docs and wiki", [*python, "docs/make_wiki.py", "--check"], folder), Check("cards", [*python, "docs/make_cards.py", "--check"], folder),
             Check("patch notes", [*python, "patchnotes/notes.py", "check", "--base", base], folder),
             Check("old tests stay", [*python, "workflow_harness/tests_stay.py", "check", "--base", base], folder),
