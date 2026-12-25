@@ -398,8 +398,9 @@ def usual(name):
     return {kind: sorted(values) for kind, values in out.items()}
 
 
-def review(are_data, tileset, things=()):
-    """Looks at an area as a person would. things: [(name, x, y)] in meters, doors and creatures that must be reached. -> [(how much it matters, what)]"""
+def review(are_data, tileset, things=(), grave=False):
+    """Looks at an area as a person would. things: [(name, x, y)] in meters, doors and creatures that must be reached. -> [(how much it matters, what)]. grave: only what matters more than 1. The
+    rest takes far longer, for it looks at all tiles, and at dozens of the game's own areas"""
     tiles, width, height = tiles_of(are_data, tileset)
     stands, out = buildings(are_data, tileset), []
     built = {tuple(spot): b["name"] for b in stands for spot in b["covers"]}
@@ -424,6 +425,8 @@ def review(are_data, tileset, things=()):
         for name, x, y in things:
             if (part := ground.at(x, y)) is not None and part != main and ground.sizes[part] > 8:
                 out.append((3, f"Nobody can walk from the main part of the area to {name} at ({x:.0f}, {y:.0f}) m."))
+    if grave:
+        return sorted(out, key=lambda o: -o[0]), ""
     # 2. paths that lead nowhere
     cross = lambda x, y: turned(tileset.edges.get(here[(x, y)][0], ("",) * 4), here[(x, y)][1])
     ends = defaultdict(list)

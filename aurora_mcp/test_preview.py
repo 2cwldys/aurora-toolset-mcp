@@ -417,6 +417,22 @@ class Figures(Tried):
 
 
 class Scenes(Tried):
+    def test_who_was_seen_in_one_step_is_not_put_together_again_in_the_next(self):
+        """Each step of a wish has a Stage of its own, and people take most of its time"""
+        made, file = [], "models/ann.glb"
+
+        def kept(on, model, moves=(), mirrors=""):
+            (on.folder / file).write_bytes(b"glb")
+            return file, ((0, 0, 0), (1, 1, 2))
+        ann, coat = {"Appearance_Type": 6, "Equip_ItemList": [gff.Struct(2, EquippedRes=gff.ResRef("coat"))]}, lambda color: {"coat.uti": bytes([color])}
+        self.enterContext(mock.patch.object(scenes, "DOLLS", {}))
+        with mock.patch.object(doll, "creature", lambda *_: made.append(1) or doll.Doll(None, [("pause1",)], "pause1", "Human", "", [])), mock.patch.object(scenes.Stage, "kept", kept), mock.patch.object(scenes.Stage, "whole", lambda *_: True):
+            seen = lambda own=None, files=None, **more: (self.stage(files, own).creature(ann | more).thing["model"], len(made))[1]
+            self.assertEqual([seen(coat(1)), seen(coat(1)), seen(coat(1) | {"yard.git": b"other"})], [1, 1, 1])
+            self.assertEqual([seen(coat(2)), seen(coat(1), {"pmh0_head001.mdl": b"new"}), seen(coat(1), Gender=1), seen(coat(1))], [2, 3, 4, 4])  # another coat, head, or somebody else
+            (self.folder / file).unlink()  # tidied away
+            self.assertEqual(seen(coat(1)), 5)
+
     def test_things_stand_side_by_side(self):
         on = self.stage()
         make = lambda name, wide, high: scenes.Piece({"model": f"models/{name}.glb", "name": name}, (-wide / 2, -0.5, 0), (wide / 2, 0.5, high), [["Size", str(wide)]], [f"{name} is new"])
