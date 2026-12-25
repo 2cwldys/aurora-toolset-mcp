@@ -60,14 +60,29 @@ def short_code(words, long):
 def remembered(bench, n, title, effects, lower=None, scale=None):
     """Puts what a feat gives all the time into the script that gives it. The lines of the others stay. lower: the feat that this one is a higher step of: it gives nothing beside this one.
     scale: how large who has it is drawn, instead of effects"""
-    before = bench.scripts.get(PASSIVE) or bench.own.get(f"{PASSIVE}.nss", b"").decode("cp1252", "replace")
-    lines = {int(hit[1]): hit[0] for hit in re.finditer(r"(?m)^    (?:Give|Scale)\((\d+), .*$", before)}
+    lines = lines_there(bench)
     if lower in lines:
         lines[lower] = re.sub(r"(?:, \d+)?\);  // ", f", {n});  // ", lines[lower])
     whole = effects[0] if effects else ""
     for one in effects[1:]:
         whole = f"EffectLinkEffects({whole}, {one})"
     lines[n] = f"    Scale({n}, {scale:.2f});  // {title}" if scale else f"    Give({n}, {whole});  // {title}"
+    bench.scripts[PASSIVE] = PASSIVES.format(lines="\n".join(lines[k] for k in sorted(lines)))
+
+
+SHAPE = "    Shape();  // races with a body of their own, see race_bodies.2da"
+
+
+def lines_there(bench):
+    """{number of a feat: its line} of the script until now. -1 is the line about bodies"""
+    before = bench.scripts.get(PASSIVE) or bench.own.get(f"{PASSIVE}.nss", b"").decode("cp1252", "replace")
+    lines = {int(hit[1]): hit[0] for hit in re.finditer(r"(?m)^    (?:Give|Scale)\((\d+), .*$", before)}
+    return lines | ({-1: SHAPE} if re.search(r"(?m)^    Shape\(\);", before) else {})
+
+
+def shaped(bench):
+    """From now on the script also gives players the body of their race: which one stands in race_bodies.2da, for no table of the game can say it"""
+    lines = lines_there(bench) | {-1: SHAPE}
     bench.scripts[PASSIVE] = PASSIVES.format(lines="\n".join(lines[k] for k in sorted(lines)))
 
 
@@ -109,6 +124,25 @@ void Scale(int nFeat, float fSize)
 {{
     if (GetHasFeat(nFeat))
         SetObjectVisualTransform(OBJECT_SELF, OBJECT_VISUAL_TRANSFORM_SCALE, fSize);
+}}
+
+// The body of the race, as race_bodies.2da has it. Only what is other than it should be changes, and who rides keeps the body for riding until the next time
+void Shape()
+{{
+    int nRace = GetRacialType(OBJECT_SELF);
+    string sBody = Get2DAString("race_bodies", "Phenotype", nRace);
+    int nNow = GetPhenoType(OBJECT_SELF);
+    if (sBody == "" || nNow == 3 || nNow == 5 || nNow == 6 || nNow == 8)
+        return;
+    if (nNow != StringToInt(sBody))
+        SetPhenoType(StringToInt(sBody), OBJECT_SELF);
+    int nHeads = StringToInt(Get2DAString("race_bodies", "Heads", nRace));
+    int nHead = GetCreatureBodyPart(CREATURE_PART_HEAD, OBJECT_SELF);
+    if (nHeads > 0 && nHead < 200 && (nHead < 1 || nHead > nHeads))
+        SetCreatureBodyPart(CREATURE_PART_HEAD, (nHead + nHeads - 1) % nHeads + 1, OBJECT_SELF);
+    string sTail = Get2DAString("body_tails", Get2DAString("race_bodies", "Body", nRace), GetColor(OBJECT_SELF, COLOR_CHANNEL_SKIN));
+    if (sTail != "" && GetCreatureTailType(OBJECT_SELF) == CREATURE_TAIL_TYPE_NONE)
+        SetCreatureTailType(StringToInt(sTail), OBJECT_SELF);
 }}
 
 void main()
