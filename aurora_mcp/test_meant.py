@@ -141,6 +141,14 @@ class Meant(unittest.TestCase):
         self.assertIn('no "what"', lost[1][1])
         self.assertIn("'Barrel': took Barrel (plc_barrel1). There are also: Barrel (plc_barrel2)", "\n".join(work.notes))
 
+    def test_a_flower_that_is_no_item_stands_in_a_vase(self):
+        work = Pretend({"hall.git": an_area()})
+        flowers = {code.partition("@")[0] for codes in furniture.ROLES["flowers"].values() for code in codes}
+        with mock.patch.dict(PALETTE, placeable=[*PALETTE["placeable"], *((f"Interior > Vase {code}", code) for code in flowers)]):
+            out, lost, _ = meant.Sorting(work, "hall").sort([{"what": "White Rose", "kind": "item", "x": 1, "y": 2}, {"what": "Flower Arrangement", "kind": "placeable", "x": 3, "y": 4}])
+        self.assertEqual(([thing["kind"] for _, thing in out], {thing["what"] for _, thing in out} - flowers, lost), (["placeable", "placeable"], set(), []))
+        self.assertIn("No item is called 'White Rose'", "\n".join(work.notes))
+
     def test_two_creatures_that_are_called_just_the_same_are_nobody_new(self):
         """As the two ogres of the game: nobody is made from a sentence then"""
         with mock.patch.dict(PALETTE, creature=[("Giants > Jester", "nw_jester01"), ("Giants > Jester", "nw_jester02")]):

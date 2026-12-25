@@ -170,6 +170,9 @@ class Sorting:
             other = self.job.right_kind(kind, what)
             if other == kind and self.is_somebody(what):
                 return "somebody", ""
+            if other == kind == "item" and (code := suited(what, self.style, bool(self.land.set.interior))) and not code.startswith(("nw_door", "nw_way")):  # a white rose is nothing to carry in the game, but stands in a vase
+                self.said[f"No item is called {what!r}, so {code} was placed, which stands there and can't be taken"] = None
+                return "placeable", code
             return (other, self.taken(other, what)) if other != kind else (kind, what)
         if others or words(row["path"][-1]) != words(what.split(">")[-1]) and row["resref"].lower() != what.lower():
             self.said[told(what, row, others)] = None
