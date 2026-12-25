@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest import mock
 
 from nwn import gff
+from nwn.types import FileMagic
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import test_harness as base  # noqa: E402  (first: it keeps the tests away from the user's own files)
@@ -12,10 +13,13 @@ import test_harness as base  # noqa: E402  (first: it keeps the tests away from 
 import aurora_mcp  # noqa: E402
 import cloaks  # noqa: E402
 import colors  # noqa: E402
+import creatures  # noqa: E402
 import module_check  # noqa: E402
+import paper  # noqa: E402
 import plans  # noqa: E402
 import shelf  # noqa: E402
 import tailor  # noqa: E402
+import test_smallgame  # noqa: E402
 import wardrobe  # noqa: E402
 
 
@@ -71,6 +75,26 @@ class Clothes(base.WithToolset):
         self.assertIn("clothes", shelf.SHELF)
         with mock.patch.object(wardrobe, "CUTS", []):
             self.assertIsNone(wardrobe.cut_for("a red hooded cloak"))
+
+
+class OnPaper(unittest.TestCase):
+    """As an agent calls it, in a small made-up game, so also where no game is"""
+    def test_another_color_takes_nothing_away(self):
+        """The name says which thing is meant. Its magic, its price, its words and the tag that a script looks for are somebody's own"""
+        with paper.opened(test_smallgame.world()) as module:
+            for name, first, later in (("Watch Cloak", "a black hooded cloak", "a dark red hooded cloak"), ("Night Watch", "black full plate with gold trim", "dark red full plate")):
+                with self.subTest(name):
+                    file, given = f"{name.lower().replace(' ', '_')}.uti", {"PropertiesList": gff.List([gff.Struct(0, PropertyName=gff.Word(1), CostValue=gff.Word(3))]), "Cost": gff.Dword(900), "DescIdentified": creatures.text("The captain's own")}
+                    module.call("make_thing", what=first, name=name)
+                    fields = module_check.load_gff(module.files()[file])[0]
+                    self.assertEqual(str(fields["Tag"]), name.upper().replace(" ", "_"))  # not that of what it was made from: a script would find both
+                    fields.update(given, Tag=gff.CExoString("CAPTAINS"))
+                    module.check.kept[file] = module_check.packed(fields, FileMagic(b"UTI "))
+                    said, *_ = module.call("make_thing", what=later, name=name)
+                    after = module_check.load_gff(module.files()[file])[0]
+                    self.assertIn(f"Changed {name!r}", said)
+                    self.assertEqual((int(after["PropertiesList"][0]["CostValue"]), int(after["Cost"]), after["DescIdentified"].entries, str(after["Tag"])), (3, 900, given["DescIdentified"].entries, "CAPTAINS"))
+                    self.assertEqual(int(after["Leather1Color"]), colors.number("Leather 1", "dark red"))
 
 
 if __name__ == "__main__":

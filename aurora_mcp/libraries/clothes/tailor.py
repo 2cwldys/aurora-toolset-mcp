@@ -17,6 +17,7 @@ FINERY = r"robes?|gowns?|dress(?:es)?|clothes|clothing|garments|attire|outfits?|
 FINE = ((re.compile(rf"\b(?:royal|regal|kingly|queenly|majestic) ({FINERY})\b(?! with)", re.I), r"purple \1 with gold trim"),
         (re.compile(rf"\b(?:rich|fine|elegant|fancy|expensive|exquisite) ({FINERY})\b(?! with)", re.I), r"burgundy \1 with gold trim"))  # for wardrobe.FINE
 SOMEBODY = {"Appearance_Type": 6}  # a human: anything can be tried on
+GIVEN = "PropertiesList Cost AddCost Charges Plot Cursed Stolen Identified PaletteID Tag Comment VarTable".split()  # what somebody may have given a thing since it was made
 DISH = re.compile(r"(?<!full )(?<!half )(?<!full-)(?<!half-)\bplates?\b(?![ -]?(?:armou?r|mail))", re.I)  # "a gold plate" is for the table
 
 
@@ -42,7 +43,9 @@ def made(sentence, name="", own=None, haks=()):
     same = [n for n, entry in taken.items() if name and int(entry["BaseItem"]) == int(fields["BaseItem"]) and title.lower() in plans.names_of(entry)]
     if name:
         code, fresh = (same[0], False) if same else (wardrobe.code_of(title, set(taken)), True)
-    fields["LocalizedName"], fields["TemplateResRef"] = creatures.text(title), gff.ResRef(code)
+    old = taken[code] if same else {"Tag": gff.CExoString(code.upper())}
+    fields |= {"LocalizedName": creatures.text(title), "TemplateResRef": gff.ResRef(code)} | {field: old[field] for field in GIVEN if field in old}  # another color takes no magic away, and no tag that a script looks for
+    fields |= {field: old[field] for field in ("Description", "DescIdentified") if getattr(old.get(field), "entries", None)}
     out = io.BytesIO()
     gff.write(out, fields, kind)
     return Sewn(code, title, said, fresh), {f"{code}.uti": out.getvalue()}
