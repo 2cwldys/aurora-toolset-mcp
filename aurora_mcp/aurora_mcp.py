@@ -47,6 +47,7 @@ import ingame
 import maker
 import modelbox
 import monsters
+import newmodule
 import online
 import palette
 import people
@@ -331,9 +332,19 @@ def heard():
         "something else: finish this step, save_module, and answer that apart from this work." if said else "")
 
 
+def none_open(for_what=""):
+    """What to do when no module is open. A small model takes this word by word, so it holds the very calls"""
+    there = []
+    with contextlib.suppress(OSError):
+        folder = Path(environ.resolve_alias(environ.Alias.MODULES))
+        there = [file.stem for file in sorted(folder.glob("*.mod"), key=lambda file: -file.stat().st_mtime) if not file.stem.endswith("_agent")]
+    return (f"No module is open. Did the user name one? open_module(\"ITS NAME\"){' (there are: ' + ', '.join(there[:12]) + ')' if there else ''}. They named none and want something new: "
+            f"open_module(\"{newmodule.named(for_what, 'my_module')}\", create=true) makes a new one. Then call this again.")
+
+
 def now() -> Driver:
     if session is None:
-        raise ToolError("No module is open. Call open_module first.")
+        raise ToolError(none_open())
     return session
 
 
@@ -443,7 +454,7 @@ def area_list():
     for area in drv.areas():
         root = drv.check.fields(f"{area}.are")
         named.append(f"{area} ({root.get('Name', '')}, {root['Tileset']}, {root['Width']} x {root['Height']} tiles)")
-    return f"{len(named)} areas: " + ", ".join(named) + "."
+    return f"{len(named)} areas: " + ", ".join(named) + "." if named else "It has no areas yet."
 
 
 def module_path(module):
@@ -459,7 +470,7 @@ def module_path(module):
 def open_module(module: str, create: bool = False, attach: bool = False, use_real_mouse: bool = False, back_to: str = ""):
     """Start the toolset. module is a path, or a name in the modules folder. Works on a copy called NAME_agent.mod.
     back_to="20 minutes" (or "14:30", "last"): puts that copy back to how a backup of then has it.
-    create=true opens the toolset empty, for making a new module with that name through its wizard.
+    create=true makes a new, empty module of that name and opens it. Then new_area. Do so when the user wants a new one, or named none.
     attach=true reconnects to a toolset that already has the copy open.
     The toolset normally gets its own pointer and the user keeps theirs. use_real_mouse=true takes over the user's mouse
     and keyboard instead: only when they agreed to it."""
@@ -471,11 +482,15 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
     if back_to:
         return taken_back(path, back_to)
     if create:
-        if path.exists():
-            raise ToolError(f"{path} already exists")
+        if session and session.module == path and ToolsetWindow._find_pid() and session.desktop.shows_module(path.stem):
+            return shown(f"{path.name} is made and open already. Go on there.", 0)
+        if path.exists() or path.with_name(f"{path.stem}_agent.mod").exists():
+            raise ToolError(f"There is a module {path.stem} already. open_module(\"{path.stem}\") opens it. For a new one take another name, such as {free_name(path)!r}.")
         target = path
     elif attach:
         target = path if path.stem.endswith("_agent") else path.with_name(path.stem + "_agent.mod")
+        if not target.exists() and path.exists() and newmodule.ours(path, DATA):
+            target = path  # made here and still open under its own name
         if not target.exists():
             raise ToolError(f"{target} doesn't exist, so it can't be the open module")
     else:
@@ -498,10 +513,12 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
             mended = copies.mend(target, DATA / "backups")
             if fresh:
                 mine.remember(original=stamp(mine.original))
+        if create:
+            newmodule.make(target, DATA)
         leftovers().clean(keep_last=True)
         pictures_of.tidy(PREVIEWS)
         leftovers().watch(target)
-    window = ToolsetWindow(exe, None if create else target, attach=attach)
+    window = ToolsetWindow(exe, target, attach=attach)
     if attach:
         if not window.shows_module(target.stem):
             raise ToolError(f"The open toolset doesn't show {target.stem} in its title, so it may have the original or "
@@ -511,17 +528,21 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
     session.anew, session.opening_mended = reopened, "" if create or attach else mended
     window.fast = bool(fast_until)
     window.panic.clear()
-    note = f"Create the module in the wizard and save it as {target.stem}." if create else f"Working on {target.name}."
+    note = f"Made {target.name}, a new and empty module of the user's own. Make its first area now, with new_area." if create else f"Working on {target.name}."
     if not create and path != target and path.exists() and path.stat().st_mtime > target.stat().st_mtime:
         note += f" WARNING: {path.name} was changed after this copy was made; tell the user the copy lacks those changes."
     if session.opening_mended:
         note += f" WARNING: {session.opening_mended} Tell the user."
     if not window.takes_mouse and not window.shielded:
         note += " The toolset may briefly move the user's pointer; it is put back at once."
-    if use_real_mouse or create:
+    if use_real_mouse:
         return shown(f"{note} It may still be loading: use wait and look until it is ready.", 2)
     session.opening = note
     return finish_opening()
+
+
+def free_name(path):
+    return next(name for n in range(2, 1000) if not path.with_name(f"{(name := f'{path.stem}_{n}')}.mod").exists() and not path.with_name(f"{name}_agent.mod").exists())
 
 
 def taken_back(path, words):

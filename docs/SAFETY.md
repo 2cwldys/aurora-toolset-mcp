@@ -13,6 +13,7 @@ flowchart LR
 ```
 
 - **Your original module is never opened in the toolset.** The agent works on the copy `NAME_agent.mod`.
+- **A new module** that you ask for is yours from the start, without a copy. It never takes a name that is in use.
 - **The copy is backed up, too:** each time it is opened, every five minutes of work, and before an area is replaced. Ten backups per module are kept in `aurora_mcp\agent_data\backups`, the
   latest close together, the older ones further apart. "Go back to how it was half an hour ago" is enough, and how it is now is kept as well.
 - **Every save is looked at.** If the toolset or the computer broke off in the middle of one, the module goes back to the last save that was whole, and the broken file is kept beside it.

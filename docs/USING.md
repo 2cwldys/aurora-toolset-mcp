@@ -8,6 +8,12 @@ Close the toolset, then ask Claude for what you want in your own words. Start wi
 4. `Lock a chest with low random treasure near him, DC 20.`
 5. `Give the guard a conversation that greets players differently the second time.`
 
+**No module yet?** Say what you want, without naming one, and you get a new module: `I want a dining hall in a castle, with a king and his servants.` It is complete, with the
+toolset's standard scripts and factions, and it is called after your words. A module that is there is never written over.
+
+**Name only what matters to you.** Which tileset, how large, where players start: what you leave open is chosen to fit your words. "Forest Cave" becomes a cave, and "Village Inn" an inn
+with a taproom, a kitchen and guest rooms.
+
 ## While it works
 - You keep your mouse, keyboard and focus. The agent has its own blue cursor inside the toolset.
 - You can watch, cover the toolset with other windows, or play. Don't minimize it: the agent can't see it then.

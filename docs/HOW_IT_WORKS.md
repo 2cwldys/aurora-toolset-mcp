@@ -30,6 +30,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `driver.py` | The session: numbered actions, saving, and what happens after a fault |
 | `pitfalls.py` | Faults of the toolset: their types, known causes, the logbook of this computer, and the search in what others wrote about them |
 | `health.py` | How much memory the toolset has left, which programs sit in it, and how it ended |
+| `newmodule.py` | A new, empty module, as the toolset's own wizard makes it |
 | `copies.py` | The working copy, its backups, whether a save is whole, and the way back to an earlier one |
 | `background.py` | Clicks, keys, menus, trees and camera without the real mouse; closing; finding the area grid |
 | `forms.py` | Tabs, fields, choices and buttons of dialogs, by name |
@@ -104,7 +105,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `skills.py` | Notes and replayable steps, in `agent_data` |
 | `find_game.py` | Finds the game's folders: from `settings.txt`, the registry (only read), the usual places, or by asking |
 | `guides\` | What the agent reads for each kind of task |
-| `test_pitfalls.py`, `test_growing.py` | Tests of faults, restarts, backups and the search, and of areas that grow |
+| `test_pitfalls.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, restarts, backups and the search, of areas that grow, and of new modules |
 | `test_harness.py`, `test_preview.py`, `test_sounds.py`, `test_release.py` | Tests with a pretend toolset, of the preview, of the sounds with a pretend internet, and of releases with a pretend game folder |
 
 `previewer\` is the preview page: `server.mjs` its server for Node.js, `page\` the page, `three\` the library that draws.

@@ -187,6 +187,7 @@ After saving, it reads the module file again to see that what you asked for is i
    ```
 
 > [!TIP]
+> **No module yet?** Just say what you want: *"a dining hall in a castle"*. You get a new module.<br>
 > **Changed your mind?** Just say so while it works, and it adjusts.<br>
 > **Ctrl+Alt+End** stops it at once, from any program, until you tell it to go on.
 
