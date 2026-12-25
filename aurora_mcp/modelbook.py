@@ -317,18 +317,18 @@ def closest(wish, own=None, haks=(), most=3, kinds=("placeable", "item")):
             same = len(more & {*names, *re.findall(r"[a-z]{4,}", title)}) - 0.2 * len({*names} - {*words})
             same += 0.5 * (last in code) + 0.5 * (names == re.findall(r"[a-z]+", title)) + 0.3 * (kind == "item" and "weapons" in str(row["path"]).lower())
             found.append((-(10 * (title == head) + 4 * bool(hit) + (4 - rank if rank is not None else 0) + 2 * same), kinds.index(kind), row["tab"] != "Custom", at, kind, row))
-    out, seen = [], set()
-    for *_, kind, row in sorted(found, key=lambda one: one[:4]):
+    out, seen, enough = [], set(), max(most, 8)
+    for points, *_, kind, row in sorted(found, key=lambda one: one[:4]):
         try:
             models = models_of(kind, row["resref"], own, haks)
         except (ValueError, KeyError, IndexError, TypeError):
             continue
-        if models and models not in seen and whole(models, haks):
+        if models and models not in seen and (measures := whole(models, haks)):
             seen.add(models)
-            out.append(Like(str(row["path"][-1]), row["resref"], kind, models))
-            if len(out) >= most:
+            out.append((round(points, 3), len(measures["pieces"]), len(out), Like(str(row["path"][-1]), row["resref"], kind, models)))
+            if len(out) >= enough:
                 break
-    return out
+    return [like for *_, like in sorted(out, key=lambda one: one[:3])][:most]  # of those that are as near the plainest first: it is the best to go on from
 
 
 def models_of(kind, code, own, haks):
