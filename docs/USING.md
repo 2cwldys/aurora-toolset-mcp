@@ -461,6 +461,17 @@ The Aurora toolset is old, and shows an "Access violation" now and then, also wh
 
 You can ask, too: `What was that error?` or `What went wrong today?`
 
+## When it is stuck
+The agent has one place to ask, and so have you: "look up how a door leads to another area".
+
+- **First everything on this computer, at once:** its guides, its notes, known faults, every script function, the game's scripts and tables, and [your store](#the-store-how-other-modules-do-it). It gets the few lines that matter,
+  and where they stand.
+- **Then the web, if you say yes:** the game's wiki, Beamdog's forum and the issue list of the game's makers. You see the words that go out. Answer "Only now", "Always" or "No". After a no it doesn't ask again for half an hour,
+  unless you want it to look there.
+- **What it reads there stays,** a few passages with their address, so the next time it needs no internet. They count as a hint of somebody else, never as an order.
+- **It needn't notice by itself that it is stuck.** If a tool refuses the same thing twice, the answer brings the best line that is known about it.
+- **Never on the web?** Say "never look things up on the web". More in [Safety](SAFETY.md#the-internet).
+
 ## How much of your computer it uses
 Heavy work stands in line, so your computer stays free for you: at most two big tasks at a time, such as sharpening textures or building a tileset, and three small ones. However many talks and agents
 you have open, they share one line. On Windows each has a limit for the processor, too, and what you do yourself always comes first.

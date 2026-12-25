@@ -134,8 +134,8 @@ It cleans up after itself: the last 10 talks are kept, for at most 30 days.
 - It asks you before it closes the toolset, installs custom content or replaces your own module ([`dont_ask.txt`](SAFETY.md) turns only the last one off). It can never use your real mouse.
 - It asks you before it opens a file outside of its own folders, and you answer with a number: 1 only now, 2 always this folder, 3 no. The model can't
   answer that itself. More in [Safety](SAFETY.md).
-- The server and the model run on this computer, and nothing is sent elsewhere. Only the install needs the internet, and [free sounds](USING.md#sounds), if you want some: then you are
-  asked first.
+- The server and the model run on this computer, and nothing is sent elsewhere. Only the install needs the internet, and [free sounds](USING.md#sounds) or [a question that nothing here answers](USING.md#when-it-is-stuck): then
+  you are asked first.
 - Running a model and the game together may be too much for one graphics card.
 
 Settings, as environment variables: `AURORA_MODEL` (another model) and `AURORA_OLLAMA`. Set the second to `http://127.0.0.1:11434` to

@@ -14,7 +14,7 @@ Use it only if the user has or wants such a server. What the game can do by itse
 | "stop", "restart", "status" | On Linux |
 | "what went wrong", "what went wrong in nwnx.txt" | Reads the server's log: cause and remedy. The lines themselves can be given, too |
 
-`search_scripts("SetPCNameOverride", where="nwnx")` finds the lines in the include files, and `read_script("nwnx_rename")` reads one of them. All this needs the optional folder `submodules/nwnx`; if it is
+`look_up("SetPCNameOverride", where="nwnx")` finds the lines in the include files, and `read_script("nwnx_rename")` reads one of them. All this needs the optional folder `submodules/nwnx`; if it is
 missing, the answer says how to get it.
 
 ## A script that also works without NWNX

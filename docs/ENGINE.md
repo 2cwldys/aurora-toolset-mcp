@@ -25,7 +25,7 @@ doesn't name, tool texts that are too long, words that fit everything a user say
 | `parts` | What a wish may ask for: `[["a lantern", r"\blanterns?\b", "make_lantern, one sentence for each"]]`. A local agent looks at the end whether it was done. A fourth text names further tools that do it, too |
 | `alive` | What it adds to a place that the user only named: `["a quest", "make_quest, one sentence"]` |
 | `online` | `{"oil": Net(...)}`: what needs the user's permission because it leaves this computer or opens it |
-| `places` | `{"wicks": Place(...)}`: something more that `search_scripts` can search |
+| `places` | `{"wicks": Place(...)}`: something more that `look_up` can search |
 | `settings` | `{"lanterns": ({"warm": "as candles", "cold": "as the moon"}, "The light of lanterns")}`: what the user may choose. The first choice counts until they do. `settings.of("lanterns")` reads it |
 | `start` | A line for `guide("start")`, for a tool that an agent should know from the beginning. Rarely needed |
 | `rule` | A line that a local model hears in each talk. Only for tools that are always in front |
@@ -152,7 +152,9 @@ out, what it had hung up is taken down again. While a function of it makes somet
 | `shelf.NEWS` | After each call of the agent, for what goes on beside its talk | `news() -> ""`, or one line for the end of its answer. It is asked often, so it has to be quick | "helper 1: step 6, two guards at the gate" |
 | `compiler.HINTS` | The compiler reports an error in a script of ours | `hint(code, line number, message) -> [lines]` | scripts: the right signature |
 | `compiler.AFTER` | A script that the agent changed was compiled | `after(script, good, code, the code before, errors, data) -> [lines]` | scripts: what it was that helped |
-| `reference.ALSO` | `search_scripts` found something, or nothing | `also(text, where, haks, said, data) -> said` | scripts: the function's signature above it |
+| `reference.ALSO` | `look_up` found something, or nothing | `also(text, where, haks, said, data) -> said` | scripts: the function's signature above it |
+| `lookup.FINDS` | `look_up` is asked something, or a tool refused the same twice | `finds(haks, data) -> [lookup.Find(where, call, text, words)]`: all that the library knows, a passage each, with the call that opens the whole. It is asked each time, so keep what doesn't change. Guides, the texts of tools, `traps` and `places` need no line here: they are found by themselves | scripts: every engine function, and our notes |
+| `lookup.ALIKE` | The words of a question are read | `{"shop": "store merchant"}`: what people say, and how it is called here | scripts: "npc" is a creature |
 | `skills.KEEPERS` | `save_note` is called | `keep(text, data) -> what was done, or None` if it isn't its kind of note | scripts: "script TOPIC: ..." |
 | `store.ABOUT` | Something of another module is put into the store | `about(file, kind, raw) -> words by which it is found, or ""`: `kind` is "script", "door", "area", "table" and so on, `raw` the text of a script, the fields of a thing, or a `Table` | "a shop", "a trap" |
 | `hakbox.after` | A hak was written | `call(its path)`: forget what you have read from it | Tables and models are read again |

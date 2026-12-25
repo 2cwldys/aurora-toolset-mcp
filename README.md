@@ -831,7 +831,7 @@ Its clicks and keys go to the toolset only, not through your real mouse. More in
 
 - **Your answers are kept** in `permissions.txt`, which only you write.
 - **Rather not be asked before your module is replaced?** Put an empty file `dont_ask.txt` beside `setup.cmd`.
-- **It goes online for two things only,** and after your yes: free sounds, and known faults of the toolset.
+- **It goes online for three things only,** and after your yes: free sounds, known faults of the toolset, and a question about building that nothing here answers.
 - **Only the words it looks for go out.** Claude still sees the text and pictures it is shown.
 - **With the local agent,** even those stay on your computer.
 - **The limits** are in [Safety](docs/SAFETY.md).

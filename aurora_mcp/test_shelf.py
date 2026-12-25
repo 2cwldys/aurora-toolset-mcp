@@ -209,7 +209,7 @@ class Server(unittest.TestCase):
             self.assertLessEqual({*library.online}, {*allowed.ONLINE})
             self.assertLessEqual({*library.places}, {*reference.PLACES})
         for where in reference.PLACES:
-            self.assertIn(f"{where}: ", tools["search_scripts"].description)
+            self.assertIn(f"{where}: ", aurora_mcp.MORE["look_up"])
 
     def test_what_the_engine_offers_stands_in_its_page(self):
         page = (Path(shelf.__file__).resolve().parents[1] / "docs/ENGINE.md").read_text("utf-8")

@@ -26,6 +26,10 @@ ONLINE = {
                   "The Aurora agent wants to look up a fault of the toolset on the internet, in the public lists of the game's makers and players (github.com/Beamdog/nwn-issues, nwn.wiki, "
                   "forums.beamdog.com). Only the fault's own message and words such as \"start location\" go out, nothing about you or your module. Is that all right?",
                   hosts=("api.github.com", "nwn.wiki", "forums.beamdog.com"), who="toolset-fault-search/1.0"),
+    "lookup": Net("online look up", "look up a question about building modules, when what is here has no answer, in the public wiki, forum and issue list of the game (only the words of the question go out)",
+                  "The Aurora agent wants to look something up on the internet: in the game's wiki (nwn.wiki), its players' forum (forums.beamdog.com) and its makers' issue list "
+                  "(github.com/Beamdog/nwn-issues). Only these words go out: {words}, nothing about you or your module. Is that all right?",
+                  hosts=("nwn.wiki", "forums.beamdog.com", "api.github.com"), who="nwn-module-help/1.0", instead="what the guides and the game's own scripts say"),
 }
 # a whole text that is the full name of a file or folder: C:\\..., \\\\server\\..., ~/... A comment in a script, //text, is none
 FULL = re.compile(r"\s*[\"']?(?:[A-Za-z]:[\\/]|\\\\|//[\w.$-]+/[\w.$-]+|~(?:[\\/]|$))[^\n\r]{0,500}\s*")

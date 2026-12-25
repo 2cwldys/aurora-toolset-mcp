@@ -26,7 +26,7 @@ from calls import typed
 
 ALWAYS = ("open_module", "new_area", "furnish", "make_person", "write_conversation", "place", "make_thing", "shape_terrain", "set_properties", "edit_blueprint", "link_areas",
           "make_script", "make_it", "look_at_tags", "find_blueprints", "where_fits", "area_map", "review_area", "list_tilesets", "describe_tileset", "inspect_module",
-          "look", "save_module", "update_original", "guide", "preview")
+          "look", "save_module", "update_original", "guide", "look_up", "preview")
 
 
 class Group(NamedTuple):
@@ -42,7 +42,7 @@ GROUPS = {
                       "read_form", "read_lists", "read_table", "read_choices", "set_field", "set_parameters", "pick_color", "list_controls", "move_camera", "fit_view", "calibrate_view", "click_world"),
                      r"\b(?:wizards?|menus?|dialog box|click|press the|toolset'?s window|encounters?|merchants?|traders?|sells?|buys?|for sale|quests?|journals?|factions?|triggers?)\b",
                      ("windows", "encounters", "objects", "loot", "events")),
-    "scripts": Group("read, search and change scripts, and check them", ("read_script", "change_script", "write_script", "compile_script", "search_scripts", "store", "verify_script"),
+    "scripts": Group("read, search and change scripts, and check them", ("read_script", "change_script", "write_script", "compile_script", "store", "verify_script"),
                      r"\b(?:(?:other|another|old) module|(?:from|out of) (?:(?:my|the) (?:\w+ )?module|chapter ?\w+)|take [^.!?\n]{1,80} over|(?:the )?store|scripts?|scripted|nwscript|source code|on(?:enter|exit|death|heartbeat|used|open|spawn)|on (?:enter|exit|death|heartbeat|spawn)|(?:which|what|engine) (?:function|constant)s?)\b", ("scripts", "nwscript", "events")),
     "checks": Group("look closely at what was saved: fields, creatures, loot, links, ground, where doors can stand",
                     ("read_fields", "verify_field", "verify_object", "verify_creature", "verify_loot", "verify_terrain", "verify_transitions", "inspect_monsters", "list_door_slots"),
