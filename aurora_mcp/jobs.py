@@ -55,6 +55,7 @@ KINDS = {"creature": ("tbCreatures", "Creatures"), "door": ("tbDoors", "Doors"),
 
 
 COMPASS = {"north": 0, "northwest": 45, "west": 90, "southwest": 135, "south": 180, "southeast": 225, "east": 270, "northeast": 315}  # degrees as the toolset counts them
+SUNKEN = {"rock", "statue", "great statue", "fish", "plant", "skeleton", "bones", "skulls", "treasure", "mushrooms", "crystal", "pedestal", "fountain"}  # what may be meant to lie or stand in deep water
 CAME = "Doors came along: "
 LOOKS = {"scale": "eScale", **{f"{word} {axis}": f"e{word.capitalize()}{axis.upper()}" for word in ("rotation", "translation") for axis in "xyz"}}
 NOT_STILL = "{}: not static any more, for the game can't scale or tilt static scenery"
@@ -1032,6 +1033,11 @@ class Jobs:
                 self.notes.append(f"At ({x:g}, {y:g}) m nobody can stand, so {thing['what']} is at the nearest free spot.")
                 x, y = spot
                 spots = [(x, y, self.on_ground(area, x, y))] * 2
+        if kind == "placeable" and thing.get("z") is None and thing["what"].lower() in furniture.ROLE_OF and furniture.ROLE_OF[thing["what"].lower()] not in SUNKEN and (
+                spot := self.above_water(area, x, y)):
+            self.notes.append(f"At ({x:g}, {y:g}) m {thing['what']} would lie deep below the ground beside it, as under water, so it is at the nearest spot where one can stand. To have it down there: give z as well.")
+            x, y = spot
+            spots = [(x, y, self.on_ground(area, x, y))] * 2
         old, exact = self.objects(area, kind), {key: thing[key] for key in ("facing", "scale", "z") if thing.get(key) is not None}
         if thing.get("tilt"):
             exact |= {name: value for name, value in self.leaning(kind, self.source(kind, thing["what"]), thing["tilt"], exact.get("scale", 1)).items() if value}
@@ -1040,6 +1046,14 @@ class Jobs:
             self.new_ones.append((kind, (x, y), float(exact.get("z", 0)), old, wishes.get("Tag") or self.tag_of(kind, thing["what"])))
         return f"{kind} {name} at ({x:g}, {y:g}) m" + (f", {json.dumps(wishes | exact)}" if wishes or exact else ""), lambda: landed(
             old, self.objects(area, kind), (x, y), wishes.get("Tag"))
+
+    def above_water(self, area, x, y):
+        """The nearest spot where one can stand, if nobody can stand here and the ground here is more than a meter lower, else None"""
+        ground = self.ground(area)
+        here = ground.up(x, y)
+        if here is None or ground.up(x, y, free=True) is not None or not (spot := ground.nearest(x, y)):
+            return None
+        return spot if (ground.up(*spot) or 0) - here > 1 else None
 
     def from_outside(self, area, x, y, size):
         """The free spot inside that is closest to one a little outside of an area: somebody took it for larger. None for one that is far away"""

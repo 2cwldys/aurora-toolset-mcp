@@ -1799,6 +1799,18 @@ class Tests(WithToolset):
                     self.assertEqual(work.put_right("a", kind, spot, up, []), moved, (kind, at))
         self.assertEqual(did, [(["FIRE at 5.1, 5"], None, {"x": 5, "y": 5, "z": 0}, (5.1, 5)), (["FIRE at 6, 5"], None, {"x": 5, "y": 5, "z": 0}, (6, 5))])
 
+    def test_a_crate_does_not_go_under_water(self):
+        """A model placed a crate beside a pier: it lay 3.5 m deep on the ground of the harbor, where nobody saw it"""
+        work, did = jobs.Jobs(self.drv, None, None), []
+        self.drv.check = mock.Mock(fields=lambda name, *keys: 4)
+        ground = mock.Mock(up=lambda x, y, free=False: 0.0 if x > 10 else None if free else -3.5 if x > 5 else -0.4, nearest=lambda x, y: (11.0, y))  # deep, and left of 5 only a step lower
+        with mock.patch.multiple(work, right_kind=lambda kind, what: kind, on_ground=lambda *_: 0.0, objects=lambda *_: [], ground=lambda area: ground, the_same=lambda *_: None, tag_of=lambda *_: "T",
+                                 put_down=lambda area, kind, what, spots, wishes, exact, at: did.append(at) or what):
+            for thing in ({"what": "plc_box1", "x": 8}, {"what": "plc_box1", "x": 8, "z": -3.5}, {"what": "plc_box1", "x": 3}, {"what": "plc_box1", "x": 12}, {"what": "a_boat", "x": 8}, {"what": "plc_statue1", "x": 8}):
+                work.place_one("a", {"kind": "placeable", "y": 5} | thing)
+        self.assertEqual(did, [(11.0, 5), (8, 5), (3, 5), (12, 5), (8, 5), (8, 5)])
+        self.assertEqual(len(work.notes), 1)
+
     def test_two_new_things_side_by_side_are_not_mixed_up(self):
         # a torch fell 0.8 m off its spot, nearer to that stood the new banner: it was moved for the torch, and then nobody found it where the file still had it
         work, did, ground = jobs.Jobs(self.drv, None, None), [], mock.Mock(up=lambda x, y, free=False: 0.0)
