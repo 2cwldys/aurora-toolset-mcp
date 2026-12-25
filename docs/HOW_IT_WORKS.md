@@ -125,7 +125,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `module_check.py`, `gameplay.py` | Checks on the saved module: fields, scripts, transitions, loot, creatures |
 | `content.py` | Haks, tlks and the CEP |
 | `inbox.py` | What the user says with `local_agent\tell.cmd` while the agent works |
-| `skills.py` | Notes and replayable steps, in `agent_data` |
+| `ownscripts.py` | The user's own scripts in `workspace\scripts`: calls with names to fill in, checked whole before the first step |
+| `skills.py` | Notes and recorded clicks, in `agent_data` |
 | `find_game.py` | Finds the game's folders: from `settings.txt`, the registry (only read), the usual places, the lists of Steam, Heroic, Lutris and Bottles on Linux, or by asking |
 | `guides\` | What the agent reads for each kind of task |
 | `test_pitfalls.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, restarts, backups and the search, of areas that grow, and of new modules |

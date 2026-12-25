@@ -1116,6 +1116,15 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         self.ground_at(spot)  # right after a move of the camera, the first answer may still be the old one
         return self.ground_at(spot)
 
+    def ground_beside(self):
+        """Whether there is ground up and right of the middle of the view, and none down and left of it: then the camera is above the southwest corner."""
+        view = self._view()
+        left, top = win32gui.ClientToScreen(view, (0, 0))  # on the screen, as ground_at counts: view_box counts in the picture
+        width, height = win32gui.GetClientRect(view)[2:]
+        spots = [(round(left + width * x), round(top + height * y)) for x, y in ((0.8, 0.2), (0.2, 0.8))]
+        self.ground_at(spots[0])  # the first answer may still be the old one
+        return bool(self.ground_at(spots[0])) and not self.ground_at(spots[1])
+
     def find_ground(self, tiles, land, above=None):
         """Like find_grid, but exact when the edge of the area is raised, and without any grid or outline to see. Looking straight down
         after a reset, the camera is above the middle of the area, so one scale is all there is to find. land: the saved ground. above: where in

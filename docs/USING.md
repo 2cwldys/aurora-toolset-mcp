@@ -443,6 +443,19 @@ Put models, sounds and pictures into the `workspace` folder, and name them: `Mak
 For a file somewhere else, you are asked first: only now, always this folder, or no. Your answer is kept in `permissions.txt`, which you can change
 at any time. More in [Safety](SAFETY.md).
 
+## Your own scripts
+Something came out well, and you want it again elsewhere? Say `Save this as a recipe`. The agent keeps what it did as a script, with names for the words that may change:
+
+1. `Put two dwarf guards beside a campfire at the well.`
+2. `Save that as guard_post. Who stands there and where may change.`
+3. `Make a guard_post with two elven archers at the old bridge.` Also in another module.
+
+- **You see it first:** each step in words, and a picture where one can be drawn. It is done after your yes. In fast mode, what you saved yourself is done at once.
+- **All steps are checked before the first one.** If one can't work, nothing is done. If one fails on the way, the agent says what is made, goes on there when the reason is gone, or takes the module back.
+- **Each script is one file** in `workspace\scripts`. Give it to others, or put theirs there. E-mail addresses, paths of your computer and passwords are not saved into one.
+- **A script of somebody else** is always shown to you before its first run, also one that was changed since. It can only make things in the open module and its hak. It never goes online,
+  opens another module, or touches your settings or your original.
+
 ## Teaching it
 Edit the guides in `aurora_mcp\guides`: the agent reads them before each kind of task. It also keeps its own notes and
-replayable steps in `aurora_mcp\agent_data`.
+recorded clicks in `aurora_mcp\agent_data`.
