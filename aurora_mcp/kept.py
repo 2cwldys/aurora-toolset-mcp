@@ -54,7 +54,7 @@ HERE = Path(__file__).resolve().parent
 HOME = HERE.parent
 APART = {"engine": HERE / "kept", "together": HERE / "kept" / "together"}  # the cases that belong to no single library
 # These libraries had no kept results yet when each thing that a library adds began to need one. The list only gets shorter (test_kept.py)
-STILL = {"armor", "clothes", "nwnx", "tilesets"}
+STILL = {"armor", "clothes", "tilesets"}
 INSTALLED, NONE = "installed", "none"
 MEASURE = ("kept.py", "paper.py", "digests.py")  # what makes and compares a result
 SAME = {"true": True, "false": False, "null": None}  # as clients write them
