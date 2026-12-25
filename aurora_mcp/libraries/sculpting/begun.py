@@ -4,6 +4,7 @@ import re
 
 import furniture
 import hakbox
+import maker
 import modelbook
 import modelbox
 import paintbox
@@ -20,6 +21,7 @@ STATUE = r"\b(?:statue|statuette|figurine|figure|sculpture|idol)s?\b"
 FRAME = set("base bottom body shaft column core main side wall leg foot feet front back top frame post pole trunk neck seat backrest armrest torso arm panel board plank stand pedestal plinth hull shell capital floor "
             "tabletop slab stem support beam rail hinge lock latch box chest cylinder block plate cube disc disk rod bed axle spoke tray barrel stave".split())
 SIMPLE = {"box", "cylinder", "plate", "tube", "cone", "wedge", "outline", "profile", "path"}  # shapes of which a body is put together. A dome or a horn is meant
+ALSO = {"chimney": ("post",), "leg": ("post",), "foot": ("post", "leg"), "tabletop": ("board",)}  # what the book of the game's models calls a piece by its form alone
 SMOOTHED = {"hollow", "round", "smooth", "simpler"}  # what makes a body out of a plain box, and only spoils one that has its shape
 
 
@@ -122,6 +124,7 @@ def spoken(line, names, own):
     called = rf"(?:the |its |my )*\b(?:{'|'.join(sorted(map(re.escape, names), key=len, reverse=True))})\b"
     body = "body" if "body" in own else "everything"
     line = re.sub(rf"(?i)\b(on top of|onto|upon|on|over|across) {called}(?!['\w])", lambda m: f"{m[1]} the lid" if "lid" in own else f"{m[1]} everything", line)
+    line = re.sub(rf"(?i)\b((?:tip|end|bend|curve|arch|hook|arm) of|(?:hanging|hangs|hung) (?:from|on)) {called}(?!['\w])", lambda m: f"{m[1]} everything", line)
     if re.match(r"(?i)(?:bend|curve|twist|taper|swell|turn|tilt|lean|move|paint|make|scale|resize|stretch)\b", line):
         body = "everything"
     return re.sub(rf"(?i){called}(?!['\w])", "everything" if body == "everything" else "the body", line)
@@ -142,17 +145,18 @@ def taken_over(title, lines, like):
             continue
         name = re.sub(r"\d+$", "", step.get("name") or "")
         noun = furniture.one_of(name.split()[-1]) if name else ""
-        has = next((piece for piece in own if noun and piece != "body" and furniture.one_of(piece) == noun), None)
-        if step["do"] == "add" and step["shape"] in SIMPLE and (not n or has or noun in FRAME | nouns):
+        has = next((piece for piece in own if n and noun and piece != "body" and furniture.one_of(piece) in (noun, *ALSO.get(noun, ()))), None)
+        if step["do"] == "add" and (not n or step["shape"] in SIMPLE and (has or noun in FRAME | nouns)):
             size = [v or 0 for v in step["size"]]
-            wide, high = [max(a, b) for a, b in zip(wide, size)], high + size[2] * (not n or step.get("rel") == "top")
+            if not has:
+                wide, high = [max(a, b) for a, b in zip(wide, size)], high + size[2] * (not n or step.get("rel") == "top")
             if has:
                 out += [f"paint the {has} {step['look']}"] if step["look"] else []
             elif not n:
                 look = step["look"]
             if n:
                 left.append(name)
-            names |= {name} - {*own}
+            names |= {name} - ({*own} if n else set())  # the first is the body, also when the original calls something small so
         elif step["do"] in SMOOTHED:
             left.append(step["do"])
         else:
@@ -160,7 +164,9 @@ def taken_over(title, lines, like):
                 built.append(step["name"])
             out.append(now)
     paint = [] if all_painted(out) else [f"paint everything {look}"] if look else made_of(title, out)
-    much = max(*wide, high) / max(max(row["size"]), 0.01) if re.search(r"\d", lines[0]) else 1.0
+    said = [*wide, high]
+    side = max(range(3), key=lambda i: said[i])  # the longest side that the steps gave it, against the same one of the original: a chimney makes no oven larger
+    much = said[side] / max(row["size"][side], 0.01) if re.search(r"\d", lines[0]) else 1.0
     whole = re.search(r"\b(?:called|named) (?:the )?body\b", lines[0], re.I) or any(furniture.one_of(w) in nouns for w in re.findall(r"[a-z]+", lines[0].lower()))
     sized = [f"make everything {much:.2f} times larger"] if abs(much - 1) > 0.1 and (whole or 0.5 < much < 2) else []
     did = ", ".join(filter(None, [f"it is of {look}" if look else "", f"it is {much:.2f} times as large as in the game" if sized else ""]))
@@ -191,12 +197,31 @@ def begun_with(title, lines):
                               + (f" Also near: {', '.join(others)}: begin=\"{likes[1].code}\" takes that one." if others else "") + ' begin="nothing" builds it from the ground up.', *more, *tall]
 
 
+def ready(title, todo):
+    """The sentence with which make_thing makes the same without Blender, or "": a plain thing, also with a lattice or a twist, needs no sculpture"""
+    more = []
+    for step in todo:
+        if step["do"] == "add" and step["shape"] in ("lattice", "grid") and not step.get("many"):
+            more.append(f"with {'an x lattice' if step['shape'] == 'lattice' else 'a grid'}" + (f" of {step['look']}" if step["look"] else ""))
+        elif step["do"] == "twist":
+            more.append("twisted")
+        elif not (step["do"] == "hinge" or step["do"] == "paint" and step["piece"] == "all"):
+            return ""
+    sentence = " ".join([re.sub(r"^(?:an?|the|my) ", "", title.lower()), *more])
+    try:
+        made = maker.understood(sentence)
+    except ValueError:
+        return ""
+    return "" if made.unused or not made.main or len(made.patterns) < len(more) else sentence
+
+
 def compared(title, pieces):
     """What is odd about its size beside such things of the game, as a question, or "": the wish decides"""
     if not (likes := nearest(title)):
         return ""
     long = max(max(p["high"][i] for p in pieces) - min(p["low"][i] for p in pieces) for i in range(3))
-    usual = modelbook.usual(likes[0], bench.own_files(), haks := tuple(bench.module_haks())) if likes[0].kind != "model" else None
+    haks = tuple(bench.module_haks())
+    usual = modelbook.usual(likes[0], bench.own_files(), haks) if likes[0].kind != "model" else None
     least, most = usual[0] if usual else [max(modelbook.whole(likes[0].models, haks)["size"])] * 2
     if 0.6 * least <= long <= 1.6 * most:
         return ""

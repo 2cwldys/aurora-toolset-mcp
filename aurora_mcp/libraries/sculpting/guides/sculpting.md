@@ -1,7 +1,7 @@
 <!-- wiki: 🗿 | Sculpting | Models made in Blender by plain steps, for what no ready shape is there | The world -->
 # Sculpting: a model of your own, step by step
 
-`make_thing` is quicker: use it for a chest, a table, an altar, also with patterns and writing. `sculpt` is for what it has no shape for: something bent, twisted, cut open, rounded, or a thing of the game that shall
+`make_thing` is quicker: use it for a chest, a table, an altar, also with patterns and writing. Where it would do, `sculpt` says so with the call. `sculpt` is for what it has no shape for: something bent, twisted, cut open, rounded, or a thing of the game that shall
 look different. Blender works on this computer without a window. Nothing of the module changes until `make_thing` brings it in.
 
 ## The way
@@ -48,6 +48,7 @@ yourself, `begin` is a placeable by its name or blueprint, a model such as `plc_
 ## Pitfalls
 - **One sentence, one step.** "add a box and round it" is two.
 - **Round last:** cut first, then round, then make it rough. A rounded edge can't be cut as cleanly.
+- **It looks at itself first:** a piece that was hidden inside another goes on top, and what lost its feet is set down; the answer says so. Without a size a piece is made for the side it lies on. The rest stands behind LOOK, with the step that mends it.
 - **Floats:** a piece that touches nothing hangs in the air. LOOK names it. Put it on something, or move it 1 cm into it.
 - **Thin things vanish:** less than 2 cm is not seen in the game.
 - **Triangles:** 300 to 2000 are good, 5000 the most. Rough and smooth make many: use them on one piece.

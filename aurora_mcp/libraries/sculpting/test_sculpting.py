@@ -303,10 +303,24 @@ class Sculptures(base.WithToolset):
         self.assertEqual(begun.begun_with("Marble Pillar", ["add a cylinder called base, 0.6 m wide and 0.3 m high, white marble", "add a cylinder called shaft on top of the base, 0.4 m wide and 2.8 m high, white marble",
                                                             "twist the shaft 180 degrees", "add a ball on top of the shaft, 0.4 m, glowing blue"])[1],
                          ["paint everything white marble", "twist everything 180 degrees", "add a ball on top of everything, 0.4 m, glowing blue"])
+        self.game(plain_oven=("Oven", "oven1", {"body": ((-.7, -1, 0), (.7, 1, .9)), "post": ((-.2, .5, .9), (.2, .9, 4))}), plain_lamp=("Lamp Post", "lamp1", {"body": ((-.2, -.2, 0), (.2, .2, .5)), "post": ((-.1, -.1, .5), (.1, .1, 4))}),
+                  plain_chest=("Chest", "box1", {"body": ((-.6, -.4, 0), (.6, .4, .5)), "lid": ((-.6, -.4, .5), (.6, .4, .8))}))
+        _, steps_, said = begun.begun_with("Brick Oven", ["add a dome called body, 1.4 m wide and 1.2 m high, bricks", "cut an arched opening into the front of the body", "add a chimney on top of the body, 0.3 m wide and 0.8 m high"])
+        self.assertEqual((steps_, said[2][:49]), (["paint everything bricks", "cut an arched opening into the front of the body"], "Left out, for the original has its own: chimney. "))  # and it isn't half as large for that chimney
+        self.assertEqual(begun.begun_with("Lamp Post", ["add a cylinder called post, 0.1 m wide and 2 m high, black iron", "bend the top of the post into an arch shape", "add a crystal hanging from the tip of the post, glowing yellow"])[1],
+                         ["paint everything black iron", "make everything 0.50 times larger", "bend the top of everything into an arch shape", "add a crystal hanging from the tip of everything, glowing yellow"])
         self.assertEqual(begun.begun_with("Oak Chest", ["add a box called body, 3 x 1 x 1 m, oak"])[1][1], "make everything 2.50 times larger")  # the wish wins, however large
         self.assertEqual(begun.begun_with("Statue of a Wolf", [])[:2], ("c_wolf", ["paint everything grey stone"]))
         self.assertEqual(begun.begun_with("Black Marble Wolf Statue", [])[:2], ("c_wolf", ["paint everything black marble"]))
         self.assertEqual(begun.begun_with("Teapot", lines[:1]), ("", lines[:1], []))
+
+    def test_a_plain_thing_is_named_as_one_for_make_thing(self):
+        todo = lambda *lines: [step(line, "body", "lid")[0] for line in lines]
+        self.assertEqual(begun.ready("Black Iron Chest", todo("paint everything black iron", "add an x lattice on top of the lid, rusty iron", "the lid opens at the back")), "black iron chest with an x lattice of rusty iron")
+        self.assertEqual(begun.ready("Black Iron Chest", todo("add an x lattice on top of the lid, rusty iron", "add a ball on top of the lid, gold")), "")
+        self.assertEqual(begun.ready("Stone Wolf", []), "")
+        self.game(plain_chest=("Chest", "box1", {"body": ((-.6, -.4, 0), (.6, .4, .5))}))
+        self.assertIn('make_thing("oak chest")', studio.sculpted("Oak Chest", [])[0])
 
     def test_only_from_scratch_begins_empty(self):
         self.game(plain_chest=("Chest", "box1", {"body": ((-.6, -.4, 0), (.6, .4, .5))}))

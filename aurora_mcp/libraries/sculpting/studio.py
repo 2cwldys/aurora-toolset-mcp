@@ -585,7 +585,10 @@ def sculpted(name, lines, begin="", look_at=""):
     if missing := list(dict.fromkeys([*work.missing, *(word for _, unused in work.unused for word in unused if word in begun.PIECES and word not in {p["name"] for p in work.found["pieces"]})])):  # "on top of the lid" of a box without one
         said.append(f"LOOK: It has no {' and no '.join(missing)}{', so what belongs there is put to all of it' if work.missing else ''}. \"add a {missing[0]} on top of the body\" gives it one, and begin=\"?\" shows what the game has with one.")
     said += [f"LOOK: {line}" for line in work.faults()]
-    if odd := begun.compared(title, work.found["pieces"]):
+    if itself and (sentence := begun.ready(title, work.todo)):
+        said.append(f"make_thing knows such a one, too, without Blender and in one call: make_thing(\"{sentence}\"). Sculpt it where the wish asks for that, or for more.")
+    sized = itself and any(s["do"] == "size" and s["piece"] == "all" for s in work.todo)  # a size that the steps named was said above already
+    if not sized and (odd := begun.compared(title, work.found["pieces"])):
         said.append(f"LOOK: {odd}")
     if moves := work.moves():
         said.append("It moves: " + "; ".join(f"{', '.join(spec['parts'])} ({word})" for word, spec in moves.items() if word != "hinges") + ".")
