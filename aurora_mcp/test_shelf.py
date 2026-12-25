@@ -64,6 +64,11 @@ class Shelf(unittest.TestCase):
             (folder / f"{file}.py").write_text(text, "utf-8")
         return folder
 
+    def test_each_library_stands_in_the_docs(self):
+        text = (shelf.FOLDER.parent.parent / "docs" / "HOW_IT_WORKS.md").read_text("utf-8")
+        missing = [path.parent.name for path in shelf.FOLDER.glob("*/library.py") if f"`libraries/{path.parent.name}`" not in text]
+        self.assertEqual(missing, [], "docs/HOW_IT_WORKS.md says in one line for each library what its files are for")
+
     def test_a_library_brings_everything_along(self):
         folder = self.library("lamps", lanterns="def lit(what, data):\n    return f'{what} is lit'\n")
         (folder / "guides/dusk.md").write_text("<!-- wiki: L | Dusk | When it gets dark | The whole module -->\n# Dusk\nLight it.\n", "utf-8")
@@ -256,6 +261,13 @@ class Server(unittest.TestCase):
                 taken[f"{tools.code(title, taken)}.uti"] = b""
         self.assertEqual([*taken], ["ice_plate.uti", "ice_boots2.uti", "ice_plate2.uti", "plate.uti"])
 
+    def test_no_picture_is_drawn_that_nobody_sees(self):
+        """A wish is shown as a whole, on the page. What each of its steps would have beside its answer is not wanted then, and not once more after the yes"""
+        with mock.patch.object(aurora_mcp, "module_haks", list):
+            self.assertEqual([shelf.bench.made_for("no_such_hak", {}, trying=trying).pictures for trying in (False, True)], [True, False])
+            with mock.patch.object(aurora_mcp, "calm", True):
+                self.assertFalse(shelf.bench.made_for("no_such_hak", {}).pictures)
+
     def test_words_of_a_library_hide_nobody(self):
         giver = shelf.Giver(lambda line, haks: (line.replace(" with a scar on the nose", ""), None), None, None, lambda line, names: ("Bob", "a scar") if line == "give Bob a scar" else None)
         with mock.patch.object(shelf, "GIVERS", [giver]), mock.patch.object(aurora_mcp, "item_rows", list), mock.patch.object(aurora_mcp.palette, "rows", lambda *_: []):
@@ -263,6 +275,23 @@ class Server(unittest.TestCase):
             self.assertEqual([bool(who(words)) for words in ("a dwarf with a scar on the nose", "a table with a scar on the nose", "a dwarf on the lid")], [True, False, False])
             self.assertEqual([aurora_mcp.called_in([line], name, {}) for line, name in (("give Bob a scar", ""), ("give Bob a scar", "Ann"), ("a cook", ""))],
                              [("Bob", ["a scar"]), ("Ann", ["give Bob a scar"]), ("", ["a cook"])])
+
+    def test_a_preview_counts_with_the_new_row_of_a_table(self):
+        """Somebody shall have number 9 of a table that so far only the preview knows"""
+        before = aurora_mcp.terrain.over
+        with aurora_mcp.tables_seen({"builds.2da": b"2DA V2.0\n\nLABEL\n0 none\n1 lizard\n", "x.mdl": b"m"}):
+            self.assertEqual(aurora_mcp.creatures.row_of("builds", "LABEL", "1"), 1)
+            self.assertNotIn("x.mdl", aurora_mcp.terrain.over)
+        self.assertIs(aurora_mcp.terrain.over, before)
+
+    def test_a_preview_shows_what_the_hak_has_from_another_module(self):
+        """The tail was in the hak already, so nothing made it again, and in the preview it was missing"""
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(aurora_mcp, "DATA", Path(folder)), mock.patch.object(aurora_mcp, "module_haks", lambda: ["old"]), mock.patch.object(
+                aurora_mcp.hakbox, "hak_path", lambda name: Path(folder) / f"{name}.hak"):
+            for name in ("mine", "theirs"):
+                (Path(folder) / f"{name}.hak").write_bytes(b"")
+            with mock.patch.object(aurora_mcp.hakbox, "ours", lambda path: path.stem == "mine"):
+                self.assertEqual([aurora_mcp.stage_for({}, {}, hak).haks for hak in ("mine", "theirs", "none", "OLD", "")], [("mine", "old"), *[("old",)] * 4])
 
     def test_no_library_sees_the_mark_of_what_somebody_says(self):
         """It would write the mark down with its words, and no file can hold one: nine steps of a hall failed over that"""

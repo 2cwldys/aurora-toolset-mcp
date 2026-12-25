@@ -1,4 +1,4 @@
-# Update 197: Checks take a quarter of the time
+# Update 197: Checks are much faster
 
 2026-12-25 · follows [update 196](0196-what-you-look-at-comes-first.md)
 
@@ -8,7 +8,7 @@
 
 ## What it does for you
 
-All checks before an update take about five minutes and not twenty, and your computer is as free as before.
+All checks before an update took 190 seconds here, and between 500 and 880 before. Your computer is as free as it was.
 
 ## Good to know
 

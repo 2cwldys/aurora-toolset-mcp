@@ -23,7 +23,8 @@ import takeover
 import terrain
 from filenames import code_of, ties_of
 from hakbox import Table
-from module_check import LISTS, load_gff, variables_of
+from module_check import LISTS, load_gff, read_module, variables_of
+from palette import spoken
 from shelf import Hook
 
 ABOUT = Hook("store.ABOUT")  # of libraries that know what a piece is about: about(file, kind, its fields, table or text) -> words by which it is found, such as "a shop", or ""
@@ -69,8 +70,9 @@ def opened(write=False):
 
 def places():
     """Where a name alone is looked for: the user's folders, then the game's, which are only read"""
-    out = [content.destination(f"x{kind}") for kind in (".mod", ".hak", ".erf", ".tlk")]
+    out = [content.destination(f"x{kind}") for kind in (".hak", ".erf", ".tlk")]
     with contextlib.suppress(ValueError, OSError):
+        out.insert(0, environ.resolve_alias(environ.Alias.MODULES))
         out += [environ.get_install_directory() / "data" / one for one in ("nwm", "mod", "hk")]
     return [Path(one) for one in [allowed.WORKSPACE, *out] if one]
 
@@ -135,7 +137,8 @@ class Holder:
 
     def haks(self):
         """The names of the haks that the module needs"""
-        return [str(one.get("Mod_Hak")) for one in load_gff(self["module.ifo"])[0].get("Mod_HakList") or ()] if "module.ifo" in self.names else []
+        info = load_gff(self["module.ifo"])[0] if "module.ifo" in self.names else {}
+        return [str(one.get("Mod_Hak")) for one in info.get("Mod_HakList") or ()] or [one for one in str(info.get("Mod_Hak", "")).split(";") if one]
 
     def __getitem__(self, name):
         return self.path.read_bytes() if self.single else self.elsewhere[name] if name in self.elsewhere else self.archive[name]
@@ -143,13 +146,6 @@ class Holder:
     def close(self):
         if not self.single:
             self.handle.close()
-
-
-def spoken(value):
-    """A text of the toolset as somebody reads it, also one that only is a number of the game's own list"""
-    if not isinstance(value, gff.CExoLocString):
-        return ""
-    return " ".join((next(iter(value.entries.values()), "") or (palette.game_text(value.strref) if 0 <= value.strref < 0x1000000 else "")).split())
 
 
 def told(fields, texts, ties):
@@ -601,21 +597,34 @@ def numbered(text, line, n, most=60):
 
 # ---- taking over, and giving out -------------------------------------------------------------------------------------------
 def source_of(db, what):
-    """-> (the row of the source, the row of the piece or None, the name)"""
+    """What somebody asks for: "Chapter1 > Old Mill, Bob", or the number of a piece -> (the row of the source, [the files or names in it])"""
     if m := re.fullmatch(r"\s*\[?(\d+)\]?\s*", what):
         row = db.execute(f"select {COLUMNS} from {FROM} where p.id = ?", (int(m[1]),)).fetchone() if db else None
         if not row:
-            raise ValueError(f"The store has no piece {m[1]}. Look by words first. Nothing was taken.")
-        return db.execute("select id, name, path, copy, about from source where id = ?", (row[1],)).fetchone(), row, called(row)
-    where, _, name = (part.strip() for part in what.partition(">"))
-    source = db.execute("select id, name, path, copy, about from source where name = ?", (where,)).fetchone() if db and name else None
+            raise ValueError(f"The store has no piece {m[1]}: the numbers change when something is put in again. Look by words first. Nothing was taken.")
+        source, name = db.execute("select id, name, path, copy, about from source where id = ?", (row[1],)).fetchone(), row[2]
+        if row[3]:  # it stands in an area: what comes is its blueprint
+            kind = next((end for end, kind in BLUEPRINTS.items() if kind == row[4]), "")
+            if not db.execute("select 1 from piece where source = ? and file = ? and at = ''", (row[1], name := f"{row[5].lower()}.{kind}")).fetchone():
+                raise ValueError(f"{called(row)} has no blueprint of its own in {source[1]}: it only stands in {row[8]}. Take that area, or edit_blueprint makes one like it. Nothing was taken.")
+        return source, [name]
+    where, _, rest = (part.strip() for part in what.partition(">"))
+    source = db.execute("select id, name, path, copy, about from source where name = ?", (where,)).fetchone() if db and rest else None
     if not source:
         raise ValueError(f"Say from where: store(\"take\", \"MODULE > Old Mill\"), or a number from look. {listed()} Nothing was taken.")
-    rows = db.execute(f"select {COLUMNS} from {FROM} where p.source = ? and p.at = '' and (p.name = ? or p.tag = ? or p.title = ?) order by p.kind != 'area', p.id limit 30", (source[0], name, name, name)).fetchall()
-    rows = [row for row in rows if row[4] == rows[0][4]]  # an area before a waypoint of that name
-    if len(rows) > 1 and not any(row[5].lower() == name.lower() for row in rows):
-        raise ValueError(f"{source[1]} has {len(rows)} of that name. Take one by its number: {some_of([head(row, True) for row in rows], 12)}. Nothing was taken.")
-    return source, next((row for row in rows if row[5].lower() == name.lower()), rows[0] if rows else None), name
+
+    def file_of(name):
+        if db.execute("select 1 from piece where source = ? and file = ? and at = ''", (source[0], name.lower())).fetchone():
+            return name.lower()
+        rows = db.execute(f"select {COLUMNS} from {FROM} where p.source = ? and p.at = '' and (p.name = ? or p.tag = ? or p.title = ?) order by p.kind != 'area', p.id limit 30", (source[0], name, name, name)).fetchall()
+        rows = [row for row in rows if row[4] == rows[0][4]]  # an area before a waypoint of that name
+        if len(rows) > 1 and not any(row[5].lower() == name.lower() for row in rows):
+            raise ValueError(f"{source[1]} has {len(rows)} of that name. Take one by its number: {some_of([head(row, True) for row in rows], 12)}. Nothing was taken.")
+        return next((row[2] for row in rows if row[5].lower() == name.lower()), rows[0][2] if rows else None)
+    if one := file_of(rest):  # a name may hold a comma itself
+        return source, [one]
+    names = [part.strip() for part in re.split(r"[,;]", rest) if part.strip()]
+    return source, [file_of(name) or name for name in names] if len(names) > 1 else names
 
 
 def whole(source):
@@ -652,7 +661,7 @@ def rights(source, info):
 def rights_of(what):
     """The same for what take is called with"""
     with opened() as db:
-        source, *_ = source_of(db, what)
+        source, _ = source_of(db, what)
     held = whole(source)
     try:
         return rights(source, load_gff(held["module.ifo"])[0] if "module.ifo" in held.names else {})
@@ -666,37 +675,41 @@ def agree(one, words):
         db.execute("insert or replace into rights values(?, ?, ?, ?)", (one.path, one.about, words, time.strftime("%Y-%m-%d")))
 
 
-def take(what, own, haks):
-    """What an area, a person, a thing or a script of another module brings -> (its Plan, what to say). The user sees it before it is made, see first_in_any_case in aurora_mcp.py"""
+def take(what, own, haks, again=False):
+    """What areas, people, things or scripts of another module bring -> (the takeover.Plan, what to say). The user sees it before it is made, see first_in_any_case in aurora_mcp.py. again: once more, as a
+    second one, though it is there"""
     with opened() as db:
-        source, row, name = source_of(db, what)
+        source, names = source_of(db, what)
     held = whole(source)
     try:
         if held.single or held.path.suffix.lower() == ".hak":
             raise ValueError(f"{source[1]} is no module: make_hak(files=[\"{Path(source[2]).stem} > FILE\"]) takes a file out of a hak, change_2da rows of a table. Nothing was taken.")
-        files = {file: held[file] for file in held.names}
-        needs, tiles_in_hak = held.haks(), {*held.elsewhere}
+        files, needs, tiles_in_hak = {file.lower(): held[file] for file in held.names}, held.haks(), {*held.elsewhere}
     finally:
         held.close()
-    if row and row[3]:  # it stands in an area: what comes is its blueprint
-        name = next((f"{row[5]}.{end}" for end, kind in BLUEPRINTS.items() if kind == row[4] and f"{row[5]}.{end}" in files), "")
-        if not name:
-            raise ValueError(f"{called(row)} has no blueprint of its own in {source[1]}: it only stands in {row[8]}. Take that area, or edit_blueprint makes one like it. Nothing was taken.")
-    elif row:
-        name = row[2]
     fields = load_gff(files["module.ifo"])[0] if "module.ifo" in files else {}
-    texts = tlk_of(str(fields.get("Mod_CustomTlk") or ""))
-    plan = takeover.planned([name], files, own, texts, game_has)
-    tiles = {tiles: area for tiles, area in takeover.tilesets(plan.files).items() if not there_is(f"{tiles}.set", haks)}
-    lacks = [hak for hak in needs if hak.lower() not in [h.lower() for h in haks]]
-    if tiles:
-        raise ValueError(f"The area {', '.join(tiles.values())} is built of the tileset {', '.join(tiles)}, which this module doesn't have. {f'{source[1]} has it from one of its haks: {chr(44).join(lacks)}. add_haks first' if lacks else 'Find its hak first'}. Nothing was taken.")
-    about = [rights(source, fields).told, takeover.report(plan)]
-    if tiles_in_hak & {f"{one[:-4]}.are" for one in plan.files if one.endswith(".are")}:
-        about.append("The game's makers keep the tiles of these areas in a hak of their own.")
-    if lacks:
-        about.append(f"{source[1]} also uses the haks {', '.join(lacks)}, which this module lacks: what has its look from there will look wrong. add_haks helps, if its maker allows it.")
-    return plan, "\n".join(about)
+    whose = rights(source, fields)
+    plan, about = fitted(names, files, own, haks, source[1], needs, fields, again, not whose.about)
+    if tiles_in_hak & {f"{one}.are" for one in (*plan.areas, *plan.renamed)}:
+        about += "\nThe game's makers keep the tiles of these areas in a hak of their own."
+    return plan, f"{whose.told}\n{about}"
+
+
+def unpacked(path, own, haks):
+    """All that an .erf holds, the same way"""
+    files = {name.lower(): data for name, data in read_module(path).items()}
+    names = [name for name in files if name not in parcel.BOUND and name.rpartition(".")[2] in (*parcel.PARTS, *parcel.CODE, "are")]
+    if not names:
+        raise ValueError(f"{path.name} holds no areas, people, things or scripts. Nothing was taken.")
+    plan, about = fitted(names, files, own, haks, path.stem, (), {})
+    return plan, f"{about}\nIf {path.stem} isn't the user's own work: whoever publishes the module asks its maker first."
+
+
+def fitted(names, files, own, haks, module, needs, info, again=False, own_work=False):
+    """-> (the takeover.Plan, what to say). needs: the haks of the other module, info: the fields of its module.ifo"""
+    plan = takeover.planned(names, files, own, module, tlk_of(str(info.get("Mod_CustomTlk") or "")), game_has, again, own_work)
+    lines = takeover.in_haks(plan.files, needs, haks) if plan.files else []
+    return plan, "\n".join([takeover.report(plan), *lines])
 
 
 def game_has(file):
@@ -704,13 +717,6 @@ def game_has(file):
     with contextlib.suppress(ValueError, OSError):
         return terrain.found_file(file)[0]
     return None
-
-
-def there_is(file, haks):
-    try:
-        return bool(terrain.found_file(file, haks))
-    except ValueError:
-        return False
 
 
 def of_the_game(path):

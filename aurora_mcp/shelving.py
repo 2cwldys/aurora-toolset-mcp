@@ -1,9 +1,10 @@
 """For people and agents who make a library: a new one that works at once, and a check that says in plain words what a library still lacks.
     runtime\\python.exe aurora_mcp\\shelf.py new lanterns        makes aurora_mcp/libraries/lanterns with a tool, its code, a guide and a test. It never writes over anything
-    runtime\\python.exe aurora_mcp\\shelf.py check [lanterns]    all of them without a name
+    runtime\\python.exe aurora_mcp\\shelf.py check [lanterns]    without a name: the engine and all of them
 The tests use the same check (test_layers.py). Engine."""
 import ast
 import builtins
+import functools
 import inspect
 import re
 import symtable
@@ -35,6 +36,12 @@ def imported(source, whole=False):
             yield short(node.module)
 
 
+@functools.lru_cache(None)
+def brought(source):
+    """The same once for all: every library asks each file of the engine"""
+    return frozenset(imported(source))
+
+
 def unknown(source):
     """The names that a source uses and nothing gives it, such as those of a file that it forgot to import"""
     top = symtable.symtable(source, "x", "exec")
@@ -62,6 +69,13 @@ def twice(source):
         elif isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id not in {one.id for one in ast.walk(node.value) if isinstance(one, ast.Name)}:  # not X = more(X)
             names.append(node.targets[0].id)
     return sorted({name for name in names if names.count(name) > 1})
+
+
+def slips(name, source):
+    """What is wrong with a file of code, whosever it is"""
+    lost, same = unknown(source), twice(source)
+    return [*([f"{name} uses {', '.join(lost)}, and nothing gives it that name: is an import missing?"] if lost else ()),
+            *([f"{name} gives the name {', '.join(same)} twice, and only the last one counts: call one of them differently"] if same else ())]
 
 
 # ---- what a library still lacks ----------------------------------------------------
@@ -95,14 +109,11 @@ def in_its_files(folder):
             continue
         try:
             source = path.read_text("utf-8")
-            lost, same, brings = unknown(source), twice(source), {*imported(source, whole=True)}
+            out += slips(name, source)
+            brings = {*imported(source, whole=True)}
         except (SyntaxError, UnicodeDecodeError) as err:
             out.append(f"{name} can't be read: {err}")
             continue
-        if lost:
-            out.append(f"{name} uses {', '.join(lost)}, and nothing gives it that name: is an import missing?")
-        if same:
-            out.append(f"{name} gives the name {', '.join(same)} twice, and only the last one counts")
         if not path.name.startswith("test_") and (past := sorted(brings & {*OUTSIDE})):
             out.append(f"{name} goes online by itself with {', '.join(past)}. {OUTSIDE[past[0]]} does it, and asks the user first: see Net in docs/ENGINE.md")
     for path in sorted((folder / "guides").glob("*.md")):
@@ -162,10 +173,10 @@ def around(library, home=HOME):
     """What others do with it, and it with others"""
     out, own = [], {path.stem for path in library.folder.glob("*.py") if path.stem != "library"}
     for path in sorted(home.glob("*.py")):
-        if not path.stem.startswith("test_") and (used := sorted(own & {*imported(path.read_text("utf-8"))})):
-            out.append(f"{path.name} imports {', '.join(used)} from it. The engine must not know a library: hang it up in one of the hooks of docs/ENGINE.md, or hand it over as an argument")
+        if not path.stem.startswith("test_") and (used := sorted(own & brought(path.read_text("utf-8")))):
+            out.append(f"{path.name} imports {', '.join(used)} from it. That file belongs to the engine, which works without any library: hang it up in one of the hooks of docs/ENGINE.md, or hand it over as an argument")
     others = {path.stem: one.name for one in shelf.SHELF.values() if one is not library for path in one.folder.glob("*.py") if path.stem != "library"}
-    used = {others[name] for path in library.folder.glob("*.py") if not path.stem.startswith("test_") for name in imported(path.read_text("utf-8")) if name in others}
+    used = {others[name] for path in library.folder.glob("*.py") if not path.stem.startswith("test_") for name in brought(path.read_text("utf-8")) if name in others}
     if lost := sorted(used - {*library.needs}):
         out.append(f"it uses the library {' and '.join(lost)}: say needs=({', '.join(map(repr, lost))},) in library.py, so that it is opened first")
     if idle := sorted({*library.needs} - used):
@@ -179,6 +190,16 @@ def unseen(name):
     return [] if name in kept.STILL else kept.lacks(name)
 
 
+def why_closed(name):
+    """Why a library can't be opened. If a name is taken, the other one may be the one that is new, so that is named, too"""
+    why = shelf.BROKEN.get(name, "nobody knows why")
+    taken = [tuple(one.split(" ", 1)) for one in why.partition("these are there already: ")[2].split(", ") if one]
+    if not taken:
+        return f"it can't be opened: {why}"
+    owner = {one: f"the library {library.name}" for library in shelf.SHELF.values() for one in shelf.names_of(library)}
+    return f"it takes names that are there already: {', '.join(f'{kind} {one} of {owner.get((kind, one), "the engine")}' for kind, one in taken)}. Each name is there only once: call the new one differently"
+
+
 def check(name, folder=shelf.FOLDER, home=HOME):
     """[what is wrong with this library, in plain words], or []"""
     here = Path(folder) / name
@@ -190,8 +211,25 @@ def check(name, folder=shelf.FOLDER, home=HOME):
         if name in shelf.SHELF:
             out += in_its_sheet(shelf.SHELF[name]) + around(shelf.SHELF[name], home) + (unseen(name) if Path(folder) == shelf.FOLDER else [])
         else:
-            out.append(f"it can't be opened: {shelf.BROKEN.get(name, 'nobody knows why')}")
+            out.append(why_closed(name))
     return out
+
+
+def engine(home=HOME):
+    """[what is wrong with the files of the engine, in plain words], or []. That one of them imports a library is told by the library, see around"""
+    out = []
+    for path in sorted(home.glob("*.py")):
+        if not path.stem.startswith("test_"):
+            try:
+                out += slips(path.name, path.read_text("utf-8"))
+            except (SyntaxError, UnicodeDecodeError) as err:
+                out.append(f"{path.name} can't be read: {err}")
+    return out
+
+
+def every(folder=shelf.FOLDER, home=HOME):
+    """{the name of each library, and "" for the engine: what is wrong with it}. This is the whole rule"""
+    return {"": engine(home), **{path.name: check(path.name, folder, home) for path in sorted(folder.iterdir()) if path.is_dir() and any(files_in(path))}}
 
 
 # ---- a new one ---------------------------------------------------------------------
@@ -308,11 +346,9 @@ It works already: the server finds it by itself. What it may use of the engine, 
 When you are done:    runtime\\python.exe aurora_mcp\\shelf.py check {name}""")
         return 0
     if len(words) in (1, 2) and words[0] == "check":
-        wrong = 0
-        for name in words[1:] or sorted(path.name for path in shelf.FOLDER.iterdir() if path.is_dir() and any(files_in(path))):
-            found = check(name)
-            wrong += len(found)
-            print(f"{name}: " + ("nothing is missing" if not found else "".join(f"\n  - {one}" for one in found)) + "".join(f"\n  (Good to have: {one})" for one in hints(name)))
-        return 1 if wrong else 0
+        found = {words[1]: check(words[1])} if words[1:] else every()
+        for name, wrong in found.items():
+            print(f"{name or 'The engine'}: " + ("nothing is missing" if not wrong else "".join(f"\n  - {one}" for one in wrong)) + "".join(f"\n  (Good to have: {one})" for one in hints(name)))
+        return 1 if any(found.values()) else 0
     print(__doc__)
     return 2

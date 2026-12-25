@@ -172,7 +172,7 @@ class Wishes(Stage):
 
     def test_tools_that_look_see_it_as_if_it_was_there(self):
         self.camp()
-        for name, given, words in (("inspect_module", {}, "goblincamp"), ("inspect_module", {"name": "goblincamp.git"}, "BARREL"), ("verify_object", {"area": "Goblin Camp", "match": "chair"}, "PASSED"),
+        for name, given, words in (("inspect_module", {}, "goblincamp"), ("inspect_module", {"name": "goblincamp.git"}, "BARREL"), ("inspect_module", {"name": "Goblin Camp"}, "Things: 5 Barrel, 2 Chair"), ("verify_object", {"area": "Goblin Camp", "match": "chair"}, "PASSED"),
                                    ("find_blueprints", {"kind": "placeable", "contains": "barrel"}, "Barrel"), ("read_fields", {"resource": "goblincamp.are", "path": "Tileset"}, "thill")):
             text = self.fine(name, **given)
             self.assertTrue(text.startswith("(As preview 1 shows it. Nothing of that is made yet.)\n"), text)
@@ -285,9 +285,18 @@ class Wishes(Stage):
         with mock.patch.object(aurora_mcp.Jobs, "place", lambda *_, **__: undefined):  # noqa: F821
             text = self.fine("place", **five)
             with mock.patch.object(rehearsal, "strict", True):
-                self.assertIn("name 'undefined' is not defined", self.call("place", **five)[1])
+                self.assertIn("name 'undefined' is not defined", self.call("place", area="Goblin Camp", things=[{"what": "Barrel", "x": 6, "y": 6}])[1])
         self.assertIn("It can't be shown because of a fault in this tool itself, NameError: name 'undefined' is not defined", text)
         self.assertEqual((aurora_mcp.wish.unseen, len(aurora_mcp.wish.steps)), ({4}, 4))
+        self.untouched()
+
+    def test_the_very_same_step_counts_once(self):
+        """A small model made its four sailors once more to be sure, and eight of them sat there"""
+        self.camp()
+        five = {"area": "Goblin Camp", "things": [{"what": "Barrel", "x": 5, "y": 5}]}
+        self.fine("place", **five)
+        self.assertIn("That is step 4 of preview 1 already, so nothing was added", self.call("place", **five)[1])
+        self.assertIn("step 5: place Barrel", self.fine("place", area="Goblin Camp", things=[{"what": "Barrel", "x": 6, "y": 5}]))
         self.untouched()
 
     def test_later_steps_know_where_players_begin(self):
@@ -397,6 +406,65 @@ class Wishes(Stage):
         self.assertTrue(text.startswith("Made as shown: 1. new area Goblin Camp; 2. place Barrel, Barrel, Barrel, Barrel, Barrel (Goblin Camp); 3. place Chair, Chair (Goblin Camp).\n1 door leads nowhere yet\nIt is in "), text)
         self.assertEqual([(name, made["code"]) for name, _, made in aurora_mcp.made_here], [("new_area", "goblincamp"), ("place", "barrel"), ("place", "chair")])
         self.assertIn("Preview 1 is made already, all of it", self.call("make_it", number=1, user_said="yes")[1])
+
+    def chapter(self, **more):
+        """Another module in the store, with a mill, its miller and what a script of it does"""
+        self.enterContext(mock.patch.object(aurora_mcp.allowed, "WORKSPACE", self.dir / "workspace"))
+        self.enterContext(mock.patch.object(aurora_mcp, "DATA", self.dir))
+        there = lambda: {"thill.set": base.hill_set()}
+        self.enterContext(mock.patch.multiple(aurora_mcp.rulebook, base=there, shipped=there))
+        files = plans.Plan({}, (), aurora_mcp.tileset_named)
+        files.new_area("Old Mill", "thill", 4, 4)
+        files = files.drv.check.files()
+        fields, kind = aurora_mcp.load_gff(files["oldmill.git"])
+        fields["Creature List"] = gff.List([gff.Struct(4, Tag=gff.CExoString("MILLER"), TemplateResRef=gff.ResRef("chair"), XPosition=gff.Float(5), YPosition=gff.Float(5), Conversation=gff.ResRef("mill_talk"))])
+        path = self.dir / "workspace" / "Chapter9.mod"
+        path.parent.mkdir(exist_ok=True)
+        base.write_mod(path, {**files, "oldmill.git": as_gff(fields, b"GIT "), "chair.utc": blueprint("chair", "Miller", b"UTC "), "mill_talk.dlg": as_gff(struct(EntryList=gff.List([])), b"DLG "),
+                              "chair.utp": blueprint("chair", "Mill Chair", b"UTP "), **more})
+        self.assertIn("In the store: Chapter9", self.fine("store", do="add", what="Chapter9"))
+
+    def test_an_area_of_another_module_is_shown_first_and_a_wish_goes_on_with_it(self):
+        self.chapter()
+        self.assertIn("Old Mill", self.fine("store", do="look", what="Old Mill"))  # only looking is no wish
+        self.assertIsNone(aurora_mcp.wish)
+        text = self.fine("store", do="take", what="Chapter9 > Old Mill")
+        self.assertIn("SHOWN ONLY. NOTHING WAS MADE YET. Preview 1: 1. take Chapter9 > Old Mill.\nTell the user: Chapter9 says nothing of itself", text)
+        self.assertIn("all that speaks of them follows: chair -> chai2", text)  # the yard's own chair stays what it is
+        self.untouched()
+        text = self.fine("place", area="Old Mill", things=[{"what": "Barrel", "x": 5, "y": 15}])
+        self.assertIn("Preview 1, step 2: place Barrel (Old Mill)", text)
+        self.assertIn("oldmill", self.fine("inspect_module"))
+        self.untouched()
+        stage, (did, meanwhile) = {name: data for name, data in aurora_mcp.wish.changes.items() if not name.endswith(".itp")}, self.importing()
+        with meanwhile:
+            text = self.fine("make_it", user_said="yes")
+        self.assertEqual(did, [(["chai2.utc", "chai2.utp", "mill_talk.dlg", "oldmill.are", "oldmill.git"], "oldmill", True)])
+        self.assertEqual({name: aurora_mcp.own_files()[name] for name in stage}, stage)
+        self.assertEqual(aurora_mcp.footprint.origin(aurora_mcp.own_files()["chai2.utc"]), ("Chapter9", "chair"))
+        self.assertNotIn(aurora_mcp.footprint.SIGN, aurora_mcp.own_files()["oldmill.are"])
+        self.assertIn("there already", self.call("store", do="take", what="Chapter9 > chair")[1])
+
+    def test_a_script_of_another_module_that_needs_the_toolset_is_made_after_the_yes(self):
+        self.chapter(**{"mill_run.nss": b"void main() {}", "miller.utc": blueprint("miller", "Miller", b"UTC ", ScriptSpawn=gff.ResRef("mill_run"))})
+        text = self.fine("store", do="take", what="Chapter9 > miller.utc")
+        self.assertIn("SHOWN ONLY", text)
+        self.assertEqual(aurora_mcp.wish.by_hand, {1})
+        did, meanwhile = self.importing()
+        compiled = []
+        with meanwhile, mock.patch.object(aurora_mcp, "scripts_made", lambda scripts: compiled.append(scripts) or []):
+            self.fine("make_it", user_said="yes")
+        self.assertEqual((did[0][0], [*compiled[0]]), (["mill_run.nss", "miller.utc"], ["mill_run"]))
+        self.assertIn("void main() {}", compiled[0]["mill_run"])
+
+    def test_an_erf_comes_in_the_same_way(self):
+        self.chapter()
+        (self.dir / "erf").mkdir()
+        with mock.patch.object(aurora_mcp.content, "destination", lambda name: self.dir / "erf"):
+            aurora_mcp.parcel.write("mill", ["Old Mill"], aurora_mcp.parcel.read_module(self.dir / "workspace" / "Chapter9.mod"))
+            text = self.fine("install_custom_content", source="mill.erf", into_module=True)
+        self.assertIn("NOTHING WAS MADE YET. Preview 1: 1. take mill.erf.", text)
+        self.untouched()
 
     def test_what_changed_meanwhile_stays(self):
         self.fine("place", area="area1", things=[{"what": "Barrel", "x": 5 + 3 * n, "y": 15} for n in range(5)])

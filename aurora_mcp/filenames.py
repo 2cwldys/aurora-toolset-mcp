@@ -9,7 +9,7 @@ import footprint
 # what a call in a script does with a name: (which of its arguments, how, what kind of name)
 CALLS = {"GetObjectByTag": (0, "looks for", "tag"), "GetWaypointByTag": (0, "looks for", "tag"), "GetNearestObjectByTag": (0, "looks for", "tag"), "GetItemPossessedBy": (1, "looks for", "tag"),
          "CreateItemOnObject": (0, "gives", "blueprint"), "CreateObject": (1, "makes", "blueprint"), "ExecuteScript": (0, "runs", "script"), "SetEventScript": (2, "runs", "script"), "ActionStartConversation": (1, "starts", "conversation"),
-         "BeginConversation": (0, "starts", "conversation"), "AddJournalQuestEntry": (0, "writes", "quest")}
+         "BeginConversation": (0, "starts", "conversation"), "SpeakOneLinerConversation": (0, "starts", "conversation"), "AddJournalQuestEntry": (0, "writes", "quest")}
 CALLS |= {f"{do}{of}{kind}": (1, {"Set": "sets", "Get": "reads", "Delete": "clears"}[do], "variable") for do in ("Set", "Get", "Delete") for of in ("Local", "Campaign") for kind in ("Int", "Float", "String", "Object", "Location", "Vector", "Variable", "Json")}
 CALLED = re.compile(r"\b(" + "|".join(CALLS) + r")\s*\(")
 INCLUDE = re.compile(r'(#include\s+")([^"]+)(?=")')
@@ -80,18 +80,6 @@ def ties_of(code, known):
     return out
 
 
-def rewritten(code, known, names):
-    """A script in which the files in names {old: new} have their new names. What only looks alike stays: a tag, a text that somebody says, a comment"""
-    plain = bare(code)
-    spots = [(m.start(2), m.end(2), names[m[2].lower()]) for m in INCLUDE.finditer(plain) if m[2].lower() in names]
-    for _, _, kind, name, _, (begin, end) in calls(plain, known):
-        if kind in ("script", "blueprint", "conversation") and name.lower() in names:
-            spots.append((begin + len(plain[begin:end]) - len(plain[begin:end].lstrip()), begin + len(plain[begin:end].rstrip()), f'"{names[name.lower()]}"'))
-    for begin, end, new in sorted(set(spots), reverse=True):
-        code = code[:begin] + new + code[end:]
-    return code
-
-
 def role(key):
     """What the name in a field of a thing, an area or a conversation is: "script", "conversation", "blueprint", or None for a picture or a sound"""
     if key == "Conversation":
@@ -115,6 +103,14 @@ def changed(fields, change):
     return fields
 
 
-def named(names):
-    """For changed: the files in names {old: new} get their new names"""
-    return lambda key, value: gff.ResRef(names[str(value).lower()]) if isinstance(value, gff.ResRef) and str(value).lower() in names and role(key) else value
+def renamed(fields, names):
+    """The files in names {old: new} get their new names in all fields -> whether there were any"""
+    hits = []
+
+    def follow(key, value):
+        if not isinstance(value, gff.ResRef) or str(value).lower() not in names or not role(key):
+            return value
+        hits.append(key)
+        return gff.ResRef(names[str(value).lower()])
+    changed(fields, follow)
+    return bool(hits)

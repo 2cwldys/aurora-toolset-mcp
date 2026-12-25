@@ -91,7 +91,7 @@ class Choosing(unittest.TestCase):
         self.assertEqual((choice.run["docs"], choice.run["secrets"], choice.skip), ("docs/a.md and 2 more", "always", ("code",)))
         self.assertIn("| code | skipped | nothing of it changed |", what_changed.told(choice, "main"))
         odd = what_changed.told(what_changed.choose(what_changed.plan(WORKFLOW), ["docs/`<b>|x\n.md"]), "main")
-        self.assertIn("| docs | runs | docs/__b__x_.md |", odd)
+        self.assertIn("| docs | runs | docs/__b>_x_.md |", odd)
 
 
 class SinceWhen(unittest.TestCase):
@@ -163,8 +163,12 @@ class SinceWhen(unittest.TestCase):
             files = {name: str(Path(folder, name)) for name in ("GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY")}
             with mock.patch.dict(os.environ, {"GITHUB_WORKFLOW_REF": "x/y/.github/workflows/checks.yml@refs/heads/main", "GITHUB_EVENT_NAME": "push", **files}):
                 what_changed.github(lambda text: None)  # the made-up GitHub knows nothing of this and fails
-            jobs = json.loads(Path(files["GITHUB_OUTPUT"]).read_text("utf-8").removeprefix("jobs="))
-            self.assertEqual(set(jobs), set(what_changed.plan((ROOT / ".github/workflows/checks.yml").read_text("utf-8")).covers))
+            said = Path(files["GITHUB_OUTPUT"]).read_text("utf-8")
+            self.assertEqual(set(json.loads(re.search(r"^jobs<<(\w+)\n(.+)\n\1$", said, re.M)[2])), set(what_changed.plan((ROOT / ".github/workflows/checks.yml").read_text("utf-8")).covers))
+            self.assertIn("nobody knows what changed", said)
+            self.assertFalse(Path(files["GITHUB_STEP_SUMMARY"]).exists())  # the last job writes the page
+            with mock.patch.dict(os.environ, {"GITHUB_WORKFLOW_REF": "x/y/.github/workflows/codeql.yml@refs/heads/main", "GITHUB_EVENT_NAME": "push", **files}):
+                what_changed.github(lambda text: None)  # and here there is none
             self.assertIn("nobody knows what changed", Path(files["GITHUB_STEP_SUMMARY"]).read_text("utf-8"))
 
     @unittest.skipUnless(shutil.which("git"), "needs git")
@@ -203,6 +207,9 @@ class Workflows(unittest.TestCase):
         for name in ("checks.yml", "codeql.yml"):
             _, jobs = self.jobs(name)
             self.assertIn("what_changed.py github", jobs.pop("changed"))
+            if last := jobs.pop("short", ""):  # it only writes the page, whatever became of the others. Of a run that was stopped nobody needs one
+                self.assertEqual(re.findall(r"^ +(?:- )?if: (.+)", last, re.M), ["${{ !cancelled() }}"])
+                self.assertEqual(re.findall(r"^ +(?:- )?run: (.+)", last, re.M), ["python3 workflow_harness/run_page.py"])
             for job, body in jobs.items():
                 self.assertRegex(body, r"^    # covers", f"{name}: {job}")
                 conditions = re.findall(r"^( +)(?:- )?if: (.+)", body, re.M)  # a job or a step that is skipped for any other reason would count as looked at

@@ -75,7 +75,9 @@ def apart(lines, own=None):
 
 
 def listed(line, own, goes_on=False):
-    """"a chest, a table and a lamp" are three, but "an old man, a farmer" is one"""
+    """"a chest, a table and a lamp" are three, but "an old man, a farmer" is one, and so is "Tom: a guard and a drunk\""""
+    if re.match(r"\s*[^\W\d_][^,.;:\"“”]{0,39}:\s", line):
+        return [line]
     parts = re.split(rf"(\s*,\s*(?:and\s+)?|\s+(?:and|plus|with|as well as)\s+)(?=(?:{COUNTS}|an?|one)\s)", line, flags=re.I)
     joints = ["," if joint.strip() == "," else "with" if joint.strip().lower() == "with" else "and" for joint in parts[1::2]]
     out = parts[:1]

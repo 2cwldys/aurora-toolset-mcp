@@ -5,6 +5,7 @@ call: place(area="Old Mill", things=[{"what": "Well", "x": 5, "y": 15}, {"what":
 call: store(do="take", what="old_mill > Old Mill")
 also: shown first, and made after a yes
 accepted: after update 160, 2026-12-25, 7b337f35: the first one
+accepted: after update 176, 2026-12-25, 158d1091: new names are as long as the old ones, so compiled scripts can follow
 ---
 said 1
   - Made HOME/workspace/store/own/old_mill.erf with 7 files. scripts: inc_mill, mill_lever; area: mill; creature: miller.
@@ -17,11 +18,18 @@ said 2
   - OK: placeable Well at (15, 10) m
 said 3
   - old_mill is the user's own work.
-  - 3 files: area: mill_2.
-  - Other names, for these are taken here by something else, and all that speaks of them follows: mill -> mill_2.
+  - 3 files: area: mil2.
+  - Other names, for these are taken here by something else, and all that speaks of them follows: mill -> mil2.
   - Here already, just the same: inc_mill.nss, mill_lever.ncs, mill_lever.nss, miller.utc.
-  - Taken: 3 files are in the saved module.
 module
+  mil2.are: "Old Mill", tileset tmead, 2 x 2 tiles
+    tiles, north on top: number/turns^height
+      | 0/0 0/0
+      | 0/0 0/0
+    lights: a is 0 0 0 0
+  mil2.git
+    creature miller: at 9.0 9.0, 0°
+    placeable MILL_LEVER: at 4.0 5.0, 0°, LocName "Rusty Lever", OnUsed mill_lever, Tag MILL_LEVER
   mill.git
     creature miller: at 9.0 9.0, 0°
     placeable MILL_LEVER: at 4.0 5.0, 0°, LocName "Rusty Lever", OnUsed mill_lever, Tag MILL_LEVER
@@ -29,12 +37,4 @@ module
     placeable plc_well: at 10.0 15.0, 0°
     placeable plc_well: at 15.0 10.0, 0°
     placeable plc_well: at 15.0 15.0, 0°
-  mill_2.are: "Old Mill", tileset tmead, 2 x 2 tiles
-    tiles, north on top: number/turns^height
-      | 0/0 0/0
-      | 0/0 0/0
-    lights: a is 0 0 0 0
-  mill_2.git
-    creature miller: at 9.0 9.0, 0°
-    placeable MILL_LEVER: at 4.0 5.0, 0°, LocName "Rusty Lever", OnUsed mill_lever, Tag MILL_LEVER
   module.ifo

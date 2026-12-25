@@ -4,12 +4,13 @@ import json
 import re
 import shutil
 import zipfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from nwn import environ, gff
 
 import content
+import footprint
 import hakbox
 import rulebook
 from module_check import load_gff, read_module, without_comments
@@ -158,6 +159,11 @@ def own_texts(data):
     return out
 
 
+def from_others(files):
+    """{module: how many files came from it}, by the note that each of them keeps, see takeover.py"""
+    return Counter(one for data in files.values() if (one := footprint.of_others(data)))
+
+
 def private(files):
     """Names of folders and mail addresses in texts and scripts that everybody could read"""
     out = []
@@ -292,6 +298,8 @@ def make(module, folder, notes, version="", about="", leave_out=()):
     said += [f"MISSING OR BROKEN: {one}" for one in wrong] + [f"Note: {one}" for one in known]
     if others:
         said.append(f"Not made with this tool: {', '.join(others)}. If somebody else made them, ask the user whether they may be passed on. If not, make it again with leave_out: then the text tells players to get them.")
+    if there := from_others(parcel.files):
+        said.append(f"From other modules: {', '.join(f'{name} ({many} {'files' if many > 1 else 'file'})' for name, many in there.items())}. Whoever publishes this module asks the makers of those parts first, unless they made them themselves. Tell the user.")
     if credit:
         said.append(f"The text names {len(credit)} author{'s' if len(credit) > 1 else ''} of free sounds and other parts.")
     return "\n".join(said)

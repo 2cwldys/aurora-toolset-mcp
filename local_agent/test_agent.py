@@ -235,6 +235,28 @@ class Tests(unittest.TestCase):
         self.assertEqual((second["think"], third["think"], second["keep_alive"]), (False, True, -1))
         self.assertEqual(len(it.messages), 5)  # the greeting isn't part of the talk
 
+    def test_what_a_model_wrote_and_read_is_counted(self):
+        it = self.make([[words("O"), words("k.") | {"done": True, "eval_count": 7, "prompt_eval_count": 90}], [words("Ok.") | {"eval_count": 5, "prompt_eval_count": 95}]])
+        for wish in ("a pond", "a house"):
+            asyncio.run(it.work(wish))
+        self.assertEqual((it.model.wrote, it.model.read), (12, 185))
+
+    def test_the_server_knows_which_model_thinks(self):
+        """think_tank asks the same one, instead of loading a second"""
+        told = agent.told_server(agent.Model("m:1", "http://127.0.0.1:5/"), "some/page")
+        self.assertEqual((told["AURORA_ITS_MODEL"], told["AURORA_PAGE_SAID"]), ("m:1 http://127.0.0.1:5", "some/page"))
+
+    def test_an_ollama_that_runs_can_be_found_by_others(self):
+        with mock.patch.object(engine, "HOME", Path(tempfile.mkdtemp())), mock.patch.object(engine.subprocess, "Popen", lambda *_, **__: mock.Mock(poll=lambda: None)), \
+                mock.patch.object(engine, "tied", lambda _: None), mock.patch.object(engine.turns, "cap"), mock.patch.object(engine.urllib.request, "urlopen"):
+            self.assertEqual(engine.address(), "")
+            with engine.running() as first:
+                self.assertEqual(engine.address(), first)
+                with engine.running() as second:
+                    self.assertEqual(engine.address(), second)
+                    self.assertNotEqual(first, second)
+            self.assertEqual((engine.address(), (engine.HOME / "address").exists()), ("", False))
+
     def test_user_talks_while_it_works(self):
         async def during(name):
             self.screen.enter("make it larger")
@@ -1530,7 +1552,7 @@ class Parity(unittest.TestCase):
         for words, group in (("a village in a forest with a well and three houses", None), ("a black metal box with an X lattice on the texture", None), ("make the area larger by 4 tiles", None),
                              ("a guard who always says hello and never leaves his post", None), ("put a picture on the wall and close the door", None), ("a knight on open ground with a pack of wolves", None),
                              ("a merchant who sells swords", "windows"), ("a quest about a lost ring", "windows"), ("sharpen the faces of the monsters", "textures"), ("the house needs better textures", "models textures"),
-                             ("a custom monster with a human head", "models monsters"), ("change the script of the door", "scripts"), ("which function makes a creature sit?", "scripts"), ("what constants are there for object types", "scripts"), ("is everything saved?", "checks"), ("use the CEP", "haks"),
+                             ("a custom monster with a human head", "models monsters"), ("change the script of the door", "scripts"), ("take the Old Mill from Chapter1 over into my module", "scripts"), ("bring the inn out of my old module", "scripts"), ("which function makes a creature sit?", "scripts"), ("what constants are there for object types", "scripts"), ("is everything saved?", "checks"), ("use the CEP", "haks"),
                              ("my own race, half dragon", "rules"), ("a spell that throws a ball of ice", "rules"), ("make me a new prestige class", "rules"), ("a tavern built into the cliff", "tilesets"), ("bigger shoulder plates for the knight", "looks"), ("pack it for my players", "players"),
                              ("take a screenshot of the village", "keep"), ("save this as a recipe", "keep"), ("make a guard_post at the old bridge", "keep"), ("make a guard post at the old bridge", ""), ("don't open the browser any more", "keep"), ("run my module on a server", "nwnx")):
             self.assertEqual(self.box().heard(words), group.split() if group else [], words)

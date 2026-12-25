@@ -11,9 +11,13 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 231 | 2026-12-25 | [A whole wish is played on GitHub, too, in a small made-up game](0231-a-whole-wish-is-played-on-github-too-in-a-small-ma.md) |
+| 230 | 2026-12-25 | [Each pull request is asked: does it keep the rule of engine and libraries?](0230-each-pull-request-is-asked-does-it-keep-the-rule-o.md) |
+| 201 | 2026-12-25 | [A wish is shown sooner](0201-a-wish-is-shown-sooner.md) |
+| 200 | 2026-12-25 | [What needs the installed game is tried before each push, too](0200-what-needs-the-installed-game-is-tried-before-each.md) |
 | 199 | 2026-12-25 | [One way to set variables](0199-one-way-to-set-variables.md) |
 | 198 | 2026-12-25 | [A conversation finds its speaker](0198-a-conversation-finds-its-speaker.md) |
-| 197 | 2026-12-25 | [Checks take a quarter of the time](0197-checks-take-a-quarter-of-the-time.md) |
+| 197 | 2026-12-25 | [Checks are much faster](0197-checks-are-much-faster.md) |
 | 196 | 2026-12-25 | [What you look at comes first](0196-what-you-look-at-comes-first.md) |
 | 195 | 2026-12-25 | [The finished scene isn't black](0195-the-finished-scene-isn-t-black.md) |
 | 194 | 2026-12-25 | [The first people of a module have their levels](0194-the-first-people-of-a-module-have-their-levels.md) |

@@ -1901,10 +1901,13 @@ def update_original(module: str, user_said: str | None = None) -> str:
 
 @tool
 def inspect_module(name: str | None = None) -> str:
-    """Read the saved module. No name: areas, scripts and what the latest save changed. With a resource such as
-    'guard.utc' or 'area001.git': its contents (.git gives placed objects with positions in meters). For scripts use
+    """Read the saved module. No name: areas, scripts and what the latest save changed. With an area's name: what stands
+    there, with positions in meters. With a resource such as 'guard.utc' or 'area001.are': its contents. For scripts use
     read_script."""
-    return now().check.inspect(name)
+    check = now().check
+    if name and "." not in name and (git := f"{area_file(name).lower()}.git") in check.files():
+        return f"{viewpoint.told(viewpoint.standing(load_gff(check.files()[git])[0]))}\n{check.inspect(git)}"
+    return check.inspect(name)
 
 
 @tool
@@ -1976,11 +1979,11 @@ def list_custom_content() -> str:
 
 
 @tool
-def install_custom_content(source: str, into_module: bool = False) -> str:
-    """Copy .hak, .tlk, .erf and .bmu files from a folder, .zip or file the user named into the game's folders. Never
-    overwrites. Then add_haks. into_module: an .erf comes into the open one, too.
+def install_custom_content(source: str, into_module: bool = False):
+    """Copy .hak, .tlk, .erf and .bmu from a folder, .zip or file the user named into the game's folders. Then add_haks.
+    into_module: what an .erf holds comes into the module, too.
 
-    Nothing that is in the module is replaced. With into_module the name of one in the erf folder is enough.
+    A file that is there is never overwritten. Nothing that is in the module is replaced: what has the same name but is something else comes under a free one. With into_module the name of one in the erf folder is enough.
     A .tlk is chosen in Module Properties."""
     path = content.destination("x.erf") / Path(source).name if into_module else None
     said = "" if path and path.is_file() and Path(source).name == source else json.dumps(content.install(source))
@@ -1988,14 +1991,8 @@ def install_custom_content(source: str, into_module: bool = False) -> str:
         return said
     if path.suffix.lower() != ".erf" or not path.is_file():
         raise ToolError(f"Only an .erf goes into a module by itself; for haks: add_haks. {said}")
-    new, clash = parcel.new_of(path, own_files())
-    if new:
-        jobs().imported(new, DATA / "import", replace=False, ours=False)
-    there = own_files()
-    lost = [name for name in new if name not in there]
-    loose = [name[:-4] for name in new if name.endswith(".nss") and f"{name[:-4]}.ncs" not in there]
-    return "\n".join(filter(None, [said, f"Now in the module: {len(new) - len(lost)} files of {path.name}. {parcel.told(new)}.", f"NOT there: {', '.join(lost)}. Look." if lost else "",
-                                    f"Left as they were, for the module has others of that name: {', '.join(clash)}." if clash else "", f"Scripts to compile: {', '.join(loose)}." if loose else ""]))
+    plan, about = storage.unpacked(path, own_files(), module_haks())
+    return taken_over(plan, "\n".join(filter(None, [said, about])))
 
 
 @tool
@@ -2014,34 +2011,35 @@ def read_2da(table: str, contains: str = "", rows: list[int] | None = None, colu
 
 
 @tool
-def store(do: Literal["look", "add", "clear", "take", "give"], what: str = "", keep: bool = False) -> str:
+def store(do: Literal["look", "add", "clear", "take", "give"], what: str = "", keep: bool = False):
     """How OTHER modules, haks, .erf, .2da, .tlk do it. add: "Chapter1", a file or folder. look: words, then a NUMBER it gave.
     take: "Chapter1 > Old Mill" with all it needs, shown first. give: an area into the store. clear: one or "everything", if asked.
 
     look "Chapter1 > lever door": only in that one; without words: what is in the store. "NUMBER:60" goes on at line 60. keep: a copy, too, for a file that will go away.
-    Only an index is kept, in workspace/store: clear never touches the files themselves. What others made is for looking and learning."""
+    take: areas, people, things or scripts, also several, "Chapter1 > Old Mill, Bob", or a NUMBER. A wish goes on with them. What is there already is only named; keep: once more, as a second one.
+    Only an index is kept, in workspace/store: clear never touches the files themselves. What others made stays theirs: name the source to the user."""
     if do == "give":
         return storage.give(what, own_files(), module_haks())
     if do == "take":
         now()
-        plan, said = storage.take(what, own_files(), module_haks())
-        if plan.files and (rights := storage.rights_of(what)).asks:  # that is no question of looks: also who wants no previews is asked, once for each source
-            if isinstance(session, rehearsal.OnStage):
-                session.alone = True  # so that it comes here again when the user has said yes
-            elif not their_yes:
-                raise ToolError(f"NOTHING WAS TAKEN YET. Ask the user: {rights.asks}")
-            else:
-                storage.agree(rights, their_yes)
-        return f"{said}\n{taken_over(plan)}" if plan.files else said
+        plan, said = storage.take(what, own_files(), module_haks(), keep)
+        if plan.files and not isinstance(session, rehearsal.OnStage) and (rights := storage.rights_of(what)).asks:  # that is no question of looks: also who wants no previews is asked, once for each source
+            raise ToolError(f"NOTHING WAS TAKEN YET. Ask the user: {rights.asks}")  # make_it notes their yes
+        return taken_over(plan, said)
     return storage.add(what, keep) if do == "add" else storage.clear(what) if do == "clear" else storage.look(what)
 
 
-def taken_over(plan):
-    """Brings what comes from another module into the open one, and compiles those of its scripts whose names or includes changed"""
-    jobs().imported(plan.files, DATA / "import", replace=False, ours=False)
-    lost = [name for name in plan.files if name not in own_files()]
-    failed = scripts_made({name: filenames.code_of(plan.files[f"{name}.nss"]) for name in plan.loose if f"{name}.nss" not in lost}) if plan.loose else []
-    return "\n".join([f"Taken: {len(plan.files) - len(lost)} files are in the saved module.", *([f"NOT there: {', '.join(lost)}. Look."] if lost else []), *failed])
+def taken_over(plan, about):
+    """Brings what comes from another module into the open one, and compiles those of its scripts that need it. about: what the user has to know -> the answer"""
+    if not plan.files:
+        return about
+    work = jobs()
+    put_in = work.plan()
+    put_in.drv.check.kept |= plan.files
+    told = work.brought(put_in, plan.areas[0] if plan.areas else "", signed=True)
+    if plan.loose and not isinstance(session, rehearsal.OnStage):  # on the stage they come without a compiled form, so make_it does this step here
+        told += scripts_made({name: filenames.code_of(plan.files[f"{name}.nss"]) for name in plan.loose})
+    return shown("\n".join([about, *told]))
 
 
 @tool
@@ -2072,9 +2070,9 @@ def check_haks(hak: str | None = None) -> str:
 @tool
 def merge_2da(tables: list[str], hak: str, haks: list[str] | None = None) -> str:
     """Make one table out of the versions of several haks, so that the rows of all of them count, and put it into a hak of your own. Without haks: those of
-    the open module, the highest first, which also wins where two change the same cell. Says which rows clash. Then add_haks([hak], on_top=True).
+    the open module, the highest first, which also wins where two change the same cell. Then add_haks([hak], on_top=True).
 
-    Example: merge_2da(["appearance", "placeables"], "my_merged")."""
+    It says which rows clash. Example: merge_2da(["appearance", "placeables"], "my_merged")."""
     order = [hakbox.hak_path(h).stem for h in haks or module_haks()]
     mine = hakbox.hak_path(hak).stem
     shelf = rulebook.Shelf([h for h in order if h != mine])  # the merged one of last time is made new, not merged again
@@ -2095,8 +2093,8 @@ class Row(TypedDict):
 @tool
 def change_2da(table: str, changes: list[Row], hak: str) -> str:
     """Change rows of a .2da table or add new ones, and put the whole table into a hak of your own; read guide('haks') first. It starts from the version
-    the module uses now, so nothing of its haks is lost. A hak made by someone else is never changed: give a new name, then add_haks puts it into the
-    module. Example: change_2da("appearance", [{"row": "new", "copy_of": 6, "set": {"LABEL": "Frost_Giant_King", "WALKDIST": 1.8}}], "my_rules")."""
+    the module uses now, so nothing of its haks is lost. A hak of others is never changed: give a new name, then add_haks.
+    Example: change_2da("appearance", [{"row": "new", "copy_of": 6, "set": {"LABEL": "Frost_Giant_King", "WALKDIST": 1.8}}], "my_rules")."""
     found, origin = hakbox.read_table(table, module_haks())
     name = hakbox.table_name(table)
     mine = hakbox.files_of(hakbox.hak_path(hak), missing=())
@@ -2109,9 +2107,10 @@ def change_2da(table: str, changes: list[Row], hak: str) -> str:
 
 @tool
 def make_hak(hak: str, files: list[str] | None = None, remove: list[str] | None = None) -> str:
-    """Make a hak of your own, or add and remove files in one you made. files: full paths of files or folders, or a file of another installed hak as
-    "other_hak > plc_x01.mdl" (does its maker allow that? Ask). A hak made by someone else is never changed. Then add_haks.
+    """Make a hak of your own, or change one you made. files: full paths of files or folders, or "other_hak > plc_x01.mdl"
+    (ask the user whether its maker allows that). Then add_haks. hak="mill.erf" with names of areas or people: parts for another module.
 
+    A hak made by someone else is never changed.
     hak="mill.erf": instead an .erf for other modules, files: names of areas, people, things or scripts of this one; all that belongs to them comes along."""
     if hak.lower().endswith(".erf"):
         return parcel.write(hak, files or [], own_files(), module_haks())
@@ -2456,7 +2455,8 @@ def carried_on(made, before):
 
 def made_for(hak, own=None, tables=None, without=None, trying=False, parts=None, look=None, also=None):
     """What a library needs to make something for this hak: the hak, the module's haks and files, table(name), find(file), opened(blueprint), packed(fields, kind), a free code(title, taken),
-    others([(name, sentence)]) for what the rest of the program makes in the same step, a folder to work in, trying: whether it is only for a preview,
+    others([(name, sentence)]) for what the rest of the program makes in the same step, a folder to work in, trying: whether it is only for a preview, pictures: whether anybody sees those of the
+    things, for a wish is shown as a whole and not once more after the yes,
     and what make_thing was given besides the sentence: parts, and look with size, material, pattern, trim, use, solid. without: the library that gets this.
     also: {file: bytes} that the same step has already made for the hak: their names and numbers are taken, and tables go on from there"""
     also, held = {**terrain.over} if also is None else also, {}
@@ -2479,7 +2479,7 @@ def made_for(hak, own=None, tables=None, without=None, trying=False, parts=None,
     def others(rows):
         made = crafted([f"{name}: {sentence}" for name, sentence in rows], "", hak, tables=tables, without=without, also=also)
         return made.files, made.blueprints, [one for one in made.things if one.kind == "item"]
-    return SimpleNamespace(hak=hak, haks=haks, own=own, also=also, table=table, find=find, opened=lambda data: load_gff(data)[0], packed=packed, code=code, others=others, folder=DATA / "stage", trying=trying or dry is not None,
+    return SimpleNamespace(hak=hak, haks=haks, own=own, also=also, table=table, find=find, opened=lambda data: load_gff(data)[0], packed=packed, code=code, others=others, folder=DATA / "stage", trying=trying or dry is not None, pictures=not (trying or calm),
                            parts=parts, look=look or {})
 
 
@@ -2558,15 +2558,17 @@ def lines_about(who):
 def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
     """Who is meant by each line -> ([shelf.Person], {code: fields of the creatures of the module and of those to come}). heard: see lines_about. talks: a dict that gets the
     files of the conversations for what they say. whole: the lines as they were said, before libraries took their words out, for the same line means the same one again"""
-    items, beings, there, crowd, talks = item_rows(), palette.rows("creature", own, haks), creatures.of_module(own), [], {} if talks is None else talks
-    has = [str(fields.get("Conversation", "")).lower() for fields in there.values()]
+    items, beings, there, crowd, talks, new = item_rows(), palette.rows("creature", own, haks), creatures.of_module(own), [], {} if talks is None else talks, set()
+    speaks = lambda code: str(there[code].get("Conversation", "")).lower()
+    has = [speaks(code) for code in there]
     for n, line in enumerate(lines):
         line, says = dialogs.taken(line, heard)
-        one = shelf.folk().understood(line, items, beings, own, haks, name if len(lines) == 1 else "", there, dialogs.taken(whole[n], heard)[0] if whole else None)
+        one = shelf.folk().understood(line, items, beings, own, haks, name if len(lines) == 1 else "", there, dialogs.taken(whole[n], heard)[0] if whole else None,
+                                      lambda alike: dialogs.whose(says, {code: speaks(code) for code in alike if code not in new}, own | talks))
         if not one.base and not one.ready and f"{one.code}.utc" not in own:
             raise ToolError(f"Two lines are about {one.title!r}. Put all that is about one person into one line. Nothing was made.")
         if says:
-            now = "" if one.base else str(there[one.code].get("Conversation", "")).lower()
+            now = "" if one.base else speaks(one.code)
             talk, files = dialogs.file_for(one.title, says, own | talks, now, has.count(now) > 1)
             talks |= files
             if files or talk != now:
@@ -2574,6 +2576,7 @@ def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
             one = one._replace(told=[*one.told, f"spoken to, in the conversation {talk}, it says {' Then: '.join(map(repr, says))}"])
         crowd.append(one)
         if one.base:  # somebody else in this call shall not get the same file name
+            new.add(one.code)
             there[one.code] = {"FirstName": creatures.text(one.title), "Comment": one.values["Comment"]}
     return crowd, there
 
@@ -2949,9 +2952,13 @@ def played(title, rows, wait=0):
     return said
 
 
-def stage_for(files=None, own=None):
+def stage_for(files=None, own=None, hak=""):
+    """hak: the one that something is made for. It counts, too, if this module doesn't have it yet, for what another one brought into it isn't made again"""
     shown = isinstance(session, rehearsal.OnStage)
-    return scenes.Stage(DATA / "stage", session.haks if shown else module_haks(), {**session.files, **(files or {})} if shown else files, own_files() if own is None else own)
+    haks = [*(session.haks if shown else module_haks())]
+    if hak and hak.lower() not in [one.lower() for one in haks] and (path := hakbox.hak_path(hak)).is_file() and hakbox.ours(path):
+        haks.insert(0, path.stem)
+    return scenes.Stage(DATA / "stage", haks, {**session.files, **(files or {})} if shown else files, own_files() if own is None else own)
 
 
 def called_so(name, values):
@@ -2981,6 +2988,17 @@ def gifted(gifts, haks):
     return said
 
 
+@contextlib.contextmanager
+def tables_seen(files):
+    """Meanwhile the tables among files count, though no hak has them yet: a new row of one is a number that somebody can get"""
+    before = terrain.over
+    terrain.over = before | {file: data for file, data in files.items() if file.endswith(".2da")}
+    try:
+        yield
+    finally:
+        terrain.over = before
+
+
 def seen_people(who, name, hak):
     """-> ([scenes.Piece], [what to say]) of people from sentences"""
     (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
@@ -2992,16 +3010,17 @@ def seen_people(who, name, hak):
         todo, made = [one for one in crowd if not one.ready], {name[:-4]: data for name, data in prints.items()}
         phrases, forged, _ = armed([phrase for one in todo for phrase in one.wears], hak, made, *([more] if more else []))
     plan.made, phrases = made, iter(phrases)
-    plan.people([(one.code, one.values, one.base, [next(phrases) for _ in one.wears]) for one in todo])
+    with tables_seen(more):
+        plan.people([(one.code, one.values, one.base, [next(phrases) for _ in one.wears]) for one in todo])
     there = plan.drv.check.files()
-    on, fields = stage_for(files, there), [load_gff(there[f"{one.code}.utc"])[0] for one in crowd]
+    on, fields = stage_for(files, there, hak), [load_gff(there[f"{one.code}.utc"])[0] for one in crowd]
     return [on.creature(entry, one.title) for one, entry in zip(crowd, fields)], [shelf.folk().told_of(one, entry, there, haks, "Shown:") for one, entry in zip(crowd, fields)] + [f"{one.title} {told}." for one, some in zip(crowd, given) for giver, gift in zip(shelf.GIVERS, some) if (told := giver.told(gift))] + plan.notes
 
 
 def seen_things(lines, name, hak, **more):
     """The same for what is made from a sentence"""
     files, blueprints, things, *_ = crafted(lines, name, hak, trying=True, **more)
-    on, own = stage_for(files, own_files() | blueprints), blueprints | files
+    on, own = stage_for(files, own_files() | blueprints, hak), blueprints | files
     shown_now = []
     for one in things:
         file = next((f"{one.code}.{ending}" for ending in ("uti", "utp") if f"{one.code}.{ending}" in own), f"{one.code}.uti")
@@ -3322,7 +3341,6 @@ LOOKS = THERE | {"guide", "color_chart", "list_tilesets", "describe_tileset", "d
                  "study_movements", "look_at_tags"}  # they change nothing and need no window. Libraries say it of theirs: looks=True
 wish = None         # the rehearsal.Rehearsal of what the user has not said yes to yet
 agreed_until = 0.0  # so long their yes counts for what else belongs to it
-their_yes = ""      # what they said to the wish that is being made now
 stopped = 0         # the number of a wish that stopped halfway: the user said yes to the rest of it, so that may be done in any way
 
 
@@ -3415,7 +3433,7 @@ def joined(one, name, given, sure=False, changes=False):
             return None
         lines = [line for part in said for line in part.split("\n") if line.strip()]
         shown = [line for part in said for line in rehearsal.as_shown(part).split("\n") if line.strip()]
-        if changes and not unseen and after == before and len(stage.files) == had:
+        if changes and not unseen and len(stage.files) == had and not any(before.get(file) != after.get(file) for file in before.keys() | after.keys() if not file.endswith(".itp")):  # the lists of the palettes follow by themselves
             return None, shown, before
         one.keeps([name, given], before, stage, [*LAST], unseen, lines)
         one.calls += [as_call(name, given, before, after, "\n".join(map(str, said)))] if may_be_step(name) else []
@@ -3445,7 +3463,7 @@ def only_looks(name, given, own):
 
 def first_in_any_case(name, given, own):
     """Whether this is shown first however little there is to see: it takes from the work of others, or goes through what the user has made"""
-    return name == "store" and given.get("do") == "take" or bool(own and callable(own.looks) and not own.looks(given))
+    return name == "store" and given.get("do") == "take" or name == "install_custom_content" and bool(given.get("into_module")) or bool(own and callable(own.looks) and not own.looks(given))
 
 
 def shown_first(name, given, do):
@@ -3491,6 +3509,8 @@ def as_step(given):
 
 def joins(one, name, given, sure=False, changes=False):
     """One more step of a wish -> (the Rehearsal with it, what joined says to it, whether all of it was played anew), or None: nobody has to see it. sure, changes: see joined"""
+    if name != "shape_terrain" and [name, given] in one.steps:  # small models call it once more to be sure, and then eight sailors sit there instead of four. A hill may well be raised twice
+        raise ToolError(f"That is step {one.steps.index([name, given]) + 1} of preview {one.number} already, so nothing was added. Go on with the next part. If one more of the same is wanted, say so in other words: how many, or where.")
     if again := one.has_area(given["name"]) if name == "new_area" else 0:  # it is wanted otherwise: what came after it is done once more
         steps, anew = [step if n != again else [name, given] for n, step in enumerate(one.steps, 1)], rehearsal.Rehearsal(one.number, one.module)
         return anew, replayed(anew, steps, again), True
@@ -3515,8 +3535,12 @@ def drafted(helper, name, given, do):
         raise ToolError(f"{name} isn't for helpers: it needs the toolset, or changes more than your task. Leave it out, and say at the end that it is still to be done.")
     one, own, front = open_wish(), library_tool(name), session.front_area() or ""
     steps, blank = [*one.steps] if one else [], rehearsal.Rehearsal(0, helper.module, front)
-    if name == "preview" and as_step(given).keys() - {"area"}:
-        raise ToolError("You only look with preview, at an area: preview(area=\"The Rusty Anchor > way in\"). What is new is shown by the tool that makes it.")
+    if name == "preview":  # a helper only looks, at its own area if it names none
+        if (more := {key: value for key, value in given.items() if value}).keys() - {"area", "number"}:  # a client sends wait=0 along
+            raise ToolError("You only look with preview, at an area: preview(area=\"The Rusty Anchor > way in\"). What is new is shown by the tool that makes it.")
+        whole = more.get("area") or next(iter(helper.areas), front)
+        given.clear()
+        given["area"] = whole
     always = first_in_any_case(name, given, own)
     if only_looks(name, given, own) or not (always or name in NEW | ALONG or own and (own.sees or own.tags)):
         with contextlib.nullcontext() if name == "preview" else on_stage(one or blank):
@@ -3728,7 +3752,7 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
     """Make exactly what preview showed, without sending it again, in the open module and its palette; a plan is built. area with x and y in meters, or next_to,
     also places it. number: of an earlier preview, else the last. Only after the user's yes, by the page's button or in the chat.
     user_said: their own words then, never yours."""
-    global calm, wish, agreed_until, stopped, their_yes
+    global calm, wish, agreed_until, stopped
     one = recipes.get(number)
     if not one:
         raise ToolError(f"There is no preview{f' {number}' if number else ''} of something new. Call preview first.")
@@ -3747,6 +3771,9 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
     number, steps, tried, n = one["number"], one["steps"], one.get("tried", 0), one.get("done", 0)
     their_yes = str(one.get("yes") or user_said).strip()
     recipes.agree(number, their_yes)
+    for step in steps[n:]:
+        if of_others([step]):
+            storage.agree(storage.rights_of(step[1]["what"]), their_yes)
     seen, wish, calm = (wish, None, True) if wish and wish.number == number else (None, wish, True)  # calm: it was looked at already
     try:
         while n < len(steps):
@@ -3784,7 +3811,7 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
                                             *([f"Step 1{f' to {n - 1}' if n > 2 else ''} is made already, in {where_it_is()}."] if n > 1 else []),
                                             f"make_it({number}) goes on with step {n}, and leaves it out if it fails again. Or do that step another way first, with its own tool: the user's yes counts for it."])) from err
     finally:
-        calm, their_yes = False, ""
+        calm = False
     stopped, agreed_until = 0, time.time() + rehearsal.PAUSE
     recipes.note(number, made=True)
     new = next((values["name"] for name, values in one["steps"] if name == "new_area"), "")
@@ -3854,8 +3881,10 @@ def model_for_blender(what: str):
 @tool
 def add_haks(haks: list[str], on_top: bool = False) -> str:
     """Add installed haks to the open module by name, the highest first, save, and check. They go below the ones it already
-    uses, or above them with on_top: the higher one wins if both have the same file. A tileset in one of them can then be used with new_area,
-    a blueprint with place. After you renewed a hak that the module has, and opened the module again, it brings new blueprints into the palette."""
+    uses, or above them with on_top: the higher one wins if both have the same file.
+
+    After you renewed a hak that the module has, and opened the module again, it brings new blueprints into the palette.
+    A tileset in one of them can then be used with new_area, a blueprint with place."""
     new = jobs().add_haks(haks, on_top)
     shown_now = jobs().show_blueprints(DATA / "import")
     return ((f"Added and saved: {', '.join(new)}" if new else "The module uses them already")
@@ -4100,10 +4129,10 @@ def save_note(text: str) -> str:
 
 
 # What the libraries' tools may use of the server, each described in docs/ENGINE.md
-LENT = (said_first, seen_first, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak)
+LENT = (said_first, seen_first, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak, open_wish, its_module, for_helpers)
 for lent in LENT:
     setattr(shelf.bench, lent.__name__, (lambda name: lambda *given, **more: globals()[name](*given, **more))(lent.__name__))  # what stands under that name when it is called
-shelf.bench.data, shelf.bench.open_now = DATA, lambda: session
+shelf.bench.data, shelf.bench.open_now, shelf.bench.server = DATA, lambda: session, lambda: mcp
 shelf.bench.next_preview = lambda: recipes.next()  # the number of the preview that is being made
 shelf.bench.trying = lambda: dry  # {file: bytes} to fill instead of writing anything, while something is only tried, else None
 for library in shelf.SHELF.values():
@@ -4120,7 +4149,8 @@ def make_room():
     """All libraries together get so much room in a talk, see toolroom.py"""
     theirs = {one.do.__name__: one.always for library in shelf.SHELF.values() for one in library.tools}
     known = {name: mcp._tool_manager.get_tool(name) for name in theirs}
-    for name, text in toolroom.fitted([*known.values()], {name for name, always in theirs.items() if always}).items():
+    topics = toolroom.named(topic for library in shelf.SHELF.values() for topic in library.guides)
+    for name, text in toolroom.fitted([*known.values()], {name for name, always in theirs.items() if always}, taken=topics).items():
         untold[name] = MORE.setdefault(name, f"# {name}\n{text}")
         known[name].meta["aurora"]["text"] = text  # for local agents
 

@@ -1,6 +1,7 @@
 """The workflow error harness: finds here what would turn GitHub's checks red, and explains what did.
 
-    check [COMMIT]  every check of the workflows on this computer, at the same time, as GitHub sees the project: only what is committed, and without the game. About a minute
+    check [COMMIT]  every check of the workflows on this computer, at the same time, as GitHub sees the project: only what is committed, and without the game.
+                    The tests that need the game, or look for it, run once more here with it: GitHub can't
     check --here    the same with the files as they lie here, also those that aren't committed yet
     check --all     also what looks at nothing that changed since a commit below this one was green here. Otherwise it is skipped, by the same list as on GitHub (what_changed.py)
     look [BRANCH]   every job of the newest commit there: what failed first, what that means, and what helps. Also for the link of a run or a job on GitHub
@@ -11,6 +12,7 @@
 It is one of the big tasks of limits.ini: it waits for its turn, and uses no more of the processor than that file says. Nothing goes to main unless every job was green, also the experimental one. Needs only Python and git. GITHUB_TOKEN, if it is set, is used for asking GitHub, and for nothing else."""
 import argparse
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -53,6 +55,8 @@ class Check(NamedTuple):
     command: list
     folder: Path
     jobs: tuple = ()  # those of checks.yml that do this on GitHub. It is skipped here when all of them are
+    again: tuple = ()  # what runs those of its tests with the game that were skipped without it
+    game: bool = False  # it needs the installed game and much of the computer. Two of these at the same time are enough
 
 
 @contextmanager
@@ -87,15 +91,16 @@ def checks(folder, base="origin/main"):
     python, out = [sys.executable, "-X", "utf8", "-W", "ignore"], []
     github = lambda system, file, *names: [*python, str(HERE / "as_github.py"), str(folder), system, file, *names]
     names = tests_in(folder, LONG)
-    for system, job in (("windows", "windows"), ("linux", "wine")):
-        out += [Check(f"{Path(LONG).stem} {n + 1}/{PARTS}{' as on Linux' if system == 'linux' else ''}", github(system, LONG, *names[n::PARTS]), folder, (job,)) for n in range(PARTS)]
-    out += [Check(file, github("windows", file), folder, what_changed.run_by(workflow(folder), file)) for file in test_files(folder) if file != LONG]
+    out += [Check(f"{Path(LONG).stem} {n + 1}/{PARTS}", github("windows", LONG, *names[n::PARTS]), folder, ("windows",), github("here", LONG)) for n in range(PARTS)]
+    out += [Check(f"{Path(LONG).stem} {n + 1}/{PARTS} as on Linux", github("linux", LONG, *names[n::PARTS]), folder, ("wine",)) for n in range(PARTS)]
+    out += [Check(file, github("windows", file), folder, what_changed.run_by(workflow(folder), file), github("here", file)) for file in test_files(folder) if file != LONG]
     out += [Check("compile", [*python, "-m", "compileall", "-q", "-f", *(re.search(r"compileall -q (.+)", workflow(folder)) or ["", "."])[1].split()], folder, ("windows",)),
             Check("docs and wiki", [*python, "docs/make_wiki.py", "--check"], folder, ("docs",)), Check("cards", [*python, "docs/make_cards.py", "--check"], folder, ("docs",)),
+            Check("engine and libraries", [*python, "workflow_harness/engine_rule.py", "check", "--base", base], folder, ("rule",)),
             Check("patch notes", [*python, "patchnotes/notes.py", "check", "--base", base], folder, ("notes",)),
             Check("old tests stay", [*python, "workflow_harness/tests_stay.py", "check", "--base", base], folder, ("notes",)),
             Check("nothing secret", [*python, "workflow_harness/leaks.py", "check", "--base", base], folder, ("secrets",)),
-            *(Check(f"kept results that need the game {n}/2", [*python, "aurora_mcp/kept.py", "check", "--with-game", "--part", f"{n}/2"], folder, ("windows",)) for n in (1, 2))]  # GitHub has none
+            *(Check(f"kept results that need the game {n}/2", [*python, "aurora_mcp/kept.py", "check", "--with-game", "--part", f"{n}/2"], folder, ("windows",), game=True) for n in (1, 2))]  # GitHub has none
     if (electron := ROOT / "window/electron/program/electron.exe").is_file():
         out.append(Check("the window as a program", [*python, "window/test_window.py", "--electron", str(electron)], folder, ("frame",)))
     if bash := shutil.which("bash"):
@@ -136,13 +141,13 @@ def left_out(folder):
 
 def run_all(every, most, say=print):
     """[(check, what it said)] of those that failed. The long ones first, a few at the same time"""
-    waiting, running, bad = sorted(every, key=lambda one: not one.name.startswith(("test_harness", "kept results"))), {}, []
+    waiting, running, bad, number = sorted(every, key=lambda one: not one.name.startswith(("test_harness", "kept results"))), {}, [], itertools.count()
     env = {**turns.inside(), "AURORA_PREVIEW": "address", "PYTHONDONTWRITEBYTECODE": "1"}
     with tempfile.TemporaryDirectory(prefix="harness_", ignore_cleanup_errors=True) as notes:
         while waiting or running:
-            while waiting and len(running) < most:
-                one = waiting.pop(0)
-                path = Path(notes) / f"{len(waiting)}.txt"
+            while len(running) < most and (one := next((one for one in waiting if not one.game or sum(other.game for other, *_ in running.values()) < 2), None)):
+                waiting.remove(one)
+                path = Path(notes) / f"{next(number)}.txt"
                 with path.open("wb") as file:
                     running[path] = one, subprocess.Popen(one.command, cwd=one.folder, stdout=file, stderr=file, stdin=subprocess.DEVNULL, creationflags=NO_WINDOW, env=env), time.time()
             time.sleep(0.1)
@@ -158,7 +163,13 @@ def run_all(every, most, say=print):
                 if process.returncode:
                     bad.append((one, text))
                 say(f"  {'RED  ' if process.returncode else 'green'} {time.time() - began:3.0f} s  {one.name}")
-                for line in re.findall(r"^left out: .+ isn't here.*", text, re.M):
+                left = re.findall(r"^left out: .+ isn't here.*", text, re.M)
+                if need := one.again and re.search(r"^needs the game: (.+)", text, re.M):
+                    if os.environ.get("NWN_ROOT"):  # find_game.py says so
+                        waiting.insert(0, Check(f"{one.name}, what needs the game", [*one.again, *need[1].split()], one.folder, one.jobs, game=True))
+                    else:
+                        left.append(f"left out: {len(need[1].split())} tests need the installed game, and it isn't here")
+                for line in left:
                     say(f"               {line}")
     return bad
 
@@ -213,6 +224,8 @@ def check_now(here, most, base, say, commit, all_of_it):
         choice, since = choice_here(folder, commit, here)
         every, missing = checks(folder, base), left_out(folder)
         some = [one for one in every if all_of_it or not one.jobs or {*one.jobs} & {*choice.run}]
+        if all_of_it and os.environ.get("NWN_ROOT"):  # then each test runs with the game, too, whether it asked for it or not
+            some = [one._replace(again=()) for one in some] + [Check(f"{one.name}, with the game", [*one.again, *one.command[len(one.again):]], one.folder, one.jobs, game=True) for one in some if one.again]
         if len(some) < len(every):
             say(f"Skipped, nothing of it changed: {', '.join(name for name in choice.skip)} ({len(every) - len(some)} of {len(every)} checks). Compared with {since}. check --all looks at them, too")
         bad = run_all(some, most, say)

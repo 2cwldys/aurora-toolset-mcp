@@ -34,6 +34,9 @@ runtime\python.exe aurora_mcp\shelf.py new lanterns      makes one that works at
 runtime\python.exe aurora_mcp\shelf.py check lanterns    says in plain words what it still lacks
 ```
 
+GitHub asks the same in a check of its own, **Engine and libraries,** for each push and each pull request. What is wrong stands at the file, with what to do. The page of the run also says which of your files
+belong to the engine and which to a library. Both in one pull request, or a new file among those of the engine, is a hint and never red: maybe it is right there.
+
 | In the folder | What it is |
 |---|---|
 | `library.py` | What it brings: name, version, what it is for, the words that call for it, its tools, what it asks the user before it goes online, and where scripts can be searched |
@@ -95,6 +98,13 @@ It only hints at what it found, since GitHub's logs are public. Is something mea
 GitHub runs them too, on each push (`.github\workflows`): setup, compiling and tests on Windows, the docs, the shell scripts, package checksums and the secret scan on Linux, the tests under Wine, and CodeQL.
 There is no game there, only what is committed, and under Wine the names and programs of Linux.
 
+**Some tests need the installed game,** and are skipped without it. Others only look for it and do something else then, as for everybody who uses the tool. GitHub can't run them like that, so the harness
+does, before a push: with the game that is here, and with an empty folder instead of your own. If one is skipped even so, nobody ever runs it, and that is red. Say `game` in the reason of a test that needs
+it: `self.skipTest("needs the installed game")`.
+
+**The page of a run begins with the answers:** does it keep the rule? Below them stands what each job has to say. The last job, "In short", writes that page (`run_page.py`), for GitHub shows what the jobs
+write in the order in which they end. Does yours have something to say? Then it hands it over (`run_page.hand_over`), and "In short" waits for it.
+
 **A job of which nothing changed is skipped,** there and here. The first one, "What changed", compares with the newest commit below that was green as a whole, which for a pull request is mostly the tip of the branch
 it goes to. So what was green on `try/next` isn't tested once more on `main`. What was red or was stopped counts for nothing: whatever it looked at is looked at again. The secret scan and the patch notes always run.
 When in doubt everything does: after a change of the workflows, for a file that no job names, if there is nothing to compare with, or if you start a run once more.
@@ -106,7 +116,7 @@ with every file that the tests open. `runtime\python.exe workflow_harness\what_c
 
 | `runtime\python.exe workflow_harness\harness.py ...` | What it does |
 |---|---|
-| `check` | Every check of which something changed, at the same time, as GitHub sees the last commit: without the game, and once more with the names of Linux. `check --here` takes along what isn't committed yet, and `check --all` skips nothing |
+| `check` | Every check of which something changed, at the same time, as GitHub sees the last commit: without the game, and once more with the names of Linux. Then what needs the game, or only looked for it, with the one of this computer. `check --here` takes along what isn't committed yet, and `check --all` skips nothing |
 | `look` | Every job of `main`, or of the branch or the link to GitHub that you name: what failed first, what that means, and what helps |
 | `try` | `check`, then a push to `try/next`, and it waits for every job there |
 | `ship` | `try`, then the same commit goes to `main`. Nothing gets there unless every job was green, also the experimental one for Linux, which doesn't turn the run red by itself |
@@ -151,16 +161,15 @@ What the MCP makes or changes gets one short line in its comment, such as `Auror
 - **What has none, too:** changes made in the toolset's own windows, such as a field that is set by hand or by `set_field`, a module of the user as a whole, pictures, sounds and tables.
 - **Nothing private goes in,** and `version line: off` in `settings.txt` switches it off. `inspect_module("chest.utp")` shows it.
 
-## Planned: a local helper for Claude
-Not built yet. Claude can hand small work to the local model while it does the larger part itself. This is what it has to keep to:
+## A local helper for Claude
+Claude gives small jobs to the local model while it does the larger part itself: the library `helper`, on the engine's `drafts.py`. [Context](CONTEXT.md) says how all of it works together. What has to stay so when you change it:
 
 - **Only when asked for.** It is off until the user switches it on, like fast mode.
-- **One server holds the toolset.** The helper's calls go through the server that Claude uses, not through a second one with a toolset of its own. So there is one working copy, one backup and one memory of what was seen.
-- **Windows go by turns.** A turn is a whole job, such as one person or one script, and ends with its windows closed. Claude goes first. A question of the toolset belongs to the job that caused it. The panic key stops both.
-- **What needs no window runs side by side:** conversations, names, descriptions, looking things up, plans, checks of saved files. Time is won there, since the toolset does one thing at a time.
-- **A task names its goal, what it may change, and what counts as done.** Two tasks never change the same thing. The answer is short, and Claude checks it before it counts.
-- **Never beside a running game,** and the model waits while Blender or the upscaler needs the graphics card.
-- **Measured before it is called quicker:** the same request with and without the helper, in seconds and tokens.
+- **One server holds the toolset.** The helper's calls go through the server that Claude uses. So there is one working copy, one backup and one memory of what was seen.
+- **It has no windows.** All it makes is a draft on the stage, which costs no turn with the toolset. Claude's calls go first, and the panic key stops both.
+- **A task names its goal and the area that it may change.** Two never change the same one. The answer is short, its facts come from the program and not from the model, and Claude looks before it counts.
+- **Never beside a running game,** and never two models in the graphics card.
+- Not there yet: it doesn't wait while Blender or the upscaler needs the graphics card.
 
 ## A new pitfall
 Each one that somebody falls into is worth more than the hour it cost. In the same update it goes to where the agent learns from it:

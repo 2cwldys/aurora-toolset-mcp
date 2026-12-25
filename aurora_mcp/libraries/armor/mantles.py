@@ -163,6 +163,7 @@ def cloak(order, code, title, tools, taken=()):
         files[f"{body}_cloak_{number:03}.mdl"] = capes.as_model(body, number, whole, sheet)
         if body == "pmh0":
             seen = whole.moved(modelbox.FACING, modelbox.FACING)
+    files = modelbox.with_own_bodies(files, tools.table)
     files[f"{sheet}.plt"] = modelbox.plt(seen.material.picture.convert("L"), seen.material.numbers)
     files[f"icloak_m_{number:03}.plt"] = modelbox.color_icon(seen, seen.material.numbers, (64, 96), (180, 6))
     shown = [*modelbox.figure(), modelbox.in_colors(seen, seen.material.numbers, dyes)]

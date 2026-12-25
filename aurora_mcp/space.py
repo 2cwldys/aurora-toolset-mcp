@@ -231,11 +231,12 @@ class Room:
     @staticmethod
     def distances(cells):
         """{cell: meters to the nearest spot where the floor ends}"""
-        out, ways = {}, ((-1, 0, 1), (0, -1, 1), (-1, -1, 1.414), (1, -1, 1.414))
-        for sign, order in ((1, sorted(cells, key=lambda c: (c[1], c[0]))), (-1, sorted(cells, key=lambda c: (-c[1], -c[0])))):
-            for x, y in order:
-                near = min(out.get((x + sign * dx, y + sign * dy), 0 if (x + sign * dx, y + sign * dy) not in cells else 999) + far for dx, dy, far in ways)
-                out[x, y] = min(out.get((x, y), 999), near)
+        order, out = sorted(cells, key=lambda c: (c[1], c[0])), {}
+        known = out.get
+        for x, y in order:  # from one corner to the other: those before it are known, and what isn't is beyond the floor
+            out[x, y] = min(known((x - 1, y), 0) + 1, known((x, y - 1), 0) + 1, known((x - 1, y - 1), 0) + 1.414, known((x + 1, y - 1), 0) + 1.414)
+        for x, y in reversed(order):  # and back
+            out[x, y] = min(out[x, y], known((x + 1, y), 0) + 1, known((x, y + 1), 0) + 1, known((x + 1, y + 1), 0) + 1.414, known((x - 1, y + 1), 0) + 1.414)
         return {cell: (far - 0.5) * STEP for cell, far in out.items()}
 
     @staticmethod

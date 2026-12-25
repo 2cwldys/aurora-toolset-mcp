@@ -1,0 +1,245 @@
+# A king on his throne in a hall that is furnished for him, with a goblet of his own before him: rooms, people, their things and what they do, all in one wish
+world: test_smallgame.world
+call: new_area(name="Royal Hall", tileset="tkeep", width=8, height=8, rooms="a royal dining hall for a king")
+call: make_person(who="King Aldric: an old king with a white beard in a crimson robe, sits on the throne", area="Royal Hall")
+call: make_thing(what="a golden goblet with a red gem", name="Goblet of Aldric", area="Royal Hall", next_to="King Aldric")
+also: shown first, and made after a yes
+shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, things shelf.MAKERS
+accepted: after update 201, 2026-12-25, 98fb23d0: the first one
+---
+said 1
+  - Made and saved: royalhall (Royal Hall), Keep, 8 x 8 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 45, y 5, to 2
+  - 2: Dining hall, about 3 x 3 tiles, middle at x 15, y 15, to 1
+  - Exit 1 at tile (4, 0), turned 3x
+  - Doors: in 1 doorways
+  - Room 2 is furnished as a dining hall, royal: 1 great banner, 10 banners, 2 fireplaces, 1 rug, 5 long tables, 1 throne, 2 chairs, 16 benches, 2 runners, 6 standing lights, 8 statues, 4 plants, 4 sideboards, 12 torches. Spots: throne 7.6, 15; fireplace 15, 25.2 and 15, 4.8; open floor 15 x 4 m around 17.2, 15
+  - Every room can be reached on foot.
+  - Players begin in Royal Hall at 45.0, 5.0, looking east
+  - 1 door in Royal Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (41.0, 5.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'King Aldric', blueprint king_aldric: Human man, Commoner 1, True Neutral. Chosen or said: head 18; skin fair; hair white; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Crimson Conjurer's Robe.
+  - In royalhall and saved, nothing more to do:
+  - King Aldric: sit on the throne, (7.6, 15.0)
+  - new item crimson (Crimson Conjurer's Robe): Leather 1 and 2, Cloth 1 and 2: 97 (dark brown)
+said 3
+  - Placed in royalhall and saved, nothing more to do: OK: placeable Goblet of Aldric at (8.16, 15.24) m.
+  - Goblet of Aldric stands on the long table before King Aldric
+  - Made 'Goblet of Aldric', blueprint goblet_aldric, scenery, 0.12 x 0.12 x 0.22 m. Goblet, 0.12 x 0.12 x 0.22 m, of gold, with red gem. Size 0.12 x 0.12 x 0.22 m (wide, deep, tall), 392 triangles. People walk through it: it has no walk map. placeables.2da row 209, blueprint goblet_aldric, static.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - To change it: make_thing again with name='Goblet of Aldric'. To go on by hand in Blender: HOME/data/for_blender/things/goblet_aldric.glb, then make_placeable.
+  picture: 990 x 346
+    | #5b5039 #46433f #46443f #7d683e
+    | #6e5d3b #504b41 #48453f #7a653c
+    | #3d3942 #393944 #373944 #3d3841
+    | #44313a #3b343e #39333e #3f303a
+module
+  au_barred.nss and its like: 3 files, as in libraries/life/scripts
+    each: barred, life, talk
+  crimson.uti: ArmorPart_Robe 3, BaseItem 2, Cloth1Color 97, Cloth2Color 97, Leather1Color 97, Leather2Color 97, LocalizedName "Crimson Conjurer's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  king_aldric.utc
+    fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "King Aldric", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 16, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: crimson
+    FeatList: 0
+    SkillList
+  module.ifo: Mod_Entry_Area royalhall, Mod_Entry_Dir_X 1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 45.00, Mod_Entry_Y 5.00
+    Mod_HakList: my_things
+  royalhall.are: "Royal Hall", tileset tkeep, 8 x 8 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 4 0, turned 3
+    tiles, north on top: number/turns^height
+      | 0/3 0/3 0/0 0/2 0/0 0/3 0/3 0/2
+      | 0/2 0/0 0/3 0/2 0/1 0/1 0/3 0/3
+      | 0/0 0/0 0/1 0/0 0/1 0/2 0/2 0/1
+      | 0/0 0/0 0/0 0/2 0/0 0/1 0/0 0/0
+      | 0/2 0/0 0/3 0/3 0/3 0/0 0/1 0/1
+      | 6/1 14/0 6/0 0/0 0/3 0/2 0/1 0/2
+      | 14/1 33/0 15/3 3/1 3/3 2/2 0/2 0/3
+      | 6/2 14/2 6/3 0/1 39/3 2/1 0/2 0/3
+    lights: a is 4 14 3 3
+  royalhall.git
+    creature king_aldric: at 6.7 15.0, 270°, ScriptDialogue au_talk, ScriptHeartbeat au_life
+      VarTable: AU_AT au_seat_1, AU_DO sit, AU_EVERY 30, AU_SAYS 4, AU_SAY_1 "Drink, my friends! Tonight nobody speaks of war.", AU_SAY_2 "Tell me, how does the harvest look?", AU_SAY_3 "The roads must be safe before winter.", AU_SAY_4 "I have heard worse counsel from better men."
+    door nw_door_normal: at 41.0 5.0, 270°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable goblet_aldric: at 8.2 15.2, 0.7 up, 0°
+    placeable plc_cabinet: at 13.8 5.4, 180°
+    placeable plc_cabinet: at 13.8 24.5, 0°
+    placeable plc_candelabra: at 8.4 11.8, 0°
+    placeable plc_candelabra: at 8.4 18.2, 0°
+    placeable plc_candelabra: at 11.4 12.7, 0°
+    placeable plc_candelabra: at 11.4 17.3, 0°
+    placeable plc_candelabra: at 22.7 12.7, 0°
+    placeable plc_candelabra: at 22.7 17.3, 0°
+    placeable plc_chair: at 7.6 13.8, 90°
+    placeable plc_chair: at 7.6 16.2, 90°
+    placeable plc_chstdrwrs: at 18.8 5.5, 180°
+    placeable plc_chstdrwrs: at 18.8 24.5, 0°
+    placeable plc_thronegood: at 7.6 15.0, 90°, OnUsed x2_plc_used_sit, Tag au_seat_1, Useable 1
+    placeable tm_pl_candle06: at 8.6 13.3, 0.7 up, 12°
+    placeable tm_pl_candle06: at 8.6 16.7, 0.7 up, 164°
+    placeable tm_pl_candle06: at 13.3 10.7, 0.7 up, 265°
+    placeable tm_pl_candle06: at 13.3 19.3, 0.7 up, 21°
+    placeable tm_pl_candle06: at 16.7 10.7, 0.7 up, 256°
+    placeable tm_pl_candle06: at 16.7 19.3, 0.7 up, 94°
+    placeable tm_pl_candle06: at 17.5 10.7, 0.7 up, 231°
+    placeable tm_pl_candle06: at 17.5 19.3, 0.7 up, 316°
+    placeable tm_pl_candle06: at 20.9 10.7, 0.7 up, 149°
+    placeable tm_pl_candle06: at 20.9 19.3, 0.7 up, 281°
+    placeable tm_pl_fireplace1: at 15.0 4.8, 180°, 0.62 times as large
+    placeable tm_pl_fireplace1: at 15.0 25.2, 0°, 0.62 times as large
+    placeable tm_pl_gbltgoldfl: at 8.4 14.1, 0.7 up, 178°
+    placeable tm_pl_gbltgoldfl: at 8.4 16.5, 0.7 up, 7°
+    placeable tm_pl_gbltgoldfl: at 14.2 10.5, 0.7 up, 29°
+    placeable tm_pl_gbltgoldfl: at 14.2 10.9, 0.7 up, 178°
+    placeable tm_pl_gbltgoldfl: at 14.2 19.1, 0.7 up, 251°
+    placeable tm_pl_gbltgoldfl: at 14.2 19.5, 0.7 up, 299°
+    placeable tm_pl_gbltgoldfl: at 16.3 10.5, 0.7 up, 188°
+    placeable tm_pl_gbltgoldfl: at 16.3 10.9, 0.7 up, 13°
+    placeable tm_pl_gbltgoldfl: at 16.3 19.1, 0.7 up, 20°
+    placeable tm_pl_gbltgoldfl: at 16.3 19.5, 0.7 up, 355°
+    placeable tm_pl_gbltgoldfl: at 18.4 10.5, 0.7 up, 98°
+    placeable tm_pl_gbltgoldfl: at 18.4 10.9, 0.7 up, 260°
+    placeable tm_pl_gbltgoldfl: at 18.4 19.1, 0.7 up, 62°
+    placeable tm_pl_gbltgoldfl: at 18.4 19.5, 0.7 up, 322°
+    placeable tm_pl_gbltgoldfl: at 20.4 10.5, 0.7 up, 225°
+    placeable tm_pl_gbltgoldfl: at 20.4 10.9, 0.7 up, 26°
+    placeable tm_pl_gbltgoldfl: at 20.4 19.1, 0.7 up, 287°
+    placeable tm_pl_gbltgoldfl: at 20.4 19.5, 0.7 up, 101°
+    placeable tm_pl_gbltjewlfl: at 8.4 15.3, 0.7 up, 299°
+    placeable tm_pl_gbltjewlfl: at 13.2 10.5, 0.7 up, 288°
+    placeable tm_pl_gbltjewlfl: at 13.2 10.9, 0.7 up, 42°
+    placeable tm_pl_gbltjewlfl: at 13.2 19.1, 0.7 up, 194°
+    placeable tm_pl_gbltjewlfl: at 13.2 19.5, 0.7 up, 356°
+    placeable tm_pl_gbltjewlfl: at 15.3 10.5, 0.7 up, 51°
+    placeable tm_pl_gbltjewlfl: at 15.3 10.9, 0.7 up, 193°
+    placeable tm_pl_gbltjewlfl: at 15.3 19.1, 0.7 up, 18°
+    placeable tm_pl_gbltjewlfl: at 15.3 19.5, 0.7 up, 186°
+    placeable tm_pl_gbltjewlfl: at 17.4 10.5, 0.7 up, 69°
+    placeable tm_pl_gbltjewlfl: at 17.4 10.9, 0.7 up, 216°
+    placeable tm_pl_gbltjewlfl: at 17.4 19.1, 0.7 up, 309°
+    placeable tm_pl_gbltjewlfl: at 17.4 19.5, 0.7 up, 49°
+    placeable tm_pl_gbltjewlfl: at 19.5 10.5, 0.7 up, 90°
+    placeable tm_pl_gbltjewlfl: at 19.5 10.9, 0.7 up, 58°
+    placeable tm_pl_gbltjewlfl: at 19.5 19.1, 0.7 up, 357°
+    placeable tm_pl_gbltjewlfl: at 19.5 19.5, 0.7 up, 314°
+    placeable tm_pl_platesteak: at 8.3 15.0, 0.7 up, 175°
+    placeable tm_pl_platesteak: at 13.5 11.0, 0.7 up, 356°
+    placeable tm_pl_platesteak: at 13.5 19.6, 0.7 up, 220°
+    placeable tm_pl_platesteak: at 15.6 10.4, 0.7 up, 28°
+    placeable tm_pl_platesteak: at 15.6 19.0, 0.7 up, 78°
+    placeable tm_pl_platesteak: at 16.5 11.0, 0.7 up, 205°
+    placeable tm_pl_platesteak: at 16.5 19.6, 0.7 up, 273°
+    placeable tm_pl_platesteak: at 17.7 11.0, 0.7 up, 21°
+    placeable tm_pl_platesteak: at 17.7 19.6, 0.7 up, 303°
+    placeable tm_pl_platesteak: at 19.7 10.4, 0.7 up, 2°
+    placeable tm_pl_platesteak: at 19.7 19.0, 0.7 up, 91°
+    placeable tm_pl_platesteak: at 20.7 11.0, 0.7 up, 17°
+    placeable tm_pl_platesteak: at 20.7 19.6, 0.7 up, 327°
+    placeable tm_pl_platestew: at 8.3 13.8, 0.7 up, 220°
+    placeable tm_pl_platestew: at 13.5 10.4, 0.7 up, 355°
+    placeable tm_pl_platestew: at 14.5 11.0, 0.7 up, 211°
+    placeable tm_pl_platestew: at 13.5 19.0, 0.7 up, 121°
+    placeable tm_pl_platestew: at 14.5 19.6, 0.7 up, 260°
+    placeable tm_pl_platestew: at 16.5 10.4, 0.7 up, 85°
+    placeable tm_pl_platestew: at 16.5 19.0, 0.7 up, 120°
+    placeable tm_pl_platestew: at 17.7 10.4, 0.7 up, 85°
+    placeable tm_pl_platestew: at 17.7 19.0, 0.7 up, 35°
+    placeable tm_pl_platestew: at 18.6 11.0, 0.7 up, 126°
+    placeable tm_pl_platestew: at 18.6 19.6, 0.7 up, 80°
+    placeable tm_pl_platestew: at 20.7 10.4, 0.7 up, 154°
+    placeable tm_pl_platestew: at 20.7 19.0, 0.7 up, 313°
+    placeable tm_pl_tablelong: at 8.6 15.0, 90°, 0.80 times as large
+    placeable tm_pl_tablelong: at 15.0 10.7, 180°, 0.80 times as large
+    placeable tm_pl_tablelong: at 15.0 19.3, 180°, 0.80 times as large
+    placeable tm_pl_tablelong: at 19.2 10.7, 180°, 0.80 times as large
+    placeable tm_pl_tablelong: at 19.2 19.3, 180°, 0.80 times as large
+    placeable tm_pl_vasefrnblu: at 5.4 5.3, 0°, 0.55 times as large
+    placeable tm_pl_vasefrnblu: at 5.4 24.7, 0°, 0.55 times as large
+    placeable tm_pl_vasefrnblu: at 24.6 5.3, 0°, 0.55 times as large
+    placeable tm_pl_vasefrnblu: at 24.6 24.7, 0°, 0.55 times as large
+    placeable tm_pl_vasefwrblu: at 8.6 14.4, 0.7 up, 234°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 8.6 15.6, 0.7 up, 168°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 14.5 10.7, 0.7 up, 335°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 14.5 19.3, 0.7 up, 339°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 15.6 10.7, 0.7 up, 284°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 15.6 19.3, 0.7 up, 287°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 18.6 10.7, 0.7 up, 67°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 18.6 19.3, 0.7 up, 346°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 19.7 10.7, 0.7 up, 264°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 19.7 19.3, 0.7 up, 74°, 0.45 times as large
+    placeable x0_plate: at 8.3 16.2, 0.7 up, 198°
+    placeable x0_plate: at 14.5 10.4, 0.7 up, 353°
+    placeable x0_plate: at 14.5 19.0, 0.7 up, 5°
+    placeable x0_plate: at 15.6 11.0, 0.7 up, 243°
+    placeable x0_plate: at 15.6 19.6, 0.7 up, 344°
+    placeable x0_plate: at 18.6 10.4, 0.7 up, 183°
+    placeable x0_plate: at 18.6 19.0, 0.7 up, 241°
+    placeable x0_plate: at 19.7 11.0, 0.7 up, 11°
+    placeable x0_plate: at 19.7 19.6, 0.7 up, 353°
+    placeable x0_rugoriental: at 8.6 15.0, 90°
+    placeable x0_rugoriental2: at 16.2 15.0, 90°
+    placeable x0_rugoriental2: at 21.8 15.0, 90°
+    placeable x3_plc_bench003: at 14.0 9.6, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 14.0 11.8, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 14.0 18.2, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 14.0 20.4, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 16.1 9.6, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 16.1 11.8, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 16.1 18.2, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 16.1 20.4, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 18.1 9.6, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 18.1 11.8, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 18.1 18.2, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 18.1 20.4, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 20.2 9.6, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 20.2 11.8, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 20.2 18.2, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 20.2 20.4, 0°, 0.80 times as large
+    placeable x3_plc_statuec: at 5.6 12.5, 90°
+    placeable x3_plc_statuec: at 5.6 17.0, 90°
+    placeable x3_plc_statuec: at 11.2 5.6, 180°
+    placeable x3_plc_statuec: at 11.2 24.4, 0°
+    placeable x3_plc_statuec: at 16.2 5.6, 180°
+    placeable x3_plc_statuec: at 16.2 24.4, 0°
+    placeable x3_plc_statuec: at 24.4 9.5, 270°
+    placeable x3_plc_statuec: at 24.4 20.5, 270°
+    placeable x3_plc_torch003: at 5.4 11.2, 90°
+    placeable x3_plc_torch003: at 5.4 18.2, 90°
+    placeable x3_plc_torch003: at 9.0 5.4, 180°
+    placeable x3_plc_torch003: at 9.0 24.6, 0°
+    placeable x3_plc_torch003: at 14.0 5.4, 180°
+    placeable x3_plc_torch003: at 14.0 24.6, 0°
+    placeable x3_plc_torch003: at 18.5 5.4, 180°
+    placeable x3_plc_torch003: at 18.5 24.6, 0°
+    placeable x3_plc_torch003: at 23.5 5.4, 180°
+    placeable x3_plc_torch003: at 24.6 10.8, 270°
+    placeable x3_plc_torch003: at 24.6 21.8, 270°
+    placeable x3_plc_torch003: at 27.5 14.4, 180°
+    placeable x3_plc_wbanner2: at 5.4 15.0, 90°
+    placeable x3_plc_wbanner3: at 5.4 13.5, 90°
+    placeable x3_plc_wbanner3: at 5.4 16.0, 90°
+    placeable x3_plc_wbanner3: at 10.0 5.4, 180°
+    placeable x3_plc_wbanner3: at 10.0 24.6, 0°
+    placeable x3_plc_wbanner3: at 15.0 5.4, 180°
+    placeable x3_plc_wbanner3: at 15.0 24.6, 0°
+    placeable x3_plc_wbanner3: at 19.5 5.4, 180°
+    placeable x3_plc_wbanner3: at 19.5 24.6, 0°
+    placeable x3_plc_wbanner3: at 24.5 5.4, 180°
+    placeable x3_plc_wbanner3: at 27.5 15.6, 0°
+hak my_things
+  goblet_aldric.dds: 256 x 256
+    | #554216 #4b3a13 #534115 #8e2620
+    | #be9033 #af862f #b48a31 #982e23
+    | #c68b34 #bf8532 #c68a35 #9a2e23
+    | #8c221b #8b221b #90231e #942421
+  goblet_aldric.mdl: 392 triangles, 0.12 x 0.12 x 0.22 m
+    pictures: goblet_aldric 392 triangles
+  goblet_aldric.pwk: 0 triangles
+  goblet_aldric.utp: Appearance 209, CurrentHP 15, Faction 1, HP 15, Hardness 5, LocName "Goblet of Aldric", Static 1
+  placeables.2da: 210 rows
+    row 209, new: Label "Goblet of Aldric", ModelName goblet_aldric

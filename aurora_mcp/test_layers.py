@@ -1,9 +1,13 @@
-"""An engine first, with libraries on top: the engine never imports what knows how to make things. See "Engine and libraries" in docs/DEVELOPING.md"""
+"""An engine first, with libraries on top: the engine never imports what knows how to make things. See "Engine and libraries" in docs/DEVELOPING.md.
+The rule itself stands in shelving.py: `shelf.py check` and the check of a pull request ask the same"""
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import shelf
-from shelving import check, imported, twice, unknown
+import shelving
+from shelving import imported, twice, unknown
 
 HERE = Path(__file__).resolve().parent
 shelf.load()
@@ -14,11 +18,22 @@ STILL = {}
 
 
 class Layers(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.wrong = shelving.every()
+
     def setUp(self):
         self.files = {path.stem: path for path in HERE.glob("*.py") if not path.stem.startswith("test_")}
         self.library = {file: name for name, files in LIBRARIES.items() for file in files.split()}
         self.folders = {path.parent.name: path.parent for path in sorted(HERE.glob("libraries/*/library.py"))}
         self.library.update({path.stem: name for name, folder in self.folders.items() for path in folder.glob("*.py")})
+
+    def engine_with(self, source):
+        """What is said about an engine with this file, and with a test that is none of its business"""
+        with tempfile.TemporaryDirectory() as folder:
+            for name, text in (("lamps.py", source), ("test_lamps.py", "wicks\n")):
+                Path(folder, name).write_text(text, "utf-8")
+            return shelving.engine(Path(folder))
 
     def test_every_file_of_a_library_is_there_once(self):
         named = [file for files in LIBRARIES.values() for file in files.split()]
@@ -37,19 +52,25 @@ class Layers(unittest.TestCase):
         self.assertEqual({*shelf.SHELF}, {*self.folders})
         names = [path.stem for folder in self.folders.values() for path in folder.glob("*.py") if path.stem != "library"] + [*self.files]
         self.assertEqual(sorted({name for name in names if names.count(name) > 1}), [], "Files are imported by their name, so each name is there once")
-        for name in self.folders:
-            self.assertEqual(check(name), [], f"{name}: see docs/ENGINE.md")
+        self.assertEqual({*self.wrong}, {"", *self.folders})
+        for name, wrong in self.wrong.items():
+            self.assertEqual(wrong, [], f"{name or 'The engine'}: see docs/ENGINE.md")
+
+    def test_a_name_that_is_taken_says_whose_it_is(self):
+        """The library that can't be opened may be an old one, because a new one took its name first"""
+        with mock.patch.dict(shelf.BROKEN, lamps="ValueError: these are there already: file armory, file jobs"):
+            self.assertEqual(shelving.why_closed("lamps"), "it takes names that are there already: file armory of the library armor, file jobs of the engine. Each name is there only once: call the new one differently")
 
     def test_every_name_comes_from_somewhere(self):
         """A file that was moved forgets an import easily, and only the one sentence that needs it would show that"""
         self.assertEqual(unknown("import a\nb = a.c\ndef f(x):\n    global g\n    g = x\n    return [y for y in b if y] + d\n"), ["d"])
-        for file, path in [*self.files.items(), *((path.stem, path) for folder in self.folders.values() for path in folder.glob("*.py"))]:
-            self.assertEqual(unknown(path.read_text("utf-8")), [], f"{file} uses names that nothing gives it")
+        self.assertEqual(self.engine_with("def lit():\n    return oil\n"), ["lamps.py uses oil, and nothing gives it that name: is an import missing?"])
 
     def test_no_name_at_the_top_of_a_file_is_given_twice(self):
         """The second one would replace the first without a word, for everybody who uses it"""
-        for file, path in [*self.files.items(), *((path.stem, path) for folder in self.folders.values() for path in folder.glob("*.py"))]:
-            self.assertEqual(twice(path.read_text("utf-8")), [], file)
+        self.assertEqual(twice("def lit(): pass\nOIL = 1\nOIL = more(OIL)\ndef lit(): pass\n"), ["lit"])
+        self.assertEqual(self.engine_with("def lit(): pass\nlit = 1\n"), ["lamps.py gives the name lit twice, and only the last one counts: call one of them differently"])
+        self.assertIn("lamps.py can't be read", self.engine_with("def lit(:\n")[0])
 
     def test_imports_are_found_wherever_they_stand(self):
         self.assertEqual(sorted(imported("import a, b.c\ndef f():\n    from d import e\n    import g as h\nfrom . import i\n")), ["a", "b", "d", "g"])

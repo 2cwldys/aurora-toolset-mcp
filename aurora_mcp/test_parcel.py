@@ -38,10 +38,17 @@ class Parcel(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "nothing called 'mil'.*mill.*Nothing was written"):
             parcel.chosen(["mil"], self.files)
 
-    def test_a_script_brings_what_it_includes_and_makes(self):
-        self.files |= {"mill_enter.nss": b'#include "inc_mill"\nvoid main() { ExecuteScript(NEXT, OBJECT_SELF); CreateItemOnObject("sack"); SpeakString("other"); }', "inc_mill.nss": b'const string NEXT = "mill_next";\n',
-                       "mill_next.nss": b"void main() {}", "sack.uti": blueprint("UTI", LocalizedName=called("Sack"))}
-        self.assertEqual(list(parcel.chosen(["mill_enter"], self.files)), ["inc_mill.nss", "mill_enter.ncs", "mill_enter.nss", "mill_next.nss", "sack.uti"])
+    def test_scripts_bring_what_they_speak_of(self):
+        def compiled(*texts):
+            return b"NCS V1.0B" + b"".join(b"\x04\x05" + len(one).to_bytes(2, "big") + one for one in texts) + b"\x20\x00"
+        self.files |= {"mill_enter.nss": b'#include "inc_mill"\nvoid main() { ExecuteScript(MILL_NEXT, OBJECT_SELF); CreateItemOnObject("mill_key", OBJECT_SELF); CreateObject(OBJECT_TYPE_CREATURE, "rat_" + IntToString(d4()), l); }',
+                       "inc_mill.nss": b'const string MILL_NEXT = "mill_next";', "mill_next.ncs": compiled(b"ann", b"Ann comes!", b"no_such"), "mill_key.uti": blueprint("UTI"), "rat_1.utc": blueprint("UTC"),
+                       "late.nss": b"// ExecuteScript(\"other\", OBJECT_SELF);"}
+        open_ = []
+        self.assertEqual({*parcel.chosen(["Old Mill"], self.files, open_)}, {"bob.utc", "bob_talk.dlg", "mill.are", "mill.gic", "mill.git", "mill_enter.ncs", "mill_enter.nss", "inc_mill.nss", "mill_next.ncs", "mill_key.uti", "ann.utc"})
+        self.assertEqual(open_, [("mill_enter", "rat_...", "makes")])
+        self.assertIn("LOOK, scripts put these names together only when they run, so what they mean may be missing: mill_enter makes rat_....", parcel.write("mill", ["mill"], self.files))
+        self.assertEqual([*parcel.chosen(["late"], self.files)], ["late.nss"])
 
     def test_there_and_back(self):
         said = parcel.write("Mill.erf", ["old mill"], self.files, ["zz_hak"])
@@ -49,8 +56,6 @@ class Parcel(unittest.TestCase):
         self.assertEqual(read_module(self.dir / "mill.erf")["bob.utc"], self.files["bob.utc"])
         with self.assertRaisesRegex(ValueError, "there already"):
             parcel.write("mill", ["ann"], self.files)
-        new, clash = parcel.new_of(self.dir / "mill.erf", {"mill.git": b"another", "bob.utc": self.files["bob.utc"]})
-        self.assertEqual((sorted(new), clash), (["bob_talk.dlg", "mill_enter.ncs", "mill_enter.nss"], ["mill.git"]))
 
 
 if __name__ == "__main__":

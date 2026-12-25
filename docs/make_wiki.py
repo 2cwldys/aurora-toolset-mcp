@@ -138,7 +138,7 @@ def places():
 def strongest():
     """What {strongest} stands for in guide start: the line of each library for its strongest tools"""
     calls = [node for path in sorted(LIBRARIES.glob("*/library.py")) for node in ast.walk(ast.parse(path.read_text("utf-8"))) if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "Library"]
-    return "\n".join(f"   - {more.value.value}" for call in calls for more in call.keywords if more.arg == "start")
+    return "\n".join(f"   - {more.value.value}" for call in calls for more in call.keywords if more.arg == "start" and isinstance(more.value, ast.Constant))  # a function only says it on some computers
 
 
 def tools_page():

@@ -40,6 +40,20 @@ Say it in your request: "use fast mode", "quickly", "on autopilot". Nothing has 
 
 Take the normal pace when you want to watch closely and catch what you don't like.
 
+## Claude and your local model together
+Have you installed [the local agent](LOCAL_AGENT.md)? Then Claude can let its model do small jobs, which costs you no credits.
+It is off until you want it: "let the local model help". That holds for this talk. "Always let the local model help" keeps it on.
+
+- **Claude does the bigger part meanwhile.** *"Make a tavern with its innkeeper and what she says. Let the local model fill it with guests."*
+- **Everything a helper makes is only shown,** in the same preview as the rest. Claude looks at it first, and you say yes once, to all of it.
+- **It keeps to its task and its area.** It can't save, delete, open a window or ask you anything.
+- **You see how far it is** under Claude's step. "Status of the helper?" tells it at any time, "stop the helper" ends it.
+- **Ideas:** "ask the local model for five ideas for the smugglers' cave", "what could go wrong in this quest?", "ten names for dwarven smiths". Several roles think one after the other, and you get the best three,
+  or a list of names. What never belongs into [your world](#your-world-stays-one-world) is left out.
+- **Never beside a game:** it needs your graphics card. If you start one, the helper stops at once.
+
+It is a smaller model, so Claude keeps the plan, the main people and the scripts.
+
 ## Mobile mode
 Say "I'm away from the PC", "I'm on my phone" or "mobile mode". It lasts until you say "I'm back".
 
@@ -230,10 +244,13 @@ rows of all of them count. It never changes a hak that someone else made.
 "Put Chapter1 into the store. How does it open a door with a lever?" The agent reads other modules, haks, .erf exports, tables and texts without opening them, finds things by words, and
 follows them: the door, its script, the variable, and where else that is set. It keeps an index in `workspace/store`, not the files, and only reads them. "Clear the store" empties it at any time.
 
-"Take the Old Mill over into my module." It brings the area with its people, scripts, conversations and things. You see it first, and read whose module it is, what would come, and what stays
-behind, such as a door into another area. It comes after your yes. Names that your module has already get new ones, and everything that speaks of them follows. The other module is only read.
-For the work of somebody else you are asked once, also in fast mode and without previews. Your own modules and what you put into the store yourself need no yes.
-"Put my tavern into the store" keeps an area of yours at hand for the next module.
+"Take the Old Mill from Chapter1 over into my module, and put two guards at its door." It brings the area with its people, scripts, conversations and things. You see it first, and read whose module
+it is, what would come, and what stays behind, such as a door into another area. It comes after your yes. Names that your module has already get new ones, and everything that speaks of them follows.
+Factions become those of your module, and the agent says what your haks lack. Take the same area again, and you hear that it is there already, and are asked whether you want a second one. The other
+module is only read.
+**What others made is theirs:** for the work of somebody else you are asked once, also in fast mode and without previews, and you ask its maker before you publish a module with it. Each part keeps a
+note of where it came from, and `make_release` lists them. Your own modules and what you put into the store yourself need no yes.
+"Put my tavern into the store" keeps an area of yours at hand for the next module. "Export the Old Mill as mill.erf" makes a file of it for others.
 
 ## People from a sentence
 Say who it is, and where: "a red skinned tiefling blackguard in black armor with a purplish red glowing axe, next to the well".

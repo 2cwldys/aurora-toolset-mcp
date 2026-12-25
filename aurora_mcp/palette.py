@@ -3,7 +3,7 @@ import functools
 import struct
 from pathlib import Path
 
-from nwn import environ
+from nwn import environ, gff
 
 from module_check import load_gff, plain
 from terrain import found_file
@@ -43,6 +43,13 @@ def game_text(number):
         at, size = struct.unpack("<II", handle.read(40)[28:36])
         handle.seek(texts + at)
         return handle.read(size).decode(environ.get_codepage(), "replace").strip()
+
+
+def spoken(value):
+    """A text of the toolset as somebody reads it, also one that only is a number of the game's own list"""
+    if not isinstance(value, gff.CExoLocString):
+        return ""
+    return " ".join((next(iter(value.entries.values()), "") or (game_text(value.strref) if 0 <= value.strref < 0x1000000 else "")).split())
 
 
 def folders(kind, files, haks=()):

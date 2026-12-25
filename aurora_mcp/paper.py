@@ -39,6 +39,7 @@ import terrain
 import whole
 from jobs import ENDINGS, Jobs
 from module_check import digest, load_gff, packed, read_module
+from panic import PanicKey
 
 HOME = Path(__file__).resolve().parent.parent
 SCRIPTS_MADE = aurora_mcp.scripts_made  # as it is while something is only shown
@@ -50,6 +51,7 @@ class World(NamedTuple):
     files: dict = {}   # {name: bytes}
     texts: dict = {}   # {number of a text of the game: words}
     module: dict = {}  # {name: bytes}, besides what an empty module has
+    others: dict = {}  # {name: {name: bytes}} of the user's other modules
 
 
 def prints(kind, named, **fields):
@@ -71,6 +73,7 @@ class NoWindow(AttributeError, RuntimeError):
 class Desk:
     """Stands where the toolset's windows would be"""
     fast = takes_mouse = False
+    panic = PanicKey()  # nobody presses it here
 
     @staticmethod
     def _find_pid():  # the tools ask whether the module is open
@@ -416,6 +419,10 @@ def opened(world=None, module=None, looks_first=False):
             everywhere(palette.game_text, lambda number: world.texts.get(int(number), ""))
         path = home / "modules" / "on_paper.mod"
         path.write_bytes(Path(module).read_bytes()) if module else newmodule.make(path)
+        for name, its in (world.others if world else {}).items():
+            with (home / "modules" / f"{name}.mod").open("wb") as handle, erf.Writer(handle, FileMagic(b"MOD ")) as out:
+                for file, data in its.items():
+                    out.add_file_data(file, data)
         aurora_mcp.session = open_one = Module(path, home)
         if world and world.module:
             open_one.take(world.module)

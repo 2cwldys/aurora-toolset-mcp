@@ -10,6 +10,7 @@ On Linux, linux/aurora.sh does the same with Ollama's Linux release.
 import contextlib
 import hashlib
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -183,6 +184,16 @@ def environment(port):
             "USERPROFILE": str(HOME / "home")}
 
 
+def address():
+    """Where our Ollama answers already because somebody else uses it, or "". A second one would load the model a second time"""
+    with contextlib.suppress(OSError, ValueError):
+        host = (HOME / "address").read_text("utf-8").strip()
+        if re.fullmatch(r"http://127\.0\.0\.1:\d{2,5}", host):
+            urllib.request.urlopen(f"{host}/api/version", timeout=2).close()
+            return host
+    return ""
+
+
 @contextlib.contextmanager
 def running():
     """Our Ollama, for as long as this lasts. -> its address"""
@@ -195,7 +206,7 @@ def running():
     with log.open("wb") as out:
         process = subprocess.Popen([str(program()), "serve"], cwd=HOME, env=environment(port), stdin=subprocess.DEVNULL, stdout=out,
                                    stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    job = None
+    job, there = None, HOME / "address"
     try:
         turns.cap(process, turns.limits(turns.MODEL).percent)
         job = tied(process)
@@ -207,8 +218,12 @@ def running():
             if process.poll() is not None or time.monotonic() > until:
                 raise Problem(f"Ollama didn't start. Its messages are in {log}")
             time.sleep(0.1)
+        there.write_text(host, "utf-8")
         yield host
     finally:
+        with contextlib.suppress(OSError):
+            if there.read_text("utf-8") == host:  # else another one is open, too
+                there.unlink()
         if job:
             import win32job
             win32job.TerminateJobObject(job, 0)

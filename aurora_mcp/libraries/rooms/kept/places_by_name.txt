@@ -5,6 +5,7 @@ call: new_area(name="Prison")
 call: new_area(name="Pirate Ship")
 shows: life jobs.FINISHES, rooms shelf.PLANNERS
 accepted: after update 115, 2026-12-25, a9afc21e: the first one
+accepted: after update 230, 2026-12-25, de0c3de6: how large a thing is stands in words now, nothing else is different
 ---
 said 1
   - Made and saved: bakery (Bakery), City Interior, 4 x 4 tiles
@@ -95,12 +96,7 @@ module
     door nw_door_normal: at 30.0 35.0, 270°
     placeable plc_bltofcloth: at 10.3 38.1, 0°
     placeable plc_bltofcloth: at 20.3 38.1, 0°
-    placeable plc_bookpiles: at 12.6 32.9, 0.9 up, 166°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.60
-        ScaleY: ValueTo 0.60
-        ScaleZ: ValueTo 0.60
+    placeable plc_bookpiles: at 12.6 32.9, 0.9 up, 166°, 0.60 times as large
     placeable plc_bookshelf: at 28.4 24.0, 270°
     placeable plc_bookshelf: at 28.4 30.9, 270°
     placeable plc_box1: at 21.2 38.3, 0°
@@ -117,12 +113,7 @@ module
     placeable x0_hangshield: at 7.4 34.1, 90°
     placeable x0_hangshield: at 20.3 38.6, 0°
     placeable x0_ruglarge: at 12.6 29.5, 270°
-    placeable x0_scales: at 24.0 30.1, 0.5 up, 219°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.60
-        ScaleY: ValueTo 0.60
-        ScaleZ: ValueTo 0.60
+    placeable x0_scales: at 24.0 30.1, 0.5 up, 219°, 0.60 times as large
     placeable x3_plc_table001: at 24.0 29.5, 270°
       VarTable: AU_GOES_FOR counter
     placeable x3_plc_torch003: at 1.6 26.1, 90°
@@ -166,42 +157,12 @@ module
     placeable plc_barrel: at 24.7 5.9, 89°
     placeable plc_barrel: at 30.0 2.5, 180°
     placeable plc_barrel: at 55.0 29.3, 0°
-    placeable plc_box1: at 4.1 2.8, 90°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable plc_box1: at 4.1 6.7, 90°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable plc_box1: at 13.3 34.1, 180°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable plc_box1: at 17.2 34.1, 180°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable plc_box1: at 38.0 43.5, 90°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
-    placeable plc_box1: at 38.0 47.5, 90°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.80
-        ScaleY: ValueTo 0.80
-        ScaleZ: ValueTo 0.80
+    placeable plc_box1: at 4.1 2.8, 90°, 0.80 times as large
+    placeable plc_box1: at 4.1 6.7, 90°, 0.80 times as large
+    placeable plc_box1: at 13.3 34.1, 180°, 0.80 times as large
+    placeable plc_box1: at 17.2 34.1, 180°, 0.80 times as large
+    placeable plc_box1: at 38.0 43.5, 90°, 0.80 times as large
+    placeable plc_box1: at 38.0 47.5, 90°, 0.80 times as large
     placeable plc_box3: at 31.9 2.6, 270°
     placeable plc_cabinet: at 55.2 14.2, 180°
     placeable plc_cabinet: at 57.8 17.4, 270°
@@ -224,36 +185,11 @@ module
     placeable plc_keg: at 28.8 2.3, 180°
     placeable plc_keg: at 48.4 12.7, 180°
     placeable plc_keg: at 51.1 13.3, 191°
-    placeable plc_pottedplant: at 2.3 8.2, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.70
-        ScaleY: ValueTo 0.70
-        ScaleZ: ValueTo 0.70
-    placeable plc_pottedplant: at 4.3 8.2, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.70
-        ScaleY: ValueTo 0.70
-        ScaleZ: ValueTo 0.70
-    placeable plc_pottedplant: at 11.6 32.2, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.70
-        ScaleY: ValueTo 0.70
-        ScaleZ: ValueTo 0.70
-    placeable plc_pottedplant: at 11.6 34.3, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.70
-        ScaleY: ValueTo 0.70
-        ScaleZ: ValueTo 0.70
-    placeable plc_pottedplant: at 32.3 47.6, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.70
-        ScaleY: ValueTo 0.70
-        ScaleZ: ValueTo 0.70
+    placeable plc_pottedplant: at 2.3 8.2, 0°, 0.70 times as large
+    placeable plc_pottedplant: at 4.3 8.2, 0°, 0.70 times as large
+    placeable plc_pottedplant: at 11.6 32.2, 0°, 0.70 times as large
+    placeable plc_pottedplant: at 11.6 34.3, 0°, 0.70 times as large
+    placeable plc_pottedplant: at 32.3 47.6, 0°, 0.70 times as large
     placeable plc_sacks: at 35.4 4.3, 180°
     placeable plc_sacks: at 36.7 3.7, 177°
     placeable plc_sacks: at 42.3 26.8, 90°
@@ -268,12 +204,7 @@ module
     placeable tm_pl_candle05: at 47.1 21.0, 0.9 up, 51°
     placeable tm_pl_candle05: at 47.0 22.2, 0.9 up, 128°
     placeable tm_pl_candle05: at 47.8 40.9, 0.9 up, 333°
-    placeable tm_pl_meatrack1: at 55.5 21.8, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.60
-        ScaleY: ValueTo 0.60
-        ScaleZ: ValueTo 0.60
+    placeable tm_pl_meatrack1: at 55.5 21.8, 0°, 0.60 times as large
     placeable tm_pl_potclaylg: at 26.3 2.1, 183°
     placeable tm_pl_potclaylg: at 27.1 3.1, 176°
     placeable tm_pl_potclaylg: at 26.9 3.9, 180°
@@ -283,21 +214,11 @@ module
     placeable tm_pl_potclaymed: at 37.5 11.9, 262°
     placeable tm_pl_potclaymed: at 38.1 11.9, 270°
     placeable tm_pl_potclaymed: at 51.8 22.4, 270°
-    placeable tm_pl_vasefrngrn: at 32.2 32.1, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.55
-        ScaleY: ValueTo 0.55
-        ScaleZ: ValueTo 0.55
+    placeable tm_pl_vasefrngrn: at 32.2 32.1, 0°, 0.55 times as large
     placeable x0_beddouble: at 4.9 4.8, 90°
     placeable x0_beddouble: at 15.2 34.9, 180°
     placeable x0_beddouble: at 38.9 45.6, 90°
-    placeable x0_cauldron: at 49.4 17.2, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.70
-        ScaleY: ValueTo 0.70
-        ScaleZ: ValueTo 0.70
+    placeable x0_cauldron: at 49.4 17.2, 0°, 0.70 times as large
     placeable x0_painting: at 18.0 40.0, 270°
     placeable x0_painting: at 47.7 36.5, 270°
     placeable x0_painting2: at 2.0 10.0, 90°

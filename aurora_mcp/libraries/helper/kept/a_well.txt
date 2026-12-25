@@ -1,0 +1,33 @@
+# A helper places a well as a draft, says what it could not do, and the well is there after the yes
+world: test_helper.world
+call: new_area(name="Green", tileset="tmead", width=3, height=2)
+call: helper(task="A well in the middle, and a dragon beside it.", area="Green", user_said="yes, let it help")
+call: helper(number=1)
+call: make_it(user_said="yes")
+shows: helper helper, life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS, villages jobs.LACKS, villages jobs.MORE, wishes jobs.LACKS, wishes jobs.LACKS 2
+accepted: after update 199, 2026-12-25, f995eb1c: the first one
+---
+said 1
+  - Made and saved: green (Green), tmead, 3 x 2 tiles
+  - Players begin in Green at 15.0, 10.0, looking north
+said 2
+  - helper 1 has begun. Go on with your own part now, but leave Green to it. helper(1) waits for it and tells what it made. make_it comes when it is done.
+said 3
+  - helper 1 is done, after 0 s and 1 call. Its task: A well in the middle, and a dragon beside it.
+  - It says: A well and a dragon stand in the middle.
+  - It made step 1 of preview 1, shown only: 1. place Well, Dragon
+  - Look at it before you go on: preview(area="Green"). Not good: helper(1, task="what shall be different"), and after the second time do it yourself. Take it out: preview(1, drop="1").
+  - Not done: 'Dragon'. Tile (5, 5) is outside green, which has 3 x 2 tiles, counted from 0
+  - The local model wrote 80 tokens for it, on this computer.
+said 4
+  - Made as shown: 1. place Well, Dragon (Green).
+  - It is in on_paper.mod, your new module.
+module
+  green.are: "Green", tileset tmead, 3 x 2 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
+    tiles, north on top: number/turns^height
+      | 0/2 0/1 0/2
+      | 0/0 0/0 0/1
+    lights: a is 0 0 0 0
+  green.git
+    placeable plc_well: at 15.0 10.0, 0°
+  module.ifo: Mod_Entry_Area green, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 15.00, Mod_Entry_Y 10.00

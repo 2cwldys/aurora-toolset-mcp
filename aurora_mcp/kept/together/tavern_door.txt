@@ -5,6 +5,7 @@ call: new_area(name="The Golden Goose", inside_of="Millbrook > tavern")
 call: make_person(who="Old Marta: a fat innkeeper in a brown dress who stands behind the bar and says 'A bed?'", area="The Golden Goose")
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, villages jobs.ALIKE, villages jobs.MORE
 accepted: after update 115, 2026-12-25, f318430f: the first one
+accepted: after update 230, 2026-12-25, ed625bb0: how large a thing is stands in words now, nothing else is different
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Rural, 12 x 12 tiles
@@ -190,12 +191,7 @@ module
     placeable tm_pl_candle05: at 52.7 16.7, 0.8 up, 278°
     placeable tm_pl_candle05: at 55.4 9.6, 0.9 up, 86°
     placeable tm_pl_candle05: at 56.6 7.3, 0.8 up, 317°
-    placeable tm_pl_fireplace2: at 39.8 17.7, 0°
-      VisTransformList 6
-        AnimationSpeed: ValueTo 1.00
-        ScaleX: ValueTo 0.62
-        ScaleY: ValueTo 0.62
-        ScaleZ: ValueTo 0.62
+    placeable tm_pl_fireplace2: at 39.8 17.7, 0°, 0.62 times as large
     placeable tm_pl_mugbrnfl: at 30.5 15.4, 0.8 up, 289°
     placeable tm_pl_mugbrnfl: at 30.6 10.6, 0.8 up, 297°
     placeable tm_pl_mugbrnfl: at 31.7 9.9, 0.8 up, 175°

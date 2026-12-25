@@ -26,6 +26,7 @@ import kept
 import modeltext
 import online
 import paper
+import scenes
 import shelf
 import terrain
 import turns
@@ -173,6 +174,14 @@ class Digests(unittest.TestCase):
         self.assertNotEqual(signed, print_)
         self.assertEqual(self.told("chest.utp", signed, before={"chest.utp": print_}), [])  # our line alone is no change
         self.assertRegex(self.told("chest.utp", b"UTP V3.2 broken")[0], r"^chest\.utp: 15 bytes, [0-9a-f]{8}, can't be read \(\w+\)$")
+
+    def test_how_something_stands_is_told_in_words(self):
+        told = lambda look: digests.Teller().struct("chest", {"Useable": gff.Byte(1), "VisTransformList": look})
+        for look, said in ((scenes.sized(times=0.62), "0.62 times as large"), (scenes.sized((10, 0, 5), (0, 0, 0.3)), "tilted 10.00 0.00 5.00, moved 0.00 0.00 0.30"), (scenes.sized(), "1.00 times as large")):
+            self.assertEqual(told(look), [f"chest: {said}, Useable 1"])
+        odd = scenes.sized(times=0.62)
+        odd[0]["ScaleY"]["ValueTo"] = gff.Float(2)  # nothing that a tool does, so each of its fields is told
+        self.assertEqual([line.strip() for line in told(odd)][:2] + [line.strip() for line in told(odd)][-3:], ["chest: Useable 1", "VisTransformList 6", "ScaleX: ValueTo 0.62", "ScaleY: ValueTo 2.00", "ScaleZ: ValueTo 0.62"])
 
     def test_a_script_tells_its_code_and_of_a_like_one_only_the_rest(self):
         code = "// says hello\nvoid main()\n{\n" + "".join(f"    Step({n});\n" for n in range(14)) + "}\n"
@@ -363,6 +372,13 @@ class Keeping(unittest.TestCase):
         self.assertFalse(good)
         self.assertIn("it can't be made: There is no test_gone.py beside the folder kept", said)
         self.assertIn("1 of 2 kept results are as they were", said)
+
+    def test_a_made_up_game_of_the_engine_is_for_every_library(self):
+        """But one of its own comes first"""
+        for folder in (kept.HERE, self.lamps):
+            (folder / "test_meadow_for_all.py").write_text("import test_kept\n\nworld = test_kept.world\n", "utf-8")
+            self.assertEqual(kept.file_of_world("lamps", "test_meadow_for_all.world").parent, folder)
+            self.assertIn("plc_well", self.new(f"lamps/in_{folder.name}", world="test_meadow_for_all.world").digest)
 
     def test_what_is_not_steady_is_not_kept(self):
         with mock.patch.object(kept, "elsewhere", lambda case: kept.made(case)._replace(digest="said 1\n  - Another one")), self.assertRaisesRegex(ValueError, "The same words gave two results"):
