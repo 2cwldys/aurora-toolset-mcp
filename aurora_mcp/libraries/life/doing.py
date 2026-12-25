@@ -77,6 +77,8 @@ SMALL = r"(?:(?:the|an?|his|her|its|their|each|every|both|some|this|that|either)
 DAY, NIGHT = r"(?:by day|(?:during|in) the day(?:time)?|at daytime|in daylight|all day(?: long)?|until dusk)", r"(?:at night|by night|(?:during|in) the night|at nighttime|after dark|all night(?: long)?|when it is dark)"
 OFTEN = r"happily|quietly|loudly|merrily|slowly|together|there|always|peacefully|lazily|proudly|back and forth|up and down|to and fro|wildly|for the (?:king|queen|guests|crowd|lord|lady|court)|all day|heartily|drunkenly|(?:about|around)(?=\s*(?:[,.;]|$|and\b|with\b))"
 LINK = r"(?:[\s,;]*\b(?:and|who|that|which|while|then|they|he|she|it|is|are|was|were|also|both|all|always|just|shall|should|will|must|to|busy|(?:have|let|make|makes) (?:him|her|them|it)|busy)\b)*[\s,;]*"
+A_NOUN = r"\b(?:an?|the|his|her|its|their|with|for|of)\s+$"  # before "a sleeping cat", "a drinking horn"
+SO_MANY = rf"\W*(?:[^:]*:)?\W*(?:(?!some\b)(?:{whereto.COUNTS})|many|these|those|all(?: the)?)\s+(?:(?!(?:who|that|which|and|of)\b)[\w'-]+\s+){{0,2}}$"  # before "four old cooks in the kitchen": of several nobody says "cooks"
 TOGETHER = r"\b(?:in a (?:tight |small |dense |close )?(?:crowd|huddle|group|circle|bunch|heap|cluster)|huddled(?: together)?|crowded(?: together)?|close together|shoulder to shoulder|side by side|tightly packed)\b"
 QUOTE = r"(?:\"[^\"]*\"|“[^”]*”)"
 
@@ -126,7 +128,7 @@ def understood(sentence, names=(), speech=True):
     while hit := verb.search(covered(text), start):
         do, end, how, what, to, stations = hit.lastgroup, hit.end(), "", "", "", ()
         do = next(name for name in VERBS if hit[name])
-        if re.search(r"\b(?:an?|his|her|its|their|with|for|of)\s+$", text[:hit.start(do)], re.I):  # "a sleeping cat on her lap", "a drinking horn"
+        if re.search(A_NOUN, text[:hit.start(do)], re.I) or hit[do].lower().endswith("s") and re.match(SO_MANY, text[:hit.start(do)], re.I):
             start = end
             continue
         time = "night" if re.fullmatch(NIGHT, hit["first"] or hit["early"] or "", re.I) else "day" if hit["first"] or hit["early"] else ""
@@ -188,6 +190,8 @@ def settled(acts, says=(), huddle=False):
         return Act(do, how, what, to, stations)
     night = [act for act in acts if act[5] == "night"]
     day = [act for act in acts if act[5] != "night"]
+    if not night and (bed := next((act for act in acts if act[0] == "sleep" and act[2]), None)) and any(act[0] != "sleep" and (act[4] or act[2] not in ("", bed[2])) for act in acts):  # "sleeps in the hut and works in the mine"
+        night, day = [bed], [act for act in day if act is not bed]
     if not day:
         day, night = night, []
     main = first(day)

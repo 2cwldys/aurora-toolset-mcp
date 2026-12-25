@@ -116,6 +116,13 @@ class Words(unittest.TestCase):
         self.assertEqual((rest, act, does.huddle), ("three villagers", ("talk", "around", "fire"), True))
         self.assertEqual(self.understood("two nobles talking about the war, in blue dresses")[0], "two nobles in blue dresses")
 
+    def test_several_cooks_are_no_cooking(self):
+        """Of one it is said that he cooks, of four that they cook"""
+        for sentence, rest, act in (("four cooks in the kitchen", "four cooks in the kitchen", None), ("three old cooks at the stove", "three old cooks", ("", "at", "stove")), ("the cooks in the kitchen", "the cooks in the kitchen", None),
+                                    ("Bob cooks in the kitchen", "Bob", ("work", "in", "kitchen")), ("an old man who cooks in the kitchen", "an old man", ("work", "in", "kitchen")), ("the king sits on the throne", "the king", ("sit", "on", "throne")),
+                                    ("some old man sleeps in the corner", "some old man", ("sleep", "in", "corner")), ("two guards at the door", "two guards", ("", "at", "door"))):
+            self.assertEqual(self.understood(sentence)[:2], (rest, act), sentence)
+
     def test_patrols_and_the_hours(self):
         self.assertEqual(self.understood("a guard who patrols between the well and the gate")[2].day.stations, ("well", "gate"))
         self.assertEqual(self.understood("a guard who walks from the gate to the well, then to the stables")[2].day.stations, ("gate", "well", "stables"))
@@ -127,6 +134,10 @@ class Words(unittest.TestCase):
         self.assertEqual((rest, act, tuple(does.night)[:3]), ("a blacksmith", ("work", "at", "forge"), ("drink", "in", "inn")))
         rest, act, does = self.understood("by day he guards the gate, at night he sleeps in the barracks")
         self.assertEqual((rest, act, tuple(does.night)[:3]), ("", ("guard", "at", "gate"), ("sleep", "in", "barracks")))
+        rest, act, does = self.understood("a boy who sleeps in room 6 and works in room 2")  # nobody said when, but who does both does so
+        self.assertEqual((rest, act, tuple(does.night)[:3]), ("a boy", ("work", "in", "room 2"), ("sleep", "in", "room 6")))
+        rest, act, does = self.understood("a drunk who sits at the table and sleeps")
+        self.assertEqual((act[0], does.night), ("sleep", None))
 
     def test_trades(self):
         for sentence, trade in (("a fat king", "ruler"), ("the queen", "ruler"), ("four noble guests", "guest"), ("Old Marta: a cook", "cook"), ("a court jester", "jester"), ("a knight of the king", "guard"), ("a woman with a cat", ""), ("two palace guards", "guard"),
