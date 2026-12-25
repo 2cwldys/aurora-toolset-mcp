@@ -1,4 +1,5 @@
 """Tests of rooms, moods and what lies behind doors, on a pretend cave and a pretend meadow: neither the game nor the toolset is needed."""
+import json
 import collections
 import itertools
 import math
@@ -445,6 +446,23 @@ class Insides(unittest.TestCase):
             self.assertTrue(insides.roofed(insides.under_roof(name, "a kitchen and a bedroom")), name)
         for rooms, inside in (("a clearing, a pond", False), ("a camp by the river", False), ("a kitchen", True), ("two bedrooms", True)):
             self.assertEqual(bool(insides.INDOORS.search(rooms)), inside, rooms)
+
+    def test_an_entrance_leads_into_something(self):
+        import rooms
+        said = lambda words: [(room["size"], room["said"]) for room in rooms.Wish(words, CAVE, 200).rooms]
+        self.assertEqual(said("a large cavern entrance with a narrow passage leading deeper into the cave"), [("large", "large cavern chamber")])
+        self.assertEqual([size for size, _ in said("a wide cavern entrance leading to three chambers")], ["large", None, None, None])
+
+    def test_a_step_that_fails_shows_how_it_is_written(self):
+        plan = plans.Plan({}, (), SETS.get)
+        area = plan.new_area("Cave", "tcave", 12, 12)
+        plan.shape(area, [{"do": "rooms", "value": "two chambers"}])  # what small models call it
+        with self.assertRaisesRegex(ValueError, r"Step 1: 'what' is missing, such as \{\"do\": \"rooms\", \"what\": "):
+            plan.shape(area, [{"do": "rooms", "room": 1}])
+        with self.assertRaisesRegex(ValueError, "If these rooms are to go, the steps are ") as told:
+            plan.shape(area, [{"do": "rooms", "what": "three chambers"}])
+        steps = json.JSONDecoder().raw_decode(str(told.exception).split("the steps are ")[1])[0]
+        self.assertIn("goes", "\n".join(plan.shape(area, steps)))  # exactly as it was told
 
     def test_a_hidden_room_is_not_all_there_is(self):
         """What comes after "with" is a part, and whoever comes in doesn't stand in the hidden one"""
