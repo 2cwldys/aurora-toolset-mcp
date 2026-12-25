@@ -4,6 +4,7 @@ call: make_person(who="Zarra: a red skinned tiefling sorcerer, level 8, with a l
 shows: armor shelf.GIVERS, bodies shelf.GIVERS, people shelf.FOLK, rules shelf.GIVERS, weapons shelf.MAKERS
 accepted: after update 115, 2026-12-25, 66bc4b97: the first one
 accepted: after update 115, 2026-12-25, 9cd6f31a: the black tip had been heard as the color of the horns
+accepted: after update 129, 2026-12-25, 0f69499d: a head and its horns share one picture under the head's name, so that the toolset doesn't show them like silver (update 126)
 ---
 said 1
   - Made 'Zarra', blueprint zarra: Human woman, Tiefling, Sorcerer 8, True Neutral. Chosen or said: head 200; skin red; hair dark blond; tail Tail, forked black tip long skin 102; faction Commoner; portrait hu_f_31_; sound set Human, Female, Young, Pleasant. Wears: Spiked Black Plate, Purplish Red Glowing Axe. Made 'Spiked Black Plate', blueprint spikedb_plate: plate, armor class 8; shoulders round; a skull on the chest; spikes; colors metal 1 black, metal 2 silver, cloth 1 dark gray, cloth 2 red, leather 1 black, leather 2 dark gray. Its tail is forked, in the color of its skin, the points black. It has ram horns, of bone, which made the new head 200.
@@ -43,11 +44,6 @@ hak my_things
   glowing_axe_1.txi: 2 lines
     | envmaptexture TTR01__ref01
     | alphamean 0.772
-  hn_ram_r510.dds: 64 x 256
-    | #d4c9ad #cbbfa1 #ccc0a2 #d3c7ab
-    | #ccc0a3 #bdb194 #beb295 #c7bb9d
-    | #c4b899 #b1a68a #afa388 #c1b698
-    | #a59a80 #978e76 #958c75 #b0a68b
   ipf_belt180.plt: 64 x 128, metal 1 ~1 %, metal 2 ~0 %, leather 1 ~1 %, leather 2 ~1 %
   ipf_chest180.plt: 64 x 128, metal 1 ~12 %, metal 2 ~1 %, cloth 2 ~1 %, leather 1 ~0 %
   ipf_pelvis180.plt: 64 x 128, metal 1 ~5 %, metal 2 ~2 %, cloth 1 ~0 %, cloth 2 ~1 %
@@ -134,14 +130,14 @@ hak my_things
   pfh0_forer180.plt: 128 x 256, skin ~44 %, metal 1 ~44 %, metal 2 ~12 %
   pfh0_handl180.plt and its like: 4 files, 128 x 128, skin ~38 %, metal 1 ~27 %, metal 2 ~11 %, leather 2 ~25 %
     each: pfh0_handl180, pfh0_handr180, pmh0_handl180, pmh0_handr180
+  pfh0_head200.dds: 512 x 256
+    | #914432 #a68153 #d0c4a7 #d0c4a6
+    | #893c2d #a68051 #c5b99b #c3b699
+    | #872f26 #a3784d #bbaf92 #b8ac90
+    | #842c24 #986943 #9e947b #a3997f
   pfh0_head200.mdl: 1038 triangles, 0.31 x 0.30 x 0.27 m
-    pictures: hn_ram_r510 720 triangles, pfh0_head200p 318 triangles
+    pictures: pfh0_head200 1038 triangles
     besides: 1 loose parts
-  pfh0_head200p.dds: 256 x 256
-    | #974130 #8b4833 #a58052 #a78254
-    | #893a2b #893e2e #a68050 #a68051
-    | #8b3529 #832a23 #9b6b45 #ab8554
-    | #893127 #7f2721 #8f5639 #a17b4e
   pfh0_legl180.plt: 128 x 128, metal 1 ~45 %, metal 2 ~4 %, cloth 1 ~42 %, cloth 2 ~9 %
   pfh0_legr180.plt: 128 x 128, metal 1 ~45 %, metal 2 ~4 %, cloth 1 ~42 %, cloth 2 ~9 %
   pfh0_neck180.plt: 128 x 128, skin ~50 %, metal 1 ~47 %, metal 2 ~3 %
@@ -150,14 +146,14 @@ hak my_things
   pfh0_shinr180.plt: 128 x 256, skin ~44 %, metal 1 ~45 %, metal 2 ~11 %, cloth 1 ~1 %, cloth 2 ~0 %
   pfh0_shol180.plt: 256 x 256, skin ~47 %, metal 1 ~36 %, metal 2 ~17 %
   pfh0_shor180.plt: 256 x 256, skin ~47 %, metal 1 ~36 %, metal 2 ~17 %
+  pfh2_head200.dds: 512 x 256
+    | #914432 #a68153 #d0c4a7 #d0c4a6
+    | #893c2d #a68051 #c5b99b #c3b699
+    | #872f26 #a3784d #bbaf92 #b8ac90
+    | #842c24 #986943 #9e947b #a3997f
   pfh2_head200.mdl: 1038 triangles, 0.34 x 0.31 x 0.28 m
-    pictures: hn_ram_r510 720 triangles, pfh2_head200p 318 triangles
+    pictures: pfh2_head200 1038 triangles
     besides: 1 loose parts
-  pfh2_head200p.dds: 256 x 256
-    | #974130 #8b4833 #a58052 #a78254
-    | #893a2b #893e2e #a68050 #a68051
-    | #8b3529 #832a23 #9b6b45 #ab8554
-    | #893127 #7f2721 #8f5639 #a17b4e
   pma0_belt180.mdl and its like: 12 files, 144 triangles
     pictures: pmh0_belt180 144 triangles
     each: pma0 0.31 x 0.25 x 0.07 m, pma2 0.36 x 0.34 x 0.07 m, pmd0 0.42 x 0.38 x 0.09 m, pmd2 0.49 x 0.51 x 0.09 m, pme0 0.34 x 0.28 x 0.09 m, pme2 0.42 x 0.41 x 0.09 m, pmg0 0.34 x 0.28 x 0.09 m, pmg2 0.40 x 0.38 x 0.09 m, pmh0 0.42 x 0.34 x 0.10 m, pmh2 0.42 x 0.34 x 0.10 m, pmo0 0.58 x 0.47 x 0.12 m, pmo2 0.68 x 0.64 x 0.12 m
