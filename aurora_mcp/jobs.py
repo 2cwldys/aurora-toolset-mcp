@@ -480,15 +480,15 @@ class Jobs:
         """The placed people of these blueprints, field by field: what is still as in the old blueprint becomes as in the new one, and what is different stays, for they sit, serve or were
         changed by hand. before: {file name: its old fields}, signed: see brought -> [what to say]"""
         plan, said = self.plan(), {}
-        kept = plan.drv.check.kept
+        kept, haks = plan.drv.check.kept, plan.haks()
         for name in [one for one in kept if one.endswith(".git")]:
             (root, form), touched = load_gff(kept[name]), False
             for n, entry in enumerate(root.get("Creature List", [])):
                 if not (old := before.get(code := str(entry.get("TemplateResRef", "")).lower())):
                     continue
                 new, stays = load_gff(kept[f"{code}.utc"])[0], []
-                if face := shelf.face_given(entry, old, self.haks()):  # one of a crowd, each with a face that came by itself: it follows, too
-                    entry.update({key: old[key] for key in shelf.folk().another(old, face, self.haks())})
+                if face := shelf.face_given(entry, old, haks):  # one of a crowd, each with a face that came by itself: it follows, too
+                    entry.update({key: old[key] for key in shelf.folk().another(old, face, haks)})
                 for key, value in new.items():
                     worn = key == "Equip_ItemList"
                     if key in NOT_COPIED or (carried(new) == carried(old) if worn else value == old.get(key)):
@@ -497,7 +497,7 @@ class Jobs:
                         entry[key] = value
                     elif (carried(new) != carried(entry) if worn else value != entry.get(key)) and key != "Tag":
                         stays.append(key)
-                entry.update(shelf.folk().another(new, face, self.haks()) if face else {})
+                entry.update(shelf.folk().another(new, face, haks) if face else {})
                 said.setdefault(code, []).append((str(entry.get("Tag", "")), stays))
                 touched = True
             if touched:
