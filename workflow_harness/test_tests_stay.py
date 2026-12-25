@@ -48,6 +48,9 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.gone(OLD.replace("self.assertTrue(True)\n\n", "self.skipTest('later')\n        self.assertTrue(True)\n\n")), [f"test_wind ({FILE}) can be skipped now"])
         twice = OLD + OLD.replace("class Tests", "class More")  # one name in two classes: one of them may not go either
         self.assertEqual(self.gone(OLD, twice), [f"test_colors ({FILE}) is gone", f"test_wind ({FILE}) is gone"])
+        other = OLD.replace("class Tests", "@unittest.skipUnless(game, 'needs the game')\nclass More")  # and a new one of that name may be skipped
+        self.assertEqual(self.gone(OLD + other), [])
+        self.assertEqual(self.gone(other + other, twice), [f"test_colors ({FILE}) can be skipped now", f"test_wind ({FILE}) can be skipped now"])
 
     def test_a_kept_result_is_a_test(self):
         text = "# A lamp\nworld: none\ncall: make_it(what=\"a lamp\")\ncall: look()\nshows: lamps make_it, lamps jobs.MORE\naccepted: after update 7: the first one\n---\ncall: 1 in the digest is none\n"
@@ -61,7 +64,7 @@ class Tests(unittest.TestCase):
     def test_the_page_about_quality_says_how_many_there_are(self):
         """A program writes the numbers, with the day they were counted, so nobody has to and they stay true"""
         tests = [*read(OLD), tests_stay.Test("lamps/lamp", "aurora_mcp/libraries/lamps/kept/lamp.txt", 4, False)]
-        page = (tests_stay.ROOT / tests_stay.PAGE).read_text("utf-8")
+        page = "# Quality\n\n<!-- counted: a program writes this -->\nNobody counted yet\n<!-- /counted -->\n\nMore\n"  # test_docs.py looks at the real one
         said = tests_stay.counted(tests, page)
         self.assertRegex(said, r"-->\nOn \d{4}-\d\d-\d\d, after update \d+, there were \*\*2 tests\*\* that look at 3 things, and \*\*1 kept results\*\*\.\n<!-- /counted -->")
         self.assertEqual(tests_stay.counted(tests, said), said)
