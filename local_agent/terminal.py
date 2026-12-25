@@ -1,5 +1,4 @@
 """The chat window in the terminal. You can type at any time: answers appear above the line you are typing."""
-import asyncio
 import os
 import re
 import shutil
@@ -7,6 +6,8 @@ import sys
 import threading
 import time
 import unicodedata
+
+from screen import Screen
 
 GOLD, GREEN, BLUE, RED, DIM, BOLD, PLAIN = ("\x1b[38;5;179m", "\x1b[38;5;78m", "\x1b[38;5;75m", "\x1b[38;5;203m", "\x1b[90m",
                                             "\x1b[1m", "\x1b[0m")
@@ -45,16 +46,12 @@ def wrapped(text, width):
     return out
 
 
-class Terminal:
+class Terminal(Screen):
     def __init__(self, keys=None, out=None):
-        self.out, self.lock = out or sys.stdout, threading.RLock()
+        super().__init__()
+        self.out = out or sys.stdout
         self.real = bool(keys) or (sys.stdin.isatty() and self.out.isatty())
-        self.typed, self.at, self.past, self.back = "", 0, [], 0
-        self.lines, self.arrived = [], threading.Event()
-        self.last_key = 0.0
-        self.doing, self.since, self.drawn = "", 0.0, 0
-        self.on_escape = lambda: None
-        self.closed = False
+        self.typed, self.at, self.past, self.back, self.drawn = "", 0, [], 0, 0
         if self.real:
             if os.name == "nt":
                 os.system("")  # switches on colors in the Windows console
@@ -136,6 +133,20 @@ class Terminal:
     def note(self, text):
         self.show(text, DIM, "  ")
 
+    def hello(self, model):
+        print(f"\n  {GOLD}Aurora toolset agent{PLAIN}  {DIM}{model}, on this computer only{PLAIN}\n"
+              f"  {DIM}Type at any time. Esc or Ctrl+Alt+End stops, /help shows more.{PLAIN}\n")
+
+    def earlier(self, began, ago):
+        self.note(f"Last talk, {ago}: \"{began[:60]}\". /resume goes on with it.")
+
+    def ready(self):
+        self.note("Ready.")
+
+    def heard(self, shown, line):
+        self.show(shown, BOLD, "❯ ", GOLD)
+        self.enter(line)
+
     def status(self, doing=""):
         with self.lock:
             if doing != self.doing:
@@ -157,12 +168,6 @@ class Terminal:
         if key in "\x00\xe0":
             return {"H": "up", "P": "down", "K": "left", "M": "right", "G": "home", "O": "end", "S": "delete"}.get(msvcrt.getwch(), "other")
         return key
-
-    def enter(self, line):
-        """A line that counts as typed"""
-        with self.lock:
-            self.lines.append(line)
-        self.arrived.set()
 
     def press(self, key):
         """What a key does to the typing line."""
@@ -218,19 +223,6 @@ class Terminal:
     def typing(self, patience=20):
         """Is the user in the middle of a line?"""
         return bool(self.typed.strip()) and not self.typed.startswith("/") and time.time() - self.last_key < patience
-
-    def said(self):
-        """What was typed since last time."""
-        with self.lock:
-            lines, self.lines = self.lines, []
-            self.arrived.clear()
-        return lines
-
-    async def next(self):
-        while not self.lines:
-            await asyncio.sleep(0.05)
-        with self.lock:
-            return self.lines.pop(0)
 
     def close(self):
         with self.lock:

@@ -338,7 +338,7 @@ class Tests(unittest.TestCase):
         self.enterContext(mock.patch.object(agent, "ALIVE", ()))
         test.tools, asked, answers = it.client, [], [*answers]
 
-        async def answered(question):
+        async def answered(question, choices, other):
             asked.append(question)
             return answers.pop(0)
         it.answered = answered
@@ -454,6 +454,63 @@ class Tests(unittest.TestCase):
         self.screen.real, self.screen.lines = False, ["1"]  # wishes from a file are no answer
         self.assertEqual(asyncio.run(it.permit(None, asked)).action, "cancel")
         self.assertEqual(self.screen.lines, ["1"])
+
+    def test_a_question_looks_as_it_always_did_in_the_terminal(self):
+        self.make([])
+        self.screen.asks("May I close the toolset?")
+        self.screen.asks(agent.SHALL_I, agent.MAKE_IT, "or what shall be different")
+        self.screen.asks("May it open D:/models?", [("1", "Only now"), ("2", "No")])
+        self.assertEqual([line[2:] for line in self.out.getvalue().splitlines()], ["May I close the toolset? (yes / no)", f"{agent.SHALL_I} (yes, no, or what shall be different)", "May it open D:/models?", "1 Only now, 2 No"])
+
+    def test_a_command_is_no_answer_to_a_question(self):
+        """"/fast" at "Shall I make it?" was taken for what the user wants different"""
+        it = self.make([])
+        self.screen.real = True
+        self.screen.lines = ["/fast", "yes"]
+        self.assertTrue(asyncio.run(it.confirm("May I?")))
+        self.assertEqual((it.later, self.screen.lines), (["/fast"], []))  # it comes when the wish is done
+        self.assertIn("/fast comes as soon as this wish is done", self.out.getvalue())
+        for leaves in ("/quit", "/new", "/resume 20260102_100000_abcdef"):  # who begins another talk leaves the question behind
+            self.screen.lines = [leaves, "yes"]
+            with self.assertRaises(agent.Stopped):
+                asyncio.run(it.confirm("May I?"))
+            self.assertEqual(self.screen.lines, [leaves, "yes"])
+            it.waiting = 5
+            job = agent.Job("a hall", {}, whole=())
+            self.assertFalse(asyncio.run(it.shown_all(job)))
+            self.assertEqual((self.screen.lines, it.waiting, job.wishes), ([leaves, "yes"], 5, ["a hall"]))
+        self.screen.lines, self.screen.real = ["/quit"], False
+        self.assertFalse(asyncio.run(it.confirm("May I?")))  # the end of a file with wishes: nobody said yes, and the work goes on
+        self.assertEqual(self.screen.lines, ["/quit"])
+        self.screen.lines = ["yes"]
+        it.stop.set()  # nobody is there any more: whatever came last is no answer
+        with self.assertRaises(agent.Stopped):
+            asyncio.run(it.confirm("May I?"))
+
+    def test_a_command_during_work_waits_for_its_end(self):
+        async def during(name):
+            self.screen.enter("/think")
+        it = self.make([[use("look", a=1)], [words("Built.")], [words("All done.")]], during)
+        asyncio.run(it.work("a pond"))
+        self.assertEqual((self.screen.lines, it.later), (["/think"], []))
+        self.assertEqual([m["content"] for m in it.messages if m["role"] == "user"][0].split("\n(")[0], "a pond")
+        self.assertNotIn("/think", str(it.messages))
+
+    def test_an_earlier_talk_is_chosen_and_told_again(self):
+        self.make([])
+        talks = Talks(self.folder)
+        for name, words_, age in (("20260101_100000_aaaaaa", "a mill", 40 * 3600), ("20260102_100000_bbbbbb", "a well", 60)):
+            (self.folder / f"{name}.json").write_text(json.dumps([{"role": "user", "content": words_}]), "utf-8")
+            os.utime(self.folder / f"{name}.json", (time.time() - age,) * 2)
+        (self.folder / "20260103_100000_cccccc.json").write_text("{broken", "utf-8")
+        self.assertEqual([one[:3] for one in talks.all()], [("20260102_100000_bbbbbb", "a well", "just now"), ("20260101_100000_aaaaaa", "a mill", "40 hours ago")])
+        self.assertEqual((talks.last()[0], talks.last("20260101_100000_aaaaaa")[0], talks.path.stem), ("a well", "a mill", "20260101_100000_aaaaaa"))
+        self.assertIsNone(talks.last("../../secret"))
+        self.assertEqual(agent.in_lines([
+            {"role": "user", "content": "(Your notes on our talk so far.)\nA hall."}, {"role": "user", "content": "a hall\n(No wish, only a warning. This went wrong here before)"},
+            {"role": "assistant", "content": "I look.", "tool_calls": [{"function": {"name": "look", "arguments": {}}}]}, {"role": "tool", "tool_name": "look", "content": "A hall."},
+            {"role": "user", "content": f"({agent.SHALL_I}) yes"}, {"role": "assistant", "content": ""}, {"role": "assistant", "content": "It is made."}]),
+            [("you", "a hall"), ("answer", "I look."), ("step", agent.in_words("look", {})), ("did", "A hall."), ("you", "yes"), ("answer", "It is made.")])
 
     def test_the_end_of_a_file_with_wishes_stops_nothing(self):
         it = self.make([[use("look", a=1)], [words("Built.")], [words("All done.")]])
@@ -1098,7 +1155,7 @@ class Trials(unittest.TestCase):
             for _ in range(2):
                 said.append(await typist.next())
                 typist.began -= 7
-                said.append(await it.answered(f"{agent.SHALL_I} (yes, no, or what shall be different)"))
+                said.append(await it.answered(agent.SHALL_I, agent.MAKE_IT, "or what shall be different"))
                 typist.began -= 5
             return [*said, await typist.next()]
         said = asyncio.run(go())
