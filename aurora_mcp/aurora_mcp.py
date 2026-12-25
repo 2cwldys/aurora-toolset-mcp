@@ -2479,6 +2479,26 @@ def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
     return crowd, there
 
 
+def of_them(lines, area, own):
+    """"Bridesmaid 1: a woman in white" .. "Bridesmaid 4: ...", where four of the name Bridesmaid stand: these are meant, and no four others beside them -> (the other lines, [what to say of these])"""
+    home = (jobs().area(area) if area else session.front_area()) if session and own else ""
+    if f"{home}.git" not in own:
+        return lines, []
+    there, left, gone = {}, [], {}
+    for entry in load_gff(own[f"{home}.git"])[0].get("Creature List", ()):
+        for name in plans.names_of(entry):
+            there.setdefault(name, []).append(entry)
+    for line in lines:
+        hit = re.match(r"\s*(\S[^:,]*?) #?(\d{1,2})\s*:", line)
+        name = hit[1].lower() if hit else ""
+        if hit and 1 < len(there.get(name, ())) >= int(hit[2]) > 0 and f"{name} {hit[2]}" not in there:
+            gone.setdefault(hit[1], there[name])
+        else:
+            left.append(line)
+    return left, [f"{len(those)} {name} stand there already, so no others were made. All of them in other clothes: make_person(\"...\", name={name!r}). One of them elsewhere: "
+                  f"set_properties(\"{home} > {those[0].get('Tag', '')} at {float(those[0]['XPosition']):.1f}, {float(those[0]['YPosition']):.1f}\", {{\"X\": ..., \"Y\": ...}})." for name, those in gone.items()]
+
+
 def who_lives(lines, name, area, own, together=None):
     """What people shall do: -> (the sentences without it, for make_person, {number of a sentence: shelf.Wish}, [(area, shelf.Wish) of those who are there already], the area
     where the others live if none is said). The sentence about somebody who is there, and only about what they do, is no longer among the first"""
@@ -2533,14 +2553,17 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     if not name and len(lines) == 1:  # "give the guard a scar"
         names = [str(text) for fields in creatures.of_module(own).values() for text in plans.names_of(fields)]
         name, lines = next(((hit[0], [hit[1]]) for giver in shelf.GIVERS if giver.named and (hit := giver.named(lines[0], names))), (name, lines))
+    lines, those = (lines, []) if name else of_them(lines, area, own)
+    if not lines:
+        return shown("\n".join(those))
     somebody = are_people(own, haks)
     together = None if name else lambda words, before, joint: somebody(words) and somebody(before)
     lines, *lives = who_lives(lines, name, area, own, together)
     if not lines:  # all of them are there already, and only what they do was said
-        return shown("\n".join(settled(jobs(), (), [], *lives)[1]))
+        return shown("\n".join([*those, *settled(jobs(), (), [], *lives)[1]]))
     lines, wheres, lost = places_of(lines, area, x, y, next_to, None if lives[0] else together, name)
     text, pictures = persons(lines, wheres, lost, name, hak, heard, lives=lives)
-    return shown("\n".join(text)) + pictures
+    return shown("\n".join([*text, *those])) + pictures
 
 
 def gifts_in(lines, haks):
