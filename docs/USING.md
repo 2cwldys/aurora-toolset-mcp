@@ -264,6 +264,7 @@ Say who it is, and where: "a red skinned tiefling blackguard in black armor with
 - **What you leave out,** the agent chooses to fit, also portrait and voice. It tells you what it chose, and which of your words it could not use.
 - **Monsters, too:** "an orc shaman with a purple glowing staff", "three wolves around the campfire".
 - **Several:** "two dwarf guards with red beards next to him", or a list with one of them in each line. All at once is much quicker than one by one.
+- **A crowd has many faces:** "four servants" are four different people. What you said about them is the same on each: red beards are red on every guard.
 - **Change somebody:** "give Old Marta long red hair and a blue dress". Everybody who was placed from her changes, too. Only those you changed by hand stay as they are.
 
 ### Where things and people stand

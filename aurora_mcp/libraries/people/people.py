@@ -1036,6 +1036,34 @@ def heads_there(body, haks=()):
     return frozenset(int(m[1]) for n in names if (m := re.fullmatch(rf"{body}_head(\d{{3}})\.mdl", n)))
 
 
+BODIES = ("Dwarf", "Elf", "Gnome", "Halfling", "Half-Elf", "Half-Orc", "Human")  # the first rows of appearance.2da, which are made of parts
+
+
+def another(fields, nth, haks=()):
+    """What the nth copy of somebody has of their own: four guards of one sentence have four faces. fields: of their blueprint, nth: 1 for the second of them -> {field: value}. What was said about
+    them holds for all, so red beards are red on each, and whoever has a name is the same person wherever they stand"""
+    said, look = str(fields.get("Comment", "")).partition(MARK)[2].lower(), int(fields.get("Appearance_Type", 99))
+    if not nth or not said or look >= len(BODIES) or not re.search(rf"(?:{beings(haks)})$", called(fields), re.I):
+        return {}
+    race, body = BODIES[look], f"p{'f' if int(fields.get('Gender', 0)) else 'm'}{LETTER[BODIES[look]]}{int(fields.get('Phenotype', 0))}"
+    old, out = re.search(r"\b(?:old|gray|grey|elderly|aged)\b", said), {}
+
+    def next_of(numbers, field):
+        if (now := int(fields.get(field, 0))) in numbers and len(numbers) > 1:
+            out[field] = type(fields[field])(numbers[(numbers.index(now) + nth) % len(numbers)])
+    if not re.search(r"\bhead\W*\d", said):
+        there, heads = heads_there(body, haks) or heads_there(f"{body[:3]}0", haks), faces.table_of(faces.HEADS[f"{body[:3]}0"])
+        named = faces.STRIKING | {"bald"} | {word for word in faces.STYLES if re.search(rf"\b{word}\b", said)}  # what one would see at once, and what was asked for
+        named |= faces.BEARDS if race == "Dwarf" or re.search(r"beard|m(?:o)?ustache|goatee|stubble|sideburns|shaven", said) else set()
+        its = heads.get(str(fields.get("Appearance_Head")), frozenset()) & named
+        next_of(sorted(int(n) for n, words in heads.items() if words & named == its and int(n) in there), "Appearance_Head")
+    if not old and not re.search(r"hair|beard|m(?:o)?ustache|blond|brunette|redhead", said):
+        next_of([colors.number("Hair", color, haks) for color in NATURAL[race]], "Color_Hair")
+    if not fields.get("Subrace") and not re.search(r"skin", said) and race != "Half-Orc":
+        next_of([colors.number("Skin", color, haks) for color in ("normal", "fair", "tan")], "Color_Skin")
+    return out
+
+
 LABELS = {"name": "called", "race|species|kind|type|class(?:es)?|gender|sex|job|trade|role|occupation|profession|alignment|faction|side|age|build|look|appearance|description": "", "level|levels?|lvl": "level", "deity|god": "worships",
           "skin(?: colou?r)?": "skin", "hair(?: ?style| colou?r)?": "hair", "beard": "beard", "tattoos?": "tattoo", "wings?": "wings", "tail": "tail", "horns?": "horns", "clothes|clothing|outfit|wears|wearing": "clothes",
           "armou?r": "armor", "dress": "dress", "robes?": "robe", "cloak|cape": "cloak", "helmet|helm": "helmet", "hat|hood": "hood", "shield": "shield", "weapons?|equipment|gear|right hand|main hand|holds|carries": "", "boots|shoes": "boots",
