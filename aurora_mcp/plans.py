@@ -67,6 +67,7 @@ class Plan(Jobs):
         super().__init__(driver or Still(files or {}), lambda area: self.set(self.drv.check.fields(f"{area}.are", "Tileset")), None)
         self.shaped, self.layouts = None, {}  # the last ground that was planned, {(area, number of a room): how it was furnished}
         self.undone = {}  # {file name: Undone} of who was made in here
+        self.starts = {}  # {area: what entry says of it}, if that was found out while its rooms were known
 
     def haks(self):
         return self.its_haks
@@ -185,6 +186,8 @@ class Plan(Jobs):
 
     def entry(self, area):
         """Where players should begin in a new area: some steps inside of its way in, or in the middle -> (area, x, y, z, east, north), the last two: which way they look"""
+        if area in self.starts:
+            return self.starts[area]
         goal, ground, way = self.shaped, self.ground(area), None
         x, y = (side * TILE / 2 for side in self.land(area).size)
         if goal and goal.way_in and goal.size == self.land(area).size:
@@ -296,10 +299,10 @@ class Plan(Jobs):
 
     def door_of(self, kind):
         import hakbox
-        table = hakbox.read_table("doortypes", self.its_haks)[0]
+        table = hakbox.read_table("doortypes", self.haks())[0]
         code = str(table.rows[kind][table.column("TemplateResRef")] or "").lower() if kind < len(table.rows) else ""
         try:
-            fields = load_gff(found_file(f"{code}.utd", self.its_haks)[0])[0]
+            fields = load_gff(found_file(f"{code}.utd", self.haks())[0])[0]
         except ValueError:
             fields = gff.Struct(NOBODY, Tag=gff.CExoString("Door"))
         fields["Appearance"] = gff.Dword(kind)
@@ -308,7 +311,7 @@ class Plan(Jobs):
     def put_down(self, area, kind, what, spots, wishes, exact, at):
         row, (x, y, z) = self.choice(kind, what), spots[0]
         file = f"{row['resref'].lower()}.{ENDINGS[kind]}"
-        fields = load_gff(self.drv.check.kept.get(file) or found_file(file, self.its_haks)[0])[0]
+        fields = load_gff(self.drv.check.kept.get(file) or found_file(file, self.haks())[0])[0]
         fields["TemplateResRef"] = gff.ResRef(row["resref"].lower())
         if "Tag" in wishes:
             fields["Tag"] = gff.CExoString(str(wishes["Tag"]))

@@ -150,15 +150,17 @@ def buildings(are_data, tileset):
     root, _ = load_gff(are_data)
     width, height = int(root["Width"]), int(root["Height"])
     placed = {(i % width, i // width): (int(t["Tile_ID"]), int(t["Tile_Orientation"]) % 4) for i, t in enumerate(root["Tile_List"])}
-    out, taken = [], set()
+    out, taken, there = [], set(), {tile for tile, _ in placed.values()}
     order = sorted(range(len(tileset.groups)), key=lambda g: -len(tileset.group_tiles[g]))  # the largest first
     for group in order:
         info, ids = tileset.groups[group], tileset.group_tiles[group]
         parts = [(i % info["columns"], i // info["columns"], tile) for i, tile in enumerate(ids) if tile >= 0]
-        if not parts:
+        if not parts or not {tile for *_, tile in parts} <= there:  # most of the hundreds that a tileset has
             continue
-        for col, row in placed:
+        for (col, row), here in placed.items():
             for turn in range(4):
+                if parts[0][:2] == (0, 0) and here != (parts[0][2], turn):
+                    continue
                 spots = {(col + dx, row + dy): (tile, turn) for x, y, tile in parts for dx, dy in [turned_by(x, y, turn)]}
                 if not taken & set(spots) and all(placed.get(s) == want for s, want in spots.items()):
                     taken |= set(spots)

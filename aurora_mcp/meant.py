@@ -208,8 +208,10 @@ class Sorting:
             if not what:
                 lost.append((asked, "It has no \"what\", the name of the thing"))
                 continue
-            kind, name = self.kind_of(what, asked.get("kind"))
-            if kind == "somebody":
+            kind, name = (asked.get("kind") or "placeable", what) if asked.get("made") else self.kind_of(what, asked.get("kind"))
+            if asked.get("made") and not any(row["resref"].lower() == what.lower() for row in self.rows(kind)):  # it was made in this call: something alike isn't meant
+                lost.append((asked, "It is made, but the palette doesn't list it yet. open_module reads the palettes anew, then place it by this name"))
+            elif kind == "somebody":
                 somebody.append(asked)
             elif kind != "building" and not asked.get("next_to") and (asked.get("x") is None or asked.get("y") is None):  # a building finds its place, see Jobs.site
                 lost.append((asked, "It needs a place: x and y in meters, or next_to" + (

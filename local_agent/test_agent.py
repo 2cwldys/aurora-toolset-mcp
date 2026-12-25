@@ -1190,6 +1190,11 @@ class Trials(unittest.TestCase):
         typist.saves = True
         self.assertEqual([*said, asyncio.run(it.call("save_skill", {}))[2]], [False, True])
 
+    def test_an_item_without_a_file_name_does_not_stop_the_counting(self):
+        from nwn import GenderedLanguage, gff
+        for more in ({}, {"EquippedRes": gff.ResRef("gone_away")}):
+            self.assertEqual(self.trials.Built().item(gff.Struct(2, LocalizedName=gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): "Red Cloak"}), **more)), "red cloak")
+
     def test_two_posts_of_guards_are_two_groups(self):
         built = self.trials.Built()
         built.people = [{"area": "a", "words": "guard", "at": at} for at in ((1, 1), (3, 1), (30, 1), (31, 1), (60, 60))]

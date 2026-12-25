@@ -1,6 +1,7 @@
 """What the preview page shows: people, things, items, areas, plans of areas, tilesets and any model of the game. A scene is a few lines of .json that name models,
 and every model is converted only once. Nothing here changes a module, a hak or the game."""
 import copy
+import functools
 import hashlib
 import itertools
 import json
@@ -21,6 +22,7 @@ import hakbox
 import modeltext
 import palette
 import stage
+import terrain
 import tilebook
 import tilesense
 import wardrobe
@@ -71,6 +73,15 @@ def sized(tilt=(0, 0, 0), off=(0, 0, 0), times=1):
 
 POSERS = Hook("scenes.POSERS")  # libraries that know how somebody who was placed is seen: poser(entry, the placeables of the area) -> (the name of a movement or "", the thing they sit on or None)
 
+DOLLS = {}  # {(what they were made with, who): as in Stage.creature}: a wish has a new Stage for each of its steps, and putting somebody together takes half a second
+LOOKLESS = (".are", ".git", ".gic", ".ifo", ".dlg", ".jrl", ".fac", ".itp", ".nss", ".ncs", ".utc")
+
+
+@functools.lru_cache(maxsize=24)
+def table_in(data):
+    """Only to be read"""
+    return hakbox.Table(data)
+
 
 class Stage:
     """Converts and keeps what the scenes need. folder: of the page; files: {name: bytes} that are in no hak yet, own: those of the module"""
@@ -82,13 +93,19 @@ class Stage:
         self.tables, self.dolls, self.there = {}, {}, set()
         self.mark = repr((tilebook.stamps(haks), haks, stage.VERSION))
 
+    @functools.cached_property
+    def print(self):
+        """Another one if something may look otherwise: a hak, a file that is in none yet, an item of the module"""
+        loose = {**{name: data for name, data in self.own.items() if name.endswith(".uti")}, **terrain.over, **self.files}
+        return hashlib.sha1(repr((self.mark, str(self.folder), sorted((name, hashlib.sha1(data).hexdigest()) for name, data in loose.items() if name[-4:] not in LOOKLESS))).encode()).hexdigest()
+
     # ---- what the game would read ------------------------------------------------------------------
     def table(self, name):
         if name not in self.tables:
             data = self.pictures.find(f"{name}.2da")
             if data is None:
                 raise ValueError(f"There is no {name}.2da")
-            self.tables[name] = hakbox.Table(data)
+            self.tables[name] = table_in(data)
         return self.tables[name]
 
     def row(self, name, row):
@@ -173,10 +190,15 @@ class Stage:
     def creature(self, fields, name="", moves=None, start=""):
         """It looks to the south, to whoever looks at the page"""
         key = repr((sorted((k, str(v)) for k, v in fields.items() if k.startswith(("Appearance", "BodyPart", "ArmorPart", "xBodyPart", "xArmorPart", "Color_", "Wings", "Tail", "Gender", "Phenotype", "Equip_"))), moves))
+        if key not in self.dolls and (old := DOLLS.get((self.print, key))) and (self.folder / old[1]).exists() and self.whole(self.folder / old[1]):
+            self.dolls[key] = old
         if key not in self.dolls:
             made = doll.creature(fields, self, moves)
             file, (low, high) = self.kept(made.model, made.moves, doll.MIRROR if made.mirrors == "default" else made.mirrors)
             self.dolls[key] = made._replace(model=None, moves=[move[0] for move in made.moves]), file, low, high
+            if len(DOLLS) > 300:
+                DOLLS.clear()
+            DOLLS[self.print, key] = self.dolls[key]
         made, file, low, high = self.dolls[key]
         thing = {"model": file, "turn": 180, "looks": 180, "name": name or made.look, "start": start if start in made.moves else made.start}
         return Piece(thing, (-high[0], -high[1], low[2]), (-low[0], -low[1], high[2]), [["Height", f"{high[2] - max(0, low[2]):.2f} m"]], made.notes,
