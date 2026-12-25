@@ -12,6 +12,7 @@
 
 It is one of the big tasks of limits.ini: it waits for its turn, and uses no more of the processor than that file says. Nothing goes to main unless every job was green, also the experimental one. Needs only Python and git. GITHUB_TOKEN, if it is set, is used for asking GitHub, and for nothing else."""
 import argparse
+import ast
 import hashlib
 import itertools
 import json
@@ -82,7 +83,6 @@ def test_files(folder):
 
 def tests_in(folder, file):
     """The names of all tests in a file, read without running it"""
-    import ast
     return [f"{one.name}.{part.name}" for one in ast.parse((folder / file).read_text("utf-8")).body if isinstance(one, ast.ClassDef)
             for part in one.body if isinstance(part, ast.FunctionDef) and part.name.startswith("test")]
 
@@ -128,10 +128,35 @@ def choice_here(folder, commit, here):
     return what_changed.choose(plan, changed), f"{base[:7]}, the newest one that was green here"
 
 
+def lost(folder):
+    """Programs that won't find a file beside them: the bundled Python knows the folder aurora_mcp, and not the one in which the program lies that it runs"""
+    out = []
+    for path in (folder / file for file in git("ls-files", "*.py", folder=folder).splitlines()):
+        text = path.read_text("utf-8") if path.is_file() and path.parent != folder / "aurora_mcp" else ""
+        if '__name__ == "__main__"' in text and (beside := [name for name in re.findall(r"(?m)^(?:import|from) (\w+)", text.partition("sys.path")[0]) if path.with_name(f"{name}.py").is_file()]):
+            out.append(f"{path.relative_to(folder).as_posix()} imports {beside[0]}, which lies beside it, and doesn't say so to sys.path before")
+    return out
+
+
+def unasked(folder):
+    """Tests that start a program which isn't on every computer, and don't ask first whether it is there: under Wine there is no git"""
+    out = []
+    for file in test_files(folder):
+        tree = ast.parse((folder / file).read_text("utf-8"))
+        for group in (one for one in tree.body if isinstance(one, ast.ClassDef)):
+            for test in (one for one in group.body if isinstance(one, ast.FunctionDef)):
+                lists = [call.args[0].elts for call in ast.walk(test) if isinstance(call, ast.Call) and call.args and isinstance(call.args[0], ast.List)]
+                started = [those[0].value for those in lists if those and isinstance(those[0], ast.Constant) and those[0].value in ("git", "bash", "sh", "npm")]
+                if started and not re.search(r"\bwhich\b|\bskip", " ".join(map(ast.unparse, (*group.decorator_list, test)))):
+                    out.append(f"{file} starts {started[0]} in {group.name}.{test.name}, and doesn't ask before whether it is there")
+    return out
+
+
 def left_out(folder):
-    """What no program finds: tests that nobody runs, and packages whose checksum isn't the locked one"""
+    """What no program finds: tests that nobody runs, files beside a program that it doesn't look for there, programs that a test takes for granted, and packages whose checksum isn't the locked one"""
     run = {*test_files(folder)}
     out = [f"{file} is run by nobody: all_tests.py finds what lies in FOLDER/test_x.py, and below such a folder" for file in git("ls-files", ":(glob)**/test_*.py", folder=folder).splitlines() if file not in run]
+    out += [*lost(folder), *unasked(folder)]
     lock = folder / "vendor/requirements.lock"
     known = lock.read_text("utf-8") if lock.is_file() else ""
     return out + [f"{path.name} isn't in requirements.lock" for path in sorted((folder / "vendor/wheels").glob("*.whl")) if not path.name.startswith("pip-") and hashlib.sha256(path.read_bytes()).hexdigest() not in known]

@@ -10,6 +10,8 @@ All tests ran one after the other, and that had nearly used up the time of their
 - **A new test is found by itself.** The two lists that had to be alike are gone. A test that lies where nobody looks for one is named.
 - **A server that never answers no longer stops a check.** The packages of Wine once didn't come for 25 minutes. Now each try has a limit, and there are three of them.
 - **The harness names the step** at which a job was stopped, and says whether anything of yours is wrong.
+- **It also names a program that would stop at once**, because it needs a file beside it and doesn't say so. The bundled Python doesn't look there by itself. And a test that begins git without
+  asking whether it is there: under Linux with Wine there is none.
 
 ## What it does for you
 
@@ -20,8 +22,10 @@ If you send a change, you hear sooner whether it is all right, and you don't hav
 - `test.cmd Tests.test_transitions` still runs only that one.
 - A test may lean on no fixed port and on no file in the project's folder, for others run beside it.
 - **Local agents** that build a library have one step less, too: their test runs as soon as it lies beside the library.
-- **Pitfalls** two new ones in [the list](../docs/PITFALLS.md): tests that grow into the limit of their job, and a job that waits for somebody else's server.
+- **Pitfalls** four new ones in [the list](../docs/PITFALLS.md): tests that grow into the limit of their job, a job that waits for somebody else's server, a program that doesn't find the file beside it, and a test that needs git.
 
 ## Commits in it
 
 - All tests run side by side, a new test file is found by itself, and a job no longer waits for a server that never answers
+- The program that runs all tests finds the file beside it
+- A test asks whether git is there before it starts it
