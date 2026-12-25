@@ -4,7 +4,7 @@ import re
 
 NOTE = re.compile(r"^(?:- )?(NOT as said|Not placed|NOT FINISHED|LEFT OUT|NOBODY HAS IT YET|NOT POSSIBLE)\b(?:, it doesn't work any more)?:? *(.+)$", re.M)  # how the tools say what isn't as it was wished
 CALL = re.compile(r"\b[a-z]+(?:_[a-z0-9]+)*\(")  # what follows is meant for the model
-SOMEBODY = re.compile(r"^(?:Shown: |Made |Changed )'([^'\n]+)', blueprint", re.M)
+SOMEBODY = re.compile(r"^(?:Shown: |Made |Changed )['\"]([^\n]+?)['\"], blueprint [^:\n]+: [^\n]*?\b(?:Good|Neutral|Evil)\b", re.M)  # and not the axe that was made for him, for only people have an alignment
 OFFERS = re.compile(r"\b(?:would you like|do you want|shall i|should i|want me to|anything else|let me know)\b", re.I)  # the program asks that itself
 NAMED, TOLD = 6, 4  # so many people are named, and so many things that went wrong
 
@@ -70,6 +70,6 @@ class Truth:
         there += [f"a conversation for {len(self.talks)} of them" if self.people else f"a conversation for {', '.join(sorted(self.talks))}"] if self.talks else []
         there += [f"{who} changed" + (f" ({what})" if what else "") for who, what in self.changed.items()]
         if self.others:
-            steps = [*self.others]
-            there.append("; ".join(steps[:3]) + (f"; and {len(steps) - 3} more steps" if len(steps) > 3 else ""))
+            steps = [step[:1].lower() + step[1:] for step in self.others]
+            there.append(("besides: " if there else "") + ", ".join(steps[:3]) + (f" and {len(steps) - 3} more steps" if len(steps) > 3 else ""))
         return " ".join(filter(None, ((("In the preview, and not made yet: " if shown else "Done: ") + "; ".join(there) + ".") if there else "", self.wrong(missing)))) if there else ""

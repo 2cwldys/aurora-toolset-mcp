@@ -628,6 +628,15 @@ class Tests(unittest.TestCase):
             if asked:
                 self.assertEqual(("dog" in check.split("faults")[1], "door" in check), ("dog" in asked, "door" in asked))
 
+    def test_a_look_of_its_own_hides_nothing_of_the_wish(self):
+        """It reviewed the hall with a wish in its own words, and that the king had no servants stood only in the look of the program"""
+        lacks = "IMPORTANT: a door is blocked.\nIMPORTANT: the wish says 'filled', and only 5 people are in hall."
+        it = self.make([[use("new_area", name="Hall")], [use("review_area", area="Hall")], [words("Done.")], [words("Yes.")]], more=("new_area", "review_area"), says={"review_area": lacks})
+        asyncio.run(it.work("a hall filled with servants"))
+        check = next(m["content"] for m in it.messages if m["content"].startswith("(Check"))
+        self.assertIn("only 5 people are in hall", check)
+        self.assertNotIn("a door is blocked", check)  # it has read that already
+
     def test_one_thing_that_doesnt_work_costs_only_itself(self):
         it = self.make([[use("bad", a=1)]] * 4 + [[use("look", a=1)], [words("Done.")]])
         asyncio.run(it.work("build a cottage with a logbook and a ghost"))
@@ -744,7 +753,7 @@ class Tests(unittest.TestCase):
 
     def test_the_program_tells_how_it_went(self):
         """A 9B said "Everything is exactly as you wished!" before anything was made, and "seated on the main throne" of a king who stood in the kitchen"""
-        king = ("SHOWN ONLY. NOTHING WAS MADE YET. Preview 7, step 1: a king.\nShown: 'King Alaric', blueprint king_alaric: Human man. Wears: Gold Full Plate. Made 'Gold Cloak', blueprint gold_cloak: a cloak. Not used: 'crown', 'tall'.\n"
+        king = ("SHOWN ONLY. NOTHING WAS MADE YET. Preview 7, step 1: a king.\nShown: 'King Alaric', blueprint king_alaric: Human man, Commoner 1, True Neutral. Wears: Gold Full Plate. Made 'Gold Cloak', blueprint gold_cloak: a cloak. Not used: 'crown', 'tall'.\nMade 'Gold Axe', blueprint gold_axe: an axe\n"
                 "NOT as said: no main throne is there for King Alaric: another place was taken\nNOT as said: no free seat for King Alaric: stands instead. furnish(area, 'chairs') brings some")
         it, _ = self.shows_first([[use("make_person", who="King Alaric: a tall king", area="Hall")], [words("Everything is exactly as you wished! He sits on the main throne.")]], ["yes"],
                                  [(True, "Made a king.\nIt is in the working copy hall_agent.mod.\nNOT FINISHED: king_alaric has not all of its levels yet. find_blueprints(\"king\") lists them.")])
@@ -761,7 +770,7 @@ class Tests(unittest.TestCase):
         for part in ("In the preview, and not made yet: King Alaric.", "Not as you wished: no main throne is there for King Alaric: another place was taken; no free seat for King Alaric: stands instead; nothing came of 'crown' for King Alaric.",
                      "It is made. It is in the working copy hall_agent.mod. Not as you wished:", "king_alaric has not all of its levels yet"):
             self.assertIn(part, said)
-        for untrue in ("exactly as you wished", "sits on", "Gold Cloak", "tall", "furnish(", "find_blueprints"):
+        for untrue in ("exactly as you wished", "sits on", "Gold Cloak", "Gold Axe", "tall", "furnish(", "find_blueprints"):
             self.assertNotIn(untrue, said.replace("a tall king", ""))
         self.assertNotIn("exactly as you wished", str(it.messages))  # nor does the model read its own claim later
 
@@ -769,12 +778,12 @@ class Tests(unittest.TestCase):
         one = closing.Truth()
         self.assertEqual(one.told(False), "")
         one.heard("new_area", {"name": "Hall"}, "OK", "", True)
-        one.heard("make_person", {}, "Made 'Bo', blueprint bo: a man.\nNOT as said: no throne is there for Bo", "", True)
+        one.heard("make_person", {}, "Made 'Bo', blueprint bo: a man, Bard 5, True Neutral.\nNOT as said: no throne is there for Bo", "", True)
         one.nothing_came_of("lute", "Bo")
-        one.heard("make_person", {}, "Changed 'Bo', blueprint bo: a man.", "", True)  # now he sits
+        one.heard("make_person", {}, "Changed 'Bo', blueprint bo: a man, Bard 5, True Neutral.", "", True)  # now he sits
         one.heard("make_thing", {"what": "a lute"}, "OK: a lute", "Makes a lute", True)  # and has it
         one.heard("write_conversation", {"speaker": "Bo"}, "OK", "", True)
-        self.assertEqual(one.told(True), "In the preview, and not made yet: the area Hall; Bo; a conversation for 1 of them; Makes a lute.")
+        self.assertEqual(one.told(True), "In the preview, and not made yet: the area Hall; Bo; a conversation for 1 of them; besides: makes a lute.")
         self.assertEqual(one.told(False, ["what they say"]).split(". ")[1], "Not as you wished: nobody has done this yet: what they say.")
         one = closing.Truth()
         one.heard("edit_blueprint", {"name": "king_alaric", "wears": ["red cloak"]}, "SHOWN ONLY. Not yet.\nKing Alaric (king_alaric).\nnew item", "", True)
@@ -798,6 +807,18 @@ class Tests(unittest.TestCase):
         asyncio.run(it.work("a hall"))
         self.assertEqual(([name for name, _ in self.tools.did].count("make_it"), len(asked), it.waiting), (2, 2, 7))  # the preview is kept
         self.assertIn("it failed 2 times: hall didn't come to the front", " ".join(self.out.getvalue().split()))
+
+    def test_a_long_speech_at_the_end_is_cut_short(self):
+        """It described its finished hall for 48 seconds, and the program tells that itself"""
+        speech = [words("The hall is grand and beautiful. ") for _ in range(60)]
+        for built, much in ((True, False), (False, True)):
+            it = self.make([[use("make_person" if built else "look", who="a guard")], speech, speech], more=("make_person",))
+            asyncio.run(it.work("a guard"))
+            self.assertEqual(self.out.getvalue().count("grand and beautiful") > 20, much)
+        got = agent.Model("m:1", Ollama([[*speech, use("look", a=1)]]).host)
+        self.assertLess(len(got.reply([], [], threading.Event(), lambda text: None, most=400)["content"]), 500)
+        got = agent.Model("m:1", Ollama([[words("I look now. "), use("look", a=1), *speech]]).host)
+        self.assertEqual(got.reply([], [], threading.Event(), lambda text: None, most=400)["tool_calls"][0]["function"]["name"], "look")  # a call is never cut off
 
     def test_a_list_in_quotation_marks_is_a_list(self):
         box = self.make([]).box

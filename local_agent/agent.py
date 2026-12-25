@@ -76,6 +76,7 @@ MENDS = 3              # so many things it may change after it looked at what it
 SMALL = 28000          # tokens: a model that holds fewer gets one picture instead of two
 WARNED = 700            # characters about what went wrong here before
 TRIED = 3              # so often a job is begun again by itself after a question of the toolset cut it off
+SPEECH = 400            # characters: whoever built something and then talks longer than this without a call is cut short, for the program tells how it went
 WAITS = 1, 5, 15        # seconds before Ollama is asked once more when it broke off
 NUDGES, HARD = 2, 2    # so often it is told to go on. So many failures of a tool in a row, and it hears all about the tool
 TAGS = re.compile(r"\b(?:tag|flag)(?:s|ged)?\b|#\d", re.I)
@@ -267,10 +268,10 @@ class Model:
             for _ in self.parts("/api/chat", self.question([*messages, {"role": "user", "content": "Hello", **picture}], tools, num_predict=1)):
                 pass
 
-    def reply(self, messages, tools, stop, line, tries=0, known=()):
+    def reply(self, messages, tools, stop, line, tries=0, known=(), most=0):
         """The model's next message. line gets each finished line of text at once. Ends early when stop is set. known: tools that it may call though they aren't in front of it.
         A call with a slip in it is read from the model's own words, which "logprobs" brings along even when Ollama refuses the answer.
-        tries: how often this step was unreadable already. A model that is sure of its slip repeats it, so it gets more freedom each time."""
+        most: after so many characters without a call it is cut short. tries: how often this step was unreadable already. A model that is sure of its slip repeats it, so it gets more freedom each time."""
         text, shown, calls, own, trouble = "", 0, [], b"", None
         asked = self.question(messages, tools, **({"temperature": min(0.2 + 0.2 * tries, 1)} if tries else {}))
         try:
@@ -281,6 +282,8 @@ class Model:
                 text += message.get("content") or ""
                 calls += message.get("tool_calls") or []
                 own += b"".join(bytes(one.get("bytes") or one.get("token", "").encode()) for one in piece.get("logprobs") or [])
+                if most and len(text) > most and not calls and not re.search(r"[<{]", text):  # it talked for 48 seconds, and nobody was going to read it
+                    break
                 while (end := text.find("\n", shown)) >= 0 and not MARK.search(text, 0, end):
                     line(text[shown:end])
                     shown = end + 1
@@ -403,7 +406,7 @@ class Job:
             self.after[name, str(args.get("area", "")).lower() if isinstance(args, dict) else ""] += fine and self.checked
             before = len(self.unused)
             self.truth.heard(name, args, text, words or brief(name, args), fine)
-            for whose, word in self.unused if before else ():
+            for whose, word in self.unused if before and name in ("make_person", "make_thing", "edit_blueprint", "new_area") else ():
                 if re.search(rf"\b{re.escape(word.lower())}\b", " ".join(self.wishes).lower()):  # what the model thought of itself was never asked for
                     self.truth.nothing_came_of(word, whose)
         self.met[text] += not fine
@@ -818,7 +821,7 @@ class Agent:
             answer = await self.client.call_tool("review_area", {"area": job.area} | ({"wish": wish} if wish else {}))
             if not answer.is_error:
                 return " ".join(line for c in answer.content if c.type == "text" for line in c.text.splitlines() if line.startswith("IMPORTANT")
-                                and ("new_area" in job.did and "review_area" not in job.did or "the wish names" in line))[:1600]  # an area that was there before keeps its old faults
+                                and ("new_area" in job.did and "review_area" not in job.did or "the wish names" in line or "the wish says" in line))[:1600]  # an area that was there before keeps its old faults
         return ""
 
     async def heard(self, words):
@@ -965,7 +968,8 @@ class Agent:
                 f"in exactly this form: {FORM})" if self.model.tags else "with valid JSON: every name and text needs double quotes.)")}] if garbled else []
             try:  # the hint is only for this question, it doesn't stay in the talk
                 answer = await self.until_stopped(asyncio.to_thread(
-                    self.model.reply, trimmed(self.messages + hint, self.room()), self.tools, self.stop, line, garbled + again, self.box.known))  # a bit more by chance, or it writes the same again
+                    self.model.reply, trimmed(self.messages + hint, self.room()), self.tools, self.stop, line, garbled + again, self.box.known,
+                    SPEECH if job.did & BUILT else 0))  # a bit more by chance, or it writes the same again
             except Garbled as err:
                 garbled += 1
                 if garbled >= TRIES:
