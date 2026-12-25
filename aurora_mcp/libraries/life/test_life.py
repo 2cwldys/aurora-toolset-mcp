@@ -420,6 +420,7 @@ class Doors(World):
         self.assertIn("au_barred.ncs", plan.drv.check.kept)
         self.assertIn("1 door leads nowhere yet", living.told_of_doors(barred, free)[0])
         self.assertEqual(living.doors(plan, area), ([], []))  # once is enough
+        self.assertEqual(living.loose_ends(plan.drv.check.kept), [f"doors that are locked because they lead nowhere yet: 1 in {plan.shown(area)}"])
         root, kind = load_gff(plan.drv.check.kept[f"{area}.git"])
         root["Door List"][0]["LinkedTo"], root["Door List"][0]["LinkedToFlags"] = gff.CExoString("Else"), gff.Byte(1)
         plan.drv.check.kept[f"{area}.git"] = living.packed(root, kind)
@@ -428,6 +429,9 @@ class Doors(World):
         door = self.door(plan, area)
         self.assertEqual([int(door[name]) for name in ("Locked", "KeyRequired", "Plot")] + [str(door["OnFailToOpen"])], [0, 0, 0, ""])
         self.assertFalse(living.variables_of(door))
+        self.assertEqual(living.loose_ends(plan.drv.check.kept), [])
+        self.settle(plan, area, ("two guards at the door", "guard", 2, "Guard"))
+        self.assertEqual(living.loose_ends(plan.drv.check.kept), [f"people who say nothing: 2 in {plan.shown(area)}"])
 
     def test_doors_that_somebody_made_on_purpose_stay(self):
         plan, area, _, _ = self.hall()

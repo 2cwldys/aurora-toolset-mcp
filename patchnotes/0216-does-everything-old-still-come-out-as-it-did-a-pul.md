@@ -1,6 +1,6 @@
-# Update 215: Does everything old still come out as it did? A pull request gets the answer in words
+# Update 216: Does everything old still come out as it did? A pull request gets the answer in words
 
-2026-12-25 · follows [update 214](0214-a-knight-with-a-sword-of-his-own-is-tried-with-eac.md)
+2026-12-25 · follows [update 215](0215-a-knight-with-a-sword-of-his-own-is-tried-with-eac.md)
 
 ## What changed
 

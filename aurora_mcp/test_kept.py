@@ -19,6 +19,7 @@ from PIL import Image
 
 import allowed
 import aurora_mcp
+import browser
 import digests
 import footprint
 import hakbox
@@ -118,6 +119,14 @@ class OnPaper(unittest.TestCase):
             self.assertEqual(state(), before)
             self.assertFalse(module.home.exists())
 
+    def test_a_running_game_changes_no_result(self):
+        """Else a check would be red as long as somebody plays on that computer"""
+        with mock.patch.object(turns, "programs", lambda: [("nwmain.exe", r"c:\games\nwmain.exe")]), mock.patch.object(turns, "seen_game", [-1e9, ""]):
+            self.assertEqual(turns.game(), "nwmain.exe")
+            with paper.opened(world()):
+                self.assertEqual((turns.game(), browser.in_the_way()), ("", ""))
+            self.assertEqual(turns.game(), "nwmain.exe")
+
     def test_nothing_goes_to_the_users_folders_or_online(self):
         own = [paper.HOME / name for name in ("aurora_mcp/agent_data", "previews", "workspace", "settings.txt", "permissions.txt")]
         with paper.opened(world()) as module:
@@ -126,13 +135,6 @@ class OnPaper(unittest.TestCase):
             for goes_out in (online.fetch, allowed.go_online):
                 with self.assertRaisesRegex(RuntimeError, "internet"):
                     goes_out("https://example.com")
-
-    def test_whoever_plays_meanwhile_changes_nothing(self):
-        """The local model waits while a game runs. So a kept result was another one for as long as somebody played, and named what they played"""
-        with mock.patch.object(turns, "programs", lambda: [("nwmain.exe", "")]), mock.patch.object(turns, "seen_game", [-1e9, ""]):
-            with paper.opened(world()):
-                self.assertEqual(turns.game(), "")
-            self.assertEqual(turns.game(), "nwmain.exe")
 
     def test_no_tool_changes_a_file_elsewhere(self):
         """Not the user's haks, not this program's own files: only the module's, and what a tool makes for itself for a while"""

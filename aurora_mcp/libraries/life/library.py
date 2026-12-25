@@ -4,7 +4,7 @@ import jobs
 import living
 import scenes
 import speaking
-from shelf import LIVES, Library, Life
+from shelf import LIVES, LOOSE, Library, Life
 
 here = Library(__file__, "1.0", "where people sit, stand and walk, what they do by day and at night, and doors that lead nowhere yet",
                tries=[("a tavern where two guests sit at a table and drink, and a maid sweeps the floor", {
@@ -15,3 +15,4 @@ here = Library(__file__, "1.0", "where people sit, stand and walk, what they do 
 LIVES.append(Life(living.heard, living.without, living.lived, living.unbarred, speaking.asked, speaking.voiced))
 jobs.FINISHES.append(living.finish)
 scenes.POSERS.append(living.pose_of)
+LOOSE.append(living.loose_ends)

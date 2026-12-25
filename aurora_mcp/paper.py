@@ -25,6 +25,7 @@ from nwn.types import FileMagic
 
 import allowed
 import aurora_mcp
+import browser
 import content
 import hakbox
 import handover
@@ -416,6 +417,8 @@ def opened(world=None, module=None, looks_first=False):
         moved(home)
         files = world.files if world else None
         everywhere(terrain.game_files, lambda: game() if files is None else files)
+        everywhere(turns.game, lambda: "")  # whatever else runs on this computer, and what its owner does there, is nothing to a module on paper
+        everywhere(browser.in_the_way, lambda: "")
         if world:
             everywhere(palette.game_text, lambda number: world.texts.get(int(number), ""))
         path = home / "modules" / "on_paper.mod"
@@ -436,7 +439,6 @@ def opened(world=None, module=None, looks_first=False):
         aurora_mcp.scripts_made = scripts_made
         aurora_mcp.close_toolset, aurora_mcp.open_module = lambda keep_changes: open_one.close(), lambda module, **more: open_one.open()
         handover.folder_of, handover.put = lambda *given: open_one, lambda place, new: place.take(new)
-        everywhere(turns.game, lambda: "")  # whoever plays meanwhile on this computer changes nothing here
         online.fetch = refused("Nothing is fetched from the internet")
         allowed.go_online = refused("Nobody goes to the internet")
         with fenced(home):

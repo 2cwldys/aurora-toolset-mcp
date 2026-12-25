@@ -1,6 +1,6 @@
-# Update 214: A knight with a sword of his own is tried with each change
+# Update 215: A knight with a sword of his own is tried with each change
 
-2026-12-25 · follows [update 213](0213-is-anything-slower-each-push-is-measured-against-t.md)
+2026-12-25 · follows [update 214](0214-each-module-has-a-story-that-goes-on.md)
 
 ## What changed
 

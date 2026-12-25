@@ -1,0 +1,45 @@
+# What the user decided for this module is told again, by its words
+world: test_smallgame.world
+call: new_area(name="Royal Hall", tileset="tkeep", width=5, height=5, rooms="an empty chamber")
+call: story(keep="the cellar comes later")
+call: story(keep="never at night")
+call: story(ask="what about the cellar?")
+call: story(keep="forget the night")
+shows: life jobs.FINISHES, memory story, rooms shelf.PLANNERS
+accepted: after update 213, 2026-12-25, ffd817c6: the first one
+---
+said 1
+  - Made and saved: royalhall (Royal Hall), Keep, 5 x 5 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 45, y 35, to 2
+  - 2: Floor, about 4 x 3 tiles, middle at x 20, y 15, to 1
+  - Exit 1 at tile (4, 3), turned 2x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Royal Hall at 45.0, 35.0, looking south
+  - 1 door in Royal Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (45.0, 39.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Kept for this module, also for later talks: the cellar comes later
+said 3
+  - Kept for this module, also for later talks: never at night
+said 4
+  - Decided:
+  - - the cellar comes later
+said 5
+  - Forgotten: never at night.
+module
+  au_barred.nss: as in libraries/life/scripts
+  module.ifo: Mod_Entry_Area royalhall, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 45.00, Mod_Entry_Y 35.00
+  royalhall.are: "Royal Hall", tileset tkeep, 5 x 5 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 4 3, turned 2
+    tiles, north on top: number/turns^height
+      | 0/3 0/2 0/1 0/2 0/2
+      | 0/3 0/1 0/1 0/0 39/2
+      | 6/1 14/0 14/0 8/0 2/1
+      | 14/1 33/0 33/3 14/3 0/3
+      | 6/2 14/2 14/2 6/3 0/0
+    lights: a is 4 14 3 3
+  royalhall.git
+    door nw_door_normal: at 45.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
