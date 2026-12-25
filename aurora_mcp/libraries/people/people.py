@@ -580,9 +580,10 @@ def known(look):
 
 class Sentence:
     """Puts together what the reader found: all that is said, and for what is not said something that fits"""
-    def __init__(self, sentence, items, creatures, files, haks=(), given="", there=None, home=True):
+    def __init__(self, sentence, items, creatures, files, haks=(), given="", there=None, home=True, meant=None):
         self.read, self.haks, self.files, self.rules = Reader(items, creatures, files, haks), haks, files, levels.Rules(haks)
         self.there, self.sentence = there or {}, " ".join(str(sentence).split())
+        self.meant = meant or (lambda alike: next(iter(alike), ""))  # of those who were made from the same words
         name, text = name_in(unfolded(spoken(sentence), self.read.thing_in), self.read.thing_in, haks)
         self.text = lowered(text)
         self.many, self.text = number_in(re.sub(ASKED, "", self.text))
@@ -603,8 +604,10 @@ class Sentence:
 
     def is_another(self, name, text):
         """"Fisherman: a man in overalls" and "Fisherman: a woman in a shirt" are two people, for that is what they do and no name. Without this the second made a woman of the first"""
-        if not name or not re.fullmatch(rf"(?:{beings(self.haks)})", name.strip(), re.I) or not re.match(r"\s*(?:an?|one|another)\s", text, re.I) or self.sentence.lower() == str(self.old.get("Comment", "")).partition(MARK)[2].lower().strip():
+        if not name or not re.fullmatch(rf"(?:{beings(self.haks)})", name.strip(), re.I) or not re.match(r"\s*(?:an?|one|another)\s", text, re.I):
             return False
+        if self.sentence.lower() == str(self.old.get("Comment", "")).partition(MARK)[2].lower().strip():
+            return not self.meant([self.code])
         said = next((female for female, words in ((1, WOMAN), (0, MAN)) if re.search(rf"(?<![\w-])(?:{words})(?![\w-])", text, re.I)), None)
         return "Gender" not in self.old or said is not None and said != int(self.old["Gender"])  # one of the same call has none yet
 
@@ -741,7 +744,9 @@ class Sentence:
         """-> Person, if it is there already: only its name was said, or a sentence from which somebody was made before. Else None"""
         if not self.only and not (self.name and self.old):
             before = lambda fields: " ".join(str(fields.get("Comment", "")).partition(MARK)[2].lower().split())
-            if not (code := next((code for code, fields in self.there.items() if before(fields) == self.sentence.lower()), "")):
+            alike = [code for code, fields in self.there.items() if before(fields) == self.sentence.lower()]
+            if not (code := self.meant(alike)):
+                self.seed += f"\n{len(alike)}" if alike else ""  # another one with the same clothes, but with a face of their own
                 return None
             self.code, self.old = code, self.there[code]
         elif not self.only:
@@ -977,7 +982,7 @@ class Sentence:
         look = read.tint or words.removesuffix(noun).strip()
         if self.female and re.match(r"commoner|noble|woodsman", noun) and (cls == "Commoner" or read.job and read.job.cls == "Commoner"):  # the game has trousers and bare legs for women
             rich = noun.startswith("noble")
-            look = look or ("purple" if rich else faces.pick(dict.fromkeys(("brown", "dark green", "blue", "burgundy", "beige"), 1.0), self.seed))
+            look = look or ("purple" if rich else faces.pick(dict.fromkeys(("brown", "dark green", "blue", "burgundy", "beige"), 1.0), self.text))
             thing = Thing("dress", look, "", "dress")
             thing.extras = ["gold trim"] if rich else []
             return thing
@@ -1087,18 +1092,19 @@ def is_somebody(words, items, creatures, files, haks=()):
     return bool(hit := read.monster()) and not read.text[hit[0].end():].strip()
 
 
-def understood(sentence, items, creatures, files, haks=(), given="", there=None, whole=None):
+def understood(sentence, items, creatures, files, haks=(), given="", there=None, whole=None, meant=None):
     """-> Person. items and creatures: the rows of the palettes, files: those of the module, given: its name, there: the creatures of the module.
-    The name of one of these means that one: it gets changed. whole: the sentence with what a library took out of it, which stands in their comment"""
+    The name of one of these means that one: it gets changed. whole: the sentence with what a library took out of it, which stands in their comment.
+    meant: which of those made from the same words it is, see shelf.Folk"""
     there = of_module(files) if there is None else there
-    one = Sentence(sentence, items, creatures, files, haks, given, there)
+    one = Sentence(sentence, items, creatures, files, haks, given, there, meant=meant)
     one.sentence = " ".join(str(whole or sentence).split())
     person = one.again() or one.settle()
     if person.unused and person.base and not given and not one.name:  # "King Aldric the Wise, in royal robes"
         odd, sentence = " ".join(person.unused).split(), str(sentence)
         for hit in re.finditer(rf"(?=(?<![\w-])({beings(haks)})\s+(?-i:(?=[A-Z]))({NAMED}))", sentence, re.I):
             if hit[2].split()[0].lower() in odd:
-                return understood(sentence[:hit.end(1)] + sentence[hit.end(2):], items, creatures, files, haks, f"{titled(hit[1])} {hit[2]}", there, whole)
+                return understood(sentence[:hit.end(1)] + sentence[hit.end(2):], items, creatures, files, haks, f"{titled(hit[1])} {hit[2]}", there, whole, meant)
     return person
 
 

@@ -82,9 +82,9 @@ SHY = r"courtesan|gigolo|flirty|seducti|obvious|slave|drunk|teen|child|beggar"  
 
 
 def pick(marks, seed):
-    """The choice with the most points, and among equals always the same one for the same words"""
-    top = sorted(key for key, points in marks.items() if points >= max(marks.values()) - 0.01)
-    return top[zlib.crc32(seed.encode()) % len(top)] if top else None
+    """The choice with the most points, and among equals always the same one for the same words. "the words\n2" gives the second after that one, for whoever else is made from these words"""
+    top, (words, _, nth) = sorted(key for key, points in marks.items() if points >= max(marks.values()) - 0.01), seed.partition("\n")
+    return top[(zlib.crc32(words.encode()) + int(nth or 0)) % len(top)] if top else None
 
 
 def points(words, wanted, freely=()):

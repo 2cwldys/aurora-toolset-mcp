@@ -246,6 +246,15 @@ class Meant(unittest.TestCase):
         self.assertEqual(dialogs.file_for("Old Bess", ["Bye."], files, now="old_bess", shared=True)[0], "old_bess2")
         real = {"old_bess.dlg": dialogs.written(dialogs.understood([{"text": "Hi", "replies": ["A bed, please."]}])[0])}
         self.assertEqual(dialogs.file_for("Old Bess", ["Bye."], real, now="old_bess")[0], "old_bess2")  # a real conversation stays
+        self.assertEqual(dialogs.file_for("Old Bess", ["Hi"], real, now="old_bess"), ("old_bess", {}))  # and stays hers if it begins with these words
+        self.assertEqual(dialogs.file_for("Old Bess", ["Hi"], real)[0], "old_bess2")  # that of somebody else isn't hers
+
+    def test_who_of_those_who_look_alike_says_this(self):
+        files = {"one.dlg": dialogs.written(dialogs.of_words(["More!"])), "two.dlg": dialogs.written(dialogs.understood([{"text": "Hi", "replies": ["A bed, please."]}])[0])}
+        talks = {"tom": "one", "kim": "two", "sam": ""}
+        for texts, who in (([], "tom"), (["More!"], "tom"), (["Hi"], "kim"), (["Hi", "Bye."], "sam"), (["Ahoy!"], "sam")):
+            self.assertEqual(dialogs.whose(texts, talks, files), who, texts)
+        self.assertEqual((dialogs.whose(["Ahoy!"], {"tom": "one", "kim": "two"}, files), dialogs.whose(["Ahoy!"], {}, files)), ("", ""))
 
     def test_a_conversation_goes_to_its_speaker(self):
         files = {"king.utc": a_file(b"UTC ", **somebody("King Harald", "KING")), "hall.git": an_area(("King Harald", "KING", "king", 5, 5), ("House Guard", "NW_GUARD", "nw_guard", 9, 5))}

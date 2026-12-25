@@ -79,9 +79,10 @@ class Plan(Jobs):
 
     # ---- people ----------------------------------------------------------------------------
     def people(self, wanted, look=False, more=None):
-        """Their files with the classes they will have. Hit points, spells and templates come from the toolset later, and nobody sees them: they stand in self.undone"""
+        """Their files with the classes they will have. Hit points, spells and templates come from the toolset later, and nobody sees them: they stand in self.undone. more: other files that
+        come with them, such as what they say"""
         ready, later = self.drafted(wanted)
-        self.bring_in(ready)
+        self.bring_in(ready | (more or {}))
         self.undone |= {code: Undone(load_gff(ready[f"{code}.utc"])[0].get("ClassList"), left, climb, puts, dyes) for code, left, climb, puts, dyes in later if left is not None}
         return self.trained(later, ready, {})
 

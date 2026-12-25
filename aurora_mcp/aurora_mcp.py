@@ -2561,15 +2561,17 @@ def lines_about(who):
 def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
     """Who is meant by each line -> ([shelf.Person], {code: fields of the creatures of the module and of those to come}). heard: see lines_about. talks: a dict that gets the
     files of the conversations for what they say. whole: the lines as they were said, before libraries took their words out, for the same line means the same one again"""
-    items, beings, there, crowd, talks = item_rows(), palette.rows("creature", own, haks), creatures.of_module(own), [], {} if talks is None else talks
-    has = [str(fields.get("Conversation", "")).lower() for fields in there.values()]
+    items, beings, there, crowd, talks, new = item_rows(), palette.rows("creature", own, haks), creatures.of_module(own), [], {} if talks is None else talks, set()
+    speaks = lambda code: str(there[code].get("Conversation", "")).lower()
+    has = [speaks(code) for code in there]
     for n, line in enumerate(lines):
         line, says = dialogs.taken(line, heard)
-        one = shelf.folk().understood(line, items, beings, own, haks, name if len(lines) == 1 else "", there, dialogs.taken(whole[n], heard)[0] if whole else None)
+        one = shelf.folk().understood(line, items, beings, own, haks, name if len(lines) == 1 else "", there, dialogs.taken(whole[n], heard)[0] if whole else None,
+                                      lambda alike: dialogs.whose(says, {code: speaks(code) for code in alike if code not in new}, own | talks))
         if not one.base and not one.ready and f"{one.code}.utc" not in own:
             raise ToolError(f"Two lines are about {one.title!r}. Put all that is about one person into one line. Nothing was made.")
         if says:
-            now = "" if one.base else str(there[one.code].get("Conversation", "")).lower()
+            now = "" if one.base else speaks(one.code)
             talk, files = dialogs.file_for(one.title, says, own | talks, now, has.count(now) > 1)
             talks |= files
             if files or talk != now:
@@ -2577,6 +2579,7 @@ def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
             one = one._replace(told=[*one.told, f"spoken to, in the conversation {talk}, it says {' Then: '.join(map(repr, says))}"])
         crowd.append(one)
         if one.base:  # somebody else in this call shall not get the same file name
+            new.add(one.code)
             there[one.code] = {"FirstName": creatures.text(one.title), "Comment": one.values["Comment"]}
     return crowd, there
 

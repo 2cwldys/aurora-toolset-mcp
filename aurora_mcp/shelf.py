@@ -114,7 +114,7 @@ class Person(NamedTuple):
 
 class Folk(NamedTuple):
     """What a library knows about people and creatures in words. items, creatures: the rows of the palettes, files: those of the module"""
-    understood: Callable   # understood(sentence, items, creatures, files, haks, their name or "", {file name: fields} of the creatures of the module, the whole sentence) -> Person
+    understood: Callable   # understood(sentence, items, creatures, files, haks, their name or "", {file name: fields} of the creatures of the module, the whole sentence, meant) -> Person. meant(file names of those who were made from the same words) -> which of them it is, or "" for somebody new
     is_somebody: Callable  # is_somebody(words, items, creatures, files, haks) -> whether they are about somebody: "an old guard with a spear", but not "a wolf cloak"
     lines_of: Callable     # lines_of(text) -> [a sentence for each person in it]
     told_of: Callable      # told_of(Person, the fields of the saved creature, files, haks, first) -> what it is now. first: what that begins with, if not that it was made
