@@ -127,9 +127,16 @@ def the_race(bench, text, title=""):
     cells = base | adjust | extra | {"Label": label(title), "Abrev": title[:2], "Name": bench.text(title, old.get("Name")), "ConverName": bench.text(adjective, old.get("ConverName")), "ConverNameLower": bench.text(adjective.lower(), old.get("ConverNameLower")),
                                      "NamePlural": bench.text(plural, old.get("NamePlural")), "Description": bench.text(about, old.get("Description")), "Favored": favored, "FeatsTable": table.upper(),
                                      "Biography": bench.text(f"{plural} rarely tell strangers where they come from.", old.get("Biography")), "PlayerRace": "1", "Constant": f"RACIAL_TYPE_{label(title).upper()}", "FavoredEnemyFeat": str(hated)}
+    kept = str(old.get("Appearance") or "")
+    own_body = kept.isdigit() and int(kept) > 6 and (letter := str(bench.cells("appearance", int(kept)).get("RACE") or "")) not in GAME_BODIES
+    shape = bench.cells("appearance", int(base["Appearance"]))
+    if kept.isdigit() and int(kept) > 6:  # it has a look already, and what was done to that since then stays, unless it is like another race now
+        cells["Appearance"] = kept
+        if not own_body:
+            same = bench.cells("appearance", int(kept)).get("RACE") == shape["RACE"]
+            cells["Appearance"] = str(look_changed(bench, cells, {} if same else shape, SIZECATEGORY=shape["SIZECATEGORY"]))
     if size:  # it stands with the look: so it gets a look of its own, that is as the donor's in all else
-        shape = bench.cells("appearance", int(base["Appearance"]))
-        cells["Appearance"] = str(bench.put("appearance", "LABEL", label(title), shape | {"LABEL": label(title), "STRING_REF": cells["Name"], "SIZECATEGORY": str(SIZES[size])}))
+        cells["Appearance"] = str(look_changed(bench, cells, SIZECATEGORY=str(SIZES[size])))
         notes.append(f"Its size is {size}: that counts for armor class, attack, hiding and which weapons it can hold" + ("" if grown else ". It is drawn as large as before; \"30% larger\" changes that"))
     if way := how_it_went(powers):
         notes.append(way)
@@ -141,10 +148,24 @@ def the_race(bench, text, title=""):
                  + ("STRONGER than any race of the game: take something away, or start it a level lower" if worth > 3 else "a little stronger" if worth > 1 else "about as strong"))
     if skin:
         notes.append(f"Players choose the color of their skin themselves; \"a {title.lower()} smith\" of make_person gets {skin} skin")
-    said = [f"{'Made' if fresh else 'Changed'} the race {title}: row {row} of racialtypes.2da, with the bodies of {many_of(ADJECTIVE[kind][1])}. Players find it when they make a character.", about, *(f"  {p.title}: {p.says}" for p in powers), *(f"- {note}" for note in notes)]
+    bodies = f"a body of its own (models with the letter {letter})" if own_body else f"the bodies of {many_of(ADJECTIVE[kind][1])}"
+    said = [f"{'Made' if fresh else 'Changed'} the race {title}: row {row} of racialtypes.2da, with {bodies}. Players find it when they make a character.", about, *(f"  {p.title}: {p.says}" for p in powers), *(f"- {note}" for note in notes)]
     facts = [["Abilities", ", ".join(f"{a} {by:+d}" for a, by in say.items() if by) or "none"], ["Body", ADJECTIVE[kind][1]], ["Favored class", rules.name(int(favored)) if favored is not None else "any"], ["Gifts", str(len(mine))]]
     look = f"{'an' if kind == 'Elf' else 'a'} {ADJECTIVE[kind][1]}" + (f" with {skin} skin" if skin else "")
     return spellbook.Made(title, row, bench.files | bench.fx.written(), bench.scripts, [], facts, about, "\n".join(said), None, "race"), look
+
+
+def look_changed(bench, race, more=None, **changes):
+    """Changes the look of an own race, and nothing else of it: its row in appearance.2da, which it gets now if it still stands on one of the game's -> its number.
+    race: the cells of its row in racialtypes.2da, whose Appearance the caller writes. RACE is the letter of its body's models"""
+    n, name = int(race["Appearance"]), race["Label"]
+    before = bench.cells("appearance", n)
+    cells = before | (more or {}) | {"LABEL": name, "STRING_REF": race["Name"]} | changes
+    if before["LABEL"] != name:
+        return bench.put("appearance", "LABEL", name, cells)
+    table = bench.change("appearance")
+    table.rows[n] = [cells.get(c) for c in table.columns]
+    return n
 
 
 def faces(bench, donor, row, most=8):
@@ -158,6 +179,9 @@ def faces(bench, donor, row, most=8):
     for one in some:
         n = hakbox.new_row(table)
         table.rows[n] = [str(row) if k == race else v for k, v in enumerate(one)]
+
+
+GAME_BODIES = ("", "A", "D", "E", "G", "H", "O")
 
 
 def body_of(rules, race):

@@ -255,6 +255,29 @@ class Races(Lives):
         self.assertNotIn("Not used", made.made[0].told)
         self.assertIn("the script rule_passive gives what it does", made.made[0].told)
 
+    def test_a_body_of_its_own_stays_when_the_race_is_changed(self):
+        sentence = "Rock Kin: a race like dwarves, large size, +2 strength"
+        self.kept(self.one(sentence))
+        looks, races = hakbox.Table(self.files["appearance.2da"]), hakbox.Table(self.files["racialtypes.2da"])
+        n = int(races.rows[30][races.column("Appearance")])
+        looks.rows[n][looks.column("RACE")] = "X"
+        self.files["appearance.2da"] = looks.data()
+        for more in ("", ", resist fire 5"):
+            made = self.one("Rock Kin: a race like dwarves, small size, +4 strength" + more)
+            row = self.row(made, "racialtypes", 30)
+            self.assertEqual((row["Appearance"], row["StrAdjust"]), (str(n), "4"))
+            look = self.row(made, "appearance", n)
+            self.assertEqual((look["RACE"], look["SIZECATEGORY"]), ("X", "2"))
+            self.assertIn("a body of its own (models with the letter X)", made.made[0].told)
+        self.assertEqual(self.row(self.one("Rock Kin: a race like dwarves"), "racialtypes", 30)["Appearance"], str(n))
+
+    def test_a_look_of_a_race_follows_its_words(self):
+        self.kept(self.one("Rock Kin: a race like dwarves, large size"))
+        for sentence, letter, size in (("Rock Kin: a race like elves", "E", "3"), ("Rock Kin: a race like dwarves", "D", "3"), ("Rock Kin: a race like dwarves, small size", "D", "2")):
+            made = self.one(sentence)
+            look = self.row(made, "appearance", int(self.row(made, "racialtypes", 30)["Appearance"]))
+            self.assertEqual((look["LABEL"], look["RACE"], look["SIZECATEGORY"]), ("Rock_Kin", letter, size), sentence)
+
     def test_faster_slower_and_the_kind_of_damage(self):
         made = self.one("Rok: a race like elves, 10% slower\nZip: a feat, 15% faster and +2 lightning damage")
         self.assertIn("EffectMovementSpeedDecrease(10)", made.scripts["rule_passive"])
