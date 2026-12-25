@@ -43,6 +43,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Clothes stay where they were when somebody moves** (`easel.py`): what hangs on bones moves by how far each bone went from where it stood when the model was made, not from where it stands in the
   pose.
 - **A part of a body is silver in the toolset** (`modelbox.py`): its picture has another name than its model. See the guide.
+- **A tag on the phone is on the thing beside the one that was touched** (`scan.js`, `album.js`): the page knows only a grid, a cell of it is as wide as a fingertip. The exact look later keeps to the name that the page
+  has said, if that thing or piece is right beside the point (`Album.touched`). Else the user reads "left thigh" and the agent hears "pelvis".
+- **The page for the phone reads its grid wrongly** (`scan.js`, `phone/index.html`): one packs, the other unpacks. Change both. `phone_taps.mjs` runs the very lines of `scan.js` in its test.
+- **Tags that were set elsewhere vanish** (`page.js`): an open page and the hidden one keep their own list, and write it over the file. The hidden one reads the file anew before each picture, the open one is told `tags`.
 
 ## The user's words
 - **A small word is told as one that nobody could use** (`people.py`): "Not used: 'in'" makes a small model try again. What means nothing alone stands in one list, `IDLE`, for all readers of a
@@ -53,6 +57,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **One sentence about five things is kept as one** (`worlds.py`): take it apart where it begins to tell of something else.
 - **"/fast" is taken for the answer to a question** (`agent.py`): a command is one everywhere, also while something is asked.
 - **A pattern never fits** (`people.py`): `\\d` in a raw string looks for a backslash. Try each new pattern with a sentence that has to fit.
+- **Words of the user swallow what comes after them** (`phonetags.py`): quotes come bent from a phone and masked from JSON, and the next quote of the JSON looks like one of theirs. Words in a line for a program stand
+  in braces, and braces are taken out of them. Test: `test_a_line_is_understood_however_it_comes`.
+- **A tag that was removed comes back** (`phonetags.py`): the store of the page says all its tags with every message. What was read once is remembered and skipped, unless it is different.
 
 ## People and their things
 - **Nobody counts as of the same kind although only the head differs** (`levels.py`): a head stands in a file twice, as `Appearance_Head` and as `xAppearance_Head`. Compare real files of the toolset

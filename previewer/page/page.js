@@ -410,6 +410,7 @@ if (hand) heard.addEventListener('message', (event) => {
     newest = what.show;
     show(id, true, false, key).catch(() => show(what.show).catch(trouble));
   } else if (what.show) show(what.show, false, what.live).catch(trouble);
+  if (what.tags && what.tags === scene?.id) fetch(`scenes/${scene.id}.json`, { cache: 'no-store' }).then((got) => got.json()).then((now) => { flags.show(now.flags); tagged(); }).catch(() => {}); // the user set them on the phone
   if (what.news) later(what.news); // a question that is not answered yet stays
   if (what.notice) notice(what.notice, 5000);
 });
@@ -417,12 +418,13 @@ if (hand) heard.addEventListener('message', (event) => {
 /** Nobody looks at this page: it only takes pictures for the phone, one order after the other, and draws nothing in between. small: only those for the list */
 function camera(small) {
   world.renderer.setAnimationLoop(null);
-  const post = (place, name, what) => fetch(`${place}/${scene.id}/${name}`, { method: 'POST', body: what }).then((got) => { if (!got.ok) throw new Error(`${name} could not be kept`); });
+  const post = (place, name, what) => fetch(`${place}/${scene.id}${place === 'picture' ? '-' : '/'}${name}`, { method: 'POST', body: what }).then((got) => { if (!got.ok) throw new Error(`${name} could not be kept`); });
   const album = new Album(world, flags, news, post);
   const take = async (wish) => {
     let told;
     try {
       if (scene?.id !== wish.scene) await show(wish.scene, true);
+      else if (!small) flags.show((await fetch(`scenes/${scene.id}.json`, { cache: 'no-store' }).then((got) => got.json())).flags); // others may have set some since then
       told = await album.take(scene, wish);
     } catch (err) {
       told = { trouble: String(err?.message ?? err).slice(0, 300) };

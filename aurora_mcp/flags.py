@@ -296,6 +296,12 @@ def mentioned(value):
     return isinstance(value, str) and bool(SPOKEN.search(value))
 
 
+def numbers(value):
+    """Every number of a tag that a tool was given"""
+    parts = value.values() if isinstance(value, dict) else value if isinstance(value, (list, tuple)) else ()
+    return {number_in(hit.groups()[1:]) for hit in SPOKEN.finditer(value)} if isinstance(value, str) else {number for part in parts for number in numbers(part)}
+
+
 def spot(folder, number, area="", ground=None, planned=True):
     """-> Spot. area: the one that the tool was told. ground(area, x, y): how high it is there, or None if there is no such area yet. planned: whether that is good enough"""
     if not (hit := found(folder, number)):

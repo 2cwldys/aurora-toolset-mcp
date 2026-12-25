@@ -36,6 +36,13 @@ function placed(root, { at: [x = 0, y = 0, z = 0] = [], turn = 0, scale: [wide, 
   root.scale.set(wide, high, deep);
 }
 
+/** The names of a piece and of all that it hangs on */
+export function namesOf(piece, whole) {
+  const names = [];
+  for (let node = piece; node && node !== whole && names.length < 8; node = node.parent) if (node.name) names.push(node.name);
+  return names;
+}
+
 export class World {
   constructor(canvas) {
     this.canvas = canvas;
@@ -425,9 +432,7 @@ export class World {
     const up = new THREE.Triangle(a, b, c).getNormal(new THREE.Vector3());
     if (up.dot(ray.direction) > 0) up.negate();
     const share = THREE.Triangle.getBarycoord(hit.point, a, b, c, new THREE.Vector3()) ?? new THREE.Vector3(1, 0, 0);
-    const part = [];
-    for (let node = hit.object; node && node !== this.scene && part.length < 8; node = node.parent) if (node.name) part.push(node.name);
-    return { at: hit.point, up, thing, mesh: thing < 0 ? -1 : meshes(this.models[thing].root).indexOf(hit.object), face, share: share.toArray(), part, look: hit.object.material.name };
+    return { at: hit.point, up, thing, mesh: thing < 0 ? -1 : meshes(this.models[thing].root).indexOf(hit.object), face, share: share.toArray(), part: namesOf(hit.object, this.scene), look: hit.object.material.name };
   }
 
   /** Where the names stand in a picture of this size */
