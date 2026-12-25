@@ -667,7 +667,7 @@ All of it, with the agent's guides and a list of all tools, is in the **[wiki](h
 
 **[License](LICENSE.md)**
 
-<sub>A fan project, not made or endorsed by BioWare, Beamdog or Anthropic.<br>
+<sub>A fan project. The tool and its author are not associated with BioWare, Beamdog or Anthropic, and it is not confirmed that they endorse it.<br>
 Neverwinter Nights and the Aurora toolset belong to their owners.</sub>
 
 </div>

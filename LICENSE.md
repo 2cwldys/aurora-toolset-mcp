@@ -26,5 +26,8 @@ Thank you to everyone who made these. Each keeps its own license.
 The upscaler's model and what runs it are not in this repository: its setup downloads them.<br>
 What the licenses of the linked projects ask is in [submodules](submodules).
 
-A fan project, not made or endorsed by BioWare, Beamdog or Anthropic.<br>
+## Not from BioWare or Beamdog
+
+This is a fan project. **This tool and its author are not associated with BioWare or Beamdog in any way**, and not with Anthropic either.<br>
+It is not confirmed that BioWare or Beamdog endorse this use of their game and its toolset.<br>
 Neverwinter Nights and the Aurora toolset belong to their owners.
