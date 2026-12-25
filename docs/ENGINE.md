@@ -71,6 +71,7 @@ Then it stands in the one line for this computer and keeps to the user's `limits
 | `bench.module_haks()` | The names of its haks, the most important one first |
 | `bench.module_tlk()` | The name of its .tlk, or `""` |
 | `bench.table_for(hak, table)` | A .2da table as the module will have it, with what your hak holds already |
+| `bench.said_first(haks)` | The first line of an answer: `["Written into my_things.hak."]` |
 | `bench.brought_in(hak, files, blueprints=None, meanwhile=None)` | Writes `{name: bytes}` into the user's own hak and brings it into the module. Says what was done. While something is only tried, nothing is written |
 | `bench.trying()` | None, or a dictionary to fill with `{name: bytes}` instead of writing: `preview` only tries |
 | `bench.scripts_made(scripts)` | Writes and compiles `{name: code}` in the toolset. Gives `[what went wrong]` |

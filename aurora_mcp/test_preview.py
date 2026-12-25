@@ -1208,7 +1208,7 @@ class Tools(Tried):
         with mock.patch.multiple(aurora_mcp, are_people=lambda *_: lambda line: "guard" in line, there_already=lambda *_: None, module_haks=lambda: []), mock.patch.multiple(
                 aurora_mcp, seen_things=lambda lines, name, hak, **more: ([piece] * len(lines), [f"Shown: {line}" for line in lines]), seen_people=lambda lines, name, hak: ([piece], ["Shown: somebody"])):
             error, text, pictures = self.call("preview", what="a black box; a guard with a spear\na red chest")
-        self.assertEqual((error, pictures, text.splitlines()), (False, 1, ["Shown: somebody", "Shown: a black box", "Shown: a red chest", "Only shown, nothing is made. Ask the user whether you shall make it like that. After their yes: make_it(1, user_said=\"their words\")."]))
+        self.assertEqual((error, pictures, text.splitlines()), (False, 1, ["New files, if it needs any, go into my_things.hak; for another give values={\"hak\": \"NAME\"}.", "Shown: somebody", "Shown: a black box", "Shown: a red chest", "Only shown, nothing is made. Ask the user whether you shall make it like that. After their yes: make_it(1, user_said=\"their words\")."]))
         self.assertEqual(self.recipes.get(1)["steps"], [["make_person", {"who": "a guard with a spear", "name": "", "hak": "my_things"}], ["make_thing", {"what": "a black box\na red chest", "name": "", "hak": "my_things"}]])
         made, calls = [], lambda name: lambda **values: made.append((name, values)) or f"Made by {name}"
         with mock.patch.multiple(aurora_mcp, make_person=calls("make_person"), make_thing=calls("make_thing")):
@@ -1218,6 +1218,15 @@ class Tools(Tried):
         self.page.made.assert_called_once()
         self.assertFalse(aurora_mcp.calm)
         self.assertTrue(self.call("make_it", number=7)[0])
+
+    def test_the_first_line_names_the_hak_that_was_written(self):
+        self.assertEqual([aurora_mcp.goes_into([step]) for step in (["make_person", {"hak": "Mine.hak"}], ["make_person", {}], ["make_rule", {}], ["new_area", {}], ["make_item", {}])], [["mine"], ["my_things"], ["my_things"], [], []])
+        self.recipes.add(1, "s", "Box", [["make_thing", {"what": "a box", "hak": "zz_own"}]])
+        make = lambda what, hak, **_: aurora_mcp.brought_in(hak, {"b.mdl": b"2"}) and "Made the box"
+        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(aurora_mcp, "make_thing", make), mock.patch.object(aurora_mcp, "where_it_is", lambda: "zz.mod"), mock.patch.object(
+                aurora_mcp, "follow_along", lambda _: None), mock.patch.object(hakbox, "write", lambda hak, *_, **__: (self.dir / f"{hak}.hak", True)):
+            for _ in range(2):
+                self.assertEqual(self.call("make_it", number=1, user_said="yes")[1].splitlines(), ["Written into zz_own.hak.", "Made the box", "It is in zz.mod."])
 
     def test_nothing_is_written_while_it_is_only_tried(self):
         before = {path: path.stat().st_mtime_ns for path in self.dir.rglob("*") if path.is_file()}

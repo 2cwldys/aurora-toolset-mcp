@@ -71,6 +71,7 @@ def make_rule(what: str, name: str = "", hak: str = "my_things") -> str:
             content.use_tlk(module, one.talk.name)
     text = [made.told for made in one.made]
     text.append(bench.brought_in(hak, one.files, meanwhile=meanwhile))
+    text[:0] = bench.said_first([path.stem])
     failed = bench.scripts_made(one.scripts)
     if one.talk.new_to_module:
         text.append(f"The texts are in {one.talk.name}.tlk, which the module uses now" + (f"; it holds all of {one.talk.copy_of}.tlk, too" if one.talk.copy_of else "") + ". Players need it besides the hak: make_release packs both.")

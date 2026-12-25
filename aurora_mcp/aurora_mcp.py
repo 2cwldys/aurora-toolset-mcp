@@ -2127,13 +2127,31 @@ def only_tried():
         dry = None
 
 
+WRITTEN = []  # the haks that were written since make_it began
+
+
+def said_first(haks):
+    """In the first line of an answer: into which hak it goes, for whoever names none writes into my_things, which may be the user's"""
+    return [f"Written into {' and '.join(dict.fromkeys(f'{hak}.hak' for hak in haks))}."] if haks else []
+
+
+def goes_into(steps):
+    """The haks that the steps of a preview would write into if they need one"""
+    names = [values.get("hak") or getattr(inspect.signature(do).parameters.get("hak"), "default", "") for name, values in steps
+             if (do := globals().get(name) or getattr(shelf.called(name), "do", None))]
+    return list(dict.fromkeys(str(name).lower().removesuffix(".hak") for name in names if name and name is not inspect.Parameter.empty))
+
+
 def brought_in(hak, files, blueprints=None, meanwhile=None):
     """Writes the files into a hak and brings it into the open module, if there is one -> what to say. The toolset reads a hak only when it opens a module.
     blueprints: {file: bytes} that go into the module itself. meanwhile: is called with the module while no program has it open"""
     if dry is not None:
         dry.update(files | (blueprints or {}))
         return ""
-    write = lambda: hakbox.write(hak, files, backups=DATA / "backups")
+    def write():
+        done = hakbox.write(hak, files, backups=DATA / "backups")
+        WRITTEN.append(done[0].stem)
+        return done
     if not (session and session.module.exists() and type(session.desktop)._find_pid()):
         files = files | (blueprints or {})
         path, fresh = write()
@@ -3007,6 +3025,8 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
     shot, said = page.show(scene, how="" if hurry or phone.on else "off" if finished else settings.of("preview"))
     text = [*text, *([said] if said else []), *(phone.preview(scene) if phone.on and not hurry else [])]
     if does:
+        if into := goes_into(does):
+            text.insert(0, f"New files, if it needs any, go into {' and '.join(f'{hak}.hak' for hak in into)}; for another give values={{\"hak\": \"NAME\"}}.")
         text.append(f"Only shown, nothing is made. " + (f"make_it({number}) makes it." if free_to_make() else f"Ask the user whether you shall make it like that. After their yes: make_it({number}, user_said=\"their words\")."))
     if wait and not said and not phone.on:
         answer = page.answer(min(wait, 240))
@@ -3087,6 +3107,7 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
                         f"After a yes: make_it({one['number']}, user_said=\"their own words\"). Do they want it different? preview again.")
     where, text = {key: value for key, value in (("area", area), ("x", x), ("y", y), ("next_to", next_to)) if value not in ("", None)}, []
     page.answered.add(one["scene"])
+    WRITTEN.clear()
     calm = True  # it was looked at already
     try:
         for name, values in one["steps"]:
@@ -3108,7 +3129,7 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
         calm = False
     new = next((values["name"] for name, values in one["steps"] if name == "new_area"), "")
     page.made(one["scene"], where_it_is(), area_file(new) if new else "")
-    return "\n".join([*text, f"It is in {where_it_is()}."])
+    return "\n".join([*(said_first(WRITTEN) if not text[0].startswith("Written into") else []), *text, f"It is in {where_it_is()}."])
 
 
 @tool
@@ -3232,7 +3253,7 @@ def save_note(text: str) -> str:
 
 
 # What the libraries' tools may use of the server, each described in docs/ENGINE.md
-LENT = (now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak)
+LENT = (said_first, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak)
 for lent in LENT:
     setattr(shelf.bench, lent.__name__, (lambda name: lambda *given, **more: globals()[name](*given, **more))(lent.__name__))  # what stands under that name when it is called
 shelf.bench.data, shelf.bench.open_now = DATA, lambda: session
