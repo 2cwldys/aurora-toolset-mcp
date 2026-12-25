@@ -1,5 +1,5 @@
 """Somebody from one plain sentence: "a red skinned tiefling blackguard in black armor with a purplish red glowing axe". This module only understands who that is and
-finds what to choose for it in the toolset: race, class, head, colors, picture, voice, clothes and weapons. Jobs carries it out, smithy.py forges what has a look of its own."""
+finds what to choose for it in the toolset: race, class, head, colors, picture, voice, clothes and weapons. Jobs carries it out, libraries make what has a look of its own."""
 import functools
 import re
 from typing import NamedTuple
@@ -9,7 +9,7 @@ import faces
 import hakbox
 import levels
 import paintbox
-import smithy
+import shelf
 import wardrobe
 from creatures import called, text
 from module_check import load_gff
@@ -946,7 +946,7 @@ class Sentence:
         """The phrase for a weapon or a shield. If its words can't be used, the plain one"""
         for phrase in dict.fromkeys((thing.phrase(), f"{thing.look} {thing.what}".strip(), f"{known(thing.look)[0]} {thing.what}".strip(), thing.what)):
             try:
-                if smithy.needed(phrase, self.read.items, self.files, self.haks) or wardrobe.understood(phrase, self.read.items):
+                if any(maker.worn and maker.worn(phrase, self.read.items, self.files, self.haks) for maker in shelf.MAKERS) or wardrobe.understood(phrase, self.read.items):
                     if phrase != thing.phrase():
                         self.read.unused.append(thing.phrase())
                     return phrase

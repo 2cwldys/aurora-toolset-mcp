@@ -52,7 +52,6 @@ import gamesounds
 import inbox
 import ingame
 import living
-import maker
 import meant
 import modelbox
 import monsters
@@ -99,6 +98,7 @@ tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 shelf.load()  # the libraries, before anything that lists what there is
+shelf.MAKERS += [smithy.MAKER, tailor.MAKER, workshop.MAKER]  # until they bring themselves
 Topic = Literal[("start", "windows", "terrain", "areas", "caves", "rooms", "transitions", "objects", "monsters", "creatures", "life", "encounters", "loot", "items", "module",
                  "conversations", "custom_content", "haks", "things", "models", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
 GUIDES = get_args(Topic)
@@ -889,10 +889,10 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
         done = edit_blueprint(name, kind, values, copy_of, effects, remove_effects, wears) if any((values, copy_of, effects, remove_effects, wears)) else [""]
         return ["\n".join(filter(None, [done[0] if isinstance(done, list) else done, *sounding(kind, name, heard)])), *(done[1:] if isinstance(done, list) else ())]
     wears, forged, pictures = armed(wears)
-    if kind == "item" and (look := smithy.asked(values or {})):  # {"Glow": "green"}
+    if kind == "item" and (look := new_look(values, copy_of or "")):  # {"Glow": "green"}
         title = str((values or {}).get("Item Name") or (copy_of and wardrobe.titled(name.replace("_", " "))) or name)
-        name, forged, pictures = forge([(title, smithy.in_words(look, copy_of or ""))])
-        values, copy_of = {k: v for k, v in values.items() if k not in look and k != "Item Name"}, None
+        name, forged, pictures = forge(look[0], title, look[2])
+        values, copy_of = {k: v for k, v in values.items() if k not in look[1] and k != "Item Name"}, None
         if not values and not effects and not remove_effects:
             return ["\n".join(forged), *pictures]
     work = jobs()
@@ -2222,15 +2222,21 @@ def item_rows():
     return palette.rows("item", own_files(), module_haks())
 
 
-def forge(lines, hak="my_things"):
-    """Weapons and shields for [(name, sentence)] -> (the code of the first, [what to say], [pictures])"""
-    items, own, haks = item_rows(), own_files(), tuple(module_haks())
-    wishes = [(name, *smithy.wish_of(name, sentence, items, own, haks)) for name, sentence in lines]
-    if unclear := [sentence for (_, sentence), (_, wish, _) in zip(lines, wishes) if not wish]:
-        raise ToolError(f"No weapon or shield is understood in {unclear[0]!r}. Nothing was changed. Such as 'a black battleaxe with gold trim and a purplish red glow', or for the "
-                        "name of a weapon of the module 'with a green glow'.")
-    files, blueprints, made = smithy.built([(name, said, wish) for name, wish, said in wishes], hak, functools.cache(functools.partial(table_for, hak)), own, haks)
-    return made[0].code, [*(smithy.told_of(one) for one in made), brought_in(hak, files, blueprints), *carried_on(made, own)], [picture(smithy.picture_of(made))]
+def forge(maker, title, sentence, hak="my_things"):
+    """A new look for an item, from the library that has one -> (its code, [what to say], [pictures])"""
+    own = own_files()
+    files, blueprints, made = maker.made([(title, sentence)], made_for(hak, own, without=maker))
+    return made[0].code, [*(one.told for one in made), brought_in(hak, files, blueprints), *carried_on(made, own)], [picture(one.picture) for one in made if one.picture]
+
+
+def makers(without=None):
+    """Who makes something from a sentence, in the order in which they are asked. without: the one that asks what others make"""
+    return sorted((one for one in shelf.MAKERS if one is not without), key=lambda one: one.last)
+
+
+def new_look(values, what=""):
+    """(the library, the settings of an item that only it can give, the sentence for them) of {"Glow": "green"}, or None"""
+    return next(((one, *found) for one in makers() if one.asked and (found := one.asked(values or {}, what))), None)
 
 
 def carried_on(made, before):
@@ -2239,9 +2245,10 @@ def carried_on(made, before):
     return jobs().renew(old, "item") if old else []
 
 
-def made_for(hak, own=None, tables=None):
+def made_for(hak, own=None, tables=None, without=None, trying=False, parts=None, look=None):
     """What a library needs to make something for this hak: the hak, the module's haks and files, table(name), find(file), opened(blueprint), packed(fields, kind), a free code(title, taken),
-    others([(name, sentence)]) for what the rest of the program makes in the same step, a folder to work in, and trying: whether it is only for a preview"""
+    others([(name, sentence)]) for what the rest of the program makes in the same step, a folder to work in, trying: whether it is only for a preview,
+    and what make_thing was given besides the sentence: parts, and look with size, material, pattern, trim, use, solid. without: the library that gets this"""
     own, haks, tables = own_files() if own is None else own, tuple(module_haks()), tables or functools.cache(functools.partial(table_for, hak))
 
     def find(name):
@@ -2252,10 +2259,10 @@ def made_for(hak, own=None, tables=None):
         return naming.named(title, "", False, {name[:-4]: ("", "") for name in {*own, *taken} if name.endswith((".uti", ".utc", ".utp"))}, modelbox.taken(hak, haks) | {*taken})[0]
 
     def others(rows):
-        made = crafted([f"{name}: {sentence}" for name, sentence in rows], "", hak, tables=tables, makers=False)
-        return made.files, made.blueprints, [shelf.Thing(0, one.code, one.title, getattr(one, "fresh", True), tell(one), getattr(one, "picture", None))
-                                             for some, tell in ((made.arms, smithy.told_of), (made.clothes, tailor.told_of)) for one in some]
-    return SimpleNamespace(hak=hak, haks=haks, own=own, table=tables, find=find, opened=lambda data: load_gff(data)[0], packed=packed, code=code, others=others, folder=DATA / "stage", trying=dry is not None)
+        made = crafted([f"{name}: {sentence}" for name, sentence in rows], "", hak, tables=tables, without=without)
+        return made.files, made.blueprints, [one for one in made.things if one.kind == "item"]
+    return SimpleNamespace(hak=hak, haks=haks, own=own, table=tables, find=find, opened=lambda data: load_gff(data)[0], packed=packed, code=code, others=others, folder=DATA / "stage", trying=trying or dry is not None,
+                           parts=parts, look=look or {})
 
 
 def prepared(crowd, given, before, hak):
@@ -2275,34 +2282,34 @@ def prepared(crowd, given, before, hak):
 def armed(wears, hak="my_things", later=None, more=None):
     """What somebody shall wear, after weapons and shields that the editor alone can't make were forged -> (the phrases, [what to say], [pictures]).
     later: a dict that gets the blueprints instead of the module, for whoever brings them in with others. more: files that go into the hak in the same step"""
-    phrases, more, told, shown_too = [wears] if isinstance(wears, str) else list(wears or ()), dict(more or {}), [], []
-    prints = {}
-    for maker in shelf.MAKERS if phrases else ():  # "armor: spiked black plate"
-        parts = [re.match(r"((?:[A-Za-z][\w ]{1,24}?\s*:\s*)?)(.*)$", str(phrase), re.S) for phrase in phrases]
-        if mine := [n for n, part in enumerate(parts) if maker.claims("", part[2], own_files() | prints)]:
-            files, blueprints, things = maker.made([("", parts[n][2]) for n in mine], made_for(hak, own_files() | prints))
+    phrases, more, told, pictures = [wears] if isinstance(wears, str) else list(wears or ()), dict(more or {}), [], []
+    prints, items, haks, done = {}, item_rows() if wears else [], tuple(module_haks()), set()
+    for maker in makers() if phrases else ():
+        own, mine = own_files() | prints, []
+        for n, phrase in enumerate(phrases):
+            if n in done or maker.last:
+                continue
+            if maker.worn:  # for the toolset can color much by itself
+                slot, code, sentence = maker.worn(phrase, items, own, haks) or ("", "", "")
+            else:  # "armor: spiked black plate"
+                slot, sentence = re.match(r"((?:[A-Za-z][\w ]{1,24}?\s*:\s*)?)(.*)$", str(phrase), re.S).groups()
+                code, sentence = "", sentence if maker.claims("", sentence, own) else ""
+            if code:
+                phrases[n] = slot + code
+            elif sentence:
+                mine.append((n, slot, sentence))
+            done |= {n} if code or sentence else set()
+        if mine:
+            files, blueprints, things = maker.made([("", sentence) for *_, sentence in mine], made_for(hak, own, without=maker))
             more, prints = more | files, prints | blueprints
-            for n, thing in ((mine[thing.line], thing) for thing in things if thing.line >= 0):
-                phrases[n] = parts[n][1] + thing.code
+            for (n, slot, _), thing in ((mine[thing.line], thing) for thing in things if thing.line >= 0):
+                phrases[n] = slot + thing.code
             told += [thing.told for thing in things]
-            shown_too += [picture(thing.picture) for thing in things if thing.picture][:2] if dry is None else []
+            pictures += [picture(thing.picture) for thing in things if thing.picture][:2] if dry is None else []
     if later is not None:
         later |= {name[:-4]: data for name, data in prints.items()}
         prints = {}
-    alone = lambda: (phrases, told + ([brought_in(hak, more, prints)] if more or prints else []), shown_too)
-    if not phrases:
-        return alone()
-    items, own, haks = item_rows(), own_files(), tuple(module_haks())
-    wishes = [smithy.needed(phrase, items, own, haks) for phrase in phrases]
-    phrases = [f"{wish.slot}{wish.code}" if wish and wish.code else phrase for phrase, wish in zip(phrases, wishes)]
-    if not (new := [wish for wish in wishes if wish and not wish.code]):
-        return alone()
-    files, blueprints, made = smithy.built([("", wish.sentence, wish.wish) for wish in new], hak, functools.cache(functools.partial(table_for, hak)), own, haks)
-    if later is not None:
-        later |= {name[:-4]: data for name, data in blueprints.items()}
-    files, blueprints = files | more, blueprints | prints
-    said, codes = told + [smithy.told_of(one) for one in made] + ([brought_in(hak, files, blueprints)] if later is None else [brought_in(hak, files)] if files else []), iter(made)
-    return [f"{wish.slot}{next(codes).code}" if wish and not wish.code else phrase for phrase, wish in zip(phrases, wishes)], said, [picture(smithy.picture_of(made)), *shown_too] if dry is None else []
+    return phrases, told + ([brought_in(hak, more, prints)] if more or prints else []), pictures
 
 
 def are_people(own, haks):
@@ -2478,63 +2485,41 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
     return [*text, *kept, *forged], pictures
 
 
-def another_thing(items, own, words, before, joint):
+def another_thing(own, words, before, joint):
     """Whether "a chest" is a thing of its own in "a table and a chest", and no part of the one before, as in "a table with a candle and a book on it" """
-    if any(maker.claims("", before, own) for maker in shelf.MAKERS):  # one sentence of a library stays together
+    if any(one.claims("", before, own) for one in makers() if not (one.apart or one.last)):  # it stays together
         return False
-    def what_is(text):
-        if smithy.wish_of("", text, items, own, tuple(module_haks()))[0] or tailor.made(text, "", own, tuple(module_haks())):
-            return "weapon"
-        try:
-            return maker.first_of(naming.how_many(text, maker.spread)[1]) and "thing"
-        except ValueError:
-            return ""
+    what_is = lambda text: next(("thing" if one.last else "item" for one in makers() if one.claims("", text, own)), "")
     if joint == "with" or re.search(r"\b(?:on|in|inside|over|under|above|behind|onto) (?:it|them|top|his|her|its|their)\b", words, re.I) or not (kind := what_is(words)):
         return False
     held = re.search(r"\b(?:with|on|under|over|holding|carrying|bearing|showing|like|says?|saying|called|named|reading)\b|\b(?:of|for) (?:an?|the|two|three)\b|[\"“”:]", before, re.I)
-    return what_is(before) in (("weapon",) if held and kind == "weapon" else () if held else ("weapon", "thing"))
+    return what_is(before) in (("item",) if held and kind == "item" else () if held else ("item", "thing"))
 
 
-Crafted = namedtuple("Crafted", "files blueprints arms clothes things of more")  # {file: bytes} for the hak and for the module, smithy.Forged, tailor.Sewn, workshop.Made, a Put for each line, shelf.Thing
+Crafted = namedtuple("Crafted", "files blueprints things of pictures")  # {file: bytes} for the hak and for the module, [shelf.Thing], {line: Put}
 
 
-def crafted(lines, name, hak, parts=None, tables=None, makers=True, **look):
-    """What sentences about weapons, shields, clothes and things would become. Nothing is written yet. makers: also what libraries make"""
-    items, own, haks, tables = item_rows(), own_files(), tuple(module_haks()), tables or functools.cache(functools.partial(table_for, hak))
-    files, blueprints, arms, clothes, made, of, forge_these, rest, theirs, more_things = {}, {}, [], [], [], {}, [], [], {}, []
-    if not parts:
-        rows = naming.lines_of("\n".join(lines))
-        extra = "".join(f" of {w}" if w is look.get("material") else f" with {w} trim" for w in (look.get("material"), look.get("trim")) if w)
-        for n, (title, sentence) in enumerate(rows):
-            title = name if len(rows) == 1 and name else title
-            if whose := next((one for one in shelf.MAKERS if makers and one.claims(title, sentence, own)), None):
-                theirs.setdefault(whose, []).append((n, (title, sentence + extra)))
-                continue
-            wish, said = smithy.wish_of(title, sentence + extra, items, own, haks)  # said: with all that was said about it before
-            many, one = naming.how_many(sentence, maker.spread)
-            if wish:
-                forge_these.append((n, many, (naming.each_of(title, many), said, wish)))
-            elif sewn := tailor.made(one + extra, title, own | blueprints, haks):
-                clothes.append(sewn[0])
-                blueprints |= sewn[1]
-                of[n] = Put("item", sewn[0].code, sewn[0].title, many, 0.5, True)
-            else:
-                rest.append((n, title, sentence))
-    for whose, some in theirs.items():
-        new, prints, things = whose.made([row for _, row in some], made_for(hak, own | blueprints, tables))
-        files, blueprints, more_things = files | new, blueprints | prints, more_things + things
-        of |= {some[one.line][0]: Put("item", one.code, one.title, 1, 0.5, True) for one in reversed(things) if one.line >= 0}
-    if forge_these:
-        new, more, arms = smithy.built([wanted for *_, wanted in forge_these], hak, tables, own, haks)
-        files |= new
-        blueprints |= more
-        of |= {n: Put("item", one.code, one.title, many, 0.5, True) for (n, many, _), one in zip(forge_these, arms)}
-    if rest or not (arms or clothes or more_things):
-        what, title = (lines[0], name) if parts else (rest[0][2], rest[0][1]) if len(rest) == 1 else ("\n".join(f"{title}: {sentence}" if title else sentence for _, title, sentence in rest), "")
-        more, made = workshop.built(what, title, hak, haks, tables, DATA / "for_blender" / "things", parts=parts, **look)
-        files |= more
-        of |= {n: Put("placeable", one.code, one.title, one.many, max(one.size[:2]) / 2 + 0.1, one.fresh) for n, one in zip([n for n, *_ in rest] or [0], made)}
-    return Crafted(files, blueprints, arms, clothes, made, of, more_things)
+def crafted(lines, name, hak, parts=None, tables=None, without=None, trying=False, **look):
+    """What sentences would become. Nothing is written yet. without: a library that isn't asked. trying: it is for a preview"""
+    own, tables, asked = own_files(), tables or functools.cache(functools.partial(table_for, hak)), makers(without)
+    rows = [(name, lines[0])] if parts else naming.lines_of("\n".join(lines)) or [(name, "")]
+    extra = "".join(f" of {w}" if w is look.get("material") else f" with {w} trim" for w in (look.get("material"), look.get("trim")) if w)
+    out, todo = Crafted({}, {}, [], {}, []), {}
+    for n, (title, sentence) in enumerate(rows):
+        title = name if len(rows) == 1 and name else title
+        whose = next((n for n, one in enumerate(asked) if one.last or not parts and one.claims(title, sentence + extra, own)), None)
+        if whose is None:
+            raise ToolError(f"No library that is here makes {sentence!r}. guide() lists them.")
+        todo.setdefault(whose, []).append((n, (title, sentence if asked[whose].last else sentence + extra)))
+    for whose, some in sorted(todo.items()):
+        files, blueprints, things = asked[whose].made([row for _, row in some], made_for(hak, own | out.blueprints, tables, asked[whose], trying, parts, look))
+        out.files.update(files)
+        out.blueprints.update(blueprints)
+        out.things.extend(things)
+        out.pictures.extend([one.picture for one in things if one.picture][:3])
+        out.of.update({some[one.line][0]: Put(one.kind, one.code, one.title, one.many, one.room, one.kind == "item" or one.fresh) for one in reversed(things) if one.line >= 0})
+    out.pictures.extend([one.film for one in out.things if one.film][:2])
+    return out
 
 
 @tool
@@ -2551,31 +2536,29 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
     parts: a larger thing of your own from several ones, read guide('things') first.
     For example also "an oak table with two candles and a book on it".
     Look at the picture: is it what was wanted?"""
-    items, own = item_rows(), own_files()
+    own = own_files()
     lines = [line for line in ([str(what)] if parts else re.split(r"[\n;]+", str(what))) if line.strip() or parts] or [""]
-    lines, wheres, lost = places_of(lines, area, x, y, next_to, None if parts else functools.partial(another_thing, items, own), "" if parts else name)
+    lines, wheres, lost = places_of(lines, area, x, y, next_to, None if parts else functools.partial(another_thing, own), "" if parts else name)
     name = name if len(lines) == 1 or not lines[0].startswith(f"{name}: ") else ""
     try:
-        files, blueprints, held, clothes, made, puts, more = crafted(lines, name, hak, parts, size=size, material=material, pattern=pattern, trim=trim, use=use, solid=solid)
+        files, blueprints, things, puts, pictures = crafted(lines, name, hak, parts, size=size, material=material, pattern=pattern, trim=trim, use=use, solid=solid)
     except ValueError as err:
         if "No shape is known" not in str(err) or not (has := [one for line in lines if (one := furniture.ready_made(line, palette.rows("placeable", own, tuple(module_haks()))))]):
             raise
         raise ToolError(f"Nothing was made, make_thing has no shape for this. The game has such a thing ready: furnish(area=\"{area or 'ITS NAME'}\", what=\"{', '.join(has)}\", "
                         "where=\"a room, a thing that is there or 'x, y'\"). Only for a look of its own: put it together with parts, see guide('things').") from err
-    text = [smithy.told_of(one) for one in held] + [tailor.told_of(one) for one in clothes] + [one.told for one in more] + [workshop.told_of(one, short=len(made) > 3) for one in made]
-    answer = ([picture(smithy.picture_of(held))] if held else []) + [picture(one.picture) for one in more if one.picture][:3] + ([picture(workshop.picture_of(made))] if made else []) + [picture(one.film) for one in made if one.film][:2]
+    text, items, made = [one.told for one in things], [one for one in things if one.kind == "item"], [one for one in things if one.kind != "item"]
     if files or blueprints:
-        text += [brought_in(hak, files, blueprints), *carried_on([*held, *(one for one in clothes if not one.fresh and one.said), *more], own if held or clothes or more else {})]
+        text += [brought_in(hak, files, blueprints), *carried_on(items, own)]
     if any(wheres):
         text = put(jobs(), wheres, [puts.get(n) for n in range(len(wheres))]) + text
     elif made:
         text.append(f"To place {'it' if made[0].many < 2 else f'all {made[0].many}, once for each'}: place(area, [{{'kind': 'placeable', 'what': {made[0].code!r}, 'x': ..., 'y': ...}}]), in meters.")
     text += lost
-    for one in [*held, *clothes, *more][:1]:
-        text.append(f"To give it to somebody: edit_blueprint or set_properties with wears=[{one.code!r}]." + (f" To change it: make_thing again with name={one.title!r}." if held else ""))
-    if made:
-        text.append(f"To change it: make_thing again with name={made[0].title!r}. To go on by hand in Blender: {made[0].file}, then make_placeable.")
-    return ["\n".join(text), *answer]
+    for one in items[:1]:
+        text.append(" ".join(filter(None, [f"To give it to somebody: edit_blueprint or set_properties with wears=[{one.code!r}].", one.hint])))
+    text += [one.hint for one in made[:1] if one.hint]
+    return ["\n".join(text), *(picture(one) for one in pictures)]
 
 
 @tool
@@ -2779,16 +2762,14 @@ def seen_people(who, name, hak):
 
 
 def seen_things(lines, name, hak, **more):
-    """The same for things, weapons and clothes"""
-    files, blueprints, arms, clothes, made, _, others = crafted(lines, name, hak, **more)
+    """The same for what is made from a sentence"""
+    files, blueprints, things, *_ = crafted(lines, name, hak, trying=True, **more)
     on, own = stage_for(files, own_files() | blueprints), blueprints | files
-    codes = [(one.code, one.title) for one in [*arms, *clothes, *others, *made]]
     shown_now = []
-    for code, title in codes:
-        file = next((f"{code}.{ending}" for ending in ("uti", "utp") if f"{code}.{ending}" in own), f"{code}.uti")
-        shown_now += tryout.pieces(on, file[-3:], on.fields(file), title, both=len(codes) < 3)
-    said = [smithy.told_of(one) for one in arms] + [tailor.told_of(one) for one in clothes] + [one.told for one in others] + [workshop.told_of(one, short=True) for one in made]
-    return shown_now, [as_shown(text) for text in said]
+    for one in things:
+        file = next((f"{one.code}.{ending}" for ending in ("uti", "utp") if f"{one.code}.{ending}" in own), f"{one.code}.uti")
+        shown_now += tryout.pieces(on, file[-3:], on.fields(file), one.title, both=len(things) < 3)
+    return shown_now, [as_shown(one.told) for one in things]
 
 
 def as_shown(text):
@@ -2897,14 +2878,15 @@ def seen_tool(name, values):
         plan.people([(new, wishes, code if values.get("copy_of") else "", wears)])
         file = f"{new}.utc"
     elif kind == "item":
-        row, look = plan.choice("item", code), smithy.asked(wishes)
-        dyes = {key: value for key, value in wishes.items() if key not in look and (colors.layers_of(key) or key.strip().capitalize() in wardrobe.HAFT or key.startswith("cbWeapon"))}
+        row, look = plan.choice("item", code), new_look(wishes)
+        dyes = {key: value for key, value in wishes.items() if key not in (look[1] if look else ()) and (colors.layers_of(key) or key.strip().capitalize() in wardrobe.HAFT or key.startswith("cbWeapon"))}
         if look:
             same = [r for r in item_rows() if r["path"][-1].lower() == row["path"][-1].lower()]
-            made = crafted([smithy.in_words(look, row["path"][-1] if len(same) == 1 else code)], str(wishes.get("Item Name") or wardrobe.titled(new.replace("_", " "))), "my_things")
-            files, row = made.files, {"resref": made.arms[0].code}
+            _, _, sentence = new_look(wishes, row["path"][-1] if len(same) == 1 else code)
+            made = crafted([sentence], str(wishes.get("Item Name") or wardrobe.titled(new.replace("_", " "))), "my_things", trying=True)
+            files, row = made.files, {"resref": made.things[0].code}
             plan.drv.check.kept.update(made.blueprints)
-            plan.notes += [as_shown(smithy.told_of(one)) for one in made.arms]
+            plan.notes += [as_shown(one.told) for one in made.things]
         file = f"{row['resref'].lower()}.uti"
         if dyes and look:  # the new one gets its colors as well
             changed, file_kind = load_gff(plan.drv.check.files()[file])

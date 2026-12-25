@@ -1644,8 +1644,8 @@ class Tests(WithToolset):
                             ("a guard, a farmer and a dog", ["a guard", "a farmer", "a dog"]), ("an old man, a farmer", None), ("Marta, a baker and a widow", None), ("a wizard with a lion on his robe", None), ("a man with a wolf cloak and a scar", None),
                             ("Tom: a guard and a drunk", None), ("two dwarf guards with red beards and red cloaks", None), ("an elf with a dwarf's beard", None)):
             self.assertEqual(whereto.apart([line], own), parts or [line])
-        with mock.patch.object(aurora_mcp, "module_haks", lambda: []):
-            thing = lambda *said: aurora_mcp.another_thing(rows, {}, *said)
+        with mock.patch.object(aurora_mcp, "module_haks", lambda: []), mock.patch.object(palette, "rows", lambda *_: rows):
+            thing = lambda *said: aurora_mcp.another_thing({}, *said)
             for line, parts in (("a chest and a table", ["a chest", "a table"]), ("a table with two candles and a book on it", None), ("a red longsword and a black battleaxe", ["a red longsword", "a black battleaxe"]),
                                 ("a longsword with a green glow and a battleaxe with a red glow", ["a longsword with a green glow", "a battleaxe with a red glow"]), ("a chest, a table and a lantern", ["a chest", "a table", "a lantern"]),
                                 ("two red longswords and three barrels next to the chest", ["two red longswords", "three barrels next to the chest"]), ("a statue of a knight and a chest", None), ("an altar with a skull and a candle", None), ("a gravestone that says 'Bob and a chest'", None), ("a black and a white chest", None),
@@ -2848,8 +2848,8 @@ class Tests(WithToolset):
             self.assertEqual((aurora_mcp.armed(["a green battleaxe"], later=later)[0], sorted(later), brought.pop()[1]), (["green_battlea"], ["green_battlea"], []))  # its blueprint comes in with others
             self.assertEqual(smithy.needed("Doom: battleaxe", rows).wish.title, "Doom")  # a name of its own is enough
             self.assertEqual(len(brought), 1)  # nothing was made for that
-            with self.assertRaisesRegex(aurora_mcp.ToolError, "No weapon or shield is understood in 'with a green glow'"):
-                aurora_mcp.forge([("Nobody", "with a green glow")])
+            with self.assertRaisesRegex(ValueError, "No weapon or shield is understood in 'with a green glow'"):
+                aurora_mcp.forge(smithy.MAKER, "Nobody", "with a green glow")
             text = self.call("make_thing", what="Doomcleaver: a black battleaxe with gold trim\na red longsword")[1]
             self.assertIn("Made 'Doomcleaver', blueprint doomcleaver, from Battleaxe: black, trim gold.", text)
             self.assertIn("wears=['doomcleaver']", text)
@@ -2870,7 +2870,7 @@ class Tests(WithToolset):
                 mock.patch.object(aurora_mcp, "own_files", lambda: dict(made)), mock.patch.object(aurora_mcp, "brought_in", lambda hak, files, blueprints=None: made.update(blueprints or {}) or "Brought in."):
             self.assertNotIn("changed, too", self.call("make_thing", what="Doomcleaver: a black battleaxe with gold trim")[1])
             self.assertIn("1 placed copy changed, too", self.call("make_thing", what="with a green glow", name="Doomcleaver")[1])
-            aurora_mcp.forge([("Doomcleaver", "red instead of black")])
+            aurora_mcp.forge(smithy.MAKER, "Doomcleaver", "red instead of black")
         self.assertEqual([(list(old), kind) for old, kind in renewed], [(["doomcleaver"], "item")] * 2)
 
     def test_a_hak_goes_on_top_without_the_toolset(self):

@@ -187,14 +187,14 @@ class Server(unittest.TestCase):
             rows.append((some, tools.hak, tools.trying))
             return {"x.mdl": b"m"}, {"zz_shell.uti": b"u"}, [shelf.Thing(0, "zz_shell", "Shell", True, "Made a shell.")]
         with mock.patch.object(shelf, "MAKERS", [shelf.Maker(lambda name, text, own: "snail" in text, made)]), mock.patch.object(aurora_mcp, "own_files", dict), mock.patch.object(aurora_mcp, "module_haks", list), \
-                mock.patch.object(aurora_mcp, "item_rows", list), mock.patch.object(aurora_mcp.smithy, "needed", lambda *_: None), mock.patch.object(aurora_mcp, "brought_in", lambda *a, **_: brought.append(a) or "In."):
+                mock.patch.object(aurora_mcp, "item_rows", list), mock.patch.object(aurora_mcp, "brought_in", lambda *a, **_: brought.append(a) or "In."):
             self.assertEqual(aurora_mcp.armed(["Boots", "armor: a snail shell"], "h")[:2], (["Boots", "armor: zz_shell"], ["Made a shell.", "In."]))
             self.assertEqual((rows, brought), ([([("", "a snail shell")], "h", False)], [("h", {"x.mdl": b"m"}, {"zz_shell.uti": b"u"})]))
             later = {}
             aurora_mcp.armed(["a snail shell"], "h", later, {"y.mdl": b"n"})
             self.assertEqual((later, brought[-1]), ({"zz_shell": b"u"}, ("h", {"x.mdl": b"m", "y.mdl": b"n"}, {})))
             crafted = aurora_mcp.crafted(["a snail shell"], "", "h")
-            self.assertEqual(([one.code for one in crafted.more], crafted.of[0].code, crafted.things), (["zz_shell"], "zz_shell", []))
+            self.assertEqual(([one.code for one in crafted.things], crafted.of[0].code), (["zz_shell"], "zz_shell"))
 
     def test_a_library_helps_before_somebody_is_made(self):
         one = aurora_mcp.people.Person("bob", "Bob", "base", {"Skin": "red"}, [], 1, [], [])

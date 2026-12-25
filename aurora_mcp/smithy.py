@@ -24,6 +24,7 @@ from nwn import gff
 from terrain import found_file
 from tilebook import base as game
 from gamepictures import dds, read_picture
+from shelf import Maker, Thing, bench
 from gear import FIELDS, SHEET, color_of, faces_of, opened, painted_nodes, shares, there
 
 WOODS, GEMS, TRIMS = ("wood", "brown wood", "orange wood"), ("red", "green", "blue", "yellow"), ("gold", "gold ring", "copper", "copper ring")
@@ -1209,6 +1210,37 @@ def needed(phrase, rows, own=None, haks=()):
         pass
     wish, _ = wish_of("", text, rows, own, haks)
     return Need(slot, "", text, wish) if wish and (wish.looks or wish.glow is not None or wish.shape or re.match(r"[^:]{2,40}:\s", text)) else None  # or only a name of its own
+
+
+# ---- for the shelf -------------------------------------------------------------------------------------------
+def claims(name, sentence, own):
+    haks = tuple(bench.module_haks())
+    return bool(wish_of(name, sentence, item_rows(own, haks), own, haks)[0])
+
+
+def made(rows, tools):
+    items, wishes = item_rows(tools.own, tools.haks), []
+    for name, sentence in rows:
+        wish, said = wish_of(name, sentence, items, tools.own, tools.haks)  # said: with all that was said about it before
+        if not wish:
+            raise ValueError(f"No weapon or shield is understood in {sentence!r}. Nothing was changed. Such as 'a black battleaxe with gold trim and a purplish red glow', or for the "
+                             "name of a weapon of the module 'with a green glow'.")
+        many = naming.how_many(sentence)[0]
+        wishes.append((many, (naming.each_of(name, many), said, wish)))
+    files, blueprints, out = built([wish for _, wish in wishes], tools.hak, tools.table, tools.own, tools.haks)
+    return files, blueprints, [Thing(n, one.code, one.title, one.fresh, told_of(one), None if n else picture_of(out), many, hint=f"To change it: make_thing again with name={one.title!r}.")
+                               for n, (one, (many, _)) in enumerate(zip(out, wishes))]
+
+
+def worn(phrase, rows, own, haks):
+    return (need.slot, need.code, need.sentence) if (need := needed(phrase, rows, own, haks)) else None
+
+
+def of_settings(values, what=""):
+    return (look, in_words(look, what)) if (look := asked(values)) else None
+
+
+MAKER = Maker(claims, made, apart=True, worn=worn, asked=of_settings)
 
 
 def shown(files, code, haks=(), size=(300, 420)):

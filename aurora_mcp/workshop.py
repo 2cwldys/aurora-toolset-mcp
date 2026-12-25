@@ -15,6 +15,7 @@ import naming
 from nwn import gff
 from mender import across
 from naming import each_of
+from shelf import Maker, Thing, bench
 
 Made = namedtuple("Made", "code title sentence parts size use told said film file fresh many", defaults=[1])
 FIRE = 6, 4  # the light the game's own braziers and candles give, in lightcolor.2da
@@ -159,3 +160,23 @@ def told_of(made, short=False):
     if len(lines) > 6:
         lines = [*lines[:5], f"and {len(lines) - 5} more parts"]
     return " ".join([head, *(f"{line[0].upper()}{line[1:]}." for line in lines), *([] if short else made.said)])
+
+
+# ---- for the shelf -------------------------------------------------------------------------------------------
+def claims(name, sentence, own):
+    try:
+        return bool(maker.first_of(naming.how_many(sentence, maker.spread)[1]))
+    except ValueError:
+        return False
+
+
+def all_made(rows, tools):
+    """shelf.Maker.made. tools.look: size, material, pattern, trim, use, solid; tools.parts: what it is put together from"""
+    what, name = (rows[0][1], rows[0][0]) if len(rows) == 1 else ("\n".join(f"{name}: {sentence}" if name else sentence for name, sentence in rows), "")
+    files, out = built(what, name, tools.hak, tools.haks, tools.table, bench.data / "for_blender" / "things", parts=tools.parts, **tools.look)
+    short = tools.trying or len(out) > 3
+    return files, {}, [Thing(n, one.code, one.title, one.fresh, told_of(one, short), None if n else picture_of(out), one.many, "placeable", max(one.size[:2]) / 2 + 0.1, one.film,
+                             f"To change it: make_thing again with name={one.title!r}. To go on by hand in Blender: {one.file}, then make_placeable.") for n, one in enumerate(out)]
+
+
+MAKER = Maker(claims, all_made, last=True)
