@@ -25,6 +25,7 @@ Thank you to everyone who made these. Each keeps its own license.
 | Python and its packages in `runtime` and `vendor` | Their authors | In each package |
 
 The upscaler's model and what runs it are not in this repository: its setup downloads them.<br>
+The same goes for [Ollama](https://ollama.com) (MIT) and a model for the local agent, and for [Electron](https://www.electronjs.org) (MIT), the frame of its window.<br>
 What the licenses of the linked projects ask is in [submodules](submodules).
 
 ## Not from BioWare or Beamdog

@@ -34,9 +34,9 @@ import inbox
 import popup
 import settings
 from calls import FORM, MARK, REFUSED, REMINDER, read
-from engine import Problem
+from engine import NotThere, Problem
 from talks import Talks
-from terminal import BOLD, DIM, GOLD, PLAIN, Terminal
+from terminal import Terminal
 from toolbox import CHARS, Toolbox, undone
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -59,6 +59,8 @@ YES = re.compile(r"\b(yes|yep|yeah|yup|sure|ok|okay|perfect|great|good|nice|exac
 BUT = re.compile(r"\b(no|not|nope|don'?t|instead|but|except|rather|change|different|wait|stop|less|more|without|first|\w+er)\b|\?", re.I)  # with one of these it is no plain yes
 UNASKED = "NOTHING WAS MADE YET."  # so the server begins if nobody said yes to a preview
 SHALL_I = "Shall I make it as the preview shows it?"
+MAKE_IT = (("yes", "Yes, make it"), ("no", "Not like this"))
+LEAVES = re.compile(r"/(?:new|resume|forget|quit)\b")  # commands that end an open question. All others wait until the wish is done
 SHOWN = re.compile(rf"SHOWN ONLY\. {re.escape(UNASKED)} Preview (\d+)")  # and so to each step of a wish that is new: all of them are one preview until the user says yes
 ASK_THEM = re.compile(r"\nIs there more to this wish\?.*")  # the line that it then has for others, for here the program asks
 GO_ON = "\nGo on as if it was there. The program asks the user when all is shown, and makes it: don't ask, and don't call make_it. Do the next part of the wish now, or say in one sentence what is there."
@@ -121,6 +123,7 @@ A WHOLE SCENE, such as "a tavern full of sailors, with dialogue"
 3. make_person(area="The Rusty Anchor", who="Old Bess: a fat innkeeper in a brown dress, says 'What shall it be?'\\nfour drunken sailors in blue shirts, say 'Ahoy!'"): everybody in one
    call, one line for each, with clothes, what they carry and what they say.
 4. write_conversation(name="bess", speaker="Old Bess", lines=[...]) for those a player shall really talk with: a greeting, two or three answers to choose from, what comes then.
+   Then make_person(who="everybody has something to say") gives a line to all the others.
 5. review_area("The Rusty Anchor"), and put right what it calls IMPORTANT.
 6. One sentence on what is there now. Ask them to test the copy in the game.
 
@@ -194,7 +197,7 @@ class Model:
         except urllib.error.HTTPError as err:
             raise Problem(f"Ollama says: {err.read().decode('utf-8', 'replace')[:400]}") from err
         except (urllib.error.URLError, OSError) as err:
-            raise Problem(f"Ollama doesn't answer at {self.host} ({getattr(err, 'reason', err)}). Run install_agent first.") from err
+            raise NotThere(f"Ollama doesn't answer at {self.host} ({getattr(err, 'reason', err)}). Run install_agent first.") from err
 
     def ask(self, path, data=None, timeout=900):
         with self.open(path, data, timeout) as answer:
@@ -227,7 +230,7 @@ class Model:
     def check(self):
         names = [m["name"] for m in self.ask("/api/tags", timeout=10).get("models", [])]
         if self.name not in names and f"{self.name}:latest" not in names:
-            raise Problem(f"The model {self.name} isn't installed. Run install_agent to choose and download one.")
+            raise NotThere(f"The model {self.name} isn't installed. Run install_agent to choose and download one.")
         known = self.ask("/api/show", {"model": self.name}, 30)
         able = known.get("capabilities") or []
         self.tags = str(known.get("parser")).startswith(("qwen3.", "qwen3-coder"))
@@ -350,6 +353,22 @@ def in_words(name, args, doing=None):
     return " ".join(text.split())[:160]
 
 
+def in_lines(messages, doing=None):
+    """A talk that was kept, as a screen showed it: [("you", "answer", "step" or "did", the words)]. What the program added for the model stays out"""
+    out = []
+    for one in messages:
+        text = str(one.get("content") or "")
+        if one["role"] == "tool":
+            out.append(("did", text))
+        elif one["role"] == "user":
+            own = text.removeprefix(f"({SHALL_I}) ").split("\n(")[0]
+            out += [("you", own)] if own and not own.startswith("(") else []
+        else:
+            out += [("answer", text)] if text.strip() else []
+            out += [("step", in_words(call["function"]["name"], args if isinstance(args := call["function"].get("arguments"), dict) else {}, doing)) for call in one.get("tool_calls") or []]
+    return out
+
+
 CALLS = re.compile(r"\b([a-z]+(?:_[a-z0-9]+)+)\((?:[^()\n]|\([^()\n]*\)){0,300}\)")  # a call that an answer names
 UNUSED = re.compile(r"(?:Not used|Not understood|NOT USED|I did not use these words): ?([^\n.)]+)")  # how the tools say what they made nothing of
 
@@ -430,6 +449,7 @@ class Agent:
         self.looks = os.environ.get("AURORA_LOOK", "on") != "off"
         self.followed = False  # the page in the user's browser was opened
         self.busy, self.asks = False, None  # asks: a question of the toolset that is still open
+        self.later = []  # commands that came while a wish was in work
         self.new()
 
     @property
@@ -481,27 +501,39 @@ class Agent:
         return task.result()
 
     async def confirm(self, question):
-        self.screen.answer(f"{question} (yes / no)")
-        self.screen.status()
-        while not self.screen.lines:
-            if self.stop.is_set():
+        self.screen.asks(question)
+        said = await self.their_answer()
+        if LEAVES.match(said):
+            self.screen.lines.insert(0, said)
+            if self.screen.real:  # the end of a file with wishes only says nothing to it
                 raise Stopped
-            await asyncio.sleep(0.05)
-        return (await self.screen.next()).lower() in ("y", "yes")
+        return said.lower() in ("y", "yes")
 
-    async def answered(self, question):
+    async def answered(self, question, choices, other):
         """-> what the user says to it, here or on the preview page"""
-        self.screen.answer(question)
-        self.screen.status()
+        self.screen.asks(question, choices, other)
         self.busy = False  # so the page is heard, see listen
         try:
-            while not self.screen.lines:
-                if self.stop.is_set():
-                    raise Stopped
-                await asyncio.sleep(0.05)
+            return await self.their_answer()
         finally:
             self.busy = True
-        return await self.screen.next()
+
+    async def their_answer(self):
+        """The next line that is an answer, or a command that leads away from the question"""
+        self.screen.status()
+        while True:
+            while not self.screen.lines and not self.stop.is_set():
+                await asyncio.sleep(0.05)
+            if self.stop.is_set():
+                raise Stopped
+            said = await self.screen.next()
+            if not said.startswith("/") or LEAVES.match(said):
+                return said
+            self.put_off(said)
+
+    def put_off(self, command):
+        self.later.append(command)
+        self.screen.note(f"{command} comes as soon as this wish is done.")
 
     def told(self, text):
         """What the program says to the user stays in the talk, or the model knows nothing of it"""
@@ -512,8 +544,8 @@ class Agent:
         """All of the wish is shown now. The program asks whether it shall be made, and makes it: no model has to think of that, or can decide it. -> is there more to do for the model?"""
         if not self.waiting or self.fast:
             return False
-        said = next(filter(ON_THE_PAGE.search, self.since), "") or (await self.answered(f"{SHALL_I} (yes, no, or what shall be different)")).strip()
-        if said == "/quit":
+        said = next(filter(ON_THE_PAGE.search, self.since), "") or (await self.answered(SHALL_I, MAKE_IT, "or what shall be different")).strip()
+        if LEAVES.match(said):
             self.screen.lines.insert(0, said)
             return False
         return await self.decided(said, job)
@@ -553,6 +585,7 @@ class Agent:
             text, _, fine = await self.until_stopped(self.settled("make_it", {"number": number}, wish))
             if self.stop.is_set():
                 raise Stopped
+            self.screen.did(fine, text)
             if fine or f"make_it({number}) goes on" not in text or HEARD in text or self.screen.lines:
                 break
         job.ran_now("make_it", {"number": number}, text, fine)
@@ -571,12 +604,14 @@ class Agent:
         choices = asked.requested_schema["properties"]["answer"]["enum"]
         if not self.screen.real:
             return ElicitResult(action="cancel")
-        self.screen.answer(f"{asked.message}\n" + ", ".join(f"{n} {choice}" for n, choice in enumerate(choices, 1)))
-        while not self.screen.lines:
-            if self.stop.is_set():
-                return ElicitResult(action="cancel")
-            await asyncio.sleep(0.05)
-        said = (await self.screen.next()).strip().lower()
+        self.screen.asks(asked.message, [(str(n), choice) for n, choice in enumerate(choices, 1)])
+        try:
+            said = (await self.their_answer()).strip().lower()
+        except Stopped:
+            return ElicitResult(action="cancel")
+        if LEAVES.match(said):
+            self.screen.lines.insert(0, said)
+            return ElicitResult(action="cancel")
         fits = [choice for n, choice in enumerate(choices, 1) if said == str(n) or said and choice.lower().startswith(said) or said in ("y", "yes") and n == 1]
         return ElicitResult(action="accept", content={"answer": fits[0]}) if len(fits) == 1 else ElicitResult(action="decline")
 
@@ -614,11 +649,11 @@ class Agent:
                 return GO_ON.strip(), [], True
         written = lambda: "\n".join(c.text for c in answer.content if c.type == "text")
         try:
-            answer = await self.client.call_tool(name, args)
+            answer = await self.client.call_tool(name, args, progress_callback=self.goes_on)
             if name == "make_it" and answer.is_error and UNASKED in written():  # no model decides that
                 if not await self.confirm(SHALL_I):
                     return "The user said no, so nothing was made. Ask what should be different, and preview again.", [], False
-                answer = await self.client.call_tool(name, {**args, "user_said": "yes"})
+                answer = await self.client.call_tool(name, {**args, "user_said": "yes"}, progress_callback=self.goes_on)
         except Exception as err:  # the server's own errors come back as answers; this is a broken connection or bad arguments
             self.screen.trouble(f"The call failed: {err}"[:300])
             return f"The call failed: {err}", [], False
@@ -631,6 +666,7 @@ class Agent:
             self.waiting, self.agreed = 0 if args.get("number") in (None, 0, self.waiting) else self.waiting, True
         elif name in ("open_module", "close_toolset") and not answer.is_error:
             self.waiting = 0
+            self.screen.now("module", name=re.sub(r"(?:_agent)?(?:\.mod)?$", "", re.split(r"[\\/]", str(args.get("module", "")))[-1]))
         if pressed := ON_THE_PAGE.search(text):  # while something was in work, the server told of it
             self.since.append(pressed[0])
         self.worked = ((getattr(answer, "meta", None) or {}).get("aurora") or {}).get("worked", [])  # the libraries that did something in it, for the list of proven.py
@@ -640,6 +676,11 @@ class Agent:
             self.screen.note(f"  Not yet: {re.split(r'(?<=[.!?]) ', ' '.join(why.split()))[0][:160]}")
         self.box.read(name, args, text)
         return text, [] if fine and (name in WHOLE_JOBS or name in self.box.whole) and not args.get("plan_only") else [c.data for c in answer.content if c.type == "image"], fine
+
+    async def goes_on(self, done, total, words):
+        """The server says how far a call is that takes longer"""
+        if words and not self.stop.is_set():
+            self.screen.far(words, int(done), int(total or 0))
 
     async def settled(self, name, args, wish):
         """A call. If the toolset asks something in the middle of it, nothing else runs before that is answered: the model chooses a button in a small question of its own, and the program
@@ -710,6 +751,8 @@ class Agent:
                 there = next((line for c in answer.content if c.type == "text" for line in c.text.splitlines() if line.startswith("People there")), there)
         if self.stop.is_set():
             raise Stopped
+        for picture, about in zip(pictures, ("What a player sees who comes in", "The heart of the scene") if len(pictures) > 1 else ("The heart of the scene",)):
+            self.screen.picture(picture, about)
         return pictures, there
 
     async def page_opens(self, area):
@@ -720,7 +763,7 @@ class Agent:
         with contextlib.suppress(Exception):
             answer = await self.client.call_tool("preview", {"area": area})
             if not answer.is_error:
-                self.screen.note("  Your browser shows it, and follows what is built.")
+                self.screen.note(self.screen.beside)
 
     def about_pictures(self, job, pictures, there):
         """Narrow questions, or a small model mends what is good"""
@@ -773,8 +816,7 @@ class Agent:
         """What the user says on the preview page while nothing is in work counts like a line they typed here. During work the answers of the tools bring it"""
         while True:
             for text in [] if self.busy or self.screen.lines else inbox.take(folder):
-                self.screen.show(re.sub(r": make_it\(\d+\)", "", text.split("\n")[0]), BOLD, "❯ ", GOLD)
-                self.screen.enter(text)
+                self.screen.heard(re.sub(r": make_it\(\d+\)", "", text.split("\n")[0]), text)
             await asyncio.sleep(0.3)
 
     async def pitfalls(self):
@@ -821,7 +863,9 @@ class Agent:
                 await self.nothing_asked()
             await self.set_fast(False)  # it is for one request only
             self.talks.save(self.messages[1:])
+            self.screen.now("fast", on=False)
             self.screen.status()
+            self.screen.lines[:0], self.later = self.later, []
             self.busy = False
 
     async def away(self, words):
@@ -862,6 +906,7 @@ class Agent:
             self.fast = on
             answer = await self.client.call_tool("fast_mode", {"on": on})
             self.for_phone("\n".join(c.text for c in getattr(answer, "content", ()) if c.type == "text"))
+            self.screen.now("fast", on=on)
             self.screen.note("Fast mode, for this request." if on else "Normal pace again.")
         except Exception:  # the server ends it by itself after three minutes
             self.fast = False
@@ -923,6 +968,7 @@ class Agent:
                 pictures += new
                 if self.stop.is_set():
                     raise Stopped
+                self.screen.did(fine, text)
                 again = again + 1 if (name, args, text) == last else 0
                 last = (name, args, text)
                 hard = job.ran_now(name, args, text, fine) == HARD
@@ -946,7 +992,7 @@ class Agent:
                     self.screen.lines.insert(0, words)
                     if self.screen.real:  # input from a file simply ends; the work is still wanted
                         return
-                if not words.startswith("/"):
+                elif not words.startswith("/"):
                     said.append(words)
                     job.wishes.append(words)
                     job.checked = False
@@ -954,6 +1000,8 @@ class Agent:
                     await self.heard(words)
                     await self.pace(words)
                     self.screen.note("Noted, for the next step.")
+                else:
+                    self.put_off(words)
             if said and job.put_off:  # without this, small models do the new wish and forget the step it interrupted
                 self.messages[-1]["content"] += "\n(Still not done from before: " + " | ".join(
                     brief(c["name"], c.get("arguments") or {}) for c in job.put_off) + ". Do that first, unless my words change it.)"
@@ -995,7 +1043,7 @@ class Agent:
 
 
 async def talk(model, screen=None, kind=None):
-    """screen, kind: others than the terminal and Agent, see trials.py"""
+    """screen, kind: others than the terminal and Agent, see trials.py. -> "/model" if the user wants another one, for a screen where that can be chosen"""
     from mcp import Client, StdioServerParameters
     from mcp.client.stdio import stdio_client
     screen, stop = screen or Terminal(), threading.Event()
@@ -1007,8 +1055,8 @@ async def talk(model, screen=None, kind=None):
                 stop.set()
         threading.Thread(target=Panic()._poll, daemon=True).start()
     screen.on_escape = lambda: screen.doing and stop.set()
-    print(f"\n  {GOLD}Aurora toolset agent{PLAIN}  {DIM}{model.name}, on this computer only{PLAIN}\n"
-          f"  {DIM}Type at any time. Esc or Ctrl+Alt+End stops, /help shows more.{PLAIN}\n")
+    screen.on_leave = stop.set
+    screen.hello(model.name)
     page = inbox.FOLDER / f"page-{os.getpid()}"  # what the user says on the preview page of this talk
     server = StdioServerParameters(command=sys.executable, args=[str(ROOT / "aurora_mcp" / "aurora_mcp.py")], env=dict(os.environ, AURORA_PAGE_SAID=str(page)))
     talks = Talks(ROOT / "aurora_mcp" / "agent_data" / "talks")
@@ -1023,17 +1071,18 @@ async def talk(model, screen=None, kind=None):
             agent = (kind or Agent)(model, client, (await client.list_tools()).tools, screen, talks, stop)
             screen.start()
             if talks.files() and (before := Talks(talks.folder).last()):
-                screen.note(f"Last talk, {before[1]}: \"{before[0][:60]}\". /resume goes on with it.")
+                screen.earlier(*before[:2])
             screen.redraw()
             ear = asyncio.create_task(agent.listen(page))
             try:
                 screen.status("Loading the model. You can type already")
                 await asyncio.to_thread(model.warm, agent.messages, agent.tools)
                 screen.status()
-                screen.note("Ready.")
+                screen.ready()
                 while True:
+                    screen.rests(talks)
                     wish = await screen.next()
-                    if wish in ("/new", "/resume", "/forget") and agent.waiting:  # the next talk knows nothing of it
+                    if LEAVES.match(wish) and wish != "/quit" and agent.waiting:  # the next talk knows nothing of it
                         await agent.dropped()
                     if wish == "/quit":
                         if agent.waiting:
@@ -1042,20 +1091,25 @@ async def talk(model, screen=None, kind=None):
                     if wish == "/new":
                         agent.new()
                         talks.new()
-                        screen.note("A new talk. The toolset stays as it is.")
-                    elif wish == "/resume":
-                        if before := talks.last():
+                        screen.fresh(words="A new talk. The toolset stays as it is.")
+                    elif wish.split()[0] == "/resume":
+                        if before := talks.last(wish.removeprefix("/resume").strip()):
                             agent.new(before[2])
+                            screen.fresh(in_lines(before[2], agent.box.doing))
                             screen.note(f"Going on with \"{before[0][:60]}\", {before[1]}. The toolset itself starts fresh: name the module to open.")
                         else:
                             screen.note("There is no saved talk.")
                     elif wish == "/forget":
                         agent.new()
+                        screen.fresh()
                         screen.note(f"Deleted {talks.forget()} saved talks.")
+                    elif wish == "/model" and screen.chooses:
+                        return wish
                     elif wish == "/model":
                         screen.note(f"{model.name}. Change it with agent.cmd --setup.")
                     elif wish == "/fast":
                         agent.fast_next = not agent.fast_next
+                        screen.now("fast", on=agent.fast_next)
                         screen.note("Your next request runs in fast mode." if agent.fast_next else "Your next request runs at the normal pace.")
                     elif wish == "/think":
                         model.think = model.can_think and not model.think
@@ -1127,9 +1181,7 @@ def get(name, host):
     """Download a model if needed, and use it from now on."""
     model = Model(name, host)
     for piece in model.parts("/api/pull", {"model": name, "stream": True}):
-        total, done = piece.get("total"), piece.get("completed", 0)
-        text = f"{done / total:4.0%} of {total / 1e9:.1f} GB" if total else piece.get("status", "")
-        print(f"\r  {name}: {text[:60]:<60}", end="", flush=True)
+        engine.bar(name, piece.get("completed", 0), piece.get("total") or 0, piece.get("status", ""))
     print()
     model.check()
     CHOICE.parent.mkdir(parents=True, exist_ok=True)
@@ -1143,6 +1195,17 @@ def chosen():
         return json.loads(CHOICE.read_text("utf-8"))["model"]
     except (OSError, ValueError, KeyError):
         return SIZES[advised(graphics_memory())][1]
+
+
+@contextlib.contextmanager
+def ready(name=None, host=None):
+    """The model that this computer uses, and Ollama for as long as this lasts"""
+    with ollama(host) as at:
+        model = Model(name or chosen(), at)
+        model.check()
+        if not host and engine.installed():  # our own Ollama ends with us, so the model can stay loaded until then
+            model.stay = -1
+        yield model
 
 
 def main():
@@ -1174,15 +1237,12 @@ def main():
             return install(args.model, ask)
         if not (args.setup or args.install or args.check):
             print("  Starting ...", end="\r", flush=True)
-        with ollama(args.host) as host:
-            if args.setup or args.install:
+        if args.setup or args.install:
+            with ollama(args.host) as host:
                 Model("", host).ask("/api/tags", timeout=10)
                 name = args.model or (pick(ask) or (0, None))[1]
                 return get(name, host) if name else 1
-            model = Model(args.model or chosen(), host)
-            model.check()
-            if not args.host and engine.installed():  # our own Ollama ends with us, so the model can stay loaded until then
-                model.stay = -1
+        with ready(args.model, args.host) as model:
             if not model.sees:
                 print(f"  {model.name} can't see pictures. It works by names only, which is weaker for terrain and placing things.")
             if args.check:

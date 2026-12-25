@@ -59,6 +59,10 @@ CLIMATES = (("desert", r"deserts?|dunes?|oasis|oases|sands?|sandy|arabian?|egypt
 WITHIN = r"(?:inside|indoors|interiors?|insides|within (?:houses|buildings)|(?:in|of) (?:all )?(?:the )?(?:houses|buildings|rooms|inns|taverns|halls|castles|caves|dungeons)|houses|taverns|caves|dungeons)"
 WEATHER = r"fogs?|foggy|mist\w*|rain\w*|snow\w*|storms?|stormy|thunder\w*|lightning|wind\w*|sun\w*|moon\w*|stars?|starry|sky|skies|weather|nights?|days?|dusk|dawn|twilight|noon|clouds?|cloudy|overcast"
 CLOTH = r"\b(?:banners?|carpets?|rugs?|cloths?|fabrics?|curtains?|flags?|tapestr(?:y|ies)|sails?|awnings?|cushions?)\b"
+# Where a sentence may begin to tell of something else, and what can't be worn, so that it doesn't go on with somebody's clothes
+NEXT = re.compile(rf"(,\s+(?:(?:and|but)\s+)?|\s+(?:and|but|while)\s+(?=(?:(?:all|the|our|most)\s+)*(?:\w+\s+)?(?:{SOMEBODY})\s+{VERB}\b))", re.I)
+FIXED = r"\b(?:stone|wood|wooden|oak|pine|marble|bricks?|roofs?|walls|floors?|furniture|buildings?|architecture|banners?|carpets?|materials?)\b"
+SHADES = {"dark", "light", "bright", "pale", "deep"}
 MOST, LONG = 60, 240  # lines in a palette, and characters in one: more is no palette any more
 
 
@@ -227,23 +231,56 @@ def part_of(text):
     return next((part for part, words in SORTED if re.search(words, text, re.I)), "kind")
 
 
+def about(words):
+    """The part that these words are about by themselves, or "" if they only go on with those before them: "afraid of the forest" says nothing about forests"""
+    first = re.split(r"\b(?:of|in|with|from|at|by|for|to|after|like|near|below|under|behind)\b", words, flags=re.I)[0]
+    return next((part for part, those in SORTED if re.search(those, words if part in ("never", "level") else first, re.I)), "")
+
+
+def called(text):
+    """The part that stands before a colon, or "", and the text without it"""
+    named_ = re.match(r"([A-Za-z]+)\s*:\s*(.+)$", text)
+    part = next((one for one, words in CALLED.items() if re.fullmatch(words, named_[1], re.I)), "") if named_ else ""
+    return part, named_[2] if part else text
+
+
+def matters(text):
+    """A sentence that tells of several things at once, as one text for each: "a cold kingdom, guards wear black and silver, no elves" are three. What only goes on stays with the words before it:
+    "guards wear black, silver and red" is one"""
+    first, *more = NEXT.split(text)
+    out, part, whole, fixed = [first], called(first)[0] or about(first) or part_of(first), bool(SENTENCE.match(first)), bool(called(first)[0])  # of the last one: what it is about, if it is a whole sentence, if the user named its part
+    for link, piece in zip(more[::2], more[1::2]):
+        said, those, own = called(piece)[0], about(piece), SENTENCE.match(piece)
+        own = bool(own) and not re.search(r"\b(?:and|or|but|which|that|who|it|they|he|she)$", own["who"], re.I)  # "tall and has red hair" goes on
+        worn = part == "people" and whole and (those == "looks" and not re.search(FIXED, piece, re.I) or all(is_color(word) or word in SHADES for word in contents(piece)))
+        listed = part == "never" and those in ("looks", "areas", "monsters")  # "no elves, guns or bright colors"
+        if said or ORDER.match(piece) or those == "never" != part or not fixed and (own or those and those != part and not worn and not listed):
+            out.append(piece)
+            part, whole, fixed = said or those or part_of(piece), own, bool(said)
+        else:
+            out[-1] += link + piece
+    return out
+
+
 def lines_in(says, region=""):
     """[Line] or what shall be forgotten, a text, for each thing that was said"""
-    out = []
+    out, pieces = [], []
     for text in re.split(r"[\n;]+|(?<=[a-z)\"])\.\s+(?=[A-Z])", str(says)):
         text = " ".join(re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", text).split()).strip(" .")
         if not text or text.startswith("#"):
             continue
+        if FORGET.match(text):
+            pieces.append((region, text))
+            continue
+        there, text = region, ASIDE.sub("", text) or text
+        if (placed := re.match(r"(?:in|at|around) (?:the |our |my )?([\w' -]{3,30}?)[:,] (?=\w)", text, re.I)) and not region and not re.search(r"world|module|game|campaign|setting", placed[1], re.I):  # "in the harbor, roofs are blue"
+            there, text = placed[1].lower(), text[placed.end():]
+        pieces += [(there, piece) for piece in matters(text)]
+    for there, text in pieces:
         if gone := FORGET.match(text):
             out.append(gone[1].strip())
             continue
-        part, there = "", region
-        if (placed := re.match(r"(?:in|at|around) (?:the |our |my )?([\w' -]{3,30}?)[:,] (?=\w)", text, re.I)) and not region and not re.search(r"world|module|game|campaign|setting", placed[1], re.I):  # "in the harbor, roofs are blue"
-            there, text = placed[1].lower(), text[placed.end():]
-        text = ASIDE.sub("", text) or text
-        if named_ := re.match(r"([A-Za-z]+)\s*:\s*(.+)$", text):
-            part = next((one for one, words in CALLED.items() if re.fullmatch(words, named_[1], re.I)), "")
-            text = named_[2] if part else text
+        part, text = called(ASIDE.sub("", text) or text)
         part = part or part_of(text)
         if part == "never":
             text = re.sub(r"^(?:(?:no|never|without|nothing|avoid|none|don'?t|do not|not)\b\s*)(?:(?:use|any|have|of|with)\b\s*)*", "", text, flags=re.I) or text

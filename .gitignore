@@ -22,6 +22,8 @@ WISHLIST.md
 # What the user lets the agent open outside of this project, and the agent's own place for files
 /permissions.txt
 /workspace/
+# Electron, which makes the window of the local agent a program of its own: downloaded after a click
+/window/electron/
 # The texture upscaler: downloaded by upscaler/setup.cmd
 upscaler/packages/
 upscaler/linux/

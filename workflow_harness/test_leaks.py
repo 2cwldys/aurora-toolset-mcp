@@ -47,8 +47,10 @@ class Tests(unittest.TestCase):
     def test_what_only_looks_like_one(self):
         for text in ('password = "your-password-here"', 'token = "tokenizer_config"', "https://user:password@example.com/x", "https://a:b@freesound.org/x", "sk-learn-is-a-library-for-python-and-more", "three@0.188.0",
                      "git@github.com:a/b.git", "13092937+x@users.noreply.github.com", "you@example.com", "version 1.79.8193.37", "Pillow==11.3.0.1", "127.0.0.1:8080", "0.0.0.0", "192.0.2.17", "255.255.255.0",
-                     "C:\\Users\\you\\x", "C:/Users/%USERNAME%/x", "/home/<name>/x", "/home/runner/work", r"/home/\\S+ is outside", "at 10:20:30:40", "00:00:00:00:00:00", "00:00:5E:00:53:01", "home/kitchen"):
+                     "C:\\Users\\you\\x", "C:/Users/%USERNAME%/x", "/home/<name>/x", "/home/runner/work", r"/home/\\S+ is outside", "at 10:20:30:40", "00:00:00:00:00:00", "00:00:5E:00:53:01", "home/kitchen",
+                     r'"class A:\n@unittest.skip()"'):
             self.assertEqual(self.kinds(text), [], text)
+        self.assertEqual(self.kinds("\\n" + MAIL), ["e-mail address"])  # a line may well begin with one
 
     def test_addresses_and_folders(self):
         for text, kind in ((MAIL, "e-mail address"), (f"mailto:{MAIL}", "e-mail address"), ("server 81.2." + "69.142", "network address"), ("http://192.168." + "1.23/x", "network address"),

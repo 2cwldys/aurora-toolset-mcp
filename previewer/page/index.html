@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Aurora preview</title>
+<script nonce="{nonce}">if (window.top !== window) document.documentElement.classList.add('framed'); // a window around it has its own title, and its own line to write in</script>
 <link rel="icon" href="page/icon.svg">
 <link rel="stylesheet" href="page/look.css">
 <script type="importmap" nonce="{nonce}">{"imports": {"three": "./three/three.module.js", "three/": "./three/"}}</script>
@@ -19,6 +20,15 @@
   <input name="about" maxlength="300" autocomplete="off" aria-label="What about this tag?" placeholder="What about it? (if you like)">
 </form>
 
+<button type="button" id="all" aria-expanded="false" aria-controls="hand" title="Everything in your module (/)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v4H4zM14 15h6v4h-6z"/></svg><span>Everything</span><b></b></button>
+<aside id="hand" aria-label="Everything in your module" hidden>
+  <div class="top"><h2>Everything</h2><p class="from"></p><button type="button" class="close" title="Close (Esc)" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <input type="search" autocomplete="off" maxlength="60" placeholder="Search" aria-label="Search in the list" aria-controls="handrows">
+  <div class="tabs" role="tablist" aria-label="Kinds"></div>
+  <p class="none" role="status" hidden></p>
+  <div class="rows" id="handrows" role="listbox" tabindex="0"><div class="all" role="presentation"></div></div>
+</aside>
+
 <header>
   <p id="state" class="badge" hidden></p>
   <h1 id="title">Nothing here yet</h1>
@@ -28,6 +38,7 @@
 <ol id="sounds" aria-label="Sounds" hidden></ol>
 
 <aside id="about" hidden>
+  <button type="button" id="fold" aria-expanded="true" hidden><span>What it is</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
   <section id="tagged" hidden><h2>Your tags</h2><div></div><button type="button" id="untag">Remove all</button></section>
   <section id="facts"><h2>What it is</h2><dl></dl></section>
   <section id="moves" hidden>

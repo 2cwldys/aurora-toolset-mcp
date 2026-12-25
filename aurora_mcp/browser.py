@@ -23,6 +23,7 @@ NEEDED = 18  # the oldest Node that will do
 OPENING = 20  # seconds that a browser may take to open the page
 OLD, MOST = 14 * 86400, 600 * 2**20  # what the folder keeps: seconds, bytes
 FRESH = 3600  # seconds: what is so new may belong to a scene that is only just being written
+SMALLS = 3000  # small pictures of what a module has, see switcher.py
 BUSY = {1: "nobody is logged in", 2: "something fills the whole screen", 3: "a game is running", 4: "a presentation is running"}
 
 
@@ -39,8 +40,8 @@ def server(folder):
 
 
 def in_the_way():
-    """Why no browser window may open now, or "" """
-    if sys.platform != "win32":
+    """Why no browser window may open now, or "". A window that is open already and waits for the page is in nobody's way"""
+    if sys.platform != "win32" or os.environ.get("AURORA_OPENS"):
         return ""
     state = ctypes.c_int(0)
     try:
@@ -69,6 +70,8 @@ def tidy(folder, old=OLD, most=MOST):
             for picture in (stage.named_in(path) or set()) - used:
                 used.add(picture)
                 size += (folder / "pictures" / picture).stat().st_size if (folder / "pictures" / picture).is_file() else 0
+    for path in sorted((folder / "switch").glob("*.jpg"), key=age)[SMALLS:]:
+        path.unlink(missing_ok=True)
     for path in (folder / "models").glob("*.glb"):
         if path.name not in used and age(path) <= FRESH:
             used |= stage.named_in(path) or set()
@@ -78,7 +81,13 @@ def tidy(folder, old=OLD, most=MOST):
 
 
 def opened(url):
-    """Shows a page in the user's own browser. On Linux xdg-open knows which one that is"""
+    """Shows a page in the user's own browser. On Linux xdg-open knows which one that is. If AURORA_OPENS names a file, a window waits there for the address and shows the page itself: nothing opens"""
+    if path := os.environ.get("AURORA_OPENS"):
+        try:
+            stage.keep(Path(path), url, same=False)
+        except OSError:
+            return False
+        return True
     if outside.here() and (path := outside.which("xdg-open")):
         outside.begin([path, url])
         return True
@@ -107,6 +116,8 @@ class Browser:
         self.said = queue.Queue()  # what the page answers, as long as somebody waits for it
         self.turn = threading.RLock()  # who shows something: a step of the agent, or the thread that follows the building
         self.captured = lambda what: None  # what a hidden page took for the phone
+        self.wants, self.pictured, self.showing = lambda what: None, lambda scene, path: None, lambda: None  # for the list of all there is: the page asks for something, has drawn a scene, is about to show one
+        self.cameras, self.camera_counts = 0, False  # hidden pages that only take pictures, and whether they are somebody who looks: then the user has only the phone
         self.answered, self.news = set(), ""  # scenes to which the user has said something, and one that the page only told of
 
     @property
@@ -119,10 +130,19 @@ class Browser:
         return self.runs and (self.pages > 0 or time.time() - self.opened < OPENING)
 
     @property
+    def watched(self):
+        """Whether a page is open that somebody can see"""
+        return self.pages > (self.cameras if self.camera_counts else 0)
+
+    @property
     def on_page(self):
         """The scene that the page shows, or {}"""
+        return self.about(self.scene)
+
+    def about(self, scene):
+        """A scene as the page reads it, or {}"""
         try:
-            return json.loads(flags.file_of(self.folder, self.scene).read_text("utf-8"))
+            return json.loads(flags.file_of(self.folder, scene).read_text("utf-8"))
         except (OSError, ValueError):
             return {}
 
@@ -149,7 +169,12 @@ class Browser:
                 self.url = what["ready"]
                 ready.set()
             elif "pages" in what:
-                self.pages = what["pages"]
+                self.cameras = what.get("cameras", 0)
+                self.pages = what["pages"] + (self.cameras if self.camera_counts else 0)
+                continue
+            elif "wants" in what:
+                self.wants(what["wants"])
+                continue
             elif "captured" in what:
                 self.captured(what["captured"])
                 continue
@@ -161,6 +186,11 @@ class Browser:
             elif "picture" in what and what.get("scene") == self.news:  # the user went from the open question to what is built meanwhile
                 self.scene, self.news = self.news, ""
             self.said.put(what)
+            if "picture" in what:
+                try:
+                    self.pictured(what.get("scene", ""), Path(what["picture"]))
+                except (OSError, ValueError, KeyError):  # nothing depends on a small picture
+                    pass
 
     def tell(self, **what):
         self.server.stdin.write(json.dumps(what).encode() + b"\n")
@@ -181,6 +211,7 @@ class Browser:
             self.said.get_nowait()
         self.scene, said, unseen = scene, "", None
         self.tell(show=scene)
+        self.showing()
         if not self.pages:
             why = in_the_way() if how == "browser" else ""
             if how == "browser" and not why:

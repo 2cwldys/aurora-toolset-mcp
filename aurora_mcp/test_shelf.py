@@ -1,6 +1,8 @@
 """Tests of the shelf: a library that stands on it brings its tools, guides, permissions and places along, and one with a fault stops nobody"""
 import asyncio
+import contextlib
 import inspect
+import io
 import re
 import sys
 import tempfile
@@ -12,7 +14,9 @@ import test_harness as base  # first: it keeps the tests away from the user's ow
 
 import allowed
 import aurora_mcp
+import dialogs
 import footprint
+import kept
 import paintbox
 import reference
 import shelf
@@ -157,6 +161,17 @@ class Shelf(unittest.TestCase):
         self.assertEqual((there / "library.py").read_bytes(), before)
         self.assertEqual([path.name for path in self.dir.iterdir()], ["night_lamps"])
 
+    def test_who_makes_one_hears_of_kept_results(self):
+        with mock.patch.object(shelving, "new", lambda name: shelf.FOLDER / name), contextlib.redirect_stdout(io.StringIO()) as said:
+            self.assertEqual(shelving.main(["new", "night_lamps"]), 0)
+        call = re.search(r"kept\.py new night_lamps/first \"a night lamp from a sentence\" '(.+)'", said.getvalue())[1]
+        self.assertEqual(kept.meant(call), ("make_night_lamps", {"what": "a large red one"}))
+        shelf.load()
+        with mock.patch.object(kept, "cases", lambda *_: []):
+            self.assertIn("no kept result shows its make_rule, so nobody", "\n".join(shelving.check("rules")))
+            with mock.patch.object(kept, "STILL", {"rules"}):
+                self.assertNotIn("no kept result", "\n".join(shelving.check("rules")))
+
     def test_the_check_says_what_is_missing(self):
         shelving.new("lamps", self.dir)
         folder, home = shelving.new("wicks", self.dir), self.dir / "home"
@@ -265,6 +280,21 @@ class Server(unittest.TestCase):
                 (Path(folder) / f"{name}.hak").write_bytes(b"")
             with mock.patch.object(aurora_mcp.hakbox, "ours", lambda path: path.stem == "mine"):
                 self.assertEqual([aurora_mcp.stage_for({}, {}, hak).haks for hak in ("mine", "theirs", "none", "OLD", "")], [("mine", "old"), *[("old",)] * 4])
+
+    def test_no_library_sees_the_mark_of_what_somebody_says(self):
+        """It would write the mark down with its words, and no file can hold one: nine steps of a hall failed over that"""
+        said, seen = [], []
+        line = dialogs.spoken("a noblewoman in crimson gown, says 'What a lovely feast!' and carries a fan", said)
+        self.assertRegex(line, dialogs.MARK)
+
+        def heard(words, haks):
+            seen.append(words)
+            return words.replace(" in crimson gown", ""), "crimson" in words
+        with mock.patch.object(shelf, "GIVERS", [shelf.Giver(heard, None, None)] * 2):
+            (left,), given = aurora_mcp.gifts_in([line], ())
+            self.assertEqual(aurora_mcp.gifts_in(["a dwarf , with a beard"], ())[0], ["a dwarf , with a beard"])  # without a mark nothing is touched
+        self.assertEqual(seen[:2], ["a noblewoman in crimson gown and carries a fan", "a noblewoman and carries a fan"])
+        self.assertEqual((dialogs.taken(left, said), given), (("a noblewoman and carries a fan", ["What a lovely feast!"]), [(True, False)]))
 
     def test_the_second_of_one_step_sees_what_the_first_got(self):
         """Or two suits of armor for two people take the same number, and both wear half of each"""

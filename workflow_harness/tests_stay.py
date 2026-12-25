@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
-PARTS = ("aurora_mcp/", "local_agent/", "workflow_harness/", "patchnotes/", "nwntilemaker/tools/")
+PARTS = ("aurora_mcp/", "local_agent/", "window/", "workflow_harness/", "patchnotes/", "nwntilemaker/tools/")
 SELF = "workflow_harness/tests_stay.py"
 SAYS = re.compile(r"^Tests:\s*(\S.*)$", re.M | re.I)
 PAGE, COUNTED = "docs/QUALITY.md", re.compile(r"(?<=-->\n)[^<]*(?=<!-- /counted -->)")
@@ -39,11 +39,11 @@ def git(*args, given=None):
 
 
 def is_test(path):
-    return path.startswith(PARTS) and bool(re.search(r"(^|/)test_\w+\.py$|\.test\.js$|/kept/", path))
+    return path.startswith(PARTS) and bool(re.search(r"(^|/)test_\w+\.(py|cjs)$|\.test\.js$|/kept/", path))
 
 
 def is_code(path):
-    return path.startswith(PARTS) and path.endswith((".py", ".js")) and not is_test(path) and "/archive/" not in path
+    return path.startswith(PARTS) and path.endswith((".py", ".js", ".mjs", ".cjs")) and not is_test(path) and "/archive/" not in path
 
 
 def in_python(text, file):

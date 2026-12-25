@@ -9,14 +9,14 @@ import itertools
 import json
 import math
 import re
-from types import SimpleNamespace
 from typing import NamedTuple
 
 import creatures
+import hakbox
 import palette
 import plans
 import wardrobe
-from jobs import ENDINGS, LOOKS, Jobs, names_of, spot_of
+from jobs import ENDINGS, LOOKS, Jobs, copies_in, names_of, spot_of
 from module_check import digest, load_gff
 from nwn import gff
 from nwn.types import FileMagic
@@ -29,9 +29,11 @@ PAUSE = 240  # seconds without a call, after which a yes no longer counts: whate
 # What of a blueprint is seen: the beginnings of its fields
 SEEN = {".utc": ("Appearance_Type", "Phenotype", "Gender", "BodyPart_", "xBodyPart", "ArmorPart_", "Color_", "Wings", "Tail", "Equip_ItemList", "VisTransform"),
         ".uti": ("BaseItem", "ModelPart", "xModelPart", "ArmorPart_", "xArmorPart", "Cloth", "Leather", "Metal"), ".utp": ("Appearance", "VisTransform"), ".utd": ("Appearance", "GenericType", "VisTransform")}
+HEED = "Tell the user: "  # so begins a line of an answer that the user has to know before they say yes, such as whose work it is. The page shows it, too
 # How the answers of tools are said while nothing is made
 INSTEAD = ((r"\b(?:OK, made|Made|OK), (?:and )?saved: |\b(?:OK, made|Made) and saved: |\bOK, saved: ", "Shown: "), (r" and saved, nothing more to do\b", ""), (r"\b(?:Set and saved|Linked and saved)\b", "Set"),
-           (r"\bSaved (?=[\w'\"]+:)", "Shown: "), (r"\bis saved, with\b", "is ready, with"), (r"(?m)^(?:Made|Changed) (?=[^\n]*?, blueprint \w+|the \w+ [A-Z])", "Shown: "), (r"\bPlaced in (?=\w)", "In "))
+           (r"\bSaved (?=[\w'\"]+:)", "Shown: "), (r"\bis saved, with\b", "is ready, with"), (r"(?m)^(?:Made|Changed) (?=[^\n]*?, blueprint \w+|the \w+ [A-Z])", "Shown: "), (r"\bPlaced in (?=\w)", "In "),
+           (r"(?m)^Taken: (\d+ files) are in the saved module\.", r"\1 would come."))
 
 
 class Later(AttributeError):
@@ -106,9 +108,11 @@ class Rehearsal:
         self.undone = {}  # {file name: plans.Undone} of its people
         self.gifts = []  # [(file name, what each library gives to them, their name)], see aurora_mcp.gifted
         self.starts = {}  # {new area: where players would begin}, see plans.Plan.entry: only while it is planned one knows its way in
-        self.by_hand = set()  # the numbers of the steps that can only be done one by one: they write into a hak, or need a window of the toolset
+        self.by_hand = set()  # the numbers of the steps that can only be done one by one: they need a window of the toolset, or change the module while nobody has it open
+        self.into, self.stamp = set(), {}  # the names of the haks that its steps write into, and what these were like then, see stamp_of
         self.words = []  # what each step said
         self.base = ""  # the digest of the module's files that all of it stands on
+        self.heed = []  # what the user has to know before they say yes, see HEED
         self.scenes = {}  # {what it shows: the id of its newest scene on the page}
 
     def twin(self):
@@ -122,11 +126,16 @@ class Rehearsal:
         self.steps.append(step)
         self.unseen |= {len(self.steps)} if unseen else set()
         new = {name: data for name, data in stage.check.kept.items() if before.get(name) != data}
-        if unseen or len(stage.files) > len(self.files) or any(stage.files[name] != data for name, data in self.files.items()) or not all(self.comes_in(name, stage.check.kept) for name in new):
+        hak, for_hak = str(step[1].get("hak") or "my_things").lower(), {name for name, data in stage.files.items() if self.files.get(name) != data}
+        if unseen or stage.alone or for_hak - stage.for_hak or not all(self.comes_in(name, stage.check.kept) for name in new) or for_hak and {hak} | self.into != {hak}:
             self.by_hand.add(len(self.steps))
+        if for_hak and hak not in self.into:
+            self.into.add(hak)
+            self.stamp |= stamp_of([hak])
         self.changes |= new
         self.base = stage.check.baseline
         self.words.append([*words])
+        self.heed += [one for line in words if line.startswith(HEED) and (one := line.removeprefix(HEED)) not in self.heed]
         for code, undone in stage.plan.undone.items():  # who is changed once more still has to climb the levels of the first time
             had = self.undone.get(code)
             self.undone[code] = undone if not had else plans.Undone(had.classes, had.left | undone.left, undone.climb or had.climb, had.puts | undone.puts, had.dyes | undone.dyes)
@@ -171,11 +180,16 @@ class Rehearsal:
         return [step for n, step in enumerate(self.steps, 1) if n not in gone]
 
 
+def stamp_of(names):
+    """The state of these haks: once another one wrote into them, the numbers of new heads and looks may be taken"""
+    return {name: (path.stat().st_mtime_ns, path.stat().st_size) if (path := hakbox.hak_path(name)).is_file() else None for name in names}
+
+
 def same(step, tool, given):
     """Whether a call does the same step as this one, perhaps another way: the same tool, for the same name or, if it has none, the same place"""
     had = step[1]
     key = next((key for key in ("name", "who", "speaker", "area") if had.get(key) and given.get(key)), "")
-    return step[0] == tool and (not key or code_of(had[key]) == code_of(given[key]))
+    return step[0] == tool and (not key or code_of(had[key]) == code_of(given[key])) and (tool != "store" or had == given)  # another part of another module is no other way to the same
 
 
 def code_of(name):
@@ -190,6 +204,7 @@ def in_short(tool, given):
         what = ", ".join(str(thing.get("what")) for thing in given.get("things") or ())
     if tool in ("make_person", "make_thing") and given.get("name"):
         what = f"{given['name']}, {what}"
+    tool = given.get("do") or tool if tool == "store" else tool
     what, area = " ".join(re.sub(r"[\n;]+", ", ", what).split()), given.get("area") or given.get("speaker") or ""
     return f"{tool.replace('make_', '').replace('_', ' ')} {what if len(what) < 90 else what[:87] + '...'}" + (f" ({area})" if area and area != what else "")
 
@@ -237,23 +252,36 @@ class NoWindow:
         raise Later(name)
 
 
+class Reads:
+    """What is known on this computer, from its skills.Memory: notes, and clicks that were recorded. Nothing that happens on the stage is a proof, and nothing of it is kept"""
+    def __init__(self, memory):
+        self.skills, self.notes, self.catalog = memory.skills, memory.notes, memory.catalog
+
+    def mark_verified(self):
+        pass
+
+
 class OnStage(plans.Still):
-    """Stands where the driver of the toolset would. own: {file: bytes} of the module, haks: its haks, one: the Rehearsal that begins there, folder: for files on the way"""
+    """Stands where the driver of the toolset would. own: {file: bytes} of the module, haks: its haks, one: the Rehearsal that begins there, folder: for files on the way, memory: what is known"""
     halted, opening, started, half = False, "", None, None
 
-    def __init__(self, one, own, haks, tileset, folder):
+    def __init__(self, one, own, haks, tileset, folder, memory):
         super().__init__(own)
         hak = {**one.files}
         self.check = Shown({**own, **one.changes}, own, hak)
         self.files, self.haks, self.over, self.module, self.front, self.log_file = hak, [*haks], one.over, one.module, one.front, folder / "log"
-        self.desktop, self.news, self.replaced, self.memory, self.gifts = NoWindow(), [], set(), SimpleNamespace(mark_verified=lambda: None), []
+        self.desktop, self.news, self.replaced, self.memory, self.gifts = NoWindow(), [], set(), Reads(memory), []
+        self.alone = False  # whether the step does more than the stage can hold, so that it has to be done by itself
+        self.for_hak = set()  # the names of the files that a tool wants in the hak and nowhere else: after the yes all of them are written at once
         self.plan = plans.Plan(haks=[self.over, *haks] if self.over else haks, tileset=tileset, driver=self)
+        self.plan.starts = {**one.starts}  # the rooms are only known in the step that planned them, and later ones ask where players come in
 
     def added(self, files, blueprints=None):
         """What a tool made. files: for a hak. One with a new name that isn't there stands above the others then: who read them and kept that reads them anew"""
         self.check.kept |= blueprints or {}
         if files:
             self.files.update(files)
+            self.for_hak |= {*files}
             self.over = f"seen_{next(NAMES)}"
             self.plan.its_haks = (self.over, *self.haks)
 
@@ -328,6 +356,8 @@ class Staged(Jobs):
         self.its.link(area, tag, to_area, to_tag)
 
     def renew(self, before, kind="creature"):
+        if kind != "creature" and any(its == kind and str(one.get("TemplateResRef") or one.get("ResRef") or "").lower() in before for name, data in self.drv.check.files().items() if name.endswith(".git") for its, one in copies_in(load_gff(data)[0])):
+            self.drv.alone = True  # the toolset's own Update Instances does that
         return self.anew(before) if kind == "creature" else []  # what they carry is only a name in here
 
     # ---- settings of something that stands there: "find_object" is where it stands, and the two windows for it write it there ----

@@ -3,6 +3,7 @@ pictures: a finger turns the thing, by day and by night, its movements play, and
 Whoever serves the agent sends them on: nothing here goes to the internet."""
 import contextlib
 import functools
+import hashlib
 import itertools
 import json
 import math
@@ -13,6 +14,8 @@ import time
 from collections import deque
 from pathlib import Path
 
+from PIL import Image
+
 import allowed
 import browser
 import changes
@@ -20,6 +23,7 @@ import flags
 import scenes
 import stage
 import tryout
+import turns
 from module_check import load_gff
 
 PAGE = Path(__file__).resolve().parents[1] / "previewer" / "phone" / "index.html"
@@ -28,6 +32,7 @@ WAIT = 2  # seconds that the answer to a save waits for its picture. A later one
 ALBUM = 60  # seconds for all sheets of a preview
 PREVIEWS, BUILT, MOST = 3, 6, 5 * 2**20  # what the page holds: previews, pictures of what was built, bytes. All of it goes over mobile data
 KEPT = 30  # pictures that stay in the folder, for one may just be on its way
+LISTED, SMALLS, CELL, ACROSS, DOWN = 600, 300, (120, 80), 10, 10  # the list of all there is: rows, small pictures, dots of one, and how many a sheet of them has
 STEP, STEPS, ROUND = 1.6, 22, 8  # of a walk: meters between two pictures, how many at most, and those of a look around at its end
 SHAPES = {"utc": "creature", "utp": "placeable", "uti": "item"}  # blueprints that one can look at
 NAME = re.compile(r"[a-z_]\w{0,20}", re.A)
@@ -133,7 +138,7 @@ class Phone:
     """page: a browser.Browser, follower: following.Follower, which tells what was saved"""
     def __init__(self, page, follower):
         self.page, self.follower = page, follower
-        self.on, self.camera, self.job = False, None, None
+        self.on, self.camera, self.job, self.only_small = False, None, None, False  # only_small: the hidden page is there for the list on the page
         self.numbers, self.waiting = itertools.count(1), {}
         self.lines, self.sent = [], set()  # what the agent hasn't heard yet, and the files of the page that it was told of
         self.known, self.turn = {}, threading.RLock()  # {module: its blueprints}
@@ -144,19 +149,23 @@ class Phone:
         return allowed.WORKSPACE / "phone"
 
     # ---- the hidden page ---------------------------------------------------------------------------------------------
-    def start(self):
-        """-> what is in the way of taking pictures, or "" """
-        if self.camera and self.camera.poll() is None and self.page.runs:
+    def start(self, small=False):
+        """-> what is in the way of taking pictures, or "". small: only those for the list on the page"""
+        if self.camera and self.camera.poll() is None and self.page.runs and (small or not self.only_small):
             return ""
         self.stop()
+        self.only_small = small
         self.page.start()
-        before = self.page.pages
-        self.camera = browser.hidden(f"{self.page.url}?camera", self.page.folder / "phone", gently=browser.in_the_way() in (browser.BUSY[2], browser.BUSY[3]))
+        before = self.page.cameras
+        self.camera = browser.hidden(f"{self.page.url}?camera{'&small' if small else ''}", self.page.folder / "phone", gently=browser.in_the_way() in (browser.BUSY[2], browser.BUSY[3]))
         if not self.camera:
             return "No browser on this computer can draw without a window (Edge or Chrome does), so there are no pictures"
         self.job = tied(self.camera)
+        if small:  # nobody asked for these pictures: they get what limits.ini leaves a small task
+            with contextlib.suppress(OSError, AttributeError, TypeError):
+                turns.cap(self.camera, turns.limits(turns.SMALL).percent)
         until = time.time() + 15
-        while self.page.pages <= before:
+        while self.page.cameras <= before:
             if time.time() > until or self.camera.poll() is not None:
                 self.stop()
                 return "The hidden browser that takes the pictures did not start"
@@ -166,21 +175,32 @@ class Phone:
     def stop(self):
         if not self.camera:
             return
-        before = self.page.pages
         with contextlib.suppress(OSError):
             self.camera.kill()
         self.camera = self.job = None
         until = time.time() + 1
-        while self.page.runs and self.page.pages >= before > 0 and time.time() < until:
+        while self.page.runs and self.page.cameras and time.time() < until:
             time.sleep(0.02)
-        if self.page.pages >= before > 0:
-            self.page.pages = before - 1  # else the next preview would think that somebody looks
+        if self.page.cameras:  # else the next preview would think that somebody looks
+            self.page.pages, self.page.cameras = self.page.pages - self.page.cameras * self.page.camera_counts, 0
+
+    def rest(self):
+        """The hidden page closes, unless the phone needs it"""
+        if not self.on:
+            self.stop()
+
+    def counts(self, on):
+        """Whether the hidden page is somebody who looks: with the phone it is, and all goes on for it as for an open page"""
+        if on != self.page.camera_counts:
+            self.page.camera_counts = on
+            self.page.pages += self.page.cameras * (1 if on else -1)
 
     def switch(self, on):
         """-> what to tell the agent"""
         if on and self.on and (rest := self.news()):
             return f"Mobile mode is on.{rest}"
         self.on = flags.numbering = on
+        self.counts(on)
         if not on:
             self.stop()
             self.lines, self.known = [], {}
@@ -195,13 +215,27 @@ class Phone:
 
     def take(self, scene, photo="", album=False, seconds=20):
         """-> {"photo": its name, "sheets": [{"file" ...}]}, all in the folder for the phone. scene: its id"""
-        if trouble := self.start():
+        told = self.asked(scene, photo, album, seconds, number=True)
+        self.folder.mkdir(parents=True, exist_ok=True)
+        if isinstance(told.get("flags"), list):
+            flags.changed(self.page.folder, scene, flags=flags.clean(told["flags"]))
+        sheets = [{**sheet, "file": name} for sheet in told.get("sheets") or () if NAME.fullmatch(str(sheet.get("name"))) and (name := self.moved(f"{scene}-{sheet['name']}.webp"))]
+        return {"photo": self.moved(f"{scene}-photo.jpg") if photo else "", "sheets": sheets}
+
+    def small(self, scene):
+        """-> the file of a small picture, for the list on the page"""
+        self.asked(scene, "small")
+        return self.page.folder / "albums" / f"{scene}-photo.jpg"
+
+    def asked(self, scene, photo, album=False, seconds=20, **more):
+        """What the hidden page says after it took what it was told to. Its pictures lie in the folder albums then"""
+        if trouble := self.start(photo == "small"):
             raise RuntimeError(trouble)
         number, box = next(self.numbers), queue.Queue()
         self.waiting[number] = box
         try:
             with self.page.turn:
-                self.page.tell(capture={"scene": scene, "id": number, "photo": photo, "album": album, "number": True})
+                self.page.tell(capture={"scene": scene, "id": number, "photo": photo, "album": album, **more})
             told = box.get(timeout=seconds)
         except queue.Empty:
             raise RuntimeError("it took too long to draw") from None
@@ -209,11 +243,7 @@ class Phone:
             del self.waiting[number]
         if told.get("trouble"):
             raise RuntimeError(str(told["trouble"]))
-        self.folder.mkdir(parents=True, exist_ok=True)
-        if isinstance(told.get("flags"), list):
-            flags.changed(self.page.folder, scene, flags=flags.clean(told["flags"]))
-        sheets = [{**sheet, "file": name} for sheet in told.get("sheets") or () if NAME.fullmatch(str(sheet.get("name"))) and (name := self.moved(f"{scene}-{sheet['name']}.webp"))]
-        return {"photo": self.moved(f"{scene}-photo.jpg") if photo else "", "sheets": sheets}
+        return told
 
     def moved(self, name):
         """Takes a picture out of the folder of the page -> its new name, or "". A short one, for the agent reads all of them: the end of a scene's id is enough"""
@@ -314,7 +344,8 @@ class Phone:
         rows = [built] * bool(built) + has["built"]
         previews = [{**one, "state": self.state_of(one)} for one in previews if all(there(sheet["file"]) for sheet in one["sheets"])][:PREVIEWS]
         rows = [one for one in rows if there(one["file"])][:KEPT]
-        files = lambda: [*(name for one in previews for name in (one["photo"], *(sheet["file"] for sheet in one["sheets"])) if name), *(one["file"] for one in rows[:BUILT])]
+        everything, sheets = self.everything()
+        files = lambda: [*(name for one in previews for name in (one["photo"], *(sheet["file"] for sheet in one["sheets"])) if name), *(one["file"] for one in rows[:BUILT]), *sheets]
         while len(previews) > 1 and sum((self.folder / name).stat().st_size for name in files()) > MOST:
             previews.pop()
         kept = {*files(), *(one["file"] for one in rows)}
@@ -322,9 +353,35 @@ class Phone:
             if path.suffix in (".jpg", ".webp") and path.name not in kept and time.time() - path.stat().st_mtime > 60:  # a younger one was only just taken
                 path.unlink(missing_ok=True)
         stage.keep(self.shelf, json.dumps({"previews": previews, "built": rows}, ensure_ascii=False), same=False)
-        data = json.dumps({"previews": previews, "built": rows[:BUILT]}, ensure_ascii=False).replace("<", "\\u003c")
+        data = json.dumps({"previews": previews, "built": rows[:BUILT], "all": everything}, ensure_ascii=False).replace("<", "\\u003c")
         stage.keep(self.folder / "index.html", PAGE.read_text("utf-8").replace("{data}", data), same=False)
         return ["index.html", *files()]
+
+    def everything(self):
+        """({"module", "groups", "tabs", "rows": [[tab, title, words, group, whether it is only shown so far, its file if others have the same name, the number of its small picture or -1]]}, the names of the
+        sheets of small pictures). The page has no way back to this computer, so it is the list as it is now"""
+        switch = self.page.folder / "switch"
+        try:
+            has = json.loads((switch / "list.json").read_text("utf-8"))
+        except (OSError, ValueError):
+            return None, []
+        rows, places = has["rows"][:LISTED], {}
+        for look in [row[5] for row in rows if row[5]][:SMALLS]:
+            places.setdefault(look, len(places))
+        looks, names = [*places], []
+        for n in range(0, len(looks), ACROSS * DOWN):
+            some = looks[n:n + ACROSS * DOWN]
+            name = f"all-{hashlib.sha1(' '.join(some).encode()).hexdigest()[:8]}.webp"
+            if not (self.folder / name).is_file():
+                sheet = Image.new("RGB", (CELL[0] * ACROSS, CELL[1] * DOWN), "#30343d")
+                for k, look in enumerate(some):
+                    with contextlib.suppress(OSError, ValueError), Image.open(switch / f"{look}.jpg") as small:
+                        sheet.paste(small.convert("RGB").resize(CELL, Image.Resampling.LANCZOS), (k % ACROSS * CELL[0], k // ACROSS * CELL[1]))
+                self.folder.mkdir(parents=True, exist_ok=True)
+                sheet.save(self.folder / name, "WEBP", quality=70)
+            names.append(name)
+        return {"module": has["module"], "groups": has["groups"], "tabs": has["tabs"], "across": ACROSS, "down": DOWN, "sheets": names,
+                "rows": [[tab, title, said, group, shown, file, places.get(look, -1)] for _, tab, title, said, group, look, shown, _, file in rows]}, names
 
     def state_of(self, one):
         """A preview may be made by now"""

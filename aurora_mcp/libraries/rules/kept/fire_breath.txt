@@ -4,8 +4,10 @@ call: make_rule(what="Fire Breath: a feat, once per day a cone of fire, 4d6 fire
 also: shown first, and made after a yes
 shows: rules make_rule
 accepted: after update 115, 2026-12-25, 9cf24f45: the first one
+accepted: after update 160, 2026-12-25, 3e18c3ee: the first line names the hak that was written into
 ---
 said 1
+  - Written into my_things.hak.
   - Made the feat Fire Breath: row 1116 of feat.2da, for all classes, chosen when one gains a level.
   - Type of Feat: General
   - Prerequisite: None

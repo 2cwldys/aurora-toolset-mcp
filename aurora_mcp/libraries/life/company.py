@@ -229,7 +229,18 @@ class Company:
                     return [Target(x, y, (turn + 180) % 360, 0.7, 0.7, f"the {said}", "somebody")]
         thing_at = {(round(float(thing.x), 1), round(float(thing.y), 1)): thing for _, thing in self.things}
         inside = [(name, x, y) for name, x, y in self.named if whereto.fits(said, name) and self.near_floor(x, y)]
-        return [Target(x, y, None, *((thing.piece.wide, thing.piece.deep) if (thing := thing_at.get((round(x, 1), round(y, 1)))) else (0.9, 0.9)), f"the {said}") for name, x, y in inside]
+        return [Target(x, y, None, *((thing.piece.wide, thing.piece.deep) if (thing := thing_at.get((round(x, 1), round(y, 1)))) else (0.9, 0.9)), f"the {said}") for name, x, y in inside] or self.without_its_first_word(said, titles)
+
+    def without_its_first_word(self, said, titles):
+        """The main throne is a throne, "the other throne" is the second one, and "the king's throne" the one next to him -> [Target], see named_target"""
+        first, _, rest = said.partition(" ")
+        found = self.named_target(rest, titles) if rest else []
+        if first in ("other", "second") and len(found) > 1:
+            return [*found[1:], found[0]]
+        whose = re.sub(r"['’]s?$", "", first)
+        if whose != first and (his := next(((x, y) for name, x, y, _ in titles if whose in str(name).lower().split() or doing.trade_of(whose) and doing.trade_of(name) == doing.trade_of(whose)), None)):
+            return sorted(found, key=lambda one: math.dist(one[:2], his))
+        return found
 
     def near_floor(self, x, y, far=8):
         col, row = self.room.cell(x, y)

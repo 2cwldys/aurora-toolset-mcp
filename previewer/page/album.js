@@ -5,6 +5,7 @@ import { spot } from './world.js';
 
 const PHOTO = [1080, 864]; // of what is wide
 const TALL = [1080, 1350];
+const SMALL = [240, 160]; // for the list of all there is
 const THING = { frames: 24, columns: 6, size: [576, 720] };
 const AREA = { frames: 30, columns: 6, size: [720, 576] };
 const WALK = { columns: 6, size: [720, 540] };
@@ -108,7 +109,7 @@ export class Album {
   async photo(how) {
     const { world, news, scene } = this;
     const box = world.box.getSize(new THREE.Vector3());
-    const size = how === 'view' && !scene.tiles && box.y > Math.max(box.x, box.z) * 1.1 ? TALL : PHOTO;
+    const size = how === 'small' ? SMALL : how === 'view' && !scene.tiles && box.y > Math.max(box.x, box.z) * 1.1 ? TALL : PHOTO;
     this.size(size);
     this.view();
     if (scene.tiles && !scene.eye) this.near([scene.view?.[0] ?? -28, scene.view?.[1] ?? 38]);
@@ -118,7 +119,7 @@ export class Album {
     const [page, pen] = this.page(...size);
     this.draw(pen, 0, 0, size);
     if (this.lent(pen, size)) this.draw(pen, 0, 0, size);
-    this.names(pen, size, how);
+    if (how !== 'small') this.names(pen, size, how);
     await this.keep(page, 'photo', 'image/jpeg', 0.74);
     news.clear();
     world.lit('day');

@@ -79,9 +79,10 @@ def steps_of(text):
 
 
 def run_by(text, file):
-    """The jobs that run this file with tests: those whose steps name it, else those that go through the list of all of them"""
+    """The jobs that run this file with tests: those whose steps name it, else those that go through the list of all of them. With an option behind it a step only does a part of it, and the job
+    itself says what that looks at"""
     steps = {name: one.replace("\\", "/") for name, one in steps_of(text).items()}
-    return tuple(name for name, one in steps.items() if file in one) or tuple(name for name, one in steps.items() if re.search(r"/test\.cmd\b|aurora\.sh test\b", one))
+    return tuple(name for name, one in steps.items() if re.search(rf"{re.escape(file)}(?! +--)", one)) or tuple(name for name, one in steps.items() if re.search(r"/test\.cmd\b|aurora\.sh test\b", one))
 
 
 def covered(path, those):

@@ -75,7 +75,7 @@ class Camera:
         line = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
         send = lambda path, body: self.case.ask(port, f"/{secret}/{path}", "POST", body, Origin=f"http://127.0.0.1:{port}")
         with contextlib.suppress(OSError, http.client.HTTPException, AttributeError, ValueError):
-            line.request("GET", f"/{secret}/news")
+            line.request("GET", f"/{secret}/news?camera")
             news = line.getresponse()
             while text := news.readline():
                 if not text.startswith(b"data: ") or not (wish := json.loads(text[6:]).get("capture")):

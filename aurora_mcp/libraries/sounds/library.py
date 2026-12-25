@@ -10,6 +10,8 @@ import gamesounds
 import naming
 import settings
 import soundbook
+import soundlist
+import switcher
 from module_check import load_gff
 from shelf import Library, Net, bench
 
@@ -82,4 +84,5 @@ def make_sound(what: str, sounds: list[str] | None = None, name: str = "", area:
     return "\n".join([*text, *lost])
 
 
+switcher.SHOWS.append(soundlist.KIND)
 gamesounds.SOURCES.append(gamesounds.Source(soundbook.known, "no number of find_sounds", f"nothing that is made here ({', '.join(soundbook.HERE)})"))

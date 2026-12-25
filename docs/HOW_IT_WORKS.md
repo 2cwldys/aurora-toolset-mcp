@@ -53,7 +53,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `scripts/` | The three scripts for it, as source and compiled in the toolset |
 | `space.py` | How deep a room is: its floor, walls, front, tabletops and seats, read from the models of its tiles |
 | `ontop.py` | Small things stand on something: which table somebody has before them, and where on it there is still room |
-| `whole.py`, `handover.py` | Writes a planned area as the toolset would, and hands it over to the open toolset |
+| `whole.py`, `handover.py` | Writes a planned area as the toolset would, with all that people wear and chests hold, and hands it over to the open toolset |
 | `tilebook.py` | What an existing tileset holds, with the names of its palette, its pictures and the original areas made with it |
 | `tilesense.py` | What each tile shows, drawings of tiles, plans and areas, and the look over a finished area |
 | `hakbox.py` | Reads haks and 2da tables, and writes haks of our own |
@@ -101,8 +101,11 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `doll.py` | Puts a person together as the game does: body, head, armor, robe, weapons, wings |
 | `plans.py` | An area that exists only as a plan, laid out by the same rules as in the toolset |
 | `rehearsal.py` | A wish that is only shown so far: its steps, the module as it would be after them, and what in it nobody has seen yet |
+| `drafts.py` | Helpers that draft beside the user's agent, such as a local model that does a part of a wish, and whose turn it is with the module |
+| `progress.py` | How far a long step is: who waits for it sees that in their window |
 | `tryout.py` | What a tool would put into a hak, for a preview |
 | `browser.py`, `pageserver.py` | Starts the page and hears what is said on it; its server for computers without Node.js |
+| `switcher.py` | The list of all that the open module has, for the page: what it holds, a click that draws, and the small pictures |
 | `flags.py` | The user's numbered tags on the page: what each stands on, in words, and as a place for the tools |
 | `following.py` | Lets an open page follow the building: draws the area again after each save, in a thread of its own |
 | `changes.py` | What is different in an area between two states: new, moved, changed, gone, in words and as marks for the page |
@@ -141,12 +144,17 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_layers.py`, `test_shelf.py` | The engine imports no library, and each library on the shelf is whole. A library's own tests lie in its folder, such as `libraries/nwnx/test_nwnx.py` |
 | `test_linux.py` | Tests of all that runs on Linux |
 | `test_rehearsal.py` | Tests of what is shown first: one preview for a whole wish, the yes, steps that fail, a wish that is changed or dropped |
-| `test_harness.py`, `test_preview.py`, `test_phone.py`, `test_release.py` | Tests with a pretend toolset, of the preview, of mobile mode with a pretend browser, and of releases with a pretend game folder |
+| `test_progress.py`, `test_drafts.py` | Tests of how far a long step is, and of helpers: they only draft, and reach neither the module nor a window |
+| `test_whole.py` | Tests of finished areas: what people wear, chests hold and shops sell arrives whole, from the wish to the module |
+| `test_harness.py`, `test_preview.py`, `test_switcher.py`, `test_phone.py`, `test_release.py` | Tests with a pretend toolset, of the preview and its list of all there is, of mobile mode with a pretend browser, and of releases with a pretend game folder |
 
 `workflow_harness\` finds here what would turn GitHub's checks red: `harness.py` runs them all and waits for GitHub's, `what_changed.py` skips those of which nothing changed, `as_github.py` hides the game and gives the names of Linux, `causes.py` knows what each error means.
 `patchnotes\notes.py` is the same for the patch notes: it holds them against git's history, so that each thing that was made has its own.
 
 `previewer\` is the preview page: `server.mjs` its server for Node.js, `page\` the page, `three\` the library that draws, `phone\` the page for the phone.
+
+`window\` is the window of the local agent: `window.py` serves its page to this computer only and hands the talk on, `page\` is that page, `test_window.py` its tests. It is neither engine nor library, but a screen for the talk:
+`local_agent\screen.py` says what the agent needs of one, and the terminal is the other.
 
 `local_agent\` is a second client of the same server: `agent.py` talks to a model in Ollama, `calls.py` reads a call with a slip in it, `engine.py` gets and runs that Ollama, `terminal.py` is its chat window, `talks.py`
 keeps and cleans up its talks. `toolbox.py` sorts the server's tools for small models: a few strong ones are always there, the others in groups that open by a word of the user, by what an answer names, or when the model asks.
@@ -243,14 +251,16 @@ A plan uses the same code as the toolset jobs, only that nothing is clicked: `pl
 
 **Nothing new without a look.** No agent has to think of the preview. Before a tool that makes something new does its work, `shown_first` in `aurora_mcp.py` lets it do that on a stage: another session, whose module
 is the real one as it would be after the wish so far, all in memory (`rehearsal.py`). What came of it is compared with before. A new look, another ground, a new area or more than three things are worth a picture;
-less than that is done at once. The call joins the wish, and the answer says SHOWN ONLY.
+less than that is done at once. Only what comes out of another module (`store`) and what goes through the work of the user (`grade`) is always shown first. The call joins the wish, and the answer says SHOWN ONLY.
+What belongs to somebody else needs a yes even from who wants no previews, once for each source. The store keeps it, with their words and the day.
 
 The next tool finds that stage, so "a goblet next to the king" works though the king stands nowhere yet, and `review_area` or `verify_creature` look at the module as it would be. What only the toolset's
 windows can do says so on the stage and waits for the yes.
 
 After the yes `make_it` brings the files of the stage into the module, all of them with one import (`at_once` in `aurora_mcp.py`, `Jobs.brought` in `jobs.py`). So what is made is what was shown. Then the
-toolset's windows do what only they can: levels, templates and hit points, and people who stand there already get what came of it. A step that writes into a hak, or needs a window for all it does, is done by
-itself, in its place among the others. If the module changed meanwhile, the steps are planned once more on what is there now. If the import does nothing, all of it is made step by step, as the tools do it
+toolset's windows do what only they can: levels, templates and hit points, and people who stand there already get what came of it. What the steps want in the hak (a crown is a new head) is
+written there before that import, once for all of them, since the toolset has to open the module anew for it. A step that needs a window for all it does, or the module closed, is done by itself, in its
+place among the others, and so are the steps of a wish that writes into two haks. If the module or the hak changed meanwhile, the steps are planned once more on what is there now. If the import does nothing, all of it is made step by step, as the tools do it
 without a preview.
 
 `make_it` needs the user's yes: the page's button writes it down with the preview, and words from the chat come along as `user_said`. The local agent's
@@ -267,6 +277,16 @@ After each step the server looks at the time stamp of the module's file. Is it a
 finds what is different in one that changed, and leaves out what the toolset only adds when it saves. The new picture is drawn in a thread of its own, so no tool waits for it, and when more is
 saved meanwhile only the newest state is drawn. The file itself is read between two steps, never in that thread, so the toolset never finds it in use. On the page `news.js` casts rays from
 twelve sides at the new things, and the camera takes the nearest side without a wall in between.
+
+**The list of all there is.** `switcher.py` reads the same saved files after a step, only while a page is open, and writes `list.json` into the folder of the page. What it says about a file is read once and kept by what
+is in the file, so a module with hundreds of people is listed again in a fraction of a second. The page builds only the rows that are seen. A click goes to the server as a wish, which writes it on its output; a
+thread draws it from the saved files and tells the page which scene that is, and only the page that asked shows it. No tool waits, the toolset isn't touched, and the agent reads nothing of it.
+
+Small pictures are taken by a hidden page, one after the other, and kept by the look of the thing. They begin three seconds after the last tool, only while somebody looks, nobody else has a place in the line of
+`turns.py`, no game runs and nothing fills the screen. Between two models it is asked again, and as soon as a tool works it stops there and goes on later.
+
+**In a window.** Another program on this computer may show the page in a frame: `PREVIEW_FRAME` names its address for both servers, and without it nobody may. `AURORA_OPENS` names a file that gets the page's address
+instead of the browser. In a frame the page leaves out its title and its line to write in, because the window has its own.
 
 ## Mobile mode
 The preview page has a second use: opened with `?camera` in a browser without a window, it draws nothing by itself and only takes the pictures it is told to. That page stays open as long as mobile mode is on,

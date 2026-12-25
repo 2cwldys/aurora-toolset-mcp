@@ -35,6 +35,22 @@ class Tests(unittest.TestCase):
         with mock.patch.object(turns.sys, "stderr"):
             self.assertEqual(turns.limits(turns.BIG), (4, 40))
 
+    def test_a_game_is_seen_also_in_a_window(self):
+        shop, own = r"d:\steamapps\common", r"c:\tools"
+        for name, path, seen in (("nwmain.exe", "", True), ("hero.exe", rf"{shop}\hero\bin\hero.exe", True), ("nwtoolset.exe", rf"{shop}\neverwinter nights\bin\win32\nwtoolset.exe", False),
+                                 ("wallpaper64.exe", rf"{shop}\wallpaper_engine\wallpaper64.exe", False), ("blender.exe", rf"{shop}\blender\blender.exe", False),
+                                 ("epicgameslauncher.exe", r"c:\epic games\launcher\epicgameslauncher.exe", False), ("mine.exe", rf"{own}\mine.exe", False)):
+            with self.subTest(name), mock.patch.object(turns, "programs", lambda: [("explorer.exe", r"c:\windows\explorer.exe"), (name, path)]), mock.patch.object(turns, "seen_game", [-1e9, ""]):
+                self.assertEqual(turns.game(), name if seen else "")
+        (self.home / "limits.local.ini").write_text("[games]\nalso = Mine.exe, other.exe\n", "utf-8")
+        with mock.patch.object(turns, "programs", lambda: [("mine.exe", "")]), mock.patch.object(turns, "seen_game", [-1e9, ""]):
+            self.assertEqual(turns.game(), "mine.exe")
+            with mock.patch.object(turns, "programs", side_effect=AssertionError("asked again within a moment")):
+                self.assertEqual(turns.game(), "mine.exe")
+        if os.name == "nt":  # really
+            names = [name for name, _ in turns.programs()]
+            self.assertIn(Path(sys.executable).name.lower(), names)
+
     def test_worktrees_share_one_line(self):
         code = "import sys; sys.path.insert(0, sys.argv[1]); import turns; from pathlib import Path; print(turns.main_folder(Path(sys.argv[2])).as_posix())"
         ask = lambda: subprocess.run([sys.executable, "-c", code, str(HERE), str(self.home)], capture_output=True, text=True, check=True, stdin=subprocess.DEVNULL).stdout.strip()
@@ -101,6 +117,17 @@ class Tests(unittest.TestCase):
             self.skipTest("Only Windows can limit a program")
         self.assertLess(float(used), 1)  # without a limit about 2
         self.assertFalse(turns.cap(None, 0))
+
+    def test_a_limit_within_another_one_is_no_part_of_it(self):
+        """The checks run in their turn, with a quarter of the processor, and set the same limit once more. That was a sixteenth: all of it took four times as long"""
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import turns\nwhole = turns.limited() or 100\n"
+                "for part in (0.5, 0.5, 0.8, 0.1): print(turns.cap(None, whole * part), round(turns.limited() / whole, 3), turns.innermost())")
+        said = subprocess.run([sys.executable, "-c", code, str(HERE)], capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout.splitlines()
+        if not said or said[0].startswith("False"):
+            self.skipTest("Only Windows can limit a program")
+        self.assertEqual(said, ["True 0.5 50.0", "True 0.5 50.0", "True 0.5 50.0", "True 0.1 20.0"])  # the last one is a fifth of the half
+        one = turns.run([sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import turns; print(turns.cap(None, 5), turns.limited())", str(HERE)], "a check", 60, self.home, turns.SMALL)
+        self.assertEqual(one.stdout.split(), ["True", str(float(min(turns.limits(turns.SMALL).percent, turns.limited() or 100)))])
 
 
 if __name__ == "__main__":

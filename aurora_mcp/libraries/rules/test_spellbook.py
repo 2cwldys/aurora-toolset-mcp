@@ -1,4 +1,5 @@
 """Tests of own spells and texts. The tables and models are made up: GitHub has no game."""
+import json
 import re
 import sys
 import tempfile
@@ -18,11 +19,15 @@ import newmodule
 import owntext
 import palette
 import rules
+import scenes
 import shelf
 import spellbook
+import spelllist
 import spellparts
 import spellfx
+import switcher
 import terrain
+import tilebook
 
 SPELLS = """Label Name IconResRef School Range VS MetaMagic TargetType ImpactScript Bard Cleric Druid Paladin Ranger Wiz_Sorc Innate ConjTime ConjAnim ConjHeadVisual ConjHandVisual ConjGrndVisual ConjSoundVFX ConjSoundMale
 ConjSoundFemale CastAnim CastTime CastHeadVisual CastHandVisual CastGrndVisual CastSound Proj ProjModel ProjType ProjSpwnPoint ProjSound ProjOrientation ImmunityType ItemImmunity SubRadSpell1 SubRadSpell2 SubRadSpell3 SubRadSpell4
@@ -311,6 +316,25 @@ class Texts(Made):
         with self.assertRaisesRegex(ValueError, "Nothing was changed"):
             owntext.Talk("gone", "zz_mine")
 
+    def test_a_hak_made_for_another_talk_is_found(self):
+        talk = owntext.Talk("", "zz_mine")
+        number = talk.add("Storm Knight")
+        talk.save()
+        table = lambda n: f"2DA V2.0\n\n  Label Name Color\n0 Old 6000 ****\n1 New {n} 0xFFFFFFFF\n".encode()
+        self.assertEqual(owntext.speechless({"classes.2da": table(number), "a.mdl": b"x"}, "zz_mine"), {})
+        lost = owntext.speechless({"classes.2da": table(number + 1), "feat.2da": table(number)}, "zz_mine")
+        self.assertEqual((lost, owntext.where(lost)), ({"classes": [1]}, "classes (row 1)"))
+        self.assertEqual(owntext.speechless({"classes.2da": table(number)}, ""), {"classes": [1]})
+
+    def test_added_haks_say_that_their_names_are_missing(self):
+        path = self.dir / "zz_hak.hak"
+        path.write_bytes(b"")
+        files = {"classes.2da": b"2DA V2.0\n\n  Label Name\n0 New 16777219\n"}
+        with mock.patch.object(hakbox, "hak_path", lambda name: path), mock.patch.object(hakbox, "ours", lambda _: True), mock.patch.object(hakbox, "contents", lambda _: files):
+            for used, words in (("", "most likely zz_hak"), ("gone", "one .tlk, here gone.tlk")):
+                with mock.patch.object(aurora_mcp, "module_tlk", lambda: used):
+                    self.assertRegex(aurora_mcp.without_words("zz_hak"), rf"NOT DONE.*classes \(row 0\).*{words}")
+
     def test_a_closed_module_gets_it(self):
         module = newmodule.make(self.dir / "zz.mod")
         content.put_on_top(module, "zz_hak")
@@ -323,6 +347,15 @@ class Tool(Made):
     def test_it_needs_a_module(self):
         with mock.patch.object(aurora_mcp, "session", None), self.assertRaisesRegex(ValueError, "open_module first"):
             shelf.called("make_rule").do("a fire spell")
+
+    def test_a_hak_with_names_from_another_talk_is_left_alone(self):
+        rule, one = shelf.called("make_rule").do, mock.Mock(files={"classes.2da": b"2DA V2.0\n\n  Label Name\n0 New 16777300\n"})
+        one.talk.texts = ["only one"]
+        with mock.patch.object(aurora_mcp, "session", mock.Mock()), mock.patch.dict(rule.__globals__, planned=lambda *_: one), mock.patch.object(hakbox, "hak_path", lambda name: self.dir / f"{name}.hak"), \
+                mock.patch.object(aurora_mcp, "brought_in") as brought, self.assertRaisesRegex(ValueError, r"nobody finds the names in classes \(row 0\).*such as zz_mine_2. Nothing was made"):
+            rule("a storm knight", hak="zz_mine")
+        brought.assert_not_called()
+        one.talk.save.assert_not_called()
 
     def test_a_preview_writes_nothing(self):
         with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(hakbox, "hak_path", lambda name: self.dir / f"{name}.hak"), aurora_mcp.only_tried() as files:
@@ -342,8 +375,28 @@ class Tool(Made):
             self.assertIn("Shown: the spell Ice Burst", told[0])
             self.assertEqual(aurora_mcp.seen_tool("make_rule", {"what": what})[:2], ("the scene", "Ice Burst"))
 
+    def test_the_page_lists_own_spells_and_draws_their_light(self):
+        kind = next(one for one in switcher.SHOWS if one.name == "spell")
+        before = game()
+        self.enterContext(mock.patch.object(tilebook, "base", lambda: before))
+        self.assertEqual(kind.rows({}, (), self.files.get), [])  # those of the game are no news
+        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(hakbox, "hak_path", lambda name: self.dir / f"{name}.hak"), aurora_mcp.only_tried() as files:
+            shelf.called("make_rule").do("Ice Burst: a ball of blue fire, wizard 3, 5d6 cold damage")
+        find = lambda name: files.get(name) or self.files.get(name)
+        with mock.patch.object(owntext, "over", files), mock.patch.object(palette, "text_of", lambda number: "Ice Burst"):
+            [row] = kind.rows({}, (), find)
+        self.assertEqual((row.title, row.said), ("Ice Burst", "Wizard 3"))
+        [(_, cells)] = spelllist.own_rows(find)
+        [other] = kind.rows({f"{cells['ImpactScript'].lower()}.nss": b"another"}, (), find)
+        self.assertNotEqual(row.look, other.look)  # another script is another light
+        on = scenes.Stage(self.dir / "stage", files=files)
+        with mock.patch.object(on.pictures, "find", find), mock.patch.object(scenes.Stage, "person", lambda on: ""):
+            scene = json.loads((self.dir / "stage" / "scenes" / f"{kind.drawn(on, row.code, row.title, state='saved')}.json").read_text("utf-8"))
+        self.assertEqual((scene["title"], scene["state"], scene["magic"]), ("Ice Burst", "saved", True))
+        self.assertIn("Is being cast", [thing["name"] for thing in scene["things"]])
+
     def test_what_a_sentence_gives_to_somebody(self):
-        giver = next(one for one in shelf.GIVERS if (home := shelf.of(one.heard)) and home.name == "rules")
+        giver = next(one for one in shelf.GIVERS if one.heard.__module__ == shelf.called("make_rule").do.__module__)
         line, gift = giver.heard("a wizard who knows Fireball", ())
         self.assertNotIn("Fireball", line)
         self.assertEqual((giver.told(gift), giver.told(None), giver.heard("an old smith", ())), ("will know Fireball", "", ("an old smith", None)))

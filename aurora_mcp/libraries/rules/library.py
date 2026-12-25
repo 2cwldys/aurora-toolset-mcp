@@ -6,12 +6,16 @@ from nwn import gff
 import ancestry
 import callings
 import content
+import creatures
 import hakbox
+import owntext
 import rulebench
 import rulebook
 import rules
 import shelf
 import spellbook
+import spelllist
+import switcher
 from copies import back_up
 from module_check import load_gff
 from shelf import Giver, Library, bench
@@ -46,8 +50,8 @@ def seen(what, name="", hak="my_things"):
 @here.tool(sees=seen, means=rules.kind_of)
 def make_rule(what: str, name: str = "", hak: str = "my_things") -> str:
     """QUICKEST way to a spell, feat, class or race of your own, from the user's words, complete with scripts: "Ice Burst: a ball of blue fire,
-    wizard 3, 5d6 cold damage, reflex half", "a storm knight: a class like a fighter with lightning powers, d10", "a race of frost dwarves, +2 constitution". Several: one in
-    each line. preview shows it first. See guides spells, rules.
+    wizard 3, 5d6 cold damage, reflex half", "a storm knight: a class like a fighter with lightning powers", "a race of frost dwarves, +2 constitution". Several: one in
+    each line. preview shows it first.
 
     name: a spell made here, to change it: "8d6 and green". A feat, class or race is said again as a whole, under the same name.
     Then people can have it: make_person("a frost dwarf storm knight, level 8, who knows Ice Burst")."""
@@ -58,6 +62,10 @@ def make_rule(what: str, name: str = "", hak: str = "my_things") -> str:
     if trying is not None:
         trying.update(one.files | ({f"{one.talk.name}.tlk": one.talk.data()} if one.talk.changed else {}))  # with their names, for "a wizard who knows Ice Burst" may come next
         return "\n".join(made.told for made in one.made)
+    path = hakbox.hak_path(hak)
+    if lost := owntext.speechless((hakbox.contents(path) if path.is_file() else {}) | one.files, one.talk.texts):
+        raise ValueError(f"{path.stem}.hak was made for a module with another .tlk: nobody finds the names in {owntext.where(lost)} here, and the toolset stops at such a row. "
+                         f"Give another name in hak, such as {path.stem[:12]}_2. Nothing was made.")
 
     def meanwhile(module):
         if one.fields:
@@ -69,6 +77,7 @@ def make_rule(what: str, name: str = "", hak: str = "my_things") -> str:
             content.use_tlk(module, one.talk.name)
     text = [made.told for made in one.made]
     text.append(bench.brought_in(hak, one.files, meanwhile=meanwhile))
+    text[:0] = bench.said_first([path.stem])
     failed = bench.scripts_made(one.scripts)
     if one.talk.new_to_module:
         text.append(f"The texts are in {one.talk.name}.tlk, which the module uses now" + (f"; it holds all of {one.talk.copy_of}.tlk, too" if one.talk.copy_of else "") + ". Players need it besides the hak: make_release packs both.")
@@ -89,8 +98,10 @@ def give(fields, gift, files, haks, title):
     race, spells = gift or (None, ())
     if race is not None:
         ancestry.born(fields, race, haks)
+        creatures.at_home(fields)
     note = rulebench.woken(fields, files, title)
     return [f"{title} {words}." for words in spellbook.taught(fields, spells, haks)] + [note] * bool(note)
 
 
+switcher.SHOWS.append(spelllist.KIND)
 shelf.GIVERS.append(Giver(heard, give, lambda gift: f"will know {', '.join(name for _, name in gift[1])}" if gift and gift[1] else ""))

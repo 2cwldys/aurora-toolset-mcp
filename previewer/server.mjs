@@ -1,4 +1,4 @@
-// The preview page: node server.mjs <folder of the scenes>
+// The preview page: node server.mjs <folder of the scenes> [folder of the page, else the one beside this file]
 // Python writes scenes into the folder and says on stdin which one to show. Every open page changes by itself, and what happens there comes out on stdout, a line of JSON each.
 // What a hidden page takes for the phone goes into the folder albums.
 // Only this computer reaches it, at a port of its own and with a secret in the address. It ends as soon as stdin closes, so it never outlives its owner.
@@ -12,18 +12,23 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FOLDER = resolve(process.argv[2] ?? 'scenes');
 const WORD = process.env.PREVIEW_WORD ?? randomBytes(18).toString('base64url'); // every address begins with it, and only who was told it gets in
+const PAGE = resolve(process.argv[3] ?? join(HERE, 'page'));
+const FRAME = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/.exec(process.env.PREVIEW_FRAME ?? '')?.[0]; // the address of a window on this computer that may show the page in a frame. Else nobody may
 const KINDS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.glb': 'model/gltf-binary',
   '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.mp3': 'audio/mpeg' };
-const PLACES = { page: join(HERE, 'page'), three: join(HERE, 'three'), scenes: join(FOLDER, 'scenes'), models: join(FOLDER, 'models'), pictures: join(FOLDER, 'pictures'), sounds: join(FOLDER, 'sounds') };
+const PLACES = { page: PAGE, three: join(HERE, 'three'), scenes: join(FOLDER, 'scenes'), models: join(FOLDER, 'models'), pictures: join(FOLDER, 'pictures'), sounds: join(FOLDER, 'sounds'),
+  switch: join(FOLDER, 'switch') };
 const SHOTS = join(FOLDER, 'shots');
 const ALBUMS = join(FOLDER, 'albums'); // pictures for the phone, until Python takes them
 const LASTING = new Set(['models', 'pictures', 'three', 'sounds']); // their names change with what is in them
 const MOST = 6 * 1024 * 1024;
 
 const pages = new Set();
+const cameras = new Set(); // hidden pages that only take pictures
 let shown = null;
 
 const say = (what) => process.stdout.write(`${JSON.stringify(what)}\n`);
+const told = () => say({ pages: pages.size, ...(cameras.size ? { cameras: cameras.size } : {}) });
 const tell = (page, what) => page.write(`data: ${JSON.stringify(what)}\n\n`);
 
 function answer(res, code, text, more = {}) {
@@ -44,10 +49,10 @@ async function body(req) {
 
 async function front(res) {
   const nonce = randomBytes(12).toString('base64');
-  const text = (await readFile(join(HERE, 'page', 'index.html'), 'utf8')).replaceAll('{nonce}', nonce);
-  res.writeHead(200, { 'Content-Type': KINDS['.html'], 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY',
+  const text = (await readFile(join(PAGE, 'index.html'), 'utf8')).replaceAll('{nonce}', nonce);
+  res.writeHead(200, { 'Content-Type': KINDS['.html'], 'Cache-Control': 'no-store', ...(FRAME ? {} : { 'X-Frame-Options': 'DENY' }),
     'Content-Security-Policy': `default-src 'none'; script-src 'self' 'nonce-${nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; media-src 'self'; `
-      + "base-uri 'none'; form-action 'none'; frame-ancestors 'none'" });
+      + `base-uri 'none'; form-action 'none'; frame-ancestors ${FRAME ?? "'none'"}` });
   res.end(text);
 }
 
@@ -69,14 +74,15 @@ async function file(res, place, name) {
   }
 }
 
-function listen(req, res) {
+function listen(req, res, mine) {
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
-  pages.add(res);
-  say({ pages: pages.size });
+  mine.add(res);
+  res.flushHeaders(); // else a page hears only with the first word that it is connected
+  told();
   if (shown) tell(res, { show: shown });
   req.on('close', () => {
-    pages.delete(res);
-    say({ pages: pages.size });
+    mine.delete(res);
+    told();
   });
 }
 
@@ -91,7 +97,7 @@ const server = createServer(async (req, res) => {
     if (!own.includes(req.headers.host) || word !== WORD) return answer(res, 404, 'not here');
     if (req.method === 'GET') {
       if (place === '') return await front(res);
-      if (place === 'news') return listen(req, res);
+      if (place === 'news') return listen(req, res, req.url.endsWith('?camera') ? cameras : pages);
       if (Object.hasOwn(PLACES, place)) return await file(res, place, rest.join('/'));
       return answer(res, 404, 'not here');
     }
@@ -120,6 +126,10 @@ const server = createServer(async (req, res) => {
     } else if (place === 'captured' && scene) {
       const captured = JSON.parse(data.toString('utf8'));
       say({ captured, scene });
+    } else if (place === 'wants') { // the list of all there is, or something of it
+      const wants = data.length <= 16384 ? JSON.parse(data.toString('utf8')) : null;
+      if (!wants || typeof wants !== 'object' || Array.isArray(wants)) return answer(res, 400, 'not understood');
+      say({ wants });
     } else if (place === 'said') {
       const { words = '', yes = false } = JSON.parse(data.toString('utf8'));
       say({ said: String(words).slice(0, 2000), yes: Boolean(yes), scene });
@@ -144,9 +154,9 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   try {
     const what = JSON.parse(line);
     if (what.show) shown = what.show;
-    for (const page of pages) tell(page, what);
+    for (const page of [...pages, ...cameras]) tell(page, what);
   } catch (err) {
     say({ trouble: `not understood: ${err.message}` });
   }
 }).on('close', () => process.exit(0));
-setInterval(() => { for (const page of pages) page.write(': still here\n\n'); }, 20000).unref();
+setInterval(() => { for (const page of [...pages, ...cameras]) page.write(': still here\n\n'); }, 20000).unref();

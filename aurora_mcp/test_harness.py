@@ -642,6 +642,7 @@ class Tests(WithToolset):
         write_mod(self.mod, extra={"new.nss": b"void main() {}"})
         self.assertEqual(check.changes(), "new new.nss")
         self.assertIn("The latest save: new new.nss\n1 areas:\narea | tag", check.inspect())
+        self.assertIn("ttest | 2 x 2 |", check.inspect())  # and not "2 x 4" for one of 4 x 4, as a list of two like numbers is told
         self.assertIn("kind | tag | resref", check.inspect("area1.git"))
 
     def test_every_guide_loads(self):
@@ -2404,6 +2405,14 @@ class Tests(WithToolset):
             self.assertEqual(module_check.plain(gff.CExoLocString(gff.Dword(number), {english: "Pondsteel"})), "Pondsteel")
         self.assertIn("166", module_check.plain(gff.CExoLocString(gff.Dword(166), {})))
 
+    def test_local_variables(self):
+        chest = struct(VarTable=gff.List([struct(Name=gff.CExoString(name), Type=gff.Dword(1), Value=gff.Int(1)) for name in ("MINE", "OLD", "AU_X")]))
+        module_check.with_variables(chest, {"OLD": None, "HIGH": 2.5, "SAYS": "hi", "MINE": 7}, lambda name: name.startswith("AU_"))
+        self.assertEqual(module_check.variables_of(chest), {"HIGH": 2.5, "SAYS": "hi", "MINE": 7})
+        self.assertEqual([int(one["Type"]) for one in chest["VarTable"]], [2, 3, 1])
+        module_check.with_variables(chest, {}, lambda name: True)
+        self.assertNotIn("VarTable", chest)
+
     def test_save_that_does_nothing_is_reported(self):
         self.assertFalse(self.drv.save(timeout=0)[0])
 
@@ -2860,6 +2869,10 @@ class Tests(WithToolset):
         self.assertEqual([(int(c["Class"]), int(c["ClassLevel"])) for c in made["ClassList"]], [(0, 1)])  # the Levelup Wizard goes on from there
         _, left = creatures.written(module_check.load_gff(self.game["nw_commale.utc"])[0], kind, "lord", {"Template": "Vampire", "Alignment": "Neutral Evil"}, None, {}, items, there)
         self.assertEqual(left, {"Template": "Vampire", "Alignment": "Neutral Evil"})
+        homes = [{"PaletteID": gff.Byte(folder), "Race": gff.Byte(race)} for folder, race in ((44, 5), (43, 6), (44, 30), (3, 0))]
+        for one in homes:  # among their own people in the palette, those of a new race under Other, and a monster stays where it is
+            creatures.at_home(one)
+        self.assertEqual([int(one["PaletteID"]) for one in homes], [43, 44, 45, 3])
         for values, words in (({"Faction": "Pirates"}, "no faction 'Pirates'"), ({"Race": "Ent"}, "no race 'Ent'"), ({"Portrait": "xy"}, "no portrait 'xy'"), ({"Sound Set": "Human, Male, Cook"}, "no voice .*Similar: Human, Male, Guard, Gruff"),
                               ({"Alignment": "odd"}, "no alignment 'odd'"), ({"Appearance": "Kraken"}, "no 'kraken'"),
                               ({"Right Hand": "a black axe"}, r'shape of this part of the body, a number. What somebody holds or wears goes into wears: \["Right Hand: a black axe"\]')):

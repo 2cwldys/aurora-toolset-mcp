@@ -63,6 +63,8 @@ def mail(hit):
     name, _, place = hit[0].lower().partition("@")
     if re.search(r"://[^/\s]*$", hit.string[max(0, hit.start() - 60):hit.start()]):  # https://a:b@example.com is an address on the web, with a kind of its own
         return False
+    if name in ("n", "r", "t") and hit.string[:hit.start()].endswith("\\"):  # "\n@unittest.skip" in a text is the end of a line and what Python calls a decorator
+        return False
     return not (name in ("noreply", "no-reply", "git") or place.endswith("noreply.github.com") or re.search(r"(^|\.)example\.\w+$|\.(example|invalid|test|localhost|local)$", place))
 
 

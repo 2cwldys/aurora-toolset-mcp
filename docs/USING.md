@@ -77,7 +77,8 @@ Say yes, or what should be different. Then only that changes, and you are asked 
 - **Watch:** leave the page open, and it shows what the agent builds, see below.
 - **An area** is planned by the rules of its tileset. What is not possible is left out, and the agent says why. When it is built, the toolset deals the trees and stones
   on empty ground anew; ground, roads, buildings and everything placed are as you saw them.
-- **Keys:** 1 to 4 for the light, G tags, F follows, T turns it, P puts a person beside it, W shows its shape, B compares with how it was, R goes back, space pauses.
+- **Everything at hand:** the button at the top left opens a list of all that your module has, see below.
+- **Keys:** / opens that list, the arrows go on in it, 1 to 4 for the light, G tags, F follows, T turns it, P puts a person beside it, W shows its shape, B compares with how it was, R goes back, space pauses.
 
 The page doesn't open while a game or a film fills the screen: the agent then tells you its address. Say "don't open the browser" to always have only the address, or "no preview page"
 to have no page and no question at all: then everything is made at once. That is kept in `settings.txt`, beside `setup.cmd`, where you can change it, too. In fast mode the agent doesn't wait for your yes either.
@@ -97,6 +98,18 @@ Then say what you want, in the chat or on the page:
 | "Do what my tags say" | It reads what you wrote on each flag |
 
 For each flag the agent gets what it stands on, in which room, where that is in meters, and a picture. The flags stay when you look at the next version, and move with what they are on.
+
+### Everything in your module, one click away
+**Everything** at the top left, or the key **/**, opens a list of all that the open module has: areas, people and creatures, items and things, your own spells and sounds, and the previews
+that wait for your yes. Click one and the page shows it. That asks no agent and costs nothing, and it works while the agent builds something else.
+
+- **The newest stands first.** Below it comes what is placed somewhere, then what lies only in the palette. Each says where it stands or who wears it, and "Not made yet" marks what was only shown so far.
+- **Search** finds names, places and file names, in all tabs at once. The arrows go to the next one, also when you look at the picture.
+- **You stay where you are.** If something is built meanwhile, one line says "New in Harbor: 3 people", with a button to look. After a reload, or the next day, the list is there again.
+- **Small pictures** come one after the other while nothing else is in work, and never while a game runs or a film fills the screen. A game that isn't noticed can be named in `limits.ini`.
+- **On the phone** the page has the same list with its small pictures. It has no way back to your PC, so a tap tells you what to say in the chat.
+
+It shows the module as it was saved last, not what is still open in the toolset.
 
 ### Watch it being built
 Leave the page open while the agent works. Whenever something was saved, it shows the area as it is now, without a reload. The badge says "Live from `hall_agent.mod`".
@@ -217,6 +230,11 @@ rows of all of them count. It never changes a hak that someone else made.
 "Put Chapter1 into the store. How does it open a door with a lever?" The agent reads other modules, haks, .erf exports, tables and texts without opening them, finds things by words, and
 follows them: the door, its script, the variable, and where else that is set. It keeps an index in `workspace/store`, not the files, and only reads them. "Clear the store" empties it at any time.
 
+"Take the Old Mill over into my module." It brings the area with its people, scripts, conversations and things. You see it first, and read whose module it is, what would come, and what stays
+behind, such as a door into another area. It comes after your yes. Names that your module has already get new ones, and everything that speaks of them follows. The other module is only read.
+For the work of somebody else you are asked once, also in fast mode and without previews. Your own modules and what you put into the store yourself need no yes.
+"Put my tavern into the store" keeps an area of yours at hand for the next module.
+
 ## People from a sentence
 Say who it is, and where: "a red skinned tiefling blackguard in black armor with a purplish red glowing axe, next to the well".
 
@@ -300,6 +318,17 @@ Say the shape, what it is made of, a pattern, a color, the size, or what is writ
 Say "make it taller" or "with gold instead" to change it. Every place where it stands shows the new one.
 Name several things at once: that is much quicker, since the module opens again only once. "Four chairs around the table" and "a dozen barrels" work, too.
 The agent answers with a picture and names the words it could not use. Whoever plays the module needs that hak.
+
+## Areas for a level
+Ask "how hard is the old mine?", and the agent measures it: the fights, what lies in the chests, the traps and the locks, by the game's own tables and scripts.
+- **A level:** "make this fit for a level 10 party of four", or "for one player of level 3". Without a level it takes the one that the monsters there are for.
+- **Loot:** "better loot, for level 5, the chest at the back is the best one, fill it again after 20 minutes". Chests draw from three lists of the game's own things, none too dear for the level. You find
+  them in the toolset: right click on the area, Properties, Variables.
+- **Traps:** "three traps in the corridor and one on the chest, no gas". They lie where people have to pass, and a party of that level survives them.
+- **In one go:** "a cave with three chests and traps for level 5" is one preview and one yes.
+- **What you made yourself** is named before you say yes, with what would become of it. "Leave the altar as it is" or "don't touch the traps" spares it. Who stands somewhere is never changed.
+
+The numbers say what is likely. Whether it is fun, you see when you play it.
 
 ## Sounds
 Say what one should hear, and where: "crows now and then by day, everywhere in Millbrook", "a waterfall beside the mill, heard 30 m far", "whispers around the tomb at night, quietly".

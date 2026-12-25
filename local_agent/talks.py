@@ -7,6 +7,12 @@ from pathlib import Path
 MOST, DAYS, BYTES = 10, 30, 20_000_000
 
 
+def ago(when, now=None):
+    """How long ago that was, in words. when: seconds, as time.time() tells them"""
+    hours = ((now or time.time()) - when) / 3600
+    return "just now" if hours < 1 else "an hour ago" if hours < 1.5 else f"{hours:.0f} hours ago" if hours < 48 else f"{hours / 24:.0f} days ago"
+
+
 class Talks:
     def __init__(self, folder):
         self.folder = Path(folder)
@@ -41,18 +47,24 @@ class Talks:
         part.write_text(json.dumps(kept, ensure_ascii=False), "utf-8")
         part.replace(self.path)
 
-    def last(self):
-        """(how it began, how long ago in words, messages) of the newest talk, or None."""
+    def all(self):
+        """[(its name, how it began, how long ago in words, messages)], newest first, without those that can't be read"""
+        found = []
         for path in self.files():
             try:
                 messages = json.loads(path.read_text("utf-8"))
-                began = next(m["content"] for m in messages if m["role"] == "user")
+                began, when = next(m["content"] for m in messages if m["role"] == "user"), path.stat().st_mtime
             except (OSError, ValueError, KeyError, StopIteration, TypeError):
                 continue
-            hours = (time.time() - path.stat().st_mtime) / 3600
-            ago = "just now" if hours < 1 else f"{hours:.0f} hours ago" if hours < 48 else f"{hours / 24:.0f} days ago"
-            self.path = path  # it goes on in the same file
-            return began, ago, messages
+            found.append((path.stem, began, ago(when), messages))
+        return found
+
+    def last(self, name=""):
+        """(how it began, how long ago in words, messages) of the newest talk, or of the one with this name. None if there is none. It goes on in the same file"""
+        for one, *about in self.all():
+            if name in ("", one):
+                self.path = self.folder / f"{one}.json"
+                return tuple(about)
         return None
 
     def forget(self):

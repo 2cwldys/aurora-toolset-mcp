@@ -1,6 +1,5 @@
 """The store: what other modules, haks, .erf, .2da and .tlk hold, found by words and followed from a door to its script and to the variable that it sets. Only an index is kept,
 in workspace/store, and where the file is; the file itself is only read. Scripts in there are read, never run. Engine."""
-import bisect
 import contextlib
 import io
 import re
@@ -8,15 +7,23 @@ import shutil
 import sqlite3
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 import find_game  # noqa: F401  before nwn.environ
 from nwn import environ, erf, gff, tlk
 
 import allowed
 import content
+import filenames
+import footprint
+import hakbox
 import palette
+import parcel
+import takeover
+import terrain
+from filenames import code_of, ties_of
 from hakbox import Table
-from module_check import LISTS, load_gff
+from module_check import LISTS, load_gff, variables_of
 from shelf import Hook
 
 ABOUT = Hook("store.ABOUT")  # of libraries that know what a piece is about: about(file, kind, its fields, table or text) -> words by which it is found, such as "a shop", or ""
@@ -26,14 +33,7 @@ FILES_OF = {"mdl": "model", "tga": "picture", "dds": "picture", "plt": "picture"
 NAME = re.compile(r"[\w~$ .()+'&#!-]{1,40}\.\w{2,3}")  # others could lead out of a folder
 MOST, LONG, FILES = 2_000_000_000, 90, 300  # bytes of one file, seconds of one call, files of one folder
 SMALL = frozenset("a an and are as at be by can could did do does for from give gives has have how i in into is it its me my of on one or our show somebody someone that the their them there they this to was we were what when where which "
-                  "who whose why will with you your module modules find look".split())
-# what a call in a script does with a name: (which of its arguments, how, what kind of name)
-CALLS = {"GetObjectByTag": (0, "looks for", "tag"), "GetWaypointByTag": (0, "looks for", "tag"), "GetNearestObjectByTag": (0, "looks for", "tag"), "GetItemPossessedBy": (1, "looks for", "tag"),
-         "CreateItemOnObject": (0, "gives", "blueprint"), "CreateObject": (1, "makes", "blueprint"), "ExecuteScript": (0, "runs", "script"), "ActionStartConversation": (1, "starts", "conversation"),
-         "BeginConversation": (0, "starts", "conversation"), "AddJournalQuestEntry": (0, "writes", "quest")}
-CALLS |= {f"{do}{of}{kind}": (1, {"Set": "sets", "Get": "reads", "Delete": "clears"}[do], "variable") for do in ("Set", "Get", "Delete") for of in ("Local", "Campaign") for kind in ("Int", "Float", "String", "Object", "Location", "Vector", "Variable", "Json")}
-CALLED = re.compile(r"\b(" + "|".join(CALLS) + r")\s*\(")
-TEXT = re.compile(r'\b(const\s+)?string\s+(\w+)\s*=\s*"([^"\n]*)"\s*;')
+                  "need needs who whose why will with you your module modules find look".split())
 FACTS = {"Locked": "locked", "OpenLockDC": "lock DC", "TrapFlag": "trapped", "TrapDetectDC": "trap found with", "DisarmDC": "trap disarmed with", "HasInventory": "holds things", "Plot": "can't be destroyed",
          "ChallengeRating": "challenge", "Cost": "costs", "MaxCreatures": "at most"}
 YES = ("locked", "trapped", "holds things", "can't be destroyed")
@@ -56,6 +56,7 @@ def opened(write=False):
     try:
         db.executescript("""create table if not exists source(id integer primary key, name text collate nocase unique, path text, size int, time real, about text, copy int, pieces int);
             create table if not exists piece(id integer primary key, source int, file text, at text, kind text, name text collate nocase, tag text collate nocase, title text collate nocase, place text, about text);
+            create table if not exists rights(path text primary key, about text, said text, at text);
             create table if not exists tie(piece int, line int, how text, kind text, name text collate nocase, value text);
             create index if not exists of_source on piece(source); create index if not exists by_name on piece(name); create index if not exists by_tag on piece(tag); create index if not exists by_title on piece(title);
             create index if not exists of_piece on tie(piece); create index if not exists by_tie on tie(name);
@@ -104,6 +105,7 @@ class Holder:
     """The files in one of them. Each is read when it is asked for, so a hak of a gigabyte is no matter"""
     def __init__(self, path):
         self.path, self.single, self.about, self.bad = path, path.suffix.lower() in (".tlk", ".2da"), "", 0
+        self.elsewhere = {}
         if self.single:
             self.names = [path.name.lower()]
             return
@@ -114,65 +116,33 @@ class Holder:
             entries = self.archive.filemap
             self.names = [n for n, one in entries.items() if NAME.fullmatch(n) and ".." not in n and one.offset + one.disk_size <= size]
             self.bad = len(entries) - len(self.names)
+            self.elsewhere = self.in_haks()
+            self.names += self.elsewhere
         except Exception as err:  # whatever a broken file brings about
             self.handle.close()
             raise ValueError(f"{path.name} is broken, or something else than its name says ({err})") from None
 
+    def in_haks(self):
+        """{file: bytes} of the areas whose tiles lie in a hak of the module and not in itself, as in the modules that the game's makers sold"""
+        lost, out = {f"{n[:-4]}.are" for n in self.names if n.endswith(".git")} - set(self.names), {}
+        if not lost or "module.ifo" not in self.names:
+            return out
+        for hak in self.haks():
+            with contextlib.suppress(ValueError, OSError), hakbox.hak_path(hak).open("rb") as handle:
+                archive = erf.Reader(handle)
+                out |= {name: archive[name] for name in lost & set(archive.filenames) if name not in out}
+        return out
+
+    def haks(self):
+        """The names of the haks that the module needs"""
+        return [str(one.get("Mod_Hak")) for one in load_gff(self["module.ifo"])[0].get("Mod_HakList") or ()] if "module.ifo" in self.names else []
+
     def __getitem__(self, name):
-        return self.path.read_bytes() if self.single else self.archive[name]
+        return self.path.read_bytes() if self.single else self.elsewhere[name] if name in self.elsewhere else self.archive[name]
 
     def close(self):
         if not self.single:
             self.handle.close()
-
-
-def code_of(data):
-    return data.decode("cp1252", "replace").replace("\r\n", "\n").replace("\r", "\n")
-
-
-def bare(code):
-    """Without its comments, and each line where it was"""
-    return re.sub(r'"[^"\n]*"|/\*.*?\*/|//[^\n]*', lambda m: m[0] if m[0][0] == '"' else re.sub(r"[^\n]", " ", m[0]), code, flags=re.S)
-
-
-def argument(code, at, number):
-    """The text of one argument of the call whose bracket opens before at"""
-    depth, began, quoted = 0, at, False
-    for n in range(at, min(len(code), at + 600)):
-        c = code[n]
-        if c == '"':
-            quoted = not quoted
-        elif quoted:
-            continue
-        elif depth and c in ")]}":
-            depth -= 1
-        elif c in "([{":
-            depth += 1
-        elif not depth and c in ",);":
-            if not number:
-                return code[began:n].strip()
-            if c != ",":
-                return ""
-            number, began = number - 1, n + 1
-    return ""
-
-
-def ties_of(code, known):
-    """[(line, how, kind, name, value)] of what a script does with names. known: {constant: text}"""
-    plain = bare(code)
-    known, out = known | {m[2]: m[3] for m in TEXT.finditer(plain)}, []
-    starts = [0, *(m.end() for m in re.finditer("\n", plain))]
-    for m in re.finditer(r'#include\s+"([^"]+)"', plain):
-        out.append((bisect.bisect_right(starts, m.start()), "includes", "script", m[1], ""))
-    for m in CALLED.finditer(plain):
-        number, how, kind = CALLS[m[1]]
-        said = argument(plain, m.end(), number)
-        part = re.match(r'"([^"]{3,})"\s*\+', said)
-        if name := said[1:-1] if re.fullmatch(r'"[^"]*"', said) else known.get(said) or (f"{part[1]}..." if part else ""):
-            out.append((bisect.bisect_right(starts, m.start()), how, kind, name, " ".join(argument(plain, m.end(), 2).split())[:40] if how == "sets" else ""))
-            if kind == "quest":
-                out.append((out[-1][0], "writes", "variable", f"NW_JOURNAL_ENTRY{name}", ""))  # where the game keeps how far a quest is
-    return out
 
 
 def spoken(value):
@@ -191,14 +161,9 @@ def told(fields, texts, ties):
             name = str(value)
             if not name:
                 continue
-            if key == "Conversation":
-                ties.append((0, "talks with", "conversation", name, ""))
-            elif key in ("Active", "Script"):
-                ties.append((0, "asks" if key == "Active" else "runs", "script", name, ""))
-            elif re.match(r"(Mod_)?On[A-Z]|Script|EndConv", key):
-                ties.append((0, key.removeprefix("Mod_").removeprefix("Script"), "script", name, ""))
-            elif re.search(r"Res(Ref)?$", key):
-                ties.append((0, "is made from" if key == "TemplateResRef" else "has", "blueprint", name, ""))
+            if kind := filenames.role(key):
+                how = {"Conversation": "talks with", "Active": "asks", "Script": "runs", "TemplateResRef": "is made from"}.get(key) or ("has" if kind == "blueprint" else key.removeprefix("Mod_").removeprefix("Script"))
+                ties.append((0, how, kind, name, ""))
         elif isinstance(value, dict):
             told(value, texts, ties)
         elif isinstance(value, list):
@@ -208,7 +173,7 @@ def told(fields, texts, ties):
                 elif isinstance(one, dict):
                     told(one, texts, ties)
         elif key in ("LinkedTo", "KeyName") and str(value):
-            ties.append((0, "leads to" if key == "LinkedTo" else "opens with", "tag", str(value), ""))
+            ties.append((0, "leads to" if key == "LinkedTo" else "needs the key", "tag", str(value), ""))
         elif key in ("Comment", "Comments", "Quest") and str(value):
             texts.append(str(value)[:400])
 
@@ -245,10 +210,7 @@ class Piece:
 
 def pieces(held, wrong):
     """All pieces of one file. wrong: a list for those that can't be read"""
-    names, known = set(held.names), {}
-    for name in held.names:
-        if name.endswith(".nss"):
-            known |= {m[2]: m[3] for m in TEXT.finditer(code_of(held[name])) if m[1]}
+    names, known = set(held.names), filenames.constants(code_of(held[name]) for name in held.names if name.endswith(".nss"))
     for name in held.names:
         try:
             yield from read_one(held, name, names, known)
@@ -264,8 +226,8 @@ def read_one(held, name, names, known):
     elif kind == "ncs":
         if f"{stem}.nss" not in names:
             yield Piece(name, "script", stem, about="only compiled, without its text", raw="")
-    elif kind == "are":
-        fields, texts, ties = load_gff(held[name])[0], [], []
+    elif kind == "are" or kind == "git" and f"{stem}.are" not in names:  # some modules keep what an area is in a hak, and only what stands in it here
+        fields, texts, ties = load_gff(held[name])[0] if kind == "are" else {}, [], []
         told({k: v for k, v in fields.items() if k != "Tile_List"}, texts, ties)
         area, many, inside = title_of(fields) or stem, {}, []
         lists = load_gff(held[f"{stem}.git"])[0] if f"{stem}.git" in names else {}
@@ -276,13 +238,13 @@ def read_one(held, name, names, known):
                 inside.append(piece.title or piece.tag)
                 yield piece
         yield Piece(name, "area", stem, tag=str(fields.get("Tag") or ""), title=title_of(fields), text=split(" ".join(texts + inside)), ties=ties, raw=fields,
-                    about=", ".join([f"{fields.get('Width')}x{fields.get('Height')} tiles of {fields.get('Tileset')}", *(f"{n} {what}{'s' * (n > 1)}" for what, n in many.items())]))
+                    about=", ".join([f"{fields.get('Width')}x{fields.get('Height')} tiles of {fields.get('Tileset')}" if fields else "without its tiles", *(f"{n} {what}{'s' * (n > 1)}" for what, n in many.items())]))
     elif kind in BLUEPRINTS:
         yield thing(name, BLUEPRINTS[kind], load_gff(held[name])[0], "", "")
     elif name == "module.ifo":
         fields, texts, ties = load_gff(held[name])[0], [], []
         told(fields, texts, ties)
-        haks = [str(one.get("Mod_Hak")) for one in fields.get("Mod_HakList") or ()]
+        haks = held.haks()
         yield Piece(name, "module", held.path.stem, tag=str(fields.get("Mod_Tag") or ""), title=title_of(fields), text=split(" ".join(texts)), ties=ties, raw=fields, about=f"needs the haks {', '.join(haks)}" if haks else "no haks")
     elif kind == "2da":
         table = Table(held[name])
@@ -306,7 +268,7 @@ def thing(file, kind, fields, at, area):
     x, y = (fields.get(k) for k in (("XPosition", "YPosition") if "XPosition" in fields else ("X", "Y")))
     tag = str(fields.get("Tag") or "")
     return Piece(file, kind, str(fields.get("TemplateResRef") or "") if at else file.rpartition(".")[0], at=at, tag=tag, title=title_of(fields), place=f"{area} at {x:.0f}, {y:.0f}" if area and None not in (x, y) else area,
-                 text=split(" ".join([*texts, *(name for *_, name, _ in ties)])), ties=ties, about=facts(fields), raw=fields)
+                 text=split(" ".join([*texts, *(f"{how} {name}" for _, how, _, name, _ in ties)])), ties=ties, about=facts(fields), raw=fields)
 
 
 # ---- putting in, and clearing --------------------------------------------------------------------------------------------
@@ -364,7 +326,7 @@ def put(db, path, keep, alone=True):
     finally:
         held.close()
     count = ", ".join(f"{n} {kind}{'' if n == 1 or kind == 'texts' else 's'}" for kind, n in sorted(many.items(), key=lambda one: -one[1])[:7 if alone else 3])
-    return (f"{'Read again' if old else 'In the store'}: {name}, {weight(about.st_size)}, in {time.time() - began:.1f} s: {count or 'nothing that can be found'}." + (f" It says of itself: {held.about}" if held.about and alone else "")
+    return (f"{'Read again' if old else 'In the store'}: {name}, {weight(about.st_size)}{f', in {took:.0f} s' if (took := time.time() - began) >= 1 else ''}: {count or 'nothing that can be found'}." + (f" It says of itself: {held.about}" if held.about and alone else "")
             + (" A copy is kept." if keep else "") + (f" {held.bad} files with names or sizes that can't be were left out." if held.bad else "")
             + (f" Could not be read: {'; '.join(wrong[:4])}{f' and {len(wrong) - 4} more' if len(wrong) > 4 else ''}." if wrong else ""))
 
@@ -377,6 +339,11 @@ def forget(db, source):
     db.execute("delete from source where id = ?", (source,))
     for copy in (folder() / "copies").glob(f"{source}.*"):
         copy.unlink()
+
+
+def of_ours(path):
+    """Whether it is what was given into the store, and lies nowhere else"""
+    return Path(path).parent == folder() / "own"
 
 
 def room():
@@ -396,22 +363,26 @@ def clear(what):
     """Takes one out, or "everything". Only the store's own index and copies go"""
     before = room()
     with opened() as db:
-        rows = db.execute("select id, name from source").fetchall() if db else []
+        rows = db.execute("select id, name, path from source").fetchall() if db else []
         if not rows:
             return "The store is empty already."
         everything = re.fullmatch(r"\s*(everything|all|(the )?(whole )?store)\s*", what, re.I)
         some = [row for row in rows if everything or row[1].lower() == what.strip().lower()]
         if not some:
-            raise ValueError(f"{what!r} isn't in the store. There: {', '.join(name for _, name in rows[:20])}. \"everything\" clears it all. Nothing was cleared.")
-        for source, _ in some if not everything else ():
+            raise ValueError(f"{what!r} isn't in the store. There: {', '.join(row[1] for row in rows[:20])}. \"everything\" clears it all. Nothing was cleared.")
+        for source, _, path in some if not everything else ():
             forget(db, source)
+            db.execute("delete from rights where path = ?", (path,))
     if everything:
-        for path in [*folder().glob("store.db*"), *(folder() / "copies").glob("*")]:
+        for path in [*folder().glob("store.db*"), *(folder() / "copies").glob("*"), *(folder() / "own").glob("*.erf")]:
             path.unlink()
     else:
+        for *_, path in some:
+            if of_ours(path):
+                Path(path).unlink(missing_ok=True)
         with contextlib.closing(sqlite3.connect(folder() / "store.db")) as db:
             db.execute("vacuum")
-    return f"Cleared: {', '.join(name for _, name in some[:20])}{' ...' if len(some) > 20 else ''}. That frees {weight(max(0, before - room()))}. The files themselves were not touched."
+    return f"Cleared: {', '.join(row[1] for row in some[:20])}{' ...' if len(some) > 20 else ''}. That frees {weight(max(0, before - room()))}. The files themselves were not touched{', and what was only given into the store is gone' if any(of_ours(row[2]) for row in some) else ''}."
 
 
 # ---- looking -----------------------------------------------------------------------------------------------------------
@@ -515,6 +486,8 @@ def found(db, what, only, most):
         whole, rows = False, db.execute(ask, (" OR ".join(f'"{w}"*' for w in words),)).fetchall()
     if not rows:
         return f"The store has nothing about {' '.join(words)}. {listed()}"
+    asked = {w.rstrip("s") for w in words}
+    rows.sort(key=lambda row: row[4] not in asked)  # who asks for a door gets doors before those that talk of one
     same = {}  # forty guards of one kind are one answer
     for row in rows:
         same.setdefault((row[1], row[4], row[5] or row[6], row[7]), []).append(row)
@@ -624,3 +597,142 @@ def numbered(text, line, n, most=60):
         out.append(f"{number}: {one.rstrip()[:300]}")
         last = number
     return out + ([f"... {len(lines)} lines in all: store(\"look\", \"{n}:{last + 1}\") goes on"] if last < len(lines) else [])
+
+
+# ---- taking over, and giving out -------------------------------------------------------------------------------------------
+def source_of(db, what):
+    """-> (the row of the source, the row of the piece or None, the name)"""
+    if m := re.fullmatch(r"\s*\[?(\d+)\]?\s*", what):
+        row = db.execute(f"select {COLUMNS} from {FROM} where p.id = ?", (int(m[1]),)).fetchone() if db else None
+        if not row:
+            raise ValueError(f"The store has no piece {m[1]}. Look by words first. Nothing was taken.")
+        return db.execute("select id, name, path, copy, about from source where id = ?", (row[1],)).fetchone(), row, called(row)
+    where, _, name = (part.strip() for part in what.partition(">"))
+    source = db.execute("select id, name, path, copy, about from source where name = ?", (where,)).fetchone() if db and name else None
+    if not source:
+        raise ValueError(f"Say from where: store(\"take\", \"MODULE > Old Mill\"), or a number from look. {listed()} Nothing was taken.")
+    rows = db.execute(f"select {COLUMNS} from {FROM} where p.source = ? and p.at = '' and (p.name = ? or p.tag = ? or p.title = ?) order by p.kind != 'area', p.id limit 30", (source[0], name, name, name)).fetchall()
+    rows = [row for row in rows if row[4] == rows[0][4]]  # an area before a waypoint of that name
+    if len(rows) > 1 and not any(row[5].lower() == name.lower() for row in rows):
+        raise ValueError(f"{source[1]} has {len(rows)} of that name. Take one by its number: {some_of([head(row, True) for row in rows], 12)}. Nothing was taken.")
+    return source, next((row for row in rows if row[5].lower() == name.lower()), rows[0] if rows else None), name
+
+
+def whole(source):
+    """The file of a source, open: itself, or the store's copy"""
+    n, _, path, copy, _ = source
+    there = Path(path) if Path(path).is_file() else next(iter((folder() / "copies").glob(f"{n}.*")), None) if copy else None
+    if not there:
+        raise ValueError(f"{path} is gone, and the store has no copy. Nothing was taken.")
+    return Holder(allowed.opened(there) if there == Path(path) else there)
+
+
+class Rights(NamedTuple):
+    """What is known of the right to take something from a source. asks: the question for the user, "" if nobody has to be asked"""
+    path: str
+    about: str  # what it says of itself. Does it say something else one day, the yes to this one no longer counts
+    told: str   # a line for the answer
+    asks: str = ""
+
+
+def rights(source, info):
+    """Whose work a source is -> Rights. info: the fields of its module.ifo. What the user made needs no yes: what they gave into the store, and a module that was begun with this program. For that of
+    somebody else one yes is enough, and stays with the source"""
+    _, name, path, _, about = source
+    if of_ours(path) or str(variables_of(info).get("aurora_mcp", "")).startswith(footprint.SIGN.decode()):
+        return Rights(path, "", f"{name} is the user's own work.")
+    known = takeover.whose(name, about or "", spoken(info.get("Mod_Description")), of_the_game(path))
+    with opened() as db:
+        had = db.execute("select said, at from rights where path = ? and about = ?", (path, known)).fetchone()
+    if had:
+        return Rights(path, known, f"On {had[1]} the user said yes to taking things from {name}: {had[0]!r}.")
+    return Rights(path, known, f"Tell the user: {known}", f"May I take something over from {name}, which isn't marked as your own work ({known.rstrip('.')})?")
+
+
+def rights_of(what):
+    """The same for what take is called with"""
+    with opened() as db:
+        source, *_ = source_of(db, what)
+    held = whole(source)
+    try:
+        return rights(source, load_gff(held["module.ifo"])[0] if "module.ifo" in held.names else {})
+    finally:
+        held.close()
+
+
+def agree(one, words):
+    """The user said yes to taking things from this source"""
+    with opened(write=True) as db:
+        db.execute("insert or replace into rights values(?, ?, ?, ?)", (one.path, one.about, words, time.strftime("%Y-%m-%d")))
+
+
+def take(what, own, haks):
+    """What an area, a person, a thing or a script of another module brings -> (its Plan, what to say). The user sees it before it is made, see first_in_any_case in aurora_mcp.py"""
+    with opened() as db:
+        source, row, name = source_of(db, what)
+    held = whole(source)
+    try:
+        if held.single or held.path.suffix.lower() == ".hak":
+            raise ValueError(f"{source[1]} is no module: make_hak(files=[\"{Path(source[2]).stem} > FILE\"]) takes a file out of a hak, change_2da rows of a table. Nothing was taken.")
+        files = {file: held[file] for file in held.names}
+        needs, tiles_in_hak = held.haks(), {*held.elsewhere}
+    finally:
+        held.close()
+    if row and row[3]:  # it stands in an area: what comes is its blueprint
+        name = next((f"{row[5]}.{end}" for end, kind in BLUEPRINTS.items() if kind == row[4] and f"{row[5]}.{end}" in files), "")
+        if not name:
+            raise ValueError(f"{called(row)} has no blueprint of its own in {source[1]}: it only stands in {row[8]}. Take that area, or edit_blueprint makes one like it. Nothing was taken.")
+    elif row:
+        name = row[2]
+    fields = load_gff(files["module.ifo"])[0] if "module.ifo" in files else {}
+    texts = tlk_of(str(fields.get("Mod_CustomTlk") or ""))
+    plan = takeover.planned([name], files, own, texts, game_has)
+    tiles = {tiles: area for tiles, area in takeover.tilesets(plan.files).items() if not there_is(f"{tiles}.set", haks)}
+    lacks = [hak for hak in needs if hak.lower() not in [h.lower() for h in haks]]
+    if tiles:
+        raise ValueError(f"The area {', '.join(tiles.values())} is built of the tileset {', '.join(tiles)}, which this module doesn't have. {f'{source[1]} has it from one of its haks: {chr(44).join(lacks)}. add_haks first' if lacks else 'Find its hak first'}. Nothing was taken.")
+    about = [rights(source, fields).told, takeover.report(plan)]
+    if tiles_in_hak & {f"{one[:-4]}.are" for one in plan.files if one.endswith(".are")}:
+        about.append("The game's makers keep the tiles of these areas in a hak of their own.")
+    if lacks:
+        about.append(f"{source[1]} also uses the haks {', '.join(lacks)}, which this module lacks: what has its look from there will look wrong. add_haks helps, if its maker allows it.")
+    return plan, "\n".join(about)
+
+
+def game_has(file):
+    """What the game itself has under this name, or None"""
+    with contextlib.suppress(ValueError, OSError):
+        return terrain.found_file(file)[0]
+    return None
+
+
+def there_is(file, haks):
+    try:
+        return bool(terrain.found_file(file, haks))
+    except ValueError:
+        return False
+
+
+def of_the_game(path):
+    with contextlib.suppress(ValueError, OSError):
+        return environ.get_install_directory() in Path(path).parents
+    return False
+
+
+def tlk_of(name):
+    """number -> a text of the .tlk that a module names, "" if it isn't here"""
+    path = Path(content.destination("x.tlk")) / f"{name}.tlk" if NAME.fullmatch(f"{name}.tlk") else None
+    said = texts_in(path.read_bytes()) if path and path.is_file() else []
+    return lambda n: said[n - 0x1000000] if 0 <= n - 0x1000000 < len(said) else ""
+
+
+def give(what, own, haks):
+    """An area, people or things of the open module into the store, at hand for the next one"""
+    home = folder() / "own"
+    stem = re.sub(r"\W+", "_", what.strip().lower()).strip("_")[:30] or "part"
+    name = next(one for one in (stem, *(f"{stem}_{n}" for n in range(2, 9999))) if not (home / f"{one}.erf").exists())
+    names = [one.strip() for one in re.split(r"[,;]", what) if one.strip()]
+    if not names:
+        raise ValueError("Which area, person, thing or script of this module? Nothing was given.")
+    said = parcel.write(name, names, own, haks, home).split(" There: install")[0]
+    return f"{said}\n{add(str(home / f'{name}.erf'))}\nIn another module: store(\"take\", \"{name} > {names[0]}\")."

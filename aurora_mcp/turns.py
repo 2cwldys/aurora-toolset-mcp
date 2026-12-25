@@ -14,6 +14,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import NamedTuple
 
+import progress
+
 try:
     import msvcrt
 
@@ -30,8 +32,12 @@ except ImportError:  # the checks can also run with the Python of Linux
 HOME = Path(__file__).resolve().parent.parent
 BIG, SMALL, MODEL = "big tasks", "small tasks", "local model"
 WITHIN = "AURORA_TURN"  # set for programs that were started within a turn: they are part of it
+LIMITED = "AURORA_PERCENT"  # how much of the whole processor it and all that it starts may use together, since Windows itself only tells the innermost limit
 LATER, NO_WINDOW = 0x4000, getattr(subprocess, "CREATE_NO_WINDOW", 0)  # LATER: what the user does comes first
 mine = threading.local()
+GAMES = re.compile(r"\\(?:steamapps\\common|epic games|gog games|gog galaxy\\games|xboxgames|riot games)\\")
+NO_GAME = re.compile(r"\\(?:neverwinter nights|wallpaper_engine|steamworks shared|blender|launcher|epic online services)\\")  # they lie there, too: the toolset, and what runs all day
+seen_game = [-1e9, ""]  # when it was asked, and the answer
 
 
 class Limits(NamedTuple):
@@ -51,14 +57,19 @@ def main_folder(home=HOME):
     return Path(found[1]) if found else home
 
 
-def limits(kind):
-    """What limits.ini says now. A number that makes no sense counts as the usual one"""
-    ini, usual, main = configparser.ConfigParser(inline_comment_prefixes=(";", "#"), interpolation=None), USUAL[kind], main_folder()
+def ini_now():
+    ini, main = configparser.ConfigParser(inline_comment_prefixes=(";", "#"), interpolation=None), main_folder()
     for file in dict.fromkeys([HOME / "limits.ini", main / "limits.ini", main / "limits.local.ini"]):
         try:
             ini.read(file, "utf-8-sig")
         except (configparser.Error, UnicodeDecodeError) as err:
             print(f"{file.name} can't be read, so it doesn't count: {str(err).splitlines()[0]}", file=sys.stderr)
+    return ini
+
+
+def limits(kind):
+    """What limits.ini says now. A number that makes no sense counts as the usual one"""
+    ini, usual = ini_now(), USUAL[kind]
 
     def number(name, usual, low, high):
         found = re.fullmatch(r"(\d{1,6})\s*%?", ini.get(kind, name, fallback="").strip())
@@ -119,8 +130,8 @@ def turn(kind, who, say=None, patience=3600):
             names = ", ".join(one.stem[9:] for one in before)
             if time.monotonic() - began > patience:
                 raise TimeoutError(f"This computer is busy with other {kind}: {names}. Nothing was started. Try again in a few minutes")
-            if say and not told:
-                say(f"Waiting for a place. In front: {names}")
+            if not told:
+                (say or progress.say)(f"Waiting for a place. In front: {names}")
             told = True
             time.sleep(0.5)
         mine.turn = True
@@ -134,22 +145,89 @@ def turn(kind, who, say=None, patience=3600):
             pass
 
 
+# ---- a game that runs ----------------------------------------------------------------------------------------------------
+class Entry(ctypes.Structure):
+    _fields_ = [("size", ctypes.c_uint32), ("usage", ctypes.c_uint32), ("pid", ctypes.c_uint32), ("heap", ctypes.c_void_p), ("module", ctypes.c_uint32), ("threads", ctypes.c_uint32), ("parent", ctypes.c_uint32),
+                ("base", ctypes.c_long), ("flags", ctypes.c_uint32), ("name", ctypes.c_wchar * 260)]
+
+
+def programs():
+    """[(name, path or "")] of all that runs, in lower case. [] where that can't be asked"""
+    if not hasattr(ctypes, "WinDLL"):
+        return []
+    api, handle, out = ctypes.WinDLL("kernel32"), ctypes.c_void_p, []
+    api.CreateToolhelp32Snapshot.restype = api.OpenProcess.restype = handle
+    api.Process32FirstW.argtypes = api.Process32NextW.argtypes = [handle, ctypes.POINTER(Entry)]
+    api.CloseHandle.argtypes, api.OpenProcess.argtypes = [handle], [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32]
+    api.QueryFullProcessImageNameW.argtypes = [handle, ctypes.c_uint32, ctypes.c_wchar_p, ctypes.POINTER(ctypes.c_uint32)]
+    snap, one, text = api.CreateToolhelp32Snapshot(2, 0), Entry(), ctypes.create_unicode_buffer(1024)
+    one.size = ctypes.sizeof(Entry)
+    more = api.Process32FirstW(snap, ctypes.byref(one))
+    while more:
+        path, long = "", ctypes.c_uint32(1024)
+        if program := api.OpenProcess(0x1000, False, one.pid):  # only to ask for its path
+            path = text.value if api.QueryFullProcessImageNameW(program, 0, text, ctypes.byref(long)) else ""
+            api.CloseHandle(program)
+        out.append((one.name.lower(), path.lower()))
+        more = api.Process32NextW(snap, ctypes.byref(one))
+    api.CloseHandle(snap)
+    return out
+
+
+def game():
+    """The game that runs now, also in a window, or "": Neverwinter Nights, one from a folder where shops put games, or one that the user named in limits.ini. Programs of this tool are none"""
+    if time.monotonic() - seen_game[0] > 3:
+        named = {name.strip().lower() for name in ini_now().get("games", "also", fallback="").split(",")} - {""}
+        seen_game[:] = time.monotonic(), next((name for name, path in programs() if name == "nwmain.exe" or name in named or GAMES.search(path) and not NO_GAME.search(path)), "")
+    return seen_game[1]
+
+
+def quiet():
+    """Whether nobody has a place or waits for one: for what is only done while nothing else is in work"""
+    if os.environ.get(WITHIN):
+        return True
+    for kind in USUAL:
+        folder = main_folder() / "aurora_mcp" / "agent_data" / "turns" / kind.replace(" ", "_")
+        if folder.is_dir() and any(folder.glob("*.ticket")):
+            with door(folder):
+                if line(folder):
+                    return False
+    return True
+
+
 class Rate(ctypes.Structure):
     _fields_ = [("flags", ctypes.c_uint32), ("rate", ctypes.c_uint32)]
 
 
+def innermost():
+    """The limit of the job that this program is in, in percent, or 0. Windows counts it as a part of the one around that job"""
+    api, there = ctypes.WinDLL("kernel32"), Rate()
+    api.QueryInformationJobObject.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p]
+    return there.rate / 100 if api.QueryInformationJobObject(None, 15, ctypes.byref(there), ctypes.sizeof(there), None) and there.flags & 5 == 5 else 0
+
+
+def limited():
+    """How much of the whole processor this program may use already, in percent, or 0"""
+    return float(os.environ.get(LIMITED) or (innermost() if hasattr(ctypes, "WinDLL") else 0))
+
+
 def cap(process, percent):
-    """This program and all that it starts from now on together use no more of the processor. None: the one that runs this. -> whether it worked: not through Wine"""
+    """This program and all that it starts from now on together use no more of the processor. None: the one that runs this. A quarter within a quarter would be a sixteenth. So a limit that is as low
+    already stays alone, and a lower one is set as the part of it that it is. -> whether there is one: not through Wine"""
     if not percent or percent >= 100 or not hasattr(ctypes, "WinDLL"):
         return False
+    if (there := limited()) and percent >= there:
+        return True
     api, handle = ctypes.WinDLL("kernel32"), ctypes.c_void_p
     api.CreateJobObjectW.restype = api.GetCurrentProcess.restype = handle
     api.CreateJobObjectW.argtypes, api.CloseHandle.argtypes = [handle, ctypes.c_wchar_p], [handle]
     api.SetInformationJobObject.argtypes, api.AssignProcessToJobObject.argtypes = [handle, ctypes.c_int, handle, ctypes.c_uint32], [handle, handle]
     job = api.CreateJobObjectW(None, None)
-    rate = Rate(1 | 4, percent * 100)  # on, and never above it
+    rate = Rate(1 | 4, round(percent * 10_000 / (there or 100)))  # on, and never above it
     good = api.SetInformationJobObject(job, 15, ctypes.byref(rate), ctypes.sizeof(rate)) and api.AssignProcessToJobObject(job, int(process._handle) if process else api.GetCurrentProcess())
     api.CloseHandle(job)  # it lasts as long as a program is in it
+    if good and not process:
+        os.environ[LIMITED] = f"{percent:g}"  # for all that it starts
     return bool(good)
 
 
@@ -160,10 +238,12 @@ def inside(env=None):
 
 def run(command, who, timeout=900, folder=None, kind=BIG, patience=600):
     """Like subprocess.run with its output as text, in its turn and within its limit. Its time only counts from when it begins. waited: its seconds in line"""
+    percent = limits(kind).percent
     with turn(kind, who, patience=patience) as waited:
+        progress.say(who)
         with subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
-                              creationflags=NO_WINDOW | (LATER if NO_WINDOW else 0), env=inside(), cwd=folder) as process:
-            cap(process, limits(kind).percent)
+                              creationflags=NO_WINDOW | (LATER if NO_WINDOW else 0), env=inside() | ({LIMITED: f"{min(percent, limited() or percent):g}"} if percent else {}), cwd=folder) as process:
+            cap(process, percent)
             try:
                 out, err = process.communicate(timeout=timeout)
             except BaseException:

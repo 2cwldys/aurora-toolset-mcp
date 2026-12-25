@@ -62,7 +62,7 @@ def change_tileset(base: str, hak: str, add: list[Added] | None = None, hide: li
     return [text, bench.picture(tilesense.building_sheet(made, new))] if new else text
 
 
-@here.tool()
+@here.tool(looks=True)
 def study_places(tileset: str, place: str | None = None, wide: int = 1, front: int = 0, behind: int = 0):
     """The difficult places of a tileset, to set a building into with build_into: in a cliff, against a castle or city wall, at or in the water, over a road or bridge.
     Without place: every kind it has. With place, such as "cliff", "Goodcastle", "Water beside Grass" or the number of a tile: its heights, its steep face or wall,

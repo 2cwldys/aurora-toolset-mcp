@@ -11,6 +11,13 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 176 | 2026-12-25 | [Everything in your module, one click away](0176-everything-in-your-module-one-click-away.md) |
+| 175 | 2026-12-25 | [A world in one sentence](0175-a-world-in-one-sentence.md) |
+| 174 | 2026-12-25 | [No check forgets a new folder](0174-no-check-forgets-a-new-folder.md) |
+| 173 | 2026-12-25 | [The window can become a program](0173-the-window-can-become-a-program.md) |
+| 172 | 2026-12-25 | [The window gets its model itself](0172-the-window-gets-its-model-itself.md) |
+| 171 | 2026-12-25 | [The local agent has a window](0171-the-local-agent-has-a-window.md) |
+| 170 | 2026-12-25 | [The preview can stand in another window](0170-the-preview-can-stand-in-another-window.md) |
 | 169 | 2026-12-25 | [Checks look only at what changed](0169-checks-look-only-at-what-changed.md) |
 | 168 | 2026-12-25 | [Trials and checks count to their end](0168-trials-and-checks-count-to-their-end.md) |
 | 167 | 2026-12-25 | [Old Bess is a woman, whatever she says](0167-old-bess-is-a-woman-whatever-she-says.md) |

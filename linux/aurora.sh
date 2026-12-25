@@ -10,6 +10,7 @@
 #   linux/aurora.sh setup-ollama     get only Ollama
 #   linux/aurora.sh remove-agent     delete both again
 #   linux/aurora.sh agent [...]      talk to the local agent
+#   linux/aurora.sh window [...]     the same in your browser, with the living preview beside it
 #   linux/aurora.sh wiki [...]       write the wiki's pages into build/wiki (wiki --check: only look for broken links)
 #
 # The scripts beside the .cmd files do the same: setup.sh, connect.sh, test.sh, local_agent/agent.sh and so on.
@@ -126,7 +127,11 @@ run_tests() {  # all of them, also after one that failed. With names only those
 	"$WINE" "$python" 'aurora_mcp\test_harness.py' "$@" || failed=1
 	if [ $# -eq 0 ]; then
 		"$WINE" "$python" 'aurora_mcp\test_preview.py' || failed=1
+		"$WINE" "$python" 'aurora_mcp\test_switcher.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_rehearsal.py' || failed=1
+		"$WINE" "$python" 'aurora_mcp\test_progress.py' || failed=1
+		"$WINE" "$python" 'aurora_mcp\test_drafts.py' || failed=1
+		"$WINE" "$python" 'aurora_mcp\test_whole.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_phone.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_release.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_viewpoint.py' || failed=1
@@ -157,6 +162,7 @@ run_tests() {  # all of them, also after one that failed. With names only those
 		[ -n "${GITHUB_ACTIONS:-}" ] || "$WINE" "$python" 'workflow_harness\test_docs.py' || failed=1  # GitHub has a job of its own for the docs
 		for test in aurora_mcp/libraries/*/test_*.py; do "$WINE" "$python" "$test" || failed=1; done
 		"$WINE" "$python" 'local_agent\test_agent.py' || failed=1
+		"$WINE" "$python" 'window\test_window.py' || failed=1
 	fi
 	return $failed
 }
@@ -179,5 +185,6 @@ case "$command" in
 		if [ $# -eq 0 ]; then set -- --out 'build\wiki' --clean; fi
 		exec "$WINE" "$python" 'docs\make_wiki.py' "$@" ;;
 	agent) ready; with_ollama "$WINE" "$python" 'local_agent\agent.py' "$@" ;;
-	*) sed -n '2,18p' linux/aurora.sh | sed 's/^# \{0,1\}//' ;;
+	window) ready; with_ollama "$WINE" "$python" 'window\window.py' "$@" ;;
+	*) sed -n '2,19p' linux/aurora.sh | sed 's/^# \{0,1\}//' ;;
 esac

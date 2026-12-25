@@ -736,7 +736,8 @@ Millbrook 1.0
 ## 🏠 No Claude? Use the local agent
 
 A model on **your own computer** can use the same tools, with no account and no usage limit.<br>
-You talk to it in a terminal. It is smaller than Claude, so give it smaller tasks.
+You talk to it in a window of its own, with the living preview beside your talk.<br>
+It is smaller than Claude, so give it smaller tasks.
 
 ```text
 ❯ Add a goblin camp north of the pond
@@ -747,8 +748,10 @@ You talk to it in a terminal. It is smaller than Claude, so give it smaller task
   Noted, for the next step.
 ```
 
-1. In the folder `local_agent`, run **`install_agent.cmd`**. It looks at your graphics card and advises a model.
-2. Run **`agent.cmd`** there, and type what you want.
+1. Run **`window.cmd`**. The first time it looks at your graphics card, advises a model and downloads it.
+2. Type what you want.
+
+Do you prefer a console? `install_agent.cmd` and `agent.cmd` in the folder `local_agent` do the same there.
 
 | Your graphics memory | Model | Download, plus 1.8 GB for Ollama |
 |---|---|---|

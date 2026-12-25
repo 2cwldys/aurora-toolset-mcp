@@ -72,7 +72,7 @@ def as_committed(commit="HEAD"):
 
 def test_files(folder):
     """All files with tests, as FOLDER/test_x.py"""
-    return sorted(path.relative_to(folder).as_posix() for part in ("aurora_mcp", "local_agent", "workflow_harness") for path in (folder / part).rglob("test_*.py") if "agent_data" not in path.parts)
+    return sorted(path.relative_to(folder).as_posix() for part in {one.parent for one in folder.glob("*/test_*.py")} for path in part.rglob("test_*.py") if "agent_data" not in path.parts)
 
 
 def tests_in(folder, file):
@@ -90,12 +90,14 @@ def checks(folder, base="origin/main"):
     for system, job in (("windows", "windows"), ("linux", "wine")):
         out += [Check(f"{Path(LONG).stem} {n + 1}/{PARTS}{' as on Linux' if system == 'linux' else ''}", github(system, LONG, *names[n::PARTS]), folder, (job,)) for n in range(PARTS)]
     out += [Check(file, github("windows", file), folder, what_changed.run_by(workflow(folder), file)) for file in test_files(folder) if file != LONG]
-    out += [Check("compile", [*python, "-m", "compileall", "-q", "-f", "aurora_mcp", "local_agent", "docs", "vendor", "workflow_harness"], folder, ("windows",)),
+    out += [Check("compile", [*python, "-m", "compileall", "-q", "-f", *(re.search(r"compileall -q (.+)", workflow(folder)) or ["", "."])[1].split()], folder, ("windows",)),
             Check("docs and wiki", [*python, "docs/make_wiki.py", "--check"], folder, ("docs",)), Check("cards", [*python, "docs/make_cards.py", "--check"], folder, ("docs",)),
             Check("patch notes", [*python, "patchnotes/notes.py", "check", "--base", base], folder, ("notes",)),
             Check("old tests stay", [*python, "workflow_harness/tests_stay.py", "check", "--base", base], folder, ("notes",)),
             Check("nothing secret", [*python, "workflow_harness/leaks.py", "check", "--base", base], folder, ("secrets",)),
             *(Check(f"kept results that need the game {n}/2", [*python, "aurora_mcp/kept.py", "check", "--with-game", "--part", f"{n}/2"], folder, ("windows",)) for n in (1, 2))]  # GitHub has none
+    if (electron := ROOT / "window/electron/program/electron.exe").is_file():
+        out.append(Check("the window as a program", [*python, "window/test_window.py", "--electron", str(electron)], folder, ("frame",)))
     if bash := shutil.which("bash"):
         scripts = sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*.sh") if not {"node_modules", "submodules", "runtime", "ollama"} & {*path.parts})
         out += [Check(f"bash -n {file}", [bash, "-n", file], folder, ("scripts",)) for file in scripts]

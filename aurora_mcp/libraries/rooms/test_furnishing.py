@@ -33,7 +33,7 @@ import tilesense
 import walk
 import worlds
 import whole
-from module_check import load_gff, read_module
+from module_check import load_gff, packed, read_module
 from terrain import TILE
 
 HIGH = 3.4  # of the pretend walls
@@ -582,6 +582,11 @@ class Furnishing(unittest.TestCase):
         done, go = job([], {})
         self.assertRegex(go()[0], r"Players begin in Test at \d+\.\d, \d+\.\d, looking (north|east|south|west)")
         self.assertEqual(done, [("file", names, area)])
+        plan.drv.check.kept["guard.utc"] = packed(gff.Struct(0xFFFFFFFF, TemplateResRef=gff.ResRef("guard")), FileMagic(b"UTC "))
+        done, go = job([], {})  # the first people of a new module: the toolset has to list them, or it can't raise their levels
+        go()
+        self.assertEqual(done, [("file", sorted([*names, "guard.utc"]), area), "open", ("import", ["guard.utc"])])
+        del plan.drv.check.kept["guard.utc"]
         done, go = job(["old"], {"old.are": b"x"})
         self.assertEqual((go(), done), ([], ["open", ("import", names)]))
         done, go = job([area], {**whole.area_files(plan.drv.check.kept, area), f"{area}.git": plan.drv.check.kept[f"{area}.are"]})

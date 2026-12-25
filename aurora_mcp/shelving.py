@@ -173,6 +173,12 @@ def around(library, home=HOME):
     return out
 
 
+def unseen(name):
+    """What of it no kept result shows yet"""
+    import kept  # it opens the whole server's shelf: only who asks for this waits for that
+    return [] if name in kept.STILL else kept.lacks(name)
+
+
 def check(name, folder=shelf.FOLDER, home=HOME):
     """[what is wrong with this library, in plain words], or []"""
     here = Path(folder) / name
@@ -182,7 +188,7 @@ def check(name, folder=shelf.FOLDER, home=HOME):
     if (here / "library.py").is_file():
         shelf.load(Path(folder))
         if name in shelf.SHELF:
-            out += in_its_sheet(shelf.SHELF[name]) + around(shelf.SHELF[name], home)
+            out += in_its_sheet(shelf.SHELF[name]) + around(shelf.SHELF[name], home) + (unseen(name) if Path(folder) == shelf.FOLDER else [])
         else:
             out.append(f"it can't be opened: {shelf.BROKEN.get(name, 'nobody knows why')}")
     return out
@@ -296,6 +302,8 @@ def main(words):
   {name}.py  its code. More files are fine; each needs a name that nobody has yet
   guides/{name}.md  what an agent reads about it. It becomes a page of the wiki, too
   test_{name}.py  its tests:  runtime\\python.exe {there.relative_to(HOME.parent).joinpath(f'test_{name}.py')}
+Keep what it makes, one result for each of its tools, so that it is noticed when that changes later:
+  runtime\\python.exe aurora_mcp\\kept.py new {name}/first "a {name.replace('_', ' ').removesuffix('s')} from a sentence" 'make_{name}(what="a large red one")'
 It works already: the server finds it by itself. What it may use of the engine, and all hooks: docs/ENGINE.md
 When you are done:    runtime\\python.exe aurora_mcp\\shelf.py check {name}""")
         return 0
