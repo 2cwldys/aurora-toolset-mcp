@@ -1143,7 +1143,7 @@ class Tests(unittest.TestCase):
                 seen.update({name: glb.read(source) for name, source in wish["files"].items() if name.endswith(".glb")}, design=wish["design"], files=wish["files"])
                 return "a line\n" + json.dumps({"prefix": "ztf77", "id": "ztf77_x", "hak": "x"})
             return "ok"
-        with mock.patch.object(tilesets, "run", run), mock.patch.object(modelbox, "game", lambda: {"tcn01_wood04.dds": tilemix.dds(grain)}), \
+        with mock.patch.object(tilesets, "run", run), mock.patch.object(tilesets, "node_there", lambda: "node.exe"), mock.patch.object(modelbox, "game", lambda: {"tcn01_wood04.dds": tilemix.dds(grain)}), \
                 mock.patch.object(modelbox, "repeats", lambda name: 2.0):
             design = {"name": "X", "interior": False}
             _, _, said = tilesets.make(design, {"art/tower.glb": str(path), "art/floor.png": str(HOME / "floor.png")})
