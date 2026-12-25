@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 102 | 2026-12-25 | [Clothes are a library](0102-clothes-are-a-library.md) |
+| 101 | 2026-12-25 | [Many libraries, short texts](0101-many-libraries-short-texts.md) |
 | 100 | 2026-12-25 | [Planned areas say who made them](0100-planned-areas-say-who-made-them.md) |
 | 99 | 2026-12-25 | [Each person keeps their own](0099-each-person-keeps-their-own.md) |
 | 98 | 2026-12-25 | [Rooms are a library](0098-rooms-are-a-library.md) |
