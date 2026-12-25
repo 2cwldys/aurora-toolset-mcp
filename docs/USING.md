@@ -33,6 +33,7 @@ Say it in your request: "use fast mode", "quickly", "on autopilot". Nothing has 
 <img src="images/fastmode.gif" alt="One run in fast mode with a clock: a new area, a hill, a pond, woods and a road, seven buildings, a magic sword, a script, a conversation, a captain, and people and lamps, all in 43 seconds" width="100%">
 
 - It is for that one request. Afterwards the normal pace is back; it also ends by itself after three minutes without a step.
+- Scripts are pasted in one go: 300 lines take 5 seconds with compiling and saving, where typing them took 17. Your own clipboard isn't used.
 - Pauses go down to what the toolset itself needs, and the agent works without pictures unless something looks wrong.
 - What you left open, the agent decides, and tells you at the end.
 - Saving, checks, talking to it in between and Ctrl+Alt+End stay the same. It still asks before anything is deleted or overwritten.
