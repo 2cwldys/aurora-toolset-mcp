@@ -284,6 +284,15 @@ class Making(unittest.TestCase):
         self.assertEqual(self.dressed("the game's devil tail", Tail="Devil"), ({}, []))
         self.assertEqual(self.one.files, {})
 
+    def test_tails_for_every_color_of_skin(self):
+        one, shades = self.shelf(), [(n, 255 - n, 40) for n in range(176)]
+        with mock.patch.object(modelbox, "palette_row", lambda number, color: [shades[color] if number == 0 else (9, 9, 9)] * 256):
+            rows = growths.tails_for_all(one, growths.Wish("spade"), 105, many=4)
+        self.assertEqual((len(rows), len(set(rows))), (176, 4))
+        self.assertNotEqual(rows[0], rows[175])
+        self.assertEqual(rows, sorted(rows, key=rows.index))  # neighbors share one
+        self.assertEqual(sum(name.startswith("tl_spade") and name.endswith(".mdl") for name in one.files), 4)
+
     def test_the_same_one_is_not_made_twice(self):
         self.dressed("a forked tail", "a black tip")
         hakbox.write("mine", self.one.files)

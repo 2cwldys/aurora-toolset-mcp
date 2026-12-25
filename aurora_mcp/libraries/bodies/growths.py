@@ -2,6 +2,7 @@
 numbers of this person's colors, from the same palettes. Tails, wings and horns from words: "a long forked tail with a black tip", "feathered black wings", "ram horns". Understands which of bodyforms.py is meant, makes what the
 user's hak doesn't have yet, and tells a person which one to take. Uses the engine files limbs, modelbox, modeltext and hakbox."""
 import hashlib
+import math
 import re
 from pathlib import Path
 
@@ -13,6 +14,7 @@ import heads
 import limbs
 import modelbox
 import modeltext
+import races
 from heads import Wish
 
 OWN = {"bone": (204, 192, 160), "ivory": (222, 212, 184), "horn": (150, 120, 84), "ebony": (30, 28, 30), "silver": (176, 182, 192), "gold": (206, 160, 54), "golden": (206, 160, 54), "brass": (186, 146, 66),
@@ -128,14 +130,14 @@ def paint_of(words, plain):
 class Shelf:
     """What the user's hak has already, and what comes to it. tables: gives a table as the module will have it; find: the bytes of a file of the module's haks or the game"""
     def __init__(self, hak, tables, find, folder, also=None):
-        path = hakbox.hak_path(hak)
-        self.there = {name.lower() for name in hakbox.files_of(path, missing=())}
+        path = hakbox.hak_path(hak) if hak else None  # without one all that is found counts as there
+        self.there, self.anywhere = {name.lower() for name in hakbox.files_of(path, missing=())} if hak else set(), not hak
         self.contents = hakbox.contents(path) if self.there else {}
         self.also = {} if also is None else also  # of others in the same step
         self.tables, self.find, self.folder, self.files, self.rows = tables, find, Path(folder), {}, {}
 
     def has(self, file):
-        return file in self.there or file in self.files or file in self.also
+        return file in self.there or file in self.files or file in self.also or self.anywhere and bool(self.find(file))
 
     def get(self, file):
         return self.files.get(file) or self.also.get(file) or self.contents.get(file) or self.find(file)
@@ -239,6 +241,24 @@ def made_tail(shelf, wish, small, close, dyes):
     return shelf.row("tailmodel", name, said)
 
 
+def tails_for_all(shelf, wish, usual, many=8):
+    """Tails in so many colors for a people whose players choose the color of their skin, as unlike each other as can be, for no tail takes a color -> [the row of tailmodel.2da for each color of skin].
+    usual: the color that most of them have"""
+    shades = [modelbox.palette_row(0, n)[140] for n in range(176)]
+    chosen = [usual]
+    while len(chosen) < many:
+        far = lambda n: min(math.dist(shades[n], shades[c]) for c in chosen)
+        best = max(range(len(shades)), key=far)
+        if far(best) < 12:
+            break
+        chosen.append(best)
+    at, rows = shelf.table("tailmodel").column("LABEL"), {}
+    for color in chosen:
+        label = made_tail(shelf, wish, False, False, {"skin": color, "hair": 0, "tattoo1": 0, "tattoo2": 0})
+        rows[color] = next(n for n, row in enumerate(shelf.table("tailmodel").rows) if row[at] == label)
+    return [rows[min(chosen, key=lambda c: math.dist(shades[c], shade))] for shade in shades]
+
+
 def made_wings(shelf, wish, form, dyes):
     kind = bodyforms.WINGS[form]
     dye, tint = paint_of(wish.color, kind.dye or "hair")
@@ -254,22 +274,22 @@ def head_file(body, number):
 
 def made_head(shelf, wishes, body, base, dyes):
     """-> the number of a head with all of this on it. base: the head it grows on"""
-    more, own = [], False
+    more, own, bodies = [], False, [f"{body[:3]}{build}" for build in (0, 2)] if body[3:] in ("0", "2") else [body]
     for what in (what for what in ON_TOP if what in wishes):
         wish, form = wishes[what], wishes[what].form or PLAIN[what]
         dye, tint = paint_of(wish.color, ("skin", OWN["bone" if what == "horns" else crownforms.CROWNS[form].metal]))
         own = own or bool(tint) or what == "crown"  # its stones have colors of their own
         more.append((lambda faces, form=form, dye=dye, tint=tint, much=wish.much: bodyforms.horns(form, faces, dye, tint, much)) if what == "horns" else
-                    lambda faces, form=form, tint=tint, much=wish.much: crownforms.crown(form, faces, tint, much))
+                    lambda faces, form=form, tint=tint, much=wish.much: crownforms.crown(form, faces, tint, much, races.brow_of(shelf.table("phenotype"), body, base)))
     notes = [note_of(what, wish.form or PLAIN.get(what) or heads.PLAIN[what], wish) for what, wish in sorted(wishes.items(), key=lambda one: one[0] not in ON_TOP)]
-    key, bodies = " & ".join(notes) + (f"|{','.join(map(str, dyes.values()))}" if own else ""), [f"{body[:3]}{build}" for build in (0, 2)]
+    key = " & ".join(notes) + (f"|{','.join(map(str, dyes.values()))}" if own else "")
     note = re.compile(rb"# (.+) on (\d+)\r?\n")
-    mine = {name: found for name, data in {**shelf.contents, **shelf.files}.items() if name.startswith(f"{body[:3]}0_head") and name.endswith(".mdl") and (found := note.match(data[:400]))}
+    mine = {name: found for name, data in {**shelf.contents, **shelf.files}.items() if name.startswith(f"{bodies[0]}_head") and name.endswith(".mdl") and (found := note.match(data[:400]))}
     if same := next((name for name, found in mine.items() if found[1].decode() == key and int(found[2]) == base and (shelf.has(f"{name[:-4]}.plt") or shelf.has(f"{name[:-4]}.dds"))), None):
         return int(same[-7:-4])
-    if not shelf.get(head_file(f"{body[:3]}0", base)):
+    if not shelf.get(head_file(bodies[0], base)):
         raise ValueError(f"There is no head {base} for this body")
-    if on := GROWN_ON.match((shelf.get(head_file(f"{body[:3]}0", base)) or b"")[:400]):  # it has something of ours: the new things grow on the head it had before
+    if on := GROWN_ON.match((shelf.get(head_file(bodies[0], base)) or b"")[:400]):  # it has something of ours: the new things grow on the head it had before
         return made_head(shelf, wishes, body, int(on[1]), dyes)
     number = next((n for n in range(200, 255) if not any(shelf.get(head_file(b, n)) for b in bodies)), None)
     if number is None:
@@ -303,7 +323,8 @@ def dressed(wishes, values, before, wears, shelf, unused=()):
         out["Tattoo"] = paint.color or values.get("Tattoo") or ("" if before else "dark blue")
         values, out = values | {name: color for name, color in out.items() if color}, {name: color for name, color in out.items() if color}
     dyes, female = dyes_of(values, before), str(values.get("Gender") or ("Female" if int(before.get("Gender", 0) or 0) == 1 else "Male")) == "Female"
-    body = f"p{'f' if female else 'm'}{letter}0"
+    build = next((int(n) for n in (values.get("Phenotype"), before.get("Phenotype")) if str(n or "").isdigit() and int(n) >= races.FIRST), 0)
+    body = f"p{'f' if female else 'm'}{letter}{build}"
     said = {what: wish for what, wish in wishes.items() if what in HEAD}
     if before:
         wishes = {what: wish for what, wish in made_before(before, shelf, body).items() if (said or "Head" not in values if what in HEAD else what.title() not in values)} | wishes
@@ -341,7 +362,10 @@ def grown_head(said, wishes, values, before, unused, shelf, body, dyes, told):
     """The number of a new head for somebody, or None if one of the game does. said: what the sentence wishes for the head, wishes: with what grew on it before"""
     grown = {what: wish for what, wish in wishes.items() if what in HEAD and not wish.games and wish.form != "none" and not (what == "ears" and wish.form == "pointed" and body[2] == "e")}
     now, chosen = head_of(before), int(values.get("Head") or 0)
-    grounded = lambda wishes, chosen: heads.ground(body, wishes, chosen, sum(dyes.values()), "hair" in said and said["hair"].form == "none")
+    if body[3:] not in ("0", "2") and (none := [what for what in grown if what not in ON_TOP]):  # those are made for the faces of humans
+        told.append(f"its head is not a human's: {' and '.join(none)} can't be put on it")
+        grown = {what: wish for what, wish in grown.items() if what in ON_TOP}
+    grounded = lambda wishes, chosen: (chosen or (1,))[0] if body[3:] not in ("0", "2") else heads.ground(body, wishes, chosen, sum(dyes.values()), "hair" in said and said["hair"].form == "none")
     own = GROWN_ON.match((shelf.get(head_file(body, now)) or b"")[:400])
     if own:
         if not grown:

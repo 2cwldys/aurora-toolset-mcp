@@ -70,9 +70,15 @@ def ring(skull, seat):
     return at, min(1.35, max(0.7, wide * more / 0.1))
 
 
-def crown(form, faces, tint=None, much=1.0):
-    """-> [(limbs.Sheet, glb.Part)] for a head. faces: its surface, see limbs.surface; tint: the color of its metal; much: how high it is"""
+def crown(form, faces, tint=None, much=1.0, brow=None):
+    """-> [(limbs.Sheet, glb.Part)] for a head. faces: its surface, see limbs.surface; tint: the color of its metal; much: how high it is;
+    brow: (how far to the front its skull goes, how high its eyes and its top are) for a head that isn't a human's"""
+    if brow:
+        faces = [face for face in faces if all(p[1] <= brow[0] for p in face)]
     kind, skull = CROWNS[form], Skull(faces)
+    if brow:
+        skull.eyes, skull.top = brow[1:]
+        skull.middle = 0.0, brow[0] * 0.35, skull.eyes
     (at, size), out = ring(skull, kind.seat), []
     metal = Lock.on(limbs.Sheet(256, 64, tint), beaten)
     turns = [-180 + 360 * n / kind.many for n in range(kind.many + 1)]
