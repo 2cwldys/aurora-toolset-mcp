@@ -1,5 +1,6 @@
 """Texts of our own: the .tlk of a module, for names and descriptions in tables, which only take the number of a text. A module has one .tlk at most. Ours has the name of the hak
-it was made for. If the module uses one of somebody else, such as the CEP's, that one stays as it is, and ours begins as a copy of all its texts, so that none is lost."""
+it was made for. If the module uses one of somebody else, such as the CEP's, that one stays as it is, and ours begins as a copy of all its texts, so that none is lost.
+Engine."""
 import functools
 import io
 import re

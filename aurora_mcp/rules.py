@@ -1,5 +1,6 @@
 """Own rules from sentences: what is meant by each line, and all of it together: the files of the hak, the texts, and the scripts. Spells are in spellbook.py, races in ancestry.py, classes and
-feats in callings.py."""
+feats in callings.py.
+Library "races and classes", on top of the libraries "spells" and "sounds"."""
 import functools
 import re
 from typing import NamedTuple
@@ -8,6 +9,7 @@ import ancestry
 import callings
 import owntext
 import palette
+import rulebench
 import soundbook
 import spellbook
 import spellfx
@@ -79,7 +81,7 @@ def made(what, name, hak, tables, own, haks=(), tlk="", info=None):
             if what_kind == "spell":
                 one = spellbook.made(line, name, tables, talk, find, haks, creatures, sound_for, mine)
             else:
-                bench = callings.Bench(tables, talk, find, haks, creatures, sound_for, mine, spellfx.Effects(tables, find), {}, {})
+                bench = rulebench.Bench(tables, talk, find, haks, creatures, sound_for, mine, spellfx.Effects(tables, find), {}, {})
                 one, person = {"race": ancestry.the_race, "class": callings.the_class, "feat": callings.the_feat}[what_kind](bench, line, name)
             files |= one.files
             scripts |= one.scripts
@@ -87,5 +89,5 @@ def made(what, name, hak, tables, own, haks=(), tlk="", info=None):
             looks.append(person)
     finally:
         palette.own = before
-    more, fields = callings.event_scripts(info or {}) if callings.PASSIVE in scripts else ({}, {})
+    more, fields = rulebench.event_scripts(info or {}) if rulebench.PASSIVE in scripts else ({}, {})
     return Ruled(out, looks, files, scripts | more, talk, fields)

@@ -1,11 +1,10 @@
 """Own feats and classes from a sentence: "a feat: once per day a cone of fire, 4d6 fire damage, needs wisdom 13" and "a storm knight: a warrior who gets lightning powers, d10, only lawful".
 A feat that is used is a spell without the casting, so its words, light and script are those of spellbook.py. One that always works is an effect that a script gives, since the game has no words
-for it in its tables. A class begins as the one of the game that is most like it, and gets tables of its own only where it differs."""
+for it in its tables. A class begins as the one of the game that is most like it, and gets tables of its own only where it differs.
+Library "races and classes", on top of the library "spells"."""
 import dataclasses
 import re
 from typing import NamedTuple
-
-from nwn import gff
 
 import hakbox
 import modelbox
@@ -13,14 +12,11 @@ import palette
 import spellbook
 import spellfx
 from levels import Rules
-from spellbook import MARK, Words, name_in, titled
+from rulebench import PASSIVE, label, remembered, short_code, table_of
+from ruleparts import ALSO, DONORS, EPITHET, NOT_FEATS, SETS
+from spellbook import Words, name_in, titled
+from spellparts import DOES
 
-PASSIVE = "rule_passive"  # the script that gives what works all the time, and those that call it
-EVENTS = {"rule_on_enter": ("Mod_OnClientEntr", "GetEnteringObject()", ""), "rule_on_level": ("Mod_OnPlrLvlUp", "GetPCLevellingUp()", ""), "rule_on_respawn": ("Mod_OnSpawnBtnDn", "GetLastRespawnButtonPresser()", ""),
-          "rule_on_rest": ("Mod_OnPlrRest", "GetLastPCRested()", "GetLastRestEventType() == REST_EVENTTYPE_REST_FINISHED")}
-DONORS = [("Paladin", r"paladins?|holy (?:knights?|warriors?|fighters?)|crusaders?|templars?"), ("Blackguard", r"blackguards?"), ("Barbarian", r"barbarians?|berserkers?|savages?"), ("Monk", r"monks?|martial artists?"), ("Bard", r"bards?|minstrels?|singers?"),
-          ("Ranger", r"rangers?|hunters?|archers?"), ("Rogue", r"rogues?|thie(?:f|ves)|scouts?|spy|spies|assassins?|swashbucklers?|duelists?"), ("Druid", r"druids?|shamans?"), ("Cleric", r"clerics?|priests?|healers?"),
-          ("Sorcerer", r"sorcerers?|warlocks?|sorceress(?:es)?"), ("Wizard", r"wizards?|mages?|casters?|witch(?:es)?"), ("Fighter", r"fighters?|warriors?|knights?|soldiers?|guards?|samurais?|gladiators?")]
 ATTACK = {"high": "CLS_ATK_1", "middle": "CLS_ATK_2", "low": "CLS_ATK_3"}
 LAW, GOOD = {"neutral": 1, "lawful": 2, "chaotic": 4}, {"neutral": 1, "good": 8, "evil": 16}
 CASTS = ("SpellGainTable", "SpellKnownTable", "SpellCaster", "MemorizesSpells", "SpellbookRestricted", "PickDomains", "PickSchool", "LearnScroll", "Arcane", "ASF", "SpellcastingAbil", "SpellTableColumn", "CLMultiplier",
@@ -28,58 +24,6 @@ CASTS = ("SpellGainTable", "SpellKnownTable", "SpellCaster", "MemorizesSpells", 
 ABILITIES = {"strength": "Str", "dexterity": "Dex", "constitution": "Con", "intelligence": "Int", "wisdom": "Wis", "charisma": "Cha"}
 TIMES = {"once": 1, "twice": 2, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
 PER_DAY = rf"(?:(\d+|{'|'.join(TIMES)})(?:\s*(?:x|times?|uses?))?\s*(?:/|a|per|each|every)\s*day|(at will|unlimited|as often as (?:it|he|she|they|one) (?:likes?|wants?)))"
-# what a class gets that is only said to have powers of a kind: (level, uses a day or 0 for all the time, the name behind its power, the sentence). {x}: the kind of damage, {p}: the power
-SETS = {
-    "harm": [(1, 3, "Touch", "a bolt of {p}, 1d6 {x} damage per level up to 5d6"), (3, 0, "Skin", "resists {x} 10"), (6, 0, "Weapon", "+2 weapon damage"), (9, 1, "Burst", "a wave of {p} around the caster, 1d6 {x} damage per level up to 10d6, reflex half, only enemies"),
-             (12, 2, "Shield", "self only, burns those who hit it, +2 armor, 1 minute"), (15, 1, "Stride", "self only, hastes, 1 minute"), (18, 1, "Storm", "rain of {p}, 1d6 {x} damage per level up to 20d6, huge circle, reflex half, only enemies"),
-             (23, 0, "Heart", "resists {x} 30"), (28, 0, "Fury", "+4 weapon damage")],
-    "heal": [(1, 3, "Touch", "a touch that heals 1d8+1 per level up to 10"), (3, 0, "Mercy", "+1 saves"), (6, 1, "Cleansing", "a touch that cures poison, disease and blindness"), (9, 1, "Circle", "heals 3d8+1 per level up to 20, all friends in a large circle"),
-             (12, 0, "Life", "regenerates 1"), (15, 1, "Shelter", "all friends in a large circle, +4 armor, +2 saves, 1 minute"), (18, 1, "Return", "a touch that raises the dead"), (23, 0, "Grace", "regenerates 2")],
-    "mind": [(1, 3, "Gaze", "dazes one, will negates, 3 rounds"), (3, 0, "Calm", "immune to fear"), (6, 1, "Friend", "charms one, will negates, 1 minute"), (9, 1, "Blur", "self only, 20% concealment, 1 minute"),
-             (12, 1, "Blast", "a cone, stuns, will negates, 2 rounds"), (15, 0, "Wall", "+3 saves"), (18, 1, "Command", "dominates one, will negates, 1 minute"), (23, 0, "Truth", "true sight")],
-    "nature": [(1, 3, "Grasp", "entangles all in a medium circle, reflex negates, 4 rounds"), (3, 0, "Bark", "+2 armor"), (6, 1, "Sting", "poisons one, fortitude negates"), (9, 0, "Root", "+2 constitution"),
-               (12, 1, "Hide", "self only, stone skin, 5 minutes"), (15, 0, "Sap", "regenerates 1"), (18, 1, "Wrath", "a rain of thorns, 1d6 piercing damage per level up to 15d6, huge circle, reflex half, only enemies"), (23, 0, "Heartwood", "+4 armor")],
-}
-EPITHET = {"fire": "Flame", "cold": "Frost", "electricity": "Storm", "acid": "Acid", "sonic": "Thunder", "divine": "Radiant", "negative": "Shadow", "mind": "Mind", "nature": "Wild", "positive": "Healing", "magic": "Arcane"}
-
-
-class Bench(NamedTuple):
-    """What everything here is made with"""
-    tables: object
-    talk: object
-    find: object
-    haks: tuple
-    creatures: list
-    sounds: object
-    own: dict
-    fx: spellfx.Effects
-    scripts: dict
-    files: dict
-
-    def change(self, table):
-        self.fx.changed.add(f"{table}.2da")
-        return self.tables(table)
-
-    def cells(self, table, n):
-        rows = self.tables(table)
-        return dict(zip(rows.columns, rows.rows[n]))
-
-    def put(self, table, key, value, cells, first=0):
-        """Writes a row, in the place of the one of ours that has this value in the column key -> its number. first: rows below are the game's"""
-        rows = self.change(table)
-        at = rows.column(key)
-        n = next((n for n, row in enumerate(rows.rows) if n >= first and str(row[at] or "").lower() == str(value).lower()), None)  # one of the game's of this name is left alone
-        if n is None:
-            n = hakbox.new_row(rows)
-        if unknown := [c for c in cells if c not in rows.columns]:
-            raise ValueError(f"{table}.2da has no column {', '.join(unknown)}. Nothing was made.")
-        rows.rows[n] = [None if cells.get(c) is None else str(cells[c]) for c in rows.columns]
-        return n
-
-    def text(self, words, old=None):
-        return str(self.talk.add(words, int(old) if str(old or "").isdigit() else None))
-
-
 class Power(NamedTuple):
     title: str
     row: int  # in feat.2da
@@ -90,14 +34,6 @@ class Power(NamedTuple):
     fresh: bool = True  # False: one of the game's
 
 
-def label(words):
-    return re.sub(r"\W+", "_", words).strip("_")
-
-
-def short_code(words, long):
-    return re.sub(r"[^a-z0-9]+", "", words.lower())[:long] or "own"
-
-
 def feats_by_name(haks=()):
     """{name: row of feat.2da}"""
     out = {}
@@ -105,13 +41,6 @@ def feats_by_name(haks=()):
         if row.get("LABEL") and str(row.get("FEAT")).isdigit() and (name := palette.text_of(int(row["FEAT"])).strip().lower()):
             out.setdefault(name, n)
     return out
-
-
-ALSO = {"sneak attack": "sneak attack (+1d6)", "heavy armor": "armor proficiency (heavy)", "medium armor": "armor proficiency (medium)", "light armor": "armor proficiency (light)", "shields": "shield proficiency", "low light vision": "low-light vision",
-        "uncanny dodge": "uncanny dodge i", "rage": "barbarian rage (1x per day)", "martial weapons": "weapon proficiency (martial)", "simple weapons": "weapon proficiency (simple)", "exotic weapons": "weapon proficiency (exotic)",
-        **{f"{how} {word}": f"resist {name} energy" for how in ("resistant to", "resistance to", "resists", "resistance against", "used to") for word, name in
-           (("cold", "cold"), ("frost", "cold"), ("ice", "cold"), ("fire", "fire"), ("heat", "fire"), ("acid", "acid"), ("electricity", "electrical"), ("lightning", "electrical"), ("sound", "sonic"), ("thunder", "sonic"))}}
-NOT_FEATS = {"sleep", "darkness", "invisibility", "haste", "poison", "artist", "lucky", "expertise", "thug", "sap"}  # words that mean something else in a sentence, unless "feat" stands before them
 
 
 def feats_of_the_game(words, haks=()):
@@ -135,22 +64,62 @@ def uses_in(words):
     return None
 
 
-def feat(bench, title, sentence, level=1, uses=None, of=None, needs=None, everyone=False, first=1116, theme=""):
-    """Makes a feat -> Power. level: when one gets it. of: (row, name) of the class it belongs to, which gives it its strength; without one all levels count. needs: more cells of feat.2da. theme: the first word of a name that nobody said"""
+def strip_uses(text):
+    words = Words(text)
+    uses_in(words)
+    return words.text
+
+
+def name_for(spell, first, taken):
+    """A name for a power that got none, unlike those that are there"""
+    word = DOES[spell.does[0][0]].gift if spell.does and not (spell.damage or spell.heal) else None
+    for word in filter(None, (word, spellbook.titled(spell).split()[-1])):
+        for one in (f"{first} {word}", *(f"{first} {word}{n}" for n in ROMAN[1:])):
+            if one not in taken:
+                return one
+
+
+ROMAN = ("", " II", " III", " IV", " V", " VI", " VII", " VIII", " IX", " X")
+
+
+def code_for(bench, title):
+    """The name of its files: no other feat has it"""
+    rows = bench.tables("feat")
+    icon, code = rows.column("ICON"), short_code(title, 11)
+    used = {str(row[icon] or "").lower() for row in rows.rows if str(row[0] or "").lower() != label(title).lower()}
+    return next(one for one in (code, *(f"{code[:9]}{n}" for n in range(2, 99))) if f"ife_{one}" not in used)
+
+
+def feat(bench, title, sentence, level=1, uses=None, of=None, needs=None, everyone=False, first=1116, theme="", under=None, better=None):
+    """Makes a feat -> Power. level: when one gets it. of: (row, name) of the class it belongs to, which gives it its strength; without one all levels count. needs: more cells of feat.2da. theme: the first word of a name that nobody said.
+    under: row of masterfeats.2da, if it is one of a choice. better: row of the feat that this one is a higher step of"""
     words = Words(sentence)
     said = uses_in(words)
     uses = said if said is not None else uses
     spell = spellbook.understood(f"{words.text.strip()}, wizard {min(9, (level + 1) // 2)}", title, bench.haks, bench.creatures, bench.sounds)
     spell.notes = [note for note in spell.notes if not note.startswith(("STRONG", "Weak", "It lasts"))]
     spell.title = title or re.sub("^Arcane ", f"{theme} " if theme else "Arcane ", titled(spell))
-    works = not (spell.damage or spell.heal or spell.cures or spell.summons or spell.teleports or spell.harms) and spell.does and uses in (None, 0) and spell.who != "enemies" and not re.search(r"\b(?:for|lasts?) \w+ (?:round|minute|turn|hour)", sentence.lower())
+    weak = all(DOES[key].weak or not DOES[key].harms for key, *_ in spell.does)
+    theirs = None if spell.summons else game_spell(words.text, bench)
+    works = theirs is None and not (spell.damage or spell.heal or spell.cures or spell.summons or spell.teleports or not weak) and spell.does and uses in (None, 0) and (spell.who != "enemies" or spell.harms) and not re.search(r"\b(?:for|lasts?) \w+ (?:round|minute|turn|hour)", sentence.lower())
     old = next((dict(zip(bench.tables("feat").columns, row)) for n, row in enumerate(bench.tables("feat").rows) if n >= first and str(row[0] or "").lower() == label(spell.title).lower()), {})
-    code, category, target = short_code(spell.title, 11), None, None
+    code, category, target = code_for(bench, spell.title), None, None
     cells = {c: None for c in bench.tables("feat").columns} | {"LABEL": label(spell.title)}  # the row is kept now, filled below
     if works:
         uses, spell.way, spell.who = 0, "self", "self"
         says = f"{' and '.join(spellbook.says(spell, one) for one in spell.does)}, all the time".replace("it moves", "one moves")
         effects = [spellbook.effect_code(spell, one) for one in spell.does]
+    elif theirs is not None:  # one of the game's spells as a power: a row of its own that runs the game's script
+        uses, spells = 1 if uses in (None, 0) else uses, bench.change("spells")
+        new, about = bench.cells("spells", theirs), palette.text_of(int(bench.cells("spells", theirs)["Name"])).strip()
+        at = spells.column("Label")
+        row = next((n for n, r in enumerate(spells.rows) if n >= 840 and str(r[at] or "") == label(spell.title)), None)
+        row = hakbox.new_row(spells) if row is None else row
+        category, target, effects = new["Category"], "1" if new.get("Range") == "P" else "0", []
+        says = f"works like the spell {about}."
+        spell.does, spell.damage, spell.heal, spell.unused = [], [], None, []
+        spell.notes = [note for note in spell.notes if "wasn't said" not in note]
+        spell.power, spell.level = {"I": "mind", "E": "mind", "N": "negative"}.get(new.get("School"), "magic"), int(new.get("Innate") or 1)
     else:
         uses = 1 if uses in (None, 0) else uses
         if "resistance" not in sentence.lower():
@@ -173,12 +142,19 @@ def feat(bench, title, sentence, level=1, uses=None, of=None, needs=None, everyo
     n = bench.put("feat", "LABEL", label(spell.title), cells, first)
     kinds = "Class" if of else "General"
     use = "Always at work." if works else f"Selected. {f'{uses} time{chr(115) * (uses != 1)} per day.' if uses > 0 else 'As often as wanted.'}"
-    asks = f"Prerequisite: {asked_words(needs, bench.haks) or (f'{of[1]} level {level}' if of else 'None')}"
+    step = [] if better is None else [palette.text_of(int(bench.cells("feat", better)["FEAT"]))]  # the step before it, which asked for all the rest
+    asks = f"Prerequisite: {', '.join([*step, *filter(None, [asked_words({k: v for k, v in (needs or {}).items() if not step or not k.startswith('PREREQ')}, bench.haks)])]) or (f'{of[1]} level {level}' if of else 'None')}"
     hard = "" if works or not spell.harms or spell.save in ("", "none") else f" The save is against 10 + half of the {'levels of ' + of[1] if of else 'levels'} + the charisma modifier."
     text = f"Type of Feat: {kinds}\n{asks}\nSpecifics: {says[:1].upper() + says[1:]}{'.' if works else ''}{hard}\nUse: {use}"
     cells |= {"LABEL": label(spell.title), "FEAT": bench.text(spell.title, old.get("FEAT")), "DESCRIPTION": bench.text(text, old.get("DESCRIPTION")), "ICON": f"ife_{code}", "GAINMULTIPLE": "0", "EFFECTSSTACK": "0", "ALLCLASSESCANUSE": str(int(everyone)),
               "CATEGORY": category, "MAXCR": "1" if category else None, "CRValue": "0.5" if of else "1", "USESPERDAY": str(uses) if uses else None, "TARGETSELF": target, "Constant": f"FEAT_{label(spell.title).upper()}", "TOOLSCATEGORIES": "6" if of else "1",
               "HostileFeat": "1" if not works and spell.harms else None if works else "0", "PreReqEpic": "0", "ReqAction": "1", **(needs or {})}
+    if under is not None:
+        cells["MASTERFEAT"] = str(under)
+    if better is not None:
+        cells["PREREQFEAT1"] = str(better)
+        rows = bench.tables("feat")
+        rows.rows[better][rows.column("SUCCESSOR")] = str(n)
     if not works:
         cells["SPELLID"] = str(row)
         new |= {"Name": cells["FEAT"], "SpellDesc": cells["DESCRIPTION"], "Label": label(spell.title), "IconResRef": f"ife_{code}", "FeatID": str(n), "UserType": "3", "ConjTime": "0", "ConjSoundVFX": None, "ConjSoundMale": None, "ConjSoundFemale": None, "VS": None,
@@ -186,7 +162,7 @@ def feat(bench, title, sentence, level=1, uses=None, of=None, needs=None, everyo
         spells.rows[row] = [new.get(c) for c in spells.columns]
         bench.fx.changed.add("spells.2da")
     else:
-        remembered(bench, n, spell.title, effects)
+        remembered(bench, n, spell.title, effects, better)
     bench.tables("feat").rows[n] = [None if cells.get(c) is None else str(cells[c]) for c in bench.tables("feat").columns]
     color = spell.color or spellfx.light("#" + spellfx.POWERS[spell.power].color)
     bench.files[f"ife_{code}.tga"] = modelbox.tga(spellfx.icon(spellbook.sign_of(spell), color))
@@ -194,80 +170,29 @@ def feat(bench, title, sentence, level=1, uses=None, of=None, needs=None, everyo
     return Power(spell.title, n, level, uses, says, worth), spell
 
 
-def remembered(bench, n, title, effects):
-    """Puts what a feat gives all the time into the script that gives it. The lines of the others stay"""
-    before = bench.scripts.get(PASSIVE) or bench.own.get(f"{PASSIVE}.nss", b"").decode("cp1252", "replace")
-    lines = {int(hit[1]): hit[0] for hit in re.finditer(r"(?m)^    Give\((\d+), .*$", before)}
-    whole = effects[0]
-    for one in effects[1:]:
-        whole = f"EffectLinkEffects({whole}, {one})"
-    lines[n] = f"    Give({n}, {whole});  // {title}"
-    bench.scripts[PASSIVE] = PASSIVES.format(lines="\n".join(lines[k] for k in sorted(lines)))
+def game_spell(text, bench):
+    """The row of a spell of the game, if the words are its name and nothing else: "darkness", "can cast Haste" """
+    name = re.sub(r"^\W*(?:(?:they|it|he|she|one|can|may|casts?|uses?|the|spell)\s+)*|\W+$", "", text.lower())
+    n = spellbook.names_of_spells(bench.haks).get(re.sub(r"\s+", " ", name))
+    return n if n is not None and n < 840 and bench.cells("spells", n).get("ImpactScript") else None
 
 
-SPAWN = "rule_on_spawn"  # the same for creatures, in place of the script that every new one has
-USUAL_SPAWN = "nw_c2_default9"
-
-
-def woken(fields, own, title):
-    """A creature gets what its own feats do all the time as soon as it is there -> what to say or "" """
-    have, given = {int(f["Feat"]) for f in fields.get("FeatList", [])}, re.findall(r"(?m)^    Give\((\d+), ", own.get(f"{PASSIVE}.nss", b"").decode("cp1252", "replace"))
-    now = str(fields.get("ScriptSpawn") or "").lower()
-    if not have & set(map(int, given)) or now == SPAWN or f"{SPAWN}.ncs" not in own:
-        return ""
-    if now not in ("", USUAL_SPAWN):
-        return f"{title} has an OnSpawn of its own ({now}): let it call ExecuteScript(\"{PASSIVE}\", OBJECT_SELF), or the feats that work all the time do nothing for it"
-    fields["ScriptSpawn"] = gff.ResRef(SPAWN)
-    return ""
-
-
-PASSIVES = '''// What own feats do all the time. make_rule writes this script: the game's tables have no words for it.
-// It runs for a player who enters, gains a level, rests or comes back to life, and for a creature whose OnSpawn is rule_on_spawn.
-
-void Give(int nFeat, effect eWhat)
-{{
-    string sTag = "RULE_" + IntToString(nFeat);
-    effect eOld = GetFirstEffect(OBJECT_SELF);
-    while (GetIsEffectValid(eOld))
-    {{
-        if (GetEffectTag(eOld) == sTag)
-            RemoveEffect(OBJECT_SELF, eOld);
-        eOld = GetNextEffect(OBJECT_SELF);
-    }}
-    if (GetHasFeat(nFeat))
-        ApplyEffectToObject(DURATION_TYPE_PERMANENT, TagEffect(SupernaturalEffect(eWhat), sTag), OBJECT_SELF);
-}}
-
-void main()
-{{
-{lines}
-}}
-'''
-
-
-def event_scripts(info):
-    """What the events of the module have to call -> ({script: text}, {field of module.ifo: script}). info: the fields of module.ifo. What was called before still is"""
-    out, fields = {}, {}
-    for name, (field, who, only) in EVENTS.items():
-        before = str(info.get(field) or "").lower()
-        if before == name:
-            continue
-        lines = [f'    ExecuteScript("{before}", OBJECT_SELF);  // as before'] if before else []
-        deep = "    "
-        if only:
-            lines.append(f"    if ({only})")
-            deep = "        "
-        lines.append(f'{deep}DelayCommand(1.0, ExecuteScript("{PASSIVE}", {who}));')
-        out[name] = f"// {field[4:]}: own feats that work all the time, see {PASSIVE}. make_rule wrote it.\nvoid main()\n{{\n" + "\n".join(lines) + "\n}\n"
-        fields[field] = name
-    out[SPAWN] = f"// OnSpawn of creatures: as usual, and then own feats that work all the time, see {PASSIVE}. make_rule wrote it.\nvoid main()\n{{\n    ExecuteScript(\"{USUAL_SPAWN}\", OBJECT_SELF);\n    DelayCommand(1.0, ExecuteScript(\"{PASSIVE}\", OBJECT_SELF));\n}}\n"
-    return out, fields
+def stature(bench, title, factor):
+    """A feat that lets who has it be drawn larger or smaller -> Power"""
+    n, name = None, f"{title} Stature"
+    old = next((dict(zip(bench.tables("feat").columns, row)) for row in bench.tables("feat").rows[1116:] if str(row[0] or "") == label(name)), {})
+    says = f"is {abs(factor - 1) * 100:.0f}% {'larger' if factor > 1 else 'smaller'} than others with such a body"
+    cells = {"LABEL": label(name), "FEAT": bench.text(name, old.get("FEAT")), "DESCRIPTION": bench.text(f"Type of Feat: Racial\nPrerequisite: None\nSpecifics: One of this people {says}.\nUse: Always at work.", old.get("DESCRIPTION")), "ICON": "ife_tough", "GAINMULTIPLE": "0", "EFFECTSSTACK": "0",
+             "ALLCLASSESCANUSE": "0", "CRValue": "0", "Constant": f"FEAT_{label(name).upper()}", "TOOLSCATEGORIES": "6", "HostileFeat": "0", "PreReqEpic": "0", "ReqAction": "1"}
+    n = bench.put("feat", "LABEL", label(name), cells, 1116)
+    remembered(bench, n, name, [], scale=factor)
+    return Power(name, n, 1, 0, says, 0.0)
 
 
 # ---- what is needed --------------------------------------------------------------------------------------------------------------
 def needs_in(words, haks=()):
     """Takes "needs strength 15, Power Attack and 5 ranks in Hide" -> {"ability": {}, "feats": [], "skills": [], "attack": 0, "spells": (level, arcane), "races": [], "classes": []}"""
-    out = {"ability": {}, "feats": [], "skills": [], "attack": 0, "spells": None, "races": [], "classes": []}
+    out = {"ability": {}, "feats": [], "skills": [], "attack": 0, "spells": None, "races": [], "classes": [], "level": 0, "from": 0}
     hit = re.search(r"[,;.]?\s*\b(?:(?:which |that |it |one )?(?:needs?|requires?|requiring|prerequisites?:?|only with|after)\b)(.*?)(?=[;.]|$|,?\s*(?:(?:and|it|he|she|they|gets?|gains?)\s+)*(?:at|from|on) (?:the )?(?:level \d|\d+(?:st|nd|rd|th) level))", words.text)
     if not hit:
         return out
@@ -289,8 +214,11 @@ def needs_in(words, haks=()):
         if row.get("PlayerRace") == "1" and part.take(rf"(?:an? )?{re.escape(row['Label'].lower())}(?:es|s)?|(?:an? )?{re.escape((palette.text_of(int(row['Name'])) if str(row.get('Name')).isdigit() else row['Label']).lower())}s?"):
             out["races"].append((n, row["Label"]))
     for n, row in enumerate(rules.rows("classes")):
-        if row.get("PlayerClass") == "1" and row.get("Name") and part.take(rf"(?:an? )?{re.escape(rules.name(n).lower())}s?(?: levels?)?"):
+        if row.get("PlayerClass") == "1" and row.get("Name") and (found := part.take(rf"(?:(?:an? )?{re.escape(rules.name(n).lower())}s?(?:(?: of)?(?: level)? (\d+))?|(?:(\d+) )?levels? of {re.escape(rules.name(n).lower())})(?: levels?)?")):
             out["classes"].append((n, rules.name(n)))
+            out["level"] = int(found[1] or found[2] or 0)
+    if found := part.take(r"(?:character )?(?:level|lvl) (\d+)|(\d+)(?:st|nd|rd|th) level|epic(?: levels?)?"):
+        out["from"] = int(found[1] or found[2] or 21)
     words.text = words.text[:hit.start()] + " , " + part.text + words.text[hit.end():]
     return out
 
@@ -304,6 +232,10 @@ def feat_cells(needs):
         out["MINATTACKBONUS"] = str(needs["attack"])
     if needs["spells"]:
         out["MINSPELLLVL"] = str(needs["spells"][0])
+    if needs["level"] and len(needs["classes"]) == 1:
+        out |= {"MinLevel": str(needs["level"]), "MinLevelClass": str(needs["classes"][0][0])}
+    if needs["from"] > 20:
+        out["PreReqEpic"] = "1"
     return out
 
 
@@ -314,7 +246,7 @@ def asked_words(cells, haks=()):
     say += [f"{word.title()} {cells[key]}" for word, column in ABILITIES.items() if (key := f"MIN{column.upper()}") in cells]
     say += [rules.feat(int(cells[key])) for key in ("PREREQFEAT1", "PREREQFEAT2") if key in cells]
     say += [f"{rules.skill(int(cells[a]))} {cells[b]}" for a, b in (("REQSKILL", "ReqSkillMinRanks"), ("REQSKILL2", "ReqSkillMinRanks2")) if a in cells]
-    return ", ".join(say + ([f"base attack bonus {cells['MINATTACKBONUS']}"] if "MINATTACKBONUS" in cells else []) + ([f"spells of level {cells['MINSPELLLVL']}"] if "MINSPELLLVL" in cells else []))
+    return ", ".join(say + ([f"base attack bonus {cells['MINATTACKBONUS']}"] if "MINATTACKBONUS" in cells else []) + ([f"spells of level {cells['MINSPELLLVL']}"] if "MINSPELLLVL" in cells else []) + ([f"{rules.name(int(cells['MinLevelClass']))} level {cells['MinLevel']}"] if "MinLevelClass" in cells else []) + ["level 21"] * ("PreReqEpic" in cells))
 
 
 def named(text, kind):
@@ -392,7 +324,7 @@ def aligned(words):
     return None
 
 
-def understood(text, title="", haks=()):
+def understood(text, title="", haks=(), creatures=()):
     """-> Calling"""
     first, rest = named(text, "class")
     title, rules = capital(title or first), Rules(haks)
@@ -437,7 +369,7 @@ def understood(text, title="", haks=()):
         one.die = int(hit[1])
     if hit := words.take(r"(high|full|good|best|strong|medium|middle|average|low|weak|poor|bad) (?:base )?attack(?: bonus)?"):
         one.attack = "high" if hit[1] in ("high", "full", "good", "best", "strong") else "middle" if hit[1] in ("medium", "middle", "average") else "low"
-    if hit := words.take(r"(?:good|strong|high|best)?\s*((?:(?:fortitude|reflex(?:es)?|will|all)(?:\s*(?:,|and|&)\s*)?)+) sav(?:es?|ing throws?)(?: (?:good|strong|high))?"):
+    if hit := words.take(r"(?<![+-]\d )(?:good|strong|high|best)?\s*((?:(?:fortitude|reflex(?:es)?|will|all)(?:\s*(?:,|and|&)\s*)?)+) sav(?:es?|ing throws?)(?: (?:good|strong|high))?"):
         one.saves = tuple(k in hit[1] or "all" in hit[1] for k in ("fort", "reflex", "will"))
     if hit := words.take(r"(\d+) skill ?points?(?: (?:per|a|each) level)?"):
         one.points = int(hit[1])
@@ -472,6 +404,8 @@ def understood(text, title="", haks=()):
         power = spellbook.power_in(f"{hit[1]} {hit[2] or ''}") or spellbook.power_in(title.lower()) or "magic"
         one.powers += powers_of(power, bool(rules.about(one.donor).get("SpellGainTable") if one.casts is None else one.casts >= 0))
         one.bonus = 4 if one.bonus is None and rules.about(one.donor)["Label"] == "Fighter" else one.bonus
+    said, words.text = gifts_in(words.text, haks, creatures)
+    one.powers += [(1, None, "", sentence) for sentence in said]
     one.unused += [w for w in dict.fromkeys(re.findall(r"[a-z][a-z'-]+", words.text)) if w not in spellbook.IDLE | {"level", "class", "good", "special", "never", "must"}]
     if not one.powers and not one.own_spells and one.casts is None:
         power = spellbook.power_in(title.lower())
@@ -482,6 +416,23 @@ def understood(text, title="", haks=()):
         else:
             one.notes.append(f"It has no powers of its own yet: say \"with lightning powers\", or \"at level 5 a cone of fire, 5d6 fire damage, twice a day\"")
     return one
+
+
+def gifts_in(text, haks=(), creatures=(), bench=None):
+    """What is given in words among others -> ([a sentence for each: "+2 armor", "once a day a cone of fire, 4d6 fire damage"], what is left)"""
+    out, left = [], []
+    for part in re.split(r"[;.]|,(?! (?:\d+d\d+|\d+ (?:fire|cold|points)|reflex|will|fort\w*|no save|only enemies|for |lasts?|(?:once|twice|\d+ times|\d+/day|at will)(?: (?:a|per|each) day)?\s*(?:[,;.]|$)))| and (?=(?:can|once|twice|\d+ times|immune|always|resists?|[+-]\d|regenerates?|an? |has|is)\b)", text):
+        inside = re.sub(r"^\s*(?:(?:and|who|that|which|they|he|she|are|is|have|has|with|can|it|but|also|always|gets?|gains?)\s+)+", "", part).strip(" ,")
+        if not re.search(r"[a-z]{3,}", inside):
+            continue
+        spell = spellbook.understood(inside, haks=haks, creatures=creatures)
+        if bench and uses_in(alone := Words(inside)) is not None and game_spell(alone.text, bench) is not None:
+            out.append(inside)
+        elif spell.does or spell.heal or spell.damage and re.search(r"\d", inside) and not any("wasn't said" in note for note in spell.notes) or spell.cures or spell.teleports or spell.summons:
+            out.append(inside)
+        else:
+            left.append(part)
+    return out, " , ".join(left)
 
 
 def powers_of(power, casts):
@@ -509,7 +460,7 @@ def level_plan(bench, one, table, saves, powers, bonus):
 
 def the_class(bench, text, title=""):
     """Makes a class -> spellbook.Made"""
-    one, rules = understood(text, title, bench.haks), Rules(bench.haks)
+    one, rules = understood(text, title, bench.haks, bench.creatures), Rules(bench.haks)
     classes = bench.change("classes")
     base = bench.cells("classes", one.donor)
     names = {(palette.text_of(int(r[2])) if str(r[2] or "").isdigit() else str(r[0] or "")).lower(): n for n, r in enumerate(classes.rows) if r[0]}
@@ -533,11 +484,18 @@ def the_class(bench, text, title=""):
             if one.donor != number and second in rules.granted(one.donor) and not one.prestige:
                 powers.pop()
         else:
+            if not more[0] and (n := game_spell(strip_uses(more[1]), bench)) is not None:
+                more[0] = f"{theme or one.title} {palette.text_of(int(bench.cells('spells', n)['Name'])).strip()}"
+            if not more[0]:
+                spell = spellbook.understood(more[1], haks=bench.haks, creatures=bench.creatures)
+                fits = re.sub("^Arcane", theme or one.title, spellbook.titled(spell))
+                more[0] = fits if fits not in [p.title for p in powers] and not (spell.does and DOES[spell.does[0][0]].gift and spell.damage == []) else name_for(spell, theme or one.title, [p.title for p in powers])
             power, spell = feat(bench, more[0], more[1], level, second, (number, one.title), theme=theme)
             if power.title in [p.title for p in powers]:
                 raise ValueError(f"Two powers would be called {power.title}: give them names, such as \"at level 5 Big Wave: a wave of fire ...\". Nothing was made.")
             powers.append(power)
             one.unused += spell.unused
+    powers.sort(key=lambda p: p.level)
     looks = [(look[0], look[1]) for look in dict.fromkeys(bench.fx.shown) if look[1] and look[0] != "ends"][:8]
     # its tables
     attack = ATTACK.get(one.attack) or base["AttackBonusTable"]
@@ -635,18 +593,12 @@ def the_class(bench, text, title=""):
     bench.files[f"ir_{code}.tga"] = modelbox.tga(spellfx.icon(sign, spellfx.light("#" + spellfx.POWERS[power or "magic"].color)))
     plan = level_plan(bench, one, attack, saves, powers, {n for n, row in enumerate(own_choice[:one.most or 40], 1) if str(row[0]) == "1"})
     says = [f"  {p.title} (level {p.level}{f', {p.uses}/day' if p.uses > 0 else ', at will' if p.uses < 0 else ''}): {p.says}" for p in powers if p.fresh]
-    notes = [*one.notes, balanced(one, base, cells, rules, powers, own_choice, choice.rows)]
+    notes = [*one.notes, *filter(None, [how_it_went(powers)]), balanced(one, base, cells, rules, powers, own_choice, choice.rows)]
     said = [f"{'Made' if fresh else 'Changed'} the {'prestige ' if one.prestige else ''}class {one.title}: row {number} of classes.2da, begun as {rules.name(one.donor)}.", about, "Level by level:", *plan, *(["Its powers:"] if says else []), *says,
             *(f"- {note}" for note in notes), *([f"- Not used: {', '.join(dict.fromkeys(one.unused))}. Say them another way if they matter"] if one.unused else [])]
     facts = [["Hit die", f"d{cells['HitDie']}"], ["Attack at 20", f"+{bench.tables(attack.lower()).rows[19][0]}"], ["Skill points", cells["SkillPointBase"]], ["Powers", str(len(powers))]] + ([["Begun as", rules.name(one.donor)]])
     person = f"a human {rules.name(one.donor).lower()}"
     return spellbook.Made(one.title, number, bench.files | bench.fx.written(), bench.scripts, looks, facts, "\n".join(plan), "\n".join(said), first, "class"), person
-
-
-def table_of(columns, rows):
-    made = hakbox.Table(b"2DA V2.0\r\n\r\n   " + " ".join(columns).encode() + b"\r\n0 " + b" ".join([b"****"] * len(columns)) + b"\r\n")
-    made.rows = [[None if v is None else str(v) for v in row] for row in rows]
-    return made.data()
 
 
 def forbidden(one, base):
@@ -692,31 +644,102 @@ def balanced(one, base, cells, rules, powers, own_choice, choice):
     return f"Compared with the game's {rules.name(one.donor)} over 20 levels: {how}" + (f" ({', '.join(parts)})" if parts else "")
 
 
+def steps_of(sentence):
+    """A feat in several steps -> the sentence of each: "+1/+2/+3 armor", "2d6/4d6/6d6 fire damage", "2d6 fire damage, in 3 steps" """
+    row = r"[+-]?\d+(?:d\d+)?(?:\s?/\s?[+-]?\d+(?:d\d+)?)+(?!\s*(?:a )?day)"
+    told = re.search(r"[,;]?\s*(?:with|in|has|of)?\s*(\d+|two|three|four|five) (?:steps?|ranks?|stages?|tiers?|levels?)(?! of)\b", sentence, re.I)
+    rows = [[n.strip() for n in hit[0].split("/")] for hit in re.finditer(row, sentence) if not re.search(r"reduction (?:of )?$", sentence[:hit.start()]) and hit[0] != "1/2"]
+    many = max(map(len, rows), default=0) or (TIMES.get(told[1].lower()) or int(told[1]) if told else 1)
+    if many > 10:
+        raise ValueError("A feat has at most 10 steps. Nothing was made.")
+    if told and many > 1:
+        sentence = sentence[:told.start()] + sentence[told.end():]
+    if rows:
+        return [re.sub(row, lambda hit: hit[0] if re.search(r"reduction (?:of )?$", sentence[:hit.start()]) else (parts := [n.strip() for n in hit[0].split("/")])[min(k, len(parts) - 1)], sentence) for k in range(many)]
+    # without a row of numbers each step is as much more as the first
+    more = lambda k: re.sub(r"([+-])(\d+)|(\d+)(?=d\d)", lambda hit: f"{hit[1] or ''}{int(hit[2] or hit[3]) * (k + 1)}", sentence)
+    return [more(k) for k in range(many)]
+
+
 def the_feat(bench, text, title=""):
-    """A feat that people choose -> spellbook.Made"""
+    """A feat that people choose, or that a race or class of the game gets; in steps or as a choice, if that is said -> spellbook.Made"""
     first, rest = named(text, "feat")
-    title, words = capital(title or first), Words(re.sub(r"(?i)^\s*(?:an? )?(?:new |own )*feat(?: that| which|:)?\s*", "", rest))
+    title, words, rules, notes = capital(title or first), Words(re.sub(r"(?i)^\s*(?:an? )?(?:new |own )*feat(?: that| which|:)?\s*", "", rest)), Rules(bench.haks), []
     if title and (n := feats_by_name(bench.haks).get(title.lower())) is not None and n < 1116:
         raise ValueError(f"The game has a feat {title} already (row {n}). Give yours another name. Nothing was made.")
-    needs, rules = needs_in(words, bench.haks), Rules(bench.haks)
-    classes = []
-    for n, row in enumerate(rules.rows("classes")):
-        if row.get("PlayerClass") == "1" and row.get("Name") and words.take(rf"(?:only )?for (?:an? |the )?{re.escape(rules.name(n).lower())}s?(?: only)?"):
-            classes.append(n)
-    classes += [n for n, _ in needs["classes"]]
-    count = len(bench.tables("feat").rows)
-    power, spell = feat(bench, title, words.text.strip(" ,"), 5, None, None, feat_cells(needs), everyone=not classes)
-    for n in classes:
+    # who has it without choosing it
+    classes = {rules.name(n).lower(): n for n, row in enumerate(rules.rows("classes")) if row.get("PlayerClass") == "1" and row.get("Name")}
+    races = {name: n for n, row in enumerate(rules.rows("racialtypes")) if row.get("PlayerRace") == "1" and str(row.get("Name")).isdigit()
+             for name in (palette.text_of(int(row["Name"])).lower(), palette.text_of(int(row["NamePlural"] or 0)).lower() if str(row.get("NamePlural")).isdigit() else "") if name}
+    either = lambda names: "|".join(sorted(map(re.escape, names), key=len, reverse=True)) or "-"
+    gets = r"(?:gets?|gains?|learns?|receives?|have|has) (?:it|this)(?: for free| by itself)?"
+    given = {}  # row of the class: level
+    for hit in words.every(rf"(?:every |each |all |an? )?({either(classes)})s? {gets}(?: (?:at|from|on) (?:the )?(?:level (\d+)|(\d+)(?:st|nd|rd|th) level))?"):
+        given[classes[hit[1]]] = int(hit[2] or hit[3] or 1)
+    born = [races[hit[1]] for hit in words.every(rf"(?:every |each |all |an? )?({either(races)})s? {gets}(?: from birth| at (?:the )?(?:level 1|first level))?")]
+    needs, only = needs_in(words, bench.haks), []
+    for hit in words.every(rf"(?:only )?for (?:an? |the )?((?:{either(classes)})s?(?:\s*(?:,|and|or)\s*(?:{either(classes)})s?)*)(?: only)?"):
+        only += [n for name, n in classes.items() if re.search(rf"\b{re.escape(name)}s?\b", hit[1])]
+    if hit := words.take(r"(?:from|at) (?:character )?level (\d+)(?: on)?"):
+        needs["from"] = int(hit[1])
+    only += [n for n, _ in needs["classes"]]
+    if needs["races"]:
+        notes.append(f"The game can't ask for a race before one chooses a feat. Say \"every {needs['races'][0][1].lower()} has it\" instead, and they have it from the start")
+    if 0 < needs["from"] <= 20:
+        notes.append(f"The game can't ask for level {needs['from']} of a character, only for the level of one class, an attack bonus or ranks of a skill: \"needs fighter {needs['from']}\"")
+    # a choice, and steps
+    options = [""]
+    if hit := words.take(r"(?:with )?(?:a |the |your |one's |their )?(?:own )?(?:choice|choose|chosen|choosing) (?:of |between |from |among )?((?:[a-z ]+?)(?:\s*(?:,|\bor\b|\band\b)\s*(?:or |and )?(?!(?:once|twice|thrice|one|two|three|four|five|at|an?|per|with|for|only|needs?|every|in|reflex|will|fort\w*|it)\b)[a-z]+)+)"):
+        options = [one for one in re.split(r"\s*(?:,|\bor\b|\band\b)\s*", hit[1]) if one]
+        words.text = words.text[:hit.start()] + " {of} " + words.text[hit.start() + 1:]
+    count, sentence = len(bench.tables("feat").rows), re.sub(r"\s+,", ",", words.text).strip(" ,")
+    cells, powers, spells, master = feat_cells(needs), [], [], None
+    whole = title or capital(spellbook.titled(spellbook.understood(sentence.replace("{of}", options[0]), haks=bench.haks, creatures=bench.creatures, sounds=bench.sounds)))
+    if len(options) > 1:
+        color = spellfx.light("#" + spellfx.POWERS[spellbook.power_in(sentence) or "magic"].color)
+        code = short_code(whole, 11)
+        bench.files[f"ifm_{code}.tga"] = modelbox.tga(spellfx.icon("spiral", color))
+        table = bench.tables("masterfeats")
+        old = next((dict(zip(table.columns, row)) for row in table.rows if str(row[0] or "") == label(whole)), {})
+        master = bench.put("masterfeats", "LABEL", label(whole), {"LABEL": label(whole), "STRREF": bench.text(whole, old.get("STRREF")), "DESCRIPTION": bench.text(f"One chooses between {', '.join(options[:-1])} and {options[-1]}. Each of them is a feat of its own.", old.get("DESCRIPTION")),
+                                                                  "ICON": f"ifm_{code}"})
+    for option in options:
+        # "a cone of {of}, 4d6 damage": the kind of damage comes from the choice, too
+        lower, spoken = None, re.sub(r"(?<=\d) (?:points? of )?damage", f" {option} damage", sentence.replace("{of}", option)) if option else sentence
+        for k, step in enumerate(steps_of(spoken)):
+            name = f"{whole}{f' ({option})' if option else ''}{ROMAN[k]}"
+            power, spell = feat(bench, name, step, 5, None, None, {**cells, **({"PREREQFEAT2": cells["PREREQFEAT1"]} if lower is not None and "PREREQFEAT1" in cells else {})}, everyone=not only and not given and not born, under=master, better=lower)
+            lower = power.row
+            powers.append(power)
+            spells.append(spell)
+    for n in dict.fromkeys([*only, *given]):
         name = rules.about(n)["FeatsTable"].lower()
         table = bench.change(name)
         at = table.column("FeatIndex")
-        if not any(row[at] == str(power.row) for row in table.rows):
-            table.rows.append([{"FeatLabel": label(power.title), "FeatIndex": str(power.row), "List": "0", "GrantedOnLevel": "-1", "OnMenu": "1" if power.uses else "0"}.get(c) for c in table.columns])
-    said = [f"{'Made' if power.row >= count else 'Changed'} the feat {power.title}: row {power.row} of feat.2da, for {'all classes' if not classes else ' and '.join(rules.name(n) for n in classes)}, chosen when one gains a level.",
-            palette.text_of(int(bench.cells("feat", power.row)["DESCRIPTION"])), *(f"- {note}" for note in spell.notes if not note.startswith("For ")), *([f"- Not used: {', '.join(spell.unused)}. Say them another way if they matter"] if spell.unused else [])]
+        for k, power in enumerate(powers):
+            table.rows[:] = [row for row in table.rows if row[at] != str(power.row)]
+            table.rows.append([{"FeatLabel": label(power.title), "FeatIndex": str(power.row), "List": "3" if n in given and k == 0 else "0", "GrantedOnLevel": str(given[n]) if n in given and k == 0 else "-1", "OnMenu": "1" if power.uses else "0"}.get(c) for c in table.columns])
+    for n in born:
+        table = bench.change(rules.rows("racialtypes")[n]["FeatsTable"].lower())
+        if not any(row[1] == str(powers[0].row) for row in table.rows):
+            table.rows.append([label(powers[0].title), str(powers[0].row)])
+    who = [f"{many_of(rules.name(n))} get it at level {level}" for n, level in given.items()] + [f"{palette.text_of(int(rules.rows('racialtypes')[n]['NamePlural'] or 0))} have it from the start" for n in born]
+    who = "; ".join(who) or f"for {'all classes' if not only else ' and '.join(rules.name(n) for n in dict.fromkeys(only))}, chosen when one gains a level"
+    unused = list(dict.fromkeys(w for spell in spells for w in spell.unused if w not in ("choice", "steps")))
+    said = [f"{'Made' if powers[0].row >= count else 'Changed'} the feat {whole}: row{'s' * (len(powers) > 1)} {', '.join(str(p.row) for p in powers)} of feat.2da, {who}."]
+    said += [f"{f'{p.title}: ' if len(powers) > 1 else ''}{palette.text_of(int(bench.cells('feat', p.row)['DESCRIPTION']))}" for p in powers]
+    said += [f"- {note}" for note in dict.fromkeys([*notes, *(note for note in spells[0].notes if not note.startswith("For "))])] + ([f"- {how_it_went(powers)}"] if how_it_went(powers) else []) + ([f"- Not used: {', '.join(unused)}. Say them another way if they matter"] if unused else [])
     looks = [look for look in dict.fromkeys(bench.fx.shown) if look[1] and look[0] != "ends"]
-    facts = [["Use", "all the time" if not power.uses else "at will" if power.uses < 0 else f"{power.uses} a day"], ["Needs", asked_words(feat_cells(needs), bench.haks) or "nothing"]]
-    return spellbook.Made(power.title, power.row, bench.files | bench.fx.written(), bench.scripts, looks, facts, power.says, "\n".join(said), power, "feat"), "a human fighter"
+    power = powers[0]
+    facts = [["Use", "all the time" if not power.uses else "at will" if power.uses < 0 else f"{power.uses} a day"], ["Needs", asked_words(cells, bench.haks) or "nothing"]] + ([["Choice", ", ".join(options)]] if len(options) > 1 else [])
+    return spellbook.Made(whole, power.row, bench.files | bench.fx.written(), bench.scripts, looks, facts, power.says, "\n".join(said), power, "feat"), "a human fighter"
+
+
+def how_it_went(powers):
+    """Which way the gifts work, since the game's tables have no words for them"""
+    always, like = [p.title for p in powers if p.fresh and not p.uses], [p.title for p in powers if p.fresh and p.uses and p.says.startswith("works like the spell")]
+    used = [p.title for p in powers if p.fresh and p.uses and p.title not in like]
+    return "; ".join([f"{', '.join(always)}: a feat, and the script {PASSIVE} gives what it does"] * bool(always) + [f"{', '.join(used)}: a feat with a script of its own"] * bool(used) + [f"{', '.join(like)}: a feat that runs the game's own spell"] * bool(like))
 
 
 def begins(text, words):

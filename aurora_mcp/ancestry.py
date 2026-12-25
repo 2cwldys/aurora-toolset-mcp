@@ -1,5 +1,6 @@
 """Own races from a sentence: "a race of frost dwarves, +2 constitution, -2 charisma, resistant to cold, bluish skin". A race begins as the one of the game that it is most like, which lends it
-the body, the voices and the faces: a player's body belongs to one of the game's seven. What is its own are the abilities, the feats, the names and the enemies who hate it."""
+the body, the voices and the faces: a player's body belongs to one of the game's seven. What is its own are the abilities, the feats, the names and the enemies who hate it.
+Library "races and classes", on top of the libraries "spells" and "people"."""
 import re
 
 from nwn import gff
@@ -7,15 +8,12 @@ from nwn import gff
 import hakbox
 import palette
 import spellbook
-from callings import ABILITIES, Words, begins, capital, feat, feats_of_the_game, label, many_of, named, one_of, short_code, table_of
+from callings import ABILITIES, TIMES, Words, begins, capital, feat, feats_of_the_game, game_spell, gifts_in, how_it_went, many_of, name_for, named, one_of, stature, strip_uses
 from creatures import born_with
 from levels import Rules
+from rulebench import label, short_code, table_of
+from ruleparts import ADJECTIVE, LIKE, NATURE, SIZES
 
-LIKE = [("Dwarf", r"dwar(?:f|ves|ven)|duergars?"), ("HalfElf", r"half[- ]?el(?:f|ves|ven)"), ("Elf", r"el(?:f|ves|ven)|drows?|fey|fairy|fairies"), ("Gnome", r"gnomes?|gnomish"), ("Halfling", r"halflings?|small folk|hobbits?|kobolds?|goblins?"),
-        ("HalfOrc", r"half[- ]?orcs?|half[- ]?orcish|orcs?|orcish|ogres?|half[- ]?giants?|giants?|trolls?"), ("Human", r"humans?|men|people|folk|tieflings?|aasimars?|genasis?")]
-NATURE = {"strong": ("Str", 2), "mighty": ("Str", 2), "nimble": ("Dex", 2), "agile": ("Dex", 2), "quick": ("Dex", 2), "tough": ("Con", 2), "hardy": ("Con", 2), "clever": ("Int", 2), "smart": ("Int", 2), "wise": ("Wis", 2), "charming": ("Cha", 2), "beautiful": ("Cha", 2),
-          "weak": ("Str", -2), "clumsy": ("Dex", -2), "frail": ("Con", -2), "fragile": ("Con", -2), "stupid": ("Int", -2), "dull": ("Int", -2), "foolish": ("Wis", -2), "naive": ("Wis", -2), "ugly": ("Cha", -2), "gruff": ("Cha", -2)}
-ADJECTIVE = {"Dwarf": ("Dwarven", "dwarf"), "Elf": ("Elven", "elf"), "HalfElf": ("Half-Elven", "half-elf"), "Gnome": ("Gnomish", "gnome"), "Halfling": ("Halfling", "halfling"), "HalfOrc": ("Half-Orcish", "half-orc"), "Human": ("Human", "human")}
 SKIN = r"(?:with |have |has |of |their |its )*(?P<tone>[a-z][a-z -]*?(?:ish)?)[ -](?:skin(?:ned)?|colou?red)"
 
 
@@ -68,19 +66,32 @@ def the_race(bench, text, title=""):
     if hit := words.take(r"(?:(\d+|an?|one|two) )?(?:extra|additional|bonus|more) skill ?points?(?: (?:per|each|every|a) level)?"):
         extra["ExtraSkillPointsPerLevel"] = str({"a": 1, "an": 1, "one": 1, "two": 2, None: 1}.get(hit[1]) or int(hit[1]))
     bare = bool(words.take(rf"without (?:the )?(?:feats|gifts|powers) of (?:the )?(?:{'|'.join(p for _, p in LIKE)})|nothing (?:else )?of (?:the )?(?:{'|'.join(p for _, p in LIKE)})"))
+    if hit := words.take(r"(?:(?:first|starting) )?age(?:d)?(?: of| from)? (\d+)|(?:grown[- ]up|adult) (?:at|with) (\d+)(?: years)?"):
+        extra["AGE"] = hit[1] or hit[2]
+    if hit := words.take(r"(\d+) (?:ability )?points? (?:to buy|for|to spend on) (?:the )?abilities"):
+        extra["AbilitiesPointBuyNumber"] = hit[1]
+    if hit := words.take(r"a feat every (\d+|two|three|four|five)(?:nd|rd|th)? levels?"):
+        extra["NormalFeatEveryNthLevel"] = str(TIMES.get(hit[1]) or int(hit[1]))
+    size = words.take(r"(?:(?:of )?(tiny|small|medium|large|huge) (?:size|stature|bodies)|size:? (tiny|small|medium|large|huge))|(?:are |is )?(small|large)(?= *[,;.])")
+    size = next((g for g in size.groups() if g), "") if size else ""
+    grown = words.take(r"(\d+)\s?% (taller|larger|bigger|smaller|shorter)(?: than \w+)?")
     feats, worth = feats_of_the_game(words, bench.haks), 0.0
     powers = []
-    for part in re.split(r"[,;.]| and (?=(?:can|once|twice|\d+ times|immune|always)\b)", words.text):
-        inside = re.sub(r"^\s*(?:(?:and|who|that|which|they|are|is|have|has|with|can|it|but|also)\s+)+", "", part).strip()
-        if not re.search(r"[a-z]{3,}", inside):
-            continue
+    said, left = gifts_in(words.text, bench.haks, bench.creatures, bench)
+    for part in left.split(","):
+        inside = part.strip()
+        if [w for w in re.findall(r"[a-z]{4,}", inside) if w not in spellbook.IDLE] and not re.fullmatch(rf"(?:{'|'.join(p for _, p in LIKE)}|and|\s)+", inside):
+            notes.append(f"Not used: {inside}. Say it another way if it matters")
+    for inside in said:
         spell = spellbook.understood(inside, haks=bench.haks, creatures=bench.creatures)
-        if not (spell.does or spell.heal or spell.damage and not getattr(spell, "guess", False) or spell.cures or spell.teleports):
-            notes += [f"Not used: {inside}. Say it another way if it matters"] if [w for w in re.findall(r"[a-z]{4,}", inside) if w not in spellbook.IDLE] and not re.fullmatch(rf"(?:{'|'.join(p for _, p in LIKE)}|\s)+", inside) else []
-            continue
-        power, _ = feat(bench, f"{title} {spellbook.titled(spell).split()[-1]}" if len(title) < 20 else "", inside, 1, None)
+        theirs = game_spell(strip_uses(inside), bench)
+        name = name_for(spell, title, [p.title for p in powers]) if theirs is None else f"{title} {palette.text_of(int(bench.cells('spells', theirs)['Name'])).strip()}"
+        power, _ = feat(bench, name, inside, 1, None)
         powers.append(power)
         worth += power.worth
+    if grown:
+        factor = max(0.3, min(3.0, 1 + int(grown[1]) / 100 * (1 if grown[2] in ("taller", "larger", "bigger") else -1)))
+        powers.append(stature(bench, title, factor))
     given = [] if bare else [int(row[1]) for row in bench.tables(base["FeatsTable"].lower()).rows if str(row[1] or "").isdigit()]
     mine = list(dict.fromkeys([*given, *(n for n, _ in feats), *(p.row for p in powers)]))
     code = short_code(title, 6)
@@ -116,6 +127,12 @@ def the_race(bench, text, title=""):
     cells = base | adjust | extra | {"Label": label(title), "Abrev": title[:2], "Name": bench.text(title, old.get("Name")), "ConverName": bench.text(adjective, old.get("ConverName")), "ConverNameLower": bench.text(adjective.lower(), old.get("ConverNameLower")),
                                      "NamePlural": bench.text(plural, old.get("NamePlural")), "Description": bench.text(about, old.get("Description")), "Favored": favored, "FeatsTable": table.upper(),
                                      "Biography": bench.text(f"{plural} rarely tell strangers where they come from.", old.get("Biography")), "PlayerRace": "1", "Constant": f"RACIAL_TYPE_{label(title).upper()}", "FavoredEnemyFeat": str(hated)}
+    if size:  # it stands with the look: so it gets a look of its own, that is as the donor's in all else
+        shape = bench.cells("appearance", int(base["Appearance"]))
+        cells["Appearance"] = str(bench.put("appearance", "LABEL", label(title), shape | {"LABEL": label(title), "STRING_REF": cells["Name"], "SIZECATEGORY": str(SIZES[size])}))
+        notes.append(f"Its size is {size}: that counts for armor class, attack, hiding and which weapons it can hold" + ("" if grown else ". It is drawn as large as before; \"30% larger\" changes that"))
+    if way := how_it_went(powers):
+        notes.append(way)
     races.rows[row] = [cells.get(c) for c in races.columns]
     faces(bench, donor, row)
     total, ours = sum(say.values()), sum(int(base[f"{a}Adjust"] or 0) for a in ABILITIES.values())
@@ -143,6 +160,12 @@ def faces(bench, donor, row, most=8):
         table.rows[n] = [str(row) if k == race else v for k, v in enumerate(one)]
 
 
+def body_of(rules, race):
+    """Which bodies a race has: the letter of its models. Humans and half-elves share them"""
+    number = str(race.get("Appearance") or "")
+    return rules.rows("appearance")[int(number)].get("RACE") if number.isdigit() and int(number) < len(rules.rows("appearance")) else None
+
+
 def own_races(haks=()):
     """{name in small letters: (row, the race of the game whose body it has, its skin)} of races that aren't the game's"""
     rules, out = Rules(haks), {}
@@ -150,7 +173,8 @@ def own_races(haks=()):
         if n >= 30 and row.get("PlayerRace") == "1" and str(row.get("Name")).isdigit():
             about = palette.text_of(int(row["Description"] or 0))
             tone = re.search(r"They have ([\w -]+) skin\.", about)
-            body = next((label_ for label_, _ in LIKE if any(r.get("Label") == label_ and r.get("Appearance") == row.get("Appearance") for r in rules.rows("racialtypes")[:7])), "Human")
+            like = [r for r in rules.rows("racialtypes")[:7] if r.get("Label") in ADJECTIVE and body_of(rules, r) == body_of(rules, row)]
+            body = next((r["Label"] for r in like if r.get("Appearance") == row.get("Appearance")), "Human" if not like or any(r["Label"] == "Human" for r in like) else like[0]["Label"])
             out[palette.text_of(int(row["Name"])).lower()] = n, ADJECTIVE[body][1], tone[1] if tone else ""
     return out
 
@@ -169,6 +193,9 @@ def born(fields, row, haks=()):
     old, new = born_with(int(fields.get("Race", 6)), rules), born_with(row, rules)
     known = [int(f["Feat"]) for f in fields.get("FeatList", [])]
     known = [f for f in known if f not in old or f in new] + [f for f in new if f not in known]
+    look = str(rules.rows("racialtypes")[row].get("Appearance"))
+    if look.isdigit() and int(look) > 6:
+        fields["Appearance_Type"] = gff.Word(int(look))
     fields |= {"Race": gff.Byte(row), "FeatList": gff.List([gff.Struct(1, Feat=gff.Word(f)) for f in known])}
 
 

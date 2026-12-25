@@ -1,7 +1,7 @@
 """How a spell looks and sounds, in its four moments: while it is cast, on its way, where it lands, and what stays. The game has a family of effects for eleven powers (fire, cold, holy ...).
-If one fits it is taken as it is. If another color is wanted, or the game has none for this power, its model is copied in the new color: every flame, spark, lamp and picture of it."""
+If one fits it is taken as it is. If another color is wanted, or the game has none for this power, its model is copied in the new color: every flame, spark, lamp and picture of it.
+Library "spells"."""
 import functools
-import io
 import math
 import re
 import zlib

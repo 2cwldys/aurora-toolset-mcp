@@ -1,4 +1,5 @@
-"""Finished parts of a module as an .erf: an area, somebody or a script by name, with all of the module that belongs to it. The toolset imports such a file by itself: File > Import."""
+"""Finished parts of a module as an .erf: an area, somebody or a script by name, with all of the module that belongs to it. The toolset imports such a file by itself: File > Import.
+Engine."""
 from pathlib import Path
 
 from nwn import erf, gff
