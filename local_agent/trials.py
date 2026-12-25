@@ -10,6 +10,7 @@ import argparse
 import asyncio
 import contextlib
 import datetime
+import functools
 import itertools
 import json
 import math
@@ -33,9 +34,11 @@ import furniture
 import gameplay
 import hakbox
 import newmodule
+import palette
 import plans
 import wardrobe
 from engine import Problem
+from leftovers import Leftovers
 from module_check import load_gff, objects_in, read_module
 
 DATA = ROOT / "aurora_mcp" / "agent_data"
@@ -49,6 +52,12 @@ GOODS = r".*(?:crate|barrel|chest|keg|cask|box|sack|goods)"
 HIDDEN = r"secret|hidden|conceal|stash|smuggl\w*(?:'s|s'|s)? (?:store|hoard|cache)|\bstore\b|storeroom|cache|treasur"
 BRIDE, GROOM, PRIEST = r"bride(?!groom)", r".*(?:groom)", r".*(?:priest|cleric|chaplain|vicar|bishop|father|reverend|parson)"
 SERVES = r"servant|maid|butler|guard|cook|chef|steward|page|attendant|footman|knight|jester|waiter|cupbearer|chamberlain|advis\w+|counsel\w*"
+
+
+@functools.cache
+def games():
+    """The things that the game has. Any other one was made for the user: its blueprint is in a hak, so the module itself doesn't tell"""
+    return {row["resref"].lower() for row in palette.rows("placeable", {})}
 
 
 class Built:
@@ -68,8 +77,8 @@ class Built:
                                     "fields": one, "says": " ".join(line["text"] for line in dialogs.every(dialogs.lines_in(talk))) if talk else ""})
             for one in git.get("Placeable List", []):
                 code = str(one.get("TemplateResRef", "")).lower()
-                self.things.append({"area": area, "code": code, "words": f"{creatures.called(one)} {code} {furniture.ROLE_OF.get(code, '')}".lower(), "at": (float(one["X"]), float(one["Y"])), "own": f"{code}.utp" in self.files})
-            self.things += [{"area": area, "code": "", "words": b["name"].lower(), "at": ((b["tile"][0] + 0.5) * 10, (b["tile"][1] + 0.5) * 10), "own": False} for b in self.plan.standing(area)]
+                self.things.append({"area": area, "code": code, "words": f"{creatures.called(one)} {code} {furniture.ROLE_OF.get(code, '')}".lower(), "at": (float(one["X"]), float(one["Y"])), "own": bool(code) and code not in games()})
+            self.things += [{"area": area, "code": "", "words": b["name"].lower(), "at": ((b["tile"][0] + 0.5) * 10, (b["tile"][1] + 0.5) * 10), "covers": b["covers"], "own": False} for b in self.plan.standing(area)]
         self.doors = [{"area": area, "words": " ".join(str(one.get(key, "")) for key in ("Tag", "LinkedTo", "TemplateResRef")).lower().replace("_", " ") + " " + creatures.called(one).lower(), "fields": one}
                       for area in self.areas for kind in ("Door List", "TriggerList") for one in load_gff(self.files[f"{area}.git"])[0].get(kind, [])]
         self.sounds = [" ".join(str(s["Sound"]) for s in one.get("Sounds", [])).lower() for name, data in self.files.items() if name.endswith(".git") for one in load_gff(data)[0].get("SoundList", [])]
@@ -97,8 +106,14 @@ class Built:
         return [(a["words"], b["words"]) for a, b in itertools.combinations(self.people, 2) if a["area"] == b["area"] and math.dist(a["at"], b["at"]) < near]
 
 
+def apart(a, b):
+    """Meters between two, for a building from its edge: a well has a whole tile of 10 x 10 m"""
+    a, b = (b, a) if "covers" in a else (a, b)
+    return min(math.hypot(*(max(10 * low - at, 0, at - 10 * low - 10) for low, at in zip(tile, a["at"]))) for tile in b["covers"]) if "covers" in b else math.dist(a["at"], b["at"])
+
+
 def beside(some, others, meters=5):
-    return any(a["area"] == b["area"] and math.dist(a["at"], b["at"]) <= meters for a in some for b in others)
+    return any(a["area"] == b["area"] and apart(a, b) <= meters for a in some for b in others)
 
 
 def gloomy(built):
@@ -256,6 +271,7 @@ class Own:
                 print(f"  Couldn't be deleted, another program holds it: {', '.join(file.name for file in left)}")
                 break
             time.sleep(0.5 if left else 0)
+        Leftovers(self.folder, self.data / "temp_folders.json").clean()  # or the next toolset asks whether it shall recover a module that is gone
         if self.hak and (path := hakbox.hak_folder() / f"{self.hak}.hak").is_file() and hakbox.ours(path):
             path.unlink(missing_ok=True)
 

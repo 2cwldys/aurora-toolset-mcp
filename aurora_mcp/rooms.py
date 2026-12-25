@@ -148,6 +148,9 @@ class Wish:
     def __init__(self, words, tileset, tiles):
         text = self.words = " ".join(re.sub(r"\bwithout (?:an? |any )?", ", no ", str(words).lower().replace("-", " ")).split())
         text = re.sub(r"\b(hidden|secret|concealed) (?:stores?|stash(?:es)?|cache|hoard|storage)\b(?! ?rooms?)", r"\1 storage room", text)  # nobody sells there
+        text = re.sub(r"\b(?:deeper |further )?(?:in|into|through) the (?:caves?|caverns?|mines?|dungeon|house|rock)\b", " ", text)  # "a passage deeper into the cave" is no second cave
+        text = re.sub(r"\b((?:[a-z]+ )?(?:cave|cavern)) (entrance|mouth)s?\b", r"\2, \1 chamber", text)  # one comes in, and into something
+        text = re.sub(r"\b(?:that |which )?(?:leads?|leading|opens?|opening) (?:in)?to\b", ", ", text)
         self.number = 1
         if found := re.search(r"\bplan (\d+)\b", text):
             self.number, text = int(found[1]), text.replace(found[0], " ")
@@ -1036,7 +1039,7 @@ def drawn(land, words, box):
     if x2 - x1 < 2 or y2 - y1 < 2:
         raise ValueError("Rooms need at least 2 x 2 tiles")
     if stands := sorted({name for (x, y), name in land.fixed.items() if x1 <= x < x2 and y1 <= y < y2}):
-        raise ValueError(f"{', '.join(stands)} stands there. Give a box without buildings and features, or remove them first")
+        raise ValueError(f"{', '.join(stands)} stands there. If these rooms are to go, the steps are {json.dumps([{'do': 'remove', 'tiles': sorted({name: [x, y] for (x, y), name in sorted(land.fixed.items(), reverse=True) if name in stands}.values())}, {'do': 'rooms', 'what': words}])}. Else give a box without buildings and features")
     wish, names = Wish(words, tileset, (x2 - x1) * (y2 - y1)), {}
     for what in tileset.crossers:
         names[what.lower()] = names[tileset.called.get(what.lower(), what).lower()] = what.lower()

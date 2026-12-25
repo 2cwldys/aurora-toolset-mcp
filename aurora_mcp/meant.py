@@ -150,7 +150,8 @@ class Sorting:
         if kind in (None, "", "building"):
             if self.is_building(what, kind == "building"):
                 return "building", what
-            if kind == "building" and not self.others(what):
+            from jobs import ALIKE  # jobs uses this file, too
+            if kind == "building" and (any(alike(self.land, what) for alike in ALIKE) or not self.others(what)):
                 return "building", what  # which says what there is
             kind = self.others(what) or ("placeable" if self.land.set.interior and not tilebook.find(self.land.set, what) else "building")
             if kind == "building":
@@ -202,9 +203,9 @@ class Sorting:
             kind, name = self.kind_of(what, asked.get("kind"))
             if kind == "somebody":
                 somebody.append(asked)
-            elif not asked.get("next_to") and (asked.get("x") is None or asked.get("y") is None):
-                lost.append((asked, "It needs a place: " + ("x and y in tiles" if kind == "building" else "x and y in meters, or next_to" + (
-                    f". furnish({self.job.shown(self.area)!r}, {what!r}) finds one by itself" if self.land.set.interior and kind == "placeable" else ""))))
+            elif kind != "building" and not asked.get("next_to") and (asked.get("x") is None or asked.get("y") is None):  # a building finds its place, see Jobs.site
+                lost.append((asked, "It needs a place: x and y in meters, or next_to" + (
+                    f". furnish({self.job.shown(self.area)!r}, {what!r}) finds one by itself" if self.land.set.interior and kind == "placeable" else "")))
             else:
                 out.append((asked, {**asked, "kind": kind, "what": name}))
         self.job.notes += list(self.said)

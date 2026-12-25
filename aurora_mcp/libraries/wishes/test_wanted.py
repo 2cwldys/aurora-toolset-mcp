@@ -2,6 +2,7 @@
 import io
 import sys
 import unittest
+from types import SimpleNamespace
 from pathlib import Path
 from unittest import mock
 
@@ -49,13 +50,14 @@ class Wanted(unittest.TestCase):
             gff.write(out, root, b"GIT ")
             return out.getvalue()
         wish = "a hall with a king, two guards, servants, an anvil and a barrel"
+        work = lambda files: SimpleNamespace(drv=SimpleNamespace(check=SimpleNamespace(files=lambda: files)), haks=lambda: [], standing=lambda area: [], land=lambda area: SimpleNamespace(set=SimpleNamespace(interior=True)))
         with mock.patch.object(wanted.palette, "rows", lambda kind, own, haks=(): rows(kind)):
             lacks = lambda *there: [(what, have, many) for what, _, have, many in wanted.missing(wish, git(*there), {})]
             self.assertEqual(lacks([], []), [("king", 0, 1), ("guards", 0, 2), ("servants", 0, 2), ("anvil", 0, 1), ("barrel", 0, 1)])
             self.assertEqual(lacks([("The Old King", "a"), ("House Guard", "nw_guard")], [("Something", "plc_anvil")]), [("guards", 1, 2), ("barrel", 0, 1)])
             self.assertEqual(lacks([("The Old King", "a"), ("Guard Tom", "b"), ("Guard Bob", "c")], [("Barrel", "x"), ("Anvil", "y")]), [])
-            people, things = jobs.lacking(wish, "hall", {"hall.git": git([("House Guard", "nw_guard")], [])})
-            self.assertEqual(jobs.lacking(wish, "yard", {}), [])
+            people, things = jobs.lacking(wish, "hall", work({"hall.git": git([("House Guard", "nw_guard")], [])}))
+            self.assertEqual(jobs.lacking(wish, "yard", work({})), [])
         self.assertIn("king, guards (1 of 2)", people)
         self.assertIn('make_person(who=', people)
         self.assertIn('furnish(area="hall", what="anvil, barrel")', things)

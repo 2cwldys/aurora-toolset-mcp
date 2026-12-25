@@ -1,7 +1,7 @@
 """What a wish names and the saved area doesn't have. The words come from what is there: the trades and races of people.py, the pieces of furniture.py, and
 the names in the palettes, the module's own ones too. It reads the saved files, and changes nothing."""
 import re
-import furniture, palette, people
+import furniture, jobs, palette, people
 from creatures import called
 from module_check import load_gff
 
@@ -60,9 +60,10 @@ def there(git, files):
     return [about(one, "utc")[0] for one in root.get("Creature List", ())], [about(one, "utp") for one in root.get("Placeable List", ())]
 
 
-def missing(wish, git, files, haks=()):
+def missing(wish, git, files, haks=(), buildings=()):
     """[(what the wish names and the area lacks, "somebody" or "thing", how many of it are there, how many were asked for)]"""
     creatures, placeables = there(git, files)
+    placeables += [(name, "") for name in buildings]
     out, seen = [], set()
     for what, kind, many, role in named(wish, palette.rows("creature", files, haks), palette.rows("placeable", files, haks), haks):
         one = furniture.one_of(what)
@@ -81,9 +82,11 @@ def missing(wish, git, files, haks=()):
     return out
 
 
-def told(wish, area, files, haks=()):
+def told(wish, area, work):
     """For jobs.LACKS: the lines about them, each with the call that brings them"""
-    lacks = missing(wish, files[f"{area}.git"], files, haks) if f"{area}.git" in files else []
+    files = work.drv.check.files()
+    lacks = missing(wish, files[f"{area}.git"], files, tuple(work.haks()), [one["name"].lower() for one in work.standing(area)]) if f"{area}.git" in files else []
+    lacks = [one for one in lacks if one[1] == "somebody" or work.land(area).set.interior or not any(alike(work.land(area), one[0]) for alike in jobs.ALIKE)]  # a building is told of by who knows them
     folk, things = ([one for one in lacks if one[1] == kind] for kind in ("somebody", "thing"))
     many = lambda rows: ", ".join(f"{what} ({have} of {wanted})" if have else what for what, _, have, wanted in rows[:6])
     return ([f"IMPORTANT: the wish names {many(folk)}, and nobody in {area} is called so. make_person(who=\"one line for each, with clothes, look and what they do or say\", "

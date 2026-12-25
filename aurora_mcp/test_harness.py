@@ -1738,6 +1738,11 @@ class Tests(unittest.TestCase):
             self.assertIn("did not close properly", text)
             self.assertLess(time.time() - began, 5)
             self.assertIn("It is ready", self.call("press_button", text="No")[1])
+            asks[0], copy = ("Confirmation", "The toolset did not close properly", ["Yes", "No"]), self.dir / "data" / "backups" / "not_closed_1"
+            with mock.patch.object(aurora_mcp.Leftovers, "put_by", lambda left, backups: copy):  # it was the agent's own
+                text = self.call("open_module", module=str(self.mod), attach=True)[1]
+            self.assertIn("It is ready", text)
+            self.assertIn("not_closed_1", text)
         finally:
             background.BackgroundWindow = real
 
@@ -4277,7 +4282,9 @@ endnode
             (modules / name / "a.are").write_bytes(b"x")
             time.sleep(0.02)
         os.system(f'attrib +r "{modules / "temp1"}"')  # as OneDrive does
+        self.assertIsNone(rest.put_by(self.dir / "kept"))  # not ours, as far as we know
         rest.note()
+        self.assertEqual((rest.put_by(self.dir / "kept") / "a.are").read_bytes(), b"x")
         self.assertEqual(rest.clean(keep_last=True), ["temp1"])
         self.assertEqual(rest.clean(), ["temp2"])
         self.assertTrue((modules / "temp0" / "users.are").exists())
