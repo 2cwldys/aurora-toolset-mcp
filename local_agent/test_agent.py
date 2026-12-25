@@ -3,6 +3,7 @@ import asyncio
 import hashlib
 import io
 import json
+import os
 import re
 import sys
 import tempfile
@@ -910,6 +911,12 @@ class Trials(unittest.TestCase):
         own.delete()
         self.assertEqual(self.names(), ["copied_in.mod", "copied_in_agent.mod", "download.mod", "earlier.mod", "hall.BackupMod", "mine.mod", "old_agent.mod"])
         own.delete()  # nothing left, and no harm
+
+    def test_a_module_of_a_trial_is_called_so_by_itself(self):
+        with mock.patch.dict(os.environ, {self.trials.allowed.TRIAL: "zz_ aurora_demo"}):
+            own = self.trials.Own(self.folder, self.data)
+            self.assertEqual([own.asks(name).name for name in ("Hall", "zz_hall.mod", "Aurora_Demo", "mine")], ["zz_Hall.mod", "zz_hall.mod", "Aurora_Demo.mod", "zz_mine.mod"])
+        self.assertEqual(self.trials.Own(self.folder, self.data).asks("Hall").name, "Hall.mod")  # at any other time nothing is added
 
     def test_a_file_that_somebody_holds_doesnt_cost_the_results(self):
         own = self.trials.Own(self.folder, self.data)
