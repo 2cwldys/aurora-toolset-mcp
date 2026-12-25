@@ -54,7 +54,8 @@ class World(unittest.TestCase):
     def setUp(self):
         rooms_there.Furnishing.setUp(self)
         for where, what, new in ((living, "found_file", blueprint), (walk, "ground_of", lambda kind, entry, haks=(): (-0.3, -0.3, 0.3, 0.3)),
-                                 (doing, "script_files", lambda names: {f"{name}.{ending}": b"" for name in names for ending in ("nss", "ncs")})):
+                                 (doing, "script_files", lambda names: {f"{name}.{ending}": b"" for name in names for ending in ("nss", "ncs")}),
+                                 (shelf, "FOLK", [shelf.FOLK[-1]._replace(another=lambda fields, nth, haks: {"Appearance_Head": gff.Byte(nth)} if str(fields["TemplateResRef"]) == "noble" else {})])):
             patch = mock.patch.object(where, what, new)
             patch.start()
             self.addCleanup(patch.stop)
@@ -248,6 +249,7 @@ class Places(World):
             self.assertFalse(values)
             self.assertIn(f"POST_{entry['Tag']}", self.waypoints())
         self.assertEqual(str(jester[1]["AU_DO"]), "dance")
+        self.assertEqual([entry.get("Appearance_Head") for entry, _ in guests], [2, 3, 4, 5])  # each of a crowd has a face of their own, here the pretend ones of setUp: two nobles came before them
         self.assertLess(math.dist(spot_of(jester[0]), (throne.x, throne.y)), 9)
         self.well(layout)
 
