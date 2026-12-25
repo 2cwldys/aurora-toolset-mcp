@@ -364,11 +364,38 @@ class Work:
     def moves(self):
         return movements(self.todo, self.found["pieces"])
 
+    def mends(self, lines):
+        """What the library puts right by itself before anybody sees it -> (the new steps anew, [what was wrong]). Only what no step asked for"""
+        out, said, boxes = [*lines], [], {p["name"]: (p["low"], p["high"]) for p in self.found["pieces"]}
+        for n, step in enumerate(self.todo[len(self.todo) - len(lines):]):
+            if step["do"] == "add" and not (step.get("rel") or step.get("at") or step.get("moved")) and (own := boxes.get(step["name"])) and any(name != step["name"] and inside(own, other) for name, other in boxes.items()):
+                out[n] = f"{lines[n]} on top of {'the lid' if 'lid' in boxes else 'everything'}"
+                said.append(f"No place was named for the {step['name']}, and it would be hidden inside: it is on top now.")
+        low, stood = min(a[2] for a, _ in boxes.values()), not self.start or min(p[2] for part in self.start for p in part.spots) < 0.02
+        lost = any(s["do"] == "remove" or s["do"] == "trim" and s.get("side") == "under" for s in self.todo)
+        if low > 0.02 and stood and lost and not self.found["loose"] and not any(s["do"] == "move" and s.get("piece") == "all" for s in self.todo):
+            out.append(f"move everything {low:.3f} m down")
+            said.append(f"What it stood on is gone, so it was set down by {low:.2f} m.")
+        return out, said
+
     def faults(self):
         """What is wrong with it, each with what to do"""
         out, pieces = [], self.found["pieces"]
+        new = {s["name"] for s in self.todo if s["do"] in ("add", "split")}
+        for n, one in enumerate(pieces):
+            rest = [p for p in pieces if p is not one]
+            if one["name"] not in new or not rest:
+                continue
+            if twin := next((p for p in rest if shared((one["low"], one["high"]), (p["low"], p["high"])) > 0.6), None):
+                out.append(f"{one['name']} and {twin['name']} stand in one another, as two bodies in the same place. \"remove the {one['name']}\" leaves one.")
+            size = [b - a for a, b in zip(one["low"], one["high"])]
+            others = [max(p["high"][i] for p in rest) - min(p["low"][i] for p in rest) for i in range(3)]
+            i = max(range(2), key=lambda i: size[i])
+            if size[i] > 1.6 * max(others):
+                out.append(f"The {one['name']} is {size[i]:.2f} m {'wide' if not i else 'deep'}, and all the rest only {max(others):.2f} m large. If that isn't meant: \"make the {one['name']} {others[i]:.2f} m {'wide' if not i else 'deep'}\".")
         low, high = [min(p["low"][i] for p in pieces) for i in range(3)], [max(p["high"][i] for p in pieces) for i in range(3)]
-        for name in self.found["loose"]:
+        touched = {s.get(key) for s in self.todo for key in ("piece", "name", "to") if s["do"] not in ("paint", "add", "hinge", "spin")} | new  # what hangs in the original hangs there as its makers wanted it
+        for name in [name for name in self.found["loose"] if not self.start or name in touched]:
             out.append(f"{name} floats: a part of it touches nothing. Move it to what holds it: \"move the {name} on top of the {max((p for p in pieces if p['name'] not in self.found['loose']), key=lambda p: math.prod(b - a + 0.01 for a, b in zip(p['low'], p['high'])), default={'name': 'body'})['name']}\".")
         if low[2] > 0.02 and not self.found["loose"]:
             out.append(f"It hangs {low[2]:.2f} m above the ground: \"move everything {low[2]:.2f} m down\".")
@@ -406,6 +433,16 @@ class Work:
         if rest := [p["name"] for p in pieces if p not in large and p["name"] not in new]:
             out.append(f"- and smaller: {', '.join(rest)}")
         return out
+
+
+def inside(one, other):
+    return all(c - 0.005 <= a and b <= d + 0.005 for a, b, c, d in zip(*one, *other))
+
+
+def shared(one, other):
+    """How much of the room of both boxes both have, 0 to 1"""
+    both = math.prod(max(0.0, min(b, d) - max(a, c)) for a, b, c, d in zip(*one, *other))
+    return both / max(1e-9, sum(math.prod(b - a for a, b in zip(*box)) for box in (one, other)) - both)
 
 
 def picture_of(parts, title, look_at="", pieces=(), side=360):
@@ -523,6 +560,19 @@ def sculpted(name, lines, begin="", look_at=""):
         work.read(lines[:good])
         if not (work.todo or work.start):
             raise ValueError(f"Not done: {lines[good]!r}: {why}. Nothing was made")
+    anew, mended = work.mends(lines[:good])
+    if mended:
+        try:
+            other = Work(draft)
+            other.read(before)
+            other.missing = []
+            if other.read(anew)[0] == len(anew):
+                other.carve().moves()
+                other.unused, other.told = work.unused, work.told
+                work, lines, good = other, [*anew, *lines[good:]], len(anew)
+                said += mended
+        except ValueError:  # then it is shown as it was, with its faults
+            pass
     if good < len(lines):
         rest = lines[good + 1:]
         wrong = f"NOT DONE: {lines[good]!r}: {why}." + (f" The {len(rest)} after it weren't tried: say it another way, and give them again behind it." if rest else " Say it another way.")

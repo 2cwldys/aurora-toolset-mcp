@@ -329,8 +329,28 @@ class Sculptures(base.WithToolset):
         self.assertIn("LOOK: It is 14.0 m large", studio.sculpted("Post", "add a box called tower, 1 x 1 x 14 m, oak")[0])
         self.assertIn('begin="Statue"', studio.sculpted("broken statue", "add a box called body, 1.2 x 0.8 x 2.5 m, stone", begin="nothing")[0])
         self.assertIn("the same step as before", studio.sculpted("broken statue", "paint the body red") and studio.sculpted("broken statue", "paint the body red")[0])
+        said, _ = studio.sculpted("Box", ["add a box called body, 1 x 1 x 1 m, oak", "add a box called shell, 0.95 x 1 x 1 m, oak on the inside of the body at 0, 0, 0", "add a box called roof on top of the body, 3 x 1 x 0.2 m, oak"], begin="nothing")
+        self.assertIn('LOOK: shell and body stand in one another, as two bodies in the same place. "remove the shell" leaves one.', said)
+        self.assertIn('LOOK: The roof is 3.00 m wide, and all the rest only 1.00 m large. If that isn\'t meant: "make the roof 1.00 m wide"', said)
         with self.assertRaisesRegex(ValueError, "no shape is named in it.*Nothing was made"):
             studio.sculpted("New", "add a thingy")
+
+    def test_it_mends_by_itself_what_nobody_asked_for(self):
+        said, _ = studio.sculpted("Cube", ["add a box called body, 1 x 1 x 1 m, oak", "add a ball, 0.3 m, steel"], begin="nothing")
+        self.assertIn("No place was named for the ball, and it would be hidden inside: it is on top now.", said)
+        self.assertIn("ball: 0.30 x 0.30 x 0.30 m, its middle at x 0.00, y 0.00, from z 1.00", said)
+        self.assertEqual(studio.kept("Cube")["steps"][1], "add a ball, 0.3 m, steel on top of everything")
+        work = studio.Work({"title": "Table", "begin": "", "steps": []})
+        work.read(["add a box called foot, 0.1 x 0.1 x 1 m, oak", "add a box called body on top of the foot, 1 x 1 x 0.1 m, oak", "remove the foot"])
+        for up, wanted in ((1.0, (["remove the foot", "move everything 1.000 m down"], ["What it stood on is gone, so it was set down by 1.00 m."])), (0.0, (["remove the foot"], []))):
+            work.found = {"pieces": [{"name": "body", "low": [-.5, -.5, up], "high": [.5, .5, up + .1], "faces": 12, "open": 0}], "loose": []}
+            self.assertEqual(work.mends(["remove the foot"]), wanted)
+
+    def test_what_hangs_in_the_original_is_no_fault(self):
+        """The iron bands of the game's chest touch nothing, and "move the block on top of the body" would spoil it"""
+        self.game(plain_chest=("Chest", "box1", {"body": ((-.6, -.4, 0), (.6, .4, .5)), "bands": ((-.61, -.41, .2), (.61, .41, .6))}))
+        self.assertNotIn("floats", studio.sculpted("Iron Chest", [])[0])
+        self.assertIn("ball floats", studio.sculpted("Iron Chest", "add a ball at 0, 0, 2")[0])
 
     def test_paint_lies_on_each_side_and_pictures_of_its_own_stay(self):
         own = glb.Material("wood", (1, 1, 1, 1), studio.Image.new("RGBA", (8, 8), "red"), False)
