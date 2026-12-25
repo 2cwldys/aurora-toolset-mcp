@@ -17,6 +17,7 @@ import hakbox
 import jobs
 import ownscripts
 import palette
+import rehearsal
 import settings
 import shelf
 from nwn import gff
@@ -93,26 +94,37 @@ class OwnScripts(base.WithToolset):
     def setUp(self):
         super().setUp()
         rows, tables, _ = self.armory(smithy)
-        self.files, self.stand, self.pages, self.yes = {"inn.git": as_gff(struct(), b"GIT ")}, [], [], []
+        self.files, self.stand, self.tried, self.pages, self.yes = {"inn.git": as_gff(struct(), b"GIT "), "inn.are": as_gff(struct(Name=gff.CExoLocString(0xFFFFFFFF, {base.GenderedLanguage.from_id(0): "The Inn"})), b"ARE ")}, [], [], [], []
         test = self
 
-        class Work(jobs.Jobs):
+        class Places:
             def place(work, area, things):
+                shown = isinstance(work.drv, rehearsal.OnStage)  # then nothing is made
+                stand, files = (test.tried, work.drv.check.kept) if shown else (test.stand, test.files)
                 for thing in things:
                     if thing["what"] == "nothing":
                         raise ValueError("There is no 'nothing' in the palette")
-                    test.yes.append(aurora_mcp.agreed)
-                    test.stand.append((thing["what"], thing.get("next_to")))
-                    rows = [gff.Struct(4, TemplateResRef=gff.ResRef(what), XPosition=gff.Float(n), YPosition=gff.Float(1)) for n, (what, _) in enumerate(test.stand)]
-                    test.files[f"{area}.git"] = as_gff(struct(**{"List": gff.List(rows)}), b"GIT ")
+                    test.yes += [] if shown else [aurora_mcp.agreed]
+                    stand.append((thing["what"], thing.get("next_to")))
+                    rows = [gff.Struct(4, TemplateResRef=gff.ResRef(what), XPosition=gff.Float(n), YPosition=gff.Float(1)) for n, (what, _) in enumerate(stand)]
+                    files[f"{area}.git"] = as_gff(struct(**{"List": gff.List(rows)}), b"GIT ")
                 return [f"OK: {thing['what']}" for thing in things]
+
+        class Work(Places, jobs.Jobs):
             saved = lambda work: None
+
+        class Tried(Places, rehearsal.Staged):
+            pass
         self.drv.areas = lambda: []  # those of the module here have no names
         self.recipes = browser.Recipes(self.dir / "stage" / "shown.json")
-        self.page = mock.Mock(show=lambda scene, how="browser": self.pages.append(scene) or (None, ""))
-        brought = lambda hak, files, blueprints=None: self.files.update(blueprints or {}) or "Brought in."
-        self.enterContext(mock.patch.multiple(aurora_mcp, own_files=lambda: dict(self.files), module_haks=lambda: [], table_for=lambda hak, name: tables[name], brought_in=brought, jobs=lambda: Work(self.drv, None, None),
+        self.page = mock.Mock(show=lambda scene, how="browser", picture=True: self.pages.append(scene) or (None, ""), url="http://here")
+        real, on_stage = aurora_mcp.brought_in, lambda: isinstance(aurora_mcp.session, rehearsal.OnStage)
+        brought = lambda hak, files, blueprints=None: real(hak, files, blueprints) if on_stage() else self.files.update(blueprints or {}) or "Brought in."
+        self.enterContext(mock.patch.multiple(aurora_mcp, own_files=lambda: dict(aurora_mcp.session.check.kept if on_stage() else self.files), module_haks=lambda: [], table_for=lambda hak, name: tables[name], brought_in=brought,
+                                              jobs=lambda: Tried(aurora_mcp.session.plan) if on_stage() else Work(self.drv, None, None), stage_for=lambda *_: mock.Mock(together=lambda code, *_, **__: f"scene of {code}", fields=lambda file: {}),
                                               page=self.page, recipes=self.recipes, made_here=[], halfway={}, follow_along=lambda given: None, fast_until=0.0, area_file=lambda name: name))
+        self.enterContext(mock.patch.object(aurora_mcp.tryout, "pieces", lambda *_, **__: []))
+        self.enterContext(mock.patch.object(aurora_mcp, "area_seen", lambda *_: ("the inn", [])))
         self.enterContext(mock.patch.object(palette, "rows", lambda *_: rows))
         self.enterContext(mock.patch.object(settings, "FILE", self.dir / "settings.txt"))
         self.enterContext(mock.patch.object(allowed, "WORKSPACE", self.dir / "workspace"))
@@ -148,13 +160,14 @@ class OwnScripts(base.WithToolset):
         self.assertIn("- axe_there(what, where): an axe at some place [script, 2 steps]", self.call("guide", topic="start")[1])
         self.assertIn('For example: run_skill("axe_there", {"what": "a red longsword", "where": "the well"})', self.call("run_skill", name="axe_there", args={"what": "a red longsword"})[1])
         # shown first, and only after a yes it is done
-        with mock.patch.object(aurora_mcp, "seen_words", lambda lines, *_: (f"scene of {lines}", "", [], [])):
-            error, text, _ = self.call("run_skill", name="axe_there", args={"what": "a red longsword", "where": "the old tree"})
+        before = dict(self.files)
+        error, text, _ = self.call("run_skill", name="axe_there", args={"what": "a red longsword", "where": "the old tree"})
         self.assertFalse(error, text)
-        self.assertEqual(self.pages, ["scene of ['a red longsword']"])
-        self.assertIn("Only shown, nothing is made. Ask the user", text)
+        self.assertEqual((self.pages, self.tried), (["scene of red_longsword", "the inn"], [("red_longsword", "the old tree")]))  # all of its steps were played through
+        self.assertIn("SHOWN ONLY. NOTHING WAS MADE YET. Preview 1: 1. run skill axe_there.\nThe script axe_there: an axe at some place\n1. make_thing(what=\"a red longsword\"", text)
+        self.assertIn("Then ask the user once whether you shall make it like that. After their yes: make_it(1, user_said=", text)
         self.assertNotIn("not saved here", text)
-        self.assertEqual(len(self.stand), 2)
+        self.assertEqual((len(self.stand), self.files), (2, before))
         self.assertIn("NOTHING WAS MADE YET", self.call("make_it")[1])
         error, text, _ = self.call("make_it", user_said="yes, do it")
         self.assertFalse(error, text)
@@ -185,6 +198,17 @@ class OwnScripts(base.WithToolset):
             self.assertFalse(self.call("make_it")[0])
             self.assertEqual(len(self.stand), 3)
             self.assertIn("All 2 steps are done", self.call("run_skill", name="axe_there", args={"what": "a red longsword", "where": "the tree"})[1])  # shown once, and the same as then
+
+    def test_nobody_is_asked_about_a_script_that_can_only_fail(self):
+        self.saved()
+        error, text, _ = self.call("run_skill", name="axe_there", args={"what": "a red spoon of nothing", "where": "the tree"})
+        self.assertTrue(error)
+        self.folder.joinpath("odd.json").write_text(json.dumps({"steps": [{"tool": "place", "with": {"area": "inn", "things": [{"what": "nothing", "x": 1, "y": 1}]}}]}), "utf-8")
+        error, text, _ = self.call("run_skill", name="odd")
+        self.assertTrue(error)
+        self.assertIn("The script odd can't run: step 1, place(", text)
+        self.assertIn("there is no 'nothing' in the palette. Nothing was done, and there is nothing to ask the user about", text)
+        self.assertEqual((self.recipes.all(), len(self.stand), aurora_mcp.wish), ([], 1, None))
 
     def test_what_was_shown_is_what_runs(self):
         script = self.saved()

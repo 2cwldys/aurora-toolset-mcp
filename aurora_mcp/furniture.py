@@ -231,6 +231,8 @@ CALLED = {role: CALLED.get(role, f"{role}s?") for role in ROLES}
 STYLE_OF = {style: {code.partition("@")[0] for styles in ROLES.values() for code in styles.get(style, ())} - {code.partition("@")[0] for styles in ROLES.values() for code in styles["*"]}
             for style in ("royal", "rich", "dark", "dwarf", "drow", "elf", "holy", "wild", "poor")}
 ROLE_OF = {code.partition("@")[0]: role for role, styles in reversed(ROLES.items()) for codes in styles.values() for code in codes}
+CODES_OF = {role: {code.partition("@")[0] for codes in styles.values() for code in codes} for role, styles in ROLES.items()}
+ROLES_OF = {code: tuple(role for role, codes in CODES_OF.items() if code in codes) for code in ROLE_OF}  # all that it is used as: the same chair is an armchair at a fire and a throne in a hall
 # ways to say where something stands
 WHERE = (("corner", r"corners?"), ("door", r"(?:doors?|doorways?|entrances?|ways? in)"), ("head", r"(?:head|end|back|far (?:end|side|wall))"), ("middle", r"(?:middle|cent(?:er|re))"), ("top", r"(?:tables?|desks?|altars?|bar|counters?)"), ("wall", r"walls?"))
 
