@@ -11,6 +11,14 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 168 | 2026-12-25 | [Trials and checks count to their end](0168-trials-and-checks-count-to-their-end.md) |
+| 167 | 2026-12-25 | [Old Bess is a woman, whatever she says](0167-old-bess-is-a-woman-whatever-she-says.md) |
+| 166 | 2026-12-25 | [Two guards are two people](0166-two-guards-are-two-people.md) |
+| 165 | 2026-12-25 | [Conversations come in with the rest of a wish](0165-conversations-come-in-with-the-rest-of-a-wish.md) |
+| 164 | 2026-12-25 | [A preview is there in half the time](0164-a-preview-is-there-in-half-the-time.md) |
+| 163 | 2026-12-25 | [The king's goblet stands on his table](0163-the-king-s-goblet-stands-on-his-table.md) |
+| 162 | 2026-12-25 | [A fault in the tool itself is told](0162-a-fault-in-the-tool-itself-is-told.md) |
+| 161 | 2026-12-25 | [Players begin where you saw it](0161-players-begin-where-you-saw-it.md) |
 | 160 | 2026-12-25 | [The doors of small bedrooms open](0160-the-doors-of-small-bedrooms-open.md) |
 | 159 | 2026-12-25 | [Old wishes are tried again before each update](0159-old-wishes-are-tried-again-before-each-update.md) |
 | 158 | 2026-12-25 | [A black tip on a tail is black](0158-a-black-tip-on-a-tail-is-black.md) |
