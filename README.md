@@ -1,4 +1,4 @@
-<div align="center">
+<div align="center"><a id="readme-top"></a>
 
 <img src="docs/images/banner.jpg" alt="Aurora toolset MCP. Tell Claude what to build. It builds it in the real Neverwinter Nights toolset. Behind the words: a hamlet with a windmill, built that way, under northern lights" width="100%">
 
@@ -9,6 +9,30 @@
 <img src="docs/images/badge_windows.svg" alt="Windows 11"> <img src="docs/images/badge_python.svg" alt="Python 3.13 included"> <img src="docs/images/badge_mouse.svg" alt="Your mouse stays yours"> <img src="docs/images/badge_stop.svg" alt="Stop with Ctrl+Alt+End">
 
 <br>
+
+<!-- numbers: docs/make_buttons.py writes one for each section -->
+<a href="#-what-it-can-build"><img src="docs/images/step_1.svg" alt="1: What it can build" title="What it can build" height="22"></a>
+<a href="#-see-it-work"><img src="docs/images/step_2.svg" alt="2: See it work" title="See it work" height="22"></a>
+<a href="#️-get-started"><img src="docs/images/step_3.svg" alt="3: Get started" title="Get started" height="22"></a>
+<a href="#-mobile-mode"><img src="docs/images/step_4.svg" alt="4: Mobile mode" title="Mobile mode" height="22"></a>
+<a href="#-fast-mode"><img src="docs/images/step_5.svg" alt="5: Fast mode" title="Fast mode" height="22"></a>
+<a href="#-look-first-then-make"><img src="docs/images/step_6.svg" alt="6: Look first, then make" title="Look first, then make" height="22"></a>
+<a href="#-one-world-one-look"><img src="docs/images/step_7.svg" alt="7: One world, one look" title="One world, one look" height="22"></a>
+<a href="#-caves-castles-and-houses"><img src="docs/images/step_8.svg" alt="8: Caves, castles and houses" title="Caves, castles and houses" height="22"></a>
+<a href="#-an-area-that-got-too-small"><img src="docs/images/step_9.svg" alt="9: An area that got too small" title="An area that got too small" height="22"></a>
+<a href="#-tilesets"><img src="docs/images/step_10.svg" alt="10: Tilesets" title="Tilesets" height="22"></a>
+<a href="#-people-clothes-and-colors"><img src="docs/images/step_11.svg" alt="11: People, clothes and colors" title="People, clothes and colors" height="22"></a>
+<a href="#-weapons-from-a-sentence"><img src="docs/images/step_12.svg" alt="12: Weapons from a sentence" title="Weapons from a sentence" height="22"></a>
+<a href="#-things-from-a-sentence"><img src="docs/images/step_13.svg" alt="13: Things from a sentence" title="Things from a sentence" height="22"></a>
+<a href="#-sounds"><img src="docs/images/step_14.svg" alt="14: Sounds" title="Sounds" height="22"></a>
+<a href="#-new-models"><img src="docs/images/step_15.svg" alt="15: New models" title="New models" height="22"></a>
+<a href="#-give-it-to-others"><img src="docs/images/step_16.svg" alt="16: Give it to others" title="Give it to others" height="22"></a>
+<a href="#-no-claude-use-the-local-agent"><img src="docs/images/step_17.svg" alt="17: No Claude? Use the local agent" title="No Claude? Use the local agent" height="22"></a>
+<a href="#-how-it-works"><img src="docs/images/step_18.svg" alt="18: How it works" title="How it works" height="22"></a>
+<a href="#-one-engine-many-libraries"><img src="docs/images/step_19.svg" alt="19: One engine, many libraries" title="One engine, many libraries" height="22"></a>
+<a href="#-safety"><img src="docs/images/step_20.svg" alt="20: Safety" title="Safety" height="22"></a>
+<a href="#-documentation"><img src="docs/images/step_21.svg" alt="21: Documentation" title="Documentation" height="22"></a>
+<!-- /numbers -->
 
 <!-- buttons: write a link between these marks, docs/make_buttons.py makes a button of it -->
 <a href="#️-get-started"><img src="docs/images/button_get_started.svg" alt="🖌️ Get started" height="44"></a>
@@ -46,6 +70,8 @@ An **orange frame** around the toolset shows that the agent is in control.
 > *Make a longsword that deals cold damage, with a description that hints at its past.*<br>
 > *When a goblin dies, its friends should flee. Change a copy of the default script for that.*<br>
 > *Make a new tileset of a snowy village with timber houses, and build an area with it.*
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
@@ -128,6 +154,8 @@ After saving, it reads the module file again to see that what you asked for is i
 > These steps were done in the real toolset, and most were confirmed in the saved module.<br>
 > [Status](docs/STATUS.md) lists exactly what is proven.
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🎬 See it work
@@ -200,6 +228,8 @@ Pictures from the real toolset, one after each step.
 </td>
 </tr>
 </table>
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
@@ -279,6 +309,8 @@ The agent's own thinking comes on top.
 
 </details>
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 👀 Look first, then make
@@ -327,6 +359,8 @@ Leave the page open: after each step it shows the area as it is now, with everyt
 > No previews at all? Say *"no preview page"*, and everything is made at once.
 
 <img src="docs/images/unify.webp" alt="Unify your passion with the machine. Build worlds unlike ever before. A white-haired spellblade in a purple robe stands below an arcane machine of gears and runes; two rays of light strike his temples, and his eyes begin to glow" width="100%">
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ## 🌍 One world, one look
 
@@ -389,6 +423,8 @@ It is still there next week, for Claude and for the local agent.
 - **Doorways and the ways between them stay free.**
 - **Rooms you have already, too.** What has a script or something in it stays.
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🌄 An area that got too small
@@ -430,6 +466,8 @@ It is still there next week, for Claude and for the local agent.
 
 </details>
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 ### Change one, or base a new one on it
 
 > *Make an autumn version of the rural tileset, and add my cottage and my tower to it.*
@@ -467,6 +505,8 @@ It is still there next week, for Claude and for the local agent.
 - **It fits wherever** that tileset has the same kind of place.
 
 </details>
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ### Build one from scratch
 
@@ -509,6 +549,8 @@ Everything you make stays on your computer: git ignores your models, pictures an
 - **Several at once:** *"two dwarf guards with red beards and red cloaks next to him"*.
 - **Change them later:** *"Give Old Marta long red hair and a blue dress."* Her placed copies change, too.
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 ### Clothes and colors
 
 > *Make a red skinned tiefling Blackguard in black full plate with gold trim, with a battleaxe.*
@@ -546,6 +588,8 @@ Everything you make stays on your computer: git ignores your models, pictures an
 - **Runes and gems,** plain or glowing, and the parts by their names: a red blade, a ruby in the pommel.
 - **What you have already, too:** *"Make Frostbite glow blue."* It keeps its name and its effects.
 - **The icon** for the inventory changes with it.
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
@@ -593,6 +637,8 @@ You listen in your browser and take the one you like. They come from three place
 
 </details>
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🔨 New models
@@ -623,6 +669,8 @@ You listen in your browser and take the one you like. They come from three place
 - **One model, and it is right** in the hand, on the head and on the ground.
 - **Inventory icons** are made from the model, in the size that kind of item has.
 - **Helmets can take colors,** like the game's own. They are closed and cover the whole head.
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ### Armor
 
@@ -667,6 +715,8 @@ You listen in your browser and take the one you like. They come from three place
 
 </details>
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 ### It repairs its own mistakes
 
 <img src="docs/images/repaired.jpg" alt="A windmill and a well with a black roof, smeared walls and missing stones, and the same two after the repair, with shingles, planks and whole walls" width="100%">
@@ -707,6 +757,8 @@ It knows how many meters each one is made for, so they are always in the right s
 - **Once before the first time:** run **`upscaler\setup.cmd`**, a download of about 90 MB. More about the [upscaler](upscaler).
 
 </details>
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
@@ -784,6 +836,8 @@ Nothing is installed into Windows. `install_agent.cmd --remove` deletes it all a
 
 It is new: check its work. More in [The local agent](docs/LOCAL_AGENT.md).
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🔧 How it works
@@ -817,6 +871,8 @@ Its clicks and keys go to the toolset only, not through your real mouse. More in
 *A ship with its crew is a library. A quicker way to place anything is the engine.*
 
 [How to add a library](docs/DEVELOPING.md#engine-and-libraries). <sub>A test looks after the rule with each change.</sub>
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
@@ -881,3 +937,5 @@ All of it, with the agent's guides and a list of all tools, is in the **[wiki](h
 Neverwinter Nights and the Aurora toolset belong to their owners.</sub>
 
 </div>
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
