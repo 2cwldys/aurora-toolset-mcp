@@ -58,9 +58,9 @@ class Wear(NamedTuple):
     title: str  # of the dyed copy. Without a row {} stands for the name of what is worn
 
 
-CLOTHES = r"robes?|gowns?|dress(?:es)?|clothes|clothing|garments|attire|outfits?|garb|vestments"
-FINE = ((re.compile(rf"\b(?:royal|regal|kingly|queenly|majestic) ({CLOTHES})\b(?! with)", re.I), r"purple \1 with gold trim"),
-        (re.compile(rf"\b(?:rich|fine|elegant|fancy|expensive|exquisite) ({CLOTHES})\b(?! with)", re.I), r"burgundy \1 with gold trim"))
+FINERY = r"robes?|gowns?|dress(?:es)?|clothes|clothing|garments|attire|outfits?|garb|vestments"
+FINE = ((re.compile(rf"\b(?:royal|regal|kingly|queenly|majestic) ({FINERY})\b(?! with)", re.I), r"purple \1 with gold trim"),
+        (re.compile(rf"\b(?:rich|fine|elegant|fancy|expensive|exquisite) ({FINERY})\b(?! with)", re.I), r"burgundy \1 with gold trim"))
 
 
 def fine(text):
