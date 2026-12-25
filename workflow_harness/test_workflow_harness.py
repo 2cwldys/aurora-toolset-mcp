@@ -189,7 +189,7 @@ class Workflows(unittest.TestCase):
         """A new step on GitHub needs its neighbor here. Known steps by their names"""
         text = (HERE.parent / ".github/workflows/checks.yml").read_text("utf-8")
         steps = {*re.findall(r"^      - name: (.+)$", text, re.M)}
-        done = {"Compile all Python files", "Tests", "Links in the docs, and the wiki", "Shell scripts", "Bundled packages match their checksums", "The chain is whole, and changed code has its note", "Every example is a valid design"}
+        done = {"Compile all Python files", "Tests", "Links in the docs, and the wiki", "Shell scripts", "Bundled packages match their checksums", "The chain is whole, and changed code has its note", "What was tested before is still tested, and new code has a test", "Every example is a valid design"}
         only_there = {"Set up from the bundled files, as a user would", "Packages, exactly the locked ones", "Install Wine", "Set up"}
         self.assertEqual(steps - done - only_there, set(), "Let harness.checks do this step, too, or name it as one that only GitHub can do")
 
