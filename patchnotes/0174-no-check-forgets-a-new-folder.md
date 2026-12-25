@@ -19,3 +19,4 @@ Whatever is added later gets the same care as everything before it.
 ## Commits in it
 
 - No check forgets a new folder: notes, tests, compiling and jobs know the window's, and a test asks each of them
+- A job that only does a part of a test file says itself what that looks at
