@@ -219,6 +219,16 @@ class Places(World):
         self.assertTrue(0.7 < far() < 1.6)
         self.assertLess(max(math.dist(a, b) for a in spots for b in spots), 6)
 
+    def test_words_before_a_known_thing_do_not_make_it_unknown(self):
+        """A local model wrote these: both knights stood at the door then, far from the king"""
+        plan, area, layout, _ = self.hall("a royal dining hall with two thrones")
+        said = self.settle(plan, area, ("the king sits on the main throne", "noble", 1, "King Arthur"), ("a knight who stands beside the king's throne", "guard", 1, "Sir Lancelot"), ("a knight who stands near the other throne", "guard", 1, "Sir Gawain"),
+                           ("a lady who stands near the big anvil", "noble", 1, "Lady"))
+        self.assertNotRegex(said, "no (?:main|king's|other) throne")
+        self.assertIn("no big anvil is there for Lady", said)  # what isn't there is still told
+        king, *knights = [spot_of(entry) for entry, _ in self.people()][:3]
+        self.assertTrue(all(math.dist(king, one) < 6 for one in knights), (king, knights))
+
     def test_without_a_throne_the_next_best_and_it_is_told(self):
         plan, area, layout, _ = self.hall("a plain tavern")
         said = self.settle(plan, area, ("the king sits on the throne", "noble", 1, "King"))
