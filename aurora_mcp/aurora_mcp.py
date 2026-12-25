@@ -54,6 +54,7 @@ import newmodule
 import online
 import palette
 import people
+import phone as phones
 import pitfalls
 import plans
 from jobs import COMPASS, ENDINGS, Jobs, listed, ready
@@ -243,6 +244,7 @@ def tool(fn):
                 fast_until = time.time() + FAST_IDLE
             said = heard() + saved_by_itself()
             follow_along(given)
+            said += phone.news(hurry=bool(fast_until))
             if said:
                 answer = [*answer, said] if isinstance(answer, list) else f"{answer}{said}"
             return answer
@@ -350,6 +352,8 @@ def saved_by_itself():
 
 def follow_along(given):
     """A preview page that is open shows what was just saved. given: what the tool was called with"""
+    if phone.on and fast_until:  # nobody sits at the PC, and the phone gets one picture at the end
+        return
     try:
         follower.after(session, str(given.get("area") or ""), module_haks)
     except (OSError, RuntimeError):  # it is being saved just now: the next step shows it
@@ -632,6 +636,13 @@ def fast_mode(on: bool) -> str:
     return ("Fast mode, for this request only. So: decide yourself where the user left something open, use the one-call tools with everything "
             "in one call, don't describe your steps, look only if an answer is not OK. Never skip a question that would delete or overwrite "
             "something. At the end say in short what was done, and call fast_mode(false).")
+
+
+@tool
+def mobile_mode(on: bool) -> str:
+    """When the user says they are away from the PC or on their phone: true; when they are back: false. For this session. Each change that was saved then comes with a small picture to
+    send them, preview also makes a page for the phone, and nothing opens on the PC."""
+    return phone.switch(on)
 
 
 @tool
@@ -2401,6 +2412,7 @@ tags_told = []  # what was last said about the user's tags
 page = browser.Browser(DATA / "stage", on_page)
 recipes = browser.Recipes(DATA / "stage" / "shown.json")
 follower = following.Follower(page)
+phone = phones.Phone(page, follower)
 FOR_HAK = ("make_placeable", "make_item", "make_armor", "make_monster", "change_tileset", "build_into")  # they write into a hak, and the module needs it afterwards
 TRIED = (*FOR_HAK, "change_armor", "edit_blueprint", "new_area", "furnish")
 LINES = r"[\n;]+"
@@ -2520,6 +2532,8 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
     more = {"number": recipes.next(), "person": on.person()} if does else {"where": f"{now().module.name}"} if session else {}
     if found.interior:  # so that a tag there knows its room
         more["rooms"] = following.rooms_of(plan, area)
+    if phone.on and not seen:
+        more["way"] = phones.way_through(walk.Walk(files[f"{area}.are"], found, module_haks(), files[f"{area}.git"]))
     news = changes.between(was, state()) if was and does else None
     return on.area(area, title, are, git, found, stands, down, news, state="preview" if does else "saved", **more), title, [*text, *plan.notes, *remarks], does
 
@@ -2616,11 +2630,12 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
     number = recipes.next() if does else 0
     if does:
         recipes.add(number, scene, title, does)
-    shot, said = page.show(scene, how="" if session and getattr(session.desktop, "fast", False) else settings.of("preview"))
-    text = [*text, *([said] if said else [])]
+    hurry = bool(session and getattr(session.desktop, "fast", False))
+    shot, said = page.show(scene, how="" if hurry or phone.on else settings.of("preview"))
+    text = [*text, *([said] if said else []), *(phone.preview(scene) if phone.on and not hurry else [])]
     if does:
         text.append(f"Only shown, nothing is made. " + (f"make_it({number}) makes it." if free_to_make() else f"Ask the user whether you shall make it like that. After their yes: make_it({number}, user_said=\"their words\")."))
-    if wait and not said:
+    if wait and not said and not phone.on:
         answer = page.answer(min(wait, 240))
         text.append("The user has not answered on the page." if answer is None else heard().strip() or f"THE USER SAYS: {answer[0]}")
     return ["\n".join(text), *([Image(data=shot.read_bytes(), format="jpeg")] if shot else [])]
@@ -2795,7 +2810,7 @@ def find_sounds(words: str, where: Literal["", "game", "made", "online"] = "", w
         scene = stage_for().listen(words, rows)
         _, told = page.show(scene, how=how, picture=False)
         said.append(told or "The page plays them, and the user can take one there.")
-        if wait:
+        if wait and not phone.on:
             answer = page.answer(min(wait, 240))
             said.append(f"THE USER SAYS: {answer[0]}" if answer else "The user has not taken one yet.")
             said_there()
