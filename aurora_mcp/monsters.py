@@ -17,7 +17,8 @@ import modelbox
 import moves
 from modelbox import FACING, field, game
 from terrain import found_file
-from tilemix import read_picture, rotated
+from gamemodels import rotated
+from gamepictures import read_picture
 
 LONG = ("WALKDIST", "RUNDIST", "PERSPACE", "CREPERSPACE", "HEIGHT", "HITDIST", "PREFATCKDIST")  # what grows with the creature in appearance.2da
 

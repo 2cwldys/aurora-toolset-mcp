@@ -841,11 +841,11 @@ class Parity(unittest.TestCase):
     def test_words_open_the_right_groups(self):
         for words, group in (("a village in a forest with a well and three houses", None), ("a black metal box with an X lattice on the texture", None), ("make the area larger by 4 tiles", None),
                              ("a guard who always says hello and never leaves his post", None), ("put a picture on the wall and close the door", None), ("a knight on open ground with a pack of wolves", None),
-                             ("a merchant who sells swords", "windows"), ("a quest about a lost ring", "windows"), ("sharpen the faces of the monsters", "models"), ("the house needs better textures", "models"),
+                             ("a merchant who sells swords", "windows"), ("a quest about a lost ring", "windows"), ("sharpen the faces of the monsters", "textures"), ("the house needs better textures", "models textures"),
                              ("a custom monster with a human head", "models"), ("change the script of the door", "scripts"), ("which function makes a creature sit?", "scripts"), ("what constants are there for object types", "scripts"), ("is everything saved?", "checks"), ("use the CEP", "haks"),
                              ("my own race, half dragon", "rules"), ("a spell that throws a ball of ice", "rules"), ("make me a new prestige class", "rules"), ("a tavern built into the cliff", "tilesets"), ("bigger shoulder plates for the knight", "looks"), ("pack it for my players", "players"),
                              ("take a screenshot of the village", "keep"), ("don't open the browser any more", "keep"), ("run my module on a server", "nwnx")):
-            self.assertEqual(self.box().heard(words), [group] if group else [], words)
+            self.assertEqual(self.box().heard(words), group.split() if group else [], words)
 
     def test_answers_open_groups_too(self):
         box = self.box()

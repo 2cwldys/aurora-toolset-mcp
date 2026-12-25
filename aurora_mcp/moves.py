@@ -7,7 +7,7 @@ import struct
 
 import glb
 from modelbox import game
-from tilemix import rotated
+from gamemodels import rotated
 
 # what people say -> the animations: of creatures with their own (c...), and of those that move like people, with each kind of weapon
 ARMS = ("nw", "1h", "2h", "2w", "pl")

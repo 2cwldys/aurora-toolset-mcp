@@ -24,7 +24,7 @@ from module_check import load_gff
 from nwn import gff
 from terrain import found_file
 from tilebook import base as game
-from tilemix import dds, read_picture
+from gamepictures import dds, read_picture
 
 SHEET = "w_metal_tex"
 FIELDS = {"steel": (0, 0, 64, 128), "gold": (64, 0, 128, 128), "copper": (128, 0, 192, 128), "dark": (192, 0, 256, 128), "wrap": (0, 128, 64, 192), "wood": (64, 128, 128, 192),

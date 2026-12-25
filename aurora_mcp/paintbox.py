@@ -7,7 +7,7 @@ import re
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageStat
 
-import swatchbook
+import gamepictures
 
 COLORS = {"black": (34, 34, 38), "white": (222, 219, 210), "gray": (118, 118, 120), "grey": (118, 118, 120), "red": (146, 38, 32), "blue": (46, 74, 142), "green": (58, 106, 54),
           "yellow": (206, 168, 60), "orange": (196, 104, 40), "purple": (92, 50, 116), "violet": (92, 50, 116), "brown": (104, 70, 44), "beige": (194, 172, 134),
@@ -92,7 +92,7 @@ def color_in(words):
 @functools.lru_cache(64)
 def opened(name):
     """A picture of the game, as sharp as there is one"""
-    return swatchbook.opened(name, ())
+    return gamepictures.opened(name, ())
 
 
 @functools.lru_cache(128)
@@ -103,7 +103,7 @@ def stuff(words):
     wear = 0.25 if re.search(NEW, text) else 1.7 if re.search(OLD, text) else 1.0
     over = tuple(name for name, (pattern, _) in OVER.items() if re.search(pattern, text))
     if found := re.search(r"\bgame:\s*(\w+)", text):
-        swatch = swatchbook.swatches().get(found[1])
+        swatch = gamepictures.swatches().get(found[1])
         kind = swatch.kind if swatch and swatch.kind in KINDS else "stone"
         return Stuff(words, opened(found[1]).convert("RGB"), swatch.meters if swatch else 2.0, kind, "", glows, wear, over)
     rows = [(m.end(), m.end() - m.start(), row) for pattern, *row in STUFF for m in pattern.finditer(text) if (m.start() == 0 or not text[m.start() - 1].isalpha())
@@ -115,11 +115,11 @@ def stuff(words):
         if color and not (color_in(inside)[0]):  # "red leather"; in "black metal" the color is part of the name
             own, strong = tuple(min(240, round(v * PAINT[kind])) for v in color), min(strong, 1.0)
         picture = tinted(opened(name), own, strong)
-        return Stuff(words, picture, FINER.get(name) or swatchbook.swatches()[name].meters, kind, grain, glows or kind == "light", wear, over, name in BUSY)
+        return Stuff(words, picture, FINER.get(name) or gamepictures.swatches()[name].meters, kind, grain, glows or kind == "light", wear, over, name in BUSY)
     plain = re.sub(r"\b(new|old|clean|dirty|mossy|glowing|painted|texture|material)\b", "", rest).strip()
     if plain:
         try:
-            found = [s for s in swatchbook.found(text) if s.again and s.kind not in swatchbook.SINGLE and not s.clear]
+            found = [s for s in gamepictures.found(text) if s.again and s.kind not in gamepictures.SINGLE and not s.clear]
         except ValueError:
             found = []
         if found:

@@ -17,7 +17,6 @@ LIBRARIES = {
     "things": "maker paintbox recipes shapebox things workshop",
     "monsters": "monsters moves",
     "tilesets": "hardplaces tilemix tilesets",
-    "textures": "sharper swatchbook",
 }
 # Where the engine still imports from a library. This list only gets shorter: nothing new goes in, and what is mended goes out.
 # aurora_mcp.py isn't in it: it holds the tools of all libraries until each brings its own
@@ -25,17 +24,13 @@ STILL = {
     "creatures": "faces wardrobe",
     "doll": "wardrobe",
     "driver": "rooms",
-    "flags": "swatchbook",
     "jobs": "cloaks faces furniture insides interiors moods rooms wardrobe",
     "land": "moods rooms",
     "meant": "furniture people",
-    "modelbox": "moves swatchbook things tilemix",
-    "modeltext": "tilemix",
+    "modelbox": "moves things",
     "plans": "furniture insides interiors moods rooms",
-    "rulebook": "sharper tilemix",
     "scenes": "wardrobe",
-    "stage": "moves tilemix",
-    "tilesense": "tilemix",
+    "stage": "moves",
 }
 
 

@@ -7,7 +7,7 @@ import glb
 import modelbox
 import moves
 from monsters import Bone
-from tilemix import rotated
+from gamemodels import rotated
 
 STILL = 1 / 30  # s: how long the game's own states last that only stand there
 WORDS = {"idle": "default", "always": "default", "default": "default", "open": "open", "switch": "switch", "on": "on"}
