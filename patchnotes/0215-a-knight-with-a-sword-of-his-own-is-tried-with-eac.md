@@ -16,6 +16,7 @@ A weapon of your own in the hand of somebody you made: two parts of this tool ha
 - It is tried both ways: made at once, and shown first and made after a yes.
 - Nothing of the real game is in it, not even a picture.
 - **Local agents** notice nothing of it.
+- **Pitfalls** none: nothing was mended for it.
 
 ## Commits in it
 

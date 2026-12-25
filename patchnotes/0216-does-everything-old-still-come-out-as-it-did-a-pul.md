@@ -19,6 +19,7 @@ An update brings you something new, and doesn't quietly take away what you liked
 - Wishes that need the installed game are made before each push, on a computer that has it. The page says how many those are.
 - On your own computer: `runtime\python.exe workflow_harness\old_stays.py check`.
 - **Local agents** notice nothing of it.
+- **Pitfalls** none that is new: results that depend on what runs on the computer stand in the list already.
 
 ## Commits in it
 
