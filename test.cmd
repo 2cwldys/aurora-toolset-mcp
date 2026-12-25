@@ -31,6 +31,7 @@ runtime\python.exe aurora_mcp\test_bending.py || exit /b 1
 runtime\python.exe aurora_mcp\test_footprint.py || exit /b 1
 runtime\python.exe aurora_mcp\test_newmodule.py || exit /b 1
 runtime\python.exe aurora_mcp\test_parcel.py || exit /b 1
+runtime\python.exe aurora_mcp\test_takeover.py || exit /b 1
 runtime\python.exe aurora_mcp\test_store.py || exit /b 1
 runtime\python.exe aurora_mcp\test_linux.py || exit /b 1
 runtime\python.exe aurora_mcp\test_turns.py || exit /b 1

@@ -230,6 +230,14 @@ class Releases(Game):
         self.assertIn("can't be a version", self.call("make_release", version="../1"))
         self.assertEqual(self.names(folder / "inn 2.0"), [])
 
+    def test_what_came_from_other_modules_is_named(self):
+        code = b"void main() {}"
+        self.open(self.module(**{name: release.footprint.from_module(name, code, module, name[:-4]) for name, module in (("mill_a.nss", "Chapter9"), ("mill_b.nss", "Chapter9"), ("well.nss", "Village"))}))
+        said = self.call("make_release")
+        self.assertIn("From other modules: Chapter9 (2 files), Village (1 file). Whoever publishes this module asks the makers of those parts first, unless they made them themselves.", said)
+        self.open(self.module())
+        self.assertNotIn("From other modules", self.call("make_release"))
+
     def test_what_others_made_and_what_is_not_there(self):
         self.open(self.module(haks=("their_hak", "inn_looks", "gone_hak")))
         base.pack(HOME / "hak" / "their_hak.hak", b"HAK ", {"x.tga": b"1"})

@@ -70,7 +70,9 @@ class Base(unittest.TestCase):
         self.enterContext(mock.patch.object(allowed, "opened", Path))
         self.enterContext(mock.patch.object(allowed, "may", lambda path, write=False: True))
         self.enterContext(mock.patch.object(store.palette, "game_text", lambda n: ""))
-        self.enterContext(mock.patch.object(store, "places", lambda: [self.dir]))
+        self.places = mock.patch.object(store, "places", lambda: [self.dir])
+        self.places.start()
+        self.addCleanup(mock.patch.stopall)
         lever = one(Tag=gff.CExoString("MILL_LEVER"), LocName=text("Rusty Lever"), TemplateResRef="plc_lever", OnUsed="mill_lever", XPosition=gff.Float(4.0), YPosition=gff.Float(5.0),
                     VarTable=gff.List([gff.Struct(0, Name=gff.CExoString("nTimes"), Type=gff.Dword(1), Value=gff.Int(3))]))
         door = one(Tag=gff.CExoString("MILL_DOOR"), LocName=text("Oak Door"), OnOpen="mill_door", Locked=gff.Byte(1), OpenLockDC=gff.Byte(25), X=gff.Float(1.0), Y=gff.Float(2.0))
@@ -182,6 +184,11 @@ class Store(Base):
             store.add("Mill Town")
         self.assertRegex(store.look("barrier"), r"1 hit, .*\n\[\d+\] script mill_lever, Mill Town: 9 lines; moves a barrier")
 
+    def test_the_users_own_modules_are_found_by_name(self):
+        self.places.stop()
+        with mock.patch.object(store.environ, "resolve_alias", lambda alias: self.dir / alias.name):
+            self.assertIn(self.dir / "MODULES", store.places())
+
     def test_the_tool(self):
         aurora_mcp = base.aurora_mcp
         self.assertIn("In the store", aurora_mcp.store("add", "Mill Town"))
@@ -211,10 +218,16 @@ class Takeover(Base):
         module(self.path, self.files)
         self.before = self.path.read_bytes()
         store.add("Mill Town")
-        self.enterContext(mock.patch.object(store, "there_is", lambda file, haks: file == "ttr01.set"))
+        self.has("ttr01")
 
     def tearDown(self):
         self.assertEqual(self.path.read_bytes(), self.before)  # the module it comes from is only read
+
+    def has(self, *grounds):
+        """The tilesets that the game has here, and nothing else"""
+        there = {f"{one}.set": b"[GENERAL]" for one in grounds}
+        for one in (mock.patch.multiple(store.takeover.rulebook, base=lambda: there, shipped=lambda: there), mock.patch.object(store.takeover.tilebook, "base", dict), mock.patch.object(store, "game_has", lambda file: None)):
+            self.enterContext(one)
 
     def taken(self, what, own):
         return store.take(what, own, [])
@@ -222,11 +235,11 @@ class Takeover(Base):
     def test_all_that_belongs_to_an_area_comes_along(self):
         plan, said = self.taken("Mill Town > Old Mill", {})
         self.assertEqual(sorted(plan.files), ["bob.utc", "bob_spawn.ncs", "bob_spawn.nss", "bob_talk.dlg", "flour.uti", "inc_mill.nss", "mill.are", "mill.git", "mill_door.nss", "mill_lever.nss"])
-        self.assertEqual(plan.files["mill_lever.nss"], self.files["mill_lever.nss"])  # nothing had to change in it
+        self.assertTrue(plan.files["mill_lever.nss"].startswith(self.files["mill_lever.nss"].rstrip()))  # nothing had to change in it
         self.assertEqual((plan.renamed, plan.loose), ({}, ["mill_door", "mill_lever"]))
         self.assertTrue(said.startswith("Tell the user: Mill Town says of itself: Made by Ann. You may use the areas."), said)
         self.assertRegex(said, "About its use: .*You may use the areas. Credits: Ann")
-        self.assertIn("MILL_WAY leads to TOWN_GATE in Town", said)
+        self.assertIn("MILL_WAY in Old Mill led to TOWN_GATE in Town", said)
         self.assertIn("written into the journal of this module: mill", said)
         self.assertIn("Factions: 1 person of Millers joins the commoners. Whether", said)
         self.assertEqual(int(store.load_gff(plan.files["bob.utc"])[0]["FactionID"]), 2)
@@ -260,17 +273,17 @@ class Takeover(Base):
         own = {"inc_mill.nss": b'const string MILL_OPEN = "other";\n', "bob_talk.dlg": blueprint("DLG", gff.Struct(0xFFFFFFFF, NumWords=gff.Dword(3))), "flour.uti": blueprint("UTI", one(Tag=gff.CExoString("x"), TemplateResRef="flour")),
                "mill_door.nss": self.files["mill_door.nss"], "bob_spawn.nss": self.files["bob_spawn.nss"], "repute.fac": self.files["repute.fac"]}
         plan, said = self.taken("Mill Town > Old Mill", own)
-        self.assertEqual(plan.renamed, {"inc_mill": "inc_mill_2", "bob_talk": "bob_talk_2", "flour": "flour_2", "bob_spawn": "bob_spawn_2"})  # bob_spawn is the same, but includes another inc_mill
+        self.assertEqual(plan.renamed, {"inc_mill": "inc_mil2", "bob_talk": "bob_tal2", "flour": "flou2", "bob_spawn": "bob_spaw2"})  # bob_spawn is the same, but includes another inc_mill
         self.assertEqual(plan.there, ["mill_door.nss"])
         self.assertFalse(set(plan.files) & set(own))
-        self.assertIn('#include "inc_mill_2"', plan.files["mill_lever.nss"].decode())
-        self.assertEqual(plan.files["bob_spawn_2.nss"].decode().split("\r\n")[1], 'void main() { SpeakString("bob"); CreateItemOnObject("flour_2"); object o = GetObjectByTag("flour"); }')
-        self.assertNotIn("bob_spawn_2.ncs", plan.files)  # it was compiled from the old text
-        self.assertEqual(plan.loose, ["bob_spawn_2", "mill_lever"])
+        self.assertIn('#include "inc_mil2"', plan.files["mill_lever.nss"].decode())
+        self.assertEqual(plan.files["bob_spaw2.nss"].decode().splitlines()[1], 'void main() { SpeakString("bob"); CreateItemOnObject("flou2"); object o = GetObjectByTag("flour"); }')
+        self.assertNotIn("bob_spaw2.ncs", plan.files)  # it was compiled from the old text
+        self.assertEqual(plan.loose, ["bob_spaw2", "mill_lever"])
         bob = store.load_gff(plan.files["bob.utc"])[0]
-        self.assertEqual((str(bob["Conversation"]), str(bob["ScriptSpawn"]), int(bob["FactionID"])), ("bob_talk_2", "bob_spawn_2", 5))
-        self.assertEqual(str(store.load_gff(plan.files["flour_2.uti"])[0]["TemplateResRef"]), "flour_2")
-        self.assertIn("inc_mill -> inc_mill_2", said)
+        self.assertEqual((str(bob["Conversation"]), str(bob["ScriptSpawn"]), int(bob["FactionID"])), ("bob_tal2", "bob_spaw2", 5))
+        self.assertEqual(str(store.load_gff(plan.files["flou2.uti"])[0]["TemplateResRef"]), "flou2")
+        self.assertIn("inc_mill -> inc_mil2", said)
 
     def test_a_script_of_the_game_that_was_changed_there_gets_its_own_name(self):
         game = {"mill_door.nss": self.files["mill_door.nss"], "bob_spawn.nss": b"void main() { }", "bob_spawn.ncs": b"NCS of the game"}
@@ -280,18 +293,18 @@ class Takeover(Base):
         store.add("Mill Town")
         with mock.patch.object(store, "game_has", game.get):
             plan, said = self.taken("Mill Town > Old Mill", {})
-        self.assertIn("its own version of bob_spawn, which the game has, too. Here it is called bob_spawn_2, and only what comes along uses it: under the game's name everybody", said)
+        self.assertIn("its own version of bob_spawn, which the game has, too. Here it is called bob_spaw2, and only what comes along uses it: under the game's name everybody", said)
         lever = plan.files["mill_lever.nss"].decode()
-        self.assertIn('ExecuteScript("bob_spawn_2", OBJECT_SELF); ExecuteScript("bob_spawn_2"); SetEventScript(OBJECT_SELF, 5009, "bob_spawn_2");', lever)  # who calls it by name calls the new one
-        self.assertIn("whether they mean what has another name now, so look: bob_spawn in mill_lever.nss", said)  # Later("bob_spawn")
+        self.assertIn('ExecuteScript("bob_spaw2", OBJECT_SELF); ExecuteScript(WAKE); SetEventScript(OBJECT_SELF, 5009, "bob_spaw2");', lever)  # who calls it by name calls the new one
+        self.assertIn("whether they mean what has another name now, so look: mill_lever, line 2: \"bob_spawn\"", said)  # Later("bob_spawn")
         self.assertIn("Names that a script only puts together, so look whether they are there: ", said)  # and what nobody can follow is named
-        self.assertEqual((plan.renamed, plan.there), ({"bob_spawn": "bob_spawn_2"}, ["mill_door.nss"]))  # else everybody in this module would get the other one, and the toolset leaves both out
-        self.assertEqual(str(store.load_gff(plan.files["bob.utc"])[0]["ScriptSpawn"]), "bob_spawn_2")
+        self.assertEqual((plan.renamed, plan.there), ({"bob_spawn": "bob_spaw2"}, ["mill_door.nss"]))  # else everybody in this module would get the other one, and the toolset leaves both out
+        self.assertEqual(str(store.load_gff(plan.files["bob.utc"])[0]["ScriptSpawn"]), "bob_spaw2")
 
     def test_an_area_of_the_same_name(self):
         own = {"mill.are": self.files["town.are"], "mill.git": self.files["town.git"]}
         plan, _ = self.taken("Mill Town > Old Mill", own)
-        self.assertLessEqual({"mill_2.are", "mill_2.git"}, set(plan.files))
+        self.assertLessEqual({"mil2.are", "mil2.git"}, set(plan.files))
         again, said = store.take("Mill Town > Old Mill", dict(self.files), [])
         self.assertEqual(again.files, {})
         self.assertIn("this module has all of it already", said)
@@ -305,8 +318,10 @@ class Takeover(Base):
             store.take(lever, {}, [])
 
     def test_a_tileset_that_is_missing(self):
-        with mock.patch.object(store, "there_is", lambda file, haks: False), self.assertRaisesRegex(ValueError, "built of the tileset ttr01, which this module doesn't have.*Nothing was taken"):
+        self.has()
+        with self.assertRaisesRegex(ValueError, "stands on the tileset ttr01, which this module doesn't have.*Nothing was taken"):
             store.take("Mill Town > Old Mill", {}, [])
+        self.has("ttr01")
         module(self.dir / "twins.mod", {f"{name}.{kind}": self.files[f"town.{kind}"] for name in ("east", "west") for kind in ("are", "git")})
         store.add("twins")
         with self.assertRaisesRegex(ValueError, r"twins has 2 of that name. Take one by its number: \[\d+\] area Town \(east"):
@@ -322,20 +337,22 @@ class Takeover(Base):
             base.write_mod(played.mod, extra={"flour.uti": blueprint("UTI", one(Tag=gff.CExoString("x"), TemplateResRef="flour"))})
             brought, made = [], []
 
-            def imported(files, folder, replace=True, first=None, ours=True):
-                brought.append((replace, ours))
-                module(played.mod, played.drv.check.files() | files)
+            def comes(plan, show="", signed=False):
+                brought.append((show, signed))
+                module(played.mod, played.drv.check.files() | plan.drv.check.kept)
+                return []
+            work = mock.Mock(brought=comes)
+            work.plan.return_value.drv.check.kept = {}
             store.agree(store.rights_of("Mill Town > Old Mill"), "yes, she said I may")
-            with mock.patch.object(aurora_mcp, "jobs", lambda: mock.Mock(imported=imported)), mock.patch.object(aurora_mcp, "scripts_made", lambda scripts: made.append(scripts) or []):
+            with mock.patch.object(aurora_mcp, "jobs", lambda: work), mock.patch.object(aurora_mcp, "scripts_made", lambda scripts: made.append(scripts) or []):
                 error, said, _ = played.call("store", do="take", what="Mill Town > Old Mill")
                 self.assertFalse(error, said)
-                self.assertIn("files are in the saved module", said)
-                self.assertNotIn("NOT there", said)
-            self.assertEqual(brought, [(False, False)])  # nothing is replaced, and what others made gets no line of ours
+                self.assertIn("files: area: mill; ", said)
+            self.assertEqual(brought, [("mill", True)])  # what others made gets no line of ours
             self.assertEqual(sorted(made[0]), ["bob_spawn", "mill_door", "mill_lever"])
             there = played.drv.check.files()
-            self.assertIn('CreateItemOnObject("flour_2")', there["bob_spawn.nss"].decode())
-            self.assertTrue({"area1.are", "mill.are", "mill.git", "bob_talk.dlg", "inc_mill.nss", "flour.uti", "flour_2.uti"} <= set(there))
+            self.assertIn('CreateItemOnObject("flou2")', there["bob_spawn.nss"].decode())
+            self.assertTrue({"area1.are", "mill.are", "mill.git", "bob_talk.dlg", "inc_mill.nss", "flour.uti", "flou2.uti"} <= set(there))
 
     def test_it_is_shown_first_and_the_next_step_finds_it(self):
         """On the stage the area lies in a copy of the module: seen on the page, measured by the tools that look, and nothing is written before the yes"""
@@ -345,14 +362,14 @@ class Takeover(Base):
         module(self.path, self.files | {"mill.are": blueprint("ARE", ground)})
         self.before = self.path.read_bytes()
         store.add("Mill Town")
-        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(aurora_mcp, "DATA", aurora_mcp.DATA), mock.patch.object(aurora_mcp.tilesense, "NOTES", aurora_mcp.tilesense.NOTES), mock.patch.object(
-                store, "there_is", lambda *_: True):
+        self.has("thill")
+        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(aurora_mcp, "DATA", aurora_mcp.DATA), mock.patch.object(aurora_mcp.tilesense, "NOTES", aurora_mcp.tilesense.NOTES):
             self.addCleanup(played.doCleanups)
             played.setUp()
             text = played.fine("store", do="take", what="Mill Town > Old Mill")
             self.assertIn("NOTHING WAS MADE YET. Preview 1: 1. take Mill Town > Old Mill.\nTell the user: Mill Town says of itself: Made by Ann.", text)
-            self.assertIn("MILL_WAY leads to TOWN_GATE in Town", text)
-            self.assertIn("10 files would come.", text)
+            self.assertIn("MILL_WAY in Old Mill led to TOWN_GATE in Town", text)
+            self.assertIn("10 files: area: mill; ", text)
             self.assertNotIn("saved module", text)
             self.assertIn("Credits: Ann", played.on.area.call_args.kwargs["said"])  # who says yes on the page has read whose it is
             self.assertEqual(played.pages, ["bob-1", "mill-2"])
@@ -361,7 +378,11 @@ class Takeover(Base):
             self.assertIn("MILL_LEVER", played.fine("inspect_module", name="mill.git"))
             text = played.fine("place", area="Old Mill", things=[{"what": "Barrel", "x": 5, "y": 5}])  # one barrel, but it stands in what is only shown so far
             self.assertIn("Preview 1, step 2: place Barrel (Old Mill)", text)
-            self.assertNotIn("would come", played.fine("store", do="look", what="lever"))
+            self.assertNotIn("Preview", played.fine("store", do="look", what="lever"))
+            text = played.fine("store", do="take", what="Mill Town > Old Mill")  # taken in this very wish
+            self.assertIn("Old Mill is there already, as mill. Once more, as a second one? Ask the user", text)
+            self.assertNotIn("step 3", text)
+            self.assertEqual(len(aurora_mcp.wish.steps), 2)
             played.untouched()
             done, meanwhile = [], played.made()[1]
             with meanwhile, mock.patch.object(aurora_mcp, "made_so", lambda name, values, where=(): done.append((name, values)) or ["done"]):
@@ -376,7 +397,7 @@ class Takeover(Base):
             self.addCleanup(played.doCleanups)
             played.setUp()
             taken = []
-            played.enterContext(mock.patch.object(aurora_mcp, "taken_over", lambda plan, real=aurora_mcp.taken_over: real(plan) if aurora_mcp.session is not played.drv else taken.append(sorted(plan.files)) or f"Taken: {len(plan.files)} files are in the saved module."))
+            played.enterContext(mock.patch.object(aurora_mcp, "taken_over", lambda plan, about, real=aurora_mcp.taken_over: real(plan, about) if aurora_mcp.session is not played.drv else taken.append(sorted(plan.files)) or f"{about}\nTaken: {len(plan.files)} files are in the saved module."))
             played.enterContext(mock.patch.object(aurora_mcp, "at_once", lambda *_: (0, [])))
             played.enterContext(mock.patch.object(aurora_mcp, "fast_until", aurora_mcp.time.time() + 600))
             self.assertRegex(store.rights_of("Mill Town > Flour").asks, r"^May I take something over from Mill Town, which isn't marked as your own work \(Mill Town says of itself: Made by Ann\..*Credits: Ann\)\?$")
@@ -392,7 +413,7 @@ class Takeover(Base):
                 aurora_mcp.store("take", "Mill Town > Flour")
             self.assertEqual(taken, [])
             self.assertIn("Taken: 1 files", played.fine("make_it", number=1, user_said="yes, Ann said so"))
-            self.assertEqual((taken, aurora_mcp.their_yes), ([["flour.uti"]], ""))
+            self.assertEqual(taken, [["flour.uti"]])
             said = played.fine("store", do="take", what="Mill Town > Bob")  # one yes is enough for that source
             self.assertRegex(said, r"^On \d{4}-\d\d-\d\d the user said yes to taking things from Mill Town: 'yes, Ann said so'\.")
             self.assertNotIn("Preview", said)

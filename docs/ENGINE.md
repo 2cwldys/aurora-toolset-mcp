@@ -169,8 +169,8 @@ Import these files by their name, as any other.
 | `hakbox.py` | `read_table(name, haks)`, `hak_path(name)`, `ours(path)`. Write with `bench.brought_in`, not past it |
 | `owntext.py` | Names and texts in a .tlk of the module's own, without losing those of others |
 | `store.py` | `add(what)`, `look(words)`, `clear(what)`: what other modules, haks, tables and texts hold, by words, and followed from a door to its script and its variables |
-| `filenames.py` | `ties_of(code, constants)`: which scripts, things, tags, variables and quests a script speaks of. `rewritten(code, constants, {old: new})` and `changed(fields, named({old: new}))` give them other names |
-| `takeover.py`, `parcel.py` | `planned(names, files, own)`: what an area or somebody of another module brings, with new names where one is taken, and what stays behind. `chosen(names, files)`: all that belongs to it |
+| `filenames.py` | `ties_of(code, constants)`: which scripts, things, tags, variables and quests a script speaks of. `changed(fields, change)` goes through all fields of a file, `renamed(fields, {old: new})` gives the files in them other names |
+| `takeover.py`, `parcel.py` | **The one way to take something from another module**, for `store(do="take")` and an .erf: `planned(names, files, own)` says what an area or somebody brings, with free names where one is taken, people in factions of this module, what stays behind, and what is there already. Bring it in with `Jobs.brought`. `footprint.origin(data)` says where a file came from: nothing signs such files, and `make_release` names their makers. `chosen(names, files)`: all that belongs to it |
 | `content.py`, `copies.py` | Settings of a module that no program has open, and `back_up` before each change to it |
 | `module_check.py` | `load_gff(data)` reads the game's files, `packed(fields, kind)` writes them. `with_variables(entry, {name: value})` sets local variables, `variables_of(entry)` reads them |
 | `terrain.py`, `tilebook.py`, `land.py`, `walk.py` | `found_file(name, haks)`, tilesets, the ground of an area, and where somebody can walk |

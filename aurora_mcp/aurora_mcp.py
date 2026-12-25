@@ -1979,11 +1979,11 @@ def list_custom_content() -> str:
 
 
 @tool
-def install_custom_content(source: str, into_module: bool = False) -> str:
-    """Copy .hak, .tlk, .erf and .bmu files from a folder, .zip or file the user named into the game's folders. Never
-    overwrites. Then add_haks. into_module: an .erf comes into the open one, too.
+def install_custom_content(source: str, into_module: bool = False):
+    """Copy .hak, .tlk, .erf and .bmu from a folder, .zip or file the user named into the game's folders. Then add_haks.
+    into_module: what an .erf holds comes into the module, too.
 
-    Nothing that is in the module is replaced. With into_module the name of one in the erf folder is enough.
+    A file that is there is never overwritten. Nothing that is in the module is replaced: what has the same name but is something else comes under a free one. With into_module the name of one in the erf folder is enough.
     A .tlk is chosen in Module Properties."""
     path = content.destination("x.erf") / Path(source).name if into_module else None
     said = "" if path and path.is_file() and Path(source).name == source else json.dumps(content.install(source))
@@ -1991,14 +1991,8 @@ def install_custom_content(source: str, into_module: bool = False) -> str:
         return said
     if path.suffix.lower() != ".erf" or not path.is_file():
         raise ToolError(f"Only an .erf goes into a module by itself; for haks: add_haks. {said}")
-    new, clash = parcel.new_of(path, own_files())
-    if new:
-        jobs().imported(new, DATA / "import", replace=False, ours=False)
-    there = own_files()
-    lost = [name for name in new if name not in there]
-    loose = [name[:-4] for name in new if name.endswith(".nss") and f"{name[:-4]}.ncs" not in there]
-    return "\n".join(filter(None, [said, f"Now in the module: {len(new) - len(lost)} files of {path.name}. {parcel.told(new)}.", f"NOT there: {', '.join(lost)}. Look." if lost else "",
-                                    f"Left as they were, for the module has others of that name: {', '.join(clash)}." if clash else "", f"Scripts to compile: {', '.join(loose)}." if loose else ""]))
+    plan, about = storage.unpacked(path, own_files(), module_haks())
+    return taken_over(plan, "\n".join(filter(None, [said, about])))
 
 
 @tool
@@ -2017,34 +2011,35 @@ def read_2da(table: str, contains: str = "", rows: list[int] | None = None, colu
 
 
 @tool
-def store(do: Literal["look", "add", "clear", "take", "give"], what: str = "", keep: bool = False) -> str:
+def store(do: Literal["look", "add", "clear", "take", "give"], what: str = "", keep: bool = False):
     """How OTHER modules, haks, .erf, .2da, .tlk do it. add: "Chapter1", a file or folder. look: words, then a NUMBER it gave.
     take: "Chapter1 > Old Mill" with all it needs, shown first. give: an area into the store. clear: one or "everything", if asked.
 
     look "Chapter1 > lever door": only in that one; without words: what is in the store. "NUMBER:60" goes on at line 60. keep: a copy, too, for a file that will go away.
-    Only an index is kept, in workspace/store: clear never touches the files themselves. What others made is for looking and learning."""
+    take: areas, people, things or scripts, also several, "Chapter1 > Old Mill, Bob", or a NUMBER. A wish goes on with them. What is there already is only named; keep: once more, as a second one.
+    Only an index is kept, in workspace/store: clear never touches the files themselves. What others made stays theirs: name the source to the user."""
     if do == "give":
         return storage.give(what, own_files(), module_haks())
     if do == "take":
         now()
-        plan, said = storage.take(what, own_files(), module_haks())
-        if plan.files and (rights := storage.rights_of(what)).asks:  # that is no question of looks: also who wants no previews is asked, once for each source
-            if isinstance(session, rehearsal.OnStage):
-                session.alone = True  # so that it comes here again when the user has said yes
-            elif not their_yes:
-                raise ToolError(f"NOTHING WAS TAKEN YET. Ask the user: {rights.asks}")
-            else:
-                storage.agree(rights, their_yes)
-        return f"{said}\n{taken_over(plan)}" if plan.files else said
+        plan, said = storage.take(what, own_files(), module_haks(), keep)
+        if plan.files and not isinstance(session, rehearsal.OnStage) and (rights := storage.rights_of(what)).asks:  # that is no question of looks: also who wants no previews is asked, once for each source
+            raise ToolError(f"NOTHING WAS TAKEN YET. Ask the user: {rights.asks}")  # make_it notes their yes
+        return taken_over(plan, said)
     return storage.add(what, keep) if do == "add" else storage.clear(what) if do == "clear" else storage.look(what)
 
 
-def taken_over(plan):
-    """Brings what comes from another module into the open one, and compiles those of its scripts whose names or includes changed"""
-    jobs().imported(plan.files, DATA / "import", replace=False, ours=False)
-    lost = [name for name in plan.files if name not in own_files()]
-    failed = scripts_made({name: filenames.code_of(plan.files[f"{name}.nss"]) for name in plan.loose if f"{name}.nss" not in lost}) if plan.loose else []
-    return "\n".join([f"Taken: {len(plan.files) - len(lost)} files are in the saved module.", *([f"NOT there: {', '.join(lost)}. Look."] if lost else []), *failed])
+def taken_over(plan, about):
+    """Brings what comes from another module into the open one, and compiles those of its scripts that need it. about: what the user has to know -> the answer"""
+    if not plan.files:
+        return about
+    work = jobs()
+    put_in = work.plan()
+    put_in.drv.check.kept |= plan.files
+    told = work.brought(put_in, plan.areas[0] if plan.areas else "", signed=True)
+    if plan.loose and not isinstance(session, rehearsal.OnStage):  # on the stage they come without a compiled form, so make_it does this step here
+        told += scripts_made({name: filenames.code_of(plan.files[f"{name}.nss"]) for name in plan.loose})
+    return shown("\n".join([about, *told]))
 
 
 @tool
@@ -2075,9 +2070,9 @@ def check_haks(hak: str | None = None) -> str:
 @tool
 def merge_2da(tables: list[str], hak: str, haks: list[str] | None = None) -> str:
     """Make one table out of the versions of several haks, so that the rows of all of them count, and put it into a hak of your own. Without haks: those of
-    the open module, the highest first, which also wins where two change the same cell. Says which rows clash. Then add_haks([hak], on_top=True).
+    the open module, the highest first, which also wins where two change the same cell. Then add_haks([hak], on_top=True).
 
-    Example: merge_2da(["appearance", "placeables"], "my_merged")."""
+    It says which rows clash. Example: merge_2da(["appearance", "placeables"], "my_merged")."""
     order = [hakbox.hak_path(h).stem for h in haks or module_haks()]
     mine = hakbox.hak_path(hak).stem
     shelf = rulebook.Shelf([h for h in order if h != mine])  # the merged one of last time is made new, not merged again
@@ -2098,8 +2093,8 @@ class Row(TypedDict):
 @tool
 def change_2da(table: str, changes: list[Row], hak: str) -> str:
     """Change rows of a .2da table or add new ones, and put the whole table into a hak of your own; read guide('haks') first. It starts from the version
-    the module uses now, so nothing of its haks is lost. A hak made by someone else is never changed: give a new name, then add_haks puts it into the
-    module. Example: change_2da("appearance", [{"row": "new", "copy_of": 6, "set": {"LABEL": "Frost_Giant_King", "WALKDIST": 1.8}}], "my_rules")."""
+    the module uses now, so nothing of its haks is lost. A hak of others is never changed: give a new name, then add_haks.
+    Example: change_2da("appearance", [{"row": "new", "copy_of": 6, "set": {"LABEL": "Frost_Giant_King", "WALKDIST": 1.8}}], "my_rules")."""
     found, origin = hakbox.read_table(table, module_haks())
     name = hakbox.table_name(table)
     mine = hakbox.files_of(hakbox.hak_path(hak), missing=())
@@ -2112,9 +2107,10 @@ def change_2da(table: str, changes: list[Row], hak: str) -> str:
 
 @tool
 def make_hak(hak: str, files: list[str] | None = None, remove: list[str] | None = None) -> str:
-    """Make a hak of your own, or add and remove files in one you made. files: full paths of files or folders, or a file of another installed hak as
-    "other_hak > plc_x01.mdl" (does its maker allow that? Ask). A hak made by someone else is never changed. Then add_haks.
+    """Make a hak of your own, or change one you made. files: full paths of files or folders, or "other_hak > plc_x01.mdl"
+    (ask the user whether its maker allows that). Then add_haks. hak="mill.erf" with names of areas or people: parts for another module.
 
+    A hak made by someone else is never changed.
     hak="mill.erf": instead an .erf for other modules, files: names of areas, people, things or scripts of this one; all that belongs to them comes along."""
     if hak.lower().endswith(".erf"):
         return parcel.write(hak, files or [], own_files(), module_haks())
@@ -3329,7 +3325,6 @@ LOOKS = THERE | {"guide", "color_chart", "list_tilesets", "describe_tileset", "d
                  "study_movements", "look_at_tags"}  # they change nothing and need no window. Libraries say it of theirs: looks=True
 wish = None         # the rehearsal.Rehearsal of what the user has not said yes to yet
 agreed_until = 0.0  # so long their yes counts for what else belongs to it
-their_yes = ""      # what they said to the wish that is being made now
 stopped = 0         # the number of a wish that stopped halfway: the user said yes to the rest of it, so that may be done in any way
 
 
@@ -3422,7 +3417,7 @@ def joined(one, name, given, sure=False, changes=False):
             return None
         lines = [line for part in said for line in part.split("\n") if line.strip()]
         shown = [line for part in said for line in rehearsal.as_shown(part).split("\n") if line.strip()]
-        if changes and not unseen and after == before and len(stage.files) == had:
+        if changes and not unseen and len(stage.files) == had and not any(before.get(file) != after.get(file) for file in before.keys() | after.keys() if not file.endswith(".itp")):  # the lists of the palettes follow by themselves
             return None, shown, before
         one.keeps([name, given], before, stage, [*LAST], unseen, lines)
         one.calls += [as_call(name, given, before, after, "\n".join(map(str, said)))] if may_be_step(name) else []
@@ -3452,7 +3447,7 @@ def only_looks(name, given, own):
 
 def first_in_any_case(name, given, own):
     """Whether this is shown first however little there is to see: it takes from the work of others, or goes through what the user has made"""
-    return name == "store" and given.get("do") == "take" or bool(own and callable(own.looks) and not own.looks(given))
+    return name == "store" and given.get("do") == "take" or name == "install_custom_content" and bool(given.get("into_module")) or bool(own and callable(own.looks) and not own.looks(given))
 
 
 def shown_first(name, given, do):
@@ -3741,7 +3736,7 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
     """Make exactly what preview showed, without sending it again, in the open module and its palette; a plan is built. area with x and y in meters, or next_to,
     also places it. number: of an earlier preview, else the last. Only after the user's yes, by the page's button or in the chat.
     user_said: their own words then, never yours."""
-    global calm, wish, agreed_until, stopped, their_yes
+    global calm, wish, agreed_until, stopped
     one = recipes.get(number)
     if not one:
         raise ToolError(f"There is no preview{f' {number}' if number else ''} of something new. Call preview first.")
@@ -3760,6 +3755,9 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
     number, steps, tried, n = one["number"], one["steps"], one.get("tried", 0), one.get("done", 0)
     their_yes = str(one.get("yes") or user_said).strip()
     recipes.agree(number, their_yes)
+    for step in steps[n:]:
+        if of_others([step]):
+            storage.agree(storage.rights_of(step[1]["what"]), their_yes)
     seen, wish, calm = (wish, None, True) if wish and wish.number == number else (None, wish, True)  # calm: it was looked at already
     try:
         while n < len(steps):
@@ -3797,7 +3795,7 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
                                             *([f"Step 1{f' to {n - 1}' if n > 2 else ''} is made already, in {where_it_is()}."] if n > 1 else []),
                                             f"make_it({number}) goes on with step {n}, and leaves it out if it fails again. Or do that step another way first, with its own tool: the user's yes counts for it."])) from err
     finally:
-        calm, their_yes = False, ""
+        calm = False
     stopped, agreed_until = 0, time.time() + rehearsal.PAUSE
     recipes.note(number, made=True)
     new = next((values["name"] for name, values in one["steps"] if name == "new_area"), "")
@@ -3867,8 +3865,10 @@ def model_for_blender(what: str):
 @tool
 def add_haks(haks: list[str], on_top: bool = False) -> str:
     """Add installed haks to the open module by name, the highest first, save, and check. They go below the ones it already
-    uses, or above them with on_top: the higher one wins if both have the same file. A tileset in one of them can then be used with new_area,
-    a blueprint with place. After you renewed a hak that the module has, and opened the module again, it brings new blueprints into the palette."""
+    uses, or above them with on_top: the higher one wins if both have the same file.
+
+    After you renewed a hak that the module has, and opened the module again, it brings new blueprints into the palette.
+    A tileset in one of them can then be used with new_area, a blueprint with place."""
     new = jobs().add_haks(haks, on_top)
     shown_now = jobs().show_blueprints(DATA / "import")
     return ((f"Added and saved: {', '.join(new)}" if new else "The module uses them already")

@@ -202,6 +202,8 @@ def in_short(tool, given):
     what = next((str(given[key]) for key in ("who", "what", "name", "area", "title", "base") if isinstance(given.get(key), str) and given[key].strip()), "")
     if tool == "place":
         what = ", ".join(str(thing.get("what")) for thing in given.get("things") or ())
+    if tool == "install_custom_content":  # only an .erf that goes into the module is a step
+        tool, what = "take", str(given.get("source"))
     if tool in ("make_person", "make_thing") and given.get("name"):
         what = f"{given['name']}, {what}"
     tool = given.get("do") or tool if tool == "store" else tool

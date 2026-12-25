@@ -244,10 +244,13 @@ rows of all of them count. It never changes a hak that someone else made.
 "Put Chapter1 into the store. How does it open a door with a lever?" The agent reads other modules, haks, .erf exports, tables and texts without opening them, finds things by words, and
 follows them: the door, its script, the variable, and where else that is set. It keeps an index in `workspace/store`, not the files, and only reads them. "Clear the store" empties it at any time.
 
-"Take the Old Mill over into my module." It brings the area with its people, scripts, conversations and things. You see it first, and read whose module it is, what would come, and what stays
-behind, such as a door into another area. It comes after your yes. Names that your module has already get new ones, and everything that speaks of them follows. The other module is only read.
-For the work of somebody else you are asked once, also in fast mode and without previews. Your own modules and what you put into the store yourself need no yes.
-"Put my tavern into the store" keeps an area of yours at hand for the next module.
+"Take the Old Mill from Chapter1 over into my module, and put two guards at its door." It brings the area with its people, scripts, conversations and things. You see it first, and read whose module
+it is, what would come, and what stays behind, such as a door into another area. It comes after your yes. Names that your module has already get new ones, and everything that speaks of them follows.
+Factions become those of your module, and the agent says what your haks lack. Take the same area again, and you hear that it is there already, and are asked whether you want a second one. The other
+module is only read.
+**What others made is theirs:** for the work of somebody else you are asked once, also in fast mode and without previews, and you ask its maker before you publish a module with it. Each part keeps a
+note of where it came from, and `make_release` lists them. Your own modules and what you put into the store yourself need no yes.
+"Put my tavern into the store" keeps an area of yours at hand for the next module. "Export the Old Mill as mill.erf" makes a file of it for others.
 
 ## People from a sentence
 Say who it is, and where: "a red skinned tiefling blackguard in black armor with a purplish red glowing axe, next to the well".
