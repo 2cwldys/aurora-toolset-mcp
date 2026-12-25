@@ -1,4 +1,4 @@
-"""LIBRARY clothes. The tails, wings and horns that can be made: how each is bent, how thick it is, what sits on it, how it is painted, and its words. A new one is one more entry in
+"""The tails, wings and horns that can be made: how each is bent, how thick it is, what sits on it, how it is painted, and its words. A new one is one more entry in
 TAILS, WINGS or HORNS, and nothing else. limbs.py builds them, and knows none of this."""
 import math
 import random

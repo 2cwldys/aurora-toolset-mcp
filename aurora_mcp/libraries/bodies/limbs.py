@@ -1,4 +1,4 @@
-"""ENGINE. Surfaces along a chain of bones: builds them, paints one picture for them that takes the colors of whoever wears it (.plt), hangs them on the bones, and works out how such
+"""Surfaces along a chain of bones: builds them, paints one picture for them that takes the colors of whoever wears it (.plt), hangs them on the bones, and works out how such
 a chain follows the movements of a body of the game. It is told all forms, sizes and paints, and knows none itself."""
 import hashlib
 import math

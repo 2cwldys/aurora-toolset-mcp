@@ -1,4 +1,4 @@
-"""LIBRARY clothes. The toolset colors only the parts of a body with the wearer's dyes, not what hangs on it: a .plt on a tail or on wings stays white. So their pictures are painted in the
+"""The toolset colors only the parts of a body with the wearer's dyes, not what hangs on it: a .plt on a tail or on wings stays white. So their pictures are painted in the
 numbers of this person's colors, from the same palettes. Tails, wings and horns from words: "a long forked tail with a black tip", "feathered black wings", "ram horns". Understands which of bodyforms.py is meant, makes what the
 user's hak doesn't have yet, and tells a person which one to take. Uses the engine files limbs, modelbox, modeltext and hakbox."""
 import hashlib
