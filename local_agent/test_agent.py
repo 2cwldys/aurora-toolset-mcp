@@ -992,6 +992,24 @@ class Trials(unittest.TestCase):
         self.assertEqual(asyncio.run(go()), ["a hall", True, False, "yes, make it", False, "show me a king", False, "a cloak", "/quit"])
         self.assertEqual(len(typist.rows), 3)
 
+    def test_no_check_fails_with_an_error(self):
+        """In an empty module most is wrong, but each check has an answer: one that fails with an error would count as missing for ever"""
+        nothing = self.trials.Built()
+        right = [name for wishes in self.trials.TRIALS.values() for _, checks, *_ in wishes for name, check in checks if check(nothing, nothing)]
+        self.assertLessEqual({*right}, {"only shown", "nothing was lost"})
+        self.assertNotIn("project", [name for name in self.trials.TRIALS if name not in self.trials.LONG_ONES])
+
+    def test_only_the_trial_of_a_project_packs_something(self):
+        typist = self.trials.Typist([], self.trials.Own(self.folder, self.data))
+        it = type("Watched", (self.trials.Watched,), {"typist": typist})(SimpleNamespace(tags=False, sees=False, holds=9999), Toolset(), of_server("make_release"), typist, Talks(self.data))
+        said = [asyncio.run(it.call("make_release", {}))[2]]
+        typist.packs = True
+        self.assertEqual([*said, asyncio.run(it.call("make_release", {}))[2]], [False, True])
+        typist.more("Shall it have a well, too?")
+        typist.wishes, typist.began = [("a village", [], True)], time.time()
+        typist.look()
+        self.assertIn("a village | 0 of 0, ended with a question", self.trials.table(typist.rows))
+
     def test_the_wishes_of_a_library_are_typed_as_all_others(self):
         import shelf
         check = lambda old, new: True
@@ -1009,6 +1027,26 @@ class Trials(unittest.TestCase):
         for library in shelf.SHELF.values():
             for words, checks in library.tries:
                 self.assertEqual({name: bool(check(nothing, nothing)) for name, check in checks.items()}, dict.fromkeys(checks, False), f"{library.name}: {words}")
+
+    def test_who_sits_is_where_the_seat_is(self):
+        """Two guests on two benches back to back get up into the same aisle, so their spots in the file are nearer than they ever are to each other"""
+        built, seat = self.trials.Built(), lambda tag, x: {"Tag": tag, "X": x, "Y": 0}
+        sits = lambda does, seat: {"VarTable": [{"Name": "AU_DO", "Value": does}, {"Name": "AU_AT", "Value": seat}]}
+        guest = lambda name, x, fields: {"area": "a", "words": name, "at": (x, 0), "fields": fields}
+        built.areas, built.files = {"a": {}}, {"a.git": b""}
+        with mock.patch.object(self.trials, "load_gff", lambda data: [{"Placeable List": [seat("s1", 0), seat("s2", 1), seat("s3", 1.2)]}]):
+            for people, heaps in (((guest("ann", 0.3, sits("sit", "s1")), guest("bob", 0.6, sits("sit", "s2"))), []), ((guest("ann", 0.3, {}), guest("bob", 0.6, {})), [("ann", "bob")]),
+                                  ((guest("ann", 0, sits("sit", "s2")), guest("bob", 5, sits("sit", "s3"))), [("ann", "bob")]), ((guest("ann", 0, sits("guard", "s1")), guest("bob", 0.5, {})), [("ann", "bob")])):
+                built.people = [*people]
+                self.assertEqual(built.heaped(), heaps)
+
+    def test_what_a_trial_remembers_hides_nothing_of_the_terminal(self):
+        """The last words of the model were kept as "said", which is what the agent calls to hear the user: each run ended with its first answer"""
+        typist = self.trials.Typist([], self.trials.Own(self.folder, self.data))
+        self.assertEqual([name for name in vars(typist) if callable(getattr(self.trials.Typist, name, None))], [])
+        with mock.patch.object(agent.Terminal, "answer"):
+            typist.answer("Shall I?")
+        self.assertEqual((typist.said(), typist.last_words), ([], "Shall I?"))
 
     def test_what_the_model_saw_is_kept_beside_the_talk(self):
         log = self.folder / "log"
