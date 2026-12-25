@@ -2,6 +2,7 @@
 
     ..\\runtime\\python.exe upscale.py PICTURE_OR_FOLDER... [--out FOLDER] [--times 4] [--most 2048]
     ..\\runtime\\python.exe upscale.py --job JOB.json          for the agent
+On Linux: linux/bin/python upscale.py ... after setup.sh
 """
 import ctypes
 import json
@@ -10,12 +11,14 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE / "packages"))
+if sys.platform == "win32":  # on Linux setup.sh made a Python with packages of its own
+    sys.path.insert(0, str(HERE / "packages"))
 
 import numpy as np
 from PIL import Image, ImageFilter
 
 INSIDE, EDGE = 256, 16  # of one piece: always the same size, since the graphics card prepares itself for each size anew
+RUNS_ON = {"Dml": "the graphics card", "CUDA": "the graphics card", "MIGraphX": "the graphics card", "ROCM": "the graphics card", "CPU": "the processor (slow)"}  # the first that works
 FAR = 7.0               # how far a picture may move away from its original before it is mixed with a plain enlargement
 
 
@@ -37,12 +40,16 @@ class Upscaler:
         quiet = onnxruntime.SessionOptions()
         quiet.log_severity_level = 3
         there = onnxruntime.get_available_providers()
-        for one in [p for p in ("DmlExecutionProvider", "CUDAExecutionProvider", "CPUExecutionProvider") if p in there]:  # any graphics card, else the processor
+        if "CUDAExecutionProvider" in there and hasattr(onnxruntime, "preload_dlls"):
+            onnxruntime.preload_dlls()  # those that setup.sh put beside it
+        for one in [p for p in RUNS_ON if f"{p}ExecutionProvider" in there]:
             try:
-                self.session = onnxruntime.InferenceSession(str(model), quiet, providers=[one])
+                self.session = onnxruntime.InferenceSession(str(model), quiet, providers=[f"{one}ExecutionProvider"])
+                if self.session.get_providers()[0] != f"{one}ExecutionProvider":  # it went to the processor by itself
+                    raise RuntimeError(f"{one} doesn't work here")
                 self.into = self.session.get_inputs()[0].name
                 self.piece(np.zeros((INSIDE + 2 * EDGE, INSIDE + 2 * EDGE, 3), np.uint8))
-                self.runs_on = one.removesuffix("ExecutionProvider")
+                self.runs_on = one
                 return
             except Exception as error:
                 last = error
@@ -177,7 +184,7 @@ def main(words):
     if not files:
         raise SystemExit(__doc__)
     machine = Upscaler()
-    print("Runs on", {"Dml": "the graphics card", "CUDA": "the graphics card", "CPU": "the processor (slow)"}[machine.runs_on])
+    print("Runs on", RUNS_ON[machine.runs_on])
     for file in files:
         with Image.open(file) as picture:
             was = picture.size

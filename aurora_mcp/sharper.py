@@ -16,11 +16,13 @@ from PIL import Image, ImageChops, ImageFilter
 import hakbox
 import modelbox
 import monsters
+import outside
 from modelbox import game
 from tilemix import dds, meshes, read_picture
 from tilesets import NO_WINDOW
 
 FOLDER = Path(__file__).resolve().parent.parent / "upscaler"
+LINUX = FOLDER / "linux" / "bin" / "python"  # what upscaler/setup.sh makes
 KEPT = Path(__file__).resolve().parent / "agent_data" / "sharper"  # what is done already, so that a long job can go on where it stopped
 PICTURES = ("dds", "tga", "plt")
 ICONS = re.compile(r"(po_|iw|ia[a-z]|ip[mf]_|ihelm|ichelm|icloak|iit_|is_|ife_|ir_|isk_|gui_)")  # drawn dot by dot on the screen: larger ones don't fit
@@ -173,8 +175,10 @@ def finished(data, ending, new, as_png):
 def sharpen(names, there, times=4, most=2048, seconds=LONG, look=4, as_png=False):
     """What is done stays in KEPT, so that a long job goes on where it stopped. as_png: to paint on, not for the game.
     -> ({file name: path} of all that are ready, [names that are left], what to say, a picture before and after)"""
-    if not (FOLDER / "model").is_dir() or not (FOLDER / "packages").is_dir():
-        raise ValueError(f"The texture upscaler isn't here yet. It is downloaded once, about 90 MB: ask the user if they want it, then run {FOLDER / 'setup.cmd'} --quiet")
+    linux = LINUX.parent.is_dir() and outside.here()  # its own Python: one through Wine doesn't reach the graphics card
+    if not (FOLDER / "model").is_dir() or not (linux or (FOLDER / "packages").is_dir()):
+        raise ValueError(f"The texture upscaler isn't here yet. It is downloaded once, about {'100 MB, or 1.2 GB with an NVIDIA card' if outside.here() else '90 MB'}: "
+                         f"ask the user if they want it, then run {outside.script('upscaler/setup')} --quiet")
     KEPT.mkdir(parents=True, exist_ok=True)
     jobs, large, plain = {}, [], []
     for name in names:
@@ -208,9 +212,9 @@ def sharpen(names, there, times=4, most=2048, seconds=LONG, look=4, as_png=False
         picture.save(asked[name][0], compress_level=1)
     pairs, mixed, speed = [], [], 0
     if asked:
-        order = KEPT / "job.json"
-        order.write_text(json.dumps({"seconds": seconds, "times": times, "most": most, "pictures": [[str(p) for p in both] for both in asked.values()]}), "utf-8")
-        ran = subprocess.run([sys.executable, str(FOLDER / "upscale.py"), "--job", str(order)], capture_output=True, text=True, encoding="utf-8", errors="replace",
+        order, name_of = KEPT / "job.json", outside.name_of if linux else str
+        order.write_text(json.dumps({"seconds": seconds, "times": times, "most": most, "pictures": [[name_of(p) for p in both] for both in asked.values()]}), "utf-8")
+        ran = outside.run([outside.name_of(LINUX.parent) + "/python", outside.name_of(FOLDER / "upscale.py"), "--job", outside.name_of(order)], seconds + 600, FOLDER) if linux else subprocess.run([sys.executable, str(FOLDER / "upscale.py"), "--job", str(order)], capture_output=True, text=True, encoding="utf-8", errors="replace",
                              stdin=subprocess.DEVNULL, creationflags=NO_WINDOW)
         notes = {line["done"]: line for line in map(json.loads, ran.stdout.splitlines()) if "done" in line}
         for name, (old, new) in asked.items():
@@ -224,7 +228,7 @@ def sharpen(names, there, times=4, most=2048, seconds=LONG, look=4, as_png=False
                 if len(pairs) < look:
                     with Image.open(old) as file:
                         pairs.append((name, file.convert("RGBA"), sharp))
-                if notes.get(str(new), {}).get("share", 1) < 1:
+                if notes.get(name_of(new), {}).get("share", 1) < 1:
                     mixed.append(name)
                 new.unlink()
             old.unlink(missing_ok=True)

@@ -21,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 NAME = re.compile(r"(\d{4})-[a-z0-9-]+\.md")
 PARTS = ("## What changed", "## What it does for you")
+LOCAL, SINCE = "- **Local agents** ", 56  # each note says how local agents use what is new. The older ones were written before that rule
 # A change to one of these needs a note, unless it only touches tests
 CODE = re.compile(r"(aurora_mcp|local_agent|linux|nwntilemaker/tools|nwntilemaker/tilesets|previewer|upscaler)/|submodules/[^/]+$|[^/]+\.(cmd|ps1|py)$|nwntilemaker/[^/]+\.(cmd|ps1|json)$")
 TESTS = re.compile(r"(^|/)(test|tests)/|(^|/)test[_a-z]*\.(py|cmd)$|/submodules/README")
@@ -67,6 +68,8 @@ def chain():
         for part in PARTS:
             if not re.search(re.escape(part) + r"\s+[^\s#]", text):
                 wrong.append(f"{path.name}: nothing is under '{part}'")
+        if number >= SINCE and not re.search(rf"^{re.escape(LOCAL)}\S", text, re.M):
+            wrong.append(f"{path.name}: no line begins with '{LOCAL}'. Say how they use what is new, or why it doesn't concern them")
         if before and f"]({before.name})" not in text:
             wrong.append(f"{path.name}: it doesn't link to the update before it, {before.name}")
         before = path
@@ -121,7 +124,7 @@ def late(commits, newest):
 def new(title):
     last, slug = notes()[-1], re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:50].strip("-")
     path = HERE / f"{last[0] + 1:04}-{slug}.md"
-    path.write_text(f"# Update {last[0] + 1}: {title}\n\n{datetime.date.today()} · follows [update {last[0]}]({last[1].name})\n\n{PARTS[0]}\n\n\n{PARTS[1]}\n\n", "utf-8", newline="\n")
+    path.write_text(f"# Update {last[0] + 1}: {title}\n\n{datetime.date.today()} · follows [update {last[0]}]({last[1].name})\n\n{PARTS[0]}\n\n\n{PARTS[1]}\n\n\n## Good to know\n\n{LOCAL}\n", "utf-8", newline="\n")
     readme(write=True)
     return path
 

@@ -7,7 +7,7 @@ import { after, test } from "node:test";
 import "./own_folder.js";
 import { glbTriangles, measureModel } from "../lib/glb.js";
 import { modelDifferences, treeProblems } from "../lib/models.js";
-import { ROOT, TILESETS, saveDesign } from "../lib/project.js";
+import { ROOT, TILESETS, blenderOnLinux, saveDesign } from "../lib/project.js";
 import { parseTileset, starterDesign } from "../lib/spec.js";
 import { groupTiles } from "../lib/tiles.js";
 
@@ -123,4 +123,23 @@ test("a broken walkmesh tree is noticed", { skip }, () => {
   const at = lines.findIndex((l) => /^\s+[-\d. ]+\s{2,}0$/.test(l) && l.trim().split(/\s+/).length === 7);
   assert.ok(at > 0);
   assert.notDeepEqual(treeProblems(lines.map((l, i) => (i === at ? l.replace(/0$/, "1") : l)).join("\r\n")), []);
+});
+
+test("a Blender of Linux is found on the PATH, unpacked and from Steam, the newest first", () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "tileforge-"));
+  const put = (name) => {
+    fs.mkdirSync(path.dirname(path.join(home, name)), { recursive: true });
+    fs.writeFileSync(path.join(home, name), "");
+    return path.join(home, name);
+  };
+  try {
+    fs.mkdirSync(path.join(home, "me", "blender-notes"), { recursive: true }); // no Blender in it
+    const steam = put("me/.local/share/Steam/steamapps/common/Blender/blender");
+    const old = put("opt/blender-4.2.1-linux-x64/blender");
+    const newer = put("opt/blender-4.10.0-linux-x64/blender");
+    const own = put("tools/blender");
+    assert.deepEqual(blenderOnLinux(path.join(home, "me"), path.join(home, "tools"), home), [own, newer, old, steam]);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
 });

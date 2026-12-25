@@ -5,6 +5,11 @@ A group opens as soon as it is needed, and no model has to think of it: the user
 It can also ask for a group with more_tools.
 
 A new tool of the server belongs into ALWAYS or into a group. Forget it, and test_agent.py fails, here and on GitHub.
+
+A library that stands on the engine needs no line here: it sends its own sheet along with its tools, in what MCP calls their meta (see sheet_of), and is known as soon as the server has it:
+    {"aurora": {"library": "spells", "what": "spells and feats of the user's own", "words": r"\\bspells?\\b", "guides": ["spells"], "always": False, "parts": [["a spell", r"\\bspells?\\b", "make_spell, one sentence for each"]]}}
+library: its group, or one that is there already and grows. what: for the model's list. words: a pattern of what the user says who needs it. guides: who reads one needs the group, too.
+always: this tool is always in front. parts: what a wish may ask for, the words for that, and how it is done; the program looks at the end whether one of the library's tools ran for it.
 """
 import difflib
 import json
@@ -55,11 +60,13 @@ GROUPS = {
                   r"from now on|(?:always|never|don'?t) (?:open|show|ask|use|make|do|play)|any ?more|prefer\w*|my settings|replay|the same steps)\b"),
 }
 # These the program does itself, so no model has to decide them
-PROGRAM = {"resume": "the user's next words go on after a stop", "fast_mode": "it is heard in the user's words, and ends with their request"}
+PROGRAM = {"resume": "the user's next words go on after a stop", "fast_mode": "it is heard in the user's words, and ends with their request",
+           "mobile_mode": "it is heard in the user's words, too, and its pictures go into the chat window"}
 # And these are left out of a description: {tool: {parameter: why}}
 LESS = {"find_sounds": {"wait": "the program hears the page by itself"}, "make_it": {"user_said": "the program knows what the user typed, or asks"},
         "preview": {"wait": "the program hears the page by itself", "tool": "comes with the groups that need it", "values": "comes with the groups that need it"}}
 SHOWS = {"models", "tilesets", "looks"}  # with these groups preview has tool and values
+META = "aurora"    # under this name a tool of a library brings its sheet
 MOST = 2           # so many groups are open at once, then the one that was opened first closes. A tool of it still works, and opens it again
 CHARS = 3.45       # a token of these descriptions has so many characters
 
@@ -78,17 +85,49 @@ def for_model(tool, more=False):
     return {"type": "function", "function": {"name": tool.name, "description": said.strip(), "parameters": shape}}
 
 
-def group_of(name):
-    return next((group for group, one in GROUPS.items() if name in one.tools), None)
+def sheet_of(tool):
+    """What a library says about itself, sent along with each of its tools, or {}. What isn't as it should be is left out: a fault there takes nothing from the others"""
+    meta = getattr(tool, "meta", None)
+    sheet = meta.get(META) if isinstance(meta, dict) else None
+    if not isinstance(sheet, dict) or not re.fullmatch(r"\w{1,30}", str(sheet.get("library") or "")):
+        return {}
+    try:
+        re.compile(words := str(sheet.get("words") or "(?!)"))
+        parts = [(str(what), re.compile(said, re.I), str(how)) for what, said, how in sheet.get("parts") or ()]
+    except (re.error, TypeError, ValueError):
+        words, parts = "(?!)", []
+    return {"library": sheet["library"], "what": str(sheet.get("what") or ""), "words": words, "guides": tuple(map(str, sheet.get("guides") or ())), "always": sheet.get("always") is True, "parts": parts}
+
+
+def with_sheets(tools):
+    """-> (the groups with those of the libraries, [(part of a wish, pattern, tools, how)])"""
+    groups, parts = dict(GROUPS), {}
+    listed = {*ALWAYS, *PROGRAM, *(name for group in GROUPS.values() for name in group.tools)}
+    for tool in tools:
+        if not (sheet := sheet_of(tool)):
+            continue
+        name = sheet["library"]
+        if tool.name not in listed and not sheet["always"]:  # what is in no group is always in front
+            old = groups.get(name, Group("", (), "(?!)"))
+            more = sheet["words"] if sheet["words"] not in old.words else ""
+            groups[name] = Group(old.what or sheet["what"], (*old.tools, tool.name), f"{old.words}|{more}" if more else old.words, (*old.guides, *(g for g in sheet["guides"] if g not in old.guides)))
+        for what, words, how in sheet["parts"]:
+            parts.setdefault((name, what), (what, words, set(), how))[2].update({tool.name})
+    return groups, list(parts.values())
 
 
 class Toolbox:
     def __init__(self, tools):
+        self.known_names = {tool.name for tool in tools}  # also those the program calls itself
         self.every = {tool.name: tool for tool in tools if tool.name not in PROGRAM}
+        self.all, self.parts = with_sheets(self.every.values())  # with what the libraries say about themselves
         self.names, self.open, self.made = set(self.every), [], {}
-        self.groups = [name for name, group in GROUPS.items() if self.names & {*group.tools}]
+        self.groups = [name for name, group in self.all.items() if self.names & {*group.tools}]
         self.known = [self.one(name, False) for name in self.every]  # to read a call of one that isn't in front, too
         self.lay_out()
+
+    def group_of(self, name):
+        return next((group for group, one in self.all.items() if name in one.tools), None)
 
     def close(self):
         """A new talk begins with the few"""
@@ -97,10 +136,10 @@ class Toolbox:
 
     def lay_out(self):
         """The tools in front of the model. What opens comes last, for all that stands before a change needn't be read again"""
-        front = [name for name in self.every if name in ALWAYS or not group_of(name)]
+        front = [name for name in self.every if name in ALWAYS or not self.group_of(name)]
         front.sort(key=lambda name: ALWAYS.index(name) if name in ALWAYS else len(ALWAYS))
         more = bool(SHOWS & {*self.open})
-        self.shown = [*map(lambda name: self.one(name, more), front), *([self.asks()] if self.groups else []), *(self.one(name, more) for group in self.open for name in GROUPS[group].tools if name in self.every)]
+        self.shown = [*map(lambda name: self.one(name, more), front), *([self.asks()] if self.groups else []), *(self.one(name, more) for group in self.open for name in self.all[group].tools if name in self.every)]
         self.offered = {tool["function"]["name"] for tool in self.shown}
 
     def one(self, name, more):
@@ -112,7 +151,7 @@ class Toolbox:
     def asks(self):
         """The one tool that isn't the server's"""
         return {"type": "function", "function": {
-            "name": "more_tools", "description": "Take out further tools, for what the others can't do. They stay. group is one of:\n" + "\n".join(f"{name}: {GROUPS[name].what}" for name in self.groups),
+            "name": "more_tools", "description": "Take out further tools, for what the others can't do. They stay. group is one of:\n" + "\n".join(f"{name}: {self.all[name].what}" for name in self.groups),
             "parameters": {"type": "object", "properties": {"group": {"type": "string", "enum": self.groups}}, "required": ["group"]}}}
 
     def tokens(self):
@@ -128,21 +167,21 @@ class Toolbox:
 
     def heard(self, words):
         """What the user says may need more than the usual tools"""
-        return self.take_out(*[name for name in self.groups if re.search(GROUPS[name].words, words, re.I)][:MOST])
+        return self.take_out(*[name for name in self.groups if re.search(self.all[name].words, words, re.I)][:MOST])
 
     def read(self, name, args, text):
         """So may what a tool answers: a guide, or "Then add_haks([hak])" """
         if name == "guide":
             topic = str(args.get("topic") or args.get("name") or "").strip().lower()
-            return self.take_out(*([group_of(topic)] if group_of(topic) else [group for group in self.groups if topic in GROUPS[group].guides]))
+            return self.take_out(*([self.group_of(topic)] if self.group_of(topic) else [group for group in self.groups if topic in self.all[group].guides]))
         named = [word for word in re.findall(r"\b([a-z]+(?:_[a-z0-9]+)+)\(", text) if word in self.names and word not in self.offered]
-        return self.take_out(*[group_of(word) for word in named][:1])
+        return self.take_out(*[self.group_of(word) for word in named][:1])
 
     def called(self, name, args):
         """The model just calls a tool of a closed group, for a guide or its own memory named it: the group opens. -> its arguments, as the tool wants them. Ollama leaves them words"""
         if name in self.offered:
             return args
-        self.take_out(group_of(name))
+        self.take_out(self.group_of(name))
         shapes = self.one(name, False)["function"]["parameters"].get("properties", {})
         return {key: typed(value, shapes.get(key, {})) if isinstance(value, str) else value for key, value in args.items()}
 
@@ -150,12 +189,12 @@ class Toolbox:
         """What the model hears that asked for a group"""
         group = str(group or "").strip().lower()
         if group not in self.groups:
-            group = group_of(group)
+            group = self.group_of(group)
         if group not in self.groups:
-            return "The groups are:\n" + "\n".join(f"{name}: {GROUPS[name].what}" for name in self.groups)
+            return "The groups are:\n" + "\n".join(f"{name}: {self.all[name].what}" for name in self.groups)
         self.take_out(group)
         first = lambda name: re.split(r"(?<=[.:]) |\n", (self.every[name].description or name).strip())[0]
-        return f"You have these now, too. {GROUPS[group].what[:1].upper() + GROUPS[group].what[1:]}:\n" + "\n".join(f"- {name}: {first(name)}" for name in GROUPS[group].tools if name in self.every)
+        return f"You have these now, too. {self.all[group].what[:1].upper() + self.all[group].what[1:]}:\n" + "\n".join(f"- {name}: {first(name)}" for name in self.all[group].tools if name in self.every)
 
     def nearest(self, name):
         """What to say about a tool that isn't there"""

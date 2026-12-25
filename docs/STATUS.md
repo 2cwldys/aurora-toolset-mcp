@@ -57,6 +57,7 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 | Preview in the browser | Compared with the toolset's own pictures: rocks, trees and houses of an area at the same spots, a fire elemental, a troll and a water elemental, tilted and enlarged chairs in 24 positions. The light follows the game's own shaders. Previewed first and then made exactly so in the toolset: a tiefling with a glowing axe, a gold sword with a green glow, a box, an armor, an ice troll, and two whole areas with a road, a hill, buildings, people and things |
 | Tags on the preview page | Set with real clicks and taps in a browser, in windows from phone size up: on floors, a rug, tabletops, banners, a throne, a goblin's head and a knight's shoulder. Each was named rightly, with room, meters and neighbors. Then in the toolset: a statue at one tag that looks at another, a candle on a tagged tabletop, a tagged throne renamed and two braziers beside it, all read back from the saved area. A preview was refused without a yes and made after the button was pressed |
 | The preview page follows the building | An open page while a statue, a jester, another light and two candelabras came into a castle hall in the toolset: each appeared by itself, was named, stood in a light, and the camera flew there. The same steps took as long as without a page |
+| Mobile mode | In a furnished tavern in the toolset: things placed one by one, a preview of a person and of the area. Each saved change came with a picture of what was new, named and lit, 50 to 250 KB; two in fast mode came as one. Placing took 13 seconds with mobile mode and without it. The page for the phone was turned with a finger in a hidden browser of 390 x 844 and 360 x 780 points. Not tried on a real phone |
 | People from a sentence | More than 25 different ones in the toolset, up to six in one call: humans, dwarves, elves and a half-orc, among them tieflings, a drow, a vampire and three half-dragons, and goblins, an orc shaman, an ogre and wolves. With new weapons and clothes, placed and read back from the saved area. Changed again by name, with their placed copies. Gnomes, halflings and half-elves only tried without the toolset. The small local model made a tiefling with a glowing axe, two dwarf guards with cloaks, white hair for the tiefling, and a table with four chairs: five wishes in a row, all right |
 | Leaning things | A barrel, chairs, a pillar, a table and a statue laid down or tilted, lying on the ground and not in it; one put upright again |
 | Where things stand | Chairs around a table that face it, five barrels, guards beside somebody, boxes that made way for a guard; a chair twice as large and lifted, a chest moved beside somebody and a goblin turned, all read back from the saved area |
@@ -89,6 +90,7 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 | Verify Module | Run to the end (over a minute), its complaints read |
 | Find Instance, area statistics | Searched and read |
 | Export and import | A script exported to a chosen folder; import tried up to the page that lists what it would replace |
+| NWNX | Its include files brought into a module through the toolset, and four scripts for it compiled against them; the one that wouldn't work without NWNX was named |
 | Warnings and questions | Read word for word, also the toolset's own drawn ones |
 | Scripts | Written, compiled, errors explained; attached to a module, area and placeable event and to dialogue |
 | Closing | With unsaved changes, both keeping and dropping them |
@@ -105,9 +107,11 @@ Last updated 2026-12-24. "Proven" means done on the real toolset and then confir
 - The CEP.
 - Faults of graphics drivers, overlays and a full memory: only from what others wrote, and with made-up ones.
 - New and changed tilesets in the game itself: light, fading walls, and walking up stairs and past buildings.
-- Linux: scripts written, never run with the real toolset.
+- Linux: never run with the real toolset. Finding the game and Blender, starting programs of Linux from Wine and the upscaler there: only with made-up folders and programs. [Linux](LINUX.md) says it for each part.
+- A server with NWNX: the folder is made and its script run with a pretend Docker and a pretend server. Never with a real one.
 
 ## Not done yet
+- Claude giving small work to the local model while it does the larger part: planned, only when the user asks for it. [How it shall share the toolset](DEVELOPING.md#planned-a-local-helper-for-claude).
 - Choosing monsters by level for a party, start to finish.
 - Opened and read, not finished: store, encounter, door, placeable, sound, trigger, waypoint and plot wizards; Rotate Area.
 - Starting the game to preview a module.

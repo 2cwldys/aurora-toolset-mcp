@@ -9,3 +9,5 @@
 *.zip binary
 *.yml text eol=lf
 .githooks/* text eol=lf
+*.nss text eol=lf
+*.ncs binary

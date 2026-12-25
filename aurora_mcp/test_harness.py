@@ -385,7 +385,8 @@ class Tests(unittest.TestCase):
     def test_every_guide_loads(self):
         for topic in aurora_mcp.GUIDES:
             self.assertFalse(self.call("guide", topic=topic)[0])
-        self.assertEqual(set(aurora_mcp.GUIDES), {p.stem for p in (Path(aurora_mcp.__file__).parent / "guides").glob("*.md")})
+        home = Path(aurora_mcp.__file__).parent
+        self.assertEqual(sorted(aurora_mcp.GUIDES), sorted(p.stem for p in [*home.glob("guides/*.md"), *home.glob("libraries/*/guides/*.md")]))
 
     def test_tables_are_changed_in_a_hak_of_our_own(self):
         table = '2DA V2.0\r\n\r\n   LABEL Cost\r\n0  Barrel 5\r\n1  "Big Barrel" ****\r\n'
@@ -2087,7 +2088,8 @@ class Tests(unittest.TestCase):
 
     def test_blueprints_say_what_is_wrong_before_anything_opens(self):
         work = jobs.Jobs(self.drv, None, None)
-        with self.assertRaisesRegex(ValueError, "Your own copy of it: edit_blueprint"):
+        sword = {"resref": "nw_wswls001", "path": ["Weapons", "Longsword"], "tab": "Standard"}
+        with mock.patch.object(work, "blueprints", lambda kind: [sword]), self.assertRaisesRegex(ValueError, "Your own copy of it: edit_blueprint"):
             work.blueprint("item", "nw_wswls001", {})
         with self.assertRaisesRegex(ValueError, "Only items"):
             work.blueprint("creature", "x", {}, effects=[{"effect": "Keen"}])
@@ -2419,6 +2421,13 @@ class Tests(unittest.TestCase):
         self.desk.on_save = lambda: write_mod(self.mod, {"hello.nss": new.encode(), "hello.ncs": NCS + b"new"})
         self.call("save_module")
         self.assertTrue(self.call("verify_script", name="hello")[1].startswith("PASSED"))
+        for compiled, result in ((True, "PASSED"), (False, "FAILED")):  # only a comment is new, so the compiler makes the same again. It is stale only if it was never compiled
+            new += "// said\n"
+            self.call("write_script", name="hello", code=new)
+            if compiled:
+                self.drv.check.fresh.add("hello")  # as compile_script does
+            self.call("save_module")
+            self.assertTrue(self.call("verify_script", name="hello")[1].startswith(result))
 
     def test_scripts_are_read_and_changed_in_parts(self):
         long = "// the hak's own\nvoid main()\n{\n" + "".join(f"    int n{n} = {n};\n" for n in range(2000)) + "}\n"
@@ -3228,6 +3237,12 @@ class Tests(unittest.TestCase):
             pages[:] = [{"title": "NWN"}]
             with self.assertRaisesRegex(RuntimeError, "Not in the saved module as wanted: sword.uti"):
                 work.imported({"sword.uti": item}, folder)
+            with mock.patch.object(self.drv.check, "files", lambda: {"greet.nss": b"/// @add"}):  # a script has no fields to compare
+                pages[:] = [{"title": "NWN"}]
+                work.imported({"greet.nss": b"/// @add"}, folder)
+                pages[:] = [{"title": "NWN"}]
+                with self.assertRaisesRegex(RuntimeError, "as wanted: other.nss"):
+                    work.imported({"other.nss": b"/// @add"}, folder)
 
     def class_tables(self):
         text = {
@@ -3387,6 +3402,17 @@ class Tests(unittest.TestCase):
         self.assertEqual(who("a black half-dragon fighter").values["Template"], "Half-Dragon, Black")
         self.assertEqual(who('a knight with a dagger called "Doom"').wears[-1], "Doom: dagger")
         self.assertEqual([(one.title, one.code, one.many) for one in (who("two dwarf guards with red beards", {}, given=name) for name in ("Dwarf Guards", "James"))], [("Dwarf Guard", "dwarf_guard", 2), ("James", "james", 2)])
+
+    def test_who_has_no_trade_is_called_what_was_said(self):
+        who = self.society()
+        for sentence, title, many in (("a bride in a white dress", "Bride", 1), ("a groom", "Groom", 1), ("six wedding guests", "Wedding Guest", 6), ("a ghost", "Ghost", 1), ("the spirit of a drowned sailor", "Ghost Sailor", 1), ("a ghostly woman", "Ghost Woman", 1),
+                                      ("three ghosts of pupils", "Ghost Pupil", 3), ("a lighthouse keeper", "Lighthouse Keeper", 1), ("a mermaid", "Mermaid", 1), ("a lazy usher", "Lazy Usher", 1), ("a stranger", "Stranger", 1), ("the ghost of the miller: a pale man", "Ghost of the Miller", 1)):
+            one = who(sentence)
+            self.assertEqual((one.title, one.many), (title, many), sentence)
+        self.assertEqual((who("a bride").values["Gender"], who("a groom").values["Gender"], who("a ghost").values["Skin"]), ("Female", "Male", "pale blue"))
+        self.assertIn("'mermaid' is only its name", who("a mermaid").told[-1])  # so nobody believes that she has a tail
+        for words in ("a bride", "a ghost", "wedding guests", "a lighthouse keeper"):
+            self.assertTrue(people.is_somebody(words, self.rows, self.beings, {}), words)
 
     def test_a_name_after_a_title(self):
         who = self.society()

@@ -516,6 +516,9 @@ class Furnishing(unittest.TestCase):
             done.append(("file", sorted(files), start[0]))
             state[0] = files
         state = [{}]
+        none = mock.patch.object(jobs, "FINISHES", [])  # without what other libraries add
+        none.start()
+        self.addCleanup(none.stop)
         patch = mock.patch.object(handover, "into_module", written)
         patch.start()
         self.addCleanup(patch.stop)

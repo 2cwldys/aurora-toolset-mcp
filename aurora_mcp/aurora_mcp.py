@@ -41,6 +41,7 @@ import changes
 import content
 import copies
 import dialogs
+import doing
 import gameplay
 import hakbox
 import handover
@@ -49,6 +50,7 @@ import flags
 import following
 import inbox
 import ingame
+import living
 import maker
 import meant
 import modelbox
@@ -57,6 +59,7 @@ import newmodule
 import online
 import palette
 import people
+import phone as phones
 import pitfalls
 import plans
 from jobs import COMPASS, ENDINGS, Jobs, listed, ready
@@ -74,6 +77,7 @@ import entries
 import seen
 import settings
 import sharper
+import shelf
 import smithy
 import soundbook
 import swatchbook
@@ -85,6 +89,7 @@ import tilesets
 import tryout
 import walk
 import wardrobe
+import wanted
 import whereto
 from leftovers import Leftovers
 import workshop
@@ -98,9 +103,13 @@ DATA = HERE / "agent_data"
 tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
-Topic = Literal["start", "windows", "terrain", "areas", "caves", "rooms", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module",
-                "conversations", "custom_content", "tilesets", "haks", "things", "models", "sounds", "scripts", "nwscript", "events", "recipes", "pitfalls", "web"]
+shelf.load()  # the libraries, before anything that lists what there is
+Topic = Literal[("start", "windows", "terrain", "areas", "caves", "rooms", "transitions", "objects", "monsters", "creatures", "life", "encounters", "loot", "items", "module",
+                 "conversations", "custom_content", "tilesets", "haks", "things", "models", "sounds", "scripts", "nwscript", "events", "recipes", "pitfalls", "web", *shelf.guides())]
 GUIDES = get_args(Topic)
+for library in shelf.SHELF.values():
+    allowed.ONLINE.update(library.online)
+    reference.PLACES.update(library.places)
 Point = tuple[int, int]
 
 mcp = MCPServer("aurora-toolset", instructions=(
@@ -196,6 +205,8 @@ def slim(shape):
     more = shape.get("additionalProperties")
     if isinstance(more, dict) and "anyOf" in more and all(kind.keys() == {"type"} for kind in more["anyOf"]):  # any simple value: that says nothing
         shape = {key: value for key, value in shape.items() if key != "additionalProperties"}
+    if more is True:  # that is so anyway
+        shape = {key: value for key, value in shape.items() if key != "additionalProperties"}
     kept = {key: value if key == "default" else slim(value) for key, value in shape.items()
             if (key != "default" or value not in (None, "", False, [], {})) and not (key == "title" and isinstance(value, str) and "properties" in shape)}
     if kinds := [kind for kind in kept.pop("anyOf", []) if kind != {"type": "null"}]:
@@ -205,9 +216,9 @@ def slim(shape):
     return kept
 
 
-def tool(fn):
+def tool(fn, sheet=None):
     """One action at a time, with errors the model can actually read. Every tool is read again in every talk, so what comes after an empty line in its description
-    is only given by guide(its name)."""
+    is only given by guide(its name). sheet: what a library says about itself"""
     names = list(inspect.signature(fn).parameters)
     usual = {name: one.default for name, one in inspect.signature(fn).parameters.items() if one.default is not one.empty}
 
@@ -249,6 +260,7 @@ def tool(fn):
                 fast_until = time.time() + FAST_IDLE
             said = heard() + saved_by_itself()
             follow_along(given)
+            said += phone.news(hurry=bool(fast_until))
             if said:
                 answer = [*answer, said] if isinstance(answer, list) else f"{answer}{said}"
             return answer
@@ -257,11 +269,11 @@ def tool(fn):
         before, how = inspect.signature(fn), Annotated[ElicitationResult[form], Resolve(ask)]
         run.__signature__ = before.replace(parameters=[*before.parameters.values(), inspect.Parameter("permission", inspect.Parameter.KEYWORD_ONLY, annotation=how)])
         run.__annotations__ = {**fn.__annotations__, "permission": how}
-    words, _, more = inspect.getdoc(fn).partition("\n\n")
+    words, _, more = inspect.getdoc(fn).replace("{places}", ". ".join(f"{where}: {place.about}" for where, place in reference.PLACES.items())).partition("\n\n")
     if more:
         MORE[fn.__name__] = f"# {fn.__name__}\n{words}\n\n{more}"
     hint = f"guide('{fn.__name__}')"
-    mcp.tool(description=words + (f"\nMore: {hint}." if more and hint not in words else ""), structured_output=False)(run)
+    mcp.tool(description=words + (f"\nMore: {hint}." if more and hint not in words else ""), structured_output=False, meta=sheet)(run)
     made = mcp._tool_manager.get_tool(fn.__name__)
     made.parameters = slim(made.parameters)
     return fn
@@ -356,6 +368,8 @@ def saved_by_itself():
 
 def follow_along(given):
     """A preview page that is open shows what was just saved. given: what the tool was called with"""
+    if phone.on and fast_until:  # nobody sits at the PC, and the phone gets one picture at the end
+        return
     try:
         follower.after(session, str(given.get("area") or ""), module_haks)
     except (OSError, RuntimeError):  # it is being saved just now: the next step shows it
@@ -461,7 +475,7 @@ def guide(topic: Topic | str) -> str:
         if known := mcp._tool_manager.get_tool(topic):
             return known.description
         raise ToolError(f"There is no guide {topic!r}. There are: {', '.join(GUIDES)}, and one for each of {', '.join(sorted(MORE))}.")
-    text = (HERE / "guides" / f"{topic}.md").read_text("utf-8").replace("{workspace}", str(allowed.WORKSPACE))
+    text = shelf.without_notes(shelf.guides().get(topic, HERE / "guides" / f"{topic}.md").read_text("utf-8")).replace("{libraries}", shelf.listed()).replace("{workspace}", str(allowed.WORKSPACE))
     if topic == "pitfalls":
         return text.replace("{types}", pitfalls.kinds()) + "\n## Seen on this computer\n" + ("\n".join(logbook().lines()[:30]) or "(No fault so far.)")
     if topic == "start":
@@ -519,10 +533,9 @@ def module_path(module):
 def open_module(module: str, create: bool = False, attach: bool = False, use_real_mouse: bool = False, back_to: str = ""):
     """Start the toolset. module is a path, or a name in the modules folder. Works on a copy called NAME_agent.mod.
     back_to="20 minutes" (or "14:30", "last"): puts that copy back to how a backup of then has it.
-    create=true makes a new, empty module of that name and opens it. Then new_area. Do so when the user wants a new one, or named none.
+    create=true makes a new, empty module of that name and opens it, when the user wants a new one or named none. Then new_area.
     attach=true reconnects to a toolset that already has the copy open.
-    The toolset normally gets its own pointer and the user keeps theirs. use_real_mouse=true takes over the user's mouse
-    and keyboard instead: only when they agreed to it."""
+    use_real_mouse=true takes over the user's mouse and keyboard: only when they agreed to it. Normally they keep theirs."""
     global session
     from toolset_window import ToolsetWindow  # Windows only
     if not use_real_mouse:
@@ -641,6 +654,13 @@ def fast_mode(on: bool) -> str:
 
 
 @tool
+def mobile_mode(on: bool) -> str:
+    """When the user says they are away from the PC or on their phone: true; when they are back: false. For this session. Each change that was saved then comes with a small picture to
+    send them, preview also makes a page for the phone, and nothing opens on the PC."""
+    return phone.switch(on)
+
+
+@tool
 def resume() -> str:
     """Continue after the user stopped you. Only call this once the user has said to go on in a new message."""
     now().desktop.panic.clear()
@@ -748,14 +768,14 @@ class Ground(TypedDict):
 
 @tool
 def shape_terrain(area: str, steps: list[Ground], plan_only: bool = False):
-    """QUICKEST way to shape the ground: water, trees and other terrain, hills and cliffs, flat building ground, roads, streams, walls, whole caves and houses. All of
-    it is checked against the tileset's own tiles first: if something is impossible nothing is changed, and the answer says where and why. plan_only shows the
-    result as a map and a picture without changing anything: look at it before you build something larger. Heights are levels from 0, each a steep step. A path
-    finds its own way, and climbs slopes where the tileset has a ramp for it, so a road from low to high ground makes a hill walkable. rooms plans chambers,
-    passages, doors and stairs from words, mood and light the light, as in new_area. The toolset strews rocks, bushes and trees at random: clear gives tiles their
-    plainest look, look chooses what they show. size, only as the first step, makes a finished area larger or smaller with all that is in it.
+    """QUICKEST way to shape the ground: water, trees and other terrain, hills and cliffs, flat building ground, roads, streams, walls, whole caves and houses. It is
+    checked against the tileset's own tiles first: if something is impossible nothing is changed, and the answer says where and why. plan_only only shows the
+    result: look at it before you build something larger. Heights are levels from 0, each a steep step. A path finds its own way, and climbs where the tileset has a
+    ramp. rooms plans chambers, passages, doors and stairs from words, mood and light the light, as in new_area. size makes a finished area larger or smaller.
     Example: [{"do": "raise", "box": [6, 4, 9, 7]}, {"do": "path", "what": "Road", "tiles": [[0, 2], [7, 5]]}]
 
+    A road from low to high ground makes a hill walkable. The toolset strews rocks, bushes and trees at random: clear gives tiles their plainest look, look chooses
+    what they show. size stands alone or is the first step, and all that is in the area stays.
     size: {"do": "size", "what": "20 x 16"} (the old ground stays in the southwest), "20 x 16, the old ground in the middle", "4 more in the west, 2 in the north". The steps
     after it count in tiles of the new size, so one call makes room for a harbor and paints it. Smaller: "8 x 8", and "8 x 8, drop what lies outside" if the user said so.
     rooms: {"do": "rooms", "what": "a cave with five chambers, one large, a small pool, stairs down in the north", "box": [0, 0, 16, 16]}. Without a box it is the whole
@@ -797,12 +817,13 @@ def find_blueprints(kind: Literal["creature", "door", "encounter", "item", "merc
 
 @tool
 def set_properties(what: str, values: dict[str, str | int | float | bool] | None = None, wears: list[str] | None = None):
-    """QUICKEST way to change settings: opens the properties, finds each setting on its tab, fills it in, saves. what is
-    "module", an area such as "millbrook", or a placed object as "millbrook > ITS_TAG" ("... > CHAIR at 30, 41" is one of several). values by the labels in the
-    window, such as {"No Rest": true, "Name": "Old Mill", "Tag": "MILL"}. An unknown label changes nothing and lists all labels. Placed objects are also moved, turned
-    and sized: {"X": 12.5, "Y": 30}, {"Next To": "Well"}, {"Facing": "south"} (or 90, or a name it shall look at), {"Scale": 1.5}, {"Z": 0.9}. Colors, classes and
-    wears as in edit_blueprint: {"Skin": "red"}, ["armor: black"]. An area is made larger with {"Size": "20 x 16"}; where players begin: "module", {"Start": "Millbrook at the Well"}.
+    """QUICKEST way to change settings: finds each one on its tab, fills it in, saves. what is "module", an area such as "millbrook", or a placed object as "millbrook
+    > ITS_TAG" ("... > CHAIR at 30, 41" is one of several). values by the labels in the window: {"No Rest": true, "Name": "Old Mill", "Tag": "MILL"}. An unknown
+    label changes nothing and lists all labels. Placed objects are also moved, turned and sized: {"X": 12.5, "Y": 30}, {"Next To": "Well"}, {"Facing": "south"} (or
+    90, or a name it shall look at), {"Scale": 1.5}. Colors, classes and wears as in edit_blueprint: {"Skin": "red"}, ["armor: black"]. An area is made larger with
+    {"Size": "20 x 16"}; where players begin: "module", {"Start": "Millbrook at the Well"}.
 
+    {"Z": 0.9} lifts a placed object to that height in meters.
     An area: {"Size": "4 more in the west"}, with all that is in it, see shape_terrain; {"Mood": "stormy night"}: light, fog, weather, music and sounds from words.
     Start: "Millbrook at the Well, facing south", "Old Mill > DOOR_TAG", "Millbrook at 45, 30", or only "Millbrook"."""
     if not values and not wears:
@@ -841,15 +862,16 @@ class Effect(TypedDict):
 def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "merchant", "placeable", "sound", "waypoint"] = "",
                    values: dict[str, str | int | float | bool] | None = None, copy_of: str | None = None,
                    effects: list[Effect] | None = None, remove_effects: list[str] | None = None, wears: list[str] | None = None):
-    """QUICKEST way to change a blueprint of the module, with all its copies in the areas, or to make a new one. name: its file name or the one people see. A
-    new one: copy_of, any blueprint to start from, also a standard one. values by the labels in its window:
-    {"Item Name": "Frostbite", "Tag": "FROSTBITE", "Additional Cost": 200}. Items: effects adds, [{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}],
-    remove_effects takes away.
-    COLORS go here by words, not by repainting: creatures {"Skin": "red", "Hair": "black", "Tattoo": "blue"}; armor, helmets, cloaks {"Color": "black", "Metal
-    2": "gold", "Cloth": "dark red"}; weapons {"Color": "gold", "Glow": "green", "Blade": "black steel", "Runes": "glowing blue", "Gem": "ruby"}.
-    Creatures: {"Classes": "Fighter 6, Blackguard 4"} brings hit points, feats, skills and spells; skills and feats by name, {"Hide": 8, "Cleave": true}. wears
-    dresses them: ["black full plate with gold trim", "a black battleaxe with a purplish red glow", "left hand: Torch", "armor: dark red" (dyes what it wears),
-    "no helmet"]. Creatures and placeables: {"Sounds": "attack: 14, growl; death: 15"}, {"Sounds": "open: 14; close: creak"}, see find_sounds."""
+    """QUICKEST way to change a blueprint of the module, with all its copies in the areas, or to make a new one. name: its file name or the one people see. A new one:
+    copy_of, any blueprint to start from, also a standard one. values by the labels in its window: {"Item Name": "Frostbite", "Additional Cost": 200}. Items:
+    effects adds, [{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}], remove_effects takes away.
+    COLORS go here by words, not by repainting: creatures {"Skin": "red", "Hair": "black", "Tattoo": "blue"}; armor, helmets, cloaks {"Color": "black", "Metal 2":
+    "gold"}; weapons {"Color": "gold", "Glow": "green", "Runes": "glowing blue", "Gem": "ruby"}.
+    Creatures: {"Classes": "Fighter 6, Blackguard 4"} brings hit points, feats, skills and spells. wears dresses them: ["black full plate with gold trim", "left
+    hand: Torch", "armor: dark red" (dyes what it wears), "no helmet"].
+
+    Creatures: skills and feats by name, {"Hide": 8, "Cleave": true}. Creatures and placeables: {"Sounds": "attack: 14, growl; death: 15"}, {"Sounds": "open: 14;
+    close: creak"}, see find_sounds. More colors: {"Cloth": "dark red"}, {"Blade": "black steel"}."""
     if copy_of:
         kind, title, name = kind or jobs().called("", copy_of, copy=True)[0], name, meant.file_name(name)
         if title.strip().lower() != name:  # "King Harald" is what people see
@@ -907,8 +929,9 @@ def write_conversation(name: str, lines: list[dict[str, Any] | str], speaker: st
 def link_areas(area: str, tag: str, to_area: str, to_tag: str):
     """Link two doors or transition triggers both ways, by their tags, save, and check all links of the module. Players
     arrive beside a trigger, not in it. Both must be placed, saved, and have unique tags."""
-    jobs().link(area, tag, to_area, to_tag)
-    return shown("Linked and saved.\n" + verify_transitions())
+    work = jobs()
+    work.link(area, tag, to_area, to_tag)
+    return shown("\n".join(["Linked and saved.", *living.unbarred(work, area, to_area), verify_transitions()]))
 
 
 # ---- seeing -----------------------------------------------------------
@@ -999,6 +1022,7 @@ def write_script(name: str, code: str):
     will be saved as. After saving, verify_script compares the saved script with this text."""
     drv = now()
     drv.seen[name.lower().removesuffix(".nss")] = saved_script(name)
+    drv.check.fresh.discard(name.lower().removesuffix(".nss"))
     untouched.setdefault(name.lower().removesuffix(".nss"), saved_script(name) or "")
     return act("write_script", script=name, code=code)
 
@@ -1057,10 +1081,9 @@ def read_script(name: str, contains: str | None = None, first_line: int = 1) -> 
 
 
 @tool
-def search_scripts(text: str, where: Literal["game", "campaigns", "tables", "utility", "functions"] = "game") -> str:
+def search_scripts(text: str, where: Literal[(*reference.PLACES, "functions")] = "game") -> str:
     """Find script functions and how the game uses them. functions: notes, engine functions and constants by name or plain words
-    ("make a creature sit"). Else every line with the text, such as "nw_it_torch001": game (standard scripts), campaigns (official
-    modules), tables (.2da rows, or a whole table: "armor.2da"), utility (Finaldeath's helpers, MIT license)."""
+    ("make a creature sit"). Else every line with the text, such as "nw_it_torch001". {places}."""
     haks, said = module_haks(), None
     try:
         if where == "functions":
@@ -1081,10 +1104,8 @@ def search_scripts(text: str, where: Literal["game", "campaigns", "tables", "uti
 
 @tool
 def change_script(name: str, changes: list[dict[str, str]], save_as: str | None = None):
-    """Change parts of a script and leave the rest exactly as it is. Each change is {"old": text that is in the script
-    exactly once, "new": its replacement}, copied without line numbers. Takes the script as read_script finds it, also one of
-    the game's own, and puts the result into its tab of the script editor. save_as gives the result another name, for a
-    changed copy. Then compile_script."""
+    """Change parts of a script and leave the rest exactly as it is. Each change is {"old": text that is in the script exactly once, "new": its replacement}, copied
+    without line numbers. Also for one of the game's own scripts: save_as gives the changed copy another name. Then compile_script."""
     text, origin = script_text(name)
     for number, change in enumerate(changes, 1):
         old, new = (str(change.get(part, "")).replace("\r\n", "\n") for part in ("old", "new"))
@@ -1203,6 +1224,7 @@ def compile_script(name: str):
             details = [] if good else details
             if good:
                 drv.check.stale.pop(script, None)  # it did compile now, also if only comments changed and the result is the same
+                drv.check.fresh.add(script)
             told = [compiler.explain(line, script, drv.codes.get(script, "")) for line in details]
             tips = entries.after_compile(script, good, drv.codes[script], untouched.get(script, ""), details, scriptdocs.names(), DATA / "scriptbook") if script in drv.codes and script in untouched else []
             if good:
@@ -1522,10 +1544,10 @@ def calibrate_view(area: str, southwest: Point, southeast: Point, northeast: Poi
 @tool
 def click_world(spots: list[dict[str, float]], mode: Literal["corner", "tile", "meters"], keep_active: bool = False,
                 outline: bool = False, turns: Literal[0, 1, 2, 3] = 0, button: Literal["left", "right"] = "left"):
-    """Click spots in the area with the brush or object chosen in the palette. Each is {"x":..,"y":..} from the southwest, on raised ground also "z", its height
-    in meters. mode: 'corner' = grid corners for terrain, 'tile' = center of a tile for buildings, 'meters' = exact place of objects. keep_active: place it
-    again and again. outline=true draws a trigger or encounter, the spots are its corners. turns: quarter turns counterclockwise of a building (mode 'tile').
-    button "right" lowers the ground with the Raise/Lower brush."""
+    """Click spots in the area with the brush or object chosen in the palette. Each is {"x":..,"y":..} from the southwest, on raised ground also "z", its height in
+    meters. mode: 'corner' = grid corners for terrain, 'tile' = center of a tile for buildings, 'meters' = exact place of objects. keep_active: place it again and
+    again. outline=true draws a trigger or encounter, the spots are its corners. turns: quarter turns of a building. button "right" lowers the ground with the
+    Raise/Lower brush."""
     return act("click_world", spots=spots, mode=mode, keep_active=keep_active, outline=outline or None,
                turns=turns or None, button=button if button != "left" else None)
 
@@ -1642,10 +1664,10 @@ def area_map(area: str, picture_too: bool = False, seen_from: Literal["south", "
 
 
 @tool
-def review_area(area: str):
+def review_area(area: str, wish: str = ""):
     """Look at a SAVED area as a person would, before you call it finished: places and doors nobody can walk to, roads that end in the open, repeated tiles, empty
     stretches, too much or too little compared with the game's own areas of this tileset. With a picture. The remarks are questions: fix what isn't meant so, and
-    judge the picture: is there an entrance, a focal point, a reason for each thing? Is it what the user described?"""
+    judge the picture: is there an entrance, a focal point, a reason for each thing? Is it what the user described? wish: their words; what they name and the area lacks is told, too."""
     drv, name = now(), f"{area.lower().removesuffix('.are')}.are"
     files = drv.check.files()
     if name not in files:
@@ -1654,6 +1676,8 @@ def review_area(area: str):
     things = [(f"the {o['kind']} {o['tag'] or o['resref']}", o["x"], o["y"]) for o in (objects_in(git) if git else ()) if o["kind"] in ("creature", "door")]
     remarks, share = tilesense.review(files[name], tileset, things)
     said = "\n".join(f"{'IMPORTANT' if weight == 3 else 'Question' if weight == 2 else 'Maybe'}: {text}" for weight, text in remarks[:14])
+    if wish and git:
+        said = "\n".join((*wanted.told(name[:-4], wanted.missing(wish, git, files, tuple(module_haks()))), *filter(None, [said])))
     return [f"{said or 'Nothing stands out.'}\n{share}", picture(tilesense.draw_area(files[name], git, tileset))]
 
 
@@ -1694,10 +1718,9 @@ def save_module():
 
 @tool
 def update_original(module: str, user_said: str | None = None) -> str:
-    """Replace the user's own module with the saved work from its copy NAME_agent.mod. A backup is made first. Call it when a
-    piece of work is finished and saved, first without user_said: it changes nothing and gives the question for the user,
-    who must have tested the copy. After their yes call it again with user_said = their own words, never yours. If the
-    user has turned the question off with a file dont_ask.txt, the first call replaces it at once. Never make that file."""
+    """Replace the user's own module with the saved work from its copy NAME_agent.mod; a backup is made first. Call it when a piece of work is finished and saved,
+    first without user_said: it changes nothing and gives the question for the user, who must have tested the copy. After their yes call it again with user_said =
+    their own words, never yours. With a file dont_ask.txt of the user the first call replaces it at once. Never make that file."""
     if session and (session.halted or session.desktop.panic.pressed.is_set()):
         raise ToolError("The user stopped you. Wait until they tell you to go on, then call resume.")
     return Original(module_path(module), DATA, OPT_OUT).replace(user_said)
@@ -1936,21 +1959,25 @@ def show_in_game(how: Literal["", "now", "every module", "off"] = "", haks: list
             f"area loads anew.{ingame.kept(theirs)} They count in every module and on every server: when the user is done, show_in_game(\"off\").")
 
 
-@tool
-def make_release(version: str = "", about: str = "", leave_out: list[str] | None = None, module: str = "") -> str:
-    """Make a module ready for others: a folder and a .zip with the module, haks, .tlk, music and so on where players put them, a text for players, and what is missing, broken or private.
-    Save first. about: some lines for players, else the module's description. leave_out: haks they get elsewhere, such as the CEP. Without version: 1.0, then 1.1. Without module: the open
-    one."""
+def saved_one(module):
+    """The newest file of the module with this name, or of the open one"""
     if module:
         mine = Original(module_path(module), DATA, OPT_OUT)
         there = [p for p in (mine.copy, mine.original) if p.is_file()]
         if not there:
             raise ToolError(f"There is no {mine.original}")
-        path = max(there, key=lambda p: p.stat().st_mtime)
-    else:
-        path = now().module
-        if not path.is_file():
-            raise ToolError("The module isn't saved yet.")
+        return max(there, key=lambda p: p.stat().st_mtime)
+    if not now().module.is_file():
+        raise ToolError("The module isn't saved yet.")
+    return now().module
+
+
+@tool
+def make_release(version: str = "", about: str = "", leave_out: list[str] | None = None, module: str = "") -> str:
+    """Make a module ready for others: a folder and a .zip with the module, haks, .tlk, music and so on where players put them, a text for players, and what is missing, broken or private.
+    Save first. about: some lines for players, else the module's description. leave_out: haks they get elsewhere, such as the CEP. Without version: 1.0, then 1.1. Without module: the open
+    one."""
+    path = saved_one(module)
     text = release.make(path, allowed.WORKSPACE / "releases", DATA / "releases.json", version, about, leave_out or ())
     return text + f"\nIt holds {path.name} as saved on {time.strftime('%Y-%m-%d %H:%M', time.localtime(path.stat().st_mtime))}. Tell the user what is missing, and that somebody should try the .zip in a clean game."
 
@@ -2216,26 +2243,88 @@ def crowd_of(lines, name, own, haks, heard=(), talks=None):
     return crowd, there
 
 
+def who_lives(lines, name, area, own, together=None):
+    """What people shall do: -> (the sentences without it, for make_person, {number of a sentence: living.Wish}, [(area, living.Wish) of those who are there already], the area
+    where the others live if none is said). The sentence about somebody who is there, and only about what they do, is no longer among the first"""
+    home = (jobs().area(area) if area else session.front_area()) if session and own else ""
+    if f"{home}.git" not in own:
+        return lines, {}, [], ""
+    split, out, lives, known = whereto.apart(lines, together), [], {}, []
+    if name and len(lines) == 1 < len(split) and ":" not in split[0]:
+        split[0] = f"{name}: {split[0]}"
+    for line in split:
+        if living.for_players(line):
+            known.append((home, living.Wish(line, title=living.PLAYERS)))
+            continue
+        said = f"{name} {line}" if name and len(split) == 1 else line
+        if there := next(((its, wish[0]) for its in [home, *(() if area else (one for one in jobs().drv.areas() if one != home))] if (wish := living.there_already(own, its, [said]))), None):
+            known.append(there)
+            continue
+        rest, does = doing.understood(line, living.known_in(own, home))
+        usual = doing.usual(doing.trade_of(rest) or doing.trade_of(name))
+        if does.day and (does.day.do or usual) or does.night or does.also or does.says:
+            lives[len(out)], line = living.Wish(line), rest
+        elif usual:  # what they do was not said. If no place is said either, they get the one that belongs to them
+            lives[len(out)] = living.Wish(line, title=living.USUAL)
+        out.append(line)
+    return out, lives, known, home
+
+
+def settled(work, crowd, wheres, lives, known, home):
+    """Those of the crowd who do something get their places -> (the numbers of those, [what to say]). wheres: the places that were said. "next to him" becomes a spot there"""
+    homes, done, own = {}, {}, own_files()
+    for its, wish in known:
+        homes.setdefault(its, []).append(wish)
+    for n, wish in lives.items():
+        one, where = crowd[n], wheres[n]
+        exact, new = where and (where.x is not None or where.next_to and isinstance(where.next_to, str)), bool(one.base) or one.named
+        if where == () or wish.title and (not where or not new or where.x is not None or where.next_to):  # it isn't there, or it is only about a place or the looks: put does that
+            continue
+        those = {its: [k for k, entry in enumerate(people.load_gff(own[f"{its}.git"])[0].get("Creature List", ())) if str(entry.get("TemplateResRef", "")).lower() == one.code] for its in work.drv.areas()}
+        its = where.area if where else home if new or those[home] else next((its for its in those if those[its]), home)
+        if those[its] and not new:
+            wish = wish._replace(entries=tuple(those[its]), many=len(those[its]))
+        else:
+            wish = wish._replace(code=one.code, many=one.many, spots=tuple(spot[:2] for spot in work.spots_for([(where, one.many, work.room_of("creature", one.code), True)])[0]) if exact else ())
+        homes.setdefault(its, []).append(wish._replace(title=one.title))
+        done[n] = its
+    text = [line for its, wishes in homes.items() for line in (f"In {its} and saved, nothing more to do:", *living.lived(work, its, wishes))]
+    at = {}
+    for n, its in done.items():
+        if found := [(o["x"], o["y"]) for o in objects_in(own_files()[f"{its}.git"]) if o["resref"].lower() == crowd[n].code]:
+            at[n] = its, *found[-1]
+            LAST[:] = [at[n]]
+    for n, where in enumerate(wheres):
+        if where and isinstance(where.next_to, tuple) and where.next_to[0] in at:
+            its, x, y = at[where.next_to[0]]
+            wheres[n] = where._replace(area=its, x=x, y=y, next_to=whereto.THERE)
+    return done, text
+
+
 @tool
 def make_person(who: str, name: str = "", area: str = "", x: float | None = None, y: float | None = None, next_to: str = "", hak: str = "my_things"):
-    """QUICKEST way to a person or monster, from a plain sentence, ready for the game: "a red skinned tiefling blackguard in black armor with a purplish red
+    """QUICKEST way to a person or monster, from a plain sentence: "a red skinned tiefling blackguard in black armor with a purplish red
     glowing axe", "Old Marta: a fat innkeeper in a brown dress who says 'A bed?'", "two dwarf guards, level 5, in chainmail and red cloaks". Pass on
-    the user's own words: race, class, levels, head, colors, voice, clothes and weapons come by themselves, and what is not said gets something that fits. area
+    the user's own words: race, class, levels, head, colors, voice, clothes and weapons come by themselves, the rest gets something that fits. area
     with x and y in meters, or next_to, also places it; so does "next to the well" in the sentence. Several people: one in each line. The name of somebody who
     is there changes that one, also the placed copies: who="long red hair and a blue dress", name="Marta". Only the name with a place puts another one there.
-    Words that were not used are named in the answer."""
+    What they do, too: "the king sits on the throne", see guide life. Unused words are named."""
     (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
     if not lines:
         raise ToolError("Who shall it be? Say it in a sentence, such as 'an old dwarf smith with a white beard'.")
     somebody = are_people(own, haks)
-    lines, wheres, lost = places_of(lines, area, x, y, next_to, None if name else lambda words, before, joint: somebody(words) and somebody(before), name)
-    text, pictures = persons(lines, wheres, lost, name, hak, heard)
+    together = None if name else lambda words, before, joint: somebody(words) and somebody(before)
+    lines, *lives = who_lives(lines, name, area, own, together)
+    if not lines:  # all of them are there already, and only what they do was said
+        return shown("\n".join(settled(jobs(), (), [], *lives)[1]))
+    lines, wheres, lost = places_of(lines, area, x, y, next_to, None if lives[0] else together, name)
+    text, pictures = persons(lines, wheres, lost, name, hak, heard, lives=lives)
     return shown("\n".join(text)) + pictures
 
 
-def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things=()):
+def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things=(), lives=({}, (), "")):
     """Makes or changes the people of these sentences, one in each, and puts them into their places -> ([what to say], [pictures]). heard: see lines_about.
-    things: what place() was told about each"""
+    things: what place() was told about each, lives: see who_lives"""
     own, haks, made, talks = own_files(), tuple(module_haks()), {}, {}
     if heard is None:
         heard = []
@@ -2261,11 +2350,13 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
     text = [people.told_of(one, people.load_gff(files[f"{one.code}.utc"])[0], files, haks) for one in crowd]
     kept, work.notes = work.notes, []
     order = list(first)
-    wanted = [(crowd[order.index(one)], where, thing) for one, where, thing in zip(each, wheres, things or [{}] * len(wheres))]
+    crowd = [crowd[order.index(one)] for one in each]
+    done, lived = settled(work, crowd, wheres, *lives)
+    text += lived
     text += put(work, wheres, [Put("creature", one.code, one.title, one.many, work.room_of("creature", one.code), bool(one.base) or one.named or bool(things), str(thing.get("tag") or ""))
-                               if where is not None or one.base else None for one, where, thing in wanted])
+                               if (where is not None or one.base) and n not in done else None for n, (one, where, thing) in enumerate(zip(crowd, wheres, things or [{}] * len(wheres)))])
     text += lost
-    if not any(wheres):
+    if not any(wheres) and not lived:
         text.append(f"To place: make_person({crowd[0].title!r}, area=..., next_to=...).")
     return [*text, *kept, *forged], pictures
 
@@ -2325,10 +2416,10 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
                parts: list[dict[str, Any]] | None = None, hak: str = "my_things"):
     """QUICKEST way to a new placeable, weapon, shield or piece of clothing with a look of its own, from a plain sentence: "a box of black metal with an X lattice", "a
     mossy stone altar with glowing blue runes, 2 m wide", "an oak table with two candles and a book on it", "a gravestone that says 'Here lies Bob'", "a black
-    battleaxe with gold trim and a purplish red glow", "black full plate with gold trim". Everything it needs comes by itself, and it goes into your own hak, the open module and its palette. area with x
-    and y in meters, or next_to, also places it. Several things: one sentence in each line; "Old Chest: a mossy oak chest" gives a name. The same name again
-    changes that thing. Words that were not used are named in the answer: say them another way, or use size [wide, deep, high] in meters, material, pattern,
-    trim, use. Look at the picture: is it what was wanted?
+    battleaxe with gold trim and a purplish red glow". It goes into your own hak, the open module and its palette. area with x and y in meters, or next_to, also
+    places it. Several things: one sentence in each line; "Old Chest: a mossy oak chest" gives a name. The same name again changes that thing. Words that were not
+    used are named in the answer: say them another way, or use size [wide, deep, high] in meters, material, pattern, trim, use. Look at the picture: is it what was
+    wanted?
 
     trim is the material of bands and frames. use: static, usable or container. A lid or lever moves and sounds, a flame gives light.
     parts: a larger thing of your own from several ones, read guide('things') first."""
@@ -2421,10 +2512,9 @@ def armor_pieces(piece: Literal["neck", "torso", "belt", "pelvis", "shoulder", "
 
 @tool
 def change_armor(name: str, pieces: dict[str, int], copy_of: str | None = None, values: dict[str, str | int | float | bool] | None = None):
-    """QUICKEST way to change single pieces of an armor: shoulder pads, torso, biceps, forearms, hands, belt, pelvis, thighs, shins, feet, neck, robe. All
-    others stay. pieces {"shoulders": 14, "left hand": 5, "torso": 30}: numbers from armor_pieces; without left or right it is both. name: file name of
-    the blueprint; copy_of starts a new one from any armor. values as in edit_blueprint. The torso decides the armor class. New pieces of your own:
-    make_armor."""
+    """QUICKEST way to change single pieces of an armor: shoulder pads, torso, biceps, forearms, hands, belt, pelvis, thighs, shins, feet, neck, robe. pieces
+    {"shoulders": 14, "left hand": 5, "torso": 30}: numbers from armor_pieces; without left or right it is both. name: file name of the blueprint; copy_of starts a
+    new one from any armor. values as in edit_blueprint. The torso decides the armor class. New pieces of your own: make_armor."""
     return shown(f"Saved {name}: " + ", ".join(jobs().blueprint("item", name, {**(values or {}), **modelbox.piece_fields(pieces)}, copy_of)))
 
 
@@ -2432,10 +2522,10 @@ def change_armor(name: str, pieces: dict[str, int], copy_of: str | None = None, 
 def make_monster(hak: str, code: str, name: str, moves_like: str, model: str | None = None, size: float = 1.0, description: str | None = None,
                  textures: dict[str, str] | None = None, movements: dict[str, dict[str, Any]] | None = None, movements_file: str | None = None,
                  sounds: dict[str, str | list[str]] | None = None, cells: dict[str, str | int | float | None] | None = None, repair: bool = True):
-    """Make a new monster, animal or person with a body, movements or sounds of its own, in a hak of your own; read guide('models') and guide('make_monster')
-    first (colors of skin, hair and clothes: edit_blueprint). moves_like: the creature of the game whose bones, movements and abilities it gets, such as
-    "Troll". model: a .glb modeled around model_for_blender of that creature; without it it is that creature's own body, and textures {"all": "#5a9ad0"} repaint
-    it. size 0.5: half as large. Then add_haks([hak], on_top=True), and place(kind creature, what = name).
+    """Make a new monster, animal or person with a body, movements or sounds of its own, in a hak of your own; read guide('models') and guide('make_monster') first
+    (colors of skin, hair and clothes: edit_blueprint). moves_like: the creature of the game whose bones, movements and abilities it gets, such as "Troll". model: a
+    .glb modeled around model_for_blender of that creature; without it it keeps that body, and textures {"all": "#5a9ad0"} repaint it. size 0.5: half as large. Then
+    add_haks([hak], on_top=True), and place(kind creature, what = name).
 
     model: in the same pose as that creature. textures: single ones, too: {"c_troll": "ice.png"}. It gets a row in appearance.2da, a portrait and a blueprint. The model needs no rigging: an object named after a bone moves only with that one, all others
     bend like skin.
@@ -2487,6 +2577,7 @@ tags_told = []  # what was last said about the user's tags
 page = browser.Browser(DATA / "stage", on_page)
 recipes = browser.Recipes(DATA / "stage" / "shown.json")
 follower = following.Follower(page)
+phone = phones.Phone(page, follower)
 FOR_HAK = ("make_placeable", "make_item", "make_armor", "make_monster", "change_tileset", "build_into")  # they write into a hak, and the module needs it afterwards
 TRIED = (*FOR_HAK, "change_armor", "edit_blueprint", "new_area", "furnish")
 LINES = r"[\n;]+"
@@ -2507,7 +2598,7 @@ def called_so(name, values):
 def seen_people(who, name, hak):
     """-> ([scenes.Piece], [what to say]) of people from sentences"""
     (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
-    crowd, _ = crowd_of(lines, name, own, haks, heard)
+    crowd, _ = crowd_of([doing.understood(line)[0] or line for line in lines], name, own, haks, heard)
     todo, made, plan = [one for one in crowd if not one.ready], {}, plans.Plan(own, haks)
     with only_tried() as files:
         phrases, forged, _ = armed([phrase for one in todo for phrase in one.wears], hak, made)
@@ -2606,6 +2697,8 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
     more = {"number": recipes.next(), "person": on.person()} if does else {"where": f"{now().module.name}"} if session else {}
     if found.interior:  # so that a tag there knows its room
         more["rooms"] = following.rooms_of(plan, area)
+    if phone.on and not seen:
+        more["way"] = phones.way_through(walk.Walk(files[f"{area}.are"], found, module_haks(), files[f"{area}.git"]))
     news = changes.between(was, state()) if was and does else None
     return on.area(area, title, are, git, found, stands, down, news, state="preview" if does else "saved", **more), title, [*text, *plan.notes, *remarks], does
 
@@ -2702,11 +2795,12 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
     number = recipes.next() if does else 0
     if does:
         recipes.add(number, scene, title, does)
-    shot, said = page.show(scene, how="" if session and getattr(session.desktop, "fast", False) else settings.of("preview"))
-    text = [*text, *([said] if said else [])]
+    hurry = bool(session and getattr(session.desktop, "fast", False))
+    shot, said = page.show(scene, how="" if hurry or phone.on else settings.of("preview"))
+    text = [*text, *([said] if said else []), *(phone.preview(scene) if phone.on and not hurry else [])]
     if does:
         text.append(f"Only shown, nothing is made. " + (f"make_it({number}) makes it." if free_to_make() else f"Ask the user whether you shall make it like that. After their yes: make_it({number}, user_said=\"their words\")."))
-    if wait and not said:
+    if wait and not said and not phone.on:
         answer = page.answer(min(wait, 240))
         text.append("The user has not answered on the page." if answer is None else heard().strip() or f"THE USER SAYS: {answer[0]}")
     return ["\n".join(text), *([Image(data=shot.read_bytes(), format="jpeg")] if shot else [])]
@@ -2827,8 +2921,8 @@ def look_at_tags(number: int = 0):
 @tool
 def repair_model(model: str, triangles: int | None = None, from_below: bool = False):
     """Look for faults in a 3D model (.glb or .gltf) and repair them in a copy: faces that look inwards or flicker, gaps, holes, stray bits, too many triangles
-    (triangles: so many at most), pictures that are missing, stretched, out of scale or with a seam. The picture shows before and after, "left for you" is
-    what only you can decide. The make_ tools and build_into do this by themselves; use it to look closer. from_below: also seen from below.
+    (triangles: so many at most), pictures that are missing, stretched or with a seam. "left for you" in the answer is what only you can decide. The make_ tools and
+    build_into do this by themselves; use it to look closer. from_below: also seen from below.
 
     Your file stays as it is. The copy keeps objects, origins, bones and movements. It also finds missing normals, and painted corners, which the game doesn't
     show."""
@@ -2838,9 +2932,9 @@ def repair_model(model: str, triangles: int | None = None, from_below: bool = Fa
 
 @tool
 def find_textures(what: str = "", tileset: str | None = None, write: list[str] | None = None):
-    """Find pictures of the game for your models by what they show: "dark oak planks", "rusty iron", "church window", "red roof tiles", "ivy"; also by file
-    name, "ttr01_wood*". The answer has a numbered sheet of them, best first, their names, and how many meters one covers. In Blender call the material
-    game:NAME, such as game:tcn01_wood05, and lay it at that scale: the make_ tools and build_into then use the game's own picture.
+    """Find pictures of the game for your models by what they show: "dark oak planks", "rusty iron", "church window", "ivy"; also by file name, "ttr01_wood*". The
+    answer has a numbered sheet of them, best first, their names, and how many meters one covers. In Blender call the material game:NAME, such as game:tcn01_wood05,
+    and lay it at that scale: the make_ tools and build_into then use the game's own picture.
 
     tileset: only pictures that it uses, so that something new matches its houses; without what, those it uses most. write: names to get as .png files, to see
     them in Blender, too."""
@@ -2881,7 +2975,7 @@ def find_sounds(words: str, where: Literal["", "game", "made", "online"] = "", w
         scene = stage_for().listen(words, rows)
         _, told = page.show(scene, how=how, picture=False)
         said.append(told or "The page plays them, and the user can take one there.")
-        if wait:
+        if wait and not phone.on:
             answer = page.answer(min(wait, 240))
             said.append(f"THE USER SAYS: {answer[0]}" if answer else "The user has not taken one yet.")
             said_there()
@@ -2923,10 +3017,11 @@ def make_sound(what: str, sounds: list[str] | None = None, name: str = "", area:
 
 @tool
 def sharpen_textures(what: list[str], hak: str | None = None, times: Literal[2, 4] = 4, largest: Literal[512, 1024, 2048] = 1024) -> Any:
-    """Make textures 2 or 4 times as large with an AI model, on the user's graphics card: same colors, pattern, seams and dye colors, only sharper. what: a model
-    ("c_troll", "Ogre"), a picture, "wswls_*", "tileset:tcn01", "hak:my_things" (all you made there), or "all faces", "all armor", "all weapons" and so on. A long
-    job stops after a minute and says how long the rest takes: tell the user, and call it again the same way. Then add_haks([hak], on_top=True).
+    """Make textures 2 or 4 times as large with an AI model, on the user's graphics card, only sharper. what: a model ("c_troll", "Ogre"), a picture, "wswls_*",
+    "tileset:tcn01", "hak:my_things" (all you made there), or "all faces", "all armor", "all weapons" and so on. A long job stops after a minute and says how long
+    the rest takes: tell the user, and call it again the same way. Then add_haks([hak], on_top=True).
 
+    Colors, pattern, seams and dye colors stay the same.
     what: also "pmh0_head001", "tcn01_roof01", "all monsters", "all placeables", "all tilesets".
     They go into your hak under the same names, so everything that uses them gets sharp, and the originals stay. Without hak: as .png, to paint on or to use in
     Blender. largest: pixels of a side. Look at the picture: old, new, and both from near."""
@@ -2989,9 +3084,9 @@ Added = TypedDict("Added", {"from": str, "what": NotRequired[list[str]], "ground
 @tool
 def change_tileset(base: str, hak: str, add: list[Added] | None = None, hide: list[str] | None = None, code: str | None = None,
                    title: str | None = None, pictures: dict[str, str | list[float]] | None = None):
-    """Make a new tileset based on an existing one, or change an existing one, in a hak of your own; read guide('tilesets') and guide('change_tileset') first.
-    add: buildings from other tilesets. hide: buildings to take out of the palette. pictures: a new look for the ground. With code (3 to 8 letters and digits) and
-    title it becomes a new tileset beside the old one, else the base gets the change, in this module only. Then add_haks([hak], on_top=True).
+    """Make a new tileset based on an existing one, or change an existing one, in a hak of your own; read guide('tilesets') and guide('change_tileset') first. add:
+    buildings from other tilesets. hide: buildings to take out of the palette. pictures: a new look for the ground. With code (3 to 8 letters and digits) and title
+    it becomes a new tileset, else the base gets the change, in this module only. Then add_haks([hak], on_top=True).
 
     add: [{"from": "village_green", "what": ["Cottage"], "ground": {"Floor": "Grass"}}]. pictures: {"ttr01_grass02": [1.3, 0.8, 0.4]} to tint it red, green, blue, or a
     picture file. code: such as "myr01". from is a hak made with make_tileset, an installed hak, or a tileset's code; without what it adds all; ground only if the base has no such ground.
@@ -3016,9 +3111,9 @@ def change_tileset(base: str, hak: str, add: list[Added] | None = None, hide: li
 
 @tool
 def study_places(tileset: str, place: str | None = None, wide: int = 1, front: int = 0, behind: int = 0):
-    """The difficult places of a tileset, to set a building into with build_into: in a cliff, against or into a castle or city wall, at or in the water, over a
-    road or bridge. Without place: every kind it has. With place, such as "cliff", "Goodcastle", "Water beside Grass", "Wall" or the number of a tile: how high
-    the ground is, where the steep face or the wall stands, and a .glb of it to model the building around in Blender.
+    """The difficult places of a tileset, to set a building into with build_into: in a cliff, against a castle or city wall, at or in the water, over a road or bridge.
+    Without place: every kind it has. With place, such as "cliff", "Goodcastle", "Water beside Grass" or the number of a tile: its heights, its steep face or wall,
+    and a .glb of it to model the building around in Blender.
 
     It also names the pictures there and of the tileset's houses, and shows how it looks. wide: so many tiles side by side; front, behind: rows of open ground
     before and after it."""
@@ -3114,8 +3209,9 @@ def verify_custom_content(haks: list[str], tlk: str | None = None) -> str:
 @tool
 def save_skill(name: str, description: str, first_action: int, last_action: int,
                params: dict[str, str] | None = None) -> str:
-    """Save a range of numbered actions to replay later. params maps a parameter name to the exact example value that
-    was typed. Start from a state that is easy to return to, and leave out wrong turns."""
+    """Save a range of numbered actions to replay later. params maps a parameter name to the exact example value that was typed. Leave out wrong turns.
+
+    Start from a state that is easy to return to."""
     return now().memory.save_skill(name, description, first_action, last_action, params or {})
 
 
@@ -3143,6 +3239,15 @@ def save_note(text: str) -> str:
     if script := re.match(r"\s*script\s+([^:]+):\s*(.+)", text, re.S):
         return entries.note(script[1], script[2], DATA / "scriptbook")
     return now().memory.add_note(text)
+
+
+# What the libraries' tools may use of the server
+shelf.bench.now, shelf.bench.jobs, shelf.bench.saved_one, shelf.bench.data, shelf.bench.open_now = now, jobs, saved_one, DATA, lambda: session
+for library in shelf.SHELF.values():
+    for one in library.tools:
+        if one.asks:
+            ONLINE[one.do.__name__] = one.asks
+        tool(one.do, library.sheet(one))
 
 
 def self_check():
