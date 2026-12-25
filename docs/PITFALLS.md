@@ -85,6 +85,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A script of ours was changed, and a test of the made-up game is red: "VARIABLE DEFINED WITHOUT TYPE"** (`test_smallgame.py`): the script uses a name of the game for the first time, and the made-up
   game has only those that our scripts use. Add it with its number to `NUMBERS`, or to `FUNCTIONS`. `test_every_script_of_ours_compiles_with_its_functions` belongs to what you run after a change to a
   script.
+- **Every test and kept result of a tool is green, and with the preview on it only answers with an error** (`kept.py`): it was never shown first, and that is the usual way. A library that draws a tool
+  itself (`sees`) needs a kept result with `--shown-first`; `kept.lacks` and the check of the library name the tool that has none.
 
 ## Models and pictures
 - **A model is white when it is read again** (`glb.py`): its pictures lie beside it and aren't found from another folder. Take the model and `stage.Pictures`.

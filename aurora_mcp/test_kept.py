@@ -598,6 +598,8 @@ class Shown(unittest.TestCase):
         missing, = kept.lacks("rules", less)
         self.assertRegex(missing, r"^no kept result shows its shelf\.GIVERS \(heard, give, .*\), so nobody would notice when it breaks\. .* new rules/NAME")
         self.assertIn("no kept result shows its make_rule, so", kept.lacks("rules", [])[0])
+        never_first, = kept.lacks("rules", [case._replace(also=()) for case in every])
+        self.assertRegex(never_first, r"^no kept result shows its make_rule before it is made, though it draws that itself .* --shown-first$")
 
     def test_each_part_is_known_by_functions_of_its_own(self):
         """The engine wraps one and the same function around whatever makes something. Whoever looks at that one believes that every library ran as soon as one did"""

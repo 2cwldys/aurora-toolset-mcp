@@ -148,11 +148,15 @@ def parts():
 
 
 def lacks(library, every=None):
-    """[in plain words what nobody would notice if it broke]: each tool of a library, and all that it hangs up in the engine, needs a case that shows it. For the tests, and for shelving.check"""
-    shown = {one for case in (cases() if every is None else every) for one in case.shows}
+    """[in plain words what nobody would notice if it broke]: each tool of a library, and all that it hangs up in the engine, needs a case that shows it, and what draws itself for the preview one that is
+    shown first. For the tests, and for shelving.check"""
+    every = cases() if every is None else every
+    shown, seen = ({one for case in some for one in case.shows} for some in (every, [case for case in every if case.also]))
     how = "Keep the result of a wish that needs it, called as an agent calls it: runtime\\python.exe aurora_mcp\\kept.py new"
     return [f"no kept result shows its {name.split(' ', 1)[1]}{'' if part.hook is None else ' (' + ', '.join(one.__name__ for one in part.does) + ')'}, so nobody would notice when it breaks. {how} {library}/NAME \"what it shows\" 'TOOL(...)'"
-            for name, part in parts().items() if part.library == library and name not in shown]
+            for name, part in parts().items() if part.library == library and name not in shown] + [
+        f"no kept result shows its {part.entry.do.__name__} before it is made, though it draws that itself (sees). With the preview on, which is the usual way, nobody would notice when it breaks. {how} ... --shown-first"
+        for name, part in parts().items() if part.library == library and part.hook is None and part.entry.sees and name in shown - seen]
 
 
 @contextlib.contextmanager
