@@ -77,6 +77,13 @@ export class Flame {
     }
   }
 
+  /** What an explosion gives off at once, when the movement says so */
+  burst() {
+    if (!this.mesh || this.kind !== 'explosion') return;
+    const many = Math.min(Math.max(1, Math.round(one(this.about.birthrate, 0))), MOST - this.life.length);
+    for (let n = 0; n < many; n += 1) this.life.push(this.born());
+  }
+
   born() {
     const a = this.about;
     const wide = [one(a.xsize, 0) / 100, one(a.ysize, 0) / 100];

@@ -118,6 +118,7 @@ function about() {
   $('before').hidden = !scene.before;
   for (const name of ['day', 'dusk', 'night']) document.querySelector(`[data-light=${name}]`).hidden = Boolean(scene.fixed) && name !== 'day';
   document.querySelector('[data-light=day] span').textContent = scene.fixed ? 'As set' : 'Day';
+  if (scene.magic && world.light === 'day') light('night'); // light is seen in the dark
   if (scene.fixed && ['dusk', 'night'].includes(world.light)) light('day');
   $('person').hidden = !scene.person;
   $('tags').replaceChildren(...(scene.tags ?? []).map(([, , , name]) => element('span', name)));
