@@ -145,10 +145,12 @@ run_tests() {  # all of them, also after one that failed. With names only those
 		"$WINE" "$python" 'aurora_mcp\test_ownscripts.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_pitfalls.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_slips.py' || failed=1
+		"$WINE" "$python" 'aurora_mcp\test_lookup.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_worlds.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_growing.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_dyelayers.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_bending.py' || failed=1
+		"$WINE" "$python" 'aurora_mcp\test_easel.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_footprint.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_newmodule.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_parcel.py' || failed=1
@@ -163,6 +165,7 @@ run_tests() {  # all of them, also after one that failed. With names only those
 		"$WINE" "$python" 'workflow_harness\test_what_changed.py' || failed=1
 		"$WINE" "$python" 'workflow_harness\test_engine_rule.py' || failed=1
 		"$WINE" "$python" 'workflow_harness\test_speed.py' || failed=1
+		"$WINE" "$python" 'workflow_harness\test_old_stays.py' || failed=1
 		[ -n "${GITHUB_ACTIONS:-}" ] || "$WINE" "$python" 'workflow_harness\test_docs.py' || failed=1  # GitHub has a job of its own for the docs
 		for test in aurora_mcp/libraries/*/test_*.py; do "$WINE" "$python" "$test" || failed=1; done
 		"$WINE" "$python" 'local_agent\test_agent.py' || failed=1

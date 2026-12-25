@@ -447,6 +447,16 @@ class Scenes(Tried):
         alone = self.scene(on.together("box", "Box", [make("box", 1, 1)]))
         self.assertEqual((alone["facts"], "tags" in alone, alone["things"][0]["at"]), ([["Size", "1"]], False, [0, 0, 0]))
 
+    def test_the_portrait_of_somebody_is_shown_with_them(self):
+        self.game |= {"portraits.2da": b"2DA V2.0\n\n BaseResRef Sex\n0 **** 4\n1 hu_m_01_ 0\n", "po_hu_m_01_h.tga": picture(), "po_own_1234_m.tga": picture(color=(20, 90, 200))}
+        on = self.stage()
+        king, maid, dog = (on.portrait({"PortraitId": number, "Portrait": name}) for number, name in ((1, ""), (0xFFFF, "po_own_1234_"), (0, "")))  # by its row, by its name, and none
+        self.assertTrue(all((self.folder / one).is_file() for one in (king, maid)) and king != maid and not dog)
+        self.assertEqual([on.portrait({"PortraitId": number, "Portrait": name}) for number, name in ((9, ""), (0xFFFF, "po_nobody_"), (0xFFFF, ""))], ["", "", ""])
+        some = [scenes.Piece({"model": f"models/{name}.glb", "name": name}, (-0.3, -0.3, 0), (0.3, 0.3, 1.8), [["Height", "1.80 m"]], portrait=face) for name, face in (("King", king), ("Dog", ""))]
+        self.assertEqual(self.scene(on.together("both", "Both", some))["facts"], [["King", "1.80 m", "", king], ["Dog", "1.80 m"]])
+        self.assertEqual(self.scene(on.together("king", "King", some[:1]))["facts"], [["", "", "", king], ["Height", "1.80 m"]])
+
     def test_the_sun_stands_where_the_game_has_it(self):
         outside, inside = types.SimpleNamespace(interior=False), types.SimpleNamespace(interior=True)
         lights, fixed = scenes.lights_of(None, outside)
@@ -907,7 +917,8 @@ class Pages(Tried):
             (self.folder / "models" / f"{glb}.json").write_text("{}")
             (self.folder / "pictures" / image).write_bytes(b"x")
             (self.folder / "shots" / f"{scene}.jpg").write_bytes(b"x")
-            (self.folder / "scenes" / f"{scene}.json").write_text(json.dumps({"things": [{"model": f"models/{glb}.glb"}]}))
+            (self.folder / "pictures" / f"face_{image}").write_bytes(b"x")
+            (self.folder / "scenes" / f"{scene}.json").write_text(json.dumps({"things": [{"model": f"models/{glb}.glb"}], "facts": [["", "", "", f"pictures/face_{image}"]]}))
         (self.folder / "things" / "just_made.glb").write_bytes(b"x")
         long_ago = time.time() - 20 * 86400
         for path in self.folder.rglob("*"):
@@ -916,7 +927,7 @@ class Pages(Tried):
         fresh = self.folder / "models" / "m3.glb"  # its scene is only just being written, and it shares a picture with an old model
         fresh.write_bytes((self.folder / "models" / "m2.glb").read_bytes())
         browser.tidy(self.folder)
-        self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["just_made.glb", "m1.glb", "m1.json", "m3.glb", "new-1.jpg", "new-1.json", "p1.jpg", "p2.jpg"])
+        self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["face_p1.jpg", "just_made.glb", "m1.glb", "m1.json", "m3.glb", "new-1.jpg", "new-1.json", "p1.jpg", "p2.jpg"])
         fresh.unlink()
         browser.tidy(self.folder, most=-1)
         self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["just_made.glb"])

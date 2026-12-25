@@ -345,7 +345,7 @@ class Library:
             elif near := self.nearest(name, 2, 0.75):
                 out.append(f"  There is no engine function {name}. Nearest: " + "; ".join(self.functions[n].signature for n in near))
             elif "#include" not in whole:
-                out.append(f"  {name} is neither an engine function nor in this script. search_scripts(plain words, where='functions') finds one.")
+                out.append(f"  {name} is neither an engine function nor in this script. look_up(plain words, where='functions') finds one.")
         for name in capitals:
             if name not in self.constants and name not in calls and (near := self.nearest(name, 4, 0.7)):
                 out.append(f"  There is no constant {name}. Nearest: " + ", ".join(f"{n}={self.constants[n].value}" for n in near))
@@ -441,7 +441,7 @@ def reading(text, most=2):
 
 
 def ask(text, haks=(), notes="", learned=None):
-    """The answer of search_scripts(where='functions'): our own note that fits, then what the game's file says. notes: what was noted
+    """The answer of look_up(where='functions'): our own note that fits, then what the game's file says. notes: what was noted
     earlier, one fact a line. learned: the folder of what was learned on this computer"""
     wanted = text.strip().removesuffix("()")
     if wanted.lower() in ("html", "html page", "page"):

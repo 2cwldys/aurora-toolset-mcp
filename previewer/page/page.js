@@ -4,6 +4,7 @@ import { Album } from './album.js';
 import { Flags } from './flags.js';
 import { called, sorted } from './names.js';
 import { News } from './news.js';
+import { read as leaf } from './reading.js';
 import { buttons, cover, list, stop } from './sounds.js';
 import { Switcher } from './switcher.js';
 import { World } from './world.js';
@@ -86,7 +87,7 @@ async function show(id, again = false, live = false, key = '') {
   if (scene.magic) world.begin(); // a spell may be over before all of its pictures are here
   world.frame(0);
   const page = scene.sounds ? cover(scene.sounds) : world.picture();
-  if (!again || key) page.toBlob((blob) => send('picture', blob, id), 'image/jpeg', 0.86);
+  if (!again || (key && !scene.read)) page.toBlob((blob) => send('picture', blob, id), 'image/jpeg', 0.86);
   if (!again) {
     remember(page.toDataURL('image/jpeg', 0.7));
     told(scene.news);
@@ -108,7 +109,9 @@ function about() {
   $('title').textContent = scene.title;
   $('said').textContent = scene.said ?? '';
   const listen = Boolean(scene.sounds);
-  document.body.classList.toggle('listening', listen);
+  document.body.classList.toggle('listening', listen || Boolean(scene.read));
+  $('read').hidden = !scene.read;
+  leaf($('read'), scene.read ?? [], (key) => hand?.has(key), (key) => hand.choose(key));
   $('sounds').hidden = !listen;
   list($('sounds'), scene.sounds ?? [], (take, name) => {
     send('said', JSON.stringify({ words: `Take this sound: ${take} (${name})` }));
@@ -122,11 +125,12 @@ function about() {
   for (const state of ['made', 'live']) $('state').classList.toggle(state, scene.state === state);
   $('follow').hidden = !scene.tiles;
   $('yes').hidden = scene.state !== 'preview';
-  $('facts').querySelector('dl').replaceChildren(...(scene.facts ?? []).flatMap(([name, value, color]) => {
+  $('facts').querySelector('dl').replaceChildren(...(scene.facts ?? []).flatMap(([name, value, color, picture]) => {
     const told = element('dd');
     if (color) told.append(Object.assign(element('i'), { style: `background:${color}` }));
     told.append(value);
-    return [element('dt', name), told];
+    if (picture) told.append(Object.assign(element('img'), { src: picture, alt: name ? `Portrait of ${name}` : 'Portrait', className: name ? 'small portrait' : 'portrait' }));
+    return name ? [element('dt', name), told] : [told];
   }));
   $('facts').hidden = !scene.facts?.length;
   $('notes').hidden = !scene.notes?.length;
@@ -280,7 +284,7 @@ for (const button of document.querySelectorAll('[data-light]')) button.addEventL
 
 addEventListener('keydown', (event) => {
   if (event.key === '/' && !event.target.matches('input:not([type=range])')) { event.preventDefault(); hand?.open(true); return; }
-  if (event.target.matches('input, #hand *') || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.target.matches('input, #hand *, #read, #read *') || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key === 'Escape' && $('view').classList.contains('flagging')) act.flag();
   const what = { p: act.person, t: act.spin, w: act.plain, r: act.home, f: act.follow, g: act.flag, ' ': act.pause, b: act.before }[event.key.toLowerCase()];
   const lights = ['day', 'dusk', 'night', 'torch'][Number(event.key) - 1];

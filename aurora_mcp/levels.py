@@ -1,5 +1,6 @@
 """Classes and levels in words: "Fighter 6, Blackguard 4". The game's own tables say what a class needs before somebody can have it. Here that becomes a plan,
 and the toolset's Levelup Wizard, which adds hit points, feats, skills and spells, carries it out."""
+import copy
 import re
 from typing import NamedTuple
 
@@ -12,6 +13,28 @@ LAWS, GOODS = (("Lawful", 2, 100), ("Neutral", 1, 50), ("Chaotic", 4, 0)), (("Go
 ASKED = ("classes", "class", "levels", "level", "class levels", "class level")  # how the setting may be called
 HORSE = 1089  # the menu for riding, which every class gets and no creature needs
 MOST = 60
+
+
+# What makes somebody who they are and has no part in their levels: the Levelup Wizard neither asks for it nor writes it
+THEIRS = re.compile(r"FirstName|LastName|Description|Tag|TemplateResRef|Comment|Conversation|Portrait(?:Id)?|x?Appearance_(?:Type|Head)|Color_\w+|BodyPart_\w+|\w+Color|Armor_\w+|Phenotype|Gender|Tail(?:_New)?|Wings(?:_New)?|"
+                    r"SoundSetFile|PaletteID|FactionID|Script\w+|VarTable|Equip_ItemList|ItemList|BodyBag|Deity|x?ArmorPart_\w+|xBodyPart_\w+")
+
+
+def print_of(fields, climb):
+    """The same for people who get the very same levels: all that the toolset can look at when it gives them"""
+    return repr(climb), repr(sorted((name, repr(value)) for name, value in fields.items() if not THEIRS.fullmatch(name)))
+
+
+def like(before, after, other):
+    """Gives other, who had the same print, what the toolset wrote for the first of them. before, after: that one's fields"""
+    for name in dict.fromkeys([*before, *after]):
+        if THEIRS.fullmatch(name) or repr(before.get(name)) == repr(after.get(name)):
+            continue
+        if name in after:
+            other[name] = copy.deepcopy(after[name])
+        else:
+            other.pop(name, None)
+    return other
 
 
 class Climb(NamedTuple):

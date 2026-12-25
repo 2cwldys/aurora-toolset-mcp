@@ -8,7 +8,9 @@ agent and its helper, engine and libraries. `docs/STATUS.md` says what is proven
 - An MCP engine first, with libraries on top: the engine never imports what knows how to make things (rooms, people, clothes, monsters ..). See "Engine and libraries" in `docs/DEVELOPING.md`.
 - Local agents can use everything that Claude can: a new tool also goes into `local_agent/toolbox.py`.
 - Every push passes `runtime\python.exe workflow_harness\harness.py check`: the hook in `.githooks` runs it. To `main` only with `ship`. A new kind of workflow error gets its line in `workflow_harness/causes.py`.
-- Found a pitfall? Avoid it in the code, with a test. If that can't be done, write it down where the agent reads it: `aurora_mcp/pitfalls.py` or `aurora_mcp/guides/pitfalls.md`.
+- Before you change a file, read what went wrong in it before: `runtime\python.exe patchnotes\notes.py pitfalls FILE ...`.
+- Whatever you mend goes into the pitfalls, in the same commit: a line in `docs/PITFALLS.md`, and for agents that build a module in `aurora_mcp/guides/pitfalls.md` or `aurora_mcp/pitfalls.py`. The patch note names it
+  in its line "Pitfalls", or says "none: " and why.
 - A program that works the processor hard takes its turn: `turns.run` in `aurora_mcp/turns.py`. The numbers are in `limits.ini`, the owner's own in `limits.local.ini`.
 - Tests: `test.cmd`. Wiki: `docs\make_wiki.cmd`.
 - Stay in this project, the toolset and the user's Neverwinter Nights folder. Files to exchange go to `workspace`. Never write `permissions.txt`: only the user does.

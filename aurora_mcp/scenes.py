@@ -50,9 +50,15 @@ class Piece(NamedTuple):
     thing: dict  # as the page takes it
     low: tuple  # its box where it stands, in meters
     high: tuple
-    facts: list = []  # [name, value, color or nothing]
+    facts: list = []  # [name, value, a color or nothing, a picture or nothing]
     notes: list = []
     voice: tuple | None = None  # (table, row) that says how it sounds
+    portrait: str = ""  # the picture that players see when they talk to them, as a file of the page
+
+    def in_short(self, number):
+        """One line about it, among others"""
+        name, (_, value, *color) = self.thing.get("name") or str(number), self.facts[0] if self.facts else ("", "")
+        return [name, value, *((color or [""])[:1] + [self.portrait] if self.portrait else color[:1])]
 
 
 def adjusted(entry):
@@ -209,7 +215,17 @@ class Stage:
         made, file, low, high = self.dolls[key]
         thing = {"model": file, "turn": 180, "looks": 180, "name": name or made.look, "start": start if start in made.moves else made.start}
         return Piece(thing, (-high[0], -high[1], low[2]), (-low[0], -low[1], high[2]), [["Height", f"{high[2] - max(0, low[2]):.2f} m"]], made.notes,
-                     ("soundset", fields.get("SoundSetFile", 0xFFFF)))
+                     ("soundset", fields.get("SoundSetFile", 0xFFFF)), self.portrait(fields))
+
+    def portrait(self, fields):
+        """The portrait of a creature, by its row of portraits.2da or by its own name, or "" """
+        number = int(fields.get("PortraitId", 0xFFFF))
+        try:
+            name = str(self.row("portraits", number).get("BASERESREF") or "") if number < 0xFFFE else str(fields.get("Portrait", "")).removeprefix("po_")
+        except ValueError:  # a made-up game without that table
+            return ""
+        look = next((look for size in "hlm" if (look := self.pictures.look(f"po_{name}{size}"))), None) if name else None
+        return f"pictures/{look.file}" if look else ""
 
     def placeable(self, fields, name=""):
         cells = self.row("placeables", int(fields.get("Appearance", 0)))
@@ -308,7 +324,7 @@ class Stage:
         for thing in things:
             thing["at"][0] = round(thing["at"][0] - middle, 3)
         box = [[-middle, min(p.low[1] for p in pieces), 0], [middle, max(p.high[1] for p in pieces), highest]]
-        facts = pieces[0].facts if len(pieces) == 1 else [[p.thing.get("name") or str(n), *(p.facts[0][1:] if p.facts else [""])] for n, p in enumerate(pieces, 1)][:12]
+        facts = [*([["", "", "", pieces[0].portrait]] if pieces[0].portrait else []), *pieces[0].facts] if len(pieces) == 1 else [p.in_short(n) for n, p in enumerate(pieces, 1)][:12]
         scene = {"title": title, "said": said, "state": state, "things": things, "size": box, "facts": facts, "notes": [note for p in pieces for note in p.notes]}
         if len(pieces) > 1:
             scene["tags"] = [[round(tag[0] - middle, 3), round(tag[1], 3), 0, tag[3]] for tag in tags]

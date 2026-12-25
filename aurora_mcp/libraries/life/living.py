@@ -331,6 +331,11 @@ def settle(plan, area, wishes):
 SAYS = {"sit": "sit", "talk": "talk", "dance": "dance", "guard": "stand guard", "patrol": "patrol", "work": "work", "sweep": "sweep", "pray": "pray", "worship": "worship", "read": "read", "play": "make music", "beg": "beg", "rest": "sit on the floor", "sleep": "sleep"}
 
 
+def of_a_kind(wish):
+    """Whether more like this one may come from the palette, also by hand: two guards, or "a guard". Sir Roland has a name of his own, and is there once"""
+    return not wish.entries and (wish.many > 1 or bool(re.search(rf"\b(?:an?|another|one)\b[^,:;]*\b{re.escape(wish.title)}", wish.who, re.I)))
+
+
 class Writer:
     """Writes people, their seats, waypoints and scripts into the files of a plan"""
     def __init__(self, plan, area):
@@ -365,10 +370,10 @@ class Writer:
     def known(self, number):
         return self.git(self.area)["Creature List"][number]
 
-    def own_tag(self, entry):
-        """The game finds the waypoints of somebody by the tag, so two with one tag would share them"""
+    def own_tag(self, entry, always=False):
+        """The game finds the waypoints of somebody by the tag, so two with one tag would share them. always: not the tag of the palette either, for the next one from there has it, too"""
         tag = str(entry.get("Tag", ""))
-        if self.tags[tag] > 1 or not tag:
+        if self.tags[tag] > 1 or not tag or always:
             self.tags[tag] -= 1
             base = re.sub(r"\W", "_", tag or "Somebody")[:24]
             tag = next(f"{base}_{n}" for n in range(1, 10 ** 6) if not self.tags[f"{base}_{n}"])
@@ -441,7 +446,8 @@ class Writer:
         act = part.does.day or doing.Act("stand")
         if act.do == "sit" and not place.seat:
             act = act._replace(do="talk" if says else "stand")
-        tag, high = self.own_tag(entry), lambda area, x, y: self.ground(area).up(x, y) or 0.0
+        walks = act.do in doing.WALKS or night and part.does.night.do in doing.WALKS
+        tag, high = self.own_tag(entry, of_a_kind(part.wish) and (part.wish.many > 1 or walks)), lambda area, x, y: self.ground(area).up(x, y) or 0.0
         spot = lambda area, one: {"x": one[0], "y": one[1], "z": high(area, *one[:2]), "turn": one[2]}
         at, up = self.goal(self.area, place, entry, act, True)
         later, at_night = part.does.night, ""

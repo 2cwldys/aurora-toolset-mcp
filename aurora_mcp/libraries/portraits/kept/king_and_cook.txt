@@ -1,0 +1,134 @@
+# A king gets a portrait with his sentence, the cook one later, and his is painted anew when he is dressed otherwise
+world: test_smallgame.world
+call: new_area(name="Hall", tileset="tkeep", width=5, height=5, rooms="an empty chamber")
+call: make_person(who="King Aldric, a king in full plate, with a portrait of his own on dark blue\na cook", area="Hall")
+call: portrait(of="the cook", how="closer, on wine")
+call: make_person(who="in a robe", name="King Aldric")
+shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, portraits portrait, portraits shelf.GIVERS, rooms shelf.PLANNERS
+accepted: after update 214, 2026-12-25, 5ba8cc34: the first one
+---
+said 1
+  - Made and saved: hall (Hall), Keep, 5 x 5 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 45, y 35, to 2
+  - 2: Floor, about 4 x 3 tiles, middle at x 20, y 15, to 1
+  - Exit 1 at tile (4, 3), turned 2x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Hall at 45.0, 35.0, looking south
+  - 1 door in Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (45.0, 39.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'King Aldric', blueprint king_aldric: Human man, Commoner 1, True Neutral. Chosen or said: head 5; skin fair; hair auburn; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Full Plate.
+  - Made 'Cook', blueprint cook: Human man, Commoner 1, True Neutral. Chosen or said: head 10; skin normal; hair dark blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Commoner's Outfit.
+  - In hall and saved, nothing more to do:
+  - King Aldric: stand in the open, (16.6, 13.9)
+  - Cook: work in the open, (14.1, 13.1)
+  - NOT as said: no free seat for King Aldric: stands instead. furnish(area, 'chairs') brings some
+  - King Aldric: a portrait of their own look, also 1 placed copy. Players see it when they talk to them.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+said 3
+  - Cook: a portrait of their own look, also 1 placed copy. Players see it when they talk to them.
+  - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  picture: 128 x 200
+    | #76534d #7d5757 #6a5253 #5e4e58
+    | #8c766c #8d736f #78716d #5c5e6b
+    | #837a70 #716e6a #5e5c5e #534440
+    | #6f4025 #674125 #623f25 #562f1b
+said 4
+  - Changed 'King Aldric', blueprint king_aldric: Human, Commoner 1, True Neutral. Wears: Conjurer's Robe.
+  - To place: make_person('King Aldric', area=..., next_to=...).
+  - King Aldric: a portrait of their own look, also 1 placed copy. Players see it when they talk to them.
+  - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - 1 placed copy of king_aldric changed, too
+module
+  au_barred.nss: as in libraries/life/scripts
+  au_life.nss: as in libraries/life/scripts
+  cook.utc
+    fields: Appearance_Head 10, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Cook", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 6, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 12, Skin 1, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: nw_cloth022
+    FeatList: 0
+    SkillList
+  hall.are: "Hall", tileset tkeep, 5 x 5 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 4 3, turned 2
+    tiles, north on top: number/turns^height
+      | 0/1 0/1 0/1 0/1 0/3
+      | 0/1 0/2 0/1 0/3 39/2
+      | 6/1 14/0 14/0 8/0 2/1
+      | 14/1 33/0 33/3 14/3 0/0
+      | 6/2 14/2 14/2 6/3 0/0
+    lights: a is 4 14 3 3
+  hall.git
+    creature cook: at 14.1 13.1, 287°, ScriptHeartbeat au_life
+      VarTable: AU_DO work
+    creature king_aldric: at 16.6 13.9, 296°, ScriptHeartbeat au_life
+      VarTable: AU_DO talk, AU_EVERY 30, AU_SAYS 4, AU_SAY_1 "Drink, my friends! Tonight nobody speaks of war.", AU_SAY_2 "Tell me, how does the harvest look?", AU_SAY_3 "The roads must be safe before winter.", AU_SAY_4 "I have heard worse counsel from better men."
+    door nw_door_normal: at 45.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+  king_aldric.utc
+    fields: Appearance_Head 5, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "King Aldric", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 5, Race 6, SoundSetFile 4, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 6, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: nw_cloth012
+    FeatList: 0, 2
+    SkillList
+  module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 45.00, Mod_Entry_Y 35.00
+    Mod_HakList: my_things
+hak my_things
+  po_cook_h.tga: 256 x 512
+    | #7d5c54 #835f5c #6f5a59 #60545f
+    | #87766e #81706d #6d6a69 #54555f
+    | #75543f #68503c #604736 #54311e
+    | #3b2415 #392415 #382214 #3a2213
+  po_cook_l.tga: 128 x 256
+    | #7d5c54 #835f5c #6f5a59 #60545f
+    | #87766e #81706d #6d6a69 #54555f
+    | #75543f #68503c #5f4736 #54311e
+    | #3b2415 #392415 #382214 #3a2213
+  po_cook_m.tga: 64 x 128
+    | #7d5c54 #835f5c #6f5a59 #60545f
+    | #88776e #81706d #6d6a69 #545560
+    | #75553f #68503c #604736 #54311e
+    | #3b2415 #3a2415 #382214 #3a2213
+  po_cook_s.tga: 32 x 64
+    | #7e5d55 #835f5c #6f5959 #60545f
+    | #89786f #81706d #6d6a6a #51535d
+    | #76553f #68503c #604736 #53311e
+    | #3b2414 #3a2414 #382213 #3a2212
+  po_cook_t.tga: 16 x 32
+    | #7e5e55 #835f5d #6f5959 #615560
+    | #897970 #81706d #6d6a6a #51535d
+    | #765640 #68503c #604736 #54311e
+    | #3c2414 #3b2414 #392313 #3b2212
+  po_king_aldric_h.tga: 256 x 512
+    | #100e6d #5d4b6f #4b476f #0d0d64
+    | #291c59 #766052 #625047 #1e1458
+    | #59351f #47292e #4d2b2e #683f24
+    | #172c43 #152c46 #1a2d43 #1e2b3e
+  po_king_aldric_l.tga: 128 x 256
+    | #110e6d #5d4b6f #4b476f #0d0d64
+    | #291c59 #766052 #625047 #1e1458
+    | #5a351f #47292e #4d2b2e #683f24
+    | #172b43 #152b46 #1a2c43 #1e2a3e
+  po_king_aldric_m.tga: 64 x 128
+    | #110e6d #5d4b70 #4b476f #0d0e64
+    | #291c59 #766052 #625047 #1e1458
+    | #59351f #47292e #4d2c2e #683f24
+    | #1a2a3f #182a41 #1c2b3f #212939
+  po_king_aldric_s.tga: 32 x 64
+    | #68566d #6e586f #5b536b #4f4f72
+    | #877871 #81706d #6d6a6a #50525e
+    | #745441 #68503c #604736 #52301f
+    | #3b2414 #3a2414 #382213 #3a2212
+  po_king_aldric_t.tga: 16 x 32
+    | #69576d #6f596f #5c536b #505072
+    | #887871 #81706d #6d6a6a #50535f
+    | #755541 #68503c #604736 #52301f
+    | #3c2414 #3b2414 #392313 #3b2212
+  portraits.2da: 7 rows
+    row 5, new: BaseResRef king_aldric_, Sex 0
+    row 6, new: BaseResRef cook_, Sex 0

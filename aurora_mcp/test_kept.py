@@ -136,7 +136,6 @@ class OnPaper(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "internet"):
                     goes_out("https://example.com")
 
-
     def test_no_tool_changes_a_file_elsewhere(self):
         """Not the user's haks, not this program's own files: only the module's, and what a tool makes for itself for a while"""
         other = Path(tempfile.mkdtemp())

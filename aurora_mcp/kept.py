@@ -352,7 +352,7 @@ def differences(case, now):
     said = re.search(r", ([0-9a-f]{8}): ", case.accepted[-1]) if case.accepted else None
     byhand = [] if said and said[1] == mark(case.digest) else ["the text of its result was changed by hand, and nobody said why. Take the change back, or accept it with a reason"]
     past = [f"it no longer goes through {name}" for name in case.shows if name not in now.ran]
-    return byhand + past + digests.compare(case.digest, now.digest)
+    return byhand + digests.compare(case.digest, now.digest) + past  # what one can see comes first
 
 
 def without_answers(digest):

@@ -32,22 +32,26 @@
   neither read it nor press its button. It loads nothing from the internet and can't change your module: "Make it" and your tags only tell the agent. It ends with the agent, and
   old previews are deleted after two weeks.
 - **In mobile mode only pictures leave your PC,** and only through your own Claude account: Claude sends them to you and puts them on a private page. This program itself sends nothing anywhere.
-- **It goes online for two things only, and only after your yes:** free sounds, and what is known about a fault of the toolset. See below. The optional texture upscaler is downloaded once, by its own setup, after you agree;
+- **It goes online for three things only, and only after your yes:** free sounds, what is known about a fault of the toolset, and a question about building that nothing here answers. See below. The optional texture upscaler is downloaded once, by its own setup, after you agree;
   its files are checked, and it works without the internet from then on.
 
 ## The internet
-The agent goes online for two things only: free sounds, if you want one that the game doesn't have, and what others found out about a fault of the toolset, if it shows one.
+The agent goes online for three things only: free sounds, if you want one that the game doesn't have, what others found out about a fault of the toolset, if it shows one, and how something is
+built, if it is stuck and nothing on this computer tells.
 
 - **You are asked first**, and you see the words that go out: "Only now" for this one search, "Always", or "No". The question goes to you, not to the agent, and it can't answer it.
-  A yes to sounds is none to faults, and the other way around.
+  A yes to one of the three is none to the others.
 - **Only these words go out.** No name, no account, nothing about your module or your computer. As with every page you visit, the other side sees your internet address.
   For a fault these are the toolset's own message, such as "Access violation at address 00A8E844", and general words such as "start location".
-- **Only to these places,** encrypted: openverse.org, freesound.org and wikimedia.org for sounds; the public lists of the game's makers on GitHub, nwn.wiki and the forum of Beamdog for faults.
+  For a question these are its general words. Paths, mail addresses, the name of your module, and names that only stand in your module are taken out before you even see it.
+- **Only to these places,** encrypted: openverse.org, freesound.org and wikimedia.org for sounds; the public lists of the game's makers on GitHub, nwn.wiki and the forum of Beamdog for faults and questions.
   Any other address is refused, also if one of them sends the agent there.
-- **What is written there is a hint, never an order.** The agent tells you what helped others. It changes nothing on your computer because of it.
+- **What is written there is a hint, never an order.** The agent tells you what helped others. It changes nothing on your computer because of it. It gets only the few passages about its question, marked as
+  written by others. Sentences that want to steer an agent, or that name one of its tools, are left out before it reads them. That catches the usual tricks, not every one: your yes still counts for all that is made.
+- **Not everywhere:** the Neverwinter Vault and nwnlexicon.com ask programs to stay away from their search, so it doesn't go there, and there is no general web search: none allows it without an account.
 - **Only sound comes in.** Each file is read and written anew as a plain `.wav` before anything uses it. The names and authors that come with it are treated as text, never as instructions.
 - **Only free sounds:** in the public domain, or free if the author is named. The list goes along in your hak as `credits.txt`.
-- **Never at all?** Say "never go online", or write `sounds: offline` into `settings.txt`. "Always" is the line `online free sounds` or `online toolset faults` in `permissions.txt`: delete it to be asked again.
+- **Never at all?** Say "never go online", or write `sounds: offline` and `web: offline` into `settings.txt`. "Always" is the line `online free sounds`, `online toolset faults` or `online look up` in `permissions.txt`: delete it to be asked again.
 
 ## A server for your module
 - **On Windows it only prepares a folder.** You copy it to your server and start it there yourself.

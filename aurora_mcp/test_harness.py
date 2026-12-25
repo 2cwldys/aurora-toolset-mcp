@@ -1,6 +1,7 @@
 """Tests everything except the Windows layer, through a real MCP client and a pretend toolset."""
 import asyncio
 import contextlib
+import copy
 import io
 import json
 import math
@@ -2925,6 +2926,63 @@ class Tests(WithToolset):
             steps.clear()
             self.assertEqual(work.people([("guard", {"Hair": "red", "Comment": "again"}, "", ["cloak: blue"])]), [(None, None)])  # it is like that already
             self.assertEqual(steps, [("in", []), "saved"])
+
+    def test_two_who_read_at_once_get_what_they_asked_for(self):
+        class Slow(io.BytesIO):
+            def seek(self, *given):
+                out = super().seek(*given)
+                time.sleep(0.0005)  # here the other one goes on
+                return out
+        book = io.BytesIO()
+        with erf.Writer(book, FileMagic(b"HAK ")) as out:
+            for name in ("classes", "spells"):
+                out.add_file_data(f"{name}.2da", name.encode() * 50)
+        archive, wrong = erf.Reader(Slow(book.getvalue())), []
+
+        def reads(name):
+            for _ in range(60):
+                if (got := archive.read_file(f"{name}.2da")) != name.encode() * 50:
+                    wrong.append((name, got[:20]))
+        both = [threading.Thread(target=reads, args=(name,)) for name in ("classes", "spells")]
+        for one in both:
+            one.start()
+        for one in both:
+            one.join()
+        self.assertEqual(wrong, [])
+
+    def test_the_window_gives_the_same_levels_only_once(self):
+        self.society()
+        fields, kind = module_check.load_gff(self.game["nw_comfemale.utc"])
+        fields["ClassList"] = gff.List([gff.Struct(2, Class=gff.Int(4), ClassLevel=gff.Short(1))])
+        plan = levels.plan("Fighter 3", fields, ())
+        self.assertTrue(plan.fresh)
+
+        def one(name, **more):
+            return module_check.packed(gff.Struct(fields.struct_id, **{**copy.deepcopy(dict(fields)), "FirstName": creatures.text(name), "Tag": gff.CExoString(name), **more}), kind)
+        made = {"ann.utc": one("Ann"), "bob.utc": one("Bob", Gender=gff.Byte(0), Conversation=gff.ResRef("bob_talk"), SoundSetFile=gff.Word(7), xAppearance_Head=gff.Byte(9), ArmorPart_RFoot=gff.Byte(3)), "cid.utc": one("Cid", Str=gff.Byte(17)), "dee.utc": one("Dee")}
+        for fails, clicked, left_out in ((None, ["ann", "cid"], []), ("ann", ["ann", "bob", "cid"], ["ann"])):
+            files, opened, brought, work = dict(made), [], [], jobs.Jobs(self.drv, None, None)
+
+            def fill(left, climb=None, look=False):
+                if opened[-1] == fails:
+                    raise ValueError("no way")
+                now = module_check.load_gff(files[f"{opened[-1]}.utc"])[0]  # as the wizard does: levels, hit points, feats, and a field that nobody knew before
+                now["ClassList"], now["HitPoints"], now["FeatList"] = gff.List([gff.Struct(2, Class=gff.Int(n), ClassLevel=gff.Short(level)) for _, n, level in climb.levels]), gff.Short(int(now["Str"]) + 9), gff.List([gff.Struct(1, Feat=gff.Word(28))])
+                now["LvlStatList"] = gff.List([])
+                files[f"{opened[-1]}.utc"] = module_check.packed(now, kind)
+                return ["classes: Fighter 3"]
+            for name, new in (("haks", lambda: ()), ("fill", fill), ("saved", lambda: None), ("as_wanted", lambda *_: None), ("choose_blueprint", lambda kind, code, then=None: opened.append(code)),
+                              ("bring_in", lambda more: brought.append(sorted(more)) or files.update(more))):
+                setattr(work, name, new)
+            with mock.patch.object(self.drv.check, "files", lambda: files):
+                told = work.trained([(name[:-4], {}, plan, {}, {}) for name in made], dict(made), {}, look=False, go_on=True)
+            self.assertEqual((opened, len(brought)), (clicked, 1))
+            self.assertEqual([one is None for one, _ in told], [name[:-4] in left_out for name in made])
+            now = {name[:-4]: module_check.load_gff(data)[0] for name, data in files.items()}
+            for name in {*now} - {*left_out}:
+                self.assertEqual(([int(row["ClassLevel"]) for row in now[name]["ClassList"]], int(now[name]["HitPoints"]), len(now[name]["FeatList"]), "LvlStatList" in now[name]), ([3], int(now[name]["Str"]) + 9, 1, True), name)
+                self.assertEqual(people.called(now[name]), name.title())
+            self.assertEqual((str(now["bob"]["Conversation"]), int(now["bob"]["SoundSetFile"]), int(now["bob"]["Gender"])), ("bob_talk", 7, 0))  # each stays who they are
 
     def test_a_job_looks_after_each_step_whether_the_toolset_says_something(self):
         work, did = jobs.Jobs(self.drv, None, None), []
