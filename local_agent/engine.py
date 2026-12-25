@@ -20,7 +20,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-HOME = Path(__file__).resolve().parent / "ollama"
+HOME = Path(os.environ.get("AURORA_OLLAMA_HOME") or Path(__file__).resolve().parent / "ollama")  # several copies of the project can share one: its models are large
 VERSION = "0.40.25"  # with its files and checksums below; linux/aurora.sh has its own
 SITE = f"https://github.com/ollama/ollama/releases/download/v{VERSION}/"
 FILES = {"ollama-windows-amd64.zip": (1808745969, "200af8fb0c11526e1f35fff6302edd18908e571da77d30a228eeed49a73b0ec1")}
