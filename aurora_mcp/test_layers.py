@@ -1,5 +1,7 @@
 """An engine first, with libraries on top: the engine never imports what knows how to make things. See "Engine and libraries" in docs/DEVELOPING.md"""
 import ast
+import builtins
+import symtable
 import unittest
 from pathlib import Path
 
@@ -10,14 +12,13 @@ shelf.load()
 # A library lives in a folder of its own, aurora_mcp/libraries/NAME (see shelf.py). These don't yet: they still lie among the files of the engine. Each other file there is engine
 LIBRARIES = {
     "life": "company doing living",
-    "rooms": "arrange furniture insides interiors rooms",
+    "rooms": "arrange furniture insides interiors moods rooms",
     "people": "faces people",
     "clothes": "cloaks tailor wardrobe",
     "weapons": "smithy",
     "things": "maker paintbox recipes shapebox things workshop",
-    "monsters": "monsters moves voices",
+    "monsters": "monsters moves",
     "tilesets": "hardplaces tilemix tilesets",
-    "sounds": "ambience moods noises soundbook",
     "textures": "sharper swatchbook",
 }
 # Where the engine still imports from a library. This list only gets shorter: nothing new goes in, and what is mended goes out.
@@ -34,7 +35,7 @@ STILL = {
     "modeltext": "tilemix",
     "plans": "furniture insides interiors moods rooms",
     "rulebook": "sharper tilemix",
-    "scenes": "soundbook voices wardrobe",
+    "scenes": "wardrobe",
     "stage": "moves tilemix",
     "tilesense": "tilemix",
 }
@@ -47,6 +48,24 @@ def imported(source):
             yield from (one.name.split(".")[0] for one in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module:
             yield node.module.split(".")[0]
+
+
+def unknown(source):
+    """The names that a source uses and nothing gives it, such as those of a file that it forgot to import"""
+    top = symtable.symtable(source, "x", "exec")
+    given, used = {*dir(builtins), "__file__", "__name__"}, set()
+
+    def look(table):
+        for one in table.get_symbols():
+            if one.is_global() and not one.is_local() or table is top:
+                if one.is_assigned() or one.is_imported() or one.is_namespace():
+                    given.add(one.get_name())
+                if one.is_referenced():
+                    used.add(one.get_name())
+        for inner in table.get_children():
+            look(inner)
+    look(top)
+    return sorted(used - given)
 
 
 class Layers(unittest.TestCase):
@@ -68,6 +87,13 @@ class Layers(unittest.TestCase):
         self.assertEqual(sorted(found - known), [], "The engine must not import a library. Let the library register itself, or hand over what is needed as an argument. Is the first one a library itself? Then add it to LIBRARIES")
         self.assertEqual(sorted(known - found), [], "Mended: take these out of STILL")
 
+    def test_a_library_names_those_that_it_needs(self):
+        for name, folder in self.folders.items():
+            for path in folder.glob("*.py"):
+                others = {self.library[one] for one in imported(path.read_text("utf-8")) if self.library.get(one) in self.folders} - {name}
+                if not path.stem.startswith("test_"):
+                    self.assertLessEqual(others, {*shelf.SHELF[name].needs}, f"{name}/{path.name} uses them: say needs=(...) in its library.py")
+
     def test_every_library_in_a_folder_is_whole(self):
         self.assertEqual(shelf.BROKEN, {})
         self.assertEqual({*shelf.SHELF}, {*self.folders})
@@ -77,6 +103,12 @@ class Layers(unittest.TestCase):
             self.assertTrue(one.what and list(one.folder.glob("test_*.py")), f"{name} needs a line about what it is for, and tests")
             for path in one.guides.values():
                 self.assertRegex(path.read_text("utf-8"), r"\A<!-- wiki: [^|]+\|[^|]+\|[^|]+\|[^|]+(\|[^|]+)?-->\n# ", f"{path.name} begins with its line for the wiki: see shelf.py")
+
+    def test_every_name_comes_from_somewhere(self):
+        """A file that was moved forgets an import easily, and only the one sentence that needs it would show that"""
+        self.assertEqual(unknown("import a\nb = a.c\ndef f(x):\n    global g\n    g = x\n    return [y for y in b if y] + d\n"), ["d"])
+        for file, path in [*self.files.items(), *((path.stem, path) for folder in self.folders.values() for path in folder.glob("*.py"))]:
+            self.assertEqual(unknown(path.read_text("utf-8")), [], f"{file} uses names that nothing gives it")
 
     def test_no_name_at_the_top_of_a_file_is_given_twice(self):
         """The second one would replace the first without a word, for everybody who uses it"""

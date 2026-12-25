@@ -1,19 +1,14 @@
-"""A sound in an area, from a sentence: "crows now and then by day", "a waterfall, heard 30 m far". What plays, how it goes on, when, how far and how loud. And the sounds of a
-creature or a placeable that is there already"""
-import io
+"""A sound in an area, from a sentence: "crows now and then by day", "a waterfall, heard 30 m far". What plays, how it goes on, when, how far and how loud"""
 import re
-import zlib
 from typing import NamedTuple
 
 from nwn import gff
 
+import gamesounds
 import modelbox
-import monsters
+import naming
 import soundbook
-import things
-import voices
 import wavebox
-import workshop
 from module_check import load_gff, plain
 
 ON, NOW, ONCE = "on and on", "now and then", "once"
@@ -121,7 +116,7 @@ def built(wishes, sounds=(), own=None, haks=(), hak="my_things", spots=()):
     there, names = those_in(own), modelbox.taken(hak, haks)
     for number, wish in enumerate(wishes):
         spot = spots[number] if number < len(spots) else ""
-        code, title = workshop.named(wish.title, wish.sentence, wish.title != title_of(wish.words.split()), there, names)
+        code, title = naming.named(wish.title, wish.sentence, wish.title != title_of(wish.words.split()), there, names)
         old = load_gff(own[f"{code}.uts"])[0] if f"{code}.uts" in own else {}
         some, endless, missed = (list(sounds), None, []) if sounds else soundbook.chosen(wish.words, wish.goes == ON if wish.goes else None) if wish.words else ([], None, [])
         unused = () if sounds else tuple(word for word in (*wish.unused, *missed) if not (some and str(some[0]) in soundbook.HERE and any(re.search(pattern, word) for pattern, _ in LARGE)))
@@ -140,10 +135,10 @@ def built(wishes, sounds=(), own=None, haks=(), hak="my_things", spots=()):
             kept = []
             for n, what in enumerate(some, 1):
                 name = code if len(some) == 1 else f"{code}_{n}"
-                one = soundbook.taken(what, name, wish.large, goes == ON, haks, 30.0 if goes == ON else 15.0)
+                one = gamesounds.taken(what, name, wish.large, goes == ON, haks, 30.0 if goes == ON else 15.0)
                 data = one.data
                 if not data and goes == ON and not soundbook.endless(one.name):  # one of the game that ends: its end is joined to its beginning
-                    data = wavebox.written(wavebox.fitted(wavebox.read(soundbook.data_of(one.name, haks)), 30.0, True, None))
+                    data = wavebox.written(wavebox.fitted(wavebox.read(gamesounds.data_of(one.name, haks)), 30.0, True, None))
                 if data:
                     files[f"{name}.wav"] = data
                     credits += [f"{name}.wav | {one.credit}"] if one.credit else []
@@ -153,7 +148,7 @@ def built(wishes, sounds=(), own=None, haks=(), hak="my_things", spots=()):
         blueprints[f"{code}.uts"] = modelbox.blueprint("uts", code, title, fields, LIKE, "LocName")
         out.append(Made(code, title, goes, kept, told_of(fields, goes, told or kept, spot), not old, unused))  # how large it is changes only what is made here
         there[code] = title, wish.sentence
-    return files | soundbook.credited(credits), blueprints, out
+    return files | gamesounds.credited(credits), blueprints, out
 
 
 def settled(wish, old, goes, sounds, spot):
@@ -198,63 +193,3 @@ def line_of(made):
     if made.goes == ONCE:
         text += f' In a script: PlaySound("{made.plays[0]}") by whoever makes it, or SoundObjectPlay(GetObjectByTag("{made.code.upper()}")) for the one that was placed.'
     return text + (f" NOT USED: {', '.join(made.unused)}. If that is the point of it, let the user listen: find_sounds, where='online' for free ones." if made.unused else "")
-
-
-# ---- what a creature or a placeable sounds like --------------------------------------------------
-WHEN = {"creature": tuple(voices.KINDS), "placeable": ("open", "close", "break", "use", "locked")}
-
-
-def wanted_in(text, kind):
-    """{"attack": ["14", "growl"], "like": ["wolf"]} of "attack: 14, growl; like: wolf", or of the name of a kind alone. kind: of the blueprint"""
-    if kind not in WHEN:
-        raise ValueError(f"A {kind} gets no sounds of its own, but creatures and placeables do")
-    out = {}
-    for piece in filter(None, map(str.strip, re.split(r"[;\n]+", str(text)))):
-        when, colon, rest = piece.partition(":")
-        when = when.strip().lower()
-        if not colon or len(when) < 2:  # C:\sounds\a.wav alone doesn't say when it plays
-            when, rest = "like", piece
-        when = {"opens": "open", "closes": "close", "breaks": "break", "used": "use", "uses": "use", "dies": "death", "dead": "death", "hit": "hurt", "hits": "hurt", "attacks": "attack", "battle cry": "battlecry", "selected": "select"}.get(when, when)
-        if when not in (*WHEN[kind], "like"):
-            raise ValueError(f"A {kind} has no sound {when!r}. It has: {', '.join(WHEN[kind])}; and like: another one for all others. Nothing was changed.")
-        if some := [one.strip().strip("\"'") for one in rest.split(",") if one.strip()]:
-            out[when] = some
-    if not out:
-        raise ValueError('Sounds: say when and what, such as "attack: 14, growl; death: 15" or "open: 14; close: creak"')
-    return out
-
-
-def short_of(name):
-    """A code of at most 10 letters for the names of its files, another one for each name"""
-    return name if len(name) <= 10 else name[:7].rstrip("_") + f"{zlib.crc32(name.encode()):08x}"[:3]
-
-
-def given_to(kind, name, fields, wanted, tables, haks=()):
-    """Gives a creature or a placeable of the module other sounds -> ({file: bytes} for the hak, {its field: value}, what to say). tables: gives a table by its name"""
-    title, code = plain(fields.get("FirstName") or fields.get("LocName", "")) or name, short_of(name)
-    like = (wanted.pop("like", None) or [None])[0]
-    if kind == "creature":
-        now = int(fields.get("SoundSetFile", 0xFFFF))
-        files, row, told = monsters.sounding(code, title, "", {**wanted, "like": like or str(now)} if like or now != 0xFFFF else wanted, 1.0, tables("soundset"), haks)
-        return files, {"SoundSetFile": row}, told
-    table = tables("placeables")
-    look = int(fields["Appearance"])
-    cells = dict(zip(table.columns, table.rows[look]))
-    column = next(c for c in table.columns if c.lower() == "soundapptype")
-    if strange := [word for word, some in wanted.items() if len(some) > 1]:
-        raise ValueError(f"A placeable has one sound for {strange[0]}")
-    files, sound, told = things.sounding(code, title, {**{word: some[0] for word, some in wanted.items()}, **({"like": like} if like else {})}, tables("placeableobjsnds"), cells[column] or "0", haks)
-    label = f"{title} ({code})".replace('"', "'")
-    row = modelbox.put_row(table, "Label", label.lower(), {**cells, "Label": label, "StrRef": None, column: sound})
-    if int(fields.get("Static", 0)) or not int(fields.get("Useable", 0)) and set(wanted) - {"break"}:
-        told += " It is only scenery now: nobody can open or use it, so set Static to false and Usable to true."
-    return files | {"placeables.2da": table.data()}, {"Appearance": row}, told
-
-
-def with_fields(data, values):
-    """A blueprint with other values, as bytes"""
-    (fields, kind), out = load_gff(data), io.BytesIO()
-    for key, value in values.items():
-        fields[key] = type(fields[key])(value) if key in fields else gff.Word(value)
-    gff.write(out, fields, kind)
-    return out.getvalue()

@@ -8,6 +8,7 @@ import io
 import json
 import math
 import struct as raw_bytes
+import sys
 import tempfile
 import time
 import types
@@ -17,21 +18,24 @@ import wave
 from pathlib import Path
 from unittest import mock
 
-import test_harness as base  # first: it keeps the tests away from the user's own files
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
+import test_harness as base  # noqa: E402  first: it keeps the tests away from the user's own files
 from nwn import gff
 
 import allowed
 import ambience
 import aurora_mcp
 import browser
+import freesounds
+import gamesounds
 import hakbox
 import jobs
 import modelbox
-import monsters
 import noises
 import online
 import scenes
 import settings
+import shelf
 import soundbook
 import voices
 import wavebox
@@ -175,10 +179,10 @@ class Sounds(unittest.TestCase):
 
     def setUp(self):
         names = {name for *_, names in self.GAME.values() for name in names}
-        for patch in (mock.patch.object(soundbook, "of_the_game", lambda: self.GAME), mock.patch.object(soundbook, "lying", dict), mock.patch.object(soundbook, "vocabulary", soundbook.vocabulary.__wrapped__),
-                      mock.patch.object(soundbook, "data_of", lambda name, haks=(): file_of(tone(long=2.0)) if str(name).lower().removesuffix(".wav") in names else None),
+        for patch in (mock.patch.object(soundbook, "of_the_game", lambda: self.GAME), mock.patch.object(gamesounds, "lying", dict), mock.patch.object(soundbook, "vocabulary", soundbook.vocabulary.__wrapped__),
+                      mock.patch.object(gamesounds, "data_of", lambda name, haks=(): file_of(tone(long=2.0)) if str(name).lower().removesuffix(".wav") in names else None),
                       mock.patch.object(soundbook, "shelf", soundbook.Shelf(tempfile.mkdtemp())), mock.patch.object(settings, "FILE", Path(tempfile.mkdtemp()) / "settings.txt"),
-                      mock.patch.dict(online.left, clear=True)):
+                      mock.patch.dict(freesounds.left, clear=True)):
             patch.start()
             self.addCleanup(patch.stop)
         self.addCleanup(allowed.once.clear)
@@ -195,17 +199,17 @@ class Sounds(unittest.TestCase):
     def test_nothing_goes_out_without_a_yes(self):
         web = self.web(hit())
         with self.assertRaisesRegex(PermissionError, "Only the user changes that file"):
-            online.fetch("https://api.openverse.org/v1/audio/")
+            online.fetch("https://api.openverse.org/v1/audio/", what="sounds")
         rows, said = soundbook.find("creaking door", "online")
         self.assertEqual((rows, web.asked), ([], []))
         self.assertIn("may not look on the internet", said[0])
 
     def test_only_the_words_go_out_and_only_to_these_places(self):
         web = self.web(hit(), hit("Creaking door", 2, "by"), hit("Not for sale", 3, "by-nc"), headers={"x-ratelimit-available-anon_search": "7"})
-        allowed.go_online()
+        allowed.go_online("sounds")
         rows = soundbook.shelf.search("Creaking door!")
         self.assertEqual([(row["number"], row["name"], row["license"]) for row in rows], [(1, "Creaking door", "CC BY 4.0"), (2, "Old door", "CC0")])
-        self.assertEqual(online.left, {"Openverse": 7})
+        self.assertEqual(freesounds.left, {"Openverse": 7})
         for request in web.asked:
             self.assertRegex(request.full_url, r"^https://(api\.openverse\.org|cdn\.freesound\.org|commons\.wikimedia\.org)/")
             self.assertEqual({k.lower(): v for k, v in request.header_items()}, {"user-agent": "free-sound-search/1.0", "accept": "*/*"})
@@ -213,13 +217,13 @@ class Sounds(unittest.TestCase):
         self.assertEqual(len(web.fetched()), 2)  # what may not be sold is not even fetched
         for url in ("http://freesound.org/x", "https://freesound.org.example.com/x", "https://example.com/x", "https://a:b@freesound.org/x", "https://freesound.org:8080/x", "file:///C:/x", "ftp://freesound.org/x"):
             with self.assertRaisesRegex(ValueError, "doesn't go to"):
-                online.fetch(url)
+                online.fetch(url, what="sounds")
         with self.assertRaisesRegex(ValueError, "doesn't go to"):  # nor when it is sent there
             online.Stay("sounds").redirect_request(None, None, 302, "", {}, "https://example.com/x")
 
     def test_a_search_is_only_asked_once(self):
         web = self.web(hit(), hit("Creaking door", 2))
-        allowed.go_online()
+        allowed.go_online("sounds")
         first = soundbook.shelf.search("creaking door")
         self.assertEqual([row["number"] for row in soundbook.shelf.search("Creaking, door")], [row["number"] for row in first])
         self.assertEqual(len(web.searches()), 1)
@@ -230,51 +234,51 @@ class Sounds(unittest.TestCase):
 
     def test_places_that_say_no(self):
         self.web(code=429)
-        allowed.go_online()
+        allowed.go_online("sounds")
         rows, said = soundbook.find("creaking door", "online")
         self.assertEqual(rows, [])
         self.assertRegex(said[0], "Openverse has had enough searches for today")
-        with mock.patch.object(online, "asked", mock.Mock(side_effect=OSError("no net"))), self.assertRaisesRegex(ConnectionError, "can't be reached"):
-            online.search("door")
-        with mock.patch.object(online, "asked", mock.Mock(side_effect=KeyError("results"))), self.assertRaisesRegex(ConnectionError, "no answer right now"):
-            online.search("door")
+        with mock.patch.object(freesounds, "asked", mock.Mock(side_effect=OSError("no net"))), self.assertRaisesRegex(ConnectionError, "can't be reached"):
+            freesounds.search("door")
+        with mock.patch.object(freesounds, "asked", mock.Mock(side_effect=KeyError("results"))), self.assertRaisesRegex(ConnectionError, "no answer right now"):
+            freesounds.search("door")
 
     def test_answers_of_the_other_places(self):
         pages = {"query": {"pages": {"1": {"index": 2, "title": "File:Bell ring.ogg", "videoinfo": [{"url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Bell_ring.ogg", "duration": 2.5, "descriptionurl": "https://commons.wikimedia.org/wiki/File:Bell_ring.ogg",
                  "extmetadata": {"LicenseShortName": {"value": "CC0"}, "Artist": {"value": "<a href='x'>Ann &amp; Co</a>"}}}]}, "2": {"index": 1, "title": "File:Song.ogg", "videoinfo": [{"url": "https://upload.wikimedia.org/x.ogg", "extmetadata": {"LicenseShortName": {"value": "CC BY-SA 4.0"}}}]}}}}
-        with mock.patch.object(online, "asked", lambda place, **words: pages):
-            [one] = online.commons("bell")
+        with mock.patch.object(freesounds, "asked", lambda place, **words: pages):
+            [one] = freesounds.commons("bell")
         self.assertEqual((one["name"], one["free"], one["url"]), ("Bell ring", True, "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ab/Bell_ring.ogg/Bell_ring.ogg.mp3"))
         row = {"name": "Bell.wav", "username": "ann", "url": "https://freesound.org/s/1", "duration": 1, "avg_rating": 4.5, "previews": {"preview-hq-mp3": "https://cdn.freesound.org/1.mp3"}}
-        with mock.patch.object(online, "asked", mock.Mock(return_value={"results": [{**row, "license": "http://creativecommons.org/publicdomain/zero/1.0/"}, {**row, "license": "https://creativecommons.org/licenses/by/4.0/"}]})) as asked:
-            self.assertEqual([(one["name"], one["license"], one["free"]) for one in online.freesound("bell", "KEY")], [("Bell", "CC0", True), ("Bell", "CC BY 4.0", False)])
+        with mock.patch.object(freesounds, "asked", mock.Mock(return_value={"results": [{**row, "license": "http://creativecommons.org/publicdomain/zero/1.0/"}, {**row, "license": "https://creativecommons.org/licenses/by/4.0/"}]})) as asked:
+            self.assertEqual([(one["name"], one["license"], one["free"]) for one in freesounds.freesound("bell", "KEY")], [("Bell", "CC0", True), ("Bell", "CC BY 4.0", False)])
         self.assertEqual(asked.call_args.kwargs["token"], "KEY")
 
     # ---- what is meant -------------------------------------------------------------------------------
     def test_a_sound_by_its_number_name_or_file(self):
         two = file_of(tone(long=0.4) + array.array("h", [0] * RATE) + tone(300, 0.6))
         self.web(hit("Two doors", 1, "by"), sound=two)
-        allowed.go_online()
+        allowed.go_online("sounds")
         [row] = soundbook.shelf.search("doors")
         self.assertEqual(len(row["takes"]), 2)
         long = lambda one: round(wavebox.seconds(wavebox.read(one.data)), 1)
-        whole, first, second = (soundbook.taken(what) for what in (1, "1.1", "Sound 1.2"))
+        whole, first, second = (gamesounds.taken(what) for what in (1, "1.1", "Sound 1.2"))
         self.assertEqual((long(whole), long(first), long(second)), (2.0, 0.4, 0.6))
         self.assertEqual(second.credit, "'Two doors' by maker1 | CC BY 4.0 | https://freesound.org/people/maker1/sounds/1 | one channel, cut to length")
         self.assertTrue(soundbook.shelf.get(1)["used"])
         for wrong, why in (("1.3", "has 2 parts"), ("7", "find_sounds gives the numbers"), ("meow", "nothing that is made here")):
             with self.assertRaisesRegex(ValueError, why):
-                soundbook.taken(wrong)
-        self.assertEqual(soundbook.taken("AS_AN_Crow1.wav")[:2], (None, "as_an_crow1"))  # the game has it already
-        self.assertTrue(soundbook.taken("growl").data and soundbook.taken("knock").data)
+                gamesounds.taken(wrong)
+        self.assertEqual(gamesounds.taken("AS_AN_Crow1.wav")[:2], (None, "as_an_crow1"))  # the game has it already
+        self.assertTrue(gamesounds.taken("growl").data and gamesounds.taken("knock").data)
         (base.HOME / "own.wav").write_bytes(file_of(tone(long=0.7)))
-        self.assertEqual(long(soundbook.taken(str(base.HOME / "own.wav"))), 0.7)
+        self.assertEqual(long(gamesounds.taken(str(base.HOME / "own.wav"))), 0.7)
 
     def test_what_nobody_used_goes_away(self):
         self.web(hit(), hit("Creaking door", 2))
-        allowed.go_online()
+        allowed.go_online("sounds")
         soundbook.shelf.search("door")
-        soundbook.taken("2")
+        gamesounds.taken("2")
         soundbook.shelf.keep([{**row, "time": 0} for row in soundbook.shelf.all()])
         soundbook.shelf.tidy()
         self.assertEqual([row["number"] for row in soundbook.shelf.all()], [2])
@@ -282,7 +286,8 @@ class Sounds(unittest.TestCase):
 
     def test_the_users_own_files_are_left_alone(self):
         project = Path(aurora_mcp.__file__).resolve().parent
-        for path in (allowed.FILE, settings.FILE, soundbook.shelf.folder, aurora_mcp.DATA, aurora_mcp.page.folder, aurora_mcp.recipes.path):
+        self.assertEqual(soundbook.Shelf().folder, base.HOME / "data" / "sounds")
+        for path in (shelf.bench.data, allowed.FILE, settings.FILE, soundbook.shelf.folder, aurora_mcp.DATA, aurora_mcp.page.folder, aurora_mcp.recipes.path):
             self.assertNotIn(project.parent, Path(path).resolve().parents, path)
 
     def test_words_find_sounds(self):
@@ -306,16 +311,16 @@ class Sounds(unittest.TestCase):
 
     def test_who_made_it_goes_along_with_the_hak(self):
         self.web(hit("Slam", 1, "by"), hit("Creak", 2))
-        allowed.go_online()
+        allowed.go_online("sounds")
         rows = {row["name"]: row["number"] for row in soundbook.shelf.search("creak slam")}
-        files, said = soundbook.sound_set("my_ape", {"attack": [rows["Slam"], "growl"], "death": f"{rows['Creak']}"}, {40: ("old", 7)})
+        files, said = gamesounds.sound_set("my_ape", {"attack": [rows["Slam"], "growl"], "death": f"{rows['Creak']}"}, {40: ("old", 7)})
         self.assertEqual(sorted(files), ["credits.txt", "my_ape.ssf", "my_ape_atk1.wav", "my_ape_atk2.wav", "my_ape_ded1.wav"])
-        self.assertEqual(voices.read_set(files["my_ape.ssf"])[40][0], "old")
+        self.assertEqual(gamesounds.read_set(files["my_ape.ssf"])[40][0], "old")
         self.assertIn("a growl made here", " ".join(said))
         path = base.HOME / "hak" / "zz_credits.hak"
         self.addCleanup(path.unlink, missing_ok=True)
         hakbox.write("zz_credits", files)
-        hakbox.write("zz_credits", {"other.wav": soundbook.own("bell"), **soundbook.credited(["other.wav | 'Bell' by ann | CC0 | https://freesound.org/s/9 | one channel, cut to length"])})
+        hakbox.write("zz_credits", {"other.wav": soundbook.own("bell"), **gamesounds.credited(["other.wav | 'Bell' by ann | CC0 | https://freesound.org/s/9 | one channel, cut to length"])})
         hakbox.write("zz_credits", {"my_ape_ded1.wav": soundbook.own("knock")})  # it is another sound now, so nobody has to be named for it
         text = hakbox.contents(path)["credits.txt"].decode()
         self.assertRegex(text, r"my_ape_atk1\.wav \| 'Slam' by maker1 \| CC BY 4\.0 \| https://freesound\.org/people/maker1/sounds/1")
@@ -416,36 +421,57 @@ class Sounds(unittest.TestCase):
                          [[(20.0, 30.0, None)], [(20.0, 25.0, None)], [(3, 4, None)], []])
 
     def test_what_a_creature_or_a_chest_sounds_like(self):
-        self.assertEqual(ambience.wanted_in("attack: 14, growl; dies: 15; like: wolf", "creature"), {"attack": ["14", "growl"], "death": ["15"], "like": ["wolf"]})
-        self.assertEqual(ambience.wanted_in("chest_wood", "placeable"), {"like": ["chest_wood"]})
-        self.assertEqual(ambience.wanted_in(r"open: C:\my\a.wav", "placeable"), {"open": [r"C:\my\a.wav"]})
+        self.assertEqual(gamesounds.wanted_in("attack: 14, growl; dies: 15; like: wolf", "creature"), {"attack": ["14", "growl"], "death": ["15"], "like": ["wolf"]})
+        self.assertEqual(gamesounds.wanted_in("chest_wood", "placeable"), {"like": ["chest_wood"]})
+        self.assertEqual(gamesounds.wanted_in(r"open: C:\my\a.wav", "placeable"), {"open": [r"C:\my\a.wav"]})
         for text, kind, why in (("sneeze: 3", "creature", "no sound 'sneeze'"), ("", "creature", "say when and what"), ("open: 3", "door", "A door gets no sounds")):
             with self.assertRaisesRegex(ValueError, why):
-                ambience.wanted_in(text, kind)
+                gamesounds.wanted_in(text, kind)
         tables = {"soundset": hakbox.Table(b"2DA V2.0\n\n LABEL RESREF STRREF GENDER TYPE\n0 none **** **** 0 0\n1 Wolf c_wolf **** 0 4\n"),
                   "placeables": hakbox.Table(b"2DA V2.0\n\n Label StrRef ModelName SoundAppType\n0 Chest 5 plc_chest 1\n"),
                   "placeableobjsnds": hakbox.Table(b"2DA V2.0\n\n Label Opened Closed Destroyed Used Locked ArmorType\n0 none **** **** **** **** **** wood\n1 chest a b c **** d wood\n")}
         name = said("Big Goblin")
-        with mock.patch.object(soundbook, "set_of", lambda name, haks=(): {18: ("c_wolf_dead", 5)} if name == "c_wolf" else {}):
-            files, fields, told = ambience.given_to("creature", "goblin_guard_two", {"FirstName": name, "SoundSetFile": 1}, {"attack": ["growl"]}, tables.get)
-        code = ambience.short_of("goblin_guard_two")
-        self.assertNotEqual(code, ambience.short_of("goblin_guard_one"))
+        with mock.patch.object(gamesounds, "set_of", lambda name, haks=(): {18: ("c_wolf_dead", 5)} if name == "c_wolf" else {}):
+            files, fields, told = gamesounds.given_to("creature", "goblin_guard_two", {"FirstName": name, "SoundSetFile": 1}, {"attack": ["growl"]}, tables.get)
+        code = gamesounds.short_of("goblin_guard_two")
+        self.assertNotEqual(code, gamesounds.short_of("goblin_guard_one"))
         self.assertEqual(sorted(files), [f"{code}.ssf", f"{code}_atk1.wav", "soundset.2da"])
-        self.assertEqual((fields, voices.read_set(files[f"{code}.ssf"])[18][0]), ({"SoundSetFile": 2}, "c_wolf_dead"))
-        files, fields, told = ambience.given_to("placeable", "my_chest", {"LocName": name, "Appearance": 0, "Static": 1}, {"open": ["creak"], "like": ["chest"]}, tables.get)
+        self.assertEqual((fields, gamesounds.read_set(files[f"{code}.ssf"])[18][0]), ({"SoundSetFile": 2}, "c_wolf_dead"))
+        files, fields, told = gamesounds.given_to("placeable", "my_chest", {"LocName": name, "Appearance": 0, "Static": 1}, {"open": ["creak"], "like": ["chest"]}, tables.get)
         self.assertEqual((sorted(files), fields), (["my_chest_o.wav", "placeableobjsnds.2da", "placeables.2da"], {"Appearance": 1}))
         row = dict(zip(tables["placeables"].columns, tables["placeables"].rows[1]))
         self.assertEqual((row["ModelName"], row["StrRef"], row["SoundAppType"]), ("plc_chest", None, "2"))
         self.assertIn("only scenery", told)
-        again = ambience.given_to("placeable", "my_chest", {"LocName": name, "Appearance": 1, "Static": 0, "Useable": 1}, {"close": ["slam"]}, tables.get)
+        again = gamesounds.given_to("placeable", "my_chest", {"LocName": name, "Appearance": 1, "Static": 0, "Useable": 1}, {"close": ["slam"]}, tables.get)
         self.assertEqual((again[1], len(tables["placeables"].rows)), ({"Appearance": 1}, 2))  # its row is changed, there is no second one
         self.assertNotIn("only scenery", again[2])
+
+    def test_sounds_of_a_monster(self):
+        entries = {1: ("a_bat1", 0xFFFFFFFF), 18: ("a_ded", 5)}
+        self.assertEqual({k: v for k, v in gamesounds.read_set(gamesounds.write_set(entries)).items() if v[0]}, entries)
+        files, said = gamesounds.sound_set("my_ape", {"attack": ["growl", "hiss"], "death": "moan"}, entries)
+        made = gamesounds.read_set(files["my_ape.ssf"])
+        self.assertEqual([made[n][0] for n in (1, 11, 12, 13, 18)], ["a_bat1", "my_ape_atk1", "my_ape_atk2", "my_ape_atk1", "my_ape_ded1"])
+        with wave.open(io.BytesIO(files["my_ape_atk1.wav"])) as file:
+            self.assertEqual((file.getnchannels(), file.getsampwidth()), (1, 2))
+        self.assertNotEqual(voices.made("growl", 1), voices.made("growl", 2))
+        stereo = io.BytesIO()
+        with wave.open(stereo, "wb") as file:
+            file.setnchannels(2)
+            file.setsampwidth(1)
+            file.setframerate(8000)
+            file.writeframes(bytes([128, 255, 128, 0] * 2000))
+        (base.HOME / "two.wav").write_bytes(stereo.getvalue())
+        with wave.open(io.BytesIO(gamesounds.from_file(base.HOME / "two.wav"))) as file:
+            self.assertEqual((file.getnchannels(), file.getsampwidth(), file.getframerate(), file.getnframes()), (1, 2, 8000, 4000))
+        with self.assertRaisesRegex(ValueError, "no file and nothing that is made here"):
+            gamesounds.sound_set("my_ape", {"attack": "meow"})
 
     # ---- on the page -------------------------------------------------------------------------------------
     def test_the_page_plays_them(self):
         folder = Path(tempfile.mkdtemp())
         self.web(hit())
-        allowed.go_online()
+        allowed.go_online("sounds")
         rows, _ = soundbook.find("old door", "online")
         on = scenes.Stage(folder)
         scene = json.loads((folder / "scenes" / f"{on.listen('old door', [*rows, *soundbook.find('crows', 'game')[0]])}.json").read_text("utf-8"))

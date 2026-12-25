@@ -127,7 +127,6 @@ run_tests() {  # all of them, also after one that failed. With names only those
 	if [ $# -eq 0 ]; then
 		"$WINE" "$python" 'aurora_mcp\test_preview.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_phone.py' || failed=1
-		"$WINE" "$python" 'aurora_mcp\test_sounds.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_release.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_insides.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_meant.py' || failed=1
@@ -138,6 +137,7 @@ run_tests() {  # all of them, also after one that failed. With names only those
 		"$WINE" "$python" 'aurora_mcp\test_pitfalls.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_growing.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_newmodule.py' || failed=1
+		"$WINE" "$python" 'aurora_mcp\test_parcel.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_linux.py' || failed=1
 		for test in aurora_mcp/libraries/*/test_*.py; do "$WINE" "$python" "$test" || failed=1; done
 		"$WINE" "$python" 'local_agent\test_agent.py' || failed=1

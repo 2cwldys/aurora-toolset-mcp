@@ -19,11 +19,13 @@ Look a row up before you use its number: numbers from memory are often wrong, an
    `"row": "new"` with `copy_of` the most similar row, and set only what differs.
 3. `add_haks([hak], on_top=True)`: yours has to be the highest hak with this table. It was in the module before? `close_toolset`, then `open_module`.
 4. `study_2da(table, row)` again: it must name your hak, and have no line with BROKEN.
+- Keep a hak under 2 GB: the toolset doesn't read further (https://nwn.wiki/spaces/NWN1/pages/26738887/Resource+Limits).
 - Rows go by their place in the table. Never take one out or move one: everything that uses the later ones would change. New rows go
   where the game keeps room for users (placeables from 1000, appearance from 1000), else to the end.
+- A spell, feat, class or race of your own needs none of this: `make_rule` writes all of it from a sentence (guides spells and rules).
 - **One thing often needs several tables.** A spell on scrolls: spells and iprp_spells. A feat of a class: feat and its cls_feat_ table. A new kind of
   item: baseitems and a column of itemprops. `study_2da` says "Its rows are used by".
-- Text the players see is often a number (a strref) for the game's list of texts. New texts need a .tlk, which these tools don't make. Many tables
+- Text the players see is often a number (a strref) for the game's list of texts. New texts need a .tlk: `make_rule` makes one for its own. Many tables
   have a second column for plain text, such as LABEL or Label, for the toolset only.
 - If another pack is updated later, make your table again from its new version.
 - Some tables count only for the player's own game or only when a game starts. Say that changed rules are to be tried in the game.

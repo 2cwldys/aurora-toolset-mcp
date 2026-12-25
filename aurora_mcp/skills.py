@@ -4,6 +4,8 @@ import re
 import time
 from pathlib import Path
 
+from shelf import Hook
+
 
 def fill(value, args):
     if isinstance(value, str):
@@ -25,6 +27,9 @@ def blank(value, params):
     if isinstance(value, dict):
         return {k: blank(v, params) for k, v in value.items()}
     return value
+
+
+KEEPERS = Hook("skills.KEEPERS")  # libraries that keep a note of their own kind: keep(text, data) -> what was done, or None
 
 
 class Memory:

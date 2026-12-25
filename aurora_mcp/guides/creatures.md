@@ -52,6 +52,7 @@ One call: the blueprint, its clothes, weapons with a look of their own, and it s
 - A weapon for both hands leaves none for a shield: the tool knows which, also for small creatures.
 - **Classes:** "Fighter 6, Blackguard 4", "Wizard 5", or "8" for its own class. The levels bring hit points, feats, skills, spells and ability points. A prestige class gets what it
   needs: skills, feats, alignment, and if you name no other class the levels before it. Another first class or fewer levels: it starts again at level 1.
+- **Own races, classes and spells** from `make_rule`: "a frost dwarf storm knight, level 8, who knows Ice Burst" (guides rules and spells).
 - **Skills and feats** by name: {"Hide": 8, "Cleave": true}. What you set yourself, such as {"Strength": 18}, counts last.
 
 ## Changing skills, feats, spells and special abilities by hand

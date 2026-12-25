@@ -21,12 +21,10 @@ HEAD = """# Folders the Aurora agent may use besides this project, the toolset, 
 once: set[tuple[str, bool]] = set()  # what the user allowed for now only
 # What only the user allows, each with its own line. Libraries add theirs
 ONLINE = {
-    "sounds": Net("online free sounds", "look for free sounds on the internet (only the words it looks for go out)",
-                  "The Aurora agent wants to look for free sounds on the internet (openverse.org, freesound.org, wikimedia.org). Only these words go out: {words}, nothing about you or your module. "
-                  "Is that all right?"),
     "faults": Net("online toolset faults", "look up a fault of the toolset that it doesn't know, in the public lists of the game's makers and players (only the fault's own message goes out)",
                   "The Aurora agent wants to look up a fault of the toolset on the internet, in the public lists of the game's makers and players (github.com/Beamdog/nwn-issues, nwn.wiki, "
-                  "forums.beamdog.com). Only the fault's own message and words such as \"start location\" go out, nothing about you or your module. Is that all right?"),
+                  "forums.beamdog.com). Only the fault's own message and words such as \"start location\" go out, nothing about you or your module. Is that all right?",
+                  hosts=("api.github.com", "nwn.wiki", "forums.beamdog.com"), who="toolset-fault-search/1.0"),
 }
 # a whole text that is the full name of a file or folder: C:\\..., \\\\server\\..., ~/... A comment in a script, //text, is none
 FULL = re.compile(r"\s*[\"']?(?:[A-Za-z]:[\\/]|\\\\|//[\w.$-]+/[\w.$-]+|~(?:[\\/]|$))[^\n\r]{0,500}\s*")
@@ -81,11 +79,11 @@ def lines_of():
     return [line for line in lines if not line.lstrip().startswith("#")]
 
 
-def may_go_online(what="sounds"):
+def may_go_online(what):
     return (ONLINE[what].line, False) in once or any(re.sub(r"[\s:=]+", " ", line).strip().lower() == ONLINE[what].line for line in lines_of())
 
 
-def go_online(always_so=False, what="sounds"):
+def go_online(what, always_so=False):
     """After the user's own yes, never before: for this one search, or from now on"""
     if not always_so:
         once.add((ONLINE[what].line, False))
@@ -95,17 +93,17 @@ def go_online(always_so=False, what="sounds"):
         file.write(f"{ONLINE[what].line}\n")
 
 
-def stay_offline(user_said_no=False, what="sounds"):
+def stay_offline(what, user_said_no=False):
     """The yes for one search ends with it"""
     once.discard((ONLINE[what].line, False))
     once.difference_update({(f"no {what}", False)} if not user_said_no else ())
     once.update({(f"no {what}", False)} if user_said_no else ())
 
 
-def online(what="sounds"):
+def online(what):
     """Everything that wants to go to the internet goes through here first"""
     if (f"no {what}", False) in once:
-        raise NotAllowed("The user just said no to the internet, so nothing went out. Go on with " + ("sounds of the game or those made here" if what == "sounds" else "what is known here")
+        raise NotAllowed("The user just said no to the internet, so nothing went out. Go on with " + ONLINE[what].instead
                          + ", and don't ask for it again now.")
     if not may_go_online(what):
         raise NotAllowed(f"The agent may not look on the internet, and it did not. Ask the user: they can add this line to {FILE}: {ONLINE[what].line}\nOnly the user changes that file, never you.")
@@ -176,7 +174,7 @@ def named_in(value):
     return [path for one in value for path in named_in(one)] if isinstance(value, (list, tuple, set)) else []
 
 
-def question_online(words, what="sounds"):
+def question_online(words, what):
     """For the user, in plain words"""
     return ONLINE[what].question.replace("{words}", repr(words))
 

@@ -471,10 +471,10 @@ class Tests(unittest.TestCase):
 
     def test_a_place_that_was_only_named_gets_more_than_walls(self):
         for wish, more in (("a haunted cottage", True), ("just a haunted cottage", False), ("a cottage with " + "a bed and " * 9, False)):
-            it = self.make([[use("new_area", name="Cottage")], [use("make_person", who="a ghost")], [words("Done.")], [words("Done now.")]], more=("new_area", "make_person", "make_sound"))
+            it = self.make([[use("new_area", name="Cottage")], [use("make_person", who="a ghost")], [words("Done.")], [words("Done now.")]], more=("new_area", "make_person", "make_script"))
             asyncio.run(it.work(wish))
             check = next((m["content"] for m in it.messages if m["content"].startswith("(Check")), "")
-            self.assertEqual("make_sound" in check, more, wish)
+            self.assertEqual("make_script" in check, more, wish)
             self.assertNotIn("who lives", check)
 
     def test_who_fails_twice_hears_all_about_the_tool(self):
@@ -546,7 +546,7 @@ class Tests(unittest.TestCase):
         self.assertLessEqual({"make_spell", "test_spell"}, box.offered)
         box.close()
         self.assertEqual(box.read("guide", {"topic": "magic"}, ""), ["spells"])
-        self.assertEqual([(what, tools - {"odd", "cast_now"}) for what, tools, _ in box.alive], [("a curse on the place", {"make_spell", "test_spell"})])
+        self.assertEqual([(what, tools - {"odd", "cast_now"}) for what, tools, _ in box.alive], [("a curse on the place", {"make_spell"})])
         self.assertEqual(box.group_of("odd"), "scripts")  # a sheet with a fault in it: the tool is there all the same, and the group opens as before
         self.assertEqual(box.heard("change the script"), ["scripts"])
         it = self.make([[use("look")], [words("All done.")], [use("make_spell", what="ice")], [words("Now it is.")]])
@@ -796,6 +796,22 @@ class Trials(unittest.TestCase):
         self.assertIn("1 of 2 right", told := self.trials.table(typist.rows))
         self.assertIn("a cloak | 0 of 1, missing: all, for the time was up", told)
 
+    def test_the_toolset_is_closed_before_a_run_ends(self):
+        """Else it is ended from outside, and the next one asks whether it shall recover the module"""
+        answers, asked = [RuntimeError("a call still runs"), SimpleNamespace(is_error=True, content=[]), SimpleNamespace(is_error=False, content=[SimpleNamespace(type="text", text="Closed.")])], []
+
+        class Server:
+            async def call_tool(self, name, args):
+                asked.append((name, args))
+                if isinstance(answer := answers.pop(0), Exception):
+                    raise answer
+                return answer
+        typist = self.trials.Typist([], self.trials.Own(self.folder, self.data), until=time.time() + 60)
+        typist.server, asleep = Server(), mock.AsyncMock()
+        with mock.patch.object(self.trials.asyncio, "sleep", asleep):
+            self.assertEqual(asyncio.run(typist.next()), "/quit")
+        self.assertEqual((asked, asleep.await_count), ([("close_toolset", {"keep_changes": True})] * 3, 2))
+
 
 class Parity(unittest.TestCase):
     """Local agents can use everything that Claude can. A new tool of the server belongs into local_agent/toolbox.py"""
@@ -834,7 +850,7 @@ class Parity(unittest.TestCase):
         for n in range(many):
             what = subjects[n % len(subjects)] + ("" if n < len(subjects) else str(n))
             for k in range(each):
-                out.append(SimpleNamespace(name=f"{what}_{k}", description="It makes one. " * (long // 14), inputSchema={"type": "object", "properties": {"what": {"type": "string"}}}, meta={"aurora": {
+                out.append(SimpleNamespace(name=f"{what}_{k}", description="It makes one. " * (long // 14), inputSchema={"type": "object", "properties": {"what": {"type": "string"}}}, meta={"aurora": {"rule": f"{what}: " + "hang it up high. " * 12,
                     "library": f"{what}s", "what": f"{what}s of every kind, " + "with all that belongs to them and more, " * 5, "words": rf"\b{what}s?\b", "guides": [], "always": k < always,
                     "parts": [[f"a {what}", rf"\b{what}s?\b", f"{what}_0, one sentence"]], "alive": [f"a {what} that moves", f"{what}_0"]}}))
         return toolbox.Toolbox(out)
@@ -846,6 +862,7 @@ class Parity(unittest.TestCase):
             self.assertLess(len(box.shown), 32, told)
             self.assertLess(box.tokens(), 7600, told)
             said = box.asks()["function"]["description"]
+            self.assertLessEqual(sum(map(len, box.rules)), toolbox.RULES)
             self.assertTrue(all(f"\n{name}: " in said for name in box.groups), told)
             for name in ("lantern_0", "banner_2", f"mirror_{each - 1}"):  # each is still there: by its words, and by its name, in however large a group
                 box.close()
@@ -872,7 +889,7 @@ class Parity(unittest.TestCase):
 
     def test_a_few_ideas_for_a_place_and_not_always_the_same(self):
         box = self.crowd(20)
-        self.assertEqual(len(box.alive), 20)
+        self.assertGreaterEqual(len(box.alive), 20)
         wishes = [f"a haunted {what}" for what in "cottage mill tower chapel inn barn cellar bridge".split()]
         picks = [[what for what, *_ in box.livelier(wish)] for wish in wishes]
         self.assertEqual({len(one) for one in picks}, {toolbox.ALIVE})
@@ -881,18 +898,21 @@ class Parity(unittest.TestCase):
         self.assertEqual(box.livelier("a cave with a lantern")[0][0], "a lantern that moves")
 
     def test_the_rules_name_only_tools_that_are_there(self):
-        for text in (agent.RULES, *(how for *_, how in agent.PARTS)):
+        told, front = agent.rules(self.box().rules), {*toolbox.ALWAYS, *(one.name for one in self.tools if toolbox.sheet_of(one).get("always"))}
+        self.assertIn("\n- Sounds in an area: make_sound", told)
+        self.assertNotIn("{", re.sub(r'\{"', "", told))
+        for text in (told, *(how for *_, how in agent.PARTS), *(how for *_, how in self.box().parts)):
             said = {word for word in re.findall(r"\b[a-z]+_[a-z_]+\b", text)}
             self.assertLessEqual(said, {one.name for one in self.tools} | {"more_tools", "harbor_inn", "next_to", "back_to", "inside_of"})
-        self.assertLessEqual({name for name in re.findall(r"\b[a-z]+_[a-z_]+\b", agent.RULES)} & {one.name for one in self.tools}, {*toolbox.ALWAYS})
+        self.assertLessEqual({name for name in re.findall(r"\b[a-z]+_[a-z_]+\b", told)} & {one.name for one in self.tools}, front)
         self.assertLessEqual(agent.WHOLE_JOBS | {*agent.WORDS} - {"more_tools"}, {one.name for one in self.tools})
 
     def test_words_open_the_right_groups(self):
         for words, group in (("a village in a forest with a well and three houses", None), ("a black metal box with an X lattice on the texture", None), ("make the area larger by 4 tiles", None),
                              ("a guard who always says hello and never leaves his post", None), ("put a picture on the wall and close the door", None), ("a knight on open ground with a pack of wolves", None),
                              ("a merchant who sells swords", "windows"), ("a quest about a lost ring", "windows"), ("sharpen the faces of the monsters", "models"), ("the house needs better textures", "models"),
-                             ("a custom monster with a human head", "models"), ("change the script of the door", "scripts"), ("is everything saved?", "checks"), ("use the CEP", "haks"),
-                             ("my own race, half dragon", "haks"), ("a tavern built into the cliff", "tilesets"), ("bigger shoulder plates for the knight", "looks"), ("pack it for my players", "players"),
+                             ("a custom monster with a human head", "models"), ("change the script of the door", "scripts"), ("which function makes a creature sit?", "scripts"), ("what constants are there for object types", "scripts"), ("is everything saved?", "checks"), ("use the CEP", "haks"),
+                             ("my own race, half dragon", "rules"), ("a spell that throws a ball of ice", "rules"), ("make me a new prestige class", "rules"), ("a tavern built into the cliff", "tilesets"), ("bigger shoulder plates for the knight", "looks"), ("pack it for my players", "players"),
                              ("take a screenshot of the village", "keep"), ("don't open the browser any more", "keep"), ("run my module on a server", "nwnx")):
             self.assertEqual(self.box().heard(words), [group] if group else [], words)
 

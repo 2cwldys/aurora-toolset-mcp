@@ -44,6 +44,7 @@ from module_check import LISTS, load_gff, objects_in
 from palette import FILES
 from popups import describe
 from scenes import adjusted
+from shelf import Hook
 from terrain import TILE, buildings, door_slots, doors_near, found_file, turned_by
 
 # kind: (icon above the palette, folder in the module's list)
@@ -85,10 +86,10 @@ def dragon_of(wish):
     return "" if not named else named[1] if named[1] in DRAGONS else "red" if not named[1] else ""
 
 
-FINISHES = []  # what libraries still do to each area that was made or changed, before it comes into the module: finish(plan, area, {name: bytes} of the module before) -> [what is told]
-ALIKE = []  # libraries that know another building for a name that a tileset doesn't have: alike(land, name, the buildings that stand there) -> an entry of its palette or None
-MORE = []  # libraries that find more in the words for a new area than rooms and mood: more(plan, area, words) -> [what is told]
-LACKS = []  # libraries that know what a wish names and an area doesn't have: lacks(the user's words, area, the Jobs) -> [a line for each, with the call that brings it]
+FINISHES = Hook("jobs.FINISHES")  # what libraries still do to each area that was made or changed, before it comes into the module: finish(plan, area, {name: bytes} of the module before) -> [what is told]
+ALIKE = Hook("jobs.ALIKE")  # libraries that know another building for a name that a tileset doesn't have: alike(land, name, the buildings that stand there) -> an entry of its palette or None
+MORE = Hook("jobs.MORE")  # libraries that find more in the words for a new area than rooms and mood: more(plan, area, words) -> [what is told]
+LACKS = Hook("jobs.LACKS")  # libraries that know what a wish names and an area doesn't have: lacks(the user's words, area, the Jobs) -> [a line for each, with the call that brings it]
 
 
 def lacking(wish, area, work):

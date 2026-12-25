@@ -14,9 +14,9 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 import colors
 import glb
 import hakbox
-import maker
 import modelbox
 import modeltext
+import naming
 import paintbox
 import wardrobe
 import workshop
@@ -1163,7 +1163,7 @@ def changed(old, sentence, rows, own=None, haks=()):
 
 def code_of(title):
     """A short file name that is no word for a weapon: "battleaxe" shall go on meaning the game's"""
-    code, words = maker.code_of(title), [w for w in re.sub(r"[^a-z0-9 ]", "", title.lower()).split() if w not in ("the", "a", "an", "of", "and", "with")]
+    code, words = naming.code_of(title), [w for w in re.sub(r"[^a-z0-9 ]", "", title.lower()).split() if w not in ("the", "a", "an", "of", "and", "with")]
     if "_" in code or not words or len(words) == 1 and code not in base_names() and code not in wardrobe.COMMON:
         return code
     return ("_".join((words[0], words[-1])) if len(words) > 1 else f"my_{code}")[:13].rstrip("_")
@@ -1242,7 +1242,7 @@ def built(wishes, hak="my_things", tables=None, own=None, haks=()):
     for name, sentence, wish in wishes:
         if name.strip().lower() in known:  # its file name
             name = known[name.strip().lower()][0]
-        code, title = (wish.changes, wish.title) if wish.changes else workshop.named(name or wish.title, sentence, bool(name), known, names - mine, code_of)
+        code, title = (wish.changes, wish.title) if wish.changes else naming.named(name or wish.title, sentence, bool(name), known, names - mine, code_of)
         was = known[code][0] if code in known else title
         more, said = new_item(wish, code, title, hak, tables, haks, own, sentence, names)
         if wish.unused:

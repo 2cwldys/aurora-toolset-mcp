@@ -41,7 +41,6 @@ GUIDE_GROUPS = {
         "caves": Page("", "🦇", "Caves, castles, houses", "Rooms and mood from words, and what lies behind a door", "caves.jpg"),
         "rooms": Page("", "🪑", "Rooms and furniture", "Thrones, set tables, beds and bars, each where it makes sense", "rooms.jpg"),
         "transitions": Page("", "🚪", "Transitions", "Ways between areas, linked in both directions", "transition.gif"),
-        "sounds": Page("", "🔊", "Sounds", "Found by words, chosen by listening, placed with a sentence", "sounds.jpg"),
         "tilesets": Page("", "🧱", "New and changed tilesets", "From nothing, based on an existing one, or changed", "tileset.jpg"),
         "haks": Page("", "🗃️", "Haks and 2da tables", "Look into them, change rows, make your own"),
         "things": Page("", "🪄", "Things from a sentence", "Say what it looks like, and it stands in your area", "things.jpg"),

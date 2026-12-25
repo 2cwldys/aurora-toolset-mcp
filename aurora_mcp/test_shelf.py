@@ -55,6 +55,23 @@ class Shelf(unittest.TestCase):
         self.assertEqual(shelf.listed(), "   - dusk: lanterns that go on at dusk")
         self.assertEqual(shelf.without_notes(shelf.guides()["dusk"].read_text("utf-8")), "# Dusk\nLight it.\n")
 
+    def test_what_a_library_needs_comes_first(self):
+        hook = shelf.Hook("test.HOOK")
+        self.addCleanup(shelf.HOOKS.pop, "test.HOOK")
+        sheet = lambda needs="", more="": f"import shelf\nfrom shelf import Library\nhere = Library(__file__, '1.0', 'x'{needs})\nshelf.HOOKS['test.HOOK'].append(__name__)\n{more}\n"
+        self.library("a_first", sheet(", needs=('z_last',)", "import lamp"))
+        self.library("b_lost", sheet(", needs=('nobody',)"))
+        self.library("c_broken", sheet(more="1 / 0"))
+        self.library("d_too", sheet(", needs=('c_broken',)"))
+        self.library("e_round", sheet(", needs=('f_round',)"))
+        self.library("f_round", sheet(", needs=('e_round',)"))
+        self.library("z_last", sheet(), lamp="")
+        self.assertEqual([*shelf.load(self.dir)], ["z_last", "a_first"])
+        self.assertEqual(hook, ["library_z_last", "library_a_first"])  # one that was left out hangs nothing up
+        self.assertIn("needs the library nobody", shelf.BROKEN["b_lost"])
+        self.assertIn("c_broken: ZeroDivisionError", shelf.BROKEN["d_too"])
+        self.assertLessEqual({"e_round", "f_round"}, {*shelf.BROKEN})
+
     def test_a_fault_in_one_stops_nobody(self):
         self.library("a_syntax", "here = = 1")
         self.library("b_nothing", "x = 1")

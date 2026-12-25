@@ -9,8 +9,11 @@ A new tool of the server belongs into ALWAYS or into a group. Forget it, and tes
 A library that stands on the engine needs no line here: it sends its own sheet along with its tools, in what MCP calls their meta (see sheet_of), and is known as soon as the server has it:
     {"aurora": {"library": "spells", "what": "spells and feats of the user's own", "words": r"\\bspells?\\b", "guides": ["spells"], "always": False, "parts": [["a spell", r"\\bspells?\\b", "make_spell, one sentence for each"]]}}
 library: its group, or one that is there already and grows. what: for the model's list. words: a pattern of what the user says who needs it. guides: who reads one needs the group, too.
-always: this tool is always in front. parts: what a wish may ask for, the words for that, and how it is done; the program looks at the end whether one of the library's tools ran for it.
+always: this tool is always in front. parts: what a wish may ask for, the words for that, how it is done, and maybe further tools that also do it ("new_area edit_blueprint"); the program looks
+at the end whether one of these or of the library's tools ran for it. rule: a line for what the model is told in each talk, only for tools that are always in front.
 alive: [what it adds to a place that the user only named, how], such as ["a quest", "make_quest, one sentence"]; the program offers it before such a place is finished.
+For this tool alone, if they are there: whole: it does a whole job, so no picture is needed after it. doing: what the user sees meanwhile, "Hangs up {what}". less: its arguments that a local
+model doesn't need.
 However many libraries there are, a small model gets no more than it can read: see FRONT and the others below. What doesn't fit is one step further away, never gone.
 """
 import difflib
@@ -21,8 +24,8 @@ from typing import NamedTuple
 
 from calls import typed
 
-ALWAYS = ("open_module", "new_area", "furnish", "make_person", "write_conversation", "place", "make_thing", "shape_terrain", "set_properties", "edit_blueprint", "link_areas", "make_sound",
-          "find_sounds", "make_script", "make_it", "look_at_tags", "find_blueprints", "where_fits", "area_map", "review_area", "list_tilesets", "describe_tileset", "inspect_module",
+ALWAYS = ("open_module", "new_area", "furnish", "make_person", "write_conversation", "place", "make_thing", "shape_terrain", "set_properties", "edit_blueprint", "link_areas",
+          "make_script", "make_it", "look_at_tags", "find_blueprints", "where_fits", "area_map", "review_area", "list_tilesets", "describe_tileset", "inspect_module",
           "look", "save_module", "update_original", "guide", "preview")
 
 
@@ -40,7 +43,7 @@ GROUPS = {
                      r"\b(?:wizards?|menus?|dialog box|click|press the|toolset'?s window|encounters?|merchants?|traders?|sells?|buys?|for sale|quests?|journals?|factions?|triggers?)\b",
                      ("windows", "encounters", "objects", "loot", "events")),
     "scripts": Group("read, search and change scripts, and check them", ("read_script", "change_script", "write_script", "compile_script", "search_scripts", "verify_script"),
-                     r"\b(?:scripts?|scripted|nwscript|source code|on(?:enter|exit|death|heartbeat|used|open|spawn)|on (?:enter|exit|death|heartbeat|spawn))\b", ("scripts", "nwscript", "events")),
+                     r"\b(?:scripts?|scripted|nwscript|source code|on(?:enter|exit|death|heartbeat|used|open|spawn)|on (?:enter|exit|death|heartbeat|spawn)|(?:which|what|engine) (?:function|constant)s?)\b", ("scripts", "nwscript", "events")),
     "checks": Group("look closely at what was saved: fields, creatures, loot, links, ground, where doors can stand",
                     ("read_fields", "verify_field", "verify_object", "verify_creature", "verify_loot", "verify_terrain", "verify_transitions", "inspect_monsters", "list_door_slots"),
                     r"\b(?:verify|double[- ]check|check (?:that|whether|if|the)|is (?:it|everything|all) (?:right|there|correct|saved))\b", ("transitions", "loot", "monsters")),
@@ -54,7 +57,7 @@ GROUPS = {
                     r"\b(?:3d|models?|blender|glb|gltf|mesh\w*|textures|(?:new|better|other|own|custom|change|change the|replace|replace the|find a) texture|sharpe\w*|upscal\w*|high(?:er)? res\w*|animations?|(?:new|custom|own) (?:monster|creature|animal|beast)s?|monster that)\b", ("models", "monsters")),
     "haks": Group("haks and .2da tables: what they hold, changing, merging and checking them, custom content such as the CEP",
                   ("list_custom_content", "install_custom_content", "verify_custom_content", "add_haks", "make_hak", "look_in_hak", "check_haks", "read_2da", "study_2da", "change_2da", "merge_2da"),
-                  r"\b(?:haks?|2das?|cep|tlk|erf|custom content|tables?\.2da|(?:own|new|custom) (?:rules|spells?|feats?|class\w*|races?|subraces?))\b", ("haks", "custom_content")),
+                  r"\b(?:haks?|2das?|cep|tlk|erf|custom content|tables?\.2da)\b", ("haks", "custom_content")),
     "players": Group("pack a release for players, show haks in the running game, close the toolset", ("make_release", "show_in_game", "close_toolset"),
                      r"\b(?:releases?|publish\w*|pack (?:it|up|my|everything|the module|the haks?)|packaged?|zip|share (?:it|my|the module)|for (?:my|the|other) players|(?:in|to) (?:my|the) (?:running )?game|(?:close|shut|quit) (?:down )?(?:the toolset|aurora|the program))\b", ("module",)),
     "keep": Group("what the user likes, notes, steps to replay, pictures and videos for the user",
@@ -66,7 +69,7 @@ GROUPS = {
 PROGRAM = {"resume": "the user's next words go on after a stop", "fast_mode": "it is heard in the user's words, and ends with their request",
            "mobile_mode": "it is heard in the user's words, too, and its pictures go into the chat window"}
 # And these are left out of a description: {tool: {parameter: why}}
-LESS = {"find_sounds": {"wait": "the program hears the page by itself"}, "make_it": {"user_said": "the program knows what the user typed, or asks"},
+LESS = {"make_it": {"user_said": "the program knows what the user typed, or asks"},
         "preview": {"wait": "the program hears the page by itself", "tool": "comes with the groups that need it", "values": "comes with the groups that need it"}}
 SHOWS = {"models", "tilesets", "looks"}  # with these groups preview has tool and values
 META = "aurora"    # under this name a tool of a library brings its sheet
@@ -75,6 +78,7 @@ CHARS = 3.45       # a token of these descriptions has so many characters
 FRONT = 31, 7500   # so many tools, and tokens, are always in front. A library's "always" beyond that waits in its group
 WIDE = 4400        # so many tokens of one group. What is left out is told by name, and works when it is called
 LIST = 1200        # so many characters for what all libraries together say about themselves in the list of groups
+RULES = 800        # so many characters of rules from all libraries: they stand in every talk
 PARTS, ALIVE = 4, 2  # so many lines of libraries in one check at the end: more isn't read, and not done
 
 
@@ -84,10 +88,10 @@ def for_model(tool, more=False):
     shape = json.loads(json.dumps(shape))
     shape.get("properties", {}).pop("use_real_mouse", None)  # never by a local model
     said = tool.description or ""
-    for name in LESS.get(tool.name, ()):
+    for name in (*LESS.get(tool.name, ()), *sheet_of(tool).get("less", ())):
         if more and name in ("tool", "values"):
             continue
-        shape["properties"].pop(name, None)
+        shape.get("properties", {}).pop(name, None)
         said = re.sub(rf"(?m)^\s*{name}\b.*\n?", "", said)
     return {"type": "function", "function": {"name": tool.name, "description": said.strip(), "parameters": shape}}
 
@@ -100,11 +104,13 @@ def sheet_of(tool):
         return {}
     try:
         re.compile(words := str(sheet.get("words") or "(?!)"))
-        parts = [(str(what), re.compile(said, re.I), str(how)) for what, said, how in sheet.get("parts") or ()]
+        parts = [(str(what), re.compile(said, re.I), str(how), {*" ".join(also).split()}) for what, said, how, *also in sheet.get("parts") or ()]
         alive = tuple(map(str, sheet.get("alive") or ()))
     except (re.error, TypeError, ValueError):
         words, parts, alive = "(?!)", [], ()
-    return {"library": sheet["library"], "what": str(sheet.get("what") or ""), "words": words, "guides": tuple(map(str, sheet.get("guides") or ())), "always": sheet.get("always") is True, "parts": parts, "alive": alive if len(alive) == 2 else ()}
+    return {"library": sheet["library"], "what": str(sheet.get("what") or ""), "words": words, "guides": tuple(map(str, sheet.get("guides") or ())), "always": sheet.get("always") is True, "parts": parts,
+            "alive": alive if len(alive) == 2 else (), "whole": sheet.get("whole") is True, "doing": str(sheet.get("doing") or ""), "rule": str(sheet.get("rule") or ""),
+            "less": tuple(map(str, sheet.get("less") or ()))}
 
 
 def with_sheets(tools):
@@ -119,11 +125,12 @@ def with_sheets(tools):
             old = groups.get(name, Group("", (), "(?!)"))
             more = sheet["words"] if sheet["words"] not in old.words else ""
             groups[name] = Group(old.what or sheet["what"], (*old.tools, tool.name), f"{old.words}|{more}" if more else old.words, (*old.guides, *(g for g in sheet["guides"] if g not in old.guides)))
-        for what, words, how in sheet["parts"]:
-            parts.setdefault((name, what), (what, words, set(), how))[2].update({tool.name})
+        for what, words, how, also in sheet["parts"]:
+            parts.setdefault((name, what), (what, words, set(), how))[2].update({tool.name, *also})
         if sheet["alive"]:
             alive.setdefault(sheet["alive"], (sheet["alive"][0], set(), sheet["alive"][1]))[1].update({tool.name})
-    return groups, list(parts.values()), list(alive.values())
+    alive = [(what, {name for name in some if name in how} or some, how) for what, some, how in alive.values()]  # to look for a sound makes no place alive: the tool it names does
+    return groups, list(parts.values()), alive
 
 
 def short(text, most):
@@ -148,6 +155,8 @@ class Toolbox:
         self.known_names = {tool.name for tool in tools}  # also those the program calls itself
         self.every = {tool.name: tool for tool in tools if tool.name not in PROGRAM}
         self.all, self.parts, self.alive = with_sheets(self.every.values())  # with what the libraries say about themselves
+        sheets = {name: sheet_of(tool) for name, tool in self.every.items()}
+        self.whole, self.doing = {name for name, sheet in sheets.items() if sheet.get("whole")}, {name: sheet["doing"] for name, sheet in sheets.items() if sheet.get("doing")}
         self.names, self.open, self.made = set(self.every), [], {}
         self.groups = [name for name, group in self.all.items() if self.names & {*group.tools}]
         self.known = [self.one(name, False) for name in self.every]  # to read a call of one that isn't in front, too
@@ -161,6 +170,10 @@ class Toolbox:
             self.all[sheet["library"]] = old._replace(tools=(late, *old.tools))
             self.groups = [name for name, group in self.all.items() if self.names & {*group.tools}]
             self.lay_out()
+        self.rules, left = [], RULES
+        for rule in dict.fromkeys(sheet["rule"] for name, sheet in sheets.items() if sheet.get("rule") and name in self.offered):  # what is out of sight needs no rule
+            if (left := left - len(rule)) >= 0:
+                self.rules.append(rule)
 
     def size(self, name):
         return len(json.dumps(self.one(name, False))) / CHARS

@@ -16,17 +16,17 @@ from PIL import Image, ImageStat
 import colors
 import doll
 import flags
+import gamesounds
 import hakbox
 import modeltext
 import palette
-import soundbook
 import stage
 import tilebook
 import tilesense
-import voices
 import wardrobe
 import wavebox
 from module_check import load_gff
+from shelf import Hook
 from terrain import TILE
 
 UPRIGHT = [1 / math.sqrt(3)] * 3 + [2 * math.pi / 3]  # from the way it lies in the hand to a blade that points up and shows its flat side
@@ -69,7 +69,7 @@ def sized(tilt=(0, 0, 0), off=(0, 0, 0), times=1):
     still = lambda value: gff.Struct(0, TimerType=gff.Int(0), ValueTo=gff.Float(value), LerpType=gff.Int(0))
     return gff.List([gff.Struct(6, Scope=gff.Int(0), AnimationSpeed=still(1), **{f"{what}{axis}": still(value) for what, values in (("Scale", [times] * 3), ("Rotate", tilt), ("Translate", off)) for axis, value in zip("XYZ", values)})])
 
-POSERS = []  # libraries that know how somebody who was placed is seen: poser(entry, the placeables of the area) -> (the name of a movement or "", the thing they sit on or None)
+POSERS = Hook("scenes.POSERS")  # libraries that know how somebody who was placed is seen: poser(entry, the placeables of the area) -> (the name of a movement or "", the thing they sit on or None)
 
 
 class Stage:
@@ -219,6 +219,18 @@ class Stage:
             thing["turn"], low, high = 180, (-high[0], -high[1], low[2]), (-low[0], -low[1], high[2])
         return Piece(thing, low, high, [["Size", " × ".join(f"{b - a:.2f}" for a, b in zip(low, high)) + " m"]], about.get("missing", []))
 
+    def effect(self, name, title=""):
+        """The light of a spell, in the middle of what it does. It is as large as what it gives off gets"""
+        file, about = self.model(name)
+        wide = 0.6
+        for node in modeltext.read(self.pictures.find(f"{name}.mdl")).nodes:
+            one = lambda word: (node.numbers(word, (0,)) or [0])[0]
+            if node.kind == "emitter" and str((node.values.get("texture") or ["null"])[0]).lower() != "null":
+                wide = max(wide, max(one("sizestart"), one("sizeend")) / 2 + max(0, one("velocity") * min(1.5, max(0, one("lifeexp")))) * (0.8 if one("spread") else 0.2), math.hypot(one("xsize"), one("ysize")) / 200)
+        wide = min(5.0, wide)
+        start = next((move for move in ("impact", "cast01", "conjure01", "travel01", "duration", "cessation") if move in about["moves"] and not (move == "impact" and "duration" in about["moves"])), None)
+        return Piece({"model": file, "name": title or name, "start": start}, (-wide, -wide, 0), (wide, wide, max(1.6, wide)), [["Moment", title]], about.get("missing", []))
+
     def carried(self, fields, name=""):
         """An item: a weapon or shield on its own, clothes on somebody, all else as the picture it has in the inventory"""
         base = wardrobe.base_items(self.haks).get(int(fields.get("BaseItem", -1)), {})
@@ -294,7 +306,7 @@ class Stage:
         """[[what it is, [files]]] from {what it is: names of sounds}"""
         out = []
         for what, some in names.items():
-            files = [self.sound(data) for name in dict.fromkeys(filter(None, some)) if (data := self.pictures.find(f"{name.lower()}.wav") or soundbook.data_of(name))]
+            files = [self.sound(data) for name in dict.fromkeys(filter(None, some)) if (data := self.pictures.find(f"{name.lower()}.wav") or gamesounds.data_of(name))]
             if files := [file for file in files if file]:
                 out.append([{"battlecry": "Battle cry", "select": "Selected"}.get(what, what.capitalize()), files])
         return out
@@ -304,17 +316,17 @@ class Stage:
         try:
             cells = self.row(table, int(row))
             if table == "soundset":
-                entries = voices.read_set(self.pictures.find(f"{str(cells.get('RESREF')).lower()}.ssf") or b"SSF V1.0" + bytes(32))
-                return self.voices_of({what: [entries.get(n, ("",))[0] for n in numbers] for what, numbers in voices.KINDS.items()})
+                entries = gamesounds.read_set(self.pictures.find(f"{str(cells.get('RESREF')).lower()}.ssf") or b"SSF V1.0" + bytes(32))
+                return self.voices_of({what: [entries.get(n, ("",))[0] for n in numbers] for what, numbers in gamesounds.KINDS.items()})
             return self.voices_of({what: [cells.get(column)] for what, column in (("opens", "OPENED"), ("closes", "CLOSED"), ("used", "USED"), ("breaks", "DESTROYED"), ("locked", "LOCKED"))})
         except (ValueError, struct.error):
             return []
 
     def listen(self, title, rows):
-        """A list to listen to. rows: see soundbook.find"""
+        """A list to listen to. rows: take: what a tool gets, name, from, like, data: the file, wave, loop, parts, variants: names of others of the game like it"""
         shown = []
         for row in rows:
-            files = [[name, self.sound(data)] for name in row.get("variants", ())[:9] if (data := soundbook.data_of(name, self.haks))]
+            files = [[name, self.sound(data)] for name in row.get("variants", ())[:9] if (data := gamesounds.data_of(name, self.haks))]
             one = {**row, "data": None, "near": None, "file": self.sound(row["data"]), "variants": [pair for pair in files if pair[1]]}
             shown.append({key: value for key, value in one.items() if value not in (None, [], False)})
         return self.written(title, {"title": title, "state": "sounds", "sounds": shown})
