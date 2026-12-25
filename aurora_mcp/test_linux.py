@@ -156,7 +156,7 @@ class Scripts(unittest.TestCase):
         files = [re.findall(r"runtime\\python\.exe (\w+\\test_\w+\.py)|\"\$python\" '(\w+\\test_\w+\.py)'", (HOME / name).read_text("utf-8")) for name in ("test.cmd", "linux/aurora.sh")]
         windows, linux = ([one or other for one, other in found] for found in files)
         self.assertEqual(windows, linux)
-        self.assertEqual({plain(name) for name in windows}, {f"{path.parent.name}/{path.name}" for folder in ("aurora_mcp", "local_agent", "workflow_harness") for path in (HOME / folder).glob("test_*.py")})
+        self.assertEqual({plain(name) for name in windows}, {f"{path.parent.name}/{path.name}" for path in HOME.glob("*/test_*.py")})
 
     def test_the_same_ollama_on_both_systems(self):
         text = (HOME / "linux/aurora.sh").read_text("utf-8")

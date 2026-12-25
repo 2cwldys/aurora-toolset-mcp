@@ -11,9 +11,12 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import tests_stay  # noqa: E402
 import what_changed  # noqa: E402
 
 ROOT = what_changed.ROOT
+sys.path.append(str(ROOT / "patchnotes"))
+import notes  # noqa: E402
 HEAD, OLD, OTHER = "a" * 40, "b" * 40, "c" * 40
 WORKFLOW = """name: Checks
 # everything when: .github/workflows workflow_harness
@@ -232,6 +235,15 @@ class Workflows(unittest.TestCase):
         known = what_changed.plan((ROOT / ".github/workflows/checks.yml").read_text("utf-8"))
         named = [*known.all_when, *(one for those in known.covers.values() for one in those)]
         self.assertEqual([path for path in self.files() if not what_changed.covered(path, named)], [], "no line # covers: names these in checks.yml")
+
+    def test_no_check_forgets_a_new_folder(self):
+        """Each check knows by itself what is code. One that doesn't know a new folder would stay silent about all that is in it"""
+        code = [path for path in self.files() if re.search(r"/.*\.(py|js|mjs|cjs)$", path) and not path.startswith(("submodules/", "nwntilemaker/archive/", "nwntilemaker/tilesets/"))]
+        compiled = re.search(r"compileall -q (.+)", self.jobs("checks.yml")[0])[1].split()
+        self.assertEqual([path for path in code if path.endswith(".py") and not what_changed.covered(path, compiled)], [], "checks.yml compiles all but these")
+        noted = {path.split("/")[0] for path in code if notes.CODE.match(path)}
+        self.assertEqual({path.split("/")[0] for path in code} - noted, {"docs", "vendor"}, "a change there needs no patch note (CODE in notes.py)")
+        self.assertEqual([path for path in code if re.search(r"/test_\w+\.\w+$", path) and not tests_stay.is_test(path)], [], "nobody would miss these tests (PARTS in tests_stay.py)")
 
 
 if __name__ == "__main__":

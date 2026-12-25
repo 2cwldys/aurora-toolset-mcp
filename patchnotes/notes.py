@@ -30,8 +30,8 @@ NAME = re.compile(r"(\d{4})-[a-z0-9-]+\.md")
 PARTS = ("## What changed", "## What it does for you")
 LOCAL, SINCE = "- **Local agents** ", 56  # each note says how local agents use what is new. The older ones were written before that rule
 # A change to one of these needs a note, unless it only touches tests
-CODE = re.compile(r"(aurora_mcp|local_agent|linux|nwntilemaker/tools|nwntilemaker/tilesets|previewer|upscaler|workflow_harness|\.githooks|\.github)/|submodules/[^/]+$|[^/]+\.(cmd|sh|ps1|py|ini)$|patchnotes/[^/]+\.py$|nwntilemaker/[^/]+\.(cmd|ps1|json)$")
-TESTS = re.compile(r"(^|/)(test|tests)/|(^|/)test[_a-z]*\.(py|cmd)$|/submodules/README")
+CODE = re.compile(r"(aurora_mcp|local_agent|window|linux|nwntilemaker/tools|nwntilemaker/tilesets|previewer|upscaler|workflow_harness|\.githooks|\.github)/|submodules/[^/]+$|[^/]+\.(cmd|sh|ps1|py|ini)$|patchnotes/[^/]+\.py$|nwntilemaker/[^/]+\.(cmd|ps1|json)$")
+TESTS = re.compile(r"(^|/)(test|tests)/|(^|/)test[_a-z]*\.(py|cjs|cmd)$|/submodules/README")
 START = "<!-- list -->"
 COMMITS, NAMED = "## Commits in it", 61  # from this note on each one names its commits. The older ones were written before that rule
 TOGETHER = re.compile(r"^<!-- together: \S.*-->$", re.M)
