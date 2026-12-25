@@ -2671,15 +2671,15 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
 
 def gifts_in(lines, haks):
     """What libraries hear in these sentences about somebody that the toolset has no field for, see shelf.GIVERS -> (the lines without it, [what each of them gives to that one, a tuple])"""
-    given = []
-    for n, line in enumerate(lines):
-        some = []
+    left, given = [], []
+    for line in lines:
+        some, (line, marks) = [], dialogs.apart(line)
         for giver in shelf.GIVERS:
             line, gift = giver.heard(line, haks)
             some.append(gift)
-        lines = [*lines[:n], line, *lines[n + 1:]]
+        left.append(f"{line} {marks}" if marks else line)
         given.append(tuple(some))
-    return lines, given
+    return left, given
 
 
 def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things=(), lives=({}, (), "")):
