@@ -6,6 +6,7 @@ from nwn import gff
 import ancestry
 import callings
 import content
+import creatures
 import hakbox
 import owntext
 import rulebench
@@ -95,6 +96,7 @@ def give(fields, gift, files, haks, title):
     race, spells = gift or (None, ())
     if race is not None:
         ancestry.born(fields, race, haks)
+        creatures.at_home(fields)
     note = rulebench.woken(fields, files, title)
     return [f"{title} {words}." for words in spellbook.taught(fields, spells, haks)] + [note] * bool(note)
 

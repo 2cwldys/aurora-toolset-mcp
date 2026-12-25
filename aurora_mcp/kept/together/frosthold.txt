@@ -8,6 +8,7 @@ also: shown first, and made after a yes
 shows: life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS, rules make_rule, rules shelf.GIVERS, villages jobs.ALIKE, villages jobs.MORE
 accepted: after update 129, 2026-12-25, 85a58da0: the first one
 accepted: after update 160, 2026-12-25, 8adcd6f4: the first line names the hak that was written into
+accepted: after update 160, 2026-12-25, ae9e2bfa: in the palette people stand among their own, not all under Humans
 ---
 said 1
   - Made and saved: frosthold (Frosthold), Rural, 8 x 8 tiles
@@ -55,7 +56,7 @@ module
     fields: BaseItem 16, Cloth1Color 27, Cloth2Color 25, Cost 1, Identified 1, Leather1Color 27, Leather2Color 25, LocalizedName "Blue Wizard's Robe", Metal1Color 25, Metal2Color 9, PaletteID 5, StackSize 1
     ArmorPart: Belt 11, LBicep 15, LFArm 8, LFoot 4, LHand 1, LShin 16, LThigh 8, Neck 1, Pelvis 3, RBicep 15, RFArm 8, RFoot 4, RHand 1, RShin 16, RThigh 8, Robe 6, Torso 19
   elira.utc
-    fields: Appearance_Head 13, Appearance_Type 1, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.25, Con 14, CurrentHitPoints 4, Dex 14, Disarmable 1, FactionID 2, FirstName "Elira", Gender 1, GoodEvil 50, HitPoints 4, Int 16, Interruptable 1, LawfulChaotic 50, MaxHitPoints 4, PaletteID 44, PerceptionRange 11, PortraitId 954, Race 1, SoundSetFile 180, StartingPackage 10, Str 10, WalkRate 7, Wis 12
+    fields: Appearance_Head 13, Appearance_Type 1, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.25, Con 14, CurrentHitPoints 4, Dex 14, Disarmable 1, FactionID 2, FirstName "Elira", Gender 1, GoodEvil 50, HitPoints 4, Int 16, Interruptable 1, LawfulChaotic 50, MaxHitPoints 4, PaletteID 39, PerceptionRange 11, PortraitId 954, Race 1, SoundSetFile 180, StartingPackage 10, Str 10, WalkRate 7, Wis 12
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 6, Skin 2, Tattoo1 1, Tattoo2 1
     Script: Attacked nw_c2_default5, Damaged nw_c2_default6, Death nw_c2_default7, Dialogue nw_c2_default4, Disturbed nw_c2_default8, EndRound nw_c2_default3, Heartbeat nw_c2_default1, OnBlocked nw_c2_defaulte, OnNotice nw_c2_default2, Rested nw_c2_defaulta, Spawn nw_c2_default9, SpellAt nw_c2_defaultb, UserDefine nw_c2_defaultd
