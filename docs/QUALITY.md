@@ -75,7 +75,7 @@ on a line of its own, and it stands in the table: `Slower: the lamps of a room c
 | see whether all is as it was | `check`, or `check rules` for one library |
 | see both side by side, with pictures | `look rules/ice_burst` |
 | keep the new result, because it is wanted | `accept rules/ice_burst "the text of a spell names its school now"` |
-| keep the result of another wish | `new rules/ice_burst "A ball of blue fire as a spell" 'make_rule(what="Ice Burst: ...")' --shown-first`. The last word has it played both ways |
+| keep the result of another wish | `new rules/ice_burst "A ball of blue fire as a spell" 'make_rule(what="Ice Burst: ...")' --shown-first`. `--shown-first` has it played both ways. `--user "a king and two guards"` tells these words beside each call, as the local agent does |
 | find out since when it is different | `check rules/ice_burst --at COMMIT` |
 
 Your wish needs a place and people? `--world test_smallgame.world` plays it in a small made-up game that comes with the tests: a keep that can be built, two hundred pieces of furniture, and people with
