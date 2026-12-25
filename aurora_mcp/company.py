@@ -11,6 +11,7 @@ import interiors
 import space
 import whereto
 from arrange import Layout, Thing, cells
+from jobs import names_of, spot_of
 from module_check import load_gff
 from space import STEP, degrees
 
@@ -79,7 +80,6 @@ def toward(x, y, to_x, to_y):
 def there(git_data, ground, store):
     """What stands in an area: ([(number in the Placeable List, Thing)], [(x, y)] of its people, the names of all: [(name, x, y)])"""
     root, things, named = load_gff(git_data)[0], [], []
-    from jobs import names_of, spot_of  # which needs these files, too
     for n, entry in enumerate(root.get("Placeable List", ())):
         x, y, z = (float(entry.get(axis, 0)) for axis in "XYZ")
         if found := store.standing(entry):

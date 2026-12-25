@@ -1,5 +1,6 @@
 """Brings an area to life: people get the places that belong to them (company.py) and do what was said or what their trade does (doing.py). All of it is written into the files of the area at
-once: variables, scripts, waypoints, seats. And doors that lead nowhere are locked and say so, until they are linked."""
+once: variables, scripts, waypoints, seats. And doors that lead nowhere are locked and say so, until they are linked.
+Part of the library "life" (company, doing, living, scripts), which needs the library of rooms (furniture, interiors). The engine doesn't know it: it registers itself at the end of this file."""
 import collections
 import io
 import math
@@ -12,9 +13,12 @@ import company
 import doing
 import furniture
 import interiors
+import jobs
+import scenes
 import walk
 import whereto
 import whole
+from jobs import names_of, spot_of
 from module_check import load_gff
 from terrain import TILE, found_file
 
@@ -180,11 +184,6 @@ def where(plan, area, ground, parts, acts, things):
     return [next(whole_ for whole_ in joined if some <= whole_) for some in tiles]
 
 
-def spot_of(entry):
-    from jobs import spot_of as found  # which needs this file, too
-    return found(entry)
-
-
 def located(plan, area, parts, acts, apart=(), taken=()):
     """-> ([[company.Place]] for each of them, notes)"""
     kept, store = plan.drv.check.kept, furniture.Store(plan.haks(), plan.drv.check.kept)
@@ -244,7 +243,6 @@ def sittable(words):
 
 def those_called(root, name, haks=()):
     """The numbers in the Creature List of those who are called so: "the king", "the guards" """
-    from jobs import names_of
     said, one = doing.shorter(name), re.sub(r"(?<=[^s])s$", "", doing.shorter(name))
     rows = [(n, {str(entry.get("Tag", "")).lower(), str(entry.get("TemplateResRef", "")).lower(), *names_of(entry)}) for n, entry in enumerate(root.get("Creature List", ()))]
     exact = [n for n, names in rows if said in names]
@@ -273,7 +271,6 @@ def there_already(files, area, sentences):
 
 
 def names_in(root):
-    from jobs import names_of
     return [(name, *spot_of(entry)) for key in ("Placeable List", "Creature List", "Door List", "StoreList", "WaypointList") for entry in root.get(key, ()) for name in dict.fromkeys((str(entry.get("Tag", "")), *names_of(entry))) if name]
 
 
@@ -605,3 +602,36 @@ def told_of_doors(barred, free, shown=""):
     here = f" in {shown}" if shown else ""
     return ([f"{len(barred)} door{'s' * (len(barred) > 1)}{here} lead{'s' * (len(barred) == 1)} nowhere yet, so {'they are' if len(barred) > 1 else 'it is'} locked and say{'s' * (len(barred) == 1)} \"{BARRED}\": {where_(barred)}. "
              "new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them."] if barred else []) + ([f"Unlocked again, for it leads somewhere now: {where_(free)}"] if free else [])
+
+
+# ---- what the engine calls and hands over ------------------------------------------------------------------
+POSES = {"sit": "sit", "talk": "tlknorm", "listen": "listen", "dance": "victoryfr", "drink": "drink", "work": "getmid", "sweep": "getlow", "pray": "meditate", "worship": "worship", "sleep": "deadbck", "rest": "sitcrossps",
+         "read": "read", "play": "tlklaugh", "laugh": "tlklaugh", "beg": "tlkplead", "cheer": "victoryfr"}  # the movement in the models that shows what doing.py lets somebody do
+
+
+def pose_of(entry, things=()):
+    """How somebody who was placed is seen by day: (the name of a movement or "", the thing they sit on or None). things: the placeables of the area"""
+    has = {str(one["Name"]): str(one["Value"]) for one in entry.get("VarTable") or ()}
+    seat = next((thing for thing in things if str(thing.get("Tag", "")) == has["AU_AT"]), None) if has.get("AU_DO") == "sit" and has.get("AU_AT") else None
+    return ("" if has.get("AU_DO") == "sit" and seat is None else POSES.get(has.get("AU_DO", ""), "")), seat
+
+
+def lived(work, area, wishes):
+    """People of an area of the open module get their places and what they do. work: a jobs.Jobs -> [what is told]"""
+    plan = work.plan()
+    said = settle(plan, area, wishes)
+    return said + work.brought(plan, area)
+
+
+def unbarred(work, *areas):
+    """Opens doors of the open module that were locked because they led nowhere, once they are linked -> [what is told]"""
+    those, before = {work.area(area) for area in areas}, work.drv.check.files()
+    if not any(barred_in(before, area) for area in those):
+        return []
+    plan = work.plan()
+    said = [line for area in those for line in told_of_doors([], doors(plan, area, before)[1])]
+    return said + work.brought(plan) if said else []
+
+
+jobs.FINISHES.append(lambda plan, area, before: told_of_doors(*doors(plan, area, before), plan.shown(area)))
+scenes.POSERS.append(pose_of)

@@ -907,7 +907,7 @@ def link_areas(area: str, tag: str, to_area: str, to_tag: str):
     arrive beside a trigger, not in it. Both must be placed, saved, and have unique tags."""
     work = jobs()
     work.link(area, tag, to_area, to_tag)
-    return shown("\n".join(["Linked and saved.", *work.unbarred(area, to_area), verify_transitions()]))
+    return shown("\n".join(["Linked and saved.", *living.unbarred(work, area, to_area), verify_transitions()]))
 
 
 # ---- seeing -----------------------------------------------------------
@@ -2230,7 +2230,7 @@ def settled(work, crowd, wheres, lives, known, home):
             wish = wish._replace(code=one.code, many=one.many, spots=tuple(spot[:2] for spot in work.spots_for([(where, one.many, work.room_of("creature", one.code), True)])[0]) if exact else ())
         homes.setdefault(its, []).append(wish._replace(title=one.title))
         done[n] = its
-    text = [line for its, wishes in homes.items() for line in (f"In {its} and saved, nothing more to do:", *work.lived(its, wishes))]
+    text = [line for its, wishes in homes.items() for line in (f"In {its} and saved, nothing more to do:", *living.lived(work, its, wishes))]
     at = {}
     for n, its in done.items():
         if found := [(o["x"], o["y"]) for o in objects_in(own_files()[f"{its}.git"]) if o["resref"].lower() == crowd[n].code]:

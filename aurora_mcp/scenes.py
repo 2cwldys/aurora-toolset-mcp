@@ -69,6 +69,8 @@ def sized(tilt=(0, 0, 0), off=(0, 0, 0), times=1):
     still = lambda value: gff.Struct(0, TimerType=gff.Int(0), ValueTo=gff.Float(value), LerpType=gff.Int(0))
     return gff.List([gff.Struct(6, Scope=gff.Int(0), AnimationSpeed=still(1), **{f"{what}{axis}": still(value) for what, values in (("Scale", [times] * 3), ("Rotate", tilt), ("Translate", off)) for axis, value in zip("XYZ", values)})])
 
+POSERS = []  # libraries that know how somebody who was placed is seen: poser(entry, the placeables of the area) -> (the name of a movement or "", the thing they sit on or None)
+
 
 class Stage:
     """Converts and keeps what the scenes need. folder: of the page; files: {name: bytes} that are in no hak yet, own: those of the module"""
@@ -389,7 +391,7 @@ class Stage:
         at = [round(float(entry.get(name, entry.get(name[0], 0)) or 0), 3) for name in ("XPosition", "YPosition", "ZPosition")]
         name = palette_name(entry)
         if kind == "creature":
-            pose, seat = pose_of(entry, around)
+            pose, seat = next((found for one in POSERS if (found := one(entry, around)) != ("", None)), ("", None))
             piece = self.creature(entry, name, [pose, "pause1", "cpause1"] if pose else ["pause1", "cpause1"], start=pose)
             turn = math.degrees(math.atan2(float(entry.get("YOrientation", 1)), float(entry.get("XOrientation", 0)))) - 90
             if seat is not None:
@@ -423,17 +425,6 @@ class Worn(dict):
     def __init__(self, slot, fields):
         super().__init__(fields)
         self.struct_id = slot
-
-
-POSES = {"sit": "sit", "talk": "tlknorm", "listen": "listen", "dance": "victoryfr", "drink": "drink", "work": "getmid", "sweep": "getlow", "pray": "meditate", "worship": "worship", "sleep": "deadbck", "rest": "sitcrossps",
-         "read": "read", "play": "tlklaugh", "laugh": "tlklaugh", "beg": "tlkplead", "cheer": "victoryfr"}  # the movement in the models that shows what doing.py lets somebody do
-
-
-def pose_of(entry, things=()):
-    """How somebody who was placed is seen by day: (the name of a movement or "", the thing they sit on or None). things: the placeables of the area"""
-    has = {str(one["Name"]): str(one["Value"]) for one in entry.get("VarTable") or ()}
-    seat = next((thing for thing in things if str(thing.get("Tag", "")) == has["AU_AT"]), None) if has.get("AU_DO") == "sit" and has.get("AU_AT") else None
-    return ("" if has.get("AU_DO") == "sit" and seat is None else POSES.get(has.get("AU_DO", ""), "")), seat
 
 
 # ---- small helpers ------------------------------------------------------------------------------------------------------

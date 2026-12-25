@@ -516,21 +516,20 @@ class Furnishing(unittest.TestCase):
             done.append(("file", sorted(files), start[0]))
             state[0] = files
         state = [{}]
+        none = mock.patch.object(jobs, "FINISHES", [])  # without what other libraries add
+        none.start()
+        self.addCleanup(none.stop)
         patch = mock.patch.object(handover, "into_module", written)
         patch.start()
         self.addCleanup(patch.stop)
-        for name, does in (("folder_of", lambda *_: "temp0"), ("put", lambda folder, files: (done.append((folder, sorted(files))), state.__setitem__(0, {**state[0], **files})))):
-            other = mock.patch.object(handover, name, does)
-            other.start()
-            self.addCleanup(other.stop)
-        names, scripts = [f"{area}.are", f"{area}.gic", f"{area}.git"], ["au_barred.ncs", "au_barred.nss"]  # its door leads nowhere yet
+        names = [f"{area}.are", f"{area}.gic", f"{area}.git"]
         done, go = job([], {})
         self.assertRegex(go()[0], r"Players begin in Test at \d+\.\d, \d+\.\d, looking (north|east|south|west)")
-        self.assertEqual(done, [("file", scripts + names, area)])
+        self.assertEqual(done, [("file", names, area)])
         done, go = job(["old"], {"old.are": b"x"})
-        self.assertEqual((go(), done), ([], [("temp0", scripts), "open", ("import", names)]))
+        self.assertEqual((go(), done), ([], ["open", ("import", names)]))
         done, go = job([area], {**whole.area_files(plan.drv.check.kept, area), f"{area}.git": plan.drv.check.kept[f"{area}.are"]})
-        self.assertEqual((go(), done), ([], [("temp0", scripts), ("folder", names)]))
+        self.assertEqual((go(), done), ([], [("folder", names)]))
 
 
 if __name__ == "__main__":

@@ -17,9 +17,9 @@ import aurora_mcp
 import company
 import doing
 import furniture
+import jobs
 import living
 import people
-import scenes
 import space
 import test_furnishing as rooms_there
 import walk
@@ -369,6 +369,20 @@ class Doors(World):
         self.assertEqual(len(living.doors(plan, area, {})[0]), 1)
         self.assertTrue(living.barred_in(plan.drv.check.kept, area))
 
+    def test_scripts_and_locked_doors_come_into_the_module(self):
+        """The import of the toolset takes only blueprints and areas, so scripts go straight into its folder"""
+        plan, area, _, _ = self.hall()
+        there, done = {"old.are": b"x"}, []
+        took = lambda way: lambda *given: (done.append((way, sorted(given[-1] if way == "folder" else given[0]))), there.update(given[-1] if way == "folder" else given[0]))[0]
+        work = jobs.Jobs.__new__(jobs.Jobs)
+        work.drv = mock.Mock(module=Path("x.mod"), log_file=Path("log/x"), areas=lambda: ["old"], rooms={})
+        work.drv.check.files = lambda: dict(there)
+        work.any_area, work.imported = lambda: None, took("import")
+        with mock.patch.object(jobs.handover, "folder_of", lambda *_: "temp0"), mock.patch.object(jobs.handover, "put", took("folder")):
+            said = work.brought(plan, area)
+        self.assertEqual(done, [("folder", ["au_barred.ncs", "au_barred.nss"]), ("import", [f"{area}.are", f"{area}.gic", f"{area}.git"])])
+        self.assertIn("1 door in", said[0])
+
 
 class Calls(World):
     """make_person with what people do. The toolset is a plan, and the people are made up"""
@@ -397,17 +411,20 @@ class Calls(World):
             self.placed += [(thing["what"], thing["x"], thing["y"]) for thing in things]
             return [f"OK: creature {thing['what']} at ({thing['x']:g}, {thing['y']:g}) m" for thing in things]
 
-        def lived(area, wishes):
+        def lived(_, area, wishes):
             self.lived.append((area, len(wishes)))
             return living.settle(plan, area, wishes)
         self.placed, self.lived = [], []
-        for name, does in (("people", make), ("place", place), ("lived", lived), ("room_of", lambda *_: 0.6), ("shown", lambda area: "The Hall"), ("renew", lambda *_: [])):
+        for name, does in (("people", make), ("place", place), ("room_of", lambda *_: 0.6), ("shown", lambda area: "The Hall"), ("renew", lambda *_: [])):
             setattr(plan, name, does)
         for name, does in (("crowd_of", crowd_of), ("own_files", lambda: dict(kept)), ("module_haks", lambda: []), ("jobs", lambda: plan), ("are_people", lambda *_: lambda words: any(word in words.lower() for word in known)),
                            ("session", mock.Mock(front_area=lambda: self.area)), ("armed", lambda *_: ([], [], [])), ("LAST", [])):
             patch = mock.patch.object(aurora_mcp, name, does)
             patch.start()
             self.addCleanup(patch.stop)
+        patch = mock.patch.object(living, "lived", lived)
+        patch.start()
+        self.addCleanup(patch.stop)
         patch = mock.patch.object(people, "told_of", lambda one, *_: f"Made {one.title!r}")
         patch.start()
         self.addCleanup(patch.stop)
@@ -460,9 +477,9 @@ class Pictures(unittest.TestCase):
     def test_how_somebody_is_seen(self):
         chair = gff.Struct(9, Tag=gff.CExoString("au_seat_1"))
         entry = lambda **values: living.with_variables(made := gff.Struct(4), values) or made
-        self.assertEqual(scenes.pose_of(entry(AU_DO="sit", AU_AT="au_seat_1"), [chair]), ("sit", chair))
-        self.assertEqual(scenes.pose_of(entry(AU_DO="sit", AU_AT="gone"), [chair]), ("", None))
-        self.assertEqual((scenes.pose_of(entry(AU_DO="sleep")), scenes.pose_of(gff.Struct(4))), (("deadbck", None), ("", None)))
+        self.assertEqual(living.pose_of(entry(AU_DO="sit", AU_AT="au_seat_1"), [chair]), ("sit", chair))
+        self.assertEqual(living.pose_of(entry(AU_DO="sit", AU_AT="gone"), [chair]), ("", None))
+        self.assertEqual((living.pose_of(entry(AU_DO="sleep")), living.pose_of(gff.Struct(4))), (("deadbck", None), ("", None)))
 
 
 if __name__ == "__main__":
