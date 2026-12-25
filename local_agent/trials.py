@@ -178,6 +178,15 @@ TRIALS = {
             ("in armor, with an axe", lambda old, new: any(CHEST in one["worn"] and "axe" in " ".join(one["worn"].values()) for one in new.who(".*tiefling"))),
             ("red skin", lambda old, new: any(int(one["fields"].get("Color_Skin", 0)) for one in new.who(".*tiefling"))),
             ("in a cave", lambda old, new: any(new.inside(area) or "cave" in words_for(new.areas[area]).lower() for area in new.areas))])],
+    "wardrobe": [
+        ("a small camp in the woods with a knight in spiked black plate with a red skull on the chest, with a ragged red cloak with a gold dragon on the back", [
+            ("the knight", lambda old, new: bool(new.who("knight"))),
+            ("in armor made for him", lambda old, new: any("spiked" in one["worn"].get(CHEST, "") for one in new.who("knight"))),
+            ("in a cloak made for him", lambda old, new: any("ragged" in one["worn"].get(CLOAK, "") for one in new.who("knight")))]),
+        ("beside him a wizard in a long red coat, open in front, with gold trim", [
+            ("the wizard", lambda old, new: bool(new.who("wizard"))),
+            ("in a coat", lambda old, new: any("coat" in one["worn"].get(CHEST, "") for one in new.who("wizard"))),
+            ("nobody stands in somebody else", lambda old, new: bool(new.people) and not new.heaped())])],
     # Wishes that no tool has a word for: they need several parts, chosen by whoever builds
     "lighthouse": [("a haunted lighthouse keeper's cottage", [
         ("a room inside", lambda old, new: any(map(new.inside, new.areas))),
