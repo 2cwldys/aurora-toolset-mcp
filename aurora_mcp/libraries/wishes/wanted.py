@@ -114,7 +114,8 @@ def filled(wish, area, work):
     does = ["who sit at the tables, eating and drinking", "who sit at the tables and talk to each other", "who stand together and talk"] if seats > 3 else ["who stand together and talk"] * 3
     lines = [f"{n} {kind} {how}" for k, (kind, how) in enumerate(zip(kinds, does)) if (n := left // len(kinds) + (k < left % len(kinds)))]
     return [f"IMPORTANT: the wish says {said[0].split()[0].lower()!r}, and only {here} {'person is' if here == 1 else 'people are'} in {area}" + (f", with {seats} seats" if seats else "")
-            + ". make_person(area=\"%s\", who=\"%s\") brings about as many as it needs, in clothes that you choose for them" % (area, "\\n".join(lines))]
+            + ". make_person(area=\"%s\", who=\"%s\") brings about as many as it needs, in clothes that you choose for them" % (area, "\\n".join(lines))
+            + (f". Whoever gets a name keeps the trade in it, or nobody knows them for {more[0]}: \"{furniture.one_of(more[0]).split()[-1].title()} Tom: ...\"" if more else "")]
 
 
 def told(wish, area, work):
