@@ -48,6 +48,21 @@ CREATURES = [{"path": ["Giants", name], "resref": name.lower(), "tab": "Standard
 CREATURES += [{"path": ["Story", "King of Giants"], "resref": "king", "tab": "Custom", "cr": 5.5}, {"path": ["Giants", "Wasp"], "resref": "wasp", "tab": "Standard", "cr": 5.0}, {"path": ["Bugs", "Fly"], "resref": "fly", "tab": "Standard", "cr": 0.25}]
 
 
+def world():
+    """For kept results: that game with a meadow, a chest, and its things in the palette"""
+    import paper
+    from test_kept import MEADOW
+    folders = {}
+    for code, name, folder, _, _ in ITEMS:
+        folders.setdefault(folder, []).append(gff.Struct(0, NAME=gff.CExoString(name), RESREF=gff.ResRef(code)))
+    shelves = gff.List([gff.Struct(0, NAME=gff.CExoString(folder), LIST=gff.List(rows)) for folder, rows in folders.items()])
+    things = {"itempalstd.itp": base.as_gff(gff.Struct(nothing, MAIN=shelves), b"ITP ")} | {f"{code}.uti": item(name, price) for code, name, _, price, _ in ITEMS}
+    box = {"HasInventory": gff.Byte(1), "Useable": gff.Byte(1), "Static": gff.Byte(0), "OnOpen": gff.ResRef(""), "OnDeath": gff.ResRef("")}
+    flat = b"beginwalkmeshgeom tmead_0\n  position 0 0 0\n  orientation 0 0 0 0\n  verts 4\n    -5 -5 0\n    5 -5 0\n    5 5 0\n    -5 5 0\n  faces 2\n    0 1 2 1 0 0 0 1\n    0 2 3 1 0 0 0 1\n"
+    ground = {"tmead.set": MEADOW.encode(), "tmead_0.wok": flat, "surfacemat.2da": table("Label Walk", "Air 0", "Grass 1")}
+    return paper.World(GAME | things | ground | paper.prints("placeable", {"plc_chest1": "Chest"}, **box) | paper.prints("waypoint", {"nw_waypoint001": "Waypoint"}))
+
+
 def placed(name, x, y, **more):
     return gff.Struct(9, Tag=gff.CExoString(name.upper().replace(" ", "_")), LocName=text(name), X=gff.Float(x), Y=gff.Float(y), Z=gff.Float(0.0), Bearing=gff.Float(0.0),
                       **{"Static": gff.Byte(0), "Useable": gff.Byte(1), **more})
@@ -478,7 +493,7 @@ class Shown(test_rehearsal.Stage):
 
     def test_who_wants_no_preview_keeps_what_they_made(self):
         saved, files = [], self.drv.check.files()
-        work = mock.Mock(plan=lambda: mock.Mock(**{"drv.check.files": lambda: files, "drv.check.kept": files}), ground=None, brought=lambda plan, *_: saved.append(plan.drv.check.kept["area1.git"]) or [])
+        work = mock.Mock(plan=lambda: mock.Mock(**{"drv.check.files": lambda: files, "drv.check.kept": files, "entry": None}), ground=None, brought=lambda plan, *_: saved.append(plan.drv.check.kept["area1.git"]) or [])
         with mock.patch.object(aurora_mcp, "looks_first", lambda: False), mock.patch.object(aurora_mcp, "scripts_made", lambda scripts: []), mock.patch.object(aurora_mcp, "jobs", lambda: work):
             said = self.fine("grade", area="Old Yard", what="make this fit for level 5")
         self.assertIn("Made by hand, so they stay as they are: Altar at 15, 15. Does the user want those changed, too?", said)

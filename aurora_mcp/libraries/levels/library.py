@@ -43,7 +43,7 @@ def grade(area: str, what: str = "how hard is it?") -> str:
         return "\n".join(grading.measured(area, what, now.check.files(), bench.module_haks()))
     work = bench.jobs()
     plan = work.plan()  # which saves what the user has open
-    changed, scripts, said = grading.graded(area, what, plan.drv.check.files(), bench.module_haks(), bench.seen_first(), ground=work.ground)
+    changed, scripts, said = grading.graded(area, what, plan.drv.check.files(), bench.module_haks(), bench.seen_first(), ground=work.ground, entry=plan.entry)
     if scripts and (failed := bench.scripts_made(scripts)):
         return f"NOT DONE, nothing in the area was changed: {'; '.join(failed)}"
     if changed:

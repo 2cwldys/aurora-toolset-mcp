@@ -6,13 +6,15 @@ from module_check import load_gff
 from terrain import TILE
 
 
-def entrances(root, code, files):
-    """Where players come in: at the start of the module, and through doors and transitions from other areas"""
-    spots = []
-    if "module.ifo" in files:
-        start = load_gff(files["module.ifo"])[0]
-        if str(start.get("Mod_Entry_Area", "")).lower() == code.lower():
-            spots.append((float(start["Mod_Entry_X"]), float(start["Mod_Entry_Y"])))
+def entrances(root, code, files, entry=None):
+    """Where players come in: at the start of the module, and through doors and transitions from other areas. entry: plans.Plan.entry, where they will begin in the first area of a module. While that
+    is only shown the module names none yet, and what is shown shall be what is made"""
+    spots, areas = [], [name[:-4].lower() for name in files if name.endswith(".are")]
+    start = load_gff(files["module.ifo"])[0] if "module.ifo" in files else {}
+    if (first := str(start.get("Mod_Entry_Area", "")).lower()) == code.lower():
+        spots.append((float(start["Mod_Entry_X"]), float(start["Mod_Entry_Y"])))
+    elif entry and first not in areas and areas[0] == code.lower():
+        spots.append(tuple(entry(code)[1:3]))
     for one in root.get("Door List") or ():
         if str(one.get("LinkedTo", "")):
             spots.append((float(one["X"]), float(one["Y"])))

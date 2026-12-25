@@ -112,8 +112,8 @@ def left_alone(wish, root, title):
     return wish._replace(spared=tuple(names), parts=wish.parts - parts)
 
 
-def graded(area, what, files, haks, seen_first=False, yard=None, items=None, ground=None, creatures=None):
-    """Changes an area so that it fits a level. files: of the module, with ground(code) -> its walk.Walk. seen_first: whether the user sees what comes of it before it is made: else what was made
+def graded(area, what, files, haks, seen_first=False, yard=None, items=None, ground=None, creatures=None, entry=None):
+    """Changes an area so that it fits a level. files: of the module, with ground(code) -> its walk.Walk, entry: see ways.entrances. seen_first: whether the user sees what comes of it before it is made: else what was made
     by hand stays, unless they spoke of it -> ({file: bytes} that change, {script: code} that they need, lines)"""
     wish, yard = understood(what), yard or yardstick.Yard(haks)
     code, title = area_called(area, files)
@@ -128,7 +128,7 @@ def graded(area, what, files, haks, seen_first=False, yard=None, items=None, gro
     whom = "one player" if wish.party == 1 else f"{wish.party} players"
     out = [f"{title} for level {level}{'' if wish.level else f', which is what its own monsters are for: they suit {whom} of level {own}'}:"]
     wish = wish._replace(level=level)
-    paths = ways.Ways(ground(code) if ground else None, ways.entrances(root, code, files))
+    paths = ways.Ways(ground(code) if ground else None, ways.entrances(root, code, files, entry))
     scripts, changed = {}, False
     if "loot" in wish.parts:
         rows, new = hoard.filled(root, files, yard, wish, what, paths, items if items is not None else hoard.of_the_palette(tuple(haks)), code, hands)
