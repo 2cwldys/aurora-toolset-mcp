@@ -38,7 +38,6 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `creatures.py` | Writes the blueprint of somebody new, which the toolset's own import brings into the module |
 | `cloaks.py` | Cloaks without magic in any color, and how they look, for the toolset shows none |
 | `whereto.py` | Where something shall stand, from its own sentence: "next to the well", "four chairs around it" |
-| `smithy.py` | Weapons and shields from a sentence: other materials, runes, gems, glows and icons for the shapes of the game |
 | `colors.py` | Colors by their names: reads the game's color charts, finds the number for a word, and draws the charts |
 | `meant.py` | What a call most likely means, when things, people and places are mixed up in it |
 | `dialogs.py` | Conversations written as a file in one go, and compared with what was asked for |
@@ -71,13 +70,13 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `modelbox.py` | New models: placeables, items and armor with their pictures, walk maps, table rows and blueprints |
 | `dyelayers.py` | Which of the toolset's color fields (metal, cloth and leather 1 and 2, skin, hair) each part of an own item takes: by the name of its material, else by its look |
 | `mender.py` | Repairs a model and its textures: holes, wrong or missing sides, flicker, missing and smeared layouts, seams |
-| `workshop.py` | Things from a sentence: names, light, the files for the hak, and the picture beside a person |
-| `maker.py` | Understands the sentence: shape, materials, patterns, sizes, writing, and parts put together |
-| `recipes.py`, `shapebox.py`, `paintbox.py` | The 88 shapes, how a shape is built, and how its texture is painted from words |
+| `paintbox.py` | Materials and patterns from words, painted with light, shadow and wear |
+| `gear.py` | How the game's weapons and shields are painted, and what color one sees on a part |
 | `gamepictures.py`, `textures.txt` | The game's pictures: its .dds, and all of them by what they show, with the size each is made for |
 | `gamemodels.py` | The triangles of the game's models, each with its picture |
-| `things.py` | Placeables that move |
-| `monsters.py`, `moves.py` | New monsters on the bones of one of the game, and their movements |
+| `moving.py` | Placeables that move |
+| `monsters.py` | New monsters on the bones of one of the game |
+| `moves.py` | Movements of a model: read, changed, checked and written |
 | `gamesounds.py` | The game's sounds by name, the files that list those of a creature, and what a creature or a thing of the module sounds like |
 | `online.py` | The only way to the internet, after the user's yes, and only to the places which that yes is for |
 | `naming.py` | What something is called: its title in a sentence, a short name for its files, and whether it is there already |
@@ -85,6 +84,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `libraries/sounds` | Sounds by words: the game's, those made here, free ones from the internet with author and license, and one placed in an area from a sentence |
 | `libraries/tilesets` | Tilesets of one's own. `tilemix.py` changes one or bases a new one on it, `hardplaces.py` sets buildings into cliffs, castles, walls and water, with walk maps and doors, and `tilesets.py` runs the tile maker in `nwntilemaker` |
 | `libraries/textures` | Pictures of the game on a numbered sheet, by words or for a tileset, and larger, sharper ones made with the upscaler |
+| `libraries/things` | Things from a sentence. `recipes.py` holds the 88 shapes, one more is one more entry; `shapebox.py` builds them, `maker.py` understands the sentence, `workshop.py` makes names, light and files |
+| `libraries/weapons` | Weapons and shields from a sentence: other materials, runes, gems, glows and icons for the shapes of the game |
 | `libraries/scripts` | NWScript help: every function from the user's `nwscript.nss`, our own notes in `scriptbook/` (their form: the README there), hints after compiling, pages to read |
 | `libraries/wishes` | What the words of a wish name and the saved area doesn't have, with the call that brings it |
 | `libraries/villages` | Buildings from everyday words, "three cottages around a well", in new areas outside, and a house for a name that the tileset doesn't have |

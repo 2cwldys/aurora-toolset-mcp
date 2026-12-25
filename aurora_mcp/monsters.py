@@ -5,7 +5,6 @@ import math
 import re
 import struct
 from collections import defaultdict
-from pathlib import Path
 
 from nwn.gff import CExoLocString
 
@@ -15,29 +14,12 @@ import glb
 import hakbox
 import modelbox
 import moves
+from moves import Bone
 from modelbox import FACING, field, game
 from terrain import found_file
-from gamemodels import rotated
 from gamepictures import read_picture
 
 LONG = ("WALKDIST", "RUNDIST", "PERSPACE", "CREPERSPACE", "HEIGHT", "HITDIST", "PREFATCKDIST")  # what grows with the creature in appearance.2da
-
-
-class Bone:
-    """One node of a model. spots: its corners where they stand; weights: for each, {bone: how much it moves along}"""
-    def __init__(self, name, above, here, turn):
-        self.name, self.above, self.here, self.turn = name, above, here, turn  # turn: a quaternion (x, y, z, w)
-        self.spots, self.laid, self.faces, self.weights, self.picture, self.number, self.links = [], [], [], [], "", 0, None
-
-    def place(self, spot):
-        spot = tuple(a + b for a, b in zip(rotated(spot, self.turn), self.here))
-        return self.above.place(spot) if self.above else spot
-
-    def inside(self, spot, size=1.0):
-        """The other way: where it is for this bone, in a creature that is size times as large"""
-        spot = self.above.inside(spot, size) if self.above else spot
-        x, y, z, w = self.turn
-        return rotated(tuple(a - b * size for a, b in zip(spot, self.here)), (-x, -y, -z, w))
 
 
 def skeleton(name, more=None):

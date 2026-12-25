@@ -12,24 +12,18 @@ LIBRARIES = {
     "life": "company doing living",
     "rooms": "arrange furniture insides interiors moods rooms",
     "people": "faces people",
-    "clothes": "cloaks tailor wardrobe",
-    "weapons": "smithy",
-    "things": "maker paintbox recipes shapebox things workshop",
-    "monsters": "monsters moves",
+    "clothes": "cloaks tailor",
+    "monsters": "monsters",
 }
 # Where the engine still imports from a library. This list only gets shorter: nothing new goes in, and what is mended goes out.
 # aurora_mcp.py isn't in it: it holds the tools of all libraries until each brings its own
 STILL = {
-    "creatures": "faces wardrobe",
-    "doll": "wardrobe",
+    "creatures": "faces",
     "driver": "rooms",
-    "jobs": "cloaks faces furniture insides interiors moods rooms wardrobe",
+    "jobs": "cloaks faces furniture insides interiors moods rooms",
     "land": "moods rooms",
     "meant": "furniture people",
-    "modelbox": "moves things",
     "plans": "furniture insides interiors moods rooms",
-    "scenes": "wardrobe",
-    "stage": "moves",
 }
 
 
