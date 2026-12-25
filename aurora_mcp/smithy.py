@@ -257,7 +257,10 @@ def base_names(haks=()):
 
 def plain(words, rows):
     """The palette's row for the plainest item of a kind of weapon: "tower shield". bare: without the magic it may have"""
-    number = base_names().get({"wand": "magic wand", "scepter": "magic rod", "sceptre": "magic rod"}.get(words, words)) if len(words) > 2 else None
+    try:
+        number = base_names().get({"wand": "magic wand", "scepter": "magic rod", "sceptre": "magic rod"}.get(words, words)) if len(words) > 2 else None
+    except ValueError:  # no table of items: then it is none that could be found
+        return None
     file = modelbox.plain_items().get(number) if number is not None else None
     return next(({**r, "bare": True} for r in rows if r["resref"].lower() == file), {"path": [wardrobe.titled(words)], "resref": file, "tab": "Standard", "bare": True} if file else None)
 
