@@ -41,7 +41,7 @@ def before(person, gift, old, tools):
     codes = [code for code in codes if not wanted & {*places(code, rows, own, tools.haks)}]
     taken = wanted | {place for code in codes for place in places(code, rows, own, tools.haks)}
     usual = [phrase for phrase in person.wears if phrase not in said and not taken & {*places(phrase, rows, own, tools.haks)}]
-    return person._replace(wears=[*codes, *said, *usual], ready=False, named=False), files, prints, [thing.told for thing in things]
+    return person._replace(wears=[*codes, *said, *usual], ready=False, named=False), files, prints, [thing.told.rstrip(".") for thing in things]
 
 
 def was_said(phrase, rest):
@@ -52,14 +52,22 @@ def was_said(phrase, rest):
 
 def places(phrase, rows, own, haks):
     """The places on the body that a thing takes, given as its code or in words"""
+    def of(code):
+        item = wardrobe.blueprint(code, own, haks)
+        return ["right hand", "left hand"] if wardrobe.both_hands(item, 3, haks) else wardrobe.kind_of(item, haks)[2][:1]
+    if f"{phrase}.uti" in own:
+        return of(phrase)
     try:
         wear = wardrobe.understood(phrase, rows)
     except ValueError:  # a weapon or shield with a look of its own, which isn't made yet
-        return ["left hand"] if re.search(r"\bshield\b|^left hand:", phrase.lower()) else ["right hand"]
+        if re.search(r"\bshield\b|^left hand:", phrase.lower()):
+            return ["left hand"]
+        words = phrase.lower().split(" with ")[0].split()
+        row = next((row for n in (2, 1) if (row := wardrobe.found(" ".join(words[-n:]), rows))), None)
+        return of(row["resref"]) if row else ["right hand"]
     if wear.slot or not wear.row:
         return [wear.slot]
-    item = wardrobe.blueprint(wear.row["resref"], own, haks)
-    return ["right hand", "left hand"] if wardrobe.both_hands(item, 3, haks) else wardrobe.kind_of(item, haks)[2][:1]
+    return of(wear.row["resref"])
 
 
 MAKERS.append(Maker(armory.claims, armory.made))

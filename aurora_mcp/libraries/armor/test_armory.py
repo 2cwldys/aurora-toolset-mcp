@@ -3,6 +3,7 @@ import io
 import re
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2])]
@@ -14,6 +15,8 @@ import armory
 import dyelayers
 import hakbox
 import modelbox
+import people
+import shelf
 import shells
 from shelf import Thing
 
@@ -107,6 +110,9 @@ class Words(unittest.TestCase):
         self.assertEqual(armory.in_one("only new shoulders", "layered bronze"), ("", "only new shoulders: layered bronze"))
         self.assertEqual(armory.in_one("Thorn", "spiked plate"), ("Thorn", "spiked plate"))
 
+    def test_a_file_name_is_no_word_of_the_game(self):
+        self.assertEqual([armory.short(title) for title in ("Frostguard Plate", "Frostguard Boots", "Black Plate", "Thorn")], ["frostgu plate", "frostgu boots", "Black Plate", "Thorn"])
+
     def test_what_somebody_wears(self):
         for sentence, clause, rest in (("a knight in spiked black plate with a red skull on the chest and a longsword", "spiked black plate with a red skull on the chest", "a knight and a longsword"),
                                        ("an old elf ranger with black hair in a robe-like green leather with leaf shoulders, next to the well", "a robe-like green leather with leaf shoulders", "an old elf ranger with black hair, next to the well"),
@@ -193,13 +199,29 @@ class Pieces(unittest.TestCase):
         self.assertEqual(sum(name.endswith(".mdl") and "_chest" in name for name in files), len(modelbox.BODIES))
         before = dict(bench.own)
         later, _, said, _ = bench.make(("Frostguard Helmet", "a red plume"))
-        self.assertEqual([name for name in bench.own if before.get(name) != bench.own[name]], ["frostguard_he.uti"])
-        old, new = (bench.opened(some["frostguard_he.uti"]) for some in (before, bench.own))
+        self.assertEqual([name for name in bench.own if before.get(name) != bench.own[name]], ["frostg_helmet.uti"])
+        old, new = (bench.opened(some["frostg_helmet.uti"]) for some in (before, bench.own))
         self.assertEqual({k for k in old if old[k] != new[k]} - {"Comment"} - {k for k in old if k.endswith("Color")}, set())
         self.assertIn("plume", said)
         bench.make(("Frostguard", "black instead"))
         self.assertEqual({one.said[-1] for one in armory.those_of(bench.own, bench.opened)}, {"black instead"})
         self.assertEqual(armory.group_in("a knight in the full Frostguard set", armory.those_of(bench.own, bench.opened)), (" in the full Frostguard set", "Frostguard"))
+
+    def test_somebody_puts_a_set_on(self):
+        """It takes the place of the usual clothes and weapons, but not of a weapon that was named"""
+        shelf.load()
+        giver, bench = next(one for one in shelf.GIVERS if one.before and one.before.__globals__.get("armory") is armory), Bench()
+        for name, piece in (("ice_plate", "nw_aarcl007"), ("ice_sword", "nw_wswls001"), ("ice_shield", "nw_ashlw001")):
+            fields = bench.opened(modelbox.original_blueprint(f"{piece}.uti"))
+            fields["LocalizedName"] = gff.CExoLocString(0xFFFFFFFF, {modelbox.GenderedLanguage.from_id(0): f"Ice {name[4:]}"})
+            fields["Comment"] = gff.CExoString(f"{armory.MARK}armor | Ice | ice plate" if name == "ice_plate" else "")
+            bench.own[f"{name}.uti"] = packed(fields)
+        with mock.patch.object(shelf.bench, "own_files", lambda: bench.own, create=True):
+            for line, wears, on in (("a knight in the full Ice set", ["Full Plate", "Longsword", "Large Shield", "Torch"], ["ice_plate", "ice_sword", "ice_shield"]),
+                                    ("a knight in the full Ice set with a greataxe", ["Full Plate", "Greataxe"], ["ice_plate", "Greataxe"])):
+                rest, gift = giver.heard(line, ())
+                self.assertNotIn("Ice", rest)
+                self.assertEqual(sorted(giver.before(people.Person("k", "K", "b", {}, wears, 1, [], []), gift, None, bench)[0].wears), sorted(on))
 
     def test_magic_stays_when_the_look_changes(self):
         bench = Bench()

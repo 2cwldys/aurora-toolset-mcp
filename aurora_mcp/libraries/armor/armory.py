@@ -411,10 +411,24 @@ def those_of(own, opened):
     return out
 
 
+def again(title):
+    return f"To change it: make_thing again with name={title!r}."
+
+
 def in_one(name, sentence):
     """What lines_of has taken apart, "the Frostguard set" and "heavy plate", or "only new shoulders" and "layered bronze", is one sentence again -> (name, sentence)"""
     whole = f"{name}: {sentence}"
     return ("", whole) if name and (re.search(r"\bset$", name, re.I) or understood(whole).only) else (name, sentence)
+
+
+def short(title):
+    """A title whose file name still says whose it is: "Frostguard Plate" alone would become "plate", a word that means the game's plate"""
+    words = [re.sub(r"[^a-z0-9]", "", w) for w in title.lower().split()]
+    words = [w for w in words if w]
+    if len(words) < 2 or len("_".join(words)) <= 13:
+        return title
+    last = words[-1][:6]
+    return f"{''.join(words[:-1])[:12 - len(last)]} {last}"
 
 
 def called(name, known):
@@ -489,7 +503,7 @@ def made(rows, tools):
     known, base = those_of(tools.own, tools.opened), tools.table("baseitems")
 
     def one(line, order, piece, title, history, group, old=None):
-        code, unused = old.code if old else tools.code(title, {*blueprints, *files}), f" Not used: {', '.join(map(repr, order.unused))}." if order.unused and line >= 0 else ""
+        code, unused = old.code if old else tools.code(short(title), {*blueprints, *files}), f" Not used: {', '.join(map(repr, order.unused))}." if order.unused and line >= 0 else ""
         note, dyed = gff.CExoString(f"{MARK}{piece} | {group or '-'} | {' | '.join(history)}"), {}
         if old and piece in ("armor", "helmet"):
             before = order_of(old.said, piece)
@@ -500,7 +514,7 @@ def made(rows, tools):
                 fields.update(dyed, Comment=note)
                 blueprints[f"{code}.uti"] = tools.packed(fields, b"UTI ")
                 words = [f"{layer.lower()} {wish}" for layer, wish in order.colors.items() if wish != before.colors[layer]]
-                things.append(Thing(line, code, title, False, f"Changed {title!r}, blueprint {code}: {'only its colors, ' + ', '.join(words) if words else 'nothing'}.{unused}"))
+                things.append(Thing(line, code, title, False, f"Changed {title!r}, blueprint {code}: {'only its colors, ' + ', '.join(words) if words else 'nothing'}.{unused}", hint=again(title)))
                 return
         how = dict(was=old and old.fields, also={*files}, about=f"{title}.")
         done = (armor(order, code, title, tools.hak, tools.haks, tools.table, **how) if piece == "armor" else helmet(order, code, title, tools.hak, tools.haks, base, **how) if piece == "helmet" else
@@ -514,7 +528,7 @@ def made(rows, tools):
                 fields.update(look | dyed)
             fields["Comment"] = note
             blueprints[name] = tools.packed(fields, b"UTI ")
-        things.append(Thing(line, code, title, not old, f"{'Changed' if old else 'Made'} {title!r}, blueprint {code}: {done.said}.{unused}", done.icon))
+        things.append(Thing(line, code, title, not old, f"{'Changed' if old else 'Made'} {title!r}, blueprint {code}: {done.said}.{unused}", done.icon, hint=again(title)))
 
     for n, (name, sentence) in enumerate(rows):
         name, clean = " ".join(name.split()), " ".join(sentence.split()).replace(" | ", ", ")
