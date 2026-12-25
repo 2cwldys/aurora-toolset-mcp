@@ -53,6 +53,14 @@ class Deeds(unittest.TestCase):
     def states(self, wish, files):
         return [one.state for one in demands.checked(demands.heard(wish), files, ("hall",)) if one.kind in ("doing", "talk")]
 
+    def test_what_happened_to_them_is_told(self):
+        """"Who fled" shows nowhere but in what they say, in whatever words"""
+        wish = "Three miners who fled and tell what happened"
+        self.assertEqual(self.heard(wish), [("who fled", "talk", "Three miners"), ("tell what happened", "talk", "Three miners")])
+        self.assertEqual(self.states(wish, area(*[somebody("Miner", n, 1, AU_SAY_1="We ran for our lives!") for n in range(3)])), [THERE, THERE])
+        self.assertEqual(self.states(wish, area(*[somebody("Miner", n, 1, AU_SAY_1="Fine weather.") for n in range(3)]))[0], WRONG)
+        self.assertEqual(self.heard("An ogre with a magic hammer of our own"), [])  # which is no work of his
+
     def test_what_they_do_and_where(self):
         self.assertEqual(self.heard("Six guests sit at the long table, and a cook works at the stove"), [("sit at the long table", "doing", "Six guests"), ("works at the stove", "doing", "a cook")])
         self.assertEqual(self.heard("Four guards: two at the door, two beside the throne"), [("two at the door", "doing", "Four guards"), ("two beside the throne", "doing", "Four guards")])

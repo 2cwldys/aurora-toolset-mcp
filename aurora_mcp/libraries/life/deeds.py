@@ -29,6 +29,9 @@ OTHERS = {"watch": "guard", "kneel": "pray", "sell": "stand", "lean": "stand", "
 REACH = {"near": 9, "around": 7, "round": 7, "in": 5, "by": 6}  # meters. For all else NEAR
 NEAR = 5
 WRITE = "Write that talk yourself, with write_conversation and speaker=\"{who}\"{more}"
+# What happened to somebody before they stood there: nothing shows it but what they say. The words for it, and others that say the same
+PAST = {r"fled|escaped|got away|ran away": r"\b(?:fled|flee\w*|ran|run\w*|escap\w+|got (?:away|out))\b", r"survived": r"\b(?:surviv\w+|alive|lived)\b", r"lost (?:\w+ )?\w+": r"\b(?:lost|lose|gone)\b", r"(?:was|were) (?:robbed|attacked|betrayed|cursed|captured)": r"\b(?:rob\w*|stole\w*|attack\w*|betray\w*|curs\w+|captur\w+|caught)\b"}
+HAPPENED = re.compile(rf"\bwho\s+(?:(?:had|have|has|just|barely)\s+)*(?:{'|'.join(PAST)})\b", re.I)
 CHOICE = re.compile(r"\b(?:the |a )?players? (?!(?:may|can|could)(?: not| never)? rest\b)(?:may|can|could|shall|should|must|has to|have to|is able to|decides?|chooses?)\b[^.;:!?\n]*|\b(?:the )?[\w-]+ (?:lets?|frees?|spares?|pardons?|helps?|gives?)\b[^.;:!?\n]*\bor not\b", re.I)
 SMALL_TALK = re.compile(r"(?:tells?|telling|speaks?|talks?|says?|warns?|asks?|begs?|the|an?|of|about|that|who|what|for|player|players|them|him|her|his|their|its|is|are|was|were|and|to|from|in|on|at|never|came|has|have|with|happened|explains?|complains?|me|you|us|how|why|where|not|or|lets?|may|can|could|shall|should|must|gives?|if|whether|but|this|than|then|there)$", re.I)
 
@@ -86,13 +89,15 @@ def hears(wish, so_far=()):
     for one, till in folk:
         who = re.sub(rf"^{demands.FIRST}\s+", "the ", one.words, flags=re.I)  # they stand there already when this is asked for
         begin = lambda at: one.start if isinstance(one, Again) and not wish[one.end:at].strip() else at  # with their name, which nobody else hears a second time
+        for hit in HAPPENED.finditer(wish, one.end, till):
+            add(hit.start(), hit.end(), "talk", one.words, 1, WRITE.format(who=who, more=f", where they say that they {re.sub(r'^who ', '', hit[0], flags=re.I)}"))
         for hit in TELLS.finditer(wish, one.end, till):
             add(begin(hit.start()), hit.end(), "talk", one.words, 1, WRITE.format(who=who, more=""))
         for hit in SOME.finditer(wish, one.end, till):
             if place := PLACE.match(wish, hit.end(), till):
                 add(hit.start(), place.end(), "doing", one.words, demands.number(hit["many"], "x"), with_place(f'make_person(area="AREA", who="{hit["many"]} of {who} stand{place[0]}")', place[0]))
         for hit in DEED.finditer(wish, one.end, till):
-            if re.search(doing.A_NOUN, wish[:hit.start()], re.I) or any(other.start <= hit.start() < other.end for other in so_far if other.kind in ("person", "thing", "room")):
+            if re.search(doing.A_NOUN, wish[:hit.start()], re.I) or re.match(r"\s+of\b", wish[hit.end():]) and not re.search(r"(?:s|ing)$", hit[0], re.I) or any(other.start <= hit.start() < other.end for other in so_far if other.kind in ("person", "thing", "room")):
                 continue
             end = hit.end()
             if way := FAR_FROM.match(wish, end, till):
@@ -204,6 +209,7 @@ def talk(demand, files, areas):
     those = demands.meant(demand.about, files, areas)
     if not those:
         return MISSING, "nobody is there who could say it"
+    past = next((others for said, others in PAST.items() if HAPPENED.fullmatch(demand.words) and re.search(rf"\b(?:{said})$", demand.words, re.I)), None)
     wanted, best, spoken, most = stems(demand.words) - stems(demand.about), 0, False, 0
     for _, entry in those:
         has = {str(one["Name"]): str(one["Value"]) for one in entry.get("VarTable") or ()}
@@ -212,7 +218,7 @@ def talk(demand, files, areas):
         most = max([most, *(len(line["replies"]) for line in every_npc(lines))])
         said = " ".join(line["text"] for line in dialogs.every(lines)) + " " + " ".join(value for name, value in has.items() if name.startswith("AU_SAY_"))
         spoken = spoken or bool(said.strip())
-        best = max(best, len(wanted & stems(said)))
+        best = max(best, len(wanted & stems(said)) if not past else 99 * bool(re.search(past, said, re.I)))
     if not spoken:
         return MISSING, "says nothing"
     if demand.many > 1:  # a choice of the player
