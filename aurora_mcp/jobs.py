@@ -1035,10 +1035,14 @@ class Jobs:
                 self.notes.append(f"At ({x:g}, {y:g}) m nobody can stand, so {thing['what']} is at the nearest free spot.")
                 x, y = spot
                 spots = [(x, y, self.on_ground(area, x, y))] * 2
+        if second := self.tag_beside(self.tag_of(kind, thing["what"])) if kind == "creature" and "Tag" not in wishes else "":
+            wishes["Tag"] = second
         old, exact = self.objects(area, kind), {key: thing[key] for key in ("facing", "scale", "z") if thing.get(key) is not None}
         if thing.get("tilt"):
             exact |= {name: value for name, value in self.leaning(kind, self.source(kind, thing["what"]), thing["tilt"], exact.get("scale", 1)).items() if value}
         name = self.put_down(area, kind, thing["what"], spots, wishes, exact, (x, y))
+        if second:
+            self.notes.append(f"{name} at ({x:g}, {y:g}) m has the tag {second}: the game finds a post by the tag, and that one belongs to the {name} who is there already.")
         if kind not in ("door", "sound"):  # the slot of a door says where it goes, and a sound has no window for it
             self.new_ones.append((kind, (x, y), float(exact.get("z", 0)), old, wishes.get("Tag") or self.tag_of(kind, thing["what"])))
         return f"{kind} {name} at ({x:g}, {y:g}) m" + (f", {json.dumps(wishes | exact)}" if wishes or exact else ""), lambda: landed(
@@ -1096,6 +1100,15 @@ class Jobs:
             return str(self.source(kind, what).get("Tag") or "") or None
         except Exception:  # it was placed, so this only helps to tell it from the others
             return None
+
+    def tag_beside(self, tag):
+        """A tag of its own for one more creature with this one, or "" if it needs none. The game finds somebody's post and rounds by the tag, so two with the same share them"""
+        its = [load_gff(data)[0] for name, data in self.drv.check.files().items() if tag and name.endswith(".git") and tag.encode("cp1252", "replace") in data]
+        marks, there = ({str(one.get("Tag", "")) for root in its for one in root.get(kind, ())} for kind in ("WaypointList", "Creature List"))
+        there |= {new[-1] for new in self.new_ones if new[0] == "creature"}  # by this call, and not saved yet
+        if tag not in there or not marks & {f"POST_{tag}", f"NIGHT_{tag}", f"WP_{tag}_01", f"WN_{tag}_01"}:
+            return ""
+        return next(one for one in (f"{tag}_{n}" for n in range(2, 10 ** 6)) if one not in there and not marks & {f"POST_{one}", f"NIGHT_{one}", f"WP_{one}_01", f"WN_{one}_01"})
 
     def put_right(self, area, kind, spot, up, old, tag=None):
         """A click may meet the leaves of a tree in front of the spot, and then the new thing hangs there: it is set on the ground of its spot. -> whether it had to be.

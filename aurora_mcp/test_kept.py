@@ -116,6 +116,26 @@ class OnPaper(unittest.TestCase):
             module.take({f"{code}.utc": paper.prints("creature", {code: name}, PaletteID=gff.Byte(folder))[f"{code}.utc"] for code, name, folder in (("wolf_a", "Gray Wolf", 7), ("wolf_b", "Lost Wolf", 254))})
             self.assertEqual([row["path"] for row in palette.rows("creature", module.files()) if row["tab"] == "Custom"], [["Canine", "Gray Wolf"]])
 
+    def test_a_second_one_from_the_palette_gets_no_post_of_the_first(self):
+        """The game finds a post by the tag. Sir Roland keeps his, and whoever is placed beside him later walked there, too"""
+        small = world()
+        small.files.update(paper.prints("creature", {"roland": "Sir Roland"}, Tag=gff.CExoString("ROLAND")))
+        knight = lambda x, **more: {"kind": "creature", "what": "Sir Roland", "x": x, "y": 10, **more}
+        tags = lambda module, kind="Creature List": [str(one["Tag"]) for one in module_check.load_gff(module.files()["green.git"])[0].get(kind, ())]
+        with paper.opened(small) as module:
+            ask(module, GREEN)
+            module.call("place", area="Green", things=[knight(5), knight(8)])
+            self.assertEqual(tags(module), ["ROLAND", "ROLAND"])  # neither has a post
+            module.call("place", area="Green", things=[{"kind": "waypoint", "what": "Waypoint", "x": 5, "y": 12, "tag": "POST_ROLAND"}])
+            said = "\n".join(module.call("place", area="Green", things=[knight(12), knight(15), knight(18, tag="BROTHER")]))
+            self.assertEqual(tags(module)[2:], ["ROLAND_2", "ROLAND_3", "BROTHER"])
+            self.assertIn("Sir Roland at (12, 10) m has the tag ROLAND_2: the game finds a post by the tag, and that one belongs to the Sir Roland who is there already", said)
+            root, kind = module_check.load_gff(module.files()["green.git"])
+            root["Creature List"] = gff.List([])
+            module.take({"green.git": packed(root, kind)})
+            module.call("place", area="Green", things=[knight(5)])
+            self.assertEqual(tags(module), ["ROLAND"])  # nobody is left who has that post, so it is his
+
     def test_what_is_new_waits_for_a_yes(self):
         """As for a user who looks at everything first"""
         with paper.opened(world(), looks_first=True) as module:
