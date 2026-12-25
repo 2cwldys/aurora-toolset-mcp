@@ -1,0 +1,116 @@
+# The engine, and what a library may use of it
+
+For everybody who adds something, by hand or with an agent. What is engine and what is library stands in [Working on it](DEVELOPING.md#engine-and-libraries). This page lists what they share:
+what a library says about itself, what the server lends to it, and where it can hang itself up.
+
+## A new library in five steps
+1. `runtime\python.exe aurora_mcp\shelf.py new lanterns` makes `aurora_mcp/libraries/lanterns` with a tool, its code, a guide and tests. It works at once, and nothing else has to be registered.
+2. Write its code. Take what you need from the tables below. If something is missing there, see [Something is missing](#something-is-missing).
+3. Write its tests, in its own folder. They need no toolset: see how `libraries/villages` does it.
+4. `runtime\python.exe aurora_mcp\shelf.py check lanterns` says in plain words what is still wrong. The tests on GitHub ask the same.
+5. Send it as a pull request.
+
+What the check looks at: a guide without its line for the wiki, missing tests, a name that is taken, a missing import, an engine file that imports the library, another library that it uses and
+doesn't name, tool texts that are too long, words that fit everything a user says, going online without asking, private paths and addresses, and files that look like parts of a game.
+
+## What a library says about itself
+`here = Library(__file__, "1.0", "lanterns that go on at dusk", ...)` in `library.py`. The first three are needed: the file, the version, and one line about what it is for.
+
+| Argument | What it is |
+|---|---|
+| `file` | `__file__`. The name of its folder is the name of the library |
+| `version` | `"1.0"` or `"1.0.2"`. Raise it with each change that somebody notices |
+| `what` | One line: what it is for |
+| `words` | A pattern of what a user says who needs it. A local model gets its tools in front then |
+| `parts` | What a wish may ask for: `[["a lantern", r"\blanterns?\b", "make_lantern, one sentence for each"]]`. A local agent looks at the end whether it was done. A fourth text names further tools that do it, too |
+| `alive` | What it adds to a place that the user only named: `["a quest", "make_quest, one sentence"]` |
+| `online` | `{"oil": Net(...)}`: what needs the user's permission because it leaves this computer or opens it |
+| `places` | `{"wicks": Place(...)}`: something more that `search_scripts` can search |
+| `settings` | `{"lanterns": ({"warm": "as candles", "cold": "as the moon"}, "The light of lanterns")}`: what the user may choose. The first choice counts until they do. `settings.of("lanterns")` reads it |
+| `start` | A line for `guide("start")`, for a tool that an agent should know from the beginning. Rarely needed |
+| `rule` | A line that a local model hears in each talk. Only for tools that are always in front |
+| `needs` | `("sounds",)`: other libraries whose files it imports. They are opened first, and without them this one is left out |
+
+`@here.tool(...)` stands before each function that becomes a tool. Its first text is read by agents in every talk, so all tools together have a limit. What comes after an empty line is
+only given by `guide("make_lantern")`.
+
+| Argument | What it is |
+|---|---|
+| `asks` | `("oil", lambda given: given["what"] == "buy")`: which permission of `online` it needs, and when |
+| `always` | A local model always has it in front |
+| `tags` | The numbered tags that a user sets on the preview page are places for it |
+| `whole` | It does a whole job and says what became of it, so nobody has to look again |
+| `doing` | What the user sees meanwhile: `"Hangs up {what}"` |
+| `less` | Arguments that a local model doesn't need: `("wait",)` |
+| `sees` | `sees(**arguments) -> (scene, title, [what to say])`: shows in `preview` what it would make. `make_it` then calls the tool |
+| `means` | `means(sentence, haks) -> bool`: whether `preview` shall take that sentence for this tool. Needed together with `sees` |
+
+`Net` has `line` (as it stands in `permissions.txt`), `about` (after "It may"), `question` (with `{words}`), `hosts` (the only addresses that are asked), `who` (what it calls itself there) and
+`instead` (what can be done after a no). `Place` has `repository`, `inside`, `kind`, `about` and `answer`, which is a function `answer(text, haks, notes, data) -> text` instead of files.
+
+## What the server lends: bench
+`from shelf import bench`. Call them inside your functions, not at the top of a file: the server fills them after the libraries are open.
+
+| Name | What it gives |
+|---|---|
+| `bench.now()` | The session with the open module. Raises an error that tells the agent what to do if none is open |
+| `bench.open_now()` | The same, or None |
+| `bench.jobs()` | Whole pieces of work in the open module: `place`, `imported`, `plan`, `brought`, `haks`, `land`, `standing` and more, see `jobs.py` |
+| `bench.saved_one(module)` | The newest file of the module with this name, or of the open one with `""` |
+| `bench.own_files()` | `{"hall.git": bytes}`: all files of the open module, or `{}` |
+| `bench.module_haks()` | The names of its haks, the most important one first |
+| `bench.module_tlk()` | The name of its .tlk, or `""` |
+| `bench.table_for(hak, table)` | A .2da table as the module will have it, with what your hak holds already |
+| `bench.brought_in(hak, files, blueprints=None, meanwhile=None)` | Writes `{name: bytes}` into the user's own hak and brings it into the module. Says what was done. While something is only tried, nothing is written |
+| `bench.trying()` | None, or a dictionary to fill with `{name: bytes}` instead of writing: `preview` only tries |
+| `bench.scripts_made(scripts)` | Writes and compiles `{name: code}` in the toolset. Gives `[what went wrong]` |
+| `bench.places_of(lines, area, x, y, next_to)` | Takes the places out of sentences ("next to the mill"): `(the sentences without them, a place for each, what wasn't found)` |
+| `bench.Put(kind, code, title, many, room, again, tag)` | One thing to be placed |
+| `bench.put(work, places, wanted)` | Places them: `work` is `bench.jobs()`, `wanted` a `Put` for each place. Gives lines for the answer |
+| `bench.stage_for(files=None, own=None)` | Draws for `preview`: `creature`, `placeable`, `area`, `effect`, `together`, see `scenes.py` |
+| `bench.seen_people(who, name, hak)` | People from sentences, as they would look: `([pieces for the scene], [what to say])` |
+| `bench.played(title, rows, wait=0)` | Lets the user listen to sounds on the page and take one |
+| `bench.data` | The folder for what a library keeps on this computer. Make one of your own in it: `bench.data / "lanterns"` |
+
+## Hooks: where a library hangs itself up
+A hook is a list in the engine. A library appends to it in `library.py`: `jobs.MORE.append(hamlet.built)`. The engine calls each of them and knows none by name. If a library has a fault and is left
+out, what it had hung up is taken down again.
+
+| Hook | When it is called | What it gets, and what it gives back | Example |
+|---|---|---|---|
+| `jobs.MORE` | A new area was made from the user's words | `more(plan, area, words) -> [what is told]` | villages: "three cottages around a well" |
+| `jobs.ALIKE` | A tileset has no building with the name that was asked for | `alike(land, name, buildings that stand there) -> an entry of its palette or None` | villages: another house for "House 3" |
+| `jobs.LACKS` | `review_area` compares a wish with the saved area | `lacks(wish, area, jobs) -> [a line for each, with the call that brings it]` | wishes: "nobody is called king" |
+| `jobs.FINISHES` | An area was made or changed, before it goes into the module | `finish(plan, area, {name: bytes} of the module before) -> [what is told]` | Doors that lead nowhere are locked |
+| `scenes.POSERS` | The preview shows somebody who stands in an area | `poser(entry, the placeables of the area) -> (a movement or "", what they sit on or None)` | A king sits on his throne |
+| `shelf.GIVERS` | A sentence about somebody is read, by `make_person` and `preview` | `Giver(heard, give, told)`: `heard(line, haks) -> (the line without it, the gift or None)`; `give(fields, gift, files, haks, title) -> [what to say]`, called for everybody; `told(gift) -> text` | rules: "who knows Ice Burst" |
+| `gamesounds.SOURCES` | A sound is named | `Source(take, first, last)`: `take(text, seed, large, loop, most) -> Taken or None`; the two texts say what it was not | sounds: 14.2 of find_sounds, "creak" |
+| `compiler.HINTS` | The compiler reports an error in a script of ours | `hint(code, line number, message) -> [lines]` | scripts: the right signature |
+| `compiler.AFTER` | A script that the agent changed was compiled | `after(script, good, code, the code before, errors, data) -> [lines]` | scripts: what it was that helped |
+| `reference.ALSO` | `search_scripts` found something, or nothing | `also(text, where, haks, said, data) -> said` | scripts: the function's signature above it |
+| `skills.KEEPERS` | `save_note` is called | `keep(text, data) -> what was done, or None` if it isn't its kind of note | scripts: "script TOPIC: ..." |
+| `hakbox.after` | A hak was written | `call(its path)`: forget what you have read from it | Tables and models are read again |
+
+## Useful in the engine
+Import these files by their name, as any other.
+
+| File | For |
+|---|---|
+| `naming.py` | `lines_of(text)`: one thing in each line, "Old Chest: a mossy oak chest". `code_of(title)`: a short file name. `named(...)`: the same sentence means the same thing again |
+| `hakbox.py` | `read_table(name, haks)`, `hak_path(name)`, `ours(path)`. Write with `bench.brought_in`, not past it |
+| `owntext.py` | Names and texts in a .tlk of the module's own, without losing those of others |
+| `content.py`, `copies.py` | Settings of a module that no program has open, and `back_up` before each change to it |
+| `module_check.py` | `load_gff(data)` reads the game's files, `packed(fields, kind)` writes them |
+| `terrain.py`, `tilebook.py`, `land.py`, `walk.py` | `found_file(name, haks)`, tilesets, the ground of an area, and where somebody can walk |
+| `palette.py` | `rows(kind, files, haks)`: what the palettes hold |
+| `modelbox.py`, `recipes.py` | Models, and pieces to build them from |
+| `gamesounds.py` | The game's sounds, and what a creature or a thing sounds like |
+| `allowed.py` | `file(text)`: a file that a user named, if the agent may open it. Nothing is opened past it |
+| `online.py` | `fetch(url, most, what="oil")`: the only way online. It asks the permission and the `hosts` of that `Net` |
+| `settings.py` | `of(name)`: what the user chose |
+
+## Something is missing
+- Look first whether a hook above fits. There is never a second one for the same thing.
+- A new hook: `NAME = Hook("file.NAME")` in the engine, with a comment that says what it is called with, and a line in the table above. It must be of use for more than one library and name none of them.
+- Something new to lend: a function in `aurora_mcp.py`, its name in `LENT`, and a line in the table of `bench`.
+- Both go into a commit, or a pull request, of its own that begins with "Engine:", without your library in it. A test fails if one of them isn't on this page.

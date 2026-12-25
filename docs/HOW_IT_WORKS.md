@@ -20,6 +20,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 |---|---|
 | `aurora_mcp.py` | The MCP tools. The wiki's Tools page is made from it |
 | `shelf.py` | Finds the libraries in `libraries` and hands the server what each brings: tools, guides, permissions, places to search |
+| `shelving.py` | A new library that works at once, and the check that says what one still lacks: `shelf.py new NAME`, `shelf.py check` |
 | `allowed.py` | Where the agent may go: its own folders, the game's, and what the user allowed in `permissions.txt` |
 | `driver.py` | The session: numbered actions, saving, and what happens after a fault |
 | `pitfalls.py` | Faults of the toolset: their types, known causes, the logbook of this computer, and the search in what others wrote about them |

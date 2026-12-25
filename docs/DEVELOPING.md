@@ -26,7 +26,12 @@ them, and fails when the engine imports something new from a library.
 **Pull requests:** anything for one theme, world or project is a library. A change to the engine is welcome when every library gains from it. If you need something from the engine for your library, make that a
 pull request of its own, without the library in it.
 
-**To add a library:** make a folder `aurora_mcp/libraries/NAME`. The engine finds it by itself, and nothing else has to be changed:
+**To add a library:** the engine finds each folder in `aurora_mcp/libraries` by itself, and nothing else has to be changed. These two do the rest:
+
+```
+runtime\python.exe aurora_mcp\shelf.py new lanterns      makes one that works at once, with a tool, a guide and tests
+runtime\python.exe aurora_mcp\shelf.py check lanterns    says in plain words what it still lacks
+```
 
 | In the folder | What it is |
 |---|---|
@@ -35,8 +40,8 @@ pull request of its own, without the library in it.
 | `guides/*.md` | One guide or several. The first line is for the wiki: `<!-- wiki: icon | title | one line about it | part of the wiki -->` |
 | `test_*.py` | Its tests. `test.cmd` and GitHub run them |
 
-`aurora_mcp/shelf.py` begins with a small example, and `libraries/nwnx` is a whole one. Its tools may use the engine through `shelf.bench`. Claude and local agents get them at once: they open when somebody says
-one of the library's words. A library with a fault is left out, and `guide("start")` says why.
+[What a library may use of the engine](ENGINE.md) lists everything that the server lends to it and all hooks where it can hang itself up. `libraries/nwnx` is a whole library to look at. Claude and
+local agents get its tools at once: they open when somebody says one of the library's words. A library with a fault is left out, and `guide("start")` says why.
 
 The older libraries still lie among the files of the engine and move out one after another. Bring only what you may pass on: no files of the game, and nothing of others without a license that allows it.
 

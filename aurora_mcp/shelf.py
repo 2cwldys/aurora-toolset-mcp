@@ -17,7 +17,10 @@ its place. A library uses the engine, never the other way round.
         return lanterns.make(what, bench.jobs())
 
 Everybody who uses the server then has the tool and the guide, local agents, too: words says who needs it, parts what a wish may ask for, and alive what it
-adds to a place that the user only named (see local_agent/toolbox.py). A part may name further tools that also do it, behind its three texts: "new_area edit_blueprint"."""
+adds to a place that the user only named (see local_agent/toolbox.py). A part may name further tools that also do it, behind its three texts: "new_area edit_blueprint".
+
+    runtime\\python.exe aurora_mcp\\shelf.py new lanterns     makes such a folder, which works at once
+    runtime\\python.exe aurora_mcp\\shelf.py check lanterns   says what it still lacks"""
 import ast
 import importlib.util
 import re
@@ -197,3 +200,8 @@ def strongest():
 def without_notes(text):
     """A guide without the line that is for the wiki"""
     return re.sub(r"\A(?:<!--.*?-->\s*)+", "", text, flags=re.S)
+
+
+if __name__ == "__main__":  # new NAME, check [NAME]: see shelving.py, which takes the shelf by its own name
+    import shelving
+    sys.exit(shelving.main(sys.argv[1:]))
