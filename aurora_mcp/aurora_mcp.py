@@ -3099,6 +3099,7 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
         if of_all[1].lower() == "way in":
             del more["heart"]
             down = 14  # flat enough to see the room, and not only the floor before one's feet
+            more["behind"] = max(4, viewpoint.room_behind(git, ground, stands))  # further back the camera is within the wall, and all is black
         text.append(viewpoint.told(there))
     elif seen:
         if spot := re.fullmatch(r"([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*(.+))?", seen):

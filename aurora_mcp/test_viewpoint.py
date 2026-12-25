@@ -34,6 +34,12 @@ class Views(unittest.TestCase):
         ground.open_for = lambda x, y, way, most: most  # the ground goes on through a door
         self.assertEqual(viewpoint.way_in(begins, "hall", {"Door List": [{"X": 21.0, "Y": 7.0}, {"X": 30.0, "Y": 9.0}]}, ground, (20, 40)), (20, 19, 0, 0))  # the second is no way behind them
 
+    def test_the_camera_stays_in_the_room(self):
+        """A picture of a hall was black: whoever came in stood 3 meters from the door, and the camera 13 meters behind them in the wall"""
+        ground = SimpleNamespace(open_for=lambda x, y, way, most: min(most, 9))
+        behind = lambda git, way: viewpoint.room_behind(git, ground, (20, 10, 0, way))
+        self.assertEqual([behind({}, 0), behind({"Door List": [{"X": 21.0, "Y": 5.0}]}, 0), behind({"Door List": [{"X": 21.0, "Y": 5.0}]}, 180)], [9, 5, 9])  # a door before them is none behind them
+
     def test_what_stands_there(self):
         self.assertEqual(viewpoint.told(self.HALL), "People there: 2 Servant, 1 King, 1 Guard. Things: 9 Long Table.")
         self.assertEqual(viewpoint.told([]), "People there: nobody. Things: nothing.")

@@ -401,8 +401,8 @@ class Stage:
         box = [[min(xs) * TILE, min(ys) * TILE, 0], [(max(xs) + 1) * TILE, (max(ys) + 1) * TILE, round(top, 1)]]
         return [{"model": file, "spots": spots} for file, spots in rows.items()], lamps, flames, box
 
-    def area(self, name, title, are, git, tileset, stands=None, down=38, news=None, **words):
-        """A whole area. are and git: the fields of its files. stands: (x, y, height, direction) of a player: then it is seen from behind them, so many degrees from above.
+    def area(self, name, title, are, git, tileset, stands=None, down=38, news=None, behind=13, **words):
+        """A whole area. are and git: the fields of its files. stands: (x, y, height, direction) of a player: then it is seen from behind them, so many meters away and so many degrees from above.
         news: changes.News, what the page marks as new"""
         wide, high = int(are["Width"]), int(are["Height"])
         spots = [((i % wide, i // wide), tile) for i, tile in enumerate(are["Tile_List"])]
@@ -421,7 +421,7 @@ class Stage:
         if stands:
             *at, way = stands
             things += [] if "heart" in words else [self.somebody().thing | {"at": at, "turn": way, "name": ""}]  # at the heart of a scene nobody else stands before the camera
-            words |= {"eye": [*at, way, down, 13], "shot": [960, 600]}
+            words |= {"eye": [*at, way, down, behind], "shot": [960, 600]}
         if news:
             words["news"] = news.for_page(things, tileset.step)
         light, fixed = lights_of(are, tileset)

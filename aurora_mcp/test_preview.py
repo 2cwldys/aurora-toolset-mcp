@@ -1083,7 +1083,7 @@ class Follows(Planned):
     def test_the_finished_scene_is_looked_at_without_a_page(self):
         seen, shows, there = [], [], [("creature", "King", 12.0, 14.0, 0.0)]
         stage_ = mock.Mock(area=lambda *args, **more: seen.append((args[5:7], more)) or "scene-1", person=lambda: "models/p.glb")
-        ground = lambda *_: mock.Mock(look_out=lambda x, y, way=None: (x, y, 0, 90))
+        ground = lambda *_: mock.Mock(look_out=lambda x, y, way=None: (x, y, 0, 90), open_for=lambda *_: 12)
         files = {**self.plan.drv.check.files(), "module.ifo": b""}
         ifo, load = {"Mod_Entry_Area": self.plan.area("Old Mill"), "Mod_Entry_X": 5, "Mod_Entry_Y": 6}, aurora_mcp.load_gff
         with (mock.patch.multiple(aurora_mcp, tileset_named=lambda name: self.set, stage_for=lambda **_: stage_, module_haks=lambda: [], own_files=lambda: files, load_gff=lambda data: (ifo, b"IFO ") if data == b"" else load(data),
