@@ -60,6 +60,7 @@ SPOT = {"x": "ePositionX", "y": "ePositionY", "z": "ePositionZ", "facing": "eBea
 ENDINGS = {"creature": "utc", "door": "utd", "encounter": "ute", "item": "uti", "merchant": "utm", "placeable": "utp", "sound": "uts",
            "trigger": "utt", "waypoint": "utw"}
 TRAPPED = "located in invalid locations"
+SOME = 12  # names an answer lists when none fits: the closest ones, for eight wrong names with all 80 each hid what was wrong
 NEARLY = 0.45  # meters that a click may be off, for in a large area a dot of the view is that wide
 DYED = {"TdlgCreatureEdit": colors.BODY, "TdlgItemEdit": colors.WORN}  # the windows with a chart of colors, and what it is for there
 SAVED = {"Skin": "Color_Skin", "Hair": "Color_Hair", "Tattoo 1": "Color_Tattoo1", "Tattoo 2": "Color_Tattoo2", **{name: f"{name.replace(' ', '')}Color" for name in colors.WORN}}
@@ -98,6 +99,10 @@ def lacking(wish, area, work):
     return [line for lacks in LACKS for line in lacks(wish, area, work)]
 
 
+class NotListed(RuntimeError):
+    """A thing of the saved module that the toolset's own list doesn't show at its place"""
+
+
 class Jobs:
     def __init__(self, driver, tileset, fit):
         """tileset: gives an area's Tileset. fit: looks straight down on an area and calibrates."""
@@ -105,7 +110,7 @@ class Jobs:
         self.notes = []  # what had to be done besides
         self.made = {}  # {file name: bytes} of items that are written, but not in the module yet
         self.last_at = None  # (x, y) of what was placed last
-        self.new_ones = []  # what was placed by this call, see put_right
+        self.new_ones, self.claimed = [], []  # what was placed by this call, and which of it was found again, see put_right
         self.somebody = []  # whom place shall put there though the palette doesn't have them: make_person makes them
 
     # ---- small helpers -----------------------------------------------------
@@ -879,7 +884,7 @@ class Jobs:
     # ---- placing -------------------------------------------------------------
     def place(self, area, things):
         """Places what can be placed, and says what can't and why -> [what the answer says]. Whom the palette doesn't have stands in self.somebody"""
-        area, done, self.new_ones = self.area(area), [], []
+        area, done, self.new_ones, self.claimed = self.area(area), [], [], []
         todo, lost, self.somebody = meant.Sorting(self, area).sort(things)
         before = getattr(self.drv, "half", None) or ("", [])  # what a call placed that couldn't place all: who sends all of it again means the rest
         before, called = list(before[1]) if before[0] == area else [], {}
@@ -1009,7 +1014,7 @@ class Jobs:
             exact |= {name: value for name, value in self.leaning(kind, self.source(kind, thing["what"]), thing["tilt"], exact.get("scale", 1)).items() if value}
         name = self.put_down(area, kind, thing["what"], spots, wishes, exact, (x, y))
         if kind not in ("door", "sound"):  # the slot of a door says where it goes, and a sound has no window for it
-            self.new_ones.append((kind, (x, y), float(exact.get("z", 0)), old, wishes.get("Tag")))
+            self.new_ones.append((kind, (x, y), float(exact.get("z", 0)), old, wishes.get("Tag") or self.tag_of(kind, thing["what"])))
         return f"{kind} {name} at ({x:g}, {y:g}) m" + (f", {json.dumps(wishes | exact)}" if wishes or exact else ""), lambda: landed(
             old, self.objects(area, kind), (x, y), wishes.get("Tag"))
 
@@ -1059,17 +1064,36 @@ class Jobs:
                 self.edit(row[0], wishes, number=row[1])
         return name
 
+    def tag_of(self, kind, what):
+        """The tag that things of a blueprint get, or None"""
+        try:
+            return str(self.source(kind, what).get("Tag") or "") or None
+        except Exception:  # it was placed, so this only helps to tell it from the others
+            return None
+
     def put_right(self, area, kind, spot, up, old, tag=None):
-        """A click may meet the leaves of a tree in front of the spot, and then the new thing hangs there: it is set on the ground of its spot. -> whether it had to be"""
+        """A click may meet the leaves of a tree in front of the spot, and then the new thing hangs there: it is set on the ground of its spot. -> whether it had to be.
+        Each thing is taken once: a torch and a banner side by side on a wall were mixed up, and the second was looked for where the first had just been moved away"""
         now = [(o["tag"], o["x"], o["y"], o["z"]) for o in objects_in(self.drv.check.files()[f"{area}.git"]) if o["kind"] == kind or kind == "merchant"]
         ground = walk.Walk(self.drv.check.files()[f"{area}.are"], self.tileset(area), self.haks())
-        if not (new := newest(old, now, spot, tag)) or ground.up(*spot, free=True) is None:
+        old = [*old, *self.claimed]
+        plain = lambda text: re.sub(r"\W", "", str(text)).lower()
+        tag = next((its for its, *_ in now if tag and plain(its) == plain(tag)), None)  # its window may have written it in another way
+        if not (new := newest(old, now, spot, tag)):
+            return False
+        self.claimed.append(new[:3])
+        if ground.up(*spot, free=True) is None:
             return False
         its_tag, x, y, z = new
         if math.dist((x, y), spot) < NEARLY and (kind == "creature" or abs(z - up - (ground.up(x, y) or 0)) < NEARLY):  # people go down to the ground by themselves
             return False
         self.drv.show_area(area)
-        self.locate(area, kind, *self.find_object(area, f"{its_tag} at {x}, {y}"), {"x": spot[0], "y": spot[1], "z": up}, (x, y))
+        try:
+            row = self.find_object(area, f"{its_tag} at {x}, {y}")
+        except NotListed as err:  # all is placed and saved: one that hangs a little wrong is no reason to call it failed
+            self.notes.append(f"{its_tag} at ({x:.1f}, {y:.1f}) m may stand {math.dist((x, y), spot):.1f} m beside its spot or not on the ground: look at it. {err}")
+            return False
+        self.locate(area, kind, *row, {"x": spot[0], "y": spot[1], "z": up}, (x, y))
         return True
 
     def locate(self, area, kind, path, number, values, at, near=0.005):
@@ -1194,7 +1218,9 @@ class Jobs:
 
     def called_so(self, area, name, rows):
         """The rows (name, ...) of what stands in an area that have this name. If none has, the buildings that libraries take for the word: for "tavern" the inn that stands there"""
-        if (hits := best(rows, [name], lambda row: row[:1])) or f"{area}.are" not in self.drv.check.files():
+        asked = set(re.findall(r"\w+", name.lower()))
+        if (hits := best(rows, [name], lambda row: row[:1]) or [row for row in rows if len(asked) > 1 and asked <= set(re.findall(r"\w+", row[0].lower()))]) or (  # a long table is a "Table, Long"
+                f"{area}.are" not in self.drv.check.files()):
             return hits
         land, kin = self.land(area), {}
         while (entry := next(filter(None, (alike(land, name, [{"name": one} for one in kin]) for alike in ALIKE)), None)) and (one := land.set.groups[entry["group"]]["name"]) not in kin:
@@ -1217,9 +1243,15 @@ class Jobs:
             return thing if thing and math.dist(thing[:2], (x, y)) < 0.5 else (x, y, 0, (-0.5, -0.5, 0.5, 0.5))
         boxes = self.all_in(area)
         hits = list({thing: [n, thing] for n, thing in self.called_so(area, name, [[n, thing] for n, thing in boxes])}.values())
+        if not hits and (room := self.middle_of_room(area, name)):
+            self.notes.append(f"{name} is a room and no thing, so its middle was taken, ({room[0]:.0f}, {room[1]:.0f}) m")
+            return *room, 0, (-0.5, -0.5, 0.5, 0.5)
         if not hits:
+            every = sorted({n for n, _ in boxes if n})
+            if len(every) > SOME:
+                every.sort(key=lambda n: -difflib.SequenceMatcher(None, name.lower(), n.lower()).ratio())
             raise ValueError(f"Nothing in {area} is called {name!r}, so nothing was placed next to it. If it is still to be built, build it first. "
-                             f"There are: {', '.join(sorted({n for n, _ in boxes if n}))}")
+                             f"There are: {', '.join(every[:SOME])}" + (f" and {len(every) - SOME} more, inspect_module '{area}.git' lists them" if len(every) > SOME else ""))
         if len(hits) > 1 and ground and (x is None or y is None):
             self.notes.append(f"{len(hits)} are called {name!r}. The one at ({middle(hits[-1][1])[0]:.0f}, {middle(hits[-1][1])[1]:.0f}) m was taken")
             hits = hits[-1:]
@@ -1227,6 +1259,26 @@ class Jobs:
             raise ValueError(f"{area} has {len(hits)} that fit {name!r}: " + ", ".join(f"{n} at ({middle(b)[0]:.0f}, {middle(b)[1]:.0f}) m" for n, b in hits)
                              + ". Nothing was placed. Give x and y in meters as well: the nearest one counts.")
         return min((b for _, b in hits), key=lambda b: math.dist(middle(b), (x, y)) if x is not None and y is not None else 0)
+
+    def middle_of_room(self, area, name):
+        """The middle in meters of the room that is called so, or of the largest one if the whole area is, else None"""
+        if f"{area}.are" not in self.drv.check.files():
+            return None
+        land, every = self.land(area), self.rooms_in(area)
+        said, like = " ".join(name.lower().split()).removeprefix("the "), shelf.planner().like
+        wanted = like(said)
+        tiles = next((tiles for tiles, kind in every.values() if kind and (kind == said or wanted and like(kind) is wanted)), None) if land.set.interior else None
+        try:
+            its_name = self.shown(area).lower()
+        except ValueError:  # it has none
+            its_name = ""
+        if not tiles and f" {said} " in f" {its_name} ":
+            tiles = max((tiles for tiles, _ in every.values()), key=len, default=None) if land.set.interior else set(land.tiles())
+        if not tiles:
+            return None
+        middle = [sum(v) / len(tiles) for v in zip(*tiles)]
+        x, y = min(tiles, key=lambda tile: math.dist(tile, middle))  # one of its own, for a room may go around a corner
+        return (x + 0.5) * TILE, (y + 0.5) * TILE
 
     def objects(self, area, kind):
         """(tag, x, y) of everything of a kind in the saved area."""
@@ -1928,6 +1980,7 @@ class Jobs:
         same = [e for e in root[listed_in] if names_of(e) & names_of(entry)]
         if len(same) == len(hits):  # most likely in the file's order
             hits.insert(0, hits.pop(same.index(entry)))
+        seen = []
         for name, number in hits:
             if len(hits) == 1:
                 return [*path, name], number
@@ -1938,6 +1991,7 @@ class Jobs:
                 self.do("button", text="Cancel")
                 if math.dist(at, spot_of(entry)) < 0.02:
                     return [*path, name], number
+                seen.append(f"{at[0]:.2f}, {at[1]:.2f}")
                 continue
             self.do("choose", path=[*path, name], then="Properties", number=number)
             self.opened()
@@ -1946,7 +2000,8 @@ class Jobs:
             self.do("button", text="Cancel")
             if fields and str(fields[0].get("value", "")).lower() == tag.lower():
                 return [*path, name], number
-        raise RuntimeError(f"{tag} is in the saved module, but not found in the toolset's list under {' > '.join(path)}. Look.")
+        raise NotListed(f"{tag} is in the saved module at {', '.join(f'{v:.2f}' for v in spot_of(entry))}, but not found in the toolset's list under {' > '.join(path)}"
+                        + (f": those of this name stand at {'; '.join(seen)}" if seen else "") + ". Look.")
 
     def edit(self, path, values, save=False, number=None, **more):
         self.do("choose", path=path, then="Properties", **({"number": number} if number else {}))

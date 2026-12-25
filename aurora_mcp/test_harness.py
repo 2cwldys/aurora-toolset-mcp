@@ -1768,6 +1768,36 @@ class Tests(WithToolset):
                     self.assertEqual(work.put_right("a", kind, spot, up, []), moved, (kind, at))
         self.assertEqual(did, [(["FIRE at 5.1, 5"], None, {"x": 5, "y": 5, "z": 0}, (5.1, 5)), (["FIRE at 6, 5"], None, {"x": 5, "y": 5, "z": 0}, (6, 5))])
 
+    def test_two_new_things_side_by_side_are_not_mixed_up(self):
+        # a torch fell 0.8 m off its spot, nearer to that stood the new banner: it was moved for the torch, and then nobody found it where the file still had it
+        work, did, ground = jobs.Jobs(self.drv, None, None), [], mock.Mock(up=lambda x, y, free=False: 0.0)
+        self.drv.check = mock.Mock(files=lambda: {"a.git": b"", "a.are": b""})
+        now = [{"kind": "placeable", "tag": tag, "x": x, "y": y, "z": 3} for tag, x, y in (("TORCH", 5.8, 5), ("BANNER", 5.2, 5), ("BANNER", 7, 5))]
+        found = mock.Mock(side_effect=lambda area, what: ([what], None))
+        with mock.patch.multiple(work, tileset=lambda area: None, haks=lambda: (), find_object=found, locate=lambda *told: did.append(told[2][0])), mock.patch.object(jobs.walk, "Walk", lambda *_: ground), mock.patch.object(
+                self.drv, "show_area", lambda area: None, create=True), mock.patch.object(jobs, "objects_in", lambda data: now):
+            self.assertTrue(all([work.put_right("a", "placeable", spot, 0, [], tag) for tag, spot in (("Torch", (5, 5)), ("BANNER", (6, 5)), ("BANNER", (6, 5)))]))
+            self.assertEqual(did, ["TORCH at 5.8, 5", "BANNER at 5.2, 5", "BANNER at 7, 5"])  # each once
+            work.claimed, found.side_effect = [], jobs.NotListed("Look.")
+            self.assertFalse(work.put_right("a", "placeable", (5, 5), 0, [], "TORCH"))  # all is saved, so the call doesn't fail
+            self.assertIn("TORCH at (5.8, 5.0) m may stand 0.8 m beside its spot", work.notes[-1])
+
+    def test_a_thing_may_stand_next_to_a_room(self):
+        work = jobs.Jobs(self.drv, None, None)
+        land = mock.Mock(set=mock.Mock(interior=True))
+        rooms = {1: ({(0, 0), (1, 0), (2, 0)}, "kitchen"), 2: ({(4, 4), (5, 4), (4, 5), (5, 5), (6, 4)}, "")}
+        self.drv.check = mock.Mock(files=lambda: {"a.are": b""})
+        many = [(f"thing {n}", (n, n, 0, (0, 0, 1, 1))) for n in range(30)] + [("table, long", (9, 9, 0, (0, 0, 1, 1)))]
+        with mock.patch.multiple(work, land=lambda area: land, rooms_in=lambda area: rooms, shown=lambda area: "Royal Dining Hall", all_in=lambda area: many), mock.patch.object(jobs, "ALIKE", []):
+            self.assertEqual(work.meant("a", "Kitchen")[:2], (15, 5))
+            self.assertIn("Kitchen is a room and no thing", work.notes[-1])
+            self.assertEqual(work.meant("a", "the Dining Hall")[:2], (55, 45))  # the area is called so: its largest room
+            self.assertEqual(work.meant("a", "Long Table")[:2], (9, 9))
+            with self.assertRaises(ValueError) as told:
+                work.meant("a", "thong 7")
+        self.assertIn("There are: thing 7, ", str(told.exception))  # the closest first, and not all of them
+        self.assertIn("and 19 more", str(told.exception))
+
     def test_blueprints_go_by_the_name_people_see(self):
         named = lambda text: gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): text})
         files = {"tiefling.utc": as_gff(struct(FirstName=named("Zariel")), b"UTC "), "old_box.utp": as_gff(struct(LocName=named("Box")), b"UTP "), "old_box.uti": as_gff(struct(LocalizedName=named("Box Key")), b"UTI ")}
