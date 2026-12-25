@@ -90,7 +90,9 @@ class Air(unittest.TestCase):
             gff.write(out, root, b"GIT ")
             return area(lamps, **HOUSE | dict(MoonDiffuseColor=(light, light, light), Width=len(lamps) or 1))["land.are"], out.getvalue()
         def state(*levels):
-            files = {f"{name}.{kind}": data for name, both in levels for kind, data in zip(("are", "git"), both)}
+            start = io.BytesIO()
+            gff.write(start, gff.Struct(0xFFFFFFFF, Mod_Entry_Area=gff.ResRef("land"), Mod_Entry_X=gff.Float(0), Mod_Entry_Y=gff.Float(5)), b"IFO ")
+            files = {"module.ifo": start.getvalue(), **{f"{name}.{kind}": data for name, both in levels for kind, data in zip(("are", "git"), both)}}
             return [air.checks(one, files, tuple(name for name, _ in levels))[0] for one in demands.heard(wish) if one.kind == "mood"]
         self.assertEqual(state(("land", level(135, "up", "down")), ("below", level(20, "down", "up"))), [THERE])
         self.assertEqual(state(("land", level(135, "up", "down")), ("below", level(135, "down", "up"))), [WRONG])

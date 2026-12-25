@@ -4,8 +4,10 @@ import re
 
 import demands
 import moods
+import plans
 import ways
 from demands import MISSING, THERE, WRONG, Demand
+from shelf import bench
 
 SHADE = demands.SHADES
 HOW = r"(?:heavy|light|soft|gentle|strong|thick|dense|thin|faint|dim|bright|warm|cold|pale|deep|wild|raging|cool|low)"
@@ -117,7 +119,7 @@ def fading(files, areas):
         good = all(b < a - 5 for (n, a), (m, b) in zip(lights, lights[1:]) if m > n) and lights[-1][0] > lights[0][0]
         return (THERE, "") if good else (WRONG, f"its areas have the light {', '.join(f'{light:.0f}' for _, light in lights)} on the way down")
     are, root = (demands.opened(files[f"{those[0]}.{kind}"]) for kind in ("are", "git"))
-    way, wide = ways.Ways(None, ways.entrances(root, those[0], files)), int(are.get("Width") or 1)
+    way, wide = ways.Ways(None, ways.entrances(root, those[0], files, plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()).entry)), int(are.get("Width") or 1)
     tiles = sorted((way.meters((n % wide + 0.5) * 10, (n // wide + 0.5) * 10), lamp(tile)) for n, tile in enumerate(are.get("Tile_List") or ()))
     if not way.starts or len(tiles) < 4:
         return None
