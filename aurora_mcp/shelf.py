@@ -102,7 +102,7 @@ class Tool(NamedTuple):
     beside: bool = False  # it only thinks or waits, for a local model or for somebody at work: other tools go on meanwhile, and it touches neither the module nor a window
     without: str = ""  # why a local agent does without it
     takes: Callable | None = None  # takes([pieces of what the user said], {"area": .., and "x", "y", "next_to" if they were said}) -> what it is called with for them, or None: words that a tool of the engine
-    # could make nothing of, such as "loot for level 5" in the words for a new hall. None if they are not clearly its own
+    # could make nothing of, such as "loot for level 5" in the words for a new hall. None if they are not clearly its own. It is a Where, which knows more than that
     adds: bool = False  # it goes by what stands in an area, such as chests that get loot. What the engine puts there later in the same wish is done before it, and it once more after that
 
 
@@ -381,11 +381,17 @@ def load(folder=FOLDER):
     return SHELF
 
 
+class Where(dict):
+    """Where words belong that a tool of the engine could not use: {"area": .., and "x", "y", "next_to" if they were said}, as they go on to a library's tool. What else is known stands beside that"""
+    tool = ""  # the tool of the engine that got them: "for level 5" is about the place in the words for new_area, and about nobody in those for make_person
+    room = ""  # "the last chamber", "room 3", if it was called for one room
+
+
 def shared_out(pieces):
     """Words that the engine could not use go to the library that claims them. pieces: [(words, where)] -> ([(library, its tool, what it is called with, [the words])], [(words, the calls that would do it)]).
     If two claim the same words, none of them guesses. Words that nobody claims come with the call of a library that knows such words, or with none"""
     mine, open_ = {}, []
-    for piece, where in pieces:
+    for piece, where in ((piece, where if isinstance(where, Where) else Where(where)) for piece, where in pieces):
         some = [(library, tool, given) for library in SHELF.values() for tool in library.tools if (given := claimed(tool, piece, where))]
         if len(some) == 1:
             library, tool, given = some[0]

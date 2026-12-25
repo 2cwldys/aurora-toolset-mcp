@@ -70,6 +70,23 @@ class Words(unittest.TestCase):
                      "the knight in the first hall fights to the last man", "from the gate to the last"):
             self.assertEqual(roomsense.spelled_out(text), text)
 
+    def test_the_last_one_after_a_number_of_rooms(self):
+        for text, full in (("three chambers, two ogres in the last one", "three chambers, two ogres in the last chamber"), ("three rooms and a hall, two ogres in the last one", "three rooms and a hall, two ogres in the last room"),
+                           ("five damp caves with a bear in the second", "five damp caves with a bear in the second damp cave"), ("a hall, a king in the last one", "a hall, a king in the last hall"), ("two galleries, a lamp in the first", "two galleries, a lamp in the first gallery"),
+                           ("two caves, a trap at the entrance of the second", "two caves, a trap at the entrance of the second cave")):
+            self.assertEqual(roomsense.spelled_out(text), full)
+
+    def test_the_place_in_a_sentence_before_anybody_can_count(self):
+        for text, place in (("two barrels in the corner of the last chamber", ("two barrels", "two barrels in the", "two barrels in the corner of the room", "the last chamber", "chamber", "-1")),
+                            ("a cook in the kitchen", ("a cook", "a cook", "a cook in the room", "the kitchen", "kitchen", "")), ("a chest in each chamber", ("a chest", "a chest", "a chest in each room", "each chamber", "chamber", "each")),
+                            ("torches in both rooms", ("torches", "torches", "torches in each room", "both rooms", "rooms", "each")), ("a lamp in room 3 for level 5", ("a lamp for level 5", "a lamp", "a lamp in the room for level 5", "room 3", "room", "number")),
+                            ("barrels in the whole keep", ("barrels", "barrels", "barrels in each room", "each room", "room", "each")), ("a trap at the entrance of room 3", ("a trap", "a trap at the", "a trap at the entrance of the room", "room 3", "room", "number")),
+                            ("in the last chamber two ogres", ("two ogres", "", "in the room two ogres", "the last chamber", "chamber", "-1"))):
+            self.assertEqual(roomsense.place_in(text), place, text)
+        for text in ("an altar in a small chamber", "a door to the hall", "a kitchen next to the hall", "a bed in the corner", "harder from chamber to chamber", 'a sign that says "in the last chamber"'):  # a new one, or none
+            self.assertIsNone(roomsense.place_in(text), text)
+        self.assertEqual([roomsense.as_place(words) for words in ("3", "kitchen", "the last chamber", "last chamber", "each cell", "12, 30", "the altar", "", None)], ["room 3", "the kitchen", "the last chamber", "the last chamber", "each cell", "", "", "", ""])
+
     def test_several_rooms_in_a_row(self):
         """The sign between the numbers tells whether so many are in each of them, or spread over them"""
         for text, new, said in (("four guards in the kitchen and the last chamber", "four guards in room 5&6", {"the kitchen": [5], "the last chamber": [6]}), ("a cat in the kitchen, the chapel and in the last chamber, asleep", "a cat in room 5&3&6, asleep", None),

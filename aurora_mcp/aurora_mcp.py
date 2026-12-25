@@ -3892,13 +3892,20 @@ def told_without(text, words):
     return LOST.sub(rest, text)
 
 
+def belongs(name, given, spot=None):
+    """Where the words belong that this call of a tool of the engine could not use. spot: more than the area is known"""
+    where = shelf.Where({"area": given.get("name") if name == "new_area" else given.get("area") or "", **(spot or {})})
+    where.tool, where.room = name, roomsense.as_place(given.get("where")) if name == "furnish" else ""
+    return where
+
+
 def without_theirs(given, said):
     """Things that place found nowhere because they are the work of a library: "loot for level 5" -> (what is left to be placed or None, [(words, where)])"""
-    things, area = given.get("things"), given.get("area", "")
+    things = given.get("things")
     if not isinstance(things, list) or not all(isinstance(one, dict) and isinstance(one.get("what"), str) for one in things):
         return given, []
     lost = [one for one in things if repr(one["what"]) in said]
-    theirs = [(one, spot) for one in lost if shelf.shared_out([(one["what"], spot := {"area": area, **{key: one[key] for key in ("x", "y", "next_to") if one.get(key) not in (None, "")}})])[0]]
+    theirs = [(one, spot) for one in lost if shelf.shared_out([(one["what"], spot := belongs("place", given, {key: one[key] for key in ("x", "y", "next_to") if one.get(key) not in (None, "")}))])[0]]
     left = [one for one in things if not any(one is other for other, _ in theirs)]
     return ({**given, "things": left} if left else None), [(one["what"], spot) for one, spot in theirs]
 
@@ -3959,7 +3966,7 @@ def handed_on(one, name, given, sure):
         new = new._replace(areas=(*dict.fromkeys((*new.areas, *also.areas)),), looks=(*dict.fromkeys((*new.looks, *also.looks)),), placed=new.placed + also.placed, ground=new.ground or also.ground,
                            unknown=new.unknown or also.unknown)
         return lines
-    done = handed("\n".join(said), lost, {"area": given.get("name") if name == "new_area" else given.get("area") or ""}, play)
+    done = handed("\n".join(said), lost, belongs(name, given), play)
     if not done:
         return first_
     if not left and not done[1]:
@@ -3991,7 +3998,7 @@ def done_and_handed_on(name, given, do):
         with footprint.by(shelf.of(own.do)):
             said = own.do(**{key: area_file(value) if key == "area" else value for key, value in values.items()})
         return [one for one in ([said] if isinstance(said, str) else said) if isinstance(one, str)]
-    done = handed(text, lost, {"area": given.get("name") if name == "new_area" else given.get("area") or ""}, play)
+    done = handed(text, lost, belongs(name, given), play)
     if not done:
         return answer
     if not answer and not done[1]:

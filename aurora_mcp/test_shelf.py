@@ -101,6 +101,18 @@ class Shelf(unittest.TestCase):
         self.assertRegex("\n".join(said[3:]), r"^LEFT OVER: 'a lamp in a lantern'\. Several tools could take it, so none did\. Ask the user which is meant: make_lamps\(.*\) or make_lanterns\(.*\)\n"
                                               r"LEFT OVER: 'a light'\. This call may do it: make_lamps\(the user's words\)\nLEFT OVER: 'a goose'\. No tool knows these words: say them another way, or tell the user\. guide\('who'\) names who does what$")
 
+    def test_who_got_the_words_and_for_which_room(self):
+        """What a library's tool is called with stays as small as ever, and who claims the words can ask for more"""
+        for name, given, where, room in (("new_area", {"name": "Hall", "rooms": "x"}, {"area": "Hall"}, ""), ("furnish", {"area": "Hall", "where": "last chamber"}, {"area": "Hall"}, "the last chamber"), ("furnish", {"area": "Hall", "where": "3"}, {"area": "Hall"}, "room 3"),
+                                         ("furnish", {"area": "Hall", "where": "12, 30"}, {"area": "Hall"}, ""), ("place", {"area": "Hall"}, {"area": "Hall"}, "")):
+            got = aurora_mcp.belongs(name, given)
+            self.assertEqual((got, got.tool, got.room), (where, name, room))
+        self.assertEqual(aurora_mcp.belongs("place", {"area": "Hall"}, {"x": 3}), {"area": "Hall", "x": 3})
+        asked = []
+        shelf.SHELF["lamps"] = SimpleNamespace(name="lamps", words="(?!)", parts=[], tools=[shelf.Tool(self.setUp, (), False, False, True, "", (), takes=lambda pieces, where: asked.append((where.tool, where.room)))])
+        shelf.shared_out([("a lamp", {"area": "Hall"}), ("a lamp", aurora_mcp.belongs("furnish", {"area": "Hall", "where": "kitchen"}))])
+        self.assertEqual(asked, [("", ""), ("furnish", "the kitchen")])
+
     def test_a_library_brings_everything_along(self):
         folder = self.library("lamps", lanterns="def lit(what, data):\n    return f'{what} is lit'\n")
         (folder / "guides/dusk.md").write_text("<!-- wiki: L | Dusk | When it gets dark | The whole module -->\n# Dusk\nLight it.\n", "utf-8")
