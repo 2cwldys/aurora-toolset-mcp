@@ -59,6 +59,15 @@ YES = re.compile(r"\b(yes|yep|yeah|yup|sure|ok|okay|perfect|great|good|nice|exac
 BUT = re.compile(r"\b(no|not|nope|don'?t|instead|but|except|rather|change|different|wait|stop|less|more|without|first|\w+er)\b|\?", re.I)  # with one of these it is no plain yes
 UNASKED = "NOTHING WAS MADE YET."  # so the server begins if nobody said yes to a preview
 SHALL_I = "Shall I make it as the preview shows it?"
+SHOWN = re.compile(rf"SHOWN ONLY\. {re.escape(UNASKED)} Preview (\d+)")  # and so to each step of a wish that is new: all of them are one preview until the user says yes
+ASK_THEM = re.compile(r"\nIs there more to this wish\?.*")  # the line that it then has for others, for here the program asks
+GO_ON = "\nGo on as if it was there. The program asks the user when all is shown, and makes it: don't ask, and don't call make_it. Do the next part of the wish now, or say in one sentence what is there."
+AGREED = re.compile(r"^\W*(?:(?:y|yes|yep|yeah|yup|sure|ok|okay|perfect|great|good|nice|exactly|please|thanks|thank you|go ahead|go for it|just like that|like (?:that|this)|as (?:shown|it is)|i like it|looks? (?:good|great|nice|perfect)|"
+                    r"(?:do|make|build|take|keep) (?:it|this|that|them|all of it))\b\W*)+$", re.I)  # a yes and nothing else
+ON_THE_PAGE = re.compile(r"Yes, make it: make_it\((\d+)\)")  # its button
+A_NO = re.compile(r"^\W*(?:n|no|nope|nah|not (?:yet|now|like (?:this|that))|don'?t|no,? (?:thanks|thank you|don'?t))\W*$", re.I)
+FORGET = re.compile(r"^\W*(?:(?:no|nope|please|ok|okay|just|sorry|forget (?:it|that|this|about it|all of it)|never ?mind|nothing of (?:it|that)|(?:drop|scrap|leave) (?:it|that|all of it)|throw (?:it|that) away|not at all)\b\W*)+$", re.I)  # and nothing else
+HEARD = "THE USER SAYS, WHILE YOU WORK"  # so the server hands on what they said on the page or with tell.cmd
 ASKS = re.compile(r"^\W*(?:what|which|who|where|why|when|how|is|are|was|were|does|did|do you)\b", re.I)  # a question, and no wish
 MENDS = 3              # so many things it may change after it looked at what it made
 SMALL = 28000          # tokens: a model that holds fewer gets one picture instead of two
@@ -123,8 +132,9 @@ WHICH TOOL
   "Next to the well" is next_to: "Well", without x and y.
 - Things that aren't, with a look the user describes, such as a box of black metal with an X lattice, a sword with blue runes or a sign with writing: make_thing, with their own
   words and the place.
-- "Show me", "how would it look": preview takes the same words, shows it in the user's browser, and nothing is made. Ask whether you shall make it, and wait. After their yes
-  make_it makes exactly that; if they want it different, preview again.
+- SHOWN ONLY in an answer: it stands in the user's browser, and not in the module yet. Go on as if it was there: all of a wish becomes one preview. When you are done, the program asks
+  them, and makes it. They want it different: the same tools again, and preview(drop="3") takes step 3 out.
+- "Show me", "how would it look": preview takes the same words. Ask whether you shall make it, and wait. After their yes make_it makes exactly that.
 - "My 3rd tag" is a numbered flag the user set there, and a place for your tools: next_to: "tag 3".
 {libraries}
 - Settings: set_properties for the module, an area or a placed thing: {"Size": "4 more in the east"}, {"Mood": "stormy night"}, {"Facing": "south"}, for "module" {"Start": "Millbrook at
@@ -416,6 +426,7 @@ class Agent:
         self.names = self.box.names
         self.worked = []  # the libraries that did something in the last call
         self.since = []  # what the user said since the last preview: only their own yes makes it
+        self.waiting, self.agreed, self.paused = 0, False, False  # waiting: the number of the preview that holds what is new and not made yet, agreed: they said yes to one, and this counts for repairs until they speak again
         self.looks = os.environ.get("AURORA_LOOK", "on") != "off"
         self.followed = False  # the page in the user's browser was opened
         self.busy, self.asks = False, None  # asks: a question of the toolset that is still open
@@ -478,6 +489,82 @@ class Agent:
             await asyncio.sleep(0.05)
         return (await self.screen.next()).lower() in ("y", "yes")
 
+    async def answered(self, question):
+        """-> what the user says to it, here or on the preview page"""
+        self.screen.answer(question)
+        self.screen.status()
+        self.busy = False  # so the page is heard, see listen
+        try:
+            while not self.screen.lines:
+                if self.stop.is_set():
+                    raise Stopped
+                await asyncio.sleep(0.05)
+        finally:
+            self.busy = True
+        return await self.screen.next()
+
+    def told(self, text):
+        """What the program says to the user stays in the talk, or the model knows nothing of it"""
+        self.screen.answer(text)
+        self.messages.append({"role": "assistant", "content": text})
+
+    async def shown_all(self, job):
+        """All of the wish is shown now. The program asks whether it shall be made, and makes it: no model has to think of that, or can decide it. -> is there more to do for the model?"""
+        if not self.waiting or self.fast:
+            return False
+        said = next(filter(ON_THE_PAGE.search, self.since), "") or (await self.answered(f"{SHALL_I} (yes, no, or what shall be different)")).strip()
+        if said == "/quit":
+            self.screen.lines.insert(0, said)
+            return False
+        return await self.decided(said, job)
+
+    async def decided(self, said, job):
+        """What the user says to the preview of their wish is done -> is there more to do for the model?"""
+        if AGREED.match(said) or ON_THE_PAGE.search(said):
+            return await self.made(said, job)
+        if not (gone := FORGET.match(said)) and not A_NO.match(said):  # they want it otherwise, or more of it
+            if said not in job.wishes:
+                job.wishes.append(said)
+            job.checked = False
+            await self.heard(said)
+            return True
+        self.messages.append({"role": "user", "content": f"({SHALL_I}) {said}"})
+        if gone and not A_NO.match(said):
+            await self.dropped()
+        else:
+            self.told("Then nothing is made. Tell me what shall be different, or \"forget it\".")
+        return False
+
+    async def dropped(self):
+        """The user wants nothing of what is only shown so far"""
+        text, *_ = await self.call("preview", {"number": self.waiting, "drop": "all"})
+        self.waiting = 0
+        self.told(text)
+
+    async def made(self, said, job):
+        """Makes what the preview shows, after the user's yes, to its end: a step that doesn't work is left out, for the model to mend. -> is there anything to mend?"""
+        number, wish = self.waiting, " | ".join(job.wishes)
+        words = in_words("make_it", {"number": number}, self.box.doing)
+        self.since = ["yes" if ON_THE_PAGE.search(said) or not YES.search(said) else said]
+        text, fine = "", False
+        for _ in range(STEPS):
+            self.screen.step(words)
+            self.screen.status(words)
+            text, _, fine = await self.until_stopped(self.settled("make_it", {"number": number}, wish))
+            if self.stop.is_set():
+                raise Stopped
+            if fine or f"make_it({number}) goes on" not in text or HEARD in text or self.screen.lines:
+                break
+        job.ran_now("make_it", {"number": number}, text, fine)
+        job.mended = 0
+        call = {"function": {"name": "make_it", "arguments": {"number": number}}}
+        self.messages += [{"role": "user", "content": f"({SHALL_I}) {said}"}, {"role": "assistant", "content": "", "tool_calls": [call]}, {"role": "tool", "tool_name": "make_it", "content": text}]
+        if not fine or "LEFT OUT" in text or HEARD in text:
+            self.messages.append({"role": "user", "content": "(What is LEFT OUT or not made: do that another way now, my yes counts for it. Then say in one sentence what is there and what is not.)"})
+            return True
+        self.told(f"It is made. {text.splitlines()[-1]}")
+        return False
+
     async def permit(self, _, asked):
         """The server asks whether it may go to a folder outside of its own. Only the user answers that, never the model or a file with wishes"""
         from mcp_types import ElicitResult
@@ -523,6 +610,8 @@ class Agent:
             return "The user said no. Ask what they want instead.", [], False
         if name == "make_it":
             args = {key: value for key, value in args.items() if key != "user_said"} | ({"user_said": said} if YES.search(said := " ".join(self.since)) and not BUT.search(said) else {})
+            if self.waiting and args.get("number") in (None, 0, self.waiting) and "user_said" not in args:  # a wish is asked for once, when all of it is shown
+                return GO_ON.strip(), [], True
         written = lambda: "\n".join(c.text for c in answer.content if c.type == "text")
         try:
             answer = await self.client.call_tool(name, args)
@@ -533,10 +622,19 @@ class Agent:
         except Exception as err:  # the server's own errors come back as answers; this is a broken connection or bad arguments
             self.screen.trouble(f"The call failed: {err}"[:300])
             return f"The call failed: {err}", [], False
-        if name == "preview":
-            self.since = []
+        text = written()
+        if shown := SHOWN.search(text):
+            self.waiting, self.since, text = int(shown[1]), [], ASK_THEM.sub(GO_ON, text)
+        elif name == "preview":
+            self.since, self.waiting = [], 0 if args.get("drop") and not answer.is_error else self.waiting
+        elif name == "make_it" and not answer.is_error:
+            self.waiting, self.agreed = 0 if args.get("number") in (None, 0, self.waiting) else self.waiting, True
+        elif name in ("open_module", "close_toolset") and not answer.is_error:
+            self.waiting = 0
+        if pressed := ON_THE_PAGE.search(text):  # while something was in work, the server told of it
+            self.since.append(pressed[0])
         self.worked = ((getattr(answer, "meta", None) or {}).get("aurora") or {}).get("worked", [])  # the libraries that did something in it, for the list of proven.py
-        text, fine = self.for_phone(written()), not answer.is_error
+        text, fine = self.for_phone(text), not answer.is_error
         if not fine and text:  # nothing the user has to do anything about: the model reads it and does it another way
             why = re.sub(r"^\w+(?:Error|Exception|Problem): ", "", text.removeprefix(f"Error executing tool {name}: "))
             self.screen.note(f"  Not yet: {re.split(r'(?<=[.!?]) ', ' '.join(why.split()))[0][:160]}")
@@ -694,11 +792,18 @@ class Agent:
     async def work(self, wish):
         """One request, until the model answers in words or the user stops it."""
         self.busy = True
-        if self.stop.is_set():  # they stopped it before and now say how to go on
+        if self.stop.is_set() or self.agreed:  # they stopped it before and now say how to go on, or their last yes counts no longer
             self.stop.clear()
             await self.client.call_tool("resume", {})
-        await self.heard(wish)
+        decides = self.waiting and not self.paused and (AGREED.match(wish) or ON_THE_PAGE.search(wish) or FORGET.match(wish))  # about what is only shown so far
+        self.agreed = self.paused = False
         try:
+            if decides:
+                if not await self.decided(wish, job := Job(wish, self.box.parts, whole=self.box.whole)):
+                    return
+                await self._work(job=job)
+                return
+            await self.heard(wish)
             if await self.pace(wish, self.fast_next):
                 self.messages[-1]["content"] += FAST_NOTE
             await self._work(await self.pitfalls())
@@ -768,9 +873,9 @@ class Agent:
             for call in (self.messages[at].get("tool_calls") or [])[sum(m["role"] == "tool" for m in self.messages[at:]):]:
                 self.messages.append({"role": "tool", "tool_name": call["function"]["name"], "content": "Stopped by the user."})
 
-    async def _work(self, warning=""):
-        """warning: goes behind the wish, and is no part of it"""
-        job, last, again, garbled, nudged = Job(self.messages[-1]["content"], self.box.parts, self.box.livelier(self.messages[-1]["content"]), self.box.whole), None, 0, 0, 0
+    async def _work(self, warning="", job=None):
+        """warning: goes behind the wish, and is no part of it. job: one that is begun already"""
+        job, last, again, garbled, nudged = job or Job(self.messages[-1]["content"], self.box.parts, self.box.livelier(self.messages[-1]["content"]), self.box.whole), None, 0, 0, 0
         self.messages[-1]["content"] += warning
         for _ in range(STEPS):
             await self.shorten()
@@ -821,7 +926,7 @@ class Agent:
                 again = again + 1 if (name, args, text) == last else 0
                 last = (name, args, text)
                 hard = job.ran_now(name, args, text, fine) == HARD
-                if fine and name == "new_area" and not self.followed:
+                if fine and name == "new_area" and not self.followed and not self.waiting:  # what is only shown stands on that page already
                     await self.until_stopped(self.page_opens(job.area))
                 if again and fine:
                     text += "\nThis is the same call with the same answer as before. Do something else, or ask the user."
@@ -859,6 +964,9 @@ class Agent:
                 continue
             if again >= 3:
                 self.screen.trouble("I keep repeating the same step, so I stopped. Try saying it differently.")
+                if await self.shown_all(job):
+                    again, last = 0, None
+                    continue
                 return
             if calls or said:
                 nudged = 0
@@ -879,7 +987,10 @@ class Agent:
                 continue
             if first and not answer["content"]:
                 self.screen.note("(It ended without an answer.)")
+            if await self.shown_all(job):
+                continue
             return
+        self.paused = True  # a yes now means: go on
         self.screen.answer(f"That took {STEPS} steps. Shall I go on?")
 
 
@@ -922,7 +1033,11 @@ async def talk(model, screen=None, kind=None):
                 screen.note("Ready.")
                 while True:
                     wish = await screen.next()
+                    if wish in ("/new", "/resume", "/forget") and agent.waiting:  # the next talk knows nothing of it
+                        await agent.dropped()
                     if wish == "/quit":
+                        if agent.waiting:
+                            screen.note(f"Preview {agent.waiting} was only shown: nothing of it was made.")
                         return
                     if wish == "/new":
                         agent.new()

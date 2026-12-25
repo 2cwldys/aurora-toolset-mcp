@@ -388,6 +388,9 @@ class Watched(agent.Agent):
         self.typist.write(asked=question)
         return question == agent.SHALL_I and self.typist.yes
 
+    async def answered(self, question):
+        return "yes" if await self.confirm(question[:len(agent.SHALL_I)]) else "no"
+
 
 class Typist(agent.Terminal):
     """Types the next wish when the last one is done, and looks into the module in between. until: when the whole run ends, whatever is left then counts as not done.
