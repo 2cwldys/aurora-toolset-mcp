@@ -398,6 +398,21 @@ class Places(World):
         self.assertIn("no free seat for Man", said)
         self.assertNotEqual(str(self.people()[0][1].get("AU_DO", "")), "sit")
 
+    def test_a_queen_stays_beside_her_king(self):
+        """The only throne is his, and the next free seat was a bench at the wall, 12 m away"""
+        court = ("the king", "noble", 1, "King"), ("the queen", "noble", 1, "Queen")
+        plan, area, _ = self.planned("one large chamber, empty")
+        plan.fitted_out(area, "a throne", "")
+        plan.fitted_out(area, "three benches", "")
+        said = self.settle(plan, area, *court)
+        (king, his), (queen, hers) = self.people()
+        self.assertEqual((str(his["AU_DO"]), str(hers["AU_DO"])), ("sit", "talk"), said)
+        self.assertLess(math.dist(spot_of(king), spot_of(queen)), 3, said)
+        self.assertIn("NOT as said: no seat is free beside the throne for Queen", said)
+        plan, area, _, _ = self.hall("a royal dining hall with two thrones")
+        self.assertNotIn("NOT as said", self.settle(plan, area, *court))
+        self.assertEqual([str(values["AU_DO"]) for _, values in self.people()], ["sit", "sit"])
+
     def test_no_place_for_one_too_many_on_a_bench(self):
         plan, area, _ = self.planned("one large chamber, empty")
         plan.fitted_out(area, "one bench", "")
@@ -447,6 +462,23 @@ class Places(World):
         self.assertLess(math.dist(bride, groom), 4, said)
         self.assertLess(max(math.dist(spot, (altar.x, altar.y)) for spot in (priest, bride, groom, *maids)), 7, said)
         self.assertEqual([doing.trade_of(who) for who in ("a bride", "two bridesmaids", "the groomsmen", "wedding guests", "a stable groom's horse")], ["couple", "witness", "witness", "guest", ""])
+
+    def test_who_is_between_two_things_stands_there(self):
+        """The maid of the guide's first example swept along the wall, and nobody was told that she wasn't between the table and the fireplace"""
+        apart = lambda layout, spot, *roles: [min(company.Company.gap_to(thing, *spot) for thing in layout.things if thing.role in company.SAME.get(role, (role,))) for role in roles]
+        for sentence, first, second in (("a maid who sweeps between the table and the fireplace", "table", "fireplace"), ("a dog that sleeps between the fireplace and the table", "fireplace", "table"),
+                                        ("a guard who stands between the throne and the table", "throne", "table")):
+            with self.subTest(sentence):
+                plan, area, layout, _ = self.hall()
+                said = self.settle(plan, area, (sentence, "commoner", 1, "Somebody"))
+                self.assertIn(f"between the {first} and the {second}", said)
+                self.assertNotIn("NOT as said", said)
+                one, two = apart(layout, spot_of(self.people()[0][0]), first, second)
+                self.assertLess(abs(one - two), 2, (one, two))
+                self.well(layout)
+        said = self.settle(plan, area, ("a maid who sweeps between the table and the altar", "commoner", 1, "Maid"))
+        self.assertIn("NOT as said: no altar is there for Maid", said)
+        self.assertLess(apart(layout, spot_of(self.people()[-1][0]), "table")[0], 2)
 
     def test_a_patrol_walks_waypoints_of_its_own(self):
         plan, area, layout, _ = self.hall()

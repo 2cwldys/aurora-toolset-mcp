@@ -36,7 +36,8 @@ class Kept(ModuleCheck):
         self.kept = dict(files)
 
     def files(self):
-        return self.kept
+        """As they are now. What is written later isn't in it, as with the file of a real module: whoever compares before and after can count on that"""
+        return dict(self.kept)
 
 
 class Still:

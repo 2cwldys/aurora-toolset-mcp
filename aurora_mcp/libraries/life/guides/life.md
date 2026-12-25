@@ -14,7 +14,7 @@ They keep a natural distance, unless you say "crowded together". The answer name
 
 ## What can be said
 - **Do:** sit, stand guard, patrol, dance, talk, drink, work, sweep, pray, worship, read, play music, beg, cheer, laugh, sway (whoever is drunk), rest on the floor, sleep, stand.
-- **Where:** "on the throne", "at the head of the table", "at the bar", "at the door", "in the corner", "around the campfire", "next to the well", or the name of anything that stands there.
+- **Where:** "on the throne", "at the head of the table", "at the bar", "at the door", "in the corner", "around the campfire", "next to the well", "between the table and the fireplace", or the name of anything that stands there.
 - **Walk:** "patrols the hall", "walks from the gate to the well and the inn". It makes waypoints WP_TAG_01, WP_TAG_02 ... Move them in the toolset to change the way. All stations are in one area.
 - **Day and night:** "stands at the forge by day, at night sleeps in the inn". The inn may be another area, if its name says so. Both must be linked, for they walk there.
 - **Say:** "*laughs*", "*bows*" between stars are shown and done. People of a group talk with each other in turn, with lines that fit their trade.

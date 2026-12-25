@@ -68,7 +68,7 @@ class Target(NamedTuple):
     wide: float = 0.6
     deep: float = 0.6
     name: str = ""
-    kind: str = "thing"  # or "door", "wall", "corner", "middle", "end", "somebody"
+    kind: str = "thing"  # or "door", "wall", "corner", "middle", "end", "somebody", "between"
     thing: object = None
 
 
@@ -247,6 +247,22 @@ class Company:
             return sorted(found, key=lambda one: math.dist(one[:2], his))
         return found
 
+    def between(self, stations, title, titles):
+        """Halfway from one thing to another: "sweeps between the table and the fireplace" -> [Target]. Only one of them is there: that one. None: []"""
+        ends = []
+        for words in stations:
+            if found := self.named_target(words, titles):
+                ends.append(min(found, key=lambda one: math.dist(one[:2], ends[-1][:2])) if ends else found[0])
+            else:
+                self.note(f"no {words} is there for {title}: another place was taken")
+        if len(ends) < 2:
+            return ends
+        x, y = (sum(end[i] for end in ends) / len(ends) for i in (0, 1))
+        if len(ends) == 2:  # as far from the edge of the one as from that of the other
+            a, b = ends
+            x, y = min(((a.x + (b.x - a.x) * n / 40, a.y + (b.y - a.y) * n / 40) for n in range(41)), key=lambda spot: abs(self.gap_to_target(a, *spot) - self.gap_to_target(b, *spot)))
+        return [Target(x, y, (toward(x, y, *ends[0][:2]) + 180) % 360, name=f"between {', '.join(end.name for end in ends[:-1])} and {ends[-1].name}", kind="between")]
+
     def near_floor(self, x, y, far=8):
         col, row = self.room.cell(x, y)
         return any((col + a, row + b) in self.room.high for a in range(-far, far + 1, 2) for b in range(-far, far + 1, 2))
@@ -322,6 +338,9 @@ class Company:
     def at_target(self, one, goal, how, n):
         """-> (x, y, turn) at something that was named or that suits the trade, or None"""
         gap, group = CLOSE if one.huddle else TALK if one.talks else 1.6, one.title if one.huddle or one.talks else None
+        if goal.kind == "between":
+            spot = self.near(goal.x, goal.y, 5, gap, group=group)
+            return spot and (*spot, (goal.turn + 180) % 360)
         if goal.kind == "door" or one.trade == "guard" and goal.turn is not None and how not in ("behind", "before", "in front of"):
             return self.flanking(goal, n, gap)
         if goal.kind == "wall":
@@ -418,7 +437,10 @@ class Company:
     def place_one(self, one, n, titles):
         act, title = one.act or doing.Act(""), one.title or one.trade or "somebody"
         goals, goal = [], None
-        if act.what or act.to and act.do in ("guard", "sit", "stand", ""):
+        if act.stations and act.do != "patrol":
+            goals = self.between(act.stations, title, titles)
+            goal = goals[0] if goals else None
+        elif act.what or act.to and act.do in ("guard", "sit", "stand", ""):
             goals = self.named_target(act.what or act.to, titles)
             if not goals and act.what:
                 self.note(f"no {act.what} is there for {title}: another place was taken")
@@ -432,7 +454,13 @@ class Company:
         if act.do == "sit":
             if goal and one.many > 1 and goal.kind == "thing" and goal.thing is not None and goal.thing.role in ("table", "round table"):  # "around the tables"
                 goal = next((other for other in goals if self.seat_for(one, other) and math.dist(self.seat_for(one, other)[:2], other[:2]) < max(other.wide, other.deep) / 2 + 1.2), goal)
-            if seat := self.seat_for(one, goal):
+            seat = self.seat_for(one, goal)
+            if seat and self.rulers and one.trade == "consort" and not goal and math.dist((seat.x, seat.y), self.rulers[0][:2]) > 4:  # a queen sat on a bench at the wall, 12 m away from her king
+                self.note(f"no seat is free beside the throne for {title}: stands there instead. furnish(area, 'a second throne') brings one")
+                x, y, turn = self.rulers[0]
+                act, goal = act._replace(how="next to"), Target(x, y, (turn + 180) % 360, 1.2, 1.2, "the throne", "somebody")
+                goals = [goal]
+            elif seat:
                 self.used.append(seat)
                 self.mates.setdefault(one.title, []).append(seat)
                 spot = self.beside(seat)
@@ -442,7 +470,7 @@ class Company:
                 if one.trade in ("ruler", "consort"):
                     self.rulers.append((seat.x, seat.y, seat.turn))
                 return Place(*spot, seat.turn, seat, f"{'on' if name in ('throne', 'bench', 'couch', 'stool', 'pew') else 'at' if name == 'table' else 'on'} the {name}")
-            if self.inside or act != doing.usual(one.trade):  # villagers in the snow stand, and nobody said that they sit
+            elif self.inside or act != doing.usual(one.trade):  # villagers in the snow stand, and nobody said that they sit
                 self.note(f"no free seat for {title}: {'they stand' if one.many > 1 else 'stands'} instead. furnish(area, 'chairs') brings some")
         if act.do == "patrol":
             route = self.route(act, titles)
@@ -456,7 +484,9 @@ class Company:
             foot = self.side(bed._replace(turn=bed.thing.turn), "front", -bed.deep / 2 + 0.7)  # they fall on their back, the head to the pillow at its back
             return Place(*spot, toward(*spot, bed.x, bed.y), at=f"in {bed.name}", bed=(round(foot[0], 2), round(foot[1], 2), (bed.thing.turn + 180) % 360, up))
         found, at = None, ""
-        if goal and goal.kind == "water":
+        if goal and goal.kind == "between":
+            found, at = self.at_target(one, goal, "", n), goal.name
+        elif goal and goal.kind == "water":
             spot = next((spot for other in goals if (spot := self.near(other.x, other.y, 5, CLOSE))), None)
             found, at = spot and (*spot, toward(*spot, *min(self.shore, key=lambda one: math.dist(one, spot)))), goal.name
         elif goal and goal.kind == "door" and one.trade != "guard" and act.do != "guard" and one.many == 1 and act.how in ("by", "near", "at", "beside", "next to", ""):
@@ -487,7 +517,7 @@ class Company:
         if not found:
             self.note(f"no room was left for {title}")
             return None
-        return self.settled(one, Place(*found, at=(f"{act.how or 'at'} {at}" if goal and at else at) or "in the open"))
+        return self.settled(one, Place(*found, at=(f"{act.how or 'at'} {at}" if goal and goal.kind != "between" and at else at) or "in the open"))
 
     def on_guard(self, one, n):
         """The first two at the way in, two beside the throne, two at each other door, and the others along the walls"""

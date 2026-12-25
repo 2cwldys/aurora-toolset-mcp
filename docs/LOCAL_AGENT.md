@@ -103,7 +103,7 @@ with every model. In one try the 4B opened a module, raised a hill, led a road u
 normal pace. The model thinks as long as before; only the toolset gets quicker.
 
 **Mobile mode:** say "I'm on my phone" or "mobile mode", and "I'm back" later. The program hears that, too. After each change the window says where the picture of it is, in `workspace\phone`.
-It sends nothing anywhere. More in [Using it](USING.md#mobile-mode).
+It sends nothing anywhere. Did you set tags on the page for the phone? Press "Copy for the chat" there and paste the line here: the program reads it, and the model hears what each tag stands on. More in [Using it](USING.md#mobile-mode).
 
 **It saves often:** after each job, and by itself every two minutes between steps.
 

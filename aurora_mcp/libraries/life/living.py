@@ -75,11 +75,10 @@ def unseen_seat(tag, seat, z, haks):
 # ---- which room ---------------------------------------------------------------------------------------
 def roles_for(part, act):
     """The furniture that this one needs, the best first"""
-    if act and act.what:
-        for words in filter(None, (act.what, act.what.partition(" ")[2])):  # the main throne is a throne, as in company.without_its_first_word
-            if found := company.SAME.get(re.sub(r"(?<=[^s])s$", "", words)) or next(((role,) for role, known in furniture.CALLED.items() if re.fullmatch(known, words)), ()):
-                return found
-        return ()
+    if act and (act.what or act.stations):
+        named = lambda words: company.SAME.get(re.sub(r"(?<=[^s])s$", "", words)) or next(((role,) for role, known in furniture.CALLED.items() if re.fullmatch(known, words)), ())
+        alike = lambda said: named(said) or named(said.partition(" ")[2])  # the main throne is a throne, as in company.without_its_first_word
+        return tuple(role for said in ((act.what,) if act.what else act.stations) for role in alike(said))
     do = act.do if act else ""
     if do == "sleep":
         return company.NIGHTLY["sleep"]
@@ -132,7 +131,7 @@ def where(plan, area, ground, parts, acts, things, gate=None, known=()):
     out = []
     for part, act in zip(parts, acts):  # outside: around what was named, or what they need
         spots = [spot for words in (*(act.stations if act else ()), act.what if act else "", act.to if act else "") if words for name, *spot in named if whereto.fits(words, name)]
-        roles = [role for words in (act.stations if act else ()) for role in company.SAME.get(words, ())] + list(roles_for(part, act))
+        roles = dict.fromkeys(roles_for(part, act))
         spots += [(thing.x, thing.y) for role in roles for thing in things if thing.role == role][:3]
         if gate is not None and not spots and any(re.fullmatch(company.DOOR, words) and "door" not in words for words in (*(act.stations if act else ()), act.what if act else "")):
             spots = [gate[:2]]

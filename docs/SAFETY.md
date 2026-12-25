@@ -31,7 +31,8 @@
 - **The preview page is only for you.** Only programs on this computer can reach it, and only with its address, which has a long secret in it, new each time. Another web page can
   neither read it nor press its button. It loads nothing from the internet and can't change your module: "Make it" and your tags only tell the agent. It ends with the agent, and
   old previews are deleted after two weeks.
-- **In mobile mode only pictures leave your PC,** and only through your own Claude account: Claude sends them to you and puts them on a private page. This program itself sends nothing anywhere.
+- **In mobile mode only pictures leave your PC,** with the names of what they show, and only through your own Claude account: Claude sends them to you and puts them on a private page. This program itself sends nothing anywhere.
+  The tags that you set on that page stay in its store there, which only you can read and write. Without that store they go nowhere until you copy them.
 - **It goes online for three things only, and only after your yes:** free sounds, what is known about a fault of the toolset, and a question about building that nothing here answers. See below. The optional texture upscaler is downloaded once, by its own setup, after you agree;
   its files are checked, and it works without the internet from then on.
 
