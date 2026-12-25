@@ -758,12 +758,10 @@ Its clicks and keys go to the toolset only, not through your real mouse. More in
 
 ### Want to add something?
 
-| Your idea | Where it goes |
-|---|---|
-| 📚&nbsp;**It&nbsp;fits&nbsp;one&nbsp;theme,&nbsp;world&nbsp;or&nbsp;project** | **A library.** Most pull requests belong here |
-| ⚙️&nbsp;**Every&nbsp;library&nbsp;gets&nbsp;better&nbsp;by&nbsp;it** | **The engine** |
+- 📚 **It fits one theme, world or project?** Make it a library. Most pull requests belong here.
+- ⚙️ **Every library gets better by it?** Then it belongs in the engine.
 
-A ship with its crew is a library. A quicker way to place anything is the engine.
+*A ship with its crew is a library. A quicker way to place anything is the engine.*
 
 [How to add a library](docs/DEVELOPING.md#engine-and-libraries). <sub>The code is being sorted into the two step by step.</sub>
 
