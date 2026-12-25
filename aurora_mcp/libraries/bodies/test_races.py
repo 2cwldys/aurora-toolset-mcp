@@ -190,6 +190,7 @@ class Making(unittest.TestCase):
         _, files = races.ready("lizard", self.tables.__getitem__, lambda file: None)
         files["pmh0_head200.dds"] = b"a human king"
         shelf = SimpleNamespace(files=files, contents={}, table=self.tables.__getitem__, get=files.get, has=files.__contains__)
+        self.enterContext(mock.patch.object(modelbox, "dyed", lambda light, numbers, colors: light.convert("RGB")))  # the charts of colors are the game's
         number = growths.made_head(shelf, {"crown": growths.Wish()}, "pmh9", 1, {"skin": 3, "hair": 5, "tattoo1": 7, "tattoo2": 9})
         self.assertEqual((number, files["pmh0_head200.dds"]), (201, b"a human king"))
         self.assertEqual(files["pmh0_head201.dds"], files["pmh9_head201.dds"])
