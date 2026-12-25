@@ -2754,6 +2754,11 @@ class Tests(WithToolset):
             self.assertNotRegex(" ".join(one.wears).lower(), "without|helm|cloak|shield")
         self.assertEqual((who("an archer without a bow").wears, who("an archer without an axe").wears), (["leather armor"], ["leather armor", "longbow", "Arrow"]))  # nor what such a one has without being told
 
+    def test_a_name_stays_in_one_piece(self):
+        who = self.society()
+        for name in ("Fire and Ice", "Blade without Mercy", "Doom, the Last One"):
+            self.assertEqual(who(f'a knight with a dagger called "{name}" and a red cloak').wears[-2:], ["red cloak", f"{name}: dagger"], name)
+
     def test_who_has_no_trade_is_called_what_was_said(self):
         who = self.society()
         for sentence, title, many in (("a bride in a white dress", "Bride", 1), ("a groom", "Groom", 1), ("six wedding guests", "Wedding Guest", 6), ("a ghost", "Ghost", 1), ("the spirit of a drowned sailor", "Ghost Sailor", 1), ("a ghostly woman", "Ghost Woman", 1),

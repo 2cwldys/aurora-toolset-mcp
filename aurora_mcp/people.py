@@ -272,9 +272,11 @@ def name_in(text, is_thing, haks=()):
 
 
 def cut(text):
-    """[(what joins it to the one before, piece)]"""
-    parts = CUT.split(text)
-    return [("", parts[0].strip()), *(((a or b or "").strip(), piece.strip()) for a, b, piece in zip(parts[1::3], parts[2::3], parts[3::3]))]
+    """[(what joins it to the one before, piece)]. The name of a thing stays whole: an axe «Fire and Ice»"""
+    names = iter(re.findall(r"«[^»]*»", text))
+    whole = lambda piece: re.sub("«»", lambda _: next(names), (piece or "").strip())
+    parts = CUT.split(re.sub(r"«[^»]*»", "«»", text))
+    return [("", whole(parts[0])), *((whole(a or b), whole(piece)) for a, b, piece in zip(parts[1::3], parts[2::3], parts[3::3]))]
 
 
 class Reader:
