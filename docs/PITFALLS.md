@@ -87,6 +87,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"Cut off the top of everything" takes something off each piece** (`libraries/sculpting/chisel.py`): each was cut at its own top. It is one cut through all; `test_one_cut_goes_through_all_pieces`.
 - **A model of the game turns inside out, or "it doesn't reach body", as soon as it is changed** (`libraries/sculpting/chisel.py`): the game's models are open where nobody looks, so Blender can't tell their outside and cuts nothing out of them. Their faces keep their sides, and what is cut is closed first. Look at a picture of a changed thing of the game after each new verb.
 - **Spikes on top of a throne float above its seat** (`libraries/sculpting/chisel.py`): the middle of its box is not where its top is. What is put on top goes to the highest spot.
+- **A chest has two bodies in one another and a lattice of 2 m** (`libraries/sculpting/studio.py`): a small model had the same wish as days before, built a body, and it came on top of the old sculpture. Steps
+  that build a body which is there begin anew, `test_it_begins_with_the_nearest_thing_of_the_game`.
 - **"Black Iron Chest" goes on with the chest of last week** (`libraries/sculpting/studio.py`): the same name goes on by design, and nobody was told. The answer says so first, with how to start anew.
 - **The 9B sculpts, says "looks good", asks for the name of the module, and nothing stands anywhere** (`studio.py`): the answer said `area=...` and no more. `onward` names the very next calls, and that
   the user isn't asked. The name of the thing in `begin` counts as its name, `test_it_begins_with_the_nearest_thing_of_the_game`.

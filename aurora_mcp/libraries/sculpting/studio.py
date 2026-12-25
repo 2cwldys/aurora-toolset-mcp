@@ -64,6 +64,7 @@ def all_kept():
     return [json.loads(path.read_text("utf-8"))["title"] for path in some]
 
 
+PIECES = "lid", "door", "roof", "wheel", "handle", "head", "blade", "chimney"  # what a step may speak of although it isn't there
 NOTHING = "nothing", "new", "anew", "empty", "none"
 
 
@@ -516,6 +517,12 @@ def looked_up(title):
     return "\n".join([*(f"- {modelbook.told(like, haks)}" for like in likes), f"Begin with one: sculpt({title!r}, begin=\"{likes[0].code}\", steps=[what shall be different])."]), modelbook.page(likes, haks)
 
 
+def again(lines, before):
+    """Whether steps build the body that is there already. Somebody has the same wish on another day, and two bodies in one another are wanted by nobody"""
+    body = r"^add .*\b(?:called|named) (?:the )?body\b"
+    return any(re.search(body, line, re.I) for line in lines[:1]) and any(re.search(body, line, re.I) for line in before) and lines[0] != before[-1]
+
+
 def onward(title):
     """The very next calls. A small model said "looks good" here and asked the user for the name of the module, and nothing stood anywhere"""
     first = "" if bench.open_now() else "No module is open: if the user named none, open_module(\"my_module\", create=true) makes one. "
@@ -538,6 +545,9 @@ def sculpted(name, lines, begin="", look_at=""):
     if not begin and not draft:
         begin, lines, more = begun_with(title, lines)
         said += more
+    elif draft and not begin and draft["steps"] and again(lines, draft["steps"]):
+        said.append(f"Begun anew: a {title} of before had a body, too, and these steps build one. To go on with a sculpture give only the new steps.")
+        begin = "nothing"
     elif draft and draft["steps"] and not begin:
         said.append(f"This goes on with the {title} of before ({len(draft['steps'])} steps). begin=\"nothing\" or another name starts anew.")
     if begin:
@@ -597,6 +607,8 @@ def sculpted(name, lines, begin="", look_at=""):
     if lines and lines[:good] and len(before) >= good and before[-good:] == lines[:good]:
         said.append("That is the same step as before. If the picture is still not right, say it another way, or take it back with \"undo\".")
     said += [f"In {lines[n]!r} I did not use: {', '.join(unused)}." for n, unused in work.unused]
+    if missing := list(dict.fromkeys(word for _, unused in work.unused for word in unused if word in PIECES and word not in {p["name"] for p in work.found["pieces"]})):  # "on top of the lid" of a box without one
+        said.append(f"LOOK: It has no {' and no '.join(missing)}. \"add a {missing[0]} on top of the body\" gives it one, and begin=\"?\" shows what the game has with one.")
     said += [f"LOOK: {line}" for line in work.faults()]
     if odd := compared(title, work.found["pieces"]):
         said.append(f"LOOK: {odd}")

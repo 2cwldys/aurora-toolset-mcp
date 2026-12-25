@@ -240,6 +240,9 @@ class Sculptures(base.WithToolset):
             self.assertIn("For its proportions, of the game: Chest (plain_chest)", said)
             self.assertIn("LOOK: Its longest side is 3.00 m, and that of a chest in the game 0.9 to 1.4 m. If that isn't meant", said)
             self.assertNotIn("longest side", studio.sculpted("Small Chest", ["add a box called body, 1.6 x 1 x 1 m, oak"])[0])
+            self.assertIn("LOOK: It has no lid. \"add a lid on top of the body\"", studio.sculpted("Pine Chest", ["add a box called body, 1 x 1 x 1 m, oak", "add an x lattice on top of the lid, steel"])[0])
+            self.assertIn("Begun anew: a Oak Chest of before", studio.sculpted("Oak Chest", ["add a box called body, 1.2 x 1 x 1 m, oak"])[0].replace("an Oak", "a Oak"))
+            self.assertEqual(len(studio.kept("Oak Chest")["steps"]), 1)  # and no body in the body
             self.assertIn("This goes on with the Oak Chest of before (1 steps)", studio.sculpted("Oak Chest", "paint the body red")[0])
         self.assertEqual(steps.understood("cut off the head", ["torso", "head"])[0], {"do": "remove", "piece": "head"})
         with self.assertRaisesRegex(ValueError, "from which side"):
