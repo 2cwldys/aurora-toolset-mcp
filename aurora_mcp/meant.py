@@ -5,6 +5,7 @@ import re
 import unicodedata
 
 import furniture
+import shelf
 import tilebook
 
 # What the palette has under another name, or not first
@@ -134,11 +135,10 @@ class Sorting:
         return hits[0] if len(places(hits)) == 1 else None
 
     def is_somebody(self, what):
-        import people  # it uses this file's neighbors, and they use jobs
-        if not what or not people.is_somebody(what, self.rows("item"), self.rows("creature"), self.files, self.haks):
+        if not what or not shelf.FOLK or not (folk := shelf.folk()).is_somebody(what, self.rows("item"), self.rows("creature"), self.files, self.haks):
             return False
         last = words(what).split()[-1]  # "King Aldric" is somebody, but not "Guard Tower"
-        return bool(re.search(rf"(?:{people.beings(self.haks)})$", words(what), re.I)) or not (role_of(last) or tilebook.find(self.land.set, last) or self.best(self.rows("placeable"), [last], lambda row: row["path"]))
+        return bool(re.search(rf"(?:{folk.beings(self.haks)})$", words(what), re.I)) or not (role_of(last) or tilebook.find(self.land.set, last) or self.best(self.rows("placeable"), [last], lambda row: row["path"]))
 
     def is_building(self, what, sure):
         """sure: the call says so"""

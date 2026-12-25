@@ -5,7 +5,8 @@ For people and agents who continue this project. Read [How it works](HOW_IT_WORK
 
 ## Rules from the owner
 - Never take over their mouse, keyboard or focus, and no flickering or stray windows.
-- Try things only on the throwaway module `aurora_demo`.
+- Try things only on the throwaway module `aurora_demo`, or on ones that begin with `zz_`. Set `AURORA_TRIAL=zz_ aurora_demo` for every trial run: the server then
+  can't change anything else in the folders of the game, whichever tool or library wants it. `local_agent/trials.py` does that by itself.
 - Ask before touching a running game, and before running `connect.cmd`.
 - Never remove existing things unless asked.
 - Don't start the toolset in a way that outlives the server. It closes with Claude on purpose.
@@ -43,7 +44,7 @@ runtime\python.exe aurora_mcp\shelf.py check lanterns    says in plain words wha
 [What a library may use of the engine](ENGINE.md) lists everything that the server lends to it and all hooks where it can hang itself up. `libraries/nwnx` is a whole library to look at. Claude and
 local agents get its tools at once: they open when somebody says one of the library's words. A library with a fault is left out, and `guide("start")` says why.
 
-The older libraries still lie among the files of the engine and move out one after another. Bring only what you may pass on: no files of the game, and nothing of others without a license that allows it.
+No library lies among the files of the engine any more, and `test_layers.py` keeps it that way. Bring only what you may pass on: no files of the game, and nothing of others without a license that allows it.
 
 ## Patch notes
 **One note for each thing that is made.** Each has its number in `patchnotes`, links to the one before, and names the commits that made it. Together they are the whole history, also in the wiki.

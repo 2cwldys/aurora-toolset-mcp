@@ -35,6 +35,8 @@ import skeletons
 from nwn import environ
 
 import allowed
+if os.environ.get(allowed.TRIAL):
+    allowed.trial_only(os.environ[allowed.TRIAL])  # before anything else can write
 import brief
 import browser
 import colors
@@ -42,8 +44,8 @@ import compiler
 import changes
 import content
 import copies
+import creatures
 import dialogs
-import doing
 import gameplay
 import hakbox
 import handover
@@ -54,7 +56,6 @@ import furniture
 import gamesounds
 import inbox
 import ingame
-import living
 import meant
 import modelbox
 import naming
@@ -63,7 +64,6 @@ import online
 import owntext
 import palette
 import parcel
-import people
 import phone as phones
 import pitfalls
 import plans
@@ -80,10 +80,12 @@ import seen
 import settings
 import skills
 import store as storage
+import terrain
 import tilebook
 import toolroom
 import tilesense
 import tryout
+import viewpoint
 import walk
 import wardrobe
 import whereto
@@ -99,7 +101,7 @@ tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 shelf.load()  # the libraries, before anything that lists what there is
-Topic = Literal[("start", "windows", "terrain", "areas", "caves", "transitions", "objects", "monsters", "creatures", "life", "encounters", "loot", "items", "module",
+Topic = Literal[("start", "windows", "terrain", "areas", "caves", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module",
                  "conversations", "custom_content", "haks", "models", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
 GUIDES = get_args(Topic)
 for library in shelf.SHELF.values():
@@ -886,7 +888,7 @@ def sounds_of(values, kind):
 def sounding(kind, name, wanted, hak="my_things"):
     """Gives a creature or a placeable of the module other sounds, also its copies -> [what to say]"""
     file, own = f"{name.lower()}.{ENDINGS[kind]}", own_files()
-    before = people.load_gff(own[file])[0]
+    before = load_gff(own[file])[0]
     files, fields, told = gamesounds.given_to(kind, name.lower(), before, wanted, functools.cache(functools.partial(table_for, hak)), tuple(module_haks()))
     said = brought_in(hak, files, {file: gamesounds.with_fields(own[file], fields)})
     return [told, said, *jobs().renew({name.lower(): before}, kind)]
@@ -972,7 +974,7 @@ def link_areas(area: str, tag: str, to_area: str, to_tag: str):
     arrive beside a trigger, not in it. Both must be placed, saved, and have unique tags."""
     work = jobs()
     work.link(area, tag, to_area, to_tag)
-    return shown("\n".join(["Linked and saved.", *living.unbarred(work, area, to_area), verify_transitions()]))
+    return shown("\n".join(["Linked and saved.", *(life.unbarred(work, area, to_area) if (life := shelf.life()) else ()), verify_transitions()]))
 
 
 # ---- seeing -----------------------------------------------------------
@@ -2030,7 +2032,6 @@ def follow_up(path):
 
 
 hakbox.after.append(follow_up)
-hakbox.after.append(lambda path: (people.class_names.cache_clear(), people.beings.cache_clear()))  # a hak may have brought a class
 hakbox.after.append(lambda path: walk.forget())  # or a new thing, whose size and place in the table nobody has read yet
 
 
@@ -2308,7 +2309,7 @@ def new_look(values, what=""):
 
 def carried_on(made, before):
     """Those who carry, sell or keep a weapon that was changed get the new one -> [what to say]. before: the files of the module as they were"""
-    old = {one.code: people.load_gff(before[f"{one.code}.uti"])[0] for one in made if not one.fresh and f"{one.code}.uti" in before}
+    old = {one.code: load_gff(before[f"{one.code}.uti"])[0] for one in made if not one.fresh and f"{one.code}.uti" in before}
     return jobs().renew(old, "item") if old else []
 
 
@@ -2329,7 +2330,7 @@ def made_for(hak, own=None, tables=None, without=None, trying=False, parts=None,
 
     def find(name):
         with contextlib.suppress(ValueError):
-            return also.get(name) or people.found_file(name, haks)[0]
+            return also.get(name) or terrain.found_file(name, haks)[0]
 
     def code(title, taken=()):
         return naming.named(title, title, False, {name[:-4]: ("", "") for name in {*own, *taken} if name.endswith((".uti", ".utc", ".utp"))}, modelbox.taken(hak, haks) | {*taken, *also})[0]
@@ -2394,24 +2395,24 @@ def armed(wears, hak="my_things", later=None, more=None):
 
 def are_people(own, haks):
     """-> what says whether words are about somebody, and not about a thing"""
-    items, creatures = item_rows(), palette.rows("creature", own, haks)
-    return lambda words: people.is_somebody(words, items, creatures, own, haks)
+    items, beings = item_rows(), palette.rows("creature", own, haks)
+    return lambda words: bool(shelf.FOLK) and shelf.folk().is_somebody(words, items, beings, own, haks)
 
 
 def lines_about(who):
     """-> (a sentence for each person, with a mark in place of what somebody says in it, what these marks stand for)"""
     heard = []
-    return people.lines_of("\n".join(dialogs.spoken(line, heard) for line in str(who).split("\n"))), heard
+    return shelf.folk().lines_of("\n".join(dialogs.spoken(line, heard) for line in str(who).split("\n"))), heard
 
 
 def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
-    """Who is meant by each line -> ([people.Person], {code: fields of the creatures of the module and of those to come}). heard: see lines_about. talks: a dict that gets the
+    """Who is meant by each line -> ([shelf.Person], {code: fields of the creatures of the module and of those to come}). heard: see lines_about. talks: a dict that gets the
     files of the conversations for what they say. whole: the lines as they were said, before libraries took their words out, for the same line means the same one again"""
-    items, creatures, there, crowd, talks = item_rows(), palette.rows("creature", own, haks), people.of_module(own), [], {} if talks is None else talks
+    items, beings, there, crowd, talks = item_rows(), palette.rows("creature", own, haks), creatures.of_module(own), [], {} if talks is None else talks
     has = [str(fields.get("Conversation", "")).lower() for fields in there.values()]
     for n, line in enumerate(lines):
         line, says = dialogs.taken(line, heard)
-        one = people.understood(line, items, creatures, own, haks, name if len(lines) == 1 else "", there, dialogs.taken(whole[n], heard)[0] if whole else None)
+        one = shelf.folk().understood(line, items, beings, own, haks, name if len(lines) == 1 else "", there, dialogs.taken(whole[n], heard)[0] if whole else None)
         if not one.base and not one.ready and f"{one.code}.utc" not in own:
             raise ToolError(f"Two lines are about {one.title!r}. Put all that is about one person into one line. Nothing was made.")
         if says:
@@ -2423,35 +2424,17 @@ def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
             one = one._replace(told=[*one.told, f"spoken to, in the conversation {talk}, it says {' Then: '.join(map(repr, says))}"])
         crowd.append(one)
         if one.base:  # somebody else in this call shall not get the same file name
-            there[one.code] = {"FirstName": people.text(one.title), "Comment": one.values["Comment"]}
+            there[one.code] = {"FirstName": creatures.text(one.title), "Comment": one.values["Comment"]}
     return crowd, there
 
 
 def who_lives(lines, name, area, own, together=None):
-    """What people shall do: -> (the sentences without it, for make_person, {number of a sentence: living.Wish}, [(area, living.Wish) of those who are there already], the area
+    """What people shall do: -> (the sentences without it, for make_person, {number of a sentence: shelf.Wish}, [(area, shelf.Wish) of those who are there already], the area
     where the others live if none is said). The sentence about somebody who is there, and only about what they do, is no longer among the first"""
     home = (jobs().area(area) if area else session.front_area()) if session and own else ""
-    if f"{home}.git" not in own:
+    if f"{home}.git" not in own or not (life := shelf.life()):
         return lines, {}, [], ""
-    split, out, lives, known = whereto.apart(lines, together), [], {}, []
-    if name and len(lines) == 1 < len(split) and ":" not in split[0]:
-        split[0] = f"{name}: {split[0]}"
-    for line in split:
-        if living.for_players(line):
-            known.append((home, living.Wish(line, title=living.PLAYERS)))
-            continue
-        said = f"{name} {line}" if name and len(split) == 1 else line
-        if there := next(((its, wish[0]) for its in [home, *(() if area else (one for one in jobs().drv.areas() if one != home))] if (wish := living.there_already(own, its, [said]))), None):
-            known.append(there)
-            continue
-        rest, does = doing.understood(line, living.known_in(own, home))
-        usual = doing.usual(doing.trade_of(rest) or doing.trade_of(name))
-        if does.day and (does.day.do or usual) or does.night or does.also or does.says:
-            lives[len(out)], line = living.Wish(line), rest
-        elif usual:  # what they do was not said. If no place is said either, they get the one that belongs to them
-            lives[len(out)] = living.Wish(line, title=living.USUAL)
-        out.append(line)
-    return out, lives, known, home
+    return *life.heard(lines, name, own, home, [] if area else [one for one in jobs().drv.areas() if one != home], together), home
 
 
 def settled(work, crowd, wheres, lives, known, home):
@@ -2464,7 +2447,7 @@ def settled(work, crowd, wheres, lives, known, home):
         exact, new = where and (where.x is not None or where.next_to and isinstance(where.next_to, str)), bool(one.base) or one.named
         if where == () or wish.title and (not where or not new or where.x is not None or where.next_to):  # it isn't there, or it is only about a place or the looks: put does that
             continue
-        those = {its: [k for k, entry in enumerate(people.load_gff(own[f"{its}.git"])[0].get("Creature List", ())) if str(entry.get("TemplateResRef", "")).lower() == one.code] for its in work.drv.areas()}
+        those = {its: [k for k, entry in enumerate(load_gff(own[f"{its}.git"])[0].get("Creature List", ())) if str(entry.get("TemplateResRef", "")).lower() == one.code] for its in work.drv.areas()}
         its = where.area if where else home if new or those[home] else next((its for its in those if those[its]), home)
         if those[its] and not new:
             wish = wish._replace(entries=tuple(those[its]), many=len(those[its]))
@@ -2472,7 +2455,7 @@ def settled(work, crowd, wheres, lives, known, home):
             wish = wish._replace(code=one.code, many=one.many, spots=tuple(spot[:2] for spot in work.spots_for([(where, one.many, work.room_of("creature", one.code), True)])[0]) if exact else ())
         homes.setdefault(its, []).append(wish._replace(title=one.title))
         done[n] = its
-    text = [line for its, wishes in homes.items() for line in (f"In {its} and saved, nothing more to do:", *living.lived(work, its, wishes))]
+    text = [line for its, wishes in homes.items() for line in (f"In {its} and saved, nothing more to do:", *shelf.life().lived(work, its, wishes))]
     at = {}
     for n, its in done.items():
         if found := [(o["x"], o["y"]) for o in objects_in(own_files()[f"{its}.git"]) if o["resref"].lower() == crowd[n].code]:
@@ -2497,7 +2480,7 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     if not lines:
         raise ToolError("Who shall it be? Say it in a sentence, such as 'an old dwarf smith with a white beard'.")
     if not name and len(lines) == 1:  # "give the guard a scar"
-        names = [str(text) for fields in people.of_module(own).values() for text in plans.names_of(fields)]
+        names = [str(text) for fields in creatures.of_module(own).values() for text in plans.names_of(fields)]
         name, lines = next(((hit[0], [hit[1]]) for giver in shelf.GIVERS if giver.named and (hit := giver.named(lines[0], names))), (name, lines))
     somebody = are_people(own, haks)
     together = None if name else lambda words, before, joint: somebody(words) and somebody(before)
@@ -2551,7 +2534,7 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
             work.notes += work.renew(before)
     work.notes += gifted(crowd, [given[n] for n in first.values()], haks)
     files = own_files()
-    text = [people.told_of(one, people.load_gff(files[f"{one.code}.utc"])[0], files, haks) for one in crowd]
+    text = [shelf.folk().told_of(one, load_gff(files[f"{one.code}.utc"])[0], files, haks) for one in crowd]
     kept, work.notes = work.notes, []
     order = list(first)
     crowd = [crowd[order.index(one)] for one in each]
@@ -2806,7 +2789,7 @@ def seen_people(who, name, hak):
     """-> ([scenes.Piece], [what to say]) of people from sentences"""
     (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
     whole, (lines, given) = lines, gifts_in(lines, haks)
-    crowd, there = crowd_of([doing.understood(line)[0] or line for line in lines], name, own, haks, heard, None, whole)
+    crowd, there = crowd_of([life.without(line) for line in lines] if (life := shelf.life()) else lines, name, own, haks, heard, None, whole)
     plan = plans.Plan(own, haks)
     with only_tried() as files:
         crowd, more, prints = prepared(crowd, given, there, hak)
@@ -2816,7 +2799,7 @@ def seen_people(who, name, hak):
     plan.people([(one.code, one.values, one.base, [next(phrases) for _ in one.wears]) for one in todo])
     there = plan.drv.check.files()
     on, fields = stage_for(files, there), [load_gff(there[f"{one.code}.utc"])[0] for one in crowd]
-    return [on.creature(entry, one.title) for one, entry in zip(crowd, fields)], [people.told_of(one, entry, there, haks, "Shown:") for one, entry in zip(crowd, fields)] + [f"{one.title} {told}." for one, some in zip(crowd, given) for giver, gift in zip(shelf.GIVERS, some) if (told := giver.told(gift))] + plan.notes
+    return [on.creature(entry, one.title) for one, entry in zip(crowd, fields)], [shelf.folk().told_of(one, entry, there, haks, "Shown:") for one, entry in zip(crowd, fields)] + [f"{one.title} {told}." for one, some in zip(crowd, given) for giver, gift in zip(shelf.GIVERS, some) if (told := giver.told(gift))] + plan.notes
 
 
 def seen_things(lines, name, hak, **more):
@@ -2891,8 +2874,18 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
     remarks = [f"{'IMPORTANT' if weight == 3 else 'Question'}: {what}" for weight, what in tilesense.review(files[f"{area}.are"], found, reached)[0] if weight > (2 if fitted else 1) or does and not fitted][:5]
     if any(note.startswith("NOT POSSIBLE") for note in plan.notes):
         remarks.append(f"All else is in the plan. Give only those again, elsewhere: preview(number={recipes.next()}, things=[...]).")
-    on = stage_for(own=files)
-    if seen:
+    on, more = stage_for(own=files), {}
+    if of_all := re.fullmatch(r"(heart|way in)\b\W*(.*)", seen, re.I | re.S):  # the finished scene, without anybody having to know from where it is seen best
+        there, ground = viewpoint.standing(git), walk.Walk(files[f"{area}.are"], found, module_haks())
+        more["heart"] = viewpoint.heart(there, of_all[2])
+        stands = viewpoint.way_in(load_gff(files["module.ifo"])[0], area, git, ground, more["heart"]["at"][:2]) if of_all[1].lower() == "way in" else ground.look_out(*more["heart"]["at"][:2])
+        if not stands:
+            raise ToolError(f"{area} has no way in yet. preview(area=\"{area} > heart\") shows the middle of what goes on there.")
+        if of_all[1].lower() == "way in":
+            del more["heart"]
+            down = 14  # flat enough to see the room, and not only the floor before one's feet
+        text.append(viewpoint.told(there))
+    elif seen:
         if spot := re.fullmatch(r"([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*(.+))?", seen):
             x, y = float(spot[1]), float(spot[2])
             stands = walk.Walk(files[f"{area}.are"], found, module_haks()).look_out(x, y, plan.bearing(area, "creature", spot[3], (x, y)) if spot[3] else None)
@@ -2902,7 +2895,7 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
     if fitted and not seen and plan.layouts:  # the room as one sees it who comes in
         frame = list(plan.layouts.values())[-1].frame
         stands = walk.Walk(files[f"{area}.are"], found, module_haks()).look_out(*frame.at(max(1.5, frame.long * 0.22), 0), frame.way("ahead"))
-    more = {"number": recipes.next(), "person": on.person()} if does else {"where": f"{now().module.name}"} if session else {}
+    more |= {"number": recipes.next(), "person": on.person()} if does else {"where": f"{now().module.name}"} if session else {}
     if found.interior:  # so that a tag there knows its room
         more["rooms"] = following.rooms_of(plan, area)
     if phone.on and not seen:
@@ -2986,7 +2979,7 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
     what: the sentence for make_person or make_thing, with name as there; each line is one of them, side by side. Or the name of anything there is: creature,
     placeable, item, door, model, area, tileset, or building of tileset.
     area with steps as in shape_terrain and things as in place: a plan. A new area: tileset and size [wide, high] in tiles as well, area is its name. number: go on with
-    that plan, and give only what is new. area "NAME > DOOR" or "NAME > x, y, north" (meters): what a player sees there.
+    that plan, and give only what is new. area "NAME > DOOR" or "NAME > x, y, north" (meters): what a player sees there, "NAME > way in", "NAME > heart": the finished scene.
     tool with values: what new_area, furnish, make_placeable, make_item, make_armor, make_monster, change_armor, edit_blueprint, change_tileset or build_into would make.
     wait: at most so many seconds for the user's answer.
 
@@ -3010,7 +3003,8 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
     if does:
         recipes.add(number, scene, title, does)
     hurry = bool(session and getattr(session.desktop, "fast", False))
-    shot, said = page.show(scene, how="" if hurry or phone.on else settings.of("preview"))
+    finished = bool(re.search(r">\s*(?:heart|way in)\b", area, re.I))  # only the agent looks once more at what it made: no page opens for that
+    shot, said = page.show(scene, how="" if hurry or phone.on else "off" if finished else settings.of("preview"))
     text = [*text, *([said] if said else []), *(phone.preview(scene) if phone.on and not hurry else [])]
     if does:
         text.append(f"Only shown, nothing is made. " + (f"make_it({number}) makes it." if free_to_make() else f"Ask the user whether you shall make it like that. After their yes: make_it({number}, user_said=\"their words\")."))
@@ -3049,7 +3043,7 @@ def seen_words(lines, name, tileset, more):
     somebody = are_people(own, tuple(haks)) if sentences else None
     if sentences and not pieces and not more and (one := next((one for one in shelf.shown() if one.means and all(one.means(line, haks) for line in sentences)), None)):
         return *one.sees(**(values := {"what": "\n".join(sentences), "name": name, "hak": hak})), [[one.do.__name__, values]]
-    changed = bool(name and name.lower() in {str(v) for e in people.of_module(own).values() for v in plans.names_of(e)})  # what is said is about somebody who is there
+    changed = bool(name and name.lower() in {str(v) for e in creatures.of_module(own).values() for v in plans.names_of(e)})  # what is said is about somebody who is there
     who, things = [line for line in sentences if changed or somebody(line)], [line for line in sentences if not changed and not somebody(line)]
     if who:
         others, said = seen_people("\n".join(who), name, hak)

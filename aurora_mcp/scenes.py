@@ -391,7 +391,7 @@ class Stage:
                 lamps.append([thing["at"][0] + lamp[0], thing["at"][1] + lamp[1], thing["at"][2] + lamp[2], *lamp[3:]])
         if stands:
             *at, way = stands
-            things.append(self.somebody().thing | {"at": at, "turn": way, "name": ""})
+            things += [] if "heart" in words else [self.somebody().thing | {"at": at, "turn": way, "name": ""}]  # at the heart of a scene nobody else stands before the camera
             words |= {"eye": [*at, way, down, 13], "shot": [960, 600]}
         if news:
             words["news"] = news.for_page(things, tileset.step)

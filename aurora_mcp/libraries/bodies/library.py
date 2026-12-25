@@ -44,7 +44,7 @@ def heard(line, haks=()):
     out = re.sub(r"(?<=\s)['’]s\b", "  ", "".join(out))
     out = re.sub(r"(?:,|\b(?:with|and|has|have|having|also)\b(?:\s+(?:an?|the|his|her|its)\b)?)(?=[\s,]*(?:[,.;]|\b(?:with|and|in|who|at|next)\b|$))", lambda hit: " " * len(hit[0]), out, flags=re.I)
     if "horns" in found and not found["horns"].games:
-        out = out.rstrip(" .") + " without horns"  # they grow on a head that has none
+        out = out.rstrip(" .,") + ", without horns"  # they grow on a head that has none. A piece of its own, or it would take away what stands before it
     return line[:start] + re.sub(r"  +", " ", out).strip(), found
 
 

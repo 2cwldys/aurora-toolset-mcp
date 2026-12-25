@@ -17,6 +17,7 @@ import dialogs
 import furniture
 import jobs
 import meant
+import shelf
 from module_check import load_gff
 
 PALETTE = {
@@ -94,8 +95,8 @@ class Pretend(jobs.Jobs):
 
 class Meant(unittest.TestCase):
     def setUp(self):
-        import people
-        for where, what, new in ((meant.tilebook, "find", lambda tiles, what: []), (people, "is_somebody", lambda words, *_: any(word in meant.words(words).split() for word in ("king", "servant", "jester", "crow")))):
+        folk = types.SimpleNamespace(is_somebody=lambda words, *_: any(word in meant.words(words).split() for word in ("king", "servant", "jester", "crow")), beings=lambda haks: "king|servants?|jesters?|crows?")
+        for where, what, new in ((meant.tilebook, "find", lambda tiles, what: []), (shelf, "FOLK", [folk])):  # no library is needed here
             patch = mock.patch.object(where, what, new)
             patch.start()
             self.addCleanup(patch.stop)

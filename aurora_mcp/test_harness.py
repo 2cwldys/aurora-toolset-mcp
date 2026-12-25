@@ -7,6 +7,7 @@ import math
 import os
 import re
 from struct import pack as bits, unpack_from
+import subprocess
 import sys
 import tempfile
 import threading
@@ -23,6 +24,7 @@ HOME = Path(tempfile.mkdtemp())
 for sub in ("hak", "tlk", "modules"):
     (HOME / sub).mkdir()
 os.environ["NWN_HOME"] = str(HOME)
+os.environ.pop("AURORA_TRIAL", None)  # the folders of this game are made up
 
 from mcp import Client
 from nwn import FileMagic, GenderedLanguage, erf, gff
@@ -482,7 +484,7 @@ class WithToolset(unittest.TestCase):
         cached = [each for module in (gear, wardrobe, modelbox, people, faces, levels, cloaks, creatures) for each in vars(module).values() if hasattr(each, "cache_clear")]
         for one in (self.color_charts(), mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name.lower()], "test") if name.lower() in tables else before(name.lower(), haks)),
                     mock.patch.object(terrain, "game_files", lambda: game), mock.patch.object(tilebook, "game_files", lambda: game), *(mock.patch.object(module, "found_file", found) for module in (creatures, people, wardrobe, cloaks)),
-                    *(mock.patch.object(module, "text_of", text_of) for module in (faces, palette)), mock.patch.object(people, "heads_there", lambda body, haks=(): frozenset(range(1, 200)))):
+                    *(mock.patch.object(module, "text_of", text_of) for module in (faces, palette, creatures)), mock.patch.object(people, "heads_there", lambda body, haks=(): frozenset(range(1, 200)))):
             one.start()
             self.addCleanup(one.stop)
         for each in cached:
@@ -520,6 +522,40 @@ class WithToolset(unittest.TestCase):
     def fail_with(name):
         raise ValueError(f"There is no {name}")
 
+
+
+# every way to change a file of somebody else, one after the other, in a program of its own: nobody can take the lock off again
+TRIAL_RUN = """
+import os, shutil, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import allowed, hakbox, owntext
+home = Path(sys.argv[2])
+theirs, ours, outside = home / "hak" / "my_things.hak", home / "hak" / "zz_try.hak", home.parent / f"{home.name}_outside"
+theirs.write_bytes(b"the user's")
+outside.write_bytes(b"from somewhere else")
+allowed.trial_only(os.environ[allowed.TRIAL])
+ours.write_bytes(b"a trial's")
+ways = {"write": lambda: theirs.write_bytes(b"x"), "append": lambda: theirs.open("ab"), "open": lambda: os.open(theirs, os.O_RDWR), "remove": theirs.unlink, "rename": lambda: theirs.rename(home / "hak" / "zz_b.hak"),
+        "replace": lambda: outside.replace(theirs), "copy2": lambda: shutil.copy2(outside, theirs), "copyfile": lambda: shutil.copyfile(outside, theirs), "truncate": lambda: os.truncate(theirs, 1),
+        "move": lambda: shutil.move(outside, theirs), "folder": lambda: shutil.rmtree(home / "hak"), "short name": lambda: (home / "tlk" / ".." / "hak" / "MY_THI~1.HAK").write_bytes(b"x"),
+        "new": lambda: (home / "override" / "spells.2da").write_bytes(b"x"), "hak": lambda: hakbox.write("my_things2", {"a.txt": b"x"}), "texts": lambda: owntext.Talk("", "my_things").save()}
+through = []
+for way, do in ways.items():
+    try:
+        do()
+    except allowed.OnlyATrial as err:
+        assert "zz_..." in str(err), err
+    else:
+        through.append(way)
+hakbox.write("zz_more", {"a.txt": b"x"})
+(home / "modules" / "temp0" / "area.are").write_bytes(b"x")  # what the toolset has open
+(home / "modules" / "aurora_demo.mod").write_bytes(b"x")
+shutil.copy2(theirs, home / "hak" / "zz_copy.hak")
+(home / "hak" / "zz_copy.hak").unlink()
+outside.unlink()
+print(through or "nothing went through", theirs.read_text(), ours.read_text(), sep=chr(10))
+"""
 
 
 class Tests(WithToolset):
@@ -1664,12 +1700,6 @@ class Tests(WithToolset):
             server.tidied({}, "press_button")  # somebody works in it
             self.assertEqual((pressed, server.left_open), ([("Cancel", 3)], {}))
 
-    def test_red_eyes_are_no_beholder(self):
-        read = people.Reader([], [{"path": ["Monsters", "Aberrations", name], "resref": "x"} for name in ("Gorm, the All-Seeing Eye", "Troll Chieftain")], {})
-        for text, found in ((" a gaunt old man with glowing red eyes ", None), (" an eye ", None), (" a huge troll chieftain ", "Troll Chieftain")):
-            read.text = text
-            self.assertEqual((read.monster() or (0, {"path": [None]}))[1]["path"][-1], found, text)
-
     def test_a_tall_book_is_no_thick_one(self):
         book, table = recipes.SHAPES["book"], recipes.SHAPES["table"]
         self.assertAlmostEqual(max(maker.sized(book, {2: 0.25})), 0.25)
@@ -2378,6 +2408,14 @@ class Tests(WithToolset):
         self.assertEqual(named("Black Metal Box", "a box of black metal with runes", True), ("metal_box", "Black Metal Box"))  # its name was given: it changes
         self.assertEqual(named("Crate", "a crate", names=["crate.mdl"]), ("crate2", "Crate"))  # the game has a crate
 
+    def test_a_trial_run_touches_nothing_that_is_the_users(self):
+        home = Path(tempfile.mkdtemp())
+        for name in ("hak", "modules/temp0", "tlk", "override"):
+            (home / name).mkdir(parents=True)
+        done = subprocess.run([sys.executable, "-X", "utf8", "-c", TRIAL_RUN, str(Path(__file__).resolve().parent), str(home)], env={**os.environ, "NWN_HOME": str(home), allowed.TRIAL: "zz_ aurora_demo"},
+                              capture_output=True, text=True, encoding="utf-8", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        self.assertEqual((done.stdout.split("\n")[:-1], done.returncode), (["nothing went through", "the user's", "a trial's"], 0), done.stderr)
+
     def test_it_goes_only_where_it_may(self):
         game, far = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())
         (far / "sub").mkdir()
@@ -2714,80 +2752,6 @@ class Tests(WithToolset):
             with self.assertRaisesRegex(ValueError, "refused: Must have at least 5 ranks in 'Hide' skill Nothing was changed"):
                 work.climb(plan)
             self.assertEqual(did[-2:], [("button", "OK"), ("button", "Cancel")])
-
-    def test_people_go_by_their_sentence(self):
-        who = self.society()
-        one = who("make a red skinned human subrace tiefling blackguard in black armor with a purplish red glowing battleaxe")
-        self.assertEqual((one.title, one.base, one.wears, one.unused, one.ready), ("Tiefling Blackguard", "nw_commale", ["black Full Plate", "purplish red glowing battleaxe"], [], False))
-        self.assertLessEqual({"Race": "Human", "Subrace": "Tiefling", "Skin": "red", "Tail": "Devil", "Gender": "Male", "Classes": "Fighter 6, Blackguard 4"}.items(), one.values.items())
-        self.assertTrue(one.values["Comment"].endswith("purplish red glowing battleaxe"))
-        marta = who("Old Marta: a fat innkeeper, gray hair, in a brown dress")
-        self.assertEqual(who("Old Marta: an innkeeper").values["Hair"], "gray")  # her name tells her age
-        for said, name in (("Tom the miller, fat, gray beard, brown clothes", "Tom the Miller"), ("Make Tom, a fat miller with a gray beard", "Tom"), ("Captain Vesper, an elven ranger", "Captain Vesper"),
-                           ("Guard, a tall one", None), ("Two Wolves, the big ones", None), ("The miller, the fat one", None), ("Old Miller, a fat one", None)):
-            self.assertEqual((people.name_first(said) or [None])[0], name, said)
-        tom = who("Tom the miller, fat, gray beard, brown clothes")
-        self.assertLessEqual({"First Name": "Tom the Miller", "Phenotype": "Large", "Hair": "gray", "Classes": "Commoner 1"}.items(), tom.values.items())
-        self.assertNotIn("tom", tom.unused)
-        self.assertEqual((marta.code, marta.base, marta.wears), ("old_marta", "nw_comfemale", ["brown Conjurer's Robe"]))
-        self.assertLessEqual({"First Name": "Old Marta", "Phenotype": "Large", "Hair": "gray", "Gender": "Female", "Classes": "Commoner 1", "Faction": "Commoner"}.items(), marta.values.items())
-        guards = who("two dwarf guards with red beards, level 5, in chainmail and red cloaks with gold trim")
-        self.assertEqual((guards.title, guards.many, guards.values["Classes"], guards.values["Faction"], guards.wears[:2]), ("Dwarf Guard", 2, "Fighter 5", "Defender", ["chainmail", "red cloak with gold trim"]))
-        listed = who("Name: Grim, Race: Dwarf, Class: Fighter 5, Hair: long, black, Armor: black full plate, Weapon: greatsword, Cloak: none")
-        self.assertEqual((listed.title, listed.values["Race"], listed.values["Hair"], listed.wears), ("Grim", "Dwarf", "black", ["black full plate", "greatsword"]))
-        goblin = who("a goblin with a red glowing dagger")
-        self.assertEqual((goblin.base, goblin.wears, goblin.values.get("Race")), ("nw_goblina", ["red glowing dagger"], None))
-        both = who("a warrior with a greatsword and a large shield")
-        self.assertEqual((both.wears, both.told), (["chainmail", "greatsword"], ["no large shield: the greatsword takes both hands"]))
-        self.assertEqual(who("an archer")[5:7], (1, []))
-        self.assertEqual(who("an archer").wears, ["leather armor", "longbow", "Arrow"])
-        self.assertEqual(who("a halfling with a ruby and a beard").unused, ["ruby"])  # nobody can wear a gem
-        self.assertEqual(who("a black half-dragon fighter").values["Template"], "Half-Dragon, Black")
-        self.assertEqual(who('a knight with a dagger called "Doom"').wears[-1], "Doom: dagger")
-        self.assertEqual([(one.title, one.code, one.many) for one in (who("two dwarf guards with red beards", {}, given=name) for name in ("Dwarf Guards", "James"))], [("Dwarf Guard", "dwarf_guard", 2), ("James", "james", 2)])
-
-    def test_who_has_no_trade_is_called_what_was_said(self):
-        who = self.society()
-        for sentence, title, many in (("a bride in a white dress", "Bride", 1), ("a groom", "Groom", 1), ("six wedding guests", "Wedding Guest", 6), ("a ghost", "Ghost", 1), ("the spirit of a drowned sailor", "Ghost Sailor", 1), ("a ghostly woman", "Ghost Woman", 1),
-                                      ("three ghosts of pupils", "Ghost Pupil", 3), ("a lighthouse keeper", "Lighthouse Keeper", 1), ("a mermaid", "Mermaid", 1), ("a lazy usher", "Lazy Usher", 1), ("a wise old dockmaster in dark robes", "Old Wise Dockmaster", 1), ("a wise old advisor in dark robes", "Advisor", 1), ("a wise old man", "Old Wise Man", 1), ("a stranger", "Stranger", 1), ("the ghost of the miller: a pale man", "Ghost of the Miller", 1)):
-            one = who(sentence)
-            self.assertEqual((one.title, one.many), (title, many), sentence)
-        self.assertEqual((who("a bride").values["Gender"], who("a groom").values["Gender"], who("a ghost").values["Skin"]), ("Female", "Male", "pale blue"))
-        self.assertIn("'mermaid' is only its name", who("a mermaid").told[-1])  # so nobody believes that she has a tail
-        for words in ("a bride", "a ghost", "wedding guests", "a lighthouse keeper"):
-            self.assertTrue(people.is_somebody(words, self.rows, self.beings, {}), words)
-
-    def test_a_king_gets_his_crown(self):
-        who = self.society()
-        for sentence in ("a tall king with a golden crown", "a king with a crown on his head", "a king who wears a crown"):
-            king = who(sentence)
-            self.assertIn("golden circlet", king.wears, sentence)
-            self.assertNotIn("crown", " ".join(king.unused), sentence)
-
-    def test_a_name_after_a_title(self):
-        who = self.society()
-        for sentence, title, unused in (("King Harald III in chainmail", "King Harald III", []), ("Guard Captain Rolf with a dagger", "Captain Rolf", []), ("a Guard in chainmail", "Guard", []), ("Sir Edmund of Thorn in full plate", "Sir Edmund of Thorn", [])):
-            one = who(sentence)
-            self.assertEqual((one.title, one.unused), (title, unused), sentence)
-        for words, is_one in (("King Aldric", True), ("Jester Pip with a dagger", True), ("king aldric", False), ("Stone Statue", False), ("Wolf Cloak", False)):
-            self.assertEqual(people.is_somebody(words, self.rows, self.beings, {}), is_one, words)
-
-    def test_people_are_changed_by_their_name(self):
-        who = self.society()
-        files = {"old_marta.utc": as_gff(struct(FirstName=creatures.text("Old Marta"), LastName=creatures.text(""), Appearance_Type=gff.Word(6), Race=gff.Byte(6), Gender=gff.Byte(1), Comment=gff.CExoString("make_person: an old cook"), Equip_ItemList=gff.List([])), b"UTC ")}
-        more = who("long red hair and a blue dress", files, given="Old Marta")
-        self.assertEqual((more.code, more.base, more.wears, more.values["Hair"], more.values["Comment"]), ("old_marta", "", ["blue Conjurer's Robe"], "red", "make_person: an old cook | long red hair and a blue dress"))
-        self.assertFalse(more.values.keys() & {"First Name", "Classes", "Portrait", "Faction", "Race", "Gender"})  # nobody spoke of these
-        cloak = who("cloak: dark blue", files, given="old marta")
-        self.assertEqual((cloak.wears, cloak.values.keys(), cloak.unused), (["dark blue cloak"], {"Comment"}, []))
-        self.assertEqual(who("no cloak, no weapon", files, given="Old Marta").wears, ["no cloak", "no weapon"])
-        self.assertEqual(who("Old Marta: level 5", files).values["Classes"], "5")
-        for again in ("Old Marta", "old_marta", "an old cook"):
-            self.assertEqual(who(again, files)[:4] + (who(again, files).ready,), ("old_marta", "Old Marta", "", {}, True), again)
-        self.assertEqual(who("another old cook", files).title, "Cook")
-        self.assertEqual(who("called Martha, with gray hair", files, given="Old Marta").values["First Name"], "Martha")
-        self.assertEqual(people.lines_of("Name: Grim\nRace: Dwarf\n- Armor: black"), ["Name: Grim, Race: Dwarf, Armor: black"])
-        self.assertEqual(people.lines_of("Grim: a smith\n2. Marta: a cook; a guard"), ["Grim: a smith", "Marta: a cook", "a guard"])
 
     def test_creatures_are_written(self):
         who = self.society()
@@ -3151,9 +3115,9 @@ endnode
         self.assertEqual(buttons.wrong(), [])
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(buttons, "ROOT", Path(folder)), mock.patch.object(buttons, "IMAGES", Path(folder)):
             page = Path(folder, "README.md")
-            page.write_text(f"{buttons.START}\n[Start](#-start) [🎲 Play & win](GAME.md)\n[Talk](#-gone)\n{buttons.END}\n\n## 🚀 Start\n\n```\n## 🎲 no heading\n```\n### `Fast` mode, now\n", "utf-8")
+            page.write_text(f"{buttons.START}\n[Start](#-start) [🎲 Play & win](GAME.md)\n[Talk](#-gone)\n{buttons.END}\n\n## 🚀 Start\n\n```\n## 🎲 no heading\n```\n### `Fast` mode, now\n## 🖌\ufe0f Paint\n", "utf-8")
             Path(folder, "GAME.md").write_text("# The game\n\n## 🎮 Rules\n", "utf-8")
-            self.assertEqual(buttons.headings(page), [("🚀", "-start"), ("", "fast-mode-now")])
+            self.assertEqual(buttons.headings(page), [("🚀", "-start"), ("", "fast-mode-now"), ("🖌\ufe0f", "\ufe0f-paint")])
             said = "\n".join(buttons.wrong())
             for part in ("a link at its top is no button yet", 'the button "Talk" leads nowhere: #-gone', "button_start.svg is missing", "button_play_win.svg is missing"):
                 self.assertIn(part, said)

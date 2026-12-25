@@ -1,5 +1,6 @@
 """Tests of the room that the tools take in every talk"""
 import asyncio
+import copy
 import json
 import sys
 import unittest
@@ -14,6 +15,7 @@ import aurora_mcp
 import shelf
 import toolbox
 import toolroom
+import trials
 from mcp.server.mcpserver.exceptions import ToolError
 
 THEIRS = {one.do.__name__: name for name, library in shelf.SHELF.items() for one in library.tools}
@@ -101,6 +103,25 @@ class Server(unittest.TestCase):
         name = next(iter(aurora_mcp.untold))
         self.assertEqual(toolbox.for_model(sent()[name])["function"]["description"][:60], self.whole[name][:60])
         self.assertNotIn("has the rest", toolbox.for_model(sent()[name])["function"]["description"])
+
+    def test_a_local_agent_chooses_as_before(self):
+        """For each wish of its trials, and for one that opens each library, a model has the very same in front of it as with whole texts"""
+        short = copy.deepcopy([*sent().values()])  # as they were sent
+        for name, one in self.known.items():
+            one.description = self.whole[name]
+            one.meta["aurora"].pop("text", None)
+        whole = [*sent().values()]
+        self.assertGreater(sum(a.description != b.description for a, b in zip(short, whole)), 8)
+        wishes = [words for talk in trials.TRIALS.values() for words, _ in talk]
+        self.assertGreater(len(wishes), 10)
+        for words in wishes:
+            boxes = [toolbox.Toolbox(tools) for tools in (short, whole)]
+            for box in boxes:
+                box.heard(words)
+            self.assertEqual(boxes[0].shown, boxes[1].shown, words)
+        for group in boxes[0].groups:
+            said = [box.asked(group) for box in boxes]
+            self.assertEqual((said[0], boxes[0].shown), (said[1], boxes[1].shown), group)
 
 
 if __name__ == "__main__":

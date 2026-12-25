@@ -3,6 +3,7 @@ import json
 import re
 
 import furniture
+import insides
 import people
 
 # words for the same kind of building. The first tilesets that know none of them simply have none
@@ -58,16 +59,18 @@ def lacking(wish, area, work):
 
 
 def built(plan, area, words):
-    """For jobs.MORE: puts them into the new area: what is in the middle first, the others around it"""
+    """For jobs.MORE: puts them into the new area, each with its door: what is in the middle first, the others around it"""
     land = plan.land(area)
     if land.set.interior or not (those := named(land, words)):
         return []
     start, near = len(plan.notes), next((what for what, _, middle in those if middle), "")
-    there = [one["name"] for one in plan.standing(area)]  # the plan of the ground has put those there that are called exactly so
+    before = plan.standing(area)  # the plan of the ground has put those there that are called exactly so
+    there = [one["name"] for one in before]
     stand = {what: sum(name in {land.set.groups[one["group"]]["name"] for one in kin(land, what)} for name in there) for what, *_ in those}
     todo = [{"kind": "building", "what": what} | ({"next_to": near} if near and what != near else {}) for what, many, _ in those for _ in range(many - stand[what])]
     out = []
     for thing in todo:
         out += plan.place(area, [thing])[0]
+    doors = plan.hang_doors(area, {tuple(tile): insides.door(one["name"], land.set) for one in plan.standing(area) if one not in before for tile in one["covers"]}) if out and not re.search(r"\b(?:no|without) doors\b", words.lower()) else []
     lost, plan.notes = plan.notes[start:], plan.notes[:start]
-    return ([f"Buildings from the words: {'; '.join(out)}"] if out else []) + [line for line in lost if "NOT POSSIBLE" in line]
+    return ([f"Buildings from the words: {'; '.join(out)}"] if out else []) + doors + [line for line in lost if "NOT POSSIBLE" in line]

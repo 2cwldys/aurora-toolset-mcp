@@ -1,3 +1,4 @@
+<!-- wiki: 🎭 | People with something to do | Kings on thrones, guards at doors, a jester who dances, and doors that lead nowhere | Who lives there -->
 # People with something to do
 **One call:** `make_person` with the user's own words. Each line is somebody, with looks, place and what they do:
 ```

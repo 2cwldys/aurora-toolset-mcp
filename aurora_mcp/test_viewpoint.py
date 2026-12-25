@@ -1,0 +1,38 @@
+"""Tests the places from which a finished scene is looked at"""
+import sys
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import find_game  # noqa: F401  must come before nwn.environ is used
+import viewpoint
+
+
+class Views(unittest.TestCase):
+    HALL = [("creature", "King", 20.0, 40.0, 0.0), ("creature", "Servant", 22.0, 38.0, 0.0), ("creature", "Servant", 18.0, 38.0, 0.0), ("creature", "Guard", 20.0, 5.0, 0.0), *(("placeable", "Long Table", 60.0 + n, 10.0, 0.0) for n in range(9))]
+
+    def test_the_heart_is_where_the_people_are(self):
+        found = viewpoint.heart(self.HALL)
+        self.assertEqual((found["points"][0][2], len(found["points"])), (1.0, 3))
+        self.assertTrue(abs(found["at"][0] - 20) < 1 and abs(found["at"][1] - 38.7) < 1, found)
+        self.assertEqual(viewpoint.heart(self.HALL, "a hall with a long table")["at"][1], 10)  # what they named counts most
+        self.assertEqual(viewpoint.heart(self.HALL[4:])["points"][0][2], 1.0)
+        with self.assertRaisesRegex(ValueError, "Nothing stands in it"):
+            viewpoint.heart([])
+
+    def test_what_a_player_sees_first(self):
+        ground = SimpleNamespace(look_out=lambda x, y, way=None: (round(x, 1), round(y, 1), 0, None if way is None else round(way) % 360))
+        begins = {"Mod_Entry_Area": "hall", "Mod_Entry_X": 20.0, "Mod_Entry_Y": 10.0}
+        self.assertEqual(viewpoint.way_in(begins, "hall", {}, ground, (20, 40)), (20, 10, 0, 0))  # to the north
+        doors = {"Door List": [{"X": 0.0, "Y": 0.0, "LinkedTo": ""}, {"X": 40.0, "Y": 40.0, "LinkedTo": "OUT"}]}
+        self.assertEqual(viewpoint.way_in(begins, "inn", doors, ground, (20, 40)), (37, 40, 0, 90))  # inside of the door that leads somewhere, to the west
+        self.assertIsNone(viewpoint.way_in(begins, "inn", {}, ground, (20, 40)))
+
+    def test_what_stands_there(self):
+        self.assertEqual(viewpoint.told(self.HALL), "People there: 2 Servant, 1 King, 1 Guard. Things: 9 Long Table.")
+        self.assertEqual(viewpoint.told([]), "People there: nobody. Things: nothing.")
+
+
+if __name__ == "__main__":
+    unittest.main()

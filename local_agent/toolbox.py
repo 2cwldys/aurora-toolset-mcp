@@ -274,7 +274,7 @@ class Toolbox:
         if group not in self.groups:
             return "The groups are:\n" + "\n".join(f"{name}: {self.about(name)}" for name in self.groups)
         self.take_out(group)
-        first = lambda name: re.split(r"(?<=[.:]) |\n", (self.every[name].description or name).strip())[0]
+        first = lambda name: re.split(r"(?<=[.:]) |\n", self.one(name, False)["function"]["description"] or name)[0]
         return f"You have these now, too. {self.all[group].what[:1].upper() + self.all[group].what[1:]}:\n" + "\n".join(f"- {name}: {first(name)}" for name in self.all[group].tools if name in self.every)
 
     def nearest(self, name):

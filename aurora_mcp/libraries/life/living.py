@@ -14,12 +14,12 @@ import doing
 import furniture
 import placed
 import jobs
-import scenes
 import walk
 import whereto
 import whole
 from jobs import names_of, spot_of
 from module_check import load_gff
+from shelf import Wish
 from terrain import TILE, found_file
 
 SEAT, SPOT = "au_seat", "au_spot"  # how the tags of seats and spots begin that were made here
@@ -29,16 +29,6 @@ USUAL = "as usual"  # the title of a wish that says nothing about what they do
 PLAYERS = "players"  # the title of a wish that players can sit on the chairs, too
 MOST_SEATS = 60  # of a room that players can use, too: each thing that isn't static costs the game a little
 MANNERED = r"\b(?:nobles?\w*|lords?|lad(?:y|ies)|courtiers?|dukes?|duchess\w*|barons?|baroness\w*|counts?|countess\w*|advis[oe]rs?|ministers?|ambassadors?|royal|king'?s|queen'?s)\b"
-
-
-class Wish(NamedTuple):
-    """Somebody who shall live there"""
-    who: str  # the sentence, with what it does
-    code: str = ""  # its blueprint, to put it there. Without one it is somebody who is there already
-    many: int = 1
-    title: str = ""
-    spots: tuple = ()  # ((x, y), ...) if the user said where
-    entries: tuple = ()  # numbers in the Creature List, if they stand there already
 
 
 class Part(NamedTuple):
@@ -633,5 +623,35 @@ def unbarred(work, *areas):
     return said + work.brought(plan) if said else []
 
 
-jobs.FINISHES.append(lambda plan, area, before: told_of_doors(*doors(plan, area, before), plan.shown(area)))
-scenes.POSERS.append(pose_of)
+
+def finish(plan, area, before):
+    """jobs.FINISHES: doors that lead nowhere are locked"""
+    return told_of_doors(*doors(plan, area, before), plan.shown(area))
+
+
+def heard(lines, name, files, home, others, together=None):
+    """shelf.Life.heard: what the people of these sentences shall do"""
+    split, out, lives, known = whereto.apart(lines, together), [], {}, []
+    if name and len(lines) == 1 < len(split) and ":" not in split[0]:
+        split[0] = f"{name}: {split[0]}"
+    for line in split:
+        if for_players(line):
+            known.append((home, Wish(line, title=PLAYERS)))
+            continue
+        said = f"{name} {line}" if name and len(split) == 1 else line
+        if there := next(((its, wish[0]) for its in [home, *others] if (wish := there_already(files, its, [said]))), None):
+            known.append(there)
+            continue
+        rest, does = doing.understood(line, known_in(files, home))
+        usual = doing.usual(doing.trade_of(rest) or doing.trade_of(name))
+        if does.day and (does.day.do or usual) or does.night or does.also or does.says:
+            lives[len(out)], line = Wish(line), rest
+        elif usual:  # what they do was not said. If no place is said either, they get the one that belongs to them
+            lives[len(out)] = Wish(line, title=USUAL)
+        out.append(line)
+    return out, lives, known
+
+
+def without(line):
+    """The sentence without what somebody does"""
+    return doing.understood(line)[0] or line

@@ -194,6 +194,11 @@ class Insides(unittest.TestCase):
         self.assertEqual(len(rooms.Wish("three cottages around a well in the middle", green, 100).landmarks), 1)
         self.assertEqual([len(rooms.Wish(words, CAVE, 100).rooms) for words in ("a hall for twelve knights", "two halls for twelve knights")], [1, 2])
 
+    def test_several_houses_are_not_the_same_one(self):
+        green = pretend("tvill", [(corners, ("",) * 4, []) for corners in [*itertools.product(("Trees", "Grass"), repeat=4), *[("Grass",) * 4] * 3]], [("House 1", 15), ("House 2", 16), ("Old House", 17)], ("Trees", "Grass"), (), False)
+        named = lambda words: [entry["path"][-1] for entry, _ in rooms.Wish(words, green, 200).landmarks]
+        self.assertEqual((named("a village with three houses"), named("an old house")), (["House 1", "House 2", "House 1"], ["Old House"]))
+
     def test_a_door_that_does_not_hang_is_told(self):
         words = "a cave with four chambers, a storage room"
         self.assertRegex("\n".join(self.planned(words)[2]), r"Doors: in [1-9]\d* doorways(?!\. NOT)")
