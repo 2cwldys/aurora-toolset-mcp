@@ -139,10 +139,12 @@ def looks(table):
 
 
 def found(table, wanted):
-    """The row of appearance.2da: by its number, its label, or its model"""
+    """The row of appearance.2da: by its number, its label, or its model. And as people call it: "Stone Golem" is Golem_Stone there, "Wolf" is Dog_Wolf, and "Goblin" is Goblin_A or Goblin_B"""
     every, name = looks(table), str(wanted).lower().strip()
     plain = lambda text: re.sub(r"[^a-z0-9]", "", text.lower())
-    for fits in (lambda n, label, model: name == str(n), lambda n, label, model: name == model, lambda n, label, model: plain(name) == plain(label)):
+    words = lambda text: sorted(re.findall(r"[a-z]+|\d+", text.lower()))
+    for fits in (lambda n, label, model: name == str(n), lambda n, label, model: name == model, lambda n, label, model: plain(name) == plain(label), lambda n, label, model: words(name) == words(label),
+                 lambda n, label, model: words(name) == words(re.sub(r"(?i)^(?:dog|cat)_", "", label)), lambda n, label, model: words(name) == words(re.sub(r"(?i)_(?:[a-z]|\d+)$", "", label))):
         if (row := next((n for n, (label, model) in every.items() if fits(n, label, model)), None)) is not None:
             return row
     labels = [label for label, _ in every.values()]

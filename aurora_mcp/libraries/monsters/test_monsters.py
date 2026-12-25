@@ -96,6 +96,16 @@ class Monsters(base.WithToolset):
             with self.assertRaisesRegex(ValueError, "Similar: Test_Beast"):
                 skeletons.found(tables["appearance"], "beast")
 
+    def test_a_creature_is_found_as_people_call_it(self):
+        """The guide says "Wolf", and in the game's table that is Dog_Wolf. The answer was: no creature 'Wolf'. Examples: Ogre, Troll, Wolf"""
+        rows = ["Golem_Stone", "Dog_Dire_Wolf", "Dog_Wolf", "Goblin_Chief_A", "Goblin_A", "Goblin_B", "Shark_Goblin", "Spider_Giant", "Giant_Fire", "Drow_Warrior_1", "Will_O_Wisp"]
+        table = hakbox.Table(("2DA V2.0\n\n LABEL RACE MODELTYPE\n" + "".join(f"{n} {label} c_{n} S\n" for n, label in enumerate(rows))).encode())
+        self.enterContext(mock.patch.object(skeletons, "game", lambda: {f"c_{n}.mdl": b"" for n in range(len(rows))}))
+        for said, label in (("Wolf", "Dog_Wolf"), ("dire wolf", "Dog_Dire_Wolf"), ("Stone Golem", "Golem_Stone"), ("Goblin", "Goblin_A"), ("goblin chief", "Goblin_Chief_A"), ("Giant Spider", "Spider_Giant"), ("Drow Warrior", "Drow_Warrior_1"),
+                            ("will-o-wisp", "Will_O_Wisp"), ("Goblin_B", "Goblin_B"), ("c_2", "Dog_Wolf"), ("2", "Dog_Wolf")):
+            self.assertEqual(rows[skeletons.found(table, said)], label, said)
+        with self.assertRaisesRegex(ValueError, "No creature 'Giant' that is one whole model. Similar: Spider_Giant, Giant_Fire"):  # it might be either
+            skeletons.found(table, "Giant")
 
 if __name__ == "__main__":
     unittest.main()
