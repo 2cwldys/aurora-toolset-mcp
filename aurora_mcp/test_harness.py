@@ -2734,6 +2734,9 @@ class Tests(WithToolset):
         puts, _ = work.outfit(["Greatsword"], self.person(left_hand="nw_ashlw001"))  # both hands: the shield goes
         self.assertEqual((puts["left hand"], puts["right hand"]["resref"]), (None, "nw_wswgs001"))
         self.assertIn("needs both", work.notes[-1])
+        puts, _ = work.outfit(["left hand: Torch"], self.person(right_hand="nw_wswgs001"))  # what was asked for stays, and what its blueprint holds goes
+        self.assertEqual((puts["left hand"]["resref"], puts["right hand"]), ("nw_it_torch001", None))
+        self.assertRegex(work.notes[-1], r"^right hand: emptied \(nw_wswgs001\), for the .* needs both$")
         did.clear()
         for wears, creature, words in ((["Greatsword", "left hand: Large Shield"], self.person(), "both hands"), (["Battleaxe", "left hand: Large Shield", "black full plate"], self.person(look=3), "both hands"),
                                        (["armor: red"], self.person(), "wears nothing there"), (["head: Battleaxe"], self.person(), "can't be worn there")):

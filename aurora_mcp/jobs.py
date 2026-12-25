@@ -734,8 +734,9 @@ class Jobs:
         if right and left and wardrobe.both_hands(held := wardrobe.blueprint(right, self.files(), haks), wardrobe.body(creature, values or {}, haks)[2], haks):
             if puts.get("left hand"):
                 raise ValueError(f"It needs both hands for the {wardrobe.kind_of(held, haks)[0]} in its right one ({right}), so nothing fits into the left one. Nothing was changed.")
-            puts["left hand"] = None
-            self.notes.append(f"left hand: emptied ({left}), for the {wardrobe.kind_of(held, haks)[0]} needs both")
+            gone, code = ("right hand", right) if puts.get("left hand") else ("left hand", left)  # what was asked for stays: "a kobold with a torch" has a crossbow of its own
+            puts[gone] = None
+            self.notes.append(f"{gone}: emptied ({code}), for the {wardrobe.kind_of(held, haks)[0]} needs both")
         for slot, row, item, dyes, title in plan:
             if dyes:
                 puts[slot] = self.dyed(row, item, dyes, title)
