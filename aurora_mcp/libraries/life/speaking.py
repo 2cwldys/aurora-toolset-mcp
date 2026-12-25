@@ -43,6 +43,7 @@ WORDS = {
     "priest": ("Peace be with you, traveller.", "All who come in good faith are welcome here.", "You carry a burden. Set it down for a moment.", "The bell rings at dusk. Stay, if you like.", "Even the gods need somebody to sweep the steps."),
     "worshipper": ("I have walked nine days to be here.", "Please, I am praying.", "It is so quiet here. One hears oneself think.", "I asked for a sign. Are you the sign?"),
     "prisoner": ("It wasn't me. Ask anybody!", "Have you got some bread? Or a file?", "What day is it?", "You learn to count stones in here."),
+    "drunk": ("You there! Yes, both of you!", "I am not drunk. The floor is.", "Tell my wife I went home. Hours ago.", "This is the best ale in the world. What was it called?", "Shh. The chair moved. I saw it."),
     "beggar": ("A coin, kind stranger?", "I had a house once, you know.", "I see everything from down here.", "Bless you, bless you. Even for nothing."),
     "merchant": ("Look as long as you like. Buying is better, though.", "For you, a special price. The same one as for everybody.", "Fresh in this morning, and gone by tonight!", "I buy, I sell, I never ask where from."),
     "scholar": ("Careful, those pages are older than your family.", "Hm? Oh. A visitor. How unusual.", "Do you know what everybody gets wrong about dragons?", "I had a thought just now, and you walked right through it."),

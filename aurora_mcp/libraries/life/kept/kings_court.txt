@@ -6,6 +6,7 @@ call: preview(area="Throne Room")
 also: shown first, and made after a yes
 shows: bodies shelf.GIVERS, life jobs.FINISHES, life scenes.POSERS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 217, 2026-12-25, fbc54803: the first one
+accepted: after update 232, 2026-12-25, 70d4406c: the answer now says which room is meant by the user's own word for it
 ---
 said 1
   - Made and saved: throneroom (Throne Room), Keep, 6 x 6 tiles
@@ -39,6 +40,7 @@ said 2
   - new item blue_dress (Blue Dress): Leather 1, Cloth 1: 27 (blue), Leather 2, Cloth 2: 25 (dark blue)
   - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
   - Silent when a player clicks on them: King, Queen, Noble Guest, Guard, Jester, Maid. Shall they speak? make_person("everybody has something to say", area="throneroom")
+  - 'the bedroom' is room 3 at 10, 50 m
 said 3
 module
   au_barred.nss and its like: 3 files, as in libraries/life/scripts

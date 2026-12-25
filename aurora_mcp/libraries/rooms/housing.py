@@ -12,6 +12,7 @@ import worlds
 from jobs import spot_of
 from module_check import load_gff
 from nwn import gff
+from rooms import SQUARE
 from terrain import TILE
 
 
@@ -33,6 +34,7 @@ def left_open(work, name, tileset, width, height, rooms, mood):
         words = f"{name} {rooms} {mood}"
         sized = lambda words: next((side for said, side in ((r"tiny", 6), (r"small|little", 8), (r"huge|vast|giant", 24), (r"large|big|wide|great", 18)) if re.search(rf"\b(?:{said})\b", words, re.I)), 0)
         side = sized(words) or not insides.roofed(kind) and sized(world.size()) or 12
+        side = max(side, 12) if not insides.roofed(kind) and SQUARE.search(words.lower()) else side  # houses stand around a square, too
         side = work.roomy(name, kind, rooms) if rooms and insides.roofed(kind) else side
         width, height = width or side, height or side
     came = " and ".join(word for word, open_ in (("tileset", not tileset), ("size", True)) if open_)
@@ -45,6 +47,13 @@ def begun(work, name, tileset, width, height, rooms, mood):
     if tileset and insides.INDOORS.search(rooms) and not work.set(tileset).interior and (inner := insides.under_roof(name, rooms, mood)):
         chosen = [f"{work.set(tileset).title} is a tileset for outside and has no rooms such as {insides.INDOORS.search(rooms)[0]!r}, so this is the inside, in another tileset. The place outside is an area of its own"]
         tileset, width, height = inner, 0, 0
+    climate = worlds.now(name).climate() or worlds.climate_of(mood)
+    if tileset in insides.CLIMATED and (other := insides.in_climate(tileset, climate)) != tileset:
+        here, there = work.set(tileset).title, work.set(other).title
+        if work.heard and not re.search(rf"\b{re.escape(here)}\b", work.heard, re.I):  # a small model takes the first name it knows
+            chosen, tileset = [*chosen, f"{there} instead of {here}: that has no {climate}, and the user didn't name it"], other
+        else:
+            chosen = [*chosen, f"{here} has no {climate} on its ground. {there} has"]
     if not (tileset and width and height):
         tileset, width, height, rooms, mood, more = left_open(work, name, tileset, width, height, rooms, mood)
         chosen += more

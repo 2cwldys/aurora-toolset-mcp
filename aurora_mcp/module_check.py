@@ -177,6 +177,10 @@ class ModuleCheck:
         files = self.files()
         if name:
             name = name.lower()
+            own = getattr(getattr(self, "path", None), "stem", "").lower().removesuffix("_agent")
+            if name not in files and own and name.removesuffix(".mod").removesuffix("_agent") == own:  # small models give the name of the module, and mean all of it
+                name = None
+        if name:
             if name not in files:
                 close = [n for n in files if name.split(".")[0] in n][:20]
                 return f"{name} is not in the saved module. Similar names: {close}"

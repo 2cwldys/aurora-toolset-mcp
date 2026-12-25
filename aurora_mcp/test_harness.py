@@ -644,6 +644,9 @@ class Tests(WithToolset):
         self.assertEqual(check.changes(), "new new.nss")
         self.assertIn("The latest save: new new.nss\n1 areas:\narea | tag", check.inspect())
         self.assertIn("ttest | 2 x 2 |", check.inspect())  # and not "2 x 4" for one of 4 x 4, as a list of two like numbers is told
+        for own in (check.path.stem, check.path.name.upper(), check.path.stem.removesuffix("_agent")):
+            self.assertEqual(check.inspect(own), check.inspect(), own)  # the module's own name means all of it
+        self.assertIn("is not in the saved module", check.inspect("nobody.utc"))
         self.assertIn("kind | tag | resref", check.inspect("area1.git"))
         self.assertRegex(self.call("inspect_module", name="area1")[1], r"^People there: .*\nkind \| tag \| resref")  # by the name of the area, too
 
@@ -1796,6 +1799,18 @@ class Tests(WithToolset):
                 with mock.patch.object(jobs, "objects_in", lambda data: [{"kind": kind, "tag": "FIRE", "x": at[0], "y": at[1], "z": at[2]}]):
                     self.assertEqual(work.put_right("a", kind, spot, up, []), moved, (kind, at))
         self.assertEqual(did, [(["FIRE at 5.1, 5"], None, {"x": 5, "y": 5, "z": 0}, (5.1, 5)), (["FIRE at 6, 5"], None, {"x": 5, "y": 5, "z": 0}, (6, 5))])
+
+    def test_a_crate_does_not_go_under_water(self):
+        """A model placed a crate beside a pier: it lay 3.5 m deep on the ground of the harbor, where nobody saw it"""
+        work, did = jobs.Jobs(self.drv, None, None), []
+        self.drv.check = mock.Mock(fields=lambda name, *keys: 4)
+        ground = mock.Mock(up=lambda x, y, free=False: 0.0 if x > 10 else None if free else -3.5 if x > 5 else -0.4, nearest=lambda x, y: (11.0, y))  # deep, and left of 5 only a step lower
+        with mock.patch.multiple(work, right_kind=lambda kind, what: kind, on_ground=lambda *_: 0.0, objects=lambda *_: [], ground=lambda area: ground, the_same=lambda *_: None, tag_of=lambda *_: "T",
+                                 put_down=lambda area, kind, what, spots, wishes, exact, at: did.append(at) or what):
+            for thing in ({"what": "plc_box1", "x": 8}, {"what": "plc_box1", "x": 8, "z": -3.5}, {"what": "plc_box1", "x": 3}, {"what": "plc_box1", "x": 12}, {"what": "a_boat", "x": 8}, {"what": "plc_statue1", "x": 8}):
+                work.place_one("a", {"kind": "placeable", "y": 5} | thing)
+        self.assertEqual(did, [(11.0, 5), (8, 5), (3, 5), (12, 5), (8, 5), (8, 5)])
+        self.assertEqual(len(work.notes), 1)
 
     def test_two_new_things_side_by_side_are_not_mixed_up(self):
         # a torch fell 0.8 m off its spot, nearer to that stood the new banner: it was moved for the torch, and then nobody found it where the file still had it
@@ -3260,7 +3275,8 @@ endnode
                 failed, text, _ = self.call("make_person", who="Ada: a cook with a scar\nBea: a cook with a scar\nCid: a cook", area="inn", x=8, y=0)
                 self.assertFalse(failed, text)
             calls.clear()
-            for words, said in (({"who": " "}, "Who shall it be"), ({"who": "a cook", "x": 3}, "Give both x and y"), ({"who": "Marta: a hat\nZoe: a cook\nZoe: a monk"}, "Two lines are about 'Zoe'")):
+            for words, said in (({"who": " "}, "Who shall it be"), ({"who": "a cook", "x": 3}, "Give both x and y"), ({"who": "Marta: a hat\nZoe: a cook\nZoe: a monk"}, "Two lines are about 'Zoe'"),
+                                ({"who": "a wooden crate that fell open, spilling old fish"}, "NOT MADE, for it is a thing and nobody")):  # it became an old man
                 failed, text, _ = self.call("make_person", **words)
                 self.assertEqual((failed, said in text), (True, True), text)
             with mock.patch.object(aurora_mcp, "session", None):
@@ -3608,16 +3624,32 @@ endnode
             job.next_to(area, "Inn")
         stands.append({"name": "Well", "covers": [(1, 1)]})
         with self.assertRaisesRegex(ValueError, "2 that fit"):
-            job.next_to(area, "Well")
+            job.meant(area, "Well")
+        job.notes = []  # three fishermen "next to Boat" where three boats lie: one of the calls was refused, and then none of them stood anywhere
+        self.assertEqual({job.next_to(area, "Well") for _ in range(2)}, {job.next_to(area, "Well", 5, 5), job.next_to(area, "Well", 15, 15)})
+        self.assertRegex(job.notes[0], r"2 are called 'Well': \(5, 5\), \(15, 15\) m. The one at .* was taken, with the least beside it")
         self.assertEqual(job.next_to(area, "Well", 16, 16)[0] < 10 or job.next_to(area, "Well", 16, 16)[1] < 10, True)
         self.assertEqual([job.next_to(area, f"Well at {spot}") for spot in ("4, 5", "15, 15")], [job.next_to(area, "Well", 5, 5), job.next_to(area, "Well", 15, 15)])  # the one that is there
+
+    def test_next_to_the_pier_is_the_edge_of_the_water(self):
+        work = jobs.Jobs(self.drv, None, None)
+        self.drv.check = mock.Mock(files=lambda: {"a.are": b""})
+        corner = {(x, y): ("Water" if x > 2 else "Cobble", 0) for x in range(5) for y in range(5)}
+        with mock.patch.multiple(work, land=lambda area: mock.Mock(corner=corner), all_in=lambda *_: [("Boat", (45, 45, 0, (0, 0, 1, 1)))], called_so=lambda *_: [], middle_of_room=lambda *_: None):
+            self.assertEqual([work.meant("a", name)[:2] for name in ("Pier", "the wooden dock", "water's edge")], [(25, 20)] * 3)
+            self.assertIn("Nothing is called Pier, so the edge of the water was taken, (25, 20) m", work.notes)
+            with self.assertRaisesRegex(ValueError, "Nothing in a is called 'Lighthouse'"):
+                work.meant("a", "Lighthouse")
+            corner.update({at: ("Cobble", 0) for at in corner})
+            with self.assertRaisesRegex(ValueError, "Nothing in a is called 'Pier'"):
+                work.meant("a", "Pier")
 
     def test_what_furnish_calls_a_thing_finds_it(self):
         stands = lambda code, name, x: gff.Struct(9, Tag=gff.CExoString(code.upper()), LocName=gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): name}), TemplateResRef=gff.ResRef(code), X=gff.Float(x), Y=gff.Float(5), Bearing=gff.Float(0))
         job, area = jobs.Jobs.__new__(jobs.Jobs), "area1"
         git = [stands("x0_thronewood", "Chair", 5), stands("plc_chair", "Chair, Plain", 15)]
         files = lambda: {"area1.are": b"", "area1.git": as_gff(struct(**{"Placeable List": gff.List(git)}), b"GIT ")}
-        job.drv, job.standing, job.haks = mock.Mock(check=mock.Mock(files=files)), lambda _: [], lambda: ()
+        job.drv, job.standing, job.bridges, job.haks = mock.Mock(check=mock.Mock(files=files)), lambda _: [], lambda _: [], lambda: ()
         found = lambda name: sorted({thing[0] for _, thing in job.called_so(area, name, [[n, thing] for n, thing in job.all_in(area)])})
         self.assertEqual((found("armchair"), found("Armchairs"), found("chair, plain")), ([5], [5], [15]))
         self.assertEqual(found("throne"), [5])  # it is used as one, and there is no better one

@@ -40,6 +40,8 @@ def named(land, words):
         before, after = APART.split(low[:hit.start()])[-1], low[hit.end():]
         if re.match(r"['’]|\s+(?:interior|inside|door|yard|square|keeper|green)\b", after) or re.search(r"\b(?:no|without)\b", low[:hit.start()][-20:]) or not kin(land, hit[0]):
             continue
+        if "bridge" in hit[0] and any("bridge" in str(what).lower() for what in land.edge.values()):  # the plan of the ground has led one over the water already
+            continue
         clause = re.split(r"[,;.]|\b(?:and|with|around|beside|near|next to|behind|between)\b", after)[0]
         number = max((people.number_in(before[n.start():] + " x")[0] for n in re.finditer(r"\b\w+", before)), default=1)
         plural = hit[0].endswith("s") and number == 1 and hit[0] != "barracks"

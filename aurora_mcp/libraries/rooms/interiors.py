@@ -398,6 +398,20 @@ def shop(a):
     lit(a, 4)
 
 
+def market(a):
+    """Outdoors: tables with goods in two rows, with a way between them, and what isn't sold yet behind them"""
+    f = a.frame
+    goods = ("food", "bottle", "fish", "books", "cup", "scales")
+    spots = [(f.long * u, v * (2.6 + far)) for far in (0, 3.5, 7, 10.5) for u in (0.5, 0.3, 0.7, 0.15, 0.85) for v in (-1, 1)]  # houses and a well stand on a square, too
+    many = 0
+    for u, v in spots:
+        if many < 6 and (table := a.stand("side table", *f.at(u, v), a.facing("left" if v < 0 else "right"), more=0.6)):
+            many += 1
+            for n, role in enumerate(a.deal.sample(goods, 2)):
+                a.on(table, role, (n - 0.5) * 0.7)
+            a.stand(a.deal.choice(("crate", "barrel", "sacks", "pots")), *f.at(u + 1.6, v + math.copysign(1.4, v)))
+
+
 def council(a):
     """One table for all who have a say, and the map on the wall"""
     f = a.frame
@@ -555,7 +569,9 @@ def recipes(goal, name):
     out = {n: recipe_of(kind.about) or recipe_of(kind.said) for n, kind in goal.kinds.items() if not kind.ready}
     whole = recipe_of(name) or recipe_of(goal.said)
     if not goal.set.interior and not natural and whole not in (den, lair):  # a clearing is no parlour: outside only what works there
-        return {n: recipe for n, recipe in out.items() if recipe in (den, lair, shop, smithy, storage, stable)}
+        sold = {n for n, kind in goal.kinds.items() if re.search(r"\b(?:markets?|bazaars?|(?:market|food|fish|merchants?'?) stalls?|fairs?)\b", f"{kind.about} {kind.said}".lower())}
+        out |= dict.fromkeys(sold & out.keys(), market)  # no bookcases on the grass
+        return {n: recipe for n, recipe in out.items() if recipe in (den, lair, market, shop, smithy, storage, stable)}
     if natural or whole in (crypt, temple, prison, den, lair):
         out = {n: None if recipe is entrance else recipe for n, recipe in out.items()}
     left = sorted((n for n in out if not out[n]), key=lambda n: (-len(goal.rooms[n]), n))

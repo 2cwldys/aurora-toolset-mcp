@@ -92,6 +92,10 @@ class Hand(agent.Agent):
         super().new(messages)
         self.messages[0]["content"] = rules(self.names, self.box.rules) + (agent.REMINDER if self.model.tags else "")
 
+    def ending(self, job, answer):
+        """The agent that gave the job looks at the draft itself. It gets the helper's own words, and what the steps called wrong"""
+        return " ".join(filter(None, (answer, job.truth.wrong([what.split(" (")[0] for what in job.missing()]))))
+
     async def shown_all(self, job):
         return False  # the other agent asks the user, when all of the wish is shown
 
@@ -122,7 +126,7 @@ class Hand(agent.Agent):
 
     async def asked(self, name, /, **given):
         """One call of the program itself -> its text, or "" """
-        answer = await self.client.call_tool(name, given)
+        answer = await self.server(name, given)
         return "" if answer.is_error else "\n".join(one.text for one in answer.content if one.type == "text")
 
     async def looks_around(self):

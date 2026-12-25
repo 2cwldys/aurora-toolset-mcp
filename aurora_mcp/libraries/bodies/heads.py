@@ -14,7 +14,7 @@ import stage
 TABLES = {"hair": hairforms.HAIR, "beard": hairforms.BEARDS, "scar": faceforms.SCARS, "ears": faceforms.EARS, "teeth": faceforms.TEETH, "nose": faceforms.NOSES, "eye": faceforms.EYES, "paint": faceforms.PAINTS}
 HAIRY = 0.6  # so much of a loose piece is painted as hair, then it is hair
 NOUNS = {"beard": r"beard(?:ed|s)?|mou?stach\w*|mustached?|goatee|whiskers|clean shaven|beardless", "scar": r"scar(?:s|red)?|claw ?marks", "ears": r"ears?|eared", "teeth": r"tusk(?:s|ed)?|fang(?:s|ed)?", "nose": r"noses?|nosed",
-         "eye": r"eye ?patch|patch over|one eyed", "paint": r"war ?paint(?:ed)?|face ?paint|painted (?:face|on|across|over)",
+         "eye": r"eye ?patch|patch over|one eyed", "paint": r"war ?paint(?:ed)?|face ?paint|painted (?:face|(?:on|across|over)(?: (?:the|his|her|its|their))? (?:face|eyes?|cheeks?|brows?|forehead|chin|mouth|nose))",
          "hair": r"hair(?:ed|s)?|pony ?tail(?:ed|s)?|braids?|plaits?|pig ?tails|dread ?locks|dreadlocked|dreads|matted locks|mohawk|mohican|iroquois|bun|chignon|top ?knot|scalp ?lock|crew ?cut|buzz ?cut|bald(?: headed)?|hairless|shave[dn] head"}
 NONE = r"\b(?:no|not|without|remove|removes|loses?|shaved? off|cuts? off)\b"
 OFF = {"beard": rf"{NONE}|\bclean shaven\b|\bbeardless\b", "hair": rf"{NONE}|\bbald\b|\bhairless\b|\bshave[dn] head\b"}

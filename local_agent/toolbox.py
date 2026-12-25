@@ -22,7 +22,7 @@ import re
 import zlib
 from typing import NamedTuple
 
-from calls import typed
+from calls import kinds_of, slip, typed
 
 ALWAYS = ("open_module", "new_area", "furnish", "make_person", "write_conversation", "place", "make_thing", "shape_terrain", "set_properties", "edit_blueprint", "link_areas",
           "make_script", "make_it", "look_at_tags", "find_blueprints", "where_fits", "area_map", "review_area", "list_tilesets", "describe_tileset", "inspect_module",
@@ -260,13 +260,18 @@ class Toolbox:
 
     def called(self, name, args):
         """The model just calls a tool of a closed group, for a guide or its own memory named it: the group opens. -> its arguments, as the tool wants them. Ollama leaves them words"""
-        if name in self.offered:
-            return args
+        if name in self.offered:  # a small model puts a list into quotation marks now and then
+            shapes = next((one["function"]["parameters"].get("properties", {}) for one in self.shown if one["function"]["name"] == name), {}) if any(isinstance(value, str) for value in args.values()) else {}
+            return {key: typed(value, shapes[key]) if isinstance(value, str) and value.lstrip()[:1] in ("[", "{") and "string" not in kinds_of(shapes.get(key, {"type": "string"})) else value for key, value in args.items()}
         self.wanted = name
         if not self.take_out(self.group_of(name)):
             self.lay_out()
         shapes = self.one(name, False)["function"]["parameters"].get("properties", {})
         return {key: typed(value, shapes.get(key, {})) if isinstance(value, str) else value for key, value in args.items()}
+
+    def slip(self, name, args):
+        """What is wrong with a list that can't be read, or "\""""
+        return slip(args, self.one(name, False)["function"]["parameters"].get("properties", {}))
 
     def asked(self, group):
         """What the model hears that asked for a group"""

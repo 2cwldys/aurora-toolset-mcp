@@ -73,6 +73,7 @@ def make_sound(what: str, sounds: list[str] | None = None, name: str = "", area:
     For scripts: PlaySound("code") by a creature or a thing, or SoundObjectPlay(GetObjectByTag("TAG")) and SoundObjectStop for one that is placed.
     What creatures and placeables sound like: edit_blueprint with {"Sounds": "attack: 14, growl; death: 15"} or {"Sounds": "open: 14; close: creak"}."""
     lines = [line for line in re.split(r"[\n;]+", str(what)) if line.strip()]
+    lines = [part for line in lines for part in ambience.several(line)] if not sounds and not name else lines
     if not lines:
         raise ToolError("Say what shall be heard, such as 'crows now and then by day'")
     if sounds and len(lines) > 1:

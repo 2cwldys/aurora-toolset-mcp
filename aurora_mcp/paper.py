@@ -260,7 +260,7 @@ class Module(plans.Still):
     def palettes(self):
         """The toolset lists the blueprints of the module and of its haks under Custom, each in the folder with its number"""
         every = {}
-        for hak in reversed(content.in_module(self.check)[0]):
+        for hak in reversed(content.in_module(self.check)[0]) if self.areas() else ():  # without an area the toolset has no palette
             every |= hakbox.contents(path) if (path := hakbox.hak_path(hak)).is_file() else {}
         every |= self.check.kept
         for kind, file in palette.FILES.items():

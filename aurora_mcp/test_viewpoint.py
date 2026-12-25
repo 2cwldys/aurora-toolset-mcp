@@ -6,6 +6,8 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: F401  must come before nwn.environ is used
+import jobs
+import plans
 import viewpoint
 
 
@@ -33,6 +35,22 @@ class Views(unittest.TestCase):
         self.assertEqual(viewpoint.way_in(begins, "hall", {}, ground, (20, 16)), (20, 13, 0, 0))  # but not past what they look at
         ground.open_for = lambda x, y, way, most: most  # the ground goes on through a door
         self.assertEqual(viewpoint.way_in(begins, "hall", {"Door List": [{"X": 21.0, "Y": 7.0}, {"X": 30.0, "Y": 9.0}]}, ground, (20, 40)), (20, 19, 0, 0))  # the second is no way behind them
+
+    def test_the_camera_stays_in_the_room(self):
+        """A picture of a hall was black: whoever came in stood 3 meters from the door, and the camera 13 meters behind them in the wall"""
+        ground = SimpleNamespace(open_for=lambda x, y, way, most: min(most, 9))
+        behind = lambda git, way: viewpoint.room_behind(git, ground, (20, 10, 0, way))
+        self.assertEqual([behind({}, 0), behind({"Door List": [{"X": 21.0, "Y": 5.0}]}, 0), behind({"Door List": [{"X": 21.0, "Y": 5.0}]}, 180)], [9, 5, 9])  # a door before them is none behind them
+
+    def test_players_never_begin_where_nobody_can_walk(self):
+        """A clearing lay beside the middle of its area, so players began in the wood, and the toolset refused to save all that was made"""
+        def nowhere(x, y, way=None):
+            raise ValueError("Nobody can stand near")
+        ground = SimpleNamespace(look_out=nowhere, nearest=lambda x, y, reach=15: (96.0, 43.0) if reach > 50 else None, up=lambda x, y: 1.5, free=lambda x, y: False)
+        plan = SimpleNamespace(starts={}, shaped=None, ground=lambda area: ground, land=lambda area: SimpleNamespace(size=(16, 12)), area=str.lower, shown=lambda area: area.title())
+        self.assertEqual(plans.Plan.entry(plan, "wood")[:4], ("wood", 96.0, 43.0, 1.5))
+        with self.assertRaisesRegex(ValueError, 'Nobody can stand at 125, 30 in Wood. Nothing was changed. The next free spot: "Wood at 96, 43"'):
+            jobs.Jobs.start(plan, "Wood at 125, 30")
 
     def test_what_stands_there(self):
         self.assertEqual(viewpoint.told(self.HALL), "People there: 2 Servant, 1 King, 1 Guard. Things: 9 Long Table.")

@@ -141,6 +141,8 @@ class Plan(Jobs):
         if added := [line for more in jobs.MORE for line in more(self, area, words)]:  # what they built was understood after all
             told = [line if (lost := line.removeprefix("Not understood: ")) == line else "Not understood: " + "; ".join(left) if (
                 left := [part for part in lost.split("; ") if not any(alike(self.land(area), part) for alike in jobs.ALIKE)]) else "" for line in told]
+            built = "\n".join(added)
+            told = ["" if line.startswith("No room for: ") and all(part in built for part in line.removeprefix("No room for: ").split(", ")) else line for line in told]  # the others found room for it
         return area, ["Made and saved: " + self.made_as, *chosen, *filter(None, told), *added]
 
     def inside(self, name, where, tileset="", width=0, height=0, plan="", mood=""):
@@ -193,7 +195,7 @@ class Plan(Jobs):
         goal, ground, way = self.shaped, self.ground(area), None
         x, y = (side * TILE / 2 for side in self.land(area).size)
         if goal and goal.way_in and goal.size == self.land(area).size:
-            tiles, first = goal.way_in, goal.rooms.get(1) or goal.way_in
+            tiles, first = goal.way_in, goal.rooms.get(1 if goal.set.interior else 2) or goal.way_in  # outdoors the first one is the way in itself
             door = next((spot_of(one)[:2] for one in self.drv.check.fields(f"{area}.git", "Door List") if any(math.dist(spot_of(one)[:2], ((a + .5) * TILE, (b + .5) * TILE)) < 7.1 for a, b in tiles)), None)
             to = tuple((sum(v) / len(first) + 0.5) * TILE for v in zip(*first))
             x, y = door or tuple((sum(v) / len(tiles) + 0.5) * TILE for v in zip(*tiles))
@@ -201,8 +203,9 @@ class Plan(Jobs):
                 x, y, way = x + 3 * (to[0] - x) / far, y + 3 * (to[1] - y) / far, math.degrees(math.atan2(x - to[0], to[1] - y)) % 360
         try:
             x, y, high, way = ground.look_out(x, y, way)
-        except ValueError:  # nobody can stand there
-            high, way = 0.0, way or 0.0
+        except ValueError:  # nobody can stand there: in the middle of a wood, say, with the clearing beside it
+            x, y = ground.nearest(x, y, 200) or (x, y)
+            high, way = ground.up(x, y) or 0.0, way or 0.0
         return area, x, y, high, -math.sin(math.radians(way)), math.cos(math.radians(way))
 
     @staticmethod
@@ -251,8 +254,8 @@ class Plan(Jobs):
 
     def bared(self, area, land, tiles):
         """These tiles show as little furniture of their own as they can"""
-        root = load_gff(self.drv.check.kept[f"{area}.are"])[0]
-        if plainer := placed.bare(land, {(x, y): int(root["Tile_List"][y * land.width + x]["Tile_ID"]) for x, y in tiles}, self.haks()):
+        root, stands = load_gff(self.drv.check.kept[f"{area}.are"])[0], {tuple(tile) for one in self.standing(area) for tile in one["covers"]}  # a well on the market is no furniture
+        if plainer := placed.bare(land, {(x, y): int(root["Tile_List"][y * land.width + x]["Tile_ID"]) for x, y in tiles if (x, y) not in stands}, self.haks()):
             self.lay(area, land, plainer, only=plainer)
 
     def fitted_out(self, area, words, where="", anew=False):

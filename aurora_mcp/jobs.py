@@ -56,6 +56,8 @@ KINDS = {"creature": ("tbCreatures", "Creatures"), "door": ("tbDoors", "Doors"),
 
 
 COMPASS = {"north": 0, "northwest": 45, "west": 90, "southwest": 135, "south": 180, "southeast": 225, "east": 270, "northeast": 315}  # degrees as the toolset counts them
+SUNKEN = {"rock", "statue", "great statue", "fish", "plant", "skeleton", "bones", "skulls", "treasure", "mushrooms", "crystal", "pedestal", "fountain"}  # what may be meant to lie or stand in deep water
+WATERSIDE = re.compile(r"(?:(?:the|a|an|wooden|old|stone|fishing)\s+)*(?:piers?|docks?|quays?|whar(?:f|fs|ves)|jett(?:y|ies)|shores?|banks?|harbou?rs?|waterfront|waterside|sea|lake|river|pond|water)(?:['’]?s? edge)?", re.I)
 CAME = "Doors came along: "
 LOOKS = {"scale": "eScale", **{f"{word} {axis}": f"e{word.capitalize()}{axis.upper()}" for word in ("rotation", "translation") for axis in "xyz"}}
 NOT_STILL = "{}: not static any more, for the game can't scale or tilt static scenery"
@@ -117,6 +119,7 @@ class Jobs:
         self.notes = []  # what had to be done besides
         self.made = {}  # {file name: bytes} of items that are written, but not in the module yet
         self.last_at = None  # (x, y) of what was placed last
+        self.heard = ""  # the user's own words, if the client tells them: what they don't name was the model's idea
         self.new_ones, self.claimed = [], []  # what was placed by this call, and which of it was found again, see put_right
         self.somebody = []  # whom place shall put there though the palette doesn't have them: make_person makes them
 
@@ -978,7 +981,7 @@ class Jobs:
         houses = [thing["kind"] == "building" for _, thing in todo]
         doors, standing = (self.objects(area, "door"), len(self.standing(area))) if any(houses) else (None, 0)
         houses = []
-        for asked, thing in todo:
+        for asked, thing in meant.in_order(todo):
             if asked in before:
                 before.remove(asked)
                 self.notes.append(f"{asked['what']} stands there already, from the call before")
@@ -993,7 +996,7 @@ class Jobs:
                 houses.append(thing["kind"] == "building")
                 if spot := re.search(r" at \((-?[\d.]+), (-?[\d.]+)\) m", done[-1][2]):
                     self.last_at = float(spot[1]), float(spot[2])
-                    called[meant.words(asked["what"])] = f"{spot[1]}, {spot[2]}"
+                    called[meant.words(asked["what"])] = f"{whereto.THERE} at {spot[1]}, {spot[2]}"  # beside it, and not where it stands
             except ValueError as err:
                 lost.append((asked, str(err)))
             except Exception as err:
@@ -1099,6 +1102,11 @@ class Jobs:
                 self.notes.append(f"At ({x:g}, {y:g}) m nobody can stand, so {thing['what']} is at the nearest free spot.")
                 x, y = spot
                 spots = [(x, y, self.on_ground(area, x, y))] * 2
+        if kind == "placeable" and thing.get("z") is None and thing["what"].lower() in furniture.ROLE_OF and furniture.ROLE_OF[thing["what"].lower()] not in SUNKEN and (
+                spot := self.above_water(area, x, y)):
+            self.notes.append(f"At ({x:g}, {y:g}) m {thing['what']} would lie deep below the ground beside it, as under water, so it is at the nearest spot where one can stand. To have it down there: give z as well.")
+            x, y = spot
+            spots = [(x, y, self.on_ground(area, x, y))] * 2
         if second := self.tag_beside(self.tag_of(kind, thing["what"])) if kind == "creature" and "Tag" not in wishes else "":
             wishes["Tag"] = second
         old, exact = self.objects(area, kind), {key: thing[key] for key in ("facing", "scale", "z") if thing.get(key) is not None}
@@ -1111,6 +1119,14 @@ class Jobs:
             self.new_ones.append((kind, (x, y), float(exact.get("z", 0)), old, wishes.get("Tag") or self.tag_of(kind, thing["what"])))
         return f"{kind} {name} at ({x:g}, {y:g}) m" + (f", {json.dumps(wishes | exact)}" if wishes or exact else ""), lambda: landed(
             old, self.objects(area, kind), (x, y), wishes.get("Tag"))
+
+    def above_water(self, area, x, y):
+        """The nearest spot where one can stand, if nobody can stand here and the ground here is more than a meter lower, else None"""
+        ground = self.ground(area)
+        here = ground.up(x, y)
+        if here is None or ground.up(x, y, free=True) is not None or not (spot := ground.nearest(x, y)):
+            return None
+        return spot if (ground.up(*spot) or 0) - here > 1 else None
 
     def from_outside(self, area, x, y, size):
         """The free spot inside that is closest to one a little outside of an area: somebody took it for larger. None for one that is far away"""
@@ -1317,6 +1333,7 @@ class Jobs:
         what furnish calls it: to that the game's "Chair" is an "armchair" as well"""
         found = [] if used else [(b["name"], (0, 0, 0, (min(c for c, _ in b["covers"]) * TILE, min(r for _, r in b["covers"]) * TILE,
                                         (max(c for c, _ in b["covers"]) + 1) * TILE, (max(r for _, r in b["covers"]) + 1) * TILE))) for b in self.standing(area)]
+        found += [] if used else [("Bridge", (0, 0, 0, (min(c for c, _ in those) * TILE, min(r for _, r in those) * TILE, (max(c for c, _ in those) + 1) * TILE, (max(r for _, r in those) + 1) * TILE))) for those in self.bridges(area)]
         git, haks = self.drv.check.files()[f"{area}.git"], self.haks()
         root = load_gff(git)[0]
         entries = [entry for key in LISTS for entry in root.get(key, [])]
@@ -1324,6 +1341,19 @@ class Jobs:
             thing = one["x"], one["y"], float(entry.get("Bearing", 0)), walk.ground_of(one["kind"], entry, haks) or (-0.5, -0.5, 0.5, 0.5)
             found += [(name, thing) for name in (furniture.ROLES_OF.get(str(one["resref"]).lower(), ()) if used else dict.fromkeys((one["tag"], *names_of(entry)))) if name]
         return found
+
+    def bridges(self, area):
+        """[the tiles of each bridge] that crosses the edges of tiles, as a road does, and so is neither a building nor an object"""
+        land, out = self.land(area), []
+        left = {tile for tile in land.tiles() if sum("bridge" in str(what).lower() for what in land.edges_of(*tile)) > 1} if land.edge and not land.set.interior else set()
+        while left:
+            those = [left.pop()]
+            for x, y in those:  # it grows meanwhile
+                near = {(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)} & left
+                left -= near
+                those += near
+            out.append(sorted(those))
+        return sorted(out)
 
     def called_so(self, area, name, rows):
         """The rows (name, ...) of what stands in an area that have this name. If none has, what furnish calls so, or the buildings that libraries take for the word: for "tavern" the inn that stands there"""
@@ -1340,11 +1370,21 @@ class Jobs:
 
     def next_to(self, area, name, x=None, y=None, room=walk.ROOM):
         """A free spot beside a building or object, on the side of the middle of the area if there is one"""
-        return self.ground(area).beside(self.meant(area, name, x, y), room)[0]
+        return self.ground(area).beside(self.meant(area, name, x, y, spread=True), room)[0]
 
-    def meant(self, area, name, x=None, y=None, ground=None):
+    def shore(self, area):
+        """Where land and water meet, in meters, what is nearest to the middle of the area first: for "next to the pier" where no pier has that name, and for whoever mends a net"""
+        if f"{area}.are" not in self.drv.check.files():
+            return []
+        land = self.land(area)
+        wet = {at for at, (name, _) in land.corner.items() if "water" in name.lower()}
+        middle = [max(at[axis] for at in land.corner) / 2 for axis in (0, 1)]
+        shore = [(x + dx / 2, y + dy / 2) for x, y in wet for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if (x + dx, y + dy) in land.corner and (x + dx, y + dy) not in wet]
+        return [(TILE * x, TILE * y) for x, y in sorted(sorted(set(shore)), key=lambda at: math.dist(at, middle))]
+
+    def meant(self, area, name, x=None, y=None, ground=None, spread=False):
         """The building or object of this name, as (x, y, turn, its ground). ground: what will stand there, too. With it nobody can be asked any more: of several
-        with this name the newest counts"""
+        with this name the newest counts. spread: the one with the least around it, so that three fishermen at three boats stand at one each"""
         middle = middle_of
         name, *spot, _ = whereto.handle(name)
         x, y = (x, y) if spot[0] is None else spot
@@ -1357,6 +1397,9 @@ class Jobs:
         if not hits and (room := self.middle_of_room(area, name)):
             self.notes.append(f"{name} is a room and no thing, so its middle was taken, ({room[0]:.0f}, {room[1]:.0f}) m")
             return *room, 0, (-0.5, -0.5, 0.5, 0.5)
+        if not hits and WATERSIDE.fullmatch(name.strip()) and (shore := self.shore(area)):
+            self.notes.append(f"Nothing is called {name}, so the edge of the water was taken, ({shore[0][0]:.0f}, {shore[0][1]:.0f}) m")
+            return *shore[0], 0, (-0.5, -0.5, 0.5, 0.5)
         if not hits:
             every = sorted({n for n, _ in boxes if n})
             if len(every) > SOME:
@@ -1366,6 +1409,15 @@ class Jobs:
         if len(hits) > 1 and ground and (x is None or y is None):
             self.notes.append(f"{len(hits)} are called {name!r}. The one at ({middle(hits[-1][1])[0]:.0f}, {middle(hits[-1][1])[1]:.0f}) m was taken")
             hits = hits[-1:]
+        if len(hits) > 1 and spread and (x is None or y is None):
+            self.chosen = getattr(self, "chosen", None) or collections.Counter()  # what this call has placed is in no file yet
+            those, near = [box for _, box in hits], collections.Counter(min((box for _, box in hits), key=lambda box: math.dist(middle(box), middle(one))) for one in {one for _, one in boxes}
+                                                                       if min(math.dist(middle(box), middle(one)) for _, box in hits) < TILE)
+            box = min(those, key=lambda box: near[box] + self.chosen[area, box])
+            self.chosen[area, box] += 1
+            self.notes.append(f"{len(hits)} are called {name!r}: " + ", ".join(f"({middle(b)[0]:.0f}, {middle(b)[1]:.0f})" for b in those)
+                              + f" m. The one at ({middle(box)[0]:.0f}, {middle(box)[1]:.0f}) m was taken, with the least beside it. For another give x and y as well")
+            return box
         if len(hits) > 1 and (x is None or y is None):
             raise ValueError(f"{area} has {len(hits)} that fit {name!r}: " + ", ".join(f"{n} at ({middle(b)[0]:.0f}, {middle(b)[1]:.0f}) m" for n, b in hits)
                              + ". Nothing was placed. Give x and y in meters as well: the nearest one counts.")
@@ -1721,7 +1773,8 @@ class Jobs:
         else:
             x, y = self.ground(area).beside(self.meant(area, re.sub(r"^the\s+", "", found[2], flags=re.I), *middle))[0]
         if not self.ground(area).free(x, y):
-            raise ValueError(f"Nobody can stand at {x:g}, {y:g} in {self.shown(area)}. Nothing was changed.")
+            near = self.ground(area).nearest(x, y, 200)
+            raise ValueError(f"Nobody can stand at {x:g}, {y:g} in {self.shown(area)}. Nothing was changed." + (f" The next free spot: \"{self.shown(area)} at {near[0]:g}, {near[1]:g}\"." if near else ""))
         facing = self.bearing(area, "creature", found[3] or spot and spot[3] or "north", (x, y))
         self.start_at(area, x, y, facing)
         self.saved()
@@ -2609,7 +2662,8 @@ class Jobs:
             if prints := {name: data for name, data in {**before, **files}.items() if name[-3:] in ENDINGS.values()}:  # they are in the file, but the toolset lists only what it imported itself: without that
                 self.any_area()  # nobody finds these people in its palette, and they keep their first level
                 self.imported(prints, self.drv.log_file.parent / "import", ours=False)
-            else:
+            elif self.haks():
+                self.any_area()
                 self.show_blueprints(self.drv.log_file.parent / "import")
         else:
             if scripts:
@@ -2726,14 +2780,15 @@ class Jobs:
             said.append(f"There is no compiled script {', '.join(sorted({repr(script) for _, script in gone}))}, so the line{'s' if sum(map(len, gone.values())) > 1 else ''} {', '.join(repr(text) for texts in gone.values() for text in texts)} "
                         f"stay{'' if sum(map(len, gone.values())) > 1 else 's'} without \"if\" and \"do\". A line needs none. Only if something shall happen there: first make_script, then this conversation with its name")
         asked, name = name, meant.file_name(name)
+        kind, code, spot = self.speaks(speaker or asked, sure=bool(speaker))
+        grows = code and dialogs.writable(lines) and self.greets_only(name, code, files)  # what make_person let them say becomes the talk, and is no second one that nobody has
         if f"{name}.dlg" in files and not dialogs.differs(lines, dialogs.lines_in(files[f"{name}.dlg"])):
             said.append(f"{name} says exactly that already")
-        elif f"{name}.dlg" in files:
+        elif f"{name}.dlg" in files and not grows:
             name = meant.file_name(name, {n[:-4] for n in files if n.endswith(".dlg")})
             said.append(f"There is another {asked!r} already, which stays as it is. This one is called {name}")
-        kind, code, spot = self.speaks(speaker or asked, sure=bool(speaker))
         more, before = {}, None
-        if f"{name}.dlg" not in files and dialogs.writable(lines):
+        if (f"{name}.dlg" not in files or grows) and dialogs.writable(lines):
             more[f"{name}.dlg"] = dialogs.written(lines)
         if code:
             fields, form = load_gff(files[f"{code}.{ENDINGS[kind]}"])
@@ -2761,6 +2816,16 @@ class Jobs:
         else:
             said.insert(0, f"Nobody has it yet. set_properties(\"AREA > NAME\", {{\"Conversation\": {name!r}}}) gives it to somebody")
         return [f"OK: the conversation {name} is saved, with all {sum(1 for _ in dialogs.every(lines))} lines as wanted.", *said]
+
+    def greets_only(self, name, code, files):
+        """Whether a conversation is one line without an answer, and belongs to this blueprint alone"""
+        if f"{name}.dlg" not in files or len([*dialogs.every(dialogs.lines_in(files[f"{name}.dlg"]))]) != 1:
+            return False
+        whose = {n[:-4] for n, data in files.items() if n[-4:] in (".utc", ".utp", ".utd") and str(load_gff(data)[0].get("Conversation") or "").lower() == name}
+        for data in (data for n, data in files.items() if n.endswith(".git")):
+            root = load_gff(data)[0]
+            whose |= {str(one.get("TemplateResRef") or "").lower() for part in ("Creature List", "Placeable List", "Door List") for one in root.get(part, ()) if str(one.get("Conversation") or "").lower() == name}
+        return whose == {code}
 
     def speaks(self, who, sure=True):
         """-> (kind, file name of the blueprint, "AREA > TAG at x, y" if it has none in the module) of who is meant. sure: they were named, else it is the name of the conversation, and

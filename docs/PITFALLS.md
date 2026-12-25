@@ -81,6 +81,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Tags that were set elsewhere vanish** (`page.js`): an open page and the hidden one keep their own list, and write it over the file. The hidden one reads the file anew before each picture, the open one is told `tags`.
 
 ## The user's words
+- **Half of a long wish is missing, and nobody says so** (`demands.py`): a wish of three sentences holds thirty demands, and a small model kept those of the first. `demands.heard` takes them from the wish
+  itself, only in the user's words, and what no library understands stays in the list as open. Test: `test_what_no_library_hears_stays_in_the_list`.
 - **"From the first chamber to the last" ends in the first one** (`roomsense.py`): people leave out what they have just said. `spelled_out` says it in full, "to the last chamber", before a sentence is
   taken apart. "To the last king" is no room: what comes behind decides.
 - **"A drunk at the bar, a cook at the stove" is one person** (`whereto.py`): a comma mostly tells more about the same one, "an old man, a farmer". If each part has a place of its own, they are two.
@@ -107,10 +109,22 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **What one tool can't use is lost, although another could** (`aurora_mcp.py`): loot in the words for a hall was only named as not understood. A library says with `takes` what is its own; `test_what_the_engine_cannot_use_goes_to_this_library`.
 
 ## People and their things
+- **"Fifteen soldiers" became a single one** (`naming.py`, `people.py`): numbers in words ended at ten or twelve, and an unknown one was taken for a part of the name. They go to twenty now; people of one
+  sentence are twelve at most. Tests: `test_numbers_in_words_go_to_twenty`, `test_things.py`.
 - **Who sleeps in one room and works in another only sleeps** (`doing.py`): what counts most was taken, and the other room forgotten. With two places it is meant for the night and for the day.
 - **"Four cooks in the kitchen" are one person called Four, who cooks** (`doing.py`): the same word is what they are and what one of them does. Of several nobody says it with an s at its end.
 - **A kobold with a torch can't be made** (`jobs.py`): its blueprint holds a crossbow, and that needs both hands. What was asked for stays, what came by itself goes, and the answer tells it.
 - **A patrol from one room to another goes around in one of them** (`living.py`): the only floor they knew was that of their own room. Rooms beyond it come as one free spot each, `halls`.
+- **A village has two wells** (`plans.py`): before furniture comes into a room, tiles with things of their own are changed for plain ones, and a well that was planned there went with them, so another one
+  was built. What stands there with a name is no furniture. Test: test_a_well_stays_when_furniture_comes.
+- **A village square is three tiles wide** (`rooms.py`): it was a room as any other. A square has a side of its own, and gets smaller only if the area is. Test: test_a_square_has_room_for_a_market.
+- **"A smithy" isn't understood outdoors, and a market gets bookcases on the grass** (`rooms.py`, `interiors.py`): no tileset for outside has such a building, and a market was taken for a shop. Both are
+  ground with furniture now. Tests: test_a_smithy_works_under_the_open_sky, test_a_market_has_tables_with_goods.
+- **"A beggar at the inn" stands in the middle of the village** (`doing.py`): only what furniture is called was known as a place. Buildings that do stand there are handed over, `here`. Test:
+  test_a_building_that_stands_there_is_a_place.
+- **Children who play sound like a lute** (`living.py`): "plays" alone means a bard. A child makes music only with a word for it. Test: test_children_who_play_are_no_bards.
+- **"In room 2" is another room than the one the answer called room 2** (`rehearsal.py`, `aurora_mcp.py`): numbers were kept by the toolset's driver only, and each step of a preview has a new one.
+  What a step finds out while it plans goes into the wish, `Rehearsal.rooms`, and into the driver after the yes. Test: test_a_room_keeps_the_number_that_the_user_was_told.
 - **Nobody counts as of the same kind although only the head differs** (`levels.py`): a head stands in a file twice, as `Appearance_Head` and as `xAppearance_Head`. Compare real files of the toolset
   before you list fields; the same test holds both.
 - **Two guards of the same level and values have different feats, or a guard of level 3 epic ones** (`levels.py`, `jobs.py`): the toolset's Levelup Wizard chooses at random. `levels.Feats` puts the first ones there that the
@@ -128,12 +142,51 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A second copy of somebody with a name walks to the post of the first** (`jobs.py`): both have the tag of the blueprint, and the game finds posts by it. `place` gives the copy a tag of its own if a
   post hangs on it; `test_a_second_one_from_the_palette_gets_no_post_of_the_first`.
 
+## A place, and who and what is in it
+- **"Servants" was asked for, and none is in the hall** (`company.py`, `wanted.py`): "serves food at the table" was heard as "at the table" only, and somebody with a name had no trade any more. Tests:
+  `test_who_serves_the_table_is_at_the_table`, `test_the_program_fills_the_hall_itself`.
+- **A new module can't be saved after a hak came into it** (`jobs.py`): the toolset refuses every module without an area, and a thing from a hak was imported before the first area was in. While there is none, it is
+  written into the closed file. Test: class `Empty` in `test_whole.py`.
+- **The same step of making is tried sixty times** (`agent.py`): what stops the same way twice ends there. Test: `test_making_that_fails_twice_ends_there`.
+- **A crate lies 3.5 m under water** (`jobs.py`): the ground of a harbor is the bottom of the sea. Test: `test_a_crate_does_not_go_under_water`.
+- **The picture of who comes in is black** (`viewpoint.py`, `scenes.py`): the camera stood behind the wall of the room. It is kept inside.
+- **A harbor without water** (`rooms.py`): "a small harbor" meant nothing to the rooms, so three boats cut three holes into a street, and people stood where nobody can walk. Words that need water bring it. Test: `test_a_harbor_has_water`.
+- **"Nothing is called Pier", or "3 fit Boat", and nobody was placed** (`jobs.py`): next to a pier is the edge of the water, and of several boats the one with the least beside it is taken, with a word about the others. Tests: `test_next_to_the_pier_is_the_edge_of_the_water`, `test_next_to_finds_the_building`.
+- **"A net hanging from a post" becomes a post** (`things/maker.py`): the last shape in a sentence was taken for the thing, also behind "near", "beside" or "hanging from". Test: `test_where_a_thing_is_does_not_make_it_another_one`.
+- **"No pews is there" in a chapel full of them** (`furniture.py`): when one file stands for two names, each of them has to be in `ALIKE` both ways. Test: `test_the_pews_of_a_chapel_are_its_benches`.
+- **A trial says a dog is missing, and there he lies** (`trials.py`): a check read only names, and he was called Barnaby. Another one was content though nobody could walk to two people. A check looks at what a player would see. "In the snow" was right for flakes over green grass. Test: `test_a_dog_with_a_name_is_a_dog`.
+- **One popup is answered 55 times, for the same call is made 55 times** (`agent.py`): the program followed "goes on with step 1" for ever, answers were compared letter by letter though they count the times
+  before, and a model that was refused could ask on and on. The same call with the same answer gets no third try, whoever makes it, numbers aside; after two refusals the program ends the wish and says
+  what stood in the way. Tests: `test_the_same_failure_gets_no_third_try`, `test_a_step_that_stops_the_same_way_twice_ends_there`.
+- **After the check the model does what an answer told it, and it is not run** (`agent.py`): one call was "enough", so nobody got a line to say. A call that an answer wrote out is run once. Test: `test_a_call_that_an_answer_wrote_out_is_never_too_much`.
+- **"A dog next to the crate, a crate" places no dog, or puts him into the crate** (`meant.py`, `jobs.py`): one call was worked off line by line, and what it had placed was known by its spot only. What others stand beside comes first now. Tests: `test_what_others_stand_beside_comes_first`, `test_what_can_be_placed_is_placed_and_the_rest_is_named`.
+- **A beggar calls where seagulls were wished for** (`soundbook.py`, `ambience.py`): three sounds in one sentence were looked for as one, and "calling" was all that fitted. A list is several sounds, and a gull is a seagull. Test: `test_a_list_of_sounds_is_several_sounds`.
+- **Fishermen "on the quay" mend their nets in the middle of a street** (`company.py`, `doing.py`): a quay is a tile and no thing, so nothing had that name. Such words mean the edge of the water, and who fishes works there. Test: `test_nets_are_mended_at_the_water`.
+- **"A crate that fell open, spilling old fish" becomes an old man** (`aurora_mcp.py`): every line for make_person was taken for somebody. One about a thing is left out, and the answer names the call for it. Test: the calls beside "Who shall it be" in `test_harness.py`.
+- **"No room for: Boat", and three of them lie there** (`plans.py`): one library found no room, the next one did. What was built in the end is not told as missing. Test: `test_what_was_built_was_understood`.
+- **"No free seat for Villager", in a snowy street** (`company.py`): a trade that sits by habit was told as a wish that failed. Outdoors only a seat that was asked for is missing. Test:
+  `test_villagers_outside_need_no_seat`.
+- **"The module start location is placed in an invalid location", and nothing is saved** (`plans.py`): the middle of an area can be a wood, with the clearing beside it. The next spot counts where one can stand,
+  and who names a bad spot is told a free one. Test: `test_players_never_begin_where_nobody_can_walk`.
+- **Players begin in the middle of a village, though its plan tells a way in** (`rooms.py`, `plans.py`): only a way in with a door counted, and outdoors it is a room by itself. Test:
+  `test_who_comes_to_a_village_begins_at_its_way_in`.
+- **Guards "at the gate" stand before the door of some house** (`living.py`, `company.py`): every door was a gate. Outdoors a gate, an entrance or an exit is where players come in. Test:
+  `test_the_gate_of_a_village_is_no_house_door`.
+- **Snow falls on green grass** (`housing.py`): a small model names the tileset "Rural" for a cold world, and what was named used to count. What the user didn't name gives way to the climate of their world, and the
+  answer says so. Test: `test_a_new_area_belongs_to_the_users_world`.
+- **"No well is there for Guard", beside the well** (`living.py`, `jobs.py`): a well, an inn or a bridge outdoors can be a tile or cross the edges of tiles, and then no list of objects has it. Test:
+  `test_a_well_in_the_ground_is_a_place_too`.
+- **"Not understood: a stream", and a bridge that leads nowhere** (`rooms.py`, `hamlet.py`): only rivers, lakes and ponds were water, with one place on one side of it. Test:
+  `test_a_stream_is_water_and_a_bridge_leads_to_its_other_side`.
+
 ## Local models and other clients
 - **"make_it(1) goes on with step 1" is followed for ever** (`make_it`): advice that names the next call must name the end as well. A step that the rest needs is never left out, so after the second
   time the answer says that nobody shall call it again, and a third call touches nothing in the toolset, until something has changed or the user says so.
 - **A call is refused although everything in it is right** (`drafts.py`): clients send all default values along. `0`, `""` and nothing at all mean the same: not said.
 - **An answer sends a small model the wrong way** (`jobs.py`): it does the first thing that an answer names. Say what comes next, and never what could be done if all else fails.
 - **A tool that got another name is unknown to whoever still calls the old one** (`aurora_mcp.py`): old talks, saved scripts and notes keep it. Its old name gets a line in `oldnames.py`; `test_a_tool_can_be_called_by_the_name_it_had_before`.
+- **"Input should be a valid list", four times in a row** (`calls.py`): a small model sends a list as text and closes one bracket too many, and that answer told it nothing. Closing brackets that are left over
+  don't count, and of a list that breaks off it hears where. Test: `test_a_list_in_quotation_marks_is_a_list`.
 
 ## Other programs
 - **A black window flashes up** (`outside.py`, `browser.py`): each program that is started needs `creationflags=NO_WINDOW`.

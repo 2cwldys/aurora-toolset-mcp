@@ -145,6 +145,7 @@ out, what it had hung up is taken down again. While a function of it makes somet
 | `jobs.MORE` | A new area was made from the user's words | `more(plan, area, words) -> [what is told]` | villages: "three cottages around a well" |
 | `jobs.ALIKE` | A tileset has no building with the name that was asked for | `alike(land, name, buildings that stand there) -> an entry of its palette or None` | villages: another house for "House 3" |
 | `jobs.LACKS` | `review_area` compares a wish with the saved area | `lacks(wish, area, jobs) -> [a line for each, with the call that brings it]` | wishes: "nobody is called king" |
+| `demands.HEARS` | A wish is taken apart, before anybody begins | `hears(wish, the demands so far) -> [Demand]`, see below | wishes: "two guards in blue with halberds" are three demands |
 | `jobs.FINISHES` | An area was made or changed, before it goes into the module | `finish(plan, area, {name: bytes} of the module before) -> [what is told]` | Doors that lead nowhere are locked |
 | `tilebook.ABOUT` | `describe_tileset` is asked about a whole tileset | `about(tileset, haks) -> a line or ""` | tilesets: which picture lies on which ground |
 | `scenes.POSERS` | The preview shows somebody who stands in an area | `poser(entry, the placeables of the area) -> (a movement or "", what they sit on or None)` | A king sits on his throne |
@@ -172,6 +173,19 @@ out, what it had hung up is taken down again. While a function of it makes somet
 | `skills.KEEPERS` | `save_note` is called | `keep(text, data) -> what was done, or None` if it isn't its kind of note | scripts: "script TOPIC: ..." |
 | `store.ABOUT` | Something of another module is put into the store | `about(file, kind, raw) -> words by which it is found, or ""`: `kind` is "script", "door", "area", "table" and so on, `raw` the text of a script, the fields of a thing, or a `Table` | "a shop", "a trap" |
 | `hakbox.after` | A hak was written | `call(its path)`: forget what you have read from it | Tables and models are read again |
+
+### What a wish asks for
+`demands.heard(wish)` gives all that a wish asks for, in the user's own words, one `Demand` after another. The engine knows none of the words: each library says in `demands.HEARS` what it knows.
+
+```python
+def hears(wish, so_far):   # in library.py: demands.HEARS.append(lamps.hears)
+    return [Demand(hit[0], "thing", naming.MORE.get(hit[1], 1), start=hit.start()) for hit in re.finditer(r"(\w+) lamps?\b", wish)]
+```
+
+- `words` are cut out of the wish as they stand there, and `start` is their place. Words that the user never said are left out.
+- `kind` is one of `demands.KINDS`, which stand in the order in which things are made. `many` is how many of it, and 0 if none of it shall be there. `about` holds the words of the demand to which this one belongs.
+- What no library hears stays in the list and counts as not met. "Scary" or "beautiful" is for the user's eyes, outside of the count.
+- `demands.in_order(some)` sorts them for the work, `plain` and `read` write them down as JSON and read them again.
 
 ## Useful in the engine
 Import these files by their name, as any other.

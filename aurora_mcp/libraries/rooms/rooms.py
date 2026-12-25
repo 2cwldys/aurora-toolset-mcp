@@ -40,7 +40,11 @@ ROOM = re.compile(r"\b(rooms?|chambers?|caves?|caverns?|halls?|cells?|niches?|gr
 WHOLE = re.compile(r"\b(caves?|caverns?|mines?|crypts?|tombs?|dungeons?|houses?|home|cottage|farm(?:house)?|hut|castle|keep|palace|sewers?|temple|hideout|inn|tavern|pub|tower|ruins?|underdark|forest|woods?|area|interior|barrows?|jail|prison|city|town|village|shop|store|smithy|fort(?:ress)?|manor|monastery|guild ?(?:house|hall)?|lair|ship)\b")
 LEVEL = re.compile(r"\b(cellars?|basement|attic|level|floor|storey)\b")  # the same when something follows: "a cellar with two storage rooms"
 SMALL, LARGE = re.compile(r"\b(tiny|small|little|narrow|niches?|cells?|closets?|burrows?|pods?)\b"), re.compile(r"\b(large|big|great|huge|vast|wide|grand|enormous|halls?|throne|lairs?|biggest|largest)\b")
-GAPS = {"water": r"water|lakes?|rivers?|ponds?|pools?|flooded|sea|shore", "chasm": r"chasms?|abyss|gorges?|ravines?|canyons?", "pit": r"pits?|holes?|drops?", "lava": r"lava|magma|fire"}
+HARBOR = r"harbou?rs?|docks?|quays?|quaysides?|whar(?:fs?|ves)|piers?|jett(?:y|ies)|waterfronts?"  # where ships lie there is water, whoever says no more than that
+SQUARE = re.compile(r"\b(?:squares?|market ?places?|plazas?|fair ?grounds?)\b")  # outdoors: ground on which people meet
+CROWD = re.compile(r"\b(?:stalls?|markets?|crowds?|fairs?|festivals?|bazaars?)\b")
+YARD = re.compile(r"\b(?:smith(?:y|ies)|blacksmiths?|forges?)\b")  # what works under the open sky, and what no tileset for outside has a building for
+GAPS = {"water": rf"water|lakes?|rivers?|streams?|brooks?|creeks?|canals?|ponds?|pools?|flooded|sea|shore|{HARBOR}", "chasm": r"chasms?|abyss|gorges?|ravines?|canyons?", "pit": r"pits?|holes?|drops?", "lava": r"lava|magma|fire"}
 NATURAL = re.compile(r"\b(caves?|caverns?|mines?|underdark|natural|grotto|forest|rural|jungle|tropical|beholder)\b", re.I)
 # what a ground is called by its makers: what people say to a room with it
 FLOORS = {"kitchen": "kitchens?", "inn": "taprooms?|taverns?|inn|bars?|pubs?|common ?rooms?", "livingroom": "living ?rooms?|parlou?rs?|sitting ?rooms?", "shop": "shops?|stores?|store ?fronts?", "jail": "jails?|prisons?|dungeons?",
@@ -186,6 +190,7 @@ class Wish:
         self.loops = 0 if self.line else 0.6 if re.search(r"\b(loops?|maze|labyrinth\w*|circles?)\b", text) else 0.15 if self.natural else 0.3
         self.bridge, self.tracks = bool(re.search(r"\bbridges?\b", text)), bool(re.search(r"\b(tracks?|rails?|carts?)\b", text))
         self.rooms, self.ways_in, self.gap, self.landmarks, self.unknown, self.asks, self.people = [], [], None, [], [], {}, []
+        self.yards = []  # they come after the other rooms, for a village with a smithy is more than that
         self.ledges = 0 if re.search(r"\b(flat|even|level ground|(?:no|without) (?:%s))" % LEDGE.pattern[3:-3], text) else None  # None: as many as such areas have
         spoken = LEVEL.sub("floor", text, count=1) if " with " in text and LEVEL.search(text.split(" with ")[0]) else text
         parts = [p.strip() for p in re.split(r"[,;.]|(?<!\bnow )\band\b|\bwith\b|\bplus\b", spoken) if p.strip()]
@@ -228,6 +233,11 @@ class Wish:
         for n, room in enumerate(self.rooms):  # what gets furniture of its own, or is all there is, needs open ground
             if "cell" in room and room["said"] and self.floors and not self.whole and KINDS.search(room["said"]) and (len(self.rooms) == 1 and tiles > 8 or n in self.asks):
                 self.rooms[n] = {"size": None, "ground": self.floor(room["said"]), "called": room["called"], "said": room["said"], "kind": KINDS.search(room["said"])[0]}
+        self.rooms += self.yards
+        if self.outside and SQUARE.search(text):  # so many corners a side are one tile less: 4 x 4 tiles at least, 5 x 5 with stalls and a crowd
+            next((room for room in self.rooms if SQUARE.search(room["said"])), self.rooms[0])["side"] = next((side for side in (6 if CROWD.search(text) else 5, 5, 4, 3) if side * side * 1.6 < tiles), 0)
+        if self.outside and self.bridge and self.gap and len(self.rooms) == 1 and tiles > 30 and "bridge" in (str(name).lower() for name in tileset.crossers):  # a bridge leads somewhere: the other side of the water
+            self.rooms.append({"size": "small", "ground": self.floor(text), "said": ""})
         below = (tileset.interior or "underdark" in tileset.title.lower()) and not any(n in self.floors for n in ("livingroom", "rich")) or bool(re.search(r"\b(cellar|basement|vaults?|dungeon)\b", text)) and len(self.rooms) < 3
         if not any(kind is None or kind == "up" and below or kind == "down" and re.search(r"\b(upper|top|second|attic|upstairs)\b", text) for _, kind in self.ways_in):  # the stairs that were asked for lead further, not in
             self.ways_in.insert(0, (next(iter(re.findall(r"\b(?:from|in|at) the (north|south|east|west)", " ".join(p for p in parts if not WAY_IN.search(p)))), None), None))
@@ -267,6 +277,9 @@ class Wish:
                 return None
             if PEOPLE.search(part):
                 return self.people.append(part)
+        if self.outside and self.floors and YARD.search(part) and not self.feature(part):
+            self.yards += [{"size": None, "ground": self.floor(part), "called": "Smithy", "said": part, "kind": None, "side": 3} for _ in range(min(many(part, YARD.search(part)[0]), 3))]
+            return None
         gap = next((kind for kind, those in GAPS.items() if re.search(rf"\b({those})\b", part)), None)
         if gap and self.solid in self.gaps.values():
             part, gap = re.sub(rf"\b(?:in|over|above|across|on)?\s*(?:an?|the)?\s*(?:[a-z]+ )?({GAPS[gap]})\b", " ", part), None  # it is all around already
@@ -318,10 +331,12 @@ class Wish:
         if re.match(r"(no|without)\b", part):
             return
         ground = self.gaps.get(kind) or next((g for g in self.gaps.values() if g), None)
+        if not ground and re.search(rf"\b(?:{HARBOR})\b", part):
+            return self.unknown.append(part)  # "a crate from the docks" in a cellar
         if not ground:
             raise ValueError(f"{self.set.title} has nothing for {part!r}. Its grounds: {', '.join(self.called.values())}")
-        share = 0.05 if re.search(r"\b(pools?|ponds?|small|holes?|little)\b", part) else 0.2 if re.search(r"\b(large|big|huge|vast|flooded|great|deep)\b", part) else 0.11
-        self.gap = ground, share, None if self.gaps.get(kind) else part
+        share = 0.2 if re.search(r"\bharbou?r", part) else 0.05 if re.search(r"\b(pools?|ponds?|small|holes?|little)\b", part) else 0.2 if re.search(r"\b(large|big|huge|vast|flooded|great|deep)\b", part) else 0.11
+        self.gap = ground, max(share, self.gap[1] if self.gap else 0), None if self.gaps.get(kind) else part
         beside = [n for n in self.floors if all(((a, 0), (b, 0), (c, 0), (d, 0)) in {corners for corners, _ in self.set.shapes} for a, b, c, d in ((n, n, ground, ground), (n, self.solid, ground, ground)))]
         self.floors = [*beside, *(n for n in self.floors if n not in beside)] if beside else self.floors  # in ruins only the open squares may lie at a chasm
 
@@ -385,9 +400,10 @@ def sizes(rooms, natural, space, deal, least=1, share=0.2):
     grow = min(3 if share > 0.3 else 1.7, space * share / sum(out))
     if grow > 1:  # few rooms in a large area are larger ones
         out = [n if room["size"] == "small" or usual(room) else round(n * grow) for n, room in zip(out, rooms)]
-    most = max(1, int(space * (max(0.3, share) if len(out) > 1 else 0.6)))
-    while sum(out) > most and max(out) > least:
-        out[out.index(max(out))] -= 1
+    most, floor = max(1, int(space * (max(0.3, share) if len(out) > 1 else 0.6))), [max(least, room.get("side", 0) ** 2) for room in rooms]
+    out = [max(those) for those in zip(out, floor)]
+    while sum(out) > most and any(n > low for n, low in zip(out, floor)):
+        out[max(range(len(out)), key=lambda n: (out[n] > floor[n], out[n], -n))] -= 1
     return out
 
 
@@ -447,7 +463,7 @@ class Draft:
         for n in sorted(range(len(many)), key=lambda n: -many[n]):
             best = None
             for _ in range(50):
-                spots = blob(many[n], self.wish.natural, self.deal, 2 if self.wish.over or self.wish.whole else 1, bool(wanted[n].get("kind")))
+                spots = blob(many[n], True, self.deal, side) if (side := wanted[n].get("side")) else blob(many[n], self.wish.natural, self.deal, 2 if self.wish.over or self.wish.whole else 1, bool(wanted[n].get("kind")))
                 low_x, low_y, high_x, high_y = min(x for x, _ in spots), min(y for _, y in spots), max(x for x, _ in spots), max(y for _, y in spots)
                 if x2 - x1 - 2 < high_x - low_x or y2 - y1 - 2 < high_y - low_y:
                     continue
@@ -767,7 +783,7 @@ class Draft:
         away = self.steps()
         for entry, where in self.wish.landmarks:
             spots = self.in_rooms(entry["group"])
-            order = sorted(self.open_rooms(), key=(lambda n: -len(self.rooms[n].spots)) if where == "largest" else (lambda n: -away.get(n, 0)) if where == "last" else (lambda n: away.get(n, 99)))
+            order = sorted(self.open_rooms(), key=(lambda n: -len(self.rooms[n].spots)) if where == "largest" else (lambda n: -away.get(n, 0)) if where == "last" else (lambda n: (self.rooms[n].name.startswith("Way out"), away.get(n, 99))))  # no well in the middle of the way in
             for n in order:
                 if inside := [s for s in spots if s[3] == n and set(self.land.covers(entry["group"], *s[:3])) <= self.rooms[n].tiles]:
                     middle = [sum(v) / len(self.rooms[n].spots) for v in zip(*self.rooms[n].spots)]
@@ -1095,7 +1111,8 @@ def drawn(land, words, box):
             built, passages = as_built(land, draft)
         if not tilesense.cut_off(built, tileset, *land.size, rooms):
             kinds = {number: Kind(draft.rooms[n].said, bool(draft.rooms[n].extra), tuple(wish.asks.get(draft.rooms[n].wished, ())), draft.rooms[n].kind or "") for number, n in enumerate(ordered(draft), 1)}
-            return Planned(told(draft, ordered(draft)), draft.extras, rooms, doors(draft), draft.doorsteps[0] if draft.doorsteps else set(), passages, kinds)
+            first = draft.rooms[ordered(draft)[0]]  # outdoors the way in is a room by itself, and has no door
+            return Planned(told(draft, ordered(draft)), draft.extras, rooms, doors(draft), draft.doorsteps[0] if draft.doorsteps else set(rooms[1]) if first.name.startswith("Way out") else set(), passages, kinds)
     land.corner, land.edge = start
     raise ValueError(f"No plan worked out in {x2 - x1} x {y2 - y1} tiles. Ask for fewer or smaller rooms, one way in, or a larger area")
 

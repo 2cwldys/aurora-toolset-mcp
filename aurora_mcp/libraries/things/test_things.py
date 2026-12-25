@@ -65,6 +65,12 @@ class Things(base.WithToolset):
             with self.assertRaisesRegex(ValueError, "chest, .*barrel"):
                 maker.understood("a spaceship")
 
+    def test_where_a_thing_is_does_not_make_it_another_one(self):
+        self.assertEqual([maker.understood(text).shape for text in ("a crate that fell open near the dock", "a barrel next to a table", "a chest behind the altar", "a table near the entrance")],
+                         ["open box", "barrel", "chest", "table"])
+        with self.assertRaisesRegex(ValueError, r"No shape is known in 'a fishing net'.*furnish\(area=\.\.\., what='a fishing net'\)"):  # the same step came back thirteen times
+            maker.understood("a fishing net hanging from a post")
+
     def test_what_is_written_on_a_thing(self):
         pictures, swatches, *_ = self.materials()
         with pictures, swatches:
@@ -129,7 +135,7 @@ class Things(base.WithToolset):
             self.assertEqual([many for *_, many in made[0].told], [1, 4, 1, 1])
         for sentence, many, rest in (("two oak barrels", 2, "oak barrels"), ("make 12 chairs of dark wood", 12, "chairs of dark wood"), ("a three legged stool", 1, None), ("three-legged stool", 1, None), ("2 m wide box", 1, None),
                                      ("three candles on a table", 1, None), ("a pair of stone statues", 2, "stone statues"), ("a pair of boots", 1, None), ("some hay", 1, None), ("some crates with iron bands", 3, "crates with iron bands"),
-                                     ("two handed greatsword", 1, None), ("a black box", 1, None), ("4 poster bed", 1, None), ("a dozen barrels", 12, "barrels")):
+                                     ("two handed greatsword", 1, None), ("a black box", 1, None), ("4 poster bed", 1, None), ("a dozen barrels", 12, "barrels"), ("fifteen old barrels", 15, "old barrels")):
             self.assertEqual(naming.how_many(sentence, maker.spread), (many, rest or sentence))
 
     def test_a_picture_is_only_drawn_if_somebody_sees_it(self):

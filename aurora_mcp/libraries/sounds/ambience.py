@@ -99,6 +99,22 @@ def understood(sentence, title=""):
     return Wish(title.strip() or title_of(words), str(sentence).strip(), " ".join(words), goes, every, when, far, everywhere, loud, large, tuple(unused))
 
 
+def several(sentence):
+    """"Seagulls calling, waves on the shore, a distant horn" are three sounds, but "a bell, quietly, every 20 seconds" is one -> [sentence]. As one, a beggar called out for all three"""
+    parts = [part.strip() for part in re.split(r",(?:\s*and\b)?", str(sentence)) if part.strip()]
+    if len(parts) < 2 or any(re.match(r"(?:\w+(?:ing|ly|ed)(?:$|\s+(?:in|at|on|by|from|through|over|and|the|an?|\w+ly)\b)|or|but|which|that|then|every)", part, re.I) for part in parts):
+        return [sentence]
+    out, heard = [], set()
+    for part in parts:
+        some = soundbook.chosen(wish.words)[0] if (wish := understood(part)).words else []
+        if some and some[0] not in heard:
+            out.append(part)
+            heard.add(some[0])
+        else:  # how the one before goes, or something that nobody has: built() tells of it
+            out = [*out[:-1], f"{out[-1]}, {part}"] if out else [part]
+    return out
+
+
 def title_of(words):
     return " ".join(word.capitalize() for word in words[:4]) or "Sound"
 

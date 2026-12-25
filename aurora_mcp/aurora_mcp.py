@@ -1110,7 +1110,9 @@ def new_area(name: str, tileset: str = "", width: int = 0, height: int = 0, room
         raise ToolError(none_open(name))
     if tileset:
         tileset = tileset_by(tileset).file
-    return shown("\n".join(jobs().begin(name, tileset, width, height, rooms, mood, inside_of)[1]))
+    work = jobs()
+    work.heard = calling[0]
+    return shown("\n".join(work.begin(name, tileset, width, height, rooms, mood, inside_of)[1]))
 
 
 @tool
@@ -2802,23 +2804,28 @@ def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
 
 
 def of_them(lines, area, own):
-    """"Bridesmaid 1: a woman in white" .. "Bridesmaid 4: ...", where four of the name Bridesmaid stand: these are meant, and no four others beside them -> (the other lines, [what to say of these])"""
+    """"Bridesmaid 1: a woman in white" .. "Bridesmaid 4: ...", where four of the name Bridesmaid stand: these are meant, and no four others beside them -> (the other lines, [what to say of these],
+    [(area, shelf.Wish) of what each of them shall do])"""
     home = (jobs().area(area) if area else session.front_area()) if session and own else ""
     if f"{home}.git" not in own:
-        return lines, []
-    there, left, gone = {}, [], {}
-    for entry in load_gff(own[f"{home}.git"])[0].get("Creature List", ()):
+        return lines, [], []
+    there, left, gone, does, places = {}, [], {}, [], {}
+    for k, entry in enumerate(load_gff(own[f"{home}.git"])[0].get("Creature List", ())):
         for name in plans.names_of(entry):
             there.setdefault(name, []).append(entry)
+            places.setdefault(name, []).append(k)
     for line in lines:
         hit = re.match(r"\s*(\S[^:,]*?) #?(\d{1,2})\s*:", line)
         name = hit[1].lower() if hit else ""
         if hit and 1 < len(there.get(name, ())) >= int(hit[2]) > 0 and f"{name} {hit[2]}" not in there:
             gone.setdefault(hit[1], there[name])
+            its = shelf.life().heard([line], "", own, home, [])[1].get(0) if shelf.life() else None
+            if its and not its.title:  # what it does was said, and not only what its trade does anyway
+                does.append((home, its._replace(many=1, title=hit[1], entries=(places[name][int(hit[2]) - 1],))))
         else:
             left.append(line)
     return left, [f"{len(those)} {name} stand there already, so no others were made. All of them in other clothes: make_person(\"...\", name={name!r}). One of them elsewhere: "
-                  f"set_properties(\"{home} > {those[0].get('Tag', '')} at {float(those[0]['XPosition']):.1f}, {float(those[0]['YPosition']):.1f}\", {{\"X\": ..., \"Y\": ...}})." for name, those in gone.items()]
+                  f"set_properties(\"{home} > {those[0].get('Tag', '')} at {float(those[0]['XPosition']):.1f}, {float(those[0]['YPosition']):.1f}\", {{\"X\": ..., \"Y\": ...}})." for name, those in gone.items()], does
 
 
 def who_lives(lines, name, area, own, together=None):
@@ -2879,13 +2886,19 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     if not lines:
         raise ToolError("Who shall it be? Say it in a sentence, such as 'an old dwarf smith with a white beard'.")
     name, lines = called_in(lines, name, own)
-    lines, those = (lines, []) if name else of_them(lines, area, own)
-    if not lines:
+    lines, those, does = (lines, [], []) if name else of_them(lines, area, own)
+    if not lines and not does:
         return shown("\n".join(those))
     lines = [rooms_named(line, area, home, told=those)[0] for line in lines]  # before what they do is taken out: "the ogre sleeps in the last chamber"
     somebody = are_people(own, haks)
+    if odd := [line for line in lines if not name and not somebody(line) and meant.role_of(re.split(r"\s(?:that|which|with|in|on|of|at|by|for|from|next|near|beside)\b|[,.;:]", line)[0])]:  # "a crate that fell open" became an old man
+        lines = [line for line in lines if line not in odd]
+        those = [*those, *(f"NOT MADE, for it is a thing and nobody: {line!r}. make_thing(what={line!r}{f', area={area!r}' if area else ''}), or place" for line in odd)]
+        if not lines and not does:
+            raise ToolError("\n".join(those))
     together = None if name else lambda words, before, joint: somebody(words) and somebody(before)
-    lines, *lives = who_lives(lines, name, area, own, together)
+    lines, wishes, known, home = who_lives(lines, name, area, own, together)
+    lives = wishes, [*known, *does], home
     if not lines:  # all of them are there already, and only what they do was said
         return shown("\n".join([*those, *settled(jobs(), (), [], *lives)[1]]))
     lines, wheres, lost = places_of(lines, area, x, y, next_to, None if lives[0] else together, name)
@@ -3328,6 +3341,7 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
         if of_all[1].lower() == "way in":
             del more["heart"]
             down = 14  # flat enough to see the room, and not only the floor before one's feet
+            more["behind"] = max(4, viewpoint.room_behind(git, ground, stands))  # further back the camera is within the wall, and all is black
         text.append(viewpoint.told(there))
     elif seen:
         if spot := re.fullmatch(r"([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*(.+))?", seen):
@@ -3598,7 +3612,7 @@ def on_stage(one):
     """Meanwhile all tools find the module as this wish leaves it, and what they make stays in there -> the rehearsal.OnStage"""
     global session, dry, calm
     before, last = (session, dry, calm), [*LAST]
-    session, calm = rehearsal.OnStage(one, own_files(), module_haks(), tileset_named, DATA, session.memory if session else skills.Memory(DATA)), True  # what goes into a hak needs no open module
+    session, calm = rehearsal.OnStage(one, own_files(), module_haks(), tileset_named, DATA, session.memory if session else skills.Memory(DATA), dict(session.rooms) if session else {}), True  # what goes into a hak needs no open module
     dry, recipes.now, LAST[:] = session.files, one.number, one.last or last
     terrain.over = owntext.over = dry
     try:
@@ -4085,6 +4099,8 @@ def at_once(number, steps, seen=None):
         work = jobs()  # the toolset opened the module anew for that
         plan, before = work.plan(), own_files()
     kept, shown, plan.starts = plan.drv.check.kept, {}, {**seen.starts}
+    for area, its in seen.rooms.items():  # one by one, for each is written down then
+        plan.drv.rooms[area] = its
     kept |= {file: data for file, data in seen.changes.items() if not file.endswith(".itp")}  # the toolset keeps the lists of its palettes itself
     todo = [(code, one.left, one.climb, one.puts, one.dyes) for code, one in seen.undone.items() if one.left or one.climb]
     for code, _, climb, *_ in todo:

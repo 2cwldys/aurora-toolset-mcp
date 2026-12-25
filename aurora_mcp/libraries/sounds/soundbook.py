@@ -59,7 +59,9 @@ drip drop
 waterfall cascade
 wind gust breeze draft
 rain rainstorm
-sea ocean surf wave
+sea ocean surf wave lap shore
+gull seagull
+cry call
 bird songbird chirp tweet
 crow raven caw
 cricket insect bug

@@ -1,5 +1,6 @@
 """Tests of people who are placed where they belong and do something there, of the scripts for it, and of doors that lead nowhere. The rooms and the furniture are the pretend ones of
 test_furnishing.py: neither the game nor the toolset is needed."""
+import copy
 import io
 import math
 import sys
@@ -30,7 +31,7 @@ import walk
 import whole
 from jobs import spot_of
 from living import Wish
-from module_check import load_gff
+from module_check import load_gff, packed
 
 PEOPLE = ("noble", "guard", "commoner", "dog")
 
@@ -89,6 +90,12 @@ class Words(unittest.TestCase):
                 ("a knight stands guard beside the throne", "a knight", ("guard", "beside", "throne")),
                 ("a dancing jester", "a jester", ("dance", "", "")),
                 ("a maid sweeping the floor", "a maid", ("sweep", "at", "floor")),
+                ("a drunken guest", "a guest", ("sway", "", "")),
+                ("two guards at the bridge", "two guards", ("", "at", "bridge")),
+                ("two drunk sailors in blue", "two sailors in blue", ("sway", "", "")),
+                ("a guest who is drunk", "a guest", ("sway", "", "")),
+                ("a drunk who sits at the bar", "a drunk", ("sit", "at", "bar")),
+                ("a drunken guest who sits at the table", "a guest", ("sit", "at", "table")),
                 ("an old priest praying at the altar, in a white robe", "an old priest in a white robe", ("pray", "at", "altar")),
                 ("a wizard reading a book at the desk", "a wizard", ("read", "at", "desk")),
                 ("a bard playing the lute near the fireplace", "a bard", ("play", "near", "fireplace")),
@@ -164,6 +171,12 @@ class Scripts(unittest.TestCase):
         again = doing.applied("Ann", "dance", before={"ScriptHeartbeat": "au_life", "VarTable": [{"Name": "AU_NEXT", "Value": "my_beat"}]})
         self.assertEqual((again.variables["AU_NEXT"], again.needs), ("my_beat", ["au_life"]))
         self.assertEqual(doing.applied("Bob", "guard", "sleep", at_night="au_spot_1", up=0.6)[0], {"AU_DO": "guard", "AU_DO_N": "sleep", "AU_AT_N": "au_spot_1", "AU_UP": 0.6})
+
+    def test_a_drunk_sways(self):
+        self.assertEqual([doing.usual(doing.trade_of(who)).do for who in ("a drunk", "a fat drunkard in a red coat")], ["sway"] * 2)
+        self.assertEqual(doing.trade_of("a drunk guard"), "guard")
+        self.assertIn("*hic*", doing.lines_for("drunk", 5))
+        self.assertEqual({do for do in doing.ORDER if do in doing.VERBS} - living.POSES.keys(), {"guard", "patrol", "stand"})  # all others are seen in the preview
 
     def test_every_script_was_compiled_as_it_is(self):
         known = dict(line.split() for line in (doing.SCRIPTS / "compiled.txt").read_text("utf-8").splitlines() if line and not line.startswith("#"))
@@ -300,6 +313,107 @@ class Places(World):
         self.assertIn("no big anvil is there for Lady", said)  # what isn't there is still told
         king, *knights = [spot_of(entry) for entry, _ in self.people()][:3]
         self.assertTrue(all(math.dist(king, one) < 6 for one in knights), (king, knights))
+
+    def test_the_main_throne_is_looked_for_in_the_room_with_a_throne(self):
+        """The king stood in the kitchen, and two thrones in the dining hall"""
+        act = lambda what: SimpleNamespace(what=what, do="sit")
+        part = SimpleNamespace(trade="ruler")
+        self.assertEqual(living.roles_for(part, act("main throne")), living.roles_for(part, act("throne")))
+        self.assertIn("throne", living.roles_for(part, act("main throne")))
+        self.assertEqual(living.roles_for(part, act("unicorn")), ())
+
+    def test_servants_come_to_the_king_and_a_cook_stays_in_the_kitchen(self):
+        """The king sat in his hall alone, and all who came later sat at the table in the kitchen"""
+        hall, kitchen = {(0, 0), (1, 0)}, {(5, 5)}
+        thing = lambda role, x, y: SimpleNamespace(role=role, x=x, y=y)
+        things = [thing("throne", 5, 5), thing("bench", 15, 5), thing("fireplace", 16, 5), thing("long table", 55, 55), thing("stove", 56, 55)]
+        part = lambda trade, who: SimpleNamespace(trade=trade, wish=SimpleNamespace(who=who, many=1, spots=(), rooms=()))
+        act = lambda do: SimpleNamespace(do=do, what="", to="", stations=())
+        git = lambda *spots: packed(gff.Struct(0xFFFFFFFF, **{"Creature List": gff.List(gff.Struct(4, XPosition=gff.Float(x), YPosition=gff.Float(y)) for x, y in spots)}), FileMagic(b"GIT "))
+        come = [(part("servant", "a servant sits"), act("sit")), (part("guest", "a guest"), None), (part("cook", "chef thomas, busy at the kitchen table"), act("work"))]
+        for there, rooms in (([(5, 5)], [hall, hall, kitchen]), ([], [kitchen] * 3)):
+            plan = SimpleNamespace(land=lambda area: SimpleNamespace(set=SimpleNamespace(interior=True)), haks=lambda: (), rooms_in=lambda area, things: {1: (kitchen, "kitchen"), 2: (hall, "dining hall")},
+                                   drv=SimpleNamespace(check=SimpleNamespace(kept={"a.git": git(*there)})))
+            with mock.patch.object(company, "there", lambda *_: (None, None, [])):
+                self.assertEqual(living.where(plan, "a", None, *zip(*come), things), rooms)
+
+    def test_who_only_plays_makes_music(self):
+        for said, what in (("a bard, plays", "play"), ("a bard who plays for the guests", "play"), ("a bard who plays by the fire", "play"), ("a man who plays cards", "")):
+            self.assertEqual(doing.understood(said)[1].day.do if doing.understood(said)[1].day else "", what, said)
+
+    def test_children_who_play_are_no_bards(self):
+        """"Children playing at the fountain" got the animation and the sound of a lute"""
+        wish = lambda who: SimpleNamespace(who=who, title="", many=1, spots=(), rooms=())
+        for who, does in (("two children playing at the fountain", "cheer"), ("a boy who plays by the fire", "cheer"), ("a girl who plays the flute", "play"), ("a bard who plays by the fire", "play")):
+            part, = living.understood([wish(who)])
+            self.assertEqual(part.does.day.do, does, who)
+
+    def test_a_building_that_stands_there_is_a_place(self):
+        """"A beggar at the inn" stood in the middle of the village, for only what furniture is called was known as a place"""
+        for who, what in (("a beggar at the inn", "inn"), ("a priest at the chapel", "chapel"), ("a beggar at the mill", None)):
+            day = doing.understood(who, here=("inn", "chapel"))[1].day
+            self.assertEqual(day and day.what, what, who)
+
+    def test_villagers_outside_need_no_seat(self):
+        """"Not as you wished: no free seat for Villager", and nobody had said a word about sitting"""
+        plan, area, layout, _ = self.hall("a plain tavern")
+        git_data = whole.written(load_gff(plan.drv.check.kept[f"{area}.git"])[0], b"GIT ")
+        room = lambda inside: company.Company(layout.room.space.ground, git_data, furniture.Store(), layout.room.tiles, [door[:2] for door in layout.room.doors], inside=inside)
+        for inside, act, told in ((False, doing.usual("guest"), []), (True, doing.usual("guest"), ["no free seat"]), (False, doing.Act("sit", "at", "table"), ["no free seat"])):
+            there = room(inside)
+            there.seats = []
+            there.place_one(company.Someone("guest", act, 1, "Villager", False, False, None), 0, [])
+            self.assertEqual([note[:12] for note in there.notes if "seat" in note], told)
+
+    def test_a_well_in_the_ground_is_a_place_too(self):
+        """Two guards "at the well" stood before a door: the well was a tile of the square, and no object"""
+        plan, area, _ = self.planned("one large chamber, empty")
+        self.settle(plan, area, ("a man, working", "commoner", 1, "Man"))
+        x, y = (float(self.root["Creature List"][0][f"{axis}Position"]) for axis in "XY")
+        outdoors = copy.copy(plan.land(area))
+        outdoors.set = SimpleNamespace(interior=False, entries=[], groups=[])
+        tile = [(int(x // 10), int(y // 10))]
+        with mock.patch.object(plan, "land", lambda _: outdoors), mock.patch.object(plan, "standing", lambda _: [{"name": "Well", "covers": tile}]), mock.patch.object(plan, "bridges", lambda _: []), \
+                mock.patch.object(living, "begins", lambda *_: None):
+            told = self.settle(plan, area, ("two guards at the well", "guard", 2, "Guard"))
+            self.assertIn("at the well", told)
+            self.assertNotIn("NOT as said", told)
+            self.assertIn("no bridge is there for Guard", self.settle(plan, area, ("a guard at the bridge", "guard", 1, "Guard")))
+            plan.bridges = lambda _: [tile]
+            self.assertIn("at the bridge", self.settle(plan, area, ("a guard at the bridge", "guard", 1, "Guard")))
+            self.assertEqual([one[0] for one in living.buildings(plan, area, [doing.Act("guard", "at", "well")], [(tile[0][0] * 10 + 1, tile[0][1] * 10 + 2, 0)])], ["well"])
+
+    def test_the_gate_of_a_village_is_no_house_door(self):
+        """Two guards "at the gate" stood before the door of some house, and the villagers would have come along"""
+        doors = [(40, 30, 0), (100, 70, 90)]
+        self.assertEqual(company.way_in((97, 70, -1, 0), doors, (120, 120)), (100, 70, [-1, 0]))  # the way in has a door
+        self.assertEqual(company.way_in((110, 75, -1, 0), doors, (120, 120)), (113, 75, [-1, 0]))
+        self.assertIsNone(company.way_in((60, 60, 0, 1), [], (120, 120)))
+        plan, area, _ = self.planned("one large chamber, empty")
+        self.settle(plan, area, ("a man, working", "commoner", 1, "Man"))
+        x, y = (float(self.root["Creature List"][0][f"{axis}Position"]) for axis in "XY")
+        outdoors = copy.copy(plan.land(area))
+        outdoors.set = SimpleNamespace(interior=False, entries=[], groups=[])
+        with mock.patch.object(plan, "land", lambda _: outdoors), mock.patch.object(living, "begins", lambda *_: (x + 3, y, 1, 0)), mock.patch.object(company, "way_in", lambda *_: (x, y, (1, 0))), mock.patch.object(living, "middle", lambda *_: (x + 1, y)):
+            told = self.settle(plan, area, ("two guards at the gate", "guard", 2, "Guard"))
+            self.assertIn("at the way in", told)
+            self.assertNotIn("at the way in", self.settle(plan, area, ("a guard at the door", "guard", 1, "Guard")))
+        self.assertTrue(all(math.dist((float(one["XPosition"]), float(one["YPosition"])), (x, y)) < 5 for one in self.root["Creature List"][1:3]), told)
+
+    def test_nets_are_mended_at_the_water(self):
+        """Three fishermen "on the quay" mended their nets in the middle of a street, for no thing is called a quay"""
+        plan, area, _ = self.planned("one large chamber, empty")
+        self.settle(plan, area, ("a man, working", "commoner", 1, "Man"))
+        x, y = (float(self.root["Creature List"][0][f"{axis}Position"]) for axis in "XY")
+        shore = [(x + 9, y), (x - 9, y), (x, y + 9), (x, y - 9)]
+        plan.shore = lambda _: shore
+        for said, near in (("a man, mending his net on the quay", True), ("a man who stands by the water's edge", True), ("a fisherman, mending his nets", True), ("a man, working", False)):
+            told = self.settle(plan, area, (said, "commoner", 1, "Fisherman" if "fisherman" in said else "Man"))
+            one = self.root["Creature List"][-1]
+            far = min(math.dist((float(one["XPosition"]), float(one["YPosition"])), spot) for spot in shore)
+            self.assertEqual((far < 5 or not near, "the water" in told), (True, near), told)
+        plan.shore = lambda _: []
+        self.assertIn("no quay is there for Man", self.settle(plan, area, ("a man, mending his net on the quay", "commoner", 1, "Man")))
 
     def test_without_a_throne_the_next_best_and_it_is_told(self):
         plan, area, layout, _ = self.hall("a plain tavern")
@@ -659,6 +773,27 @@ class Calls(World):
         for one in ("Guard 3: a guard who dances", "King 1: a king who dances"):  # there are only two, and only one: somebody else
             self.call(one)
             self.assertEqual(len(self.lines), 1, one)
+
+    def test_who_serves_the_table_is_at_the_table(self):
+        """"Servant Tom: .. serves food at the table" stood in the kitchen, for only "at the table" was heard, and "Servant Jane: a woman .." had no trade and stood in the middle of nowhere"""
+        rest, does = doing.understood("Servant Tom: a young man in brown, serves food at the table")
+        self.assertEqual((does.day.do, does.day.what, "table" in rest), ("work", "table", False))
+        self.assertEqual(doing.understood("a maid, pours wine for the guests")[1].day.do, "work")
+        self.assertEqual([doing.trade_of(one) for one in ("Servant Jane: a woman in blue", "Lord Black: a burly knight", "Anna: a woman in blue", "a maid: she says 'ah'")], ["servant", "guard", "", "servant"])
+
+    def test_the_pews_of_a_chapel_are_its_benches(self):
+        """Fifty benches stood there, and "no pews is there" was said to the ushers who should stand beside them"""
+        self.call("a guard, stands near the pews")
+        self.assertNotIn("no pews", self.text)
+
+    def test_each_with_a_number_does_what_was_said_of_it(self):
+        """Three fishermen were placed, and then "Fisherman 1: .., mending a net", "Fisherman 2: ..": nobody was made anew, but nobody mended anything either"""
+        self.call("two guards at the door")
+        self.call("Guard 1: a man in armor\nGuard 2: a man in armor, dancing")
+        self.assertEqual(len(self.root["Creature List"]), 2)
+        does = [next((str(v["Value"]) for v in one.get("VarTable", ()) if str(v["Name"]) == "AU_DO"), "") for one in self.root["Creature List"]]
+        self.assertEqual((does[0] == "dance", does[1]), (False, "dance"))
+        self.assertIn("no others were made", self.text)
 
     def test_people_and_life_are_named_for_what_they_did(self):
         with footprint.by(None):

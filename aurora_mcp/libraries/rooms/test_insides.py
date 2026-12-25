@@ -165,6 +165,71 @@ class Insides(unittest.TestCase):
         return plan, area, said
 
     # ---- rooms ---------------------------------------------------------------------------------------------------
+    def test_a_harbor_has_water(self):
+        """"A small harbor" meant nothing: three boats cut three holes into the street, and most people stood where nobody can walk"""
+        for words in ("three chambers, a small harbor", "three chambers and a wooden pier"):
+            told = "\n".join(self.planned(words)[2])
+            self.assertRegex(told, r"Water: \d+ corners", words)
+            self.assertNotIn("Not understood", told, words)
+        many = [int(re.search(r"Water: (\d+)", "\n".join(self.planned(f"three chambers, {words}")[2]))[1]) for words in ("a small pool", "a small harbor")]
+        self.assertLess(*many)  # small is the harbor, not its water
+
+    def test_a_stream_is_water_and_a_bridge_leads_to_its_other_side(self):
+        for word in ("stream", "brook", "creek", "canal"):
+            self.assertRegex("\n".join(self.planned(f"three chambers, a {word}")[2]), r"Water: \d+ corners", word)
+        looks = [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass", "Water"), repeat=4)]
+        for crossers, words, many in ((("Bridge",), "a square with a bridge over a stream", 2), (("Bridge",), "a square with a stream", 1), (("Road",), "a square with a bridge over a stream", 1), (("Bridge",), "a square with a bridge", 1)):
+            green = pretend("tford", looks, (), ("Trees", "Grass", "Water"), crossers, False)
+            self.assertEqual(len(rooms.Wish(words, green, 100).rooms), many, (crossers, words))
+
+    def test_a_square_has_room_for_a_market(self):
+        """It was three tiles wide, and a well, six houses and a market shall stand around it and on it"""
+        def block(tiles, side):
+            return any({(x + dx, y + dy) for dx in range(side) for dy in range(side)} <= tiles for x, y in tiles)
+        green = pretend("tford", [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass"), repeat=4)], (), ("Trees", "Grass"), (), False)
+        with mock.patch.dict(SETS, tford=green):
+            for words, side in (("a village with a square", 4), ("a village with a market square and three stalls", 5)):
+                for plan_number in range(1, 4):
+                    plan, *_ = self.planned(f"{words}, plan {plan_number}", 14, 14, base="tford")
+                    self.assertTrue(any(block(set(tiles), side) for tiles in plan.shaped.rooms.values()), (words, plan_number))
+        self.assertEqual([rooms.Wish("a village with a square", green, tiles).rooms[0]["side"] for tiles in (196, 30, 16, 9)], [5, 4, 3, 0])  # a tiny area has a tiny one
+
+    def test_a_smithy_works_under_the_open_sky(self):
+        """No tileset for outside has a building of that name, so "a smithy" was not understood"""
+        green = pretend("tford", [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass"), repeat=4)], (), ("Trees", "Grass"), (), False)
+        for words, many in (("a village with an inn and a smithy", 1), ("a village with two smithies", 2), ("a village with an inn", 0)):
+            self.assertEqual([room.get("called") for room in rooms.Wish(words, green, 144).rooms].count("Smithy"), many, words)
+
+    def test_a_well_stays_when_furniture_comes(self):
+        """Its tile was changed for a plain one before the furniture came, and then a second well was built elsewhere"""
+        looks = [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass"), repeat=4)]
+        with mock.patch.dict(SETS, tspring=pretend("tspring", [*looks, (("Grass",) * 4, ("",) * 4, [])], [("Well", 16)], ("Trees", "Grass"), (), False)):
+            plan, area, _ = self.planned("two large clearings and a well", 12, 12, base="tspring")
+            tile, = {tuple(tile) for one in plan.standing(area) if one["name"] == "Well" for tile in one["covers"]}
+            with mock.patch.object(plans.placed, "bare", return_value={}) as bare:
+                plan.bared(area, plan.shaped, {tile, (0, 0)})
+            self.assertEqual({*bare.call_args[0][1]}, {(0, 0)})
+
+    def test_a_well_leaves_the_way_in_free(self):
+        looks = [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass"), repeat=4)]
+        with mock.patch.dict(SETS, tspring=pretend("tspring", [*looks, (("Grass",) * 4, ("",) * 4, [])], [("Well", 16)], ("Trees", "Grass"), (), False)):
+            for plan_number in range(1, 5):
+                plan, area, _ = self.planned(f"two large clearings and a well, plan {plan_number}", 12, 12, base="tspring")
+                well = next(one for one in plan.standing(area) if one["name"] == "Well")
+                self.assertFalse({tuple(tile) for tile in well["covers"]} & plan.shaped.way_in, plan_number)
+
+    def test_who_comes_to_a_village_begins_at_its_way_in(self):
+        """Its first room was told as "way in", and players stood in the middle of the area all the same: only a door counted"""
+        with mock.patch.dict(SETS, tgrove=pretend("tgrove", [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass"), repeat=4)], (), ("Trees", "Grass"), (), False)), \
+                mock.patch.object(walk.Walk, "look_out", lambda self, x, y, way=None: (x, y, 0.0, way)):
+            plan, area, said = self.planned("two clearings", 12, 12, base="tgrove")
+            self.assertRegex("\n".join(said), r"1 \(way in\): Way out in the")
+            self.assertEqual(plan.shaped.way_in, plan.shaped.rooms[1])
+            _, x, y, _, east, north = plan.entry(area)
+        self.assertLess(min(x, y, 120 - x, 120 - y), 20)
+        to = [sum(v) / len(plan.shaped.rooms[2]) * 10 + 5 for v in zip(*plan.shaped.rooms[2])]
+        self.assertGreater(east * (to[0] - x) + north * (to[1] - y), 0)  # and look at what lies before them
+
     def test_rooms_from_words(self):
         plan, area, said = self.planned("a cave with five chambers, a small pool, a storage room, stairs down")
         told, goal = "\n".join(said), plan.shaped
@@ -564,6 +629,14 @@ class Insides(unittest.TestCase):
         self.assertEqual((begun("Old Forest", *north)[0], begun("Old Forest", "a desert world")[0]), ("tts01", "ttf01"))
         self.assertEqual(begun("Small Village", *north)[1:], (8, 8))
         self.assertEqual(begun("Old Cave", *north), begun("Old Cave"))
+        # "Rural" was the model's idea, and in the cold kingdom that was wished for snow fell on green grass
+        for heard, mood, lines, wanted, told in (("a village in my cold kingdom", "", north, "tts01", " instead of "), ("a rural village, but cold", "", north, "ttr01", "has no snow on its ground"), ("", "", north, "ttr01", "has no snow on its ground"),
+                                                 ("a village", "snow on the ground", (), "tts01", " instead of "), ("a village", "rain", (), "ttr01", "")):
+            work = plans.Plan({}, (), lambda file: mock.Mock(title={"ttr01": "Rural", "tts01": "Rural Winter"}[file], interior=False))
+            work.heard = heard
+            with mock.patch.object(worlds, "now", lambda area="": worlds.World("test", [line for says in lines for line in worlds.lines_in(says)])):
+                got = housing.begun(work, "Millbrook", "ttr01", 12, 12, "", mood)
+            self.assertEqual((got[0], told in "\n".join(got[-1]), bool(got[-1])), (wanted, True, bool(told)), heard)
         plan = Pretend()
         with mock.patch.object(worlds, "now", lambda area="": worlds.World("test", worlds.lines_in("always dusk and fog\nlight: warm candle light inside"))):
             told = "\n".join(plan.begin("Smugglers", "tcave", 10, 10, "a cave with two chambers")[1])

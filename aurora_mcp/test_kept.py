@@ -151,17 +151,6 @@ class OnPaper(unittest.TestCase):
             self.assertIn("green.are", module.files())
             self.assertEqual(module.yes(), [])
 
-    def test_every_guide_can_be_read(self):
-        """Some of them tell what came up on this computer, so they ask the driver, too"""
-        with paper.opened(world()) as module:
-            for topic in ("start", "pitfalls", "who", *aurora_mcp.GUIDES):
-                if topic in aurora_mcp.GUIDES:
-                    self.assertGreater(len(module.call("guide", topic=topic)[0]), 80, topic)
-            with self.assertRaisesRegex(ToolError, "No fault 'access violation' came up here"):
-                module.call("guide", topic="fault Access violation")
-            with self.assertRaisesRegex(ToolError, "No area 'Nowhere'"):
-                module.call("furnish", area="Nowhere", what="a chest")
-
     def test_scripts_are_compiled_for_real(self):
         """By the game's own compiler: it comes with the runtime. A made-up game says which functions there are, and without them the code only goes in"""
         small = world()
@@ -205,6 +194,17 @@ class OnPaper(unittest.TestCase):
                 getattr(check, "check", check).kept["new.nss"] = b"void main() {}"
                 self.assertEqual({*check.files()} - {*before}, {"new.nss"})
                 del getattr(check, "check", check).kept["new.nss"]
+
+    def test_every_guide_can_be_read(self):
+        """Some of them tell what came up on this computer, so they ask the driver, too"""
+        with paper.opened(world()) as module:
+            for topic in ("start", "pitfalls", "who", *aurora_mcp.GUIDES):
+                if topic in aurora_mcp.GUIDES:
+                    self.assertGreater(len(module.call("guide", topic=topic)[0]), 80, topic)
+            with self.assertRaisesRegex(ToolError, "No fault 'access violation' came up here"):
+                module.call("guide", topic="fault Access violation")
+            with self.assertRaisesRegex(ToolError, "No area 'Nowhere'"):
+                module.call("furnish", area="Nowhere", what="a chest")
 
     def test_nothing_of_it_stays(self):
         """Another game, another module, other folders: afterwards the program knows nothing of it, also after a fault"""
