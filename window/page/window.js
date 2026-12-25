@@ -113,7 +113,7 @@ const lines = {
     const frame = make('button', 'picture', image);
     frame.type = 'button';
     frame.title = 'Large';
-    frame.onclick = () => window.open(one.src);
+    frame.onclick = () => { $('large').firstElementChild.src = one.src; $('large').firstElementChild.alt = image.alt; $('large').showModal(); };
     story.append(frame);
   },
   asks: (one) => {
@@ -158,7 +158,12 @@ $('down').onclick = () => { near = true; scroll.scrollTo({ top: scroll.scrollHei
 
 // ---- how it is right now ---------------------------------------------------------------------------
 let since = 0, doing = '';
-const invite = () => { words.placeholder = open ? open.else : doing ? 'Add or change something' : 'What shall I build?'; };
+const invite = () => { words.placeholder = open ? open.else : doing ? 'Add or change something' : 'What shall I build?'; called(); };
+
+// the name of the page is seen where the window is not: a question waits, or the work is done
+let module = '', ready = false;
+const called = () => { document.title = `${open ? '? ' : ready ? '\u2713 ' : ''}${module ? `${module} - ` : ''}Aurora`; };
+addEventListener('focus', () => { ready = false; called(); });
 
 function works() { // a step that runs says itself what is done, and needs no second line for it
   $('doing').hidden = !doing || steps?.now?.words === doing;
@@ -170,6 +175,7 @@ function works() { // a step that runs says itself what is done, and needs no se
 
 const states = {
   doing: (what) => {
+    ready = Boolean(doing) && !what.text && !document.hasFocus();
     doing = what.text;
     since = what.since * 1000;
     $('share').hidden = !what.share;
@@ -182,13 +188,22 @@ const states = {
     $('memory').style.setProperty('--full', `${Math.round((100 * what.used) / what.all)}%`);
     $('memory').querySelector('span').textContent = `${what.used.toFixed(1)} of ${Math.round(what.all)} GB`;
   },
-  module: (what) => { $('module').textContent = what.name; document.title = what.name ? `${what.name} - Aurora` : 'Aurora'; },
+  module: (what) => { $('module').textContent = module = what.name ?? ''; called(); },
   fast: (what) => $('fast').setAttribute('aria-pressed', String(what.on)),
   preview: (what) => {
     const frame = $('preview');
     frame.hidden = !what.address;
     $('nothing').hidden = Boolean(what.address);
     if (what.address && frame.src !== what.address) frame.src = what.address;
+  },
+  program: (what) => { // whether this window can become a program of its own, and how far that is
+    const [button, share] = [$('program'), $('program').querySelector('progress')];
+    button.hidden = !what.offer && !what.text;
+    button.disabled = !what.offer;
+    button.querySelector('b').textContent = what.text || 'Make this a program';
+    button.querySelector('span').textContent = what.trouble || (what.offer ? `Gets Electron: ${what.offer}` : '');
+    share.hidden = !what.text;
+    share.value = what.share ?? 0;
   },
   ideas: (what) => $('ideas').replaceChildren(...what.all.map(([title, text, path]) => {
     const button = make('button', '', icon(path), make('div', '', make('b', '', title), make('span', '', text)));
@@ -274,10 +289,12 @@ $('stop').onclick = stop;
 $('new').onclick = () => say('/new');
 $('model').onclick = () => say('/model');
 $('fast').onclick = () => say('/fast');
+$('program').onclick = () => send('program').catch(() => lost());
+$('large').onclick = () => $('large').close();
 const rail = () => { const small = matchMedia('(max-width: 1180px)').matches, shown = small ? body.classList.toggle('wide') : !body.classList.toggle('narrow'); $('aside').setAttribute('aria-expanded', String(shown)); };
 $('aside').onclick = rail;
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') { if (words.value) { words.value = ''; grow(); } else stop(); }
+  if (event.key === 'Escape' && !$('large').open) { if (words.value) { words.value = ''; grow(); } else stop(); }
   if (event.ctrlKey && event.key.toLowerCase() === 'b') { event.preventDefault(); rail(); }
 });
 
@@ -302,6 +319,5 @@ for (const [x, y, z] of [[2, 2, 1.7], [3, 2, 1.1], [4, 4, 0.6]]) {
   house.style.stroke = 'rgb(220 183 103 / 80%)';
   ground.append(house);
 }
-if (new URLSearchParams(location.search).has('shell')) document.documentElement.classList.add('shell');
 grow();
 words.focus();

@@ -996,7 +996,7 @@ class Tests(unittest.TestCase):
         files = {"o.zip": (len(data), hashlib.sha256(data).hexdigest())}
         address = f"http://127.0.0.1:{site.server_port}/"
         with mock.patch.object(engine, "HOME", home), mock.patch.object(engine, "wanted", lambda: files), \
-                mock.patch.object(engine.download, "__defaults__", (address,)), mock.patch.object(engine.sys, "platform", "win32"), \
+                mock.patch.object(engine, "SITE", address), mock.patch.object(engine.sys, "platform", "win32"), \
                 mock.patch("sys.stdout", io.StringIO()):
             engine.install()
             self.assertEqual(asked, [None, f"bytes={len(data) // 2}-"])

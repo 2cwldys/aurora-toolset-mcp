@@ -19,9 +19,8 @@ body { display: grid; grid-template: 46px minmax(0, 1fr) / var(--rail) minmax(36
 body.narrow { --rail: 0px; }
 
 /* ---- the bar at the top. In the program it is also what the window is moved with ---- */
-#bar { grid-area: bar; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: var(--deep); border-bottom: 1px solid var(--line); app-region: drag; }
+#bar { grid-area: bar; display: flex; align-items: center; gap: 10px; padding: 0 calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 12px) 0 12px; background: var(--deep); border-bottom: 1px solid var(--line); app-region: drag; }
 #bar button { app-region: no-drag; }
-.shell #bar { padding-right: 150px; }  /* there the buttons of the window stand over it */
 #aside { width: 34px; height: 32px; display: grid; place-items: center; color: var(--soft); }
 #mark { display: flex; align-items: center; gap: 9px; margin: 0; min-width: 0; }
 #mark svg { width: 22px; height: 22px; stroke: var(--gold); stroke-width: 2; }
@@ -37,7 +36,7 @@ body.narrow { --rail: 0px; }
 #fast[aria-pressed=true] { color: var(--light); background: var(--press); border-color: rgb(220 183 103 / 55%); }
 
 /* ---- talks and ideas ---- */
-#rail { grid-area: rail; padding: 14px 10px; overflow: auto; background: var(--deep); border-right: 1px solid var(--line); scrollbar-width: thin; scrollbar-color: #3a4152 transparent; }
+#rail { grid-area: rail; display: flex; flex-direction: column; padding: 14px 10px; overflow: auto; background: var(--deep); border-right: 1px solid var(--line); scrollbar-width: thin; scrollbar-color: #3a4152 transparent; }
 .narrow #rail { padding: 0; border: 0; visibility: hidden; }
 #new { display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 11px; border-color: rgb(220 183 103 / 38%); color: var(--light); }
 #rail section { margin-top: 20px; }
@@ -45,6 +44,12 @@ body.narrow { --rail: 0px; }
 #rail ol { margin: 0; padding: 0; list-style: none; }
 #rail li button { display: block; width: 100%; padding: 6px 11px; text-align: left; font-size: 13.5px; color: #cfd2da; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #rail li span { display: block; font-size: 11.5px; color: var(--faint); }
+#program { display: grid; grid-template-columns: 20px 1fr; gap: 0 10px; margin-top: auto; padding: 9px 11px; text-align: left; font-size: 13px; color: var(--soft); border-color: var(--line); }
+#program svg { grid-row: span 2; width: 18px; height: 18px; margin-top: 1px; }
+#program b { font-weight: 500; }
+#program span { font-size: 11.5px; color: var(--faint); }
+#program progress { grid-column: 1 / -1; width: 100%; margin-top: 8px; }
+#program:disabled { cursor: default; background: none; }
 
 /* ---- the talk ---- */
 #talk { grid-area: talk; position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; min-width: 0; }
@@ -91,6 +96,9 @@ body.narrow { --rail: 0px; }
 .step pre { margin: 3px 9px 11px; padding: 10px 13px; max-height: 270px; overflow: auto; border-radius: 10px; background: var(--deep); border: 1px solid var(--line); color: var(--soft); font: 12.5px/1.55 Consolas, ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-width: thin; scrollbar-color: #3a4152 transparent; }
 .picture { display: block; padding: 0; width: fit-content; max-width: 100%; border-radius: 13px; overflow: hidden; border: 1px solid var(--line); background: var(--deep); }
 .picture img { display: block; max-width: 100%; max-height: 340px; }
+#large { padding: 0; border: 1px solid var(--line); border-radius: 13px; overflow: hidden; background: var(--deep); max-width: 94vw; max-height: 92vh; cursor: zoom-out; }
+#large img { display: block; max-width: 94vw; max-height: 92vh; }
+#large::backdrop { background: rgb(8 9 13 / 82%); }
 
 /* a question: what happens stands on the buttons */
 .asks { padding: 16px 18px; border: 1px solid rgb(220 183 103 / 42%); border-radius: 15px; background: linear-gradient(180deg, rgb(220 183 103 / 10%), rgb(220 183 103 / 4%)); }
@@ -106,9 +114,11 @@ body.narrow { --rail: 0px; }
 
 #doing { display: flex; align-items: center; gap: 11px; margin-block: 4px 18px; color: var(--soft); font-size: 14px; }
 #doing time { color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
-#share { flex: 1; min-width: 90px; height: 6px; appearance: none; border: 0; border-radius: 9px; overflow: hidden; background: rgb(255 255 255 / 12%); }
-#share::-webkit-progress-bar { background: transparent; }
-#share::-webkit-progress-value { background: var(--gold); border-radius: 9px; }
+progress { height: 6px; appearance: none; border: 0; border-radius: 9px; overflow: hidden; background: rgb(255 255 255 / 12%); }
+progress::-webkit-progress-bar { background: transparent; }
+progress::-webkit-progress-value { background: var(--gold); border-radius: 9px; }
+progress::-moz-progress-bar { background: var(--gold); border-radius: 9px; }
+#share { flex: 1; min-width: 90px; }
 .spark { width: 15px; height: 15px; background: conic-gradient(from 0deg, transparent, var(--gold)); border-radius: 50%; mask: radial-gradient(circle 5px at center, transparent 96%, #000); animation: turn 1s linear infinite; }
 @keyframes turn { to { transform: rotate(1turn); } }
 #down { position: absolute; right: 26px; bottom: 116px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--card); border-color: var(--line); box-shadow: 0 6px 20px rgb(0 0 0 / 40%); }

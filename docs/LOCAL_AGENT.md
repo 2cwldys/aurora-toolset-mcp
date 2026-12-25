@@ -57,8 +57,12 @@ Change the size with a click on the model's name in the window, or with `agent.c
 - **At the top** you see the open module, the model, and how full the memory of your graphics card is. A click on the model lets you choose another one.
 - **Write at any time.** Esc stops it. Closing the window stops it, too, and ends the model.
 
-Only your computer reaches this page: it has a port of its own and a secret in its address, and loads nothing from the internet. It uses Edge or Chrome, in a window without their bars. If there is neither, your browser shows it.
-On Linux: `linux/aurora.sh window`.
+**Make it a program.** At first the window is one of Edge or Chrome, without their bars. A click at the lower left gets [Electron](https://www.electronjs.org), 159 MB, once.
+Then the window is a program of its own: it needs no browser, and its button in the taskbar lights up when a question waits for you or a wish is done.
+Electron goes into the folder `window/electron`. Nothing is installed into Windows, and deleting that folder brings the browser back.
+
+Only your computer reaches this page: it has a port of its own and a secret in its address, and loads nothing from the internet. The program can't even show another page.
+On Linux: `linux/aurora.sh window` opens it in your browser.
 
 ## Talk to it
 Type what you want, as you would to Claude. It shows each step while it works.

@@ -3,15 +3,20 @@ import ast
 import asyncio
 import base64
 import contextlib
+import hashlib
 import http.client
+import http.server
+import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import threading
 import time
 import unittest
+import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -271,6 +276,80 @@ class Tests(unittest.TestCase):
         told = [one for one in (page.get_nowait() for _ in range(page.qsize())) if one.get("now") == "doing"]
         self.assertEqual([(one["text"], one["share"]) for one in told], [("Downloads qwen3.5:9b: 3.3 of 6.6 GB", 0.5), ("qwen3.5:9b: verifying", 0)])
         self.assertEqual(told[0]["since"], told[1]["since"])
+
+    def electron(self):
+        """A folder to get Electron into, and a made-up archive with a program that is none -> (the folder, the started programs)"""
+        home, packed = Path(self.enterContext(tempfile.TemporaryDirectory())) / "electron", io.BytesIO()
+        with zipfile.ZipFile(packed, "w") as archive:
+            archive.writestr("electron.exe", "no program")
+
+        class Site(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args): pass
+
+            def do_GET(self):
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(packed.getvalue())
+        site = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site)
+        threading.Thread(target=site.serve_forever, args=(0.01,), daemon=True).start()
+        self.addCleanup(site.server_close)
+        self.addCleanup(site.shutdown)
+        started = []
+        for what in (mock.patch.object(window, "ELECTRON", home), mock.patch.object(window, "SITE", f"http://127.0.0.1:{site.server_port}/"), mock.patch.object(window.sys, "platform", "win32"),
+                     mock.patch.object(window, "ARCHIVE", {"e.zip": (len(packed.getvalue()), hashlib.sha256(packed.getvalue()).hexdigest())}), mock.patch.dict(os.environ, {"AURORA_WINDOW": "", "ELECTRON_RUN_AS_NODE": "1"}),
+                     mock.patch.object(window, "tied", lambda program: None), mock.patch.object(window.subprocess, "Popen", lambda call, **how: started.append((call, how)) or mock.Mock(poll=lambda: None))):
+            self.enterContext(what)
+        return home, started
+
+    def test_a_click_makes_it_a_program_of_its_own(self):
+        home, started = self.electron()
+        before = self.it.program = mock.Mock(poll=lambda: None)
+        page = self.it.story.page()
+        self.assertEqual(self.says("program"), 200)
+        for _ in range(200):
+            if before.terminate.called:
+                break
+            time.sleep(0.02)
+        before.terminate.assert_called_once()  # the window that it was in
+        [(call, how)] = started
+        self.assertEqual(call, [home / "program" / "electron.exe", HERE / "shell"])
+        self.assertEqual(how["env"]["AURORA_PAGE"], self.it.url)
+        self.assertNotIn("ELECTRON_RUN_AS_NODE", how["env"])  # else it would be no window at all
+        self.assertNotIn(self.it.server.word, " ".join(map(str, call)))  # what a program is started with, others can read
+        told = [one for one in (page.get_nowait() for _ in range(page.qsize())) if one.get("now") == "program"]
+        self.assertEqual([one.get("text") for one in told], [None, "Gets Electron: 100%", "Unpacks Electron", None])
+        self.assertEqual((window.offered(), sorted(path.name for path in home.iterdir())), ("", ["program"]))
+
+    def test_without_electron_it_stays_as_it_is(self):
+        home, started = self.electron()
+        with mock.patch.object(window, "ARCHIVE", {"e.zip": (9, "0" * 64)}):
+            self.it.becomes()
+        self.assertIn("damaged", self.it.story.states["program"]["trouble"])
+        self.assertEqual((self.it.story.states["program"]["offer"], started), ("159 MB, once", []))
+        self.it.halted.set()
+        with self.assertRaises(window.Halted):
+            self.it.becomes(self.it.halted)
+        self.assertEqual((self.it.story.states["program"], self.it.fetching.locked()), ({"now": "program", "offer": "159 MB, once"}, False))
+        with mock.patch.dict(os.environ, {"AURORA_WINDOW": "browser"}):
+            self.assertEqual(window.offered(), "")
+
+    @unittest.skipUnless(os.environ.get("AURORA_ELECTRON"), "AURORA_ELECTRON=its electron.exe tries the frame itself. It is not shown for that")
+    def test_the_frame_shows_this_computer_only(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True)))
+        around = {name: value for name, value in os.environ.items() if not name.upper().startswith(("ELECTRON_", "NODE_"))}
+        self.it.asks("A question?")
+        subprocess.run([os.environ["AURORA_ELECTRON"], HERE / "test_shell.cjs", folder / "answer.json", *filter(None, [os.environ.get("AURORA_PICTURE")])], timeout=60, check=False,
+                       env={**around, "AURORA_PAGE": self.it.url, "AURORA_KEEPS": str(folder / "keeps")}, stdin=subprocess.DEVNULL)
+        found = json.loads((folder / "answer.json").read_text("utf-8"))
+        self.assertNotIn("fault", found)
+        self.assertEqual({name: found[name] for name in ("address", "visible", "inside", "opened", "asks", "stays", "windows", "internet")},
+                         {"address": True, "visible": False, "inside": "undefined,undefined,undefined,undefined", "opened": "null", "asks": "denied", "stays": True, "windows": 1, "internet": "ERR_BLOCKED_BY_CLIENT"})
+        self.assertFalse([frame for frame in found["frames"] if "localhost" in frame], found["frames"])
+        self.assertIn("page/icon.svg", found["frames"])  # and what is of this computer is shown: the preview is such a frame
+        right, wide, over = found["bar"]
+        self.assertTrue(over and wide - right > 100, found["bar"])  # there the buttons of the window stand
+        self.assertIn(["flashFrame", True], found["calls"])  # a question waits
+        self.assertEqual(json.loads((folder / "keeps" / "place.json").read_text("utf-8"))["large"], False)
 
     def test_each_screen_can_do_what_the_agent_asks_of_it(self):
         """The agent speaks to whatever screen it has: a method that one of them lacks would only be missed when somebody comes to it"""

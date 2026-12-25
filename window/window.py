@@ -3,6 +3,9 @@
 A small server inside this program shows the page in window/page, to this computer only: at a port of its own, with a secret in the address. What happens in the talk goes to
 the page as numbered lines, so a page that is loaded anew shows the same talk again. The agent itself knows nothing of all this: to it the window is a screen like the terminal.
 
+It opens as a program of its own if Electron is there (window/electron, 159 MB, which it gets after a click), else in a browser: in Edge or Chrome without their bars.
+
+    AURORA_WINDOW=browser      in a browser, whatever is there
     AURORA_WINDOW=address      opens nothing and only tells the address
 """
 import argparse
@@ -37,6 +40,8 @@ from screen import YES_NO, Screen
 HERE = Path(__file__).resolve().parent
 OWN = ROOT / "aurora_mcp" / "agent_data" / "window"
 FILES = {path.name: path for path in (HERE / "page").iterdir() if path.suffix in pageserver.KINDS}
+ELECTRON, SITE = HERE / "electron", "https://github.com/electron/electron/releases/download/v45.8.2/"
+ARCHIVE = {"electron-v45.8.2-win32-x64.zip": (158598101, "995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3")}  # as in SHASUMS256.txt beside it
 LINES, PICTURES, TEXT = 2000, 60, 6000  # what is kept for a page that is loaded anew: lines, pictures, and characters of one answer of a tool or of one wish
 PREVIEW = re.compile(r"http://127\.0\.0\.1:\d+/[\w-]+/\S*")
 ALONE = 20  # seconds without any page, after which nobody is there any more
@@ -146,6 +151,8 @@ class Handler(pageserver.Handler):
                 window.writes(bool(what.get("on", True)))
             elif way == ["stop"]:
                 window.on_escape()
+            elif way == ["program"]:
+                threading.Thread(target=window.becomes, daemon=True).start()
             else:
                 return self.answer(404)
         except (ValueError, AttributeError):
@@ -163,10 +170,11 @@ class Window(Screen):
     def __init__(self, port=0, word=""):
         super().__init__()
         self.story, self.pictures, self.asked, self.words, self.writing, self.began_step = Story(), {}, False, {}, False, 0.0
-        self.halted = threading.Event()  # a download that shall not go on
+        self.halted, self.fetching = threading.Event(), threading.Lock()  # a download that shall not go on, and the one of Electron
         self.server = Server(self, port, word)
         self.url, self.program, self.seen = self.server.url, None, time.time()
         self.story.now("ideas", all=IDEAS)
+        self.story.now("program", offer=offered())
 
     # ---- the talk --------------------------------------------------------------------
     def tells(self, what, **more):
@@ -289,9 +297,11 @@ class Window(Screen):
         for wants, name, load, _, words in agent.SIZES:
             size, _, about = words.partition(": ")
             self.more(f"- **{name}** is the {size} one, for graphics cards with {wants} GB or more: {about}. {load} GB to download")
+        self.more("")
         if first:
-            self.more("")
             self.more(f"Ollama, the program that runs it, comes along once: {first:.1f} GB.")
+        if first and offered():
+            self.more("So does Electron, which makes this window a program of its own: 0.2 GB.")
         self.asks(f"{card}: {best[1]} suits you." if card else "No graphics card was found that a model can run on, so it will be slow. The smallest one suits you.",
                   [(size[1], size[1] + (" (now)" if size[1] == now else "")) for size in (best, *(size for size in agent.SIZES if size is not best))] + [("no", "None of them")], "or the name of another model on ollama.com that can use tools")
         said = self.wait().strip()
@@ -311,6 +321,8 @@ class Window(Screen):
         self.on_escape = self.on_leave = self.halted.set
         engine.told = self.loads
         try:
+            if engine.to_download() and offered():  # first, for the user is still there and sees the window change
+                self.becomes(self.halted)
             agent.install(name)
         finally:
             engine.told = None
@@ -345,12 +357,35 @@ class Window(Screen):
         self.on_leave()
         self.enter("/quit")
 
+    def becomes(self, halted=None):
+        """Gets Electron, and goes over to it. Without it all stays as it was. halted: set as soon as the user stops it"""
+        def tells(name, done, total, words=""):
+            if self.closed or halted and halted.is_set():
+                raise Halted
+            self.story.now("program", text=f"Gets Electron: {done / total:.0%}" if total else "Unpacks Electron", share=round(done / total, 3) if total else 1)
+        if not self.fetching.acquire(blocking=False):
+            return
+        try:
+            engine.fetched(ELECTRON, ARCHIVE, SITE, "Electron", tells)
+            self.story.now("program")
+            self.opens()
+        except (engine.Problem, OSError) as err:
+            self.story.now("program", offer=offered(), trouble=str(err))
+        except Halted:
+            self.story.now("program", offer=offered())
+            if halted:
+                raise
+        finally:
+            self.fetching.release()
+
     def opens(self):
-        """Shows it: in a window of its own if there is a browser that can do that, else in the user's browser"""
+        """Shows it: as a program of its own, else in a browser that can do without its bars, else in the user's browser. A window that is there already goes over into it"""
         if os.environ.get("AURORA_WINDOW") == "address":
             return
-        if program := own_window(self.url):
-            self.program, self.tie = program, tied(program)
+        if program := own_program(self.url) or own_window(self.url):
+            before, self.program, self.tie = self.program, program, tied(program)
+            if before and before.poll() is None:
+                before.terminate()
         else:
             self.opened, self.seen = True, time.time() + 3 * ALONE  # a browser may take a while
             browser.opened(self.url)
@@ -371,6 +406,20 @@ def tied(process):
         return engine.tied(process)
 
 
+def offered():
+    """What it would take to make the window a program of its own, or "" where it is one or can't be"""
+    return "" if sys.platform != "win32" or os.environ.get("AURORA_WINDOW") == "browser" or (ELECTRON / "program" / "electron.exe").is_file() else "159 MB, once"
+
+
+def own_program(url):
+    """With Electron, if it is there. See shell/main.cjs"""
+    program = ELECTRON / "program" / "electron.exe"
+    if sys.platform != "win32" or os.environ.get("AURORA_WINDOW") == "browser" or not program.is_file():
+        return None
+    around = {name: value for name, value in os.environ.items() if not name.upper().startswith(("ELECTRON_", "NODE_"))}  # an editor's console may carry some that change what it does
+    return subprocess.Popen([program, HERE / "shell"], env={**around, "AURORA_PAGE": url, "AURORA_KEEPS": str(OWN / "program")}, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def own_window(url):
     """Edge or Chrome without their bars, with a folder of their own: so it is a process of ours that ends when the user closes the window"""
     places = [os.path.expandvars(rf"%{root}%\{path}") for path in (r"Microsoft\Edge\Application\msedge.exe", r"Google\Chrome\Application\chrome.exe")
@@ -378,7 +427,7 @@ def own_window(url):
     path = next(filter(os.path.isfile, places), None) or next(filter(None, map(shutil.which, ("microsoft-edge", "google-chrome", "chromium", "chromium-browser"))), None)
     if not path:
         return None
-    return subprocess.Popen([path, f"--app={url}?shell", f"--user-data-dir={OWN / 'browser'}", "--window-size=1480,940", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
+    return subprocess.Popen([path, f"--app={url}", f"--user-data-dir={OWN / 'browser'}", "--window-size=1480,940", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
                              "--disable-sync", "--disable-background-networking", "--disable-component-update", "--disable-features=msEdgeSidebarV2,Translate"],
                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 

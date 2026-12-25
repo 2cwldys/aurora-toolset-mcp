@@ -76,11 +76,12 @@ def to_download():
     return 0 if installed() else sum(size for size, _ in wanted().values()) / GB
 
 
-def room(needed):
+def room(needed, place=None):
     """Stop before a download that wouldn't fit on the disk."""
-    free = shutil.disk_usage(HOME.parent).free / GB
+    place = place or HOME.parent
+    free = shutil.disk_usage(place).free / GB
     if free < needed + 2:
-        raise Problem(f"This needs about {needed + 2:.0f} GB on the disk of {HOME.parent}, and {free:.0f} GB is free.")
+        raise Problem(f"This needs about {needed + 2:.0f} GB on the disk of {place}, and {free:.0f} GB is free.")
 
 
 told = None  # who shows how far something is, instead of the console: told(its name, bytes done, bytes in all or 0, words)
@@ -92,9 +93,9 @@ def bar(name, done, total, words=""):
     print(f"\r  {name}: {f'{done / total:4.0%} of {total / GB:.1f} GB' if total else words[:60]:<60}", end="", flush=True)
 
 
-def download(name, size, checksum, site=SITE):
+def download(name, size, checksum, site=SITE, home=None, tells=None):
     """One file, checked. Goes on where an earlier try stopped. -> its path"""
-    folder = HOME / "download"
+    folder, tells = (home or HOME) / "download", tells or bar
     folder.mkdir(parents=True, exist_ok=True)
     path, tries, shown = folder / name, 0, 0.0
     while (have := path.stat().st_size if path.exists() else 0) < size:
@@ -105,7 +106,7 @@ def download(name, size, checksum, site=SITE):
                     out.write(block)
                     if time.monotonic() - shown > 0.5:
                         shown = time.monotonic()
-                        bar(name, out.tell(), size)
+                        tells(name, out.tell(), size)
         except (urllib.error.URLError, OSError) as err:
             reason = getattr(err, "reason", err)
         else:
@@ -115,7 +116,7 @@ def download(name, size, checksum, site=SITE):
             raise Problem(f"{name} can't be downloaded: {reason}. Run this again to go on from here.")
         if tries:
             time.sleep(tries)
-    bar(name, size, size)
+    tells(name, size, size)
     print()
     with path.open("rb") as file:
         whole = hashlib.file_digest(file, "sha256").hexdigest() == checksum
@@ -125,26 +126,29 @@ def download(name, size, checksum, site=SITE):
     return path
 
 
+def fetched(home, files, site, what, tells=None):
+    """Downloads these archives and unpacks all of them into home/program. files: {name: (size, checksum)}. What was there stays until all of the new is ready"""
+    room(sum(size for size, _ in files.values()) / GB * UNPACKED, home.parent)
+    archives = [download(name, *facts, site, home, tells) for name, facts in files.items()]
+    (tells or bar)(what, 0, 0, "is being unpacked")
+    print()
+    fresh = home / "program.partial"
+    shutil.rmtree(fresh, ignore_errors=True)
+    for archive in archives:
+        with zipfile.ZipFile(archive) as packed:
+            packed.extractall(fresh)
+    shutil.rmtree(home / "program", ignore_errors=True)
+    fresh.rename(home / "program")
+    shutil.rmtree(home / "download", ignore_errors=True)
+
+
 def install():
     """Get Ollama into the project folder, if it isn't there."""
     if installed():
         return
     if sys.platform != "win32":
         raise Problem("On Linux use: linux/aurora.sh setup-ollama")
-    files = wanted()
-    room(sum(size for size, _ in files.values()) / GB * UNPACKED)
-    archives = [download(name, *facts) for name, facts in files.items()]
-    if told:
-        told("Ollama", 0, 0, "is being unpacked")
-    print("  Unpacking")
-    fresh = HOME / "program.partial"
-    shutil.rmtree(fresh, ignore_errors=True)
-    for archive in archives:
-        with zipfile.ZipFile(archive) as packed:
-            packed.extractall(fresh)
-    shutil.rmtree(HOME / "program", ignore_errors=True)
-    fresh.rename(HOME / "program")
-    shutil.rmtree(HOME / "download", ignore_errors=True)
+    fetched(HOME, wanted(), SITE, "Ollama")
     if not installed():
         raise Problem("Ollama's archive has no ollama.exe. Please report this.")
 
