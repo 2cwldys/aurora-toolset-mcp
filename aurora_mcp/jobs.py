@@ -1809,8 +1809,8 @@ class Jobs:
                            self.drv.check.fields(f"{area}.git", "Door List"))
         near = sorted((math.dist((s["x"], s["y"]), (x, y)), n) for n, s in enumerate(slots) if not s["door"])
         if not near or near[0][0] > 1.5 * TILE:
-            raise ValueError(f"No free place for a door within 15 m of ({x:g}, {y:g}). Free ones: "
-                             f"{[(slots[n]['x'], slots[n]['y']) for _, n in near] or 'none'}. A building must be saved first.")
+            raise ValueError(f"No free place for a door within 15 m of ({x:g}, {y:g}). " + (f"Free ones: {[(slots[n]['x'], slots[n]['y']) for _, n in near]}" if near else
+                             f"Each of the {len(slots)} doorways has its door already, so there is nothing to do" if slots else "This area has no doorway: doors hang only in buildings and between rooms"))
         return slots[near[0][1]]
 
     # ---- properties ------------------------------------------------------------
@@ -2652,7 +2652,9 @@ class Jobs:
                     raise ValueError(f"{area} > {tag} still has the tag that every {kind} of its kind gets. Nothing was linked. Give it one of its own "
                                      f"first: set_properties {area + ' > ' + tag!r} with a new Tag.")
                 return kind
-        raise ValueError(f"{area} has no door or trigger with the tag {tag} in the saved module")
+        tags = [str(one["Tag"]) for rows in ("Door List", "TriggerList") for one in self.drv.check.fields(f"{area}.git", rows)]
+        raise ValueError(f"{area} has no door or trigger with the tag {tag} in the saved module. " + (f"There are: {', '.join(tags[:12])}" if tags else "It has none at all") + ". Nothing was linked. new_area(inside_of=...) builds a "
+                         "new area behind a door and links both by itself")
 
     def move_out(self, area, tag):
         """The toolset puts the arrival waypoint into the trigger, which would send players straight back."""

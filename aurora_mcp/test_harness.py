@@ -3656,6 +3656,16 @@ endnode
                     with self.assertRaisesRegex(RuntimeError, "Not finished"):
                         work.fill({})
 
+    def test_no_doorway_is_left(self):
+        work = jobs.Jobs(self.drv, None, None)
+        files = {"a.are": b"", "a.git": as_gff(struct(**{"Door List": gff.List([gff.Struct(8, Tag=gff.CExoString("GATE"))])}), b"GIT ")}
+        with mock.patch.object(self.drv.check, "files", lambda: files), mock.patch.object(self.drv.check, "fields", lambda name, key: module_check.load_gff(files[name])[0].get(key, [])):
+            with self.assertRaisesRegex(ValueError, r"no door or trigger with the tag DOOR_1 .*There are: GATE\. Nothing was linked\. new_area\(inside_of=...\)"):
+                work.passage("a", "DOOR_1")
+            for slots, why in (([dict(x=5, y=5, door="GATE")], "Each of the 1 doorways has its door already"), ([], "has no doorway"), ([dict(x=5, y=5, door="")], r"Free ones: \[\(5, 5\)\]")):
+                with mock.patch.multiple(jobs, door_slots=lambda *a: slots, doors_near=lambda *a: slots), mock.patch.object(work, "tileset", lambda area: None), self.assertRaisesRegex(ValueError, why):
+                    work.free_slot("a", 90, 90)
+
     def test_placed_copies_follow_their_blueprint(self):
         work, did = jobs.Jobs(self.drv, None, None), []
         one = lambda **own: gff.Struct(4, **{**dict(TemplateResRef=gff.ResRef("guard"), Tag=gff.CExoString("GUARD"), Color_Hair=gff.Byte(1), Equip_ItemList=gff.List([gff.Struct(2, EquippedRes=gff.ResRef("plate"))]), XPosition=gff.Float(1)), **own})
