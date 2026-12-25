@@ -9,6 +9,7 @@ import time
 from ctypes import wintypes
 from pathlib import Path
 
+import scriptdocs
 from shield import Memory, kernel32
 
 SUMMARY = re.compile(rb"\d[\d/.\- ]{5,12} (\d{1,2}):(\d\d):(\d\d)(?: ([AP])M)?: ([ -~]{3,200})")
@@ -104,6 +105,7 @@ def explain(line, script="", code=""):
         lines, number = code.splitlines(), int(place[2])
         out += [f"  {'>' if n == number else ' '} {n}: {lines[n - 1]}" for n in range(max(1, number - 2), number + 2)
                 if n <= len(lines)]
+        out += scriptdocs.hint(code, number, line)  # an unknown name in a declaration is told as something else, so the statement is read
     elif place and place[1].lower() != script.lower():
         out.append(f"  The mistake is in the included file {place[1]}, not in {script}.")
     return "\n".join(out)
