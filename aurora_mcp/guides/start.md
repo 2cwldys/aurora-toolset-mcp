@@ -23,7 +23,7 @@ You build only through the toolset's own interface. The file tools read the SAVE
 2. Read the guide for the task:
    - terrain (also how to choose and understand a tileset), areas (new areas, light, doors, triggers, waypoints), transitions
    - caves (all insides: caves, the Underdark, crypts, castles, houses; rooms and mood from words, cave mouths, what lies behind a door), rooms (their furniture)
-   - objects (placing and editing anything), monsters (by level, equipment), creatures (every creature setting), encounters
+   - objects (placing and editing anything), monsters (by level, equipment), creatures (every creature setting), life (where people sit, stand and walk, what they do and say; doors to nowhere), encounters
    - loot, items (custom gear, weapons that glow, merchants), module (settings, factions, journal, testing), conversations (also journal and factions), custom_content
      (module also tells how to give a finished one to others)
    - tilesets (a new tileset from nothing, one based on an existing one, or changes to one; buildings set into cliffs, castles, walls and shores), haks (understand, repair and merge haks and 2da tables)

@@ -328,6 +328,9 @@ class Company:
         if one.trade == "priest" and goal.thing is not None and goal.thing.role == "altar" and not how:
             ways = ("right", "left", "front")
         focus = self.frame.at(0) if one.trade == "priest" else None
+        for far in (0.8, 1.6, 2.4, 3.2, 4.0, 5.0, 6.0) if how in ("before", "in front of") and goal.turn is not None else ():  # a table may stand before a throne: then beyond it
+            if spot := self.near(*self.side(goal, "front", far), 0.8, gap, group=group, ok=lambda a, b: (a - goal.x) * math.sin(math.radians(goal.turn)) - (b - goal.y) * math.cos(math.radians(goal.turn)) > goal.deep / 2 + 0.25):
+                return *spot, toward(*spot, goal.x, goal.y)
         for less in (gap, 1.0):
             for way in ways:
                 x, y = self.side(goal, way)

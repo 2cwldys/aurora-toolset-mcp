@@ -13,10 +13,13 @@ import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import gff
 from nwn.types import FileMagic
 
+import aurora_mcp
 import company
 import doing
 import furniture
 import living
+import people
+import scenes
 import space
 import test_furnishing as rooms_there
 import walk
@@ -283,6 +286,23 @@ class Places(World):
         self.assertFalse(self.waypoints())
         self.assertEqual(str(self.people()[0][1]["AU_AT"]), first)
 
+    def test_what_somebody_wears_is_whole_in_the_area(self):
+        out = io.BytesIO()
+        gff.write(out, gff.Struct(0xFFFFFFFF, BaseItem=gff.Int(16), Comment=gff.CExoString("x"), PaletteID=gff.Byte(1), TemplateResRef=gff.ResRef("coat")), FileMagic(b"UTI "))
+        fields = gff.Struct(0xFFFFFFFF, Comment=gff.CExoString("x"), Tail=gff.Byte(2), Tag=gff.CExoString("A"), Equip_ItemList=gff.List([gff.Struct(2, EquippedRes=gff.ResRef("coat")), gff.Struct(16, EquippedRes=gff.ResRef("gone"))]),
+                            ItemList=gff.List([gff.Struct(0, InventoryRes=gff.ResRef("coat"), Repos_PosX=gff.Word(3))]))
+        made = living.as_placed(fields, {"coat.uti": out.getvalue()})
+        (worn,), (carried,) = made["Equip_ItemList"], made["ItemList"]  # one that isn't there is left out
+        self.assertEqual((worn.struct_id, int(worn["BaseItem"]), "EquippedRes" in worn, "Comment" in worn, float(worn["XPosition"])), (2, 16, False, False, -1.0))
+        self.assertEqual((int(carried["Repos_PosX"]), "InventoryRes" in carried, int(made["Tail_New"]), "Comment" in made), (3, False, 2, False))
+
+    def test_before_the_throne_is_before_it(self):
+        plan, area, layout, _ = self.hall()
+        self.settle(plan, area, ("a jester who dances before the throne", "commoner", 1, "Jester"))
+        throne, (x, y) = next(thing for thing in layout.things if thing.role == "throne"), spot_of(self.people()[0][0])
+        way = math.radians(throne.turn)
+        self.assertGreater((x - throne.x) * math.sin(way) - (y - throne.y) * math.cos(way), 0.5)
+
     def test_day_and_night(self):
         plan, area, layout, _ = self.hall("a bedroom")
         self.settle(plan, area, ("a guard who guards the door by day and sleeps at night", "guard", 1, "Guard"))
@@ -342,6 +362,107 @@ class Doors(World):
         self.assertTrue(living.leads_on(floor(10), door))
         steps = mock.Mock(up=lambda x, y, free=False: 0.0 if -10 < x < 2 and abs(y) < (10 if x < 0 else 2) else None)
         self.assertFalse(living.leads_on(steps, door))  # a few steps behind a way out are no room
+
+    def test_only_new_doors_are_locked_in_an_area_that_is_there(self):
+        plan, area, _, _ = self.hall()
+        self.assertEqual(living.doors(plan, area, dict(plan.drv.check.kept)), ([], []))
+        self.assertEqual(len(living.doors(plan, area, {})[0]), 1)
+        self.assertTrue(living.barred_in(plan.drv.check.kept, area))
+
+
+class Calls(World):
+    """make_person with what people do. The toolset is a plan, and the people are made up"""
+    def setUp(self):
+        super().setUp()
+        self.plan, self.area, *_ = self.hall()
+        plan, kept = self.plan, self.plan.drv.check.kept
+        known = {"king": "noble", "queen": "noble", "guard": "guard", "jester": "commoner", "maid": "commoner"}
+
+        def crowd_of(lines, name, own, haks, *_):
+            self.lines, out = list(lines), []
+            for line in lines:
+                title = (name or next(word for word in known if word in line.lower())).title()
+                there = f"{title.lower()}.utc" in own
+                out.append(people.Person(title.lower(), title, "" if there else known.get(title.lower(), "noble"), {}, [], 2 if "two" in line else 1, [], [], there))
+            return out, {}
+
+        def make(wanted, *_, **__):
+            for code, _, base, _ in wanted:
+                fields, kind = load_gff(blueprint(f"{base}.utc")[0])
+                fields["TemplateResRef"], fields["Tag"], fields["FirstName"] = gff.ResRef(code), gff.CExoString(code.upper()), whole.words(code.title())
+                kept[f"{code}.utc"] = living.packed(fields, kind)
+            return [([], None) for _ in wanted]
+
+        def place(area, things):
+            self.placed += [(thing["what"], thing["x"], thing["y"]) for thing in things]
+            return [f"OK: creature {thing['what']} at ({thing['x']:g}, {thing['y']:g}) m" for thing in things]
+
+        def lived(area, wishes):
+            self.lived.append((area, len(wishes)))
+            return living.settle(plan, area, wishes)
+        self.placed, self.lived = [], []
+        for name, does in (("people", make), ("place", place), ("lived", lived), ("room_of", lambda *_: 0.6), ("shown", lambda area: "The Hall"), ("renew", lambda *_: [])):
+            setattr(plan, name, does)
+        for name, does in (("crowd_of", crowd_of), ("own_files", lambda: dict(kept)), ("module_haks", lambda: []), ("jobs", lambda: plan), ("are_people", lambda *_: lambda words: any(word in words.lower() for word in known)),
+                           ("session", mock.Mock(front_area=lambda: self.area)), ("armed", lambda *_: ([], [], [])), ("LAST", [])):
+            patch = mock.patch.object(aurora_mcp, name, does)
+            patch.start()
+            self.addCleanup(patch.stop)
+        patch = mock.patch.object(people, "told_of", lambda one, *_: f"Made {one.title!r}")
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def call(self, who, **more):
+        said = aurora_mcp.make_person(who, **more)
+        self.root = load_gff(self.plan.drv.check.kept[f"{self.area}.git"])[0]
+        self.text = "\n".join(str(getattr(one, "text", one)) for one in (said if isinstance(said, list) else [said]))
+        return {str(entry["TemplateResRef"]): living.variables_of(entry) for entry in self.root["Creature List"]}
+
+    def test_one_call_fills_a_hall(self):
+        there = self.call("a king with a crown who sits on the throne\ntwo guards at the door\na jester who dances")
+        self.assertEqual((self.lines, self.lived, self.placed), (["a king with a crown", "two guards", "a jester"], [(self.area, 3)], []))
+        self.assertEqual((str(there["king"]["AU_DO"]), str(there["jester"]["AU_DO"]), len(self.root["Creature List"])), ("sit", "dance", 4))
+        self.assertIn("King: sit on the throne", self.text)
+
+    def test_who_is_there_already_does_something_else(self):
+        self.call("a king who dances")
+        for more in ({"who": "the king sits on the throne"}, {"who": "sits on the throne", "name": "King"}, {"who": "red hair, sits on the throne", "name": "King"}, {"who": "a king who sits on the throne"}):
+            self.lived.clear()
+            self.assertEqual(str(self.call(**more)["king"]["AU_DO"]), "sit", more)
+            self.assertEqual((len(self.root["Creature List"]), len(self.lived), self.placed), (1, 1, []), more)
+            self.call("the king dances")
+
+    def test_without_a_word_about_it_nothing_changes(self):
+        self.call("a maid", x=15, y=15)
+        self.assertEqual((self.placed, self.lived), ([("maid", 15, 15)], []))
+        self.call("a guard")  # no place was said, so nobody stands anywhere
+        self.assertEqual((len(self.placed), self.lived), (1, []))
+        self.assertIn("To place", self.text)
+        self.plan.drv.check.kept.pop("guard.utc")
+        self.call("a guard", area=self.area)
+        self.assertEqual((len(self.placed), self.lived), (1, [(self.area, 1)]))
+        self.call("red hair", name="Guard")  # only the looks
+        self.assertEqual(len(self.lived), 1)
+
+    def test_players_sit_too(self):
+        self.call("players can sit on the chairs")
+        self.assertRegex(self.text, r"NOT as said|Players can sit on \d+ chairs")
+        self.assertEqual(self.lived, [(self.area, 1)])
+
+    def test_somebody_beside_one_who_got_a_seat(self):
+        self.call("a king who sits on the throne\na maid next to him")
+        king, = [entry for entry in self.root["Creature List"] if str(entry["TemplateResRef"]) == "king"]
+        self.assertEqual((len(self.lived), [what for what, *_ in self.placed]), (1, ["maid"]))
+        self.assertLess(math.dist(self.placed[0][1:], spot_of(king)), 5)
+
+
+class Pictures(unittest.TestCase):
+    def test_how_somebody_is_seen(self):
+        chair = gff.Struct(9, Tag=gff.CExoString("au_seat_1"))
+        entry = lambda **values: living.with_variables(made := gff.Struct(4), values) or made
+        self.assertEqual(scenes.pose_of(entry(AU_DO="sit", AU_AT="au_seat_1"), [chair]), ("sit", chair))
+        self.assertEqual(scenes.pose_of(entry(AU_DO="sit", AU_AT="gone"), [chair]), ("", None))
+        self.assertEqual((scenes.pose_of(entry(AU_DO="sleep")), scenes.pose_of(gff.Struct(4))), (("deadbck", None), ("", None)))
 
 
 if __name__ == "__main__":

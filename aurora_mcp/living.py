@@ -82,6 +82,31 @@ def waypoint(tag, x, y, z, turn, variables, name=""):
     return stood(entry, x, y, z, turn)
 
 
+def as_placed(fields, files, haks=()):
+    """The fields of somebody who was placed, from those of the blueprint. What it wears and carries is whole in there: with names alone, as a blueprint has them, the toolset breaks when it
+    opens the area. files: those of the module"""
+    out = gff.Struct(4, **{name: value for name, value in fields.items() if name not in ("Comment", "PaletteID", "Equip_ItemList", "ItemList")})
+    for old in ("Wings", "Tail"):  # an older file
+        if old in out and f"{old}_New" not in out:
+            out[f"{old}_New"] = gff.Dword(int(out.pop(old)))
+    for key in ("Equip_ItemList", "ItemList"):
+        every = []
+        for one in fields.get(key, ()):
+            if "BaseItem" not in one:
+                code = str(one.get("EquippedRes") or one.get("InventoryRes") or "").lower()
+                try:
+                    item = load_gff(files.get(f"{code}.uti") or found_file(f"{code}.uti", haks)[0])[0]
+                except ValueError:  # the toolset leaves such a thing out, too
+                    continue
+                more = {name: value for name, value in one.items() if name not in ("EquippedRes", "InventoryRes")}
+                one = gff.Struct(one.struct_id, **{name: value for name, value in item.items() if name not in ("Comment", "PaletteID")} | more)
+                for name, value in (("XPosition", -1), ("YPosition", -1), ("ZPosition", -1), ("XOrientation", 0), ("YOrientation", 1)):
+                    one[name] = gff.Float(value)
+            every.append(one)
+        out[key] = gff.List(every)
+    return out
+
+
 def can_be_sat_on(entry):
     """A chair that its sitter and a click of a player can use"""
     entry["Static"], entry["Useable"] = gff.Byte(0), gff.Byte(1)
@@ -382,7 +407,7 @@ class Writer:
         return f"{start}_{n}"
 
     def somebody(self, fields):
-        entry = gff.Struct(4, **fields)
+        entry = as_placed(fields, self.plan.drv.check.kept, self.plan.haks())
         self.git(self.area)["Creature List"].append(entry)
         self.tags[str(entry.get("Tag", ""))] += 1
         return entry
@@ -498,12 +523,14 @@ class Writer:
 
 
 def seats_for_players(plan, area, most=MOST_SEATS):
-    """Lets players sit on the chairs of an area, too -> how many of them"""
+    """Lets players sit on the chairs of an area, too -> how many of them there are, with those on which they could already"""
     kept, store, many = plan.drv.check.kept, furniture.Store(plan.haks(), plan.drv.check.kept), 0
     root, kind = load_gff(kept[f"{area}.git"])
     for entry in root.get("Placeable List", ()):
         code = str(entry.get("TemplateResRef", "")).lower()
-        if many < most and furniture.ROLE_OF.get(code) in ("chair", "stool", "armchair", "throne") and code not in furniture.BACK and interiors.plain(entry, store):
+        if str(entry.get("OnUsed") or "").lower() == SIT and code != "plc_invisobj":
+            many += 1
+        elif many < most and furniture.ROLE_OF.get(code) in ("chair", "stool", "armchair", "throne") and code not in furniture.BACK and interiors.plain(entry, store):
             can_be_sat_on(entry)
             many += 1
     if many:

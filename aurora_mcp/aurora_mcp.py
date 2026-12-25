@@ -41,6 +41,7 @@ import changes
 import content
 import copies
 import dialogs
+import doing
 import gameplay
 import hakbox
 import hardplaces
@@ -48,6 +49,7 @@ import flags
 import following
 import inbox
 import ingame
+import living
 import maker
 import meant
 import modelbox
@@ -94,7 +96,7 @@ DATA = HERE / "agent_data"
 tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
-Topic = Literal["start", "windows", "terrain", "areas", "caves", "rooms", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module",
+Topic = Literal["start", "windows", "terrain", "areas", "caves", "rooms", "transitions", "objects", "monsters", "creatures", "life", "encounters", "loot", "items", "module",
                 "conversations", "custom_content", "tilesets", "haks", "things", "models", "sounds", "scripts", "nwscript", "events", "recipes", "pitfalls"]
 GUIDES = get_args(Topic)
 Point = tuple[int, int]
@@ -903,8 +905,9 @@ def write_conversation(name: str, lines: list[dict[str, Any] | str], speaker: st
 def link_areas(area: str, tag: str, to_area: str, to_tag: str):
     """Link two doors or transition triggers both ways, by their tags, save, and check all links of the module. Players
     arrive beside a trigger, not in it. Both must be placed, saved, and have unique tags."""
-    jobs().link(area, tag, to_area, to_tag)
-    return shown("Linked and saved.\n" + verify_transitions())
+    work = jobs()
+    work.link(area, tag, to_area, to_tag)
+    return shown("\n".join(["Linked and saved.", *work.unbarred(area, to_area), verify_transitions()]))
 
 
 # ---- seeing -----------------------------------------------------------
@@ -2182,26 +2185,88 @@ def crowd_of(lines, name, own, haks, heard=(), talks=None):
     return crowd, there
 
 
+def who_lives(lines, name, area, own, together=None):
+    """What people shall do: -> (the sentences without it, for make_person, {number of a sentence: living.Wish}, [(area, living.Wish) of those who are there already], the area
+    where the others live if none is said). The sentence about somebody who is there, and only about what they do, is no longer among the first"""
+    home = (jobs().area(area) if area else session.front_area()) if session and own else ""
+    if f"{home}.git" not in own:
+        return lines, {}, [], ""
+    split, out, lives, known = whereto.apart(lines, together), [], {}, []
+    if name and len(lines) == 1 < len(split) and ":" not in split[0]:
+        split[0] = f"{name}: {split[0]}"
+    for line in split:
+        if living.for_players(line):
+            known.append((home, living.Wish(line, title=living.PLAYERS)))
+            continue
+        said = f"{name} {line}" if name and len(split) == 1 else line
+        if there := next(((its, wish[0]) for its in [home, *(() if area else (one for one in jobs().drv.areas() if one != home))] if (wish := living.there_already(own, its, [said]))), None):
+            known.append(there)
+            continue
+        rest, does = doing.understood(line, living.known_in(own, home))
+        usual = doing.usual(doing.trade_of(rest) or doing.trade_of(name))
+        if does.day and (does.day.do or usual) or does.night or does.also or does.says:
+            lives[len(out)], line = living.Wish(line), rest
+        elif usual:  # what they do was not said. If no place is said either, they get the one that belongs to them
+            lives[len(out)] = living.Wish(line, title=living.USUAL)
+        out.append(line)
+    return out, lives, known, home
+
+
+def settled(work, crowd, wheres, lives, known, home):
+    """Those of the crowd who do something get their places -> (the numbers of those, [what to say]). wheres: the places that were said. "next to him" becomes a spot there"""
+    homes, done, own = {}, {}, own_files()
+    for its, wish in known:
+        homes.setdefault(its, []).append(wish)
+    for n, wish in lives.items():
+        one, where = crowd[n], wheres[n]
+        exact, new = where and (where.x is not None or where.next_to and isinstance(where.next_to, str)), bool(one.base) or one.named
+        if where == () or wish.title and (not where or not new or where.x is not None or where.next_to):  # it isn't there, or it is only about a place or the looks: put does that
+            continue
+        those = {its: [k for k, entry in enumerate(people.load_gff(own[f"{its}.git"])[0].get("Creature List", ())) if str(entry.get("TemplateResRef", "")).lower() == one.code] for its in work.drv.areas()}
+        its = where.area if where else home if new or those[home] else next((its for its in those if those[its]), home)
+        if those[its] and not new:
+            wish = wish._replace(entries=tuple(those[its]), many=len(those[its]))
+        else:
+            wish = wish._replace(code=one.code, many=one.many, spots=tuple(spot[:2] for spot in work.spots_for([(where, one.many, work.room_of("creature", one.code), True)])[0]) if exact else ())
+        homes.setdefault(its, []).append(wish._replace(title=one.title))
+        done[n] = its
+    text = [line for its, wishes in homes.items() for line in (f"In {its} and saved, nothing more to do:", *work.lived(its, wishes))]
+    at = {}
+    for n, its in done.items():
+        if found := [(o["x"], o["y"]) for o in objects_in(own_files()[f"{its}.git"]) if o["resref"].lower() == crowd[n].code]:
+            at[n] = its, *found[-1]
+            LAST[:] = [at[n]]
+    for n, where in enumerate(wheres):
+        if where and isinstance(where.next_to, tuple) and where.next_to[0] in at:
+            its, x, y = at[where.next_to[0]]
+            wheres[n] = where._replace(area=its, x=x, y=y, next_to=whereto.THERE)
+    return done, text
+
+
 @tool
 def make_person(who: str, name: str = "", area: str = "", x: float | None = None, y: float | None = None, next_to: str = "", hak: str = "my_things"):
-    """QUICKEST way to a person or monster, from a plain sentence, ready for the game: "a red skinned tiefling blackguard in black armor with a purplish red
+    """QUICKEST way to a person or monster, from a plain sentence: "a red skinned tiefling blackguard in black armor with a purplish red
     glowing axe", "Old Marta: a fat innkeeper in a brown dress who says 'A bed?'", "two dwarf guards, level 5, in chainmail and red cloaks". Pass on
-    the user's own words: race, class, levels, head, colors, voice, clothes and weapons come by themselves, and what is not said gets something that fits. area
+    the user's own words: race, class, levels, head, colors, voice, clothes and weapons come by themselves, the rest gets something that fits. area
     with x and y in meters, or next_to, also places it; so does "next to the well" in the sentence. Several people: one in each line. The name of somebody who
     is there changes that one, also the placed copies: who="long red hair and a blue dress", name="Marta". Only the name with a place puts another one there.
-    Words that were not used are named in the answer."""
+    What they do, too: "the king sits on the throne", see guide life. Unused words are named."""
     (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
     if not lines:
         raise ToolError("Who shall it be? Say it in a sentence, such as 'an old dwarf smith with a white beard'.")
     somebody = are_people(own, haks)
-    lines, wheres, lost = places_of(lines, area, x, y, next_to, None if name else lambda words, before, joint: somebody(words) and somebody(before), name)
-    text, pictures = persons(lines, wheres, lost, name, hak, heard)
+    together = None if name else lambda words, before, joint: somebody(words) and somebody(before)
+    lines, *lives = who_lives(lines, name, area, own, together)
+    if not lines:  # all of them are there already, and only what they do was said
+        return shown("\n".join(settled(jobs(), (), [], *lives)[1]))
+    lines, wheres, lost = places_of(lines, area, x, y, next_to, None if lives[0] else together, name)
+    text, pictures = persons(lines, wheres, lost, name, hak, heard, lives=lives)
     return shown("\n".join(text)) + pictures
 
 
-def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things=()):
+def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things=(), lives=({}, (), "")):
     """Makes or changes the people of these sentences, one in each, and puts them into their places -> ([what to say], [pictures]). heard: see lines_about.
-    things: what place() was told about each"""
+    things: what place() was told about each, lives: see who_lives"""
     own, haks, made, talks = own_files(), tuple(module_haks()), {}, {}
     if heard is None:
         heard = []
@@ -2227,11 +2292,13 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
     text = [people.told_of(one, people.load_gff(files[f"{one.code}.utc"])[0], files, haks) for one in crowd]
     kept, work.notes = work.notes, []
     order = list(first)
-    wanted = [(crowd[order.index(one)], where, thing) for one, where, thing in zip(each, wheres, things or [{}] * len(wheres))]
+    crowd = [crowd[order.index(one)] for one in each]
+    done, lived = settled(work, crowd, wheres, *lives)
+    text += lived
     text += put(work, wheres, [Put("creature", one.code, one.title, one.many, work.room_of("creature", one.code), bool(one.base) or one.named or bool(things), str(thing.get("tag") or ""))
-                               if where is not None or one.base else None for one, where, thing in wanted])
+                               if (where is not None or one.base) and n not in done else None for n, (one, where, thing) in enumerate(zip(crowd, wheres, things or [{}] * len(wheres)))])
     text += lost
-    if not any(wheres):
+    if not any(wheres) and not lived:
         text.append(f"To place: make_person({crowd[0].title!r}, area=..., next_to=...).")
     return [*text, *kept, *forged], pictures
 
@@ -2473,7 +2540,7 @@ def called_so(name, values):
 def seen_people(who, name, hak):
     """-> ([scenes.Piece], [what to say]) of people from sentences"""
     (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
-    crowd, _ = crowd_of(lines, name, own, haks, heard)
+    crowd, _ = crowd_of([doing.understood(line)[0] or line for line in lines], name, own, haks, heard)
     todo, made, plan = [one for one in crowd if not one.ready], {}, plans.Plan(own, haks)
     with only_tried() as files:
         phrases, forged, _ = armed([phrase for one in todo for phrase in one.wears], hak, made)
