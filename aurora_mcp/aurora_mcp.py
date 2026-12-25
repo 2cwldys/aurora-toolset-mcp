@@ -984,9 +984,9 @@ def new_area(name: str, tileset: str = "", width: int = 0, height: int = 0, room
 def write_conversation(name: str, lines: list[dict[str, Any] | str], speaker: str = ""):
     """QUICKEST way to a whole conversation, saved and given to its speaker, by name or tag. lines are what they may say first: the first one whose condition is true,
     so the one without a condition comes last. Each line is {"text": .., "replies": [..]}: after a line of the NPC the player's choices, after a player's line what
-    the NPC says next. Optional: "if", "do": compiled scripts, "if_values", "do_values": their parameters {"name": "value"}, "animation": "Greeting", "quest",
+    the NPC says next. Optional: "if", "do": scripts that make_script made before, never a name you think of, "if_values", "do_values": their parameters {"name": "value"}, "animation": "Greeting", "quest",
     "quest_entry": of the journal.
-    Example: [{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "do": "inn_rent", "replies": [{"text": "Sleep well."}]}, {"text": "No."}]}]"""
+    Example: [{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "replies": [{"text": "Sleep well."}]}, {"text": "No."}]}]"""
     return shown("\n".join(jobs().conversation(name, lines, speaker)))
 
 

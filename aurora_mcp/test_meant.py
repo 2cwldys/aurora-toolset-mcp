@@ -228,7 +228,11 @@ class Meant(unittest.TestCase):
         work = Pretend({"king.utc": a_file(b"UTC ", **somebody("King", "KING")), "met.ncs": b""})
         with mock.patch.object(jobs, "found_file", mock.Mock(side_effect=ValueError("not there"))):
             said = "\n".join(work.conversation("king", [{"text": "Again you.", "if": "met"}, {"text": "Kneel!", "do": "greeting", "replies": ["No."]}]))
-        self.assertIn("There is no compiled script 'greeting', so the action of 'Kneel!' is left out", said)
+        self.assertIn("There is no compiled script 'greeting', so the line 'Kneel!' stays without \"if\" and \"do\"", said)
+        with mock.patch.object(jobs, "found_file", mock.Mock(side_effect=ValueError("not there"))):
+            two = work.conversation("duke", [{"text": "Rise!", "do": "rise", "replies": [{"text": "Never.", "do": "refuse"}]}])
+        self.assertEqual([one for one in two if "no compiled script" in one], ["There is no compiled script 'refuse', 'rise', so the lines 'Rise!', 'Never.' stay without \"if\" and \"do\". A line needs none. "
+                                                                             "Only if something shall happen there: first make_script, then this conversation with its name"])
         lines = dialogs.lines_in(work.kept["king.dlg"])
         self.assertEqual(([line["if"] for line in lines], lines[1]["do"]), (["met", ""], ""))
         self.assertIn("It belongs to King now", said)  # the only one of this name without a conversation

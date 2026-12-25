@@ -2521,8 +2521,9 @@ class Jobs:
                     except ValueError:  # small models think of a script "greeting" that nobody wrote
                         gone.setdefault((key, script), []).append(line["text"][:30])
                         line[key] = line[f"{key}_values"] = None
-        said += [f"There is no compiled script {script!r}, so {'the condition' if key == 'if' else 'the action'} of {texts[0]!r} is left out. A line needs none. If something shall happen there, "
-                 f"write it with make_script and set it in the conversation editor" for (key, script), texts in gone.items()]
+        if gone:  # one sentence for all: eight talks with four such names each filled the head of a small model
+            said.append(f"There is no compiled script {', '.join(sorted({repr(script) for _, script in gone}))}, so the line{'s' if sum(map(len, gone.values())) > 1 else ''} {', '.join(repr(text) for texts in gone.values() for text in texts)} "
+                        f"stay{'' if sum(map(len, gone.values())) > 1 else 's'} without \"if\" and \"do\". A line needs none. Only if something shall happen there: first make_script, then this conversation with its name")
         asked, name = name, meant.file_name(name)
         if f"{name}.dlg" in files and not dialogs.differs(lines, dialogs.lines_in(files[f"{name}.dlg"])):
             said.append(f"{name} says exactly that already")
