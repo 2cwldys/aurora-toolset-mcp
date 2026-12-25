@@ -105,8 +105,7 @@ class Item:
         goes_for = next((str(one["Value"]) for one in entry.get("VarTable") or () if str(one["Name"]) == furniture.GOES_FOR), "")
         self.roles = {goes_for} if goes_for else {*furniture.ROLES_OF.get(code, ())} | ({furniture.ROLE_OF[code]} if code in furniture.ROLE_OF else set())
         self.words = f"{called(entry)} {entry.get('Tag', '')}".lower().replace("_", " ")
-        self.at = float(entry.get("X", entry.get("XPosition", 0))), float(entry.get("Y", entry.get("YPosition", 0)))
-        self.up = float(entry.get("Z", entry.get("ZPosition", 0)))
+        self.entry, (*self.at, self.up) = entry, demands.spot(entry)
 
 
 def items_like(words):
@@ -127,6 +126,14 @@ def items_like(words):
 
 def standing(files, areas, kind="Placeable List"):
     return [(area, Item(entry)) for area in areas if f"{area}.git" in files for entry in load_gff(files[f"{area}.git"])[0].get(kind, ())]
+
+
+def meant_by(words, files, areas):
+    """demands.MEANT: the things and doors of these words"""
+    if DOORS.search(words):
+        return [(area, item.entry) for area, item in standing(files, areas, "Door List")]
+    its = items_like(words)
+    return [(area, item.entry) for area, item in standing(files, areas) if its(item)] if its else []
 
 
 def area_checked(demand, plan, areas):
@@ -175,15 +182,15 @@ def thing_checked(demand, plan, files, areas):
     items = standing(files, areas)
     if demand.about:
         place = AT.match(f" {demand.words}")
-        its, other = items_like(demand.about), items_like(place[2]) if place else None
-        if not its or not other:
+        its = items_like(demand.about)
+        if not its or not place:
             return None
         most, how = APART.get(place[1].lower(), NEAR), place[1].lower()
         there = [(area, item) for area, item in items if its(item)]
-        others = [(area, item) for area, item in (*items, *standing(files, areas, "Creature List")) if other(item)]
+        others = [(area, Item(entry)) for area, entry in demands.meant(place[2], files, areas)]
         if not there or not others:
             return MISSING, f"no {(demand.about if not there else place[2])} there"
-        good = any(area == where and item is not one and math.dist(item.at, one.at) <= most and (how not in ("on", "upon") or item.up > one.up + 0.2) for area, item in there for where, one in others)
+        good = any(area == where and item.entry is not one.entry and math.dist(item.at, one.at) <= most and (how not in ("on", "upon") or item.up > one.up + 0.2) for area, item in there for where, one in others)
         return (THERE, "") if good else (WRONG, "it stands somewhere else")
     wanted = demands.LEAVE_OUT.sub("", re.sub(r"^(?:no|without(?: any)?)\s+", "", demand.words, flags=re.I))
     its = items_like(wanted)

@@ -106,6 +106,10 @@ class Fittings(unittest.TestCase):
         self.assertEqual(self.states("food on the table", area(*DINING, thing("food", 15, 5, 0.9)))[-1], ("on the table", WRONG))
         self.assertEqual(self.states("food on the table", area(*DINING))[-1], ("on the table", MISSING))
 
+    def test_others_can_ask_for_its_things(self):
+        self.assertEqual([demands.spot(one) for _, one in demands.meant("the throne", area(*DINING), ("hall",))], [(2, 5, 0)])
+        self.assertEqual(len(demands.meant("the door", area(doors=[door(0)]), ("hall",))), 1)
+
     def test_doors_and_their_locks(self):
         self.assertEqual(self.states("two doors", area(doors=[door(0), door(1)])), [("two doors", THERE)])
         self.assertEqual(self.states("a locked door", area(doors=[door(0)])), [("a locked door", MISSING)])

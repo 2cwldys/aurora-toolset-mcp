@@ -10,6 +10,7 @@ from shelf import Hook
 
 HEARS = Hook("demands.HEARS", tools=False)  # hears(the wish, what all heard the first time) -> [Demand]: what a library knows of in it. It is asked twice, and the second answer counts
 CHECKS = Hook("demands.CHECKS", tools=False)  # check(a Demand, {name: bytes} of the module or the preview, the names of the areas that count) -> (its state, why), or None if this library can't tell
+MEANT = Hook("demands.MEANT", tools=False)  # finds(words such as "the queen" or "the long table", {name: bytes}, areas) -> [(the area, its entry in the .git)]: whom or what they mean, so that one library can say where the other's things are
 # What a demand is about, in the order in which things are made: nobody can sit at a table before it stands there
 KINDS = ("world", "area", "room", "thing", "person", "looks", "doing", "talk", "mood", "loot", "trap", "way", "quest")
 OPEN, THERE, WRONG, MISSING, CROSSED, EYES = "open", "there", "wrong", "missing", "crossed out", "for your eyes"
@@ -128,6 +129,22 @@ def checked(some, files, areas):
                 break
         out.append(one._replace(state=state, why=why, area=areas[0] if len(areas) == 1 else ""))
     return out
+
+
+def meant(words, files, areas):
+    """[(area, its entry in the .git)] of all that these words mean, whichever library knows it"""
+    out = []
+    for finds in MEANT:
+        try:
+            out += [one for one in finds(words, files, areas) or () if not any(one[1] is other[1] for other in out)]
+        except Exception:  # as in checked
+            continue
+    return out
+
+
+def spot(entry):
+    """(x, y, z) of something in a .git, in meters: people and things have other names for it"""
+    return tuple(float(entry.get(name, entry.get(f"{name}Position", 0))) for name in "XYZ")
 
 
 def counted(some):

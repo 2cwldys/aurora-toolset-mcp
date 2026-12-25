@@ -141,6 +141,7 @@ out, what it had hung up is taken down again. While a function of it makes somet
 | `jobs.LACKS` | `review_area` compares a wish with the saved area | `lacks(wish, area, jobs) -> [a line for each, with the call that brings it]` | wishes: "nobody is called king" |
 | `demands.HEARS` | A wish is taken apart, before anybody begins | `hears(wish, what all heard the first time) -> [Demand]`, see below | wishes: "two guards in blue with halberds" are three demands |
 | `demands.CHECKS` | Somebody asks whether a wish came true, such as `review_area` with the user's words | `check(demand, {name: bytes}, the names of the areas) -> (state, why)`, or None if this library can't tell | wishes: "Guard 2: outfit isn't red" |
+| `demands.MEANT` | A check looks for something that another library knows, by `demands.meant(words, files, areas)` | `finds("the long table", {name: bytes}, areas) -> [(area, its entry in the .git)]` | wishes finds the king, rooms his throne, and life says whether he sits on it |
 | `jobs.FINISHES` | An area was made or changed, before it goes into the module | `finish(plan, area, {name: bytes} of the module before) -> [what is told]` | Doors that lead nowhere are locked |
 | `tilebook.ABOUT` | `describe_tileset` is asked about a whole tileset | `about(tileset, haks) -> a line or ""` | tilesets: which picture lies on which ground |
 | `scenes.POSERS` | The preview shows somebody who stands in an area | `poser(entry, the placeables of the area) -> (a movement or "", what they sit on or None)` | A king sits on his throne |

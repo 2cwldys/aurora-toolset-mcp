@@ -96,6 +96,12 @@ def those(words, files, areas):
     return called, good, wrong, left
 
 
+def meant_by(words, files, areas):
+    """demands.MEANT: who is called so, whether or not they look as it was said"""
+    noun = asked.somebodies(asked.NONE.sub("", words), asked.rows())
+    return [(one[3], one[1]) for one in those(words, files, areas)[0]] if noun else []
+
+
 def person(demand, files, areas):
     called, good, wrong, left = those(demand.words, files, areas)
     if demand.many == 0:

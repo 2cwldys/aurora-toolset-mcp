@@ -87,6 +87,15 @@ class Demands(unittest.TestCase):
         with mock.patch.object(demands, "CHECKS", ()):
             self.assertEqual(demands.counted(demands.checked(some, {}, ())), (0, 5))  # without any library nothing is called right
 
+    def test_what_words_mean(self):
+        """Each library names its own, and one with a fault takes nothing away"""
+        def broken(words, files, areas):
+            raise KeyError("wick")
+        lamp, king = {"X": 1.0, "Y": 2.0, "Z": 0.5}, {"XPosition": 3.0, "YPosition": 4.0, "ZPosition": 0.0}
+        with mock.patch.object(demands, "MEANT", (broken, lambda words, files, areas: [("hall", lamp)] if "lamp" in words else None, lambda words, files, areas: [("hall", king)])):
+            self.assertEqual(demands.meant("the lamp", {}, ("hall",)), [("hall", lamp), ("hall", king)])
+            self.assertEqual([demands.spot(one) for _, one in demands.meant("the lamp", {}, ())], [(1, 2, 0.5), (3, 4, 0)])
+
     def test_the_share_is_never_rounded_up(self):
         self.assertEqual([demands.share(*one) for one in ((19, 20), (948, 1000), (949, 1000), (0, 3), (0, 0))], [95, 94, 94, 0, 100])
         self.assertEqual(demands.told([]), "")

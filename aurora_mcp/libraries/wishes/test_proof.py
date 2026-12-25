@@ -56,6 +56,11 @@ class Proof(unittest.TestCase):
         files = {"hall.git": area(*people), **{name.replace("__", "."): data for name, data in files.items()}}
         return [(one.words, one.state) for one in demands.checked(demands.heard(wish), files, ("hall",)) if one.kind]
 
+    def test_others_can_ask_who_is_meant(self):
+        files = {"hall.git": area(somebody("King Harald"), somebody("The King's Guard"), somebody("Anna", sex=1))}
+        self.assertEqual([creatures.called(one) for _, one in demands.meant("the king", files, ("hall",))], ["King Harald"])
+        self.assertEqual(proof.meant_by("the long table", files, ("hall",)), [])
+
     def why(self, wish, *people):
         return " ".join(one.why for one in demands.checked(demands.heard(wish), {"hall.git": area(*people)}, ("hall",)) if one.kind)
 
