@@ -615,7 +615,7 @@ def claims(name, sentence, own):
 def all_made(rows, tools):
     """shelf.Maker.made"""
     files, out, there = {}, [], workshop.those_in(tools.hak)
-    names = modelbox.taken(tools.hak, tools.haks) - {f for f in hakbox.files_of(hakbox.hak_path(tools.hak), missing=())}
+    names = modelbox.taken(tools.hak, tools.haks) - hakbox.all_names(tools.hak)
     place = bench.data / "for_blender" / "things"
     place.mkdir(parents=True, exist_ok=True)
     for n, (name, sentence) in enumerate(rows):
