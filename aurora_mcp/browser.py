@@ -92,6 +92,20 @@ class Browser:
         self.folder, self.heard, self.opens = Path(folder), heard, opens
         self.server, self.url, self.pages, self.opened, self.scene = None, "", 0, 0.0, ""
         self.said = queue.Queue()  # what the page answers, as long as somebody waits for it
+        self.turn = threading.RLock()  # who shows something: a step of the agent, or the thread that follows the building
+        self.answered, self.news = set(), ""  # scenes to which the user has said something, and one that the page only told of
+
+    @property
+    def is_open(self):
+        return bool(self.pages and self.server and self.server.poll() is None)
+
+    @property
+    def on_page(self):
+        """The scene that the page shows, or {}"""
+        try:
+            return json.loads(flags.file_of(self.folder, self.scene).read_text("utf-8"))
+        except (OSError, ValueError):
+            return {}
 
     def start(self):
         if self.server and self.server.poll() is None:
@@ -118,9 +132,12 @@ class Browser:
             elif "pages" in what:
                 self.pages = what["pages"]
             elif "said" in what:
+                self.answered.add(what.get("scene", ""))
                 self.heard(what["said"], what.get("yes", False), what.get("scene", ""))
             elif "flags" in what:  # the user has put numbers on things
                 flags.changed(self.folder, what.get("scene", ""), flags=flags.clean(what["flags"]))
+            elif "picture" in what and what.get("scene") == self.news:  # the user went from the open question to what is built meanwhile
+                self.scene, self.news = self.news, ""
             self.said.put(what)
 
     def tell(self, **what):
@@ -130,6 +147,10 @@ class Browser:
     def show(self, scene, seconds=25, how="browser", picture=True):
         """Shows a scene -> (the page's own picture of it or None, what to say about it). how: "browser" opens it by itself, "address" only tells where it is, "off" only draws the
         picture for the agent, "" shows it only on a page that is open. picture: false if nobody needs one"""
+        with self.turn:
+            return self.shown(scene, seconds, how, picture)
+
+    def shown(self, scene, seconds, how, picture):
         self.start()
         while not self.said.empty():
             self.said.get_nowait()
@@ -155,6 +176,7 @@ class Browser:
         finally:
             if unseen:
                 unseen.kill()
+                self.pages = 0  # nobody looks at anything, so nothing has to follow the building
         return shot, " ".join(filter(None, (said, trouble)))
 
     def drawn(self, scene, seconds):
@@ -170,6 +192,23 @@ class Browser:
             if what.get("scene") == scene and "trouble" in what:
                 return None, f"The page can't show it: {what['trouble'][:300]}"
         return None, "The page has not drawn it yet." if self.pages else f"The page is not open. Its address: {self.url}"
+
+    def follow(self, scene):
+        """What was just built, on a page that is open. A question that the user has not answered there stays, and the page only says that there is news"""
+        with self.turn:
+            if not self.is_open:
+                return
+            if self.scene not in self.answered and self.on_page.get("state") in ("preview", "sounds"):
+                self.news = scene
+                self.tell(news=scene)
+            else:
+                self.scene = scene
+                self.tell(show=scene, live=True)
+
+    def says(self, words):
+        """A line on a page that is open"""
+        if self.is_open:
+            self.tell(notice=words)
 
     def made(self, scene, where="", area=""):
         """The page says that it is no preview any more, and in which file it is, without a new picture for anybody. area: the file name that a new one got"""

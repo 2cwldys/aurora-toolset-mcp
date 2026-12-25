@@ -357,8 +357,9 @@ class Stage:
         box = [[min(xs) * TILE, min(ys) * TILE, 0], [(max(xs) + 1) * TILE, (max(ys) + 1) * TILE, round(top, 1)]]
         return [{"model": file, "spots": spots} for file, spots in rows.items()], lamps, flames, box
 
-    def area(self, name, title, are, git, tileset, stands=None, down=38, **words):
-        """A whole area. are and git: the fields of its files. stands: (x, y, height, direction) of a player: then it is seen from behind them, so many degrees from above"""
+    def area(self, name, title, are, git, tileset, stands=None, down=38, news=None, **words):
+        """A whole area. are and git: the fields of its files. stands: (x, y, height, direction) of a player: then it is seen from behind them, so many degrees from above.
+        news: changes.News, what the page marks as new"""
         wide, high = int(are["Width"]), int(are["Height"])
         spots = [((i % wide, i // wide), tile) for i, tile in enumerate(are["Tile_List"])]
         lights = {spot: tuple(int(tile.get(f"Tile_{word}", 0)) for word in ("MainLight1", "MainLight2", "SrcLight1", "SrcLight2")) for spot, tile in spots}
@@ -377,6 +378,8 @@ class Stage:
             *at, way = stands
             things.append(self.somebody().thing | {"at": at, "turn": way, "name": ""})
             words |= {"eye": [*at, way, down, 13], "shot": [960, 600]}
+        if news:
+            words["news"] = news.for_page(things, tileset.step)
         light, fixed = lights_of(are, tileset)
         return self.written(name, {"title": title, "area": name, "inside": bool(tileset.interior), "tiles": ground, "lamps": lamps, "things": things, "ground": "none", "size": box, "view": [28, 40],
                                    "light": light, "fixed": fixed, "notes": notes[:6], "facts": [["Size", f"{wide} × {high} tiles"], ["Tileset", tileset.title]]} | words)

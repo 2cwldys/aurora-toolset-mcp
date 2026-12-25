@@ -37,12 +37,14 @@ import brief
 import browser
 import colors
 import compiler
+import changes
 import content
 import copies
 import gameplay
 import hakbox
 import hardplaces
 import flags
+import following
 import inbox
 import ingame
 import maker
@@ -231,6 +233,7 @@ def tool(fn):
                     note = f"\n(On the way {brief_of(err)}{anew[0]} This was then done again, from the beginning.)"
                     answer = [*answer, note] if isinstance(answer, list) else f"{answer}{note}"
             except Exception as err:
+                follow_along(given)
                 text = str(err) if isinstance(err, (ToolError, allowed.NotAllowed)) else f"{type(err).__name__}: {err}"
                 raise ToolError(text + heard()) from err
             finally:
@@ -239,6 +242,7 @@ def tool(fn):
             if fast_until:
                 fast_until = time.time() + FAST_IDLE
             said = heard() + saved_by_itself()
+            follow_along(given)
             if said:
                 answer = [*answer, said] if isinstance(answer, list) else f"{answer}{said}"
             return answer
@@ -342,6 +346,14 @@ def saved_by_itself():
         return f"\n(NOT SAVED in between: {trouble})" if trouble else ""
     except Exception:  # it will be tried again after the next step
         return ""
+
+
+def follow_along(given):
+    """A preview page that is open shows what was just saved. given: what the tool was called with"""
+    try:
+        follower.after(session, str(given.get("area") or ""), module_haks)
+    except (OSError, RuntimeError):  # it is being saved just now: the next step shows it
+        pass
 
 
 def area_file(name):
@@ -2388,6 +2400,7 @@ def said_there():
 tags_told = []  # what was last said about the user's tags
 page = browser.Browser(DATA / "stage", on_page)
 recipes = browser.Recipes(DATA / "stage" / "shown.json")
+follower = following.Follower(page)
 FOR_HAK = ("make_placeable", "make_item", "make_armor", "make_monster", "change_tileset", "build_into")  # they write into a hak, and the module needs it afterwards
 TRIED = (*FOR_HAK, "change_armor", "edit_blueprint", "new_area", "furnish")
 LINES = r"[\n;]+"
@@ -2451,6 +2464,7 @@ def there_already(line, on):
 def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=None):
     """-> (the scene, its title, [what to say], [what makes it]). number: of a plan that goes on. begun: what new_area is called with, fitted: what furnish is"""
     plan, does, text, stands, down = plans.Plan(own_files(), module_haks(), tileset_named), [], [], None, 38
+    state, was = lambda: following.areas_in(plan.drv.check.files()).get(area), None  # what is new in it is marked
     area, _, seen = (part.strip() for part in area.partition(">"))  # what a player there sees
     if number:
         does = [step for step in (recipes.get(number) or {}).get("steps", ()) if step[0] in ("new_area", "shape_terrain", "place", "furnish")]
@@ -2459,7 +2473,7 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
         plan.follow(does)
         plan.notes, title = [], does[0][1].get("area") or does[0][1]["name"]
         area = plan.area(title)
-        title = plan.shown(area)
+        title, was = plan.shown(area), state()
     elif begun:
         if begun.get("tileset"):
             begun["tileset"] = tileset_by(begun["tileset"]).file
@@ -2474,7 +2488,7 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
         does.append(["new_area", {"name": title, "tileset": found.file, "width": int(size[0]), "height": int(size[1])}])
     else:
         area = plan.area(area)
-        title = plan.shown(area)
+        title, was = plan.shown(area), state()
     called = title if does and does[0][0] == "new_area" else area  # the toolset gives a new one its file name
     if steps:
         text += plan.shape(area, steps)
@@ -2505,8 +2519,9 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
         stands = walk.Walk(files[f"{area}.are"], found, module_haks()).look_out(*frame.at(max(1.5, frame.long * 0.22), 0), frame.way("ahead"))
     more = {"number": recipes.next(), "person": on.person()} if does else {"where": f"{now().module.name}"} if session else {}
     if found.interior:  # so that a tag there knows its room
-        more["rooms"] = [[n, kind, sorted(map(list, tiles))] for n, (tiles, kind) in plan.rooms_in(area).items()]
-    return on.area(area, title, are, git, found, stands, down, state="preview" if does else "saved", **more), title, [*text, *plan.notes, *remarks], does
+        more["rooms"] = following.rooms_of(plan, area)
+    news = changes.between(was, state()) if was and does else None
+    return on.area(area, title, are, git, found, stands, down, news, state="preview" if does else "saved", **more), title, [*text, *plan.notes, *remarks], does
 
 
 def seen_tool(name, values):
@@ -2681,6 +2696,7 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
         raise ToolError(f"{UNASKED} Preview {one['number']} shows {one['title']!r}, and the user has not said yes to it. Ask them whether you shall make it like that, and wait for their answer. "
                         f"After a yes: make_it({one['number']}, user_said=\"their own words\"). Do they want it different? preview again.")
     where, text = {key: value for key, value in (("area", area), ("x", x), ("y", y), ("next_to", next_to)) if value not in ("", None)}, []
+    page.answered.add(one["scene"])
     calm = True  # it was looked at already
     try:
         for name, values in one["steps"]:
@@ -2696,6 +2712,7 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
             else:
                 answer = globals()[name](**values, **(where if name in ("make_person", "make_thing") else {}))
                 text.append(answer if isinstance(answer, str) else answer[0])
+            follow_along(values)
     finally:
         calm = False
     new = next((values["name"] for name, values in one["steps"] if name == "new_area"), "")
