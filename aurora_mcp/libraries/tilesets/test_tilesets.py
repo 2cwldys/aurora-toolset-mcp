@@ -111,7 +111,8 @@ class Tilesets(base.WithToolset):
         self.assertRegex(text, "WRONG: where the rock or ground was cut away one looks into nothing")  # nothing closes the hole
         again = Tileset(hakbox.contents(HOME / "hak" / "mine.hak")["thill.set"])
         self.assertEqual((len(again.tiles), len(again.groups)), (len(made.tiles), len(made.groups)))
-        for wrong, why in ((dict(place="only grass"), "another kind of place"), (dict(place="volcano"), "volcano"), (dict(at=(4, 0, 0)), "over the edge"), (dict(wide=9), "wide is 1 to 4")):
+        for wrong, why in ((dict(place="only grass"), "another kind of place"), (dict(place="volcano"), "volcano"), (dict(at=(4, 0, 0)), "over the edge"), (dict(wide=9), "wide is 1 to 4"),
+                           (dict(model="plc_hutt"), "The game has no model 'plc_hutt'")):  # not that every object in the file is only a help
             error, text, _ = self.call("build_into", **{**dict(base="thill", hak="mine", name="Cliff Hut", place="cliff", model=str(where)), **wrong})
             self.assertTrue(error)
             self.assertRegex(text, why)

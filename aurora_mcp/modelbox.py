@@ -1097,14 +1097,18 @@ def sorted_meshes(data):
     return list(out.items())
 
 
+def not_there(what):
+    """What to say of a name that no model of the game has, or one where nothing is to be seen"""
+    near = difflib.get_close_matches(str(what).lower().strip().removesuffix(".mdl"), [n[:-4] for n in game() if n.endswith(".mdl")], 8, 0.6)
+    return ValueError(f"The game has no model {what!r} with something to see." + (f" Similar: {', '.join(near)}" if near else "") + " The tables name them: RACE in appearance.2da, ModelName in placeables.2da")
+
+
 def for_blender(what, folder):
     """Writes the figure of a man or a woman, or any model of the game, as a .glb. -> (its path, [Part])"""
     name = what.lower().strip().removesuffix(".mdl")
     parts = figure("pfh0" if name == "woman" else "pmh0") if name in ("man", "woman") else of_game(name)
     if not parts:
-        near = difflib.get_close_matches(name, [n[:-4] for n in game() if n.endswith(".mdl")], 8, 0.6)
-        raise ValueError(f"The game has no model {what!r} with something to see." + (f" Similar: {', '.join(near)}" if near else "") + " The tables name them: "
-                         "RACE in appearance.2da, ModelName in placeables.2da")
+        raise not_there(what)
     for p in parts:
         if name not in ("man", "woman") and p.material.numbers is not None:
             p.material.picture = dyed(p.material.picture, p.material.numbers, {"skin": 3, "hair": 5})
