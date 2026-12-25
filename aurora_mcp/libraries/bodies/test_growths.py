@@ -15,10 +15,10 @@ import limbs
 import modelbox
 import modeltext
 import stage
-import tilemix
+import gamepictures
 from moves import product
 from PIL import Image
-from tilemix import rotated
+from gamemodels import rotated
 
 
 def dummy(name, parent, at=(0, 0, 0)):
@@ -286,7 +286,7 @@ class Making(unittest.TestCase):
             files = {name: data for name, data in self.one.files.items() if name.endswith((".plt", ".dds"))}
             self.assertFalse([name for name in files if name.endswith(".plt")])
             for start in ("tl_spike", "wg_bat", "hn_ram", "pmh0_head200p"):
-                seen = tilemix.read_picture(next(data for name, data in files.items() if name.startswith(start) and not name.endswith("b.dds")), ".dds").convert("RGB")
+                seen = gamepictures.read_picture(next(data for name, data in files.items() if name.startswith(start) and not name.endswith("b.dds")), ".dds").convert("RGB")
                 blues = sorted(b for _, _, b in seen.get_flattened_data())
                 self.assertAlmostEqual(blues[len(blues) // 2], skin, delta=9, msg=f"{start} {skin}")  # .dds rounds colors
 

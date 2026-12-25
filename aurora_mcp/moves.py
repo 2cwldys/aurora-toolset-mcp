@@ -7,7 +7,7 @@ import struct
 
 import glb
 from modelbox import game
-from tilemix import rotated
+from gamemodels import rotated
 
 # what people say -> the animations: of creatures with their own (c...), and of those that move like people, with each kind of weapon
 ARMS = ("nw", "1h", "2h", "2w", "pl")
@@ -24,6 +24,23 @@ LOOPS = {"cpause1", "cwalk", "crun", "creadyr", "creadyl", "ccwalkf", "ccwalkb",
 
 OTHER = {100: "glow", 128: "fade", 88: "flames", 76: "light", 36: "size"}  # what a binary model calls them
 IN_TEXT = {"selfillumcolorkey": "glow", "alphakey": "fade", "birthratekey": "flames", "colorkey": "light", "scalekey": "size"}
+
+
+class Bone:
+    """One node of a model. spots: its corners where they stand; weights: for each, {bone: how much it moves along}"""
+    def __init__(self, name, above, here, turn):
+        self.name, self.above, self.here, self.turn = name, above, here, turn  # turn: a quaternion (x, y, z, w)
+        self.spots, self.laid, self.faces, self.weights, self.picture, self.number, self.links = [], [], [], [], "", 0, None
+
+    def place(self, spot):
+        spot = tuple(a + b for a, b in zip(rotated(spot, self.turn), self.here))
+        return self.above.place(spot) if self.above else spot
+
+    def inside(self, spot, size=1.0):
+        """The other way: where it is for this bone, in a creature that is size times as large"""
+        spot = self.above.inside(spot, size) if self.above else spot
+        x, y, z, w = self.turn
+        return rotated(tuple(a - b * size for a, b in zip(spot, self.here)), (-x, -y, -z, w))
 
 
 class Move:

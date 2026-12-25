@@ -14,13 +14,15 @@ from unittest import mock
 import browser
 import find_game
 import outside
-import sharper
-import tilesets
+import shelf
 import wavebox
 
 HOME = outside.HOME
 sys.path.insert(0, str(HOME / "local_agent"))
 import engine  # noqa: E402
+shelf.load()
+import sharper  # noqa: E402  (of the library textures)
+import tilesets  # noqa: E402  (of the library of that name)
 
 SHELLS = [path for path in HOME.rglob("*.sh") if not {"submodules", "runtime", "node_modules", "workspace", "build", "ollama"} & set(path.relative_to(HOME).parts)]
 WINE = sys.platform == "win32" and outside.here()  # there a bash gives nothing back to subprocess.run
@@ -153,7 +155,7 @@ class Scripts(unittest.TestCase):
         files = [re.findall(r"runtime\\python\.exe (\w+\\test_\w+\.py)|\"\$python\" '(\w+\\test_\w+\.py)'", (HOME / name).read_text("utf-8")) for name in ("test.cmd", "linux/aurora.sh")]
         windows, linux = ([one or other for one, other in found] for found in files)
         self.assertEqual(windows, linux)
-        self.assertEqual({plain(name) for name in windows}, {f"{path.parent.name}/{path.name}" for folder in ("aurora_mcp", "local_agent") for path in (HOME / folder).glob("test_*.py")})
+        self.assertEqual({plain(name) for name in windows}, {f"{path.parent.name}/{path.name}" for folder in ("aurora_mcp", "local_agent", "workflow_harness") for path in (HOME / folder).glob("test_*.py")})
 
     def test_the_same_ollama_on_both_systems(self):
         text = (HOME / "linux/aurora.sh").read_text("utf-8")
@@ -283,7 +285,7 @@ class Using(WithFolder):
 
     def test_the_upscaler_runs_in_its_own_python(self):
         (self.home / "model").mkdir()
-        old = self.home / "kept"
+        old = self.home / "sharper"
         picture = sharper.Image.effect_noise((64, 64), 60).convert("RGBA")
         data = sharper.dds(picture)
         jobs = []
@@ -295,7 +297,7 @@ class Using(WithFolder):
                 one.resize((256, 256)).save(target)
             return json.dumps({"done": jobs[0]["pictures"][0][1], "share": 0.5})
         self.answers = answers
-        with mock.patch.object(sharper, "FOLDER", self.home), mock.patch.object(sharper, "KEPT", old), mock.patch.object(sharper, "LINUX", self.home / "linux/bin/python"):
+        with mock.patch.object(sharper, "FOLDER", self.home), mock.patch.object(shelf.bench, "data", old.parent), mock.patch.object(sharper, "LINUX", self.home / "linux/bin/python"):
             with self.assertRaisesRegex(ValueError, r"upscaler.setup\.sh"):
                 sharper.sharpen(["wall"], {"wall.dds": data})
             (self.home / "linux/bin").mkdir(parents=True)

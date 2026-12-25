@@ -7,12 +7,10 @@ import math
 import os
 import re
 from struct import pack as bits, unpack_from
-import subprocess
 import sys
 import tempfile
 import threading
 import time
-import types
 import unittest
 import wave
 import zipfile
@@ -27,7 +25,7 @@ os.environ["NWN_HOME"] = str(HOME)
 
 from mcp import Client
 from nwn import FileMagic, GenderedLanguage, erf, gff
-from PIL import Image, ImageDraw, ImageStat
+from PIL import Image, ImageDraw
 
 import allowed
 import aurora_mcp
@@ -39,12 +37,13 @@ import content
 import compiler
 import creatures
 import faces
+import gamemodels
 import gameplay
 import gamesounds
 import driver
+import gear
 import glb
 import hakbox
-import hardplaces
 import ingame
 import jobs
 import land
@@ -67,28 +66,21 @@ import shelf
 import settings
 import popups
 import preview
-import sharper
-import shapebox
 import shield
-import smithy
-import swatchbook
+import gamepictures
 import terrain
 import tilebook
-import tilemix
 import tilesense
-import tilesets
-import things
+import moving
 import walk
 import whereto
 from whereto import Where
 import wardrobe
-import workshop
 from leftovers import Leftovers
 from panic import PanicKey
 from copies import working_copy
 from driver import Driver
 from terrain import Tileset, View, read_corners
-
 
 
 def glb_of(boxes):
@@ -285,7 +277,8 @@ aurora_mcp.page.folder, aurora_mcp.recipes.path = HOME / "data" / "stage", HOME 
 ingame.LIST, allowed.WORKSPACE = HOME / "data" / "in_game.json", HOME / "workspace"
 
 
-class Tests(unittest.TestCase):
+class WithToolset(unittest.TestCase):
+    """A module in a toolset that is only played, and what many tests need. The tests of libraries use it, too: class Lanterns(base.WithToolset)"""
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp(dir=HOME))  # in the user folder, where the agent may go
         self.mod = self.dir / "t_agent.mod"
@@ -310,6 +303,146 @@ class Tests(unittest.TestCase):
     def calibrate(self):
         return self.call("calibrate_view", area="area1", southwest=[400, 800], southeast=[800, 800],
                          northeast=[800, 400], northwest=[400, 400])
+
+    def tilesets_to_mix(self):
+        """thill with a palette and its ground 5 m up; vill, a tileset of the tile maker with a Tent that has a door"""
+        flat = lambda name, picture, up: "\n".join((
+            f"# Made by nwntilemaker\nnewmodel {name}\nbeginmodelgeom {name}\nnode dummy {name}\n  parent NULL\nendnode", f"node trimesh {name}_floor",
+            f"  parent {name}", f"  position 0.0 0.0 {up}", "  orientation 0 1 0 0", f"  bitmap {picture}", "  render 1", "  verts 4", "    -5 -5 0", "    5 -5 0",
+            "    5 5 0", "    -5 5 0", "  tverts 4", "    0 0 0", "    2 0 0", "    2 2 0", "    0 2 0", "  faces 2", "    0 1 2 1 0 1 2 1", "    0 2 3 1 0 2 3 1",
+            "endnode", f"endmodelgeom {name}", f"donemodel {name}", ""))
+        entry = lambda name, model: gff.Struct(0, NAME=gff.CExoString(name), RESREF=gff.ResRef(model))
+        folder = lambda number, name, rows: gff.Struct(0, NAME=gff.CExoString(name), ID=gff.Byte(number), LIST=gff.List(rows))
+        hills = Tileset(hill_set())
+        hut, gate = (hills.models[ids[0]] for ids in hills.group_tiles)
+        pack(HOME / "hak" / "core.hak", b"HAK ", {
+            "ttest.set": SET, "thill.set": hill_set(), "m0.mdl": flat("m0", "meadow", "5.0").encode(),
+            "thillpalstd.itp": as_gff(struct(MAIN=gff.List([folder(1, "Features", [entry("Shepherd's Hut", hut), entry("Gate", gate)]), folder(2, "Groups", [])])), b"ITP ")})
+        tent = ("[GENERAL]\nName=VILL\nDefault=Floor\nFloor=Floor\n[TERRAIN0]\nName=Floor\n[TILES]\nCount=1\n[TILE0]\nModel=vill_01\nTopLeft=Floor\nTopRight=Floor\n"
+                "BottomLeft=Floor\nBottomRight=Floor\nDoors=1\n[TILE0DOOR0]\nType=0\nX=0\nY=-3\nZ=0.00\nOrientation=180\n[GROUP0]\nName=Tent\nRows=1\nColumns=1\nTile0=0\n")
+        pack(HOME / "hak" / "vill.hak", b"HAK ", {"vill.set": tent.encode(), "vill_01.mdl": flat("vill_01", "vill_floor", "0.00000").encode(), "vill_floor.tga": b"x",
+                                                   "vill_01.wok": b"beginwalkmeshgeom vill_01\nnode aabb vill_01_wg\n  position 0.0 0.0 0.0\nendnode\n"})
+        self.addCleanup(lambda: [(HOME / "hak" / f"{n}.hak").unlink(missing_ok=True) for n in ("vill", "mine")])
+        return hills
+
+    def solid(self, low=(-0.5, -0.5, 0), high=(0.5, 0.5, 1), material=None, name="box", laid=1.0):
+        """A closed box of 12 triangles that is fine: laid so many times for a meter"""
+        spots, normals, rows, faces = [], [], [], []
+        for axis in range(3):
+            for end, sign in ((low, -1), (high, 1)):
+                at, (u, v) = len(spots), ((axis + 1) % 3, (axis + 2) % 3)
+                for a, b in ((low[u], low[v]), (high[u], low[v]), (high[u], high[v]), (low[u], high[v])):
+                    spots.append(tuple({axis: end[axis], u: a, v: b}[i] for i in range(3)))
+                    normals.append(tuple(sign if i == axis else 0 for i in range(3)))
+                    rows.append((a * laid, b * laid))
+                faces += [(at, at + 1, at + 2), (at, at + 2, at + 3)] if sign > 0 else [(at, at + 2, at + 1), (at, at + 3, at + 2)]
+        return glb.Part(material or self.stuff(), spots, normals, rows, faces, name)
+
+    def outward(self, parts):
+        """How much of the triangles looks away from the middle of its own piece"""
+        good = every = 0
+        for p in parts:
+            middle = [sum(s[i] for s in p.spots) / len(p.spots) for i in range(3)]
+            for a, b, c in p.faces:
+                way = mender.across(p.spots[a], p.spots[b], p.spots[c])
+                good += mender.dot(way, mender.less(p.spots[a], middle)) > 0
+                every += 1
+        return good / every
+
+    def materials(self):
+        """The materials without the game: gray noise instead of its pictures"""
+        noise = Image.effect_noise((64, 64), 40).convert("RGB")
+        swatch = mock.Mock(meters=1.0, kind="stone")
+        for each in (paintbox.made_of, paintbox.opened):
+            each.cache_clear()
+            self.addCleanup(each.cache_clear)
+        return (mock.patch.object(paintbox.gamepictures, "opened", lambda name, haks: noise), mock.patch.object(paintbox.gamepictures, "swatches", lambda: mock.MagicMock(
+            __getitem__=lambda _, name: swatch, get=lambda name: swatch)), mock.patch.object(modelbox, "original_blueprint", lambda file: template("UTP ", LocName="x",
+            Appearance=gff.Dword(3), Static=gff.Byte(1), Useable=gff.Byte(0), HasInventory=gff.Byte(0), PortraitId=gff.Word(5), AnimationState=gff.Byte(0), Plot=gff.Byte(0), OnUsed=gff.ResRef(""))),
+            mock.patch.object(modelbox, "taken", lambda hak, haks: {"crate.mdl"}))
+
+    def color_charts(self):
+        """The game's color charts without the game: 16 hues in each row, darker from row to row, and metal that mirrors"""
+        import colorsys
+        page = Image.new("RGBA", (256, 176))
+        for n in range(176):
+            bright = [c * 255 for c in colorsys.hsv_to_rgb(n % 16 / 16, 0.85, 1 - n // 16 / 13)]
+            for x in range(256):
+                page.putpixel((x, n), (*(round(c * (0.4 + 0.6 * x / 255)) for c in bright), 255))
+        colors.seen.cache_clear()
+        self.addCleanup(colors.seen.cache_clear)
+        return mock.patch.object(colors, "page", lambda chart, haks=(): page)
+
+    def armory(self, *more):
+        """A small game of its own with an axe, a longsword, a tower shield, a staff and arrows, in which weapons can be made. more: modules that remember something of it"""
+        page = Image.new("RGBA", (256, 256), (0, 0, 0, 255))
+        paints = {"steel": (150, 152, 160, 90), "gold": (205, 160, 50, 200), "wood": (124, 84, 44, 255), "wrap": (96, 60, 36, 255), "red": (190, 20, 24, 200), "dark": (60, 60, 66, 120), "white": (225, 225, 220, 255)}
+        for field, (a, b, c, d) in gear.FIELDS.items():
+            page.paste(paints.get(field, (128, 128, 128, 255)), (a, b, c, d))
+        for x in range(0, 256, 5):  # scratches
+            page.putpixel((x, x), (20, 20, 20, 255))
+
+        def model(name, *boxes, picture="W_metal_tex"):
+            whole = modeltext.Model(name)
+            whole.nodes.append(modeltext.Node("dummy", name, None))
+            node = modeltext.Node("trimesh", f"g_{name}", name)
+            node.values |= {"position": [0, 0.1, 0], "bitmap": [picture], "render": [1], "selfillumcolor": [0, 0, 0]}
+            spots, laid, faces = [], [], []
+            for field, low, high in boxes:
+                (x0, y0, x1, y1), first = gear.FIELDS.get(field, (0, 0, 256, 256)), len(spots)
+                spots += [[(low, high)[n >> i & 1][i] for i in range(3)] for n in range(8)]
+                laid += [[((x0 + 4) if n & 4 else (x1 - 4)) / 256, 1 - ((y1 - 4) if n & 2 else (y0 + 4)) / 256, 0] for n in range(8)]
+                for a, b, c, d in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
+                    faces += [[first + a, first + b, first + c, 1, first + a, first + b, first + c, 0], [first + a, first + c, first + d, 1, first + a, first + c, first + d, 0]]
+            node.tables = {"verts": spots, "tverts": laid, "faces": faces}
+            whole.nodes.append(node)
+            return modeltext.write(whole)
+
+        def cloud(name, *drops):
+            whole = modeltext.Model(name)
+            whole.nodes.append(modeltext.Node("dummy", name, None))
+            for n, mass in enumerate(drops):
+                node = modeltext.Node("emitter", f"e{n}", name)
+                node.values |= {"position": [0, 0.4, 0], "colorstart": [0.25, 0.92, 0], "colorend": [0.06, 0.55, 0], "mass": [mass], "sizestart": [0.1], "sizeend": [0.4], "texture": ["fxpa_flare"]}
+                whole.nodes.append(node)
+            return modeltext.write(whole)
+        icon = Image.new("RGBA", (32, 64))
+        ImageDraw.Draw(icon).rectangle((12, 4, 20, 40), fill=(150, 150, 158, 255))
+        ImageDraw.Draw(icon).rectangle((14, 40, 18, 60), fill=(120, 78, 40, 255))
+        ImageDraw.Draw(icon).rectangle((12, 30, 20, 34), fill=(210, 170, 40, 255))
+        head = lambda gold: (("steel", (-0.01, 0, -0.15), (0.01, 0.2, 0.15)), ("gold" if gold else "steel", (-0.02, 0.05, -0.02), (0.02, 0.1, 0.02)))
+        game = {"w_metal_tex.tga": modelbox.tga(page), "waxbt_t_011.mdl": model("WAxBt_t_011", *head(False)), "waxbt_t_012.mdl": model("WAxBt_t_012", *head(True)),
+                "waxbt_t_031.mdl": model("WAxBt_t_031", ("steel", (-0.01, 0, -0.3), (0.01, 0.2, 0.3)), ("red", (-0.02, 0.05, -0.02), (0.02, 0.1, 0.02))),
+                "waxbt_m_011.mdl": model("WAxBt_m_011", ("wood", (-0.01, -0.4, -0.01), (0.01, 0, 0.01))), "waxbt_b_011.mdl": model("WAxBt_b_011", ("steel", (-0.02, -0.5, -0.02), (0.02, -0.4, 0.02))),
+                "ashto_011.mdl": model("AShTo_011", ("", (-0.3, -0.5, 0), (0.3, 0.5, 0.04)), picture="shield_pic"), "shield_pic.tga": modelbox.tga(Image.effect_noise((64, 64), 30).convert("RGBA")),
+                "wmgst_t_011.mdl": model("WMgSt_t_011", ("steel", (-0.02, 0, -0.02), (0.02, 0.2, 0.02))), "wmgst_m_011.mdl": model("WMgSt_m_011", ("white", (-0.02, -1, -0.02), (0.02, 0, 0.02))),
+                "wmgst_b_011.mdl": model("WMgSt_b_011", ("steel", (-0.02, -1.2, -0.02), (0.02, -1, 0.02))),
+                "waxbt_fxacid.mdl": cloud("WAxBt_fxacid", 0, 1.5, 0), "waxbt_fxsonic.mdl": cloud("WAxBt_fxsonic", 0), "waxbt_fxfire.mdl": cloud("WAxBt_fxfire", 0), "wmgst_fxacid.mdl": cloud("WMgSt_fxacid", 0)}
+        for stem, numbers in (("waxbt_t", (11, 12, 31)), ("waxbt_m", (11,)), ("waxbt_b", (11,)), ("wmgst_t", (11,)), ("wmgst_m", (11,)), ("wmgst_b", (11,)), ("ashto", (11,)), ("wamar_t", (11,)), ("wamar_m", (11,)), ("wamar_b", (11,))):
+            game |= {f"i{stem}_{n:03}.tga": modelbox.tga(icon) for n in numbers}
+        for file, base, more in (("nw_waxbt001", 0, {}), ("nw_ashto001", 1, {}), ("nw_wmgst001", 45, {"PropertiesList": gff.List([gff.Struct(0, PropertyName=gff.Word(83), Subtype=gff.Word(3), CostTable=gff.Byte(0), CostValue=gff.Word(0), Param1=gff.Byte(255), Param1Value=gff.Byte(0), ChanceAppear=gff.Byte(100)), gff.Struct(0, PropertyName=gff.Word(15), Subtype=gff.Word(1))])}),
+                                 ("nw_wamar001", 3, {}), ("nw_wswls001", 4, {}), ("nw_wdbqs001", 2, {})):
+            game[f"{file}.uti"] = as_gff(struct(**{"BaseItem": gff.Int(base), "TemplateResRef": gff.ResRef(file), "Tag": gff.CExoString(file), "Comment": gff.CExoString(""), "ModelPart1": gff.Byte(11),
+                                                   "LocalizedName": gff.CExoLocString(0xFFFFFFFF, {}), "ModelPart2": gff.Byte(11), "ModelPart3": gff.Byte(11), "PropertiesList": gff.List([]), **more}), b"UTI ")
+        kinds = {0: "battleaxe WAxBt 2 0x1C030 **** 3", 1: "towershield AShTo 0 0x00020 7 ****", 2: "quarterstaff WDbQs 2 0x1C010 **** 4", 3: "arrow WAmAr 2 0x00800 **** 1", 4: "longsword WSwLs 2 0x1C030 **** 3",
+                 5: "largebox It_box 0 0 **** ****", 45: "magicstaff WMgSt 2 0x1C010 **** 4"}
+        texts = {"baseitems": "2DA V2.0\n\n label ItemClass ModelType EquipableSlots WeaponWield WeaponSize Name\n" + "".join(f"{n} {kinds.get(n, '**** **** 0 0 **** ****')} 1\n" for n in range(46)),
+                 "iprp_visualfx": "2DA V2.0\n\n Label Name ModelSuffix\n0 Acid 1 acid\n1 Cold 1 frost\n2 Electrical 1 elect\n3 Fire 1 fire\n4 Sonic 1 sonic\n5 Holy 1 holy\n6 Evil 1 neg\n"}
+        tables = {name: hakbox.Table(text.encode()) for name, text in texts.items()}
+        cached = [each for module in (gear, wardrobe, modelbox, *more) for each in vars(module).values() if hasattr(each, "cache_clear")]
+        for one in (*self.materials(), self.color_charts(), mock.patch.object(terrain, "game_files", lambda: game), mock.patch.object(tilebook, "game_files", lambda: game),
+                    mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test")), mock.patch.object(modelbox, "taken", lambda hak, haks: set(game)),
+                    mock.patch.object(palette, "text_of", lambda number: "")):
+            one.start()
+            self.addCleanup(one.stop)
+        for each in cached:
+            each.cache_clear()
+            self.addCleanup(each.cache_clear)
+        names = {"nw_waxbt001": "Battleaxe", "nw_ashto001": "Tower Shield", "nw_wmgst001": "Staff of Command", "nw_wamar001": "Arrow", "nw_wswls001": "Longsword", "nw_wdbqs001": "Quarterstaff"}
+        return [{"path": ["Weapons", name], "resref": file, "tab": "Standard"} for file, name in names.items()], tables, game
+
+
+class Tests(WithToolset):
 
     def test_action_returns_picture_and_readable_errors(self):
         self.assertEqual(self.call("click", x=300, y=200)[::2], (False, 1))
@@ -408,160 +541,6 @@ class Tests(unittest.TestCase):
             self.assertIn(why, self.call("change_2da", table="things", changes=[bad], hak="mine")[1])
         (HOME / "hak" / "mine.hak").unlink()
 
-    def tilesets_to_mix(self):
-        """thill with a palette and its ground 5 m up; vill, a tileset of the tile maker with a Tent that has a door"""
-        flat = lambda name, picture, up: "\n".join((
-            f"# Made by nwntilemaker\nnewmodel {name}\nbeginmodelgeom {name}\nnode dummy {name}\n  parent NULL\nendnode", f"node trimesh {name}_floor",
-            f"  parent {name}", f"  position 0.0 0.0 {up}", "  orientation 0 1 0 0", f"  bitmap {picture}", "  render 1", "  verts 4", "    -5 -5 0", "    5 -5 0",
-            "    5 5 0", "    -5 5 0", "  tverts 4", "    0 0 0", "    2 0 0", "    2 2 0", "    0 2 0", "  faces 2", "    0 1 2 1 0 1 2 1", "    0 2 3 1 0 2 3 1",
-            "endnode", f"endmodelgeom {name}", f"donemodel {name}", ""))
-        entry = lambda name, model: gff.Struct(0, NAME=gff.CExoString(name), RESREF=gff.ResRef(model))
-        folder = lambda number, name, rows: gff.Struct(0, NAME=gff.CExoString(name), ID=gff.Byte(number), LIST=gff.List(rows))
-        hills = Tileset(hill_set())
-        hut, gate = (hills.models[ids[0]] for ids in hills.group_tiles)
-        pack(HOME / "hak" / "core.hak", b"HAK ", {
-            "ttest.set": SET, "thill.set": hill_set(), "m0.mdl": flat("m0", "meadow", "5.0").encode(),
-            "thillpalstd.itp": as_gff(struct(MAIN=gff.List([folder(1, "Features", [entry("Shepherd's Hut", hut), entry("Gate", gate)]), folder(2, "Groups", [])])), b"ITP ")})
-        tent = ("[GENERAL]\nName=VILL\nDefault=Floor\nFloor=Floor\n[TERRAIN0]\nName=Floor\n[TILES]\nCount=1\n[TILE0]\nModel=vill_01\nTopLeft=Floor\nTopRight=Floor\n"
-                "BottomLeft=Floor\nBottomRight=Floor\nDoors=1\n[TILE0DOOR0]\nType=0\nX=0\nY=-3\nZ=0.00\nOrientation=180\n[GROUP0]\nName=Tent\nRows=1\nColumns=1\nTile0=0\n")
-        pack(HOME / "hak" / "vill.hak", b"HAK ", {"vill.set": tent.encode(), "vill_01.mdl": flat("vill_01", "vill_floor", "0.00000").encode(), "vill_floor.tga": b"x",
-                                                   "vill_01.wok": b"beginwalkmeshgeom vill_01\nnode aabb vill_01_wg\n  position 0.0 0.0 0.0\nendnode\n"})
-        self.addCleanup(lambda: [(HOME / "hak" / f"{n}.hak").unlink(missing_ok=True) for n in ("vill", "mine")])
-        return hills
-
-    def cliff_to_build_into(self, cap=None):
-        """thill with a real cliff: low ground in the south, a steep face in the middle, and the ground 5 m higher behind it, with a bush. cap: the ground up there
-        has a hole below a boulder, and one plate in it, which fades like this"""
-        hills = self.tilesets_to_mix()
-        files = hakbox.contents(HOME / "hak" / "core.hak")
-        grass, cliff = hills.models[0], hills.models[next(n for n, t in hills.tiles.items() if t == [("grass", 1)] * 2 + [("grass", 0)] * 2 and not any(hills.edges.get(n, ())))]
-        rows = lambda word, lines: f"  {word} {len(lines)}\n" + "".join(f"    {line}\n" for line in lines)
-        def mesh(name, picture, quads):
-            verts = [" ".join(map(str, p)) for q in quads for p in q]
-            faces = [f"{4 * n} {4 * n + 1} {4 * n + 2} 1 {4 * n} {4 * n + 1} {4 * n + 2} 0\n    {4 * n} {4 * n + 2} {4 * n + 3} 1 {4 * n} {4 * n + 2} {4 * n + 3} 0" for n in range(len(quads))]
-            return (f"node trimesh {name}\n  parent MODEL\n  position 0 0 0\n  orientation 0 0 0 0\n  bitmap {picture}\n  diffuse 0.8 0.7 0.7\n  ambient 0.8 0.7 0.7\n  render 1\n"
-                    + rows("verts", verts) + rows("tverts", ["0 0 0", "1 0 0", "1 1 0", "0 1 0"] * len(quads)) + f"  faces {2 * len(quads)}\n    " + "\n    ".join(faces) + "\nendnode\n")
-        def model(name, meshes, floor):
-            """floor: [(four corners, material)]"""
-            body = f"newmodel {name}\nsetsupermodel {name} NULL\nclassification TILE\nsetanimationscale 1\nbeginmodelgeom {name}\nnode dummy {name}\n  parent NULL\nendnode\n"
-            walk = (f"node aabb {name}_wok\n  parent {name}\n  position 0 0 0\n  orientation 0 0 0 0\n  bitmap NULL\n" + rows("verts", [" ".join(map(str, p)) for q, _ in floor for p in q])
-                    + f"  faces {2 * len(floor)}\n" + "".join(f"    {4 * n} {4 * n + 1} {4 * n + 2} 1 0 0 0 {kind}\n    {4 * n} {4 * n + 2} {4 * n + 3} 1 0 0 0 {kind}\n" for n, (_, kind) in enumerate(floor)))
-            files[f"{name}.mdl"] = (body + "".join(meshes).replace("MODEL", name) + walk + f"endnode\nendmodelgeom {name}\ndonemodel {name}\n").encode()
-            files[f"{name}.wok"] = f"beginwalkmeshgeom {name}\n{walk}endnode\nendwalkmeshgeom {name}\n".encode()
-        low, face, top = ([(-5, a, h), (5, a, h), (5, b, k), (-5, b, k)] for a, h, b, k in ((-5, 0, 0, 0), (0, 0, 0.5, 5), (0.5, 5, 5, 5)))
-        flat = [(-5, -5, 0), (5, -5, 0), (5, 5, 0), (-5, 5, 0)]
-        plate = lambda x1, y1, x2, y2, z: [(x1, y1, z), (x2, y1, z), (x2, y2, z), (x1, y2, z)]
-        above, around = [mesh("top", "meadow", [top])], [(2, 1, 5), (4, 1, 5), (4, 3, 5), (2, 3, 5)]
-        if cap is not None:
-            above = [mesh("top", "meadow", [plate(-5, 0.5, 2, 5, 5), plate(4, 0.5, 5, 5, 5), plate(2, 0.5, 4, 1, 5), plate(2, 3, 4, 5, 5)]),
-                     mesh("boulder", "crag_rock", [[a, b, (3, 2, 6.4), (3, 2, 6.4)] for a, b in zip(around, [*around[1:], around[0]])]),
-                     mesh("cap", "crag_black", [plate(2, 1, 4, 3, 5)]).replace("  render 1\n", f"  render 1\n  tilefade {cap}\n")]
-        model(cliff, [mesh("low", "meadow", [low]), mesh("rock", "crag", [face]), *above, mesh("bush", "leaf_bush", [[(0.2, -3.6, 0), (0.6, -3.6, 0), (0.6, -3.6, 0.6), (0.2, -3.6, 0.6)]])],
-              [(low, 3), (face, 7), (top, 3)])
-        model(grass, [mesh("low", "meadow", [flat])], [(flat, 3)])
-        pack(HOME / "hak" / "core.hak", b"HAK ", files)
-        walk.solid.cache_clear()
-        self.addCleanup(walk.solid.cache_clear)
-        with mock.patch.object(walk, "found_file", lambda name, haks=(): (b"2DA V2.0\n\n  Label Walk\n3 Grass 1\n4 Stone 1\n7 Nonwalk 0\n", "here")):
-            walk.solid()  # known from now on, also without the game
-        return hills
-
-    def test_a_building_is_set_into_a_cliff(self):
-        hills = self.cliff_to_build_into()
-        error, text, _ = self.call("study_places", tileset="thill")
-        self.assertFalse(error, text)
-        self.assertIn("cliff", text)
-        error, text, pictures = self.call("study_places", tileset="thill", place="cliff")
-        self.assertEqual((error, pictures), (False, 1), text)
-        self.assertIn("crag", text)
-        where = HOME / "hut.glb"
-        house = [((0, 0, 1.5), (2, 3, 1.5), 0, "house"), ((0, -3, 1), (0.6, 0.02, 1), 0, "door_1")]
-        where.write_bytes(glb_of(house))
-        error, text, pictures = self.call("build_into", base="thill", hak="mine", name="Cliff Hut", place="cliff", model=str(where))
-        self.assertEqual((error, pictures), (False, 1), text)
-        self.assertRegex(text, r"Door 1 at \(0\.0, -3\.0, 0\.0\) can be reached")
-        self.assertIn("leaf_bush", text)  # it stood before the door
-        self.assertNotIn("WRONG", text)
-        files, last = hakbox.contents(HOME / "hak" / "mine.hak"), max(hills.tiles) + 1
-        made = Tileset(files["thill.set"])
-        self.assertEqual({n: made.tiles[n] for n in hills.tiles}, hills.tiles)  # all others are as before
-        self.assertEqual((made.groups[-1]["name"], made.group_tiles[-1], made.models[last]), ("Cliff Hut", [last], "xthill_b001"))
-        self.assertEqual(sorted(made.tiles[last]), sorted([("grass", 0)] * 2 + [("grass", 1)] * 2))
-        (x, y, z, facing, _), = made.doors[last]
-        self.assertAlmostEqual(math.hypot(x, y), 3, 2)
-        # its walk map: before the door one can stand, inside the house not, and on the cliff behind it again
-        model = modeltext.read(files["xthill_b001.mdl"])
-        floor = [([tuple(map(float, n.tables["verts"][int(c)][:3])) for c in f[:3]], int(f[7])) for n in modeltext.nodes_of(files["xthill_b001.wok"].decode()) for f in n.tables["faces"]]
-        turn = next(k for k in range(4) if all(abs(p - q) < 0.01 for p, q in zip(hardplaces.around((0, -3, 0), -k), (x, y, 0))))
-        solid = lambda x, y: {k in hardplaces.solid() for t, k in floor if hardplaces.inside(hardplaces.around((x, y, 0), -turn)[:2], [p[:2] for p in t])}
-        self.assertEqual([solid(0, -4), solid(0.3, -1), solid(-4, -2), solid(3, 4)], [{False}, {True}, {False}, {False}])
-        self.assertNotIn("leaf_bush", files["xthill_b001.mdl"].decode())
-        self.assertTrue(any(n.kind == "aabb" and n.tables["aabb"] for n in model.nodes))
-        # the same name again renews it where it is, and in another kind of place it is refused
-        where.write_bytes(glb_of([*house, ((3.5, 0, 1), (0.8, 2.5, 1), 0, "cut_way"), ((3.5, -0.3, 0.02), (0.8, 2.9, 0.02), 0, "walk_stone_way")]))
-        text = self.call("build_into", base="thill", hak="mine", name="Cliff Hut", place="cliff", model=str(where))[1]
-        self.assertIn("were cut away", text)
-        self.assertRegex(text, "WRONG: where the rock or ground was cut away one looks into nothing")  # nothing closes the hole
-        again = Tileset(hakbox.contents(HOME / "hak" / "mine.hak")["thill.set"])
-        self.assertEqual((len(again.tiles), len(again.groups)), (len(made.tiles), len(made.groups)))
-        for wrong, why in ((dict(place="only grass"), "another kind of place"), (dict(place="volcano"), "volcano"), (dict(at=(4, 0, 0)), "over the edge"), (dict(wide=9), "wide is 1 to 4")):
-            error, text, _ = self.call("build_into", **{**dict(base="thill", hak="mine", name="Cliff Hut", place="cliff", model=str(where)), **wrong})
-            self.assertTrue(error)
-            self.assertRegex(text, why)
-
-    def test_a_walk_map_ends_with_its_tile(self):
-        """What lies across the edge between two tiles is cut there, so that each of them has its own part of it, and none reaches beyond"""
-        self.cliff_to_build_into()
-        where = HOME / "hut.glb"
-        where.write_bytes(glb_of([((0, 0, 1.5), (2, 3, 1.5), 0, "house"), ((0, -3, 1), (0.6, 0.02, 1), 0, "door_1"), ((0, -3.9, 0.02), (3, 0.9, 0.02), 0, "walk_stone_way")]))
-        error, text, _ = self.call("build_into", base="thill", hak="mine", name="Wide Hut", place="cliff", wide=2, model=str(where))
-        self.assertFalse(error, text)
-        files = hakbox.contents(HOME / "hak" / "mine.hak")
-        maps = [files[name].decode() for name in sorted(files) if name.endswith(".wok")]
-        self.assertEqual(len(maps), 2)
-        for text in maps:
-            self.assertLess(rulebook.of_walk_map(text), 0.001)
-            stone = [corners for corners, kind in walk.triangles(text) if kind == "4"]
-            self.assertAlmostEqual(sum(hardplaces.flat(t) for t in stone), 3 * 1.8, 1)  # half of the way lies in each
-        square = [(-1.0, -1.0, 0.0), (1.0, -1.0, 0.0), (1.0, 1.0, 0.0), (-1.0, 1.0, 0.0)]
-        four = hardplaces.parted([(square, 4)], [-10, 0, 10], [-10, 0, 10])
-        self.assertEqual([(round(hardplaces.area_of(piece), 6), kind) for piece, kind in four], [(1, 4)] * 4)
-
-    def test_a_rock_that_hides_a_hole_stays(self):
-        """Below it lies only a cap that shows while the rock fades away: without the rock one would look into nothing. Where there is ground below it, it can go"""
-        where = HOME / "hut.glb"
-        where.write_bytes(glb_of([((0, 0, 3.5), (2.5, 3, 3.5), 0, "house"), ((0, -3, 1), (0.6, 0.02, 1), 0, "door_1")]))
-        for cap, stays in ((2, True), (0, False)):
-            with self.subTest(cap=cap):
-                self.cliff_to_build_into(cap)
-                error, text, _ = self.call("build_into", base="thill", hak="mine", name="Tall Hut", place="cliff", model=str(where))
-                self.assertFalse(error, text)
-                self.assertIn("leaf_bush", text)
-                self.assertEqual("crag_rock" not in text, stays, text)
-                self.assertNotIn("WRONG", text)
-                self.assertEqual(b"bitmap crag_rock" in hakbox.contents(HOME / "hak" / "mine.hak")["xthill_b001.mdl"], stays)
-
-    def test_a_door_in_the_depth_of_a_tunnel_looks_out_of_it(self):
-        part = lambda name, *quads: types.SimpleNamespace(name=name, spots=[p for q in quads for p in q], faces=[(4 * n + a, 4 * n + b, 4 * n + c) for n in range(len(quads)) for a, b, c in ((0, 1, 2), (0, 2, 3))])
-        side = lambda x, turn: [(x, -4, 0), (x, 4, 0), (x, 4, 3), (x, -4, 3)][::turn]
-        end = [(-1, 4, 0), (1, 4, 0), (1, 4, 3), (-1, 4, 3)]
-        door = part("door_1", [(-0.7, 3.5, 0), (0.7, 3.5, 0), (0.7, 3.5, 2.2), (-0.7, 3.5, 2.2)])
-        looks = lambda *parts, name="door_1": hardplaces.doors_of(None, [types.SimpleNamespace(name=name, spots=door.spots, faces=door.faces)], parts)[0][3]
-        self.assertEqual(looks(part("tunnel", side(-1, 1), side(1, -1), end)), 270)  # to the south, though it is at the north end
-        self.assertEqual(looks(part("gate", side(-1, 1), side(1, -1))), 90)  # both ways are open: to the side where it is
-        self.assertEqual(looks(part("tunnel", side(-1, 1), side(1, -1), end), name="door_back"), 90)  # its name decides
-
-    def test_rails_are_walked_over_and_a_wall_is_not(self):
-        self.cliff_to_build_into()  # the kinds of ground are known then
-        floor = [([(-5, -5, 0), (5, -5, 0), (5, 5, 0)], 3), ([(-5, -5, 0), (5, 5, 0), (-5, 5, 0)], 3)]
-        def shut(high):
-            """m2 nobody can walk on when a beam lies there that is so high"""
-            (HOME / "rail.glb").write_bytes(glb_of([((0, 0, high / 2), (3, 0.1, high / 2), 0, "rail")]))
-            beam, = glb.read(HOME / "rail.glb")
-            return sum(hardplaces.flat(t) for piece, kind in hardplaces.walked(floor, [beam], [], []) if kind in hardplaces.solid() for t in [piece])
-        self.assertEqual(shut(0.2), 0)
-        self.assertGreater(shut(0.8), 1)
-
     def test_a_model_is_read_and_written_whole(self):
         """Every kind of node keeps its words and tables, and movements their keys"""
         numbers = lambda *rows: "\n".join("    " + " ".join(map(str, r)) for r in rows)
@@ -607,69 +586,6 @@ class Tests(unittest.TestCase):
                                    [(m.name, len(m.nodes)) for m in model.moves])
             self.assertEqual(count(one), count(two), name)
 
-    def test_a_tileset_is_changed_without_moving_its_tiles(self):
-        hills = self.tilesets_to_mix()
-        error, text, pictures = self.call("change_tileset", base="thill", hak="mine", add=[{"from": "vill", "ground": {"Floor": "Grass"}}], hide=["Shepherd's Hut"])
-        self.assertEqual((error, pictures), (False, 1), text)
-        files = hakbox.contents(HOME / "hak" / "mine.hak")
-        made, last = Tileset(files["thill.set"]), max(hills.tiles) + 1
-        self.assertEqual(({n: made.tiles[n] for n in hills.tiles}, made.group_tiles[:2]), (hills.tiles, hills.group_tiles))
-        self.assertEqual((made.group_tiles[2], made.models[last], made.tiles[last]), ([last], "xthill_n001", [("grass", 0)] * 4))
-        self.assertNotRegex(files["thill.set"].decode(), r"(?<!\r)\n")  # the toolset crashes on the others
-        self.assertIn(f"[TILE{last}DOOR0]\r\nType=0\r\nX=0\r\nY=-3\r\nZ=5.00", files["thill.set"].decode())
-        # its floor lies as high as the ground around it and shows the same picture, in the same place
-        (picture, corners), *_ = tilemix.meshes(files["xthill_n001.mdl"])
-        self.assertEqual((picture, corners[0][0][2]), ("meadow", 5))
-        for got, want in zip(sum(tilemix.layout_of(corners), ()), (.2, 0, 1, 0, .2, 1)):
-            self.assertAlmostEqual(got, want, 4)
-        self.assertIn(b"position 0.0 0.0 5.0", files["xthill_n001.wok"])
-        self.assertEqual([e["path"][-1] for e in tilebook.load("thill", ["mine", "core"]).entries], ["Gate", "Tent"])
-        # again: it adds up, and no model is overwritten. With a code it is a tileset of its own.
-        self.call("change_tileset", base="thill", hak="mine", add=[{"from": "vill", "ground": {"floor": "grass"}}])
-        self.assertIn("xthill_n002.mdl", hakbox.contents(HOME / "hak" / "mine.hak"))
-        text = self.call("change_tileset", base="thill", hak="mine", code="myr01", title="Mine: Hills")[1]
-        self.assertIn("tileset myr01, Mine - Hills", text)
-        for wrong, why in ((dict(add=[{"from": "vill", "what": ["Tower"]}]), "Nothing is called 'Tower'"), (dict(code="thill"), "already"), (dict(), "Say what"),
-                           (dict(add=[{"from": "thill", "what": ["Gate"]}], base="ttest"), "ttestpalstd.itp (wasn't found|isn't in)")):
-            error, text, _ = self.call("change_tileset", **{"base": "thill", "hak": "mine", **wrong})
-            self.assertTrue(error, wrong)
-            self.assertRegex(text, why)
-
-    def test_new_buildings_wear_the_materials_of_their_neighbors(self):
-        """A tileset with one house of its own, and a new one with a brown roof, light walls, and a window that shines"""
-        side = lambda name, picture, wide, tall, slope=0, more="", back=0: "\n".join((
-            f"node trimesh {name}", "  parent home", f"  position 0 {back} 0", f"  bitmap {picture}", *([more] if more else []), "  verts 4", f"    0 0 {3 * bool(slope)}",
-            f"    {wide} 0 {3 * bool(slope)}", f"    {wide} {slope} {tall + 3 * bool(slope)}", f"    0 {slope} {tall + 3 * bool(slope)}", "  faces 2", "    0 1 2 1 0 1 2 1",
-            "    0 2 3 1 0 2 3 1", "  tverts 4", "    0 0 0", "    4 0 0", "    4 4 0", "    0 4 0", "endnode"))
-        home = lambda *sides: "\n".join(("newmodel home", "beginmodelgeom home", "node dummy home\n  parent NULL\nendnode", *sides, "endmodelgeom home", "donemodel home", "")).encode()
-        paint = lambda color: tilemix.dds(Image.new("RGBA", (128, 128), (*color, 255)))
-
-        def tga(color):
-            out = io.BytesIO()
-            Image.new("RGB", (128, 128), color).save(out, "TGA")
-            return out.getvalue()
-        pack(HOME / "hak" / "core.hak", b"HAK ", {"thill.set": hill_set(), **{f"{name}.dds": paint(color) for name, color in (
-            ("abc01_roof1", (240, 240, 250)), ("abc01_roof2", (90, 50, 30)), ("abc01_plaster1", (220, 210, 190)), ("abc01_wood1", (90, 60, 30)), ("abc01_carved", (90, 60, 120)))},
-            f"{Tileset(hill_set()).models[Tileset(hill_set()).group_tiles[0][0]]}.mdl": home(
-                side("a", "abc01_roof1", 16, 10, 10), side("b", "abc01_roof2", 12, 6, 6), side("c", "abc01_plaster1", 16, 16), side("d", "abc01_wood1", 12, 12),
-                side("e", "abc01_carved", 12, 12), side("f", "abc01_lost", 12, 12), side("g", "abc01_black", 12, 12))})
-        shine = "  selfillumcolor 1.00 1.00 1.00"
-        new = home(side("top", "mine_a", 8, 5, 5), side("wall", "mine_b", 8, 8), side("pane", "mine_c", 8, 8, more=shine), side("home_floor", "mine_f", 8, 8, 0.0)).decode()
-        hills = tilebook.load("thill", ["core"])
-        self.assertEqual(tilemix.others(hills), ["abc01_carved"])  # its name says no material. One has no picture, and one is only a shadow
-        self.assertEqual((hardplaces.worn(hills)[-1], ("wood", "abc01_wood1") in hardplaces.worn(hills)), (("also", "abc01_carved"), True))
-        files = {f"mine_{k}.tga": tga(c) for k, c in (("a", (90, 50, 30)), ("b", (215, 205, 180)), ("c", (255, 220, 150)), ("f", (60, 110, 40)))}
-        text, worn = tilemix.dress(new, files, hills)
-        self.assertEqual(worn, {"mine_a": ("abc01_roof1", "roof"), "mine_b": ("abc01_plaster1", "plaster")})  # the roof most have, not the one like ours
-        now = tilemix.measured(tilemix.meshes(text.encode()))
-        self.assertAlmostEqual(now["abc01_plaster1"]["scale"], 4, 2)  # 16 m for 4 repeats, as on the house that is there; ours had 2
-        self.assertAlmostEqual(now["mine_c"]["scale"], 2, 2)
-        text, worn = tilemix.dress(new, files, hills, {"mine_a": "abc01_roof2", "mine_b": None})
-        self.assertEqual(worn, {"mine_a": ("abc01_roof2", "as asked")})
-        for wish, why in (({"mine_z": "abc01_roof2"}, "has no picture mine_z"), ({"mine_a": "abc01_roof9"}, "no picture abc01_roof9")):
-            with self.assertRaisesRegex(ValueError, why):
-                tilemix.dress(new, files, hills, wish)
-
     def test_a_model_becomes_a_placeable(self):
         """An arch: two posts and a beam on top, the right post a mirrored copy, with a painted material and one that shines"""
         path = HOME / "arch.glb"
@@ -688,10 +604,10 @@ class Tests(unittest.TestCase):
                                                                                     Useable=gff.Byte(0), HasInventory=gff.Byte(0), PortraitId=gff.Word(5))):
             files, said, parts, film = modelbox.placeable("my_arch", "Old Arch", path, height=4.8, use="usable", table=table)
         self.assertEqual(sorted(files), ["my_arch.dds", "my_arch.mdl", "my_arch.pwk", "my_arch.utp", "my_arch_1.dds", "placeables.2da"])
-        seen = tilemix.meshes(files["my_arch.mdl"])
+        seen = gamemodels.meshes(files["my_arch.mdl"])
         self.assertEqual((len(seen), {name for name, _ in seen}), (36, {"my_arch", "my_arch_1"}))
         self.assertIsNone(film)  # nothing of it moves, but it shakes when it is hit, and is gone when it breaks
-        self.assertEqual(set(things.checked(files["my_arch.mdl"].decode(), "my_arch")), {"default", "damage", "die", "dead"})
+        self.assertEqual(set(moving.checked(files["my_arch.mdl"].decode(), "my_arch")), {"default", "damage", "die", "dead"})
         self.assertAlmostEqual(max(p[2] for _, corners in seen for p, _ in corners), 4.8, 3)
         self.assertIn(b"selfillumcolor 1 1 1", files["my_arch.mdl"])
         self.assertIn("2 separate parts", " ".join(said))  # people can walk through it
@@ -785,18 +701,6 @@ class Tests(unittest.TestCase):
             self.assertEqual({c.lower() for c in cells} - {c.lower() for c in table.columns}, set(), name)
 
     # ---- repairing models ----
-    def solid(self, low=(-0.5, -0.5, 0), high=(0.5, 0.5, 1), material=None, name="box", laid=1.0):
-        """A closed box of 12 triangles that is fine: laid so many times for a meter"""
-        spots, normals, rows, faces = [], [], [], []
-        for axis in range(3):
-            for end, sign in ((low, -1), (high, 1)):
-                at, (u, v) = len(spots), ((axis + 1) % 3, (axis + 2) % 3)
-                for a, b in ((low[u], low[v]), (high[u], low[v]), (high[u], high[v]), (low[u], high[v])):
-                    spots.append(tuple({axis: end[axis], u: a, v: b}[i] for i in range(3)))
-                    normals.append(tuple(sign if i == axis else 0 for i in range(3)))
-                    rows.append((a * laid, b * laid))
-                faces += [(at, at + 1, at + 2), (at, at + 2, at + 3)] if sign > 0 else [(at, at + 2, at + 1), (at, at + 3, at + 2)]
-        return glb.Part(material or self.stuff(), spots, normals, rows, faces, name)
 
     def stuff(self, name="stone", picture=None, color=(1, 1, 1, 1)):
         """A material whose picture fits together at its edges"""
@@ -804,17 +708,6 @@ class Tests(unittest.TestCase):
             noise = Image.effect_noise((64, 64), 40).convert("RGB")
             picture = Image.merge("RGBA", (*noise.split(), Image.new("L", (64, 64), 255)))
         return glb.Material(name, color, picture, False)
-
-    def outward(self, parts):
-        """How much of the triangles looks away from the middle of its own piece"""
-        good = every = 0
-        for p in parts:
-            middle = [sum(s[i] for s in p.spots) / len(p.spots) for i in range(3)]
-            for a, b, c in p.faces:
-                way = mender.across(p.spots[a], p.spots[b], p.spots[c])
-                good += mender.dot(way, mender.less(p.spots[a], middle)) > 0
-                every += 1
-        return good / every
 
     def test_a_sound_model_is_left_alone(self):
         for parts in ([self.solid()], [self.solid(), self.solid((-0.6, -0.6, 1), (0.6, 0.6, 1.2), name="lid")]):
@@ -1132,71 +1025,29 @@ class Tests(unittest.TestCase):
             text, page = aurora_mcp.repair_model(str(HOME / "data" / "repaired" / "turned.glb"))
         self.assertNotIn("Written", text)
 
-    def test_models_of_a_new_tileset_are_repaired(self):
-        """What the tile maker gets: no faults, the game's picture and the color of the material in a picture, and in a room open walls stay open"""
-        grain, seen, told = Image.new("RGBA", (64, 64), "#804020"), {}, []
-        box = self.solid(material=glb.Material("game:tcn01_wood04", (1, 1, 1, 1), None, False))
-        path = HOME / "tower.glb"
-        glb.write(path, [box.like(box.spots, box.normals, box.laid, [(a, c, b) for a, b, c in box.faces])])
-
-        def run(command, *args):
-            if command == "save":
-                wish = json.loads(Path(args[0]).read_text("utf-8"))
-                seen.update({name: glb.read(source) for name, source in wish["files"].items() if name.endswith(".glb")}, design=wish["design"], files=wish["files"])
-                return "a line\n" + json.dumps({"prefix": "ztf77", "id": "ztf77_x", "hak": "x"})
-            return "ok"
-        with mock.patch.object(tilesets, "run", run), mock.patch.object(modelbox, "game", lambda: {"tcn01_wood04.dds": tilemix.dds(grain)}), \
-                mock.patch.object(modelbox, "repeats", lambda name: 2.0):
-            design = {"name": "X", "interior": False}
-            _, _, said = tilesets.make(design, {"art/tower.glb": str(path), "art/floor.png": str(HOME / "floor.png")})
-            self.assertEqual(seen["design"], design)
-            self.assertEqual(self.outward(seen["art/tower.glb"]), 1)
-            self.assertEqual(seen["art/tower.glb"][0].material.picture.getpixel((5, 5)), Image.open(io.BytesIO(modelbox.tga(tilemix.read_picture(tilemix.dds(grain), ".dds")))).convert("RGBA").getpixel((5, 5)))
-            self.assertIn("art/tower.glb: Repaired: 12 triangles", said)
-            self.assertFalse(Path(seen["files"]["art/tower.glb"]).exists())  # it was only for the tile maker
-            _, _, said = tilesets.make(design, {"art/tower.glb": str(path)}, repair=False)
-            self.assertEqual((self.outward(seen["art/tower.glb"]), said), (0, "ok"))
-            self.assertIsNotNone(seen["art/tower.glb"][0].material.picture)  # the game's picture comes along anyway
-        self.assertTrue(tilesets.indoors({}))
-        self.assertFalse(tilesets.indoors({"interior": False, "prefix": "ztf01"}))
-        self.assertFalse(tilesets.indoors({"prefix": "ztf10"}))
-        self.assertTrue(path.is_file())
-
     # ---- pictures of the game by words ----
     def test_pictures_are_found_by_words(self):
-        rows = swatchbook.swatches()
+        rows = gamepictures.swatches()
         self.assertGreater(len(rows), 1500)
         self.assertGreater(sum(s.seen for s in rows.values()), 450)
         self.assertEqual({s.same for s in rows.values() if s.same} - set(rows), set())
-        first = lambda what: swatchbook.found(what)[0]
+        first = lambda what: gamepictures.found(what)[0]
         for what, kind, words in (("black metal", "metal", "black"), ("old oak", "wood", "oak"), ("red roof tiles", "roof", "red"), ("church window", "glass", "church"), ("ivy", "leaves", "ivy"),
                                   ("leather", "hide", "leather"), ("a carpet", "cloth", "carpet"), ("Marble", "stone", "marble"), ("lava", "lava", "lava")):
             self.assertEqual((first(what).kind, words in first(what).words), (kind, True), what)
-        self.assertEqual([s.name for s in swatchbook.found("game:tcn01_wood05")], ["tcn01_wood05"])
-        self.assertTrue(all(s.name.startswith("ttr01_wood") for s in swatchbook.found("ttr01_wood*")))
-        self.assertEqual(swatchbook.found("qwertz"), [])
+        self.assertEqual([s.name for s in gamepictures.found("game:tcn01_wood05")], ["tcn01_wood05"])
+        self.assertTrue(all(s.name.startswith("ttr01_wood") for s in gamepictures.found("ttr01_wood*")))
+        self.assertEqual(gamepictures.found("qwertz"), [])
         self.assertIn("repeats every 4.51 m", rows["tcn01_wood05"].text())
         self.assertIn("one covers", rows["tin01_door065"].text())
-        self.assertEqual([swatchbook.color_words(c) for c in ((0, 0, 0), (250, 250, 250), (90, 60, 40), (30, 30, 90), (200, 40, 30), (60, 110, 50))],
+        self.assertEqual([gamepictures.color_words(c) for c in ((0, 0, 0), (250, 250, 250), (90, 60, 40), (30, 30, 90), (200, 40, 30), (60, 110, 50))],
                          ["black", "white", "brown", "dark blue", "red", "green"])
-
-    def test_the_picture_tool(self):
-        noise = Image.effect_noise((64, 64), 60).convert("RGBA")
-        with mock.patch.object(swatchbook, "opened", lambda name, haks=(): noise), mock.patch.object(aurora_mcp, "DATA", HOME / "data"):
-            text, page = aurora_mcp.find_textures("dark planks")
-            self.assertIn("1. ", text)
-            self.assertGreater(Image.open(io.BytesIO(page.data)).width, 800)
-            out = aurora_mcp.find_textures(write=["game:tcn01_wood05", "../../tcn01_wood04"])
-            self.assertEqual((len(out), sorted(p.name for p in (HOME / "data" / "for_blender").glob("*.png"))), (1, ["tcn01_wood04.png", "tcn01_wood05.png"]))
-        for wrong in ({}, {"what": "qwertz"}):
-            with self.assertRaises(aurora_mcp.ToolError):
-                aurora_mcp.find_textures(**wrong)
 
     def test_a_material_of_the_game(self):
         """game:NAME takes a picture of the game: no file of its own, and a wrong name is told"""
         grain = Image.new("RGBA", (64, 64), "#804020")
         grain.paste("#c08040", (0, 0, 32, 32))
-        there = {"tcn01_wood04.dds": tilemix.dds(grain), "tcn01_roof01.dds": b""}
+        there = {"tcn01_wood04.dds": gamepictures.dds(grain), "tcn01_roof01.dds": b""}
         path, read = HOME / "barn.glb", glb.read
 
         def named(name):
@@ -1210,63 +1061,6 @@ class Tests(unittest.TestCase):
             with mock.patch.object(glb, "read", named("game:tcn01_wod04")), self.assertRaisesRegex(ValueError, "Similar: tcn01_wood04"):
                 modelbox.opened(path)
         self.assertEqual(modelbox.opened(path)[0][0].material.of_game, None)
-
-    def test_sharper_textures(self):
-        """Which pictures belong to a name, and that a long job goes on where it stopped. The model itself is played by a plain enlargement."""
-        grain = Image.effect_noise((64, 64), 60).convert("RGBA")
-        numbers = Image.new("L", (64, 64), 4)
-        numbers.paste(2, (0, 0, 32, 64))
-        clear = Image.new("L", (64, 64), 1)
-        clear.paste(0, (0, 0, 64, 8))
-        box = modelbox.mesh(glb.Part(glb.Material("m", (1, 1, 1, 1), None, False), [(0, 0, 0), (1, 0, 0), (0, 0, 1)], [(0, 1, 0)] * 3, [(0, 0)] * 3, [(0, 1, 2)]), "g", "x", "aa_wood")
-        there = {"aa_wood.dds": tilemix.dds(grain), "aa_plain.dds": tilemix.dds(Image.new("RGBA", (64, 64), "red")), "aa_big.dds": tilemix.dds(grain.resize((1024, 1024))),
-                 "aa_steel.plt": modelbox.plt(grain.convert("L"), numbers, clear), "iwaa_icon.tga": b"", "x.mdl": modelbox.model("x", [box]),
-                 "aa01.set": b"[TILE0]\nModel=X\n[TILE1]\nModel=x\n", "wswls_t_011.mdl": modelbox.model("x", [box]), "pmh0_head001.plt": b"", "pmh0_head001.mdl": b"\0" * 60,
-                 "pmh0_chest001.mdl": modelbox.model("x", [box])}
-        files = mock.Mock(get=there.get)
-        forget = lambda: [kept.cache_clear() for kept in (sharper.pictures_there, sharper.group)]
-        forget()
-        self.addCleanup(forget)
-        with mock.patch.object(monsters, "Files", lambda haks: files), mock.patch.object(sharper, "game", lambda: there):
-            for wish, found in (("aa_wood.dds", ["aa_wood"]), ("X", ["aa_wood"]), ("tileset:aa01", ["aa_wood"]), ("*aa_*", ["aa_big", "aa_plain", "aa_steel", "aa_wood"]),
-                                ("wswls_*", ["aa_wood"]), ("all faces", ["pmh0_head001"]), ("the original weapons", ["aa_wood"]), ("the whole world", ["aa_wood"])):
-                self.assertEqual(sharper.names_for([wish], ())[0], found)
-            self.assertEqual([sharper.groups_in(w) for w in ("all armors of the game", "everything", "troll")], [["armor"], list(sharper.WHOLE), []])
-            with self.assertRaisesRegex(ValueError, "no tileset"):
-                sharper.names_for(["tileset:zz"], ())
-            names = sharper.names_for(["aa_*"], ())[0]
-        folder, asked = HOME / "upscaler", []
-        with mock.patch.object(sharper, "FOLDER", folder), self.assertRaisesRegex(ValueError, "ask the user"):
-            sharper.sharpen(names, files)
-
-        def one_picture(command, **_):
-            """What upscale.py does in the time it has: one picture for each call"""
-            job = json.loads(Path(command[-1]).read_text("utf-8"))
-            asked.append(len(job["pictures"]))
-            old, new = job["pictures"][0]
-            with Image.open(old) as picture:
-                picture.resize((256, 256)).save(new)
-            return mock.Mock(returncode=0, stdout=json.dumps({"runs_on": "CPU"}) + "\n" + json.dumps({"done": new, "share": 0.5}) + "\n", stderr="")
-        for name in ("model", "packages"):
-            (folder / name).mkdir(parents=True)
-        with mock.patch.object(sharper, "FOLDER", folder), mock.patch.object(sharper, "KEPT", HOME / "sharper"), mock.patch.object(sharper.subprocess, "run", one_picture):
-            done, left, said, page = sharper.sharpen(names, files, most=1024)
-            self.assertEqual((list(done), left), (["aa_steel.plt"], ["aa_wood"]))
-            self.assertRegex(" ".join(said), "1 of 2 pictures.*The other 1 take about 1 minutes.*Large enough already: aa_big.*Only a color.*aa_plain.*milder")
-            self.assertEqual(sorted(p.suffix for p in (HOME / "sharper").iterdir()), [".json", ".plain", ".plt"])
-            done, left, _, page = sharper.sharpen(names, files, most=1024)
-            self.assertEqual((sorted(done), left, asked), (["aa_steel.plt", "aa_wood.dds"], [], [2, 1]))
-            sharper.sharpen(names, files, most=1024)
-            self.assertEqual(len(asked), 2)  # everything is kept
-            self.assertEqual(tilemix.read_picture(done["aa_wood.dds"].read_bytes(), "aa_wood.dds").size, (256, 256))
-            self.assertEqual(list(sharper.sharpen(["aa_wood"], files, most=1024, as_png=True)[0]), ["aa_wood.png"])
-            self.assertEqual([len(share) for share in sharper.shared_out(done, 1000)], [1, 1])
-            sharper.tidy({done["aa_steel.plt"]}, 0)
-            self.assertEqual([p.name for p in (HOME / "sharper").iterdir()], [done["aa_steel.plt"].name])
-        light, colors, seen = sharper.read_plt(done["aa_steel.plt"].read_bytes())
-        self.assertEqual((light.size, colors.getpixel((10, 200)), colors.getpixel((250, 200)), seen.getpixel((9, 9)), seen.getpixel((9, 99))), ((256, 256), 2, 4, 0, 1))
-        self.assertEqual({v for _, v in colors.crop((0, 40, 256, 256)).getcolors()}, {2, 4})  # no number in between, which would be another color
-        self.assertEqual(page.size, (1200, 300))
 
     def chest(self, named, back=0.0):
         """A box with a lid on it, as a .glb with names. back: where the lid has its origin"""
@@ -1288,7 +1082,7 @@ class Tests(unittest.TestCase):
         with mock.patch.object(modelbox, "original_blueprint", lambda file: old), mock.patch.object(gamesounds, "data_of", lambda name, haks=(): b"" if name == "as_creak" else None):
             files, said, parts, film = modelbox.placeable("my_box", "My Box", path, use=use, table=hakbox.Table(self.PLACEABLES),
                                                           tables=lambda name: hakbox.Table(self.NOISES), **more)
-        return files, " ".join(said), things.checked(files["my_box.mdl"].decode(), "my_box"), gff.read(io.BytesIO(files["my_box.utp"]))[0], film
+        return files, " ".join(said), moving.checked(files["my_box.mdl"].decode(), "my_box"), gff.read(io.BytesIO(files["my_box.utp"]))[0], film
 
     def test_a_placeable_opens(self):
         path = self.chest("chest.glb")
@@ -1318,7 +1112,7 @@ class Tests(unittest.TestCase):
         text = files["my_box.mdl"].decode()  # a state that doesn't fit the next one is found
         broken = re.sub(r"(newanim open .*?node dummy lid\n.*?orientationkey\n)[^\n]+", r"\1      0.0 1 0 0 0.3", text, count=1, flags=re.S)
         with self.assertRaisesRegex(ValueError, "lid jumps from close2open to open"):
-            things.checked(broken, "my_box")
+            moving.checked(broken, "my_box")
 
     def test_a_placeable_is_switched_and_never_stops(self):
         path = self.chest("lamp.glb")
@@ -1381,11 +1175,11 @@ class Tests(unittest.TestCase):
                 mock.patch.object(modelbox, "original_blueprint", lambda file: plain if file == "nw_b.uti" else self.fail(file)):
             files, said, _, icon = modelbox.item("stick", "Big Stick", path, "Longsword", "sticks", table=table)
             self.assertEqual(sorted(n for n in files if n.startswith("iw")), ["iwswls_b_021.tga", "iwswls_m_021.tga", "iwswls_t_021.tga"])  # 011 is taken
-            corners = [p for _, face in tilemix.meshes(files["wswls_m_021.mdl"]) for p, _ in face]
+            corners = [p for _, face in gamemodels.meshes(files["wswls_m_021.mdl"]) for p, _ in face]
             for axis, (low, high) in enumerate(((-0.02, 0.02), (-0.1, 0.9), (-0.15, 0.15))):  # the blade along y, its flat side to x
                 self.assertAlmostEqual(min(p[axis] for p in corners), low, 4)
                 self.assertAlmostEqual(max(p[axis] for p in corners), high, 4)
-            self.assertEqual(tilemix.meshes(files["wswls_t_021.mdl"]), [])
+            self.assertEqual(gamemodels.meshes(files["wswls_t_021.mdl"]), [])
             self.assertEqual((icon.size, Image.open(io.BytesIO(files["iwswls_m_021.tga"])).mode), ((32, 128), "RGBA"))
             self.assertEqual(Image.open(io.BytesIO(files["iwswls_b_021.tga"])).getextrema()[3], (0, 0))
             blueprint = gff.read(io.BytesIO(files["stick.uti"]))[0]
@@ -1397,7 +1191,7 @@ class Tests(unittest.TestCase):
 
             files, *_ = modelbox.item("hat", "Hat", path, "helmet", "sticks", table=table)
             self.assertEqual(sorted(files), ["hat.uti", "helm_002.mdl", "helm_002.plt", "ihelm_002.plt"])  # one picture, named like the model, and all that is worn can be dyed
-            self.assertEqual({name for name, _ in tilemix.meshes(files["helm_002.mdl"])}, {"helm_002"})
+            self.assertEqual({name for name, _ in gamemodels.meshes(files["helm_002.mdl"])}, {"helm_002"})
             read = glb.read
 
             def named(path):
@@ -1489,10 +1283,10 @@ class Tests(unittest.TestCase):
         with mock.patch.object(modelbox, "game", lambda: there), mock.patch.object(modelbox, "BODIES", ["pmh0", "pma0", "pfh0"]), mock.patch.object(glb, "read", named), \
                 mock.patch.object(modelbox, "original_blueprint", lambda file: plain), mock.patch.object(modelbox, "palette_row", lambda n, c: [(v, v, v) for v in range(256)]):
             files, said, parts, icon = modelbox.armor("vest", "Vest", path, "vests", ac=4, colors={"metal1": 7}, tables=table)
-            wide = lambda file: [round(f([p[0] for _, face in tilemix.meshes(files[file]) for p, _ in face]), 3) for f in (min, max)]
+            wide = lambda file: [round(f([p[0] for _, face in gamemodels.meshes(files[file]) for p, _ in face]), 3) for f in (min, max)]
             self.assertEqual((wide("pmh0_chest180.mdl"), wide("pma0_chest180.mdl")), ([-0.22, 0.22], [-0.11, 0.11]))
             self.assertEqual(wide("pmh0_handl180.mdl"), [-0.05, 0.05])  # around its own joint, which is at -x in the game
-            self.assertEqual({name for name, _ in tilemix.meshes(files["pfh0_chest180.mdl"])}, {"pfh0_chest180"})  # women look for their own picture
+            self.assertEqual({name for name, _ in gamemodels.meshes(files["pfh0_chest180.mdl"])}, {"pfh0_chest180"})  # women look for their own picture
             self.assertEqual(sorted(n for n in files if n.endswith(".plt")), ["ipf_chest180.plt", "ipm_chest180.plt", "pfh0_chest180.plt", "pfh0_handl180.plt",
                                                                              "pmh0_chest180.plt", "pmh0_handl180.plt"])
             chest = hakbox.Table(files["parts_chest.2da"])
@@ -1589,10 +1383,10 @@ class Tests(unittest.TestCase):
     def test_pictures_stand_the_right_way_up(self):
         two = Image.new("RGBA", (64, 64), (250, 0, 0, 255))
         two.paste((0, 0, 250, 255), (0, 32, 64, 64))  # blue is below
-        made = tilemix.dds(two)
+        made = gamepictures.dds(two)
         color = int.from_bytes(made[20:22], "little")  # the first block of the file
         self.assertGreater(color & 31, color >> 11)  # is blue: the game begins with the lowest line
-        self.assertGreater(tilemix.read_picture(made, "x.dds").getpixel((5, 5))[0], 200)
+        self.assertGreater(gamepictures.read_picture(made, "x.dds").getpixel((5, 5))[0], 200)
 
     def test_a_flat_surface_and_a_round_one_are_shaded_right(self):
         around = lambda n: [(math.cos(k * math.tau / n), math.sin(k * math.tau / n)) for k in range(n)]
@@ -1609,16 +1403,6 @@ class Tests(unittest.TestCase):
         faces += [(top, top + k, top + k + 1) for k in range(1, 11)]
         groups = modelbox.smooth(glb.Part(None, spots, normals, [(0, 0)] * len(spots), faces))
         self.assertEqual((len(set(groups[:24])), len(set(groups[24:])), len(set(groups))), (1, 1, 2))
-
-    def test_the_games_pictures_are_read_and_repainted(self):
-        grass = Image.new("RGBA", (16, 8), (100, 100, 100, 255))
-        pack(HOME / "hak" / "core.hak", b"HAK ", {"ttest.set": SET, "meadow.dds": tilemix.dds(grass)})
-        made = tilemix.repainted({"meadow": [2, 1, 0.5]}, ["core"])
-        self.assertEqual(list(made), ["meadow.dds"])
-        for got, want in zip(tilemix.read_picture(made["meadow.dds"], "meadow.dds").getpixel((5, 5)), (200, 100, 50, 255)):
-            self.assertAlmostEqual(got, want, delta=8)
-        with self.assertRaisesRegex(ValueError, "no picture nothing"):
-            tilemix.repainted({"nothing": [1, 1, 1]}, ["core"])
 
     def test_buildings_go_by_the_names_of_the_palette(self):
         self.tilesets_to_mix()
@@ -1950,8 +1734,8 @@ class Tests(unittest.TestCase):
                             ("a guard, a farmer and a dog", ["a guard", "a farmer", "a dog"]), ("an old man, a farmer", None), ("Marta, a baker and a widow", None), ("a wizard with a lion on his robe", None), ("a man with a wolf cloak and a scar", None),
                             ("Tom: a guard and a drunk", None), ("two dwarf guards with red beards and red cloaks", None), ("an elf with a dwarf's beard", None)):
             self.assertEqual(whereto.apart([line], own), parts or [line])
-        with mock.patch.object(aurora_mcp, "module_haks", lambda: []):
-            thing = lambda *said: aurora_mcp.another_thing(rows, {}, *said)
+        with mock.patch.object(aurora_mcp, "module_haks", lambda: []), mock.patch.object(palette, "rows", lambda *_: rows):
+            thing = lambda *said: aurora_mcp.another_thing({}, *said)
             for line, parts in (("a chest and a table", ["a chest", "a table"]), ("a table with two candles and a book on it", None), ("a red longsword and a black battleaxe", ["a red longsword", "a black battleaxe"]),
                                 ("a longsword with a green glow and a battleaxe with a red glow", ["a longsword with a green glow", "a battleaxe with a red glow"]), ("a chest, a table and a lantern", ["a chest", "a table", "a lantern"]),
                                 ("two red longswords and three barrels next to the chest", ["two red longswords", "three barrels next to the chest"]), ("a statue of a knight and a chest", None), ("an altar with a skull and a candle", None), ("a gravestone that says 'Bob and a chest'", None), ("a black and a white chest", None),
@@ -1971,8 +1755,8 @@ class Tests(unittest.TestCase):
         for many, one in {"guards": "guard", "thieves": "thief", "benches": "bench", "Oak Chairs": "Oak Chair", "Battleaxes": "Battleaxe", "boxes": "box", "zombies": "zombie", "spies": "spy", "knives": "knife", "dwarves": "dwarf",
                           "staves": "staff", "graves": "grave", "gloves": "glove", "Shelves": "Shelf", "priestesses": "priestess", "watchmen": "watchman", "elves": "elf", "torches": "torch", "crosses": "cross", "boss": "boss",
                           "seamstress": "seamstress", "housewives": "housewife", "caves": "cave", "vases": "vase"}.items():
-            self.assertEqual(workshop.singular(many), one)
-        self.assertEqual((workshop.each_of("Oak Chairs", 4), workshop.each_of("Oak Chairs", 1), workshop.each_of("", 3)), ("Oak Chair", "Oak Chairs", ""))
+            self.assertEqual(naming.singular(many), one)
+        self.assertEqual((naming.each_of("Oak Chairs", 4), naming.each_of("Oak Chairs", 1), naming.each_of("", 3)), ("Oak Chair", "Oak Chairs", ""))
 
     def test_an_object_is_moved_by_its_settings(self):
         chest = gff.Struct(9, Tag=gff.CExoString("CHEST"), LocName=gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): "Chest"}), X=gff.Float(5), Y=gff.Float(5), Z=gff.Float(0.75))
@@ -2516,70 +2300,6 @@ class Tests(unittest.TestCase):
                 reference.script("notice")
             self.assertIsNone(reference.script("../../secret"))
 
-    def materials(self):
-        """The materials without the game: gray noise instead of its pictures"""
-        noise = Image.effect_noise((64, 64), 40).convert("RGB")
-        swatch = mock.Mock(meters=1.0, kind="stone")
-        for each in (paintbox.stuff, paintbox.opened):
-            each.cache_clear()
-            self.addCleanup(each.cache_clear)
-        return (mock.patch.object(paintbox.swatchbook, "opened", lambda name, haks: noise), mock.patch.object(paintbox.swatchbook, "swatches", lambda: mock.MagicMock(
-            __getitem__=lambda _, name: swatch, get=lambda name: swatch)), mock.patch.object(modelbox, "original_blueprint", lambda file: template("UTP ", LocName="x",
-            Appearance=gff.Dword(3), Static=gff.Byte(1), Useable=gff.Byte(0), HasInventory=gff.Byte(0), PortraitId=gff.Word(5), AnimationState=gff.Byte(0), Plot=gff.Byte(0), OnUsed=gff.ResRef(""))),
-            mock.patch.object(modelbox, "taken", lambda hak, haks: {"crate.mdl"}))
-
-    def test_a_sentence_is_understood(self):
-        pictures, swatches, *_ = self.materials()
-        with pictures, swatches:
-            wish = maker.understood("hey I want a box placeable and its gonna be black metal with a X lattice on the texture, and properly made")
-            self.assertEqual((wish.shape, wish.main, wish.patterns, wish.unused), ("box", "black metal", ("lattice", "frame"), ""))
-            for sentence, shape, main, trim in (("an old oak chest bound in brass", "chest", "old oak", "brass"), ("a table of white marble with golden legs", "table", "white marble", "gold"),
-                                                ("a stone wall", "wall", "stone", ""), ("a mossy stone", "boulder", "mossy stone", ""), ("a red chest", "chest", "red wood", ""),
-                                                ("Two thrones, black marble, with gold trim", "throne", "black marble", "gold")):
-                wish = maker.understood(sentence)
-                self.assertEqual((wish.shape, wish.main, wish.trim), (shape, main, trim), sentence)
-            wish = maker.understood("a stone altar with glowing blue runes, 2 m wide, that people can walk through")
-            self.assertEqual((wish.patterns, wish.light, wish.lit, wish.size[0], wish.solid), (("runes",), "glowing blue light", ("runes",), 2.0, None if wish.solid is None else False))
-            for sentence, colors in (("a green and white striped market stall", ("", "green cloth", "white cloth")), ("a banner with blue and gold stripes", ("blue cloth", "gold", "")),
-                                     ("a black and white checkered table", ("black wood", "white wood", "")), ("a red striped market stall", ("", "red cloth", ""))):
-                wish = maker.understood(sentence)  # the colors of the stripes go where the stripes are
-                self.assertEqual((wish.main, wish.trim, wish.other), colors, sentence)
-            self.assertEqual(maker.understood("a rusty cage, 3 m high").size[2], 3.0)
-            self.assertEqual(maker.understood("a barrel with loot").use, "container")
-            self.assertIn("wobbly", maker.understood("a wobbly table").unused)
-            # its fire has a color, and burning coals are no trim
-            self.assertEqual([maker.understood(s).light for s in ("a torch with blue flames", "a campfire with green fire", "an iron brazier with burning coals")],
-                             ["glowing blue light", "glowing green light", ""])
-            self.assertEqual(maker.understood("an iron brazier with burning coals").trim, "")
-            with self.assertRaisesRegex(ValueError, "chest, .*barrel"):
-                maker.understood("a spaceship")
-
-    def test_what_is_written_on_a_thing(self):
-        pictures, swatches, *_ = self.materials()
-        with pictures, swatches:
-            for sentence, says, shape in (('a gravestone that says "Here lies Bob, who fed the dragon"', "Here lies Bob, who fed the dragon", "gravestone"),
-                                          ("a crate that says 'FRAGILE'", "FRAGILE", "crate"), ("a sign reading Beware of the Dog", "Beware of the Dog", "sign"),
-                                          ("a signpost pointing to Millbrook, Old Mine and Harbor", "Millbrook, Old Mine and Harbor", "signpost"),
-                                          ('a banner with the words "Widow\'s Watch" on it', "Widow's Watch", "banner"), ("a chest that people read about", "", "chest")):
-                wish = maker.understood(sentence)
-                self.assertEqual((wish.says, wish.shape), (says, shape), sentence)
-            wish = maker.understood('a blue banner with golden letters "Castle Guard"')
-            self.assertEqual((wish.trim, wish.patterns, wish.says), ("gold", ("text",), "Castle Guard"))
-            wish = maker.understood('an obelisk with glowing red letters "Remember"')
-            self.assertEqual((wish.light, wish.lit), ("glowing red light", ("text",)))
-            stone, dark = paintbox.stuff("stone"), paintbox.stuff("black metal")
-            plain = paintbox.painted(1, 0.5, 200, stone)[0]
-            for more in ({}, {"around": True}, {"trim": paintbox.stuff("gold")}):  # it changes the picture where the letters are, and nowhere at the rim
-                said = paintbox.painted(1, 0.5, 200, stone, ("text",), text="Old Mine", **more)[0]
-                self.assertEqual(said.size, plain.size)
-                self.assertNotEqual(said.tobytes(), plain.tobytes())
-            tall = paintbox.Relief(0.3, 2, 100)
-            tall.text = "Remember"
-            paintbox.lettered(tall, 0.2, False)
-            left, top, right, low = tall.letters.getbbox()
-            self.assertGreater(low - top, 3 * (right - left))  # it runs upwards on what is narrow
-            self.assertIsNotNone(dark)
-
     def test_things_get_names_of_their_own(self):
         self.assertEqual(naming.lines_of("Old Chest: a mossy chest\n- a sign called \"The Goose\"; 2. a table named Long Board\n\na sign that says: Beware"),
                          [("Old Chest", "a mossy chest"), ("The Goose", "a sign"), ("Long Board", "a table"), ("", "a sign that says: Beware")])
@@ -2590,54 +2310,6 @@ class Tests(unittest.TestCase):
         self.assertEqual(named("Black Metal Box", "a box of black metal with runes"), ("metal_box_2", "Black Metal Box 2"))  # another one beside it
         self.assertEqual(named("Black Metal Box", "a box of black metal with runes", True), ("metal_box", "Black Metal Box"))  # its name was given: it changes
         self.assertEqual(named("Crate", "a crate", names=["crate.mdl"]), ("crate2", "Crate"))  # the game has a crate
-
-    def test_sentences_become_things(self):
-        table = "2DA V2.0\n\n Label StrRef ModelName LightColor LightOffsetX LightOffsetY LightOffsetZ SoundAppType Static\n0 Chest 5645 PLC_A01 **** **** **** **** 1 1\n"
-        sounds = "2DA V2.0\n\n Label Opened Closed Destroyed Used Locked ArmorType\n0 chest_large a b c **** d wood\n1 lever a b c d **** wood\n"
-        lights = "2DA V2.0\n\n RED GREEN BLUE LABEL\n" + "".join(f"{n} {r} {g} {b} {name}\n" for n, (r, g, b, name) in enumerate((
-            (0, 0, 0, "Black"), (1, 1, 1, "DimWhite"), (1, 0, 0, "DarkRed"), (0, 0, 1, "DarkBlue"), (2, 0, 0, "Red"), (0, 0, 2, "Blue"), (2, 2, 1, "PaleYellow"))))
-        tables = {"placeables": hakbox.Table(table.encode()), "placeableobjsnds": hakbox.Table(sounds.encode()), "lightcolor": hakbox.Table(lights.encode())}
-        folder = HOME / "things"
-        with contextlib.ExitStack() as patched:
-            for one in (*self.materials(), mock.patch.object(shapebox.finished, "__defaults__", (96, 512))):  # small pictures: quicker
-                patched.enter_context(one)
-            files, made = workshop.built("Loot Box: a box of black metal with an X lattice\na crate that says 'FRAGILE'\na stone altar with glowing blue runes\nan oak chest",
-                                         hak="zz_things", tables=tables.__getitem__, folder=folder)
-            self.assertEqual([(m.code, m.title, m.use) for m in made], [("loot_box", "Loot Box", "static"), ("crate2", "Crate", "static"), ("stone_altar", "Stone Altar", "static"),
-                                                                       ("oak_chest", "Oak Chest", "container")])
-            rows = hakbox.Table(files["placeables.2da"])
-            self.assertEqual([r[rows.column("ModelName")] for r in rows.rows[-4:]], ["loot_box", "crate2", "stone_altar", "oak_chest"])  # all in one table
-            light = dict(zip(rows.columns, rows.rows[-2]))
-            self.assertIn(light["LightColor"], ("3", "5"))  # the runes are blue, and so is their light
-            self.assertLess(0.2, float(light["LightOffsetZ"]))
-            self.assertIsNone(rows.rows[-1][rows.column("LightColor")])
-            self.assertEqual(gff.read(io.BytesIO(files["crate2.utp"]))[0]["Comment"], "a crate that says 'FRAGILE'")
-            self.assertIn(b"newanim open oak_chest", files["oak_chest.mdl"])
-            self.assertTrue((folder / "oak_chest.glb").is_file())
-            self.assertIn("a container", workshop.told_of(made[3]))
-            self.assertNotIn("Repaired", workshop.told_of(made[0]))
-            self.assertEqual(len(mender.mended(glb.read(folder / "loot_box.glb"))[1]), 0)  # nothing to repair
-            with mock.patch.object(workshop, "person", lambda: ()):
-                self.assertGreater(workshop.picture_of(made).width, 900)
-                self.assertEqual(workshop.picture_of(made[:1]).size, (990, 346))
-            with self.assertRaisesRegex(ValueError, "Line 2, 'a spaceship'"):
-                workshop.built("a crate\na spaceship", hak="zz_things", tables=tables.__getitem__, folder=folder)
-            _, made = workshop.built("a shrine", "Shrine", hak="zz_things", tables=tables.__getitem__, folder=folder, parts=[
-                {"what": "stone platform", "size": [2, 2, 0.3]}, {"what": "stone pillar", "size": [0.25, 0.25, 2], "on": 1, "at": [-0.8, -0.8], "repeat": 2, "step": [1.6, 0, 0], "mirror": "y"},
-                {"what": "iron rod", "from": [-0.8, -0.8, 2], "to": [0.8, -0.8, 2], "thick": 0.1}, {"profile": [[0.1, 0], [0.2, 0.3], [0.1, 0.4]], "material": "clay", "on": 1}])
-            self.assertAlmostEqual(made[0].size[2], 2.3, 1)
-            self.assertEqual([many for *_, many in made[0].told], [1, 4, 1, 1])
-        for sentence, many, rest in (("two oak barrels", 2, "oak barrels"), ("make 12 chairs of dark wood", 12, "chairs of dark wood"), ("a three legged stool", 1, None), ("three-legged stool", 1, None), ("2 m wide box", 1, None),
-                                     ("three candles on a table", 1, None), ("a pair of stone statues", 2, "stone statues"), ("a pair of boots", 1, None), ("some hay", 1, None), ("some crates with iron bands", 3, "crates with iron bands"),
-                                     ("two handed greatsword", 1, None), ("a black box", 1, None), ("4 poster bed", 1, None), ("a dozen barrels", 12, "barrels")):
-            self.assertEqual(workshop.how_many(sentence), (many, rest or sentence))
-
-    def test_the_guide_names_every_shape_pattern_and_material(self):
-        text = (Path(aurora_mcp.__file__).parent / "guides" / "things.md").read_text("utf-8").lower()
-        self.assertEqual([name for name in recipes.SHAPES if not re.search(rf"(?<!\w){name}(?!\w)", text)], [])
-        self.assertEqual([name for name, *_ in paintbox.PATTERNS if name != "text" and name not in text], [])
-        named = [words for words, *_ in paintbox.STUFF if not words.search(text)]
-        self.assertLess(len(named), 10, [w.pattern for w in named])  # the rest are other words for the same
 
     def test_it_goes_only_where_it_may(self):
         game, far = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())
@@ -2740,18 +2412,6 @@ class Tests(unittest.TestCase):
         for name in ("background", "forms", "tables", "file_window", "delphi", "jobs", "driver", "pointer"):  # there is no other way
             text = (Path(aurora_mcp.__file__).parent / f"{name}.py").read_text("utf-8")
             self.assertNotRegex(text, r"win32gui\.(PostMessage|SendMessage)\(|user32\.PostMessageW\(wintypes\.HWND\((?!ours\()", name)
-
-    def color_charts(self):
-        """The game's color charts without the game: 16 hues in each row, darker from row to row, and metal that mirrors"""
-        import colorsys
-        page = Image.new("RGBA", (256, 176))
-        for n in range(176):
-            bright = [c * 255 for c in colorsys.hsv_to_rgb(n % 16 / 16, 0.85, 1 - n // 16 / 13)]
-            for x in range(256):
-                page.putpixel((x, n), (*(round(c * (0.4 + 0.6 * x / 255)) for c in bright), 255))
-        colors.seen.cache_clear()
-        self.addCleanup(colors.seen.cache_clear)
-        return mock.patch.object(colors, "page", lambda chart, haks=(): page)
 
     def test_colors_have_names(self):
         with self.color_charts():
@@ -2895,289 +2555,6 @@ class Tests(unittest.TestCase):
             work.of_parts({"Hair": "red"}, [], self.person(look=7, race=12))
         self.assertEqual(work.of_parts({}, ["full plate"], self.person(look=7, race=12)), {})
         self.assertIn("does not show", work.notes[-1])
-
-    def armory(self):
-        """A small game of its own with an axe, a longsword, a tower shield, a staff and arrows, in which the smithy can work"""
-        page = Image.new("RGBA", (256, 256), (0, 0, 0, 255))
-        paints = {"steel": (150, 152, 160, 90), "gold": (205, 160, 50, 200), "wood": (124, 84, 44, 255), "wrap": (96, 60, 36, 255), "red": (190, 20, 24, 200), "dark": (60, 60, 66, 120), "white": (225, 225, 220, 255)}
-        for field, (a, b, c, d) in smithy.FIELDS.items():
-            page.paste(paints.get(field, (128, 128, 128, 255)), (a, b, c, d))
-        for x in range(0, 256, 5):  # scratches
-            page.putpixel((x, x), (20, 20, 20, 255))
-
-        def model(name, *boxes, picture="W_metal_tex"):
-            whole = modeltext.Model(name)
-            whole.nodes.append(modeltext.Node("dummy", name, None))
-            node = modeltext.Node("trimesh", f"g_{name}", name)
-            node.values |= {"position": [0, 0.1, 0], "bitmap": [picture], "render": [1], "selfillumcolor": [0, 0, 0]}
-            spots, laid, faces = [], [], []
-            for field, low, high in boxes:
-                (x0, y0, x1, y1), first = smithy.FIELDS.get(field, (0, 0, 256, 256)), len(spots)
-                spots += [[(low, high)[n >> i & 1][i] for i in range(3)] for n in range(8)]
-                laid += [[((x0 + 4) if n & 4 else (x1 - 4)) / 256, 1 - ((y1 - 4) if n & 2 else (y0 + 4)) / 256, 0] for n in range(8)]
-                for a, b, c, d in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
-                    faces += [[first + a, first + b, first + c, 1, first + a, first + b, first + c, 0], [first + a, first + c, first + d, 1, first + a, first + c, first + d, 0]]
-            node.tables = {"verts": spots, "tverts": laid, "faces": faces}
-            whole.nodes.append(node)
-            return modeltext.write(whole)
-
-        def cloud(name, *drops):
-            whole = modeltext.Model(name)
-            whole.nodes.append(modeltext.Node("dummy", name, None))
-            for n, mass in enumerate(drops):
-                node = modeltext.Node("emitter", f"e{n}", name)
-                node.values |= {"position": [0, 0.4, 0], "colorstart": [0.25, 0.92, 0], "colorend": [0.06, 0.55, 0], "mass": [mass], "sizestart": [0.1], "sizeend": [0.4], "texture": ["fxpa_flare"]}
-                whole.nodes.append(node)
-            return modeltext.write(whole)
-        icon = Image.new("RGBA", (32, 64))
-        ImageDraw.Draw(icon).rectangle((12, 4, 20, 40), fill=(150, 150, 158, 255))
-        ImageDraw.Draw(icon).rectangle((14, 40, 18, 60), fill=(120, 78, 40, 255))
-        ImageDraw.Draw(icon).rectangle((12, 30, 20, 34), fill=(210, 170, 40, 255))
-        head = lambda gold: (("steel", (-0.01, 0, -0.15), (0.01, 0.2, 0.15)), ("gold" if gold else "steel", (-0.02, 0.05, -0.02), (0.02, 0.1, 0.02)))
-        game = {"w_metal_tex.tga": modelbox.tga(page), "waxbt_t_011.mdl": model("WAxBt_t_011", *head(False)), "waxbt_t_012.mdl": model("WAxBt_t_012", *head(True)),
-                "waxbt_t_031.mdl": model("WAxBt_t_031", ("steel", (-0.01, 0, -0.3), (0.01, 0.2, 0.3)), ("red", (-0.02, 0.05, -0.02), (0.02, 0.1, 0.02))),
-                "waxbt_m_011.mdl": model("WAxBt_m_011", ("wood", (-0.01, -0.4, -0.01), (0.01, 0, 0.01))), "waxbt_b_011.mdl": model("WAxBt_b_011", ("steel", (-0.02, -0.5, -0.02), (0.02, -0.4, 0.02))),
-                "ashto_011.mdl": model("AShTo_011", ("", (-0.3, -0.5, 0), (0.3, 0.5, 0.04)), picture="shield_pic"), "shield_pic.tga": modelbox.tga(Image.effect_noise((64, 64), 30).convert("RGBA")),
-                "wmgst_t_011.mdl": model("WMgSt_t_011", ("steel", (-0.02, 0, -0.02), (0.02, 0.2, 0.02))), "wmgst_m_011.mdl": model("WMgSt_m_011", ("white", (-0.02, -1, -0.02), (0.02, 0, 0.02))),
-                "wmgst_b_011.mdl": model("WMgSt_b_011", ("steel", (-0.02, -1.2, -0.02), (0.02, -1, 0.02))),
-                "waxbt_fxacid.mdl": cloud("WAxBt_fxacid", 0, 1.5, 0), "waxbt_fxsonic.mdl": cloud("WAxBt_fxsonic", 0), "waxbt_fxfire.mdl": cloud("WAxBt_fxfire", 0), "wmgst_fxacid.mdl": cloud("WMgSt_fxacid", 0)}
-        for stem, numbers in (("waxbt_t", (11, 12, 31)), ("waxbt_m", (11,)), ("waxbt_b", (11,)), ("wmgst_t", (11,)), ("wmgst_m", (11,)), ("wmgst_b", (11,)), ("ashto", (11,)), ("wamar_t", (11,)), ("wamar_m", (11,)), ("wamar_b", (11,))):
-            game |= {f"i{stem}_{n:03}.tga": modelbox.tga(icon) for n in numbers}
-        for file, base, more in (("nw_waxbt001", 0, {}), ("nw_ashto001", 1, {}), ("nw_wmgst001", 45, {"PropertiesList": gff.List([smithy.glows(3), gff.Struct(0, PropertyName=gff.Word(15), Subtype=gff.Word(1))])}),
-                                 ("nw_wamar001", 3, {}), ("nw_wswls001", 4, {}), ("nw_wdbqs001", 2, {})):
-            game[f"{file}.uti"] = as_gff(struct(**{"BaseItem": gff.Int(base), "TemplateResRef": gff.ResRef(file), "Tag": gff.CExoString(file), "Comment": gff.CExoString(""), "ModelPart1": gff.Byte(11),
-                                                   "LocalizedName": gff.CExoLocString(0xFFFFFFFF, {}), "ModelPart2": gff.Byte(11), "ModelPart3": gff.Byte(11), "PropertiesList": gff.List([]), **more}), b"UTI ")
-        kinds = {0: "battleaxe WAxBt 2 0x1C030 **** 3", 1: "towershield AShTo 0 0x00020 7 ****", 2: "quarterstaff WDbQs 2 0x1C010 **** 4", 3: "arrow WAmAr 2 0x00800 **** 1", 4: "longsword WSwLs 2 0x1C030 **** 3",
-                 5: "largebox It_box 0 0 **** ****", 45: "magicstaff WMgSt 2 0x1C010 **** 4"}
-        texts = {"baseitems": "2DA V2.0\n\n label ItemClass ModelType EquipableSlots WeaponWield WeaponSize Name\n" + "".join(f"{n} {kinds.get(n, '**** **** 0 0 **** ****')} 1\n" for n in range(46)),
-                 "iprp_visualfx": "2DA V2.0\n\n Label Name ModelSuffix\n0 Acid 1 acid\n1 Cold 1 frost\n2 Electrical 1 elect\n3 Fire 1 fire\n4 Sonic 1 sonic\n5 Holy 1 holy\n6 Evil 1 neg\n"}
-        tables = {name: hakbox.Table(text.encode()) for name, text in texts.items()}
-        cached = [each for module in (smithy, wardrobe, modelbox) for each in vars(module).values() if hasattr(each, "cache_clear")]
-        for one in (*self.materials(), self.color_charts(), mock.patch.object(terrain, "game_files", lambda: game), mock.patch.object(tilebook, "game_files", lambda: game),
-                    mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test")), mock.patch.object(modelbox, "taken", lambda hak, haks: set(game)),
-                    mock.patch.object(palette, "text_of", lambda number: "")):
-            one.start()
-            self.addCleanup(one.stop)
-        for each in cached:
-            each.cache_clear()
-            self.addCleanup(each.cache_clear)
-        names = {"nw_waxbt001": "Battleaxe", "nw_ashto001": "Tower Shield", "nw_wmgst001": "Staff of Command", "nw_wamar001": "Arrow", "nw_wswls001": "Longsword", "nw_wdbqs001": "Quarterstaff"}
-        return [{"path": ["Weapons", name], "resref": file, "tab": "Standard"} for file, name in names.items()], tables, game
-
-    def test_weapons_go_by_their_words(self):
-        rows, *_ = self.armory()
-        shade = lambda color: color and colors.called(smithy.full(color))
-        glow = lambda wish: {k: shade(v) for k, v in wish.shining.items()} or (wish.glow if wish.glow is None or isinstance(wish.glow, int) else (wish.glow[0], shade(wish.glow[1])))
-        for sentence, item, looks, light, title in (
-                ("a black battleaxe with gold trim and a purplish red glow", "nw_waxbt001", {"main": "black", "trim": "gold"}, ("glow", "red"), "Black Battleaxe"),
-                ("a glowing red axe", "nw_waxbt001", {"main": "red"}, ("glow", "red"), "Glowing Red Axe"), ("a purplish red glowing axe", "nw_waxbt001", {}, ("glow", "red"), "Purplish Red Glowing Axe"),
-                ("a longsword with an ice blue glow", "nw_wswls001", {}, ("glow", "blue"), "Ice Blue Glowing Longsword"), ("a longsword with a golden glow", "nw_wswls001", {}, ("glow", "yellow"), "Golden Glowing Longsword"),
-                ("a steel longsword that glows green", "nw_wswls001", {"main": "steel"}, ("glow", "light green"), "Steel Longsword"),
-                ("a flaming longsword", "nw_wswls001", {}, ("flames", None), "Flaming Longsword"), ("a holy sword", "nw_wswls001", {}, 5, "Holy Sword"),
-                ("a tower shield in dark red with gold trim", "nw_ashto001", {"main": "dark red", "trim": "gold"}, None, "Dark Red Tower Shield"),
-                ("an axe with a red blade and a black grip", "nw_waxbt001", {"blade": "red", "grip": "black"}, None, "Red Axe"),
-                ("Doomcleaver: a rusty old axe with a ruby", "nw_waxbt001", {"main": "rusty old steel", "gem": "ruby"}, None, "Doomcleaver"),
-                ("a wizard's staff of black oak with a glowing purple crystal", "nw_wmgst001", {"main": "black oak", "gem": "purple"}, {"gem": "purple"}, "Wizard's Staff"),
-                ("a longsword with glowing blue runes", "nw_wswls001", {"runes": "blue"}, {"runes": "blue"}, "Runed Longsword"), ("a longsword with gold trim", "nw_wswls001", {"trim": "gold"}, None, "Gold Trimmed Longsword"),
-                ("a black axe with ancient runes of gold", "nw_waxbt001", {"main": "black", "runes": "gold"}, None, "Black Axe"),
-                ("arrows with red feathers", "nw_wamar001", {"trim": "red"}, None, "Red Trimmed Arrows")):
-            wish = smithy.understood(sentence, rows)
-            self.assertIsNotNone(wish, sentence)
-            self.assertEqual((wish.row["resref"], wish.looks, glow(wish), wish.unused), (item, looks, light, []), sentence)
-            self.assertEqual(wish.title, title)
-        both = smithy.understood("a battleaxe with a green glow and glowing red runes", rows)
-        self.assertEqual((shade(both.glow[1]), shade(both.shining["runes"])), ("light green", "red"))
-        self.assertEqual(smithy.understood("a cursed longsword with a red dragon", rows).unused, ["red dragon"])  # it says what it left out
-        for sentence in ("a sword rack", "a statue of a knight holding a sword", "a sword in a stone", "a chest", "an anvil with an axe", "a longsword on the wall", "a barrel of arrows", ""):
-            self.assertIsNone(smithy.understood(sentence, rows), sentence)
-        self.assertEqual([smithy.code_of(t) for t in ("Battleaxe", "Black Battleaxe", "Doomcleaver")], ["my_battleaxe", "black_battlea", "doomcleaver"])  # "battleaxe" stays the game's
-        self.assertEqual(smithy.asked({"Glow": "green", "Tag": "X", "blade": "black"}), {"Glow": "green", "blade": "black"})
-        self.assertEqual(smithy.in_words({"Glow": "ice blue", "Trim": "gold", "Gem": "none"}), "with an ice blue glow and a gold trim and no gem")
-        self.assertEqual([smithy.asked(wish) for wish in ({"Color": "gold"}, {"Color": "gold", "Glow": "green"}, {"Metal": 3, "Glow": "green"})], [{}, {"Color": "gold", "Glow": "green"}, {"Glow": "green"}])  # a color alone is the toolset's work
-        self.assertEqual(smithy.in_words({"Color": "gold", "Glow": "green"}, "longsword"), "gold longsword with a green glow")
-        wish = smithy.understood(smithy.in_words({"Color": "gold", "Glow": "green"}, "longsword"), rows)
-        self.assertEqual((wish.row["resref"], wish.looks, shade(wish.glow[1])), ("nw_wswls001", {"main": "gold"}, "light green"))
-
-    def test_the_parts_of_a_weapon_get_the_nearest_of_their_metals(self):
-        self.armory()
-        sword, work = {"BaseItem": 4, "ModelPart1": 11, "ModelPart2": 21, "ModelPart3": 31}, jobs.Jobs(self.drv, None, None)
-        metals = {1: (129, 138, 150), 2: (180, 168, 107), 4: (52, 50, 54)}
-        with mock.patch.object(wardrobe, "variants", lambda stem, part, shape, haks: metals if part == "top" else {1: metals[1], 2: metals[2]}), mock.patch.object(work, "haks", lambda: ()):
-            self.assertEqual([wardrobe.weapon_fields(sword, {"Color": color}) for color in ("silver", "gold")], [{f"cbWeapon{part}Color": n for part in wardrobe.PLACE} for n in (1, 2)])
-            self.assertEqual(wardrobe.weapon_fields(sword, {"Top": "black"}), {"cbWeaponTopColor": 4})
-            with self.assertRaisesRegex(ValueError, "no longsword of this shape with a green top"):
-                wardrobe.weapon_fields(sword, {"Top": "green"})
-            fields, said, like = work.colored(sword, {"Color": "gold"})
-            self.assertEqual((fields, said), ({"ModelPart1": 12, "ModelPart2": 22, "ModelPart3": 32}, "top gold, middle gold, bottom gold"))
-            self.assertEqual([like({**sword, **more}) for more in ({}, fields)], [False, True])
-            self.assertEqual(work.colored(sword, {"top": "gold"})[:2], ({"ModelPart3": 32}, "top gold"))
-            self.assertEqual(work.colored(sword, {"cbWeaponTop": 5, "cbWeaponTopColor": 4})[:2], ({"ModelPart3": 54}, "top 54"))
-
-    def test_a_weapon_gets_a_look_and_a_glow_of_its_own(self):
-        rows, tables, game = self.armory()
-        own, sentence = {}, "a black battleaxe with gold trim and a purplish red glow"
-        now = lambda: rows + [{"path": ["Special", title], "resref": code, "tab": "Custom"} for code, (title, _) in smithy.those_of(own).items()]
-
-        def forge(text, name=""):
-            wish, said = smithy.wish_of(name, text, now(), own)
-            self.assertIsNotNone(wish, text)
-            files, blueprints, made = smithy.built([(name, said, wish)], "zz_arms", tables.__getitem__, own)
-            own.update(blueprints)
-            return files, load_gff(own[f"{made[0].code}.uti"])[0], made[0]
-        load_gff = module_check.load_gff
-        with mock.patch.object(smithy, "item_rows", lambda *_: now()):
-            files, item, made = forge(sentence)
-            self.assertEqual((made.code, made.fresh, made.said), ("black_battlea", True, []))
-            self.assertEqual({k: int(item[k]) for k in ("ModelPart1", "ModelPart2", "ModelPart3")}, {"ModelPart1": 15, "ModelPart2": 11, "ModelPart3": 15})  # the wood stays the game's
-            self.assertEqual([(int(p["PropertyName"]), int(p["Subtype"])) for p in item["PropertiesList"]], [(83, 7)])
-            self.assertIn(sentence, str(item["Comment"]))
-            self.assertNotIn("black_battlea.uti", files)  # it goes into the module, where it can be edited
-            top = modeltext.read(files["waxbt_t_015.mdl"])
-            self.assertEqual({str(n.values["bitmap"][0]) for n in smithy.painted_nodes(top)}, {"black_battlea_1"})
-            lit = [n for n in smithy.painted_nodes(top) if max(n.numbers("selfillumcolor")) > 0.2]
-            self.assertEqual((len(lit), len(lit[0].tables["faces"])), (1, 12))  # the blade shines, its golden middle does not
-            self.assertGreater(lit[0].numbers("selfillumcolor")[0], 2 * lit[0].numbers("selfillumcolor")[1])
-            page = tilemix.read_picture(files["black_battlea_1.dds"], "x.dds").convert("RGB")
-            dot = lambda field: page.getpixel(tuple(2 * (a + b) // 2 for a, b in zip(smithy.FIELDS[field][:2], smithy.FIELDS[field][2:])))
-            self.assertLess(max(dot("steel")), 90)
-            self.assertGreater(dot("gold")[0], 1.4 * dot("gold")[2])
-            self.assertIn(b"envmaptexture", files["black_battlea_1.txi"])  # or the game takes what mirrors for holes
-            row = hakbox.Table(files["iprp_visualfx.2da"]).rows[7]
-            self.assertRegex(row[2], r"^g[0-9a-f]{3}$")
-            glow = modeltext.read(files[f"waxbt_fx{row[2]}.mdl"])
-            lights = [n for n in glow.nodes if n.kind == "emitter"]
-            self.assertEqual(len(lights), 2)  # without the drops of acid
-            self.assertGreater(lights[0].numbers("colorend")[0], 3 * lights[0].numbers("colorend")[1])
-            self.assertIn(f"wmgst_fx{row[2]}.mdl", files)  # a glow is there for every kind of weapon
-            self.assertGreater(made.picture.width, 300)
-            self.assertIn("glow in ", smithy.told_of(made))
-            # the same again is the same item, and somebody can be given it
-            self.assertEqual(smithy.made_before(f"A {sentence[2:]}.", own), "black_battlea")
-            need = smithy.needed(f"left hand: {sentence}", now(), own)
-            self.assertEqual((need.slot, need.code), ("left hand: ", "black_battlea"))
-            self.assertIsNone(smithy.needed("Battleaxe", now(), own))  # the game's own
-            self.assertIsNone(smithy.needed("no helmet", now(), own))
-            self.assertEqual(smithy.needed("a green glowing axe", now(), own).wish.glow[0], "glow")
-            # what somebody did to it in the editor stays when its look changes
-            item["PropertiesList"].append(gff.Struct(0, PropertyName=gff.Word(6), Subtype=gff.Word(0), CostValue=gff.Word(3)))
-            item["Cost"] = gff.Dword(500)
-            own["black_battlea.uti"] = as_gff(item, b"UTI ")
-            files, item, made = forge("with a green glow", "Black Battleaxe")
-            self.assertEqual((made.code, made.fresh, int(item["Cost"])), ("black_battlea", False, 500))
-            self.assertEqual([int(p["PropertyName"]) for p in item["PropertiesList"]], [6, 83])
-            self.assertIn(f"{sentence} | with a green glow", str(item["Comment"]))
-            _, item, made = forge("no glow", "black_battlea")  # its file name does, too
-            self.assertEqual(([int(p["PropertyName"]) for p in item["PropertiesList"]], made.title, made.wish.looks), ([6], "Black Battleaxe", {"main": "black", "trim": "gold"}))
-            _, item, made = forge("red instead of black", "Black Battleaxe")
-            self.assertEqual((made.wish.looks, made.code, made.title), ({"main": "red", "trim": "gold"}, "black_battlea", "Red Battleaxe"))  # nobody named it: its name follows its look
-            self.assertIn("Changed 'Red Battleaxe' (was 'Black Battleaxe'), blueprint black_battlea", smithy.told_of(made))
-            self.assertEqual(str(next(iter(item["LocalizedName"].entries.values()))), "Red Battleaxe")
-            _, _, made = forge("without the trim but with a ruby", "Black Battleaxe")  # and its first name still means it
-            self.assertEqual((made.wish.looks, made.code, made.title), ({"main": "red", "gem": "ruby"}, "black_battlea", "Red Battleaxe"))
-            made = forge("a purplish red glowing battleaxe")[2]
-            self.assertEqual((made.title, forge("with an ice blue glow", made.title)[2].title), ("Purplish Red Glowing Battleaxe", "Ice Blue Glowing Battleaxe"))
-            self.assertEqual(forge("green instead", "Ice Blue Glowing Battleaxe")[2].title, "Green Battleaxe")
-            self.assertEqual(forge("no glow", "Ice Blue Glowing Battleaxe")[2].code, made.code)  # any name it had
-            made = forge("Doomcleaver: a green battleaxe")[2]
-            self.assertEqual((made.title, forge("red instead of green", "doomcleaver")[2].title), ("Doomcleaver", "Doomcleaver"))  # somebody named this one
-            mixed = [*rows, {"path": ["Special", "Old Chopper"], "resref": "battleaxe", "tab": "Custom"}]
-            for words in ("a red battleaxe", "a red axe"):
-                self.assertEqual(smithy.understood(words, mixed).row["path"][-1], "Battleaxe")  # a file of that name doesn't count
-            # an axe made by hand keeps its shape, its name and what it can do
-            own["old_axe.uti"] = as_gff(struct(BaseItem=gff.Int(0), LocalizedName=gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage(0, 0): "Widowmaker"}), Comment=gff.CExoString("mine"), Tag=gff.CExoString("WIDOW"),
-                                               ModelPart1=gff.Byte(11), ModelPart2=gff.Byte(11), ModelPart3=gff.Byte(31), PropertiesList=gff.List([gff.Struct(0, PropertyName=gff.Word(6))])), b"UTI ")
-            rows.append({"path": ["Special", "Widowmaker"], "resref": "old_axe", "tab": "Custom"})
-            files, item, made = forge("with a blue glow", "Widowmaker")
-            self.assertEqual((made.code, made.title, str(item["Tag"]), int(item["ModelPart3"]), len(item["PropertiesList"])), ("old_axe", "Widowmaker", "WIDOW", 35, 2))
-            self.assertTrue(str(item["Comment"]).startswith("mine\n"))
-            self.assertIsNone(smithy.wish_of("Nobody", "with a blue glow", now(), own)[0])
-
-    def test_gems_shields_staves_and_arrows(self):
-        rows, tables, game = self.armory()
-        forge = lambda text: (lambda built: (built[0], module_check.load_gff(next(iter(built[1].values())))[0], built[2][0]))(
-            smithy.built([("", text, smithy.understood(text, rows))], "zz_arms", tables.__getitem__, {}))
-        with mock.patch.object(smithy, "item_rows", lambda *_: rows):
-            files, item, _ = forge("a battleaxe with a glowing ruby")  # one shape of the game has a gem
-            self.assertEqual(int(item["ModelPart3"]), 35)
-            self.assertIn("emitter", {n.kind for n in modeltext.read(files["waxbt_t_035.mdl"]).nodes})  # the light sits on the gem
-            lights = [n for n in modeltext.read(game["waxbt_fxacid.mdl"]).nodes if n.kind == "emitter"][:1]
-            smithy.tinted(lights, (160, 16, 255))  # and what shone already gets the new color
-            self.assertEqual((lights[0].values["colorstart"], lights[0].values["colorend"]), ([0.577, 0.058, 0.92], [0.345, 0.035, 0.55]))
-            self.assertEqual(len(item["PropertiesList"]), 0)  # and not around the blade
-            files, item, _ = forge("a wizard's staff of black oak with a glowing purple crystal")  # here one is set onto it
-            top = modeltext.read(files["wmgst_t_015.mdl"])
-            self.assertTrue(any(n.name.endswith("_gem") for n in top.nodes))
-            self.assertEqual(len(item["PropertiesList"]), 0)  # the magic of the game's staff is gone: nobody asked for it
-            self.assertIn("wmgst_m_015.mdl", files)
-            files, item, _ = forge("a wizard's staff with a red glow")  # it shines with its stone, not with its mount
-            stone = next(n for n in modeltext.read(files["wmgst_t_015.mdl"]).nodes if n.name.endswith("_gem"))
-            self.assertGreater(stone.values["selfillumcolor"][0], 5 * stone.values["selfillumcolor"][2])
-            self.assertEqual([smithy.swallows(color, light) for color, light in (((124, 84, 44), (160, 16, 255)), ((160, 162, 170), (160, 16, 255)), ((124, 84, 44), (255, 250, 245)), (None, (255, 0, 0)))], [True, False, False, False])
-            files, item, _ = forge("a dark red tower shield")
-            self.assertEqual((int(item["ModelPart1"]), "iashto_015.tga" in files), (15, True))
-            files, item, made = forge("arrows with red feathers")  # they have no model, only icons
-            self.assertEqual((sorted(n for n in files if "wamar" in n), int(item["ModelPart1"])), (["iwamar_b_015.tga"], 15))
-            files, item, made = forge("a battleaxe with glowing blue runes")
-            top = modeltext.read(files["waxbt_t_015.mdl"])
-            runes = next(n for n in top.nodes if n.name.endswith("_runes"))
-            self.assertEqual((runes.values["bitmap"], runes.values["selfillumcolor"], len(item["PropertiesList"])), (["runed_battlea_r"], [1, 1, 1], 0))
-            self.assertEqual({row[0] > 0 for row in runes.tables["verts"]}, {True, False})  # on both sides
-            self.assertTrue(all(0.01 < abs(row[0]) < 0.0125 and abs(row[2]) < 0.15 for row in runes.tables["verts"]), "they lie on the blade")
-            page = tilemix.read_picture(files["runed_battlea_r.dds"], "x.dds")
-            self.assertEqual(page.getchannel("A").getextrema(), (0, 255))
-            red, _, blue = ImageStat.Stat(page.convert("RGB"), page.getchannel("A").point(lambda v: 255 if v > 200 else 0)).mean
-            self.assertGreater(blue, 1.5 * red)
-            self.assertIn("glowing runes blue", smithy.told_of(made))
-            ring = smithy.rune_spots({(i, k): 0.1 for i in range(-60, 60) for k in range(-50, 50) if abs(i) + abs(k) > 12}, True)
-            self.assertEqual((len(ring), len({round(y, 2) for y, *_ in ring})), (8, 5))  # around the middle of a shield
-            self.assertEqual(smithy.rune_spots({(i, 0): 0.0 for i in range(20)}), [])  # no room
-            row = smithy.rune_spots({(i, k): 0.0 for i in range(200) for k in range(-7, 8)})
-            self.assertTrue(len(row) >= 5 and all(z == 0 for _, z, _ in row))
-            wide = smithy.understood("a huge battleaxe", rows)
-            self.assertEqual((wide.shape, smithy.shaped("waxbt", {"ModelPart3": 11, "ModelPart2": 11, "ModelPart1": 11}, "wide")["ModelPart3"]), ("wide", 31))
-            self.assertEqual(int(forge("a flaming battleaxe")[1]["PropertiesList"][0]["Subtype"]), 3)  # the game's own flames, and no file for them
-            self.assertEqual(forge("a flaming battleaxe")[0], {})
-            with self.assertRaisesRegex(ValueError, "no column 'ModelSuffix'"):
-                smithy.effect(("glow", (255, 0, 0)), hakbox.Table(b"2DA V2.0\n\n Label Name\n0 a 1\n"))
-
-    def test_weapons_are_made_where_they_are_needed(self):
-        rows, tables, _ = self.armory()
-        brought = []
-        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(palette, "rows", lambda *_: rows), mock.patch.object(aurora_mcp, "table_for", lambda hak, name: tables[name]), \
-                mock.patch.object(aurora_mcp, "brought_in", lambda hak, files, blueprints=None: brought.append((sorted(files), sorted(blueprints or ()))) or "Brought in."):
-            phrases, said, pictures = aurora_mcp.armed(["black full plate", "a black battleaxe with a purplish red glow", "left hand: Tower Shield"])
-            self.assertEqual((phrases, len(pictures), len(brought)), (["black full plate", "black_battlea", "left hand: Tower Shield"], 1, 1))
-            self.assertIn("Brought in.", said)
-            self.assertEqual(aurora_mcp.armed(None), ([], [], []))
-            self.assertEqual(aurora_mcp.armed(["Battleaxe"])[0], ["Battleaxe"])
-            later = {}
-            self.assertEqual((aurora_mcp.armed(["a green battleaxe"], later=later)[0], sorted(later), brought.pop()[1]), (["green_battlea"], ["green_battlea"], []))  # its blueprint comes in with others
-            self.assertEqual(smithy.needed("Doom: battleaxe", rows).wish.title, "Doom")  # a name of its own is enough
-            self.assertEqual(len(brought), 1)  # nothing was made for that
-            with self.assertRaisesRegex(aurora_mcp.ToolError, "No weapon or shield is understood in 'with a green glow'"):
-                aurora_mcp.forge([("Nobody", "with a green glow")])
-            text = self.call("make_thing", what="Doomcleaver: a black battleaxe with gold trim\na red longsword")[1]
-            self.assertIn("Made 'Doomcleaver', blueprint doomcleaver, from Battleaxe: black, trim gold.", text)
-            self.assertIn("wears=['doomcleaver']", text)
-            self.assertEqual(brought[-1][1], ["doomcleaver.uti", "red_longsword.uti"])
-            self.assertIn("Made 'Red Longsword'", self.call("make_thing", what="Red Longswords: two red longswords")[1])  # each of them is one
-            text = self.call("make_thing", what="a gold longsword and a black battleaxe", name="Sunblade")[1]
-            self.assertIn("Made 'Sunblade', blueprint sunblade, from Longsword: gold", text)
-            self.assertIn("Made 'Black Battleaxe'", text)
-            for sentence, title in (("three black battleaxes with gold trim", "Black Battleaxe"), ("two oak tower shields with silver runes", "Oak Tower Shield")):
-                self.assertEqual(smithy.wish_of("", sentence, rows)[0].title, title)
-
-    def test_a_changed_weapon_reaches_who_carries_it(self):
-        rows, tables, _ = self.armory()
-        made, renewed = {}, []
-        work = mock.Mock(renew=lambda old, kind: renewed.append(({code: str(fields["LocalizedName"]) for code, fields in old.items()}, kind)) or ["1 placed copy changed, too"])
-        now = lambda *_: rows + [{"path": ["Special", title], "resref": code, "tab": "Custom"} for code, (title, _) in smithy.those_of(made).items()]
-        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(palette, "rows", now), mock.patch.object(aurora_mcp, "table_for", lambda hak, name: tables[name]), mock.patch.object(aurora_mcp, "jobs", lambda: work), \
-                mock.patch.object(aurora_mcp, "own_files", lambda: dict(made)), mock.patch.object(aurora_mcp, "brought_in", lambda hak, files, blueprints=None: made.update(blueprints or {}) or "Brought in."):
-            self.assertNotIn("changed, too", self.call("make_thing", what="Doomcleaver: a black battleaxe with gold trim")[1])
-            self.assertIn("1 placed copy changed, too", self.call("make_thing", what="with a green glow", name="Doomcleaver")[1])
-            aurora_mcp.forge([("Doomcleaver", "red instead of black")])
-        self.assertEqual([(list(old), kind) for old, kind in renewed], [(["doomcleaver"], "item")] * 2)
 
     def test_a_hak_goes_on_top_without_the_toolset(self):
         path = Path(tempfile.mkdtemp()) / "m.mod"
@@ -3329,7 +2706,7 @@ class Tests(unittest.TestCase):
                 LocalizedName=creatures.text("Cloak of Protection"), TemplateResRef=gff.ResRef("nw_maarcl055"), Tag=gff.CExoString("x"), **{f"{layer.replace(' ', '')}Color": gff.Byte(0) for layer in colors.WORN}), b"UTI ")}
         text_of = lambda number: words.get(number, "")
         found = lambda name, haks=(): (game[name.lower()], "test") if name.lower() in game else self.fail_with(name)
-        cached = [each for module in (smithy, wardrobe, modelbox, people, faces, levels, cloaks, creatures) for each in vars(module).values() if hasattr(each, "cache_clear")]
+        cached = [each for module in (gear, wardrobe, modelbox, people, faces, levels, cloaks, creatures) for each in vars(module).values() if hasattr(each, "cache_clear")]
         for one in (self.color_charts(), mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name.lower()], "test") if name.lower() in tables else before(name.lower(), haks)),
                     mock.patch.object(terrain, "game_files", lambda: game), mock.patch.object(tilebook, "game_files", lambda: game), *(mock.patch.object(module, "found_file", found) for module in (creatures, people, wardrobe, cloaks)),
                     *(mock.patch.object(module, "text_of", text_of) for module in (faces, palette)), mock.patch.object(people, "heads_there", lambda body, haks=(): frozenset(range(1, 200)))):
@@ -3737,40 +3114,6 @@ endnode
         lost = []
         self.assertEqual(whereto.taken_out("a cook next to Marta with a hat", areas, names, "inn", None, lost), ("a cook, with a hat", {}))
         self.assertEqual(lost, ["Marta"])
-
-    def test_patch_notes_are_a_whole_chain(self):
-        sys.path.insert(0, str(Path(aurora_mcp.__file__).parent.parent / "patchnotes"))
-        import notes
-        self.assertEqual(notes.chain(), [])
-        code, note = "aurora_mcp/jobs.py", "patchnotes/0012-look-up-the-original-game.md"
-        self.assertEqual(notes.unexplained([code, "docs/USING.md"], "Faster"), [code])
-        self.assertEqual(notes.unexplained([code, note], "Faster"), [])
-        self.assertEqual(notes.unexplained([code], "Faster\n\nPatch-Notes: skip only a comment"), [])
-        self.assertEqual(notes.unexplained(["aurora_mcp/test_harness.py", "README.md", "nwntilemaker/tools/test/a.test.js"], "Tests"), [])
-        self.assertEqual(notes.unexplained(["submodules/baku"], "Newer"), ["submodules/baku"])
-        # code that is committed after the newest note is in no note, however it is published
-        shapes, before = "aurora_mcp/shapebox.py", [("The note", [note, "patchnotes/README.md"]), ("Older", ["aurora_mcp/glb.py"])]
-        self.assertEqual(notes.late(before, note), [])
-        self.assertEqual(notes.late([("Docs", ["docs/USING.md"]), ("A test\n\nPatch-Notes: skip a test", [code]), *before], note), [])
-        self.assertEqual(notes.late([("Finer", [shapes]), ("Faster", [code, shapes]), *before], note), [shapes, code])
-        self.assertEqual(notes.late([("An old note corrected", [shapes, "patchnotes/0002-in-the-background.md"]), *before], note), [shapes])
-
-    def test_a_branch_that_was_replaced_is_compared_with_the_main_one(self):
-        sys.path.insert(0, str(Path(aurora_mcp.__file__).parent.parent / "patchnotes"))
-        import notes
-        here = {"origin/main": "bd342d2"}
-
-        def git(*args):
-            name = args[-1].removesuffix("^{commit}")
-            if name not in here:
-                raise subprocess.CalledProcessError(1, "git")
-            return here[name] + "\n"
-        with mock.patch.object(notes, "git", git), contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(notes.since("7eddcbb"), "bd342d2")  # GitHub names the commit before, which is gone after a push by force
-            here["7eddcbb"] = "7eddcbb"
-            self.assertEqual(notes.since("7eddcbb"), "7eddcbb")
-            here.clear()
-            self.assertEqual([notes.since(base) for base in ("7eddcbb", "0" * 40, "")], [None] * 3)
 
     def test_the_cards_of_the_readme_are_all_there(self):
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "docs"))
@@ -4196,31 +3539,6 @@ endnode
         found = label_boxes(merged(form, {"tfrabasic": frame}), {})
         self.assertEqual({n: found[n] for n in ("eTag", "eHard", "eSecretDoorDC")},
                          {"eTag": {"Tag"}, "eHard": {"Hardness"}, "eSecretDoorDC": {"Secret Door DC"}})
-
-    def test_a_tileset_goes_to_the_game_without_replacing_something_else(self):
-        import tilesets
-        with tempfile.TemporaryDirectory() as folder:
-            game, export = Path(folder) / "game", Path(folder) / "export"
-            export.mkdir()
-
-            def hak(path, name, text):
-                with path.open("wb") as file, erf.Writer(file) as out:
-                    out.add_file_data(f"{name}.set", text)
-            hak(export / "desert.hak", "ztf11", b"one")
-            with mock.patch.object(tilesets, "EXPORT", export), mock.patch.object(content, "destination", lambda name: game):
-                self.assertEqual(tilesets.install("desert"), ("desert", "ztf11", True))
-                self.assertEqual(tilesets.install("Desert.hak"), ("desert", "ztf11", False))
-                hak(export / "desert.hak", "ztf11", b"newer")
-                self.assertEqual(tilesets.install("desert"), ("desert", "ztf11", True))
-                self.assertEqual((game / "desert.hak").read_bytes(), (export / "desert.hak").read_bytes())
-                hak(game / "desert.hak", "other", b"not ours")
-                kept = (game / "desert.hak").read_bytes()
-                with self.assertRaisesRegex(ValueError, "left alone"):
-                    tilesets.install("desert")
-                self.assertEqual((game / "desert.hak").read_bytes(), kept)
-                for name in ("nothing", "../desert"):
-                    with self.assertRaisesRegex(ValueError, "Finished: desert"):
-                        tilesets.install(name)
 
     def test_models_are_written_as_the_game_reads_them(self):
         sys.path.insert(0, str(Path(aurora_mcp.__file__).parent.parent / "nwntilemaker" / "tools" / "blender"))

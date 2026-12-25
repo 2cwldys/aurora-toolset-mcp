@@ -1,4 +1,4 @@
-"""Spells, feats, classes and races of the user's own, from a sentence: what this library brings along. It uses the libraries "people", "sounds" and "things" """
+"""Spells, feats, classes and races of the user's own, from a sentence: what this library brings along. It uses the libraries sounds and people."""
 import functools
 
 from nwn import gff
@@ -7,7 +7,6 @@ import ancestry
 import callings
 import content
 import hakbox
-import recipes
 import rulebench
 import rulebook
 import rules
@@ -37,7 +36,7 @@ def seen(what, name="", hak="my_things"):
     for made, person in zip(one.made, one.people):
         if person and (made.kind == "race" or not pieces):  # who has it looks like this
             pieces += [piece._replace(thing=piece.thing | {"name": made.title}) for piece in bench.seen_people(person, "", hak)[0]]
-    scene = on.together(title, title, pieces, "; ".join(rules.lines_of(what)), number=recipes.next(), magic=True, facts=one.made[0].facts, notes=[made.story for made in one.made])
+    scene = on.together(title, title, pieces, "; ".join(rules.lines_of(what)), number=bench.next_preview(), magic=True, facts=one.made[0].facts, notes=[made.story for made in one.made])
     return scene, title, [made.told.replace("Made ", "Shown: ", 1) for made in one.made]
 
 

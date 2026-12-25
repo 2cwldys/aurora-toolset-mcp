@@ -6,7 +6,7 @@ import re
 import struct
 
 import glb
-from tilemix import rotated, triangles
+from gamemodels import rotated, triangles
 
 MESH = ("trimesh", "danglymesh", "skin", "animmesh", "aabb")
 CONTROLS = {8: "position", 20: "orientation", 36: "scale"}

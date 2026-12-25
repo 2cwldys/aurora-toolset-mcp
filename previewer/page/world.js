@@ -121,7 +121,8 @@ export class World {
   /** Each movement from its beginning; the light of a spell in the middle of it, for it is over soon */
   begin() {
     for (const model of this.models) if (model.about.start) model.play(model.about.start);
-    if (this.about.magic) for (let n = 0; n < 9; n += 1) for (const model of this.models) model.update(0.05);
+    const long = this.about.magic === true ? 0.45 : this.about.magic || 0; // or so many seconds after its beginning
+    for (let n = 0; n < Math.round(long / 0.05); n += 1) for (const model of this.models) model.update(0.05);
   }
 
   /** Each tile once, drawn wherever it lies */

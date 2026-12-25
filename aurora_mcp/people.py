@@ -1,5 +1,5 @@
 """Somebody from one plain sentence: "a red skinned tiefling blackguard in black armor with a purplish red glowing axe". This module only understands who that is and
-finds what to choose for it in the toolset: race, class, head, colors, picture, voice, clothes and weapons. Jobs carries it out, smithy.py forges what has a look of its own."""
+finds what to choose for it in the toolset: race, class, head, colors, picture, voice, clothes and weapons. Jobs carries it out, libraries make what has a look of its own."""
 import functools
 import re
 from typing import NamedTuple
@@ -8,12 +8,13 @@ import colors
 import faces
 import hakbox
 import levels
-import smithy
+import paintbox
+import shelf
 import wardrobe
 from creatures import called, text
 from module_check import load_gff
 from terrain import found_file
-from workshop import each_of, singular
+from naming import each_of, singular
 
 # ---- the words ----------------------------------------------------------------------------------------------
 RACES = {"Half-Elf": r"half[- ]?el(?:f|ves|ven|fin|vish)", "Half-Orc": r"half[- ]?orc(?:s|ish)?", "Human": r"humans?", "Elf": r"el(?:f|ves|ven|vish|fin)", "Dwarf": r"dwar(?:f|fs|ves|ven|vish)", "Gnome": r"gnom(?:e|es|ish)",
@@ -296,7 +297,7 @@ class Reader:
 
     def row_of(self, noun):
         for words in dict.fromkeys((noun, singular(noun))):
-            if row := wardrobe.found(words, self.items) or smithy.plain(words, self.items):
+            if row := wardrobe.found(words, self.items) or wardrobe.plain(words, self.items):
                 return row, words
         return None, ""
 
@@ -321,7 +322,7 @@ class Reader:
                 if not kind and not row or row and not self.kind_of(row):  # a gem or a potion can't be worn
                     continue
                 thing = Thing(plain or (noun if kind in ("clothes", "rags") else singular(noun)), look, "left hand" if hand in ("left", "off", "other") else "", self.kind_of(row) if row else kind)
-                if tail and (color_of(tail) or thing.kind in ("weapon", "shield") and smithy.is_look(tail)):
+                if tail and (color_of(tail) or thing.kind in ("weapon", "shield") and paintbox.is_look(tail)):
                     thing.extras.append(tail)
                 elif tail:
                     self.unused.append(tail)
@@ -945,7 +946,7 @@ class Sentence:
         """The phrase for a weapon or a shield. If its words can't be used, the plain one"""
         for phrase in dict.fromkeys((thing.phrase(), f"{thing.look} {thing.what}".strip(), f"{known(thing.look)[0]} {thing.what}".strip(), thing.what)):
             try:
-                if smithy.needed(phrase, self.read.items, self.files, self.haks) or wardrobe.understood(phrase, self.read.items):
+                if any(maker.worn and maker.worn(phrase, self.read.items, self.files, self.haks) for maker in shelf.MAKERS) or wardrobe.understood(phrase, self.read.items):
                     if phrase != thing.phrase():
                         self.read.unused.append(thing.phrase())
                     return phrase

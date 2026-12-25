@@ -133,8 +133,11 @@ class Plan(Jobs):
         usual = insides.usual(tileset, f"{rooms} {name}") if rooms or mood else ""
         steps = [*([{"do": "rooms", "what": rooms}] if rooms else ()), *([{"do": "mood", "what": mood or usual, "place": usual}] if mood or usual else ())]
         area = self.new_area(name, tileset, width, height)
-        return area, ["Made and saved: " + self.made_as, *chosen, *(self.one_piece(area, piece)[1] if piece else ()), *(self.shape(area, steps)[1:] if steps else ()),
-                      *(line for more in jobs.MORE for line in more(self, area, words))]
+        told = [*(self.one_piece(area, piece)[1] if piece else ()), *(self.shape(area, steps)[1:] if steps else ())]
+        if added := [line for more in jobs.MORE for line in more(self, area, words)]:  # what they built was understood after all
+            told = [line if (lost := line.removeprefix("Not understood: ")) == line else "Not understood: " + "; ".join(left) if (
+                left := [part for part in lost.split("; ") if not any(alike(self.land(area), part) for alike in jobs.ALIKE)]) else "" for line in told]
+        return area, ["Made and saved: " + self.made_as, *chosen, *filter(None, told), *added]
 
     def inside(self, name, where, tileset="", width=0, height=0, plan="", mood=""):
         """The area that lies behind a door: the fitting tileset, its rooms, light and sounds, and the way there and back"""

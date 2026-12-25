@@ -20,6 +20,9 @@ runtime\python.exe aurora_mcp\test_dyelayers.py || exit /b 1
 runtime\python.exe aurora_mcp\test_newmodule.py || exit /b 1
 runtime\python.exe aurora_mcp\test_parcel.py || exit /b 1
 runtime\python.exe aurora_mcp\test_linux.py || exit /b 1
+runtime\python.exe aurora_mcp\test_turns.py || exit /b 1
+runtime\python.exe workflow_harness\test_workflow_harness.py || exit /b 1
+runtime\python.exe workflow_harness\test_patch_notes.py || exit /b 1
 for /d %%L in (aurora_mcp\libraries\*) do for %%T in (%%L\test_*.py) do runtime\python.exe %%T || exit /b 1
 runtime\python.exe local_agent\test_agent.py
 exit /b %errorlevel%

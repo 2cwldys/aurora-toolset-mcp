@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from typing import NamedTuple
 
-import swatchbook
+import gamepictures
 from modelbox import BODY
 from stage import keep
 from terrain import TILE
@@ -180,7 +180,7 @@ def part_of(names):
 
 def picture_of(name):
     """(the kind of the game's picture there, what it shows)"""
-    swatch = swatchbook.swatches().get(name.lower())
+    swatch = gamepictures.swatches().get(name.lower())
     return (swatch.kind, swatch.words.lstrip("~").strip()) if swatch else ("", "")
 
 

@@ -398,6 +398,22 @@ The Aurora toolset is old, and shows an "Access violation" now and then, also wh
 
 You can ask, too: `What was that error?` or `What went wrong today?`
 
+## How much of your computer it uses
+Heavy work stands in line, so your computer stays free for you: at most two big tasks at a time, such as sharpening textures or building a tileset, and three small ones. However many talks and agents
+you have open, they share one line. On Windows each has a limit for the processor, too, and what you do yourself always comes first.
+
+The numbers are in `limits.ini`, beside `setup.cmd`. Change one and save, and whatever starts next follows it:
+
+| In `limits.ini` | At the same time | Of the processor, each |
+|---|---|---|
+| `[big tasks]` textures, tilesets, all tests of the project | 2 | 25 % |
+| `[small tasks]` one file of tests, a quick check | 3 | 5 % |
+| `[local model]` the local agent's model. It mostly works on the graphics card | one for each local agent | 50 % |
+
+- **Is it still too much?** Lower `processor percent`, or set `at once = 1`. The work takes longer then.
+- **Want it faster?** Raise them. `processor percent = 0` means no limit.
+- **Your numbers stay through updates** if you write them into a file of your own beside it, `limits.local.ini`. It looks the same and only needs the lines that you want to change.
+
 ## Your own files
 Put models, sounds and pictures into the `workspace` folder, and name them: `Make a well from well.glb.` The agent may use everything there.
 

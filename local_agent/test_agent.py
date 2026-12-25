@@ -796,6 +796,22 @@ class Trials(unittest.TestCase):
         self.assertIn("1 of 2 right", told := self.trials.table(typist.rows))
         self.assertIn("a cloak | 0 of 1, missing: all, for the time was up", told)
 
+    def test_the_toolset_is_closed_before_a_run_ends(self):
+        """Else it is ended from outside, and the next one asks whether it shall recover the module"""
+        answers, asked = [RuntimeError("a call still runs"), SimpleNamespace(is_error=True, content=[]), SimpleNamespace(is_error=False, content=[SimpleNamespace(type="text", text="Closed.")])], []
+
+        class Server:
+            async def call_tool(self, name, args):
+                asked.append((name, args))
+                if isinstance(answer := answers.pop(0), Exception):
+                    raise answer
+                return answer
+        typist = self.trials.Typist([], self.trials.Own(self.folder, self.data), until=time.time() + 60)
+        typist.server, asleep = Server(), mock.AsyncMock()
+        with mock.patch.object(self.trials.asyncio, "sleep", asleep):
+            self.assertEqual(asyncio.run(typist.next()), "/quit")
+        self.assertEqual((asked, asleep.await_count), ([("close_toolset", {"keep_changes": True})] * 3, 2))
+
 
 class Parity(unittest.TestCase):
     """Local agents can use everything that Claude can. A new tool of the server belongs into local_agent/toolbox.py"""
@@ -828,6 +844,59 @@ class Parity(unittest.TestCase):
         box.take_out(*box.groups)
         self.assertEqual(len(box.open), toolbox.MOST)
 
+    def crowd(self, many, each=6, always=1, long=900):
+        """The server's tools with those of so many libraries: a new one every week"""
+        out, subjects = [*self.tools], "lantern boat garden banner clock puppet bell kite mirror candle carpet ladder barrow fiddle anchor kettle saddle quilt plough whistle".split()
+        for n in range(many):
+            what = subjects[n % len(subjects)] + ("" if n < len(subjects) else str(n))
+            for k in range(each):
+                out.append(SimpleNamespace(name=f"{what}_{k}", description="It makes one. " * (long // 14), inputSchema={"type": "object", "properties": {"what": {"type": "string"}}}, meta={"aurora": {"rule": f"{what}: " + "hang it up high. " * 12,
+                    "library": f"{what}s", "what": f"{what}s of every kind, " + "with all that belongs to them and more, " * 5, "words": rf"\b{what}s?\b", "guides": [], "always": k < always,
+                    "parts": [[f"a {what}", rf"\b{what}s?\b", f"{what}_0, one sentence"]], "alive": [f"a {what} that moves", f"{what}_0"]}}))
+        return toolbox.Toolbox(out)
+
+    def test_twenty_libraries_bury_nobody(self):
+        for many, each, long in ((15, 6, 900), (20, 6, 900), (20, 30, 2500), (40, 3, 300)):
+            box = self.crowd(many, each, long=long)
+            told = f"{many} libraries: {len(box.shown)} tools, {box.tokens()} tokens"
+            self.assertLess(len(box.shown), 32, told)
+            self.assertLess(box.tokens(), 7600, told)
+            said = box.asks()["function"]["description"]
+            self.assertLessEqual(sum(map(len, box.rules)), toolbox.RULES)
+            self.assertTrue(all(f"\n{name}: " in said for name in box.groups), told)
+            for name in ("lantern_0", "banner_2", f"mirror_{each - 1}"):  # each is still there: by its words, and by its name, in however large a group
+                box.close()
+                self.assertEqual(box.heard(f"hang up a {name.split('_')[0]}"), [f"{name.split('_')[0]}s"])
+                self.assertLess(box.tokens(), 12100, told)
+                box.called(name, {})
+                self.assertIn(name, box.offered)
+            box.close()
+            box.take_out(*box.groups[-2:])
+            self.assertLess(box.tokens(), 16500, told)
+
+    def test_words_that_several_libraries_catch(self):
+        box = self.crowd(20)
+        box.all["boats"] = box.all["boats"]._replace(words=r"\b(?:boats?|harbou?rs?|candles?)\b")
+        box.all["kites"] = box.all["kites"]._replace(words=r"\w+")  # one that is written too greedily
+        box.all["bells"] = box.all["bells"]._replace(words=r"\bquests?\b|")
+        for words, groups in (("a harbor with two boats and a candle in each window", ["candles", "boats"]), ("a quest about a lost ring", ["windows", "bells"]), ("a hall with a king on his throne and four guards", ["kites"])):
+            box.close()
+            self.assertEqual(box.heard(words), groups, words)
+        parts = [("a boat", re.compile("boats?"), {"boat_0"}, "boat_0"), ("a rowing boat", re.compile("rowing boats?"), {"row"}, "row"), *((f"part {n}", re.compile(f"thing{n}"), {f"t{n}"}, f"t{n}") for n in range(9))]
+        self.assertEqual(toolbox.undone(parts, "a rowing boat", set()), [("a rowing boat", "row")])  # the closer one, and only one of them
+        self.assertEqual(toolbox.undone(parts, "a rowing boat", {"boat_0"}), [])
+        self.assertEqual(len(toolbox.undone(parts, " ".join(f"thing{n}" for n in range(9)), set())), toolbox.PARTS)
+
+    def test_a_few_ideas_for_a_place_and_not_always_the_same(self):
+        box = self.crowd(20)
+        self.assertGreaterEqual(len(box.alive), 20)
+        wishes = [f"a haunted {what}" for what in "cottage mill tower chapel inn barn cellar bridge".split()]
+        picks = [[what for what, *_ in box.livelier(wish)] for wish in wishes]
+        self.assertEqual({len(one) for one in picks}, {toolbox.ALIVE})
+        self.assertGreater(len({what for one in picks for what in one}), 6)
+        self.assertEqual(picks[0], [what for what, *_ in box.livelier(wishes[0])])
+        self.assertEqual(box.livelier("a cave with a lantern")[0][0], "a lantern that moves")
+
     def test_the_rules_name_only_tools_that_are_there(self):
         told, front = agent.rules(self.box().rules), {*toolbox.ALWAYS, *(one.name for one in self.tools if toolbox.sheet_of(one).get("always"))}
         self.assertIn("\n- Sounds in an area: make_sound", told)
@@ -841,11 +910,11 @@ class Parity(unittest.TestCase):
     def test_words_open_the_right_groups(self):
         for words, group in (("a village in a forest with a well and three houses", None), ("a black metal box with an X lattice on the texture", None), ("make the area larger by 4 tiles", None),
                              ("a guard who always says hello and never leaves his post", None), ("put a picture on the wall and close the door", None), ("a knight on open ground with a pack of wolves", None),
-                             ("a merchant who sells swords", "windows"), ("a quest about a lost ring", "windows"), ("sharpen the faces of the monsters", "models"), ("the house needs better textures", "models"),
+                             ("a merchant who sells swords", "windows"), ("a quest about a lost ring", "windows"), ("sharpen the faces of the monsters", "textures"), ("the house needs better textures", "models textures"),
                              ("a custom monster with a human head", "models"), ("change the script of the door", "scripts"), ("which function makes a creature sit?", "scripts"), ("what constants are there for object types", "scripts"), ("is everything saved?", "checks"), ("use the CEP", "haks"),
                              ("my own race, half dragon", "rules"), ("a spell that throws a ball of ice", "rules"), ("make me a new prestige class", "rules"), ("a tavern built into the cliff", "tilesets"), ("bigger shoulder plates for the knight", "looks"), ("pack it for my players", "players"),
                              ("take a screenshot of the village", "keep"), ("don't open the browser any more", "keep"), ("run my module on a server", "nwnx")):
-            self.assertEqual(self.box().heard(words), [group] if group else [], words)
+            self.assertEqual(self.box().heard(words), group.split() if group else [], words)
 
     def test_answers_open_groups_too(self):
         box = self.box()

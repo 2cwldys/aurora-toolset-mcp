@@ -242,6 +242,12 @@ class Races(Lives):
         ancestry.born(one, 30)
         self.assertEqual((int(one["Race"]), [int(f["Feat"]) for f in one["FeatList"]]), (30, [0, 4]))
 
+    def test_people_without_the_games_tables(self):
+        """On a computer without the game, such as GitHub's, a sentence about somebody stays as it is"""
+        line = "a dwarf smith who knows the woods"
+        with mock.patch.object(ancestry.Rules, "rows", side_effect=ValueError("There is no racialtypes.2da in the module's haks or the game.")):
+            self.assertEqual((ancestry.meant_in(line), spellbook.known_in(line)), ((line, None), (line, [])))
+
     def test_every_number_can_be_said(self):
         made = self.one("Rock Kin: a race like dwarves, small, 20% smaller, +4 hide and spot, +2 fortitude, -2 will, +2 saves against poison, 50% immune to fire, damage reduction 5/+1, +2 natural armor, +20% speed, twice a day a cone of acid, 2d6 acid damage, age 60, "
                         "32 points to buy abilities, a feat every 2 levels")

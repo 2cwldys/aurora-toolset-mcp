@@ -1,3 +1,4 @@
+<!-- wiki: 🧱 | New and changed tilesets | From nothing, based on an existing one, or changed | The world | tileset.jpg -->
 # New and changed tilesets
 First see whether an existing one does it: `list_tilesets`, `describe_tileset` with pictures (guide `terrain`). If not, there are these ways:
 

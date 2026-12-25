@@ -11,15 +11,16 @@ from nwn.gff import CExoLocString
 from nwn.types import Gender, GenderedLanguage, Language
 
 import colors as chart
+import gamemodels
 import dyelayers
 import gamesounds
 import glb
 import hakbox
 import mender
-import tilemix
 from terrain import found_file
 from tilebook import base as game
-from tilemix import dds, meshes, read_picture
+from gamemodels import meshes
+from gamepictures import dds, read_picture
 
 MOST = 20000  # triangles
 EASY = 5000  # what a model with more than that is made of after the repair
@@ -52,9 +53,9 @@ def read(path):
 @functools.lru_cache(maxsize=512)
 def repeats(name):
     """How many m it is until a picture of the game repeats, as its own tileset lays it. None if it doesn't repeat, such as a door, or no tile has it"""
-    import swatchbook
-    if swatch := swatchbook.swatches().get(name.lower()):
-        return swatch.meters if swatch.again and swatch.kind not in swatchbook.SINGLE else None
+    import gamepictures
+    if swatch := gamepictures.swatches().get(name.lower()):
+        return swatch.meters if swatch.again and swatch.kind not in gamepictures.SINGLE else None
     found = []
     for model in sorted(n for n in game() if n.startswith(name[:5]) and n.endswith(".mdl")):
         data = game()[model]
@@ -62,7 +63,7 @@ def repeats(name):
             found += [m for m in meshes(data) if m[0] == name]
             if len(found) > 400:
                 break
-    return tilemix.measured(found).get(name, {}).get("scale")
+    return gamemodels.measured(found).get(name, {}).get("scale")
 
 
 def pieces_of(path, repair=True, skip=None, **how):
@@ -87,7 +88,7 @@ def mended(parts, repair=True, **how):
 
 def repaired(path, folder, most=None, below=False):
     """A repaired copy of a .glb -> (its path, or None if nothing was wrong, what to say, a picture of before and after)"""
-    import things
+    import moving
     file = glb.File(path)
     every, helps = read(file), ("place_", "base_", "bone_", "body_")
     if any(p.name.lower().startswith("place_") for p in every):  # a building for a difficult place
@@ -100,7 +101,7 @@ def repaired(path, folder, most=None, below=False):
     many = sum(len(p.faces) for p in own)
     if many > HUGE:
         raise ValueError(f"The model has {many} triangles, and {HUGE} is the most here. Use Blender's Decimate first.")
-    out, done, left = mender.mended(own, most=most or (EASY if many > MOST else None), below=below, moving=things.movers(path, {}), scales=repeats)
+    out, done, left = mender.mended(own, most=most or (EASY if many > MOST else None), below=below, moving=moving.movers(path, {}), scales=repeats)
     page = mender.compared(own, out)
     said = [f"{many} triangles in {len({p.name for p in own})} objects.", *(["Repaired:", *(f"- {line}" for line in done)] if done else ["Nothing had to be repaired."]),
             *(["Left for you:", *(f"- {line}" for line in left)] if left else [])]
@@ -324,12 +325,12 @@ def walk_map(name, areas, low, high):
 
 
 def placeable(code, title, path, height=None, solid=True, use="static", haks=(), table=None, cells=None, wanted=None, sounds=None, tables=None, repair=True, comment=""):
-    """wanted: movements by numbers (see things.py), more of them may be in the file. sounds: a kind of the game, or {"open": file...}. comment: for the blueprint
+    """wanted: movements by numbers (see moving.py), more of them may be in the file. sounds: a kind of the game, or {"open": file...}. comment: for the blueprint
     -> ({file: bytes}, [what to say], [parts], a picture of its movements or None)"""
     import moves
-    import things
+    import moving
     code = short(code)
-    every, told = pieces_of(path, repair, moving=things.movers(path, wanted))
+    every, told = pieces_of(path, repair, moving=moving.movers(path, wanted))
     parts, said = sized(every, told, height)
     parts = together(parts)
     low, high = glb.box(parts)
@@ -348,8 +349,8 @@ def placeable(code, title, path, height=None, solid=True, use="static", haks=(),
     if moved or use != "static":  # what can be hit or used gets states
         by_material = {id(p.material): bitmap for p, bitmap in zip(parts, names)}
         pieces = [p.moved(lambda q: tuple(v * scale + d for v, d in zip(q, shift))) for p in every]
-        bones, grouped, made, by_bone, told = things.moving(code, pieces, path, wanted, scale, shift, high[2], True)
-        nodes, films = things.written(code, bones, grouped, made, by_bone, lambda m: by_material[id(m)])
+        bones, grouped, made, by_bone, told = moving.moving(code, pieces, path, wanted, scale, shift, high[2], True)
+        nodes, films = moving.written(code, bones, grouped, made, by_bone, lambda m: by_material[id(m)])
         said += told
         if moved:
             film = moves.film(pieces, bones, {k: made[k][0] for k in ("default", "close2open", "off2on", "on") if k in made and (made[k][0].long > 0.1 or len(made) < 5)}
@@ -362,7 +363,7 @@ def placeable(code, title, path, height=None, solid=True, use="static", haks=(),
         ("ground", (0, 0, 0)))]
     files[f"{code}.mdl"] = model(code, nodes, moves=films)
     if films:
-        things.checked(files[f"{code}.mdl"].decode("ascii"), code)
+        moving.checked(files[f"{code}.mdl"].decode("ascii"), code)
     standing = [p for bone, some in grouped.items() for p in some if not any(k.get(bone) and len(k[bone]) > 1 for s in ("default", "on") if s in made
                                                                              for k in (made[s][0].turns, made[s][0].places))] if moved else parts
     areas = feet(standing) if solid else []  # what turns all the time, such as the sails of a mill, is in nobody's way
@@ -389,7 +390,7 @@ def placeable(code, title, path, height=None, solid=True, use="static", haks=(),
         if opens or switches:
             how["AnimationState"] = 2 if opens else 5
         if use == "usable" and (opens or switches):
-            how["OnUsed"] = things.SCRIPTS["open" if opens else "on"]
+            how["OnUsed"] = moving.SCRIPTS["open" if opens else "on"]
             said.append(f"A click {'opens it, the next closes it' if opens else 'switches it on, the next off'} (OnUsed: {how['OnUsed']}, a script of the game).")
         elif use == "container" and opens:
             said.append("The game opens and closes it by itself when somebody looks inside.")

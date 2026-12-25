@@ -140,8 +140,8 @@ def in_its_sheet(library):
             out.append(f"the text of {name} is too long: {len(first)} characters are read again in every talk, and {SHORT} are the most. What comes after an empty line is only read when an agent asks for it")
         if lost := sorted({*re.findall(r"\{(\w+)", one.doing), *one.less} - takes):
             out.append(f"{name} has no argument {', '.join(lost)}, which its doing or less names")
-        if bool(one.sees) != bool(one.means):
-            out.append(f"{name} needs both sees and means for the preview, or none")
+        if one.means and not one.sees:
+            out.append(f"{name} says with means what preview shall show, and has no sees that does it")
         if one.asks and one.asks[0] not in library.online:
             out.append(f"{name} asks for {one.asks[0]!r}, which isn't in online")
     return out

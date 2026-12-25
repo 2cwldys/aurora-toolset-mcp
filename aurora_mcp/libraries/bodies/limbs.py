@@ -12,7 +12,8 @@ import stage
 from mender import cross, dot, less
 from moves import at as at_time
 from moves import back, between, product
-from tilemix import dds, read_picture, rotated
+from gamemodels import rotated
+from gamepictures import dds, read_picture
 
 DYE = {name: n for n, name in enumerate(modelbox.DYES)}
 add = lambda a, b, much=1.0: tuple(p + q * much for p, q in zip(a, b))

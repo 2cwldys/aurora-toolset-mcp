@@ -1,0 +1,130 @@
+"""Tests of the library things: sentences that become placeables"""
+import contextlib
+import io
+import re
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from nwn import gff
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import test_harness as base  # noqa: E402  (first: it keeps the tests away from the user's own files)
+
+import glb  # noqa: E402
+import hakbox  # noqa: E402
+import maker  # noqa: E402
+import mender  # noqa: E402
+import naming  # noqa: E402
+import paintbox  # noqa: E402
+import recipes  # noqa: E402
+import shapebox  # noqa: E402
+import workshop  # noqa: E402
+from test_harness import HOME  # noqa: E402
+
+
+class Things(base.WithToolset):
+    def test_a_sentence_is_understood(self):
+        pictures, swatches, *_ = self.materials()
+        with pictures, swatches:
+            wish = maker.understood("hey I want a box placeable and its gonna be black metal with a X lattice on the texture, and properly made")
+            self.assertEqual((wish.shape, wish.main, wish.patterns, wish.unused), ("box", "black metal", ("lattice", "frame"), ""))
+            for sentence, shape, main, trim in (("an old oak chest bound in brass", "chest", "old oak", "brass"), ("a table of white marble with golden legs", "table", "white marble", "gold"),
+                                                ("a stone wall", "wall", "stone", ""), ("a mossy stone", "boulder", "mossy stone", ""), ("a red chest", "chest", "red wood", ""),
+                                                ("Two thrones, black marble, with gold trim", "throne", "black marble", "gold")):
+                wish = maker.understood(sentence)
+                self.assertEqual((wish.shape, wish.main, wish.trim), (shape, main, trim), sentence)
+            wish = maker.understood("a stone altar with glowing blue runes, 2 m wide, that people can walk through")
+            self.assertEqual((wish.patterns, wish.light, wish.lit, wish.size[0], wish.solid), (("runes",), "glowing blue light", ("runes",), 2.0, None if wish.solid is None else False))
+            for sentence, colors in (("a green and white striped market stall", ("", "green cloth", "white cloth")), ("a banner with blue and gold stripes", ("blue cloth", "gold", "")),
+                                     ("a black and white checkered table", ("black wood", "white wood", "")), ("a red striped market stall", ("", "red cloth", ""))):
+                wish = maker.understood(sentence)  # the colors of the stripes go where the stripes are
+                self.assertEqual((wish.main, wish.trim, wish.other), colors, sentence)
+            self.assertEqual(maker.understood("a rusty cage, 3 m high").size[2], 3.0)
+            self.assertEqual(maker.understood("a barrel with loot").use, "container")
+            self.assertIn("wobbly", maker.understood("a wobbly table").unused)
+            # its fire has a color, and burning coals are no trim
+            self.assertEqual([maker.understood(s).light for s in ("a torch with blue flames", "a campfire with green fire", "an iron brazier with burning coals")],
+                             ["glowing blue light", "glowing green light", ""])
+            self.assertEqual(maker.understood("an iron brazier with burning coals").trim, "")
+            with self.assertRaisesRegex(ValueError, "chest, .*barrel"):
+                maker.understood("a spaceship")
+
+    def test_what_is_written_on_a_thing(self):
+        pictures, swatches, *_ = self.materials()
+        with pictures, swatches:
+            for sentence, says, shape in (('a gravestone that says "Here lies Bob, who fed the dragon"', "Here lies Bob, who fed the dragon", "gravestone"),
+                                          ("a crate that says 'FRAGILE'", "FRAGILE", "crate"), ("a sign reading Beware of the Dog", "Beware of the Dog", "sign"),
+                                          ("a signpost pointing to Millbrook, Old Mine and Harbor", "Millbrook, Old Mine and Harbor", "signpost"),
+                                          ('a banner with the words "Widow\'s Watch" on it', "Widow's Watch", "banner"), ("a chest that people read about", "", "chest")):
+                wish = maker.understood(sentence)
+                self.assertEqual((wish.says, wish.shape), (says, shape), sentence)
+            wish = maker.understood('a blue banner with golden letters "Castle Guard"')
+            self.assertEqual((wish.trim, wish.patterns, wish.says), ("gold", ("text",), "Castle Guard"))
+            wish = maker.understood('an obelisk with glowing red letters "Remember"')
+            self.assertEqual((wish.light, wish.lit), ("glowing red light", ("text",)))
+            stone, dark = paintbox.stuff("stone"), paintbox.stuff("black metal")
+            plain = paintbox.painted(1, 0.5, 200, stone)[0]
+            for more in ({}, {"around": True}, {"trim": paintbox.stuff("gold")}):  # it changes the picture where the letters are, and nowhere at the rim
+                said = paintbox.painted(1, 0.5, 200, stone, ("text",), text="Old Mine", **more)[0]
+                self.assertEqual(said.size, plain.size)
+                self.assertNotEqual(said.tobytes(), plain.tobytes())
+            tall = paintbox.Relief(0.3, 2, 100)
+            tall.text = "Remember"
+            paintbox.lettered(tall, 0.2, False)
+            left, top, right, low = tall.letters.getbbox()
+            self.assertGreater(low - top, 3 * (right - left))  # it runs upwards on what is narrow
+            self.assertIsNotNone(dark)
+
+    def test_sentences_become_things(self):
+        table = "2DA V2.0\n\n Label StrRef ModelName LightColor LightOffsetX LightOffsetY LightOffsetZ SoundAppType Static\n0 Chest 5645 PLC_A01 **** **** **** **** 1 1\n"
+        sounds = "2DA V2.0\n\n Label Opened Closed Destroyed Used Locked ArmorType\n0 chest_large a b c **** d wood\n1 lever a b c d **** wood\n"
+        lights = "2DA V2.0\n\n RED GREEN BLUE LABEL\n" + "".join(f"{n} {r} {g} {b} {name}\n" for n, (r, g, b, name) in enumerate((
+            (0, 0, 0, "Black"), (1, 1, 1, "DimWhite"), (1, 0, 0, "DarkRed"), (0, 0, 1, "DarkBlue"), (2, 0, 0, "Red"), (0, 0, 2, "Blue"), (2, 2, 1, "PaleYellow"))))
+        tables = {"placeables": hakbox.Table(table.encode()), "placeableobjsnds": hakbox.Table(sounds.encode()), "lightcolor": hakbox.Table(lights.encode())}
+        folder = HOME / "things"
+        with contextlib.ExitStack() as patched:
+            for one in (*self.materials(), mock.patch.object(shapebox.finished, "__defaults__", (96, 512))):  # small pictures: quicker
+                patched.enter_context(one)
+            files, made = workshop.built("Loot Box: a box of black metal with an X lattice\na crate that says 'FRAGILE'\na stone altar with glowing blue runes\nan oak chest",
+                                         hak="zz_things", tables=tables.__getitem__, folder=folder)
+            self.assertEqual([(m.code, m.title, m.use) for m in made], [("loot_box", "Loot Box", "static"), ("crate2", "Crate", "static"), ("stone_altar", "Stone Altar", "static"),
+                                                                       ("oak_chest", "Oak Chest", "container")])
+            rows = hakbox.Table(files["placeables.2da"])
+            self.assertEqual([r[rows.column("ModelName")] for r in rows.rows[-4:]], ["loot_box", "crate2", "stone_altar", "oak_chest"])  # all in one table
+            light = dict(zip(rows.columns, rows.rows[-2]))
+            self.assertIn(light["LightColor"], ("3", "5"))  # the runes are blue, and so is their light
+            self.assertLess(0.2, float(light["LightOffsetZ"]))
+            self.assertIsNone(rows.rows[-1][rows.column("LightColor")])
+            self.assertEqual(gff.read(io.BytesIO(files["crate2.utp"]))[0]["Comment"], "a crate that says 'FRAGILE'")
+            self.assertIn(b"newanim open oak_chest", files["oak_chest.mdl"])
+            self.assertTrue((folder / "oak_chest.glb").is_file())
+            self.assertIn("a container", workshop.told_of(made[3]))
+            self.assertNotIn("Repaired", workshop.told_of(made[0]))
+            self.assertEqual(len(mender.mended(glb.read(folder / "loot_box.glb"))[1]), 0)  # nothing to repair
+            with mock.patch.object(workshop, "person", lambda: ()):
+                self.assertGreater(workshop.picture_of(made).width, 900)
+                self.assertEqual(workshop.picture_of(made[:1]).size, (990, 346))
+            with self.assertRaisesRegex(ValueError, "Line 2, 'a spaceship'"):
+                workshop.built("a crate\na spaceship", hak="zz_things", tables=tables.__getitem__, folder=folder)
+            _, made = workshop.built("a shrine", "Shrine", hak="zz_things", tables=tables.__getitem__, folder=folder, parts=[
+                {"what": "stone platform", "size": [2, 2, 0.3]}, {"what": "stone pillar", "size": [0.25, 0.25, 2], "on": 1, "at": [-0.8, -0.8], "repeat": 2, "step": [1.6, 0, 0], "mirror": "y"},
+                {"what": "iron rod", "from": [-0.8, -0.8, 2], "to": [0.8, -0.8, 2], "thick": 0.1}, {"profile": [[0.1, 0], [0.2, 0.3], [0.1, 0.4]], "material": "clay", "on": 1}])
+            self.assertAlmostEqual(made[0].size[2], 2.3, 1)
+            self.assertEqual([many for *_, many in made[0].told], [1, 4, 1, 1])
+        for sentence, many, rest in (("two oak barrels", 2, "oak barrels"), ("make 12 chairs of dark wood", 12, "chairs of dark wood"), ("a three legged stool", 1, None), ("three-legged stool", 1, None), ("2 m wide box", 1, None),
+                                     ("three candles on a table", 1, None), ("a pair of stone statues", 2, "stone statues"), ("a pair of boots", 1, None), ("some hay", 1, None), ("some crates with iron bands", 3, "crates with iron bands"),
+                                     ("two handed greatsword", 1, None), ("a black box", 1, None), ("4 poster bed", 1, None), ("a dozen barrels", 12, "barrels")):
+            self.assertEqual(naming.how_many(sentence, maker.spread), (many, rest or sentence))
+
+    def test_the_guide_names_every_shape_pattern_and_material(self):
+        text = (Path(maker.__file__).parent / "guides/things.md").read_text("utf-8").lower()
+        self.assertEqual([name for name in recipes.SHAPES if not re.search(rf"(?<!\w){name}(?!\w)", text)], [])
+        self.assertEqual([name for name, *_ in paintbox.PATTERNS if name != "text" and name not in text], [])
+        named = [words for words, *_ in paintbox.STUFF if not words.search(text)]
+        self.assertLess(len(named), 10, [w.pattern for w in named])  # the rest are other words for the same
+
+
+if __name__ == "__main__":
+    unittest.main()

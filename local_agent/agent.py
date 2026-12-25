@@ -34,7 +34,7 @@ from calls import FORM, MARK, REFUSED, REMINDER, read
 from engine import Problem
 from talks import Talks
 from terminal import BOLD, DIM, GOLD, PLAIN, Terminal
-from toolbox import CHARS, Toolbox
+from toolbox import CHARS, Toolbox, undone
 
 ROOT = Path(__file__).resolve().parent.parent
 CHOICE = ROOT / "aurora_mcp" / "agent_data" / "local_agent.json"
@@ -50,7 +50,7 @@ SLOW = 4               # seconds for one answer: a model slower than this waits 
 TRIES = 6              # for one step the model writes so that nobody can read it, each time a little more freely
 # These do a whole job and say what became of it. A picture of the toolset after that tells nothing new, and costs a second or two
 WHOLE_JOBS = {"open_module", "new_area", "furnish", "place", "set_properties", "link_areas", "shape_terrain", "edit_blueprint", "write_conversation", "make_script", "make_thing", "make_person",
-              "make_it", "save_module", "build_into", "use_tileset", "change_tileset", "make_tileset", "change_armor", "make_placeable", "make_item", "make_armor", "make_monster",
+              "make_it", "save_module", "change_armor", "make_placeable", "make_item", "make_armor", "make_monster",
               "change_script", "write_script", "add_haks", "make_hak", "change_2da", "merge_2da", "make_release", "update_original"}
 YES = re.compile(r"\b(yes|yep|yeah|yup|sure|ok|okay|perfect|great|good|nice|exactly|go ahead|go for it|(?:do|make|build|take|keep|use) (?:it|this|that|them)|(?:like|love) (?:it|this|that|them))\b", re.I)
 BUT = re.compile(r"\b(no|not|nope|don'?t|instead|but|except|rather|change|different|wait|stop|less|more|without|first|\w+er)\b|\?", re.I)  # with one of these it is no plain yes
@@ -306,7 +306,7 @@ WORDS = {"more_tools": "Takes out more tools: {group}", "furnish": "Furnishes {a
          "edit_blueprint": "Edits the {kind} {name}", "write_conversation": "Writes the conversation {name}", "make_script": "Writes and compiles {name}",
          "write_script": "Writes the script {name}", "compile_script": "Compiles {name}",
          "read_script": "Reads the script {name}", "change_script": "Changes the script {name}", "save_module": "Saves the module",
-         "update_original": "Your own module: {module}", "use_tileset": "Puts the tileset {name} into the module", "add_haks": "Adds {haks}",
+         "update_original": "Your own module: {module}", "add_haks": "Adds {haks}",
          "set_parameters": "Sets the script's parameters: {values}", "close_toolset": "Closes the toolset"}
 
 
@@ -324,7 +324,7 @@ def in_words(name, args, doing=None):
 class Job:
     """What one request is about, and what really happened. Small models take a step they planned for one that was done"""
     def __init__(self, wish, parts=(), alive=(), whole=()):
-        self.parts, self.alive, self.whole = (*PARTS, *parts), (*ALIVE, *alive), {*WHOLE_JOBS, *whole}  # parts, alive, whole: with those that the libraries add
+        self.parts, self.alive, self.whole = parts, (*ALIVE, *alive), {*WHOLE_JOBS, *whole}  # parts, alive, whole: with those that the libraries add
         self.wishes, self.ran, self.did, self.put_off, self.failed, self.area, self.areas, self.checked = [wish], [], set(), [], {}, "", set(), False
         self.in_vain, self.freed = {}, False  # in_vain: calls that failed, with what was said
 
@@ -351,7 +351,7 @@ class Job:
         said = " ".join(wish for wish in self.wishes if not ASKS.search(wish))
         if not BUILDS.search(said) or "preview" in self.did and "make_it" not in self.did:
             return []
-        return [f"{what} ({how})" for what, words, tools, how in self.parts if words.search(said) and not tools & self.did]
+        return [f"{what} ({how})" for what, words, tools, how in PARTS if words.search(said) and not tools & self.did] + [f"{what} ({how})" for what, how in undone(self.parts, said, self.did)]
 
     def livelier(self):
         """What a new place could still have that the user only named, such as "a haunted cottage" """
@@ -625,7 +625,7 @@ class Agent:
                 self.messages.append({"role": "tool", "tool_name": call["function"]["name"], "content": "Stopped by the user."})
 
     async def _work(self):
-        job, last, again, garbled, nudged = Job(self.messages[-1]["content"], self.box.parts, self.box.alive, self.box.whole), None, 0, 0, 0
+        job, last, again, garbled, nudged = Job(self.messages[-1]["content"], self.box.parts, self.box.livelier(self.messages[-1]["content"]), self.box.whole), None, 0, 0, 0
         for _ in range(STEPS):
             await self.shorten()
             first = True
