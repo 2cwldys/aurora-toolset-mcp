@@ -25,6 +25,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from collections import Counter
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent / "aurora_mcp")]
@@ -321,12 +322,17 @@ def in_words(name, args, doing=None):
     return " ".join(text.split())[:160]
 
 
+CALLS = re.compile(r"\b([a-z]+(?:_[a-z0-9]+)+)\((?:[^()\n]|\([^()\n]*\)){0,300}\)")  # a call that an answer names
+UNUSED = re.compile(r"(?:Not used|Not understood|NOT USED|I did not use these words): ?([^\n.)]+)")  # how the tools say what they made nothing of
+
+
 class Job:
     """What one request is about, and what really happened. Small models take a step they planned for one that was done"""
     def __init__(self, wish, parts=(), alive=(), whole=()):
         self.parts, self.alive, self.whole = parts, (*ALIVE, *alive), {*WHOLE_JOBS, *whole}  # parts, alive, whole: with those that the libraries add
         self.wishes, self.ran, self.did, self.put_off, self.failed, self.area, self.areas, self.checked = [wish], [], set(), [], {}, "", set(), False
         self.in_vain, self.freed = {}, False  # in_vain: calls that failed, with what was said
+        self.unused, self.met = [], Counter()  # unused: [(what was made, the words of the wish that nothing came of)], met: {what went wrong: how often}
 
     def ran_now(self, name, args, text, fine):
         """-> how often this tool failed in a row"""
@@ -335,6 +341,11 @@ class Job:
             told = next((line for line in text.splitlines() if line.startswith("OK")), text)
             self.ran.append(f"{brief(name, args)} -> {told[:90]}")
         self.failed[name] = 0 if fine else self.failed.get(name, 0) + 1
+        if fine and name in self.whole:
+            for line in text.splitlines():
+                made = re.search(r"\bMade '([^'\n]+)'", line)
+                self.unused += [(made[1] if made else self.area or name, word) for words in UNUSED.findall(line) for one in re.split(r"[,;]", words) if (word := one.strip(" '\"")) and len(word) > 2]
+        self.met[text] += not fine
         if not fine:
             self.in_vain.setdefault(json.dumps([name, args]), []).append(text)
         elif name in WHOLE_JOBS:  # now they may work
@@ -363,12 +374,15 @@ class Job:
         missing, more = self.missing(), self.livelier()
         if not self.did and answer.rstrip().endswith("?"):  # it needs to know something first
             return ""
-        if not (len(self.wishes) > 1 or self.put_off or missing or review or more):
+        told = f"{answer} {' '.join(self.wishes)}".lower()
+        unused, self.unused = [f"{word!r} for {what}" for what, word in self.unused if re.search(rf"\b{re.escape(word.lower())}\b", told)], []  # once, and only what they wished or it now claims
+        if not (len(self.wishes) > 1 or self.put_off or missing or review or more or unused):
             return ""
         return ("(Check, not a new wish. I asked for: " + " | ".join(f"{n}. {w}" for n, w in enumerate(self.wishes, 1))
                 + (". These calls did run: " + " | ".join(self.ran[-20:]) if self.ran else "")
                 + (". THESE NEVER RAN: " + " | ".join(brief(c["name"], c.get("arguments") or {}) for c in self.put_off) if self.put_off else "")
                 + (". AS FAR AS I SEE, NOT DONE YET: " + "; ".join(missing) if missing else "") + (f". The area has these faults: {review}" if review else "")
+                + (". NOTHING CAME OF THESE WORDS: " + ", ".join(dict.fromkeys(unused[-8:])) + ". Do what matters of it another way, and don't say that the rest is there" if unused else "")
                 + (". What this place could still have: " + "; ".join(more) + ". Add the one or two that fit it best, in your own words" if more else "")
                 + ". Do what isn't done yet now. If all is done, say so in one sentence.)")
 
