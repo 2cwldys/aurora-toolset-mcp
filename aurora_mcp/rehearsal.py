@@ -98,6 +98,7 @@ class Rehearsal:
     def __init__(self, number, module, front=""):
         self.number, self.module, self.front = number, module, front
         self.steps, self.unseen = [], set()  # [[tool, what it is called with]] as make_it does them, and the numbers of those that nobody could show
+        self.calls = []  # those of the steps that a script can repeat, as save_skill wants them
         self.changes, self.files, self.over = {}, {}, ""  # {file: bytes} of the module, as far as they are other than its saved ones, and for haks. over: see OnStage.added
         self.last, self.when = [], 0.0  # what was placed last, and when the last step came
         self.scenes = {}  # {what it shows: the id of its newest scene on the page}

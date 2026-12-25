@@ -158,6 +158,22 @@ class Wishes(base.WithToolset):
         self.assertIn("SHOWN ONLY", self.fine("place", area="area1", things=[{"what": "Barrel", "x": 5 + n, "y": 15} for n in range(5)]))
         self.untouched()
 
+    def test_a_script_is_saved_of_what_is_only_shown(self):
+        """"Put chairs in the yard, save that as chairs, and make them at the gate": no yes comes in between"""
+        self.enterContext(mock.patch.object(aurora_mcp.allowed, "WORKSPACE", self.dir / "workspace"))
+        self.enterContext(mock.patch.object(aurora_mcp, "DATA", self.dir))
+        self.camp()
+        text = self.fine("save_skill", name="chairs", description="some chairs")
+        self.assertRegex(text, r"NOTHING IS SAVED YET(?s:.*)3\. .*Chair.*\(only shown so far\)")
+        text = self.fine("save_skill", name="chairs", description="some chairs", calls=[1, 3], params={"camp": "Goblin Camp"})
+        self.assertRegex(text, r"Saved as workspace/scripts/chairs.json, 2 steps(?s:.*)only shown so far, in preview 1: nothing of that is in the module")
+        text = self.fine("run_skill", name="chairs", args={"camp": "Orc Camp"})
+        self.assertIn("Preview 1, step 4", text)  # it joins the wish
+        self.assertIn("orccamp", self.fine("inspect_module"))
+        self.untouched()
+        aurora_mcp.wish = None
+        self.assertIn("Nothing that a script can repeat", self.call("save_skill", name="chairs", description="d")[1])  # what was forgotten is gone from here, too
+
     def test_what_can_not_work_is_told_and_joins_nothing(self):
         self.camp()
         error, text, _ = self.call("place", area="Goblin Camp", things=[{"what": "Unicorn", "x": 5, "y": 5}])

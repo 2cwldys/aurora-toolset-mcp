@@ -3262,6 +3262,7 @@ def joined(one, name, given, sure=False):
         if not (sure or about) and (name in ALONG or not new and len(stage.files) == had):
             return None
         one.keeps([name, given], before, stage, [*LAST], unseen)
+        one.calls += [as_call(name, given, before, after, "\n".join(map(str, said)))] if may_be_step(name) else []
         return new, [line for part in said for line in rehearsal.as_shown(part).split("\n") if line.strip()], before
 
 
@@ -3563,8 +3564,12 @@ def may_be_step(name):
 def remember(name, given, before, said):
     """Keeps a call that worked, so that save_skill can make a script of it. before: the module's files before it. said: its answer"""
     if dry is None and may_be_step(name):
-        made_here.append([name, json.loads(json.dumps({key: value for key, value in given.items() if value not in (None, "", [], {})}, default=str)), ownscripts.made_by(before, own_files(), lambda data: load_gff(data)[0], said)])
+        made_here.append(as_call(name, given, before, own_files(), said))
         del made_here[:-100]
+
+
+def as_call(name, given, before, after, said):
+    return [name, json.loads(json.dumps({key: value for key, value in given.items() if value not in (None, "", [], {})}, default=str)), ownscripts.made_by(before, after, lambda data: load_gff(data)[0], said)]
 
 
 @tool
@@ -3575,18 +3580,19 @@ def save_skill(name: str, description: str, first_action: int = 0, last_action: 
     the world they are repeated in. What an earlier call made, such as the area, is asked for by name. For clicks, params holds the exact values that were typed: start from a state that is easy to return to."""
     if first_action:
         return now().memory.save_skill(name, description, first_action, last_action, params or {})
-    if not (rows := made_here):
+    if not (rows := [*made_here, *(one.calls if (one := open_wish()) else [])]):  # a script changes nothing in the module, so it needs no yes: "save that" may come while "that" is only shown
         raise ToolError("Nothing that a script can repeat was made in this talk yet.")
     if wrong := [number for number in calls or () if not 1 <= number <= len(rows)]:
         raise ToolError(f"There is no call {wrong[0]}: they are 1 to {len(rows)}.")
     if not calls:
-        return "NOTHING IS SAVED YET. Made here:\n" + "\n".join(f"{number}. {ownscripts.in_words(tool, given)}" for number, (tool, given, _) in enumerate(rows, 1)) + (
+        return "NOTHING IS SAVED YET. Made here:\n" + "\n".join(f"{number}. {ownscripts.in_words(tool, given)}{' (only shown so far)' * (number > len(made_here))}" for number, (tool, given, _) in enumerate(rows, 1)) + (
             f"\nSave those that belong together: save_skill({json.dumps(name)}, {json.dumps(description, ensure_ascii=False)}, calls=[1, ...], params={{\"where\": \"the words of a call that shall change\"}})")
     if session and name in session.memory.skills:
         raise ToolError(f"There is a skill {name} of recorded clicks already. Take another name.")
     chosen = [rows[number - 1] for number in dict.fromkeys(calls)]
     script = scripts().save(name, description, chosen, params or {}, made_with({tool for tool, *_ in chosen}))
-    return f"Saved as workspace/scripts/{name}.json, {len(script['steps'])} steps. To repeat it: run_skill({json.dumps(name)}, {json.dumps(script['needs'], ensure_ascii=False)})"
+    note = f"\nWhat it was made of is only shown so far, in preview {one.number}: nothing of that is in the module before the user says yes." if max(calls) > len(made_here) else ""
+    return f"Saved as workspace/scripts/{name}.json, {len(script['steps'])} steps. To repeat it: run_skill({json.dumps(name)}, {json.dumps(script['needs'], ensure_ascii=False)}){note}"
 
 
 def made_with(tools):
