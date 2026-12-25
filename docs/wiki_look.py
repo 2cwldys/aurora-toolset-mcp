@@ -32,6 +32,7 @@ PAGES = {
         "Tools": Page("Tools", "🧰", "Tools", "Every tool the agent has, and what it does"),
         "STATUS": Page("Status", "✅", "Status", "What is proven, and what is not"),
         "DEVELOPING": Page("Working-on-it", "🛠️", "Working on it", "For people who change the tool"),
+        "ENGINE": Page("Engine-and-libraries", "📚", "Engine and libraries", "What a library may use, and where it hangs itself up"),
     },
 }
 GUIDE_GROUPS = {
