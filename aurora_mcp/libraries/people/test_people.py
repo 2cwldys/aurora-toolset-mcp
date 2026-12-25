@@ -134,6 +134,23 @@ class People(base.WithToolset):
         self.assertEqual(people.lines_of("Name: Grim\nRace: Dwarf\n- Armor: black"), ["Name: Grim, Race: Dwarf, Armor: black"])
         self.assertEqual(people.lines_of("Grim: a smith\n2. Marta: a cook; a guard"), ["Grim: a smith", "Marta: a cook", "a guard"])
 
+    def test_all_words_for_clothes_dress_somebody(self):
+        who = self.society()
+        for sentence, wears in (("a king in a crimson robe", "crimson Conjurer's Robe"), ("a cultist in crimson_robe", "crimson Cleric's Robe"), ("a judge in black regalia", "black Noble Outfit"), ("a man in a scarlet kimono", "scarlet Conjurer's Robe"), ("a cook in a white apron", "white Commoner's Tunic"),
+                                ("a man in green livery with gold trim", "green commoner's outfit with gold trim"), ("a man in brown overalls", "brown Commoner's Tunic"), ("a man in a red waistcoat", "red Commoner's Tunic"), ("a man in a kilt", "Commoner's Tunic")):
+            one = who(sentence)
+            self.assertEqual((one.wears[0].lower(), one.unused), (wears.lower(), []), sentence)
+        king = who("a king in golden plate armor with crimson robes")  # only one of them can be worn
+        self.assertEqual((king.wears[0], king.unused), ("golden plate armor with crimson cloth", []))
+        self.assertIn("'crimson robe': over armor nothing else can be worn, so the cloth of its armor is crimson", king.told)
+
+    def test_a_garment_that_nobody_knows_leaves_the_person(self):
+        who = self.society()
+        with mock.patch.object(people.Sentence, "fits", lambda self, phrase: "robe" not in phrase.lower()):
+            one = who("a cook in a crimson robe with a red cloak")
+        self.assertEqual((one.title, one.unused), ("Cook", ["crimson Conjurer's Robe"]))  # said, and in the clothes of a cook
+        self.assertEqual(one.wears[:2], [who("a cook").wears[0], "red cloak"])
+
     def tool(self, who, **more):
         """make_person as the server has it, with every library on the shelf. The module is a plan"""
         self.society()

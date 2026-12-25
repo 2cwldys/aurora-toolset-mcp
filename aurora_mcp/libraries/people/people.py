@@ -137,8 +137,8 @@ WINGS = (("Dragon", r"drag\w+|scal\w+"), ("Bat", r"bat|vampire"), ("Demon", r"de
          ("Angel", r"ange\w+|feather\w*|holy|celestial|white|swan|dove"))
 TAILS = (("Lizard", r"lizard|reptil\w+|scal\w+"), ("Bone", r"bon[ey]\w*|skelet\w+"), ("Devil", r"dem\w+|devil\w*|fiend\w*|spaded|pointed|infernal"))
 # generic words for clothes; what "armor" and "robe" mean depends on the class
-GARMENTS = {"dress": (r"(?:dress(?:es)?|gowns?|frocks?)", "Conjurer's Robe"), "clothes": (r"clothes|clothing|outfits?|garb|attire|garments?|suits?", ""), "rags": (r"rags|tatters|tattered clothes", "Vagabond Rags"), "uniform": (r"uniforms?", "Soldier's Tunic"),
-            "armor": (r"armou?rs?|body armou?r", ""), "robe": (r"robes?", ""), "tunic": (r"tunics?|shirts?|vests?|blouses?|jerkins?|doublets?|coats?|jackets?|aprons?", "Commoner's Tunic"), "habit": (r"habits?|cassocks?|vestments", "Priest's Robe"),
+GARMENTS = {"dress": (r"(?:dress(?:es)?|gowns?|frocks?)", "Conjurer's Robe"), "clothes": (r"clothes|clothing|outfits?|garb|attire|garments?|suits?|liver(?:y|ies)|apparel|raiments?|costumes?|silks|motley|finery|regalia", ""), "rags": (r"rags|tatters|tattered clothes|sackcloth", "Vagabond Rags"), "uniform": (r"uniforms?", "Soldier's Tunic"),
+            "armor": (r"armou?rs?|body armou?r", ""), "robe": (r"robes?|togas?|kimonos?", ""), "tunic": (r"tunics?|shirts?|vests?|blouses?|jerkins?|doublets?|(?:waist|tail|over)?coats?|jackets?|aprons?|smocks?|overalls?|jerseys?|sweaters?|ponchos?|kilts?", "Commoner's Tunic"), "habit": (r"habits?|cassocks?|vestments?|surplices?", "Priest's Robe"),
             "helmet": (r"helm(?:et)?s?", "Pot Helmet"), "cloak": (r"cloaks?|capes?|mantles?", "")}
 HEAVY = {"Fighter": "Full Plate", "Paladin": "Full Plate", "Blackguard": "Full Plate", "Cleric": "Full Plate", "Barbarian": "Hide Armor", "Druid": "Hide Armor", "Ranger": "Studded Leather Armor", "Rogue": "Studded Leather Armor", "Bard": "Studded Leather Armor",
          "Assassin": "Studded Leather Armor", "Shadowdancer": "Studded Leather Armor", "Harper Scout": "Studded Leather Armor", "Arcane Archer": "Studded Leather Armor", "Commoner": "Leather Armor", "Wizard": "Leather Armor", "Sorcerer": "Leather Armor",
@@ -305,6 +305,7 @@ class Reader:
         if re.match(r"(?:no|without)\b", text):
             return None
         text = re.sub(r"\b(?:gold(?:en)? )?(?:crown|diadem|tiara|coronet)$", "golden circlet", text)  # the only crown for a king that the game has
+        text = text if self.row_of(text)[0] else text.replace("_", " ")
         for words in dict.fromkeys((text, text.partition(" of ")[0])):
             tail, split = text[len(words):].removeprefix(" of ").strip(), words.split()
             for start in range(len(split)):
@@ -339,7 +340,7 @@ class Reader:
         if arms and re.search(PRECIOUS, text):
             (last if last in arms else arms[-1]).extras.append(text)
             return True
-        name, color = wardrobe.part_in(re.sub(r"\b(?:pants|trousers|leggings|breeches|skirt|hose)\b", "cloth", text), None)
+        name, color = wardrobe.part_in(re.sub(r"\b(?:pants|trousers|leggings|breeches|skirt|hose|tights|surcoat)\b", "cloth", text), None)
         if not name or not color_of(color):
             return False
         if name == "trim" and last and (last in arms or last.kind in ("cloak", "helmet")):
@@ -879,7 +880,12 @@ class Sentence:
             out.append(f"armor: {self.colored_so('', more)}")
         for thing in worn[:1]:
             out.append(self.dressed(thing, cls))
-        read.unused += [t.phrase() for t in worn[1:]]
+        for more in worn[1:]:  # "golden plate armor with crimson robes": only one can be worn, and the color of the other is seen where the first has cloth
+            if (color := color_of(more.look)) and more.kind != "armor" and re.search("armou?r|mail|plate|leather", out[-1], re.I) and self.fits(phrase := f"{out[-1]}{' and' if ' with ' in out[-1] else ' with'} {color} cloth"):
+                out[-1] = phrase
+                self.told.append(f"{more.phrase()!r}: over armor nothing else can be worn, so the cloth of its armor is {color}")
+            else:
+                read.unused.append(more.phrase())
         out += [f"no {what}" for what, words in OFF.items() if not fresh and read.without & words]
         for thing in read.things:
             if thing.kind in WORN:
@@ -899,6 +905,9 @@ class Sentence:
             else:
                 read.unused += [f"{w} {thing.what}" for w in [*odd, *look.split()]]
                 out.append(thing.what)
+        for n in reversed([n for n, phrase in enumerate(out) if not self.fits(phrase)]):  # one garment that nobody knows is no reason to make nobody
+            read.unused.append(out[n])
+            out[n:n + 1] = [self.usual(cls).phrase()] if worn and n == 0 else []
         if fresh and not arms and read.job and not read.without & {"weapon"} and not (read.classes and read.classes[-1][0] != read.job.cls and read.job.cls == "Commoner"):
             shield = any(t.kind == "shield" for t in read.things) or "shield" in read.without
             for what in read.job.arms:
@@ -920,6 +929,13 @@ class Sentence:
                 word = next((w for w in ("crossbow", "bow", "sling") if w in f"{thing.what} {row['path'][-1]}".lower()), "")
                 out += [AMMO[word]] if word else []
         return out
+
+    def fits(self, phrase):
+        """Can Jobs dress somebody in this?"""
+        try:
+            return bool(wardrobe.cut_for(phrase) or any(maker.worn and maker.worn(phrase, self.read.items, self.files, self.haks) for maker in shelf.MAKERS) or wardrobe.understood(phrase, self.read.items))
+        except ValueError:
+            return False
 
     def both(self, what):
         row, _ = self.read.row_of(what)
@@ -967,16 +983,17 @@ class Sentence:
             what = next((ARMORS[w] for w in thing.look.split() if w in ARMORS), "") or HEAVY.get(cls, "Full Plate")
             odd = [w for w in odd if w not in ARMORS]
             look = " ".join(w for w in look.split() if w not in ("leather",) or w not in ARMORS)
-        elif thing.kind == "robe" and not self.read.row_of(what)[0] or what in ("robe", "robes"):
+        elif thing.kind == "robe" and (not self.read.row_of(what)[0] or re.fullmatch(GARMENTS["robe"][0], what)):
             what = ROBES.get(cls, "Conjurer's Robe")
         elif thing.kind == "clothes" and re.fullmatch(GARMENTS["clothes"][0], what) or thing.kind == "dress":
             usual = self.usual(cls)
             rich, poor = ([w for w in odd if re.fullmatch(pattern, w)] for pattern in (FINE, POOR))
+            rich = rich or re.fullmatch("finery|regalia", what)
             what = "Conjurer's Robe" if thing.kind == "dress" else "Vagabond Rags" if poor else "Noble Outfit" if rich else "Conjurer's Robe" if usual.kind == "dress" else usual.what
             look = look or usual.look
             if rich and thing.kind == "dress":
                 thing.extras.append("gold trim")
-            odd = [w for w in odd if w not in (*rich, *poor)]
+            odd = [w for w in odd if not re.fullmatch(f"{FINE}|{POOR}", w)]
         elif thing.kind in GARMENTS and re.fullmatch(GARMENTS[thing.kind][0], what):
             what = GARMENTS[thing.kind][1]
         self.read.tags |= {"hood"} & {w.removesuffix("ed") for w in odd}
