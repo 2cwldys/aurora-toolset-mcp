@@ -2431,7 +2431,7 @@ def brought_in(hak, files, blueprints=None, meanwhile=None):
         files = files | (blueprints or {})
         path, fresh = write()
         return f"{'Made' if fresh else 'Changed'} {path}. No module is open: open_module, then add_haks([{path.stem!r}], on_top=True), and it is in the palette."
-    if blueprints:  # one that this hak has from before is changed there, too: the toolset takes that of the module, but the game that of the hak, when a script brings somebody in
+    if blueprints:  # one that this hak has from before is changed there, too: the toolset takes that of the module, and a script in the game is said to take that of the hak (not tried in the game yet)
         files = files | {file: blueprints[file] for file in hakbox.files_of(hakbox.hak_path(hak), missing=()) if file in blueprints}
     if not files:
         jobs().imported(blueprints, DATA / "import")
