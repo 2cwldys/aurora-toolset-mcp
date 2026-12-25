@@ -13,6 +13,11 @@ def cost(tool):
     return len(tool.description) + len(json.dumps(tool.parameters, separators=(",", ":")))
 
 
+def named(guides):
+    """The characters that the names of these guides take among the topics of guide(). Those of libraries count as theirs: a new one with a guide shall not fill the engine's room"""
+    return sum(len(name) + 3 for name in guides)
+
+
 def first_of(text):
     """What it is for: its first sentence, or as much of that as fits, up to the end of a thought"""
     text = " ".join(text.split())
@@ -30,9 +35,10 @@ def brief(tool):
     return " ".join(filter(None, (first_of(tool.description), f"Needs {', '.join(needs)}." if needs else "", f"guide('{tool.name}') has the rest.")))
 
 
-def fitted(tools, last=(), room=LIBRARIES):
-    """Shortens texts of these tools, the longest first, until all fit into the room -> {name: its text before}. last: names of those whose turn comes after the others"""
-    before, spent = {}, sum(map(cost, tools))
+def fitted(tools, last=(), room=LIBRARIES, taken=0):
+    """Shortens texts of these tools, the longest first, until all fit into the room -> {name: its text before}. last: names of those whose turn comes after the others, taken: characters of the room that
+    are used already"""
+    before, spent = {}, taken + sum(map(cost, tools))
     for tool in sorted(tools, key=lambda one: (one.name in last, -len(one.description), one.name)):
         if spent <= room:
             break

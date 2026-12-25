@@ -4120,7 +4120,8 @@ def make_room():
     """All libraries together get so much room in a talk, see toolroom.py"""
     theirs = {one.do.__name__: one.always for library in shelf.SHELF.values() for one in library.tools}
     known = {name: mcp._tool_manager.get_tool(name) for name in theirs}
-    for name, text in toolroom.fitted([*known.values()], {name for name, always in theirs.items() if always}).items():
+    topics = toolroom.named(topic for library in shelf.SHELF.values() for topic in library.guides)
+    for name, text in toolroom.fitted([*known.values()], {name for name, always in theirs.items() if always}, taken=topics).items():
         untold[name] = MORE.setdefault(name, f"# {name}\n{text}")
         known[name].meta["aurora"]["text"] = text  # for local agents
 
