@@ -315,6 +315,13 @@ class GitHub(unittest.TestCase):
                 self.assertFalse(harness.main())
             shipped.assert_called_once()
 
+    def test_speed_is_measured_in_its_turn_and_only_when_asked(self):
+        with mock.patch.object(sys, "argv", ["harness.py", "speed", "abc"]), mock.patch.multiple(harness.turns, turn=mock.Mock(return_value=contextlib.nullcontext()), cap=mock.Mock()), \
+                mock.patch.object(harness.subprocess, "run", return_value=mock.Mock(returncode=1)) as ran:
+            self.assertEqual(harness.main(), 1)
+        self.assertEqual(ran.call_args[0][0][-3:], ["compare", "--base", "abc"])
+        self.assertFalse([one.name for one in harness.checks(harness.ROOT) if any("speed.py" in str(word) for word in one.command) and not one.name.endswith("test_speed.py")])
+
     def test_the_trial_branch_goes_when_main_is_done(self):
         self.rounds({"windows": "success"})
         self.assertTrue(harness.ship("abc1234"))
@@ -326,10 +333,10 @@ class Workflows(unittest.TestCase):
         """A new step on GitHub needs its neighbor here. Known steps by their names"""
         text = (HERE.parent / ".github/workflows/checks.yml").read_text("utf-8")
         steps = {*re.findall(r"^      - name: (.+)$", text, re.M)}
-        done = {"Which jobs have something to do", "The engine works without any library, and each library is whole", "Compile all Python files", "Tests", "Links in the docs, and the wiki", "Cards, buttons and flow charts, and each page of the wiki", "Shell scripts",
+        done = {"Which jobs have something to do", "The version before and this one, measured in turns", "The engine works without any library, and each library is whole", "Compile all Python files", "Tests", "Links in the docs, and the wiki", "Cards, buttons and flow charts, and each page of the wiki", "Shell scripts",
                 "Bundled packages match their checksums", "The chain is whole, and changed code has its note", "What was tested before is still tested, and new code has a test", "No key, no address and no private name, in the files and in the commits",
                 "Every example is a valid design", "It shows this computer only, and a page in it has no rights"}  # that one where Electron is there
-        only_there = {"Set up from the bundled files, as a user would", "Get Electron, as a click in the window does", "Packages, exactly the locked ones", "Install Wine", "Set up", "The page of this run, with the answers at its top"}
+        only_there = {"Set up from the bundled files, as a user would", "Get Electron, as a click in the window does", "Packages, exactly the locked ones", "Install Wine", "Set up", "The page of this run, with the answers at its top", "All numbers, so that they can be compared later"}
         self.assertEqual(steps - done - only_there, set(), "Let harness.checks do this step, too, or name it as one that only GitHub can do")
 
 

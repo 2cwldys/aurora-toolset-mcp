@@ -79,9 +79,10 @@ class Page(unittest.TestCase):
         told = lambda ended, **out: {"result": ended, "outputs": out}
         for one, answer in ((told("success", answer="**Yes.** Fine", page="### Engine"), "**Yes.** Fine"), (told("failure", answer="**No.** Oil", page="### Engine"), "**No.** Oil"),
                             (told("skipped"), run_page.QUESTIONS[0][2]), (told("failure"), "Nobody knows"), ({"result": "failure"}, "Nobody knows")):
-            text = run_page.page({"changed": told("success", jobs="[]", page="### What changed\nall"), "rule": one})
+            others = {job: told("success", answer=f"**Yes.** {job}", page=f"### {job}") for job, *_ in run_page.QUESTIONS[1:]}
+            text = run_page.page({"changed": told("success", jobs="[]", page="### What changed\nall"), "rule": one} | others)
             self.assertIn(f"| **Does it keep the rule?** | {answer}", text)
-            self.assertEqual([line for line in text.splitlines() if line.startswith("###")], ["### Engine"] * ("page" in one.get("outputs", {})) + ["### What changed"])
+            self.assertEqual([line for line in text.splitlines() if line.startswith("###")], ["### Engine"] * ("page" in one.get("outputs", {})) + [f"### {job}" for job in others] + ["### What changed"])
 
     def test_what_a_file_is_called_changes_nothing(self):
         """Anybody may send a pull request, with files of any name"""
@@ -103,7 +104,7 @@ class Page(unittest.TestCase):
 
     def test_the_whole_way(self):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
-            with mock.patch.dict(os.environ, NEEDS=json.dumps({"rule": {"result": "success", "outputs": {"answer": "**Yes.** é"}}}), GITHUB_STEP_SUMMARY=str(Path(folder, "page"))):
+            with mock.patch.dict(os.environ, NEEDS=json.dumps({job: {"result": "success", "outputs": {"answer": "**Yes.** é"}} for job, *_ in run_page.QUESTIONS}), GITHUB_STEP_SUMMARY=str(Path(folder, "page"))):
                 self.assertEqual(run_page.main(), 0)
             self.assertIn("**Yes.** é", Path(folder, "page").read_text("utf-8"))
 
