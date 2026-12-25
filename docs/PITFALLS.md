@@ -181,6 +181,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **What one tool can't use is lost, although another could** (`aurora_mcp.py`): loot in the words for a hall was only named as not understood. A library says with `takes` what is its own; `test_what_the_engine_cannot_use_goes_to_this_library`.
 
 ## People and their things
+- **"KeyError: ''" or "StopIteration" for every person in a module with tables of its own** (`people.py`): no row of its classes had a name, and a pattern made of no words fits everywhere; or its item
+  palette had no plain clothes, and `next()` had nothing to give. What comes from somebody's own files can be empty: `(?!)` is a pattern that finds nothing, and `next(..., None)` is asked about.
 - **"Fifteen soldiers" became a single one** (`naming.py`, `people.py`): numbers in words ended at ten or twelve, and an unknown one was taken for a part of the name. They go to twenty now; people of one
   sentence are twelve at most. Tests: `test_numbers_in_words_go_to_twenty`, `test_things.py`.
 - **Who sleeps in one room and works in another only sleeps** (`doing.py`): what counts most was taken, and the other room forgotten. With two places it is meant for the night and for the day.

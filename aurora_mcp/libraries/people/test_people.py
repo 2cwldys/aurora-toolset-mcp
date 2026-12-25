@@ -68,6 +68,25 @@ class People(base.WithToolset):
         for said, classes in (("Merrit: a wizard, wizard 5", "Wizard 5"), ("Merrit: a wizard, wizard 5, in a red robe", "Wizard 5"), ("Merrit: a wizard", "Wizard 3"), ("Merrit: a wizard 4, a famous wizard", "Wizard 4")):
             self.assertEqual(who(said).values["Classes"], classes, said)
 
+    def test_a_table_of_classes_without_names_stops_nobody(self):
+        """No name at all was found before each letter, and every person ended in a KeyError"""
+        who = self.society()
+        with mock.patch.object(people, "class_names", lambda haks=(): {}):
+            self.assertEqual(who("Merrit: a guard with a dagger").title, "Merrit")
+
+    def test_a_palette_without_clothes_or_weapons_stops_nobody(self):
+        """A hak can bring an item palette of its own, and a guard ended in a StopIteration"""
+        who, all_of_it = self.society(), [*self.rows]
+        for kept, wears in (("Weapons", ["dagger"]), ("Nothing", [])):
+            self.rows[:] = [row for row in all_of_it if row["path"][0] == kept]
+            one = who("Merrit: a guard with a dagger")
+            self.assertEqual((one.title, one.wears, one.unused), ("Merrit", wears, [] if wears else ["dagger"]), kept)
+            self.assertIn("the item palette has nothing that somebody like this mostly wears", one.told[-1])
+        self.rows[:] = all_of_it
+        with mock.patch.object(people.wardrobe, "understood", side_effect=ValueError("no such thing")):
+            self.assertEqual([who(f"Merrit: a wizard{more}").unused for more in ("", " with a quarterstaff")], [[], ["quarterstaff"]])  # what its trade mostly has, nobody has asked for
+            self.assertEqual([who(f"Merrit: a guard{more}").unused for more in ("", " in chainmail")], [[], ["chainmail"]])
+
     def test_what_is_painted_on_a_shield_is_not_who_is_meant(self):
         """ "a noble with a dragon painted on the shield" became a red dragon"""
         for said, rest, seen in (("a noble with a dragon painted on the shield", "a noble with the shield", ["dragon painted on the shield"]), ("a guard with a wolf's head on his shield", "a guard with his shield", ["wolf's head on his shield"]),

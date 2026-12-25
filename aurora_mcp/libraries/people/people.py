@@ -464,7 +464,7 @@ class Reader:
             spots += [(hit, "race", name) for hit in find(pattern) if not any(hit.start() < s[0].end() and s[0].start() < hit.end() for s in spots)]
         listed = "|".join(sorted(map(re.escape, names), key=len, reverse=True))
         spots += [(hit, "class", [names[hit[1]], int(hit[2]) if hit[2] else None]) for hit in find(
-            rf"({listed})s?(?:\s*[(]?\s*(?:(?:of )?(?:level|lvl|lv)\.?\s*)?(\d{{1,2}})(?!\s*(?:st|nd|rd|th|level|lvl))[)]?)?")]
+            rf"({listed or '(?!)'})s?(?:\s*[(]?\s*(?:(?:of )?(?:level|lvl|lv)\.?\s*)?(\d{{1,2}})(?!\s*(?:st|nd|rd|th|level|lvl))[)]?)?")]
         if level := self.take(r"(?:level|lvl|lv)\.?\s*(\d{1,2})|(\d{1,2})(?:st|nd|rd|th)?[\s-]*(?:level|lvl)"):
             level = int(level[1] or level[2])
             here = [value for _, what, value in spots if what == "class"]
@@ -921,8 +921,11 @@ class Sentence:
         read, out, arms = self.read, [], []
         cls = self.levels[-1][0] if getattr(self, "levels", None) else ""
         worn, more = [t for t in read.things if t.kind in WORN and t.what], [e for t in read.things if t.kind in WORN and not t.what for e in t.extras]
+        ours = not worn  # then nobody has said what it wears
         if not worn and fresh and not read.without & {"clothe", "armor"}:
-            worn = [self.usual(cls)]
+            worn = [plain] if (plain := self.usual(cls)) else []
+            if not worn:  # a hak can bring an item palette of its own
+                self.told.append("the item palette has nothing that somebody like this mostly wears, so it keeps what its blueprint has on")
         if worn:
             worn[0].extras += more
         elif more:
@@ -944,7 +947,7 @@ class Sentence:
                 continue
             look, odd = known(thing.look)
             if thing.kind == "shield":
-                out.append(self.armed(thing))
+                out += [phrase] if (phrase := self.armed(thing)) else []
             elif thing.kind == "cloak":  # which has a cut of its own, too: "brown hooded cloak"
                 out.append(self.colored_so(f"{thing.look} {thing.what}".strip(), thing.extras))
             elif thing.kind == "helmet" and read.row_of(thing.what)[0]:
@@ -955,8 +958,9 @@ class Sentence:
                 read.unused += [f"{w} {thing.what}" for w in [*odd, *look.split()]]
                 out.append(thing.what)
         for n in reversed([n for n, phrase in enumerate(out) if not self.fits(phrase)]):  # one garment that nobody knows is no reason to make nobody
-            read.unused.append(out[n])
-            out[n:n + 1] = [self.usual(cls).phrase()] if worn and n == 0 else []
+            read.unused += [] if ours and worn and n == 0 else [out[n]]
+            plain = self.usual(cls) if worn and n == 0 else None
+            out[n:n + 1] = [instead] if plain and self.fits(instead := self.dressed(plain, cls)) else []
         if fresh and not arms and read.job and not read.without & {"weapon"} and not (read.classes and read.classes[-1][0] != read.job.cls and read.job.cls == "Commoner"):
             shield = any(t.kind == "shield" for t in read.things) or "shield" in read.without
             for what in read.job.arms:
@@ -967,8 +971,10 @@ class Sentence:
                     arms.append(Thing(what if not shield or not self.both(what) else "longsword", "", "", "weapon"))
                 elif row and kind == "shield" and not shield:
                     out.append(what)
-        for thing in arms:
-            phrase = self.armed(thing)
+        for thing in [*arms]:
+            if not (phrase := self.armed(thing)):
+                arms.remove(thing)
+                continue
             out += [phrase, f"left hand: {phrase}"] if thing.slot == "both hands" else [f"left hand: {phrase}" if thing.slot else phrase]
         if arms and self.both(arms[0].what) and (left := [p for p in out if p.startswith("left hand:") or self.is_shield(p)]):
             out = [p for p in out if p not in left]
@@ -1009,10 +1015,12 @@ class Sentence:
         return f"{words} with {' and '.join(kept)}" if kept and words else " and ".join(kept) or words
 
     def usual(self, cls):
-        """What somebody of its trade wears"""
+        """What somebody of its trade wears, or None if the palette has nothing of that kind"""
         read, words = self.read, self.read.job.clothes if self.read.job else {"Commoner": "commoner's outfit"}.get(cls, "")
         words = words or next((job.clothes for job in JOBS if job.cls == cls), "commoner's outfit")
-        noun = next(" ".join(words.split()[n:]) for n in range(len(words.split())) if " ".join(words.split()[n:]) == "dress" or read.row_of(" ".join(words.split()[n:]))[0])
+        noun = next((some for n in range(len(words.split())) if (some := " ".join(words.split()[n:])) == "dress" or read.row_of(some)[0]), "")
+        if not noun:
+            return None
         look = read.tint or words.removesuffix(noun).strip()
         if self.female and re.match(r"commoner|noble|woodsman", noun) and (cls == "Commoner" or read.job and read.job.cls == "Commoner"):  # the game has trousers and bare legs for women
             rich = noun.startswith("noble")
@@ -1035,7 +1043,7 @@ class Sentence:
         elif thing.kind == "robe" and (not self.read.row_of(what)[0] or re.fullmatch(GARMENTS["robe"][0], what)):
             what = ROBES.get(cls, "Conjurer's Robe")
         elif thing.kind == "clothes" and re.fullmatch(GARMENTS["clothes"][0], what) or thing.kind == "dress":
-            usual = self.usual(cls)
+            usual = self.usual(cls) or thing
             rich, poor = ([w for w in odd if re.fullmatch(pattern, w)] for pattern in (FINE, POOR))
             rich = rich or re.fullmatch("finery|regalia", what)
             what = "Conjurer's Robe" if thing.kind == "dress" else "Vagabond Rags" if poor else "Noble Outfit" if rich else "Conjurer's Robe" if usual.kind == "dress" else usual.what
@@ -1050,7 +1058,7 @@ class Sentence:
         return self.colored_so(f"{look} {what}".strip(), thing.extras)
 
     def armed(self, thing):
-        """The phrase for a weapon or a shield. If its words can't be used, the plain one"""
+        """The phrase for a weapon or a shield. If its words can't be used, the plain one, and "" if the palette has none of its kind"""
         for phrase in dict.fromkeys((thing.phrase(), f"{thing.look} {thing.what}".strip(), f"{known(thing.look)[0]} {thing.what}".strip(), thing.what)):
             try:
                 if any(maker.worn and maker.worn(phrase, self.read.items, self.files, self.haks) for maker in shelf.MAKERS) or wardrobe.understood(phrase, self.read.items):
@@ -1059,7 +1067,9 @@ class Sentence:
                     return phrase
             except ValueError:
                 pass
-        return thing.what
+        if any(thing is one for one in self.read.things):  # and not what its trade mostly carries, for nobody asked for that
+            self.read.unused.append(thing.phrase())
+        return ""
 
 
 @functools.cache
