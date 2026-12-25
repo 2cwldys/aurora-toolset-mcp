@@ -80,6 +80,9 @@ Put numbered tags on the page and say "make my 2nd tag darker": it knows what yo
 with every model. In one try the 4B opened a module, raised a hill, led a road up to it and placed two things in 27 seconds, against 44 at the
 normal pace. The model thinks as long as before; only the toolset gets quicker.
 
+**Mobile mode:** say "I'm on my phone" or "mobile mode", and "I'm back" later. The program hears that, too. After each change the window says where the picture of it is, in `workspace\phone`.
+It sends nothing anywhere. More in [Using it](USING.md#mobile-mode).
+
 **It saves often:** after each job, and by itself every two minutes between steps.
 
 | | |

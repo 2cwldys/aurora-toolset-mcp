@@ -87,6 +87,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `flags.py` | The user's numbered tags on the page: what each stands on, in words, and as a place for the tools |
 | `following.py` | Lets an open page follow the building: draws the area again after each save, in a thread of its own |
 | `changes.py` | What is different in an area between two states: new, moved, changed, gone, in words and as marks for the page |
+| `phone.py` | Mobile mode: a picture after each save, and the page of pictures for the phone |
 | `settings.py` | What the user likes, kept in `settings.txt` |
 | `palette.py` | The palettes' names, read from the game's files, which is instant |
 | `original.py` | Puts the copy into the user's module, after they tested it or with `dont_ask.txt` |
@@ -112,9 +113,9 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `guides\` | What the agent reads for each kind of task |
 | `test_pitfalls.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, restarts, backups and the search, of areas that grow, and of new modules |
 | `test_nwnx.py`, `test_linux.py` | Tests of the server folder and its log with made-up scripts, and of all that runs on Linux |
-| `test_harness.py`, `test_preview.py`, `test_sounds.py`, `test_release.py` | Tests with a pretend toolset, of the preview, of the sounds with a pretend internet, and of releases with a pretend game folder |
+| `test_harness.py`, `test_preview.py`, `test_phone.py`, `test_sounds.py`, `test_release.py` | Tests with a pretend toolset, of the preview, of mobile mode with a pretend browser, of the sounds with a pretend internet, and of releases with a pretend game folder |
 
-`previewer\` is the preview page: `server.mjs` its server for Node.js, `page\` the page, `three\` the library that draws.
+`previewer\` is the preview page: `server.mjs` its server for Node.js, `page\` the page, `three\` the library that draws, `phone\` the page for the phone.
 
 `local_agent\` is a second client of the same server: `agent.py` talks to a model in Ollama, `calls.py` reads a call with a slip in it, `engine.py` gets and runs that Ollama, `terminal.py` is its chat window, `talks.py`
 keeps and cleans up its talks. `toolbox.py` sorts the server's tools for small models: a few strong ones are always there, the others in groups that open by a word of the user, by what an answer names, or when the model asks.
@@ -221,6 +222,17 @@ After each step the server looks at the time stamp of the module's file. Is it a
 finds what is different in one that changed, and leaves out what the toolset only adds when it saves. The new picture is drawn in a thread of its own, so no tool waits for it, and when more is
 saved meanwhile only the newest state is drawn. The file itself is read between two steps, never in that thread, so the toolset never finds it in use. On the page `news.js` casts rays from
 twelve sides at the new things, and the camera takes the nearest side without a wall in between.
+
+## Mobile mode
+The preview page has a second use: opened with `?camera` in a browser without a window, it draws nothing by itself and only takes the pictures it is told to. That page stays open as long as mobile mode is on,
+so a picture takes a fraction of a second. It ends with the server, whatever happens to that.
+
+After a save `following.py` has made the scene and knows what is new. `phone.py` lets the camera fly there, writes the names into the picture, and adds a line to the answer of the tool. The answer waits two
+seconds for it at most; a later picture comes with the next one.
+
+For a preview `album.js` draws sheets: 24 to 30 small pictures all around on one large one, the same by night, up to 20 of each movement, and a walk that `phone.py` finds on the walk maps, from the way in to the
+far end. The page for the phone only moves these sheets behind a window, so it needs no 3D, no library and no other server. The numbers on it are ordinary tags, set by the page itself, so all
+tools know them; those of the user go first. The page never holds more than three previews or 5 MB.
 
 ## When the toolset stumbles
 The toolset shows its own faults in a box, and waits. Behind that box it may be whole, or its memory may be broken. `pitfalls.py` reads the words: at which address of the program, and what it

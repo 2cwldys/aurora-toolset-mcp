@@ -57,11 +57,15 @@ BUT = re.compile(r"\b(no|not|nope|don'?t|instead|but|except|rather|change|differ
 UNASKED = "NOTHING WAS MADE YET."  # so the server begins if nobody said yes to a preview
 ASKS = re.compile(r"^\W*(?:what|which|who|where|why|when|how|is|are|was|were|does|did|do you)\b", re.I)  # a question, and no wish
 NUDGES, HARD = 2, 2    # so often it is told to go on. So many failures of a tool in a row, and it hears all about the tool
-TAGS = re.compile(r"\b(?:tag|flag)(?:s|ged)?\b", re.I)
+TAGS = re.compile(r"\b(?:tag|flag)(?:s|ged)?\b|#\d", re.I)
 FAST = re.compile(r"\b(fast mode|fast-mode|autopilot|auto pilot|quickly|as fast as|as quick(ly)? as|asap)\b", re.I)
 NOT_FAST = re.compile(r"\b(no|not|without|stop|end|leave|disable|off|don'?t)\b[^.,;!?]{0,20}\b(fast|autopilot|auto pilot|quickly)\b"
                       r"|\b(fast mode|autopilot)\b[^.,;!?]{0,6}\boff\b|\b(slow down|slower|slowly|normal pace)\b", re.I)
 FAST_NOTE = "\n(Fast mode for this request: decide yourself what I left open, put everything into as few calls as possible, one short sentence at the end.)"
+AWAY = re.compile(r"\bmobile mode\b|\b(?:i['’]?m|i am) (?:now |just )?(?:away|leaving now|on (?:my|the) (?:phone|mobile|bus|train|road))\b|\baway from (?:the|my) (?:pc|computer|desk|keyboard)\b", re.I)
+BACK = re.compile(r"\bmobile mode\b[^.,;!?]{0,6}\boff\b|\b(?:no|not|stop|end|leave|disable|off|without)\b[^.,;!?]{0,20}\bmobile mode\b|\b(?:i['’]?m|i am) (?:now |just )?back\b|\bback (?:at|on) (?:the|my) (?:pc|computer|desk)\b", re.I)
+AWAY_NOTE = "\n(I am on my phone now: answer in one or two short sentences, ask only what yes or no answers, and go on with all that needs no answer. \"#3\" is tag 3 for your tools.)"
+FOR_PHONE = re.compile(r"(?m)^PHONE(?P<page> PAGE in)?:? (?P<text>.*)\n?")  # what mobile mode adds to an answer
 ASK = {"close_toolset": "close the toolset", "install_custom_content": "copy custom content into the game's folders",
        "show_in_game now": "let your game use these haks at once, in every module", "show_in_game every module": "let your game always use these haks, in every module"}
 BROKE = re.compile(r"wsarecv|wsasend|forcibly closed|connection (?:was )?reset|broken pipe|runner\b.{0,40}(?:stopped|terminated|exited|not running|no longer)", re.I)  # Ollama's own trouble, over at once
@@ -349,7 +353,7 @@ class Job:
 class Agent:
     def __init__(self, model, client, tools, screen, talks, stop=None):
         self.model, self.client, self.screen, self.talks = model, client, screen, talks
-        self.fast = self.fast_next = False
+        self.fast = self.fast_next = self.mobile = False
         self.stop = stop or threading.Event()   # set by Esc and by the panic key
         self.box = Toolbox(tools)
         self.names = self.box.names
@@ -469,7 +473,7 @@ class Agent:
             return f"The call failed: {err}", [], False
         if name == "preview":
             self.since = []
-        text, fine = written(), not answer.is_error
+        text, fine = self.for_phone(written()), not answer.is_error
         if not fine and text:  # nothing the user has to do anything about: the model reads it and does it another way
             why = re.sub(r"^\w+(?:Error|Exception|Problem): ", "", text.removeprefix(f"Error executing tool {name}: "))
             self.screen.note(f"  Not yet: {re.split(r'(?<=[.!?]) ', ' '.join(why.split()))[0][:160]}")
@@ -509,7 +513,7 @@ class Agent:
                     pictures = [c.data for c in answer.content if c.type == "image"]
         if pictures and self.model.sees:
             self.messages.append({"role": "user", "content": "(My tags on the preview page.)", "images": pictures[:1]})
-        self.messages.append({"role": "user", "content": words + about})
+        self.messages.append({"role": "user", "content": words + about + (AWAY_NOTE if await self.away(words) else "")})
 
     async def listen(self, folder):
         """What the user says on the preview page while nothing is in work counts like a line they typed here. During work the answers of the tools bring it"""
@@ -544,6 +548,27 @@ class Agent:
             self.screen.status()
             self.busy = False
 
+    async def away(self, words):
+        """The user leaves the PC or comes back, in plain words. The program hears that, as it does with fast mode -> True if they just left"""
+        own = re.sub(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']*'(?!\w)", "", words)  # what somebody in the game shall say doesn't count
+        on = not BACK.search(own) and (self.mobile or bool(AWAY.search(own)))
+        if on == self.mobile or "mobile_mode" not in self.box.known_names:
+            return False
+        with contextlib.suppress(Exception):
+            answer = await self.client.call_tool("mobile_mode", {"on": on})
+            self.mobile = on
+            self.screen.note("Mobile mode: a picture after each change, and nothing opens here." if on else "Mobile mode is off.")
+            if on and (trouble := "\n".join(c.text for c in answer.content if c.type == "text").partition("mobile_mode(false).")[2].strip()):
+                self.screen.note(trouble)
+        return on
+
+    def for_phone(self, text):
+        """The pictures of mobile mode go into the chat window, for a local agent can't send files -> the rest of the answer"""
+        for line in FOR_PHONE.finditer(text):
+            file, _, words = line["text"].partition(" | ")
+            self.screen.note(f"  Page for the phone: {line['text'].split(' (')[0]}" if line["page"] else f"  Picture: {words}\n  {file}" if words else f"  {file}")
+        return FOR_PHONE.sub("", text).rstrip() if self.mobile else text
+
     async def pace(self, words, asked=False):
         """The user asks for fast mode in plain words. The program hears that, so it costs no step and no model can miss it.
         -> True if it starts now"""
@@ -559,7 +584,8 @@ class Agent:
             return
         try:
             self.fast = on
-            await self.client.call_tool("fast_mode", {"on": on})
+            answer = await self.client.call_tool("fast_mode", {"on": on})
+            self.for_phone("\n".join(c.text for c in getattr(answer, "content", ()) if c.type == "text"))
             self.screen.note("Fast mode, for this request." if on else "Normal pace again.")
         except Exception:  # the server ends it by itself after three minutes
             self.fast = False

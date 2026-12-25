@@ -194,6 +194,26 @@ class Tests(unittest.TestCase):
         asyncio.run(it.work("a tree"))
         self.assertEqual([args["on"] for name, args in self.tools.did if name == "fast_mode"], [True, False])
 
+    def test_mobile_mode_is_heard_in_plain_words(self):
+        for wish, on in (("I'm away from the PC now, build an inn", True), ("mobile mode please", True), ("I am on my phone. Go on", True), ("an innkeeper who says \"I'm away\"", False),
+                         ("put the well away from the house", False), ("a merchant on the road", False)):
+            it = self.make([[words("Done.")]])
+            it.box.known_names |= {"mobile_mode"}
+            asyncio.run(it.work(wish))
+            self.assertEqual([args["on"] for name, args in self.tools.did if name == "mobile_mode"], [True] if on else [], wish)
+            self.assertEqual("on my phone now" in self.ollama.asked[0]["messages"][-1]["content"], on)
+        it = self.make([[words("Done.")]] * 3)
+        it.box.known_names |= {"mobile_mode"}
+        for wish in ("mobile mode", "a tree", "I'm back"):
+            asyncio.run(it.work(wish))
+        self.assertEqual([args["on"] for name, args in self.tools.did if name == "mobile_mode"], [True, False])
+
+    def test_pictures_for_the_phone_go_into_the_window(self):
+        it, said = self.make([]), []
+        it.screen.note, it.mobile = said.append, True
+        self.assertEqual(it.for_phone("OK, saved.\nPHONE: C:\\x\\inn-1.jpg | Inn: New: Barrel\nPHONE PAGE in C:\\x (1.2 MB), title 'A': index.html."), "OK, saved.")
+        self.assertEqual(said, ["  Picture: Inn: New: Barrel\n  C:\\x\\inn-1.jpg", "  Page for the phone: C:\\x"])
+
     def test_model_is_loaded_once_and_stays(self):
         it = self.make([[words("H")], [words("H")], [words("Ok.")], [words("Ok.")]])
         it.model.can_think, it.model.stay = True, -1
