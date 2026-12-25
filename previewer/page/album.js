@@ -64,6 +64,18 @@ export class Album {
     camera.updateProjectionMatrix();
   }
 
+  /** One person stands in the middle and turns there, however long their blade is */
+  view(from) {
+    const { world, scene } = this;
+    world.view(from);
+    if (scene.things?.length !== 1 || !world.models[0].named.has('head_g')) return;
+    const { camera, controls } = world;
+    const aside = spot(...scene.things[0].at).sub(controls.target).setY(0);
+    controls.target.add(aside);
+    camera.position.add(aside);
+    camera.updateMatrixWorld();
+  }
+
   draw(pen, x, y, [wide, high]) {
     const { renderer, scene, camera, canvas } = this.world;
     renderer.render(scene, camera);
@@ -98,7 +110,7 @@ export class Album {
     const box = world.box.getSize(new THREE.Vector3());
     const size = how === 'view' && !scene.tiles && box.y > Math.max(box.x, box.z) * 1.1 ? TALL : PHOTO;
     this.size(size);
-    world.view();
+    this.view();
     if (scene.tiles && !scene.eye) this.near([scene.view?.[0] ?? -28, scene.view?.[1] ?? 38]);
     news.show(how === 'news' ? scene.news ?? {} : {});
     news.go();
@@ -168,10 +180,10 @@ export class Album {
     const down = scene.tiles ? Math.max(30, scene.view?.[1] ?? 38) : scene.view?.[1] ?? 14;
     const side = scene.view?.[0] ?? -28;
     const sides = Array.from({ length: frames }, (_, n) => side + n * 360 / frames);
-    const far = Math.max(...sides.map((one) => { if (scene.tiles) return this.near([one, down]); world.view([one, down]); return world.camera.position.distanceTo(world.controls.target); })); // else it would grow and shrink while it turns
+    const far = Math.max(...sides.map((one) => { if (scene.tiles) return this.near([one, down]); this.view([one, down]); return world.camera.position.distanceTo(world.controls.target); })); // else it would grow and shrink while it turns
     const look = (n) => {
       if (scene.tiles) { this.near([sides[n], down], far); return; }
-      world.view([sides[n], down]);
+      this.view([sides[n], down]);
       const { camera, controls } = world;
       camera.position.sub(controls.target).setLength(far).add(controls.target);
       camera.updateMatrixWorld();
@@ -214,7 +226,7 @@ export class Album {
       const frames = THREE.MathUtils.clamp(Math.round(seconds * 10), 6, 20);
       this.size(MOVE.size);
       const [side = -28, down = 14] = scene.view ?? [];
-      world.view([side, down, 1.22]); // room for arms and blades
+      this.view([side, down, 1.22]); // room for arms and blades
       const look = (n) => { for (const model of all) model.at(n / frames * (model.now.seconds || 1)); };
       out.push(await this.sheet({ name: `move${out.length + 1}`, kind: 'move', word: called(name), seconds: short(seconds), frames, ...MOVE }, look, false));
     }
@@ -290,7 +302,7 @@ export class Album {
       const known = new Set(rows.map(({ thing }) => thing));
       const fresh = new Set((scene.news?.marks ?? []).map(([n]) => n));
       const large = (n) => new THREE.Box3().setFromObject(world.models[n].root).getSize(new THREE.Vector3()).length();
-      const worth = (n) => (fresh.has(n) ? 200 : 0) + (things[n].is?.[0] === 'creature' ? 100 : 0) + Math.min(99, large(n));
+      const worth = (n) => (fresh.has(n) ? 200 : 0) + ({ creature: 100, door: -100 }[things[n].is?.[0]] ?? 0) + Math.min(99, large(n));
       const many = {};
       const ordered = things.map((_, n) => n).filter((n) => things[n].name).map((n) => [n, worth(n)]).sort((a, b) => (scene.tiles ? b[1] - a[1] : a[0] - b[0]));
       for (const [thing] of ordered) {

@@ -72,7 +72,8 @@ def way_through(walker, begin=None):
             if there not in came and all(known(round(x + (p - x) * part, 2), round(y + (q - y) * part, 2)) for part in ((0.5, 1) if grid < 2 else (0.25, 0.5, 0.75, 1))):
                 came[there] = cell
                 line.append(there)
-    roomy = [cell for cell in came if walker.free(*spot(cell), 1.4)] or [*came]  # not into a corner between barrels: there one only sees the wall
+    round_it = lambda x, y, far: all(known(round(x + far * a, 2), round(y + far * b, 2)) for a, b in ((1, 0), (0.7, 0.7), (0, 1), (-0.7, 0.7), (-1, 0), (-0.7, -0.7), (0, -1), (0.7, -0.7)))
+    roomy = next((some for far in (2, 1) if (some := [cell for cell in came if round_it(*spot(cell), far)])), [*came])  # not into a corner between barrels: there one only sees the wall
     cell, path = max(roomy, key=lambda one: (math.dist((0, 0), one), one)), []
     while cell is not None:
         path.append(spot(cell))
@@ -90,13 +91,17 @@ def way_through(walker, begin=None):
             return path[0]
         part = min(1, (far - ends[n - 1]) / ((ends[n] - ends[n - 1]) or 1))
         return tuple(a + (b - a) * part for a, b in zip(path[n - 1], path[n]))
+
+    def clear(a, b):
+        parts = int(math.dist(a, b) / 0.5) + 1
+        return all(known(round(a[0] + (b[0] - a[0]) * n / parts, 2), round(a[1] + (b[1] - a[1]) * n / parts, 2)) for n in range(1, parts))
     for n in range(many):
         far = ends[-1] * n / max(1, many - 1)
-        here, ahead = at(far), at(min(ends[-1], far + 4))
+        here = at(far)
+        ahead = next((there for more in (4, 3, 2, 1) if clear(here, there := at(min(ends[-1], far + more)))), here)  # round a corner one doesn't look at the wall
         turn = math.degrees(math.atan2(here[0] - ahead[0], ahead[1] - here[1])) if math.dist(here, ahead) > 0.5 else out[-1][3] if out else 0
         out.append([round(here[0], 2), round(here[1], 2), round(walker.up(*here) or 0, 2), round(turn, 1) % 360])
     return out + [[*out[-1][:3], round(out[-1][3] + n * 360 / ROUND, 1) % 360] for n in range(1, ROUND)]
-
 
 
 def names_of(scene):
