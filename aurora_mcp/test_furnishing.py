@@ -1,0 +1,533 @@
+"""Tests of rooms with depth and furniture: what belongs where, rooms that are there already, and finished areas that are given to the toolset. The rooms are those of the
+pretend cave of test_insides.py, and every piece of furniture is a made-up box: neither the game nor the toolset is needed."""
+import io
+import math
+import random
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).parent))
+import find_game  # noqa: F401  must come before nwn.environ is used
+from nwn import erf, gff
+from nwn.types import FileMagic
+
+import arrange
+import aurora_mcp
+import furniture
+import handover
+import interiors
+import jobs
+import plans
+import rooms
+import space
+import test_insides as world
+import tilesense
+import walk
+import whole
+from module_check import load_gff, read_module
+from terrain import TILE
+
+HIGH = 3.4  # of the pretend walls
+CODES = sorted(furniture.ROLE_OF) + ["my_seat", "plc_gong"]
+WIDE = {"long table": (5.2, 1.5, 0.9), "table": (2.2, 1.2, 0.9), "round table": (1.6, 1.6, 0.9), "side table": (1.4, 0.7, 0.9), "bench": (2.4, 0.5, 0.5), "pew": (2.6, 0.7, 1), "throne": (1.3, 1.1, 2.3), "chair": (0.6, 0.6, 1.1), "stool": (0.5, 0.5, 0.5),
+        "rug": (3, 2, 0.02), "round rug": (5, 5, 0.02), "runner": (2, 5.6, 0.02), "fireplace": (2.6, 1, 2.6), "bed": (1.2, 2.2, 0.8), "large bed": (2, 2.4, 1.6), "desk": (1.8, 0.9, 0.9), "bar": (4.4, 1, 1.1), "statue": (1, 1, 2.6),
+        "plate": (0.3, 0.3, 0.05), "cup": (0.1, 0.1, 0.15), "candle": (0.1, 0.1, 0.3), "chest": (1, 0.6, 0.7), "bookcase": (1.5, 0.5, 2.2)}
+TABLES = ("long table", "table", "round table", "side table", "desk", "bar", "counter", "altar")
+
+
+def slabs(model, haks=()):
+    """The walk map of a pretend tile as triangles"""
+    out = []
+    for n, z in enumerate(world.MAPS.get(model) or ()):
+        x, y = n % 10 - 5, n // 10 - 5
+        if z is not None:
+            a, b, c, d = ((x + i, y + k, z) for i, k in ((0, 0), (1, 0), (1, 1), (0, 1)))
+            out += [((a, b, c), True), ((a, c, d), True)]
+    return tuple(out) if model in world.MAPS else None
+
+
+def walls(model, haks=()):
+    """What one sees of a pretend tile: its floor, and a wall wherever that ends inside of the tile"""
+    grid, out = world.MAPS.get(model) or (), [("floor", list(corners)) for corners, _ in slabs(model) or ()]
+    for n, z in enumerate(grid):
+        col, row = n % 10, n // 10
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if z is not None else ():
+            if 0 <= col + dx < 10 and 0 <= row + dy < 10 and grid[(row + dy) * 10 + col + dx] is None:
+                ends = [(col - 5 + (dx > 0), row - 5), (col - 5 + (dx > 0), row - 4)] if dx else [(col - 5, row - 5 + (dy > 0)), (col - 4, row - 5 + (dy > 0))]
+                (ax, ay), (bx, by) = ends
+                out += [("wall", [(ax, ay, z), (bx, by, z), (bx, by, z + HIGH)]), ("wall", [(ax, ay, z), (bx, by, z + HIGH), (ax, ay, z + HIGH)])]
+    return out
+
+
+def box_of(model, haks=()):
+    """The shape of a pretend piece: those of a role are of one size"""
+    role = {"my_seat": "throne", "plc_gong": "gong"}.get(model) or furniture.ROLE_OF[model]
+    wide, deep, high = WIDE.get(role, (0.9, 0.7, 1.0))
+    low = 1.7 if role in interiors.HANGING else 0
+    box = (-wide / 2, -deep / 2, low, wide / 2, deep / 2, high + low)
+    return box, ((high, (box[0], box[1], box[3], box[4])),) if role in TABLES else ()
+
+
+def blueprint(name, haks=()):
+    """A made-up file of a placeable: its Appearance is its number in CODES"""
+    code, out = name.removesuffix(".utp"), io.BytesIO()
+    if code not in CODES:
+        raise ValueError(f"{name} wasn't found")
+    named = {"LocName": whole.words("Gong")} if code == "plc_gong" else {"OnDeath": gff.ResRef("nw_o2_barrel")} if "barrel" in code else {}
+    gff.write(out, gff.Struct(0xFFFFFFFF, TemplateResRef=gff.ResRef(code), Tag=gff.CExoString(code.upper()), Appearance=gff.Dword(CODES.index(code)), Static=gff.Byte(1), **named), FileMagic(b"UTP "))
+    return out.getvalue(), "pretend"
+
+
+class Pretend(world.Pretend):
+    def blueprints(self, kind):
+        return [{"path": ["Trades", "Gong, Large"], "resref": "plc_gong", "tab": "Standard"}, {"path": ["Trades", "Throne"], "resref": "plc_thronegood", "tab": "Standard"}] if kind == "placeable" else []
+
+
+class Furnishing(unittest.TestCase):
+    def setUp(self):
+        world.Insides.setUp(self)
+        for where, what, new in ((walk, "floor", slabs), (tilesense, "faces_of", walls), (furniture, "shape_of", box_of), (furniture, "found_file", blueprint),
+                                 (walk, "model_of", lambda entry, haks=(): CODES[int(entry["Appearance"])])):
+            patch = mock.patch.object(where, what, new)
+            patch.start()
+            self.addCleanup(patch.stop)
+        for known in (space.cut, space.floor, space.flats, space.seats):
+            known.cache_clear()
+            self.addCleanup(known.cache_clear)
+
+    def planned(self, words, wide=10, high=10, name="Test"):
+        plan = Pretend()
+        area = plan.new_area(name, "tcave", wide, high)
+        return plan, area, plan.shape(area, [{"do": "rooms", "what": words}])
+
+    @staticmethod
+    def largest(plan):
+        """The number of the largest room: the way into the pretend cave is one, too"""
+        return max(plan.shaped.rooms, key=lambda n: len(plan.shaped.rooms[n]))
+
+    def hall(self, words="a royal dining hall", **more):
+        plan, area, said = self.planned(words, **more)
+        return plan, area, plan.layouts[area, self.largest(plan)], "\n".join(said)
+
+    def well(self, layout):
+        """Nothing stands in another thing, in a doorway or outside of the room"""
+        ground = [thing for thing in layout.things if not thing.piece.flat and thing.up < 0.05 and thing.low < 0.6]  # what hangs on a wall is in nobody's way
+        under = [arrange.cells(thing.x, thing.y, max(0.1, thing.piece.wide - 0.3), max(0.1, thing.piece.deep - 0.3), thing.turn) for thing in ground]
+        for n, (one, its) in enumerate(zip(ground, under)):
+            self.assertFalse(its & layout.ways, f"{one.role} in the way")
+            self.assertTrue(arrange.cells(one.x, one.y, one.piece.wide + 2, one.piece.deep + 2, one.turn) & layout.room.high.keys(), f"{one.role} beside the floor")  # a fireplace is in the wall
+            for other, those in zip(ground[n + 1:], under[n + 1:]):
+                if not {one.role, other.role} & set(interiors.SEATS) or not {one.role, other.role} & set(interiors.AT_IT):
+                    self.assertLess(len(its & those), 0.4 * min(len(its), len(those)) + 1, f"{one.role} in {other.role}")
+
+    # ---- the space ---------------------------------------------------------------------------------------------
+    def test_a_room_knows_its_depth(self):
+        plan, area, layout, _ = self.hall()
+        room = layout.room
+        self.assertEqual(len(room.doors), 1)
+        x, y, way = room.doors[0]
+        wide = [max(v) - min(v) for v in zip(*(room.spot(cell) for cell in room.high))]
+        self.assertGreater(min(wide), 15)
+        self.assertGreater(max(room.away.values()), 7)  # in its middle the walls are far
+        at = room.cell(x + 3 * way[0], y + 3 * way[1])
+        self.assertIn(at, room.high)  # the way in leads into the room, not along its wall
+        self.assertGreater(layout.frame.of(x + 9 * way[0], y + 9 * way[1])[0], layout.frame.of(x, y)[0])
+        for u, v in ((0, 0), (3, 2), (layout.frame.long, -1)):
+            self.assertTrue(all(math.isclose(a, b, abs_tol=1e-6) for a, b in zip(layout.frame.of(*layout.frame.at(u, v)), (u, v))))
+        self.assertEqual({bay.way for bay in layout.walls}, set(space.WAYS.values()))
+        self.assertTrue(all(bay.high >= 2.8 for bay in layout.walls))
+
+    def test_a_doorway_beside_a_wall_leads_away_from_it(self):
+        ground = mock.Mock(haks=())
+        room = space.Room.__new__(space.Room)
+        room.space, room.tiles, room.high = mock.Mock(ground=ground), set(), {(x, y): 0.0 for x in range(40) for y in range(40)}
+        self.assertEqual(room.inward(0.1, 5), (1, 0))  # along the wall the floor goes on as far
+        self.assertEqual(room.inward(5, 9.9), (0, -1))
+        self.assertIsNone(room.inward(30, 30))
+
+    def test_seats_of_a_tile_look_at_their_table(self):
+        flat = lambda x1, y1, x2, y2, z: [("wood", [(x1, y1, z), (x2, y1, z), (x2, y2, z)]), ("wood", [(x1, y1, z), (x2, y2, z), (x1, y2, z)])]
+        faces = flat(-5, -5, 5, 5, 0) + flat(-1, -0.5, 1, 0.5, 0.9) + flat(-0.25, -1.3, 0.25, -0.8, 0.45) + flat(3, 3, 3.5, 3.5, 0.45) + [("wood", [(3, 3.5, 0.4), (3.5, 3.5, 0.4), (3.5, 3.5, 1.2)])]
+        with mock.patch.object(tilesense, "faces_of", lambda model, haks=(): faces):
+            found = {(round(x, 1), round(y, 1)): way for x, y, _, way in space.seats("made up")}
+        self.assertEqual(found, {(0.0, -1.1): 0, (3.2, 3.2): 180})  # the second one has its back in the north
+
+    # ---- what belongs where ---------------------------------------------------------------------------------------
+    def test_the_hall_of_a_king(self):
+        plan, area, layout, said = self.hall()
+        self.well(layout)
+        self.assertRegex(said, r"Room \d is furnished as a dining hall, royal: .*long tables.*Spots: throne \d")
+        f, by = layout.frame, lambda role: [thing for thing in layout.things if thing.role == role]
+        throne, = by("throne")
+        u, v = f.of(throne.x, throne.y)
+        self.assertGreater(u, 0.75 * f.long)  # at the far end, in the middle
+        self.assertLess(abs(v), 0.3)
+        self.assertEqual(round(throne.turn) % 360, round(layout.facing("back")) % 360)  # it looks at those who come in
+        sides = sorted(round(f.of(thing.x, thing.y)[1], 1) for thing in by("long table"))
+        self.assertEqual(sides, sorted(-v for v in sides))  # as many on the one side as on the other
+        for seat in by("bench"):
+            table = min(by("long table"), key=lambda one: math.dist((one.x, one.y), (seat.x, seat.y)))
+            look = space.looking(seat.turn + 180)
+            self.assertGreater(look[0] * (table.x - seat.x) + look[1] * (table.y - seat.y), 0.2)
+        for plate in by("plate"):
+            self.assertAlmostEqual(plate.up, by("long table")[0].piece.high)
+        self.assertTrue(all(thing.low >= 1.5 for thing in by("banner")))
+
+    def test_who_comes_in_looks_at_the_end_of_a_hall(self):
+        for words in ("a throne room", "a royal dining hall", "a throne room, a kitchen, two bedrooms"):
+            plan, _, _ = self.planned(words, 14, 14)
+            layout = next(one for one in plan.layouts.values() if one.kind in ("throne room", "dining hall"))
+            x, y, way = layout.room.doors[0]
+            self.assertEqual(way, layout.frame.ahead, words)
+            self.assertLess(layout.frame.of(x, y)[0], 0.3 * layout.frame.long, words)
+
+    def test_every_kind_of_room_in_every_style(self):
+        plan, area, _ = self.planned("one large chamber, empty")
+        ground = walk.Walk(plan.drv.check.kept[f"{area}.are"], world.CAVE)
+        doors, store = [jobs.spot_of(door)[:2] for door in plan.drv.check.fields(f"{area}.git", "Door List")], furniture.Store()
+        self.assertEqual(plan.layouts, {})  # it was to be empty
+        for n, (_, recipe) in enumerate(interiors.ROOMS):
+            style = [*furniture.LIKE][n % len(furniture.LIKE)]
+            with self.subTest(recipe=recipe.__name__, style=style):
+                layout = interiors.furnish(ground, plan.shaped.rooms[self.largest(plan)], doors, style, store=store, recipe=recipe)
+                self.assertGreater(len(layout.things), 5)
+                self.assertLessEqual(len(layout.things), layout.most)
+                self.well(layout)
+                self.assertIn("open floor", interiors.spots(layout))
+
+    def test_named_furniture_stands_where_it_was_said(self):
+        _, _, layout, said = self.hall("a royal dining hall with two statues beside the throne, a chest in the corner, no rugs")
+        self.assertNotIn("NO ROOM", said)
+        things, throne = layout.things, next(thing for thing in layout.things if thing.role == "throne")
+        near = sorted(math.dist((throne.x, throne.y), (thing.x, thing.y)) for thing in things if thing.role == "statue")
+        self.assertLess(near[1], 3)
+        self.assertFalse({"rug", "round rug", "runner"} & {thing.role for thing in things})
+        self.assertTrue(any(thing.role == "chest" for thing in things))
+
+    def test_words_for_furniture(self):
+        roles = lambda words: [(ask.role, ask.more, ask.where) for ask in furniture.asked(words)]
+        self.assertEqual(roles("a long table"), [("long table", False, "")])
+        self.assertEqual(roles("chairs around the table"), [("chair", True, "beside table")])
+        self.assertEqual(roles("bookshelves at the wall"), [("bookcase", True, "wall")])
+        self.assertEqual(furniture.style_of("a hall for the goblins", "Castle"), "wild")
+        self.assertEqual(furniture.style_of("", "Castle Hall"), "rich")
+        self.assertEqual(furniture.style_seen(["plc_chair", "plc_thronegood", "tm_pl_postbed"]), "royal")
+        self.assertEqual(furniture.style_seen(["plc_chair"]), "")
+        for role, styles in furniture.ROLES.items():
+            self.assertIn("*", styles, role)
+            self.assertEqual(furniture.asked(furniture.CALLED[role].partition("|")[0].replace("s?", "").replace("?", "").partition("(")[0] or role)[:0], [])
+        self.assertEqual(furniture.pick("gong=plc_gong", "royal", random.Random(1)), ("plc_gong", 1.0))
+        self.assertTrue(furniture.serves("x0_librarydesk", "bar"))
+
+    def test_wishes_for_a_room_that_is_there(self):
+        rows = Pretend().blueprints("placeable")
+        for words, recipe, asks, lost in (
+                ("a royal dining hall", interiors.dining_hall, [], []), ("a throne room with two statues beside the throne", interiors.throne_room, [("statue", 2, "beside throne")], []),
+                ("a chest for the storage room", None, [("chest", 1, "")], []), ("a kitchen table and four chairs", None, [("table", 1, ""), ("chair", 4, "")], []),
+                ("an altar", None, [("altar", 1, "")], []), ("two benches beside the fireplace, a gong in the corner, without rugs", None, [("bench", 2, "beside fireplace"), ("gong=plc_gong", 1, "corner"), ("rug", 0, "")], []),
+                ("a blue unicorn", None, [], ["a blue unicorn"])):
+            self.assertEqual(interiors.wished(words, rows), (recipe, asks, lost), words)
+
+    def test_what_rooms_without_a_name_become(self):
+        goal = lambda title, said="", rooms_=3: mock.Mock(set=mock.Mock(title=title, called={}, terrains=("wall", "floor")), said=said, kinds={n: rooms.Kind("") for n in range(1, rooms_ + 1)},
+                                                          rooms={n: set(range(n)) for n in range(1, rooms_ + 1)})
+        self.assertEqual(interiors.recipes(goal("Mines and Caverns"), "Goblin Camp"), {3: interiors.den, 2: interiors.storage, 1: interiors.cavern})
+        self.assertEqual(set(interiors.recipes(goal("Crypt"), "Tomb of the Kings").values()), {interiors.crypt})
+        self.assertEqual(interiors.recipes(goal("Dungeon"), "Depths")[3], interiors.VARIED[""][0])
+
+    # ---- rooms that are there already -------------------------------------------------------------------------------
+    def test_what_the_user_calls_a_room_counts_first(self):
+        """In a castle a prison lies on ground that is called "Guard room\""""
+        kinds = {1: rooms.Kind("Guard room a prison", about="prison"), 2: rooms.Kind("Guard room a guard room"), 3: rooms.Kind("", ready=True)}
+        goal = mock.Mock(set=mock.Mock(title="Castle", called={}, terrains=("wall", "rich")), said="", kinds=kinds, rooms={1: {1, 2}, 2: {1}, 3: {1}})
+        self.assertEqual(interiors.recipes(goal, "Castle"), {1: interiors.prison, 2: interiors.barracks})
+
+    def test_the_main_thing_finds_a_place_near_its_own(self):
+        """A pillar stood where the bar belongs: it stands beside it, and the guests sit at it"""
+        _, _, layout, _ = self.hall("a tavern")
+        bar = next(one for one in layout.things if one.role == "bar")
+        self.assertTrue([one for one in layout.things if one.role == "stool" and math.dist((one.x, one.y), (bar.x, bar.y)) < 3.5])
+        room, store = layout.room, layout.store
+        blocked = arrange.Layout(room, "plain", random.Random(1), store)
+        spot = layout.frame.at(layout.frame.long - 2.6, 0)
+        blocked.taken |= arrange.cells(*spot, 2.0, 2.0, 0)
+        moved = blocked.key("bar", layout.frame.long - 2.6, 0, blocked.facing("back"))
+        self.assertTrue(0.5 < math.dist((moved.x, moved.y), spot) < 8)
+
+    def test_the_tables_of_the_tileset_get_seats(self):
+        flat = lambda x1, y1, x2, y2, z: [("wood", [(x1, y1, z), (x2, y1, z), (x2, y2, z)]), ("wood", [(x1, y1, z), (x2, y2, z), (x1, y2, z)])]
+        table = [(0.9, 1.0, (2.0, 2.0, 3.0, 3.0), (2.5, 2.5))]
+        _, _, layout, _ = self.hall("a tavern")
+        with mock.patch.object(space, "flats", lambda model, haks=(): table), mock.patch.object(space, "seats", lambda model, haks=(): []):
+            tops = layout.room.tabletops()
+            self.assertEqual(len(tops), len(layout.room.tiles))
+            self.assertTrue(all(math.isclose(high, 0.9) and (wide, deep) == (1.0, 1.0) for _, _, high, wide, deep in tops))
+            empty = arrange.Layout(layout.room, "plain", random.Random(1), layout.store)
+            self.assertGreater(empty.own_tables(), 0)
+        self.assertTrue({"stool", "candle"} <= {one.role for one in empty.things})
+        with mock.patch.object(space, "flats", lambda model, haks=(): table), mock.patch.object(space, "seats", lambda model, haks=(): [(2.5, 1.5, 0.45, 0)]):
+            self.assertEqual(layout.room.tabletops(), [])  # who sits there needs no other seat
+
+    def test_furniture_for_a_room_that_is_there(self):
+        plan, area, _ = self.planned("one large chamber, empty")
+        said = "\n".join(plan.fitted_out(area, "a throne at the head and two statues beside the throne"))
+        self.assertRegex(said, r"OK, saved: room 2 of Test, middle at x \d+, y \d+, has more, royal: 1 throne, 2 statues\. Spots: throne")
+        first = plan.drv.check.fields(f"{area}.git", "Placeable List")
+        self.assertEqual(len(first), 3)
+        said = "\n".join(plan.fitted_out(area, "a long table, four stools at the table, a gong in the corner, a blue unicorn"))
+        self.assertIn("1 gong", said)
+        self.assertIn("Not understood: a blue unicorn", said)
+        layout = plan.layouts[area, 2]
+        self.assertEqual(layout.old, 3)
+        self.well(layout)
+        self.assertEqual(plan.drv.check.fields(f"{area}.git", "Placeable List")[:3], first)  # what was there stays as it is
+        with self.assertRaisesRegex(ValueError, "Nothing was changed"):
+            plan.fitted_out(area, "a blue unicorn")
+
+    def test_the_king_sits_at_the_head_of_the_table(self):
+        plan, area, layout, _ = self.hall("a dining hall")
+        wood = next(one for one in layout.things if one.role == "armchair")
+        said = "\n".join(plan.fitted_out(area, "a throne at the head of the table"))
+        self.assertRegex(said, r"royal: 1 throne\. (?s:.*)Made way for it: 1 throne")  # the best chair of a plain hall is a throne of wood
+        def seats(role):
+            store = furniture.Store((), plan.drv.check.kept)
+            things, _ = interiors.standing(plan.drv.check.kept[f"{area}.git"], walk.Walk(plan.drv.check.kept[f"{area}.are"], plan.land(area).set, ()), store)
+            return [one for one in things if one.role == role]
+        king, = seats("throne")
+        self.assertLess(math.dist((king.x, king.y), (wood.x, wood.y)), 0.6)
+        self.assertEqual(round(king.turn), round(wood.turn))
+        before = plan.drv.check.kept[f"{area}.git"]
+        said = "\n".join(plan.fitted_out(area, "a throne"))
+        self.assertIn("nothing to do", said)
+        self.assertEqual(plan.drv.check.kept[f"{area}.git"], before)
+        plan.fitted_out(area, "another throne")
+        king, queen = seats("throne")
+        self.assertLess(math.dist((king.x, king.y), (queen.x, queen.y)), 2.2)
+        self.assertEqual(round(king.turn), round(queen.turn))
+
+    def test_two_thrones_in_a_new_hall(self):
+        for words in ("a throne room with two thrones", "a royal dining hall with two thrones"):
+            _, _, layout, _ = self.hall(words)
+            king, queen = [one for one in layout.things if one.role == "throne"]
+            self.assertLess(math.dist((king.x, king.y), (queen.x, queen.y)), 2.2, words)
+            self.assertEqual(layout.missing, [])
+
+    def test_furniture_is_shown_before_it_is_made(self):
+        plan, area, layout, _ = self.hall()
+        shown = []
+        stage = mock.Mock(area=lambda *args, **more: shown.append(args) or "scene-1", person=lambda: "models/p.glb")
+        numbers = mock.Mock(next=lambda: 7, get=lambda number: {"steps": [["furnish", {"area": "Test", "what": "a chest"}]]})
+        with mock.patch.multiple(aurora_mcp, own_files=lambda: plan.drv.check.files(), module_haks=lambda: [], tileset_named=lambda name: plan.land(area).set, stage_for=lambda **_: stage,
+                                 recipes=numbers, plans=mock.Mock(Plan=lambda files, haks, named: plan)):
+            fitted = aurora_mcp.called_so("furnish", {"area": "Test", "what": "a gong in the corner"})
+            scene, title, text, does = aurora_mcp.seen_area("Test", "", None, None, None, fitted=fitted)
+            self.assertEqual((scene, title), ("scene-1", "Test"))
+            self.assertTrue(text[0].startswith("Shown: ") and "1 gong" in text[0], text[0])
+            self.assertEqual(does, [["furnish", {"area": area, "what": "a gong in the corner"}]])
+            x, y, _, way = shown[0][5]
+            u, v = layout.frame.of(x, y)
+            self.assertTrue(0 < u < layout.frame.long / 2 and way == layout.frame.way("ahead") % 360)
+            _, _, _, does = aurora_mcp.seen_area("", "", None, None, None, 6, fitted=fitted)  # a plan goes on
+            self.assertEqual([step[1]["what"] for step in does], ["a chest", "a gong in the corner"])
+
+    def test_barrels_are_furniture_although_the_game_gives_them_a_script(self):
+        plan, area, _ = self.planned("one large chamber, empty")
+        plan.fitted_out(area, "two barrels")
+        root, kind = load_gff(plan.drv.check.kept[f"{area}.git"])
+        self.assertEqual([str(one["OnDeath"]) for one in root["Placeable List"]], ["nw_o2_barrel"] * 2)
+        root["Placeable List"][0]["OnDeath"] = gff.ResRef("my_trap")
+        plan.kept(f"{area}.git", root, kind)
+        said = "\n".join(plan.fitted_out(area, "a throne", anew=True))
+        self.assertIn("1 thing that stood there is gone, 1 stays", said)
+        self.assertEqual([str(one.get("OnDeath", "")) for one in plan.drv.check.fields(f"{area}.git", "Placeable List")][:1], ["my_trap"])
+
+    def test_the_room_where_the_thing_is(self):
+        """Whatever number was given: small models mix numbers up, not names"""
+        plan, area, _ = self.planned("two large chambers, empty", 16, 12)
+        every = plan.rooms_in(area)
+        one, two = sorted((n for n in every if len(every[n][0]) > 3), key=lambda n: -len(every[n][0]))[:2]
+        plan.fitted_out(area, "a throne", str(two))
+        for where in (str(one), ""):
+            said = "\n".join(plan.fitted_out(area, "a statue beside the throne", where))
+            self.assertIn(f"room {two} of Test", said)
+            self.assertEqual(f"In room {two}, for there is the throne" in said, bool(where))
+
+    def test_rooms_keep_their_numbers(self):
+        with tempfile.TemporaryDirectory() as folder:
+            book = Path(folder) / "data" / "rooms.json"
+            known = rooms.Known(book, "Castle")
+            known["hall"] = {2: {(1, 1), (1, 2)}, 1: {(4, 4)}}
+            rooms.Known(book, "Village")["inn"] = {1: {(0, 0)}}
+            again = rooms.Known(book, "castle")
+            self.assertEqual(dict(again), {"hall": {2: {(1, 1), (1, 2)}, 1: {(4, 4)}}})
+            for n in range(40):
+                rooms.Known(book, f"other{n}")["x"] = {1: {(0, 0)}}
+            self.assertEqual((len(known.all()), dict(rooms.Known(book, "castle"))), (30, {}))
+            book.write_text("broken", "utf-8")
+            self.assertEqual(dict(rooms.Known(book, "castle")), {})
+
+    def test_what_stands_in_another_room_does_not_count(self):
+        plan, area, _ = self.planned("two large chambers, empty", 16, 12)
+        rooms_, _ = plan.rooms_in(area), None
+        one, two = sorted((n for n in rooms_ if len(rooms_[n][0]) > 3), key=lambda n: -len(rooms_[n][0]))[:2]
+        plan.fitted_out(area, "a throne", str(one))
+        said = plan.fitted_out(area, "a chest", str(two))[0]
+        self.assertNotIn("throne", said)
+        self.assertEqual(plan.layouts[area, two].old, 0)
+        self.assertIn("1 throne", plan.fitted_out(area, "a throne", str(two))[0])
+
+    def test_a_full_hall_still_takes_more(self):
+        """So much for one wish, not for all that ever stood there"""
+        plan, area, layout, _ = self.hall()
+        with mock.patch.object(arrange, "MOST", 10):
+            self.assertGreater(len(layout.things), 10)
+            self.assertIn("has more", plan.fitted_out(area, "a chest")[0])
+
+    def test_only_plain_furniture_goes(self):
+        plan, area, _ = self.planned("one large chamber, empty")
+        plan.fitted_out(area, "a throne, a chest, two statues")
+        root, kind = load_gff(plan.drv.check.kept[f"{area}.git"])
+        root["Placeable List"][0]["OnUsed"] = gff.ResRef("sit_down")
+        root["Creature List"] = gff.List([gff.Struct(4, XPosition=gff.Float(50), YPosition=gff.Float(50))])
+        plan.kept(f"{area}.git", root, kind)
+        said = "\n".join(plan.fitted_out(area, "a bedroom", anew=True))
+        self.assertIn("3 things that stood there are gone, 1 stays: a script, a conversation or something in it", said)
+        layout = plan.layouts[area, 2]
+        self.assertEqual([thing.role for thing in layout.things if thing.role in ("throne", "chest", "statue")][:1], ["throne"])
+        self.assertTrue(arrange.cells(50, 50, 1, 1) & layout.ways or (200, 200) not in layout.room.high)  # nobody gets a bed on their feet
+
+    def test_which_room_is_meant(self):
+        plan, area, _ = self.planned("a kitchen, a bedroom, a storage room", 14, 14)
+        kinds = {kind: n for n, (_, kind) in plan.rooms_in(area).items()}
+        self.assertEqual(set(kinds) & {"kitchen", "bedroom"}, {"kitchen", "bedroom"})
+        self.assertEqual({n: tiles for n, (tiles, _) in plan.rooms_in(area).items()}, plan.shaped.rooms)  # numbered as they were told
+        tiles = plan.shaped.rooms[kinds["bedroom"]]
+        x, y = (sum(v) / len(tiles) * TILE + 5 for v in zip(*tiles))
+        bed = next(thing for (_, n), layout in plan.layouts.items() for thing in layout.things if n == kinds["bedroom"] and "bed" in thing.role)
+        for where in ("the bedroom", str(kinds["bedroom"]), f"room {kinds['bedroom']}", f"{bed.x:.1f}, {bed.y:.1f}"):
+            self.assertEqual(plan.room_called(area, where)[0], kinds["bedroom"], where)
+        self.assertEqual(plan.room_called(area, "", interiors.kitchen)[0], kinds["kitchen"])
+        for where in ("room 99", "the ballroom", "999, 3"):
+            with self.assertRaisesRegex(ValueError, "Nothing was changed"):
+                plan.room_called(area, where)
+        self.assertIn("kitchen at ", plan.rooms_told(plan.rooms_in(area)))
+        plan.drv.rooms = {area: {1: {(99, 99)}}}  # the area was changed since
+        self.assertNotIn((99, 99), plan.rooms_in(area)[1][0])
+
+    def test_one_of_the_users_own_pieces_is_known_by_its_look(self):
+        store = furniture.Store()
+        with mock.patch.object(walk, "model_of", lambda entry, haks=(): "plc_thronegood" if int(entry["Appearance"]) == CODES.index("my_seat") else CODES[int(entry["Appearance"])]):
+            piece, role = store.standing(gff.Struct(9, TemplateResRef=gff.ResRef("kings_own"), Appearance=gff.Dword(CODES.index("my_seat"))))
+        self.assertEqual((role, piece.code), ("throne", "plc_thronegood"))
+        self.assertIsNone(store.standing(gff.Struct(9, TemplateResRef=gff.ResRef("x"), Appearance=gff.Dword(9999))))
+
+    def test_a_thing_is_found_where_it_was_put(self):
+        piece = furniture.Piece("plc_chair", (-0.2, -0.5, 0, 0.6, 0.3, 1), (), 90)
+        for turn in (0, 37, 180, 300):
+            told = arrange.Thing(piece, "chair", 12, 7, 1, 0.5, turn).told()
+            again = arrange.Thing.placed(piece, "chair", told["x"], told["y"], told["z"], told["turn"], 1)
+            for a, b in zip(again[2:], (12, 7, 1, 0.5, turn)):
+                self.assertAlmostEqual(a, b, 1)
+
+    def test_only_the_tiles_that_shall_change_do(self):
+        """The door out of a house was in a ready-made piece, and the furnishing took it away"""
+        plan, area, _ = self.planned("a chamber")
+        way_in, room = plan.shaped.way_in, plan.shaped.rooms[self.largest(plan)]
+        before = [dict(tile) for tile in plan.drv.check.fields(f"{area}.are", "Tile_List")]
+        with mock.patch.object(interiors, "bare", lambda land, tiles, haks=(): {min(room - way_in): (0, 1)}):
+            plan.bared(area, plan.shaped, room)
+        after = plan.drv.check.fields(f"{area}.are", "Tile_List")
+        changed = [n for n, (a, b) in enumerate(zip(before, after)) if a != dict(b)]
+        self.assertLessEqual(len(changed), 1)
+
+    # ---- whole areas for the toolset -----------------------------------------------------------------------------------
+    def test_an_area_is_complete(self):
+        plan, area, _, _ = self.hall()
+        files = whole.area_files(plan.drv.check.kept, area)
+        self.assertEqual(sorted(files), [f"{area}.are", f"{area}.gic", f"{area}.git"])
+        are, git, gic = (load_gff(files[f"{area}.{end}"])[0] for end in ("are", "git", "gic"))
+        self.assertEqual(list(are)[:len(whole.ARE)], list(whole.ARE))
+        self.assertEqual(str(are["ResRef"]), area)
+        self.assertEqual({one.struct_id for one in git["Placeable List"]}, {9})
+        self.assertEqual(len(gic["Placeable List"]), len(git["Placeable List"]))
+        self.assertEqual(whole.differences(files[f"{area}.git"], files[f"{area}.git"]), [])
+        root, kind = load_gff(files[f"{area}.git"])
+        root["Placeable List"][0]["X"] = gff.Float(1.5)
+        del root["Placeable List"][1:]
+        out = io.BytesIO()
+        gff.write(out, root, kind)
+        self.assertRegex("; ".join(whole.differences(files[f"{area}.git"], out.getvalue())), r"Placeable List: 1 instead of \d+; Placeable List\[0\]\.X: 1.5 instead of ")
+
+    def module(self, folder, areas=()):
+        out = io.BytesIO()
+        gff.write(out, gff.Struct(0xFFFFFFFF, Mod_ID=gff.VOID(b"abc"), Mod_Area_list=gff.List([gff.Struct(6, Area_Name=gff.ResRef(area)) for area in areas]), Mod_Entry_Area=gff.ResRef("")), FileMagic(b"IFO "))
+        files = {"module.ifo": out.getvalue(), "keep.nss": b"void main() {}", **{f"{area}.are": b"old" for area in areas}}
+        path = Path(folder) / "made_up.mod"
+        with path.open("wb") as handle, erf.Writer(handle, FileMagic(b"MOD ")) as pack:
+            for name, data in files.items():
+                pack.add_file_data(name, data)
+        return path, files
+
+    def test_a_closed_module_gets_an_area(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path, files = self.module(folder, ["old"])
+            handover.into_module(path, {"new.are": b"ground", "new.git": b"things", "old.are": b"changed"}, ("new", 1.5, 2.5, 0, 0, 1))
+            after = read_module(path)
+            info = load_gff(after["module.ifo"])[0]
+            self.assertEqual([str(one["Area_Name"]) for one in info["Mod_Area_list"]], ["old", "new"])
+            self.assertEqual((str(info["Mod_Entry_Area"]), info["Mod_Entry_X"], info["Mod_Entry_Dir_Y"]), ("new", 1.5, 1))
+            self.assertEqual((after["keep.nss"], after["old.are"], after["new.git"]), (files["keep.nss"], b"changed", b"things"))
+            kept = path.read_bytes()
+            with mock.patch.object(handover, "read_module", side_effect=[after, {}]), self.assertRaisesRegex(RuntimeError, "Nothing was changed"):
+                handover.into_module(path, {"new.are": b"x"})
+            self.assertEqual(path.read_bytes(), kept)
+            self.assertEqual([one.name for one in Path(folder).iterdir()], ["made_up.mod"])
+
+    def test_the_folder_where_the_toolset_has_the_module(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path, files = self.module(folder, ["old"])
+            self.assertIsNone(handover.folder_of(path, files))
+            for name, info in (("temp0", files["module.ifo"]), ("temp1", b"broken")):
+                (Path(folder) / name).mkdir()
+                (Path(folder) / name / "MODULE.IFO").write_bytes(info)
+                (Path(folder) / name / "Old.are").write_bytes(b"old")
+            found = handover.folder_of(path, files)
+            self.assertEqual(found.name, "temp0")
+            handover.put(found, {"old.are": b"new", "old.git": b"things"})
+            self.assertEqual(sorted((one.name, one.read_bytes()[:3]) for one in found.iterdir()), [("MODULE.IFO", files["module.ifo"][:3]), ("Old.are", b"new"), ("old.git", b"thi")])
+
+    def test_what_was_planned_comes_into_the_toolset(self):
+        """The first area with the file of the module, others with an import, and those that are there through the toolset's folder"""
+        plan, area, _, _ = self.hall()
+        def job(areas, before):
+            work = jobs.Jobs.__new__(jobs.Jobs)
+            work.drv = mock.Mock(module=Path("x.mod"), log_file=Path("log/x"), areas=lambda: areas, rooms={})
+            work.shown = lambda name: name.title()
+            work.drv.check.files = lambda: state[0]
+            state[0], done = before, []
+            put = lambda way: lambda files, *_: (done.append((way, sorted(files))), state.__setitem__(0, {**state[0], **files}))[0]
+            work.renewed = lambda between: between()
+            work.any_area, work.imported, work.handed = lambda: done.append("open"), put("import"), put("folder")
+            return done, lambda: work.brought(plan, area)
+        def written(module, files, start):
+            done.append(("file", sorted(files), start[0]))
+            state[0] = files
+        state = [{}]
+        patch = mock.patch.object(handover, "into_module", written)
+        patch.start()
+        self.addCleanup(patch.stop)
+        names = [f"{area}.are", f"{area}.gic", f"{area}.git"]
+        done, go = job([], {})
+        self.assertRegex(go()[0], r"Players begin in Test at \d+\.\d, \d+\.\d, looking (north|east|south|west)")
+        self.assertEqual(done, [("file", names, area)])
+        done, go = job(["old"], {"old.are": b"x"})
+        self.assertEqual((go(), done), ([], ["open", ("import", names)]))
+        done, go = job([area], {**whole.area_files(plan.drv.check.kept, area), f"{area}.git": plan.drv.check.kept[f"{area}.are"]})
+        self.assertEqual((go(), done), ([], [("folder", names)]))
+
+
+if __name__ == "__main__":
+    unittest.main()
