@@ -3494,6 +3494,8 @@ def as_step(given):
 
 def joins(one, name, given, sure=False, changes=False):
     """One more step of a wish -> (the Rehearsal with it, what joined says to it, whether all of it was played anew), or None: nobody has to see it. sure, changes: see joined"""
+    if name != "shape_terrain" and [name, given] in one.steps:  # small models call it once more to be sure, and then eight sailors sit there instead of four. A hill may well be raised twice
+        raise ToolError(f"That is step {one.steps.index([name, given]) + 1} of preview {one.number} already, so nothing was added. Go on with the next part. If one more of the same is wanted, say so in other words: how many, or where.")
     if again := one.has_area(given["name"]) if name == "new_area" else 0:  # it is wanted otherwise: what came after it is done once more
         steps, anew = [step if n != again else [name, given] for n, step in enumerate(one.steps, 1)], rehearsal.Rehearsal(one.number, one.module)
         return anew, replayed(anew, steps, again), True
@@ -3518,8 +3520,12 @@ def drafted(helper, name, given, do):
         raise ToolError(f"{name} isn't for helpers: it needs the toolset, or changes more than your task. Leave it out, and say at the end that it is still to be done.")
     one, own, front = open_wish(), library_tool(name), session.front_area() or ""
     steps, blank = [*one.steps] if one else [], rehearsal.Rehearsal(0, helper.module, front)
-    if name == "preview" and as_step(given).keys() - {"area"}:
-        raise ToolError("You only look with preview, at an area: preview(area=\"The Rusty Anchor > way in\"). What is new is shown by the tool that makes it.")
+    if name == "preview":  # a helper only looks, at its own area if it names none
+        if (more := {key: value for key, value in given.items() if value}).keys() - {"area", "number"}:  # a client sends wait=0 along
+            raise ToolError("You only look with preview, at an area: preview(area=\"The Rusty Anchor > way in\"). What is new is shown by the tool that makes it.")
+        whole = more.get("area") or next(iter(helper.areas), front)
+        given.clear()
+        given["area"] = whole
     always = first_in_any_case(name, given, own)
     if only_looks(name, given, own) or not (always or name in NEW | ALONG or own and (own.sees or own.tags)):
         with contextlib.nullcontext() if name == "preview" else on_stage(one or blank):
