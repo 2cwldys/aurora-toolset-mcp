@@ -310,6 +310,7 @@ class Reader:
         text = re.sub(r"^(?:(?:an?|the|some|his|her|its|their|full|suit of|set of|also|only|just)\s+)+", "", text)
         if re.match(r"(?:no|without)\b", text):
             return None
+        text = re.sub(r"\b(?:gold(?:en)? )?(?:crown|diadem|tiara|coronet)$", "golden circlet", text)  # the only crown for a king that the game has
         for words in dict.fromkeys((text, text.partition(" of ")[0])):
             tail, split = text[len(words):].removeprefix(" of ").strip(), words.split()
             for start in range(len(split)):
