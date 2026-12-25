@@ -70,6 +70,11 @@ class Pages(unittest.TestCase):
         self.assertRegex(page, r"<!-- counted: .+ -->\nOn \d{4}-\d\d-\d\d, after update \d+, there were \*\*[\d,]+ tests\*\*")
         self.assertEqual(len(tests_stay.COUNTED.findall(page)), 1)
 
+    def test_each_library_stands_in_the_docs(self):
+        text = (ROOT / "docs/HOW_IT_WORKS.md").read_text("utf-8")
+        missing = [path.parent.name for path in (ROOT / "aurora_mcp/libraries").glob("*/library.py") if f"`libraries/{path.parent.name}`" not in text]
+        self.assertEqual(missing, [], "docs/HOW_IT_WORKS.md says in one line for each library what its files are for")
+
     def test_docs_make_a_whole_wiki(self):
         pages, broken = make_wiki.build()
         self.assertEqual(broken, [])

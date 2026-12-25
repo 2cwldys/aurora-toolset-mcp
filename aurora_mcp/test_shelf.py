@@ -64,11 +64,6 @@ class Shelf(unittest.TestCase):
             (folder / f"{file}.py").write_text(text, "utf-8")
         return folder
 
-    def test_each_library_stands_in_the_docs(self):
-        text = (shelf.FOLDER.parent.parent / "docs" / "HOW_IT_WORKS.md").read_text("utf-8")
-        missing = [path.parent.name for path in shelf.FOLDER.glob("*/library.py") if f"`libraries/{path.parent.name}`" not in text]
-        self.assertEqual(missing, [], "docs/HOW_IT_WORKS.md says in one line for each library what its files are for")
-
     def test_a_library_brings_everything_along(self):
         folder = self.library("lamps", lanterns="def lit(what, data):\n    return f'{what} is lit'\n")
         (folder / "guides/dusk.md").write_text("<!-- wiki: L | Dusk | When it gets dark | The whole module -->\n# Dusk\nLight it.\n", "utf-8")
