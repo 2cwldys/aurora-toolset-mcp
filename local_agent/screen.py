@@ -61,8 +61,10 @@ class Screen:
     def rests(self, talks):
         """Nothing is in work, and the next wish is awaited"""
 
-    def fresh(self, told=()):
-        """Another talk. told: what was said in it before, as [(you, answer or step, the words)]"""
+    def fresh(self, told=(), words=""):
+        """Another talk. told: what was said in it before, as [(you, answer, step or did, the words)]. words: how to say it where nothing else shows it"""
+        if words:
+            self.note(words)
 
     def did(self, fine, text):
         """What came of the last step"""

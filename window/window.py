@@ -229,7 +229,7 @@ class Window(Screen):
             own = ownscripts.Scripts(ROOT / "workspace" / "scripts", OWN.parent / "own_scripts.json").all()
             self.story.now("own", all=[[name, str(one.get("about") or name)[:80]] for name, one in own.items()])
 
-    def fresh(self, told=()):
+    def fresh(self, told=(), words=""):
         with self.lock:
             self.asked = False
             self.pictures.clear()

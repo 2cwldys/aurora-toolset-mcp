@@ -166,6 +166,8 @@ class Tests(unittest.TestCase):
         it.rests(talks)
         self.assertEqual(it.story.states["past"]["all"], [[name, "a harbor at night", "just now"]])
         it.hears("a hall")
+        it.fresh(words="A new talk.")
+        self.assertEqual(self.story(), [{"is": "new"}])  # the page shows its welcome, and no line in its place
         it.fresh([("you", "a harbor"), ("step", "Opens it"), ("did", "Open."), ("answer", "Done.")])
         self.assertEqual(self.story(), [{"is": "new"}, {"is": "you", "text": "a harbor"}, {"is": "step", "text": "Opens it"}, {"is": "did", "text": "Open.", "fine": True}, {"is": "answer", "text": "Done."}])
 

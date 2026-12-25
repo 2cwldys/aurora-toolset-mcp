@@ -1085,8 +1085,7 @@ async def talk(model, screen=None, kind=None):
                     if wish == "/new":
                         agent.new()
                         talks.new()
-                        screen.fresh()
-                        screen.note("A new talk. The toolset stays as it is.")
+                        screen.fresh(words="A new talk. The toolset stays as it is.")
                     elif wish.split()[0] == "/resume":
                         if before := talks.last(wish.removeprefix("/resume").strip()):
                             agent.new(before[2])
