@@ -182,6 +182,24 @@ class Insides(unittest.TestCase):
             green = pretend("tford", looks, (), ("Trees", "Grass", "Water"), crossers, False)
             self.assertEqual(len(rooms.Wish(words, green, 100).rooms), many, (crossers, words))
 
+    def test_a_square_has_room_for_a_market(self):
+        """It was three tiles wide, and a well, six houses and a market shall stand around it and on it"""
+        def block(tiles, side):
+            return any({(x + dx, y + dy) for dx in range(side) for dy in range(side)} <= tiles for x, y in tiles)
+        green = pretend("tford", [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass"), repeat=4)], (), ("Trees", "Grass"), (), False)
+        with mock.patch.dict(SETS, tford=green):
+            for words, side in (("a village with a square", 4), ("a village with a market square and three stalls", 5)):
+                for plan_number in range(1, 4):
+                    plan, *_ = self.planned(f"{words}, plan {plan_number}", 14, 14, base="tford")
+                    self.assertTrue(any(block(set(tiles), side) for tiles in plan.shaped.rooms.values()), (words, plan_number))
+        self.assertEqual([rooms.Wish("a village with a square", green, tiles).rooms[0]["side"] for tiles in (196, 30, 16, 9)], [5, 4, 3, 0])  # a tiny area has a tiny one
+
+    def test_a_smithy_works_under_the_open_sky(self):
+        """No tileset for outside has a building of that name, so "a smithy" was not understood"""
+        green = pretend("tford", [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass"), repeat=4)], (), ("Trees", "Grass"), (), False)
+        for words, many in (("a village with an inn and a smithy", 1), ("a village with two smithies", 2), ("a village with an inn", 0)):
+            self.assertEqual([room.get("called") for room in rooms.Wish(words, green, 144).rooms].count("Smithy"), many, words)
+
     def test_a_well_stays_when_furniture_comes(self):
         """Its tile was changed for a plain one before the furniture came, and then a second well was built elsewhere"""
         looks = [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass"), repeat=4)]

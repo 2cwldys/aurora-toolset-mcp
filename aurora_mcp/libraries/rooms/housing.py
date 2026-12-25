@@ -12,6 +12,7 @@ import worlds
 from jobs import spot_of
 from module_check import load_gff
 from nwn import gff
+from rooms import SQUARE
 from terrain import TILE
 
 
@@ -33,6 +34,7 @@ def left_open(work, name, tileset, width, height, rooms, mood):
         words = f"{name} {rooms} {mood}"
         sized = lambda words: next((side for said, side in ((r"tiny", 6), (r"small|little", 8), (r"huge|vast|giant", 24), (r"large|big|wide|great", 18)) if re.search(rf"\b(?:{said})\b", words, re.I)), 0)
         side = sized(words) or not insides.roofed(kind) and sized(world.size()) or 12
+        side = max(side, 12) if not insides.roofed(kind) and SQUARE.search(words.lower()) else side  # houses stand around a square, too
         side = work.roomy(name, kind, rooms) if rooms and insides.roofed(kind) else side
         width, height = width or side, height or side
     came = " and ".join(word for word, open_ in (("tileset", not tileset), ("size", True)) if open_)

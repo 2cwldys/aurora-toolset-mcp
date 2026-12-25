@@ -99,6 +99,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A patrol from one room to another goes around in one of them** (`living.py`): the only floor they knew was that of their own room. Rooms beyond it come as one free spot each, `halls`.
 - **A village has two wells** (`plans.py`): before furniture comes into a room, tiles with things of their own are changed for plain ones, and a well that was planned there went with them, so another one
   was built. What stands there with a name is no furniture. Test: test_a_well_stays_when_furniture_comes.
+- **A village square is three tiles wide** (`rooms.py`): it was a room as any other. A square has a side of its own, and gets smaller only if the area is. Test: test_a_square_has_room_for_a_market.
+- **"A smithy" isn't understood outdoors, and a market gets bookcases on the grass** (`rooms.py`, `interiors.py`): no tileset for outside has such a building, and a market was taken for a shop. Both are
+  ground with furniture now. Tests: test_a_smithy_works_under_the_open_sky, test_a_market_has_tables_with_goods.
 - **"In room 2" is another room than the one the answer called room 2** (`rehearsal.py`, `aurora_mcp.py`): numbers were kept by the toolset's driver only, and each step of a preview has a new one.
   What a step finds out while it plans goes into the wish, `Rehearsal.rooms`, and into the driver after the yes. Test: test_a_room_keeps_the_number_that_the_user_was_told.
 - **Nobody counts as of the same kind although only the head differs** (`levels.py`): a head stands in a file twice, as `Appearance_Head` and as `xAppearance_Head`. Compare real files of the toolset

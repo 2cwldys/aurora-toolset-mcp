@@ -319,6 +319,18 @@ class Furnishing(unittest.TestCase):
         narrow.free = lambda those, at_wall=False: len(those) > 80  # the bar itself, but nothing as small as what is behind it
         self.assertEqual(narrow.key("bar", layout.frame.long - 2.6, 0, narrow.facing("back")).role, "bar")
 
+    def test_a_market_has_tables_with_goods(self):
+        """"A market" outdoors became a shop, with bookcases on the grass"""
+        green = SimpleNamespace(set=SimpleNamespace(interior=False, called={}, terrains=("Grass",), title="Rural"), rooms={1: {(0, 0)}, 2: {(1, 0)}}, said="a village",
+                                kinds={1: SimpleNamespace(about="", said="a market square with three stalls", ready=False), 2: SimpleNamespace(about="", said="a stable", ready=False)})
+        self.assertEqual(interiors.recipes(green, "Mill"), {1: interiors.market, 2: interiors.stable})
+        plan, area, _ = self.planned("a large hall")
+        tiles, store = plan.shaped.rooms[self.largest(plan)], furniture.Store()
+        layout = interiors.furnish(walk.Walk(plan.drv.check.kept[f"{area}.are"], world.CAVE), tiles, [], "plain", store=store, recipe=interiors.market)
+        tables = [thing for thing in layout.things if thing.role == "side table"]
+        self.assertGreaterEqual(len(tables), 3)
+        self.assertTrue(all(any(thing.up > 0.3 and math.dist((thing.x, thing.y), (table.x, table.y)) < 1.2 for thing in layout.things if thing is not table) for table in tables))
+
     def test_several_of_a_thing_are_named_right(self):
         """An answer had told of "2 dummys" and "5 trophys" """
         self.assertEqual([furniture.some_of(word) for word in ("trophy", "bench", "box", "tray", "stairs", "weapon rack", "dish")], ["trophies", "benches", "boxes", "trays", "stairs", "weapon racks", "dishes"])
