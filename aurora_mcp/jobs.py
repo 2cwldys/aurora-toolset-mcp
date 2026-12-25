@@ -396,7 +396,7 @@ class Jobs:
             if not where or not many:
                 out.append([])
                 continue
-            area, x, y, next_to, around, facing = where
+            area, x, y, next_to, around, facing, _ = where
             if isinstance(next_to, tuple):
                 number, next_to = next_to
                 if out[number]:
@@ -857,8 +857,11 @@ class Jobs:
             for other in KINDS:  # a thing by its name alone is taken for a building
                 if any(thing["what"].strip().lower() in (r["resref"].lower(), r["path"][-1].lower()) for r in self.blueprints(other)):
                     raise ValueError(f"{thing['what']!r} is no building but a {other}. Nothing was placed. Give it \"kind\": \"{other}\", and x and y in meters, not tiles.")
-        if thing.get("next_to") and kind != "building":
+        beside, *spot, up = whereto.handle(thing.get("next_to") or "") if kind != "building" else ("", None, None, 0)
+        if beside:
             x, y = self.next_to(area, thing["next_to"], thing.get("x"), thing.get("y"), self.room_of(kind, thing["what"]))
+        elif spot[0] is not None:  # "30.5, 41.2, 0.8 m up": exactly there
+            (x, y), thing = spot, {**({"z": up} if up else {}), **thing}
         elif thing.get("x") is None or thing.get("y") is None:
             raise ValueError(f"{thing['what']} needs x and y" + (", in tiles. next_to is only for objects." if kind == "building" else ", or next_to"))
         else:
@@ -1008,7 +1011,7 @@ class Jobs:
         return {"rotation y": ahead, "rotation z": left, "translation z": round(up, 2)}
 
     def bearing(self, area, kind, facing, at):
-        """The toolset's degrees for something at a spot that shall look to the south, to 90 (counterclockwise from north), to (x, y), or to a thing by its name"""
+        """The toolset's degrees for something at a spot that shall look to the south, to 90 (counterclockwise from north), to (x, y), to "30, 41", or to a thing by its name"""
         word = re.sub(r"[\s_-]|\bthe\b", "", str(facing).lower())
         if word in COMPASS:
             turn = COMPASS[word]
@@ -1016,7 +1019,8 @@ class Jobs:
             turn = float(facing)
         else:
             if isinstance(facing, str):
-                facing = middle_of(self.meant(area, facing, *at))
+                name, *spot, _ = whereto.handle(facing)
+                facing = middle_of(self.meant(area, facing, *at)) if name else spot
             turn = math.degrees(math.atan2(at[0] - facing[0], facing[1] - at[1]))
         return round((turn + (180 if kind == "placeable" else 0)) % 360, 1)  # the front of a model looks to the south, but people look to the north at first
 
@@ -1086,6 +1090,9 @@ class Jobs:
         """The building or object of this name, as (x, y, turn, its ground). ground: what will stand there, too. With it nobody can be asked any more: of several
         with this name the newest counts"""
         middle = middle_of
+        name, *spot, _ = whereto.handle(name)
+        x, y = (x, y) if spot[0] is None else spot
+        name = name or whereto.THERE
         if name == whereto.THERE:
             thing = min((ground or self.ground(area)).things, key=lambda one: math.dist(one[:2], (x, y)), default=None)
             return thing if thing and math.dist(thing[:2], (x, y)) < 0.5 else (x, y, 0, (-0.5, -0.5, 0.5, 0.5))
@@ -1704,7 +1711,9 @@ class Jobs:
             values = {name: value for name, value in values.items() if name.strip().lower() not in exact}
             if (tilt := exact.pop("tilt", None)) is not None:
                 exact |= self.leaning(kind, entry, tilt, exact.get("scale", adjusted(entry).get("scale", [1])[0]))
-            if beside_it := exact.pop("next to", None):
+            if (beside_it := exact.pop("next to", None)) and not (there := whereto.handle(beside_it))[0]:  # "30.5, 41.2, 0.8 m up": exactly there, else on the ground
+                exact |= dict(zip("xyz", there[1:]))
+            elif beside_it:
                 exact["x"], exact["y"] = self.ground_without(area, spot).beside(self.meant(area, str(beside_it), *spot), self.room_like(kind, entry))[0]
             climb = None
             if "ClassList" in entry:

@@ -10,6 +10,8 @@ COUNTS = r"two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|a dozen|a 
 LEFT = r"(?:[\s,]*\b(?:(?:put|place|set|stand)\s+(?:him|her|it|them|one|these|those)|and|then|also|please|put|placed?|stands?|standing|sitting|waiting|there|should|who|which|that|is|are|be))+[\s,]*$|[\s,]+$"
 THEY = r"him|her|it|them|that one|this one"
 THERE = "(what stands there)"  # as next_to: whatever is at x, y
+UP = r"\s*,?\s*(\d+(?:\.\d+)?)\s*m(?:eters)?\s+(?:up|high|above the (?:ground|floor))\b"
+EXACT = re.compile(rf"\s*(?:(?P<name>.+?)\s+at\s+)?\(?\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)?(?:\s*m\b)?(?:{UP})?\s*", re.I)
 
 
 class Where(NamedTuple):
@@ -19,6 +21,14 @@ class Where(NamedTuple):
     next_to: str | tuple = ""  # a name, THERE, or (the number of a line before it, the words)
     around: bool = False  # on all sides of it, and looking at it
     facing: str = ""  # a direction, or the name of something
+    up: float = 0  # meters above the ground, such as on a table
+
+
+def handle(said):
+    """(name, x, y, meters up) of what next_to may say: "Well", "CHAIR at 30, 41" for one of several, "30.5, 41.2" for exactly there, "30.5, 41.2, 0.8 m up" on a table"""
+    if not (hit := EXACT.fullmatch(str(said))):
+        return str(said), None, None, 0
+    return (hit["name"] or "").strip(), float(hit[2]), float(hit[3]), float(hit[4] or 0)
 
 
 def area_called(name, shown):
@@ -117,11 +127,19 @@ def taken_out(text, areas=None, names=None, area="", last=None, lost=None, lines
         text, found["facing"] = cut(*hit.span()), (hit[1] + (hit[2] or "")).lower()
     elif hit := re.search(FACING, hidden(), re.I):
         thing, end, _ = named(hit.end())
+        if spot := re.match(rf"\s*{POINT}" if thing else r"\(?\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\)?(?:\s*m\b)?", hidden()[end if thing else hit.end():], re.I):  # "facing the chair at 30, 41"
+            thing, end = (float(spot[1]), float(spot[2])), (end if thing else hit.end()) + spot.end()
         if thing:
             text, found["facing"] = cut(hit.start(), end), thing if thing != THERE else last[1:]
     if hit := re.search(POINT, hidden(), re.I):
-        text, found["x"], found["y"] = cut(*hit.span()), float(hit[1]), float(hit[2])
-        return text, found
+        up, x, y, (start, end) = re.match(UP, hidden()[hit.end():], re.I), float(hit[1]), float(hit[2]), hit.span()
+        if (side := next(reversed(list(re.finditer(BESIDE, hidden()[:start], re.I))), None)) and 0 < start - side.end() < 40:  # "next to the chair at 30, 41": beside this one of them
+            thing, last_of_it, _ = named(side.end())
+            if isinstance(thing, str) and thing != THERE and not hidden()[last_of_it:start].strip():
+                found |= {"next_to": thing, "x": x, "y": y} | ({"around": True} if re.search("round", side[1], re.I) else {})
+                return cut(side.start(), end), found
+        text, found["x"], found["y"] = cut(start, end + (up.end() if up else 0)), x, y
+        return text, found | ({"up": float(up[1])} if up else {})
     for hit in re.finditer(BESIDE, hidden(), re.I):
         around = bool(re.search("round", hit[1], re.I))
         if around and not re.match(rf"\s*(?:[^:]*:\s*)?(?:{COUNTS})\b", text, re.I):
