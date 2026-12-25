@@ -86,6 +86,12 @@ def dragon_of(wish):
 
 
 FINISHES = []  # what libraries still do to each area that was made or changed, before it comes into the module: finish(plan, area, {name: bytes} of the module before) -> [what is told]
+LACKS = []  # libraries that know what a wish names and an area doesn't have: lacks(the user's words, area, the saved files, haks) -> [a line for each, with the call that brings it]
+
+
+def lacking(wish, area, files, haks=()):
+    """What all of them say"""
+    return [line for lacks in LACKS for line in lacks(wish, area, files, haks)]
 
 
 class Jobs:

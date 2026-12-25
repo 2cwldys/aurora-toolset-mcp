@@ -62,7 +62,7 @@ import people
 import phone as phones
 import pitfalls
 import plans
-from jobs import COMPASS, ENDINGS, Jobs, listed, ready
+from jobs import COMPASS, ENDINGS, Jobs, lacking, listed, ready
 from land import Land
 from module_check import load_gff, normal_code, objects_in
 import popups
@@ -86,7 +86,6 @@ import tilesets
 import tryout
 import walk
 import wardrobe
-import wanted
 import whereto
 from leftovers import Leftovers
 import workshop
@@ -1654,8 +1653,8 @@ def review_area(area: str, wish: str = ""):
     things = [(f"the {o['kind']} {o['tag'] or o['resref']}", o["x"], o["y"]) for o in (objects_in(git) if git else ()) if o["kind"] in ("creature", "door")]
     remarks, share = tilesense.review(files[name], tileset, things)
     said = "\n".join(f"{'IMPORTANT' if weight == 3 else 'Question' if weight == 2 else 'Maybe'}: {text}" for weight, text in remarks[:14])
-    if wish and git:
-        said = "\n".join((*wanted.told(name[:-4], wanted.missing(wish, git, files, tuple(module_haks()))), *filter(None, [said])))
+    if wish:
+        said = "\n".join((*lacking(wish, name[:-4], files, tuple(module_haks())), *filter(None, [said])))
     return [f"{said or 'Nothing stands out.'}\n{share}", picture(tilesense.draw_area(files[name], git, tileset))]
 
 
@@ -2408,7 +2407,7 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
     try:
         files, blueprints, held, clothes, made, puts = crafted(lines, name, hak, parts, size=size, material=material, pattern=pattern, trim=trim, use=use, solid=solid)
     except ValueError as err:
-        if "No shape is known" not in str(err) or not (has := [one for line in lines if (one := wanted.ready_made(line, palette.rows("placeable", own, tuple(module_haks()))))]):
+        if "No shape is known" not in str(err) or not (has := [one for line in lines if (one := furniture.ready_made(line, palette.rows("placeable", own, tuple(module_haks()))))]):
             raise
         raise ToolError(f"Nothing was made, make_thing has no shape for this. The game has such a thing ready: furnish(area=\"{area or 'ITS NAME'}\", what=\"{', '.join(has)}\", "
                         "where=\"a room, a thing that is there or 'x, y'\"). Only for a look of its own: put it together with parts, see guide('things').") from err

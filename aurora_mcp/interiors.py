@@ -626,7 +626,6 @@ def wished(words, rows=()):
     """What shall come into a room that is there already: (its recipe or None, [(role, how many, where)], [the words that nobody understood]). rows: of the palette, whose
     names are understood, too"""
     from rooms import number_in  # which needs furniture, too
-    from wanted import ready_made
     recipe, asks, lost = None, [], []
     text = re.sub(r"\bwithout (?:any )?", "no ", " ".join(re.sub(r"[_-]", " ", str(words).lower()).split()))
     for part in (part.strip() for part in re.split(r"[,;.\n]|\band\b|\bwith\b|\bplus\b", text)):
@@ -636,7 +635,7 @@ def wished(words, rows=()):
         if room and not any(start < room[0].start() or (start, end) == room[0].span() or start == room[0].end() + 1 for start, end, _ in there):  # not "a chest for the kitchen", "a kitchen table"
             recipe, part = recipe or room[1], part[room[0].end():]
             there = furniture.spans(part)
-        elif not there and (like := ready_made(part)):  # a logbook is a book
+        elif not there and (like := furniture.ready_made(part)):  # a logbook is a book
             more = {next(role for role, said in furniture.CALLED.items() if re.fullmatch(said, like) or role == like): re.escape(part)}
         elif not there:  # the longest name of the palette that is in the words
             names = {name: row["resref"].lower() for row in rows for name in (row["path"][-1].lower(), re.split(r"[,(]", row["path"][-1].lower())[0].strip()) if len(name) > 2}

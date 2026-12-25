@@ -16,7 +16,8 @@ its place. A library uses the engine, never the other way round.
         '''Hang up a lantern. ...'''
         return lanterns.make(what, bench.jobs())
 
-Everybody who uses the server then has the tool and the guide, local agents, too: words says who needs it, parts what a wish may ask for (see local_agent/toolbox.py)."""
+Everybody who uses the server then has the tool and the guide, local agents, too: words says who needs it, parts what a wish may ask for, and alive what it
+adds to a place that the user only named (see local_agent/toolbox.py)."""
 import importlib.util
 import re
 import sys
@@ -52,9 +53,10 @@ class Place(NamedTuple):
 
 
 class Library:
-    def __init__(self, file, version, what, words="(?!)", parts=(), online=None, places=None):
+    def __init__(self, file, version, what, words="(?!)", parts=(), alive=(), online=None, places=None):
         self.folder = Path(file).resolve().parent
         self.name, self.version, self.what, self.words, self.parts = self.folder.name, version, what, words, [list(part) for part in parts]
+        self.alive = [*alive]
         self.online, self.places, self.tools = online or {}, places or {}, []
         self.guides = {path.stem: path for path in sorted((self.folder / "guides").glob("*.md"))}
         if not re.fullmatch(r"[a-z]\w{0,29}", self.name) or not re.fullmatch(r"\d+(\.\d+){1,2}", version):
@@ -70,7 +72,7 @@ class Library:
 
     def sheet(self, tool):
         """What a client learns about the library with each of its tools"""
-        return {"aurora": {"library": self.name, "version": self.version, "what": self.what, "words": self.words, "guides": [*self.guides], "always": tool.always, "parts": self.parts}}
+        return {"aurora": {"library": self.name, "version": self.version, "what": self.what, "words": self.words, "guides": [*self.guides], "always": tool.always, "parts": self.parts, "alive": self.alive}}
 
 
 def names_of(library):

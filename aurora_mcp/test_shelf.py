@@ -51,7 +51,7 @@ class Shelf(unittest.TestCase):
         self.assertEqual((one.name, one.version, [*one.guides], shelf.BROKEN), ("lamps", "1.2", ["dusk"], {}))
         self.assertEqual(one.tools[0].do("The lamp"), "The lamp is lit")
         sheet = one.sheet(one.tools[0])["aurora"]
-        self.assertEqual((sheet["library"], sheet["always"], sheet["guides"], sheet["parts"][0][0]), ("lamps", True, ["dusk"], "a lantern"))
+        self.assertEqual((sheet["library"], sheet["always"], sheet["guides"], sheet["parts"][0][0], sheet["alive"]), ("lamps", True, ["dusk"], "a lantern", []))
         self.assertEqual(shelf.listed(), "   - dusk: lanterns that go on at dusk")
         self.assertEqual(shelf.without_notes(shelf.guides()["dusk"].read_text("utf-8")), "# Dusk\nLight it.\n")
 
