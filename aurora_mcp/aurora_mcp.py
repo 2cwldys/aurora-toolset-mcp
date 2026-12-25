@@ -631,7 +631,13 @@ def finish_opening():
             note += (f" WARNING: {len(hidden)} files in the game's folder development differ from those in the module's haks, and the toolset shows them instead: {', '.join(hidden[:8])}. "
                      "show_in_game(\"off\") takes away those that were put there with it.")
         return shown(f"{note} It is ready. " + area_list())
-    if drv.question():
+    asked = drv.question()
+    if asked and "No" in asked[2] and "did not close properly" in f"{asked[0]} {asked[1]}" and "not_closed_" not in drv.opening and (copy := leftovers().put_by(DATA / "backups")):
+        # no small model finds its way out of this window, and nothing is lost: what the toolset throws away is kept
+        drv.act("button", {"text": "No", "number": 1})
+        drv.opening += f" The last toolset of the agent was cut off. What it hadn't saved, if anything, is kept in {copy}. Tell the user."
+        return finish_opening()
+    if asked:
         return shown("The module is NOT open yet: the toolset asks something first. It opens after press_button.")
     return shown(f"{drv.opening} It is still loading: use wait and look until it is ready.")
 
