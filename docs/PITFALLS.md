@@ -51,6 +51,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_who_needs_an_area_is_told_so_before_anybody_says_yes`.
 
 ## On paper, kept results and tests
+- **"No tool may change \\\\.\\nul"** (`paper.py`): on paper nobody could start a program that isn't heard, such as the hidden browser. Windows calls that place `\\.\nul`, and `Path` finds no name
+  in it: look at the end of the whole path.
 - **A kept result can't be made, and alone it is green**: the branch was changed while the check ran, by a merge or by putting commits together. Wait for the check, or let it run on a copy of the
   commit as the harness does.
 - **`'Module' object has no attribute`, and not what really went wrong** (`paper.py`): what stands there for the toolset lacked something that is only asked for after a refusal. Give it that, then

@@ -279,6 +279,8 @@ class OnPaper(unittest.TestCase):
                            lambda: shutil.copyfile(module.module, theirs)):
                 with self.assertRaises(paper.Elsewhere):
                     change()
+            with open(os.devnull, "wb") as nowhere:  # what a program says that nobody hears
+                nowhere.write(b"x")
             self.assertEqual((len(paper.WENT), {Path(one).parent for one in paper.WENT}), (7, {allowed.real(other), allowed.real(paper.HOME)}))
             hakbox.write("mine", {"a.txt": b"x"})
             with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryFile() as file:

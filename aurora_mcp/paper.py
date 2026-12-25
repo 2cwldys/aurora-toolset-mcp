@@ -448,7 +448,7 @@ def fence(event, given):
     temporary = allowed.real(tempfile.gettempdir())
     for path in allowed.CHANGES[event](*given) if event != "os.mkdir" else given[:1]:
         file = None if isinstance(path, int) else allowed.real(os.fsdecode(path))
-        if file in (None, temporary) or any(allowed.inside(file, place) for place in MAY) or "__pycache__" in file.parts or file.name in ("nul", "null"):
+        if file in (None, temporary) or any(allowed.inside(file, place) for place in MAY) or "__pycache__" in file.parts or str(file).lower().endswith(("\\nul", "/dev/null")):
             continue
         if file.parent == temporary and (event == "os.mkdir" or event == "open" and given[2] & os.O_EXCL) and not file.exists():
             MAY.append(file)
