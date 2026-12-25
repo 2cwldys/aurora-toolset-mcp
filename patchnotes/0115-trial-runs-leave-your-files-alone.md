@@ -7,6 +7,8 @@
 - **A trial run can't touch your files any more.** While something is being tested, the program can only write, rename or remove what is named as a trial in the folders of the game.
 - It holds for every tool and every library, and for whatever a small model comes up with.
 - The trials of the local agent switch it on by themselves, and the modules they make get a trial's name.
+- **A trial has a hak of its own** wherever a tool would take yours, also where nobody can name one.
+- **The pictures that a local model saw** of its own scene are kept beside the talk of its trial.
 
 ## What it does for you
 
@@ -23,3 +25,5 @@ Your haks, modules and texts stay as they are, even if a test goes wrong.
 
 - Engine: a trial run can't change a file of the user, whichever tool or library wants to
 - A module that is made in a trial gets a trial's name by itself, also when a small model names it
+- A trial run gets a hak of its own wherever a tool would take the user's, also where no hak can be named
+- The pictures that the local model saw of its own scene stay beside the talk of a trial
