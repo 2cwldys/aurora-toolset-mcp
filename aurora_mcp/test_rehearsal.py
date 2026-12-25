@@ -1,4 +1,5 @@
 """Tests of "nothing new without a look": what is only shown changes nothing, one wish of many calls has one preview, and it is made after one yes. The toolset and the game are made up"""
+import inspect
 import io
 import json
 import os
@@ -401,6 +402,20 @@ class Wishes(base.WithToolset):
         self.assertTrue(error)
         self.assertIn("The toolset stopped while all of preview 2 came into the module: the toolset is busy\nA part of it is there already, in ", text)
         self.assertIn("made already", self.call("make_it", number=2)[1])  # and nothing is made twice
+
+    def test_a_talk_comes_in_with_the_rest_of_the_wish(self):
+        """Each conversation came in by an import of its own, for a mistake in the stage itself was taken for something that only the toolset can do"""
+        self.camp()
+        text = self.fine("write_conversation", name="camp_talk", speaker="the goblin in Goblin Camp", lines=[{"text": "Halt!"}])
+        self.assertIn("NOTHING WAS MADE YET", text)
+        self.assertEqual((aurora_mcp.wish.by_hand, aurora_mcp.wish.unseen), (set(), set()), text)
+
+    def test_the_stage_takes_what_the_jobs_take(self):
+        for name, own in vars(rehearsal.Staged).items():
+            if inspect.isfunction(own) and inspect.isfunction(real := getattr(aurora_mcp.Jobs, name, None)) and name != "__init__":
+                has = inspect.signature(own).parameters
+                if not any(one.kind in (one.VAR_POSITIONAL, one.VAR_KEYWORD) for one in has.values()):
+                    self.assertEqual(set(inspect.signature(real).parameters) - set(has), set(), name)
 
     def test_levels_are_left_to_the_toolset(self):
         self.camp()

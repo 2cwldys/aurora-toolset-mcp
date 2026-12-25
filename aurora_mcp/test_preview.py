@@ -1279,7 +1279,7 @@ class Tools(Tried):
             self.assertEqual(scenes_[0][0][:2], ("goblincamp", "Goblin Camp"))
             self.assertIn("Field required", self.call("preview", tool="new_area", values={"tileset": "thill"})[1])
             made = []
-            with mock.patch.object(aurora_mcp, "new_area", lambda **what: made.append(what) or "Made and saved"):
+            with mock.patch.multiple(aurora_mcp, new_area=lambda **what: made.append(what) or "Made and saved", at_once=lambda *_: (0, [])):
                 self.assertIn("NOTHING WAS MADE YET", self.call("make_it", number=1)[1])
                 self.assertTrue(self.call("make_it", number=1, user_said="yes")[1].startswith("Made and saved\nIt is in "))
         self.assertEqual([{key: value for key, value in what.items() if value} for what in made], [values])
@@ -1319,7 +1319,7 @@ class Tools(Tried):
             self.recipes.add(n, f"s-{n}", f"Box {n}", [["make_thing", {"what": f"box {n}"}]])
         aurora_mcp.on_page("", True, "s-1")  # the button of the page
         aurora_mcp.heard()
-        with mock.patch.object(aurora_mcp, "make_thing", lambda what, area="": made.append(what) or "Made"):
+        with mock.patch.multiple(aurora_mcp, make_thing=lambda what, area="": made.append(what) or "Made", at_once=lambda *_: (0, [])):
             self.assertEqual(self.call("make_it", number=1)[0], False)
             error, text, _ = self.call("make_it")
             self.assertEqual((error, "NOTHING WAS MADE YET. Preview 3 shows 'Box 3', and the user has not said yes to it" in text), (True, True), text)

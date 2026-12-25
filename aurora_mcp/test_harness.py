@@ -3046,7 +3046,7 @@ endnode
             files = {**area(one(), one(Tag=gff.CExoString("GUARD_2"), ScriptHeartbeat=gff.ResRef("au_life"), Color_Hair=gff.Byte(7), XPosition=gff.Float(9))), "guard.utc": as_gff(struct(TemplateResRef=gff.ResRef("guard"), Tag=gff.CExoString("GUARD"),
                      Color_Hair=gff.Byte(5), ScriptHeartbeat=gff.ResRef("nw_c2_default1"), Conversation=gff.ResRef("new_talk")), b"UTC ")}
             came = []
-            work.plan, work.brought = lambda: plans.Plan(files, (), None), came.append
+            work.plan, work.brought = lambda: plans.Plan(files, (), None), lambda plan, **_: came.append(plan)
             with mock.patch.object(self.drv.check, "files", lambda: files):  # who sits or serves keeps that, and gets the rest: the new words, too
                 self.assertEqual(work.renew({"guard": {**old, "ScriptHeartbeat": "nw_c2_default1"}}), ["2 placed copies of guard changed, too", "But GUARD_2 of its own keeps Color_Hair: set_properties changes that"])
             there = module_check.load_gff(came[0].drv.check.kept["a.git"])[0]["Creature List"]
