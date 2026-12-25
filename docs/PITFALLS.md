@@ -46,6 +46,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   failed the same way. Without any area `brought` writes into the closed module now. Tests: class `Empty` in `test_whole.py`.
 - **A statue is called `thorn` when it is made at once, and `thorn2` when it was shown first** (`sculpting/studio.py`): it left out the files of its own hak when it asked which names are taken, so a
   sword Thorn in there could lose its pictures to it. Whatever lies in the hak counts. Test: `test_one_called_like_a_sword_gets_files_of_its_own`.
+- **Somebody is shown, the user says yes, and only then it is told that the module has no area** (`jobs.py`): the toolset raises levels in a window that needs an open area, and what is only shown
+  needs none. Their sword lay in the hak by then. `needs_area` says it before anything is shown or written, and a module on paper refuses it, too. Test:
+  `test_who_needs_an_area_is_told_so_before_anybody_says_yes`.
 
 ## On paper, kept results and tests
 - **A kept result can't be made, and alone it is green**: the branch was changed while the check ran, by a merge or by putting commits together. Wait for the check, or let it run on a copy of the

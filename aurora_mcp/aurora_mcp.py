@@ -2939,6 +2939,8 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
     crowd, more, prints = prepared(crowd, [given[n] for n in first.values()], there, hak)
     made |= {name[:-4]: data for name, data in prints.items()}
     todo = [one for one in crowd if not one.ready]
+    if todo or talks:
+        jobs().needs_area()
     phrases, forged, pictures = armed([phrase for one in todo for phrase in one.wears], hak, made, *([more] if more else []))
     work, phrases = jobs(), iter(phrases)  # of the module as it is now: for a hak it was opened anew
     if todo or talks:
@@ -3394,6 +3396,7 @@ def seen_tool(name, values):
 
 def changed_look(name, values, plan):
     """What edit_blueprint or change_armor would make, in the files of a plan -> (its code, the file it is seen in, {file: bytes} for the hak, its fields, its title)"""
+    plan.needs_area()
     kind, code = plan.called(values.get("kind", "item" if name == "change_armor" else ""), values.get("copy_of") or values["name"], copy=True)
     (wishes, heard), files = sounds_of(dict(values.get("values") or {}), kind), {}
     new = values["name"].lower() if values.get("copy_of") else code
@@ -4151,8 +4154,6 @@ def at_once(number, steps, seen=None):
             seen = more
     if not seen.changes:
         return 0, []
-    if not (session.areas() or any(file.endswith(".are") for file in seen.changes)) and any(one.left or one.climb for one in seen.undone.values()):
-        return 0, []  # nobody gets levels in a module without an area. One by one it says so
     if seen.files:
         try:
             in_hak = brought_in(*seen.into, {**seen.files})

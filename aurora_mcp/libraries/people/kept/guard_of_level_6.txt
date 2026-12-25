@@ -1,10 +1,14 @@
 # The feats that come with levels: allowed ones, and always the same
 world: test_smallgame.training
+call: new_area(name="Hall", tileset="tkeep", width=2, height=2)
 call: make_person(who="a guard in chainmail, level 3\na level 6 guard in chainmail")
-shows: people shelf.FOLK
-accepted: after update 217, 2026-12-25, fcfd1bfd: the first one
+shows: people shelf.FOLK, rooms shelf.PLANNERS
+accepted: after update 253, 2026-12-25, 7d40a1dd: the first one
 ---
 said 1
+  - Made and saved: hall (Hall), Keep, 2 x 2 tiles
+  - Players begin in Hall at 10.0, 10.0, looking north
+said 2
   - Made 'Guard', blueprint guard: Human man, Fighter 3, True Neutral. Chosen or said: head 1; skin fair; hair auburn; faction Defender; portrait hu_m_01_; sound set Human, Male, Guard, Gruff. Wears: Chainmail, Longsword, Large Shield.
   - Made 'Guard', blueprint guard2: Human man, Fighter 6, True Neutral. Chosen or said: head 21; skin normal; hair dark blond; faction Defender; portrait hu_m_01_; sound set Human, Male, Guard, Gruff. Wears: Chainmail, Longsword, Large Shield.
   - To place: make_person('Guard', area=..., next_to=...).
@@ -25,3 +29,10 @@ module
     Equip_ItemList: nw_aarcl004, nw_wswls001, nw_ashlw001
     FeatList: 0, 3, 10, 6, 7, 9, 2
     SkillList
+  hall.are: "Hall", tileset tkeep, 2 x 2 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    tiles, north on top: number/turns^height
+      | 0/3 0/3
+      | 0/3 0/3
+    lights: a is 4 14 3 3
+  hall.git: empty
+  module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 10.00, Mod_Entry_Y 10.00

@@ -95,6 +95,7 @@ class Tools(unittest.TestCase):
     """make_thing and make_person as the server has them"""
     def setUp(self):
         self.plan, self.hak = plans.Plan({}, ()), {}
+        self.plan.needs_area = lambda: None  # there is one somewhere
         for name, does in (("jobs", lambda: self.plan), ("own_files", lambda: dict(self.plan.drv.check.files())), ("module_haks", list), ("shown", lambda text, *_: [str(text)]),
                            ("brought_in", lambda _, files, blueprints=None: self.hak.update(files) or self.plan.drv.check.kept.update(blueprints or {}) or "In.")):
             patch = mock.patch.object(aurora_mcp, name, does)

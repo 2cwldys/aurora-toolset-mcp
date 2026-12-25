@@ -911,13 +911,17 @@ class Jobs:
         if wrong:
             raise RuntimeError(f"Saved, but not as wanted: {', '.join(wrong)}. Look at it.")
 
+    def needs_area(self):
+        """For what the toolset only does in a window that needs an open area, such as levels: said before anything is written, and before somebody says yes to it"""
+        if not self.drv.areas():
+            raise ValueError("The toolset shows blueprints only while an area is open, and this module has none yet. Make one with new_area.")
+
     def any_area(self):
         """The palette with the blueprints is only there while an area is open: open the smallest."""
         if not self.drv.front_area():
             size = lambda area: math.prod(int(self.drv.check.fields(f"{area}.are", side)) for side in ("Width", "Height"))
-            if not (areas := self.drv.areas()):
-                raise ValueError("The toolset shows blueprints only while an area is open, and this module has none yet. Make one with new_area.")
-            self.drv.show_area(min(areas, key=size))
+            self.needs_area()
+            self.drv.show_area(min(self.drv.areas(), key=size))
 
     def in_tree(self, tree, path, last=False):
         """How to choose a row of one certain tree, if others on screen have the same."""

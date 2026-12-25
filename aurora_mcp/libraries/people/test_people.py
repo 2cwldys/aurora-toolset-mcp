@@ -286,6 +286,7 @@ class People(base.WithToolset):
         """make_person as the server has it, with every library on the shelf. The module is a plan. there: its files"""
         self.society()
         plan = plans.Plan(dict(there or {}), ())
+        plan.needs_area = lambda: None  # there is one somewhere
         with mock.patch.object(aurora_mcp, "jobs", lambda: plan), mock.patch.object(aurora_mcp, "own_files", lambda: dict(plan.drv.check.files())), mock.patch.object(aurora_mcp, "module_haks", list), \
                 mock.patch.object(aurora_mcp, "shown", lambda text: [text]), mock.patch.object(base.palette, "rows", lambda kind, *_: self.rows if kind == "item" else self.beings if kind == "creature" else []):
             said = aurora_mcp.make_person(who, **more)

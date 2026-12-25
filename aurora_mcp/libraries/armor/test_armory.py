@@ -360,6 +360,7 @@ class Tools(unittest.TestCase):
     def test_two_people_in_one_call_each_get_their_own_suit(self):
         self.enterContext(few_bodies())
         plan, hak = plans.Plan({}, ()), {}
+        plan.needs_area = lambda: None  # there is one somewhere
         with mock.patch.object(aurora_mcp, "jobs", lambda: plan), mock.patch.object(aurora_mcp, "own_files", lambda: dict(plan.drv.check.files())), mock.patch.object(aurora_mcp, "module_haks", list), \
                 mock.patch.object(aurora_mcp, "shown", lambda text: [text]), mock.patch.object(aurora_mcp, "brought_in", lambda _, files, blueprints=None: hak.update(files) or plan.drv.check.kept.update(blueprints or {}) or "In."):
             aurora_mcp.make_person("Ann: a human guard in spiked black plate with a red skull on the chest\nBob: a human guard in spiked black plate with a white lion on the chest", hak="no_such_hak")

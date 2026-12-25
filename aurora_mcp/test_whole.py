@@ -7,6 +7,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: E402,F401  must come before nwn.environ is used
+from mcp.server.mcpserver.exceptions import ToolError  # noqa: E402
 from nwn import erf, gff  # noqa: E402
 from nwn.types import FileMagic  # noqa: E402
 
@@ -157,14 +158,21 @@ class Empty(unittest.TestCase):
                 module.yes()
                 self.assertEqual(("miller.utc" in module.files(), module.areas()), (True, []))
 
-    def test_who_needs_an_area_for_the_levels_is_refused_before_anything_is_written(self):
-        """The window for levels opens only in an area. That is said, and no file of what they carry lies in a hak for nothing"""
+    def test_who_needs_an_area_is_told_so_before_anybody_says_yes(self):
+        """The window for levels opens only in an area. Somebody was shown, the user said yes, their sword came into the hak, and only then it was said"""
         import test_smallgame
-        with paper.opened(test_smallgame.world(), looks_first=True) as module:
-            module.call("make_person", who="Hild: a guard with a black longsword with gold trim")
-            with mock.patch.object(aurora_mcp, "made_so", return_value=["one by one"]) as alone, mock.patch.object(hakbox, "write", wraps=hakbox.write) as write:
-                self.assertIn("one by one", str(module.yes()[0]))
-            self.assertEqual((alone.call_count, write.call_count), (1, 0))
+        none_yet = lambda: self.assertRaisesRegex(ToolError, "this module has none yet. Make one with new_area")
+        for first in (False, True):
+            with self.subTest(first=first), paper.opened(test_smallgame.world(), looks_first=first) as module, mock.patch.object(hakbox, "write", wraps=hakbox.write) as write:
+                with none_yet():
+                    module.call("make_person", who="Hild: a guard with a black longsword with gold trim")
+                self.assertEqual((aurora_mcp.open_wish(), write.call_count, [name for name in module.files() if name[-4:] in (".utc", ".uti")]), (None, 0, []))
+                module.call("make_thing", what="a black longsword with gold trim")
+                module.yes()
+                with none_yet():
+                    module.call("preview", tool="edit_blueprint", values={"kind": "item", "name": "black_longswo", "values": {"Cost": 5}})
+                module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+                self.assertIn("Hild", str(module.call("make_person", who="Hild: a guard with a black longsword with gold trim", area="Hall")[0]))  # in the same wish as the hall
 
     def test_blueprints_come_into_its_file_while_it_is_closed(self):
         import test_smallgame

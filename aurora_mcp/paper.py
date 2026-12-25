@@ -135,7 +135,7 @@ class Module(plans.Still):
         """{its name: {file: bytes}} of all haks that lie there"""
         return {path.stem: hakbox.contents(path) for path in sorted((self.home / "hak").glob("*.hak"))}
 
-    def call(self, tool, **values):
+    def call(self, tool, /, **values):
         """What a client gets for it: [texts and pictures]. A refusal comes as the error the client would get"""
         if not (one := aurora_mcp.mcp._tool_manager.get_tool(tool)):
             raise ValueError(f"There is no tool {tool} any more, or it never was there. Whoever took it away knows what does its work now")
