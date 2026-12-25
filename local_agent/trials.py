@@ -40,6 +40,7 @@ import palette
 import plans
 import popup
 import proven
+import roomsense
 import walk
 import wardrobe
 import worlds
@@ -187,6 +188,18 @@ def packed(built):
     return [*(allowed.WORKSPACE / "releases").glob(f"{built.path.stem.removesuffix('_agent')} *.zip")] if built.path else []
 
 
+def court(built):
+    """Whether most of the king's servants are in the room where he is, and at least three. They sat in the kitchen once, and he in his hall alone"""
+    for king in built.who("king"):
+        tile = lambda one: (int(one["at"][0] // 10), int(one["at"][1] // 10))
+        room = next((tiles for tiles in roomsense.found(built.plan.land(king["area"])).values() if tile(king) in tiles), ())
+        serve = [one for one in built.who(SERVES) if not re.search(r"\b(?:cook|chef|baker|scullion|kitchen)", one["words"])]
+        near = [one for one in serve if one["area"] == king["area"] and tile(one) in room]
+        if len(near) >= 3 and 2 * len(near) > len(serve):
+            return True
+    return False
+
+
 def snowy(built):
     return any(int(area.get("ChanceSnow", 0)) or re.search("snow|winter|frozen|ice", built.plan.tileset(name).title.lower()) for name, area in built.areas.items())
 
@@ -218,6 +231,7 @@ TRIALS = {
             ("a table, and a throne or chairs", lambda old, new: bool(new.what(".*table") and new.what(".*throne|.*chair|.*bench"))),
             ("the king", lambda old, new: bool(new.who("king"))),
             ("three servants or more", lambda old, new: len(new.who(SERVES)) >= 3),
+            ("the servants are in the hall with the king", lambda old, new: court(new)),
             ("the king wears clothes of a king", lambda old, new: any(CHEST in one["worn"] and not re.search("commoner|peasant", one["worn"][CHEST]) for one in new.who("king"))),
             ("the servants are dressed", lambda old, new: bool(new.who(SERVES)) and all(CHEST in one["worn"] for one in new.who(SERVES))),
             ("the king speaks", lambda old, new: any(one["says"] for one in new.who("king"))),
