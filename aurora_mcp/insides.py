@@ -117,6 +117,21 @@ SPOKEN = ((r"ships?|boats?|galleons?", ("tni01", 5, 4, "", "house, candle light"
           (r"wizard\w*|mage\w*|sorcer\w*", ("tic01", 5, 5, "", "magic, purple light")), (r"barracks|guard\w*|watch|garrison", ("tic01", 5, 5, "", "castle, torch light")), ("", ("tin01", 4, 4, "", "house, candle light")))
 
 
+# "a drow house", "a wizard's tower": who lives there says more than the last word does
+WHOSE = re.compile(r"\b(?:drow|lizard|duergar|svirfneblin|dwar|gnom|halfling|hobbit|turf|adobe|desert|slum|wizard|mage|sorcer|beholder|illithid|mind ?flayer)\w*\b.*\b(?:houses?|homes?|towers?|huts?|shacks?|dens?|lairs?|caves?|cottages?|lodges?|cabins?)$")
+
+
+def said_last(words):
+    """What a place is stands last, before "with", "of" or "in": "a smugglers' cave with a hidden store" is a cave, "a lighthouse keeper's cottage" a cottage -> as choices"""
+    words = words.lower().replace("_", " ")
+    head = re.sub(r"\W+$", "", re.split(r"[,;:.]", HEAD.split(words, maxsplit=1)[0])[0])
+    hits = [(hit.end(), -n, those) for n, (kind, those) in enumerate(BEHIND) for hit in re.finditer(rf"\b(?:{kind})\b", words) if hit.start() < len(head)]
+    if not hits or WHOSE.search(head):
+        return []
+    last = max(hits, key=lambda hit: hit[:2])[2]
+    return next((those for *_, those in hits if those is not HOUSE and those[0][0] == HOUSE[0][0]), last) if last is HOUSE else last  # a blacksmith's house has a smithy
+
+
 def fitting(name, rooms="", mood=""):
     """(tileset, width, height, rooms, mood) for a new place that is only described, or None. 0 and "" are left open.
     What a thing is stands last in its name: a "Forest Cave" is a cave, the "Village of the Old Mine" a village"""
@@ -141,7 +156,7 @@ def fitting(name, rooms="", mood=""):
         return "ttr01" if file == "ttf01" and re.search(r"\b(?:lakes?|ponds?|sea|islands?|river\w*)\b", text) else file, 0, 0, "", ""  # the woods have no open water, the country has both
     if not rooms and (whole := next((one for words, one in ALONE if said(words, name)), None)):
         return whole
-    found = (choices(text) or next((those for words, those in ROOMS_OF if re.search(rf"\b(?:{words})\b", text)), None) or HOUSE)[0]
+    found = (said_last(name) or said_last(rooms) or choices(text) or next((those for words, those in ROOMS_OF if re.search(rf"\b(?:{words})\b", text)), None) or HOUSE)[0]
     return next(one for words, one in SPOKEN if re.search(rf"\b(?:{words})\b", text)) if rooms and found[3].startswith("= ") else found
 
 

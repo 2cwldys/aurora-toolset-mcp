@@ -442,6 +442,19 @@ class Tests(unittest.TestCase):
             asyncio.run(it.work(wish))
             self.assertEqual(sum(m["content"].startswith("(Check") for m in it.messages[1:]), asked and int("conversation" not in str(it.messages) or wish != king), wish)
 
+    def test_what_the_wish_names_and_nobody_made_comes_back(self):
+        more, lacks = ("new_area", "make_person", "review_area"), "IMPORTANT: a door is blocked.\nIMPORTANT: the wish names dog, and nobody in inn is called so."
+        for replies, wish, asked in (([[use("new_area", name="Inn")], [words("Done.")], [words("Yes.")]], "an inn with a dog", ("dog", "door")),
+                                     ([[use("make_person", who="a cook", area="Inn")], [words("Done.")], [words("Yes.")]], "add a cook and a dog", ("dog",)),
+                                     ([[use("new_area", name="Inn")], [use("make_person", who="a cook", area="Yard")], [words("Done.")], [words("Yes.")]], "an inn, and a yard with a dog", ())):
+            it = self.make(replies, more=more, says={"review_area": lacks})
+            asyncio.run(it.work(wish))
+            given = next(args for name, args in self.tools.did if name == "review_area")
+            self.assertEqual(given.get("wish"), wish if "dog" in asked else None)
+            check = "".join(m["content"] for m in it.messages if m["content"].startswith("(Check"))
+            if asked:
+                self.assertEqual(("dog" in check.split("faults")[1], "door" in check), ("dog" in asked, "door" in asked))
+
     def test_who_fails_twice_hears_all_about_the_tool(self):
         it = self.make([[use("bad", a=1)], [use("bad", a=2)], [use("bad", a=3)], [words("Ok.")]], more=["guide"], says={"guide": "All about it.", "bad": "ValueError: No such thing. Take another."})
         asyncio.run(it.work("a pond"))
@@ -496,6 +509,29 @@ class Tests(unittest.TestCase):
         it = self.make([broken, [words("Ok.")]], more=more)
         asyncio.run(it.work("a big spider"))  # a slip, in a call of a tool that isn't in front
         self.assertEqual(self.tools.did, [("read_2da", {"a": 4})])
+
+    def test_a_library_makes_itself_known(self):
+        """Nothing here has to be changed for a new one: its tools bring along what they are for"""
+        sheet = {"library": "spells", "what": "spells of the user's own", "words": r"\bspells?\b", "guides": ["magic"], "parts": [["a spell", r"\bspells?\b", "make_spell, a sentence for each"]]}
+        spells = of_server("make_spell", "test_spell", "cast_now", "odd")
+        for one, more in zip(spells, ({}, {}, {"always": True}, {"words": "(", "parts": 3, "guides": [], "library": "scripts"})):
+            one.meta = {"aurora": {**sheet, **more}}
+        box = toolbox.Toolbox([*TOOLS, *of_server("read_script", "guide"), *spells])
+        self.assertIn("spells: spells of the user's own", box.asks()["function"]["description"])
+        self.assertIn("cast_now", box.offered)
+        self.assertNotIn("make_spell", box.offered)
+        self.assertEqual(box.heard("write a spell of ice"), ["spells"])
+        self.assertLessEqual({"make_spell", "test_spell"}, box.offered)
+        box.close()
+        self.assertEqual(box.read("guide", {"topic": "magic"}, ""), ["spells"])
+        self.assertEqual(box.group_of("odd"), "scripts")  # a sheet with a fault in it: the tool is there all the same, and the group opens as before
+        self.assertEqual(box.heard("change the script"), ["scripts"])
+        it = self.make([[use("look")], [words("All done.")], [use("make_spell", what="ice")], [words("Now it is.")]])
+        it.box = box
+        it.names = box.names
+        asyncio.run(it.work("make a spell of ice"))
+        self.assertIn("a spell (make_spell, a sentence for each)", self.ollama.asked[2]["messages"][-1]["content"])
+        self.assertEqual([name for name, _ in self.tools.did], ["look", "make_spell"])
 
     def test_the_talk_gets_the_room_that_the_tools_leave(self):
         it = self.make([], more=("make_monster",))
@@ -671,6 +707,73 @@ class Tests(unittest.TestCase):
         self.assertTrue(all(len(line) <= 20 for line in wrapped("- word " * 20 + "x" * 50, 20)))
 
 
+class Trials(unittest.TestCase):
+    """Runs of trials.py go on in the user's own folder"""
+    def setUp(self):
+        import trials
+        self.trials, base = trials, Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.folder, self.data = base / "modules", base / "data"
+        self.folder.mkdir()
+        for name in ("mine.mod", "old_agent.mod", "hall.BackupMod"):
+            (self.folder / name).write_text("the user's")
+
+    def names(self):
+        return sorted(path.name for path in self.folder.iterdir())
+
+    def test_only_what_a_run_made_is_deleted(self):
+        self.trials.newmodule.ours(self.folder / "earlier.mod", self.data, add=True)  # made by an earlier run, and since then the user has another one of this name
+        own = self.trials.Own(self.folder, self.data)
+        own.asks("Hall")
+        self.trials.newmodule.make(self.folder / "Hall.mod", self.data)
+        (self.folder / "Hall_agent.mod").write_text("the agent's copy")
+        for name in ("mine", "never_made", "copied_in"):
+            own.asks(name)
+        for name in ("copied_in.mod", "copied_in_agent.mod", "download.mod", "earlier.mod"):  # the user copies these in while the run goes on
+            (self.folder / name).write_text("the user's")
+        self.assertEqual({path.name for path in own.files()}, {"Hall.mod", "Hall_agent.mod"})
+        self.assertIn(own.latest().name, ("Hall.mod", "Hall_agent.mod"))
+        own.delete()
+        self.assertEqual(self.names(), ["copied_in.mod", "copied_in_agent.mod", "download.mod", "earlier.mod", "hall.BackupMod", "mine.mod", "old_agent.mod"])
+        own.delete()  # nothing left, and no harm
+
+    def test_a_file_that_somebody_holds_doesnt_cost_the_results(self):
+        own = self.trials.Own(self.folder, self.data)
+        own.asks("Hall")
+        self.trials.newmodule.make(self.folder / "Hall.mod", self.data)
+        with open(self.folder / "Hall.mod", "rb"), mock.patch("builtins.print") as said:
+            own.delete(seconds=0)
+        self.assertIn("Hall.mod", str(said.call_args))
+        own.delete()
+        self.assertNotIn("Hall.mod", self.names())
+
+    def test_a_run_opens_and_changes_nothing_of_the_users(self):
+        typist = self.trials.Typist([], self.trials.Own(self.folder, self.data, "zz_hall"))
+        tools, client = of_server("open_module", "make_thing", "prefer", "look"), Toolset()
+        tools[1].input_schema = {"type": "object", "properties": {"what": {"type": "string"}, "hak": {"type": "string", "default": "my_things"}}}
+        it = type("Watched", (self.trials.Watched,), {"typist": typist})(SimpleNamespace(tags=False, sees=False, holds=9999), client, tools, typist, Talks(self.data))
+
+        async def go():
+            return [(await it.call(name, args))[2] for name, args in (("open_module", {"module": "mine"}), ("open_module", {"module": "old_agent"}), ("open_module", {"module": "Hall", "create": True}),
+                                                                      ("open_module", {"module": "hall"}), ("make_thing", {"what": "a box"}), ("prefer", {"what": "x"}), ("look", {}))]
+        self.assertEqual(asyncio.run(go()), [False, False, True, True, True, False, True])
+        self.assertEqual([name for name, _ in client.did], ["open_module", "open_module", "make_thing", "look"])
+        self.assertEqual(client.did[2][1]["hak"], "zz_hall")
+        self.assertFalse(asyncio.run(it.confirm("May I?")))
+
+    def test_what_the_time_didnt_reach_counts_as_not_done(self):
+        check = [("a king", lambda old, new: True)]
+        typist = self.trials.Typist([("a hall", check), ("a cloak", check)], self.trials.Own(self.folder, self.data), until=time.time() + 60)
+
+        async def go():
+            first = await typist.next()
+            typist.until = time.time()
+            return first, await typist.next()
+        self.assertEqual(asyncio.run(go()), ("a hall", "/quit"))
+        self.assertEqual([row["right"]["a king"] for row in typist.rows], [True, False])
+        self.assertIn("1 of 2 right", told := self.trials.table(typist.rows))
+        self.assertIn("a cloak | 0 of 1, missing: all, for the time was up", told)
+
+
 class Parity(unittest.TestCase):
     """Local agents can use everything that Claude can. A new tool of the server belongs into local_agent/toolbox.py"""
     @classmethod
@@ -680,7 +783,8 @@ class Parity(unittest.TestCase):
         cls.box = lambda self: toolbox.Toolbox(self.tools)
 
     def test_every_tool_is_there_for_a_local_model(self):
-        names, known = {one.name for one in self.tools}, [*toolbox.ALWAYS, *(name for group in toolbox.GROUPS.values() for name in group.tools), *toolbox.PROGRAM]
+        names, known = {one.name for one in self.tools if not toolbox.sheet_of(one)}, [  # a library's tools bring their own sheet
+            *toolbox.ALWAYS, *(name for group in toolbox.GROUPS.values() for name in group.tools), *toolbox.PROGRAM]
         self.assertEqual(names - {*known}, set(), "Local agents can't use these yet: put each into ALWAYS or into a group in local_agent/toolbox.py")
         self.assertEqual({*known} - names, set(), "The server has none of these any more: take them out of local_agent/toolbox.py")
         self.assertEqual({name for name in known if known.count(name) > 1}, set(), "These are in two places of local_agent/toolbox.py")
