@@ -495,9 +495,10 @@ def box(parts):
     return tuple(min(p[i] for p in spots) for i in range(3)), tuple(max(p[i] for p in spots) for i in range(3))
 
 
-def draw(parts, size, view, margin=0.04, back=None, soft=True, frame=None):
+def draw(parts, size, view, margin=0.04, back=None, soft=True, frame=None, even=False):
     """A picture with its real textures and a see-through background. view: turns a spot into (right, up, towards the eye).
-    frame: other parts that decide place and scale, to draw one piece of a whole, or (left, right, low, high) of the view."""
+    frame: other parts that decide place and scale, to draw one piece of a whole, or (left, right, low, high) of the view.
+    even: the light runs over round sides as in the game, instead of one light for each face."""
     width, height = (s * 2 for s in size)  # twice as large, then made smaller
     seen = [[view(p) for p in part.spots] for part in parts]
     every = [frame[::2], frame[1::2]] if isinstance(frame, tuple) else [view(p) for part in frame for p in part.spots] if frame else [p for spots in seen for p in spots]
@@ -521,6 +522,9 @@ def draw(parts, size, view, margin=0.04, back=None, soft=True, frame=None):
                            (two[2] - one[2]) * (three[0] - one[0]) - (two[0] - one[0]) * (three[2] - one[2]),
                            (two[0] - one[0]) * (three[1] - one[1]) - (two[1] - one[1]) * (three[0] - one[0])))
             light = 1.0 if part.material.shines else 0.55 + 0.6 * max(0.0, -0.4 * normal[0] + 0.55 * normal[1] + 0.73 * normal[2])
+            la = lb = lc = light
+            if even and not part.material.shines and all(any(part.normals[i]) for i in face):
+                la, lb, lc = (0.55 + 0.6 * max(0.0, -0.4 * n[0] + 0.55 * n[1] + 0.73 * n[2]) for n in (view(part.normals[i]) for i in face))
             (ua, va), (ub, vb), (uc, vc) = (part.laid[i] for i in face)
             for y in range(max(0, math.ceil(min(ay, by, gy) - 0.5)), min(height - 1, math.floor(max(ay, by, gy) - 0.5)) + 1):
                 for x in range(max(0, math.ceil(min(ax, bx, gx) - 0.5)), min(width - 1, math.floor(max(ax, bx, gx) - 0.5)) + 1):
@@ -535,6 +539,7 @@ def draw(parts, size, view, margin=0.04, back=None, soft=True, frame=None):
                         continue
                     r, g, b, a = pixels[int((1 - (va + v * (vb - va) + w * (vc - va))) % 1 * down) % down * across + int((ua + v * (ub - ua) + w * (uc - ua)) % 1 * across) % across]
                     if a > 90:
+                        light = la + v * (lb - la) + w * (lc - la)
                         depth[at], dots[at] = z, (min(255, int(r * light)), min(255, int(g * light)), min(255, int(b * light)), 255)
     page = Image.new("RGBA", (width, height))
     page.putdata(dots)

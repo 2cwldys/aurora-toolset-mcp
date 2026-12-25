@@ -64,5 +64,15 @@ class Bending(unittest.TestCase):
                 modelbox.draped("pmx2_robe180", "pmx2", flap(links=[{"tail": 1}] * 6), "pmh0_robe180")
 
 
+class Drawn(unittest.TestCase):
+    def test_the_light_runs_over_a_round_side_if_it_is_asked_for(self):
+        """One light for each face makes stripes of what is smooth in the game"""
+        ways = [glb.unit((x, -1, 0.0)) for x in (-1, 1, 1, -1)]
+        side = glb.Part(glb.Material("stone", (0.5, 0.5, 0.5, 1), None, False), [(-1, 0, 0), (1, 0, 0), (1, 0, 1), (-1, 0, 1)], ways, [(0, 0)] * 4, [(0, 1, 2), (0, 2, 3)], "side")
+        lights = [len({p[:3] for p in glb.draw([side], (24, 12), glb.angle(0, 0), soft=False, even=even).get_flattened_data() if p[3] == 255}) for even in (False, True)]
+        self.assertEqual(lights[0], 1)
+        self.assertGreater(lights[1], 5)
+
+
 if __name__ == "__main__":
     unittest.main()
