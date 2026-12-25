@@ -555,14 +555,19 @@ class Layout:
             return True
         return self.free(cells(x, y, 2 * (min(piece.wide, piece.deep) / 2 + SEATED + 0.55), max(piece.wide, piece.deep) - 0.5, degrees(self.frame.ahead)))
 
-    def table(self, u, v, along="ahead", role="long table", chair="chair", sides=(1, -1), ends=(), head=None, setting=True, rug=None):
+    def table(self, u, v, along="ahead", role="long table", chair="chair", sides=(1, -1), ends=(), head=None, setting=True, rug=None, guests=None):
         """A table with chairs that look at it and what is on it. u, v: of its middle in the frame. sides: 1 the one to the right of the way it runs, -1 the other one.
-        ends: 1 the far end, -1 the near one. head: who sits in the middle of the first side has this instead of a chair -> it with its seats, or None if there is no room"""
+        ends: 1 the far end, -1 the near one. head: who sits in the middle of the first side has this instead of a chair. guests: so many seats and no more, opposite of each other
+        in its middle, and at its ends if the sides are full -> it with its seats, or None if there is no room"""
         piece, (x, y) = self.piece(role), self.frame.at(u, v)
         long, half = max(piece.wide, piece.deep), min(piece.wide, piece.deep) / 2
         ahead = {"ahead": self.frame.ahead, "right": self.frame.right}[along]
         right, turn = (ahead[1], -ahead[0]), (degrees(ahead) + (0 if piece.deep > piece.wide else 90)) % 360
         seat = self.piece(chair)
+        pitch = seat.wide + 0.05 if seat.wide > 1.2 else max(0.95, seat.wide + (0.3 if self.formal else 0.2))
+        many = max(1, int((long + (0.7 if seat.wide > 1.2 else -0.1)) / pitch))
+        if guests is not None:
+            ends = (1, -1)[:max(0, guests - many * len(sides))]
         out, middle = half + SEATED + 0.55, sum(sides) / 2 * (SEATED + 0.55) / 2  # the seats need room, too
         around = cells(x + right[0] * middle, y + right[1] * middle, 2 * out - abs(middle) * 2, long - 0.5 + 1.6 * len(ends), degrees(ahead))  # another one may stand end to end with it
         if len(self.things) >= self.most - 12 or not self.free(around):
@@ -570,10 +575,9 @@ class Layout:
         if rug:
             self.rug(u, v, rug, along)
         table, seats = self.put(piece, x, y, turn, role), []
-        pitch = seat.wide + 0.05 if seat.wide > 1.2 else max(0.95, seat.wide + (0.3 if self.formal else 0.2))
-        many = max(1, int((long + (0.7 if seat.wide > 1.2 else -0.1)) / pitch))
         for n, side in enumerate(sides):
-            spots = [(k - (many - 1) / 2) * min(long / many, pitch + 0.25) for k in range(many)]
+            its = many if guests is None else min(many, (guests + len(sides) - 1 - n) // len(sides))
+            spots = [(k - (its - 1) / 2) * min(long / its, pitch + 0.25) for k in range(its)]
             if head and not n:  # the one in the middle needs more room
                 wide = self.piece(head).wide / 2 + seat.wide / 2 + 0.25
                 spots = [0.0] + [sign * (wide + k * pitch) for k in range(20) for sign in (1, -1) if wide + k * pitch + seat.wide / 2 <= long / 2 + 0.1]

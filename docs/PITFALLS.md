@@ -47,6 +47,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 
 ## The user's words
 - **"A drunk at the bar, a cook at the stove" is one person** (`whereto.py`): a comma mostly tells more about the same one, "an old man, a farmer". If each part has a place of its own, they are two.
+- **"A table and two chairs" are four chairs** (`interiors.py`): a new table brings chairs along, and then nobody misses the two. Who names a number means all of them: first the table with so many,
+  then the rest.
 - **"The big iron chest" isn't there, although the Iron Chest is** (`whereto.py`): people say more than a name has. Words before the name may be left out, first of all none.
 - **"Along the walls" is looked for as a room** (`housing.py`): which room it is and how something lies in it are two things. `furniture.LIES` takes the second one out first.
 - **"In the last chamber" is told as not used, and everybody stands in the middle of the area** (`roomsense.py`): what only the area can tell is no pattern for each reader of a sentence. The engine

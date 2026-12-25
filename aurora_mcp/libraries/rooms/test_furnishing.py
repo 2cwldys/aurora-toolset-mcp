@@ -406,6 +406,24 @@ class Furnishing(unittest.TestCase):
             told = plan.drv.check.fields(f"{area}.git", "Placeable List")[0]
             self.assertLess(math.dist((told["X"], told["Y"]), altar[:2]), 3)
 
+    def test_as_many_seats_as_were_asked_for(self):
+        """A table alone brings chairs along, but "a table and two chairs" are two of them, opposite of each other"""
+        for words, tables, seats in (("a table and two chairs", 1, 2), ("two chairs and a table", 1, 2), ("a long table with eight chairs", 1, 8), ("a table and six chairs", 1, 6), ("two tables with four chairs each", 2, 8),
+                                     ("two tables and four chairs", 2, 4), ("a round table and three stools", 1, 3), ("a long table and two benches", 1, 2), ("a table and a stool", 1, 1), ("a long table with six chairs, a round table and three stools", 2, 9)):
+            plan, area, _ = self.planned("one large chamber, empty")
+            plan.fitted_out(area, words)
+            layout = plan.layouts[area, 2]
+            many = lambda roles: sum(thing.role in roles for thing in layout.new)
+            self.assertEqual((many(interiors.TABLES), many(furniture.SEATS)), (tables, seats), words)
+            self.well(layout)
+            if seats == 2:
+                (one, other), (table,) = ([thing for thing in layout.new if thing.role in roles] for roles in (furniture.SEATS, interiors.TABLES))
+                self.assertLess(math.dist(((one.x + other.x) / 2, (one.y + other.y) / 2), (table.x, table.y)), 0.3, words)
+        plan, area, _ = self.planned("one large chamber, empty")
+        plan.fitted_out(area, "a table")  # nobody said how many: it is no table that stands there alone
+        self.assertGreater(sum(thing.role == "chair" for thing in plan.layouts[area, 2].new), 1)
+        self.assertEqual(interiors.sitting([("table", 1, ""), ("chair", 2, "corner")]), {})  # these stand somewhere else
+
     def test_the_king_sits_at_the_head_of_the_table(self):
         plan, area, layout, _ = self.hall("a dining hall")
         wood = next(one for one in layout.things if one.role == "armchair")
