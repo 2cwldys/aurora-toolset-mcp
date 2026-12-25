@@ -26,7 +26,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The picture of a finished scene is black** (`world.js`): it was taken while the camera still stood outside.
 
 ## On paper, kept results and tests
-- **A method is gone after the first plan** (`jobs.py`): it had the name of a value that is set later, `self.planned`. Look for a new name in all files before you take it.
+- **A method is gone, or gone after the first plan** (`jobs.py`): a new one had the name of an old one of its class, `called`, or of a value that is set later, `self.planned`. The check of the files
+  finds both now, and also a test that never runs because a second one is called the same. Look for a name in all files before you take it.
+- **"The kitchen" takes as long as "the last chamber"** (`roomsense.py`): the way through all rooms was worked out, though there is only one kitchen. Ask for what is slow only when the answer depends on it.
 - **A test is green alone and red after another one** (`test_*.py`): something that belongs to all, such as `world.names`, was set and never put back. Use `mock.patch.object` or `addCleanup`.
 - **A test is red only while the computer is busy** (`test_window.py`): it gave the preview 0.7 seconds to appear. Wait for the thing itself, with a limit that is far too long, never for a time.
 - **"Its text was changed by hand", though only the reason was mended** (`kept.py`): the line "accepted" also holds a checksum of the result. It looks like the number of a commit and isn't one. Never
