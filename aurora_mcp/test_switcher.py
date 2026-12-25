@@ -285,6 +285,22 @@ class Lists(pages.Follows):
             time.sleep(0.01)
         self.fail(f"it never came. {self.hand.trouble}")
 
+    # ---- the page for the phone ---------------------------------------------------------------------------------------------
+    def test_the_phone_gets_the_list_with_its_small_pictures(self):
+        self.mine = {f"p{n:03}.utc": self.person(f"Guest {n:03}") for n in range(130)}
+        self.list()
+        for row in self.hand.rows.values():
+            Image.new("RGB", switcher.SMALL, (200, 30, 30)).save(self.folder / "switch" / f"{row[2]}.jpg")
+        self.list()
+        away = types.SimpleNamespace(page=self.page, folder=self.dir / "phone")
+        everything, sheets = phone.Phone.everything(away)
+        self.assertEqual((len(everything["rows"]), len(sheets), everything["sheets"]), (131, 2, sheets))
+        self.assertEqual(sorted(row[6] for row in everything["rows"]), [*range(131)])
+        with Image.open(away.folder / sheets[0]) as sheet:
+            self.assertEqual(sheet.size, (1200, 800))
+        self.assertLess(len(json.dumps(everything)), 30000)
+        self.assertEqual(phone.Phone.everything(types.SimpleNamespace(page=types.SimpleNamespace(folder=self.dir / "nowhere"), folder=away.folder)), (None, []))
+
 
 class Asks(pages.Pages):
     """What the page asks goes through both servers"""

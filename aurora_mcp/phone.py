@@ -3,6 +3,7 @@ pictures: a finger turns the thing, by day and by night, its movements play, and
 Whoever serves the agent sends them on: nothing here goes to the internet."""
 import contextlib
 import functools
+import hashlib
 import itertools
 import json
 import math
@@ -12,6 +13,8 @@ import threading
 import time
 from collections import deque
 from pathlib import Path
+
+from PIL import Image
 
 import allowed
 import browser
@@ -29,6 +32,7 @@ WAIT = 2  # seconds that the answer to a save waits for its picture. A later one
 ALBUM = 60  # seconds for all sheets of a preview
 PREVIEWS, BUILT, MOST = 3, 6, 5 * 2**20  # what the page holds: previews, pictures of what was built, bytes. All of it goes over mobile data
 KEPT = 30  # pictures that stay in the folder, for one may just be on its way
+LISTED, SMALLS, CELL, ACROSS, DOWN = 600, 300, (120, 80), 10, 10  # the list of all there is: rows, small pictures, dots of one, and how many a sheet of them has
 STEP, STEPS, ROUND = 1.6, 22, 8  # of a walk: meters between two pictures, how many at most, and those of a look around at its end
 SHAPES = {"utc": "creature", "utp": "placeable", "uti": "item"}  # blueprints that one can look at
 NAME = re.compile(r"[a-z_]\w{0,20}", re.A)
@@ -340,7 +344,8 @@ class Phone:
         rows = [built] * bool(built) + has["built"]
         previews = [{**one, "state": self.state_of(one)} for one in previews if all(there(sheet["file"]) for sheet in one["sheets"])][:PREVIEWS]
         rows = [one for one in rows if there(one["file"])][:KEPT]
-        files = lambda: [*(name for one in previews for name in (one["photo"], *(sheet["file"] for sheet in one["sheets"])) if name), *(one["file"] for one in rows[:BUILT])]
+        everything, sheets = self.everything()
+        files = lambda: [*(name for one in previews for name in (one["photo"], *(sheet["file"] for sheet in one["sheets"])) if name), *(one["file"] for one in rows[:BUILT]), *sheets]
         while len(previews) > 1 and sum((self.folder / name).stat().st_size for name in files()) > MOST:
             previews.pop()
         kept = {*files(), *(one["file"] for one in rows)}
@@ -348,9 +353,35 @@ class Phone:
             if path.suffix in (".jpg", ".webp") and path.name not in kept and time.time() - path.stat().st_mtime > 60:  # a younger one was only just taken
                 path.unlink(missing_ok=True)
         stage.keep(self.shelf, json.dumps({"previews": previews, "built": rows}, ensure_ascii=False), same=False)
-        data = json.dumps({"previews": previews, "built": rows[:BUILT]}, ensure_ascii=False).replace("<", "\\u003c")
+        data = json.dumps({"previews": previews, "built": rows[:BUILT], "all": everything}, ensure_ascii=False).replace("<", "\\u003c")
         stage.keep(self.folder / "index.html", PAGE.read_text("utf-8").replace("{data}", data), same=False)
         return ["index.html", *files()]
+
+    def everything(self):
+        """({"module", "groups", "tabs", "rows": [[tab, title, words, group, whether it is only shown so far, its file if others have the same name, the number of its small picture or -1]]}, the names of the
+        sheets of small pictures). The page has no way back to this computer, so it is the list as it is now"""
+        switch = self.page.folder / "switch"
+        try:
+            has = json.loads((switch / "list.json").read_text("utf-8"))
+        except (OSError, ValueError):
+            return None, []
+        rows, places = has["rows"][:LISTED], {}
+        for look in [row[5] for row in rows if row[5]][:SMALLS]:
+            places.setdefault(look, len(places))
+        looks, names = [*places], []
+        for n in range(0, len(looks), ACROSS * DOWN):
+            some = looks[n:n + ACROSS * DOWN]
+            name = f"all-{hashlib.sha1(' '.join(some).encode()).hexdigest()[:8]}.webp"
+            if not (self.folder / name).is_file():
+                sheet = Image.new("RGB", (CELL[0] * ACROSS, CELL[1] * DOWN), "#30343d")
+                for k, look in enumerate(some):
+                    with contextlib.suppress(OSError, ValueError), Image.open(switch / f"{look}.jpg") as small:
+                        sheet.paste(small.convert("RGB").resize(CELL, Image.Resampling.LANCZOS), (k % ACROSS * CELL[0], k // ACROSS * CELL[1]))
+                self.folder.mkdir(parents=True, exist_ok=True)
+                sheet.save(self.folder / name, "WEBP", quality=70)
+            names.append(name)
+        return {"module": has["module"], "groups": has["groups"], "tabs": has["tabs"], "across": ACROSS, "down": DOWN, "sheets": names,
+                "rows": [[tab, title, said, group, shown, file, places.get(look, -1)] for _, tab, title, said, group, look, shown, _, file in rows]}, names
 
     def state_of(self, one):
         """A preview may be made by now"""
