@@ -310,7 +310,7 @@ def small(picture, haks):
 # ---- the closest ones ------------------------------------------------------------------------------------------------------------------
 def head_of(wish):
     """What a wish is about, without what it has or does: "a black iron chest with a lattice" -> "black iron chest" """
-    text = re.sub(r"^\W*(?:(?:make|sculpt|build|model|create|add|give) (?:me )?)?(?:(?:an?|the|some|my|new|one) )*", "", str(wish).lower().replace("_", " ").replace("-", " "))
+    text = re.sub(r"^\W*(?:(?:make|sculpt|build|model|create|add|give) (?:me )?)?(?:(?:an?|the|some|my|new|one|bent|made) )*", "", str(wish).lower().replace("_", " ").replace("-", " "))
     return re.split(r"\b(?:with|that|which|who|whose|and|for|from|near|by|at|on|in|bent|carrying|holding|made|of)\b|[,.;:(]", text)[0].strip() or text.strip()
 
 

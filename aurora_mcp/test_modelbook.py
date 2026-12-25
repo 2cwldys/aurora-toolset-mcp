@@ -121,6 +121,10 @@ class Books(base.WithToolset):
         self.assertEqual([first(wish) for wish in ("Frost Wolf", "a dire wolf", "Giant Spiders", "Fire Giant", "Giant Scorpion", "Black Terror", "Dragon")], ["Dog_Wolf", "Dog_Dire_Wolf", "Spider_Giant", "Giant_Hill", None, None, None])
         self.assertEqual([first(wish, {"golem": "Golem_Stone"}) for wish in ("Crystal Golem", "Iron Golem")], ["Golem_Stone", "Golem_Iron"])
 
+    def test_what_a_wish_is_about(self):
+        for wish, head in (("a black iron chest with a lattice", "black iron chest"), ("bent black iron lamp post with a crystal", "black iron lamp post"), ("make me a throne", "throne"), ("Statue of a Wolf", "statue")):
+            self.assertEqual(modelbook.head_of(wish), head)
+
     def test_how_much_two_things_look_alike(self):
         def thing(*boxes):
             out = []
