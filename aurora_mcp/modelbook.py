@@ -7,7 +7,7 @@ import re
 import struct
 from typing import NamedTuple
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 import doll
 import furniture
@@ -491,6 +491,42 @@ def told(like, haks=(), short=False):
                                  for name, many, low, high, one, color in row["pieces"]))
     book.close()
     return ": ".join([out[0], ". ".join(out[1:])])
+
+
+SCALES = 0.6, 0.7, 0.8, 0.9, 1.0, 1.12, 1.25, 1.45, 1.7
+
+
+def shadow(some, axes, scale, side):
+    """The outline of a thing from one side, standing in the middle of the ground of a small picture"""
+    page = Image.new("L", (side, side))
+    pen, (a, b) = ImageDraw.Draw(page), axes
+    low, high = glb.box(some)
+    left = (low[a] + high[a]) / 2
+    up = low[b] if b == 2 else (low[b] + high[b]) / 2 - side / 2 / scale + 1 / scale
+    for part in some:
+        dots = [(side / 2 + (p[a] - left) * scale, side - 1 - (p[b] - up) * scale) for p in part.spots]
+        for face in part.faces:
+            pen.polygon([dots[i] for i in face], fill=1)
+    return page
+
+
+def likeness(some, others, side=72):
+    """(how much of their outlines two things have in common, 0 to 1, how many times as long the first is). From the front, the side and above, the least of the three counts, at the scale at which they fit best: a slab is no chest
+    from the front, whatever it is from above. A chest beside a plain box has about 0.8, the same thing with something on it 0.6 and more. It tells a measure and no verdict: a wish may want something quite different"""
+    long, other = (max(b - a for a, b in zip(*glb.box(one))) or 0.01 for one in (some, others))
+    views = ((0, 2), (1, 2), (0, 1))
+    own, best = [shadow(some, axes, 0.55 * side / long, side) for axes in views], 0.0
+    filled = lambda page: page.histogram()[1]
+    for scale in SCALES:
+        least = 1.0
+        for axes, one in zip(views, own):
+            two = shadow(others, axes, 0.55 * side / other * scale, side)
+            both = filled(ImageChops.multiply(one.point(lambda v: 255 * v), two))
+            least = min(least, both / max(1, filled(one) + filled(two) - both))
+            if least <= best:
+                break
+        best = max(best, least)
+    return round(best, 2), round(long / other, 2)
 
 
 def page(likes, haks=(), side=300):
