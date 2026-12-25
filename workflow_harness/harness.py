@@ -6,7 +6,7 @@
     try             check, then push to try/next, and wait until every job there has ended
     ship            try, then the same commit goes to main, and its jobs are waited for as well
 
-Nothing goes to main unless every job was green, also the experimental one. Needs only Python and git. GITHUB_TOKEN, if it is set, is used for asking GitHub, and for nothing else."""
+It is one of the big tasks of limits.ini: it waits for its turn, and uses no more of the processor than that file says. Nothing goes to main unless every job was green, also the experimental one. Needs only Python and git. GITHUB_TOKEN, if it is set, is used for asking GitHub, and for nothing else."""
 import argparse
 import hashlib
 import json
@@ -27,6 +27,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 from causes import explained  # noqa: E402  (beside this file)
+
+sys.path.append(str(ROOT / "aurora_mcp"))
+import turns  # noqa: E402  (who may work now)
 
 TRIAL = "try/next"
 API = "https://api.github.com"
@@ -112,7 +115,7 @@ def left_out(folder):
 def run_all(every, most, say=print):
     """[(check, what it said)] of those that failed. The long ones first, a few at the same time"""
     waiting, running, bad = sorted(every, key=lambda one: not one.name.startswith("test_harness")), {}, []
-    env = {**os.environ, "AURORA_PREVIEW": "address", "PYTHONDONTWRITEBYTECODE": "1"}
+    env = {**turns.inside(), "AURORA_PREVIEW": "address", "PYTHONDONTWRITEBYTECODE": "1"}
     with tempfile.TemporaryDirectory(prefix="harness_", ignore_cleanup_errors=True) as notes:
         while waiting or running:
             while waiting and len(running) < most:
@@ -155,7 +158,14 @@ def told(name, text):
 
 def check(here=False, most=0, base="origin/main", say=print, commit="HEAD"):
     """Whether everything is green here"""
-    began, most = time.time(), most or max(2, min(8, (os.cpu_count() or 4) // 2))
+    with turns.turn(turns.BIG, "workflow harness", say):
+        share = turns.limits(turns.BIG).percent
+        turns.cap(None, share)
+        return check_now(here, most or max(2, min(8, round((os.cpu_count() or 4) * (share or 50) / 100))), base, say, commit)
+
+
+def check_now(here, most, base, say, commit):
+    began = time.time()
     if not here and (open_ones := git("status", "--porcelain", "--untracked-files=normal")):
         say(f"Not committed, so not looked at (check --here takes it along):\n{open_ones}\n")
 

@@ -6,7 +6,6 @@ import io
 import json
 import re
 import struct
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -17,9 +16,9 @@ import hakbox
 import modelbox
 import monsters
 import outside
+import turns
 from modelbox import game
 from tilemix import dds, meshes, read_picture
-from tilesets import NO_WINDOW
 
 FOLDER = Path(__file__).resolve().parent.parent / "upscaler"
 LINUX = FOLDER / "linux" / "bin" / "python"  # what upscaler/setup.sh makes
@@ -214,8 +213,8 @@ def sharpen(names, there, times=4, most=2048, seconds=LONG, look=4, as_png=False
     if asked:
         order, name_of = KEPT / "job.json", outside.name_of if linux else str
         order.write_text(json.dumps({"seconds": seconds, "times": times, "most": most, "pictures": [[name_of(p) for p in both] for both in asked.values()]}), "utf-8")
-        ran = outside.run([outside.name_of(LINUX.parent) + "/python", outside.name_of(FOLDER / "upscale.py"), "--job", outside.name_of(order)], seconds + 600, FOLDER) if linux else subprocess.run([sys.executable, str(FOLDER / "upscale.py"), "--job", str(order)], capture_output=True, text=True, encoding="utf-8", errors="replace",
-                             stdin=subprocess.DEVNULL, creationflags=NO_WINDOW)
+        program = [name_of(LINUX.parent) + "/python" if linux else sys.executable, name_of(FOLDER / "upscale.py"), "--job", name_of(order)]
+        ran = (turns.run_there if linux else turns.run)(program, "texture upscaler", seconds + 600, FOLDER)
         notes = {line["done"]: line for line in map(json.loads, ran.stdout.splitlines()) if "done" in line}
         for name, (old, new) in asked.items():
             ending, made, _ = jobs[name]
@@ -234,7 +233,7 @@ def sharpen(names, there, times=4, most=2048, seconds=LONG, look=4, as_png=False
             old.unlink(missing_ok=True)
         if ran.returncode:
             raise ValueError(f"The upscaler stopped: {(ran.stderr or ran.stdout).strip()[-600:]}")
-        speed = (time.time() - begun) / max(1, sum(pieces(jobs[n][2]) for n in asked if jobs[n][1].is_file()))
+        speed = (time.time() - begun - ran.waited) / max(1, sum(pieces(jobs[n][2]) for n in asked if jobs[n][1].is_file()))
     done, left = ready(), [n for n, (_, made, _) in jobs.items() if not made.is_file()]
     for name in done[:look - len(pairs)] if not asked else ():  # all were there already
         ending, made, _ = jobs[name]

@@ -80,6 +80,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `noises.py`, `wavebox.py` | Sounds of things, made here; reads, describes, cuts and writes sound files |
 | `nwnx.py` | NWNX for a server on Linux: which plugin does what, its include files, the folder with everything a server needs, and what its log means |
 | `outside.py` | Programs of Linux for this server, which runs through Wine there |
+| `turns.py` | The line for heavy programs, shared by all talks and agents on this computer, and how much of the processor each may use. The numbers are in `limits.ini` |
 | `sharper.py` | Larger, sharper textures, with the upscaler |
 | `walk.py` | Where a creature can stand, from the walk maps of the tiles and of what stands there, the nearest free spot, and how high the ground is |
 | `scenes.py` | Scenes for the preview page: things side by side, areas with their tiles, lamps and light |
@@ -116,6 +117,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `find_game.py` | Finds the game's folders: from `settings.txt`, the registry (only read), the usual places, the lists of Steam, Heroic, Lutris and Bottles on Linux, or by asking |
 | `guides\` | What the agent reads for each kind of task |
 | `test_pitfalls.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, restarts, backups and the search, of areas that grow, and of new modules |
+| `test_turns.py` | Tests of the line for heavy programs, with real ones that wait, crash and want too much |
 | `test_nwnx.py`, `test_linux.py` | Tests of the server folder and its log with made-up scripts, and of all that runs on Linux |
 | `test_harness.py`, `test_preview.py`, `test_phone.py`, `test_sounds.py`, `test_release.py` | Tests with a pretend toolset, of the preview, of mobile mode with a pretend browser, of the sounds with a pretend internet, and of releases with a pretend game folder |
 

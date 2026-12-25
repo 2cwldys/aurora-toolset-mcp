@@ -17,6 +17,8 @@ WISHLIST.md
 /dont_ask*
 # What the user likes
 /settings.txt
+# What the user lets the work use of this computer, beside limits.ini
+/limits.local.ini
 # What the user lets the agent open outside of this project, and the agent's own place for files
 /permissions.txt
 /workspace/
