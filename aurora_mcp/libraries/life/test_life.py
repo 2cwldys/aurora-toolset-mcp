@@ -257,6 +257,16 @@ class Places(World):
                     self.assertLess(min(company.Company.gap_to(thing, *spot_of(entry)) for thing in things), 2.2)
                 self.well(layout)
 
+    def test_who_serves_stands_behind_it(self):
+        for words, sentence, role in (("a tavern", "an innkeeper", "bar"), ("a tavern", "an innkeeper behind the bar", "bar"), ("a shop", "a merchant behind the counter", "counter")):
+            with self.subTest(sentence):
+                plan, area, layout, _ = self.hall(words)
+                said = self.settle(plan, area, (sentence, "commoner", 1, "Somebody"))
+                self.assertNotIn("NOT as said", said)
+                (x, y), thing = next(spot_of(entry) for entry, _ in self.people()), next(one for one in layout.things if one.role == role)
+                way = math.radians(thing.turn)
+                self.assertGreater((y - thing.y) * math.cos(way) - (x - thing.x) * math.sin(way), thing.piece.deep / 2)
+
     def test_a_patrol_walks_waypoints_of_its_own(self):
         plan, area, layout, _ = self.hall()
         said = self.settle(plan, area, ("two guards who patrol between the throne and the door", "guard", 2, "Guard"))

@@ -7,7 +7,7 @@ from nwn import gff
 
 import furniture
 import space
-from arrange import Thing
+from arrange import SERVED, Thing
 from land import shape
 from module_check import load_gff
 from scenes import sized
@@ -23,6 +23,8 @@ def written(git_data, things, store, gone=()):
         entry["X"], entry["Y"], entry["Z"], entry["Bearing"] = (gff.Float(value) for value in (thing["x"], thing["y"], thing["z"], math.radians(thing["turn"])))
         if thing["scale"] != 1:
             entry["VisTransformList"], entry["Static"] = sized(times=thing["scale"]), gff.Byte(0)
+        if thing.get("role") in SERVED:
+            entry["VarTable"] = gff.List([*entry.get("VarTable", ()), gff.Struct(0, Name=gff.CExoString(furniture.GOES_FOR), Type=gff.Dword(3), Value=gff.CExoString(thing["role"]))])
         placed.append(entry)
     root["Placeable List"] = gff.List(placed)
     out = io.BytesIO()
