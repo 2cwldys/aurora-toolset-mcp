@@ -1,10 +1,37 @@
 """Areas for a level: what this library brings along. yardstick.py measures, grading.py reads what is wanted, hoard.py fills chests, snares.py sets traps, fights.py looks after encounters, ways.py knows how people walk"""
 import grading
+from module_check import load_gff
 from shelf import Library, bench
+
+
+def those(built, *kinds):
+    """All that stands in the areas of a saved module: "Placeable List", "TriggerList" """
+    return [one for name, data in built.files.items() if name.endswith(".git") for kind in kinds for one in load_gff(data)[0].get(kind, [])]
+
+
+def trapped(built, *kinds):
+    return [one for one in those(built, *kinds) if int(one.get("TrapFlag", 0))]
+
+
+def told(built, name):
+    """What the things in the areas have in this variable of ours"""
+    return [str(var["Value"]) for one in those(built, "Placeable List") for var in one.get("VarTable", []) if str(var["Name"]) == name]
+
 
 here = Library(__file__, "1.0", "areas that fit a level: how hard the fights are, what lies in the chests, which traps wait",
                words=r"\b(?:levels?|lvl|loot|treasures?|traps?|trapped|too (?:hard|easy|strong|weak)|how (?:hard|difficult|dangerous))\b",
-               parts=[["loot", r"\bloot\b", "grade(area, the user's words about it)"], ["traps", r"\btraps\b", "grade(area, the user's words about them)"]])
+               parts=[["loot", r"\bloot\b", "grade(area, the user's words about it)"], ["traps", r"\btraps\b", "grade(area, the user's words about them)"]],
+               tries=[("an old mine with three chambers, two ogres in the last one and three chests", {
+                   "three chests": lambda old, new: len(new.what(".*chest")) >= 3,
+                   "two ogres": lambda old, new: len(new.who("ogre")) >= 2}),
+                      ("make the loot fit for a level 5 party, and the chest at the back is the best one", {
+                          "all chests are filled for level 5": lambda old, new: len(told(new, "AU_LEVEL")) >= 3 and {*told(new, "AU_LEVEL")} == {"5"},
+                          "one is the best": lambda old, new: told(new, "AU_LOOT").count("best") == 1,
+                          "nobody was changed": lambda old, new: len(new.who("ogre")) == len(old.who("ogre")) >= 2}),
+                      ("three traps in the passages and one on a chest, for level 5, but no gas", {
+                          "three on the ground": lambda old, new: len(trapped(new, "TriggerList")) == 3,
+                          "one on a chest": lambda old, new: len(trapped(new, "Placeable List")) == 1,
+                          "no gas": lambda old, new: bool(trapped(new, "TriggerList")) and not any(24 <= int(one["TrapType"]) <= 27 for one in trapped(new, "TriggerList", "Placeable List"))})])
 
 
 @here.tool(whole=True, doing="Measures {area} and what lies in it")

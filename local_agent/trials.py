@@ -133,15 +133,6 @@ def gloomy(built):
         re.search("ghost|spirit|whisper|moan|wind|creak|chain|scream|sob|haunt|undead|evil", sound) for sound in built.sounds)
 
 
-def placed(built, *kinds):
-    """The fields of all that stands in the areas: "Placeable List", "TriggerList" """
-    return [one for name, data in built.files.items() if name.endswith(".git") for kind in kinds for one in load_gff(data)[0].get(kind, [])]
-
-
-def trapped(built, *kinds):
-    return [one for one in placed(built, *kinds) if int(one.get("TrapFlag", 0))]
-
-
 def kinds_of_things(built):
     """How many different things there are: twenty times the same barrel is no room"""
     return len({one["code"] or one["words"] for one in built.things})
@@ -214,17 +205,6 @@ TRIALS = {
             ("red skin", lambda old, new: any(int(one["fields"].get("Color_Skin", 0)) for one in new.who(".*tiefling"))),
             ("in a cave", lambda old, new: any(new.inside(area) or "cave" in words_for(new.areas[area]).lower() for area in new.areas))])],
     # One call of grade is enough for each of these two
-    "level": [
-        ("an old mine with three chambers, two ogres in the last one and three chests", [("three chests", lambda old, new: len(new.what(".*chest")) >= 3), ("two ogres", lambda old, new: len(new.who("ogre")) >= 2)]),
-        ("make the loot fit for a level 5 party, and the chest at the back is the best one", [
-            ("all chests are filled for level 5", lambda old, new: len([one for one in placed(new, "Placeable List") if str(one.get("OnOpen", "")).lower() == "au_loot"]) >= 3 and all(
-                f"{var['Value']}" == "5" for one in placed(new, "Placeable List") for var in one.get("VarTable", []) if str(var["Name"]) == "AU_LEVEL")),
-            ("one is the best", lambda old, new: [str(var["Value"]) for one in placed(new, "Placeable List") for var in one.get("VarTable", []) if str(var["Name"]) == "AU_LOOT"].count("best") == 1),
-            ("nobody was changed", lambda old, new: len(new.who("ogre")) == len(old.who("ogre")))]),
-        ("three traps in the passages and one on a chest, for level 5, but no gas", [
-            ("three on the ground", lambda old, new: len(trapped(new, "TriggerList")) == 3),
-            ("one on a chest", lambda old, new: len(trapped(new, "Placeable List")) == 1),
-            ("no gas", lambda old, new: bool(trapped(new, "TriggerList")) and not any(24 <= int(one["TrapType"]) <= 27 for one in trapped(new, "TriggerList", "Placeable List")))])],
     # Wishes that no tool has a word for: they need several parts, chosen by whoever builds
     "lighthouse": [("a haunted lighthouse keeper's cottage", [
         ("a room inside", lambda old, new: any(map(new.inside, new.areas))),
