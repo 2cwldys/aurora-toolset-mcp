@@ -49,9 +49,18 @@ less than one with ten arguments. `test_toolroom.py` measures both rooms and say
 | `whole` | It does a whole job and says what became of it, so nobody has to look again |
 | `doing` | What the user sees meanwhile: `"Hangs up {what}"` |
 | `less` | Arguments that a local model doesn't need: `("wait",)` |
-| `sees` | `sees(**arguments) -> (scene, title, [what to say])`: shows in `preview` what it would make. `make_it` then calls the tool |
+| `sees` | `sees(**arguments) -> (scene, title, [what to say])`: shows what it would make. It also says that this tool makes something new, so nothing of it is made without the user's yes, see below |
 | `means` | `means(sentence, haks) -> bool`: whether `preview` shall take that sentence for this tool. Without it `preview` shows it only by its name and `values` |
 | `in_hak` | It only writes into the user's own hak: `make_it` then brings that hak into the module |
+
+**What is new is shown first.** A tool with `sees` is called twice: at first on a stage, a copy of the module in memory, and after the user's yes in earnest. You don't have to do anything for that. All that `bench` lends
+works on that copy meanwhile, also `bench.open_now()`, `bench.own_files()` and `bench.jobs()`, so the next tool finds what yours has made. Only two things are for you to keep in mind:
+
+- **Leave nothing behind on the stage:** no file of your own, no sound, no call of another program that changes something. `bench.trying()` is a dictionary there and `None` in earnest. Put into it what would go into a hak,
+  and the texts for a `.tlk` as `{"name.tlk": bytes}`.
+- **Give the same each time.** What is made after the yes should be what was shown, so take no dice, or dice that begin with the words of the call.
+
+A new blueprint and a changed area are drawn by themselves. For all else, such as the light of a spell, your `sees` draws.
 
 `Net` has `line` (as it stands in `permissions.txt`), `about` (after "It may"), `question` (with `{words}`), `hosts` (the only addresses that are asked), `who` (what it calls itself there) and
 `instead` (what can be done after a no). `Place` has `repository`, `inside`, `kind`, `about` and `answer`, which is a function `answer(text, haks, notes, data) -> text` instead of files.
@@ -74,7 +83,7 @@ Then it stands in the one line for this computer and keeps to the user's `limits
 | `bench.module_tlk()` | The name of its .tlk, or `""` |
 | `bench.table_for(hak, table)` | A .2da table as the module will have it, with what your hak holds already |
 | `bench.brought_in(hak, files, blueprints=None, meanwhile=None)` | Writes `{name: bytes}` into the user's own hak and brings it into the module. Says what was done. While something is only tried, nothing is written |
-| `bench.trying()` | None, or a dictionary to fill with `{name: bytes}` instead of writing: `preview` only tries |
+| `bench.trying()` | None, or a dictionary to fill with `{name: bytes}` instead of writing: so far it is only shown |
 | `bench.scripts_made(scripts)` | Writes and compiles `{name: code}` in the toolset. Gives `[what went wrong]` |
 | `bench.places_of(lines, area, x, y, next_to)` | Takes the places out of sentences ("next to the mill"): `(the sentences without them, a place for each, what wasn't found)` |
 | `bench.Put(kind, code, title, many, room, again, tag)` | One thing to be placed |

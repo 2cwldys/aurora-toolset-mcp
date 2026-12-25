@@ -302,6 +302,7 @@ class WithToolset(unittest.TestCase):
         self.desk = FakeDesktop()
         aurora_mcp.DATA, tilesense.NOTES = self.dir / "data", self.dir / "data" / "tile_notes"
         aurora_mcp.session = self.drv = Driver(self.desk, self.mod, self.dir / "data")
+        self.enterContext(mock.patch.multiple(aurora_mcp, looks_first=lambda: False, wish=None, agreed_until=0.0, stopped=0))  # that something new is only shown at first is tested in test_rehearsal.py
         aurora_mcp.eyes.__init__()
 
     def call(self, name, /, **args):
@@ -477,8 +478,8 @@ class WithToolset(unittest.TestCase):
         rows = [("Weapons > Axes > Battleaxe", "nw_waxbt001"), ("Weapons > Bladed > Greatsword", "nw_wswgs001"), ("Weapons > Bladed > Dagger", "nw_wswdg001"), ("Weapons > Double > Quarterstaff", "nw_wdbqs001"), ("Weapons > Ranged > Longbow", "nw_wbwln001"),
                 ("Weapons > Ammunition > Arrow", "nw_wamar001"), ("Armor > Shields > Large Shield", "nw_ashlw001"), ("Armor > Helmets > Pot Helmet", "nw_arhe001"), ("Armor > Heavy > Full Plate", "nw_aarcl007"), ("Armor > Medium > Chainmail", "nw_aarcl004"),
                 ("Armor > Light > Leather Armor", "nw_aarcl001"), ("Armor > Clothing > Conjurer's Robe", "nw_cloth012"), ("Armor > Clothing > Commoner's Outfit", "nw_cloth022"), ("Armor > Clothing > Commoner's Tunic", "nw_cloth001"),
-                ("Armor > Clothing > Wizard's Robe", "nw_cloth005"), ("Armor > Helmets > Golden Circlet", "nw_armhe010"), ("Miscellaneous > Gems > Ruby", "nw_it_gem006")]
-        numbers = {"wax": 0, "wsg": 1, "aar": 2, "clo": 2, "ash": 3, "arh": 4, "arm": 4, "wbw": 7, "wam": 9, "it_": 11, "wdb": 12}
+                ("Armor > Clothing > Wizard's Robe", "nw_cloth005"), ("Armor > Clothing > Noble Outfit", "nw_cloth003"), ("Armor > Clothing > Cleric's Robe", "x2_cloth008"), ("Armor > Helmets > Golden Circlet", "nw_armhe010"), ("Miscellaneous > Gems > Ruby", "nw_it_gem006")]
+        numbers = {"x2_": 2, "wax": 0, "wsg": 1, "aar": 2, "clo": 2, "ash": 3, "arh": 4, "arm": 4, "wbw": 7, "wam": 9, "it_": 11, "wdb": 12}
         base_of = lambda resref: 8 if "wswdg" in resref else 1 if "wswgs" in resref else numbers[resref.removeprefix("nw_")[:3]]
         self.goods = {resref: as_gff(struct(BaseItem=gff.Int(base_of(resref)), **({"ArmorPart_Torso": gff.Byte({"nw_aarcl007": 2, "nw_aarcl004": 1, "nw_aarcl001": 1}.get(resref, 0))} if base_of(resref) == 2 else {}), PropertiesList=gff.List([]),
                                             LocalizedName=creatures.text(path.split(" > ")[-1]), TemplateResRef=gff.ResRef(resref), Tag=gff.CExoString(resref), ModelPart1=gff.Byte(11)), b"UTI ") for path, resref in rows}
@@ -1798,7 +1799,7 @@ class Tests(WithToolset):
         rooms = {1: ({(0, 0), (1, 0), (2, 0)}, "kitchen"), 2: ({(4, 4), (5, 4), (4, 5), (5, 5), (6, 4)}, "")}
         self.drv.check = mock.Mock(files=lambda: {"a.are": b""})
         many = [(f"thing {n}", (n, n, 0, (0, 0, 1, 1))) for n in range(30)] + [("table, long", (9, 9, 0, (0, 0, 1, 1)))]
-        with mock.patch.multiple(work, land=lambda area: land, rooms_in=lambda area: rooms, shown=lambda area: "Royal Dining Hall", all_in=lambda area: many), mock.patch.object(jobs, "ALIKE", []):
+        with mock.patch.multiple(work, land=lambda area: land, rooms_in=lambda area: rooms, shown=lambda area: "Royal Dining Hall", all_in=lambda area, used=False: [] if used else many), mock.patch.object(jobs, "ALIKE", []):
             self.assertEqual(work.meant("a", "Kitchen")[:2], (15, 5))
             self.assertIn("Kitchen is a room and no thing", work.notes[-1])
             self.assertEqual(work.meant("a", "the Dining Hall")[:2], (55, 45))  # the area is called so: its largest room
@@ -2626,12 +2627,16 @@ class Tests(WithToolset):
                 ("black full plate with gold trim", None, "black_full_plate", {}, "Black Full Plate with Gold Trim"),  # the module has one already
                 ("dark red leather armor, black trim", None, "nw_aarcl001", {"Color": "dark red", "Metal 2": "black", "Cloth 2": "black", "Leather 2": "black"}, "Dark Red Leather Armor, Black Trim"),
                 ("a purple robe with silver trim", None, "nw_cloth012", {"Color": "purple", "Metal 2": "silver", "Cloth 2": "silver", "Leather 2": "silver"}, "Purple Robe with Silver Trim"),
+                ("crimson_robe", None, "nw_cloth012", {"Color": "crimson"}, "Crimson Robe"), ("white gown", None, "nw_cloth012", {"Color": "white"}, "White Gown"),
                 ("golden helm", None, "nw_arhe001", {"Metal": "golden"}, "Golden Helm"), ("Battleaxe", None, "nw_waxbt001", {}, "Battleaxe"), ("Black Mail", None, "x3_mail", {}, "Black Mail"),
                 ("battleaxe with a gold blade", None, "nw_waxbt001", {"Top": "gold"}, "Battleaxe with a Gold Blade"), ("left hand: Torch", "left hand", "nw_it_torch001", {}, "Torch"),
                 ("armor: dark red", "chest", None, {"Color": "dark red"}, "Dark Red {}"), ("black armor", "chest", None, {"Color": "black"}, "Black {}"),
                 ("armor: gold trim", "chest", None, {"Metal 2": "gold"}, "{} with Gold Trim"), ("no helmet", "head", None, {}, ""), ("off hand: none", "left hand", None, {}, "")):
             wish = wardrobe.understood(phrase, self.ITEMS)
             self.assertEqual((wish.slot, wish.row and wish.row["resref"], wish.dyes, wish.title), (slot, item, dyes, title), phrase)
+        for phrase, dyes in (("crimson_robe", {}), ("black crimson_robe", {"Color": "black"})):  # a file name wins over its words
+            wish = wardrobe.understood(phrase, [*self.ITEMS, {"path": ["Special", "Crimson Robe of Mine"], "resref": "crimson_robe", "tab": "Custom"}])
+            self.assertEqual((wish.row["resref"], wish.dyes), ("crimson_robe", dyes))
         for phrase, words in (("flaming sword of doom", "which item"), ("sparkly full plate", "which item"), ("", "which item"), ("full plate with sparkly trim", "is no color")):
             with self.assertRaisesRegex(ValueError, words, msg=phrase):
                 wardrobe.understood(phrase, self.ITEMS)
@@ -2841,7 +2846,8 @@ class Tests(WithToolset):
         _, left = creatures.written(module_check.load_gff(self.game["nw_commale.utc"])[0], kind, "lord", {"Template": "Vampire", "Alignment": "Neutral Evil"}, None, {}, items, there)
         self.assertEqual(left, {"Template": "Vampire", "Alignment": "Neutral Evil"})
         for values, words in (({"Faction": "Pirates"}, "no faction 'Pirates'"), ({"Race": "Ent"}, "no race 'Ent'"), ({"Portrait": "xy"}, "no portrait 'xy'"), ({"Sound Set": "Human, Male, Cook"}, "no voice .*Similar: Human, Male, Guard, Gruff"),
-                              ({"Alignment": "odd"}, "no alignment 'odd'"), ({"Appearance": "Kraken"}, "no 'kraken'")):
+                              ({"Alignment": "odd"}, "no alignment 'odd'"), ({"Appearance": "Kraken"}, "no 'kraken'"),
+                              ({"Right Hand": "a black axe"}, r'shape of this part of the body, a number. What somebody holds or wears goes into wears: \["Right Hand: a black axe"\]')):
             with self.assertRaisesRegex(ValueError, words):
                 creatures.written(module_check.load_gff(self.game["nw_commale.utc"])[0], kind, "x", values, None, {}, items, there)
     def test_people_are_brought_in_and_finished(self):
@@ -2912,7 +2918,7 @@ class Tests(WithToolset):
         work.ground = lambda area: rock
         self.assertTrue(all(x < 8 for x, _ in stands(6)) and len(set(stands(6))) == 6, stands(6))
         work.ground = lambda area: self.field((11.5, 5, 0, person), (20, 10, 0, person))
-        work.all_in = lambda area: [("Guard", (11.5, 5, 0, person)), ("Guard", (20, 10, 0, person)), ("Well", (30, 15, 0, person))]
+        work.all_in = lambda area, used=False: [] if used else [("Guard", (11.5, 5, 0, person)), ("Guard", (20, 10, 0, person)), ("Well", (30, 15, 0, person))]
         table, chairs = (Where("a", 5, 15), 1, 0.6, False), (Where("a", next_to=(0, "table"), around=True), 2, 0.4, False)
         spots = work.spots_for([table, chairs, (Where("a", 5, 15), 1, 0.6, True), (None, 1, 0.6, True), (Where("a", next_to=(3, "well")), 1, 0.6, True), (Where("a", next_to="door", facing="south"), 1, 0.6, True)])
         self.assertEqual([spot[2] for row in spots for spot in row], [None, (5, 15), (5, 15), None, None])  # the chairs look at the table
@@ -3065,7 +3071,7 @@ endnode
                     at = (where.x or 5) + 1.6 * (where.next_to == whereto.THERE) + sum(len(s) for s, w in zip(out, wishes) if w[0] == where) if where and not isinstance(where.next_to, tuple) else out[where.next_to[0]][-1][0] + 1 if where else 0
                     out.append([(at + k, 0, None) for k in range(many)])
                 return out
-            shown, area, all_in = lambda work, area: "The Old Inn", lambda work, name: name, lambda work, area: [("Oven", (0, 0, 0, (0, 0, 1, 1)))]
+            shown, area, all_in = lambda work, area: "The Old Inn", lambda work, name: name, lambda work, area, used=False: [] if used else [("Oven", (0, 0, 0, (0, 0, 1, 1)))]
 
             def place(work, area, things):
                 work.somebody = [t for t in things if t["what"] not in ("marta", "guard", "dwarf", "goblin", "cook", "king", "knight")]  # whom the palette doesn't have
@@ -3147,7 +3153,7 @@ endnode
                                   ("a guard next to the campfires", "a guard", {"next_to": "campfires"}), ("a desk with a candle next to it", "a desk with a candle next to it", {})):
             self.assertEqual(whereto.taken_out(text, areas, lambda area: ["Stone Well", "Campfires"], "meadow1", ("meadow1", 5, 6), None, lines), (rest, place), text)
         person = (-0.5, -0.5, 0.5, 0.5)
-        work = mock.Mock(shown=lambda code: areas[code], area=lambda name: name, all_in=lambda area: [("WELL", (9, 9, 0, person)), ("Stone Well", (9, 9, 0, person))], ground=lambda area: self.field((9, 9, 0, person)))
+        work = mock.Mock(shown=lambda code: areas[code], area=lambda name: name, all_in=lambda area, used=False: [] if used else [("WELL", (9, 9, 0, person)), ("Stone Well", (9, 9, 0, person))], ground=lambda area: self.field((9, 9, 0, person)))
         work.drv.areas = lambda: list(areas)
         with mock.patch.object(aurora_mcp, "jobs", lambda: work), mock.patch.object(aurora_mcp, "session", mock.Mock(front_area=lambda: "")), mock.patch.object(aurora_mcp, "LAST", [("inn", 9, 9)]):
             there, table, place_of = whereto.THERE, ["a table"], lambda place: place and Where(*place)
@@ -3538,6 +3544,19 @@ endnode
         self.assertEqual(job.next_to(area, "Well", 16, 16)[0] < 10 or job.next_to(area, "Well", 16, 16)[1] < 10, True)
         self.assertEqual([job.next_to(area, f"Well at {spot}") for spot in ("4, 5", "15, 15")], [job.next_to(area, "Well", 5, 5), job.next_to(area, "Well", 15, 15)])  # the one that is there
 
+    def test_what_furnish_calls_a_thing_finds_it(self):
+        stands = lambda code, name, x: gff.Struct(9, Tag=gff.CExoString(code.upper()), LocName=gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): name}), TemplateResRef=gff.ResRef(code), X=gff.Float(x), Y=gff.Float(5), Bearing=gff.Float(0))
+        job, area = jobs.Jobs.__new__(jobs.Jobs), "area1"
+        git = [stands("x0_thronewood", "Chair", 5), stands("plc_chair", "Chair, Plain", 15)]
+        files = lambda: {"area1.are": b"", "area1.git": as_gff(struct(**{"Placeable List": gff.List(git)}), b"GIT ")}
+        job.drv, job.standing, job.haks = mock.Mock(check=mock.Mock(files=files)), lambda _: [], lambda: ()
+        found = lambda name: sorted({thing[0] for _, thing in job.called_so(area, name, [[n, thing] for n, thing in job.all_in(area)])})
+        self.assertEqual((found("armchair"), found("Armchairs"), found("chair, plain")), ([5], [5], [15]))
+        self.assertEqual(found("throne"), [5])  # it is used as one, and there is no better one
+        git.append(stands("plc_thronegood", "Throne, Gilded", 25))
+        self.assertEqual(found("Throne, Gilded"), [25])  # a real name counts first
+        self.assertEqual({name for name, _ in job.all_in(area)} & {"armchair", "throne"}, set())  # and nobody is told of names that stand nowhere
+
     def test_kind_is_corrected_when_only_one_other_fits(self):
         have = {"placeable": ["Barrel", "Crate"], "item": ["Torch", "Skull"], "creature": ["Skull"], "sound": ["Skull"]}
         job = jobs.Jobs.__new__(jobs.Jobs)
@@ -3553,6 +3572,10 @@ endnode
         rows = palette.rows("placeable", {"placeablepalstd.itp": root, "placeablepalcus.itp": root})
         self.assertEqual([(r["path"], r["resref"], r["tab"], r["cr"]) for r in rows],
                          [(["Chests", "Old Chest"], "plc_old", tab, 2.0) for tab in ("Standard", "Custom")])
+        rows[0]["path"].append("x")  # each asker gets rows of its own, though the file is read only once
+        read = palette.rows_of.cache_info().misses
+        self.assertEqual(palette.rows("placeable", {"placeablepalstd.itp": root, "placeablepalcus.itp": root})[0]["path"], ["Chests", "Old Chest"])
+        self.assertEqual(palette.rows_of.cache_info().misses, read)
 
     def test_clicks_stay_in_the_area_they_were_meant_for(self):
         front, asked = ["area1"], []

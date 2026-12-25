@@ -5,7 +5,7 @@ import statistics
 from collections import Counter
 from pathlib import Path
 
-from nwn import environ, erf
+from nwn import environ, erf, key, resman
 
 import palette
 from land import shape
@@ -279,6 +279,12 @@ def base():
         return game_files()
     except Exception:
         return {}
+
+
+def shipped():
+    """What everybody has who has the game: the same without the folders of this user, where music, portraits and overrides of their own lie"""
+    files = base()
+    return resman.ResMan(*(one for one in files.maps if isinstance(one, key.Reader))) if isinstance(files, resman.ResMan) else files
 
 
 def original(name):

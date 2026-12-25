@@ -68,13 +68,20 @@ def rows(kind, files, haks=()):
             data = files.get(name) or found_file(name, haks)[0]
         except ValueError:
             continue
+        out += [{**row, "path": [*row["path"]], "tab": tab} for row in rows_of(data, own)]
+    return out
 
-        def walk(entries, path):
-            for entry in entries:
-                shown = plain(entry.get("NAME", "")) or text_of(int(entry.get("STRREF", 0xFFFFFFFF))) or str(entry.get("RESREF", ""))
-                if "RESREF" in entry:
-                    out.append({"path": [*path, shown], "resref": str(entry["RESREF"]), "tab": tab,
-                                **({"cr": round(float(entry["CR"]), 2)} if "CR" in entry else {})})
-                walk(entry.get("LIST", []), [*path, shown])
-        walk(load_gff(data)[0].get("MAIN", []), [])
+
+@functools.lru_cache(maxsize=40)
+def rows_of(data, texts):
+    """The rows of one palette file. That of the game's items has 2754, and one call looks into it many times. texts: who tells the module's own texts, for they may be others in another module"""
+    out = []
+
+    def walk(entries, path):
+        for entry in entries:
+            shown = plain(entry.get("NAME", "")) or text_of(int(entry.get("STRREF", 0xFFFFFFFF))) or str(entry.get("RESREF", ""))
+            if "RESREF" in entry:
+                out.append({"path": [*path, shown], "resref": str(entry["RESREF"]), **({"cr": round(float(entry["CR"]), 2)} if "CR" in entry else {})})
+            walk(entry.get("LIST", []), [*path, shown])
+    walk(load_gff(data)[0].get("MAIN", []), [])
     return out

@@ -25,8 +25,9 @@
   nothing else is done until it is answered. It is told to ask you before anything is overwritten or deleted.
 - **Only its own leftovers are removed.** The toolset leaves `modules\tempN` folders behind. Those of the agent's sessions are
   removed, if everything in them was saved. Folders of your own sessions are never touched.
-- **A preview makes nothing, and nothing of it is made without your yes.** `make_it` refuses until you press "Make it" on the page or say yes in the chat. The local agent's program looks for that yes itself, so
-  its model can't skip it; another agent passes on what you said. Then it goes into the copy, and your own module still changes only through `update_original`.
+- **Nothing new is made without your yes.** Every tool that makes something new only shows it at first, on a copy of the module that exists in memory. `make_it` refuses until you press "Make it" on the page
+  or say yes in the chat. The local agent's program asks you itself, so its model can't skip it; another agent passes on what you said. Your yes counts for what you saw and for repairs of it, not for the
+  next wish. Then it goes into the copy, and your own module still changes only through `update_original`. Fast mode and "no previews" ask nothing, because you asked for that.
 - **The preview page is only for you.** Only programs on this computer can reach it, and only with its address, which has a long secret in it, new each time. Another web page can
   neither read it nor press its button. It loads nothing from the internet and can't change your module: "Make it" and your tags only tell the agent. It ends with the agent, and
   old previews are deleted after two weeks.

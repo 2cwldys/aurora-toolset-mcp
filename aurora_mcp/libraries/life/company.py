@@ -23,7 +23,7 @@ SAME = {"fire": ("fireplace", "campfire", "brazier", "stove"), "hearth": ("firep
         "bed": ("bed", "large bed", "bunk", "bedroll"), "bedroom": ("large bed", "bed", "bunk"), "seat": SOFT, "chair": ("chair", "armchair", "stool"), "throne": ("throne",), "bar": ("bar", "counter"), "counter": ("counter", "bar"), "tavern": ("bar", "round table", "table"),
         "inn": ("bar", "round table", "table"), "stall": ("counter", "side table", "table"), "kitchen": ("stove", "cauldron", "campfire"), "stove": ("stove", "cauldron", "campfire", "fireplace"), "altar": ("altar", "lectern"), "cell": ("cage",), "well": ("fountain",), "stage": ("round rug", "rug")}
 NIGHTLY = {"sleep": ("large bed", "bed", "bunk", "bedroll")}  # where one does it, if nothing is said
-AT = {"cook": ("stove", "cauldron", "campfire", "fireplace", "table", "side table"), "smith": ("anvil", "forge"), "priest": ("altar", "lectern"), "worshipper": ("altar", "statue", "great statue"), "innkeeper": ("bar", "counter"), "merchant": ("counter", "bar", "side table", "crate"),
+AT = {"couple": ("altar", "lectern"), "witness": ("altar", "lectern"), "cook": ("stove", "cauldron", "campfire", "fireplace", "table", "side table"), "smith": ("anvil", "forge"), "priest": ("altar", "lectern"), "worshipper": ("altar", "statue", "great statue"), "innkeeper": ("bar", "counter"), "merchant": ("counter", "bar", "side table", "crate"),
       "scholar": ("lectern", "bookcase", "desk"), "pet": ("fireplace", "campfire", "brazier"), "bard": ("fireplace", "harp"), "prisoner": ("cage",), "farmer": ("trough", "hay", "sacks", "crate", "barrel")}
 BEHIND = ("innkeeper", "merchant")  # they look over it at whoever comes in
 AROUND = ("campfire", "cauldron", "fountain", "statue", "great statue", "brazier", "anvil", "round table", "harp")  # these have no front that counts
@@ -324,8 +324,8 @@ class Company:
                     return round(x, 2), round(y, 2), toward(x, y, goal.x, goal.y)
         behind = how == "behind" or not how and one.trade in BEHIND and goal.thing is not None and goal.thing.role in ("bar", "counter", "side table", "table")
         ways = ("back", "left", "right") if behind else ("right", "left", "front") if how in ("beside", "next to", "by", "near", "close to") else ("front", "right", "left", "back")
-        if one.trade == "priest" and goal.thing is not None and goal.thing.role == "altar" and not how:
-            ways = ("right", "left", "front")
+        if one.trade in ("priest", "witness") and goal.thing is not None and goal.thing.role == "altar" and not how:
+            ways = ("right", "left", "front")  # before it is the place of who gets married
         focus = self.frame.at(0) if one.trade == "priest" else None
         for far in (0.8, 1.6, 2.4, 3.2, 4.0, 5.0, 6.0) if how in ("before", "in front of") and goal.turn is not None else ():  # a table may stand before a throne: then beyond it
             if spot := self.near(*self.side(goal, "front", far), 0.8, gap, group=group, ok=lambda a, b: (a - goal.x) * math.sin(math.radians(goal.turn)) - (b - goal.y) * math.cos(math.radians(goal.turn)) > goal.deep / 2 + 0.25):
