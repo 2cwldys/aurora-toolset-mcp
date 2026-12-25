@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]  # the engine, and its library
@@ -24,6 +25,7 @@ import placed
 import plans
 import rooms
 import roomsense
+import shelf
 import space
 import test_insides as world
 import tilesense
@@ -532,6 +534,49 @@ class Furnishing(unittest.TestCase):
         self.assertEqual((go(), done), ([], ["open", ("import", names)]))
         done, go = job([area], {**whole.area_files(plan.drv.check.kept, area), f"{area}.git": plan.drv.check.kept[f"{area}.are"]})
         self.assertEqual((go(), done), ([], [("folder", names)]))
+
+
+class Tools(unittest.TestCase):
+    """The server's own tools with the shelf as it is: only the module and what the game would give are made up"""
+    def setUp(self):
+        Furnishing.setUp(self)
+        self.there = {"old.are": b"x"}
+        work = jobs.Jobs.__new__(jobs.Jobs)
+        work.drv = mock.Mock(module=Path("x.mod"), log_file=Path("log/x"), areas=lambda: ["old"], rooms={})
+        work.drv.check.files = lambda: dict(self.there)
+        work.any_area, work.imported, work.handed, work.shown = lambda: None, lambda files, *_: self.there.update(files), self.there.update, str
+        work.area, work.haks = str, tuple
+        desk = SimpleNamespace(fast=True)
+        for where, name, new in ((aurora_mcp, "jobs", lambda: work), (aurora_mcp, "session", mock.Mock(desktop=desk)), (aurora_mcp, "shown", str), (aurora_mcp, "tileset_by", lambda name: world.CAVE),
+                                 (plans, "Plan", lambda files, *_: self.plan(files)), (handover, "folder_of", lambda *_: "temp0"), (handover, "put", lambda _, files: self.there.update(files))):
+            patch = mock.patch.object(where, name, new)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def plan(self, files):
+        made = Pretend()
+        made.drv.check.kept.update({name: data for name, data in files.items() if data != b"x"})
+        return made
+
+    def test_new_area_plans_and_furnishes_its_rooms(self):
+        said = aurora_mcp.new_area("The King's Hall", "tcave", 10, 10, rooms="a royal dining hall, a kitchen")
+        self.assertIn("Made and saved: thekingshall", said)
+        for room in (r"Room \d is furnished as a dining hall, royal", r"Room \d is furnished as a kitchen"):
+            self.assertRegex(said, room)
+        stands = load_gff(self.there["thekingshall.git"])[0]["Placeable List"]
+        self.assertGreater(len(stands), 20)
+
+    def test_furnish_changes_a_room_that_is_there(self):
+        aurora_mcp.new_area("The Mine", "tcave", 10, 10, rooms="an empty cave with two chambers")
+        before = len(load_gff(self.there["themine.git"])[0]["Placeable List"])
+        said = aurora_mcp.furnish("themine", "a poor kitchen", "1")
+        self.assertRegex(said, "room 1 of The Mine.* poor: .*stove")
+        self.assertGreater(len(load_gff(self.there["themine.git"])[0]["Placeable List"]), before)
+
+    def test_without_the_library_the_tool_says_so(self):
+        with mock.patch.object(shelf, "PLANNERS", []), self.assertRaisesRegex(ValueError, "No library that is here plans rooms"):
+            aurora_mcp.new_area("The Mine", "tcave", 10, 10, rooms="a cave")
+        self.assertEqual([*self.there], ["old.are"])
 
 
 if __name__ == "__main__":
