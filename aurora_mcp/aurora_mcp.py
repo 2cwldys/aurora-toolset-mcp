@@ -79,6 +79,7 @@ import scenes
 import seen
 import settings
 import skills
+import slips
 import store as storage
 import terrain
 import tilebook
@@ -89,6 +90,7 @@ import viewpoint
 import walk
 import wardrobe
 import whereto
+import worlds
 from leftovers import Leftovers
 from original import Original, stamp
 from copies import back_up, working_copy
@@ -101,7 +103,7 @@ tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 shelf.load()  # the libraries, before anything that lists what there is
-Topic = Literal[("start", "windows", "terrain", "areas", "caves", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module",
+Topic = Literal[("start", "windows", "terrain", "areas", "caves", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module", "world",
                  "conversations", "custom_content", "haks", "models", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
 GUIDES = get_args(Topic)
 for library in shelf.SHELF.values():
@@ -119,6 +121,7 @@ mcp = MCPServer("aurora-toolset", instructions=(
 lock = threading.Lock()
 recording: pictures_of.Recorder | None = None
 session: Driver | None = None
+worlds.named.append(lambda: session.module.stem if session else "")
 
 
 class Permission(BaseModel):
@@ -233,6 +236,8 @@ def tool(fn, library=None):
                     given = flags.read({**usual, **{name: copying.deepcopy(value) for name, value in given.items()}}, DATA / "stage", fn.__name__ == "make_person", height_of)
                 except ValueError as err:
                     raise ToolError(str(err)) from None
+            given, meant_so = mishaps().meant(fn.__name__, given)
+            worlds.begin(lambda: str(given.get("name" if fn.__name__ == "new_area" else "area") or (session.front_area() if session else "") or ""))
             dialogs, files = {}, {**own_files()} if may_be_step(fn.__name__) else {}
 
             def do():
@@ -261,13 +266,14 @@ def tool(fn, library=None):
                     tidied(dialogs, fn.__name__)
                 follow_along(given)
                 text = str(err) if isinstance(err, (ToolError, allowed.NotAllowed)) else f"{type(err).__name__}: {err}"
-                raise ToolError(text + heard()) from err
+                raise ToolError(text + mishaps().failed(fn.__name__, given, err) + heard()) from err
             finally:
                 if calm := getattr(session and session.desktop, "calm", None):
                     calm()
             if fast_until:
                 fast_until = time.time() + FAST_IDLE
-            said = heard() + saved_by_itself()
+            said = meant_so + mishaps().went(fn.__name__, given, answer) + heard() + saved_by_itself()
+            said += in_the_world(given, fn.__name__ in JOBS or fn.__name__ == "preview" or bool(library and any(one.do is fn and one.whole for one in library.tools)))
             if may_be_step(fn.__name__):
                 remember(fn.__name__, given, files, answer if isinstance(answer, str) else "\n".join(one for one in answer if isinstance(one, str)))
             follow_along(given)
@@ -292,6 +298,15 @@ def tool(fn, library=None):
 
 WHOLE = {"place", "shape_terrain", "set_properties", "edit_blueprint", "new_area", "link_areas", "write_conversation", "write_script", "change_script", "make_script", "compile_script"}  # they need no window that somebody opened before
 JOBS = WHOLE | {"make_person", "make_thing", "furnish", "make_sound", "build_into", "area_map", "save_module"}
+
+
+def in_the_world(given, makes):
+    """What the palette of the user's world decided in this step, and, if it makes something, what of the wish never belongs there"""
+    out = [worlds.told()]
+    if makes and (world := worlds.now()):
+        words = " ".join(str(value) for name, value in given.items() if name not in ("area", "to_area", "next_to", "hak", "code", "script", "tag", "to_tag", "permission", "user_said"))
+        out += [f"NOTE: in this world there is never {text!r}, so the user said, and here is {word!r}. Did they ask for it just now? Then it is right. Else change it." for text, word in world.against(words)]
+    return "".join(f"\n{line}" for line in out if line)
 
 
 def brief_of(err):
@@ -507,20 +522,40 @@ def guide(topic: Topic | str) -> str:
     topic = topic.strip().lower()
     if topic.startswith("fault"):
         return about_fault(topic[5:].strip(" :"))
+    if topic.startswith("pitfalls "):  # of these tools only, in short: a local agent asks for those it has in front
+        return "\n".join([*mishaps().lines({*topic.split()[1:]}, 4, 450), *traps_of(topic.split()[1:])]) or "(none so far)"
     if topic in MORE:
-        return MORE[topic]
+        return "\n".join([MORE[topic], *traps_of([topic])])
     if topic not in GUIDES:
         if known := mcp._tool_manager.get_tool(topic):
             return known.description
         raise ToolError(f"There is no guide {topic!r}. There are: {', '.join(GUIDES)}, and one for each of {', '.join(sorted(MORE))}.")
     text = shelf.without_notes(shelf.guides().get(topic, HERE / "guides" / f"{topic}.md").read_text("utf-8")).replace("{libraries}", shelf.listed()).replace("{strongest}", shelf.strongest()).replace("{workspace}", str(allowed.WORKSPACE))
     if topic == "pitfalls":
+        often = sorted([(entry["times"], book.line(sign, entry)) for book in (logbook(),) for sign, entry in book.seen.items()] + [(row["times"], line) for row, line in mishaps().told_of()], key=lambda one: -one[0])[:5]
+        title, _, text = text.partition("\n")
+        text = title + "\n## What went wrong most often on this computer\n" + ("\n".join(line for _, line in often) or "(Nothing so far.)") + "\n\n" + text
         return text.replace("{types}", pitfalls.kinds()) + "\n## Seen on this computer\n" + ("\n".join(logbook().lines()[:30]) or "(No fault so far.)")
     if topic == "start":
         from skills import Memory
         memory = session.memory if session else Memory(DATA)
         text += f"\n# Saved scripts and skills\n" + "\n".join([*map(ownscripts.told, scripts().all().values()), *([memory.catalog()] if memory.skills or not scripts().all() else [])]) + f"\n\n# Notes from earlier sessions\n{memory.notes() or '(none yet)'}"
     return text
+
+
+@functools.cache
+def slips_in(path):
+    return slips.Slips(path)
+
+
+def mishaps():
+    """The calls that were refused or did nothing on this computer, and what worked instead"""
+    return slips_in(DATA / "pitfalls.json")
+
+
+def traps_of(tools):
+    """What libraries say about how one goes wrong with these tools"""
+    return [f"- {name}: {library.traps[name]}" for library in shelf.SHELF.values() for name in tools if name in library.traps]
 
 
 def logbook():
@@ -599,7 +634,7 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
     if session and not create and not attach and ToolsetWindow._find_pid():
         ours = path.stem.removesuffix("_agent") == session.module.stem.removesuffix("_agent")
         if ours and session.desktop.shows_module(session.module.stem):
-            return shown(f"{session.module.name} is still open, with everything as you left it. Go on there.", 0)
+            return shown(f"{session.module.name} is still open, with everything as you left it. Go on there.{world_told()}", 0)
     exe = os.environ.get("AURORA_TOOLSET") or environ.get_install_directory() / "bin" / "win32" / "nwtoolset.exe"
     if not attach:
         if not Path(exe).is_file():
@@ -645,6 +680,13 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
     return finish_opening()
 
 
+def world_told():
+    """What is known of the world that the open module belongs to, for the beginning of a talk"""
+    if known := worlds.read(session.module.stem):
+        return f"\nWhat the user said about its world. The tools take from it what a wish leaves open:\n{known.short()}"
+    return "\nNothing is known of its world yet. When the user tells what kind of world it is or how things shall look in it, keep that with world()."
+
+
 def free_name(path):
     return next(name for n in range(2, 1000) if not path.with_name(f"{(name := f'{path.stem}_{n}')}.mod").exists() and not path.with_name(f"{name}_agent.mod").exists())
 
@@ -673,7 +715,7 @@ def finish_opening():
         if hidden := ingame.hiding(module_haks()):
             note += (f" WARNING: {len(hidden)} files in the game's folder development differ from those in the module's haks, and the toolset shows them instead: {', '.join(hidden[:8])}. "
                      "show_in_game(\"off\") takes away those that were put there with it.")
-        return shown(f"{note} It is ready. " + area_list())
+        return shown(f"{note} It is ready. {area_list()}{world_told()}")
     asked = drv.question()
     if asked and "No" in asked[2] and "did not close properly" in f"{asked[0]} {asked[1]}" and "not_closed_" not in drv.opening and (copy := leftovers().put_by(DATA / "backups")):
         # no small model finds its way out of this window, and nothing is lost: what the toolset throws away is kept
@@ -965,9 +1007,9 @@ def new_area(name: str, tileset: str = "", width: int = 0, height: int = 0, room
 def write_conversation(name: str, lines: list[dict[str, Any] | str], speaker: str = ""):
     """QUICKEST way to a whole conversation, saved and given to its speaker, by name or tag. lines are what they may say first: the first one whose condition is true,
     so the one without a condition comes last. Each line is {"text": .., "replies": [..]}: after a line of the NPC the player's choices, after a player's line what
-    the NPC says next. Optional: "if", "do": compiled scripts, "if_values", "do_values": their parameters {"name": "value"}, "animation": "Greeting", "quest",
-    "quest_entry": of the journal.
-    Example: [{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "do": "inn_rent", "replies": [{"text": "Sleep well."}]}, {"text": "No."}]}]"""
+    the NPC says next. Optional: "if", "do": scripts that make_script made, never names you think of, "if_values", "do_values": their parameters {"name": "value"}, "animation": "Greeting", "quest",
+    "quest_entry".
+    Example: [{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "replies": [{"text": "Sleep well."}]}, {"text": "No."}]}]"""
     return shown("\n".join(jobs().conversation(name, lines, speaker)))
 
 
@@ -1618,15 +1660,14 @@ def click_world(spots: list[dict[str, float]], mode: Literal["corner", "tile", "
 @tool
 def list_tilesets(contains: str = "") -> str:
     """Every tileset of the game and of the open module's haks, in a line each: its code such as ttr01, name, indoors or outdoors, kinds of
-    ground, number of buildings. contains: only those with this word in that line, such as "Water", "indoors" or "castle". Use it to choose."""
+    ground, number of buildings. contains: only those with this word in that line, such as "Water", "indoors" or "castle"."""
     lines = [tilebook.summary(tileset_named(name)) for name in tilebook.every(module_haks())]
     return "\n".join(line for line in lines if contains.lower() in line.lower()) or f"No tileset with {contains!r}. Without contains, all are listed."
 
 
 @tool
 def describe_tileset(tileset: str, what: str = "", pictures: bool = False):
-    """What an existing tileset can do and how it is meant to be used: which kinds of ground can lie side by side, hills, where roads, streams,
-    walls and corridors can run, and every building with its size, doors and the ground it needs. tileset: its code such as 'ttr01', or its name.
+    """What a tileset can do and how it is meant: which kinds of ground can lie side by side, hills, where roads, streams, walls and corridors can run, and every building with its size, doors and the ground it needs. tileset: its code such as 'ttr01', or its name.
     what: only buildings with this word or in this folder, such as "Barn". pictures shows them from above, to choose by look."""
     found = tileset_by(tileset)
     text = tilebook.describe(found, what)
@@ -3373,6 +3414,23 @@ def scripts_run(name, args=None, start=1, print_=None):
         calm, agreed = before_calm
     halfway.pop(name, None)
     return "\n".join([*text, f"All {len(steps)} steps are done. To undo all of it: {back}."])
+
+
+@tool
+def world(says: str = "", region: str = "") -> str:
+    """The palette of the user's world: theme, light, colors, people, level, what never belongs there. Keep what they say of all of it, in their words, a line each: "a cold northern
+    kingdom", "guards wear black", "no elves", "forget the elves". Tools take from it what a wish leaves open. Empty tells it. region: only areas called so."""
+    name = now().module.stem
+    if not says.strip():
+        known = worlds.read(name)
+        return (f"The palette of {known.name} ({worlds.path_of(name)}, the user may change it there):\n{known.written()}" if known else
+                "The user has said nothing about this world yet, so tools choose what is usual. Ask what kind of world it is, how it shall look, who lives there and what never belongs into it, and keep that here.")
+    try:
+        known, out = worlds.change(name, says, region)
+    except ValueError as err:
+        raise ToolError(str(err)) from None
+    return "\n".join([f"Kept. The palette of {known.name} is now ({worlds.path_of(name)}):", known.written() or "(empty)", *out,
+                      "From now on tools take from it what a wish leaves open, and say so. What is there already stays as it is. A preview that was shown before this may look different: show it again."])
 
 
 @tool

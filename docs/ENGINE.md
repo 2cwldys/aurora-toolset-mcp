@@ -29,6 +29,8 @@ doesn't name, tool texts that are too long, words that fit everything a user say
 | `settings` | `{"lanterns": ({"warm": "as candles", "cold": "as the moon"}, "The light of lanterns")}`: what the user may choose. The first choice counts until they do. `settings.of("lanterns")` reads it |
 | `start` | A line for `guide("start")`, for a tool that an agent should know from the beginning. Rarely needed |
 | `rule` | A line that a local model hears in each talk. Only for tools that are always in front |
+| `tries` | One or two wishes that show that a local model can use it, each with its checks: `[("hang a lantern over the door", {"a lantern": lambda old, new: bool(new.what(".*lantern"))})]`. `old` and `new` are the saved module before and after, as `Built` in `local_agent/trials.py`: `new.what(pattern)` things, `new.who(pattern)` people, `new.areas`, `new.sounds`, `new.files`. `trials.py lib-lanterns` types them, `trials.py proven` lists what came out |
+| `traps` | `{"make_lantern": "It needs a wall: next_to a door is best"}`: how one goes wrong with a tool, and the way around. Told only with that tool, in its guide and to a local agent that has it in front |
 | `needs` | `("sounds",)`: other libraries whose files it imports. They are opened first, and without them this one is left out |
 
 `@here.tool(...)` stands before each function that becomes a tool. Its first text is read by agents in every talk. What comes after an empty line is
@@ -144,7 +146,30 @@ Import these files by their name, as any other.
 | `allowed.py` | `file(text)`: a file that a user named, if the agent may open it. Nothing is opened past it |
 | `online.py` | `fetch(url, most, what="oil")`: the only way online. It asks the permission and the `hosts` of that `Net` |
 | `settings.py` | `of(name)`: what the user chose |
+| `worlds.py` | The palette of the user's world, for what a wish leaves open. See below |
 | `footprint.py` | `same(one, other)`: whether two files differ in more than the line that says which version made them. The engine writes that line, with the name and version of your library. Never write one yourself |
+
+## The user's world
+What a user says about all of their world stands in its palette (tool `world`, file `workspace/worlds/NAME.txt`): theme, areas, light, looks, people, monsters, level, and what never belongs there.
+A library that chooses something nobody named looks there first:
+
+```python
+import worlds
+
+known = worlds.now(area)                  # for the area with this name; without a name the one that is worked on. False if nothing is known
+known.climate()                           # "snow", "frozen", "desert", "tropical" or ""
+known.light(inside=True)                  # the words for a mood, or ""
+known.made_of("wood", "metal")            # ["dark oak", "black iron"], "" for what isn't named
+known.style(furniture.style_of)           # "royal", "dwarf" ... or ""
+known.sentences("people")                 # [("guards", "wear", "black and silver", the line)]
+known.of("monsters", "level")             # the lines themselves, what counts only there first
+worlds.took(line, "the sound", "gulls")   # -> "gulls". Say what you took from a line: the answer then names it
+```
+
+- **The wish always counts more.** Ask the palette only for what the wish leaves open.
+- **Nothing known is the usual case.** Then everything is as before: `""`, and no line in the answer.
+- What never belongs there is watched by the engine for each tool that makes something. A library needs nothing for it.
+- In a test: `base.in_world(self, "guards wear black")`. The best test makes the same wish in two worlds.
 
 ## Something is missing
 - Look first whether a hook above fits. There is never a second one for the same thing.

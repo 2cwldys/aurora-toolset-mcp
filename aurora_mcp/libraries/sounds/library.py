@@ -26,7 +26,10 @@ here = Library(
                           instead="sounds of the game or those made here")},
     settings={"sounds": ({"game": "the game's own first, then those the agent makes, and from the internet if you ask", "made": "those the agent makes first", "online": "free ones from the internet first",
                           "offline": "never from the internet"}, "Where the agent looks for sounds"),
-              "freesound key": (r"\w{0,80}", "Only if you want more than ten searches a day: your own free key from https://freesound.org/apiv2/apply")})
+              "freesound key": (r"\w{0,80}", "Only if you want more than ten searches a day: your own free key from https://freesound.org/apiv2/apply")},
+    tries=[("a quiet forest where an owl hoots now and then at night", {
+            "outside": lambda old, new: any(not new.inside(area) for area in new.areas),
+            "the owl": lambda old, new: any(part.startswith("owl") for sound in new.sounds for part in sound.replace("_", " ").split())})])
 
 
 @here.tool(asks=("sounds", lambda given: soundbook.goes_online(given["words"], given.get("where") or "")), always=True, doing="Looks for a sound: {words}", less=("wait",))

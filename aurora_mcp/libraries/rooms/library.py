@@ -6,6 +6,11 @@ import interiors
 import rooms
 from shelf import PLANNERS, Library, Planner
 
-here = Library(__file__, "1.0", "rooms planned from words, what lies behind doors and stairs, and furniture where it makes sense")
+here = Library(__file__, "1.0", "rooms planned from words, what lies behind doors and stairs, and furniture where it makes sense",
+               tries=[("a small house with a kitchen, a bedroom and a storeroom", {
+                       "inside": lambda old, new: any(map(new.inside, new.areas)),
+                       "a bed": lambda old, new: bool(new.what(".*bed")),
+                       "something to cook with": lambda old, new: bool(new.what(".*(?:oven|stove|hearth|fireplace|cauldron|cook|kettle|pot)")),
+                       "stores": lambda old, new: bool(new.what(".*(?:crate|barrel|sack|box|chest|shel)"))})])
 PLANNERS.append(Planner(rooms.plan, lambda words, tileset: rooms.Wish(words, tileset, 144).side(), housing.begun, housing.behind, insides.door, insides.front, housing.furnished, housing.fitted_out,
                         interiors.kind_of, interiors.recipe_of))

@@ -15,6 +15,7 @@ import module_check  # noqa: E402
 import people  # noqa: E402
 import plans  # noqa: E402
 import shelf  # noqa: E402
+import worlds  # noqa: E402
 from test_harness import as_gff, struct  # noqa: E402
 
 
@@ -69,6 +70,26 @@ class People(base.WithToolset):
         who = self.society()
         for name in ("Fire and Ice", "Blade without Mercy", "Doom, the Last One"):
             self.assertEqual(who(f'a knight with a dagger called "{name}" and a red cloak').wears[-2:], ["red cloak", f"{name}: dagger"], name)
+
+    def test_people_belong_to_the_users_world(self):
+        """The same sentence gives somebody else in another world, and what it says itself always counts more"""
+        who, plain = self.society(), "a guard"
+        self.assertEqual(who(plain).wears[0], "chainmail")
+        base.in_world(self, "guards wear black and silver", "royal guards wear gold", "guards carry greatswords", "villagers are dwarves", "everybody has pale skin", "guards have beards", "nobles speak in an old-fashioned way")
+        guard = who(plain)
+        self.assertEqual((guard.wears, guard.values["Skin"], guard.unused), (["black chainmail with silver trim", "greatsword"], "pale", []))
+        self.assertIn("clothes of guards from 'guards wear black and silver'", worlds.told())
+        self.assertEqual(who("a royal guard").wears[0], "gold chainmail")  # who is meant more closely
+        self.assertEqual(who("a guard with a dagger, in red chainmail").wears, ["red chainmail", "dagger"])
+        self.assertEqual(who("a guard in chainmail without a weapon").wears, ["black chainmail with silver trim"])  # chainmail, in the colors of the guards
+        self.assertEqual((who("a villager").values["Race"], who("an elven villager").values["Race"]), ("Dwarf", "Elf"))
+        self.assertEqual(who("a guard with dark skin").values["Skin"], "dark")
+        for sentence in ("a female guard", "an elven guard"):
+            self.assertNotIn("beard", who(sentence).unused, sentence)
+        self.assertEqual(who("a noble").unused, [])  # how somebody talks is nothing to wear
+        base.in_world(self, "guards wear red robes")
+        self.assertEqual((who(plain).wears[0], who("a cook").wears[0]), ("red Conjurer's Robe", who("a cook").wears[0]))
+        worlds.told()
 
     def test_who_has_no_trade_is_called_what_was_said(self):
         who = self.society()

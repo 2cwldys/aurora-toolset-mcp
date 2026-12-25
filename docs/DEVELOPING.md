@@ -129,7 +129,8 @@ how local agents use what is new, on a line that begins with `- **Local agents**
 goes over one, shorten its first lines, for that is what a local model reads.
 
 `local_agent\trials.py` types the same everyday wishes into the local agent, one after the other, and looks into the saved module for what came out right. It needs the toolset and the graphics card for some minutes, and works in
-modules of its own.
+modules of its own. `local_agent\trials.py proven` lists every tool and library with the wish that proved that a local model can use it, or `not proven yet`. It counts from the talks that stay
+on this computer, so what you add stands in the list by itself.
 
 ## Which version made this
 What the MCP makes or changes gets one short line in its comment, such as `Aurora toolset MCP, update 58 | clothes 1.2 | 2026-12-25`, so that a fault can be traced to the version it came from.

@@ -2,6 +2,7 @@
 
 It shows the same page, speaks the same lines of JSON on stdin and stdout, and keeps the same rules: only this computer reaches it, at a port of its own, with a
 secret in the address, and it ends as soon as stdin closes."""
+import contextlib
 import http.server
 import json
 import os
@@ -129,6 +130,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         size = int(self.headers.get("Content-Length") or -1) if str(self.headers.get("Content-Length") or "").isdigit() else -1
         if way is None or self.headers.get("Origin") not in (f"http://127.0.0.1:{port}", f"http://localhost:{port}") or not 0 <= size <= MOST:
             self.close_connection = True
+            if 0 < size <= 2**16:  # closed with something unread, Windows breaks the line, and the other side may never see the answer
+                self.connection.settimeout(2)
+                with contextlib.suppress(OSError):
+                    self.rfile.read(size)
             return self.answer(403, b"no")
         data, scene = self.rfile.read(size), way[1] if len(way) > 1 and SCENE.fullmatch(way[1]) else ""
         if way[0] == "picture" and scene:

@@ -16,6 +16,7 @@ from nwn import gff
 from nwn.types import FileMagic
 
 import gameplay
+import housing
 import insides
 import jobs
 import land
@@ -26,6 +27,7 @@ import shelf
 import tilebook
 import tilesense
 import walk
+import worlds
 from terrain import Tileset
 
 if not shelf.SHELF:
@@ -523,6 +525,23 @@ class Insides(unittest.TestCase):
             plan.shape(area, [{"do": "rooms", "what": "three chambers"}])
         steps = json.JSONDecoder().raw_decode(str(told.exception).split("the steps are ")[1])[0]
         self.assertIn("goes", "\n".join(plan.shape(area, steps)))  # exactly as it was told
+
+    def test_a_new_area_belongs_to_the_users_world(self):
+        """The same wish gives another country in another world. What was said itself, and what words such as cave ask for, stays"""
+        def begun(name, *lines, rooms="", mood=""):
+            world = worlds.World("test", [line for says in lines for line in worlds.lines_in(says)])
+            with mock.patch.object(worlds, "now", lambda area="": world.at(area)):
+                return housing.left_open(plans.Plan({}, (), SETS.get), name, "", 0, 0, rooms, mood)[:3]
+        north = "a cold northern kingdom", "large areas with winding roads"
+        self.assertEqual((begun("Millbrook Village"), begun("Millbrook Village", *north)), (("ttr01", 12, 12), ("tts01", 18, 18)))
+        self.assertEqual(begun("Millbrook Village", "a desert world")[0], "ttd01")
+        self.assertEqual((begun("Old Forest", *north)[0], begun("Old Forest", "a desert world")[0]), ("tts01", "ttf01"))
+        self.assertEqual(begun("Small Village", *north)[1:], (8, 8))
+        self.assertEqual(begun("Old Cave", *north), begun("Old Cave"))
+        plan = Pretend()
+        with mock.patch.object(worlds, "now", lambda area="": worlds.World("test", worlds.lines_in("always dusk and fog\nlight: warm candle light inside"))):
+            told = "\n".join(plan.begin("Smugglers", "tcave", 10, 10, "a cave with two chambers")[1])
+        self.assertIn("warm candle light", told + worlds.told())
 
     def test_a_hidden_room_is_not_all_there_is(self):
         """What comes after "with" is a part, and whoever comes in doesn't stand in the hidden one"""

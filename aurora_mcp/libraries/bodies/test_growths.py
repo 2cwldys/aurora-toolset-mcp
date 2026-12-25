@@ -293,7 +293,8 @@ class Making(unittest.TestCase):
         out, told = self.dressed("ram horns")
         self.assertEqual(out, {"Head": 200})
         made = modeltext.read(self.one.files["pmh0_head200.mdl"])
-        self.assertEqual([node.values.get("bitmap") for node in made.nodes if stage.is_seen(node)], [["pmh0_head200p"], [f"hn_ram_{growths.mark(growths.OWN['bone'])}"]])
+        self.assertEqual([node.values.get("bitmap") for node in made.nodes if stage.is_seen(node)], [["pmh0_head200"]] * 2)  # any other name is silver in the toolset
+        self.assertEqual([name for name in self.one.files if "head" in name and not name.endswith(".mdl")], ["pmh0_head200.dds"])  # bone is no color of the wearer
         hakbox.write("mine", self.one.files)
         self.assertEqual(self.dressed("ram horns")[0], {"Head": 200})
         self.assertEqual(self.one.files, {})
@@ -301,13 +302,25 @@ class Making(unittest.TestCase):
         self.assertEqual(out, {"Head": 201})
         self.assertEqual(sum(stage.is_seen(node) for node in modeltext.read(self.one.files["pmh0_head201.mdl"]).nodes), 2)
 
-    def test_no_picture_waits_for_dyes_and_the_colors_are_those_of_the_body(self):
-        """The toolset leaves a .plt on a tail, on wings and beside other pictures of a head white"""
+    def test_a_head_is_dyed_by_the_toolset_and_one_fits_every_skin(self):
+        self.dressed("ram horns in the color of his hair", Skin="104")
+        self.assertEqual(sorted(self.one.files), ["pmh0_head200.mdl", "pmh0_head200.plt"])
+        light, numbers = modelbox.painted("", self.one.files["pmh0_head200.plt"])
+        half = light.width // 2
+        self.assertEqual({*numbers.crop((half, 0, light.width, light.height)).get_flattened_data()}, {limbs.DYE["hair"]})  # the horns
+        self.assertIn(limbs.DYE["skin"], {*numbers.crop((0, 0, half, light.height)).get_flattened_data()})
+        for n, node in enumerate(node for node in modeltext.read(self.one.files["pmh0_head200.mdl"]).nodes if stage.is_seen(node)):
+            self.assertTrue(all(n / 2 - 0.01 <= float(row[0]) <= n / 2 + 0.51 for row in node.tables["tverts"]))
+        hakbox.write("mine", self.one.files)
+        self.assertEqual((self.dressed("ram horns in the color of his hair", Skin="60")[0], self.one.files), ({"Head": 200}, {}))
+
+    def test_tails_and_wings_wait_for_no_dyes_and_have_the_colors_of_the_body(self):
+        """The toolset leaves a .plt on them white"""
         for skin in (104, 48, 60, 8, 40):
-            self.dressed("a spiked tail", "bat wings", "ram horns in the color of his skin", Skin=str(skin))
+            self.dressed("a spiked tail", "bat wings", "ram horns", Skin=str(skin))
             files = {name: data for name, data in self.one.files.items() if name.endswith((".plt", ".dds"))}
             self.assertFalse([name for name in files if name.endswith(".plt")])
-            for start in ("tl_spike", "wg_bat", "hn_ram", "pmh0_head200p"):
+            for start in ("tl_spike", "wg_bat"):
                 seen = gamepictures.read_picture(next(data for name, data in files.items() if name.startswith(start) and not name.endswith("b.dds")), ".dds").convert("RGB")
                 blues = sorted(b for _, _, b in seen.get_flattened_data())
                 self.assertAlmostEqual(blues[len(blues) // 2], skin, delta=9, msg=f"{start} {skin}")  # .dds rounds colors

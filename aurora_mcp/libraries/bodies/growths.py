@@ -241,25 +241,23 @@ def made_horns(shelf, wish, body, base, dyes):
     """-> the number of the head. base: the head they grow on"""
     form = wish.form or PLAIN["horns"]
     dye, tint = paint_of(wish.color, ("skin", OWN["bone"]))
-    key, bodies = f"{note_of('horns', form, wish)}|{','.join(map(str, dyes.values()))}", [f"{body[:3]}{build}" for build in (0, 2)]
+    key, bodies = note_of("horns", form, wish) + (f"|{','.join(map(str, dyes.values()))}" if tint else ""), [f"{body[:3]}{build}" for build in (0, 2)]
     note = re.compile(rb"# (horns .+) on (\d+)\r?\n")
     mine = {name: found for name, data in {**shelf.contents, **shelf.files}.items() if name.startswith(f"{body[:3]}0_head") and name.endswith(".mdl") and (found := note.match(data[:200]))}
     if old := mine.get(head_file(f"{body[:3]}0", base)):  # it has horns of ours: the new ones grow on the head it had before
         base = int(old[2])
-    if same := next((name for name, found in mine.items() if found[1].decode() == key and int(found[2]) == base), None):
+    if same := next((name for name, found in mine.items() if found[1].decode() == key and int(found[2]) == base and (shelf.has(f"{name[:-4]}.plt") or shelf.has(f"{name[:-4]}.dds"))), None):
         return int(same[-7:-4])
     if not shelf.get(head_file(f"{body[:3]}0", base)):
         raise ValueError(f"There is no head {base} for this body")
     number = next((n for n in range(200, 255) if not any(shelf.get(head_file(b, n)) for b in bodies)), None)
     if number is None:
         raise ValueError("No number is free for another head with horns. Nothing was changed.")
-    picture = f"hn_{form}_{mark(tint or (dye, dyes[dye]))}"
     for one in bodies:
         if data := shelf.get(head_file(one, base)):
             model = modeltext.read(data)
             model.more = []
-            parts = [(sheet, part, picture) for sheet, part in bodyforms.horns(form, limbs.surface(model), dye, tint, wish.much)]
-            shelf.files |= limbs.with_more(model, head_file(one, number)[:-4], parts, f"{key} on {base}", dyes, shelf.get)
+            shelf.files |= limbs.with_more(model, head_file(one, number)[:-4], bodyforms.horns(form, limbs.surface(model), dye, tint, wish.much), f"{key} on {base}", dyes, shelf.get)
     return number
 
 

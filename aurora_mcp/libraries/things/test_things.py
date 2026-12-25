@@ -21,10 +21,23 @@ import paintbox  # noqa: E402
 import recipes  # noqa: E402
 import shapebox  # noqa: E402
 import workshop  # noqa: E402
+import worlds  # noqa: E402
 from test_harness import HOME  # noqa: E402
 
 
 class Things(base.WithToolset):
+    def test_things_are_made_of_what_the_world_is_made_of(self):
+        pictures, swatches, *_ = self.materials()
+        with pictures, swatches:
+            of = lambda sentence: maker.understood(sentence)[1:3]
+            self.assertEqual(of("a chest"), ("", ""))
+            base.in_world(self, "looks: dark oak, black iron, grey stone and deep red banners")
+            self.assertEqual([of(what) for what in ("a chest", "a pillar", "a banner")], [("dark oak", "black iron"), ("grey stone", ""), ("deep red cloth", "black iron")])
+            self.assertIn("what it is made of from 'dark oak", worlds.told())
+            self.assertEqual([of(what) for what in ("a chest of green glass", "a red chair")], [("green glass", ""), ("red wood", "")])  # who says it themselves gets that
+            base.in_world(self, "looks: sandstone and brass")
+            self.assertEqual([of(what) for what in ("a chest", "a pillar")], [("", "brass"), ("sandstone", "")])
+
     def test_a_sentence_is_understood(self):
         pictures, swatches, *_ = self.materials()
         with pictures, swatches:

@@ -112,7 +112,7 @@ class Server(unittest.TestCase):
             one.meta["aurora"].pop("text", None)
         whole = [*sent().values()]
         self.assertGreater(sum(a.description != b.description for a, b in zip(short, whole)), 8)
-        wishes = [words for talk in trials.TRIALS.values() for words, _ in talk]
+        wishes = [words for talk in trials.TRIALS.values() for words, *_ in talk]
         self.assertGreater(len(wishes), 10)
         for words in wishes:
             boxes = [toolbox.Toolbox(tools) for tools in (short, whole)]

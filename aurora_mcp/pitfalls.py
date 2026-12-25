@@ -12,6 +12,8 @@ import time
 import urllib.parse
 from typing import NamedTuple
 
+import slips
+
 VIOLATION = re.compile(r"access violation at address\s+([0-9a-f]{6,16})(?:\s+in module\s+'([^']*)')?[.\s]*(?:(read|write|execut\w*) of address\s+([0-9a-f]{6,16}))?", re.I)
 GRAPHICS = re.compile(r"^(opengl32|nvoglv|nvd3d|atiogl|atio6|atig|amd|ig\w*icd|igd|d3d|dxgi|libgl)", re.I)
 MARKS = {"FEEEFEEE": "memory that Windows has taken back", "BAADF00D": "memory nobody has written to yet", "CDCDCDCD": "memory nobody has written to yet", "DDDDDDDD": "memory that was given back",
@@ -391,6 +393,7 @@ class Logbook:
             self.seen = json.loads(path.read_text("utf-8"))
         except (OSError, ValueError):
             self.seen = {}
+        self.seen.pop(slips.SIGN, None)  # calls that were refused: the same file, but slips.py keeps them
 
     def note(self, fault, doing, where=None):
         """where: finds the place in the program, for one that is new"""
@@ -415,7 +418,8 @@ class Logbook:
     def write(self):
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.path.write_text(json.dumps(self.seen, indent=1, ensure_ascii=False), "utf-8")
+            calls = {sign: entry for sign, entry in slips.Slips(self.path).stored().items() if sign == slips.SIGN}
+            self.path.write_text(json.dumps(self.seen | calls, indent=1, ensure_ascii=False), "utf-8")
         except OSError:
             pass  # the work itself doesn't depend on it
 

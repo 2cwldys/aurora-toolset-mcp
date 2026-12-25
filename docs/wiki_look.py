@@ -39,6 +39,7 @@ PAGES = {
 GUIDE_GROUPS = {
     "The world": {
         "areas": Page("", "🌲", "Areas", "New and larger areas, doors, triggers and waypoints", "larger.jpg"),
+        "world": Page("", "🎨", "One world, one look", "What you say about your world is kept for all that comes"),
         "terrain": Page("", "⛰️", "Terrain", "Hills, water, roads, caves and buildings", "building.gif"),
         "caves": Page("", "🦇", "Caves, castles, houses", "Rooms and mood from words, and what lies behind a door", "caves.jpg"),
         "transitions": Page("", "🚪", "Transitions", "Ways between areas, linked in both directions", "transition.gif"),

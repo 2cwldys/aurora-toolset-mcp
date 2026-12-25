@@ -16,6 +16,7 @@ import palette
 import placed
 import shelf
 import tilebook
+import worlds
 from jobs import CAME, ENDINGS, LOOKS, Jobs, doors_near, names_of, spot_of  # noqa: F401
 from land import shape
 from module_check import ModuleCheck, load_gff
@@ -118,7 +119,9 @@ class Plan(Jobs):
         """A new area, with rooms and mood from words, or what lies behind a door -> (its file name, [what was done])"""
         if inside_of:
             return self.inside(name, inside_of, tileset, width, height, rooms, mood)
+        asked = mood
         tileset, width, height, rooms, mood, usual, chosen = shelf.planner().begun(self, name, tileset, width, height, rooms, mood)
+        mood = asked or worlds.now(name).light(self.set(tileset).interior) or mood
         words = rooms
         piece, rooms = (rooms[2:], "") if rooms.startswith("= ") else ("", rooms)
         steps = [*([{"do": "rooms", "what": rooms}] if rooms else ()), *([{"do": "mood", "what": mood or usual, "place": usual}] if mood or usual else ())]
@@ -142,7 +145,8 @@ class Plan(Jobs):
         whole = rooms_in.startswith("= ") and not plan and not width and not height
         if rooms_in.startswith("= ") and not whole:
             wide, deep, rooms_in = 5, 4, ""
-        wide, deep, rooms_in, light, usual = max(2, width or wide), max(2, height or deep), plan or rooms_in, mood or light, "" if light.startswith("like ") else light
+        usual = "" if light.startswith("like ") else light  # like the level where the stairs begin
+        wide, deep, rooms_in, light = max(2, width or wide), max(2, height or deep), plan or rooms_in, mood or usual and worlds.now(name).light(True) or light
         if not plan and not whole and len(ways) >= len(those) > 0:
             rooms_in += f", plan {len(ways) // len(those) + 1}"
         steps = [*([] if whole or not rooms_in else [{"do": "rooms", "what": rooms_in}]), *([{"do": "mood", "what": light, "place": usual}] if light else [])]

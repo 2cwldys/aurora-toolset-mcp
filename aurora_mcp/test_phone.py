@@ -4,6 +4,7 @@ import http.client
 import json
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import threading
@@ -50,6 +51,16 @@ class Shots(pages.Pages):
                 self.assertEqual(heard, {"captured": {"id": 3}, "scene": "one-1"})
                 self.assertEqual(len(list((self.folder / "albums").iterdir())), 2)
                 shutil.rmtree(self.folder / "albums")
+
+
+    def test_who_is_refused_hears_it(self):
+        for command in self.servers():
+            with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
+                port, path = int(url.split(":")[2].split("/")[0]), "/" + url.rstrip("/").rsplit("/", 1)[1] + "/album/one-1/day"
+                with socket.create_connection(("127.0.0.1", port), timeout=10) as line:
+                    line.sendall(f"POST {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nOrigin: http://evil.example\r\nContent-Length: 60000\r\nConnection: close\r\n\r\n".encode() + b"x" * 60000)
+                    time.sleep(0.4)  # a slow computer looks for the answer only now
+                    self.assertIn(b" 403 ", line.recv(4096).split(b"\r\n")[0])
 
 
 class Camera:
