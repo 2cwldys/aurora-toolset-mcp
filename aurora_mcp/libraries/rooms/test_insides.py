@@ -174,6 +174,22 @@ class Insides(unittest.TestCase):
         many = [int(re.search(r"Water: (\d+)", "\n".join(self.planned(f"three chambers, {words}")[2]))[1]) for words in ("a small pool", "a small harbor")]
         self.assertLess(*many)  # small is the harbor, not its water
 
+    def test_a_stream_is_water_and_a_bridge_leads_to_its_other_side(self):
+        for word in ("stream", "brook", "creek", "canal"):
+            self.assertRegex("\n".join(self.planned(f"three chambers, a {word}")[2]), r"Water: \d+ corners", word)
+        looks = [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass", "Water"), repeat=4)]
+        for crossers, words, many in ((("Bridge",), "a square with a bridge over a stream", 2), (("Bridge",), "a square with a stream", 1), (("Road",), "a square with a bridge over a stream", 1), (("Bridge",), "a square with a bridge", 1)):
+            green = pretend("tford", looks, (), ("Trees", "Grass", "Water"), crossers, False)
+            self.assertEqual(len(rooms.Wish(words, green, 100).rooms), many, (crossers, words))
+
+    def test_a_well_leaves_the_way_in_free(self):
+        looks = [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass"), repeat=4)]
+        with mock.patch.dict(SETS, tspring=pretend("tspring", [*looks, (("Grass",) * 4, ("",) * 4, [])], [("Well", 16)], ("Trees", "Grass"), (), False)):
+            for plan_number in range(1, 5):
+                plan, area, _ = self.planned(f"two large clearings and a well, plan {plan_number}", 12, 12, base="tspring")
+                well = next(one for one in plan.standing(area) if one["name"] == "Well")
+                self.assertFalse({tuple(tile) for tile in well["covers"]} & plan.shaped.way_in, plan_number)
+
     def test_who_comes_to_a_village_begins_at_its_way_in(self):
         """Its first room was told as "way in", and players stood in the middle of the area all the same: only a door counted"""
         with mock.patch.dict(SETS, tgrove=pretend("tgrove", [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Grass"), repeat=4)], (), ("Trees", "Grass"), (), False)), \
