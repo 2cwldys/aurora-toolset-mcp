@@ -281,8 +281,11 @@ class Switcher:
         with self.lock:
             self.whole()
             on = self.on(self.state)
+            drawn = {key: scene for scene, (key, look) in self.shows.items() if key in self.rows and self.rows[key][2] == look}
             for key, (kind, row, look, _) in self.rows.items():
-                if not kind.text:
+                if not kind.text:  # of what is looked at the facts beside its picture, if somebody has drawn it
+                    if facts := self.page.about(drawn[key]).get("facts") if key in drawn else ():
+                        out[key] = [reading.part("\n".join(f"{fact[0]}: {fact[1]}" for fact in facts[:8]))]
                     continue
                 try:
                     parts = self.parts.get(look) or kind.text(on, row.code, row.title)

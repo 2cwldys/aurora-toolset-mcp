@@ -75,6 +75,7 @@ ul { padding-left: 20px; margin: 12px 0 0; }
 #built { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 22px 18px; }
 figure { margin: 0; }
 figure img { display: block; width: 100%; height: auto; border-radius: 8px; background: var(--stage); }
+figure button { margin-top: 8px; }
 figcaption { padding-top: 7px; overflow-wrap: anywhere; }
 #kinds { display: flex; gap: 8px; margin: 10px -16px 6px; padding: 2px 16px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 16px; scrollbar-width: none; }
 #kinds button { flex: none; scroll-snap-align: start; white-space: nowrap; }
@@ -110,6 +111,7 @@ section { scroll-margin-top: 8px; }
 #card header { position: sticky; top: 0; z-index: 1; display: flex; gap: 10px; align-items: center; margin: 0 -16px; padding: 10px 16px; background: var(--ground); border-bottom: 1px solid var(--line); }
 #card h2 { flex: 1; margin: 0; }
 #card > p { margin-top: 12px; }
+#still i { display: block; width: 100%; max-width: 420px; aspect-ratio: 3 / 2; margin: 14px auto 0; border-radius: 10px; }
 #words { color: var(--soft); }
 #say { padding: 10px 12px; border-radius: 10px; background: var(--field); }
 #read .part { padding: 8px 10px; border-left: 3px solid transparent; border-radius: 8px; }
@@ -163,7 +165,7 @@ time { color: var(--soft); font-size: 14px; }
 <p class="text" id="none" hidden>Nothing is here yet. Ask your agent for a preview.</p>
 </main>
 <nav id="jump" aria-label="Parts of this page" hidden></nav>
-<dialog id="card" aria-labelledby="name"><header><button type="button" id="back">Back</button><h2 id="name"></h2><button type="button" id="shut">Close</button></header><p id="words"></p><p id="say" role="status"></p><button type="button" id="ask"></button><div id="read"></div></dialog>
+<dialog id="card" aria-labelledby="name"><header><button type="button" id="back">Back</button><h2 id="name"></h2><button type="button" id="shut">Close</button></header><div id="still"></div><p id="words"></p><p id="say" role="status"></p><button type="button" id="ask"></button><div id="read"></div></dialog>
 <script type="application/json" id="data">{data}</script>
 <script>
 {
@@ -600,11 +602,16 @@ time { color: var(--soft); font-size: 14px; }
     return button;
   }));
   $('news').hidden = !built.length;
-  $('built').replaceChildren(...built.map(({ file, words, time }) => {
+  $('built').replaceChildren(...built.map(({ file, words, time, key }) => {
     const figure = element('figure');
     const line = element('figcaption', `${words} `);
     line.append(element('time', new Date(time * 1000).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })));
     figure.append(element('img', undefined, { src: file, alt: words, loading: 'lazy' }), line);
+    if (key && all?.rows.some((row) => row[0] === key)) {
+      const more = element('button', 'More of this place', { type: 'button' });
+      more.addEventListener('click', () => choice(rows.find((row) => row.key === key)));
+      figure.append(more);
+    }
     return figure;
   }));
 
@@ -618,10 +625,9 @@ time { color: var(--soft); font-size: 14px; }
   let old = false; // whether earlier previews are shown, too
   let many = PART;
 
-  function small(n) {
+  function small(n, across = all.across, down = all.down, sheets = all.sheets) {
     const box = element('i');
     if (n < 0) return box;
-    const { across, down, sheets } = all;
     const place = n % (across * down);
     return Object.assign(box, { style: `background: url("${sheets[Math.floor(n / across / down)]}") ${place % across / (across - 1) * 100}% ${Math.floor(place / across) / (down - 1) * 100}% / ${across * 100}% ${down * 100}%` });
   }
@@ -690,6 +696,8 @@ time { color: var(--soft); font-size: 14px; }
     $('words').hidden = !row.said;
     $('back').hidden = way.length < 2;
     $('read').replaceChildren();
+    $('still').hidden = row.place < 0;
+    $('still').replaceChildren(...(row.place < 0 ? [] : [small(row.place, all.side, all.side, all.large)]));
     const parts = (words, more = '') => $('say').replaceChildren(words, element('q', called(row)), more);
     if (all.away.includes(sort)) parts('Only your PC can show this. Say there: show me ', '.');
     else parts('In the chat, say: show me ', '.');
@@ -704,13 +712,15 @@ time { color: var(--soft); font-size: 14px; }
     };
     if (!$('card').open) $('card').showModal();
     $('card').scrollTop = 0;
-    if (!all.texts?.includes(sort)) return;
-    parts('In the chat it is ', '.');
-    $('read').append(element('p', 'Loading'));
+    const reads = all.texts.includes(sort);
+    if (reads) {
+      parts('In the chat it is ', '.');
+      $('read').append(element('p', 'Loading'));
+    } else if (row.place < 0) return;
     const got = (await texts())?.[row.key];
     if (way.at(-1) !== row) return;
     if (got) window.reading($('read'), got, (key) => rows.some((one) => one.key === key), (key) => card(rows.find((one) => one.key === key)), true);
-    else $('read').replaceChildren(element('p', 'Its text is not on this page. Your PC has it.'));
+    else if (reads) $('read').replaceChildren(element('p', 'Its text is not on this page. Your PC has it.'));
   }
   $('shut').addEventListener('click', () => $('card').close());
   $('back').addEventListener('click', () => { way.pop(); card(way.pop()); });

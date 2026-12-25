@@ -17,6 +17,7 @@ from PIL import Image
 import aurora_mcp
 import browser
 import dialogs
+import flags
 import module_check
 import phone
 import phonetags
@@ -436,9 +437,11 @@ class Lists(pages.Follows):
         self.list()
         away = types.SimpleNamespace(page=self.page, folder=self.dir / "phone", texts=self.hand.texts)
         everything, sheets = phone.Phone.everything(away)
-        self.assertEqual((len(everything["rows"]), len(sheets), everything["sheets"]), (131, 2, sheets))
+        self.assertEqual((len(everything["rows"]), len(everything["sheets"]), len(everything["large"]), everything["sheets"] + everything["large"]), (131, 2, 6, sheets))
         self.assertEqual(sorted(row[7] for row in everything["rows"]), [*range(131)])
         with Image.open(away.folder / sheets[0]) as sheet:
+            self.assertEqual(sheet.size, (1200, 800))
+        with Image.open(away.folder / sheets[-1]) as sheet:
             self.assertEqual(sheet.size, (1200, 800))
         self.assertLess(len(json.dumps(everything)), 30000)
         self.assertEqual(phone.Phone.everything(types.SimpleNamespace(page=types.SimpleNamespace(folder=self.dir / "nowhere"), folder=away.folder, texts=self.hand.texts)), (None, []))
@@ -450,7 +453,7 @@ class Lists(pages.Follows):
         self.enterContext(mock.patch.object(phone.allowed, "WORKSPACE", self.dir / "workspace"))
         self.away.folder.mkdir(parents=True, exist_ok=True)
         Image.new("RGB", (720, 576), (60, 70, 90)).save(self.away.folder / "one.jpg")
-        self.files_there = self.away.write(built={"file": "one.jpg", "words": "Old Mill: New: Barrel", "time": 1})
+        self.files_there = self.away.write(built={"file": "one.jpg", "words": "Old Mill: New: Barrel", "time": 1, "key": f"area:{self.area}"})
         return json.loads((self.away.folder / "index.html").read_text("utf-8").split('id="data">')[1].split("</script>")[0])
 
     def test_the_phone_gets_all_that_is_read_in_a_file_of_its_own(self):
@@ -484,6 +487,10 @@ class Lists(pages.Follows):
         self.enterContext(mock.patch.object(switcher, "SHOWS", [switcher.Kind("bird", "Birds", "None.", lambda *_: [switcher.Row("9", "Crow", "Sings", b"")], None, drawable=False)]))
         self.list()
         phonetags.Kept(self.folder).fresh({1700000000000: "preview 9"})
+        self.hand.draw(f"area:{self.area}", "me")
+        flags.changed(self.folder, self.told[-1]["picked"], facts=[["Size", "50 x 50 m", ""]])
+        Image.new("RGB", switcher.SMALL, (200, 30, 30)).save(self.folder / "switch" / f"{self.hand.rows[f'area:{self.area}'][2]}.jpg")
+        self.list()
         self.for_the_phone()
         got = subprocess.run([node, str(Path(phone.__file__).with_name("phone_list.mjs")), program, str(self.away.folder)], capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=150)
         self.assertEqual(got.returncode, 0, got.stderr[-3000:])
@@ -499,6 +506,8 @@ class Lists(pages.Follows):
         self.assertEqual([*phonetags.wishes(saw["line"]).values()], ["the creature Ann (ann.utc)", "preview 2"])
         self.assertTrue(all(words in text for words in ("the creature Ann (ann.utc)", "preview 2") for text in (saw["stay"], saw["told"])))
         self.assertEqual((phonetags.wishes(json.dumps(saw["docs"])), saw["wanted_low"], "next message" in saw["told"]), (phonetags.wishes(saw["line"]), 0, True))
+        self.assertEqual(saw["place"][:2], ["Old Mill", True])
+        self.assertIn("Size: 50 x 50 m", saw["place"][2])
         self.assertIn("Rats are in my mill!", saw["talk"])
         self.assertNotIn("Thank you.", saw["talk"])  # it comes with a tap
         self.assertGreater(saw["talk_shut"], 0)

@@ -36,6 +36,7 @@ ALBUM = 60  # seconds for all sheets of a preview
 PREVIEWS, BUILT, MOST = 3, 6, 5 * 2**20  # what the page holds: previews, pictures of what was built, bytes. All of it goes over mobile data
 KEPT = 30  # pictures that stay in the folder, for one may just be on its way
 LISTED, SMALLS, CELL, ACROSS, DOWN = 600, 300, (120, 80), 10, 10  # the list of all there is: rows, small pictures, dots of one, and how many a sheet of them has
+LARGE, SIDE = switcher.SMALL, 5  # the same larger, for a tap on a row: fewer on a sheet, for only that one is loaded then
 TEXTS, SCRIPT = 300_000, 12_000  # characters of all that can be read there, and of one script. They lie in a file of their own that is loaded with the first tap
 STEP, STEPS, ROUND = 1.6, 22, 8  # of a walk: meters between two pictures, how many at most, and those of a look around at its end
 SHAPES = {"utc": "creature", "utp": "placeable", "uti": "item"}  # blueprints that one can look at
@@ -145,6 +146,23 @@ def together(names):
     for name in names:
         groups.setdefault(name.rpartition("-")[0], []).append(name.rpartition("-")[2])
     return ", ".join([*groups.pop("", ()), *(f"{first}-{{{', '.join(ends)}}}" if len(ends) > 1 else f"{first}-{ends[0]}" for first, ends in groups.items())])
+
+
+def sheets_of(folder, looks, goal, first, cell, across, down):
+    """Puts the small pictures of a folder side by side on sheets, for a phone loads one file sooner than a hundred -> the names of the sheets in goal"""
+    names = []
+    for n in range(0, len(looks), across * down):
+        some = looks[n:n + across * down]
+        names.append(name := f"{first}-{hashlib.sha1(' '.join(some).encode()).hexdigest()[:8]}.webp")
+        if (goal / name).is_file():
+            continue
+        sheet = Image.new("RGB", (cell[0] * across, cell[1] * down), "#30343d")
+        for k, look in enumerate(some):
+            with contextlib.suppress(OSError, ValueError), Image.open(folder / f"{look}.jpg") as small:
+                sheet.paste(small.convert("RGB").resize(cell, Image.Resampling.LANCZOS), (k % across * cell[0], k // across * cell[1]))
+        goal.mkdir(parents=True, exist_ok=True)
+        sheet.save(goal / name, "WEBP", quality=70)
+    return names
 
 
 def of_blueprints(files):
@@ -326,7 +344,7 @@ class Phone:
             if photo := self.take(scene, "news" if about.get("area") else "view")["photo"]:
                 with self.turn:
                     self.lines.append(f"PHONE: {self.folder / photo} | {words}")
-                    self.write(built={"file": photo, "words": words, "time": int(time.time())})
+                    self.write(built={"file": photo, "words": words, "time": int(time.time()), "key": f"area:{about['area']}" if about.get("area") else ""})
         except Exception as err:  # what was built is there, with or without a picture
             with self.turn:
                 self.lines += [f"PHONE: no picture of this step, {str(err)[:200]}"] * self.on  # not if they came back meanwhile
@@ -443,25 +461,15 @@ class Phone:
         rows, places = waits[:LISTED], {}
         for look in [row[5] for row in rows if row[5]][:SMALLS]:
             places.setdefault(look, len(places))
-        looks, names = [*places], []
-        for n in range(0, len(looks), ACROSS * DOWN):
-            some = looks[n:n + ACROSS * DOWN]
-            name = f"all-{hashlib.sha1(' '.join(some).encode()).hexdigest()[:8]}.webp"
-            if not (self.folder / name).is_file():
-                sheet = Image.new("RGB", (CELL[0] * ACROSS, CELL[1] * DOWN), "#30343d")
-                for k, look in enumerate(some):
-                    with contextlib.suppress(OSError, ValueError), Image.open(switch / f"{look}.jpg") as small:
-                        sheet.paste(small.convert("RGB").resize(CELL, Image.Resampling.LANCZOS), (k % ACROSS * CELL[0], k // ACROSS * CELL[1]))
-                self.folder.mkdir(parents=True, exist_ok=True)
-                sheet.save(self.folder / name, "WEBP", quality=70)
-            names.append(name)
+        small, large = (sheets_of(switch, [*places], self.folder, *how) for how in (("all", CELL, ACROSS, DOWN), ("large", LARGE, SIDE, SIDE)))
+        names = [*small, *large]
         read = ""
         if texts:
             code = f"window.reading = (() => {{\n{READING.read_text('utf-8').replace('export ', '')}\nreturn read;\n}})();\nwindow.texts = {json.dumps(texts, ensure_ascii=False)};\n"
             read = f"read-{hashlib.sha1(code.encode()).hexdigest()[:8]}.js"
             stage.keep(self.folder / read, code)
             names.append(read)
-        return {"module": has["module"], "groups": has["groups"], "tabs": has["tabs"], "across": ACROSS, "down": DOWN, "sheets": names,
+        return {"module": has["module"], "groups": has["groups"], "tabs": has["tabs"], "across": ACROSS, "down": DOWN, "sheets": small, "side": SIDE, "large": large,
                 "read": read, "texts": has.get("reads", []), "calls": {**switcher.THINGS, **switcher.WORDS}, "away": sorted({row[7] for row in rows if row[7]} - {*has.get("reads", [])}), "left": len(waits) - len(rows),
                 "rows": [[key, tab, title, said, group, shown, file, places.get(look, -1)] for key, tab, title, said, group, look, shown, _, file in rows]}, names
 

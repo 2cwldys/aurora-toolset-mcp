@@ -28,6 +28,11 @@ await drive(async ({ run, until, shot, open, type, touch }) => {
     await kind(name.replace(/ \d+$/, ''));
     Object.assign(out.calls, await run("return Object.fromEntries([...document.querySelectorAll('.one')].map((one) => { one.click(); const said = [one.querySelector('strong').textContent, $('say').textContent]; $('card').close(); return said; }))"));
   }
+  await run("document.querySelector('figure button').click()"); // from a picture of what was built to its area
+  await until("$('read').textContent");
+  out.place = [await run("return $('name').textContent"), await run("return $('still').firstChild.style.backgroundImage.includes('large-')"), await card()];
+  await shot('place');
+  await run("$('card').close()");
   await kind('Conversations');
   await row('Ann');
   out.talk = await card();
