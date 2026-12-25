@@ -2447,6 +2447,9 @@ class Tests(WithToolset):
                 content.install(str(far))
             with self.assertRaises(allowed.NotAllowed):
                 aurora_mcp.module_path(str(far / "x"))
+            with mock.patch.dict(os.environ, {allowed.TRIAL: "zz_ aurora_demo"}):
+                self.assertEqual([aurora_mcp.module_path(name).name for name in ("harbor", "zz_harbor.mod", "aurora_demo")], ["zz_harbor.mod", "zz_harbor.mod", "aurora_demo.mod"])
+            self.assertEqual(aurora_mcp.module_path("harbor").name, "harbor.mod")
             for text, read, write in ((f"read {far}", True, False), (f'WRITE "{far}"', True, True), (f"# read {far}", False, False), ("read all", False, False), (f"please {far}", False, False)):
                 for coding in ("utf-8", "utf-8-sig", "utf-16"):  # Notepad knows them all
                     allowed.FILE.write_text(f"{allowed.HEAD}{text}\n", coding)

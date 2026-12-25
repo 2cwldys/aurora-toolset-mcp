@@ -28,6 +28,7 @@ import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import environ
 
 import agent
+import allowed
 import creatures
 import dialogs
 import furniture
@@ -238,7 +239,7 @@ class Own:
 
     def asks(self, module):
         """The model wants to make a module of this name -> its file"""
-        path = self.folder / f"{Path(str(module)).name.removesuffix('.mod')}.mod"
+        path = self.folder / f"{allowed.as_trial(Path(str(module)).name.removesuffix('.mod'))}.mod"
         if path.name.lower() not in self.there and not path.exists():
             self.asked.add(path.name.lower())
         return path
