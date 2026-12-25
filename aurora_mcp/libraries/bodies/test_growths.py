@@ -74,6 +74,18 @@ class Words(unittest.TestCase):
         self.assertEqual([*wishes], ["horns"])
         self.assertEqual([part for part in people.cut(line) if part[1]], [("", "a tiefling"), ("in", "black armor"), ("with", "a purplish red glowing axe"), ("", "without horns")])
 
+    def test_the_tip_belongs_to_the_tail_whatever_is_named_behind_it(self):
+        """The sentence of docs/USING.md. The horns were black for a day, and the tip as blond as the hair"""
+        import shelf
+
+        shelf.load()
+        heard = next(one.heard for one in shelf.GIVERS if (home := shelf.of(one.heard)) and home.name == "bodies")
+        for said in ("a red skinned tiefling with a long forked tail with a black tip and ram horns", "a tiefling with a forked tail with a black tip, ram horns, and a red robe",
+                     "a tiefling with ram horns and a forked tail with a black tip", "a tiefling with a spiked tail with black spikes and ram horns"):
+            wishes = heard(said)[1]
+            self.assertEqual((wishes["tail"].tip, wishes["horns"]), ("black", growths.Wish("ram")), said)
+        self.assertEqual(heard("a tiefling with a forked tail and black spike horns")[1]["horns"], growths.Wish("straight", "black"))
+
     def wish(self, *pieces):
         found = {}
         for piece in pieces:

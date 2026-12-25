@@ -22,7 +22,8 @@ PLAIN = {"tail": "spade", "wings": "", "horns": "swept"}
 DYES = {"skin": "skin", "hair": "hair", "tattoo": "tattoo1", "tattoos": "tattoo1"}
 FILLS = r"(?:an?|the|one|two|pair|pairs|of|with|and|or|his|her|its|their|very|own|colou?r(?:ed|s)?|new|nice|own-made|matching|same|like|in|on|has|have|having|give|him|it|them|made)"
 SHADE = "|".join(sorted({*colors.NAMED, *colors.ISH, *OWN, "dark", "light", "deep", "pale", "bright", "vivid", "grey"}, key=len, reverse=True))
-TIP = r"tip(?:s|ped)?|spades?|points?|spikes?|spiked|thorns?|ridges?|plates?|prongs?|end"
+TIPS = r"tips?|spades?|points?|spikes?|thorns?|ridges?|plates?|prongs?|end"
+TIP = rf"{TIPS}|tipped|spiked"
 GAMES = r"(?:the )?(?:game'?s?|original|standard|vanilla|default|usual|stock)(?: own)?"
 
 
@@ -63,7 +64,7 @@ def found_in(text, what, noun, out):
         return text
     words, start, used = list(re.finditer(r"[^\s,;]+", text[:hit.start()])), hit.start(), []
     for word in reversed(words):
-        if not known(what, word[0]):
+        if not known(what, word[0]) or what != "tail" and re.fullmatch(TIPS, word[0]) and (used or not form_of(what, word[0])):  # "a black tip and ram horns": the tip is the tail's
             break
         used.insert(0, word[0])
         start = word.start()
