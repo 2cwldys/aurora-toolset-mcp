@@ -41,6 +41,7 @@ import plans
 import popup
 import proven
 import wardrobe
+import worlds
 from engine import Problem
 from leftovers import Leftovers
 from module_check import load_gff, objects_in, read_module
@@ -155,6 +156,21 @@ def packed(built):
 
 def snowy(built):
     return any(int(area.get("ChanceSnow", 0)) or re.search("snow|winter|frozen|ice", built.plan.tileset(name).title.lower()) for name, area in built.areas.items())
+
+
+def world_of(built):
+    """What was kept of the world of this module, as the tool world writes it"""
+    path = worlds.path_of(built.path.stem) if built.path else None
+    return path.read_text("utf-8").lower() if path and path.is_file() else ""
+
+
+def posts(built, words, meters=8):
+    """How many groups of two or more of them there are, each away from the others"""
+    left, out = built.who(words), 0
+    while left:
+        group = [one for one in left if one["area"] == left[0]["area"] and math.dist(one["at"], left[0]["at"]) < meters]
+        left, out = [one for one in left if one not in group], out + (len(group) >= 2)
+    return out
 
 
 def words_for(area):
@@ -289,6 +305,26 @@ TRIALS = {
             ("nothing was lost", lambda old, new: len(new.areas) >= len(old.areas) and len(new.people) >= len(old.people) and len(new.things) >= len(old.things)),
             ("every way leads somewhere", lambda old, new: bool(new.areas) and not gameplay.transitions(new.files)[1])]),
         ("pack it so that I can give it to my friends", [("a file to give away", lambda old, new: bool(packed(new)))])]}
+TRIALS |= {
+    # What is said once for all of a world, and what is saved to be done again
+    "world": [
+        ("my world is a cold northern kingdom, its guards wear black and there are no elves. Make a village in it", [
+            ("kept: the north", lambda old, new: "north" in world_of(new)),
+            ("kept: the guards", lambda old, new: bool(re.search("guards?.*black", world_of(new)))),
+            ("kept: no elves", lambda old, new: bool(re.search(r"elves|elf\b", world_of(new)))),
+            ("a village, outside", lambda old, new: any(not new.inside(area) for area in new.areas) and len([one for one in new.things if "covers" in one]) >= 2),
+            ("in the snow", lambda old, new: snowy(new))]),
+        ("two guards at the gate, and a few villagers", [
+            ("two guards", lambda old, new: len(new.who("guard")) >= 2),
+            ("the guards wear black, though nobody said it again", lambda old, new: bool(new.who("guard")) and all("black" in one["worn"].get(CHEST, "") for one in new.who("guard"))),
+            ("three others or more", lambda old, new: len(new.people) - len(new.who("guard")) >= 3),
+            ("none is an elf", lambda old, new: bool(new.people) and not any(int(one["fields"].get("Race", 6)) in (1, 4) for one in new.people))])],
+    "recipe": [
+        ("a small town square with a well and a bridge over a stream", [("outside", lambda old, new: any(not new.inside(area) for area in new.areas)), ("a well", lambda old, new: bool(new.what(".*well\\b|.*fountain")))]),
+        ("put two guards at the well, save that as guard_post, and make one at the bridge", [
+            ("two guards at the well", lambda old, new: sum(beside([one], new.what(".*well\\b|.*fountain"), 8) for one in new.who("guard")) >= 2),
+            ("saved as guard_post", lambda old, new: SAVED.is_file()),
+            ("two groups of guards", lambda old, new: posts(new, "guard") >= 2)])]}
 LONG_ONES = ("project",)
 KEPT_APART = ("school", "harbor")
 
@@ -369,7 +405,7 @@ class Watched(agent.Agent):
 
     def kept_out(self, name, args):
         own = self.typist.own
-        if name in ("prefer", "save_note", "save_skill", "install_custom_content", "show_in_game", "update_original", "close_toolset") or name == "make_release" and not self.typist.packs:
+        if name in ("prefer", "save_note", "install_custom_content", "show_in_game", "update_original", "close_toolset") or name == "make_release" and not self.typist.packs or name == "save_skill" and not self.typist.saves:
             return self.told(f"{name} isn't there today. Go on without it.")
         if name == "open_module":
             path = own.asks(args.get("module"))
@@ -395,7 +431,8 @@ class Typist(agent.Terminal):
     def __init__(self, wishes, own, log=None, seconds=LONGEST, until=None):
         self.wishes, self.own, self.log, self.seconds, self.until = [(*wish[:2], wish[2] if len(wish) > 2 else True) for wish in wishes], own, log, seconds, until or time.time() + 86400
         self.waits = self.yes = False
-        self.packs, self.last_words = False, ""  # packs: this trial may make a release, last_words: the last thing the model said
+        self.packs = self.saves = False  # whether this trial may make a release, and save a script
+        self.last_words = ""  # the last thing the model said
         self.began, self.steps, self.rows, self.timer, self.before, self.path, self.server = time.time(), 0, [], None, Built(), None, None
         super().__init__()
 
@@ -481,6 +518,9 @@ class Typist(agent.Terminal):
         return self.wishes[0][0]
 
 
+SAVED = allowed.WORKSPACE / "scripts" / "guard_post.json"  # what the trial of the recipe saves
+
+
 def releases():
     """What was packed for others in a trial: nothing of the user's is called so"""
     return (allowed.WORKSPACE / "releases").glob("zz_*")
@@ -498,7 +538,7 @@ def tried(name, model, keep=False, minutes=0):
     own = Own(environ.resolve_alias(environ.Alias.MODULES), hak=f"zz_{name[:4]}_{stamp:%m%d%H%M}")
     os.environ["AURORA_TRIAL_HAK"] = own.hak  # wherever a tool would take the user's own hak, also where it can't be named
     typist = Typist(TRIALS[name], own, log, until=time.time() + minutes * 60 if minutes else None)
-    typist.packs, before = name in LONG_ONES, {*releases()}
+    typist.packs, typist.saves, before, scripts = name in LONG_ONES, name == "recipe" and not SAVED.exists(), {*releases()}, {*SAVED.parent.glob("*.json")}  # a script of the user with this name stays as it is
     try:
         asyncio.run(agent.talk(model, typist, type("Watched", (Watched,), {"typist": typist})))
     finally:
@@ -507,6 +547,10 @@ def tried(name, model, keep=False, minutes=0):
         if keep:
             print(f"  Kept: {', '.join(file.name for file in own.files())}")
         else:
+            for module in own.modules():
+                worlds.path_of(module.stem).unlink(missing_ok=True)
+            for path in {*SAVED.parent.glob("*.json")} - scripts if typist.saves else ():
+                path.unlink()
             own.delete()
             for path in {*releases()} - before if typist.packs else ():
                 shutil.rmtree(path) if path.is_dir() else path.unlink()

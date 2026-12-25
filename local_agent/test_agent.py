@@ -1010,6 +1010,23 @@ class Trials(unittest.TestCase):
         typist.look()
         self.assertIn("a village | 0 of 0, ended with a question", self.trials.table(typist.rows))
 
+    def test_a_script_is_saved_only_where_a_trial_is_about_that(self):
+        typist = self.trials.Typist([], self.trials.Own(self.folder, self.data))
+        it = type("Watched", (self.trials.Watched,), {"typist": typist})(SimpleNamespace(tags=False, sees=False, holds=9999), Toolset(), of_server("save_skill"), typist, Talks(self.data))
+        said = [asyncio.run(it.call("save_skill", {}))[2]]
+        typist.saves = True
+        self.assertEqual([*said, asyncio.run(it.call("save_skill", {}))[2]], [False, True])
+
+    def test_two_posts_of_guards_are_two_groups(self):
+        built = self.trials.Built()
+        built.people = [{"area": "a", "words": "guard", "at": at} for at in ((1, 1), (3, 1), (30, 1), (31, 1), (60, 60))]
+        self.assertEqual((self.trials.posts(built, "guard"), self.trials.posts(built, "king")), (2, 0))  # one alone is no post
+        with mock.patch.object(self.trials.worlds, "path_of", lambda name: self.folder / f"{name}.txt"):
+            built.path = self.folder / "zz_north.mod"
+            self.assertEqual(self.trials.world_of(built), "")
+            (self.folder / "zz_north.txt").write_text("Theme: a cold NORTHERN kingdom", "utf-8")
+            self.assertIn("northern", self.trials.world_of(built))
+
     def test_the_wishes_of_a_library_are_typed_as_all_others(self):
         import shelf
         check = lambda old, new: True
