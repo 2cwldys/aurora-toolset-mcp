@@ -207,6 +207,7 @@ class Planner(NamedTuple):
     fitted_out: Callable  # fitted_out(plan, area, words, where, anew) -> [what is told]: a room that is there
     kind: Callable       # kind(roles) -> "kitchen": what a room is in which these things stand, or ""
     like: Callable       # like(words) -> the same thing for all words that mean one kind of room, or None
+    stands: Callable | None = None  # stands(plan, area, its .git, room, blueprint, how many, "wall", "corner", ... or "") -> ([(x, y, degrees from north)] where they stand well, the .git with them in it)
 
 
 def planner():
@@ -223,6 +224,7 @@ class Wish(NamedTuple):
     title: str = ""
     spots: tuple = ()  # ((x, y), ...) if the user said where
     entries: tuple = ()  # numbers in the Creature List, if they stand there already
+    rooms: tuple = ()  # numbers of the rooms it is about, if the user said in which
 
 
 class Life(NamedTuple):

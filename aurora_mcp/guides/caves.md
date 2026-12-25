@@ -22,6 +22,14 @@ Several doors of that name? The answer lists them: "millbrook > House at 55, 25"
 - **Another one:** add "plan 2", "plan 3". The same words always give the same plan.
 - What it did not understand it says. Look at the names and numbers of the rooms in the answer: `light` takes the number, `place` the meters.
 
+## Which room? In the user's own words
+All that puts something somewhere knows them: `make_person`, `make_thing`, `make_sound`, `furnish`, and `place` with next_to.
+- **By order:** "the first chamber", "the third room", "the last one but one", "the last cave". One counts as one comes to them on foot, without stairs and exits.
+- **By size, side or kind:** "the largest hall", "the smallest room", "the northern chamber", "the kitchen", "the second cell". **By number:** "room 3", "rooms 2, 3 and 5".
+- **Several:** "a prisoner in each cell", "a torch in every room": one for each.
+- **Where in it:** "in the corner of the last chamber", "against the wall", "in the middle", "beside the door". Without a word a chest stands at the wall and an altar at the far end.
+- The answer says which room it was: "'the last chamber' is room 5 at 50, 10 m". If there is no ninth room, nothing is put anywhere, and it lists those there are.
+
 ## Words for the mood
 Light: dark, pitch black, torchlight, cozy, evil, poisonous, frozen, magic. Fog: "blue mist", "thick green fog". What glows: mushrooms, crystals, lava, slime, moonlight. Sounds and music:
 cave, mine, crypt, sewer, underdark, tavern, "dripping water", wind, silent. Outdoors also rain, storm, snow, night, sunset. "like NAME" copies an area of the module or of the game.

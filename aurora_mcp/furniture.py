@@ -240,6 +240,14 @@ ROLES_OF = {code: tuple(role for role, codes in CODES_OF.items() if code in code
 # ways to say where something stands
 WHERE = (("corner", r"corners?"), ("door", r"(?:doors?|doorways?|entrances?|ways? in)"), ("head", r"(?:head|end|back|far (?:end|side|wall))"), ("middle", r"(?:middle|cent(?:er|re))"), ("top", r"(?:tables?|desks?|altars?|bar|counters?)"), ("wall", r"walls?"))
 
+LIES = (r"\b(?:all )?(?:along|against|at|by|near|beside|next to|close to|(?:on|at) (?:both|either|each) sides? of|in|around|before)\s+(?:(?:the|its|all|each|every|both|an?|one|two|four|far|back|side|long|opposite|other)\s+)*(?:walls?|corners?|middle|cent(?:er|re)|doors?|doorways?|entrances?|way in|head|end)"
+        r"(?![\w'’-])")  # how something shall lie in a room, whichever room that is
+
+
+def part_of(words):
+    """The part of a room that these words mean, one of WHERE: "along the walls" -> "wall" """
+    return next((part for part, said in WHERE if re.search(rf"\b{said}\b", str(words), re.I)), "")
+
 
 class Ask(NamedTuple):
     """A piece of furniture that was named"""

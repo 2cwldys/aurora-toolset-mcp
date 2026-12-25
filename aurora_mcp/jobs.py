@@ -37,6 +37,7 @@ import tilebook
 import tilesense
 import walk
 import wardrobe
+import ways
 import whereto
 import whole
 from copies import back_up
@@ -447,15 +448,15 @@ class Jobs:
         return out
 
     def spots_for(self, wishes):
-        """[[(x, y, what it faces or None)]] in meters for [(Where or None, how many, the room each of them needs around its middle, are they people)]: from a spot, beside
+        """[[(x, y, what it faces or None)]] in meters for [(Where or None, how many, the room each of them needs around its middle, are they people, the blueprint if it is a thing)]: from a spot, beside
         something, or in the middle of the area, in rows of four, and never where something stands. next_to can be (number of a wish before it, words), for what is
         not placed yet. What needs no room, such as a sound, is right where the other thing is"""
-        grounds, out, before = {}, [], set()
-        for where, many, room, people in wishes:
+        grounds, out, before, gits = {}, [], set(), {}
+        for where, many, room, people, *code in wishes:
             if not where or not many:
                 out.append([])
                 continue
-            area, x, y, next_to, around, facing, _ = where
+            area, x, y, next_to, around, facing, _, rooms, lies = where
             if isinstance(next_to, tuple):
                 number, next_to = next_to
                 if out[number]:
@@ -467,23 +468,60 @@ class Jobs:
             if told and people and any(math.dist((x, y), spot) < 0.5 for spot in ground.people):
                 told = False
             try:
+                halls = self.halls(area, rooms) if rooms or lies else {}
+                if halls and next_to and x is None:  # the altar in that room, if there are several
+                    x, y = roomsense.middle(next(iter(halls.values())))
                 if not room:
                     told = x is not None and y is not None and not next_to
-                    out.append([(*((x, y) if told else middle_of(self.meant(area, next_to, x, y, ground)) if next_to else (ground.width * TILE / 2, ground.height * TILE / 2)), None)] * many)
+                    out.append([(*spot, None) for spot in map(roomsense.middle, halls.values()) for _ in range(many)] if halls and not next_to and x is None else
+                               [(*((x, y) if told else middle_of(self.meant(area, next_to, x, y, ground)) if next_to else (ground.width * TILE / 2, ground.height * TILE / 2)), None)] * many)
                     continue
                 if next_to:
                     thing = self.meant(area, next_to, x, y, ground)
                     spots = ground.beside(thing, room, many, people and not around)
                     if around and not facing or isinstance(facing, tuple) and isinstance(facing[0], int):
                         facing = middle_of(thing)
+                elif halls and x is None:
+                    stands = functools.partial(self.stands, area, gits, code[0], lies) if code and shelf.PLANNERS and shelf.planner().stands else None
+                    out.append(self.in_rooms(area, ground, halls, many, room, facing, people, stands))
+                    continue
                 else:
                     spots = ground.somewhere(many, room) if x is None or y is None else ground.row(many, x, y, room, told)
             except ValueError as err:
                 self.notes.append(f"Not placed: {err}")
                 spots = []
             out.append([(*spot, facing or None) for spot in spots])
-            ground.people += spots if people else []
-            ground.things += [(a, b, 0, (0.1 - room, 0.1 - room, room - 0.1, room - 0.1)) for a, b in spots]
+            ground.fill(spots, room, people)
+        return out
+
+    def halls(self, area, rooms):
+        """{number: its tiles} of these rooms, or of the largest one if none is told"""
+        if not rooms:
+            n, tiles, _ = self.room_called(area, "", anew=True)
+            return {n: tiles} if n else {}
+        every = self.rooms_in(area)
+        return {n: every[n][0] for n in rooms if n in every}
+
+    def stands(self, area, gits, code, lies, n, many):
+        """Where things stand well in a room, as the library for rooms knows it, see shelf.Planner. gits: {area: its .git with what this call has put there}"""
+        spots, gits[area] = shelf.planner().stands(self.plan(), area, gits.get(area) or self.drv.check.files()[f"{area}.git"], n, code, many, lies)
+        return spots
+
+    def in_rooms(self, area, ground, halls, many, room, facing, people, stands=None):
+        """So many in each of these rooms {number: tiles}: things where stands(number, many) says, others on open floor. Of whom nobody said where they look, they look to where one comes in
+        -> [(x, y, what it faces)]"""
+        out, paths = [], self.ways(area) if not facing else None
+        for n, tiles in halls.items():
+            good = stands(n, many) if stands else []
+            out += [(x, y, facing or turn) for x, y, turn in good]
+            ground.fill([spot[:2] for spot in good], room, people)
+            spots = ground.somewhere(many - len(good), room, tiles) if len(good) < many else []
+            ground.fill(spots, room, people)
+            if len(good) + len(spots) < many:
+                self.notes.append(f"Only {len(good) + len(spots)} of {many} found room at ({', '.join(f'{v:.0f}' for v in roomsense.middle(tiles))}) m")
+            for spot in spots:
+                come = next((step for step in paths.way(*spot) if (int(step[0] // TILE), int(step[1] // TILE)) in tiles), None) if paths else None
+                out.append((*spot, facing or (come if come and math.dist(come, spot) > 1 else None)))
         return out
 
     def anew(self, before, signed=False):
@@ -732,7 +770,7 @@ class Jobs:
             plan.append((slot, row, item, wish.dyes, title))
         right, left = (puts[hand]["resref"] if puts.get(hand) else None if hand in puts else worn.get(hand) for hand in ("right hand", "left hand"))
         if right and left and wardrobe.both_hands(held := wardrobe.blueprint(right, self.files(), haks), wardrobe.body(creature, values or {}, haks)[2], haks):
-            if puts.get("left hand"):
+            if puts.get("left hand") and puts.get("right hand"):
                 raise ValueError(f"It needs both hands for the {wardrobe.kind_of(held, haks)[0]} in its right one ({right}), so nothing fits into the left one. Nothing was changed.")
             gone, code = ("right hand", right) if puts.get("left hand") else ("left hand", left)  # what was asked for stays: "a kobold with a torch" has a crossbow of its own
             puts[gone] = None
@@ -1220,6 +1258,11 @@ class Jobs:
         files = self.drv.check.files()
         return walk.Walk(files[f"{area}.are"], self.tileset(area), self.haks(), files[f"{area}.git"])
 
+    def ways(self, area):
+        """How one walks through the saved area from where one comes in, see ways.py"""
+        files = self.drv.check.files()
+        return ways.Ways(self.ground(area), ways.entrances(load_gff(files[f"{area}.git"])[0], area, files))
+
     def ground_without(self, area, spot):
         """The same without what stands at this spot, for it goes away from there"""
         ground = self.ground(area)
@@ -1334,19 +1377,38 @@ class Jobs:
             return None
         land, every = self.land(area), self.rooms_in(area)
         said, like = " ".join(name.lower().split()).removeprefix("the "), shelf.planner().like
-        wanted = like(said)
-        tiles = next((tiles for tiles, kind in every.values() if kind and (kind == said or wanted and like(kind) is wanted)), None) if land.set.interior else None
-        try:
-            its_name = self.shown(area).lower()
-        except ValueError:  # it has none
-            its_name = ""
-        if not tiles and f" {said} " in f" {its_name} ":
+        wanted, asked = like(said), self.room_meant(area)(f"the {said}")
+        tiles = every[asked[0][0]][0] if asked and asked[0] else next((tiles for tiles, kind in every.values() if kind and (kind == said or wanted and like(kind) is wanted)), None) if land.set.interior else None
+        if not tiles and f" {said} " in f" {self.shown_name(area).lower()} ":
             tiles = max((tiles for tiles, _ in every.values()), key=len, default=None) if land.set.interior else set(land.tiles())
-        if not tiles:
-            return None
-        middle = [sum(v) / len(tiles) for v in zip(*tiles)]
-        x, y = min(tiles, key=lambda tile: math.dist(tile, middle))  # one of its own, for a room may go around a corner
-        return (x + 0.5) * TILE, (y + 0.5) * TILE
+        return roomsense.middle(tiles) if tiles else None
+
+    def indoors(self, area):
+        """The rooms of an area as rooms_in tells them. Outside there are none"""
+        return self.rooms_in(area) if self.land(area).set.interior else {}
+
+    def shown_name(self, area):
+        """The name people see of an area, or "" if it has none"""
+        try:
+            return self.shown(area)
+        except ValueError:
+            return ""
+
+    def room_meant(self, area):
+        """-> what tells which rooms of this area some words begin with, "the last chamber" or "each cell", see roomsense.meant. Outside there are none"""
+        every = functools.cache(lambda: self.indoors(area))
+        like = shelf.planner().like if shelf.PLANNERS else lambda words: None
+        return lambda words: roomsense.meant(words, every, functools.cache(lambda by_way: self.in_order(area, every(), by_way)), like, self.shown_name(area))
+
+    def in_order(self, area, every, by_way=True):
+        """The numbers of the rooms as one comes to them, without stairs and other pieces that only lead elsewhere. Those of a planned area were numbered like that. by_way False: in no such order"""
+        land = self.land(area)
+        leads = lambda tiles: tiles <= land.fixed.keys() and any(roomsense.WAY.search(land.fixed[tile]) for tile in tiles)
+        own = [n for n, (tiles, _) in every.items() if not leads(tiles)] or list(every)
+        if not by_way or self.as_told(area) or len(own) < 2:
+            return sorted(own)
+        paths = self.ways(area)
+        return sorted(own, key=lambda n: (min(paths.meters((x + 0.5) * TILE, (y + 0.5) * TILE) for x, y in every[n][0]), n))
 
     def objects(self, area, kind):
         """(tag, x, y) of everything of a kind in the saved area."""
@@ -1464,15 +1526,19 @@ class Jobs:
         return said
 
     # ---- the rooms of an area that is there --------------------------------------
+    def as_told(self, area):
+        """{number of a room: its tiles} as they were told when the area was planned, as long as it is like that, else None"""
+        known = self.drv.rooms.get(area) or {}
+        return known if known and set().union(*known.values()) <= set().union(set(), *roomsense.found(self.land(area)).values()) else None
+
     def rooms_in(self, area, things=None):
         """The rooms of an area: {number: (its tiles, what it is or "")}, numbered as when it was planned, as long as it is like that"""
-        found, known = roomsense.found(self.land(area)), self.drv.rooms.get(area) or {}
-        if not known or not set().union(*known.values()) <= set().union(set(), *found.values()):
-            known = found
+        land = self.land(area)
+        known = self.as_told(area) or roomsense.found(land)
         if things is None:
             files = self.drv.check.files()
             things = placed.standing(files[f"{area}.git"], walk.Walk(files[f"{area}.are"], self.tileset(area), self.haks()), furniture.Store(self.haks(), files))[0]
-        return {n: (tiles, shelf.planner().kind(thing.role for thing in things if (int(thing.x // TILE), int(thing.y // TILE)) in tiles)) for n, tiles in known.items()}
+        return {n: (tiles, shelf.planner().kind(thing.role for thing in things if (int(thing.x // TILE), int(thing.y // TILE)) in tiles) or roomsense.ready(land, tiles)) for n, tiles in known.items()}
 
     def room_called(self, area, where, recipe=None, anew=False):
         """Which room is meant: by its number, what it is, a spot in meters or a thing that stands in it; else the one that suits the recipe, or the largest, first of all one
@@ -1486,6 +1552,11 @@ class Jobs:
                 raise ValueError(f"No room {hit[1]} in {self.shown(area)}. {self.rooms_told(every)}. Nothing was changed.")
             return int(hit[1]), every[int(hit[1])][0], None
         elif said:
+            said = re.sub(r"^(?:in|into|inside|within|at|of) ", "", said)
+            if got := self.room_meant(area)(said if re.match(r"(?:the|an?|its|rooms?) ", said) else f"the {said}"):
+                if not got[0]:
+                    raise ValueError(f"{self.shown(area)} has no {re.sub('^(?:the|its) ', '', said)}. {self.rooms_told(every)}. Nothing was changed.")
+                return got[0][0], every[got[0][0]][0], None
             like = shelf.planner().like
             wanted = like(said)
             if hits := [n for n, (_, kind) in every.items() if kind and (kind in said or wanted and like(kind) is wanted)]:

@@ -210,6 +210,8 @@ mill's door?", "the level below the mine". The agent plans rooms, passages, door
 - **Another one:** ask for "plan 2" or "another plan". The same words give the same plan again.
 - **See it first:** ask to see it before it is made, also as a player: "show me the cave from its entrance". The same works for areas you have.
 - **Light in one room:** "a red glow in room 3". The agent tells you the number of each room.
+- **Which room, in your words:** "two ogres in the last chamber", "a prisoner in each cell", "an oak chest against the wall of the second room", "a guard who patrols from the first hall to the last".
+  The first is the one that you reach first on foot. "The largest", "the northern one", "the kitchen" and "room 3" work, too. The answer says which one it was.
 
 What it doesn't understand it says, and also if there is no space for a room. If it can't lead a way to every room, it doesn't build that plan.
 
