@@ -27,6 +27,7 @@ def main(root, system, file, names):
     folders = [root / "aurora_mcp", (root / file).parent]
     # what isn't in that folder must be missing there, too, and not come from the one that this Python belongs to
     sys.path[:] = [*map(str, folders), *(path for path in sys.path if Path(path).resolve() not in (here, Path(__file__).resolve().parent))]
+    os.environ.setdefault("AURORA_TURN", "1")  # as within a turn: a test never waits in the line for heavy work
     forget()
     import find_game  # noqa: F401  it looks for the game, and tells the others by the environment
     forget()
