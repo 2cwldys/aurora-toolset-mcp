@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Flags } from './flags.js';
 import { called, sorted } from './names.js';
+import { News } from './news.js';
 import { buttons, cover, list, stop } from './sounds.js';
 import { World } from './world.js';
 
@@ -23,8 +24,14 @@ async function settled() {
 const send = (place, what, id = scene?.id ?? '') => fetch(`${place}/${id}`, { method: 'POST', body: what }).catch(() => notice('Your agent is not there any more. What you see stays.', 6000));
 
 let quiet;
-function notice(words, long = 3200) {
+/** act: [the words of a button, what it does] */
+function notice(words, long = 3200, act = null) {
   $('notice').textContent = words;
+  if (act) {
+    const button = element('button', act[0], { type: 'button' });
+    button.addEventListener('click', () => { $('notice').classList.remove('on'); act[1](); });
+    $('notice').append(button);
+  }
   $('notice').classList.add('on');
   clearTimeout(quiet);
   quiet = setTimeout(() => $('notice').classList.remove('on'), long);
@@ -36,7 +43,12 @@ function element(kind, text, more = {}) {
   return made;
 }
 
-async function show(id, again = false) {
+let newest = ''; // the last one the agent showed, for the user may look at an earlier one
+const later = (id) => notice('Your agent goes on building.', 12000, ['Show it', () => show(id).catch(trouble)]);
+
+/** again: the user took it from the earlier ones. live: what was just built, which must not take away what the user is busy with */
+async function show(id, again = false, live = false) {
+  if (live && (scene && scene.id !== newest || !$('note').hidden)) return later(id);
   last = id;
   const read = await fetch(`scenes/${id}.json`, { cache: 'no-store' });
   if (!read.ok) throw new Error(`The scene ${id} is missing`);
@@ -45,8 +57,12 @@ async function show(id, again = false) {
   const same = scene && scene.name === wanted.name && !again;
   await world.show(wanted);
   if (last !== id) return;
-  if (scene?.id !== wanted.id) flags.show(wanted.flags);
+  if (scene?.id !== wanted.id) {
+    flags.show(same ? flags.carried(wanted.flags, scene, wanted) : wanted.flags);
+    if (JSON.stringify(flags.rows) !== JSON.stringify(wanted.flags ?? [])) send('flags', JSON.stringify(flags.rows), id);
+  }
   scene = wanted;
+  if (!again) newest = id;
   about();
   if (!same) world.view();
   await world.scale($('person').getAttribute('aria-pressed') === 'true');
@@ -57,8 +73,18 @@ async function show(id, again = false) {
   if (!again) {
     page.toBlob((blob) => send('picture', blob, id), 'image/jpeg', 0.86);
     remember(page.toDataURL('image/jpeg', 0.7));
+    told(scene.news);
   }
   document.documentElement.dataset.ready = id;
+}
+
+/** What is new stands in a light, and the camera goes there as long as the user lets it */
+function told(what) {
+  news.show(what ?? {});
+  if (!what?.words) return;
+  const going = $('follow').getAttribute('aria-pressed') === 'true' && !news.seen;
+  if (going) news.go();
+  notice(what.words, 8000, going || news.seen ? null : ['Show me', () => { news.show(what); news.go(); }]);
 }
 
 function about() {
@@ -76,8 +102,9 @@ function about() {
   buttons($('heard').querySelector('.list'), scene.heard ?? []);
   $('state').hidden = !scene.state;
   $('state').textContent = { preview: `${scene.number ? `Preview ${scene.number}` : 'Only a preview'}: nothing is made yet`, made: scene.where ? `Made in ${scene.where}` : 'It is made', game: 'From the game', sounds: 'Listen, and take the one you like',
-    saved: `As it was last saved${scene.where ? ` in ${scene.where}` : ''}` }[scene.state] ?? '';
-  $('state').classList.toggle('made', scene.state === 'made');
+    saved: `As it was last saved${scene.where ? ` in ${scene.where}` : ''}`, live: `Live from ${scene.where}` }[scene.state] ?? '';
+  for (const state of ['made', 'live']) $('state').classList.toggle(state, scene.state === state);
+  $('follow').hidden = !scene.tiles;
   $('yes').hidden = scene.state !== 'preview';
   $('facts').querySelector('dl').replaceChildren(...(scene.facts ?? []).flatMap(([name, value, color]) => {
     const told = element('dd');
@@ -131,6 +158,7 @@ const flags = new Flags(world, $('flags'), $('note'), (what, flag) => {
   return [about.width && about.left > innerWidth / 2 ? about.left - 10 : innerWidth - 8, $('tools').getBoundingClientRect().top];
 });
 const hint = $('words').placeholder;
+const news = new News(world);
 
 const mover = () => (scene?.tiles ? null : world.models.find((model) => model.moves.length) ?? null); // in an area everybody just stands there
 
@@ -169,9 +197,10 @@ function playing() {
 }
 
 function remember(picture) {
-  const old = earlier.findIndex((one) => one.id === scene.id);
+  const live = scene.state === 'live' && scene.name; // of what is being built only the newest picture stays
+  const old = earlier.findIndex((one) => one.id === scene.id || live && one.live === live);
   if (old >= 0) earlier.splice(old, 1);
-  earlier.push({ id: scene.id, title: scene.title, picture });
+  earlier.push({ id: scene.id, title: scene.title, picture, live });
   earlier.splice(0, Math.max(0, earlier.length - 7));
   $('earlier').replaceChildren(...(earlier.length > 1 ? earlier.map((one) => {
     const row = element('li');
@@ -199,6 +228,9 @@ const pressed = (id, on = $(id).getAttribute('aria-pressed') !== 'true') => {
   return on;
 };
 
+/** The user has taken the camera: from now on it stays where they leave it */
+const mine = () => { news.flight = null; pressed('follow', false); };
+
 const looks = ['picture', 'shape', 'lines'];
 let look = 0;
 const act = {
@@ -209,7 +241,8 @@ const act = {
     world.plain(looks[look]);
     $('plain').setAttribute('aria-pressed', look > 0);
   },
-  home: () => world.view(),
+  home: () => { mine(); world.view(); },
+  follow: () => { if (pressed('follow')) news.go(); else news.flight = null; },
   pause: () => { world.moving = !world.moving; playing(); },
   slow: () => { const on = pressed('slow'); for (const model of world.models) model.speed = on ? 0.25 : 1; },
   before: () => { const back = scene.before; if (back) show(back, true).then(marked, trouble); },
@@ -227,7 +260,7 @@ for (const button of document.querySelectorAll('[data-light]')) button.addEventL
 addEventListener('keydown', (event) => {
   if (event.target.matches('input') || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key === 'Escape' && $('view').classList.contains('flagging')) act.flag();
-  const what = { p: act.person, t: act.spin, w: act.plain, r: act.home, g: act.flag, ' ': act.pause, b: act.before }[event.key.toLowerCase()];
+  const what = { p: act.person, t: act.spin, w: act.plain, r: act.home, f: act.follow, g: act.flag, ' ': act.pause, b: act.before }[event.key.toLowerCase()];
   const lights = ['day', 'dusk', 'night', 'torch'][Number(event.key) - 1];
   if (lights) light(lights);
   if (what && !(event.key === ' ' && event.target.matches('button'))) { event.preventDefault(); what(); }
@@ -285,7 +318,9 @@ const place = () => {
   return name && `${name}, ${size}`;
 };
 let asked = 0; // to look past a whole area takes a moment: once for each picture is enough
+$('view').addEventListener('wheel', mine, { passive: true });
 $('view').addEventListener('pointermove', (event) => {
+  if (event.buttons && down && Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) > 5) mine();
   if (scene && !event.buttons && $('view').classList.contains('flagging')) {
     cancelAnimationFrame(asked);
     asked = requestAnimationFrame(() => {
@@ -325,10 +360,10 @@ addEventListener('error', (event) => trouble(event.error ?? event.message));
 addEventListener('unhandledrejection', (event) => trouble(event.reason));
 
 light('day');
-const news = new EventSource('news');
-news.addEventListener('message', (event) => {
+new EventSource('news').addEventListener('message', (event) => {
   const what = JSON.parse(event.data);
-  if (what.show) show(what.show).catch(trouble);
+  if (what.show) show(what.show, false, what.live).catch(trouble);
+  if (what.news) later(what.news); // a question that is not answered yet stays
   if (what.notice) notice(what.notice, 5000);
 });
 globalThis.stage = world;

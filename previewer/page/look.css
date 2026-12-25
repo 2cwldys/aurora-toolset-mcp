@@ -45,6 +45,9 @@ header p { margin: 6px 0 0; }
 #said { font-family: Georgia, serif; font-style: italic; font-size: 15px; color: #d6d3ca; }
 .badge { display: inline-block; margin: 0 0 9px; padding: 3px 11px; border: 1px solid rgb(220 183 103 / 45%); border-radius: 99px; background: rgb(20 23 31 / 62%); color: var(--gold); font-size: 12px; }
 .badge.made { border-color: rgb(125 200 140 / 50%); color: #9fdcab; }
+.badge.live { border-color: rgb(236 130 110 / 50%); color: #f4b9ab; }
+.badge.live::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: #ea6a52; animation: live 2s ease-in-out infinite; }
+@keyframes live { 50% { opacity: .35; } }
 
 #about, #tools, #say { background: var(--glass); border: 1px solid var(--line); border-radius: 14px; backdrop-filter: blur(14px); box-shadow: 0 12px 34px rgb(0 0 0 / 32%); }
 #about { position: fixed; top: 22px; right: 22px; width: 306px; max-height: calc(100vh - 134px); overflow: auto; padding: 4px 18px 14px; scrollbar-width: thin; scrollbar-color: #4a5164 transparent; }
@@ -107,6 +110,8 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
 #say :disabled { opacity: .45; cursor: default; }
 #notice { position: fixed; left: 50%; bottom: 158px; transform: translateX(-50%); margin: 0; padding: 7px 16px; border-radius: 99px; background: rgb(14 16 22 / 88%); border: 1px solid var(--line); opacity: 0; transition: opacity .25s; pointer-events: none; width: max-content; max-width: min(80vw, 640px); text-align: center; }
 #notice.on { opacity: 1; }
+#notice button { margin: -2px -9px -2px 12px; padding: 5px 13px; min-height: 32px; border-radius: 99px; background: var(--gold); color: #241b07; font-weight: 600; }
+#notice.on button { pointer-events: auto; }
 #name { position: fixed; margin: 0; padding: 3px 10px; border-radius: 8px; background: rgb(14 16 22 / 86%); border: 1px solid var(--line); pointer-events: none; font-size: 13px; transform: translate(14px, 14px); }
 
 #earlier { position: fixed; left: 26px; bottom: 22px; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column-reverse; gap: 8px; max-height: calc(100vh - 220px); overflow: hidden; }
@@ -124,4 +129,4 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
   #sounds li { grid-template-columns: 44px 1fr auto; }
   #sounds .wave { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { #notice { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #notice { transition: none; } .badge.live::before { animation: none; } }

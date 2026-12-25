@@ -39,8 +39,24 @@ export class Flags {
   /** Those that a scene has already */
   show(rows) {
     this.choose(null); // what was just written belongs to the old ones
+    this.removed = new Set();
     this.all = (rows ?? []).map((row) => ({ ...row }));
     this.built();
+  }
+
+  /** Those of the user in the next picture of the same place. rows: as Python carried them over. What was set, written or removed since then is only known here */
+  carried(rows = [], before, now) {
+    const own = (one) => `${one?.is} ${one?.name}`;
+    const known = rows.filter(({ n }) => !this.removed.has(n)).map((row) => ({ ...row, words: this.all.find(({ n }) => n === row.n)?.words ?? row.words }));
+    return [...known, ...this.rows.filter(({ n }) => !rows.some((row) => row.n === n)).map((mine) => {
+      const old = before.things?.[mine.thing];
+      if (!old) return mine;
+      const far = (one) => (own(one) === own(old) ? Math.hypot(...one.at.map((v, n) => v - old.at[n])) : Infinity);
+      const next = (now.things ?? []).reduce((best, one, n, all) => (far(one) < (best < 0 ? Infinity : far(all[best])) ? n : best), -1);
+      if (next >= 0) return { ...mine, thing: next, at: mine.at.map((v, n) => v + now.things[next].at[n] - old.at[n]) };
+      const { thing, on, part, ...rest } = mine;
+      return rest; // it is gone: the flag stays at its place
+    })].sort((a, b) => a.n - b.n);
   }
 
   /** A new one on what is under a point of the picture, -1 to 1 -> it, or null */
@@ -57,6 +73,7 @@ export class Flags {
   }
 
   remove(flag) {
+    for (const { n } of flag ? [flag] : this.all) this.removed.add(n);
     this.all = flag ? this.all.filter((one) => one !== flag) : [];
     this.choose(null);
     this.built();

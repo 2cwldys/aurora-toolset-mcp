@@ -308,6 +308,7 @@ export class World {
       for (const lamp of this.lamps) lamp.update();
       burning([...this.lamps, ...this.still]);
     }
+    this.news?.frame(passed);
     this.controls.update();
     if (this.torch.intensity) this.torch.position.copy(this.camera.position).lerp(this.middle ?? this.camera.position, 0.45).add(new THREE.Vector3(0, (this.wide ?? 1) * 0.5, 0));
     this.renderer.render(this.scene, this.camera);
@@ -360,6 +361,7 @@ export class World {
       const size = 960 / Math.max(clientWidth, clientHeight, 1);
       [wide, high] = [clientWidth * size, clientHeight * size].map((side) => Math.max(8, Math.round(side)));
     }
+    if (this.news) this.news.group.visible = false; // an agent would take the light around new things for a part of them
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(wide * 2, high * 2, false);
     this.camera.aspect = wide / high;
@@ -394,6 +396,7 @@ export class World {
       pen.fillText(name, x, y + 15);
     }
     this.ondraw(pen, wide, high);
+    if (this.news) this.news.group.visible = true;
     this.fit();
     this.camera.position.copy(place);
     this.controls.target.copy(target);
