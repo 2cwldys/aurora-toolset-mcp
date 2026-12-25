@@ -49,6 +49,16 @@ def of_thing(text):
     return parts or None
 
 
+def without(line, names):
+    """A step that speaks of a piece that isn't there, about what is -> (the step, the missing piece or ""). "On the lid" of a box without one is on top of it, and not on the ground inside it"""
+    for word in PIECES if names else ():
+        if any(furniture.one_of(w) == word for name in names for w in name.split()) or not (found := re.search(rf"(?i)\b(on top of|onto|upon|on|over|across|around|into|in|through) (?:the |its )(?:[a-z]+ )?{word}s?\b", line)):
+            continue
+        put = "around everything" if found[1].lower() == "around" else f"{'into' if found[1].lower() in ('into', 'in', 'through') else 'on'} the front of everything" if word == "door" else "on top of everything"
+        return f"{line[:found.start()]}{put}{line[found.end():]}", word
+    return line, ""
+
+
 # ---- which one ---------------------------------------------------------------------------------------------------------------------
 def beasts(wish):
     """[Like] of the creatures of the game that are nearest to a wish, for "Stone Wolf" and "statue of a wolf" """

@@ -312,7 +312,7 @@ class Work:
         self.draft, self.title = draft, draft["title"]
         self.start = beginning(draft["begin"]) if draft.get("begin") else None
         self.names = [*dict.fromkeys(p.name for p in self.start or ())]
-        self.todo, self.unused, self.told = [], [], []
+        self.todo, self.unused, self.told, self.missing = [], [], [], []
         self.parts, self.found = None, {"pieces": [], "loose": []}
         self.own = {furniture.one_of(w) for w in re.findall(r"[a-z]+", f"{self.title} {draft.get('begin') or ''}".lower())}  # "twist the pillar", and it is a pillar
 
@@ -320,7 +320,12 @@ class Work:
         """Understands the steps, one after the other -> (how many were understood, why the next was not)"""
         for n, line in enumerate(lines):
             try:
-                step, unused = words.understood(self.about_all(line), self.names)
+                line, gone = begun.without(self.about_all(line), self.names)
+                step, unused = words.understood(line, self.names)
+                if gone:
+                    self.missing.append(gone)
+                if step["do"] == "add" and self.names and not (step.get("rel") or step.get("at") or step.get("many")) and step["shape"] in ("lattice", "grid", "bars"):  # it lies on something, and nobody said on what
+                    step, unused = words.understood(f"{line} on top of {'the lid' if 'lid' in self.names else 'everything'}", self.names)
                 if step["do"] == "undo":
                     raise ValueError("undo stands alone, as the first step")
                 if step["do"] in ("add", "paint"):
@@ -492,7 +497,7 @@ def sculpted(name, lines, begin="", look_at=""):
         raise ValueError('steps: say what to do, one sentence for each, such as ["add a box called body, 1 x 0.6 x 0.5 m, black iron", "add a lattice on top of the body, rusty iron"]')
     before, work, wrong = draft["steps"], Work(draft), ""
     work.read(before)
-    first, work.unused, work.told = len(work.todo), [], []
+    first, work.unused, work.told, work.missing = len(work.todo), [], [], []
     good, why = work.read(lines)
     if not (work.todo or work.start):
         raise ValueError(f"Not done: {lines[good]!r}: {why}. Nothing was made")
@@ -514,7 +519,7 @@ def sculpted(name, lines, begin="", look_at=""):
         good = number - first
         work = Work(draft)
         work.read(before)
-        work.unused, work.told = [], []
+        work.unused, work.told, work.missing = [], [], []
         work.read(lines[:good])
         if not (work.todo or work.start):
             raise ValueError(f"Not done: {lines[good]!r}: {why}. Nothing was made")
@@ -527,8 +532,8 @@ def sculpted(name, lines, begin="", look_at=""):
     if lines and lines[:good] and len(before) >= good and before[-good:] == lines[:good]:
         said.append("That is the same step as before. If the picture is still not right, say it another way, or take it back with \"undo\".")
     said += [f"In {lines[n]!r} I did not use: {', '.join(unused)}." for n, unused in work.unused]
-    if missing := list(dict.fromkeys(word for _, unused in work.unused for word in unused if word in begun.PIECES and word not in {p["name"] for p in work.found["pieces"]})):  # "on top of the lid" of a box without one
-        said.append(f"LOOK: It has no {' and no '.join(missing)}. \"add a {missing[0]} on top of the body\" gives it one, and begin=\"?\" shows what the game has with one.")
+    if missing := list(dict.fromkeys([*work.missing, *(word for _, unused in work.unused for word in unused if word in begun.PIECES and word not in {p["name"] for p in work.found["pieces"]})])):  # "on top of the lid" of a box without one
+        said.append(f"LOOK: It has no {' and no '.join(missing)}{', so what belongs there is put to all of it' if work.missing else ''}. \"add a {missing[0]} on top of the body\" gives it one, and begin=\"?\" shows what the game has with one.")
     said += [f"LOOK: {line}" for line in work.faults()]
     if odd := begun.compared(title, work.found["pieces"]):
         said.append(f"LOOK: {odd}")

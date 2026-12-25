@@ -127,6 +127,17 @@ class Sentences(base.WithToolset):
         self.has("add a rod from 0,0,0 to 0.2,0,0.5 to 0.5,0,0.6, 4 cm thick, brass", shape="path", many=None, options={"spots": [(0, 0, 0), (0.2, 0, 0.5), (0.5, 0, 0.6)], "thick": 0.04}, name="rod")
         self.has("add a box, 1 x 1 x 1 m, oak, wobbly", unused=["wobbly"], shape="box")
 
+    def test_what_has_no_size_or_no_place_of_its_own_gets_one_that_fits(self):
+        self.has("add four small feet at the bottom corners", ["body"], do="add", rel="corners", where="under", to="all", free=[0, 1, 2])  # "small" is no "all"
+        self.has("add four feet at the bottom corners of the body, 0.1 m high", ["body"], free=[0, 1], size=[0.5, 0.5, 0.1])
+        self.has("add a lid on top of the body, oak", ["body"], shape="box", size=[None, None, None], cover=1.02)
+        self.has("add a round plate as lid on top of the body", ["body"], shape="cylinder")
+        self.has("add a rim around the top edge of the body", ["body"], shape="lattice", rel="top", to="body")
+        for line, wanted in (("add an X lattice on the lid, steel", ("add an X lattice on top of everything, steel", "lid")), ("cut a hole through the wooden door", ("cut a hole into the front of everything", "door")),
+                             ("add a ring around the lid", ("add a ring around everything", "lid")), ("add a lid on top of the body", ("add a lid on top of the body", ""))):
+            self.assertEqual(studio.begun.without(line, ["body"]), wanted)
+        self.assertEqual(studio.begun.without("add a ball on the lid", ["body", "lid"])[1], "")
+
     def test_several_stand_in_a_row_or_a_circle(self):
         self.has("add six studs in a row across the front of the body, gold", ["body"], many=6, row={"over": "body"}, rel="front")
         self.has("add 8 spikes in a circle around the lid, 0.05 m wide 0.2 m high, steel", ["lid"], many=8, row={"circle": True, "to": "lid"}, size=[0.05, 0.05, 0.2])
@@ -254,7 +265,7 @@ class Sculptures(base.WithToolset):
             self.assertIn("For its proportions, of the game: Chest (plain_chest)", said)
             self.assertIn("LOOK: Its longest side is 3.00 m, and that of a chest in the game 0.9 to 1.4 m. If that isn't meant", said)
             self.assertNotIn("longest side", studio.sculpted("Small Chest", ["add a box called body, 1.6 x 1 x 1 m, oak"], begin="from scratch")[0])
-            self.assertIn("LOOK: It has no lid. \"add a lid on top of the body\"", studio.sculpted("Pine Chest", ["add a box called body, 1 x 1 x 1 m, oak", "add an x lattice on top of the lid, steel"], begin="nothing")[0])
+            self.assertIn("LOOK: It has no lid, so what belongs there is put to all of it. \"add a lid on top of the body\"", studio.sculpted("Pine Chest", ["add a box called body, 1 x 1 x 1 m, oak", "add an x lattice on top of the lid, steel"], begin="nothing")[0])
             self.assertIn("Begun anew: a Oak Chest of before", studio.sculpted("Oak Chest", ["add a box called body, 1.2 x 1 x 1 m, oak"])[0].replace("an Oak", "a Oak"))
             self.assertEqual(len(studio.kept("Oak Chest")["steps"]), 1)  # and no body in the body
             self.assertIn("This goes on with the Oak Chest of before (1 steps)", studio.sculpted("Oak Chest", "paint the body red")[0])
@@ -436,6 +447,18 @@ class InBlender(base.WithToolset):
         pieces, _ = self.made("add a box called shaft, 0.1 x 0.1 x 2 m, oak at 0, 0, 0.5", "tilt the shaft 80 degrees to the front")
         self.assertAlmostEqual(pieces["shaft"]["low"][1], -2, delta=0.1)
         self.assertGreater(pieces["shaft"]["low"][2], 0.4)
+
+    def test_additions_fit_what_they_are_put_on(self):
+        wide = lambda piece: [round(b - a, 2) for a, b in zip(piece["low"], piece["high"])]
+        pieces, work = self.made("add a box called body, 1 x 0.6 x 0.5 m, oak", "add four small feet at the bottom corners", "add a lid on top of the body, steel", "add an X lattice, 2 x 2 m, rusty iron on top of the lid", "add a ball on the front of the body")
+        self.assertLess(max(wide(pieces["feet" if "feet" in pieces else "foot"])[2:]), 0.2)
+        self.assertAlmostEqual(wide(pieces["lid"])[0], 1.02, delta=0.02)
+        self.assertAlmostEqual(wide(pieces["lid"])[2], 0.12, delta=0.02)
+        self.assertLess(wide(pieces["lattice"])[1], 0.62)
+        self.assertIn("wider than the side it lies on", " ".join(work.found["told"]))
+        _, work = self.made("add a box called body, 1 x 0.6 x 0.5 m, oak", "add a lattice, rusty iron")
+        self.assertEqual(work.found["loose"], [])
+        self.assertGreater(work.found["pieces"][1]["low"][2], 0.4)
 
     def test_feet_lift_what_stands_on_them(self):
         pieces, _ = self.made("add a box called body, 1 x 1 x 1 m, oak", "add four legs under the corners of the body, 0.1 x 0.1 x 0.2 m")
