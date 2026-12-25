@@ -202,8 +202,8 @@ def understood(text, material="", pattern="", trim="", says=""):
                 second, other = other, ""
     if light and "frame" not in lit and "frame" in patterns and not second and not trim:
         lit.append("frame")
-    if not (main or material or second or trim or other or light):  # nobody said what it is of
-        main, second = worlds.now().made_of(*(paintbox.stuff(one).kind if one else "" for one in (shape.material, shape.trim)))
+    if not (main or material or second or trim or other or light) and (world := worlds.now()):  # nobody said what it is of
+        main, second = world.made_of(*(paintbox.stuff(one).kind if one else "" for one in (shape.material, shape.trim)))
     if says:
         patterns, lit = [[p for p in some if p != "runes"] + (["text"] if some is patterns or "runes" in some else []) for some in (patterns, lit)]
     return Wish(name, material or main, trim or second, light, tuple(lit), other, tuple(dict.fromkeys(patterns)), fine, sized(shape, given, all_, larger, longer), use, solid, left, says)

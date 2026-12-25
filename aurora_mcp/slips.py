@@ -207,7 +207,7 @@ class Slips:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             entry = {"words": "Calls that were refused, see slips.py", "type": "full", "where": "", "times": 0, "first": "", "last": "", "doing": {}, "helped": {}, "calls": self.rows}
             self.path.write_text(json.dumps({**self.stored(), SIGN: entry}, indent=1, ensure_ascii=False), "utf-8")
-        except OSError:
+        except (OSError, RuntimeError):  # RuntimeError: a trial run that may not write there, see allowed.py
             pass  # the work itself doesn't depend on it
 
 
