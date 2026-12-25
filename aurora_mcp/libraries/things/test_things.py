@@ -65,6 +65,12 @@ class Things(base.WithToolset):
             with self.assertRaisesRegex(ValueError, "chest, .*barrel"):
                 maker.understood("a spaceship")
 
+    def test_where_a_thing_is_does_not_make_it_another_one(self):
+        self.assertEqual([maker.understood(text).shape for text in ("a crate that fell open near the dock", "a barrel next to a table", "a chest behind the altar", "a table near the entrance")],
+                         ["open box", "barrel", "chest", "table"])
+        with self.assertRaisesRegex(ValueError, r"No shape is known in 'a fishing net'.*furnish\(area=\.\.\., what='a fishing net'\)"):  # the same step came back thirteen times
+            maker.understood("a fishing net hanging from a post")
+
     def test_what_is_written_on_a_thing(self):
         pictures, swatches, *_ = self.materials()
         with pictures, swatches:
