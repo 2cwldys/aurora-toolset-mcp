@@ -77,6 +77,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   the driver on paper had none. What the server asks of `session` belongs into `paper.Module` as well; `test_nothing_is_made_where_the_words_are_not_clear` refuses four times.
 - **A test of a library on paper fails with "No tool may change .../data", and alone it is green** (`paper.py`): a test with a played toolset before it had given the server another folder for its
   data, and that of the libraries (`bench.data`) stayed behind. Both go along now. Test: `test_the_folder_of_the_libraries_goes_along`.
+- **A script of ours was changed, and a test of the made-up game is red: "VARIABLE DEFINED WITHOUT TYPE"** (`test_smallgame.py`): the script uses a name of the game for the first time, and the made-up
+  game has only those that our scripts use. Add it with its number to `NUMBERS`, or to `FUNCTIONS`. `test_every_script_of_ours_compiles_with_its_functions` belongs to what you run after a change to a
+  script.
 
 ## Models and pictures
 - **A model is white when it is read again** (`glb.py`): its pictures lie beside it and aren't found from another folder. Take the model and `stage.Pictures`.
