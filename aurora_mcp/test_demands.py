@@ -40,14 +40,21 @@ class Demands(unittest.TestCase):
 
     def test_each_library_hears_what_was_heard_before(self):
         seen = []
-        self.of(WISH, lamps, lambda wish, so_far: seen.append(so_far) or [])
-        self.assertEqual([one.words for one in seen[0]], ["two red lamps", "red"])
+        self.of(WISH, lambda wish, so_far: seen.append(so_far) or [], lamps)
+        self.assertEqual([[one.words for one in some] for some in seen], [[], ["two red lamps", "red"]])  # the second time also what others hear who come later
 
     def test_the_same_words_twice(self):
         """A place that is given counts, otherwise it is the first one"""
         wish = "a lamp at the door and a lamp at the well"
         both = self.of(wish, lambda wish, so_far: [Demand("a lamp", "thing"), Demand("a lamp", "thing", start=wish.rindex("a lamp"))])
         self.assertEqual([one.start for one in both if one.kind], [0, wish.rindex("a lamp")])
+
+    def test_how_many_and_whose_words(self):
+        for wish, noun, words, many in (("put three old lamps there", "lamps", "three old lamps", 3), ("a row of lamps", "lamps", "a row of lamps", 2), ("many candles", "candles", "many candles", demands.MANY), ("a dozen lamps", "lamps", "a dozen lamps", 12),
+                                        ("with two groups of orcs", "orcs", "two groups of orcs", 4), ("near the well", "well", "the well", 1)):
+            start = wish.index(noun)
+            said = wish[demands.whole(wish, start):start + len(noun)]
+            self.assertEqual((said, demands.number(said, noun)), (words, many), wish)
 
     def test_the_order_of_making(self):
         some = [Demand("a talk", "talk", start=0), Demand("odd", start=3), Demand("a king", "person", start=9), Demand("a throne", "thing", start=20), Demand("a table", "thing", start=12)]

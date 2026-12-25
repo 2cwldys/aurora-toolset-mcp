@@ -2,24 +2,20 @@
 heard here: it stays open until a library knows it"""
 import re
 
-import furniture, meant, naming, palette, people, wanted
-from demands import Demand
+import furniture, naming, palette, people, wanted
+from demands import FIRST, SHADES, Demand, number, whole
 from shelf import bench
 
-FIRST = r"(?:an?|the|his|her|their|its|my|our|some|several|many|both|another|one|two|three|" + "|".join(sorted((re.escape(word) for word in naming.MORE), key=len, reverse=True)) + r"|\d{1,2})"
 BODY = r"(?:beards?|mou?staches?|hair(?:ed)?|braids?|eyes?|skin|scars?|scarred|tattoos?|wings?|tails?|horns?|bald)"
 WORN = (r"(?:armou?r|chain ?mail|plate(?: mail)?|leathers?|clothe?s|clothing|outfits?|rags|dress(?:es)?|gowns?|robes?|uniforms?|tunics?|tabards?|coats?|aprons?|helmets?|helms?|hats?|hoods?|caps?|masks?|crowns?|circlets?"
         r"|cloaks?|capes?|boots|shoes|gloves|gauntlets|bracers|belts?|rings?|amulets?|necklaces?|jewel(?:le)?ry|furs?|silks?)")
 HELD = (r"(?:weapons?|(?:long|short|great|bastard |two-handed )?swords?|(?:battle|great|hand)?axes?|(?:long|short|cross)?bows?|(?:quarter)?sta(?:ff|ffs|ves)|(?:war)?hammers?|spears?|halberds?|maces?|daggers?|kni(?:fe|ves)"
         r"|scythes?|sickles?|clubs?|flails?|morningstars?|rapiers?|scimitars?|katanas?|slings?|whips?|tridents?|pikes?|lances?|shields?|torch(?:es)?|wands?)")
-SHADES = r"(?:red|blue|green|white|black|brown|gold(?:en)?|silver|purple|yellow|gr[ae]y|orange|pink|violet|crimson|scarlet)"
 OWN = re.compile(rf"\b(?:{BODY}|{WORN}|{HELD})\b", re.I)
 COLORS = re.compile(rf"{SHADES}(?:\s+and\s+{SHADES})?\b", re.I)  # "two guards in blue and gold"
 FROM = re.compile(r"\s+(?:from|of)\s+(?:(?:the|an?)\s+)?[\w'’-]+(?=\s+(?:in|with|wearing|dressed|clad|holding|carrying|armed)\b)", re.I)  # "an ambassador from the desert in white"
 # Trades that people.py has no clothes for are somebody all the same: "the harbor master", "a dwarf foreman", "an old beggar woman"
 ALSO = r"(?:officers?|overseers?|[\w-]*(?:(?<![\w-])|(?<!hu)(?<!ger)(?<!ro))(?:m[ae]n|master|masters|mistress|mistresses)|wom[ae]n)"
-GROUPS = re.compile(r"(?:(?P<many>[\w-]+)\s+)?(?:groups|bands|gangs|pairs|packs|squads)\s+of\s+(?:[\w-]+\s+){0,2}$", re.I)
-NUMBER = re.compile(rf"(?<![\w'’-])(?:{'|'.join(sorted(map(re.escape, naming.MORE), key=len, reverse=True))}|\d{{1,2}})(?![\w'’-])", re.I)
 JOINT = re.compile(r"\s*(?:,\s*|\b)(?:(?:and|with|in|wearing|wears?|dressed in|clad in|holding|holds?|carrying|carr(?:y|ies)|armed with|has|have|who (?:wears?|has|have|holds?|carr(?:y|ies)))\b\s*)*", re.I)
 STOP = re.compile(r"\s*[,.;:!?\n]|\s+(?:and|with|in|at|by|on|near|next|beside|behind|before|who|that|which|while|wearing|holding|carrying|armed|for|from|to|around|sits?|stands?|walks?|serves?|works?|tells?|sells?)\b", re.I)
 NONE = re.compile(r"\b(?:without|no|remove|delete|get rid of|take away)\s+(?:any\s+|the\s+|all\s+)?", re.I)
@@ -30,24 +26,6 @@ def rows():
     """The creatures of the palette, so that crows are somebody, too: those of the game, and of the module if one is open"""
     now = hasattr(bench, "open_now") and bench.open_now()
     return palette.rows("creature", bench.own_files() if now else {}, tuple(bench.module_haks()) if now else ())
-
-
-def number(words, noun):
-    """How many: 2 of "two old guards", 2 also of "his guards", who are more than one, and 8 of "four groups of goblins" """
-    said = NUMBER.search(words)
-    said = 0 if not said else int(said[0]) if said[0].isdigit() else naming.MORE[" ".join(said[0].lower().split())]
-    several = 2 if furniture.one_of(noun) != noun and not noun.endswith("folk") else 1
-    return max(said, 2) * 2 if GROUPS.search(words[:len(words) - len(noun)]) else max(said, 1) if said else several
-
-
-def whole(wish, start):
-    """Where the words for somebody begin: "three old servants", not "servants" alone"""
-    clause = re.split(r"[,.;:!?\n]|\b(?:and|with|in|at|by|on|for|where|who|to)\b", wish[:start])[-1]
-    groups = GROUPS.search(clause)
-    hits = [hit for hit in re.finditer(rf"(?<![\w'’-]){FIRST}(?=\s)", clause[:groups.start() + len(groups["many"] or "") + 1] if groups else clause, re.I)]
-    if hits and len(clause[hits[-1].end():].split()) < 5:
-        return start - len(clause) + hits[-1].start()
-    return start - len(clause) + groups.start() if groups else start
 
 
 def somebodies(wish, creatures):
@@ -85,7 +63,7 @@ def looks(wish, start, end, about):
         if not own and not shade or re.match(r"(?:do|make|give|put|choose|add)\b", wish[piece:], re.I):  # "a cook, and do their clothes"
             break
         at = own[-1].end() if own else shade.end()  # what stands behind it is what they do: "in a red cloak talks to"
-        out.append(Demand(wish[piece:at], "looks", about=about, start=piece, how=f'make_person(name="the name of {about} who is there", who="with {wish[piece:at]}")'))
+        out.append(Demand(wish[piece:at], "looks", about=about, start=piece, how=f'make_person(area="AREA", name="the name of {about} who is there", who="with {wish[piece:at]}")'))
     return out
 
 
@@ -99,7 +77,7 @@ def hears(wish, so_far=()):
         if not again:
             till = folk[n + 1][0] if n + 1 < len(folk) else len(wish)
             all_of_it = re.sub(r"[\s,]*(?:\b(?:and|with|to|next to|beside|for|at|then)\b[\s,]*)*$", "", re.split(r"[.;:!?\n]", wish[start:till])[0]).replace('"', "'")  # with all that is said of them, up to whoever comes next
-            out.append(Demand(wish[start:end], "person", number(wish[start:end], what.lower()), start=start, how=f'make_person(who="{all_of_it}")'))
+            out.append(Demand(wish[start:end], "person", number(wish[start:end], what.lower()), start=start, how=f'make_person(area="AREA", who="{all_of_it}")'))
         known.add(one)
         last = next((old.words for old in out if old.kind == "person" and furniture.one_of(old.words.lower()).endswith(one)), wish[start:end])
         out += looks(wish, end, folk[n + 1][0] if n + 1 < len(folk) else len(wish), last)

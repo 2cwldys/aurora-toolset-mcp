@@ -2,7 +2,7 @@
 of a preview, never what somebody says about them. Where the files can't tell, such as whether somebody is loyal, it says so and doesn't count it as seen"""
 import re
 
-import asked, colors, creatures, faces, furniture, people, wardrobe
+import asked, colors, creatures, demands, faces, furniture, people, wardrobe
 from demands import MISSING, THERE, WRONG
 from module_check import load_gff
 from shelf import bench
@@ -74,7 +74,7 @@ def meant(words):
             names.append(MEANS.get(one, re.escape(one)))
         sex = 1 if WOMAN.match(word) else 0 if MAN.match(word) else sex
     before = words[:spots[0][0]] if spots else ""
-    left = [word for word in re.findall(r"[a-z'’-]+", asked.NUMBER.sub(" ", before.lower())) if not re.fullmatch(asked.FIRST + r"|fat|stout|groups?|bands?|gangs?|of", word)]
+    left = [word for word in re.findall(r"[a-z'’-]+", demands.NUMBER.sub(" ", before.lower())) if not re.fullmatch(demands.FIRST + r"|fat|stout|groups?|bands?|gangs?|of", word)]
     return names, race, sex, bool(re.search(r"\b(?:fat|stout)\b", before, re.I)), left
 
 
@@ -120,7 +120,7 @@ def in_color(fields, name, color, haks):
 def looks_so(words, one, haks):
     """Whether somebody looks as it was said: "a white beard", "red robes", "halberds" -> (True, False or None if nobody can tell, what they have instead)"""
     low, fields, wears = words.lower(), one[1], one[2]
-    shades = re.findall(rf"\b{asked.SHADES}\b", low)
+    shades = re.findall(rf"\b{demands.SHADES}\b", low)
     if hit := re.search(rf"\b{asked.BODY}\b", low):
         what = hit[0]
         if re.match("wing|tail", what):
@@ -161,7 +161,7 @@ def looks(demand, files, areas):
     if not who:
         return MISSING, "nobody is there who could have it"
     spots = asked.somebodies(demand.about, asked.rows())
-    many = len(who) if everybody else asked.number(demand.about, spots[-1][1].lower()) if spots else 1
+    many = len(who) if everybody else demands.number(demand.about, spots[-1][1].lower()) if spots else 1
     seen = [(looks_so(demand.words, one, haks), creatures.called(one[1])) for one in who]
     if sum(its is True for (its, _), _ in seen) >= min(many, len(who)):  # that somebody is missing altogether is told once, with them
         return THERE, ""

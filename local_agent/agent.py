@@ -923,7 +923,7 @@ class Agent:
         job.tries.update((one.start, one.words) for one in some)
         job.mending, job.refused = True, 0
         some = some if way < 1 else some[:2]
-        lines = "\n".join(f"- {one.words}" + (f" (of {one.about})" if one.about else "") + (f": {one.why}" if one.why else "") + (f". {one.how}" if one.how and way < 2 else "") for one in some)
+        lines = "\n".join(f"- {one.words}" + (f" (of {one.about})" if one.about else "") + (f": {one.why}" if one.why else "") + (f". {one.how.replace('AREA', job.area or 'the area')}" if one.how and way < 2 else "") for one in some)
         ways = ("Do them now, all people in ONE make_person call with a line for each.", "Your last try did not bring them. Do it another way now, one call for each. Who is there already is changed by the name and never made again.",
                 "Two ways failed. Make the nearest thing that works, or leave it out and say in one sentence why it can't be done.")
         self.messages.append({"role": "user", "content": f"(No new wish. The files show that this part of my wish isn't there as I said it:\n{lines}\n{f'The area is {job.area}. ' if job.area else ''}{ways[way]} Leave all the rest as it is.)"})

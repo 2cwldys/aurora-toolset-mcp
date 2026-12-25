@@ -4,9 +4,11 @@ stays in the list and counts as not met, so nothing is lost in silence. Whether 
 import re
 from typing import NamedTuple
 
+import furniture
+import naming
 from shelf import Hook
 
-HEARS = Hook("demands.HEARS", tools=False)  # hears(the wish, the demands so far) -> [Demand]: what a library knows of in it
+HEARS = Hook("demands.HEARS", tools=False)  # hears(the wish, what all heard the first time) -> [Demand]: what a library knows of in it. It is asked twice, and the second answer counts
 CHECKS = Hook("demands.CHECKS", tools=False)  # check(a Demand, {name: bytes} of the module or the preview, the names of the areas that count) -> (its state, why), or None if this library can't tell
 # What a demand is about, in the order in which things are made: nobody can sit at a table before it stands there
 KINDS = ("world", "area", "room", "thing", "person", "looks", "doing", "talk", "mood", "loot", "trap", "way", "quest")
@@ -22,6 +24,14 @@ LEAVE_OUT = re.compile(r'\bleave out:\s*"([^"]+)"[.\s]*', re.I)  # how the page 
 END = re.compile(r"[.;:!?\n]+|,|\b(?:and|but|then)\b", re.I)
 
 
+# What stands before a noun: "three old servants", "the king". And the colors that people name
+FIRST = r"(?:an?|the|his|her|their|its|my|our|some|several|many|both|another|one|two|three|" + "|".join(sorted((re.escape(word) for word in naming.MORE), key=len, reverse=True)) + r"|\d{1,2})"
+SHADES = r"(?:red|blue|green|white|black|brown|gold(?:en)?|silver|purple|yellow|gr[ae]y|orange|pink|violet|crimson|scarlet)"
+GROUPS = re.compile(r"(?:(?P<many>[\w-]+)\s+)?(?:groups|bands|gangs|pairs|packs|squads)\s+of\s+(?:[\w-]+\s+){0,2}$", re.I)
+NUMBER = re.compile(rf"(?<![\w'’-])(?:{'|'.join(sorted(map(re.escape, naming.MORE), key=len, reverse=True))}|\d{{1,2}})(?![\w'’-])", re.I)
+MANY = 5  # "many candles" are at least so many
+
+
 class Demand(NamedTuple):
     words: str         # as they stand in the wish: never a model's own
     kind: str = ""     # one of KINDS, "" if no library knows it
@@ -31,19 +41,46 @@ class Demand(NamedTuple):
     area: str = ""     # where it was looked for
     state: str = OPEN
     why: str = ""      # what is wrong or missing, or why nobody can say it
-    how: str = ""      # the call that brings it, written out: a small model takes it as it stands
+    how: str = ""      # the call that brings it, written out: a small model takes it as it stands. AREA in it stands for the name of the area
 
     @property
     def end(self):
         return self.start + len(self.words)
 
 
+def number(words, noun):
+    """How many: 2 of "two old guards", 2 also of "his guards", who are more than one, and 8 of "four groups of goblins" """
+    if re.match(r"(?:many|lots of|plenty of|dozens of|rows of|a lot of)\b", words, re.I):
+        return MANY
+    said = NUMBER.search(words)
+    said = 0 if not said else int(said[0]) if said[0].isdigit() else naming.MORE[" ".join(said[0].lower().split())]
+    several = 2 if furniture.one_of(noun) != noun and not noun.endswith("folk") else 1
+    return max(said, 2) * 2 if GROUPS.search(words[:len(words) - len(noun)]) else said if said > 1 else several  # "a row of lamps" is more than one
+
+
+def whole(wish, start):
+    """Where the words for somebody begin: "three old servants", not "servants" alone"""
+    clause = re.split(r"[,.;:!?\n]|\b(?:and|with|in|at|by|on|for|where|who|to)\b", wish[:start])[-1]
+    groups = GROUPS.search(clause)
+    hits = [hit for hit in re.finditer(rf"(?<![\w'’-]){FIRST}(?=\s)", clause[:groups.start() + len(groups["many"] or "") + 1] if groups else clause, re.I)]
+    if hits and len(clause[hits[-1].end():].split()) < 5:
+        return start - len(clause) + hits[-1].start()
+    return start - len(clause) + groups.start() if groups else start
+
+
 def heard(wish):
-    """[Demand] of a wish, in the order in which they stand in it"""
-    wish, out = LEAVE_OUT.sub(lambda hit: " " * len(hit[0]), str(wish)), []  # every other word keeps its place
+    """[Demand] of a wish, in the order in which they stand in it. Each library is asked twice, the second time with what all of them heard the first time: a halberd that a guard holds is no furniture"""
+    wish = LEAVE_OUT.sub(lambda hit: " " * len(hit[0]), str(wish))  # every other word keeps its place
+    out = each_heard(wish, (*each_heard(wish, ()),))
+    return sorted([*out, *unheard(wish, out)], key=lambda one: (one.start, one.end))
+
+
+def each_heard(wish, before):
+    """What the libraries hear, each once, in the user's own words"""
+    out = []
     for hears in HEARS:
         try:
-            found = [*hears(wish, (*out,))]
+            found = [*hears(wish, before)]
         except Exception:  # a fault in one library must not stop the work: what it would have heard stays in the list as unheard
             continue
         for one in found:
@@ -51,7 +88,7 @@ def heard(wish):
             if start < 0 or not one.words.strip() or one.kind not in KINDS or any((start, one.words, one.kind) == (other.start, other.words, other.kind) for other in out):
                 continue  # words that the user never said are no demand of theirs
             out.append(one._replace(start=start))
-    return sorted([*out, *unheard(wish, out)], key=lambda one: (one.start, one.end))
+    return out
 
 
 def unheard(wish, some):
