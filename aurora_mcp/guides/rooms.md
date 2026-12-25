@@ -1,0 +1,36 @@
+# Rooms: furniture that stands where it makes sense
+Every room of a new inside gets its furniture by itself: `new_area` and `shape_terrain` with `rooms` plan it, `furnish` does it for a room that is there. You name what the
+room is, the plan knows the rest: beds with their heads to the wall, chairs at their table, a throne at the end of the hall, doorways and the ways between them free.
+
+| You want | Call |
+|---|---|
+| A new inside with its furniture | `new_area("Castle Dining Hall")`. The name is enough, or say more: `rooms="a royal dining hall with two thrones, a kitchen, a bedroom"` |
+| The inside behind a door | `new_area("Millers Home", inside_of="village > House 1")` |
+| Something more in a room | `furnish("Castle Dining Hall", "a gong in the corner, two statues beside the throne")` |
+| Another kind of room | `furnish("Millers Home", "a poor bedroom", where="2", anew=True)`: plain furniture goes first. What has a script, a conversation or something in it stays |
+| An empty room | the word "empty" in `rooms` |
+
+## Words
+- **Rooms:** dining hall, throne room, kitchen, bedroom, guest room, library, study, classroom, theater, barracks, armory, smithy, temple, crypt, prison, treasury, laboratory, tavern, shop, storage,
+  council room, entrance hall, music room, living room, workshop, stable, camp, lair. Whole buildings by name: school, hospital, bank, monastery, town hall, ship, brewery, tailor ...
+- **Style:** royal, rich, plain, poor, holy, dark, dwarven, elven, drow, goblin. It comes from the words, the name of the area, or what stands there already, so a room keeps its style.
+- **Pieces and places:** "at the head", "in the corner", "at the wall", "in the middle", "beside the throne", "before the altar", "on the table", "at the bar". Numbers: "four stools". Names of the palette work, too.
+- "no rugs", "without statues" leaves something out. "another throne" puts one beside the first: king and queen.
+- A better piece takes the place of a plain one: a throne that of the chair at the head of the table. The answer says "Made way for it".
+
+## Where things are
+- The answer ends with **Spots**: "throne 35.7, 35; bar 12, 8; open floor 8 x 24 m around 27.5, 34.8". Those are meters for `place` and `make_person`: the king to the throne, dancers to the open floor.
+- `area_map` lists the rooms with their numbers and middles. `where` takes such a number, a kind ("bedroom"), a thing in the room, or "x, y".
+- People need 1 m to pass, and 2 m between groups. Nobody stands in a doorway.
+
+## What makes a room look right
+- **One thing that it is about,** opposite the door: the throne, the altar, the fire, the bar. All else serves it.
+- **Things stand at walls or belong to something.** The middle is for walking, or for the table. A single chair in the open looks lost.
+- **Rich is orderly, poor is not:** in a palace everything has its opposite, in a hovel things stand crooked and in heaps.
+- **Light where people are:** candles on tables, torches at pillars and doors, a fire in the hearth.
+
+## If something doesn't fit
+- "No room is left": the room is full there. Name another place, or `anew=True`.
+- "nothing to do": it is there already. The answer says where.
+- **Look first:** `preview(tool="furnish", values={"area": "Castle Dining Hall", "what": "two statues beside the throne"})` shows the room as one sees it who comes in, `make_it` does it.
+  What is there already: `preview(area="Castle Dining Hall > 7, 35, east")`.

@@ -5,7 +5,7 @@ Size: use what the user asked for, in tiles of 10 m, 2-32 each way; width and he
 by 10. If they gave none, leave width and height out: they come by themselves, as large as the rooms need. The same for tileset: "Castle Dining Hall", "Village Inn" or
 "Forest Cave" as the name, or words in rooms and mood, are enough. Large areas and many objects cost performance.
 The first area of a module also gets the start location, where somebody can stand.
-**A cave, dungeon, castle or house, or what lies behind a door:** `new_area` with `rooms`, `mood` and `inside_of` makes all of it from words, with light, sounds, doors and link (guide `caves`).
+**A cave, dungeon, castle or house, or what lies behind a door:** `new_area` with `rooms`, `mood` and `inside_of` makes all of it from words, with light, sounds, furniture, doors and link (guides `caves` and `rooms`).
 **Outdoors, quickest: plan it, look, build it.** `preview(area="Goblin Camp", tileset="Rural", size=[8, 8], steps=[...], things=[...])` lays out the whole area by the rules of the toolset, with `steps` as in
 `shape_terrain` and `things` as in `place`, and shows it in the user's browser. It says what is not possible where. Go on with `number` and only what is new until it is right, then
 `make_it()` builds it in one go. The looks of single ground tiles, such as where a tree stands, are dealt anew by the toolset. By hand:

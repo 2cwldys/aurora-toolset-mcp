@@ -14,7 +14,8 @@ Several doors of that name? The answer lists them: "millbrook > House at 55, 25"
 
 ## Words for rooms
 - **How many and how large:** "six chambers", "one large", "two tiny ones", "a vast cavern". Without a number it takes what fits. If it is too much for the size, it says so.
-- **What for:** bedroom, kitchen, library, jail, taproom, shop, workshop, barracks, storage room, throne room, tomb. It takes ready-made rooms where the tileset has them.
+- **What for:** bedroom, kitchen, library, jail, taproom, shop, workshop, barracks, storage room, throne room, tomb. It takes ready-made rooms where the tileset has them, all others get their
+  furniture by themselves: guide `rooms`.
 - **In it:** a lake, pond or pool, a chasm, pit or lava, "with a bridge", tracks. "over a chasm" makes islands with bridges. In the Underdark also "two ledges" or "flat".
 - **How they hang together:** "in a row", "a maze", "loops". Two of three rooms are dead ends, as in the game: treasure, a lair or a prisoner belongs there.
 - **Ways in and out:** "entrance in the south", "stairs down in the north". The way in gets its door. `inside_of` links it.
