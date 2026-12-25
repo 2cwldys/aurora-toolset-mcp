@@ -121,8 +121,12 @@ class Plan(Jobs):
         if inside_of:
             return self.inside(name, inside_of, tileset, width, height, rooms, mood)
         chosen = []
+        if tileset and insides.INDOORS.search(rooms) and not self.set(tileset).interior and (inner := insides.under_roof(name, rooms, mood)):
+            chosen = [f"{self.set(tileset).title} is a tileset for outside and has no rooms such as {insides.INDOORS.search(rooms)[0]!r}, so this is the inside, in another tileset. The place outside is an area of its own"]
+            tileset, width, height = inner, 0, 0
         if not (tileset and width and height):
-            tileset, width, height, rooms, mood, chosen = self.left_open(name, tileset, width, height, rooms, mood)
+            tileset, width, height, rooms, mood, more = self.left_open(name, tileset, width, height, rooms, mood)
+            chosen += more
         piece, rooms = (rooms[2:], "") if rooms.startswith("= ") else ("", rooms)
         usual = insides.usual(tileset, f"{rooms} {name}") if rooms or mood else ""
         steps = [*([{"do": "rooms", "what": rooms}] if rooms else ()), *([{"do": "mood", "what": mood or usual, "place": usual}] if mood or usual else ())]

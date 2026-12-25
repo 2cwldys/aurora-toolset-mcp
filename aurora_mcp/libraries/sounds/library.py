@@ -18,6 +18,7 @@ here = Library(
     start='`make_sound` (a sound in an area, from a sentence: "crows now and then by day") and `find_sounds` (the user listens and takes one, also free ones from the internet)',
     rule='Sounds in an area: make_sound, "crows now and then by day, everywhere". To choose one, find_sounds plays some in their browser, with where="online" also free ones from the internet.',
     parts=[["sounds", r"\b(?:sounds?|music|noises?)\b", "make_sound", "new_area set_properties edit_blueprint"]],
+    alive=["a sound of its own", "make_sound"],
     online={"sounds": Net("online free sounds", "look for free sounds on the internet (only the words it looks for go out)",
                           "The Aurora agent wants to look for free sounds on the internet (openverse.org, freesound.org, wikimedia.org). Only these words go out: {words}, nothing about you or your module. "
                           "Is that all right?",

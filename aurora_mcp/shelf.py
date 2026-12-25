@@ -16,8 +16,8 @@ its place. A library uses the engine, never the other way round.
         '''Hang up a lantern. ...'''
         return lanterns.make(what, bench.jobs())
 
-Everybody who uses the server then has the tool and the guide, local agents, too: words says who needs it, parts what a wish may ask for (see local_agent/toolbox.py). A part may
-name further tools that also do it, behind its three texts: "new_area edit_blueprint"."""
+Everybody who uses the server then has the tool and the guide, local agents, too: words says who needs it, parts what a wish may ask for, and alive what it
+adds to a place that the user only named (see local_agent/toolbox.py). A part may name further tools that also do it, behind its three texts: "new_area edit_blueprint"."""
 import importlib.util
 import re
 import sys
@@ -61,9 +61,9 @@ class Place(NamedTuple):
 
 
 class Library:
-    def __init__(self, file, version, what, words="(?!)", parts=(), online=None, places=None, settings=None, start="", rule=""):
+    def __init__(self, file, version, what, words="(?!)", parts=(), alive=(), online=None, places=None, settings=None, start="", rule=""):
         self.folder = Path(file).resolve().parent
-        self.name, self.version, self.what, self.words, self.parts = self.folder.name, version, what, words, [list(part) for part in parts]
+        self.name, self.version, self.what, self.words, self.parts, self.alive = self.folder.name, version, what, words, [list(part) for part in parts], [*alive]
         self.online, self.places, self.settings, self.tools = online or {}, places or {}, settings or {}, []  # settings: as settings.KNOWN
         self.start, self.rule = start, rule  # its strongest tools: in a line of guide start, and in one that a local model hears in each talk
         self.guides = {path.stem: path for path in sorted((self.folder / "guides").glob("*.md"))}
@@ -80,7 +80,7 @@ class Library:
 
     def sheet(self, tool):
         """What a client learns about the library with each of its tools"""
-        return {"aurora": {"library": self.name, "version": self.version, "what": self.what, "words": self.words, "guides": [*self.guides], "always": tool.always, "parts": self.parts,
+        return {"aurora": {"library": self.name, "version": self.version, "what": self.what, "words": self.words, "guides": [*self.guides], "always": tool.always, "parts": self.parts, "alive": self.alive,
                            **{key: value for key, value in (("whole", tool.whole), ("doing", tool.doing), ("less", [*tool.less]), ("rule", self.rule)) if value}}}
 
 

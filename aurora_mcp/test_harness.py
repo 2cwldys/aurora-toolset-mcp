@@ -3507,11 +3507,16 @@ class Tests(unittest.TestCase):
         self.assertEqual(stands(2, 30, 10, room=0.8), [(30, 10), (28, 10)])  # larger things need more room
         work.ground = lambda area: self.field((11.5, 5, 0, person), (20, 10, 0, person))
         self.assertEqual(stands(3, 10, 5), [(10, 5), (13.2, 5), (14.8, 5)])  # somebody is there already
-        self.assertEqual(stands(1), [(21.6, 10)])
+        self.assertTrue(1.5 < walk.math.dist(stands(1)[0], (20, 10)) < 3.5)  # beside, with air around
         self.assertEqual(stands(1, 20, 10), [(20, 10)])  # told so
         (somebody := self.field((20, 10, 0, person))).people.append((20, 10))
         work.ground = lambda area: somebody
         self.assertEqual(stands(1, 20, 10), [(21.6, 10)])  # but nobody stands in somebody else
+        work.ground = lambda area: self.field((11.5, 5, 0, person), (20, 10, 0, person))
+        rock = self.field()
+        rock.stands = lambda x, y: x < 8 or x > 34 and y < 4  # a wall is in the middle, and the smaller room is no better
+        work.ground = lambda area: rock
+        self.assertTrue(all(x < 8 for x, _ in stands(6)) and len(set(stands(6))) == 6, stands(6))
         work.ground = lambda area: self.field((11.5, 5, 0, person), (20, 10, 0, person))
         work.all_in = lambda area: [("Guard", (11.5, 5, 0, person)), ("Guard", (20, 10, 0, person)), ("Well", (30, 15, 0, person))]
         table, chairs = (Where("a", 5, 15), 1, 0.6, False), (Where("a", next_to=(0, "table"), around=True), 2, 0.4, False)

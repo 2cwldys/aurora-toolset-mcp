@@ -80,6 +80,11 @@ PARTS = (("a place", re.compile(r"\b(?:hall|interior|castle|tavern|inn|temple|cr
           {"make_person", "edit_blueprint", "set_properties", "place", "furnish", "shape_terrain"}, "make_person, one line for each, with clothes and what they carry"),
          ("what they say", re.compile(r"\b(?:dialog(?:ue)?s?|conversations?|talk(?:s|ing)?|speak(?:s|ing)?|chat(?:s|ting)?)\b", re.I),
           {"write_conversation"}, "write_conversation with speaker, for each who shall speak"))
+# What makes a place alive that somebody only named. Offered once before the end, for small models stop at walls and furniture. A library adds its own, see toolbox.sheet_of
+ALIVE = (("who lives or works there, or an animal", {"make_person"}, "make_person"), ("a thing that tells what happened there", {"make_thing", "furnish", "place"}, "furnish or make_thing"),
+         ("something that happens when a player comes near or uses a thing", {"make_script"}, "make_script"))
+AS_IT_IS = re.compile(r"\b(?:only|just|nothing|empty|bare|simple|plain|without|no)\b", re.I)  # who says that wants no more
+OPEN = 14  # a wish of more words says itself what shall be there
 BUILT = {"new_area", "make_person", "make_thing", "furnish", "place", "shape_terrain", "build_into", "make_it"}  # after these an area is looked over
 RULES = """You build Neverwinter Nights modules in the real Aurora toolset, only through your tools. The user watches and types while you work.
 
@@ -318,9 +323,10 @@ def in_words(name, args, doing=None):
 
 class Job:
     """What one request is about, and what really happened. Small models take a step they planned for one that was done"""
-    def __init__(self, wish, parts=(), whole=()):
-        self.parts, self.whole = (*PARTS, *parts), {*WHOLE_JOBS, *whole}  # parts and whole: what the libraries add
+    def __init__(self, wish, parts=(), alive=(), whole=()):
+        self.parts, self.alive, self.whole = (*PARTS, *parts), (*ALIVE, *alive), {*WHOLE_JOBS, *whole}  # parts, alive, whole: with those that the libraries add
         self.wishes, self.ran, self.did, self.put_off, self.failed, self.area, self.areas, self.checked = [wish], [], set(), [], {}, "", set(), False
+        self.in_vain, self.freed = {}, False  # in_vain: calls that failed, with what was said
 
     def ran_now(self, name, args, text, fine):
         """-> how often this tool failed in a row"""
@@ -329,6 +335,10 @@ class Job:
             told = next((line for line in text.splitlines() if line.startswith("OK")), text)
             self.ran.append(f"{brief(name, args)} -> {told[:90]}")
         self.failed[name] = 0 if fine else self.failed.get(name, 0) + 1
+        if not fine:
+            self.in_vain.setdefault(json.dumps([name, args]), []).append(text)
+        elif name in WHOLE_JOBS:  # now they may work
+            self.in_vain.clear()
         if fine:
             self.did |= {name} | ({"write_conversation"} if name == "make_person" and "conversation" in text else set())
             if isinstance(args, dict) and (area := args.get("name") if name == "new_area" else args.get("area")):
@@ -343,17 +353,23 @@ class Job:
             return []
         return [f"{what} ({how})" for what, words, tools, how in self.parts if words.search(said) and not tools & self.did]
 
+    def livelier(self):
+        """What a new place could still have that the user only named, such as "a haunted cottage" """
+        said = " ".join(self.wishes)
+        return [f"{what} ({how})" for what, tools, how in self.alive if not tools & self.did] if "new_area" in self.did and len(said.split()) <= OPEN and not AS_IT_IS.search(said) else []
+
     def check(self, answer, review=""):
         """What the model shall look at before it ends, or nothing"""
-        missing = self.missing()
+        missing, more = self.missing(), self.livelier()
         if not self.did and answer.rstrip().endswith("?"):  # it needs to know something first
             return ""
-        if not (len(self.wishes) > 1 or self.put_off or missing or review):
+        if not (len(self.wishes) > 1 or self.put_off or missing or review or more):
             return ""
         return ("(Check, not a new wish. I asked for: " + " | ".join(f"{n}. {w}" for n, w in enumerate(self.wishes, 1))
                 + (". These calls did run: " + " | ".join(self.ran[-20:]) if self.ran else "")
                 + (". THESE NEVER RAN: " + " | ".join(brief(c["name"], c.get("arguments") or {}) for c in self.put_off) if self.put_off else "")
                 + (". AS FAR AS I SEE, NOT DONE YET: " + "; ".join(missing) if missing else "") + (f". The area has these faults: {review}" if review else "")
+                + (". What this place could still have: " + "; ".join(more) + ". Add the one or two that fit it best, in your own words" if more else "")
                 + ". Do what isn't done yet now. If all is done, say so in one sentence.)")
 
 
@@ -609,7 +625,7 @@ class Agent:
                 self.messages.append({"role": "tool", "tool_name": call["function"]["name"], "content": "Stopped by the user."})
 
     async def _work(self):
-        job, last, again, garbled, nudged = Job(self.messages[-1]["content"], self.box.parts, self.box.whole), None, 0, 0, 0
+        job, last, again, garbled, nudged = Job(self.messages[-1]["content"], self.box.parts, self.box.alive, self.box.whole), None, 0, 0, 0
         for _ in range(STEPS):
             await self.shorten()
             first = True
@@ -626,7 +642,7 @@ class Agent:
                 f"in exactly this form: {FORM})" if self.model.tags else "with valid JSON: every name and text needs double quotes.)")}] if garbled else []
             try:  # the hint is only for this question, it doesn't stay in the talk
                 answer = await self.until_stopped(asyncio.to_thread(
-                    self.model.reply, trimmed(self.messages + hint, self.room()), self.tools, self.stop, line, garbled, self.box.known))
+                    self.model.reply, trimmed(self.messages + hint, self.room()), self.tools, self.stop, line, garbled + again, self.box.known))  # a bit more by chance, or it writes the same again
             except Garbled as err:
                 garbled += 1
                 if garbled >= TRIES:
@@ -647,16 +663,22 @@ class Agent:
                 words = in_words(name, args if isinstance(args, dict) else {}, self.box.doing)
                 self.screen.step(words)
                 self.screen.status(words)
-                text, new, fine = await self.until_stopped(self.call(name, args))
+                if len(before := job.in_vain.get(json.dumps([name, args]), ())) > 1:  # small models try the same thing again and again, and in the end nothing more gets done
+                    text, new, fine = before[-1], [], False
+                else:
+                    text, new, fine = await self.until_stopped(self.call(name, args))
                 pictures += new
                 if self.stop.is_set():
                     raise Stopped
                 again = again + 1 if (name, args, text) == last else 0
                 last = (name, args, text)
-                if job.ran_now(name, args, text, fine) == HARD and "guide" in self.names:
-                    text += await self.explained(name)
-                if again:
+                hard = job.ran_now(name, args, text, fine) == HARD
+                if again and fine:
                     text += "\nThis is the same call with the same answer as before. Do something else, or ask the user."
+                elif len(before) > 1:
+                    text = "NOT RUN AGAIN: exactly this call failed twice. Change what its answer said, or leave this thing out and do the next part of the wish."
+                if hard and "guide" in self.names:
+                    text += await self.explained(name)
                 self.messages.append({"role": "tool", "tool_name": name, "content": text or "Done."})
             if pictures and self.model.sees:
                 self.messages.append({"role": "user", "content": "(The toolset now.)", "images": pictures[-PICTURES:]})
@@ -670,12 +692,18 @@ class Agent:
                     said.append(words)
                     job.wishes.append(words)
                     job.checked = False
+                    job.in_vain.clear()  # what they say may be what was missing
                     await self.heard(words)
                     await self.pace(words)
                     self.screen.note("Noted, for the next step.")
             if said and job.put_off:  # without this, small models do the new wish and forget the step it interrupted
                 self.messages[-1]["content"] += "\n(Still not done from before: " + " | ".join(
                     brief(c["name"], c.get("arguments") or {}) for c in job.put_off) + ". Do that first, unless my words change it.)"
+            if again >= 3 and not job.freed:  # one thing that doesn't work is no reason to leave all others undone
+                job.freed, again, last = True, 0, None
+                self.screen.note(f"  Leaves this out: {words}")
+                self.messages.append({"role": "user", "content": f"(Forget {name}, it doesn't work like this. What else of my wish isn't done yet? My wish: {' | '.join(job.wishes)}. Do the next part now, or say in one sentence what is done.)"})
+                continue
             if again >= 3:
                 self.screen.trouble("I keep repeating the same step, so I stopped. Try saying it differently.")
                 return

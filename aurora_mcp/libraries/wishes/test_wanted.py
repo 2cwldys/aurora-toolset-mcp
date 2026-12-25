@@ -1,0 +1,65 @@
+"""Tests of what a wish names and what of it an area lacks. With a made-up palette and area: neither the game nor the toolset is needed"""
+import io
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
+import find_game  # noqa: E402, F401  must come before nwn.environ is used
+from nwn import gff
+from nwn.types import Gender, GenderedLanguage, Language
+
+import furniture
+import jobs
+import shelf
+
+shelf.load()
+import wanted  # noqa: E402  the shelf knows where it stands
+
+PALETTE = {"placeable": ("Barrel", "Campfire", "Chair - Wood"), "creature": ("Crow - Walking", "House Guard", "Old Marta")}
+
+
+def rows(kind):
+    return [{"path": ["Any", name], "resref": f"x{n}", "tab": "Standard"} for n, name in enumerate(PALETTE[kind])]
+
+
+class Wanted(unittest.TestCase):
+    """What a wish names, and what of it an area lacks"""
+    def names(self, wish):
+        return [(what, many) for what, _, many, _ in wanted.named(wish, rows("creature"), rows("placeable"))]
+
+    def test_what_a_wish_names(self):
+        for wish, names in (("a hall with the king and three servants", [("king", 1), ("servants", 3)]), ("two dwarves in a dwarven smithy with an anvil", [("dwarves", 2), ("anvil", 1)]),
+                            ("a tavern called The Rusty Anvil, without guards", []), ("put a guard with a spear next to the barrel", [("guard", 1), ("barrel", 1)]),
+                            ("the king's throne", [("throne", 1)]), ("a witch's hut", [("witch", 1)]), ("the tomb of a king, guarded by four crows", [("crows", 4)]),
+                            ("I want to hear crows", []), ("make it dark and foggy", []), ("a black campfire-like glow", [])):
+            self.assertEqual(self.names(wish), names, wish)
+        self.assertEqual([furniture.one_of(w) for w in "guards wolves thieves fishermen priestess ladies witches boss dwarves".split()],
+                         "guard wolf thief fisherman priestess lady witch boss dwarf".split())
+
+    def test_what_an_area_lacks(self):
+        def git(folk, things):
+            root = gff.Struct(0xFFFFFFFF)
+            def one(name, code, where):
+                text = gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage(Language.ENGLISH, Gender.MALE): name})
+                return gff.Struct(4, **({"FirstName": text} if where == "c" else {"LocName": text}), Tag=gff.CExoString("T"), TemplateResRef=gff.ResRef(code))
+            root["Creature List"], root["Placeable List"] = gff.List([one(*w, "c") for w in folk]), gff.List([one(*w, "p") for w in things])
+            out = io.BytesIO()
+            gff.write(out, root, b"GIT ")
+            return out.getvalue()
+        wish = "a hall with a king, two guards, servants, an anvil and a barrel"
+        with mock.patch.object(wanted.palette, "rows", lambda kind, own, haks=(): rows(kind)):
+            lacks = lambda *there: [(what, have, many) for what, _, have, many in wanted.missing(wish, git(*there), {})]
+            self.assertEqual(lacks([], []), [("king", 0, 1), ("guards", 0, 2), ("servants", 0, 2), ("anvil", 0, 1), ("barrel", 0, 1)])
+            self.assertEqual(lacks([("The Old King", "a"), ("House Guard", "nw_guard")], [("Something", "plc_anvil")]), [("guards", 1, 2), ("barrel", 0, 1)])
+            self.assertEqual(lacks([("The Old King", "a"), ("Guard Tom", "b"), ("Guard Bob", "c")], [("Barrel", "x"), ("Anvil", "y")]), [])
+            people, things = jobs.lacking(wish, "hall", {"hall.git": git([("House Guard", "nw_guard")], [])})
+            self.assertEqual(jobs.lacking(wish, "yard", {}), [])
+        self.assertIn("king, guards (1 of 2)", people)
+        self.assertIn('make_person(who=', people)
+        self.assertIn('furnish(area="hall", what="anvil, barrel")', things)
+
+
+if __name__ == "__main__":
+    unittest.main()

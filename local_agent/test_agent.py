@@ -455,6 +455,28 @@ class Tests(unittest.TestCase):
             if asked:
                 self.assertEqual(("dog" in check.split("faults")[1], "door" in check), ("dog" in asked, "door" in asked))
 
+    def test_one_thing_that_doesnt_work_costs_only_itself(self):
+        it = self.make([[use("bad", a=1)]] * 4 + [[use("look", a=1)], [words("Done.")]])
+        asyncio.run(it.work("build a cottage with a logbook and a ghost"))
+        self.assertEqual([name for name, _ in self.tools.did], ["bad", "bad", "look"])  # it doesn't run in vain
+        self.assertIn("a logbook and a ghost", next(m["content"] for m in it.messages if m["content"].startswith("(Forget bad")))
+        heat = [one["options"].get("temperature", 0) for one in self.ollama.asked]
+        self.assertGreater(heat[3], heat[0])
+        it = self.make([[use("bad", a=1)], [use("open_module", a=1)], [use("bad", a=1)], [words("Done.")]])  # after something was changed it may work
+        asyncio.run(it.work("a pond"))
+        self.assertEqual([name for name, _ in self.tools.did], ["bad", "open_module", "bad"])
+        it = self.make([[use("bad", a=1)]] * 12)
+        asyncio.run(it.work("a pond"))
+        self.assertEqual(len(self.ollama.asked), 8)  # and not for ever
+
+    def test_a_place_that_was_only_named_gets_more_than_walls(self):
+        for wish, more in (("a haunted cottage", True), ("just a haunted cottage", False), ("a cottage with " + "a bed and " * 9, False)):
+            it = self.make([[use("new_area", name="Cottage")], [use("make_person", who="a ghost")], [words("Done.")], [words("Done now.")]], more=("new_area", "make_person", "make_script"))
+            asyncio.run(it.work(wish))
+            check = next((m["content"] for m in it.messages if m["content"].startswith("(Check")), "")
+            self.assertEqual("make_script" in check, more, wish)
+            self.assertNotIn("who lives", check)
+
     def test_who_fails_twice_hears_all_about_the_tool(self):
         it = self.make([[use("bad", a=1)], [use("bad", a=2)], [use("bad", a=3)], [words("Ok.")]], more=["guide"], says={"guide": "All about it.", "bad": "ValueError: No such thing. Take another."})
         asyncio.run(it.work("a pond"))
@@ -512,7 +534,7 @@ class Tests(unittest.TestCase):
 
     def test_a_library_makes_itself_known(self):
         """Nothing here has to be changed for a new one: its tools bring along what they are for"""
-        sheet = {"library": "spells", "what": "spells of the user's own", "words": r"\bspells?\b", "guides": ["magic"], "parts": [["a spell", r"\bspells?\b", "make_spell, a sentence for each"]]}
+        sheet = {"library": "spells", "what": "spells of the user's own", "words": r"\bspells?\b", "guides": ["magic"], "parts": [["a spell", r"\bspells?\b", "make_spell, a sentence for each"]], "alive": ["a curse on the place", "make_spell"]}
         spells = of_server("make_spell", "test_spell", "cast_now", "odd")
         for one, more in zip(spells, ({}, {}, {"always": True}, {"words": "(", "parts": 3, "guides": [], "library": "scripts"})):
             one.meta = {"aurora": {**sheet, **more}}
@@ -524,6 +546,7 @@ class Tests(unittest.TestCase):
         self.assertLessEqual({"make_spell", "test_spell"}, box.offered)
         box.close()
         self.assertEqual(box.read("guide", {"topic": "magic"}, ""), ["spells"])
+        self.assertEqual([(what, tools - {"odd", "cast_now"}) for what, tools, _ in box.alive], [("a curse on the place", {"make_spell"})])
         self.assertEqual(box.group_of("odd"), "scripts")  # a sheet with a fault in it: the tool is there all the same, and the group opens as before
         self.assertEqual(box.heard("change the script"), ["scripts"])
         it = self.make([[use("look")], [words("All done.")], [use("make_spell", what="ice")], [words("Now it is.")]])
@@ -574,7 +597,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.tools.did, [])
         it = self.make([[use("look")]] * 9)
         asyncio.run(it.work("x"))
-        self.assertEqual(len(self.tools.did), 4)
+        self.assertEqual(len(self.tools.did), 8)  # after the first four it hears what else there is to do
         self.assertIn("repeating", self.out.getvalue())
 
     def test_the_users_game_changes_only_after_a_yes(self):
