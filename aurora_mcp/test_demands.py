@@ -100,6 +100,21 @@ class Demands(unittest.TestCase):
         some = [Demand("a king", "person", state=demands.THERE), Demand("blue", "looks", about="a queen", state=demands.WRONG), Demand("a cook", "person", state=demands.MISSING), Demand("sings"), Demand("scary", state=EYES)]
         self.assertEqual(demands.short(some), "1 of 4 that you asked for. Missing: a cook. Not as you said: blue (a queen). I can't check: sings. For your own eyes: scary.")
 
+    def test_what_they_cross_out_stays_out(self):
+        """On the page or in words, and also when they add something to the wish afterwards"""
+        with mock.patch.multiple(demands, HEARS=(lamps,), CHECKS=()):
+            ledger, wish = demands.Ledger(), "two red lamps and a bell"
+            state = lambda words: [(one.words, one.state) for one in ledger.now(words, "a", {})]
+            state(wish)
+            self.assertFalse(ledger.cross("without the bell, please"))
+            self.assertTrue(ledger.cross('Leave out: "bell"'))
+            self.assertEqual(demands.counted(ledger.some), (0, 2))
+            self.assertEqual(state(f'{wish}. Leave out: "two red lamps". A keeper'), [("two red lamps", demands.CROSSED), ("red", demands.OPEN), ("bell", demands.CROSSED), ("keeper", demands.OPEN)])
+            self.assertEqual(state("a bell"), [("bell", demands.OPEN)])  # another wish
+
+    def test_the_list_for_the_page(self):
+        self.assertEqual(demands.ticks([Demand("red", "looks", about="a king", state=demands.WRONG, why="it is blue", area="hall")]), [{"words": "red", "state": "wrong", "why": "it is blue", "area": "hall", "about": "a king"}])
+
     def test_only_what_changed_since_the_wish_counts(self):
         """Two guards who stood there before are not the ones that were asked for now"""
         seen = []

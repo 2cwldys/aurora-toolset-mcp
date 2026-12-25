@@ -18,6 +18,7 @@ TASTE = re.compile(r"\b(?:(?:very|really|quite|so|as) )?(?:nice(?:ly)?|pretty|be
 SMALL = set("""a about above all also am an and any are as at be been below but by can could did do does each every for from get give gives go had has have having he her here hers him his how i i'd i'll i'm in into is it
     its just let like make makes me my need now of on one or our out please put set she should so some than that the their them then there these they this those to too up us want wants was we were what when where which while who
     will with wear wears wearing hold holds holding carry carries carrying dressed clad armed would you your add build create place bring called named""".split())
+LEAVE_OUT = re.compile(r'\bleave out:\s*"([^"]+)"[.\s]*', re.I)  # how the page says that the user crossed one out, and how they may type it
 END = re.compile(r"[.;:!?\n]+|,|\b(?:and|but|then)\b", re.I)
 
 
@@ -39,7 +40,7 @@ class Demand(NamedTuple):
 
 def heard(wish):
     """[Demand] of a wish, in the order in which they stand in it"""
-    wish, out = str(wish), []
+    wish, out = LEAVE_OUT.sub(lambda hit: " " * len(hit[0]), str(wish)), []  # every other word keeps its place
     for hears in HEARS:
         try:
             found = [*hears(wish, (*out,))]
@@ -133,17 +134,24 @@ def next_ones(some, tries=None, most=6, ways=3):
 class Ledger:
     """The wish that is worked on now, kept by the server and not by a model: it outlives a talk that grows too long, and it counts what the files hold, whatever anybody says of it"""
     def __init__(self):
-        self.words, self.module, self.before, self.some, self.seen = "", None, {}, [], None
+        self.words, self.module, self.before, self.some, self.seen, self.crossed = "", None, {}, [], None, set()
 
-    def now(self, words, module, files):
-        """[Demand] of the user's words with their states. Only the areas count that changed since the wish began: who stood there before was not made for it"""
+    def cross(self, words):
+        """The user crossed something out: 'Leave out: "a dog"' -> whether it was said"""
+        gone = {" ".join(one.lower().split()) for one in LEAVE_OUT.findall(str(words))}
+        self.crossed |= gone
+        self.some = [one._replace(state=CROSSED, why="") if one.words.lower() in self.crossed else one for one in self.some]
+        return bool(gone)
+
+    def now(self, words, module, files, before=None):
+        """[Demand] of the user's words with their states. Only the areas count that changed since the wish began: who stood there before was not made for it. before: the files as they were then,
+        if the wish is first heard of when a part of it is shown already"""
         parts = {name: data for name, data in files.items() if name[-4:] in (".are", ".git", ".utc", ".uti", ".utp", ".dlg")}
         if not (self.words and words.startswith(self.words.rstrip(" ."))) or module != self.module:  # what they add to a wish belongs to it
-            self.before, self.module, self.seen = parts, module, None
+            self.before, self.module, self.seen, self.crossed = before or parts, module, None, set()
         if words != self.words:
-            had = {(one.start, one.words): one.state for one in self.some if one.state == CROSSED}
-            self.some, self.seen = [one._replace(state=had.get((one.start, one.words), one.state)) for one in heard(words)], None
-            self.words = words
+            self.some, self.seen, self.words = heard(words), None, words
+            self.cross(words)  # with what they crossed out before
         if self.seen != parts:
             areas = tuple(sorted({name[:-4] for name, data in parts.items() if name[-4:] in (".are", ".git") and self.before.get(name) != data}))
             self.some, self.seen = checked(self.some, files, areas), parts
@@ -153,6 +161,11 @@ class Ledger:
 def in_order(some):
     """As they are made: the kinds one after another, and in each as they were said. What nobody knows comes last"""
     return sorted(some, key=lambda one: (KINDS.index(one.kind) if one.kind in KINDS else len(KINDS), one.start))
+
+
+def ticks(some):
+    """The list for the preview page: [{"words", "state", "why", "area", "about"}], in the order in which it was said"""
+    return [{"words": one.words, "state": one.state, "why": one.why, "area": one.area, "about": one.about} for one in some]
 
 
 def plain(some):

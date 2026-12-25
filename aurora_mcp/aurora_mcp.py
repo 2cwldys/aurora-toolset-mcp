@@ -2008,6 +2008,8 @@ def review_area(area: str, wish: str = ""):
     remarks, share = tilesense.review(files[name], tileset, things)
     said = "\n".join(f"{'IMPORTANT' if weight == 3 else 'Question' if weight == 2 else 'Maybe'}: {text}" for weight, text in remarks[:14])
     if wish:
+        global told_once
+        told_once = " ".join(wish.split()), one.number if (one := open_wish()) else 0  # from now on the page has the list for each step of this preview
         asked = demands.checked(demands.heard(wish), files, (name[:-4],))
         said = "\n".join((*filter(None, [demands.told(asked, 6)]), *lacking(wish, name[:-4], jobs()), *filter(None, [said])))
     return [f"{said or 'Nothing stands out.'}\n{share}", picture(tilesense.draw_area(files[name], git, tileset))]
@@ -3101,6 +3103,8 @@ def on_page(words, yes, scene):
     about += f", looking at {shown['picked']}" if shown.get("picked") else ""
     if yes and one:
         recipes.agree(one["number"], words)
+    if ledger.cross(words) and one:
+        recipes.note(one["number"], asked=demands.ticks(ledger.some))
     try:
         tags = flags.told(json.loads(flags.file_of(DATA / "stage", scene).read_text("utf-8")))
     except (OSError, ValueError):
@@ -3579,13 +3583,19 @@ def open_wish():
 
 
 ledger = demands.Ledger()
+told_once = "", 0  # the user's words as an agent gave them to review_area, and the number of the preview that was open then
 
 
 def count_again():
-    """What the user asked for is compared with what is made and shown by now, if their client tells their words"""
-    if calling[0] and not isinstance(session, rehearsal.OnStage):
-        with contextlib.suppress(OSError, ValueError):  # a file that somebody else holds just now makes no step wrong that worked
-            ledger.now(calling[0], its_module(), {**own_files(), **((one := open_wish()) and one.changes or {})})
+    """What the user asked for is compared with what is made and shown by now, if their client tells their words, or an agent told them while this preview was open -> [Demand]"""
+    one = open_wish()
+    words = calling[0] or (told_once[0] if one and one.number == told_once[1] else "")
+    if not words or isinstance(session, rehearsal.OnStage):
+        return []
+    with contextlib.suppress(OSError, ValueError):  # a file that somebody else holds just now makes no step wrong that worked
+        files = own_files()
+        return ledger.now(words, its_module(), {**files, **(one.changes if one else {})}, files)
+    return []
 
 
 @contextlib.contextmanager
@@ -3847,7 +3857,8 @@ def shown_so_far(one, new, said, before, late=0, whole=False):
         picture_, line = page.show(scene, how=how, picture=not n)
         shot, told = shot or picture_, [*told, *([line] if line and line not in told and (len(one.steps) == 1 or page.url not in line) else []), *(phone.preview(scene) if phone.on and not hurry else [])]
     title = ", ".join(reversed(one.scenes)) or rehearsal.in_short(*one.steps[-1])
-    recipes.add(number, todo[-1][1] if todo else "", title if len(title) < 120 else title[:117] + "...", one.steps, scenes=one.scenes.values(), wish=calling[0])
+    asked = count_again()
+    recipes.add(number, todo[-1][1] if todo else "", title if len(title) < 120 else title[:117] + "...", one.steps, scenes=one.scenes.values(), wish=calling[0], asked=demands.ticks(asked))
     text = [f"SHOWN ONLY. {UNASKED} Preview {number}{': ' + one.told() if whole or len(one.steps) == 1 else f', step {len(one.steps)}: ' + one.told(last=True)}.", *said, *told]
     if late:
         text.append(f"Did the user say no to step 1{f' to {late}' if late > 1 else ''} meanwhile ({rehearsal.in_short(*one.steps[0])}{', ...' if late > 1 else ''})? preview(number={number}, drop=\"1-{late}\") takes that out.")

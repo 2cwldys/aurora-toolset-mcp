@@ -185,6 +185,8 @@ def hears(wish, so_far):   # in library.py: demands.HEARS.append(lamps.hears)
 - `how` is the call that brings it, written out, such as `make_person(who="two guards in blue")`: a local model gets it as it stands when something is missing.
 - `demands.Ledger` holds the wish that is worked on. The server counts again after each call of a client that tells the user's words, over the areas that changed since the wish began, with what is only
   shown so far. The list goes along in the `meta` of the answer, as `{"aurora": {"demands": [...]}}`. `demands.next_ones(some, tries)` are the few that come next.
+- The row of a preview in `agent_data/stage/shown.json` holds the list for the page as `asked`: `[{"words": "blue", "state": "wrong", "why": "...", "area": "hall", "about": "two guards"}]`. The page crosses
+  one out by saying `Leave out: "a dog"` in the user's name; they may type that as well.
 - `demands.counted(some)` is `(31, 33)`, and `demands.told(some)` says it in a few lines. The share is never rounded up.
 - `demands.in_order(some)` sorts them for the work, `plain` and `read` write them down as JSON and read them again.
 

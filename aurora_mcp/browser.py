@@ -319,13 +319,13 @@ class Recipes:
     def next(self):
         return self.now or max((one["number"] for one in self.all()), default=0) + 1
 
-    def add(self, number, scene, title, steps, scenes=(), wish=""):
+    def add(self, number, scene, title, steps, scenes=(), wish="", asked=()):
         """steps: [[a tool, what it is called with]]. scenes: all that show it. A wish that has more steps now keeps its number, but a yes was only for what it had then. wish: what the user said,
-        if it is known. All that they said to this one stays with it"""
+        if it is known. All that they said to this one stays with it. asked: what they asked for, and what of it is there, see demands.ticks"""
         self.path.parent.mkdir(parents=True, exist_ok=True)
         said = [*dict.fromkeys([*(self.get(number) or {}).get("wishes", []), *([wish] if wish else [])])] if number else []
         rows = [one for one in self.all() if one["number"] != number] + [{"number": number, "scene": scene, "title": title, "steps": steps, "when": round(time.time()),
-                                                                          **({"scenes": [*scenes]} if scenes else {}), **({"wishes": said} if said else {})}]
+                                                                          **({"scenes": [*scenes]} if scenes else {}), **({"wishes": said} if said else {}), **({"asked": [*asked]} if asked else {})}]
         self.path.write_text(json.dumps(rows[-self.most:], ensure_ascii=False), "utf-8")
 
     def agree(self, number, words=""):
