@@ -1379,6 +1379,24 @@ class Trials(unittest.TestCase):
         for more in ({}, {"EquippedRes": gff.ResRef("gone_away")}):
             self.assertEqual(self.trials.Built().item(gff.Struct(2, LocalizedName=gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage.from_id(0): "Red Cloak"}), **more)), "red cloak")
 
+    def test_what_is_watched_takes_all_that_the_agent_hands_over(self):
+        """The agent asked for a second review, and the one of the trials didn't know that word: every trial would have ended there"""
+        import inspect
+        for name, own in vars(self.trials.Watched).items():
+            if name != "__init__" and inspect.isfunction(own) and (first := getattr(agent.Agent, name, None)):
+                self.assertEqual([*inspect.signature(own).parameters], [*inspect.signature(first).parameters], name)
+
+    def test_a_dog_with_a_name_is_a_dog(self):
+        """The dog of a harbor was called Barnaby, and an old man mended the nets: both counted as missing"""
+        built, checks = self.trials.Built(), dict(self.trials.TRIALS["harbor"][0][1])
+        person = lambda name, does, race=6, look=6: {"area": "a", "at": (0, 0), "fields": (fields := {"Race": race, "Appearance_Type": look, "VarTable": [{"Name": "AU_DO", "Value": does}]}), "words": f"{name} {built.beast(fields)}".lower()}
+        with mock.patch.object(self.trials.walk, "column", lambda table, name, haks: ("Bat", "Dog", None)):
+            built.people = [person("barnaby", "", 8, 1), person("old tom", "work"), person("fisherman", "")]
+            self.assertTrue(checks["a dog"](built, built))
+            self.assertFalse(checks["two fishermen do something"](built, built))  # one of them only stands there
+            built.people += [person("elias", "work"), person("a thing", "", 8, 2), person("another", "", 8, 9)]
+            self.assertTrue(checks["two fishermen do something"](built, built))
+
     def test_two_posts_of_guards_are_two_groups(self):
         built = self.trials.Built()
         built.people = [{"area": "a", "words": "guard", "at": at} for at in ((1, 1), (3, 1), (30, 1), (31, 1), (60, 60))]

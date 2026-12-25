@@ -93,7 +93,7 @@ class Built:
             for one in git.get("Creature List", []):
                 worn = {item.struct_id: self.item(item) for item in one.get("Equip_ItemList", [])}
                 talk = self.files.get(f"{str(one.get('Conversation', '')).lower()}.dlg")
-                self.people.append({"area": area, "words": f"{creatures.called(one)} {one.get('Tag', '')} {one.get('TemplateResRef', '')}".lower().replace("_", " "), "at": (float(one["XPosition"]), float(one["YPosition"])), "worn": worn,
+                self.people.append({"area": area, "words": f"{creatures.called(one)} {one.get('Tag', '')} {one.get('TemplateResRef', '')} {self.beast(one)}".lower().replace("_", " "), "at": (float(one["XPosition"]), float(one["YPosition"])), "worn": worn,
                                     "fields": one, "says": " ".join(line["text"] for line in dialogs.every(dialogs.lines_in(talk))) if talk else "",
                                     "talks": bool(talk) and any(one["replies"] for one in dialogs.lines_in(talk)) and len([*dialogs.every(dialogs.lines_in(talk))]) > 2})
             for one in git.get("Placeable List", []):
@@ -103,6 +103,11 @@ class Built:
         self.doors = [{"area": area, "words": " ".join(str(one.get(key, "")) for key in ("Tag", "LinkedTo", "TemplateResRef")).lower().replace("_", " ") + " " + creatures.called(one).lower(), "fields": one}
                       for area in self.areas for kind in ("Door List", "TriggerList") for one in load_gff(self.files[f"{area}.git"])[0].get(kind, [])]
         self.sounds = [" ".join(str(s["Sound"]) for s in one.get("Sounds", [])).lower() for name, data in self.files.items() if name.endswith(".git") for one in load_gff(data)[0].get("SoundList", [])]
+
+    def beast(self, one):
+        """What an animal or a monster is by its looks: a dog that is called Barnaby is a dog"""
+        looks, number = walk.column("appearance", "LABEL", self.haks) if int(one.get("Race", 6)) > 6 else (), int(one.get("Appearance_Type", 0))
+        return looks[number] or "" if number < len(looks) else ""
 
     def who(self, words):
         """words: a pattern, for the beginning of a word in the name, the tag or the blueprint"""
@@ -161,6 +166,10 @@ def apart(a, b):
 def busy(one):
     """Whether somebody has something to do but to stand there, see the library life"""
     return any(str(value.get("Name")) == "AU_DO" and str(value.get("Value")) not in ("", "stand") for value in one["fields"].get("VarTable", []))
+
+
+def works(one):
+    return any(str(value.get("Name")) == "AU_DO" and str(value.get("Value")) == "work" for value in one["fields"].get("VarTable", []))
 
 
 def beside(some, others, meters=5):
@@ -343,8 +352,9 @@ TRIALS = {
         ("two fishermen or more", lambda old, new: len(new.who(".*fisher|.*sailor|.*angler")) >= 2),
         ("a dog", lambda old, new: bool(new.who(".*dog|.*hound|.*mastiff|.*mutt"))),
         ("a crate", lambda old, new: any(one["up"] > -1 for one in new.what(".*crate|.*box"))),  # one lay on the ground of the harbor, 3.5 m deep
-        ("two fishermen do something", lambda old, new: sum(busy(one) for one in new.who(".*fisher|.*sailor|.*angler")) >= 2),  # they are to mend nets, and once three stood there like posts
+        ("two fishermen do something", lambda old, new: len([one for one in new.people if works(one) or one in new.who(".*fisher|.*sailor|.*angler") and busy(one)]) >= 2),  # whoever is at work here mends a net, whatever the name is. They are to mend nets, and once three stood there like posts
         ("a net or a boat", lambda old, new: bool(new.what(".*net\\b|.*boat|.*ship"))),
+        ("one can walk to everybody", lambda old, new: bool(new.people) and all(new.way_to([one]) for one in new.people)),  # once most of them stood on little islands of stone
         ("nobody stands in somebody else", lambda old, new: bool(new.people) and not new.heaped())])],
     # From nothing to something that one can give away, in one talk. It takes about an hour, so it only runs when it is named
     "project": [
@@ -470,9 +480,10 @@ class Watched(agent.Agent):
         typist.waits = agent.UNASKED in text or typist.waits and not (fine and name in agent.BUILT)  # a preview, for the user's yes
         return text, pictures, fine
 
-    async def reviewed(self, job):
-        self.typist.write(ended="the model says that it is done")
-        return await super().reviewed(job)
+    async def reviewed(self, job, again=False):
+        if not again:
+            self.typist.write(ended="the model says that it is done")
+        return await super().reviewed(job, again)
 
     async def shown_it(self, job):
         """What the model sees of its own scene is kept beside the talk: whether it mended the right thing can't be told without"""
