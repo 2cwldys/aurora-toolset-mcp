@@ -197,9 +197,9 @@ def gap(some, area="", most=5):
         return ""
     names = "; ".join(one.words + (f" ({one.about})" if one.about else "") + (f": {one.why}" if one.state == WRONG and one.why else "") for one in left[:most]) + (f"; and {len(left) - most} more" if len(left) > most else "")
     blind = sum(one.state == OPEN for one in some)
-    call = way(left[0]).replace("AREA", area or "the area")
+    call = next((said for one in left if 0 < len(said := way(one).replace("AREA", area or "the area")) < 200), "")  # of a cart track nobody knows a call, but of the shrine after it
     return (f"{ASKED} {met} of {of} are there. Missing: {names}." + (f" {blind} more can't be checked." if blind else "") + " Add what is missing to this preview before you ask for the yes."
-            + (f" First: {call}" if 0 < len(call) < 200 else ""))
+            + (f" First: {call}" if call else ""))
 
 
 # In which order a long wish is made, for people and models alike: (what the part is called, the kinds in it)
