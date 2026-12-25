@@ -107,6 +107,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The unseen browser never takes its picture**: the preview page keeps a line open to its server, so for `--screenshot` it is never finished. Ask through the debugging port, or take the picture that the page itself sends.
 
 ## The toolset's windows
+- **"A module must have at least one area to be valid" comes again and again** (`jobs.py`, `driver.py`, `handover.py`): the toolset never saves a module without an area. Something was imported before
+  its first area was there, and from then on each step began with a save that can't work: 55 times the same window, on the user's screen. Without an area `Jobs.imported` writes into the closed module,
+  `Driver.save` doesn't press again, and what isn't in the file yet goes along when the toolset is opened anew (`handover.loose`). Haks
+  are written into the closed module, too, and settings of the module are refused before anything is touched. A module on paper refuses that import, too, so a test notices it.
 - **An object's right-click menu shows only "Focus on Object"** if its area isn't the one in front. Open the area first.
 - **Next in a wizard is greyed out** until everything on the page is chosen, such as a tileset.
 - **Tabs can be scrolled out of sight**, as in the conversation editor. `choose_tab` scrolls the row and checks which tab opened.

@@ -54,6 +54,8 @@ ASKS = (
     Ask((3633,), r"changes to this plot", "Yes", "Yes keeps the work."),
     Ask((9060, 10433), r"delete this plot node|destroy all links", "", "What hangs on it would be gone, too. Ask the user, unless they asked for exactly this."),
     # --- the module and files ---
+    Ask((67400,), r"must have at least one area", "OK", "NOT SAVED: the toolset saves no module that has no area yet, however often it is told to. Make one with new_area: blueprints and scripts that are there already go along, "
+                                                        "settings of the module, quests and factions don't, so make those after it. Don't save again before that."),
     Ask((67422,), r"this module uses one or more Hak Files", "Yes", "that is only a general word of caution about haks", True),
     Ask((67258,), r"change the list of Hak", "Yes", "Normal when adding a hak: Yes. The toolset then builds the whole module again, which can take minutes."),
     Ask((83724,), r"report the hak paks being used", "Yes", "Nothing is changed. With many files it takes long."),
@@ -79,6 +81,11 @@ ASKS = (
 
 def flat(text):
     return " ".join(text.replace("\\n", " ").split())
+
+
+def without_area(words):
+    """Whether these words say that a module can't be saved, for it has no area yet"""
+    return re.search(r"must have at least one area|saves no module that has no area", words) is not None
 
 
 @functools.cache

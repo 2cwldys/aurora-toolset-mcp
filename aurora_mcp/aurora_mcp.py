@@ -441,18 +441,25 @@ def open_again(module):
         staying = None
 
 
+def saved_or_loose(drv):
+    """Saves before the toolset is closed -> ("" or why that didn't work, None). Without an area it never works: then ("", {name: bytes}) of what isn't in the file yet, for that goes into the closed one"""
+    good, why = drv.save()
+    return ("" if good else why, None) if good or not popups.without_area(why) else ("", handover.loose(drv.module, drv.check.files()))
+
+
 def reopened(between=None):
     """Saves, and starts the toolset anew with the same module, for some things it can only do once. between: what is to be done while it is closed -> the new session"""
     drv = now()
-    if not drv.nothing_to_save(0.4):
-        good, why = drv.save()
-        if not good:
-            raise RuntimeError(why)
-    drv.desktop.close(True)
+    why, loose = ("", None) if drv.nothing_to_save(0.4) else saved_or_loose(drv)
+    if why:
+        raise RuntimeError(why)
+    drv.desktop.close(loose is None)
     for _ in range(40):
         if drv.desktop.ended() is not None:
             break
         time.sleep(0.1)
+    if loose:
+        handover.into_module(drv.module, loose)
     if between:
         between()
     open_again(drv.module)
@@ -842,10 +849,11 @@ def close_toolset(keep_changes: bool) -> str:
     drv = background() and now()
     if drv.halted or drv.desktop.panic.pressed.is_set():
         raise ToolError("The user stopped you. Wait until they tell you to go on, then call resume.")
+    loose = None
     if keep_changes and drv.desktop.form()["title"].rstrip().endswith("*"):
-        drv.save()  # first of all: it can still stumble while it closes
+        _, loose = saved_or_loose(drv)  # first of all: it can still stumble while it closes
     try:
-        asked = drv.desktop.close(keep_changes)
+        asked = drv.desktop.close(keep_changes and loose is None)
     except RuntimeError:
         if not drv.desktop.faults:
             raise
@@ -863,6 +871,8 @@ def close_toolset(keep_changes: bool) -> str:
             leftovers().clean()
             break
         time.sleep(0.25)
+    if loose:
+        handover.into_module(drv.module, loose)
     return f"Closed. Questions answered with {'Yes' if keep_changes else 'No'}: {asked or 'none'}"
 
 
@@ -2439,12 +2449,15 @@ def brought_in(hak, files, blueprints=None, meanwhile=None):
         jobs().imported(blueprints, DATA / "import")
         return "The blueprint is in the module and in the palette under Custom. It needed no hak."
     module, new = session.module, hakbox.hak_path(hak).stem not in [h.lower() for h in module_haks()]
+    bare = blueprints and not session.areas()  # the toolset would import them, and then not save the module
     close_toolset(True)
     try:
         path, _ = write()
         if new:
             back_up(module, DATA / "backups")
             content.put_on_top(module, path.stem)
+        if bare:
+            handover.into_module(module, footprint.marked(blueprints))
         if meanwhile:
             meanwhile(module)
     finally:
@@ -2456,7 +2469,7 @@ def brought_in(hak, files, blueprints=None, meanwhile=None):
     if now().opening:
         raise ToolError(f"{path} is written, but the module isn't open again yet: look, answer what the toolset asks, then add_haks([{path.stem!r}]) for the palette.")
     how = f"{'is now one of the haks of the module' if new else 'was read anew'}, for which the module was saved, closed and opened again"
-    if blueprints:
+    if blueprints and not bare:
         jobs().imported(blueprints, DATA / "import")
     jobs().show_blueprints(DATA / "import")
     return f"{path} {how}. New things are in the palette under Custom."

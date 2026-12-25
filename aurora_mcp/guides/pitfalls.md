@@ -36,6 +36,7 @@ there, any other one a thing that was there once. At an address below 00010000 t
 - Never make a module through the toolset's own wizard (Welcome window, File > New). It wants an area before it goes on, forgets everything when it is cancelled, and a module that
   was never saved has no file yet: saving then waits for a name, and every check says that it "hasn't been saved yet".
 - A name that is taken is refused, and a free one is offered. A module that is there is never written over.
+- "A module must have at least one area to be valid": the toolset saves none without. `new_area` first; blueprints and haks that are there already go along. Saving again only shows that window again.
 - "Welcome! What would you like to do?" is that window. Nothing in it is needed: `open_module` closes it by opening the module.
 
 **One call for the whole job**

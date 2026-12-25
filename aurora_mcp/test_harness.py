@@ -1956,6 +1956,30 @@ class Tests(WithToolset):
             x, y = area.nearest(8, 5)
             self.assertTrue(area.stands(x, y) and abs(x - 8) < 4)
 
+    def test_a_module_without_an_area_is_not_saved_over_and_over(self):
+        """The toolset never saves it, and showed the user the same window 55 times"""
+        said, pressed = [], []
+        self.desk.question = lambda: said[0] if said else None
+        self.desk.save = lambda: said.append(("Error", "A module must have at least one area to be valid.", ["OK"]))
+        self.desk.press_button = lambda text, number=1: (pressed.append(text), said.clear())
+        self.drv.guarded = lambda name, data, points: self.drv.perform(name, data, points)
+        with mock.patch.object(self.drv, "areas", lambda: []):
+            for _ in range(5):
+                passed, why = self.drv.save()
+                self.assertFalse(passed)
+                self.assertRegex(why, "saves no module that has no area yet.*Make one with new_area")
+            self.assertEqual(pressed, ["OK"])  # one window, not five
+            self.drv.act("key", {"keys": "ctrl+n"})  # something was done, so it may be different now
+            self.drv.save()
+            self.assertEqual(pressed, ["OK", "OK"])
+        work, done = jobs.Jobs.__new__(jobs.Jobs), []
+        work.drv, work.renewed = mock.Mock(save=lambda: (False, why)), lambda: done.append("closed and opened again")
+        work.saved()  # no error: what isn't in the file yet goes into it while the toolset is closed
+        self.assertEqual(done, ["closed and opened again"])
+        work.drv.areas = list
+        with self.assertRaisesRegex(ValueError, "before its first one the toolset keeps none of its settings. Nothing was changed. new_area first"):
+            work.properties("module", {"Name": "Old Keep"})  # that window would open, close, and nothing would be kept
+
     def test_a_refused_save_is_noticed_at_once(self):
         said = [("Error", "This area contains 1 creature(s) located in invalid locations. Area was NOT saved!!", ["OK"])]
         pressed = []
@@ -2788,7 +2812,7 @@ class Tests(WithToolset):
         with mock.patch.object(self.desk, "file_window", lambda: 1, create=True), mock.patch.object(self.desk, "form", lambda: pages[0] if len(pages) > 2 else pages.pop(0), create=True), \
                 mock.patch.object(self.desk, "fields", lambda *_: buttons[4 - len(pages)] if len(pages) > 2 else [], create=True), mock.patch.object(self.drv, "act", lambda name, data: did.append((name, data["name"]))), \
                 mock.patch.object(self.drv, "rest", lambda seconds: None), mock.patch.object(self.desk, "settle", lambda seconds: None, create=True), \
-                mock.patch.object(self.drv, "question", lambda: None), mock.patch.object(self.drv.check, "files", lambda: {"axe.uti": item}):
+                mock.patch.object(self.drv, "question", lambda: None), mock.patch.object(self.drv.check, "files", lambda: {"axe.uti": item}), mock.patch.object(self.drv, "areas", lambda: ["hall"]):
             work.imported({"axe.uti": item}, folder)
             self.assertEqual(did, [("menu", "fileimport"), ("file", "blueprints.erf"), ("button", "OK"), ("button", "Select All"), ("button", "OK"), "saved"])
             pages[:] = [{"title": "NWN"}]
@@ -3485,6 +3509,9 @@ endnode
             text = self.call("wait", seconds=0)[1]
             self.assertEqual("Saved in between" in text, not change)
             window.update(kept)
+        self.drv.last_save = 0
+        with mock.patch.object(self.drv, "areas", list):  # it would only show the toolset's window: no module without an area
+            self.assertFalse(self.drv.save_often())
         self.drv.last_save, self.drv.last_act = 0, "choose"  # something may be on the brush
         self.assertFalse(self.drv.save_often())
         self.assertEqual(len(saves), 1)

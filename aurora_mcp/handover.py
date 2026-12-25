@@ -37,6 +37,13 @@ def folder_of(module, files):
     return max(found, default=(0, None))[1]
 
 
+def loose(module, files):
+    """{name: bytes} of what the toolset has in that folder, and the saved module has not, or not like that: blueprints in a module without an area, which it can't save"""
+    if not (folder := folder_of(module, files)):
+        return {}
+    return {name: data for name, path in there(folder).items() if (data := path.read_bytes()) != files.get(name)}
+
+
 def put(folder, files):
     """Writes files into it, each under the name that it has there already"""
     inside = there(folder)
@@ -51,7 +58,7 @@ def into_module(module, files, start=None):
     """Writes files into a module that no program has open: new areas are entered into its list. start: (area, x, y, z, east, north), where players begin and which way they
     look. Nothing else changes"""
     before = read_module(module)
-    info, kind = load_gff(before["module.ifo"])
+    info, kind = load_gff({**before, **files}["module.ifo"])
     areas = [str(one["Area_Name"]).lower() for one in info.get("Mod_Area_list", [])]
     new = [name[:-4] for name in files if name.endswith(".are") and name[:-4].lower() not in areas]
     info["Mod_Area_list"] = gff.List([*info.get("Mod_Area_list", []), *(gff.Struct(6, Area_Name=gff.ResRef(area)) for area in new)])

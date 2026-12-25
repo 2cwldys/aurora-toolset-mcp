@@ -29,6 +29,7 @@ import moods
 import ontop
 import palette
 import placed
+import popups
 import progress
 import roomsense
 import shelf
@@ -43,7 +44,6 @@ from copies import back_up
 from land import Land, shape as land_shape
 from module_check import LISTS, load_gff, objects_in, packed
 from palette import FILES
-from popups import describe
 from scenes import adjusted
 from shelf import Hook
 from terrain import TILE, buildings, door_slots, doors_near, found_file, turned_by
@@ -161,10 +161,12 @@ class Jobs:
     def waiting(self):
         self.stumbled()
         if asked := self.drv.question():
-            raise RuntimeError(f"Not finished. {describe(asked)}")
+            raise RuntimeError(f"Not finished. {popups.describe(asked)}")
 
     def saved(self):
         passed, why = self.drv.save()
+        if not passed and popups.without_area(why):  # nor will it ever: what lies in its folder goes into the file while the toolset is closed
+            return self.renewed()
         if not passed and TRAPPED in why:
             return self.free_creatures(why)
         if not passed:
@@ -828,7 +830,7 @@ class Jobs:
         self.do("button", text="OK")
         for _ in range(60):
             if asked := self.drv.question():  # every other time it stumbles over a cloak here. It has taken over everything by then, and what is saved gets compared
-                raise RuntimeError(f"Not finished. {describe(asked)}")
+                raise RuntimeError(f"Not finished. {popups.describe(asked)}")
             if self.desk.form()["class"] == "TdlgCreatureEdit":
                 break
             self.desk.panic.sleep(0.1)
@@ -842,7 +844,7 @@ class Jobs:
                 self.do("button", text="Yes")
                 self.notes.append(f"{slot}: it got the feat it needs for that")
             else:
-                raise RuntimeError(f"Nothing was saved. {describe(asked)}")
+                raise RuntimeError(f"Nothing was saved. {popups.describe(asked)}")
 
     def as_wanted(self, entry, puts, dyes, climb=None):
         """Compares what was saved with what was wanted. entry: the creature's or item's fields"""
@@ -1966,6 +1968,8 @@ class Jobs:
                 if not (values := {name: value for name, value in values.items() if name != key}):
                     return told
                 self.notes += told
+            if not self.drv.areas():
+                raise ValueError("The module has no area yet, and before its first one the toolset keeps none of its settings. Nothing was changed. new_area first, then this call again.")
             self.do("menu", command="module properties")
         elif ">" not in what:
             area = self.area(what.strip().removeprefix("area "))
@@ -2273,6 +2277,16 @@ class Jobs:
             raise ValueError(f"Not in the game's hak folder: {', '.join(missing)}. Copy them there with install_custom_content first.")
         if not new:
             return []
+        wanted = new + there if on_top else there + new
+        if self.drv.areas():
+            self.haks_by_window(new, there, on_top)
+        else:  # that window keeps nothing then
+            self.renewed(lambda: content.use_haks(self.drv.module, wanted))
+        if (now := [h.lower() for h in self.haks()]) != wanted:
+            raise RuntimeError(f"The saved module uses {now}, not {wanted}")
+        return new
+
+    def haks_by_window(self, new, there, on_top):
         self.do("menu", command="module properties")
         try:
             self.do("tab", tab="Custom Content")
@@ -2295,15 +2309,12 @@ class Jobs:
                 self.do("button", text="Done")
         self.waiting()
         self.saved()
-        now = [h.lower() for h in self.haks()]
-        wanted = new + there if on_top else there + new
-        if now != wanted:
-            raise RuntimeError(f"The saved module uses {now}, not {wanted}")
-        return new
 
     def show_blueprints(self, folder):
         """The palettes show the blueprints in haks, but only since the module was last built. Importing one makes the toolset read all of them
-        anew, in seconds. The module gets no copy of it. -> the names that were missing"""
+        anew, in seconds. The module gets no copy of it. Without an area there is no palette yet, and brought() comes back to this. -> the names that were missing"""
+        if not self.drv.areas():
+            return []
         listed_now = {r["resref"].lower() for kind in FILES for r in self.blueprints(kind) if r["tab"] == "Custom"}
         missing, kinds = {}, {f".{ending}" for ending in ENDINGS.values()}
         for hak in self.haks():
@@ -2321,8 +2332,16 @@ class Jobs:
 
     def imported(self, files, folder, replace=True, first=None, ours=True):
         """Brings blueprints or a whole area into the module through the toolset's own import, in place of those with the same name, or leaving those as they are.
-        It reads all blueprints of the haks anew then, too. first: what is to be done before it is saved. ours: False for what others made, which gets no line of ours"""
+        It reads all blueprints of the haks anew then, too. first: what is to be done before it is saved. ours: False for what others made, which gets no line of ours.
+        A module without an area can't be saved by the toolset: there the files go into the closed module"""
         files = footprint.marked(files) if replace and ours else files
+        if self.drv.areas() or any(name.endswith(".are") for name in files):
+            return self.by_import(files, folder, replace, first, ours)
+        new = {name: data for name, data in files.items() if replace or not ours and name not in self.drv.check.files()}  # of our own somebody only wants the palettes read anew then
+        if new:
+            self.renewed(lambda: handover.into_module(self.drv.module, new))
+
+    def by_import(self, files, folder, replace, first, ours):
         folder.mkdir(parents=True, exist_ok=True)
         file = folder / "blueprints.erf"
         progress.say(f"{len(files)} files go into the module at once" if len(files) > 1 else f"{next(iter(files), 'A file')} goes into the module")
@@ -2502,9 +2521,11 @@ class Jobs:
             self.renewed(lambda: handover.into_module(self.drv.module, {**files, **scripts, **{name: data for made in new.values() for name, data in made.items()}}, start))
             way = ("north", "northwest", "west", "southwest", "south", "southeast", "east", "northeast")[round(math.degrees(math.atan2(-start[4], start[5])) / 45) % 8]
             said.append(f"Players begin in {self.shown(start[0])} at {start[1]:.1f}, {start[2]:.1f}, looking {way}")
-            if prints := {name: data for name, data in files.items() if name[-3:] in ENDINGS.values()}:  # they are in the file, but the toolset lists only what it imported itself: without that
+            if prints := {name: data for name, data in {**before, **files}.items() if name[-3:] in ENDINGS.values()}:  # they are in the file, but the toolset lists only what it imported itself: without that
                 self.any_area()  # nobody finds these people in its palette, and they keep their first level
-                self.imported(prints, self.drv.log_file.parent / "import")
+                self.imported(prints, self.drv.log_file.parent / "import", ours=False)
+            else:
+                self.show_blueprints(self.drv.log_file.parent / "import")
         else:
             if scripts:
                 if not (folder := handover.folder_of(self.drv.module, before)):

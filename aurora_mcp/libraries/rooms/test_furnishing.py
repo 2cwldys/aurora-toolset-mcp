@@ -583,6 +583,22 @@ class Furnishing(unittest.TestCase):
             self.assertEqual(found.name, "temp0")
             handover.put(found, {"old.are": b"new", "old.git": b"things"})
             self.assertEqual(sorted((one.name, one.read_bytes()[:3]) for one in found.iterdir()), [("MODULE.IFO", files["module.ifo"][:3]), ("Old.are", b"new"), ("old.git", b"thi")])
+            self.assertEqual(handover.loose(path, files), {"old.are": b"new", "old.git": b"things"})  # what isn't in the saved module yet
+
+    def test_nothing_is_lost_in_a_module_that_cannot_be_saved(self):
+        """Without an area the toolset saves none. What somebody made there goes into the file with the first area"""
+        with tempfile.TemporaryDirectory() as folder:
+            path, files = self.module(folder)
+            self.assertEqual(handover.loose(path, files), {})
+            (Path(folder) / "temp0").mkdir()
+            info, kind = load_gff(files["module.ifo"])
+            info["Mod_Tag"] = gff.CExoString("RENAMED")
+            for name, data in (("module.ifo", packed(info, kind)), ("guard.utc", b"guard"), ("keep.nss", files["keep.nss"])):
+                (Path(folder) / "temp0" / name).write_bytes(data)
+            handover.into_module(path, handover.loose(path, files) | {"hall.are": b"ground"})
+            after = read_module(path)
+            info = load_gff(after["module.ifo"])[0]
+            self.assertEqual((after["guard.utc"], str(info["Mod_Tag"]), [str(one["Area_Name"]) for one in info["Mod_Area_list"]]), (b"guard", "RENAMED", ["hall"]))
 
     def test_what_was_planned_comes_into_the_toolset(self):
         """The first area with the file of the module, others with an import, and those that are there through the toolset's folder"""
@@ -593,7 +609,7 @@ class Furnishing(unittest.TestCase):
             work.shown = lambda name: name.title()
             work.drv.check.files = lambda: state[0]
             state[0], done = before, []
-            put = lambda way: lambda files, *_: (done.append((way, sorted(files))), state.__setitem__(0, {**state[0], **files}))[0]
+            put = lambda way: lambda files, *_, **__: (done.append((way, sorted(files))), state.__setitem__(0, {**state[0], **files}))[0]
             work.renewed = lambda between: between()
             work.any_area, work.imported, work.handed = lambda: done.append("open"), put("import"), put("folder")
             return done, lambda: work.brought(plan, area)

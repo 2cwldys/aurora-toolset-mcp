@@ -296,8 +296,10 @@ class Work(plans.Plan):
             self.bring_in(more)
         return done
 
-    def imported(self, files, folder=None, replace=True, first=None, ours=True):
+    def by_import(self, files, folder, replace, first, ours):
         """Without replace nothing that is there becomes another. Of our own somebody only wants the palettes read anew then, the work of others comes in"""
+        if not self.drv.areas() and not any(name.endswith(".are") for name in files):
+            raise RuntimeError(f"Built, but NOT SAVED: the toolset said: 'A module must have at least one area to be valid.' {', '.join(files)} came in before there was an area")
         self.drv.take(files if replace else {} if ours else {name: data for name, data in files.items() if name not in self.drv.check.kept})
 
     def handed(self, files):
