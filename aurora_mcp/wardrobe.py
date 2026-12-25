@@ -217,6 +217,11 @@ def part_in(piece, row):
     return "", piece
 
 
+def unmistakable(title):
+    """What a thing of our own is called in its file name. "Robe" alone means the game's robe wherever somebody is dressed, so nobody could ever wear ours: it is "My Robe" there"""
+    return f"My {title}" if title.strip().lower() in {*COMMON, *NAMES, *map(str.lower, COMMON.values())} else title
+
+
 def code_of(title, taken, most=16):
     """A blueprint's file name for a title: black_full_plate"""
     words = [re.sub(r"[^a-z0-9]", "", w) for w in title.lower().split()]

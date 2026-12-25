@@ -2713,6 +2713,7 @@ class Tests(WithToolset):
             self.assertEqual(wardrobe.renamed(now, title, self.ITEMS), after)  # names of their own don't grow with every color
         self.assertEqual([wardrobe.code_of(t, taken) for t, taken in (("Black Full Plate with Gold Trim", ()), ("Black Full Plate with Gold Trim", ("black_full_plate",)), ("9 Lives", ()))],
                          ["black_full_plate", "black_full_plat2", "i9_lives"])
+        self.assertEqual([wardrobe.unmistakable(title) for title in ("Robe", "Chainmail", "Helmet", "Thorn", "Black Robe")], ["My Robe", "My Chainmail", "My Helmet", "Thorn", "Black Robe"])
         self.assertEqual({slot: gameplay.SLOTS[bit] for slot, (_, bit) in wardrobe.SLOTS.items()}, {slot: slot for slot in wardrobe.SLOTS})
 
     def item_tables(self):

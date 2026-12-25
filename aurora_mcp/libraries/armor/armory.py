@@ -16,6 +16,7 @@ import hakbox
 import modelbox
 import robes
 import shells
+import wardrobe
 from module_check import load_gff
 from shelf import Thing
 
@@ -496,7 +497,7 @@ def short(title):
     words = [re.sub(r"[^a-z0-9]", "", w) for w in title.lower().split()]
     words = [w for w in words if w]
     if len(words) < 2 or len("_".join(words)) <= 13:
-        return title
+        return wardrobe.unmistakable(title)
     last = words[-1][:6]
     return f"{''.join(words[:-1])[:12 - len(last)]} {last}"
 

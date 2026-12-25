@@ -20,6 +20,7 @@ import glb
 import hakbox
 import modelbook
 import modelbox
+import paper
 import people
 import plans
 import shelf
@@ -147,7 +148,7 @@ class Words(unittest.TestCase):
             self.assertEqual(armory.worn_in(f"a guard in {words}")[1], words)
 
     def test_a_file_name_is_no_word_of_the_game(self):
-        self.assertEqual([armory.short(title) for title in ("Frostguard Plate", "Frostguard Boots", "Black Plate", "Thorn")], ["frostgu plate", "frostgu boots", "Black Plate", "Thorn"])
+        self.assertEqual([armory.short(title) for title in ("Frostguard Plate", "Frostguard Boots", "Black Plate", "Thorn", "Robe")], ["frostgu plate", "frostgu boots", "Black Plate", "Thorn", "My Robe"])
 
     def test_what_somebody_wears(self):
         for sentence, clause, rest in (("a knight in spiked black plate with a red skull on the chest and a longsword", "spiked black plate with a red skull on the chest", "a knight and a longsword"),
@@ -389,6 +390,16 @@ class OnPaper(unittest.TestCase):
         self.assertEqual({name for name in hak if re.match("pmh0_(?:chest|robe)", name) and name.endswith(".mdl")},
                          {f"pmh0_chest{int(one['ArmorPart_Torso']):03}.mdl" for one in (thorn, wave)} | {f"pmh0_robe{int(wave['ArmorPart_Robe']):03}.mdl"})
         self.assertNotEqual(thorn["ArmorPart_Torso"], wave["ArmorPart_Torso"])
+
+    def test_a_king_wears_the_robes_that_were_made_for_him(self):
+        """They are called "Robe", and so was their file. That word means the robe of a conjurer, and he wore that one"""
+        self.enterContext(few_bodies())
+        with paper.opened(test_smallgame.world()) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=2, height=2)
+            module.call("make_person", who="Odo: an old king in royal robes")
+            files = module.files()
+        worn, = (str(one["EquippedRes"]) for one in load_gff(files["odo.utc"])[0]["Equip_ItemList"] if one.struct_id == 2)
+        self.assertEqual((worn, str(load_gff(files["my_robe.uti"])[0]["LocalizedName"].entries.popitem()[1])), ("my_robe", "Robe"))
 
 
 if __name__ == "__main__":

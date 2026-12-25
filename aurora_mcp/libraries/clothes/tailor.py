@@ -42,7 +42,7 @@ def made(sentence, name="", own=None, haks=()):
     taken = {file[:-4]: load_gff(data)[0] for file, data in (own or {}).items() if file.endswith(".uti")}
     same = [n for n, entry in taken.items() if name and int(entry["BaseItem"]) == int(fields["BaseItem"]) and title.lower() in plans.names_of(entry)]
     if name:
-        code, fresh = (same[0], False) if same else (wardrobe.code_of(title, set(taken)), True)
+        code, fresh = (same[0], False) if same else (wardrobe.code_of(wardrobe.unmistakable(title), set(taken)), True)
     old = taken[code] if same else {"Tag": gff.CExoString(code.upper())}
     fields |= {"LocalizedName": creatures.text(title), "TemplateResRef": gff.ResRef(code)} | {field: old[field] for field in GIVEN if field in old}  # another color takes no magic away, and no tag that a script looks for
     fields |= {field: old[field] for field in ("Description", "DescIdentified") if getattr(old.get(field), "entries", None)}
