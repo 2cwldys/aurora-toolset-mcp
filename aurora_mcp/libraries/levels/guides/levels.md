@@ -11,6 +11,13 @@ preview, one yes.
   minor electrical trap does 28 on average, a strong frost trap 13.
 - Locks: what a rogue of that level opens if they take their time.
 
+## Rooms
+All of it also for one room or some of them: "make this fit for level 5, but the last chamber for level 8", "better loot in the treasury", "three traps in the first two chambers", "how hard is the last chamber?".
+- A room is its number from new_area, or what people say: the first, the last two, the largest, the northern one, each chamber, the kitchen. The answer tells which numbers were meant.
+- One that isn't there: nothing is changed, and the answer lists the rooms that are. Ask the user which one they mean.
+- "in each chamber" is so many in each, "in the kitchen and the last chamber" is spread over both. "but leave the chapel as it is" and "but not in room 2" keep a room out of it.
+- A room for another level has lists of its own (AU_LOOT_GOOD_8), and its containers know their level (AU_LEVEL 8). Graded like the rest again, those lists go.
+
 ## Loot
 grade(area, "make this fit for a level 5 party of four") or "better loot, for level 5, the chest at the back is the best one, fill it again after 20 minutes".
 - The area gets three lists, common, good and best, of the game's own things: none dearer than its level allows, the best ones above what somebody two levels lower may have. Each container that
@@ -23,7 +30,9 @@ grade(area, "make this fit for a level 5 party of four") or "better loot, for le
 
 ## Traps
 grade(area, "three traps in the corridor and one on the chest, for level 5, no gas"), "a fire trap before the treasure", "trap every door", "another trap in the hall", "remove the traps".
-- On chests and doors they are settings, on the ground triggers across the way that people have to take, where it is narrowest. Never within 7 m of the entrance, and never on a door that leads out.
+- On chests and doors they are settings, on the ground triggers across the way that people have to take, where it is narrowest. Several are spread along that way. Never within 7 m of the entrance, and
+  never on a door that leads out.
+- With rooms: "in the last chamber", "at the entrance of room 5", "on the way to room 5", "before every chest" (two chests side by side share one), "no traps in room 1, but one in room 3".
 - Said once more, a sentence replaces the traps that grade set before, unless it says "another" or "more". Those that somebody else set stay. "fit the traps for level 5" exchanges the ones that don't
   fit, of the same kind if there is one.
 - "make this fit for level 5" sets no new ones. A kind that is too strong for the level is refused, and the answer says from which level on it fits.

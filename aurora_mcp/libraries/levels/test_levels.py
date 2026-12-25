@@ -1,4 +1,5 @@
 import collections
+import math
 import re
 import sys
 import unittest
@@ -63,6 +64,18 @@ def world():
     return paper.World(GAME | things | ground | paper.prints("placeable", {"plc_chest1": "Chest"}, **box) | paper.prints("waypoint", {"nw_waypoint001": "Waypoint"}))
 
 
+def keep():
+    """For kept results: the keep of the small game, whose rooms are furnished, with the tables and the things of this one, and with chests that can be opened"""
+    import test_smallgame
+    small = test_smallgame.world()
+    own = {name: data for name, data in world().files.items() if name.endswith((".2da", ".nss", ".uti")) and name != "surfacemat.2da" or name == "itempalstd.itp"}
+    boxes = {}
+    for name in ("plc_chest1.utp", "plc_barrel.utp"):
+        fields = load_gff(small.files[name])[0]
+        boxes[name] = base.as_gff(gff.Struct(nothing, **{**fields, "HasInventory": gff.Byte(1), "Useable": gff.Byte(1), "Static": gff.Byte(0)}), b"UTP ")
+    return small._replace(files=small.files | own | boxes)
+
+
 def placed(name, x, y, **more):
     return gff.Struct(9, Tag=gff.CExoString(name.upper().replace(" ", "_")), LocName=text(name), X=gff.Float(x), Y=gff.Float(y), Z=gff.Float(0.0), Bearing=gff.Float(0.0),
                       **{"Static": gff.Byte(0), "Useable": gff.Byte(1), **more})
@@ -84,7 +97,7 @@ def encounter(name, *crs):
 class Made(unittest.TestCase):
     """An area in a made-up module of a made-up game"""
     def setUp(self):
-        self.game, self.ground = dict(GAME), None
+        self.game, self.ground, self.every = dict(GAME), None, {}
         self.yard = yardstick.Yard(get=self.game.get)
         self.root = gff.Struct(nothing, **{name: gff.List([]) for name in ("Creature List", "Placeable List", "Door List", "TriggerList", "Encounter List")})
         self.files = {"mine.are": base.as_gff(gff.Struct(nothing, Name=text("Old Mine"), Tag=gff.CExoString("mine")), b"ARE ")}
@@ -95,14 +108,14 @@ class Made(unittest.TestCase):
     def grade(self, what, seen_first=True):
         """As the tool does it, and the user says yes. What changes is saved"""
         with mock.patch.object(grading, "there", lambda *_: False):
-            changed, scripts, said = grading.graded("Old Mine", what, self.saved(), (), seen_first, self.yard, ITEMS, (lambda code: self.ground) if self.ground else None, CREATURES)
+            changed, scripts, said = grading.graded("Old Mine", what, self.saved(), (), seen_first, self.yard, ITEMS, (lambda code: self.ground) if self.ground else None, CREATURES, every=self.every)
         if changed:
             self.root = load_gff(changed["mine.git"])[0]
         self.scripts = scripts
         return "\n".join(said)
 
     def told(self, what="how hard is it?"):
-        return "\n".join(grading.measured("Old Mine", what, self.saved(), (), self.yard))
+        return "\n".join(grading.measured("Old Mine", what, self.saved(), (), self.yard, self.every))
 
 
 class Measures(Made):
@@ -310,6 +323,9 @@ class Traps(Made):
         self.root["Door List"] = gff.List([placed("Gate", 1.0, 15.0, LinkedTo=gff.CExoString("OUT")), placed("Inner Door", 20.0, 15.0, LinkedTo=gff.CExoString(""))])
         self.root["Placeable List"] = gff.List([chest("Barrel", 5.0, 5.0), chest("Chest", 28.0, 15.0)])
 
+    def spots(self):
+        return [yardstick.spot(one) for one in self.root["TriggerList"]]
+
     def set(self):
         """[(where, the trap)] of all that is trapped in the saved area"""
         return [(yardstick.name_of(one), self.yard.traps[int(one["TrapType"])]) for key in ("TriggerList", "Door List", "Placeable List") for one in self.root[key] if int(one.get("TrapFlag", 0))]
@@ -373,6 +389,140 @@ class Traps(Made):
         said = self.grade("four traps on the doors, level 5")
         self.assertEqual([name for name, _ in self.set()], ["Inner Door"])  # not the one that leads out of the area
         self.assertIn("NOT POSSIBLE: 3 more on a door", said)
+
+
+class Rooms(Traps):
+    """The same corridor, whose rooms have numbers: 1 in the west, 2 the corridor, 3 in the east"""
+    def setUp(self):
+        super().setUp()
+        self.files |= {f"{code}.uti": item(name, price) for code, name, _, price, _ in ITEMS}
+        self.every = {1: {(0, 0), (0, 1), (0, 2)}, 2: {(1, 1)}, 3: {(2, 0), (2, 1), (2, 2)}}
+        self.root["Placeable List"].append(chest("Strongbox", 28.0, 5.0))
+
+    def kinds(self):
+        return {yardstick.name_of(one): (hoard.variable(one, "AU_LOOT"), hoard.variable(one, "AU_LEVEL")) for one in self.root["Placeable List"]}
+
+    def test_traps_lie_in_the_room_that_is_meant(self):
+        for said, there in (("two traps in room 3", lambda x, y: x > 20), ("a trap in room 2", lambda x, y: 10 < x < 20), ("a trap at the entrance of room 3", lambda x, y: 15 <= x < 20), ("a trap in front of room 3", lambda x, y: 15 <= x < 20),
+                            ("two traps on the way to room 3", lambda x, y: 7 < x < 20), ("a trap before the chest in room 3", lambda x, y: x > 22 and math.dist((x, y), (28, 15)) < 5.1)):
+            self.root["TriggerList"] = gff.List([])
+            self.assertNotIn("NOT POSSIBLE", self.grade(f"{said}, level 5"), said)
+            self.assertEqual((len(self.spots()), all(there(*spot) for spot in self.spots())), (2 if said.startswith("two") else 1, True), (said, self.spots()))
+            before = self.saved()["mine.git"]
+            self.grade(f"{said}, level 5")  # once more, it replaces the same ones
+            self.assertEqual(self.saved()["mine.git"], before, said)
+
+    def test_a_trap_in_each_room_and_two_spread_over_both(self):
+        self.grade("a trap in room 1+2+3, level 5")
+        self.assertEqual(sorted(int(x // 10) for x, _ in self.spots()), [0, 1, 2])
+        self.grade("another two traps in room 1&3, level 5")
+        self.assertEqual(sorted(int(x // 10) for x, _ in self.spots()), [0, 0, 1, 2, 2])
+        self.grade("two traps in room 1, level 5")  # the others stay as they are
+        self.assertEqual(sorted(int(x // 10) for x, _ in self.spots()), [0, 0, 1, 2, 2])
+        self.assertIn("Old Mine, room 3:\nTraps:\n- 2 x The ground at", self.grade("remove the traps in room 3").replace("AU_TRAP", "The ground"))  # for that nobody has to name a level
+        self.assertEqual(sorted(int(x // 10) for x, _ in self.spots()), [0, 0, 1])
+        self.grade("no traps in room 1, but a trap in room 3 and one on the chest, level 5")
+        self.assertEqual((sorted(int(x // 10) for x, _ in self.spots()), sorted(name for name, _ in self.set())), ([1, 2], ["AU_TRAP", "AU_TRAP", "Chest"]))
+
+    def test_chests_and_doors_of_a_room(self):
+        self.root["Placeable List"].append(chest("Coffer", 3.0, 25.0))
+        self.grade("two traps in room 1 and one on the chest, level 5")  # the one that lies there, though a better one is in the east
+        self.assertEqual([name for name, _ in self.set() if name != "AU_TRAP"], ["Coffer"])
+        self.grade("remove the traps and put one on the chest at the back, level 5")
+        self.assertEqual([name for name, _ in self.set()], ["Chest"])
+        self.grade("trap the containers in room 3, level 5")  # all that are there, and nobody asked for more
+        self.assertEqual([name for name, _ in self.set()], ["Chest", "Strongbox"])
+        self.grade("a trap on the door of room 3, level 5")  # it stands between two rooms, and belongs to both
+        self.assertEqual([name for name, _ in self.set()], ["Inner Door"])
+        self.assertIn('NOT POSSIBLE: 1 on a door in room 1, for there is none. One on the ground where people come in: "a trap at the entrance of room 1"', self.grade("a trap on the door of room 1, level 5"))
+        self.assertIn("NOT POSSIBLE: 1 on the ground before a chest in room 2, for there is none", self.grade("a trap before the chest in room 2, level 5"))
+
+    def test_a_trap_before_every_chest(self):
+        self.root["Placeable List"] = gff.List([chest("Coffer", 3.0, 25.0), chest("Chest", 28.0, 15.0), chest("Strongbox", 28.0, 5.0), chest("Crate", 18.0, 14.0)])
+        said = self.grade("a trap before every chest, level 5")
+        self.assertNotIn("NOT POSSIBLE", said)
+        spots = self.spots()
+        self.assertEqual([min(math.dist(spot, goal) for spot in spots) <= 5.5 for goal in ((3, 25), (28, 15), (28, 5), (20, 5))], [True] * 3 + [False], spots)  # a crate is no chest
+        self.assertEqual(len(spots), 3)
+        self.grade("remove the traps, and trap the chests, level 5")
+        self.assertEqual(sorted(name for name, _ in self.set()), ["Chest", "Coffer", "Strongbox"])
+        self.grade("a trap before every chest in room 3, level 5")
+        self.assertEqual({int(x // 10) for x, _ in self.spots()}, {2})
+
+    def test_traps_are_spread_along_the_way(self):
+        class Long:  # a corridor of 60 meters, 4 wide, with a narrow doorway after 50
+            meters, wide = staticmethod(lambda x, y: x), staticmethod(lambda x, y: 3.0 if x == 50 else 4.0)
+        spots = [(Long.wide(n, 0), 0, n, (float(n), 0.0), None) for n in range(8, 61)]
+        first = lambda where, many: [some[0][2] for some in snares.shared_out(sorted(spots), snares.Order(many, "", where, "", False), many, Long)]
+        self.assertEqual(first("way", 3), [17, 34, 50])  # each in the middle of its part, and the doorway counts more
+        self.assertEqual((first("to", 1), first("entry", 2)), ([50], []))
+        hall = [(12.0, 0, 70 + n, (70.0 + n, 0.0), None) for n in range(20)]
+        self.assertEqual([some[0][2] for some in snares.shared_out(spots + hall, snares.Order(3, "", "way", "", False), 3, Long)], [17, 34, 50])  # a wide hall is no place where people have to pass
+
+    def test_no_better_trap_of_its_kind(self):
+        self.root["TriggerList"] = gff.List([trap(0)])
+        self.root["TriggerList"][0] |= {"TrapDetectDC": gff.Byte(self.yard.traps[0].find), "DisarmDC": gff.Byte(self.yard.traps[0].undo)}
+        said = self.grade("fit the traps for level 10")
+        if "instead" not in said:
+            self.assertNotIn("made by hand, and changed", said)
+
+    def test_a_room_for_another_level_than_the_rest(self):
+        said = self.grade("make this fit for level 5, but room 3 for level 8")
+        self.assertEqual(self.kinds(), {"Barrel": ("common", "5"), "Chest": ("common", "8"), "Strongbox": ("best", "8")})
+        self.assertIn("Old Mine, without room 3, for level 5:", said)
+        self.assertIn("Old Mine, room 3, for level 8:", said)
+        prices = lambda name: [yardstick.price_of(code, self.files, self.yard) for one in self.root["Placeable List"] if yardstick.name_of(one) == name for code in hoard.drawable(one, self.root)]
+        self.assertTrue(max(prices("Barrel")) <= 500 < 600 < min(prices("Strongbox")) <= max(prices("Strongbox")) <= 800, prices("Strongbox"))
+        self.assertEqual((hoard.variable(self.root, "AU_LEVEL"), bool(hoard.variable(self.root, "AU_LOOT_BEST_8"))), ("5", True))
+        self.assertIn("Nothing there is out of line", self.told("does room 3 fit level 8?"))
+        self.assertIn("Its room was made for level 8, other than the rest", self.told("does it fit level 5?"))
+        before = self.saved()["mine.git"]
+        self.assertIn("Nothing had to change", self.grade("make this fit for level 5, but room 3 for level 8"))
+        self.assertEqual(self.saved()["mine.git"], before)
+        self.grade("better loot in room 3, for level 5")  # as the rest: it needs no lists of its own any more
+        self.assertEqual(({level for _, level in self.kinds().values()}, hoard.variable(self.root, "AU_LOOT_BEST_8")), ({"5"}, ""))
+
+    def test_how_hard_one_room_is(self):
+        self.root["Creature List"] = gff.List([monster("Rat", 1, x=5.0, y=15.0), monster("Ogre", 7, x=25.0, y=15.0)])
+        self.assertIn("Old Mine, room 3: its fights suit 4 players of level 7.", self.told("how hard is room 3?"))
+        self.assertNotIn("Ogre", self.told("how hard is room 1?"))
+        self.assertIn("Old Mine, room 2: nobody there fights the player. Measured for 4 players of level 7", self.told("how hard is room 2?"))  # as the area is
+        with self.assertRaisesRegex(ValueError, "Old Mine has no room 9. Its rooms have the numbers 1, 2, 3. Nothing was changed"):
+            self.told("how hard is room 9?")
+
+    def test_a_room_stays_as_it_is(self):
+        self.grade("fit it for level 5, but leave room 3 as it is")
+        self.assertEqual(self.kinds(), {"Barrel": ("common", "5"), "Chest": ("", ""), "Strongbox": ("", "")})
+        self.grade("loot for level 5, but not in room 1, and the chest in room 3 is the best one")
+        self.assertEqual(self.kinds()["Chest"], ("best", "5"))
+        with self.assertRaisesRegex(ValueError, "Room 2 has no container that players can open, so the best one can't be there"):
+            self.grade("put the best loot into room 2, level 5")
+
+    def test_encounters_of_one_room(self):
+        self.files |= {f"{row['resref']}.utc": base.as_gff(gff.Struct(nothing, FactionID=gff.Word(1), Race=gff.Byte(0), Appearance_Type=gff.Word(n)), b"UTC ") for n, row in enumerate(CREATURES)}
+        here, there = encounter("West", 16, 5), encounter("East", 16, 5)
+        there["XPosition"] = gff.Float(25.0)
+        self.root["Encounter List"] = gff.List([here, there])
+        said = self.grade("make the monsters in room 3 fit for level 5")
+        self.assertIn("East at 25, 5", said)
+        self.assertNotIn("West", said)
+
+    def test_words_for_rooms(self):
+        """What a sentence is about: [(level, parts, rooms, rooms that it is not about)]"""
+        every = {n: {(n, 0)} for n in range(1, 7)}
+        both, all_ = {"loot", "traps"}, {"loot", "traps", "fights"}
+        for said, meant in (
+                ("make this fit for level 5 and put two traps in the hall", [(5, all_, (), ())]), ("make this fit for level 5 without traps", [(5, all_, (), ())]), ("better loot in room 6, for level 5", [(5, {"loot"}, (6,), ())]),
+                ("this for level 5, but room 6 for level 8, and three traps there", [(5, all_, (), (6,)), (8, {"traps"}, (6,), ())]), ("loot for level 5 and traps for level 8", [(5, {"loot"}, (), ()), (8, {"traps"}, (), ())]),
+                ("make this fit for level 5 and the traps for level 8", [(5, {"loot", "fights"}, (), ()), (8, {"traps"}, (), ())]), ("better loot everywhere except in room 6, level 5", [(5, {"loot"}, (), (6,))]),
+                ("better loot and two traps in room 6, level 5", [(5, both, (6,), ())]), ("put better loot in room 3 and two traps in room 6, level 5", [(5, both, (3,), ())]), ("for level 5 and 3 traps in the hall", [(5, {"traps"}, (), ())]),
+                ("make room 1&2&3&4&5&6 fit for level 5", [(5, all_, (), ())]), ("three traps in room 6 and better loot there, for level 8, and the rest for level 5", [(5, all_, (), (6,)), (8, both, (6,), ())])):
+            self.assertEqual([(one.level, {*one.parts}, one.rooms, one.but) for _, one in grading.wishes(said, every, "Mine")], meant, said)
+        for said, orders, never in (("2 traps in room 5 and 3 traps in the corridor", [(2, "way", (5,)), (3, "way", ())], set()), ("two traps in room 5 and 3 in room 2", [(2, "way", (5,)), (3, "way", (2,))], set()),
+                                    ("in room 6 a trap", [(1, "way", (6,))], set()), ("two traps without gas in room 5", [(2, "way", (5,))], {"gas"}), ("add a trap to room 5", [(1, "way", (5,))], set()), ("traps, but no fire or gas", [(3, "way", ())], {"fire", "gas"}),
+                                    ("two traps from room 2 to room 5", [(2, "way", (2, 5))], set()), ("trap the corridor to room 5", [(1, "to", (5,))], set())):
+            found = snares.read(said)
+            self.assertEqual(([(one.many, one.where, one.rooms) for one in found.orders], found.never), (orders, never), said)
 
 
 class Fights(Made):
