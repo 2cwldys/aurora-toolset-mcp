@@ -106,7 +106,7 @@ with every file that the tests open. `runtime\python.exe workflow_harness\what_c
 
 | `runtime\python.exe workflow_harness\harness.py ...` | What it does |
 |---|---|
-| `check` | Every check at the same time, in about a minute, as GitHub sees the last commit: without the game, and once more with the names of Linux. `check --here` takes along what isn't committed yet |
+| `check` | Every check of which something changed, at the same time, as GitHub sees the last commit: without the game, and once more with the names of Linux. `check --here` takes along what isn't committed yet, and `check --all` skips nothing |
 | `look` | Every job of `main`, or of the branch or the link to GitHub that you name: what failed first, what that means, and what helps |
 | `try` | `check`, then a push to `try/next`, and it waits for every job there |
 | `ship` | `try`, then the same commit goes to `main`. Nothing gets there unless every job was green, also the experimental one for Linux, which doesn't turn the run red by itself |

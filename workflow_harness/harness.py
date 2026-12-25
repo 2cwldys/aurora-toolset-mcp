@@ -2,6 +2,7 @@
 
     check [COMMIT]  every check of the workflows on this computer, at the same time, as GitHub sees the project: only what is committed, and without the game. About a minute
     check --here    the same with the files as they lie here, also those that aren't committed yet
+    check --all     also what looks at nothing that changed since a commit below this one was green here. Otherwise it is skipped, by the same list as on GitHub (what_changed.py)
     look [BRANCH]   every job of the newest commit there: what failed first, what that means, and what helps. Also for the link of a run or a job on GitHub
     try             check, then push to try/next, and wait until every job there has ended
     ship            try, then the same commit goes to main, and its jobs are waited for as well
@@ -27,7 +28,8 @@ from typing import NamedTuple
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
-from causes import explained  # noqa: E402  (beside this file)
+import what_changed  # noqa: E402  (beside this file)
+from causes import explained  # noqa: E402
 
 sys.path.append(str(ROOT / "aurora_mcp"))
 import turns  # noqa: E402  (who may work now)
@@ -50,6 +52,7 @@ class Check(NamedTuple):
     name: str
     command: list
     folder: Path
+    jobs: tuple = ()  # those of checks.yml that do this on GitHub. It is skipped here when all of them are
 
 
 @contextmanager
@@ -84,24 +87,37 @@ def checks(folder, base="origin/main"):
     python, out = [sys.executable, "-X", "utf8", "-W", "ignore"], []
     github = lambda system, file, *names: [*python, str(HERE / "as_github.py"), str(folder), system, file, *names]
     names = tests_in(folder, LONG)
-    for system in ("windows", "linux"):
-        out += [Check(f"{Path(LONG).stem} {n + 1}/{PARTS}{' as on Linux' if system == 'linux' else ''}", github(system, LONG, *names[n::PARTS]), folder) for n in range(PARTS)]
-    out += [Check(file, github("windows", file), folder) for file in test_files(folder) if file != LONG]
-    out += [Check("compile", [*python, "-m", "compileall", "-q", "-f", "aurora_mcp", "local_agent", "docs", "vendor", "workflow_harness"], folder),
-            Check("docs and wiki", [*python, "docs/make_wiki.py", "--check"], folder), Check("cards", [*python, "docs/make_cards.py", "--check"], folder),
-            Check("patch notes", [*python, "patchnotes/notes.py", "check", "--base", base], folder),
-            Check("old tests stay", [*python, "workflow_harness/tests_stay.py", "check", "--base", base], folder),
-            Check("nothing secret", [*python, "workflow_harness/leaks.py", "check", "--base", base], folder),
-            *(Check(f"kept results that need the game {n}/2", [*python, "aurora_mcp/kept.py", "check", "--with-game", "--part", f"{n}/2"], folder) for n in (1, 2))]  # GitHub has none, so only here they are looked at
+    for system, job in (("windows", "windows"), ("linux", "wine")):
+        out += [Check(f"{Path(LONG).stem} {n + 1}/{PARTS}{' as on Linux' if system == 'linux' else ''}", github(system, LONG, *names[n::PARTS]), folder, (job,)) for n in range(PARTS)]
+    out += [Check(file, github("windows", file), folder, what_changed.run_by(workflow(folder), file)) for file in test_files(folder) if file != LONG]
+    out += [Check("compile", [*python, "-m", "compileall", "-q", "-f", "aurora_mcp", "local_agent", "docs", "vendor", "workflow_harness"], folder, ("windows",)),
+            Check("docs and wiki", [*python, "docs/make_wiki.py", "--check"], folder, ("docs",)), Check("cards", [*python, "docs/make_cards.py", "--check"], folder, ("docs",)),
+            Check("patch notes", [*python, "patchnotes/notes.py", "check", "--base", base], folder, ("notes",)),
+            Check("old tests stay", [*python, "workflow_harness/tests_stay.py", "check", "--base", base], folder, ("notes",)),
+            Check("nothing secret", [*python, "workflow_harness/leaks.py", "check", "--base", base], folder, ("secrets",)),
+            *(Check(f"kept results that need the game {n}/2", [*python, "aurora_mcp/kept.py", "check", "--with-game", "--part", f"{n}/2"], folder, ("windows",)) for n in (1, 2))]  # GitHub has none
     if bash := shutil.which("bash"):
         scripts = sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*.sh") if not {"node_modules", "submodules", "runtime", "ollama"} & {*path.parts})
-        out += [Check(f"bash -n {file}", [bash, "-n", file], folder) for file in scripts]
+        out += [Check(f"bash -n {file}", [bash, "-n", file], folder, ("scripts",)) for file in scripts]
         if shellcheck := shutil.which("shellcheck"):
-            out.append(Check("shellcheck", [shellcheck, "linux/aurora.sh"], folder))
+            out.append(Check("shellcheck", [shellcheck, "linux/aurora.sh"], folder, ("scripts",)))
     node, tiles = shutil.which("node"), ROOT / "nwntilemaker"  # its packages are only in the folder where it was set up
-    if node and (tiles / "node_modules").is_dir() and git("diff", "--name-only", base, "HEAD", "--", "nwntilemaker"):
-        out += [Check("tile maker", [node, "--test", "tools/test/*.test.js"], tiles), Check("tile maker's examples", [node, "tools/tileforge.js", "list"], tiles)]
+    if node and (tiles / "node_modules").is_dir():
+        out += [Check("tile maker", [node, "--test", "tools/test/*.test.js"], tiles, ("tilesets",)), Check("tile maker's examples", [node, "tools/tileforge.js", "list"], tiles, ("tilesets",))]
     return out
+
+
+def workflow(folder):
+    return (folder / what_changed.WORKFLOWS / "checks.yml").read_text("utf-8")
+
+
+def choice_here(folder, commit, here):
+    """Which jobs of checks.yml have something to do here -> (what_changed.Choice, since when, in words). By the same list as on GitHub, and compared with a commit that was green here"""
+    plan, base = what_changed.plan(workflow(folder)), green_below(commit)
+    if not base:
+        return what_changed.choose(plan, None), "nothing: no commit below it was green here yet"
+    changed = git("diff", "--name-only", "--no-renames", base, *([] if here else [commit])).splitlines() + (git("ls-files", "--others", "--exclude-standard").splitlines() if here else [])
+    return what_changed.choose(plan, changed), f"{base[:7]}, the newest one that was green here"
 
 
 def left_out(folder):
@@ -171,23 +187,33 @@ def was_green(commit):
     return greens().is_file() and commit in greens().read_text("utf-8").split()
 
 
-def check(here=False, most=0, base="origin/main", say=print, commit="HEAD"):
+def green_below(commit):
+    """The newest commit that was green here, of this one and all below it, or "" """
+    known = {*greens().read_text("utf-8").split()} if greens().is_file() else ()
+    return next((one for one in git("rev-list", "-n", "3000", commit).split() if one in known), "") if known else ""
+
+
+def check(here=False, most=0, base="origin/main", say=print, commit="HEAD", all_of_it=False):
     """Whether everything is green here"""
     with turns.turn(turns.BIG, "workflow harness", say):
         share = turns.limits(turns.BIG).percent
         turns.cap(None, share)
-        return check_now(here, most or max(2, min(8, round((os.cpu_count() or 4) * (share or 50) / 100))), base, say, commit)
+        return check_now(here, most or max(2, min(8, round((os.cpu_count() or 4) * (share or 50) / 100))), base, say, commit, all_of_it)
 
 
-def check_now(here, most, base, say, commit):
+def check_now(here, most, base, say, commit, all_of_it):
     import find_game  # noqa: F401  it tells by the environment where the game is. The copy of a commit has no settings.txt that could
     began, commit = time.time(), git("rev-parse", f"{commit}^{{commit}}")
     if not here and (open_ones := git("status", "--porcelain", "--untracked-files=normal")):
         say(f"Not committed, so not looked at (check --here takes it along):\n{open_ones}\n")
 
     def go(folder):
-        missing = left_out(folder)
-        bad = run_all(checks(folder, base), most, say)
+        choice, since = choice_here(folder, commit, here)
+        every, missing = checks(folder, base), left_out(folder)
+        some = [one for one in every if all_of_it or not one.jobs or {*one.jobs} & {*choice.run}]
+        if len(some) < len(every):
+            say(f"Skipped, nothing of it changed: {', '.join(name for name in choice.skip)} ({len(every) - len(some)} of {len(every)} checks). Compared with {since}. check --all looks at them, too")
+        bad = run_all(some, most, say)
         for one, text in bad:
             say(told(one.name, text))
         for line in missing:
@@ -239,22 +265,27 @@ def repository():
 class Job(NamedTuple):
     workflow: str
     name: str
-    state: str    # green, waiting, RED
+    state: str    # green, waiting, skipped, RED
     said: str     # what a failed one said
     page: str
 
 
 def read(job, workflow, home):
     """A job as GitHub tells it. Only one that failed costs a second question"""
-    state = "waiting" if job["status"] != "completed" else "green" if job["conclusion"] in ("success", "skipped") else "RED"
+    state = "waiting" if job["status"] != "completed" else {"success": "green", "skipped": "skipped"}.get(job["conclusion"], "RED")
     said = "\n".join(one["message"] for one in ask(f"{home}/check-runs/{job['id']}/annotations") if one["annotation_level"] == "failure") if state == "RED" else ""
-    return Job(workflow, job["name"], state, said or job["conclusion"] or "", job["html_url"])
+    name = "all of its jobs" if "${{" in job["name"] else job["name"]  # one that was skipped before it knew for how many languages
+    return Job(workflow, name, state, said or job["conclusion"] or "", job["html_url"])
 
 
 def jobs_of(commit, branch):
-    """Every job that GitHub has for this commit on this branch"""
-    home = f"/repos/{repository()}"
-    return [read(job, run["name"], home) for run in ask(f"{home}/actions/runs?head_sha={commit}&branch={branch}&per_page=20")["workflow_runs"] for job in ask(f"{home}/actions/runs/{run['id']}/jobs?per_page=50")["jobs"]]
+    """Every job that GitHub has for this commit on this branch. A run goes on until it says itself that it is done, also if no job of it is waiting: GitHub names those that wait for the first one later"""
+    home, out = f"/repos/{repository()}", []
+    for run in ask(f"{home}/actions/runs?head_sha={commit}&branch={branch}&per_page=20")["workflow_runs"]:
+        jobs = [read(job, run["name"], home) for job in ask(f"{home}/actions/runs/{run['id']}/jobs?per_page=50")["jobs"]]
+        more = run.get("status", "completed") != "completed" and not any(job.state == "waiting" for job in jobs)
+        out += jobs + ([Job(run["name"], "what comes next", "waiting", "", run.get("html_url", ""))] if more else [])
+    return out
 
 
 def jobs_behind(link):
@@ -276,7 +307,7 @@ def verdict(jobs):
 
 def show(jobs, say=print):
     for job in jobs:
-        say(f"  {job.state:7} {job.workflow}: {job.name}")
+        say(f"  {job.state:7} {job.workflow}: {job.name}{', nothing of it changed' if job.state == 'skipped' else ''}")
     for job in jobs:
         if job.state == "RED":
             say(told(f"{job.workflow}: {job.name}  {job.page}", job.said))
@@ -355,13 +386,14 @@ def main():
     parser.add_argument("do", choices=("check", "look", "try", "ship", "push"))
     parser.add_argument("what", nargs="*", help="a commit for check; a branch, or a link to GitHub, for look")
     parser.add_argument("--here", action="store_true")
+    parser.add_argument("--all", action="store_true", dest="all_of_it", help="skip nothing")
     parser.add_argument("--at-once", type=int, default=0, help="how many checks run at the same time")
     args = parser.parse_args()
     try:
         if args.do == "look":
             return look(*args.what[:1] or ["main"]) == "RED"
         if args.do == "check":
-            return not check(args.here, args.at_once, commit=(args.what or ["HEAD"])[0])
+            return not check(args.here, args.at_once, commit=(args.what or ["HEAD"])[0], all_of_it=args.all_of_it)
         if args.do == "push":
             new = [commit for commit in dict.fromkeys(git("rev-parse", f"{one}^{{commit}}") for one in args.what) if not was_green(commit)]
             if new:
