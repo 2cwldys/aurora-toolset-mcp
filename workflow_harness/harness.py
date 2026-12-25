@@ -224,9 +224,9 @@ def check_now(here, most, base, say, commit, all_of_it):
     else:
         with as_committed(commit) as folder:
             good = go(folder)
-    if good and not here:
-        old = greens().read_text("utf-8").split() if greens().is_file() else []
-        greens().write_text("\n".join([*old[-200:], commit]) + "\n", "utf-8")
+    if not here:  # and one that is red now isn't green any more, whatever an earlier look said
+        old = [one for one in (greens().read_text("utf-8").split() if greens().is_file() else ()) if one != commit]
+        greens().write_text("\n".join([*old[-200:], *([commit] if good else [])]) + "\n", "utf-8")
     say(f"\n=> {'GREEN: nothing here speaks against a push' if good else 'RED: mend this first, GitHub would say the same'} ({time.time() - began:.0f} s)")
     return good
 

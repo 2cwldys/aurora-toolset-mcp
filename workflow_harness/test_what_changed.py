@@ -48,9 +48,9 @@ jobs:
 """
 
 
-def run(sha, number, *others, **more):
+def run(sha, number, jobs="success skipped", ended="success"):
     """A run as GitHub tells it, and its jobs"""
-    return {"head_sha": sha, "id": number, "html_url": f"https://github.com/x/y/actions/runs/{number}", **more}, [{"conclusion": one} for one in others or ("success", "skipped")]
+    return {"head_sha": sha, "id": number, "html_url": f"https://github.com/x/y/actions/runs/{number}", "conclusion": ended}, [{"conclusion": one if one != "running" else None} for one in jobs.split()]
 
 
 class Choosing(unittest.TestCase):
@@ -107,36 +107,49 @@ class SinceWhen(unittest.TestCase):
     def pushed(self, *runs, event="push", **more):
         self.asked.clear()
         self.answers = {"workflows/checks.yml/runs": {"workflow_runs": [one for one, _ in runs]}, **{f"runs/{one['id']}/jobs": {"jobs": jobs} for one, jobs in runs}}
-        with mock.patch.dict(os.environ, {"GITHUB_EVENT_NAME": event, **more}):
+        with mock.patch.dict(os.environ, {"GITHUB_EVENT_NAME": event, "GITHUB_RUN_ID": "99", "GITHUB_RUN_ATTEMPT": "1", **more}):  # GitHub itself says others when this test runs there
             return what_changed.on_github("checks.yml")
 
     def test_the_newest_green_commit_below_counts(self):
-        changed, since = self.pushed(run(OTHER, 3), run(OLD, 2), run(OLD, 1))
+        changed, since = self.pushed(run(OTHER, 3), run(OLD, 2), run("d" * 40, 1))
         self.assertEqual(changed, ["since b"])
         self.assertIn("runs/2", since)
         self.assertEqual(len(self.asked), 2)
 
     def test_the_same_commit_is_not_looked_at_twice(self):
-        changed, since = self.pushed(run(HEAD, 7))
-        self.assertEqual(changed, [])
-        self.assertIn("this very commit, which was green already: https://github.com/x/y/actions/runs/7", since)
+        for runs in ((run(HEAD, 7),), (run(HEAD, 8, ended=None), run(HEAD, 7))):  # with the run that asks this, which hasn't ended yet
+            changed, since = self.pushed(*runs, GITHUB_RUN_ID="8")
+            self.assertEqual(changed, [])
+            self.assertIn("this very commit, which was green already: https://github.com/x/y/actions/runs/7", since)
 
     def test_a_run_with_a_red_job_is_no_green_one(self):
         """Linux may fail without turning its run red"""
-        self.assertEqual(self.pushed(run(HEAD, 7, "success", "failure"), run(OLD, 2))[0], ["since b"])
-        self.assertIsNone(self.pushed(run(HEAD, 7, "success", None))[0])
+        self.assertEqual(self.pushed(run(HEAD, 7, "success failure"), run(OLD, 2))[0], ["since b"])
+        self.assertIsNone(self.pushed(run(HEAD, 7, "success running"))[0])
+
+    def test_a_skipped_job_always_stands_for_one_that_ran(self):
+        """What was red, was stopped or still runs counts for nothing, so all that it looked at is looked at again"""
+        for ended in ("failure", "cancelled", "timed_out", "startup_failure", "skipped", None):
+            self.assertEqual(self.pushed(run(HEAD, 7, ended=ended), run(OLD, 2))[0], ["since b"], ended)
+            self.assertIsNone(self.pushed(run(HEAD, 7, ended=ended), run(OLD, 2, ended=ended))[0], ended)
+            # on another branch the same commit was green meanwhile, maybe only because it was compared with this run before somebody started it once more
+            self.assertEqual(self.pushed(run(HEAD, 8), run(HEAD, 7, ended=ended), run(OLD, 2))[0], ["since b"], ended)
+        for jobs in ("", "skipped skipped"):  # nothing ran in it at all
+            self.assertEqual(self.pushed(run(HEAD, 7, jobs), run(OLD, 2))[0], ["since b"], jobs)
 
     def test_nothing_to_compare_with_means_everything(self):
         self.assertIsNone(self.pushed()[0])
         self.assertIsNone(self.pushed(run(OTHER, 3))[0])
-        for event in ("schedule", "workflow_dispatch"):
-            self.assertIsNone(self.pushed(run(HEAD, 7), event=event)[0])
+        for more in ({"event": "schedule"}, {"event": "workflow_dispatch"}, {"GITHUB_RUN_ATTEMPT": "2"}):  # or somebody starts it once more
+            self.assertIsNone(self.pushed(run(HEAD, 7), **more)[0])
             self.assertEqual(self.asked, [])
 
-    def test_a_pull_request_is_compared_with_where_it_goes(self):
-        self.assertEqual(self.pushed(event="pull_request", BASE=OTHER)[0], ["since c"])
-        self.assertEqual(self.asked, [])
-        self.assertIsNone(self.pushed(event="pull_request", BASE="--output=x")[0])
+    def test_a_pull_request_is_compared_with_what_was_green_where_it_goes(self):
+        """Its base may be red itself: then nobody has seen yet that the rest of it is fine"""
+        self.assertEqual(self.pushed(run(OLD, 2), event="pull_request")[0], ["since b"])
+        self.above.add(OTHER)
+        self.assertEqual(self.pushed(run(OTHER, 3, ended="failure"), run(OLD, 2), event="pull_request")[0], ["since b"])
+        self.assertIn("event=push&", self.asked[0])  # what a pull request says of itself counts for nothing, for anybody may send one
 
     def test_only_runs_of_one_branch(self):
         self.pushed(run(OLD, 2), ONLY_BRANCH="try/a&b")
@@ -188,6 +201,9 @@ class Workflows(unittest.TestCase):
             self.assertIn("what_changed.py github", jobs.pop("changed"))
             for job, body in jobs.items():
                 self.assertRegex(body, r"^    # covers", f"{name}: {job}")
+                conditions = re.findall(r"^( +)(?:- )?if: (.+)", body, re.M)  # a job or a step that is skipped for any other reason would count as looked at
+                self.assertEqual([one for one in conditions if len(one[0]) > 4 and one[1] != "always()"], [], f"{name}: {job}")
+                self.assertEqual(sum(len(one[0]) == 4 for one in conditions), "# covers: everything" not in body, f"{name}: {job}")
                 if "# covers: everything" not in body:
                     self.assertIn("    needs: changed\n", body, f"{name}: {job}")
                     self.assertRegex(body, rf"\n    if: (contains\(fromJSON\(needs\.changed\.outputs\.jobs\), '{job}'\)|needs\.changed\.outputs\.jobs != '\[\]')\n", f"{name}: {job}")

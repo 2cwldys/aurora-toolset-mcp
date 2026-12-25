@@ -108,6 +108,11 @@ class Here(unittest.TestCase):
                 green.write_text(known, "utf-8")
                 self.assertTrue(harness.check_now(here, 1, "main", said.append, "HEAD", all_of_it))
                 self.assertEqual(ran, [names], (known, changed, here, all_of_it))
+            for bad, after in (([], ["older", "new"]), ([(every[0], "FAIL: test_brass")], ["older"])):  # one that is red now isn't green any more, whatever an earlier look said
+                green.write_text("new\nolder\n", "utf-8")
+                with mock.patch.object(harness, "run_all", return_value=bad):
+                    self.assertEqual(harness.check_now(False, 1, "main", said.append, "HEAD", True), not bad)
+                self.assertEqual(green.read_text("utf-8").split(), after)
         self.assertIn("Skipped, nothing of it changed: windows (1 of 4 checks). Compared with older, the newest one that was green here. check --all looks at them, too", said)
 
     def test_what_could_not_be_looked_at_is_told(self):

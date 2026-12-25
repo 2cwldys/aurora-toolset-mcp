@@ -28,9 +28,8 @@ jobs:
       - name: Which jobs have something to do
         id: look
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
           GITHUB_TOKEN: ${{ github.token }}
-          ONLY_BRANCH: ${{ github.ref_name }}
+          ONLY_BRANCH: ${{ github.base_ref || github.ref_name }}
         run: python3 workflow_harness/what_changed.py github
   analyze:
     # covers python: *.py

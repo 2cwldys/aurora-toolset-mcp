@@ -11,8 +11,8 @@ What stands in a workflow:
         # covers python: *.py                                 for one of several that a job does side by side (its matrix)
         # covers: everything                                  this one is never skipped
 
-A pull request is compared with the branch it goes to. A push is compared with the newest commit below it, or with itself, for which every job was green on GitHub. So the same commit isn't looked at
-twice, and what was red or was stopped halfway is looked at again, whatever came after it. When in doubt, everything runs. Needs only Python and git."""
+It compares with the newest commit that was green on GitHub as a whole: this very one, or one below it, which for a pull request is mostly the tip of the branch it goes to. So the same commit isn't looked
+at twice. What was red, was stopped halfway or still runs counts for nothing: what it looked at is looked at again, whatever came after it. When in doubt, everything runs. Needs only Python and git."""
 import argparse
 import fnmatch
 import json
@@ -136,30 +136,36 @@ def ask(path):
         return json.load(answer)
 
 
+def green(run):
+    """Whether a run has ended and all of its jobs were green, also those that may fail without turning it red. One that was skipped in it was green for a commit further below, and nothing that it
+    looks at has changed since. So a skipped job always stands for one that ran"""
+    ended = {job["conclusion"] for job in ask(f"runs/{run['id']}/jobs?per_page=100")["jobs"]} if run["conclusion"] == "success" else set()
+    return "success" in ended and ended <= {*FINE}
+
+
 def green_one(workflow, branch=""):
-    """The newest run of this workflow in which every job was green or had nothing to do, for this commit or one below it -> (commit, its page), or None. branch: only of that one.
-    A job that may fail without turning its run red is looked at, too"""
-    only = f"&branch={urllib.parse.quote(branch, safe='')}" if branch else ""
-    for run in ask(f"workflows/{workflow}/runs?event=push&status=success&per_page=50{only}")["workflow_runs"]:
-        if re.fullmatch(r"[0-9a-f]{40}", run["head_sha"]) and below(run["head_sha"]) and all(job["conclusion"] in FINE for job in ask(f"runs/{run['id']}/jobs?per_page=100")["jobs"]):
-            return run["head_sha"], run["html_url"]
+    """The newest commit, this one or one below it, that was pushed, and all of whose runs of this workflow were green -> (commit, the page of one), or None. branch: only what ran there"""
+    only, runs = f"&branch={urllib.parse.quote(branch, safe='')}" if branch else "", {}
+    for run in ask(f"workflows/{workflow}/runs?event=push&per_page=100{only}")["workflow_runs"]:
+        if str(run["id"]) != os.environ.get("GITHUB_RUN_ID"):  # that is this one
+            runs.setdefault(run["head_sha"], []).append(run)
+    for commit, those in runs.items():
+        if re.fullmatch(r"[0-9a-f]{40}", commit) and below(commit) and all(map(green, those)):
+            return commit, those[0]["html_url"]
     return None
 
 
 def on_github(workflow):
     """-> (the files that changed or None, since when, in words)"""
-    event, base = os.environ.get("GITHUB_EVENT_NAME", ""), os.environ.get("BASE", "")
-    if event == "pull_request" and re.fullmatch(r"[0-9a-f]{40}", base):
-        return changes(base), f"the branch it goes to ({base[:7]})"
-    if event == "push":
-        # CodeQL shows on its page what it found on this very branch, so only a run there counts for it
-        found = green_one(workflow, os.environ.get("ONLY_BRANCH", ""))
-        if found and found[0] == git("rev-parse", "HEAD").strip():
-            return [], f"this very commit, which was green already: {found[1]}"
-        if found:
-            return changes(found[0]), f"{found[0][:7]}, the newest one below it that was green: {found[1]}"
+    if os.environ.get("GITHUB_EVENT_NAME") not in ("push", "pull_request") or os.environ.get("GITHUB_RUN_ATTEMPT", "1") != "1":
+        return None, "nothing: somebody or the calendar started it, and wants everything"
+    # CodeQL shows on its page what it found on this very branch, so only a run there counts for it
+    found = green_one(workflow, os.environ.get("ONLY_BRANCH", ""))
+    if not found:
         return None, "nothing: no commit below it was green yet"
-    return None, "nothing: somebody or the calendar started it, and wants everything"
+    if found[0] == git("rev-parse", "HEAD").strip():
+        return [], f"this very commit, which was green already: {found[1]}"
+    return changes(found[0]), f"{found[0][:7]}, the newest one below it that was green: {found[1]}"
 
 
 # ---- telling it --------------------------------------------------------------

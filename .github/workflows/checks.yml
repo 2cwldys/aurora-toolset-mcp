@@ -32,7 +32,6 @@ jobs:
       - name: Which jobs have something to do
         id: look
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 workflow_harness/what_changed.py github
   windows:
