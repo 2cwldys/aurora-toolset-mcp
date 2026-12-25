@@ -51,7 +51,7 @@ def named(text):
 
 def hears(wish, so_far=()):
     out = []
-    taken = [(one.start, one.end) for one in so_far if one.kind in ("person", "looks", "mood", "doing")]  # what somebody wears or holds
+    taken = [(one.start, one.end) for one in so_far if one.kind in ("person", "looks", "mood", "doing", "talk")]  # what somebody wears or holds
     free = lambda start, end: all(end <= a or start >= b for a, b in taken)
     for hit in AREA.finditer(wish):
         if free(*hit.span()):
@@ -194,7 +194,7 @@ def thing_checked(demand, plan, files, areas):
         return (THERE, "") if good else (WRONG, "it stands somewhere else")
     wanted = demands.LEAVE_OUT.sub("", re.sub(r"^(?:no|without(?: any)?)\s+", "", demand.words, flags=re.I))
     its = items_like(wanted)
-    have = sum(its(item) for _, item in items) if its else 0
+    have = sum("FirstName" not in entry for _, entry in demands.meant(wanted, files, areas)) if its else 0  # a well can be a part of the ground, which others know
     if demand.many == 0:
         return (WRONG, f"{have} still there") if have else (THERE, "")
     if have >= demand.many:
@@ -209,7 +209,7 @@ def its_name(ready, words):
 
 
 def checks(demand, files, areas):
-    if demand.kind not in ("area", "room", "thing"):
+    if demand.kind not in ("area", "room", "thing") or demand.kind == "area" and not AREA.search(demand.words) or demand.kind == "room" and not rooms.KINDS.search(demand.words.lower()):
         return None
     areas = [area for area in areas if f"{area}.are" in files and f"{area}.git" in files]
     if not areas:
