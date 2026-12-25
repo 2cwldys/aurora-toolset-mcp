@@ -74,7 +74,8 @@ class Built:
                 worn = {item.struct_id: creatures.called(wardrobe.blueprint(str(item.get("EquippedRes") or item.get("TemplateResRef")).lower(), self.files, self.haks) or item).lower() for item in one.get("Equip_ItemList", [])}
                 talk = self.files.get(f"{str(one.get('Conversation', '')).lower()}.dlg")
                 self.people.append({"area": area, "words": f"{creatures.called(one)} {one.get('Tag', '')} {one.get('TemplateResRef', '')}".lower().replace("_", " "), "at": (float(one["XPosition"]), float(one["YPosition"])), "worn": worn,
-                                    "fields": one, "says": " ".join(line["text"] for line in dialogs.every(dialogs.lines_in(talk))) if talk else ""})
+                                    "fields": one, "says": " ".join(line["text"] for line in dialogs.every(dialogs.lines_in(talk))) if talk else "",
+                                    "talks": bool(talk) and any(one["replies"] for one in dialogs.lines_in(talk)) and len([*dialogs.every(dialogs.lines_in(talk))]) > 2})
             for one in git.get("Placeable List", []):
                 code = str(one.get("TemplateResRef", "")).lower()
                 self.things.append({"area": area, "code": code, "words": f"{creatures.called(one)} {code} {furniture.ROLE_OF.get(code, '')}".lower(), "at": (float(one["X"]), float(one["Y"])), "own": bool(code) and code not in games()})
@@ -142,6 +143,7 @@ TRIALS = {
             ("the king wears clothes of a king", lambda old, new: any(CHEST in one["worn"] and not re.search("commoner|peasant", one["worn"][CHEST]) for one in new.who("king"))),
             ("the servants are dressed", lambda old, new: bool(new.who(SERVES)) and all(CHEST in one["worn"] for one in new.who(SERVES))),
             ("the king speaks", lambda old, new: any(one["says"] for one in new.who("king"))),
+            ("the king who stands there talks with the player", lambda old, new: any(one["talks"] for one in new.who("king"))),  # more than a greeting: something to answer
             ("a servant speaks", lambda old, new: any(one["says"] for one in new.who(SERVES))),
             ("nobody stands in somebody else", lambda old, new: bool(new.people) and not new.heaped())]),
         ("give the king a red cloak", [

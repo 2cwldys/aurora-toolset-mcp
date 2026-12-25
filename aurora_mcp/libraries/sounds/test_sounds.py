@@ -412,6 +412,15 @@ class Sounds(unittest.TestCase):
         self.assertEqual([int(fields[key]) for key in ("Times", "Volume", "MaxDistance", "Interval", "Positional")], [2, 75, 8, 25000, 1])
         self.assertTrue(said.startswith("Changed 'Crows', sound crows"))
 
+    def test_of_several_sounds_the_one_that_is_there(self):
+        """Small models put a whole evening into one call"""
+        with mock.patch.object(soundbook, "chosen", lambda words, loop=None: (["creak"], False, []) if words.startswith("creaking") and "wind" not in words else ([], None, [])):
+            fields, _, line, _ = self.made("creaking floorboards and wind howling through cracks in the walls")
+            self.assertTrue(fields["Sounds"])
+            self.assertRegex(line, "NOT USED: .*wind howling")
+            with self.assertRaisesRegex(ValueError, "What shall be heard"):
+                self.made("a zither and a harp")
+
     def test_a_sound_is_right_at_its_thing(self):
         work, chest = jobs.Jobs.__new__(jobs.Jobs), (20.0, 30.0, 0, (-0.5, -0.5, 0.5, 0.5))
         work.notes, work.ground = [], lambda area: types.SimpleNamespace(width=4, height=5, things=[], people=[])

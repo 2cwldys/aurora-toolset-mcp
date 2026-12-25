@@ -372,6 +372,12 @@ class Insides(unittest.TestCase):
         self.assertEqual(sorted((link["from_area"], link["to_area"]) for link in links), [("deepcave", "oldcave"), ("oldcave", "deepcave"), ("oldcave", "village"), ("village", "oldcave")])
         self.assertFalse(wrong)
 
+    def test_behind_a_door_is_no_meadow(self):
+        plan = self.village()
+        new, told = plan.begin("Home", inside_of="village > House at 5, 2", tileset="tmead", rooms="a living room with a spiral staircase")
+        self.assertTrue(plan.tileset(new).interior, told)
+        self.assertIn("tmead is a tileset for outside", "\n".join([*told, *plan.notes]))
+
     def test_which_door_is_meant(self):
         plan = self.village()
         with self.assertRaisesRegex(ValueError, "village has several: House at 5, 2; House at 5, 5. Say which"):

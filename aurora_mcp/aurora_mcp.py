@@ -228,9 +228,13 @@ def tool(fn, sheet=None):
                     given = flags.read({**usual, **{name: copying.deepcopy(value) for name, value in given.items()}}, DATA / "stage", fn.__name__ == "make_person", height_of)
                 except ValueError as err:
                     raise ToolError(str(err)) from None
+            dialogs = {}
             do = lambda: fn(**{k: area_file(v) if k in ("area", "to_area") else copying.deepcopy(v) for k, v in given.items()})
             if isinstance(session, Driver):
                 session.call = session.call[0] + 1, fn.__name__
+                if left_open:
+                    tidied({**dialogs_open()}, fn.__name__)
+                dialogs = dialogs_open() if fn.__name__ in JOBS else {}
             try:
                 allowed_now(given, fn.__name__ in WRITES, permission, ONLINE.get(fn.__name__, ("", None))[0])
                 try:
@@ -244,6 +248,8 @@ def tool(fn, sheet=None):
                     note = f"\n(On the way {brief_of(err)}{anew[0]} This was then done again, from the beginning.)"
                     answer = [*answer, note] if isinstance(answer, list) else f"{answer}{note}"
             except Exception as err:
+                if isinstance(session, Driver) and not session.halted and fn.__name__ in JOBS:
+                    tidied(dialogs, fn.__name__)
                 follow_along(given)
                 text = str(err) if isinstance(err, (ToolError, allowed.NotAllowed)) else f"{type(err).__name__}: {err}"
                 raise ToolError(text + heard()) from err
@@ -274,12 +280,39 @@ def tool(fn, sheet=None):
 
 
 WHOLE = {"place", "shape_terrain", "set_properties", "edit_blueprint", "new_area", "link_areas", "write_conversation", "write_script", "change_script", "make_script", "compile_script"}  # they need no window that somebody opened before
+JOBS = WHOLE | {"make_person", "make_thing", "furnish", "make_sound", "build_into", "area_map", "save_module"}
 
 
 def brief_of(err):
     """The first line of what went wrong"""
     text = str(err).split("\n")[0]
     return text[:1].lower() + text[1:400] if text[:4] != "THE " else text[:400]
+
+
+def dialogs_open():
+    """{handle: when} of the toolset's own dialogs, without its main window and its questions"""
+    see = getattr(session and session.desktop, "windows", None)
+    return {one["hwnd"]: time.time() for one in see() if one["class"].startswith("Tdlg")} if see else {}
+
+
+def tidied(before, name):
+    """A whole job that failed leaves no window open behind which nothing else can be done: small models never find out of it. before: the dialogs that were open when it began. Those are the
+    user's or belong to a tool that works in windows, and stay. If the toolset is still busy, this is done when the next whole job begins"""
+    if name not in JOBS:
+        left_open.clear()  # somebody works in it now
+        return
+    left_open.update({hwnd: when for hwnd, when in dialogs_open().items() if hwnd not in before})
+    with contextlib.suppress(RuntimeError, ValueError, KeyError):
+        for _ in range(5):
+            there = dialogs_open()
+            for hwnd in [one for one, when in left_open.items() if one not in there or time.time() - when > 300]:
+                del left_open[hwnd]
+            if not left_open or session.desktop.form()["hwnd"] not in left_open or session.question():
+                break
+            session.act("button", {"text": "Cancel"})
+
+
+left_open = {}  # {the handle of a dialog that a failed job left: when}
 
 
 def started_anew(name="", begun=0.0):

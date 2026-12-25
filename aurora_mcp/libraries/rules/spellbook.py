@@ -1138,7 +1138,7 @@ def known_by(lines, haks=()):
 def taught(fields, spells, haks=(), uses=2):
     """Writes spells into the fields of a creature: among those it has memorized or knows, else as something it can do some times a day -> [what to say]"""
     rules, said, new = Rules(haks), [], {}
-    rows = rules.rows("spells")
+    rows = rules.rows("spells") if spells else ()  # without the game there are neither
     for number, name in spells:
         for k, one in enumerate(fields.get("ClassList", [])):
             n, level = int(one["Class"]), int(one["ClassLevel"])

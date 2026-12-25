@@ -11,6 +11,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 import unittest
 import wave
 import zipfile
@@ -59,6 +60,7 @@ import naming
 import paintbox
 import palette
 import people
+import plans
 import recipes
 import rulebook
 import seen
@@ -1157,6 +1159,7 @@ class Tests(WithToolset):
 
     def test_a_model_becomes_an_item(self):
         """A stick of 1 m with a crossbar: as a sword, and as a helmet with a picture or with the player's colors"""
+        self.enterContext(self.color_charts())
         patch = mock.patch.object(modelbox, "openings", lambda parts: [])  # that has a test of its own
         patch.start()
         self.addCleanup(patch.stop)
@@ -1214,6 +1217,8 @@ class Tests(WithToolset):
                 modelbox.item("x1", "x", path, "helmet", "sticks", colors={"metal1": 900}, table=table)
 
     def test_open_helmets_are_refused(self):
+        self.enterContext(self.color_charts())
+        self.enterContext(mock.patch.object(modelbox, "palette_row", lambda number, color: [(v, v, v) for v in range(256)]))
         path, skin = HOME / "hood.glb", glb.Material("plain", (1, 1, 1, 1), None, False)
         ball = lambda r, keep=lambda x, y, z: True: (lambda spots, faces: glb.Part(skin, spots, modelbox.normals_of(spots, faces), [(0, 0)] * len(spots), faces, "hood"))(
             spots := [(r * math.cos(a) * math.cos(b), r * math.sin(a) * math.cos(b), 0.06 + r * math.sin(b)) for b in (math.radians(15 * t) for t in range(-6, 7))
@@ -1631,6 +1636,43 @@ class Tests(WithToolset):
             self.assertEqual(work.find_object("a", "Barrel at 2.1, 0")[1], 1)
             self.assertEqual(work.find_object("a", "T - hree")[0][-1], "Keg")  # a window of the toolset makes "Three" of such a tag
 
+    def test_a_job_that_failed_leaves_no_window_behind(self):
+        """Behind the open Creature Properties nothing else could be done, and a small model tried for fifteen minutes"""
+        server, there, pressed = aurora_mcp, [{"hwnd": 1, "class": "TfrmFrame"}, {"hwnd": 2, "class": "TdlgOptions"}], []
+        busy = [False]
+
+        def form():
+            if busy[0]:
+                raise RuntimeError("No toolset window takes input. It is busy")
+            return there[-1]
+        drv = types.SimpleNamespace(desktop=types.SimpleNamespace(windows=lambda: list(there), form=form), question=lambda: None, act=lambda name, data: pressed.append((data["text"], there.pop()["hwnd"])))
+        with mock.patch.object(server, "session", drv), mock.patch.dict(server.left_open, clear=True):
+            before = server.dialogs_open()
+            there.append({"hwnd": 3, "class": "TdlgCreatureEdit"})
+            busy[0] = True
+            server.tidied(before, "edit_blueprint")
+            self.assertEqual((pressed, [*server.left_open]), ([], [3]))
+            busy[0] = False
+            server.tidied(server.dialogs_open(), "place")  # the next one begins
+            self.assertEqual(pressed, [("Cancel", 3)])  # and the window of the user stays
+            there.append({"hwnd": 4, "class": "TdlgCreatureEdit"})
+            server.tidied(server.dialogs_open(), "place")
+            server.left_open[4] = 1e12
+            server.tidied({}, "press_button")  # somebody works in it
+            self.assertEqual((pressed, server.left_open), ([("Cancel", 3)], {}))
+
+    def test_red_eyes_are_no_beholder(self):
+        read = people.Reader([], [{"path": ["Monsters", "Aberrations", name], "resref": "x"} for name in ("Gorm, the All-Seeing Eye", "Troll Chieftain")], {})
+        for text, found in ((" a gaunt old man with glowing red eyes ", None), (" an eye ", None), (" a huge troll chieftain ", "Troll Chieftain")):
+            read.text = text
+            self.assertEqual((read.monster() or (0, {"path": [None]}))[1]["path"][-1], found, text)
+
+    def test_a_tall_book_is_no_thick_one(self):
+        book, table = recipes.SHAPES["book"], recipes.SHAPES["table"]
+        self.assertAlmostEqual(max(maker.sized(book, {2: 0.25})), 0.25)
+        self.assertAlmostEqual(maker.sized(table, {2: 0.9})[2], 0.9)
+        self.assertEqual([name for *_, name in maker.shapes_in("a dusty old journal")], ["book"])
+
     def test_placed_objects_are_turned_and_sized(self):
         work, did, boxes = jobs.Jobs(self.drv, None, None), [], {}
         work.do, work.opened, work.waiting = lambda name, **data: did.append((name, *data.values())) or name == "field" and boxes.update({data["id"]: data["value"]}), lambda: None, lambda: None
@@ -1971,6 +2013,28 @@ class Tests(WithToolset):
         desk.panic, desk.fast, answers = PanicKey(), True, iter(["", None, "here"])
         self.assertEqual(desk.until(lambda: next(answers)), "here")
         self.assertEqual(desk.until(lambda: 0, 0.02), 0)
+
+    def test_a_toolset_that_is_loading_is_waited_for(self):
+        """The window of a king took 14 seconds to open. After 10 the program gave up, and the window then stood in the way of everything that followed"""
+        from unittest import mock
+        import toolset_window
+        clock, busy = [0.0], [14]
+        desk = toolset_window.ToolsetWindow.__new__(toolset_window.ToolsetWindow)
+        desk.fast, desk.panic = False, mock.Mock(sleep=lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+        desk.listens = lambda: clock[0] >= busy[0]
+
+        def waited(ready, seconds, loading):
+            clock[0], busy[0] = 0.0, loading
+            return desk.until(ready, seconds), clock[0]
+        with mock.patch.object(toolset_window, "time", mock.Mock(time=lambda: clock[0])):
+            self.assertEqual(waited(lambda: clock[0] > 14.5 and "open", 10, 14)[0], "open")
+            for loading, seconds, least, most in ((0, 10, 10, 10.5),  # it hears everything, so nothing is coming any more
+                                                  (14, 10, 16, 18),  # it is back, and shows nothing in 3 seconds
+                                                  (999, 10, 69, 71),  # it never comes back
+                                                  (999, 1, 1, 1.5)):  # a short look stays a short look
+                got, took = waited(lambda: None, seconds, loading)
+                self.assertIsNone(got)
+                self.assertTrue(least <= took <= most, (loading, seconds, took))
 
     def test_a_window_that_has_just_closed_is_not_another_programs(self):
         from unittest import mock
@@ -2692,8 +2756,8 @@ class Tests(WithToolset):
         rows = [("Weapons > Axes > Battleaxe", "nw_waxbt001"), ("Weapons > Bladed > Greatsword", "nw_wswgs001"), ("Weapons > Bladed > Dagger", "nw_wswdg001"), ("Weapons > Double > Quarterstaff", "nw_wdbqs001"), ("Weapons > Ranged > Longbow", "nw_wbwln001"),
                 ("Weapons > Ammunition > Arrow", "nw_wamar001"), ("Armor > Shields > Large Shield", "nw_ashlw001"), ("Armor > Helmets > Pot Helmet", "nw_arhe001"), ("Armor > Heavy > Full Plate", "nw_aarcl007"), ("Armor > Medium > Chainmail", "nw_aarcl004"),
                 ("Armor > Light > Leather Armor", "nw_aarcl001"), ("Armor > Clothing > Conjurer's Robe", "nw_cloth012"), ("Armor > Clothing > Commoner's Outfit", "nw_cloth022"), ("Armor > Clothing > Commoner's Tunic", "nw_cloth001"),
-                ("Armor > Clothing > Wizard's Robe", "nw_cloth005"), ("Miscellaneous > Gems > Ruby", "nw_it_gem006")]
-        numbers = {"wax": 0, "wsg": 1, "aar": 2, "clo": 2, "ash": 3, "arh": 4, "wbw": 7, "wam": 9, "it_": 11, "wdb": 12}
+                ("Armor > Clothing > Wizard's Robe", "nw_cloth005"), ("Armor > Helmets > Golden Circlet", "nw_armhe010"), ("Miscellaneous > Gems > Ruby", "nw_it_gem006")]
+        numbers = {"wax": 0, "wsg": 1, "aar": 2, "clo": 2, "ash": 3, "arh": 4, "arm": 4, "wbw": 7, "wam": 9, "it_": 11, "wdb": 12}
         base_of = lambda resref: 8 if "wswdg" in resref else 1 if "wswgs" in resref else numbers[resref.removeprefix("nw_")[:3]]
         self.goods = {resref: as_gff(struct(BaseItem=gff.Int(base_of(resref)), **({"ArmorPart_Torso": gff.Byte({"nw_aarcl007": 2, "nw_aarcl004": 1, "nw_aarcl001": 1}.get(resref, 0))} if base_of(resref) == 2 else {}), PropertiesList=gff.List([]),
                                             LocalizedName=creatures.text(path.split(" > ")[-1]), TemplateResRef=gff.ResRef(resref), Tag=gff.CExoString(resref), ModelPart1=gff.Byte(11)), b"UTI ") for path, resref in rows}
@@ -2758,13 +2822,20 @@ class Tests(WithToolset):
     def test_who_has_no_trade_is_called_what_was_said(self):
         who = self.society()
         for sentence, title, many in (("a bride in a white dress", "Bride", 1), ("a groom", "Groom", 1), ("six wedding guests", "Wedding Guest", 6), ("a ghost", "Ghost", 1), ("the spirit of a drowned sailor", "Ghost Sailor", 1), ("a ghostly woman", "Ghost Woman", 1),
-                                      ("three ghosts of pupils", "Ghost Pupil", 3), ("a lighthouse keeper", "Lighthouse Keeper", 1), ("a mermaid", "Mermaid", 1), ("a lazy usher", "Lazy Usher", 1), ("a stranger", "Stranger", 1), ("the ghost of the miller: a pale man", "Ghost of the Miller", 1)):
+                                      ("three ghosts of pupils", "Ghost Pupil", 3), ("a lighthouse keeper", "Lighthouse Keeper", 1), ("a mermaid", "Mermaid", 1), ("a lazy usher", "Lazy Usher", 1), ("a wise old dockmaster in dark robes", "Old Wise Dockmaster", 1), ("a wise old advisor in dark robes", "Advisor", 1), ("a wise old man", "Old Wise Man", 1), ("a stranger", "Stranger", 1), ("the ghost of the miller: a pale man", "Ghost of the Miller", 1)):
             one = who(sentence)
             self.assertEqual((one.title, one.many), (title, many), sentence)
         self.assertEqual((who("a bride").values["Gender"], who("a groom").values["Gender"], who("a ghost").values["Skin"]), ("Female", "Male", "pale blue"))
         self.assertIn("'mermaid' is only its name", who("a mermaid").told[-1])  # so nobody believes that she has a tail
         for words in ("a bride", "a ghost", "wedding guests", "a lighthouse keeper"):
             self.assertTrue(people.is_somebody(words, self.rows, self.beings, {}), words)
+
+    def test_a_king_gets_his_crown(self):
+        who = self.society()
+        for sentence in ("a tall king with a golden crown", "a king with a crown on his head", "a king who wears a crown"):
+            king = who(sentence)
+            self.assertIn("golden circlet", king.wears, sentence)
+            self.assertNotIn("crown", " ".join(king.unused), sentence)
 
     def test_a_name_after_a_title(self):
         who = self.society()
@@ -2973,6 +3044,35 @@ endnode
         self.assertEqual(work.next_to("a", whereto.THERE, 6.5, 5), (8, 5))  # beside the guard, who is there
         self.assertEqual(work.next_to("a", whereto.THERE, 30, 10), (28.5, 10))  # nobody is: beside that spot
 
+    def test_a_priest_may_have_the_spells_he_was_given(self):
+        """The toolset asks about them at each OK, also if no level was added now: a whole wedding stood still at that question"""
+        too_high = ("Warning", "This creature has spells assigned to it that are too high for its current Cleric level. Do you wish to proceed?", ["Yes", "No"])
+        for window, asks, ends in (("TdlgCreatureEdit", [too_high, too_high], ["OK", "Yes", "Yes"]), ("TdlgCreatureEdit", [("", "Delete all?", ["Yes", "No"])], None), ("TdlgPlaceableEdit", [too_high], None)):
+            work, did, waits = jobs.Jobs(self.drv, None, None), [], []
+
+            def do(name, **data):
+                did.append(data["text"])
+                waits[:] = asks if data["text"] == "OK" else waits[1:]
+            work.do = do
+            work.desk = types.SimpleNamespace(form=lambda: {"class": window}, until=lambda *a: True, tabs=lambda: [], fields=lambda *a: [])
+            with mock.patch.object(self.drv, "question", lambda: waits[0] if waits else None):
+                if ends:
+                    work.fill({})
+                    self.assertEqual(did, ends)
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "Not finished"):
+                        work.fill({})
+
+    def test_no_doorway_is_left(self):
+        work = jobs.Jobs(self.drv, None, None)
+        files = {"a.are": b"", "a.git": as_gff(struct(**{"Door List": gff.List([gff.Struct(8, Tag=gff.CExoString("GATE"))])}), b"GIT ")}
+        with mock.patch.object(self.drv.check, "files", lambda: files), mock.patch.object(self.drv.check, "fields", lambda name, key: module_check.load_gff(files[name])[0].get(key, [])):
+            with self.assertRaisesRegex(ValueError, r"no door or trigger with the tag DOOR_1 .*There are: GATE\. Nothing was linked\. new_area\(inside_of=...\)"):
+                work.passage("a", "DOOR_1")
+            for slots, why in (([dict(x=5, y=5, door="GATE")], "Each of the 1 doorways has its door already"), ([], "has no doorway"), ([dict(x=5, y=5, door="")], r"Free ones: \[\(5, 5\)\]")):
+                with mock.patch.multiple(jobs, door_slots=lambda *a: slots, doors_near=lambda *a: slots), mock.patch.object(work, "tileset", lambda area: None), self.assertRaisesRegex(ValueError, why):
+                    work.free_slot("a", 90, 90)
+
     def test_placed_copies_follow_their_blueprint(self):
         work, did = jobs.Jobs(self.drv, None, None), []
         one = lambda **own: gff.Struct(4, **{**dict(TemplateResRef=gff.ResRef("guard"), Tag=gff.CExoString("GUARD"), Color_Hair=gff.Byte(1), Equip_ItemList=gff.List([gff.Struct(2, EquippedRes=gff.ResRef("plate"))]), XPosition=gff.Float(1)), **own})
@@ -2986,8 +3086,15 @@ endnode
                 self.assertEqual(work.renew({"guard": old}), ["2 placed copies of guard changed, too"])
             self.assertEqual(did, [("Update Instances", "guard"), "Yes", "No", "OK", "saved"])
             did.clear()
-            with mock.patch.object(self.drv.check, "files", lambda: area(one(), one(Tag=gff.CExoString("BOB")))):
-                self.assertRegex(work.renew({"guard": old})[0], r"2 placed copies of guard \(tag BOB, GUARD\) stay as they are")
+            files = {**area(one(), one(Tag=gff.CExoString("GUARD_2"), ScriptHeartbeat=gff.ResRef("au_life"), Color_Hair=gff.Byte(7), XPosition=gff.Float(9))), "guard.utc": as_gff(struct(TemplateResRef=gff.ResRef("guard"), Tag=gff.CExoString("GUARD"),
+                     Color_Hair=gff.Byte(5), ScriptHeartbeat=gff.ResRef("nw_c2_default1"), Conversation=gff.ResRef("new_talk")), b"UTC ")}
+            came = []
+            work.plan, work.brought = lambda: plans.Plan(files, (), None), came.append
+            with mock.patch.object(self.drv.check, "files", lambda: files):  # who sits or serves keeps that, and gets the rest: the new words, too
+                self.assertEqual(work.renew({"guard": {**old, "ScriptHeartbeat": "nw_c2_default1"}}), ["2 placed copies of guard changed, too", "But GUARD_2 of its own keeps Color_Hair: set_properties changes that"])
+            there = module_check.load_gff(came[0].drv.check.kept["a.git"])[0]["Creature List"]
+            self.assertEqual([(str(one["Tag"]), int(one["Color_Hair"]), str(one["Conversation"]), str(one.get("ScriptHeartbeat")), float(one["XPosition"])) for one in there],
+                             [("GUARD", 5, "new_talk", "None", 1.0), ("GUARD_2", 7, "new_talk", "au_life", 9.0)])
             with mock.patch.object(self.drv.check, "files", lambda: area()):
                 self.assertEqual(work.renew({"guard": old}), [])
         self.assertEqual(did, [])

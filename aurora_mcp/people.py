@@ -86,7 +86,7 @@ JOBS = [
     Job(r"bards?|minstrels?|musicians?|singers?|troubadours?|storytellers?|poets?", "Bard", "bard's tunic", ("rapier",), "", "bard"),
     Job(r"performers?|entertainers?|dancers?|acrobats?", "Bard", "performer's outfit", (), "", "bard"), Job(r"jesters?|fools?|clowns?", "Bard", "jester's outfit", (), "", "jester bard"),
     Job(r"nobles?(?:m[ae]n|wom[ae]n)?|lords?|lad(?:y|ies)|barons?|baroness(?:es)?|dukes?|duchess(?:es)?|counts?|countess(?:es)?|kings?|queens?|princes?|princess(?:es)?|emperors?|empress(?:es)?|aristocrats?|mayors?|governors?|diplomats?|"
-        r"ambassadors?|dames?", "Commoner", "noble outfit", (), "", "noble"),
+        r"ambassadors?|dames?|(?:court |royal )?advis[eo]rs?|counsell?ors?|chancellors?|viziers?|chamberlains?|(?:court |royal |high )?stewards?|ministers?", "Commoner", "noble outfit", (), "", "noble"),
     Job(r"merchants?|traders?|shopkeepers?|shop owners?|vendors?|jewell?ers?|peddlers?|tailors?|bankers?", "Commoner", "green noble's tunic", (), "Merchant", "merchant"),
     Job(r"inn-?keepers?|bartenders?|barkeep(?:er)?s?|tavern ?keepers?|cooks?|bakers?|butchers?|brewers?", "Commoner", "commoner's outfit", (), "", "innkeeper"),
     Job(r"barmaids?|waitress(?:es)?|maids?|maidens?|housewi(?:fe|ves)|seamstress(?:es)?|nurses?|midwi(?:fe|ves)", "Commoner", "blue dress", (), "", "innkeeper commoner"),
@@ -311,6 +311,7 @@ class Reader:
         text = re.sub(r"^(?:(?:an?|the|some|his|her|its|their|full|suit of|set of|also|only|just)\s+)+", "", text)
         if re.match(r"(?:no|without)\b", text):
             return None
+        text = re.sub(r"\b(?:gold(?:en)? )?(?:crown|diadem|tiara|coronet)$", "golden circlet", text)  # the only crown for a king that the game has
         for words in dict.fromkeys((text, text.partition(" of ")[0])):
             tail, split = text[len(words):].removeprefix(" of ").strip(), words.split()
             for start in range(len(split)):
@@ -515,7 +516,7 @@ class Reader:
                 span = words[start].start(), words[start + size - 1].end()
                 said = " ".join(self.text[span[0]:span[1]].split())
                 trades = "|".join((WOMAN, MAN, TITLES, *(job.words for job in JOBS), *(words for words, _ in RANKS)))
-                if not re.sub(rf"\b(?:{trades})\b", "", said).strip():  # a bandit leader is one of the people
+                if not re.sub(rf"\b(?:{trades})\b", "", said).strip() or re.search(rf"\b(?:{BODY})$", said):  # a bandit leader is one of the people, and red eyes are no beholder, the All-Seeing Eye
                     continue
                 row = named.get(said) or named.get(singular(said))
                 if not row and not re.search(rf"\b(?:{trades})$", said):  # "red dragon": the adult one
@@ -713,10 +714,10 @@ class Sentence:
         does = read.called or next((name for name, _ in read.classes), "").lower() or ("woman" if self.female else "man" if self.sexed else "")
         if read.beast:
             what, does = read.beast["path"][-1].lower(), read.called
-        elif not what and does in ("", "man", "woman") and (word := next((one for one in read.unused if one in self.heads), "")):  # "a mermaid", "a lazy usher": nobody knew the word, but that is who it is
+        elif not what and does in ("", "man", "woman") and (word := next((one for one in read.unused if one in self.heads or one in self.heads.replace("old ", "")), "")):  # "a mermaid", "a lazy usher", "a wise old advisor": nobody knew the word, but that is who it is
             read.unused.remove(word)
             self.told.append(f"{word!r} is only its name. What it looks like and wears, say in other words")
-            what, does = singular(word), does if re.search(r"(?:ly|y|ed|ful|ous|ish|ing|less)$", word) else ""
+            what, does = singular(word), does if re.search(r"(?:ly|y|ed|ful|ous|ish|ing|less)$", word) or re.search(rf"\b{re.escape(word)} (?:old |young )?(?:wo)?man\b", self.heads) else ""
         elif not what and not does:
             what = "stranger"
         return titled(" ".join(filter(None, ("old" if "old" in read.tags and not read.called else "", read.tint if read.called else "", what, does, read.ranked if read.ranked not in f"{what} {does}" else ""))))
