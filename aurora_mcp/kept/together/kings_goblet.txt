@@ -6,7 +6,7 @@ call: make_thing(what="a golden goblet with a red gem", name="Goblet of Aldric",
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, things shelf.MAKERS
 accepted: after update 160, 2026-12-25, 324ed4c3: the first one
-accepted: after update 160, 2026-12-25, 85c6a466: a small thing beside somebody stands on the table before them
+accepted: after update 160, 2026-12-25, 85c6a466: a small thing beside somebody stands on the table before them, not on the floor beside the throne
 ---
 said 1
   - Made and saved: royalhall (Royal Hall), Castle Interior, 4 x 4 tiles

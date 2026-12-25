@@ -143,7 +143,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_rehearsal.py` | Tests of what is shown first: one preview for a whole wish, the yes, steps that fail, a wish that is changed or dropped |
 | `test_harness.py`, `test_preview.py`, `test_phone.py`, `test_release.py` | Tests with a pretend toolset, of the preview, of mobile mode with a pretend browser, and of releases with a pretend game folder |
 
-`workflow_harness\` finds here what would turn GitHub's checks red: `harness.py` runs them all and waits for GitHub's, `as_github.py` hides the game and gives the names of Linux, `causes.py` knows what each error means.
+`workflow_harness\` finds here what would turn GitHub's checks red: `harness.py` runs them all and waits for GitHub's, `what_changed.py` skips those of which nothing changed, `as_github.py` hides the game and gives the names of Linux, `causes.py` knows what each error means.
 `patchnotes\notes.py` is the same for the patch notes: it holds them against git's history, so that each thing that was made has its own.
 
 `previewer\` is the preview page: `server.mjs` its server for Node.js, `page\` the page, `three\` the library that draws, `phone\` the page for the phone.
