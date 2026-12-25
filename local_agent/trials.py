@@ -293,7 +293,7 @@ class Watched(agent.Agent):
     async def call(self, name, args):
         began, typist = time.time(), self.typist
         text, pictures, fine = await (self.kept_out(name, args) or super().call(name, args))
-        typist.write(call=name, args=args, fine=fine, seconds=round(time.time() - began, 1), pictures=len(pictures), answer=text)
+        typist.write(call=name, args=args, fine=fine, seconds=round(time.time() - began, 1), pictures=len(pictures), answer=text, **({"by": self.worked} if self.worked else {}))
         typist.waits = agent.UNASKED in text or typist.waits and not (fine and name in agent.BUILT)  # a preview, for the user's yes
         return text, pictures, fine
 

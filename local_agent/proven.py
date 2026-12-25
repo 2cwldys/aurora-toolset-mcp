@@ -25,7 +25,7 @@ class Wish(NamedTuple):
     words: str
     worked: set     # tools that did what they were called for
     failed: set     # tools that only gave errors
-    libraries: set  # whose work is in the saved module
+    libraries: set  # that did something in a call that worked, or whose work is in the saved module
     right: dict     # {check: bool}
 
 
@@ -44,21 +44,22 @@ def files_of(path):
 def wishes_of(talk):
     """The wishes of a kept talk that were judged. One that was broken off proves nothing, neither way"""
     day, _, trial, model = (talk.parent.name.split("_", 3) + ["", "", ""])[:4]
-    words, calls, number = "", [], 0
+    words, calls, by, number = "", [], set(), 0
     for line in talk.read_text("utf-8", "replace").splitlines():
         try:
             said = json.loads(line)
         except ValueError:  # the last line of a run that was cut off
             continue
         if "wish" in said:
-            words, calls = said["wish"], []
+            words, calls, by = said["wish"], [], set()
         elif "call" in said:
             calls.append((said["call"], bool(said.get("fine"))))
+            by |= {str(one).split()[0] for one in said.get("by", ()) if said.get("fine")}  # "rooms 1.0"
         elif "right" in said:
             number += 1
             theirs = said["libraries"] if "libraries" in said else made_by(*(files_of(talk.with_name(f"{n}.mod")) for n in (number - 1, number)))  # talks from before it was written down
             worked = {name for name, fine in calls if fine}
-            yield Wish(trial, model, f"{day[:4]}-{day[4:6]}-{day[6:8]}", words, worked, {name for name, _ in calls} - worked, set(theirs), said["right"])
+            yield Wish(trial, model, f"{day[:4]}-{day[4:6]}-{day[6:8]}", words, worked, {name for name, _ in calls} - worked, by | set(theirs), said["right"])
 
 
 def judged(name, wishes, library=False, silent=()):

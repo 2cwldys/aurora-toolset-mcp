@@ -413,6 +413,7 @@ class Agent:
         self.stop = stop or threading.Event()   # set by Esc and by the panic key
         self.box = Toolbox(tools)
         self.names = self.box.names
+        self.worked = []  # the libraries that did something in the last call
         self.since = []  # what the user said since the last preview: only their own yes makes it
         self.looks = os.environ.get("AURORA_LOOK", "on") != "off"
         self.followed = False  # the page in the user's browser was opened
@@ -503,6 +504,7 @@ class Agent:
 
     async def call(self, name, args):
         """-> (text, [picture], did it work?)"""
+        self.worked = []
         if not isinstance(args, dict):
             return "The arguments must be a JSON object.", [], False
         if name == "more_tools":
@@ -531,6 +533,7 @@ class Agent:
             return f"The call failed: {err}", [], False
         if name == "preview":
             self.since = []
+        self.worked = ((getattr(answer, "meta", None) or {}).get("aurora") or {}).get("worked", [])  # the libraries that did something in it, for the list of proven.py
         text, fine = self.for_phone(written()), not answer.is_error
         if not fine and text:  # nothing the user has to do anything about: the model reads it and does it another way
             why = re.sub(r"^\w+(?:Error|Exception|Problem): ", "", text.removeprefix(f"Error executing tool {name}: "))

@@ -938,14 +938,15 @@ class Trials(unittest.TestCase):
     def test_only_talks_with_their_checks_prove_what_a_model_can_use(self):
         proven = self.trials.proven
         first = self.talk("20260102_100000_forge_little-4b", {"wish": "a sword"}, {"call": "make_thing", "fine": False}, {"call": "make_thing", "fine": True}, {"call": "wield", "fine": False},
-                          {"right": {"a sword": True}, "libraries": ["swords"]}, {"wish": "a hall"}, {"call": "new_area", "fine": True}, {"right": {"a room": True, "a king": False}, "libraries": []},
+                          {"right": {"a sword": True}, "libraries": ["swords"]}, {"wish": "a hall"}, {"call": "new_area", "fine": True, "by": ["rooms 1.0"]}, {"call": "place", "fine": False, "by": ["lamps 1.0"]}, {"right": {"a room": True, "a king": False}, "libraries": []},
                           {"wish": "broken off"}, {"call": "place", "fine": True})
         later = self.talk("20260103_100000_forge_big-9b", {"wish": "two | swords"}, {"call": "make_thing", "fine": True}, {"right": {"two": False}, "libraries": ["swords"]})
         wishes = [wish for talk in (first, later) for wish in proven.wishes_of(talk)]
-        self.assertEqual([proven.judged(name, wishes)[0] for name in ("make_thing", "new_area", "wield", "place", "sing")], [0, 1, 2, 3, 3])
-        said = proven.table({"make_thing": "", "new_area": "", "wield": "swords", "place": "", "sing": "songs"}, ["songs", "swords", "rooms"], wishes, {"rooms", "swords"})
+        self.assertEqual([proven.judged(name, wishes)[0] for name in ("make_thing", "new_area", "wield", "dance", "sing")], [0, 1, 2, 3, 3])
+        self.assertEqual([wish.libraries for wish in wishes], [{"swords"}, {"rooms"}, {"swords"}])  # of a call that failed nobody's work counts
+        said = proven.table({"make_thing": "", "new_area": "", "wield": "swords", "dance": "", "sing": "songs"}, ["songs", "swords", "steps"], wishes, {"steps", "swords"})
         for line in ("| tool make_thing | proven | 1 of 2 | little-4b, 2026-01-02 | forge: a sword |", "| tool new_area | worked, but not all of the wish was right: a king missing | 0 of 1 |",
-                     "| tool wield | called, never worked |", "| library swords | proven | 1 of 2 |", "| library songs | not proven yet |", "| tool sing | not proven yet |", "| library rooms | can't be proven yet",
+                     "| tool wield | called, never worked |", "| library swords | proven | 1 of 2 |", "| library songs | not proven yet |", "| tool sing | not proven yet |", "| library steps | can't be proven yet",
                      "Tools: 1 of 5 proven, 1 worked in a wish that wasn't all right, 1 never worked, 2 not proven yet.", "Libraries: 1 of 3 proven", "From 3 judged wishes, built by big-9b, little-4b."):
             self.assertIn(line, said)
         self.assertLess(said.index("library swords"), said.index("tool wield"))
