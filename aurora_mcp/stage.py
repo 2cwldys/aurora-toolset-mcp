@@ -36,6 +36,15 @@ class Look(NamedTuple):
     flows: bool = False  # water
 
 
+def named_in(path):
+    """The pictures that a .glb of this page needs, or None if the file was cut off"""
+    with Path(path).open("rb") as file:
+        head = struct.unpack("<5I", file.read(20).ljust(20, b"\0"))
+        words = file.read(head[3])  # what a .glb says about itself comes first
+        whole = file.seek(0, 2) == head[2]
+    return {name.decode() for name in re.findall(rb"pictures/(\w+\.\w+)", words)} if whole else None
+
+
 class Pictures:
     """The pictures of the game, of haks and of what isn't in any hak yet, as files a browser reads. files: {name: bytes}, they go first"""
     def __init__(self, folder, files=None, haks=()):
@@ -82,9 +91,8 @@ class Pictures:
         around = re.search(r"(?m)^\s*(?:envmaptexture|bumpyshinytexture)\s+(\S+)", notes)
         code = hashlib.sha1(b"|".join((VERSION, data, notes.encode("latin1"), repr((ending, hint, bool(mirrors), sorted((dyes or {}).items()))).encode()))).hexdigest()[:20]
         about = self.folder / f"{code}.json"
-        if about.exists():
-            said = json.loads(about.read_text("utf-8"))
-        else:
+        said = json.loads(about.read_text("utf-8")) if about.exists() else {}
+        if not said or not all((self.folder / said[key]).exists() for key in ("file", "mirror") if key in said):
             said = self._written(code, name, ending, data, hint, bool(around or mirrors), dyes, "blending additive" in " ".join(notes.split()))
             about.write_text(json.dumps(said), "utf-8")
         if said["kind"] == "shiny":

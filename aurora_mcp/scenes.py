@@ -76,7 +76,7 @@ class Stage:
         for name in ("models", "scenes"):
             (self.folder / name).mkdir(parents=True, exist_ok=True)
         self.pictures = stage.Pictures(self.folder / "pictures", self.files, haks)
-        self.tables, self.dolls = {}, {}
+        self.tables, self.dolls, self.there = {}, {}, set()
         self.mark = repr((tilebook.stamps(haks), haks, stage.VERSION))
 
     # ---- what the game would read ------------------------------------------------------------------
@@ -113,7 +113,9 @@ class Stage:
         own = self.files.get(f"{name}.mdl")
         code = hashlib.sha1(repr((name, still, mirrors, moves, own and hashlib.sha1(own).hexdigest(), sorted(self.files) if own else "", self.mark)).encode()).hexdigest()[:20]
         path, about = self.folder / "models" / f"{code}.glb", self.folder / "models" / f"{code}.json"
-        if about.exists() and path.exists():
+        if about.exists() and path.exists() and self.whole(path):
+            for file in (path, about) if time.time() - path.stat().st_mtime > 1800 else ():
+                file.touch()  # so that nobody tidies it away before the scene is written
             return f"models/{path.name}", json.loads(about.read_text("utf-8"))
         model = self.pictures.model(name)
         what = [] if still else stage.moves_of(model, self.pictures, None if moves == "all" else moves)
@@ -130,6 +132,12 @@ class Stage:
                 "missing": self.missing(model) if own else []}
         about.write_text(json.dumps(told), "utf-8")
         return f"models/{path.name}", told
+
+    def whole(self, path):
+        """Whether a model that was made before is still good: all of it, with all its pictures"""
+        pictures, names = self.folder / "pictures", stage.named_in(path)
+        self.there = self.there or {file.name for file in pictures.iterdir()}
+        return names is not None and all(name in self.there or (pictures / name).exists() for name in names)
 
     def missing(self, model):
         """[what to say about pictures that are nowhere]"""

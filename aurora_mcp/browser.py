@@ -6,7 +6,6 @@ import os
 import queue
 import re
 import shutil
-import struct
 import subprocess
 import sys
 import threading
@@ -14,10 +13,14 @@ import time
 import webbrowser
 from pathlib import Path
 
+import flags
+import stage
+
 HERE = Path(__file__).resolve().parent
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 NEEDED = 18  # the oldest Node that will do
 OLD, MOST = 14 * 86400, 600 * 2**20  # what the folder keeps: seconds, bytes
+FRESH = 3600  # seconds: what is so new may belong to a scene that is only just being written
 BUSY = {1: "nobody is logged in", 2: "something fills the whole screen", 3: "a game is running", 4: "a presentation is running"}
 
 
@@ -61,13 +64,14 @@ def tidy(folder, old=OLD, most=MOST):
                 continue
             used |= {path.name, f"{path.stem}.json"}
             size += path.stat().st_size
-            with path.open("rb") as file:
-                words = file.read(struct.unpack("<5I", file.read(20))[3])  # what a .glb says about itself comes first
-            for picture in {name.decode() for name in re.findall(rb"pictures/(\w+\.\w+)", words)} - used:
+            for picture in (stage.named_in(path) or set()) - used:
                 used.add(picture)
                 size += (folder / "pictures" / picture).stat().st_size if (folder / "pictures" / picture).is_file() else 0
+    for path in (folder / "models").glob("*.glb"):
+        if path.name not in used and age(path) <= FRESH:
+            used |= stage.named_in(path) or set()
     for path in [p for name in ("models", "pictures", "shots", "sounds", "things") for p in (folder / name).glob("*") if p.is_file()]:
-        if path.name not in used and age(path) > 3600:
+        if path.name not in used and age(path) > FRESH:
             path.unlink(missing_ok=True)
 
 
