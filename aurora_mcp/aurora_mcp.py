@@ -2735,6 +2735,7 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
         if before := {one.code: there[one.code] for one in todo if not one.base}:
             work.notes += work.renew(before)
     work.notes += gifted([(one.code, given[n], one.title) for one, n in zip(crowd, first.values())], haks)
+    later = [(one.code, given[n], one.title, None if one.base else there.get(one.code)) for one, n in zip(crowd, first.values()) if not one.ready or any(gift is not None for gift in given[n])]
     files = own_files()
     text = [shelf.folk().told_of(one, load_gff(files[f"{one.code}.utc"])[0], files, haks) for one in crowd]
     kept, work.notes = work.notes, []
@@ -2747,6 +2748,8 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
     text += lost
     if not any(wheres) and not lived:
         text.append(f"To place: make_person({crowd[0].title!r}, area=..., next_to=...).")
+    for n, giver in enumerate(shelf.GIVERS):
+        text += giver.after([(code, some[n], title, old) for code, some, title, old in later], hak) if giver.after and later else []
     return [*text, *kept, *forged], pictures
 
 
@@ -3035,6 +3038,10 @@ def seen_people(who, name, hak):
         plan.people([(one.code, one.values, one.base, [next(phrases) for _ in one.wears]) for one in todo])
     there = plan.drv.check.files()
     on, fields = stage_for(files, there, hak), [load_gff(there[f"{one.code}.utc"])[0] for one in crowd]
+    for entry, some in zip(fields, given):
+        for giver, gift in zip(shelf.GIVERS, some):
+            if giver.seen and gift is not None:
+                giver.seen(entry, gift, on)
     return [on.creature(entry, one.title) for one, entry in zip(crowd, fields)], [shelf.folk().told_of(one, entry, there, haks, "Shown:") for one, entry in zip(crowd, fields)] + [f"{one.title} {told}." for one, some in zip(crowd, given) for giver, gift in zip(shelf.GIVERS, some) if (told := giver.told(gift))] + plan.notes
 
 

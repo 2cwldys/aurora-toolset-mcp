@@ -55,7 +55,8 @@ class News(unittest.TestCase):
         king = blueprint("king", "King", b"UTC ", Color_Skin=gff.Byte(3), CurrentHitPoints=gff.Short(8))
         there = {"king.utc": king}
         self.assertEqual(rehearsal.news(there, {"king.utc": blueprint("king", "King", b"UTC ", Color_Skin=gff.Byte(3), CurrentHitPoints=gff.Short(99))})[1:], ((), 0, False, False))  # tougher, but he looks the same
-        self.assertEqual(rehearsal.news(there, {"king.utc": blueprint("king", "King", b"UTC ", Color_Skin=gff.Byte(9))})[1:], (("king.utc",), 0, False, False))
+        for look in ({"Color_Skin": gff.Byte(9)}, {"Color_Skin": gff.Byte(3), "PortraitId": gff.Word(1318)}):
+            self.assertEqual(rehearsal.news(there, {"king.utc": blueprint("king", "King", b"UTC ", **look)})[1:], (("king.utc",), 0, False, False))
         copy = {**there, "duke.utc": blueprint("duke", "Duke", b"UTC ", Color_Skin=gff.Byte(3))}
         self.assertEqual(rehearsal.news(there, copy)[1:], (("duke.utc",), 0, False, True))
         self.assertEqual(rehearsal.news(there, copy, like="king.utc").looks, ())  # a copy that looks like the first
