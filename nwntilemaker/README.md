@@ -9,7 +9,7 @@ It designs, builds, checks and exports them, one or many at once, in seconds.
 
 You need [Node.js](https://nodejs.org) 22 or later and [Blender](https://www.blender.org) 4.2 or later (tested with 5.3). No Blender add-on is needed.
 
-Run **`setup.cmd`**. It checks both, installs two small packages, and runs the tests. It's safe to run again.
+Run **`setup.cmd`**. It checks both, installs two small packages, and runs the tests. It's safe to run again. On Linux: `./setup.sh`.
 
 ## With the Aurora toolset MCP
 

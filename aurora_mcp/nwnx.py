@@ -3,19 +3,19 @@ module's scripts use; a folder with everything a server needs, written from a se
 in the version that lies there. Nothing of it is copied into this project. What runs on Linux only is server.sh in that folder, from linux/server.sh."""
 import functools
 import json
-import os
 import re
 import shutil
-import subprocess
-import sys
 import time
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import NamedTuple
 
 import allowed
+import outside
 import release
 from module_check import without_comments
+from outside import here as on_linux
+from outside import name_of as as_linux
 
 HOME = Path(__file__).resolve().parent.parent
 SOURCE = HOME / "submodules" / "nwnx"
@@ -615,38 +615,13 @@ def later(wanted, there):
 
 
 # ---- on Linux -------------------------------------------------------------------------------
-def on_linux():
-    """This server runs through Wine there, so Python says Windows"""
-    if sys.platform != "win32":
-        return sys.platform == "linux"
-    import ctypes
-    return hasattr(ctypes.windll.ntdll, "wine_get_version") and Path("Z:/bin/bash").exists()
-
-
-def as_linux(path):
-    """The name of a file for the programs of Linux"""
-    text = str(Path(path).resolve())
-    if text[:2].lower() == "z:":
-        return text[2:].replace("\\", "/")
-    if text.startswith("/"):
-        return text
-    return subprocess.run(["winepath", "-u", text], capture_output=True, text=True, timeout=30).stdout.strip()
-
-
-def started_by():
-    """Wine's own program that starts one of Linux. It lies in one of two places, by the age of the Wine"""
-    windows = Path(os.environ.get("SystemRoot") or r"C:\windows")
-    return str(next((path for path in (windows / "command" / "start.exe", windows / "system32" / "start.exe") if path.is_file()), "start"))
-
-
 def native(folder, *words, wait=100):
     """Runs server.sh and gives what it said. A program of Linux gives nothing back to one of Windows, so it writes a file. "" if it is still at work"""
     said = folder / "logs" / "told.txt"
     said.parent.mkdir(exist_ok=True)
     said.unlink(missing_ok=True)
     script, bash = as_linux(folder / "server.sh"), "/bin/bash"
-    call = [bash, script, "--told", *words] if sys.platform != "win32" else [started_by(), "/unix", bash, script, "--told", *words]
-    began = subprocess.Popen(call, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0)
+    began = outside.begin([bash, script, "--told", *words])
     end = time.time() + wait
     while time.time() < end:
         if said.is_file():

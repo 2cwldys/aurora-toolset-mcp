@@ -1,4 +1,5 @@
-"""Downloads what the upscaler needs into this folder, about 90 MB: two packages from PyPI and one model from its author's GitHub page. Nothing else is touched."""
+"""Downloads what the upscaler needs into this folder, about 90 MB: two packages from PyPI and one model from its author's GitHub page. Nothing else is touched.
+--model gets only the model: setup.sh, for Linux, gets the packages in its own way."""
 import hashlib
 import io
 import sys
@@ -32,10 +33,10 @@ def ready():
 
 
 if __name__ == "__main__":
-    if ready() and "--again" not in sys.argv:
+    if (MODEL.is_file() if "--model" in sys.argv else ready()) and "--again" not in sys.argv:
         print("Everything is there already.")
         raise SystemExit
-    for package in WANTED:
+    for package in () if "--model" in sys.argv else WANTED:
         zipfile.ZipFile(io.BytesIO(fetched(*package))).extractall(PACKAGES)
     data = fetched("the model 4xTextureDAT2_otf by Philip Hofmann (CC BY 4.0)", MODEL_FROM, MODEL_SUM)
     MODEL.parent.mkdir(exist_ok=True)

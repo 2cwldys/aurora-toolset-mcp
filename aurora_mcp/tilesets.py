@@ -10,21 +10,31 @@ from nwn import erf
 
 import allowed
 import content
+import outside
 
 HOME = Path(__file__).resolve().parent.parent / "nwntilemaker"
 EXPORT = HOME / "export"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
+def node_there():
+    """Node.js. On Linux it is the one of Linux, with a Blender of Linux, although this server runs through Wine"""
+    return outside.here() and outside.which("node", "nodejs") or shutil.which("node")
+
+
+def of_linux(program):
+    return outside.here() and str(program).startswith("/")
+
+
 def run(*args, timeout=900):
     """The tile maker's answer. ValueError with its own words if it refuses."""
-    node = shutil.which("node")
+    node = node_there()
     if not node:
         raise ValueError("The tile maker needs Node.js 22 or later (nodejs.org), and Blender (blender.org). Ask the user to install them, "
-                         "then run nwntilemaker\\setup.cmd.")
+                         f"then run {outside.script('nwntilemaker/setup')}.")
     if not (HOME / "node_modules" / "zod").is_dir():
-        raise ValueError(f"The tile maker isn't set up yet. Ask the user to run {HOME / 'setup.cmd'} once.")
-    done = subprocess.run([node, str(HOME / "tools" / "tileforge.js"), *args], cwd=HOME, capture_output=True, text=True, encoding="utf-8",
+        raise ValueError(f"The tile maker isn't set up yet. Ask the user to run {outside.script('nwntilemaker/setup')} once.")
+    done = outside.run([node, outside.name_of(HOME / "tools" / "tileforge.js"), *args], timeout, HOME) if of_linux(node) else subprocess.run([node, str(HOME / "tools" / "tileforge.js"), *args], cwd=HOME, capture_output=True, text=True, encoding="utf-8",
                           errors="replace", timeout=timeout, creationflags=NO_WINDOW, stdin=subprocess.DEVNULL)
     said = (done.stdout + done.stderr).strip()
     if done.returncode:
@@ -56,8 +66,9 @@ def make(design, files, repair=True):
                 if written:
                     sources[name] = str(target)
         path = Path(folder) / "design.json"
-        path.write_text(json.dumps({"design": design, "files": sources}), encoding="utf-8")
-        saved = json.loads(run("save", str(path)).splitlines()[-1])
+        name = outside.name_of if of_linux(node_there()) else str
+        path.write_text(json.dumps({"design": design, "files": {key: name(source) for key, source in sources.items()}}), encoding="utf-8")
+        saved = json.loads(run("save", name(path)).splitlines()[-1])
     run("build", saved["prefix"], "--fast")
     return HOME / "tilesets" / saved["id"], EXPORT / f"{saved['hak']}.hak", "\n".join([*said, run("verify", saved["prefix"])])
 
