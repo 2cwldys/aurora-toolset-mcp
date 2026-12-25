@@ -314,6 +314,17 @@ class Places(World):
         for said, what in (("a bard, plays", "play"), ("a bard who plays for the guests", "play"), ("a bard who plays by the fire", "play"), ("a man who plays cards", "")):
             self.assertEqual(doing.understood(said)[1].day.do if doing.understood(said)[1].day else "", what, said)
 
+    def test_villagers_outside_need_no_seat(self):
+        """"Not as you wished: no free seat for Villager", and nobody had said a word about sitting"""
+        plan, area, layout, _ = self.hall("a plain tavern")
+        git_data = whole.written(load_gff(plan.drv.check.kept[f"{area}.git"])[0], b"GIT ")
+        room = lambda inside: company.Company(layout.room.space.ground, git_data, furniture.Store(), layout.room.tiles, [door[:2] for door in layout.room.doors], inside=inside)
+        for inside, act, told in ((False, doing.usual("guest"), []), (True, doing.usual("guest"), ["no free seat"]), (False, doing.Act("sit", "at", "table"), ["no free seat"])):
+            there = room(inside)
+            there.seats = []
+            there.place_one(company.Someone("guest", act, 1, "Villager", False, False, None), 0, [])
+            self.assertEqual([note[:12] for note in there.notes if "seat" in note], told)
+
     def test_nets_are_mended_at_the_water(self):
         """Three fishermen "on the quay" mended their nets in the middle of a street, for no thing is called a quay"""
         plan, area, _ = self.planned("one large chamber, empty")

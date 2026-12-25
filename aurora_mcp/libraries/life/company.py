@@ -439,7 +439,8 @@ class Company:
                 if one.trade in ("ruler", "consort"):
                     self.rulers.append((seat.x, seat.y, seat.turn))
                 return Place(*spot, seat.turn, seat, f"{'on' if name in ('throne', 'bench', 'couch', 'stool', 'pew') else 'at' if name == 'table' else 'on'} the {name}")
-            self.note(f"no free seat for {title}: {'they stand' if one.many > 1 else 'stands'} instead. furnish(area, 'chairs') brings some")
+            if self.inside or act != doing.usual(one.trade):  # villagers in the snow stand, and nobody said that they sit
+                self.note(f"no free seat for {title}: {'they stand' if one.many > 1 else 'stands'} instead. furnish(area, 'chairs') brings some")
         if act.do == "patrol":
             route = self.route(act, titles)
             spot = self.near(*route[0][:2], 2.5, 1.0, way=True) or route[0][:2]

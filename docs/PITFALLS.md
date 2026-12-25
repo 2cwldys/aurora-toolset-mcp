@@ -84,6 +84,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Fishermen "on the quay" mend their nets in the middle of a street** (`company.py`, `doing.py`): a quay is a tile and no thing, so nothing had that name. Such words mean the edge of the water, and who fishes works there. Test: `test_nets_are_mended_at_the_water`.
 - **"A crate that fell open, spilling old fish" becomes an old man** (`aurora_mcp.py`): every line for make_person was taken for somebody. One about a thing is left out, and the answer names the call for it. Test: the calls beside "Who shall it be" in `test_harness.py`.
 - **"No room for: Boat", and three of them lie there** (`plans.py`): one library found no room, the next one did. What was built in the end is not told as missing. Test: `test_what_was_built_was_understood`.
+- **"No free seat for Villager", in a snowy street** (`company.py`): a trade that sits by habit was told as a wish that failed. Outdoors only a seat that was asked for is missing. Test:
+  `test_villagers_outside_need_no_seat`.
 
 ## Local models and other clients
 - **A call is refused although everything in it is right** (`drafts.py`): clients send all default values along. `0`, `""` and nothing at all mean the same: not said.
