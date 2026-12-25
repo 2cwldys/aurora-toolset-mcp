@@ -1,6 +1,5 @@
 """What make_thing does with a sentence once maker.py has understood it: names, the light it gives, all files for the hak, and a picture beside a person."""
 import functools
-import io
 import json
 import math
 from collections import namedtuple
@@ -12,8 +11,8 @@ import hakbox
 import maker
 import modelbox
 import naming
-from nwn import gff
 from mender import across
+from module_check import load_gff
 from naming import each_of
 from shelf import Maker, Thing, bench
 
@@ -29,7 +28,7 @@ def those_in(hak):
         return out
     for file, data in hakbox.contents(path).items():
         if file.endswith(".utp"):
-            fields = gff.read(io.BytesIO(data))[0]
+            fields = load_gff(data)[0]
             out[file[:-4]] = next(iter(fields["LocName"].entries.values()), ""), str(fields.get("Comment", ""))
     return out
 

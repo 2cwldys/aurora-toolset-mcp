@@ -1,0 +1,7 @@
+"""Things from a sentence: what this library brings along. It has no tool of its own: make_thing and preview ask it. recipes.py holds the shapes, one more is one more entry there; shapebox.py builds
+them, maker.py understands the words, workshop.py makes the files"""
+import workshop
+from shelf import MAKERS, Library
+
+here = Library(__file__, "1.0", "new placeables from a plain sentence, without Blender: shapes, materials, patterns, writing on them, larger ones from parts")
+MAKERS.append(workshop.MAKER)

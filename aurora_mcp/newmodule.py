@@ -8,6 +8,8 @@ from pathlib import Path
 from nwn import erf, gff
 from nwn.types import FileMagic, Gender, GenderedLanguage, Language
 
+import footprint
+
 NOBODY = 0xFFFFFFFF
 # the scripts the toolset gives a new module: item scripts by tag, horses, dying, resting
 EVENTS = {"OnHeartbeat": "", "OnModLoad": "x2_mod_def_load", "OnModStart": "", "OnClientEntr": "x3_mod_def_enter", "OnClientLeav": "", "OnActvtItem": "x2_mod_def_act",
@@ -51,6 +53,8 @@ def files(name):
             "Mod_MinPerHour": gff.Byte(2), "Mod_StartMonth": gff.Byte(6), "Mod_StartDay": gff.Byte(1), "Mod_StartHour": gff.Byte(13), "Mod_StartYear": gff.Dword(1372), "Mod_XPScale": gff.Byte(10),
             **{f"Mod_{event}": gff.ResRef(script) for event, script in EVENTS.items()}, "Mod_StartMovie": gff.ResRef(""), "Mod_DefaultBic": gff.ResRef(""), "Mod_UUID": text(""),
             "Mod_PartyControl": number(0), **{key: gff.List([]) for key in ("Mod_CutSceneList", "Mod_GVar_List", "Mod_Area_list", "Mod_HakList")}}
+    if line := footprint.line():  # a variable, for players read the description
+        info["VarTable"] = gff.List([gff.Struct(0, Name=text("aurora_mcp"), Type=gff.Dword(3), Value=text(line))])
     sides = [gff.Struct(n, FactionParentID=gff.Dword(NOBODY), FactionName=text(side), FactionGlobal=gff.Word(1)) for n, side in enumerate(FACTIONS)]
     views = [gff.Struct(n, FactionID1=gff.Dword(one), FactionID2=gff.Dword(other), FactionRep=gff.Dword(view)) for n, (one, other, view) in enumerate(VIEWS)]
     return {"module.ifo": written(gff.Struct(NOBODY, **info), b"IFO "),

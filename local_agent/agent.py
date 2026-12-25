@@ -51,7 +51,7 @@ SLOW = 4               # seconds for one answer: a model slower than this waits 
 TRIES = 6              # for one step the model writes so that nobody can read it, each time a little more freely
 # These do a whole job and say what became of it. A picture of the toolset after that tells nothing new, and costs a second or two
 WHOLE_JOBS = {"open_module", "new_area", "furnish", "place", "set_properties", "link_areas", "shape_terrain", "edit_blueprint", "write_conversation", "make_script", "make_thing", "make_person",
-              "make_it", "save_module", "change_armor", "make_placeable", "make_item", "make_armor", "make_monster",
+              "make_it", "save_module", "change_armor", "make_placeable", "make_item", "make_armor",
               "change_script", "write_script", "add_haks", "make_hak", "change_2da", "merge_2da", "make_release", "update_original"}
 YES = re.compile(r"\b(yes|yep|yeah|yup|sure|ok|okay|perfect|great|good|nice|exactly|go ahead|go for it|(?:do|make|build|take|keep|use) (?:it|this|that|them)|(?:like|love) (?:it|this|that|them))\b", re.I)
 BUT = re.compile(r"\b(no|not|nope|don'?t|instead|but|except|rather|change|different|wait|stop|less|more|without|first|\w+er)\b|\?", re.I)  # with one of these it is no plain yes

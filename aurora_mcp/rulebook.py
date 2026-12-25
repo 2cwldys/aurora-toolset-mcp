@@ -8,7 +8,7 @@ import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from nwn import erf, gff
+from nwn import erf
 
 import content
 import hakbox
@@ -17,6 +17,7 @@ import palette
 import walk
 from gamepictures import ICONS
 from hakbox import Table, spans, table_name
+from module_check import load_gff
 from tilebook import base
 from gamemodels import meshes
 
@@ -433,7 +434,7 @@ def check(shelf, hak, seconds=50):
     # blueprints: do their rows and scripts exist
     for name in sorted(n for n in names if n[-3:] in ROW_OF):
         try:
-            fields = gff.read(io.BytesIO(archive[names[name]]))[0]
+            fields = load_gff(archive[names[name]])[0]
         except (ValueError, struct.error, KeyError) as problem:
             wrong.append(f"{name} can't be read ({problem})")
             continue

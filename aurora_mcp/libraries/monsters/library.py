@@ -1,0 +1,31 @@
+"""New monsters: what this library brings along. monsters.py puts a new body, other colors and movements on the bones of a creature of the game"""
+import functools
+from typing import Any
+
+import monsters
+from shelf import Library, bench
+
+here = Library(__file__, "1.0", "a new monster, animal or person with a body, colors, movements or sounds of its own, on the bones of one of the game",
+               words=r"\b(?:(?:new|custom|own) (?:monster|creature|animal|beast)s?|monster that)\b")
+
+
+@here.tool(sees=lambda **values: bench.seen_in_hak(make_monster, **values), in_hak=True, whole=True)
+def make_monster(hak: str, code: str, name: str, moves_like: str, model: str | None = None, size: float = 1.0, description: str | None = None,
+                 textures: dict[str, str] | None = None, movements: dict[str, dict[str, Any]] | None = None, movements_file: str | None = None,
+                 sounds: dict[str, str | list[str]] | None = None, cells: dict[str, str | int | float | None] | None = None, repair: bool = True):
+    """Make a new monster, animal or person with a body, movements or sounds of its own, in a hak of your own; read guide('new_monsters') and guide('make_monster') first
+    (colors of skin, hair and clothes: edit_blueprint). moves_like: the creature of the game whose bones, movements and abilities it gets, such as "Troll". model: a
+    .glb modeled around model_for_blender of that creature; without it it keeps that body, and textures {"all": "#5a9ad0"} repaint it. size 0.5: half as large. Then
+    add_haks([hak], on_top=True), and place(kind creature, what = name).
+
+    model: in the same pose as that creature. textures: single ones, too: {"c_troll": "ice.png"}. It gets a row in appearance.2da, a portrait and a blueprint. The model needs no rigging: an object named after a bone moves only with that one, all others
+    bend like skin.
+    movements: that creature's own, changed: {"idle": {"seconds": 4, "bones": {"torso_g": [[0,0,0,0], [2,20,0,0], [4,0,0,0]]}}}: rows of time, degrees of
+    nodding forward, leaning right, turning left. Or keyframed in Blender on the empties bone_...: movements_file, or in model.
+    sounds: {"attack": ["growl", "roar.wav"], "death": "moan", "like": "Wolf"}: files (.wav, .mp3), voices made here (growl, roar, grunt, screech, hiss, moan,
+    squeal, rumble, chitter), or another creature's.
+    cells: other columns of appearance.2da. It is checked to be compatible with the creature it moves like. Faults of the model are repaired, and the answer
+    says which; repair=false leaves them."""
+    files, said, parts, face, film = monsters.monster(code, name, model, moves_like, size, description, cells, functools.partial(bench.table_for, hak), None, textures,
+                                                      movements, sounds, movements_file, repair)
+    return bench.into_hak(hak, files, said, parts, face) + ([bench.picture(film)] if film else [])

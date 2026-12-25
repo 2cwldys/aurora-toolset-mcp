@@ -17,6 +17,7 @@ runtime\python.exe aurora_mcp\test_life.py || exit /b 1
 runtime\python.exe aurora_mcp\test_pitfalls.py || exit /b 1
 runtime\python.exe aurora_mcp\test_growing.py || exit /b 1
 runtime\python.exe aurora_mcp\test_dyelayers.py || exit /b 1
+runtime\python.exe aurora_mcp\test_footprint.py || exit /b 1
 runtime\python.exe aurora_mcp\test_newmodule.py || exit /b 1
 runtime\python.exe aurora_mcp\test_parcel.py || exit /b 1
 runtime\python.exe aurora_mcp\test_linux.py || exit /b 1
