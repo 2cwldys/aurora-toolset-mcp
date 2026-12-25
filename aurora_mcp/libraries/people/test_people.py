@@ -162,6 +162,15 @@ class People(base.WithToolset):
         self.assertEqual(people.lines_of("3 guests who sit at the table, drinking: a poet in white with a quill, a priest, and an old smith with a hammer and a beard"),
                          ["a poet in white with a quill, sit at the table, drinking", "a priest, sit at the table, drinking", "an old smith with a hammer and a beard, sit at the table, drinking"])
         self.assertEqual(people.lines_of("Two guards: a dwarf and an elf"), ["a dwarf", "an elf"])
+        for line, each in (("Two guards: one with a spear, one with an axe", ["a guard with a spear", "a guard with an axe"]),  # both were nobody: "one with a spear"
+                           ("two dwarf guards: one with a red beard and one who sleeps", ["a dwarf guard with a red beard", "a dwarf guard who sleeps"]),
+                           ("Two old women at the well: one in red, another with a stick", ["an old woman in red, at the well", "an old woman with a stick, at the well"]),
+                           ("Two servants: one old, one young with a tray", ["an old servant", "a young servant with a tray"]),
+                           ("Two guards: one dwarf with a spear, one elf", ["one dwarf with a spear", "one elf"]),
+                           ("9 guests at the tables: a poet, an old priest in white and a merchant", ["a poet, at the tables", "an old priest in white, at the tables", "a merchant, at the tables", "6 guests, at the tables"]),
+                           ("Three guards: a captain, a dwarf", ["a captain", "a dwarf", "another guard"]),
+                           ("Five guards: a red cloak and a spear", ["Five guards, a red cloak and a spear"])):  # what all of them have
+            self.assertEqual(people.lines_of(line), each)
         for line in ("Seven Fingers: a thief in black", "Guard 1: a dwarf", "Two Rivers Tom: a guard", "King Aldric: a guard, a father and a smith", "One guard: old"):
             self.assertEqual(people.lines_of(line), [line])
 
