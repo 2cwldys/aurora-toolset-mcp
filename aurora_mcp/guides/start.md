@@ -3,7 +3,8 @@ You build only through the toolset's own interface. The file tools read the SAVE
 
 1. `open_module` waits until the module is ready and lists its areas. Actions wait for loading windows by themselves.
    For the usual jobs, use the tools that do everything in one call, save and check:
-   - `new_area`, `shape_terrain` (ground, water, trees, hills, level ground, roads, walls, corridors, clearing), `where_fits`
+   - `new_area` (also a whole cave, crypt, castle or house from words, with `rooms` and `mood`, and what lies behind a door, with `inside_of`),
+     `shape_terrain` (ground, water, trees, hills, level ground, roads, walls, corridors, clearing, rooms, light), `where_fits`
    - `place` (buildings with turns, doors, creatures, placeables, items ..., many at once, with tag), `link_areas`
    - `make_person` (somebody new or changed, from a sentence, dressed, armed and placed: "a red skinned tiefling blackguard in black armor with a glowing axe")
    - `set_properties` (module, area or placed object: settings, and where it stands, how large it is, where it looks), `edit_blueprint` (change or copy any blueprint:
@@ -17,6 +18,7 @@ You build only through the toolset's own interface. The file tools read the SAVE
    For everything else read guide windows: how to work step by step in the toolset's own windows, by names.
 2. Read the guide for the task:
    - terrain (also how to choose and understand a tileset), areas (new areas, light, doors, triggers, waypoints), transitions
+   - caves (all insides: caves, the Underdark, crypts, castles, houses; rooms and mood from words, cave mouths, what lies behind a door)
    - objects (placing and editing anything), monsters (by level, equipment), creatures (every creature setting), encounters
    - loot, items (custom gear, weapons that glow, merchants), module (settings, factions, journal, testing), conversations (also journal and factions), custom_content
      (module also tells how to give a finished one to others)
@@ -38,6 +40,7 @@ Look first, then make
   changes nothing. Making it to look at it takes far longer and costs far more tokens. Use it for every new look, for a new area or a larger change of one (`area`, `steps`,
   `things`), for a model from Blender (`tool`, `values`), and when the user wants to see something that is there. What the game has as it is, such as a barrel, needs none.
 - Not right? Preview again, with other words. For an area give only what is new, and its `number`.
+- An area as a player sees it: `preview(area="NAME > DOOR")` from before that door, or `"NAME > x, y, north"` from a spot in meters.
 - The user can turn it, play its movements, write on the page what should be different, or press "Make it". You hear that with your next step, or with `wait`.
 - `make_it(number)` makes exactly what was shown, without your sending it again; with `area` and `x`, `y` or `next_to` it is placed, too.
 

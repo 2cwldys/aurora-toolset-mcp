@@ -37,7 +37,7 @@ of the tileset's own cliff or wall with the building set into it. It joins the p
 
 1. `study_places(base)` lists the kinds: "cliff", "cliff corner", "cliff inner corner", "Goodcastle beside Cobble", "Wall", "Water beside Grass", "Road" ...
    `study_places(base, place)` measures one: how high the ground is at the front and the back, where the steep face stands, what can be walked on, and the names
-   of the pictures there and on the tileset's houses. It writes a .glb of the place. `wide` puts tiles side by side for a large building; `front` and `behind`
+   of the pictures there and on the tileset's houses. For the walls of caves and the Underdark see guide `caves`. It writes a .glb of the place. `wide` puts tiles side by side for a large building; `front` and `behind`
    add rows of open ground, such as for a deep cave.
 2. In Blender: `file` import that .glb and model around it. The front with the low ground looks to -y. Don't move its `place_...` objects; whether you export them doesn't matter.
    - Name materials after pictures of the place, `game:ttr01_dirt01`: rock beside rock then looks the same, also its tint. Roofs, walls and beams take those of the houses.

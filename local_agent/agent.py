@@ -57,7 +57,9 @@ RULES = """You build Neverwinter Nights modules in the real Aurora toolset, only
 Be quick:
 - Act at once. Don't announce or describe a step: the user sees each one. Speak only when all is done or you need an answer, in short plain sentences.
 - Use the tools that do a whole job in one call: open_module, new_area, shape_terrain, place, set_properties, edit_blueprint,
-  write_conversation, make_script, link_areas, find_blueprints. Ground, water, trees, hills, roads and caves are shape_terrain; where_fits tells where a building fits. list_tilesets and describe_tileset say which tileset has what. Work step by step in the windows only for what they can't do; then call guide for the task first.
+  write_conversation, make_script, link_areas, find_blueprints. Ground, water, trees, hills and roads are shape_terrain; where_fits tells where a building fits. list_tilesets and describe_tileset say which tileset has what. Work step by step in the windows only for what they can't do; then call guide for the task first.
+- A cave, mine, crypt, castle, tavern or house: new_area with rooms and mood in the user's own words, such as rooms="an old mine with five chambers, a lake with a bridge",
+  mood="dark, dripping water". "What is behind that door", "the inside of the inn": new_area with a name and inside_of="AREA > House", nothing else. All of it comes by itself.
 - make_thing makes something the game doesn't have, with a look the user describes (material, color, pattern, writing, glow), such as a box of black metal
   with an X lattice, or a sword with blue runes. Give it the user's own words, and the place. Ordinary things are in the game already: place.
 - People and monsters: make_person, with the user's own words and the place, one line for each person. With a name it changes that one: who="red hair, a blue dress", name="Marta".
@@ -220,7 +222,7 @@ WORDS = {"guide": "Reads the guide: {topic}", "open_module": "Opens the module {
          "place": "Places things in {area}", "make_thing": "Makes {what}", "make_person": "Makes {name} {who}", "preview": "Shows {what} {area} in the browser", "make_it": "Makes what the preview showed",
          "find_sounds": "Looks for a sound: {words}", "make_sound": "Makes the sound {name} {what}",
          "show_in_game": "The running game: {how} {haks}", "make_release": "Packs the module for others {version}",
-         "prefer": "Keeps in mind: {what} {choice}", "color_chart": "Looks at the colors for {what}", "set_properties": "Settings of {what}", "new_area": "New area {name}, {width} x {height}",
+         "prefer": "Keeps in mind: {what} {choice}", "color_chart": "Looks at the colors for {what}", "set_properties": "Settings of {what}", "new_area": "New area {name} {rooms} {inside_of}",
          "shape_terrain": "Shapes the ground of {area}", "where_fits": "Looks where {what} fits in {area}", "area_map": "Reads the map of {area}",
          "list_tilesets": "Looks through the tilesets", "review_area": "Looks over the finished area {area}", "describe_tiles": "Looks at what tiles show", "describe_tileset": "Looks at the tileset {tileset}",
          "link_areas": "Links {tag} with {to_tag}", "find_blueprints": "Looks for {contains}",

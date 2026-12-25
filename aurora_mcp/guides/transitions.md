@@ -1,5 +1,6 @@
 # Moving between areas
 A transition is a door or a trigger that names the TAG of a door or waypoint somewhere in the module.
+**The area behind a door doesn't exist yet?** `new_area(NAME, inside_of="AREA > House")` makes it with fitting rooms, hangs both doors and links them. For two areas that are there: `link_areas`.
 
 1. Plan it first as a list: from area, door or trigger tag, to area, target tag. Show the user if there are several.
 2. Build and save both areas before linking them. Give every target a unique tag, such as `D_TOWN_INN` and `D_INN_TOWN`.

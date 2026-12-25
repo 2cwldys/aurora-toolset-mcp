@@ -4,7 +4,8 @@
 Size: use what the user asked for, in tiles of 10 m, 2-32 each way; width and height need not be equal. If they gave meters, divide
 by 10. If they gave none, choose by purpose and tell them: 4x4 to 8x8 for interiors, 8x8 to 16x16 for exteriors. Large areas
 and many objects cost performance.
-**Quickest: plan it, look, build it.** `preview(area="Goblin Camp", tileset="Rural", size=[8, 8], steps=[...], things=[...])` lays out the whole area by the rules of the toolset, with `steps` as in
+**A cave, dungeon, castle or house, or what lies behind a door:** `new_area` with `rooms`, `mood` and `inside_of` makes all of it from words, with light, sounds, doors and link (guide `caves`).
+**Outdoors, quickest: plan it, look, build it.** `preview(area="Goblin Camp", tileset="Rural", size=[8, 8], steps=[...], things=[...])` lays out the whole area by the rules of the toolset, with `steps` as in
 `shape_terrain` and `things` as in `place`, and shows it in the user's browser. It says what is not possible where. Go on with `number` and only what is new until it is right, then
 `make_it()` builds it in one go. The looks of single ground tiles, such as where a tree stands, are dealt anew by the toolset. By hand:
 1. `choose_menu` "area wizard": type the name, `choose_item` the tileset (Next stays grey until then), Next, `set_field` Width and Height, Next.
@@ -44,7 +45,7 @@ Too dark to see? The toolbar's "tbUseAreaLighting" switches to plain light. It c
 Doors snap only to a tile's door slot. A slot either forces the tile's own door look or takes generic doors.
 Properties tabs: Basic, Lock (Key Tag, Open/Close Lock DC, Locked, Key required, relockable, remove key), Trap, Area Transition,
 Events, Advanced, Description. Saved in `"Door List"`: Tag, LinkedTo, LinkedToFlags (1 door, 2 waypoint), Locked, KeyName.
-Building with an interior, tried on the real toolset:
+Building with an interior: `new_area(NAME, inside_of="AREA > House")` does all of it. By hand, tried on the real toolset:
 1. Exterior: `fit_view`, palette Features or Groups > a house, `click_world` mode "tile". Interior: Groups > "Home Lower 1 2x2" or such;
    the tile you click becomes the group's southwest one (unturned). `save_module`.
 2. `list_door_slots` for both areas. An interior can have slots for inner doors and stairs too: take the one in the outer wall.

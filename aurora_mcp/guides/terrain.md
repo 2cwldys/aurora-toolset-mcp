@@ -28,6 +28,7 @@ So plan terrain and height by corner, roads by tile to tile, buildings by tile.
      Many tilesets are flat (forest, desert, dungeons, interiors): then it says so.
    - `path`: a road, stream, wall or corridor from tile to tile. It finds its own way. **To get up a hill**, lead a road from low to high
      ground: it goes straight up the slope where there is a tile for that. Without a road, ramp or stairs a cliff can't be climbed.
+     In the Underdark no road goes up. One look of its slopes can be walked: `"do": "look", "what": "ramp"` on that tile.
    - `erase` takes roads, streams and walls away, `remove` a whole building.
    - `clear` empties the floor, see below.
    - `look` chooses what the tiles show without changing the terrain: `"what": "trees"` with `"share": 0.3` for a loose grove, `"rocks"` below a cliff,
@@ -51,8 +52,9 @@ The tileset's rules only say what fits. That it looks like a place is your work:
    the area with the original ones. Its remarks are questions, not rules. Then judge the picture yourself, also from another side (`area_map` with
    `picture_too` and `seen_from`), and improve the weakest spot. Do that at least once for every area. In fast mode: once, without asking.
 
-**Caves and dungeons** ("Mines and Caverns", "Crypt", "City Interior" ...) begin as solid wall. `paint` the floor of each room, 2x2 corners or more,
-with at least one row of wall between rooms. Join them with `path` and "Corridor" (or "Doorway" where the tileset has it).
+**Caves, dungeons, castles and houses** ("Mines and Caverns", "Crypt", "Underdark", "City Interior" ...): say it in words, and the rooms, passages, doors and light are planned for you.
+`new_area` with `rooms`, `mood` and `inside_of`, or the steps `rooms`, `mood` and `light` here: guide `caves`.
+By hand: they begin as solid wall. `paint` the floor of each room with a row of wall between rooms, and join them with `path` and "Corridor" (or "Doorway" where the tileset has it).
 The way in: a cave mouth outside and an exit inside, both from `where_fits`. They bring their own doors, all with the same tag ("CaveExit"):
 give each its own with `set_properties`, then `link_areas`.
 
