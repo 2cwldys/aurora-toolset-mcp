@@ -646,7 +646,7 @@ def take(what, own, haks, user_said=""):
         name = row[2]
     fields = load_gff(files["module.ifo"])[0] if "module.ifo" in files else {}
     texts = tlk_of(str(fields.get("Mod_CustomTlk") or ""))
-    plan = takeover.planned([name], files, own, texts)
+    plan = takeover.planned([name], files, own, texts, game_has)
     tiles = {tiles: area for tiles, area in takeover.tilesets(plan.files).items() if not there_is(f"{tiles}.set", haks)}
     lacks = [hak for hak in needs if hak.lower() not in [h.lower() for h in haks]]
     if tiles:
@@ -665,6 +665,13 @@ def take(what, own, haks, user_said=""):
                                 f"After a clear yes: store(\"take\", {what!r}, user_said=\"their own words\")."])
     asked.clear()
     return plan, "\n".join(about[1:])
+
+
+def game_has(file):
+    """What the game itself has under this name, or None"""
+    with contextlib.suppress(ValueError, OSError):
+        return terrain.found_file(file)[0]
+    return None
 
 
 def there_is(file, haks):

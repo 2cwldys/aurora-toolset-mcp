@@ -259,6 +259,13 @@ class Takeover(Base):
         self.assertEqual(str(store.load_gff(plan.files["flour_2.uti"])[0]["TemplateResRef"]), "flour_2")
         self.assertIn("inc_mill -> inc_mill_2", said)
 
+    def test_a_script_of_the_game_that_was_changed_there_gets_its_own_name(self):
+        game = {"mill_door.nss": self.files["mill_door.nss"], "bob_spawn.nss": b"void main() { }", "bob_spawn.ncs": b"NCS of the game"}
+        with mock.patch.object(store, "game_has", game.get):
+            plan, _ = self.taken("Mill Town > Old Mill", {})
+        self.assertEqual((plan.renamed, plan.there), ({"bob_spawn": "bob_spawn_2"}, ["mill_door.nss"]))  # else everybody in this module would get the other one, and the toolset leaves both out
+        self.assertEqual(str(store.load_gff(plan.files["bob.utc"])[0]["ScriptSpawn"]), "bob_spawn_2")
+
     def test_an_area_of_the_same_name(self):
         own = {"mill.are": self.files["town.are"], "mill.git": self.files["town.git"]}
         plan, _ = self.taken("Mill Town > Old Mill", own)

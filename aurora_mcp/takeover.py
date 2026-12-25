@@ -50,9 +50,11 @@ def things(fields):
                 yield from things(one)
 
 
-def planned(names, files, own, said_by_tlk=lambda n: ""):
-    """names: of areas, people, things or scripts in files, all files of the other module. own: those of ours. said_by_tlk(number) -> a text of the other module's .tlk"""
+def planned(names, files, own, said_by_tlk=lambda n: "", game=lambda name: None):
+    """names: of areas, people, things or scripts in files, all files of the other module. own: those of ours. said_by_tlk(number) -> a text of the other module's .tlk.
+    game(name) -> what the game itself has under that name: another version of it would count for everybody in this module, so it gets a name of its own"""
     some = parcel.chosen(names, files)
+    own = {name: data for name in some if name not in own and (data := game(name)) is not None} | own
     kind = lambda name: name.rpartition(".")[2]
     stem = lambda name: name.rpartition(".")[0]
     known = filenames.constants(code_of(data) for name, data in files.items() if name.endswith(".nss"))
