@@ -2688,6 +2688,11 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     if not lines and not does:
         return shown("\n".join(those))
     somebody = are_people(own, haks)
+    if odd := [line for line in lines if not name and not somebody(line) and meant.role_of(re.split(r"\s(?:that|which|with|in|on|of|at|by|for|from|next|near|beside)\b|[,.;:]", line)[0])]:  # "a crate that fell open" became an old man
+        lines = [line for line in lines if line not in odd]
+        those = [*those, *(f"NOT MADE, for it is a thing and nobody: {line!r}. make_thing(what={line!r}{f', area={area!r}' if area else ''}), or place" for line in odd)]
+        if not lines and not does:
+            raise ToolError("\n".join(those))
     together = None if name else lambda words, before, joint: somebody(words) and somebody(before)
     lines, wishes, known, home = who_lives(lines, name, area, own, together)
     lives = wishes, [*known, *does], home

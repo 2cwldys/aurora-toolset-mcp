@@ -3161,7 +3161,8 @@ endnode
                 failed, text, _ = self.call("make_person", who="Ada: a cook with a scar\nBea: a cook with a scar\nCid: a cook", area="inn", x=8, y=0)
                 self.assertFalse(failed, text)
             calls.clear()
-            for words, said in (({"who": " "}, "Who shall it be"), ({"who": "a cook", "x": 3}, "Give both x and y"), ({"who": "Marta: a hat\nZoe: a cook\nZoe: a monk"}, "Two lines are about 'Zoe'")):
+            for words, said in (({"who": " "}, "Who shall it be"), ({"who": "a cook", "x": 3}, "Give both x and y"), ({"who": "Marta: a hat\nZoe: a cook\nZoe: a monk"}, "Two lines are about 'Zoe'"),
+                                ({"who": "a wooden crate that fell open, spilling old fish"}, "NOT MADE, for it is a thing and nobody")):  # it became an old man
                 failed, text, _ = self.call("make_person", **words)
                 self.assertEqual((failed, said in text), (True, True), text)
             with mock.patch.object(aurora_mcp, "session", None):
