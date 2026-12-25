@@ -224,7 +224,7 @@ TRIALS = {
             ("the guard", lambda old, new: bool(new.who("guard")))]),
         ("give the guard a long black ponytail and a scar over the left eye", [
             ("a new head for the guard", lambda old, new: any(head_of(one["fields"]) >= 200 for one in new.who("guard"))),
-            ("everybody else as before", lambda old, new: len(new.people) >= len(old.people))]),
+            ("everybody else as before", lambda old, new: bool(new.people) and len(new.people) >= len(old.people))]),
         ("beside the dwarf an old king with a white beard in a crimson robe and a crown", [
             ("the king", lambda old, new: bool(new.who("king"))),
             ("a crown on his head", lambda old, new: any(head_of(one["fields"]) >= 200 for one in new.who("king"))),
