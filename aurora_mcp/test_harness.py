@@ -3553,6 +3553,10 @@ endnode
         rows = palette.rows("placeable", {"placeablepalstd.itp": root, "placeablepalcus.itp": root})
         self.assertEqual([(r["path"], r["resref"], r["tab"], r["cr"]) for r in rows],
                          [(["Chests", "Old Chest"], "plc_old", tab, 2.0) for tab in ("Standard", "Custom")])
+        rows[0]["path"].append("x")  # each asker gets rows of its own, though the file is read only once
+        read = palette.rows_of.cache_info().misses
+        self.assertEqual(palette.rows("placeable", {"placeablepalstd.itp": root, "placeablepalcus.itp": root})[0]["path"], ["Chests", "Old Chest"])
+        self.assertEqual(palette.rows_of.cache_info().misses, read)
 
     def test_clicks_stay_in_the_area_they_were_meant_for(self):
         front, asked = ["area1"], []
