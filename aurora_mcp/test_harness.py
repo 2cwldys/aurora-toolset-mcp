@@ -2854,6 +2854,10 @@ class Tests(WithToolset):
         self.assertEqual([(int(c["Class"]), int(c["ClassLevel"])) for c in made["ClassList"]], [(0, 1)])  # the Levelup Wizard goes on from there
         _, left = creatures.written(module_check.load_gff(self.game["nw_commale.utc"])[0], kind, "lord", {"Template": "Vampire", "Alignment": "Neutral Evil"}, None, {}, items, there)
         self.assertEqual(left, {"Template": "Vampire", "Alignment": "Neutral Evil"})
+        homes = [{"PaletteID": gff.Byte(folder), "Race": gff.Byte(race)} for folder, race in ((44, 5), (43, 6), (44, 30), (3, 0))]
+        for one in homes:  # among their own people in the palette, those of a new race under Other, and a monster stays where it is
+            creatures.at_home(one)
+        self.assertEqual([int(one["PaletteID"]) for one in homes], [43, 44, 45, 3])
         for values, words in (({"Faction": "Pirates"}, "no faction 'Pirates'"), ({"Race": "Ent"}, "no race 'Ent'"), ({"Portrait": "xy"}, "no portrait 'xy'"), ({"Sound Set": "Human, Male, Cook"}, "no voice .*Similar: Human, Male, Guard, Gruff"),
                               ({"Alignment": "odd"}, "no alignment 'odd'"), ({"Appearance": "Kraken"}, "no 'kraken'"),
                               ({"Right Hand": "a black axe"}, r'shape of this part of the body, a number. What somebody holds or wears goes into wears: \["Right Hand: a black axe"\]')):
@@ -3049,7 +3053,7 @@ endnode
             files = {**area(one(), one(Tag=gff.CExoString("GUARD_2"), ScriptHeartbeat=gff.ResRef("au_life"), Color_Hair=gff.Byte(7), XPosition=gff.Float(9))), "guard.utc": as_gff(struct(TemplateResRef=gff.ResRef("guard"), Tag=gff.CExoString("GUARD"),
                      Color_Hair=gff.Byte(5), ScriptHeartbeat=gff.ResRef("nw_c2_default1"), Conversation=gff.ResRef("new_talk")), b"UTC ")}
             came = []
-            work.plan, work.brought = lambda: plans.Plan(files, (), None), came.append
+            work.plan, work.brought = lambda: plans.Plan(files, (), None), lambda plan, **_: came.append(plan)
             with mock.patch.object(self.drv.check, "files", lambda: files):  # who sits or serves keeps that, and gets the rest: the new words, too
                 self.assertEqual(work.renew({"guard": {**old, "ScriptHeartbeat": "nw_c2_default1"}}), ["2 placed copies of guard changed, too", "But GUARD_2 of its own keeps Color_Hair: set_properties changes that"])
             there = module_check.load_gff(came[0].drv.check.kept["a.git"])[0]["Creature List"]

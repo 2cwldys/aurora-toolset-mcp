@@ -149,6 +149,7 @@ Import these files by their name, as any other.
 | `module_check.py` | `load_gff(data)` reads the game's files, `packed(fields, kind)` writes them. `with_variables(entry, {name: value})` sets local variables, `variables_of(entry)` reads them |
 | `terrain.py`, `tilebook.py`, `land.py`, `walk.py` | `found_file(name, haks)`, tilesets, the ground of an area, and where somebody can walk |
 | `palette.py` | `rows(kind, files, haks)`: what the palettes hold |
+| `creatures.py` | `at_home(fields)`: after a change of race somebody stands among their own people in the palette |
 | `dyelayers.py` | `layered(parts)`: which color field of the toolset each part of a worn thing takes. `on_model(part)`: how much of it each has |
 | `gamemodels.py`, `gamepictures.py` | What the game's models show, its pictures as files, and pictures found by words: "dark oak planks" |
 | `paintbox.py` | Pictures from words: materials and patterns with light, shadow and wear. `stuff("old oak")`, `painted(...)`, `is_look(words)` |
