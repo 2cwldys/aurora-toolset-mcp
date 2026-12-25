@@ -11,6 +11,9 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 100 | 2026-12-25 | [Planned areas say who made them](0100-planned-areas-say-who-made-them.md) |
+| 99 | 2026-12-25 | [Each person keeps their own](0099-each-person-keeps-their-own.md) |
+| 98 | 2026-12-25 | [Rooms are a library](0098-rooms-are-a-library.md) |
 | 97 | 2026-12-25 | [The store: how other modules do it](0097-the-store-how-other-modules-do-it.md) |
 | 96 | 2026-12-25 | [A full hall is full](0096-a-full-hall-is-full.md) |
 | 95 | 2026-12-25 | [Three cottages around one well](0095-three-cottages-around-one-well.md) |
