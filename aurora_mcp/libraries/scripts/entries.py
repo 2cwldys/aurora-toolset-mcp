@@ -1,6 +1,5 @@
 """Our own notes on writing scripts, one small text file each: read, checked, found, turned into hints about a script, and added to by what
-is learned on this computer. Engine: the notes themselves come from a library that registers its folder with add(), and everything works
-without one. Uses nothing of the game: whoever wants an entry's names checked hands over a scriptdocs.Library. Form: scriptbook/README.md
+is learned on this computer. The shipped notes lie in scriptbook/ beside this file. Uses nothing of the game: whoever wants an entry's names checked hands over a scriptdocs.Library. Form: scriptbook/README.md
 """
 import difflib
 import json
@@ -13,7 +12,7 @@ FIELDS = ("version", "sure", "words", "related", "sources")
 SECTIONS = ("Does", "Use", "Not", "Pitfalls", "Example")
 ON = ("call", "statement", "script")
 STOP = frozenset("a an the to of on in is my how do i when what which for and it with make get set someone somebody something".split())
-books = []  # folders of entries, as libraries register them
+books = [Path(__file__).with_name("scriptbook")]  # folders of shipped entries
 failed = {}  # script -> (code, errors) of the compile that didn't work, to learn from the one that does
 
 
@@ -25,11 +24,6 @@ def stem(word):
                 word = word[:-1]
             break
     return word[:-1] if len(word) > 3 and word.endswith("e") else word
-
-
-def add(folder):
-    if Path(folder) not in books:
-        books.append(Path(folder))
 
 
 class Entry(NamedTuple):
@@ -239,7 +233,7 @@ def contribution(name, learned):
         return f"There is no note of your own called {name!r}. Yours: {', '.join(e.name for e in everything(learned).values() if e.learned) or 'none'}."
     text = re.sub(r'"[^"\n]*"', '"..."', entry.whole().split("\n(Learned on")[0])  # texts and tags of a module stay here
     text = re.sub(r"(?<![\w/])(?:[A-Za-z]:\\|/home/|/Users/)\S+", "(a path)", text)
-    return (f"A draft for aurora_mcp/scriptbook/{entry.name}.md. NOTHING WAS SENT. Show the user all of it. They check that no names, module texts or paths are in it, fill in what is missing "
+    return (f"A draft for aurora_mcp/libraries/scripts/scriptbook/{entry.name}.md. NOTHING WAS SENT. Show the user all of it. They check that no names, module texts or paths are in it, fill in what is missing "
             f"(Use, Pitfalls, a compiled Example, sources) and send it themselves, as a pull request.\n\n{text}\n\n## Use\n(when to use it, and when not)\n\n## Pitfalls\n- (what goes wrong)\n\n## Example\n```nss\n```")
 
 

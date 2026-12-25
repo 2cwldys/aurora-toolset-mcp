@@ -55,7 +55,7 @@ good: one line of code that must not
 2. Facts may be learned anywhere. Sentences and examples are your own: nothing copied, and nothing reworded sentence by sentence, unless its license allows that and
    the file says whose it is. Don't paste signatures or comments of `nwscript.nss`: they belong to the game and are read on the user's computer.
 3. No names, texts or paths from your own module.
-4. `test.cmd test_scriptbook` checks the form, the checks and, where the game is installed, every name and example. GitHub runs it on each pull request.
+4. `runtime\python.exe aurora_mcp\libraries\scripts\test_scriptbook.py` (also part of `test.cmd`) checks the form, the checks and, where the game is installed, every name and example. GitHub runs it on each pull request.
 
 What an agent learns while you work stays on your computer (`aurora_mcp/agent_data/scriptbook`). Ask it to make a contribution of a note: it shows you all of it, and
 you send it yourself. Nothing is sent by itself.

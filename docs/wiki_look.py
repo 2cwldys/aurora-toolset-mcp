@@ -65,7 +65,6 @@ GUIDE_GROUPS = {
         "events": Page("", "🔔", "Events", "When a script runs, and what it can ask for"),
         "recipes": Page("", "🍲", "Script recipes", "Ready-made pieces of NWScript"),
         "nwscript": Page("", "📐", "NWScript", "The language, its limits and compiler errors"),
-        "web": Page("", "🌐", "Where to read more", "Pages about building modules, by topic"),
     },
     "The whole module": {
         "module": Page("", "🏰", "Module setup", "Properties, factions, the journal and testing"),

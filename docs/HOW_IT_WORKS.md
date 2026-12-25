@@ -79,6 +79,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `online.py` | The only way to the internet: free sounds and known faults, from six places, after the user's yes |
 | `ambience.py` | A sound in an area from a sentence, and what a creature or a thing sounds like |
 | `noises.py`, `wavebox.py` | Sounds of things, made here; reads, describes, cuts and writes sound files |
+| `libraries/scripts` | NWScript help: every function from the user's `nwscript.nss`, our own notes in `scriptbook/` (their form: the README there), hints after compiling, pages to read |
 | `libraries/nwnx` | NWNX for a server on Linux: which plugin does what, its include files, the folder with everything a server needs, and what its log means |
 | `outside.py` | Programs of Linux for this server, which runs through Wine there |
 | `sharper.py` | Larger, sharper textures, with the upscaler |
@@ -99,9 +100,6 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `file_window.py` | Open and Save windows: says the folder, uses the one the person asked for, reports the full path |
 | `popups.py` | What the toolset's questions mean |
 | `reference.py` | Searches the original game's scripts and tables, if that submodule is there |
-| `scriptdocs.py` | Every engine function and constant from the user's `nwscript.nss`: found by words, shown with compiler errors, written as a page |
-| `entries.py` | Script notes, one file each: read, checked, found, turned into hints after a compile, added to by what is learned |
-| `scriptbook.py` | The scripts library: our own notes in `scriptbook/` (their form and how to contribute: the README there) |
 | `tilesets.py` | Runs the tile maker in `nwntilemaker` and brings its haks to the game |
 | `compiler.py` | Reads the script compiler's answer and explains it |
 | `shield.py` | Keeps the toolset away from the user's pointer and focus, and lets it answer faster in fast mode |

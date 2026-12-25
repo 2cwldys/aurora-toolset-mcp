@@ -71,13 +71,11 @@ import reference
 import release
 import rulebook
 import scenes
-import scriptbook  # the script notes register themselves  # noqa: F401
-import scriptdocs
-import entries
 import seen
 import settings
 import sharper
 import shelf
+import skills
 import smithy
 import soundbook
 import swatchbook
@@ -105,7 +103,7 @@ PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 shelf.load()  # the libraries, before anything that lists what there is
 Topic = Literal[("start", "windows", "terrain", "areas", "caves", "rooms", "transitions", "objects", "monsters", "creatures", "life", "encounters", "loot", "items", "module",
-                 "conversations", "custom_content", "tilesets", "haks", "things", "models", "sounds", "scripts", "nwscript", "events", "recipes", "pitfalls", "web", *shelf.guides())]
+                 "conversations", "custom_content", "tilesets", "haks", "things", "models", "sounds", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
 GUIDES = get_args(Topic)
 for library in shelf.SHELF.values():
     allowed.ONLINE.update(library.online)
@@ -1081,24 +1079,20 @@ def read_script(name: str, contains: str | None = None, first_line: int = 1) -> 
 
 
 @tool
-def search_scripts(text: str, where: Literal[(*reference.PLACES, "functions")] = "game") -> str:
-    """Find script functions and how the game uses them. functions: notes, engine functions and constants by name or plain words
-    ("make a creature sit"). Else every line with the text, such as "nw_it_torch001". {places}."""
-    haks, said = module_haks(), None
+def search_scripts(text: str, where: Literal[tuple(reference.PLACES)] = "game") -> str:
+    """Find how the original game does something: every line that contains the text, such as "SurrenderToEnemies" or "nw_it_torch001".
+    {places}. read_script then shows a script it names."""
+    haks = module_haks()
     try:
-        if where == "functions":
+        if answer := reference.PLACES[where].answer:  # a library's own search
             from skills import Memory
-            return scriptdocs.ask(text, haks, (session.memory if session else Memory(DATA)).notes(), DATA / "scriptbook")
-        said = "\n".join(reference.search(text, where))
-        if where == "game":
-            library = scriptdocs.load(haks)
-            if not said:
-                return f"No script of the game contains {text!r}. As a function:\n{scriptdocs.ask(text, haks, learned=DATA / 'scriptbook')}"
-            if function := library.functions.get(text.strip()):
-                said = f"{function.signature}\n{said}"
+            said = answer(text, haks, (session.memory if session else Memory(DATA)).notes(), DATA)
+        else:
+            said = "\n".join(reference.search(text, where))
+            for also in reference.ALSO:
+                said = also(text, where, haks, said, DATA)
     except (ValueError, OSError) as err:
-        if said is None:  # the search itself failed, not only the look into nwscript.nss
-            raise ToolError(str(err)) from err
+        raise ToolError(str(err)) from err
     return (said[:14000] + "\nCUT: search for something longer" if len(said) > 14000 else said) or f"Nothing in {where} contains {text!r}"
 
 
@@ -1226,7 +1220,7 @@ def compile_script(name: str):
                 drv.check.stale.pop(script, None)  # it did compile now, also if only comments changed and the result is the same
                 drv.check.fresh.add(script)
             told = [compiler.explain(line, script, drv.codes.get(script, "")) for line in details]
-            tips = entries.after_compile(script, good, drv.codes[script], untouched.get(script, ""), details, scriptdocs.names(), DATA / "scriptbook") if script in drv.codes and script in untouched else []
+            tips = [tip for after in compiler.AFTER for tip in after(script, good, drv.codes[script], untouched[script], details, DATA)] if script in drv.codes and script in untouched else []
             if good:
                 untouched.pop(script, None)
             return shown("\n".join([("COMPILED: " if good else "NOT COMPILED: ") + summary, *messages, *told, *tips]
@@ -3233,11 +3227,12 @@ def prefer(what: str, choice: str) -> str:
 
 @tool
 def save_note(text: str) -> str:
-    """Remember one short, lasting fact about the toolset's interface or scripting ("script NAME: ...")."""
+    """Remember one short, lasting fact about the toolset's interface."""
     if (fault := re.match(r"\s*fault\s+([^:]+):\s*(.+)", text, re.S)) and logbook().learned(fault[1], fault[2]):
         return "Kept with that fault: it is told when it comes up again."
-    if script := re.match(r"\s*script\s+([^:]+):\s*(.+)", text, re.S):
-        return entries.note(script[1], script[2], DATA / "scriptbook")
+    for keep in skills.KEEPERS:  # a library's own kind of note
+        if done := keep(text, DATA):
+            return done
     return now().memory.add_note(text)
 
 

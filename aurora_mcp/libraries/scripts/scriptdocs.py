@@ -1,14 +1,19 @@
 """Every engine function and constant with its comment, read from the user's own nwscript.nss: found by its name, part of a name or plain
-words, shown when the compiler stumbles over it, and written as a page that people can read offline. Engine: it knows nothing about what
-to make. Uses terrain.found_file for the file and allowed.WORKSPACE for the page. The game's texts stay on the user's computer.
+words, shown when the compiler stumbles over it, and written as a page that people can read offline. Part of the library scripts; of the
+engine it uses terrain.found_file for the file and allowed.WORKSPACE for the page. The game's texts stay on the user's computer.
+Run as a program it writes the page and prints where.
 """
 import difflib
 import json
 import math
 import re
+import sys
 from functools import cached_property
 from pathlib import Path
 from typing import NamedTuple
+
+if __name__ == "__main__":  # the runtime's Python puts no script's folder on the path
+    sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2])]  # this library and the engine
 
 import allowed
 import entries

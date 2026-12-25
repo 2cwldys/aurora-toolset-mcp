@@ -2,16 +2,20 @@
 import io
 import json
 import re
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
+import test_harness as base  # noqa: E402,F401  first: it keeps the tests away from the user's own files
+
+import aurora_mcp  # it opens the shelf
 import entries
-import scriptbook
 import scriptdocs
 
-BOOK = Path(scriptbook.__file__).with_name("scriptbook")
+BOOK = Path(entries.__file__).with_name("scriptbook")
 SPEC = """#define ENGINE_STRUCTURE_0 effect
 void ApplyEffectToObject(int nDurationType, effect eEffect, object oTarget, float fDuration=0.0f);
 // Make an effect.
@@ -182,6 +186,21 @@ class Hints(unittest.TestCase):
         self.assertIn("To compare", new)
         many = "".join(f"    ApplyEffectToObject(DURATION_TYPE_TEMPORARY, EffectHaste(), oPC);\n    EffectHaste();\n    if (n = {n}) return;\n    while (n = TRUE) {{ }}\n" for n in range(3))
         self.assertEqual(len(entries.hints("void main()\n{\n" + many + "}\n")), 3)
+
+
+class Compiling(unittest.TestCase):
+    def test_compiling_says_what_is_wrong_with_the_new_lines(self):
+        """The whole way: compile_script of the server asks this library about a script that the agent changed"""
+        bad = "void main()\n{\n    EffectHaste();\n    int n = 0;\n    if (n = 1) return;\n}\n"
+        desk = mock.Mock(form=lambda: {"class": "TdlgScriptEditor", "title": "Script Editor"}, tabs=lambda: [], pid=7, compiled=(), fast=True, pasted=False)
+        driver, result = mock.Mock(question=lambda: None, codes={"one": bad}, check=mock.Mock(stale={})), ["0 Errors. Script 'one' compiled successfully", [], ("x",)]
+        with tempfile.TemporaryDirectory() as folder, mock.patch.multiple(aurora_mcp, background=lambda: desk, now=lambda: driver, shown=lambda text, *_: [text], DATA=Path(folder),
+                untouched={"one": "void main()\n{\n    EffectHaste();\n}\n"}), mock.patch.object(aurora_mcp.compiler, "result", lambda *_: tuple(result)):
+            told = aurora_mcp.compile_script("one")[0]
+            self.assertIn("Hint, line 5: = puts a value into the variable", told)
+            self.assertNotIn("thrown away", told)  # that line was there before
+            self.assertEqual(aurora_mcp.untouched, {})
+            self.assertNotIn("Hint", aurora_mcp.compile_script("one")[0])  # nothing of it is new any more
 
 
 class Learning(unittest.TestCase):
