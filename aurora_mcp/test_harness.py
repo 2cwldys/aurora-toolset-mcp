@@ -643,7 +643,7 @@ class Tests(WithToolset):
         self.assertEqual(check.changes(), "new new.nss")
         self.assertIn("The latest save: new new.nss\n1 areas:\narea | tag", check.inspect())
         self.assertIn("ttest | 2 x 2 |", check.inspect())  # and not "2 x 4" for one of 4 x 4, as a list of two like numbers is told
-        for own in (check.path.stem, check.path.name.upper(), f"{check.path.stem}_agent"):
+        for own in (check.path.stem, check.path.name.upper(), check.path.stem.removesuffix("_agent")):
             self.assertEqual(check.inspect(own), check.inspect(), own)  # the module's own name means all of it
         self.assertIn("is not in the saved module", check.inspect("nobody.utc"))
         self.assertIn("kind | tag | resref", check.inspect("area1.git"))
