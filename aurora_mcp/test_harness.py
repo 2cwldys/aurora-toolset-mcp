@@ -3645,6 +3645,11 @@ endnode
             here.clear()
             self.assertEqual([notes.since(base) for base in ("7eddcbb", "0" * 40, "")], [None] * 3)
 
+    def test_the_cards_of_the_readme_are_all_there(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "docs"))
+        import make_cards
+        self.assertEqual(make_cards.wrong(), [])
+
     def test_docs_make_a_whole_wiki(self):
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "docs"))
         import make_wiki
@@ -3661,10 +3666,12 @@ endnode
         self.assertIn("(Patch-notes)", pages["_Sidebar"])
         self.assertIn('src="images/banner.jpg"', pages["Full-tour"])
         self.assertNotIn("docs/images", pages["Full-tour"])
+        self.assertNotIn(".md", "".join(re.findall(r'href="([^"]*)"', pages["Full-tour"])))  # also the links around pictures lead to pages
         for name, text in pages.items():  # every picture is there, and every link leads to a page and a part of it
             for picture in re.findall(r'src="images/([^"]+)"', text):
                 self.assertTrue(picture in make_wiki.DRAWN or (make_wiki.IMAGES / picture).is_file(), f"{name}: {picture}")
-            for page, part in re.findall(r"\]\(([\w-]*)(?:#([^)]*))?\)", re.sub(r"```.*?```", "", text, flags=re.S)):
+            plain = re.sub(r"```.*?```", "", text, flags=re.S)
+            for page, part in re.findall(r"\]\(([\w-]*)(?:#([^)]*))?\)", plain) + re.findall(r'href="([\w-]*)(?:#([^"]*))?"', plain):
                 if page and not make_wiki.repository() and (make_wiki.ROOT / page).exists():
                     continue  # no git here, so its address on GitHub is unknown
                 self.assertIn(page or name, pages, name)
