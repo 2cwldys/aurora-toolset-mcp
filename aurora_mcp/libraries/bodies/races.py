@@ -127,12 +127,13 @@ class Kind(NamedTuple):
     signs: str = "(?!)"  # words that tell of it only beside others: "with a snout and scales"
     colors: dict[str, str] = {}  # what somebody has if nobody says it: {word for it: color}
     portrait: str = ""  # of the game
+    kin: str = "Human"  # label in racialtypes.2da: its name stands in the toolset's list of bodies. A body without a name there is taken from people when the toolset saves them
 
 
 WOMAN = 0.93  # how large the head of a woman is, for that of a man
 KINDS = {
     "lizard": Kind("the body of a lizard", r"lizard[- ]?(?:folk|men|man|people|kin)?s?|reptil(?:e|es|ian|ians)|saurians?|crocodile[- ]?(?:folk|men|people)?", ("lizard", "horned lizard", "frilled lizard", "smooth lizard"),
-                   long=1.12, signs=r"snouts?|scal(?:es|y|ed)|claw(?:s|ed)?|tails?|frills?|crests?", colors={"skin": "green", "hair": "dark brown", "eyes": "yellow"}, portrait="lizfolk_"),
+                   long=1.12, signs=r"snouts?|scal(?:es|y|ed)|claw(?:s|ed)?|tails?|frills?|crests?", colors={"skin": "green", "hair": "dark brown", "eyes": "yellow"}, portrait="lizfolk_", kin="Humanoid_Reptilian"),
 }
 
 
@@ -314,7 +315,10 @@ def ready(kind, tables, find, haks=()):
         while len(table.rows) < FIRST:
             table.rows.append([None] * len(table.columns))
         number = next((n for n, row in enumerate(table.rows) if n >= FIRST and not any(row)), len(table.rows))
-        table.rows[number:number + 1] = [[{"label": f"{modelbox.OWN_BODY}{kind}", "defaultphenotype": "0"}.get(column.lower()) for column in table.columns]]
+        races = tables("racialtypes")
+        name = next((row[races.column("Name")] for row in races.rows if str(row[races.column("Label")] or "").lower() == KINDS[kind].kin.lower()), None) or next(
+            (row[table.column("Name")] for row in table.rows if str(row[table.column("Name")] or "").isdigit()), None)
+        table.rows[number:number + 1] = [[{"label": f"{modelbox.OWN_BODY}{kind}", "name": name, "defaultphenotype": "0"}.get(column.lower()) for column in table.columns]]
     if number > 99:
         raise ValueError("The game knows bodies up to number 99, and phenotype.2da is full. Nothing was made.")
     files = {f"{file}": data for sex in "mf" for file, data in body_files(kind, number, sex).items()}

@@ -118,7 +118,7 @@ class Making(unittest.TestCase):
         for kept in (races.body_files, modelbox.joints):
             kept.cache_clear()
             self.addCleanup(kept.cache_clear)
-        self.tables = {"phenotype": hakbox.Table(PHENOTYPES.encode())}
+        self.tables = {"phenotype": hakbox.Table(PHENOTYPES.encode()), "racialtypes": hakbox.Table(b"2DA V2.0\n\n Label Name\n0 Human 34\n1 Humanoid_Reptilian 538\n")}
 
     def test_a_body(self):
         files = races.body_files("lizard", 9, "m")
@@ -146,7 +146,7 @@ class Making(unittest.TestCase):
     def test_a_race_gets_it_once(self):
         bench = self.bench()
         said = races.made(races.body_of("lizard"), "Lizardfolk", 30, bench)
-        self.assertEqual(self.tables["phenotype"].rows[9], ["Own_lizard", None, "0"])
+        self.assertEqual(self.tables["phenotype"].rows[9], ["Own_lizard", "538", "0"])  # without a name the toolset takes the body from everybody it saves
         table = hakbox.Table(bench.files["race_bodies.2da"])
         self.assertEqual(table.rows[30], ["Lizardfolk", "lizard", "9", "4"])
         self.assertIn("boots cover its claws", said[1])
