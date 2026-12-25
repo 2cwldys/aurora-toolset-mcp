@@ -6,6 +6,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 # Each file that isn't named here is engine
 LIBRARIES = {
+    "life": "company doing living",
     "rooms": "arrange furniture insides interiors rooms",
     "people": "faces people",
     "clothes": "cloaks tailor wardrobe",

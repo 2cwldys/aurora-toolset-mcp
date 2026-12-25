@@ -51,6 +51,7 @@ GUIDE_GROUPS = {
     "Who lives there": {
         "objects": Page("", "🪑", "Placing objects", "People, furniture, doors, sounds and stores"),
         "creatures": Page("", "🧙", "Creatures", "Classes, skills, spells and equipment", "character.gif"),
+        "life": Page("", "🎭", "People with something to do", "Kings on thrones, guards at doors, a jester who dances, and doors that lead nowhere"),
         "monsters": Page("", "🐺", "Monsters", "Finding the right creature for a party's level"),
         "encounters": Page("", "⚔️", "Encounters", "Ambushes, balance and experience"),
     },

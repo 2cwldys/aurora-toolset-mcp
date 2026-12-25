@@ -85,6 +85,9 @@ def dragon_of(wish):
     return "" if not named else named[1] if named[1] in DRAGONS else "red" if not named[1] else ""
 
 
+FINISHES = []  # what libraries still do to each area that was made or changed, before it comes into the module: finish(plan, area, {name: bytes} of the module before) -> [what is told]
+
+
 class Jobs:
     def __init__(self, driver, tileset, fit):
         """tileset: gives an area's Tileset. fit: looks straight down on an area and calibrates."""
@@ -1250,7 +1253,7 @@ class Jobs:
         """Furniture into the planned rooms of an area, see Plan.furnished"""
         plan = self.plan()
         if said := plan.furnished(area, goal):
-            self.brought(plan, area)
+            said = said + self.brought(plan, area)
         return said
 
     # ---- the rooms of an area that is there --------------------------------------
@@ -2258,18 +2261,26 @@ class Jobs:
     def brought(self, plan, show=""):
         """Brings what was made and changed in a plan into the open module, and looks whether it is there: new areas and blueprints by the toolset's import, areas that are
         there already through its working folder, and the first area with the file of the module. show: the area that is to be seen then -> [what is to be told]"""
-        before, after, said = self.drv.check.files(), plan.drv.check.files(), []
+        before, said, locked = self.drv.check.files(), [], []
+        for area in [name[:-4] for name, data in plan.drv.check.files().items() if name.endswith(".git") and before.get(name) != data]:
+            locked += [line for finish in FINISHES for line in finish(plan, area, before)]
+        after = plan.drv.check.files()
         changed = {name: data for name, data in after.items() if before.get(name) != data}
+        scripts = {name: changed.pop(name) for name in [*changed] if name[-4:] in (".nss", ".ncs")}  # the import knows only blueprints and areas
         areas = list(dict.fromkeys(name[:-4] for name in changed if name[-4:] in (".are", ".git")))
         files = {name: data for name, data in changed.items() if name[-4:] not in (".are", ".git", ".gic")}
         those = {area: whole.area_files(after, area) for area in areas}
         new, old = ({area: made for area, made in those.items() if (f"{area}.are" in before) == known} for known in (False, True))
         if not self.drv.areas():
             start = plan.entry(areas[0])
-            self.renewed(lambda: handover.into_module(self.drv.module, {**files, **{name: data for made in new.values() for name, data in made.items()}}, start))
+            self.renewed(lambda: handover.into_module(self.drv.module, {**files, **scripts, **{name: data for made in new.values() for name, data in made.items()}}, start))
             way = ("north", "northwest", "west", "southwest", "south", "southeast", "east", "northeast")[round(math.degrees(math.atan2(-start[4], start[5])) / 45) % 8]
             said.append(f"Players begin in {self.shown(start[0])} at {start[1]:.1f}, {start[2]:.1f}, looking {way}")
         else:
+            if scripts:
+                if not (folder := handover.folder_of(self.drv.module, before)):
+                    raise RuntimeError("The folder where the toolset has the module unpacked wasn't found. Nothing was changed.")
+                handover.put(folder, scripts)  # and the next save packs them
             for made in ({**files, **next(iter(new.values()), {})}, *list(new.values())[1:]):
                 if made:
                     self.any_area()
@@ -2280,9 +2291,10 @@ class Jobs:
             self.drv.show_area(show)
         now = self.drv.check.files()
         wrong = [f"{name}: {one}" for made in those.values() for name, data in made.items() if not name.endswith(".gic") for one in (whole.differences(data, now[name], 3) if name in now else ["missing"])]
+        wrong += [f"{name}: missing" for name, data in scripts.items() if now.get(name) != data]
         if wrong:
             raise RuntimeError(f"It is in the module, but {len(wrong)} things are not as planned. Look at them: {'; '.join(wrong[:6])}")
-        return said
+        return said + locked
 
     def handed(self, files):
         """Gives changed areas to the toolset while it runs: {name: bytes} of the .are, .git and .gic files of areas that are there"""
