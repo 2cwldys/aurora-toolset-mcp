@@ -55,7 +55,7 @@ GROUPS = {
                     r"\b(?:3d|models?|blender|glb|gltf|mesh\w*|textures|(?:new|better|other|own|custom|change|change the|replace|replace the|find a) texture|sharpe\w*|upscal\w*|high(?:er)? res\w*|animations?|(?:new|custom|own) (?:monster|creature|animal|beast)s?|monster that)\b", ("models", "monsters")),
     "haks": Group("haks and .2da tables: what they hold, changing, merging and checking them, custom content such as the CEP",
                   ("list_custom_content", "install_custom_content", "verify_custom_content", "add_haks", "make_hak", "look_in_hak", "check_haks", "read_2da", "study_2da", "change_2da", "merge_2da"),
-                  r"\b(?:haks?|2das?|cep|tlk|erf|custom content|tables?\.2da|(?:own|new|custom) (?:rules|spells?|feats?|class\w*|races?|subraces?))\b", ("haks", "custom_content")),
+                  r"\b(?:haks?|2das?|cep|tlk|erf|custom content|tables?\.2da)\b", ("haks", "custom_content")),
     "players": Group("pack a release for players, show haks in the running game, close the toolset", ("make_release", "show_in_game", "close_toolset"),
                      r"\b(?:releases?|publish\w*|pack (?:it|up|my|everything|the module|the haks?)|packaged?|zip|share (?:it|my|the module)|for (?:my|the|other) players|(?:in|to) (?:my|the) (?:running )?game|(?:close|shut|quit) (?:down )?(?:the toolset|aurora|the program))\b", ("module",)),
     "keep": Group("what the user likes, notes, steps to replay, pictures and videos for the user",

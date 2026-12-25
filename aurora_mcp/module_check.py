@@ -51,6 +51,13 @@ def load_gff(data):
     return gff.read(io.BytesIO(data))
 
 
+def packed(fields, kind):
+    """The bytes of such a file"""
+    out = io.BytesIO()
+    gff.write(out, fields, kind)
+    return out.getvalue()
+
+
 def objects_in(git_data):
     root, _ = load_gff(git_data)
     found = []

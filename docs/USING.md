@@ -104,6 +104,17 @@ Leave the page open while the agent works. Whenever something was saved, it show
 
 Want to watch from the beginning? Say "show me the village while you build". The page never opens by itself only because something was built.
 
+## Spells, races and classes of your own
+Say it in a sentence, and look at it before it is made:
+
+- **A spell:** "a ball of blue fire, wizard 3, 5d6 cold damage in a small circle, reflex half, leaves frost on the ground", "like Fireball, but purple and with thunder". It gets its light, sound, icon, text, script and scroll.
+- **A race:** "a race of frost dwarves, +2 constitution, -2 charisma, resistant to cold, bluish skin". It has the bodies of the race it is like.
+- **A class:** "a storm knight: a class like a fighter with lightning powers, d10, only lawful". You see all levels, and whether it is stronger than the game's own.
+- **A feat:** "Fire Breath: a feat, once per day a cone of fire, 4d6 fire damage".
+- **Somebody who has it:** "a frost dwarf storm knight, level 8, who knows Ice Burst".
+
+Your players need the hak and the .tlk with the texts; a release packs both. Try new rules in the game before they do.
+
 ## Hills, roads and empty floors
 You can ask for ground in plain words: "raise a hill there", "make the ground even", "lead a road up to it", "a pond by the mill".
 The agent first works out whether the tileset has tiles for it, and says so if not.

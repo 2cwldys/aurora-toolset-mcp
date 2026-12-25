@@ -115,7 +115,8 @@ export class World {
     this.grid.visible = this.shade.visible = scene.ground !== 'none';
     this.lit(this.light);
     for (const model of wanted) if (model.about.start) model.play(model.about.start);
-    for (let n = 0; n < 30; n += 1) for (const model of [...this.models, ...this.burning]) for (const flame of model.flames) flame.update(0.05); // a fire that already burns
+    if (scene.magic) for (let n = 0; n < 9; n += 1) for (const model of wanted) model.update(0.05); // in the middle of it
+    else for (let n = 0; n < 30; n += 1) for (const model of [...this.models, ...this.burning]) for (const flame of model.flames) flame.update(0.05); // a fire that already burns
   }
 
   /** Each tile once, drawn wherever it lies */

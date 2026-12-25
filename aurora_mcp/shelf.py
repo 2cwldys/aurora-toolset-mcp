@@ -18,6 +18,7 @@ its place. A library uses the engine, never the other way round.
 
 Everybody who uses the server then has the tool and the guide, local agents, too: words says who needs it, parts what a wish may ask for, and alive what it
 adds to a place that the user only named (see local_agent/toolbox.py). A part may name further tools that also do it, behind its three texts: "new_area edit_blueprint"."""
+import ast
 import importlib.util
 import re
 import sys
@@ -29,6 +30,17 @@ FOLDER = Path(__file__).resolve().parent / "libraries"
 # What the server lends to the tools of libraries. aurora_mcp.py fills it, and says there what each of them does. All of it in docs/ENGINE.md
 bench = SimpleNamespace(data=FOLDER.parent / "agent_data")
 SHELF = {}   # name -> Library
+HOOKS = {}   # name -> Hook
+
+
+class Hook(list):
+    """A list in the engine to which libraries append a function or a tuple of them. What it is called with stands beside each, and all of them in docs/ENGINE.md"""
+    def __init__(self, name):
+        super().__init__()
+        HOOKS[name] = self
+
+
+GIVERS = Hook("shelf.GIVERS")  # of libraries that know words about somebody for which the toolset has no field: see Giver
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
 
@@ -40,6 +52,15 @@ class Tool(NamedTuple):
     whole: bool   # it does a whole job and says what became of it
     doing: str    # what a local agent shows while it runs, "Hangs up {what}", or ""
     less: tuple   # arguments that a local model doesn't need
+    sees: Callable | None = None   # sees(**what the tool gets) -> (its scene, title, [what to say]): what it would make, for preview; make_it then calls the tool
+    means: Callable | None = None  # means(sentence, haks) -> whether preview shall take that one for this tool
+
+
+class Giver(NamedTuple):
+    """What a sentence about somebody may hold for a library: a spell they know, a people they belong to"""
+    heard: Callable  # heard(line, haks) -> (the line without it, what it gives or None: something that can be compared)
+    give: Callable   # give(the fields of their blueprint, to be changed, that gift, the files of the module, haks, their name) -> [what to say]. Asked for everybody, also without a gift
+    told: Callable   # told(gift) -> "will know Bless" or "", for the preview
 
 
 class Net(NamedTuple):
@@ -62,10 +83,11 @@ class Place(NamedTuple):
 
 
 class Library:
-    def __init__(self, file, version, what, words="(?!)", parts=(), alive=(), online=None, places=None, settings=None, start="", rule=""):
+    def __init__(self, file, version, what, words="(?!)", parts=(), alive=(), online=None, places=None, settings=None, start="", rule="", needs=()):
         self.folder = Path(file).resolve().parent
         self.name, self.version, self.what, self.words, self.parts, self.alive = self.folder.name, version, what, words, [list(part) for part in parts], [*alive]
         self.online, self.places, self.settings, self.tools = online or {}, places or {}, settings or {}, []  # settings: as settings.KNOWN
+        self.needs = tuple(needs)  # other libraries that it uses, by name. They are opened before it
         self.start, self.rule = start, rule  # its strongest tools: in a line of guide start, and in one that a local model hears in each talk
         self.guides = {path.stem: path for path in sorted((self.folder / "guides").glob("*.md"))}
         if not re.fullmatch(r"[a-z]\w{0,29}", self.name) or not re.fullmatch(r"\d+(\.\d+){1,2}", version):
@@ -73,9 +95,9 @@ class Library:
         for pattern in (words, *(said for _, said, *_ in self.parts)):
             re.compile(pattern)
 
-    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=()):
+    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None):
         def add(fn):
-            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less)))
+            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means))
             return fn
         return add
 
@@ -91,16 +113,40 @@ def names_of(library):
             *(("place", where) for where in library.places), *(("setting", name) for name in library.settings), *(("file", path.stem) for path in library.folder.glob("*.py") if path.stem != "library")}
 
 
+def needs_of(path):
+    """The libraries that a library.py names in needs=("sounds",), read without running it"""
+    calls = [node for node in ast.walk(ast.parse(path.read_text("utf-8"))) if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "Library"]
+    return [*next((ast.literal_eval(more.value) for call in calls for more in call.keywords if more.arg == "needs"), ())]
+
+
+def in_order(paths):
+    """Each library behind those that it needs. In a circle the first one by name comes first, and then says what it lacks"""
+    needs, out = {}, []
+    for path in paths:
+        try:
+            needs[path] = needs_of(path)
+        except (SyntaxError, ValueError, TypeError):  # it says so when it is opened
+            needs[path] = []
+    while needs:
+        names = {path.parent.name for path in needs}
+        out.append(next((path for path, some in needs.items() if not names & {*some}), next(iter(needs))))
+        del needs[out[-1]]
+    return out
+
+
 def load(folder=FOLDER):
-    """Opens what stands in that folder. A library with a fault is left out and named in BROKEN"""
+    """Opens what stands in that folder. A library with a fault is left out and named in BROKEN, and so is one that needs it"""
     home = Path(__file__).resolve().parent
     taken = {*(("file", path.stem) for path in home.glob("*.py")), *(("guide", path.stem) for path in home.glob("guides/*.md")), *(name for one in SHELF.values() for name in names_of(one))}
-    for path in sorted(folder.glob("*/library.py")):
+    for path in in_order(sorted(folder.glob("*/library.py"))):
         name = path.parent.name
         if name in SHELF:
             continue
         sys.path.append(str(path.parent))  # its files import each other by name
+        hooked = {one: [*hook] for one, hook in HOOKS.items()}
         try:
+            if lost := [one for one in needs_of(path) if one not in SHELF]:
+                raise ValueError(f"it needs the library {' and '.join(lost)}, which isn't there" + "".join(f". {one}: {BROKEN[one]}" for one in lost if one in BROKEN))
             spec = importlib.util.spec_from_file_location(f"library_{name}", path)
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
@@ -113,12 +159,23 @@ def load(folder=FOLDER):
             sys.path.remove(str(path.parent))
             for one in [one for one, module in sys.modules.items() if path.parent in Path(getattr(module, "__file__", None) or "?").parents]:
                 del sys.modules[one]  # half of a library is none
+            for one, hook in HOOKS.items():  # and what it hung up is taken down again
+                hook[:] = hooked.get(one, [])
             BROKEN[name] = f"{type(err).__name__}: {err}"
             print(f"The library {name} was left out: {BROKEN[name]}", file=sys.stderr)
             continue
         SHELF[name] = library
         taken |= names_of(library)
     return SHELF
+
+
+def shown():
+    """The tools that preview can show"""
+    return [tool for library in SHELF.values() for tool in library.tools if tool.sees and tool.means]
+
+
+def called(name):
+    return next(tool for library in SHELF.values() for tool in library.tools if tool.do.__name__ == name)
 
 
 def guides():

@@ -17,6 +17,7 @@ runtime\python.exe aurora_mcp\test_life.py || exit /b 1
 runtime\python.exe aurora_mcp\test_pitfalls.py || exit /b 1
 runtime\python.exe aurora_mcp\test_growing.py || exit /b 1
 runtime\python.exe aurora_mcp\test_newmodule.py || exit /b 1
+runtime\python.exe aurora_mcp\test_parcel.py || exit /b 1
 runtime\python.exe aurora_mcp\test_linux.py || exit /b 1
 for /d %%L in (aurora_mcp\libraries\*) do for %%T in (%%L\test_*.py) do runtime\python.exe %%T || exit /b 1
 runtime\python.exe local_agent\test_agent.py

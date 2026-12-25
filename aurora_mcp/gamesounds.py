@@ -16,6 +16,7 @@ import hakbox
 import modelbox
 import wavebox
 from module_check import load_gff, plain
+from shelf import Hook
 from terrain import found_file
 
 KINDS = {"battlecry": (1, 2, 3), "taunt": (8,), "attack": (11, 12, 13), "hurt": (14, 15, 16), "near death": (17,), "death": (18,), "select": (33,), "hello": (34,)}
@@ -47,7 +48,7 @@ def data_of(name, haks=()):
 Taken = namedtuple("Taken", "data name said credit")  # data: None if the game has it under this name. credit: who has to be named, or ""
 # what libraries add: Source(take(text, seed, large, loop, most) -> a Taken, or None if it doesn't know it; then what nobody knew is called: "no number of ...", "nothing that is made here")
 Source = namedtuple("Source", "take first last")
-SOURCES = []
+SOURCES = Hook("gamesounds.SOURCES")
 
 
 def taken(what, seed="", large=1.0, loop=False, haks=(), most=20.0):

@@ -5,7 +5,7 @@ The game's files belong to its makers and are only for looking things up. Nothin
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from shelf import Place
+from shelf import Hook, Place
 
 HOME = Path(__file__).resolve().parent.parent / "submodules"
 # Libraries add theirs
@@ -17,7 +17,7 @@ PLACES = {
 }
 
 
-ALSO = []  # what libraries add to what search_scripts found: also(text, where, haks, said, data) -> said
+ALSO = Hook("reference.ALSO")  # what libraries add to what search_scripts found: also(text, where, haks, said, data) -> said
 
 
 def files(where):

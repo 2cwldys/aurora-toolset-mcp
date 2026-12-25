@@ -87,6 +87,13 @@ class Layers(unittest.TestCase):
         self.assertEqual(sorted(found - known), [], "The engine must not import a library. Let the library register itself, or hand over what is needed as an argument. Is the first one a library itself? Then add it to LIBRARIES")
         self.assertEqual(sorted(known - found), [], "Mended: take these out of STILL")
 
+    def test_a_library_names_those_that_it_needs(self):
+        for name, folder in self.folders.items():
+            for path in folder.glob("*.py"):
+                others = {self.library[one] for one in imported(path.read_text("utf-8")) if self.library.get(one) in self.folders} - {name}
+                if not path.stem.startswith("test_"):
+                    self.assertLessEqual(others, {*shelf.SHELF[name].needs}, f"{name}/{path.name} uses them: say needs=(...) in its library.py")
+
     def test_every_library_in_a_folder_is_whole(self):
         self.assertEqual(shelf.BROKEN, {})
         self.assertEqual({*shelf.SHELF}, {*self.folders})
