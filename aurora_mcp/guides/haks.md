@@ -19,6 +19,7 @@ Look a row up before you use its number: numbers from memory are often wrong, an
    `"row": "new"` with `copy_of` the most similar row, and set only what differs.
 3. `add_haks([hak], on_top=True)`: yours has to be the highest hak with this table. It was in the module before? `close_toolset`, then `open_module`.
 4. `study_2da(table, row)` again: it must name your hak, and have no line with BROKEN.
+- Keep a hak under 2 GB: the toolset doesn't read further (https://nwn.wiki/spaces/NWN1/pages/26738887/Resource+Limits).
 - Rows go by their place in the table. Never take one out or move one: everything that uses the later ones would change. New rows go
   where the game keeps room for users (placeables from 1000, appearance from 1000), else to the end.
 - **One thing often needs several tables.** A spell on scrolls: spells and iprp_spells. A feat of a class: feat and its cls_feat_ table. A new kind of
