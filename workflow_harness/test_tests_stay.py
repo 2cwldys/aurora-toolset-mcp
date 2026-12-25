@@ -61,7 +61,7 @@ class Tests(unittest.TestCase):
     def test_the_page_about_quality_says_how_many_there_are(self):
         """A program writes the numbers, with the day they were counted, so nobody has to and they stay true"""
         tests = [*read(OLD), tests_stay.Test("lamps/lamp", "aurora_mcp/libraries/lamps/kept/lamp.txt", 4, False)]
-        page = (tests_stay.ROOT / tests_stay.PAGE).read_text("utf-8")
+        page = "# Quality\n\n<!-- counted: a program writes this -->\nNobody counted yet\n<!-- /counted -->\n\nMore\n"  # test_docs.py looks at the real one
         said = tests_stay.counted(tests, page)
         self.assertRegex(said, r"-->\nOn \d{4}-\d\d-\d\d, after update \d+, there were \*\*2 tests\*\* that look at 3 things, and \*\*1 kept results\*\*\.\n<!-- /counted -->")
         self.assertEqual(tests_stay.counted(tests, said), said)
