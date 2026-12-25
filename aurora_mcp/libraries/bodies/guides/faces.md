@@ -1,4 +1,4 @@
-<!-- wiki: 🧔 | Hair, beards and faces | New heads from words: braids, a mohawk, a braided beard, scars, war paint | Things to find -->
+<!-- wiki: 🧔 | Hair, beards and faces | New heads from words: braids, a mohawk, a braided beard, scars, war paint, a crown | Things to find -->
 # Hair, beards and faces
 `make_person("a dwarf with a braided red beard and a mohawk")`. No tool of its own is needed: the words stand in the sentence about somebody. `preview` shows them first.
 
@@ -11,8 +11,11 @@ If the game has a head that fits the words, somebody gets that one. What it lack
 | Ears | pointed, long, of a cat or wolf on top of the head |
 | Teeth, nose, eyes | tusks, fangs; a broken, hooked or big nose; an eye patch, "over the right eye" |
 | War paint | a band over the eyes, stripes on the cheeks, running down from the eyes, on the chin, a skull: "blue war paint in stripes" |
+| Crown | crown, spiked crown, circlet, tiara, diadem, in any metal: "a crowned king", "a queen with a silver tiara", "a crown of iron" |
 
 - **Color:** hair and beard share the one hair color that a person has, war paint has the color of the tattoos. The toolset's own fields for skin, hair and tattoos change them later.
+- **Crowns** leave the face free, which a helmet doesn't. Gold and stones are no colors of a person, so the picture of such a head holds its colors: change skin and hair with `make_person`, not with the toolset's
+  fields. "without his crown" takes it off again. It is an emblem only if the words say where: "with a crown on the chest", "a tabard with a golden crown".
 - **Size:** "a very long braid", "a short ponytail".
 - **For somebody who is there:** `make_person("give the guard a long black ponytail and a scar over the left eye")`. They keep their face, and what grew on it before, if their old hair comes off. Else they get the nearest
   head on which it can grow, and the answer says so. "bald" or "clean-shaven" takes new hair or a new beard off again.

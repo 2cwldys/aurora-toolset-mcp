@@ -18,9 +18,9 @@ class Skull:
         spots = [p for face in faces for p in face]
         self.top = max(p[2] for p in spots)
         front = max(p[1] for p in spots)
-        self.chin = min(p[2] for p in spots if abs(p[0]) < 0.03 and p[1] > 0.45 * front)
+        self.chin = min((p[2] for p in spots if abs(p[0]) < 0.03 and p[1] > 0.45 * front), default=min(p[2] for p in spots))
         high = self.top - self.chin
-        self.nose = max((p for p in spots if abs(p[0]) < 0.02 and self.chin + 0.22 * high < p[2] < self.chin + 0.6 * high), key=lambda p: p[1])
+        self.nose = max((p for p in spots if abs(p[0]) < 0.02 and self.chin + 0.22 * high < p[2] < self.chin + 0.6 * high), key=lambda p: p[1], default=(0.0, front, self.chin + 0.4 * high))
         self.mouth = self.nose[2] - 0.45 * (self.nose[2] - self.chin)
         self.eyes = self.nose[2] + 0.13 * high
         above = [p for p in spots if p[2] > self.eyes]
@@ -102,6 +102,14 @@ class Lock:
         for name, paint in paints:
             self.sheet.field(name, 32, paint)
         self.part.soft = []
+
+    @classmethod
+    def on(cls, sheet, paint):
+        """Something that is no hair: all of it on this limbs.Sheet, painted with paint, as the field "all" """
+        out = cls()
+        out.sheet = sheet
+        sheet.field("all", sheet.size[0], paint)
+        return out
 
     def grid(self, rows, field="hair", soft=lambda t, n: 0.0, both=False, spread=1.0):
         """rows: from the root on, each from left to right as seen from outside"""

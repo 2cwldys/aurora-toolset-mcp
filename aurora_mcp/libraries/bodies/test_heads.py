@@ -212,6 +212,18 @@ class Making(unittest.TestCase):
         self.assertEqual(self.dressed("a ponytail", who | {"Appearance_Head": 202}, Head=28)[0], {"Head": 202})  # that one is there
         self.assertEqual(self.dressed("", who | {"Appearance_Head": 202}, Head=28)[0], {})  # another head was said
 
+    def test_a_crown_sits_on_the_face_somebody_has_and_goes_again(self):
+        who = {"Appearance_Type": 6, "Gender": 0, "Appearance_Head": 22, "Color_Skin": 3, "Color_Hair": 5}
+        out, told = self.dressed("a silver crown", who)
+        self.assertEqual(out, {"Head": 200})
+        self.assertIn("a crown of silver", told[-1])
+        self.assertEqual({node.values["bitmap"][0] for node in self.seen(200)}, {"pmh0_head200"})
+        self.assertIn("pmh0_head200.dds", self.one.files)  # gold and stones are no colors of the wearer
+        self.assertEqual(self.dressed("ram horns", who | {"Appearance_Head": 200})[0], {"Head": 201})
+        first = self.one.files["pmh0_head201.mdl"].split(b"\n")[0]
+        self.assertTrue(b"horns ram" in first and b"crown crown|silver" in first and b"on 22" in first, first)
+        self.assertEqual(growths.dressed({"crown": heads.Wish("none")}, {}, who | {"Appearance_Head": 200}, (), self.one)[0], {"Head": 22})
+
     def test_another_face_is_told(self):
         who = {"Appearance_Type": 6, "Gender": 0, "Appearance_Head": 28, "Color_Skin": 3, "Color_Hair": 5}
         _, told = self.dressed("a mohawk", who, unused=["mohawk"], Head=1)

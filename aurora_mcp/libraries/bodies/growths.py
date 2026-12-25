@@ -7,6 +7,7 @@ from pathlib import Path
 
 import bodyforms
 import colors
+import crownforms
 import hakbox
 import heads
 import limbs
@@ -15,12 +16,15 @@ import modeltext
 from heads import Wish
 
 OWN = {"bone": (204, 192, 160), "ivory": (222, 212, 184), "horn": (150, 120, 84), "ebony": (30, 28, 30), "silver": (176, 182, 192), "gold": (206, 160, 54), "golden": (206, 160, 54), "brass": (186, 146, 66),
-       "copper": (176, 98, 58), "bronze": (150, 104, 58), "obsidian": (26, 24, 32), "steel": (130, 136, 146), "white": (228, 226, 220), "black": (36, 34, 38)}
+       "copper": (176, 98, 58), "bronze": (150, 104, 58), "obsidian": (26, 24, 32), "steel": (130, 136, 146), "iron": (88, 90, 96), "platinum": (196, 200, 204), "white": (228, 226, 220), "black": (36, 34, 38)}
 SIZES = {r"very long|huge|enormous|gigantic": 1.18, r"long|large|big|great": 1.1, r"small|little|tiny": 0.8, r"short": 0.72}
-NOUNS = {"tail": r"tails?|tailed", "wings": r"wings?|winged", "horns": r"horns?|horned"}
-FORMS = {"tail": bodyforms.TAILS, "wings": bodyforms.WINGS, "horns": bodyforms.HORNS}
-PLAIN = {"tail": "spade", "wings": "", "horns": "swept"}
-HEAD = ("horns", *heads.TABLES)  # what sits on a head
+NOUNS = {"tail": r"tails?|tailed", "wings": r"wings?|winged", "horns": r"horns?|horned", "crown": r"crown(?:s|ed)?|circlets?|tiaras?|diadems?|coronets?"}
+FORMS = {"tail": bodyforms.TAILS, "wings": bodyforms.WINGS, "horns": bodyforms.HORNS, "crown": crownforms.CROWNS}
+PLAIN = {"tail": "spade", "wings": "", "horns": "swept", "crown": "crown"}
+ON_TOP = ("horns", "crown")  # what a head of the game can carry as it is
+HEAD = (*ON_TOP, *heads.TABLES)  # what sits on a head
+ELSEWHERE = r"emblems?|crests?|signs?|symbols?|chest|breast|front|back|tabard|surcoat|shield|cloak|cape|shoulders?|belt|buckle|banner"
+PICTURE = rf"(?:{ELSEWHERE}) (?:with|bearing|showing)(?: \w+){{0,3}}? ?$", rf"(?: \w+){{0,2}}? (?:on|across|over)(?: \w+){{0,2}}? (?:{ELSEWHERE})\b| (?:emblem|crest|sign|symbol)\b| princ"  # what stands before or behind a crown that nobody has on the head
 DYES = {"skin": "skin", "hair": "hair", "tattoo": "tattoo1", "tattoos": "tattoo1"}
 FILLS = r"(?:an?|the|one|two|pair|pairs|of|with|and|or|his|her|its|their|very|own|colou?r(?:ed|s)?|new|nice|own-made|matching|same|like|in|on|has|have|having|give|him|it|them|made)"
 SHADE = "|".join(sorted({*colors.NAMED, *colors.ISH, *OWN, "dark", "light", "deep", "pale", "bright", "vivid", "grey"}, key=len, reverse=True))
@@ -44,12 +48,18 @@ def taken_out(text, before=None):
         text = text[:hit.start()] + " " * len(hit[0]) + text[hit.end():]
     whole, dyed = text, [*re.finditer(COLOR_OF, text)]
     without = re.sub(COLOR_OF, lambda hit: " " * len(hit[0]), text)
+    kept, without = without, pictures_hidden(without)
     for what, noun in NOUNS.items():
         without = found_in(without, what, noun, out)
     for hit in dyed if out else ():  # it belongs to what stands before it
         _, what = max(((m.end(), what) for what in out for m in re.finditer(rf"(?<![\w-])(?:{NOUNS[what]})(?![\w-])", whole[:hit.start()])), default=(0, [*out][-1]))
         out[what] = out[what]._replace(color=DYES[hit[1]])
-    return (without if out else text), out
+    return ("".join(a if b == "#" else b for a, b in zip(kept, without)) if out else text), out
+
+
+def pictures_hidden(text):
+    """The text with # for each crown that is an emblem"""
+    return re.sub(rf"\b(?:{NOUNS['crown']})\b", lambda hit: "#" * len(hit[0]) if re.search(PICTURE[0], text[:hit.start()]) or re.match(PICTURE[1], text[hit.end():]) else hit[0], text)
 
 
 def found_in(text, what, noun, out):
@@ -59,7 +69,7 @@ def found_in(text, what, noun, out):
         return text
     words, start, used = list(re.finditer(r"[^\s,;]+", text[:hit.start()])), hit.start(), []
     for word in reversed(words):
-        if not known(what, word[0]):
+        if not known(what, word[0]) or hit[0] == "crowned" and re.fullmatch(FILLS, word[0]):
             break
         used.insert(0, word[0])
         start = word.start()
@@ -69,6 +79,12 @@ def found_in(text, what, noun, out):
     if re.search(rf"\b{GAMES}\b", said) and re.search(r"\b(?:game|original|standard|vanilla|default|stock)", said):
         out[what] = Wish(games=True)
         return text[:start] + re.sub(GAMES, lambda m: " " * len(m[0]), text[start:hit.start()]) + text[hit.start():]
+    if what == "crown":
+        made_of = re.match(rf"\s+(?:made )?of ((?:(?:pure|solid|{SHADE}|thorns?|spikes)\b ?)+)", text[hit.end():])
+        out[what] = wish_of(what, f"{made_of[1] if made_of else ''} {said} {'' if hit[0].startswith('crown') else hit[0]}")
+        worn = re.match(r"\s+(?:up)?on (?:his|her|its|their|the) (?:head|brow|hair)\b", text[hit.end() + len(made_of[0].rstrip() if made_of else ""):])
+        end = hit.end() + len(made_of[0].rstrip() if made_of else "") + len(worn[0] if worn else "")
+        return text[:start] + " " * (end - start) + text[end:]
     out[what] = wish_of(what, said)
     return text[:start] + " " * (hit.end() - start) + text[hit.end():]
 
@@ -238,13 +254,15 @@ def head_file(body, number):
 
 def made_head(shelf, wishes, body, base, dyes):
     """-> the number of a head with all of this on it. base: the head it grows on"""
-    horns, more, tint = wishes.get("horns"), (), None
-    if horns:
-        form = horns.form or PLAIN["horns"]
-        dye, tint = paint_of(horns.color, ("skin", OWN["bone"]))
-        more = lambda faces: bodyforms.horns(form, faces, dye, tint, horns.much)
-    notes = [note_of(what, wish.form or PLAIN.get(what) or heads.PLAIN[what], wish) for what, wish in sorted(wishes.items(), key=lambda one: one[0] != "horns")]
-    key, bodies = " & ".join(notes) + (f"|{','.join(map(str, dyes.values()))}" if tint else ""), [f"{body[:3]}{build}" for build in (0, 2)]
+    more, own = [], False
+    for what in (what for what in ON_TOP if what in wishes):
+        wish, form = wishes[what], wishes[what].form or PLAIN[what]
+        dye, tint = paint_of(wish.color, ("skin", OWN["bone" if what == "horns" else crownforms.CROWNS[form].metal]))
+        own = own or bool(tint) or what == "crown"  # its stones have colors of their own
+        more.append((lambda faces, form=form, dye=dye, tint=tint, much=wish.much: bodyforms.horns(form, faces, dye, tint, much)) if what == "horns" else
+                    lambda faces, form=form, tint=tint, much=wish.much: crownforms.crown(form, faces, tint, much))
+    notes = [note_of(what, wish.form or PLAIN.get(what) or heads.PLAIN[what], wish) for what, wish in sorted(wishes.items(), key=lambda one: one[0] not in ON_TOP)]
+    key, bodies = " & ".join(notes) + (f"|{','.join(map(str, dyes.values()))}" if own else ""), [f"{body[:3]}{build}" for build in (0, 2)]
     note = re.compile(rb"# (.+) on (\d+)\r?\n")
     mine = {name: found for name, data in {**shelf.contents, **shelf.files}.items() if name.startswith(f"{body[:3]}0_head") and name.endswith(".mdl") and (found := note.match(data[:400]))}
     if same := next((name for name, found in mine.items() if found[1].decode() == key and int(found[2]) == base and (shelf.has(f"{name[:-4]}.plt") or shelf.has(f"{name[:-4]}.dds"))), None):
@@ -256,10 +274,10 @@ def made_head(shelf, wishes, body, base, dyes):
     number = next((n for n in range(200, 255) if not any(shelf.get(head_file(b, n)) for b in bodies)), None)
     if number is None:
         raise ValueError("No number is free for another head of an own shape. Nothing was changed.")
-    styles = [(heads.style_of(what, wish), wish.much, 1 if wish.color == "right" else -1) for what, wish in wishes.items() if what != "horns"]
+    styles = [(heads.style_of(what, wish), wish.much, 1 if wish.color == "right" else -1) for what, wish in wishes.items() if what not in ON_TOP]
     for one in bodies:
         if data := shelf.get(head_file(one, base)):
-            shelf.files |= heads.head_with(data, shelf.get, head_file(one, number)[:-4], styles, dyes, f"{key} on {base}", more)
+            shelf.files |= heads.head_with(data, shelf.get, head_file(one, number)[:-4], styles, dyes, f"{key} on {base}", lambda faces: [piece for one in more for piece in one(faces)])
     return number
 
 
@@ -334,7 +352,7 @@ def grown_head(said, wishes, values, before, unused, shelf, body, dyes, told):
     elif before and (grounded(grown, (now,)) == now or not said):
         base = now
     else:
-        lacks = {what: wish for what, wish in heads.lacking({k: w for k, w in grown.items() if k != "horns"}, unused).items()} | ({"horns": grown["horns"]} if "horns" in grown else {})
+        lacks = {what: wish for what, wish in heads.lacking({k: w for k, w in grown.items() if k not in ON_TOP}, unused).items()} | {k: w for k, w in grown.items() if k in ON_TOP}
         if not lacks:
             return None
         base = grounded(lacks, (chosen or 1,))
@@ -347,10 +365,13 @@ def grown_head(said, wishes, values, before, unused, shelf, body, dyes, told):
         if before and base != now:
             told.append("it has another face now, for new hair can't grow on the head it had" if "hair" in grown else "it has another face now, for a new beard can't grow on the head it had")
     number = made_head(shelf, grown, body, base, dyes)
-    pieces = [heads.told_of(what, wish) for what, wish in grown.items() if what != "horns"]
+    pieces = [heads.told_of(what, wish) for what, wish in grown.items() if what not in ON_TOP]
     if horns := grown.get("horns"):
         color = horns.color if horns.color and horns.color not in DYES.values() else "of bone" if not horns.color else "in the color of its " + {"tattoo1": "tattoos"}.get(horns.color, horns.color)
         pieces.append(f"{bodyforms.HORNS[horns.form or PLAIN['horns']].title}, {color}")
+    if top := grown.get("crown"):
+        kind = crownforms.CROWNS[top.form or PLAIN["crown"]]
+        pieces.append(f"{kind.title} of {top.color if top.color and top.color not in DYES.values() else kind.metal}".replace("golden", "gold"))
     told.append(f"it has {' and '.join(filter(None, (', '.join(pieces[:-1]), pieces[-1])))}, which made the new head {number}")
     return number
 

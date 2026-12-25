@@ -9,6 +9,7 @@ from unittest import mock
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]  # the engine, and this library
 import bodyforms
+import crownforms
 import growths
 import hakbox
 import limbs
@@ -73,6 +74,19 @@ class Words(unittest.TestCase):
         line, wishes = heard("a tiefling with ram horns, in black armor, with a purplish red glowing axe")
         self.assertEqual([*wishes], ["horns"])
         self.assertEqual([part for part in people.cut(line) if part[1]], [("", "a tiefling"), ("in", "black armor"), ("with", "a purplish red glowing axe"), ("", "without horns")])
+
+    def test_a_crown_is_worn_unless_the_words_say_where_it_is(self):
+        import shelf
+
+        shelf.load()
+        heard = next(one.heard for one in shelf.GIVERS if (home := shelf.of(one.heard)) and home.name == "bodies")
+        for line, rest, form, color in (("a king with a crown", "a king", "", ""), ("a crowned king", "a king", "", ""), ("an old king in a crimson robe and a crown", "an old king in a crimson robe", "", ""),
+                                        ("a king wearing a golden crown, in plate", "a king in plate", "", "golden"), ("a queen with a tiara of silver on her head", "a queen", "tiara", "silver"),
+                                        ("a lich with a spiked iron crown", "a lich", "spiked", "iron"), ("a queen who wears a diadem", "a queen", "diadem", ""), ("the king without his crown", "the king", "none", "")):
+            left, wishes = heard(line)
+            self.assertEqual((left, wishes["crown"].form, wishes["crown"].color), (rest, form, color), line)
+        for line in ("a guard in a tabard with a golden crown", "a knight with a crown on the chest", "the crown prince", "a guard with a crown emblem"):
+            self.assertEqual(heard(line), (line, None))
 
     def wish(self, *pieces):
         found = {}
@@ -161,6 +175,22 @@ class Shapes(unittest.TestCase):
             self.assertGreater(right, 0.05, form)
             self.assertGreater(max(p[2] for p in part.spots), 0.25, form)
             self.assertLess(max(abs(p[0]) for p in part.spots), 0.4, form)
+
+
+    def test_crowns_go_around_the_head(self):
+        for small in (1.0, 0.7):
+            box_ = box("skull", "h", (-0.1 * small, -0.12 * small, 0), (0.1 * small, 0.12 * small, 0.25 * small), "x")
+            faces = limbs.surface(modeltext.read(model("h", box_)))
+            for form, kind in crownforms.CROWNS.items():
+                layers = crownforms.crown(form, faces, (200, 160, 50))
+                self.assertEqual(len(layers), 1 + len({stone[0] for stone in kind.stones}), form)
+                metal = layers[0][1]
+                around = {round(math.degrees(math.atan2(p[0], p[1])) / 45) % 8 for p in metal.spots}
+                self.assertEqual(around, {*range(8)}, form)  # closed
+                self.assertTrue(all(abs(p[0]) > 0.099 * small or abs(p[1]) > 0.119 * small for p in metal.spots[:3 * (kind.many + 1)]), form)  # nothing of the skull looks through
+                for sheet, part in layers:
+                    self.assertIsNotNone(sheet.tint)
+                    self.assertTrue(all(0 <= v <= 1 for spot in part.laid for v in spot), form)
 
 
 class Moves(unittest.TestCase):
