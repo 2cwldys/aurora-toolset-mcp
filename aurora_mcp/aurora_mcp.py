@@ -3091,13 +3091,14 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
     if fitted and not seen and plan.layouts:  # the room as one sees it who comes in
         frame = list(plan.layouts.values())[-1].frame
         stands = walk.Walk(files[f"{area}.are"], found, module_haks()).look_out(*frame.at(max(1.5, frame.long * 0.22), 0), frame.way("ahead"))
-    more |= {"number": recipes.next(), "person": on.person()} if does else {"where": f"{now().module.name}"} if session else {}
+    drafted = does or isinstance(session, rehearsal.OnStage) and any(files.get(name) != session.check.own.get(name) for name in (f"{area}.are", f"{area}.git"))
+    more |= {"number": recipes.next(), "person": on.person()} if drafted else {"where": f"{now().module.name}"} if session else {}
     if found.interior:  # so that a tag there knows its room
         more["rooms"] = following.rooms_of(plan, area)
     if phone.on and not seen:
         more["way"] = phones.way_through(walk.Walk(files[f"{area}.are"], found, module_haks(), files[f"{area}.git"]))
     news = changes.between(was, state()) if was and does else None
-    return on.area(area, title, are, git, found, stands, down, news, state="preview" if does else "saved", **more), title, [*text, *plan.notes, *remarks], does
+    return on.area(area, title, are, git, found, stands, down, news, state="preview" if drafted else "saved", **more), title, [*text, *plan.notes, *remarks], does
 
 
 def seen_in_hak(make, **values):

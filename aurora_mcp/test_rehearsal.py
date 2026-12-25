@@ -109,7 +109,7 @@ class Stage(base.WithToolset):
         self.page = mock.Mock(show=lambda scene, how="browser", picture=True: self.pages.append(scene) or (None, "It is open."), url="http://here", answered=set())
         self.recipes, found, count = browser.Recipes(self.dir / "stage" / "shown.json"), hills(), iter(range(1, 99))
         self.on = on = mock.Mock(area=mock.Mock(side_effect=lambda code, *_, **more: f"{code}-{next(count)}"), together=lambda code, *_, **more: f"{code}-{next(count)}", person=lambda: None)
-        self.enterContext(mock.patch.multiple(aurora_mcp, looks_first=ALWAYS, page=self.page, recipes=self.recipes, stage_for=lambda *_: on, tileset_by=lambda name: found, fast_until=0.0, made_here=[],
+        self.enterContext(mock.patch.multiple(aurora_mcp, looks_first=ALWAYS, page=self.page, recipes=self.recipes, stage_for=lambda *_, **__: on, tileset_by=lambda name: found, fast_until=0.0, made_here=[],
                                               tileset_named=lambda name: found if name == "thill" else aurora_mcp.tilebook.load(name, ("core",)), follow_along=lambda given: None, on_the_page=[], background=lambda: True))
         self.enterContext(mock.patch.object(aurora_mcp.tryout, "pieces", lambda *_, **__: []))
         self.enterContext(mock.patch.object(settings, "FILE", self.dir / "settings.txt"))
@@ -146,6 +146,16 @@ class Stage(base.WithToolset):
 
 class Wishes(Stage):
     """The tools as a client calls them"""
+    def test_a_look_at_what_is_only_planned_says_so(self):
+        """The page said "as it was last saved" to an area that nobody had made yet, and the question under it was gone"""
+        self.camp()
+        looks = lambda: [(more["state"], more.get("number"), more.get("where")) for _, more in self.on.area.call_args_list[-1:]]
+        self.fine("preview", area="Goblin Camp > 20, 20")
+        self.assertEqual(looks(), [("preview", 1, None)])
+        self.fine("preview", area="Old Yard > 5, 5")  # the wish doesn't touch this one
+        self.assertEqual(looks(), [("saved", None, self.mod.name)])
+        self.untouched()
+
     def test_one_wish_has_one_preview_and_changes_nothing(self):
         text = self.fine("new_area", name="Goblin Camp", tileset="thill", width=4, height=4)
         self.assertIn("SHOWN ONLY. NOTHING WAS MADE YET. Preview 1: 1. new area Goblin Camp.\nShown: goblincamp (Goblin Camp), Hills, 4 x 4 tiles", text)
