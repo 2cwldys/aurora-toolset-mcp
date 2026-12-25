@@ -24,7 +24,7 @@ jobs:
         shell: cmd
         run: call setup.cmd --quiet
       - name: Compile all Python files
-        run: runtime\python.exe -m compileall -q aurora_mcp local_agent docs vendor
+        run: runtime\python.exe -m compileall -q aurora_mcp local_agent docs vendor workflow_harness
       - name: Tests
         shell: pwsh
         run: |
@@ -47,8 +47,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Shell script
-        run: bash -n linux/aurora.sh && shellcheck linux/aurora.sh
+      - name: Shell scripts
+        run: |
+          git ls-files -z '*.sh' | xargs -0 -n1 bash -n
+          shellcheck linux/aurora.sh
       - name: Bundled packages match their checksums
         run: |
           cd vendor/wheels

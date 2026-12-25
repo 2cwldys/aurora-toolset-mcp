@@ -39,11 +39,20 @@ For something nobody notices, put `Patch-Notes: skip <the reason>` on a line of 
 `test.cmd` runs everything; with names, only those: `test.cmd Tests.test_transitions`. They never open the toolset. Add a test
 for each fault you fix.
 
-Keep `main` green: push to a branch named `try/...` first, where the same checks run, and to `main` when every job there has passed. Look at each job, not only at the result of
-the whole run: the one for Linux is experimental and doesn't turn it red.
+GitHub runs them too, on each push (`.github\workflows`): setup, compiling, tests and doc links on Windows, the shell scripts and package checksums on Linux, the tests under Wine, and CodeQL.
+There is no game there, only what is committed, and under Wine the names and programs of Linux.
 
-GitHub runs them too, on each push (`.github\workflows`): setup, compiling, tests and doc links on Windows, the shell script and package
-checksums on Linux, the tests under Wine, and CodeQL.
+**The workflow error harness** does all of that here first, and explains what went wrong there:
+
+| `runtime\python.exe workflow_harness\harness.py ...` | What it does |
+|---|---|
+| `check` | Every check at the same time, in about a minute, as GitHub sees the last commit: without the game, and once more with the names of Linux. `check --here` takes along what isn't committed yet |
+| `look` | Every job of `main`, or of the branch you name: what failed first, what that means, and what helps |
+| `try` | `check`, then a push to `try/next`, and it waits for every job there |
+| `ship` | `try`, then the same commit goes to `main`. Nothing gets there unless every job was green, also the experimental one for Linux, which doesn't turn the run red by itself |
+
+You only have a fork? `check` is all you need: your pull request runs the rest. Met an error that it doesn't know? Once you have found out why, add a line to `workflow_harness\causes.py`.
+GitHub answers 60 questions an hour without a key. The harness spreads them, and waits when they are used up. If `GITHUB_TOKEN` is set, it uses that.
 
 The page itself: `node --check` runs over its scripts in the tests, but only a browser shows whether it draws right. Look at it, and compare with the toolset.
 

@@ -8,6 +8,7 @@ what is proven, `docs/HOW_IT_WORKS.md` how it is built. Keep these current.
   note is in no note, and GitHub's check fails. `git config core.hooksPath .githooks` (once) lets git check that before every push.
 - An MCP engine first, with libraries on top: the engine never imports what knows how to make things (rooms, people, clothes, monsters ..). See "Engine and libraries" in `docs/DEVELOPING.md`.
 - Local agents can use everything that Claude can: a new tool also goes into `local_agent/toolbox.py`.
+- Before every push: `runtime\python.exe workflow_harness\harness.py check`, and to `main` only with `ship`. A new kind of workflow error gets its line in `workflow_harness/causes.py`.
 - Found a pitfall? Avoid it in the code, with a test. If that can't be done, write it down where the agent reads it: `aurora_mcp/pitfalls.py` or `aurora_mcp/guides/pitfalls.md`.
 - Tests: `test.cmd`. Wiki: `docs\make_wiki.cmd`.
 - Stay in this project, the toolset and the user's Neverwinter Nights folder. Files to exchange go to `workspace`. Never write `permissions.txt`: only the user does.

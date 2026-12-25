@@ -139,6 +139,7 @@ run_tests() {  # all of them, also after one that failed. With names only those
 		"$WINE" "$python" 'aurora_mcp\test_newmodule.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_nwnx.py' || failed=1
 		"$WINE" "$python" 'aurora_mcp\test_linux.py' || failed=1
+		"$WINE" "$python" 'workflow_harness\test_workflow_harness.py' || failed=1
 		"$WINE" "$python" 'local_agent\test_agent.py' || failed=1
 	fi
 	return $failed
