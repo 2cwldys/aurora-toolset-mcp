@@ -308,7 +308,7 @@ def as_before():
                 for key, one in before:
                     value[key] = one
             else:
-                value.extend(before) if isinstance(value, list) else value.update(before)
+                list.extend(value, before) if isinstance(value, list) else value.update(before)  # not by its own extend: a Hook would sign each function once more
         os.environ.clear()
         os.environ.update(outside)
 
