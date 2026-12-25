@@ -119,6 +119,12 @@ def built(wishes, sounds=(), own=None, haks=(), hak="my_things", spots=()):
         code, title = naming.named(wish.title, wish.sentence, wish.title != title_of(wish.words.split()), there, names)
         old = load_gff(own[f"{code}.uts"])[0] if f"{code}.uts" in own else {}
         some, endless, missed = (list(sounds), None, []) if sounds else soundbook.chosen(wish.words, wish.goes == ON if wish.goes else None) if wish.words else ([], None, [])
+        if not some and not sounds:  # "creaking floorboards and wind howling through the cracks": what is there of it, the first part first
+            parts = [part for part in re.split(r"\band\b|\bwith\b|\bthrough\b|[,;]", wish.sentence.lower()) if part.strip()]
+            heard = [(part, *soundbook.chosen(understood(part).words, wish.goes == ON if wish.goes else None)) for part in parts if len(parts) > 1 and understood(part).words]
+            if found := next((one for one in heard if one[1]), None):
+                some, endless = found[1:3]
+                missed = [*found[3], *(part.strip() for part, *_ in heard if part != found[0])]
         unused = () if sounds else tuple(word for word in (*wish.unused, *missed) if not (some and str(some[0]) in soundbook.HERE and any(re.search(pattern, word) for pattern, _ in LARGE)))
         if not some and not old:
             raise ValueError(f"What shall be heard? No sound of the game and none made here fits {wish.sentence!r}. find_sounds({wish.words or wish.sentence!r}, where='online') finds free ones on the "

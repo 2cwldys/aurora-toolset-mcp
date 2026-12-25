@@ -33,7 +33,7 @@ class Forms:
     def in_front(self):
         """What to do about a dialog that keeps the main window waiting, or None"""
         front = self.form()
-        return None if front["class"] == "TfrmFrame" else f"The window {front['title']!r} is in front and has to be finished first: use it, or press its Cancel or OK."
+        return None if front["class"] == "TfrmFrame" else f"The window {front['title']!r} is in front and has to be finished first: press_button(\"Cancel\") closes it, press_button(\"OK\") takes what stands in it."
 
     @in_one_go
     def tabs(self):
