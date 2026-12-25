@@ -83,6 +83,18 @@ class Offline(unittest.TestCase):
                 self.assertIn(json.loads(where) if where else "all", ("all", *aurora_mcp.reference.PLACES))
         self.assertIn("keep another area open", aurora_mcp.look_up("Access violation at address 004F0685 in module 'nwtoolset.exe'"))
 
+    def test_who_builds_a_module_gets_its_pitfalls_and_who_builds_the_mcp_those_of_the_code(self):
+        path = Path(tempfile.mkdtemp()) / "PITFALLS.md"
+        path.write_text("# Pitfalls\n\n- **The start location is lost when its area closes** (`jobs.py`): a wrong order. The test test_the_start keeps it away.\n", "utf-8")
+        rows = [*lookup.from_guides({"pitfalls": aurora_mcp.HERE / "guides" / "pitfalls.md", "terrain": aurora_mcp.HERE / "guides" / "terrain.md"}), *lookup.from_docs(path)]
+        search = lookup.Search(rows)
+        found = search.best("the start location is lost when its area is closed")
+        self.assertEqual(found[0][1].call, 'guide("pitfalls")')
+        self.assertNotIn("docs/PITFALLS.md", [find.call for _, find in found])
+        self.assertEqual(search.best("why does jobs.py lose the start location when its area is closed")[0][1].call, "docs/PITFALLS.md")
+        self.assertEqual(lookup.from_docs(path.parent / "none.md"), [])  # a release may come without it
+        self.assertIn("[docs/PITFALLS.md]", aurora_mcp.look_up("why is a test of the test suite green alone and red after another one"))
+
     def test_notes_libraries_and_the_store_are_part_of_it(self):
         aurora_mcp.DATA.mkdir(parents=True, exist_ok=True)
         with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(aurora_mcp, "DATA", Path(tempfile.mkdtemp(dir=base.HOME))):

@@ -68,6 +68,10 @@ def asked(question):
     return out
 
 
+BUILT = "mended in this MCP"
+CODE = re.compile(r"\b\w+\.(?:py|cmd|sh|md)\b|\b(?:mcp|python|unittest|test suite|github|workflow harness|traceback)\b", re.I)
+
+
 # ---- what is here ---------------------------------------------------------------------------------------------------
 def passages(text):
     """[(its headings, a paragraph, a bullet or a row of a table)] of a guide"""
@@ -106,6 +110,16 @@ def from_guides(guides):
 def tool_finds(name, text):
     """What a tool says of itself"""
     return tuple(Find(f"about {name}", f'guide("{name}")', " ".join(part.split()), name) for part in re.split(r"\n\s*\n|\n(?=- )", re.sub(r"\A# .*\n", "", text)) if part.strip())
+
+
+def from_docs(path):
+    """What was mended in this program, for whoever works on it. path: docs/PITFALLS.md"""
+    return [find._replace(where=find.where.replace("guide docs", BUILT, 1), call=f"docs/{path.name}", words="") for find in guide_finds("docs", str(path), path.stat().st_mtime_ns)] if path.is_file() else []
+
+
+def for_builders(question):
+    """Whether somebody asks about this program and its tests, not about a module"""
+    return CODE.search(question) is not None
 
 
 def from_faults(book):
@@ -149,14 +163,17 @@ class Search:
         """[(how much of the question stands in it, 0 to 1, Find)], best first. near: a name that makes a passage fit better, such as the tool that is stuck"""
         words = asked(question)
         weight = {word: self.rare(word) for word in words}
-        whole, out, names = sum(weight.values()), [], NAME.findall(question)
+        whole, out, names, code = sum(weight.values()), [], NAME.findall(question), for_builders(question)
         for find, head, body in self.rows if whole else ():
             hits = {word: 1 if word in head or word in body else 0.8 if also & (head | body) else 0 for word, also in words.items()}
             part = sum(weight[word] * hit for word, hit in hits.items()) / whole
+            if find.where.startswith(BUILT) and not code:  # who builds a module has no use for it
+                continue
             if part and (sum(map(bool, hits.values())) > 1 or len(words) == 1):
                 title = sum(weight[word] for word in words if word in head) / whole
                 close = 0.35 if near and is_about(find, near) else 0
-                mine = 0.2 if find.where.startswith("about ") else -0.3 if find.where.startswith("the game's table ") else 0  # a tool is what one can do about it, and names of columns say little
+                mine = 0.2 if find.where.startswith("about ") else 0.2 if find.call == 'guide("pitfalls")' else -0.3 if find.where.startswith("the game's table ") else 0  # a tool is what one can do about it, and names of columns say little
+                mine += 0.5 * find.where.startswith(BUILT)
                 said = 0.3 * sum(weight[word] for word in words if word in body) / whole  # under a heading alone it may be about anything
                 named = 1 if any(f'("{name}"' in find.call for name in names) else 0
                 out.append((part, part ** 2 * (1 + 0.6 * title + close + mine + named + said) / (1 + 0.08 * math.log(1 + len(body))), find))
