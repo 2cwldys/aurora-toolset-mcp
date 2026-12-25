@@ -438,7 +438,7 @@ class Jobs:
                     if around and not facing or isinstance(facing, tuple) and isinstance(facing[0], int):
                         facing = middle_of(thing)
                 else:
-                    spots = ground.row(many, *((ground.width * TILE / 2, ground.height * TILE / 2) if x is None or y is None else (x, y)), room, told)
+                    spots = ground.somewhere(many, room) if x is None or y is None else ground.row(many, x, y, room, told)
             except ValueError as err:
                 self.notes.append(f"Not placed: {err}")
                 spots = []
