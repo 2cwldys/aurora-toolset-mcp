@@ -504,6 +504,24 @@ class Tests(unittest.TestCase):
             self.assertTrue(error)
             self.assertRegex(text, why)
 
+    def test_a_walk_map_ends_with_its_tile(self):
+        """What lies across the edge between two tiles is cut there, so that each of them has its own part of it, and none reaches beyond"""
+        self.cliff_to_build_into()
+        where = HOME / "hut.glb"
+        where.write_bytes(glb_of([((0, 0, 1.5), (2, 3, 1.5), 0, "house"), ((0, -3, 1), (0.6, 0.02, 1), 0, "door_1"), ((0, -3.9, 0.02), (3, 0.9, 0.02), 0, "walk_stone_way")]))
+        error, text, _ = self.call("build_into", base="thill", hak="mine", name="Wide Hut", place="cliff", wide=2, model=str(where))
+        self.assertFalse(error, text)
+        files = hakbox.contents(HOME / "hak" / "mine.hak")
+        maps = [files[name].decode() for name in sorted(files) if name.endswith(".wok")]
+        self.assertEqual(len(maps), 2)
+        for text in maps:
+            self.assertLess(rulebook.of_walk_map(text), 0.001)
+            stone = [corners for corners, kind in walk.triangles(text) if kind == "4"]
+            self.assertAlmostEqual(sum(hardplaces.flat(t) for t in stone), 3 * 1.8, 1)  # half of the way lies in each
+        square = [(-1.0, -1.0, 0.0), (1.0, -1.0, 0.0), (1.0, 1.0, 0.0), (-1.0, 1.0, 0.0)]
+        four = hardplaces.parted([(square, 4)], [-10, 0, 10], [-10, 0, 10])
+        self.assertEqual([(round(hardplaces.area_of(piece), 6), kind) for piece, kind in four], [(1, 4)] * 4)
+
     def test_a_rock_that_hides_a_hole_stays(self):
         """Below it lies only a cap that shows while the rock fades away: without the rock one would look into nothing. Where there is ground below it, it can go"""
         where = HOME / "hut.glb"

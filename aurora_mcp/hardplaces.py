@@ -490,6 +490,13 @@ def walked(floor, parts, paths, blocks):
     return mended(out, paths)
 
 
+def parted(pieces, xs, ys):
+    """The same, cut where a new tile begins: each tile has a walk map of its own, and the toolset stumbles over one that reaches beyond its tile"""
+    for plane in [*((1, 0, 0, x) for x in xs), *((0, 1, 0, y) for y in ys)]:
+        pieces = [(piece, kind) for polygon, kind in pieces for piece in divided(polygon, plane) if piece]
+    return pieces
+
+
 def upward(part, f):
     (ax, ay, _), (bx, by, _), (cx, cy, _) = (part.spots[n] for n in f)
     return (bx - ax) * (cy - ay) - (cx - ax) * (by - ay) > 1e-6
@@ -948,6 +955,7 @@ def build(base_name, name, what, path, wide=1, front=0, behind=0, at=(0, 0, 0), 
     names, more = modelbox.pictures(whole, first)
     files |= more
     pictures = {id(p.material): n for p, n in zip(whole, names)}
+    pieces = parted(pieces, [-wide_m + n * TILE for n in range(ground.wide + 1)], [-deep_m + n * TILE for n in range(ground.deep + 1)])
     new_tiles, triangles_ = [], [(t, kind) for polygon, kind in pieces for t in triangles(polygon)]
     slots = {spot: [] for spot in shape}
     for x, y, z, looks in openings:
