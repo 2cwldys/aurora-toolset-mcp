@@ -84,16 +84,13 @@ def in_module(check):
     return haks, info.get("Mod_CustomTlk", "")
 
 
-def put_on_top(module, hak):
-    """Writes a hak above all others into the list of a module that no program has open. The toolset would build every area and script anew for that,
-    which takes minutes in a large module; a hak that only adds new things doesn't need it. Everything else in the file stays as it is, byte for byte."""
+def info_written(module, change):
+    """Writes the settings of a module that no program has open. change: gets their fields. Everything else in the file stays as it is, byte for byte"""
     before, data = read_module(module), bytearray(module.read_bytes())
     many, keys, places = struct.unpack_from("<I", data, 16)[0], *struct.unpack_from("<2I", data, 24)
     at = next(n for n in range(many) if data[keys + 24 * n:keys + 24 * n + 16].rstrip(b"\0").lower() == b"module" and struct.unpack_from("<H", data, keys + 24 * n + 20)[0] == 2014)
     info, kind = gff.read(io.BytesIO(before["module.ifo"]))
-    old = [str(h["Mod_Hak"]) for h in info.get("Mod_HakList", [])] or [h for h in str(info.get("Mod_Hak", "")).split(";") if h]
-    names = [hak, *(h for h in old if h.lower() != hak.lower())]
-    info["Mod_HakList"] = gff.List([gff.Struct(8, Mod_Hak=gff.CExoString(name)) for name in names])
+    change(info)
     out = io.BytesIO()
     gff.write(out, info, kind)
     struct.pack_into("<2I", data, places + 8 * at, len(data), len(out.getvalue()))
@@ -107,7 +104,24 @@ def put_on_top(module, hak):
         partial.replace(module)
     finally:
         partial.unlink(missing_ok=True)
+
+
+def put_on_top(module, hak):
+    """Writes a hak above all others into the list of a module that no program has open. The toolset would build every area and script anew for that,
+    which takes minutes in a large module; a hak that only adds new things doesn't need it."""
+    names = []
+
+    def change(info):
+        old = [str(h["Mod_Hak"]) for h in info.get("Mod_HakList", [])] or [h for h in str(info.get("Mod_Hak", "")).split(";") if h]
+        names[:] = [hak, *(h for h in old if h.lower() != hak.lower())]
+        info["Mod_HakList"] = gff.List([gff.Struct(8, Mod_Hak=gff.CExoString(name)) for name in names])
+    info_written(module, change)
     return names
+
+
+def use_tlk(module, name):
+    """The same for its .tlk"""
+    info_written(module, lambda info: info.update(Mod_CustomTlk=gff.CExoString(name)))
 
 
 def verify(check, haks, tlk=None):

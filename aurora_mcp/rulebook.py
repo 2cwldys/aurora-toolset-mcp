@@ -133,7 +133,7 @@ def label(table, number):
 
 def text(number, custom=None):
     if number >= OWN_TEXT:
-        return (custom or {}).get(number - OWN_TEXT) or f"text {number - OWN_TEXT} of the module's own .tlk"
+        return (custom or {}).get(number - OWN_TEXT) or palette.text_of(number) or f"text {number - OWN_TEXT} of the module's own .tlk"
     return palette.text_of(number)
 
 

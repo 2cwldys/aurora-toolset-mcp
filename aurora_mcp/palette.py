@@ -20,13 +20,20 @@ def talk_table():
     return found[0] if found else None
 
 
-@functools.cache
+own = None  # tells the texts of the module's own .tlk by their numbers, see owntext.py
+
+
 def text_of(number):
+    return (own(number) if own else "") if number >= 0x1000000 else game_text(number)
+
+
+@functools.cache
+def game_text(number):
     try:
         table = talk_table()
     except OSError:  # the game isn't there
         return ""
-    if not table or not 0 <= number < 0x1000000:  # higher ones are from a custom table
+    if not table or number < 0:
         return ""
     with table.open("rb") as handle:
         count, texts = struct.unpack("<4s4sIII", handle.read(20))[3:]
