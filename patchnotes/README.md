@@ -11,6 +11,15 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 97 | 2026-12-25 | [The store: how other modules do it](0097-the-store-how-other-modules-do-it.md) |
+| 96 | 2026-12-25 | [A full hall is full](0096-a-full-hall-is-full.md) |
+| 95 | 2026-12-25 | [Three cottages around one well](0095-three-cottages-around-one-well.md) |
+| 94 | 2026-12-25 | [Armor of your own, and whole sets](0094-armor-of-your-own-and-whole-sets.md) |
+| 93 | 2026-12-25 | [Which version made this](0093-which-version-made-this.md) |
+| 92 | 2026-12-25 | [New monsters are a library](0092-new-monsters-are-a-library.md) |
+| 91 | 2026-12-25 | [Weapons and shields are a library](0091-weapons-and-shields-are-a-library.md) |
+| 90 | 2026-12-25 | [Things are a library](0090-things-are-a-library.md) |
+| 89 | 2026-12-25 | [The toolset's own questions](0089-the-toolset-s-own-questions.md) |
 | 88 | 2026-12-25 | [Nothing secret gets out](0088-nothing-secret-gets-out.md) |
 | 87 | 2026-12-25 | [More that a library can do](0087-more-that-a-library-can-do.md) |
 | 86 | 2026-12-25 | [Tails, wings and horns](0086-tails-wings-and-horns.md) |
