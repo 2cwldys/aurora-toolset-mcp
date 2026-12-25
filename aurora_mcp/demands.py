@@ -203,7 +203,7 @@ class Ledger:
     def now(self, words, module, files, before=None):
         """[Demand] of the user's words with their states. Only the areas count that changed since the wish began: who stood there before was not made for it. before: the files as they were then,
         if the wish is first heard of when a part of it is shown already"""
-        parts = {name: data for name, data in files.items() if name[-4:] in (".are", ".git", ".utc", ".uti", ".utp", ".dlg")}
+        parts = {name: data for name, data in files.items() if name[-4:] in (".are", ".git", ".utc", ".uti", ".utp", ".utd", ".utm", ".dlg", ".jrl")}
         if not (self.words and words.startswith(self.words.rstrip(" ."))) or module != self.module:  # what they add to a wish belongs to it
             self.before, self.module, self.seen, self.crossed = before or parts, module, None, set()
         if words != self.words:
