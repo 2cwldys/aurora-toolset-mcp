@@ -284,23 +284,43 @@ def surface(model):
 
 
 def with_more(model, name, limb, note="", colors=None, find=None):
-    """{file: bytes} of a model under a new name, with stiff surfaces added to it. note: a line that stands in the file. colors: {dye: number}, then all its pictures are painted in these;
-    find: gives the bytes of a file, for the .plt it has"""
-    old, files, more, own = model.nodes[0].name, {}, [], {}
+    """{file: bytes} of a part of a body, such as a head, under a new name, with stiff surfaces added to it: [(Sheet, glb.Part)]. note: a line that stands in the file. All of it shares one picture
+    with the name of the model, for the toolset and the game show any other on a part of the body like silver: a .plt that takes the colors of the wearer, or, if a surface has a color of its own,
+    a .dds in colors: {dye: number}. find: gives the bytes of a file, for the .plt it has"""
+    from PIL import Image
+    old, more = model.nodes[0].name, []
+    seen = [node for node in model.nodes if "tverts" in node.tables and node.values.get("bitmap")]
+    paint = next((data for node in seen if (data := find(f"{str(node.values['bitmap'][0]).lower()}.plt"))), None)
+    light, numbers = modelbox.painted("", paint) if paint else (Image.new("L", (64, 64), 128), Image.new("L", (64, 64), DYE["skin"]))
+    laid = [[float(v) for v in row[:2]] for node in seen for row in node.tables["tverts"]]
+    low, high = [math.floor(min((p[k] for p in laid), default=0) + 0.02) for k in (0, 1)], [math.ceil(max((p[k] for p in laid), default=1) - 0.02) for k in (0, 1)]
+    many = [max(1, b - a) for a, b in zip(low, high)]  # some heads of the game go on over the edge of their picture
+    (w, h), side = light.size, max(light.size)
+    fields = 2 ** math.ceil(math.log2(1 + len(limb)))
+    page = {"L": Image.new("L", (side * fields, side), 120), "N": Image.new("L", (side * fields, side), DYE["skin"])}
+    for kind, picture in (("L", light.convert("L")), ("N", numbers)):
+        tiles = Image.new("L", (w * many[0], h * many[1]))
+        for x in range(many[0]):
+            for y in range(many[1]):
+                tiles.paste(picture, (x * w, y * h))
+        page[kind].paste(tiles.resize((side, side), Image.Resampling.NEAREST if kind == "N" else Image.Resampling.LANCZOS), (0, 0))
     for node in model.nodes:
-        picture = str((node.values.get("bitmap") or ["null"])[0]).lower()
-        if colors is not None and (paint := find(f"{picture}.plt")):
-            new = own.setdefault(picture, f"{name}{'pqrs'[min(3, len(own))]}")
-            node.values["bitmap"] = [new]
-            files |= picture_files(new, *modelbox.painted("", paint), colors=colors) if f"{new}.dds" not in files else {}
+        if node in seen:
+            node.values["bitmap"] = [name]
+            node.tables["tverts"] = [[(float(row[0]) - low[0]) / many[0] / fields, (float(row[1]) - low[1]) / many[1], *row[2:]] for row in node.tables["tverts"]]
         node.name = name if node.name == old else node.name
         node.parent = name if (node.parent or "").lower() == old.lower() else node.parent
-    for n, (sheet, part, picture) in enumerate(limb):
-        files |= sheet.files(picture, colors)
-        stiff = glb.Part(glb.Material(picture, (1, 1, 1, 1), None, False), part.spots, part.normals, part.laid, part.faces)
-        more.append(modelbox.mesh(stiff, f"{name}_m{n}", name, picture))
+    whole, own = modelbox.dyed(page["L"], page["N"], colors or {}).convert("RGBA"), any(sheet.tint for sheet, _ in limb)
+    for n, (sheet, part) in enumerate(limb, 1):
+        for kind, picture, how in (("L", sheet.light, Image.Resampling.LANCZOS), ("N", sheet.numbers, Image.Resampling.NEAREST)):
+            page[kind].paste(picture.resize((side, side), how), (n * side, 0))
+        if own:
+            whole.paste(sheet.material(colors).picture.convert("RGBA").resize((side, side), Image.Resampling.LANCZOS), (n * side, 0))
+        stiff = glb.Part(glb.Material(name, (1, 1, 1, 1), None, False), part.spots, part.normals, [((n + u) / fields, v) for u, v in part.laid], part.faces)
+        more.append(modelbox.mesh(stiff, f"{name}_m{n}", name, name))
     model.name, model.more = name, [*model.more, *more]
-    return files | {f"{name}.mdl": noted(note, modeltext.write(model))}
+    picture = {f"{name}.dds": dds(whole)} if own else {f"{name}.plt": modelbox.plt(page["L"], page["N"])}
+    return picture | {f"{name}.mdl": noted(note, modeltext.write(model))}
 
 
 # ---- how it sways -------------------------------------------------------------------------------------------------
