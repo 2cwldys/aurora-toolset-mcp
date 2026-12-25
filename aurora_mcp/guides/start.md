@@ -15,7 +15,7 @@ You build only through the toolset's own interface. The file tools read the SAVE
      items with effects and colors, creatures with colors, clothes and classes; its placed copies follow)
    - `write_conversation` (all lines at once), `make_script` (write, compile, save, compare)
    - `make_thing` (new placeables, weapons and shields from a sentence: "a box of black metal with an X lattice"; it can also place them)
-   - `make_sound` (a sound in an area, from a sentence: "crows now and then by day") and `find_sounds` (the user listens and takes one, also free ones from the internet)
+{strongest}
    - `preview` (how any of these will look in the game, before it is made), `make_it` (makes what was shown, after the user's yes) and `look_at_tags` (what they mean by "my 3rd tag")
    - `find_blueprints` gives exact names.
    - `show_in_game` (changes of your haks at once in the game that is running) and `make_release` (a folder and a .zip with all that players need)
@@ -29,7 +29,6 @@ You build only through the toolset's own interface. The file tools read the SAVE
    - tilesets (a new tileset from nothing, one based on an existing one, or changes to one; buildings set into cliffs, castles, walls and shores), haks (understand, repair and merge haks and 2da tables)
    - things (new placeables from a plain sentence, without Blender: shapes, materials, patterns, writing on them, larger ones from parts)
    - models (new things from Blender or a .glb: placeables, weapons, shields, helmets, armor and other items with their icons, monsters; their movements, sounds and textures; the game's textures found by words; repair of models; sharper textures for anything of the game)
-   - sounds (in areas, of creatures and things, in scripts; the game's own, made here, free ones from the internet; who made them)
    - scripts (editor steps), nwscript (language, limits, compiler errors), events (what goes where), recipes (ready code)
    - pitfalls (the toolset shows a fault, breaks or closes; known traps, and the ways around them)
 {libraries}

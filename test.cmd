@@ -7,7 +7,6 @@ runtime\python.exe aurora_mcp\test_harness.py %* || exit /b 1
 if not "%~1"=="" exit /b 0
 runtime\python.exe aurora_mcp\test_preview.py || exit /b 1
 runtime\python.exe aurora_mcp\test_phone.py || exit /b 1
-runtime\python.exe aurora_mcp\test_sounds.py || exit /b 1
 runtime\python.exe aurora_mcp\test_release.py || exit /b 1
 runtime\python.exe aurora_mcp\test_insides.py || exit /b 1
 runtime\python.exe aurora_mcp\test_meant.py || exit /b 1

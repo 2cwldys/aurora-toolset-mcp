@@ -10,14 +10,13 @@ shelf.load()
 # A library lives in a folder of its own, aurora_mcp/libraries/NAME (see shelf.py). These don't yet: they still lie among the files of the engine. Each other file there is engine
 LIBRARIES = {
     "life": "company doing living",
-    "rooms": "arrange furniture insides interiors rooms",
+    "rooms": "arrange furniture insides interiors moods rooms",
     "people": "faces people",
     "clothes": "cloaks tailor wardrobe",
     "weapons": "smithy",
     "things": "maker paintbox recipes shapebox things workshop",
-    "monsters": "monsters moves voices",
+    "monsters": "monsters moves",
     "tilesets": "hardplaces tilemix tilesets",
-    "sounds": "ambience moods noises soundbook",
     "textures": "sharper swatchbook",
     "wishes": "wanted",
 }
@@ -35,7 +34,7 @@ STILL = {
     "modeltext": "tilemix",
     "plans": "furniture insides interiors moods rooms",
     "rulebook": "sharper tilemix",
-    "scenes": "soundbook voices wardrobe",
+    "scenes": "wardrobe",
     "stage": "moves tilemix",
     "tilesense": "tilemix",
 }

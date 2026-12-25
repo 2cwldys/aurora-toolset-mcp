@@ -10,12 +10,11 @@ from pathlib import Path
 from nwn.gff import CExoLocString
 
 import allowed
+import gamesounds
 import glb
 import hakbox
 import modelbox
 import moves
-import soundbook
-import voices
 from modelbox import FACING, field, game
 from terrain import found_file
 from tilemix import read_picture, rotated
@@ -423,7 +422,7 @@ def monster(code, title, path, like, size=1.0, about=None, cells=None, tables=No
     plain = blueprint or blueprints().get(row) or "nw_ogre01"
     values = {"Appearance_Type": number, "PortraitId": files_row, "LastName": CExoLocString(0xFFFFFFFF, {})}
     if sounds:
-        voice, values["SoundSetFile"], told = sounding(code, title, plain, dict(sounds), size, tables("soundset"))
+        voice, values["SoundSetFile"], told = gamesounds.of_creature(code, title, plain, dict(sounds), size, tables("soundset"))
         files |= voice
         said.append(told)
     files[f"{code}.utc"] = modelbox.blueprint("utc", code, title, values, plain, "FirstName", about)
@@ -443,28 +442,6 @@ def effects(base):
     def there(node):
         return bool(u32(node + 108) & 6) or any(there(u32(u32(node + 72) + 4 * n)) for n in range(u32(node + 76)))
     return there(u32(72))
-
-
-def sounding(code, title, plain, wanted, size, table, haks=()):
-    """Its sound set: a row of soundset.2da and the files -> ({file: bytes}, the row, what to say)"""
-    like = wanted.pop("like", None)
-    name, label = table.column("RESREF"), table.column("LABEL")
-    if like:
-        hits = [n for n, row in enumerate(table.rows) if row[name] and str(like).lower() in (str(n), row[name].lower(), (row[label] or "").lower())]
-        if not hits:
-            near = [row[label] for row in table.rows if row[name] and str(like).lower() in (row[label] or "").lower()] or \
-                difflib.get_close_matches(str(like), [row[label] or "" for row in table.rows], 8, 0.5)
-            raise ValueError(f"No sound set {like!r}." + (f" Similar: {', '.join(near[:12])}" if near else ""))
-        old = hits[0]
-    else:
-        old = field(modelbox.original_blueprint(f"{plain}.utc"), "SoundSetFile")[0]
-    given = table.rows[old][name] if old is not None and old < len(table.rows) else None
-    if not wanted:
-        return {}, old, f"It sounds like {table.rows[old][label]}."
-    files, told = soundbook.sound_set(code, wanted, before := soundbook.set_of(given, haks), size, haks)
-    row = modelbox.put_row(table, "RESREF", code, {"LABEL": title.replace(" ", "_"), "RESREF": code, "STRREF": None, "GENDER": 0, "TYPE": 4})
-    files["soundset.2da"] = table.data()
-    return files, row, f"Its own sounds, soundset.2da row {row}: {'; '.join(told)}." + (f" All others from {table.rows[old][label]}." if before else "")
 
 
 def flesh(part, number, picture, code, bones, size):

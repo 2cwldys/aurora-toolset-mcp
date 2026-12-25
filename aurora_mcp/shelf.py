@@ -16,7 +16,8 @@ its place. A library uses the engine, never the other way round.
         '''Hang up a lantern. ...'''
         return lanterns.make(what, bench.jobs())
 
-Everybody who uses the server then has the tool and the guide, local agents, too: words says who needs it, parts what a wish may ask for (see local_agent/toolbox.py)."""
+Everybody who uses the server then has the tool and the guide, local agents, too: words says who needs it, parts what a wish may ask for (see local_agent/toolbox.py). A part may
+name further tools that also do it, behind its three texts: "new_area edit_blueprint"."""
 import importlib.util
 import re
 import sys
@@ -25,7 +26,8 @@ from types import SimpleNamespace
 from typing import Callable, NamedTuple
 
 FOLDER = Path(__file__).resolve().parent / "libraries"
-bench = SimpleNamespace()  # what the server lends to the tools of libraries: now(), jobs(), open_now(), saved_one(name), data. aurora_mcp.py fills it
+# What the server lends to the tools of libraries. aurora_mcp.py fills it, and says there what each of them does. All of it in docs/ENGINE.md
+bench = SimpleNamespace(data=FOLDER.parent / "agent_data")
 SHELF = {}   # name -> Library
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
@@ -34,6 +36,10 @@ class Tool(NamedTuple):
     do: Callable
     asks: tuple   # ("server", when(given)): what the user is asked before it does that, one of the library's online; or ()
     always: bool  # a local model always has it in front
+    tags: bool    # the user's numbered tags are places for it
+    whole: bool   # it does a whole job and says what became of it
+    doing: str    # what a local agent shows while it runs, "Hangs up {what}", or ""
+    less: tuple   # arguments that a local model doesn't need
 
 
 class Net(NamedTuple):
@@ -41,6 +47,9 @@ class Net(NamedTuple):
     line: str      # "start game server"
     about: str     # for that file, after "It may "
     question: str  # for the user. {words}: what the tool was given as words
+    hosts: tuple = ()  # the only places online.fetch goes to for it
+    who: str = "toolset-search/1.0"  # what it calls itself there: nothing about anybody
+    instead: str = "what is known here"  # what the agent can go on with after a no
 
 
 class Place(NamedTuple):
@@ -52,31 +61,33 @@ class Place(NamedTuple):
 
 
 class Library:
-    def __init__(self, file, version, what, words="(?!)", parts=(), online=None, places=None):
+    def __init__(self, file, version, what, words="(?!)", parts=(), online=None, places=None, settings=None, start="", rule=""):
         self.folder = Path(file).resolve().parent
         self.name, self.version, self.what, self.words, self.parts = self.folder.name, version, what, words, [list(part) for part in parts]
-        self.online, self.places, self.tools = online or {}, places or {}, []
+        self.online, self.places, self.settings, self.tools = online or {}, places or {}, settings or {}, []  # settings: as settings.KNOWN
+        self.start, self.rule = start, rule  # its strongest tools: in a line of guide start, and in one that a local model hears in each talk
         self.guides = {path.stem: path for path in sorted((self.folder / "guides").glob("*.md"))}
         if not re.fullmatch(r"[a-z]\w{0,29}", self.name) or not re.fullmatch(r"\d+(\.\d+){1,2}", version):
             raise ValueError(f"A library has a simple name and a version such as 1.0, not {self.name!r} {version!r}")
-        for pattern in (words, *(said for _, said, _ in self.parts)):
+        for pattern in (words, *(said for _, said, *_ in self.parts)):
             re.compile(pattern)
 
-    def tool(self, asks=(), always=False):
+    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=()):
         def add(fn):
-            self.tools.append(Tool(fn, asks, always))
+            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less)))
             return fn
         return add
 
     def sheet(self, tool):
         """What a client learns about the library with each of its tools"""
-        return {"aurora": {"library": self.name, "version": self.version, "what": self.what, "words": self.words, "guides": [*self.guides], "always": tool.always, "parts": self.parts}}
+        return {"aurora": {"library": self.name, "version": self.version, "what": self.what, "words": self.words, "guides": [*self.guides], "always": tool.always, "parts": self.parts,
+                           **{key: value for key, value in (("whole", tool.whole), ("doing", tool.doing), ("less", [*tool.less]), ("rule", self.rule)) if value}}}
 
 
 def names_of(library):
     """Everything that may be there only once"""
     return {*(("tool", tool.do.__name__) for tool in library.tools), *(("guide", topic) for topic in library.guides), *(("permission", what) for what in library.online),
-            *(("place", where) for where in library.places), *(("file", path.stem) for path in library.folder.glob("*.py") if path.stem != "library")}
+            *(("place", where) for where in library.places), *(("setting", name) for name in library.settings), *(("file", path.stem) for path in library.folder.glob("*.py") if path.stem != "library")}
 
 
 def load(folder=FOLDER):
@@ -118,6 +129,11 @@ def listed():
     """A line for each guide of a library, for the list of all guides"""
     lines = [f"   - {', '.join(library.guides)}: {library.what}" for library in SHELF.values() if library.guides]
     return "\n".join([*lines, *(f"   - (The library {name} has a fault and was left out: {why})" for name, why in BROKEN.items())])
+
+
+def strongest():
+    """The lines of the libraries for the tools that one should know from the beginning"""
+    return "\n".join(f"   - {library.start}" for library in SHELF.values() if library.start)
 
 
 def without_notes(text):

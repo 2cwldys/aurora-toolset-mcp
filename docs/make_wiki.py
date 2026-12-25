@@ -135,6 +135,12 @@ def places():
     return ". ".join(out)
 
 
+def strongest():
+    """What {strongest} stands for in guide start: the line of each library for its strongest tools"""
+    calls = [node for path in sorted(LIBRARIES.glob("*/library.py")) for node in ast.walk(ast.parse(path.read_text("utf-8"))) if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "Library"]
+    return "\n".join(f"   - {more.value.value}" for call in calls for more in call.keywords if more.arg == "start")
+
+
 def tools_page():
     """The MCP tools with their arguments and descriptions, grouped as in the code."""
     out, index, group, count = [], [], None, 0
@@ -179,7 +185,7 @@ def build():
     by_file = {path.resolve(): named[key] for key, path in files.items()}
     more = "\n".join(f"   - {path.stem}: {known[f'Guide-{path.stem}'].about}" for path in sorted(LIBRARIES.glob("*/guides/*.md")))
     # {workspace} in the guides is the real folder when the agent reads them, and {types} the kinds of faults
-    whole = lambda path: path.read_text("utf-8").replace("{workspace}", "workspace").replace("{types}", pitfalls.kinds()).replace("{libraries}", more)
+    whole = lambda path: path.read_text("utf-8").replace("{workspace}", "workspace").replace("{types}", pitfalls.kinds()).replace("{libraries}", more).replace("{strongest}", strongest())
     texts = {key: linked(whole(path), path, by_file, broken) for key, path in files.items()}
     texts["Guide-pitfalls"] += f"\n## Known faults\nIs yours among them? The addresses are those of the toolset 8193.37-17.\n\n{pitfalls.causes()}\n"
     texts["Tools"] = tools_page()

@@ -1,14 +1,11 @@
-"""The voices of beasts, made here, and the file that lists the sounds of a creature (.ssf). Finding and choosing sounds: soundbook.py"""
+"""The voices of beasts, made here. Finding and choosing sounds: soundbook.py"""
 import array
 import io
 import math
 import random
-import struct
 import wave
 
 RATE = 22050
-KINDS = {"battlecry": (1, 2, 3), "taunt": (8,), "attack": (11, 12, 13), "hurt": (14, 15, 16), "near death": (17,), "death": (18,), "select": (33,), "hello": (34,)}
-SHORT = {"battlecry": "bat", "taunt": "tnt", "attack": "atk", "hurt": "hit", "near death": "ndt", "death": "ded", "select": "slc", "hello": "hel"}
 # pitch at the start and end in Hz, part of noise, rattle in Hz, seconds, the resonances of the throat
 VOICES = {"growl": (75, 60, 0.35, 28, 0.9, (320, 800, 1900)), "roar": (120, 70, 0.5, 34, 1.5, (450, 1050, 2300)), "grunt": (110, 75, 0.3, 0, 0.35, (380, 950, 2100)),
           "screech": (720, 1150, 0.3, 45, 0.8, (1300, 2600, 4200)), "hiss": (300, 260, 0.97, 17, 1.0, (2800, 4600, 6800)), "moan": (140, 95, 0.2, 5, 1.7, (420, 900, 2200)),
@@ -54,21 +51,3 @@ def written(samples, rate):
     return out.getvalue()
 
 
-def read_set(data):
-    """{number of the entry: (file, text number)}"""
-    many, table = struct.unpack_from("<2I", data, 8)
-    out = {}
-    for n in range(many):
-        at, = struct.unpack_from("<I", data, table + 4 * n)
-        out[n] = data[at:at + 16].split(b"\0")[0].decode("latin1").lower(), struct.unpack_from("<I", data, at + 16)[0]
-    return out
-
-
-def write_set(entries, many=49):
-    many = max(many, *entries, 0) if entries else many
-    start = 40 + 4 * many
-    out = struct.pack("<8s2I24x", b"SSF V1.0", many, 40) + b"".join(struct.pack("<I", start + 20 * n) for n in range(many))
-    for n in range(many):
-        name, text = entries.get(n, ("", 0xFFFFFFFF))
-        out += name.encode("latin1").ljust(16, b"\0") + struct.pack("<I", text)
-    return out

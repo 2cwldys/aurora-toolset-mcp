@@ -9,7 +9,10 @@ A new tool of the server belongs into ALWAYS or into a group. Forget it, and tes
 A library that stands on the engine needs no line here: it sends its own sheet along with its tools, in what MCP calls their meta (see sheet_of), and is known as soon as the server has it:
     {"aurora": {"library": "spells", "what": "spells and feats of the user's own", "words": r"\\bspells?\\b", "guides": ["spells"], "always": False, "parts": [["a spell", r"\\bspells?\\b", "make_spell, one sentence for each"]]}}
 library: its group, or one that is there already and grows. what: for the model's list. words: a pattern of what the user says who needs it. guides: who reads one needs the group, too.
-always: this tool is always in front. parts: what a wish may ask for, the words for that, and how it is done; the program looks at the end whether one of the library's tools ran for it.
+always: this tool is always in front. parts: what a wish may ask for, the words for that, how it is done, and maybe further tools that also do it ("new_area edit_blueprint"); the program looks
+at the end whether one of these or of the library's tools ran for it. rule: a line for what the
+model is told in each talk, only for tools that are always in front. For this tool alone, if they are there: whole: it does a whole job, so no picture is needed after it. doing: what the user
+sees meanwhile, "Hangs up {what}". less: its arguments that a local model doesn't need.
 """
 import difflib
 import json
@@ -18,8 +21,8 @@ from typing import NamedTuple
 
 from calls import typed
 
-ALWAYS = ("open_module", "new_area", "furnish", "make_person", "write_conversation", "place", "make_thing", "shape_terrain", "set_properties", "edit_blueprint", "link_areas", "make_sound",
-          "find_sounds", "make_script", "make_it", "look_at_tags", "find_blueprints", "where_fits", "area_map", "review_area", "list_tilesets", "describe_tileset", "inspect_module",
+ALWAYS = ("open_module", "new_area", "furnish", "make_person", "write_conversation", "place", "make_thing", "shape_terrain", "set_properties", "edit_blueprint", "link_areas",
+          "make_script", "make_it", "look_at_tags", "find_blueprints", "where_fits", "area_map", "review_area", "list_tilesets", "describe_tileset", "inspect_module",
           "look", "save_module", "update_original", "guide", "preview")
 
 
@@ -63,7 +66,7 @@ GROUPS = {
 PROGRAM = {"resume": "the user's next words go on after a stop", "fast_mode": "it is heard in the user's words, and ends with their request",
            "mobile_mode": "it is heard in the user's words, too, and its pictures go into the chat window"}
 # And these are left out of a description: {tool: {parameter: why}}
-LESS = {"find_sounds": {"wait": "the program hears the page by itself"}, "make_it": {"user_said": "the program knows what the user typed, or asks"},
+LESS = {"make_it": {"user_said": "the program knows what the user typed, or asks"},
         "preview": {"wait": "the program hears the page by itself", "tool": "comes with the groups that need it", "values": "comes with the groups that need it"}}
 SHOWS = {"models", "tilesets", "looks"}  # with these groups preview has tool and values
 META = "aurora"    # under this name a tool of a library brings its sheet
@@ -77,10 +80,10 @@ def for_model(tool, more=False):
     shape = json.loads(json.dumps(shape))
     shape.get("properties", {}).pop("use_real_mouse", None)  # never by a local model
     said = tool.description or ""
-    for name in LESS.get(tool.name, ()):
+    for name in (*LESS.get(tool.name, ()), *sheet_of(tool).get("less", ())):
         if more and name in ("tool", "values"):
             continue
-        shape["properties"].pop(name, None)
+        shape.get("properties", {}).pop(name, None)
         said = re.sub(rf"(?m)^\s*{name}\b.*\n?", "", said)
     return {"type": "function", "function": {"name": tool.name, "description": said.strip(), "parameters": shape}}
 
@@ -93,10 +96,11 @@ def sheet_of(tool):
         return {}
     try:
         re.compile(words := str(sheet.get("words") or "(?!)"))
-        parts = [(str(what), re.compile(said, re.I), str(how)) for what, said, how in sheet.get("parts") or ()]
+        parts = [(str(what), re.compile(said, re.I), str(how), {*" ".join(also).split()}) for what, said, how, *also in sheet.get("parts") or ()]
     except (re.error, TypeError, ValueError):
         words, parts = "(?!)", []
-    return {"library": sheet["library"], "what": str(sheet.get("what") or ""), "words": words, "guides": tuple(map(str, sheet.get("guides") or ())), "always": sheet.get("always") is True, "parts": parts}
+    return {"library": sheet["library"], "what": str(sheet.get("what") or ""), "words": words, "guides": tuple(map(str, sheet.get("guides") or ())), "always": sheet.get("always") is True, "parts": parts,
+            "whole": sheet.get("whole") is True, "doing": str(sheet.get("doing") or ""), "rule": str(sheet.get("rule") or ""), "less": tuple(map(str, sheet.get("less") or ()))}
 
 
 def with_sheets(tools):
@@ -111,8 +115,8 @@ def with_sheets(tools):
             old = groups.get(name, Group("", (), "(?!)"))
             more = sheet["words"] if sheet["words"] not in old.words else ""
             groups[name] = Group(old.what or sheet["what"], (*old.tools, tool.name), f"{old.words}|{more}" if more else old.words, (*old.guides, *(g for g in sheet["guides"] if g not in old.guides)))
-        for what, words, how in sheet["parts"]:
-            parts.setdefault((name, what), (what, words, set(), how))[2].update({tool.name})
+        for what, words, how, also in sheet["parts"]:
+            parts.setdefault((name, what), (what, words, set(), how))[2].update({tool.name, *also})
     return groups, list(parts.values())
 
 
@@ -121,6 +125,9 @@ class Toolbox:
         self.known_names = {tool.name for tool in tools}  # also those the program calls itself
         self.every = {tool.name: tool for tool in tools if tool.name not in PROGRAM}
         self.all, self.parts = with_sheets(self.every.values())  # with what the libraries say about themselves
+        sheets = {name: sheet_of(tool) for name, tool in self.every.items()}
+        self.whole, self.doing = {name for name, sheet in sheets.items() if sheet.get("whole")}, {name: sheet["doing"] for name, sheet in sheets.items() if sheet.get("doing")}
+        self.rules = [*dict.fromkeys(sheet["rule"] for sheet in sheets.values() if sheet.get("rule"))]
         self.names, self.open, self.made = set(self.every), [], {}
         self.groups = [name for name, group in self.all.items() if self.names & {*group.tools}]
         self.known = [self.one(name, False) for name in self.every]  # to read a call of one that isn't in front, too

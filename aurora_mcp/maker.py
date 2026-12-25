@@ -403,23 +403,6 @@ def title_of(wish):
     return " ".join(w.capitalize() for w in f"{wish.main} {wish.shape}".split())
 
 
-def code_of(title, most=13):
-    """A short file name: black_metal_box is too long, so metal_box"""
-    bits = [re.sub(r"[^a-z0-9]", "", w) for w in title.lower().split()]
-    bits = [w for w in bits if w and w not in ("the", "a", "an", "of", "and", "with")] or ["thing"]
-    while len("_".join(bits)) > most and len(bits) > 1 and not bits[1][0].isdigit():
-        bits = bits[1:]
-    if bits[0][0].isdigit():
-        bits.insert(0, "my")
-    if len(whole := "_".join(bits)) <= most:
-        return whole if len(whole) > 1 else whole + "_1"
-    while sum(map(len, bits)) > most:
-        longest = max(range(len(bits)), key=lambda n: (len(bits[n]), -n))
-        bits[longest] = bits[longest][:-1]
-        bits = [w for w in bits if w]
-    return "".join(bits)
-
-
 def first_of(what, parts=None, size=None, material="", pattern="", trim=""):
     """What the main part of it is: the thing gets its name from that"""
     rows = parts or (None if material or pattern or trim or size else spread(what)) or [{"what": what, "material": material, "trim": trim}]

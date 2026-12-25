@@ -806,10 +806,13 @@ class Parity(unittest.TestCase):
         self.assertEqual(len(box.open), toolbox.MOST)
 
     def test_the_rules_name_only_tools_that_are_there(self):
-        for text in (agent.RULES, *(how for *_, how in agent.PARTS)):
+        told, front = agent.rules(self.box().rules), {*toolbox.ALWAYS, *(one.name for one in self.tools if toolbox.sheet_of(one).get("always"))}
+        self.assertIn("\n- Sounds in an area: make_sound", told)
+        self.assertNotIn("{", re.sub(r'\{"', "", told))
+        for text in (told, *(how for *_, how in agent.PARTS), *(how for *_, how in self.box().parts)):
             said = {word for word in re.findall(r"\b[a-z]+_[a-z_]+\b", text)}
             self.assertLessEqual(said, {one.name for one in self.tools} | {"more_tools", "harbor_inn", "next_to", "back_to", "inside_of"})
-        self.assertLessEqual({name for name in re.findall(r"\b[a-z]+_[a-z_]+\b", agent.RULES)} & {one.name for one in self.tools}, {*toolbox.ALWAYS})
+        self.assertLessEqual({name for name in re.findall(r"\b[a-z]+_[a-z_]+\b", told)} & {one.name for one in self.tools}, front)
         self.assertLessEqual(agent.WHOLE_JOBS | {*agent.WORDS} - {"more_tools"}, {one.name for one in self.tools})
 
     def test_words_open_the_right_groups(self):
