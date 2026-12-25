@@ -559,6 +559,7 @@ def module_path(module):
     path = Path(module).expanduser()
     if path.suffix.lower() != ".mod":
         path = path.with_name(path.name + ".mod")
+    path = path.with_name(allowed.as_trial(path.name))
     place = path if path.is_absolute() else Path(environ.resolve_alias(environ.Alias.MODULES)) / path
     allowed.opened(module if path.is_absolute() else place, write=True)
     return place

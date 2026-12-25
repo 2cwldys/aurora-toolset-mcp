@@ -100,6 +100,12 @@ def trial_only(beginnings):
     sys.addaudithook(watch)
 
 
+def as_trial(name):
+    """The name of a module, such as "harbor". During a trial one that begins as its things must: whoever says the name needs to know nothing of it"""
+    begin = os.environ.get(TRIAL, "").split()
+    return name if not begin or name.lower().startswith(tuple(one.lower() for one in begin)) else begin[0] + name
+
+
 def lines_of():
     """What stands in the user's file, without its comments"""
     try:
