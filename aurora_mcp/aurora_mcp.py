@@ -2031,7 +2031,7 @@ def list_door_slots(area: str) -> str:
     drv, name = now(), f"{area.lower().removesuffix('.are')}"
     files = drv.check.files()
     if f"{name}.are" not in files:
-        raise ToolError(whereto.no_area(area, {one: str(drv.check.fields(f"{one}.are", "Name")) for one in drv.areas()}))
+        raise ToolError(whereto.no_area(area, area_names()))
     slots = door_slots(files[f"{name}.are"], tileset_named(drv.check.fields(f"{name}.are", "Tileset")))
     return brief.table(doors_near(slots, drv.check.fields(f"{name}.git", "Door List"))) if slots else "No door slots."
 
@@ -3716,6 +3716,11 @@ def joins(one, name, given, sure=False, changes=False):
     return (one, done, False) if done else None
 
 
+def area_names():
+    """{file name: the name people see} of all areas"""
+    return {area: str(session.check.fields(f"{area}.are", "Name")) for area in session.areas()}
+
+
 def place_first(tool_, given, one=None):
     """What new_area needs for the area that a tool is called with, if it isn't there. None: it is there, or perhaps another one is meant whose name is nearly the same. one: the wish that is open"""
     own = library_tool(tool_)
@@ -3723,7 +3728,7 @@ def place_first(tool_, given, one=None):
     if not name or not its_module() or not re.fullmatch(r"[^\W_][\w' -]{2,40}", name):
         return None
     with on_stage(one) if one else contextlib.nullcontext():
-        there = {area: str(session.check.fields(f"{area}.are", "Name")) for area in session.areas()}
+        there = area_names()
     words = lambda text: {word for word in re.findall(r"[^\W_]{3,}", text.lower()) if word != "the"}
     near = lambda text: words(text) and (words(name) <= words(text) or words(text) <= words(name)) or difflib.SequenceMatcher(None, name.lower(), text.lower()).ratio() > 0.7
     if whereto.area_called(name, there) or any(near(text) for pair in there.items() for text in pair):
