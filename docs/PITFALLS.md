@@ -69,6 +69,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 
 ## Models from Blender
 - **A stone statue in a picture is all grain, and nobody sees its shape** (`glb.py`): `draw` took single dots of a large picture for a small face. It takes a smaller copy of the picture there, as the game does; `test_a_grain_stays_a_grain_and_becomes_no_noise`.
+- **An icon has specks of a dye that nobody wears** (`glb.py`): the numbers of the dyes were mixed like colors, and between 1 and 3 lies 2. `soft=False` mixes nothing; the kept result
+  `together/tiefling_sorcerer` showed it.
 - **Stripes and zigzags on a twisted or round piece in a picture** (`glb.py`): `draw` gives each face one light, but the game lets it run over the corners. Draw round shapes with `even=True`; `test_bending.py` looks at it.
 - **"Make the dome rough by 2 cm" is refused: no material is known in it** (`libraries/sculpting/steps.py`): the pattern of the verb ended with the word "rough", so "by 2 cm" fell through to painting. `test_sculpting.py` says that sentence.
 - **Feet under a body go into the ground** (`libraries/sculpting/chisel.py`): the body stood on 0, and what is put under it began below. What gets feet is lifted; `test_feet_lift_what_stands_on_them`.

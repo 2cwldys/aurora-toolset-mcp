@@ -498,6 +498,7 @@ def box(parts):
 def draw(parts, size, view, margin=0.04, back=None, soft=True, frame=None, even=False):
     """A picture with its real textures and a see-through background. view: turns a spot into (right, up, towards the eye).
     frame: other parts that decide place and scale, to draw one piece of a whole, or (left, right, low, high) of the view.
+    soft: false for a picture whose colors are numbers, such as which dye lies where: nothing is mixed, since between 1 and 3 there is another dye.
     even: the light runs over round sides as in the game, instead of one light for each face, and what shines by itself is round, too, and has a halo."""
     width, height = (s * 2 for s in size)  # twice as large, then made smaller
     seen = [[view(p) for p in part.spots] for part in parts]
@@ -532,7 +533,7 @@ def draw(parts, size, view, margin=0.04, back=None, soft=True, frame=None, even=
                 la, lb, lc = (least + more * max(0.0, -0.4 * n[0] + 0.55 * n[1] + 0.73 * n[2]) for n in (view(part.normals[i]) for i in face))
             (ua, va), (ub, vb), (uc, vc) = (part.laid[i] for i in face)
             dense = abs((ub - ua) * (vc - va) - (uc - ua) * (vb - va)) * sizes[0][0][0] * sizes[0][0][1] / -whole  # dots of the picture for each dot drawn
-            (across, down), pixels = sizes[min(len(sizes) - 1, max(0, round(math.log(max(dense, 1e-9), 4))))]
+            (across, down), pixels = sizes[min(len(sizes) - 1, max(0, round(math.log(max(dense, 1e-9), 4)))) if soft else 0]
             for y in range(max(0, math.ceil(min(ay, by, gy) - 0.5)), min(height - 1, math.floor(max(ay, by, gy) - 0.5)) + 1):
                 for x in range(max(0, math.ceil(min(ax, bx, gx) - 0.5)), min(width - 1, math.floor(max(ax, bx, gx) - 0.5)) + 1):
                     px, py = x + 0.5, y + 0.5
