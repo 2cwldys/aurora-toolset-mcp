@@ -57,6 +57,11 @@ class People(base.WithToolset):
         self.assertEqual(who('a knight with a dagger called "Doom"').wears[-1], "Doom: dagger")
         self.assertEqual([(one.title, one.code, one.many) for one in (who("two dwarf guards with red beards", {}, given=name) for name in ("Dwarf Guards", "James"))], [("Dwarf Guard", "dwarf_guard", 2), ("James", "james", 2)])
 
+    def test_a_class_that_is_named_twice_has_the_level_that_was_said(self):
+        who = self.society()
+        for said, classes in (("Merrit: a wizard, wizard 5", "Wizard 5"), ("Merrit: a wizard, wizard 5, in a red robe", "Wizard 5"), ("Merrit: a wizard", "Wizard 3"), ("Merrit: a wizard 4, a famous wizard", "Wizard 4")):
+            self.assertEqual(who(said).values["Classes"], classes, said)
+
     def test_hair_that_no_head_of_the_game_has_is_named(self):
         who = self.society()
         self.assertEqual((who("an elf man with a topknot").unused, who("an elf man with a ponytail").unused), (["topknot"], []))

@@ -493,8 +493,11 @@ class Reader:
         for hit, what, value in spots:
             if what in ("kind", "race"):
                 setattr(self, what, getattr(self, what) or value)
-            elif what == "class" and value[0] not in [name for name, _ in self.classes]:
-                self.classes.append(value)
+            elif what == "class":
+                if not (known := next((one for one in self.classes if one[0] == value[0]), None)):
+                    self.classes.append(value)
+                elif known[1] is None:  # "a bard, bard 5"
+                    known[1] = value[1]
             elif what == "rank":
                 self.rank = max(self.rank, value)
             self.blank(*hit.span())
