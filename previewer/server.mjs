@@ -105,6 +105,9 @@ const server = createServer(async (req, res) => {
     } else if (place === 'said') {
       const { words = '', yes = false } = JSON.parse(data.toString('utf8'));
       say({ said: String(words).slice(0, 2000), yes: Boolean(yes), scene });
+    } else if (place === 'flags' && scene) {
+      const flags = JSON.parse(data.toString('utf8'));
+      say({ flags: Array.isArray(flags) ? flags.slice(0, 40) : [], scene });
     } else if (place === 'trouble') {
       say({ trouble: data.toString('utf8').slice(0, 1500), scene });
     } else {

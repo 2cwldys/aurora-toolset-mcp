@@ -14,6 +14,31 @@ h1, h2 { font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, se
 #tags { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 #tags span { position: absolute; left: 0; top: 0; font-size: 12.5px; font-weight: 600; white-space: nowrap; color: #f1e8d2; text-shadow: 0 0 3px #0c0e14, 0 1px 3px #0c0e14, 0 0 8px #0c0e14; }
 
+#flags { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.flag { position: absolute; left: -3px; top: -41px; width: 30px; height: 42px; padding: 0; pointer-events: auto; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 70%)); }
+.flag::before { content: ""; position: absolute; inset: -4px -8px -2px; }
+.flag:hover, .flag[aria-expanded=true] { background: none; z-index: 1; }
+.flag svg { width: 30px; height: 42px; stroke-width: 2; }
+.flag .pole { stroke: #f1e8d2; }
+.flag .cloth { stroke: rgb(12 14 20 / 60%); stroke-width: 1; fill: var(--gold); }
+.flag:hover .cloth, .flag[aria-expanded=true] .cloth { fill: #f7e2b2; }
+.flag b { position: absolute; left: 4px; top: 3px; width: 18px; font-size: 13px; line-height: 17px; text-align: center; color: #241b07; }
+#view.flagging { cursor: crosshair; }
+
+#note { position: fixed; left: 0; top: 0; width: 268px; padding: 8px 10px 10px; background: rgb(18 21 29 / 90%); border: 1px solid rgb(220 183 103 / 45%); border-radius: 12px; box-shadow: 0 10px 26px rgb(0 0 0 / 40%); }
+#note p { display: flex; align-items: center; gap: 8px; margin: 0 0 7px; }
+#note b { min-width: 22px; padding: 1px 5px; border-radius: 6px; background: var(--gold); color: #241b07; text-align: center; }
+#note span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#note input { width: 100%; padding: 8px 10px; font: inherit; color: var(--ink); background: rgb(0 0 0 / 28%); border: 1px solid var(--line); border-radius: 8px; }
+#note input::placeholder { color: #8d94a5; }
+#note button, #untag { padding: 5px 10px; color: var(--soft); font-size: 13px; }
+#tagged div { display: grid; gap: 2px; }
+#tagged div button { display: grid; grid-template-columns: 24px 1fr; gap: 8px; align-items: baseline; padding: 6px; text-align: left; }
+#tagged b { padding: 0 4px; border-radius: 5px; background: var(--gold); color: #241b07; text-align: center; font-size: 13px; }
+#tagged i { display: block; color: var(--soft); overflow-wrap: anywhere; }
+#untag { margin: 6px 0 0 -4px; }
+.listening #flags, .listening #note { display: none; }
+
 header { position: fixed; top: 22px; left: 26px; max-width: min(46vw, 620px); pointer-events: none; text-shadow: 0 1px 10px rgb(0 0 0 / 55%); }
 header h1 { font-size: clamp(22px, 2.4vw, 34px); line-height: 1.12; letter-spacing: .2px; }
 header p { margin: 6px 0 0; }
@@ -71,6 +96,8 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
 .take { padding: 7px 14px; border-color: rgb(220 183 103 / 45%); color: #f5d995; white-space: nowrap; }
 .listening #tools, .listening #about, .listening #tags { display: none; }
 
+@media (pointer: coarse) { #tools button { min-width: 46px; min-height: 46px; } #note button, #untag { min-height: 44px; } #note input, #say input { font-size: 16px; } }
+
 #say { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 6px; width: min(680px, calc(100vw - 44px)); padding: 6px; }
 #say input { flex: 1; min-width: 0; padding: 8px 12px; font: inherit; color: var(--ink); background: rgb(0 0 0 / 22%); border: 1px solid transparent; border-radius: 9px; }
 #say input::placeholder { color: #8d94a5; }
@@ -78,7 +105,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
 #say #yes { background: var(--gold); color: #241b07; font-weight: 600; }
 #say #yes:hover { background: #ebc97d; }
 #say :disabled { opacity: .45; cursor: default; }
-#notice { position: fixed; left: 50%; bottom: 158px; transform: translateX(-50%); margin: 0; padding: 7px 16px; border-radius: 99px; background: rgb(14 16 22 / 88%); border: 1px solid var(--line); opacity: 0; transition: opacity .25s; pointer-events: none; max-width: 80vw; text-align: center; }
+#notice { position: fixed; left: 50%; bottom: 158px; transform: translateX(-50%); margin: 0; padding: 7px 16px; border-radius: 99px; background: rgb(14 16 22 / 88%); border: 1px solid var(--line); opacity: 0; transition: opacity .25s; pointer-events: none; width: max-content; max-width: min(80vw, 640px); text-align: center; }
 #notice.on { opacity: 1; }
 #name { position: fixed; margin: 0; padding: 3px 10px; border-radius: 8px; background: rgb(14 16 22 / 86%); border: 1px solid var(--line); pointer-events: none; font-size: 13px; transform: translate(14px, 14px); }
 

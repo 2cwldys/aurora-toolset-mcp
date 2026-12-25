@@ -145,6 +145,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 say(said=str(what.get("words", ""))[:2000], yes=bool(what.get("yes")), scene=scene)
             except (ValueError, AttributeError):
                 return self.answer(400, b"not understood")
+        elif way[0] == "flags" and scene:
+            try:
+                flags = json.loads(data)
+            except ValueError:
+                return self.answer(400, b"not understood")
+            say(flags=flags[:40] if isinstance(flags, list) else [], scene=scene)
         elif way[0] == "trouble":
             say(trouble=data.decode("utf-8", "replace")[:1500], scene=scene)
         else:

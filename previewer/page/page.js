@@ -1,5 +1,6 @@
 // The page around the stage: it hears from Python which scene to show, and tells it what the user says.
 import * as THREE from 'three';
+import { Flags } from './flags.js';
 import { called, sorted } from './names.js';
 import { buttons, cover, list, stop } from './sounds.js';
 import { World } from './world.js';
@@ -44,6 +45,7 @@ async function show(id, again = false) {
   const same = scene && scene.name === wanted.name && !again;
   await world.show(wanted);
   if (last !== id) return;
+  if (scene?.id !== wanted.id) flags.show(wanted.flags);
   scene = wanted;
   about();
   if (!same) world.view();
@@ -73,7 +75,8 @@ function about() {
   $('heard').hidden = !scene.heard?.length;
   buttons($('heard').querySelector('.list'), scene.heard ?? []);
   $('state').hidden = !scene.state;
-  $('state').textContent = { preview: `${scene.number ? `Preview ${scene.number}` : 'Only a preview'}. Nothing is in your module yet`, made: 'It is in your module', game: 'From the game', sounds: 'Listen, and take the one you like', saved: 'As it was last saved' }[scene.state] ?? '';
+  $('state').textContent = { preview: `${scene.number ? `Preview ${scene.number}` : 'Only a preview'}: nothing is made yet`, made: scene.where ? `Made in ${scene.where}` : 'It is made', game: 'From the game', sounds: 'Listen, and take the one you like',
+    saved: `As it was last saved${scene.where ? ` in ${scene.where}` : ''}` }[scene.state] ?? '';
   $('state').classList.toggle('made', scene.state === 'made');
   $('yes').hidden = scene.state !== 'preview';
   $('facts').querySelector('dl').replaceChildren(...(scene.facts ?? []).flatMap(([name, value, color]) => {
@@ -92,8 +95,42 @@ function about() {
   $('person').hidden = !scene.person;
   $('tags').replaceChildren(...(scene.tags ?? []).map(([, , , name]) => element('span', name)));
   moves();
+  tagged();
+}
+
+/** The list of the user's tags */
+function tagged() {
+  $('tagged').hidden = !flags.all.length;
+  $('tagged').querySelector('div').replaceChildren(...flags.all.map((flag) => {
+    const row = element('button', undefined, { type: 'button' });
+    const what = element('span', flags.called(flag));
+    if (flag.words) what.append(element('i', flag.words));
+    row.append(element('b', flag.n), what);
+    row.addEventListener('click', () => flags.look(flag));
+    return row;
+  }));
+  $('words').placeholder = flags.all.length ? `Such as: make tag ${flags.all.at(-1).n} darker. Your agent hears it with its next step.` : hint;
   $('about').hidden = [...$('about').children].every((part) => part.hidden);
 }
+
+/** Python keeps them, and gets a picture of each new one from where the user stood */
+let untold = false; // since the last words to the agent
+const flags = new Flags(world, $('flags'), $('note'), (what, flag) => {
+  untold = flags.all.length > 0;
+  tagged();
+  if (what === 'new') {
+    world.frame(0);
+    flag.seen = flags.seen(1, 1).filter(([, , , there]) => there).map(([{ n }]) => n);
+    flag.shot = `${scene.id}-tag${flag.n}`;
+    world.picture(undefined, true).toBlob((blob) => send('picture', blob, flag.shot), 'image/jpeg', 0.86);
+    if (flags.all.length === 1) notice('Tag 1 is set. Write what you want there, or say it in the chat: "make tag 1 darker".', 6000);
+  }
+  send('flags', JSON.stringify(flags.rows));
+}, () => {
+  const about = $('about').getBoundingClientRect();
+  return [about.width && about.left > innerWidth / 2 ? about.left - 10 : innerWidth - 8, $('tools').getBoundingClientRect().top];
+});
+const hint = $('words').placeholder;
 
 const mover = () => (scene?.tiles ? null : world.models.find((model) => model.moves.length) ?? null); // in an area everybody just stands there
 
@@ -176,13 +213,21 @@ const act = {
   pause: () => { world.moving = !world.moving; playing(); },
   slow: () => { const on = pressed('slow'); for (const model of world.models) model.speed = on ? 0.25 : 1; },
   before: () => { const back = scene.before; if (back) show(back, true).then(marked, trouble); },
+  flag: () => {
+    const on = pressed('flag');
+    $('view').classList.toggle('flagging', on);
+    if (on) notice('Click on a thing or a spot to tag it.', 4000);
+    else flags.choose(null);
+  },
+  untag: () => flags.remove(null),
 };
 for (const [id, what] of Object.entries(act)) $(id).addEventListener('click', what);
 for (const button of document.querySelectorAll('[data-light]')) button.addEventListener('click', () => light(button.dataset.light));
 
 addEventListener('keydown', (event) => {
   if (event.target.matches('input') || event.ctrlKey || event.metaKey || event.altKey) return;
-  const what = { p: act.person, t: act.spin, w: act.plain, r: act.home, ' ': act.pause, b: act.before }[event.key.toLowerCase()];
+  if (event.key === 'Escape' && $('view').classList.contains('flagging')) act.flag();
+  const what = { p: act.person, t: act.spin, w: act.plain, r: act.home, g: act.flag, ' ': act.pause, b: act.before }[event.key.toLowerCase()];
   const lights = ['day', 'dusk', 'night', 'torch'][Number(event.key) - 1];
   if (lights) light(lights);
   if (what && !(event.key === ' ' && event.target.matches('button'))) { event.preventDefault(); what(); }
@@ -201,6 +246,7 @@ world.onframe = () => {
     const tag = $('tags').children[n];
     if (tag) Object.assign(tag.style, { transform: `translate(${Math.round(x)}px, ${Math.round(y + 6)}px) translateX(-50%)`, visibility: seen ? '' : 'hidden' });
   });
+  flags.update(clientWidth, clientHeight);
   const now = mover()?.now;
   if (!now) return;
   const time = now.action.time % (now.seconds || 1);
@@ -210,13 +256,17 @@ world.onframe = () => {
 
 $('say').addEventListener('submit', (event) => {
   event.preventDefault();
-  const words = $('words').value.trim();
+  flags.choose(null);
+  const words = $('words').value.trim() || (untold ? 'Look at my tags.' : '');
   if (!words) return;
+  untold = false;
   send('said', JSON.stringify({ words }));
   $('words').value = '';
   notice('Your agent reads this with its next step. If it has stopped, tell it in the chat.', 5200);
 });
 $('yes').addEventListener('click', () => {
+  flags.choose(null);
+  untold = false;
   send('said', JSON.stringify({ words: $('words').value.trim(), yes: true }));
   $('words').value = '';
   notice('Said yes. If your agent has stopped, tell it in the chat.', 5200);
@@ -225,21 +275,45 @@ $('yes').addEventListener('click', () => {
 // what is under the pointer, by its name
 const ray = new THREE.Raycaster();
 const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const spot = ({ clientX, clientY }) => {
+  const box = $('view').getBoundingClientRect();
+  return [(clientX - box.left) / box.width * 2 - 1, 1 - (clientY - box.top) / box.height * 2];
+};
 const place = () => {
   const at = scene.places && ray.ray.intersectPlane(ground, new THREE.Vector3());
   const [, , , , name, size] = (at && scene.places.find(([x1, y1, x2, y2]) => at.x >= x1 && at.x <= x2 && -at.z >= y1 && -at.z <= y2)) ?? [];
   return name && `${name}, ${size}`;
 };
+let asked = 0; // to look past a whole area takes a moment: once for each picture is enough
 $('view').addEventListener('pointermove', (event) => {
+  if (scene && !event.buttons && $('view').classList.contains('flagging')) {
+    cancelAnimationFrame(asked);
+    asked = requestAnimationFrame(() => {
+      const what = flags.under(...spot(event));
+      $('name').hidden = !what;
+      $('name').textContent = what;
+      Object.assign($('name').style, { left: `${event.clientX}px`, top: `${event.clientY}px` });
+    });
+    return;
+  }
   if (event.buttons || !scene || ((scene.things?.length ?? 0) < 2 && !scene.places)) { $('name').hidden = true; return; }
-  const box = $('view').getBoundingClientRect();
-  ray.setFromCamera(new THREE.Vector2((event.clientX - box.left) / box.width * 2 - 1, 1 - (event.clientY - box.top) / box.height * 2), world.camera);
+  ray.setFromCamera(new THREE.Vector2(...spot(event)), world.camera);
   const [hit] = world.models.flatMap((model) => ray.intersectObject(model.root, true).slice(0, 1).map(({ distance }) => ({ distance, model }))).sort((a, b) => a.distance - b.distance);
   const name = hit?.model.about.name ?? place();
   $('name').hidden = !name;
   if (!name) return;
   $('name').textContent = name;
   Object.assign($('name').style, { left: `${event.clientX}px`, top: `${event.clientY}px` });
+});
+
+// a click without a drag sets a tag, as long as the button Tag is pressed
+let down = null;
+$('view').addEventListener('pointerdown', (event) => { down = event.isPrimary && !event.button ? event : null; });
+$('view').addEventListener('click', (event) => { // not sooner: the click of a tap would go to the new flag, and close its note
+  const far = down ? Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) : Infinity;
+  if (!$('view').classList.contains('flagging') || !scene || far > (down.pointerType === 'mouse' ? 5 : 12)) return;
+  $('name').hidden = true; // else it lies over the note
+  if (!flags.put(...spot(event))) notice(flags.all.length > 29 ? 'These are as many tags as fit. Remove some first.' : 'There is nothing to tag.');
 });
 
 function trouble(err) {

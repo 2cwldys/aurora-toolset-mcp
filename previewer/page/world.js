@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/controls/OrbitControls.js';
 import { burning, laid, shared } from './light.js';
+import { corners, meshes } from './flags.js';
 import { Card, Model } from './model.js';
 
 THREE.ColorManagement.enabled = false; // the game multiplies the colors of its pictures as they are
@@ -68,6 +69,8 @@ export class World {
     this.moving = true;
     this.clock = new THREE.Timer();
     this.onframe = () => {};
+    this.ondraw = () => {};
+    this.ray = new THREE.Raycaster();
     this.lit('day');
     addEventListener('resize', () => this.fit());
     this.fit();
@@ -131,6 +134,7 @@ export class World {
       for (const mesh of meshes) {
         const many = new THREE.InstancedMesh(mesh.geometry, mesh.material, places.length);
         places.forEach((place, n) => many.setMatrixAt(n, place.clone().multiply(mesh.matrixWorld)));
+        many.name = mesh.name;
         many.castShadow = mesh.castShadow;
         many.receiveShadow = true;
         many.computeBoundingSphere();
@@ -310,6 +314,36 @@ export class World {
     this.onframe();
   }
 
+  /** What is under a point of the picture, -1 to 1: {at, up, the number of the thing among those of the scene or -1, its mesh, face and the share of each corner, the names of
+      the part and of all it hangs on, its picture}, or null. At glows and at what is hidden one looks past */
+  under(x, y) {
+    this.ray.setFromCamera(new THREE.Vector2(x, y), this.camera);
+    const { ray } = this.ray;
+    const solid = ({ object, face }) => {
+      if (!face || object.material.blending === THREE.AdditiveBlending || object.material.opacity < 0.05) return false;
+      for (let node = object; node; node = node.parent) if (!node.visible) return false;
+      return true;
+    };
+    const first = (root) => {
+      for (const mesh of meshes(root)) if (mesh.isSkinnedMesh) Object.assign(mesh, { boundingBox: null, boundingSphere: null }); // it has moved since
+      return this.ray.intersectObject(root, true).find(solid);
+    };
+    const hits = [...this.models.map(({ root }, thing) => [first(root), thing]), [this.ground && first(this.ground), -1]].filter(([hit]) => hit);
+    const [hit, thing] = hits.sort(([a], [b]) => a.distance - b.distance)[0] ?? [];
+    if (!hit) {
+      const at = this.about?.ground === 'none' ? null : ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+      return at && at.distanceTo(this.middle) < this.wide * 5 ? { at, up: new THREE.Vector3(0, 1, 0), thing: -1, part: [], look: '' } : null;
+    }
+    const face = [hit.face.a, hit.face.b, hit.face.c];
+    const [a, b, c] = corners(hit.object, face, hit.instanceId);
+    const up = new THREE.Triangle(a, b, c).getNormal(new THREE.Vector3());
+    if (up.dot(ray.direction) > 0) up.negate();
+    const share = THREE.Triangle.getBarycoord(hit.point, a, b, c, new THREE.Vector3()) ?? new THREE.Vector3(1, 0, 0);
+    const part = [];
+    for (let node = hit.object; node && node !== this.scene && part.length < 8; node = node.parent) if (node.name) part.push(node.name);
+    return { at: hit.point, up, thing, mesh: thing < 0 ? -1 : meshes(this.models[thing].root).indexOf(hit.object), face, share: share.toArray(), part, look: hit.object.material.name };
+  }
+
   /** Where the names stand in a picture of this size */
   names(wide, high) {
     const at = new THREE.Vector3();
@@ -319,14 +353,20 @@ export class World {
     });
   }
 
-  /** A picture for the agent and for the row of earlier ones. The page may be hidden meanwhile. Where it is dark, a little light is lent */
-  picture([wide, high] = this.about?.shot ?? [640, 480]) {
+  /** A picture for the agent and for the row of earlier ones. The page may be hidden meanwhile. Where it is dark, a little light is lent. here: as the user sees it now */
+  picture([wide, high] = this.about?.shot ?? [640, 480], here = false) {
+    if (here) {
+      const { clientWidth, clientHeight } = this.canvas;
+      const size = 960 / Math.max(clientWidth, clientHeight, 1);
+      [wide, high] = [clientWidth * size, clientHeight * size].map((side) => Math.max(8, Math.round(side)));
+    }
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(wide * 2, high * 2, false);
     this.camera.aspect = wide / high;
-    this.camera.clearViewOffset();
+    if (here) this.camera.setViewOffset(wide, high, 0, this.covered * high / Math.max(1, this.canvas.clientHeight), wide, high);
+    else this.camera.clearViewOffset();
     const [place, target] = [this.camera.position.clone(), this.controls.target.clone()];
-    this.view();
+    if (!here) this.view();
     const page = document.createElement('canvas');
     [page.width, page.height] = [wide, high];
     const pen = page.getContext('2d', { willReadFrequently: true });
@@ -353,6 +393,7 @@ export class World {
       pen.strokeText(name, x, y + 15);
       pen.fillText(name, x, y + 15);
     }
+    this.ondraw(pen, wide, high);
     this.fit();
     this.camera.position.copy(place);
     this.controls.target.copy(target);
