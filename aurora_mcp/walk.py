@@ -151,12 +151,14 @@ def stands(model, haks, x, y, turns=0):
 
 class Walk:
     """The walk map of a saved area. git_data: its objects, if they count, too."""
+    small = ()  # where something lies that is in nobody's way, [(x, y)]
+
     def __init__(self, are_data, tileset, haks=(), git_data=None):
         root, _ = load_gff(are_data)
         self.width, self.height, self.set, self.haks = int(root["Width"]), int(root["Height"]), tileset, tuple(haks)
         self.tiles = [(int(t["Tile_ID"]), int(t["Tile_Orientation"]) % 4) for t in root["Tile_List"]]
         self.levels = [int(t.get("Tile_Height", 0)) * tileset.step for t in root["Tile_List"]]
-        self.things, self.people, self.small = [], [], []  # people: where they are, for nobody stands in somebody else. small: where something lies that is in nobody's way
+        self.things, self.people, self.small = [], [], []  # people: where they are, for nobody stands in somebody else
         for kind, key in (("creature", "Creature List"), ("placeable", "Placeable List"), ("door", "Door List")) if git_data else ():
             for entry in load_gff(git_data)[0].get(key, []):
                 if ground := ground_of(kind, entry, self.haks):
