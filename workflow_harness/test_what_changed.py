@@ -196,6 +196,7 @@ class Workflows(unittest.TestCase):
         text, jobs = self.jobs("checks.yml")
         self.assertEqual(what_changed.run_by(text, "workflow_harness/test_docs.py"), ("docs",))
         self.assertEqual(what_changed.run_by(text, "aurora_mcp/test_layers.py"), ("windows", "wine"))
+        self.assertEqual(what_changed.run_by(text, "window/test_window.py"), ("windows", "wine"))  # "frame" only tries the program with it: --electron
         self.assertEqual({*what_changed.steps_of(text)}, {*jobs})
 
     def test_each_job_says_what_it_looks_at_and_waits_for_the_answer(self):
