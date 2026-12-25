@@ -1075,7 +1075,54 @@ def lines_of(text):
     lines = [line.strip(" -*•\t") for line in str(text).splitlines() if line.strip()]
     if len(lines) > 1 and sum(bool(re.match(rf"(?:{'|'.join(LABELS)})\s*:", line, re.I)) for line in lines) >= len(lines) - 1:
         return [", ".join(line.rstrip(".,;") for line in lines)]
-    return [one for line in (re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", line).strip() for line in re.split(r"[\n;]+", str(text))) if line for one in each_in(line)]
+    return [one for line in (re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", line).strip() for line in re.split(r"[\n;]+", str(text))) if line for some in introduced(line) for one in each_in(some)]
+
+
+ONE_MORE = rf"(?=(?:an?|one|another|{'|'.join(sorted(NUMBERS, key=len, reverse=True))}|\d+)\s)"
+INTRODUCED = re.compile(r"(?:^|\s*,?\s+and\s+|\s*,\s+)((?:his|her|their|my|our)\s+[a-z]+\s+)?((?:[A-ZÀ-Þ][\w'’-]*\s+){0,2}[A-ZÀ-Þ][\w'’-]+(?:\s+(?:the|of|von|van|de)\s+[\w'’-]+)?)\s*,\s+(?=(?:an?|the|our|my|his|her|their)\s)")
+ANYBODY = "|".join((*RACES.values(), r"(?:wo)?m[ae]n|person|figure|fellow|noble|lady|lord|ruler"))  # what may be said of somebody with a title
+
+
+def introduced(line):
+    """"King Aldric, an old king with a white beard and a golden crown" is one, and "Mira, a young bard, and Tom, an old smith" are two -> [the sentences], each with its name before it: "Mira: a young bard".
+    "King Aldric, a guard and two servants" are four, so it stays as it is"""
+    start = re.match(ASKED, line, re.I)
+    text = line[start.end():] if start else line
+    if re.match(r"[^:,]{2,40}:\s", text):
+        return [line]
+    plain = lambda word: word.lower() in shades() or word.lower() in NO_NAMES or re.fullmatch(beings(), word, re.I)
+    hits = [hit for hit in INTRODUCED.finditer(text) if hit[2].split()[0].lower() not in HOW_MANY and not all(map(plain, hit[2].split()))]
+    each = [listed_after(text[hit.end():after]) for hit, after in zip(hits, [*(hit.start() for hit in hits[1:]), len(text)])]
+    if not hits or not all(others or told for told, others in each):
+        return [line]
+    out, sure = [text[:hits[0].start()].strip(" ,")], any(not others for _, others in each)
+    for hit, (told, others) in zip(hits, each):
+        title, trade = (next((one[0].lower() for one in re.finditer(rf"(?<![\w-])(?:{beings()})(?!['’\w-])", words, re.I)), "") for words in (hit[2], re.split(r",|\s(?:with|in|who|that|which)\s", told)[0]))
+        if others and not sure and title and trade and singular(trade) != singular(title) and not re.fullmatch(ANYBODY, trade, re.I):
+            return [line]
+        out += [f"{hit[2]}: {told}{f', {hit[1].strip()}' if hit[1] else ''}", *others]
+    return [one for one in out if one]
+
+
+def listed_after(text):
+    """What is said of somebody after their name -> (what they are, [who else is told of behind it])"""
+    text = text.strip(" ,")
+    told, *more = re.split(rf"(\s*,\s+(?:and\s+)?{ONE_MORE}|\s+and\s+{ONE_MORE})", text, flags=re.I)
+    others = []
+    for joint, piece in zip(more[::2], more[1::2]):
+        if others or somebody_in(piece):
+            others.append(piece)
+        else:
+            told += joint + piece  # what they have: "and a golden crown"
+    if len(others) == 1 and number_in(others[0].lower())[0] < 2 and not re.search(r"\s(?:with|in|who|that|which|wearing|holding)\s|,", told):  # "Tom, a guard and a drunk"
+        return text, []
+    return told, others
+
+
+def somebody_in(words):
+    """Whether words begin with somebody: "two old servants with trays", but not "a golden crown" or "a king's crown" """
+    head = re.split(r"[,.;:]|\s(?:with(?:out)?|in|on|of|at|by|for|from|next|near|beside|who|that|which|wearing|holding|carrying)\s", words, maxsplit=1)[0]
+    return bool(re.search(rf"(?<![\w-])(?:{beings()})$", head.strip(), re.I))
 
 
 def each_in(line):

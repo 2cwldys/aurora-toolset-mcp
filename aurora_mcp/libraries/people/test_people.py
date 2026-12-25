@@ -175,6 +175,20 @@ class People(base.WithToolset):
         for line in ("Seven Fingers: a thief in black", "Guard 1: a dwarf", "Two Rivers Tom: a guard", "King Aldric: a guard, a father and a smith", "One guard: old"):
             self.assertEqual(people.lines_of(line), [line])
 
+    def test_a_name_and_who_that_is_are_one_person(self):
+        """"King Aldric, an old king with a white beard and a golden crown" became two: a young Aldric in an outfit of the game, and beside him an old king without a name"""
+        for line, each in (("King Aldric, an old king with a white beard in a purple robe and a golden crown", ["King Aldric: an old king with a white beard in a purple robe and a golden crown"]),
+                           ("Mira, a young elven bard with a lute, and Tom, an old innkeeper in an apron", ["Mira: a young elven bard with a lute", "Tom: an old innkeeper in an apron"]),
+                           ("Make King Aldric, an old king in a robe, and his wife Elia, a queen in white", ["King Aldric: an old king in a robe", "Elia: a queen in white, his wife"]),
+                           ("King Aldric, an old king with a white beard, a guard and two servants", ["King Aldric: an old king with a white beard", "a guard", "two servants"]),
+                           ("Mira, a guard and two servants", ["Mira: a guard", "two servants"]), ("Mira, a bard with a lute, and a guard in chainmail", ["Mira: a bard with a lute", "a guard in chainmail"]),
+                           ("Sister Agnes, a nun, Brother Luke, a monk with a book, and three pilgrims in brown", ["Sister Agnes: a nun", "Brother Luke: a monk with a book", "three pilgrims in brown"]),
+                           ("Tom, a guard and a drunk", ["Tom: a guard and a drunk"]), ("Captain Thorne, a soldier with a scar", ["Captain Thorne: a soldier with a scar"]),
+                           ("King Thorin, an old dwarf with a king's ring and a golden crown", ["King Thorin: an old dwarf with a king's ring and a golden crown"])):
+            self.assertEqual(people.lines_of(line), each)
+        for line in ("King Aldric, a guard and two servants", "Two guards, a smith and a cook", "an old man, a farmer", "Guard, a man in chainmail", "a king, a guard and a smith", "Tom: a smith, a father and a drunk"):
+            self.assertEqual(people.lines_of(line), [line])
+
     def test_all_words_for_clothes_dress_somebody(self):
         who = self.society()
         for sentence, wears in (("a king in a crimson robe", "crimson Conjurer's Robe"), ("a cultist in crimson_robe", "crimson Cleric's Robe"), ("a judge in black regalia", "black Noble Outfit"), ("a man in a scarlet kimono", "scarlet Conjurer's Robe"), ("a cook in a white apron", "white Commoner's Tunic"),

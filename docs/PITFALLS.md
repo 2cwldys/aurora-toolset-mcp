@@ -33,6 +33,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A part of a body is silver in the toolset** (`modelbox.py`): its picture has another name than its model. See the guide.
 
 ## The user's words
+- **One person becomes two** (`people.py`): "King Aldric, an old king with a white beard" is a name, and then who that is.
 - **"She says 'Eat!'" makes a man** (`dialogs.py`): the line to say was taken out together with the word before it. Only the line goes, the rest tells who it is.
 - **The first word that sounds like a place wins** (`insides.py`): "the street before the tavern" was built as a tavern, a harbor tavern as a harbor. What stands before, behind and outside of something decides.
 - **One sentence about five things is kept as one** (`worlds.py`): take it apart where it begins to tell of something else.
