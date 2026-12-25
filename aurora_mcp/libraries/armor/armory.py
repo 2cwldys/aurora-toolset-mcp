@@ -663,6 +663,15 @@ def codes_of(group, own, opened):
 ENDS = r"(\s*[,;.]\s*|\s+(?:with|and)\s+)"
 
 
+CROWN = r"\b(?:crown(?:s|ed)?|circlets?|tiaras?|diadems?|coronets?)\b"
+
+
+def on_the_head(before, piece):
+    """Whether a piece of a sentence about somebody speaks of a crown to wear: it is an emblem only if the words say where. before: what stands before the piece"""
+    return bool(re.search(CROWN, piece) and not re.search(r"\b(?:emblem|crest|sign|symbol|chest|breast|front|back|tabard|surcoat|shoulders?|pauldrons?|belt|buckle)\b", piece)
+                and not re.search(r"\b(?:tabard|surcoat|belt|cloak|cape)\W+(?:with|bearing|showing)\W*$", before))
+
+
 def worn_in(text):
     """(the words, only what they wear) of own armor in a sentence about somebody: "a knight in spiked black plate with a red skull on the chest and a longsword". It ends where a piece is no longer
     about armor"""
@@ -671,6 +680,8 @@ def worn_in(text):
         pieces = re.split(ENDS, text[start:], flags=re.I)
         for n in range(0, len(pieces), 2):
             more = out + (pieces[n - 1] if n else "") + pieces[n]
+            if on_the_head(more[:len(more) - len(pieces[n])].lower(), pieces[n].lower()):
+                break
             if understood(more).unused or is_set(more.lower()):
                 break
             out, end = more, start + len(more)

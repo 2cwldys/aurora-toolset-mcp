@@ -134,6 +134,12 @@ class Words(unittest.TestCase):
         self.assertEqual(armory.in_one("only new shoulders", "layered bronze"), ("", "only new shoulders: layered bronze"))
         self.assertEqual(armory.in_one("Thorn", "spiked plate"), ("Thorn", "spiked plate"))
 
+    def test_a_crown_is_an_emblem_only_where_the_words_say_so(self):
+        self.assertIsNone(armory.worn_in("an old king in a crimson robe and a crown"))
+        self.assertEqual(armory.worn_in("a king in spiked black plate and a golden crown")[1], "spiked black plate")
+        for words in ("blue plate with a crown on the chest", "chainmail and a tabard with a golden crown"):
+            self.assertEqual(armory.worn_in(f"a guard in {words}")[1], words)
+
     def test_a_file_name_is_no_word_of_the_game(self):
         self.assertEqual([armory.short(title) for title in ("Frostguard Plate", "Frostguard Boots", "Black Plate", "Thorn")], ["frostgu plate", "frostgu boots", "Black Plate", "Thorn"])
 
