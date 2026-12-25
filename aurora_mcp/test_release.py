@@ -9,6 +9,7 @@ from unittest import mock
 
 import test_harness as base  # first: it keeps the tests away from the user's own files
 from nwn import gff
+from nwn.resdir import LocalDirectory
 
 import allowed
 import aurora_mcp
@@ -17,6 +18,7 @@ import hakbox
 import ingame
 import release
 import settings
+import tilebook
 
 HOME = base.HOME
 TABLE = "2DA V2.0\r\n\r\n"
@@ -193,6 +195,20 @@ class Releases(Game):
         for words in ("The Quiet Inn, version 1.0", "Enhanced Edition, 1.89 or later", "An evening with a smith.", "these folders into it: modules, hak, tlk", 'Other Modules, "inn".', "- 'Hello' by ann | CC BY 4.0"):
             self.assertIn(words, read_me)
         self.assertNotIn("_agent", read_me)
+
+    def test_the_users_own_music_is_not_the_games(self):
+        """Where the game is installed, what lies in the user's folders counted as a part of it, and players would have missed it"""
+        class Key(dict):
+            """A .key file of the game"""
+        path = self.module()
+        game = tilebook.resman.ResMan(LocalDirectory(HOME / "portraits"), LocalDirectory(HOME / "music"), Key({"mus_theirs.bmu": b"BMU V1.0"}))
+        self.assertIn("mus_inn.bmu", game)
+        with mock.patch.object(tilebook, "game_files", lambda: game), mock.patch.object(tilebook.key, "Reader", Key):
+            self.assertEqual(([*tilebook.shipped()], "mus_inn.bmu" in tilebook.base()), (["mus_theirs.bmu"], True))
+            self.open(path)
+            self.call("make_release")
+        inside = self.names(self.dir / "workspace" / "releases" / "inn 1.0")
+        self.assertEqual([one for one in inside if one.startswith(("music", "portraits"))], ["music/mus_inn.bmu", "portraits/po_smith_h.tga"])
 
     def test_the_next_one_and_the_same_one_again(self):
         self.open(self.module())
