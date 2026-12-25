@@ -2464,7 +2464,7 @@ def places_of(lines, area="", x=None, y=None, next_to="", own=None, name="", on_
     several things becomes several, and they stand together. own: see whereto.apart. name: for the first of them, if there was only one line"""
     out, wheres, lost, before, told = [], [], [], [], []
     for line in lines:
-        group = whereto.apart([line], own)
+        group = whereto.apart([roomsense.spelled_out(line)], own)
         for piece in group:
             text, where = placed_so(piece, area, x, y, next_to, lost, tuple(before), next((w[0] for w in reversed(wheres) if w), ""), on_top, told)
             before.append(piece)
@@ -2480,9 +2480,9 @@ def places_of(lines, area="", x=None, y=None, next_to="", own=None, name="", on_
 def rooms_named(line, area="", front="", lost=None, told=None):
     """"Two ogres in the last chamber" -> "Two ogres in room 7", as the rooms of its area are numbered, so that all who read the sentence after that know which one is meant. told: a list for which room
     that is, lost: one for why there is none -> (the sentence, whether all of its rooms are there)"""
-    if not session or not re.search(rf"{roomsense.ANY}|{roomsense.NAMED}", line, re.I):
+    if not session or not re.search(rf"{roomsense.ANY}|{roomsense.NAMED}|{roomsense.EVERYWHERE.pattern}", line, re.I):
         return line, True
-    work = jobs()
+    work, line = jobs(), roomsense.spelled_out(line)
     areas = {code: work.shown(code) for code in work.drv.areas()}
     named = whereto.area_in(line, areas)
     if not (code := work.area(area) if area else named[0] if named else front):
@@ -2497,7 +2497,8 @@ def rooms_named(line, area="", front="", lost=None, told=None):
             told.append(f"{words!r} is room {at[0]} m" if len(at) == 1 else f"{words!r}: rooms {'; '.join(at)} m")
         elif not those and lost is not None:
             lost.append(f"{work.shown(code)} has no {re.sub('^(?:the|its) ', '', words, flags=re.I)}. {work.rooms_told(every)}")
-            line = re.sub(rf"[\s,]*\b(?:in|inside|into|within|at|to|from|through|of)\s+{re.escape(words)}(?!\w)", "", line, count=1, flags=re.I)
+    for words in said if lost is not None and not all(said.values()) else ():  # nobody is placed then, and the place is no part of how somebody looks
+        line = re.sub(rf"[\s,]*(?:\b(?:and|also|in|inside|into|within|at|to|from|through|of)\s+)+{re.escape(words)}(?!\w)", "", line, count=1, flags=re.I)
     return line, all(said.values())
 
 
@@ -2537,7 +2538,7 @@ def placed_so(sentence, area="", x=None, y=None, next_to="", lost=None, lines=()
         return sentence, None
     if (next_to or x is not None) and not (area := area or front):
         raise ToolError("In which area? No area is open. Give area, too. Nothing was made.")
-    return sentence, whereto.Where(work.area(area), x, y, next_to, said.get("around", False), said.get("facing", ""), up, said.get("rooms", ()), said.get("lies", "")) if area else None
+    return sentence, whereto.Where(work.area(area), x, y, next_to, said.get("around", False), said.get("facing", ""), up, said.get("rooms", ()), said.get("lies", ""), said.get("among", False)) if area else None
 
 
 Put = namedtuple("Put", "kind code title many room again tag", defaults=("",))  # again: another one of it may be wanted
@@ -2800,14 +2801,14 @@ def settled(work, crowd, wheres, lives, known, home):
         exact, new = where and (where.x is not None or where.next_to and isinstance(where.next_to, str)), bool(one.base) or one.named
         if where == () or wish.title and (not where or not new or where.x is not None or where.next_to):  # it isn't there, or it is only about a place or the looks: put does that
             continue
-        halls = where.rooms if where and not exact else ()
+        halls = roomsense.shares(one.many, where.rooms, where.among) if where and not exact else {}
         those = {its: [k for k, entry in enumerate(load_gff(own[f"{its}.git"])[0].get("Creature List", ())) if str(entry.get("TemplateResRef", "")).lower() == one.code] for its in work.drv.areas()}
         its = where.area if where else home if new or those[home] else next((its for its in those if those[its]), home)
         if those[its] and not new:
             wish = wish._replace(entries=tuple(those[its]), many=len(those[its]))
         else:
             wish = wish._replace(code=one.code, many=one.many, spots=tuple(spot[:2] for spot in work.spots_for([(where, one.many, work.room_of("creature", one.code), True)])[0]) if exact else ())
-        homes.setdefault(its, []).extend(wish._replace(title=one.title, rooms=some) for some in ([(room,) for room in halls] if halls and not wish.entries else [halls]))
+        homes.setdefault(its, []).extend([wish._replace(title=one.title, rooms=(room,), many=many) for room, many in halls.items()] if halls and not wish.entries else [wish._replace(title=one.title, rooms=tuple(halls))])
         done[n] = its
     text = [line for its, wishes in homes.items() for line in (f"In {its} and saved, nothing more to do:", *shelf.life().lived(work, its, wishes))]
     at = {}
@@ -2851,7 +2852,7 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     lines, wheres, lost = places_of(lines, area, x, y, next_to, None if lives[0] else together, name)
     text, pictures = persons(lines, wheres, lost, name, hak, heard, lives=lives)
     text += life.voiced(jobs(), home, speak, stood) if life and stood else []
-    return shown("\n".join([*text, *those])) + pictures
+    return shown("\n".join(dict.fromkeys([*text, *those]))) + pictures
 
 
 def gifts_in(lines, haks):

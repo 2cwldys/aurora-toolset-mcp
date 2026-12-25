@@ -456,7 +456,7 @@ class Jobs:
             if not where or not many:
                 out.append([])
                 continue
-            area, x, y, next_to, around, facing, _, rooms, lies = where
+            area, x, y, next_to, around, facing, _, rooms, lies, among = where
             if isinstance(next_to, tuple):
                 number, next_to = next_to
                 if out[number]:
@@ -473,7 +473,7 @@ class Jobs:
                     x, y = roomsense.middle(next(iter(halls.values())))
                 if not room:
                     told = x is not None and y is not None and not next_to
-                    out.append([(*spot, None) for spot in map(roomsense.middle, halls.values()) for _ in range(many)] if halls and not next_to and x is None else
+                    out.append([(*roomsense.middle(halls[n]), None) for n, its in roomsense.shares(many, halls, among).items() for _ in range(its)] if halls and not next_to and x is None else
                                [(*((x, y) if told else middle_of(self.meant(area, next_to, x, y, ground)) if next_to else (ground.width * TILE / 2, ground.height * TILE / 2)), None)] * many)
                     continue
                 if next_to:
@@ -483,7 +483,7 @@ class Jobs:
                         facing = middle_of(thing)
                 elif halls and x is None:
                     stands = functools.partial(self.stands, area, gits, code[0], lies) if code and shelf.PLANNERS and shelf.planner().stands else None
-                    out.append(self.in_rooms(area, ground, halls, many, room, facing, people, stands))
+                    out.append(self.in_rooms(area, ground, halls, roomsense.shares(many, halls, among), room, facing, people, stands))
                     continue
                 else:
                     spots = ground.somewhere(many, room) if x is None or y is None else ground.row(many, x, y, room, told)
@@ -508,10 +508,11 @@ class Jobs:
         return spots
 
     def in_rooms(self, area, ground, halls, many, room, facing, people, stands=None):
-        """So many in each of these rooms {number: tiles}: things where stands(number, many) says, others on open floor. Of whom nobody said where they look, they look to where one comes in
-        -> [(x, y, what it faces)]"""
-        out, paths = [], self.ways(area) if not facing else None
+        """So many as many {number: how many} says in each of these rooms {number: tiles}: things where stands(number, how many) says, others on open floor. Of whom nobody said where they
+        look, they look to where one comes in -> [(x, y, what it faces)]"""
+        out, paths, wanted = [], self.ways(area) if not facing else None, many
         for n, tiles in halls.items():
+            many = wanted[n]
             good = stands(n, many) if stands else []
             out += [(x, y, facing or turn) for x, y, turn in good]
             ground.fill([spot[:2] for spot in good], room, people)

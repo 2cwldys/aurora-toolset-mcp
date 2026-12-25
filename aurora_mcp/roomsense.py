@@ -24,16 +24,47 @@ NAMED = (r"(?:kitchens?|sculler(?:y|ies)|galleys?|cellars?|pantr(?:y|ies)|larder
          r"librar(?:y|ies)|archives?|scriptorium|stud(?:y|ies)|offices?|classrooms?|barracks|armou?r(?:y|ies)|smith(?:y|ies)|forges?|workshops?|laborator(?:y|ies)|labs?|temples?|chapels?|shrines?|sanctuar(?:y|ies)|sanctum|"
          r"tombs?|catacombs?|jails?|prisons?|dungeons?|torture chambers?|treasur(?:y|ies)|taverns?|taprooms?|barrooms?|inns?|shops?|stores?|lobb(?:y|ies)|foyers?|vestibules?|galler(?:y|ies)|corridors?|hallways?|museums?|"
          r"parlou?rs?|salons?|ballrooms?|livingrooms?|stables?|barns?|dens?|lairs?|nests?|hideouts?|theat(?:er|re)s?|stages?)")
+NOUN = rf"(?:{ANY}|{NAMED}(?: {ANY})?)"  # "the storage room"
+ALSO_THINGS = re.compile(r"\b(?:forges?|shrines?|tombs?|stages?|nests?)$", re.I)  # "from the forge to the well"
 WAY = re.compile(r"stair|exit|entr|door|ramp|ladder|elevator|portal|transition|gate|\bway\b", re.I)  # a ready-made piece that only leads elsewhere is no room to count
-NUMBERS = re.compile(r"(?:the )?(?:(?:room|chamber|cave|cavern|cell|hall) (?:number |no\.? ?|#)?(?P<one>\d+(?:(?: ?\+ ?| and )\d+)*)|(?:rooms|chambers|caves|caverns|cells|halls) (?P<more>\d+(?:(?: ?, ?(?:and )?| ?\+ ?| and )\d+)*))(?![\w.]*\d)", re.I)
-SAID = re.compile(rf"(?P<lead>(?:the|its|their|this|that|an?) )?(?:very )?(?:(?P<which>{'|'.join(WHICH.values())})(?: one of the)? )?(?P<before>(?:(?!(?:of|the|an?|and|or|with|in|on|at|to|room)\b)[a-z'-]+ ){{0,2}}?)"
-                  rf"(?P<noun>{ANY}|{NAMED})(?![\w'’-])", re.I)
-INTO = re.compile(r"\b(?:(?P<inside>in|inside|into|within)|at|to|from|through|(?:middle|cent(?:er|re)|end|back|front|corners?|walls?|doors?|doorways?|entrances?|floor|sides?) of)\s+", re.I)
+NUMBERS = re.compile(r"(?:the )?(?:(?:room|chamber|cave|cavern|cell|hall) (?:number |no\.? ?|#)?(?P<one>\d+(?:(?: ?[+&] ?| and )\d+)*)|(?:rooms|chambers|caves|caverns|cells|halls) (?P<more>\d+(?:(?: ?, ?(?:and )?| ?[+&] ?| and )\d+)*))(?![\w.]*\d)", re.I)
+SAID = re.compile(rf"(?<![\w'’-])(?P<lead>(?:the|its|their|this|that|an?) )?(?:very )?(?:(?P<which>{'|'.join(WHICH.values())})(?: one of the)? )?(?P<before>(?:(?!(?:of|the|an?|and|or|with|in|on|at|to|room)\b)[a-z'-]+ ){{0,2}}?)"
+                  rf"(?P<noun>{NOUN})(?![\w'’-])", re.I)
+INTO = re.compile(r"\b(?:(?P<inside>in|inside|into|within)|(?P<way>from|to|through|across|between|patrol(?:s|l?ing)?)|at|(?:middle|cent(?:er|re)|end|back|front|corners?|walls?|doors?|doorways?|entrances?|floor|sides?) of)\s+", re.I)
+# "the first and last chamber", "from the first chamber to the last": what comes behind says whether the word is left out, for "the last king" is no room
+_ALL, _ALONE = ("|".join(said for name, said in WHICH.items() if name not in without) for without in (("each",), ("each", "middle", "side")))  # "in the middle", "to the left" and "at the back" mean something else
+EVERYWHERE = re.compile(r"(?:everywhere|all over(?: the PLACE)?|(?:all of )?(?:the|its|this) (?:(?:whole|entire) )?PLACE)(?![\w'’-])".replace(  # "patrols the whole keep"
+    "PLACE", r"(?:keep|castle|palace|dungeon|building|house|manor|mansion|place|area|level|floor|mines?|caves|caverns|tunnels|sewers?|catacombs|ruins?|tower|temple|crypt|tomb|fort|fortress|stronghold|monastery|inn|ship|complex|lair|hideout)"), re.I)
+ENDS = r"(?=\s*(?:$|[,.;:!?)&]|(?:and|or|then|who|that|which|with|while|when|where|by|at|in|on|each|every|all|both|during|again|for)\b))"
+SEVERAL = re.compile(rf"(?<![\w'’-])(?P<lead>the|its|their) (?P<some>(?:{_ALL})(?:(?: ?, ?(?:and )?| and | ?& ?)(?:the )?(?:{_ALL}))+) (?P<noun>(?:(?!(?:of|the|an?|and|or|with|in|on|at|to|room)\b)[a-z'-]+ ){{0,2}}?{NOUN})(?![\w'’-])", re.I)
+LEFT_OUT = re.compile(rf"\b(?:to|and|then|in|into|inside|at|from|through|or) (?P<words>(?:the|its) (?!back\b)(?:{_ALONE}))(?: one)?{ENDS}", re.I)
+NEXT = re.compile(r"(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)(?:(?:also\s+)?(?:in|inside|into)\s+)?(?=(?:the|its|their|each|every|all|rooms?|chambers?|caves?|cells?|halls?)\b)", re.I)  # another room: "the kitchen and the last chamber"
 
 
 def ends(words):
     """Whether these words end with a room: "two ogres in the last chamber" """
     return re.search(rf"(?:\b{ANY}|\b{NAMED}|\broom [\d+]+)$", words, re.I) is not None
+
+
+def unspoken(text):
+    """The same text, just as long, but without the name before a colon, and without what somebody says or writes"""
+    blank = lambda m: "\0" * len(m[0])
+    return re.sub(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']*'(?!\w)", blank, re.sub(r"^\s*[^\W\d_][^,.;:\"“”]{0,39}:\s", blank, text))
+
+
+def spelled_out(text):
+    """What people leave out, said in full: "from the first chamber to the last" -> "from the first chamber to the last chamber", "the first and last room" -> "the first room and the last room" """
+    text = str(text)
+    for hit in reversed([*SEVERAL.finditer(unspoken(text))]):
+        said = [f"{hit['lead']} {which} {hit['noun']}" for which in re.findall(rf"(?<![\w-])(?:{_ALL})(?![\w-])", hit["some"], re.I)]
+        text = f"{text[:hit.start()]}{', '.join(said[:-1])} and {said[-1]}{text[hit.end():]}"
+    at = 0
+    while hit := LEFT_OUT.search(unspoken(text), at):
+        at = hit.end()
+        if before := [f"{one['before']}{one['noun']}" for one in SAID.finditer(unspoken(text)[:hit.start()]) if one["which"] or one["lead"]]:
+            text = f"{text[:hit.end('words')]} {before[-1]}{text[hit.end():]}"
+            at = hit.end("words") + len(before[-1])
+    return text
 
 
 def numbers(words):
@@ -49,6 +80,8 @@ def meant(words, every, order, like, whole=""):
     if hit := NUMBERS.match(words):
         those = list(dict.fromkeys(map(int, re.findall(r"\d+", hit[0]))))
         return those if set(those) <= every().keys() else [], hit.end(), True
+    if (hit := EVERYWHERE.match(words)) and re.search(r"every|all|whole|entire", hit[0], re.I):
+        return list(order(True)), hit.end(), True
     if not (hit := SAID.match(words)) or not (hit["which"] or hit["lead"]):
         return None
     how = next((name for name, said in WHICH.items() if re.fullmatch(said, " ".join(hit["which"].lower().split()))), "") if hit["which"] else ""
@@ -80,26 +113,33 @@ def chosen(how, said, those):
 
 
 def numbered(text, meant):
-    """"Two ogres in the last chamber" -> ("Two ogres in room 7", {"the last chamber": [7]}), so that all who read the sentence after that know the room. "in each cell" becomes "in room 3+4+5". What there
-    is not has no numbers, and stays as it is. A name before a colon and what somebody says or writes stay, too. meant(words): as meant() without the rest"""
+    """"Two ogres in the last chamber" -> ("Two ogres in room 7", {"the last chamber": [7]}), so that all who read the sentence after that know the room. "in each cell" becomes "in room 3+4+5": so many
+    in each of them, and "in the kitchen and the last chamber" becomes "in room 2&7": they are spread over both, see shares. What there is not has no numbers, and all of that stays as it is.
+    A name before a colon and what somebody says or writes stay, too. meant(words): as meant() without the rest"""
     text, said, at = str(text), {}, 0
-    name = re.match(r"\s*[^\W\d_][^,.;:\"“”]{0,39}:\s", text)
-    hidden = lambda: re.sub(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']*'(?!\w)", lambda m: "\0" * len(m[0]), text)
-    at = name.end() if name else 0
-    while hit := INTO.search(hidden(), at):
-        at = hit.end()
-        if not (got := meant(hidden()[at:])) or not (hit["inside"] or got[2]):  # "at the forge" is the forge, and no room
+    while hit := INTO.search(unspoken(text), at):
+        at, hidden = hit.end(), unspoken(text)
+        if not (got := meant(hidden[at:])) or not (hit["inside"] or got[2] or hit["way"] and not ALSO_THINGS.search(hidden[at:at + got[1]])):  # "at the forge" is the forge, and no room
             continue
-        those, size, _ = got
-        words = text[at:at + size]
-        if those:
-            new = f"room {'+'.join(map(str, those))}"
-            text = text[:at] + new + text[at + size:]
-            size = len(new)
-        if not numbers(words) or not those:
-            said[words] = those
-        at += size
+        row, joints = [(at, at + got[1], got[0])], []
+        while (joint := NEXT.match(hidden, row[-1][1])) and (got := meant(hidden[joint.end():])) and re.match(ENDS, hidden[joint.end() + got[1]:], re.I):  # not "the kitchen maid"
+            row.append((joint.end(), joint.end() + got[1], got[0]))
+            joints.append(joint[0])
+        if not any(re.search(r"\band\b|&", joint) for joint in joints):  # "a cook in the kitchen, the library is empty"
+            del row[1:]
+        said.update({text[a:b]: those for a, b, those in row if not those or not numbers(text[a:b])})
+        end = row[-1][1]
+        if all(those for *_, those in row):
+            each = len(row) == 1 and not re.search(r",|&|\band\b", text[at:end]) or any(re.match(r"(?:each|every|all)\b", text[a:b], re.I) for a, b, _ in row)
+            new = f"room {(' and room ' if hit['way'] and hit['way'].lower() == 'between' else '+' if each else '&').join(map(str, dict.fromkeys(n for *_, those in row for n in those)))}"
+            text, end = text[:at] + new + text[end:], at + len(new)
+        at = end
     return text, said
+
+
+def shares(many, rooms, among=False):
+    """How many of them each room gets: "two guards in each cell" are two in each, "four guards in the kitchen and the last chamber" are two and two, and "a guard in" both is one in each"""
+    return {n: max(1, many // len(rooms) + (k < many % len(rooms))) if among and many else many for k, n in enumerate(rooms)}
 
 
 class Known(dict):

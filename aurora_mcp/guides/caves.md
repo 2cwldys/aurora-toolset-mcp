@@ -26,7 +26,7 @@ Several doors of that name? The answer lists them: "millbrook > House at 55, 25"
 All that puts something somewhere knows them: `make_person`, `make_thing`, `make_sound`, `furnish`, and `place` with next_to.
 - **By order:** "the first chamber", "the third room", "the last one but one", "the last cave". One counts as one comes to them on foot, without stairs and exits.
 - **By size, side or kind:** "the largest hall", "the smallest room", "the northern chamber", "the kitchen", "the second cell". **By number:** "room 3", "rooms 2, 3 and 5".
-- **Several:** "a prisoner in each cell", "a torch in every room": one for each.
+- **Several:** "a prisoner in each cell", "two torches in every room": so many in each. "Four guards in the kitchen and the last chamber": two and two. "The first and last room" works, too.
 - **Where in it:** "in the corner of the last chamber", "against the wall", "in the middle", "beside the door". Without a word a chest stands at the wall and an altar at the far end.
 - The answer says which room it was: "'the last chamber' is room 5 at 50, 10 m". If there is no ninth room, nothing is put anywhere, and it lists those there are.
 

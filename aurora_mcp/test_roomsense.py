@@ -61,6 +61,30 @@ class Words(unittest.TestCase):
             self.assertEqual(roomsense.numbered(text, meant), (new, said), text)
         self.assertEqual([roomsense.numbers(words) for words in ("room 7", "the room 3+4", "rooms 2, 3 and 5", "room 7 and a bed", "the last room")], [[7], [3, 4], [2, 3, 5], [], []])
 
+    def test_what_is_left_out_is_said_in_full(self):
+        for text, full in (("a woman who patrols from the first chamber to the last", "a woman who patrols from the first chamber to the last chamber"), ("two guards in the first and last cave", "two guards in the first cave and the last cave"),
+                           ("a bat in the first, second and the northern hall", "a bat in the first hall, the second hall and the northern hall"), ("a guard in the first room and two goblins in the last one", "a guard in the first room and two goblins in the last room"),
+                           ("a guard in the first storage room, one in the second", "a guard in the first storage room, one in the second storage room")):
+            self.assertEqual(roomsense.spelled_out(text), full)
+        for text in ("a guard in the first room next to the last king", "a statue in the last chamber, in the middle", 'a sign in the first room that says "to the last"', "The First Hall: a guard in the last", "a man in the last chamber, at the back",
+                     "the knight in the first hall fights to the last man", "from the gate to the last"):
+            self.assertEqual(roomsense.spelled_out(text), text)
+
+    def test_several_rooms_in_a_row(self):
+        """The sign between the numbers tells whether so many are in each of them, or spread over them"""
+        for text, new, said in (("four guards in the kitchen and the last chamber", "four guards in room 5&6", {"the kitchen": [5], "the last chamber": [6]}), ("a cat in the kitchen, the chapel and in the last chamber, asleep", "a cat in room 5&3&6, asleep", None),
+                                ("a cook in the kitchen, the chapel is empty", "a cook in room 5, the chapel is empty", {"the kitchen": [5]}), ("a cook in the kitchen and the kitchen maid", "a cook in room 5 and the kitchen maid", {"the kitchen": [5]}),
+                                ("a bat in each cell and the chapel", "a bat in room 2+6+3", None), ("a bat in the kitchen and the ninth chamber", "a bat in the kitchen and the ninth chamber", {"the kitchen": [5], "the ninth chamber": []}),
+                                ("who walks from the kitchen to the chapel and the last chamber", "who walks from room 5 to room 3&6", None), ("a bat in rooms 2, 3 and 5", "a bat in room 2&3&5", {}), ("a bat in room 2 and 3", "a bat in room 2&3", {}),
+                                ("who patrols between the first chamber and the kitchen", "who patrols between room 2 and room 5", None), ("who walks from the forge to the well", "who walks from the forge to the well", {}),
+                                ("a guard who patrols each cell", "a guard who patrols room 2+6", None), ("a guard who patrols the whole keep", "a guard who patrols room 2+3+4+5+6", None), ("scars everywhere", "scars everywhere", {}),
+                                ("a man in the keep", "a man in the keep", {}), ("a barrel in everywhere", "a barrel in room 2+3+4+5+6", None)):
+            got = roomsense.numbered(text, meant)
+            self.assertEqual(got if said is not None else got[0], (new, said) if said is not None else new, text)
+        self.assertEqual([roomsense.numbers(words) for words in ("room 2&6", "rooms 2 & 6")], [[2, 6], [2, 6]])
+        self.assertEqual([roomsense.shares(*asked) for asked in ((2, (2, 6)), (4, (2, 6), True), (5, (2, 6), True), (1, (2, 6), True), (2, (2, 3, 6), True), (0, (2, 6), True))],
+                         [{2: 2, 6: 2}, {2: 2, 6: 2}, {2: 3, 6: 2}, {2: 1, 6: 1}, {2: 1, 3: 1, 6: 1}, {2: 0, 6: 0}])
+
     def test_the_middle_is_inside(self):
         self.assertEqual(roomsense.middle(box(5, 0, 7, 2)), (60, 10))  # where its four tiles meet
         self.assertEqual(roomsense.middle(box(5, 0, 8, 3)), (65, 15))
@@ -137,6 +161,7 @@ class OnPaper(unittest.TestCase):
         many = lambda rooms, many=1, **more: self.work.spots_for([(Where("oldkeep", rooms=rooms, **more), many, 0.6, True)])[0]
         self.assertEqual([self.room(x, y) for x, y, _ in many((6,), 3)], [6] * 3)
         self.assertEqual([self.room(x, y) for x, y, _ in many((3, 5), 2)], [3, 3, 5, 5])
+        self.assertEqual([[self.room(x, y) for x, y, _ in many((3, 5), n, among=True)] for n in (1, 2, 3)], [[3, 5], [3, 5], [3, 3, 5]])  # in both together
         (x, y, looks), *_ = many((6,))
         ground = self.work.ground("oldkeep")
         self.assertTrue(ground.free(x, y))

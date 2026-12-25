@@ -34,6 +34,7 @@ class Where(NamedTuple):
     up: float = 0  # meters above the ground, such as on a table
     rooms: tuple = ()  # numbers of rooms: in each of these, see roomsense.py
     lies: str = ""  # which part of a room, one of furniture.WHERE: "wall", "corner", "middle", "door", "head"
+    among: bool = False  # so many are spread over these rooms, not so many in each, see roomsense.shares
 
 
 def handle(said):
@@ -124,7 +125,7 @@ def area_in(text, areas):
 
 
 def taken_out(text, areas=None, names=None, area="", last=None, lost=None, lines=(), on_top=False, rooms=None):
-    """-> (the sentence without its place, {"area", "x", "y", "next_to", "around", "facing", "rooms", "lies"} as far as they are said, as in Where). areas: {file name: the name people see}.
+    """-> (the sentence without its place, {"area", "x", "y", "next_to", "around", "facing", "rooms", "lies", "among"} as far as they are said, as in Where). areas: {file name: the name people see}.
     names: gives the names of all that stands in an area. area: where it is if the sentence says nothing. last: (area, x, y) of what was placed before, for "next to him".
     lost: a list for what somebody shall stand next to, but which is not there; without it that stays in the sentence. lines: those before this one, whose things
     can be meant as well: next_to is (number of the line, the words) then. on_top: it is a thing, which may stand on another one: "a golden goblet on the long table".
@@ -167,6 +168,7 @@ def taken_out(text, areas=None, names=None, area="", last=None, lost=None, lines
     if rooms and (hit := re.search(rf"(?:(?P<first>{furniture.LIES})[\s,]+)?\b(?:in|inside|into|within|at|of)\s+(?P<room>{roomsense.NUMBERS.pattern})(?:[\s,]+(?P<then>{furniture.LIES}))?", hidden(), re.I)):
         if (those := roomsense.numbers(hit["room"])) and {*those} <= inside():
             text, found["rooms"], found["lies"] = cut(*hit.span()), tuple(those), furniture.part_of(hit["first"] or hit["then"] or "")
+            found |= {"among": True} if len(those) > 1 and "+" not in hit["room"] else {}
     elif rooms and on_top and (hit := re.search(rf"[\s,]+({furniture.LIES})[\s.]*$", hidden(), re.I)) and inside():  # "a chest against the wall"
         lies = furniture.part_of(hit[1])
         if lies in ("wall", "corner") or not re.search(r"\b(?:with|that|which|has|having)\b", text[:hit.start()], re.I) and not (lies == "door" and named(hit.start(1) + re.search(r"\w+$", hit[1]).start())[0]):  # but "a shield with a skull in the middle"
