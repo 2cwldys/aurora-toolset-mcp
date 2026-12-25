@@ -46,6 +46,7 @@ class Life(NamedTuple):
     needs: list  # scripts of scripts/ that the module has to have
 
 
+MUSIC = r"music|lutes?|harps?|flutes?|drums?|songs?|tunes?|instruments?|fiddles?|pipes?|sing(?:s|ing)"
 ORDER = ("sleep", "sit", "guard", "patrol", "dance", "work", "sweep", "pray", "worship", "read", "play", "beg", "rest", "talk", "drink", "cheer", "laugh", "sway", "stand")  # what counts most if several are said
 BESIDES = ("talk", "drink", "cheer", "laugh")  # what one does while sitting, too
 VERBS = {
@@ -107,8 +108,9 @@ def covered(text):
     return re.sub(rf"{QUOTE}|\*[^*]+\*", lambda hit: "\0" * len(hit[0]), text)
 
 
-def understood(sentence, names=(), speech=True):
-    """-> (the sentence without all that, Doing). names: of what stands in the area, which can be meant as well. speech: also take what it says, in quotes or between stars"""
+def understood(sentence, names=(), speech=True, here=()):
+    """-> (the sentence without all that, Doing). names: of what stands in the area, which can be meant as well. speech: also take what it says, in quotes or between stars. here: words for buildings
+    that do stand there: "a beggar at the inn" may mean no more than whose beggar it is"""
     text, says, huddle = str(sentence), [], False
     if speech:
         says += [hit.strip() for hit in re.findall(r"\*[^*]+\*", text) if hit.strip("* ")]
@@ -168,7 +170,7 @@ def understood(sentence, names=(), speech=True):
         joint = ", " if before.strip() and re.match(r"\s*[^\s,.;:]", after) and not re.match(r"\s*(?:with|in|wearing|holding|and|who)\b", after) else " "
         text, start = before.rstrip(" ,;") + joint + after.lstrip(" ,;"), len(before.rstrip(" ,;"))
     if not acts or all(act[0] in (*BESIDES, "stand") and not act[2] for act in acts):  # "two guards at the door"
-        if hit := re.search(rf"\s*,?\s*\b(?P<how>{WHERE})\s+(?P<what>{SMALL}(?:{'|'.join(said for role, said in furniture.CALLED.items() if role in ('throne', 'altar', 'bar', 'fireplace', 'stove', 'forge', 'anvil', 'counter', 'campfire'))}|{ROOMS}|{WATER}|bridges?))(?!\w)", covered(text), re.I):
+        if hit := re.search(rf"\s*,?\s*\b(?P<how>{WHERE})\s+(?P<what>{SMALL}(?:{'|'.join(said for role, said in furniture.CALLED.items() if role in ('throne', 'altar', 'bar', 'fireplace', 'stove', 'forge', 'anvil', 'counter', 'campfire'))}|{ROOMS}|{WATER}|bridges?{''.join(f'|{re.escape(word)}' for word in here)}))(?!\w)", covered(text), re.I):
             if hit["how"].lower() not in ("next to", "close to", "over") and not re.search(r"\b(?:an?|his|her|its|their|with) [\w ]*(?:chain|sword|staff|axe|belt|robe|cloak|shield|hammer|dress|tattoo|picture)s?$", text[:hit.start()], re.I):
                 acts.append(("", hit["how"].lower(), shorter(hit["what"]), "", (), ""))
                 text = text[:hit.start()] + " " + text[hit.end():]

@@ -341,6 +341,19 @@ class Places(World):
         for said, what in (("a bard, plays", "play"), ("a bard who plays for the guests", "play"), ("a bard who plays by the fire", "play"), ("a man who plays cards", "")):
             self.assertEqual(doing.understood(said)[1].day.do if doing.understood(said)[1].day else "", what, said)
 
+    def test_children_who_play_are_no_bards(self):
+        """"Children playing at the fountain" got the animation and the sound of a lute"""
+        wish = lambda who: SimpleNamespace(who=who, title="", many=1, spots=(), rooms=())
+        for who, does in (("two children playing at the fountain", "cheer"), ("a boy who plays by the fire", "cheer"), ("a girl who plays the flute", "play"), ("a bard who plays by the fire", "play")):
+            part, = living.understood([wish(who)])
+            self.assertEqual(part.does.day.do, does, who)
+
+    def test_a_building_that_stands_there_is_a_place(self):
+        """"A beggar at the inn" stood in the middle of the village, for only what furniture is called was known as a place"""
+        for who, what in (("a beggar at the inn", "inn"), ("a priest at the chapel", "chapel"), ("a beggar at the mill", None)):
+            day = doing.understood(who, here=("inn", "chapel"))[1].day
+            self.assertEqual(day and day.what, what, who)
+
     def test_villagers_outside_need_no_seat(self):
         """"Not as you wished: no free seat for Villager", and nobody had said a word about sitting"""
         plan, area, layout, _ = self.hall("a plain tavern")

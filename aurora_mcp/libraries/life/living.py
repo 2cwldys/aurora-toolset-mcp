@@ -210,12 +210,14 @@ def located(plan, area, parts, acts, apart=(), taken=()):
 
 
 # ---- everybody -------------------------------------------------------------------------------------------
-def understood(wishes, names=(), ruled=False):
-    """-> [Part]. ruled: a king is there already"""
+def understood(wishes, names=(), ruled=False, here=()):
+    """-> [Part]. ruled: a king is there already, here: see doing.understood"""
     out = []
     for wish in wishes:
-        rest, does = doing.understood(wish.who, names)
+        rest, does = doing.understood(wish.who, names, here=here)
         trade = doing.trade_of(rest) or doing.trade_of(wish.title)
+        if trade == "child" and does.day is not None and does.day.do == "play" and not re.search(doing.MUSIC, wish.who, re.I):  # who plays is no bard then
+            does = does._replace(day=does.day._replace(do="cheer"))
         out.append((wish, rest, does, trade))
     ruled = ruled or sum(trade == "ruler" for *_, trade in out) > 1
     kings = [n for n, (_, rest, _, trade) in enumerate(out) if trade == "ruler" and doing.trade_of(rest, True) == "ruler"]
@@ -317,7 +319,9 @@ def settle(plan, area, wishes):
     seated = {str(value) for entry in creatures for name, value in variables_of(entry).items() if name in ("AU_AT", "AU_AT_N")}
     moved = {n for wish in wishes for n in wish.entries}
     ruled = any(doing.trade_of(" ".join(name for name, *_ in names_in({"Creature List": [entry]}))) == "ruler" for n, entry in enumerate(creatures) if n not in moved)
-    parts = understood(wishes, [name for name, *_ in names_in(root)], ruled)
+    rows = [] if plan.land(area).set.interior else [(one["name"], ()) for one in plan.standing(area)]
+    here = [word for word in dict.fromkeys(re.findall(rf"\b(?:{doing.WHERE}) the ([a-z]+)\b", " ".join(wish.who for wish in wishes).lower())) if rows and plan.called_so(area, word, rows)]
+    parts = understood(wishes, [name for name, *_ in names_in(root)], ruled, here)
     old = {str(value) for n in moved for name, value in variables_of(creatures[n]).items() if name in ("AU_AT", "AU_AT_N")}
     taken = [spot_of(thing) for thing in root.get("Placeable List", ()) if str(thing.get("Tag", "")) in seated - old]
     days, notes = located(plan, area, parts, [part.does.day for part in parts], moved, taken)
