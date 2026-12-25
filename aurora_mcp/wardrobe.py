@@ -41,6 +41,9 @@ COMMON = {"plate": "Full Plate", "plate armor": "Full Plate", "plate mail": "Ful
           "great axe": "Greataxe", "two-handed axe": "Greataxe", "two handed axe": "Greataxe", "hand axe": "Handaxe", "double axe": "Double Axe", "hammer": "Warhammer", "war hammer": "Warhammer",
           "flail": "Light Flail", "bow": "Longbow", "long bow": "Longbow", "short bow": "Shortbow", "crossbow": "Heavy Crossbow", "staff": "Quarterstaff", "cane": "Quarterstaff", "walking stick": "Quarterstaff", "knife": "Dagger", "arrows": "Arrow",
           "bolts": "Bolt", "bullets": "Bullet", "shield": "Large Shield", "buckler": "Small Shield", "kite shield": "Large Shield", "spears": "Spear"}
+COMMON |= {word: name for name, words in {  # clothes that the palette has under no such name: the nearest in shape
+    "Conjurer's Robe": "dress dresses gown gowns frock toga kimono", "Priest's Robe": "vestment vestments habit cassock", "Soldier's Tunic": "uniform uniforms livery",
+    "Commoner's Tunic": "shirt vest blouse jerkin doublet coat jacket waistcoat apron smock", "Noble Outfit": "finery regalia"}.items() for word in words.split()}
 CUT = re.compile(r"\s*[,;()]\s*|\s+(?:with|and|in|dyed|colou?red|painted|but|whose)\s+")
 ARTICLES = r"^(?:(?:an?|the|some|one|his|her|their|its|of|all|made)\s+)+"
 # which colors of an armor a word means: the main ones or the second of each pair
@@ -109,7 +112,7 @@ def understood(phrase, rows):
     off = re.match(r"(?:no|without|take off|remove)\s+(.+)$", low)
     if low in OFF and slot or off and slot_of(off[1]):
         return Wear(slot or slot_of(off[1]), None, {}, "")
-    if row := found(low, rows):
+    if row := found(low, rows) or "_" in low and found(low := low.replace("_", " "), rows):  # "crimson_robe" is no file name, but written like one
         return Wear(slot, row, {}, row["path"][-1])
     first, *others = [p for p in CUT.split(low) if p] or [""]
     words, row, left = first.split(), None, []

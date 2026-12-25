@@ -477,8 +477,8 @@ class WithToolset(unittest.TestCase):
         rows = [("Weapons > Axes > Battleaxe", "nw_waxbt001"), ("Weapons > Bladed > Greatsword", "nw_wswgs001"), ("Weapons > Bladed > Dagger", "nw_wswdg001"), ("Weapons > Double > Quarterstaff", "nw_wdbqs001"), ("Weapons > Ranged > Longbow", "nw_wbwln001"),
                 ("Weapons > Ammunition > Arrow", "nw_wamar001"), ("Armor > Shields > Large Shield", "nw_ashlw001"), ("Armor > Helmets > Pot Helmet", "nw_arhe001"), ("Armor > Heavy > Full Plate", "nw_aarcl007"), ("Armor > Medium > Chainmail", "nw_aarcl004"),
                 ("Armor > Light > Leather Armor", "nw_aarcl001"), ("Armor > Clothing > Conjurer's Robe", "nw_cloth012"), ("Armor > Clothing > Commoner's Outfit", "nw_cloth022"), ("Armor > Clothing > Commoner's Tunic", "nw_cloth001"),
-                ("Armor > Clothing > Wizard's Robe", "nw_cloth005"), ("Armor > Helmets > Golden Circlet", "nw_armhe010"), ("Miscellaneous > Gems > Ruby", "nw_it_gem006")]
-        numbers = {"wax": 0, "wsg": 1, "aar": 2, "clo": 2, "ash": 3, "arh": 4, "arm": 4, "wbw": 7, "wam": 9, "it_": 11, "wdb": 12}
+                ("Armor > Clothing > Wizard's Robe", "nw_cloth005"), ("Armor > Clothing > Noble Outfit", "nw_cloth003"), ("Armor > Clothing > Cleric's Robe", "x2_cloth008"), ("Armor > Helmets > Golden Circlet", "nw_armhe010"), ("Miscellaneous > Gems > Ruby", "nw_it_gem006")]
+        numbers = {"x2_": 2, "wax": 0, "wsg": 1, "aar": 2, "clo": 2, "ash": 3, "arh": 4, "arm": 4, "wbw": 7, "wam": 9, "it_": 11, "wdb": 12}
         base_of = lambda resref: 8 if "wswdg" in resref else 1 if "wswgs" in resref else numbers[resref.removeprefix("nw_")[:3]]
         self.goods = {resref: as_gff(struct(BaseItem=gff.Int(base_of(resref)), **({"ArmorPart_Torso": gff.Byte({"nw_aarcl007": 2, "nw_aarcl004": 1, "nw_aarcl001": 1}.get(resref, 0))} if base_of(resref) == 2 else {}), PropertiesList=gff.List([]),
                                             LocalizedName=creatures.text(path.split(" > ")[-1]), TemplateResRef=gff.ResRef(resref), Tag=gff.CExoString(resref), ModelPart1=gff.Byte(11)), b"UTI ") for path, resref in rows}
@@ -2626,6 +2626,7 @@ class Tests(WithToolset):
                 ("black full plate with gold trim", None, "black_full_plate", {}, "Black Full Plate with Gold Trim"),  # the module has one already
                 ("dark red leather armor, black trim", None, "nw_aarcl001", {"Color": "dark red", "Metal 2": "black", "Cloth 2": "black", "Leather 2": "black"}, "Dark Red Leather Armor, Black Trim"),
                 ("a purple robe with silver trim", None, "nw_cloth012", {"Color": "purple", "Metal 2": "silver", "Cloth 2": "silver", "Leather 2": "silver"}, "Purple Robe with Silver Trim"),
+                ("crimson_robe", None, "nw_cloth012", {"Color": "crimson"}, "Crimson Robe"), ("white gown", None, "nw_cloth012", {"Color": "white"}, "White Gown"),
                 ("golden helm", None, "nw_arhe001", {"Metal": "golden"}, "Golden Helm"), ("Battleaxe", None, "nw_waxbt001", {}, "Battleaxe"), ("Black Mail", None, "x3_mail", {}, "Black Mail"),
                 ("battleaxe with a gold blade", None, "nw_waxbt001", {"Top": "gold"}, "Battleaxe with a Gold Blade"), ("left hand: Torch", "left hand", "nw_it_torch001", {}, "Torch"),
                 ("armor: dark red", "chest", None, {"Color": "dark red"}, "Dark Red {}"), ("black armor", "chest", None, {"Color": "black"}, "Black {}"),
