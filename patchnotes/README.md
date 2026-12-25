@@ -11,6 +11,24 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 253 | 2026-12-25 | [Two swords of one wish keep their own looks after your yes](0253-two-swords-of-one-wish-keep-their-own-looks-after.md) |
+| 252 | 2026-12-25 | [Traps, loot and a level for single rooms](0252-traps-loot-and-a-level-for-single-rooms.md) |
+| 251 | 2026-12-25 | [New things begin with the nearest one of the game](0251-new-things-begin-with-the-nearest-one-of-the-game.md) |
+| 250 | 2026-12-25 | [Your own models from Blender, step by step](0250-your-own-models-from-blender-step-by-step.md) |
+| 249 | 2026-12-25 | [On the phone you can read, ask to see, and hear](0249-on-the-phone-you-can-read-ask-to-see-and-hear.md) |
+| 248 | 2026-12-25 | [What your wish asks for is counted, one demand after the other](0248-what-your-wish-asks-for-is-counted-one-demand-afte.md) |
+| 247 | 2026-12-25 | [The local agent stays at it, and tells the truth at the end](0247-the-local-agent-stays-at-it-and-tells-the-truth-at.md) |
+| 246 | 2026-12-25 | [Whoever is drunk sways and hiccups](0246-whoever-is-drunk-sways-and-hiccups.md) |
+| 245 | 2026-12-25 | [A full hall is full, and everybody in it has a place and something to say](0245-a-full-hall-is-full-and-everybody-in-it-has-a-plac.md) |
+| 244 | 2026-12-25 | [A village lives around its well](0244-a-village-lives-around-its-well.md) |
+| 243 | 2026-12-25 | [A harbor stands at the water](0243-a-harbor-stands-at-the-water.md) |
+| 242 | 2026-12-25 | [A guard of level 3 no longer gets epic feats](0242-a-guard-of-level-3-no-longer-gets-epic-feats.md) |
+| 241 | 2026-12-25 | [Old names of tools go on working](0241-old-names-of-tools-go-on-working.md) |
+| 240 | 2026-12-25 | [Say a whole place in one sentence](0240-say-a-whole-place-in-one-sentence.md) |
+| 239 | 2026-12-25 | [A name can't be taken twice](0239-a-name-can-t-be-taken-twice.md) |
+| 238 | 2026-12-25 | [Names, numbers and things in a sentence are read as you mean them](0238-names-numbers-and-things-in-a-sentence-are-read-as.md) |
+| 237 | 2026-12-25 | [What you ask for counts](0237-what-you-ask-for-counts.md) |
+| 236 | 2026-12-25 | [Rooms in your own words](0236-rooms-in-your-own-words.md) |
 | 235 | 2026-12-25 | [The tests run side by side, and a server that never answers holds up nothing](0235-the-tests-run-side-by-side-and-a-server-that-never.md) |
 | 234 | 2026-12-25 | [A module without an area no longer brings the same window again and again](0234-a-module-without-an-area-no-longer-brings-the-same.md) |
 | 233 | 2026-12-25 | [A building for your tileset is shown again before it is made](0233-a-building-for-your-tileset-is-shown-again-before.md) |
