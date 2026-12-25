@@ -1729,8 +1729,8 @@ def original_areas(tileset: str, show: str = "", contains: str = ""):
 
 
 def module_haks():
-    if over := getattr(session, "over", ""):  # what is only shown so far, see rehearsal.py
-        return [over, *session.haks]
+    if isinstance(session, rehearsal.OnStage) and session.over:  # what is only shown so far
+        return [session.over, *session.haks]
     return content.in_module(session.check)[0] if session and session.module.exists() else []
 
 
