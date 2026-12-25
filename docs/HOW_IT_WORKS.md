@@ -75,7 +75,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `gamepictures.py`, `textures.txt` | The game's pictures: its .dds, and all of them by what they show, with the size each is made for |
 | `gamemodels.py` | The triangles of the game's models, each with its picture |
 | `moving.py` | Placeables that move |
-| `monsters.py` | New monsters on the bones of one of the game |
+| `skeletons.py` | The bodies of the game's creatures: bones, skin and movements |
+| `libraries/monsters` | New monsters on the bones of one of the game, with colors, movements and sounds of their own |
 | `moves.py` | Movements of a model: read, changed, checked and written |
 | `gamesounds.py` | The game's sounds by name, the files that list those of a creature, and what a creature or a thing of the module sounds like |
 | `online.py` | The only way to the internet, after the user's yes, and only to the places which that yes is for |

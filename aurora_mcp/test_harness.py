@@ -53,7 +53,6 @@ import maker
 import mender
 import modelbox
 import modeltext
-import monsters
 import moves
 import module_check
 import naming
@@ -64,6 +63,7 @@ import recipes
 import rulebook
 import seen
 import shelf
+import skeletons
 import settings
 import popups
 import preview
@@ -1094,8 +1094,8 @@ class Tests(WithToolset):
                                                         sounds={"open": "as_creak", "close": str(HOME / "shut.wav")})
         self.assertEqual(set(made), {"default", "close", "close2open", "open", "open2close", "damage", "die", "dead"})
         there = {"my_box.mdl": files["my_box.mdl"]}
-        with mock.patch.object(monsters, "game", lambda: there), mock.patch.object(moves, "game", lambda: there):
-            bones, _, _ = monsters.skeleton("my_box")
+        with mock.patch.object(skeletons, "game", lambda: there), mock.patch.object(moves, "game", lambda: there):
+            bones, _, _ = skeletons.skeleton("my_box")
             opened = moves.places_at(bones, made["open"], 0)
             shut = moves.places_at(bones, made["close2open"], 0)
             self.assertEqual([round(v, 3) for v in opened["lid"][0]], [0, 0.3, 0.5])  # it turns around the edge at the back
@@ -1305,81 +1305,6 @@ class Tests(WithToolset):
             self.assertEqual(glb.read(path)[0].name, "pmh0_chest001")
             with self.assertRaisesRegex(ValueError, "Similar: pmh0_chest001"):
                 modelbox.for_blender("pmh0_chest002", HOME / "for_blender")
-
-    def test_a_monster_gets_bones(self):
-        """A creature with a trunk and an arm that is turned by 90 degrees; the new one is a box around each, and an eye that names its bone"""
-        box = lambda x, y, z: modelbox.mesh(glb.Part(glb.Material("m", (1, 1, 1, 1), None, False), [(a * x, b * y, c * z) for a in (-1, 1) for b in (-1, 1) for c in (0, 1)],
-            [(0, 0, 1)] * 8, [(0, 0)] * 8, [(0, 1, 2), (3, 2, 1), (4, 5, 6), (7, 6, 5)]), "g", "x", "m").split("position 0 0 0\n  orientation 0 0 0 0\n", 1)[1]
-        beast = "\n".join(("newmodel c_test", "setsupermodel c_test c_older", "setanimationscale 0.5", "beginmodelgeom c_test", "node dummy c_test\n  parent NULL\nendnode",
-            "node trimesh trunk\n  parent c_test\n  position 0 0 1\n  orientation 0 0 0 0\n" + box(0.2, 0.2, 1),
-            "node trimesh arm\n  parent trunk\n  position 0.2 0 0.8\n  orientation 0 1 0 1.570796\n" + box(0.1, 0.1, 1),
-            "node dummy head\n  parent trunk\n  position 0 0 1\nendnode", "endmodelgeom c_test", "donemodel c_test")).encode()
-        there = {"c_test.mdl": beast, "nw_test.utc": template("UTC ", FirstName="x", LastName="y", Appearance_Type=gff.Word(1), PortraitId=gff.Word(0))}
-        path = HOME / "beast.glb"  # in Blender the front is -y, so the arm is at -x
-        path.write_bytes(glb_of([((0, 0, 1.5), (0.25, 0.25, 0.5), 0), ((-0.8, 0, 1.8), (0.4, 0.1, 0.1), 0), ((0, -0.2, 2.1), (0.05, 0.05, 0.05), 0), ((0, 0, 9), (1, 1, 1), 0)]))
-        read = glb.read
-
-        def named(path):
-            parts = read(path)
-            for part, name in zip(parts, ("body", "body.001", "head eye.002", "base_trunk")):
-                part.name = name
-            return parts
-        tables = {"appearance": hakbox.Table(b"2DA V2.0\n\n LABEL STRING_REF NAME RACE ENVMAP MODELTYPE HEIGHT PORTRAIT RACIALTYPE\n0 Human 1 x P **** P 2 **** 6\n"
-                                             b"1 Test_Beast 5 x c_test default S 2.0 po_x_ 7\n"),
-                  "portraits": hakbox.Table(b"2DA V2.0\n\n BaseResRef Sex Race InanimateType Plot LowGore\n0 x_ 4 7 **** 0 ****\n")}
-        monsters.blueprints.cache_clear()
-        self.addCleanup(monsters.blueprints.cache_clear)
-        with mock.patch.object(monsters, "game", lambda: there), mock.patch.object(modelbox, "game", lambda: there), mock.patch.object(glb, "read", named), \
-                mock.patch.object(modelbox, "original_blueprint", lambda file: there[file]):
-            files, said, parts, face, film = monsters.monster("my_beast", "My Beast", path, "test beast", 2, tables=tables.get)
-            text = files["my_beast.mdl"].decode()
-            self.assertIn("setsupermodel my_beast c_older\n", text)
-            self.assertIn("setanimationscale 1.0000\n", text)  # 0.5 of the creature, twice as large
-            self.assertRegex(text, r"node dummy arm\n  parent trunk\n  position 0.40000 0.00000 1.60000\n  orientation 0.0+ 1.0+ 0.0+ 1.5707")
-            self.assertEqual([tuple(round(v, 2) for v in p) for p in glb.box(parts)], [(-2.4, -0.5, 2), (0.5, 0.5, 4.3)])
-            files_bones = {"x.mdl": files["my_beast.mdl"]}
-            with mock.patch.object(monsters, "game", lambda: files_bones):
-                bones, _, _ = monsters.skeleton("x")
-            eye = [b for b in bones if b.above and b.above.name == "head"]
-            self.assertEqual([[round(f(p[i] for p in eye[0].spots), 2) for f in (min, max)] for i in range(3)], [[-0.1, 0.1], [0.3, 0.5], [4.1, 4.3]])
-            tips = [w for b in bones if b.links for p, w in zip(b.spots, b.weights) if p[0] > 2] + [{b.above.name: 1} for b in bones if b.spots and b.above.name == "arm"]
-            self.assertTrue(tips and all(max(w, key=w.get) == "arm" for w in tips))
-            self.assertTrue(all(abs(sum(w.values()) - 1) < 0.001 and len(w) <= 4 for b in bones for w in b.weights))
-            appearance = hakbox.Table(files["appearance.2da"])
-            self.assertEqual(appearance.rows[2], ["My_Beast", None, "my_beast", "my_beast", None, "S", "4.000", "po_my_beast_", "7"])
-            made = gff.read(io.BytesIO(files["my_beast.utc"]))[0]
-            self.assertEqual((made["Appearance_Type"], made["PortraitId"]), (2, 1))
-            self.assertEqual([Image.open(io.BytesIO(files[f"po_my_beast_{c}.tga"])).size for c in "hlmst"], [(256, 512), (128, 256), (64, 128), (32, 64), (16, 32)])
-            self.assertNotIn("CHECK", " ".join(said))
-            older = "\n".join(f"newanim {name} c_test\n  length {long}\n  transtime 0.2\n  animroot c_test\n{more}  node dummy c_test\n    parent NULL\n  endnode\n"
-                              "  node dummy trunk\n    parent c_test\n  endnode\n  node dummy arm\n    parent trunk\n    orientationkey\n      0.0 0 1 0 1.5708\n"
-                              f"      {long / 2} 0 1 0 1.2\n      {long} 0 1 0 1.5708\n    endlist\n  endnode\n  node dummy head\n    parent trunk\n  endnode\n"
-                              f"doneanim {name} c_test" for name, long, more in (("cpause1", 2.0, ""), ("ca1slashl", 1.0, "  event 0.5 hit\n")))
-            there["c_older.mdl"] = beast.replace(b"c_test", b"c_older").replace(b"donemodel", older.replace("c_test", "c_older").encode() + b"\ndonemodel")
-            moves.whole.cache_clear()
-            self.addCleanup(moves.whole.cache_clear)
-            with mock.patch.object(moves, "game", lambda: there):
-                moved, told, *_, film = monsters.monster("my_beast", "My Beast", path, "test beast", 2, tables=tables.get, wanted={
-                    "idle": {"seconds": 4, "bones": {"head": [[0, 0, 0, 0], [2, 0, 0, 30]]}}, "attack": {"bones": {"arm": [[0, 0, 0, 0], [0.5, 0, 40, 0], [1, 0, 0, 0]]}}})
-                self.assertIn("all 2 movements there, 2 of them its own", " ".join(told))
-                own = moved["my_beast.mdl"].decode()
-                idle = moves.from_text("cpause1", own.split("newanim cpause1")[1].split("doneanim")[0], 1.0)
-                self.assertEqual((idle.long, idle.turns["head"][0][1], idle.turns["head"][-1][1]), (4, idle.turns["head"][-1][1], idle.turns["head"][0][1]))  # a loop
-                self.assertIn("event 0.5000 hit", own.split("newanim ca1slashl")[1])  # the moment of the blow stays
-                self.assertEqual(film.height, 2 * 184)
-                for bad, why in ((own.replace("event 0.5000 hit", "event 0.5000 miss"), "lost its events"), (own.replace("newanim ca1slashl", "newanim cslap"), "is no movement"),
-                                 (own.replace("  node dummy arm\n    parent trunk", "  node dummy arm\n    parent head", 1), "other bones")):
-                    with self.assertRaisesRegex(ValueError, why):
-                        moves.compatible(bad, "my_beast", monsters.skeleton("c_test")[0], "c_test", 2)
-                with self.assertRaisesRegex(ValueError, "The game times ca1slashl itself"):
-                    monsters.monster("my_beast", "x", path, 1, tables=tables.get, wanted={"attack": {"seconds": 3}})
-            again = monsters.monster("my_beast", "My Beast", path, 1, tables=tables.get)[0]  # made again: the same row
-            self.assertEqual(len(hakbox.Table(again["appearance.2da"]).rows), 3)
-            written, parts, points = monsters.for_blender(1, tables["appearance"], HOME / "for_blender")
-            self.assertEqual([p.name for p in read(written)], ["base_trunk", "base_arm"])
-            self.assertEqual([round(v, 2) for v in points["arm"]], [-0.2, 0, 1.8])
-            with self.assertRaisesRegex(ValueError, "Similar: Test_Beast"):
-                monsters.found(tables["appearance"], "beast")
 
     def test_pictures_stand_the_right_way_up(self):
         two = Image.new("RGBA", (64, 64), (250, 0, 0, 255))

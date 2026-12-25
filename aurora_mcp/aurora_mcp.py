@@ -30,6 +30,7 @@ from mcp.server.mcpserver.resolve import Elicit, Resolve
 from mcp_types import ClientCapabilities, ElicitationCapability
 import find_game  # noqa: F401  must come before nwn.environ is used
 import shelf
+import skeletons
 from nwn import environ
 
 import allowed
@@ -55,7 +56,6 @@ import ingame
 import living
 import meant
 import modelbox
-import monsters
 import naming
 import newmodule
 import online
@@ -2647,28 +2647,6 @@ def change_armor(name: str, pieces: dict[str, int], copy_of: str | None = None, 
     return shown(f"Saved {name}: " + ", ".join(jobs().blueprint("item", name, {**(values or {}), **modelbox.piece_fields(pieces)}, copy_of)))
 
 
-@tool
-def make_monster(hak: str, code: str, name: str, moves_like: str, model: str | None = None, size: float = 1.0, description: str | None = None,
-                 textures: dict[str, str] | None = None, movements: dict[str, dict[str, Any]] | None = None, movements_file: str | None = None,
-                 sounds: dict[str, str | list[str]] | None = None, cells: dict[str, str | int | float | None] | None = None, repair: bool = True):
-    """Make a new monster, animal or person with a body, movements or sounds of its own, in a hak of your own; read guide('models') and guide('make_monster') first
-    (colors of skin, hair and clothes: edit_blueprint). moves_like: the creature of the game whose bones, movements and abilities it gets, such as "Troll". model: a
-    .glb modeled around model_for_blender of that creature; without it it keeps that body, and textures {"all": "#5a9ad0"} repaint it. size 0.5: half as large. Then
-    add_haks([hak], on_top=True), and place(kind creature, what = name).
-
-    model: in the same pose as that creature. textures: single ones, too: {"c_troll": "ice.png"}. It gets a row in appearance.2da, a portrait and a blueprint. The model needs no rigging: an object named after a bone moves only with that one, all others
-    bend like skin.
-    movements: that creature's own, changed: {"idle": {"seconds": 4, "bones": {"torso_g": [[0,0,0,0], [2,20,0,0], [4,0,0,0]]}}}: rows of time, degrees of
-    nodding forward, leaning right, turning left. Or keyframed in Blender on the empties bone_...: movements_file, or in model.
-    sounds: {"attack": ["growl", "roar.wav"], "death": "moan", "like": "Wolf"}: files (.wav, .mp3), voices made here (growl, roar, grunt, screech, hiss, moan,
-    squeal, rumble, chitter), or another creature's.
-    cells: other columns of appearance.2da. It is checked to be compatible with the creature it moves like. Faults of the model are repaired, and the answer
-    says which; repair=false leaves them."""
-    files, said, parts, face, film = monsters.monster(code, name, model, moves_like, size, description, cells, functools.partial(table_for, hak), None, textures,
-                                                      movements, sounds, movements_file, repair)
-    return into_hak(hak, files, said, parts, face) + ([picture(film)] if film else [])
-
-
 # ---- looking before anything is made -----------------------------------
 on_the_page = []  # what the user said there. Only this talk shows the page, so another agent's inbox is not the place for it
 PAGE_SAID = Path(os.environ["AURORA_PAGE_SAID"]) if os.environ.get("AURORA_PAGE_SAID") else None  # or a folder, for an agent that also listens while it does nothing
@@ -2707,7 +2685,7 @@ page = browser.Browser(DATA / "stage", on_page)
 recipes = browser.Recipes(DATA / "stage" / "shown.json")
 follower = following.Follower(page)
 phone = phones.Phone(page, follower)
-FOR_HAK = ("make_placeable", "make_item", "make_armor", "make_monster")  # they write into a hak, and the module needs it afterwards
+FOR_HAK = ("make_placeable", "make_item", "make_armor")  # they write into a hak, and the module needs it afterwards
 TRIED = (*FOR_HAK, "change_armor", "edit_blueprint", "new_area", "furnish")
 LINES = r"[\n;]+"
 
@@ -2864,6 +2842,15 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
     return on.area(area, title, are, git, found, stands, down, news, state="preview" if does else "saved", **more), title, [*text, *plan.notes, *remarks], does
 
 
+def seen_in_hak(make, **values):
+    """For preview: what a tool that writes one new thing into a hak would make. make: that tool, with code and name among its values -> (scenes.Stage, title, [what to say])"""
+    with only_tried() as files:
+        answer = make(**values)
+    text, on = (answer if isinstance(answer, str) else answer[0]).splitlines(), stage_for(files)
+    pieces = [piece for kind, _, fields in tryout.blueprints(files) for piece in tryout.pieces(on, kind, fields, values.get("name", ""), both=True)]
+    return on.together(values["code"], values["name"], pieces, number=recipes.next()), values["name"], text
+
+
 def seen_tool(name, values):
     """What another tool would make -> (scenes.Stage, [Piece], its scene if it is a tileset, title, [what to say])"""
     if name not in (known := (*TRIED, *(one.do.__name__ for one in shelf.shown()))):
@@ -2872,11 +2859,7 @@ def seen_tool(name, values):
     if name not in TRIED:
         return shelf.called(name).sees(**values)
     if name in FOR_HAK:
-        with only_tried() as files:
-            answer = globals()[name](**values)
-        text, on = (answer if isinstance(answer, str) else answer[0]).splitlines(), stage_for(files)
-        pieces = [piece for kind, _, fields in tryout.blueprints(files) for piece in tryout.pieces(on, kind, fields, values.get("name", ""), both=True)]
-        return on.together(values["code"], values["name"], pieces, number=recipes.next()), values["name"], text
+        return seen_in_hak(globals()[name], **values)
     plan = plans.Plan(own_files(), module_haks())
     kind, code = plan.called(values.get("kind", "item" if name == "change_armor" else ""), values.get("copy_of") or values["name"], copy=True)
     (wishes, heard), files = sounds_of(dict(values.get("values") or {}), kind), {}
@@ -3099,7 +3082,7 @@ def repair_model(model: str, triangles: int | None = None, from_below: bool = Fa
 def study_movements(what: str, movements: list[str] | None = None):
     """Understand how something moves before you change it: every movement of a creature ("Troll"), a placeable or any other model: its length,
     the moment of the blow and of the steps, which parts turn how far, and a film strip. movements: ["attack", "cwalk"]: these in full."""
-    text, film = monsters.study(what, module_haks(), movements)
+    text, film = skeletons.study(what, module_haks(), movements)
     return [text, picture(film)] if film else text
 
 
@@ -3110,14 +3093,14 @@ def model_for_blender(what: str):
     game's models belong to its makers."""
     table = hakbox.read_table("appearance", module_haks())[0]
     try:
-        row = monsters.found(table, what)
+        row = skeletons.found(table, what)
     except ValueError as error:
         try:
             path, parts = modelbox.for_blender(what, DATA / "for_blender")
         except ValueError as other:
             raise ToolError(f"{other} {error}") from None
     else:
-        path, parts, points = monsters.for_blender(row, table, DATA / "for_blender")
+        path, parts, points = skeletons.for_blender(row, table, DATA / "for_blender")
         where = "\n".join(f"{name}: " + " ".join(f"{v:.2f}" for v in spot) for name, spot in points.items())
         return [f"Written: {path}. In Blender: file import. Objects base_... are its body, bone by bone; empties bone_... are where the bones begin (x y z):\n{where}",
                 picture(modelbox.sheet(parts))]
@@ -3179,7 +3162,7 @@ def save_note(text: str) -> str:
 
 
 # What the libraries' tools may use of the server, each described in docs/ENGINE.md
-LENT = (now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for)
+LENT = (now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak)
 for lent in LENT:
     setattr(shelf.bench, lent.__name__, (lambda name: lambda *given, **more: globals()[name](*given, **more))(lent.__name__))  # what stands under that name when it is called
 shelf.bench.data, shelf.bench.open_now = DATA, lambda: session

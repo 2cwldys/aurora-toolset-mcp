@@ -15,7 +15,7 @@ import test_harness as base  # noqa: E402  (first: it keeps the tests away from 
 import gamepictures  # noqa: E402
 import glb  # noqa: E402
 import modelbox  # noqa: E402
-import monsters  # noqa: E402
+import skeletons  # noqa: E402
 import sharper  # noqa: E402
 import shelf  # noqa: E402
 
@@ -51,7 +51,7 @@ class Textures(unittest.TestCase):
         forget = lambda: [kept.cache_clear() for kept in (sharper.pictures_there, sharper.group)]
         forget()
         self.addCleanup(forget)
-        with mock.patch.object(monsters, "Files", lambda haks: files), mock.patch.object(sharper, "game", lambda: there):
+        with mock.patch.object(skeletons, "Files", lambda haks: files), mock.patch.object(sharper, "game", lambda: there):
             for wish, found in (("aa_wood.dds", ["aa_wood"]), ("X", ["aa_wood"]), ("tileset:aa01", ["aa_wood"]), ("*aa_*", ["aa_big", "aa_plain", "aa_steel", "aa_wood"]),
                                 ("wswls_*", ["aa_wood"]), ("all faces", ["pmh0_head001"]), ("the original weapons", ["aa_wood"]), ("the whole world", ["aa_wood"])):
                 self.assertEqual(sharper.names_for([wish], ())[0], found)

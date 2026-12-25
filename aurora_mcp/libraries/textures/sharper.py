@@ -14,7 +14,7 @@ from PIL import Image, ImageChops, ImageFilter
 
 import hakbox
 import modelbox
-import monsters
+import skeletons
 import outside
 import turns
 from gamemodels import meshes
@@ -62,7 +62,7 @@ def group(name):
         fits = re.compile(pattern).fullmatch
         return sorted({*on_models([f[:-4] for f in game() if f.endswith(".mdl") and fits(f[:-4])]), *filter(fits, pictures_there())})
     if name == "monsters":
-        return on_models(sorted({model for _, model in monsters.looks(hakbox.read_table("appearance", ())[0]).values()}))
+        return on_models(sorted({model for _, model in skeletons.looks(hakbox.read_table("appearance", ())[0]).values()}))
     if name == "placeables":
         table = hakbox.read_table("placeables", ())[0]
         return on_models(sorted({(row[table.column("ModelName")] or "").lower() for row in table.rows}))
@@ -81,7 +81,7 @@ def groups_in(text):
 def names_for(wanted, haks):
     """What somebody calls it -> [names of pictures]: a picture, a model, a creature, a placeable, "tileset:tcn01", "hak:my_things", a pattern such as wswls_*,
     or many at once: "all faces", see GROUPS"""
-    there, out = monsters.Files(haks), {}
+    there, out = skeletons.Files(haks), {}
     has = lambda name: next((e for e in PICTURES if there.get(f"{name}.{e}")), None)
 
     def of_model(name):
@@ -113,7 +113,7 @@ def names_for(wanted, haks):
             if not model:
                 table = hakbox.read_table("appearance", haks)[0]
                 try:
-                    model = monsters.looks(table)[monsters.found(table, what)][1]
+                    model = skeletons.looks(table)[skeletons.found(table, what)][1]
                 except ValueError as error:
                     raise ValueError(f"Nothing is called {what!r}: no picture, model, placeable or creature. {error}. Many at once: "
                                      f"{', '.join(f'all {one}' for one in GROUPS)}") from None

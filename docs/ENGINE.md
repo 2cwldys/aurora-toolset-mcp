@@ -82,6 +82,7 @@ Then it stands in the one line for this computer and keeps to the user's `limits
 | `bench.into_hak(hak, files, said)` | Writes `{name: bytes}` into the user's own hak without opening the module anew, and says what comes next |
 | `bench.after_hak(path)` | What to say after a hak was written: whether the module uses it, and what to do next |
 | `bench.only_tried()` | `with bench.only_tried() as files:` a tool that is called in it writes nothing. What it would write is in `files`. For `sees` |
+| `bench.seen_in_hak(tool, **values)` | All that `sees` needs for a tool that writes one new thing into a hak and has `code` and `name` among its values |
 | `bench.data` | The folder for what a library keeps on this computer. Make one of your own in it: `bench.data / "lanterns"` |
 
 ## Hooks: where a library hangs itself up
@@ -124,6 +125,7 @@ Import these files by their name, as any other.
 | `paintbox.py` | Pictures from words: materials and patterns with light, shadow and wear. `stuff("old oak")`, `painted(...)`, `is_look(words)` |
 | `wardrobe.py`, `gear.py` | What the game's items are, which slot and colors they have, and how its weapons are painted |
 | `modelbox.py` | From a .glb to a placeable, an item, an armor, repaired and with its blueprint |
+| `skeletons.py` | The bodies of the game's creatures: `found(table, "Troll")`, `looks(table)`, `skeleton(model)` with its bones, `study(...)` tells its movements |
 | `moves.py`, `moving.py` | Movements of a model, and what moves in a placeable |
 | `gamesounds.py` | The game's sounds, and what a creature or a thing sounds like |
 | `allowed.py` | `file(text)`: a file that a user named, if the agent may open it. Nothing is opened past it |
