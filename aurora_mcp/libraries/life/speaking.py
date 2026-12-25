@@ -89,6 +89,8 @@ def voiced(work, area, who, before=None):
     if who:
         plan = work.plan()
     kept = plan.drv.check.kept if who else work.drv.check.files()
+    if f"{area}.git" not in kept:  # nothing was saved yet, so nobody stands there
+        return []
     mute = silent(kept, area, None if who == "all" else before)
     root, kind = load_gff(kept[f"{area}.git"])
     name_of = lambda one: creatures.called(one) or str(one.get("Tag", ""))
