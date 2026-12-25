@@ -28,6 +28,7 @@ import hakbox
 import modeltext
 import owntext
 import palette
+import scenes
 import terrain
 import tilebook
 import walk
@@ -124,6 +125,8 @@ class Teller:
             if isinstance(value, dict):
                 inside = self.struct(name, value, usual.get(name))
                 nested += inside if inside != [name] else []
+            elif name == "VisTransformList" and (words := self.adjusted(value)):
+                head = [*head, *words]
             elif isinstance(value, list):
                 nested += self.list(name, value) if value or not usual.get(name) else [f"{name}: empty"]
             elif (words := self.value(value, name)) or name in usual:
@@ -143,6 +146,15 @@ class Teller:
         numbers = [one.struct_id for one in entries]
         numbers = numbers if len({*numbers}) == len(numbers) > 1 or any(numbers) and len(numbers) == 1 else range(1, len(entries) + 1)
         return [each for n, one in zip(numbers, entries) for each in self.struct(f"{name} {n}", one)]
+
+    def adjusted(self, entries):
+        """How large, tilted and moved something stands, in a few words, or [] if its entry isn't just what the toolset writes for that: then each of its fields is told"""
+        said = scenes.adjusted({"VisTransformList": entries})
+        times, tilt, off = said.get("scale", [1])[0], said.get("tilt"), said.get("off")
+        if not entries or self.list("", entries) != self.list("", scenes.sized(tilt or [0] * 3, off or [0] * 3, times)):
+            return []
+        words = lambda numbers: " ".join(f"{one:.2f}" for one in numbers)
+        return [*([f"{times:.2f} times as large"] if times != 1 or not (tilt or off) else []), *([f"tilted {words(tilt)}"] if tilt else []), *([f"moved {words(off)}"] if off else [])]
 
     def blueprint(self, kind, code):
         """The fields of what an object in an area is a copy of, {} if nobody has it"""
