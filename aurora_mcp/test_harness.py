@@ -1885,6 +1885,18 @@ class Tests(unittest.TestCase):
         turn = lambda kind, facing, at=(11, 5): work.bearing("a", kind, facing, at)
         self.assertEqual([turn("creature", facing) for facing in ("north", "South-West", "the east", 90, "-90", (1, 5), "Well")], [0, 135, 270, 90, 270, 90, 0])
         self.assertEqual([turn("placeable", facing) for facing in ("north", "south", "Well", (11, 0))], [180, 0, 180, 0])  # the front of a model looks to the south at first
+        self.assertEqual([turn("creature", facing) for facing in ("1, 5", "11.0, 9.5", "CHAIR at 10, 10")], [90, 0, 0])  # also a spot in words
+
+    def test_things_go_exactly_to_a_spot_or_beside_the_right_one(self):
+        self.drv.check = mock.Mock(fields=lambda name, *keys: 4)
+        work, did = jobs.Jobs(self.drv, None, None), []
+        with mock.patch.multiple(work, right_kind=lambda kind, what: kind, room_of=lambda kind, what: 0.6, on_ground=lambda area, x, y: 1.0, objects=lambda area, kind: [], ground=lambda area: mock.Mock(nearest=lambda x, y: (x, y)),
+                                 next_to=lambda area, name, x, y, room: did.append((name, x, y)) or (9, 9), put_down=lambda area, kind, what, spots, wishes, exact, at: did.append((at, exact)) or what):
+            for thing in ({"what": "Candle", "next_to": "12.1, 5.2, 0.8 m up"}, {"what": "Statue", "next_to": "12.1, 5.2"}, {"what": "Barrel", "next_to": "CHAIR at 30, 21", "x": 1, "y": 2}, {"what": "Gem", "next_to": "3, 4, 1.2 m up", "z": 2}):
+                work.place_one("a", {"kind": "placeable"} | thing)
+            with self.assertRaisesRegex(ValueError, "is outside a, which is 40 x 40 m"):
+                work.place_one("a", {"kind": "placeable", "what": "Barrel", "next_to": "50, 5"})
+        self.assertEqual(did, [((12.1, 5.2), {"z": 0.8}), ((12.1, 5.2), {}), ("CHAIR at 30, 21", 1, 2), ((9, 9), {}), ((3, 4), {"z": 2})])
 
     def test_what_hangs_in_a_tree_comes_down(self):
         self.assertEqual(jobs.newest([("A", 1, 1), ("A", 1, 1)], [("A", 1, 1, 0), ("A", 9, 9, 0), ("A", 5.2, 5, 6.5), ("A", 1, 1, 0)], (5, 5)), ("A", 5.2, 5, 6.5))
@@ -1981,6 +1993,10 @@ class Tests(unittest.TestCase):
             did.clear()
             self.assertEqual(work.properties("a > CHEST", {"Next To": "Well", "Locked": True}), ["x 20", "y 6.5", "Locked True"])
             self.assertEqual(did, [({"z": 0.25, "x": 20, "y": 6.5}, (5.0, 5.0)), {"Locked": True}])
+            did.clear()
+            work.properties("a > CHEST", {"Next To": "7.5, 3, 0.8 m up"})  # exactly there, on the table
+            work.properties("a > CHEST", {"Next To": "7.5, 3"})  # and on the ground, wherever it was before
+            self.assertEqual([one[0] for one in did if one != "saved"], [{"x": 7.5, "y": 3, "z": 0.8}, {"x": 7.5, "y": 3, "z": 0}])
             did.clear()
             self.drv.areas, work.shown = lambda: ["a"], lambda area: "The Mill"
             self.assertEqual(work.properties("Chest", {"Y": 3}), ["y 3"])  # there is only one
@@ -3925,6 +3941,7 @@ endnode
         with self.assertRaisesRegex(ValueError, "2 that fit"):
             job.next_to(area, "Well")
         self.assertEqual(job.next_to(area, "Well", 16, 16)[0] < 10 or job.next_to(area, "Well", 16, 16)[1] < 10, True)
+        self.assertEqual([job.next_to(area, f"Well at {spot}") for spot in ("4, 5", "15, 15")], [job.next_to(area, "Well", 5, 5), job.next_to(area, "Well", 15, 15)])  # the one that is there
 
     def test_kind_is_corrected_when_only_one_other_fits(self):
         have = {"placeable": ["Barrel", "Crate"], "item": ["Torch", "Skull"], "creature": ["Skull"], "sound": ["Skull"]}

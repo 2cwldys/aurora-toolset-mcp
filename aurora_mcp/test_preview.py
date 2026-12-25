@@ -26,6 +26,7 @@ from PIL import Image
 import aurora_mcp
 import browser
 import doll
+import flags
 import hakbox
 import jobs
 import land
@@ -42,6 +43,7 @@ import tilemix
 import tryout
 import walk
 import wardrobe
+import whereto
 
 HERE = Path(__file__).resolve().parents[1] / "previewer"
 FLOOR = """beginwalkmeshgeom t
@@ -255,6 +257,24 @@ class Models(Tried):
         paths = {what["nodes"][c["target"]["node"]]["name"] + " " + c["target"]["path"]: numbers(wave["samplers"][c["sampler"]]["output"]) for c in wave["channels"]}
         self.assertEqual(paths["arm translation"], [(1, 0, 0), (2, 0, 0)])
         self.assertAlmostEqual(paths["arm rotation"][1][2], math.sin(math.pi / 4), 4)
+
+    def test_a_model_that_lost_a_picture_is_made_anew(self):
+        self.game |= {"thing.mdl": model("thing", box("body", (-1, -1, 0), (1, 1, 2)))}
+        file, told_ = self.stage().model("thing")
+        path = self.folder / file
+        lost = self.folder / "pictures" / next(iter(stage.named_in(path)))
+        with mock.patch.object(stage, "exported", side_effect=AssertionError("it is there already")):
+            self.assertEqual(self.stage().model("thing"), (file, told_))
+        lost.unlink()
+        self.assertEqual(self.stage().model("thing"), (file, told_))
+        self.assertTrue(lost.exists())
+        path.write_bytes(path.read_bytes()[:30])  # the computer went off just then
+        self.stage().model("thing")
+        self.assertEqual(stage.named_in(path), {lost.name})
+        old = time.time() - 20000
+        os.utime(path, (old, old))
+        self.stage().model("thing")
+        self.assertLess(time.time() - path.stat().st_mtime, 60)  # it is needed again, so it is not tidied away
 
     def test_edges_are_hard_or_round_as_the_model_says(self):
         hard, soft = box("a", (0, 0, 0), (1, 1, 1)), box("b", (0, 0, 0), (1, 1, 1))
@@ -614,6 +634,12 @@ class Pages(Tried):
                 own = {"Origin": f"http://127.0.0.1:{port}"}
                 self.assertEqual(self.ask(port, f"/{secret}/said/one-1", "POST", b'{"words": "larger", "yes": true}', **own)[0], 200)
                 self.assertEqual(json.loads(next(lines)), {"said": "larger", "yes": True, "scene": "one-1"})
+                self.assertEqual(self.ask(port, f"/{secret}/flags/one-1", "POST", b'[{"n": 1, "at": [1, 2, 0]}]', **own)[0], 200)
+                self.assertEqual(json.loads(next(lines)), {"flags": [{"n": 1, "at": [1, 2, 0]}], "scene": "one-1"})
+                self.assertGreaterEqual(self.ask(port, f"/{secret}/flags/one-1", "POST", b"no list", **own)[0], 400)
+                if "pageserver" not in command[-1]:
+                    self.assertIn("trouble", json.loads(next(lines)))
+                self.assertEqual(self.ask(port, f"/{secret}/flags/", "POST", b"[]", **own)[0], 404)
                 self.assertEqual(self.ask(port, f"/{secret}/picture/one-1", "POST", b"a picture", **own)[0], 200)
                 heard = json.loads(next(lines))
                 self.assertEqual(heard["scene"], "one-1")
@@ -719,8 +745,8 @@ class Pages(Tried):
         self.assertIsNone(page.answer(0.1))
         (self.folder / "scenes").mkdir(exist_ok=True)
         (self.folder / "scenes" / "a-1.json").write_text('{"id": "a-1", "state": "preview"}')
-        page.made("a-1")
-        self.assertEqual(self.scene("a-1")["state"], "made")
+        page.made("a-1", "the working copy mill_agent.mod")
+        self.assertEqual([self.scene("a-1")[key] for key in ("state", "where")], ["made", "the working copy mill_agent.mod"])
         page.made("gone-1")  # it was tidied away, and nobody minds
 
     def test_old_scenes_go_with_all_that_only_they_need(self):
@@ -739,8 +765,11 @@ class Pages(Tried):
         for path in self.folder.rglob("*"):
             if path.is_file() and path.name not in ("new-1.json", "just_made.glb"):
                 os.utime(path, (long_ago, long_ago))
+        fresh = self.folder / "models" / "m3.glb"  # its scene is only just being written, and it shares a picture with an old model
+        fresh.write_bytes((self.folder / "models" / "m2.glb").read_bytes())
         browser.tidy(self.folder)
-        self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["just_made.glb", "m1.glb", "m1.json", "new-1.jpg", "new-1.json", "p1.jpg"])
+        self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["just_made.glb", "m1.glb", "m1.json", "m3.glb", "new-1.jpg", "new-1.json", "p1.jpg", "p2.jpg"])
+        fresh.unlink()
         browser.tidy(self.folder, most=-1)
         self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["just_made.glb"])
 
@@ -763,6 +792,189 @@ class Pages(Tried):
         self.assertEqual(json.loads(got.stdout), ["Stands", "odd1", {"known": ["pause1", "walk"], "others": ["odd1"]}])
 
 
+def flag(n, at, up=(0, 0, 1), words="", **more):
+    return {"n": n, "words": words, "at": list(at), "up": list(up), "look": "", "part": [], "seen": [n], **more}
+
+
+class Flags(Tried):
+    """The numbered tags that the user puts on the page"""
+    HALL = {"id": "hall-1", "name": "hall", "title": "Old Hall", "area": "hall", "inside": True, "rooms": [[1, "dining hall", [[0, 0], [1, 0]]], [2, "kitchen", [[2, 0]]]], "things": [
+        {"model": "a", "name": "Throne", "at": [5, 8, 0], "is": ["placeable", "plc_throne", "SEAT"], "looks": 180}, {"model": "b", "name": "Long Table", "at": [12, 5, 0], "is": ["placeable", "plc_table", "TABLE"], "looks": 180},
+        {"model": "c", "name": "Guard", "at": [25, 5, 0], "is": ["creature", "guard", "GUARD"], "looks": 90}, {"model": "flame"}],
+        "flags": [flag(1, (14.2, 3.1, 0), words="a statue here"), flag(2, (5, 7.7, 0.9), (0, -1, 0), "darker", thing=0, part=["throne01"], shot="hall-1-tag2"), flag(3, (12.1, 5.2, 0.8), thing=1, seen=[1, 2, 3], shot="hall-1-tag3"),
+                  flag(4, (9, 9.9, 1.5), (0, -1, 0), look="tin01_wall01"), flag(5, (24.8, 5, 1.7), thing=2, part=["head_g", "neck_g"])]}
+
+    def setUp(self):
+        super().setUp()
+        self.stage = self.dir / "stage"
+        (self.stage / "scenes").mkdir(parents=True)
+        (self.stage / "shots").mkdir()
+        self.kept(self.HALL)
+
+    def kept(self, scene):
+        (self.stage / "scenes" / f"{scene['id']}.json").write_text(json.dumps(scene), "utf-8")
+
+    def test_only_what_belongs_there_is_kept(self):
+        rows = [flag(1, (1, 2, 3), words="  darker,\n please ", thing=2, on={"mesh": 1, "face": [3, 4, 5], "share": [0.2, 0.3, 0.5]}, shot="../../x", more="no"), flag(2, ("a", 2, 3)), flag(3, (1, 2, float("inf"))), "no", {"n": "4", "at": [1, 2, 3]},
+                flag(5, (1, 2, 3), thing=-1, on={"mesh": "x"}), {"n": 6, "at": [0, 0, 0]}]
+        kept = flags.clean(rows)
+        self.assertEqual([row["n"] for row in kept], [1, 5, 6])
+        self.assertEqual((kept[0]["words"], kept[0]["shot"], kept[0]["on"]["face"], "more" in kept[0], "thing" in kept[1]), ("darker, please", "", [3, 4, 5], False, False))
+        self.assertEqual(flags.clean({"no": "list"}), [])
+        self.assertEqual(len(flags.clean([flag(n, (0, 0, 0)) for n in range(1, 99)])), flags.MOST)
+
+    def test_the_page_tells_and_the_next_preview_has_them_again(self):
+        page = browser.Browser(self.stage)
+        page.listen(types.SimpleNamespace(stdout=[json.dumps({"flags": [flag(7, (1, 1, 0))], "scene": "hall-1"}).encode(), json.dumps({"flags": [], "scene": "gone-1"}).encode()]), None)
+        self.assertEqual([row["n"] for row in json.loads((self.stage / "scenes" / "hall-1.json").read_text())["flags"]], [7])
+        self.assertEqual([row["n"] for row in flags.carried_on(self.stage, "hall")], [7])
+        self.assertEqual(flags.carried_on(self.stage, "other hall"), [])
+        old = time.time() - 3 * 86400
+        os.utime(self.stage / "scenes" / "hall-1.json", (old, old))
+        self.assertEqual(flags.carried_on(self.stage, "hall"), [])
+
+    def test_their_pictures_stay_as_long_as_they(self):
+        for name in ("hall-1", "hall-1-tag2", "hall-1-tag9"):
+            (self.stage / "shots" / f"{name}.jpg").write_bytes(b"x")
+        long_ago = time.time() - 5000
+        for path in (self.stage / "shots").iterdir():
+            os.utime(path, (long_ago, long_ago))
+        browser.tidy(self.stage)
+        self.assertEqual(sorted(path.stem for path in (self.stage / "shots").iterdir()), ["hall-1", "hall-1-tag2"])
+
+    def test_each_says_what_it_stands_on(self):
+        told = flags.told(self.HALL)
+        self.assertEqual(told[0], 'Tag 1, the user wrote "a statue here": the ground, room 1, the dining hall at 14.2, 3.1 m, tile 1, 0; 2.9 m southeast of the Long Table.')
+        self.assertEqual(told[1], "Tag 2, the user wrote \"darker\": the front of Throne (placeable plc_throne, tag SEAT), 0.90 m up. It stands in room 1, the dining hall at 5.0, 8.0 m. For set_properties: 'hall > SEAT at 5, 8'.")
+        self.assertIn("Tag 3: the top of Long Table (placeable plc_table, tag TABLE), 0.80 m up at 12.1, 5.2 m. It stands in room 1, the dining hall at 12.0, 5.0 m.", told[2])
+        self.assertRegex(told[3], r"^Tag 4: a wall that looks south \(.*picture tin01_wall01\), 1.5 m up, room 1")
+        self.assertIn("Tag 5: the head of Guard (creature guard, tag GUARD), 1.70 m up, on its top. It stands in room 2, the kitchen", told[4])
+        alone = {"title": "Box", "things": [{"name": "Box", "looks": 180, "at": [0, 0, 0]}], "flags": [flag(1, (0.3, 0, 0.5), (1, 0, 0), thing=0, part=["lid_l", "box"], look="wood")]}
+        self.assertEqual(flags.told(alone), ["Tag 1: the lid of Box, 0.50 m up, on its left side. The piece is called lid_l > box (picture wood)."])
+        houses = {"title": "Rural", "places": [[0, 0, 20, 20, "Barn", "2 × 2 tiles"]], "flags": [flag(1, (4, 5, 3), (0, -1, 0))]}
+        self.assertEqual(flags.told(houses), ["Tag 1: a wall that looks south of the Barn, 2 × 2 tiles, 3.0 m up."])
+
+    def test_words_for_a_piece(self):
+        for names, words in ((["Rbicep_g"], "the right upper arm"), (["pmh0_shol019g", "Lshoulder_g"], "the left shoulder"), (["c_gob_lhand"], "the left hand"), (["Box12", "Lwing01"], "the left wing"), (["throne"], ""), (["lhand"], "what the left hand holds")):
+            self.assertEqual(flags.part_of(names), words, names)
+
+    def test_a_tag_is_heard_in_plain_words(self):
+        for text, number in (("tag 3", 3), ("my 3rd tag", 3), ("the third flag", 3), ("at tag #4", 4), ("next to my 2nd tag", 2), ("tag number 7.", 7), ("a chest at tag 3", 0), ("TAG", 0), ("a tag team of 3", 0), ("STAG 3", 0)):
+            self.assertEqual(flags.alone(text), number, text)
+        self.assertTrue(flags.mentioned({"things": [{"next_to": "tag 2"}]}))
+        self.assertFalse(flags.mentioned({"values": {"Tag": "MILL", "HP": 3}, "x": 2}))
+
+    def read(self, people=False, **given):
+        return flags.read(given, self.stage, people)
+
+    def test_a_tag_is_a_place_for_the_tools(self):
+        self.assertEqual(self.read(area="", next_to="tag 1"), {"area": "hall", "next_to": "14.2, 3.1"})  # exactly there
+        self.assertEqual(self.read(area="hall", next_to="my 2nd tag")["next_to"], "SEAT at 5, 8")  # beside the throne
+        self.assertEqual(self.read(area="hall", next_to="tag 3")["next_to"], "12.1, 5.2, 0.8 m up")  # on the table
+        self.assertEqual(self.read(True, area="hall", next_to="tag 3")["next_to"], "TABLE at 12, 5")  # but nobody is set on it
+        self.assertEqual(self.read(area="hall", things=[{"what": "Bookshelf", "kind": "placeable", "next_to": "tag 4"}, {"what": "Guard", "kind": "creature", "next_to": "tag 3", "facing": "tag 2"}, {"what": "Hut", "x": 1, "y": 2}])["things"], [
+            {"what": "Bookshelf", "kind": "placeable", "next_to": "9, 9.3", "facing": "south"}, {"what": "Guard", "kind": "creature", "next_to": "TABLE at 12, 5", "facing": "SEAT at 5, 8"}, {"what": "Hut", "x": 1, "y": 2}])
+        self.assertEqual(self.read(area="hall", what="a gong", where="at tag 1")["where"], "14.2, 3.1")
+        self.assertEqual(self.read(area="", what="two statues beside my 1st tag", where=""), {"area": "hall", "what": "two statues", "where": "14.2, 3.1"})
+        self.assertEqual(self.read(what="tag 2", values={"Scale": 1.5}), {"what": "hall > SEAT at 5, 8", "values": {"Scale": 1.5}})
+        self.assertEqual(self.read(what="hall > GUARD", values={"Next To": "tag 1", "Facing": "my 2nd tag", "Name": "Tag 1"})["values"], {"Next To": "14.2, 3.1", "Facing": "SEAT at 5, 8", "Name": "Tag 1"})
+        moved = lambda what: self.read(what=what, values={"Next To": "tag 3"})["values"]["Next To"]
+        self.assertEqual((moved("hall > CANDLE"), moved("hall > GUARD at 25, 5"), moved("hall > guard")), ("12.1, 5.2, 0.8 m up", "TABLE at 12, 5", "TABLE at 12, 5"))
+        self.assertEqual(self.read(what="module", values={"Start": "Old Hall at tag 1, facing north"})["values"], {"Start": "Old Hall at 14.2, 3.1, facing north"})
+        self.assertEqual(flags.read({"area": "hall", "next_to": "tag 3"}, self.stage, ground=lambda area, x, y: 0.4)["next_to"], "12.1, 5.2, 0.4 m up")  # from the ground there
+        self.assertEqual(self.read(area="Old Hall", next_to="tag 1")["area"], "hall")
+
+    def test_a_tag_on_a_rug_is_that_spot(self):
+        rug = {"model": "r", "name": "Red Rug", "at": [18, 5, 0], "is": ["placeable", "plc_rug", "RUG"], "looks": 180}
+        self.kept(self.HALL | {"things": [*self.HALL["things"], rug], "flags": [flag(1, (17.2, 4.1, 0.04), thing=4)]})
+        self.assertEqual([self.read(people, area="hall", next_to="tag 1")["next_to"] for people in (False, True)], ["17.2, 4.1"] * 2)  # not beside the rug
+        self.assertEqual(self.read(area="", what="a guard at tag 1")["what"], "a guard at 17.2, 4.1")
+        self.assertEqual(self.read(what="tag 1", values={"Facing": "east"})["what"], "hall > RUG at 18, 5")
+
+    def test_a_building_goes_by_tiles(self):
+        self.assertEqual(self.read(area="hall", things=[{"what": "Hut", "next_to": "tag 5", "turns": 1}])["things"], [{"what": "Hut", "turns": 1, "x": 2, "y": 0}])  # a building stands on whole tiles
+
+    def test_a_preview_begins_at_a_tag(self):
+        shown = {"what": "", "area": "", "steps": None, "things": None, "tool": "", "values": None}
+        self.assertEqual(self.read(**shown | {"area": "tag 1"})["area"], "hall > 14.2, 3.1")
+        self.assertEqual(self.read(**shown | {"area": "Old Hall > my 4th tag"})["area"], "hall > 9, 9.3, south")
+        self.assertEqual(self.read(**shown | {"tool": "furnish", "values": {"what": "two statues beside tag 1"}})["values"], {"what": "two statues", "area": "hall", "where": "14.2, 3.1"})
+        self.assertEqual(self.read(**shown | {"tool": "edit_blueprint", "values": {"name": "Box", "values": {"Description": "My 3rd flag"}}})["values"], {"name": "Box", "values": {"Description": "My 3rd flag"}})
+        with self.assertRaisesRegex(ValueError, "the front of Throne.*Say what it is instead"):
+            self.read(**shown | {"what": "tag 2"})
+
+    def test_what_is_only_planned_is_no_place_for_the_tools_that_make(self):
+        self.kept(self.HALL | {"state": "preview", "number": 4})
+        there = lambda area, x, y: None  # no such area in the module
+        with self.assertRaisesRegex(ValueError, r"Tag 1 is in Old Hall, which is only a preview so far. preview\(number=4, things="):
+            flags.read({"area": "", "next_to": "tag 1"}, self.stage, ground=there)
+        shown = {"area": "", "steps": None, "things": [{"what": "Statue", "kind": "placeable", "next_to": "tag 1"}], "number": 4}
+        self.assertEqual(flags.read(shown, self.stage, ground=there)["things"][0]["next_to"], "14.2, 3.1")
+
+    def test_a_tag_stays_on_its_thing_in_the_next_picture(self):
+        throne, table, guard, flame = self.HALL["things"]
+        carried = flags.carried_on(self.stage, "hall", [flame, guard | {"at": [22, 5, 0]}, table, {**table, "at": [40, 5, 0]}])
+        self.assertEqual([(row["n"], row.get("thing"), row["at"]) for row in carried], [(1, None, [14.2, 3.1, 0]), (2, None, [5, 7.7, 0.9]), (3, 2, [12.1, 5.2, 0.8]), (4, None, [9, 9.9, 1.5]), (5, 1, [21.8, 5, 1.7])])
+        self.kept(self.HALL | {"area": "hall001"})  # the toolset gave it another file name
+        self.assertEqual(len(flags.carried_on(self.stage, "hall001", self.HALL["things"])), 5)
+
+    def test_a_tag_within_a_sentence(self):
+        for said, meant in (("a guard next to my 2nd tag, facing tag 1", "a guard next to SEAT at 5, 8, facing 14.2, 3.1"), ("a candle on tag 3", "a candle at 12.1, 5.2, 0.8 m up"), ("a banner at tag 4", "a banner at 9, 9.3, facing south"),
+                            ('a sign at tag 1 with "Look at my 3rd flag" on it', 'a sign at 14.2, 3.1 with "Look at my 3rd flag" on it')):
+            self.assertEqual(self.read(what=said, area=""), {"what": meant, "area": "hall"})
+        with self.assertRaisesRegex(ValueError, 'Tag 2, the user wrote "darker": the front of Throne.*Say what it is instead'):
+            self.read(what="make tag 2 darker", area="")
+
+    def test_what_a_tag_can_not_be(self):
+        with self.assertRaisesRegex(ValueError, "There is no tag 9. There are: 1, 2, 3, 4, 5"):
+            self.read(next_to="tag 9")
+        with self.assertRaisesRegex(ValueError, "Tag 1 is in hall, not in mill"):
+            self.read(area="mill", next_to="tag 1")
+        with self.assertRaisesRegex(ValueError, "Tag 1.*no object whose settings"):
+            self.read(what="tag 1", values={"Scale": 2})
+        self.kept({"id": "box-2", "title": "Box", "flags": [flag(1, (0, 0, 1), (1, 0, 0))]})
+        os.utime(self.stage / "scenes" / "hall-1.json", (time.time() - 60,) * 2)
+        with self.assertRaisesRegex(ValueError, "Tag 1 is no place in an area"):  # the latest one with this number
+            self.read(next_to="tag 1")
+        self.assertEqual(self.read(next_to="tag 2", area="")["area"], "hall")
+        for path in (self.stage / "scenes").iterdir():
+            path.unlink()
+        with self.assertRaisesRegex(ValueError, "The user has set none: on the preview page they press Tag"):
+            self.read(next_to="tag 1")
+
+    def test_places_as_the_tools_take_them(self):
+        for text, parts in (("Well", ("Well", None, None, 0)), ("CHAIR at 30, 41", ("CHAIR", 30, 41, 0)), ("30.5, 41.2", ("", 30.5, 41.2, 0)), ("30.5, 41.2, 0.8 m up", ("", 30.5, 41.2, 0.8)), ("Room 3, 4", ("Room 3, 4", None, None, 0))):
+            self.assertEqual(whereto.handle(text), parts)
+        names = lambda area: ["CHAIR", "Old Well"]
+        for text, rest, place in (("a guard next to the CHAIR at 30, 41", "a guard", {"next_to": "CHAIR", "x": 30, "y": 41}), ("a candle at 30.5, 41, 0.8 m up", "a candle", {"x": 30.5, "y": 41, "up": 0.8}),
+                                  ("a guard at 3, 4, facing the well at 9, 9", "a guard", {"x": 3, "y": 4, "facing": (9, 9)}), ("a guard at 3, 4, facing 14.2, 3.1", "a guard", {"x": 3, "y": 4, "facing": (14.2, 3.1)}),
+                                  ("four stools around CHAIR at 3.5, 4", "four stools", {"next_to": "CHAIR", "x": 3.5, "y": 4, "around": True}), ("a man with a stick by his side at 30, 40", "a man with a stick by his side", {"x": 30, "y": 40})):
+            self.assertEqual(whereto.taken_out(text, {"hall": "Hall"}, names, "hall"), (rest, place), text)
+
+    def test_the_agent_looks_at_them(self):
+        for name, color in (("hall-1-tag2", "red"), ("hall-1-tag3", "blue")):
+            Image.new("RGB", (96, 60), color).save(self.stage / "shots" / f"{name}.jpg")
+        with mock.patch.object(aurora_mcp, "DATA", self.dir):
+            error, text, pictures = self.call("look_at_tags", number=2)
+            self.assertEqual((error, pictures, text.count("Tag ")), (False, 1, 1), text)
+            self.assertIn('"tag 2" works as a place', text)
+            error, text, pictures = self.call("look_at_tags")
+            self.assertEqual((error, pictures, text.count("\nTag ")), (False, 1, 5), text)
+            self.assertEqual(self.call("look_at_tags", number=9)[:2], (True, "Error executing tool look_at_tags: There is no tag 9. There are: 1, 2, 3, 4, 5."))
+        rows = flags.of(self.HALL)
+        self.assertEqual([path.stem for path in flags.shots(self.stage, rows)], ["hall-1-tag3"])  # it shows 1, 2 and 3, and the others have none
+        self.assertEqual([path.stem for path in flags.shots(self.stage, rows, 2)], ["hall-1-tag2"])
+        self.assertEqual(flags.shots(self.stage, rows, 5), [])
+
+    def test_tools_get_the_real_place(self):
+        got = []
+        with mock.patch.object(aurora_mcp, "DATA", self.dir), mock.patch.object(aurora_mcp, "jobs", lambda: types.SimpleNamespace(place=lambda area, things: got.append((area, things)) or ["OK"], on_ground=lambda *_: 0)):
+            self.assertFalse(self.call("place", area="hall", things=[{"kind": "placeable", "what": "Statue", "next_to": "my 1st tag"}])[0])
+            error, text, _ = self.call("place", area="hall", things=[{"kind": "placeable", "what": "Statue", "next_to": "tag 9"}])
+        self.assertEqual(got, [("hall", [{"kind": "placeable", "what": "Statue", "next_to": "14.2, 3.1"}])])
+        self.assertEqual((error, "There is no tag 9" in text), (True, True))
+
+
 class Tools(Tried):
     """preview, make_it and prefer, as a client calls them"""
     def setUp(self):
@@ -780,12 +992,12 @@ class Tools(Tried):
         with mock.patch.multiple(aurora_mcp, are_people=lambda *_: lambda line: "guard" in line, there_already=lambda *_: None, module_haks=lambda: []), mock.patch.multiple(
                 aurora_mcp, seen_things=lambda lines, name, hak, **more: ([piece] * len(lines), [f"Shown: {line}" for line in lines]), seen_people=lambda lines, name, hak: ([piece], ["Shown: somebody"])):
             error, text, pictures = self.call("preview", what="a black box; a guard with a spear\na red chest")
-        self.assertEqual((error, pictures, text.splitlines()), (False, 1, ["Shown: somebody", "Shown: a black box", "Shown: a red chest", "Only shown, nothing is made. make_it(1) makes it."]))
+        self.assertEqual((error, pictures, text.splitlines()), (False, 1, ["Shown: somebody", "Shown: a black box", "Shown: a red chest", "Only shown, nothing is made. Ask the user whether you shall make it like that. After their yes: make_it(1, user_said=\"their words\")."]))
         self.assertEqual(self.recipes.get(1)["steps"], [["make_person", {"who": "a guard with a spear", "name": "", "hak": "my_things"}], ["make_thing", {"what": "a black box\na red chest", "name": "", "hak": "my_things"}]])
         made, calls = [], lambda name: lambda **values: made.append((name, values)) or f"Made by {name}"
         with mock.patch.multiple(aurora_mcp, make_person=calls("make_person"), make_thing=calls("make_thing")):
-            error, text, _ = self.call("make_it", area="area1", x=5, y=6)
-        self.assertEqual((error, text), (False, "Made by make_person\nMade by make_thing"))
+            error, text, _ = self.call("make_it", area="area1", x=5, y=6, user_said="yes, great")
+        self.assertEqual((error, text), (False, f"Made by make_person\nMade by make_thing\nIt is in {aurora_mcp.where_it_is()}."))
         self.assertEqual([(name, values["area"], values["x"]) for name, values in made], [("make_person", "area1", 5), ("make_thing", "area1", 5)])
         self.page.made.assert_called_once()
         self.assertFalse(aurora_mcp.calm)
@@ -831,20 +1043,70 @@ class Tools(Tried):
             error, text, _ = self.call("preview", tool="new_area", values=values)
             self.assertFalse(error, text)
             self.assertIn("Shown: goblincamp (Goblin Camp), Hills, 4 x 4 tiles", text)
-            self.assertIn("make_it(1) makes it", text)
+            self.assertIn("After their yes: make_it(1", text)
             self.assertEqual(scenes_[0][0][:2], ("goblincamp", "Goblin Camp"))
             self.assertIn("Field required", self.call("preview", tool="new_area", values={"tileset": "thill"})[1])
             made = []
             with mock.patch.object(aurora_mcp, "new_area", lambda **what: made.append(what) or "Made and saved"):
-                self.assertEqual(self.call("make_it", number=1)[1], "Made and saved")
+                self.assertIn("NOTHING WAS MADE YET", self.call("make_it", number=1)[1])
+                self.assertTrue(self.call("make_it", number=1, user_said="yes")[1].startswith("Made and saved\nIt is in "))
         self.assertEqual([{key: value for key, value in what.items() if value} for what in made], [values])
 
     def test_what_the_user_says_on_the_page_reaches_the_agent(self):
         self.recipes.add(2, "box-1", "Black Box", [])
-        with mock.patch.object(aurora_mcp.inbox, "leave") as left:
-            aurora_mcp.on_page("a bit larger", False, "box-1")
-            aurora_mcp.on_page("", True, "box-1")
-        self.assertEqual([call.args[0] for call in left.call_args_list], ["On the preview page, about 'Black Box' (preview 2): a bit larger", "On the preview page, about 'Black Box' (preview 2): Yes, make it: make_it(2)"])
+        aurora_mcp.on_page("a bit larger", False, "box-1")
+        self.assertNotIn("yes", self.recipes.get(2))
+        aurora_mcp.on_page("", True, "box-1")
+        self.assertEqual(self.recipes.get(2)["yes"], "yes")
+        told = ["On the preview page, about 'Black Box' (preview 2): a bit larger", "On the preview page, about 'Black Box' (preview 2): Yes, make it: make_it(2)"]
+        self.assertEqual(aurora_mcp.on_the_page, told)  # another agent on this computer hears nothing of it
+        said = aurora_mcp.heard()
+        self.assertEqual([line for line in told if line not in said], [])
+        self.assertEqual(aurora_mcp.heard(), "")
+        with mock.patch.object(aurora_mcp, "PAGE_SAID", self.dir / "said"):  # an agent that also listens while it does nothing gets a folder for it
+            aurora_mcp.on_page("larger", False, "box-1")
+            self.assertTrue(aurora_mcp.inbox.waiting(self.dir / "said"))
+            self.assertIn("(preview 2): larger", aurora_mcp.heard())
+            self.assertFalse(aurora_mcp.inbox.waiting(self.dir / "said"))
+
+    def test_tags_are_told_once_until_they_change(self):
+        self.recipes.add(2, "box-1", "Black Box", [])
+        folder = self.dir / "stage" / "scenes"
+        folder.mkdir(parents=True, exist_ok=True)
+        said = []
+        with mock.patch.object(aurora_mcp, "DATA", self.dir):
+            for words, tags in (("darker", [flag(1, (0, 0, 1))]), ("", [flag(1, (0, 0, 1))]), ("lighter", [flag(1, (0, 0, 1), words="here")])):
+                (folder / "box-1.json").write_text(json.dumps({"id": "box-1", "title": "Black Box", "flags": tags}), "utf-8")
+                aurora_mcp.on_page(words, not words, "box-1")
+                said.append(aurora_mcp.heard().count("\nTag 1"))
+        self.assertEqual(said, [1, 0, 1])
+
+    def test_nothing_is_made_without_the_users_yes(self):
+        made = []
+        for n in (1, 2, 3):
+            self.recipes.add(n, f"s-{n}", f"Box {n}", [["make_thing", {"what": f"box {n}"}]])
+        aurora_mcp.on_page("", True, "s-1")  # the button of the page
+        aurora_mcp.heard()
+        with mock.patch.object(aurora_mcp, "make_thing", lambda **what: made.append(what["what"]) or "Made"):
+            self.assertEqual(self.call("make_it", number=1)[0], False)
+            error, text, _ = self.call("make_it")
+            self.assertEqual((error, "NOTHING WAS MADE YET. Preview 3 shows 'Box 3', and the user has not said yes to it" in text), (True, True), text)
+            self.assertTrue(self.call("make_it", number=2, user_said="  ")[0])
+            self.assertFalse(self.call("make_it", number=2, user_said="looks good")[0])
+            settings.FILE.write_text("preview: off\n", "utf-8")  # who wants no page isn't asked either
+            self.assertFalse(self.call("make_it", number=3)[0])
+            settings.FILE.unlink()
+            with mock.patch.object(aurora_mcp, "fast_until", time.time() + 60):  # fast mode asks nothing
+                self.assertFalse(self.call("make_it", number=3)[0])
+        self.assertEqual(made, ["box 1", "box 2", "box 3", "box 3"])
+
+    def test_the_page_says_in_which_file_it_is(self):
+        folder = self.dir / "modules"
+        folder.mkdir()
+        (folder / "mill.mod").write_bytes(b"")
+        for module, words in (("mill_agent", "the working copy mill_agent.mod. Your mill.mod is unchanged"), ("lone_agent", "the working copy lone_agent.mod"), ("inn", "inn.mod, your new module")):
+            with mock.patch.object(aurora_mcp, "now", lambda: types.SimpleNamespace(module=folder / f"{module}.mod")):
+                self.assertEqual(aurora_mcp.where_it_is(), words)
 
     def test_a_tool_that_is_only_tried_gets_the_same_checks(self):
         self.assertEqual(aurora_mcp.called_so("change_armor", {"name": "x", "pieces": {"torso": 3}}), {"name": "x", "pieces": {"torso": 3}})
