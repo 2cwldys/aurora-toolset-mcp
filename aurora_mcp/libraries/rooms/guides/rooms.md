@@ -1,3 +1,4 @@
+<!-- wiki: 🪑 | Rooms and furniture | Thrones, set tables, beds and bars, each where it makes sense | The world | rooms.jpg -->
 # Rooms: furniture that stands where it makes sense
 Every room of a new inside gets its furniture by itself: `new_area` and `shape_terrain` with `rooms` plan it, `furnish` does it for a room that is there. You name what the
 room is, the plan knows the rest: beds with their heads to the wall, chairs at their table, a throne at the end of the hall, doorways and the ways between them free.

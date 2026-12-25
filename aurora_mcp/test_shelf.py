@@ -179,6 +179,17 @@ class Server(unittest.TestCase):
         self.assertEqual(lost([*given(shelf.Library.__init__), *given(shelf.Library.tool), *shelf.Net._fields, *shelf.Place._fields]), [])
         table = page.split("## Hooks")[1].split("\n## ")[0]
         self.assertEqual({*re.findall(r"(?m)^\| `([\w.]+)` \|", table)}, {*shelf.HOOKS}, "A hook in that table is gone")
+    def test_a_library_plans_the_rooms(self):
+        """The last one counts, and without any the answer says so"""
+        from land import Land
+        land, drawn = mock.Mock(spec=Land), mock.Mock(rooms={1: {(0, 0)}}, said=["1 burrow"], extras=[])
+        land.extras, nobody = [], [lambda *_: None] * 9
+        with mock.patch.object(shelf, "PLANNERS", [shelf.Planner(None, *nobody), shelf.Planner(lambda land, words, box: words == "a burrow" and drawn, *nobody)]):
+            Land._step(land, {"do": "rooms", "what": "a burrow"}, notes := [])
+            self.assertEqual((notes, land.rooms), (["1 burrow"], {1: {(0, 0)}}))
+        with mock.patch.object(shelf, "PLANNERS", []), self.assertRaisesRegex(ValueError, "No library that is here plans rooms"):
+            Land._step(land, {"do": "rooms", "what": "a burrow"}, [])
+
     def test_a_library_makes_what_somebody_wears(self):
         """A Maker gets its sentence, and only that one; files and blueprints go along in one step"""
         rows, brought = [], []
