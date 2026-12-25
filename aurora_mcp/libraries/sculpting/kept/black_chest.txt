@@ -7,6 +7,7 @@ also: shown first, and made after a yes
 shows: rooms shelf.PLANNERS, sculpting sculpt, sculpting shelf.MAKERS
 accepted: after update 213, 2026-12-25, 68d3ba2e: the first one
 accepted: after update 214, 2026-12-25, 9c2a0536: only sizes and counts are kept, no pictures
+accepted: after update 214, 2026-12-25, 31b851e8: the answer says that only make_thing brings it into the module
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 2 x 2 tiles
@@ -16,7 +17,7 @@ said 2
   - - body: 1.00 x 0.60 x 0.50 m, its middle at x 0.00, y 0.00, from z 0.00 to 0.50, black iron
   - - lid: 1.00 x 0.60 x 0.10 m, its middle at x 0.00, y 0.00, from z 0.50 to 0.60, oak
   - It moves: lid (open).
-  - Look at the picture: is it what was wanted? If not, sculpt again with name='Black Chest' and only the new steps ("undo" takes the last one back). When it is right, bring it into the module: make_thing("sculpted Black Chest", area=..., next_to=...).
+  - Look at the picture: is it what was wanted? If not, sculpt again with name='Black Chest' and only the new steps ("undo" takes the last one back). When it is right, bring it into the module, and only so: make_thing("sculpted Black Chest", area=..., next_to=...).
 said 3
   - Placed in hall and saved, nothing more to do: OK: placeable Black Chest at (10, 10) m.
   - Made 'Black Chest', blueprint black_chest, a container, 1.00 x 0.60 x 0.60 m, sculpted in 3 steps. Size 1.00 x 0.60 x 0.60 m (wide, deep, tall), 24 triangles. Its states: close, close2open, damage, dead, default, die, open, open2close. Moving objects: lid. People walk around it. It sounds like chest_large. The game opens and closes it by itself when somebody looks inside. placeables.2da row 209, blueprint black_chest, container.

@@ -126,6 +126,12 @@ class Sentences(base.WithToolset):
         self.has("hollow out the body, walls 4 cm, open on top", ["body"], do="hollow", open="top", wall=0.04)
         self.has("round the edges of the lid by 2 cm", ["lid"], do="round", much=0.02)
         self.has("make the body rough", ["body"], do="rough", piece="body")
+        self.has("cut a helical groove along the surface of the body", ["body"], do="twist", piece="body")
+        self.has("cut an X-shaped hole 0.2 m wide through the top of the body", ["body"], do="cut", shape="lattice", options={"many": 1, "frame": False}, rel="top")
+        self.has("cut an arch-shaped hole in the front of the body", ["body"], do="cut", shape="doorway", rel="front", low=True)
+        self.has("add a sphere called crystal, 0.4 m diameter, yellow glass, at the top of the bend", ["post"], shape="ball", rel="tip", to="post", name="crystal")
+        with self.assertRaisesRegex(ValueError, "add an x lattice on top of the body"):
+            step("cut a diagonal line from front-left to back-right on top of the body", "body")
         self.has("make the body rough by 2 cm", ["body"], do="rough", much=0.02)
         self.has("make the lid 0.8 m wide", ["lid"], do="size", size=[0.8, None, None])
         self.has("make the lid black iron", ["lid"], do="paint", look="black iron")
@@ -156,7 +162,7 @@ class Sentences(base.WithToolset):
         self.assertEqual([n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute) and (n.attr.startswith("_") or n.attr in ("os", "sys", "io", "handlers", "timers", "modules"))], [])
         self.assertEqual([n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id in ("open", "exec", "eval", "compile", "globals", "locals", "vars", "input", "__import__")], [])
         named = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names} | {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
-        self.assertLessEqual(named, {"json", "math", "random", "bmesh", "bpy", "mathutils", "mathutils.bvhtree"})
+        self.assertLessEqual(named, {"heapq", "json", "math", "random", "bmesh", "bpy", "mathutils", "mathutils.bvhtree"})
 
 
 class Sculptures(base.WithToolset):
@@ -195,6 +201,8 @@ class Sculptures(base.WithToolset):
         said, _ = studio.sculpted("Post", ["add a box called body, 1 x 1 x 1 m, oak", "add a box called crown, 1 x 1 x 1 m at 0, 0, 2"])
         self.assertIn('LOOK: crown floats: a part of it touches nothing. Move it to what holds it: "move the crown on top of the body"', said)
         self.assertIn("LOOK: It is 14.0 m large", studio.sculpted("Post", "add a box called tower, 1 x 1 x 14 m, oak")[0])
+        self.assertIn('begin="Statue"', studio.sculpted("broken statue", "add a box called body, 1.2 x 0.8 x 2.5 m, stone")[0])
+        self.assertIn("the same step as before", studio.sculpted("broken statue", "paint the body red") and studio.sculpted("broken statue", "paint the body red")[0])
         with self.assertRaisesRegex(ValueError, "no shape is named in it.*Nothing was made"):
             studio.sculpted("New", "add a thingy")
 
@@ -269,6 +277,9 @@ class InBlender(base.WithToolset):
         pieces, work = self.made("add a vase, 0.5 m wide, 0.8 m high, clay", "hollow out the vase, walls 3 cm, open on top", "cut off the top 0.1 m of the vase")
         above = [p for part in work.parts for f in part.faces for p in [[sum(part.spots[i][k] for i in f) / 3 for k in range(3)]] if p[2] > 0.69]
         self.assertTrue(above and all(p[0] ** 2 + p[1] ** 2 > 0.005 for p in above), "it stays open")
+        _, work = self.made("add a box called body, 1 x 1 x 1 m, oak", "cut an X-shaped hole 0.4 m wide through the top of the body")
+        rims = [p for part in work.parts for p in part.spots if p[2] > 0.99 and abs(p[0]) < 0.4]
+        self.assertEqual({(p[0] > 0, p[1] > 0) for p in rims if abs(p[0]) > 0.1}, {(a, b) for a in (True, False) for b in (True, False)}, "both bars are cut")
         with self.assertRaisesRegex(studio.NotDone, "wing"):
             studio.carved([{"do": "bend", "piece": "wing", "degrees": 20, "side": "left"}])
 
@@ -277,6 +288,22 @@ class InBlender(base.WithToolset):
         self.assertEqual(work.found["loose"], [])
         pieces, _ = self.made("add a vase, 0.5 m wide, 0.8 m high, clay", "hollow out the vase, walls 3 cm, open on top", "add a ball on top of the vase, 0.1 m")
         self.assertGreater(pieces["ball"]["low"][2], 0.75)  # it doesn't fall in
+
+    def test_a_twist_is_seen_on_what_is_round_and_a_lamp_hangs_from_the_tip(self):
+        """The words are those of a small model"""
+        _, plain = self.made("add a cylinder called body, 0.8 x 3 m high, white marble")
+        pieces, work = self.made("add a cylinder called body, 0.8 x 3 m high, white marble", "twist the body along its vertical axis to create a spiral pattern")
+        self.assertIn("four ribs", work.found["told"][0])
+        far = [(p[0] ** 2 + p[1] ** 2) ** 0.5 for part in work.parts for p in part.spots if 1 < p[2] < 2]
+        self.assertGreater(max(far) - min(far), 0.08)
+        pieces, work = self.made("add a cylinder called post, 0.1 m wide, 2.5 m high, black iron", "bend the top of the post into an arch shape", "add a crystal hanging from the tip of the post, 0.2 m wide, 0.3 m high, glowing yellow light")
+        self.assertEqual(work.found["loose"], [])
+        post = [(p, f) for p in work.parts if p.name == "post" for f in p.faces]
+        self.assertGreater(sum(sum(a * b for a, b in zip(p.spots[f[0]], studio.across(*(p.spots[i] for i in f)))) for p, f in post), 0, "it isn't inside out")
+        self.assertLess(pieces["post"]["low"][1], -0.3)  # to the front
+        self.assertAlmostEqual((pieces["crystal"]["low"][1] + pieces["crystal"]["high"][1]) / 2, pieces["post"]["low"][1], delta=0.12)
+        _, work = self.made("add a cylinder called body, 0.8 m wide, 3 m high, oak", "bend the body into a hook", "add a ball on top of the body, 0.3 m, glowing blue")
+        self.assertEqual((work.found["loose"], work.todo[-1]["look"]), ([], "glowing blue light"))
 
     def test_feet_lift_what_stands_on_them(self):
         pieces, _ = self.made("add a box called body, 1 x 1 x 1 m, oak", "add four legs under the corners of the body, 0.1 x 0.1 x 0.2 m")

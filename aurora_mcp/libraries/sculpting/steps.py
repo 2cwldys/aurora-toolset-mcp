@@ -30,11 +30,11 @@ class Form(NamedTuple):
 
 
 FORMS = (  # those above count first
-    Form(r"door ?ways?|arched (?:holes?|openings?|doors?|windows?|cuts?)|gateways?", "doorway", (0.6, 0.3, 1.0), True), Form(r"arch(?:es|way|ways)?", "arch", (1.2, 0.3, 1.6)),
+    Form(r"door ?ways?|arch(?:ed)?[- ]shaped (?:holes?|openings?|cuts?)|arched (?:holes?|openings?|doors?|windows?|cuts?)|gateways?", "doorway", (0.6, 0.3, 1.0), True), Form(r"arch(?:es|way|ways)?", "arch", (1.2, 0.3, 1.6)),
     Form(r"half[- ](?:balls?|spheres?)|hemispheres?|domes?|cupolas?", "dome", (0.6, 0.6, 0.3), True), Form(r"balls?|spheres?|globes?|orbs?|knobs?|beads?", "ball", (0.3, 0.3, 0.3), True),
     Form(r"bowls?|basins?|dish(?:es)?", "bowl", (0.6, 0.6, 0.3), True), Form(r"eggs?", "egg", (0.4, 0.4, 0.55), True), Form(r"drops?|teardrops?|onion domes?", "drop", (0.4, 0.4, 0.6), True),
     Form(r"vases?|urns?|jugs?|amphoras?", "vase", (0.4, 0.4, 0.6)), Form(r"(?:x|diagonal|crossed|criss[- ]?cross)[- ]?(?:lattices?|grids?|grates?|bars|pattern)|lattices?|trellis(?:es)?|criss[- ]?cross", "lattice", (0.8, 0.8, 0.04), True, True),
-    Form(r"(?:big |large |single )?(?:x|cross(?:ed bars)?)(?= |$)(?! ?(?:x|by|\d))", "lattice", (0.8, 0.8, 0.04), True, True, {"many": 1, "frame": False}),
+    Form(r"(?:x|cross)[- ]shaped (?:holes?|openings?|cuts?|slots?|grooves?|lines?)|(?:big |large |single )?(?:x|cross(?:ed bars)?)(?= |$)(?! ?(?:x|by|\d))", "lattice", (0.8, 0.8, 0.04), True, True, {"many": 1, "frame": False}),
     Form(r"grids?|grates?|gratings?|grilles?|mesh", "grid", (0.8, 0.8, 0.04), True, True), Form(r"(?:iron |upright |prison )?bars(?= |,|$)", "bars", (0.8, 0.8, 0.03), True, True),
     Form(r"frames?|borders?|rims?", "lattice", (0.8, 0.8, 0.04), True, True, {"many": 1, "straight": True, "one_way": True}),
     Form(r"rings?|hoops?|bands?|torus|donuts?|straps? around", "ring", (0.4, 0.4, 0.05), True, True), Form(r"tubes?|pipes?|chimneys?|barrels? of a cannon", "tube", (0.3, 0.3, 0.8), True),
@@ -50,6 +50,7 @@ FORMS = (  # those above count first
 )
 TALL = {"cylinder", "cone", "horn", "tube", "crystal", "spiral", "drop", "vase", "pyramid"}  # "0.5 m long" is their height
 DOES = (  # (what a step begins with, the verb)
+    (r"(?:cut|carve|bend|curve|turn|shape|form)\b.*\b(?:spiral|helix|helical|corkscrew)\b", "twist"),
     (r"undo\b", "undo"), (r"make (?:the )?(?:top|bottom|upper|lower)\b.*\b(?:narrower|thinner|smaller|slimmer|wider|broader|larger)\b", "taper"), (r"make .{1,40}\b(?:rough\w*|uneven|battered|dented|bumpy)(?: by .*)?$", "rough"),
     (r"make .{1,40}\b(?:round|rounder|rounded)(?: by .*)?$", "round"), (r"make .{1,40}\b(?:smooth\w*)(?: by .*)?$", "smooth"),
     (r"(?:cut|saw|slice|chop|take|trim) off\b|trim\b", "trim"), (r"(?:cut|carve|drill|punch|make|bore)\b.*?\b(?:holes?|openings?|doorways?|windows?|slots?|slits?|notch\w*|grooves?|niches?)\b|cut\b|carve\b|drill\b|punch\b|subtract\b", "cut"),
@@ -66,7 +67,7 @@ DOES = (  # (what a step begins with, the verb)
 )
 FILL = r"\b(?:the|an?|of|with|and|it|its|is|be|to|in|on|at|by|for|that|as|so|piece|pieces|shape|shaped|made|make|out|from|new|please|then|also|now|all|every|each|whole|model|side|sides|edge|edges|" \
        r"corner|corners|face|surface|wall|walls|end|has|have|thing|part|parts|looks?|like|some|will|should|must|if|you|can|we|i|up|down|over|across|along|goes|go|which|size|sized|about|only|just|" \
-       r"simple|long|flat|round|square|small|large|big|thin|thick|hole|holes|laid|lying|standing|centered|centred|center|centre|middle|exactly|evenly|spaced|spread|row|degrees?|left|right|front|back|top|bottom|upwards?|downwards?|arched|hollow|undo|rough|smooth|narrower|wider|smaller|larger|own|between|them|their|color|colou?red|texture|material)\b"
+       r"simple|spiral|helical|helix|grooves?|corkscrew|into|hanging|vertical|horizontal|axis|create|creating|form|forming|pattern|slightly|diameter|high|rectangular|proper|visible|itself|long|flat|round|square|small|large|big|thin|thick|hole|holes|laid|lying|standing|centered|centred|center|centre|middle|exactly|evenly|spaced|spread|row|degrees?|left|right|front|back|top|bottom|upwards?|downwards?|arched|hollow|undo|rough|smooth|narrower|wider|smaller|larger|own|between|them|their|color|colou?red|texture|material)\b"
 
 
 def words_of(text):
@@ -182,6 +183,10 @@ def place_in(text):
     if found := text.take(r"\b(?:one )?(on|at|in|under|below|beneath|on top of|above)? ?(?:each of )?(?:the |all |each |every |its )*(?:four |4 )?(top |upper |bottom |lower )?corners?\b(?: of)?"):
         where = "top" if found[1] == "on top of" or (found[2] or "").strip() in ("top", "upper") else "under" if found[1] in ("under", "below", "beneath") or (found[2] or "").strip() in ("bottom", "lower") else None
         return {"rel": "corners", "where": where, "to": text.piece() or "all"}
+    if (m := re.search(r"\b(hanging |hangs |hung )?(from|under|at|on|to|below) (?:the )?(?:very )?(?:end|tip|bend|curve|hook|arm)(?: of)? ", text.text)) and (to := text.piece(re.escape(m[0]), False)):
+        return {"rel": "tip", "to": to, "hangs": bool(m[1]) or m[2] in ("from", "under", "below")}
+    if text.names and (m := text.take(r"\b(from|under|at|on|below) (?:the )?(?:top|end|tip) of (?:the |its )?(?:bend|curve|arch|hook|arm)\b")):
+        return {"rel": "tip", "to": text.names[-1], "hangs": m[1] in ("from", "under", "below")}
     sides = (rf"\b(?:on|onto|at|in|into|to|through|against|over|along|across|from)? ?(?:the |its )?{SIDE}(?: side| face| wall| end| edge| part)?(?: of)? ", None)
     for pattern, more in ((r"\b(?:on top of|ontop of|onto|upon|above|on to) ", {"rel": "top"}), (r"\b(?:under|below|beneath|underneath) ", {"rel": "under"}),
                           (r"\b(?:to )?(?:the )?(left|right) of ", "beside"), (r"\bin front of ", {"rel": "front", "low": True}), (r"\bbehind ", {"rel": "back", "low": True}),
@@ -228,7 +233,7 @@ def row_in(text):
 
 def form_in(text):
     """(the Form, how the sentence calls it), of the first that its words name"""
-    head = re.split(r" (?:on|under|at|around|in|inside|behind|beside|next to|left of|right of|above|below|through|into|out of|made of) ", text.text)[0]
+    head = re.split(r" (?:on|under|at|around|in|inside|behind|beside|next to|left of|right of|above|below|through|into|out of|made of|hanging|hangs|from) ", text.text)[0]
     below = "|".join(["on top", *(re.escape(n.lower()) for n in sorted(text.names, key=len, reverse=True))])
     for some in (head, re.sub(rf"(?<![a-z])(?:{below})(?![a-z])", "_", text.text)):  # what it stands on isn't what is added
         hits = [(m.start(), -(m.end() - m.start()), form, m[0]) for form in FORMS for m in re.finditer(rf"(?<![a-z])(?:{form.words})(?![a-z])", some)]
@@ -274,6 +279,8 @@ def shaped(text, for_cut=False):
     if own:
         form = Form("", own[0], (0.1, 0.1, 0.1))
     if not form:
+        if re.search(r"\b(?:lines?|diagonal\w*|pattern|strips?|bands?|cross\w*)\b", text.text):
+            raise ValueError(f"no shape is named in it. Lines that cross are a lattice: \"add an x lattice on top of the {text.names[0] if text.names else 'body'}, rusty iron, 3 cm high\"")
         near = [w for t in text.text.split() for w in difflib.get_close_matches(t, NAMES, 2, 0.8)]
         raise ValueError(f"no shape is named in it.{' Do you mean ' + ' or '.join(dict.fromkeys(near)) + '?' if near else ''} Shapes are: {', '.join(NAMES)}; or your own: outline 0,0 1,0 0.5,0.8")
     many, options = number_before(text.text, form.words) if said and form.words else 1, dict(form.options)
@@ -430,6 +437,19 @@ def plain(do):
     return read
 
 
+def bent(text):
+    """With "the top of" only that part, as at a lamp post"""
+    part = text.take(r"\b(?:the |its )?(?:top|upper)(?: half| part| end| third| section)?(?: of|(?= of|$))")
+    into = text.take(r"\binto (?:an? |the )?(?:[a-z]+ )?(?:arch|hook|curve|bow|shape|crook)\b(?: shape)?")
+    step = plain("bend")(text)
+    if part:
+        step["upper"] = True
+        step.setdefault("side", "front")
+    if part or into:
+        step.setdefault("degrees", 120.0)
+    return step
+
+
 def hollowed(text):
     wall = text.take(rf"\bwalls? (?:of |are |is )?{NUMBER} ?{UNIT}(?: thick)?|{NUMBER} ?{UNIT}(?: thick)? walls?\b|{NUMBER} ?{UNIT} thick\b")
     closed = text.take(r"\b(?:closed|not open)\b(?: on all sides| everywhere)?")
@@ -547,7 +567,7 @@ def back(text):
     return {"many": (int(found[1]) if found[1].isdigit() else MANY[found[1]]) if found else 1}
 
 
-READS = {"add": added, "cut": cut_out, "hollow": hollowed, "trim": plain("trim"), "bend": plain("bend"), "twist": plain("twist"), "taper": plain("taper"), "swell": plain("swell"), "round": plain("round"),
+READS = {"add": added, "cut": cut_out, "hollow": hollowed, "trim": plain("trim"), "bend": bent, "twist": plain("twist"), "taper": plain("taper"), "swell": plain("swell"), "round": plain("round"),
          "smooth": plain("smooth"), "rough": plain("rough"), "repeat": repeated, "mirror": plain("mirror"), "move": moved_step, "turn": turned_step, "size": sized_step, "paint": painted, "hinge": hinged,
          "spin": spun, "rename": renamed, "split": split_step, "remove": removed, "simpler": fewer, "undo": back}
 NAMES = ["box", "cylinder", "cone", "ball", "dome", "bowl", "egg", "drop", "vase", "ring", "tube", "lattice", "grid", "bars", "frame", "plate", "disc", "pyramid", "roof", "wedge", "arch", "stairs", "star",

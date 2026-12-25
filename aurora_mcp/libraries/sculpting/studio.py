@@ -119,6 +119,9 @@ class NotDone(ValueError):
         self.number = number
 
 
+FIGURES = r"\b(statue|skeleton|skull|gargoyle|angel|lion|dragon|horse|animal|person|knight|head|torso)s?\b"
+
+
 def asked(own, call, *given):
     """Calls a function of chisel.py in Blender -> what it gives back"""
     said = own.python(f"{CHISEL.read_text('utf-8')}\n\nprint('@@' + json.dumps({call}(*json.loads({json.dumps(json.dumps(given))}))) + '@@')")
@@ -350,7 +353,7 @@ class Work:
             step["look"] = near
             self.told.append(f"{step['name']} is of {near}, for no material was named.")
         elif not paintbox.materials_in(step["look"]) and paintbox.only_color(step["look"]):
-            step["look"] = f"{step['look']} {maker.plain_kind(near.partition(' with ')[0])}"
+            step["look"] += " light" if re.search(r"\b(?:glow|shin|bright)", step["look"]) else f" {maker.plain_kind(near.partition(' with ')[0])}"
 
     def carve(self):
         self.parts, self.found = carved([s for s in self.todo if s["do"] not in ("hinge", "spin")], self.start)
@@ -434,6 +437,9 @@ def sculpted(name, lines, begin="", look_at=""):
         said.append(f"Undone: {'; '.join(gone)}.")
     if len(draft["steps"]) + len(lines) > MOST:
         raise ValueError(f"{MOST} steps are the most for one sculpture. Make it of fewer pieces")
+    if lines and not (draft["begin"] or draft["steps"]) and (figure := re.search(FIGURES, f"{title} {' '.join(lines)}".lower())):
+        kind = figure[1] if figure[1] not in ("head", "torso") else "statue"
+        said.append(f'A figure can\'t be built of such steps. If the wish is a {kind} of the game that is changed, begin with it: sculpt("{title}", begin="{kind.capitalize()}", steps=["cut off the top 0.4 m of everything"]).')
     if not (lines or draft["steps"] or draft["begin"]):
         raise ValueError('steps: say what to do, one sentence for each, such as ["add a box called body, 1 x 0.6 x 0.5 m, black iron", "add a lattice on top of the body, rusty iron"]')
     before, work, wrong = draft["steps"], Work(draft), ""
@@ -469,14 +475,16 @@ def sculpted(name, lines, begin="", look_at=""):
         wrong = f"NOT DONE: {lines[good]!r}: {why}." + (f" The {len(rest)} after it weren't tried: say it another way, and give them again behind it." if rest else " Say it another way.")
     draft["steps"] = [*before, *lines[:good]]
     keep(draft)
-    said += [wrong] * bool(wrong) + work.said() + work.told
+    said += [wrong] * bool(wrong) + work.said() + work.told + work.found.get("told", [])
+    if lines and lines[:good] and len(before) >= good and before[-good:] == lines[:good]:
+        said.append("That is the same step as before. If the picture is still not right, say it another way, or take it back with \"undo\".")
     said += [f"In {lines[n]!r} I did not use: {', '.join(unused)}." for n, unused in work.unused]
     said += [f"LOOK: {line}" for line in work.faults()]
     if moves := work.moves():
         said.append("It moves: " + "; ".join(f"{', '.join(spec['parts'])} ({word})" for word, spec in moves.items() if word != "hinges") + ".")
     parts = work.paint()
     said.append(f"Look at the picture: is it what was wanted? If not, sculpt again with name={title!r} and only the new steps (\"undo\" takes the last one back). "
-                f"When it is right, bring it into the module: make_thing(\"sculpted {title}\", area=..., next_to=...).")
+                f"When it is right, bring it into the module, and only so: make_thing(\"sculpted {title}\", area=..., next_to=...).")
     return "\n".join(said), picture_of(parts, title, look_at, work.found["pieces"])
 
 

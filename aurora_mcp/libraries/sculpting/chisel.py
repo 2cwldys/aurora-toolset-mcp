@@ -1,5 +1,6 @@
 """This runs inside Blender: studio.py sends the text of this file, and then work([steps]). Nothing here is imported by the server. Each piece is one object whose corners stand where they are in
 the model: meters, z up, the front looks to -y. SHAPES makes a shape between -0.5 and 0.5, standing on 0, as large as asked; VERBS changes pieces. One more is one more entry there."""
+import heapq
 import json
 import math
 import random
@@ -108,7 +109,7 @@ def bars_between(bm, lines, thick, high):
         prism(bm, [(ax - side.x, ay - side.y), (bx - side.x, by - side.y), (bx + side.x, by + side.y), (ax + side.x, ay + side.y)], 0, high)
 
 
-def lattice(bm, w, d, h, many=None, straight=False, one_way=False, thick=None, frame=True, **_):
+def lattice(bm, w, d, h, many=None, straight=False, one_way=False, thick=None, frame=True, even=False, **_):
     """Crossed bars, lying flat, with a frame"""
     t = thick or max(0.015, min(0.06, 0.07 * min(w, d)))
     x, y = w / 2 - t / 2, d / 2 - t / 2
@@ -131,7 +132,7 @@ def lattice(bm, w, d, h, many=None, straight=False, one_way=False, thick=None, f
                     lines.append((tuple(a + way * s), tuple(a + way * e)))
             n += 1
     for n, line in enumerate(lines):  # those of the other direction lie a little lower, so that nothing flickers
-        bars_between(bm, [line], t, h * (0.8 if n % 2 and not straight else 0.72 if straight and n >= cells - 1 else 0.86))
+        bars_between(bm, [line], t, h * (1 if even else 0.8 if n % 2 and not straight else 0.72 if straight and n >= cells - 1 else 0.86))
     if frame:
         for a, b in (((-w / 2, -y), (w / 2, -y)), ((-w / 2, y), (w / 2, y)), ((-x, -d / 2), (-x, d / 2)), ((x, -d / 2), (x, d / 2))):
             bars_between(bm, [(a, b)], t, h if a[1] == b[1] else h * 0.97)
@@ -319,6 +320,8 @@ def edited(o, change, again=True):
     change(bm)
     if again:
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        if all(e.is_manifold for e in bm.edges) and bm.calc_volume(signed=True) < 0:  # Blender guesses, and what is bent far it may turn inside out
+            bmesh.ops.reverse_faces(bm, faces=bm.faces)
     bm.to_mesh(o.data)
     bm.free()
     o.data.update()
@@ -359,6 +362,11 @@ def settled(mesh, side, others, most=0.5):
         start[i] = foot + way[i] * 0.05
         hit = tree.ray_cast(start, -way)[0]
         hits += [hit[i]] if hit else []
+    if not hits and side == "top" and others:  # it was bent away from there: on its highest spot, then
+        top = max((v.co for o in others for v in o.data.vertices), key=lambda p: p.z)
+        near = [v.co for o in others for v in o.data.vertices if (v.co - top).length < 0.35 * max(high.x - low.x, high.y - low.y) + 0.05]
+        spot = sum(near, Vector()) / len(near)
+        mesh.transform(Matrix.Translation(Vector((spot.x - middle.x, spot.y - middle.y, spot.z - A_LITTLE - foot))))
     if hits:
         gone = Vector((0, 0, 0))
         gone[i] = (max(hits) if way[i] > 0 else min(hits)) - way[i] * A_LITTLE - foot
@@ -371,6 +379,32 @@ def turned(o, turn, about):
     if any(turn):
         m = Matrix.Translation(about) @ Matrix.Rotation(math.radians(turn[2]), 4, "Z") @ Matrix.Rotation(math.radians(turn[1]), 4, "Y") @ Matrix.Rotation(math.radians(turn[0]), 4, "X") @ Matrix.Translation(-about)
         o.data.transform(m)
+
+
+def tip_of(others):
+    """The end of a bent thing: what is farthest from its foot, on the way along it"""
+    best = (-1.0, Vector())
+    for o in others:
+        spots, beside = [v.co for v in o.data.vertices], {}
+        for e in o.data.edges:
+            a, b = e.vertices
+            beside.setdefault(a, []).append(b)
+            beside.setdefault(b, []).append(a)
+        foot = min(p.z for p in spots)
+        far = {n: 0.0 for n, p in enumerate(spots) if p.z < foot + 0.01}
+        todo = [(0.0, n) for n in far]
+        while todo:
+            way, n = heapq.heappop(todo)
+            if way > far[n]:
+                continue
+            for m in beside.get(n, ()):
+                if (new := way + (spots[n] - spots[m]).length) < far.get(m, 1e9):
+                    far[m] = new
+                    heapq.heappush(todo, (new, m))
+        most = max(far.values())
+        near = [spots[n] for n, way in far.items() if way > most - 0.03]
+        best = max(best, (most, sum(near, Vector()) / len(near)), key=lambda one: one[0])
+    return best[1]
 
 
 def outwards(o, side):
@@ -428,6 +462,11 @@ def placed(o, step, inwards=0.0):
         spot[i] = edge - (low[i] if way[i] > 0 else high[i]) - way[i] * (inwards or A_LITTLE)
         if rel not in ("top", "under") and step.get("low"):  # it stands beside it, on the same ground
             spot.z = a.z - low.z
+    elif rel == "tip":
+        end = tip_of(others)
+        spot = end - own
+        if step.get("hangs"):
+            spot.z = end.z - high.z + 0.02
     elif rel == "around":
         spot.z = (a.z + b.z) / 2 - own.z
     elif rel == "bottom":  # inside, on its ground
@@ -444,6 +483,23 @@ def cut_by(o, tool, how="DIFFERENCE"):
     if not len(o.data.polygons):
         raise Wrong(f"nothing would be left of {o.name}")
     return before != len(o.data.polygons)
+
+
+def apart(tool):
+    """Each thing in it as one of its own: of bars that cross, Blender would cut only the first"""
+    groups = islands(tool)
+    if len(groups) < 2:
+        return [tool]
+    out = []
+    for faces in groups:
+        number = {n: k for k, n in enumerate(sorted({n for f in faces for n in f.vertices}))}
+        mesh = bpy.data.meshes.new("tool")
+        mesh.from_pydata([tool.data.vertices[n].co for n in number], [], [[number[n] for n in f.vertices] for f in faces])
+        mesh.materials.append(tool.data.materials[0])
+        one = bpy.data.objects.new("tool", mesh)
+        bpy.context.scene.collection.objects.link(one)
+        out.append(one)
+    return out
 
 
 def applied(o):
@@ -465,6 +521,19 @@ def longest(low, high, but=None):
 
 
 # ---- what a step can do. Each gets the step, and may give back a line that is told -------------------------------------------------
+def laid(o, step):
+    """What was put to a side touches it, also where that is round or bent"""
+    rel, moved = step.get("rel"), step.get("moved") or (0, 0, 0)
+    if rel not in SIDES or step.get("low") or step.get("at") is not None or any(a and b for a, b in zip(moved, SIDES[rel])):
+        return
+    others = [p for p in piece(step.get("to")) if p is not o]
+    (low, high), (a, b) = box_of([o]), box_of(others)
+    small = all(high[i] - low[i] < 0.4 * (b[i] - a[i]) for i in range(3) if not SIDES[rel][i])  # what is large lies on its rim, and not in what is hollow
+    away = rel == "top" and o.name in loose()
+    if any(moved) or small or away:
+        settled(o.data, rel, others, 0.5 if any(moved) or away else 0.15)
+
+
 def add(step):
     names = {o.name.lower() for o in bpy.data.objects}
     if step["name"].lower() in names:
@@ -492,15 +561,11 @@ def add(step):
             o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "X"))
         outwards(o, rel)
     placed(o, step)
-    many, moved = step.get("many", 1), step.get("moved") or (0, 0, 0)
+    many = step.get("many", 1)
     if many > 1:
         repeat({"piece": o.name, "many": many, "settles": (rel, step.get("to")) if rel in SIDES and not step.get("low") else None, **(step.get("row") or {})})
-    elif rel in SIDES and not step.get("low") and not any(a and b for a, b in zip(moved, SIDES[rel])):
-        others = [p for p in piece(step.get("to")) if p is not o]
-        (low, high), (a, b) = box_of([o]), box_of(others)
-        small = all(high[i] - low[i] < 0.4 * (b[i] - a[i]) for i in range(3) if not SIDES[rel][i])  # what is large lies on its rim, and not in what is hollow
-        if any(moved) or small:
-            settled(o.data, rel, others, 0.5 if any(moved) else 0.15)
+    else:
+        laid(o, step)
 
 
 def cut(step):
@@ -517,7 +582,7 @@ def cut(step):
     w, d = step["size"][:2]
     shape = step["shape"]
     standing = shape in STANDS
-    tool = made("tool", shape, (w, deep + 0.02, d) if standing else (w, d, deep + 0.02), step.get("look") or o.data.materials[0].name, step.get("options") or {})
+    tool = made("tool", shape, (w, deep + 0.02, d) if standing else (w, d, deep + 0.02), step.get("look") or o.data.materials[0].name, {"even": True, "thick": 0.12 * min(w, d) + 0.01, **(step.get("options") or {})} if shape in ("lattice", "grid", "bars") else step.get("options") or {})
     if standing and rel in ("front", "back", "left", "right"):
         if rel in ("left", "right"):
             tool.data.transform(Matrix.Rotation(math.pi / 2, 4, "Z"))
@@ -531,8 +596,10 @@ def cut(step):
         tool.data.transform(Matrix.Translation((0, 0, low.z - a.z - 0.01)))
     if step.get("many", 1) > 1:
         repeat({"piece": "tool", "many": step["many"], **(step.get("row") or {})})
-    good = cut_by(o, tool)
-    bpy.data.objects.remove(tool)
+    good = any([cut_by(o, one) for one in apart(tool)])
+    for one in list(bpy.data.objects):
+        if one.name.startswith("tool"):
+            bpy.data.objects.remove(one)
     if not good:
         raise Wrong(f"it doesn't reach {o.name}, so nothing was cut")
 
@@ -597,17 +664,23 @@ def bend(step):
     way = Vector(SIDES[step.get("side", "back")])
     d = next(i for i in range(3) if way[i])
     a = longest(low, high, d)
-    long, angle = high[a] - low[a], math.radians(min(350, max(1, step.get("degrees", 40))))
+    start = low[a] + (0.65 * (high[a] - low[a]) if step.get("upper") and a == 2 else 0.0)  # below it nothing changes
+    long, angle = high[a] - start, math.radians(min(350, max(1, step.get("degrees", 40))))
     radius, middle, both = long / angle, (low[d] + high[d]) / 2, a != 2  # what lies is bent like a bow around its middle, what stands from its foot
     for o in names:
         def change(bm):
-            finer(bm, a, low, high, max(4, min(24, round(math.degrees(angle) / 9))))
+            many = max(4, min(24, round(math.degrees(angle) / 9)))
+            finer(bm, a, Vector([start if i == a else low[i] for i in range(3)]), high, many)
+            if start > low[a]:
+                finer(bm, a, low, Vector([2 * start - low[a] if i == a else high[i] for i in range(3)]), 2)
             for v in bm.verts:
-                s = v.co[a] - (low[a] + high[a]) / 2 if both else v.co[a] - low[a]
+                s = v.co[a] - (low[a] + high[a]) / 2 if both else v.co[a] - start
+                if s < 0 and not both:
+                    continue
                 off = (v.co[d] - middle) * way[d]
                 t = s / radius
                 along, out = (radius - off) * math.sin(t), radius - (radius - off) * math.cos(t)
-                v.co[a] = along + ((low[a] + high[a]) / 2 if both else low[a])
+                v.co[a] = along + ((low[a] + high[a]) / 2 if both else start)
                 v.co[d] = middle + way[d] * out
         edited(o, change)
 
@@ -626,13 +699,24 @@ def by_height(step, change_, many=12):
 
 
 def twist(step):
-    angle = math.radians(step.get("degrees", 90))
+    angle, said = math.radians(step.get("degrees") or 180), ""
+    for o in piece(step.get("piece")):
+        low, high = box_of([o])
+        middle, size = (low + high) / 2, high - low
+        around = {round(math.degrees(math.atan2((v.co.y - middle.y) / max(size.y, 1e-6), (v.co.x - middle.x) / max(size.x, 1e-6))) / 9) for v in o.data.vertices if ((v.co.x - middle.x) / max(size.x, 1e-6)) ** 2 + ((v.co.y - middle.y) / max(size.y, 1e-6)) ** 2 > 0.2}
+        if len(around) >= 12:  # on what is smooth and round nobody would see a twist
+            for v in o.data.vertices:
+                t = 4 * math.atan2(v.co.y - middle.y, v.co.x - middle.x)
+                for i in (0, 1):
+                    v.co[i] = middle[i] + (v.co[i] - middle[i]) * (0.86 + 0.14 * math.cos(t))
+            said = f"{o.name} is round, so it got four ribs: without them nobody sees a twist."
 
     def change(v, s, sides, middle):
         i, j = sides
         x, y, c, t = v.co[i] - middle[i], v.co[j] - middle[j], math.cos(angle * s), math.sin(angle * s)
         v.co[i], v.co[j] = middle[i] + c * x - t * y, middle[j] + t * x + c * y
     by_height(step, change, max(6, min(32, round(math.degrees(abs(angle)) / 12))))
+    return said
 
 
 def taper(step):
@@ -756,6 +840,7 @@ def move(step):
     if step.get("rel") or step.get("at") is not None:
         o = one_piece(step.get("piece"))
         placed(o, step)
+        laid(o, step)
         return
     for o in names:
         o.data.transform(Matrix.Translation(Vector(step.get("moved") or (0, 0, 0))))
@@ -942,9 +1027,10 @@ def lifted():
 
 def work(steps):
     """Does all steps -> {"pieces": [...], "loose": [...]} or {"wrong": what, "step": its number}"""
+    told_ = []
     for n, step in enumerate(steps):
         try:
-            VERBS[step["do"]](step)
+            told_ += filter(None, [VERBS[step["do"]](step)])
             if step["do"] == "add" and "under" in (step.get("rel"), step.get("where")):
                 lifted()
         except Wrong as err:
@@ -957,4 +1043,4 @@ def work(steps):
     for o in some:
         cleaned(o)
         shaded(o)
-    return {"pieces": [told(o) for o in some], "loose": loose()}
+    return {"pieces": [told(o) for o in some], "loose": loose(), "told": told_}
