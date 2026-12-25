@@ -399,6 +399,16 @@ class Scenes(Tried):
         self.assertEqual((fixed, lights["day"]["sun"], lights["day"]["shade"]), (True, "#00ff00", 0))
         self.assertEqual(scenes.lights_of(None, inside)[0]["day"]["shade"], 0)
 
+    def test_a_player_sees_no_farther_than_the_area_lets_them(self):
+        """All is fog where the clip distance ends, and nothing is drawn behind it. Whoever looks at a whole area from far away sees no fog: the page takes care of that"""
+        are = {"FogClipDist": 60.0, "SunFogAmount": 10, "SunFogColor": 0x102030, "MoonFogAmount": 100, "MoonFogColor": 0, "DayNightCycle": 1}
+        lights, _ = scenes.lights_of(are, types.SimpleNamespace(interior=False))
+        self.assertEqual(lights["day"]["fog"], {"color": "#302010", "from": 45, "to": 60, "sky": False})
+        self.assertEqual((lights["night"]["fog"]["color"], lights["night"]["fog"]["from"]), ("#000000", 0))  # so thick that it begins at the eye
+        self.assertEqual(scenes.haze(are | {"SkyBox": 1}, "Sun"), {"color": "#302010", "from": 135, "to": 150, "sky": True})
+        self.assertEqual(scenes.haze({}, "Moon")["to"], 45)  # what an area has that says nothing
+        self.assertNotIn("fog", scenes.lights_of(None, types.SimpleNamespace(interior=True))[0]["day"])
+
     def test_an_area_has_its_tiles_lamps_and_things(self):
         self.game |= {"a.mdl": model("a", box("ground", (-5, -5, -1), (5, 5, 0)), dummy("aml1", None, (3, 1, 2), "light", radius=14, color=[0, 0, 0]), dummy("asl1", None, (0, 4, 1))),
                       "b.mdl": model("b", box("ground", (-5, -5, -1), (5, 5, 0))), "fx_flame01.mdl": model("fx_flame01", dummy("fire", None, (0, 0, 0), "emitter", texture="wall")), "barrel.mdl": model("barrel", box("all", (-1, -1, 0), (1, 1, 2)))}
@@ -417,6 +427,17 @@ class Scenes(Tried):
         self.assertEqual((keg["at"], keg["turn"], keg["scale"], keg["name"], keg.keys() & {"lamp", "tilt", "off"}), ([12, 3, 5], 90, [1.5] * 3, "KEG", set()))
         self.assertEqual(scene["notes"], ["GHOST: placeables.2da has no look 8"])
         self.assertEqual(scene["facts"], [["Size", "2 × 2 tiles"], ["Tileset", "Test"]])
+        self.assertNotIn("eye", scene)
+        on = self.stage(files)
+        on.creature = lambda fields, moves=(): scenes.Piece({"model": "models/somebody.glb"}, (0, 0, 0), (1, 1, 2), [], [])
+        seen = self.scene(on.area("yard", "Yard", are, {}, tileset, (4, 5, 0, 90), 24))
+        self.assertEqual((seen["eye"], seen["shot"]), ([4, 5, 0, 90, 24, 13], [960, 600]))  # from behind somebody who stands there
+        self.assertEqual([(thing["at"], thing["turn"]) for thing in seen["things"] if thing["model"] == "models/somebody.glb"], [([4, 5, 0], 90)])
+        for stands, many in ((None, 2), ((4, 5, 0, 90), 3)):  # rock with nothing in it is left out when one looks from above, but hides what is behind it from a player
+            on = self.stage(files)
+            on.creature = lambda fields, moves=(): scenes.Piece({"model": "models/somebody.glb"}, (0, 0, 0), (1, 1, 2), [], [])
+            on.model = lambda name, still=False, made=on.model: (lambda file, about: (file, about | {"void": name.lower() == "b"}))(*made(name, still))
+            self.assertEqual(sum(len(tile["spots"]) for tile in self.scene(on.area("yard", "Yard", are, {}, tileset, stands))["tiles"]), many)
 
     def test_a_thing_can_be_larger_tilted_and_moved(self):
         entry = gff.Struct(9, VisTransformList=scenes.sized())

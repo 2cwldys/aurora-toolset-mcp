@@ -1,6 +1,7 @@
 """Where a creature can stand, read from the walk maps of the tiles. The toolset doesn't save an area with a creature anywhere else. Placeables have walk maps
 as well, so there is also an answer to where nothing stands yet."""
 import functools
+import itertools
 import math
 import re
 
@@ -11,6 +12,7 @@ from terrain import TILE, found_file
 
 ROOM = 0.6  # meters a creature needs around it
 GAP = 0.4  # and what is left free between two of them at least
+CAMERA = 9  # meters behind a player over which the camera looks at them
 
 
 @functools.cache
@@ -204,3 +206,28 @@ class Walk:
                 if self.stands(*spot):
                     return spot
         return None
+
+    def open_for(self, x, y, way, most):
+        """So many meters of open ground lie before somebody who looks that way, in degrees counterclockwise from north"""
+        turn = math.radians(way)
+        return next((far for far in range(1, most) if self.up(x - far * math.sin(turn), y + far * math.cos(turn), free=True) is None), most)
+
+    def look_out(self, x, y, way=None):
+        """Of somebody who stands at a spot, or as near to it as one can: (x, y, height, the way they look to in degrees counterclockwise from north). way: None takes
+        the one with most ground before them, and first of all with room behind them, or the camera has a rock before it"""
+        if not (found := self.nearest(x, y)):
+            raise ValueError(f"Nobody can stand near {x:g}, {y:g}")
+        x, y = found
+        if way is None:
+            way = max(range(0, 360, 45), key=lambda way: self.open_for(x, y, way, 30) + 6 * self.open_for(x, y, way + 180, CAMERA))
+        return round(x, 2), round(y, 2), round(self.up(x, y) or 0, 2), way % 360
+
+    def look_at(self, x, y, facing=None, room=0.0):
+        """The same for somebody who looks at what is there, from a few meters away. facing: of a doorway, to stand straight before it. room: as far as the thing itself reaches"""
+        spots = []
+        for far, way in itertools.product(range(4, 12), range(0, 360, 15)):
+            a, b = (x + (room + far) * math.sin(math.radians(way)), y - (room + far) * math.cos(math.radians(way)))
+            if self.up(a, b, free=True) is not None:
+                aslant = abs((way - facing + 90) % 180 - 90) / 4 if facing is not None else 0
+                spots.append((6 * self.open_for(a, b, way + 180, CAMERA) + 4 * self.open_for(a, b, way, far) - 3 * abs(far - 7) - aslant, -way, a, b))
+        return self.look_out(*max(spots)[2:], -max(spots)[1]) if spots else self.look_out(x, y)

@@ -183,14 +183,31 @@ export class World {
       flat.scale.setScalar(reach * 2.2);
       flat.position.set(0, -0.002 - this.wide * 0.0005, 0);
     }
-    Object.assign(this.controls, { minDistance: this.wide * 0.25, maxDistance: this.wide * 14 });
-    this.camera.near = Math.max(0.01, this.wide / 60);
+    const eye = Boolean(this.about.eye);
+    Object.assign(this.controls, { minDistance: eye ? 1 : this.wide * 0.25, maxDistance: this.wide * 14 });
+    this.camera.fov = eye ? 55 : 32; // the game's own is that wide
+    this.camera.near = eye ? 0.2 : Math.max(0.01, this.wide / 60);
     this.camera.far = this.wide * 60 + 200;
     this.camera.updateProjectionMatrix();
   }
 
+  /** Like the camera of a player who stands there: their spot, where they look to in degrees counterclockwise from north, how far down, and from how far behind */
+  behind([x, y, z, way, down, away]) {
+    const [turn, tilt] = [way, down].map(THREE.MathUtils.degToRad);
+    this.controls.target.copy(spot(x, y, z + 1.4));
+    this.camera.position.copy(this.controls.target).addScaledVector(spot(Math.sin(turn) * Math.cos(tilt), -Math.cos(turn) * Math.cos(tilt), Math.sin(tilt)), away);
+    this.camera.updateProjectionMatrix();
+    this.camera.lookAt(this.controls.target);
+    this.controls.update();
+  }
+
   /** Where the eye is: degrees around it, counted from the south, and down; near: 1 fills the window */
-  view([side = -28, down = 14, near = 1] = this.about?.view ?? []) {
+  view(from) {
+    if (!from && this.about?.eye) {
+      this.behind(this.about.eye);
+      return;
+    }
+    const [side = -28, down = 14, near = 1] = from ?? this.about?.view ?? [];
     const [turn, tilt] = [side, down].map(THREE.MathUtils.degToRad);
     const to = new THREE.Vector3(Math.sin(turn) * Math.cos(tilt), Math.sin(tilt), Math.cos(turn) * Math.cos(tilt));
     const right = new THREE.Vector3(Math.cos(turn), 0, -Math.sin(turn));
@@ -217,8 +234,13 @@ export class World {
     this.around.color.set(now.around);
     this.sun.color.set(now.sun);
     this.sun.visible = now.sun !== '#000000';
-    this.sky(now.sky);
-    this.scene.fog = now.fog ? new THREE.Fog(new THREE.Color(now.fog.color), now.fog.from, now.fog.to) : null;
+    const fog = this.about?.eye ? now.fog : null; // whoever looks at a whole area from far away sees no fog
+    this.sky(fog && !fog.sky ? [fog.color, fog.color] : now.sky);
+    this.scene.fog = fog ? new THREE.Fog(new THREE.Color(fog.color), fog.from, fog.to) : null;
+    if (fog) {
+      this.camera.far = fog.to;
+      this.camera.updateProjectionMatrix();
+    }
     this.grid.material.uniforms.tint.value.set(now.grid ?? base.grid);
     this.torch.intensity = base.torch ? strong * 1.15 : 0;
     const middle = this.middle ?? new THREE.Vector3();

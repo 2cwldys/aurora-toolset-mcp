@@ -149,9 +149,14 @@ class Stage:
             path.write_bytes(data)
         return f"models/{path.name}", stage.sized(model)
 
+    def somebody(self):
+        """A person in plain clothes, as the one who plays"""
+        plain = self.item(CLOTHES)
+        return self.creature({"Appearance_Type": 6, "Equip_ItemList": [Worn(doll.CHEST, plain)] if plain else []}, moves=["pause1"])
+
     def person(self):
         """Somebody to compare a size with"""
-        return self.creature({"Appearance_Type": 6}, moves=["pause1"]).thing["model"]
+        return self.somebody().thing["model"]
 
     # ---- one of each kind ----------------------------------------------------------------------------------
     def creature(self, fields, name="", moves=None, start=""):
@@ -309,9 +314,9 @@ class Stage:
         return code
 
     # ---- areas and tilesets ------------------------------------------------------------------------------------------
-    def ground(self, tiles, tileset, lights=None):
+    def ground(self, tiles, tileset, lights=None, solid=False):
         """[(x, y, tile, quarter turns, meters up)] -> (the tiles for the page, lamps, flames, its box in meters). lights: {(x, y): (main 1, main 2, source 1, source 2)}, rows of
-        lightcolor.2da; None: as in a new area"""
+        lightcolor.2da; None: as in a new area. solid: also the tiles of nothing but black rock, which only hide what is behind them"""
         rows, lamps, flames, seen, top = {}, [], [], [], 4
         usual = (MAIN, SECOND, SOURCE, SOURCE) if tileset.interior else (0, 0, 0, 0)
         for x, y, tile, turns, up in tiles:
@@ -321,7 +326,7 @@ class Stage:
                 file, about = self.model(name, still=True)
             except (ValueError, KeyError, IndexError):  # a tile whose model is missing or broken leaves a hole, as in the game
                 continue
-            if about["void"]:
+            if about["void"] and not solid:
                 continue
             middle, top = ((x + 0.5) * TILE, (y + 0.5) * TILE), max(top, up + min(12, about["size"][1][2]))
             seen.append((x, y))
@@ -341,13 +346,13 @@ class Stage:
         box = [[min(xs) * TILE, min(ys) * TILE, 0], [(max(xs) + 1) * TILE, (max(ys) + 1) * TILE, round(top, 1)]]
         return [{"model": file, "spots": spots} for file, spots in rows.items()], lamps, flames, box
 
-    def area(self, name, title, are, git, tileset, **words):
-        """A whole area. are and git: the fields of its files"""
+    def area(self, name, title, are, git, tileset, stands=None, down=38, **words):
+        """A whole area. are and git: the fields of its files. stands: (x, y, height, direction) of a player: then it is seen from behind them, so many degrees from above"""
         wide, high = int(are["Width"]), int(are["Height"])
         spots = [((i % wide, i // wide), tile) for i, tile in enumerate(are["Tile_List"])]
         lights = {spot: tuple(int(tile.get(f"Tile_{word}", 0)) for word in ("MainLight1", "MainLight2", "SrcLight1", "SrcLight2")) for spot, tile in spots}
         tiles = [(*spot, int(tile["Tile_ID"]), int(tile["Tile_Orientation"]) % 4, int(tile.get("Tile_Height", 0)) * tileset.step) for spot, tile in spots]
-        ground, lamps, flames, box = self.ground(tiles, tileset, lights)
+        ground, lamps, flames, box = self.ground(tiles, tileset, lights, solid=bool(stands))
         things, notes = [*flames], []
         for kind, entry in placed(git):
             try:
@@ -357,6 +362,10 @@ class Stage:
         for thing in things:
             if lamp := thing.pop("lamp", None):
                 lamps.append([thing["at"][0] + lamp[0], thing["at"][1] + lamp[1], thing["at"][2] + lamp[2], *lamp[3:]])
+        if stands:
+            *at, way = stands
+            things.append(self.somebody().thing | {"at": at, "turn": way, "name": ""})
+            words |= {"eye": [*at, way, down, 13], "shot": [960, 600]}
         light, fixed = lights_of(are, tileset)
         return self.written(name, {"title": title, "tiles": ground, "lamps": lamps, "things": things, "ground": "none", "size": box, "view": [28, 40],
                                    "light": light, "fixed": fixed, "notes": notes[:6], "facts": [["Size", f"{wide} × {high} tiles"], ["Tileset", tileset.title]]} | words)
@@ -416,8 +425,16 @@ def lights_of(are, tileset):
     for name, light in lights.items():
         sky = "Moon" if name == "night" or fixed and are and int(are.get("IsNight", 0)) else "Sun"
         shadows = int(are.get(f"{sky}Shadows", 0)) * int(are.get("ShadowOpacity", 50)) if are else 0 if tileset.interior else 50
-        lights[name] = light | {"from": SUN, "shade": round(shadows / 100, 2)}
+        lights[name] = light | {"from": SUN, "shade": round(shadows / 100, 2)} | ({"fog": haze(are, sky)} if are else {})
     return lights, fixed
+
+
+def haze(are, sky):
+    """What a player sees of the distance, in meters from the eye: "to" the clip distance, where all is fog and nothing is drawn any more. Fog begins a few
+    meters before it, and earlier by its amount. With a sky one sees 90 m farther"""
+    sky_box = int(are.get("SkyBox", 0)) > 0
+    to = float(are.get("FogClipDist", 45)) + 90 * sky_box
+    return {"color": ints_of(are.get(f"{sky}FogColor", 0)), "from": max(0, to - 5 - int(are.get(f"{sky}FogAmount", 0))), "to": to, "sky": sky_box}
 
 
 def colors_of(are, tileset):
