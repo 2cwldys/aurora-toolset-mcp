@@ -260,6 +260,25 @@ class Models(Tried):
         self.assertEqual(paths["arm translation"], [(1, 0, 0), (2, 0, 0)])
         self.assertAlmostEqual(paths["arm rotation"][1][2], math.sin(math.pi / 4), 4)
 
+    def test_the_pictures_of_flames_and_mirrors_stay_with_their_model(self):
+        for part in ({"flame": {"birthrate": 20, "file": "p1.jpg"}}, {"kind": "shiny", "mirror": "p1.jpg", "around": "p2.jpg"}, {"kind": "clear", "around": ""}):
+            words, path = json.dumps({"nodes": [{"name": "glow", "extras": part}], "images": [{"uri": "../pictures/p3.jpg"}]}).encode(), self.dir / "one.glb"
+            path.write_bytes(raw_bytes.pack("<4sIII4s", b"glTF", 2, 20 + len(words), len(words), b"JSON") + words)
+            self.assertEqual(stage.named_in(path), {"p3.jpg"} | {value for value in (part.get("flame") or part).values() if str(value).startswith("p")})
+        self.game["fire.mdl"] = model("fire", dummy("glow", None, (0, 0, 0), "emitter", texture="wall"))
+        file, _ = self.stage().model("fire")
+        (picture,) = stage.named_in(self.folder / file)
+        (self.folder / "scenes").mkdir(exist_ok=True)
+        (self.folder / "scenes" / "new-1.json").write_text(json.dumps({"things": [{"model": file}]}))
+        long_ago = time.time() - 7200
+        for path in self.folder.rglob("*.*"):
+            os.utime(path, (long_ago, long_ago))
+        browser.tidy(self.folder)
+        self.assertTrue((self.folder / "pictures" / picture).exists())
+        (self.folder / "pictures" / picture).unlink()  # an older version took it
+        self.stage().model("fire")
+        self.assertTrue((self.folder / "pictures" / picture).exists())
+
     def test_a_model_that_lost_a_picture_is_made_anew(self):
         self.game |= {"thing.mdl": model("thing", box("body", (-1, -1, 0), (1, 1, 2)))}
         file, told_ = self.stage().model("thing")
