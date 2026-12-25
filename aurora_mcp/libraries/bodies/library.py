@@ -12,7 +12,11 @@ here = Library(__file__, "1.0", "tails, wings, horns and crowns for people, in t
                tries=[("a small cave with a red skinned sorceress who has a dragon's tail and wings", {
                        "the sorceress": lambda old, new: bool(new.who(".*sorceress")),
                        "a tail": lambda old, new: any(int(one["fields"].get("Tail_New", 0)) for one in new.who(".*sorceress")),
-                       "wings": lambda old, new: any(int(one["fields"].get("Wings_New", 0)) for one in new.who(".*sorceress"))})])
+                       "wings": lambda old, new: any(int(one["fields"].get("Wings_New", 0)) for one in new.who(".*sorceress"))}),
+                      ("a swamp with a camp, a new race of lizardfolk with green scales, a long tail, a snout and clawed feet, and a lizardfolk guard in chainmail with a sword and a shield", {
+                       "the guard": lambda old, new: bool(new.who(".*(?:guard|lizard)")),
+                       "the body of a lizard": lambda old, new: any(int(one["fields"].get("Phenotype", 0)) >= races.FIRST for one in new.who(".*(?:guard|lizard)")),
+                       "chainmail": lambda old, new: any("chain" in worn for one in new.who(".*(?:guard|lizard)") for worn in one["worn"].values())})])
 NO = r"\b(?:no|not|without(?: an?| any| the)?|remove (?:the|his|her|its)|the game'?s|original|standard)\s+(?:[\w-]+\s+){0,2}?(?:tails?|wings?|horns?)\b"
 BARE = r"\b(?:no|not|without(?: an?| any| the| his| her)?|remove (?:the|his|her|its)|takes? off (?:the|his|her|its))\s+(?:[\w-]+\s+){0,2}?(?:crown|circlet|tiara|diadem|coronet)s?\b"
 
