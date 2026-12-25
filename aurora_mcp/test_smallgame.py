@@ -1,9 +1,11 @@
 """A small made-up game, as files: a keep over a cave that can be built, furniture for it, and people with what they wear and hold. So whole wishes are played on any computer, also on GitHub, where no game is:
 for results that are kept (kept.py, "world: test_smallgame.world"), and for how long they take (workflow_harness/speed.py). Everything in it is a box or a number that somebody made up."""
+import array
 import colorsys
 import functools
 import io
 import itertools
+import math
 import random
 import sys
 import unittest
@@ -23,6 +25,7 @@ import modeltext
 import paintbox
 import paper
 import walk
+import wavebox
 import whole
 from module_check import load_gff
 from terrain import Tileset
@@ -212,6 +215,28 @@ def arms():
     return files | {f"{name}.tga": picture(color, 32, 9) for name, color in {"fxpa_flame00": (220, 130, 40), "fxpa_flare": (240, 240, 240), "fxpa_lightning2": (150, 170, 250)}.items()}
 
 
+# ---- its sounds ---------------------------------------------------------------------------------
+HEARD = {"al_cv_firecamp1": (90, 1.6), "al_wt_draft1": (60, 1.6), "as_an_crow1": (900, 0.3), "as_an_crow2": (800, 0.4), "as_an_owl1": (400, 0.5), "as_cv_bell1": (520, 0.9), "as_dr_woodlgop1": (150, 0.4),
+         "as_hr_x2ghost1": (260, 0.8), "as_hr_x2ghost2": (240, 0.9)}  # a tone, seconds
+PLAYED = {"animalcriesday": ("Animal Cries, Day", "as_an_crow1", "as_an_owl1"), "crowcaws": ("Crow Caws", "as_an_crow1", "as_an_crow2"), "campfire": ("Campfire", "al_cv_firecamp1"),
+          "whispers": ("Whispers", "as_hr_x2ghost1", "as_hr_x2ghost2")}
+
+
+def sounds():
+    """{name: bytes}: short tones under names as the game has them. Those that begin with al_ go on evenly, the others die away"""
+    rate, files = 8000, {}
+    for name, (hz, long) in HEARD.items():
+        many = round(long * rate)
+        files[f"{name}.wav"] = wavebox.written(wavebox.Sound(rate, array.array("h", (round(9000 * math.sin(2 * math.pi * hz * n / rate) * (1 if name.startswith("al_") else 1 - n / many)) for n in range(many)))))
+    for code, (_, *plays) in PLAYED.items():
+        files |= paper.prints("sound", {code: code}, Active=gff.Byte(1), Continuous=gff.Byte(1), Elevation=gff.Float(1.5), Hours=gff.Dword(0), Interval=gff.Dword(9000), IntervalVrtn=gff.Dword(3000), Looping=gff.Byte(0),
+                              MaxDistance=gff.Float(15), MinDistance=gff.Float(1.5), PitchVariation=gff.Float(0), Positional=gff.Byte(1), Priority=gff.Byte(20), Random=gff.Byte(1), RandomPosition=gff.Byte(0),
+                              RandomRangeX=gff.Float(0), RandomRangeY=gff.Float(0), Sounds=gff.List([gff.Struct(0, Sound=gff.ResRef(one)) for one in plays]), Times=gff.Byte(3), Volume=gff.Byte(127), VolumeVrtn=gff.Byte(0),
+                              PaletteID=gff.Byte(13), Comment=gff.CExoString(""))
+    listed = {name: data for name, data in paper.prints("sound", {code: title for code, (title, *_) in PLAYED.items()}).items() if name.endswith(".itp")}
+    return files | listed | {"visualeffects.2da": table("Label SoundImpact SoundDuration SoundCessastion", "VFX_NONE **** **** ****", "VFX_DUR_BELL as_cv_bell1 **** ****")}
+
+
 # ---- its people ---------------------------------------------------------------------------------
 CLASSES = {"Fighter": (10, "a1", "0x00", "0x1", 1), "Rogue": (6, "a2", "0x00", "0x0", 1), "Wizard": (4, "a2", "0x00", "0x0", 1), "Commoner": (4, "a2", "0x00", "0x0", 0), "Cleric": (8, "a2", "0x00", "0x0", 1), "Ranger": (10, "a1", "0x00", "0x0", 1)}
 KINDS = ("battleaxe WAxBt 2 0x1C030 **** 3", "longsword WSwLs 2 0x1C030 **** 3", "armor **** 3 0x00002 **** ****", "largeshield AShLw 0 0x00020 7 ****", "helmet helm 1 0x00001 **** ****", "dagger WSwDg 2 0x1C030 **** 1",
@@ -281,7 +306,7 @@ def people():
 @functools.cache
 def world():
     """All of it, for paper.opened"""
-    return paper.World(tileset() | pieces() | pictures() | tables() | paper.prints("door", {"nw_door_normal": "Door"}) | arms() | people(), VOICES)
+    return paper.World(tileset() | pieces() | pictures() | tables() | paper.prints("door", {"nw_door_normal": "Door"}) | arms() | sounds() | people(), VOICES)
 
 
 class Small(unittest.TestCase):
