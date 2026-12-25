@@ -556,6 +556,18 @@ class Tests(unittest.TestCase):
         self.assertIn("a spell (make_spell, a sentence for each)", self.ollama.asked[2]["messages"][-1]["content"])
         self.assertEqual([name for name, _ in self.tools.did], ["look", "make_spell"])
 
+    def test_the_same_answer_names_the_call_that_helps(self):
+        front = "ValueError: The window 'Creature Properties' is in front and has to be finished first: press_button(\"Cancel\") closes it."
+        it = self.make([[use("edit_blueprint", name="king", wears="cloak")], [use("edit_blueprint", name="king", wears="red cloak")], [words("I can't.")], [words("Really.")]], more=("edit_blueprint", "press_button"))
+
+        async def fails(name, args):
+            return front, [], False
+        it.call = fails
+        asyncio.run(it.work("give the king a red cloak"))
+        told = [m["content"] for m in it.messages if m["role"] == "tool"]
+        self.assertNotIn("Call this now", told[0])
+        self.assertIn('Call this now: press_button("Cancel")', told[1])
+
     def test_the_talk_gets_the_room_that_the_tools_leave(self):
         it = self.make([], more=("make_monster",))
         before = it.room()

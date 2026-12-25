@@ -1849,6 +1849,31 @@ class Tests(unittest.TestCase):
             self.assertEqual(work.find_object("a", "Barrel at 2.1, 0")[1], 1)
             self.assertEqual(work.find_object("a", "T - hree")[0][-1], "Keg")  # a window of the toolset makes "Three" of such a tag
 
+    def test_a_job_that_failed_leaves_no_window_behind(self):
+        """Behind the open Creature Properties nothing else could be done, and a small model tried for fifteen minutes"""
+        server, there, pressed = aurora_mcp, [{"hwnd": 1, "class": "TfrmFrame"}, {"hwnd": 2, "class": "TdlgOptions"}], []
+        busy = [False]
+
+        def form():
+            if busy[0]:
+                raise RuntimeError("No toolset window takes input. It is busy")
+            return there[-1]
+        drv = types.SimpleNamespace(desktop=types.SimpleNamespace(windows=lambda: list(there), form=form), question=lambda: None, act=lambda name, data: pressed.append((data["text"], there.pop()["hwnd"])))
+        with mock.patch.object(server, "session", drv), mock.patch.dict(server.left_open, clear=True):
+            before = server.dialogs_open()
+            there.append({"hwnd": 3, "class": "TdlgCreatureEdit"})
+            busy[0] = True
+            server.tidied(before, "edit_blueprint")
+            self.assertEqual((pressed, [*server.left_open]), ([], [3]))
+            busy[0] = False
+            server.tidied(server.dialogs_open(), "place")  # the next one begins
+            self.assertEqual(pressed, [("Cancel", 3)])  # and the window of the user stays
+            there.append({"hwnd": 4, "class": "TdlgCreatureEdit"})
+            server.tidied(server.dialogs_open(), "place")
+            server.left_open[4] = 1e12
+            server.tidied({}, "press_button")  # somebody works in it
+            self.assertEqual((pressed, server.left_open), ([("Cancel", 3)], {}))
+
     def test_placed_objects_are_turned_and_sized(self):
         work, did, boxes = jobs.Jobs(self.drv, None, None), [], {}
         work.do, work.opened, work.waiting = lambda name, **data: did.append((name, *data.values())) or name == "field" and boxes.update({data["id"]: data["value"]}), lambda: None, lambda: None
