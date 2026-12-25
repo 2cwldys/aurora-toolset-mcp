@@ -3364,18 +3364,21 @@ endnode
     def test_a_priest_may_have_the_spells_he_was_given(self):
         """The toolset asks about them at each OK, also if no level was added now: a whole wedding stood still at that question"""
         too_high = ("Warning", "This creature has spells assigned to it that are too high for its current Cleric level. Do you wish to proceed?", ["Yes", "No"])
-        for window, asks, ends in (("TdlgCreatureEdit", [too_high, too_high], ["OK", "Yes", "Yes"]), ("TdlgCreatureEdit", [("", "Delete all?", ["Yes", "No"])], None), ("TdlgPlaceableEdit", [too_high], None)):
+        too_low = ("Warning", "This creature's Paladin class has been assigned spells that it cannot use because its Wisdom is too low.\nDo you wish to proceed?", ["Yes", "No"])
+        for asks, ends in (([too_high, too_low], ["OK", "Yes", "Yes"]), ([too_high, ("", "Delete all?", ["Yes", "No"])], None), ([(*too_high[:2], ["OK"])], None)):
             work, did, waits = jobs.Jobs(self.drv, None, None), [], []
 
             def do(name, **data):
                 did.append(data["text"])
                 waits[:] = asks if data["text"] == "OK" else waits[1:]
-            work.do = do
-            work.desk = types.SimpleNamespace(form=lambda: {"class": window}, until=lambda *a: True, tabs=lambda: [], fields=lambda *a: [])
-            with mock.patch.object(self.drv, "question", lambda: waits[0] if waits else None):
+            work.do, self.drv.news = do, []
+            work.desk = types.SimpleNamespace(form=lambda: {"class": "TdlgCreatureEdit"}, until=lambda *a: True, tabs=lambda: [], fields=lambda *a: [])
+            with mock.patch.multiple(self.desk, create=True, question=lambda: waits[0] if waits else None, answer=lambda button: do("button", text=button)):
                 if ends:
                     work.fill({})
                     self.assertEqual(did, ends)
+                    self.assertIn("The program answered Yes: many standard creatures", self.drv.news[0])
+                    self.assertIn("raise it with set_properties", self.drv.news[1])
                 else:
                     with self.assertRaisesRegex(RuntimeError, "Not finished"):
                         work.fill({})
@@ -3960,10 +3963,43 @@ endnode
         self.assertIn("> 3: int b = 2;", told)
         self.assertIn("included file", compiler.explain(details[0], "mine", "x"))
 
+    def test_each_question_of_the_toolset_is_known(self):
+        numbers = [n for ask in popups.ASKS for n in ask.numbers]
+        self.assertEqual(len(numbers), len(set(numbers)))
+        for ask in popups.ASKS:
+            self.assertRegex(ask.button, "^(Yes|No|OK|Cancel|)$")
+            if ask.alone:
+                self.assertEqual((ask.button, bool(ask.numbers)), ("Yes", True))
+                self.assertNotRegex(ask.words, "delet|overwr|replac|lose|remove")
+        for words, button, part in (("The Blueprint ResRef conflicts with a reserved namespace (nw_ or plc_ or x[#]). Do you wish to proceed?", "No", "a name of your own"),
+                                    ("This tile painting operation will delete one or more Doors that you have edited. Do you wish to continue?", "No", "paint beside them"),
+                                    ("The file 'a.erf' already exists. Do you wish to append to it? Click YES to append to the file. Click NO to overwrite the file. Click CANCEL to do nothing.", "Cancel", "NO OVERWRITES IT"),
+                                    ("Warning! This will permanently remove the area from the module. Do you wish to Continue?", "", "Ask the user")):
+            said = popups.describe(("Confirm", words, ["Yes", "No", "Cancel"]))
+            self.assertIn(part, said)
+            self.assertEqual(f'Best: press_button("{button}")' in said, bool(button), said)
+        popups.looks.cache_clear(), popups.known.cache_clear()
+        self.addCleanup(lambda: (popups.looks.cache_clear(), popups.known.cache_clear()))
+        game = {67093: "A creature of level %d has %s of delight that are above it!\r\nGo on?", 67402: "Ok?"}
+        with mock.patch.object(palette, "game_text", lambda n: game.get(n, "")):  # the game's own words, by their number
+            self.assertTrue(popups.known("A creature of level 3 has Songs of delight that are above it! Go on?").alone)
+            self.assertIsNone(popups.known("A creature of level 3 has nothing. Ok?"))  # so few words can stand anywhere
+
+    def test_each_number_of_a_question_fits_the_game(self):
+        if not palette.game_text(67093):
+            self.skipTest("needs the game's texts")
+        for ask in popups.ASKS:
+            for n in ask.numbers:
+                words = re.sub("%+d", "3", re.sub("%+s", "Cleric", palette.game_text(n)))
+                self.assertIs(popups.known(words), ask, n)
+                self.assertRegex(popups.flat(words), re.compile(ask.words, re.I), n)
+
     def test_questions_stop_the_work_until_answered(self):
         asked = ("Confirm", "Overwrite the existing file?", ["Yes", "No"])
         self.assertIn("on purpose", popups.describe(asked))
         self.assertIn("ask them", popups.advice("Something new"))
+        self.assertIn('Buttons: press_button("Yes"), press_button("No")', popups.describe(asked))  # the exact call, for small models
+        self.assertNotIn("Best:", popups.describe(asked))  # that depends on what the user wants
         window = self.desk
         window.question = lambda: asked
         work = self.drv

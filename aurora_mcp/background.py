@@ -767,17 +767,21 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         happened while it was loading. -> the faults there were. They stay in self.faults until somebody has taken note of them"""
         found = []
         while (asked := self.question()) and (fault := pitfalls.read(asked[1])):
-            box = next(w["hwnd"] for w in self.windows() if win32gui.IsWindowEnabled(w["hwnd"]))
             found.append(fault)
             self.faults.append(fault)
             if len(found) > 25:
                 raise RuntimeError(f"The toolset says the same again and again: {fault.words} Don't save. close_toolset(keep_changes=false), then open_module")
-            self._press(box, asked[2][0])
-            self.until(lambda: not win32gui.IsWindow(box) or not win32gui.IsWindowVisible(box), 3)
-            self.panic.sleep(0.05)
+            self.answer(asked[2][0])
         if found:
             self.cut_off()
         return found
+
+    def answer(self, button):
+        """Presses this button of the question that is in front, and waits until its window is gone"""
+        box = next(w["hwnd"] for w in self.windows() if win32gui.IsWindowEnabled(w["hwnd"]))
+        self._press(box, button)
+        self.until(lambda: not win32gui.IsWindow(box) or not win32gui.IsWindowVisible(box), 3)
+        self.panic.sleep(0.05)
 
     def cut_off(self):
         """What a fault has cut off never ends: its progress window stays, and all wait for it. It is closed as soon as nothing moves in it any more"""
