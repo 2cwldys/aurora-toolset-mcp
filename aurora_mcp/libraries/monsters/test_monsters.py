@@ -11,12 +11,14 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import test_harness as base  # noqa: E402  (first: it keeps the tests away from the user's own files)
 
+import aurora_mcp  # noqa: E402
 import glb  # noqa: E402
 import hakbox  # noqa: E402
 import modelbox  # noqa: E402
 import monsters  # noqa: E402
 import moves  # noqa: E402
 import palette  # noqa: E402
+import shelf  # noqa: E402
 import skeletons  # noqa: E402
 from test_harness import HOME, glb_of, template  # noqa: E402
 
@@ -118,6 +120,14 @@ class Monsters(base.WithToolset):
             skeletons.blueprints.cache_clear()
             with mock.patch.object(skeletons, "game", lambda: there), mock.patch.object(palette, "found_file", lambda name, haks=(): (shelves(*numbers), "")):
                 self.assertEqual(skeletons.blueprints(), wanted)
+
+    def test_its_blueprint_comes_into_the_module(self):
+        """There it stands among the user's own and can be changed, as after a yes. In the hak are its body, its pictures and its rows"""
+        made = {"my_beast.mdl": b"m", "appearance.2da": b"a", "my_beast.utc": b"c"}
+        with mock.patch.object(monsters, "monster", lambda *_: (dict(made), ["Like a wolf."], "parts", "face", None)), mock.patch.object(aurora_mcp, "into_hak", return_value=["In."]) as into:
+            self.assertEqual(shelf.called("make_monster").do(hak="zz_beasts", code="my_beast", name="My Beast", moves_like="Wolf"), ["In."])
+        self.assertEqual(into.call_args.args, ("zz_beasts", {"my_beast.mdl": b"m", "appearance.2da": b"a"}, ["Like a wolf."], "parts", "face", {"my_beast.utc": b"c"}))
+
 
 if __name__ == "__main__":
     unittest.main()

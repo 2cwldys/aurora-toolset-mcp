@@ -1331,9 +1331,9 @@ class Tools(Tried):
         before = {path: path.stat().st_mtime_ns for path in self.dir.rglob("*") if path.is_file()}
         haks = {path.name for path in (base.HOME / "hak").iterdir()}
         with aurora_mcp.only_tried() as files:
-            answer = aurora_mcp.into_hak("zz_new", {"a.mdl": b"1"}, ["Looks good"])
+            answer = aurora_mcp.into_hak("zz_new", {"a.mdl": b"1"}, ["Looks good"], blueprints={"a.utc": b"4"})
             aurora_mcp.brought_in("zz_new", {"b.mdl": b"2"}, {"b.uti": b"3"})
-        self.assertEqual(sorted(files), ["a.mdl", "b.mdl", "b.uti"])
+        self.assertEqual(sorted(files), ["a.mdl", "a.utc", "b.mdl", "b.uti"])
         self.assertIn("Looks good", answer if isinstance(answer, str) else answer[0])
         self.assertEqual({path.name for path in (base.HOME / "hak").iterdir()}, haks)
         self.assertEqual({path: path.stat().st_mtime_ns for path in self.dir.rglob("*") if path.is_file()}, before)

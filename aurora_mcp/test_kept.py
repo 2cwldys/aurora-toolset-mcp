@@ -25,6 +25,7 @@ import footprint
 import hakbox
 import kept
 import modeltext
+import module_check
 import online
 import palette
 import paper
@@ -91,6 +92,21 @@ class OnPaper(unittest.TestCase):
                               ('write_script(name="hello", code="void main() {}")', "in a window of the toolset .*, and a module on paper has none")):
                 with self.assertRaisesRegex(ToolError, why):
                     ask(module, call)
+
+    def test_a_blueprint_comes_into_the_module_and_only_the_rest_into_the_hak(self):
+        """A monster that was made at once had it in the hak. There the toolset can't open it, and edit_blueprint took it for one of the game"""
+        beast = lambda name: paper.prints("creature", {"my_beast": name})["my_beast.utc"]
+        make = lambda name: aurora_mcp.into_hak("zz_beasts", {"my_beast.mdl": b"a model"}, [f"Made {name}."], blueprints={"my_beast.utc": beast(name)})
+        named = lambda files: next(iter(module_check.load_gff(files["my_beast.utc"])[0]["FirstName"].entries.values()))
+        with paper.opened(world()) as module:
+            self.assertRegex(make("Beast"), r"^Made Beast\.\n.*zz_beasts\.hak is now one of the haks of the module")
+            hak = hakbox.hak_path("zz_beasts")
+            self.assertEqual(([*hakbox.contents(hak)], named(module.files())), (["my_beast.mdl"], "Beast"))
+            with self.assertRaisesRegex(ToolError, "my_beast would be changed in a window of the toolset"):  # so it is among those that can be changed
+                ask(module, 'edit_blueprint(name="Beast", values={"Tag": "BEAST"})')
+            hakbox.write("zz_beasts", {"my_beast.utc": beast("Beast")})  # made before that, so its blueprint lies in the hak. The game would take it when a script brings one in
+            make("Larger Beast")
+            self.assertEqual([named(files) for files in (hakbox.contents(hak), module.files())], ["Larger Beast"] * 2)
 
     def test_paper_hides_what_the_toolset_hides(self):
         """A blueprint whose folder of the palette doesn't exist is shown nowhere there. On paper it stood at the top, so nobody noticed"""

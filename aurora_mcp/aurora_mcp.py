@@ -2227,17 +2227,20 @@ def make_release(version: str = "", about: str = "", leave_out: list[str] | None
     return text + f"\nIt holds {path.name} as saved on {time.strftime('%Y-%m-%d %H:%M', time.localtime(path.stat().st_mtime))}. Tell the user what is missing, and that somebody should try the .zip in a clean game."
 
 
-def into_hak(hak, files, said, parts=None, icon=None):
-    """Writes what a model became, and answers with how it looks"""
-    kinds = {n[-4:]: n[:-4] for n in files if n[-4:] in (".utp", ".uti", ".utc")}
+def into_hak(hak, files, said, parts=None, icon=None, blueprints=None):
+    """Writes what a model became, and answers with how it looks. blueprints: {file: bytes} that go into the open module itself, where they can be opened and changed. The hak comes into it, too"""
+    kinds = {n[-4:]: n[:-4] for n in (*files, *(blueprints or ())) if n[-4:] in (".utp", ".uti", ".utc")}
     for ending, code in kinds.items():  # the pictures of both would have the same names
         if other := [n for n in hakbox.files_of(hakbox.hak_path(hak), missing=()) if n[:-4] == code and n[-4:] in (".utp", ".uti", ".utc") and n[-4:] != ending]:
             raise ToolError(f"{hak} already uses the code {code} for something else ({other[0]}). Choose another one.")
     if dry is not None:
-        dry.update(files)
+        dry.update(files | (blueprints or {}))
         return ["\n".join(said)]
-    path, fresh = hakbox.write(hak, files, backups=DATA / "backups")
-    text = f"{'Made' if fresh else 'Changed'} {path}.\n" + "\n".join(said) + after_hak(path)
+    if blueprints:
+        text = "\n".join([*said, brought_in(hak, files, blueprints)])
+    else:
+        path, fresh = hakbox.write(hak, files, backups=DATA / "backups")
+        text = f"{'Made' if fresh else 'Changed'} {path}.\n" + "\n".join(said) + after_hak(path)
     return [text, picture(modelbox.sheet(parts, icon=icon))] if parts else text
 
 
@@ -2297,6 +2300,8 @@ def brought_in(hak, files, blueprints=None, meanwhile=None):
         files = files | (blueprints or {})
         path, fresh = write()
         return f"{'Made' if fresh else 'Changed'} {path}. No module is open: open_module, then add_haks([{path.stem!r}], on_top=True), and it is in the palette."
+    if blueprints:  # one that this hak has from before is changed there, too: the toolset takes that of the module, but the game that of the hak, when a script brings somebody in
+        files = files | {file: blueprints[file] for file in hakbox.files_of(hakbox.hak_path(hak), missing=()) if file in blueprints}
     if not files:
         jobs().imported(blueprints, DATA / "import")
         return "The blueprint is in the module and in the palette under Custom. It needed no hak."
