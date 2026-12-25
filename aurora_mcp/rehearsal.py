@@ -9,14 +9,14 @@ import itertools
 import json
 import math
 import re
-from types import SimpleNamespace
 from typing import NamedTuple
 
 import creatures
+import hakbox
 import palette
 import plans
 import wardrobe
-from jobs import ENDINGS, LOOKS, Jobs, names_of, spot_of
+from jobs import ENDINGS, LOOKS, Jobs, copies_in, names_of, spot_of
 from module_check import digest, load_gff
 from nwn import gff
 from nwn.types import FileMagic
@@ -108,7 +108,8 @@ class Rehearsal:
         self.undone = {}  # {file name: plans.Undone} of its people
         self.gifts = []  # [(file name, what each library gives to them, their name)], see aurora_mcp.gifted
         self.starts = {}  # {new area: where players would begin}, see plans.Plan.entry: only while it is planned one knows its way in
-        self.by_hand = set()  # the numbers of the steps that can only be done one by one: they write into a hak, or need a window of the toolset
+        self.by_hand = set()  # the numbers of the steps that can only be done one by one: they need a window of the toolset, or change the module while nobody has it open
+        self.into, self.stamp = set(), {}  # the names of the haks that its steps write into, and what these were like then, see stamp_of
         self.words = []  # what each step said
         self.base = ""  # the digest of the module's files that all of it stands on
         self.heed = []  # what the user has to know before they say yes, see HEED
@@ -125,8 +126,12 @@ class Rehearsal:
         self.steps.append(step)
         self.unseen |= {len(self.steps)} if unseen else set()
         new = {name: data for name, data in stage.check.kept.items() if before.get(name) != data}
-        if unseen or stage.alone or len(stage.files) > len(self.files) or any(stage.files[name] != data for name, data in self.files.items()) or not all(self.comes_in(name, stage.check.kept) for name in new):
+        hak, for_hak = str(step[1].get("hak") or "my_things").lower(), {name for name, data in stage.files.items() if self.files.get(name) != data}
+        if unseen or stage.alone or for_hak - stage.for_hak or not all(self.comes_in(name, stage.check.kept) for name in new) or for_hak and {hak} | self.into != {hak}:
             self.by_hand.add(len(self.steps))
+        if for_hak and hak not in self.into:
+            self.into.add(hak)
+            self.stamp |= stamp_of([hak])
         self.changes |= new
         self.base = stage.check.baseline
         self.words.append([*words])
@@ -173,6 +178,11 @@ class Rehearsal:
         if not gone:
             raise ValueError(f"No step of preview {self.number} is meant by {which!r}. It has: {self.told()}")
         return [step for n, step in enumerate(self.steps, 1) if n not in gone]
+
+
+def stamp_of(names):
+    """The state of these haks: once another one wrote into them, the numbers of new heads and looks may be taken"""
+    return {name: (path.stat().st_mtime_ns, path.stat().st_size) if (path := hakbox.hak_path(name)).is_file() else None for name in names}
 
 
 def same(step, tool, given):
@@ -260,8 +270,9 @@ class OnStage(plans.Still):
         hak = {**one.files}
         self.check = Shown({**own, **one.changes}, own, hak)
         self.files, self.haks, self.over, self.module, self.front, self.log_file = hak, [*haks], one.over, one.module, one.front, folder / "log"
-        self.alone = False  # a tool sets it that has to be called once more in earnest, for more than what it leaves on the stage
         self.desktop, self.news, self.replaced, self.memory, self.gifts = NoWindow(), [], set(), Reads(memory), []
+        self.alone = False  # whether the step does more than the stage can hold, so that it has to be done by itself
+        self.for_hak = set()  # the names of the files that a tool wants in the hak and nowhere else: after the yes all of them are written at once
         self.plan = plans.Plan(haks=[self.over, *haks] if self.over else haks, tileset=tileset, driver=self)
         self.plan.starts = {**one.starts}  # the rooms are only known in the step that planned them, and later ones ask where players come in
 
@@ -270,6 +281,7 @@ class OnStage(plans.Still):
         self.check.kept |= blueprints or {}
         if files:
             self.files.update(files)
+            self.for_hak |= {*files}
             self.over = f"seen_{next(NAMES)}"
             self.plan.its_haks = (self.over, *self.haks)
 
@@ -344,6 +356,8 @@ class Staged(Jobs):
         self.its.link(area, tag, to_area, to_tag)
 
     def renew(self, before, kind="creature"):
+        if kind != "creature" and any(its == kind and str(one.get("TemplateResRef") or one.get("ResRef") or "").lower() in before for name, data in self.drv.check.files().items() if name.endswith(".git") for its, one in copies_in(load_gff(data)[0])):
+            self.drv.alone = True  # the toolset's own Update Instances does that
         return self.anew(before) if kind == "creature" else []  # what they carry is only a name in here
 
     # ---- settings of something that stands there: "find_object" is where it stands, and the two windows for it write it there ----

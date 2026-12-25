@@ -76,7 +76,7 @@ MAKERS = Hook("shelf.MAKERS")  # of libraries that make something from a sentenc
 GIVERS = Hook("shelf.GIVERS", ("give", "before"))  # of libraries that know words about somebody for which the toolset has no field: see Giver
 PLANNERS = Hook("shelf.PLANNERS", ("rooms", "begun", "behind", "furnished", "fitted_out"))  # of a library that plans rooms from words and furnishes them: see Planner. The last one counts
 FOLK = Hook("shelf.FOLK", ("understood",))  # of a library that makes people from a sentence: see Folk. The last one counts
-LIVES = Hook("shelf.LIVES", ("lived", "unbarred"))  # of a library that lets people do something where they stand: see Life. The last one counts
+LIVES = Hook("shelf.LIVES", ("lived", "unbarred", "voiced"))  # of a library that lets people do something where they stand: see Life. The last one counts
 NEWS = Hook("shelf.NEWS")  # news() -> "", or one line for the agent about what goes on beside the talk: asked after each of its calls, so it is quick
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
@@ -189,6 +189,8 @@ class Life(NamedTuple):
     without: Callable   # without(line) -> the sentence without what somebody does
     lived: Callable     # lived(a jobs.Jobs of the open module, area, [Wish]) -> [what is told]: they get their places
     unbarred: Callable  # unbarred(a jobs.Jobs, *areas) -> [what is told]: these areas were just linked, so their doors lead somewhere
+    asked: Callable = lambda lines: (lines, "")  # asked(lines) -> (the lines without the words that people shall have something to say, for whom: "all" of the area, "new" ones only, or "")
+    voiced: Callable = lambda work, area, who, before: []  # voiced(a jobs.Jobs, area, that word, its .git before the call) -> [what is told]: who has no conversation gets one. All stand there already
 
 
 def life():

@@ -2265,6 +2265,7 @@ def brought_in(hak, files, blueprints=None, meanwhile=None):
     if dry is not None:
         if dry is terrain.over:
             session.added(files, blueprints)
+            session.alone |= bool(meanwhile)
         else:
             dry.update(files | (blueprints or {}))
         return ""
@@ -2644,8 +2645,13 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     the user's own words: race, class, levels, head, colors, voice, clothes and weapons come by themselves, the rest gets something that fits. area
     with x and y in meters, or next_to, also places it; so does "next to the well" in the sentence. Several people: one in each line. The name of somebody who
     is there changes that one, also the placed copies: who="long red hair and a blue dress", name="Marta". Only the name with a place puts another one there.
-    What they do, too: "the king sits on the throne", see guide life. Unused words are named."""
-    (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
+    What they do, too: "the king sits on the throne", see guide life. The line "everybody has something to say" gives a line to all who are silent. Unused words are named."""
+    (lines, heard), own, haks, life = lines_about(who), own_files(), tuple(module_haks()), shelf.life()
+    lines, speak = life.asked(lines) if life else (lines, "")
+    home = (jobs().area(area) if area else session.front_area()) if session and own else ""
+    stood = own.get(f"{home}.git")  # as it is now: on the stage these are the very files that change
+    if speak and not lines and stood:
+        return shown("\n".join(life.voiced(jobs(), home, speak, None)))
     if not lines:
         raise ToolError("Who shall it be? Say it in a sentence, such as 'an old dwarf smith with a white beard'.")
     name, lines = called_in(lines, name, own)
@@ -2659,6 +2665,7 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
         return shown("\n".join([*those, *settled(jobs(), (), [], *lives)[1]]))
     lines, wheres, lost = places_of(lines, area, x, y, next_to, None if lives[0] else together, name)
     text, pictures = persons(lines, wheres, lost, name, hak, heard, lives=lives)
+    text += life.voiced(jobs(), home, speak, stood) if life and stood else []
     return shown("\n".join([*text, *those])) + pictures
 
 
@@ -3360,10 +3367,13 @@ def acted(name, values):
     own = library_tool(name)
     with footprint.by(shelf.of(own.do) if own else None):
         if name in ("edit_blueprint", "change_armor"):
+            old = {**session.check.kept}
             code, file, files, fields, title = changed_look(name, values, session.plan)
             session.added(files)
             session.plan.kept(f"{code}{file[-4:]}", gff.Struct(plans.NOBODY, **{**fields, "TemplateResRef": gff.ResRef(code)}), FileMagic(f"{file[-3:].upper()} ".encode()))
-            return [f"{title} ({code}).", *session.plan.notes]
+            had, notes = old.get(f"{code}{file[-4:]}"), [*session.plan.notes]
+            kind = next((kind for kind, ending in ENDINGS.items() if ending == file[-3:]), "")
+            return [f"{title} ({code}).", *notes, *(jobs().renew({code: load_gff(had)[0]}, kind) if had and not values.get("copy_of") else ())]  # those who stand there change with it
         if name in FOR_HAK or own and own.in_hak:
             with only_tried() as files:
                 said = (own.do if own else globals()[name])(**values)
@@ -3609,11 +3619,11 @@ def area_seen(on, plan, area, was, ground, said=""):
 
 def at_once(number, steps, seen=None):
     """The next steps of a wish with the toolset's own import, as many of them as can come in like that: the module gets what the stage has, and nothing is clicked together again. Only levels,
-    templates and hit points are left to the toolset's windows. seen: the Rehearsal of all of these steps, if there is one -> (how many were made, [what to say])"""
+    templates and hit points are left to the toolset's windows. What goes into its hak is written there before, once for all steps, for the module has to be closed for that. seen: the Rehearsal of all of these steps, if there is one -> (how many were made, [what to say])"""
     work = jobs()
     plan = work.plan()
     before = own_files()
-    if again := not seen or bool(seen.by_hand) or seen.steps != steps or seen.base != digest(before):
+    if again := not seen or bool(seen.by_hand) or seen.steps != steps or seen.base != digest(before) or bool(seen.files) and seen.stamp != rehearsal.stamp_of(seen.into):
         seen = rehearsal.Rehearsal(number, its_module(), session.front_area() or "")
         for name, given in steps:
             more = seen.twin()
@@ -3626,6 +3636,13 @@ def at_once(number, steps, seen=None):
             seen = more
     if not seen.changes:
         return 0, []
+    if seen.files:
+        try:
+            in_hak = brought_in(*seen.into, {**seen.files})
+        except (ToolError, ValueError, RuntimeError):
+            return 0, []  # one by one it says why
+        work = jobs()  # the toolset opened the module anew for that
+        plan, before = work.plan(), own_files()
     kept, shown, plan.starts = plan.drv.check.kept, {}, {**seen.starts}
     kept |= {file: data for file, data in seen.changes.items() if not file.endswith(".itp")}  # the toolset keeps the lists of its palettes itself
     todo = [(code, one.left, one.climb, one.puts, one.dyes) for code, one in seen.undone.items() if one.left or one.climb]
@@ -3638,6 +3655,7 @@ def at_once(number, steps, seen=None):
             plan.kept(f"{code}.utc", fields, kind)
             kept[f"{code}.utc"] = footprint.with_line(f"{code}.utc", kept[f"{code}.utc"], line, True) if line else kept[f"{code}.utc"]
     said = [line for words in seen.words for line in words] if again else [f"Made as shown: {seen.told()}."]  # what each step says was told then
+    said += [in_hak] if seen.files else []
     try:
         try:
             said += work.brought(plan, show=seen.front if seen.front in plan.drv.areas() else "", signed=True)
