@@ -153,12 +153,17 @@ class Handler(pageserver.Handler):
         self.answer(200, b"ok")
 
 
+class Halted(Exception):
+    """The user stopped a download"""
+
+
 class Window(Screen):
-    beside = ""  # it is to be seen, right there
+    beside, chooses = "", True  # the preview is to be seen, right there
 
     def __init__(self, port=0, word=""):
         super().__init__()
         self.story, self.pictures, self.asked, self.words, self.writing, self.began_step = Story(), {}, False, {}, False, 0.0
+        self.halted = threading.Event()  # a download that shall not go on
         self.server = Server(self, port, word)
         self.url, self.program, self.seen = self.server.url, None, time.time()
         self.story.now("ideas", all=IDEAS)
@@ -265,6 +270,52 @@ class Window(Screen):
     def typing(self, patience=20):
         return self.writing and time.time() - self.last_key < patience
 
+    # ---- the model it works with ------------------------------------------------------------------
+    def wait(self):
+        """What is said next, while no agent is there yet that could do anything with a command"""
+        while not self.closed:
+            if self.lines and (not (said := asyncio.run(self.next())).startswith("/") or said == "/quit"):
+                return said
+            time.sleep(0.1)
+        return "/quit"
+
+    def choice(self, now=""):
+        """Which model shall it be? -> its name, or "" if they want none of them. now: the one that is there"""
+        memory, best = agent.graphics_memory(), agent.SIZES[agent.advised(agent.graphics_memory())]
+        first, card = engine.to_download(), f"{engine.cards()[0][0]} with {memory:.0f} GB" if memory else ""
+        self.answer("Which model shall it be?" if now else
+                    "A model of your own builds here: on this computer only, without an account and without a limit. It has to be downloaded once, into the folder of this project. Nothing is installed into Windows.")
+        self.more("")
+        for wants, name, load, _, words in agent.SIZES:
+            size, _, about = words.partition(": ")
+            self.more(f"- **{name}** is the {size} one, for graphics cards with {wants} GB or more: {about}. {load} GB to download")
+        if first:
+            self.more("")
+            self.more(f"Ollama, the program that runs it, comes along once: {first:.1f} GB.")
+        self.asks(f"{card}: {best[1]} suits you." if card else "No graphics card was found that a model can run on, so it will be slow. The smallest one suits you.",
+                  [(size[1], size[1] + (" (now)" if size[1] == now else "")) for size in (best, *(size for size in agent.SIZES if size is not best))] + [("no", "None of them")], "or the name of another model on ollama.com that can use tools")
+        said = self.wait().strip()
+        return "" if said.lower() in ("no", "none", "/quit", now) or said.startswith("/") or not re.fullmatch(r"[\w./-]+(?::[\w.-]+)?", said) else said
+
+    def loads(self, name, done, total, words=""):
+        """How far a download is"""
+        if self.halted.is_set():
+            raise Halted
+        with self.lock:
+            self.doing, self.since = f"Downloads {name}", self.since if self.doing == f"Downloads {name}" else time.time()
+        self.story.now("doing", text=f"{self.doing}: {done / 1e9:.1f} of {total / 1e9:.1f} GB" if total else f"{name}: {words}", since=self.since, share=round(done / total, 3) if total else 0)
+
+    def fetches(self, name):
+        """Gets our own Ollama and this model"""
+        self.halted.clear()
+        self.on_escape = self.on_leave = self.halted.set
+        engine.told = self.loads
+        try:
+            agent.install(name)
+        finally:
+            engine.told = None
+            self.status()
+
     # ---- the program around it -------------------------------------------------------------------
     def start(self):
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -305,8 +356,11 @@ class Window(Screen):
             browser.opened(self.url)
 
     def close(self):
+        """The talk is over. The window stays: another one may begin, with another model"""
+        self.status()
+
+    def ends(self):
         self.closed = True
-        self.story.now("doing", text="", since=0)
         if self.program and self.program.poll() is None:
             self.program.terminate()
 
@@ -368,6 +422,30 @@ def begun(port_file=OWN / "port.txt"):
     return window
 
 
+def runs(window, name="", host=""):
+    """The talk, from the choice of a model to the end"""
+    while True:
+        window.status("Starts the model")
+        try:
+            with agent.ready(name, host) as model:
+                name, again = model.name, asyncio.run(agent.talk(model, window))
+            if again != "/model":
+                return
+            if not (other := window.choice(name)):
+                continue
+        except agent.NotThere:
+            if host:  # an Ollama of their own: they know what they do
+                raise
+            window.status()
+            if not (other := window.choice()):
+                return
+        try:
+            window.fetches(other)
+            name = other
+        except Halted:
+            window.note("Stopped. What is there already is kept, so next time it goes on from here.")
+
+
 def main():
     parser = argparse.ArgumentParser(description="The window of the local agent.")
     parser.add_argument("--model", default=os.environ.get("AURORA_MODEL"))
@@ -376,20 +454,17 @@ def main():
     window = begun().start()
     print(f"  {window.url}", flush=True)
     window.opens()
-    window.status("Starts the model")
     try:
-        with agent.ready(args.model, args.host) as model:
-            asyncio.run(agent.talk(model, window))
+        runs(window, args.model, args.host)
     except Exception as err:  # there is no console that could tell it
         if not isinstance(err, agent.Problem):
             (OWN / "fault.txt").write_text(traceback.format_exc(), "utf-8")
-        window.closed = False
         window.status()
         window.trouble(str(err) if isinstance(err, agent.Problem) else f"A fault in this program ended the talk: {type(err).__name__}: {str(err)[:300]}\nAll of it is in {OWN / 'fault.txt'}. It is worth an issue on GitHub.")
         while "/quit" not in window.said():  # it stays open, for somebody has to read that
             time.sleep(0.2)
     finally:
-        window.close()
+        window.ends()
         Path(os.environ["AURORA_OPENS"]).unlink(missing_ok=True)
     return 0
 

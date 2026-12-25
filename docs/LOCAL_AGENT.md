@@ -7,11 +7,11 @@ account and no usage limit. It is a smaller model than Claude, so give it smalle
 > The two smaller models have built in the real toolset here. They were tried on short jobs, not on whole modules.
 
 ## Install
-Everything about it is in the folder `local_agent`.
+1. Run `window.cmd` in the project folder.
+2. The first time it looks at your graphics card, advises a model and asks once. Then it downloads it. You can stop that: next time it goes on where it stopped.
+3. Say what you want.
 
-1. Run `install_agent.cmd` there. It looks at your graphics card, advises a model and asks once. If the download is interrupted, run it
-   again: it goes on where it stopped.
-2. Run `window.cmd` in the project folder, or `agent.cmd` for the same talk in a console.
+Do you prefer a console? In the folder `local_agent`, `install_agent.cmd` gets the model and `agent.cmd` is the same talk.
 
 **It is self-contained.** It gets [Ollama](https://ollama.com), the program that runs the model, as a private copy. Ollama (1.8 GB
 to download) and the model go into `local_agent\ollama`. Nothing is installed into Windows, and Ollama only runs
@@ -46,7 +46,7 @@ in black armor with a purplish red glowing axe at a certain spot; two dwarf guar
 table with four chairs around it.
 
 With less memory it still runs, but slowly. NVIDIA cards are recognized, and AMD Radeon RX and Pro cards too, though AMD is untried.
-Change the size with `agent.cmd --setup`.
+Change the size with a click on the model's name in the window, or with `agent.cmd --setup`.
 
 ## The window
 `window.cmd` opens the local agent in a window of its own: your talk with it, and beside it the living preview.
@@ -54,7 +54,7 @@ Change the size with `agent.cmd --setup`.
 - **Questions are buttons.** "Shall I make it as the preview shows it?" has a yes and a no, and you can write what should be different instead.
 - **You see what it does.** Each step stands there with its time. A click on it shows what the tool answered. When a wish is done, its steps become one line.
 - **At the left** are your wishes in this talk, earlier talks to go on with, and your own scripts.
-- **At the top** you see the open module, the model, and how full the memory of your graphics card is.
+- **At the top** you see the open module, the model, and how full the memory of your graphics card is. A click on the model lets you choose another one.
 - **Write at any time.** Esc stops it. Closing the window stops it, too, and ends the model.
 
 Only your computer reaches this page: it has a port of its own and a secret in its address, and loads nothing from the internet. It uses Edge or Chrome, in a window without their bars. If there is neither, your browser shows it.

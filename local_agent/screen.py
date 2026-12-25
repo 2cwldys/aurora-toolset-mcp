@@ -9,6 +9,7 @@ YES_NO = (("yes", "Yes"), ("no", "No"))
 class Screen:
     real = True  # a person sits before it, who can answer
     beside = "  Your browser shows it, and follows what is built."  # said when the preview opens
+    chooses = False  # whether another model can be chosen in it
 
     def __init__(self):
         self.lines, self.arrived, self.lock = [], threading.Event(), threading.RLock()

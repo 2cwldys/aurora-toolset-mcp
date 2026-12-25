@@ -36,6 +36,10 @@ class Problem(Exception):
     """Something the user can fix. Shown without a traceback."""
 
 
+class NotThere(Problem):
+    """No Ollama answers, or it has not this model: both can be downloaded"""
+
+
 def cards():
     """[(name, GB of its own memory)] of the graphics cards a model can run on. Built-in graphics are left out."""
     if told := os.environ.get("AURORA_GPU_GB"):  # from linux/aurora.sh, because Wine can't tell
@@ -79,8 +83,13 @@ def room(needed):
         raise Problem(f"This needs about {needed + 2:.0f} GB on the disk of {HOME.parent}, and {free:.0f} GB is free.")
 
 
-def bar(name, done, total):
-    print(f"\r  {name}: {done / total:4.0%} of {total / GB:.1f} GB   ", end="", flush=True)
+told = None  # who shows how far something is, instead of the console: told(its name, bytes done, bytes in all or 0, words)
+
+
+def bar(name, done, total, words=""):
+    if told:
+        return told(name, done, total, words)
+    print(f"\r  {name}: {f'{done / total:4.0%} of {total / GB:.1f} GB' if total else words[:60]:<60}", end="", flush=True)
 
 
 def download(name, size, checksum, site=SITE):
@@ -125,6 +134,8 @@ def install():
     files = wanted()
     room(sum(size for size, _ in files.values()) / GB * UNPACKED)
     archives = [download(name, *facts) for name, facts in files.items()]
+    if told:
+        told("Ollama", 0, 0, "is being unpacked")
     print("  Unpacking")
     fresh = HOME / "program.partial"
     shutil.rmtree(fresh, ignore_errors=True)

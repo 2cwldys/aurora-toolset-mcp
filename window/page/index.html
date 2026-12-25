@@ -13,7 +13,7 @@
   <button type="button" id="aside" aria-expanded="true" aria-controls="rail" title="Talks and ideas (Ctrl+B)" aria-label="Talks and ideas"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h16"/></svg></button>
   <p id="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4l10.4 6v12L16 28 5.6 22V10z"/><path d="M16 16l10.4-6M16 16v12M16 16L5.6 10" opacity=".65"/></svg><b>Aurora</b><span id="module"></span></p>
   <div id="facts">
-    <span class="fact" id="model" title="The model that you talk to. It runs on this computer only" hidden></span>
+    <button type="button" class="fact" id="model" title="The model that you talk to. It runs on this computer only. A click lets you choose another" hidden></button>
     <span class="fact meter" id="memory" title="Memory of your graphics card" hidden><i></i><span></span></span>
     <button type="button" class="fact" id="fast" aria-pressed="false" title="Your next wish is made without questions and without a preview"><svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>Fast</button>
   </div>
@@ -35,7 +35,7 @@
       <div id="ideas"></div>
     </section>
     <div id="story" role="log" aria-label="The talk"></div>
-    <p id="doing" role="status" hidden><span class="spark" aria-hidden="true"></span><span class="what"></span><time></time></p>
+    <p id="doing" role="status" hidden><span class="spark" aria-hidden="true"></span><span class="what"></span><time></time><progress id="share" aria-label="How far it is" hidden></progress></p>
   </div>
   <button type="button" id="down" hidden title="To the newest"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
   <form id="say">

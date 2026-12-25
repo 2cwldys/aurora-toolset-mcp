@@ -13,6 +13,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 os.environ["AURORA_WINDOW"] = "address"
@@ -205,6 +206,69 @@ class Tests(unittest.TestCase):
             self.assertNotEqual(third.server.word, second.server.word)
             self.assertEqual((os.environ["PREVIEW_FRAME"], os.environ["AURORA_PREVIEW"]), (third.server.home, "browser"))
             self.assertTrue(os.environ["AURORA_OPENS"].startswith(str(folder)))
+
+    def choosing(self, *said, missing=()):
+        """runs() with a pretend model. said: what the user answers, one after the other. missing: models that have to be downloaded first -> what happened"""
+        it, did, there = self.it, [], set()
+        said = list(said)
+
+        @contextlib.contextmanager
+        def ready(name=None, host=None):
+            name = name or "qwen3.5:9b"
+            if name in missing and name not in there:
+                raise agent.NotThere(f"The model {name} isn't installed.")
+            yield SimpleNamespace(name=name)
+
+        async def talk(model, screen):
+            did.append(("talk", model.name))
+            if not said:
+                return None
+            return said.pop(0)
+        real = it.asks
+        self.enterContext(mock.patch.object(it, "asks", lambda *given: (real(*given), it.hears(said.pop(0)))))
+        self.enterContext(mock.patch.object(agent, "ready", ready))
+        self.enterContext(mock.patch.object(agent, "talk", talk))
+        self.enterContext(mock.patch.object(agent, "graphics_memory", lambda: 16.0))
+        self.enterContext(mock.patch.object(window.engine, "cards", lambda: [("A card", 16.0)]))
+        self.enterContext(mock.patch.object(window.engine, "to_download", lambda: 1.8))
+        self.enterContext(mock.patch.object(agent, "install", lambda name: (did.append(("gets", name)), window.engine.bar(name, 3.3e9, 6.6e9), there.add(name))))
+        window.runs(it)
+        return did
+
+    def test_the_first_start_asks_once_and_downloads(self):
+        self.assertEqual(self.choosing("qwen3.5:4b", missing=("qwen3.5:9b", "qwen3.5:4b")), [("gets", "qwen3.5:4b"), ("talk", "qwen3.5:4b")])
+        asked = next(one for one in self.story() if one["is"] == "asks")
+        self.assertEqual((asked["text"], asked["choices"][0], asked["choices"][-1]), ("A card with 16 GB: qwen3.5:9b suits you.", ["qwen3.5:9b", "qwen3.5:9b"], ["no", "None of them"]))
+        self.assertIn("- **qwen3.5:9b** is the middle one, for graphics cards with 12 GB or more: the usual choice. 6.6 GB to download", [one.get("text") for one in self.story()])
+        self.assertIn("Ollama, the program that runs it, comes along once: 1.8 GB.", [one.get("text") for one in self.story()])
+        self.assertIsNone(window.engine.told)
+
+    def test_no_model_is_an_answer_too(self):
+        self.assertEqual(self.choosing("no", missing=("qwen3.5:9b",)), [])
+        self.it.lines = ["/fast", "/new", "qwen3.5:4b"]  # buttons of the page that do nothing yet
+        self.assertEqual(self.it.wait(), "qwen3.5:4b")
+
+    def test_a_download_can_be_stopped(self):
+        self.it.loads = lambda *_, real=self.it.loads: (self.it.on_escape(), real(*_))
+        self.assertEqual(self.choosing("qwen3.5:9b", "no", missing=("qwen3.5:9b",)), [("gets", "qwen3.5:9b")])
+        self.assertIn("Stopped. What is there already is kept", str(self.story()))
+        self.assertEqual(sum(one["is"] == "asks" for one in self.story()), 2)  # and it asks again
+
+    def test_another_model_is_chosen_in_the_window(self):
+        self.assertEqual(self.choosing("/model", "llama4:8b"), [("talk", "qwen3.5:9b"), ("gets", "llama4:8b"), ("talk", "llama4:8b")])
+        asked = next(one for one in self.story() if one["is"] == "asks")
+        self.assertIn(["qwen3.5:9b", "qwen3.5:9b (now)"], asked["choices"])
+
+    def test_who_stays_with_their_model_goes_on(self):
+        self.assertEqual(self.choosing("/model", "qwen3.5:9b"), [("talk", "qwen3.5:9b")] * 2)
+
+    def test_how_far_a_download_is(self):
+        page = self.it.story.page()
+        self.it.loads("qwen3.5:9b", 3.3e9, 6.6e9)
+        self.it.loads("qwen3.5:9b", 0, 0, "verifying")
+        told = [one for one in (page.get_nowait() for _ in range(page.qsize())) if one.get("now") == "doing"]
+        self.assertEqual([(one["text"], one["share"]) for one in told], [("Downloads qwen3.5:9b: 3.3 of 6.6 GB", 0.5), ("qwen3.5:9b: verifying", 0)])
+        self.assertEqual(told[0]["since"], told[1]["since"])
 
     def test_each_screen_can_do_what_the_agent_asks_of_it(self):
         """The agent speaks to whatever screen it has: a method that one of them lacks would only be missed when somebody comes to it"""

@@ -34,7 +34,7 @@ import inbox
 import popup
 import settings
 from calls import FORM, MARK, REFUSED, REMINDER, read
-from engine import Problem
+from engine import NotThere, Problem
 from talks import Talks
 from terminal import Terminal
 from toolbox import CHARS, Toolbox, undone
@@ -196,7 +196,7 @@ class Model:
         except urllib.error.HTTPError as err:
             raise Problem(f"Ollama says: {err.read().decode('utf-8', 'replace')[:400]}") from err
         except (urllib.error.URLError, OSError) as err:
-            raise Problem(f"Ollama doesn't answer at {self.host} ({getattr(err, 'reason', err)}). Run install_agent first.") from err
+            raise NotThere(f"Ollama doesn't answer at {self.host} ({getattr(err, 'reason', err)}). Run install_agent first.") from err
 
     def ask(self, path, data=None, timeout=900):
         with self.open(path, data, timeout) as answer:
@@ -229,7 +229,7 @@ class Model:
     def check(self):
         names = [m["name"] for m in self.ask("/api/tags", timeout=10).get("models", [])]
         if self.name not in names and f"{self.name}:latest" not in names:
-            raise Problem(f"The model {self.name} isn't installed. Run install_agent to choose and download one.")
+            raise NotThere(f"The model {self.name} isn't installed. Run install_agent to choose and download one.")
         known = self.ask("/api/show", {"model": self.name}, 30)
         able = known.get("capabilities") or []
         self.tags = str(known.get("parser")).startswith(("qwen3.", "qwen3-coder"))
@@ -1037,7 +1037,7 @@ class Agent:
 
 
 async def talk(model, screen=None, kind=None):
-    """screen, kind: others than the terminal and Agent, see trials.py"""
+    """screen, kind: others than the terminal and Agent, see trials.py. -> "/model" if the user wants another one, for a screen where that can be chosen"""
     from mcp import Client, StdioServerParameters
     from mcp.client.stdio import stdio_client
     screen, stop = screen or Terminal(), threading.Event()
@@ -1098,6 +1098,8 @@ async def talk(model, screen=None, kind=None):
                         agent.new()
                         screen.fresh()
                         screen.note(f"Deleted {talks.forget()} saved talks.")
+                    elif wish == "/model" and screen.chooses:
+                        return wish
                     elif wish == "/model":
                         screen.note(f"{model.name}. Change it with agent.cmd --setup.")
                     elif wish == "/fast":
@@ -1174,9 +1176,7 @@ def get(name, host):
     """Download a model if needed, and use it from now on."""
     model = Model(name, host)
     for piece in model.parts("/api/pull", {"model": name, "stream": True}):
-        total, done = piece.get("total"), piece.get("completed", 0)
-        text = f"{done / total:4.0%} of {total / 1e9:.1f} GB" if total else piece.get("status", "")
-        print(f"\r  {name}: {text[:60]:<60}", end="", flush=True)
+        engine.bar(name, piece.get("completed", 0), piece.get("total") or 0, piece.get("status", ""))
     print()
     model.check()
     CHOICE.parent.mkdir(parents=True, exist_ok=True)

@@ -172,6 +172,8 @@ const states = {
   doing: (what) => {
     doing = what.text;
     since = what.since * 1000;
+    $('share').hidden = !what.share;
+    $('share').value = what.share ?? 0;
     works();
   },
   model: (what) => { $('model').textContent = what.name; $('model').hidden = !what.name; },
@@ -270,6 +272,7 @@ words.onkeydown = (event) => {
 const stop = () => { if (!$('stop').hidden) send('stop').catch(() => lost()); };
 $('stop').onclick = stop;
 $('new').onclick = () => say('/new');
+$('model').onclick = () => say('/model');
 $('fast').onclick = () => say('/fast');
 const rail = () => { const small = matchMedia('(max-width: 1180px)').matches, shown = small ? body.classList.toggle('wide') : !body.classList.toggle('narrow'); $('aside').setAttribute('aria-expanded', String(shown)); };
 $('aside').onclick = rail;
