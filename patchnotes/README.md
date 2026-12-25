@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 230 | 2026-12-25 | [Change a sound, and all of it that lies in your areas follows, also in a preview](0230-change-a-sound-and-all-of-it-that-lies-in-your-are.md) |
 | 229 | 2026-12-25 | [A weapon shines however you say it, and a golden head is golden](0229-a-weapon-shines-however-you-say-it-and-a-golden-he.md) |
 | 228 | 2026-12-25 | [A second Sir Roland leaves the post to the first](0228-a-second-sir-roland-leaves-the-post-to-the-first.md) |
 | 227 | 2026-12-25 | [Your own monsters lie among your blueprints, and Wolf is called Wolf](0227-your-own-monsters-lie-among-your-blueprints-and-wo.md) |
