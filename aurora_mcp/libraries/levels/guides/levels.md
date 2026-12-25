@@ -26,4 +26,8 @@ grade(area, "three traps in the corridor and one on the chest, for level 5, no g
   fit, of the same kind if there is one: those of somebody else only with sure=true, after the user has seen them in the table.
 - "make this fit for level 5" sets no new ones. A kind that is too strong for the level is refused, and the answer says from which level on it fits.
 
+## Fights
+"make this fit for level 5" and "stronger monsters, for level 8" look at the encounters, too. Whoever in a list is far too weak or too strong makes room for others of the same race who fight players, first from the same
+folder of the palette. The first answer only shows it, sure=true does it. Who stands somewhere is never changed, only named: a boss may be meant that way.
+
 All of it counts with your own haks: another itemvalue.2da, other traps, other classes. These numbers say what is likely, not how it plays: ask the user to try the fight.

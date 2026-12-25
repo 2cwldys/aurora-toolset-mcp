@@ -42,6 +42,10 @@ GAME = {"itemvalue.2da": table("LABEL MAXSINGLEITEMVALUE", *(f"{n} {n * 100}" fo
 ITEMS = sorted(((f"{folder[:3].lower()}_{price}", f"{folder} {price}", folder, price, folder not in ("Potions", "Gems")) for folder in ("Swords", "Armor", "Rings", "Potions", "Gems") for price in range(20, 1000, 25)), key=lambda one: one[3])
 
 
+CREATURES = [{"path": ["Giants", name], "resref": name.lower(), "tab": "Standard", "cr": float(cr)} for name, cr in (("Ogrillon", 2), ("Ogre", 5), ("Hill", 7), ("Fire", 11), ("Storm", 16), ("Friend", 6))]
+CREATURES += [{"path": ["Story", "King of Giants"], "resref": "king", "tab": "Custom", "cr": 5.5}, {"path": ["Giants", "Wasp"], "resref": "wasp", "tab": "Standard", "cr": 5.0}, {"path": ["Bugs", "Fly"], "resref": "fly", "tab": "Standard", "cr": 0.25}]
+
+
 def placed(name, x, y, **more):
     return gff.Struct(9, Tag=gff.CExoString(name.upper().replace(" ", "_")), LocName=text(name), X=gff.Float(x), Y=gff.Float(y), Z=gff.Float(0.0), Bearing=gff.Float(0.0),
                       **{"Static": gff.Byte(0), "Useable": gff.Byte(1), **more})
@@ -74,7 +78,7 @@ class Made(unittest.TestCase):
     def grade(self, what, sure=False):
         """As the tool does it. What changes is saved"""
         with mock.patch.object(grading, "there", lambda *_: False):
-            changed, scripts, said = grading.graded("Old Mine", what, self.saved(), (), "made-up", sure, self.yard, ITEMS, (lambda code: self.ground) if self.ground else None)
+            changed, scripts, said = grading.graded("Old Mine", what, self.saved(), (), "made-up", sure, self.yard, ITEMS, (lambda code: self.ground) if self.ground else None, CREATURES)
         if changed:
             self.root = load_gff(changed["mine.git"])[0]
         self.scripts = scripts
@@ -276,7 +280,7 @@ class Traps(Made):
                 ("remove the traps", [], set(), True), ("no traps", [], set(), True), ("make the traps fit for level 5", [], set(), False), ("put the traps in the hall", [(3, "", "way")], set(), False), ("put the best loot in the crate and 2 lightning traps on the chests", [(2, "electrical", "chest")], set(), False)):
             found = snares.read(said)
             self.assertEqual(([order[:3] for order in found[0]], found[1], found[2]), (orders, never, gone), said)
-        self.assertEqual([sorted(grading.understood(said).parts) for said in ("two traps, one on the chest, level 5", "better loot and a trap in the hall", "make it fit for level 5")], [["traps"], ["loot", "traps"], ["loot", "traps"]])
+        self.assertEqual([sorted(grading.understood(said).parts) for said in ("two traps, one on the chest, level 5", "better loot and a trap in the hall", "make it fit for level 5")], [["traps"], ["loot", "traps"], ["fights", "loot", "traps"]])
 
     def test_traps_for_level_5_wait_where_people_pass(self):
         said = self.grade("three traps in the corridor and one on the chest, for level 5, no spikes")
@@ -322,6 +326,43 @@ class Traps(Made):
         said = self.grade("four traps on the doors, level 5")
         self.assertEqual([name for name, _ in self.set()], ["Inner Door"])  # not the one that leads out of the area
         self.assertIn("NOT POSSIBLE: 3 more on a door", said)
+
+
+class Fights(Made):
+    def setUp(self):
+        super().setUp()
+        self.files |= {f"{row['resref']}.utc": base.as_gff(gff.Struct(nothing, FactionID=gff.Word(2 if row["resref"] == "friend" else 1), Race=gff.Byte(int(row["resref"] in ("fly", "wasp"))), Appearance_Type=gff.Word(n)), b"UTC ") for n, row in enumerate(CREATURES)}
+        self.root["Encounter List"] = gff.List([encounter("Giants", 16, 5)])
+        for who, code in zip(self.root["Encounter List"][0]["CreatureList"], ("storm", "ogre")):
+            who["ResRef"] = gff.ResRef(code)
+        grading.SEEN.clear()
+
+    def there(self):
+        return [str(who["ResRef"]) for who in self.root["Encounter List"][0]["CreatureList"]]
+
+    def test_an_encounter_gets_others_of_its_kind(self):
+        said = self.grade("make this fit for a level 5 party", sure=True)
+        self.assertIn("Giants at 5, 5: stays. With sure=true: storm 16 out, Ogrillon 2 in", said)  # Friend fights nobody, 7 is too much, a wasp is no giant, and the king is somebody of the story
+        self.assertEqual(self.there(), ["storm", "ogre"])  # the user hasn't seen it before
+        self.grade("make this fit for a level 5 party", sure=True)
+        self.assertEqual(self.there(), ["ogre", "ogrillon"])
+        self.assertIn("Nothing there is out of line", self.told("does it fit level 5?"))
+        before = self.saved()["mine.git"]
+        self.assertIn("Nothing had to change", self.grade("make this fit for a level 5 party"))
+        self.assertEqual(self.saved()["mine.git"], before)
+        self.grade("stronger monsters, for level 12")  # it is ours now
+        self.assertEqual(self.there(), ["hill", "fire"])
+        self.assertIn("The encounter Giants is too strong for level 1", self.told("does it fit level 1?"))
+
+    def test_nobody_of_that_kind(self):
+        self.root["Encounter List"][0]["CreatureList"] = gff.List([gff.Struct(0, ResRef=gff.ResRef("fly"), CR=gff.Float(0.25))])
+        self.assertIn("nobody of that kind has a challenge of 7 to 13", self.grade("fit the encounters for level 12"))
+
+    def test_who_stands_there_is_only_told(self):
+        self.root["Creature List"] = gff.List([monster("Dragon", 20)])
+        before = [*self.root["Creature List"]]
+        self.assertIn("isn't changed. Out of line with level 5: Dragon (20)", self.grade("make the monsters fit level 5"))
+        self.assertEqual(self.root["Creature List"], before)
 
 
 class Roads(unittest.TestCase):

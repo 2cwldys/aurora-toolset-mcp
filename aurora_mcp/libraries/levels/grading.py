@@ -3,6 +3,7 @@ import re
 from typing import NamedTuple
 
 import filenames
+import fights
 import hoard
 import snares
 import ways
@@ -18,7 +19,8 @@ ASKS = re.compile(r"\bhow (?:hard|difficult|strong|dangerous|easy)\b|\b(?:which|
 
 CHANGES = re.compile(r"\b(?:make|fit|grade|scale|adjust|adapt|set|suit\w*|give|put|fill|add|place|better|best|again|more|less|poor\w*|rich\w*|harder|easier|refill\w*|need|want|change|balance|remove)\b", re.I)
 PARTS = {"loot": re.compile(r"\b(?:loot|treasures?|refill\w*|fill\w*|finds|gold|items?|things|chests?|containers?|barrels?|crates?|the best (?:one|loot|things?))\b", re.I),
-         "traps": re.compile(r"\btrap(?:s|ped)?\b", re.I)}
+         "traps": re.compile(r"\btrap(?:s|ped)?\b", re.I),
+         "fights": re.compile(r"\b(?:encounters?|monsters?|enem(?:y|ies)|foes?|fights?|creatures?)\b", re.I)}
 AGAIN = re.compile(r"\b(?:again|refill\w*|respawn\w*|new loot|back)\b[^.,;]*?\b(\d+|half an|an?|one|two|three|four|five|six|ten|every)\s+(second|minute|hour)s?\b|\bevery (\w+ )?(second|minute|hour)s?\b", re.I)
 
 
@@ -81,7 +83,7 @@ def measured(area, what, files, haks, yard=None):
 SEEN = {}  # {(the module, an area): the spots of what somebody made by hand and the user has seen in a table}
 
 
-def graded(area, what, files, haks, module="", sure=False, yard=None, items=None, ground=None):
+def graded(area, what, files, haks, module="", sure=False, yard=None, items=None, ground=None, creatures=None):
     """Changes an area so that it fits a level. files: of the module, with ground(code) -> its walk.Walk
     -> ({file: bytes} that change, {script: code} that they need, lines)"""
     wish, yard = understood(what), yard or yardstick.Yard(haks)
@@ -113,9 +115,14 @@ def graded(area, what, files, haks, module="", sure=False, yard=None, items=None
         out += lacks
         changed |= new
         stay += by_hand
+    if "fights" in wish.parts:
+        rows, by_hand, new = fights.fitted(root, level, wish.party, fights.Kind(files, tuple(haks), yard, creatures), yard, seen if sure else ())
+        out += ["Fights:", *yardstick.together(rows)] if rows else []
+        changed |= new
+        stay += by_hand
     SEEN[module, code] = seen | set(stay)
     if stay:
-        out.append(f"{len(stay)} made by hand stay as they are. Show the user this table. If they want those changed, too: the same call with sure=true. Too dear things are then taken out of chests, which get a list, and traps that don't fit are exchanged")
+        out.append(f"{len(stay)} made by hand stay as they are. Show the user this table. If they want those changed, too: the same call with sure=true. Too dear things are then taken out of chests, which get a list, and traps and encounters that don't fit are exchanged")
     if not changed:
         return {}, {}, out + ["Nothing had to change."]
     return {f"{code}.git": packed(root, kind)}, {name: text for name, text in scripts.items() if not there(name, text, files)}, out
