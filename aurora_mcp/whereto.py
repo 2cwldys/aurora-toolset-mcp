@@ -11,6 +11,10 @@ LEFT = r"(?:[\s,]*\b(?:(?:put|place|set|stand)\s+(?:him|her|it|them|one|these|th
 THEY = r"him|her|it|them|that one|this one"
 THERE = "(what stands there)"  # as next_to: whatever is at x, y
 UP = r"\s*,?\s*(\d+(?:\.\d+)?)\s*m(?:eters)?\s+(?:up|high|above the (?:ground|floor))\b"
+ON = re.compile(r"\s*(?:(?:standing|lying|placed|right)\s+)?(?:on\s+top\s+of|on|onto|upon|atop)\s+(?:(?:the|an?|my|our|his|her|their|its)\s+)?(?=[^\W\d])", re.I)
+ON_IT = r"\b(?:standing\s+|lying\s+)?(?:on\s+top\s+of|on|onto|upon|atop)\s+(?:(?:the|an?|my|our|his|her|that)\s+)?"
+WORN = r"(?:chest|back|head|face|neck|shoulders?|arms?|hands?|legs?|feet|front|sides?|top|lid|handle|blade|sheath|belt)\b"  # "a red skull on the chest" is a part of the armor, whatever stands in the area
+THEIRS = r"(.+?)(?:['’]s|s['’])\s+(?:(?:own|long|round|high|dining|work|side)\s+)*(?:table|desk|counter|bar|bench|altar)\b"
 EXACT = re.compile(rf"\s*(?:(?P<name>.+?)\s+at\s+)?\(?\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)?(?:\s*m\b)?(?:{UP})?\s*", re.I)
 
 
@@ -25,10 +29,17 @@ class Where(NamedTuple):
 
 
 def handle(said):
-    """(name, x, y, meters up) of what next_to may say: "Well", "CHAIR at 30, 41" for one of several, "30.5, 41.2" for exactly there, "30.5, 41.2, 0.8 m up" on a table"""
-    if not (hit := EXACT.fullmatch(str(said))):
-        return str(said), None, None, 0
+    """(name, x, y, meters up) of what next_to may say: "Well", "CHAIR at 30, 41" for one of several, "30.5, 41.2" for exactly there, "30.5, 41.2, 0.8 m up" on a table. "on the
+    altar" is the altar here, see says_on"""
+    said = ON.sub("", str(said), count=1) if says_on(said) else str(said)
+    if not (hit := EXACT.fullmatch(said)):
+        return said, None, None, 0
     return (hit["name"] or "").strip(), float(hit[2]), float(hit[3]), float(hit[4] or 0)
+
+
+def says_on(said):
+    """Whether it is to stand on that, and not beside it: "on the altar", "on top of the barrel" """
+    return bool(ON.match(str(said)))
 
 
 def of_thing(area, thing):
@@ -93,11 +104,11 @@ def called_by(line):
     return [name.strip(), *(re.split(r"\b(?:with|in|of|on|at|by|near|next to|beside|who|that|which|wearing|holding|and|has|is|made)\b", piece)[0].strip() for piece in pieces)]
 
 
-def taken_out(text, areas=None, names=None, area="", last=None, lost=None, lines=()):
+def taken_out(text, areas=None, names=None, area="", last=None, lost=None, lines=(), on_top=False):
     """-> (the sentence without its place, {"area", "x", "y", "next_to", "around", "facing"} as far as they are said, as in Where). areas: {file name: the name people see}.
     names: gives the names of all that stands in an area. area: where it is if the sentence says nothing. last: (area, x, y) of what was placed before, for "next to him".
     lost: a list for what somebody shall stand next to, but which is not there; without it that stays in the sentence. lines: those before this one, whose things
-    can be meant as well: next_to is (number of the line, the words) then"""
+    can be meant as well: next_to is (number of the line, the words) then. on_top: it is a thing, which may stand on another one: "a golden goblet on the long table" """
     text, found, known = str(text), {}, {}
     hidden = lambda: re.sub(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']*'(?!\w)", lambda m: "\0" * len(m[0]), text)  # what is written on it says nothing about its place
 
@@ -147,6 +158,12 @@ def taken_out(text, areas=None, names=None, area="", last=None, lost=None, lines
                 return cut(side.start(), end), found
         text, found["x"], found["y"] = cut(start, end + (up.end() if up else 0)), x, y
         return text, found | ({"up": float(up[1])} if up else {})
+    if on_top and names and (hit := re.match(rf"(?:[^:]*:)?(?:(?!\b(?:with|of|and|that|which)\b)[^,.;:])*?{ON_IT}(?!{WORN})", hidden(), re.I)):  # "a painting of a dog on a table" hangs on a wall
+        start = list(re.finditer(ON_IT, hidden()[:hit.end()], re.I))[-1].start()
+        rest = re.match(r"[^,.;!?\0]+", hidden()[hit.end():])
+        said = (theirs := re.fullmatch(THEIRS, rest[0].strip(), re.I)) and theirs[1] or (rest[0].strip() if rest else "")
+        if said and (meant := next((name for name in there() if fits(said, name)), None)):
+            return cut(start, hit.end() + rest.end()), found | {"next_to": f"on {said if plain(said) in plain(meant) else meant}"}
     for hit in re.finditer(BESIDE, hidden(), re.I):
         around = bool(re.search("round", hit[1], re.I))
         if around and not re.match(rf"\s*(?:[^:]*:\s*)?(?:{COUNTS})\b", text, re.I):

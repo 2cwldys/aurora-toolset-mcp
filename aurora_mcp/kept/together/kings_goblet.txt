@@ -1,0 +1,614 @@
+# A thing of one's own for the hak that is placed in the same wish, beside a king on his throne
+world: installed
+call: new_area(name="Royal Hall", rooms="a royal dining hall for a king", width=4, height=4)
+call: make_person(who="King Aldric: an old king with a white beard in a crimson robe, sits on the throne", area="Royal Hall")
+call: make_thing(what="a golden goblet with a red gem", name="Goblet of Aldric", area="Royal Hall", next_to="King Aldric")
+also: shown first, and made after a yes
+shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, things shelf.MAKERS
+accepted: after update 160, 2026-12-25, 324ed4c3: the first one
+accepted: after update 160, 2026-12-25, 85c6a466: a small thing beside somebody stands on the table before them
+---
+said 1
+  - Made and saved: royalhall (Royal Hall), Castle Interior, 4 x 4 tiles
+  - Nobody named a tileset and size, so they were chosen to fit. Give your own if the user wants another.
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Dining hall, about 4 x 3 tiles, middle at x 20, y 15, to nowhere
+  - Mood: light as in InteriorTorchLit; orange light; background sound al_cv_castleamb1; music mus_castle
+  - Door Rich 2 at tile (0, 1), turned 2x
+  - Lights of 16 tiles, 10 of them lit
+  - Room 1 is furnished as a dining hall, royal: 1 great banner, 10 banners, 2 fireplaces, 1 rug, 9 long tables, 1 throne, 6 chairs, 1 round rug, 32 benches, 3 runners, 2 standing lights, 8 statues, 4 plants, 4 sideboards, 12 torches. Spots: throne 35.8, 15; fireplace 20, 28.3 and 20, 1.7; open floor 8 x 24 m around 27.5, 14.8
+  - Every room can be reached on foot.
+  - Players begin in Royal Hall at 6.7, 15.0, looking east
+  - 1 door in Royal Hall leads nowhere yet, so it is locked and says "Barred from the other side.": RichExit at (3.7, 15.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'King Aldric', blueprint king_aldric: Human man, Commoner 1, True Neutral. Chosen or said: head 18; skin fair; hair white; faction Commoner; portrait hu_m_33_; sound set Human, Male, Noble, Older, Uncaring. Wears: Crimson Conjurer's Robe.
+  - In royalhall and saved, nothing more to do:
+  - King Aldric: sit on the throne, (35.8, 15.0)
+  - new item crimson (Crimson Conjurer's Robe): Leather 1 and 2, Cloth 1 and 2: 97 (dark pink)
+said 3
+  - Placed in royalhall and saved, nothing more to do: OK: placeable Goblet of Aldric at (35, 14.64) m.
+  - Goblet of Aldric stands on the long table before King Aldric
+  - Made 'Goblet of Aldric', blueprint goblet_aldric, scenery, 0.12 x 0.12 x 0.22 m. Goblet, 0.12 x 0.12 x 0.22 m, of gold, with red gem. Size 0.12 x 0.12 x 0.22 m (wide, deep, tall), 392 triangles. People walk through it: it has no walk map. placeables.2da row 1000, blueprint goblet_aldric, static.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - To change it: make_thing again with name='Goblet of Aldric'. To go on by hand in Blender: HOME/data/for_blender/things/goblet_aldric.glb, then make_placeable.
+  picture: 990 x 346
+    | #5e533a #474540 #42413e #705f3b
+    | #645638 #4e4a41 #46433e #6e5e39
+    | #3c3941 #393944 #373944 #3c3741
+    | #413039 #3a333e #38333e #3c2f39
+module
+  au_barred.nss and its like: 3 files, as in libraries/life/scripts
+    each: barred, life, talk
+  crimson.uti
+    fields: BaseItem 16, Cloth1Color 97, Cloth2Color 97, Cost 1, Identified 1, Leather1Color 97, Leather2Color 97, LocalizedName "Crimson Conjurer's Robe", Metal1Color 35, Metal2Color 35, PaletteID 5, StackSize 1
+    ArmorPart: Belt 11, LBicep 8, LFArm 22, LFoot 8, LHand 1, LShin 14, LShoul 11, LThigh 8, Neck 1, Pelvis 3, RBicep 8, RFArm 22, RFoot 8, RHand 1, RShin 14, RShoul 11, RThigh 8, Robe 4, Torso 19
+  king_aldric.utc
+    fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 8, ChallengeRating 0.25, Con 10, CurrentHitPoints 2, Dex 8, Disarmable 1, FactionID 2, FirstName "King Aldric", GoodEvil 50, HitPoints 2, Int 8, Interruptable 1, LawfulChaotic 50, MaxHitPoints 3, PaletteID 44, PerceptionRange 11, PortraitId 126, Race 6, SoundSetFile 160, Str 10, WalkRate 7, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 16, Tattoo1 1, Tattoo2 1
+    Script: Attacked nw_c2_default5, Damaged nw_c2_default6, Death nw_c2_default7, Dialogue nw_c2_default4, Disturbed nw_c2_default8, EndRound nw_c2_default3, Heartbeat nw_c2_default1, OnBlocked nw_c2_defaulte, OnNotice nw_c2_default2, Rested nw_c2_defaulta, Spawn nw_c2_default9, SpellAt nw_c2_defaultb, UserDefine nw_c2_defaultd
+    ClassList 2: Class 20, ClassLevel 1
+    Equip_ItemList: crimson
+    FeatList: 258, 40
+    SkillList: 7 is 2, 18 is 2
+  module.ifo: Mod_Entry_Area royalhall, Mod_Entry_Dir_X 1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 6.70, Mod_Entry_Y 15.00
+    Mod_HakList: my_things
+  royalhall.are: "Royal Hall", tileset tic01, 4 x 4 tiles, Flags 1, IsNight 1, LightingScheme 21, MoonAmbientColor x081221, MoonDiffuseColor x16345c, MoonFogAmount 10
+    buildings
+      Door Rich 2: at 0 1, turned 2
+    tiles, north on top: number/turns^height
+      | 116/2 116/2 116/2 116/3
+      | 28/1 149/1 149/1 28/0
+      | 122/2 109/0 109/0 149/0
+      | 28/2 149/3 149/3 28/3
+    lights: a is 0 0 2 2, b is 0 0 2 3, c is 0 0 3 2, d is 0 0 3 3, e is 0 1 3 2, f is 28 14 15 15
+      | a e d a
+      | f f f b
+      | f f f b
+      | f f f c
+  royalhall.git
+    sounds and music: AmbientSndDay 66, AmbientSndNight 67, MusicBattle 41, MusicDay 50, MusicNight 50
+    creature king_aldric: at 37.0 15.0, 90°, ScriptDialogue au_talk, ScriptHeartbeat au_life
+      VarTable: AU_AT au_seat_1, AU_DO sit, AU_EVERY 30, AU_SAYS 4, AU_SAY_1 "Drink, my friends! Tonight nobody speaks of war.", AU_SAY_2 "Tell me, how does the harvest look?", AU_SAY_3 "The roads must be safe before winter.", AU_SAY_4 "I have heard worse counsel from better men."
+    door nw_door_ttr_30: at 3.7 15.0, 90°, Appearance 67, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable goblet_aldric: at 35.0 14.6, 0.9 up, 0°
+    placeable plc_cabinet: at 10.9 2.2, 180°
+    placeable plc_cabinet: at 29.1 27.8, 0°
+    placeable plc_candelabra: at 34.3 10.3, 0°
+    placeable plc_candelabra: at 34.3 19.8, 0°
+    placeable plc_chair: at 35.6 11.9, 270°
+    placeable plc_chair: at 35.6 12.8, 270°
+    placeable plc_chair: at 35.6 13.8, 270°
+    placeable plc_chair: at 35.6 16.2, 270°
+    placeable plc_chair: at 35.6 17.2, 270°
+    placeable plc_chair: at 35.6 18.1, 270°
+    placeable plc_chstdrwrs: at 28.6 2.1, 180°
+    placeable plc_chstdrwrs: at 33.6 2.1, 180°
+    placeable plc_thronegood: at 35.6 15.0, 270°, OnUsed x2_plc_used_sit, Tag au_seat_1, Useable 1
+    placeable tm_pl_basket01: at 9.1 5.8, 0.9 up, 63°
+    placeable tm_pl_basket01: at 9.1 10.7, 0.9 up, 357°
+    placeable tm_pl_basket01: at 9.1 19.3, 0.9 up, 260°
+    placeable tm_pl_basket01: at 9.1 24.2, 0.9 up, 299°
+    placeable tm_pl_basket01: at 15.4 5.8, 0.9 up, 59°
+    placeable tm_pl_basket01: at 15.4 10.7, 0.9 up, 309°
+    placeable tm_pl_basket01: at 15.4 19.3, 0.9 up, 284°
+    placeable tm_pl_basket01: at 15.4 24.2, 0.9 up, 192°
+    placeable tm_pl_basket01: at 16.3 5.8, 0.9 up, 42°
+    placeable tm_pl_basket01: at 16.4 10.7, 0.9 up, 339°
+    placeable tm_pl_basket01: at 16.4 19.3, 0.9 up, 205°
+    placeable tm_pl_basket01: at 16.4 24.2, 0.9 up, 244°
+    placeable tm_pl_basket01: at 22.8 5.8, 0.9 up, 208°
+    placeable tm_pl_basket01: at 22.8 10.7, 0.9 up, 78°
+    placeable tm_pl_basket01: at 22.8 19.3, 0.9 up, 211°
+    placeable tm_pl_basket01: at 22.8 24.2, 0.9 up, 43°
+    placeable tm_pl_basket01: at 34.2 11.8, 0.9 up, 2°
+    placeable tm_pl_basket01: at 34.2 18.2, 0.9 up, 67°
+    placeable tm_pl_candle06: at 10.6 5.8, 0.9 up, 333°
+    placeable tm_pl_candle06: at 10.6 10.7, 0.9 up, 241°
+    placeable tm_pl_candle06: at 10.6 19.3, 0.9 up, 21°
+    placeable tm_pl_candle06: at 10.6 24.2, 0.9 up, 220°
+    placeable tm_pl_candle06: at 13.9 5.8, 0.9 up, 6°
+    placeable tm_pl_candle06: at 13.9 10.7, 0.9 up, 35°
+    placeable tm_pl_candle06: at 13.9 19.3, 0.9 up, 256°
+    placeable tm_pl_candle06: at 13.9 24.2, 0.9 up, 62°
+    placeable tm_pl_candle06: at 17.6 5.8, 0.9 up, 292°
+    placeable tm_pl_candle06: at 18.0 10.7, 0.9 up, 21°
+    placeable tm_pl_candle06: at 18.0 19.3, 0.9 up, 13°
+    placeable tm_pl_candle06: at 18.0 24.2, 0.9 up, 172°
+    placeable tm_pl_candle06: at 21.1 10.7, 0.9 up, 20°
+    placeable tm_pl_candle06: at 21.1 19.3, 0.9 up, 193°
+    placeable tm_pl_candle06: at 21.1 24.2, 0.9 up, 236°
+    placeable tm_pl_candle06: at 21.5 5.8, 0.9 up, 281°
+    placeable tm_pl_candle06: at 34.2 13.4, 0.9 up, 225°
+    placeable tm_pl_candle06: at 34.2 16.6, 0.9 up, 231°
+    placeable tm_pl_fireplace1: at 20.0 2.5, 180°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.62
+        ScaleY: ValueTo 0.62
+        ScaleZ: ValueTo 0.62
+    placeable tm_pl_fireplace1: at 20.0 27.5, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.62
+        ScaleY: ValueTo 0.62
+        ScaleZ: ValueTo 0.62
+    placeable tm_pl_gbltgoldfl: at 9.4 10.1, 0.9 up, 322°
+    placeable tm_pl_gbltgoldfl: at 9.4 18.7, 0.9 up, 51°
+    placeable tm_pl_gbltgoldfl: at 10.2 6.4, 0.9 up, 19°
+    placeable tm_pl_gbltgoldfl: at 10.2 11.3, 0.9 up, 101°
+    placeable tm_pl_gbltgoldfl: at 10.2 19.9, 0.9 up, 265°
+    placeable tm_pl_gbltgoldfl: at 10.2 24.8, 0.9 up, 88°
+    placeable tm_pl_gbltgoldfl: at 13.0 5.2, 0.9 up, 122°
+    placeable tm_pl_gbltgoldfl: at 13.0 23.6, 0.9 up, 13°
+    placeable tm_pl_gbltgoldfl: at 14.8 6.4, 0.9 up, 187°
+    placeable tm_pl_gbltgoldfl: at 14.8 10.1, 0.9 up, 287°
+    placeable tm_pl_gbltgoldfl: at 14.8 18.7, 0.9 up, 288°
+    placeable tm_pl_gbltgoldfl: at 14.8 24.8, 0.9 up, 204°
+    placeable tm_pl_gbltgoldfl: at 16.6 10.1, 0.9 up, 273°
+    placeable tm_pl_gbltgoldfl: at 16.6 18.7, 0.9 up, 346°
+    placeable tm_pl_gbltgoldfl: at 17.5 6.4, 0.9 up, 252°
+    placeable tm_pl_gbltgoldfl: at 17.5 11.3, 0.9 up, 5°
+    placeable tm_pl_gbltgoldfl: at 17.5 19.9, 0.9 up, 356°
+    placeable tm_pl_gbltgoldfl: at 17.5 24.8, 0.9 up, 163°
+    placeable tm_pl_gbltgoldfl: at 20.3 5.2, 0.9 up, 209°
+    placeable tm_pl_gbltgoldfl: at 20.3 23.6, 0.9 up, 115°
+    placeable tm_pl_gbltgoldfl: at 22.1 6.4, 0.9 up, 232°
+    placeable tm_pl_gbltgoldfl: at 22.1 10.1, 0.9 up, 260°
+    placeable tm_pl_gbltgoldfl: at 22.1 18.7, 0.9 up, 91°
+    placeable tm_pl_gbltgoldfl: at 22.1 24.8, 0.9 up, 317°
+    placeable tm_pl_gbltgoldfl: at 34.8 11.6, 0.9 up, 126°
+    placeable tm_pl_gbltgoldfl: at 34.8 14.7, 0.9 up, 17°
+    placeable tm_pl_gbltgoldfl: at 34.8 17.8, 0.9 up, 183°
+    placeable tm_pl_gbltjewlfl: at 10.2 5.2, 0.9 up, 336°
+    placeable tm_pl_gbltjewlfl: at 10.2 23.6, 0.9 up, 160°
+    placeable tm_pl_gbltjewlfl: at 12.1 10.1, 0.9 up, 49°
+    placeable tm_pl_gbltjewlfl: at 12.1 18.7, 0.9 up, 29°
+    placeable tm_pl_gbltjewlfl: at 13.0 6.4, 0.9 up, 219°
+    placeable tm_pl_gbltjewlfl: at 13.0 11.3, 0.9 up, 314°
+    placeable tm_pl_gbltjewlfl: at 13.0 19.9, 0.9 up, 188°
+    placeable tm_pl_gbltjewlfl: at 13.0 24.8, 0.9 up, 58°
+    placeable tm_pl_gbltjewlfl: at 14.8 5.2, 0.9 up, 310°
+    placeable tm_pl_gbltjewlfl: at 14.8 23.6, 0.9 up, 191°
+    placeable tm_pl_gbltjewlfl: at 17.5 5.2, 0.9 up, 346°
+    placeable tm_pl_gbltjewlfl: at 17.5 23.6, 0.9 up, 357°
+    placeable tm_pl_gbltjewlfl: at 19.3 10.1, 0.9 up, 344°
+    placeable tm_pl_gbltjewlfl: at 19.3 18.7, 0.9 up, 313°
+    placeable tm_pl_gbltjewlfl: at 20.3 6.4, 0.9 up, 102°
+    placeable tm_pl_gbltjewlfl: at 20.3 11.3, 0.9 up, 121°
+    placeable tm_pl_gbltjewlfl: at 20.3 19.9, 0.9 up, 281°
+    placeable tm_pl_gbltjewlfl: at 20.3 24.8, 0.9 up, 0°
+    placeable tm_pl_gbltjewlfl: at 22.1 5.2, 0.9 up, 135°
+    placeable tm_pl_gbltjewlfl: at 22.1 23.6, 0.9 up, 162°
+    placeable tm_pl_gbltjewlfl: at 34.8 13.5, 0.9 up, 11°
+    placeable tm_pl_gbltjewlfl: at 34.8 15.9, 0.9 up, 85°
+    placeable tm_pl_platesteak: at 12.7 5.1, 0.9 up, 148°
+    placeable tm_pl_platesteak: at 12.7 6.5, 0.9 up, 214°
+    placeable tm_pl_platesteak: at 12.7 11.4, 0.9 up, 353°
+    placeable tm_pl_platesteak: at 12.7 20.0, 0.9 up, 85°
+    placeable tm_pl_platesteak: at 12.7 23.5, 0.9 up, 41°
+    placeable tm_pl_platesteak: at 12.7 24.9, 0.9 up, 251°
+    placeable tm_pl_platesteak: at 14.5 10.0, 0.9 up, 94°
+    placeable tm_pl_platesteak: at 14.5 18.6, 0.9 up, 355°
+    placeable tm_pl_platesteak: at 20.0 5.1, 0.9 up, 302°
+    placeable tm_pl_platesteak: at 20.0 6.5, 0.9 up, 158°
+    placeable tm_pl_platesteak: at 20.0 11.4, 0.9 up, 251°
+    placeable tm_pl_platesteak: at 20.0 20.0, 0.9 up, 42°
+    placeable tm_pl_platesteak: at 20.0 23.5, 0.9 up, 347°
+    placeable tm_pl_platesteak: at 20.0 24.9, 0.9 up, 306°
+    placeable tm_pl_platesteak: at 21.8 10.0, 0.9 up, 186°
+    placeable tm_pl_platesteak: at 21.8 18.6, 0.9 up, 287°
+    placeable tm_pl_platesteak: at 34.9 11.9, 0.9 up, 58°
+    placeable tm_pl_platesteak: at 34.9 16.2, 0.9 up, 98°
+    placeable tm_pl_platestew: at 10.0 5.1, 0.9 up, 328°
+    placeable tm_pl_platestew: at 10.0 6.5, 0.9 up, 332°
+    placeable tm_pl_platestew: at 10.0 11.4, 0.9 up, 327°
+    placeable tm_pl_platestew: at 10.0 20.0, 0.9 up, 335°
+    placeable tm_pl_platestew: at 10.0 23.5, 0.9 up, 166°
+    placeable tm_pl_platestew: at 10.0 24.9, 0.9 up, 287°
+    placeable tm_pl_platestew: at 11.8 10.0, 0.9 up, 303°
+    placeable tm_pl_platestew: at 11.8 18.6, 0.9 up, 353°
+    placeable tm_pl_platestew: at 17.3 5.1, 0.9 up, 85°
+    placeable tm_pl_platestew: at 17.3 6.5, 0.9 up, 176°
+    placeable tm_pl_platestew: at 17.3 11.4, 0.9 up, 18°
+    placeable tm_pl_platestew: at 17.3 20.0, 0.9 up, 178°
+    placeable tm_pl_platestew: at 17.3 23.5, 0.9 up, 47°
+    placeable tm_pl_platestew: at 17.3 24.9, 0.9 up, 219°
+    placeable tm_pl_platestew: at 19.1 10.0, 0.9 up, 355°
+    placeable tm_pl_platestew: at 19.1 18.6, 0.9 up, 316°
+    placeable tm_pl_platestew: at 34.9 13.8, 0.9 up, 26°
+    placeable tm_pl_platestew: at 34.9 18.1, 0.9 up, 90°
+    placeable tm_pl_tablelong: at 12.2 5.9, 270°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable tm_pl_tablelong: at 12.2 10.8, 270°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable tm_pl_tablelong: at 12.2 19.4, 270°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable tm_pl_tablelong: at 12.2 24.3, 270°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable tm_pl_tablelong: at 19.5 5.9, 270°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable tm_pl_tablelong: at 19.5 10.8, 270°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable tm_pl_tablelong: at 19.5 19.4, 270°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable tm_pl_tablelong: at 19.5 24.3, 270°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable tm_pl_tablelong: at 34.2 15.0, 180°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable tm_pl_vasefrnblu: at 5.2 10.9, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.55
+        ScaleY: ValueTo 0.55
+        ScaleZ: ValueTo 0.55
+    placeable tm_pl_vasefrnblu: at 5.2 19.1, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.55
+        ScaleY: ValueTo 0.55
+        ScaleZ: ValueTo 0.55
+    placeable tm_pl_vasefrnblu: at 38.0 2.1, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.55
+        ScaleY: ValueTo 0.55
+        ScaleZ: ValueTo 0.55
+    placeable tm_pl_vasefrnblu: at 38.0 27.9, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.55
+        ScaleY: ValueTo 0.55
+        ScaleZ: ValueTo 0.55
+    placeable tm_pl_vasefwrblu: at 12.3 5.8, 0.9 up, 255°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.45
+        ScaleY: ValueTo 0.45
+        ScaleZ: ValueTo 0.45
+    placeable tm_pl_vasefwrblu: at 12.2 10.7, 0.9 up, 62°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.45
+        ScaleY: ValueTo 0.45
+        ScaleZ: ValueTo 0.45
+    placeable tm_pl_vasefwrblu: at 12.2 19.3, 0.9 up, 216°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.45
+        ScaleY: ValueTo 0.45
+        ScaleZ: ValueTo 0.45
+    placeable tm_pl_vasefwrblu: at 12.2 24.2, 0.9 up, 356°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.45
+        ScaleY: ValueTo 0.45
+        ScaleZ: ValueTo 0.45
+    placeable tm_pl_vasefwrblu: at 18.9 5.8, 0.9 up, 157°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.45
+        ScaleY: ValueTo 0.45
+        ScaleZ: ValueTo 0.45
+    placeable tm_pl_vasefwrblu: at 20.2 5.8, 0.9 up, 199°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.45
+        ScaleY: ValueTo 0.45
+        ScaleZ: ValueTo 0.45
+    placeable tm_pl_vasefwrblu: at 19.5 10.7, 0.9 up, 120°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.45
+        ScaleY: ValueTo 0.45
+        ScaleZ: ValueTo 0.45
+    placeable tm_pl_vasefwrblu: at 19.5 19.3, 0.9 up, 243°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.45
+        ScaleY: ValueTo 0.45
+        ScaleZ: ValueTo 0.45
+    placeable tm_pl_vasefwrblu: at 19.5 24.2, 0.9 up, 63°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.45
+        ScaleY: ValueTo 0.45
+        ScaleZ: ValueTo 0.45
+    placeable tm_pl_vasefwrblu: at 34.2 15.0, 0.9 up, 154°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.45
+        ScaleY: ValueTo 0.45
+        ScaleZ: ValueTo 0.45
+    placeable x0_plate: at 9.1 10.0, 0.9 up, 80°
+    placeable x0_plate: at 9.1 18.6, 0.9 up, 28°
+    placeable x0_plate: at 14.5 5.1, 0.9 up, 7°
+    placeable x0_plate: at 14.5 6.5, 0.9 up, 353°
+    placeable x0_plate: at 14.5 23.5, 0.9 up, 89°
+    placeable x0_plate: at 14.5 24.9, 0.9 up, 316°
+    placeable x0_plate: at 16.4 10.0, 0.9 up, 194°
+    placeable x0_plate: at 16.4 18.6, 0.9 up, 74°
+    placeable x0_plate: at 21.8 5.1, 0.9 up, 271°
+    placeable x0_plate: at 21.8 6.5, 0.9 up, 232°
+    placeable x0_plate: at 21.8 23.5, 0.9 up, 114°
+    placeable x0_plate: at 21.8 24.9, 0.9 up, 25°
+    placeable x0_plate: at 34.9 15.0, 0.9 up, 69°
+    placeable x0_roundrugorien: at 27.9 15.0, 270°
+    placeable x0_rugoriental: at 34.2 15.0, 180°
+    placeable x0_rugoriental2: at 8.0 15.0, 270°
+    placeable x0_rugoriental2: at 13.6 15.0, 270°
+    placeable x0_rugoriental2: at 19.2 15.0, 270°
+    placeable x3_plc_bench003: at 10.4 4.3, 180°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 10.4 7.2, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 10.4 9.2, 180°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 10.4 12.1, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 10.4 17.9, 180°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 10.4 20.8, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 10.4 22.8, 180°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 10.4 25.6, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 14.1 4.3, 180°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 14.1 7.2, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 14.1 9.2, 180°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 14.1 12.1, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 14.1 17.9, 180°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 14.1 20.8, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 14.1 22.8, 180°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 14.1 25.6, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 17.7 4.3, 180°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 17.7 7.2, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 17.7 9.2, 180°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 17.7 12.1, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 17.7 17.9, 180°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 17.7 20.8, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 17.7 22.8, 180°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 17.7 25.6, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 21.4 4.3, 180°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 21.4 7.2, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 21.4 9.2, 180°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 21.4 12.1, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 21.4 17.9, 180°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 21.4 20.8, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 21.4 22.8, 180°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_bench003: at 21.4 25.6, 0°
+      VisTransformList 6
+        AnimationSpeed: ValueTo 1.00
+        ScaleX: ValueTo 0.80
+        ScaleY: ValueTo 0.80
+        ScaleZ: ValueTo 0.80
+    placeable x3_plc_statuec: at 17.5 2.4, 180°
+    placeable x3_plc_statuec: at 17.5 27.6, 0°
+    placeable x3_plc_statuec: at 22.5 2.4, 180°
+    placeable x3_plc_statuec: at 22.5 27.6, 0°
+    placeable x3_plc_statuec: at 38.0 3.1, 270°
+    placeable x3_plc_statuec: at 37.6 12.5, 270°
+    placeable x3_plc_statuec: at 38.0 20.4, 270°
+    placeable x3_plc_statuec: at 38.0 26.9, 270°
+    placeable x3_plc_torch003: at 8.6 28.1, 0°
+    placeable x3_plc_torch003: at 9.7 1.9, 90°
+    placeable x3_plc_torch003: at 16.2 1.9, 180°
+    placeable x3_plc_torch003: at 16.2 28.1, 0°
+    placeable x3_plc_torch003: at 21.5 1.9, 180°
+    placeable x3_plc_torch003: at 21.5 28.1, 0°
+    placeable x3_plc_torch003: at 27.5 2.3, 180°
+    placeable x3_plc_torch003: at 27.5 27.7, 0°
+    placeable x3_plc_torch003: at 33.0 27.4, 0.1 up, 0°
+    placeable x3_plc_torch003: at 34.8 2.3, 180°
+    placeable x3_plc_torch003: at 37.4 7.8, 0.1 up, 270°
+    placeable x3_plc_torch003: at 37.7 17.5, 270°
+    placeable x3_plc_wbanner2: at 37.0 15.0, 270°
+    placeable x3_plc_wbanner3: at 8.2 2.4, 0.1 up, 180°
+    placeable x3_plc_wbanner3: at 9.9 28.4, 0°
+    placeable x3_plc_wbanner3: at 15.0 1.6, 180°
+    placeable x3_plc_wbanner3: at 15.0 28.4, 0°
+    placeable x3_plc_wbanner3: at 25.0 1.6, 180°
+    placeable x3_plc_wbanner3: at 25.0 28.4, 0°
+    placeable x3_plc_wbanner3: at 30.1 1.6, 180°
+    placeable x3_plc_wbanner3: at 31.8 27.6, 0.1 up, 0°
+    placeable x3_plc_wbanner3: at 38.3 11.1, 270°
+    placeable x3_plc_wbanner3: at 38.3 18.9, 270°
+hak my_things
+  goblet_aldric.dds: 256 x 256
+    | #4c3b13 #5a4918 #5d4d1a #8e2620
+    | #a9832f #b99335 #ad8730 #962d22
+    | #bb8633 #b47f30 #bb8433 #992e23
+    | #822019 #842019 #89211c #942421
+  goblet_aldric.mdl: 392 triangles, 0.12 x 0.12 x 0.22 m
+    pictures: goblet_aldric 392 triangles
+  goblet_aldric.pwk: 0 triangles
+  goblet_aldric.utp
+    fields: Appearance 1000, CurrentHP 15, DisarmDC 15, Faction 1, Fort 16, HP 15, Hardness 5, Interruptable 1, LocName "Goblet of Aldric", OpenLockDC 18, PaletteID 13, Static 1
+    Trap: Detectable 1, Disarmable 1, OneShot 1
+  placeables.2da: 16500 rows
+    row 1000, changed: Label "Goblet of Aldric", ModelName goblet_aldric, SoundAppType 0, ShadowSize 1, BodyBag 0

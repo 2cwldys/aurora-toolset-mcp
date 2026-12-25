@@ -1042,7 +1042,20 @@ def lines_of(text):
     lines = [line.strip(" -*•\t") for line in str(text).splitlines() if line.strip()]
     if len(lines) > 1 and sum(bool(re.match(rf"(?:{'|'.join(LABELS)})\s*:", line, re.I)) for line in lines) >= len(lines) - 1:
         return [", ".join(line.rstrip(".,;") for line in lines)]
-    return [line for line in (re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", line).strip() for line in re.split(r"[\n;]+", str(text))) if line]
+    return [one for line in (re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", line).strip() for line in re.split(r"[\n;]+", str(text))) if line for one in each_in(line)]
+
+
+def each_in(line):
+    """"Two dwarf guards: in chainmail" are two and nobody of that name, and "3 guests who sit at the table: a poet, a priest in white, an old smith" are these three -> [the sentences]"""
+    hit = re.match(r"([^:]+?)\s*:\s+(\S.*)$", line, re.S)
+    many, label = number_in(hit[1][:1].lower() + hit[1][1:]) if hit else (1, "")
+    who, does = (re.split(r",?\s+(?:who|that|which)\s+(?:are\s+)?|,\s+|\s+(?=(?:in|with|at|on|by|near)\s)", label, maxsplit=1) + [""])[:2]
+    if many < 2 or not re.search(rf"(?<![\w-])(?:{beings()})$", who, re.I):
+        return [line]
+    each = re.split(r"\s*,\s+(?:and\s+)?(?=(?:an?|one|another)\s)|\s+and\s+(?=(?:an?|another)\s)", hit[2].rstrip(" ."))
+    commas = re.split(r"\s*,\s+(?:and\s+)?(?=(?:an?|one|another)\s)", hit[2].rstrip(" ."))
+    each = next((some for some in (commas, each) if len(some) == many and all(re.match(r"(?:an?|one|another)\s", one, re.I) for one in some)), None)
+    return [f"{one}, {does}" if does else one for one in each] if each else [f"{hit[1]}, {hit[2]}"]
 
 
 NAMED = r"[\w'’-]+(?-i:(?:\s+(?:the\s+[A-Z][\w'’-]+|[IVX]+\b|(?:of|von|de)\s+[A-Z][\w'’-]+|[A-Z][\w'’-]+))*)"
