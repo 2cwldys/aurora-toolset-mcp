@@ -65,7 +65,7 @@ Optional: run `upscaler\setup.cmd` once. It downloads about 90 MB into its own f
 
 ## The original game's scripts, to search
 Optional, for scripters: `git submodule update --init --depth 1 submodules/NWNEEGameData submodules/nwscript_utility_scripts`.
-The agent can then look up how the original game does something. More, and whose work it is: [submodules](../submodules).
+The agent can then look up how the original game does something. For a server with NWNX: `submodules/nwnx`. More, and whose work it is: [submodules](../submodules).
 
 ## CEP and other custom content
 Download and extract it yourself, then ask:

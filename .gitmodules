@@ -34,3 +34,9 @@
 	branch = main
 	shallow = true
 	ignore = dirty
+[submodule "submodules/nwnx"]
+	path = submodules/nwnx
+	url = https://github.com/nwnxee/unified.git
+	branch = master
+	shallow = true
+	ignore = dirty
