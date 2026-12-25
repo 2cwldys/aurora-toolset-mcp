@@ -3303,6 +3303,7 @@ LENT = (now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, bro
 for lent in LENT:
     setattr(shelf.bench, lent.__name__, (lambda name: lambda *given, **more: globals()[name](*given, **more))(lent.__name__))  # what stands under that name when it is called
 shelf.bench.data, shelf.bench.open_now = DATA, lambda: session
+shelf.bench.next_preview = lambda: recipes.next()  # the number of the preview that is being made
 shelf.bench.trying = lambda: dry  # {file: bytes} to fill instead of writing anything, while something is only tried, else None
 for library in shelf.SHELF.values():
     for one in library.tools:
