@@ -204,7 +204,7 @@ class Tests(unittest.TestCase):
 
     def test_user_talks_while_it_works(self):
         async def during(name):
-            self.screen._enter("make it larger")
+            self.screen.enter("make it larger")
         it = self.make([[use("look")], [words("Ok.")]], during)
         asyncio.run(it.work("a pond"))
         self.assertIn("make it larger", [m["content"] for m in self.ollama.asked[1]["messages"]])
@@ -238,13 +238,13 @@ class Tests(unittest.TestCase):
     def answers(self, line):
         """The user types this as soon as they are asked."""
         ask = self.screen.answer
-        self.screen.answer = lambda text: (ask(text), "(yes / no)" in text and self.screen._enter(line))
+        self.screen.answer = lambda text: (ask(text), "(yes / no)" in text and self.screen.enter(line))
 
     def test_new_words_come_before_the_rest_of_the_plan(self):
         async def during(name):
             if len(self.tools.did) == 1:
-                self.screen._enter("a well too")
-                self.screen._enter("and a barn")
+                self.screen.enter("a well too")
+                self.screen.enter("and a barn")
         it = self.make([[use("look", a=1), use("look", a=2), use("look", a=3)], [use("look", a=4)], [words("Built.")], [words("All done.")]], during)
         asyncio.run(it.work("a pond"))
         self.assertEqual([a["a"] for _, a in self.tools.did], [1, 4])
@@ -255,6 +255,65 @@ class Tests(unittest.TestCase):
         self.assertIn("1. a pond | 2. a well too | 3. and a barn", check)
         self.assertIn('NEVER RAN: look {"a": 2} | look {"a": 3}', check)  # the program knows, whatever the model believes
         self.assertEqual(len(self.ollama.asked), 4)
+
+    def test_only_the_users_yes_makes_what_was_shown(self):
+        class Shows(Toolset):
+            async def call_tool(self, name, args):
+                self.did.append((name, args))
+                no = name == "make_it" and not args.get("user_said")
+                return SimpleNamespace(is_error=no, content=[SimpleNamespace(type="text", text=f"{agent.UNASKED} Ask them." if no else f"{name} done")])
+
+        def says(first, then="", asked=None):
+            """What reaches the server as the user's words. asked: what they answer if the program asks"""
+            it = self.make([[use("preview", what="a box")], [use("make_it", number=5, user_said="The user wants it")], [words("Here.")], [use("make_it", number=5, user_said="yes")]] if not then else
+                           [[use("preview", what="a box")], [words("Shall I?")], [use("make_it", number=5, user_said="I think so")], [words("Made.")]])
+            it.client = self.tools = Shows()
+            it.names |= {"preview", "make_it"}
+            if asked:
+                self.answers(asked)
+            asyncio.run(it.work(first))
+            if then:
+                asyncio.run(it.work(then))
+            return [args.get("user_said") for name, args in self.tools.did if name == "make_it"]
+        self.assertEqual(says("show me a box", "yes, that is great"), ["yes, that is great"])  # its own words never count
+        self.assertEqual(says("show me a box", asked="yes"), [None, "yes"])  # it didn't wait: the program asks
+        self.assertEqual(says("make it, but show me first", asked="no"), [None])
+        self.assertIn("The user said no, so nothing was made", str(self.ollama.asked[-1]["messages"]))
+        self.assertEqual(says("show me a box", "make it darker", asked="no"), [None])  # that is no yes
+        self.assertEqual(says("show me a box", "do you like it?", asked="yes"), [None, "yes"])
+
+    def test_tags_of_the_preview_page_go_along_with_the_wish(self):
+        class Tagged(Toolset):
+            async def call_tool(self, name, args):
+                self.did.append((name, args))
+                return SimpleNamespace(is_error=name == "look_at_tags" and args.get("number") == 9, content=[SimpleNamespace(type="text", text="Tag 3: the Throne at 25, 43 m."), SimpleNamespace(type="image", data="cGlj")])
+        for wish, called, more in (("make my 3rd tag darker", {"number": 3}, True), ("do what my tags say", {}, True), ("look at tags 1 and 2", {}, True), ("tag 9 please", {"number": 9}, False), ("a stage", None, False)):
+            it = self.make([[words("Done.")]])
+            it.client = self.tools = Tagged()
+            it.names.add("look_at_tags")
+            asyncio.run(it.work(wish))
+            self.assertEqual([args for name, args in self.tools.did if name == "look_at_tags"], [] if called is None else [called], wish)
+            told = self.ollama.asked[0]["messages"][1:]
+            self.assertEqual([m["content"] for m in told], ["(My tags on the preview page.)", f"{wish}\n(Tag 3: the Throne at 25, 43 m.)"] if more else [wish])
+            self.assertEqual("images" in told[0], more)
+
+    def test_the_page_is_heard_while_nothing_is_in_work(self):
+        it, folder = self.make([]), Path(self.enterContext(tempfile.TemporaryDirectory())) / "page"
+        agent.inbox.leave("On the preview page, about 'Box' (preview 5): Yes, make it: make_it(5)\nTag 1: the lid of Box.", folder)
+
+        async def go():
+            it.busy = True
+            ear = asyncio.create_task(it.listen(folder))
+            await asyncio.sleep(0.4)
+            before, it.busy = list(self.screen.lines), False
+            await asyncio.sleep(0.5)
+            ear.cancel()
+            return before, self.screen.lines
+        before, after = asyncio.run(go())
+        self.assertEqual(before, [])  # at work the tools bring it
+        self.assertEqual(after, ["On the preview page, about 'Box' (preview 5): Yes, make it: make_it(5)\nTag 1: the lid of Box."])
+        self.assertIn("(preview 5): Yes, make it", self.out.getvalue())
+        self.assertNotIn("make_it(5)", self.out.getvalue())  # that is for the model
 
     def test_only_the_user_opens_other_folders(self):
         it = self.make([])
@@ -343,7 +402,7 @@ class Tests(unittest.TestCase):
                 await asyncio.sleep(0.6)
                 before = len(self.tools.did)
                 self.screen.typed = ""
-                self.screen._enter("wait, not that")
+                self.screen.enter("wait, not that")
                 await job
                 return before
             self.assertEqual(asyncio.run(go()), 0 if waits else 1)

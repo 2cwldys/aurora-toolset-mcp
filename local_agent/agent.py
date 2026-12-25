@@ -19,6 +19,7 @@ import http.client
 import json
 import os
 import re
+import shutil
 import sys
 import threading
 import time
@@ -26,12 +27,13 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent / "aurora_mcp")]
 import engine
+import inbox
 from calls import FORM, MARK, REFUSED, REMINDER, read
 from engine import Problem
 from talks import Talks
-from terminal import DIM, GOLD, PLAIN, Terminal
+from terminal import BOLD, DIM, GOLD, PLAIN, Terminal
 
 ROOT = Path(__file__).resolve().parent.parent
 CHOICE = ROOT / "aurora_mcp" / "agent_data" / "local_agent.json"
@@ -49,7 +51,11 @@ SKIP = {"list_controls", "save_skill", "run_skill", "save_note", "resume", "cali
 SLOW = 4               # seconds for one answer: a model slower than this waits while the user types
 TRIES = 6              # for one step the model writes so that nobody can read it, each time a little more freely
 WHOLE_JOBS = {"new_area", "place", "set_properties", "link_areas", "shape_terrain", "edit_blueprint", "write_conversation", "make_script", "make_thing", "make_person", "make_sound", "make_it"}
-LESS = {"preview": ("tool", "values", "wait"), "find_sounds": ("wait",)}  # what a small model gets on without
+LESS = {"preview": ("tool", "values", "wait"), "find_sounds": ("wait",), "make_it": ("user_said",)}  # what a small model gets on without
+YES = re.compile(r"\b(yes|yep|yeah|yup|sure|ok|okay|perfect|great|good|nice|exactly|go ahead|go for it|(?:do|make|build|take|keep|use) (?:it|this|that|them)|(?:like|love) (?:it|this|that|them))\b", re.I)
+BUT = re.compile(r"\b(no|not|nope|don'?t|instead|but|except|rather|change|different|wait|stop|less|more|without|first|\w+er)\b|\?", re.I)  # with one of these it is no plain yes
+UNASKED = "NOTHING WAS MADE YET."  # so the server begins if nobody said yes to a preview
+TAGS = re.compile(r"\b(?:tag|flag)(?:s|ged)?\b", re.I)
 FAST = re.compile(r"\b(fast mode|fast-mode|autopilot|auto pilot|quickly|as fast as|as quick(ly)? as|asap)\b", re.I)
 NOT_FAST = re.compile(r"\b(no|not|without|stop|end|leave|disable|off|don'?t)\b[^.,;!?]{0,20}\b(fast|autopilot|auto pilot|quickly)\b"
                       r"|\b(fast mode|autopilot)\b[^.,;!?]{0,6}\boff\b|\b(slow down|slower|slowly|normal pace)\b", re.I)
@@ -68,7 +74,8 @@ Be quick:
   with an X lattice, or a sword with blue runes. Give it the user's own words, and the place. Ordinary things are in the game already: place.
 - People and monsters: make_person, with the user's own words and the place, one line for each person. With a name it changes that one: who="red hair, a blue dress", name="Marta".
 - "Show me", "how would it look": preview takes the same words as make_thing and make_person, or the name of what is there, and shows it in the user's browser. Nothing is
-  made. When they like it, make_it makes exactly that; if they want it different, preview again.
+  made. Ask whether you shall make it, and wait. After their yes, make_it makes exactly that; if they want it different, preview again.
+- "My 3rd tag" is a numbered flag the user set there, and a place for your tools: next_to: "tag 3".
 - Sounds in an area: make_sound, with the user's own words and the place: "crows now and then by day, everywhere". Do they want to choose, or not like it? find_sounds plays some
   in their browser, where="online" also free ones from the internet. What they take goes into sounds.
 - "Pack it for my players", "a release": save_module, then make_release. Say what it names as missing. "Show it in my game", it is running: show_in_game("now"), and when they are done show_in_game("off").
@@ -251,7 +258,7 @@ WORDS = {"guide": "Reads the guide: {topic}", "open_module": "Opens the module {
          "set_field": "Sets {id} to {value}", "press_button": "Presses {text}", "choose_tab": "Opens the tab {name}",
          "choose_cell": "Table: {row} {value}", "type_text": "Types: {text}", "press_key": "Presses {keys}", "wait": "Waits",
          "click_world": "Places it in the area", "fit_view": "Brings {area} into view", "move_camera": "Moves the camera: {move}",
-         "place": "Places things in {area}", "make_thing": "Makes {what}", "make_person": "Makes {name} {who}", "preview": "Shows {what} {area} in the browser", "make_it": "Makes what the preview showed",
+         "place": "Places things in {area}", "make_thing": "Makes {what}", "make_person": "Makes {name} {who}", "preview": "Shows {what} {area} in the browser", "make_it": "Makes what the preview showed", "look_at_tags": "Looks at your tags",
          "find_sounds": "Looks for a sound: {words}", "make_sound": "Makes the sound {name} {what}",
          "show_in_game": "The running game: {how} {haks}", "make_release": "Packs the module for others {version}",
          "prefer": "Keeps in mind: {what} {choice}", "color_chart": "Looks at the colors for {what}", "set_properties": "Settings of {what}", "new_area": "New area {name} {rooms} {inside_of}",
@@ -282,6 +289,8 @@ class Agent:
         self.stop = stop or threading.Event()   # set by Esc and by the panic key
         self.tools = [for_model(t) for t in tools if t.name not in SKIP]
         self.names = {t["function"]["name"] for t in self.tools}
+        self.since = []  # what the user said since the last preview: only their own yes makes it
+        self.busy = False
         self.new()
 
     def new(self, messages=()):
@@ -369,21 +378,54 @@ class Agent:
             return "The user said no. Their module stays as it is. Ask what should be changed.", []
         if (what := ASK.get(f"{name} {args.get('how', '')}".strip())) and not await self.confirm(f"May I {what}?"):
             return "The user said no. Ask what they want instead.", []
+        if name == "make_it":
+            args = {key: value for key, value in args.items() if key != "user_said"} | ({"user_said": said} if YES.search(said := " ".join(self.since)) and not BUT.search(said) else {})
+        written = lambda: "\n".join(c.text for c in answer.content if c.type == "text")
         try:
             answer = await self.client.call_tool(name, args)
+            if name == "make_it" and answer.is_error and UNASKED in written():  # no model decides that
+                if not await self.confirm("Shall I make it as the preview shows it?"):
+                    return "The user said no, so nothing was made. Ask what should be different, and preview again.", []
+                answer = await self.client.call_tool(name, {**args, "user_said": "yes"})
         except Exception as err:  # the server's own errors come back as answers; this is a broken connection or bad arguments
             return f"The call failed: {err}", []
-        text = "\n".join(c.text for c in answer.content if c.type == "text")
+        if name == "preview":
+            self.since = []
+        text = written()
         if answer.is_error and text:
             self.screen.trouble(text.removeprefix(f"Error executing tool {name}: ")[:300])
         return text, [c.data for c in answer.content if c.type == "image"]
 
+    async def heard(self, words):
+        """A wish goes into the talk. If it speaks of "my 3rd tag", what that is goes along: then no model has to think of looking it up"""
+        self.since.append(words)
+        about, pictures = "", []
+        if TAGS.search(words) and "look_at_tags" in self.names:
+            numbers = set(re.findall(r"\d+", words))
+            with contextlib.suppress(Exception):
+                answer = await self.client.call_tool("look_at_tags", {"number": int(numbers.pop())} if len(numbers) == 1 else {})
+                if not answer.is_error:
+                    about = "" if "\nTag " in words else "\n(" + "\n".join(c.text for c in answer.content if c.type == "text") + ")"  # what comes from the page says it already
+                    pictures = [c.data for c in answer.content if c.type == "image"]
+        if pictures and self.model.sees:
+            self.messages.append({"role": "user", "content": "(My tags on the preview page.)", "images": pictures[:1]})
+        self.messages.append({"role": "user", "content": words + about})
+
+    async def listen(self, folder):
+        """What the user says on the preview page while nothing is in work counts like a line they typed here. During work the answers of the tools bring it"""
+        while True:
+            for text in [] if self.busy or self.screen.lines else inbox.take(folder):
+                self.screen.show(re.sub(r": make_it\(\d+\)", "", text.split("\n")[0]), BOLD, "❯ ", GOLD)
+                self.screen.enter(text)
+            await asyncio.sleep(0.3)
+
     async def work(self, wish):
         """One request, until the model answers in words or the user stops it."""
+        self.busy = True
         if self.stop.is_set():  # they stopped it before and now say how to go on
             self.stop.clear()
             await self.client.call_tool("resume", {})
-        self.messages.append({"role": "user", "content": wish})
+        await self.heard(wish)
         try:
             if await self.pace(wish, self.fast_next):
                 self.messages[-1]["content"] += FAST_NOTE
@@ -400,6 +442,7 @@ class Agent:
             await self.set_fast(False)  # it is for one request only
             self.talks.save(self.messages[1:])
             self.screen.status()
+            self.busy = False
 
     async def pace(self, words, asked=False):
         """The user asks for fast mode in plain words. The program hears that, so it costs no step and no model can miss it.
@@ -493,7 +536,7 @@ class Agent:
                     said.append(words)
                     wishes.append(words)
                     asked_back = False
-                    self.messages.append({"role": "user", "content": words})
+                    await self.heard(words)
                     await self.pace(words)
                     self.screen.note("Noted, for the next step.")
             if said and put_off:  # without this, small models do the new wish and forget the step it interrupted
@@ -530,7 +573,8 @@ async def talk(model):
     screen.on_escape = lambda: screen.doing and stop.set()
     print(f"\n  {GOLD}Aurora toolset agent{PLAIN}  {DIM}{model.name}, on this computer only{PLAIN}\n"
           f"  {DIM}Type at any time. Esc or Ctrl+Alt+End stops, /help shows more.{PLAIN}\n")
-    server = StdioServerParameters(command=sys.executable, args=[str(ROOT / "aurora_mcp" / "aurora_mcp.py")], env=dict(os.environ))
+    page = inbox.FOLDER / f"page-{os.getpid()}"  # what the user says on the preview page of this talk
+    server = StdioServerParameters(command=sys.executable, args=[str(ROOT / "aurora_mcp" / "aurora_mcp.py")], env=dict(os.environ, AURORA_PAGE_SAID=str(page)))
     talks = Talks(ROOT / "aurora_mcp" / "agent_data" / "talks")
     log = ROOT / "aurora_mcp" / "agent_data" / "local_agent.log"
     log.parent.mkdir(parents=True, exist_ok=True)
@@ -545,6 +589,7 @@ async def talk(model):
             if talks.files() and (before := Talks(talks.folder).last()):
                 screen.note(f"Last talk, {before[1]}: \"{before[0][:60]}\". /resume goes on with it.")
             screen.redraw()
+            ear = asyncio.create_task(agent.listen(page))
             try:
                 screen.status("Loading the model. You can type already")
                 await asyncio.to_thread(model.warm, agent.messages, agent.tools)
@@ -584,6 +629,8 @@ async def talk(model):
                         except Problem as err:
                             screen.trouble(str(err))
             finally:
+                ear.cancel()
+                shutil.rmtree(page, ignore_errors=True)
                 screen.close()
 
 

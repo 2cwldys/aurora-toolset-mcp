@@ -158,7 +158,8 @@ class Terminal:
             return {"H": "up", "P": "down", "K": "left", "M": "right", "G": "home", "O": "end", "S": "delete"}.get(msvcrt.getwch(), "other")
         return key
 
-    def _enter(self, line):
+    def enter(self, line):
+        """A line that counts as typed"""
         with self.lock:
             self.lines.append(line)
         self.arrived.set()
@@ -173,7 +174,7 @@ class Terminal:
                 if line:
                     self.past.append(line)
                     self.show(line, BOLD, "❯ ", GOLD)
-                    self._enter(line)
+                    self.enter(line)
             elif key == "\x1b":
                 if self.typed:
                     self.typed, self.at = "", 0
@@ -183,7 +184,7 @@ class Terminal:
                 if self.doing:
                     self.on_escape()
                 else:
-                    self._enter("/quit")
+                    self.enter("/quit")
             elif key == "\x08":
                 if self.at:
                     self.typed, self.at = self.typed[:self.at - 1] + self.typed[self.at:], self.at - 1
@@ -211,8 +212,8 @@ class Terminal:
         """Input that comes from a file or another program."""
         for line in sys.stdin:
             if line.strip():
-                self._enter(line.strip())
-        self._enter("/quit")
+                self.enter(line.strip())
+        self.enter("/quit")
 
     def typing(self, patience=20):
         """Is the user in the middle of a line?"""
