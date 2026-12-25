@@ -1,0 +1,86 @@
+# Clothes in colors of their own: a suit and a hooded cloak with names, worn by somebody, and later another color for each, of which only the color changes
+world: test_smallgame.world
+call: new_area(name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+call: make_thing(what="Night Watch: black full plate with gold trim\nWatch Cloak: a black hooded cloak with silver trim")
+call: make_person(who="Bram: a guard in Night Watch with a Watch Cloak\nHild: a merchant woman in a dark green robe with a red cloak with gold trim", area="Hall")
+call: make_person(who="a dark blue cloak", name="Hild")
+call: make_thing(what="dark red with silver trim", name="Night Watch")
+also: shown first, and made after a yes
+shows: clothes shelf.MAKERS, clothes wardrobe.CUTS, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
+accepted: after update 253, 2026-12-25, 27ac78a8: the first one
+---
+said 1
+  - Made and saved: hall (Hall), Keep, 4 x 4 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 35, y 5, to 2
+  - 2: Floor, about 3 x 3 tiles, middle at x 15, y 25, to 1
+  - Exit 1 at tile (3, 0), turned 1x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Hall at 35.0, 5.0, looking west
+  - 1 door in Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (39.0, 5.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'Night Watch', blueprint night_watch: Leather 1 and 2, Cloth 1 and 2: 23 (black), Metal 1: 3 (black), Metal 2: 9 (gold).
+  - Made 'Watch Cloak', blueprint watch_cloak: a cloak without magic. The game shows it on people, the toolset doesn't.
+  - The blueprint is in the module and in the palette under Custom. It needed no hak.
+  - To give it to somebody: edit_blueprint or set_properties with wears=['night_watch'].
+said 3
+  - Made 'Bram', blueprint bram: Human man, Fighter 3, True Neutral. Chosen or said: head 13; skin fair; hair brown; faction Defender; portrait hu_m_01_; sound set Human, Male, Guard, Gruff. Wears: Night Watch, Longsword, Large Shield, Watch Cloak.
+  - Made 'Hild', blueprint hild: Human woman, Commoner 1, True Neutral. Chosen or said: head 2; skin fair; hair brown; faction Merchant; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Dark Green Conjurer's Robe, Red Cloak with Gold Trim.
+  - In hall and saved, nothing more to do:
+  - Bram: stand guard at the door, (23.2, 15.6)
+  - Hild: stand in the open, (12.9, 24.9)
+  - new item red_cloak_gold (Red Cloak with Gold Trim), a cloak without magic. The toolset draws no cloaks on people, the game does
+  - new item dark_green (Dark Green Conjurer's Robe): Leather 1 and 2, Cloth 1 and 2: 107 (dark green)
+said 4
+  - Changed 'Hild', blueprint hild: Human, Commoner 1, True Neutral. Wears: Dark Green Conjurer's Robe, Dark Blue Cloak with Gold Trim.
+  - To place: make_person('Hild', area=..., next_to=...).
+  - new item dark_blue_cloak (Dark Blue Cloak with Gold Trim), a cloak without magic. The toolset draws no cloaks on people, the game does
+  - 1 placed copy of hild changed, too
+said 5
+  - Changed 'Night Watch', blueprint night_watch: Leather 1 and 2, Cloth 1 and 2: 103 (dark red), Metal 1: 90 (dark red), Metal 2: 0 (silver).
+  - The blueprint is in the module and in the palette under Custom. It needed no hak.
+  - 1 placed copy of night_watch changed, too
+  - To give it to somebody: edit_blueprint or set_properties with wears=['night_watch'].
+module
+  au_barred.nss: as in libraries/life/scripts
+  au_life.nss: as in libraries/life/scripts
+  bram.utc
+    fields: Appearance_Head 13, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Bram", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 3, Tattoo1 1, Tattoo2 1
+    ClassList 2: ClassLevel 3
+    Equip_ItemList: night_watch, nw_wswls001, nw_ashlw001, watch_cloak
+    FeatList: 0, 2
+    SkillList
+  dark_blue_cloak.uti: BaseItem 7, Cloth1Color 58, Cloth2Color 25, Identified 1, Leather1Color 25, Leather2Color 58, LocalizedName "Dark Blue Cloak with Gold Trim", ModelPart1 6
+  dark_green.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 107, Cloth2Color 107, Leather1Color 107, Leather2Color 107, LocalizedName "Dark Green Conjurer's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  hall.are: "Hall", tileset tkeep, 4 x 4 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 3 0, turned 1
+    tiles, north on top: number/turns^height
+      | 6/1 14/0 6/0 0/1
+      | 14/1 33/1 14/3 0/1
+      | 6/2 14/2 8/3 0/0
+      | 0/3 0/3 2/0 39/1
+    lights: a is 4 14 3 3
+  hall.git
+    creature bram: at 23.2 15.6, 0°
+    creature hild: at 12.9 24.9, 296°, ScriptHeartbeat au_life
+      VarTable: AU_DO stand, AU_EVERY 30, AU_SAYS 4, AU_SAY_1 "For you? A special price.", AU_SAY_2 "Look, touch, buy! In that order, please.", AU_SAY_3 "Fresh wares, fair prices!", AU_SAY_4 "*counts coins*"
+    door nw_door_normal: at 39.0 5.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    waypoint nw_waypoint001: at 23.2 15.6, 0°, Appearance 1, LocalizedName "POST_BRAM", Tag POST_BRAM
+      VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
+  hild.utc
+    fields: Appearance_Head 2, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 3, FirstName "Hild", Gender 1, GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 3, Race 6, SoundSetFile 2, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 3, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: dark_green, dark_blue_cloak
+    FeatList: 0
+    SkillList
+  module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 35.00, Mod_Entry_Y 5.00
+  night_watch.uti: ArmorPart_Torso 2, BaseItem 2, Cloth1Color 103, Cloth2Color 103, Leather1Color 103, Leather2Color 103, LocalizedName "Night Watch", Metal1Color 90, ModelPart1 11
+  red_cloak_gold.uti: BaseItem 7, Cloth1Color 58, Cloth2Color 37, Identified 1, Leather1Color 37, Leather2Color 58, LocalizedName "Red Cloak with Gold Trim", ModelPart1 6
+  watch_cloak.uti: BaseItem 7, Cloth1Color 20, Cloth2Color 23, Identified 1, Leather1Color 23, Leather2Color 23, LocalizedName "Watch Cloak", ModelPart1 5
