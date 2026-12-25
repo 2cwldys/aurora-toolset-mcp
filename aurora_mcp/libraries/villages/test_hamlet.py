@@ -65,6 +65,12 @@ class Hamlet(unittest.TestCase):
         spots = {tuple(one["tile"]): one["name"] for one in self.plan.standing(self.area)}
         self.assertTrue(all(abs(a[0] - b[0]) + abs(a[1] - b[1]) > 1 for a in spots for b in spots if a != b), spots)  # with a way between them
 
+    def test_what_was_built_was_understood(self):
+        self.plan.shape = lambda area, steps: ["", "Not understood: three cottages around it; a purple zeppelin"]  # of the ground
+        area, told = self.plan.begin("Millbrook", "tgreen", 12, 12, "a square with a well in the center, three cottages around it, a purple zeppelin")
+        self.assertIn("Turf House", "".join(told))
+        self.assertIn("Not understood: a purple zeppelin", told)
+
     def test_place_finds_the_spot_and_a_house_of_that_kind(self):
         said = "\n".join(self.plan.place(self.area, [{"kind": "building", "what": "House 7"}, {"kind": "building", "what": "Well", "next_to": "House 1"}])[0] + self.plan.notes)
         self.assertEqual(self.stands(), ["House 1", "Well"], said)

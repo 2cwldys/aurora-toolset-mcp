@@ -14,10 +14,12 @@ at the end whether one of these or of the library's tools ran for it. rule: a li
 alive: [what it adds to a place that the user only named, how], such as ["a quest", "make_quest, one sentence"]; the program offers it before such a place is finished.
 For this tool alone, if they are there: whole: it does a whole job, so no picture is needed after it. doing: what the user sees meanwhile, "Hangs up {what}". less: its arguments that a local
 model doesn't need.
+However many libraries there are, a small model gets no more than it can read: see FRONT and the others below. What doesn't fit is one step further away, never gone.
 """
 import difflib
 import json
 import re
+import zlib
 from typing import NamedTuple
 
 from calls import typed
@@ -73,6 +75,11 @@ SHOWS = {"models", "tilesets", "looks"}  # with these groups preview has tool an
 META = "aurora"    # under this name a tool of a library brings its sheet
 MOST = 2           # so many groups are open at once, then the one that was opened first closes. A tool of it still works, and opens it again
 CHARS = 3.45       # a token of these descriptions has so many characters
+FRONT = 31, 7500   # so many tools, and tokens, are always in front. A library's "always" beyond that waits in its group
+WIDE = 4400        # so many tokens of one group. What is left out is told by name, and works when it is called
+LIST = 1200        # so many characters for what all libraries together say about themselves in the list of groups
+RULES = 800        # so many characters of rules from all libraries: they stand in every talk
+PARTS, ALIVE = 4, 2  # so many lines of libraries in one check at the end: more isn't read, and not done
 
 
 def for_model(tool, more=False):
@@ -126,6 +133,23 @@ def with_sheets(tools):
     return groups, list(parts.values()), alive
 
 
+def short(text, most):
+    """The beginning of it, to the end of a word"""
+    return text if len(text) <= most else text[:most].rsplit(" ", 1)[0].rstrip(",;:")
+
+
+def undone(parts, said, did):
+    """[(what, how)] that a wish speaks of and that wasn't done, for libraries. Where the same words call two of them, one that did it is enough, and only the closer one is told"""
+    met = [(what, how, bool(tools & did), hit.span()) for what, words, tools, how in parts if (hit := words.search(said)) and hit[0]]
+    met.sort(key=lambda one: (-one[2], one[3][0] - one[3][1]))
+    out, taken = [], []
+    for what, how, done, (start, end) in met:
+        if not any(start < b and a < end for a, b in taken):
+            taken.append((start, end))
+            out += [] if done else [(start, what, how)]
+    return [(what, how) for _, what, how in sorted(out)][:PARTS]
+
+
 class Toolbox:
     def __init__(self, tools):
         self.known_names = {tool.name for tool in tools}  # also those the program calls itself
@@ -133,11 +157,54 @@ class Toolbox:
         self.all, self.parts, self.alive = with_sheets(self.every.values())  # with what the libraries say about themselves
         sheets = {name: sheet_of(tool) for name, tool in self.every.items()}
         self.whole, self.doing = {name for name, sheet in sheets.items() if sheet.get("whole")}, {name: sheet["doing"] for name, sheet in sheets.items() if sheet.get("doing")}
-        self.rules = [*dict.fromkeys(sheet["rule"] for sheet in sheets.values() if sheet.get("rule"))]
         self.names, self.open, self.made = set(self.every), [], {}
         self.groups = [name for name, group in self.all.items() if self.names & {*group.tools}]
         self.known = [self.one(name, False) for name in self.every]  # to read a call of one that isn't in front, too
+        self.wanted = ""  # the tool that was called last from a closed group: of a large group it comes first
         self.lay_out()
+        while len(self.shown) > FRONT[0] or self.tokens() > FRONT[1]:
+            if not (late := next((name for name in reversed(self.every) if name not in ALWAYS and not self.group_of(name) and sheet_of(self.every[name])), None)):
+                break
+            sheet = sheet_of(self.every[late])
+            old = self.all.get(sheet["library"], Group(sheet["what"], (), sheet["words"], sheet["guides"]))
+            self.all[sheet["library"]] = old._replace(tools=(late, *old.tools))
+            self.groups = [name for name, group in self.all.items() if self.names & {*group.tools}]
+            self.lay_out()
+        self.rules, left = [], RULES
+        for rule in dict.fromkeys(sheet["rule"] for name, sheet in sheets.items() if sheet.get("rule") and name in self.offered):  # what is out of sight needs no rule
+            if (left := left - len(rule)) >= 0:
+                self.rules.append(rule)
+
+    def size(self, name):
+        return len(json.dumps(self.one(name, False))) / CHARS
+
+    def fitting(self, group):
+        """Those of a group's tools that a small model still reads"""
+        out, left = [], WIDE
+        for name in sorted((name for name in self.all[group].tools if name in self.every), key=lambda name: name != self.wanted):
+            if group in GROUPS and not sheet_of(self.every[name]) or (left := left - self.size(name)) >= 0 or not out:
+                out.append(name)
+        return [name for name in self.all[group].tools if name in out]
+
+    def about(self, group):
+        """One line of the list of groups"""
+        return self.all[group].what if group in GROUPS else short(self.all[group].what, max(24, LIST // len({*self.groups} - {*GROUPS})))
+
+    def closest(self, words):
+        """The groups that these words speak of, the closest first: more words of theirs, then a library before the engine's own, for it is made for that. One whose words catch nearly
+        everything comes last"""
+        met = []
+        for name in self.groups:
+            hits = {hit[0].lower() for hit in re.finditer(self.all[name].words, words, re.I) if hit[0]}
+            if hits:
+                greedy = len(words.split()) > 5 and sum(len(hit.split()) for hit in hits) > len(words.split()) / 2
+                met.append((greedy, -len(hits), name in GROUPS, name))
+        return [name for *_, name in sorted(met, key=lambda one: one[:3])]
+
+    def livelier(self, words):
+        """What libraries could add to a place that was only named: a few that fit the words, and else another few for another wish, so that each has its turn"""
+        fits = lambda tools: any(group and re.search(self.all[group].words, words, re.I) for group in {self.group_of(name) for name in tools})
+        return sorted(self.alive, key=lambda one: (not fits(one[1]), zlib.crc32(f"{words}|{one[0]}".encode())))[:ALIVE]
 
     def group_of(self, name):
         return next((group for group, one in self.all.items() if name in one.tools), None)
@@ -152,7 +219,7 @@ class Toolbox:
         front = [name for name in self.every if name in ALWAYS or not self.group_of(name)]
         front.sort(key=lambda name: ALWAYS.index(name) if name in ALWAYS else len(ALWAYS))
         more = bool(SHOWS & {*self.open})
-        self.shown = [*map(lambda name: self.one(name, more), front), *([self.asks()] if self.groups else []), *(self.one(name, more) for group in self.open for name in self.all[group].tools if name in self.every)]
+        self.shown = [*map(lambda name: self.one(name, more), front), *([self.asks()] if self.groups else []), *(self.one(name, more) for group in self.open for name in self.fitting(group))]
         self.offered = {tool["function"]["name"] for tool in self.shown}
 
     def one(self, name, more):
@@ -164,7 +231,7 @@ class Toolbox:
     def asks(self):
         """The one tool that isn't the server's"""
         return {"type": "function", "function": {
-            "name": "more_tools", "description": "Take out further tools, for what the others can't do. They stay. group is one of:\n" + "\n".join(f"{name}: {self.all[name].what}" for name in self.groups),
+            "name": "more_tools", "description": "Take out further tools, for what the others can't do. They stay. group is one of:\n" + "\n".join(f"{name}: {self.about(name)}" for name in self.groups),
             "parameters": {"type": "object", "properties": {"group": {"type": "string", "enum": self.groups}}, "required": ["group"]}}}
 
     def tokens(self):
@@ -180,7 +247,7 @@ class Toolbox:
 
     def heard(self, words):
         """What the user says may need more than the usual tools"""
-        return self.take_out(*[name for name in self.groups if re.search(self.all[name].words, words, re.I)][:MOST])
+        return self.take_out(*self.closest(words)[:MOST][::-1])  # the closest last: it stays the longest
 
     def read(self, name, args, text):
         """So may what a tool answers: a guide, or "Then add_haks([hak])" """
@@ -194,7 +261,9 @@ class Toolbox:
         """The model just calls a tool of a closed group, for a guide or its own memory named it: the group opens. -> its arguments, as the tool wants them. Ollama leaves them words"""
         if name in self.offered:
             return args
-        self.take_out(self.group_of(name))
+        self.wanted = name
+        if not self.take_out(self.group_of(name)):
+            self.lay_out()
         shapes = self.one(name, False)["function"]["parameters"].get("properties", {})
         return {key: typed(value, shapes.get(key, {})) if isinstance(value, str) else value for key, value in args.items()}
 
@@ -204,7 +273,7 @@ class Toolbox:
         if group not in self.groups:
             group = self.group_of(group)
         if group not in self.groups:
-            return "The groups are:\n" + "\n".join(f"{name}: {self.all[name].what}" for name in self.groups)
+            return "The groups are:\n" + "\n".join(f"{name}: {self.about(name)}" for name in self.groups)
         self.take_out(group)
         first = lambda name: re.split(r"(?<=[.:]) |\n", (self.every[name].description or name).strip())[0]
         return f"You have these now, too. {self.all[group].what[:1].upper() + self.all[group].what[1:]}:\n" + "\n".join(f"- {name}: {first(name)}" for name in self.all[group].tools if name in self.every)

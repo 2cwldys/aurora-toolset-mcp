@@ -34,7 +34,7 @@ from calls import FORM, MARK, REFUSED, REMINDER, read
 from engine import Problem
 from talks import Talks
 from terminal import BOLD, DIM, GOLD, PLAIN, Terminal
-from toolbox import CHARS, Toolbox
+from toolbox import CHARS, Toolbox, undone
 
 ROOT = Path(__file__).resolve().parent.parent
 CHOICE = ROOT / "aurora_mcp" / "agent_data" / "local_agent.json"
@@ -324,7 +324,7 @@ def in_words(name, args, doing=None):
 class Job:
     """What one request is about, and what really happened. Small models take a step they planned for one that was done"""
     def __init__(self, wish, parts=(), alive=(), whole=()):
-        self.parts, self.alive, self.whole = (*PARTS, *parts), (*ALIVE, *alive), {*WHOLE_JOBS, *whole}  # parts, alive, whole: with those that the libraries add
+        self.parts, self.alive, self.whole = parts, (*ALIVE, *alive), {*WHOLE_JOBS, *whole}  # parts, alive, whole: with those that the libraries add
         self.wishes, self.ran, self.did, self.put_off, self.failed, self.area, self.areas, self.checked = [wish], [], set(), [], {}, "", set(), False
         self.in_vain, self.freed = {}, False  # in_vain: calls that failed, with what was said
 
@@ -351,7 +351,7 @@ class Job:
         said = " ".join(wish for wish in self.wishes if not ASKS.search(wish))
         if not BUILDS.search(said) or "preview" in self.did and "make_it" not in self.did:
             return []
-        return [f"{what} ({how})" for what, words, tools, how in self.parts if words.search(said) and not tools & self.did]
+        return [f"{what} ({how})" for what, words, tools, how in PARTS if words.search(said) and not tools & self.did] + [f"{what} ({how})" for what, how in undone(self.parts, said, self.did)]
 
     def livelier(self):
         """What a new place could still have that the user only named, such as "a haunted cottage" """
@@ -625,7 +625,7 @@ class Agent:
                 self.messages.append({"role": "tool", "tool_name": call["function"]["name"], "content": "Stopped by the user."})
 
     async def _work(self):
-        job, last, again, garbled, nudged = Job(self.messages[-1]["content"], self.box.parts, self.box.alive, self.box.whole), None, 0, 0, 0
+        job, last, again, garbled, nudged = Job(self.messages[-1]["content"], self.box.parts, self.box.livelier(self.messages[-1]["content"]), self.box.whole), None, 0, 0, 0
         for _ in range(STEPS):
             await self.shorten()
             first = True
