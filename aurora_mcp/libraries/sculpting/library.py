@@ -6,18 +6,12 @@ import studio
 from shelf import MAKERS, Library, bench
 
 
-def ours(new):
-    """What the sculptures were made of that stand in this module"""
-    codes = {one["code"] for one in new.things if one["own"]}
-    return [f"begun from {draft['begin'] or 'nothing'}: {'; '.join(draft['steps'])}".lower() for draft in map(studio.kept, studio.all_kept()) if draft.get("code") in codes]
-
-
 here = Library(__file__, "1.0", "models made in Blender by plain steps: add, cut, bend, twist, round, repeat pieces, or change a thing of the game; for what make_thing has no shape for",
                words=r"\b(?:sculpt\w*|blender|3d models?|own (?:shape|model|mesh)|model (?:a|an|me|the)|bent|twisted|curved|carve\w*|hollow\w*|reshape|change the (?:shape|model))\b",
                parts=[["a shape of its own", r"\b(?:sculpt\w*|in blender|bent|twisted)\b", "sculpt, then make_thing(\"sculpted NAME\")", "make_thing"]],
                traps={"sculpt": "What the game has (chest, statue, lamp, pillar, wagon, wolf ...) it begins with by itself: add no body, say only what is special. From nothing (begin='nothing'): first the largest piece, then others by its name: 'on top of the body'. Meters; a person is 1.9 high. A lattice is added, not cut"},
                needs=("things",),
-               tries=[(wish, {"it stands there": lambda old, new: bool(ours(new)), **{what: (lambda old, new, words=words: any(re.search(words, one) for one in ours(new))) for what, words in checks.items()}}) for wish, checks in (
+               tries=[(wish, {"it stands there": lambda old, new: bool(studio.ours(new)), "it looks like one": studio.looks_like_one, **{what: (lambda old, new, words=words: any(re.search(words, one) for one in studio.ours(new))) for what, words in checks.items()}}) for wish, checks in (
                    ("a storeroom with a black iron chest that has an X lattice of rusty iron on its lid. Sculpt the chest in Blender", {"a lattice": r"\blattice|\bcross", "of rusty iron": r"\brust"}),
                    ("a marble hall with a twisted pillar of white marble that carries a glowing blue ball. Sculpt the pillar in Blender", {"it is twisted": r"\btwist", "the ball": r"\b(?:ball|sphere|orb)", "it glows": r"\bglow"}),
                    ("a bakery with a round oven of bricks that has an arched opening and a chimney. Sculpt the oven in Blender", {"an opening": r"\b(?:cut|hollow|arch)", "a chimney": r"\b(?:chimney|tube|pipe)"}),

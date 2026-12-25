@@ -4,6 +4,7 @@ import json
 import re
 import shutil
 import sys
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -286,7 +287,7 @@ class Sculptures(base.WithToolset):
             return {"size": [b - a for a, b in zip(low, high)], "low": low[2], "triangles": 12 * len(row), "moves": [], "pieces": row}
         wood = glb.Material("wood", (0.5, 0.3, 0.1, 1), None, False)
         for one in (mock.patch.object(modelbook, "closest", lambda wish, *_, **__: [like for like in likes.values() if like.kind != "model" and modelbook.head_of(wish).split()[-1] in like.name.lower()]), mock.patch.object(modelbook, "whole", whole),
-                    mock.patch.object(modelbook, "usual", lambda *_: None), mock.patch.object(modelbook, "parts", lambda some, *_: [block(p[0], wood, p[2], p[3]) for p in rows[some[0]]]),
+                    mock.patch.object(modelbook, "usual", lambda *_: None), mock.patch.object(modelbook, "parts", lambda some, *_: [block(p[0], wood, p[2], p[3]) for p in rows.get(some[0], ())]),
                     mock.patch.object(begun, "like_of", lambda text: likes.get(text)), mock.patch.object(begun, "beasts", lambda wish: [likes["c_wolf"]] if "wolf" in wish else [])):
             one.__enter__()
             self.addCleanup(one.__exit__, None, None, None)
@@ -328,14 +329,14 @@ class Sculptures(base.WithToolset):
         for name, begin, lines in (("Chest", "nothing", [body]), ("Chest from scratch", "", [body]), ("Chest", "", ["from scratch: " + body]), ("Chest", "", ["Build it from the ground up", body])):
             said, _ = studio.sculpted(name, lines, begin)
             self.assertNotIn("Begun with", said)
-            self.assertEqual(studio.kept("Chest"), {"title": "Chest", "begin": "", "steps": [body]}, name)
+            self.assertEqual([studio.kept("Chest")[key] for key in ("begin", "steps")], ["", [body]], name)
         studio.sculpted("Chest from scratch", ["paint the body red leather"])
         self.assertEqual(len(studio.kept("Chest")["steps"]), 2)  # it goes on, and doesn't begin again with each call
         for begin in ("", "Oak Chest"):  # as the 9B says it
             said, _ = studio.sculpted("Oak Chest", [body], begin)
             self.assertIn("Begun with Chest of the game (plain_chest)", said)
             self.assertIn("Oak Chest: 1.00 x 0.66 x 0.41 m", said)
-            self.assertEqual(studio.kept("Oak Chest"), {"title": "Oak Chest", "begin": "plain_chest", "steps": ["paint everything oak", "make everything 0.83 times larger"], "itself": True})
+            self.assertEqual(studio.kept("Oak Chest"), {"title": "Oak Chest", "begin": "plain_chest", "steps": ["paint everything oak", "make everything 0.83 times larger"], "itself": True, "near": [1.0, 0.83]})
 
     def test_faults_are_named_with_the_step_that_mends_them(self):
         said, _ = studio.sculpted("Post", ["add a box called body, 1 x 1 x 1 m, oak", "add a box called crown, 1 x 1 x 1 m at 0, 0, 2"])
@@ -359,6 +360,22 @@ class Sculptures(base.WithToolset):
         for up, wanted in ((1.0, (["remove the foot", "move everything 1.000 m down"], ["What it stood on is gone, so it was set down by 1.00 m."])), (0.0, (["remove the foot"], []))):
             work.found = {"pieces": [{"name": "body", "low": [-.5, -.5, up], "high": [.5, .5, up + .1], "faces": 12, "open": 0}], "loose": []}
             self.assertEqual(work.mends(["remove the foot"]), wanted)
+
+    def test_a_slab_is_no_chest_whatever_its_steps_say(self):
+        """The words of the steps were right, and on the ground lay a plate of 2 x 2 m"""
+        self.game(plain_chest=("Chest", "box1", {"body": ((-.6, -.4, 0), (.6, .4, .6)), "lid": ((-.6, -.4, .6), (.6, .4, .9))}))
+        right = lambda: studio.looks_like_one(None, types.SimpleNamespace(things=[{"code": "it", "own": True}]))
+        for steps_, good in ((["add a box called body, 1 x 0.6 x 0.7 m, oak"], True), (["add a box called body, 2 x 2 x 0.12 m, oak"], False), (["add a box called body, 4 x 2.4 x 2.8 m, oak"], False)):
+            said, _ = studio.sculpted("Oak Chest", steps_, begin="nothing")
+            studio.keep(studio.kept("Oak Chest") | {"code": "it"})
+            self.assertEqual(right(), good, said)
+            self.assertEqual("LOOK: Its outline has only" in said, "0.12" in steps_[0])
+        studio.sculpted("Pine Chest", ["add a box called body, 1 x 0.6 x 0.5 m, pine", "add a box called lid on top of the body, 1 x 0.6 x 0.1 m, pine"])
+        studio.keep(studio.kept("Pine Chest") | {"code": "it"})
+        self.assertIn("original has its own: lid", studio.ours(types.SimpleNamespace(things=[{"code": "it", "own": True}]))[0])  # it is there, although no step adds it
+        self.assertFalse(studio.looks_like_one(None, types.SimpleNamespace(things=[])))
+        studio.sculpted("Teapot", ["add a box called body, 1 x 1 x 1 m, clay"])
+        self.assertNotIn("near", studio.kept("Teapot"))
 
     def test_what_hangs_in_the_original_is_no_fault(self):
         """The iron bands of the game's chest touch nothing, and "move the block on top of the body" would spoil it"""

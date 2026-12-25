@@ -215,6 +215,16 @@ def ready(title, todo):
     return "" if made.unused or not made.main or len(made.patterns) < len(more) else sentence
 
 
+LEAST = 0.25  # so much of its outline has whatever still is such a thing, also a bent lamp post. A slab has less than 0.2 beside any thing of the game
+
+
+def alike(title, parts, own=""):
+    """(the thing of the game it is compared with, how much their outlines have in common, how many times as large it is) or None. own: what it was begun with"""
+    like = own and like_of(own) or next(iter(nearest(title)), None)
+    others = modelbook.parts(like.models, tuple(bench.module_haks())) if like else None
+    return (like, *modelbook.likeness(parts, others)) if others else None
+
+
 def compared(title, pieces):
     """What is odd about its size beside such things of the game, as a question, or "": the wish decides"""
     if not (likes := nearest(title)):

@@ -512,8 +512,9 @@ def sculpted(name, lines, begin="", look_at=""):
         said += more
     elif draft and draft["steps"] and not begin:
         said.append(f"This goes on with the {title} of before ({len(draft['steps'])} steps). begin=\"nothing\" or another name starts anew.")
+    has = [line for line in said if line.startswith("Left out")]  # what the original has already belongs to it as much as a step
     if begin:
-        draft = {"title": title, "begin": "" if nothing or begin == "nothing" else str(begin), "steps": [], **({"itself": True} if itself else {})}
+        draft = {"title": title, "begin": "" if nothing or begin == "nothing" else str(begin), "steps": [], **({"itself": True} if itself else {}), **({"has": has} if has else {})}
     elif not draft:
         draft = {"title": title, "begin": "", "steps": []}
     title = draft["title"]
@@ -593,9 +594,31 @@ def sculpted(name, lines, begin="", look_at=""):
     if moves := work.moves():
         said.append("It moves: " + "; ".join(f"{', '.join(spec['parts'])} ({word})" for word, spec in moves.items() if word != "hinges") + ".")
     parts = work.paint()
+    if near := begun.alike(title, work.parts, draft["begin"]):
+        keep(draft | {"near": near[1:]})
+        if near[1] < begun.LEAST:
+            said.append(f"LOOK: Its outline has only {near[1]:.0%} of that of {near[0].name} in the game, so hardly anybody will take it for one. If the wish wants it so, fine. If not: begin=\"{near[0].code}\" goes on from that one.")
     said.append(f"Look at the picture: is it what was wanted? If not, sculpt again with name={title!r} and only the new steps (\"undo\" takes the last one back). "
                 f"{onward(title)}")
     return "\n".join(said), picture_of(parts, title, look_at, work.found["pieces"])
+
+
+# ---- what a trial looks at ----------------------------------------------------------------------------------------------------------------
+def there(new):
+    """The sculptures that stand in this module"""
+    codes = {one["code"] for one in new.things if one["own"]}
+    return [draft for draft in map(kept, all_kept()) if draft.get("code") in codes]
+
+
+def ours(new):
+    """What they were made of"""
+    return [f"begun from {draft['begin'] or 'nothing'}: {'; '.join([*draft.get('has', ()), *draft['steps']])}".lower() for draft in there(new)]
+
+
+def looks_like_one(old, new):
+    """Not the words of the steps but the thing itself: its outline and size beside those of the game's own. A slab of 2 m with the word lattice in its steps is no chest"""
+    near = [draft.get("near") for draft in there(new)]
+    return bool(near) and all(one and one[0] >= begun.LEAST and 0.4 <= one[1] <= 2.5 for one in near)
 
 
 # ---- into the game ------------------------------------------------------------------------------------------------------------------------------

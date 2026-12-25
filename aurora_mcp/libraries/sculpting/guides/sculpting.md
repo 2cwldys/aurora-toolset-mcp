@@ -48,7 +48,7 @@ yourself, `begin` is a placeable by its name or blueprint, a model such as `plc_
 ## Pitfalls
 - **One sentence, one step.** "add a box and round it" is two.
 - **Round last:** cut first, then round, then make it rough. A rounded edge can't be cut as cleanly.
-- **It looks at itself first:** a piece that was hidden inside another goes on top, and what lost its feet is set down; the answer says so. Without a size a piece is made for the side it lies on. The rest stands behind LOOK, with the step that mends it.
+- **It looks at itself first:** a piece that was hidden inside another goes on top, and what lost its feet is set down; the answer says so. Without a size a piece is made for the side it lies on. The rest stands behind LOOK, with the step that mends it: two bodies in one another, a piece far larger than the rest, or an outline that has little of such a thing in the game. That is a question: what the user wants counts.
 - **Floats:** a piece that touches nothing hangs in the air. LOOK names it. Put it on something, or move it 1 cm into it.
 - **Thin things vanish:** less than 2 cm is not seen in the game.
 - **Triangles:** 300 to 2000 are good, 5000 the most. Rough and smooth make many: use them on one piece.

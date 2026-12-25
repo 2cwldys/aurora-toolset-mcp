@@ -98,6 +98,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A wolf without paws and a horse with hooves in the air** (`modelbook.py`): what is too small to be told alone goes to the body, but went to a copy of its list and was lost. `test_small_pieces_go_to_the_body_and_not_away`.
 - **A dragon of the game lies on its belly with folded wings, and a bear shows its back** (`modelbook.py`): so its file has it. Its bones are set to the movement in which it rests in the game, and it looks to the front as every other thing; `test_a_creature_stands_as_in_the_game`.
 - **An oven becomes half as large because a chimney was put on it, and the lamp's crystal hangs inside its foot** (`libraries/sculpting/begun.py`): the size of the built body was compared by its whole height, and "the tip of the post" became a small piece of the original. Longest side against the same side, and a tip is that of all of it; `test_who_builds_a_body_gets_the_one_of_the_game`.
+- **All checks of a wish are green, and on the ground lies a plate of 2 x 2 m** (`libraries/sculpting/studio.py`): they only read the words of the steps. The outline and size of what came out are compared with the game's own thing now, `test_a_slab_is_no_chest_whatever_its_steps_say`.
 - **The shafts of a wagon go through the ground when they are laid down** (`chisel.py`): each piece turned about its middle. What stands upright now tilts on its foot,
   `test_what_stands_upright_tilts_on_its_foot`.
 
