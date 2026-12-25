@@ -440,19 +440,19 @@ class Calls(World):
     def test_without_the_library_people_are_still_made(self):
         """What they do then stays in their sentence, and nobody gets a place"""
         with mock.patch.object(shelf, "LIVES", []):
-            self.call("a king with a crown who sits on the throne")
-        self.assertEqual((self.lines, self.lived), (["a king with a crown who sits on the throne"], []))
+            self.call("a king with a scepter who sits on the throne")
+        self.assertEqual((self.lines, self.lived), (["a king with a scepter who sits on the throne"], []))
         self.assertIn("king.utc", self.plan.drv.check.kept)
 
     def test_one_call_fills_a_hall(self):
-        there = self.call("a king with a crown who sits on the throne\ntwo guards at the door\na jester who dances")
-        self.assertEqual((self.lines, self.lived, self.placed), (["a king with a crown", "two guards", "a jester"], [(self.area, 3)], []))
+        there = self.call("a king with a scepter who sits on the throne\ntwo guards at the door\na jester who dances")
+        self.assertEqual((self.lines, self.lived, self.placed), (["a king with a scepter", "two guards", "a jester"], [(self.area, 3)], []))
         self.assertEqual((str(there["king"]["AU_DO"]), str(there["jester"]["AU_DO"]), len(self.root["Creature List"])), ("sit", "dance", 4))
         self.assertIn("King: sit on the throne", self.text)
 
     def test_people_and_life_are_named_for_what_they_did(self):
         with footprint.by(None):
-            self.call("a king with a crown who sits on the throne")
+            self.call("a king with a scepter who sits on the throne")
             self.assertEqual([one.split()[0] for one in footprint.worked], ["people", "life"])
         with footprint.by(None):
             self.call("a maid", x=15, y=15)  # she does nothing
