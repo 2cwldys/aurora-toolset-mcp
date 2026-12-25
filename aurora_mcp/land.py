@@ -56,6 +56,7 @@ class Land:
         self.place = ""  # words for the kind of place it is
         self.lights, self.mood, self.rooms, self.doors = {}, None, {}, {}  # {tile: its four lights}, words for the whole area, {number of a planned room: its tiles}, {tile: the door for its doorways}
         self.way_in, self.passages = set(), {}  # the tiles of a planned way in, where the door is that leads out; {tile: the looks that let one through}
+        self.kinds, self.said = {}, ""  # {number of a planned room: rooms.Kind}, the words for all of them
         self.extras = []  # features that are put there as soon as the ground is right, as for place: stairs, doors and ready-made rooms
         self.was = copy.copy(self.corner), copy.copy(self.edge)
 
@@ -396,8 +397,9 @@ class Land:
             notes.append(f"{what} over tiles " + " ".join(f"({x},{y})" for x, y in way))
         elif do == "rooms":
             import rooms
-            made = rooms.plan(self, str(step["what"]), step.get("box"))
-            self.rooms, self.doors, self.way_in, self.passages = made.rooms, made.doors, made.way_in, made.passages
+            self.said = str(step["what"])
+            made = rooms.plan(self, self.said, step.get("box"))
+            self.rooms, self.doors, self.way_in, self.passages, self.kinds = made.rooms, made.doors, made.way_in, made.passages, made.kinds
             notes += made.said
             self.extras += made.extras
         elif do == "mood":

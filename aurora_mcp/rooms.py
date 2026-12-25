@@ -4,16 +4,35 @@ Sizes, numbers and loops follow the game's own areas: half of the chambers of a 
 best one is taken. The same words give the same plan again; "plan 2" gives another one."""
 import copy
 import heapq
+import json
+import math
 import random
 import re
 import zlib
+from pathlib import Path
 from typing import NamedTuple
 
+import furniture
 import tilebook
 import tilesense
 from land import AROUND, SIDE_NAMES, SIDES, edge, shape, turned
 
 NUMBERS = {word: n for n, word in enumerate("no one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split())}
+# rooms that get their furniture by their name, see interiors.py, in whatever tileset they lie
+KINDS = re.compile(r"\b(dining ?(?:halls?|rooms?)|(?:banquet(?:ing)?|feast(?:ing)?|mess|great|mead|grand) ?halls?|refector(?:y|ies)|throne ?(?:rooms?|halls?)|audience ?(?:rooms?|halls?|chambers?)|court ?rooms?|kitchens?"
+                   r"|(?:guest|sick|bed|sleeping) ?(?:rooms?|chambers?)|dormitor(?:y|ies)|infirmar(?:y|ies)|librar(?:y|ies)|archives?|scriptorium|studys?|studies|offices?|barracks|guard ?(?:rooms?|houses?)|armou?r(?:y|ies)|arsenals?"
+                   r"|smith(?:y|ies)|temples?|chapels?|church(?:es)?|shrines?|sanctuar(?:y|ies)|sanctum|cathedral|crypts?|tombs?|treasur(?:y|ies|e ?(?:rooms?|vaults?|chambers?|halls?))|vaults?|laborator(?:y|ies)|labs?|observator(?:y|ies)|taverns?|pubs?"
+                   r"|(?:tap|bar|common) ?rooms?|shops?|stores?|storages?(?: ?rooms?)?|store ?rooms?|cellars?|warehouses?|pantr(?:y|ies)|larders?|attics?|(?:council|meeting|war|map) ?(?:rooms?|chambers?|halls?)|class ?rooms?|lecture ?(?:rooms?|halls?)|theat(?:er|re)s?|auditoriums?|cabins?|galleys?|cargo ?(?:holds?|rooms?)"
+                   r"|entrance ?(?:halls?|rooms?)|lobb(?:y|ies)|foyers?|vestibules?|galler(?:y|ies)|museums?|(?:music|drawing|living|sitting|ball) ?rooms?|parlou?rs?|salons?|workshops?|stables?|barns?|jails?|prisons?|torture ?(?:rooms?|chambers?))\b")
+PEOPLE = re.compile(r"\b(kings?|queens?|prince(?:ss)?e?s?|lords?|lady|ladies|nobles?|noble(?:wo)?m[ae]n|dukes?|barons?|knights?|guards?|soldiers?|captains?|servants?|maids?|butlers?|cooks?|priests?|priestess(?:es)?|monks?|nuns?|merchants?|traders?"
+                    r"|inn ?keepers?|bar ?(?:tenders?|keepers?|maids?)|patrons?|guests?|jesters?|bards?|musicians?|dancers?|blacksmiths?|wizards?|mages?|witch(?:es)?|sorcerers?|farmers?|peasants?|villagers?|commoners?|beggars?|children|child|boys?|girls?|wom[ae]n"
+                    r"|m[ae]n|people|persons?|npcs?|prisoners?|thie(?:f|ves)|bandits?|assassins?|goblins?|orcs?|kobolds?|ogres?|trolls?|skeletons?|zombies?|vampires?|dragons?|spiders?|wolves|wolf|bears?|rats?|dogs?|cats?|horses?|creatures?|monsters?|adventurers?)\b")
+# how many corners such a room has when it is small, when nobody says how large it is, and when it is large
+USUAL = ((re.compile(r"halls?$|theat|auditor|throne|audience|temple|chapel|church|cathedral|ball"), ((2, 4), (4, 6, 6), (6, 9))),
+         (re.compile(r"bed|guest|sleep|cabin|stud|office|pantr|larder|closet|sick|attic|foyer|vestibule|lab"), ((1,), (1,), (2,))), (KINDS, ((1,), (1, 2), (4,))))
+# which grounds suit a room, by what their makers call them, the best first
+SUITS = ((re.compile(r"class|lecture|theat|auditor|cabin|stud|office|librar|archive|council|meeting|map|war|parlou?r|salon|music|ball|drawing|galler|museum|foyer|lobb|vestibule|entrance|bed|sleep|treasur|court"), ("rich", "livingroom")),
+         (re.compile(r"smith|armou?r|arsenal|barrack|guard|kitchen|lab|observator|warehouse|stable|barn|workshop"), ("stone", "kitchen", "storage")), (re.compile(r"tavern|pub|bar|common|tap"), ("inn",)))
 NUMBERS |= {"thirty": 30, "forty": 40, "a": 1, "an": 1, "single": 1, "couple": 2, "pair": 2, "few": 3, "several": 4, "some": 3, "many": 9, "another": 1}
 ROOM = re.compile(r"\b(rooms?|chambers?|caves?|caverns?|halls?|cells?|niches?|grottoe?s?|dens?|lairs?|vaults?|tombs?|crypts?|clearings?|islands?|platforms?|bedrooms?|kitchens?|cellars?|closets?|parlou?rs?"
                   r"|librar(?:y|ies)|jails?|prisons?|studys?|studies|shops?|taprooms?|storerooms?|storages?|barracks|armou?r(?:y|ies)|burrows?|pods?|living ?rooms?|pantr(?:y|ies)|dormitor(?:y|ies)|workshops?"
@@ -27,17 +46,17 @@ ALSO = {"chasm": ("chasm", "chasym", "pit"), "pit": ("pit", "chasm", "chasym"), 
 NATURAL = re.compile(r"\b(caves?|caverns?|mines?|underdark|natural|grotto|forest|rural|jungle|tropical|beholder)\b", re.I)
 # what a ground is called by its makers: what people say to a room with it
 FLOORS = {"kitchen": "kitchens?", "inn": "taprooms?|taverns?|inn|bars?|pubs?|common ?rooms?", "livingroom": "living ?rooms?|parlou?rs?|sitting ?rooms?", "shop": "shops?|stores?|store ?fronts?", "jail": "jails?|prisons?|dungeons?",
-          "library": "librar(?:y|ies)", "storage": "storages?|store ?rooms?|cellars?", "rich": "rich|throne|ball ?rooms?|grand|noble|audience|banquet|dining ?halls?|feast(?:ing)?|royal", "stone": "stone|barracks|guards?|armou?r(?:y|ies)",
+          "library": "librar(?:y|ies)", "storage": "storages?|store ?rooms?|cellars?", "rich": "rich|kings?|queens?|lords?|lady|prince(?:ss)?|throne|ball ?rooms?|grand|noble|audience|banquet|dining ?halls?|feast(?:ing)?|royal", "stone": "stone|barracks|guards?|armou?r(?:y|ies)",
           "plaza": "plazas?|squares?|courtyards?"}
 SLEEP = "(?:bed|guest|sleeping) ?(?:rooms?|chambers?)|dormitor(?:y|ies)"
 # the same for the ready-made rooms behind a door: by what stands in them, whatever the name is
 CELLS = {"livingroom": SLEEP, "bedroom": SLEEP, "resting pod": f"{SLEEP}|pods?", "inn": "(?:dining|private|meeting|back) ?rooms?|booths?", "kitchen": "kitchens?|pantr(?:y|ies)|larders?|storages?(?: rooms?)?|store ?rooms?|closets?",
-         "shop": "workshops?|armou?r(?:y|ies)|smith(?:y|ies)", "storage": "storages?(?: rooms?)?|store ?rooms?|cellars?|pantr(?:y|ies)|larders?|closets?|kitchens?", "library": "librar(?:y|ies)|stud(?:y|ys|ies)|offices?",
+         "shop": "workshops?", "storage": "storages?(?: rooms?)?|store ?rooms?|cellars?|pantr(?:y|ies)|larders?|closets?", "library": "librar(?:y|ies)|stud(?:y|ys|ies)|offices?",
          "jail": "jails?|cells?|prisons?|torture ?(?:room|chamber)s?", "cell": "jails?|cells?|prisons?", "stone": "barracks|guard ?rooms?|empty rooms?", "room": "rooms?",
          "barracks": "barracks|dormitor(?:y|ies)|guard ?rooms?", "smithy": "smith(?:y|ies)|workshops?|forges?|armou?r(?:y|ies)", "big chamber": f"(?:{LARGE.pattern[3:-3]}) ?(?:rooms?|chambers?|caverns?|caves?)?"}
 FLOOR_NAMES, CELL_NAMES = (re.compile(rf"\b(?:{'|'.join(those.values())})\b(?: (?:rooms?|halls?|chambers?))?") for those in (FLOORS, CELLS))
 # a house that is only called by its name has what such a house has, as far as there is space
-TYPICAL = {"tavern|inn|pub": "a large taproom, a kitchen, three guest rooms, a storage room", "shop|store|smithy": "a shop, a workshop, a bedroom", "jail|prison": "a guard room, five cells",
+TYPICAL = {"tavern|inn|pub": "a large taproom, a kitchen, three guest rooms, a storage room", "smithy": "a smithy, a storage room, a bedroom", "shop|store": "a shop, a workshop, a bedroom", "temple": "a chapel, a library, two bedrooms", "jail|prison": "a guard room, five cells",
            "castle|keep|palace": "a large grand hall, a library, barracks, three bedrooms, a kitchen, a jail", "house|home|cottage|farm(?:house)?|hut": "a living room, a kitchen, two bedrooms"}
 # nine of ten doorways in the game's own areas have a door. Which one they mostly have, by tileset, and what behind it asks for another one
 DOORS = {"tdc01": "nw_door_stone", "tde01": "nw_door_evlstone", "tds01": "nw_door_metal", "tid01": "nw_door_jeweled", "tdr01": "nw_door_rusted", "ttu01": "nw_door_stone"}
@@ -51,6 +70,9 @@ MOST = 30  # rooms, if no number is said: a larger area has larger ones
 LAKE = 45  # corners, about 70 x 70 m
 TRIES, KEPT = 70, 14  # how many plans are begun, and how many finished ones are compared
 LEDGE = re.compile(r"\b(ledges?|plateaus?|terraces?|cliffs?|heights?|hills?|(?:high|higher|raised) (?:ground|parts?|floors?|places?)|ramps?)\b")
+
+
+EMPTY = re.compile(r"\b(empty|unfurnished|bare|no furniture|nothing in (?:it|them))\b")
 
 
 def number_in(text, default=1):
@@ -124,7 +146,7 @@ def set_pieces(tileset, solid):
 class Wish:
     """What the words ask for"""
     def __init__(self, words, tileset, tiles):
-        text = self.words = " ".join(str(words).lower().replace("-", " ").split())
+        text = self.words = " ".join(re.sub(r"\bwithout (?:an? |any )?", ", no ", str(words).lower().replace("-", " ")).split())
         self.number = 1
         if found := re.search(r"\bplan (\d+)\b", text):
             self.number, text = int(found[1]), text.replace(found[0], " ")
@@ -151,7 +173,7 @@ class Wish:
         self.maze, self.line = bool(re.search(r"\b(maze|labyrinth\w*|winding|twisting|twisted)\b", text)), bool(re.search(r"\b(linear|in a row|one after (?:the )?(?:other|another)|chain)\b", text))
         self.loops = 0 if self.line else 0.6 if re.search(r"\b(loops?|maze|labyrinth\w*|circles?)\b", text) else 0.15 if self.natural else 0.3
         self.bridge, self.tracks = bool(re.search(r"\bbridges?\b", text)), bool(re.search(r"\b(tracks?|rails?|carts?)\b", text))
-        self.rooms, self.ways_in, self.gap, self.landmarks, self.unknown = [], [], None, [], []
+        self.rooms, self.ways_in, self.gap, self.landmarks, self.unknown, self.asks, self.people = [], [], None, [], [], {}, []
         self.ledges = 0 if re.search(r"\b(flat|even|level ground|(?:no|without) (?:%s))" % LEDGE.pattern[3:-3], text) else None  # None: as many as such areas have
         spoken = LEVEL.sub("floor", text, count=1) if " with " in text and LEVEL.search(text.split(" with ")[0]) else text
         parts = [p.strip() for p in re.split(r"[,;.]|\band\b|\bwith\b|\bplus\b", spoken) if p.strip()]
@@ -172,6 +194,9 @@ class Wish:
                 raise ValueError(f"{tileset.title} has no open ground for rooms, only ready-made ones: {', '.join(e['path'][-1] for e in tileset.entries)}. Lead a Corridor (path) and place them")
             rate = (6.5 if self.natural else 5) * (0.6 if SMALL.search(text) else 1)
             self.rooms = [{"size": None, "ground": self.floor(text), "said": ""} for _ in range(max(1 if tiles < 12 else 2, min(MOST, round(tiles * rate / 100))))]
+        for n, room in enumerate(self.rooms):  # what gets furniture of its own, or is all there is, needs open ground
+            if "cell" in room and room["said"] and self.floors and not self.whole and KINDS.search(room["said"]) and (len(self.rooms) == 1 and tiles > 8 or n in self.asks):
+                self.rooms[n] = {"size": None, "ground": self.floor(room["said"]), "called": room["called"], "said": room["said"], "kind": KINDS.search(room["said"])[0]}
         below = (tileset.interior or "underdark" in tileset.title.lower()) and not any(n in self.floors for n in ("livingroom", "rich")) or bool(re.search(r"\b(cellar|basement|vaults?|dungeon)\b", text)) and len(self.rooms) < 3
         if not any(kind is None or kind == "up" and below or kind == "down" and re.search(r"\b(upper|top|second|attic|upstairs)\b", text) for _, kind in self.ways_in):  # the stairs that were asked for lead further, not in
             self.ways_in.insert(0, (next(iter(re.findall(r"\b(?:from|in|at) the (north|south|east|west)", " ".join(p for p in parts if not WAY_IN.search(p)))), None), None))
@@ -179,6 +204,11 @@ class Wish:
         for number, room in enumerate(r for r in self.rooms if r.get("ground") == self.whole and self.whole):
             named = [e for e in self.pieces if any(word in room["said"].split() for word in plain(e["path"][-1]).split() if word != "room")]
             room["feature"] = (named or self.pieces)[number % len(named or self.pieces)]
+
+    def side(self):
+        """How many tiles a side these rooms need, about, or 0 if nobody can say"""
+        many = [2 if "cell" in room else max(usual(room) or (0,)) for room in self.rooms]
+        return math.ceil((sum(many) / (0.6 if len(many) == 1 else 0.3)) ** 0.5) + 1 if all(many) else 0
 
     def hear(self, part, whole=False):
         """One part of the words. whole: the first one, which may be what all of it is"""
@@ -192,24 +222,35 @@ class Wish:
             return None
         if WAY_IN.search(part) and not self.named(part) or self.ways_in and re.fullmatch(r"(?:one|another|a second|a third)?(?: one| more)? ?(?:from|in|at|to)? ?(?:the )?(?:north|south|east|west)(?:ern side|ern edge)?", part):
             return self.way_in(part)
+        if EMPTY.search(part) and not re.sub(r"\b(rooms?|all|it|is|are|still|completely|the|of|any)\b", " ", EMPTY.sub(" ", part)).strip():
+            return None  # see Plan.furnished
+        if not ROOM.search(part) and not KINDS.search(part) and self.set.interior and not self.feature(part):
+            if asks := furniture.asked(part):
+                those = self.asks.setdefault(max(0, len(self.rooms) - 1), [])
+                those += [(ask.role, 0 if re.search(r"\bno\b", ask.before) else min(number_in(ask.before, 0) or (4 if ask.more else 1), 24), ask.where) for ask in asks]
+                return None
+            if PEOPLE.search(part):
+                return self.people.append(part)
         gap = next((kind for kind, those in GAPS.items() if re.search(rf"\b({those})\b", part)), None)
         if gap and self.solid in self.gaps.values():
             part, gap = re.sub(rf"\b(?:in|over|above|across|on)?\s*(?:an?|the)?\s*(?:[a-z]+ )?({GAPS[gap]})\b", " ", part), None  # it is all around already
         if gap and not ROOM.search(re.sub(GAPS[gap], "", part)):
             return self.lake(gap, part)
-        size = "small" if SMALL.search(part) else "large" if LARGE.search(part) else None
-        ground, cell = self.named(part), self.ready(part) if size != "large" or self.whole else None
-        if not ground and not cell and (found := self.feature(part)) and found not in self.pieces:
+        kind = KINDS.search(part) if self.set.interior else None
+        rest, great = part.replace(kind[0], " ") if kind else part, bool(kind and USUAL[0][0].search(kind[0]))
+        size = "small" if SMALL.search(rest) else "large" if LARGE.search(rest) else None
+        ground, cell = self.named(part), self.ready(part) if size != "large" and not great or self.whole else None
+        if not ground and not cell and not kind and (found := self.feature(part)) and found not in self.pieces:
             self.landmarks += [(found, self.where(part))] * min(number_in(part), 6)
         elif whole and WHOLE.search(part) and number_in(part) == 1 and not ROOM.search(WHOLE.sub("", part)):
             return  # "a cave with three chambers": the cave is all of it
-        elif ground or cell or ROOM.search(part):
+        elif ground or cell or kind or ROOM.search(part):
             if not self.floors and not cell:
                 raise ValueError(f"{self.set.title} has no open ground for {part!r}, only ready-made rooms: {', '.join(e['path'][-1] for e in self.set.entries)}")
-            asked = re.search(CELL_NAMES if cell else FLOOR_NAMES, part)
+            asked = kind or re.search(CELL_NAMES if cell else FLOOR_NAMES, part)
             called = re.sub(r"(?<!rrack)(?<=[a-z]{3})s$", "", re.sub(r"ies$", "y", asked[0])).strip().capitalize() if asked else None
             for n in range(min(number_in(part), 40)):
-                self.rooms.append({"cell": cell[n % len(cell)], "called": called} if cell else {"size": size, "ground": ground or self.floor(part), "called": called if ground else None, "said": part})
+                self.rooms.append({"cell": cell[n % len(cell)], "called": called, "said": part} if cell else {"size": size, "ground": ground or self.floor(part), "called": called if ground or kind else None, "said": part, "kind": kind and kind[0]})
         elif not WHOLE.search(part) and re.search(r"[a-z]{4,}", part) and not re.search(r"\b(tracks?|rails?|carts?|bridges?|doors?|maze|labyrinth\w*|winding|twisting|linear|loops?|natural|built|passages?|corridors?|tunnels?|floor|attic|upstairs|flat|even)\b", part):
             self.unknown.append(part)
 
@@ -233,7 +274,8 @@ class Wish:
 
     def floor(self, part):
         usual = [n for n in self.floors if self.called[n] in ("floor", "grass", "livingroom", "stone", "barrow")]
-        return self.named(part) or (self.floors if self.gap else usual or self.floors)[0]
+        suits = [n for kind, those in SUITS if (called := KINDS.search(part)) and kind.search(called[0]) for name in those for n in self.floors if self.called[n] == name]
+        return self.named(part) or (self.floors if self.gap else suits or usual or self.floors)[0]
 
     def lake(self, kind, part):
         if re.match(r"(no|without)\b", part):
@@ -265,13 +307,13 @@ class Wish:
 
 
 # ---- one plan --------------------------------------------------------------------------------
-def blob(size, natural, deal, start=1):
-    """Corners of one room around (0, 0): grown for a cave, a rectangle or an L for what somebody built. start: the least width"""
+def blob(size, natural, deal, start=1, plain=False):
+    """Corners of one room around (0, 0): grown for a cave, a rectangle or an L for what somebody built. start: the least width. plain: no L"""
     if not natural:
         wide = max(1, min(size, round((size * deal.uniform(0.6, 1.7)) ** 0.5)))
         deep = max(1, round(size / wide))
         spots = {(x, y) for x in range(wide) for y in range(deep)}
-        if wide > 2 and deep > 2 and deal.random() < 0.25:  # an L
+        if wide > 2 and deep > 2 and not plain and deal.random() < 0.25:  # an L
             left, low = deal.random() < 0.5, deal.random() < 0.5
             spots -= {(x, y) for x, y in spots if (x < wide // 2) == left and (y < deep // 2) == low}
         return spots
@@ -290,16 +332,21 @@ def blob(size, natural, deal, start=1):
     return spots
 
 
+def usual(room):
+    """How many corners a room can have that is called by what it is for, or None"""
+    return next((those[("small", None, "large").index(room["size"])] for kind, those in USUAL if kind.search(room["kind"])), None) if room.get("kind") else None
+
+
 def sizes(rooms, natural, space, deal, least=1, share=0.2):
     """How many corners each room gets, together about as many as there is space for. share: how much of it is open ground in the game's own areas of that kind"""
-    out = [max(least, deal.choice((1, 1, 2)) if room["size"] == "small" else deal.choice((6, 8, 9, 12)) if room["size"] == "large"
+    out = [max(least, deal.choice(usual(room)) if usual(room) else deal.choice((1, 1, 2)) if room["size"] == "small" else deal.choice((6, 8, 9, 12)) if room["size"] == "large"
                else deal.choice((1, 2, 2, 3, 4, 4, 6, 8) if natural else (1, 2, 2, 4, 4, 6))) for room in rooms]
-    ordinary = [n for n, room in enumerate(rooms) if room["size"] is None]
+    ordinary = [n for n, room in enumerate(rooms) if room["size"] is None and not usual(room)]
     if len(out) > 2 and ordinary and len(ordinary) == len(out):  # one room to remember
         out[deal.choice(ordinary)] = deal.choice((6, 7, 8, 9))
     grow = min(3 if share > 0.3 else 1.7, space * share / sum(out))
     if grow > 1:  # few rooms in a large area are larger ones
-        out = [n if room["size"] == "small" else round(n * grow) for n, room in zip(out, rooms)]
+        out = [n if room["size"] == "small" or usual(room) else round(n * grow) for n, room in zip(out, rooms)]
     most = max(1, int(space * (max(0.3, share) if len(out) > 1 else 0.6)))
     while sum(out) > most and max(out) > least:
         out[out.index(max(out))] -= 1
@@ -313,8 +360,36 @@ def far(a, b):
 
 class Room:
     """One of a plan: open ground of its own, or a ready-made one of the tileset with its openings"""
-    def __init__(self, name, spots, tiles, ground=None, ports=None, extra=None):
-        self.name, self.spots, self.tiles, self.ground, self.ports, self.extra = name, spots, tiles, ground, ports or {}, extra
+    def __init__(self, name, spots, tiles, ground=None, ports=None, extra=None, said="", kind=None):
+        self.name, self.spots, self.tiles, self.ground, self.ports, self.extra, self.said, self.kind = name, spots, tiles, ground, ports or {}, extra, said, kind
+
+
+class Known(dict):
+    """{area: {number of a room: its tiles}} as they were told, kept in a small file, so that room 2 of an area is room 2 tomorrow, too. module: whose areas they are"""
+    def __init__(self, path, module):
+        self.path, self.module = Path(path), str(module).lower()
+        super().__init__({area: {int(n): {tuple(tile) for tile in tiles} for n, tiles in every.items()} for area, every in self.all().get(self.module, {}).items()})
+
+    def all(self):
+        try:
+            return json.loads(self.path.read_text("utf-8"))
+        except (OSError, ValueError):
+            return {}
+
+    def __setitem__(self, area, every):
+        super().__setitem__(area, every)
+        others = [one for one in self.all().items() if one[0] != self.module][-29:]  # those of the last 30 modules
+        mine = {area: {n: sorted(map(list, tiles)) for n, tiles in every.items()} for area, every in self.items()}
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps(dict(others) | {self.module: mine}), "utf-8")
+
+
+class Kind(NamedTuple):
+    """What kind of room one of a plan is"""
+    said: str  # the words for it
+    ready: bool = False  # a ready-made one of the tileset, with furniture of its own
+    asks: tuple = ()  # what was named that shall stand in it: (role, how many, where), see furniture.asked
+    about: str = ""  # the word of the user that tells what it is for. In the castle a prison lies on ground that is called "Guard room"
 
 
 class Planned(NamedTuple):
@@ -325,6 +400,7 @@ class Planned(NamedTuple):
     doors: dict  # {tile: the blueprint of the door that hangs in its doorways}
     way_in: set  # the tiles with the door that leads out
     passages: dict  # {tile: the looks it may have}, where another look has fallen in and nobody gets through
+    kinds: dict  # {number of a room: Kind}
 
 
 class Draft:
@@ -352,7 +428,7 @@ class Draft:
         for n in sorted(range(len(many)), key=lambda n: -many[n]):
             best = None
             for _ in range(50):
-                spots = blob(many[n], self.wish.natural, self.deal, 2 if self.wish.over or self.wish.whole else 1)
+                spots = blob(many[n], self.wish.natural, self.deal, 2 if self.wish.over or self.wish.whole else 1, bool(wanted[n].get("kind")))
                 low_x, low_y, high_x, high_y = min(x for x, _ in spots), min(y for _, y in spots), max(x for x, _ in spots), max(y for _, y in spots)
                 if x2 - x1 - 2 < high_x - low_x or y2 - y1 - 2 < high_y - low_y:
                     continue
@@ -377,7 +453,7 @@ class Draft:
         for n, spots in sorted(found.items()):
             land.paint(spots, wanted[n]["ground"])
             tiles = {(x - dx, y - dy) for x, y in spots for dx, dy in AROUND}
-            self.rooms.append(Room(wanted[n].get("called") or self.wish.called[wanted[n]["ground"]].capitalize(), spots, tiles, wanted[n]["ground"]))
+            self.rooms.append(Room(wanted[n].get("called") or self.wish.called[wanted[n]["ground"]].capitalize(), spots, tiles, wanted[n]["ground"], said=f"{wanted[n].get('called') or ''} {wanted[n]['said']}".strip(), kind=wanted[n].get("kind")))
             if piece := wanted[n].get("feature"):  # no brush paints its ground, so it comes before the passages
                 self.stand(piece, min(x for x, _ in tiles), min(y for _, y in tiles), 0)["first"] = True
                 self.rooms[-1].name = piece["path"][-1]
@@ -655,7 +731,7 @@ class Draft:
                 return False
             _, x, y, turns, ports = best
             cover = set(self.land.covers(group, x, y, turns))
-            self.rooms.append(Room(called or wanted["path"][-1], {(a + dx, b + dy) for a, b in cover for dx, dy in AROUND}, cover, ports=ports, extra=self.stand(wanted, x, y, turns)))
+            self.rooms.append(Room(called or wanted["path"][-1], {(a + dx, b + dy) for a, b in cover for dx, dy in AROUND}, cover, ports=ports, extra=self.stand(wanted, x, y, turns), said=called or ""))
         return True
 
     def adorn(self):
@@ -901,7 +977,25 @@ class Draft:
         xs, ys = [x for r in self.rooms for x, _ in r.spots], [y for r in self.rooms for _, y in r.spots]
         spread = (max(xs) - min(xs) + 2) * (max(ys) - min(ys) + 2) / max(1, (x2 - x1) * (y2 - y1))
         passages = len([e for e in self.land.edge if self.inside(e[0], e[1])])
-        return 6 * spread - 1.2 * max(0, passages / len(self.rooms) - 3) + 0.5 * max(self.steps().values()) + 0.35 * entered + 1.5 * min(shores, 3) + 3 * self.bridged - 4 * len(self.left)
+        return (6 * spread - 1.2 * max(0, passages / len(self.rooms) - 3) + 0.5 * max(self.steps().values()) + 0.35 * entered + 1.5 * min(shores, 3) + 3 * self.bridged - 4 * len(self.left)
+                + self.stately())
+
+    def stately(self):
+        """Who enters a hall sees its end before them: a way in lies in the middle of its short side"""
+        out = []
+        for room in self.rooms:
+            if room.spots and not room.extra and room.kind and USUAL[0][0].search(room.kind):
+                (left, right), (low, high) = ((min(v), max(v)) for v in zip(*room.spots))
+                ways = [(sum(a for a, _ in those) / len(those) + 0.5, sum(b for _, b in those) / len(those) + 0.5) for those in self.doorsteps]
+                ways += [(x + 0.5 + dx / 2, y + 0.5 + dy / 2) for x, y in room.tiles for (dx, dy), what in zip(((0, 1), (1, 0), (0, -1), (-1, 0)), self.land.edges_of(x, y)) if what]
+                best = 0
+                for x, y in ways:
+                    east, north = x - (left + right) / 2, y - (low + high) / 2
+                    if abs(east) - (right - left) / 2 < 1.6 and abs(north) - (high - low) / 2 < 1.6:  # it opens into this room
+                        ends = abs(east) - (right - left) / 2 > abs(north) - (high - low) / 2  # at the east or west side
+                        best = max(best, (4 if (right - left >= high - low) == ends or right - left == high - low else 1) - 1.5 * abs(north if ends else east))
+                out.append(best)
+        return sum(out) / max(1, len(out))
 
 
 def plan(land, words, box=None):
@@ -969,7 +1063,8 @@ def drawn(land, words, box):
             land.corner, draft.ledges, draft.left = flat, [], left + ["a ledge"] * bool(wish.ledges)
             built, passages = as_built(land, draft)
         if not tilesense.cut_off(built, tileset, *land.size, rooms):
-            return Planned(told(draft, ordered(draft)), draft.extras, rooms, doors(draft), draft.doorsteps[0] if draft.doorsteps else set(), passages)
+            kinds = {number: Kind(draft.rooms[n].said, bool(draft.rooms[n].extra), tuple(wish.asks.get(n, ())), draft.rooms[n].kind or "") for number, n in enumerate(ordered(draft), 1)}
+            return Planned(told(draft, ordered(draft)), draft.extras, rooms, doors(draft), draft.doorsteps[0] if draft.doorsteps else set(), passages, kinds)
     land.corner, land.edge = start
     raise ValueError(f"No plan worked out in {x2 - x1} x {y2 - y1} tiles. Ask for fewer or smaller rooms, one way in, or a larger area")
 
@@ -1056,7 +1151,7 @@ def told(draft, order):
     """The plan in words, with places to put things"""
     wish, near = draft.wish, draft.joined()
     number = {n: k for k, n in enumerate(order, 1)}
-    out = [f"{len(wish.rooms)} rooms" + (f", plan {wish.number}" if wish.number > 1 else "") + f'. Another one: the same words with "plan {wish.number + 1}". In the order in which one comes to them, x and y in meters:']
+    out = [f"{len(wish.rooms)} room{'s' if len(wish.rooms) != 1 else ''}" + (f", plan {wish.number}" if wish.number > 1 else "") + f'. Another one: the same words with "plan {wish.number + 1}". In the order in which one comes to them, x and y in meters:']
     for n in order:
         room, to = draft.rooms[n], sorted(number[m] for m in near[n])
         if room.extra:
@@ -1064,8 +1159,11 @@ def told(draft, order):
             x, y = (round(sum(v) / len(tiles) * 10 + 5) for v in zip(*tiles))
             size = f"{len(tiles)} tile{'s' if len(tiles) > 1 else ''}"
         else:
-            x, y = (v * 10 for v in min(room.spots, key=lambda s: (sum(abs(s[0] - a) + abs(s[1] - b) for a, b in room.spots), s)))
             xs, ys = [a for a, _ in room.spots], [b for _, b in room.spots]
+            x, y = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+            if not {(a, b) for a in (math.floor(x), math.ceil(x)) for b in (math.floor(y), math.ceil(y))} <= set(room.spots):  # it has a bend
+                x, y = min(room.spots, key=lambda s: (sum(abs(s[0] - a) + abs(s[1] - b) for a, b in room.spots), s))
+            x, y = f"{x * 10:g}", f"{y * 10:g}"
             size = f"about {max(xs) - min(xs) + 2} x {max(ys) - min(ys) + 2} tiles"
         way = "" if n not in draft.entered else " (leads on)" if room.extra and n != draft.entered[0] and re.search(r"\b(down|up)\b", room.name, re.I) else " (way in)"
         out.append(f"{number[n]}{way}: {room.name}, {size}, middle at x {x}, y {y}, to {', '.join(map(str, to)) or 'nowhere'}")
@@ -1079,6 +1177,8 @@ def told(draft, order):
         out.append(f"A ledge {draft.land.set.step:g} m up around x {middle[0]}, y {middle[1]}. The slope to walk up is tile ({x}, {y}), from the {SIDE_NAMES[side]}")
     if draft.left:
         out.append(f"No room for: {', '.join(draft.left)}")
+    if wish.people:
+        out.append(f"Nobody is in it yet: {'; '.join(wish.people)}. People come with make_person, creatures with place")
     if wish.unknown:
         out.append(f"Not understood: {'; '.join(wish.unknown)}")
     return out
