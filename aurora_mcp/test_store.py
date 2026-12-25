@@ -17,6 +17,7 @@ import footprint
 import newmodule
 import store
 import test_rehearsal
+import whole
 from creatures import text
 from module_check import packed
 
@@ -45,6 +46,20 @@ def module(path, files):
         for name, data in files.items():
             out.add_file_data(name, data)
     return path
+
+
+def world():
+    """For kept results: a meadow with a mill that has a lever, a script of its own and somebody who works there"""
+    import paper
+    from test_kept import MEADOW
+    grass = gff.List([gff.Struct(1, Tile_ID=gff.Int(0), Tile_Orientation=gff.Int(0), Tile_Height=gff.Int(0)) for _ in range(4)])
+    lever = one(Tag=gff.CExoString("MILL_LEVER"), LocName=text("Rusty Lever"), TemplateResRef="", X=gff.Float(4.0), Y=gff.Float(5.0), OnUsed=gff.ResRef("mill_lever"))
+    miller = {"Tag": gff.CExoString("MILLER"), "FirstName": text("The Miller"), "TemplateResRef": "miller"}
+    mill = {
+        "mill.are": blueprint("ARE", gff.Struct(0xFFFFFFFF, Name=text("Old Mill"), Tag=gff.CExoString("mill"), Tileset=gff.ResRef("tmead"), Width=gff.Int(2), Height=gff.Int(2), Tile_List=grass)),
+        "mill.git": blueprint("GIT", gff.Struct(0xFFFFFFFF, **{"Placeable List": gff.List([lever]), "Creature List": gff.List([one(**miller, XPosition=gff.Float(9.0), YPosition=gff.Float(9.0))])})),
+        "miller.utc": blueprint("UTC", one(**miller)), "mill_lever.nss": b'#include "inc_mill"\r\nvoid main() { SetLocalInt(GetModule(), MILL, 1); }\r\n', "mill_lever.ncs": b"NCS V1.0", "inc_mill.nss": b'const string MILL = "mill_open";\r\n'}
+    return paper.World({"tmead.set": MEADOW.encode(), **paper.prints("placeable", {"plc_well": "Well"})}, {}, mill | whole.area_files(mill, "mill"))
 
 
 class Base(unittest.TestCase):

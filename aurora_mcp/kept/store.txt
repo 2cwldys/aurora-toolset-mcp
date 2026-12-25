@@ -1,0 +1,40 @@
+# An area out of the store: the one here has four wells now, so it comes under another name, and what is the same stays single
+world: test_store.world
+call: store(do="give", what="Old Mill")
+call: place(area="Old Mill", things=[{"what": "Well", "x": 5, "y": 15}, {"what": "Well", "x": 10, "y": 15}, {"what": "Well", "x": 15, "y": 15}, {"what": "Well", "x": 15, "y": 10}])
+call: store(do="take", what="old_mill > Old Mill")
+also: shown first, and made after a yes
+accepted: after update 160, 2026-12-25, 7b337f35: the first one
+---
+said 1
+  - Made HOME/workspace/store/own/old_mill.erf with 7 files. scripts: inc_mill, mill_lever; area: mill; creature: miller.
+  - In the store: old_mill, 6 KB: 2 scripts, 2 creatures, 1 placeable, 1 area.
+  - In another module: store("take", "old_mill > Old Mill").
+said 2
+  - OK: placeable Well at (5, 15) m
+  - OK: placeable Well at (10, 15) m
+  - OK: placeable Well at (15, 15) m
+  - OK: placeable Well at (15, 10) m
+said 3
+  - old_mill is the user's own work.
+  - 3 files: area: mill_2.
+  - Other names, for these are taken here by something else, and all that speaks of them follows: mill -> mill_2.
+  - Here already, just the same: inc_mill.nss, mill_lever.ncs, mill_lever.nss, miller.utc.
+  - Taken: 3 files are in the saved module.
+module
+  mill.git
+    creature miller: at 9.0 9.0, 0°
+    placeable MILL_LEVER: at 4.0 5.0, 0°, LocName "Rusty Lever", OnUsed mill_lever, Tag MILL_LEVER
+    placeable plc_well: at 5.0 15.0, 0°
+    placeable plc_well: at 10.0 15.0, 0°
+    placeable plc_well: at 15.0 10.0, 0°
+    placeable plc_well: at 15.0 15.0, 0°
+  mill_2.are: "Old Mill", tileset tmead, 2 x 2 tiles
+    tiles, north on top: number/turns^height
+      | 0/0 0/0
+      | 0/0 0/0
+    lights: a is 0 0 0 0
+  mill_2.git
+    creature miller: at 9.0 9.0, 0°
+    placeable MILL_LEVER: at 4.0 5.0, 0°, LocName "Rusty Lever", OnUsed mill_lever, Tag MILL_LEVER
+  module.ifo

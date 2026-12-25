@@ -22,6 +22,7 @@ from typing import NamedTuple
 from nwn import gff, tlk
 
 import dialogs
+import footprint
 import gamepictures
 import hakbox
 import modeltext
@@ -155,7 +156,7 @@ class Teller:
     def file(self, name, data):
         """[line] of a file, [] if nothing is to be told"""
         ending = f".{name.rsplit('.', 1)[-1]}".lower()
-        if ending in LEFT_OUT or self.before.get(name) == data:
+        if ending in LEFT_OUT or footprint.same(self.before.get(name), data):  # that line alone is no result
             return []
         tell = {".are": self.area, ".git": self.things, ".dlg": self.talking, ".2da": self.table, ".nss": self.code, ".mdl": self.model, ".set": self.tileset, ".tlk": self.texts, ".plt": self.layers,
                 ".wav": self.sound, **dict.fromkeys((".tga", ".dds", ".png", ".jpg", ".jpeg"), self.picture), **dict.fromkeys((".wok", ".pwk", ".dwk"), self.walk_map), **dict.fromkeys(WORDS, self.words)}.get(ending)

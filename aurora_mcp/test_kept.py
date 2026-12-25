@@ -20,6 +20,7 @@ from PIL import Image
 import allowed
 import aurora_mcp
 import digests
+import footprint
 import hakbox
 import kept
 import modeltext
@@ -168,6 +169,9 @@ class Digests(unittest.TestCase):
                                    VarTable=gff.List([gff.Struct(0, Name=gff.CExoString("gold"), Type=gff.Dword(1), Value=gff.Int(5))])), FileMagic(b"UTP "))
         self.assertEqual(self.told("chest.utp", print_), ['chest.utp: Appearance 8, LocName "Old Chest"', "  VarTable: gold 5"])
         self.assertEqual(self.told("chest.utp", print_, before={"chest.utp": print_}), [])
+        signed = footprint.with_line("chest.utp", print_, "Aurora toolset MCP | 2026-12-25", False)
+        self.assertNotEqual(signed, print_)
+        self.assertEqual(self.told("chest.utp", signed, before={"chest.utp": print_}), [])  # our line alone is no change
         self.assertRegex(self.told("chest.utp", b"UTP V3.2 broken")[0], r"^chest\.utp: 15 bytes, [0-9a-f]{8}, can't be read \(\w+\)$")
 
     def test_a_script_tells_its_code_and_of_a_like_one_only_the_rest(self):
