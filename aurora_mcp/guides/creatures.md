@@ -49,7 +49,7 @@ One call: the blueprint, its clothes, weapons with a look of their own, and it s
   empties it. What it had there is gone, not in its backpack.
 - **Weapons and shields in any look:** "a flaming black greatsword", "a longsword with glowing blue runes", "a dark red tower shield with gold trim". What the game doesn't have
   is made on the way (guide items). For that the module is closed and opened once: put all of it into one call.
-- **Cloaks** without magic in any color: "a red hooded cloak", "a black cloak with a dragon on it", "a blue cloak with gold trim". The toolset never draws a cloak on people: a picture without one is right. In the window's preview, a drag with the right button turns the figure, the left one moves it.
+- **Cloaks** without magic in any color: "a red hooded cloak", "a black cloak with a dragon on it", "a blue cloak with gold trim". `make_thing("dark green", name="Watch Cloak")` colors one that is there, cut and magic stay. The toolset never draws a cloak on people: a picture without one is right. In the window's preview, a drag with the right button turns the figure, the left one moves it.
 - A weapon for both hands leaves none for a shield: the tool knows which, also for small creatures.
 - **Classes:** "Fighter 6, Blackguard 4", "Wizard 5", or "8" for its own class. The levels bring hit points, feats, skills, spells and ability points. A prestige class gets what it
   needs: skills, feats, alignment, and if you name no other class the levels before it. Another first class or fewer levels: it starts again at level 1.
