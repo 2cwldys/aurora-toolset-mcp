@@ -62,6 +62,24 @@ jobs:
             Write-Output "::error title=Failed tests::$said"
             exit 1
           }
+  frame:
+    # covers: window setup.cmd local_agent/engine.py
+    name: The window as a program
+    needs: changed
+    if: contains(fromJSON(needs.changed.outputs.jobs), 'frame')
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up from the bundled files, as a user would
+        shell: cmd
+        run: call setup.cmd --quiet
+      - name: Get Electron, as a click in the window does
+        run: runtime\python.exe window\window.py --program
+      - name: It shows this computer only, and a page in it has no rights
+        run: runtime\python.exe window\test_window.py --electron window\electron\program\electron.exe
   docs:
     # covers: docs patchnotes *.md LICENSE aurora_mcp local_agent nwntilemaker submodules .gitmodules
     name: Docs and wiki

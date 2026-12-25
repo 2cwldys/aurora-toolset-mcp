@@ -262,8 +262,9 @@ class Workflows(unittest.TestCase):
         text = (HERE.parent / ".github/workflows/checks.yml").read_text("utf-8")
         steps = {*re.findall(r"^      - name: (.+)$", text, re.M)}
         done = {"Which jobs have something to do", "Compile all Python files", "Tests", "Links in the docs, and the wiki", "Cards, buttons and flow charts, and each page of the wiki", "Shell scripts", "Bundled packages match their checksums", "The chain is whole, and changed code has its note", "What was tested before is still tested, and new code has a test",
-                "No key, no address and no private name, in the files and in the commits", "Every example is a valid design"}
-        only_there = {"Set up from the bundled files, as a user would", "Packages, exactly the locked ones", "Install Wine", "Set up"}
+                "No key, no address and no private name, in the files and in the commits", "Every example is a valid design",
+                "It shows this computer only, and a page in it has no rights"}  # that one where Electron is there
+        only_there = {"Set up from the bundled files, as a user would", "Get Electron, as a click in the window does", "Packages, exactly the locked ones", "Install Wine", "Set up"}
         self.assertEqual(steps - done - only_there, set(), "Let harness.checks do this step, too, or name it as one that only GitHub can do")
 
 

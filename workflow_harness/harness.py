@@ -96,6 +96,8 @@ def checks(folder, base="origin/main"):
             Check("old tests stay", [*python, "workflow_harness/tests_stay.py", "check", "--base", base], folder, ("notes",)),
             Check("nothing secret", [*python, "workflow_harness/leaks.py", "check", "--base", base], folder, ("secrets",)),
             *(Check(f"kept results that need the game {n}/2", [*python, "aurora_mcp/kept.py", "check", "--with-game", "--part", f"{n}/2"], folder, ("windows",)) for n in (1, 2))]  # GitHub has none
+    if (electron := ROOT / "window/electron/program/electron.exe").is_file():
+        out.append(Check("the window as a program", [*python, "window/test_window.py", "--electron", str(electron)], folder, ("frame",)))
     if bash := shutil.which("bash"):
         scripts = sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*.sh") if not {"node_modules", "submodules", "runtime", "ollama"} & {*path.parts})
         out += [Check(f"bash -n {file}", [bash, "-n", file], folder, ("scripts",)) for file in scripts]

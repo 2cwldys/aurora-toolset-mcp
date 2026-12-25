@@ -499,7 +499,11 @@ def main():
     parser = argparse.ArgumentParser(description="The window of the local agent.")
     parser.add_argument("--model", default=os.environ.get("AURORA_MODEL"))
     parser.add_argument("--host", default=os.environ.get("AURORA_OLLAMA"), help="use the Ollama at this address, not our own")
+    parser.add_argument("--program", action="store_true", help="only get Electron, which makes the window a program of its own")
     args = parser.parse_args()
+    if args.program:
+        engine.fetched(ELECTRON, ARCHIVE, SITE, "Electron")
+        return 0
     window = begun().start()
     print(f"  {window.url}", flush=True)
     window.opens()

@@ -333,12 +333,13 @@ class Tests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"AURORA_WINDOW": "browser"}):
             self.assertEqual(window.offered(), "")
 
-    @unittest.skipUnless(os.environ.get("AURORA_ELECTRON"), "AURORA_ELECTRON=its electron.exe tries the frame itself. It is not shown for that")
+    @unittest.skipUnless("--electron" in sys.argv, "test_window.py --electron PATH tries the frame itself. It is not shown for that")
     def test_the_frame_shows_this_computer_only(self):
         folder = Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True)))
         around = {name: value for name, value in os.environ.items() if not name.upper().startswith(("ELECTRON_", "NODE_"))}
         self.it.asks("A question?")
-        subprocess.run([os.environ["AURORA_ELECTRON"], HERE / "test_shell.cjs", folder / "answer.json", *filter(None, [os.environ.get("AURORA_PICTURE")])], timeout=60, check=False,
+        program, *picture = sys.argv[sys.argv.index("--electron") + 1:]
+        subprocess.run([os.path.abspath(program), HERE / "test_shell.cjs", folder / "answer.json", *picture], timeout=60, check=False,
                        env={**around, "AURORA_PAGE": self.it.url, "AURORA_KEEPS": str(folder / "keeps")}, stdin=subprocess.DEVNULL)
         found = json.loads((folder / "answer.json").read_text("utf-8"))
         self.assertNotIn("fault", found)
@@ -362,4 +363,4 @@ class Tests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    unittest.main(argv=[sys.argv[0], "Tests.test_the_frame_shows_this_computer_only"] if "--electron" in sys.argv else None)
