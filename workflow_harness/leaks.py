@@ -27,6 +27,7 @@ from typing import NamedTuple
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 OTHERS = re.compile(r"^(vendor/|previewer/three/|submodules/|.*/node_modules/|.*requirements\.lock$|.*package-lock\.json$)")  # work of others, as they published it: only keys count there
+PUBLIC = "workflow_harness/public_on_purpose.txt"
 PICTURES = (".jpg", ".jpeg", ".png", ".webp", ".gif")
 BINARY = (".whl", ".zip", ".ncs", ".exe", ".dll", ".ico", ".mp4", ".ttf", ".woff2", *PICTURES)
 NOBODY = {"public", "default", "you", "your", "yours", "user", "users", "username", "name", "yourname", "me", "somebody", "someone", "anybody", "runner", "runneradmin", "root", "admin", "owner", "player",
@@ -75,6 +76,12 @@ def network(hit):
                 or hit[0].startswith("255.") or re.search(r"(version|build|\bv|==|>=|~=|release)\W{0,3}$", before, re.I))  # a version with four numbers looks the same
 
 
+def card(hit):
+    """Of a real network card: not all zeros, and none of those that are kept free for examples"""
+    one = hit[0].lower().replace("-", ":")
+    return len({*one.split(":")}) > 2 and not one.startswith("00:00:5e:00:53:")
+
+
 def person(hit):
     """Whether a folder's name can be somebody's: no <name>, no %USERNAME%, and no pattern of a program"""
     name = re.match(r"(\w[\w.-]*)([+*?{(]?)", hit[1] or hit[2])
@@ -104,7 +111,7 @@ KINDS = [
          "you@example.com"),
     Kind("network address", re.compile(r"(?<![\w.:-])(?:\d{1,3}\.){3}\d{1,3}(?![\w.-]|:\d*\.)|(?<![\w:])(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}(?![\w:])"), "Take it out, or use one that is kept free for examples: 192.0.2.1", network,
          "192.0.2.1"),
-    Kind("address of a network card", re.compile(r"(?<![\w:-])(?:[0-9a-fA-F]{2}([:-]))(?:[0-9a-fA-F]{2}\1){4}[0-9a-fA-F]{2}(?![\w:-])"), "Take it out", lambda hit: len(set(re.split("[:-]", hit[0]))) > 2, "00:00:5E:00:53:01"),
+    Kind("address of a network card", re.compile(r"(?<![\w:-])(?:[0-9a-fA-F]{2}([:-]))(?:[0-9a-fA-F]{2}\1){4}[0-9a-fA-F]{2}(?![\w:-])"), "Take it out, or use one that is kept free for examples: 00:00:5E:00:53:01", card, "00:00:5E:00:53:01"),
     Kind("folder with somebody's name", re.compile(r"(?i)(?:\b[a-z]:|/mnt/[a-z]|/[a-z])?[\\/]{1,4}(?:users|home)[\\/]{1,4}([^\\/\s\"'`<>|:,;)\]\x00-\x1f]+)|\b[a-z]--users-([a-z0-9]+)"),
          "Write %USERPROFILE%, ~ or C:\\Users\\you instead", person),
 ]
@@ -126,7 +133,7 @@ def git(*args, given=None, check=True):
 @functools.lru_cache
 def on_purpose():
     """{(file or "", what in lower case)} of public_on_purpose.txt: "what | why" or "file: what | why". A star at the end of a file stands for the rest"""
-    path, out = HERE / "public_on_purpose.txt", set()
+    path, out = HERE / Path(PUBLIC).name, set()
     for line in path.read_text("utf-8").splitlines() if path.is_file() else ():
         if line.strip() and not line.startswith("#"):
             what, _, why = line.partition(" | ")
@@ -138,7 +145,8 @@ def on_purpose():
 
 
 def meant(path, what):
-    return any((not file or file == path or file.endswith("*") and path.startswith(file[:-1])) and what.lower() == value for file, value in on_purpose())
+    """Whether public_on_purpose.txt has a reason for it. There itself it stands, too"""
+    return any((not file or file == path or path == PUBLIC or file.endswith("*") and path.startswith(file[:-1])) and what.lower() == value for file, value in on_purpose())
 
 
 @functools.lru_cache

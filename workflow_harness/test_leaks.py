@@ -47,7 +47,7 @@ class Tests(unittest.TestCase):
     def test_what_only_looks_like_one(self):
         for text in ('password = "your-password-here"', 'token = "tokenizer_config"', "https://user:password@example.com/x", "https://a:b@freesound.org/x", "sk-learn-is-a-library-for-python-and-more", "three@0.188.0",
                      "git@github.com:a/b.git", "13092937+x@users.noreply.github.com", "you@example.com", "version 1.79.8193.37", "Pillow==11.3.0.1", "127.0.0.1:8080", "0.0.0.0", "192.0.2.17", "255.255.255.0",
-                     "C:\\Users\\you\\x", "C:/Users/%USERNAME%/x", "/home/<name>/x", "/home/runner/work", r"/home/\\S+ is outside", "at 10:20:30:40", "00:00:00:00:00:00", "home/kitchen"):
+                     "C:\\Users\\you\\x", "C:/Users/%USERNAME%/x", "/home/<name>/x", "/home/runner/work", r"/home/\\S+ is outside", "at 10:20:30:40", "00:00:00:00:00:00", "00:00:5E:00:53:01", "home/kitchen"):
             self.assertEqual(self.kinds(text), [], text)
 
     def test_addresses_and_folders(self):
@@ -108,7 +108,7 @@ class Tests(unittest.TestCase):
 
     def test_a_reason_lets_it_through(self):
         with mock.patch.object(leaks, "on_purpose", lambda: {("docs/a.md", MAIL), ("docs/b*", MAIL)}):
-            self.assertEqual([self.kinds(MAIL, path) for path in ("docs/a.md", "docs/big.md", "docs/c.md")], [[], [], ["e-mail address"]])
+            self.assertEqual([self.kinds(MAIL, path) for path in ("docs/a.md", "docs/big.md", "docs/c.md", leaks.PUBLIC)], [[], [], ["e-mail address"], []])
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(leaks, "HERE", Path(folder)):
             Path(folder, "public_on_purpose.txt").write_text(f"{MAIL}\n", "utf-8")
             with self.assertRaisesRegex(SystemExit, "reason is missing"):

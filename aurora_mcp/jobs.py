@@ -2116,10 +2116,6 @@ class Jobs:
                     break
             raise
         self.do("button", text="OK")
-        while window == "TdlgCreatureEdit" and (asked := self.drv.question()) and re.search(r"(?s)assigned .*spells|spells assigned|maximum of \d+ .*spells", asked[1]) and "Yes" in asked[2]:  # what the wizard chose itself, or what a creature of the game has
-            self.do("button", text="Yes")
-            if "too low" in asked[1]:
-                self.notes.append(asked[1].split(" Do you wish")[0].strip())
         self.waiting()
         if save:
             self.saved()
@@ -2607,8 +2603,6 @@ class Jobs:
         self.do("field", id="rbBothWays", value="true")
         self.do("choose", path=[to_tag])
         self.do("button", text="OK")
-        if (asked := self.drv.question()) and "requires that the current area be saved" in asked[1]:
-            self.do("button", text="Yes")
         self.waiting()
         self.do("button", text="OK")
         self.waiting()

@@ -248,7 +248,8 @@ class Plan(Jobs):
         self.place(area, [{"kind": "door", "what": blueprint, "x": slot["x"], "y": slot["y"]} for blueprint, slot in slots])
         if saving:
             saving()
-        return [f"Doors: in {len(slots)} doorways"] if slots else []
+        left = [(slot["x"], slot["y"]) for those in self.open_doorways(area, wanted).values() for slot in those] if slots else []
+        return [f"Doors: in {len(slots) - len(left)} doorways" + (f". NOT in {left}" if left else "")] if slots else []
 
     def atmosphere(self, area, goal):
         """Light and sounds, written as the toolset would save them"""
