@@ -1,0 +1,103 @@
+"""Tests of modelbook.py: how a model of the game is told in pieces, which ones come near a wish, and that they are measured once"""
+import shutil
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_harness as base  # noqa: E402  (first: it keeps the tests away from the user's own files)
+
+import allowed  # noqa: E402
+import modelbook  # noqa: E402
+from shelf import bench  # noqa: E402
+
+SIX = ((0, 3, 2), (0, 2, 1), (4, 5, 6), (4, 6, 7), (0, 1, 5), (0, 5, 4), (1, 2, 6), (1, 6, 5), (2, 3, 7), (2, 7, 6), (3, 0, 4), (3, 4, 7))
+
+
+def node(name, above, *boxes, picture="oak", more=""):
+    """A mesh of boxes (low, high), as text of a model"""
+    spots = [f"{x} {y} {z}" for low, high in boxes for z in (low[2], high[2]) for x, y in ((low[0], low[1]), (high[0], low[1]), (high[0], high[1]), (low[0], high[1]))]
+    faces = [f"{' '.join(str(c + 8 * n) for c in face)} 1 0 1 2 0" for n in range(len(boxes)) for face in SIX]
+    return "\n".join([f"node trimesh {name}", f" parent {above}", f" bitmap {picture}", *([more] if more else []), f" verts {len(spots)}", *spots, " tverts 3", "0 0 0", "1 0 0", "0 1 0", f" faces {len(faces)}", *faces, "endnode"])
+
+
+def model(name, *nodes, moves=""):
+    return "\n".join([f"newmodel {name}", f"setsupermodel {name} NULL", "classification Character", "setanimationscale 1", f"beginmodelgeom {name}", f"node dummy {name}", " parent NULL", "endnode", *nodes, f"endmodelgeom {name}", moves, f"donemodel {name}", ""]).encode()
+
+
+CHEST = model("box1", node("Box12", "box1", ((-0.5, -0.3, 0), (0.5, 0.3, 0.4))), node("Mesh06", "Box12", ((-0.5, -0.3, 0.4), (0.5, 0.3, 0.6)), more=" orientation 0 0 0 0"), node("Mesh07", "Mesh06", ((-0.1, -0.35, 0.4), (0.1, -0.3, 0.5))),
+              node("Shade", "box1", ((-2, -2, 0), (2, 2, 0.01)), picture="plc_trans"),
+              moves="newanim open box1\n length 1\n transtime 0.2\n animroot box1\n node trimesh Mesh06\n  parent Box12\n  orientation 1 0 0 1.4\n endnode\ndoneanim open box1")
+LEGS = [((x, y, 0), (x + 0.1, y + 0.1, 0.7)) for x in (-0.5, 0.4) for y in (-0.3, 0.2)]
+TABLE = model("tab1", node("Top", "tab1", ((-0.5, -0.3, 0.7), (0.5, 0.3, 0.8))), *(node(f"Leg{n}", "tab1", leg) for n, leg in enumerate(LEGS)))
+FIGURE = model("fig1", node("Head", "fig1", ((-0.1, -0.1, 1.6), (0.1, 0.1, 1.9)), picture="rock"), node("rforearm", "fig1", ((0.3, -0.1, 1), (0.4, 0.1, 1.3)), picture="rock"), node("Object01", "fig1", ((-0.3, -0.2, 0), (0.3, 0.2, 1.6)), picture="rock"))
+SWORD = {f"wswls_{part}_011.mdl": model(f"wswls_{part}_011", node("Box01", f"wswls_{part}_011", box, picture="steel")) for part, box in
+         (("b", ((-0.02, -0.2, -0.02), (0.02, 0, 0.02))), ("m", ((-0.02, 0, -0.15), (0.02, 0.05, 0.15))), ("t", ((-0.01, 0.05, -0.03), (0.01, 0.9, 0.03))))}
+FILES = {"box1.mdl": CHEST, "tab1.mdl": TABLE, "fig1.mdl": FIGURE, **SWORD}
+PALETTE = {"placeable": [("Drow Chest", "drowbox", "tab1"), ("Chest", "plain_chest", "box1"), ("Table, Long", "longtab", "tab1"), ("Statue", "man_of_stone", "fig1"), ("Ghost", "ghost", "none")], "item": [("Longsword", "nw_wswls001", "")]}
+MODELS = {code: model for _, code, model in PALETTE["placeable"]}
+
+
+def files(name, haks=()):
+    if name not in FILES:
+        raise ValueError(f"{name} isn't there")
+    return FILES[name], "the game"
+
+
+class Books(base.WithToolset):
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(shutil.rmtree, allowed.WORKSPACE / "data", True)
+        modelbook.pieces.cache_clear()
+        self.addCleanup(modelbook.pieces.cache_clear)
+        rows = lambda kind, own, haks: [{"path": ["Things", name], "resref": code, "tab": "Standard"} for name, code, _ in PALETTE[kind]]
+        swords = tuple(name[:-4] for name in SWORD)
+        for one in (mock.patch.object(bench, "data", allowed.WORKSPACE / "data"), mock.patch.object(modelbook, "found_file", files), mock.patch.object(modelbook, "book", modelbook.Book()), mock.patch.object(modelbook.palette, "rows", rows),
+                    mock.patch.object(modelbook, "models_of", lambda kind, code, own, haks: (MODELS[code],) if kind == "placeable" else swords)):
+            one.__enter__()
+            self.addCleanup(one.__exit__, None, None, None)
+
+    def names(self, *models):
+        return [row[0] for row in modelbook.whole(models)["pieces"]]
+
+    def test_a_model_is_told_in_pieces_by_words(self):
+        self.assertEqual(self.names("box1"), ["body", "lid"])  # what turns when it opens is the lid, with all that is on it, and the shadow is nothing
+        self.assertEqual(modelbook.measured("box1")["size"], [1.0, 0.65, 0.6])
+        self.assertEqual(self.names("tab1"), ["body", "posts"])
+        self.assertEqual(modelbook.measured("tab1")["pieces"][1][1:5], [4, [-0.5, -0.3, 0], [0.5, 0.3, 0.7], [0.1, 0.1, 0.7]])  # four, and how thick each is
+        self.assertEqual(self.names("fig1"), ["body", "head", "right forearm"])
+        self.assertEqual(self.names(*(name[:-4] for name in SWORD)), ["handle", "guard", "blade"])
+        self.assertIsNone(modelbook.measured("none"))
+
+    def test_a_wish_finds_what_comes_near(self):
+        near = lambda wish: [like.code for like in modelbook.closest(wish)]
+        self.assertEqual(near("a black iron chest with an X lattice on its lid"), ["plain_chest", "drowbox"])
+        self.assertEqual(near("an old drow chest"), ["drowbox", "plain_chest"])
+        self.assertEqual(near("two tables")[0], "longtab")
+        self.assertEqual(near("a curved sword with a guard like wings"), ["nw_wswls001"])
+        self.assertEqual(near("a teapot"), [])
+        self.assertEqual(near("a ghost"), [])  # nothing of it is seen
+        self.assertIn("lid 1 x 0.65 x 0.2, z 0.4 to 0.6, top", modelbook.told(modelbook.closest("chest")[0]))
+
+    def test_the_parts_have_the_names_of_the_pieces_and_nothing_is_lost(self):
+        parts = modelbook.parts("tab1")
+        self.assertEqual({p.name for p in parts}, {"body", "posts"})
+        self.assertEqual(sum(len(p.faces) for p in parts), modelbook.measured("tab1")["triangles"])
+        self.assertEqual(modelbook.page(modelbook.closest("chest"), side=80).size, (160, 96))
+
+    def test_each_is_measured_once(self):
+        modelbook.told(modelbook.closest("chest")[0])
+        self.assertTrue((bench.data / "modelbook.json").is_file())
+        modelbook.pieces.cache_clear()
+        with mock.patch.object(modelbook, "book", modelbook.Book()), mock.patch.object(modelbook, "pieces", side_effect=AssertionError("measured again")):
+            self.assertEqual(modelbook.measured("box1")["size"], [1.0, 0.65, 0.6])
+
+    def test_a_broken_book_is_begun_anew(self):
+        bench.data.mkdir(parents=True, exist_ok=True)
+        (bench.data / "modelbook.json").write_text("{", "utf-8")
+        self.assertEqual(modelbook.measured("tab1")["triangles"], 60)
+
+
+if __name__ == "__main__":
+    unittest.main()

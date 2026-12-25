@@ -65,6 +65,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `modeltext.py` | Whole models of the game, binary or text, read, changed and written |
 | `glb.py` | Reads 3D models as Blender exports them, and draws them |
 | `blender.py` | A Blender of its own, without a window, for libraries that make models: started when one is needed, in the line of `turns.py`, ended after two idle minutes or when a game starts |
+| `modelbook.py` | The game's own models as a reference for new ones: which come nearest to a wish, how large they are, their pieces, colors and what opens, measured once |
 | `easel.py` | Paints somebody or something of the game as a picture, with all they wear, for pictures that become files of the game |
 | `modelbox.py` | New models: placeables, items and armor with their pictures, walk maps, table rows and blueprints |
 | `dyelayers.py` | Which of the toolset's color fields (metal, cloth and leather 1 and 2, skin, hair) each part of an own item takes: by the name of its material, else by its look |
