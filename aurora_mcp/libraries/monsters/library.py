@@ -18,8 +18,8 @@ def make_monster(hak: str, code: str, name: str, moves_like: str, model: str | N
                  sounds: dict[str, str | list[str]] | None = None, cells: dict[str, str | int | float | None] | None = None, repair: bool = True):
     """Make a new monster, animal or person with a body, movements or sounds of its own, in a hak of your own; read guide('new_monsters') first
     (colors of skin, hair and clothes: edit_blueprint). moves_like: the creature of the game whose bones, movements and abilities it gets, such as "Troll". model: a
-    .glb modeled around model_for_blender of that creature; without it it keeps that body, and textures {"all": "#5a9ad0"} repaint it. size 0.5: half as large. Then
-    add_haks([hak], on_top=True), and place(kind creature, what = name).
+    .glb modeled around model_for_blender of that creature; without it it keeps that body, and textures {"all": "#5a9ad0"} repaint it. size 0.5: half as large. It
+    comes into the open module by itself; then place(kind creature, what = name).
 
     model: in the same pose as that creature. textures: single ones, too: {"c_troll": "ice.png"}. It gets a row in appearance.2da, a portrait and a blueprint. The model needs no rigging: an object named after a bone moves only with that one, all others
     bend like skin.
@@ -31,4 +31,5 @@ def make_monster(hak: str, code: str, name: str, moves_like: str, model: str | N
     says which; repair=false leaves them."""
     files, said, parts, face, film = monsters.monster(code, name, model, moves_like, size, description, cells, functools.partial(bench.table_for, hak), None, textures,
                                                       movements, sounds, movements_file, repair)
-    return bench.into_hak(hak, files, said, parts, face) + ([bench.picture(film)] if film else [])
+    mine = {file: files.pop(file) for file in [*files] if file.endswith(".utc")}  # a blueprint in a hak can't be opened in the toolset, nor changed with edit_blueprint
+    return bench.into_hak(hak, files, said, parts, face, mine) + ([bench.picture(film)] if film else [])

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Aurora preview</title>
-<meta name="claude:search" content="Pictures of a game module while it is being built, for the phone. A finger turns the thing that is shown, by day and by night, plays its movements or walks through an area. Numbers on the picture name each thing in the chat. Below it stand the latest changes. Also a turntable viewer or a build diary.">
+<meta name="claude:search" content="Pictures of a game module while it is being built, for the phone. A finger turns the thing that is shown, by day and by night, plays its movements or walks through an area. Numbers on the picture name each thing in the chat, and a tap sets a tag with a few words on any other spot. Below it stand the latest changes. Also a turntable viewer or a build diary.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root { color-scheme: light dark; --ground: light-dark(#fbf7f8, #211a1d); --ink: light-dark(#2a1c22, #f2e9ec); --soft: light-dark(#6d5760, #bda9b1); --line: light-dark(#e2d5da, #43343b);
@@ -31,19 +31,38 @@ main { max-width: 1120px; margin: 0 auto; padding-bottom: 48px; }
 .tag b { display: grid; place-items: center; width: 24px; height: 24px; margin: auto; border-radius: 50%; background: #9c2350; border: 2px solid #fff; font-size: 13px; line-height: 1; opacity: .9; }
 .tag[aria-pressed=true] b { background: #fff; color: #9c2350; border-color: #9c2350; }
 
-button, input { font: inherit; color: inherit; }
+.tag svg { position: absolute; left: 19px; top: -17px; width: 28px; height: 39px; overflow: visible; filter: drop-shadow(0 0 2px rgb(12 14 20 / 80%)); }
+.tag.own b { position: absolute; left: 22px; top: -14px; width: 19px; height: 16px; border: 0; background: none; color: #241b07; opacity: 1; }
+.tag .pole { stroke: #f1e8d2; stroke-width: 2; fill: none; }
+.tag .cloth { fill: #dcb767; }
+.tag.own[aria-pressed=true] .cloth { fill: #fff; }
+.tagging .tag:not(.own) { pointer-events: none; }
+.tagging .tag:not(.own) b { pointer-events: auto; }
+.tagging { cursor: crosshair !important; }
+
+button, input, textarea { font: inherit; color: inherit; }
 button { min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); cursor: pointer; }
 button[aria-pressed=true] { background: var(--mark); border-color: var(--mark); color: var(--on); }
 #turn .tag { background: none; }
 #numbers[aria-pressed=true] { background: none; border: 2px solid var(--mark); color: var(--mark); }
-button:focus-visible, input:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
 #views { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
 #along { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
 #along input { flex: 1; height: 44px; accent-color: var(--mark); }
 #play { min-width: 92px; }
-#one { margin: 14px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--field); }
-#one b { color: var(--mark); }
+#one, #mine { margin: 14px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--field); }
+#one b, #mine b { color: var(--mark); }
 #one q { font-weight: 600; }
+#one p:last-of-type { margin: 10px 0 0; }
+#one > div { display: flex; gap: 8px; }
+#about, #line { flex: 1; width: 100%; min-height: 46px; padding: 8px 14px; border: 1px solid var(--soft); border-radius: 10px; background: var(--ground); }
+#one button, #mine button { background: var(--ground); }
+#mine h2 { margin: 0 0 4px; font-size: 18px; }
+#mine li { list-style: none; border-bottom: 1px solid var(--line); }
+#mine ul { margin: 0 0 12px; padding: 0; }
+#mine li button { width: 100%; padding: 8px 0; border: 0; border-radius: 0; background: none; text-align: left; overflow-wrap: anywhere; }
+#mine li span { color: var(--soft); }
+#mine p { margin: 10px 0 0; }
 dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 18px; margin: 18px 0 0; }
 dt { color: var(--soft); }
 dd { margin: 0; overflow-wrap: anywhere; }
@@ -82,7 +101,12 @@ time { color: var(--soft); font-size: 14px; }
   <div class="text">
     <div id="along"><button type="button" id="play">Pause</button><input id="far" type="range" min="0" value="0" aria-label="How far"></div>
     <div id="views" role="group" aria-label="What to see"></div>
-    <p id="one" role="status" hidden></p>
+    <form id="one" hidden>
+      <p role="status"></p>
+      <div><input id="about" type="text" autocomplete="off" maxlength="200" placeholder="What shall be different?" aria-label="What shall be different"><button type="button" id="gone">Remove</button></div>
+      <p></p>
+    </form>
+    <div id="mine" hidden><h2>Your tags</h2><ul></ul><button type="button" id="copy">Copy for the chat</button><p id="way" role="status"></p><textarea id="line" rows="3" readonly aria-label="Your tags as text" hidden></textarea></div>
     <h1 id="title"></h1>
     <p id="state"></p>
     <p id="said"></p>
@@ -123,7 +147,7 @@ time { color: var(--soft); font-size: 14px; }
     $('turn').setAttribute('aria-valuenow', n + 1);
     if (document.activeElement !== $('far') || playing) $('far').value = n;
     for (const button of $('turn').children) {
-      const spot = tags && button.at[n];
+      const spot = (tags || button.classList.contains('own')) && button.at[n];
       button.hidden = !spot;
       if (spot) Object.assign(button.style, { left: `${spot[0] * 100}%`, top: `${spot[1] * 100}%` });
     }
@@ -174,35 +198,257 @@ time { color: var(--soft); font-size: 14px; }
     $('turn').setAttribute('aria-valuemin', 1);
     $('turn').setAttribute('aria-valuemax', next.frames);
     $('far').max = next.frames - 1;
-    $('hint').textContent = HINT[next.kind];
-    $('hint').hidden = !HINT[next.kind];
-    $('turn').replaceChildren(...(next.tags ?? []).map((tag) => {
-      const button = element('button', undefined, { type: 'button', className: 'tag', at: tag.at });
-      button.append(element('b', tag.n));
-      button.setAttribute('aria-label', `Number ${tag.n}: ${what(tag.n).what}`);
-      button.setAttribute('aria-pressed', chosen === tag.n);
-      button.addEventListener('click', () => choose(chosen === tag.n ? 0 : tag.n));
-      return button;
-    }));
+    hint(tagging ? 'Tap what you mean' : HINT[next.kind]);
+    grid = null;
+    $('turn').replaceChildren();
     $('numbers').hidden = !next.tags?.length;
+    $('tag').hidden = !next.scan;
+    ground(next).then((known) => { if (sheet === next) { grid = known; flagged(); } });
+    flagged();
     fit();
     draw();
     if (next.kind === 'move' && !calm.matches) play(true);
   }
 
-  const what = (n) => shown.tags.find((tag) => tag.n === n) ?? { what: 'This' };
+  const what = (n) => mine(n) ?? shown.tags.find((tag) => tag.n === n) ?? { what: 'This' };
+
+  // ---- the tags that the user sets here. This page has no 3D: each sheet brings a coarse grid of what lies under each of its pictures, and where the eye was
+  const FLAG = '<svg viewBox="0 0 30 42" aria-hidden="true"><path class="pole" d="M3 41V2"/><path class="cloth" d="M3 3h25l-6 8.5 6 8.5H3z"/></svg>';
+  const MOST = 30;
+  const own = new Map(); // "scene n" -> {scene, n, what, words, sheet, frame, x, y, at, set}, or with gone
+  let grid = null; // of the sheet
+  let tagging = false;
+  let store = null; // the page's own on claude.ai, which the agent reads
+  const mine = (n, scene = shown.scene) => { const tag = own.get(`${scene} ${n}`); return tag && !tag.gone ? tag : undefined; };
+  const theirs = (n) => Boolean(shown.tags.find((tag) => tag.n === n)?.own); // the user has set it earlier, or at the PC
+  const cut = (v, most) => Math.min(most, Math.max(0, v));
+
+  /** The grid of a sheet: for each cell what is there, and 1 / how far away, for that is even across a flat face. Null if this browser can't unpack it: then a tag stays on its own picture */
+  function ground(one) {
+    const { scan } = typeof one.scan === 'string' ? shown.sheets.find(({ name }) => name === one.scan) ?? {} : one;
+    if (!scan) return Promise.resolve(null);
+    scan.read ??= (async () => {
+      const bytes = Uint8Array.from(atob(scan.data), (letter) => letter.charCodeAt(0));
+      const all = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      const { wide, high, near, far } = scan;
+      const many = all.length / 3;
+      const [ids, how] = [new Uint16Array(many), new Float32Array(many)];
+      const steps = new Int32Array(many);
+      for (let first = 0; first < many; first += wide * high) {
+        let before = 0;
+        for (let y = 0; y < high; y += 1) {
+          for (let x = 0; x < wide; x += 1) {
+            const n = first + y * wide + x;
+            const guess = cut(x && y ? steps[n - 1] + steps[n - wide] - steps[n - wide - 1] : x ? steps[n - 1] : y ? steps[n - wide] : 0, 4095);
+            const off = all[n] | (all[many + n] & 31) << 8;
+            steps[n] = guess + (off & 1 ? -(off + 1) / 2 : off / 2);
+            before = all[many * 2 + n] ^ (before & 255);
+            ids[n] = before | (all[many + n] >> 5) << 8;
+            how[n] = 1 / far + (1 / near - 1 / far) * steps[n] / 4095;
+          }
+        }
+      }
+      return { ...scan, ids, how };
+    })().catch(() => null);
+    return scan.read;
+  }
+
+  const turned = ([x, y, z], [a, b, c, w]) => {
+    const [p, q, r] = [2 * (b * z - c * y), 2 * (c * x - a * z), 2 * (a * y - b * x)];
+    return [x + w * p + b * r - c * q, y + w * q + c * p - a * r, z + w * r + a * q - b * p];
+  };
+  const less = (a, b) => a.map((v, k) => v - b[k]);
+  const eye = ({ eyes }, n) => [eyes.slice(n * 7, n * 7 + 3), eyes.slice(n * 7 + 3, n * 7 + 7)];
+  /** The point that is so deep under this spot of a picture, and back: [x, y, how deep] */
+  const point = (g, n, x, y, deep) => { const [at, turn] = eye(g, n); return turned([(2 * x - 1) * g.open * g.aspect * deep, (1 - 2 * y) * g.open * deep, -deep], turn).map((v, k) => v + at[k]); };
+  const seen = (g, n, spot) => {
+    const [at, [a, b, c, w]] = eye(g, n);
+    const [x, y, z] = turned(less(spot, at), [-a, -b, -c, w]);
+    return z < 0 ? [(1 - x / (z * g.open * g.aspect)) / 2, (1 + y / (z * g.open)) / 2, -z] : null;
+  };
+
+  /** {id, at, name} of what lies there, or null for nothing */
+  function under(g, n, x, y) {
+    const { wide, high, ids, how } = g;
+    const [a, b] = [cut(Math.floor(x * wide), wide - 1), cut(Math.floor(y * high), high - 1)];
+    const cell = (p, q) => (p < 0 || q < 0 || p >= wide || q >= high ? -1 : (n * high + q) * wide + p);
+    const here = cell(a, b);
+    const id = ids[here];
+    if (!id) { // the ground of a thing that stands alone is no model
+      const [at] = eye(g, n);
+      const way = less(point(g, n, x, y, 1), at);
+      const deep = shown.ground && way[1] < 0 ? -at[1] / way[1] : Infinity;
+      return deep < g.far * 1.5 ? { id, at: point(g, n, x, y, deep), name: 'Ground' } : null;
+    }
+    const slope = (p, q) => [[p, q, 1], [-p, -q, -1]].map(([c, d, sign]) => [cell(a + c, b + d), sign]).filter(([k]) => k >= 0 && ids[k] === id).map(([k, sign]) => (how[k] - how[here]) * sign)
+      .sort((c, d) => Math.abs(c) - Math.abs(d))[0] ?? 0;
+    const [right, down] = [slope(1, 0), slope(0, 1)];
+    const deep = (p, q) => 1 / Math.max(1 / g.far, how[here] + (p - a - 0.5) * right + (q - b - 0.5) * down);
+    const [p, q] = [x * wide, y * high];
+    const at = point(g, n, x, y, deep(p, q));
+    const [e, f] = [less(point(g, n, x + 1 / wide, y, deep(p + 1, q)), at), less(point(g, n, x, y + 1 / high, deep(p, q + 1)), at)];
+    const up = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]];
+    const flat = Math.abs(up[1]) / Math.hypot(...up) > 0.6;
+    const house = shown.places?.find(([x1, y1, x2, y2]) => at[0] >= x1 && at[0] <= x2 && -at[2] >= y1 && -at[2] <= y2)?.[4];
+    return { id, at, name: shown.names?.[id - 2] || house || (flat ? (at[1] > eye(g, n)[0][1] ? 'Ceiling' : shown.inside ? 'Floor' : 'Ground') : 'Wall') };
+  }
+
+  /** Where a tag is in each picture of the sheet, or 0 where one can't see it */
+  function spots(tag) {
+    const same = tag.sheet === sheet.name || sheet.scan === tag.sheet || shown.sheets.find(({ name }) => name === tag.sheet)?.scan === sheet.name;
+    const moves = [sheet.kind, shown.sheets.find(({ name }) => name === tag.sheet)?.kind].includes('move'); // who moves has it somewhere else in each picture
+    return Array.from({ length: sheet.frames }, (_, n) => {
+      if (same && n === tag.frame) return [tag.x, tag.y];
+      const on = !moves && grid && tag.at ? seen(grid, n, tag.at) : null;
+      if (!on || on[0] < 0.02 || on[0] > 0.98 || on[1] < 0.02 || on[1] > 0.98 || sheet.kind === 'walk' && on[2] > 25) return 0;
+      const { wide, high, how, ids } = grid;
+      const [a, b] = [cut(Math.round(on[0] * wide) - 1, wide - 2), cut(Math.round(on[1] * high) - 1, high - 2)];
+      const before = [[a, b], [a + 1, b], [a, b + 1], [a + 1, b + 1]].every(([p, q]) => { const k = (n * high + q) * wide + p; return ids[k] && 1 / how[k] < on[2] - 0.06 - 0.02 * on[2]; });
+      return before ? 0 : on;
+    });
+  }
+
+  /** All numbers and tags of the sheet */
+  function flagged() {
+    const button = (tag, at, flag) => {
+      const one = element('button', undefined, { type: 'button', className: flag ? 'tag own' : 'tag', at, n: tag.n });
+      if (flag) one.innerHTML = FLAG;
+      one.append(element('b', tag.n));
+      one.setAttribute('aria-label', `${flag ? 'Your tag' : 'Number'} ${tag.n}: ${what(tag.n).what}`);
+      one.setAttribute('aria-pressed', chosen === tag.n);
+      one.addEventListener('click', () => choose(chosen === tag.n ? 0 : tag.n));
+      return one;
+    };
+    const ours = [...own.values()].filter((tag) => tag.scene === shown.scene && tag.sheet && !tag.gone);
+    $('turn').replaceChildren(...(sheet?.tags ?? []).filter(({ n }) => !ours.some((tag) => tag.n === n) && !(theirs(n) && own.get(`${shown.scene} ${n}`)?.gone)).map((tag) => button(tag, tag.at, theirs(tag.n))), ...(sheet ? ours : []).map((tag) => button(tag, spots(tag), true)));
+    if (sheet) draw();
+    list();
+  }
+
+  const clean = (text) => text.replace(/[{}\\\s]+/g, ' ').trim();
+  /** What the tool of the agent reads, see phonetags.py */
+  function line(tag) {
+    if (tag.gone) return `#${tag.n} removed`;
+    const spot = tag.sheet ? ` [${tag.sheet}.${tag.frame}.${Math.round(tag.x * 9999)}.${Math.round(tag.y * 9999)}${tag.at ? ` ${[tag.at[0], -tag.at[2], tag.at[1]].map((v) => Number(v.toFixed(2))).join(',')}` : ''}]` : '';
+    return `#${tag.n} ${clean(tag.what).replace(/[[\]|"]/g, ' ').slice(0, 80)}${tag.words || !spot ? ` {${clean(tag.words)}}` : ''}${spot}`;
+  }
+  const lines = (some) => [...new Set(some.map(({ scene }) => scene))].map((scene) => `Phone tags ${scene} | ${some.filter((tag) => tag.scene === scene).sort((a, b) => a.n - b.n).map(line).join(' | ')}`).join(' '); // one line, for a chat sends at the end of a line
+
+  /** All that they have set, with what the agent knows of it */
+  function list(told = '') {
+    const all = [...own.values()].filter((tag) => previews.some(({ scene }) => scene === tag.scene));
+    const there = all.filter((tag) => !tag.gone).sort((a, b) => a.n - b.n);
+    $('mine').hidden = !all.length;
+    $('mine').querySelector('ul').replaceChildren(...there.map((tag) => {
+      const [row, button] = [element('li'), element('button', undefined, { type: 'button' })];
+      button.append(element('b', `#${tag.n} `), tag.what, element('span', tag.words ? ` \u201c${tag.words}\u201d` : ''));
+      button.addEventListener('click', () => look(tag));
+      row.append(button);
+      return row;
+    }));
+    $('line').hidden = true;
+    $('way').textContent = told || (store ? 'Your agent can read them. Say in the chat what you want.' : 'Your agent doesn\u2019t see them yet: copy them, and paste them into the chat.');
+  }
+
+  async function look(tag) {
+    const preview = previews.find(({ scene }) => scene === tag.scene);
+    if (preview !== shown) await open(preview);
+    const there = tag.sheet && !(sheet.scan === tag.sheet) ? tag.sheet : sheet.name;
+    if (sheet.name !== there) await see(there);
+    if (tag.sheet) { play(false); at = tag.frame; draw(); }
+    choose(tag.n);
+    $('top').scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' });
+  }
+
+  /** Without a store of the page they stay at least for a reload, if the browser lets it */
+  const local = (value) => { try { if (value === undefined) return JSON.parse(localStorage.getItem('tags') ?? '[]'); localStorage.setItem('tags', JSON.stringify(value)); } catch { /* then only as long as the page is open */ } return []; };
+  const busy = new Map(); // tag -> the writing of it: one at a time
+  function keep(tag) {
+    const key = `${tag.scene} ${tag.n}`;
+    own.set(key, { ...tag, set: Date.now() });
+    local([...own.values()].slice(-100));
+    if (store) push(key);
+  }
+  async function push(key) {
+    if (busy.has(key)) { busy.set(key, true); return; } // what is newest then goes after it
+    busy.set(key, false);
+    try {
+      for (let again = true; again;) {
+        busy.set(key, false);
+        const tag = own.get(key);
+        const write = () => store.doc(`tags/${tag.scene}-${tag.n}`).set({ ...tag, at: tag.at ?? null, line: lines([tag]) });
+        await write().catch(async (err) => {
+          if (err?.code !== 'unavailable') throw err;
+          await new Promise((done) => { setTimeout(done, 400 + Math.random() * 800); });
+          return write();
+        });
+        again = busy.get(key);
+      }
+    } catch { store = null; list(); } // from now on by the chat
+    busy.delete(key);
+  }
+  /** What the store has. It may hold anything, so only what a tag has is taken */
+  function stored(rows) {
+    for (const row of rows) {
+      const { scene, n, words, sheet: where, frame, x, y, at: spot, gone, set } = row ?? {};
+      const key = `${scene} ${n}`;
+      if (typeof scene !== 'string' || !Number.isInteger(n) || busy.has(key) || (own.get(key)?.set ?? 0) >= (Number(set) || 0)) continue;
+      const placed = typeof where === 'string' && [frame, x, y].every(Number.isFinite);
+      own.set(key, { scene, n, what: String(row.what ?? 'This'), words: String(words ?? ''), ...(gone ? { gone: true } : {}), ...(placed ? { sheet: where, frame, x, y, at: Array.isArray(spot) && spot.length === 3 && spot.every(Number.isFinite) ? spot : null } : {}), set: Number(set) || 0 });
+    }
+  }
 
   function choose(n) {
+    if (chosen && $('about').dataset.n === String(chosen)) write();
     chosen = n;
-    for (const button of $('turn').children) button.setAttribute('aria-pressed', button.textContent === String(n));
+    for (const button of $('turn').children) button.setAttribute('aria-pressed', button.n === n);
     $('one').hidden = !n;
-    if (!n) return;
-    const { what: name, words } = what(n);
-    $('one').replaceChildren(element('b', `#${n} `), `${name}. ${words ? `You wrote: ${words}. ` : ''}In the chat, say for example `, element('q', `make #${n} bigger`), '.');
+    if (!n) { $('about').dataset.n = 0; return; }
+    hint('');
+    const { what: name, words = '' } = what(n);
+    const [head, foot] = $('one').querySelectorAll('p');
+    head.replaceChildren(element('b', `#${n} `), name);
+    foot.replaceChildren('Or say it in the chat: ', element('q', `make #${n} bigger`), '.');
+    Object.assign($('about'), { value: words });
+    $('about').dataset.n = n;
+    $('gone').hidden = !mine(n) && !theirs(n);
+  }
+
+  function write() {
+    const n = Number($('about').dataset.n);
+    const words = $('about').value.trim();
+    if (!n || words === (what(n).words ?? '')) return;
+    keep({ ...what(n), n, scene: shown.scene, words });
+    $('gone').hidden = false;
+    list();
+  }
+
+  async function put(x, y) {
+    if ([...own.values()].filter((tag) => tag.scene === shown.scene && !tag.gone).length >= MOST) { hint('These are as many tags as fit'); return; }
+    play(false);
+    const [one, preview, frame] = [sheet, shown, sheet.kind === 'walk' ? Math.round(at) : ((Math.round(at) % sheet.frames) + sheet.frames) % sheet.frames];
+    at = frame;
+    const g = await ground(one);
+    if (sheet !== one || shown !== preview) return;
+    const hit = g ? under(g, frame, x, y) : { at: null, name: 'This spot' };
+    if (!hit) { hint('There is nothing to tag'); return; }
+    const used = new Set([...own.values(), ...previews.flatMap((all) => [...all.tags, ...all.sheets.flatMap((some) => some.tags ?? [])])].map(({ n }) => n)); // also of what was removed: in the chat a number means one thing
+    let n = Math.max(0, ...used) + 1;
+    if (n > 99) { n = 1; while (used.has(n) && n < 99) n += 1; }
+    $('hint').hidden = true;
+    keep({ scene: shown.scene, n, what: hit.name, words: '', sheet: typeof one.scan === 'string' ? one.scan : one.name, frame, x, y, at: hit.at?.map((v) => Number(v.toFixed(3))) ?? null });
+    flagged();
+    choose(n);
+  }
+
+  function hint(words) {
+    $('hint').textContent = words;
+    $('hint').hidden = !words;
   }
 
   function open(preview) {
     play(false);
+    if (shown) choose(0);
     shown = preview;
     sheet = null;
     chosen = 0;
@@ -221,20 +467,61 @@ time { color: var(--soft); font-size: 14px; }
     const numbers = element('button', 'Numbers', { type: 'button', id: 'numbers' });
     numbers.setAttribute('aria-pressed', tags);
     numbers.addEventListener('click', () => { tags = !tags; numbers.setAttribute('aria-pressed', tags); if (!tags) choose(0); draw(); });
-    $('views').append(numbers);
+    const tag = element('button', 'Tag', { type: 'button', id: 'tag' });
+    tag.setAttribute('aria-pressed', tagging);
+    tag.addEventListener('click', () => {
+      tagging = !tagging;
+      tag.setAttribute('aria-pressed', tagging);
+      $('turn').classList.toggle('tagging', tagging);
+      hint(tagging ? 'Tap what you mean' : HINT[sheet?.kind]);
+    });
+    $('views').append(numbers, tag);
     for (const button of $('earlier').children) button.setAttribute('aria-pressed', button.preview === preview);
-    see(preview.sheets[0].name);
+    return see(preview.sheets[0].name);
   }
 
   // a finger moves it sideways, and the page still scrolls up and down
   let finger = null;
-  $('turn').addEventListener('pointerdown', (event) => { finger = { x: event.clientX, at, id: event.pointerId, far: false }; });
+  let tapped = null; // where the last finger went down, unless it turned something
+  let done = null; // where a tap has set its tag
+  const near = (event, spot) => Math.hypot(event.clientX - spot[0], event.clientY - spot[1]) <= 12;
+  addEventListener('pointerdown', () => { done = null; }, true);
+  $('turn').addEventListener('pointerdown', (event) => { finger = { x: event.clientX, at, id: event.pointerId, far: false }; tapped = event.isPrimary && !event.button ? [event.clientX, event.clientY, event.timeStamp] : null; });
+  $('turn').addEventListener('pointerup', (event) => { // not its click: a browser sends none for a tap right after a swipe
+    if (!tagging || !sheet?.scan || !tapped || event.target !== $('turn') || !near(event, tapped) || event.timeStamp - tapped[2] > 700) return;
+    done = tapped;
+    const box = $('turn').getBoundingClientRect();
+    put((event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height);
+  });
+  addEventListener('click', (event) => { if (done && event.isTrusted && near(event, done)) { done = null; event.stopPropagation(); event.preventDefault(); } }, true); // the click of that tap would go to the new tag
+  $('one').addEventListener('submit', (event) => { event.preventDefault(); write(); $('about').blur(); });
+  $('about').addEventListener('change', write);
+  $('gone').addEventListener('click', () => {
+    const n = chosen;
+    const { scene } = shown;
+    $('about').dataset.n = 0; // its words go with it
+    choose(0);
+    keep({ scene, n, what: 'removed', words: '', gone: true });
+    flagged();
+  });
+  $('copy').addEventListener('click', async () => {
+    const text = lines([...own.values()].filter((tag) => previews.some(({ scene }) => scene === tag.scene)));
+    let done = false;
+    try { await navigator.clipboard.writeText(text); done = true; } catch { /* a frame may not be allowed to */ }
+    list(done ? 'Copied. Paste it into the chat.' : 'Hold the text, copy it, and paste it into the chat.');
+    if (done) return;
+    Object.assign($('line'), { value: text, hidden: false });
+    $('line').focus({ preventScroll: true });
+    $('line').select();
+    try { if (document.execCommand('copy')) $('way').textContent = 'Copied. Paste it into the chat.'; } catch { /* they do it by hand */ }
+  });
   addEventListener('pointermove', (event) => {
     if (!finger || event.pointerId !== finger.id || !sheet) return;
     const way = event.clientX - finger.x;
     if (!finger.far && Math.abs(way) < 6) return; // else no number could be tapped
     if (!finger.far) {
       finger.far = true;
+      tapped = null;
       play(false);
       $('hint').hidden = true;
       $('turn').setPointerCapture?.(event.pointerId);
@@ -333,7 +620,30 @@ time { color: var(--soft); font-size: 14px; }
     kind = Math.max(0, all.tabs.findIndex((_, n) => all.rows.some((row) => row[0] === n)));
     fill();
   }
+  stored(local());
   if (previews.length) open(previews[0]);
+  if (previews.length && window.claude?.use) {
+    window.claude.use('db').then((db) => {
+      if (!db) return;
+      store = db;
+      let [ours, whole] = [false, false];
+      db.collection('tags').onSnapshot((snap) => {
+        const known = [...own.values()].map(({ set }) => set).join();
+        const rows = new Map(snap.docs.map((one) => [one.id, one.data()]));
+        stored([...rows.values()]);
+        if (!whole && !snap.metadata.fromCache) { // what was set before the store was there goes into it, and what belongs to a preview that is long gone leaves it
+          whole = true;
+          const here = (scene) => previews.some((preview) => preview.scene === scene);
+          for (const [key, tag] of own) if (here(tag.scene) && tag.set > (Number(rows.get(`${tag.scene}-${tag.n}`)?.set) || 0)) push(key);
+          for (const [id, row] of rows) if (!here(row.scene) && Date.now() - (Number(row.set) || 0) > 2 * 86400e3) db.doc(`tags/${id}`).delete().catch(() => {});
+        }
+        if (ours && known === [...own.values()].map(({ set }) => set).join()) return; // else a word that is just being written would be lost
+        ours = true;
+        flagged();
+        if (chosen && document.activeElement !== $('about')) { if (mine(chosen) || shown.tags.some(({ n }) => n === chosen)) { $('about').dataset.n = 0; choose(chosen); } else { $('about').dataset.n = 0; choose(0); } }
+      }, () => { store = null; list(); });
+    }, () => {});
+  }
   document.documentElement.dataset.ready = 'yes';
 }
 </script>

@@ -1,0 +1,159 @@
+# A wizard with a long beard reads at the desk of his study, and holds the staff that was made for him in the same wish: dark wood, a golden head and holy light
+world: test_smallgame.world
+call: new_area(name="Study", tileset="tkeep", width=8, height=8, rooms="a study with a library behind it")
+call: make_thing(what="a dark wooden staff with a golden head that glows with holy light", name="Morningstaff")
+call: make_person(who="Old Alaric: a human wizard, level 9, with a long grey beard, in a blue robe with Morningstaff, reads at the desk", area="Study")
+also: shown first, and made after a yes
+shows: bodies shelf.GIVERS, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, weapons shelf.MAKERS
+accepted: after update 215, 2026-12-25, 6dded959: the first one
+---
+said 1
+  - Made and saved: study (Study), Keep, 8 x 8 tiles
+  - 2 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 75, y 35, to 2
+  - 2: Study, about 2 x 2 tiles, middle at x 60, y 20, to 1, 3
+  - 3: Library, about 3 x 2 tiles, middle at x 25, y 10, to 2
+  - Exit 1 at tile (7, 3), turned 2x
+  - Doors: in 1 doorways
+  - Room 2 is furnished as a study, plain: 1 rug, 1 desk, 3 chairs, 4 bookcases, 1 drawers, 1 wall map, 3 paintings, 1 plant, 3 torches. Spots: desk 58.8, 20; open floor 10 x 4 m around 60, 23
+  - Room 3 is furnished as a library, plain: 10 bookcases, 1 rug, 1 table, 4 chairs, 1 lectern, 1 globe, 2 paintings, 2 standing lights, 6 torches. Spots: lectern 25, 10; open floor 5 x 8 m around 21.9, 10
+  - Every room can be reached on foot.
+  - Players begin in Study at 75.0, 35.0, looking south
+  - 1 door in Study leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (75.0, 39.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'Morningstaff', blueprint morningstaff, from Quarterstaff: dark wooden, blade golden, holy.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - To give it to somebody: edit_blueprint or set_properties with wears=['morningstaff']. To change it: make_thing again with name='Morningstaff'.
+  picture: 348 x 436
+    | #292f3b #504d45 #2f343e #31343c
+    | #292f3b #303139 #2a2f3b #292f3b
+    | #292f3b #2f3038 #292f3b #292f3b
+    | #2c323e #2e323c #282d39 #282d39
+said 3
+  - Made 'Old Alaric', blueprint old_alaric: Human man, Wizard 9, True Neutral. Chosen or said: head 200; skin tan; hair gray; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Blue Wizard's Robe, Morningstaff. It has a long beard, which made the new head 200.
+  - In study and saved, nothing more to do:
+  - Old Alaric: read at the desk, (59.9, 20.0)
+  - new item blue_wizards (Blue Wizard's Robe): Leather 1 and 2, Cloth 1 and 2: 10 (dark blue)
+  - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+module
+  au_barred.nss: as in libraries/life/scripts
+  au_life.nss: as in libraries/life/scripts
+  blue_wizards.uti: ArmorPart_Robe 3, BaseItem 2, Cloth1Color 10, Cloth2Color 10, Leather1Color 10, Leather2Color 10, LocalizedName "Blue Wizard's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  module.ifo: Mod_Entry_Area study, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 75.00, Mod_Entry_Y 35.00
+    Mod_HakList: my_things
+  morningstaff.uti: BaseItem 6, LocalizedName "Morningstaff", ModelPart1 11, ModelPart2 15, ModelPart3 15
+    PropertiesList 1: ChanceAppear 100, Param1 255, PropertyName 83, Subtype 5
+  old_alaric.utc
+    fields: Appearance_Head 200, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 4, Dex 12, FactionID 2, FirstName "Old Alaric", GoodEvil 50, HitPoints 4, Int 10, LawfulChaotic 50, MaxHitPoints 4, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, StartingPackage 2, Str 13, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 19, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 2, ClassLevel 9
+    Equip_ItemList: blue_wizards, morningstaff
+    FeatList: 0
+    SkillList
+  study.are: "Study", tileset tkeep, 8 x 8 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 7 3, turned 2
+    tiles, north on top: number/turns^height
+      | 0/3 0/1 0/2 0/0 0/0 0/1 0/2 0/1
+      | 0/0 0/0 0/1 0/3 0/0 0/3 0/1 0/0
+      | 0/2 0/0 0/3 0/1 0/1 0/0 0/2 0/3
+      | 0/2 0/3 0/0 0/2 0/2 0/3 0/2 0/0
+      | 0/2 0/2 0/1 0/3 0/1 0/0 0/3 39/2
+      | 0/3 0/3 0/2 0/0 0/0 6/1 8/0 2/1
+      | 0/0 6/1 14/0 8/0 3/3 8/2 6/3 0/2
+      | 0/0 6/2 14/2 6/3 0/1 0/0 0/1 0/2
+    lights: a is 4 14 3 3
+  study.git
+    creature old_alaric: at 59.8 20.0, 90°, ScriptHeartbeat au_life
+      VarTable: AU_DO read
+    door nw_door_normal: at 75.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable dd_pl_paint1: at 37.2 15.6, 0°
+    placeable dd_pl_paint1: at 67.0 25.6, 0°
+    placeable plc_bookpiles: at 16.9 12.1, 44°, 0.60 times as large
+    placeable plc_bookpiles: at 28.9 10.0, 0.9 up, 334°, 0.60 times as large
+    placeable plc_bookshelf: at 15.4 10.0, 90°
+    placeable plc_bookshelf: at 15.4 11.8, 90°
+    placeable plc_bookshelf: at 22.5 14.6, 0°
+    placeable plc_bookshelf: at 24.5 14.6, 0°
+    placeable plc_bookshelf: at 24.8 5.3, 180°
+    placeable plc_bookshelf: at 26.2 5.3, 180°
+    placeable plc_bookshelf: at 26.0 14.6, 0°
+    placeable plc_bookshelf: at 34.7 9.2, 270°
+    placeable plc_bookshelf: at 34.7 11.0, 270°
+    placeable plc_bookshelf: at 36.5 14.4, 180°
+    placeable plc_bookshelf: at 58.2 15.4, 180°
+    placeable plc_bookshelf: at 59.8 15.4, 180°
+    placeable plc_bookshelf: at 61.5 15.4, 180°
+    placeable plc_bookshelf: at 63.5 15.4, 180°
+    placeable plc_candelabra: at 26.6 8.4, 0°
+    placeable plc_candelabra: at 26.6 11.6, 0°
+    placeable plc_chair: at 29.0 8.9, 184°
+    placeable plc_chair: at 29.0 11.1, 7°
+    placeable plc_chair: at 30.1 8.9, 178°
+    placeable plc_chair: at 30.1 11.1, 357°
+    placeable plc_chair: at 57.9 20.0, 90°
+    placeable plc_chair: at 60.2 19.3, 270°
+    placeable plc_chair: at 60.2 20.7, 270°
+    placeable plc_chstdrwrs: at 64.5 19.5, 270°
+    placeable plc_desk: at 58.8 20.0, 90°
+    placeable plc_lecturn: at 25.0 10.0, 90°
+    placeable plc_table: at 29.6 10.0, 180°
+    placeable tm_pl_candle05: at 29.6 10.0, 0.9 up, 129°
+    placeable tm_pl_candle05: at 58.6 20.7, 0.9 up, 339°
+    placeable tm_pl_vasefrngrn: at 64.6 15.3, 0°, 0.55 times as large
+    placeable tm_pl_wmapwall: at 64.2 25.8, 90°, 0.60 times as large
+    placeable x0_globe: at 36.2 15.6, 0°
+    placeable x0_painting2: at 15.4 8.2, 90°
+    placeable x0_painting2: at 52.8 15.6, 0°
+    placeable x0_painting2: at 55.7 14.5, 270°
+    placeable x0_ruglarge: at 29.6 10.0, 180°
+    placeable x0_ruglarge: at 58.8 20.0, 180°
+    placeable x0_tome: at 30.3 10.0, 0.9 up, 112°, 0.60 times as large
+    placeable x0_tome: at 58.8 19.7, 0.9 up, 308°, 0.60 times as large
+    placeable x0_tomepile: at 18.9 10.4, 68°, 0.60 times as large
+    placeable x3_plc_torch003: at 15.4 13.8, 90°
+    placeable x3_plc_torch003: at 23.2 5.4, 180°
+    placeable x3_plc_torch003: at 27.8 5.4, 180°
+    placeable x3_plc_torch003: at 27.5 14.6, 0°
+    placeable x3_plc_torch003: at 34.4 15.5, 90°
+    placeable x3_plc_torch003: at 34.6 7.5, 270°
+    placeable x3_plc_torch003: at 53.0 14.4, 180°
+    placeable x3_plc_torch003: at 55.4 20.5, 90°
+    placeable x3_plc_torch003: at 64.6 19.2, 270°
+hak my_things
+  iwdbqs_m_015.tga: 32 x 64, ~97 % see-through
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #7f5535 #7f5535 #000000
+    | #000000 #7f5737 #7f5737 #000000
+  iwdbqs_t_015.tga: 32 x 64, ~80 % see-through
+    | #000000 #cca14b #cca14b #000000
+    | #000000 #c99e46 #c99e46 #000000
+    | #ffcc99 #caa049 #caa049 #ffcc99
+    | #000000 #000000 #000000 #000000
+  morningstaff_1.dds: 1024 x 1024, ~10 % see-through
+    | #c59639 #c59639 #a57c31 #c59639
+    | #c59639 #c59639 #a57c31 #c59639
+    | #633c21 #7b5529 #c59639 #8f6b6d
+    | #ca9c3a #a88f5f #848284 #848284
+  morningstaff_1.txi: 2 lines
+    | envmaptexture TTR01__ref01
+    | alphamean 0.897
+  morningstaff_2.dds: 1024 x 1024, ~20 % see-through
+    | #93999b #ce9e30 #ad5d39 #393741
+    | #93999b #ce9e30 #ad5d39 #393741
+    | #633c21 #7e5832 #848284 #8f6b6d
+    | #b6b3b1 #9d9b9b #848284 #95683c
+  morningstaff_2.txi: 2 lines
+    | envmaptexture TTR01__ref01
+    | alphamean 0.796
+  pmh0_head200.mdl: 862 triangles, 0.20 x 0.22 x 0.43 m
+    pictures: pmh0_head200 862 triangles
+    besides: 1 loose parts
+  pmh0_head200.plt: 128 x 64, skin ~50 %, hair ~50 %
+  wdbqs_m_015.mdl: 10 triangles, 0.04 x 1.20 x 0.04 m
+    pictures: morningstaff_2 10 triangles
+  wdbqs_t_015.mdl: 10 triangles, 0.08 x 0.20 x 0.08 m
+    pictures: morningstaff_1 10 triangles

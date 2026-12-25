@@ -6,6 +6,7 @@ call: portrait(of="the cook", how="closer, on wine")
 call: make_person(who="in a robe", name="King Aldric")
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, portraits portrait, portraits shelf.GIVERS, rooms shelf.PLANNERS
 accepted: after update 214, 2026-12-25, 5ba8cc34: the first one
+accepted: after update 231, 2026-12-25, 4f0cbc84: the small game has a wolf now, whose portrait is one more row, so new ones come one later
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 5 x 5 tiles
@@ -44,7 +45,7 @@ module
   au_barred.nss: as in libraries/life/scripts
   au_life.nss: as in libraries/life/scripts
   cook.utc
-    fields: Appearance_Head 10, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Cook", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 6, Race 6, SoundSetFile 1, Str 10, Wis 10
+    fields: Appearance_Head 10, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Cook", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 7, Race 6, SoundSetFile 1, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 12, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
@@ -69,7 +70,7 @@ module
     door nw_door_normal: at 45.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
   king_aldric.utc
-    fields: Appearance_Head 5, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "King Aldric", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 5, Race 6, SoundSetFile 4, Str 10, Wis 10
+    fields: Appearance_Head 5, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "King Aldric", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 6, Race 6, SoundSetFile 4, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 6, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
@@ -129,6 +130,6 @@ hak my_things
     | #887871 #81706d #6d6a6a #50535f
     | #755541 #68503c #604736 #52301f
     | #3c2414 #3b2414 #392313 #3b2212
-  portraits.2da: 7 rows
-    row 5, new: BaseResRef king_aldric_, Sex 0
-    row 6, new: BaseResRef cook_, Sex 0
+  portraits.2da: 8 rows
+    row 6, new: BaseResRef king_aldric_, Sex 0
+    row 7, new: BaseResRef cook_, Sex 0

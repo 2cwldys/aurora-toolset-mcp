@@ -338,6 +338,26 @@ class Wishes(Stage):
         self.assertIn("LEFT OUT: step 2, place Barrel, Barrel, Barrel, Barrel, Barrel (Goblin Camp). the toolset is busy\nChair done", text)
         self.assertIn("made already", self.call("make_it", number=1)[1])
 
+    def test_an_area_that_fails_twice_ends_it(self):
+        """The rest needs the area, so it was never left out. "Goes on with step 1" was tried 55 times, and each time the toolset showed the same window to the user"""
+        self.camp()
+        done, meanwhile = self.made(fails=(1, 2, 3))
+        with meanwhile:
+            first = self.call("make_it", user_said="yes")
+            self.assertEqual((first[0], "STOPPED at step 1 of 3" in first[1], "If it fails again, don't call it a third time" in first[1], "leaves it out" in first[1]), (True, True, True, False), first[1])
+            second = self.call("make_it", number=1, user_said="yes")
+            self.assertIn("That went wrong twice, and the rest needs this area. Don't call make_it(1) again: tell the user in one sentence", second[1])
+            self.assertNotIn("goes on with step", second[1])
+            for _ in range(3):
+                error, text, _ = self.call("make_it", number=1, user_said="yes")
+                self.assertTrue(error and "Not tried again, for nothing has changed since then. STOPPED at step 1 of 3" in text, text)
+            self.assertEqual(done, ["new_area", "new_area"])  # the toolset was left alone
+            with mock.patch.object(aurora_mcp, "own_files", lambda: {"hall.are": b"new"}):  # now something is different
+                self.call("make_it", number=1, user_said="yes")
+            self.assertEqual(len(done), 3)
+            self.fine("make_it", number=1, user_said="try it again, please")  # and the user wants it
+        self.assertEqual(done[3:], ["new_area", "Barrel", "Chair"])
+
     def test_a_step_that_failed_can_be_done_another_way(self):
         self.camp()
         done, meanwhile = self.made(fails=(2,))

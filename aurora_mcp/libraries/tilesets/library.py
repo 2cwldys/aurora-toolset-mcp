@@ -18,10 +18,10 @@ here = Library(__file__, "1.0", "a new tileset from nothing, one based on an exi
 tilebook.ABOUT.append(tilemix.grounds_named)
 
 
-def seen(name, **values):
+def seen(tool, /, **values):
     """For preview: the buildings that are new in the tileset, or some of it if none is"""
     with bench.only_tried() as files:
-        answer = globals()[name](**values)
+        answer = globals()[tool](**values)
     text, on = (answer if isinstance(answer, str) else answer[0]).splitlines(), bench.stage_for(files)
     made, some = tryout.new_places(on, files, bench.tileset_by(values["base"]), values.get("name", ""))
     return on.buildings(made.file, made.title, made, some, state="preview", number=bench.next_preview()), made.title, text

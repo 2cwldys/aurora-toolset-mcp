@@ -1,0 +1,104 @@
+# A green wolf that is twice as large as others, growls when it bites and looks around in its own way, in a den
+world: test_smallgame.world
+call: new_area(name="Wolf Den", tileset="tkeep", width=4, height=4, rooms="an empty chamber")
+call: make_monster(hak="my_things", code="green_wolf", name="Emerald Wolf", moves_like="Wolf", size=2, textures={"all": "#3fa050"}, sounds={"attack": "growl"}, movements={"idle": {"seconds": 4, "bones": {"head": [[0, 0, 0, 0], [2, 20, 0, 30], [4, 0, 0, 0]]}}})
+call: place(area="Wolf Den", things=[{"kind": "creature", "what": "Emerald Wolf", "x": 15, "y": 15}])
+also: shown first, and made after a yes
+shows: life jobs.FINISHES, monsters make_monster, rooms shelf.PLANNERS, sounds gamesounds.SOURCES
+accepted: after update 231, 2026-12-25, f715221c: the first one
+---
+said 1
+  - Made and saved: wolfden (Wolf Den), Keep, 4 x 4 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 35, y 35, to 2
+  - 2: Floor, about 3 x 3 tiles, middle at x 15, y 15, to 1
+  - Exit 1 at tile (3, 3), turned 1x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Wolf Den at 35.0, 35.0, looking west
+  - 1 door in Wolf Den leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (39.0, 35.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - The body of Dog_Wolf itself. Its pictures: c_wolf.
+  - Compatible: the same 9 bones as Dog_Wolf, all 8 movements there, 1 of them its own.
+  - Its own movements: idle (cpause1). All others are those of Dog_Wolf.
+  - Its own sounds, soundset.2da row 6: attack: a growl made here. All others from Wolf.
+  - It moves like Dog_Wolf (9 bones), appearance.2da row 8, 2 times as large as modeled: 2.00 m.
+  - Blueprint green_wolf: abilities, attacks and hit points are those of nw_wolf. Change them with edit_blueprint.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  picture: 1500 x 300
+    | #354d44 #323f44 #333b46 #403c38
+    | #324d3f #334a44 #354945 #3f493c
+    | #364944 #344c43 #374948 #3a4238
+    | #333e44 #354146 #343d47 #3d3b35
+  picture: 1020 x 184
+    | #333a44 #323c42 #343b45 #313b42
+    | #385944 #385b44 #385a44 #385a44
+    | #3a5546 #354e42 #3a5546 #354e42
+    | #303c41 #324042 #303c41 #314042
+said 3
+  - OK: creature Emerald Wolf at (15, 15) m
+module
+  au_barred.nss: as in libraries/life/scripts
+  green_wolf.utc
+    fields: Appearance_Head 1, Appearance_Type 8, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Emerald Wolf", Gender 4, GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 6, Race 8, SoundSetFile 6, Str 10, Wis 10
+    ClassList 2: Class 3, ClassLevel 1
+    FeatList: 0
+    SkillList
+  module.ifo: Mod_Entry_Area wolfden, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 35.00, Mod_Entry_Y 35.00
+    Mod_HakList: my_things
+  wolfden.are: "Wolf Den", tileset tkeep, 4 x 4 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 3 3, turned 1
+    tiles, north on top: number/turns^height
+      | 0/1 0/1 2/3 39/1
+      | 6/1 14/0 7/0 0/1
+      | 14/1 33/0 14/3 0/2
+      | 6/2 14/2 6/3 0/2
+    lights: a is 4 14 3 3
+  wolfden.git
+    creature green_wolf: at 15.0 15.0, 0°
+    door nw_door_normal: at 39.0 35.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+hak my_things
+  appearance.2da: 9 rows
+    row 8, new
+      fields: LABEL Emerald_Wolf, NAME green_wolf, RACE green_wolf, MODELTYPE S, SIZECATEGORY 3, WEAPONSCALE 1, WING_TAIL_SCALE 1, HELMET_SCALE_M 1, HELMET_SCALE_F 1, CREPERSPACE 0.800, HEIGHT 2.000, PORTRAIT po_green_wolf_, RACIALTYPE 8, WALKDIST 2.400, RUNDIST 7.200
+  green_wolf.dds: 64 x 64
+    | #397c45 #4f8e5a #4a9256 #417b4b
+    | #4b8c56 #4b9358 #6aa675 #4d8f59
+    | #4b8455 #569d64 #4e9058 #41834c
+    | #3c7747 #458b52 #4a8454 #35713f
+  green_wolf.mdl: 80 triangles, 0.60 x 3.06 x 2.00 m, moves like c_wolf
+    pictures: green_wolf 80 triangles
+    movements: cpause1 4.00 s
+  green_wolf.ssf: battlecry c_wolf_bat1, attack green_wolf_atk1, hurt c_wolf_hit1, death c_wolf_dead
+  green_wolf_atk1.wav: 0.97 s, loudest 0.48, swells, a tone of 30 Hz, deep
+  po_green_wolf_h.tga: 256 x 512
+    | #353d42 #3d5849 #253d31 #283236
+    | #42714e #4c8255 #32533b #272e34
+    | #15361b #1d4925 #284634 #2b2f3a
+    | #171d1f #191f21 #191e21 #1a1c22
+  po_green_wolf_l.tga: 128 x 256
+    | #353d42 #3d5849 #253d31 #283236
+    | #42714e #4c8256 #32533b #282e34
+    | #15361b #1d4925 #284734 #2b2f3a
+    | #171d1f #191f21 #191e21 #1a1c22
+  po_green_wolf_m.tga: 64 x 128
+    | #353d42 #3d5849 #253d31 #283236
+    | #43714e #4c8256 #32533b #282e34
+    | #16361b #1d4924 #294734 #2b2f3a
+    | #171e1f #191f21 #191e21 #1a1c22
+  po_green_wolf_s.tga: 32 x 64
+    | #353d42 #3d5849 #253d31 #293236
+    | #42714e #4d8356 #32533c #282e34
+    | #16361b #1d4925 #284634 #2b2f3a
+    | #171d1f #191f21 #191e21 #1a1c22
+  po_green_wolf_t.tga: 16 x 32
+    | #353c42 #3d584a #263d32 #283236
+    | #43724e #4c8255 #33533c #272e33
+    | #16371c #1d4925 #294735 #2b2f3a
+    | #171e1f #191f21 #191e22 #1a1c22
+  portraits.2da: 7 rows
+    row 6, new: BaseResRef green_wolf_, Sex 4
+  soundset.2da: 7 rows
+    row 6, new: LABEL Emerald_Wolf, RESREF green_wolf, GENDER 0, TYPE 4

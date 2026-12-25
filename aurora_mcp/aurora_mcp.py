@@ -281,10 +281,12 @@ def tool(fn, library=None):
             if fast_until and time.time() > fast_until:  # it was forgotten: the next request starts at the normal pace
                 set_pace(False)
             if fn.__name__ in TAGGED and flags.mentioned(given):  # "next to my 3rd tag"
+                if doubt := phone.doubt(flags.numbers(given)):
+                    raise ToolError(doubt)
                 try:
                     given = flags.read({**usual, **{name: copying.deepcopy(value) for name, value in given.items()}}, DATA / "stage", fn.__name__ == "make_person", height_of)
                 except ValueError as err:
-                    raise ToolError(str(err)) from None
+                    raise ToolError(f"{err}{phone.unread() if 'There is no tag' in str(err) else ''}") from None
             given, meant_so = mishaps().meant(fn.__name__, given)
             worlds.begin(lambda: str(given.get("name" if fn.__name__ == "new_area" else "area") or (session.front_area() if session else "") or ""))
             dialogs, files, only_shown = {}, {**own_files()} if may_be_step(fn.__name__) and not helper else {}, None
@@ -440,18 +442,25 @@ def open_again(module):
         staying = None
 
 
+def saved_or_loose(drv):
+    """Saves before the toolset is closed -> ("" or why that didn't work, None). Without an area it never works: then ("", {name: bytes}) of what isn't in the file yet, for that goes into the closed one"""
+    good, why = drv.save()
+    return ("" if good else why, None) if good or not popups.without_area(why) else ("", handover.loose(drv.module, drv.check.files()))
+
+
 def reopened(between=None):
     """Saves, and starts the toolset anew with the same module, for some things it can only do once. between: what is to be done while it is closed -> the new session"""
     drv = now()
-    if not drv.nothing_to_save(0.4):
-        good, why = drv.save()
-        if not good:
-            raise RuntimeError(why)
-    drv.desktop.close(True)
+    why, loose = ("", None) if drv.nothing_to_save(0.4) else saved_or_loose(drv)
+    if why:
+        raise RuntimeError(why)
+    drv.desktop.close(loose is None)
     for _ in range(40):
         if drv.desktop.ended() is not None:
             break
         time.sleep(0.1)
+    if loose:
+        handover.into_module(drv.module, loose)
     if between:
         between()
     open_again(drv.module)
@@ -841,10 +850,11 @@ def close_toolset(keep_changes: bool) -> str:
     drv = background() and now()
     if drv.halted or drv.desktop.panic.pressed.is_set():
         raise ToolError("The user stopped you. Wait until they tell you to go on, then call resume.")
+    loose = None
     if keep_changes and drv.desktop.form()["title"].rstrip().endswith("*"):
-        drv.save()  # first of all: it can still stumble while it closes
+        _, loose = saved_or_loose(drv)  # first of all: it can still stumble while it closes
     try:
-        asked = drv.desktop.close(keep_changes)
+        asked = drv.desktop.close(keep_changes and loose is None)
     except RuntimeError:
         if not drv.desktop.faults:
             raise
@@ -862,6 +872,8 @@ def close_toolset(keep_changes: bool) -> str:
             leftovers().clean()
             break
         time.sleep(0.25)
+    if loose:
+        handover.into_module(drv.module, loose)
     return f"Closed. Questions answered with {'Yes' if keep_changes else 'No'}: {asked or 'none'}"
 
 
@@ -2359,17 +2371,20 @@ def make_release(version: str = "", about: str = "", leave_out: list[str] | None
     return text + f"\nIt holds {path.name} as saved on {time.strftime('%Y-%m-%d %H:%M', time.localtime(path.stat().st_mtime))}. Tell the user what is missing, and that somebody should try the .zip in a clean game."
 
 
-def into_hak(hak, files, said, parts=None, icon=None):
-    """Writes what a model became, and answers with how it looks"""
-    kinds = {n[-4:]: n[:-4] for n in files if n[-4:] in (".utp", ".uti", ".utc")}
+def into_hak(hak, files, said, parts=None, icon=None, blueprints=None):
+    """Writes what a model became, and answers with how it looks. blueprints: {file: bytes} that go into the open module itself, where they can be opened and changed. The hak comes into it, too"""
+    kinds = {n[-4:]: n[:-4] for n in (*files, *(blueprints or ())) if n[-4:] in (".utp", ".uti", ".utc")}
     for ending, code in kinds.items():  # the pictures of both would have the same names
         if other := [n for n in hakbox.files_of(hakbox.hak_path(hak), missing=()) if n[:-4] == code and n[-4:] in (".utp", ".uti", ".utc") and n[-4:] != ending]:
             raise ToolError(f"{hak} already uses the code {code} for something else ({other[0]}). Choose another one.")
     if dry is not None:
-        dry.update(files)
+        dry.update(files | (blueprints or {}))
         return ["\n".join(said)]
-    path, fresh = hakbox.write(hak, files, backups=DATA / "backups")
-    text = f"{'Made' if fresh else 'Changed'} {path}.\n" + "\n".join(said) + after_hak(path)
+    if blueprints:
+        text = "\n".join([*said, brought_in(hak, files, blueprints)])
+    else:
+        path, fresh = hakbox.write(hak, files, backups=DATA / "backups")
+        text = f"{'Made' if fresh else 'Changed'} {path}.\n" + "\n".join(said) + after_hak(path)
     return [text, picture(modelbox.sheet(parts, icon=icon))] if parts else text
 
 
@@ -2429,16 +2444,21 @@ def brought_in(hak, files, blueprints=None, meanwhile=None):
         files = files | (blueprints or {})
         path, fresh = write()
         return f"{'Made' if fresh else 'Changed'} {path}. No module is open: open_module, then add_haks([{path.stem!r}], on_top=True), and it is in the palette."
+    if blueprints:  # one that this hak has from before is changed there, too: the toolset takes that of the module, and a script in the game is said to take that of the hak (not tried in the game yet)
+        files = files | {file: blueprints[file] for file in hakbox.files_of(hakbox.hak_path(hak), missing=()) if file in blueprints}
     if not files:
         jobs().imported(blueprints, DATA / "import")
         return "The blueprint is in the module and in the palette under Custom. It needed no hak."
     module, new = session.module, hakbox.hak_path(hak).stem not in [h.lower() for h in module_haks()]
+    bare = blueprints and not session.areas()  # the toolset would import them, and then not save the module
     close_toolset(True)
     try:
         path, _ = write()
         if new:
             back_up(module, DATA / "backups")
             content.put_on_top(module, path.stem)
+        if bare:
+            handover.into_module(module, footprint.marked(blueprints))
         if meanwhile:
             meanwhile(module)
     finally:
@@ -2450,7 +2470,7 @@ def brought_in(hak, files, blueprints=None, meanwhile=None):
     if now().opening:
         raise ToolError(f"{path} is written, but the module isn't open again yet: look, answer what the toolset asks, then add_haks([{path.stem!r}]) for the palette.")
     how = f"{'is now one of the haks of the module' if new else 'was read anew'}, for which the module was saved, closed and opened again"
-    if blueprints:
+    if blueprints and not bare:
         jobs().imported(blueprints, DATA / "import")
     jobs().show_blueprints(DATA / "import")
     return f"{path} {how}. New things are in the palette under Custom."
@@ -2834,7 +2854,7 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     (lines, heard), own, haks, life = lines_about(who), own_files(), tuple(module_haks()), shelf.life()
     lines, speak = life.asked(lines) if life else (lines, "")
     home = (jobs().area(area) if area else session.front_area()) if session and own else ""
-    stood = own.get(f"{home}.git")  # as it is now: on the stage these are the very files that change
+    stood = own.get(f"{home}.git")
     if speak and not lines and stood:
         return shown("\n".join(life.voiced(jobs(), home, speak, None)))
     if not lines:
@@ -3956,6 +3976,8 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
                         f"After a yes: make_it({one['number']}, user_said=\"their own words\"). Do they want it different? preview again.")
     if at_it := next((helper for helper in drafts.busy if wish and wish.number == one["number"] and helper.module == wish.module), None):
         raise ToolError(f"{at_it.name} is still at work on preview {one['number']}. {at_it.ways}")
+    if one.get("failed") and one["failed"][1:] == [digest(own_files()), str(one.get("yes") or user_said).strip()]:  # nothing is different, and nobody said anything new
+        raise ToolError(f"Not tried again, for nothing has changed since then. {one['failed'][0]}")
     where, text = {key: value for key, value in (("area", area), ("x", x), ("y", y), ("next_to", next_to)) if value not in ("", None)}, []
     page.answered.add(one["scene"])
     WRITTEN.clear()
@@ -3997,10 +4019,15 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
                 if n == tried and name != "new_area":  # for the second time: the rest shall not wait for it
                     text.append(f"LEFT OUT: step {n}, {rehearsal.in_short(name, values)}. {brief_of(err)}")
                     continue
+                there = [f"Step 1{f' to {n - 1}' if n > 2 else ''} is made already, in {where_it_is()}."] if n > 1 else []
+                stops = f"STOPPED at step {n} of {len(steps)}, {rehearsal.in_short(name, values)}: {brief_of(err)}"
+                if n == tried:  # all the rest needs this area. Going on would only do the same again
+                    failed = "\n".join([*text, stops, *there, f"That went wrong twice, and the rest needs this area. Don't call make_it({number}) again: tell the user in one sentence what stands in the way."])
+                    recipes.note(number, done=n - 1, failed=[failed, digest(own_files()), their_yes])
+                    raise ToolError(failed) from err
                 recipes.note(number, done=n - 1, tried=0 if somebody_waits() else n)
-                raise ToolError("\n".join([*text, f"STOPPED at step {n} of {len(steps)}, {rehearsal.in_short(name, values)}: {brief_of(err)}",
-                                            *([f"Step 1{f' to {n - 1}' if n > 2 else ''} is made already, in {where_it_is()}."] if n > 1 else []),
-                                            f"make_it({number}) goes on with step {n}, and leaves it out if it fails again. Or do that step another way first, with its own tool: the user's yes counts for it."])) from err
+                raise ToolError("\n".join([*text, stops, *there, f"make_it({number}) goes on with step {n}" + (
+                    ". If it fails again, don't call it a third time." if name == "new_area" else ", and leaves it out if it fails again.") + " Or do that step another way first, with its own tool: the user's yes counts for it."])) from err
     finally:
         calm = False
     stopped, agreed_until = 0, time.time() + rehearsal.PAUSE
@@ -4011,20 +4038,38 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
 
 
 @tool
-def look_at_tags(number: int = 0):
+def look_at_tags(number: int = 0, from_phone: str = ""):
     """What the user tagged on the preview page ("look at my 3rd tag"): for each numbered flag what it stands on, where that is in meters, what they wrote on it, and a
-    picture. "tag 3" is then also a place for next_to, where, facing and what in the other tools."""
+    picture. "tag 3" is then also a place for next_to, where, facing and what in the other tools.
+
+    from_phone: the user can also set tags on the page for the phone. That page can't reach this computer, so hand over what its store says (db_list(slug, "tags"), all of it) or the line
+    "Phone tags ..." that the user pasted."""
+    from PIL import Image as Page
+    said = []
+    if from_phone.strip():
+        fresh, said = phone.tags(from_phone)
+        shown = []
+        for name in dict.fromkeys(name for name, _ in fresh):  # they may lie on several previews
+            scene = json.loads(flags.file_of(DATA / "stage", name).read_text("utf-8"))
+            rows = [flag for flag in flags.of(scene) if (name, flag.number) in fresh]
+            shown += flags.shots(DATA / "stage", rows)
+            said += [f"From the phone, on {scene.get('title', '')!r}:", *(flags.in_words(scene, flag) for flag in rows)]
+        if fresh:
+            return ["\n".join([*said, '"tag N" now works in all tools, as a place too, and stays in the next previews.']), *([picture(beside_each_other([Page.open(path) for path in shown[:2]]))] if shown else [])]
+        if not flags.found(DATA / "stage", number):
+            return " ".join(said)
     if not (hit := flags.found(DATA / "stage", number)):
         try:
             flags.spot(DATA / "stage", number or 1)
         except ValueError as err:
-            raise ToolError(str(err).replace(" Nothing was made.", "")) from None
+            raise ToolError(str(err).replace(" Nothing was made.", "") + phone.unread()) from None
     scene, rows = hit
-    from PIL import Image as Page
     pictures = [Page.open(path) for path in flags.shots(DATA / "stage", rows, number)]
-    text = [f"In the {'preview' if scene.get('state') == 'preview' else 'picture'} of {scene.get('title', '')!r}:", *flags.told(scene, number)]
+    text = [*said, f"In the {'preview' if scene.get('state') == 'preview' else 'picture'} of {scene.get('title', '')!r}:", *flags.told(scene, number)]
     if scene.get("area"):
         text.append(f"\"tag {number or rows[-1].number}\" works as a place: next_to in place, make_person and make_thing, where in furnish, and what in set_properties if it is a thing.")
+    if not from_phone and phone.sure is not None:
+        text += [phone.unread().strip()] * phone.on
     return ["\n".join(text), *([picture(beside_each_other(pictures))] if pictures else [])]
 
 

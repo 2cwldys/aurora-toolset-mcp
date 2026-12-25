@@ -60,6 +60,7 @@ class Driver:
         self.rooms = Known(Path(data) / "rooms.json", self.module.stem.removesuffix("_agent"))
         self.replaced, self.started = set(), None  # areas that were taken in anew since the toolset was started, and the one where the start location was placed since then
         self.start_brush, self.anew, self.opening_mended = False, None, ""  # anew: starts the toolset anew -> the new Driver
+        self.bare = 0.0  # when the toolset last refused to save, for the module has no area yet
         self.pitfalls.helped("a new start of the toolset")  # the last session ended after one
         self.opening = None  # what to say once the module is open, while it isn't yet
         self.codes, self.seen, self.view, self.view_area, self.halted = {}, {}, None, None, False  # seen: what was saved when code was entered
@@ -73,6 +74,7 @@ class Driver:
         self.still_there()
         self.question()  # closes what the toolset says about a fault of its own: it would lie over everything
         data = {k: v for k, v in data.items() if v is not None}
+        self.bare = self.bare if name in ("save", "button") else 0.0  # something was done, perhaps an area was made
         points = [self.desktop.to_screen((data[a], data[b]))
                   for a, b in (("x", "y"), ("x2", "y2")) if a in data and b in data]
         spots = [anchor(p, self.desktop.window_at(p)) for p in points]  # before acting: a click may close it
@@ -394,6 +396,8 @@ class Driver:
 
     # ---- saving --------------------------------------------------------
     def save(self, timeout=60):
+        if time.time() - self.bare < 20 and not self.areas():  # it would only show the same window again
+            return False, popups.advice("A module must have at least one area to be valid.")
         self.check.before_save()
         unmarked = self.module.exists() and self.nothing_to_save()  # saved anyway, but without waiting long for it
         old, before, again = self.stamp(), self.stumbles, True
@@ -409,6 +413,7 @@ class Driver:
                 return False, ("the toolset asked for a file name, so it has lost track of its file. That window was cancelled. "
                                "Tell the user, then close_toolset and open_module again.")
             if refused := self.refused():
+                self.bare = time.time() if popups.without_area(refused) else 0.0
                 return False, refused
             if unmarked and time.time() > deadline - timeout + 2:
                 return True, f"Nothing to save: {self.module.name} has no changes since the last save."
@@ -465,7 +470,7 @@ class Driver:
                 or self.last_act in ("choose", "menu", "popup", "button", "tab")):
             return False
         window = desk.form()
-        if window["class"] != "TfrmFrame" or not window["title"].rstrip().endswith("*") or self.question() or desk.popup()[0]:
+        if window["class"] != "TfrmFrame" or not window["title"].rstrip().endswith("*") or self.question() or desk.popup()[0] or not self.areas():  # without an area it can't be saved
             return False
         passed, self.save_trouble = self.save(timeout=20)
         return passed

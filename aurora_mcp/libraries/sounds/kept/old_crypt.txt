@@ -1,0 +1,150 @@
+# Crows by day, whispers around the tomb at night and a bell for a script in an old crypt. Then the bell gets quieter, also where it lies already
+world: test_smallgame.world
+call: new_area(name="Old Crypt", tileset="tkeep", width=8, height=8, rooms="a small crypt")
+call: find_sounds(words="a bell")
+call: make_sound(what="crows now and then by day, everywhere; whispers around the tomb at night, quietly, every 20 to 40 seconds", area="Old Crypt")
+call: make_sound(what="a deep bell for scripts", sounds=["bell"], name="Alarm Bell", area="Old Crypt")
+call: make_sound(what="quieter, heard 8 m far", name="Alarm Bell")
+shows: life jobs.FINISHES, rooms shelf.PLANNERS, sounds find_sounds, sounds gamesounds.SOURCES, sounds make_sound
+accepted: after update 217, 2026-12-25, 7d94d281: the first one
+---
+said 1
+  - Made and saved: oldcrypt (Old Crypt), Keep, 8 x 8 tiles
+  - 2 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 75, y 15, to 2
+  - 2: Floor, about 3 x 3 tiles, middle at x 45, y 25, to 1, 3
+  - 3: Floor, about 3 x 3 tiles, middle at x 15, y 65, to 2
+  - Exit 1 at tile (7, 1), turned 2x
+  - Doors: in 1 doorways
+  - Room 2 is furnished as a crypt, plain: 1 tomb, 2 standing lights, 16 coffins, 2 statues, 5 urns, 4 bones, 1 skulls, 5 torches. Spots: tomb 45, 32.6; open floor 6 x 12 m around 38.4, 28.8
+  - Room 3 is furnished as a crypt, plain: 1 tomb, 2 standing lights, 16 coffins, 2 statues, 5 urns, 5 bones, 1 skulls, 5 torches. Spots: tomb 15, 72.6; open floor 6 x 16 m around 21.4, 63.1
+  - Every room can be reached on foot.
+  - Players begin in Old Crypt at 75.0, 15.0, looking south
+  - 1 door in Old Crypt leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (75.0, 19.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - as_cv_bell1 | bell | the game's own | 0.9 s, starts suddenly, a tone of 533 Hz
+  - bell | Bell | made here | 4.1 s, starts suddenly
+  - chime | Chime | made here | 2.3 s, swells, bright
+  - gong | Gong | made here | 5.1 s, starts suddenly, a tone of 39 Hz, deep
+  - Not what they want? where='online' finds free ones on the internet.
+said 3
+  - Made 'Crows', sound crows: as_an_crow1, as_an_crow2; every 20 to 30 s, each time another one; by day; heard everywhere in the area; volume 127 of 127.
+  - Made 'Whispers', sound whispers2: as_hr_x2ghost1, as_hr_x2ghost2; every 20 to 40 s, each time another one; by night; heard up to 15 m from its spot, and it comes from up to 10 m around it; volume 75 of 127.
+  - The blueprint is in the module and in the palette under Custom. It needed no hak.
+  - Placed in oldcrypt and saved, nothing more to do: OK: sound Crows at (40, 40) m; OK: sound Whispers at (15, 72.6) m.
+  - 2 are called 'tomb'. The one at (15, 73) m was taken
+said 4
+  - Made 'Alarm Bell', sound alarm_bell: a bell made here; once each time a script starts it; at any time; heard everywhere in the area; volume 127 of 127. In a script: PlaySound("alarm_bell") by whoever makes it, or SoundObjectPlay(GetObjectByTag("ALARM_BELL")) for the one that was placed.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - Placed in oldcrypt and saved, nothing more to do: OK: sound Alarm Bell at (40, 40) m.
+said 5
+  - Changed 'Alarm Bell', sound alarm_bell: alarm_bell; once each time a script starts it; at any time; heard up to 8 m from its spot; volume 75 of 127. In a script: PlaySound("alarm_bell") by whoever makes it, or SoundObjectPlay(GetObjectByTag("ALARM_BELL")) for the one that was placed.
+  - The blueprint is in the module and in the palette under Custom. It needed no hak.
+  - 1 placed copy of alarm_bell changed, too
+module
+  alarm_bell.uts: Elevation 1.50, Interval 25000, IntervalVrtn 5000, LocName "Alarm Bell", MaxDistance 8.00, MinDistance 0.80, PaletteID 13, Positional 1, Priority 20, Times 3, Volume 75
+    Sounds: alarm_bell
+  au_barred.nss: as in libraries/life/scripts
+  crows.uts
+    fields: Active 1, Continuous 1, Elevation 1.50, Interval 25000, IntervalVrtn 5000, LocName "Crows", MaxDistance 15.00, MinDistance 1.50, PaletteID 6, PitchVariation 0.15, Priority 19, Random 1, Times 1, Volume 127
+    Sounds: as_an_crow1, as_an_crow2
+  module.ifo: Mod_Entry_Area oldcrypt, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 75.00, Mod_Entry_Y 15.00
+    Mod_HakList: my_things
+  oldcrypt.are: "Old Crypt", tileset tkeep, 8 x 8 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 7 1, turned 2
+    tiles, north on top: number/turns^height
+      | 6/1 14/0 6/0 0/0 0/3 0/2 0/3 0/0
+      | 14/1 33/1 14/3 0/0 0/3 0/2 0/0 0/1
+      | 6/2 14/2 8/3 0/0 0/3 0/3 0/1 0/1
+      | 0/1 0/3 3/0 0/2 0/1 0/2 0/1 0/2
+      | 0/3 0/0 2/0 7/1 14/0 6/0 0/1 0/1
+      | 0/0 0/0 0/1 14/1 33/2 14/3 0/0 0/2
+      | 0/1 0/2 0/1 6/2 14/2 8/3 0/2 39/2
+      | 0/1 0/3 0/2 0/1 0/3 2/0 3/1 2/1
+    lights: a is 4 14 3 3
+  oldcrypt.git
+    door nw_door_normal: at 75.0 19.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable plc_bones: at 5.6 74.5, 0°
+    placeable plc_bones: at 7.1 65.1, 61°
+    placeable plc_bones: at 8.4 64.1, 259°
+    placeable plc_bones: at 11.9 66.9, 149°
+    placeable plc_bones: at 24.4 74.5, 0°
+    placeable plc_bones: at 39.1 22.1, 150°
+    placeable plc_bones: at 52.1 29.6, 146°
+    placeable plc_bones: at 53.9 22.4, 289°
+    placeable plc_bones: at 54.4 34.5, 0°
+    placeable plc_candelabra: at 12.4 72.6, 0°
+    placeable plc_candelabra: at 17.6 72.6, 0°
+    placeable plc_candelabra: at 42.4 32.6, 0°
+    placeable plc_candelabra: at 47.6 32.6, 0°
+    placeable plc_pileskulls: at 21.9 71.6, 88°
+    placeable plc_pileskulls: at 42.6 30.4, 291°
+    placeable plc_sarco2: at 11.9 58.7, 0°
+    placeable plc_sarco2: at 11.9 62.1, 0°
+    placeable plc_sarco2: at 11.9 65.5, 0°
+    placeable plc_sarco2: at 11.9 68.9, 0°
+    placeable plc_sarco2: at 13.0 58.7, 0°
+    placeable plc_sarco2: at 13.0 62.1, 0°
+    placeable plc_sarco2: at 13.0 65.5, 0°
+    placeable plc_sarco2: at 13.0 68.9, 0°
+    placeable plc_sarco2: at 17.0 58.7, 0°
+    placeable plc_sarco2: at 17.0 62.1, 0°
+    placeable plc_sarco2: at 17.0 65.5, 0°
+    placeable plc_sarco2: at 17.0 68.9, 0°
+    placeable plc_sarco2: at 18.1 58.7, 0°
+    placeable plc_sarco2: at 18.1 62.1, 0°
+    placeable plc_sarco2: at 18.1 65.5, 0°
+    placeable plc_sarco2: at 18.1 68.9, 0°
+    placeable plc_sarco2: at 41.9 18.7, 0°
+    placeable plc_sarco2: at 41.9 22.1, 0°
+    placeable plc_sarco2: at 41.9 25.5, 0°
+    placeable plc_sarco2: at 41.9 28.9, 0°
+    placeable plc_sarco2: at 43.0 18.7, 0°
+    placeable plc_sarco2: at 43.0 22.1, 0°
+    placeable plc_sarco2: at 43.0 25.5, 0°
+    placeable plc_sarco2: at 43.0 28.9, 0°
+    placeable plc_sarco2: at 47.0 18.7, 0°
+    placeable plc_sarco2: at 47.0 22.1, 0°
+    placeable plc_sarco2: at 47.0 25.5, 0°
+    placeable plc_sarco2: at 47.0 28.9, 0°
+    placeable plc_sarco2: at 48.1 18.7, 0°
+    placeable plc_sarco2: at 48.1 22.1, 0°
+    placeable plc_sarco2: at 48.1 25.5, 0°
+    placeable plc_sarco2: at 48.1 28.9, 0°
+    placeable plc_statue1: at 14.2 55.6, 180°
+    placeable plc_statue1: at 46.0 34.4, 0°
+    placeable plc_statue1: at 54.4 25.2, 270°
+    placeable plc_urn: at 15.2 55.3, 180°, 0.70 times as large
+    placeable plc_urn: at 15.2 74.7, 0°, 0.70 times as large
+    placeable plc_urn: at 24.3 53.2, 90°, 0.70 times as large
+    placeable plc_urn: at 24.7 65.8, 270°, 0.70 times as large
+    placeable plc_urn: at 25.7 53.2, 270°, 0.70 times as large
+    placeable plc_urn: at 43.8 34.7, 0°, 0.70 times as large
+    placeable plc_urn: at 45.0 34.7, 0°, 0.70 times as large
+    placeable plc_urn: at 47.5 34.7, 0°, 0.70 times as large
+    placeable plc_urn: at 54.7 24.0, 270°, 0.70 times as large
+    placeable plc_urn: at 54.7 26.5, 270°, 0.70 times as large
+    placeable x0_tomb: at 15.0 72.6, 0°
+    placeable x0_tomb: at 45.0 32.6, 0°
+    placeable x3_plc_statuec: at 5.6 65.0, 90°
+    placeable x3_plc_torch003: at 5.4 67.8, 90°
+    placeable x3_plc_torch003: at 14.5 74.6, 0°
+    placeable x3_plc_torch003: at 15.5 55.4, 180°
+    placeable x3_plc_torch003: at 24.4 52.5, 90°
+    placeable x3_plc_torch003: at 24.6 65.5, 270°
+    placeable x3_plc_torch003: at 32.5 34.4, 180°
+    placeable x3_plc_torch003: at 35.4 24.8, 90°
+    placeable x3_plc_torch003: at 44.5 15.4, 180°
+    placeable x3_plc_torch003: at 47.5 34.6, 0°
+    placeable x3_plc_torch003: at 54.4 12.8, 90°
+    sound alarm_bell: at 40.2 40.2, Priority 19
+    sound crows: at 40.2 40.2
+    sound whispers2: at 15.0 72.6
+  whispers2.uts
+    fields: Active 1, Continuous 1, Elevation 1.50, Interval 30000, IntervalVrtn 10000, LocName "Whispers", MaxDistance 15.00, MinDistance 1.50, PaletteID 12, Positional 1, Priority 20, Random 1, Times 2, Volume 75
+    Random: Position 1, RangeX 10.00, RangeY 10.00
+    Sounds: as_hr_x2ghost1, as_hr_x2ghost2
+hak my_things
+  alarm_bell.wav: 4.78 s, loudest 0.35, starts suddenly, a tone of 89 Hz, deep

@@ -11,6 +11,15 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 234 | 2026-12-25 | [A module without an area no longer brings the same window again and again](0234-a-module-without-an-area-no-longer-brings-the-same.md) |
+| 233 | 2026-12-25 | [A building for your tileset is shown again before it is made](0233-a-building-for-your-tileset-is-shown-again-before.md) |
+| 232 | 2026-12-25 | [Set tags on your phone](0232-set-tags-on-your-phone.md) |
+| 231 | 2026-12-25 | [Sounds, monsters, courts and scripts are tried with each change, too](0231-sounds-monsters-courts-and-scripts-are-tried-with.md) |
+| 230 | 2026-12-25 | [Change a sound, and all of it that lies in your areas follows, also in a preview](0230-change-a-sound-and-all-of-it-that-lies-in-your-are.md) |
+| 229 | 2026-12-25 | [A weapon shines however you say it, and a golden head is golden](0229-a-weapon-shines-however-you-say-it-and-a-golden-he.md) |
+| 228 | 2026-12-25 | [A second Sir Roland leaves the post to the first](0228-a-second-sir-roland-leaves-the-post-to-the-first.md) |
+| 227 | 2026-12-25 | [Your own monsters lie among your blueprints, and Wolf is called Wolf](0227-your-own-monsters-lie-among-your-blueprints-and-wo.md) |
+| 226 | 2026-12-25 | [A maid sweeps where you say, and a queen stays beside her king](0226-a-maid-sweeps-where-you-say-and-a-queen-stays-besi.md) |
 | 225 | 2026-12-25 | [Stuck? It looks everywhere it knows, and on the web only after your yes](0225-stuck-it-looks-everywhere-it-knows-and-on-the-web.md) |
 | 224 | 2026-12-25 | [Everybody has a portrait of their own face](0224-everybody-has-a-portrait-of-their-own-face.md) |
 | 223 | 2026-12-25 | [What goes into your hak is always shown first](0223-what-goes-into-your-hak-is-always-shown-first.md) |

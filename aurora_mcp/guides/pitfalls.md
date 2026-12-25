@@ -36,11 +36,13 @@ there, any other one a thing that was there once. At an address below 00010000 t
 - Never make a module through the toolset's own wizard (Welcome window, File > New). It wants an area before it goes on, forgets everything when it is cancelled, and a module that
   was never saved has no file yet: saving then waits for a name, and every check says that it "hasn't been saved yet".
 - A name that is taken is refused, and a free one is offered. A module that is there is never written over.
+- "A module must have at least one area to be valid": the toolset saves none without. `new_area` first; blueprints and haks that are there already go along. Saving again only shows that window again.
 - "Welcome! What would you like to do?" is that window. Nothing in it is needed: `open_module` closes it by opening the module.
 
 **One call for the whole job**
 - People: `make_person`, never `place` with "King" or "servant": that only finds the few that the game has, such as a lich king. All people in one call, one line each.
-- Not the same call again after "that didn't work": the answer says what is different now, and part of it may be done already.
+- Not the same call again after "that didn't work": the answer says what is different now, and part of it may be done already. The same answer twice: that way is closed. Do it another way, or
+  tell the user in one sentence what stands in the way. Never a third time.
 - Windows by hand (menus, fields, buttons) are the last way, for what no other tool does. Each one takes ten steps instead of one.
 - The feats that come with levels are the toolset's choice, not always the same, and now and then epic ones for a guard of level 3. If they matter, name them: `{"Cleave": true}`.
 

@@ -235,7 +235,7 @@ class Shown(plans.Kept):
             for ending in {name[-3:] for name in new}:
                 there = {row["resref"].lower() for row in palette.rows(kinds[ending], self.own)}  # a thing of the hak that is changed is listed already
                 self.list_in(f"{palette.FILES[kinds[ending]]}palcus.itp", [load_gff(data)[0] for name, data in new.items() if name.endswith(ending) and name[:-4] not in there])
-        return self.kept
+        return super().files()
 
     def list_in(self, file, things):
         """Puts these into a folder of their own in one palette"""

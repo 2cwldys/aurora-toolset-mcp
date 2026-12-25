@@ -211,6 +211,15 @@ class Tests(unittest.TestCase):
             asyncio.run(it.work(wish))
         self.assertEqual([args["on"] for name, args in self.tools.did if name == "mobile_mode"], [True, False])
 
+    def test_tags_from_the_phone_are_read_by_the_program(self):
+        line = "Phone tags inn-1 | #4 Throne {gold | red} [day.1.5.2 1,2,0.5] | #5 removed Phone tags hall-2 | #6 Floor [walk.0.0.9]"
+        for wish, left in ((line, "Look at the tags that I set on my phone"), (f"{line} make tag 4 darker", "make tag 4 darker"), (f"please:\n{line}\nthanks", "please: thanks")):
+            it = self.make([[words("Done.")]], more=["look_at_tags"])
+            asyncio.run(it.work(wish))
+            self.assertEqual([args for name, args in self.tools.did if name == "look_at_tags"], [{"from_phone": line}], wish)
+            said = self.ollama.asked[0]["messages"][-1]["content"]
+            self.assertTrue(said.startswith(left) and "Phone tags" not in said, said)
+
     def test_pictures_for_the_phone_go_into_the_window(self):
         it, said = self.make([]), []
         it.screen.note, it.mobile = said.append, True

@@ -14,6 +14,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **What only the user has counts as a part of the game** (`release.py`, `rulebook.py`): the game's own way to find a file also looks into the user's folders. Ask where it lies before you leave it out of something.
 - **"Blacklake" isn't found in the game's own modules** (`parcel.py`): names there are numbers of the game's texts. `palette.spoken` gives the words.
 - **A row that was added is gone, or moved** (`hakbox.py`, `modelbox.py`): creatures, items and doors remember its number. `modelbox.put_row` finds the row of an earlier version again.
+- **"No creature 'Wolf' that is one whole model", though the guide names it** (`skeletons.py`): the game's table calls it Dog_Wolf, and a stone golem Golem_Stone. Creatures are found as people call
+  them; `test_a_creature_is_found_as_people_call_it`.
+- **A new wolf, spider or skeleton is in no palette, and `place` doesn't find it** (`skeletons.py`): it took over the abilities of the first blueprint with that body, and that one only comes when a
+  ranger or a spell calls it. Its folder of the palette (253, 254) doesn't exist, and the toolset shows such a blueprint nowhere, without a word. Only examples that the palette shows are taken;
+  `test_its_example_is_one_that_the_palette_shows`. Paper hides them now, too (`paper.py`).
+- **A monster can't be opened in the toolset, and edit_blueprint takes it for one of the game** (`aurora_mcp.py`): made at once its blueprint went into the hak, made after a yes into the module.
+  `into_hak(..., blueprints=...)` brings it into the module both times; `test_a_blueprint_comes_into_the_module_and_only_the_rest_into_the_hak`.
 
 ## Shown first, then made
 - **Something new is made at once, without being shown** (`rehearsal.py`, `aurora_mcp.py`): shortly after a yes, known things need no look. What goes into a hak was taken for a known one, for only the
@@ -24,6 +31,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A spell that somebody was given is gone** (`plans.py`): the toolset's window for levels writes each class anew. What a library gives comes after the levels.
 - **Pictures vanish from the page after an hour** (`browser.py`): `tidy` throws away what no scene names. Whatever is new in a scene has to be found there, too.
 - **The picture of a finished scene is black** (`world.js`): it was taken while the camera still stood outside.
+- **A tool of a library works, but with the preview on it is only "TypeError: seen() got multiple values for argument" ...** (`tilesets/library.py`): what draws it took a parameter `name` of its own,
+  and the tool has one, too, whose values all come by name. A function that gets the values of a tool has its own parameters before a `/`. Nobody had called `build_into` with the preview on since the
+  tilesets became a library (test_a_building_is_shown_before_it_is_made).
 
 ## On paper, kept results and tests
 - **A kept result can't be made, and alone it is green**: the branch was changed while the check ran, by a merge or by putting commits together. Wait for the check, or let it run on a copy of the
@@ -43,6 +53,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A picture can't be saved while a module on paper is open** (`paper.py`): nothing outside of it may be written then, not even `subprocess.DEVNULL`. Do it after the `with`.
 - **A test is green, and nobody ever ran it** (`harness.py`): GitHub has no game, so what needs one is skipped there. The harness runs those here, and one that is skipped here, too, is red.
 - **Checks take four times as long** (`turns.py`): one limit for the processor lay inside of another, and both counted.
+- **"Somebody changed them by hand", though nobody did, or what was there before is the same as what is there now** (`plans.py`, `paper.py`, `rehearsal.py`): on paper and in previews `files()` handed
+  out the very dictionary that the next step writes into. It gives a copy, as the toolset does; `test_what_was_there_before_stays_what_it_was`.
+- **A script with a mistake is green on paper** (`paper.py`): nobody compiled there, and the answer said "compiled" all the same. The game's own compiler comes with the runtime and does it now. A
+  made-up game needs an `nwscript.nss` for it, such as that of the small one; `test_scripts_are_compiled_for_real`.
 
 ## Models and pictures
 - **A model is white when it is read again** (`glb.py`): its pictures lie beside it and aren't found from another folder. Take the model and `stage.Pictures`.
@@ -50,6 +64,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Clothes stay where they were when somebody moves** (`easel.py`): what hangs on bones moves by how far each bone went from where it stood when the model was made, not from where it stands in the
   pose.
 - **A part of a body is silver in the toolset** (`modelbox.py`): its picture has another name than its model. See the guide.
+- **The golden head of a staff stays gray, though the answer says golden** (`smithy.py`): the color went to the material "main", and the head of many a staff and club is only fittings. Whatever is
+  there takes the color; `test_the_head_of_a_staff_looks_as_it_was_said`.
+- **A tag on the phone is on the thing beside the one that was touched** (`scan.js`, `album.js`): the page knows only a grid, a cell of it is as wide as a fingertip. The exact look later keeps to the name that the page
+  has said, if that thing or piece is right beside the point (`Album.touched`). Else the user reads "left thigh" and the agent hears "pelvis".
+- **A quick finger's tap is lost** (`phone/index.html`): a browser sends no click for a tap that comes right after a swipe. The page takes the finger's `pointerup`, and swallows the click that may
+  follow it, for that would go to the new tag. A test that waits a fixed time after a tap is right only on a fast computer: wait for what it should bring.
+- **The page for the phone reads its grid wrongly** (`scan.js`, `phone/index.html`): one packs, the other unpacks. Change both. `phone_taps.mjs` runs the very lines of `scan.js` in its test.
+- **Tags that were set elsewhere vanish** (`page.js`): an open page and the hidden one keep their own list, and write it over the file. The hidden one reads the file anew before each picture, the open one is told `tags`.
 
 ## The user's words
 - **"From the first chamber to the last" ends in the first one** (`roomsense.py`): people leave out what they have just said. `spelled_out` says it in full, "to the last chamber", before a sentence is
@@ -69,6 +91,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **One sentence about five things is kept as one** (`worlds.py`): take it apart where it begins to tell of something else.
 - **"/fast" is taken for the answer to a question** (`agent.py`): a command is one everywhere, also while something is asked.
 - **A pattern never fits** (`people.py`): `\\d` in a raw string looks for a backslash. Try each new pattern with a sentence that has to fit.
+- **A weapon that shines, or glows faintly in blue, has no light** (`smithy.py`): only a few words in one order were known as light. The words for a light, its color and its strength are read apart
+  from each other now; `test_light_is_meant_however_it_is_said`.
+- **Words of the user swallow what comes after them** (`phonetags.py`): quotes come bent from a phone and masked from JSON, and the next quote of the JSON looks like one of theirs. Words in a line for a program stand
+  in braces, and braces are taken out of them. Test: `test_a_line_is_understood_however_it_comes`.
+- **A tag that was removed comes back** (`phonetags.py`): the store of the page says all its tags with every message. What was read once is remembered and skipped, unless it is different.
 
 ## People and their things
 - **Who sleeps in one room and works in another only sleeps** (`doing.py`): what counts most was taken, and the other room forgotten. With two places it is meant for the night and for the day.
@@ -84,8 +111,16 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Four guards are four times the same man** (`people.py`): copies are as their blueprint. `Folk.another` gives each a head of their own.
 - **Who shall be naked wears the outfit of a commoner** (`people.py`): nothing said and nothing wanted are two things.
 - **The door of a small bedroom is locked** (`living.py`): a room of one tile was taken for no room. Only a door with nothing behind it is locked.
+- **Somebody who "sweeps between the table and the fireplace" stands at a wall, and no word tells it** (`company.py`): two places were only read for a patrol. Both ends count for whatever somebody
+  does; `test_who_is_between_two_things_stands_there`.
+- **A queen sits on a bench at the wall, 12 m away from her king** (`company.py`): the throne is his, and the next free seat counted, however far it is. Now she stands beside him, and the answer says
+  how a second throne comes there; `test_a_queen_stays_beside_her_king`.
+- **A second copy of somebody with a name walks to the post of the first** (`jobs.py`): both have the tag of the blueprint, and the game finds posts by it. `place` gives the copy a tag of its own if a
+  post hangs on it; `test_a_second_one_from_the_palette_gets_no_post_of_the_first`.
 
 ## Local models and other clients
+- **"make_it(1) goes on with step 1" is followed for ever** (`make_it`): advice that names the next call must name the end as well. A step that the rest needs is never left out, so after the second
+  time the answer says that nobody shall call it again, and a third call touches nothing in the toolset, until something has changed or the user says so.
 - **A call is refused although everything in it is right** (`drafts.py`): clients send all default values along. `0`, `""` and nothing at all mean the same: not said.
 - **An answer sends a small model the wrong way** (`jobs.py`): it does the first thing that an answer names. Say what comes next, and never what could be done if all else fails.
 
@@ -94,6 +129,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The unseen browser never takes its picture**: the preview page keeps a line open to its server, so for `--screenshot` it is never finished. Ask through the debugging port, or take the picture that the page itself sends.
 
 ## The toolset's windows
+- **"A module must have at least one area to be valid" comes again and again** (`jobs.py`, `driver.py`, `handover.py`): the toolset never saves a module without an area. Something was imported before
+  its first area was there, and from then on each step began with a save that can't work: 55 times the same window, on the user's screen. Without an area `Jobs.imported` writes into the closed module,
+  `Driver.save` doesn't press again, and what isn't in the file yet goes along when the toolset is opened anew (`handover.loose`). Haks
+  are written into the closed module, too, and settings of the module are refused before anything is touched. A module on paper refuses that import, too, so a test notices it.
 - **An object's right-click menu shows only "Focus on Object"** if its area isn't the one in front. Open the area first.
 - **Next in a wizard is greyed out** until everything on the page is chosen, such as a tileset.
 - **Tabs can be scrolled out of sight**, as in the conversation editor. `choose_tab` scrolls the row and checks which tab opened.

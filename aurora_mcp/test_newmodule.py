@@ -51,6 +51,26 @@ class NewModule(unittest.TestCase):
         self.assertEqual([newmodule.title(name) for name in ("the_kings_hall", "Millbrook_II", "a mill")], ["The Kings Hall", "Millbrook II", "A Mill"])
 
 
+class Bare(unittest.TestCase):
+    """A module that has no area yet, on paper: the toolset can't save it, so nothing may be imported into it"""
+    def test_own_things_come_before_the_first_area(self):
+        import paper
+        import test_smallgame
+        with paper.opened(test_smallgame.world()) as module:
+            chest = {"own_chest.utp": aurora_mcp.own_files() and aurora_mcp.terrain.found_file("plc_chest1.utp")[0]}
+            said = aurora_mcp.brought_in("own_things", {"own_chest.mdl": b"newmodel own_chest"}, chest)
+            self.assertIn("is now one of the haks of the module", said)
+            self.assertIn("own_chest.utp", aurora_mcp.own_files())
+            work = aurora_mcp.jobs()
+            work.imported({"own_keg.utp": chest["own_chest.utp"]}, aurora_mcp.DATA / "import")  # a blueprint alone goes the same way
+            aurora_mcp.hakbox.hak_path("more").write_bytes(aurora_mcp.hakbox.hak_path("own_things").read_bytes())
+            self.assertEqual((aurora_mcp.Jobs.add_haks(work, ["more"]), [*work.haks()]), (["more"], ["own_things", "more"]))  # and the list of haks
+            with self.assertRaisesRegex(RuntimeError, "must have at least one area"):
+                work.by_import({"own_keg.utp": b""}, None, True, None, True)  # and never through the window
+            module.call("new_area", name="Hall", tileset="tkeep", rooms="a storeroom")
+            self.assertTrue({"hall.are", "own_chest.utp", "own_keg.utp"} <= {*aurora_mcp.own_files()})
+
+
 class OneCall(unittest.TestCase):
     """open_module(create=true) and what is said when none is open, with a pretend toolset"""
     def setUp(self):
@@ -69,7 +89,7 @@ class OneCall(unittest.TestCase):
                                    (aurora_mcp, "shown", lambda text, *_: text), (aurora_mcp, "leftovers", mock.Mock()), (aurora_mcp, "Driver", self.driver),
                                    (aurora_mcp.environ, "resolve_alias", lambda _: str(self.dir)), (aurora_mcp.allowed, "opened", lambda *_, **__: None)):
             self.enterContext(mock.patch.object(where, name, value))
-        self.enterContext(mock.patch.dict("os.environ", {"AURORA_TOOLSET": str(self.dir / "nwtoolset.exe")}))
+        self.enterContext(mock.patch.dict("os.environ", {"AURORA_TOOLSET": str(self.dir / "nwtoolset.exe"), "AURORA_TRIAL": ""}))  # as for a user, also where trials run
 
     def driver(self, window, target, data):
         return mock.Mock(desktop=window, module=target, areas=lambda: [], check=module_check.ModuleCheck(target))

@@ -63,13 +63,17 @@ export class Flags {
   put(x, y) {
     const hit = this.all.length < MOST ? this.world.under(x, y) : null;
     if (!hit) return null;
-    const flag = { n: Math.max(0, ...this.all.map(({ n }) => n)) + 1, words: '', at: game(hit.at), up: game(hit.up), look: hit.look, part: hit.part };
-    if (hit.thing >= 0) Object.assign(flag, { thing: hit.thing, on: { mesh: hit.mesh, face: hit.face, share: hit.share } });
+    const flag = this.of(hit);
     this.all.push(flag);
     this.built();
     this.choose(flag);
     this.told('new', flag);
     return flag;
+  }
+
+  /** What is kept of it. hit: see World.under */
+  of(hit, n = Math.max(0, ...this.all.map((one) => one.n)) + 1) {
+    return { n, words: '', at: game(hit.at), up: game(hit.up), look: hit.look, part: hit.part, ...(hit.thing >= 0 ? { thing: hit.thing, on: { mesh: hit.mesh, face: hit.face, share: hit.share } } : {}) };
   }
 
   remove(flag) {

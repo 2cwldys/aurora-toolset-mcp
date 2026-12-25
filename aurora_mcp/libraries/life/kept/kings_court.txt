@@ -1,0 +1,263 @@
+# The people of the guide's first example in a throne room: a king and his queen, guests who talk at the table, guards at the door, a jester who dances and a maid with work by day and a bed at night
+world: test_smallgame.world
+call: new_area(name="Throne Room", tileset="tkeep", width=6, height=6, rooms="a throne room with a dining table and a fireplace, a small bedroom behind it")
+call: make_person(who="a king with a golden crown who sits on the throne\nthe queen\nfour noble guests who sit at the table and talk with each other\ntwo guards in plate at the door\na jester who dances\na maid who sweeps between the table and the fireplace, at night sleeps in the bedroom", area="Throne Room")
+call: preview(area="Throne Room")
+also: shown first, and made after a yes
+shows: bodies shelf.GIVERS, life jobs.FINISHES, life scenes.POSERS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
+accepted: after update 217, 2026-12-25, fbc54803: the first one
+---
+said 1
+  - Made and saved: throneroom (Throne Room), Keep, 6 x 6 tiles
+  - 2 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 55, y 5, to 2
+  - 2: Throne room, about 4 x 3 tiles, middle at x 20, y 15, to 1, 3
+  - 3: Bedroom, about 2 x 2 tiles, middle at x 10, y 50, to 2
+  - Exit 1 at tile (5, 0)
+  - Doors: in 1 doorways
+  - Room 2 is furnished as a throne room, royal: 1 great banner, 12 banners, 1 rug, 1 throne, 9 statues, 6 braziers, 4 runners, 6 benches, 3 plants, 12 torches, 1 long table, 8 chairs, 1 fireplace. Spots: throne 7, 13.5; fireplace 18.2, 4.8; open floor 12 x 18 m around 13.4, 15
+  - Room 3 is furnished as a bedroom, royal: 1 large bed, 2 night tables, 1 chest, 1 rug, 1 wardrobe, 1 desk, 1 chair, 1 mirror, 1 drawers, 1 couch, 1 fireplace, 2 plants, 3 paintings, 3 torches. Spots: fireplace 10.5, 44.8; large bed 10, 53.8; desk 5.5, 50.5; open floor 7 x 6 m around 10.4, 48.5
+  - Every room can be reached on foot.
+  - Players begin in Throne Room at 55.0, 5.0, looking north
+  - 1 door in Throne Room leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (55.0, 1.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'King', blueprint king: Human man, Commoner 1, True Neutral. Chosen or said: head 200; skin normal; hair black; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Noble Outfit. It has a crown of gold, which made the new head 200.
+  - Made 'Queen', blueprint queen: Human woman, Commoner 1, True Neutral. Chosen or said: head 23; skin normal; hair dark blond; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Purple Conjurer's Robe with Gold Trim.
+  - Made 'Noble Guest', blueprint noble_guest: Human man, Commoner 1, True Neutral. Chosen or said: head 1; skin tan; hair blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Noble Outfit.
+  - Made 'Guard', blueprint guard: Human man, Fighter 3, True Neutral. Chosen or said: head 16; skin normal; hair dark blond; faction Defender; portrait hu_m_01_; sound set Human, Male, Guard, Gruff. Wears: Full Plate, Longsword, Large Shield.
+  - Made 'Jester', blueprint jester: Human man, Bard 3, True Neutral. Chosen or said: head 10; skin fair; hair auburn; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Jester's Outfit.
+  - Made 'Maid', blueprint maid: Human woman, Commoner 1, True Neutral. Chosen or said: head 9; skin tan; hair blond; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Blue Dress.
+  - In throneroom and saved, nothing more to do:
+  - King: sit on the throne, (7.0, 13.5)
+  - Queen: stand next to the throne, (7.0, 12.1)
+  - Noble Guest: 4, sit at the table, (20.7, 17.0), (21.7, 17.0), (21.7, 19.0), (22.8, 17.0), talk
+  - Guard: 2, stand guard at the door, (34.4, 13.2), (34.4, 16.8)
+  - Jester: dance in the open middle, (11.9, 13.6)
+  - Maid: sweep between the table and the fireplace, (20.1, 11.1); at night sleep in the bed
+  - NOT as said: no seat is free beside the throne for Queen: stands there instead. furnish(area, 'a second throne') brings one
+  - new item purple_conjurers (Purple Conjurer's Robe with Gold Trim): Leather 1, Cloth 1: 41 (purple), Leather 2, Cloth 2: 55 (dark purple), Metal 2: 9 (gold)
+  - new item blue_dress (Blue Dress): Leather 1, Cloth 1: 27 (blue), Leather 2, Cloth 2: 25 (dark blue)
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - Silent when a player clicks on them: King, Queen, Noble Guest, Guard, Jester, Maid. Shall they speak? make_person("everybody has something to say", area="throneroom")
+said 3
+module
+  au_barred.nss and its like: 3 files, as in libraries/life/scripts
+    each: barred, life, talk
+  blue_dress.uti: ArmorPart_Robe 3, BaseItem 2, Cloth1Color 27, Cloth2Color 25, Leather1Color 27, Leather2Color 25, LocalizedName "Blue Dress", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  guard.utc
+    fields: Appearance_Head 16, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 12, Skin 1, Tattoo1 1, Tattoo2 1
+    ClassList 2: ClassLevel 3
+    Equip_ItemList: nw_aarcl007, nw_wswls001, nw_ashlw001
+    FeatList: 0, 2
+    SkillList
+  jester.utc
+    fields: Appearance_Head 10, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 6, Dex 12, FactionID 2, FirstName "Jester", GoodEvil 50, HitPoints 6, Int 10, LawfulChaotic 50, MaxHitPoints 6, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, StartingPackage 6, Str 13, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 6, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 6, ClassLevel 3
+    Equip_ItemList: nw_cloth013
+    FeatList: 0
+    SkillList
+  king.utc
+    fields: Appearance_Head 200, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "King", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 23, Skin 1, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: nw_cloth003
+    FeatList: 0
+    SkillList
+  maid.utc
+    fields: Appearance_Head 9, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Maid", Gender 1, GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 3, Race 6, SoundSetFile 2, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 9, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: blue_dress
+    FeatList: 0
+    SkillList
+  module.ifo: Mod_Entry_Area throneroom, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 55.00, Mod_Entry_Y 5.00
+    Mod_HakList: my_things
+  noble_guest.utc
+    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Noble Guest", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 9, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: nw_cloth003
+    FeatList: 0
+    SkillList
+  purple_conjurers.uti: ArmorPart_Robe 3, BaseItem 2, Cloth1Color 41, Cloth2Color 55, Leather1Color 41, Leather2Color 55, LocalizedName "Purple Conjurer's Robe with Gold Trim", Metal1Color 4, Metal2Color 9, ModelPart1 11
+  queen.utc
+    fields: Appearance_Head 23, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Queen", Gender 1, GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 3, Race 6, SoundSetFile 2, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 12, Skin 1, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: purple_conjurers
+    FeatList: 0
+    SkillList
+  throneroom.are: "Throne Room", tileset tkeep, 6 x 6 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 5 0, turned 0
+    tiles, north on top: number/turns^height
+      | 6/1 6/0 0/2 0/2 0/2 0/2
+      | 7/2 6/3 0/0 0/0 0/2 0/1
+      | 3/2 0/3 0/0 0/1 0/0 0/3
+      | 8/1 14/0 14/0 6/0 0/3 0/0
+      | 14/1 33/0 33/3 15/3 3/3 2/2
+      | 6/2 14/2 14/2 6/3 0/2 39/0
+    lights: a is 4 14 3 3
+  throneroom.git
+    creature guard: at 34.4 13.2, 90°, Tag GUARD_1
+    creature guard: at 34.4 16.8, 90°, Appearance_Head 18, Color_Hair 6, Tag GUARD_2
+    creature jester: at 11.9 13.6, 91°, ScriptHeartbeat au_life
+      VarTable: AU_DO dance, AU_EVERY 12, AU_GROUP talk0, AU_SAYS 4, AU_SAY_1 "Why do kings never lose at cards? Nobody tells them!", AU_SAY_2 "*juggles three apples*", AU_SAY_3 "A song, a dance, a coin, perchance?", AU_SAY_4 "*does a cartwheel*"
+    creature king: at 6.1 13.5, 270°, ScriptDialogue au_talk, ScriptHeartbeat au_life
+      VarTable: AU_AT au_seat_1, AU_DO sit, AU_EVERY 12, AU_GROUP talk0, AU_SAYS 4, AU_SAY_1 "I have heard worse counsel from better men.", AU_SAY_2 "*raises a cup*", AU_SAY_3 "Tell me, how does the harvest look?", AU_SAY_4 "Drink, my friends! Tonight nobody speaks of war."
+    creature maid: at 20.1 11.1, 343°, ScriptHeartbeat au_life
+      VarTable: AU_AT au_spot_2, AU_AT_N au_spot_1, AU_DO sweep, AU_DO_N sleep, AU_UP 0.80
+    creature noble_guest: at 20.7 16.0, 0°, ScriptDialogue au_talk, ScriptHeartbeat au_life, Tag NOBLE_GUEST_1
+      VarTable: AU_AT au_seat_2, AU_DO sit, AU_EVERY 12, AU_GROUP talk2, AU_SAYS 4, AU_SAY_1 "And then the horse sat down. In the river!", AU_SAY_2 "Is it true what they say about the old tower?", AU_SAY_3 "*chuckles*", AU_SAY_4 "*laughs*"
+    creature noble_guest: at 21.7 16.0, 0°, Appearance_Head 4, Color_Hair 12, Color_Skin 1, ScriptDialogue au_talk, ScriptHeartbeat au_life, Tag NOBLE_GUEST_2
+      VarTable: AU_AT au_seat_3, AU_DO sit, AU_EVERY 12, AU_GROUP talk2, AU_SAYS 4, AU_SAY_1 "To the health of our host!", AU_SAY_2 "My cousin swears he saw a dragon. He swears a lot.", AU_SAY_3 "*leans over and whispers*", AU_SAY_4 "Have you tried the roast? Magnificent."
+    creature noble_guest: at 21.7 20.0, 180°, Appearance_Head 5, Color_Hair 6, ScriptDialogue au_talk, ScriptHeartbeat au_life, Tag NOBLE_GUEST_3
+      VarTable: AU_AT au_seat_4, AU_DO sit, AU_EVERY 12, AU_GROUP talk2, AU_SAYS 4, AU_SAY_1 "They say the northern pass is closed again.", AU_SAY_2 "No, no, it was the other brother who inherited.", AU_SAY_3 "More wine, if you please!", AU_SAY_4 "*leans over and whispers*"
+    creature noble_guest: at 22.8 16.0, 0°, Appearance_Head 7, Color_Hair 3, ScriptDialogue au_talk, ScriptHeartbeat au_life, Tag NOBLE_GUEST_4
+      VarTable: AU_AT au_seat_5, AU_DO sit, AU_EVERY 12, AU_GROUP talk2, AU_SAYS 4, AU_SAY_1 "*laughs*", AU_SAY_2 "To the health of our host!", AU_SAY_3 "And then the horse sat down. In the river!", AU_SAY_4 "No, no, it was the other brother who inherited."
+    creature queen: at 7.0 12.1, 270°, ScriptHeartbeat au_life
+      VarTable: AU_DO talk, AU_EVERY 12, AU_GROUP talk0, AU_SAYS 4, AU_SAY_1 "*smiles at the guests*", AU_SAY_2 "The musicians were better last year.", AU_SAY_3 "You have hardly touched your plate, my dear.", AU_SAY_4 "Be kind to them. They rode for three days."
+    door nw_door_normal: at 55.0 1.0, 0°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable plc_cabinet: at 14.6 50.0, 270°
+    placeable plc_chair: at 6.4 50.5, 270°
+    placeable plc_chair: at 20.7 17.0, 180°, OnUsed x2_plc_used_sit, Tag au_seat_2, Useable 1
+    placeable plc_chair: at 20.7 19.0, 0°
+    placeable plc_chair: at 21.7 17.0, 180°, OnUsed x2_plc_used_sit, Tag au_seat_3, Useable 1
+    placeable plc_chair: at 21.7 19.0, 0°, OnUsed x2_plc_used_sit, Tag au_seat_4, Useable 1
+    placeable plc_chair: at 22.8 17.0, 180°, OnUsed x2_plc_used_sit, Tag au_seat_5, Useable 1
+    placeable plc_chair: at 22.8 19.0, 0°
+    placeable plc_chair: at 23.8 17.0, 180°
+    placeable plc_chair: at 23.8 19.0, 0°
+    placeable plc_chstdrwrs: at 8.9 54.5, 0°, 0.50 times as large
+    placeable plc_chstdrwrs: at 11.1 54.5, 0°, 0.50 times as large
+    placeable plc_chstdrwrs: at 14.5 49.0, 270°
+    placeable plc_couch: at 5.4 49.0, 90°
+    placeable plc_thronegood: at 7.0 13.5, 90°, OnUsed x2_plc_used_sit, Tag au_seat_1, Useable 1
+    placeable tm_pl_candle06: at 5.6 51.1, 0.9 up, 4°
+    placeable tm_pl_candle06: at 20.6 18.0, 0.7 up, 18°
+    placeable tm_pl_candle06: at 23.9 18.0, 0.7 up, 75°
+    placeable tm_pl_fireplace1: at 10.5 44.8, 180°, 0.62 times as large
+    placeable tm_pl_fireplace1: at 18.2 4.8, 180°, 0.62 times as large
+    placeable tm_pl_gbltgoldfl: at 21.5 17.8, 0.7 up, 181°
+    placeable tm_pl_gbltgoldfl: at 21.5 18.2, 0.7 up, 241°
+    placeable tm_pl_gbltgoldfl: at 23.5 17.8, 0.7 up, 328°
+    placeable tm_pl_gbltgoldfl: at 23.5 18.2, 0.7 up, 259°
+    placeable tm_pl_gbltjewlfl: at 20.4 17.8, 0.7 up, 53°
+    placeable tm_pl_gbltjewlfl: at 20.4 18.2, 0.7 up, 130°
+    placeable tm_pl_gbltjewlfl: at 22.5 17.8, 0.7 up, 76°
+    placeable tm_pl_gbltjewlfl: at 22.5 18.2, 0.7 up, 47°
+    placeable tm_pl_platesteak: at 20.7 18.3, 0.7 up, 271°
+    placeable tm_pl_platesteak: at 22.8 17.7, 0.7 up, 199°
+    placeable tm_pl_platesteak: at 23.8 18.3, 0.7 up, 185°
+    placeable tm_pl_platestew: at 20.7 17.7, 0.7 up, 47°
+    placeable tm_pl_platestew: at 21.7 18.3, 0.7 up, 76°
+    placeable tm_pl_platestew: at 23.8 17.7, 0.7 up, 117°
+    placeable tm_pl_postbed: at 10.0 53.8, 0°
+    placeable tm_pl_tablelong: at 22.2 18.0, 180°, 0.80 times as large
+    placeable tm_pl_vasefrnblu: at 5.4 5.3, 0°, 0.55 times as large
+    placeable tm_pl_vasefrnblu: at 5.4 54.7, 0°, 0.55 times as large
+    placeable tm_pl_vasefrnblu: at 14.6 54.7, 0°, 0.55 times as large
+    placeable tm_pl_vasefrnblu: at 34.6 5.3, 0°, 0.55 times as large
+    placeable tm_pl_vasefrnblu: at 34.6 24.7, 0°, 0.55 times as large
+    placeable tm_pl_vasefwrblu: at 21.7 18.0, 0.7 up, 219°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 22.8 18.0, 0.7 up, 280°, 0.45 times as large
+    placeable x0_librarydesk: at 5.6 50.5, 90°
+    placeable x0_painting: at 5.3 50.0, 90°
+    placeable x0_painting: at 14.6 50.0, 270°
+    placeable x0_painting2: at 4.5 45.7, 0°
+    placeable x0_plate: at 21.7 17.7, 0.7 up, 191°
+    placeable x0_plate: at 22.8 18.3, 0.7 up, 50°
+    placeable x0_rugoriental: at 8.4 15.0, 180°
+    placeable x0_rugoriental: at 10.0 52.6, 90°
+    placeable x0_rugoriental2: at 15.0 15.0, 90°
+    placeable x0_rugoriental2: at 20.6 15.0, 90°
+    placeable x0_rugoriental2: at 26.2 15.0, 90°
+    placeable x0_rugoriental2: at 31.8 15.0, 90°
+    placeable x2_plc_mirror: at 14.6 51.0, 270°
+    placeable x3_plc_bench003: at 16.0 5.3, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 16.0 24.7, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 20.0 5.3, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 20.0 24.7, 0°, 0.80 times as large
+    placeable x3_plc_bench003: at 24.0 5.3, 180°, 0.80 times as large
+    placeable x3_plc_bench003: at 24.0 24.7, 0°, 0.80 times as large
+    placeable x3_plc_brazier: at 19.8 11.9, 0°
+    placeable x3_plc_brazier: at 19.8 18.1, 0°
+    placeable x3_plc_brazier: at 25.4 11.9, 0°
+    placeable x3_plc_brazier: at 25.4 18.1, 0°
+    placeable x3_plc_brazier: at 31.0 11.9, 0°
+    placeable x3_plc_brazier: at 31.0 18.1, 0°
+    placeable x3_plc_chest001: at 10.0 52.0, 0°
+    placeable x3_plc_statuec: at 5.6 9.0, 90°
+    placeable x3_plc_statuec: at 5.6 12.0, 90°
+    placeable x3_plc_statuec: at 6.6 10.8, 90°
+    placeable x3_plc_statuec: at 14.5 5.6, 180°
+    placeable x3_plc_statuec: at 14.5 24.4, 0°
+    placeable x3_plc_statuec: at 21.5 5.6, 180°
+    placeable x3_plc_statuec: at 21.5 24.4, 0°
+    placeable x3_plc_statuec: at 34.4 9.5, 270°
+    placeable x3_plc_statuec: at 34.4 20.5, 270°
+    placeable x3_plc_torch003: at 5.4 7.8, 90°
+    placeable x3_plc_torch003: at 5.4 16.5, 90°
+    placeable x3_plc_torch003: at 5.4 21.0, 90°
+    placeable x3_plc_torch003: at 5.4 51.0, 90°
+    placeable x3_plc_torch003: at 5.6 27.5, 270°
+    placeable x3_plc_torch003: at 10.0 54.6, 0°
+    placeable x3_plc_torch003: at 14.6 51.0, 270°
+    placeable x3_plc_torch003: at 19.0 5.4, 180°
+    placeable x3_plc_torch003: at 19.0 24.6, 0°
+    placeable x3_plc_torch003: at 23.5 5.4, 180°
+    placeable x3_plc_torch003: at 23.5 24.6, 0°
+    placeable x3_plc_torch003: at 33.5 5.4, 180°
+    placeable x3_plc_torch003: at 34.6 10.8, 270°
+    placeable x3_plc_torch003: at 34.6 21.8, 270°
+    placeable x3_plc_torch003: at 37.5 14.4, 180°
+    placeable x3_plc_wbanner2: at 5.4 14.5, 90°
+    placeable x3_plc_wbanner3: at 4.5 24.4, 180°
+    placeable x3_plc_wbanner3: at 5.4 10.5, 90°
+    placeable x3_plc_wbanner3: at 5.4 13.0, 90°
+    placeable x3_plc_wbanner3: at 5.4 15.5, 90°
+    placeable x3_plc_wbanner3: at 5.4 18.0, 90°
+    placeable x3_plc_wbanner3: at 5.5 5.4, 180°
+    placeable x3_plc_wbanner3: at 20.0 5.4, 180°
+    placeable x3_plc_wbanner3: at 20.0 24.6, 0°
+    placeable x3_plc_wbanner3: at 24.5 5.4, 180°
+    placeable x3_plc_wbanner3: at 24.5 24.6, 0°
+    placeable x3_plc_wbanner3: at 34.5 5.4, 180°
+    placeable x3_plc_wbanner3: at 37.5 15.6, 0°
+    waypoint nw_waypoint001: at 10.0 53.1, 180°, Appearance 1, LocalizedName "Bed", Tag au_spot_1
+      VarTable: AU_MADE 1
+    waypoint nw_waypoint001: at 20.1 11.1, 343°, Appearance 1, LocalizedName "Spot", Tag au_spot_2
+      VarTable: AU_MADE 1
+    waypoint nw_waypoint001: at 34.4 13.2, 90°, Appearance 1, LocalizedName "POST_GUARD_1", Tag POST_GUARD_1
+      VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
+    waypoint nw_waypoint001: at 34.4 16.8, 90°, Appearance 1, LocalizedName "POST_GUARD_2", Tag POST_GUARD_2
+      VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
+hak my_things
+  pmh0_head200.dds: 512 x 64
+    | #b37023 #733b76 #c19070 #ad5118
+    | #b87425 #723e75 #be8d6d #ad5118
+    | #ba7628 #4c1f4e #a47455 #ad5118
+    | #ac6a21 #3b173c #936345 #ad5118
+  pmh0_head200.mdl: 1290 triangles, 0.27 x 0.30 x 0.26 m
+    pictures: pmh0_head200 1290 triangles
+page
+  Throne Room: 10 creatures, 1 door, 106 placeables
+    King: sit at 7.0 13.5, looks to 270°
+    Queen: tlknorm at 7.0 12.1, looks to 270°
+    Noble Guest: sit at 20.7 16.9, looks to 0°
+    Noble Guest: sit at 21.7 16.9, looks to 0°
+    Noble Guest: sit at 21.7 19.1, looks to 180°
+    Noble Guest: sit at 22.8 16.9, looks to 0°
+    Guard: pause1 at 34.4 13.2, looks to 90°
+    Guard: pause1 at 34.4 16.8, looks to 90°
+    Jester: victoryfr at 11.9 13.6, looks to 91°
+    Maid: getlow at 20.1 11.1, looks to 343°
