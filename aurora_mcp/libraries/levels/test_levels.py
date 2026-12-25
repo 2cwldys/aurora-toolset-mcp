@@ -11,7 +11,9 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1])]
 from nwn import gff
 
 import test_harness as base
+import paper
 import test_rehearsal
+import test_smallgame
 import aurora_mcp
 from creatures import text as in_words
 
@@ -516,6 +518,45 @@ class Shown(test_rehearsal.Stage):
             said = self.fine("grade", area="Old Yard", what="make this fit for level 5")
         self.assertIn("Made by hand, so they stay as they are: Altar at 15, 15. Does the user want those changed, too?", said)
         self.assertEqual([len(one.get("ItemList") or ()) for one in load_gff(saved[0])[0]["Placeable List"]], [1, 0])
+
+
+class TooEarly(unittest.TestCase):
+    """A tool of this library, called before the area is there"""
+    def small(self, looks_first=True):
+        """The small made-up game, which has a tileset for a castle, too"""
+        game = test_smallgame.world()
+        game.files["tic01.set"] = game.files["tkeep.set"]
+        return paper.opened(game, looks_first=looks_first)
+
+    def test_an_area_that_is_not_there_is_made_by_the_engine_first(self):
+        """A library's tool called too early hands on what isn't its own, and goes on with it: still one preview and one yes"""
+        with self.small() as module:
+            said = module.call("grade", area="Castle Library", what="loot for level 5")[0]
+            self.assertIn("NOTHING WAS MADE YET. Preview 1: 1. new area Castle Library; 2. grade loot for level 5 (Castle Library).", said)
+            self.assertIn("Castle Library was not there, so the engine made it first.", said)
+            self.assertFalse([one for one in module.files() if one.endswith(".are")])
+            said = module.call("grade", area="Castle Tower", what="loot for level 5")[0]  # a second one joins the same wish
+            self.assertEqual([name for name, _ in aurora_mcp.wish.steps], ["new_area", "grade"] * 2, said)
+            module.yes()
+            self.assertEqual(sorted(one for one in module.files() if one.endswith(".are")), ["castlelibrary.are", "castletower.are"])
+
+    def test_nothing_is_made_where_the_words_are_not_clear(self):
+        with self.small() as module:
+            module.call("grade", area="Castle Library", what="loot for level 5")
+            for area, what in (("Xqzzy", "loot for level 5"), ("Castle Librari", "loot for level 5"), ("The Library", "loot for level 5"), ("Goblin Cave", "does it fit level 5?")):
+                with self.subTest(area), self.assertRaises((ValueError, aurora_mcp.ToolError)) as no:  # what kind of place, or is another one meant, or it is only looked at
+                    module.call("grade", area=area, what=what)
+                self.assertIn(area, str(no.exception))
+                self.assertIn("There are: Castle Library", str(no.exception))
+                self.assertEqual([name for name, _ in aurora_mcp.wish.steps], ["new_area", "grade"])
+
+    def test_without_a_preview_the_area_is_made_first_too(self):
+        with self.small(looks_first=False) as module:
+            self.assertIn("Castle Library was not there, so the engine made it first.", module.call("grade", area="Castle Library", what="loot for level 5")[0])
+            with self.assertRaises((ValueError, aurora_mcp.ToolError)) as no:
+                module.call("grade", area="Castle Tower", what="make better loot")
+            self.assertIn("Castle Tower was not there, so the engine made it first. It stays; the rest was not done.", str(no.exception))
+            self.assertEqual(sorted(one for one in module.files() if one.endswith(".are")), ["castlelibrary.are", "castletower.are"])
 
 
 if __name__ == "__main__":

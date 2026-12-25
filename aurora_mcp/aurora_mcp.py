@@ -6,6 +6,7 @@ Run it from an MCP client (Claude Desktop, Claude Code). See README.md.
 from collections import namedtuple
 import contextlib
 import copy as copying
+import difflib
 import functools
 import inspect
 import io
@@ -289,8 +290,23 @@ def tool(fn, library=None):
             dialogs, files, only_shown = {}, {**own_files()} if may_be_step(fn.__name__) and not helper else {}, None
 
             def do():
-                with footprint.by(library):
-                    return fn(**{k: area_file(v) if k in ("area", "to_area") else copying.deepcopy(v) for k, v in given.items()})
+                place = None if isinstance(session, rehearsal.OnStage) else place_first(own, given)
+                if place:  # and nobody wants to see it first
+                    try:
+                        first("new_area", **place)
+                    except (ToolError, ValueError, RuntimeError):  # the words don't say what kind of place it is: then the tool asks, as ever
+                        place = None
+                try:
+                    with footprint.by(library):
+                        answer = fn(**{k: area_file(v) if k in ("area", "to_area") else copying.deepcopy(v) for k, v in given.items()})
+                except (ToolError, ValueError) as error:
+                    if not place:
+                        raise
+                    raise ToolError(f"{error}\n{place['name']} was not there, so the engine made it first. It stays; the rest was not done.") from error
+                if not place:
+                    return answer
+                told = f"{place['name']} was not there, so the engine made it first."
+                return f"{told}\n{answer}" if isinstance(answer, str) else [told, *answer] if isinstance(answer, (list, tuple)) else answer
 
             if isinstance(session, Driver) and not helper:
                 session.call = session.call[0] + 1, fn.__name__
@@ -3632,7 +3648,7 @@ def shown_first(name, given, do):
         return [note + answer[0], *answer[1:]] if isinstance(answer, list) else note + answer
     if one and name == "add_haks" and {str(hak).lower().removesuffix(".hak") for hak in given.get("haks") or ()} <= one.its_haks():
         return f"Nothing to do: make_it({one.number}) brings that hak into the module by itself, after the user's yes."
-    always = first_in_any_case(name, given, own)
+    always = first_in_any_case(name, given, own) or bool(place_first(own, given))
     if given.get("plan_only") or only_looks(name, given, own) or not (always or name in NEW or own and own.sees or one and (name in ALONG or own and own.tags)):
         return None
     if not (its_module() or name in FOR_HAK or own and own.in_hak):
@@ -3666,6 +3682,16 @@ def joins(one, name, given, sure=False, changes=False):
     if again := one.has_area(given["name"]) if name == "new_area" else 0:  # it is wanted otherwise: what came after it is done once more
         steps, anew = [step if n != again else [name, given] for n, step in enumerate(one.steps, 1)], rehearsal.Rehearsal(one.number, one.module)
         return anew, replayed(anew, steps, again), True
+    if place := place_first(library_tool(name), given, one):
+        begun = one.twin()  # if it can't be done there, this wish stays as it was
+        try:
+            ground, told, before = joined(begun, "new_area", place, sure=True)
+        except (ToolError, ValueError, RuntimeError):  # the words don't say what kind of place it is: then the tool asks, as ever
+            pass
+        else:
+            new, said, _ = joined(begun, name, given, sure=True)
+            return begun, (new._replace(areas=(*dict.fromkeys((*ground.areas, *new.areas)),), placed=ground.placed + new.placed, ground=True, unknown=True),
+                           [f"{place['name']} was not there, so the engine made it first.", *told, *said], before), True
     if library_tool(name) is None and (later := goes_by(one, name, given)):
         with contextlib.suppress(ToolError, ValueError, RuntimeError):  # it needs what the library made: then it stays behind it
             steps, anew = [step for n, step in enumerate(one.steps) if n not in later], rehearsal.Rehearsal(one.number, one.module)
@@ -3675,6 +3701,27 @@ def joins(one, name, given, sure=False, changes=False):
                 return anew, (new, [*said, f"Then done once more, for it goes by what stands there. {again}"], before), True
     done = joined(one, name, given, sure, changes)
     return (one, done, False) if done else None
+
+
+def place_first(own, given, one=None):
+    """What new_area needs for the area that a library's tool is called with, if it isn't there. None: it is there, or perhaps another one is meant whose name is nearly the same. one: the wish that is open"""
+    name = str(given.get("area") or "").strip() if own and not only_looks(own.do.__name__, given, own) else ""
+    if not name or not its_module() or not re.fullmatch(r"[^\W_][\w' -]{2,40}", name):
+        return None
+    with on_stage(one) if one else contextlib.nullcontext():
+        there = {area: str(session.check.fields(f"{area}.are", "Name")) for area in session.areas()}
+    words = lambda text: {word for word in re.findall(r"[^\W_]{3,}", text.lower()) if word != "the"}
+    near = lambda text: words(text) and (words(name) <= words(text) or words(text) <= words(name)) or difflib.SequenceMatcher(None, name.lower(), text.lower()).ratio() > 0.7
+    if whereto.area_called(name, there) or any(near(text) for pair in there.items() for text in pair):
+        return None
+    return {"name": name if name != name.lower() else name.title()}
+
+
+def first(name, /, **values):
+    """For libraries: the engine does this within the same call, before they go on -> what it says. Only shown as long as their own step is, and made with it after the yes"""
+    with footprint.by(None):
+        answer = globals()[name](**called_so(name, values))
+    return "\n".join(one for one in answer if isinstance(one, str)) if isinstance(answer, (list, tuple)) else str(answer)
 
 
 def goes_by(one, name, given):
@@ -4307,7 +4354,7 @@ def save_note(text: str) -> str:
 
 
 # What the libraries' tools may use of the server, each described in docs/ENGINE.md
-LENT = (said_first, seen_first, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak, open_wish, its_module, for_helpers)
+LENT = (said_first, seen_first, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak, open_wish, its_module, for_helpers, first)
 for lent in LENT:
     setattr(shelf.bench, lent.__name__, (lambda name: lambda *given, **more: globals()[name](*given, **more))(lent.__name__))  # what stands under that name when it is called
 shelf.bench.data, shelf.bench.open_now, shelf.bench.server = DATA, lambda: session, lambda: mcp

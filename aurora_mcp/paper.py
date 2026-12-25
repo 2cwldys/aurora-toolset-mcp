@@ -32,6 +32,7 @@ import handover
 import newmodule
 import online
 import palette
+import pitfalls
 import plans
 import rehearsal
 import shelf
@@ -94,6 +95,7 @@ class Module(plans.Still):
         super().__init__(read_module(module))
         self.module, self.home, self.desktop, self.front, self.skeletons = module, home, Desk(), None, {}
         self.memory, self.log_file, self.news, self.said, self.codes, self.seen, self.replaced = skills.Memory(home / "data"), home / "data" / "actions.jsonl", [], [], {}, {}, set()
+        self.pitfalls = pitfalls.Logbook(home / "data" / "pitfalls.json", pitfalls.Library(home / "data" / "known_faults.json", lambda *given, **more: ""))  # its own, and nothing from the web
         vars(self.check).update(path=module, ahead={}, stale={}, fresh=set(), baseline=digest(self.check.kept))
 
     def files(self):
@@ -399,6 +401,7 @@ def moved(home):
         for name, path in list(space.items()):
             if isinstance(path, Path) and (here := next((place for place in places if path == place or place in path.parents), None)):
                 space[name] = places[here] / path.relative_to(here)
+    aurora_mcp.recipes.path = home / "data" / "stage" / aurora_mcp.recipes.path.name  # where tests have moved the data meanwhile, it lies where the data were before
     aurora_mcp.OPT_OUT, aurora_mcp.PAGE_SAID, find_game.SETTINGS = home, None, home / "settings.txt"
 
 
