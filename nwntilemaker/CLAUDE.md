@@ -1,7 +1,7 @@
 # NWN tile maker
 
 **tileforge**, a Node.js tool by Gryphoth that designs, builds, checks and exports Aurora tilesets in bulk.
-Here it is part of the Aurora toolset MCP, which runs it through `aurora_mcp/tilesets.py`.
+Here it is part of the Aurora toolset MCP, which runs it through `aurora_mcp/libraries/tilesets/tilesets.py`.
 
 Status and stock game facts: @docs/CONTEXT.md
 

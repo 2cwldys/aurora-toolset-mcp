@@ -6,7 +6,7 @@ what a library says about itself, what the server lends to it, and where it can 
 ## A new library in five steps
 1. `runtime\python.exe aurora_mcp\shelf.py new lanterns` makes `aurora_mcp/libraries/lanterns` with a tool, its code, a guide and tests. It works at once, and nothing else has to be registered.
 2. Write its code. Take what you need from the tables below. If something is missing there, see [Something is missing](#something-is-missing).
-3. Write its tests, in its own folder. They need no toolset: see how `libraries/villages` does it.
+3. Write its tests, in its own folder. They need no toolset: `class Lanterns(base.WithToolset)` has a module in one that is only played, see `libraries/tilesets`.
 4. `runtime\python.exe aurora_mcp\shelf.py check lanterns` says in plain words what is still wrong. The tests on GitHub ask the same.
 5. Send it as a pull request.
 
@@ -72,6 +72,7 @@ Then it stands in the one line for this computer and keeps to the user's `limits
 | `bench.places_of(lines, area, x, y, next_to)` | Takes the places out of sentences ("next to the mill"): `(the sentences without them, a place for each, what wasn't found)` |
 | `bench.Put(kind, code, title, many, room, again, tag)` | One thing to be placed |
 | `bench.put(work, places, wanted)` | Places them: `work` is `bench.jobs()`, `wanted` a `Put` for each place. Gives lines for the answer |
+| `bench.next_preview()` | The number of the preview that is being made, for what `sees` draws: `make_it` takes it |
 | `bench.stage_for(files=None, own=None)` | Draws for `preview`: `creature`, `placeable`, `area`, `effect`, `together`, see `scenes.py` |
 | `bench.seen_people(who, name, hak)` | People from sentences, as they would look: `([pieces for the scene], [what to say])` |
 | `bench.played(title, rows, wait=0)` | Lets the user listen to sounds on the page and take one |

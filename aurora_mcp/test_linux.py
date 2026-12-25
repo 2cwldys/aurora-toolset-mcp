@@ -15,7 +15,6 @@ import browser
 import find_game
 import outside
 import shelf
-import tilesets
 import wavebox
 
 HOME = outside.HOME
@@ -23,6 +22,7 @@ sys.path.insert(0, str(HOME / "local_agent"))
 import engine  # noqa: E402
 shelf.load()
 import sharper  # noqa: E402  (of the library textures)
+import tilesets  # noqa: E402  (of the library of that name)
 
 SHELLS = [path for path in HOME.rglob("*.sh") if not {"submodules", "runtime", "node_modules", "workspace", "build", "ollama"} & set(path.relative_to(HOME).parts)]
 WINE = sys.platform == "win32" and outside.here()  # there a bash gives nothing back to subprocess.run
