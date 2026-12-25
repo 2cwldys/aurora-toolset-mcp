@@ -7,6 +7,7 @@ call: place(area="Frosthold", things=[{"kind": "placeable", "what": "Barrel", "n
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS, rules make_rule, rules shelf.GIVERS, villages jobs.ALIKE, villages jobs.MORE
 accepted: after update 129, 2026-12-25, 85a58da0: the first one
+accepted: after update 160, 2026-12-25, 8adcd6f4: the first line names the hak that was written into
 ---
 said 1
   - Made and saved: frosthold (Frosthold), Rural, 8 x 8 tiles
@@ -23,6 +24,7 @@ said 1
   - Players begin in Frosthold at 35.6, 38.9, looking north
   - 2 doors in Frosthold lead nowhere yet, so they are locked and say "Barred from the other side.": NormalDoor at (52.3, 27.0), NormalDoor at (17.7, 36.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 said 2
+  - Written into my_things.hak.
   - Made the spell Ice Burst: row 840 of spells.2da, script sp_ice_burst, scroll sc_ice_burst.
   - Caster Level(s): Wizard / Sorcerer 3
   - Innate Level: 3

@@ -4,8 +4,10 @@ call: make_rule(what="a race of frost dwarves, +2 constitution, -2 charisma, res
 also: shown first, and made after a yes
 shows: rules make_rule
 accepted: after update 115, 2026-12-25, e05a80fa: the first one
+accepted: after update 160, 2026-12-25, 27ba7f59: the first line names the hak that was written into
 ---
 said 1
+  - Written into my_things.hak.
   - Made the race Frost Dwarf: row 30 of racialtypes.2da, with the bodies of dwarves. Players find it when they make a character.
   - Frost Dwarves are kin of the dwarves, but a people of their own. They have bluish skin.
   - Racial Traits:

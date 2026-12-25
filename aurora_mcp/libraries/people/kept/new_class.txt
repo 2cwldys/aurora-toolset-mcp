@@ -6,8 +6,10 @@ call: make_rule(what="Hexer: a class like a sorcerer, d6, 4 skill points, skills
 call: make_person(who="a frost dwarf hexer, level 4")
 shows: people hakbox.after, people shelf.FOLK, rules make_rule, rules shelf.GIVERS
 accepted: after update 115, 2026-12-25, d7226d2f: the first one
+accepted: after update 160, 2026-12-25, 7c896201: the first line names the hak that was written into
 ---
 said 1
+  - Written into my_things.hak.
   - Made the race Frost Dwarf: row 30 of racialtypes.2da, with the bodies of dwarves. Players find it when they make a character.
   - Frost Dwarves are kin of the dwarves, but a people of their own. They have bluish skin.
   - Racial Traits:
@@ -30,6 +32,7 @@ said 2
   - Made 'Dwarf Smith', blueprint dwarf_smith: Frost Dwarf man, Commoner 1, True Neutral. Chosen or said: head 10; skin bluish; hair dark brown; faction Commoner; portrait dw_m_08_; sound set Dwarf, Male, Veteran. Wears: Commoner's Outfit, Light Hammer.
   - To place: make_person('Dwarf Smith', area=..., next_to=...).
 said 3
+  - Written into my_things.hak.
   - Made the class Hexer: row 43 of classes.2da, begun as Sorcerer.
   - Hexers follow a calling of their own.
   - Hit Die: d6

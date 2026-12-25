@@ -26,3 +26,4 @@ You see a scene before it exists, and change your mind for free. Looking takes s
 - Engine: what is new is shown first and made after one yes for all of it
 - Docs, guides and README: what is new is shown first, and one yes makes a whole wish
 - Engine: the haks of a module are read from its file unless something is only shown
+- Engine: a new thing for a hak can be placed while it is only shown

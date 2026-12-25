@@ -4,8 +4,10 @@ call: make_rule(what="a race of frost dwarves, +2 constitution, -2 charisma, res
 call: make_person(who="a frost dwarf wizard, level 8, who knows Ice Burst")
 shows: people shelf.FOLK, rules make_rule, rules shelf.GIVERS
 accepted: after update 115, 2026-12-25, ba73b96c: the first one
+accepted: after update 160, 2026-12-25, 4fb4d8d9: the first line names the hak that was written into
 ---
 said 1
+  - Written into my_things.hak.
   - Made the race Frost Dwarf: row 30 of racialtypes.2da, with the bodies of dwarves. Players find it when they make a character.
   - Frost Dwarves are kin of the dwarves, but a people of their own. They have bluish skin.
   - Racial Traits:
