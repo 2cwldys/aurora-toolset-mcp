@@ -609,6 +609,12 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.asked(["Save changes to area Hall?"], [])[1], ["make_person", "Yes", "make_person"])
         self.assertEqual(len(self.ollama.asked), 2)  # no model decides that
 
+    def test_the_button_that_the_server_knows(self):
+        with mock.patch.object(Tests, "ASKS", self.ASKS.replace("Not a known question.", 'That door leads somewhere already. Best: press_button("No").').replace("Yes, No", 'press_button("Yes"), press_button("No")')):
+            it, did = self.asked(["The link will be overwritten. Go on?"], [])
+        self.assertEqual((did, len(self.ollama.asked)), (["make_person", "No", "make_person"], 2))  # neither the model nor the user is asked
+        self.assertIn("got 'No' (That door leads somewhere already.)", it.messages[-2]["content"])
+
     def test_two_questions_after_another(self):
         yes = json.dumps({"why": "", "button": "Yes"})
         self.assertEqual(self.asked(["Is the moon too low?", "AT ONCE And the sun?"], [yes, yes])[1], ["make_person", "Yes", "Yes", "make_person"])
