@@ -98,8 +98,8 @@ class Built:
                                     "talks": bool(talk) and any(one["replies"] for one in dialogs.lines_in(talk)) and len([*dialogs.every(dialogs.lines_in(talk))]) > 2})
             for one in git.get("Placeable List", []):
                 code = str(one.get("TemplateResRef", "")).lower()
-                self.things.append({"area": area, "code": code, "words": f"{creatures.called(one)} {code} {furniture.ROLE_OF.get(code, '')}".lower(), "at": (float(one["X"]), float(one["Y"])), "own": bool(code) and code not in games()})
-            self.things += [{"area": area, "code": "", "words": b["name"].lower(), "at": ((b["tile"][0] + 0.5) * 10, (b["tile"][1] + 0.5) * 10), "covers": b["covers"], "own": False} for b in self.plan.standing(area)]
+                self.things.append({"area": area, "code": code, "words": f"{creatures.called(one)} {code} {furniture.ROLE_OF.get(code, '')}".lower(), "at": (float(one["X"]), float(one["Y"])), "up": float(one.get("Z", 0)), "own": bool(code) and code not in games()})
+            self.things += [{"area": area, "code": "", "words": b["name"].lower(), "at": ((b["tile"][0] + 0.5) * 10, (b["tile"][1] + 0.5) * 10), "covers": b["covers"], "up": 0.0, "own": False} for b in self.plan.standing(area)]
         self.doors = [{"area": area, "words": " ".join(str(one.get(key, "")) for key in ("Tag", "LinkedTo", "TemplateResRef")).lower().replace("_", " ") + " " + creatures.called(one).lower(), "fields": one}
                       for area in self.areas for kind in ("Door List", "TriggerList") for one in load_gff(self.files[f"{area}.git"])[0].get(kind, [])]
         self.sounds = [" ".join(str(s["Sound"]) for s in one.get("Sounds", [])).lower() for name, data in self.files.items() if name.endswith(".git") for one in load_gff(data)[0].get("SoundList", [])]
@@ -156,6 +156,11 @@ def apart(a, b):
     """Meters between two, for a building from its edge: a well has a whole tile of 10 x 10 m"""
     a, b = (b, a) if "covers" in a else (a, b)
     return min(math.hypot(*(max(10 * low - at, 0, at - 10 * low - 10) for low, at in zip(tile, a["at"]))) for tile in b["covers"]) if "covers" in b else math.dist(a["at"], b["at"])
+
+
+def busy(one):
+    """Whether somebody has something to do but to stand there, see the library life"""
+    return any(str(value.get("Name")) == "AU_DO" and str(value.get("Value")) not in ("", "stand") for value in one["fields"].get("VarTable", []))
 
 
 def beside(some, others, meters=5):
@@ -337,7 +342,8 @@ TRIALS = {
         ("water", lambda old, new: any(re.search("water|sea|lake|river", terrain.lower()) for area in new.areas for terrain in new.ground(area))),
         ("two fishermen or more", lambda old, new: len(new.who(".*fisher|.*sailor|.*angler")) >= 2),
         ("a dog", lambda old, new: bool(new.who(".*dog|.*hound|.*mastiff|.*mutt"))),
-        ("a crate", lambda old, new: bool(new.what(".*crate|.*box"))),
+        ("a crate", lambda old, new: any(one["up"] > -1 for one in new.what(".*crate|.*box"))),  # one lay on the ground of the harbor, 3.5 m deep
+        ("two fishermen do something", lambda old, new: sum(busy(one) for one in new.who(".*fisher|.*sailor|.*angler")) >= 2),  # they are to mend nets, and once three stood there like posts
         ("a net or a boat", lambda old, new: bool(new.what(".*net\\b|.*boat|.*ship"))),
         ("nobody stands in somebody else", lambda old, new: bool(new.people) and not new.heaped())])],
     # From nothing to something that one can give away, in one talk. It takes about an hour, so it only runs when it is named
