@@ -186,6 +186,7 @@ def hears(wish, so_far):   # in library.py: demands.HEARS.append(lamps.hears)
 - `demands.checked(some, files, areas)` asks `demands.CHECKS` about each. A check reads the files of the module or of a preview, never what an agent says of its work, and gives `demands.THERE`, `WRONG` or
   `MISSING` with a reason that helps to mend it. It gives None rather than guess: what nobody can check counts as not met, and so does what a broken check would have said.
 - `how` is the call that brings it, written out, such as `make_person(area="AREA", who="two guards in blue")`: a local model gets it as it stands when something is missing.
+- A check reads a file with `demands.opened(files["hall.git"])`, which reads it once for all of them, and never changes what it gets.
 - `demands.Ledger` holds the wish that is worked on. The server counts again after each call of a client that tells the user's words, over the areas that changed since the wish began, with what is only
   shown so far. The list goes along in the `meta` of the answer, as `{"aurora": {"demands": [...]}}`. `demands.next_ones(some, tries)` are the few that come next.
 - The row of a preview in `agent_data/stage/shown.json` holds the list for the page as `asked`: `[{"words": "blue", "state": "wrong", "why": "...", "area": "hall", "about": "two guards"}]`. The page crosses

@@ -7,7 +7,6 @@ import furniture
 import moods
 from creatures import called
 from demands import MISSING, THERE, WRONG, Demand
-from module_check import load_gff
 
 HEARD = re.compile(r"\b(?:(?:can |shall |should |to )?(?:hear|listen to)|(?:the )?(?:sounds?|noises?|cries|calls?|howling|murmur|crackling|roar) of)\s+(?P<what>[^.;:!?\n]+)", re.I)
 MUSIC = re.compile(r"\b(?:(?:an?|the|some)\s+)?(?:(?!(?:and|with|to|of|in|the|a|an|plays?|makes?|hears?|for|some|is|or)\b)[\w-]+\s+){0,2}music\b(?! (?:stand|box|room|book))|\bno sounds?\b|\b(?:complete |total )?silence\b", re.I)
@@ -52,7 +51,7 @@ def placed(git):
 def checks(demand, files, areas):
     if demand.kind != "mood" or not (MUSIC.fullmatch(demand.words) or HEARD.match(demand.words) or FAR.fullmatch(demand.words) or DRIPS.fullmatch(demand.words) or demand.how.startswith("make_sound")):
         return None
-    gits = [load_gff(files[f"{area}.git"])[0] for area in areas if files.get(f"{area}.git")]
+    gits = [demands.opened(files[f"{area}.git"]) for area in areas if files.get(f"{area}.git")]
     if not gits:
         return MISSING, "there is no area yet"
     low = demand.words.lower()

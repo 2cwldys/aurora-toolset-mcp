@@ -70,6 +70,10 @@ class Deeds(unittest.TestCase):
         for x, state in ((3, THERE), (30, WRONG)):
             self.assertEqual(self.states("A king. The queen sits beside him", area(somebody("King Harald", 1, 1, "sit"), somebody("The Queen", x, 1, "sit"))), [state])
 
+    def test_another_way_brings_the_place_first(self):
+        how = next(one.how for one in demands.heard("Four guards: two beside the throne") if one.kind == "doing").split("\n")
+        self.assertEqual(how, ['make_person(area="AREA", who="two of the guards stand beside the throne")', 'furnish(area="AREA", what="a throne") if it isn\'t there yet, then ' + how[0]])
+
     def test_whether_they_do_it_and_there(self):
         wish, table = "two guests sit at the long table", thing("Long Table", 5, 5)
         self.assertEqual(self.states(wish, area(table, *[somebody("Guest", 5 + n, 6, "sit") for n in range(2)])), [THERE])
@@ -77,6 +81,7 @@ class Deeds(unittest.TestCase):
         self.assertEqual(self.states(wish, area(table, *[somebody("Guest", 5 + 20 * n, 6, "sit") for n in range(2)])), [WRONG])
         self.assertEqual(self.states(wish, area(*[somebody("Guest", 5, 6, "sit")] * 2)), [WRONG])  # no table
         self.assertEqual(self.states(wish, area(table)), [MISSING])
+        self.assertEqual(self.states("Two maids serve, a cook", area(*[somebody("Maid", 1, 1, "work")] * 2)), [THERE])
         self.assertEqual(self.states("two guards stand at the gate", area(*[somebody("Guard", 5, 6)] * 2)), [OPEN])  # the gate can be a part of the ground
 
     def test_some_of_them_are_enough(self):

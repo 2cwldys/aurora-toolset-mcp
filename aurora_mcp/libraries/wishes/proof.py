@@ -4,7 +4,6 @@ import re
 
 import asked, colors, creatures, demands, faces, furniture, people, wardrobe
 from demands import MISSING, THERE, WRONG
-from module_check import load_gff
 from shelf import bench
 
 NUMBERS = {"Dwarf": 0, "Elf": 1, "Gnome": 2, "Halfling": 3, "Half-Elf": 4, "Half-Orc": 5, "Human": 6}  # as racialtypes.2da counts them
@@ -36,9 +35,9 @@ def folk(files, areas):
         return _last[1]
     out = []
     for area in areas:
-        for one in load_gff(files[f"{area}.git"])[0].get("Creature List", ()) if f"{area}.git" in files else ():
+        for one in demands.opened(files[f"{area}.git"]).get("Creature List", ()) if f"{area}.git" in files else ():
             code = str(one.get("TemplateResRef", "")).lower()
-            own = load_gff(files[f"{code}.utc"])[0] if f"{code}.utc" in files else {}
+            own = demands.opened(files[f"{code}.utc"]) if f"{code}.utc" in files else {}
             remark = re.sub(r"^make_\w+: ", "", str(own.get("Comment", "")))
             name, _, rest = remark.partition(": ") if re.match(r"[^,.;]{1,40}: ", remark) else ("", "", remark)
             made_from = asked.STOP.split(rest)[0]  # "a maid who serves the king" is no king

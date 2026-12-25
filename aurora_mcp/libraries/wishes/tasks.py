@@ -5,7 +5,6 @@ import demands
 import dialogs
 import reading
 from demands import MISSING, THERE, WRONG, Demand
-from module_check import load_gff
 
 QUEST = re.compile(r"\b(?:(?!(?:and|with|give|gives|has|have|make|or)\b)[\w-]+\s+)?quests?\b|\b(?:(?:an?|some)\s+)?(?:entry |entries )?(?:in (?:the|a|their) )?journal(?: (?:entry|entries))?\b", re.I)
 LEVELS = re.compile(rf"(?P<many>{demands.NUMBER.pattern})\s+(?:levels|floors|storeys|stories)\b", re.I)
@@ -17,8 +16,9 @@ def hears(wish, so_far=()):
     for said, kind in ((QUEST, "quest"), (LEVELS, "way")):
         for hit in said.finditer(wish):
             start = demands.whole(wish, hit.start()) if "journal" not in hit[0].lower() else hit.start()
+            how = 'In write_conversation, put "quest" and "quest_entry" into the line that gives it' if kind == "quest" else 'new_area(name="...", inside_of="AREA > the stairs or door that lead there")'
             if all(hit.end() <= a or start >= b for a, b in taken):
-                out.append(Demand(wish[start:hit.end()], kind, demands.number(wish[start:hit.end()], "quests" if hit[0].lower().endswith("quests") else "quest") if kind == "quest" else demands.number(hit["many"], "x"), start=start))
+                out.append(Demand(wish[start:hit.end()], kind, demands.number(wish[start:hit.end()], "quests" if hit[0].lower().endswith("quests") else "quest") if kind == "quest" else demands.number(hit["many"], "x"), start=start, how=how))
     return out
 
 
@@ -29,7 +29,7 @@ def checks(demand, files, areas):
             return MISSING, f"{len(its)} of {demand.many} areas"
         tags, leads = {}, {}
         for area in its:
-            root = load_gff(files[f"{area}.git"])[0]
+            root = demands.opened(files[f"{area}.git"])
             for one in (*root.get("Door List", ()), *root.get("TriggerList", ()), *root.get("WaypointList", ())):
                 tags.setdefault(str(one.get("Tag", "")).lower(), area)
                 if to := str(one.get("LinkedTo", "")).lower():

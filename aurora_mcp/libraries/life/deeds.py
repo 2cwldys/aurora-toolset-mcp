@@ -11,7 +11,6 @@ import doing
 import furniture
 import speaking
 from demands import MISSING, THERE, WRONG, Demand
-from module_check import load_gff
 
 DEED = re.compile(r"\b(?:sit|sleep|guard|patrol|dance|work|sweep|pray|kneel|read|play|sing|beg|rest|talk|chat|gossip|drink|eat|feast|serve|cook|walk|mend|repair|sell|watch|stand|wait|juggle|hammer|bake|tend|cheer|laugh|sway|pace"
                   r"|wander|stroll|march|perform|worship|chant|celebrat|chop|clean|stir|argu|whisper|stagger|lean|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies|lying)\b", re.I)
@@ -29,6 +28,7 @@ FITS = {"pray": ("pray", "worship"), "worship": ("pray", "worship"), "play": ("p
 OTHERS = {"watch": "guard", "kneel": "pray", "sell": "stand", "lean": "stand", "lie": "sleep", "serv": "work", "walk": "patrol", "march": "patrol", "stroll": "patrol", "eat": "drink", "feast": "drink"}
 REACH = {"near": 9, "around": 7, "round": 7, "in": 5, "by": 6}  # meters. For all else NEAR
 NEAR = 5
+WRITE = "Write that talk yourself, with write_conversation and speaker=\"{who}\"{more}"
 CHOICE = re.compile(r"\b(?:the |a )?players? (?:may|can|could|shall|should|must|has to|have to|is able to|decides?|chooses?)\b[^.;:!?\n]*|\b(?:the )?[\w-]+ (?:lets?|frees?|spares?|pardons?|helps?|gives?)\b[^.;:!?\n]*\bor not\b", re.I)
 SMALL_TALK = re.compile(r"(?:tells?|telling|speaks?|talks?|says?|warns?|asks?|begs?|the|an?|of|about|that|who|what|for|player|players|them|him|her|his|their|its|is|are|was|were|and|to|from|in|on|at|never|came|has|have|with|happened|explains?|complains?|me|you|us|how|why|where|not|or|lets?|may|can|could|shall|should|must|gives?|if|whether|but|this|than|then|there)$", re.I)
 
@@ -61,6 +61,17 @@ def spoken_of(wish, so_far):
     return out
 
 
+def with_place(call, words):
+    """The call, and as another way what it needs: nobody can stand beside a throne that isn't there"""
+    place = PLACE.search(words)
+    what = re.sub(rf"^{demands.FIRST}\s+", "", place["what"], flags=re.I) if place else ""
+    return f"{call}\nfurnish(area=\"AREA\", what=\"{with_a(what)}\") if it isn't there yet, then {call}" if what and furniture.spans(what.lower()) else call
+
+
+def with_a(what):
+    return what if furniture.one_of(what) != what else f"{'an' if what[0].lower() in 'aeiou' else 'a'} {what}"
+
+
 def hears(wish, so_far=()):
     out, folk = [], spoken_of(wish, so_far)
     taken = [(one.start, one.end) for one in so_far if one.kind in ("looks", "mood")]
@@ -76,10 +87,10 @@ def hears(wish, so_far=()):
         who = re.sub(rf"^{demands.FIRST}\s+", "the ", one.words, flags=re.I)  # they stand there already when this is asked for
         begin = lambda at: one.start if isinstance(one, Again) and not wish[one.end:at].strip() else at  # with their name, which nobody else hears a second time
         for hit in TELLS.finditer(wish, one.end, till):
-            add(begin(hit.start()), hit.end(), "talk", one.words)
+            add(begin(hit.start()), hit.end(), "talk", one.words, 1, WRITE.format(who=who, more=""))
         for hit in SOME.finditer(wish, one.end, till):
             if place := PLACE.match(wish, hit.end(), till):
-                add(hit.start(), place.end(), "doing", one.words, demands.number(hit["many"], "x"), f'make_person(area="AREA", who="{hit["many"]} of {who} stand{place[0]}")')
+                add(hit.start(), place.end(), "doing", one.words, demands.number(hit["many"], "x"), with_place(f'make_person(area="AREA", who="{hit["many"]} of {who} stand{place[0]}")', place[0]))
         for hit in DEED.finditer(wish, one.end, till):
             if re.search(doing.A_NOUN, wish[:hit.start()], re.I) or any(other.start <= hit.start() < other.end for other in so_far if other.kind in ("person", "thing", "room")):
                 continue
@@ -94,10 +105,10 @@ def hears(wish, so_far=()):
             what = wish[hit.start():end]
             if (him := HIM.search(what)) and (other := next((other.words for other, _ in reversed(folk) if other.start < one.start and other.words != one.words and (other.many if isinstance(other, Demand) else 1) == 1), None)):
                 what = what[:him.start()] + re.sub(rf"^{demands.FIRST}\s+", "the ", other, flags=re.I)
-            add(begin(hit.start()), end, "doing", one.words, 1, f'make_person(area="AREA", who="{who} {what}")')
+            add(begin(hit.start()), end, "doing", one.words, 1, with_place(f'make_person(area="AREA", who="{who} {what}")', what))
     for hit in CHOICE.finditer(wish):
         if before := [one for one, _ in folk if one.start < hit.start()]:
-            add(*hit.span(), "talk", before[-1].words, 2)
+            add(*hit.span(), "talk", before[-1].words, 2, WRITE.format(who=re.sub(rf"^{demands.FIRST}\s+", "the ", before[-1].words, flags=re.I), more=", with one answer of the player for each choice"))
     if folk:
         for hit in ALL_TALK.finditer(wish):
             add(*hit.span(), "talk", "everybody", 1, 'make_person(area="AREA", who="everybody has something to say")')
@@ -156,7 +167,7 @@ def deed(demand, files, areas):
     many = min(demand.many, len(those)) if not verb else min(demands.number(demand.about, noun), len(those))
     good, open_, wrong = 0, 0, []
     for area, entry in those:
-        points = {str(one.get("Tag", "")) for one in load_gff(files[f"{area}.git"])[0].get("WaypointList", ())}
+        points = {str(one.get("Tag", "")) for one in demands.opened(files[f"{area}.git"]).get("WaypointList", ())}
         its, _ = does(entry, points)
         name = creatures.called(entry) or str(entry.get("Tag", ""))
         if wanted and not its & {*FITS.get(wanted, ()), wanted}:
@@ -187,8 +198,8 @@ def every_npc(lines):
 def talk(demand, files, areas):
     if demand.about == "everybody":
         there = [area for area in areas if f"{area}.git" in files]
-        mute = [creatures.called(load_gff(files[f"{area}.git"])[0]["Creature List"][n]) for area in there for n in speaking.silent(files, area)]
-        many = sum(len(load_gff(files[f"{area}.git"])[0].get("Creature List", ())) for area in there)
+        mute = [creatures.called(demands.opened(files[f"{area}.git"])["Creature List"][n]) for area in there for n in speaking.silent(files, area)]
+        many = sum(len(demands.opened(files[f"{area}.git"]).get("Creature List", ())) for area in there)
         return (MISSING, "nobody is there who could speak") if not many else (THERE, "") if not mute else (MISSING, f"silent: {', '.join(mute[:5])}")
     those = demands.meant(demand.about, files, areas)
     if not those:

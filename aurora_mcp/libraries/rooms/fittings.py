@@ -13,7 +13,6 @@ import roomsense
 import rooms
 from creatures import called
 from demands import MISSING, THERE, WRONG, Demand
-from module_check import load_gff
 from shelf import bench
 
 TILE = 10
@@ -86,7 +85,7 @@ def hears(wish, so_far=()):
         place = AT.match(wish, end)
         place = None if place and HIM.match(place[2]) else place  # who "him" is, a sentence before said
         what = words if not place else wish[begin:place.end()]
-        out.append(Demand(words, "thing", 0 if no else demands.number(words, wish[start:end].lower()), start=begin, how="" if no else f'furnish(area="AREA", what="{what}")'))
+        out.append(Demand(words, "thing", 0 if no else demands.number(words, wish[start:end].lower()), start=begin, how="" if no else f'furnish(area="AREA", what="{what}")\nmake_thing(what="{what}", area="AREA")'))
         if place and not no and (items_like(place[2]) or any(place[2].lower().startswith(noun.words.lower().split()[-1]) for noun in so_far if noun.kind == "person")):
             till = place.end() if items_like(place[2].split()[-1]) or " " not in place[2] else place.start(2) + len(place[2].split()[0])
             out.append(Demand(wish[place.start(1):till], "thing", about=words, start=place.start(1), how=f'furnish(area="AREA", what="{wish[begin:till]}")'))
@@ -125,7 +124,7 @@ def items_like(words):
 
 
 def standing(files, areas, kind="Placeable List"):
-    return [(area, Item(entry)) for area in areas if f"{area}.git" in files for entry in load_gff(files[f"{area}.git"])[0].get(kind, ())]
+    return [(area, Item(entry)) for area in areas if f"{area}.git" in files for entry in demands.opened(files[f"{area}.git"]).get(kind, ())]
 
 
 def meant_by(words, files, areas):
@@ -175,7 +174,7 @@ def room_checked(demand, plan, files, areas):
 
 def thing_checked(demand, plan, files, areas):
     if DOORS.search(demand.words) and not demand.about:
-        have = [entry for area in areas for entry in load_gff(files[f"{area}.git"])[0].get("Door List", ())]
+        have = [entry for area in areas for entry in demands.opened(files[f"{area}.git"]).get("Door List", ())]
         if "locked" in demand.words.lower():
             have = [entry for entry in have if int(entry.get("Locked", 0))]
         return (THERE, "") if len(have) >= demand.many else (MISSING, f"{len(have)} of {demand.many}")

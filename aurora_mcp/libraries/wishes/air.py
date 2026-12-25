@@ -5,7 +5,6 @@ import re
 import demands
 import moods
 from demands import MISSING, THERE, WRONG, Demand
-from module_check import load_gff
 
 SHADE = demands.SHADES
 HOW = r"(?:heavy|light|soft|gentle|strong|thick|dense|thin|faint|dim|bright|warm|cold|pale|deep|wild|raging|cool|low)"
@@ -106,7 +105,7 @@ def checks(demand, files, areas):
     kind = kind_of(demand.words) if demand.kind == "mood" else None
     if not kind:
         return None  # a sound, which others know
-    skies = [Sky(load_gff(files[f"{area}.are"])[0]) for area in areas if files.get(f"{area}.are")]
+    skies = [Sky(demands.opened(files[f"{area}.are"])) for area in areas if files.get(f"{area}.are")]
     if not skies:
         return MISSING, "there is no area yet"
     if kind in TIMES and not any(sky.outside for sky in skies):

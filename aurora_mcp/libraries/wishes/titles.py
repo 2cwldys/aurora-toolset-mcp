@@ -2,8 +2,8 @@
 import re
 
 import creatures
+import demands
 from demands import MISSING, THERE, Demand
-from module_check import load_gff
 
 NAMED = re.compile(r"\b(?i:called|named|by the name of|with the name)\s+(?:[\"“](?P<quoted>[^\"”]{2,60})[\"”]|(?P<plain>[A-Z][\w'’-]*(?:\s+(?:(?:of|the|and|in|at|on|von|de)\s+)*[A-Z][\w'’-]*)*))")
 WHERE = ("Creature List", "Placeable List", "Door List", "StoreList", "TriggerList", "WaypointList", "SoundList")
@@ -21,7 +21,7 @@ def names_in(files, areas):
     """All the names that people can see, in small letters: of what stands in these areas, of the areas themselves and of all blueprints"""
     for name, data in files.items():
         if name.endswith((".utc", ".uti", ".utp", ".utd", ".utm")) or name.endswith((".are", ".git")) and name[:-4] in areas:
-            fields = load_gff(data)[0]
+            fields = demands.opened(data)
             for one in (fields, *(entry for part in WHERE for entry in fields.get(part, ()))) if name.endswith(".git") else (fields,):
                 yield " ".join((next(iter(one["Name"].entries.values()), "") if hasattr(one.get("Name"), "entries") else "", creatures.called(one))).lower()
 

@@ -7,7 +7,6 @@ import hoard
 import snares
 import yardstick
 from demands import MISSING, THERE, WRONG, Demand
-from module_check import load_gff
 
 TRAPS = re.compile(r"\b(?:(?!and\b|with\b)[\w-]+\s+)?traps?\b(?! ?doors?)", re.I)
 LEVEL = re.compile(r"\b(?:for\s+)?(?:(?:an?|the)\s+)?(?:(?:party|group|team|heroes|players?|characters?|adventurers?)\s+(?:of|at|on)\s+)?(?:levels?|lvl)\s*(?P<low>\d+)(?:\s*(?:to|-|or|and)\s*(?P<high>\d+))?", re.I)
@@ -35,7 +34,7 @@ def hears(wish, so_far=()):
 def checks(demand, files, areas):
     if demand.kind not in ("trap", "loot"):
         return None
-    roots = [load_gff(files[f"{area}.git"])[0] for area in areas if f"{area}.git" in files]
+    roots = [demands.opened(files[f"{area}.git"]) for area in areas if f"{area}.git" in files]
     if not roots:
         return MISSING, "there is no area yet"
     of = lambda *kinds: [one for root in roots for kind in kinds for one in root.get(kind, ())]

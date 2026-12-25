@@ -87,6 +87,14 @@ class Demands(unittest.TestCase):
         with mock.patch.object(demands, "CHECKS", ()):
             self.assertEqual(demands.counted(demands.checked(some, {}, ())), (0, 5))  # without any library nothing is called right
 
+    def test_a_file_is_read_once_for_all_checks(self):
+        """Counting a hall took seven seconds after each call, for thirty checks read its file again"""
+        demands.opened.cache_clear()
+        with mock.patch.object(demands, "load_gff", side_effect=lambda data: ({"it": data}, "GIT")) as reads:
+            self.assertIs(demands.opened(b"a hall"), demands.opened(b"a hall"))
+        demands.opened.cache_clear()
+        self.assertEqual(reads.call_count, 1)
+
     def test_who_has_seen_it_is_right(self):
         """One library knows only what is inside, another only what is outside"""
         lacks, sees = lambda one, files, areas: (demands.MISSING, "none inside"), lambda one, files, areas: (demands.THERE, "")

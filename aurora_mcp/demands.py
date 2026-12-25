@@ -1,11 +1,13 @@
 """What a wish asks for, one demand after another. A wish of three sentences has thirty of them, and a small model that shall keep them in its head forgets half. So the program takes them from the
 wish before anybody begins, always in the user's own words. The engine knows nothing of kings and wells: the libraries hear what they know (HEARS). What none of them hears is no less asked for: it
 stays in the list and counts as not met, so nothing is lost in silence. Whether something is "scary" no file can tell: that is for the user's eyes, and stands outside of the count."""
+import functools
 import re
 from typing import NamedTuple
 
 import furniture
 import naming
+from module_check import load_gff
 from shelf import Hook
 
 HEARS = Hook("demands.HEARS", tools=False)  # hears(the wish, what all heard the first time) -> [Demand]: what a library knows of in it. It is asked three times, and the last answer counts
@@ -42,7 +44,7 @@ class Demand(NamedTuple):
     area: str = ""     # where it was looked for
     state: str = OPEN
     why: str = ""      # what is wrong or missing, or why nobody can say it
-    how: str = ""      # the call that brings it, written out: a small model takes it as it stands. AREA in it stands for the name of the area
+    how: str = ""      # the call that brings it, written out: a small model takes it as it stands. AREA in it stands for the name of the area. A second line is another way, for when the first didn't help
 
     @property
     def end(self):
@@ -111,6 +113,12 @@ def unheard(wish, some):
             out.append(Demand(wish[first:last], start=first, why=UNHEARD))
         start = end[1]
     return out
+
+
+@functools.lru_cache(24)
+def opened(data):
+    """The fields of a file, only to look at: thirty checks read the same area, and once takes long enough"""
+    return load_gff(data)[0]
 
 
 def checked(some, files, areas):
@@ -182,9 +190,9 @@ def short(some, most=5):
 
 def next_ones(some, tries=None, most=6, ways=3):
     """What a model shall do next: the missing and wrong ones of the kind that comes first in the order of making, at most so many, for more it forgets. What was tried `ways` times is left alone,
-    and what somebody wears who isn't there at all comes along with them. tries: {(where it begins, its words): how often}"""
-    tries, gone = tries or {}, {one.words for one in some if one.kind == "person" and one.state == MISSING}
-    left = [one for one in in_order(some) if one.state in (MISSING, WRONG) and tries.get((one.start, one.words), 0) < ways and not (one.kind == "looks" and one.about in gone)]
+    and what belongs to somebody or something that isn't there at all comes along with it. tries: {(where it begins, its words): how often}"""
+    tries, gone = tries or {}, {one.words for one in some if one.kind in ("person", "thing") and not one.about and one.state == MISSING}
+    left = [one for one in in_order(some) if one.state in (MISSING, WRONG) and tries.get((one.start, one.words), 0) < ways and one.about not in gone]
     return [one for one in left if one.kind == left[0].kind and tries.get((one.start, one.words), 0) == tries.get((left[0].start, left[0].words), 0)][:most]
 
 
