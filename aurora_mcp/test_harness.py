@@ -7,6 +7,7 @@ import math
 import os
 import re
 from struct import pack as bits, unpack_from
+import subprocess
 import sys
 import tempfile
 import threading
@@ -23,6 +24,7 @@ HOME = Path(tempfile.mkdtemp())
 for sub in ("hak", "tlk", "modules"):
     (HOME / sub).mkdir()
 os.environ["NWN_HOME"] = str(HOME)
+os.environ.pop("AURORA_TRIAL", None)  # the folders of this game are made up
 
 from mcp import Client
 from nwn import FileMagic, GenderedLanguage, erf, gff
@@ -520,6 +522,40 @@ class WithToolset(unittest.TestCase):
     def fail_with(name):
         raise ValueError(f"There is no {name}")
 
+
+
+# every way to change a file of somebody else, one after the other, in a program of its own: nobody can take the lock off again
+TRIAL_RUN = """
+import os, shutil, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import allowed, hakbox, owntext
+home = Path(sys.argv[2])
+theirs, ours, outside = home / "hak" / "my_things.hak", home / "hak" / "zz_try.hak", home.parent / f"{home.name}_outside"
+theirs.write_bytes(b"the user's")
+outside.write_bytes(b"from somewhere else")
+allowed.trial_only(os.environ[allowed.TRIAL])
+ours.write_bytes(b"a trial's")
+ways = {"write": lambda: theirs.write_bytes(b"x"), "append": lambda: theirs.open("ab"), "open": lambda: os.open(theirs, os.O_RDWR), "remove": theirs.unlink, "rename": lambda: theirs.rename(home / "hak" / "zz_b.hak"),
+        "replace": lambda: outside.replace(theirs), "copy2": lambda: shutil.copy2(outside, theirs), "copyfile": lambda: shutil.copyfile(outside, theirs), "truncate": lambda: os.truncate(theirs, 1),
+        "move": lambda: shutil.move(outside, theirs), "folder": lambda: shutil.rmtree(home / "hak"), "short name": lambda: (home / "tlk" / ".." / "hak" / "MY_THI~1.HAK").write_bytes(b"x"),
+        "new": lambda: (home / "override" / "spells.2da").write_bytes(b"x"), "hak": lambda: hakbox.write("my_things2", {"a.txt": b"x"}), "texts": lambda: owntext.Talk("", "my_things").save()}
+through = []
+for way, do in ways.items():
+    try:
+        do()
+    except allowed.OnlyATrial as err:
+        assert "zz_..." in str(err), err
+    else:
+        through.append(way)
+hakbox.write("zz_more", {"a.txt": b"x"})
+(home / "modules" / "temp0" / "area.are").write_bytes(b"x")  # what the toolset has open
+(home / "modules" / "aurora_demo.mod").write_bytes(b"x")
+shutil.copy2(theirs, home / "hak" / "zz_copy.hak")
+(home / "hak" / "zz_copy.hak").unlink()
+outside.unlink()
+print(through or "nothing went through", theirs.read_text(), ours.read_text(), sep=chr(10))
+"""
 
 
 class Tests(WithToolset):
@@ -2371,6 +2407,14 @@ class Tests(WithToolset):
         self.assertEqual(named("Black Metal Box", "a box of black metal with runes"), ("metal_box_2", "Black Metal Box 2"))  # another one beside it
         self.assertEqual(named("Black Metal Box", "a box of black metal with runes", True), ("metal_box", "Black Metal Box"))  # its name was given: it changes
         self.assertEqual(named("Crate", "a crate", names=["crate.mdl"]), ("crate2", "Crate"))  # the game has a crate
+
+    def test_a_trial_run_touches_nothing_that_is_the_users(self):
+        home = Path(tempfile.mkdtemp())
+        for name in ("hak", "modules/temp0", "tlk", "override"):
+            (home / name).mkdir(parents=True)
+        done = subprocess.run([sys.executable, "-X", "utf8", "-c", TRIAL_RUN, str(Path(__file__).resolve().parent), str(home)], env={**os.environ, "NWN_HOME": str(home), allowed.TRIAL: "zz_ aurora_demo"},
+                              capture_output=True, text=True, encoding="utf-8", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        self.assertEqual((done.stdout.split("\n")[:-1], done.returncode), (["nothing went through", "the user's", "a trial's"], 0), done.stderr)
 
     def test_it_goes_only_where_it_may(self):
         game, far = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())

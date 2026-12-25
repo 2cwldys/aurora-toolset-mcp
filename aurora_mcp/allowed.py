@@ -3,6 +3,7 @@ game's folder for reading. Any other folder, and the internet, only after the us
 the answer: git ignores that file, the user may change it, and the agent has no tool for it."""
 import os
 import re
+import sys
 from pathlib import Path
 
 import find_game  # noqa: F401  before nwn.environ
@@ -31,6 +32,10 @@ FULL = re.compile(r"\s*[\"']?(?:[A-Za-z]:[\\/]|\\\\|//[\w.$-]+/[\w.$-]+|~(?:[\\/
 
 
 class NotAllowed(PermissionError):
+    pass
+
+
+class OnlyATrial(RuntimeError):  # no PermissionError: that one tells that the game or the toolset has the file open
     pass
 
 
@@ -67,6 +72,32 @@ def always():
     if exe := os.environ.get("AURORA_TOOLSET"):
         out.append((Path(exe).parent, False))
     return [(real(folder), write) for folder, write in out if folder and len(Path(folder).parts) > 1]  # never a whole drive
+
+
+TRIAL = "AURORA_TRIAL"  # "zz_ aurora_demo": the beginnings of all names that a trial run may touch in the folders of the game
+CHANGES = {  # what Python reports before it does it -> the files that would be others afterwards
+    "open": lambda path, mode, flags: [path] if re.search(r"[wax+]", mode or "") or flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND) else [],
+    "os.rename": lambda old, new, *_: [old, new], "_winapi.CopyFile2": lambda old, new, *_: [new], "os.link": lambda old, new, *_: [new], "os.symlink": lambda old, new, *_: [new],
+    **{event: lambda path, *_: [path] for event in ("os.remove", "os.rmdir", "os.truncate", "shutil.rmtree")}}
+
+
+def trial_only(beginnings):
+    """From now on this program changes nothing in the folders of the game but what is called so, whichever tool or library wants it and in whatever way: all else there belongs to the
+    user. It can't be taken back while the program runs. The toolset's own folders for what is open, temp0, are left out"""
+    begin, homes = tuple(str(beginnings).lower().split()), [folder for folder, _ in always()[1:]]
+    if not begin:
+        return
+
+    def watch(event, given):
+        for path in CHANGES[event](*given) if event in CHANGES else ():
+            if isinstance(path, int):
+                continue  # it is open already
+            file = real(os.fsdecode(path))
+            home = next((home for home in homes if inside(file, home)), None)
+            if home and not any(part.startswith(begin) or re.fullmatch(r"temp\d+", part) for part in file.relative_to(home).parts):
+                raise OnlyATrial(f"This is a trial run ({TRIAL}={beginnings}). In the folders of the game it only touches what is called {begin[0]}..., so {file.name} stays as it is. "
+                                 "Give the module, the hak or the file such a name")
+    sys.addaudithook(watch)
 
 
 def lines_of():

@@ -34,6 +34,8 @@ import skeletons
 from nwn import environ
 
 import allowed
+if os.environ.get(allowed.TRIAL):
+    allowed.trial_only(os.environ[allowed.TRIAL])  # before anything else can write
 import brief
 import browser
 import colors

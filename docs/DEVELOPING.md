@@ -5,7 +5,8 @@ For people and agents who continue this project. Read [How it works](HOW_IT_WORK
 
 ## Rules from the owner
 - Never take over their mouse, keyboard or focus, and no flickering or stray windows.
-- Try things only on the throwaway module `aurora_demo`.
+- Try things only on the throwaway module `aurora_demo`, or on ones that begin with `zz_`. Set `AURORA_TRIAL=zz_ aurora_demo` for every trial run: the server then
+  can't change anything else in the folders of the game, whichever tool or library wants it. `local_agent/trials.py` does that by itself.
 - Ask before touching a running game, and before running `connect.cmd`.
 - Never remove existing things unless asked.
 - Don't start the toolset in a way that outlives the server. It closes with Claude on purpose.

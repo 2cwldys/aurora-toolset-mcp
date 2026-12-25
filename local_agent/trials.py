@@ -442,6 +442,7 @@ def main():
         parser.error(f"There is no {', '.join(odd)}. There are: {', '.join(TRIALS)}")
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     os.environ["AURORA_PREVIEW"] = "address"  # nobody sits there who looks at a page
+    os.environ.setdefault("AURORA_TRIAL", "zz_")  # whatever a model comes up with, nothing of the user's own files changes, see aurora_mcp/allowed.py
     try:
         with agent.ollama(None) as host:
             model = agent.Model(args.model or agent.chosen(), host)
