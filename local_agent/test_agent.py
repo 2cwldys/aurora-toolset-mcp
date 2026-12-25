@@ -991,6 +991,15 @@ class Trials(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     self.trials.of_library(name)
 
+    def test_the_checks_of_all_libraries_can_be_asked(self):
+        """In an empty module nothing is there yet: a check that is right already proves nothing, and one that fails with an error never can"""
+        import shelf
+        shelf.load()
+        nothing = self.trials.Built()
+        for library in shelf.SHELF.values():
+            for words, checks in library.tries:
+                self.assertEqual({name: bool(check(nothing, nothing)) for name, check in checks.items()}, dict.fromkeys(checks, False), f"{library.name}: {words}")
+
     def test_what_the_model_saw_is_kept_beside_the_talk(self):
         log = self.folder / "log"
         log.mkdir()

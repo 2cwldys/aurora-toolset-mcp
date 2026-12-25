@@ -8,7 +8,11 @@ import wardrobe
 from module_check import load_gff
 from shelf import GIVERS, MAKERS, Giver, Library, Maker, bench
 
-here = Library(__file__, "1.0", "armor and clothes of an own shape and whole sets, from a sentence, in every color of the toolset")
+here = Library(__file__, "1.0", "armor and clothes of an own shape and whole sets, from a sentence, in every color of the toolset",
+               tries=[("a castle room with an old knight in spiked black plate armor and a horned helmet", {
+                       "the knight": lambda old, new: bool(new.who(".*knight")),
+                       "in armor": lambda old, new: any(2 in one["worn"] for one in new.who(".*knight")),
+                       "with a helmet": lambda old, new: any(1 in one["worn"] for one in new.who(".*knight"))})])
 
 
 def opened(data):

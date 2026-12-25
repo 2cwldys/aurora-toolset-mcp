@@ -18,7 +18,10 @@ from shelf import Giver, Library, bench
 
 here = Library(
     __file__, "1.0", "spells, feats, classes and races of the user's own, from a sentence", needs=("sounds",),
-    words=r"\b(?:(?:own|new|custom|make|add|invent) (?:an? |the |my |some )?(?:\w+ )?(?:rules|spells?|feats?|class(?:es)?|races?|subraces?)|a (?:spell|feat|race|(?:prestige )?class) (?:of|that|which|like|for|called))\b")
+    words=r"\b(?:(?:own|new|custom|make|add|invent) (?:an? |the |my |some )?(?:\w+ )?(?:rules|spells?|feats?|class(?:es)?|races?|subraces?)|a (?:spell|feat|race|(?:prestige )?class) (?:of|that|which|like|for|called))\b",
+    tries=[("a tower room with a wizard, and a new spell called Frost Ring that hurts everybody around the caster with cold", {
+            "the wizard": lambda old, new: bool(new.who(".*(?:wizard|mage)")),
+            "a hak with the spell": lambda old, new: bool(new.haks)})])
 
 
 def planned(what, name, hak):

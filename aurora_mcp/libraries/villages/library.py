@@ -3,7 +3,12 @@ import hamlet
 import jobs
 from shelf import Library
 
-here = Library(__file__, "1.0", "buildings from everyday words, in new areas outside and with place", needs=("people", "rooms"))
+here = Library(__file__, "1.0", "buildings from everyday words, in new areas outside and with place", needs=("people", "rooms"),
+               tries=[("a village by a river with an inn, a smithy and a mill", {
+                       "an inn": lambda old, new: bool(new.what(".*(?:inn|tavern)\\b")),
+                       "a smithy": lambda old, new: bool(new.what(".*(?:smith|forge)")),
+                       "a mill": lambda old, new: bool(new.what(".*mill")),
+                       "water": lambda old, new: any("water" in ground.lower() or "river" in ground.lower() for area in new.areas for ground in new.ground(area))})])
 jobs.ALIKE.append(hamlet.alike)
 jobs.LACKS.append(hamlet.lacking)
 jobs.MORE.append(hamlet.built)
