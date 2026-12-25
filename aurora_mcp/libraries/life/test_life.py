@@ -452,7 +452,7 @@ class Calls(World):
             patch = mock.patch.object(aurora_mcp, name, does)
             patch.start()
             self.addCleanup(patch.stop)
-        patch = mock.patch.object(shelf, "LIVES", [shelf.life()._replace(lived=lived)])
+        patch = mock.patch.object(shelf, "LIVES", [shelf.life()._replace(lived=shelf.signed(lived))])
         patch.start()
         self.addCleanup(patch.stop)
         patch = mock.patch.object(shelf, "FOLK", [shelf.folk()._replace(told_of=lambda one, *_: f"Made {one.title!r}")])
@@ -477,6 +477,14 @@ class Calls(World):
         self.assertEqual((self.lines, self.lived, self.placed), (["a king with a crown", "two guards", "a jester"], [(self.area, 3)], []))
         self.assertEqual((str(there["king"]["AU_DO"]), str(there["jester"]["AU_DO"]), len(self.root["Creature List"])), ("sit", "dance", 4))
         self.assertIn("King: sit on the throne", self.text)
+
+    def test_people_and_life_are_named_for_what_they_did(self):
+        with footprint.by(None):
+            self.call("a king with a crown who sits on the throne")
+            self.assertEqual([one.split()[0] for one in footprint.worked], ["people", "life"])
+        with footprint.by(None):
+            self.call("a maid", x=15, y=15)  # she does nothing
+            self.assertEqual([one.split()[0] for one in footprint.worked], ["people"])
 
     def test_who_is_there_already_does_something_else(self):
         self.call("a king who dances")

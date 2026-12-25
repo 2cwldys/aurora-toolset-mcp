@@ -1988,6 +1988,30 @@ class Tests(WithToolset):
         self.assertIsNone(aurora_mcp.over_middle(desk, mock.Mock(act=act), [8, 6]))
         self.assertEqual(did, [])
 
+    def test_camera_right_on_the_corner_is_walked_to_the_middle_though_no_ground_is_named_there(self):
+        """Measured in a castle of 8 x 8 tiles: after a reset the middle of the view is the corner of the area, and the toolset says nothing about it, as if it were still loading"""
+        at, tiles = [0, 0], 8
+        def act(name, data):
+            if data["move"] == "reset":
+                at[:] = 0, 0
+            elif step := {"right": (0, 1), "left": (0, -1), "up": (1, 1), "down": (1, -1)}.get(data["move"]):
+                at[step[0]] += step[1] * data["amount"] * 1.25
+        import background
+        desk = background.BackgroundWindow.__new__(background.BackgroundWindow)
+        desk._view, desk.panic = lambda: 1, mock.Mock()
+        def ground(spot):  # 100 pixels from the edge of the view to its middle are 40 meters
+            x, y = at[0] + (spot[0] - 100) * 0.4, at[1] - (spot[1] - 100) * 0.4
+            return (int(x), int(y)) if 0 < x < tiles * 10 and 0 < y < tiles * 10 else None
+        desk.ground_at = ground
+        with mock.patch.object(background.win32gui, "ClientToScreen", return_value=(0, 0)), mock.patch.object(background.win32gui, "GetClientRect", return_value=(0, 0, 200, 200)):
+            self.assertIsNone(desk.camera_above())
+            self.assertEqual(aurora_mcp.over_middle(desk, mock.Mock(act=act), [8, 8]), (40, 40))
+            self.assertEqual(at, [40, 40])
+            tiles = 0  # really still loading: nothing is touched but the reset
+            at[:] = 0, 0
+            self.assertIsNone(aurora_mcp.over_middle(desk, mock.Mock(act=act), [8, 8]))
+            self.assertEqual(at, [0, 0])
+
     def test_camera_goes_as_far_away_as_the_area_needs(self):
         did, flat = [], mock.Mock(corner={(0, 0): ("Grass", 0)}, set=mock.Mock(step=5))
         desk, drv = mock.Mock(view_box=lambda: (0, 0, 1000, 800)), mock.Mock(act=lambda name, data: did.append((data["move"], data["amount"])))

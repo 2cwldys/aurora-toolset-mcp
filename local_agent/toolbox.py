@@ -59,10 +59,10 @@ GROUPS = {
                   r"\b(?:haks?|2das?|cep|tlk|erf|custom content|tables?\.2da)\b", ("haks", "custom_content")),
     "players": Group("pack a release for players, show haks in the running game, close the toolset", ("make_release", "show_in_game", "close_toolset"),
                      r"\b(?:releases?|publish\w*|pack (?:it|up|my|everything|the module|the haks?)|packaged?|zip|share (?:it|my|the module)|for (?:my|the|other) players|(?:in|to) (?:my|the) (?:running )?game|(?:close|shut|quit) (?:down )?(?:the toolset|aurora|the program))\b", ("module",)),
-    "keep": Group("what the user likes, notes, steps to replay, pictures and videos for the user",
+    "keep": Group("what the user likes, notes, recipes: keep what was made and repeat it with other words, pictures and videos for the user",
                   ("prefer", "save_note", "save_skill", "run_skill", "save_preview", "clear_previews", "start_recording", "stop_recording"),
                   r"\b(?:screenshots?|gifs?|(?:take|make|save|send me|give me) (?:a |an |some |the |me a )?(?:\w+ )?(?:pictures?|videos?)|film (?:it|this|the|me)|record (?:it|this|a|the|what|me)|recording|remember (?:that|this|my|it)|"
-                  r"from now on|(?:always|never|don'?t) (?:open|show|ask|use|make|do|play)|any ?more|prefer\w*|my settings|replay|the same steps)\b"),
+                  r"from now on|(?:always|never|don'?t) (?:open|show|ask|use|make|do|play)|any ?more|prefer\w*|my settings|replay|the same steps|recipes?|(?:save|keep) (?:this|that|it|these|those) (?:as|for)|(?:this|that|it|the same) (?:once )?again|(?:an?|another|the script) \w+_\w+)\b"),
 }
 # These the program does itself, so no model has to decide them
 PROGRAM = {"resume": "the user's next words go on after a stop", "fast_mode": "it is heard in the user's words, and ends with their request",

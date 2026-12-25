@@ -89,8 +89,8 @@ NOT_COPIED = {"ItemList", "StoreList", "Comment", "PaletteID", "Priority", "Temp
 SAID = {"Equip_ItemList": "what it wears", "Conversation": "its conversation", "FirstName": "its name", "Appearance_Type": "its look", "FactionID": "its faction"}
 FINISHES = Hook("jobs.FINISHES")  # what libraries still do to each area that was made or changed, before it comes into the module: finish(plan, area, {name: bytes} of the module before) -> [what is told]
 ALIKE = Hook("jobs.ALIKE")  # libraries that know another building for a name that a tileset doesn't have: alike(land, name, the buildings that stand there) -> an entry of its palette or None
-MORE = Hook("jobs.MORE")  # libraries that find more in the words for a new area than rooms and mood: more(plan, area, words) -> [what is told]
-LACKS = Hook("jobs.LACKS")  # libraries that know what a wish names and an area doesn't have: lacks(the user's words, area, the Jobs) -> [a line for each, with the call that brings it]
+MORE = Hook("jobs.MORE", True)  # libraries that find more in the words for a new area than rooms and mood: more(plan, area, words) -> [what is told]
+LACKS = Hook("jobs.LACKS", True)  # libraries that know what a wish names and an area doesn't have: lacks(the user's words, area, the Jobs) -> [a line for each, with the call that brings it]
 
 
 def lacking(wish, area, work):
@@ -2351,11 +2351,13 @@ class Jobs:
             locked += [line for finish in FINISHES for line in finish(plan, area, before)]
         after = plan.drv.check.files()
         changed = {name: data for name, data in after.items() if not footprint.same(before.get(name), data)}
-        changed = footprint.marked(changed, again=True)
+        with footprint.by_the_last():
+            changed = footprint.marked(changed, again=True)
         scripts = {name: changed.pop(name) for name in [*changed] if name[-4:] in (".nss", ".ncs")}  # the import knows only blueprints and areas
         areas = list(dict.fromkeys(name[:-4] for name in changed if name[-4:] in (".are", ".git")))
         files = {name: data for name, data in changed.items() if name[-4:] not in (".are", ".git", ".gic")}
-        those = {area: footprint.marked(whole.area_files(after, area), again=True) for area in areas}  # last: what reads a file takes its line out
+        with footprint.by_the_last():
+            those = {area: footprint.marked(whole.area_files(after, area), again=True) for area in areas}  # last: what reads a file takes its line out
         new, old = ({area: made for area, made in those.items() if (f"{area}.are" in before) == known} for known in (False, True))
         if not self.drv.areas():
             start = plan.entry(areas[0])

@@ -16,6 +16,7 @@ from nwn import erf, gff
 from nwn.types import FileMagic
 
 import arrange
+import footprint  # noqa: E402
 import aurora_mcp
 import furniture
 import handover
@@ -589,6 +590,14 @@ class Tools(unittest.TestCase):
             self.assertRegex(said, room)
         stands = load_gff(self.there["thekingshall.git"])[0]["Placeable List"]
         self.assertGreater(len(stands), 20)
+
+    def test_the_area_says_that_rooms_made_it(self):
+        with footprint.by(None):  # as each call of a tool begins
+            aurora_mcp.new_area("The King's Hall", "tcave", 10, 10, rooms="a royal dining hall, a kitchen")
+            self.assertEqual([one.split()[0] for one in footprint.worked], ["rooms"])
+        self.assertRegex(footprint.found(self.there["thekingshall.are"]), r"\| rooms [\d.]+ \|")
+        with footprint.by(None):
+            self.assertEqual(footprint.worked, {})
 
     def test_furnish_changes_a_room_that_is_there(self):
         aurora_mcp.new_area("The Mine", "tcave", 10, 10, rooms="an empty cave with two chambers")
