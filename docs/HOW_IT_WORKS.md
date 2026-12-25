@@ -71,9 +71,6 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `modelbox.py` | New models: placeables, items and armor with their pictures, walk maps, table rows and blueprints |
 | `dyelayers.py` | Which of the toolset's color fields (metal, cloth and leather 1 and 2, skin, hair) each part of an own item takes: by the name of its material, else by its look |
 | `mender.py` | Repairs a model and its textures: holes, wrong or missing sides, flicker, missing and smeared layouts, seams |
-| `workshop.py` | Things from a sentence: names, light, the files for the hak, and the picture beside a person |
-| `maker.py` | Understands the sentence: shape, materials, patterns, sizes, writing, and parts put together |
-| `recipes.py`, `shapebox.py` | The 88 shapes, and how a shape is built |
 | `paintbox.py` | Materials and patterns from words, painted with light, shadow and wear |
 | `gear.py` | How the game's weapons and shields are painted, and what color one sees on a part |
 | `gamepictures.py`, `textures.txt` | The game's pictures: its .dds, and all of them by what they show, with the size each is made for |
@@ -88,6 +85,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `libraries/sounds` | Sounds by words: the game's, those made here, free ones from the internet with author and license, and one placed in an area from a sentence |
 | `libraries/tilesets` | Tilesets of one's own. `tilemix.py` changes one or bases a new one on it, `hardplaces.py` sets buildings into cliffs, castles, walls and water, with walk maps and doors, and `tilesets.py` runs the tile maker in `nwntilemaker` |
 | `libraries/textures` | Pictures of the game on a numbered sheet, by words or for a tileset, and larger, sharper ones made with the upscaler |
+| `libraries/things` | Things from a sentence. `recipes.py` holds the 88 shapes, one more is one more entry; `shapebox.py` builds them, `maker.py` understands the sentence, `workshop.py` makes names, light and files |
 | `libraries/scripts` | NWScript help: every function from the user's `nwscript.nss`, our own notes in `scriptbook/` (their form: the README there), hints after compiling, pages to read |
 | `libraries/wishes` | What the words of a wish name and the saved area doesn't have, with the call that brings it |
 | `libraries/villages` | Buildings from everyday words, "three cottages around a well", in new areas outside, and a house for a name that the tileset doesn't have |

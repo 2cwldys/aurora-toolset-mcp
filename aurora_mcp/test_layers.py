@@ -14,7 +14,6 @@ LIBRARIES = {
     "people": "faces people",
     "clothes": "cloaks tailor",
     "weapons": "smithy",
-    "things": "maker recipes shapebox workshop",
     "monsters": "monsters",
 }
 # Where the engine still imports from a library. This list only gets shorter: nothing new goes in, and what is mended goes out.

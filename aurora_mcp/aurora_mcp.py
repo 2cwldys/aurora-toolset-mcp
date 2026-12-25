@@ -86,7 +86,6 @@ import walk
 import wardrobe
 import whereto
 from leftovers import Leftovers
-import workshop
 from original import Original, stamp
 from copies import back_up, working_copy
 from driver import Driver
@@ -98,9 +97,9 @@ tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 shelf.load()  # the libraries, before anything that lists what there is
-shelf.MAKERS += [smithy.MAKER, tailor.MAKER, workshop.MAKER]  # until they bring themselves
+shelf.MAKERS += [smithy.MAKER, tailor.MAKER]  # until they bring themselves
 Topic = Literal[("start", "windows", "terrain", "areas", "caves", "rooms", "transitions", "objects", "monsters", "creatures", "life", "encounters", "loot", "items", "module",
-                 "conversations", "custom_content", "haks", "things", "models", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
+                 "conversations", "custom_content", "haks", "models", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
 GUIDES = get_args(Topic)
 for library in shelf.SHELF.values():
     allowed.ONLINE.update(library.online)
