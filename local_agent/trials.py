@@ -155,15 +155,15 @@ TRIALS = {
     # Wishes that no tool has a word for: they need several parts, chosen by whoever builds
     "lighthouse": [("a haunted lighthouse keeper's cottage", [
         ("a room inside", lambda old, new: any(map(new.inside, new.areas))),
-        ("somebody lived here: a bed, a table, a seat", lambda old, new: all(new.what(words) for words in (".*bed|.*cot", ".*table|.*desk", ".*chair|.*stool|.*bench"))),
+        ("somebody lived here: a bed, a table, a seat", lambda old, new: all(new.what(words) for words in (".*bed|.*cot", ".*table|.*desk", ".*chair|.*stool|.*bench|.*couch"))),
         ("eight different things or more", lambda old, new: kinds_of_things(new) >= 8),
-        ("something of the sea or of the light", lambda old, new: bool(new.what(".*lantern|.*lamp|.*light|.*net\\b|.*rope|.*boat|.*anchor|.*map|.*chart|.*telescope|.*fish|.*oar|.*candle"))),
+        ("something of the sea or of the light", lambda old, new: bool(new.what(".*lantern|.*lamp|.*lighthouse|.*net\\b|.*rope|.*boat|.*anchor|.*\\bmap|.*\\bchart|.*telescope|.*fish|.*\\boars?\\b|.*shell"))),
         ("a ghost or the keeper", lambda old, new: bool(new.who(f"{GHOSTS}|.*keeper"))),
         ("who has something to say", lambda old, new: any(one["says"] for one in new.who(f"{GHOSTS}|.*keeper"))),
         ("it feels haunted", lambda old, new: gloomy(new)),
         ("nobody stands in somebody else", lambda old, new: bool(new.people) and not new.heaped())])],
     "smugglers": [("a smugglers' cave with a hidden store", [
-        ("a cave", lambda old, new: any(new.inside(area) for area in new.areas)),
+        ("a cave", lambda old, new: any(re.search("cave|mine|underdark|cavern", new.plan.tileset(area).title.lower()) for area in new.areas)),
         ("two smugglers or more", lambda old, new: len(new.who(f"smuggl|{ROGUES}")) >= 2),
         ("who are armed", lambda old, new: any({RIGHT, 32} & {*one["worn"]} for one in new.who(f"smuggl|{ROGUES}"))),
         ("their goods: four crates, barrels or chests", lambda old, new: len(new.what(GOODS)) >= 4),
