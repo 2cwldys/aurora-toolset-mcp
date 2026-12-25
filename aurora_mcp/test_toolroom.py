@@ -34,11 +34,13 @@ class Room(unittest.TestCase):
         """If this fails for the engine: details belong behind an empty line in the description, where guide(tool) finds them. If it fails for the libraries, even their shortest texts and
         their arguments are too much together: the message names who takes how much. One tool that takes a sentence needs less than one with ten arguments"""
         spent = {name: len(one.description) + len(json.dumps(one.input_schema, separators=(",", ":"))) for name, one in sent().items()}
+        topics = {name: toolroom.named(library.guides) for name, library in shelf.SHELF.items()}
+        spent["guide"] -= sum(topics.values())  # a new library with a guide shall not fill the engine's room
         ours = {name: many for name, many in spent.items() if name not in THEIRS}
         self.assertLessEqual(sum(ours.values()), toolroom.ENGINE, sorted(ours.items(), key=lambda one: -one[1])[:8])
-        each = {}
+        each = {**topics}
         for name, library in THEIRS.items():
-            each[library] = each.get(library, 0) + spent[name]
+            each[library] += spent[name]
         self.assertLessEqual(sum(each.values()), toolroom.LIBRARIES, f"Too long: {sorted(each.items(), key=lambda one: -one[1])}")
         self.assertLessEqual(toolroom.ENGINE + toolroom.LIBRARIES, 56_000)
 
@@ -71,7 +73,7 @@ class Server(unittest.TestCase):
             for patch in (mock.patch.object(one, "description", one.description), mock.patch.dict(one.meta["aurora"])):
                 patch.start()
                 self.addCleanup(patch.stop)
-        for patch in (mock.patch.dict(aurora_mcp.MORE), mock.patch.dict(aurora_mcp.untold), mock.patch.object(aurora_mcp.toolroom.fitted, "__defaults__", ((), 0))):
+        for patch in (mock.patch.dict(aurora_mcp.MORE), mock.patch.dict(aurora_mcp.untold), mock.patch.object(aurora_mcp.toolroom.fitted, "__defaults__", ((), 0, 0))):
             patch.start()
             self.addCleanup(patch.stop)
         self.whole = {name: one.meta["aurora"].get("text", one.description) for name, one in self.known.items()}

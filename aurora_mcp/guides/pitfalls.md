@@ -59,6 +59,13 @@ there, any other one a thing that was there once. At an address below 00010000 t
 - Names of files have at most 16 characters, also the textures that an .mtr file names. One more, and the toolset breaks.
 - **A part of a body is silver like chrome in the toolset** (head, chest, arm, robe, own armor): its picture has another name than its model. A part may only use a picture with the
   name of its own model, `pmh0_head200.mdl` with `pmh0_head200.plt` or `.dds`, one for each part. Tails, wings, items and things may share pictures.
+  The other reason: a part of another body (a number of its own in phenotype.2da) with a `.dds`. The toolset takes that from the usual body, `pmh0_head200.dds` for `pmh9_head200.mdl`: silver if
+  it isn't there, and the face of somebody else if it is another one. Put a copy in under that name, or use a `.plt`, which it takes from the part itself. `check_haks` finds both.
+- **A tail or anything else built into the skeleton of a body** (pmh0.mdl) shows, but always like chrome: the toolset gives no colors to it. Hang it on as a tail, or make it a part of the body.
+- **"ModelType for appearance not found in 2DA. This should not happen!"** (Invalid Appearance): somebody has a number for its look that appearance.2da of the module's haks doesn't have. It stands in the way of everything until `press_button("OK")`. Give that creature a look that is there. A new row lies in a gap of the table, not always at its end: take the number that change_2da told.
+- **Everybody loses their own body** and is a human again as soon as the toolset saves them: the row of phenotype.2da has no Name. Any number of a text will do, such as 2223 ("Normal").
+  `check_haks` finds it, and a hak of your own gets the name by itself.
+- **A body of its own with longer or shorter limbs** (a number of its own in phenotype.2da): the armor of the game gapes at knees and elbows, for each part has the length of a human's. With the joints of a human all of it fits, and what the body lacks is taken from the human by itself, but no robes and cloaks: those need a copy under its own name.
 - A tileset's .set file: [TILES] and [GROUPS] must say exactly how many there are, each number once, each Model must exist. A walk mesh stays within its 10 x 10 m.
 - A model with more than 10,000 faces may break it, a missing one makes everything invisible that comes after it in that area.
 - A row of a table that somebody uses must never move to another number: creatures, items and doors remember the number. Each row has as many cells as there are columns.

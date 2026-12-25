@@ -172,7 +172,7 @@ class Wishes(Stage):
 
     def test_tools_that_look_see_it_as_if_it_was_there(self):
         self.camp()
-        for name, given, words in (("inspect_module", {}, "goblincamp"), ("inspect_module", {"name": "goblincamp.git"}, "BARREL"), ("verify_object", {"area": "Goblin Camp", "match": "chair"}, "PASSED"),
+        for name, given, words in (("inspect_module", {}, "goblincamp"), ("inspect_module", {"name": "goblincamp.git"}, "BARREL"), ("inspect_module", {"name": "Goblin Camp"}, "Things: 5 Barrel, 2 Chair"), ("verify_object", {"area": "Goblin Camp", "match": "chair"}, "PASSED"),
                                    ("find_blueprints", {"kind": "placeable", "contains": "barrel"}, "Barrel"), ("read_fields", {"resource": "goblincamp.are", "path": "Tileset"}, "thill")):
             text = self.fine(name, **given)
             self.assertTrue(text.startswith("(As preview 1 shows it. Nothing of that is made yet.)\n"), text)
@@ -285,9 +285,18 @@ class Wishes(Stage):
         with mock.patch.object(aurora_mcp.Jobs, "place", lambda *_, **__: undefined):  # noqa: F821
             text = self.fine("place", **five)
             with mock.patch.object(rehearsal, "strict", True):
-                self.assertIn("name 'undefined' is not defined", self.call("place", **five)[1])
+                self.assertIn("name 'undefined' is not defined", self.call("place", area="Goblin Camp", things=[{"what": "Barrel", "x": 6, "y": 6}])[1])
         self.assertIn("It can't be shown because of a fault in this tool itself, NameError: name 'undefined' is not defined", text)
         self.assertEqual((aurora_mcp.wish.unseen, len(aurora_mcp.wish.steps)), ({4}, 4))
+        self.untouched()
+
+    def test_the_very_same_step_counts_once(self):
+        """A small model made its four sailors once more to be sure, and eight of them sat there"""
+        self.camp()
+        five = {"area": "Goblin Camp", "things": [{"what": "Barrel", "x": 5, "y": 5}]}
+        self.fine("place", **five)
+        self.assertIn("That is step 4 of preview 1 already, so nothing was added", self.call("place", **five)[1])
+        self.assertIn("step 5: place Barrel", self.fine("place", area="Goblin Camp", things=[{"what": "Barrel", "x": 6, "y": 5}]))
         self.untouched()
 
     def test_later_steps_know_where_players_begin(self):

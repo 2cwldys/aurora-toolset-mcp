@@ -4,14 +4,19 @@ import re
 
 import growths
 import heads
+import races
 import shelf
-from shelf import Giver, Library
+from shelf import Giver, Library, Shape
 
 here = Library(__file__, "1.0", "tails, wings, horns and crowns for people, in the colors of their skin and hair, with movements of their own",
                tries=[("a small cave with a red skinned sorceress who has a dragon's tail and wings", {
                        "the sorceress": lambda old, new: bool(new.who(".*sorceress")),
                        "a tail": lambda old, new: any(int(one["fields"].get("Tail_New", 0)) for one in new.who(".*sorceress")),
-                       "wings": lambda old, new: any(int(one["fields"].get("Wings_New", 0)) for one in new.who(".*sorceress"))})])
+                       "wings": lambda old, new: any(int(one["fields"].get("Wings_New", 0)) for one in new.who(".*sorceress"))}),
+                      ("a swamp with a camp, a new race of lizardfolk with green scales, a long tail, a snout and clawed feet, and a lizardfolk guard in chainmail with a sword and a shield", {
+                       "the guard": lambda old, new: bool(new.who(".*(?:guard|lizard)")),
+                       "the body of a lizard": lambda old, new: any(int(one["fields"].get("Phenotype", 0)) >= races.FIRST for one in new.who(".*(?:guard|lizard)")),
+                       "chainmail": lambda old, new: any("chain" in worn for one in new.who(".*(?:guard|lizard)") for worn in one["worn"].values())})])
 NO = r"\b(?:no|not|without(?: an?| any| the)?|remove (?:the|his|her|its)|the game'?s|original|standard)\s+(?:[\w-]+\s+){0,2}?(?:tails?|wings?|horns?)\b"
 BARE = r"\b(?:no|not|without(?: an?| any| the| his| her)?|remove (?:the|his|her|its)|takes? off (?:the|his|her|its))\s+(?:[\w-]+\s+){0,2}?(?:crown|circlet|tiara|diadem|coronet)s?\b"
 
@@ -31,7 +36,13 @@ def only_ours(text):
 
 
 def heard(line, haks=()):
-    """What the sentence says about tails, wings and horns -> (the line without it, {"tail": growths.Wish} or None)"""
+    """What the sentence says about tails, wings and horns, and who has a body of another kind -> (the line without it, {"tail": growths.Wish} or None)"""
+    line, body = races.somebody(line, haks)
+    line, found = grown(line)
+    return line, (found or {}) | {"body": body} if body else found
+
+
+def grown(line):
     start = len(named[0]) if (named := re.match(r"[^:\"“]{1,60}:\s", line)) else 0  # "Old Horn: a smith"
     text = line[start:].lower()
     if len(text) != len(line) - start:  # a letter that is two when it is small
@@ -62,22 +73,46 @@ def heard(line, haks=()):
 
 def before(person, wishes, old, tools):
     """Makes what somebody shall have and isn't in the hak yet, also in other colors when their skin or hair changes"""
-    wishes, values = dict(wishes or {}), person.values
+    wishes, values, files, body = dict(wishes or {}), person.values, {}, {}
+    if kind := wishes.pop("body", None):
+        body, files = races.given(kind, person, wishes, old, tools)
+        person = person._replace(unused=[word for word in person.unused if not re.fullmatch(races.KINDS[kind.form].signs, word)])
+        values = values | body
     if "horns" in person.unused:  # the game has no such head
         wishes.setdefault("horns", growths.Wish())
         person = person._replace(unused=[word for word in person.unused if word != "horns"])
     if not growths.concerns(wishes, values, old, person.wears):
-        return person, {}, {}, []
+        return person._replace(values=values), files, {}, []
+    tools.also.update(files)
     one = growths.Shelf(tools.hak, tools.table, tools.find, tools.folder / "sway", tools.also)
     more, told = growths.dressed(wishes, values, old, person.wears, one, person.unused)
     values = values | more
+    if kind:
+        person, told = person._replace(ready=False), [f"it has {races.KINDS[kind.form].title}", *told]
     if "said" in wishes:
         person = person._replace(unused=heads.left_of(person.unused, wishes, "Head" in more))
-    return person._replace(values=one.numbered(values) if tools.trying else values, ready=False, named=False), one.files, {}, told
+    return person._replace(values=one.numbered(values) if tools.trying else values, ready=False, named=False), files | one.files, {}, told
+
+
+def shaped(meant, name, row, bench):
+    """shelf.Shape.made: the body of a race, and tails for the colors that its players can choose"""
+    before, own = {*bench.files}, re.compile(r"p[mf]h\d+|tl_|tw_")
+    said = races.made(meant, name, row, bench)
+    kind = races.KINDS[meant.kind] if meant else None
+    if kind and kind.tail and not bench.find(f"{races.TAILS}.2da"):
+        one = growths.Shelf("", bench.tables, bench.find, shelf.bench.data / "stage" / "sway", bench.files)
+        usual = growths.dyes_of({"Skin": kind.colors["skin"]}, {})["skin"]
+        rows = growths.tails_for_all(one, growths.Wish(kind.tail, much=kind.long), usual)
+        bench.files.update(one.files | races.tails_kept(meant.kind, rows, bench.find))
+        said.append(f"Its tail has one of {len(set(rows))} colors, the one that is nearest to the skin somebody chooses, for the game can't dye tails. Who is made with make_person gets the exact one")
+    if new := [data for file, data in bench.files.items() if file not in before and own.match(file)]:
+        said.append(races.size_of(new))
+    return said
 
 
 def told(wishes):
     return ""
 
 
+shelf.SHAPES.append(Shape(races.heard, shaped))
 shelf.GIVERS.append(Giver(heard, lambda fields, gift, files, haks, title: [], told, growths.given_to, before))

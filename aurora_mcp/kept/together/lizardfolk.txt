@@ -1,0 +1,579 @@
+# A race with a body of its own, from one sentence, and a king of it in armor with a crown: rules, bodies, armor and people
+world: installed
+call: make_rule(what="a race of lizardfolk: green scales, a long tail, a snout, clawed feet, +2 strength")
+call: make_person(who="Skarr: a lizardfolk king in chainmail with a greataxe, a gold crown and brown scales")
+shows: bodies shelf.GIVERS, bodies shelf.SHAPES, people shelf.FOLK, rules make_rule, rules shelf.GIVERS
+accepted: after update 160, 2026-12-25, a0a9c6a6: the first one
+accepted: after update 168, 2026-12-25, e68a699e: the pictures of their heads have sides that the toolset takes, or a crown makes them silver
+accepted: after update 168, 2026-12-25, 4cc1a00f: their heads have a longer snout, brows and a higher crest
+accepted: after update 169, 2026-12-25, 6f26606d: their skulls are rounder, and the toolset takes the picture of a crowned head from the file of the usual body
+accepted: after update 176, 2026-12-25, e0bc5f24: since update 176 people get their own place in the palette, and the answer says which hak was written
+---
+said 1
+  - Written into my_things.hak.
+  - Made the race Lizardfolk: row 30 of racialtypes.2da, with the body of a lizard. Players find it when they make a character.
+  - Lizardfolk are a people of their own, with the body of a lizard. They have green skin.
+  - Racial Traits:
+  - - Ability Adjustments: +2 Strength
+  - - Favored Class: Any
+  - - Quick To Master
+  - - It has the body of a lizard: 4 heads, hands and feet with claws, scales in the color of the skin, claws and spikes in that of the hair, eyes in the first color of the tattoos. Men and women, one height
+  - - It wears all armor and holds all weapons as a human does, and it has all movements of the game. What it can't show: boots cover its claws, gloves its hands, and a helmet the whole head, also the snout
+  - - Its tail has one of 8 colors, the one that is nearest to the skin somebody chooses, for the game can't dye tails. Who is made with make_person gets the exact one
+  - - The body makes the hak 10 MB larger, of which players download about 3 MB, for NWSync and an archive pack it. A third are copies of the game's robes and cloaks, which it finds only under the name of each body
+  - - Compared with the game's humans: abilities +2 in sum (theirs +0), 0 gifts more. a little stronger
+  - - Players choose the color of their skin themselves; "a lizardfolk smith" of make_person gets green skin
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - The texts are in my_things.tlk, which the module uses now. Players need it besides the hak: make_release packs both.
+  - All 6 scripts are compiled and saved.
+said 2
+  - Made 'Skarr', blueprint skarr: Lizardfolk man, Commoner 1, True Neutral. Chosen or said: head 200; skin brown; hair dark brown; tail Tail, scaled long skin 4 hair 15; faction Commoner; portrait lizfolk_; sound set Human, Male, Noble, Snobbish. Wears: Chainmail, Greataxe. It has the body of a lizard. Its tail is thick and scaled, in the color of its skin. It has a crown of gold, which made the new head 200.
+  - To place: make_person('Skarr', area=..., next_to=...).
+  - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+module
+  module.ifo: Mod_CustomTlk my_things, Mod_OnClientEntr rule_on_enter, Mod_OnPlrLvlUp rule_on_level, Mod_OnPlrRest rule_on_rest, Mod_OnSpawnBtnDn rule_on_respawn
+    Mod_HakList: my_things
+  rule_on_enter.nss: 5 lines
+    | void main()
+    | {
+    |     ExecuteScript("x3_mod_def_enter", OBJECT_SELF);
+    |     DelayCommand(1.0, ExecuteScript("rule_passive", GetEnteringObject()));
+    | }
+  rule_on_level.nss: 4 lines
+    | void main()
+    | {
+    |     DelayCommand(1.0, ExecuteScript("rule_passive", GetPCLevellingUp()));
+    | }
+  rule_on_respawn.nss: 5 lines
+    | void main()
+    | {
+    |     ExecuteScript("nw_o0_respawn", OBJECT_SELF);
+    |     DelayCommand(1.0, ExecuteScript("rule_passive", GetLastRespawnButtonPresser()));
+    | }
+  rule_on_rest.nss: 6 lines
+    | void main()
+    | {
+    |     ExecuteScript("x2_mod_def_rest", OBJECT_SELF);
+    |     if (GetLastRestEventType() == REST_EVENTTYPE_REST_FINISHED)
+    |         DelayCommand(1.0, ExecuteScript("rule_passive", GetLastPCRested()));
+    | }
+  rule_on_spawn.nss: 5 lines
+    | void main()
+    | {
+    |     ExecuteScript("nw_c2_default9", OBJECT_SELF);
+    |     DelayCommand(1.0, ExecuteScript("rule_passive", OBJECT_SELF));
+    | }
+  rule_passive.nss: 39 lines
+    | void Give(int nFeat, effect eWhat, int nBetter = -1)
+    | {
+    |     string sTag = "RULE_" + IntToString(nFeat);
+    |     effect eOld = GetFirstEffect(OBJECT_SELF);
+    |     while (GetIsEffectValid(eOld))
+    |     {
+    |         if (GetEffectTag(eOld) == sTag)
+    |             RemoveEffect(OBJECT_SELF, eOld);
+    |         eOld = GetNextEffect(OBJECT_SELF);
+    |     }
+    |     if (GetHasFeat(nFeat) && (nBetter < 0 || !GetHasFeat(nBetter)))
+    |         ApplyEffectToObject(DURATION_TYPE_PERMANENT, TagEffect(SupernaturalEffect(eWhat), sTag), OBJECT_SELF);
+    | }
+    | void Scale(int nFeat, float fSize)
+    | {
+    |     if (GetHasFeat(nFeat))
+    |         SetObjectVisualTransform(OBJECT_SELF, OBJECT_VISUAL_TRANSFORM_SCALE, fSize);
+    | }
+    | void Shape()
+    | {
+    |     int nRace = GetRacialType(OBJECT_SELF);
+    |     string sBody = Get2DAString("race_bodies", "Phenotype", nRace);
+    |     int nNow = GetPhenoType(OBJECT_SELF);
+    |     if (sBody == "" || nNow == 3 || nNow == 5 || nNow == 6 || nNow == 8)
+    |         return;
+    |     if (nNow != StringToInt(sBody))
+    |         SetPhenoType(StringToInt(sBody), OBJECT_SELF);
+    |     int nHeads = StringToInt(Get2DAString("race_bodies", "Heads", nRace));
+    |     int nHead = GetCreatureBodyPart(CREATURE_PART_HEAD, OBJECT_SELF);
+    |     if (nHeads > 0 && nHead < 200 && (nHead < 1 || nHead > nHeads))
+    |         SetCreatureBodyPart(CREATURE_PART_HEAD, (nHead + nHeads - 1) % nHeads + 1, OBJECT_SELF);
+    |     string sTail = Get2DAString("body_tails", Get2DAString("race_bodies", "Body", nRace), GetColor(OBJECT_SELF, COLOR_CHANNEL_SKIN));
+    |     if (sTail != "" && GetCreatureTailType(OBJECT_SELF) == CREATURE_TAIL_TYPE_NONE)
+    |         SetCreatureTailType(StringToInt(sTail), OBJECT_SELF);
+    | }
+    | void main()
+    | {
+    |     Shape();
+    | }
+  skarr.utc
+    fields: Appearance_Head 200, Appearance_Type 6, ArmorPart_RFoot 1, Cha 8, ChallengeRating 0.25, Con 10, CurrentHitPoints 2, Dex 8, Disarmable 1, FactionID 2, FirstName "Skarr", GoodEvil 50, HitPoints 2, Int 8, Interruptable 1, LawfulChaotic 50, MaxHitPoints 3, PaletteID 45, PerceptionRange 11, Phenotype 9, PortraitId 15426, Race 30, SoundSetFile 159, Str 10, Tail_New 499, WalkRate 7, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 15, Skin 4, Tattoo1 32, Tattoo2 1
+    Script: Attacked nw_c2_default5, Damaged nw_c2_default6, Death nw_c2_default7, Dialogue nw_c2_default4, Disturbed nw_c2_default8, EndRound nw_c2_default3, Heartbeat nw_c2_default1, OnBlocked nw_c2_defaulte, OnNotice nw_c2_default2, Rested nw_c2_defaulta, Spawn nw_c2_default9, SpellAt nw_c2_defaultb, UserDefine nw_c2_defaultd
+    ClassList 2: Class 20, ClassLevel 1
+    Equip_ItemList: nw_aarcl004, nw_waxgr001
+    FeatList: 258, 40, 4, 45
+    SkillList: 7 is 2, 18 is 2
+hak my_things
+  body_tails.2da: 176 rows, a new table
+    lizard
+      | 497 497 491 491 491 491 491 494 497 491 491 491 497 496 491 491 498 491 491 491
+      | 498 498 491 491 497 491 491 491 491 494 494 494 497 491 491 491 498 491 491 491
+      | 498 498 491 491 491 491 491 491 491 494 491 491 491 491 491 491 492 494 493 497
+      | 498 494 492 494 496 491 493 491 491 491 495 491 495 495 497 498 498 491 491 491
+      | 491 491 498 498 491 491 491 491 496 496 496 496 497 497 493 491 496 496 496 496
+      | 496 496 496 496 491 491 491 491 498 491 491 491 491 491 491 491 497 491 491 491
+      | 498 498 491 491 491 491 491 491 492 498 491 491 491 491 491 494 491 491 491 491
+      | 498 498 491 491 495 495 495 495 498 498 498 498 498 491 497 497 497 491 495 496
+      | 495 491 495 495 492 491 492 494 498 491 491 491 491 491 491 491
+  cls_feat_harper.2da: 90 rows
+    row 89, new: FeatLabel FE_Lizardfolk, FeatIndex 1116, List 2, GrantedOnLevel -1, OnMenu 0
+  cls_feat_rang.2da: 132 rows
+    row 131, new: FeatLabel FE_Lizardfolk, FeatIndex 1116, List 2, GrantedOnLevel -1, OnMenu 0
+  feat.2da: 1117 rows
+    row 1116, new
+      fields: LABEL FavEn_Lizardfolk, FEAT "Favored Enemy: Lizardfolk", DESCRIPTION 6079, ICON ife_racehate, GAINMULTIPLE 0, EFFECTSSTACK 0, ALLCLASSESCANUSE 0, CRValue 0.5, MASTERFEAT 5, Constant FEAT_FAVORED_ENEMY_LIZARDFOLK, TOOLSCATEGORIES 6, PreReqEpic 0, ReqAction 1
+  pfh9.mdl: 12 triangles, 0.04 x 0.04 x 0.04 m, moves like a_fa
+    pictures: rootdummy 12 triangles
+  pfh9_bicepl001.mdl: 38 triangles, 0.09 x 0.11 x 0.38 m
+    pictures: pfh9_bicepl001 38 triangles
+  pfh9_bicepl001.plt and its like: 8 files, 128 x 256, skin ~100 %
+    each: pfh9_bicepl001, pfh9_bicepr001, pfh9_shinl001, pfh9_shinr001, pmh9_bicepl001, pmh9_bicepr001, pmh9_shinl001, pmh9_shinr001
+  pfh9_bicepl002.mdl: 38 triangles, 0.09 x 0.11 x 0.38 m
+    pictures: pfh9_bicepl002 38 triangles
+  pfh9_bicepl002.plt and its like: 4 files, 128 x 256, skin ~90 %, tattoo 1 ~6 %, tattoo 2 ~4 %
+    each: pfh9_bicepl002, pfh9_bicepr002, pmh9_bicepl002, pmh9_bicepr002
+  pfh9_bicepr001.mdl: 38 triangles, 0.09 x 0.11 x 0.38 m
+    pictures: pfh9_bicepr001 38 triangles
+  pfh9_bicepr002.mdl: 38 triangles, 0.09 x 0.11 x 0.38 m
+    pictures: pfh9_bicepr002 38 triangles
+  pfh9_chest001.mdl: 90 triangles, 0.35 x 0.27 x 0.46 m
+    pictures: pfh9_chest001 90 triangles
+  pfh9_chest001.plt: 256 x 256, skin ~87 %, metal 1 ~0 %, metal 2 ~0 %, cloth 1 ~12 %
+  pfh9_chest002.mdl: 90 triangles, 0.35 x 0.27 x 0.46 m
+    pictures: pfh9_chest002 90 triangles
+  pfh9_chest002.plt: 256 x 256, skin ~79 %, metal 2 ~0 %, cloth 2 ~13 %, tattoo 1 ~3 %, tattoo 2 ~5 %
+  pfh9_cloak_001.mdl: 659 triangles, 0.61 x 0.47 x 1.30 m, moves like pfh0
+    pictures: cloak_001 659 triangles
+    besides: 1 skins
+  pfh9_cloak_002.mdl: 817 triangles, 0.61 x 0.46 x 1.27 m, moves like pfh0
+    pictures: cloak_002 817 triangles
+    besides: 1 skins
+  pfh9_cloak_003.mdl: 637 triangles, 0.57 x 0.39 x 1.26 m, moves like pfh0
+    pictures: cloak_003 637 triangles
+    besides: 1 skins
+  pfh9_cloak_004.mdl: 625 triangles, 0.64 x 0.40 x 1.25 m, moves like pfh0
+    pictures: cloak_004 625 triangles
+    besides: 1 skins
+  pfh9_cloak_005.mdl: 773 triangles, 0.66 x 0.41 x 1.29 m, moves like pfh0
+    pictures: cloak_005 773 triangles
+    besides: 1 skins
+  pfh9_cloak_006.mdl: 635 triangles, 0.58 x 0.43 x 1.26 m, moves like pfh0
+    pictures: cloak_006 635 triangles
+    besides: 1 skins
+  pfh9_cloak_007.mdl: 763 triangles, 0.66 x 0.41 x 1.25 m, moves like pfh0
+    pictures: cala_cloak 480 triangles, cloak_007 283 triangles
+    besides: 1 skins
+  pfh9_footl001.mdl: 594 triangles, 0.14 x 0.29 x 0.19 m
+    pictures: pfh9_footl001 594 triangles
+  pfh9_footl001.plt and its like: 16 files, 128 x 128, skin ~75 %, hair ~25 %
+    each: pfh9_footl001, pfh9_footl002, pfh9_footr001, pfh9_footr002, pfh9_handl001, pfh9_handl002, pfh9_handr001, pfh9_handr002, pmh9_footl001, pmh9_footl002, pmh9_footr001, pmh9_footr002, pmh9_handl001, pmh9_handl002, pmh9_handr001, pmh9_handr002
+  pfh9_footl002.mdl: 594 triangles, 0.14 x 0.29 x 0.19 m
+    pictures: pfh9_footl002 594 triangles
+  pfh9_footr001.mdl: 594 triangles, 0.14 x 0.29 x 0.19 m
+    pictures: pfh9_footr001 594 triangles
+  pfh9_footr002.mdl: 594 triangles, 0.14 x 0.29 x 0.19 m
+    pictures: pfh9_footr002 594 triangles
+  pfh9_forel001.mdl: 28 triangles, 0.08 x 0.07 x 0.29 m
+    pictures: pfh9_forel001 28 triangles
+  pfh9_forel001.plt and its like: 4 files, 256 x 128, skin ~100 %
+    each: pfh9_forel001, pfh9_forer001, pmh9_forel001, pmh9_forer001
+  pfh9_forel002.mdl: 28 triangles, 0.08 x 0.07 x 0.29 m
+    pictures: pfh9_forel002 28 triangles
+  pfh9_forel002.plt and its like: 4 files, 256 x 128, skin ~84 %, tattoo 1 ~8 %, tattoo 2 ~8 %
+    each: pfh9_forel002, pfh9_forer002, pmh9_forel002, pmh9_forer002
+  pfh9_forer001.mdl: 28 triangles, 0.08 x 0.07 x 0.29 m
+    pictures: pfh9_forer001 28 triangles
+  pfh9_forer002.mdl: 28 triangles, 0.08 x 0.07 x 0.29 m
+    pictures: pfh9_forer002 28 triangles
+  pfh9_handl001.mdl: 729 triangles, 0.06 x 0.08 x 0.12 m
+    pictures: pfh9_handl001 729 triangles
+  pfh9_handl002.mdl: 729 triangles, 0.06 x 0.08 x 0.12 m
+    pictures: pfh9_handl002 729 triangles
+  pfh9_handr001.mdl: 729 triangles, 0.06 x 0.08 x 0.12 m
+    pictures: pfh9_handr001 729 triangles
+  pfh9_handr002.mdl: 729 triangles, 0.06 x 0.08 x 0.12 m
+    pictures: pfh9_handr002 729 triangles
+  pfh9_head001.mdl: 1861 triangles, 0.14 x 0.34 x 0.24 m
+    pictures: pfh9_head001 1861 triangles
+  pfh9_head001.plt and its like: 8 files, 256 x 256, skin ~67 %, hair ~14 %, tattoo 1 ~19 %
+    each: pfh9_head001, pfh9_head002, pfh9_head003, pfh9_head004, pmh9_head001, pmh9_head002, pmh9_head003, pmh9_head004
+  pfh9_head002.mdl: 1686 triangles, 0.17 x 0.32 x 0.21 m
+    pictures: pfh9_head002 1686 triangles
+  pfh9_head003.mdl: 1954 triangles, 0.22 x 0.32 x 0.22 m
+    pictures: pfh9_head003 1954 triangles
+  pfh9_head004.mdl: 1476 triangles, 0.14 x 0.32 x 0.20 m
+    pictures: pfh9_head004 1476 triangles
+  pfh9_legl001.mdl: 28 triangles, 0.16 x 0.19 x 0.54 m
+    pictures: pfh9_legl001 28 triangles
+  pfh9_legl001.plt and its like: 6 files, 128 x 128, skin ~100 %
+    each: pfh9_legl001, pfh9_legr001, pfh9_neck001, pmh9_legl001, pmh9_legr001, pmh9_neck001
+  pfh9_legl002.mdl: 28 triangles, 0.16 x 0.19 x 0.54 m
+    pictures: pfh9_legl002 28 triangles
+  pfh9_legl002.plt and its like: 4 files, 128 x 128, skin ~77 %, tattoo 1 ~13 %, tattoo 2 ~10 %
+    each: pfh9_legl002, pfh9_legr002, pmh9_legl002, pmh9_legr002
+  pfh9_legr001.mdl: 28 triangles, 0.16 x 0.19 x 0.54 m
+    pictures: pfh9_legr001 28 triangles
+  pfh9_legr002.mdl: 28 triangles, 0.16 x 0.19 x 0.54 m
+    pictures: pfh9_legr002 28 triangles
+  pfh9_neck001.mdl: 16 triangles, 0.12 x 0.12 x 0.18 m
+    pictures: pfh9_neck001 16 triangles
+  pfh9_neck002.mdl: 16 triangles, 0.12 x 0.12 x 0.18 m
+    pictures: pfh9_neck002 16 triangles
+  pfh9_neck002.plt: 128 x 128, skin ~41 %, cloth 1 ~59 %
+  pfh9_pelvis001.mdl: 82 triangles, 0.33 x 0.24 x 0.33 m
+    pictures: pfh9_pelvis001 82 triangles
+  pfh9_pelvis001.plt: 128 x 128, skin ~40 %, cloth 1 ~48 %, cloth 2 ~12 %
+  pfh9_pelvis002.mdl: 82 triangles, 0.33 x 0.24 x 0.33 m
+    pictures: pfh9_pelvis002 82 triangles
+  pfh9_pelvis002.plt: 128 x 128, metal 2 ~17 %, cloth 1 ~41 %, cloth 2 ~41 %
+  pfh9_robe002.mdl: 538 triangles, 0.47 x 0.45 x 1.50 m, moves like a_ba
+    pictures: pfh0_robe002 538 triangles
+  pfh9_robe003.mdl: 1112 triangles, 0.50 x 0.45 x 1.57 m, moves like pfh0
+    pictures: null 436 triangles, pfh0_robe003 676 triangles
+    besides: 1 skins
+  pfh9_robe004.mdl: 1004 triangles, 0.47 x 0.45 x 1.50 m, moves like pfh0
+    pictures: null 436 triangles, pfh0_robe004 568 triangles
+    besides: 1 skins
+  pfh9_robe005.mdl: 872 triangles, 0.56 x 0.45 x 1.53 m, moves like pfh0
+    pictures: null 436 triangles, pfh0_robe005 436 triangles
+    besides: 1 skins
+  pfh9_robe006.mdl: 1048 triangles, 0.49 x 0.45 x 1.53 m, moves like pfh0
+    pictures: null 436 triangles, pfh0_robe006 612 triangles
+    besides: 1 skins
+  pfh9_robe020.mdl: 1447 triangles, 0.48 x 0.42 x 1.47 m, moves like a_fa_coat
+    pictures: coat_bones 336 triangles, lbicep_g 38 triangles, lforearm_g 28 triangles, null 12 triangles, pfh0_robe020 865 triangles, rbicep_g 38 triangles, rforearm_g 28 triangles, rootdummy 12 triangles, torso_g 90 triangles
+    besides: 1 loose parts, 5 skins
+  pfh9_robe021.mdl: 1447 triangles, 0.48 x 0.42 x 1.47 m, moves like a_fa_coat
+    pictures: coat_bones 336 triangles, lbicep_g 38 triangles, lforearm_g 28 triangles, null 12 triangles, pfh0_robe021 865 triangles, rbicep_g 38 triangles, rforearm_g 28 triangles, rootdummy 12 triangles, torso_g 90 triangles
+    besides: 1 loose parts, 5 skins
+  pfh9_robe030.mdl: 458 triangles, 0.33 x 0.28 x 0.86 m, moves like pfh0
+    pictures: fb1_g 14 triangles, material 60 triangles, null 94 triangles, pfh0_robe030 262 triangles, pmh0_pelvis001 24 triangles, tf3_g 4 triangles
+    besides: 2 skins
+  pfh9_robe031.mdl: 458 triangles, 0.33 x 0.28 x 0.86 m, moves like pfh0
+    pictures: fb1_g 14 triangles, material 60 triangles, null 94 triangles, pfh0_robe031 262 triangles, pmh0_pelvis001 24 triangles, tf3_g 4 triangles
+    besides: 2 skins
+  pfh9_robe032.mdl: 458 triangles, 0.33 x 0.28 x 0.86 m, moves like pfh0
+    pictures: fb1_g 14 triangles, material 60 triangles, null 94 triangles, pfh0_robe032 262 triangles, pmh0_pelvis001 24 triangles, tf3_g 4 triangles
+    besides: 2 skins
+  pfh9_robe033.mdl: 458 triangles, 0.33 x 0.28 x 0.86 m, moves like pfh0
+    pictures: fb1_g 14 triangles, material 60 triangles, null 94 triangles, pfh0_robe033 262 triangles, pmh0_pelvis001 24 triangles, tf3_g 4 triangles
+    besides: 2 skins
+  pfh9_robe038.mdl: 830 triangles, 0.41 x 0.31 x 1.06 m, moves like pfh0
+    pictures: pmh0_robe038 728 triangles, rootdummy 12 triangles, torso_g 90 triangles
+    besides: 1 skins
+  pfh9_shinl001.mdl: 32 triangles, 0.11 x 0.17 x 0.47 m
+    pictures: pfh9_shinl001 32 triangles
+  pfh9_shinl002.mdl: 32 triangles, 0.11 x 0.17 x 0.47 m
+    pictures: pfh9_shinl002 32 triangles
+  pfh9_shinl002.plt: 128 x 256, skin ~86 %, tattoo 1 ~5 %, tattoo 2 ~9 %
+  pfh9_shinr001.mdl: 32 triangles, 0.11 x 0.17 x 0.47 m
+    pictures: pfh9_shinr001 32 triangles
+  pfh9_shinr002.mdl: 32 triangles, 0.11 x 0.17 x 0.47 m
+    pictures: pfh9_shinr002 32 triangles
+  pfh9_shinr002.plt: 128 x 256, skin ~86 %, tattoo 1 ~5 %, tattoo 2 ~9 %
+  phenotype.2da: 10 rows
+    row 9, new: Label Own_lizard, Name 538, DefaultPhenoType 0
+  pmh0_head200.dds: 2048 x 256
+    | #9c7737 #733b76 #a49385 #735542
+    | #a5813e #733e75 #a19083 #735542
+    | #a98441 #4b1f4d #88776a #735542
+    | #987638 #3a173c #756559 #735542
+  pmh9.mdl: 0 triangles, moves like a_ba
+  pmh9_bicepl001.mdl: 38 triangles, 0.16 x 0.16 x 0.43 m
+    pictures: pmh9_bicepl001 38 triangles
+  pmh9_bicepl002.mdl: 38 triangles, 0.16 x 0.16 x 0.43 m
+    pictures: pmh9_bicepl002 38 triangles
+  pmh9_bicepr001.mdl: 38 triangles, 0.16 x 0.16 x 0.43 m
+    pictures: pmh9_bicepr001 38 triangles
+  pmh9_bicepr002.mdl: 38 triangles, 0.16 x 0.16 x 0.43 m
+    pictures: pmh9_bicepr002 38 triangles
+  pmh9_chest001.mdl: 70 triangles, 0.47 x 0.30 x 0.55 m
+    pictures: pmh9_chest001 70 triangles
+  pmh9_chest001.plt: 256 x 256, skin ~100 %
+  pmh9_chest002.mdl: 70 triangles, 0.47 x 0.30 x 0.55 m
+    pictures: pmh9_chest002 70 triangles
+  pmh9_chest002.plt: 256 x 256, skin ~87 %, tattoo 1 ~4 %, tattoo 2 ~9 %
+  pmh9_cloak_001.mdl: 639 triangles, 0.75 x 0.44 x 1.53 m, moves like pmh0
+    pictures: cloak_001 639 triangles
+    besides: 1 skins
+  pmh9_cloak_002.mdl: 797 triangles, 0.81 x 0.52 x 1.52 m, moves like pmh0
+    pictures: cloak_002 797 triangles
+    besides: 1 skins
+  pmh9_cloak_003.mdl: 617 triangles, 0.72 x 0.47 x 1.53 m, moves like pmh0
+    pictures: cloak_003 617 triangles
+    besides: 1 skins
+  pmh9_cloak_004.mdl: 605 triangles, 0.81 x 0.47 x 1.54 m, moves like pmh0
+    pictures: cloak_004 605 triangles
+    besides: 1 skins
+  pmh9_cloak_005.mdl: 753 triangles, 0.92 x 0.53 x 1.56 m, moves like pmh0
+    pictures: cloak_005 753 triangles
+    besides: 1 skins
+  pmh9_cloak_006.mdl: 615 triangles, 0.75 x 0.46 x 1.55 m, moves like pmh0
+    pictures: cloak_006 615 triangles
+    besides: 1 skins
+  pmh9_cloak_007.mdl: 743 triangles, 0.92 x 0.53 x 1.51 m, moves like pmh0
+    pictures: cala_cloak 480 triangles, cloak_007 263 triangles
+    besides: 1 skins
+  pmh9_footl001.mdl: 594 triangles, 0.15 x 0.32 x 0.17 m
+    pictures: pmh9_footl001 594 triangles
+  pmh9_footl002.mdl: 594 triangles, 0.15 x 0.32 x 0.17 m
+    pictures: pmh9_footl002 594 triangles
+  pmh9_footr001.mdl: 594 triangles, 0.15 x 0.32 x 0.17 m
+    pictures: pmh9_footr001 594 triangles
+  pmh9_footr002.mdl: 594 triangles, 0.15 x 0.32 x 0.17 m
+    pictures: pmh9_footr002 594 triangles
+  pmh9_forel001.mdl: 28 triangles, 0.13 x 0.13 x 0.36 m
+    pictures: pmh9_forel001 28 triangles
+  pmh9_forel002.mdl: 28 triangles, 0.13 x 0.13 x 0.36 m
+    pictures: pmh9_forel002 28 triangles
+  pmh9_forer001.mdl: 28 triangles, 0.13 x 0.13 x 0.36 m
+    pictures: pmh9_forer001 28 triangles
+  pmh9_forer002.mdl: 28 triangles, 0.13 x 0.13 x 0.36 m
+    pictures: pmh9_forer002 28 triangles
+  pmh9_handl001.mdl: 729 triangles, 0.08 x 0.11 x 0.15 m
+    pictures: pmh9_handl001 729 triangles
+  pmh9_handl002.mdl: 729 triangles, 0.08 x 0.11 x 0.15 m
+    pictures: pmh9_handl002 729 triangles
+  pmh9_handr001.mdl: 729 triangles, 0.08 x 0.11 x 0.15 m
+    pictures: pmh9_handr001 729 triangles
+  pmh9_handr002.mdl: 729 triangles, 0.08 x 0.11 x 0.15 m
+    pictures: pmh9_handr002 729 triangles
+  pmh9_head001.mdl: 1861 triangles, 0.17 x 0.37 x 0.26 m
+    pictures: pmh9_head001 1861 triangles
+  pmh9_head002.mdl: 1686 triangles, 0.20 x 0.35 x 0.22 m
+    pictures: pmh9_head002 1686 triangles
+  pmh9_head003.mdl: 1954 triangles, 0.26 x 0.35 x 0.24 m
+    pictures: pmh9_head003 1954 triangles
+  pmh9_head004.mdl: 1476 triangles, 0.17 x 0.35 x 0.22 m
+    pictures: pmh9_head004 1476 triangles
+  pmh9_head200.dds: 2048 x 256
+    | #9c7737 #733b76 #a49385 #735542
+    | #a5813e #733e75 #a19083 #735542
+    | #a98441 #4b1f4d #88776a #735542
+    | #987638 #3a173c #756559 #735542
+  pmh9_head200.mdl: 2756 triangles, 0.18 x 0.35 x 0.25 m
+    pictures: pmh9_head200 2756 triangles
+  pmh9_legl001.mdl: 28 triangles, 0.21 x 0.21 x 0.53 m
+    pictures: pmh9_legl001 28 triangles
+  pmh9_legl002.mdl: 28 triangles, 0.21 x 0.21 x 0.53 m
+    pictures: pmh9_legl002 28 triangles
+  pmh9_legr001.mdl: 28 triangles, 0.21 x 0.21 x 0.53 m
+    pictures: pmh9_legr001 28 triangles
+  pmh9_legr002.mdl: 28 triangles, 0.21 x 0.21 x 0.53 m
+    pictures: pmh9_legr002 28 triangles
+  pmh9_neck001.mdl: 16 triangles, 0.16 x 0.14 x 0.19 m
+    pictures: pmh9_neck001 16 triangles
+  pmh9_neck002.mdl: 16 triangles, 0.16 x 0.14 x 0.19 m
+    pictures: pmh9_neck002 16 triangles
+  pmh9_neck002.plt: 128 x 128, skin ~41 %, cloth 1 ~59 %
+  pmh9_pelvis001.mdl: 89 triangles, 0.39 x 0.29 x 0.37 m
+    pictures: pmh9_pelvis001 89 triangles
+  pmh9_pelvis001.plt: 128 x 128, skin ~49 %, cloth 2 ~51 %
+  pmh9_pelvis002.mdl: 89 triangles, 0.39 x 0.29 x 0.37 m
+    pictures: pmh9_pelvis002 89 triangles
+  pmh9_pelvis002.plt: 128 x 128, metal 2 ~17 %, cloth 1 ~53 %, cloth 2 ~30 %
+  pmh9_robe001.mdl: 1056 triangles, 0.76 x 0.54 x 1.65 m, moves like a_ba
+    pictures: null 464 triangles, pmh0_robe001 592 triangles
+  pmh9_robe002.mdl: 567 triangles, 0.70 x 0.53 x 1.64 m, moves like a_ba
+    pictures: pmh0_robe002 567 triangles
+  pmh9_robe003.mdl: 970 triangles, 0.75 x 0.54 x 1.63 m, moves like pmh0
+    pictures: null 404 triangles, pmh0_robe003 566 triangles
+    besides: 1 skins
+  pmh9_robe004.mdl: 990 triangles, 0.71 x 0.54 x 1.65 m, moves like pmh0
+    pictures: null 404 triangles, pmh0_robe004 586 triangles
+    besides: 1 skins
+  pmh9_robe005.mdl: 872 triangles, 0.76 x 0.54 x 1.76 m, moves like pmh0
+    pictures: null 404 triangles, pmh0_robe005 468 triangles
+    besides: 1 skins
+  pmh9_robe006.mdl: 988 triangles, 0.76 x 0.54 x 1.73 m, moves like pmh0
+    pictures: null 404 triangles, pmh0_robe006 584 triangles
+    besides: 1 skins
+  pmh9_robe020.mdl: 1360 triangles, 0.65 x 0.45 x 1.52 m, moves like a_ba_coat
+    pictures: coat_bones 336 triangles, lbicep_g 38 triangles, lforearm_g 28 triangles, null 12 triangles, pmh0_robe020 810 triangles, rbicep_g 38 triangles, rforearm_g 28 triangles, torso_g 70 triangles
+    besides: 1 loose parts, 5 skins
+  pmh9_robe021.mdl: 1360 triangles, 0.65 x 0.45 x 1.52 m, moves like a_ba_coat
+    pictures: coat_bones 336 triangles, lbicep_g 38 triangles, lforearm_g 28 triangles, null 12 triangles, pmh0_robe021 810 triangles, rbicep_g 38 triangles, rforearm_g 28 triangles, torso_g 70 triangles
+    besides: 1 loose parts, 5 skins
+  pmh9_robe030.mdl: 436 triangles, 0.39 x 0.34 x 0.95 m, moves like pmh0
+    pictures: fb1_g 14 triangles, material 60 triangles, pmh0_pelvis001 106 triangles, pmh0_robe030 240 triangles, rootdummy 12 triangles, tf3_g 4 triangles
+    besides: 2 skins
+  pmh9_robe031.mdl: 436 triangles, 0.39 x 0.34 x 0.95 m, moves like pmh0
+    pictures: fb1_g 14 triangles, material 60 triangles, pmh0_pelvis001 106 triangles, pmh0_robe031 240 triangles, rootdummy 12 triangles, tf3_g 4 triangles
+    besides: 2 skins
+  pmh9_robe032.mdl: 436 triangles, 0.39 x 0.34 x 0.95 m, moves like pmh0
+    pictures: fb1_g 14 triangles, material 60 triangles, pmh0_pelvis001 106 triangles, pmh0_robe032 240 triangles, rootdummy 12 triangles, tf3_g 4 triangles
+    besides: 2 skins
+  pmh9_robe033.mdl: 436 triangles, 0.39 x 0.34 x 0.95 m, moves like pmh0
+    pictures: fb1_g 14 triangles, material 60 triangles, pmh0_pelvis001 106 triangles, pmh0_robe033 240 triangles, rootdummy 12 triangles, tf3_g 4 triangles
+    besides: 2 skins
+  pmh9_robe038.mdl: 798 triangles, 0.52 x 0.39 x 1.15 m, moves like pmh0
+    pictures: apron 70 triangles, pmh0_robe038 728 triangles
+    besides: 2 skins
+  pmh9_shinl001.mdl: 32 triangles, 0.16 x 0.19 x 0.51 m
+    pictures: pmh9_shinl001 32 triangles
+  pmh9_shinl002.mdl: 32 triangles, 0.17 x 0.17 x 0.51 m
+    pictures: pmh9_shinl002 32 triangles
+  pmh9_shinl002.plt: 128 x 256, skin ~89 %, tattoo 1 ~6 %, tattoo 2 ~5 %
+  pmh9_shinr001.mdl: 32 triangles, 0.16 x 0.19 x 0.51 m
+    pictures: pmh9_shinr001 32 triangles
+  pmh9_shinr002.mdl: 32 triangles, 0.17 x 0.17 x 0.51 m
+    pictures: pmh9_shinr002 32 triangles
+  pmh9_shinr002.plt: 128 x 256, skin ~89 %, tattoo 1 ~6 %, tattoo 2 ~5 %
+  portraits.2da: 16001 rows
+    row 1318, changed: BaseResRef villager1_, Sex 0, Race 30, Plot 0
+    row 1319, changed: BaseResRef hu_m_01_, Sex 0, Race 30, Plot 0
+    row 1320, changed: BaseResRef hu_m_02_, Sex 0, Race 30, Plot 0
+    row 1321, changed: BaseResRef hu_m_03_, Sex 0, Race 30, Plot 0
+    row 1322, changed: BaseResRef hu_m_04_, Sex 0, Race 30, Plot 0
+    row 1323, changed: BaseResRef hu_m_05_, Sex 0, Race 30, Plot 0
+    row 1324, changed: BaseResRef hu_m_06_, Sex 0, Race 30, Plot 0
+    row 1325, changed: BaseResRef hu_m_07_, Sex 0, Race 30, Plot 0
+    row 1326, changed: BaseResRef hu_f_01_, Sex 1, Race 30, Plot 0
+    row 1327, changed: BaseResRef hu_f_02_, Sex 1, Race 30, Plot 0
+    row 1328, changed: BaseResRef hu_f_03_, Sex 1, Race 30, Plot 0
+    row 1329, changed: BaseResRef hu_f_04_, Sex 1, Race 30, Plot 0
+    row 1330, changed: BaseResRef hu_f_05_, Sex 1, Race 30, Plot 0
+    row 1331, changed: BaseResRef hu_f_06_, Sex 1, Race 30, Plot 0
+    row 1332, changed: BaseResRef hu_f_07_, Sex 1, Race 30, Plot 0
+    row 1333, changed: BaseResRef hu_f_08_, Sex 1, Race 30, Plot 0
+  race_bodies.2da: 31 rows, a new table
+    Race
+      | none none none none none none none none none none none none none none none none none none none none
+      | none none none none none none none none none none Lizardfolk
+    Body
+      | none none none none none none none none none none none none none none none none none none none none
+      | none none none none none none none none none none lizard
+    Phenotype
+      | none none none none none none none none none none none none none none none none none none none none
+      | none none none none none none none none none none 9
+    Heads
+      | none none none none none none none none none none none none none none none none none none none none
+      | none none none none none none none none none none 4
+  race_feat_lizard.2da: 1 rows, a new table, 1 of them as in race_feat_human.2da
+  racialtypes.2da: 31 rows
+    row 30, new
+      fields: Label Lizardfolk, Abrev Li, Name "Lizardfolk", ConverName "Lizardfolk", ConverNameLower "lizardfolk", Description "Lizardfolk are a people of their own, wi ...", Appearance 6, StrAdjust 2, DexAdjust 0, IntAdjust 0, ChaAdjust 0, WisAdjust 0, ConAdjust 0, Endurance 30, FeatsTable RACE_FEAT_LIZARD, Biography "Lizardfolk rarely tell strangers where t ...", PlayerRace 1, Constant RACIAL_TYPE_LIZARDFOLK, AGE 18, ToolsetDefaultClass 4, CRModifier 1, ExtraFeatsAtFirstLevel 1, ExtraSkillPointsPerLevel 1, FirstLevelSkillPointsMultiplier 4, AbilitiesPointBuyNumber 30, NormalFeatEveryNthLevel 3, NumberNormalFeatsEveryNthLevel 1, SkillPointModifierAbility INT, FavoredEnemyFeat 1116
+      Name: Plural "Lizardfolk", GenTableA human
+  tailmodel.2da: 5050 rows
+    row 491, changed: LABEL "Tail, scaled long skin 105 hair 0", MODEL tl_scale_40jh
+    row 492, changed: LABEL "Tail, scaled long skin 166 hair 0", MODEL tl_scale_aakv
+    row 493, changed: LABEL "Tail, scaled long skin 58 hair 0", MODEL tl_scale_c9n6
+    row 494, changed: LABEL "Tail, scaled long skin 57 hair 0", MODEL tl_scale_enea
+    row 495, changed: LABEL "Tail, scaled long skin 145 hair 0", MODEL tl_scale_o1xz
+    row 496, changed: LABEL "Tail, scaled long skin 90 hair 0", MODEL tl_scale_f51r
+    row 497, changed: LABEL "Tail, scaled long skin 92 hair 0", MODEL tl_scale_ffp6
+    row 498, changed: LABEL "Tail, scaled long skin 140 hair 0", MODEL tl_scale_tpqi
+    row 499, changed: LABEL "Tail, scaled long skin 4 hair 15", MODEL tl_scale_rq6m
+  tl_scale_40jh.mdl: 426 triangles, 0.21 x 0.89 x 0.80 m, moves like tw_scaled71jh
+    pictures: null 56 triangles, tl_scale_40jha 370 triangles
+    besides: 1 skins
+  tl_scale_40jha.dds: 128 x 512
+    | #567c45 #476632 #496834 #557b45
+    | #59814b #4e713c #4f713c #59814b
+    | #5d844e #51753f #527540 #5c834e
+    | #5d844e #537741 #537641 #5d844e
+  tl_scale_aakv.mdl: 426 triangles, 0.21 x 0.89 x 0.80 m, moves like tw_scaled71jh
+    pictures: null 56 triangles, tl_scale_aakva 370 triangles
+    besides: 1 skins
+  tl_scale_aakva.dds: 128 x 512
+    | #e7e2fa #dedaf0 #dfdbf1 #e7e2fa
+    | #ebe5fd #e2def5 #e3def5 #ebe5fd
+    | #ede7fe #e5e0f7 #e5e0f8 #ece7fe
+    | #ede7fe #e6e1f9 #e6e1f9 #ede7fe
+  tl_scale_c9n6.mdl: 426 triangles, 0.21 x 0.89 x 0.80 m, moves like tw_scaled71jh
+    pictures: null 56 triangles, tl_scale_c9n6a 370 triangles
+    besides: 1 skins
+  tl_scale_c9n6a.dds: 128 x 512
+    | #fdb100 #df9500 #e29900 #fdb100
+    | #ffb400 #eea400 #f0a500 #ffb400
+    | #ffb500 #f4a900 #f6aa00 #ffb500
+    | #ffb500 #f8ac00 #f7ac00 #ffb500
+  tl_scale_enea.mdl: 426 triangles, 0.21 x 0.89 x 0.80 m, moves like tw_scaled71jh
+    pictures: null 56 triangles, tl_scale_eneaa 370 triangles
+    besides: 1 skins
+  tl_scale_eneaa.dds: 128 x 512
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+  tl_scale_f51r.mdl: 426 triangles, 0.21 x 0.89 x 0.80 m, moves like tw_scaled71jh
+    pictures: null 56 triangles, tl_scale_f51ra 370 triangles
+    besides: 1 skins
+  tl_scale_f51ra.dds: 128 x 512
+    | #ad2816 #7e140c #82150d #ab2716
+    | #c03a25 #941c10 #951c0f #c03a25
+    | #cc4833 #9c2012 #9f2213 #cb4732
+    | #cd4834 #a32415 #a22415 #ce4a35
+  tl_scale_ffp6.mdl: 426 triangles, 0.21 x 0.89 x 0.80 m, moves like tw_scaled71jh
+    pictures: null 56 triangles, tl_scale_ffp6a 370 triangles
+    besides: 1 skins
+  tl_scale_ffp6a.dds: 128 x 512
+    | #ffd671 #eeb857 #f0bb5a #ffd670
+    | #ffdb73 #f8c865 #f8c966 #ffdb73
+    | #ffde75 #fbce69 #fccf6a #ffdd75
+    | #ffdd75 #fdd16c #fdd16b #ffde75
+  tl_scale_o1xz.mdl: 426 triangles, 0.21 x 0.89 x 0.80 m, moves like tw_scaled71jh
+    pictures: null 56 triangles, tl_scale_o1xza 370 triangles
+    besides: 1 skins
+  tl_scale_o1xza.dds: 128 x 512
+    | #bb51bc #94389e #993aa1 #ba51bb
+    | #c558c2 #a844ad #a945ad #c558c2
+    | #c95cc5 #af49b2 #b04ab3 #c95cc5
+    | #ca5cc5 #b34cb5 #b34cb5 #ca5cc5
+  tl_scale_rq6m.mdl: 426 triangles, 0.21 x 0.89 x 0.80 m, moves like tw_scaled71jh
+    pictures: null 56 triangles, tl_scale_rq6ma 370 triangles
+    besides: 1 skins
+  tl_scale_rq6ma.dds: 128 x 512
+    | #7d5a45 #664637 #684838 #7d5944
+    | #896247 #714f3e #724f3e #886248
+    | #916748 #765340 #775441 #916748
+    | #916848 #795642 #795642 #926849
+  tl_scale_tpqi.mdl: 426 triangles, 0.21 x 0.89 x 0.80 m, moves like tw_scaled71jh
+    pictures: null 56 triangles, tl_scale_tpqia 370 triangles
+    besides: 1 skins
+  tl_scale_tpqia.dds: 128 x 512
+    | #76b6c0 #61a3a6 #63a5a9 #76b5bf
+    | #7ebdc8 #6badb3 #6badb4 #7ebcc8
+    | #83c1cd #6fb0b8 #70b1b9 #83c1cd
+    | #84c1ce #72b3bb #72b2bb #84c1cf
+  tw_scaled71jh.mdl: 56 triangles, 0.07 x 0.83 x 0.73 m
+    pictures: null 56 triangles
+    movements of 0.03 s: deadbck, deadfnt, disappearlp
+    movements of 0.27 s: damageb, damagel, damager, damages
+    movements of 0.33 s: custom6lp, kdbckdmg, kdfntdmg, mount1lp
+    movements of 0.50 s: castarea, castout, castpoint, castself, castup, cturnr, cwalkb, cwalkf, cwalkl, cwalkr, getlow, getmid, pauseturn, pausewalkl, pausewalkr, salute
+    movements of 0.67 s: drwleft, drwright, runfl, runfr, spasm
+    movements of 0.80 s: run, run_bowl, run_shieldl, run_swordl, run_swordr
+    movements of 1.00 s: 1hcloseh, 1hclosel, 1hparryl, 1hparryr, 1hreach, 1hreadyl, 1hreadyr, 1hslashl, 1hslasho, 1hslashr, 1hstab, 2hcloseh, 2hclosel, 2hparryl, 2hparryr, 2hreach, 2hreadyl, 2hreadyr, 2hslashl, 2hslasho, 2hslashr, 2hstab, 2wcloseh, 2wclosel, 2wparryl, 2wparryr, 2wreach, 2wreadyl, 2wreadyr, 2wslashl, 2wslasho, 2wslashr, 2wstab, bowrdy, bowshot, castarealp, castoutlp, castpointlp, castselflp, castuplp, conjure1, conjure2, custom3end, custom3start, dodgelr, dodges, gustandb, gustandf, gutokdb, gutokdf, kdbck, kdbckdie, kdbckps, kdfnt, kdfntdie, kdfntps, nwcloseh, nwclosel, nwkickl, nwkickr, nwkicks, nwreach, nwreadyl, nwreadyr, nwslashl, nwslasho, nwslashr, nwstab, pausewalkfl, pausewalkfr, plcloseh, plclosel, plparryl, plparryr, plreach, plreadyl, plreadyr, plslashl, plslasho, plslashr, plstab, shieldl, throwr, walk, walk_bowl, walk_shieldl, walk_swordl, walk_swordr, walkdead, walkinj, xbowr, xbowrdy, xbowshot
+    movements of 1.17 s: sitdown
+    movements of 1.47 s: victoryth
+    movements of 1.50 s: drink, sitcross
+    movements of 1.67 s: getlowlp, getmidlp
+    movements of 1.73 s: victoryfr
+    movements of 1.97 s: sitcrossps
+    movements of 2.00 s: appear, bow, custom3lp, custom4end, custom4lp, disappear, greeting, hturnl, hturnr, kneel, listen, meditate, mount1start, pause1, pause2, pausesh, plpause1, read, sit, steal, tlklaugh, tlknorm, tlkplead, torchl
+    movements of 2.33 s: victorymg
+    movements of 2.67 s: custom4start, tlkforce
+    movements of 2.83 s: pausetrd
+    movements of 3.00 s: lookfar, taunt
+    movements of 3.10 s: whirlwind
+    movements of 4.00 s: pausebrd, pausepsn
+    movements of 7.00 s: worship
+texts my_things.tlk
+  my_things.tlk: 8 texts
+    1: "Favored Enemy: Lizardfolk"
+    2: "Lizardfolk"
+    3: "Lizardfolk"
+    4: "lizardfolk"
+    5: "Lizardfolk"
+    6: "Lizardfolk are a people of their own, with the body of a lizard. They have green skin.\n\nRacial Traits:\n- Ability Adjustments: +2 Strength\n- Favored Class: Any\n- Quick To Master"
+    7: "Lizardfolk rarely tell strangers where they come from."

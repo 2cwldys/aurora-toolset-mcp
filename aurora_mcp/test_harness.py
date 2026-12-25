@@ -446,7 +446,7 @@ class WithToolset(unittest.TestCase):
         tables = {name: hakbox.Table(text.encode()) for name, text in texts.items()}
         cached = [each for module in (gear, wardrobe, modelbox, *more) for each in vars(module).values() if hasattr(each, "cache_clear")]
         for one in (*self.materials(), self.color_charts(), mock.patch.object(terrain, "game_files", lambda: game), mock.patch.object(tilebook, "game_files", lambda: game),
-                    mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test")), mock.patch.object(modelbox, "taken", lambda hak, haks: set(game)),
+                    mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test") if name in tables else self.fail_with(name)), mock.patch.object(modelbox, "taken", lambda hak, haks: set(game)),
                     mock.patch.object(palette, "text_of", lambda number: "")):
             one.start()
             self.addCleanup(one.stop)
@@ -524,7 +524,7 @@ class WithToolset(unittest.TestCase):
             "skills": "2DA V2.0\n\n Label Name\n0 Hide 1\n1 Ride 1\n", "racialtypes": "2DA V2.0\n\n Label Name IntAdjust\n0 Dwarf 1 0\n1 Elf 1 0\n2 Gnome 1 0\n3 Halfling 1 0\n4 HalfElf 1 0\n5 HalfOrc 1 -2\n6 Human 1 0\n",
             "feat": "2DA V2.0\n\n LABEL FEAT\n" + "".join(f"{n} {name} 1\n" for n, name in enumerate(("Armor", "Sneak", "Dodge", "Scribe", "Later", "Cleave", "Focus_Bow", "Focus_Short")))}
         tables = {name: hakbox.Table(body.encode()) for name, body in text.items()}
-        for one in (mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test")), mock.patch.object(levels, "text_of", lambda number: "")):
+        for one in (mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test") if name in tables else self.fail_with(name)), mock.patch.object(levels, "text_of", lambda number: "")):
             one.start()
             self.addCleanup(one.stop)
 
@@ -644,6 +644,7 @@ class Tests(WithToolset):
         self.assertIn("The latest save: new new.nss\n1 areas:\narea | tag", check.inspect())
         self.assertIn("ttest | 2 x 2 |", check.inspect())  # and not "2 x 4" for one of 4 x 4, as a list of two like numbers is told
         self.assertIn("kind | tag | resref", check.inspect("area1.git"))
+        self.assertRegex(self.call("inspect_module", name="area1")[1], r"^People there: .*\nkind \| tag \| resref")  # by the name of the area, too
 
     def test_every_guide_loads(self):
         for topic in aurora_mcp.GUIDES:
@@ -1388,6 +1389,16 @@ class Tests(WithToolset):
             self.assertEqual((numbers, protects), ([1, 2], [(1, 0.0), (2, 8.0)]))
             self.assertEqual(page.width, 224)
             self.assertEqual(modelbox.pieces("shoulder")[1], [7])
+
+    def test_robes_and_cloaks_are_also_made_for_bodies_of_the_users_own(self):
+        """The game finds the other parts of an armor under the name of the human's body, these it doesn't"""
+        tables = {"phenotype": hakbox.Table(b"2DA V2.0\n\n Label DefaultPhenoType\n0 Normal 0\n1 Large 0\n2 Own_cat 0\n")}
+        robe = modelbox.model("pmh0_robe150", [modelbox.dummy("torso_g", "pmh0_robe150", (0, 0, 1)), modelbox.dummy("skin", "torso_g", (0, 0, 0))])
+        files = modelbox.with_own_bodies({"pmh0_robe150.mdl": robe, "pfa0_robe150.mdl": robe, "pmh0_chest150.mdl": b"x"}, tables.__getitem__)
+        self.assertEqual(sorted(files), ["pfa0_robe150.mdl", "pmh0_chest150.mdl", "pmh0_robe150.mdl", "pmh2_robe150.mdl"])
+        made = modelbox.modeltext.read(files["pmh2_robe150.mdl"])
+        self.assertEqual([(node.name, node.parent) for node in made.nodes], [("pmh2_robe150", None), ("torso_g", "pmh2_robe150"), ("skin", "torso_g")])
+        self.assertEqual(modelbox.with_own_bodies({"a.mdl": b"x"}, {}.__getitem__), {"a.mdl": b"x"})  # it doesn't even look for the table
 
     def test_armor_is_fitted_to_every_body(self):
         """A chest and a left hand around a figure; the other body is half as wide, and its joints are elsewhere"""
@@ -2673,7 +2684,7 @@ class Tests(WithToolset):
         tables = {name: hakbox.Table(text.encode()) for name, text in (("baseitems", base), ("appearance", look), ("parts_chest", chest))}
         wardrobe.base_items.cache_clear()
         self.addCleanup(wardrobe.base_items.cache_clear)
-        return mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test"))
+        return mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test") if name in tables else self.fail_with(name))
 
     def test_hands_bodies_and_dyes(self):
         with self.item_tables(), self.color_charts():

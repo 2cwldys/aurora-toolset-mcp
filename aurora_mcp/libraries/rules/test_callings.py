@@ -3,6 +3,7 @@ import re
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
@@ -17,6 +18,7 @@ import owntext
 import palette
 import rulebench
 import rules
+import shelf
 import spellbook
 import terrain
 import test_spellbook
@@ -253,6 +255,38 @@ class Races(Lives):
         line = "a dwarf smith who knows the woods"
         with mock.patch.object(ancestry.Rules, "rows", side_effect=ValueError("There is no racialtypes.2da in the module's haks or the game.")):
             self.assertEqual((ancestry.meant_in(line), spellbook.known_in(line)), ((line, None), (line, [])))
+
+    def test_a_library_can_give_it_a_body(self):
+        """And the script gives it to its players, for no table of the game can say so"""
+        meant, asked = SimpleNamespace(title="the body of a cat", shown="with the body of a cat"), []
+        cat = shelf.Shape(lambda name, text: (text.replace("whiskers", ""), meant) if "whiskers" in text else (text, None), lambda *given: asked.append(given[:3]) or ["It purrs"])
+        with mock.patch.object(shelf, "SHAPES", [cat]):
+            made = self.one("a race of tabaxi: whiskers, +2 dexterity")
+            row = self.row(made, "racialtypes", 30)
+            self.assertEqual((row["Appearance"], row["DexAdjust"]), ("6", "2"))
+            self.assertEqual(asked, [(meant, "Tabaxi", 30)])
+            self.assertEqual(made.people, ["a human, with the body of a cat, undressed"])
+            told = made.made[0].told
+            self.assertIn("with the body of a cat. Players find it", told)
+            self.assertIn("- It purrs", told)
+            self.assertNotIn("Not used", told)
+            self.assertNotIn("Nobody said which race", told)
+            script = made.scripts["rule_passive"]
+            self.assertEqual(script.count("    Shape();"), 1)
+            self.assertIn("nNow == 3 || nNow == 5 || nNow == 6 || nNow == 8", script)  # who rides
+            self.assertIn("rule_on_enter", made.scripts)
+            self.kept(made)
+            self.one("a race of tabaxi: +2 dexterity")  # said again without it
+            self.assertEqual(asked[-1], (None, "Tabaxi", 30))
+            again = self.one("Quick Feet: a feat, 15% faster")  # what comes later leaves the line where it is
+            self.assertEqual(again.scripts["rule_passive"].count("    Shape();"), 1)
+
+    def test_without_such_a_library_it_has_the_body_of_a_human(self):
+        with mock.patch.object(shelf, "SHAPES", []):
+            made = self.one("a race of lizardfolk: green scales, a long tail, a snout, +2 strength")
+        self.assertIn("the bodies of humans", made.made[0].told)
+        self.assertIn("Not used: a long tail", made.made[0].told)
+        self.assertNotIn("rule_passive", made.scripts)
 
     def test_every_number_can_be_said(self):
         made = self.one("Rock Kin: a race like dwarves, small, 20% smaller, +4 hide and spot, +2 fortitude, -2 will, +2 saves against poison, 50% immune to fire, damage reduction 5/+1, +2 natural armor, +20% speed, twice a day a cone of acid, 2d6 acid damage, age 60, "

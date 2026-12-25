@@ -146,6 +146,34 @@ class Furnishing(unittest.TestCase):
         self.assertEqual({bay.way for bay in layout.walls}, set(space.WAYS.values()))
         self.assertTrue(all(bay.high >= 2.8 for bay in layout.walls))
 
+    def test_the_cells_under_a_thing(self):
+        """Those whose middle it covers, whichever way it is turned"""
+        chance, step = random.Random(3), space.STEP
+        for turn in (0, 90, 180, 270, *(chance.uniform(-360, 360) for _ in range(40))):
+            x, y, wide, deep = (chance.randrange(0, 40) / 8, chance.randrange(0, 40) / 8, chance.randrange(2, 30) / 10, chance.randrange(2, 30) / 10)
+            cos, sin = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+            off = {(col, row): ((col + 0.5) * step - x, (row + 0.5) * step - y) for col in range(-20, 45) for row in range(-20, 45)}
+            plain = {cell for cell, (dx, dy) in off.items() if abs(dx * cos + dy * sin) <= wide / 2 + step / 4 and abs(dy * cos - dx * sin) <= deep / 2 + step / 4}
+            self.assertEqual(arrange.cells(x, y, wide, deep, turn), plain, (x, y, wide, deep, turn))
+
+    def test_how_far_the_end_of_the_floor_is(self):
+        cells = {(x, y): 0.0 for x in range(9) for y in range(5)}
+        steps = lambda those: [round(far / space.STEP + 0.5, 2) for far in those]
+        away = space.Room.distances(cells)
+        self.assertEqual(steps(away[x, 2] for x in range(9)), [1, 2, 3, 3, 3, 3, 3, 2, 1])
+        self.assertEqual(steps(away[x, 0] for x in range(9)), [1] * 9)
+        del cells[4, 2]  # a pillar
+        self.assertEqual(steps(space.Room.distances(cells)[spot] for spot in ((3, 2), (3, 1), (2, 2), (2, 1), (1, 2))), [1, 1.41, 2, 2, 2])
+
+    def test_what_hangs_has_room_around_it(self):
+        """Away from doorways, from others like it, and from what is as high as it hangs. Over a bench and a rug it may"""
+        piece = lambda wide, deep, low, high: furniture.Piece("x", (-wide / 2, -deep / 2, low, wide / 2, deep / 2, high), ())
+        there = [("bench", 5, piece(2.4, 0.5, 0, 0.5)), ("bookcase", 8, piece(1.5, 0.5, 0, 2.2)), ("banner", 12, piece(1, 0.2, 1.7, 3.4)), ("torch", 15, piece(0.3, 0.2, 1.7, 2.1)), ("rug", 18, piece(3, 2, 0, 0.02))]
+        layout = SimpleNamespace(room=SimpleNamespace(doors=[(0, 0, (0, 1))]), things=[arrange.Thing(one, role, x, 0, 0.0, 0.0, 0.0) for role, x, one in there])
+        others = arrange.Layout.beside(layout, piece(1, 0.2, 1.7, 3.4), "banner", 3)
+        self.assertEqual([(spot[0], round(far, 3)) for spot, far in others], [(0, 2.3), (8, 1.35), (12, 3), (15, 0.75)])
+        self.assertGreater(others[0][1], arrange.DOOR_WIDE + 0.3 + 0.5)  # exactly so far away is still too close
+
     def test_a_doorway_beside_a_wall_leads_away_from_it(self):
         ground = mock.Mock(haks=())
         room = space.Room.__new__(space.Room)

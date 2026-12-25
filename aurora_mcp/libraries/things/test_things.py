@@ -5,6 +5,7 @@ import re
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 from nwn import gff
@@ -130,6 +131,14 @@ class Things(base.WithToolset):
                                      ("three candles on a table", 1, None), ("a pair of stone statues", 2, "stone statues"), ("a pair of boots", 1, None), ("some hay", 1, None), ("some crates with iron bands", 3, "crates with iron bands"),
                                      ("two handed greatsword", 1, None), ("a black box", 1, None), ("4 poster bed", 1, None), ("a dozen barrels", 12, "barrels")):
             self.assertEqual(naming.how_many(sentence, maker.spread), (many, rest or sentence))
+
+    def test_a_picture_is_only_drawn_if_somebody_sees_it(self):
+        one, drawn = workshop.Made("crate", "Crate", "a crate", [], (1, 1, 1), "static", [], [], None, Path("crate.glb"), True), []
+        with mock.patch.multiple(workshop, built=lambda *_, **__: ({}, [one, one]), picture_of=lambda out: drawn.append(len(out)) or "a picture"):
+            for pictures, there in ((True, "a picture"), (False, None)):
+                tools = SimpleNamespace(hak="zz_things", haks=(), table=None, parts=None, look={}, trying=False, pictures=pictures)
+                self.assertEqual([thing.picture for thing in workshop.all_made([("", "two crates")], tools)[2]], [there, None])
+        self.assertEqual(drawn, [2])
 
     def test_the_guide_names_every_shape_pattern_and_material(self):
         text = (Path(maker.__file__).parent / "guides/things.md").read_text("utf-8").lower()

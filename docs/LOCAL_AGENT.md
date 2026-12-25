@@ -123,6 +123,10 @@ After a stop, just type how to go on.
 **Leave its window open.** The model is loaded once, when you start it, and stays in the graphics card's memory until you type `/quit`.
 On an RTX 5060 Ti the start takes about 15 seconds, and each step then about one second plus the time the toolset needs.
 
+## As a helper for Claude
+The same model can do small jobs for Claude, without credits: guests for a tavern, furniture, names, ideas, searches. It is off until you say so. More in [Using it](USING.md#claude-and-your-local-model-together).
+If your local agent is open at the same time, both use one model, so your graphics card holds it only once.
+
 ## What it remembers
 - **Its talks** are saved in `aurora_mcp\agent_data\talks`, without pictures.
 - **A long talk doesn't end.** When it gets too long for the model, the older half becomes a short summary.

@@ -10,13 +10,15 @@ whoever changes something, before each push, and once more on GitHub, also for p
 | **Tests** | A rule that no longer holds | A room in a cave that nobody can reach on foot |
 | **Kept results** | An old wish that turns out differently than it did | *"House 2 at tile", was "House 1 at tile"* |
 | **Tests stay** | A test that is taken away or checks less, and code that comes without one | *"test_wind is gone"* |
-| **Engine and libraries** | An engine that leans on a library, and something new in a library that nobody would miss if it broke | *"no kept result shows its make_rule"* |
+| **Engine and libraries** | An engine that leans on a library, a library that isn't whole, and something new in one that nobody would miss if it broke | *"jobs.py imports lanterns from it"* |
 | **Scans** | Keys, addresses and private names, and code that could be misused | A password in an old commit |
 | **The tools themselves** | Something was built, but isn't in the saved module file | After every job, also after yours |
 
 <!-- counted: runtime\python.exe workflow_harness\tests_stay.py count --write -->
-On 2026-12-25, after update 199, there were **1,361 tests** that look at 5,406 things, and **18 kept results**.
+On 2026-12-25, after update 231, there were **1,384 tests** that look at 5,475 things, and **19 kept results**.
 <!-- /counted -->
+
+On GitHub the page of each run begins with the answer to what everybody asks first: does it keep the rule of engine and libraries? A fault also stands at its file, with what to do.
 
 None of it is a good intention that somebody can forget: a push with something red in it is refused. Whoever does want another result says why, and the reason stays in the project for good.
 
@@ -54,7 +56,7 @@ room instead of the kitchen. And somebody with a tail, whom no agent could make 
 - **How it looks, sounds and plays in the running game.** Light, movements, sounds, balance and fun need somebody who plays it. [Status](STATUS.md) says what has been tried so far.
 - **Whether the real toolset does what the pretend one does.** The tests use a pretend one, so they run everywhere and disturb nobody. What was done in the real one stands in [Status](STATUS.md), too.
 - **Whether a kept result was right in the first place.** Somebody read it and found it right. What they overlooked is kept with it.
-- **On GitHub: what needs the installed game.** There is none, so those results are named as left out there, and looked at before each push where the game is.
+- **On GitHub: what needs the installed game.** There is none, so those tests and results are left out there. They run before each push instead, on a computer with the game.
 
 ## If you change something
 | You want to | `runtime\python.exe aurora_mcp\kept.py ...` |
@@ -64,6 +66,9 @@ room instead of the kitchen. And somebody with a tail, whom no agent could make 
 | keep the new result, because it is wanted | `accept rules/ice_burst "the text of a spell names its school now"` |
 | keep the result of another wish | `new rules/ice_burst "A ball of blue fire as a spell" 'make_rule(what="Ice Burst: ...")' --shown-first`. The last word has it played both ways |
 | find out since when it is different | `check rules/ice_burst --at COMMIT` |
+
+Your wish needs a place and people? `--world test_smallgame.world` plays it in a small made-up game that comes with the tests: a keep that can be built, two hundred pieces of furniture, and people with
+what they wear. Then it runs everywhere, on GitHub, too. With `--world installed` it takes the real game, and runs only where that is.
 
 They are files: `aurora_mcp/libraries/NAME/kept/` for a library, `aurora_mcp/kept/` for the engine, `aurora_mcp/kept/together/` for wishes that take several. Read a new one before you commit it: is
 all of it right, and is nothing of the game in it but names and numbers? The rest is in [Working on it](DEVELOPING.md#tests).

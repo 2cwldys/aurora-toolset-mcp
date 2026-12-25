@@ -1,6 +1,6 @@
 # Update 198: A conversation finds its speaker
 
-2026-12-25 · follows [update 197](0197-checks-take-a-quarter-of-the-time.md)
+2026-12-25 · follows [update 197](0197-checks-are-much-faster.md)
 
 ## What changed
 

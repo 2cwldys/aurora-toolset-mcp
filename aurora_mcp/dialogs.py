@@ -233,15 +233,28 @@ def of_words(texts):
     return lines
 
 
+def whose(texts, talks, files):
+    """Which of those who look alike says this. talks: {who: the name of their conversation} -> who says just that or begins with it, else who says nothing yet, else "": whoever says
+    something else is somebody else. Without texts the first one"""
+    has = {who: lines_in(files[f"{name}.dlg"]) for who, name in talks.items() if texts and f"{name}.dlg" in files}
+    says = [who for who, lines in has.items() if begins(texts, lines)]
+    return next(iter([*says, *(who for who in talks if who not in has)]), "")
+
+
+def begins(texts, lines):
+    """Whether somebody with these lines says that already, also if more comes behind it"""
+    return not differs(of_words(texts), lines) or bool(texts and lines) and lines[0]["text"] == texts[0] and len(texts) == 1
+
+
 def file_for(title, texts, files, now="", shared=False):
     """The conversation of somebody who says this -> (its name, {file name: bytes}, empty if it is there like that). now: the one they have, which is written anew if it only
-    held such lines and nobody else has it (shared); any other stays as it is"""
+    held such lines and nobody else has it (shared); any other stays as it is, and stays theirs if it begins with these words"""
     lines, now = of_words(texts), now.lower()
     has = lambda name: lines_in(files[f"{name}.dlg"])
     plain_talk = lambda talk: all(not reply["text"] and not reply["do"] and plain_talk(reply["replies"]) for line in talk for reply in line["replies"]) and not any(line["if"] or line["do"] for line in talk) and len(talk) == 1
     wanted = file_name(title)
     for name in dict.fromkeys((now, wanted)):
-        if f"{name}.dlg" in files and not differs(lines, has(name)):
+        if f"{name}.dlg" in files and (begins(texts, has(name)) if name == now else not differs(lines, has(name))):
             return name, {}
     name = now if f"{now}.dlg" in files and not shared and plain_talk(has(now)) else file_name(title, {name[:-4] for name in files if name.endswith(".dlg")})
     return name, {f"{name}.dlg": written(lines)}

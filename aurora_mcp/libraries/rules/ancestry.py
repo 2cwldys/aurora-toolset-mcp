@@ -6,6 +6,8 @@ from nwn import gff
 
 import hakbox
 import palette
+import rulebench
+import shelf
 import spellbook
 from callings import ABILITIES, TIMES, Words, begins, capital, feat, feats_of_the_game, game_spell, gifts_in, how_it_went, many_of, name_for, named, one_of, stature, strip_uses
 from creatures import born_with
@@ -23,7 +25,12 @@ def is_race(text):
 def the_race(bench, text, title=""):
     """Makes a race -> (spellbook.Made, a sentence for somebody of it)"""
     first, rest = named(text, "(?:sub)?race")
-    title, rules, words, notes = capital(title or first), Rules(bench.haks), Words(rest), []
+    title, rules, notes, own_shape = capital(title or first), Rules(bench.haks), [], None
+    for one in shelf.SHAPES:  # a library may know a body of its own for them
+        rest, own_shape = one.heard(title, rest)
+        if own_shape:
+            break
+    words = Words(rest)
     if not title:
         raise ValueError("What is the race called? \"A race of frost dwarves, +2 constitution, -2 charisma, resistant to cold\". Nothing was made.")
     title = one_of(title)
@@ -38,11 +45,15 @@ def the_race(bench, text, title=""):
     like = words.take(rf"(?:like|similar to|related to|based on|looks? like|body of|bodies of) (?:the |an? )?({'|'.join(p for _, p in LIKE)})")
     where = (like[1] if like else f"{title} {words.text}").lower()
     kind = next((name for name, pattern in LIKE if re.search(rf"\b(?:{pattern})\b", where) and (like or re.search(rf"\b(?:{pattern})\b", title.lower()))), None) or next((name for name, pattern in LIKE if re.search(rf"\b(?:{pattern})\b", where)), None)
-    if not kind:
+    if own_shape and not like:
+        kind = "Human"
+    elif not kind:
         kind = "Human"
         notes.append("Nobody said which race of the game it looks like, so it has the bodies of humans")
     donor = next(n for n, row in enumerate(rules.rows("racialtypes")) if row.get("Label") == kind)
     base, old, fresh = bench.cells("racialtypes", donor), bench.cells("racialtypes", there) if there is not None else {}, there is None
+    if own_shape:  # such a body has the bones of a human
+        base["Appearance"] = "6"
     # abilities
     gains = {}
     for hit in words.every(rf"([+-]\s?\d+) (?:to |in |on )?({'|'.join(ABILITIES)})|({'|'.join(ABILITIES)}) ([+-]\s?\d+)"):
@@ -104,7 +115,7 @@ def the_race(bench, text, title=""):
     row = there if there is not None else hakbox.new_row(races)
     # those who hate it: rangers and the like can choose it as an enemy
     enemy, like_it = bench.cells("feat", int(base["FavoredEnemyFeat"])), str(base["FavoredEnemyFeat"])
-    plural = many_of(title)
+    plural = title if re.search(r"(?i)(?:folk|kin|men|people)$", title) else many_of(title)
     was = bench.cells("feat", int(old["FavoredEnemyFeat"])) if str(old.get("FavoredEnemyFeat") or "").isdigit() else {}
     hated = bench.put("feat", "LABEL", f"FavEn_{label(title)}", enemy | {"LABEL": f"FavEn_{label(title)}", "FEAT": bench.text(f"Favored Enemy: {plural}", was.get("FEAT")), "Constant": f"FEAT_FAVORED_ENEMY_{label(title).upper()}"}, 1116)
     for name in dict.fromkeys(str(r["FeatsTable"]).lower() for r in rules.rows("classes") if r.get("PlayerClass") == "1" and r.get("FeatsTable")):
@@ -119,7 +130,7 @@ def the_race(bench, text, title=""):
     kin = {"Dwarf": r"dwarf", "Elf": r"elf"}.get(kind)
     adjective = re.sub(rf"(?i)\b{kin}$", word, title) if kin else title
     traits = [rules.feat(n) if n < len(rules.rows("feat")) and rules.rows("feat")[n].get("FEAT") else "" for n in given + [n for n, _ in feats]] + [p.title for p in powers]
-    about = "\n".join([f"{plural} are kin of the {many_of(ADJECTIVE[kind][1])}, but a people of their own." + (f" They have {skin} skin." if skin else ""), "", "Racial Traits:",
+    about = "\n".join([(f"{plural} are a people of their own, {own_shape.shown}." if own_shape else f"{plural} are kin of the {many_of(ADJECTIVE[kind][1])}, but a people of their own.") + (f" They have {skin} skin." if skin else ""), "", "Racial Traits:",
                        "- Ability Adjustments: " + (", ".join(f"{by:+d} {next(k for k, v in ABILITIES.items() if v == a).title()}" for a, by in say.items() if by) or "none"),
                        f"- Favored Class: {rules.name(int(favored)) if favored is not None else 'Any'}", *(f"- {trait}" for trait in dict.fromkeys(filter(None, traits))),
                        *([f"- {extra['ExtraFeatsAtFirstLevel']} additional feat at first level"] if "ExtraFeatsAtFirstLevel" in extra else []), *([f"- {extra['ExtraSkillPointsPerLevel']} additional skill points at each level"] if "ExtraSkillPointsPerLevel" in extra else [])])
@@ -141,16 +152,20 @@ def the_race(bench, text, title=""):
         notes.append(way)
     races.rows[row] = [cells.get(c) for c in races.columns]
     faces(bench, donor, row)
+    for one in shelf.SHAPES if own_shape or not fresh else ():
+        notes += one.made(own_shape, title, row, bench)
+    if own_shape:
+        rulebench.shaped(bench)
     total, ours = sum(say.values()), sum(int(base[f"{a}Adjust"] or 0) for a in ABILITIES.values())
     worth += len(feats) * 0.7 + max(0, total - ours) * 0.8 + int(extra.get("ExtraFeatsAtFirstLevel", 0)) + int(extra.get("ExtraSkillPointsPerLevel", 0))
     notes.append(f"Compared with the game's {many_of(ADJECTIVE[kind][1])}: abilities {total:+d} in sum (theirs {ours:+d}), {len(feats) + len(powers)} gifts more. "
                  + ("STRONGER than any race of the game: take something away, or start it a level lower" if worth > 3 else "a little stronger" if worth > 1 else "about as strong"))
     if skin:
         notes.append(f"Players choose the color of their skin themselves; \"a {title.lower()} smith\" of make_person gets {skin} skin")
-    bodies = f"a body of its own (models with the letter {letter})" if own_body else f"the bodies of {many_of(ADJECTIVE[kind][1])}"
+    bodies = own_shape.title if own_shape else f"a body of its own (models with the letter {letter})" if own_body else f"the bodies of {many_of(ADJECTIVE[kind][1])}"
     said = [f"{'Made' if fresh else 'Changed'} the race {title}: row {row} of racialtypes.2da, with {bodies}. Players find it when they make a character.", about, *(f"  {p.title}: {p.says}" for p in powers), *(f"- {note}" for note in notes)]
-    facts = [["Abilities", ", ".join(f"{a} {by:+d}" for a, by in say.items() if by) or "none"], ["Body", ADJECTIVE[kind][1]], ["Favored class", rules.name(int(favored)) if favored is not None else "any"], ["Gifts", str(len(mine))]]
-    look = f"{'an' if kind == 'Elf' else 'a'} {ADJECTIVE[kind][1]}" + (f" with {skin} skin" if skin else "")
+    facts = [["Abilities", ", ".join(f"{a} {by:+d}" for a, by in say.items() if by) or "none"], ["Body", own_shape.title.removeprefix("the body of ") if own_shape else ADJECTIVE[kind][1]], ["Favored class", rules.name(int(favored)) if favored is not None else "any"], ["Gifts", str(len(mine))]]
+    look = f"{'an' if kind == 'Elf' else 'a'} {ADJECTIVE[kind][1]}" + (f" with {skin} skin" if skin else "") + (f", {own_shape.shown}, undressed" if own_shape else "")  # its body is what is new
     return spellbook.Made(title, row, bench.files | bench.fx.written(), bench.scripts, [], facts, about, "\n".join(said), None, "race"), look
 
 

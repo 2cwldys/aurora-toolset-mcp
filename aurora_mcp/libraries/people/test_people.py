@@ -11,6 +11,7 @@ import test_harness as base  # noqa: E402  (first: it keeps the tests away from 
 
 import aurora_mcp  # noqa: E402
 import creatures  # noqa: E402
+import dialogs  # noqa: E402
 import module_check  # noqa: E402
 import people  # noqa: E402
 import plans  # noqa: E402
@@ -128,6 +129,17 @@ class People(base.WithToolset):
         for words, is_one in (("King Aldric", True), ("Jester Pip with a dagger", True), ("king aldric", False), ("Stone Statue", False), ("Wolf Cloak", False)):
             self.assertEqual(people.is_somebody(words, self.rows, self.beings, {}), is_one, words)
 
+    def test_a_name_before_a_colon_is_somebody_if_what_follows_is(self):
+        self.society()
+        for words, is_one in (("Skarr: a barbarian with a greataxe, a cloak and a crown", True), ("Tom: an old smith without a beard", True), ("Mira the Bold: a guard in full plate with a closed helmet and a torch", True),
+                              ("two guards: old ones", True), ("Frostbite: a longsword that glows", False), ("Statue: a king with a crown", False), ("Old Painting: a guard", False), ("Red Cloak: a wolf cloak", False)):
+            self.assertEqual(people.is_somebody(words, self.rows, self.beings, {}), is_one, words)
+
+    def test_who_is_naked_wears_nothing(self):
+        who = self.society()
+        self.assertEqual((who("a naked man").wears, who("a woman without clothes").wears), (["no armor"], ["no armor"]))  # or the outfit of a commoner stays on
+        self.assertNotIn("no armor", who("a guard without armor").wears)
+
     def test_people_are_changed_by_their_name(self):
         who = self.society()
         files = {"old_marta.utc": as_gff(struct(FirstName=creatures.text("Old Marta"), LastName=creatures.text(""), Appearance_Type=gff.Word(6), Race=gff.Byte(6), Gender=gff.Byte(1), Comment=gff.CExoString("make_person: an old cook"), Equip_ItemList=gff.List([])), b"UTC ")}
@@ -182,6 +194,27 @@ class People(base.WithToolset):
         self.assertEqual((who("Guard: a woman in green", {"guard.utc": there["guard.utc"]}).base != "", who("Guard: a man in green", there).code), (True, "guard"))  # the same man in other clothes
         self.assertEqual(who("Guard: in green", there).code, "guard")
 
+    def test_who_looks_alike_and_says_something_else_is_somebody_else(self):
+        """Three sailors with the same looks and a line of their own each: in one call that was a strange error, and in three calls one man with the last of the lines"""
+        def talks(files):
+            return {name[:-4]: [line["text"] for line in dialogs.lines_in(self.tool_files[f"{one['Conversation']}.dlg"])] if str(one.get("Conversation", "")) else [] for name, one in files.items() if name.endswith(".utc")}
+        lines = ['a sailor in a blue robe who says "One more!"', 'a sailor in a blue robe who says "The sea calls."', "a sailor in a blue robe"]
+        said, files = self.tool("\n".join(lines))
+        self.assertEqual(talks(files), {"sailor": ["One more!"], "sailor2": ["The sea calls."], "sailor3": []}, said)
+        faces = {(int(one["Appearance_Head"]), int(one["Color_Hair"]), int(one["Color_Skin"])) for name, one in files.items() if name.endswith(".utc")}
+        self.assertEqual(len(faces), 3)  # each with a face of their own
+        for line, who in ((lines[0], "sailor"), (lines[1], "sailor2")):  # the same once more is the same one
+            self.assertIn(f"There already: 'Sailor', blueprint {who}:", self.tool(line, there=self.tool_files)[0])
+        files = self.tool('a sailor in a blue robe who says "Good night."', there=self.tool_files)[1]  # who says nothing yet gets the words
+        self.assertEqual(talks(files), {"sailor": ["One more!"], "sailor2": ["The sea calls."], "sailor3": ["Good night."]})
+        files = self.tool('a sailor in a blue robe who says "Ahoy!"', there=self.tool_files)[1]
+        self.assertEqual(talks(files)["sailor4"], ["Ahoy!"])
+        files = self.tool('Guard: a man in a blue robe who says "Halt!"\nGuard: a man in a blue robe who says "Move on."', there=self.tool_files)[1]  # what they do instead of a name
+        self.assertEqual((talks(files)["guard"], talks(files)["guard2"]), (["Halt!"], ["Move on."]))
+        files = self.tool('Tom: a sailor in a blue robe who says "One more!"')[1]
+        files = self.tool('Tom: a sailor in a blue robe who says "Good night."', there=self.tool_files)[1]  # a name means the one who has it
+        self.assertEqual(talks(files), {"tom": ["Good night."]})
+
     def test_a_garment_that_nobody_knows_leaves_the_person(self):
         who = self.society()
         with mock.patch.object(people.Sentence, "fits", lambda self, phrase: "robe" not in phrase.lower()):
@@ -189,10 +222,10 @@ class People(base.WithToolset):
         self.assertEqual((one.title, one.unused), ("Cook", ["crimson Conjurer's Robe"]))  # said, and in the clothes of a cook
         self.assertEqual(one.wears[:2], [who("a cook").wears[0], "red cloak"])
 
-    def tool(self, who, **more):
-        """make_person as the server has it, with every library on the shelf. The module is a plan"""
+    def tool(self, who, there=None, **more):
+        """make_person as the server has it, with every library on the shelf. The module is a plan. there: its files"""
         self.society()
-        plan = plans.Plan({}, ())
+        plan = plans.Plan(dict(there or {}), ())
         with mock.patch.object(aurora_mcp, "jobs", lambda: plan), mock.patch.object(aurora_mcp, "own_files", lambda: dict(plan.drv.check.files())), mock.patch.object(aurora_mcp, "module_haks", list), \
                 mock.patch.object(aurora_mcp, "shown", lambda text: [text]), mock.patch.object(base.palette, "rows", lambda kind, *_: self.rows if kind == "item" else self.beings if kind == "creature" else []):
             said = aurora_mcp.make_person(who, **more)

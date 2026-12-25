@@ -2032,10 +2032,13 @@ def update_original(module: str, user_said: str | None = None) -> str:
 
 @tool
 def inspect_module(name: str | None = None) -> str:
-    """Read the saved module. No name: areas, scripts and what the latest save changed. With a resource such as
-    'guard.utc' or 'area001.git': its contents (.git gives placed objects with positions in meters). For scripts use
+    """Read the saved module. No name: areas, scripts and what the latest save changed. With an area's name: what stands
+    there, with positions in meters. With a resource such as 'guard.utc' or 'area001.are': its contents. For scripts use
     read_script."""
-    return now().check.inspect(name)
+    check = now().check
+    if name and "." not in name and (git := f"{area_file(name).lower()}.git") in check.files():
+        return f"{viewpoint.told(viewpoint.standing(load_gff(check.files()[git])[0]))}\n{check.inspect(git)}"
+    return check.inspect(name)
 
 
 @tool
@@ -2583,7 +2586,8 @@ def carried_on(made, before):
 
 def made_for(hak, own=None, tables=None, without=None, trying=False, parts=None, look=None, also=None):
     """What a library needs to make something for this hak: the hak, the module's haks and files, table(name), find(file), opened(blueprint), packed(fields, kind), a free code(title, taken),
-    others([(name, sentence)]) for what the rest of the program makes in the same step, a folder to work in, trying: whether it is only for a preview,
+    others([(name, sentence)]) for what the rest of the program makes in the same step, a folder to work in, trying: whether it is only for a preview, pictures: whether anybody sees those of the
+    things, for a wish is shown as a whole and not once more after the yes,
     and what make_thing was given besides the sentence: parts, and look with size, material, pattern, trim, use, solid. without: the library that gets this.
     also: {file: bytes} that the same step has already made for the hak: their names and numbers are taken, and tables go on from there"""
     also, held = {**terrain.over} if also is None else also, {}
@@ -2606,7 +2610,7 @@ def made_for(hak, own=None, tables=None, without=None, trying=False, parts=None,
     def others(rows):
         made = crafted([f"{name}: {sentence}" for name, sentence in rows], "", hak, tables=tables, without=without, also=also)
         return made.files, made.blueprints, [one for one in made.things if one.kind == "item"]
-    return SimpleNamespace(hak=hak, haks=haks, own=own, also=also, table=table, find=find, opened=lambda data: load_gff(data)[0], packed=packed, code=code, others=others, folder=DATA / "stage", trying=trying or dry is not None,
+    return SimpleNamespace(hak=hak, haks=haks, own=own, also=also, table=table, find=find, opened=lambda data: load_gff(data)[0], packed=packed, code=code, others=others, folder=DATA / "stage", trying=trying or dry is not None, pictures=not (trying or calm),
                            parts=parts, look=look or {})
 
 
@@ -2685,15 +2689,17 @@ def lines_about(who):
 def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
     """Who is meant by each line -> ([shelf.Person], {code: fields of the creatures of the module and of those to come}). heard: see lines_about. talks: a dict that gets the
     files of the conversations for what they say. whole: the lines as they were said, before libraries took their words out, for the same line means the same one again"""
-    items, beings, there, crowd, talks = item_rows(), palette.rows("creature", own, haks), creatures.of_module(own), [], {} if talks is None else talks
-    has = [str(fields.get("Conversation", "")).lower() for fields in there.values()]
+    items, beings, there, crowd, talks, new = item_rows(), palette.rows("creature", own, haks), creatures.of_module(own), [], {} if talks is None else talks, set()
+    speaks = lambda code: str(there[code].get("Conversation", "")).lower()
+    has = [speaks(code) for code in there]
     for n, line in enumerate(lines):
         line, says = dialogs.taken(line, heard)
-        one = shelf.folk().understood(line, items, beings, own, haks, name if len(lines) == 1 else "", there, dialogs.taken(whole[n], heard)[0] if whole else None)
+        one = shelf.folk().understood(line, items, beings, own, haks, name if len(lines) == 1 else "", there, dialogs.taken(whole[n], heard)[0] if whole else None,
+                                      lambda alike: dialogs.whose(says, {code: speaks(code) for code in alike if code not in new}, own | talks))
         if not one.base and not one.ready and f"{one.code}.utc" not in own:
             raise ToolError(f"Two lines are about {one.title!r}. Put all that is about one person into one line. Nothing was made.")
         if says:
-            now = "" if one.base else str(there[one.code].get("Conversation", "")).lower()
+            now = "" if one.base else speaks(one.code)
             talk, files = dialogs.file_for(one.title, says, own | talks, now, has.count(now) > 1)
             talks |= files
             if files or talk != now:
@@ -2701,6 +2707,7 @@ def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
             one = one._replace(told=[*one.told, f"spoken to, in the conversation {talk}, it says {' Then: '.join(map(repr, says))}"])
         crowd.append(one)
         if one.base:  # somebody else in this call shall not get the same file name
+            new.add(one.code)
             there[one.code] = {"FirstName": creatures.text(one.title), "Comment": one.values["Comment"]}
     return crowd, there
 
@@ -3076,9 +3083,13 @@ def played(title, rows, wait=0):
     return said
 
 
-def stage_for(files=None, own=None):
+def stage_for(files=None, own=None, hak=""):
+    """hak: the one that something is made for. It counts, too, if this module doesn't have it yet, for what another one brought into it isn't made again"""
     shown = isinstance(session, rehearsal.OnStage)
-    return scenes.Stage(DATA / "stage", session.haks if shown else module_haks(), {**session.files, **(files or {})} if shown else files, own_files() if own is None else own)
+    haks = [*(session.haks if shown else module_haks())]
+    if hak and hak.lower() not in [one.lower() for one in haks] and (path := hakbox.hak_path(hak)).is_file() and hakbox.ours(path):
+        haks.insert(0, path.stem)
+    return scenes.Stage(DATA / "stage", haks, {**session.files, **(files or {})} if shown else files, own_files() if own is None else own)
 
 
 def called_so(name, values):
@@ -3108,6 +3119,17 @@ def gifted(gifts, haks):
     return said
 
 
+@contextlib.contextmanager
+def tables_seen(files):
+    """Meanwhile the tables among files count, though no hak has them yet: a new row of one is a number that somebody can get"""
+    before = terrain.over
+    terrain.over = before | {file: data for file, data in files.items() if file.endswith(".2da")}
+    try:
+        yield
+    finally:
+        terrain.over = before
+
+
 def seen_people(who, name, hak):
     """-> ([scenes.Piece], [what to say]) of people from sentences"""
     (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
@@ -3119,16 +3141,17 @@ def seen_people(who, name, hak):
         todo, made = [one for one in crowd if not one.ready], {name[:-4]: data for name, data in prints.items()}
         phrases, forged, _ = armed([phrase for one in todo for phrase in one.wears], hak, made, *([more] if more else []))
     plan.made, phrases = made, iter(phrases)
-    plan.people([(one.code, one.values, one.base, [next(phrases) for _ in one.wears]) for one in todo])
+    with tables_seen(more):
+        plan.people([(one.code, one.values, one.base, [next(phrases) for _ in one.wears]) for one in todo])
     there = plan.drv.check.files()
-    on, fields = stage_for(files, there), [load_gff(there[f"{one.code}.utc"])[0] for one in crowd]
+    on, fields = stage_for(files, there, hak), [load_gff(there[f"{one.code}.utc"])[0] for one in crowd]
     return [on.creature(entry, one.title) for one, entry in zip(crowd, fields)], [shelf.folk().told_of(one, entry, there, haks, "Shown:") for one, entry in zip(crowd, fields)] + [f"{one.title} {told}." for one, some in zip(crowd, given) for giver, gift in zip(shelf.GIVERS, some) if (told := giver.told(gift))] + plan.notes
 
 
 def seen_things(lines, name, hak, **more):
     """The same for what is made from a sentence"""
     files, blueprints, things, *_ = crafted(lines, name, hak, trying=True, **more)
-    on, own = stage_for(files, own_files() | blueprints), blueprints | files
+    on, own = stage_for(files, own_files() | blueprints, hak), blueprints | files
     shown_now = []
     for one in things:
         file = next((f"{one.code}.{ending}" for ending in ("uti", "utp") if f"{one.code}.{ending}" in own), f"{one.code}.uti")
@@ -3617,6 +3640,8 @@ def as_step(given):
 
 def joins(one, name, given, sure=False, changes=False):
     """One more step of a wish -> (the Rehearsal with it, what joined says to it, whether all of it was played anew), or None: nobody has to see it. sure, changes: see joined"""
+    if name != "shape_terrain" and [name, given] in one.steps:  # small models call it once more to be sure, and then eight sailors sit there instead of four. A hill may well be raised twice
+        raise ToolError(f"That is step {one.steps.index([name, given]) + 1} of preview {one.number} already, so nothing was added. Go on with the next part. If one more of the same is wanted, say so in other words: how many, or where.")
     if again := one.has_area(given["name"]) if name == "new_area" else 0:  # it is wanted otherwise: what came after it is done once more
         steps, anew = [step if n != again else [name, given] for n, step in enumerate(one.steps, 1)], rehearsal.Rehearsal(one.number, one.module)
         return anew, replayed(anew, steps, again), True
@@ -3641,8 +3666,12 @@ def drafted(helper, name, given, do):
         raise ToolError(f"{name} isn't for helpers: it needs the toolset, or changes more than your task. Leave it out, and say at the end that it is still to be done.")
     one, own, front = open_wish(), library_tool(name), session.front_area() or ""
     steps, blank = [*one.steps] if one else [], rehearsal.Rehearsal(0, helper.module, front)
-    if name == "preview" and as_step(given).keys() - {"area"}:
-        raise ToolError("You only look with preview, at an area: preview(area=\"The Rusty Anchor > way in\"). What is new is shown by the tool that makes it.")
+    if name == "preview":  # a helper only looks, at its own area if it names none
+        if (more := {key: value for key, value in given.items() if value}).keys() - {"area", "number"}:  # a client sends wait=0 along
+            raise ToolError("You only look with preview, at an area: preview(area=\"The Rusty Anchor > way in\"). What is new is shown by the tool that makes it.")
+        whole = more.get("area") or next(iter(helper.areas), front)
+        given.clear()
+        given["area"] = whole
     always = first_in_any_case(name, given, own)
     if only_looks(name, given, own) or not (always or name in NEW | ALONG or own and (own.sees or own.tags)):
         with contextlib.nullcontext() if name == "preview" else on_stage(one or blank):
@@ -4231,10 +4260,10 @@ def save_note(text: str) -> str:
 
 
 # What the libraries' tools may use of the server, each described in docs/ENGINE.md
-LENT = (said_first, seen_first, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak)
+LENT = (said_first, seen_first, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, scripts_made, places_of, put, Put, stage_for, seen_people, played, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak, open_wish, its_module, for_helpers)
 for lent in LENT:
     setattr(shelf.bench, lent.__name__, (lambda name: lambda *given, **more: globals()[name](*given, **more))(lent.__name__))  # what stands under that name when it is called
-shelf.bench.data, shelf.bench.open_now = DATA, lambda: session
+shelf.bench.data, shelf.bench.open_now, shelf.bench.server = DATA, lambda: session, lambda: mcp
 shelf.bench.next_preview = lambda: recipes.next()  # the number of the preview that is being made
 shelf.bench.trying = lambda: dry  # {file: bytes} to fill instead of writing anything, while something is only tried, else None
 for library in shelf.SHELF.values():
@@ -4251,7 +4280,8 @@ def make_room():
     """All libraries together get so much room in a talk, see toolroom.py"""
     theirs = {one.do.__name__: one.always for library in shelf.SHELF.values() for one in library.tools}
     known = {name: mcp._tool_manager.get_tool(name) for name in theirs}
-    for name, text in toolroom.fitted([*known.values()], {name for name, always in theirs.items() if always}).items():
+    topics = toolroom.named(topic for library in shelf.SHELF.values() for topic in library.guides)
+    for name, text in toolroom.fitted([*known.values()], {name for name, always in theirs.items() if always}, taken=topics).items():
         untold[name] = MORE.setdefault(name, f"# {name}\n{text}")
         known[name].meta["aurora"]["text"] = text  # for local agents
 

@@ -1228,7 +1228,7 @@ def made(rows, tools):
         many = naming.how_many(sentence)[0]
         wishes.append((many, (naming.each_of(name, many), said, wish)))
     files, blueprints, out = built([wish for _, wish in wishes], tools.hak, tools.table, tools.own, tools.haks)
-    return files, blueprints, [Thing(n, one.code, one.title, one.fresh, told_of(one), None if n else picture_of(out), many, hint=f"To change it: make_thing again with name={one.title!r}.")
+    return files, blueprints, [Thing(n, one.code, one.title, one.fresh, told_of(one), picture_of(out) if not n and tools.pictures else None, many, hint=f"To change it: make_thing again with name={one.title!r}.")
                                for n, (one, (many, _)) in enumerate(zip(out, wishes))]
 
 

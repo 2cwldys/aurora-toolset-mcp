@@ -64,11 +64,13 @@ def cells(x, y, wide, deep, turn=0.0):
     """The cells under something whose middle is at x, y"""
     cos, sin = math.cos(math.radians(turn)), math.sin(math.radians(turn))
     far_x, far_y = (abs(wide * cos) + abs(deep * sin)) / 2, (abs(wide * sin) + abs(deep * cos)) / 2
-    out = set()
+    out, most_wide, most_deep = set(), wide / 2 + STEP / 4, deep / 2 + STEP / 4
+    rows = [(row, dy * sin, dy * cos) for row in range(math.floor((y - far_y) / STEP), math.floor((y + far_y) / STEP) + 1) for dy in ((row + 0.5) * STEP - y,)]
     for col in range(math.floor((x - far_x) / STEP), math.floor((x + far_x) / STEP) + 1):
-        for row in range(math.floor((y - far_y) / STEP), math.floor((y + far_y) / STEP) + 1):
-            dx, dy = (col + 0.5) * STEP - x, (row + 0.5) * STEP - y
-            if abs(dx * cos + dy * sin) <= wide / 2 + STEP / 4 and abs(dy * cos - dx * sin) <= deep / 2 + STEP / 4:
+        dx = (col + 0.5) * STEP - x
+        aside, ahead = dx * cos, dx * sin
+        for row, a, b in rows:  # a hall asks this some ten thousand times
+            if abs(aside + a) <= most_wide and abs(b - ahead) <= most_deep:
                 out.add((col, row))
     return out
 
@@ -262,9 +264,11 @@ class Layout:
                         continue
                     for along, off in self.along(bay, piece.wide):
                         x, y, turn = self.at_bay(bay, piece, along)
+                        if not self.free(cells(x, y, piece.wide, piece.deep, turn), at_wall=True):
+                            continue
                         ahead = (piece.deep + before) / 2
                         strip = cells(x - bay.way[0] * ahead, y - bay.way[1] * ahead, piece.wide * 0.8, before, turn)
-                        if not self.free(cells(x, y, piece.wide, piece.deep, turn), at_wall=True) or strip & self.taken or not strip <= self.room.high.keys() or self.covers(piece, x, y):
+                        if strip & self.taken or not strip <= self.room.high.keys() or self.covers(piece, x, y):
                             continue
                         worth = self.worth(self.frame.of(x, y), [self.frame.of(thing.x, thing.y) for thing in out], near, apart)
                         if worth is not None and (best is None or worth - 0.8 * off + 0.2 * min(bay.end - bay.start, 5) > best[0]):
@@ -306,12 +310,13 @@ class Layout:
         out = []
         for n in range(many):
             piece, best = self.piece(role, number if number is not None else n // 2 if self.formal else None), None
+            others = self.beside(piece, role, apart)
             for bay in self.walls if len(self.things) < self.most else ():
                 if self.side(bay) not in walls or bay.high < 2.8 and piece.high > 3.1:
                     continue
                 for along, off in self.along(bay, piece.wide):
                     x, y, turn = self.at_bay(bay, piece, along, 0.02)
-                    if not self.clear(piece, role, x, y, apart):
+                    if any(math.dist((x, y), spot) < far for spot, far in others):
                         continue
                     worth = self.worth(self.frame.of(x, y), [self.frame.of(thing.x, thing.y) for thing in out], near, 0) - 0.8 * off
                     if best is None or worth > best[0]:
@@ -321,13 +326,15 @@ class Layout:
             out.append(self.put(piece, *best[1:], role))
         return out
 
-    def clear(self, piece, role, x, y, apart):
-        """Whether something can hang there"""
+    def beside(self, piece, role, apart):
+        """[(spot, meters)]: what this one can't hang close to: a doorway, one like it, and what is as high as it is"""
+        out = [(door[:2], math.nextafter(DOOR_WIDE + 0.3 + piece.wide / 2, math.inf)) for door in self.room.doors]
         for thing in self.things:
-            far = math.dist((x, y), (thing.x, thing.y))
-            if thing.role == role and far < apart or far < (piece.wide + max(thing.piece.wide, thing.piece.deep if thing.low < 1.2 else 0)) / 2 + 0.1 and (thing.low >= 1.2 or thing.high > piece.box[2] - 0.05) and thing.high > 0.1:
-                return False
-        return all(math.dist((x, y), door[:2]) > DOOR_WIDE + 0.3 + piece.wide / 2 for door in self.room.doors)
+            touches = thing.high > 0.1 and (thing.low >= 1.2 or thing.high > piece.box[2] - 0.05)
+            far = max(apart if thing.role == role else 0, (piece.wide + max(thing.piece.wide, thing.piece.deep if thing.low < 1.2 else 0)) / 2 + 0.1 if touches else 0)
+            if far > 0:
+                out.append(((thing.x, thing.y), far))
+        return out
 
     def corner(self, role, many=4, number=None):
         """Stands pieces into the corners -> [things]"""

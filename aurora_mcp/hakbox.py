@@ -3,6 +3,7 @@ import difflib
 import os
 import re
 import shutil
+import struct
 import time
 from collections import Counter
 from pathlib import Path
@@ -20,6 +21,7 @@ MARK = "Made with aurora-toolset-mcp"  # in the description of our own haks: onl
 NAME = re.compile(r"[a-z0-9_]{1,16}")
 MINE = "my_things"  # the hak of the user that a tool takes when nobody names one
 KEEP, ROOM = 10, 1e9  # older versions of a hak, and how much room they may take
+BODIES, NORMAL = 9, "2223"  # so many rows phenotype.2da has in the game, and the text that names the first: "Normal"
 after = Hook("hakbox.after")  # called with the path of every hak that was written
 
 
@@ -284,14 +286,43 @@ def look(name, haks=(), contains=""):
     return "\n".join(out)
 
 
+def nameless(table):
+    """The rows of phenotype.2da that somebody added without a name: the toolset takes such a body from everybody it saves"""
+    try:
+        label, name = table.column("Label"), table.column("Name")
+    except ValueError:
+        return []
+    return [n for n, row in enumerate(table.rows) if n >= BODIES and row[label] and not row[name]]
+
+
+def mended(add):
+    """What goes into a hak, with .dds whose sides are powers of two, and with a name for each body. {file name: bytes}"""
+    import gamepictures  # it reads haks itself
+    out = dict(add)
+    for file, data in add.items():
+        if file.lower().endswith(".dds") and gamepictures.odd_sides(data):
+            try:
+                out[file] = gamepictures.dds(gamepictures.read_picture(data, ".dds"))
+            except (OSError, ValueError, struct.error) as problem:
+                wide, high = gamepictures.odd_sides(data)
+                raise ValueError(f"{file} is {wide} x {high}: the sides of a .dds must be powers of two, such as 256 x 256, and it can't be read to mend that ({problem}). Nothing was changed.") from None
+        elif file.lower() == "phenotype.2da" and (rows := nameless(table := Table(data))):
+            at = table.column("Name")
+            for n in rows:
+                table.rows[n][at] = table.rows[0][at] or NORMAL
+            out[file] = table.data()
+    return out
+
+
 def write(name, add, remove=(), backups=None, about=""):
-    """Make a hak, or change one that was made here. add: {file name: bytes}. -> (its path, is it new)"""
+    """Make a hak, or change one that was made here. add: {file name: bytes}, see mended. -> (its path, is it new)"""
     path = hak_path(name)
     fresh = not path.exists()
     if not fresh and not ours(path):
         raise ValueError(f"{path.name} was made by someone else, so it stays as it is. Use another name: a small hak of your own above it in the "
                          "module's list wins, and holds only what you change.")
     files, foreign = {} if fresh else contents(path), credited(add.get(CREDITS))
+    add = mended(add)
     add = add | footprint.marked({file: data for file, data in add.items() if file.lower() not in foreign})
     for file in add:
         base, _, ending = file.rpartition(".")
