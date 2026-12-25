@@ -71,7 +71,7 @@ def tidy(folder, old=OLD, most=MOST):
     for path in (folder / "models").glob("*.glb"):
         if path.name not in used and age(path) <= FRESH:
             used |= stage.named_in(path) or set()
-    for path in [*(folder / "scenes").glob("*.partial"), *(p for name in ("models", "pictures", "shots", "sounds", "things") for p in (folder / name).glob("*") if p.is_file())]:
+    for path in [*(folder / "scenes").glob("*.partial"), *(p for name in ("models", "pictures", "shots", "sounds", "things", "albums") for p in (folder / name).glob("*") if p.is_file())]:
         if path.name not in used and age(path) > FRESH:
             path.unlink(missing_ok=True)
 
@@ -94,6 +94,7 @@ class Browser:
         self.server, self.url, self.pages, self.opened, self.scene = None, "", 0, 0.0, ""
         self.said = queue.Queue()  # what the page answers, as long as somebody waits for it
         self.turn = threading.RLock()  # who shows something: a step of the agent, or the thread that follows the building
+        self.captured = lambda what: None  # what a hidden page took for the phone
         self.answered, self.news = set(), ""  # scenes to which the user has said something, and one that the page only told of
 
     @property
@@ -137,6 +138,9 @@ class Browser:
                 ready.set()
             elif "pages" in what:
                 self.pages = what["pages"]
+            elif "captured" in what:
+                self.captured(what["captured"])
+                continue
             elif "said" in what:
                 self.answered.add(what.get("scene", ""))
                 self.heard(what["said"], what.get("yes", False), what.get("scene", ""))
