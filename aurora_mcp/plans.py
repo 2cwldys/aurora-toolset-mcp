@@ -131,6 +131,9 @@ class Plan(Jobs):
         self.drv.check.kept |= made
         return []
 
+    def start(self, words):
+        return ["Players begin there."]  # the first area of a module; where exactly only counts in the real one
+
     def start_in(self, area):
         return None
 

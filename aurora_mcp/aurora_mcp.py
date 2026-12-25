@@ -799,12 +799,14 @@ def color_chart(what: Literal["skin", "hair", "cloth", "leather", "tattoo", "met
 
 @tool
 def new_area(name: str, tileset: str = "", width: int = 0, height: int = 0, rooms: str = "", mood: str = "", inside_of: str = ""):
-    """Make a new area and save it. tileset as in the wizard, such as "Rural", "City Exterior", "City Interior", "Mines and Caverns" (a wrong one lists them all),
-    width and height in tiles of 10 m (2 to 32), as the user wants. rooms plans a cave, crypt, castle or house: "a cave with five chambers, one large, a lake with a
+    """Make a new area and save it. tileset ("Rural", "City Exterior", "Castle Interior"; a wrong one lists them all), width and height in tiles of 10 m (2 to 32):
+    leave out what the user didn't name, then it comes by itself from name, rooms and mood. rooms plans a cave, crypt, castle or house: "a cave with five chambers, one large, a lake with a
     bridge, stairs down". mood gives light, fog, weather, music and sounds: "dark, blue mist, dripping water".
     inside_of makes what lies behind a door, a cave mouth or stairs, linked both ways: "millbrook > Cave at 3, 4", "old_mine > Stairs Down". Tileset, size, rooms and
     mood then come by themselves: give only what shall be different."""
-    if tileset and (rooms or mood or inside_of):
+    if session is None:
+        raise ToolError(none_open(name))
+    if tileset and (rooms or mood or inside_of or not (width and height)):
         tileset = tileset_by(tileset).file
     return shown("\n".join(jobs().begin(name, tileset, width, height, rooms, mood, inside_of)[1]))
 

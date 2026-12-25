@@ -2095,14 +2095,57 @@ class Jobs:
         """A new area, with rooms and mood from words, or what lies behind a door -> (its file name, [what was done])"""
         if inside_of:
             return self.inside(name, inside_of, tileset, width, height, rooms, mood)
+        chosen = []
         if not (tileset and width and height):
-            raise ValueError("Give tileset, width and height, or inside_of for what lies behind a door")
+            tileset, width, height, rooms, mood, chosen = self.left_open(name, tileset, width, height, rooms, mood)
+        whole, rooms = (rooms[2:], "") if rooms.startswith("= ") else ("", rooms)
         usual = insides.usual(tileset, f"{rooms} {name}") if rooms or mood else ""
         steps = [*([{"do": "rooms", "what": rooms}] if rooms else ()), *([{"do": "mood", "what": mood or usual, "place": usual}] if mood or usual else ())]
         if steps:
             self.tried(name, tileset, width, height, steps)
+        first = not self.drv.areas()
         area = self.new_area(name, tileset, width, height)
-        return area, ["Made and saved: " + self.made_as, *(self.shape(area, steps) if steps else ())]
+        said = ["Made and saved: " + self.made_as, *chosen, *(self.one_piece(area, whole)[1] if whole else ()), *(self.shape(area, steps) if steps else ())]
+        if first and not ((spot := self.start_in(area)) and self.ground(area).free(*spot[:2])):  # the toolset puts it into the first area before there are walls
+            said += self.start(self.shown(area))
+        return area, said
+
+    def left_open(self, name, tileset, width, height, rooms, mood):
+        """What the user didn't say about a new area. Words such as "castle", "cave" or "forest" tell the tileset, and what shall be in it how large it must be.
+        -> (tileset, width, height, rooms, mood, [what was chosen])"""
+        found = insides.fitting(name, rooms, mood)
+        if not tileset and not found:
+            raise ValueError(f"What kind of place is {name!r}? Say so in rooms or mood, such as \"a castle hall\", \"a cave with three chambers\" or \"a forest\", or give tileset. Nothing was made.")
+        same = found and tileset.lower() in ("", found[0])
+        kind = tileset or found[0]
+        wide, deep, usual, light = found[1:] if same else (0, 0, "", "")
+        if not rooms and usual and not (width and height and (width < wide or height < deep)):  # what such a place mostly has
+            rooms, width, height = usual, width or wide, height or deep
+        elif not (width and height):
+            words = f"{name} {rooms} {mood}"
+            side = next((side for said, side in ((r"tiny", 6), (r"small|little", 8), (r"huge|vast|giant", 24), (r"large|big|wide|great", 18)) if re.search(rf"\b(?:{said})\b", words, re.I)), 12)
+            side = self.roomy(name, kind, rooms) if rooms and insides.roofed(kind) else side
+            width, height = width or side, height or side
+        came = " and ".join(word for word, open_ in (("tileset", not tileset), ("size", True)) if open_)
+        return kind, width, height, rooms, mood or light, [f"Nobody named {'its' if came == 'size' else 'a'} {came}, so {'they were' if ' and ' in came else 'it was'} chosen to fit. Give your own if the user wants another."]
+
+    def roomy(self, name, tileset, rooms):
+        """How many tiles a side these rooms need, with some air around them"""
+        trouble = None
+        for side in (4, 5, 6, 7, 8, 10, 12, 14, 16, 20, 24, 28, 32):
+            for more in ((max(side + 1, round(side * 1.3)), side) if trouble is None or side > 4 else (side,)):
+                try:
+                    self.tried(name, tileset, min(more, 32), min(more, 32), [{"do": "rooms", "what": rooms}])
+                    return min(more, 32)
+                except ValueError as err:
+                    trouble = err
+        raise trouble
+
+    def one_piece(self, area, building):
+        """A building that is one piece of its tileset, over the whole area, with its furniture and doors"""
+        entry = self.building(self.land(area), building)
+        return entry, [*self.furnish(area, [{"what": building, "x": 0, "y": 0}]),
+                       *self.hang_doors(area, dict.fromkeys(self.land(area).tiles(), rooms.DOORS.get(self.tileset(area).file.lower(), "nw_door_normal")))]
 
     def inside(self, name, where, tileset="", width=0, height=0, plan="", mood=""):
         """The area that lies behind a door: the fitting tileset, its rooms, light and sounds, and the way there and back"""
@@ -2135,9 +2178,8 @@ class Jobs:
         new = self.new_area(name, file, wide, deep)
         inner = self.tileset(new)
         if whole:
-            entry = self.building(self.land(new), rooms_in[2:])
-            said += self.furnish(new, [{"what": rooms_in[2:], "x": 0, "y": 0}])
-            said += self.hang_doors(new, dict.fromkeys(self.land(new).tiles(), rooms.DOORS.get(inner.file.lower(), "nw_door_normal")))
+            entry, more = self.one_piece(new, rooms_in[2:])
+            said += more
             goal = insides.front(inner, entry["group"])
         if steps:
             said += self.shape(new, steps)

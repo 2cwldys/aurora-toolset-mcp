@@ -63,7 +63,7 @@ Be quick:
   write_conversation, make_script, link_areas, find_blueprints. Ground, water, trees, hills and roads are shape_terrain; where_fits tells where a building fits. list_tilesets and describe_tileset say which tileset has what. Work step by step in the windows only for what they can't do; then call guide for the task first.
 - No module is open and they named none: open_module("a_short_name", create=true) makes a new one, then go on.
 - A cave, mine, crypt, castle, tavern or house: new_area with rooms and mood in the user's own words, such as rooms="an old mine with five chambers, a lake with a bridge",
-  mood="dark, dripping water". "What is behind that door", "the inside of the inn": new_area with a name and inside_of="AREA > House", nothing else. All of it comes by itself.
+  mood="dark, dripping water". Leave tileset, width and height out unless they named them: they come by themselves. "What is behind that door", "the inside of the inn": new_area with a name and inside_of="AREA > House", nothing else. All of it comes by itself.
 - make_thing makes something the game doesn't have, with a look the user describes (material, color, pattern, writing, glow), such as a box of black metal
   with an X lattice, or a sword with blue runes. Give it the user's own words, and the place. Ordinary things are in the game already: place.
 - People and monsters: make_person, with the user's own words and the place, one line for each person. With a name it changes that one: who="red hair, a blue dress", name="Marta".

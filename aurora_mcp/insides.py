@@ -74,6 +74,41 @@ def choices(name, tileset=None):
     return next((those for words, those in BEHIND if re.search(rf"\b(?:{words})\b", text)), [])
 
 
+# a place that is only described: whether it lies under a roof, and which tileset it needs then. What is special stands first
+ROOF = re.compile(r"\b(?:interiors?|inside|indoors|rooms?|halls?|chambers?|cellars?|attic|corridors?|caves?|caverns?|grottos?|mines?|crypts?|tombs?|catacombs?|mausoleums?|sewers?|dungeons?|"
+                  r"prisons?|jails?|lairs?|dens?|tunnels?|underdark|temples?|church|chapel|cathedral|shrine|inns?|taverns?|pubs?|taproom|house|home|cottage|hut|shop|store|smithy|forge|"
+                  r"library|laboratory|kitchen|throne|castle|keep|palace|manor|towers?|barracks|guild\w*|brewery|bakery)\b", re.I)
+OPEN = ((r"deserts?|dunes?|oasis", "ttd01"), (r"frozen|glacier|arctic|tundra", "tti01"), (r"snow\w*|winter\w*|icy", "tts01"), (r"tropic\w*|jungle|islands?|beach\w*|palms?", "ttz01"),
+        (r"forests?|woods|woodlands?|grove|glade", "ttf01"), (r"city|town|streets?|alleys?|harbou?r|docks?|plaza", "tcn01"),
+        (r"village|hamlet|farms?|fields?|meadows?|hills?|roads?|paths?|rivers?|lakes?|ponds?|countryside|rural|plains?|camp|swamps?|marsh\w*|garden|graveyard|cemetery|valley|clearing|outside|outdoors", "ttr01"))
+SKY = re.compile(rf"\b(?:{'|'.join(words for words, _ in OPEN)})\b", re.I)
+ROOMS_OF = ((r"thron\w*", CASTLE[1:]), (r"king\w*|queen\w*|royal|prince\w*|noble\w*|lords?|dining|banquet\w*|feast\w*|ball ?room|great hall|grand hall|halls?|library|jails?|prisons?|knight\w*", CASTLE),
+            (r"catacombs?", [("tdc01", 10, 8, "a crypt with six chambers, one large", "crypt, dark, torch light")]), (r"tunnels?|lairs?", CAVE))
+HEAD = re.compile(r"\b(?:of|in|on|by|with|near|at|to|under|below|behind|and|from|for)\b", re.I)
+
+
+def fitting(name, rooms="", mood=""):
+    """(tileset, width, height, rooms, mood) for a new place that is only described, or None. 0 and "" are left open.
+    What a thing is stands last in its name: a "Forest Cave" is a cave, the "Village of the Old Mine" a village"""
+    text = f"{name}, {rooms}, {mood}".lower().replace("_", " ")
+    name = re.sub(r"(?<=[a-z])(?=[A-Z])|_", " ", name)
+    for part, last in ((HEAD.split(name, maxsplit=1)[0], True), (name, False), (rooms, False), (mood, False)):
+        if hits := sorted([(hit.start(), True) for hit in ROOF.finditer(part)] + [(hit.start(), False) for hit in SKY.finditer(part)]):
+            roof = hits[-1 if last else 0][1] or bool(re.search(r"\b(?:interior|inside|indoors)\b", text))
+            break
+    else:
+        return None
+    if not roof:
+        file = next(file for part in (name, rooms, mood) for words, file in OPEN if re.search(rf"\b(?:{words})\b", part, re.I))
+        return "ttr01" if file == "ttf01" and re.search(r"\b(?:lakes?|ponds?|sea|islands?|river\w*)\b", text) else file, 0, 0, "", ""  # the woods have no open water, the country has both
+    return (choices(text) or next((those for words, those in ROOMS_OF if re.search(rf"\b(?:{words})\b", text)), None) or HOUSE)[0]
+
+
+def roofed(file):
+    """Whether a tileset of the game is one for insides and places below ground"""
+    return file.lower() in {one[0] for _, those in BEHIND for one in those} | {"tni02"}
+
+
 def door(name, tileset=None):
     """The blueprint of the door that hangs in a building of this name"""
     return next((door for words, door in DOORS if re.search(rf"\b(?:{words})\b", name.lower())), "nw_door_stone" if tileset and tileset.file.lower() == "ttu01" else "nw_door_normal")

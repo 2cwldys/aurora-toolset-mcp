@@ -27,7 +27,7 @@ ALSO = {"chasm": ("chasm", "chasym", "pit"), "pit": ("pit", "chasm", "chasym"), 
 NATURAL = re.compile(r"\b(caves?|caverns?|mines?|underdark|natural|grotto|forest|rural|jungle|tropical|beholder)\b", re.I)
 # what a ground is called by its makers: what people say to a room with it
 FLOORS = {"kitchen": "kitchens?", "inn": "taprooms?|taverns?|inn|bars?|pubs?|common ?rooms?", "livingroom": "living ?rooms?|parlou?rs?|sitting ?rooms?", "shop": "shops?|stores?|store ?fronts?", "jail": "jails?|prisons?|dungeons?",
-          "library": "librar(?:y|ies)", "storage": "storages?|store ?rooms?|cellars?", "rich": "rich|throne|ball ?rooms?|grand|noble|audience|banquet", "stone": "stone|barracks|guards?|armou?r(?:y|ies)",
+          "library": "librar(?:y|ies)", "storage": "storages?|store ?rooms?|cellars?", "rich": "rich|throne|ball ?rooms?|grand|noble|audience|banquet|dining ?halls?|feast(?:ing)?|royal", "stone": "stone|barracks|guards?|armou?r(?:y|ies)",
           "plaza": "plazas?|squares?|courtyards?"}
 SLEEP = "(?:bed|guest|sleeping) ?(?:rooms?|chambers?)|dormitor(?:y|ies)"
 # the same for the ready-made rooms behind a door: by what stands in them, whatever the name is
@@ -41,7 +41,7 @@ TYPICAL = {"tavern|inn|pub": "a large taproom, a kitchen, three guest rooms, a s
            "castle|keep|palace": "a large grand hall, a library, barracks, three bedrooms, a kitchen, a jail", "house|home|cottage|farm(?:house)?|hut": "a living room, a kitchen, two bedrooms"}
 # nine of ten doorways in the game's own areas have a door. Which one they mostly have, by tileset, and what behind it asks for another one
 DOORS = {"tdc01": "nw_door_stone", "tde01": "nw_door_evlstone", "tds01": "nw_door_metal", "tid01": "nw_door_jeweled", "tdr01": "nw_door_rusted", "ttu01": "nw_door_stone"}
-OTHER_DOORS = (("jail|cell|prison", "nw_door_grate"), ("throne|rich|grand|ball|audience|banquet", "nw_door_fancy"), ("storage|store ?room|cellar|pantry|larder|vault|treasur\\w*|armou?ry", "nw_door_strong"))
+OTHER_DOORS = (("jail|cell|prison", "nw_door_grate"), ("throne|rich|grand|ball|audience|banquet|dining|feast|royal", "nw_door_fancy"), ("storage|store ?room|cellar|pantry|larder|vault|treasur\\w*|armou?ry", "nw_door_strong"))
 SIDE = {"north": (0, 1), "south": (0, -1), "east": (1, 0), "west": (-1, 0)}
 WAY_IN = re.compile(r"\b(entrances?|ways? in|ways? out|exits?|entr(?:y|ies)|doors? outside|mouths?|stairs?(?: up| down)?|stairways?|ladders?)\b")
 EXIT = re.compile(r"\b(up|down|exit|stairs?|door transition|ramp|entrance|rock door|cave|doorcap|transporter)\b|^door (?!jail)", re.I)

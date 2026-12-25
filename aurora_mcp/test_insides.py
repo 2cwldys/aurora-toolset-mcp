@@ -396,11 +396,42 @@ class Insides(unittest.TestCase):
         door = plan.drv.check.fields("village.git", "Door List")[0]
         self.assertEqual(plan.doorway("village > DOOR")[1:2] + (plan.doorway("village > DOOR")[2]["door"],), ("Cave", str(door["Tag"])))
 
-    def test_a_new_area_needs_its_size(self):
-        with self.assertRaisesRegex(ValueError, "Give tileset, width and height, or inside_of"):
-            Pretend().begin("Nowhere", "tcave")
+    def test_what_nobody_named_comes_by_itself(self):
         area, said = Pretend().begin("Plain", "tcave", 4, 4)
-        self.assertEqual((area, said), ("plain", ["Made and saved: plain (Plain), Tcave, 4 x 4 tiles"]))
+        self.assertEqual((area, said), ("plain", ["Made and saved: plain (Plain), Tcave, 4 x 4 tiles", "Players begin there."]))  # the first area of its module
+        for name, side in (("Nowhere", 12), ("Little Nowhere", 8), ("The Vast Nowhere", 24)):
+            plan = Pretend()
+            area, said = plan.begin(name, "tcave")
+            self.assertEqual(plan.land(area).size, (side, side))
+            self.assertIn("Nobody named its size", said[1])
+        with self.assertRaisesRegex(ValueError, "What kind of place is 'Nowhere'.*Nothing was made"):
+            Pretend().begin("Nowhere")
+
+    def test_rooms_get_the_space_they_need(self):
+        sizes = [Pretend().roomy("X", "tcave", words) for words in ("two chambers", "five chambers", "a large chamber, nine chambers")]
+        self.assertEqual(sizes, sorted(sizes))
+        self.assertLess(sizes[0], sizes[-1])
+        with mock.patch.object(Pretend, "tried", mock.Mock(side_effect=ValueError("No plan worked out"))), self.assertRaisesRegex(ValueError, "No plan worked out"):
+            Pretend().roomy("X", "tcave", "a labyrinth without end")
+
+    def test_a_second_area_leaves_the_start_alone(self):
+        plan = Pretend()
+        plan.begin("One", "tcave", 4, 4)
+        self.assertEqual(plan.begin("Two", "tcave", 4, 4)[1], ["Made and saved: two (Two), Tcave, 4 x 4 tiles"])
+
+    def test_words_tell_the_tileset(self):
+        for name, rooms, mood, file in (
+                ("Castle Dining Hall", "a large hall with a long table", "grand", "tic01"), ("Dining Hall", "", "", "tic01"), ("King's Hall", "", "", "tic01"), ("ThroneRoom", "", "", "tic01"),
+                ("Village Inn", "", "", "tin01"), ("The Inn of the Last Hope", "", "", "tin01"), ("Area 1", "two bedrooms, a kitchen", "", "tin01"), ("Temple of Light", "", "", "tin01"),
+                ("Forest Cave", "", "", "tdm01"), ("old_mine", "", "", "tdm01"), ("City Sewers", "", "", "tds01"), ("Beholder Lair", "", "", "tib01"), ("Underdark", "", "", "ttu01"),
+                ("Dark Woods", "", "", "ttf01"), ("ForestLake", "a lake with a bridge", "", "ttr01"), ("Road to the Crypt", "", "", "ttr01"), ("Harbor", "", "", "tcn01"), ("Snowy Pass", "", "", "tts01"),
+                ("Millbrook", "", "a sunny village", "ttr01"), ("Millbrook", "", "the inside of a village house", "tin01"), ("A forest with a cave", "", "", "ttf01"), ("Oasis", "", "", "ttd01")):
+            self.assertEqual(insides.fitting(name, rooms, mood)[0], file, name)
+        self.assertIsNone(insides.fitting("Millbrook"))
+        self.assertIn("throne room", insides.fitting("Throne Room")[3])
+        self.assertTrue(insides.roofed("tic01") and insides.roofed("TNI02") and not insides.roofed("ttr01"))
+        with self.assertRaises(ValueError):  # nothing was asked for in it, so it isn't taken for a cave
+            Pretend().begin("Millbrook")
 
     # ---- looking ------------------------------------------------------------------------------------------------
     def test_a_player_looks_where_the_way_is_open(self):
