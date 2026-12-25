@@ -70,6 +70,16 @@ class Shelf(unittest.TestCase):
             (folder / f"{file}.py").write_text(text, "utf-8")
         return folder
 
+    def test_a_guide_tells_who_does_what(self):
+        self.library("lamps", LANTERNS.replace("always=True", "always=True, adds=True") + "\nfrom wardrobe import FINE\nimport re\nFINE.append((re.compile('x'), 'y'))\n", lanterns="")
+        before = [*wardrobe.FINE]
+        self.addCleanup(lambda: wardrobe.FINE.__setitem__(slice(None), before))
+        shelf.load(self.dir)
+        text = shelf.who(["new_area", "place"])
+        self.assertIn("## The engine\nnew_area, place\n", text)
+        self.assertIn("- lamps: lanterns that go on at dusk. Tools: make_lantern (what stands in the area comes first)", text)
+        self.assertLessEqual(set(shelf.WITHIN), set(shelf.HOOKS))
+
     def test_words_that_were_left_over_go_to_who_claims_them(self):
         def library(name, word, words="(?!)"):
             def make(what):
@@ -89,7 +99,7 @@ class Shelf(unittest.TestCase):
         self.assertEqual((asked, took), ([("make_lamps", {"what": "a lamp", "area": "Hall"})], True))
         self.assertEqual(said[:3], ["Made Tom. Not used: 'a duck'.", "Library lamps took 'a lamp', with make_lamps:", "It is lit."])
         self.assertRegex("\n".join(said[3:]), r"^LEFT OVER: 'a lamp in a lantern'\. Several tools could take it, so none did\. Ask the user which is meant: make_lamps\(.*\) or make_lanterns\(.*\)\n"
-                                              r"LEFT OVER: 'a light'\. This call may do it: make_lamps\(the user's words\)\nLEFT OVER: 'a goose'\. No tool knows these words: say them another way, or tell the user$")
+                                              r"LEFT OVER: 'a light'\. This call may do it: make_lamps\(the user's words\)\nLEFT OVER: 'a goose'\. No tool knows these words: say them another way, or tell the user\. guide\('who'\) names who does what$")
 
     def test_a_library_brings_everything_along(self):
         folder = self.library("lamps", lanterns="def lit(what, data):\n    return f'{what} is lit'\n")
@@ -222,6 +232,18 @@ class Shelf(unittest.TestCase):
 
 class Server(unittest.TestCase):
     """What stands in the project's own shelf is in the server"""
+    def test_the_engine_comes_first(self):
+        """In the list that every client gets, and in the guide that tells who does what"""
+        names = [one.name for one in aurora_mcp.mcp._tool_manager.list_tools()]
+        theirs = {one.do.__name__ for library in shelf.SHELF.values() for one in library.tools}
+        self.assertEqual({*names[-len(theirs):]}, theirs)
+        text = aurora_mcp.guide("who")
+        self.assertLess(text.index("new_area"), text.index("## The libraries"))
+        for name, library in shelf.SHELF.items():
+            line = next(line for line in text.splitlines() if line.startswith(f"- {name}: "))
+            self.assertTrue(all(one.do.__name__ in line for one in library.tools), line)
+            self.assertTrue(library.tools or "Works by itself within" in line, f"nobody learns where the library {name} works: give its hook a place in shelf.WITHIN")
+
     def test_everything_of_each_library_is_there(self):
         tools = {one.name: one for one in asyncio.run(aurora_mcp.mcp.list_tools())}
         start = aurora_mcp.guide("start")

@@ -437,6 +437,24 @@ def strongest():
     return "\n".join(f"   - {line}" for line in lines if line)
 
 
+# In which tools a library works that hangs something there, for who()
+WITHIN = {"shelf.MAKERS": "make_thing, make_person", "shelf.GIVERS": "make_person", "shelf.SHAPES": "make_rule", "shelf.PLANNERS": "new_area, shape_terrain, furnish", "shelf.FOLK": "make_person, place", "shelf.LIVES": "make_person, link_areas",
+          "tilebook.ABOUT": "describe_tileset", "compiler.HINTS": "make_script, compile_script", "compiler.AFTER": "make_script, compile_script", "wardrobe.FINE": "make_person", "wardrobe.CUTS": "make_person",
+          "jobs.FINISHES": "new_area, furnish", "jobs.ALIKE": "new_area", "jobs.MORE": "new_area", "jobs.LACKS": "review_area", "lookup.FINDS": "look_up", "lookup.ALIKE": "look_up", "reference.ALSO": "look_up", "skills.KEEPERS": "save_note",
+          "store.ABOUT": "store", "paintbox.MORE": "make_thing"}
+
+
+def who(engine):
+    """Who does what, made from what the libraries say about themselves. engine: the tools of the engine that make something, in their order"""
+    lines = ["# Who does what", "First the engine makes the area, the ground, people and things, then libraries add to it. Call the tools in that order. If one comes too early, or a sentence holds the work of another one, they hand it on by "
+             "themselves, within the same call. An answer names what nobody could use after LEFT OVER.", "", "## The engine", ", ".join(engine), "", "## The libraries"]
+    for library in SHELF.values():
+        tools = [tool.do.__name__ + (" (what stands in the area comes first)" if tool.adds else "") + (" (also gets its words out of other calls)" if tool.takes else "") for tool in library.tools]
+        inside = [*dict.fromkeys(name for hook in library.hung for name in WITHIN.get(hook, "").split(", ") if name)]
+        lines.append(f"- {library.name}: {library.what}. " + ". ".join([*([f"Tools: {', '.join(tools)}"] if tools else []), *([f"Works by itself within {', '.join(inside)}"] if inside else [])]) + ".")
+    return "\n".join([*lines, *(f"- {name} has a fault and was left out: {why}" for name, why in BROKEN.items())])
+
+
 def without_notes(text):
     """A guide without the line that is for the wiki"""
     return re.sub(r"\A(?:<!--.*?-->\s*)+", "", text, flags=re.S)

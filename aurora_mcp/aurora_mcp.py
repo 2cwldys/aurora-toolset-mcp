@@ -605,6 +605,8 @@ def guide(topic: Topic | str) -> str:
         return about_fault(topic[5:].strip(" :"))
     if topic.startswith("pitfalls "):  # of these tools only, in short: a local agent asks for those it has in front
         return "\n".join([*mishaps().lines({*topic.split()[1:]}, 4, 450), *traps_of(topic.split()[1:])]) or "(none so far)"
+    if topic == "who":  # which library does what
+        return shelf.who(sorted((one.name for one in mcp._tool_manager.list_tools() if one.name in STEPS and not library_tool(one.name)), key=lambda name: name != "new_area"))
     if topic in MORE:
         return "\n".join([MORE[topic], *traps_of([topic])])
     if topic not in GUIDES:
@@ -1272,7 +1274,7 @@ def looked_through():
         tables = lookup.table_finds(str(folder), tuple(path.relative_to(folder).as_posix() for path in files))
     more = [find for does in lookup.FINDS for find in does(haks, DATA)]
     return lookup.Search([*lookup.from_guides(guides), *(find for one in mcp._tool_manager.list_tools() for find in lookup.tool_finds(one.name, MORE.get(one.name) or one.description)),
-                          *(lookup.Find(f"about {name}", f'guide("{name}")', trap, name) for library in shelf.SHELF.values() for name, trap in library.traps.items()), *lookup.from_faults(logbook()), *lookup.from_docs(HERE.parent / "docs" / "PITFALLS.md"),
+                          *(lookup.Find(f"about {name}", f'guide("{name}")', trap, name) for library in shelf.SHELF.values() for name, trap in library.traps.items()), lookup.Find("who does what", 'guide("who")', "Which library or tool is there for a wish, what the engine makes first and what libraries add, in which order tools are called"), *lookup.from_faults(logbook()), *lookup.from_docs(HERE.parent / "docs" / "PITFALLS.md"),
                           *(lookup.Find("what went wrong here before", f'guide("{row["tool"]}")', line.lstrip("- ")) for row, line in mishaps().told_of() if row["helped"]),
                           *lookup.from_notes((session.memory if session else skills.Memory(DATA)).notes()), *tables, *more, *web_kept().finds()])
 
@@ -3792,7 +3794,7 @@ def handed(text, lost, where, play):
             said.append(f"LEFT OVER: {words!r}. This call may do it: {calls[0]}")
         elif words not in people:  # those stand where the person is told
             nobody.append(words)
-    said += [f"LEFT OVER: {', '.join(map(repr, nobody))}. No tool knows these words: say them another way, or tell the user"] if nobody else []
+    said += [f"LEFT OVER: {', '.join(map(repr, nobody))}. No tool knows these words: say them another way, or tell the user. guide('who') names who does what"] if nobody else []
     kept = [words for words, calls in others if not calls and words in people]
     return [*filter(None, told_without(text, {words for words, _ in lost} - {*kept}).split("\n")), *said], bool(took)
 
