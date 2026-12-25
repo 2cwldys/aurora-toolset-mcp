@@ -156,7 +156,7 @@ ASKED = (r"^(?:(?:hey|hi|hello|ok|okay|please|now|and|then|so|claude|can you|cou
          r"it's|he is|she is|they are|he's|she's|me|us|him|her|them|npcs?|character|creature|person|who is|which is|to be|also|just|new|of|as)\s*[:,]?\s+)+")
 JOINT = (r"(?:and|but|plus|also|with|in|wearing|wears?|wielding|wields?|holding|holds?|carrying|carr(?:y|ies)|armed with|equipped with|dressed (?:all )?in|dressed as|clad in|clothed in|having|has|have|"
          r"who(?:se| is| has| wears| wields| holds| carries)?|(?:that|which) (?:is|has|wears|holds|carries)|(?:he|she|it|they) (?:is|are|has|have|wears?|holds?|carr(?:y|ies)|wields?)|riding|on|using|uses?)")
-CUT = re.compile(rf"\s*(?:[,;()]|\.(?=\s|$)|/|(?<=\s)-+(?=\s))\s*((?:{JOINT}\s+)*)|\s+({JOINT}(?:\s+{JOINT})*)\s+")
+CUT = re.compile(rf"\s*(?:[,;()]|\.(?=\s|$)|/|(?<=\s)-+(?=\s))\s*((?:{JOINT}\s+)*)|\s+({JOINT}(?:\s+{JOINT})*)\s+|\s+(?=without\b)")
 IDLE = (r"\b(?:an?|the|some|any|its?|his|her|their|is|are|was|has|have|very|quite|rather|really|big|large|little|tiny|small|nice|good[- ]looking|own|full of|kind of|sort of|look(?:s|ing)?(?: like)?|like|as|of|all|both|with|and|to|by|for|from|in|on|at|who|that|this|"
         r"person|people|characters?|npcs?|creatures?|races?|sub-?races?|class(?:es)?|levels?|lvl|hands?|head|face|body|eyes?|please|wearing|holding|named|called|made|it|he|she|him|they|them|adult|middle[- ]aged|normal|typical|ordinary|simple|plain|color(?:ed)?|colour(?:ed)?)\b")
 NUMBERS = {"one": 1, "a": 1, "an": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "a pair of": 2, "a couple of": 2, "a few": 3, "several": 4, "some": 3, "a group of": 4, "a dozen": 12}
@@ -272,9 +272,11 @@ def name_in(text, is_thing, haks=()):
 
 
 def cut(text):
-    """[(what joins it to the one before, piece)]"""
-    parts = CUT.split(text)
-    return [("", parts[0].strip()), *(((a or b or "").strip(), piece.strip()) for a, b, piece in zip(parts[1::3], parts[2::3], parts[3::3]))]
+    """[(what joins it to the one before, piece)]. The name of a thing stays whole: an axe «Fire and Ice»"""
+    names = iter(re.findall(r"«[^»]*»", text))
+    whole = lambda piece: re.sub("«»", lambda _: next(names), (piece or "").strip())
+    parts = CUT.split(re.sub(r"«[^»]*»", "«»", text))
+    return [("", whole(parts[0])), *((whole(a or b), whole(piece)) for a, b, piece in zip(parts[1::3], parts[2::3], parts[3::3]))]
 
 
 class Reader:
@@ -864,6 +866,8 @@ class Sentence:
         if fresh and not arms and read.job and not read.without & {"weapon"} and not (read.classes and read.classes[-1][0] != read.job.cls and read.job.cls == "Commoner"):
             shield = any(t.kind == "shield" for t in read.things) or "shield" in read.without
             for what in read.job.arms:
+                if any(word in what for word in read.without):  # "a wizard without a staff"
+                    continue
                 row, _ = read.row_of(what)
                 if row and (kind := read.kind_of(row)) == "weapon":
                     arms.append(Thing(what if not shield or not self.both(what) else "longsword", "", "", "weapon"))

@@ -1193,6 +1193,15 @@ class Jobs:
             found += [(name, thing) for name in dict.fromkeys((one["tag"], *names_of(entry))) if name]
         return found
 
+    def called_so(self, area, name, rows):
+        """The rows (name, ...) of what stands in an area that have this name. If none has, the buildings that libraries take for the word: for "tavern" the inn that stands there"""
+        if hits := best(rows, [name], lambda row: row[:1]):
+            return hits
+        land, kin = self.land(area), {}
+        while (entry := next(filter(None, (alike(land, name, [{"name": one} for one in kin]) for alike in ALIKE)), None)) and (one := land.set.groups[entry["group"]]["name"]) not in kin:
+            kin[one] = entry["path"][-1]
+        return [row for row in rows if row[0] in kin or row[0] in kin.values()]
+
     def next_to(self, area, name, x=None, y=None, room=walk.ROOM):
         """A free spot beside a building or object, on the side of the middle of the area if there is one"""
         return self.ground(area).beside(self.meant(area, name, x, y), room)[0]
@@ -1208,7 +1217,7 @@ class Jobs:
             thing = min((ground or self.ground(area)).things, key=lambda one: math.dist(one[:2], (x, y)), default=None)
             return thing if thing and math.dist(thing[:2], (x, y)) < 0.5 else (x, y, 0, (-0.5, -0.5, 0.5, 0.5))
         boxes = self.all_in(area)
-        hits = list({thing: [n, thing] for n, thing in best([[n, thing] for n, thing in boxes], [name], lambda row: row[:1])}.values())
+        hits = list({thing: [n, thing] for n, thing in self.called_so(area, name, [[n, thing] for n, thing in boxes])}.values())
         if not hits:
             raise ValueError(f"Nothing in {area} is called {name!r}, so nothing was placed next to it. If it is still to be built, build it first. "
                              f"There are: {', '.join(sorted({n for n, _ in boxes if n}))}")
@@ -2270,7 +2279,7 @@ class Jobs:
             return area, *(of or (called, near[0] if near else alone))
         size, linked = self.land(area).size, {way["tag"]: way["to_area"] for way in gameplay.transitions(files)[0] if way["from_area"] == area}
         own = []
-        for name, b in best(standing, [called], lambda row: row[:1]):
+        for name, b in self.called_so(area, called, standing):
             cover = {tuple(t) for t in b["covers"]}
             if those := [s for s in slots if tuple(s["tile"]) in cover]:  # one with a door first
                 own.append((name, b["tile"], min(those, key=lambda s: (not s["door"], s["door"] in linked)), next((linked[s["door"]] for s in those if s["door"] in linked), None)))
@@ -2294,7 +2303,7 @@ class Jobs:
         if at and at[0] < self.land(area).size[0] and at[1] < self.land(area).size[1]:  # a tile, as place says it
             at = [(v + 0.5) * TILE for v in at]
         boxes = self.all_in(area)
-        found = best([[name, thing] for name, thing in boxes], [called], lambda row: row[:1])
+        found = self.called_so(area, called, [[name, thing] for name, thing in boxes])
         things = list(dict.fromkeys(thing for _, thing in [row for row in found if row[1][:3] == (0, 0, 0)] or found))  # a building before its door
         if not things:
             raise ValueError(f"Nothing in {area} is called {called!r}. There are: {', '.join(sorted({name for name, _ in boxes if name})) or 'only the ground'}")

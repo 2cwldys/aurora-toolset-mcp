@@ -2746,6 +2746,20 @@ class Tests(WithToolset):
         self.assertEqual(who('a knight with a dagger called "Doom"').wears[-1], "Doom: dagger")
         self.assertEqual([(one.title, one.code, one.many) for one in (who("two dwarf guards with red beards", {}, given=name) for name in ("Dwarf Guards", "James"))], [("Dwarf Guard", "dwarf_guard", 2), ("James", "james", 2)])
 
+    def test_without_takes_away_only_what_it_names(self):
+        who = self.society()
+        for sentence, wears in (("a warrior with a greatsword without a helmet", ["chainmail", "greatsword"]), ("a warrior in chainmail without a weapon", ["chainmail"]), ("a warrior with a dagger without a shield", ["chainmail", "dagger"]),
+                                ("a woman in a brown dress without a cloak, with a dagger", ["brown Conjurer's Robe", "dagger"]), ("a tiefling with a dagger without horns", ["dagger"])):
+            one = who(sentence)
+            self.assertEqual((one.wears[-len(wears):], one.unused), (wears, []), sentence)
+            self.assertNotRegex(" ".join(one.wears).lower(), "without|helm|cloak|shield")
+        self.assertEqual((who("an archer without a bow").wears, who("an archer without an axe").wears), (["leather armor"], ["leather armor", "longbow", "Arrow"]))  # nor what such a one has without being told
+
+    def test_a_name_stays_in_one_piece(self):
+        who = self.society()
+        for name in ("Fire and Ice", "Blade without Mercy", "Doom, the Last One"):
+            self.assertEqual(who(f'a knight with a dagger called "{name}" and a red cloak').wears[-2:], ["red cloak", f"{name}: dagger"], name)
+
     def test_who_has_no_trade_is_called_what_was_said(self):
         who = self.society()
         for sentence, title, many in (("a bride in a white dress", "Bride", 1), ("a groom", "Groom", 1), ("six wedding guests", "Wedding Guest", 6), ("a ghost", "Ghost", 1), ("the spirit of a drowned sailor", "Ghost Sailor", 1), ("a ghostly woman", "Ghost Woman", 1),
