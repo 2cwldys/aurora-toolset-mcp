@@ -112,6 +112,7 @@ class Rehearsal:
         self.by_hand = set()  # the numbers of the steps that can only be done one by one: they need a window of the toolset, or change the module while nobody has it open
         self.into, self.stamp = set(), {}  # the names of the haks that its steps write into, and what these were like then, see stamp_of
         self.words = []  # what each step said
+        self.behind = {}  # {number of a step: what the makers went by besides its words}, see shelf.Maker.behind
         self.base = ""  # the digest of the module's files that all of it stands on
         self.heed = []  # what the user has to know before they say yes, see HEED
         self.scenes = {}  # {what it shows: the id of its newest scene on the page}

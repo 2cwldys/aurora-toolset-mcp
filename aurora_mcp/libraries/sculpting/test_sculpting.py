@@ -383,11 +383,30 @@ class Sculptures(base.WithToolset):
 
 class OnPaper(unittest.TestCase):
     """From the wish to the files, in the small game with a played Blender"""
+    def setUp(self):
+        for owner, name in ((blender, "at_work"), (studio, "picture_of"), (studio.workshop, "picture_of")):  # world() puts others there
+            self.enterContext(mock.patch.object(owner, name, getattr(owner, name)))
+
+    def test_changed_before_the_yes_it_is_shown_again(self):
+        """The words "sculpted Old Oak" were the same, so its new shape was refused as step 1 of the preview, which is there already"""
+        import paper
+        with paper.opened(world(), looks_first=True) as module:
+            say = lambda tool, **values: "\n".join(one for one in module.call(tool, **values) if isinstance(one, str))
+            say("sculpt", name="Old Oak", begin="nothing", steps=["add a box called body, 1 x 0.6 x 0.5 m, black iron"])
+            self.assertIn("1.00 x 0.60 x 0.50 m, sculpted in 1 steps", say("make_thing", what="sculpted Old Oak"))
+            say("make_thing", what="a red wooden crate")
+            say("sculpt", name="Old Oak", steps=["add a box called top, 0.4 x 0.4 x 0.3 m, black iron, on top of the body"])
+            told = say("make_thing", what="sculpted Old Oak")
+            self.assertIn("1.00 x 0.60 x 0.80 m, sculpted in 2 steps", told)
+            self.assertIn("1. thing sculpted Old Oak; 2. thing a red wooden crate", told)
+            with self.assertRaisesRegex(Exception, "That is step 1 of preview 1 already"):
+                say("make_thing", what="sculpted Old Oak")
+            module.yes()
+            self.assertEqual([one for one in module.haks()["my_things"] if one.startswith("old_oak") and one.endswith(".utp")], ["old_oak.utp"])
+
     def test_one_called_like_a_sword_gets_files_of_its_own(self):
         """It took no notice of what its own hak holds, so the pictures of the sword could become those of the statue. Shown first it had another name than made at once"""
         import paper
-        for owner, name in ((blender, "at_work"), (studio, "picture_of"), (studio.workshop, "picture_of")):  # world() puts others there
-            self.enterContext(mock.patch.object(owner, name, getattr(owner, name)))
         for first in (False, True):
             with self.subTest(first=first), paper.opened(world(), looks_first=first) as module:
                 module.call("make_thing", what="Thorn: a black longsword with gold trim")

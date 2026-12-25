@@ -256,6 +256,7 @@ class Maker(NamedTuple):
     worn: Callable | None = None   # worn(phrase, the items of the palette, the files of the module, haks) -> ("left hand: " or "", the code of what is there already or "", the sentence for made), or None if
     # the toolset itself can do it. Without this one, claims is asked
     asked: Callable | None = None  # asked({setting: value} for an item, what is changed or "") -> (those of them that only a new look can give, the sentence for made) or None
+    behind: Callable | None = None  # behind(name or "", sentence) -> what it goes by besides these words, such as the steps of a sculpture, or None. When that is another, the same words change what is shown
 
 
 class Net(NamedTuple):

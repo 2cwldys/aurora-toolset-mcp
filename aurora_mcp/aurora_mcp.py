@@ -2669,6 +2669,12 @@ def makers(without=None):
     return sorted((one for one in shelf.MAKERS if one is not without), key=lambda one: one.last)
 
 
+def behind(name, given):
+    """What the makers go by for this call besides its words, see shelf.Maker.behind"""
+    said = str(given.get("what") or "") if name == "make_thing" else ""
+    return [found for one in makers() if said and one.behind and (found := one.behind(given.get("name") or "", said)) is not None]
+
+
 def new_look(values, what=""):
     """(the library, the settings of an item that only it can give, the sentence for them) of {"Glow": "green"}, or None"""
     return next(((one, *found) for one in makers() if one.asked and (found := one.asked(values or {}, what))), None)
@@ -3745,6 +3751,7 @@ def joined(one, name, given, sure=False, changes=False):
         if changes and not unseen and not for_hak and not any(before.get(file) != after.get(file) for file in before.keys() | after.keys() if not file.endswith(".itp")):  # the lists of the palettes follow by themselves
             return None, shown, before
         one.keeps([name, given], before, stage, [*LAST], unseen, lines)
+        one.behind[len(one.steps)] = behind(name, given)
         one.calls += [as_call(name, given, before, after, "\n".join(map(str, said)))] if may_be_step(name) else []
         return new, shown, before
 
@@ -3819,9 +3826,12 @@ def as_step(given):
 
 def joins(one, name, given, sure=False, changes=False):
     """One more step of a wish -> (the Rehearsal with it, what joined says to it, whether all of it was played anew), or None: nobody has to see it. sure, changes: see joined"""
+    again = one.has_area(given["name"]) if name == "new_area" else 0
     if name not in ("shape_terrain", "store") and [name, given] in one.steps:  # small models call it once more to be sure, and then eight sailors sit there instead of four. A hill may well be raised twice, and the store knows by itself what is there
-        raise ToolError(f"That is step {one.steps.index([name, given]) + 1} of preview {one.number} already, so nothing was added. Go on with the next part. If one more of the same is wanted, say so in other words: how many, or where.")
-    if again := one.has_area(given["name"]) if name == "new_area" else 0:  # it is wanted otherwise: what came after it is done once more
+        again = one.steps.index([name, given]) + 1
+        if one.behind.get(again, []) == behind(name, given):
+            raise ToolError(f"That is step {again} of preview {one.number} already, so nothing was added. Go on with the next part. If one more of the same is wanted, say so in other words: how many, or where.")
+    if again:  # it is wanted otherwise: what came after it is done once more
         steps, anew = [step if n != again else [name, given] for n, step in enumerate(one.steps, 1)], rehearsal.Rehearsal(one.number, one.module)
         return anew, replayed(anew, steps, again), True
     if place := place_first(name, given, one):
