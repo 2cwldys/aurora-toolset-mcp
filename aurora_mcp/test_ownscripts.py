@@ -1,4 +1,5 @@
 """Tests of the user's own scripts: saved from what was made, repeated with other words, in another module, by somebody else, and never with more rights than a call. The game is made up"""
+import asyncio
 import json
 import os
 import subprocess
@@ -161,6 +162,14 @@ class OwnScripts(base.WithToolset):
         self.assertIn("All 2 steps are done. To undo all of it: open_module(\"t\", back_to=\"", text)
         self.assertEqual((aurora_mcp.calm, aurora_mcp.agreed), (False, ""))
         self.assertEqual(self.yes, ["", "", "the script axe_there"])  # one yes for all of its steps, and only while they are done
+
+    def test_an_answer_says_in_its_meta_which_libraries_worked(self):
+        async def go():
+            async with base.Client(aurora_mcp.mcp) as client:
+                return [(await client.call_tool(name, args)).meta for name, args in (("make_thing", {"what": "a black battleaxe with gold trim"}), ("place", {"area": "inn", "things": [{"what": "barrel", "x": 1, "y": 1}]}))]
+        made, placed = asyncio.run(go())
+        self.assertEqual([one.split()[0] for one in made["aurora"]["worked"]], ["weapons"])
+        self.assertNotIn("aurora", placed or {})
 
     def test_in_fast_mode_only_what_was_saved_here_runs_at_once(self):
         script = self.saved()

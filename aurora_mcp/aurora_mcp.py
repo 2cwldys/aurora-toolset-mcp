@@ -27,7 +27,7 @@ from mcp.server.elicitation import ElicitationResult
 from mcp.server.mcpserver import Context, Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.resolve import Elicit, Resolve
-from mcp_types import ClientCapabilities, ElicitationCapability
+from mcp_types import CallToolResult, ClientCapabilities, ElicitationCapability
 import find_game  # noqa: F401  must come before nwn.environ is used
 import shelf
 import skeletons
@@ -2343,7 +2343,7 @@ def prepared(crowd, given, before, hak):
         for giver, gift in zip(shelf.GIVERS, some):
             if giver.before and (gift is not None or not one.ready) and not (one.ready and not one.named):
                 tools = tools or made_for(hak, {**own_files()}, also=files)
-                with footprint.by(shelf.of(giver.before)):
+                with footprint.by(shelf.of(giver.before), counts=False):
                     one, more, new, said = giver.before(one, gift, old, tools)
                     more, new = footprint.marked(more), footprint.marked(new)
                 files.update(more)  # the next one sees them, and the blueprints
@@ -2517,7 +2517,8 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
     work, phrases = jobs(), iter(phrases)  # of the module as it is now: for a hak it was opened anew
     if todo or talks:
         work.made = made
-        done = work.people([(one.code, one.values, one.base, [next(phrases) for _ in one.wears]) for one in todo], more=talks)
+        with footprint.by(shelf.of(shelf.folk().understood)):
+            done = work.people([(one.code, one.values, one.base, [next(phrases) for _ in one.wears]) for one in todo], more=talks)
         same = {one.code for one, (told, _) in zip(todo, done) if told is None}
         crowd = [one._replace(ready=True) if one.code in same else one for one in crowd]
         todo = [one for one in todo if one.code not in same]
@@ -3422,9 +3423,12 @@ call_as_sent = mcp._tool_manager.call_tool
 
 
 async def call_or_explain(name, *given, **more):
-    """A wrong call of a tool whose text was sent short brings the whole text, once"""
+    """A wrong call of a tool whose text was sent short brings the whole text, once. In the meta of an answer stands which libraries worked"""
     try:
-        return await call_as_sent(name, *given, **more)
+        answer = await call_as_sent(name, *given, **more)
+        if footprint.worked and isinstance(answer, CallToolResult):
+            answer.meta = {**(answer.meta or {}), "aurora": {"worked": [*footprint.worked]}}
+        return answer
     except ToolError as err:
         if not (text := untold.pop(name, "")):
             raise

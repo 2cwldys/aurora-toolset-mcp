@@ -22,12 +22,16 @@ adds to a place that the user only named (see local_agent/toolbox.py). A part ma
     runtime\\python.exe aurora_mcp\\shelf.py new lanterns     makes such a folder, which works at once
     runtime\\python.exe aurora_mcp\\shelf.py check lanterns   says what it still lacks"""
 import ast
+import functools
 import importlib.util
+import inspect
 import re
 import sys
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable, NamedTuple
+
+import footprint
 
 FOLDER = Path(__file__).resolve().parent / "libraries"
 # What the server lends to the tools of libraries. aurora_mcp.py fills it, and says there what each of them does. All of it in docs/ENGINE.md
@@ -38,16 +42,32 @@ HOOKS = {}   # name -> Hook
 
 class Hook(list):
     """A list in the engine to which libraries append a function or a tuple of them. What it is called with stands beside each, and all of them in docs/ENGINE.md"""
-    def __init__(self, name):
+    def __init__(self, name, signs=()):
+        """signs: which functions of such a tuple make something, True: the function itself does. They leave the line of their library, see footprint.py; the others only answer"""
         super().__init__()
-        HOOKS[name] = self
+        HOOKS[name], self.signs = self, signs
+
+    def append(self, one):
+        super().append(one if not self.signs else signed(one) if self.signs is True else one._replace(**{name: signed(do) for name in self.signs if (do := getattr(one, name))}))
+
+
+def signed(do):
+    """The same function, and while it runs its library is the one that works. It did something if it gave something back; of a tuple the first part is what it was given"""
+    @functools.wraps(do)
+    def run(*given, **more):
+        with footprint.by(of(do), counts=False):
+            out = do(*given, **more)
+            if any(out[1:]) if type(out) is tuple else out:
+                footprint.did()
+            return out
+    return run
 
 
 MAKERS = Hook("shelf.MAKERS")  # of libraries that make something from a sentence: see Maker
-GIVERS = Hook("shelf.GIVERS")  # of libraries that know words about somebody for which the toolset has no field: see Giver
-PLANNERS = Hook("shelf.PLANNERS")  # of a library that plans rooms from words and furnishes them: see Planner. The last one counts
-FOLK = Hook("shelf.FOLK")  # of a library that makes people from a sentence: see Folk. The last one counts
-LIVES = Hook("shelf.LIVES")  # of a library that lets people do something where they stand: see Life. The last one counts
+GIVERS = Hook("shelf.GIVERS", ("give", "before"))  # of libraries that know words about somebody for which the toolset has no field: see Giver
+PLANNERS = Hook("shelf.PLANNERS", ("rooms", "begun", "behind", "furnished", "fitted_out"))  # of a library that plans rooms from words and furnishes them: see Planner. The last one counts
+FOLK = Hook("shelf.FOLK", ("understood",))  # of a library that makes people from a sentence: see Folk. The last one counts
+LIVES = Hook("shelf.LIVES", ("lived", "unbarred"))  # of a library that lets people do something where they stand: see Life. The last one counts
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
 
@@ -219,7 +239,7 @@ class Library:
 
 def of(fn):
     """The library that a function comes from, None: the engine"""
-    home = Path(getattr(getattr(fn, "__code__", None), "co_filename", "") or ".").resolve().parent
+    home = Path(getattr(getattr(inspect.unwrap(fn), "__code__", None), "co_filename", "") or ".").resolve().parent
     return next((library for library in SHELF.values() if home.is_relative_to(library.folder)), None)
 
 
