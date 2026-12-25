@@ -17,9 +17,11 @@ HEAD = """# Folders the Aurora agent may use besides this project, the toolset, 
 #   write D:\\my modules
 # It may look for free sounds on the internet (only the words it looks for go out) with this line, without the #:
 #   online free sounds
+# and look up a fault of the toolset that it doesn't know, in the public lists of the game's makers and players (only the fault's own message goes out), with this one:
+#   online toolset faults
 """
 once: set[tuple[str, bool]] = set()  # what the user allowed for now only
-ONLINE = "online free sounds"  # the line that allows the internet, and only for that
+ONLINE = {"sounds": "online free sounds", "faults": "online toolset faults"}  # the lines that allow the internet, each only for that
 # a whole text that is the full name of a file or folder: C:\\..., \\\\server\\..., ~/... A comment in a script, //text, is none
 FULL = re.compile(r"\s*[\"']?(?:[A-Za-z]:[\\/]|\\\\|//[\w.$-]+/[\w.$-]+|~(?:[\\/]|$))[^\n\r]{0,500}\s*")
 
@@ -73,33 +75,34 @@ def lines_of():
     return [line for line in lines if not line.lstrip().startswith("#")]
 
 
-def may_go_online():
-    return (ONLINE, False) in once or any(re.sub(r"[\s:=]+", " ", line).strip().lower() == ONLINE for line in lines_of())
+def may_go_online(what="sounds"):
+    return (ONLINE[what], False) in once or any(re.sub(r"[\s:=]+", " ", line).strip().lower() == ONLINE[what] for line in lines_of())
 
 
-def go_online(always_so=False):
+def go_online(always_so=False, what="sounds"):
     """After the user's own yes, never before: for this one search, or from now on"""
     if not always_so:
-        once.add((ONLINE, False))
+        once.add((ONLINE[what], False))
         return
     started()
     with FILE.open("a", encoding="utf-8") as file:
-        file.write(f"{ONLINE}\n")
+        file.write(f"{ONLINE[what]}\n")
 
 
-def stay_offline(user_said_no=False):
+def stay_offline(user_said_no=False, what="sounds"):
     """The yes for one search ends with it"""
-    once.discard((ONLINE, False))
-    once.difference_update({("no", False)} if not user_said_no else ())
-    once.update({("no", False)} if user_said_no else ())
+    once.discard((ONLINE[what], False))
+    once.difference_update({(f"no {what}", False)} if not user_said_no else ())
+    once.update({(f"no {what}", False)} if user_said_no else ())
 
 
-def online():
+def online(what="sounds"):
     """Everything that wants to go to the internet goes through here first"""
-    if ("no", False) in once:
-        raise NotAllowed("The user just said no to the internet, so nothing went out. Go on with sounds of the game or those made here, and don't ask for it again now.")
-    if not may_go_online():
-        raise NotAllowed(f"The agent may not look on the internet, and it did not. Ask the user: they can add this line to {FILE}: {ONLINE}\nOnly the user changes that file, never you.")
+    if (f"no {what}", False) in once:
+        raise NotAllowed("The user just said no to the internet, so nothing went out. Go on with " + ("sounds of the game or those made here" if what == "sounds" else "what is known here")
+                         + ", and don't ask for it again now.")
+    if not may_go_online(what):
+        raise NotAllowed(f"The agent may not look on the internet, and it did not. Ask the user: they can add this line to {FILE}: {ONLINE[what]}\nOnly the user changes that file, never you.")
 
 
 def granted():
@@ -167,8 +170,11 @@ def named_in(value):
     return [path for one in value for path in named_in(one)] if isinstance(value, (list, tuple, set)) else []
 
 
-def question_online(words):
+def question_online(words, what="sounds"):
     """For the user, in plain words"""
+    if what == "faults":
+        return ("The Aurora agent wants to look up a fault of the toolset on the internet, in the public lists of the game's makers and players (github.com/Beamdog/nwn-issues, nwn.wiki, "
+                "forums.beamdog.com). Only the fault's own message and words such as \"start location\" go out, nothing about you or your module. Is that all right?")
     return (f"The Aurora agent wants to look for free sounds on the internet (openverse.org, freesound.org, wikimedia.org). Only these words go out: {words!r}, nothing about you or "
             "your module. Is that all right?")
 

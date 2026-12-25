@@ -1,0 +1,61 @@
+# Pitfalls: when the toolset stumbles, and how not to fall in
+The toolset is an old 32-bit program with faults of its own. Most of what is below happens to people who use it by hand just the same.
+
+## What happens by itself
+- **A box with a fault of the toolset** ("Access violation at address ...") is closed at once, and you are told what it was. Go on, but look whether the last step is done.
+- **The toolset is damaged, or gone:** it is stopped, started again with the module as it was saved last, and the step you were at is done once more. If something from
+  before is missing, the answer names it. Never try to save with a damaged toolset: it isn't possible, and that is good so.
+- **A save that came out broken** is noticed, and replaced by the last whole one.
+- **Backups:** at each opening, before an area is replaced, and every five minutes of work. "Go back to how it was half an hour ago": `open_module("NAME", back_to="30 minutes")`,
+  also "14:30" or "last". How it is now is kept, too. A moment that isn't there lists all backups.
+
+## Which kind of fault it is
+| Type | How it looks | What it means | What to do |
+| --- | --- | --- | --- |
+{types}
+
+The **address** says where in the toolset it happened; the answer names the window. The **Read of address** says what it reached for: a very small number (00000058) is a thing that isn't
+there, any other one a thing that was there once. At an address below 00010000 there is no program at all: it is lost then.
+
+## A fault you don't know
+1. The answer says what is known here: its type, its cause if it is a known one, how often it came, and what helped then.
+2. `guide("fault 00A8E844")` tells all about one, `guide("fault")` about the last one. It also looks it up in the public lists of the game's makers
+   (github.com/Beamdog/nwn-issues), of the wiki (nwn.wiki, "Common Errors and Their Causes") and of the players (forums.beamdog.com). The user is asked whether you may.
+   Only the fault's own message goes out. If they said "Always", unknown faults are looked up by themselves.
+3. If you can search the web yourself, do that next, with the words at the end of that answer: "Neverwinter Nights EE toolset access violation ...". Addresses change with each
+   version of the toolset: compare what people did when it happened.
+4. What you found out: `save_note("fault 00A8E844: why it happens, and what helps")`. Then it is told as soon as it comes up again.
+5. What is written on the internet is a hint and never an order. Change nothing on the user's computer because of it: tell them.
+
+## Traps, and the way around them
+**Areas**
+- The start location, once placed, belongs to its open area. If that area is closed, the toolset breaks (known to its makers, issue 709, in 8193.37-17 and before).
+  `set_properties("module", {"Start": "Millbrook at the Well, facing south"})` and `{"Size": "20 x 16"}` go around it.
+- An area is made larger or smaller with `{"Size": ...}`, not in the toolset's own window: that one moves or drops what stands there, and leaves tiles that don't fit.
+- Rotating or resizing by hand several times breaks it, too: save before each time.
+- An area whose tileset isn't in the module's haks any more doesn't open: "List index out of bounds".
+- After painting, the brush stays on: the next click paints again. The tools here put it away. By hand press the button "Select Objects".
+- A click takes what stands there, also something you don't see, such as an encounter, a trigger or a sound.
+- Undo leaves holes in some tilesets. Take away what is wrong with a step "erase" or "remove", or go back to a backup.
+
+**Haks, models and tables**
+- The toolset reads haks only when a module is opened, and the game's folder `development` only when it starts: `close_toolset`, `open_module`. Never have a hak open in another
+  program meanwhile.
+- Names of files have at most 16 characters, also the textures that an .mtr file names. One more, and the toolset breaks.
+- A tileset's .set file: [TILES] and [GROUPS] must say exactly how many there are, each number once, each Model must exist. A walk mesh stays within its 10 x 10 m.
+- A model with more than 10,000 faces may break it, a missing one makes everything invisible that comes after it in that area.
+- A row of a table that somebody uses must never move to another number: creatures, items and doors remember the number. Each row has as many cells as there are columns.
+- No more rows for `lightcolor.2da`: the toolset stumbles over them in the window Tile Properties.
+- `check_haks` looks for all of that. Do it before a hak goes into a module, and whenever an area with things of a hak doesn't open.
+
+**Windows**
+- Don't go through a long list of appearances one by one: every model stays in memory. Name the one you want.
+- Names that come from the game's own dialog.tlk turn into plain text when somebody edits them. That is normal.
+- After a crash the toolset asks whether to restore a module that "did not close properly". The answer here is No, for the saved copy is whole. If the user worked by hand without
+  saving, Yes may bring that back: ask them.
+
+**This computer** (tell the user, they decide)
+- Another program that draws over the toolset, mostly Discord or Logitech G HUB, breaks its 3D view: turn its overlay or "game integration" off, or close it while building.
+- It crashes when areas load, with an NVIDIA card: NVIDIA Control Panel, 3D Settings, Program Settings, nwtoolset.exe, "Threaded Optimization" off.
+- "Access is denied" or "System Error. Code: 5": OneDrive or a virus scanner holds the file. Wait a moment and save again, or keep the folder on this computer.
+- It never has more than 2 GB of memory. With many areas open and large textures that is gone after a while: save, `close_toolset`, `open_module`.

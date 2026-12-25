@@ -1,9 +1,9 @@
 """What the toolset's question and error windows mean, so that they are noticed and answered sensibly."""
 import re
 
-STUMBLED = "address 00453EF9"
+import pitfalls
+
 KNOWN = (
-    (STUMBLED, "A fault of the toolset itself, now and then, when it draws somebody with a cloak. Nothing is lost: OK, and go on where you were."),
     (r"did not close properly", "A backup of a session that was cut off. If everything was saved, No. If unsaved work is missing, Yes. "
                                 "Not sure: ask the user, because No deletes that backup."),
     (r"no .?void main", "Fine only for an include file or a conditional script (StartingConditional: Yes). For any other script "
@@ -23,12 +23,16 @@ KNOWN = (
     (r"save.*(changes|modified)|(changes|modified).*save", "Yes keeps the work. No throws it away: only if the user said so."),
     (r"already exists|overwrite|replace", "Yes only if it is the thing you are changing on purpose. Otherwise No, and use another name."),
     (r"delete|remove|undone|destroy|lose|lost", "Something would be gone for good. Ask the user, unless they asked for exactly this."),
+    (r"is not a valid|invalid (numeric )?input", "The box takes only a number of that kind. OK, then type it again: digits, and a point for decimals."),
+    (r"same filename as the currently open area", "An area can't be imported in place of one that is open. OK, open another one, close its tab (choose_tab, right-click: Close), and import again."),
     (r"resref|invalid|illegal|must be|cannot be empty|not valid", "The value isn't allowed. OK, then correct it. Resource names: at most 16 "
                                                                   "characters, lowercase letters, digits, underscore."),
 )
 
 
 def advice(words):
+    if fault := pitfalls.read(words):
+        return f"A fault of the toolset itself. {pitfalls.TYPES[fault.type].means} {pitfalls.TYPES[fault.type].helps}"
     for pattern, meaning in KNOWN:
         if re.search(pattern, words, re.I | re.S):
             return meaning

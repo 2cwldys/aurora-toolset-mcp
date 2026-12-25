@@ -18,6 +18,7 @@ import win32gui
 import win32process
 from PIL import Image, ImageChops
 
+import pitfalls
 from forms import Forms
 from pointer import Pointer, Ring
 from file_window import FileWindow
@@ -145,7 +146,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
     pace, hurried = None, 0  # see hurry()
 
     def __init__(self, *args, **kwargs):
-        self.at, self.camera_eye, self._rows = None, None, {}
+        self.at, self.camera_eye, self._rows, self.faults = None, None, {}, []  # faults: of the toolset itself, closed by heal() and not told yet
         self.origin, self.clicked, self.shielded, self.own = (0, 0), None, False, None
         super().__init__(*args, **kwargs)
         self._shield(self.pid)  # does nothing new if the toolset was started here
@@ -156,7 +157,8 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
     def _launch(self, command, folder):
         info = subprocess.STARTUPINFO()
         info.dwFlags, info.wShowWindow = subprocess.STARTF_USESHOWWINDOW, win32con.SW_SHOWNOACTIVATE
-        self._shield(subprocess.Popen(command, cwd=folder, startupinfo=info).pid)
+        self.process = subprocess.Popen(command, cwd=folder, startupinfo=info)
+        self._shield(self.process.pid)
 
     def _shield(self, pid):
         """Without it the work still goes on: the pointer guard then puts your pointer back after a jump."""
@@ -230,7 +232,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             left, top, right, bottom = win["rect"]
             if left <= point[0] < right and top <= point[1] < bottom:
                 if not win32gui.IsWindowEnabled(win["hwnd"]):
-                    raise RuntimeError("That window is waiting for a dialog. Look, and answer the dialog first.")
+                    raise pitfalls.Covered("That window is waiting for a dialog. Look, and answer the dialog first.")
                 return win
         raise RuntimeError("That spot isn't part of the toolset, so the click was refused")
 
@@ -623,7 +625,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
                 break
             self.panic.sleep(0.1)
         else:
-            raise RuntimeError(f"{self.in_front() or 'The main window is waiting for a dialog.'} Nothing was done.")
+            raise pitfalls.Covered(f"{self.in_front() or 'The main window is waiting for a dialog.'} Nothing was done.")
         wanted = {"moduleproperties": "viewproperties", "conversationeditor": "conveditor"}.get(wanted, wanted)  # its odd name inside the program
         for fresh in (False, True):
             items = self.menu_items(fresh)
@@ -648,6 +650,8 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         editors, sent = {"TdlgScriptEditor": "Exit", "TdlgConversationEditor": "Done"}, False
         while self.windows() and stuck < 40:
             self.panic.sleep(0.25)
+            if self.heal():
+                stuck = max(stuck, 32)  # after a fault while it closes it mostly hangs
             front = next((w for w in self.windows() if win32gui.IsWindowEnabled(w["hwnd"])), None)
             if front is None:
                 stuck += 1
@@ -727,6 +731,39 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         words = self.message(window["hwnd"]) or " ".join(control_text(h) for kind, h in kinds if kind == "TStaticText")
         return window["title"], words.strip(), [b for b in buttons if b]
 
+    def heal(self):
+        """Closes the boxes in which the toolset tells of a fault of its own, however many come one after the other, and the progress window that stays behind when that
+        happened while it was loading. -> the faults there were. They stay in self.faults until somebody has taken note of them"""
+        found = []
+        while (asked := self.question()) and (fault := pitfalls.read(asked[1])):
+            box = next(w["hwnd"] for w in self.windows() if win32gui.IsWindowEnabled(w["hwnd"]))
+            found.append(fault)
+            self.faults.append(fault)
+            if len(found) > 25:
+                raise RuntimeError(f"The toolset says the same again and again: {fault.words} Don't save. close_toolset(keep_changes=false), then open_module")
+            self._press(box, asked[2][0])
+            self.until(lambda: not win32gui.IsWindow(box) or not win32gui.IsWindowVisible(box), 3)
+            self.panic.sleep(0.05)
+        if found:
+            self.cut_off()
+        return found
+
+    def cut_off(self):
+        """What a fault has cut off never ends: its progress window stays, and all wait for it. It is closed as soon as nothing moves in it any more"""
+        for window in [w["hwnd"] for w in self.windows() if BUSY.search(w["title"])]:
+            last, still = None, 0
+            while still < 4 and win32gui.IsWindow(window) and win32gui.IsWindowVisible(window):
+                self.panic.sleep(0.15)
+                try:
+                    now = [ask(h, 0x408) for h in self._children(window) if "rogress" in win32gui.GetClassName(h)]  # how far its bars are
+                except (Busy, Gone):  # it works after all
+                    last, still = None, 0
+                    continue
+                last, still = now, still + 1 if now == last else 0
+            if win32gui.IsWindow(window) and win32gui.IsWindowVisible(window) and not self.question():
+                post(window, win32con.WM_CLOSE, 0, 0)
+                self.until(lambda: not win32gui.IsWindow(window) or not win32gui.IsWindowVisible(window), 3)
+
     def _press(self, window, text):
         for hwnd in self._children(window):
             if control_text(hwnd).replace("&", "") == text and "utton" in win32gui.GetClassName(hwnd):
@@ -781,7 +818,10 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
 
     def right_click_choose(self, path, command, number=None):
         """Open a row's right-click menu and pick from it in one go, before anything can close it."""
-        self.click(self.row_spot(path, number), "right")
+        return self.choose_at(self.row_spot(path, number), command)
+
+    def choose_at(self, spot, command):
+        self.click(spot, "right")
         if not self.until(lambda: self.popup()[0], 2):
             raise RuntimeError("No right-click menu opened")
         try:
@@ -802,6 +842,8 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         self.hurry()
         end = time.time() + seconds
         while any(BUSY.search(w["title"]) for w in self.windows()):
+            if self.heal():  # it stands in front of the progress window, and nothing goes on until it is closed
+                continue
             if time.time() > end:
                 raise RuntimeError(f"The toolset is still loading after {seconds} seconds. Wait and look.")
             self.panic.sleep(0.2)

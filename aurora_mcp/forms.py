@@ -69,7 +69,8 @@ class Forms:
                 return [n for n in names if n in areas], names[front] if 0 <= front < len(names) and names[front] in areas else None
         return [], None
 
-    def choose_tab(self, name):
+    def choose_tab(self, name, then=None):
+        """then: what to choose from its right-click menu, such as Close"""
         from background import Scratch, ask
         wanted = name.strip(" *").lower()
         for attempt in range(12):  # a window that is still opening gets its tabs a moment later
@@ -101,12 +102,13 @@ class Forms:
                     if left >= 0:  # as far to the left as it can be, so it is in view
                         right = min(right, end)
                         break
-            self.click(win32gui.ClientToScreen(hwnd, ((left + right) // 2, (top + bottom) // 2)))
+            spot = win32gui.ClientToScreen(hwnd, ((left + right) // 2, (top + bottom) // 2))
+            self.click(spot)
             self.until(lambda: ask(hwnd, 0x130B) == index, 1)
             self.rest(0.2)
             if ask(hwnd, 0x130B) != index:
                 raise RuntimeError(f"The {name} tab didn't open. Something may be waiting for an answer: look at the picture.")
-            return
+            return self.choose_at(spot, then) if then else None
         raise ValueError(f"No tab {name!r}. Tabs: {'; '.join(', '.join(names) for _, names, _ in found) or 'none'}")
 
     def parts(self, form):

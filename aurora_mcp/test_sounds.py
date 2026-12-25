@@ -215,7 +215,7 @@ class Sounds(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "doesn't go to"):
                 online.fetch(url)
         with self.assertRaisesRegex(ValueError, "doesn't go to"):  # nor when it is sent there
-            online.Stay().redirect_request(None, None, 302, "", {}, "https://example.com/x")
+            online.Stay("sounds").redirect_request(None, None, 302, "", {}, "https://example.com/x")
 
     def test_a_search_is_only_asked_once(self):
         web = self.web(hit(), hit("Creaking door", 2))
@@ -354,7 +354,7 @@ class Sounds(unittest.TestCase):
         self.assertFalse(allowed.FILE.exists())
         self.assertEqual(self.asked([], words="creaking door", where="online")[0], [])  # found before: nothing goes out
         self.assertEqual(len(self.asked(["Always"], words="old door", where="online")[0]), 1)  # only now was for one search
-        self.assertIn(allowed.ONLINE, allowed.FILE.read_text("utf-8"))
+        self.assertIn(allowed.ONLINE["sounds"], allowed.FILE.read_text("utf-8"))
         self.assertEqual(self.asked([], words="iron door", where="online")[0], [])
 
     # ---- sentences -----------------------------------------------------------------------------------------

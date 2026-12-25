@@ -82,7 +82,8 @@ import wardrobe
 import workshop
 from leftovers import Leftovers
 from panic import PanicKey
-from driver import Driver, working_copy
+from copies import working_copy
+from driver import Driver
 from terrain import Tileset, View, read_corners
 
 
@@ -2786,11 +2787,10 @@ class Tests(unittest.TestCase):
                 work.outfit(wears, creature)
         self.assertEqual(did, [])  # nothing was made for nothing
         shown = iter([{"class": "TdlgWarning"}, {"class": "TdlgInventory"}, {"class": "TdlgCreatureEdit"}])
-        said = [("Toolset", "Access violation at address 00453EF9 in module 'nwtoolset.exe'.", ["OK"])]  # its own mistake, now and then
-        with mock.patch.object(self.desk, "form", lambda: next(shown), create=True), mock.patch.object(self.drv, "question", lambda: said.pop() if said and did[-1] == ("button", "OK") else None):
+        with mock.patch.object(self.desk, "form", lambda: next(shown), create=True), mock.patch.object(self.drv, "question", lambda: None):
             work.dress({"chest": self.ITEMS[0], "head": None, "left ring": self.ITEMS[9]}, {"chest": "a", "head": "b"})
         self.assertEqual(did, [("button", "Inventory ..."), ("tab", "Standard Equipment"), ("wear", "imArmor"), ("wear", "imHelmet"), ("tab", "Standard Items"),
-                               ("wear", "imArmor", self.ITEMS[0]["path"], None), ("tab", "Standard Items"), ("wear", "imRing2", self.ITEMS[9]["path"], None), ("button", "OK"), ("button", "OK")])  # first everything off
+                               ("wear", "imArmor", self.ITEMS[0]["path"], None), ("tab", "Standard Items"), ("wear", "imRing2", self.ITEMS[9]["path"], None), ("button", "OK")])  # first everything off
         with self.assertRaisesRegex(RuntimeError, "chest has nw_x.*Metal 1 is 5, not 3"):
             work.as_wanted({**self.person(chest="nw_x"), "Metal1Color": 5}, {"chest": self.ITEMS[0]}, {"Metal 1": 3})
         work.as_wanted({**self.person(chest="nw_aarcl007"), "Color_Skin": 102}, {"chest": self.ITEMS[0], "head": None}, {"Skin": 102})
@@ -3372,19 +3372,14 @@ class Tests(unittest.TestCase):
             self.assertEqual(work.people([("guard", {"Hair": "red", "Comment": "again"}, "", ["cloak: blue"])]), [(None, None)])  # it is like that already
             self.assertEqual(steps, [("in", []), "saved"])
 
-    def test_the_message_about_cloaks_is_closed(self):
+    def test_a_job_looks_after_each_step_whether_the_toolset_says_something(self):
         work, did = jobs.Jobs(self.drv, None, None), []
-        said = [("Toolset", "Access violation at address 00453EF9 in module 'nwtoolset.exe'.", ["OK"])]
-        with mock.patch.object(self.drv, "question", lambda: said[-1] if said else None), mock.patch.object(self.drv, "rest", lambda seconds: None), \
-                mock.patch.object(self.drv, "act", lambda name, data: did.append((name, *data.values())) or data.get("text") == "OK" and said.pop()):
+        with mock.patch.object(self.drv, "question", lambda: did.append("looked")), mock.patch.object(self.drv, "rest", lambda seconds: None), \
+                mock.patch.object(self.drv, "act", lambda name, data: did.append((name, *data.values()))):
             work.do("tab", tab="Classes")
-            self.assertEqual(did, [("tab", "Classes"), ("button", "OK")])
-            said.append(("Toolset", "Access violation at address 00453EF9 in module 'nwtoolset.exe'.", ["OK"]))
+            self.assertEqual(did, [("tab", "Classes"), "looked"])  # a fault of its own is closed there: see test_pitfalls.py
+        with mock.patch.object(self.drv, "question", lambda: ("Confirm", "Remove Millbrook?", ["Yes", "No"])), self.assertRaisesRegex(RuntimeError, "Not finished.*Remove Millbrook"):
             work.waiting()
-            self.assertEqual(said, [])
-            said.append(("Toolset", "Access violation at address 00401234 in module 'nwtoolset.exe'.", ["OK"]))  # any other one is told
-            with self.assertRaisesRegex(RuntimeError, "Not finished.*00401234"):
-                work.waiting()
 
     def field(self, *things):
         """40 x 20 m of flat ground with (x, y, turn, its ground) on it"""
@@ -3950,7 +3945,7 @@ endnode
     def test_clicks_stay_in_the_area_they_were_meant_for(self):
         front, asked = ["area1"], []
         self.desk.area_tabs = lambda areas: (["area1", "area2"], front[0])
-        self.desk.choose_tab = lambda name: (asked.append(name), front.__setitem__(0, name))
+        self.desk.choose_tab = lambda name, then=None: (asked.append(name), front.__setitem__(0, name))
         self.calibrate()
         front[0] = "area2"
         self.assertIn("another area is in front", self.call("click_world", spots=[{"x": 0, "y": 0}], mode="tile")[1])
@@ -3958,18 +3953,6 @@ endnode
         self.drv.show_area("area1")
         self.assertEqual(asked, ["area1"])
         self.assertFalse(self.call("click_world", spots=[{"x": 0, "y": 0}], mode="tile")[0])
-
-    def test_old_backups_go_but_only_this_modules(self):
-        folder = self.dir / "old"
-        folder.mkdir()
-        for name in [f"m_agent_20200101_0000{n:02}.mod" for n in range(14)] + ["other_20200101_000000.mod"]:
-            (folder / name).write_bytes(b"x")
-        copy = self.dir / "m_agent.mod"
-        copy.write_bytes(b"new")
-        driver.back_up(copy, folder)
-        self.assertEqual(len(list(folder.glob("m_agent_*"))), driver.KEEP)
-        self.assertEqual(max(folder.glob("m_agent_*")).read_bytes(), b"new")
-        self.assertTrue((folder / "other_20200101_000000.mod").exists())
 
     def test_shield_code(self):
         self.assertEqual(shield.answer(8).hex(), "b801000000c20800")

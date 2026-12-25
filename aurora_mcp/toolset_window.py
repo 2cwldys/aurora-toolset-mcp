@@ -10,6 +10,7 @@ import contextlib
 import ctypes
 import functools
 import os
+from pathlib import Path
 import re
 import subprocess
 import threading
@@ -235,6 +236,7 @@ class ToolsetWindow:
                 raise RuntimeError("The toolset isn't running, so there is nothing to attach to.")
             if not exe:
                 raise RuntimeError("The toolset isn't running.")
+            self.exe = Path(exe)
             self._launch([str(exe)] + ([str(module)] if module else []), os.path.dirname(str(exe)))
             deadline = time.time() + wait
             while not self.pid and time.time() < deadline:
@@ -246,8 +248,24 @@ class ToolsetWindow:
         OURS.add(self.pid)
         self._measure((user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)))
 
+    process = exe = None
+
     def _launch(self, command, folder):
-        subprocess.Popen(command, cwd=folder)
+        self.process = subprocess.Popen(command, cwd=folder)
+
+    def stop(self):
+        """Ends the toolset without saving, if it was started here. One that somebody else has opened is never touched"""
+        if not self.process or self.process.pid != self.pid:
+            raise RuntimeError("This toolset was not started by the agent, so it is left alone. Ask the user to close it")
+        self.process.kill()
+        self.process.wait(10)
+
+    def ended(self):
+        """None while the toolset runs, else how it ended: its exit code, or -1 if that isn't known"""
+        if exe_of(self.pid) == EXE:
+            return None
+        code = self.process.poll() if self.process and self.process.pid == self.pid else None
+        return -1 if code is None else code & 0xFFFFFFFF
 
     def _measure(self, screen):
         self.screen = screen

@@ -1,5 +1,6 @@
-"""The only way to the internet: free sounds, and only after the user's yes, see allowed.online. What goes out are the words that are looked for, nothing about the
-user, their computer or their module. What comes in is only sound, which is read and written anew before anything uses it."""
+"""The only way to the internet: free sounds, and what others know about a fault of the toolset (see pitfalls.py), each only after the user's yes, see allowed.online.
+What goes out are the words that are looked for, nothing about the user, their computer or their module. What comes in is only sound, which is read and written anew
+before anything uses it, and text, of which a few lines are shown."""
 import json
 import re
 import urllib.error
@@ -8,35 +9,39 @@ import urllib.request
 
 import allowed
 
-HOSTS = {"api.openverse.org", "commons.wikimedia.org", "upload.wikimedia.org", "freesound.org", "cdn.freesound.org"}
+HOSTS = {"sounds": {"api.openverse.org", "commons.wikimedia.org", "upload.wikimedia.org", "freesound.org", "cdn.freesound.org"},
+         "faults": {"api.github.com", "nwn.wiki", "forums.beamdog.com"}}
 LARGE = 8 * 2**20  # bytes of one sound
-WHO = "free-sound-search/1.0"  # says nothing about anybody
+WHO = {"sounds": "free-sound-search/1.0", "faults": "toolset-fault-search/1.0"}  # says nothing about anybody
 FREE = {"cc0": "CC0", "pdm": "public domain"}  # nobody has to be named
 left = {}  # {place: so many searches it still allows today}
 
 
-def right(url):
+def right(url, what="sounds"):
     """The address, if it is one of ours and nobody can read along"""
     parts = urllib.parse.urlsplit(url)
-    if parts.scheme != "https" or parts.hostname not in HOSTS or parts.port not in (None, 443) or parts.username:
+    if parts.scheme != "https" or parts.hostname not in HOSTS[what] or parts.port not in (None, 443) or parts.username:
         raise ValueError(f"The agent doesn't go to {parts.hostname or 'that address'}")
     return url
 
 
 class Stay(urllib.request.HTTPRedirectHandler):
+    def __init__(self, what):
+        self.what = what
+
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return super().redirect_request(req, fp, code, msg, headers, right(newurl))
+        return super().redirect_request(req, fp, code, msg, headers, right(newurl, self.what))
 
 
-def fetch(url, most=LARGE):
-    allowed.online()
-    request = urllib.request.Request(right(url), headers={"User-Agent": WHO, "Accept": "*/*"})
-    with urllib.request.build_opener(Stay).open(request, timeout=20) as answer:
+def fetch(url, most=LARGE, what="sounds"):
+    allowed.online(what)
+    request = urllib.request.Request(right(url, what), headers={"User-Agent": WHO[what], "Accept": "*/*"})
+    with urllib.request.build_opener(Stay(what)).open(request, timeout=20) as answer:
         data = answer.read(most + 1)
         if (more := answer.headers.get("x-ratelimit-available-anon_search", "")).isdigit():
             left["Openverse"] = int(more)
     if len(data) > most:
-        raise ValueError("That is too large for a sound")
+        raise ValueError("That is too large" + " for a sound" * (what == "sounds"))
     return data
 
 

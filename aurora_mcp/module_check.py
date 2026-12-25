@@ -105,19 +105,21 @@ def follow(value, path):
 class ModuleCheck:
     def __init__(self, path):
         self.path = path
+        self.ahead = {}  # files the toolset has taken in and not saved yet
         self.stale = {}  # script -> .ncs hash that didn't change when its source did
         self.baseline = digest(self.files()) if path.exists() else {}
 
     def files(self):
         if not self.path.exists():
             raise RuntimeError(f"{self.path.name} hasn't been saved yet")
-        return read_module(self.path)
+        return {**read_module(self.path), **self.ahead}
 
     def before_save(self):
         """Call just before saving, so 'changed' means 'changed by the latest save'."""
         self.baseline = digest(self.files()) if self.path.exists() else {}
 
     def after_save(self):
+        self.ahead = {}
         now = digest(self.files())
         for name, new in now.items():
             if name.endswith(".nss"):

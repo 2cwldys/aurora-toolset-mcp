@@ -1,10 +1,17 @@
 """One building session: the toolset window, the module being built, and what has been learned."""
+import collections
+import functools
 import json
 import re
 import shutil
 import time
 from pathlib import Path
 
+import allowed
+import copies
+import health
+import online
+import pitfalls
 from panic import KEY, PanicStop
 from popups import advice, describe
 from module_check import ModuleCheck, normal_code
@@ -21,28 +28,17 @@ class Halted(Exception):
 
 
 OFTEN = 120  # seconds: unsaved work never gets much older than this
-KEEP = 10  # backups of the agent's own copy, per module
 
 
-def back_up(copy, backups):
-    backups.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(copy, backups / f"{copy.stem}_{time.strftime('%Y%m%d_%H%M%S')}.mod")
-    ours = re.compile(re.escape(copy.stem) + r"_\d{8}_\d{6}\.mod")
-    for old in sorted((p for p in backups.iterdir() if ours.fullmatch(p.name)), reverse=True)[KEEP:]:
-        old.unlink(missing_ok=True)
+def is_start(data):
+    """Whether this button takes the start location on the brush"""
+    return "startlocation" in re.sub(r"\W", "", str(data.get("text", "")).lower())
 
 
-def working_copy(original, backups):
-    """Your original is never opened: the agent works on NAME_agent.mod beside it."""
-    original = Path(original).resolve()
-    if original.suffix.lower() != ".mod" or not original.is_file():
-        raise ValueError(f"Not a .mod file: {original}")
-    copy = original if original.stem.endswith("_agent") else original.with_name(original.stem + "_agent.mod")
-    if copy.exists():
-        back_up(copy, backups)
-    else:
-        shutil.copy2(original, copy)
-    return copy
+def in_words(name, data):
+    """An action for the logbook of pitfalls, such as "choose Areas, Millbrook 2" """
+    values = [", ".join(map(str, v)) if isinstance(v, list) and not any(isinstance(part, (dict, list)) for part in v) else str(v) for v in data.values() if isinstance(v, (str, int, float, list))]
+    return f"{name} {' '.join(value[:40] for value in values if len(value) < 200)}".strip()[:80]
 
 
 class Driver:
@@ -54,6 +50,15 @@ class Driver:
             self.log_file.write_text("".join(self.log_file.read_text("utf-8").splitlines(True)[-2000:]), "utf-8")
         self.known_areas = None, []
         self.last_save, self.last_act = time.time(), ""
+        self.backups, self.flaws, self.backed_up = Path(data) / "backups", copies.flaws(self.module) if self.module.exists() else set(), time.time()
+        self.pitfalls, self.recent = pitfalls.Logbook(Path(data) / "pitfalls.json", pitfalls.Library(Path(data) / "known_faults.json", functools.partial(online.fetch, what="faults")),
+                                                      health.built(getattr(desktop, "exe", None))), collections.deque(maxlen=3)
+        self.stumbles, self.news, self.damaged = 0, [], None  # faults of the toolset so far, what is still to be told about them, and why it can't go on
+        self.troubles = 0  # how often it stumbled for a reason nobody knows
+        self.call, self.done, self.safe_point = (0, ""), {}, 0  # which tool is at work, which ones have changed something since the last save, and a save that changed nothing of the plan
+        self.replaced, self.started = set(), None  # areas that were taken in anew since the toolset was started, and the one where the start location was placed since then
+        self.start_brush, self.anew, self.opening_mended = False, None, ""  # anew: starts the toolset anew -> the new Driver
+        self.pitfalls.helped("a new start of the toolset")  # the last session ended after one
         self.opening = None  # what to say once the module is open, while it isn't yet
         self.codes, self.seen, self.view, self.view_area, self.halted = {}, {}, None, None, False  # seen: what was saved when code was entered
 
@@ -63,12 +68,22 @@ class Driver:
         if self.halted or self.desktop.panic.pressed.is_set():
             self.halted = True
             raise Halted("The user stopped you. Do nothing more until they tell you to go on, then call resume.")
+        self.still_there()
+        self.question()  # closes what the toolset says about a fault of its own: it would lie over everything
         data = {k: v for k, v in data.items() if v is not None}
         points = [self.desktop.to_screen((data[a], data[b]))
                   for a, b in (("x", "y"), ("x2", "y2")) if a in data and b in data]
         spots = [anchor(p, self.desktop.window_at(p)) for p in points]  # before acting: a click may close it
         front = self.desktop.front() if name in TYPING else None
+        self.recent.append(in_words(name, data))
         self.guarded(name, data, points)
+        if name not in ("camera", "tab", "choose", "save"):
+            self.done[self.call[0]] = self.call[1]
+        if name == "button":
+            self.start_brush = is_start(data)
+        elif self.start_brush and name in ("click", "click_world"):
+            self.started = self.front_area()
+            self.replaced.discard(self.started)
         kept = {k: v for k, v in data.items() if k not in ("x", "y", "x2", "y2")}
         self.last_act = name
         number = self.memory.record({"name": name, "input": kept, "points": spots, "front": front})
@@ -77,6 +92,12 @@ class Driver:
         return number
 
     def guarded(self, name, data, points):
+        if self.started and (name == "tab" and data.get("then") == "Close" and data["tab"] or name == "popup" and str(data.get("command")).lower() == "close" and self.front_area()) == self.started:
+            raise RuntimeError(f"Nothing was done. The start location was placed in {self.started} since the toolset was started. If that area is closed now, the toolset loses it and breaks. "
+                               "Leave it open, or place the start location in another open area first.")
+        if name == "button" and is_start(data) and self.start_lost():
+            raise RuntimeError("Nothing was done. The area with the start location was closed or replaced since the toolset was started, and it would break if the start location were placed now. "
+                               "set_properties(\"module\", {\"Start\": \"AREA at X, Y, facing south\"}) does it: it starts the toolset anew first.")
         try:
             if settle := getattr(self.desktop, "settle", None):
                 settle()
@@ -84,7 +105,13 @@ class Driver:
                 raise RuntimeError(f"Nothing was done. {describe(waiting)}")
             if name in HANDS and str(data.get("text", data.get("keys", ""))).strip().lower() not in ("cancel", "esc") and self.in_file_window():
                 raise RuntimeError("Nothing was done. An Open or Save window is in front: finish it with choose_file, which checks the folder, or press_button('Cancel').")
-            self.perform(name, data, points)
+            try:
+                self.perform(name, data, points)
+            except pitfalls.Covered:  # nothing was done yet. If the box of a fault lay over it, that is closed now
+                before = self.stumbles
+                if self.question() or self.stumbles == before:
+                    raise
+                self.perform(name, data, points)
         except Exception as err:
             if isinstance(err, PanicStop):
                 self.halted = True
@@ -103,8 +130,88 @@ class Driver:
         getattr(self.desktop, "rest", self.desktop.panic.sleep)(seconds)
 
     def question(self):
+        """What the toolset asks now, or None. A fault of its own is closed, and kept in mind: see mended()"""
         ask = getattr(self.desktop, "question", None)  # only background mode can read windows
-        return ask() if ask else None
+        if not ask:
+            return None
+        if (asked := ask()) and pitfalls.read(asked[1]):
+            self.desktop.heal()
+            asked = ask()
+        self.mended()
+        return asked
+
+    def mended(self):
+        """Takes note of the faults of the toolset that were closed meanwhile"""
+        faults, self.desktop.faults = getattr(self.desktop, "faults", []), []
+        if not faults:
+            return
+        if any(fault.address not in pitfalls.QUIET for fault in faults):
+            self.stumbles += len(faults)
+            self.view = None  # an area may be gone
+        where, doing = functools.partial(pitfalls.place, self.desktop.exe) if getattr(self.desktop, "exe", None) else None, " > ".join(self.recent)
+        pid, alone = getattr(self.desktop, "pid", None), allowed.may_go_online("faults")
+        tight, guests = (health.full(pid), health.guests(health.parts(pid))) if pid else ("", [])
+        measured = "; ".join([*([tight] if tight else []), *(f"{who} sits in the toolset, which is known to break it. Ask the user to turn it off for nwtoolset.exe" if bad else
+                                                             f"{who} sits in the toolset and may have a part in it" for who, bad in guests if bad or any(fault.type == "graphics" for fault in faults))])
+        for fault, times in collections.Counter(faults).items():
+            if tight and fault.type in pitfalls.COUNTS:
+                fault = fault._replace(type="full")
+            for _ in range(times):
+                entry = self.pitfalls.note(fault, doing, where)
+            if fault.address in pitfalls.QUIET:
+                continue
+            why = pitfalls.known(fault, pitfalls.about(entry))
+            if alone and not (why and why.sure):
+                self.pitfalls.look_up(fault, 5)
+            text = pitfalls.told(fault, entry, times, measured, self.pitfalls.built, alone)
+            self.troubles += fault.type in pitfalls.COUNTS and not (why and why.sure)
+            if not pitfalls.TYPES[fault.type].closes or self.troubles > 1:
+                self.damaged = text + ("\nIt is the second one since the toolset was started, so what it holds in its memory isn't trusted any more." if pitfalls.TYPES[fault.type].closes else "")
+                raise RuntimeError(self.damaged)
+            self.news.append(text)
+
+    def start_lost(self):
+        """Whether the area that holds the start location was replaced since the toolset was started, or closed after it was placed there. The toolset still holds on to it
+        then, and breaks as soon as it is placed again: https://github.com/Beamdog/nwn-issues/issues/709"""
+        try:
+            holder = self.started or str(self.check.fields("module.ifo", "Mod_Entry_Area")).lower()
+            return holder in self.replaced or bool(self.started) and holder not in self.desktop.area_tabs(self.areas())[0]
+        except (AttributeError, ValueError, RuntimeError):
+            return False
+
+    def still_there(self):
+        """The toolset can end by itself, or be damaged. Then everything else would only wait for it"""
+        if self.damaged:
+            raise RuntimeError(self.damaged)
+        code = getattr(self.desktop, "ended", lambda: None)()
+        if code is None:
+            return
+        said = pitfalls.ENDS.get(code, f"code {code:X}" if code not in (0, -1) else "")
+        text = f"THE TOOLSET IS GONE. {f'It ended by itself: {said}' if said else 'Somebody has closed it, or it ended by itself'}."
+        if said and code != 1:  # not closed by somebody
+            self.pitfalls.note(pitfalls.Fault(f"The toolset ended by itself: {said}", "ended"), " > ".join(self.recent))
+            self.damaged = text
+        raise RuntimeError(f"{text} {self.module.name} is whole, as it was saved at {self.saved_at()}. open_module starts it again; do again what came after that.")
+
+    def whole(self):
+        """After each save: a module that came out broken is replaced by the last whole one. Of a whole one a copy is kept"""
+        for _ in range(5):
+            if not (broken := copies.flaws(self.module) - self.flaws):
+                break
+            self.rest(0.3)  # it may still be writing
+        if broken:  # copies.mend puts the last whole one back as soon as the toolset is stopped
+            room = shutil.disk_usage(self.module.parent).free
+            self.damaged = f"THE TOOLSET SAVED THE MODULE BROKEN: {'; '.join(sorted(broken)[:6])}." + (
+                f" The disk is full, only {room >> 20} MB are left: the user has to make room first." if room < 2 * self.module.stat().st_size + 2**24 else "")
+            raise RuntimeError(self.damaged)
+        self.backups.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(self.module, copies.last_whole(self.module, self.backups))
+        if time.time() - self.backed_up > copies.OFTEN:
+            copies.back_up(self.module, self.backups)
+            self.backed_up = time.time()
+
+    def saved_at(self):
+        return time.strftime("%H:%M:%S", time.localtime(self.last_save))
 
     def perform(self, name, data, points):
         """points are real screen pixels. Also used to replay skills."""
@@ -144,7 +251,7 @@ class Driver:
             slot = desk.drawn_spot(data["slot"])
             desk.drag(desk.row_spot(data["path"], data.get("number")) if data.get("path") else slot, slot if data.get("path") else desk.drawn_spot("imTrash"))
         elif name == "tab":
-            desk.choose_tab(data["tab"])
+            desk.choose_tab(data["tab"], data.get("then"))
         elif name == "field":
             desk.set_field(desk.field_id(data["id"]), data["value"])
         elif name == "cell":
@@ -213,20 +320,25 @@ class Driver:
             return
         from background import Busy
         deadline = time.time() + 90  # a large area with many objects loads for a while, and answers nothing meanwhile
-        try:
-            if area in tabs(self.areas())[0]:
-                self.act("tab", {"tab": area})
-            else:
-                self.act("choose", {"path": ["Areas", str(self.check.fields(f"{area}.are", "Name"))], "count": 2})
-        except Busy:
-            pass
-        while time.time() < deadline:
-            self.rest(0.25)
+        for _ in range(3):
+            before = self.stumbles
             try:
-                if self.front_area() == area:
-                    return self.rest(0.5)
+                if area in tabs(self.areas())[0]:
+                    self.act("tab", {"tab": area})
+                else:
+                    self.act("choose", {"path": ["Areas", str(self.check.fields(f"{area}.are", "Name"))], "count": 2})
             except Busy:
-                continue
+                pass
+            while time.time() < deadline and self.stumbles == before:  # a fault cuts the loading off: then once more
+                self.rest(0.25)
+                try:
+                    if self.front_area() == area:
+                        return self.rest(0.5)
+                    self.question()
+                except Busy:
+                    continue
+            if time.time() > deadline:
+                break
         raise RuntimeError(f"{area} didn't come to the front. Open it with a double-click in the left list.")
 
     def click_world(self, spots, mode, keep_active, outline=False, turns=0, button="left"):
@@ -276,11 +388,14 @@ class Driver:
     def save(self, timeout=60):
         self.check.before_save()
         unmarked = self.module.exists() and self.nothing_to_save()  # saved anyway, but without waiting long for it
-        old = self.stamp()
+        old, before, again = self.stamp(), self.stumbles, True
         self.act("save", {})
         deadline = time.time() + timeout
         while self.stamp() == old:
             self.desktop.panic.check()
+            if again and self.stumbles > before:  # it stumbled before it wrote anything
+                again = False
+                self.act("save", {})
             if not self.desktop.takes_mouse and self.desktop.form()["class"] == "TdlgModuleSelect":
                 self.act("button", {"text": "Cancel"})  # never save under another name: that could be another module
                 return False, ("the toolset asked for a file name, so it has lost track of its file. That window was cancelled. "
@@ -301,8 +416,10 @@ class Driver:
                 break
         if refused := self.refused():  # the module is written, but without the area
             return False, refused
+        self.whole()
         self.check.after_save()
-        self.last_save = time.time()
+        self.last_save, self.done = time.time(), {}
+        self.pitfalls.helped("closing the message")
         said = "" if self.desktop.takes_mouse else self.desktop.output()
         return True, f"{self.module.name} saved. " + (f"The toolset says: {said[-600:]!r}. " if said else "") + f"In it: {self.check.changes()}"
 

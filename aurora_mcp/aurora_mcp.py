@@ -5,6 +5,7 @@ Run it from an MCP client (Claude Desktop, Claude Code). See README.md.
 """
 from collections import namedtuple
 import contextlib
+import copy as copying
 import functools
 import inspect
 import io
@@ -37,6 +38,7 @@ import browser
 import colors
 import compiler
 import content
+import copies
 import gameplay
 import hakbox
 import hardplaces
@@ -45,8 +47,10 @@ import ingame
 import maker
 import modelbox
 import monsters
+import online
 import palette
 import people
+import pitfalls
 import plans
 from jobs import COMPASS, ENDINGS, Jobs, listed, ready
 from land import Land
@@ -75,7 +79,8 @@ import whereto
 from leftovers import Leftovers
 import workshop
 from original import Original, stamp
-from driver import Driver, back_up, working_copy
+from copies import back_up, working_copy
+from driver import Driver
 from terrain import buildings, door_slots, doors_near, found_file, read_corners
 
 HERE = Path(__file__).resolve().parent
@@ -84,7 +89,7 @@ tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 Topic = Literal["start", "windows", "terrain", "areas", "caves", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module",
-                "conversations", "custom_content", "tilesets", "haks", "things", "models", "sounds", "scripts", "nwscript", "events", "recipes"]
+                "conversations", "custom_content", "tilesets", "haks", "things", "models", "sounds", "scripts", "nwscript", "events", "recipes", "pitfalls"]
 GUIDES = get_args(Topic)
 Point = tuple[int, int]
 
@@ -108,7 +113,8 @@ class Online(BaseModel):
 
 
 WRITES = {"choose_file", "open_module"}  # they also save where they are told to
-ONLINE = {"find_sounds": lambda given: soundbook.goes_online(given["words"], given.get("where") or "")}  # the only ones that go to the internet, and when
+ONLINE = {"find_sounds": ("sounds", lambda given: soundbook.goes_online(given["words"], given.get("where") or "")),  # the only ones that go to the internet, for what, and when
+          "guide": ("faults", lambda given: given["topic"].strip().lower().startswith("fault"))}
 
 
 def asks_first(fn):
@@ -117,24 +123,25 @@ def asks_first(fn):
 
     def ask(ctx, **given):
         outside = [path for path in allowed.named_in(given) if not allowed.may(path, fn.__name__ in WRITES)]
-        net = form is Online and not allowed.may_go_online() and ONLINE[fn.__name__](given)
+        what, when = ONLINE.get(fn.__name__, ("", None))
+        net = what and not allowed.may_go_online(what) and when(given)
         if not (net or outside and form is Permission) or not ctx.session.check_client_capability(ClientCapabilities(elicitation=ElicitationCapability())):
             return None  # a client that can't show the question: the tool then refuses, and says how the user can allow it
-        return Elicit(allowed.question_online(given["words"]) if net else allowed.question(outside, fn.__name__ in WRITES), form)
+        return Elicit(allowed.question_online(given.get("words"), what) if net else allowed.question(outside, fn.__name__ in WRITES), form)
     kind = inspect.Parameter.KEYWORD_ONLY
     ask.__signature__ = inspect.Signature([inspect.Parameter("ctx", kind, annotation=Context), *(inspect.Parameter(name, kind) for name in inspect.signature(fn).parameters)])
     ask.__annotations__, ask.__qualname__ = {"ctx": Context, "return": Elicit[form] | None}, f"permission_{fn.__name__}"
     return ask, form
 
 
-def allowed_now(given, write, said, net=False):
-    """Notes what the user answered. Then nothing outside may be left among what the tool was given. net: it was about the internet"""
+def allowed_now(given, write, said, net=""):
+    """Notes what the user answered. Then nothing outside may be left among what the tool was given. net: what it may have asked the internet for"""
     outside = [path for path in allowed.named_in(given) if not allowed.may(path, write)]
     answer = getattr(getattr(said, "data", None), "answer", None)
     if net and not outside:  # without a yes the tool does what it can without the internet
-        allowed.stay_offline(said is not None and (said.action != "accept" or answer == "No"))
+        allowed.stay_offline(said is not None and (said.action != "accept" or answer == "No"), net)
         if answer in ("Only now", "Always"):
-            allowed.go_online(answer == "Always")
+            allowed.go_online(answer == "Always", net)
         return
     if outside and said is not None and (said.action == "decline" or answer == "No"):
         raise ToolError(f"The user did not allow {'; '.join(outside[:6])}. Nothing was done. Don't try another way there: ask them what to do instead.")
@@ -147,12 +154,31 @@ def allowed_now(given, write, said, net=False):
 MORE = {}  # tool -> all about it, if its description is only the beginning
 
 
+def in_place(shape):
+    """A schema in which each kind of thing that is named only once is written where it is named"""
+    kinds, text = shape["$defs"], json.dumps(shape)
+    once = {f"#/$defs/{name}": kind for name, kind in kinds.items() if text.count(f'"#/$defs/{name}"') == 1}
+
+    def placed(part):
+        if isinstance(part, list):
+            return [placed(one) for one in part]
+        if not isinstance(part, dict):
+            return part
+        return placed(once[part["$ref"]]) if part.get("$ref") in once else {key: placed(value) for key, value in part.items()}
+    left = {name: placed(kind) for name, kind in kinds.items() if f"#/$defs/{name}" not in once}
+    return {**{key: placed(value) for key, value in shape.items() if key != "$defs"}, **({"$defs": left} if left else {})}
+
+
 def slim(shape):
     """A schema without what says nothing: that something left out is empty, that it may be null, or that it is a text, a number or a yes"""
     if isinstance(shape, list):
         return [slim(part) for part in shape]
     if not isinstance(shape, dict):
         return shape
+    shape = in_place(shape) if "$defs" in shape else shape
+    more = shape.get("additionalProperties")
+    if isinstance(more, dict) and "anyOf" in more and all(kind.keys() == {"type"} for kind in more["anyOf"]):  # any simple value: that says nothing
+        shape = {key: value for key, value in shape.items() if key != "additionalProperties"}
     kept = {key: value if key == "default" else slim(value) for key, value in shape.items()
             if (key != "default" or value not in (None, "", False, [], {})) and not (key == "title" and isinstance(value, str) and "properties" in shape)}
     if kinds := [kind for kind in kept.pop("anyOf", []) if kind != {"type": "null"}]:
@@ -173,10 +199,22 @@ def tool(fn):
         with lock:
             if fast_until and time.time() > fast_until:  # it was forgotten: the next request starts at the normal pace
                 set_pace(False)
+            given, begun = {**dict(zip(names, args)), **kwargs}, time.time()
+            do = lambda: fn(**{k: area_file(v) if k in ("area", "to_area") else copying.deepcopy(v) for k, v in given.items()})
+            if isinstance(session, Driver):
+                session.call = session.call[0] + 1, fn.__name__
             try:
-                given = {**dict(zip(names, args)), **kwargs}
-                allowed_now(given, fn.__name__ in WRITES, permission, fn.__name__ in ONLINE)
-                answer = fn(**{k: area_file(v) if k in ("area", "to_area") else v for k, v in given.items()})
+                allowed_now(given, fn.__name__ in WRITES, permission, ONLINE.get(fn.__name__, ("", None))[0])
+                try:
+                    answer = do()
+                except Exception as err:
+                    if not (anew := started_anew(fn.__name__, begun)):
+                        raise
+                    if not anew[1]:
+                        raise ToolError(f"{err}{anew[0]}") from err
+                    answer = do()  # nothing of it is in the module yet, so it is done once more, in a toolset that is whole
+                    note = f"\n(On the way {brief_of(err)}{anew[0]} This was then done again, from the beginning.)"
+                    answer = [*answer, note] if isinstance(answer, list) else f"{answer}{note}"
             except Exception as err:
                 text = str(err) if isinstance(err, (ToolError, allowed.NotAllowed)) else f"{type(err).__name__}: {err}"
                 raise ToolError(text + heard()) from err
@@ -202,6 +240,55 @@ def tool(fn):
     made = mcp._tool_manager.get_tool(fn.__name__)
     made.parameters = slim(made.parameters)
     return fn
+
+
+WHOLE = {"place", "shape_terrain", "set_properties", "edit_blueprint", "new_area", "link_areas", "write_conversation", "write_script", "change_script", "make_script", "compile_script"}  # they need no window that somebody opened before
+
+
+def brief_of(err):
+    """The first line of what went wrong"""
+    text = str(err).split("\n")[0]
+    return text[:1].lower() + text[1:400] if text[:4] != "THE " else text[:400]
+
+
+def started_anew(name="", begun=0.0):
+    """When the toolset is damaged or has ended by itself, it is stopped and started again with the module as it was saved last -> (what to say about it, whether the
+    tool that was in work since begun can be done again), or None if it is whole"""
+    drv = session
+    if not (drv and getattr(drv, "damaged", None)) or drv.halted:
+        return None
+    before = [tool for call, tool in drv.done.items() if call != drv.call[0]]
+    try:
+        if drv.desktop.ended() is None:
+            drv.desktop.stop()
+        text = open_module(str(drv.module))
+        if (asked := now().question()) and "did not close properly" in asked[1]:  # its own copy of the damaged session: the saved module counts
+            now().act("button", {"text": "No"})
+            text = finish_opening()
+    except Exception as err:
+        return f"\nIt could not be started again: {err}. {drv.module.name} is whole, as it was saved at {drv.saved_at()}.", False
+    now().call = drv.call
+    back = " " + now().opening_mended if now().opening_mended else ""
+    again = name in WHOLE and not before and (drv.last_save <= begun or drv.safe_point == drv.last_save) and time.time() - begun < 300
+    lost = "" if again else f" What came after that is to be done again: {', '.join([*before, name])}."
+    return f"\nIT WAS STARTED AGAIN: {drv.module.name} is open as it was saved at {drv.saved_at()}.{back}{lost}", again
+
+
+def reopened():
+    """Saves, and starts the toolset anew with the same module, for some things it can only do once -> the new session"""
+    drv = now()
+    good, why = drv.save()
+    if not good:
+        raise RuntimeError(why)
+    drv.desktop.close(True)
+    for _ in range(40):
+        if drv.desktop.ended() is not None:
+            break
+        time.sleep(0.1)
+    open_module(str(drv.module))
+    if now().opening:
+        raise RuntimeError("The toolset was started anew, but isn't ready yet. Use wait and look, then do this again")
+    return now()
 
 
 fast_until, FAST_IDLE = 0, 180
@@ -276,6 +363,7 @@ def shown(text, pause=0.4, near=False):
     try:
         if waiting := now().question():
             text += "\n" + popups.describe(waiting)
+        text, now().news = "\n".join([text, *now().news]), []
         if about := getattr(now().desktop, "about_file_window", str)():
             text += "\n" + about
         if fast or calm:
@@ -305,6 +393,8 @@ def checked(result):
 def guide(topic: Topic | str) -> str:
     """How to do one kind of task. Read 'start' first; it also lists saved skills and notes. A tool's name gives all about that tool."""
     topic = topic.strip().lower()
+    if topic.startswith("fault"):
+        return about_fault(topic[5:].strip(" :"))
     if topic in MORE:
         return MORE[topic]
     if topic not in GUIDES:
@@ -312,11 +402,35 @@ def guide(topic: Topic | str) -> str:
             return known.description
         raise ToolError(f"There is no guide {topic!r}. There are: {', '.join(GUIDES)}, and one for each of {', '.join(sorted(MORE))}.")
     text = (HERE / "guides" / f"{topic}.md").read_text("utf-8").replace("{workspace}", str(allowed.WORKSPACE))
+    if topic == "pitfalls":
+        return text.replace("{types}", pitfalls.kinds()) + "\n## Seen on this computer\n" + ("\n".join(logbook().lines()[:30]) or "(No fault so far.)")
     if topic == "start":
         from skills import Memory
         memory = session.memory if session else Memory(DATA)
         text += f"\n# Saved skills\n{memory.catalog()}\n\n# Notes from earlier sessions\n{memory.notes() or '(none yet)'}"
     return text
+
+
+def logbook():
+    """The faults of the toolset that came up on this computer"""
+    return session.pitfalls if session else pitfalls.Logbook(DATA / "pitfalls.json", pitfalls.Library(DATA / "known_faults.json", functools.partial(online.fetch, what="faults")))
+
+
+def about_fault(words):
+    """All that is known here about a fault of the toolset, and what others have written about it, if the user allows to look"""
+    book, trouble = logbook(), ""
+    try:
+        allowed.online("faults")
+    except allowed.NotAllowed as err:
+        book, trouble = pitfalls.Logbook(book.path, None, book.built), f"\nNot looked up on the internet: {err}"
+    try:
+        text = book.explained(words)
+    finally:
+        allowed.stay_offline(what="faults")
+    if text:
+        return text + trouble
+    raise ToolError(f"No fault {words!r} came up here. Give its whole message, such as guide(\"fault Access violation at address ...\"), or none for the last one." + (
+        "" if book.seen else " So far there was none."))
 
 
 def leftovers():
@@ -342,8 +456,9 @@ def module_path(module):
 
 
 @tool
-def open_module(module: str, create: bool = False, attach: bool = False, use_real_mouse: bool = False):
+def open_module(module: str, create: bool = False, attach: bool = False, use_real_mouse: bool = False, back_to: str = ""):
     """Start the toolset. module is a path, or a name in the modules folder. Works on a copy called NAME_agent.mod.
+    back_to="20 minutes" (or "14:30", "last"): puts that copy back to how a backup of then has it.
     create=true opens the toolset empty, for making a new module with that name through its wizard.
     attach=true reconnects to a toolset that already has the copy open.
     The toolset normally gets its own pointer and the user keeps theirs. use_real_mouse=true takes over the user's mouse
@@ -353,6 +468,8 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
     if not use_real_mouse:
         from background import BackgroundWindow as ToolsetWindow
     path = module_path(module)
+    if back_to:
+        return taken_back(path, back_to)
     if create:
         if path.exists():
             raise ToolError(f"{path} already exists")
@@ -378,6 +495,7 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
             mine = Original(path, DATA, OPT_OUT)
             fresh = not mine.copy.exists()
             target = working_copy(path, DATA / "backups")
+            mended = copies.mend(target, DATA / "backups")
             if fresh:
                 mine.remember(original=stamp(mine.original))
         leftovers().clean(keep_last=True)
@@ -390,17 +508,37 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
                             f"another module open. Nothing was touched. Titles: {window.titles()}")
         back_up(target, DATA / "backups")
     session = Driver(window, target, DATA)
+    session.anew, session.opening_mended = reopened, "" if create or attach else mended
     window.fast = bool(fast_until)
     window.panic.clear()
     note = f"Create the module in the wizard and save it as {target.stem}." if create else f"Working on {target.name}."
     if not create and path != target and path.exists() and path.stat().st_mtime > target.stat().st_mtime:
         note += f" WARNING: {path.name} was changed after this copy was made; tell the user the copy lacks those changes."
+    if session.opening_mended:
+        note += f" WARNING: {session.opening_mended} Tell the user."
     if not window.takes_mouse and not window.shielded:
         note += " The toolset may briefly move the user's pointer; it is put back at once."
     if use_real_mouse or create:
         return shown(f"{note} It may still be loading: use wait and look until it is ready.", 2)
     session.opening = note
     return finish_opening()
+
+
+def taken_back(path, words):
+    """Puts the agent's copy of a module back to how it was, and opens it. How it is now is kept, too"""
+    copy, backups = path if path.stem.endswith("_agent") else path.with_name(path.stem + "_agent.mod"), DATA / "backups"
+    try:
+        when, file = copies.as_it_was(copy, backups, words)
+    except (ValueError, OSError) as err:
+        raise ToolError(str(err)) from None
+    if session and session.module == copy:
+        close_toolset(True)
+    data = file.read_bytes()  # the next backup may push it out
+    kept = back_up(copy, backups) if copy.exists() else None
+    copy.write_bytes(data)
+    answer = open_module(str(copy))
+    said = f"{copy.name} is back to how it was at {copies.spoken(when)}." + (f" How it was just now is kept as {kept.name}: back_to=\"last\" returns to it." if kept else "")
+    return [said, *answer] if isinstance(answer, list) else f"{said} {answer}"
 
 
 def finish_opening():
@@ -446,7 +584,17 @@ def close_toolset(keep_changes: bool) -> str:
     drv = background() and now()
     if drv.halted or drv.desktop.panic.pressed.is_set():
         raise ToolError("The user stopped you. Wait until they tell you to go on, then call resume.")
-    asked = drv.desktop.close(keep_changes)
+    if keep_changes and drv.desktop.form()["title"].rstrip().endswith("*"):
+        drv.save()  # first of all: it can still stumble while it closes
+    try:
+        asked = drv.desktop.close(keep_changes)
+    except RuntimeError:
+        if not drv.desktop.faults:
+            raise
+        with contextlib.suppress(RuntimeError):
+            drv.mended()  # for the logbook
+        drv.desktop.stop()  # it stumbled while it closed, and hangs. All is saved, or not wanted
+        asked = "none, for it stumbled over a fault of its own and was stopped"
     session = None
     if recording:  # never finished, so nobody asked for it
         recording.done.set()
@@ -562,7 +710,9 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
         raise ToolError("Give values, or wears for a creature")
     wears, forged, pictures = armed(wears)
     work = jobs()
-    return shown("\n".join(["Set and saved: " + ", ".join(work.properties(what, values or {}, wears)), *work.notes, *forged])) + pictures
+    done = work.properties(what, values or {}, wears)
+    done = done if any(len(part) > 200 for part in done) else ["Set and saved: " + ", ".join(done)]
+    return shown("\n".join([*done, *work.notes, *forged])) + pictures
 
 
 def sounds_of(values, kind):
@@ -2737,6 +2887,8 @@ def prefer(what: str, choice: str) -> str:
 @tool
 def save_note(text: str) -> str:
     """Remember one short, lasting fact about the toolset's interface."""
+    if (fault := re.match(r"\s*fault\s+([^:]+):\s*(.+)", text, re.S)) and logbook().learned(fault[1], fault[2]):
+        return "Kept with that fault: it is told when it comes up again."
     return now().memory.add_note(text)
 
 
