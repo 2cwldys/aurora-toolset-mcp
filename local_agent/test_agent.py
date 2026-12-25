@@ -603,6 +603,11 @@ class Tests(unittest.TestCase):
         for answers, pressed in ((["Maybe", '{"button": "Perhaps", "why": "x"}'], "No"), (["{", '{"why": "it stays", "button": "yes"}'], "Yes")):
             self.assertEqual(self.asked(["Is the moon too low?"], answers)[1], ["make_person", pressed, "make_person"])
 
+    def test_the_work_is_always_saved(self):
+        """The 9B answered No, for the wish spoke of another area"""
+        self.assertEqual(self.asked(["Save changes to area Hall?"], [])[1], ["make_person", "Yes", "make_person"])
+        self.assertEqual(len(self.ollama.asked), 2)  # no model decides that
+
     def test_two_questions_after_another(self):
         yes = json.dumps({"why": "", "button": "Yes"})
         self.assertEqual(self.asked(["Is the moon too low?", "AT ONCE And the sun?"], [yes, yes])[1], ["make_person", "Yes", "Yes", "make_person"])

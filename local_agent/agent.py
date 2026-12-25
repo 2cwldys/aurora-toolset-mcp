@@ -557,6 +557,8 @@ class Agent:
         """-> (the button to press, why). What could delete or overwrite something is for the user to say, and if nobody is there, the careful one is taken"""
         if len(window.buttons) == 1:
             return window.buttons[0], ""
+        if window.saves:
+            return window.careful, "what was built is kept"
         choice, why = "", ""
         for _ in range(2):
             with contextlib.suppress(Problem):

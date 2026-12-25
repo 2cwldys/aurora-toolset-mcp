@@ -23,6 +23,11 @@ class Window(NamedTuple):
         return bool(LOSES.search(self.words) or LOSES.search(self.title))
 
     @property
+    def saves(self):
+        """It only asks whether the work shall be kept. The 9B said No to that"""
+        return bool(SAVES.search(self.words)) and not self.loses and self.careful.lower().replace("&", "") in ("yes", "save")
+
+    @property
     def careful(self):
         """The button after which nothing is lost"""
         there = {button.lower().replace("&", ""): button for button in self.buttons}
