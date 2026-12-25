@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 54 | 2026-12-25 | [Your yes before anything is made, and tags to point with](0054-your-yes-before-anything-is-made-and-tags-to-point.md) |
 | 53 | 2026-12-25 | [Rooms furnish themselves](0053-rooms-furnish-themselves.md) |
 | 52 | 2026-12-24 | [A new module in one step](0052-a-new-module-in-one-step.md) |
 | 51 | 2026-12-24 | [The local agent reads its own slips](0051-the-local-agent-reads-its-own-slips.md) |
