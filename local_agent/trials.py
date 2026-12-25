@@ -63,6 +63,10 @@ def games():
     return {row["resref"].lower() for row in palette.rows("placeable", {})}
 
 
+def head_of(fields):
+    return int(fields.get("xAppearance_Head") or fields.get("Appearance_Head") or 0)
+
+
 class Built:
     """What a saved module holds, in the words of the checks"""
     def __init__(self, path=None):
@@ -187,6 +191,14 @@ TRIALS = {
             ("the wizard", lambda old, new: bool(new.who("wizard"))),
             ("in a coat", lambda old, new: any("coat" in one["worn"].get(CHEST, "") for one in new.who("wizard"))),
             ("nobody stands in somebody else", lambda old, new: bool(new.people) and not new.heaped())])],
+    "faces": [
+        ("a small tavern with a dwarf with a braided red beard and a mohawk behind the counter, and a guard at the door", [
+            ("the dwarf", lambda old, new: bool(new.who("dwarf|innkeeper|barkeep"))),
+            ("a head made for him", lambda old, new: any(head_of(one["fields"]) >= 200 for one in new.who("dwarf|innkeeper|barkeep"))),
+            ("the guard", lambda old, new: bool(new.who("guard")))]),
+        ("give the guard a long black ponytail and a scar over the left eye", [
+            ("a new head for the guard", lambda old, new: any(head_of(one["fields"]) >= 200 for one in new.who("guard"))),
+            ("everybody else as before", lambda old, new: len(new.people) >= len(old.people))])],
     # Wishes that no tool has a word for: they need several parts, chosen by whoever builds
     "lighthouse": [("a haunted lighthouse keeper's cottage", [
         ("a room inside", lambda old, new: any(map(new.inside, new.areas))),
