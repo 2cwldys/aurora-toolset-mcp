@@ -10,6 +10,7 @@ runtime\python.exe aurora_mcp\test_sounds.py || exit /b 1
 runtime\python.exe aurora_mcp\test_release.py || exit /b 1
 runtime\python.exe aurora_mcp\test_insides.py || exit /b 1
 runtime\python.exe aurora_mcp\test_meant.py || exit /b 1
+runtime\python.exe aurora_mcp\test_layers.py || exit /b 1
 runtime\python.exe aurora_mcp\test_furnishing.py || exit /b 1
 runtime\python.exe aurora_mcp\test_pitfalls.py || exit /b 1
 runtime\python.exe aurora_mcp\test_growing.py || exit /b 1

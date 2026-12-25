@@ -20,7 +20,8 @@ This is an MCP engine first. What it knows to make stands on top of it, as libra
 - **Library:** knowledge of what to make, such as rooms, people, clothes, monsters, tilesets or sounds, with its own words, tables, recipes, guide and tests.
 
 A library uses the engine. The engine never imports a library: let the library register itself, or hand over what is needed as an argument. Some older engine files still break this rule. Don't add
-to them, and take one out where you work on it anyway.
+to them, and take one out where you work on it anyway. `aurora_mcp/test_layers.py` holds the list of
+both, and fails when the engine imports something new from a library. Name the files of your library there.
 
 **Pull requests:** anything for one theme, world or project is a library. A change to the engine is welcome when every library gains from it. If you need something from the engine for your library, make that a
 pull request of its own, without the library in it.
