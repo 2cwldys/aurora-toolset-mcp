@@ -297,6 +297,11 @@ def one_of(word):
     return word[:-1] if word.endswith("s") and not word.endswith(("ss", "us", "is")) else word
 
 
+def some_of(word):
+    """The other way: trophy -> trophies, bench -> benches"""
+    return word if word.endswith("s") else f"{word[:-1]}ies" if re.search(r"[^aeiou]y$", word) else f"{word}{'es' if word.endswith(('ch', 'sh', 'x')) else 's'}"
+
+
 def names_in(rows):
     """{"dog": the word} of the plain names in a palette: what stands before the first comma, dash or bracket, if it is one or two words"""
     return {name for row in rows if (name := re.split(r"\s*(?:,|\(| - |\d)", row["path"][-1].lower())[0].strip()) and re.fullmatch(r"[a-z'-]{3,}(?: [a-z'-]{3,})?", name)}

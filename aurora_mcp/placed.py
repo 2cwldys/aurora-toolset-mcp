@@ -84,7 +84,7 @@ SMALL = ("plate", "cup", "candle", "bottle", "food", "flowers", "open book", "bo
 def in_words(things):
     """What stands in a room, the large things first: "1 throne, 9 long tables, 32 benches, ..." """
     many = collections.Counter(thing.role.partition("=")[0] for thing in things if thing.role not in SMALL) or collections.Counter(thing.role for thing in things)
-    return ", ".join(f"{n} {role}{'' if n == 1 or role.endswith('s') else 'es' if role.endswith(('ch', 'x')) else 's'}" for role, n in many.items()) or "nothing"
+    return ", ".join(f"{n} {role if n == 1 else furniture.some_of(role)}" for role, n in many.items()) or "nothing"
 
 
 def bare(land, tiles, haks=()):

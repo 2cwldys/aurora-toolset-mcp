@@ -279,6 +279,12 @@ class Furnishing(unittest.TestCase):
         narrow.free = lambda those, at_wall=False: len(those) > 80  # the bar itself, but nothing as small as what is behind it
         self.assertEqual(narrow.key("bar", layout.frame.long - 2.6, 0, narrow.facing("back")).role, "bar")
 
+    def test_several_of_a_thing_are_named_right(self):
+        """An answer had told of "2 dummys" and "5 trophys" """
+        self.assertEqual([furniture.some_of(word) for word in ("trophy", "bench", "box", "tray", "stairs", "weapon rack", "dish")], ["trophies", "benches", "boxes", "trays", "stairs", "weapon racks", "dishes"])
+        things = [SimpleNamespace(role=role) for role in ("dummy", "dummy", "torch=wall", "torch=wall", "bed", "plate")]
+        self.assertEqual(placed.in_words(things), "2 dummies, 2 torches, 1 bed")
+
     def test_the_tables_of_the_tileset_get_seats(self):
         flat = lambda x1, y1, x2, y2, z: [("wood", [(x1, y1, z), (x2, y1, z), (x2, y2, z)]), ("wood", [(x1, y1, z), (x2, y2, z), (x1, y2, z)])]
         table = [(0.9, 1.0, (2.0, 2.0, 3.0, 3.0), (2.5, 2.5))]
