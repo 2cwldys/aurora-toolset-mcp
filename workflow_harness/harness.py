@@ -128,10 +128,21 @@ def choice_here(folder, commit, here):
     return what_changed.choose(plan, changed), f"{base[:7]}, the newest one that was green here"
 
 
+def lost(folder):
+    """Programs that won't find a file beside them: the bundled Python knows the folder aurora_mcp, and not the one in which the program lies that it runs"""
+    out = []
+    for path in (folder / file for file in git("ls-files", "*.py", folder=folder).splitlines()):
+        text = path.read_text("utf-8") if path.is_file() and path.parent != folder / "aurora_mcp" else ""
+        if '__name__ == "__main__"' in text and (beside := [name for name in re.findall(r"(?m)^(?:import|from) (\w+)", text.partition("sys.path")[0]) if path.with_name(f"{name}.py").is_file()]):
+            out.append(f"{path.relative_to(folder).as_posix()} imports {beside[0]}, which lies beside it, and doesn't say so to sys.path before")
+    return out
+
+
 def left_out(folder):
-    """What no program finds: tests that nobody runs, and packages whose checksum isn't the locked one"""
+    """What no program finds: tests that nobody runs, files beside a program that it doesn't look for there, and packages whose checksum isn't the locked one"""
     run = {*test_files(folder)}
     out = [f"{file} is run by nobody: all_tests.py finds what lies in FOLDER/test_x.py, and below such a folder" for file in git("ls-files", ":(glob)**/test_*.py", folder=folder).splitlines() if file not in run]
+    out += lost(folder)
     lock = folder / "vendor/requirements.lock"
     known = lock.read_text("utf-8") if lock.is_file() else ""
     return out + [f"{path.name} isn't in requirements.lock" for path in sorted((folder / "vendor/wheels").glob("*.whl")) if not path.name.startswith("pip-") and hashlib.sha256(path.read_bytes()).hexdigest() not in known]

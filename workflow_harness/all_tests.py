@@ -6,9 +6,11 @@ new file with tests is found by itself.
 import os
 import subprocess
 import sys
+from pathlib import Path
 
-import harness
-import turns  # harness.py knows where it lies
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # the bundled Python doesn't look there by itself
+import harness  # noqa: E402
+import turns  # noqa: E402  harness.py knows where it lies
 
 APART = "workflow_harness/test_docs.py"  # GitHub has a job of its own for the docs
 MOST = 900  # seconds for one file: under Wine they take a while
