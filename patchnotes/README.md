@@ -11,6 +11,12 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 147 | 2026-12-25 | [Whose work it was](0147-whose-work-it-was.md) |
+| 146 | 2026-12-25 | [The way to the altar stays free](0146-the-way-to-the-altar-stays-free.md) |
+| 145 | 2026-12-25 | [Guard 1 and Guard 2 are those two](0145-guard-1-and-guard-2-are-those-two.md) |
+| 144 | 2026-12-25 | [A look past the door](0144-a-look-past-the-door.md) |
+| 143 | 2026-12-25 | [Save it as a script while it is only shown](0143-save-it-as-a-script-while-it-is-only-shown.md) |
+| 142 | 2026-12-25 | [One import after your yes](0142-one-import-after-your-yes.md) |
 | 141 | 2026-12-25 | [A release takes your music along](0141-a-release-takes-your-music-along.md) |
 | 140 | 2026-12-25 | [Trials for a world and a recipe](0140-trials-for-a-world-and-a-recipe.md) |
 | 139 | 2026-12-25 | [All that is in the way, at once](0139-all-that-is-in-the-way-at-once.md) |
