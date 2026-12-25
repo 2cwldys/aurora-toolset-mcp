@@ -290,7 +290,7 @@ def tool(fn, library=None):
             worlds.begin(lambda: str(given.get("name" if fn.__name__ == "new_area" else "area") or (session.front_area() if session else "") or ""))
             dialogs, files, only_shown = {}, {**own_files()} if may_be_step(fn.__name__) and not helper else {}, None
 
-            def do():
+            def do(given=given):
                 place = None if isinstance(session, rehearsal.OnStage) else place_first(own, given)
                 if place:  # and nobody wants to see it first
                     try:
@@ -317,7 +317,7 @@ def tool(fn, library=None):
             try:
                 allowed_now(given, fn.__name__ in WRITES, permission, ONLINE.get(fn.__name__, ("", None))[0])
                 try:
-                    answer = drafted(helper, fn.__name__, given, do) if helper else (only_shown := shown_first(fn.__name__, given, do)) or do()
+                    answer = drafted(helper, fn.__name__, given, do) if helper else (only_shown := shown_first(fn.__name__, given, do)) or done_and_handed_on(fn.__name__, given, do)
                 except Exception as err:
                     if helper or not (anew := started_anew(fn.__name__, begun)):
                         raise
@@ -3671,7 +3671,8 @@ def shown_first(name, given, do):
         if not always and (not (tried := joined(rehearsal.Rehearsal(0, its_module(), session.front_area() or "" if session else ""), name, given)) or not tried[0].unknown):
             return None  # it repairs what they said yes to. What nobody has seen yet is another wish
     late = len(one.steps) if one and time.time() - one.when > 90 else 0
-    if not (more := joins(one or begun_with(given) or rehearsal.Rehearsal(recipes.next(), its_module(), session.front_area() or "" if session else ""), name, given, always, always)):
+    begun = one or begun_with(given) or rehearsal.Rehearsal(recipes.next(), its_module(), session.front_area() or "" if session else "")
+    if not (more := handed_on(begun, name, given, always) if name in HANDS_ON else joins(begun, name, given, always, always)):
         return None
     one, done, anew = more
     if done[0] is None:
@@ -3732,6 +3733,138 @@ def first(name, /, **values):
     with footprint.by(None):
         answer = globals()[name](**called_so(name, values))
     return "\n".join(one for one in answer if isinstance(one, str)) if isinstance(answer, (list, tuple)) else str(answer)
+
+
+HANDS_ON = {"new_area", "place", "furnish", "shape_terrain", "make_person"}  # tools of the engine that get whole sentences, so other things may be in them, too
+
+
+QUOTED = r"(?:'[^']*'|\"[^\"]*\")"
+LOST = re.compile(rf"Not understood: (?P<rooms>.*?)(?:\. (?P<hint>find_blueprints looks.*))?$|(?P<gap> ?)Not used: (?P<person>{QUOTED}(?:, {QUOTED})*)\.", re.M)
+
+
+def lost_in(text):
+    """The words that a tool says it made nothing of -> ([those about a place], [those about somebody])"""
+    hits = [*LOST.finditer(text)]
+    return [piece for hit in hits if hit["rooms"] for piece in hit["rooms"].split("; ")], [one[1:-1] for hit in hits if hit["person"] for one in re.findall(QUOTED, hit["person"])]
+
+
+def told_without(text, words):
+    """The same without these words, for something was made of them after all, or it is said in another line"""
+    def rest(hit):
+        if hit["person"]:
+            left = [one for one in re.findall(QUOTED, hit["person"]) if one[1:-1] not in words]
+            return f"{hit['gap']}Not used: {', '.join(left)}." if left else ""
+        left = [one for one in hit["rooms"].split("; ") if one not in words]
+        return ". ".join([*(["Not understood: " + "; ".join(left)] if left else []), *([hit["hint"]] if hit["hint"] else [])])
+    return LOST.sub(rest, text)
+
+
+def without_theirs(given, said):
+    """Things that place found nowhere because they are the work of a library: "loot for level 5" -> (what is left to be placed or None, [(words, where)])"""
+    things, area = given.get("things"), given.get("area", "")
+    if not isinstance(things, list) or not all(isinstance(one, dict) and isinstance(one.get("what"), str) for one in things):
+        return given, []
+    lost = [one for one in things if repr(one["what"]) in said]
+    theirs = [(one, spot) for one in lost if shelf.shared_out([(one["what"], spot := {"area": area, **{key: one[key] for key in ("x", "y", "next_to") if one.get(key) not in (None, "")}})])[0]]
+    left = [one for one in things if not any(one is other for other, _ in theirs)]
+    return ({**given, "things": left} if left else None), [(one["what"], spot) for one, spot in theirs]
+
+
+def handed(text, lost, where, play):
+    """Gives words that were left over to the libraries whose work they are. text: what the tool of the engine said. lost: [(words, where)] that it doesn't name. where: its area. play(tool, what it is called
+    with) -> its lines -> ([what to say], whether a library made something of them)"""
+    rooms, people = lost_in(text)
+    if not (lost := [*lost, *((words, where) for words in (*rooms, *people))]):
+        return None
+    mine, others = shelf.shared_out(lost)
+    said, nobody, took = [], [], []
+    for library, tool, given, words in mine:
+        name, quoted = tool.do.__name__, ", ".join(map(repr, words))
+        try:
+            said += [f"Library {library.name} took {quoted}, with {name}:", *play(name, given)]
+            took += words
+        except (ToolError, ValueError, RuntimeError) as err:
+            said.append(f"LEFT OVER: {quoted}. {ownscripts.in_words(name, given)} would do it, but: {brief_of(err)}")
+    for words, calls in others:
+        if len(calls) > 1:
+            said.append(f"LEFT OVER: {words!r}. Several tools could take it, so none did. Ask the user which is meant: {' or '.join(calls)}")
+        elif calls:
+            said.append(f"LEFT OVER: {words!r}. This call may do it: {calls[0]}")
+        elif words not in people:  # those stand where the person is told
+            nobody.append(words)
+    said += [f"LEFT OVER: {', '.join(map(repr, nobody))}. No tool knows these words: say them another way, or tell the user"] if nobody else []
+    kept = [words for words, calls in others if not calls and words in people]
+    return [*filter(None, told_without(text, {words for words, _ in lost} - {*kept}).split("\n")), *said], bool(took)
+
+
+def handed_on(one, name, given, sure):
+    """joins for a tool of the engine, and what it could not use then becomes a step of the library that claims it"""
+    begun, first_, lost, left, fault = one.twin(), None, [], given, None
+    try:
+        first_ = joins(one, name, given, sure, sure)
+        said = "\n".join(first_[1][1]) if first_ else ""
+    except (ToolError, ValueError) as err:
+        said, fault = str(err), err
+    if name == "place" and ("NOT PLACED" in said or "Nothing was placed" in said):
+        left, lost = without_theirs(given, said)
+        if lost:
+            first_ = joins(begun, name, left, sure, sure) if left else (begun, (rehearsal.News((), (), 0, False), [], {}), False)
+            fault = None
+    if fault:
+        raise fault
+    if not first_ or first_[1][0] is None:
+        return first_
+    one, (new, said, before), _ = first_
+
+    def play(tool_, values):
+        nonlocal one, new, before
+        if [tool_, values] in one.steps:  # it was played anew with all the others
+            return []
+        begun = one.twin()
+        also, lines, was = joined(begun, tool_, values, sure=True)
+        one, before = begun, before or was
+        new = new._replace(areas=(*dict.fromkeys((*new.areas, *also.areas)),), looks=(*dict.fromkeys((*new.looks, *also.looks)),), placed=new.placed + also.placed, ground=new.ground or also.ground,
+                           unknown=new.unknown or also.unknown)
+        return lines
+    done = handed("\n".join(said), lost, {"area": given.get("name") if name == "new_area" else given.get("area") or ""}, play)
+    if not done:
+        return first_
+    if not left and not done[1]:
+        raise ToolError("Nothing was placed. " + "\n".join(done[0]))
+    return one, (new, done[0], before), True
+
+
+def done_and_handed_on(name, given, do):
+    """The same for what is made at once"""
+    if name not in HANDS_ON or isinstance(session, rehearsal.OnStage):
+        return do()
+    lost = []
+    try:
+        answer = do()
+    except (ToolError, ValueError) as err:
+        left, lost = without_theirs(given, str(err)) if name == "place" and "Nothing was placed" in str(err) else (given, [])
+        if not lost:
+            raise
+        answer = do(left) if left else ""
+    text = answer if isinstance(answer, str) else "\n".join(one for one in answer if isinstance(one, str))
+    if name == "place" and "NOT PLACED" in text:
+        lost += without_theirs(given, "\n".join(re.findall(r"^NOT PLACED.*", text, re.M)))[1]
+        lines = [line for line in text.split("\n") if not (line.startswith("NOT PLACED") and any(repr(words) in line for words, _ in lost))]
+        still = [one for one in given["things"] if any(line.startswith("NOT PLACED") and repr(one["what"]) in line for line in lines)]
+        text = "\n".join(re.sub(r"(?<=once put right: ).*", lambda _: json.dumps(still), line) for line in lines if still or not line.startswith("All else is there.")) if lost else text
+
+    def play(tool_, values):
+        own, values = library_tool(tool_), called_so(tool_, values)
+        with footprint.by(shelf.of(own.do)):
+            said = own.do(**{key: area_file(value) if key == "area" else value for key, value in values.items()})
+        return [one for one in ([said] if isinstance(said, str) else said) if isinstance(one, str)]
+    done = handed(text, lost, {"area": given.get("name") if name == "new_area" else given.get("area") or ""}, play)
+    if not done:
+        return answer
+    if not answer and not done[1]:
+        raise ToolError("Nothing was placed. " + "\n".join(done[0]))
+    text = "\n".join(done[0])
+    return [text, *(one for one in answer if not isinstance(one, str))] if isinstance(answer, (list, tuple)) else text
 
 
 def goes_by(one, name, given):
@@ -4037,6 +4170,8 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
     recipes.note(number, made=True)
     new = next((values["name"] for name, values in one["steps"] if name == "new_area"), "")
     page.made(one["scene"], where_it_is(), area_file(new) if new else "")
+    theirs = " ".join(str(values.get("what")) for name, values in steps if getattr(library_tool(name), "takes", None))  # what the engine's step left over, a library made
+    text = [told_without(str(one), {words for some in lost_in(str(one)) for words in some if words in theirs}) for one in text]
     return "\n".join([*(said_first(WRITTEN) if not text or not text[0].startswith("Written into") else []), *text, f"It is in {where_it_is()}."])
 
 

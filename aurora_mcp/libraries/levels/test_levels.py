@@ -521,11 +521,11 @@ class Shown(test_rehearsal.Stage):
 
 
 class TooEarly(unittest.TestCase):
-    """A tool of this library, called before the area is there"""
+    """A tool of this library, called before the area is there, and its words in the hands of the engine"""
     def small(self, looks_first=True):
         """The small made-up game, which has a tileset for a castle, too"""
         game = test_smallgame.world()
-        game.files["tic01.set"] = game.files["tkeep.set"]
+        game.files.update({"tic01.set": game.files["tkeep.set"]} | {name: data for name, data in GAME.items() if name.startswith(("traps", "t_", "itemvalue"))})
         return paper.opened(game, looks_first=looks_first)
 
     def test_an_area_that_is_not_there_is_made_by_the_engine_first(self):
@@ -539,6 +539,28 @@ class TooEarly(unittest.TestCase):
             self.assertEqual([name for name, _ in aurora_mcp.wish.steps], ["new_area", "grade"] * 2, said)
             module.yes()
             self.assertEqual(sorted(one for one in module.files() if one.endswith(".are")), ["castlelibrary.are", "castletower.are"])
+
+    def test_what_the_engine_cannot_use_goes_to_this_library(self):
+        """Loot and traps in the words for a hall, or among the things to be placed: the same call does it, and says who"""
+        for looks_first in (True, False):
+            with self.subTest(looks_first), self.small(looks_first) as module:
+                said = module.call("new_area", name="Castle Library", rooms="a library, loot for level 5, three zeppelins")[0]
+                self.assertIn("Library levels took 'loot for level 5', with grade:\nCastle Library for level 5:", said)
+                self.assertIn("LEFT OVER: 'three zeppelins'. No tool knows these words", said)
+                self.assertNotIn("Not understood", said)
+                said = module.call("place", area="Castle Library", things=[{"what": "Mushroom", "x": 15, "y": 15}, {"what": "two traps on the ground, level 6"}])[0]
+                self.assertIn("Library levels took 'two traps on the ground, level 6', with grade:", said)
+                self.assertNotIn("NOT PLACED", said)
+                self.assertNotIn("Call place again", said)
+                said = module.call("place", area="Castle Library", things=[{"what": "loot for level 7"}])[0]
+                self.assertIn("Library levels took 'loot for level 7'", said)
+                with self.assertRaises((ValueError, aurora_mcp.ToolError)) as no:  # it is known whose it is, and what is missing
+                    module.call("place", area="Castle Library", things=[{"what": "better loot"}])
+                self.assertRegex(str(no.exception), r"(?s)Nothing was placed.*LEFT OVER: 'better loot'\. grade\(area=\"Castle Library\", what=\"better loot\"\) would do it, but: which level")
+                if looks_first:
+                    self.assertEqual([name for name, _ in aurora_mcp.wish.steps if name != "grade"], ["new_area", "place"])
+                    made = module.yes()[0]
+                    self.assertNotIn("loot for level 5;", made)
 
     def test_nothing_is_made_where_the_words_are_not_clear(self):
         with self.small() as module:

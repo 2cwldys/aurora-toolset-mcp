@@ -53,7 +53,15 @@ def find_sounds(words: str, where: Literal["", "game", "made", "online"] = "", w
     return "\n".join([*lines, *filter(None, said)])
 
 
-@here.tool(always=True, tags=True, whole=True, doing="Makes the sound {name} {what}")
+def to_be_heard(pieces, where):
+    """"crows now and then", "a dripping sound": most of it is known, and only a sound goes like that"""
+    for wish in map(ambience.understood, pieces):
+        if not wish.words or len(wish.unused) > len(wish.words.split()) or not (wish.goes or wish.every or re.search(r"\b(?:sounds?|noises?|heard)\b", wish.sentence, re.I)):
+            return None
+    return {"what": "\n".join(pieces), **where}
+
+
+@here.tool(always=True, tags=True, whole=True, takes=to_be_heard, doing="Makes the sound {name} {what}")
 def make_sound(what: str, sounds: list[str] | None = None, name: str = "", area: str = "", x: float | None = None, y: float | None = None, next_to: str = "", hak: str = "my_things"):
     """QUICKEST way to a sound in an area, from a sentence: "a waterfall, heard 30 m far, next to the mill", "crows now and then by day, everywhere", "whispers around the tomb at
     night, quietly, every 20 to 40 seconds", "a deep bell for scripts". What is not said gets what fits. sounds: from find_sounds, such as ["14.2", "as_an_crow1"], or .wav

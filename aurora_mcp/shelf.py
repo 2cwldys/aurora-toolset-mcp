@@ -32,6 +32,7 @@ from types import SimpleNamespace
 from typing import Callable, NamedTuple
 
 import footprint
+import ownscripts
 
 FOLDER = Path(__file__).resolve().parent / "libraries"
 # What the server lends to the tools of libraries. aurora_mcp.py fills it, and says there what each of them does. All of it in docs/ENGINE.md
@@ -100,6 +101,8 @@ class Tool(NamedTuple):
     # then it finds what is only shown so far, too. If not, it is shown first in any case, however little there is to see: for a tool that goes through what the user has made
     beside: bool = False  # it only thinks or waits, for a local model or for somebody at work: other tools go on meanwhile, and it touches neither the module nor a window
     without: str = ""  # why a local agent does without it
+    takes: Callable | None = None  # takes([pieces of what the user said], {"area": .., and "x", "y", "next_to" if they were said}) -> what it is called with for them, or None: words that a tool of the engine
+    # could make nothing of, such as "loot for level 5" in the words for a new hall. None if they are not clearly its own
     adds: bool = False  # it goes by what stands in an area, such as chests that get loot. What the engine puts there later in the same wish is done before it, and it once more after that
 
 
@@ -288,9 +291,9 @@ class Library:
         for pattern in (words, *(said for _, said, *_ in self.parts)):
             re.compile(pattern)
 
-    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False, looks=False, beside=False, without="", adds=False):
+    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False, looks=False, beside=False, without="", takes=None, adds=False):
         def add(fn):
-            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak, looks, beside, without, adds))
+            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak, looks, beside, without, takes, adds))
             return fn
         return add
 
@@ -374,6 +377,38 @@ def load(folder=FOLDER):
         library.hung = {one: more for one, hook in HOOKS.items() if (more := [entry for entry in hook[len(hooked.get(one, [])):] if from_there(entry, library)])}
         taken |= names_of(library)
     return SHELF
+
+
+def shared_out(pieces):
+    """Words that the engine could not use go to the library that claims them. pieces: [(words, where)] -> ([(library, its tool, what it is called with, [the words])], [(words, the calls that would do it)]).
+    If two claim the same words, none of them guesses. Words that nobody claims come with the call of a library that knows such words, or with none"""
+    mine, open_ = {}, []
+    for piece, where in pieces:
+        some = [(library, tool, given) for library in SHELF.values() for tool in library.tools if (given := claimed(tool, piece, where))]
+        if len(some) == 1:
+            library, tool, given = some[0]
+            mine.setdefault((library.name, tool.do.__name__, str({key: where.get(key) for key in ("area", "x", "y", "next_to") if key in given})), (library, tool, where, []))[3].append(piece)
+        elif some:
+            open_.append((piece, [ownscripts.in_words(tool.do.__name__, given) for _, tool, given in some]))
+        else:
+            open_.append((piece, [near for near in map(lambda library: near_call(library, piece), SHELF.values()) if near][:1]))
+    return [(library, tool, tool.takes(words, where), words) for library, tool, where, words in mine.values()], open_
+
+
+def claimed(tool, piece, where):
+    """What it would be called with for these words, or None"""
+    try:
+        return tool.takes and tool.takes([piece], where)
+    except (ValueError, KeyError, OSError):  # a game without its tables, or a level of 900: what the engine made stays all the same
+        return None
+
+
+def near_call(library, words):
+    """The call of a library that knows such words, "" if it knows none of them"""
+    if part := next((part for part in library.parts if re.search(part[1], words, re.I)), None):
+        return part[2]
+    tool = next((tool for tool in library.tools if tool.whole or tool.sees), None)
+    return f"{tool.do.__name__}(the user's words)" if tool and re.search(library.words, words, re.I) else ""
 
 
 def shown():

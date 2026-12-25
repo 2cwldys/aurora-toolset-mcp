@@ -374,7 +374,7 @@ def in_lines(messages, doing=None):
 
 
 CALLS = re.compile(r"\b([a-z]+(?:_[a-z0-9]+)+)\((?:[^()\n]|\([^()\n]*\)){0,300}\)")  # a call that an answer names
-UNUSED = re.compile(r"(?:Not used|Not understood|NOT USED|I did not use these words): ?([^\n.)]+)")  # how the tools say what they made nothing of
+UNUSED = re.compile(r"(?:Not used|Not understood|NOT USED|LEFT OVER|I did not use these words): ?([^\n.)]+)")  # how the tools say what they made nothing of
 
 
 class Job:

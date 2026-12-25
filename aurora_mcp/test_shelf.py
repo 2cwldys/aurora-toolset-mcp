@@ -70,6 +70,27 @@ class Shelf(unittest.TestCase):
             (folder / f"{file}.py").write_text(text, "utf-8")
         return folder
 
+    def test_words_that_were_left_over_go_to_who_claims_them(self):
+        def library(name, word, words="(?!)"):
+            def make(what):
+                """Makes it."""
+            make.__name__ = f"make_{name}"
+            one = SimpleNamespace(name=name, words=words, parts=[], tools=[shelf.Tool(make, (), False, False, True, "", (), takes=lambda pieces, where: {"what": ", ".join(pieces), "area": where["area"]} if all(word in one for one in pieces) else None)])
+            shelf.SHELF[name] = one
+        library("lamps", "lamp", r"\blights?\b")
+        library("lanterns", "lantern")
+        hall = {"area": "Hall"}
+        mine, others = shelf.shared_out([("a lamp", hall), ("two lamps", hall), ("a lantern", hall), ("a lamp in a lantern", hall), ("a light", hall), ("a duck", hall)])
+        self.assertEqual([(one.name, given, words) for one, _, given, words in mine], [("lamps", {"what": "a lamp, two lamps", "area": "Hall"}, ["a lamp", "two lamps"]), ("lanterns", {"what": "a lantern", "area": "Hall"}, ["a lantern"])])
+        self.assertEqual(others, [("a lamp in a lantern", ['make_lamps(what="a lamp in a lantern", area="Hall")', 'make_lanterns(what="a lamp in a lantern", area="Hall")']),
+                                  ("a light", ["make_lamps(the user's words)"]), ("a duck", [])])
+        asked = []
+        said, took = aurora_mcp.handed("Made Tom. Not used: 'a lamp', 'a duck'.\nNot understood: a lamp in a lantern; a light; a goose", [], hall, lambda *call: asked.append(call) or ["It is lit."])
+        self.assertEqual((asked, took), ([("make_lamps", {"what": "a lamp", "area": "Hall"})], True))
+        self.assertEqual(said[:3], ["Made Tom. Not used: 'a duck'.", "Library lamps took 'a lamp', with make_lamps:", "It is lit."])
+        self.assertRegex("\n".join(said[3:]), r"^LEFT OVER: 'a lamp in a lantern'\. Several tools could take it, so none did\. Ask the user which is meant: make_lamps\(.*\) or make_lanterns\(.*\)\n"
+                                              r"LEFT OVER: 'a light'\. This call may do it: make_lamps\(the user's words\)\nLEFT OVER: 'a goose'\. No tool knows these words: say them another way, or tell the user$")
+
     def test_a_library_brings_everything_along(self):
         folder = self.library("lamps", lanterns="def lit(what, data):\n    return f'{what} is lit'\n")
         (folder / "guides/dusk.md").write_text("<!-- wiki: L | Dusk | When it gets dark | The whole module -->\n# Dusk\nLight it.\n", "utf-8")

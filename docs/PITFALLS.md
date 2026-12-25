@@ -55,6 +55,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **One sentence about five things is kept as one** (`worlds.py`): take it apart where it begins to tell of something else.
 - **"/fast" is taken for the answer to a question** (`agent.py`): a command is one everywhere, also while something is asked.
 - **A pattern never fits** (`people.py`): `\\d` in a raw string looks for a backslash. Try each new pattern with a sentence that has to fit.
+- **"crows now and then" becomes two things, "crows now" and "then"** (`rooms.py`): the words for rooms were cut at each "and". Look for sayings that hold the word at which you cut; `test_a_sound_that_the_engine_cannot_use_is_made_here`.
+- **What one tool can't use is lost, although another could** (`aurora_mcp.py`): loot in the words for a hall was only named as not understood. A library says with `takes` what is its own; `test_what_the_engine_cannot_use_goes_to_this_library`.
 
 ## People and their things
 - **Nobody counts as of the same kind although only the head differs** (`levels.py`): a head stands in a file twice, as `Appearance_Head` and as `xAppearance_Head`. Compare real files of the toolset
