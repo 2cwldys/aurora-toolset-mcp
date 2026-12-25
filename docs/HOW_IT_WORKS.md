@@ -259,6 +259,9 @@ finds what is different in one that changed, and leaves out what the toolset onl
 saved meanwhile only the newest state is drawn. The file itself is read between two steps, never in that thread, so the toolset never finds it in use. On the page `news.js` casts rays from
 twelve sides at the new things, and the camera takes the nearest side without a wall in between.
 
+**In a window.** Another program on this computer may show the page in a frame: `PREVIEW_FRAME` names its address for both servers, and without it nobody may. `AURORA_OPENS` names a file that gets the page's address
+instead of the browser. In a frame the page leaves out its title and its line to write in, because the window has its own.
+
 ## Mobile mode
 The preview page has a second use: opened with `?camera` in a browser without a window, it draws nothing by itself and only takes the pictures it is told to. That page stays open as long as mobile mode is on,
 so a picture takes a fraction of a second. It ends with the server, whatever happens to that.

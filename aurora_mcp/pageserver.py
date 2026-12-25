@@ -1,4 +1,4 @@
-"""The same as previewer/server.mjs for a computer without Node.js: python pageserver.py <folder of the scenes>
+"""The same as previewer/server.mjs for a computer without Node.js: python pageserver.py <folder of the scenes> [folder of the page]
 
 It shows the same page, speaks the same lines of JSON on stdin and stdout, and keeps the same rules: only this computer reaches it, at a port of its own, with a
 secret in the address, and it ends as soon as stdin closes."""
@@ -9,6 +9,7 @@ import os
 import queue
 import re
 import secrets
+import socket
 import sys
 import threading
 import urllib.parse
@@ -21,6 +22,8 @@ LASTING = {"models", "pictures", "three", "sounds"}  # their names change with w
 MOST = 6 * 2**20
 SCENE = re.compile(r"[\w-]{1,60}")
 SHEET = re.compile(r"\w{1,20}", re.A)
+FRAME = re.compile(r"https?://(127\.0\.0\.1|localhost)(:\d{1,5})?", re.A)  # the address of a window on this computer that may show the page in a frame
+NOBODY = "'none'"
 speaking = threading.Lock()
 
 
@@ -32,13 +35,20 @@ def say(**what):
 
 class Page(http.server.ThreadingHTTPServer):
     daemon_threads = True
+    allow_reuse_address = os.name != "nt"  # on Windows that lets a second program take the very same port, and hear what is meant for this one
 
-    def __init__(self, folder, port=0, word=""):
-        """word: every address begins with it, and only who was told it gets in"""
+    def __init__(self, folder, port=0, word="", page=None, frame=""):
+        """word: every address begins with it, and only who was told it gets in. page: its folder, frame: the address that may show it in a frame, else nobody may"""
         super().__init__(("127.0.0.1", port), Handler)
+        self.page, self.frame = Path(page or HERE / "page").resolve(), frame if FRAME.fullmatch(frame) else ""
         self.word, self.open, self.shown, self.at_open = word or secrets.token_urlsafe(18), set(), None, threading.Lock()
-        self.places = {name: os.path.realpath(path) for name, path in (("page", HERE / "page"), ("three", HERE / "three"), *((name, Path(folder) / name) for name in ("scenes", "models", "pictures", "sounds", "shots", "albums")))}
+        self.places = {name: os.path.realpath(path) for name, path in (("page", self.page), ("three", HERE / "three"), *((name, Path(folder) / name) for name in ("scenes", "models", "pictures", "sounds", "shots", "albums")))}
         self.url = f"http://127.0.0.1:{self.server_address[1]}/{self.word}/"
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):  # nor one that insists on it
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
 
     def tell(self, what):
         with self.at_open:
@@ -95,8 +105,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def front(self):
         nonce = secrets.token_urlsafe(12)
         rules = (f"default-src 'none'; script-src 'self' 'nonce-{nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; media-src 'self'; "
-                 "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
-        self.answer(200, (HERE / "page" / "index.html").read_text("utf-8").replace("{nonce}", nonce).encode(), KINDS[".html"], more=(("X-Frame-Options", "DENY"), ("Content-Security-Policy", rules)))
+                 f"base-uri 'none'; form-action 'none'; frame-ancestors {self.server.frame or NOBODY}")
+        self.answer(200, (self.server.page / "index.html").read_text("utf-8").replace("{nonce}", nonce).encode(), KINDS[".html"], more=(*(() if self.server.frame else (("X-Frame-Options", "DENY"),)), ("Content-Security-Policy", rules)))
 
     def news(self):
         """An open page hears here what to show"""
@@ -125,7 +135,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 server.open.discard(mine)
                 say(pages=len(server.open))
 
-    def do_POST(self):
+    def body(self):
+        """What a page of this server sends, or None: then somebody else asked, and has heard 403"""
         way, port = self.way(), self.server.server_address[1]
         size = int(self.headers.get("Content-Length") or -1) if str(self.headers.get("Content-Length") or "").isdigit() else -1
         if way is None or self.headers.get("Origin") not in (f"http://127.0.0.1:{port}", f"http://localhost:{port}") or not 0 <= size <= MOST:
@@ -134,8 +145,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.connection.settimeout(2)
                 with contextlib.suppress(OSError):
                     self.rfile.read(size)
-            return self.answer(403, b"no")
-        data, scene = self.rfile.read(size), way[1] if len(way) > 1 and SCENE.fullmatch(way[1]) else ""
+            self.answer(403, b"no")
+            return None
+        return self.rfile.read(size)
+
+    def do_POST(self):
+        if (data := self.body()) is None:
+            return None
+        way = self.way()
+        scene = way[1] if len(way) > 1 and SCENE.fullmatch(way[1]) else ""
         if way[0] == "picture" and scene:
             shots = self.server.places["shots"]
             path = os.path.realpath(os.path.join(shots, f"{scene}.jpg"))
@@ -179,7 +197,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 
 def main():
-    page = Page(sys.argv[1] if len(sys.argv) > 1 else "scenes", int(os.environ.get("PREVIEW_PORT") or 0), os.environ.get("PREVIEW_WORD", ""))
+    page = Page(sys.argv[1] if len(sys.argv) > 1 else "scenes", int(os.environ.get("PREVIEW_PORT") or 0), os.environ.get("PREVIEW_WORD", ""), sys.argv[2] if len(sys.argv) > 2 else None, os.environ.get("PREVIEW_FRAME", ""))
     threading.Thread(target=page.serve_forever, daemon=True).start()
     say(ready=page.url)
     for line in sys.stdin.buffer:

@@ -129,4 +129,10 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
   #sounds li { grid-template-columns: 44px 1fr auto; }
   #sounds .wave { display: none; }
 }
+/* in a frame of the agent's window, which has its own title and its own line to write in */
+.framed :is(#say, #title, #said) { display: none; }
+.framed :is(#tools, #earlier) { bottom: 16px; }
+.framed #sounds { bottom: 24px; }
+.framed #notice { bottom: 90px; }
+@media (max-width: 760px) { .framed #about { bottom: 84px; } }
 @media (prefers-reduced-motion: reduce) { #notice { transition: none; } .badge.live::before { animation: none; } }

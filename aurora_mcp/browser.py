@@ -78,7 +78,13 @@ def tidy(folder, old=OLD, most=MOST):
 
 
 def opened(url):
-    """Shows a page in the user's own browser. On Linux xdg-open knows which one that is"""
+    """Shows a page in the user's own browser. On Linux xdg-open knows which one that is. If AURORA_OPENS names a file, a window waits there for the address and shows the page itself: nothing opens"""
+    if path := os.environ.get("AURORA_OPENS"):
+        try:
+            stage.keep(Path(path), url, same=False)
+        except OSError:
+            return False
+        return True
     if outside.here() and (path := outside.which("xdg-open")):
         outside.begin([path, url])
         return True
