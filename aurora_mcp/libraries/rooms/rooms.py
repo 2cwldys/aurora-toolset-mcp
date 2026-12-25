@@ -377,9 +377,9 @@ def far(a, b):
 
 
 class Room:
-    """One of a plan: open ground of its own, or a ready-made one of the tileset with its openings"""
-    def __init__(self, name, spots, tiles, ground=None, ports=None, extra=None, said="", kind=None):
-        self.name, self.spots, self.tiles, self.ground, self.ports, self.extra, self.said, self.kind = name, spots, tiles, ground, ports or {}, extra, said, kind
+    """One of a plan: open ground of its own, or a ready-made one of the tileset with its openings. wished: which one of the wish's rooms it is, for the ready-made ones come last here"""
+    def __init__(self, name, spots, tiles, ground=None, ports=None, extra=None, said="", kind=None, wished=None):
+        self.name, self.spots, self.tiles, self.ground, self.ports, self.extra, self.said, self.kind, self.wished = name, spots, tiles, ground, ports or {}, extra, said, kind, wished
 
 
 class Kind(NamedTuple):
@@ -419,7 +419,8 @@ class Draft:
     def pack(self):
         """Puts the open rooms down, the large ones first, each near another one but not touching it"""
         x1, y1, x2, y2 = self.box
-        wanted = [room for room in self.wish.rooms if "cell" not in room]
+        those = [n for n, room in enumerate(self.wish.rooms) if "cell" not in room]
+        wanted = [self.wish.rooms[n] for n in those]
         least = 4 if self.wish.over else 1  # a bridge needs a straight shore
         many, found, taken = sizes(wanted, self.wish.natural, (x2 - x1 - 1) * (y2 - y1 - 1), self.deal, least, self.wish.share) if wanted else [], {}, set()
         many = [4] * len(many) if self.wish.whole else many
@@ -451,7 +452,7 @@ class Draft:
         for n, spots in sorted(found.items()):
             land.paint(spots, wanted[n]["ground"])
             tiles = {(x - dx, y - dy) for x, y in spots for dx, dy in AROUND}
-            self.rooms.append(Room(wanted[n].get("called") or self.wish.called[wanted[n]["ground"]].capitalize(), spots, tiles, wanted[n]["ground"], said=f"{wanted[n].get('called') or ''} {wanted[n]['said']}".strip(), kind=wanted[n].get("kind")))
+            self.rooms.append(Room(wanted[n].get("called") or self.wish.called[wanted[n]["ground"]].capitalize(), spots, tiles, wanted[n]["ground"], said=f"{wanted[n].get('called') or ''} {wanted[n]['said']}".strip(), kind=wanted[n].get("kind"), wished=those[n]))
             if piece := wanted[n].get("feature"):  # no brush paints its ground, so it comes before the passages
                 self.stand(piece, min(x for x, _ in tiles), min(y for _, y in tiles), 0)["first"] = True
                 self.rooms[-1].name = piece["path"][-1]
@@ -720,7 +721,7 @@ class Draft:
 
     def settle(self):
         """The ready-made rooms, side by side near the others"""
-        for wanted, called in ((room["cell"], room["called"]) for room in self.wish.rooms if "cell" in room):
+        for n, wanted, called in ((n, room["cell"], room["called"]) for n, room in enumerate(self.wish.rooms) if "cell" in room):
             group, best = wanted["group"], None
             for x, y, turns, ports in self.in_rock(group):
                 gates = [(t[0] + SIDES[s][0], t[1] + SIDES[s][1]) for t, s in ports]
@@ -733,7 +734,7 @@ class Draft:
                 return False
             _, x, y, turns, ports = best
             cover = set(self.land.covers(group, x, y, turns))
-            self.rooms.append(Room(called or wanted["path"][-1], {(a + dx, b + dy) for a, b in cover for dx, dy in AROUND}, cover, ports=ports, extra=self.stand(wanted, x, y, turns), said=called or ""))
+            self.rooms.append(Room(called or wanted["path"][-1], {(a + dx, b + dy) for a, b in cover for dx, dy in AROUND}, cover, ports=ports, extra=self.stand(wanted, x, y, turns), said=called or "", wished=n))
         return True
 
     def adorn(self):
@@ -1066,7 +1067,7 @@ def drawn(land, words, box):
             land.corner, draft.ledges, draft.left = flat, [], left + ["a ledge"] * bool(wish.ledges)
             built, passages = as_built(land, draft)
         if not tilesense.cut_off(built, tileset, *land.size, rooms):
-            kinds = {number: Kind(draft.rooms[n].said, bool(draft.rooms[n].extra), tuple(wish.asks.get(n, ())), draft.rooms[n].kind or "") for number, n in enumerate(ordered(draft), 1)}
+            kinds = {number: Kind(draft.rooms[n].said, bool(draft.rooms[n].extra), tuple(wish.asks.get(draft.rooms[n].wished, ())), draft.rooms[n].kind or "") for number, n in enumerate(ordered(draft), 1)}
             return Planned(told(draft, ordered(draft)), draft.extras, rooms, doors(draft), draft.doorsteps[0] if draft.doorsteps else set(), passages, kinds)
     land.corner, land.edge = start
     raise ValueError(f"No plan worked out in {x2 - x1} x {y2 - y1} tiles. Ask for fewer or smaller rooms, one way in, or a larger area")

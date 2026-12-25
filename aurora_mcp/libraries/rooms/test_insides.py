@@ -481,6 +481,11 @@ class Insides(unittest.TestCase):
         self.assertEqual(said("a large cavern entrance with a narrow passage leading deeper into the cave"), [("large", "large cavern chamber")])
         self.assertEqual([size for size, _ in said("a wide cavern entrance leading to three chambers")], ["large", None, None, None])
 
+    def test_what_is_asked_for_stands_in_the_room_it_was_asked_for(self):
+        """The ready-made rooms come last in a plan, and a stove that was asked for in the kitchen had come into the living room"""
+        plan, *_ = self.planned("a storage room, a kitchen with a stove, a living room with a bookcase", 12, 12)
+        self.assertEqual({kind.about: [role for role, *_ in kind.asks] for kind in plan.shaped.kinds.values() if kind.asks}, {"kitchen": ["stove"], "living room": ["bookcase"]})
+
     def test_a_step_that_fails_shows_how_it_is_written(self):
         plan = plans.Plan({}, (), SETS.get)
         area = plan.new_area("Cave", "tcave", 12, 12)
