@@ -1040,6 +1040,14 @@ class Trials(unittest.TestCase):
                 built.people = [*people]
                 self.assertEqual(built.heaped(), heaps)
 
+    def test_what_a_trial_remembers_hides_nothing_of_the_terminal(self):
+        """The last words of the model were kept as "said", which is what the agent calls to hear the user: each run ended with its first answer"""
+        typist = self.trials.Typist([], self.trials.Own(self.folder, self.data))
+        self.assertEqual([name for name in vars(typist) if callable(getattr(self.trials.Typist, name, None))], [])
+        with mock.patch.object(agent.Terminal, "answer"):
+            typist.answer("Shall I?")
+        self.assertEqual((typist.said(), typist.last_words), ([], "Shall I?"))
+
     def test_what_the_model_saw_is_kept_beside_the_talk(self):
         log = self.folder / "log"
         log.mkdir()

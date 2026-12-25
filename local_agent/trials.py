@@ -395,7 +395,7 @@ class Typist(agent.Terminal):
     def __init__(self, wishes, own, log=None, seconds=LONGEST, until=None):
         self.wishes, self.own, self.log, self.seconds, self.until = [(*wish[:2], wish[2] if len(wish) > 2 else True) for wish in wishes], own, log, seconds, until or time.time() + 86400
         self.waits = self.yes = False
-        self.packs, self.said = False, ""  # packs: this trial may make a release, said: the last thing the model said
+        self.packs, self.last_words = False, ""  # packs: this trial may make a release, last_words: the last thing the model said
         self.began, self.steps, self.rows, self.timer, self.before, self.path, self.server = time.time(), 0, [], None, Built(), None, None
         super().__init__()
 
@@ -406,12 +406,12 @@ class Typist(agent.Terminal):
 
     def answer(self, text):
         self.write(says=text)
-        self.said = text
+        self.last_words = text
         super().answer(text)
 
     def more(self, text):
         self.write(says=text)
-        self.said = text if text.strip() else self.said
+        self.last_words = text if text.strip() else self.last_words
         super().more(text)
 
     def trouble(self, text):
@@ -438,7 +438,7 @@ class Typist(agent.Terminal):
                 right[name] = bool(check(self.before, now))
             except (KeyError, ValueError, IndexError, TypeError) as err:
                 right[name], _ = False, self.note(f"{name}: {type(err).__name__} {err}")
-        self.rows.append({"wish": words, "right": right, "seconds": round(time.time() - self.began), "steps": self.steps, "asked": self.said.rstrip().endswith("?")})
+        self.rows.append({"wish": words, "right": right, "seconds": round(time.time() - self.began), "steps": self.steps, "asked": self.last_words.rstrip().endswith("?")})
         self.write(right=right, libraries=sorted(proven.made_by(self.before.files, now.files)))
         self.before = now
 
