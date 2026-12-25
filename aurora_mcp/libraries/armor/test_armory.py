@@ -1,4 +1,5 @@
 """Tests of armory.py, armorforms.py, shells.py and relief.py: words, pieces, sets and later changes"""
+import inspect
 import io
 import re
 import sys
@@ -217,7 +218,7 @@ class Pieces(unittest.TestCase):
     def test_somebody_puts_a_set_on(self):
         """It takes the place of the usual clothes and weapons, but not of a weapon that was named"""
         shelf.load()
-        giver, bench = next(one for one in shelf.GIVERS if one.before and one.before.__globals__.get("armory") is armory), Bench()
+        giver, bench = next(one for one in shelf.GIVERS if one.before and inspect.unwrap(one.before).__globals__.get("armory") is armory), Bench()
         for name, piece in (("ice_plate", "nw_aarcl007"), ("ice_sword", "nw_wswls001"), ("ice_shield", "nw_ashlw001")):
             fields = bench.opened(modelbox.original_blueprint(f"{piece}.uti"))
             fields["LocalizedName"] = gff.CExoLocString(0xFFFFFFFF, {modelbox.GenderedLanguage.from_id(0): f"Ice {name[4:]}"})
