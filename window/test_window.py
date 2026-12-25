@@ -55,10 +55,11 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.ask(f"/{word}/", Host="evil.example")[0], 404)  # a name of somebody else that leads to this computer
         for headers in ({"Origin": "http://evil.example"}, {"Origin": "null"}, {"Origin": "http://127.0.0.1:1"}):
             self.assertEqual(self.ask(f"/{word}/said", '{"words": "delete all"}', **headers)[0], 403, headers)
-        self.assertEqual(self.ask(f"/{word}/said", "x" * (window.MOST + 1))[0], 403)
         for data in ("{broken", '["a list"]'):
             self.assertEqual(self.ask(f"/{word}/said", data)[0], 400)
         self.assertEqual((self.it.lines, self.story()), ([], []))
+        self.says("said", words="a" * 99999)
+        self.assertEqual(len(self.it.said()[0]), window.TEXT)
 
     def test_the_page_runs_nothing_but_its_own_script(self):
         _, headers, page = self.ask(f"/{self.it.server.word}/")

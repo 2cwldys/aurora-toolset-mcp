@@ -17,7 +17,6 @@ import queue
 import re
 import secrets
 import shutil
-import socket
 import subprocess
 import sys
 import threading
@@ -38,8 +37,7 @@ from screen import YES_NO, Screen
 HERE = Path(__file__).resolve().parent
 OWN = ROOT / "aurora_mcp" / "agent_data" / "window"
 FILES = {path.name: path for path in (HERE / "page").iterdir() if path.suffix in pageserver.KINDS}
-LINES, PICTURES, TEXT = 2000, 60, 6000  # what is kept for a page that is loaded anew: lines, pictures, and characters of one answer of a tool
-MOST = 2**16  # bytes that a page may send at once
+LINES, PICTURES, TEXT = 2000, 60, 6000  # what is kept for a page that is loaded anew: lines, pictures, and characters of one answer of a tool or of one wish
 PREVIEW = re.compile(r"http://127\.0\.0\.1:\d+/[\w-]+/\S*")
 ALONE = 20  # seconds without any page, after which nobody is there any more
 IDEAS = [
@@ -87,23 +85,13 @@ class Story:
             self.pages.discard(page)
 
 
-class Server(http.server.ThreadingHTTPServer):
-    daemon_threads = True
-    allow_reuse_address = sys.platform != "win32"  # there a second program could take the same port with it
-
-    def server_bind(self):
-        if sys.platform == "win32":
-            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-        super().server_bind()
-
+class Server(pageserver.Page):
+    """As careful as that of the preview, with other pages"""
     def __init__(self, window, port=0, word=""):
-        super().__init__(("127.0.0.1", port), Handler)
+        http.server.ThreadingHTTPServer.__init__(self, ("127.0.0.1", port), Handler)
         self.window, self.word = window, word or secrets.token_urlsafe(18)
         self.home = f"http://127.0.0.1:{self.server_address[1]}"
         self.url = f"{self.home}/{self.word}/"
-
-    def handle_error(self, request, client_address):
-        pass  # somebody closed the page while it was loading
 
 
 class Handler(pageserver.Handler):
@@ -147,19 +135,13 @@ class Handler(pageserver.Handler):
             story.gone(mine)
 
     def do_POST(self):
-        way, size = self.way(), str(self.headers.get("Content-Length") or "")
-        if way is None or self.headers.get("Origin") != self.server.home or not size.isdigit() or int(size) > MOST:
-            self.close_connection = True
-            if size.isdigit() and int(size) <= 2 * MOST:  # closed with something unread, Windows breaks the line, and the other side never sees the answer
-                self.connection.settimeout(2)
-                with contextlib.suppress(OSError):
-                    self.rfile.read(int(size))
-            return self.answer(403, b"no")
-        data, window = self.rfile.read(int(size)), self.server.window
+        if (data := self.body()) is None:
+            return None
+        way, window = self.way(), self.server.window
         try:
             what = json.loads(data or b"{}")
             if way == ["said"]:
-                window.hears(str(what.get("words", "")))
+                window.hears(str(what.get("words", ""))[:TEXT])
             elif way == ["typing"]:
                 window.writes(bool(what.get("on", True)))
             elif way == ["stop"]:
