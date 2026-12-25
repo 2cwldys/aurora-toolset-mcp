@@ -70,7 +70,7 @@ def tidy(folder, old=OLD, most=MOST):
     for path in (folder / "models").glob("*.glb"):
         if path.name not in used and age(path) <= FRESH:
             used |= stage.named_in(path) or set()
-    for path in [p for name in ("models", "pictures", "shots", "sounds", "things") for p in (folder / name).glob("*") if p.is_file()]:
+    for path in [*(folder / "scenes").glob("*.partial"), *(p for name in ("models", "pictures", "shots", "sounds", "things") for p in (folder / name).glob("*") if p.is_file())]:
         if path.name not in used and age(path) > FRESH:
             path.unlink(missing_ok=True)
 

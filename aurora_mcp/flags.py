@@ -10,6 +10,7 @@ from typing import NamedTuple
 
 import swatchbook
 from modelbox import BODY
+from stage import keep
 from terrain import TILE
 
 MOST, LONG = 30, 300  # flags of a scene, letters on each
@@ -82,10 +83,7 @@ def changed(folder, scene, **what):
     """Writes into a scene that is there -> whether it is there"""
     path = file_of(folder, scene)
     try:
-        whole = json.loads(path.read_text("utf-8")) | what
-        part = path.with_suffix(".partial")
-        part.write_text(json.dumps(whole, ensure_ascii=False), "utf-8")
-        part.replace(path)  # the page may read it at any moment
+        keep(path, json.dumps(json.loads(path.read_text("utf-8")) | what, ensure_ascii=False), same=False)
         return True
     except (OSError, ValueError):
         return False  # it was tidied away

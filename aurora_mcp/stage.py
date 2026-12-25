@@ -6,8 +6,11 @@ import hashlib
 import io
 import json
 import math
+import os
 import re
 import struct
+import threading
+import time
 from pathlib import Path
 from typing import NamedTuple
 
@@ -34,6 +37,30 @@ class Look(NamedTuple):
     mirror: str = ""  # where it mirrors, white for a lot
     around: str = ""  # what it mirrors
     flows: bool = False  # water
+
+
+def keep(path, data, same=True):
+    """Writes a file at once and whole: the page, another thread or another agent may read it at any moment. data: bytes or text. same: the name says what is in it, so one that
+    is there already is as good"""
+    part = path.with_name(f"{path.name}.{os.getpid()}-{threading.get_ident()}.partial")
+    part.write_bytes(data.encode() if isinstance(data, str) else data)
+    for left in range(20, -1, -1):
+        try:
+            part.replace(path)
+            return
+        except OSError:  # Windows, while somebody reads the old one
+            if not left:
+                part.unlink(missing_ok=True)
+                if not (same and path.exists()):
+                    raise
+        time.sleep(0.01)
+
+
+def saved(picture, path, kind, **more):
+    """The same for a picture"""
+    out = io.BytesIO()
+    picture.save(out, kind, **more)
+    keep(path, out.getvalue())
 
 
 def named_in(path):
@@ -94,7 +121,7 @@ class Pictures:
         said = json.loads(about.read_text("utf-8")) if about.exists() else {}
         if not said or not all((self.folder / said[key]).exists() for key in ("file", "mirror") if key in said):
             said = self._written(code, name, ending, data, hint, bool(around or mirrors), dyes, "blending additive" in " ".join(notes.split()))
-            about.write_text(json.dumps(said), "utf-8")
+            keep(about, json.dumps(said))
         if said["kind"] == "shiny":
             said["around"] = self.around(around[1] if around else mirrors or MIRROR)
         return Look(**said, flows="proceduretype arturo" in " ".join(notes.split()) or "proceduretype water" in " ".join(notes.split()))
@@ -115,12 +142,12 @@ class Pictures:
             kind = "holes" if sum(shades[40:216]) < 0.12 * sum(shades) else "clear"
         said = {"kind": kind, "file": f"{code}.{'png' if kind in ('holes', 'clear') else 'jpg'}"}
         if kind in ("holes", "clear"):
-            picture.save(self.folder / said["file"], compress_level=1)
+            saved(picture, self.folder / said["file"], "PNG", compress_level=1)
         else:
-            picture.convert("RGB").save(self.folder / said["file"], quality=93, subsampling=0)
+            saved(picture.convert("RGB"), self.folder / said["file"], "JPEG", quality=93, subsampling=0)
         if kind == "shiny":
             said["mirror"] = f"{code}_m.jpg"
-            alpha.point(lambda v: 255 - v).save(self.folder / said["mirror"], quality=90)
+            saved(alpha.point(lambda v: 255 - v), self.folder / said["mirror"], "JPEG", quality=90)
         return said
 
     def around(self, name):

@@ -128,10 +128,10 @@ class Stage:
                     spots[end] = [round(v, 3) for v in where[node.name.lower()][0]] + [stage.number(node, "radius", 7)]
                     model.nodes.remove(node)
         size = stage.sized(model)
-        path.write_bytes(stage.exported(model, self.pictures, what, mirrors=mirrors, still=still))
+        stage.keep(path, stage.exported(model, self.pictures, what, mirrors=mirrors, still=still))
         told = {"size": [[round(v, 3) for v in side] for side in size], "moves": [move[0] for move in what], "spots": spots, "void": still and self.is_void(model),
                 "missing": self.missing(model) if own else []}
-        about.write_text(json.dumps(told), "utf-8")
+        stage.keep(about, json.dumps(told))
         return f"models/{path.name}", told
 
     def whole(self, path):
@@ -155,7 +155,7 @@ class Stage:
         data = stage.exported(model, self.pictures, moves, mirrors=mirrors)
         path = self.folder / "models" / f"{hashlib.sha1(data).hexdigest()[:20]}.glb"
         if not path.exists():
-            path.write_bytes(data)
+            stage.keep(path, data)
         return f"models/{path.name}", stage.sized(model)
 
     def somebody(self):
@@ -283,7 +283,7 @@ class Stage:
         if not path.exists():
             path.parent.mkdir(exist_ok=True)
             try:
-                path.write_bytes(data if plain or ending == "mp3" else wavebox.written(wavebox.read(data)))
+                stage.keep(path, data if plain or ending == "mp3" else wavebox.written(wavebox.read(data)))
             except ValueError:
                 return None
         return f"sounds/{path.name}"
@@ -321,7 +321,7 @@ class Stage:
         """-> its id. The page reads the file"""
         code = f"{''.join(c if c.isalnum() else '_' for c in name.lower())[:32]}-{int(time.time()):x}{next(number):x}"
         scene = {"id": code, "name": name, "flags": flags.carried_on(self.folder, name, scene.get("things") or ())} | scene
-        (self.folder / "scenes" / f"{code}.json").write_text(json.dumps({k: v for k, v in scene.items() if v not in (None, "", [])}, ensure_ascii=False), "utf-8")
+        stage.keep(self.folder / "scenes" / f"{code}.json", json.dumps({k: v for k, v in scene.items() if v not in (None, "", [])}, ensure_ascii=False))
         return code
 
     # ---- areas and tilesets ------------------------------------------------------------------------------------------
