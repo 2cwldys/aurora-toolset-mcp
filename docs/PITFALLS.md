@@ -90,6 +90,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## Local models and other clients
 - **A call is refused although everything in it is right** (`drafts.py`): clients send all default values along. `0`, `""` and nothing at all mean the same: not said.
 - **An answer sends a small model the wrong way** (`jobs.py`): it does the first thing that an answer names. Say what comes next, and never what could be done if all else fails.
+- **"Input should be a valid list", four times in a row** (`calls.py`): a small model sends a list as text and closes one bracket too many, and that answer told it nothing. Closing brackets that are left over
+  don't count, and of a list that breaks off it hears where. Test: `test_a_list_in_quotation_marks_is_a_list`.
 
 ## Other programs
 - **A black window flashes up** (`outside.py`, `browser.py`): each program that is started needs `creationflags=NO_WINDOW`.

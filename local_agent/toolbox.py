@@ -22,7 +22,7 @@ import re
 import zlib
 from typing import NamedTuple
 
-from calls import kinds_of, typed
+from calls import kinds_of, slip, typed
 
 ALWAYS = ("open_module", "new_area", "furnish", "make_person", "write_conversation", "place", "make_thing", "shape_terrain", "set_properties", "edit_blueprint", "link_areas",
           "make_script", "make_it", "look_at_tags", "find_blueprints", "where_fits", "area_map", "review_area", "list_tilesets", "describe_tileset", "inspect_module",
@@ -268,6 +268,10 @@ class Toolbox:
             self.lay_out()
         shapes = self.one(name, False)["function"]["parameters"].get("properties", {})
         return {key: typed(value, shapes.get(key, {})) if isinstance(value, str) else value for key, value in args.items()}
+
+    def slip(self, name, args):
+        """What is wrong with a list that can't be read, or "\""""
+        return slip(args, self.one(name, False)["function"]["parameters"].get("properties", {}))
 
     def asked(self, group):
         """What the model hears that asked for a group"""

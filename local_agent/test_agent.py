@@ -890,6 +890,19 @@ class Tests(unittest.TestCase):
         box.shown = [tool("write_conversation", lines={"type": "array"}, name="string", note={"anyOf": [{"type": "string"}, {"type": "array"}]})]
         box.offered = {"write_conversation"}
         self.assertEqual(box.called("write_conversation", {"lines": '[{"text": "Hail."}]', "name": "[x]", "note": "[1]"}), {"lines": [{"text": "Hail."}], "name": "[x]", "note": "[1]"})
+        # One bracket too many, four times in a row, for "Input should be a valid list" told nobody what was wrong
+        shapes, talk = {"lines": {"type": "array"}, "name": {"type": "string"}}, '[{"text": "Hail.", "replies": [{"text": "Yes."}]}, {"text": "Bye."}]'
+        for text in (talk, talk + "}]", talk + "\n}"):
+            self.assertEqual(calls.typed(text, shapes["lines"]), json.loads(talk))
+            self.assertEqual(calls.slip({"lines": calls.typed(text, shapes["lines"]), "name": "[x"}, shapes), "")
+        for text in ('[{"text": "Hail."}, {"text": "Bye."', talk + ' and [{"text": "More."}]'):  # what is missing is not guessed, and nothing is lost in silence
+            self.assertEqual(calls.typed(text, shapes["lines"]), text)
+            self.assertRegex(calls.slip({"lines": text}, shapes), "lines can't be read, so nothing was changed: .* after '.*Give lines again")
+        it = self.make([])
+        it.box.every["write_conversation"] = tool("write_conversation", lines={"type": "array"})["function"] | {"input_schema": {}}
+        it.box.called, it.box.one, it.names = (lambda name, args: args), (lambda name, more: tool(name, lines={"type": "array"})), {"write_conversation"}
+        text, _, fine = asyncio.run(it.call("write_conversation", {"lines": '[{"text": "Hail."'}))
+        self.assertEqual((fine, text[:20]), (False, "lines can't be read,"))
 
     def test_words_that_only_color_somebody_send_nobody_back_to_work(self):
         """ "drunken" and "softly" came to nothing, so a model made its four sailors once more without them"""

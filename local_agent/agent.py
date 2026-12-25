@@ -691,6 +691,9 @@ class Agent:
         if name not in self.names:
             return self.box.nearest(name), [], False
         args = self.box.called(name, args)
+        if wrong := self.box.slip(name, args):
+            self.screen.note(f"  Not yet: {wrong[:160]}")
+            return wrong, [], False
         if args.pop("use_real_mouse", None):
             return "use_real_mouse is not available here.", [], False
         if name == "update_original" and args.get("user_said") and not await self.confirm(

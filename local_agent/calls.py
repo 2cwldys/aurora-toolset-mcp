@@ -30,6 +30,26 @@ def kinds_of(shape):
     return {kind for one in shape.get("anyOf", [shape]) for kind in ([one["type"]] if isinstance(one.get("type"), str) else one.get("type") or [])}
 
 
+def begun(text):
+    """The list or object that a text starts with, if only closing brackets are left behind it: a small model closes one too many, and does so again each time it is told"""
+    value, end = json.JSONDecoder().raw_decode(text)
+    if text[end:].strip("]} \n"):
+        raise ValueError
+    return value
+
+
+def slip(args, shapes):
+    """What is wrong with a list or object that is still a text, in words that help, or \"\""""
+    for key, text in args.items():
+        if isinstance(text, str) and text.lstrip()[:1] in ("[", "{") and "string" not in (kinds := kinds_of(shapes.get(key, {"type": "string"}))) and kinds & {"array", "object"}:
+            try:
+                json.loads(text)
+            except ValueError as err:
+                at = getattr(err, "pos", 0)
+                return f"{key} can't be read, so nothing was changed: {getattr(err, 'msg', err)} after {text[max(0, at - 40):at]!r}. Give {key} again, with all its brackets and quotation marks closed, or shorter."
+    return ""
+
+
 def typed(text, shape):
     """The words of one parameter as the tool wants them, by the same rules as Ollama's own reader."""
     text = text.removeprefix("\n").removesuffix("\n")
@@ -46,7 +66,7 @@ def typed(text, shape):
             except ValueError:
                 pass
     if kinds & {"array", "object"}:
-        for reader in (json.loads, ast.literal_eval):
+        for reader in (json.loads, ast.literal_eval, begun):
             try:
                 if isinstance(value := reader(plain), (list, dict)):
                     return value
