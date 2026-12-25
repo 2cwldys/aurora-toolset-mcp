@@ -102,7 +102,7 @@ There is no game there, only what is committed, and under Wine the names and pro
 does, before a push: with the game that is here, and with an empty folder instead of your own. If one is skipped even so, nobody ever runs it, and that is red. Say `game` in the reason of a test that needs
 it: `self.skipTest("needs the installed game")`.
 
-**The page of a run begins with the answers:** does it keep the rule? Is anything slower? Below them stands what each job has to say. The last job, "In short", writes that page (`run_page.py`), for GitHub shows what the jobs
+**The page of a run begins with the answers:** does it keep the rule? Is anything slower? Does everything old still come out as it did? Below them stands what each job has to say. The last job, "In short", writes that page (`run_page.py`), for GitHub shows what the jobs
 write in the order in which they end. Does yours have something to say? Then it hands it over (`run_page.hand_over`), and "In short" waits for it.
 
 **A job of which nothing changed is skipped,** there and here. The first one, "What changed", compares with the newest commit below that was green as a whole, which for a pull request is mostly the tip of the branch

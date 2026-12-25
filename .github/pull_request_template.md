@@ -10,6 +10,7 @@ GitHub looks at it by itself, and the page of that run begins with the answers:
 
 - **Engine and libraries:** does the engine still work without any library, and is each library whole? What is wrong stands at the file, with what to do.
 - **Speed:** does anything take longer than before? A good reason for it stands in a commit message, on a line of its own: `Slower: the reason`.
+- **Nothing old breaks:** do the wishes whose results are kept still come out as they did, and is every test still there? What you want to be different needs a reason: `kept.py accept NAME "why"`.
 
 For a library, this says before you send it what is still missing:
 

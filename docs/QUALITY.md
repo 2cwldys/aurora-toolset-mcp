@@ -19,8 +19,8 @@ whoever changes something, before each push, and once more on GitHub, also for p
 On 2026-12-25, after update 213, there were **1,476 tests** that look at 5,809 things, and **25 kept results**.
 <!-- /counted -->
 
-On GitHub the page of each run begins with the answer to what everybody asks first: does it keep the rule of engine and libraries? Is anything
-slower? A fault also stands at its file, with what to do.
+On GitHub the page of each run begins with the answers to what everybody asks first: does it keep the rule of engine and libraries? Is anything slower? Does everything old still come out as it
+did? There also stands what somebody wanted to be different, with the reason. A fault stands at its file, too, with what to do.
 
 None of it is a good intention that somebody can forget: a push with something red in it is refused. Whoever does want another result says why, and the reason stays in the project for good.
 
