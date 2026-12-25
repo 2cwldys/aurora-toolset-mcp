@@ -27,8 +27,10 @@ import allowed
 import aurora_mcp
 import browser
 import content
+import creatures
 import hakbox
 import handover
+import levels
 import newmodule
 import online
 import palette
@@ -228,6 +230,17 @@ class Work(plans.Plan):
         if more:
             self.bring_in(more)
         return done
+
+    def trained(self, later, ready, files, look=False, go_on=False):
+        """The classes, and the feats that come with them: which ones the toolset's window would have chosen doesn't matter"""
+        settle, before = levels.Feats(self.haks()), {code: load_gff(self.drv.check.kept[f"{code}.utc"])[0] for code, left, climb, *_ in later if left is not None and climb}
+        out = super().trained(later, ready, files, look, go_on)
+        for code, _, climb, *_ in later:
+            if code in before:
+                fields, kind = load_gff(self.drv.check.kept[f"{code}.utc"])
+                fields["FeatList"] = creatures.feat_list(settle.settled(before[code], fields, climb))
+                self.drv.check.kept[f"{code}.utc"] = packed(fields, kind)
+        return out
 
     def imported(self, files, folder=None, replace=True, first=None, ours=True):
         """Without replace nothing that is there becomes another. Of our own somebody only wants the palettes read anew then, the work of others comes in"""

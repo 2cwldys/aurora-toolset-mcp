@@ -65,8 +65,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## People and their things
 - **Nobody counts as of the same kind although only the head differs** (`levels.py`): a head stands in a file twice, as `Appearance_Head` and as `xAppearance_Head`. Compare real files of the toolset
   before you list fields; the same test holds both.
-- **Two guards of the same level and values have different feats** (`levels.py`, `jobs.py`): the toolset's Levelup Wizard chooses at random, now Power Attack and Cleave, now two epic feats. Never
-  expect one certain list from it: all other fields are the same each time. People of one kind get a copy of the first one's levels, `test_the_window_gives_the_same_levels_only_once`.
+- **Two guards of the same level and values have different feats, or a guard of level 3 epic ones** (`levels.py`, `jobs.py`): the toolset's Levelup Wizard chooses at random. `levels.Feats` puts the first ones there that the
+  game's package for the class recommends and feat.2da allows; all other fields are the same each time. People of one kind get a copy of the first one's levels. With a template the wizard's choice stays, for
+  nobody can tell its feats from those of the template. `test_feats_of_levels_are_allowed_and_always_the_same`, `test_the_window_gives_the_same_levels_only_once`.
 - **Two guards walk to one post, and a door stands without one** (`living.py`): the game finds the posts and rounds of somebody by the tag. The last of several had kept the one that the palette gives,
   and the next one from the palette has it, too. Each of several gets a tag of their own; `test_whoever_comes_later_gets_nobody_elses_post`.
 - **Four guards are four times the same man** (`people.py`): copies are as their blueprint. `Folk.another` gives each a head of their own.

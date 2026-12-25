@@ -1,0 +1,27 @@
+# The feats that come with levels: allowed ones, and always the same
+world: test_smallgame.training
+call: make_person(who="a guard in chainmail, level 3\na level 6 guard in chainmail")
+shows: people shelf.FOLK
+accepted: after update 217, 2026-12-25, fcfd1bfd: the first one
+---
+said 1
+  - Made 'Guard', blueprint guard: Human man, Fighter 3, True Neutral. Chosen or said: head 1; skin fair; hair auburn; faction Defender; portrait hu_m_01_; sound set Human, Male, Guard, Gruff. Wears: Chainmail, Longsword, Large Shield.
+  - Made 'Guard', blueprint guard2: Human man, Fighter 6, True Neutral. Chosen or said: head 21; skin normal; hair dark blond; faction Defender; portrait hu_m_01_; sound set Human, Male, Guard, Gruff. Wears: Chainmail, Longsword, Large Shield.
+  - To place: make_person('Guard', area=..., next_to=...).
+module
+  guard.utc
+    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 6, Tattoo1 1, Tattoo2 1
+    ClassList 2: ClassLevel 3
+    Equip_ItemList: nw_aarcl004, nw_wswls001, nw_ashlw001
+    FeatList: 0, 3, 6, 7
+    SkillList
+  guard2.utc
+    fields: Appearance_Head 21, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 12, Skin 1, Tattoo1 1, Tattoo2 1
+    ClassList 2: ClassLevel 6
+    Equip_ItemList: nw_aarcl004, nw_wswls001, nw_ashlw001
+    FeatList: 0, 3, 10, 6, 7, 9, 2
+    SkillList

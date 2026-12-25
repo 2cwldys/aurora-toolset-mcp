@@ -12,6 +12,7 @@ SCORES = {"Str": "Strength", "Dex": "Dexterity", "Con": "Constitution", "Int": "
 LAWS, GOODS = (("Lawful", 2, 100), ("Neutral", 1, 50), ("Chaotic", 4, 0)), (("Good", 8, 100), ("Neutral", 1, 50), ("Evil", 16, 0))
 ASKED = ("classes", "class", "levels", "level", "class levels", "class level")  # how the setting may be called
 HORSE = 1089  # the menu for riding, which every class gets and no creature needs
+TOUGH = 40  # one more hit point for each level
 MOST = 60
 
 
@@ -227,6 +228,79 @@ def plan(wish, creature, haks=(), values=None):
     return Climb([(rules.name(n), n, level) for n, level in levels], fresh, skills, [rules.feat(f) for f in dict.fromkeys(feats)],
                  alignment_of(values.get("alignment"), creature, levels, rules), scores_of(values, creature, levels, race, fresh, rules, notes),
                  int(rules.about(levels[0][0])["HitDie"]) if fresh else None, notes)
+
+
+def number_in(row, name, usual=0):
+    value = str(row.get(name) or "")
+    return int(value) if value.lstrip("-").isdigit() else usual
+
+
+class Feats:
+    """Which feats somebody gets with their levels. The Levelup Wizard takes some by chance, also epic ones for a guard of level 3. Here it is always the same one: the first that the game recommends for
+    the class (packages.2da) and that is allowed at that level (feat.2da, the feats of the class)"""
+    def __init__(self, haks=()):
+        self.rules = Rules(haks)
+
+    def rows(self, name):
+        """None, if the game or the hak has no such table"""
+        try:
+            return self.rules.rows(name) if name else []
+        except ValueError:
+            return []
+
+    def of_class(self, n):
+        """{feat: "0" to be chosen, "1" also as a gift of the class, "2" only as one, "3" it comes by itself}"""
+        return {number_in(row, "FeatIndex", -1): row.get("List") for row in self.rows(self.rules.about(n).get("FeatsTable"))}
+
+    def recommended(self, n):
+        """All feats in the order in which they are looked at: first what the package of the class wants, then those of the class, then the rest"""
+        packages = self.rows("packages")
+        at = number_in(self.rules.about(n), "Package", -1)
+        package = packages[at] if 0 <= at < len(packages) else next((row for row in packages if number_in(row, "ClassID", -1) == n), {})
+        return list(dict.fromkeys([number_in(row, "FeatIndex", -1) for row in self.rows(package.get("FeatPref2DA"))] + [*self.of_class(n)] + [*range(len(self.rows("feat")))]))
+
+    def allowed(self, feat, has, levels, fields):
+        """Whether somebody with these feats and [(class, level)] fulfils what feat.2da asks for"""
+        rows = self.rows("feat")
+        row = rows[feat] if 0 <= feat < len(rows) else {}
+        needs = lambda *names: [number_in(row, name) for name in names if row.get(name) is not None]
+        either, total = needs(*(f"OrReqFeat{n}" for n in range(5))), sum(level for _, level in levels)
+        race = self.rows("racialtypes")[int(fields.get("Race", 6)):][:1] or [{}]
+        ranks = [int(one["Rank"]) for one in fields.get("SkillList", [])]
+        skilled = all((ranks[skill] if skill < len(ranks) else 0) >= number_in(row, least, 1) for name, least in (("REQSKILL", "ReqSkillMinRanks"), ("REQSKILL2", "ReqSkillMinRanks2")) for skill in needs(name))
+        level = next((level for n, level in levels if n == number_in(row, "MinLevelClass", -1)), 0) if row.get("MinLevelClass") is not None else total
+        return bool(row.get("LABEL") and row.get("FEAT") and skilled and (total > 20 or number_in(row, "PreReqEpic") != 1) and level >= number_in(row, "MinLevel") and total <= number_in(row, "MaxLevel", MOST)
+                    and row.get("MinFortSave") is None and {*needs("PREREQFEAT1", "PREREQFEAT2")} <= {*has} and (not either or {*either} & {*has})
+                    and sum(self.rules.attack(n, level) for n, level in levels) >= number_in(row, "MINATTACKBONUS")
+                    and all(int(fields.get(key, 10)) + number_in(race[0], f"{key}Adjust") >= number_in(row, f"MIN{key.upper()}") for key in SCORES)
+                    and max((self.rules.magic(n, level) for n, level in levels), default=-1) >= number_in(row, "MINSPELLLVL", -1))
+
+    def gained(self, fields, climb):
+        """-> (the feats that come by themselves on the way from its levels to these, those that are chosen). fields: as they were before"""
+        now, has = {int(one["Class"]): int(one["ClassLevel"]) for one in fields.get("ClassList", [])}, [int(one["Feat"]) for one in fields.get("FeatList", [])]
+        race = self.rows("racialtypes")[int(fields.get("Race", 6)):][:1] or [{}]
+        every, come, chosen = number_in(race[0], "NormalFeatEveryNthLevel", 3) or 3, [], []
+        for _, n, top in climb.levels:
+            table, order, gifts = self.of_class(n), self.recommended(n), self.rows(self.rules.about(n).get("BonusFeatsTable"))
+            granted = self.rules.granted(n) if table else {}
+            for level in range(now.get(n, 0) + 1, top + 1):
+                now[n] = level
+                come += [feat for feat, at in granted.items() if at == level and feat != HORSE and feat not in has + come + chosen]
+                kinds = [("0", "1")] * (sum(now.values()) % every == 0) + [("1", "2")] * (number_in(gifts[level - 1], "Bonus") if level <= len(gifts) else 0)
+                for kind in kinds:
+                    free = lambda feat: table.get(feat) in kind or "0" in kind and feat not in table and number_in(self.rows("feat")[feat], "ALLCLASSESCANUSE") == 1
+                    chosen += next(([feat] for feat in order if feat not in has + come + chosen and 0 <= feat < len(self.rows("feat")) and free(feat) and self.allowed(feat, has + come + chosen, [*now.items()], fields)), [])
+        return come, chosen
+
+    def settled(self, before, after, climb):
+        """The feats of somebody after the wizard, [numbers]: what they had before and what comes by itself stays, and what the wizard chose becomes what is chosen here"""
+        had, now = ([int(one["Feat"]) for one in fields.get("FeatList", [])] for fields in (before, after))
+        come, chosen = self.gained(before, climb)
+        granted = {feat for _, n, _ in climb.levels for feat, kind in self.of_class(n).items() if kind == "3"}
+        domains = {number_in(row, name, -1) for row in self.rows("domains") for name in ("GrantedFeat", "CastableFeat")}
+        may = {feat for _, n, _ in climb.levels for feat, kind in self.of_class(n).items() if kind in ("0", "1", "2")} | {
+            n for n, row in enumerate(self.rows("feat")) if number_in(row, "ALLCLASSESCANUSE") == 1 or number_in(row, "PreReqEpic") == 1}
+        return list(dict.fromkeys([feat for feat in now if feat in had or feat in granted | domains or feat not in may] + come + chosen))
 
 
 def race_of(name, creature, rules):

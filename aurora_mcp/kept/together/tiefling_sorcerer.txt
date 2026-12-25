@@ -1,10 +1,11 @@
 # Somebody whose tail, armor and weapon are made for them, and who knows a spell: people, bodies, armor, weapons and rules in one sentence
 world: installed
 call: make_person(who="Zarra: a red skinned tiefling sorcerer, level 8, with a long forked tail with a black tip and ram horns, in spiked black plate with a red skull on the chest, with a purplish red glowing axe, who knows Fireball")
-shows: armor shelf.GIVERS, bodies shelf.GIVERS, people shelf.FOLK, rules shelf.GIVERS, weapons shelf.MAKERS
+shows: armor shelf.GIVERS, armor shelf.GIVERS 2, bodies shelf.GIVERS, people shelf.FOLK, rules shelf.GIVERS, weapons shelf.MAKERS
 accepted: after update 115, 2026-12-25, 66bc4b97: the first one
 accepted: after update 115, 2026-12-25, 9cd6f31a: the black tip had been heard as the color of the horns
 accepted: after update 129, 2026-12-25, 0f69499d: a head and its horns share one picture under the head's name, so that the toolset doesn't show them like silver (update 126)
+accepted: after update 217, 2026-12-25, 0c9db657: levels bring the feats that the game recommends for the class and allows, also on paper
 ---
 said 1
   - Made 'Zarra', blueprint zarra: Human woman, Tiefling, Sorcerer 8, True Neutral. Chosen or said: head 200; skin red; hair dark blond; tail Tail, forked black tip long skin 102; faction Commoner; portrait hu_f_31_; sound set Human, Female, Young, Pleasant. Wears: Spiked Black Plate, Purplish Red Glowing Axe. Made 'Spiked Black Plate', blueprint spikedb_plate: plate, armor class 8; shoulders round; a skull on the chest; spikes; colors metal 1 black, metal 2 silver, cloth 1 dark gray, cloth 2 red, leather 1 black, leather 2 dark gray. Its tail is forked, in the color of its skin, the points black. It has ram horns, of bone, which made the new head 200.
@@ -33,7 +34,7 @@ module
     ClassList 2: Class 9, ClassLevel 8
       KnownList3 3: Spell 58, SpellFlags 1
     Equip_ItemList: spikedb_plate, glowing_axe
-    FeatList: 258, 40, 46, 303, 2, 45
+    FeatList: 258, 40, 46, 303, 2, 45, 944, 946
     SkillList: 7 is 2, 18 is 2
 hak my_things
   glowing_axe_1.dds: 512 x 512, ~23 % see-through

@@ -2938,7 +2938,7 @@ class Tests(WithToolset):
     def test_the_window_gives_the_same_levels_only_once(self):
         self.society()
         fields, kind = module_check.load_gff(self.game["nw_comfemale.utc"])
-        fields["ClassList"] = gff.List([gff.Struct(2, Class=gff.Int(4), ClassLevel=gff.Short(1))])
+        fields |= {"ClassList": gff.List([gff.Struct(2, Class=gff.Int(4), ClassLevel=gff.Short(1))]), "MaxHitPoints": gff.Short(8), "CurrentHitPoints": gff.Short(5)}
         plan = levels.plan("Fighter 3", fields, ())
         self.assertTrue(plan.fresh)
 
@@ -2959,7 +2959,7 @@ class Tests(WithToolset):
             for name, new in (("haks", lambda: ()), ("fill", fill), ("saved", lambda: None), ("as_wanted", lambda *_: None), ("choose_blueprint", lambda kind, code, then=None: opened.append(code)),
                               ("bring_in", lambda more: brought.append(sorted(more)) or files.update(more))):
                 setattr(work, name, new)
-            with mock.patch.object(self.drv.check, "files", lambda: files):
+            with mock.patch.object(self.drv.check, "files", lambda: files), mock.patch.object(levels.Feats, "settled", lambda _, was, now, climb: [levels.TOUGH]):  # not what the window chose
                 told = work.trained([(name[:-4], {}, plan, {}, {}) for name in made], dict(made), {}, look=False, go_on=True)
             self.assertEqual((opened, len(brought)), (clicked, 1))
             self.assertEqual([one is None for one, _ in told], [name[:-4] in left_out for name in made])
@@ -2967,7 +2967,36 @@ class Tests(WithToolset):
             for name in {*now} - {*left_out}:
                 self.assertEqual(([int(row["ClassLevel"]) for row in now[name]["ClassList"]], int(now[name]["HitPoints"]), len(now[name]["FeatList"]), "LvlStatList" in now[name]), ([3], int(now[name]["Str"]) + 9, 1, True), name)
                 self.assertEqual(people.called(now[name]), name.title())
+                self.assertEqual(([int(one["Feat"]) for one in now[name]["FeatList"]], int(now[name]["MaxHitPoints"]), int(now[name]["CurrentHitPoints"])), ([levels.TOUGH], 11, 5), name)  # and its hit points count
             self.assertEqual((str(now["bob"]["Conversation"]), int(now["bob"]["SoundSetFile"]), int(now["bob"]["Gender"])), ("bob_talk", 7, 0))  # each stays who they are
+
+    def test_feats_of_levels_are_allowed_and_always_the_same(self):
+        """The Levelup Wizard gave a guard of level 3 two epic feats, and another one of the same kind two others"""
+        feat = lambda label, **more: {"LABEL": label, "FEAT": "1", "ALLCLASSESCANUSE": "1"} | more
+        feats = [feat("Epic", PreReqEpic="1"), feat("Cleave", PREREQFEAT1="2"), feat("Power", MINSTR="13"), feat("Strong", MINSTR="18"), feat("Later", MINATTACKBONUS="4"), feat("Focus", ALLCLASSESCANUSE="0"),
+                 feat("Granted", ALLCLASSESCANUSE="0"), feat("Clever", ALLCLASSESCANUSE="0"), feat("Skilled", REQSKILL="0", ReqSkillMinRanks="3"), feat("Usual"), feat("Rest"), feat("Kin", ALLCLASSESCANUSE="0")]
+        tables = {
+            "classes": [{"Label": "Fighter", "Name": "", "FeatsTable": "ff", "BonusFeatsTable": "fb", "AttackBonusTable": "a", "Package": "0"}], "packages": [{"FeatPref2DA": "pf"}], "a": [{"BAB": str(n + 1)} for n in range(60)],
+            "ff": [{"FeatIndex": "5", "List": "1", "GrantedOnLevel": "-1"}, {"FeatIndex": "6", "List": "3", "GrantedOnLevel": "2"}, {"FeatIndex": "2", "List": "1", "GrantedOnLevel": "-1"}],
+            "fb": [{"Bonus": str(int(n % 2 == 1))} for n in range(60)], "pf": [{"FeatIndex": n} for n in "0312489"], "feat": feats, "racialtypes": [{"Label": "Human", "StrAdjust": "0"}]}
+
+        def rows(_, name):
+            if name not in tables:
+                raise ValueError("no such table")
+            return tables[name]
+        listed = lambda *numbers: creatures.feat_list(numbers)
+        guard = {"ClassList": [{"Class": 0, "ClassLevel": 1}], "FeatList": listed(10, 11), "Race": 0, "Str": 14, "SkillList": []}
+        climb = lambda level: types.SimpleNamespace(levels=[("Fighter", 0, level)])
+        with mock.patch.object(levels.Rules, "rows", rows):
+            settle = levels.Feats()
+            self.assertEqual(settle.gained(guard, climb(3)), ([6], [2, 1]))  # a gift at level 2, one of all at level 3
+            for chosen in ((0, 3), (9, 4), (7,), ()):  # whatever the wizard took. 7 is one that nobody can choose, so it comes from elsewhere, and stays
+                self.assertEqual(settle.settled(guard, {"FeatList": listed(10, 11, 6, *chosen)}, climb(3)), [10, 11, 6, *([7] if 7 in chosen else []), 2, 1])
+            self.assertEqual(settle.gained(guard, climb(6))[1], [2, 1, 5, 4])  # its gifts have run out by level 6, and "Later" is allowed by now; the weak never get "Strong"
+            self.assertEqual(settle.gained({**guard, "Str": 18}, climb(3))[1], [2, 3])
+            self.assertIn(0, settle.gained(guard, climb(21))[1])
+            self.assertNotIn(0, settle.gained(guard, climb(20))[1])
+            self.assertIn(8, settle.gained({**guard, "SkillList": [{"Rank": 3}]}, climb(9))[1])
 
     def test_a_job_looks_after_each_step_whether_the_toolset_says_something(self):
         work, did = jobs.Jobs(self.drv, None, None), []
