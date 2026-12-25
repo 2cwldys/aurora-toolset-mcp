@@ -54,7 +54,7 @@ def is_ours(name):
 class Talk:
     """The .tlk to write into. used: the one the module uses, if any. hak: whose name a new one gets"""
     def __init__(self, used, hak):
-        used, hak = str(used or "").lower().removesuffix(".tlk"), hakbox.hak_path(hak).stem
+        used, hak = str(used or "").lower().removesuffix(".tlk"), hakbox.own_name(hak)
         if used and not path_of(used).is_file():
             raise ValueError(f"The module uses {used}.tlk, which isn't in the game's tlk folder. Put it there first: without it nobody knows its texts. Nothing was changed.")
         self.copy_of = ""
