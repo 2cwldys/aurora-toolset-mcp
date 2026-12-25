@@ -364,6 +364,24 @@ class Doors(World):
         steps = mock.Mock(up=lambda x, y, free=False: 0.0 if -10 < x < 2 and abs(y) < (10 if x < 0 else 2) else None)
         self.assertFalse(living.leads_on(steps, door))  # a few steps behind a way out are no room
 
+    @staticmethod
+    def drawn(*rows):
+        """The floor of a drawing, one meter for each sign, # is none. The door is D and looks to the right"""
+        at = next((line.index("D"), n) for n, line in enumerate(rows) if "D" in line)
+
+        def up(x, y, free=False):
+            a, b = math.floor(at[0] + x + 0.5), math.floor(at[1] - y + 0.5)
+            return 0.0 if 0 <= b < len(rows) and 0 <= a < len(rows[b]) and rows[b][a] != "#" else None
+        return mock.Mock(up=up)
+
+    def test_a_small_bedroom_is_a_room_and_a_nook_is_none(self):
+        for title, somewhere, ground in (("a bedroom of one tile with a table in it", True, ("########......", "#......#......", "#......#......", "#..#...D......", "#......#......", "#......#......", "#......#......", "########......")),
+                                         ("the foot of stairs", False, ("########......", "########......", "###....#......", "###....D......", "###....#......", "###....#......", "########......", "########......")),
+                                         ("a house whose nook is open to its side", False, ("...............", "..#####..#.....", "..#####..#.....", "..#####..D.....", "..########.....", "..########.....", "...............")),
+                                         ("a gate in a fence that ends there", True, ("...............", ".......#.......", ".......D.......", ".......#.......", "...............")),
+                                         ("a gate between two yards", True, (".......#.......", ".......#.......", ".......D.......", ".......#.......", ".......#......."))):
+            self.assertEqual(living.leads_on(self.drawn(*ground), {"X": 0.0, "Y": 0.0, "Bearing": math.pi / 2}), somewhere, title)
+
     def test_only_new_doors_are_locked_in_an_area_that_is_there(self):
         plan, area, _, _ = self.hall()
         self.assertEqual(living.doors(plan, area, dict(plan.drv.check.kept)), ([], []))
