@@ -447,7 +447,7 @@ class WithToolset(unittest.TestCase):
         tables = {name: hakbox.Table(text.encode()) for name, text in texts.items()}
         cached = [each for module in (gear, wardrobe, modelbox, *more) for each in vars(module).values() if hasattr(each, "cache_clear")]
         for one in (*self.materials(), self.color_charts(), mock.patch.object(terrain, "game_files", lambda: game), mock.patch.object(tilebook, "game_files", lambda: game),
-                    mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test")), mock.patch.object(modelbox, "taken", lambda hak, haks: set(game)),
+                    mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test") if name in tables else self.fail_with(name)), mock.patch.object(modelbox, "taken", lambda hak, haks: set(game)),
                     mock.patch.object(palette, "text_of", lambda number: "")):
             one.start()
             self.addCleanup(one.stop)
@@ -525,7 +525,7 @@ class WithToolset(unittest.TestCase):
             "skills": "2DA V2.0\n\n Label Name\n0 Hide 1\n1 Ride 1\n", "racialtypes": "2DA V2.0\n\n Label Name IntAdjust\n0 Dwarf 1 0\n1 Elf 1 0\n2 Gnome 1 0\n3 Halfling 1 0\n4 HalfElf 1 0\n5 HalfOrc 1 -2\n6 Human 1 0\n",
             "feat": "2DA V2.0\n\n LABEL FEAT\n" + "".join(f"{n} {name} 1\n" for n, name in enumerate(("Armor", "Sneak", "Dodge", "Scribe", "Later", "Cleave", "Focus_Bow", "Focus_Short")))}
         tables = {name: hakbox.Table(body.encode()) for name, body in text.items()}
-        for one in (mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test")), mock.patch.object(levels, "text_of", lambda number: "")):
+        for one in (mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test") if name in tables else self.fail_with(name)), mock.patch.object(levels, "text_of", lambda number: "")):
             one.start()
             self.addCleanup(one.stop)
 
@@ -2669,7 +2669,7 @@ class Tests(WithToolset):
         tables = {name: hakbox.Table(text.encode()) for name, text in (("baseitems", base), ("appearance", look), ("parts_chest", chest))}
         wardrobe.base_items.cache_clear()
         self.addCleanup(wardrobe.base_items.cache_clear)
-        return mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test"))
+        return mock.patch.object(hakbox, "read_table", lambda name, haks=(): (tables[name], "test") if name in tables else self.fail_with(name))
 
     def test_hands_bodies_and_dyes(self):
         with self.item_tables(), self.color_charts():
