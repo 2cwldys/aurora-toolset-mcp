@@ -25,7 +25,7 @@ def titles(files):
         said = {name, stem}
         if kind in PARTS or kind == "are":
             fields = load_gff(data)[0]
-            whole = " ".join(next(iter(fields[k].entries.values()), "") for k in ("Name", "LocalizedName", "LocName", "FirstName", "LastName") if k in fields and hasattr(fields[k], "entries"))
+            whole = " ".join(store.spoken(fields.get(k)) for k in ("Name", "LocalizedName", "LocName", "FirstName", "LastName"))
             said.add(" ".join(whole.lower().split()))
         for one in said - {""}:
             out.setdefault(one, []).append(name)

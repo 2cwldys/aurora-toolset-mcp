@@ -296,6 +296,15 @@ def fitted(files, theirs, mine):
     return out, said
 
 
+def with_name(data):
+    """An area whose name is only a number of the game's own texts, as in the game's modules, gets it as a text: by that it is found in the toolset and by the tools"""
+    fields, kind = load_gff(data)
+    if getattr(fields.get("Name"), "entries", None) or not (name := store.spoken(fields.get("Name"))):
+        return data
+    fields["Name"] = whole.words(name)
+    return packed(fields, kind)
+
+
 def called(files, area):
     """An area as people see it: its file may get another name"""
     return store.spoken(load_gff(files[f"{area}.are"])[0].get("Name")) or area if f"{area}.are" in files else area
@@ -386,6 +395,7 @@ def fit(name, theirs, names, mine, haks=()):
     some = parcel.chosen(names, theirs, open_)
     hints = in_haks(some, theirs, haks)
     stayed = left_behind(some, theirs)
+    some = {one: with_name(data) if one.endswith(".are") else data for one, data in some.items()}
     ready, said = fitted(some, theirs, mine)
     new, others, same, unsure = settled(ready, mine, name)
     if not new:

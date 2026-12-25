@@ -219,6 +219,14 @@ class Brings(unittest.TestCase):
         self.bring()
         self.assertRegex(self.said, r"LOOK, some of it is otherwise or missing in this module's haks and may look wrong: row 700 of placeables \(for .*\)\. Its own module has these haks, too: their_things \(not installed\)")
 
+    def test_a_name_from_the_games_texts_becomes_a_text(self):
+        self.theirs["mill.are"] = file("ARE", Name=gff.CExoLocString(62597, {}), Tileset=gff.ResRef("ttx01"))
+        with mock.patch.object(store.palette, "game_text", lambda n: "Peninsula: Mill" if n == 62597 else ""):
+            self.save()
+            self.bring("Chapter9 > Peninsula: Mill")
+            self.assertEqual([*self.fields("mill.are")["Name"].entries.values()], ["Peninsula: Mill"])
+            self.assertIn("MILL_DOOR in Peninsula: Mill", self.said)
+
     def test_a_number_of_the_store_and_what_it_does_not_know(self):
         with store.opened() as db:
             number = db.execute("select id from piece where file = 'bob.utc'").fetchone()[0]
