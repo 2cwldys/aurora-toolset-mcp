@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 235 | 2026-12-25 | [The tests run side by side, and a server that never answers holds up nothing](0235-the-tests-run-side-by-side-and-a-server-that-never.md) |
 | 234 | 2026-12-25 | [A module without an area no longer brings the same window again and again](0234-a-module-without-an-area-no-longer-brings-the-same.md) |
 | 233 | 2026-12-25 | [A building for your tileset is shown again before it is made](0233-a-building-for-your-tileset-is-shown-again-before.md) |
 | 232 | 2026-12-25 | [Set tags on your phone](0232-set-tags-on-your-phone.md) |
