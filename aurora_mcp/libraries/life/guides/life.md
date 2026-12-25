@@ -18,6 +18,7 @@ They keep a natural distance, unless you say "crowded together". The answer name
 - **Walk:** "patrols the hall", "walks from the gate to the well and the inn". It makes waypoints WP_TAG_01, WP_TAG_02 ... Move them in the toolset to change the way. All stations are in one area.
 - **Day and night:** "stands at the forge by day, at night sleeps in the inn". The inn may be another area, if its name says so. Both must be linked, for they walk there.
 - **Say:** "*laughs*", "*bows*" between stars are shown and done. People of a group talk with each other in turn, with lines that fit their trade.
+- **Answer a player:** the line "everybody has something to say" (or "do their dialogue") gives a short line to all in the area who have no conversation, by what they are, and not the same to all of a kind. Behind somebody ("two guards who talk to the player") it is for the people of this call only. A real conversation: `write_conversation`.
 - **Nothing said?** With an area but no spot, a trade gets what is usual: a king the throne, a guard the door, an innkeeper the bar, a smith the forge.
 - **Somebody who is there already:** "the king sits on the throne", or name="King" and who="sits on the throne". What an earlier call made for them is cleared away.
 - **Players can sit, too:** the line "players can sit on the chairs" makes up to 60 of them usable.

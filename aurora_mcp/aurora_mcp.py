@@ -2558,8 +2558,13 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
     the user's own words: race, class, levels, head, colors, voice, clothes and weapons come by themselves, the rest gets something that fits. area
     with x and y in meters, or next_to, also places it; so does "next to the well" in the sentence. Several people: one in each line. The name of somebody who
     is there changes that one, also the placed copies: who="long red hair and a blue dress", name="Marta". Only the name with a place puts another one there.
-    What they do, too: "the king sits on the throne", see guide life. Unused words are named."""
-    (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
+    What they do, too: "the king sits on the throne", see guide life. The line "everybody has something to say" gives a line to all who are silent. Unused words are named."""
+    (lines, heard), own, haks, life = lines_about(who), own_files(), tuple(module_haks()), shelf.life()
+    lines, speak = life.asked(lines) if life else (lines, "")
+    home = (jobs().area(area) if area else session.front_area()) if session and own else ""
+    stood = own.get(f"{home}.git")  # as it is now: on the stage these are the very files that change
+    if speak and not lines and stood:
+        return shown("\n".join(life.voiced(jobs(), home, speak, None)))
     if not lines:
         raise ToolError("Who shall it be? Say it in a sentence, such as 'an old dwarf smith with a white beard'.")
     name, lines = called_in(lines, name, own)
@@ -2573,6 +2578,7 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
         return shown("\n".join([*those, *settled(jobs(), (), [], *lives)[1]]))
     lines, wheres, lost = places_of(lines, area, x, y, next_to, None if lives[0] else together, name)
     text, pictures = persons(lines, wheres, lost, name, hak, heard, lives=lives)
+    text += life.voiced(jobs(), home, speak, stood) if life and stood else []
     return shown("\n".join([*text, *those])) + pictures
 
 
