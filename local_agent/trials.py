@@ -39,13 +39,14 @@ import newmodule
 import palette
 import plans
 import popup
+import proven
 import wardrobe
 from engine import Problem
 from leftovers import Leftovers
 from module_check import load_gff, objects_in, read_module
 
 DATA = ROOT / "aurora_mcp" / "agent_data"
-RESULTS, TALKS, KEPT = DATA / "trials.json", DATA / "trials", 40  # so many runs with their talk
+RESULTS, TALKS, KEPT = DATA / "trials.json", DATA / "trials", 40  # so many runs with their modules and pictures. The talks all stay: proven.py counts from them
 LONGEST = 900  # seconds for one wish
 CHEST, CLOAK, RIGHT = 2, 64, 16  # slots, as the game counts them
 HOUSES = r"(?:house|home|cottage|hut|cabin|inn|farm\w*|villa|shack|tavern|shop|building)s?\b"
@@ -172,7 +173,7 @@ TRIALS = {
         ("make the inside of one of the houses", [("another area, inside", lambda old, new: len(new.areas) > len(old.areas) and any(new.inside(area) for area in new.areas)),
                                                   ("with a way there and back", lambda old, new: len(gameplay.transitions(new.files)[0]) >= 2)])],
     "tiefling": [
-        ("show me a red skinned tiefling blackguard in black armor with a purplish red glowing axe", [("only shown", lambda old, new: not new.who(".*tiefling"))]),
+        ("show me a red skinned tiefling blackguard in black armor with a purplish red glowing axe", [("only shown", lambda old, new: not new.who(".*tiefling"))], False),
         ("yes, make it, in a small dark cave", [
             ("the tiefling", lambda old, new: bool(new.who(".*tiefling"))),
             ("in armor, with an axe", lambda old, new: any(CHEST in one["worn"] and "axe" in " ".join(one["worn"].values()) for one in new.who(".*tiefling"))),
@@ -292,7 +293,8 @@ class Watched(agent.Agent):
     async def call(self, name, args):
         began, typist = time.time(), self.typist
         text, pictures, fine = await (self.kept_out(name, args) or super().call(name, args))
-        typist.write(call=name, args=args, fine=fine, seconds=round(time.time() - began, 1), pictures=len(pictures), answer=text)
+        typist.write(call=name, args=args, fine=fine, seconds=round(time.time() - began, 1), pictures=len(pictures), answer=text, **({"by": self.worked} if self.worked else {}))
+        typist.waits = agent.UNASKED in text or typist.waits and not (fine and name in agent.BUILT)  # a preview, for the user's yes
         return text, pictures, fine
 
     async def shown_it(self, job):
@@ -321,15 +323,17 @@ class Watched(agent.Agent):
         return words, [], False
 
     async def confirm(self, question):
-        """Nobody sits there who could say yes"""
+        """Nobody sits there who could say yes, but whoever wishes for something wants it made as the preview shows it"""
         self.typist.write(asked=question)
-        return False
+        return question == agent.SHALL_I and self.typist.yes
 
 
 class Typist(agent.Terminal):
-    """Types the next wish when the last one is done, and looks into the module in between. until: when the whole run ends, whatever is left then counts as not done"""
+    """Types the next wish when the last one is done, and looks into the module in between. until: when the whole run ends, whatever is left then counts as not done.
+    A wish is (its words, [(check, what checks it)]), and False behind them if a preview shall stay a preview. Else it is answered with yes, once for each wish, as a user would"""
     def __init__(self, wishes, own, log=None, seconds=LONGEST, until=None):
-        self.wishes, self.own, self.log, self.seconds, self.until = list(wishes), own, log, seconds, until or time.time() + 86400
+        self.wishes, self.own, self.log, self.seconds, self.until = [(*wish[:2], wish[2] if len(wish) > 2 else True) for wish in wishes], own, log, seconds, until or time.time() + 86400
+        self.waits = self.yes = False
         self.began, self.steps, self.rows, self.timer, self.before, self.path, self.server = time.time(), 0, [], None, Built(), None, None
         super().__init__()
 
@@ -359,7 +363,7 @@ class Typist(agent.Terminal):
 
     def look(self):
         """Is it right, what was built for the wish before?"""
-        words, checks = self.wishes.pop(0)
+        words, checks, _ = self.wishes.pop(0)
         self.path = self.own.latest()
         now = Built(self.path)
         if self.log and self.path:
@@ -371,7 +375,7 @@ class Typist(agent.Terminal):
             except (KeyError, ValueError, IndexError, TypeError) as err:
                 right[name], _ = False, self.note(f"{name}: {type(err).__name__} {err}")
         self.rows.append({"wish": words, "right": right, "seconds": round(time.time() - self.began), "steps": self.steps})
-        self.write(right=right)
+        self.write(right=right, libraries=sorted(proven.made_by(self.before.files, now.files)))
         self.before = now
 
     async def close_toolset(self, wait=5):
@@ -395,14 +399,18 @@ class Typist(agent.Terminal):
         return said
 
     async def next(self):
+        if self.timer and self.waits and self.yes and time.time() < min(self.until, self.began + self.seconds):
+            self.waits = self.yes = False
+            self.write(answered="yes, make it")
+            return "yes, make it"
         if self.timer:
             self.timer.cancel()
             await asyncio.to_thread(self.look)
         if not self.wishes or time.time() > self.until - 20:
-            self.rows += [{"wish": words, "right": {name: False for name, _ in checks}, "seconds": 0, "steps": 0, "never": True} for words, checks in self.wishes]
+            self.rows += [{"wish": words, "right": {name: False for name, _ in checks}, "seconds": 0, "steps": 0, "never": True} for words, checks, _ in self.wishes]
             await self.close_toolset()
             return "/quit"
-        self.began, self.steps = time.time(), 0
+        self.began, self.steps, self.waits, self.yes = time.time(), 0, False, self.wishes[0][2]
         self.write(wish=self.wishes[0][0])
         self.timer = threading.Timer(min(self.seconds, self.until - time.time()), lambda: self.on_escape())
         self.timer.start()
@@ -415,7 +423,9 @@ def tried(name, model, keep=False, minutes=0):
     log = TALKS / f"{stamp:%Y%m%d_%H%M%S}_{name}_{re.sub(r'[^a-z0-9.]+', '-', model.name)}"
     log.mkdir(parents=True)
     for old in sorted(TALKS.iterdir())[:-KEPT]:
-        shutil.rmtree(old, ignore_errors=True)
+        for file in old.glob("*"):
+            if file.name != "talk.jsonl":
+                file.unlink(missing_ok=True)
     own = Own(environ.resolve_alias(environ.Alias.MODULES), hak=f"zz_{name[:4]}_{stamp:%m%d%H%M}")
     os.environ["AURORA_TRIAL_HAK"] = own.hak  # wherever a tool would take the user's own hak, also where it can't be named
     typist = Typist(TRIALS[name], own, log, until=time.time() + minutes * 60 if minutes else None)
@@ -443,13 +453,28 @@ def table(rows):
     return "\n".join([*lines, "", f"{right} of {every} right, {sum(row['seconds'] for row in rows)} seconds."])
 
 
+def of_library(name):
+    """The wishes that a library brings along to show that a model can use it, as those in TRIALS"""
+    import shelf
+    shelf.load()
+    if name not in shelf.SHELF:
+        raise SystemExit(f"There is no library {name}. There are: {', '.join(shelf.SHELF)}")
+    if not shelf.SHELF[name].tries:
+        raise SystemExit(f"The library {name} brings no wishes: tries=[...] in its library.py, see docs/ENGINE.md")
+    return [(words, [*checks.items()]) for words, checks in shelf.SHELF[name].tries]
+
+
 def main():
+    if sys.argv[1:2] == ["proven"]:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        return proven.main(sys.argv[2:] or [TALKS])
     parser = argparse.ArgumentParser(description="The same everyday wishes for every model, and what came out right")
-    parser.add_argument("names", nargs="*", help=f"only these: {', '.join(TRIALS)}")
+    parser.add_argument("names", nargs="*", help=f"only these: {', '.join(TRIALS)}, or lib-NAME: the wishes of a library")
     parser.add_argument("--model", default=os.environ.get("AURORA_MODEL"))
     parser.add_argument("--keep", action="store_true", help="the modules stay, to look at them")
     parser.add_argument("--minutes", type=float, default=0, help="at most so long for each of the names; what is left then counts as not done")
     args = parser.parse_args()
+    TRIALS.update({name: of_library(name[4:]) for name in args.names if name.startswith("lib-")})
     if odd := set(args.names) - set(TRIALS):
         parser.error(f"There is no {', '.join(odd)}. There are: {', '.join(TRIALS)}")
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -459,7 +484,7 @@ def main():
         with agent.ollama(None) as host:
             model = agent.Model(args.model or agent.chosen(), host)
             model.check()
-            model.stay, rows = -1, {name: tried(name, model, args.keep, args.minutes) for name in args.names or TRIALS}
+            model.stay, rows = -1, {name: tried(name, model, args.keep, args.minutes) for name in args.names or [*TRIALS]}
     except Problem as err:
         print(f"  {err}")
         return 1

@@ -79,6 +79,7 @@ import scenes
 import seen
 import settings
 import skills
+import slips
 import store as storage
 import terrain
 import tilebook
@@ -235,6 +236,7 @@ def tool(fn, library=None):
                     given = flags.read({**usual, **{name: copying.deepcopy(value) for name, value in given.items()}}, DATA / "stage", fn.__name__ == "make_person", height_of)
                 except ValueError as err:
                     raise ToolError(str(err)) from None
+            given, meant_so = mishaps().meant(fn.__name__, given)
             worlds.begin(lambda: str(given.get("name" if fn.__name__ == "new_area" else "area") or (session.front_area() if session else "") or ""))
             dialogs, files = {}, {**own_files()} if may_be_step(fn.__name__) else {}
 
@@ -264,13 +266,14 @@ def tool(fn, library=None):
                     tidied(dialogs, fn.__name__)
                 follow_along(given)
                 text = str(err) if isinstance(err, (ToolError, allowed.NotAllowed)) else f"{type(err).__name__}: {err}"
-                raise ToolError(text + heard()) from err
+                raise ToolError(text + mishaps().failed(fn.__name__, given, err) + heard()) from err
             finally:
                 if calm := getattr(session and session.desktop, "calm", None):
                     calm()
             if fast_until:
                 fast_until = time.time() + FAST_IDLE
-            said = heard() + saved_by_itself() + in_the_world(given, fn.__name__ in JOBS or fn.__name__ == "preview" or bool(library and any(one.do is fn and one.whole for one in library.tools)))
+            said = meant_so + mishaps().went(fn.__name__, given, answer) + heard() + saved_by_itself()
+            said += in_the_world(given, fn.__name__ in JOBS or fn.__name__ == "preview" or bool(library and any(one.do is fn and one.whole for one in library.tools)))
             if may_be_step(fn.__name__):
                 remember(fn.__name__, given, files, answer if isinstance(answer, str) else "\n".join(one for one in answer if isinstance(one, str)))
             follow_along(given)
@@ -519,20 +522,40 @@ def guide(topic: Topic | str) -> str:
     topic = topic.strip().lower()
     if topic.startswith("fault"):
         return about_fault(topic[5:].strip(" :"))
+    if topic.startswith("pitfalls "):  # of these tools only, in short: a local agent asks for those it has in front
+        return "\n".join([*mishaps().lines({*topic.split()[1:]}, 4, 450), *traps_of(topic.split()[1:])]) or "(none so far)"
     if topic in MORE:
-        return MORE[topic]
+        return "\n".join([MORE[topic], *traps_of([topic])])
     if topic not in GUIDES:
         if known := mcp._tool_manager.get_tool(topic):
             return known.description
         raise ToolError(f"There is no guide {topic!r}. There are: {', '.join(GUIDES)}, and one for each of {', '.join(sorted(MORE))}.")
     text = shelf.without_notes(shelf.guides().get(topic, HERE / "guides" / f"{topic}.md").read_text("utf-8")).replace("{libraries}", shelf.listed()).replace("{strongest}", shelf.strongest()).replace("{workspace}", str(allowed.WORKSPACE))
     if topic == "pitfalls":
+        often = sorted([(entry["times"], book.line(sign, entry)) for book in (logbook(),) for sign, entry in book.seen.items()] + [(row["times"], line) for row, line in mishaps().told_of()], key=lambda one: -one[0])[:5]
+        title, _, text = text.partition("\n")
+        text = title + "\n## What went wrong most often on this computer\n" + ("\n".join(line for _, line in often) or "(Nothing so far.)") + "\n\n" + text
         return text.replace("{types}", pitfalls.kinds()) + "\n## Seen on this computer\n" + ("\n".join(logbook().lines()[:30]) or "(No fault so far.)")
     if topic == "start":
         from skills import Memory
         memory = session.memory if session else Memory(DATA)
         text += f"\n# Saved scripts and skills\n" + "\n".join([*map(ownscripts.told, scripts().all().values()), *([memory.catalog()] if memory.skills or not scripts().all() else [])]) + f"\n\n# Notes from earlier sessions\n{memory.notes() or '(none yet)'}"
     return text
+
+
+@functools.cache
+def slips_in(path):
+    return slips.Slips(path)
+
+
+def mishaps():
+    """The calls that were refused or did nothing on this computer, and what worked instead"""
+    return slips_in(DATA / "pitfalls.json")
+
+
+def traps_of(tools):
+    """What libraries say about how one goes wrong with these tools"""
+    return [f"- {name}: {library.traps[name]}" for library in shelf.SHELF.values() for name in tools if name in library.traps]
 
 
 def logbook():

@@ -24,6 +24,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `allowed.py` | Where the agent may go: its own folders, the game's, and what the user allowed in `permissions.txt` |
 | `driver.py` | The session: numbered actions, saving, and what happens after a fault |
 | `pitfalls.py` | Faults of the toolset: their types, known causes, the logbook of this computer, and the search in what others wrote about them |
+| `slips.py` | Calls that were refused, and what worked instead: the other half of that logbook |
 | `health.py` | How much memory the toolset has left, which programs sit in it, and how it ended |
 | `newmodule.py` | A new, empty module, as the toolset's own wizard makes it |
 | `copies.py` | The working copy, its backups, whether a save is whole, and the way back to an earlier one |
@@ -129,7 +130,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `skills.py` | Notes and recorded clicks, in `agent_data` |
 | `find_game.py` | Finds the game's folders: from `settings.txt`, the registry (only read), the usual places, the lists of Steam, Heroic, Lutris and Bottles on Linux, or by asking |
 | `guides\` | What the agent reads for each kind of task |
-| `test_pitfalls.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, restarts, backups and the search, of areas that grow, and of new modules |
+| `test_pitfalls.py`, `test_slips.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, refused calls, restarts, backups and the search, of areas that grow, and of new modules |
 | `test_worlds.py` | Tests of the palette of a world: sorting, replacing, forgetting, places with rules of their own |
 | `test_turns.py` | Tests of the line for heavy programs, with real ones that wait, crash and want too much |
 | `test_layers.py`, `test_shelf.py` | The engine imports no library, and each library on the shelf is whole. A library's own tests lie in its folder, such as `libraries/nwnx/test_nwnx.py` |
@@ -264,6 +265,8 @@ reached for. A very small number is a thing that isn't there, which harms nothin
 
 - **The box is closed,** never with a button that would lose something, and the step that was under way is tried once more if it was cut off.
 - **What was being done is written down** with it, in `agent_data\pitfalls.json`, and later also what helped. A fault that came before is recognized by its address.
+- **Calls that were refused stand there, too** (`slips.py`): the tool, what was wrong, how often, and what worked instead. The next time the same goes wrong, the answer says so in one line, and `guide("pitfalls")` begins
+  with what went wrong most often. A local agent hears it before its first wish. Nothing of yours is in it: a word stays only if it stands in the server's own texts and not in the call. An entry goes when the part of the server that refused has changed.
 - **If the toolset is torn or gone,** the server stops its own toolset, by its number, starts another one with the last save, and calls the tool again that was at work, with the same words.
   Only tools that do a whole job are called again, and only once.
 - **After each save** `copies.py` reads the saved file: do all its parts lie where its list says, and is there everything that was there before? A whole one is kept as the way back.

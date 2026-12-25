@@ -6,7 +6,11 @@ import growths
 import shelf
 from shelf import Giver, Library
 
-here = Library(__file__, "1.0", "tails, wings and horns for people, in the colors of their skin and hair, with movements of their own")
+here = Library(__file__, "1.0", "tails, wings and horns for people, in the colors of their skin and hair, with movements of their own",
+               tries=[("a small cave with a red skinned sorceress who has a dragon's tail and wings", {
+                       "the sorceress": lambda old, new: bool(new.who(".*sorceress")),
+                       "a tail": lambda old, new: any(int(one["fields"].get("Tail_New", 0)) for one in new.who(".*sorceress")),
+                       "wings": lambda old, new: any(int(one["fields"].get("Wings_New", 0)) for one in new.who(".*sorceress"))})])
 NO = r"\b(?:no|not|without(?: an?| any| the)?|remove (?:the|his|her|its)|the game'?s|original|standard)\s+(?:[\w-]+\s+){0,2}?(?:tails?|wings?|horns?)\b"
 
 OURS = "|".join(growths.NOUNS.values())
