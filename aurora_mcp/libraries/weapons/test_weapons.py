@@ -59,6 +59,17 @@ class Weapons(base.WithToolset):
         wish = smithy.understood(smithy.in_words({"Color": "gold", "Glow": "green"}, "longsword"), rows)
         self.assertEqual((wish.row["resref"], wish.looks, shade(wish.glow[1])), ("nw_wswls001", {"main": "gold"}, "light green"))
 
+    def test_light_is_meant_however_it_is_said(self):
+        """A staff that shines, a holy glow, a faint blue shimmer: each was left out, or painted the weapon itself"""
+        for words, meant in (("holy light", (5, "", "")), ("holy glow", (5, "", "")), ("radiating holy light", (5, "", "")), ("evil energy", (6, "", "")), ("evil purple glow", ("glow", "purple", "")), ("shines", ("glow", "", "")),
+                             ("pale blue light", ("glow", "pale blue", "")), ("faint blue shimmer", ("glow", "blue", "")), ("light around its head", ("glow", "", "")), ("bright light", ("glow", "", "")),
+                             ("bright red glow", ("glow", "bright red", "")), ("shining in the dark", ("glow", "", "")), ("holy fire", ("flames", "", "holy"))):  # what it can't show, it says
+            self.assertEqual(smithy.glow_in(words)[:3], meant, words)
+        self.assertEqual([smithy.glow_in(words) for words in ("dark oak", "light oak", "polished steel", "soft leather")], [None] * 4)
+        rows, *_ = self.armory(smithy)
+        for sentence in ("a longsword of holy light", "a battleaxe with a faint blue shimmer", "a longsword that shines with a pale blue light"):
+            self.assertEqual((wish := smithy.understood(sentence, rows)).looks | {"unused": wish.unused}, {"unused": []}, sentence)
+
     def test_the_parts_of_a_weapon_get_the_nearest_of_their_metals(self):
         self.armory(smithy)
         sword, work = {"BaseItem": 4, "ModelPart1": 11, "ModelPart2": 21, "ModelPart3": 31}, jobs.Jobs(self.drv, None, None)

@@ -60,6 +60,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **One sentence about five things is kept as one** (`worlds.py`): take it apart where it begins to tell of something else.
 - **"/fast" is taken for the answer to a question** (`agent.py`): a command is one everywhere, also while something is asked.
 - **A pattern never fits** (`people.py`): `\\d` in a raw string looks for a backslash. Try each new pattern with a sentence that has to fit.
+- **A weapon that shines, or glows faintly in blue, has no light** (`smithy.py`): only a few words in one order were known as light. The words for a light, its color and its strength are read apart
+  from each other now; `test_light_is_meant_however_it_is_said`.
 
 ## People and their things
 - **Nobody counts as of the same kind although only the head differs** (`levels.py`): a head stands in a file twice, as `Appearance_Head` and as `xAppearance_Head`. Compare real files of the toolset
