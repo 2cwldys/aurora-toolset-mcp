@@ -14,6 +14,7 @@ from terrain import Tileset, buildings, found_file, game_files
 
 NONE = ("", "", "", "")
 MODULES = ("mod/*.mod", "nwm/*.nwm")  # the original campaigns, in the game's data folder
+USED = Path(__file__).with_name("used.txt")
 MANY = 90  # more buildings than this are only listed by name, unless one asks for some of them
 
 
@@ -291,17 +292,36 @@ def parts(area):
         return archive[files[f"{area['file']}.are"]], archive[files[f"{area['file']}.git"]] if f"{area['file']}.git" in files else None
 
 
-@functools.cache
 def use(name):
     """Counter {building's number: how often the game's makers used it}"""
-    areas = original(name)
-    if not areas:
-        return Counter()
-    tileset, count = load(name), Counter()
-    for area in areas:
-        for found in buildings(parts(area)[0], tileset):
-            count[found["group"]] += 1
-    return count
+    return Counter(used().get(name.lower(), {}))
+
+
+@functools.cache
+def used():
+    """{tileset: {building's number: times}}, counted once for all, see count_all"""
+    out = {}
+    for line in USED.read_text("utf-8").splitlines():
+        if line and not line.startswith("#"):
+            name, *those = line.split()
+            out[name] = {int(number): int(times) for number, _, times in (one.partition("=") for one in those)}
+    return out
+
+
+def count_all():
+    """The lines of that file, from the areas of the game's own modules"""
+    lines = ["# How often the makers of the game used each building or feature of a tileset, in the areas of its own modules: number in the .set file = times.",
+             "# Written by: python -c \"import find_game, tilebook; tilebook.USED.write_text(tilebook.count_all(), 'utf-8')\""]
+    for name in sorted(originals()):
+        try:
+            tileset, count = load(name), Counter()
+        except (ValueError, OSError):
+            continue  # a tileset of a hak that isn't there
+        for area in original(name):
+            count.update(found["group"] for found in buildings(parts(area)[0], tileset))
+        if count:
+            lines.append(" ".join([name, *(f"{number}={times}" for number, times in sorted(count.items()))]))
+    return "\n".join(lines) + "\n"
 
 
 def examples(tileset, contains=""):
