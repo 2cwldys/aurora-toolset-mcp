@@ -173,12 +173,15 @@ Claude gives small jobs to the local model while it does the larger part itself:
 - Not there yet: it doesn't wait while Blender or the upscaler needs the graphics card.
 
 ## A new pitfall
-Each one that somebody falls into is worth more than the hour it cost. In the same update it goes to where the agent learns from it:
+Each one that somebody falls into is worth more than the hour it cost. Whatever you mend goes, in the same commit, to where the next one learns from it:
 
 1. **Can the code avoid it?** Then do that, with a test that fails without it. The agent never needs to know.
-2. **A fault of the toolset:** a line in `CAUSES` in `aurora_mcp\pitfalls.py`: at which address, while doing what, why, what helps, and where that is written. The first line that fits counts, so
+2. **Who changes the tool can fall in again:** a line in [PITFALLS.md](PITFALLS.md): what one sees, in which file, why, and what keeps it away.
+3. **An agent can step into it while it builds:** the guide `aurora_mcp\guides\pitfalls.md`, or `traps` in the sheet of your library.
+4. **A fault of the toolset:** a line in `CAUSES` in `aurora_mcp\pitfalls.py`: at which address, while doing what, why, what helps, and where that is written. The first line that fits counts, so
    put the exact ones first. `sure` only if you made it happen on purpose, and made it go away. A new kind of fault goes into `TYPES`.
-3. **Everything else that one can step into:** the guide `aurora_mcp\guides\pitfalls.md`. If only developers meet it, the lists below.
+
+The patch note names it in its line "Pitfalls", or says "none" and why. `notes.py check` asks for that line, and looks whether something was really written down.
 
 What came up on your computer stands in `aurora_mcp\agent_data\pitfalls.json`: when, how often, in the middle of what, and what helped. `guide("fault 00A8E844")` looks one up, also in the lists
 of the game's makers, the wiki and the forum. `BROKEN` things in haks that the toolset would stumble over are found by `rulebook.check`.
@@ -192,19 +195,6 @@ Unit tests can't show whether the toolset accepts a click. Keep one server sessi
 1. Look at the picture after a step you haven't done before.
 2. End with `save_module` and a verify tool. "Done" only means that the click was sent.
 3. End with `close_toolset`. A session that is cut off makes the toolset ask about recovery next time.
-
-## Pitfalls we hit
-- **An object's right-click menu shows only "Focus on Object"** if its area isn't the one in front. Open the area first.
-- **Next in a wizard is greyed out** until everything on the page is chosen, such as a tileset.
-- **Tabs can be scrolled out of sight**, as in the conversation editor. `choose_tab` scrolls the row and checks which tab opened.
-- **Script boxes hold over 4,000 names.** Let Windows search them (`find_choice`), never read them all.
-- **OneDrive marks folders read-only**, so deleting needs `writable_then_again`.
-- **Palette folders look like blueprints.** "Area Transition" is a folder; "New Area Transition" in it is the thing to place.
-- **Several palette rows share a name.** Ask for `number`, don't guess.
-- **Menus without readable text** are listed as #1, #2 and so on.
-- **Conversation lines can't be moved by key.** Cut and paste puts a line last.
-- **Adding a faction** makes the next save rewrite many blueprints in today's format. Checked: no faction changed.
-- **A transition's arrival waypoint** may be made inside the trigger. `verify_transitions` reports it.
 
 ## Updating the bundled packages
 Replace the files in `vendor\wheels` and run `py vendor\make_lock.py`. Each package keeps its own license inside its file.
@@ -221,12 +211,3 @@ the sign of the heading it leads to. A test fails if a link there is no button y
 
 Flow charts are pictures, too: `docs\make_charts.py` draws each in a wide form and in an upright one for phones. Mermaid charts are not used, because GitHub draws them very small and lays its own
 buttons over them.
-
-## Pitfalls of tables and drawn controls
-- The offsets in `delphi.py` belong to this toolset version (v89.8193.37-17). After an update of the game, open Creature
-  Properties and compare `read_form` and `read_table` with the picture. If labels are gone, the offsets moved.
-- The feats grid never notices its own ticks. The summary box under it has the real list.
-- Row heights differ between grids. Tick boxes are at the left of their cell.
-- On the Spells tab the toolset answers one message per drawn picture (16 ms). `table_rows` therefore asks in parallel.
-- Clicking a row of a list may open a small typing box, and everything stays slow until that closes (`end_edit`).
-- Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.

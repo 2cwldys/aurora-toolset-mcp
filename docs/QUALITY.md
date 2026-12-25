@@ -12,6 +12,7 @@ whoever changes something, before each push, and once more on GitHub, also for p
 | **Tests stay** | A test that is taken away or checks less, and code that comes without one | *"test_wind is gone"* |
 | **Engine and libraries** | An engine that leans on a library, a library that isn't whole, and something new in one that nobody would miss if it broke | *"jobs.py imports lanterns from it"* |
 | **Speed** | Something that takes longer than it did: a hall, a cave, a person, a thing, and all from your wish to its preview | *"A hall: 1.50 s, was 1.00 s (+50 %)"* |
+| **Pitfalls** | A fault that was mended and isn't written down in [PITFALLS.md](PITFALLS.md), so that the next one falls into it again | *"Update 220 tells of a pitfall, but none of its commits writes one down"* |
 | **Scans** | Keys, addresses and private names, and code that could be misused | A password in an old commit |
 | **The tools themselves** | Something was built, but isn't in the saved module file | After every job, also after yours |
 
