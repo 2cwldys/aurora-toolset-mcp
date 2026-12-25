@@ -422,7 +422,11 @@ def picture_of(parts, title, look_at="", pieces=(), side=360):
 
 def sculpted(name, lines, begin="", look_at=""):
     """What the tool sculpt does -> (what to say, a picture or None)"""
-    title, lines, said = " ".join(str(name).split()), words.lines_of(lines), []
+    title, lines, said = " ".join(str(name or begin).split()), words.lines_of(lines), []
+    if not title:
+        raise ValueError('name: how the thing is called, such as "Iron Chest". Give it with each call')
+    if begin and title.lower() == " ".join(str(begin).split()).lower() and lines and re.search(r"\b(?:called|named) (?:the )?body\b", lines[0], re.I):  # it is built from nothing, and begin only says its name once more
+        begin = "nothing"
     draft = kept(title)
     if begin:
         draft = {"title": title, "begin": "" if str(begin).lower() in ("nothing", "new", "anew", "empty", "none") else str(begin), "steps": []}

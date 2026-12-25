@@ -27,7 +27,7 @@ MAKERS.append(studio.MAKER)
 
 
 @here.tool(looks=True, doing="Sculpts {name} in Blender")
-def sculpt(name: str, steps: list[str] | str = "", begin: str = "", look_at: str = ""):
+def sculpt(name: str = "", steps: list[str] | str = "", begin: str = "", look_at: str = ""):
     """Model a thing of your own in Blender by plain steps, one sentence each: "add a box called body, 1 x 0.6 x 0.5 m, black iron", "cut a hole 0.2 m across through the front of the body". For what
     make_thing has no shape for: bent, twisted, cut, rounded. A thing of the game changed, such as a statue without its head: begin="Statue", steps=["cut off the top 0.4 m of everything"]. The answer shows it with its sizes and faults. The same name again goes on with it. When it is right:
     make_thing("sculpted NAME", next_to=...).

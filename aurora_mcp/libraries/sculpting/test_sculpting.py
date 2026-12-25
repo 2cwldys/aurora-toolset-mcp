@@ -197,6 +197,16 @@ class Sculptures(base.WithToolset):
         self.assertIn("It hangs 3.00 m above the ground", said)
         self.assertEqual(studio.all_kept(), ["Black Chest"])
 
+    def test_a_name_that_was_forgotten_or_given_twice_is_no_obstacle(self):
+        """As the 9B called it"""
+        lines = ["add a box called body, 1 x 0.6 x 0.6 m, black iron", "add a lid called lid on top of the body, 1 x 0.5 x 0.1 m, black iron"]
+        for name in ("", "Black Iron Chest"):
+            said, _ = studio.sculpted(name, lines, begin="Black Iron Chest")
+            self.assertIn("Black Iron Chest: 1.00 x 0.60 x 0.70 m", said)
+            self.assertEqual(studio.kept("Black Iron Chest")["begin"], "")
+        with self.assertRaisesRegex(ValueError, "how the thing is called"):
+            studio.sculpted("", lines)
+
     def test_faults_are_named_with_the_step_that_mends_them(self):
         said, _ = studio.sculpted("Post", ["add a box called body, 1 x 1 x 1 m, oak", "add a box called crown, 1 x 1 x 1 m at 0, 0, 2"])
         self.assertIn('LOOK: crown floats: a part of it touches nothing. Move it to what holds it: "move the crown on top of the body"', said)
