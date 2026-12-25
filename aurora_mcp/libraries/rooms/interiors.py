@@ -6,7 +6,6 @@ import re
 import zlib
 
 import furniture
-import placed
 import space
 from arrange import SIDES, Layout, cells
 

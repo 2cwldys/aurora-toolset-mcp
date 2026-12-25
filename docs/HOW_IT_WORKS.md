@@ -36,7 +36,6 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `people.py` | Somebody from one sentence: race, class, trade, looks, clothes and weapons, and what fits if it isn't said |
 | `faces.py` | The game's heads, portraits and voices in words, so that they fit |
 | `creatures.py` | Writes the blueprint of somebody new, which the toolset's own import brings into the module |
-| `cloaks.py` | Cloaks without magic in any color, and how they look, for the toolset shows none |
 | `whereto.py` | Where something shall stand, from its own sentence: "next to the well", "four chairs around it" |
 | `colors.py` | Colors by their names: reads the game's color charts, finds the number for a word, and draws the charts |
 | `meant.py` | What a call most likely means, when things, people and places are mixed up in it |
@@ -51,9 +50,6 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `furniture.py` | Which blueprint is the chair, the throne, the bar of which style, and the words for them |
 | `placed.py`, `roomsense.py` | What stands in a room, read from an area, written into it and told in words, and which rooms an area has |
 | `arrange.py` | Puts each piece where there is room for it: at walls, in rows, at tables, away from doorways |
-| `company.py` | Where people belong in a room or outside: seats, both sides of a door, behind the bar, natural distances |
-| `doing.py` | What they do, from words or by their trade: the variables, scripts and waypoints for it |
-| `living.py` | Writes both into an area at once, and locks doors that lead nowhere until they are linked |
 | `scripts/` | The three scripts for it, as source and compiled in the toolset |
 | `space.py` | How deep a room is: its floor, walls, front, tabletops and seats, read from the models of its tiles |
 | `whole.py`, `handover.py` | Writes a planned area as the toolset would, and hands it over to the open toolset |
@@ -84,6 +80,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `libraries/rooms` | Rooms with their furniture, from words. `rooms.py` plans caves, crypts, castles and houses: rooms, passages, water, bridges, ledges, stairs and doors. `insides.py` knows what lies behind which building, cave mouth or stairs, and which place a name means. `interiors.py` holds what belongs into which kind of room |
 | `libraries/tilesets` | Tilesets of one's own. `tilemix.py` changes one or bases a new one on it, `hardplaces.py` sets buildings into cliffs, castles, walls and water, with walk maps and doors, and `tilesets.py` runs the tile maker in `nwntilemaker` |
 | `libraries/textures` | Pictures of the game on a numbered sheet, by words or for a tileset, and larger, sharper ones made with the upscaler |
+| `libraries/clothes` | The game's armor, robes and helmets in colors of their own as items of the module (`tailor.py`), and cloaks without magic in any color, and how they look, for the toolset shows none (`cloaks.py`) |
+| `libraries/life` | What people do where they stand. `doing.py` understands it from words or by their trade, with the variables, scripts and waypoints for it; `company.py` finds places: seats, both sides of a door, behind the bar, natural distances; `living.py` writes both into an area at once, and locks doors that lead nowhere until they are linked |
 | `libraries/things` | Things from a sentence. `recipes.py` holds the 88 shapes, one more is one more entry; `shapebox.py` builds them, `maker.py` understands the sentence, `workshop.py` makes names, light and files |
 | `libraries/weapons` | Weapons and shields from a sentence: other materials, runes, gems, glows and icons for the shapes of the game |
 | `libraries/scripts` | NWScript help: every function from the user's `nwscript.nss`, our own notes in `scriptbook/` (their form: the README there), hints after compiling, pages to read |
@@ -100,13 +98,14 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `stage.py` | Writes a model of the game as `.glb` for the page, with its movements, flames and lamps |
 | `doll.py` | Puts a person together as the game does: body, head, armor, robe, weapons, wings |
 | `plans.py` | An area that exists only as a plan, laid out by the same rules as in the toolset |
-| `tailor.py`, `tryout.py` | Clothes for a preview, and what a tool would put into a hak |
+| `tryout.py` | What a tool would put into a hak, for a preview |
 | `browser.py`, `pageserver.py` | Starts the page and hears what is said on it; its server for computers without Node.js |
 | `flags.py` | The user's numbered tags on the page: what each stands on, in words, and as a place for the tools |
 | `following.py` | Lets an open page follow the building: draws the area again after each save, in a thread of its own |
 | `changes.py` | What is different in an area between two states: new, moved, changed, gone, in words and as marks for the page |
 | `phone.py` | Mobile mode: a picture after each save, and the page of pictures for the phone |
 | `settings.py` | What the user likes, kept in `settings.txt` |
+| `toolroom.py` | How much room the tools take in every talk: one for the engine, one for all libraries together, whose longest texts are sent short while it is too full |
 | `footprint.py` | The line in a comment that says which update and which library made something |
 | `palette.py` | The palettes' names, read from the game's files, which is instant |
 | `original.py` | Puts the copy into the user's module, after they tested it or with `dont_ask.txt` |

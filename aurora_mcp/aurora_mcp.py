@@ -42,7 +42,6 @@ import changes
 import content
 import copies
 import dialogs
-import doing
 import gameplay
 import hakbox
 import handover
@@ -53,7 +52,6 @@ import furniture
 import gamesounds
 import inbox
 import ingame
-import living
 import meant
 import modelbox
 import naming
@@ -79,10 +77,11 @@ import seen
 import settings
 import skills
 import store as storage
-import tailor
 import tilebook
+import toolroom
 import tilesense
 import tryout
+import viewpoint
 import walk
 import wardrobe
 import whereto
@@ -98,8 +97,7 @@ tilesense.NOTES = DATA / "tile_notes"
 PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 shelf.load()  # the libraries, before anything that lists what there is
-shelf.MAKERS.append(tailor.MAKER)  # until it brings itself
-Topic = Literal[("start", "windows", "terrain", "areas", "caves", "transitions", "objects", "monsters", "creatures", "life", "encounters", "loot", "items", "module",
+Topic = Literal[("start", "windows", "terrain", "areas", "caves", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module",
                  "conversations", "custom_content", "haks", "models", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
 GUIDES = get_args(Topic)
 for library in shelf.SHELF.values():
@@ -972,7 +970,7 @@ def link_areas(area: str, tag: str, to_area: str, to_tag: str):
     arrive beside a trigger, not in it. Both must be placed, saved, and have unique tags."""
     work = jobs()
     work.link(area, tag, to_area, to_tag)
-    return shown("\n".join(["Linked and saved.", *living.unbarred(work, area, to_area), verify_transitions()]))
+    return shown("\n".join(["Linked and saved.", *(life.unbarred(work, area, to_area) if (life := shelf.life()) else ()), verify_transitions()]))
 
 
 # ---- seeing -----------------------------------------------------------
@@ -2335,11 +2333,12 @@ def prepared(crowd, given, before, hak):
         old = before.get(one.code) if not one.base else None
         for giver, gift in zip(shelf.GIVERS, some):
             if giver.before and (gift is not None or not one.ready) and not (one.ready and not one.named):
-                tools = tools or made_for(hak, also=files)
+                tools = tools or made_for(hak, {**own_files()}, also=files)
                 with footprint.by(shelf.of(giver.before)):
                     one, more, new, said = giver.before(one, gift, old, tools)
                     more, new = footprint.marked(more), footprint.marked(new)
-                files.update(more)  # the next one sees them
+                files.update(more)  # the next one sees them, and the blueprints
+                tools.own.update(new)
                 blueprints, one = blueprints | new, one._replace(told=[*one.told, *said])
         out.append(one)
     return out, files, blueprints
@@ -2423,30 +2422,12 @@ def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
 
 
 def who_lives(lines, name, area, own, together=None):
-    """What people shall do: -> (the sentences without it, for make_person, {number of a sentence: living.Wish}, [(area, living.Wish) of those who are there already], the area
+    """What people shall do: -> (the sentences without it, for make_person, {number of a sentence: shelf.Wish}, [(area, shelf.Wish) of those who are there already], the area
     where the others live if none is said). The sentence about somebody who is there, and only about what they do, is no longer among the first"""
     home = (jobs().area(area) if area else session.front_area()) if session and own else ""
-    if f"{home}.git" not in own:
+    if f"{home}.git" not in own or not (life := shelf.life()):
         return lines, {}, [], ""
-    split, out, lives, known = whereto.apart(lines, together), [], {}, []
-    if name and len(lines) == 1 < len(split) and ":" not in split[0]:
-        split[0] = f"{name}: {split[0]}"
-    for line in split:
-        if living.for_players(line):
-            known.append((home, living.Wish(line, title=living.PLAYERS)))
-            continue
-        said = f"{name} {line}" if name and len(split) == 1 else line
-        if there := next(((its, wish[0]) for its in [home, *(() if area else (one for one in jobs().drv.areas() if one != home))] if (wish := living.there_already(own, its, [said]))), None):
-            known.append(there)
-            continue
-        rest, does = doing.understood(line, living.known_in(own, home))
-        usual = doing.usual(doing.trade_of(rest) or doing.trade_of(name))
-        if does.day and (does.day.do or usual) or does.night or does.also or does.says:
-            lives[len(out)], line = living.Wish(line), rest
-        elif usual:  # what they do was not said. If no place is said either, they get the one that belongs to them
-            lives[len(out)] = living.Wish(line, title=living.USUAL)
-        out.append(line)
-    return out, lives, known, home
+    return *life.heard(lines, name, own, home, [] if area else [one for one in jobs().drv.areas() if one != home], together), home
 
 
 def settled(work, crowd, wheres, lives, known, home):
@@ -2467,7 +2448,7 @@ def settled(work, crowd, wheres, lives, known, home):
             wish = wish._replace(code=one.code, many=one.many, spots=tuple(spot[:2] for spot in work.spots_for([(where, one.many, work.room_of("creature", one.code), True)])[0]) if exact else ())
         homes.setdefault(its, []).append(wish._replace(title=one.title))
         done[n] = its
-    text = [line for its, wishes in homes.items() for line in (f"In {its} and saved, nothing more to do:", *living.lived(work, its, wishes))]
+    text = [line for its, wishes in homes.items() for line in (f"In {its} and saved, nothing more to do:", *shelf.life().lived(work, its, wishes))]
     at = {}
     for n, its in done.items():
         if found := [(o["x"], o["y"]) for o in objects_in(own_files()[f"{its}.git"]) if o["resref"].lower() == crowd[n].code]:
@@ -2798,7 +2779,7 @@ def seen_people(who, name, hak):
     """-> ([scenes.Piece], [what to say]) of people from sentences"""
     (lines, heard), own, haks = lines_about(who), own_files(), tuple(module_haks())
     whole, (lines, given) = lines, gifts_in(lines, haks)
-    crowd, there = crowd_of([doing.understood(line)[0] or line for line in lines], name, own, haks, heard, None, whole)
+    crowd, there = crowd_of([life.without(line) for line in lines] if (life := shelf.life()) else lines, name, own, haks, heard, None, whole)
     plan = plans.Plan(own, haks)
     with only_tried() as files:
         crowd, more, prints = prepared(crowd, given, there, hak)
@@ -2883,8 +2864,18 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
     remarks = [f"{'IMPORTANT' if weight == 3 else 'Question'}: {what}" for weight, what in tilesense.review(files[f"{area}.are"], found, reached)[0] if weight > (2 if fitted else 1) or does and not fitted][:5]
     if any(note.startswith("NOT POSSIBLE") for note in plan.notes):
         remarks.append(f"All else is in the plan. Give only those again, elsewhere: preview(number={recipes.next()}, things=[...]).")
-    on = stage_for(own=files)
-    if seen:
+    on, more = stage_for(own=files), {}
+    if of_all := re.fullmatch(r"(heart|way in)\b\W*(.*)", seen, re.I | re.S):  # the finished scene, without anybody having to know from where it is seen best
+        there, ground = viewpoint.standing(git), walk.Walk(files[f"{area}.are"], found, module_haks())
+        more["heart"] = viewpoint.heart(there, of_all[2])
+        stands = viewpoint.way_in(load_gff(files["module.ifo"])[0], area, git, ground, more["heart"]["at"][:2]) if of_all[1].lower() == "way in" else ground.look_out(*more["heart"]["at"][:2])
+        if not stands:
+            raise ToolError(f"{area} has no way in yet. preview(area=\"{area} > heart\") shows the middle of what goes on there.")
+        if of_all[1].lower() == "way in":
+            del more["heart"]
+            down = 14  # flat enough to see the room, and not only the floor before one's feet
+        text.append(viewpoint.told(there))
+    elif seen:
         if spot := re.fullmatch(r"([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*(.+))?", seen):
             x, y = float(spot[1]), float(spot[2])
             stands = walk.Walk(files[f"{area}.are"], found, module_haks()).look_out(x, y, plan.bearing(area, "creature", spot[3], (x, y)) if spot[3] else None)
@@ -2894,7 +2885,7 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
     if fitted and not seen and plan.layouts:  # the room as one sees it who comes in
         frame = list(plan.layouts.values())[-1].frame
         stands = walk.Walk(files[f"{area}.are"], found, module_haks()).look_out(*frame.at(max(1.5, frame.long * 0.22), 0), frame.way("ahead"))
-    more = {"number": recipes.next(), "person": on.person()} if does else {"where": f"{now().module.name}"} if session else {}
+    more |= {"number": recipes.next(), "person": on.person()} if does else {"where": f"{now().module.name}"} if session else {}
     if found.interior:  # so that a tag there knows its room
         more["rooms"] = following.rooms_of(plan, area)
     if phone.on and not seen:
@@ -2978,7 +2969,7 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
     what: the sentence for make_person or make_thing, with name as there; each line is one of them, side by side. Or the name of anything there is: creature,
     placeable, item, door, model, area, tileset, or building of tileset.
     area with steps as in shape_terrain and things as in place: a plan. A new area: tileset and size [wide, high] in tiles as well, area is its name. number: go on with
-    that plan, and give only what is new. area "NAME > DOOR" or "NAME > x, y, north" (meters): what a player sees there.
+    that plan, and give only what is new. area "NAME > DOOR" or "NAME > x, y, north" (meters): what a player sees there, "NAME > way in", "NAME > heart": the finished scene.
     tool with values: what new_area, furnish, make_placeable, make_item, make_armor, make_monster, change_armor, edit_blueprint, change_tileset or build_into would make.
     wait: at most so many seconds for the user's answer.
 
@@ -3002,7 +2993,8 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
     if does:
         recipes.add(number, scene, title, does)
     hurry = bool(session and getattr(session.desktop, "fast", False))
-    shot, said = page.show(scene, how="" if hurry or phone.on else settings.of("preview"))
+    finished = bool(re.search(r">\s*(?:heart|way in)\b", area, re.I))  # only the agent looks once more at what it made: no page opens for that
+    shot, said = page.show(scene, how="" if hurry or phone.on else "off" if finished else settings.of("preview"))
     text = [*text, *([said] if said else []), *(phone.preview(scene) if phone.on and not hurry else [])]
     if does:
         text.append(f"Only shown, nothing is made. " + (f"make_it({number}) makes it." if free_to_make() else f"Ask the user whether you shall make it like that. After their yes: make_it({number}, user_said=\"their words\")."))
@@ -3238,6 +3230,31 @@ for library in shelf.SHELF.values():
         if one.tags:
             TAGGED.add(one.do.__name__)
         tool(one.do, library)
+untold = {}  # {tool of a library whose text is sent short: the whole text}, until a wrong call was answered with it
+
+
+def make_room():
+    """All libraries together get so much room in a talk, see toolroom.py"""
+    theirs = {one.do.__name__: one.always for library in shelf.SHELF.values() for one in library.tools}
+    known = {name: mcp._tool_manager.get_tool(name) for name in theirs}
+    for name, text in toolroom.fitted([*known.values()], {name for name, always in theirs.items() if always}).items():
+        untold[name] = MORE.setdefault(name, f"# {name}\n{text}")
+        known[name].meta["aurora"]["text"] = text  # for local agents
+
+
+make_room()
+call_as_sent = mcp._tool_manager.call_tool
+
+
+async def call_or_explain(name, *given, **more):
+    """A wrong call of a tool whose text was sent short brings the whole text, once"""
+    try:
+        return await call_as_sent(name, *given, **more)
+    except ToolError as err:
+        if not (text := untold.pop(name, "")):
+            raise
+        raise type(err)(f"{err}\n\nAll about this tool:\n{text}") from err
+mcp._tool_manager.call_tool = call_or_explain
 
 
 def self_check():

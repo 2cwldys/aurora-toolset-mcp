@@ -46,6 +46,7 @@ class Hook(list):
 MAKERS = Hook("shelf.MAKERS")  # of libraries that make something from a sentence: see Maker
 GIVERS = Hook("shelf.GIVERS")  # of libraries that know words about somebody for which the toolset has no field: see Giver
 PLANNERS = Hook("shelf.PLANNERS")  # of a library that plans rooms from words and furnishes them: see Planner. The last one counts
+LIVES = Hook("shelf.LIVES")  # of a library that lets people do something where they stand: see Life. The last one counts
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
 
@@ -105,6 +106,30 @@ def planner():
     if not PLANNERS:
         raise ValueError("No library that is here plans rooms. guide() lists what there is")
     return PLANNERS[-1]
+
+
+class Wish(NamedTuple):
+    """Somebody who shall do something in an area"""
+    who: str  # the sentence, with what it does
+    code: str = ""  # its blueprint, to put it there. Without one it is somebody who is there already
+    many: int = 1
+    title: str = ""
+    spots: tuple = ()  # ((x, y), ...) if the user said where
+    entries: tuple = ()  # numbers in the Creature List, if they stand there already
+
+
+class Life(NamedTuple):
+    """What a library knows about what people do in an area"""
+    heard: Callable     # heard(lines, a name or "", the files of the module, the area that is meant, others that count, whether a line is about several) -> (the lines without what they do, and without
+    # those that are only about somebody who is there, {number of such a line: Wish}, [(area, Wish) of those who are there])
+    without: Callable   # without(line) -> the sentence without what somebody does
+    lived: Callable     # lived(a jobs.Jobs of the open module, area, [Wish]) -> [what is told]: they get their places
+    unbarred: Callable  # unbarred(a jobs.Jobs, *areas) -> [what is told]: these areas were just linked, so their doors lead somewhere
+
+
+def life():
+    """None if no library that is here knows what people do"""
+    return LIVES[-1] if LIVES else None
 
 
 class Maker(NamedTuple):
