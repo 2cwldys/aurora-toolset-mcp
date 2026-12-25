@@ -74,6 +74,7 @@ def signed(do):
 
 MAKERS = Hook("shelf.MAKERS")  # of libraries that make something from a sentence: see Maker
 GIVERS = Hook("shelf.GIVERS", ("give", "before"))  # of libraries that know words about somebody for which the toolset has no field: see Giver
+SHAPES = Hook("shelf.SHAPES", ("made",))  # of libraries that give a race a body of its own: see Shape. The first that understands the words makes it
 PLANNERS = Hook("shelf.PLANNERS", ("rooms", "begun", "behind", "furnished", "fitted_out"))  # of a library that plans rooms from words and furnishes them: see Planner. The last one counts
 FOLK = Hook("shelf.FOLK", ("understood",))  # of a library that makes people from a sentence: see Folk. The last one counts
 LIVES = Hook("shelf.LIVES", ("lived", "unbarred", "voiced"))  # of a library that lets people do something where they stand: see Life. The last one counts
@@ -135,6 +136,14 @@ class Giver(NamedTuple):
     named: Callable | None = None  # named(line, the names of all who are there) -> (whose name, what they get) of "give the guard a scar", or None
     before: Callable | None = None  # before(Person, that gift, their fields until now or None, bench.made_for(...)) -> (the Person, {file: bytes} for the hak, {blueprint: bytes} for the module,
     # [what to say]): what has to be there before they are made. Asked for everybody who is made or changed, also without a gift
+
+
+class Shape(NamedTuple):
+    """What a library knows about bodies of their own for whole peoples"""
+    heard: Callable  # heard(the name of the race, what is said about it) -> (that text without what tells of a body, what is meant: with .title, such as "the body of a lizard", and .shown, how
+    # a sentence says it about somebody) or (the text, None)
+    made: Callable   # made(what is meant or None for the bodies of the game, the name of the race, its row in racialtypes.2da, a bench as the library rules has: tables(name), change(name), find(file), files, haks)
+    # -> [what to say]: its files and rows are on the bench then
 
 
 class Thing(NamedTuple):

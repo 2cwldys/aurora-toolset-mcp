@@ -935,6 +935,7 @@ def armor(code, title, path, hak, haks=(), ac=5, female=None, colors=None, over=
         hakbox.change_table(table, [{"row": row, "set": {"COSTMODIFIER": 0, "ACBONUS": "0.01", **{column: int(column in hides) for column in table.columns if column.startswith("HIDE")}}}])
         files["parts_robe.2da"] = table.data()
         values["ArmorPart_Robe"] = gff.Byte(row)
+        files = with_own_bodies(files, read)
     look, icon_page = armor_icons(seen, colors, number, {"robe": values.get("ArmorPart_Robe", number)})
     files |= look
     like = over or ("nw_aarcl004" if ac > 3 else "nw_cloth022")
@@ -1119,6 +1120,43 @@ def put_row(table, key, code, cells):
         table.rows[row] = [None] * len(table.columns)
     hakbox.change_table(table, [{"row": row, "set": {k: v for k, v in cells.items() if k.lower() in there}}])
     return row
+
+
+def renamed(model, name, picture=True):
+    """The same modeltext.Model under another name. picture: it has one of its own, which has that name, too"""
+    old = model.nodes[0].name.lower()
+    for node in model.nodes:
+        node.name = name if node.name.lower() == old else node.name
+        node.parent = name if (node.parent or "").lower() == old else node.parent
+        if picture and node.values.get("bitmap"):
+            node.values["bitmap"] = [name]
+    model.name = name
+    return model
+
+
+OWN_BODY = "Own_"  # how the label of a phenotype begins that somebody added, with the bones of a human
+
+
+def own_bodies(table):
+    """The numbers of the bodies in phenotype.2da that a library added: they wear what is made for a human"""
+    label = table.column("Label")
+    return [n for n, row in enumerate(table.rows) if str(row[label] or "").startswith(OWN_BODY)]
+
+
+def clothes_for(numbers, files):
+    """Robes and cloaks among files, {file: bytes}, once more for these bodies: the game looks for them only under the name of the body itself, while it finds all other parts of an armor -> {file: bytes}"""
+    out = {}
+    for file in sorted(files) if numbers else ():
+        if hit := re.fullmatch(r"(p[mf]h)0(_robe\d+|_cloak_\d+)\.mdl", file):
+            for number in numbers:
+                name = f"{hit[1]}{number}{hit[2]}"
+                out[f"{name}.mdl"] = modeltext.write(renamed(modeltext.read(files[file]), name, False))
+    return out
+
+
+def with_own_bodies(files, read):
+    """files, and its robes and cloaks for the bodies of the user's own, too. read(name) -> hakbox.Table"""
+    return files | clothes_for(own_bodies(read("phenotype")), files) if any("_robe" in file or "_cloak_" in file for file in files) else files
 
 
 @functools.lru_cache

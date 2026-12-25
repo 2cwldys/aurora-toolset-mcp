@@ -276,6 +276,23 @@ class Server(unittest.TestCase):
             self.assertEqual([aurora_mcp.called_in([line], name, {}) for line, name in (("give Bob a scar", ""), ("give Bob a scar", "Ann"), ("a cook", ""))],
                              [("Bob", ["a scar"]), ("Ann", ["give Bob a scar"]), ("", ["a cook"])])
 
+    def test_a_preview_counts_with_the_new_row_of_a_table(self):
+        """Somebody shall have number 9 of a table that so far only the preview knows"""
+        before = aurora_mcp.terrain.over
+        with aurora_mcp.tables_seen({"builds.2da": b"2DA V2.0\n\nLABEL\n0 none\n1 lizard\n", "x.mdl": b"m"}):
+            self.assertEqual(aurora_mcp.creatures.row_of("builds", "LABEL", "1"), 1)
+            self.assertNotIn("x.mdl", aurora_mcp.terrain.over)
+        self.assertIs(aurora_mcp.terrain.over, before)
+
+    def test_a_preview_shows_what_the_hak_has_from_another_module(self):
+        """The tail was in the hak already, so nothing made it again, and in the preview it was missing"""
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(aurora_mcp, "DATA", Path(folder)), mock.patch.object(aurora_mcp, "module_haks", lambda: ["old"]), mock.patch.object(
+                aurora_mcp.hakbox, "hak_path", lambda name: Path(folder) / f"{name}.hak"):
+            for name in ("mine", "theirs"):
+                (Path(folder) / f"{name}.hak").write_bytes(b"")
+            with mock.patch.object(aurora_mcp.hakbox, "ours", lambda path: path.stem == "mine"):
+                self.assertEqual([aurora_mcp.stage_for({}, {}, hak).haks for hak in ("mine", "theirs", "none", "OLD", "")], [("mine", "old"), *[("old",)] * 4])
+
     def test_no_library_sees_the_mark_of_what_somebody_says(self):
         """It would write the mark down with its words, and no file can hold one: nine steps of a hall failed over that"""
         said, seen = [], []

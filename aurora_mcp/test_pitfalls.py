@@ -14,12 +14,14 @@ from unittest import mock
 import test_harness as base  # first: it keeps the tests away from the user's own files
 from mcp.client import Client
 from nwn import gff
+from PIL import Image
 
 import allowed
 import aurora_mcp
 import background
 import copies
 import driver
+import gamepictures
 import health
 import online
 import hakbox
@@ -528,6 +530,46 @@ class Haks(unittest.TestCase):
                                ("Tile0=1", "Tile0=-1", "first tile can't be left open"), ("Transition=5", "Transition=0", "HasHeightTransition=1, but Transition=0")):
             with self.subTest(new=new):
                 self.assertRegex("; ".join(look(GOOD.replace(old, new, 1))), said)
+
+    def test_bodies_without_a_name_and_pictures_with_odd_sides(self):
+        """A body without a name looks right in every preview, and then the toolset takes it from everybody it saves"""
+        rows = b"2DA V2.0\n\n Label Name DefaultPhenoType\n0 Normal 2223 0\n1 Skinny **** 0\n" + b"".join(b"%d **** **** 0\n" % n for n in range(2, 9)) + b"9 Own_cat **** 0\n10 **** **** 0\n"
+        picture = Image.new("RGBA", (24, 12), (200, 40, 40, 255))
+        usual = io.BytesIO()
+        picture.save(usual, "DDS", pixel_format="DXT1")
+        game = struct.pack("<4If", 24, 12, 3, 144, 1.0) + usual.getvalue()[128:]
+        self.assertEqual([gamepictures.odd_sides(one) for one in (game, usual.getvalue(), gamepictures.dds(picture), b"")], [(24, 12), (24, 12), None, None])
+        files = {"phenotype.2da": rows, "a_game.dds": game, "a_usual.dds": usual.getvalue()}
+        with mock.patch.object(rulebook, "base", lambda: {}):
+            with mock.patch.object(hakbox, "mended", dict):  # as somebody else made it
+                hakbox.write("zz_odd", files)
+            said = rulebook.check(rulebook.Shelf(["zz_odd"]), "zz_odd")
+            self.assertIn("BROKEN: phenotype.2da, row 9 Own_cat: it has no Name", said)
+            self.assertNotIn("Skinny", said)
+            self.assertIn("Note: a_game.dds (24 x 12), a_usual.dds (24 x 12): the sides of a .dds should be powers of two", said)
+            hakbox.hak_path("zz_odd").unlink()
+            hakbox.write("zz_odd", files)  # whatever goes into a hak of ours is mended
+            self.assertNotRegex(rulebook.check(rulebook.Shelf(["zz_odd"]), "zz_odd"), "BROKEN|powers")
+            there = hakbox.contents(hakbox.hak_path("zz_odd"))
+            hakbox.hak_path("zz_odd").unlink()
+        self.assertEqual([row[1] for row in hakbox.Table(there["phenotype.2da"]).rows][8:], [None, "2223", None])
+        for name in ("a_game.dds", "a_usual.dds"):
+            seen = gamepictures.read_picture(there[name], name)
+            self.assertEqual((seen.size, seen.getpixel((5, 5))[0] > 150), ((32, 16), True))
+        with self.assertRaisesRegex(ValueError, "bad.dds is 24 x 12.*Nothing was changed"):
+            hakbox.write("zz_odd", {"bad.dds": struct.pack("<4If", 24, 12, 3, 144, 1.0)})
+
+    def test_the_picture_of_a_part_on_another_body(self):
+        """The toolset looks for a .dds under the name of the usual body: silver if there is none, and somebody else's face if there is another one"""
+        one, two = (gamepictures.dds(Image.new("RGBA", (16, 16), color)) for color in ("red", "blue"))
+        part = base.modelbox.model("pmh9_head200", [])
+        for more, said in (({}, "pmh9_head200.dds: the toolset takes this picture from pmh0_head200, which is not there"), ({"pmh0_head200.dds": two}, "which is another one"), ({"pmh0_head200.dds": one}, None),
+                           ({"pmh9_head200.plt": b""}, None)):
+            with mock.patch.object(rulebook, "base", lambda: {}):
+                hakbox.write("zz_part", {"pmh9_head200.mdl": part, "pmh9_head200.dds": one, **more})
+                found = rulebook.check(rulebook.Shelf(["zz_part"]), "zz_part")
+                hakbox.hak_path("zz_part").unlink()
+            self.assertIn(said, found) if said else self.assertNotIn("takes this picture", found)
 
     def test_a_hak_is_checked_for_it(self):
         rows = lambda many: ("2DA V2.0\n\n LABEL RED\n" + "".join(f"{n} Color{n} 1\n" for n in range(many))).encode()

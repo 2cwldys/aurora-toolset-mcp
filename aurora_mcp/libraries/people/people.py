@@ -901,7 +901,7 @@ class Sentence:
                 self.told.append(f"{more.phrase()!r}: over armor nothing else can be worn, so the cloth of its armor is {color}")
             else:
                 read.unused.append(more.phrase())
-        out += [f"no {what}" for what, words in OFF.items() if not fresh and read.without & words]
+        out += [f"no {what}" for what, words in OFF.items() if read.without & (words if not fresh else {"clothe", "clothing"} & words)]  # somebody new has the outfit of a commoner
         for thing in read.things:
             if thing.kind in WORN:
                 continue
@@ -1077,12 +1077,17 @@ def one_of(line, who):
 NAMED = r"[\w'’-]+(?-i:(?:\s+(?:the\s+[A-Z][\w'’-]+|[IVX]+\b|(?:of|von|de)\s+[A-Z][\w'’-]+|[A-Z][\w'’-]+))*)"
 
 
+LIKENESS = "statue|statues|bust|figure|figurine|idol|doll|puppet|painting|portrait|picture|poster|tapestry|banner|sign|signpost|note|book|tattoo|grave|gravestone|tomb|scarecrow|carving|relief|mask"
+
+
 def is_somebody(words, items, creatures, files, haks=()):
-    """Whether words are about somebody: "an old guard with a spear", "two wolves", "King Aldric", but not "a red cloak" or "a wolf cloak" """
+    """Whether words are about somebody: "an old guard with a spear", "two wolves", "King Aldric", "Tom: a smith", but not "a red cloak", "a wolf cloak" or "Statue: a king" """
+    if (called := re.match(r"\s*[\"“]?([^\W\d_][^:,;.\"“”]{0,39})[\"”]?\s*:\s+(\S.*)$", str(words), re.S)) and called[1][0].isupper():  # what they are stands after the name
+        return not re.search(rf"\b(?:{LIKENESS})$", called[1].strip(), re.I) and is_somebody(called[2], items, creatures, files, haks)
     if (hit := re.match(rf"\s*((?:[\w'’-]+\s+)*?(?:{beings(haks)}))\s+(?-i:(?=[A-Z])){NAMED}\s*(?:$|[,.;:]|\s(?:with|in|on|who|that|wear|hold|carry))", str(words), re.I)) and not Reader(
             items, creatures, files, haks).thing_in(lowered(spoken(words)).lower()):
         return True
-    head = re.split(r"\s(?:with|in|on|of|at|by|for|from|next|near|beside|around|facing|who|that|which|called|named|aged|(?:wear|hold|carry|wield|stand|sitt?|wait)\w*)\b|[,.;:\"“”]", lowered(spoken(words)))[0].strip()
+    head = re.split(r"\s(?:with(?:out)?|in|on|of|at|by|for|from|next|near|beside|around|facing|who|that|which|called|named|aged|(?:wear|hold|carry|wield|stand|sitt?|wait)\w*)\b|[,.;:\"“”]", lowered(spoken(words)))[0].strip()
     head, read = re.sub(r"\s*\b(?:level|lvl)?\s*\d+$", "", head), Reader(items, creatures, files, haks)
     if not head or re.search(r"'s?\s", head) or read.thing_in(head) or re.search(r"\b(?:on|over|across) (?:his|her|its|their|the)\b", str(words), re.I):  # "a dragon on his robe"
         return False
