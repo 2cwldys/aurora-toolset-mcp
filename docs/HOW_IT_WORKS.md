@@ -90,6 +90,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `popups.py` | What the toolset's questions mean |
 | `reference.py` | Searches the original game's scripts and tables, if that submodule is there |
 | `scriptdocs.py` | Every engine function and constant from the user's `nwscript.nss`: found by words, shown with compiler errors, written as a page |
+| `entries.py` | Script notes, one file each: read, checked, found, turned into hints after a compile, added to by what is learned |
+| `scriptbook.py` | The scripts library: our own notes in `scriptbook/` (their form and how to contribute: the README there) |
 | `tilesets.py` | Runs the tile maker in `nwntilemaker` and brings its haks to the game |
 | `compiler.py` | Reads the script compiler's answer and explains it |
 | `shield.py` | Keeps the toolset away from the user's pointer and focus, and lets it answer faster in fast mode |

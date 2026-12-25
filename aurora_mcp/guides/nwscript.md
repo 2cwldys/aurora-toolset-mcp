@@ -54,15 +54,21 @@
 - Events: SetEventScript(o, EVENT_SCRIPT_*, "script"), GetCurrentlyRunningEvent(), ExecuteScript(name, o) (runs now),
   ExecuteScriptChunk("...", o) returns "" or the compile error.
 
-## Look a function up first (no internet needed)
-`search_scripts(text, where="functions")` reads the nwscript.nss of the user's own game, so it is exact for their version:
+## Look it up before you write (no internet needed)
+`search_scripts(text, where="functions")` answers with our own short note that fits (what it does, what goes wrong, an
+example that compiles) and with the functions from the nwscript.nss of the user's own game, so exact for their version.
+Notes exist for events, conversations, delays, AssignCommand, waypoints, spawning, effects, items, doors, locals and more.
+- "NAME more": the whole note.
 - A name ("CreateObject"): signature, comment, the constants each parameter takes, related functions.
 - Plain words ("make a creature sit", "open a door"), a part of a name, or a family ("VFX_IMP_*"): the best matches.
 - A wrong name gives the right ones. compile_script adds the right signature or name to the error.
 - The text "html" writes a page with all of them for the user: workspace/nwscript_reference.html. It is never opened by
-  itself, and it holds the game makers' texts: for the user only. People can also run `runtime\python.exe aurora_mcp\scriptdocs.py`.
-- A fact about a function that you checked: save_note("ActionSit: ..."), with the name in it. It is then shown with that
-  function, also to the local agent, without internet.
+  itself, and it holds the game makers' texts: for the user only. People can also run `runtime\python.exe aurora_mcp\scriptbook.py`.
+- What you checked (it compiled, a fault is understood): save_note("script TOPIC: ..."), no names or texts of the module.
+  It stays on this computer and is found from then on, also by the local agent. When the user asks to contribute it,
+  search_scripts("contribute TOPIC", where="functions") gives a draft: show all of it, the user sends it.
+- After a compile, "Hint, line N: ..." names a mistake the code shows for certain. The script is saved as it is: change
+  it if the hint is right.
 Never write a function or constant from memory when this can be asked.
 
 ## More to read (for people; an agent needs the user's yes to go online)

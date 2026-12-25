@@ -206,16 +206,18 @@ def corrected_before(name, learned):
 
 
 def after_compile(script, good, code, before, errors, known, learned):
-    """What compiling says about the code itself. Remembers a failure, and keeps the correction once it compiles"""
+    """What compiling says about the code itself. Remembers a failure, and keeps the correction once it compiles. A fault in here never spoils a compile"""
     if not good:
         failed[script] = code, errors
         return []
-    if was := failed.pop(script, None):
-        if new := corrections(was[0], code, known):
+    try:
+        if (was := failed.pop(script, None)) and (new := corrections(was[0], code, known)):
             Path(learned).mkdir(parents=True, exist_ok=True)
             kept = [one for one in pairs(learned) if one not in new]
             (Path(learned) / "corrected.json").write_text(json.dumps([*kept, *new][-200:], indent=1), "utf-8")
-    return [f"Hint, {line}" for line in hints(code, before, learned)]
+        return [f"Hint, {line}" for line in hints(code, before, learned)]
+    except (OSError, ValueError, KeyError, re.error):
+        return []
 
 
 def note(name, text, learned):

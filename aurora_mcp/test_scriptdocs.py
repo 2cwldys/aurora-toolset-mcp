@@ -11,6 +11,7 @@ from unittest import mock
 import allowed
 import aurora_mcp
 import compiler
+import entries
 import reference
 import scriptdocs
 import terrain
@@ -181,7 +182,10 @@ class Tool(unittest.TestCase):
                 self.assertIn("void ActionSit(object oChair)", told)
                 self.assertIn("the chair must be useable", told)
                 self.assertEqual(aurora_mcp.search_scripts("ActionSit").split("\n"), ["void ActionSit(object oChair)", "nw_seat:3  ActionSit(oSeat);"])
-                self.assertIn("As an engine function:\nFunctions for 'open a door'", aurora_mcp.search_scripts("open a door"))
+                with mock.patch.object(entries, "books", []):
+                    self.assertIn("As a function:\nFunctions for 'open a door'", aurora_mcp.search_scripts("open a door"))
+                self.assertIn("Kept", aurora_mcp.save_note("script chairs: a seat must be useable"))
+                self.assertIn("a seat must be useable", aurora_mcp.search_scripts("chairs", "functions"))
             missing = mock.Mock(side_effect=ValueError("nwscript.nss wasn't found"))
             with mock.patch.object(reference, "HOME", Path(folder)), mock.patch.object(scriptdocs, "load", missing):
                 self.assertEqual(aurora_mcp.search_scripts("actionsit"), "nw_seat:3  ActionSit(oSeat);")  # the search stands without the function file

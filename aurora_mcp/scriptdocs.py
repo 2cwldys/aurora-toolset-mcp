@@ -408,6 +408,15 @@ def load(haks=()):
     return _read[data]
 
 
+def names(haks=()):
+    """Every engine name, or none if the game's file can't be read"""
+    try:
+        library = load(haks)
+    except (ValueError, OSError):
+        return set()
+    return {*library.functions, *library.constants}
+
+
 def write_page(haks=()):
     """-> the path of the page, which nothing opens by itself"""
     allowed.WORKSPACE.mkdir(exist_ok=True)

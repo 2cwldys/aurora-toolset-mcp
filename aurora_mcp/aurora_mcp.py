@@ -68,7 +68,9 @@ import reference
 import release
 import rulebook
 import scenes
+import scriptbook  # the script notes register themselves  # noqa: F401
 import scriptdocs
+import entries
 import seen
 import settings
 import sharper
@@ -997,7 +999,11 @@ def write_script(name: str, code: str):
     will be saved as. After saving, verify_script compares the saved script with this text."""
     drv = now()
     drv.seen[name.lower().removesuffix(".nss")] = saved_script(name)
+    untouched.setdefault(name.lower().removesuffix(".nss"), saved_script(name) or "")
     return act("write_script", script=name, code=code)
+
+
+untouched = {}  # script -> what it was before the agent's changes, until they compile: hints are only about what it wrote
 
 
 def saved_script(name):
@@ -1052,19 +1058,19 @@ def read_script(name: str, contains: str | None = None, first_line: int = 1) -> 
 
 @tool
 def search_scripts(text: str, where: Literal["game", "campaigns", "tables", "utility", "functions"] = "game") -> str:
-    """Find script functions and how the game uses them. functions: engine functions and constants by name or plain words
+    """Find script functions and how the game uses them. functions: notes, engine functions and constants by name or plain words
     ("make a creature sit"). Else every line with the text, such as "nw_it_torch001": game (standard scripts), campaigns (official
     modules), tables (.2da rows, or a whole table: "armor.2da"), utility (Finaldeath's helpers, MIT license)."""
     haks, said = content.in_module(session.check)[0] if session else (), None
     try:
         if where == "functions":
             from skills import Memory
-            return scriptdocs.ask(text, haks, (session.memory if session else Memory(DATA)).notes())
+            return scriptdocs.ask(text, haks, (session.memory if session else Memory(DATA)).notes(), DATA / "scriptbook")
         said = "\n".join(reference.search(text, where))
         if where == "game":
             library = scriptdocs.load(haks)
             if not said:
-                return f"No script of the game contains {text!r}. As an engine function:\n{library.answer(text)}"
+                return f"No script of the game contains {text!r}. As a function:\n{scriptdocs.ask(text, haks, learned=DATA / 'scriptbook')}"
             if function := library.functions.get(text.strip()):
                 said = f"{function.signature}\n{said}"
     except ValueError as err:
@@ -1094,6 +1100,7 @@ def change_script(name: str, changes: list[dict[str, str]], save_as: str | None 
         text = text.replace(old, new)
     target = (save_as or name).lower().removesuffix(".nss")
     now().seen[target] = saved_script(target)
+    untouched.setdefault(target, script_text(name)[0])
     if not now().desktop.takes_mouse:
         open_script(target)
     done = act("write_script", script=target, code=text)
@@ -1197,7 +1204,10 @@ def compile_script(name: str):
             if good:
                 drv.check.stale.pop(script, None)  # it did compile now, also if only comments changed and the result is the same
             told = [compiler.explain(line, script, drv.codes.get(script, "")) for line in details]
-            return shown("\n".join([("COMPILED: " if good else "NOT COMPILED: ") + summary, *messages, *told]
+            tips = entries.after_compile(script, good, drv.codes[script], untouched.get(script, ""), details, scriptdocs.names(), DATA / "scriptbook") if script in drv.codes else []
+            if good:
+                untouched.pop(script, None)
+            return shown("\n".join([("COMPILED: " if good else "NOT COMPILED: ") + summary, *messages, *told, *tips]
                                    + ([] if good or told or messages else ["Read the error in the picture."])), 0)
     return shown("The compiler's answer couldn't be read. Read it in the picture.", 0)
 
@@ -3127,9 +3137,11 @@ def prefer(what: str, choice: str) -> str:
 
 @tool
 def save_note(text: str) -> str:
-    """Remember one short, lasting fact about the toolset's interface."""
+    """Remember one short, lasting fact about the toolset's interface or scripting ("script NAME: ...")."""
     if (fault := re.match(r"\s*fault\s+([^:]+):\s*(.+)", text, re.S)) and logbook().learned(fault[1], fault[2]):
         return "Kept with that fault: it is told when it comes up again."
+    if script := re.match(r"\s*script\s+([^:]+):\s*(.+)", text, re.S):
+        return entries.note(script[1], script[2], DATA / "scriptbook")
     return now().memory.add_note(text)
 
 

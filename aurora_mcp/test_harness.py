@@ -2362,6 +2362,17 @@ class Tests(unittest.TestCase):
             self.assertTrue(aurora_mcp.compile_script("one")[0].startswith("COMPILED"))
             self.assertEqual(len(wrote), 1)
 
+    def test_compiling_says_what_is_wrong_with_the_new_lines(self):
+        bad = "void main()\n{\n    EffectHaste();\n    int n = 0;\n    if (n = 1) return;\n}\n"
+        desk = mock.Mock(form=lambda: {"class": "TdlgScriptEditor", "title": "Script Editor"}, tabs=lambda: [], pid=7, compiled=(), fast=True, pasted=False)
+        driver, result = mock.Mock(question=lambda: None, codes={"one": bad}, check=mock.Mock(stale={})), ["0 Errors. Script 'one' compiled successfully", [], ("x",)]
+        with mock.patch.multiple(aurora_mcp, background=lambda: desk, now=lambda: driver, shown=lambda text, *_: [text], DATA=self.dir / "data", untouched={"one": "void main()\n{\n    EffectHaste();\n}\n"}), \
+                mock.patch.object(aurora_mcp.compiler, "result", lambda *_: tuple(result)):
+            told = aurora_mcp.compile_script("one")[0]
+            self.assertIn("Hint, line 5: = puts a value into the variable", told)
+            self.assertNotIn("thrown away", told)  # that line was there before
+            self.assertEqual(aurora_mcp.untouched, {})
+
     def test_names_that_begin_alike_stay_apart(self):
         """The toolset's boxes for file names complete "goblin" to "goblin_death", when that was used before"""
         from unittest import mock
