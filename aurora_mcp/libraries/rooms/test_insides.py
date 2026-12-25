@@ -481,6 +481,33 @@ class Insides(unittest.TestCase):
         self.assertEqual(said("a large cavern entrance with a narrow passage leading deeper into the cave"), [("large", "large cavern chamber")])
         self.assertEqual([size for size, _ in said("a wide cavern entrance leading to three chambers")], ["large", None, None, None])
 
+    def test_a_shop_in_a_list_of_rooms_is_one_of_them(self):
+        """The first words may name the whole building or its first room. A shop, a smithy and a tavern had lost the room they are named after"""
+        import rooms
+        named = lambda words: [room["called"] or room["said"] for room in rooms.Wish(words, CAVE, 200).rooms]
+        for words, those in (("a shop, a kitchen, a bedroom", "Shop Kitchen Bedroom"), ("a shop and a bedroom", "Shop Bedroom"), ("a tavern with a kitchen and two bedrooms", "Tavern Kitchen Bedroom Bedroom"),
+                             ("the inside of an inn with two bedrooms", "Tavern Bedroom Bedroom"), ("an inn, a taproom, a bedroom", "Taproom Bedroom"), ("a temple and a crypt", "Temple Crypt"), ("a prison, a guard room, five cells", "Guard room" + " five cell" * 5),
+                             ("a guild under the tavern, a library, a bedroom", "Library Bedroom"), ("a shop owner's house, a living room, a bedroom", "Living room Bedroom"), ("a crypt with a tomb and a chapel", "Tomb Chapel"),
+                             ("a library, a great hall, a bedroom, a closet", "Library Great hall Bedroom Closet")):  # a hall is large and a closet small, but neither is only a size
+            self.assertEqual(" ".join(str(name).removesuffix("s") for name in named(words)), those, words)
+        self.assertEqual([len(named(words)) for words in ("a shop and two rooms", "a crypt, five chambers, one large", "a temple with five chambers")], [3, 5, 5])
+        asked = rooms.Wish("a tavern with a fireplace, a kitchen with a stove and two bedrooms", CAVE, 200).asks
+        self.assertEqual({n: those[0][0] for n, those in asked.items()}, {0: "fireplace", 1: "stove"})
+
+    def test_every_place_behind_a_door_has_all_rooms_that_are_named(self):
+        import rooms
+        for word, choices in (*insides.BEHIND, *((word, [place]) for word, place in insides.ALONE)):
+            for *_, words, _ in choices:
+                there = [room["said"] for room in rooms.Wish(words, CAVE, 200).rooms] if not words.startswith("=") else ()
+                for part in words.split(", ") if there else ():
+                    if (rooms.KINDS.search(part) or rooms.ROOM.search(part)) and " with " not in part:
+                        self.assertIn(part, there, f"{word}: {words}")
+
+    def test_the_way_in_leads_into_the_entrance_hall(self):
+        for number in range(1, 9):
+            told = "\n".join(self.planned(f"a library, a kitchen, an entrance hall, a storage room, plan {number}", 12, 12)[2])
+            self.assertRegex(told, r"1 \(way in\): .*, to 2\n2: Entrance hall")
+
     def test_what_is_asked_for_stands_in_the_room_it_was_asked_for(self):
         """The ready-made rooms come last in a plan, and a stove that was asked for in the kitchen had come into the living room"""
         plan, *_ = self.planned("a storage room, a kitchen with a stove, a living room with a bookcase", 12, 12)
