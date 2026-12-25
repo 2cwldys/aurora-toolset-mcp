@@ -1,5 +1,6 @@
 """Tests the local agent with a pretend model and a pretend toolset."""
 import asyncio
+import contextlib
 import hashlib
 import io
 import json
@@ -1260,8 +1261,9 @@ class Tests(unittest.TestCase):
 class Trials(unittest.TestCase):
     """Runs of trials.py go on in the user's own folder"""
     def setUp(self):
+        import saved
         import trials
-        self.trials, base = trials, Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.trials, self.saved, base = trials, saved, Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.folder, self.data = base / "modules", base / "data"
         self.folder.mkdir()
         for name in ("mine.mod", "old_agent.mod", "hall.BackupMod"):
@@ -1426,7 +1428,7 @@ class Trials(unittest.TestCase):
         """The dog of a harbor was called Barnaby, and an old man mended the nets: both counted as missing"""
         built, checks = self.trials.Built(), dict(self.trials.TRIALS["harbor"][0][1])
         person = lambda name, does, race=6, look=6: {"area": "a", "at": (0, 0), "fields": (fields := {"Race": race, "Appearance_Type": look, "VarTable": [{"Name": "AU_DO", "Value": does}]}), "words": f"{name} {built.beast(fields)}".lower()}
-        with mock.patch.object(self.trials.walk, "column", lambda table, name, haks: ("Bat", "Dog", None)):
+        with mock.patch.object(self.saved.walk, "column", lambda table, name, haks: ("Bat", "Dog", None)):
             built.people = [person("barnaby", "", 8, 1), person("old tom", "work"), person("fisherman", "")]
             self.assertTrue(checks["a dog"](built, built))
             self.assertFalse(checks["two fishermen do something"](built, built))  # one of them only stands there
@@ -1461,13 +1463,66 @@ class Trials(unittest.TestCase):
             for words, checks in library.tries:
                 self.assertEqual({name: bool(check(nothing, nothing)) for name, check in checks.items()}, dict.fromkeys(checks, False), f"{library.name}: {words}")
 
+    def test_the_hard_wishes_can_be_counted(self):
+        """In an empty module nothing is met, and no check breaks down there. Each demand is named once, or two of them would count as one"""
+        hard, nothing, broken = self.trials.hardones, self.saved.Built(), []
+        for name, (words, checks) in hard.HARD.items():
+            right = hard.found(name, nothing, note=broken.append)
+            self.assertEqual((sum(fine for _, fine in right), len({what for what, _ in right})), (0, len(checks)), name)
+            self.assertTrue(15 <= len(checks) <= 60, name)
+            self.assertIn(name, self.trials.LONG_ONES)  # an hour of them runs only when they are named
+        self.assertEqual((broken, len(hard.HARD), {*hard.APART} <= {*hard.HARD}), ([], 10, True))
+
+    def test_a_count_is_never_rounded_up(self):
+        counted = self.trials.hardones.counted
+        self.assertEqual(counted([("a", n < 94) for n in range(99)]), "94 of 99, 94 %")  # 94.9
+        self.assertEqual((counted([("a", True)] * 3), counted([("a", False)]), counted([])), ("3 of 3, 100 %", "0 of 1, 0 %", "0 of 0, 0 %"))
+
+    def test_what_is_said_of_people_is_read_from_their_file(self):
+        """Dyes, what the hands hold, what they do: by somebody who has it, and somebody who has not"""
+        from nwn import gff
+        hard, robe = self.trials.hardones, gff.Struct(2, BaseItem=gff.Int(16), Cloth1Color=gff.Byte(1), Leather1Color=gff.Byte(0), Metal1Color=gff.Byte(2))
+        one = lambda x, **more: {"area": "a", "words": "guard", "at": (x, 0), "says": "", "talks": False, "worn": {}, "fields": {}, **more}
+        good = one(0, worn={2: "a robe", 16: "Halberd"}, says="My ship is lost.", fields={"Equip_ItemList": [robe], "VarTable": [{"Name": "AU_DO", "Value": "patrol"}], "Race": 1, "Gender": 1, "ClassList": [{"ClassLevel": 3}, {"ClassLevel": 2}], "FactionID": 1})
+        bad, built = one(9, fields={"Race": 6}), self.saved.Built()
+        built.areas = {"a": {}}
+        with mock.patch.object(hard.colors, "seen", lambda layer, haks: [(20, 20, 20), (200, 20, 20), (40, 60, 220)]):
+            for check in (hard.color("red"), hard.wears("robe"), hard.holds("Halberd"), hard.moves, hard.says("ship"), hard.woman, hard.race(1), hard.level(5, 5), hard.foe):
+                self.assertEqual((bool(check(built, good)), bool(check(built, bad))), (True, False))
+            self.assertFalse(hard.color("blue")(built, good))  # the metal of a robe is not seen
+        built.people = [good, bad]
+        many = lambda check: bool(check(built, built))
+        self.assertEqual((many(hard.people(2, "guard")), many(hard.people(3, "guard")), many(hard.some("guard", hard.moves)), many(hard.every("guard", hard.moves))), (True, False, True, False))
+        self.assertFalse(many(hard.every("king", hard.moves)))  # nobody is not everybody
+        self.assertEqual([bool(hard.near("guard", far)(built, good)) for far in (8, 9)], [False, True])
+
+    def test_of_two_wishes_only_the_count_is_told(self):
+        """Whoever saw what was missing would mend just that, and nobody knew any more how it does with a new wish"""
+        typist = self.trials.Typist([("a manor", [("a", lambda old, new: False), ("b", lambda old, new: True), ("c", lambda old, new: {}["x"])])], self.trials.Own(self.folder, self.data))
+        typist.apart, typist.note = True, lambda text: self.fail(text)
+        typist.look()
+        self.assertEqual(typist.rows[0]["right"], {"1": True, "2": False, "3": False})
+        self.assertIn("| a manor | 1 of 3 |", self.trials.table(typist.rows))
+
+    def test_a_module_that_somebody_else_built_is_counted_the_same(self):
+        module, said = self.folder / "mine.mod", io.StringIO()
+        with mock.patch.object(self.trials, "Built", lambda path: self.saved.Built()), contextlib.redirect_stdout(said):
+            self.trials.count("court", module)
+            self.trials.count("manor", module)
+        first, second = said.getvalue().splitlines()
+        self.assertRegex(first, r"^0 of 32, 0 %\. Missing: a castle inside, a long table, ")
+        self.assertEqual(second, "0 of 36, 0 %.")
+        for wrong in (("palace", module), ("court", self.folder / "no.mod")):
+            with self.assertRaisesRegex(SystemExit, "The wishes: town, siege"):
+                self.trials.count(*wrong)
+
     def test_who_sits_is_where_the_seat_is(self):
         """Two guests on two benches back to back get up into the same aisle, so their spots in the file are nearer than they ever are to each other"""
         built, seat = self.trials.Built(), lambda tag, x: {"Tag": tag, "X": x, "Y": 0}
         sits = lambda does, seat: {"VarTable": [{"Name": "AU_DO", "Value": does}, {"Name": "AU_AT", "Value": seat}]}
         guest = lambda name, x, fields: {"area": "a", "words": name, "at": (x, 0), "fields": fields}
         built.areas, built.files = {"a": {}}, {"a.git": b""}
-        with mock.patch.object(self.trials, "load_gff", lambda data: [{"Placeable List": [seat("s1", 0), seat("s2", 1), seat("s3", 1.2)]}]):
+        with mock.patch.object(self.saved, "load_gff", lambda data: [{"Placeable List": [seat("s1", 0), seat("s2", 1), seat("s3", 1.2)]}]):
             for people, heaps in (((guest("ann", 0.3, sits("sit", "s1")), guest("bob", 0.6, sits("sit", "s2"))), []), ((guest("ann", 0.3, {}), guest("bob", 0.6, {})), [("ann", "bob")]),
                                   ((guest("ann", 0, sits("sit", "s2")), guest("bob", 5, sits("sit", "s3"))), [("ann", "bob")]), ((guest("ann", 0, sits("guard", "s1")), guest("bob", 0.5, {})), [("ann", "bob")])):
                 built.people = [*people]
@@ -1483,13 +1538,16 @@ class Trials(unittest.TestCase):
             one = SimpleNamespace(width=2, height=1, things=[(5, 5, 0, "somebody"), *tables], people=[(5, 5)])
             one.free = lambda x, y, room: 1 <= x <= 19 and 1 <= y <= 9 and all(abs(x - at[0]) >= 1 + room or not at[2] <= y <= at[3] for at in one.things if len(at) == 4 and at[3] != "somebody") and (5, 5, 0, "somebody") not in one.things
             return one
-        with mock.patch.object(self.trials, "load_gff", lambda data: [{"Mod_Entry_Area": "a", "Mod_Entry_X": 2, "Mod_Entry_Y": 5} if data == b"ifo" else {}]), mock.patch.object(self.trials.walk, "Walk", ground):
+        with mock.patch.object(self.saved, "load_gff", lambda data: [{"Mod_Entry_Area": "a", "Mod_Entry_X": 2, "Mod_Entry_Y": 5} if data == b"ifo" else {}]), mock.patch.object(self.saved.walk, "Walk", ground):
             self.assertTrue(built.way_to([goal]))
             tables.append((10, 5, 0, 7))
             self.assertTrue(built.way_to([goal]))  # around it
             tables.append((10, 5, 7, 9))
             self.assertFalse(built.way_to([goal]))
         self.assertFalse(built.way_to([]))
+        tables.pop()
+        with mock.patch.object(self.saved, "load_gff", lambda data: [{"Mod_Entry_Area": "a", "Mod_Entry_X": 2, "Mod_Entry_Y": 5} if data == b"ifo" else {}]), mock.patch.object(self.saved.walk, "Walk", ground):
+            self.assertEqual(built.reached([goal, {"area": "a", "at": (18, 30)}, {"area": "a", "at": (3, 5)}]), {0, 2})
 
     def test_what_a_trial_remembers_hides_nothing_of_the_terminal(self):
         """The last words of the model were kept as "said", which is what the agent calls to hear the user: each run ended with its first answer"""
