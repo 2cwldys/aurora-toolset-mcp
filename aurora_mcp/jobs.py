@@ -1275,15 +1275,15 @@ class Jobs:
         """A free spot beside a building or object, on the side of the middle of the area if there is one"""
         return self.ground(area).beside(self.meant(area, name, x, y, spread=True), room)[0]
 
-    def at_water(self, area):
-        """The middle of the shore that is nearest to the middle of an area, or None: for "next to the pier" where no pier has that name"""
+    def shore(self, area):
+        """Where land and water meet, in meters, what is nearest to the middle of the area first: for "next to the pier" where no pier has that name, and for whoever mends a net"""
         if f"{area}.are" not in self.drv.check.files():
-            return None
+            return []
         land = self.land(area)
         wet = {at for at, (name, _) in land.corner.items() if "water" in name.lower()}
         middle = [max(at[axis] for at in land.corner) / 2 for axis in (0, 1)]
         shore = [(x + dx / 2, y + dy / 2) for x, y in wet for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if (x + dx, y + dy) in land.corner and (x + dx, y + dy) not in wet]
-        return tuple(TILE * v for v in min(sorted(shore), key=lambda at: math.dist(at, middle))) if shore else None
+        return [(TILE * x, TILE * y) for x, y in sorted(sorted(set(shore)), key=lambda at: math.dist(at, middle))]
 
     def meant(self, area, name, x=None, y=None, ground=None, spread=False):
         """The building or object of this name, as (x, y, turn, its ground). ground: what will stand there, too. With it nobody can be asked any more: of several
@@ -1300,9 +1300,9 @@ class Jobs:
         if not hits and (room := self.middle_of_room(area, name)):
             self.notes.append(f"{name} is a room and no thing, so its middle was taken, ({room[0]:.0f}, {room[1]:.0f}) m")
             return *room, 0, (-0.5, -0.5, 0.5, 0.5)
-        if not hits and WATERSIDE.fullmatch(name.strip()) and (shore := self.at_water(area)):
-            self.notes.append(f"Nothing is called {name}, so the edge of the water was taken, ({shore[0]:.0f}, {shore[1]:.0f}) m")
-            return *shore, 0, (-0.5, -0.5, 0.5, 0.5)
+        if not hits and WATERSIDE.fullmatch(name.strip()) and (shore := self.shore(area)):
+            self.notes.append(f"Nothing is called {name}, so the edge of the water was taken, ({shore[0][0]:.0f}, {shore[0][1]:.0f}) m")
+            return *shore[0], 0, (-0.5, -0.5, 0.5, 0.5)
         if not hits:
             every = sorted({n for n, _ in boxes if n})
             if len(every) > SOME:

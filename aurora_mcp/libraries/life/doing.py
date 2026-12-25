@@ -80,11 +80,15 @@ TOGETHER = r"\b(?:in a (?:tight |small |dense |close )?(?:crowd|huddle|group|cir
 QUOTE = r"(?:\"[^\"]*\"|“[^”]*”)"
 
 
+WATER = r"(?:piers?|docks?|quays?(?:ide)?|whar(?:f|fs|ves)|jett(?:y|ies)|shores?|harbou?r|water(?:front|side)?)(?:['’]?s edge)?"  # the edge of the water, where a tile shows them and no thing has that name
+AT_WATER = r"fisher|sailor|angler|ferrym[ae]n"  # who works there, if nobody says where
+
+
 @functools.cache
 def places():
     """The words for places and furniture, the long ones first"""
     known = "|".join(said for role, said in furniture.CALLED.items() if role not in ("plate", "cup", "food", "bottle", "books", "meat", "sacks", "maps", "fish", "scroll", "cloth", "glass"))
-    return rf"(?:{known}|{ROOMS}|{FAR})(?:\s+(?:door|gate|wall)s?)?"
+    return rf"(?:{known}|{WATER}|{ROOMS}|{FAR})(?:\s+(?:door|gate|wall)s?)?"
 
 
 def named(names):

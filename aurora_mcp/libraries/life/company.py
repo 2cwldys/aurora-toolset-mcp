@@ -109,8 +109,8 @@ def as_used(things):
 class Company:
     """One room, or a part of the outside, and who comes there. git_data: the area as it stands, tiles: those of the room, doors: [(x, y)] of the area's doors, first: a spot people come from,
     apart: numbers in its Creature List that don't count, for they get a new place"""
-    def __init__(self, ground, git_data, store, tiles, doors=(), first=None, apart=(), taken=(), inside=True):
-        self.ground, self.notes, self.inside = ground, [], inside
+    def __init__(self, ground, git_data, store, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=()):
+        self.ground, self.notes, self.inside, self.shore = ground, [], inside, shore
         self.rows, people, self.named = there(git_data, ground, store)
         room = space.Room(space.Space(ground), tiles, doors, first)
         if not room.high:
@@ -207,6 +207,8 @@ class Company:
         said = doing.shorter(words)
         one = re.sub(r"(?<=[^s])s$", "", said)
         f = self.frame
+        if re.fullmatch(doing.WATER, said) and not any(whereto.fits(said, name) for name, *_ in self.named):
+            return [Target(x, y, None, name="the water", kind="water") for x, y in self.shore if self.near(x, y, 5)]
         if re.fullmatch(DOOR, said) or re.search(r"\b(?:door|gate)s?$", said):
             return self.door_targets()
         if one == "wall":
@@ -418,6 +420,8 @@ class Company:
             if not goals and act.what:
                 self.note(f"no {act.what} is there for {title}: another place was taken")
             goal = goals[0] if goals else None
+        if not goal and act.do == "work" and re.search(doing.AT_WATER, title, re.I) and (goals := self.named_target("water", titles)):
+            goal = goals[0]
         if one.spot:
             x, y = one.spot
             turn = toward(x, y, goal.x, goal.y) if goal and goal.kind != "wall" else toward(x, y, *self.focus())
@@ -448,7 +452,10 @@ class Company:
             foot = self.side(bed._replace(turn=bed.thing.turn), "front", -bed.deep / 2 + 0.7)  # they fall on their back, the head to the pillow at its back
             return Place(*spot, toward(*spot, bed.x, bed.y), at=f"in {bed.name}", bed=(round(foot[0], 2), round(foot[1], 2), (bed.thing.turn + 180) % 360, up))
         found, at = None, ""
-        if goal and goal.kind == "door" and one.trade != "guard" and act.do != "guard" and one.many == 1 and act.how in ("by", "near", "at", "beside", "next to", ""):
+        if goal and goal.kind == "water":
+            spot = next((spot for other in goals if (spot := self.near(other.x, other.y, 5, CLOSE))), None)
+            found, at = spot and (*spot, toward(*spot, *min(self.shore, key=lambda one: math.dist(one, spot)))), goal.name
+        elif goal and goal.kind == "door" and one.trade != "guard" and act.do != "guard" and one.many == 1 and act.how in ("by", "near", "at", "beside", "next to", ""):
             found, at = self.flanking(goal, n, GAP), goal.name
         elif goal and act.do == "guard" and goal.turn is not None:
             two = [other for other in goals if other.kind == "door"] if act.what.endswith("s") else goals[:1]  # "the doors": some at each
@@ -535,7 +542,7 @@ class Company:
             self.notes.append(text)
 
 
-def places(ground, git_data, store, crowd, tiles, doors=(), first=None, apart=(), taken=(), inside=True):
+def places(ground, git_data, store, crowd, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=()):
     """-> ([[a Place for each] for each Someone], [what couldn't be as wished]). See Company"""
-    room = Company(ground, git_data, store, tiles, doors, first, apart, taken, inside)
+    room = Company(ground, git_data, store, tiles, doors, first, apart, taken, inside, shore)
     return room.places(crowd), room.notes

@@ -314,6 +314,21 @@ class Places(World):
         for said, what in (("a bard, plays", "play"), ("a bard who plays for the guests", "play"), ("a bard who plays by the fire", "play"), ("a man who plays cards", "")):
             self.assertEqual(doing.understood(said)[1].day.do if doing.understood(said)[1].day else "", what, said)
 
+    def test_nets_are_mended_at_the_water(self):
+        """Three fishermen "on the quay" mended their nets in the middle of a street, for no thing is called a quay"""
+        plan, area, _ = self.planned("one large chamber, empty")
+        self.settle(plan, area, ("a man, working", "commoner", 1, "Man"))
+        x, y = (float(self.root["Creature List"][0][f"{axis}Position"]) for axis in "XY")
+        shore = [(x + 9, y), (x - 9, y), (x, y + 9), (x, y - 9)]
+        plan.shore = lambda _: shore
+        for said, near in (("a man, mending his net on the quay", True), ("a man who stands by the water's edge", True), ("a fisherman, mending his nets", True), ("a man, working", False)):
+            told = self.settle(plan, area, (said, "commoner", 1, "Fisherman" if "fisherman" in said else "Man"))
+            one = self.root["Creature List"][-1]
+            far = min(math.dist((float(one["XPosition"]), float(one["YPosition"])), spot) for spot in shore)
+            self.assertEqual((far < 5 or not near, "the water" in told), (True, near), told)
+        plan.shore = lambda _: []
+        self.assertIn("no quay is there for Man", self.settle(plan, area, ("a man, mending his net on the quay", "commoner", 1, "Man")))
+
     def test_without_a_throne_the_next_best_and_it_is_told(self):
         plan, area, layout, _ = self.hall("a plain tavern")
         said = self.settle(plan, area, ("the king sits on the throne", "noble", 1, "King"))
