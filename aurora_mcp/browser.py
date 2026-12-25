@@ -170,7 +170,10 @@ class Browser:
         """Shows a scene -> (the page's own picture of it or None, what to say about it). how: "browser" opens it by itself, "address" only tells where it is, "off" only draws the
         picture for the agent, "" shows it only on a page that is open. picture: false if nobody needs one"""
         with self.turn:
-            return self.shown(scene, seconds, how, picture)
+            shot, said = self.shown(scene, seconds, how, picture)
+            if how == "off" and picture and not shot and not self.pages:  # now and then the unseen browser never comes to the page, and nobody is there to open it
+                shot, said = self.shown(scene, seconds, how, picture)
+            return shot, said
 
     def shown(self, scene, seconds, how, picture):
         self.start()

@@ -38,7 +38,6 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `creatures.py` | Writes the blueprint of somebody new, which the toolset's own import brings into the module |
 | `cloaks.py` | Cloaks without magic in any color, and how they look, for the toolset shows none |
 | `whereto.py` | Where something shall stand, from its own sentence: "next to the well", "four chairs around it" |
-| `smithy.py` | Weapons and shields from a sentence: other materials, runes, gems, glows and icons for the shapes of the game |
 | `colors.py` | Colors by their names: reads the game's color charts, finds the number for a word, and draws the charts |
 | `meant.py` | What a call most likely means, when things, people and places are mixed up in it |
 | `dialogs.py` | Conversations written as a file in one go, and compared with what was asked for |
@@ -71,15 +70,13 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `modelbox.py` | New models: placeables, items and armor with their pictures, walk maps, table rows and blueprints |
 | `dyelayers.py` | Which of the toolset's color fields (metal, cloth and leather 1 and 2, skin, hair) each part of an own item takes: by the name of its material, else by its look |
 | `mender.py` | Repairs a model and its textures: holes, wrong or missing sides, flicker, missing and smeared layouts, seams |
-| `workshop.py` | Things from a sentence: names, light, the files for the hak, and the picture beside a person |
-| `maker.py` | Understands the sentence: shape, materials, patterns, sizes, writing, and parts put together |
-| `recipes.py`, `shapebox.py` | The 88 shapes, and how a shape is built |
 | `paintbox.py` | Materials and patterns from words, painted with light, shadow and wear |
 | `gear.py` | How the game's weapons and shields are painted, and what color one sees on a part |
 | `gamepictures.py`, `textures.txt` | The game's pictures: its .dds, and all of them by what they show, with the size each is made for |
 | `gamemodels.py` | The triangles of the game's models, each with its picture |
 | `moving.py` | Placeables that move |
-| `monsters.py` | New monsters on the bones of one of the game |
+| `skeletons.py` | The bodies of the game's creatures: bones, skin and movements |
+| `libraries/monsters` | New monsters on the bones of one of the game, with colors, movements and sounds of their own |
 | `moves.py` | Movements of a model: read, changed, checked and written |
 | `gamesounds.py` | The game's sounds by name, the files that list those of a creature, and what a creature or a thing of the module sounds like |
 | `online.py` | The only way to the internet, after the user's yes, and only to the places which that yes is for |
@@ -88,10 +85,13 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `libraries/sounds` | Sounds by words: the game's, those made here, free ones from the internet with author and license, and one placed in an area from a sentence |
 | `libraries/tilesets` | Tilesets of one's own. `tilemix.py` changes one or bases a new one on it, `hardplaces.py` sets buildings into cliffs, castles, walls and water, with walk maps and doors, and `tilesets.py` runs the tile maker in `nwntilemaker` |
 | `libraries/textures` | Pictures of the game on a numbered sheet, by words or for a tileset, and larger, sharper ones made with the upscaler |
+| `libraries/things` | Things from a sentence. `recipes.py` holds the 88 shapes, one more is one more entry; `shapebox.py` builds them, `maker.py` understands the sentence, `workshop.py` makes names, light and files |
+| `libraries/weapons` | Weapons and shields from a sentence: other materials, runes, gems, glows and icons for the shapes of the game |
 | `libraries/scripts` | NWScript help: every function from the user's `nwscript.nss`, our own notes in `scriptbook/` (their form: the README there), hints after compiling, pages to read |
 | `libraries/wishes` | What the words of a wish name and the saved area doesn't have, with the call that brings it |
 | `libraries/villages` | Buildings from everyday words, "three cottages around a well", in new areas outside, and a house for a name that the tileset doesn't have |
 | `libraries/nwnx` | NWNX for a server on Linux: which plugin does what, its include files, the folder with everything a server needs, and what its log means |
+| `libraries/armor` | Armor of an own shape and whole sets from a sentence. `armorforms.py` holds kinds, shoulders, signs and helmets, a new one is one more entry; `armory.py` the words and later changes; `shells.py` lays the pieces around a body; `relief.py` paints them in gray, so that they take the toolset's colors |
 | `libraries/bodies` | Tails, wings and horns from words, in the colors of who has them. `bodyforms.py` holds the forms, a new one is one more entry; `growths.py` the words; `limbs.py` builds them with bones, and with movements worked out from those of the body |
 | `libraries/rules` | Own spells, feats, classes and races from a sentence. `spellparts.py` and `ruleparts.py` hold only lists of what they can do: something new is one more entry. `spellbook.py`, `callings.py` and `ancestry.py` make them from those, `spellfx.py` their light, icon and sound in any color, `rulebench.py` rows, texts and the script for what works all the time |
 | `outside.py` | Programs of Linux for this server, which runs through Wine there |
@@ -108,6 +108,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `changes.py` | What is different in an area between two states: new, moved, changed, gone, in words and as marks for the page |
 | `phone.py` | Mobile mode: a picture after each save, and the page of pictures for the phone |
 | `settings.py` | What the user likes, kept in `settings.txt` |
+| `footprint.py` | The line in a comment that says which update and which library made something |
 | `palette.py` | The palettes' names, read from the game's files, which is instant |
 | `original.py` | Puts the copy into the user's module, after they tested it or with `dont_ask.txt` |
 | `file_window.py` | Open and Save windows: says the folder, uses the one the person asked for, reports the full path |

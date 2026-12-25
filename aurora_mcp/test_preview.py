@@ -736,6 +736,13 @@ class Pages(Tried):
         self.assertIn(f"did not open by itself: a game is running. Tell the user its address: {page.url}", said)
         self.assertTrue(hidden.call_args.kwargs["gently"])
 
+    def test_an_unseen_browser_that_never_came_is_started_again(self):
+        page, came = self.browser(opens=lambda url: self.fail("it opened a window")), []
+        hidden = lambda url, folder, gently: came.append(url) or (self.reader(url) if len(came) == 2 else None) or mock.Mock()
+        with mock.patch.object(browser, "hidden", hidden):
+            self.assertEqual(page.show("a-1", 3, how="off")[0].read_bytes(), b"drawn a-1")
+        self.assertEqual(len(came), 2)
+
     def test_it_can_stay_closed(self):
         page = self.browser(opens=lambda url: self.fail("it opened a window"))
         with mock.patch.object(browser, "hidden", lambda url, folder, gently: self.reader(url) or mock.Mock()):

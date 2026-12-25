@@ -141,6 +141,12 @@ class Library:
                            **{key: value for key, value in (("whole", tool.whole), ("doing", tool.doing), ("less", [*tool.less]), ("rule", self.rule)) if value}}}
 
 
+def of(fn):
+    """The library that a function comes from, None: the engine"""
+    home = Path(getattr(getattr(fn, "__code__", None), "co_filename", "") or ".").resolve().parent
+    return next((library for library in SHELF.values() if home.is_relative_to(library.folder)), None)
+
+
 def names_of(library):
     """Everything that may be there only once"""
     return {*(("tool", tool.do.__name__) for tool in library.tools), *(("guide", topic) for topic in library.guides), *(("permission", what) for what in library.online),

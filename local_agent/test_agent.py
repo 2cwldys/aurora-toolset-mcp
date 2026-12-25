@@ -507,19 +507,19 @@ class Tests(unittest.TestCase):
     def test_tools_come_when_they_are_needed(self):
         def offered(at):
             return {t["function"]["name"] for t in self.ollama.asked[at]["tools"]}
-        more = ("place", "make_monster", "study_movements", "read_2da", "guide")
-        it = self.make([[use("make_monster", a="3", what="7")], [words("Ok.")]], more=more)
+        more = ("place", "make_item", "study_movements", "read_2da", "guide")
+        it = self.make([[use("make_item", a="3", what="7")], [words("Ok.")]], more=more)
         asyncio.run(it.work("a big spider"))  # it knows the tool from somewhere, and Ollama left its number a word
-        self.assertEqual(self.tools.did, [("make_monster", {"a": 3, "what": "7"})])
-        self.assertFalse(offered(0) & {"make_monster", "study_movements", "close_toolset", "resume"})
+        self.assertEqual(self.tools.did, [("make_item", {"a": 3, "what": "7"})])
+        self.assertFalse(offered(0) & {"make_item", "study_movements", "close_toolset", "resume"})
         self.assertTrue(offered(0) >= {"place", "more_tools", "look"})
-        self.assertTrue(offered(1) >= {"make_monster", "study_movements"})
+        self.assertTrue(offered(1) >= {"make_item", "study_movements"})
         asyncio.run(it.work("sharpen its textures"))
         it.new()
-        self.assertNotIn("make_monster", {t["function"]["name"] for t in it.tools})
+        self.assertNotIn("make_item", {t["function"]["name"] for t in it.tools})
         it = self.make([[words("Ok.")]], more=more)
         asyncio.run(it.work("I want a custom monster that looks like a spider"))  # the user's words open it at once
-        self.assertIn("make_monster", offered(0))
+        self.assertIn("make_item", offered(0))
         it = self.make([[use("more_tools", group="haks")], [use("more_tools", group="read_2da")], [use("more_tools", group="ships")], [use("make_ship")], [words("Ok.")]], more=more)
         asyncio.run(it.work("a big spider"))
         told = [m["content"] for m in it.messages if m["role"] == "tool"]
@@ -703,7 +703,7 @@ class Tests(unittest.TestCase):
         self.assertIn('Call this now: press_button("Cancel")', told[1])
 
     def test_the_talk_gets_the_room_that_the_tools_leave(self):
-        it = self.make([], more=("make_monster",))
+        it = self.make([], more=("make_item",))
         before = it.room()
         it.box.take_out("models")
         self.assertLess(it.room(), before)
@@ -1060,7 +1060,7 @@ class Parity(unittest.TestCase):
         for words, group in (("a village in a forest with a well and three houses", None), ("a black metal box with an X lattice on the texture", None), ("make the area larger by 4 tiles", None),
                              ("a guard who always says hello and never leaves his post", None), ("put a picture on the wall and close the door", None), ("a knight on open ground with a pack of wolves", None),
                              ("a merchant who sells swords", "windows"), ("a quest about a lost ring", "windows"), ("sharpen the faces of the monsters", "textures"), ("the house needs better textures", "models textures"),
-                             ("a custom monster with a human head", "models"), ("change the script of the door", "scripts"), ("which function makes a creature sit?", "scripts"), ("what constants are there for object types", "scripts"), ("is everything saved?", "checks"), ("use the CEP", "haks"),
+                             ("a custom monster with a human head", "models monsters"), ("change the script of the door", "scripts"), ("which function makes a creature sit?", "scripts"), ("what constants are there for object types", "scripts"), ("is everything saved?", "checks"), ("use the CEP", "haks"),
                              ("my own race, half dragon", "rules"), ("a spell that throws a ball of ice", "rules"), ("make me a new prestige class", "rules"), ("a tavern built into the cliff", "tilesets"), ("bigger shoulder plates for the knight", "looks"), ("pack it for my players", "players"),
                              ("take a screenshot of the village", "keep"), ("don't open the browser any more", "keep"), ("run my module on a server", "nwnx")):
             self.assertEqual(self.box().heard(words), group.split() if group else [], words)

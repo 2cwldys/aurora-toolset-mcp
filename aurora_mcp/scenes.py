@@ -229,7 +229,8 @@ class Stage:
                 wide = max(wide, max(one("sizestart"), one("sizeend")) / 2 + max(0, one("velocity") * min(1.5, max(0, one("lifeexp")))) * (0.8 if one("spread") else 0.2), math.hypot(one("xsize"), one("ysize")) / 200)
         wide = min(5.0, wide)
         start = next((move for move in ("impact", "cast01", "conjure01", "travel01", "duration", "cessation") if move in about["moves"] and not (move == "impact" and "duration" in about["moves"])), None)
-        return Piece({"model": file, "name": title or name, "start": start}, (-wide, -wide, 0), (wide, wide, max(1.6, wide)), [["Moment", title]], about.get("missing", []))
+        since = {"since": 2} if start == "duration" else {}  # what stays is seen as it is after a while: a slow one has given off nothing yet at its beginning
+        return Piece({"model": file, "name": title or name, "start": start} | since, (-wide, -wide, 0), (wide, wide, max(1.6, wide)), [["Moment", title]], about.get("missing", []))
 
     def carried(self, fields, name=""):
         """An item: a weapon or shield on its own, clothes on somebody, all else as the picture it has in the inventory"""

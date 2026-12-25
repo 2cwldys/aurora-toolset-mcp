@@ -948,7 +948,7 @@ def in_the_game(item, color, haks=()):
 def new_item(wish, code, title, hak, tables, haks=(), own=None, sentence="", names=None):
     """-> ({file: bytes}, [what to say]) of a blueprint for this wish. own: the module's files. If this item is there already, it keeps all but its look"""
     resref, own = wish.row["resref"].lower(), own or {}
-    base, kind = gff.read(io.BytesIO(own.get(f"{resref}.uti") or found_file(f"{resref}.uti", haks)[0]))
+    base, kind = load_gff(own.get(f"{resref}.uti") or found_file(f"{resref}.uti", haks)[0])
     cls = str(wardrobe.base_items(haks)[int(base["BaseItem"])]["ItemClass"]).lower()
     old, mine, before = load_gff(own[f"{code}.uti"])[0] if f"{code}.uti" in own else None, hakbox.hak_path(hak), {}
     if old and int(old["BaseItem"]) == int(base["BaseItem"]):

@@ -10,6 +10,7 @@ from nwn import environ, erf
 from nwn.res import extension_to_restype
 from nwn.types import FileMagic, GenderedLanguage, Language, Gender
 
+import footprint
 from shelf import Hook
 from terrain import found_file
 from tilebook import base
@@ -282,7 +283,8 @@ def write(name, add, remove=(), backups=None, about=""):
     if not fresh and not ours(path):
         raise ValueError(f"{path.name} was made by someone else, so it stays as it is. Use another name: a small hak of your own above it in the "
                          "module's list wins, and holds only what you change.")
-    files = {} if fresh else contents(path)
+    files, foreign = {} if fresh else contents(path), credited(add.get(CREDITS))
+    add = add | footprint.marked({file: data for file, data in add.items() if file.lower() not in foreign})
     for file in add:
         base, _, ending = file.rpartition(".")
         if not NAME.fullmatch(base.lower()):
@@ -314,7 +316,7 @@ def write(name, add, remove=(), backups=None, about=""):
     partial = path.with_name(path.name + ".partial")
     try:
         with partial.open("wb") as handle, erf.Writer(handle, FileMagic(b"HAK ")) as out:
-            out.add_localized_string(GenderedLanguage(Language.ENGLISH, Gender.MALE), f"{MARK}. {about}".strip())
+            out.add_localized_string(GenderedLanguage(Language.ENGLISH, Gender.MALE), "\n".join(filter(None, (f"{MARK}. {about}".strip(), footprint.line()))))
             for file, data in sorted(files.items()):
                 out.add_file_data(file, data)
         with partial.open("rb") as handle:  # one after the other: a hak can be large

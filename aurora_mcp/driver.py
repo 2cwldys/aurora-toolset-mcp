@@ -12,8 +12,8 @@ import copies
 import health
 import online
 import pitfalls
+import popups
 from panic import KEY, PanicStop
-from popups import advice, describe
 from rooms import Known
 from module_check import ModuleCheck, normal_code
 from skills import Memory, anchor
@@ -104,7 +104,7 @@ class Driver:
             if settle := getattr(self.desktop, "settle", None):
                 settle()
             if name not in ANSWERS and (waiting := self.question()):
-                raise RuntimeError(f"Nothing was done. {describe(waiting)}")
+                raise RuntimeError(f"Nothing was done. {popups.describe(waiting)}")
             if name in HANDS and str(data.get("text", data.get("keys", ""))).strip().lower() not in ("cancel", "esc") and self.in_file_window():
                 raise RuntimeError("Nothing was done. An Open or Save window is in front: finish it with choose_file, which checks the folder, or press_button('Cancel').")
             try:
@@ -132,13 +132,19 @@ class Driver:
         getattr(self.desktop, "rest", self.desktop.panic.sleep)(seconds)
 
     def question(self):
-        """What the toolset asks now, or None. A fault of its own is closed, and kept in mind: see mended()"""
+        """What the toolset asks now, or None. A fault of its own is closed, and kept in mind: see mended(). What is harmless and only in the way gets its answer at once: popups.ASKS"""
         ask = getattr(self.desktop, "question", None)  # only background mode can read windows
         if not ask:
             return None
-        if (asked := ask()) and pitfalls.read(asked[1]):
-            self.desktop.heal()
-            asked = ask()
+        for _ in range(9):  # they can come one after the other
+            if (asked := ask()) and pitfalls.read(asked[1]):
+                self.desktop.heal()
+                asked = ask()
+            if not asked or not hasattr(self.desktop, "answer") or not (known := popups.known(asked[1])) or not known.alone or known.button not in asked[2]:
+                break
+            self.desktop.answer(known.button)
+            getattr(self.desktop, "settle", lambda: None)()  # an area may be saved or opened now
+            self.news.append(f"The toolset asked: {' '.join(asked[1].split())} The program answered {known.button}: {known.means}.")
         self.mended()
         return asked
 
@@ -432,12 +438,12 @@ class Driver:
             find(0)
             return None
         if asked[2] != ["OK"]:
-            return describe(asked)
+            return popups.describe(asked)
         self.act("button", {"text": "OK"})
         if "temporary" in asked[1]:  # harmless
             return None
         self.stuck = find(2) if "invalid locations" in asked[1] else []
-        return f"the toolset said: {asked[1]!r} (That window is closed.) {advice(asked[1])}" + (f" It is: {', '.join(self.stuck)}." if self.stuck else "")
+        return f"the toolset said: {asked[1]!r} (That window is closed.) {popups.advice(asked[1])}" + (f" It is: {', '.join(self.stuck)}." if self.stuck else "")
 
     def nothing_to_save(self, seconds=1.5):
         """The main window's title ends in * while something is unsaved. It may take a moment to appear."""
