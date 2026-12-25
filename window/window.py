@@ -30,12 +30,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "local_agent"), str(ROOT / "aurora_mcp")]
 import agent
+import allowed
 import browser
 import engine
+import find_game
 import ownscripts
 import pageserver
 import settings
+import worlds
 from screen import YES_NO, Screen
+from talks import ago
 
 HERE = Path(__file__).resolve().parent
 OWN = ROOT / "aurora_mcp" / "agent_data" / "window"
@@ -170,6 +174,7 @@ class Window(Screen):
     def __init__(self, port=0, word=""):
         super().__init__()
         self.story, self.pictures, self.asked, self.words, self.writing, self.began_step = Story(), {}, False, {}, False, 0.0
+        self.module = ""  # the open one
         self.halted, self.fetching = threading.Event(), threading.Lock()  # a download that shall not go on, and the one of Electron
         self.server = Server(self, port, word)
         self.url, self.program, self.seen = self.server.url, None, time.time()
@@ -231,8 +236,9 @@ class Window(Screen):
         self.story.now("model", name=model)
 
     def rests(self, talks):
-        """The lists at the left: earlier talks, and the user's own scripts"""
+        """The lists at the left: modules, earlier talks, and the user's own scripts"""
         with contextlib.suppress(OSError):
+            self.story.now("modules", all=modules())
             self.story.now("past", all=[[name, " ".join(began.split())[:80], ago] for name, began, ago, _ in talks.all() if talks.folder / f"{name}.json" != talks.path])
             own = ownscripts.Scripts(ROOT / "workspace" / "scripts", OWN.parent / "own_scripts.json").all()
             self.story.now("own", all=[[name, str(one.get("about") or name)[:80]] for name, one in own.items()])
@@ -247,6 +253,14 @@ class Window(Screen):
 
     def now(self, what, **how):
         self.story.now(what, **how)
+        if what == "module":
+            self.module = how.get("name", "")
+            self.world()
+
+    def world(self):
+        """What is known of the world that the open module belongs to. The agent changes it, and so may the user, in its file"""
+        if self.module:
+            self.story.now("world", lines=[[line.part, line.text, line.region] for line in worlds.read(self.module).lines])
 
     # ---- what the user says ----------------------------------------------------------------
     def hears(self, words):
@@ -341,6 +355,8 @@ class Window(Screen):
             with contextlib.suppress(OSError):
                 if PREVIEW.fullmatch(address := there.read_text("utf-8").strip()):
                     self.story.now("preview", address=address)
+            if turn % 4 == 0:
+                self.world()
             if turn % 10 == 0 and (memory := memory_of_card()):
                 self.story.now("memory", used=round(memory[0], 1), all=round(memory[1], 1))
             self.seen = time.time() if self.story.pages else self.seen
@@ -430,6 +446,16 @@ def own_window(url):
     return subprocess.Popen([path, f"--app={url}", f"--user-data-dir={OWN / 'browser'}", "--window-size=1480,940", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
                              "--disable-sync", "--disable-background-networking", "--disable-component-update", "--disable-features=msEdgeSidebarV2,Translate"],
                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def modules(most=8):
+    """[[name, how long ago]] of the user's modules, the newest first. The agent's copy is the module that it belongs to"""
+    home, found, trial = find_game.user_folder(), {}, tuple(os.environ.get(allowed.TRIAL, "").lower().split())
+    for path in (home / "modules").glob("*.mod") if home else ():
+        name = path.stem.removesuffix("_agent")
+        if name.lower().startswith(trial or ("",)):
+            found[name] = max(found.get(name, 0), path.stat().st_mtime)
+    return [[name, ago(when)] for name, when in sorted(found.items(), key=lambda one: -one[1])[:most]]
 
 
 class Memory(ctypes.Structure):

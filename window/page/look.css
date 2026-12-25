@@ -44,6 +44,10 @@ body.narrow { --rail: 0px; }
 #rail ol { margin: 0; padding: 0; list-style: none; }
 #rail li button { display: block; width: 100%; padding: 6px 11px; text-align: left; font-size: 13.5px; color: #cfd2da; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #rail li span { display: block; font-size: 11.5px; color: var(--faint); }
+#world li button { white-space: normal; padding-block: 3px; line-height: 1.4; }
+#world li b { color: var(--light); font-weight: 500; }
+#tell { display: flex; align-items: center; gap: 8px; padding: 5px 11px; font-size: 12.5px; color: var(--faint); text-align: left; }
+#tell svg { width: 14px; height: 14px; }
 #program { display: grid; grid-template-columns: 20px 1fr; gap: 0 10px; margin-top: auto; padding: 9px 11px; text-align: left; font-size: 13px; color: var(--soft); border-color: var(--line); }
 #program svg { grid-row: span 2; width: 18px; height: 18px; margin-top: 1px; }
 #program b { font-weight: 500; }

@@ -7,6 +7,12 @@ from pathlib import Path
 MOST, DAYS, BYTES = 10, 30, 20_000_000
 
 
+def ago(when, now=None):
+    """How long ago that was, in words. when: seconds, as time.time() tells them"""
+    hours = ((now or time.time()) - when) / 3600
+    return "just now" if hours < 1 else "an hour ago" if hours < 1.5 else f"{hours:.0f} hours ago" if hours < 48 else f"{hours / 24:.0f} days ago"
+
+
 class Talks:
     def __init__(self, folder):
         self.folder = Path(folder)
@@ -47,11 +53,10 @@ class Talks:
         for path in self.files():
             try:
                 messages = json.loads(path.read_text("utf-8"))
-                began = next(m["content"] for m in messages if m["role"] == "user")
-                hours = (time.time() - path.stat().st_mtime) / 3600
+                began, when = next(m["content"] for m in messages if m["role"] == "user"), path.stat().st_mtime
             except (OSError, ValueError, KeyError, StopIteration, TypeError):
                 continue
-            found.append((path.stem, began, "just now" if hours < 1 else "an hour ago" if hours < 1.5 else f"{hours:.0f} hours ago" if hours < 48 else f"{hours / 24:.0f} days ago", messages))
+            found.append((path.stem, began, ago(when), messages))
         return found
 
     def last(self, name=""):

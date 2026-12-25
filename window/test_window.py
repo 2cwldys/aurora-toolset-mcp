@@ -176,6 +176,28 @@ class Tests(unittest.TestCase):
         it.fresh([("you", "a harbor"), ("step", "Opens it"), ("did", "Open."), ("answer", "Done.")])
         self.assertEqual(self.story(), [{"is": "new"}, {"is": "you", "text": "a harbor"}, {"is": "step", "text": "Opens it"}, {"is": "did", "text": "Open.", "fine": True}, {"is": "answer", "text": "Done."}])
 
+    def test_the_modules_and_the_world_stand_at_the_left(self):
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (home / "modules").mkdir()
+        for age, name in enumerate(("harbor_agent.mod", "harbor.mod", "zz_trial_agent.mod", "old.mod", "notes.txt")):
+            (home / "modules" / name).write_bytes(b"")
+            os.utime(home / "modules" / name, (time.time() - age * 7200,) * 2)
+        self.enterContext(mock.patch.object(window.find_game, "user_folder", lambda: home))
+        self.enterContext(mock.patch.dict(os.environ, {window.allowed.TRIAL: ""}))
+        self.assertEqual(window.modules(), [["harbor", "just now"], ["zz_trial", "4 hours ago"], ["old", "6 hours ago"]])
+        self.assertEqual(window.modules(1), [["harbor", "just now"]])
+        with mock.patch.dict(os.environ, {window.allowed.TRIAL: "zz_ aurora_demo"}):
+            self.assertEqual(window.modules(), [["zz_trial", "4 hours ago"]])
+        self.enterContext(mock.patch.object(window.allowed, "WORKSPACE", home))
+        self.it.world()
+        self.assertNotIn("world", self.it.story.states)  # nothing is open yet
+        self.it.now("module", name="harbor")
+        self.assertEqual(self.it.story.states["world"]["lines"], [])
+        window.worlds.change("harbor", "a cold northern kingdom, guards wear black")
+        window.worlds.change("harbor", "always foggy", "pier")
+        self.it.world()  # as the watch does it: the agent keeps what the user says, and the user may write into the file
+        self.assertEqual(self.it.story.states["world"]["lines"], [["kind", "a cold northern kingdom", ""], ["people", "guards wear black", ""], ["light", "always foggy", "pier"]])
+
     def test_who_closes_the_window_ends_the_work(self):
         it, left = self.it, []
         it.on_leave = lambda: left.append(list(it.lines))

@@ -10,7 +10,7 @@
 </head>
 <body>
 <header id="bar">
-  <button type="button" id="aside" aria-expanded="true" aria-controls="rail" title="Talks and ideas (Ctrl+B)" aria-label="Talks and ideas"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h16"/></svg></button>
+  <button type="button" id="aside" aria-expanded="true" aria-controls="rail" title="Your talk, world and modules (Ctrl+B)" aria-label="Your talk, world and modules"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h16"/></svg></button>
   <p id="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4l10.4 6v12L16 28 5.6 22V10z"/><path d="M16 16l10.4-6M16 16v12M16 16L5.6 10" opacity=".65"/></svg><b>Aurora</b><span id="module"></span></p>
   <div id="facts">
     <button type="button" class="fact" id="model" title="The model that you talk to. It runs on this computer only. A click lets you choose another" hidden></button>
@@ -19,9 +19,11 @@
   </div>
 </header>
 
-<nav id="rail" aria-label="Talks and ideas">
+<nav id="rail" aria-label="Your talk, world and modules">
   <button type="button" id="new"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New talk</button>
   <section id="wishes" hidden><h2>In this talk</h2><ol></ol></section>
+  <section id="world" hidden><h2>This world</h2><ol></ol><button type="button" id="tell"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span></span></button></section>
+  <section id="modules" hidden><h2>Your modules</h2><ol></ol></section>
   <section id="past" hidden><h2>Before</h2><ol></ol></section>
   <section id="own" hidden><h2>Your scripts</h2><ol></ol></section>
   <button type="button" id="program" title="Then it has its own place in the bar of Windows and needs no browser. Electron goes into the folder window/electron. Nothing is installed into Windows" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 9h16"/></svg><b></b><span></span><progress hidden></progress></button>

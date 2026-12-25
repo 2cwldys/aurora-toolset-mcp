@@ -208,17 +208,25 @@ const states = {
   ideas: (what) => $('ideas').replaceChildren(...what.all.map(([title, text, path]) => {
     const button = make('button', '', icon(path), make('div', '', make('b', '', title), make('span', '', text)));
     button.type = 'button';
-    button.onclick = () => { words.value = text; grow(); words.focus(); };
+    button.onclick = () => ask(text);
     return button;
   })),
+  world: (what) => { // what is said about the whole world: a click takes the line, to say it in another way
+    fill('world', what.lines.map(([part, text, region]) => [text, text, '', region ? `${part}, ${region}` : part]), ([text]) => ask(`In the whole world, instead of "${text}": `));
+    $('world').hidden = false;
+    $('tell').querySelector('span').textContent = what.lines.length ? 'Say more about it' : 'What kind of world is it?';
+  },
+  modules: (what) => fill('modules', what.all.map(([name, when]) => [name, name, when]), ([name]) => say(`Open the module ${name}.`)),
   past: (what) => fill('past', what.all, ([name]) => say(`/resume ${name}`)),
-  own: (what) => fill('own', what.all, ([name]) => { words.value = `Do ${name} once more: `; grow(); words.focus(); }),
+  own: (what) => fill('own', what.all, ([name]) => ask(`Do ${name} once more: `)),
 };
+
+const ask = (text) => { words.value = text; grow(); words.focus(); words.setSelectionRange(text.length, text.length); }; // words that the user goes on with
 
 function fill(id, all, does) {
   $(id).hidden = !all.length;
   $(id).querySelector('ol').replaceChildren(...all.map((one) => {
-    const button = make('button', '', one[1], one[2] ? make('span', '', one[2]) : null);
+    const button = make('button', '', one[3] ? make('b', '', `${one[3]}: `) : null, one[1], one[2] ? make('span', '', one[2]) : null);
     button.type = 'button';
     button.title = one[1];
     button.onclick = () => does(one);
@@ -288,6 +296,7 @@ const stop = () => { if (!$('stop').hidden) send('stop').catch(() => lost()); };
 $('stop').onclick = stop;
 $('new').onclick = () => say('/new');
 $('model').onclick = () => say('/model');
+$('tell').onclick = () => ask('In the whole world: ');
 $('fast').onclick = () => say('/fast');
 $('program').onclick = () => send('program').catch(() => lost());
 $('large').onclick = () => $('large').close();

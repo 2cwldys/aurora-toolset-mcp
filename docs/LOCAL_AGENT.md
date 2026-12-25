@@ -53,7 +53,7 @@ Change the size with a click on the model's name in the window, or with `agent.c
 
 - **Questions are buttons.** "Shall I make it as the preview shows it?" has a yes and a no, and you can write what should be different instead.
 - **You see what it does.** Each step stands there with its time. A click on it shows what the tool answered. When a wish is done, its steps become one line.
-- **At the left** are your wishes in this talk, earlier talks to go on with, and your own scripts.
+- **At the left** are your wishes in this talk, what you said about your whole world, your modules, earlier talks to go on with, and your own scripts. A click opens a module, or takes a line about your world so that you can say it in another way.
 - **At the top** you see the open module, the model, and how full the memory of your graphics card is. A click on the model lets you choose another one.
 - **Write at any time.** Esc stops it. Closing the window stops it, too, and ends the model.
 
