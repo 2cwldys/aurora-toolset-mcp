@@ -125,7 +125,7 @@ def used_by(tileset):
     shapes = []
     for model in set(tileset.models.values()):
         try:
-            shapes += tilemix.meshes(found_file(f"{model}.mdl", tileset.haks)[0])
+            shapes += tilemix.meshes(found_file(f"{model}.mdl", tileset.haks)[0], tile=True)
         except (ValueError, IndexError):
             continue
     rows = tilemix.measured(shapes)

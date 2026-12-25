@@ -45,11 +45,15 @@ def kind_of(picture):
 
 
 # ---- one tile --------------------------------------------------------------------
+FAR = 30  # meters from the middle of a tile. A few of the game's tiles have a part that lies 300 m away, where nobody sees it
+
+
 @functools.lru_cache(maxsize=6000)
 def faces_of(model, haks=()):
     """[(picture, [(x, y, z) * 3])] of a tile's model"""
     try:
-        return [(name, [spot for spot, _ in corners]) for name, corners in tilemix.meshes(found_file(f"{model}.mdl", haks)[0])]
+        faces = [(name, [spot for spot, _ in corners]) for name, corners in tilemix.meshes(found_file(f"{model}.mdl", haks)[0], tile=True)]
+        return [(name, corners) for name, corners in faces if max(abs(v) for x, y, _ in corners for v in (x, y)) < FAR]
     except (ValueError, IndexError, struct.error):
         return []
 

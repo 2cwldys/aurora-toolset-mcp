@@ -38,6 +38,7 @@ import settings
 import stage
 import tailor
 import terrain
+import tilemix
 import tryout
 import walk
 import wardrobe
@@ -212,11 +213,21 @@ class Models(Tried):
 
     def test_a_tile_becomes_one_piece_for_each_picture(self):
         self.game["roof.tga"] = picture(color=(200, 0, 0))
-        self.game["tile.mdl"] = model("tile", box("a", (-5, -5, 0), (5, 5, 1)), box("b", (0, 0, 0), (1, 1, 1), position=[3, 0, 1]), box("c", (0, 0, 2), (1, 1, 3), "roof"), box("d", (0, 0, 0), (9, 9, 9), render=0))
+        self.game["tile.mdl"] = model("tile", box("a", (-5, -5, 0), (5, 5, 1)), box("b", (0, 0, 0), (1, 1, 1), position=[3, 0, 1]), box("c", (0, 0, 2), (1, 1, 3), "roof"), box("d", (0, 0, 0), (9, 9, 9), "null", render=0))
         what, _ = told(stage.exported(self.pictures().model("tile"), self.pictures(), still=True))
         self.assertEqual([len(mesh["primitives"]) for mesh in what["meshes"]], [2])
         spots = [what["accessors"][piece["attributes"]["POSITION"]] for piece in what["meshes"][0]["primitives"]]
-        self.assertEqual((spots[0]["max"], spots[0]["count"]), ([5, 5, 2], 48))  # the one that is not to be seen is not there
+        self.assertEqual((spots[0]["max"], spots[0]["count"]), ([5, 5, 2], 48))  # the one without a picture is not there
+
+    def test_all_that_has_a_picture_is_drawn_in_a_tile(self):
+        """The game doesn't care for "render 0" there, only with creatures and things"""
+        file = model("tile", box("a", (-5, -5, 0), (5, 5, 1)), box("d", (0, 0, 0), (9, 9, 9), render=0), box("e", (0, 0, 0), (12, 12, 12), "null", render=0))
+        whole = modeltext.read(file)
+        self.assertEqual([[node.name for node in whole.nodes if stage.is_seen(node, tile)] for tile in (False, True)], [["a"], ["a", "d"]])
+        self.assertEqual([stage.sized(whole, tile)[1] for tile in (False, True)], [(5, 5, 1), (9, 9, 9)])
+        self.assertEqual([len(tilemix.meshes(file, tile)) for tile in (False, True)], [12, 24])
+        self.game["tile.mdl"] = file
+        self.assertEqual(told(stage.exported(self.pictures().model("tile"), self.pictures(), still=True))[0]["accessors"][0]["max"], [9, 9, 9])
 
     def test_what_is_joined_moves_with_its_joint(self):
         body = modeltext.read(model("body", dummy("torso", None, (0, 0, 1)), dummy("rhand", "torso", (0.5, 0, 0.5))))

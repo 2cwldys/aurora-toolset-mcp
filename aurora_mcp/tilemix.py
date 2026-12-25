@@ -27,10 +27,10 @@ MODEL = 0x20  # a node with a mesh
 
 
 # ---- the ground picture of a tile ------------------------------------------------
-def meshes(model):
-    """[(picture, [((x, y, z) of its corner, (u, v)) * 3])] of a model"""
+def meshes(model, tile=False):
+    """[(picture, [((x, y, z) of its corner, (u, v)) * 3])] of a model. tile: it is one, and there the game also draws what says render 0, if it has a picture"""
     if model[:4] != b"\0\0\0\0":
-        return text_meshes(model.decode("latin1"))
+        return text_meshes(model.decode("latin1"), tile)
     raw = 12 + struct.unpack_from("<I", model, 4)[0]
     u32 = lambda at: struct.unpack_from("<I", model, 12 + at)[0]
     text = lambda at, size: model[12 + at:12 + at + size].split(b"\0")[0].decode("latin1")
@@ -47,7 +47,7 @@ def meshes(model):
                 turn = struct.unpack_from("<4f", model, 12 + data + 4 * at)
         mine = lambda spot: place(tuple(a + b for a, b in zip(rotated(spot, turn), here)))
         mesh = node + 112
-        if u32(node + 108) & MODEL and u32(mesh + 108):  # it is drawn
+        if u32(node + 108) & MODEL and (u32(mesh + 108) or tile and text(mesh + 120, 64).lower() not in ("", "null")):  # it is drawn
             count, pictures = struct.unpack_from("<HH", model, 12 + mesh + 448)
             spots, layout = u32(mesh + 444), u32(mesh + 452)
             if count and pictures and 0xFFFFFFFF not in (spots, layout):
@@ -64,7 +64,7 @@ def meshes(model):
     return out
 
 
-def text_meshes(text):
+def text_meshes(text, tile=False):
     """The same for models that are written as text"""
     text, places, out = text.split("beginmodelgeom", 1)[-1].split("endmodelgeom")[0], {}, []
     for kind, name, body in re.findall(r"(?ims)^\s*node\s+(\S+)\s+(\S+)[^\n]*\n(.*?)^\s*endnode", text):
@@ -77,7 +77,7 @@ def text_meshes(text):
         places[name.lower()] = place = lambda spot, here=here, turn=turn, above=above: above(tuple(a + b for a, b in zip(rotated(spot, turn), here)))
         rows = lambda key: ([line.split() for line in body[m.end():].split("\n")[:int(m[1])]] if (m := re.search(rf"(?mi)^\s*{key}\s+(\d+)[^\n]*\n", body)) else [])
         spots, laid, faces = rows("verts"), rows("tverts"), rows("faces")
-        if kind.lower() in ("trimesh", "danglymesh", "animmesh", "skin") and laid and words("render")[:1] != ["0"]:
+        if kind.lower() in ("trimesh", "danglymesh", "animmesh", "skin") and laid and (words("render")[:1] != ["0"] or tile and (words("bitmap") or ["null"])[0].lower() != "null"):
             points = [place(tuple(map(float, row[:3]))) for row in spots]
             for f in faces:
                 out.append(((words("bitmap") or [""])[0].lower(), [(points[int(v)], tuple(map(float, laid[int(t)][:2]))) for v, t in zip(f[:3], f[4:7])]))
@@ -99,7 +99,7 @@ def ground_of(tileset, terrain, haks=()):
     looks = [n for n, turns in tileset.shapes.get(shape([(terrain, 0)] * 4, ("",) * 4), ()) if not turns]
     for number in looks[:8]:
         try:
-            found = meshes(found_file(f"{tileset.models[number]}.mdl", haks)[0])
+            found = meshes(found_file(f"{tileset.models[number]}.mdl", haks)[0], tile=True)
         except (ValueError, IndexError, struct.error):
             continue
         area, high, laid = Counter(), {}, {}
@@ -264,7 +264,7 @@ def wardrobe(tileset):
     shapes, out = [], {}
     for number in {t for ids in tileset.group_tiles for t in ids if t in tileset.models}:
         try:
-            shapes += meshes(found_file(f"{tileset.models[number]}.mdl", tileset.haks)[0])
+            shapes += meshes(found_file(f"{tileset.models[number]}.mdl", tileset.haks)[0], tile=True)
         except (ValueError, IndexError, struct.error):
             continue
     for name, row in measured(shapes).items():
@@ -298,7 +298,7 @@ def dress(text, files, tileset, wish=True):
     """A tile maker's building in the materials of a tileset, at that tileset's scale. Windows that shine and dark openings stay as they are.
     wish: {picture: other picture} decides for single ones, and None keeps one. -> (text, {old picture: (new one, material)})"""
     wish, worn = wish if isinstance(wish, dict) else {}, {}
-    has, rows = wardrobe(tileset), measured(meshes(text.encode("latin1")))
+    has, rows = wardrobe(tileset), measured(meshes(text.encode("latin1"), tile=True))
     shining = set(re.findall(r"(?m)^\s*bitmap (\S+)(?:\n(?!endnode).*)*?\n\s*selfillumcolor (?!0\.00 0\.00 0\.00)", text))
     floor = re.search(r"(?ms)^node trimesh \S+_floor\s*$.*?^\s*bitmap (\S+)", text)
     for picture, row in rows.items():

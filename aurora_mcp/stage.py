@@ -21,7 +21,7 @@ from moves import back, product
 from terrain import found_file
 from tilemix import read_picture, rotated
 
-VERSION = b"4"  # of what is written here: another number, and nothing old is taken from the shelf
+VERSION = b"5"  # of what is written here: another number, and nothing old is taken from the shelf
 UPRIGHT = [-math.sqrt(0.5), 0, 0, math.sqrt(0.5)]  # z is up in the game, y in a browser
 SEEN = ("trimesh", "danglymesh", "skin", "animmesh")
 MIRROR = "ttr01__ref01"  # what things mirror if nothing else is said
@@ -154,8 +154,10 @@ def corners_of(node):
     return out
 
 
-def is_seen(node):
-    return node.kind in SEEN and bool(node.tables.get("faces")) and int(float((node.values.get("render") or [1])[0])) != 0
+def is_seen(node, tile=False):
+    """tile: it belongs to one. There the game draws all that has a picture, also what says render 0"""
+    return node.kind in SEEN and bool(node.tables.get("faces")) and (int(float((node.values.get("render") or [1])[0])) != 0
+                                                                     or tile and str((node.values.get("bitmap") or ["null"])[0]).lower() not in ("", "null"))
 
 
 def number(node, word, other):
@@ -396,7 +398,7 @@ def together(out, model, mirrors, dyes):
             out.what["nodes"].append({"name": node.name, "translation": list(spot), "rotation": list(turn),
                                       "extras": {"light": plain_values(node, LIGHT)} if node.kind == "light" else {"flame": flame(node, out.pictures)}})
             out.what["nodes"][0]["children"].append(len(out.what["nodes"]) - 1)
-        if not is_seen(node):
+        if not is_seen(node, tile=True):
             continue
         spots, normals, laid, faces, _ = corners_of(node)
         way, zero = ways[node], ways[node]((0, 0, 0))
@@ -501,8 +503,8 @@ def lowest(model, ahead=0, left=0):
     return min((y * math.sin(a) + (z * math.cos(b) - x * math.sin(b)) * math.cos(a) for x, y, z in spots), default=0)
 
 
-def sized(model):
+def sized(model, tile=False):
     """((lowest x, y, z), (highest)) of what is seen of it, standing still"""
     ways = model.ways()
-    spots = [ways[node](tuple(float(v) for v in p[:3])) for node in model.nodes if is_seen(node) for p in node.tables["verts"]]
+    spots = [ways[node](tuple(float(v) for v in p[:3])) for node in model.nodes if is_seen(node, tile) for p in node.tables["verts"]]
     return (tuple(min(p[i] for p in spots) for i in range(3)), tuple(max(p[i] for p in spots) for i in range(3))) if spots else ((0, 0, 0), (0, 0, 0))

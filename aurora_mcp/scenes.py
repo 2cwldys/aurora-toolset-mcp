@@ -124,21 +124,21 @@ class Stage:
                 if (end := node.name.lower()[-3:]) in ("ml1", "ml2", "sl1", "sl2"):  # what burns there is said by the area
                     spots[end] = [round(v, 3) for v in where[node.name.lower()][0]] + [stage.number(node, "radius", 7)]
                     model.nodes.remove(node)
-        size = stage.sized(model)
+        size = stage.sized(model, still)
         path.write_bytes(stage.exported(model, self.pictures, what, mirrors=mirrors, still=still))
         told = {"size": [[round(v, 3) for v in side] for side in size], "moves": [move[0] for move in what], "spots": spots, "void": still and self.is_void(model),
-                "missing": self.missing(model) if own else []}
+                "missing": self.missing(model, still) if own else []}
         about.write_text(json.dumps(told), "utf-8")
         return f"models/{path.name}", told
 
-    def missing(self, model):
+    def missing(self, model, tile=False):
         """[what to say about pictures that are nowhere]"""
-        names = {str((node.values.get("bitmap") or ["null"])[0]).lower() for node in model.nodes if stage.is_seen(node)} - {"", "null"}
+        names = {str((node.values.get("bitmap") or ["null"])[0]).lower() for node in model.nodes if stage.is_seen(node, tile)} - {"", "null"}
         return [f"The picture {name} is nowhere, so what should have it is white" for name in sorted(names) if not self.pictures.look(name)]
 
     def is_void(self, model):
         """Whether a tile is only the darkness between the rooms"""
-        files = {look.file for node in model.nodes if stage.is_seen(node) if (look := self.pictures.look(str((node.values.get("bitmap") or [""])[0])))}
+        files = {look.file for node in model.nodes if stage.is_seen(node, tile=True) if (look := self.pictures.look(str((node.values.get("bitmap") or [""])[0])))}
         return len(files) < 3 and all(max(ImageStat.Stat(Image.open(self.folder / "pictures" / file).convert("RGB")).mean) < 8 for file in files)
 
     def kept(self, model, moves=(), mirrors=""):

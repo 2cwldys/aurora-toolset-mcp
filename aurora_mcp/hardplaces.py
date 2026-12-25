@@ -12,6 +12,7 @@ from PIL import Image, ImageStat
 import glb
 import modelbox
 import modeltext
+import stage
 import tilebook
 import tilemix
 from land import turned
@@ -192,11 +193,11 @@ def walk_node(model, haks):
 
 
 def seen(model, haks, change=lambda p: p, name="", files=None):
-    """A model as [Part] with its pictures"""
+    """The model of a tile as [Part] with its pictures"""
     out, groups = [], {}
     whole = modeltext.read(model)
     for node, way in whole.ways().items():
-        if node.kind in ("trimesh", "danglymesh", "animmesh", "skin") and node.tables.get("faces") and node.tables.get("tverts") and node.values.get("render", [1])[0]:
+        if stage.is_seen(node, tile=True) and node.tables.get("tverts"):
             spots, laid = [way(tuple(map(float, p[:3]))) for p in node.tables["verts"]], node.tables["tverts"]
             groups.setdefault((str((node.values.get("bitmap") or ["null"])[0]).lower(), tint_of(node)), []).extend(
                 [(spots[int(v)], tuple(map(float, laid[int(t)][:2]))) for v, t in zip(f[:3], f[4:7])] for f in node.tables["faces"])
